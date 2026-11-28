@@ -1,0 +1,212 @@
+//! #1240 (1) probing prototype against the lab server: the four scenarios
+//! of the maintainer's lab-first caution on the approved sketch
+//! (per-connection cap, shared link cap, refusals past a connection
+//! count, a speed limit). Same parameters as the baseline runs on main
+//! (`probe_baseline.rs`, results in the prototype record); run with
+//! `--test-threads=1` for comparable timings.
+
+use mdm_engine::{Destination, Download, Options, Request};
+use mdm_labserver::{Config, Faults, LabServer, LogEntry, content};
+use std::sync::Arc;
+use std::time::Instant;
+
+async fn server(faults: &str) -> LabServer {
+    LabServer::start(Config {
+        faults: Faults::parse(faults).unwrap(),
+        ..Config::default()
+    })
+    .await
+    .unwrap()
+}
+
+fn fast_opts() -> Options {
+    Options {
+        retry_delay: std::time::Duration::from_millis(50),
+        ..Options::default()
+    }
+}
+
+fn content_ok(path: &std::path::Path, seed: u64, size: u64) -> bool {
+    use std::io::Read;
+    let mut file = std::fs::File::open(path).unwrap();
+    let (mut got, mut want) = (vec![0; 4 << 20], vec![0; 4 << 20]);
+    let mut at = 0u64;
+    loop {
+        let n = file.read(&mut got).unwrap();
+        if n == 0 {
+            return at == size;
+        }
+        content::fill(seed, at, &mut want[..n]);
+        if got[..n] != want[..n] {
+            return false;
+        }
+        at += n as u64;
+    }
+}
+
+struct Run {
+    secs: f64,
+    max_conc: usize,
+    n503: usize,
+    size: u64,
+}
+
+async fn run(s: &LabServer, path: &str, seed: u64, size: u64, opts: Options) -> Run {
+    s.clear_log();
+    let dir = tempfile::tempdir().unwrap();
+    let req = Request {
+        url: s.url(path).parse().unwrap(),
+        headers: Default::default(),
+        dest: Destination::Dir(dir.path().to_owned()),
+    };
+    let t = Instant::now();
+    let out = Download::start(req, opts)
+        .wait()
+        .await
+        .expect("download succeeds");
+    let secs = t.elapsed().as_secs_f64();
+    assert!(content_ok(&out.path, seed, size), "content mismatch");
+    tokio::time::timeout(std::time::Duration::from_secs(20), s.settled())
+        .await
+        .expect("every request ends");
+    let log = s.log();
+    Run {
+        secs,
+        max_conc: max_concurrent(&log),
+        n503: log.iter().filter(|e| e.status == 503).count(),
+        size: out.size,
+    }
+}
+
+fn max_concurrent(log: &[LogEntry]) -> usize {
+    let mut edges: Vec<(u64, i32)> = log
+        .iter()
+        .flat_map(|e| [(e.t_start_ms, 1), (e.t_end_ms, -1)])
+        .collect();
+    edges.sort();
+    edges
+        .iter()
+        .scan(0, |n, (_, d)| {
+            *n += d;
+            Some(*n)
+        })
+        .max()
+        .unwrap_or(0) as usize
+}
+
+fn limits_opts() -> (Arc<mdm_engine::hosts::HostLimits>, Options) {
+    let limits = Arc::new(mdm_engine::hosts::HostLimits::default());
+    let opts = Options {
+        host_limits: Some(limits.clone()),
+        ..fast_opts()
+    };
+    (limits, opts)
+}
+
+/// (a) Every connection capped on its own (rate=1M): more connections
+/// help, so the stepping should climb to the ceiling of 8, record it,
+/// and the next download should start there at once.
+#[tokio::test]
+async fn probe_a_per_conn_rate() {
+    let s = server("rate=1M").await;
+    let (limits, opts) = limits_opts();
+    let r1 = run(&s, "/gen/64M/a.bin?seed=41", 41, 64 << 20, opts.clone()).await;
+    let opt = limits.optimal("127.0.0.1");
+    let r2 = run(&s, "/gen/64M/b.bin?seed=42", 42, 64 << 20, opts).await;
+    println!(
+        "PROBE A rate=1M 64MiB: first {:.2}s max_conc={} 503={} optimal={:?} | second {:.2}s max_conc={} 503={}",
+        r1.secs, r1.max_conc, r1.n503, opt, r2.secs, r2.max_conc, r2.n503
+    );
+    assert_eq!(opt, Some(8), "the ceiling paid at every step");
+    assert_eq!(r2.max_conc, 8, "the second download starts at the learned count");
+    // The first download pays the stepping (windows at 2 and 4 before 8);
+    // the second runs at the learned count from the start. The margin is
+    // seconds, not a photo finish.
+    assert!(
+        r2.secs < r1.secs,
+        "second ({:.2}s) should beat first ({:.2}s)",
+        r2.secs, r1.secs
+    );
+}
+
+/// (b) One shared link (link_rate=8M): extra connections bring nothing,
+/// so the stepping should settle back at the start count and record it.
+#[tokio::test]
+async fn probe_b_shared_link() {
+    let s = server("link_rate=8M").await;
+    let (limits, opts) = limits_opts();
+    let r1 = run(&s, "/gen/64M/a.bin?seed=43", 43, 64 << 20, opts).await;
+    let opt = limits.optimal("127.0.0.1");
+    println!(
+        "PROBE B link_rate=8M 64MiB: {:.2}s max_conc={} 503={} optimal={:?}",
+        r1.secs, r1.max_conc, r1.n503, opt
+    );
+    assert_eq!(opt, Some(2), "a shared link settles at the start count");
+    assert!(
+        r1.max_conc <= 4,
+        "it stepped once to look, no further: max_conc={}",
+        r1.max_conc
+    );
+}
+
+/// (c) The host refuses past 4 connections (max_conns answers 503, the
+/// lab's refusal). Since the remaining-work gate (fix round, 2026-11-28)
+/// the stepping no longer meets the refusal on this file: the steps to 4
+/// pay, but by then the work left (~5 MiB) would not fill one window at
+/// the measured speed, so the step to 8 — the one that used to trip the
+/// refusal and teach the cap — is not taken. No connection is refused,
+/// the refusal cap is not learned here, and the judged count settles
+/// and is recorded as the optimum. The trade is the gate's design: a
+/// step that cannot be judged is not bought with a refusal either; the
+/// cap remains learnable on any download whose over-cap step comes
+/// while a window's worth of work remains.
+#[tokio::test]
+async fn probe_c_max_conns() {
+    let s = server("rate=512K&max_conns=4").await;
+    let (limits, opts) = limits_opts();
+    let r1 = run(&s, "/gen/16M/a.bin?seed=44", 44, 16 << 20, opts).await;
+    println!(
+        "PROBE C rate=512K&max_conns=4 16MiB: {:.2}s max_conc={} 503={} cap={:?} optimal={:?}",
+        r1.secs,
+        r1.max_conc,
+        r1.n503,
+        limits.cap("127.0.0.1"),
+        limits.optimal("127.0.0.1")
+    );
+    assert_eq!(r1.n503, 0, "the gate never opens past the cap on this file");
+    assert_eq!(
+        limits.cap("127.0.0.1"),
+        None,
+        "no refusal happened, so no refusal cap can be learned"
+    );
+    assert_eq!(limits.optimal("127.0.0.1"), Some(4));
+}
+
+/// (d) A speed limit is on: the measured speed would be the limit, not
+/// the host — no probing, and nothing is recorded as an optimum. The
+/// download opens its connections as it always has.
+#[tokio::test]
+async fn probe_d_speed_limit() {
+    let s = server("").await;
+    let (limits, mut opts) = limits_opts();
+    opts.speed_limit = Some(2 << 20);
+    let r1 = run(&s, "/gen/16M/a.bin?seed=45", 45, 16 << 20, opts).await;
+    println!(
+        "PROBE D speed_limit=2MiB/s 16MiB: {:.2}s max_conc={} 503={} optimal={:?}",
+        r1.secs,
+        r1.max_conc,
+        r1.n503,
+        limits.optimal("127.0.0.1")
+    );
+    assert_eq!(limits.optimal("127.0.0.1"), None, "nothing learned under a limit");
+    assert!(
+        r1.secs > 7.0,
+        "the limit really applied: {:.2}s for 16 MiB at 2 MiB/s",
+        r1.secs
+    );
+    assert!(
+        r1.max_conc >= 4,
+        "no probing: connections opened as usual, max_conc={}",
+        r1.max_conc
+    );
+}
