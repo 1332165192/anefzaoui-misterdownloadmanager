@@ -55,7 +55,7 @@
 #. count in a dialog box
 #. under "Also delete the files from disk", while it is ticked: how many of the downloads being deleted are finished, whose complete files are deleted from the disk too
 #. {n} = a number (keep the braces as they are)
-@plural	This also deletes {n} finished file.|This also deletes {n} finished files.	При этом также удаляется {n} завершённый файл.|При этом также удаляются {n} завершённых файла.|При этом также удаляются {n} завершённых файлов.
+@plural	This also deletes {n} finished file.|This also deletes {n} finished files.	Будет удален {n} загруженный файл.|Будут удалены {n} загруженных файла.|Будут удалены {n} загруженных файлов.
 #. count in a dialog box
 #. under the first failed downloads in the summary of a group of downloads: {n} more failed (Show in list shows them all)
 #. {n} = a number (keep the braces as they are)
@@ -237,7 +237,6 @@
 	<< Hide details	<< Скрыть подробности
 #. text in the Options window
 #. Options → Accounts: what these accounts are, and the services' rule against sharing
-
 	A debrid service downloads a file host's link with your own paid account and gives MDM a direct link. Use only your own account: sharing an account or its links breaks the services' terms and can get it suspended. Downloads the browser already started stay as they are.	Debrid-сервис загружает ссылку с файлообменника через вашу платную учётную запись и предоставляет MDM прямую ссылку. Используйте только собственную учётную запись: совместное использование учётной записи или её ссылок нарушает условия обслуживания и может привести к её блокировке. Загрузки, уже начатые браузером, остаются без изменений.
 #. text in a download's progress window
 #. reason shown on the Rename box when the entered name ends with a period
@@ -507,7 +506,7 @@
 	Always connect the way a browser does	Всегда подключаться как браузер
 #. message or event log entry in the main window
 #. View menu: a check item; dark mode on, whatever the system's setting
-	Always dark	Всегда тёмная тема
+	Always dark	Тёмная тема
 #. text in the Options window
 #. Options → Archives: where extracted files go
 	Always into a folder named after it	Всегда в папку с именем архива
@@ -979,7 +978,7 @@
 #. item in the Categories tree in the download list; value in a column's filter list in the download list; text in the download list (sizes, speeds, status); text in a download's progress window; text in remote.rs
 #. a download's status (state it is in, not a command)
 #. a download's status (state it is in, not a command): finished
-	Complete	Завершённые
+	Complete	Завершено
 #. text in the download list (sizes, speeds, status)
 #. category name: compressed archives (zip, rar, 7z)
 	Compressed	Архивы
@@ -1224,6 +1223,10 @@
 #. button in extension.rs
 #. button in the browser extension's window: stop offering it at each start
 	Don't ask again	Больше не спрашивать
+#. text in the Options window
+#. choice of the "Download complete" dialog (together with Show normally and Show minimized)
+#, machine
+	Don't show	Не показывать
 #. text in the Options window
 #. checkbox, Options → Downloads: Download complete and MDM's other windows that open by themselves wait while a full-screen game, app or video, a presentation or the locked screen is on, and show when the user is back
 	Don't show pop-ups while a full-screen app or presentation is running	Не показывать всплывающие окна при работе полноэкранного приложения или презентации
@@ -1682,7 +1685,7 @@
 #. item in the Categories tree in the main window; text in remote.rs
 #. adjective: the downloads that are complete
 #. remote control page (on a phone): tab: downloads finished
-	Finished	Завершено
+	Finished	Завершённые
 #. text in preview.rs
 #. label in the preview pane: when the download finished
 	Finished:	Дата завершения:
@@ -1923,7 +1926,7 @@
 	Hibernate	Гибернация
 #. message or event log entry in the main window
 #. & marks the keyboard shortcut letter: keep one & before a letter of the translation
-	Hide &categories	Скрыть &категории
+	Hide &categories	Скрыть &Категории
 #. message or event log entry in the main window
 #. View menu: hides the pane beside the download list that shows the selected download's picture and details
 #. & marks the keyboard shortcut letter: keep one & before a letter of the translation
@@ -2534,6 +2537,9 @@
 #. text in the Options window
 #. checkbox: the Minimize button hides MDM's windows to the notification area (system tray) instead of the taskbar
 	Minimize to the notification area	Сворачивать в область уведомлений
+#. text in the Options window
+#, machine
+	Minimized, the window waits on the taskbar and doesn't take the focus.	Свернутое окно ожидает на панели задач и не занимает фокус.
 #. text in rssdlg.rs; text in the Add torrent window
 #. RSS feeds window: the unit after the minutes box
 #. Torrent settings: the unit after the minutes box
@@ -3201,8 +3207,7 @@
 #, machine
 	Open the selected download's menu	Открыть меню выбранной загрузки
 #. message or event log entry in the main window; text in the Add torrent window
-#, machine
-	Open torrent file	Открыть торрент-файл
+	Open torrent file	Открыть .torrent-файл
 #. button in a dialog box
 #. the trailing ... means it opens a window: keep it
 #, machine
@@ -3951,7 +3956,7 @@
 #. message or event log entry in the main window
 #. & marks the keyboard shortcut letter: keep one & before a letter of the translation
 #, machine
-	Show &categories	Показать &категории
+	Show &categories	Показать &Категории
 #. message or event log entry in the main window
 #. View menu: shows a pane beside the download list with the selected download's picture and details
 #. & marks the keyboard shortcut letter: keep one & before a letter of the translation
@@ -3990,6 +3995,12 @@
 #. button in the browser extension's window: open the tutorial that adds the extension
 #, machine
 	Show me how	Показать, как
+#. option (radio button) in the Options window
+#, machine
+	Show minimized	Показывать свернутым
+#. option (radio button) in the Options window
+#, machine
+	Show normally	Показывать обычным образом
 #. what a keyboard shortcut does in the Help menu's windows (About, updates, shortcuts, Tell a friend)
 #, machine
 	Show or hide the preview pane	Показать или скрыть область предварительного просмотра
@@ -5546,7 +5557,7 @@
 #. item in the Categories tree in the main window; text in remote.rs
 #. adjective: the downloads that are not complete yet
 #. remote control page (on a phone): tab: downloads not finished yet
-	Unfinished	Незаверёшенные
+	Unfinished	Незавершённые
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -7887,8 +7898,7 @@ menu	Classic	Классическая
 #, machine
 menu	Clear all &filters	Очистить все &фильтры
 #. menu command in the main window
-#, machine
-menu	Copy magnet link	Копировать magnet-ссылку
+menu	Copy magnet link	Скопировать magnet-ссылку
 #. menu command in the main window
 #, machine
 menu	Create new queue	Создать новую очередь
@@ -7897,7 +7907,7 @@ menu	Create new queue	Создать новую очередь
 #, machine
 menu	Cu&t	Вы&резать
 #. menu command in the main window
-menu	Dark Mode support	Следовать тёмной теме
+menu	Dark Mode support	Следовать теме системы
 #. menu command in the main window
 #. verb: deletes the category
 #. verb: deletes the queue
@@ -8287,8 +8297,7 @@ toolbar	Add URL	Добавить URL
 #, machine
 toolbar	Delete	Удалить
 #. toolbar button in the main window
-#, machine
-toolbar	Delete Completed	Удалить завершенные
+toolbar	Delete Completed	Удалить завершённые
 #. toolbar button in the main window
 #. plural noun: opens the Options window (settings)
 #, machine
