@@ -507,8 +507,14 @@ async fn a_host_connection_limit_is_learned_and_reused() {
         ..fast_opts()
     };
     let dir = tempfile::tempdir().unwrap();
+    // Payload 32 MiB (was 4 MiB): changed for #1240 (1)'s start-low
+    // probing — with 4 MiB the file is below the probe's size gate and
+    // the cap is only ever learned by the un-probed path, so the test
+    // no longer exercises cap learning under a probing download. At
+    // 32 MiB the first step up still has unassigned ranges to send.
+    // FLAGGED for @anefzaoui in the PR, per the #1240 discussion.
     let req = Request {
-        url: s.url("/gen/4M/a.bin?seed=30").parse().unwrap(),
+        url: s.url("/gen/32M/a.bin?seed=30").parse().unwrap(),
         headers: Default::default(),
         dest: Destination::Dir(dir.path().to_owned()),
     };
@@ -524,7 +530,7 @@ async fn a_host_connection_limit_is_learned_and_reused() {
     }
     s.set_faults(Faults::parse("rate=2M&max_conns=2").unwrap());
     let out = dl.wait().await.expect("download succeeds");
-    let mut want = vec![0; 4 << 20];
+    let mut want = vec![0; 32 << 20];
     content::fill(30, 0, &mut want);
     assert!(
         std::fs::read(&out.path).unwrap() == want,
