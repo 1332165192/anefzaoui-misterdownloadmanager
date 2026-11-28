@@ -614,31 +614,13 @@ impl PublicTrackers {
 /// How the torrent session is held to the network adapter as it is (#35, #143): None without
 /// one chosen; else why torrents can't start (it isn't connected).
 pub fn route_bind(route: &mdm_engine::Route) -> Result<Option<mdm_torrent::Bind>, String> {
-    let down = |label: &str| {
+    mdm_torrent::Bind::for_route(route).map_err(|adapter| {
         crate::i18n::fmt(
             // i18n: an error: the network adapter chosen in Options (a VPN's, usually) is off or gone; {adapter} its name
             crate::i18n::t("the network adapter {adapter} is not connected"),
-            &[("adapter", label)],
+            &[("adapter", &adapter)],
         )
-    };
-    match route {
-        mdm_engine::Route::Any => Ok(None),
-        mdm_engine::Route::Down { label } => Err(down(label)),
-        // Windows: its address (strong host model, see mdm_engine::net); IPv4 when it has one.
-        #[cfg(windows)]
-        mdm_engine::Route::Bound(b) => {
-            b.v4.map(std::net::IpAddr::V4)
-                .or(b.v6.map(std::net::IpAddr::V6))
-                .map(|ip| Some(mdm_torrent::Bind::Address(ip)))
-                .ok_or_else(|| down(&b.label))
-        }
-        // Linux and macOS: its device.
-        #[cfg(not(windows))]
-        mdm_engine::Route::Bound(b) => Ok(Some(mdm_torrent::Bind::Device {
-            name: b.name.clone(),
-            v4_only: b.v6.is_none(),
-        })),
-    }
+    })
 }
 
 /// The app's one session, started on first use, as Torrent settings say (`set_config`); it
@@ -1610,14 +1592,31 @@ async fn prepare_storage_as(
                     data.clone(),
                     spec.files.clone(),
                 );
-                let now = crate::torrent_ownership::identities(&prepared.files);
+                let now = crate::torrent_ownership::identities_of(&prepared);
                 let swapped = held()
                     .lock()
                     .unwrap()
                     .insert(spec.hash.clone(), now.clone())
                     .is_some_and(|was| crate::torrent_ownership::swapped(&was, &now));
                 let hash = spec.hash.clone();
-                mdm_torrent::authorized_storage::authorize_parted(
+                // A file the engine closed to stay within its budget of open files (or was
+                // handed closed) is given again as at Start, and only if it is the very object
+                // it was handed (`held`).
+                let open_one: mdm_torrent::authorized_storage::OpenOne = {
+                    let (owner, folder, dest, hash) = (
+                        owner.clone(),
+                        spec.folder.clone(),
+                        dest.to_owned(),
+                        spec.hash.clone(),
+                    );
+                    Arc::new(move |index| {
+                        let want = held().lock().unwrap().get(&hash).and_then(|ids| {
+                            ids.iter().find(|(i, _)| *i == index).map(|(_, id)| *id)
+                        });
+                        owner.open_one(&folder, &dest, index, want)
+                    })
+                };
+                mdm_torrent::authorized_storage::authorize_lazily(
                     &data.join("session"),
                     &spec.hash,
                     &spec.folder,
@@ -1635,10 +1634,11 @@ async fn prepare_storage_as(
                         )?;
                         held().lock().unwrap().insert(
                             hash.clone(),
-                            crate::torrent_ownership::identities(&prepared.files),
+                            crate::torrent_ownership::identities_of(&prepared),
                         );
                         Ok(prepared)
                     }),
+                    open_one,
                 );
                 return Ok(swapped);
             }
@@ -1888,6 +1888,7 @@ impl Run {
             at_service: None,
             finishing: None,
             kept: None,
+            checksum_warning: None,
         };
         if *self.stopped.lock().unwrap() {
             s.state = State::Cancelled;

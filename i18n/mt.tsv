@@ -191,6 +191,11 @@
 #. {n} = a number (keep the braces as they are)
 #, machine
 @plural	{package}: {n} file left out, its name would lead out of its folder|{package}: {n} files left out, their names would lead out of its folder	{package}: {n} fajl tħalla barra, ismu jwassal barra mill-folder tiegħu|{package}: {n} fajls tħallew barra, isimhom iwasslu barra mill-folder tagħhom|{package}: {n} fajls tħallew barra, isimhom iwasslu barra mill-folder tagħhom|{package}: {n} fajls tħallew barra, isimhom iwasslu barra mill-folder tagħhom|{package}: {n} fajls tħallew barra, isimhom iwasslu barra mill-folder tagħhom
+#. count in the Link grabber window
+#. Link grabber's Source line: a Google Drive folder's ({package}: its name) items that aren't files to download (Google Forms, shortcuts, Google Sites) are left out; {n} how many
+#. {n} = a number (keep the braces as they are)
+#, machine
+@plural	{package}: {n} item left out, a Google Form, shortcut or Site isn't a file|{package}: {n} items left out, Google Forms, shortcuts and Sites aren't files	{package}: {n} oġġett tħalla barra; Google Form, shortcut jew Sit mhuwiex fajl|{package}: {n} oġġetti tħallew barra; Google Forms, shortcuts u Sites mhumiex fajls|{package}: {n} oġġetti tħallew barra; Google Forms, shortcuts u Sites mhumiex fajls|{package}: {n} oġġetti tħallew barra; Google Forms, shortcuts u Sites mhumiex fajls|{package}: {n} oġġetti tħallew barra; Google Forms, shortcuts u Sites mhumiex fajls
 #. count in cnl.rs
 #. Click'n'Load window: {site} is a web site's name such as "example.com"
 #. {site} = a web site's name such as "example.com"; {n} = a number (keep the braces as they are)
@@ -359,7 +364,7 @@
 #. text in the Options window
 #. Site rules window: in the empty list of rules, under its title
 #, machine
-	A rule sets the connections, User-Agent or headers for one site.	Regola tissettja l-konnessjonijiet, User-Agent jew headers għal sit wieħed.
+	A rule sets the connections, User-Agent, headers or proxy for one site.	Regola tissettja l-konnessjonijiet, User-Agent, headers jew proxy għal sit wieħed.
 #. text in errors.rs
 #. an error: a server on this computer redirected the download to the internet, which would not go through the chosen network adapter; {adapter} its name
 #, machine
@@ -392,6 +397,10 @@
 #. why a split archive (in several files, its volumes) isn't tested yet, in "{name} isn't complete ({why})": one of its files isn't downloaded yet
 #, machine
 	a volume of it isn't there yet	volum minnu għadu ma jeżistix
+#. text in the Download video window
+#. why the thumbnail-as-cover checkbox is greyed in Download video: the choice is the site's sound in a WebM file, which can't hold a picture
+#, machine
+	A WebM file can't hold a cover: choose M4A, MP3, Opus or FLAC	Fajl WebM ma jistax iżomm cover: agħżel M4A, MP3, Opus jew FLAC
 #. window title in the Help menu's windows (About, updates, shortcuts, Tell a friend)
 #, machine
 	About Mister Download Manager	Dwar Mister Download Manager
@@ -625,6 +634,10 @@
 #. Click'n'Load window, under the question: nothing happens to the links before the user adds them in Link grabber
 #, machine
 	Allow only sites you use. Nothing is looked up or downloaded before you add it in Link grabber.	Ħalli biss siti li tuża. Xejn ma jiġi mfittex jew imniżżel qabel ma żżidu f'Link grabber.
+#. text in the Options window; window title in the Options window
+#. window title: HTTPS sites whose certificate the user chose to trust
+#, machine
+	Allowed certificates	Ċertifikati permessi
 #. text in errors.rs
 #, machine
 	already being downloaded: {path}	diġà qed jitniżżel: {path}
@@ -658,6 +671,9 @@
 #. View menu: a check item; dark mode on, whatever the system's setting
 #, machine
 	Always dark	Dejjem skur
+#. button in a dialog box
+#, machine
+	Always for this site	Dejjem għal dan is-sit
 #. text in the Options window
 #. Options → Archives: where extracted files go
 #, machine
@@ -673,6 +689,10 @@
 #. a country's name (where a download's server is)
 #, machine
 	American Samoa	Samoa Amerikana
+#. text in extension.rs
+#. a check of Test browser integration (Windows), one short line: an older registry entry for MDM's helper is in the way of the right one; the entry and where it leads show on the line under it
+#, machine
+	An older registry entry is in the way:	Entratura tar-reġistru eqdem qed tfixkel:
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -1067,6 +1087,11 @@
 #, machine
 	Central African Republic	Repubblika Ċentru-Afrikana
 #. text in the Options window
+#. column title: SHA-256 certificate fingerprint
+#, machine
+	Certificate (SHA-256)	Ċertifikat (SHA-256)
+#. text in a dialog box; text in the Options window
+#. Certificate warning: the certificate's SHA-256 fingerprint
 #. Options → Remote → Status: the certificate's fingerprint, which the phone's browser shows when it warns about it; {fingerprint} = hex digits
 #, machine
 	Certificate (SHA-256): {fingerprint}	Ċertifikat (SHA-256): {fingerprint}
@@ -1074,6 +1099,11 @@
 #. Options → DNS over TLS: label before the name the server's certificate shows
 #, machine
 	Certificate name:	Isem taċ-ċertifikat:
+#. text in the Options window
+#. Options → Sites Logins: button: opens the list of allowed HTTPS site certificates
+#. the trailing ... means it is still going on: keep it
+#, machine
+	Certificates...	Ċertifikati...
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -1126,6 +1156,11 @@
 #. event log entry after Recheck: {have} and {total} are sizes ("1.2 GB of 4 GB there")
 #, machine
 	Checked: {have} of {total} there	Iċċekkjat: {have} minn {total} hemm
+#. text in softgl.rs
+#. the software renderer's window: the download is done, and its files are being checked and unpacked
+#. the trailing ... means it is still going on: keep it
+#, machine
+	Checking and unpacking Mesa's software renderer...	Qed jiċċekkja u jippakkja l-renderer tas-software ta’ Mesa...
 #. message or event log entry in the main window
 #. event log entry: a torrent's files are being read and checked again (Recheck)
 #, machine
@@ -1160,6 +1195,10 @@
 #. the trailing ... means it is still going on: keep it
 #, machine
 	Checking...	Qed jiċċekkja...
+#. text in the download list (sizes, speeds, status)
+#. a download's status: it finished, but the checksum its server announced didn't match its file (the file is kept). Short: the list's Status column is narrow
+#, machine
+	Checksum warning	Twissija ta' checksum
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -1328,6 +1367,10 @@
 #. window title: a download's own request settings (User-Agent, headers, connections, proxy), from File Properties → Connection...
 #, machine
 	Connection settings	Settings tal-konnessjoni
+#. text in the Options window
+#. Options → Connection: beside the Site rules... button: what it sets (a User-Agent, request headers, a number of connections, a proxy, each for the sites a rule names)
+#, machine
+	Connection settings by site	Settings tal-konnessjoni skont is-sit
 #. message or event log entry in the main window
 #. event log: File Properties → Connection settings changed the download's own User-Agent, headers, proxy or connections
 #, machine
@@ -1347,6 +1390,13 @@
 #. text in the Options window
 #, machine
 	Connections:	Konnessjonijiet:
+#. text in a dialog box
+#. Certificate warning: question before Continue once / Always for this site / Cancel
+#, machine
+	Continue anyway?	Trid tkompli xorta waħda?
+#. button in a dialog box
+#, machine
+	Continue once	Kompli darba
 #. link (opens a web page) in the Help menu's windows (About, updates, shortcuts, Tell a friend)
 #, machine
 	Contributors	Kontributuri
@@ -1747,6 +1797,11 @@
 #. {size} = a file size such as "4.2 MB"; {bytes} = a number of bytes (keep the braces as they are)
 #, machine
 	Downloaded {size} ({bytes} Bytes)	Imniżżel {size} ({bytes} Bytes)
+#. text in the download list (sizes, speeds, status)
+#. a download's status, whole (the Status cell's tip, Properties, the log, Download complete): it finished, but the checksum its server announced didn't match the file, which is kept. "Check it": the user can verify the file against a checksum they trust (right-click → Verify checksum...)
+#. {algorithm} = a checksum algorithm such as "SHA-256" (keep the braces as they are)
+#, machine
+	Downloaded, but the server's {algorithm} checksum didn't match; the file may still be fine. Check it if it matters	Tniżżel, iżda ċ-checksum {algorithm} tas-server ma qabilx; il-fajl xorta jista' jkun tajjeb. Iċċekkja l-fajl jekk dan hu importanti għalik
 #. item in the Categories tree in the download list; value in a column's filter list in the download list; text in remote.rs
 #. a download's status (state it is in, not a command)
 #, machine
@@ -1779,6 +1834,11 @@
 #. Helpers: MDM's own copy of a helper is being downloaded (where there was none, or in place of the system's); {percent} = how far, a number
 #, machine
 	Downloading MDM's own copy... {percent}%	Qed titniżżel il-kopja proprja ta’ MDM... {percent}%
+#. text in softgl.rs
+#. the software renderer's window, while it downloads; {done} and {size} = sizes (12.0 MB of 66.3 MB)
+#. {size} = a file size such as "4.2 MB" (keep the braces as they are)
+#, machine
+	Downloading Mesa's software renderer: {done} of {size}	Qed jitniżżel il-renderer tas-software ta’ Mesa: {done} minn {size}
 #. text in archtest.rs
 #. in a download's log: after its archive test found damaged files, only their bytes are downloaded again from the same server; {size} like "1.20 MB"
 #. {size} = a file size such as "4.2 MB" (keep the braces as they are)
@@ -1870,6 +1930,10 @@
 #. Link grabber, in the empty "Save to" box: each file goes to its category's folder (Options → Save to)
 #, machine
 	Each file's category folder	Il-folder tal-kategorija ta' kull fajl
+#. text in the Options window
+#. Options → Regional → Videos' sound: the first choice, each video's own sound (the language it was made in), the default
+#, machine
+	Each video's original	L-oriġinal ta’ kull vidjo
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -1957,7 +2021,6 @@
 #, machine
 	Eritrea	Eritrea
 #. text in a dialog box; item in the Categories tree in the download list; value in a column's filter list in the download list; text in the download list (sizes, speeds, status); text in a download's progress window; text in remote.rs
-#. in Download File Info, where the size goes: the address didn't answer
 #. a download's status (state it is in, not a command)
 #. a download's status (state it is in, not a command): it failed
 #, machine
@@ -2027,6 +2090,10 @@
 #. Options → Accounts: a note that the debrid services' support (Real-Debrid, AllDebrid, Premiumize) is new and not yet tried with real paid accounts
 #, machine
 	Experimental: built from the services' public API documentation, not yet confirmed with real accounts.	Sperimentali: mibni mid-dokumentazzjoni pubblika tal-API tas-servizzi, għadu ma ġiex ikkonfermat b'kontijiet reali.
+#. text in the Options window
+#. Allowed certificates table: short reason label
+#, machine
+	Expired	Skada
 #. message or event log entry in the main window; text in the Options window
 #, machine
 	Export	Esportazzjoni
@@ -2277,6 +2344,10 @@
 #. {address} = an example web address with a * in the file name
 #, machine
 	For example:  {address}	Pereżempju: {address}
+#. text in the Options window
+#. Options → Regional → Videos' sound: a note under the language list
+#, machine
+	For videos whose sound comes in several languages (dubbed ones), and playlists. A video without it keeps its original sound.	Għal vidjows li l-ħoss tagħhom jiġi f’diversi lingwi (iddabbjati), u playlists. Vidjow mingħajrha jżomm il-ħoss oriġinali tiegħu.
 #. text in the Add torrent window
 #. Torrent settings, under the switch that makes MDM open magnet links and .torrent files (macOS, Linux)
 #, machine
@@ -3127,6 +3198,11 @@
 #. the trailing ... means it is still going on: keep it
 #, machine
 	Looking the page up...	Qed infittex il-paġna...
+#. text in softgl.rs
+#. the software renderer's window: while MDM reads its signed list of the software renderers it may download (Mesa's llvmpipe: it draws MDM's windows where there is no graphics card)
+#. the trailing ... means it is still going on: keep it
+#, machine
+	Looking up Mesa's software renderer...	Qed ifittex il-renderer tas-software ta’ Mesa...
 #. text in preview.rs
 #. the preview pane: still looking whether the file is there
 #. the trailing ... means it is still going on: keep it
@@ -3295,6 +3371,9 @@
 #. Video helpers: MDM can't download Node.js on this system (an unusual processor); Node.js and Deno are program names; "Use another program" is the button below
 #, machine
 	MDM has no copy for this system: install Node.js or Deno, or use another program	MDM m’għandux kopja għal din is-sistema: installa Node.js jew Deno, jew uża programm ieħor
+#. text in softgl.rs
+#, machine
+	MDM has no data folder	MDM m’għandux folder tad-data
 #. text in remote.rs
 #. remote control page (on a phone): no pairing code is shown in MDM; "Pair a device" is MDM's button
 #, machine
@@ -3320,6 +3399,27 @@
 #. error installing ffmpeg: the list of builds MDM accepts doesn't carry MDM's own signature
 #, machine
 	MDM's list of checked ffmpeg builds isn't signed by MDM's key, so ffmpeg wasn't installed	Il-lista ta' builds ta' ffmpeg iċċekkjati minn MDM mhijiex iffirmata mill-key ta' MDM, għalhekk ffmpeg ma ġiex installat
+#. text in errors.rs
+#. error installing Mesa's software renderer: the list of builds MDM accepts couldn't be read; {detail} = the technical detail, in English
+#, machine
+	MDM's list of checked software renderers can't be read ({detail})	Il-lista ta’ renderers tas-software iċċekkjati ta’ MDM ma tistax tinqara ({detail})
+#. text in errors.rs
+#. error installing Mesa's software renderer (it draws MDM's windows where there is no graphics card): MDM installs only builds named in a list it publishes, signed with its key, and that list couldn't be downloaded; {error} = why
+#. {error} = an error message (keep the braces as they are)
+#, machine
+	MDM's list of checked software renderers could not be downloaded: {error}	Il-lista ta’ renderers tas-software iċċekkjati ta’ MDM ma setgħetx titniżżel: {error}
+#. text in errors.rs
+#. error installing Mesa's software renderer: the list of builds MDM accepts has none for this computer's system and processor
+#, machine
+	MDM's list of checked software renderers has none for this computer	Il-lista ta’ renderers tas-software iċċekkjati ta’ MDM m’għandha l-ebda waħda għas-sistema u l-proċessur ta’ dan il-kompjuter
+#. text in errors.rs
+#. error installing Mesa's software renderer: the list of builds MDM accepts is older than one this copy of MDM already used (it never goes back to an older list)
+#, machine
+	MDM's list of checked software renderers is older than one already used, so nothing was installed	Il-lista ta’ renderers tas-software iċċekkjati ta’ MDM hija eqdem minn waħda diġà użata minn din il-kopja ta’ MDM, għalhekk ma ġie installat xejn
+#. text in errors.rs
+#. error installing Mesa's software renderer: the list of builds MDM accepts doesn't carry MDM's own signature
+#, machine
+	MDM's list of checked software renderers isn't signed by MDM's key, so nothing was installed	Il-lista ta’ renderers tas-software iċċekkjati ta’ MDM mhix iffirmata mill-key ta’ MDM, għalhekk ma ġie installat xejn
 #. text in whereis.rs
 #. how far a download's server is, by its round trip (60 to 150 ms)
 #, machine
@@ -3337,6 +3437,14 @@
 #. a video's status while its picture and sound are joined into one file (ffmpeg); {percent} how far, e.g. "45%"
 #, machine
 	Merging... ({percent})	Qed jingħaqad... ({percent})
+#. text in softgl.rs
+#. the software renderer's window: the download or its check failed; {reason} = why, a sentence's part
+#, machine
+	Mesa's software renderer couldn't be installed: {reason}	Il-renderer tas-software ta’ Mesa ma setax jiġi installat: {reason}
+#. text in softgl.rs
+#. the software renderer's window, once Mesa's llvmpipe is downloaded and checked
+#, machine
+	Mesa's software renderer is installed. MDM draws with it from its next start.	Il-renderer tas-software ta’ Mesa huwa installat. MDM jiġbed bih mill-bidu li jmiss tiegħu.
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -3596,6 +3704,10 @@
 #. Link grabber, a link's status: the server wants a login (401, 403)
 #, machine
 	Needs a login	Jeħtieġ login
+#. text in the Link grabber window
+#. Link grabber, a link's status: a Google Drive folder that isn't shared with everyone needs the browser's Google sign-in. The sentence is the cell's hover tip
+#, machine
+	Needs a sign-in	Jeħtieġ reġistrazzjoni
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -3756,6 +3868,11 @@
 #. text in a dialog box
 #, machine
 	No goes back, to choose another folder.	Agħżel Le biex tmur lura u tagħżel folder ieħor.
+#. text in softgl.rs
+#. the software renderer's window, offered once at a start where Windows' own software renderer (WARP, keep the name) draws MDM because no graphics card has a driver for it; llvmpipe (keep the name) is Mesa's software renderer; {size} = its download's size (e.g. 66.3 MB)
+#. {size} = a file size such as "4.2 MB" (keep the braces as they are)
+#, machine
+	No graphics card here has a driver MDM can draw with, so Windows' software renderer (WARP) draws its windows and keeps the processor busy. Mesa's software renderer (llvmpipe) draws them with far less. Download it once ({size}, from Mesa's builds on GitHub)? MDM draws with it from its next start.	L-ebda graphics card hawn m’għandha driver li MDM jista’ jiġbed bih, għalhekk il-renderer tas-software tal-Windows (WARP) jiġbed it-twieqi tiegħu u jżomm il-proċessur okkupat. Il-renderer tas-software ta’ Mesa (llvmpipe) jiġbedhom b’ħafna inqas. Niżżlu darba ({size}, mill-builds ta’ Mesa fuq GitHub)? MDM jiġbed bih mill-bidu li jmiss tiegħu.
 #. tooltip (why a control is greyed) in langpick.rs
 #. tooltip of the greyed OK button in the language picker
 #, machine
@@ -3927,8 +4044,16 @@
 #, machine
 	Not tested: it is larger than {limit} (Options → Archives). Right-click → Test archive tests it	Mhux ittestjat: huwa akbar minn {limit} (Għażliet → Arkivji). Ikklikkja bil-lemin → Ittestja l-arkivju biex tittestjah
 #. text in the Options window
+#. Allowed certificates table: short reason label
+#, machine
+	Not trusted	Mhux fdat
+#. text in the Options window
 #, machine
 	Not used: file parts are written next to the file	Mhux użat: il-partijiet tal-fajl jinkitbu ħdejn il-fajl
+#. text in the Options window
+#. Allowed certificates table: short reason label
+#, machine
+	Not yet valid	Għadu mhux validu
 #. text in a dialog box
 #. \\n starts a new line: break lines where they fit the translation
 #, machine
@@ -4050,6 +4175,10 @@
 #. the Scheduler, under "Wake the computer to run this queue" (Linux): the computer's wake alarm can be set by an administrator only
 #, machine
 	Only an administrator can allow this	Amministratur biss jista' jippermetti dan
+#. text in the Download video window
+#. why the thumbnail-as-cover checkbox is greyed in Download video: the choice is a video, which is saved as it is
+#, machine
+	Only an audio file gets a cover: a video is saved as it is	Fajl awdjo biss jieħu cover: vidjo jiġi ssejvjat kif inhu
 #. tooltip (why a control is greyed) in the Download video window
 #. why "Put them into the video" is greyed: the chosen file type can't hold subtitles
 #, machine
@@ -4150,6 +4279,9 @@
 #. Options → Add an account: label before the field for the service's API token (the other way to sign in)
 #, machine
 	Or paste your API token:	Jew waħħal it-token tal-API tiegħek:
+#. text in the Options window
+#, machine
+	Other	Oħrajn
 #. text in the Link grabber window
 #. Link grabber: the box that edits the selected package
 #, machine
@@ -4217,9 +4349,10 @@
 #. text in the Batch download window; text in a dialog box; label in the Options window; text in the Options window; text in a download's Properties window
 #, machine
 	Password	Password
-#. text in the Link grabber window; text in the Options window
+#. text in the Link grabber window; text in the Options window; text in requestedit.rs
 #. Link grabber: the package's archives' password (a label before its box)
 #. Options → Add an account: label before the field for the password at the debrid service
+#. Site rule: label before the proxy's password, beside its user name
 #, machine
 	Password:	Password:
 #. text in the Add torrent window
@@ -4361,6 +4494,10 @@
 #. text in a download's progress window
 #, machine
 	Property	Proprjetà
+#. text in the Options window
+#. Site rules: column title: the rule's proxy (empty: the one in Options → Proxy / Socks; "No proxy"; or its address)
+#, machine
+	Proxy	Proxy
 #. text in errors.rs; text in the Options window
 #. tab title
 #, machine
@@ -4376,6 +4513,10 @@
 #, machine
 	Proxy server address	Indirizz tas-server proxy
 #. text in requestedit.rs
+#. Site rule: label before the proxy's user name (its login), under the proxy's address
+#, machine
+	Proxy user:	Utent tal-proxy:
+#. text in requestedit.rs
 #. Site rule / a download's Connection settings: label before the proxy choice
 #, machine
 	Proxy:	Proxy:
@@ -4387,6 +4528,10 @@
 #. why Batch download's OK is greyed
 #, machine
 	Put a * in the address where the numbers or letters go	Poġġi * fl-indirizz fejn imorru n-numri jew l-ittri
+#. text in the Download video window
+#. checkbox in Download video: the picture the site shows for the video (its thumbnail) goes into an audio-only download (MP3, M4A, Opus, FLAC) as its cover, which music players show
+#, machine
+	Put the video's thumbnail in the audio file as its cover	Poġġi t-thumbnail tal-vidjo fil-fajl awdjo bħala l-cover tiegħu
 #. checkbox in the Download video window
 #. checkbox in Download video: subtitles go inside the video file instead of a separate .srt file beside it
 #, machine
@@ -4457,6 +4602,10 @@
 #. {error} = an error message (keep the braces as they are)
 #, machine
 	Reannounce failed: {error}	Reannounce falla: {error}
+#. text in the Options window
+#. column title: certificate refusal reason allowed
+#, machine
+	Reason	Raġuni
 #. text in a download's progress window
 #. column title: how much came from the peer
 #, machine
@@ -4728,6 +4877,10 @@
 #. text in the Batch download window
 #, machine
 	Second file:	It-tieni fajl:
+#. text in a dialog box
+#. window title when a server's HTTPS certificate is refused
+#, machine
+	Security Alert	Twissija ta' Sigurtà
 #. text in preview.rs
 #. the preview pane when no download is selected, under its title
 #, machine
@@ -5022,6 +5175,7 @@
 	Sint Maarten	Sint Maarten
 #. text in the Options window
 #. Site rules: column title: the site pattern
+#. column title: site name and port
 #, machine
 	Site	Sit
 #. checkbox in the Find window
@@ -5048,6 +5202,11 @@
 #. Site rule: label before the site pattern box (example.com, *.example.com)
 #, machine
 	Site:	Sit:
+#. text in a dialog box
+#. Certificate warning: the site whose certificate was refused; {site} = host or host:port
+#. {site} = a web site's name such as "example.com" (keep the braces as they are)
+#, machine
+	Site: {site}	Sit: {site}
 #. text in the Options window
 #. tab title: user names and passwords for sites
 #, machine
@@ -5058,6 +5217,14 @@
 #. text in helpers.rs
 #, machine
 	Sites send their best quality as separate video and audio. ffmpeg puts them together into one file that plays anywhere.	Is-siti jibagħtu l-aqwa kwalità tagħhom bħala vidjo u awdjo separati. ffmpeg jgħaqqadhom f'fajl wieħed li jista' jintlagħab kullimkien.
+#. text in the Options window
+#. Options → Sites Logins: beside the Certificates... button
+#, machine
+	Sites whose certificate you chose to trust	Siti li ċ-ċertifikat tagħhom għażilt li tafda
+#. text in the Options window
+#. Allowed certificates window: explanation
+#, machine
+	Sites whose security certificate you chose to trust. Each entry is pinned to that certificate's SHA-256 fingerprint.	Siti li għażilt li tafda ċ-ċertifikat ta’ sigurtà tagħhom. Kull entrata hija marbuta mal-impronta SHA-256 taċ-ċertifikat.
 #. text in the Link grabber window; text in a download's progress window; text in the Scheduler window; text in the Add torrent window
 #. column title: the file's size
 #. column title: file size
@@ -5091,6 +5258,10 @@
 #. button in the Download complete window: opens a menu of how long no Download complete window shows (30 minutes, 1 hour...)
 #, machine
 	Snooze	Posponi
+#. text in softgl.rs
+#. the window's title: Mesa's software renderer, offered where no graphics card draws MDM's windows
+#, machine
+	Software renderer	Renderer tas-software
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -5110,9 +5281,17 @@
 #. text in a dialog box
 #, machine
 	Some of the torrent's files are already in this folder:	Xi wħud mill-fajls tat-torrent diġà jinsabu f'dan il-folder:
+#. text in the Download video window
+#. label in Download video before the list of the languages a video's sound comes in (its original and the dubbed ones)
+#, machine
+	Sound	Ħoss
 #. text in the Options window
 #, machine
 	Sound file	Fajl tal-ħoss
+#. text in the Options window
+#. Options → Regional → Videos' sound: label before the list of languages
+#, machine
+	Sound language:	Lingwa tal-ħoss:
 #. page title in the Options window
 #, machine
 	Sound settings	Settings tal-ħoss
@@ -5530,6 +5709,10 @@
 #. a check of Test browser integration: the browsers find MDM's helper program
 #, machine
 	The browsers can find Mister Download Manager	Il-brawżers jistgħu jsibu Mister Download Manager
+#. text in extension.rs
+#. under "An older registry entry is in the way" (Test browser integration, Windows): the entry is in the part of the registry 32-bit programs use, which the browsers read before the right entry; it leads to another copy of MDM or to one that was deleted; then what the Set it up button does about it
+#, machine
+	The browsers read it before the right one, and it leads to another copy of Mister Download Manager or to one that is gone. Set it up gives your account an entry of its own, which the browsers read first.	Il-browsers jaqrawha qabel dik it-tajba, u twassal għal kopja oħra ta’ Mister Download Manager jew għal waħda li m’għadhiex teżisti. L-għażla Set it up tagħti lill-kont tiegħek entrata separata, li l-browsers jaqraw l-ewwel.
 #. text in the Options window
 #. Options → Remote → Status: the settings were changed; they apply on OK
 #, machine
@@ -5638,6 +5821,10 @@
 #. text in errors.rs
 #, machine
 	the downloaded program doesn't match its signed checksum	il-programm imniżżel ma jaqbilx mas-checksum iffirmat tiegħu
+#. text in errors.rs
+#. error installing Mesa's software renderer: a file downloaded isn't the one named in the list of builds MDM accepts (its checksum differs), so it was thrown away
+#, machine
+	the downloaded software renderer isn't the build MDM's list of checked builds names, so it wasn't installed	il-renderer tas-software imniżżel mhuwiex il-build li ssemmi l-lista ta’ builds iċċekkjati ta’ MDM, għalhekk ma ġiex installat
 #. message or event log entry in the main window
 #. in the empty download list, under its title
 #, machine
@@ -5758,6 +5945,10 @@
 #. why a download failed (#1102): the folder and file name together are longer than Windows allows ({limit} characters, 259), counting the temporary files saved beside the file while it downloads (their names are longer). {path} = the path
 #, machine
 	the path is too long for Windows: at most {limit} characters with the files saved while it downloads. Choose a shorter file name or folder ({path})	il-path huwa twil wisq għal Windows: l-aktar {limit} karattri bil-fajls salvati waqt li jitniżżel. Agħżel isem ta' fajl jew folder iqsar ({path})
+#. text in requestedit.rs
+#. Site rule: the proxy's user name or password holds a control character (a line break, a tab)
+#, machine
+	The proxy's user name and password can't hold line breaks or tabs	L-isem tal-utent u l-password tal-proxy ma jistgħux ikun fihom karattri ta' linja ġdida jew tabulazzjonijiet
 #. text in the Help menu's windows (About, updates, shortcuts, Tell a friend)
 #. why updates could not be checked: the newest release on the site has no number
 #, machine
@@ -5865,6 +6056,9 @@
 #, machine
 	The site's certificate isn't trusted, by yt-dlp nor by this computer: an antivirus's web filter or a proxy that reads HTTPS may be in the way. Turn its HTTPS scanning off, or add its certificate to the computer's, then look the page up again.	Iċ-ċertifikat tas-sit mhuwiex fdat, la minn yt-dlp u lanqas minn dan il-kompjuter: filtru tal-web ta' antivirus jew proxy li jaqra l-HTTPS jista' jkun qed ifixkel. Itfi l-iskannjar tal-HTTPS tiegħu, jew żid iċ-ċertifikat tiegħu mal-kompjuter, imbagħad erġa' fittex il-paġna.
 #. text in errors.rs
+#, machine
+	the site's security certificate expired on {date}, so MDM can't be sure it's the real site (your browser warns about it too)	iċ-ċertifikat ta' sigurtà tas-sit skada fi {date}, għalhekk MDM ma jistax ikun ċert li huwa s-sit reali (il-browser tiegħek iwissi dwar dan ukoll)
+#. text in errors.rs
 #. why a download failed: the site's security certificate (what proves a secure, HTTPS, site is the one it says) is past its end date. Browsers warn about the same site
 #, machine
 	the site's security certificate has expired, so MDM can't be sure it's the real site (your browser warns about it too)	iċ-ċertifikat tas-sigurtà tas-sit skada, għalhekk MDM ma jistax ikun ċert li huwa s-sit reali (il-browser tiegħek iwissi dwaru wkoll)
@@ -5872,6 +6066,10 @@
 #. why a download failed: the site's security certificate was made for other site names than the one in the address
 #, machine
 	the site's security certificate is for another site name, so MDM can't be sure it's the real site (your browser warns about it too)	iċ-ċertifikat tas-sigurtà tas-sit huwa għal isem ta' sit ieħor, għalhekk MDM ma jistax ikun ċert li huwa s-sit reali (il-browser tiegħek iwissi dwaru wkoll)
+#. text in errors.rs
+#. why a download failed: the site's security certificate is self-signed
+#, machine
+	the site's security certificate is self-signed, so MDM can't be sure it's the real site (your browser warns about it too)	iċ-ċertifikat ta' sigurtà tas-sit huwa self-signed, għalhekk MDM ma jistax ikun ċert li huwa s-sit reali (il-browser tiegħek iwissi dwar dan ukoll)
 #. text in errors.rs
 #. why a download failed: the site's security certificate is made for other uses than a website (its "extended key usage" leaves out web servers)
 #, machine
@@ -6085,6 +6283,10 @@
 #. a download's error: a Google Drive file that isn't shared with everyone
 #, machine
 	this Google Drive file needs you to sign in: sign in to Google in your browser, then download it from there	dan il-fajl ta' Google Drive jeħtieġ li tidħol fil-kont tiegħek: idħol fil-kont tal-Google fil-browser tiegħek, imbagħad niżżlu minn hemm
+#. text in the Link grabber window
+#. Link grabber, the hover tip of a Google Drive folder's status: the folder isn't shared with everyone; how to send it with the browser's sign-in (the browser's right-click command, keep its name as the browser extension shows it)
+#, machine
+	This Google Drive folder needs you to sign in: sign in to Google in your browser, then right-click the folder's link there and choose Download with Mister Download Manager.	Dan il-folder ta' Google Drive jeħtieġ li tidħol: idħol f'Google fil-browser tiegħek, imbagħad ikklikkja bil-lemin fuq il-link tal-folder hemmhekk u agħżel Download with Mister Download Manager.
 #. text in errors.rs
 #. a download's error: the address is a Google Drive folder, which isn't one file
 #, machine
@@ -6452,6 +6654,10 @@
 #. a download's Connection settings: the proxy typed isn't an address MDM takes; the examples stay as they are
 #, machine
 	Type the proxy as host:port, http://host:port or socks5://host:port	Ikteb il-proxy bħala host:port, http://host:port jew socks5://host:port
+#. text in requestedit.rs
+#. Site rule: a password was typed for the proxy, but no user name
+#, machine
+	Type the proxy's user name too, or leave its password empty	Daħħal l-isem tal-utent tal-proxy ukoll, jew ħalli l-password tiegħu vojta
 #. text in the Scheduler window
 #. why OK is greyed when naming a new queue
 #, machine
@@ -6664,10 +6870,6 @@
 #. text in the Options window
 #, machine
 	User-Agent for manually added downloads:	User-Agent għal tniżżil miżjud manwalment:
-#. text in the Options window
-#. Options → Connection: beside the Site rules... button: what it sets
-#, machine
-	User-Agent, headers and connections by site	User-Agent, headers u konnessjonijiet skont is-sit
 #. text in requestedit.rs
 #. Site rule / a download's Connection settings: label before the User-Agent box (the name the browser or program gives itself to sites)
 #, machine
@@ -6750,6 +6952,10 @@
 #. what a screen reader calls the list of a playlist's videos
 #, machine
 	Videos	Vidjos
+#. group box title in the Options window
+#. Options → Regional: group box title: the language of a video's sound, for videos that come with several (dubbed ones)
+#, machine
+	Videos' sound	Ħoss tal-vidjos
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -6915,6 +7121,10 @@
 #. {n} = a number (keep the braces as they are)
 #, machine
 	Wrong code. Tries left: {n}	Kodiċi żbaljat. Tentattivi li fadal: {n}
+#. text in the Options window
+#. Allowed certificates table: short reason label
+#, machine
+	Wrong name	Isem ħażin
 #. text in extracting archives (a download's log, the Archive password window)
 #. in Archive password: {name} is the archive's file name
 #. {name} = a file name (keep the braces as they are)
@@ -7167,6 +7377,11 @@
 #. said after Delete with files when some files stayed on the disk; {file} is the download's name; the files' paths follow it
 #, machine
 	{file}: these files stayed on the disk, because MDM didn't create them or another download uses them:	{file}: dawn il-fajls baqgħu fuq id-disk, għax l-MDM ma ħoloqhomx jew tniżżil ieħor jużahom:
+#. text in the Link grabber window
+#. Link grabber's Source line: a Google Drive folder ({folder}: its name) in which a folder showed the most items Drive's page lists ({n}: 50), so it may hold more than are listed; what gets them all (Drive's own Download button, which makes a zip)
+#. {n} = a number (keep the braces as they are)
+#, machine
+	{folder}: Google Drive's page lists only the first {n} items of a folder, so some may be missing; Drive's own Download gets the whole folder as a zip	{folder}: Il-paġna ta' Google Drive telenka biss l-ewwel {n} oġġetti f'folder, għalhekk xi wħud jistgħu jkunu neqsin; il-buttuna Download ta' Drive stess tniżżel il-folder kollu bħala fajl zip
 #. message or event log entry in the main window; text in the Link grabber window
 #. Link grabber's Source line, after where the links came from: a folder (an FTP folder, a web server's "Index of" page) held more files or subfolders than Link grabber lists; {folder} is its name, {n} how many of its files are listed (10,000)
 #. {n} = a number (keep the braces as they are)
@@ -7220,9 +7435,17 @@
 #, machine
 	{ip} can't be reached through {adapter}: it has no address of that kind (IPv4 or IPv6)	{ip} ma jistax jintlaħaq permezz ta' {adapter}: m'għandux indirizz ta' dak it-tip (IPv4 jew IPv6)
 #. text in the Download video window
+#. in Download video's Sound list: a language's sound track that describes the picture for people who can't see it; {language} is the language's name
+#, machine
+	{language}, audio description	{language}, deskrizzjoni awdjo
+#. text in the Download video window
 #. in the Subtitles list of Download video: {language} = a language's name; the site made these subtitles automatically (speech recognition)
 #, machine
 	{language}, automatic	{language}, awtomatiku
+#. text in the Download video window
+#. in Download video's Sound list and the browser's video menu: the video's own sound, the language it was made in (the others are dubbed); {language} is the language's name
+#, machine
+	{language}, original	{language}, oriġinali
 #. text in a download's progress window
 #. {live} = peers connected now; {known} = peers heard of
 #, machine
@@ -7422,10 +7645,20 @@
 #, machine
 	{site} didn't give the file this time: try again in a moment	{site} ma bagħatx il-fajl din id-darba: erġa’ pprova ftit ieħor
 #. text in the Link grabber window
+#. Link grabber, the hover tip of a Google Drive folder's status ({site}: "Google Drive"): no folder at this link, or one the signed-in account may not open
+#. {site} = a web site's name such as "example.com" (keep the braces as they are)
+#, machine
+	{site} has no such folder, or it isn't shared with you.	Fuq {site} m'hemmx folder bħal dan, jew ma ġiex kondiviż miegħek.
+#. text in the Link grabber window
 #. Link grabber, the hover tip of a Hugging Face repository's or GitHub release's status; {site} is "Hugging Face" or "GitHub"
 #. {site} = a web site's name such as "example.com" (keep the braces as they are)
 #, machine
 	{site} has no such repository, folder, release or tag, or it is private.	Ma jeżistix repository, folder, release jew tag bħal dan fuq {site}, jew huwa privat.
+#. text in the Link grabber window
+#. Link grabber, a Google Drive folder's status (the cell's hover tip): Drive ({site}: "Google Drive") answered that it gets too many requests from this computer
+#. {site} = a web site's name such as "example.com" (keep the braces as they are)
+#, machine
+	{site} is getting too many requests from this computer: try again later.	{site} qed jirċievi wisq talbiet minn dan il-kompjuter: erġa' pprova aktar tard.
 #. text in the Link grabber window
 #. Link grabber, a Hugging Face repository's or GitHub release's status (the cell's hover tip): the site ({site}: "Hugging Face", "GitHub") lets only so many requests through from a computer without an account; {n} minutes to wait
 #. {site} = a web site's name such as "example.com"; {n} = a number (keep the braces as they are)
@@ -8909,6 +9142,11 @@ menu	Download &video from a page...	Niżżel &video minn paġna...
 #, machine
 menu	Download in order	Niżżel fl-ordni
 #. menu command in the main window
+#. View → Draw with: opens a window offering to download Mesa's software renderer (llvmpipe, keep the name), which draws MDM's windows with far less of the processor than Windows' own (WARP)
+#. the trailing ... means it opens a window: keep it
+#, machine
+menu	Download Mesa's software renderer (llvmpipe)...	Niżżel il-renderer tas-software ta’ Mesa (llvmpipe)...
+#. menu command in the main window
 #. View menu: submenu choosing what draws MDM's windows: OpenGL, or Direct3D, Vulkan or Metal (graphics systems)
 #, machine
 menu	Draw with	Pinġi bi
@@ -9145,6 +9383,18 @@ menu	Show &drop target	Uri l-mira tal-&waqgħa
 #. menu command in the main window
 #, machine
 menu	Show Mister Download Manager	Uri Mister Download Manager
+#. menu command in the main window
+#. View → Draw with: a greyed note; Mesa's software renderer (llvmpipe, keep the name) failed on this computer, so Windows' own software renderer (WARP, keep the name) draws
+#, machine
+menu	Software (llvmpipe) didn't start here: WARP draws	Software (llvmpipe) ma bediex hawn: WARP jiġbed
+#. menu command in the main window
+#. View → Draw with: a greyed note; Mesa's software renderer (llvmpipe, keep the name) is downloaded and draws the windows from MDM's next start
+#, machine
+menu	Software (llvmpipe) draws from the next start	Software (llvmpipe) jiġbed mill-bidu li jmiss
+#. menu command in the main window
+#. View → Draw with: a greyed note; what draws the windows: Mesa's software renderer, llvmpipe (keep the name), because no graphics card here has a driver MDM can draw with
+#, machine
+menu	Software (llvmpipe): no graphics card here has a driver for MDM	Software (llvmpipe): l-ebda graphics card hawn m’għandha driver għal MDM
 #. menu command in the main window
 #. & marks the keyboard shortcut letter: keep one & before a letter of the translation
 #, machine

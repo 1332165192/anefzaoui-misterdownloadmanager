@@ -191,6 +191,11 @@
 #. {n} = a number (keep the braces as they are)
 #, machine
 @plural	{package}: {n} file left out, its name would lead out of its folder|{package}: {n} files left out, their names would lead out of its folder	{package}: దాని ఫోల్డర్ వెలుపల దాని పేరు దారితీసే {n} ఫైల్ మిగిలిపోయింది|{package}: దాని ఫోల్డర్ వెలుపల వాటి పేర్లు దారితీసే {n} ఫైల్‌లు మిగిలిపోయాయి
+#. count in the Link grabber window
+#. Link grabber's Source line: a Google Drive folder's ({package}: its name) items that aren't files to download (Google Forms, shortcuts, Google Sites) are left out; {n} how many
+#. {n} = a number (keep the braces as they are)
+#, machine
+@plural	{package}: {n} item left out, a Google Form, shortcut or Site isn't a file|{package}: {n} items left out, Google Forms, shortcuts and Sites aren't files	{package}: {n} అంశం వదిలివేయబడింది; Google ఫారం, షార్ట్‌కట్ లేదా సైట్ డౌన్‌లోడ్ చేయదగిన ఫైల్ కాదు|{package}: {n} అంశాలు వదిలివేయబడ్డాయి; Google ఫారాలు, షార్ట్‌కట్‌లు మరియు సైట్‌లు డౌన్‌లోడ్ చేయదగిన ఫైళ్లు కావు
 #. count in cnl.rs
 #. Click'n'Load window: {site} is a web site's name such as "example.com"
 #. {site} = a web site's name such as "example.com"; {n} = a number (keep the braces as they are)
@@ -359,7 +364,7 @@
 #. text in the Options window
 #. Site rules window: in the empty list of rules, under its title
 #, machine
-	A rule sets the connections, User-Agent or headers for one site.	ఒక నియమం ఒక సైట్ కోసం కనెక్షన్‌లు, యూజర్-ఏజెంట్ లేదా హెడర్‌లను సెట్ చేస్తుంది.
+	A rule sets the connections, User-Agent, headers or proxy for one site.	ఒక నియమం ఒక సైట్ కోసం కనెక్షన్‌లు, యూజర్-ఏజెంట్, హెడర్‌లు లేదా ప్రాక్సీని సెట్ చేస్తుంది.
 #. text in errors.rs
 #. an error: a server on this computer redirected the download to the internet, which would not go through the chosen network adapter; {adapter} its name
 #, machine
@@ -392,6 +397,10 @@
 #. why a split archive (in several files, its volumes) isn't tested yet, in "{name} isn't complete ({why})": one of its files isn't downloaded yet
 #, machine
 	a volume of it isn't there yet	దాని వాల్యూమ్ ఇంకా లేదు
+#. text in the Download video window
+#. why the thumbnail-as-cover checkbox is greyed in Download video: the choice is the site's sound in a WebM file, which can't hold a picture
+#, machine
+	A WebM file can't hold a cover: choose M4A, MP3, Opus or FLAC	WebM ఫైల్‌లో కవర్‌ను ఉంచలేరు: M4A, MP3, Opus లేదా FLAC ఎంచుకోండి
 #. window title in the Help menu's windows (About, updates, shortcuts, Tell a friend)
 #, machine
 	About Mister Download Manager	Mister Download Manager గురించి
@@ -625,6 +634,10 @@
 #. Click'n'Load window, under the question: nothing happens to the links before the user adds them in Link grabber
 #, machine
 	Allow only sites you use. Nothing is looked up or downloaded before you add it in Link grabber.	మీరు ఉపయోగించే సైట్‌లను మాత్రమే అనుమతించండి. మీరు లింక్ గ్రాబర్‌లో జోడించే వరకు ఏదీ వెతకబడదు లేదా డౌన్‌లోడ్ చేయబడదు.
+#. text in the Options window; window title in the Options window
+#. window title: HTTPS sites whose certificate the user chose to trust
+#, machine
+	Allowed certificates	అనుమతించబడిన సర్టిఫికేట్‌లు
 #. text in errors.rs
 #, machine
 	already being downloaded: {path}	ఇప్పటికే డౌన్‌లోడ్ అవుతోంది: {path}
@@ -658,6 +671,9 @@
 #. View menu: a check item; dark mode on, whatever the system's setting
 #, machine
 	Always dark	ఎల్లప్పుడూ డార్క్
+#. button in a dialog box
+#, machine
+	Always for this site	ఈ సైట్ కోసం ఎల్లప్పుడూ అనుమతించండి
 #. text in the Options window
 #. Options → Archives: where extracted files go
 #, machine
@@ -673,6 +689,10 @@
 #. a country's name (where a download's server is)
 #, machine
 	American Samoa	అమెరికన్ సమోవా
+#. text in extension.rs
+#. a check of Test browser integration (Windows), one short line: an older registry entry for MDM's helper is in the way of the right one; the entry and where it leads show on the line under it
+#, machine
+	An older registry entry is in the way:	పాత రిజిస్ట్రీ ఎంట్రీ అడ్డుగా ఉంది:
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -1067,6 +1087,11 @@
 #, machine
 	Central African Republic	మధ్య ఆఫ్రికా రిపబ్లిక్
 #. text in the Options window
+#. column title: SHA-256 certificate fingerprint
+#, machine
+	Certificate (SHA-256)	సర్టిఫికేట్ (SHA-256)
+#. text in a dialog box; text in the Options window
+#. Certificate warning: the certificate's SHA-256 fingerprint
 #. Options → Remote → Status: the certificate's fingerprint, which the phone's browser shows when it warns about it; {fingerprint} = hex digits
 #, machine
 	Certificate (SHA-256): {fingerprint}	సర్టిఫికేట్ (SHA-256): {fingerprint}
@@ -1074,6 +1099,11 @@
 #. Options → DNS over TLS: label before the name the server's certificate shows
 #, machine
 	Certificate name:	సర్టిఫికేట్ పేరు:
+#. text in the Options window
+#. Options → Sites Logins: button: opens the list of allowed HTTPS site certificates
+#. the trailing ... means it is still going on: keep it
+#, machine
+	Certificates...	సర్టిఫికేట్‌లు...
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -1126,6 +1156,11 @@
 #. event log entry after Recheck: {have} and {total} are sizes ("1.2 GB of 4 GB there")
 #, machine
 	Checked: {have} of {total} there	తనిఖీ చేయబడింది: {total}లో {have} ఉంది
+#. text in softgl.rs
+#. the software renderer's window: the download is done, and its files are being checked and unpacked
+#. the trailing ... means it is still going on: keep it
+#, machine
+	Checking and unpacking Mesa's software renderer...	మేసా సాఫ్ట్‌వేర్ రెండరర్‌ను తనిఖీ చేస్తోంది మరియు అన్‌ప్యాక్ చేస్తోంది...
 #. message or event log entry in the main window
 #. event log entry: a torrent's files are being read and checked again (Recheck)
 #, machine
@@ -1160,6 +1195,10 @@
 #. the trailing ... means it is still going on: keep it
 #, machine
 	Checking...	తనిఖీ చేస్తోంది...
+#. text in the download list (sizes, speeds, status)
+#. a download's status: it finished, but the checksum its server announced didn't match its file (the file is kept). Short: the list's Status column is narrow
+#, machine
+	Checksum warning	చెక్‌సమ్ హెచ్చరిక
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -1328,6 +1367,10 @@
 #. window title: a download's own request settings (User-Agent, headers, connections, proxy), from File Properties → Connection...
 #, machine
 	Connection settings	కనెక్షన్ సెట్టింగ్‌లు
+#. text in the Options window
+#. Options → Connection: beside the Site rules... button: what it sets (a User-Agent, request headers, a number of connections, a proxy, each for the sites a rule names)
+#, machine
+	Connection settings by site	సైట్ వారీగా కనెక్షన్ సెట్టింగ్‌లు
 #. message or event log entry in the main window
 #. event log: File Properties → Connection settings changed the download's own User-Agent, headers, proxy or connections
 #, machine
@@ -1347,6 +1390,13 @@
 #. text in the Options window
 #, machine
 	Connections:	కనెక్షన్‌లు:
+#. text in a dialog box
+#. Certificate warning: question before Continue once / Always for this site / Cancel
+#, machine
+	Continue anyway?	ఏమైనప్పటికీ కొనసాగించాలా?
+#. button in a dialog box
+#, machine
+	Continue once	ఒకసారి కొనసాగించండి
 #. link (opens a web page) in the Help menu's windows (About, updates, shortcuts, Tell a friend)
 #, machine
 	Contributors	సహకరించినవారు
@@ -1747,6 +1797,11 @@
 #. {size} = a file size such as "4.2 MB"; {bytes} = a number of bytes (keep the braces as they are)
 #, machine
 	Downloaded {size} ({bytes} Bytes)	{size} ({bytes} బైట్‌లు) డౌన్‌లోడ్ చేయబడింది
+#. text in the download list (sizes, speeds, status)
+#. a download's status, whole (the Status cell's tip, Properties, the log, Download complete): it finished, but the checksum its server announced didn't match the file, which is kept. "Check it": the user can verify the file against a checksum they trust (right-click → Verify checksum...)
+#. {algorithm} = a checksum algorithm such as "SHA-256" (keep the braces as they are)
+#, machine
+	Downloaded, but the server's {algorithm} checksum didn't match; the file may still be fine. Check it if it matters	డౌన్‌లోడ్ పూర్తయింది, కానీ సర్వర్ తెలిపిన {algorithm} చెక్‌సమ్‌తో ఫైల్ సరిపోలలేదు; ఫైల్ సరిగానే ఉండవచ్చు. ఇది ముఖ్యమైతే ఫైల్‌ను తనిఖీ చేయండి
 #. item in the Categories tree in the download list; value in a column's filter list in the download list; text in remote.rs
 #. a download's status (state it is in, not a command)
 #, machine
@@ -1779,6 +1834,11 @@
 #. Helpers: MDM's own copy of a helper is being downloaded (where there was none, or in place of the system's); {percent} = how far, a number
 #, machine
 	Downloading MDM's own copy... {percent}%	MDM స్వంత కాపీని డౌన్‌లోడ్ చేస్తోంది... {percent}%
+#. text in softgl.rs
+#. the software renderer's window, while it downloads; {done} and {size} = sizes (12.0 MB of 66.3 MB)
+#. {size} = a file size such as "4.2 MB" (keep the braces as they are)
+#, machine
+	Downloading Mesa's software renderer: {done} of {size}	మేసా సాఫ్ట్‌వేర్ రెండరర్‌ను డౌన్‌లోడ్ చేస్తోంది: {size}లో {done}
 #. text in archtest.rs
 #. in a download's log: after its archive test found damaged files, only their bytes are downloaded again from the same server; {size} like "1.20 MB"
 #. {size} = a file size such as "4.2 MB" (keep the braces as they are)
@@ -1870,6 +1930,10 @@
 #. Link grabber, in the empty "Save to" box: each file goes to its category's folder (Options → Save to)
 #, machine
 	Each file's category folder	ప్రతి ఫైల్ యొక్క వర్గ ఫోల్డర్
+#. text in the Options window
+#. Options → Regional → Videos' sound: the first choice, each video's own sound (the language it was made in), the default
+#, machine
+	Each video's original	ప్రతి వీడియో యొక్క అసలైనది
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -1957,7 +2021,6 @@
 #, machine
 	Eritrea	ఎరిట్రియా
 #. text in a dialog box; item in the Categories tree in the download list; value in a column's filter list in the download list; text in the download list (sizes, speeds, status); text in a download's progress window; text in remote.rs
-#. in Download File Info, where the size goes: the address didn't answer
 #. a download's status (state it is in, not a command)
 #. a download's status (state it is in, not a command): it failed
 #, machine
@@ -2027,6 +2090,10 @@
 #. Options → Accounts: a note that the debrid services' support (Real-Debrid, AllDebrid, Premiumize) is new and not yet tried with real paid accounts
 #, machine
 	Experimental: built from the services' public API documentation, not yet confirmed with real accounts.	ప్రయోగాత్మకం: సేవల పబ్లిక్ API డాక్యుమెంటేషన్ నుండి రూపొందించబడింది, ఇంకా నిజమైన ఖాతాలతో ధృవీకరించబడలేదు.
+#. text in the Options window
+#. Allowed certificates table: short reason label
+#, machine
+	Expired	గడువు ముగిసింది
 #. message or event log entry in the main window; text in the Options window
 #, machine
 	Export	ఎగుమతి
@@ -2277,6 +2344,10 @@
 #. {address} = an example web address with a * in the file name
 #, machine
 	For example:  {address}	ఉదాహరణకు: {address}
+#. text in the Options window
+#. Options → Regional → Videos' sound: a note under the language list
+#, machine
+	For videos whose sound comes in several languages (dubbed ones), and playlists. A video without it keeps its original sound.	ధ్వని అనేక భాషల్లో అందుబాటులో ఉండే వీడియోలు (డబ్ చేసినవి), అలాగే ప్లేజాబితాల కోసం. అలాంటి ధ్వని లేని వీడియోలు అసలు ధ్వనినే ఉంచుకుంటాయి.
 #. text in the Add torrent window
 #. Torrent settings, under the switch that makes MDM open magnet links and .torrent files (macOS, Linux)
 #, machine
@@ -3127,6 +3198,11 @@
 #. the trailing ... means it is still going on: keep it
 #, machine
 	Looking the page up...	పేజీని వెతుకుతోంది...
+#. text in softgl.rs
+#. the software renderer's window: while MDM reads its signed list of the software renderers it may download (Mesa's llvmpipe: it draws MDM's windows where there is no graphics card)
+#. the trailing ... means it is still going on: keep it
+#, machine
+	Looking up Mesa's software renderer...	మేసా సాఫ్ట్‌వేర్ రెండరర్‌ను వెతుకుతోంది...
 #. text in preview.rs
 #. the preview pane: still looking whether the file is there
 #. the trailing ... means it is still going on: keep it
@@ -3295,6 +3371,9 @@
 #. Video helpers: MDM can't download Node.js on this system (an unusual processor); Node.js and Deno are program names; "Use another program" is the button below
 #, machine
 	MDM has no copy for this system: install Node.js or Deno, or use another program	ఈ సిస్టమ్ కోసం MDM వద్ద కాపీ లేదు: Node.js లేదా Deno ఇన్‌స్టాల్ చేయండి, లేదా మరొక ప్రోగ్రామ్‌ను ఉపయోగించండి
+#. text in softgl.rs
+#, machine
+	MDM has no data folder	MDMకు డేటా ఫోల్డర్ లేదు
 #. text in remote.rs
 #. remote control page (on a phone): no pairing code is shown in MDM; "Pair a device" is MDM's button
 #, machine
@@ -3320,6 +3399,27 @@
 #. error installing ffmpeg: the list of builds MDM accepts doesn't carry MDM's own signature
 #, machine
 	MDM's list of checked ffmpeg builds isn't signed by MDM's key, so ffmpeg wasn't installed	MDM యొక్క తనిఖీ చేయబడిన ffmpeg బిల్డ్‌ల జాబితా MDM కీ ద్వారా సంతకం చేయబడలేదు, కాబట్టి ffmpeg ఇన్‌స్టాల్ చేయబడలేదు
+#. text in errors.rs
+#. error installing Mesa's software renderer: the list of builds MDM accepts couldn't be read; {detail} = the technical detail, in English
+#, machine
+	MDM's list of checked software renderers can't be read ({detail})	MDM తనిఖీ చేసిన సాఫ్ట్‌వేర్ రెండరర్‌ల జాబితాను చదవడం సాధ్యం కాలేదు ({detail})
+#. text in errors.rs
+#. error installing Mesa's software renderer (it draws MDM's windows where there is no graphics card): MDM installs only builds named in a list it publishes, signed with its key, and that list couldn't be downloaded; {error} = why
+#. {error} = an error message (keep the braces as they are)
+#, machine
+	MDM's list of checked software renderers could not be downloaded: {error}	MDM తనిఖీ చేసిన సాఫ్ట్‌వేర్ రెండరర్‌ల జాబితాను డౌన్‌లోడ్ చేయడం సాధ్యం కాలేదు: {error}
+#. text in errors.rs
+#. error installing Mesa's software renderer: the list of builds MDM accepts has none for this computer's system and processor
+#, machine
+	MDM's list of checked software renderers has none for this computer	MDM తనిఖీ చేసిన సాఫ్ట్‌వేర్ రెండరర్‌ల జాబితాలో ఈ కంప్యూటర్‌కు సరిపోయేవి ఏవీ లేవు
+#. text in errors.rs
+#. error installing Mesa's software renderer: the list of builds MDM accepts is older than one this copy of MDM already used (it never goes back to an older list)
+#, machine
+	MDM's list of checked software renderers is older than one already used, so nothing was installed	MDM తనిఖీ చేసిన సాఫ్ట్‌వేర్ రెండరర్‌ల జాబితా ఇప్పటికే ఉపయోగించిన దానికంటే పాతది, కాబట్టి ఏదీ ఇన్‌స్టాల్ చేయబడలేదు
+#. text in errors.rs
+#. error installing Mesa's software renderer: the list of builds MDM accepts doesn't carry MDM's own signature
+#, machine
+	MDM's list of checked software renderers isn't signed by MDM's key, so nothing was installed	MDM తనిఖీ చేసిన సాఫ్ట్‌వేర్ రెండరర్‌ల జాబితాపై MDM కీతో సంతకం చేయలేదు, కాబట్టి ఏదీ ఇన్‌స్టాల్ చేయబడలేదు
 #. text in whereis.rs
 #. how far a download's server is, by its round trip (60 to 150 ms)
 #, machine
@@ -3337,6 +3437,14 @@
 #. a video's status while its picture and sound are joined into one file (ffmpeg); {percent} how far, e.g. "45%"
 #, machine
 	Merging... ({percent})	విలీనం చేస్తోంది... ({percent})
+#. text in softgl.rs
+#. the software renderer's window: the download or its check failed; {reason} = why, a sentence's part
+#, machine
+	Mesa's software renderer couldn't be installed: {reason}	మేసా సాఫ్ట్‌వేర్ రెండరర్‌ను ఇన్‌స్టాల్ చేయడం సాధ్యం కాలేదు: {reason}
+#. text in softgl.rs
+#. the software renderer's window, once Mesa's llvmpipe is downloaded and checked
+#, machine
+	Mesa's software renderer is installed. MDM draws with it from its next start.	మేసా సాఫ్ట్‌వేర్ రెండరర్ ఇన్‌స్టాల్ చేయబడింది. MDM తదుపరిసారి ప్రారంభమైనప్పుడు దానితో డ్రా చేస్తుంది.
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -3596,6 +3704,10 @@
 #. Link grabber, a link's status: the server wants a login (401, 403)
 #, machine
 	Needs a login	లాగిన్ అవసరం
+#. text in the Link grabber window
+#. Link grabber, a link's status: a Google Drive folder that isn't shared with everyone needs the browser's Google sign-in. The sentence is the cell's hover tip
+#, machine
+	Needs a sign-in	సైన్-ఇన్ అవసరం
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -3756,6 +3868,11 @@
 #. text in a dialog box
 #, machine
 	No goes back, to choose another folder.	వద్దు ఎంచుకుంటే, మరొక ఫోల్డర్‌ను ఎంచుకోవడానికి వెనక్కి వెళ్తుంది.
+#. text in softgl.rs
+#. the software renderer's window, offered once at a start where Windows' own software renderer (WARP, keep the name) draws MDM because no graphics card has a driver for it; llvmpipe (keep the name) is Mesa's software renderer; {size} = its download's size (e.g. 66.3 MB)
+#. {size} = a file size such as "4.2 MB" (keep the braces as they are)
+#, machine
+	No graphics card here has a driver MDM can draw with, so Windows' software renderer (WARP) draws its windows and keeps the processor busy. Mesa's software renderer (llvmpipe) draws them with far less. Download it once ({size}, from Mesa's builds on GitHub)? MDM draws with it from its next start.	ఇక్కడి ఏ గ్రాఫిక్స్ కార్డ్‌కూ MDM డ్రా చేయగల డ్రైవర్ లేదు, కాబట్టి Windows సాఫ్ట్‌వేర్ రెండరర్ (WARP) దాని విండోలను డ్రా చేస్తూ ప్రాసెసర్‌ను బిజీగా ఉంచుతుంది. మేసా సాఫ్ట్‌వేర్ రెండరర్ (llvmpipe) వాటిని డ్రా చేయడానికి చాలా తక్కువ ప్రాసెసర్‌ను ఉపయోగిస్తుంది. దాన్ని ఒకసారి డౌన్‌లోడ్ చేయాలా ({size}, GitHubలోని మేసా బిల్డ్‌ల నుంచి)? MDM తదుపరిసారి ప్రారంభమైనప్పుడు దానితో డ్రా చేస్తుంది.
 #. tooltip (why a control is greyed) in langpick.rs
 #. tooltip of the greyed OK button in the language picker
 #, machine
@@ -3927,8 +4044,16 @@
 #, machine
 	Not tested: it is larger than {limit} (Options → Archives). Right-click → Test archive tests it	పరీక్షించలేదు: ఇది {limit} కంటే పెద్దది (ఎంపికలు → ఆర్కైవ్‌లు). కుడి-క్లిక్ → ఆర్కైవ్‌ను పరీక్షించండి ఎంచుకుంటే దీన్ని పరీక్షిస్తుంది
 #. text in the Options window
+#. Allowed certificates table: short reason label
+#, machine
+	Not trusted	విశ్వసనీయం కాదు
+#. text in the Options window
 #, machine
 	Not used: file parts are written next to the file	ఉపయోగించబడలేదు: ఫైల్ భాగాలు ఫైల్ పక్కన వ్రాయబడతాయి
+#. text in the Options window
+#. Allowed certificates table: short reason label
+#, machine
+	Not yet valid	ఇంకా చెల్లుబాటు కాలేదు
 #. text in a dialog box
 #. \\n starts a new line: break lines where they fit the translation
 #, machine
@@ -4050,6 +4175,10 @@
 #. the Scheduler, under "Wake the computer to run this queue" (Linux): the computer's wake alarm can be set by an administrator only
 #, machine
 	Only an administrator can allow this	నిర్వాహకుడు మాత్రమే దీన్ని అనుమతించగలరు
+#. text in the Download video window
+#. why the thumbnail-as-cover checkbox is greyed in Download video: the choice is a video, which is saved as it is
+#, machine
+	Only an audio file gets a cover: a video is saved as it is	ఆడియో ఫైల్‌కు మాత్రమే కవర్ ఉంటుంది: వీడియో అలాగే సేవ్ చేయబడుతుంది
 #. tooltip (why a control is greyed) in the Download video window
 #. why "Put them into the video" is greyed: the chosen file type can't hold subtitles
 #, machine
@@ -4150,6 +4279,9 @@
 #. Options → Add an account: label before the field for the service's API token (the other way to sign in)
 #, machine
 	Or paste your API token:	లేదా మీ API టోకెన్‌ను అతికించండి:
+#. text in the Options window
+#, machine
+	Other	ఇతర
 #. text in the Link grabber window
 #. Link grabber: the box that edits the selected package
 #, machine
@@ -4217,9 +4349,10 @@
 #. text in the Batch download window; text in a dialog box; label in the Options window; text in the Options window; text in a download's Properties window
 #, machine
 	Password	పాస్‌వర్డ్
-#. text in the Link grabber window; text in the Options window
+#. text in the Link grabber window; text in the Options window; text in requestedit.rs
 #. Link grabber: the package's archives' password (a label before its box)
 #. Options → Add an account: label before the field for the password at the debrid service
+#. Site rule: label before the proxy's password, beside its user name
 #, machine
 	Password:	పాస్‌వర్డ్:
 #. text in the Add torrent window
@@ -4361,6 +4494,10 @@
 #. text in a download's progress window
 #, machine
 	Property	ప్రాపర్టీ
+#. text in the Options window
+#. Site rules: column title: the rule's proxy (empty: the one in Options → Proxy / Socks; "No proxy"; or its address)
+#, machine
+	Proxy	ప్రాక్సీ
 #. text in errors.rs; text in the Options window
 #. tab title
 #, machine
@@ -4376,6 +4513,10 @@
 #, machine
 	Proxy server address	ప్రాక్సీ సర్వర్ చిరునామా
 #. text in requestedit.rs
+#. Site rule: label before the proxy's user name (its login), under the proxy's address
+#, machine
+	Proxy user:	ప్రాక్సీ వినియోగదారు:
+#. text in requestedit.rs
 #. Site rule / a download's Connection settings: label before the proxy choice
 #, machine
 	Proxy:	ప్రాక్సీ:
@@ -4387,6 +4528,10 @@
 #. why Batch download's OK is greyed
 #, machine
 	Put a * in the address where the numbers or letters go	సంఖ్యలు లేదా అక్షరాలు వెళ్ళే అడ్రస్‌లో *ని ఉంచండి
+#. text in the Download video window
+#. checkbox in Download video: the picture the site shows for the video (its thumbnail) goes into an audio-only download (MP3, M4A, Opus, FLAC) as its cover, which music players show
+#, machine
+	Put the video's thumbnail in the audio file as its cover	వీడియో యొక్క థంబ్‌నెయిల్‌ను ఆడియో ఫైల్‌లో దాని కవర్‌గా ఉంచండి
 #. checkbox in the Download video window
 #. checkbox in Download video: subtitles go inside the video file instead of a separate .srt file beside it
 #, machine
@@ -4457,6 +4602,10 @@
 #. {error} = an error message (keep the braces as they are)
 #, machine
 	Reannounce failed: {error}	మళ్లీ ప్రకటించడం విఫలమైంది: {error}
+#. text in the Options window
+#. column title: certificate refusal reason allowed
+#, machine
+	Reason	కారణం
 #. text in a download's progress window
 #. column title: how much came from the peer
 #, machine
@@ -4728,6 +4877,10 @@
 #. text in the Batch download window
 #, machine
 	Second file:	రెండవ ఫైల్:
+#. text in a dialog box
+#. window title when a server's HTTPS certificate is refused
+#, machine
+	Security Alert	భద్రతా హెచ్చరిక
 #. text in preview.rs
 #. the preview pane when no download is selected, under its title
 #, machine
@@ -5022,6 +5175,7 @@
 	Sint Maarten	సింట్ మార్టెన్
 #. text in the Options window
 #. Site rules: column title: the site pattern
+#. column title: site name and port
 #, machine
 	Site	సైట్
 #. checkbox in the Find window
@@ -5048,6 +5202,11 @@
 #. Site rule: label before the site pattern box (example.com, *.example.com)
 #, machine
 	Site:	సైట్:
+#. text in a dialog box
+#. Certificate warning: the site whose certificate was refused; {site} = host or host:port
+#. {site} = a web site's name such as "example.com" (keep the braces as they are)
+#, machine
+	Site: {site}	సైట్: {site}
 #. text in the Options window
 #. tab title: user names and passwords for sites
 #, machine
@@ -5058,6 +5217,14 @@
 #. text in helpers.rs
 #, machine
 	Sites send their best quality as separate video and audio. ffmpeg puts them together into one file that plays anywhere.	సైట్‌లు వాటి ఉత్తమ నాణ్యతను ప్రత్యేక వీడియో మరియు ఆడియోగా పంపుతాయి. ffmpeg వాటిని ఎక్కడైనా ప్లే అయ్యే ఒక ఫైల్‌గా కలుపుతుంది.
+#. text in the Options window
+#. Options → Sites Logins: beside the Certificates... button
+#, machine
+	Sites whose certificate you chose to trust	మీరు విశ్వసించాలని ఎంచుకున్న సర్టిఫికేట్ ఉన్న సైట్‌లు
+#. text in the Options window
+#. Allowed certificates window: explanation
+#, machine
+	Sites whose security certificate you chose to trust. Each entry is pinned to that certificate's SHA-256 fingerprint.	మీరు విశ్వసించాలని ఎంచుకున్న భద్రతా సర్టిఫికేట్ ఉన్న సైట్‌లు. ప్రతి ఎంట్రీ ఆ సర్టిఫికేట్ యొక్క SHA-256 ఫింగర్‌ప్రింట్‌కు పిన్ చేయబడింది.
 #. text in the Link grabber window; text in a download's progress window; text in the Scheduler window; text in the Add torrent window
 #. column title: the file's size
 #. column title: file size
@@ -5091,6 +5258,10 @@
 #. button in the Download complete window: opens a menu of how long no Download complete window shows (30 minutes, 1 hour...)
 #, machine
 	Snooze	తాత్కాలికంగా దాచండి
+#. text in softgl.rs
+#. the window's title: Mesa's software renderer, offered where no graphics card draws MDM's windows
+#, machine
+	Software renderer	సాఫ్ట్‌వేర్ రెండరర్
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -5110,9 +5281,17 @@
 #. text in a dialog box
 #, machine
 	Some of the torrent's files are already in this folder:	టొరెంట్ యొక్క కొన్ని ఫైల్‌లు ఇప్పటికే ఈ ఫోల్డర్‌లో ఉన్నాయి:
+#. text in the Download video window
+#. label in Download video before the list of the languages a video's sound comes in (its original and the dubbed ones)
+#, machine
+	Sound	ధ్వని
 #. text in the Options window
 #, machine
 	Sound file	సౌండ్ ఫైల్
+#. text in the Options window
+#. Options → Regional → Videos' sound: label before the list of languages
+#, machine
+	Sound language:	ధ్వని భాష:
 #. page title in the Options window
 #, machine
 	Sound settings	సౌండ్ సెట్టింగ్‌లు
@@ -5530,6 +5709,10 @@
 #. a check of Test browser integration: the browsers find MDM's helper program
 #, machine
 	The browsers can find Mister Download Manager	బ్రౌజర్‌లు Mister Download Managerని కనుగొనగలవు
+#. text in extension.rs
+#. under "An older registry entry is in the way" (Test browser integration, Windows): the entry is in the part of the registry 32-bit programs use, which the browsers read before the right entry; it leads to another copy of MDM or to one that was deleted; then what the Set it up button does about it
+#, machine
+	The browsers read it before the right one, and it leads to another copy of Mister Download Manager or to one that is gone. Set it up gives your account an entry of its own, which the browsers read first.	బ్రౌజర్‌లు సరైన దానికంటే ముందు దీన్ని చదువుతాయి, మరియు ఇది Mister Download Manager యొక్క మరొక కాపీకి లేదా పోయిన దానికి దారితీస్తుంది. సెటప్ చేయి మీ ఖాతాకు దాని స్వంత ఎంట్రీని ఇస్తుంది, దీనిని బ్రౌజర్‌లు ముందుగా చదువుతాయి.
 #. text in the Options window
 #. Options → Remote → Status: the settings were changed; they apply on OK
 #, machine
@@ -5638,6 +5821,10 @@
 #. text in errors.rs
 #, machine
 	the downloaded program doesn't match its signed checksum	డౌన్‌లోడ్ చేయబడిన ప్రోగ్రామ్ దాని సంతకం చేసిన చెక్‌సమ్‌తో సరిపోలడం లేదు
+#. text in errors.rs
+#. error installing Mesa's software renderer: a file downloaded isn't the one named in the list of builds MDM accepts (its checksum differs), so it was thrown away
+#, machine
+	the downloaded software renderer isn't the build MDM's list of checked builds names, so it wasn't installed	డౌన్‌లోడ్ చేసిన సాఫ్ట్‌వేర్ రెండరర్ MDM తనిఖీ చేసిన బిల్డ్‌ల జాబితాలో పేర్కొన్న బిల్డ్ కాదు, కాబట్టి అది ఇన్‌స్టాల్ చేయబడలేదు
 #. message or event log entry in the main window
 #. in the empty download list, under its title
 #, machine
@@ -5758,6 +5945,10 @@
 #. why a download failed (#1102): the folder and file name together are longer than Windows allows ({limit} characters, 259), counting the temporary files saved beside the file while it downloads (their names are longer). {path} = the path
 #, machine
 	the path is too long for Windows: at most {limit} characters with the files saved while it downloads. Choose a shorter file name or folder ({path})	Windows కోసం మార్గం చాలా పొడవుగా ఉంది: డౌన్‌లోడ్ అవుతున్నప్పుడు సేవ్ చేయబడిన ఫైల్‌లతో కలిపి గరిష్టంగా {limit} అక్షరాలు. చిన్న ఫైల్ పేరు లేదా ఫోల్డర్‌ను ఎంచుకోండి ({path})
+#. text in requestedit.rs
+#. Site rule: the proxy's user name or password holds a control character (a line break, a tab)
+#, machine
+	The proxy's user name and password can't hold line breaks or tabs	ప్రాక్సీ వినియోగదారు పేరు మరియు పాస్‌వర్డ్ లైన్ బ్రేక్‌లు లేదా ట్యాబ్‌లను కలిగి ఉండవు
 #. text in the Help menu's windows (About, updates, shortcuts, Tell a friend)
 #. why updates could not be checked: the newest release on the site has no number
 #, machine
@@ -5865,6 +6056,9 @@
 #, machine
 	The site's certificate isn't trusted, by yt-dlp nor by this computer: an antivirus's web filter or a proxy that reads HTTPS may be in the way. Turn its HTTPS scanning off, or add its certificate to the computer's, then look the page up again.	సైట్ యొక్క సర్టిఫికేట్ yt-dlp ద్వారా లేదా ఈ కంప్యూటర్ ద్వారా విశ్వసించబడలేదు: యాంటీవైరస్ యొక్క వెబ్ ఫిల్టర్ లేదా HTTPS చదివే ప్రాక్సీ అడ్డుగా ఉండవచ్చు. దాని HTTPS స్కానింగ్‌ను ఆఫ్ చేయండి లేదా దాని సర్టిఫికేట్‌ను కంప్యూటర్‌కు జోడించండి, ఆపై పేజీని మళ్లీ చూడండి.
 #. text in errors.rs
+#, machine
+	the site's security certificate expired on {date}, so MDM can't be sure it's the real site (your browser warns about it too)	సైట్ యొక్క భద్రతా సర్టిఫికేట్ {date}న గడువు ముగిసింది, కాబట్టి ఇది నిజమైన సైట్ అని MDM నిర్ధారించుకోలేదు (మీ బ్రౌజర్ కూడా దీని గురించి హెచ్చరిస్తుంది)
+#. text in errors.rs
 #. why a download failed: the site's security certificate (what proves a secure, HTTPS, site is the one it says) is past its end date. Browsers warn about the same site
 #, machine
 	the site's security certificate has expired, so MDM can't be sure it's the real site (your browser warns about it too)	సైట్ భద్రతా ధృవీకరణ పత్రం గడువు ముగిసింది, కాబట్టి MDM ఇది నిజమైన సైట్ అని నిర్ధారించుకోలేదు (మీ బ్రౌజర్ కూడా దీని గురించి హెచ్చరిస్తుంది)
@@ -5872,6 +6066,10 @@
 #. why a download failed: the site's security certificate was made for other site names than the one in the address
 #, machine
 	the site's security certificate is for another site name, so MDM can't be sure it's the real site (your browser warns about it too)	సైట్ భద్రతా ధృవీకరణ పత్రం చిరునామాలోని సైట్ పేరుకు కాకుండా వేరే సైట్ పేరు కోసం ఉంది, కాబట్టి MDM ఇది నిజమైన సైట్ అని నిర్ధారించుకోలేదు (మీ బ్రౌజర్ కూడా దీని గురించి హెచ్చరిస్తుంది)
+#. text in errors.rs
+#. why a download failed: the site's security certificate is self-signed
+#, machine
+	the site's security certificate is self-signed, so MDM can't be sure it's the real site (your browser warns about it too)	సైట్ యొక్క భద్రతా సర్టిఫికేట్ స్వీయ-సంతకం చేయబడింది, కాబట్టి ఇది నిజమైన సైట్ అని MDM నిర్ధారించుకోలేదు (మీ బ్రౌజర్ కూడా దీని గురించి హెచ్చరిస్తుంది)
 #. text in errors.rs
 #. why a download failed: the site's security certificate is made for other uses than a website (its "extended key usage" leaves out web servers)
 #, machine
@@ -6085,6 +6283,10 @@
 #. a download's error: a Google Drive file that isn't shared with everyone
 #, machine
 	this Google Drive file needs you to sign in: sign in to Google in your browser, then download it from there	ఈ Google Drive ఫైల్‌కు మీరు సైన్ ఇన్ చేయాలి: మీ బ్రౌజర్‌లో Googleకు సైన్ ఇన్ చేయండి, ఆపై అక్కడి నుండి డౌన్‌లోడ్ చేయండి
+#. text in the Link grabber window
+#. Link grabber, the hover tip of a Google Drive folder's status: the folder isn't shared with everyone; how to send it with the browser's sign-in (the browser's right-click command, keep its name as the browser extension shows it)
+#, machine
+	This Google Drive folder needs you to sign in: sign in to Google in your browser, then right-click the folder's link there and choose Download with Mister Download Manager.	ఈ Google Drive ఫోల్డర్‌కు మీరు సైన్ ఇన్ చేయాలి: మీ బ్రౌజర్‌లో Googleకు సైన్ ఇన్ చేయండి, ఆపై ఫోల్డర్ లింక్‌పై కుడి క్లిక్ చేసి Mister Download Managerతో డౌన్‌లోడ్ చేయి ఎంచుకోండి.
 #. text in errors.rs
 #. a download's error: the address is a Google Drive folder, which isn't one file
 #, machine
@@ -6452,6 +6654,10 @@
 #. a download's Connection settings: the proxy typed isn't an address MDM takes; the examples stay as they are
 #, machine
 	Type the proxy as host:port, http://host:port or socks5://host:port	ప్రాక్సీని host:port, http://host:port లేదా socks5://host:port రూపంలో నమోదు చేయండి
+#. text in requestedit.rs
+#. Site rule: a password was typed for the proxy, but no user name
+#, machine
+	Type the proxy's user name too, or leave its password empty	ప్రాక్సీ వినియోగదారు పేరును కూడా టైప్ చేయండి లేదా దాని పాస్‌వర్డ్‌ను ఖాళీగా ఉంచండి
 #. text in the Scheduler window
 #. why OK is greyed when naming a new queue
 #, machine
@@ -6664,10 +6870,6 @@
 #. text in the Options window
 #, machine
 	User-Agent for manually added downloads:	మాన్యువల్‌గా జోడించిన డౌన్‌లోడ్‌ల కోసం యూజర్-ఏజెంట్:
-#. text in the Options window
-#. Options → Connection: beside the Site rules... button: what it sets
-#, machine
-	User-Agent, headers and connections by site	సైట్ వారీగా యూజర్-ఏజెంట్, హెడర్‌లు మరియు కనెక్షన్‌లు
 #. text in requestedit.rs
 #. Site rule / a download's Connection settings: label before the User-Agent box (the name the browser or program gives itself to sites)
 #, machine
@@ -6750,6 +6952,10 @@
 #. what a screen reader calls the list of a playlist's videos
 #, machine
 	Videos	వీడియోలు
+#. group box title in the Options window
+#. Options → Regional: group box title: the language of a video's sound, for videos that come with several (dubbed ones)
+#, machine
+	Videos' sound	వీడియోల ధ్వని
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -6915,6 +7121,10 @@
 #. {n} = a number (keep the braces as they are)
 #, machine
 	Wrong code. Tries left: {n}	తప్పు కోడ్. మిగిలిన ప్రయత్నాలు: {n}
+#. text in the Options window
+#. Allowed certificates table: short reason label
+#, machine
+	Wrong name	తప్పు పేరు
 #. text in extracting archives (a download's log, the Archive password window)
 #. in Archive password: {name} is the archive's file name
 #. {name} = a file name (keep the braces as they are)
@@ -7167,6 +7377,11 @@
 #. said after Delete with files when some files stayed on the disk; {file} is the download's name; the files' paths follow it
 #, machine
 	{file}: these files stayed on the disk, because MDM didn't create them or another download uses them:	{file}: MDM ఈ ఫైల్‌లను సృష్టించలేదు లేదా మరొక డౌన్‌లోడ్ వాటిని ఉపయోగిస్తోంది కాబట్టి, ఇవి డిస్క్‌లోనే ఉన్నాయి:
+#. text in the Link grabber window
+#. Link grabber's Source line: a Google Drive folder ({folder}: its name) in which a folder showed the most items Drive's page lists ({n}: 50), so it may hold more than are listed; what gets them all (Drive's own Download button, which makes a zip)
+#. {n} = a number (keep the braces as they are)
+#, machine
+	{folder}: Google Drive's page lists only the first {n} items of a folder, so some may be missing; Drive's own Download gets the whole folder as a zip	{folder}: Google Drive పేజీ ఫోల్డర్‌లోని మొదటి {n} అంశాలను మాత్రమే జాబితా చేస్తుంది, కాబట్టి కొన్ని మిస్ అవ్వవచ్చు; Drive యొక్క స్వంత డౌన్‌లోడ్ మొత్తం ఫోల్డర్‌ను జిప్‌గా పొందుతుంది
 #. message or event log entry in the main window; text in the Link grabber window
 #. Link grabber's Source line, after where the links came from: a folder (an FTP folder, a web server's "Index of" page) held more files or subfolders than Link grabber lists; {folder} is its name, {n} how many of its files are listed (10,000)
 #. {n} = a number (keep the braces as they are)
@@ -7220,9 +7435,17 @@
 #, machine
 	{ip} can't be reached through {adapter}: it has no address of that kind (IPv4 or IPv6)	{ip}ని {adapter} ద్వారా చేరుకోలేము: ఆ అడాప్టర్‌లో ఆ రకమైన చిరునామా (IPv4 లేదా IPv6) లేదు
 #. text in the Download video window
+#. in Download video's Sound list: a language's sound track that describes the picture for people who can't see it; {language} is the language's name
+#, machine
+	{language}, audio description	{language}, ఆడియో వివరణ
+#. text in the Download video window
 #. in the Subtitles list of Download video: {language} = a language's name; the site made these subtitles automatically (speech recognition)
 #, machine
 	{language}, automatic	{language}, ఆటోమేటిక్
+#. text in the Download video window
+#. in Download video's Sound list and the browser's video menu: the video's own sound, the language it was made in (the others are dubbed); {language} is the language's name
+#, machine
+	{language}, original	{language}, అసలైనది
 #. text in a download's progress window
 #. {live} = peers connected now; {known} = peers heard of
 #, machine
@@ -7422,10 +7645,20 @@
 #, machine
 	{site} didn't give the file this time: try again in a moment	{site} ఈసారి ఫైల్‌ను ఇవ్వలేదు: కొద్దిసేపటి తర్వాత మళ్లీ ప్రయత్నించండి
 #. text in the Link grabber window
+#. Link grabber, the hover tip of a Google Drive folder's status ({site}: "Google Drive"): no folder at this link, or one the signed-in account may not open
+#. {site} = a web site's name such as "example.com" (keep the braces as they are)
+#, machine
+	{site} has no such folder, or it isn't shared with you.	{site}లో అలాంటి ఫోల్డర్ లేదు, లేదా అది మీతో షేర్ చేయబడలేదు.
+#. text in the Link grabber window
 #. Link grabber, the hover tip of a Hugging Face repository's or GitHub release's status; {site} is "Hugging Face" or "GitHub"
 #. {site} = a web site's name such as "example.com" (keep the braces as they are)
 #, machine
 	{site} has no such repository, folder, release or tag, or it is private.	{site} కి అలాంటి రిపోజిటరీ, ఫోల్డర్, విడుదల లేదా ట్యాగ్ లేదు, లేదా అది ప్రైవేట్.
+#. text in the Link grabber window
+#. Link grabber, a Google Drive folder's status (the cell's hover tip): Drive ({site}: "Google Drive") answered that it gets too many requests from this computer
+#. {site} = a web site's name such as "example.com" (keep the braces as they are)
+#, machine
+	{site} is getting too many requests from this computer: try again later.	ఈ కంప్యూటర్ నుండి {site}కు చాలా అభ్యర్థనలు వస్తున్నాయి: తర్వాత మళ్లీ ప్రయత్నించండి.
 #. text in the Link grabber window
 #. Link grabber, a Hugging Face repository's or GitHub release's status (the cell's hover tip): the site ({site}: "Hugging Face", "GitHub") lets only so many requests through from a computer without an account; {n} minutes to wait
 #. {site} = a web site's name such as "example.com"; {n} = a number (keep the braces as they are)
@@ -8904,6 +9137,11 @@ menu	Download &video from a page...	పేజీ నుండి &వీడి�
 #, machine
 menu	Download in order	క్రమంగా డౌన్‌లోడ్ చేయండి
 #. menu command in the main window
+#. View → Draw with: opens a window offering to download Mesa's software renderer (llvmpipe, keep the name), which draws MDM's windows with far less of the processor than Windows' own (WARP)
+#. the trailing ... means it opens a window: keep it
+#, machine
+menu	Download Mesa's software renderer (llvmpipe)...	మేసా సాఫ్ట్‌వేర్ రెండరర్ (llvmpipe)ను డౌన్‌లోడ్ చేయండి...
+#. menu command in the main window
 #. View menu: submenu choosing what draws MDM's windows: OpenGL, or Direct3D, Vulkan or Metal (graphics systems)
 #, machine
 menu	Draw with	దీనితో గీయండి
@@ -9140,6 +9378,18 @@ menu	Show &drop target	డ్రాప్ లక్ష్యాన్ని చ�
 #. menu command in the main window
 #, machine
 menu	Show Mister Download Manager	Mister Download Managerను చూపించు
+#. menu command in the main window
+#. View → Draw with: a greyed note; Mesa's software renderer (llvmpipe, keep the name) failed on this computer, so Windows' own software renderer (WARP, keep the name) draws
+#, machine
+menu	Software (llvmpipe) didn't start here: WARP draws	సాఫ్ట్‌వేర్ (llvmpipe) ఇక్కడ ప్రారంభం కాలేదు: WARP డ్రా చేస్తుంది
+#. menu command in the main window
+#. View → Draw with: a greyed note; Mesa's software renderer (llvmpipe, keep the name) is downloaded and draws the windows from MDM's next start
+#, machine
+menu	Software (llvmpipe) draws from the next start	సాఫ్ట్‌వేర్ (llvmpipe) తదుపరి ప్రారంభం నుంచి డ్రా చేస్తుంది
+#. menu command in the main window
+#. View → Draw with: a greyed note; what draws the windows: Mesa's software renderer, llvmpipe (keep the name), because no graphics card here has a driver MDM can draw with
+#, machine
+menu	Software (llvmpipe): no graphics card here has a driver for MDM	సాఫ్ట్‌వేర్ (llvmpipe): ఇక్కడి ఏ గ్రాఫిక్స్ కార్డ్‌కూ MDM కోసం డ్రైవర్ లేదు
 #. menu command in the main window
 #. & marks the keyboard shortcut letter: keep one & before a letter of the translation
 #, machine

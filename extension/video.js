@@ -105,7 +105,17 @@
       return Promise.resolve({ ok: false, gone: true });
     }
   };
-  const host = location.hostname;
+  // The site: a frame its page wrote itself (about:blank, about:srcdoc) has no host name of its
+  // own, it is its page's (its origin's).
+  const host =
+    location.hostname ||
+    (() => {
+      try {
+        return new URL(globalThis.origin).hostname;
+      } catch {
+        return "";
+      }
+    })();
   // The address the app looks the video up by — the video's, not the page's. Most pages that play
   // a video are not the video's page: YouTube's home, a search, a channel or a playlist carries a
   // list in its address ("recommended", the results, the channel's videos), and yt-dlp reads such
@@ -874,6 +884,29 @@
         (/^\/(?:u\/\d+\/)?(?:uc|open)$/.test(u.pathname) && /^[\w-]{25,}$/.test(u.searchParams.get("id") || "")),
     },
   ];
+
+  // A short muted loop without controls (CLIP_S): a moving picture, an animated picture or a
+  // page's background, not something to save. Not where the page's site names the video: as the
+  // page's own (a reel on its own page: Instagram plays it muted at first and looping, often
+  // under CLIP_S, and its button was missing there), or as a post's (the post around it in a
+  // feed). Kept a moment per video: the pointer asks it every frame.
+  const namedSeen = new WeakMap();
+  function decorative(v) {
+    if (!v.muted || !v.loop || v.controls || v.duration > CLIP_S) return false;
+    const seen = namedSeen.get(v);
+    if (seen && seen.href === location.href && Date.now() - seen.t < 1000) return !seen.named;
+    let named = false;
+    try {
+      const url = new URL(location.href);
+      const name = siteName(url.hostname);
+      if (/^(?:youtube\.com|youtube-nocookie\.com|youtu\.be)$/.test(name)) named = !feedVideo(v);
+      else if (SITES.some((s) => s.hosts.test(name))) named = Boolean(ownAddress(v, url));
+    } catch {
+      named = false;
+    }
+    namedSeen.set(v, { href: location.href, t: Date.now(), named });
+    return !named;
+  }
   // ---- the video's own address: end.
 
   // ---- the button's words (its chip, its tip, the menu's rows): plain functions, run as they are
@@ -898,22 +931,28 @@
   // and its range (#755, #1465: "MP4 · VP9 · 60 fps · HDR", as the app's window says it), its
   // sound's bitrate. Both the type and the codec: every merged video is an MP4, whatever its
   // picture. An older app's choice (no height) says it all in its label: nothing more. `brief`:
-  // the type and the codec only.
+  // the type and the codec only. A video whose sound comes in several languages (#1961) says
+  // each row's, in the app's words ("Deutsch · German", "English, original").
   function qualityMeta(c, t, brief = false) {
     if (!c || typeof c !== "object") return "";
+    const language = !brief && typeof c.language === "string" ? c.language.trim().slice(0, 60) : "";
     // The sound's rows say what they are in their label; their bitrate when the app says it.
     // (fps, kbps, codecs and HDR are the same in every language.)
-    if (c.audio === true) return Number(c.kbps) > 0 ? `${Math.round(c.kbps)} kbps` : "";
+    if (c.audio === true) {
+      const kbps = Number(c.kbps) > 0 ? `${Math.round(c.kbps)} kbps` : "";
+      return [kbps, language].filter(Boolean).join(" · ");
+    }
     if (!c.height && !c.file) return "";
     // #1439: the H.264 picture with AAC sound, in an MP4 that plays everywhere, says so instead
     // (the app's whole name for it, "Most compatible (H.264 + AAC) · 1080p", is the line's tip).
-    if (c.compatible === true) return t("video_compatible");
+    if (c.compatible === true) return [t("video_compatible"), language].filter(Boolean).join(" · ");
     const word = (x) => (typeof x === "string" ? x.trim().slice(0, 24) : "");
     const codec = word(c.codec);
     const ext = String(c.ext || "").toUpperCase();
     const parts = [ext, codec];
     if (!brief && Number(c.fps) > 0) parts.push(`${Math.round(c.fps)} fps`);
     if (!brief) parts.push(word(c.range));
+    parts.push(language);
     return parts.filter(Boolean).join(" · ");
   }
 
@@ -1916,10 +1955,21 @@ button:focus-visible { outline: none; }
   const onLoadStart = (e) => {
     if (e.target instanceof HTMLMediaElement) began.set(e.target, Date.now());
   };
-  addEventListener("loadstart", onLoadStart, true);
 
-  // Videos inside open shadow roots (players built as web components), looked for again every
-  // few seconds at most.
+  // An element's shadow root, closed ones too: a player built as a web component may close its
+  // own (the page's scripts can't reach its <video>; the extension can: Chromium's
+  // dom.openOrClosedShadowRoot, Firefox's openOrClosedShadowRoot for content scripts).
+  const shadowOf = (n) => {
+    try {
+      if (ext.dom && typeof ext.dom.openOrClosedShadowRoot === "function") return ext.dom.openOrClosedShadowRoot(n) || null;
+      return n.openOrClosedShadowRoot || null;
+    } catch {
+      return null;
+    }
+  };
+
+  // Videos inside shadow roots (players built as web components), looked for again every few
+  // seconds at most.
   let shadowed = [];
   let shadowedAt = 0;
   function shadowVideos() {
@@ -1930,9 +1980,12 @@ button:focus-visible { outline: none; }
       if (depth > 4) return;
       const w = document.createTreeWalker(root, NodeFilter.SHOW_ELEMENT);
       for (let n = w.nextNode(), seen = 0; n && seen < 20000; n = w.nextNode(), seen++) {
-        if (n.shadowRoot) {
-          found.push(...n.shadowRoot.querySelectorAll("video"));
-          walk(n.shadowRoot, depth + 1);
+        // A closed one asked of custom elements only (a name with a dash), the players built
+        // that way: asking every element of a big page every few seconds would cost too much.
+        const sr = n.shadowRoot || (n.localName.includes("-") ? shadowOf(n) : null);
+        if (sr) {
+          found.push(...sr.querySelectorAll("video"));
+          walk(sr, depth + 1);
         }
       }
     };
@@ -1941,17 +1994,59 @@ button:focus-visible { outline: none; }
     return found;
   }
 
+  // ---- ads: from here to its end mark, run as is by tools/extension/test.mjs. A pre-roll ad's
+  // player (Google's IMA ads, the ad servers' own files, an ad frame): not the video the page is
+  // about. Its button handed MDM the ad (a news site's video, while its ad played); the page's own
+  // video, under the ad or once it ended, gets the button instead. `page`: this frame's address.
+  const AD_HOSTS = /(^|\.)(?:2mdn\.net|doubleclick\.net|googlesyndication\.com|imasdk\.googleapis\.com)$/i;
+  function adVideo(v, page) {
+    try {
+      if (AD_HOSTS.test(new URL(page).hostname)) return true;
+      const src = String((v && (v.currentSrc || v.getAttribute?.("src"))) || "");
+      if (!/^https?:/i.test(src)) return false;
+      const u = new URL(src, page);
+      // Google's ads play from its redirector's /videoplayback (YouTube's own videos don't).
+      return AD_HOSTS.test(u.hostname) || (u.hostname === "redirector.gvt1.com" && u.pathname.startsWith("/videoplayback"));
+    } catch {
+      return false;
+    }
+  }
+  // ---- ads: end.
+
+  // ---- painted: from here to its end mark, run as is by tools/extension/test.mjs. A player
+  // that paints its video's picture on a canvas of its own over the <video>, kept transparent:
+  // TikTok's in Chromium (its frames drawn, sharpened, on a canvas beside the video, the video at
+  // opacity 0) showed no button over a video that plays. A transparent video counts as shown when a
+  // visible canvas in its own player covers the same box. `r`: the video's rectangle.
+  function paintedOver(v, r) {
+    const near = (a, b) => Math.abs(a - b) <= 4;
+    try {
+      const box = v.parentElement;
+      for (const c of box ? box.querySelectorAll("canvas") : []) {
+        const q = c.getBoundingClientRect();
+        if (!near(q.left, r.left) || !near(q.top, r.top) || !near(q.width, r.width) || !near(q.height, r.height)) continue;
+        const s = getComputedStyle(c);
+        if (s.visibility !== "hidden" && s.display !== "none" && Number(s.opacity) > 0.05) return true;
+      }
+    } catch {
+      // Nothing painted over it.
+    }
+    return false;
+  }
+  // ---- painted: end.
+
   function eligible(v) {
     if (!v.isConnected || isDismissed(v)) return false;
+    if (adVideo(v, location.href)) return false;
     const r = v.getBoundingClientRect();
     const audio = v instanceof HTMLAudioElement;
     if (audio ? !v.controls || r.width < MIN_W || r.height < MIN_AUDIO_H : r.width < MIN_W || r.height < MIN_H) {
       return false;
     }
-    // A short muted loop without controls: a moving picture, not something to save.
-    if (v.muted && v.loop && !v.controls && !(v.duration > CLIP_S)) return false;
+    // A short muted loop without controls, that its site doesn't name (decorative).
+    if (decorative(v)) return false;
     const s = getComputedStyle(v);
-    return s.visibility !== "hidden" && s.display !== "none" && Number(s.opacity) > 0.05;
+    return s.visibility !== "hidden" && s.display !== "none" && (Number(s.opacity) > 0.05 || paintedOver(v, r));
   }
 
   function siteVideos() {
@@ -1961,6 +2056,21 @@ button:focus-visible { outline: none; }
           "iframe.drive-viewer-video-iframe, iframe.drive-viewer-iframe, iframe.h3t5Od, iframe[src*='/viewer/main'], iframe[src*='youtube.googleapis.com'], iframe[src*='driveid='], iframe[src*='docid=']",
         ) || []
       );
+    }
+    // A YouTube player embedded in another site, before it plays: its <video> waits out of sight
+    // (above the player) while the player shows the video's picture, so nothing was under the
+    // pointer. The player itself takes the button then; its page (…/embed/<id>) names the video.
+    if (
+      typeof location !== "undefined" &&
+      /^(?:www\.)?youtube(?:-nocookie)?\.com$/.test(location.hostname) &&
+      location.pathname.startsWith("/embed/")
+    ) {
+      const player = document.querySelector?.("#movie_player");
+      const v = player && player.querySelector("video");
+      const p = player && player.getBoundingClientRect();
+      const r = v && v.getBoundingClientRect();
+      const apart = !r || r.bottom <= p.top || r.top >= p.bottom || r.right <= p.left || r.left >= p.right;
+      if (player && apart) return [player];
     }
     return [];
   }
@@ -2185,20 +2295,32 @@ button:focus-visible { outline: none; }
 
   // Snap a free spot (after a drag, or as kept for the site) to its edge when close to one
   // (within 20 px during a drag), else keep free interior placement anywhere over the player
-  // (#1923). Outside the player, snap along its side. Anything else kept counts as 0.
+  // (#1923). Outside the player, snap along its side; along the edge, into its corner or middle
+  // only within SNAP_PX when the room is known (a drop), else within a share of it (a spot kept
+  // before these). A drop's spot is marked `exact`: read back (this tab's own write, a reload) it
+  // stays where it was dropped instead of being snapped again by the share. Anything else kept
+  // counts as 0.
   function snap(at, roomX, roomY) {
     const n = (v) => Math.min(1, Math.max(0, Number.isFinite(Number(v)) ? Number(v) : 0));
     const free = { x: n(at && at.x), y: n(at && at.y), out: Boolean(at && at.out), side: at && at.side };
+    const hasRoom = Number.isFinite(roomX) && Number.isFinite(roomY) && roomX > 0 && roomY > 0;
+    const exact = hasRoom || Boolean(at && at.exact);
     if (!free.out) {
-      const hasRoom = Number.isFinite(roomX) && Number.isFinite(roomY) && roomX > 0 && roomY > 0;
       const interior =
         Boolean(at && at.free) ||
         (hasRoom && Math.min(free.x * roomX, (1 - free.x) * roomX, free.y * roomY, (1 - free.y) * roomY) > 20);
       if (interior) return { x: free.x, y: free.y, free: true };
     }
     const edge = edgeOf(free);
-    const c = (v) => (v < 0.08 ? 0 : v > 0.92 ? 1 : Math.abs(v - 0.5) < 0.06 ? 0.5 : v);
-    const out = free.out && edge === free.side ? { out: true, side: edge } : {};
+    // Into the corner or the middle from this close, in pixels: a share of the player's width
+    // was over 100 px on a wide one, so a short drag along its edge went back where it started.
+    const SNAP_PX = 12;
+    const within = (room, share) => (Number.isFinite(room) && room > 0 ? Math.min(share, SNAP_PX / room) : share);
+    const along = edge === "left" || edge === "right" ? roomY : roomX;
+    const end = within(along, 0.08);
+    const mid = within(along, 0.06);
+    const c = (v) => (at && at.exact ? v : v < end ? 0 : v > 1 - end ? 1 : Math.abs(v - 0.5) < mid ? 0.5 : v);
+    const out = { ...(free.out && edge === free.side ? { out: true, side: edge } : {}), ...(exact ? { exact: true } : {}) };
     if (edge === "left") return { x: 0, y: c(free.y), ...out };
     if (edge === "right") return { x: 1, y: c(free.y), ...out };
     if (edge === "top") return { x: c(free.x), y: 0, ...out };
@@ -2251,13 +2373,74 @@ button:focus-visible { outline: none; }
   // ---- where it sits: end.
 
   // ---- showing and hiding ---------------------------------------------------------------------
+  // The page's top layer (full screen, a modal <dialog>, an open popover) is drawn over every
+  // z-index: a button under it was there, and covered (a lightbox player in a <dialog>). Over a
+  // video shown in it, the button goes into the top layer too, as a popover of its own (raised
+  // over the video's), inside the video's layer element (a modal dialog makes the rest of the
+  // page inert: unclickable).
   function attach() {
-    // Over the video in fullscreen: inside the fullscreen element (a fullscreen <video> itself
-    // can't hold it: then it hides).
     const fs = document.fullscreenElement;
-    const parent = fs && fs !== video && fs.contains(video) ? fs : document.documentElement;
-    if (root.parentNode !== parent) parent.appendChild(root);
-    return !(fs && (fs === video || !fs.contains(video)));
+    // Another element in full screen hides this video: so does the button. A <video> in full
+    // screen itself can't hold it, and Chrome and Firefox give it every click even under a
+    // popover drawn over it: no button there (its player's own full screen has one).
+    if (fs && (fs === video || !fs.contains(video))) {
+      lower();
+      return false;
+    }
+    const layer = layerOf(video, fs);
+    const parent = layer && layer !== video ? layer : document.documentElement;
+    if (root.parentNode !== parent) {
+      lower();
+      parent.appendChild(root);
+    }
+    if (layer) raise(layer);
+    else lower();
+    return true;
+  }
+
+  // ---- the top layer: from here to its end mark, run as is by tools/extension/test.mjs. The
+  // element of the top layer the video `v` is shown in: the full-screen element `fs` (the video
+  // itself, or the player holding it), else the nearest modal dialog or open popover around it
+  // (across shadow roots); null when it is in none.
+  function layerOf(v, fs) {
+    if (!v) return null;
+    if (fs && (fs === v || fs.contains(v))) return fs;
+    for (let n = v, i = 0; n && i < 64; n = upFrom(n), i += 1) {
+      try {
+        if ((n.localName === "dialog" && n.matches(":modal")) || n.matches(":popover-open")) return n;
+      } catch {
+        // A browser without these pseudo-classes has no such layer.
+      }
+    }
+    return null;
+  }
+  // ---- the top layer: end.
+
+  // In the top layer, over `layer` (shown after it: the last shown is drawn on top). Shown again
+  // when the layer changed (another dialog, full screen began), so it goes over the new one.
+  let raisedOver = null;
+  function raise(layer) {
+    if (typeof root.showPopover !== "function") return;
+    try {
+      const open = root.matches(":popover-open");
+      if (open && raisedOver === layer) return;
+      if (!root.hasAttribute("popover")) root.setAttribute("popover", "manual");
+      if (open) root.hidePopover();
+      root.showPopover();
+      raisedOver = layer;
+    } catch {
+      // Not in a document that can show it: it stays where it is.
+    }
+  }
+  function lower() {
+    raisedOver = null;
+    if (typeof root.hidePopover !== "function" || !root.hasAttribute("popover")) return;
+    try {
+      if (root.matches(":popover-open")) root.hidePopover();
+    } catch {
+      // Already closed.
+    }
+    root.removeAttribute("popover");
   }
 
   function show(v) {
@@ -3000,6 +3183,16 @@ button:focus-visible { outline: none; }
     go.setPointerCapture(e.pointerId);
     e.preventDefault();
   });
+  // The button under the pointer at `e` (where the pointer is, less where in the button it was
+  // taken).
+  const follow = (e) => {
+    const { r, w, h } = rects();
+    dragging.at = dragAt(r, w, h, e.clientX - dragging.dx, e.clientY - dragging.dy, INSET);
+    position();
+  };
+  // At most one move per frame, the pointer's last: a pointer sends more moves than frames, and
+  // each one measured the page again (slow on a page as big as YouTube's), so the button fell
+  // behind the pointer.
   go.addEventListener("pointermove", (e) => {
     if (!dragging || e.pointerId !== dragging.id) return;
     if (!dragging.moved && Math.hypot(e.clientX - dragging.startX, e.clientY - dragging.startY) < DRAG_PX) return;
@@ -3008,12 +3201,20 @@ button:focus-visible { outline: none; }
       closeMenu();
       pill.classList.add("dragging");
     }
-    const { r, w, h } = rects();
-    dragging.at = dragAt(r, w, h, e.clientX - dragging.dx, e.clientY - dragging.dy, INSET);
-    position();
+    dragging.last = { clientX: e.clientX, clientY: e.clientY };
+    if (!dragging.frame) {
+      dragging.frame = requestAnimationFrame(() => {
+        if (!dragging || !dragging.last) return;
+        dragging.frame = 0;
+        follow(dragging.last);
+      });
+    }
   });
   const endDrag = (e) => {
     if (!dragging || e.pointerId !== dragging.id) return;
+    if (dragging.frame) cancelAnimationFrame(dragging.frame);
+    // Dropped where the pointer let go, not where the last frame had it.
+    if (dragging.moved && e.type === "pointerup") follow(e);
     const d = dragging;
     dragging = null;
     pill.classList.remove("dragging");
@@ -3132,36 +3333,36 @@ button:focus-visible { outline: none; }
     resting.leave();
     cancelAnimationFrame(raf);
     cancelAnimationFrame(scan);
+    rewritten.disconnect();
     removeEventListener("pointermove", onMove, true);
     if (isDriveFrame) removeEventListener("pointermove", onFrameMove, true);
     if (isDriveViewer) ext.runtime?.onMessage?.removeListener(onDriveFramePointer);
     if (isSubframe) ext.runtime?.onMessage?.removeListener(onTopFullscreen);
     for (const ev of FULLSCREEN_EVENTS) document.removeEventListener(ev, onFullscreenChange);
+    removeEventListener("pointerdown", onPointerDown, true);
+    removeEventListener("focusin", onFocusIn, true);
     removeEventListener("keydown", onTab, true);
     removeEventListener("loadstart", onLoadStart, true);
+    removeEventListener("blur", onBlur);
     root.remove();
     never = true;
     allowed = false;
     video = null;
   }
   globalThis.__mdmVideoButton = { alive: () => Boolean(ext.runtime?.id), teardown };
-  if (isDriveFrame) {
-    addEventListener("pointermove", onFrameMove, { capture: true, passive: true });
-  }
   if (isDriveViewer) {
     ext.runtime?.onMessage?.addListener(onDriveFramePointer);
   }
   if (isSubframe) {
     ext.runtime?.onMessage?.addListener(onTopFullscreen);
   }
-  addEventListener("pointermove", onMove, { capture: true, passive: true });
-  addEventListener("pointerdown", (e) => {
+  function onPointerDown(e) {
     if (menuOpen && !e.composedPath().includes(root)) closeMenu();
-  }, { capture: true, passive: true });
+  }
   // A video with the keyboard's focus, or a player around one (its controls), gets the button
   // too, kept while the focus stays there; Tab goes from there to the button. Not the focus a
   // click gives (#741): a click that plays or pauses the video shows nothing.
-  addEventListener("focusin", (e) => {
+  function onFocusIn(e) {
     if (!(e.target instanceof Element) || e.composedPath().includes(root)) return;
     const t = e.target;
     if (!t.matches(":focus-visible")) return;
@@ -3174,7 +3375,7 @@ button:focus-visible { outline: none; }
       lastMove = Date.now();
       show(v);
     });
-  }, true);
+  }
   // Tab on the focused player moves into the button first; Tab from the button goes back to
   // the player and on from there (its own controls next), as if the button sat at its start.
   let tabOn = 0;
@@ -3190,13 +3391,39 @@ button:focus-visible { outline: none; }
       e.preventDefault();
     }
   }
-  addEventListener("keydown", onTab, true);
   go.addEventListener("keydown", (e) => {
     if (e.key === "Tab" && !e.shiftKey && focusedPlayer && focusedPlayer.isConnected) {
       tabOn = Date.now();
       focusedPlayer.focus();
     }
   });
-  for (const ev of FULLSCREEN_EVENTS) document.addEventListener(ev, onFullscreenChange);
-  addEventListener("blur", () => hide());
+  function onBlur() {
+    hide();
+  }
+
+  // The page's events, followed from the first moment (this script runs as the page starts): a
+  // player page's own listener that keeps the pointer's moves to itself (stopImmediatePropagation
+  // on the window, before any other script could listen) comes after ours, so the button still
+  // sees them. The same listener again is no new one: listen() may run again.
+  function listen() {
+    addEventListener("pointermove", onMove, { capture: true, passive: true });
+    if (isDriveFrame) addEventListener("pointermove", onFrameMove, { capture: true, passive: true });
+    addEventListener("pointerdown", onPointerDown, { capture: true, passive: true });
+    addEventListener("focusin", onFocusIn, true);
+    addEventListener("keydown", onTab, true);
+    addEventListener("loadstart", onLoadStart, true);
+    addEventListener("blur", onBlur);
+    for (const ev of FULLSCREEN_EVENTS) document.addEventListener(ev, onFullscreenChange);
+  }
+  listen();
+  // A page that writes a frame of its own anew (document.open, then write: an old embed's way)
+  // takes every listener off that frame's window and document, ours too: they are added again
+  // once its new page is in.
+  const rewritten =
+    typeof MutationObserver === "function"
+      ? new MutationObserver(() => {
+          if (!never) listen();
+        })
+      : { disconnect() {} };
+  rewritten.observe?.(document, { childList: true });
 })();

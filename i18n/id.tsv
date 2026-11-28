@@ -165,6 +165,11 @@
 #. {n} = a number (keep the braces as they are)
 #, machine
 @plural	{package}: {n} file left out, its name would lead out of its folder|{package}: {n} files left out, their names would lead out of its folder	{package}: {n} file tidak disertakan, namanya akan mengarah ke luar foldernya
+#. count in the Link grabber window
+#. Link grabber's Source line: a Google Drive folder's ({package}: its name) items that aren't files to download (Google Forms, shortcuts, Google Sites) are left out; {n} how many
+#. {n} = a number (keep the braces as they are)
+#, machine
+@plural	{package}: {n} item left out, a Google Form, shortcut or Site isn't a file|{package}: {n} items left out, Google Forms, shortcuts and Sites aren't files	{package}: {n} item tidak disertakan, Google Form, pintasan, atau Situs bukan file
 #. count in cnl.rs
 #. Click'n'Load window: {site} is a web site's name such as "example.com"
 #. {site} = a web site's name such as "example.com"; {n} = a number (keep the braces as they are)
@@ -304,7 +309,7 @@
 #. text in the Options window
 #. Site rules window: in the empty list of rules, under its title
 #, machine
-	A rule sets the connections, User-Agent or headers for one site.	Aturan menetapkan koneksi, User-Agent, atau header untuk satu situs.
+	A rule sets the connections, User-Agent, headers or proxy for one site.	Aturan menetapkan koneksi, User-Agent, header, atau proksi untuk satu situs.
 #. text in errors.rs
 #. an error: a server on this computer redirected the download to the internet, which would not go through the chosen network adapter; {adapter} its name
 	a server on this computer sent the download elsewhere, which would not go through {adapter}	server di komputer ini mengirim unduhan ke tempat lain, yang tidak akan melalui {adapter}
@@ -333,6 +338,10 @@
 #. why a split archive (in several files, its volumes) isn't tested yet, in "{name} isn't complete ({why})": one of its files isn't downloaded yet
 #, machine
 	a volume of it isn't there yet	salah satu volumenya belum ada
+#. text in the Download video window
+#. why the thumbnail-as-cover checkbox is greyed in Download video: the choice is the site's sound in a WebM file, which can't hold a picture
+#, machine
+	A WebM file can't hold a cover: choose M4A, MP3, Opus or FLAC	File WebM tidak dapat menampung sampul: pilih M4A, MP3, Opus, atau FLAC
 #. window title in the Help menu's windows (About, updates, shortcuts, Tell a friend)
 	About Mister Download Manager	Tentang Mister Download Manager
 #. text in whereis.rs
@@ -515,6 +524,10 @@
 #. Click'n'Load window, under the question: nothing happens to the links before the user adds them in Link grabber
 #, machine
 	Allow only sites you use. Nothing is looked up or downloaded before you add it in Link grabber.	Izinkan hanya situs yang Anda gunakan. Tidak ada yang dicari atau diunduh sebelum Anda menambahkannya di Link grabber.
+#. text in the Options window; window title in the Options window
+#. window title: HTTPS sites whose certificate the user chose to trust
+#, machine
+	Allowed certificates	Sertifikat yang diizinkan
 #. text in errors.rs
 	already being downloaded: {path}	sedang diunduh: {path}
 #. text in the Link grabber window
@@ -541,6 +554,9 @@
 #. message or event log entry in the main window
 #. View menu: a check item; dark mode on, whatever the system's setting
 	Always dark	Selalu gelap
+#. button in a dialog box
+#, machine
+	Always for this site	Selalu untuk situs ini
 #. text in the Options window
 #. Options → Archives: where extracted files go
 	Always into a folder named after it	Selalu ke dalam folder yang dinamai sesuai namanya
@@ -552,6 +568,10 @@
 #. text in countries.rs
 #. a country's name (where a download's server is)
 	American Samoa	Samoa Amerika
+#. text in extension.rs
+#. a check of Test browser integration (Windows), one short line: an older registry entry for MDM's helper is in the way of the right one; the entry and where it leads show on the line under it
+#, machine
+	An older registry entry is in the way:	Entri registri yang lebih lama menghalangi:
 #. text in countries.rs
 #. a country's name (where a download's server is)
 	Andorra	Andorra
@@ -860,11 +880,21 @@
 #. a country's name (where a download's server is)
 	Central African Republic	Republik Afrika Tengah
 #. text in the Options window
+#. column title: SHA-256 certificate fingerprint
+#, machine
+	Certificate (SHA-256)	Sertifikat (SHA-256)
+#. text in a dialog box; text in the Options window
+#. Certificate warning: the certificate's SHA-256 fingerprint
 #. Options → Remote → Status: the certificate's fingerprint, which the phone's browser shows when it warns about it; {fingerprint} = hex digits
 	Certificate (SHA-256): {fingerprint}	Sertifikat (SHA-256): {fingerprint}
 #. text in the Options window
 #. Options → DNS over TLS: label before the name the server's certificate shows
 	Certificate name:	Nama sertifikat:
+#. text in the Options window
+#. Options → Sites Logins: button: opens the list of allowed HTTPS site certificates
+#. the trailing ... means it is still going on: keep it
+#, machine
+	Certificates...	Sertifikat...
 #. text in countries.rs
 #. a country's name (where a download's server is)
 	Chad	Chad
@@ -906,6 +936,11 @@
 #. message or event log entry in the main window
 #. event log entry after Recheck: {have} and {total} are sizes ("1.2 GB of 4 GB there")
 	Checked: {have} of {total} there	Diperiksa: {have} dari {total} ada
+#. text in softgl.rs
+#. the software renderer's window: the download is done, and its files are being checked and unpacked
+#. the trailing ... means it is still going on: keep it
+#, machine
+	Checking and unpacking Mesa's software renderer...	Memeriksa dan membongkar perender perangkat lunak Mesa...
 #. message or event log entry in the main window
 #. event log entry: a torrent's files are being read and checked again (Recheck)
 	Checking every piece again	Memeriksa setiap bagian lagi
@@ -933,6 +968,10 @@
 #. Test browser integration, while it reads where browser integration stands (a moment, usually)
 #. the trailing ... means it is still going on: keep it
 	Checking...	Memeriksa...
+#. text in the download list (sizes, speeds, status)
+#. a download's status: it finished, but the checksum its server announced didn't match its file (the file is kept). Short: the list's Status column is narrow
+#, machine
+	Checksum warning	Peringatan checksum
 #. text in countries.rs
 #. a country's name (where a download's server is)
 	Chile	Cile
@@ -1071,6 +1110,10 @@
 #. window title: a download's own request settings (User-Agent, headers, connections, proxy), from File Properties → Connection...
 #, machine
 	Connection settings	Pengaturan koneksi
+#. text in the Options window
+#. Options → Connection: beside the Site rules... button: what it sets (a User-Agent, request headers, a number of connections, a proxy, each for the sites a rule names)
+#, machine
+	Connection settings by site	Pengaturan koneksi berdasarkan situs
 #. message or event log entry in the main window
 #. event log: File Properties → Connection settings changed the download's own User-Agent, headers, proxy or connections
 #, machine
@@ -1088,6 +1131,13 @@
 	Connections and Limits	Koneksi dan Batas
 #. text in the Options window
 	Connections:	Koneksi:
+#. text in a dialog box
+#. Certificate warning: question before Continue once / Always for this site / Cancel
+#, machine
+	Continue anyway?	Lanjutkan saja?
+#. button in a dialog box
+#, machine
+	Continue once	Lanjutkan sekali
 #. link (opens a web page) in the Help menu's windows (About, updates, shortcuts, Tell a friend)
 #, machine
 	Contributors	Kontributor
@@ -1393,6 +1443,11 @@
 #. text in a dialog box
 #. {size} = a file size such as "4.2 MB"; {bytes} = a number of bytes (keep the braces as they are)
 	Downloaded {size} ({bytes} Bytes)	Diunduh {size} ({bytes} Byte)
+#. text in the download list (sizes, speeds, status)
+#. a download's status, whole (the Status cell's tip, Properties, the log, Download complete): it finished, but the checksum its server announced didn't match the file, which is kept. "Check it": the user can verify the file against a checksum they trust (right-click → Verify checksum...)
+#. {algorithm} = a checksum algorithm such as "SHA-256" (keep the braces as they are)
+#, machine
+	Downloaded, but the server's {algorithm} checksum didn't match; the file may still be fine. Check it if it matters	Diunduh, tetapi checksum {algorithm} server tidak cocok; file mungkin masih baik-baik saja. Periksa jika penting
 #. item in the Categories tree in the download list; value in a column's filter list in the download list; text in remote.rs
 #. a download's status (state it is in, not a command)
 	Downloading	Sedang diunduh
@@ -1419,6 +1474,11 @@
 #. Helpers: MDM's own copy of a helper is being downloaded (where there was none, or in place of the system's); {percent} = how far, a number
 #, machine
 	Downloading MDM's own copy... {percent}%	Mengunduh salinan MDM sendiri... {percent}%
+#. text in softgl.rs
+#. the software renderer's window, while it downloads; {done} and {size} = sizes (12.0 MB of 66.3 MB)
+#. {size} = a file size such as "4.2 MB" (keep the braces as they are)
+#, machine
+	Downloading Mesa's software renderer: {done} of {size}	Mengunduh perender perangkat lunak Mesa: {done} dari {size}
 #. text in archtest.rs
 #. in a download's log: after its archive test found damaged files, only their bytes are downloaded again from the same server; {size} like "1.20 MB"
 #. {size} = a file size such as "4.2 MB" (keep the braces as they are)
@@ -1495,6 +1555,10 @@
 #. text in the Batch download window; text in the Link grabber window
 #. Link grabber, in the empty "Save to" box: each file goes to its category's folder (Options → Save to)
 	Each file's category folder	Folder kategori setiap file
+#. text in the Options window
+#. Options → Regional → Videos' sound: the first choice, each video's own sound (the language it was made in), the default
+#, machine
+	Each video's original	Asli setiap video
 #. text in countries.rs
 #. a country's name (where a download's server is)
 	Ecuador	Ekuador
@@ -1561,7 +1625,6 @@
 #. a country's name (where a download's server is)
 	Eritrea	Eritrea
 #. text in a dialog box; item in the Categories tree in the download list; value in a column's filter list in the download list; text in the download list (sizes, speeds, status); text in a download's progress window; text in remote.rs
-#. in Download File Info, where the size goes: the address didn't answer
 #. a download's status (state it is in, not a command)
 #. a download's status (state it is in, not a command): it failed
 	Error	Galat
@@ -1615,6 +1678,10 @@
 #. text in the Options window
 #. Options → Accounts: a note that the debrid services' support (Real-Debrid, AllDebrid, Premiumize) is new and not yet tried with real paid accounts
 	Experimental: built from the services' public API documentation, not yet confirmed with real accounts.	Eksperimental: dibuat berdasarkan dokumentasi API publik layanan, belum dikonfirmasi dengan akun berbayar sungguhan.
+#. text in the Options window
+#. Allowed certificates table: short reason label
+#, machine
+	Expired	Kedaluwarsa
 #. message or event log entry in the main window; text in the Options window
 	Export	Ekspor
 #. button in the Options window
@@ -1811,6 +1878,10 @@
 #. text in the Batch download window
 #. {address} = an example web address with a * in the file name
 	For example:  {address}	Contoh: {address}
+#. text in the Options window
+#. Options → Regional → Videos' sound: a note under the language list
+#, machine
+	For videos whose sound comes in several languages (dubbed ones), and playlists. A video without it keeps its original sound.	Untuk video yang audionya tersedia dalam beberapa bahasa (video sulih suara) dan daftar putar. Video tanpa audio multibahasa akan tetap menggunakan audio aslinya.
 #. text in the Add torrent window
 #. Torrent settings, under the switch that makes MDM open magnet links and .torrent files (macOS, Linux)
 	For your account only. Another app set as the default stays first.	Hanya untuk akun Anda. Aplikasi lain yang ditetapkan sebagai default tetap yang pertama.
@@ -2478,6 +2549,11 @@
 #. text in the Download video window
 #. the trailing ... means it is still going on: keep it
 	Looking the page up...	Mencari halaman...
+#. text in softgl.rs
+#. the software renderer's window: while MDM reads its signed list of the software renderers it may download (Mesa's llvmpipe: it draws MDM's windows where there is no graphics card)
+#. the trailing ... means it is still going on: keep it
+#, machine
+	Looking up Mesa's software renderer...	Mencari perender perangkat lunak Mesa...
 #. text in preview.rs
 #. the preview pane: still looking whether the file is there
 #. the trailing ... means it is still going on: keep it
@@ -2609,6 +2685,9 @@
 #. Video helpers: MDM can't download Node.js on this system (an unusual processor); Node.js and Deno are program names; "Use another program" is the button below
 #, machine
 	MDM has no copy for this system: install Node.js or Deno, or use another program	MDM tidak memiliki salinan untuk sistem ini: instal Node.js atau Deno, atau gunakan program lain
+#. text in softgl.rs
+#, machine
+	MDM has no data folder	MDM tidak memiliki folder data
 #. text in remote.rs
 #. remote control page (on a phone): no pairing code is shown in MDM; "Pair a device" is MDM's button
 	MDM shows no code now. Click Pair a device there first.	MDM tidak menampilkan kode sekarang. Klik Pasangkan perangkat di sana terlebih dahulu.
@@ -2633,6 +2712,27 @@
 #. error installing ffmpeg: the list of builds MDM accepts doesn't carry MDM's own signature
 #, machine
 	MDM's list of checked ffmpeg builds isn't signed by MDM's key, so ffmpeg wasn't installed	Daftar build ffmpeg yang diperiksa MDM tidak ditandatangani oleh kunci MDM, jadi ffmpeg tidak diinstal
+#. text in errors.rs
+#. error installing Mesa's software renderer: the list of builds MDM accepts couldn't be read; {detail} = the technical detail, in English
+#, machine
+	MDM's list of checked software renderers can't be read ({detail})	Daftar perender perangkat lunak yang diperiksa oleh MDM tidak dapat dibaca ({detail})
+#. text in errors.rs
+#. error installing Mesa's software renderer (it draws MDM's windows where there is no graphics card): MDM installs only builds named in a list it publishes, signed with its key, and that list couldn't be downloaded; {error} = why
+#. {error} = an error message (keep the braces as they are)
+#, machine
+	MDM's list of checked software renderers could not be downloaded: {error}	Daftar perender perangkat lunak yang diperiksa oleh MDM tidak dapat diunduh: {error}
+#. text in errors.rs
+#. error installing Mesa's software renderer: the list of builds MDM accepts has none for this computer's system and processor
+#, machine
+	MDM's list of checked software renderers has none for this computer	Daftar perender perangkat lunak yang diperiksa oleh MDM tidak memiliki build untuk komputer ini
+#. text in errors.rs
+#. error installing Mesa's software renderer: the list of builds MDM accepts is older than one this copy of MDM already used (it never goes back to an older list)
+#, machine
+	MDM's list of checked software renderers is older than one already used, so nothing was installed	Daftar perender perangkat lunak yang diperiksa oleh MDM lebih lama daripada daftar yang sudah digunakan, jadi tidak ada yang diinstal
+#. text in errors.rs
+#. error installing Mesa's software renderer: the list of builds MDM accepts doesn't carry MDM's own signature
+#, machine
+	MDM's list of checked software renderers isn't signed by MDM's key, so nothing was installed	Daftar perender perangkat lunak yang diperiksa oleh MDM tidak ditandatangani dengan kunci MDM, jadi tidak ada yang diinstal
 #. text in whereis.rs
 #. how far a download's server is, by its round trip (60 to 150 ms)
 	medium	sedang
@@ -2646,6 +2746,14 @@
 #. text in the download list (sizes, speeds, status)
 #. a video's status while its picture and sound are joined into one file (ffmpeg); {percent} how far, e.g. "45%"
 	Merging... ({percent})	Menggabungkan... ({percent})
+#. text in softgl.rs
+#. the software renderer's window: the download or its check failed; {reason} = why, a sentence's part
+#, machine
+	Mesa's software renderer couldn't be installed: {reason}	Perender perangkat lunak Mesa tidak dapat diinstal: {reason}
+#. text in softgl.rs
+#. the software renderer's window, once Mesa's llvmpipe is downloaded and checked
+#, machine
+	Mesa's software renderer is installed. MDM draws with it from its next start.	Perender perangkat lunak Mesa telah diinstal. MDM akan menggunakannya untuk menggambar saat dijalankan berikutnya.
 #. text in countries.rs
 #. a country's name (where a download's server is)
 	Mexico	Meksiko
@@ -2849,6 +2957,10 @@
 #. text in the Link grabber window
 #. Link grabber, a link's status: the server wants a login (401, 403)
 	Needs a login	Membutuhkan login
+#. text in the Link grabber window
+#. Link grabber, a link's status: a Google Drive folder that isn't shared with everyone needs the browser's Google sign-in. The sentence is the cell's hover tip
+#, machine
+	Needs a sign-in	Memerlukan masuk
 #. text in countries.rs
 #. a country's name (where a download's server is)
 	Nepal	Nepal
@@ -2979,6 +3091,11 @@
 	No folders yet	Belum ada folder
 #. text in a dialog box
 	No goes back, to choose another folder.	Pilih Tidak untuk kembali dan memilih folder lain.
+#. text in softgl.rs
+#. the software renderer's window, offered once at a start where Windows' own software renderer (WARP, keep the name) draws MDM because no graphics card has a driver for it; llvmpipe (keep the name) is Mesa's software renderer; {size} = its download's size (e.g. 66.3 MB)
+#. {size} = a file size such as "4.2 MB" (keep the braces as they are)
+#, machine
+	No graphics card here has a driver MDM can draw with, so Windows' software renderer (WARP) draws its windows and keeps the processor busy. Mesa's software renderer (llvmpipe) draws them with far less. Download it once ({size}, from Mesa's builds on GitHub)? MDM draws with it from its next start.	Tidak ada kartu grafis di sini yang memiliki driver yang dapat digunakan MDM untuk menggambar, jadi perender perangkat lunak Windows (WARP) menggambar jendela MDM dan membuat prosesor sibuk. Perender perangkat lunak Mesa (llvmpipe) menggambarnya dengan beban prosesor yang jauh lebih ringan. Unduh sekali ({size}, dari build Mesa di GitHub)? MDM akan menggunakannya untuk menggambar saat dijalankan berikutnya.
 #. tooltip (why a control is greyed) in langpick.rs
 #. tooltip of the greyed OK button in the language picker
 	No language matches the search	Tidak ada bahasa yang cocok dengan pencarian
@@ -3116,7 +3233,15 @@
 #, machine
 	Not tested: it is larger than {limit} (Options → Archives). Right-click → Test archive tests it	Tidak diuji: ukurannya lebih besar dari {limit} (Opsi → Arsip). Klik kanan → Uji arsip untuk mengujinya
 #. text in the Options window
+#. Allowed certificates table: short reason label
+#, machine
+	Not trusted	Tidak tepercaya
+#. text in the Options window
 	Not used: file parts are written next to the file	Tidak digunakan: bagian file ditulis di samping file
+#. text in the Options window
+#. Allowed certificates table: short reason label
+#, machine
+	Not yet valid	Belum valid
 #. text in a dialog box
 #. \\n starts a new line: break lines where they fit the translation
 	Note: Internet servers may break connection when the speed is too limited! Thus it's not\nrecommended to use Speed Limiter to download from servers that do not support\n"resume" feature.	Catatan: Server internet dapat memutuskan koneksi jika kecepatannya terlalu rendah! Oleh karena itu, tidak\ndianjurkan menggunakan Pembatas Kecepatan untuk mengunduh dari server yang tidak mendukung\nfitur "melanjutkan unduhan".
@@ -3210,6 +3335,10 @@
 #. text in the Scheduler window
 #. the Scheduler, under "Wake the computer to run this queue" (Linux): the computer's wake alarm can be set by an administrator only
 	Only an administrator can allow this	Hanya administrator yang dapat mengizinkan ini
+#. text in the Download video window
+#. why the thumbnail-as-cover checkbox is greyed in Download video: the choice is a video, which is saved as it is
+#, machine
+	Only an audio file gets a cover: a video is saved as it is	Hanya file audio yang mendapatkan sampul: video disimpan apa adanya
 #. tooltip (why a control is greyed) in the Download video window
 #. why "Put them into the video" is greyed: the chosen file type can't hold subtitles
 	Only MP4 and MKV videos can hold subtitles	Hanya video MP4 dan MKV yang dapat menampung subtitel
@@ -3288,6 +3417,9 @@
 #. text in the Options window
 #. Options → Add an account: label before the field for the service's API token (the other way to sign in)
 	Or paste your API token:	Atau tempel token API Anda:
+#. text in the Options window
+#, machine
+	Other	Lainnya
 #. text in the Link grabber window
 #. Link grabber: the box that edits the selected package
 	Package	Paket
@@ -3340,9 +3472,10 @@
 	Part	Bagian
 #. text in the Batch download window; text in a dialog box; label in the Options window; text in the Options window; text in a download's Properties window
 	Password	Kata Sandi
-#. text in the Link grabber window; text in the Options window
+#. text in the Link grabber window; text in the Options window; text in requestedit.rs
 #. Link grabber: the package's archives' password (a label before its box)
 #. Options → Add an account: label before the field for the password at the debrid service
+#. Site rule: label before the proxy's password, beside its user name
 	Password:	Kata Sandi:
 #. text in the Add torrent window
 #. "Look up" is the button that reads the torrent: use its translation
@@ -3452,6 +3585,10 @@
 	Properties of the selected download	Properti unduhan yang dipilih
 #. text in a download's progress window
 	Property	Properti
+#. text in the Options window
+#. Site rules: column title: the rule's proxy (empty: the one in Options → Proxy / Socks; "No proxy"; or its address)
+#, machine
+	Proxy	Proksi
 #. text in errors.rs; text in the Options window
 #. tab title
 	Proxy / Socks	Proksi / Socks
@@ -3463,6 +3600,10 @@
 #. label in the Options window
 	Proxy server address	Alamat server proksi
 #. text in requestedit.rs
+#. Site rule: label before the proxy's user name (its login), under the proxy's address
+#, machine
+	Proxy user:	Pengguna proksi:
+#. text in requestedit.rs
 #. Site rule / a download's Connection settings: label before the proxy choice
 #, machine
 	Proxy:	Proksi:
@@ -3472,6 +3613,10 @@
 #. text in the Batch download window
 #. why Batch download's OK is greyed
 	Put a * in the address where the numbers or letters go	Letakkan * di alamat tempat angka atau huruf berada
+#. text in the Download video window
+#. checkbox in Download video: the picture the site shows for the video (its thumbnail) goes into an audio-only download (MP3, M4A, Opus, FLAC) as its cover, which music players show
+#, machine
+	Put the video's thumbnail in the audio file as its cover	Masukkan gambar mini video ke dalam file audio sebagai sampulnya
 #. checkbox in the Download video window
 #. checkbox in Download video: subtitles go inside the video file instead of a separate .srt file beside it
 	Put them into the video	Masukkan ke dalam video
@@ -3527,6 +3672,10 @@
 #. event log entry: Reannounce failed, with the reason
 #. {error} = an error message (keep the braces as they are)
 	Reannounce failed: {error}	Pengumuman ulang gagal: {error}
+#. text in the Options window
+#. column title: certificate refusal reason allowed
+#, machine
+	Reason	Alasan
 #. text in a download's progress window
 #. column title: how much came from the peer
 	Received	Diterima
@@ -3740,6 +3889,10 @@
 	Search:	Cari:
 #. text in the Batch download window
 	Second file:	File kedua:
+#. text in a dialog box
+#. window title when a server's HTTPS certificate is refused
+#, machine
+	Security Alert	Peringatan Keamanan
 #. text in preview.rs
 #. the preview pane when no download is selected, under its title
 #, machine
@@ -3973,6 +4126,7 @@
 	Sint Maarten	Sint Maarten
 #. text in the Options window
 #. Site rules: column title: the site pattern
+#. column title: site name and port
 #, machine
 	Site	Situs
 #. checkbox in the Find window
@@ -3996,6 +4150,11 @@
 #. Site rule: label before the site pattern box (example.com, *.example.com)
 #, machine
 	Site:	Situs:
+#. text in a dialog box
+#. Certificate warning: the site whose certificate was refused; {site} = host or host:port
+#. {site} = a web site's name such as "example.com" (keep the braces as they are)
+#, machine
+	Site: {site}	Situs: {site}
 #. text in the Options window
 #. tab title: user names and passwords for sites
 	Sites Logins	Login Situs
@@ -4003,6 +4162,14 @@
 	Sites send their best quality as separate video and audio, and ffmpeg joins them. On this system MDM uses yours: install ffmpeg with your package manager.	Situs mengirimkan kualitas terbaiknya sebagai video dan audio terpisah, lalu ffmpeg menggabungkannya. Pada sistem ini, MDM menggunakan ffmpeg milik Anda: instal ffmpeg dengan manajer paket Anda.
 #. text in helpers.rs
 	Sites send their best quality as separate video and audio. ffmpeg puts them together into one file that plays anywhere.	Situs mengirimkan kualitas terbaiknya sebagai video dan audio terpisah. ffmpeg menggabungkannya menjadi satu file yang dapat diputar di mana saja.
+#. text in the Options window
+#. Options → Sites Logins: beside the Certificates... button
+#, machine
+	Sites whose certificate you chose to trust	Situs yang sertifikatnya Anda pilih untuk dipercaya
+#. text in the Options window
+#. Allowed certificates window: explanation
+#, machine
+	Sites whose security certificate you chose to trust. Each entry is pinned to that certificate's SHA-256 fingerprint.	Situs yang sertifikat keamanannya Anda pilih untuk dipercaya. Setiap entri disematkan ke sidik jari SHA-256 sertifikat tersebut.
 #. text in the Link grabber window; text in a download's progress window; text in the Scheduler window; text in the Add torrent window
 #. column title: the file's size
 #. column title: file size
@@ -4028,6 +4195,10 @@
 #. text in a dialog box
 #. button in the Download complete window: opens a menu of how long no Download complete window shows (30 minutes, 1 hour...)
 	Snooze	Tunda
+#. text in softgl.rs
+#. the window's title: Mesa's software renderer, offered where no graphics card draws MDM's windows
+#, machine
+	Software renderer	Perender perangkat lunak
 #. text in countries.rs
 #. a country's name (where a download's server is)
 	Solomon Islands	Kepulauan Solomon
@@ -4043,8 +4214,16 @@
 	some of its volumes are still downloading	beberapa volumenya masih diunduh
 #. text in a dialog box
 	Some of the torrent's files are already in this folder:	Beberapa file torrent sudah ada di folder ini:
+#. text in the Download video window
+#. label in Download video before the list of the languages a video's sound comes in (its original and the dubbed ones)
+#, machine
+	Sound	Suara
 #. text in the Options window
 	Sound file	File suara
+#. text in the Options window
+#. Options → Regional → Videos' sound: label before the list of languages
+#, machine
+	Sound language:	Bahasa audio:
 #. page title in the Options window
 	Sound settings	Pengaturan suara
 #. text in the Options window
@@ -4378,6 +4557,10 @@
 #. text in extension.rs
 #. a check of Test browser integration: the browsers find MDM's helper program
 	The browsers can find Mister Download Manager	Browser dapat menemukan Mister Download Manager
+#. text in extension.rs
+#. under "An older registry entry is in the way" (Test browser integration, Windows): the entry is in the part of the registry 32-bit programs use, which the browsers read before the right entry; it leads to another copy of MDM or to one that was deleted; then what the Set it up button does about it
+#, machine
+	The browsers read it before the right one, and it leads to another copy of Mister Download Manager or to one that is gone. Set it up gives your account an entry of its own, which the browsers read first.	Browser membacanya sebelum yang benar, dan itu mengarah ke salinan Mister Download Manager lain atau ke yang sudah tidak ada. Siapkan memberikan akun Anda entri sendiri, yang dibaca browser terlebih dahulu.
 #. text in the Options window
 #. Options → Remote → Status: the settings were changed; they apply on OK
 	The changes apply when you click OK.	Perubahan akan diterapkan saat Anda mengeklik OK.
@@ -4462,6 +4645,10 @@
 	the downloaded ffmpeg isn't the build MDM's list of checked builds names, so it wasn't installed	ffmpeg yang diunduh bukan build yang disebutkan dalam daftar build yang diperiksa MDM, jadi tidak diinstal
 #. text in errors.rs
 	the downloaded program doesn't match its signed checksum	program yang diunduh tidak cocok dengan checksum yang ditandatangani
+#. text in errors.rs
+#. error installing Mesa's software renderer: a file downloaded isn't the one named in the list of builds MDM accepts (its checksum differs), so it was thrown away
+#, machine
+	the downloaded software renderer isn't the build MDM's list of checked builds names, so it wasn't installed	perender perangkat lunak yang diunduh bukan build yang tercantum dalam daftar build yang diperiksa MDM, jadi tidak diinstal
 #. message or event log entry in the main window
 #. in the empty download list, under its title
 	The downloads you add, or drop on this window, show here.	Unduhan yang Anda tambahkan atau seret ke jendela ini akan ditampilkan di sini.
@@ -4558,6 +4745,10 @@
 #. why a download failed (#1102): the folder and file name together are longer than Windows allows ({limit} characters, 259), counting the temporary files saved beside the file while it downloads (their names are longer). {path} = the path
 #, machine
 	the path is too long for Windows: at most {limit} characters with the files saved while it downloads. Choose a shorter file name or folder ({path})	jalur terlalu panjang untuk Windows: maksimal {limit} karakter termasuk file yang disimpan saat mengunduh. Pilih nama file atau folder yang lebih pendek ({path})
+#. text in requestedit.rs
+#. Site rule: the proxy's user name or password holds a control character (a line break, a tab)
+#, machine
+	The proxy's user name and password can't hold line breaks or tabs	Nama pengguna dan sandi proksi tidak boleh berisi jeda baris atau tab
 #. text in the Help menu's windows (About, updates, shortcuts, Tell a friend)
 #. why updates could not be checked: the newest release on the site has no number
 	the release has no version	rilis tidak memiliki versi
@@ -4644,6 +4835,9 @@
 #, machine
 	The site's certificate isn't trusted, by yt-dlp nor by this computer: an antivirus's web filter or a proxy that reads HTTPS may be in the way. Turn its HTTPS scanning off, or add its certificate to the computer's, then look the page up again.	Sertifikat situs tidak dipercaya, baik oleh yt-dlp maupun oleh komputer ini: filter web antivirus atau proksi yang membaca HTTPS mungkin menghalangi. Matikan pemindaian HTTPS-nya, atau tambahkan sertifikatnya ke komputer, lalu cari halaman lagi.
 #. text in errors.rs
+#, machine
+	the site's security certificate expired on {date}, so MDM can't be sure it's the real site (your browser warns about it too)	sertifikat keamanan situs kedaluwarsa pada {date}, jadi MDM tidak dapat memastikan itu situs yang asli (browser Anda juga memperingatkan tentang hal itu)
+#. text in errors.rs
 #. why a download failed: the site's security certificate (what proves a secure, HTTPS, site is the one it says) is past its end date. Browsers warn about the same site
 #, machine
 	the site's security certificate has expired, so MDM can't be sure it's the real site (your browser warns about it too)	sertifikat keamanan situs telah kedaluwarsa, jadi MDM tidak dapat memastikan bahwa situs tersebut asli (browser Anda juga memperingatkan hal ini)
@@ -4651,6 +4845,10 @@
 #. why a download failed: the site's security certificate was made for other site names than the one in the address
 #, machine
 	the site's security certificate is for another site name, so MDM can't be sure it's the real site (your browser warns about it too)	sertifikat keamanan situs ditujukan untuk nama situs lain, jadi MDM tidak dapat memastikan bahwa situs tersebut asli (browser Anda juga memperingatkan hal ini)
+#. text in errors.rs
+#. why a download failed: the site's security certificate is self-signed
+#, machine
+	the site's security certificate is self-signed, so MDM can't be sure it's the real site (your browser warns about it too)	sertifikat keamanan situs ditandatangani sendiri, jadi MDM tidak dapat memastikan itu situs yang asli (browser Anda juga memperingatkan tentang hal itu)
 #. text in errors.rs
 #. why a download failed: the site's security certificate is made for other uses than a website (its "extended key usage" leaves out web servers)
 #, machine
@@ -4830,6 +5028,10 @@
 #. text in errors.rs
 #. a download's error: a Google Drive file that isn't shared with everyone
 	this Google Drive file needs you to sign in: sign in to Google in your browser, then download it from there	file Google Drive ini mengharuskan Anda untuk masuk: masuk ke Google di browser Anda, lalu unduh dari sana
+#. text in the Link grabber window
+#. Link grabber, the hover tip of a Google Drive folder's status: the folder isn't shared with everyone; how to send it with the browser's sign-in (the browser's right-click command, keep its name as the browser extension shows it)
+#, machine
+	This Google Drive folder needs you to sign in: sign in to Google in your browser, then right-click the folder's link there and choose Download with Mister Download Manager.	Folder Google Drive ini mengharuskan Anda untuk masuk: masuk ke Google di browser Anda, lalu klik kanan tautan folder di sana dan pilih Unduh dengan Mister Download Manager.
 #. text in errors.rs
 #. a download's error: the address is a Google Drive folder, which isn't one file
 	this is a Google Drive folder, not a file	ini adalah folder Google Drive, bukan file
@@ -5125,6 +5327,10 @@
 #. a download's Connection settings: the proxy typed isn't an address MDM takes; the examples stay as they are
 #, machine
 	Type the proxy as host:port, http://host:port or socks5://host:port	Ketik proksi sebagai host:port, http://host:port, atau socks5://host:port
+#. text in requestedit.rs
+#. Site rule: a password was typed for the proxy, but no user name
+#, machine
+	Type the proxy's user name too, or leave its password empty	Ketik juga nama pengguna proksi, atau biarkan sandinya kosong
 #. text in the Scheduler window
 #. why OK is greyed when naming a new queue
 	Type the queue's name	Ketik nama antrean
@@ -5297,10 +5503,6 @@
 	User-Agent	Agen Pengguna
 #. text in the Options window
 	User-Agent for manually added downloads:	User-Agent untuk unduhan yang ditambahkan secara manual:
-#. text in the Options window
-#. Options → Connection: beside the Site rules... button: what it sets
-#, machine
-	User-Agent, headers and connections by site	Agen Pengguna, header, dan koneksi berdasarkan situs
 #. text in requestedit.rs
 #. Site rule / a download's Connection settings: label before the User-Agent box (the name the browser or program gives itself to sites)
 #, machine
@@ -5367,6 +5569,10 @@
 #. text in playlistdlg.rs
 #. what a screen reader calls the list of a playlist's videos
 	Videos	Video
+#. group box title in the Options window
+#. Options → Regional: group box title: the language of a video's sound, for videos that come with several (dubbed ones)
+#, machine
+	Videos' sound	Suara video
 #. text in countries.rs
 #. a country's name (where a download's server is)
 	Vietnam	Vietnam
@@ -5497,6 +5703,10 @@
 #. remote control page (on a phone): pairing failed; {n} = how many more codes may be tried
 #. {n} = a number (keep the braces as they are)
 	Wrong code. Tries left: {n}	Kode salah. Sisa percobaan: {n}
+#. text in the Options window
+#. Allowed certificates table: short reason label
+#, machine
+	Wrong name	Nama salah
 #. text in extracting archives (a download's log, the Archive password window)
 #. in Archive password: {name} is the archive's file name
 #. {name} = a file name (keep the braces as they are)
@@ -5695,6 +5905,11 @@
 #. said after Delete with files when some files stayed on the disk; {file} is the download's name; the files' paths follow it
 #, machine
 	{file}: these files stayed on the disk, because MDM didn't create them or another download uses them:	{file}: file-file ini tetap ada di disk, karena MDM tidak membuatnya atau unduhan lain menggunakannya:
+#. text in the Link grabber window
+#. Link grabber's Source line: a Google Drive folder ({folder}: its name) in which a folder showed the most items Drive's page lists ({n}: 50), so it may hold more than are listed; what gets them all (Drive's own Download button, which makes a zip)
+#. {n} = a number (keep the braces as they are)
+#, machine
+	{folder}: Google Drive's page lists only the first {n} items of a folder, so some may be missing; Drive's own Download gets the whole folder as a zip	{folder}: halaman Google Drive hanya mencantumkan {n} item pertama dari folder, jadi beberapa mungkin tidak tercantum; gunakan tombol Unduh bawaan Drive untuk mengunduh seluruh folder sebagai file zip
 #. message or event log entry in the main window; text in the Link grabber window
 #. Link grabber's Source line, after where the links came from: a folder (an FTP folder, a web server's "Index of" page) held more files or subfolders than Link grabber lists; {folder} is its name, {n} how many of its files are listed (10,000)
 #. {n} = a number (keep the braces as they are)
@@ -5738,8 +5953,16 @@
 #. an error: the server's address is IPv6 (or IPv4) and the chosen network adapter has none of that kind; {ip} the address, {adapter} the adapter's name
 	{ip} can't be reached through {adapter}: it has no address of that kind (IPv4 or IPv6)	{ip} tidak dapat dijangkau melalui {adapter}: tidak memiliki alamat jenis tersebut (IPv4 atau IPv6)
 #. text in the Download video window
+#. in Download video's Sound list: a language's sound track that describes the picture for people who can't see it; {language} is the language's name
+#, machine
+	{language}, audio description	{language}, deskripsi audio
+#. text in the Download video window
 #. in the Subtitles list of Download video: {language} = a language's name; the site made these subtitles automatically (speech recognition)
 	{language}, automatic	{language}, otomatis
+#. text in the Download video window
+#. in Download video's Sound list and the browser's video menu: the video's own sound, the language it was made in (the others are dubbed); {language} is the language's name
+#, machine
+	{language}, original	{language}, audio asli
 #. text in a download's progress window
 #. {live} = peers connected now; {known} = peers heard of
 	{live} connected, {known} known	{live} terhubung, {known} diketahui
@@ -5908,10 +6131,20 @@
 #, machine
 	{site} didn't give the file this time: try again in a moment	{site} tidak memberikan file kali ini: coba lagi sebentar lagi
 #. text in the Link grabber window
+#. Link grabber, the hover tip of a Google Drive folder's status ({site}: "Google Drive"): no folder at this link, or one the signed-in account may not open
+#. {site} = a web site's name such as "example.com" (keep the braces as they are)
+#, machine
+	{site} has no such folder, or it isn't shared with you.	{site} tidak memiliki folder tersebut, atau folder tersebut tidak dibagikan kepada Anda.
+#. text in the Link grabber window
 #. Link grabber, the hover tip of a Hugging Face repository's or GitHub release's status; {site} is "Hugging Face" or "GitHub"
 #. {site} = a web site's name such as "example.com" (keep the braces as they are)
 #, machine
 	{site} has no such repository, folder, release or tag, or it is private.	{site} tidak memiliki repositori, folder, rilis, atau tag tersebut, atau bersifat pribadi.
+#. text in the Link grabber window
+#. Link grabber, a Google Drive folder's status (the cell's hover tip): Drive ({site}: "Google Drive") answered that it gets too many requests from this computer
+#. {site} = a web site's name such as "example.com" (keep the braces as they are)
+#, machine
+	{site} is getting too many requests from this computer: try again later.	{site} menerima terlalu banyak permintaan dari komputer ini: coba lagi nanti.
 #. text in the Link grabber window
 #. Link grabber, a Hugging Face repository's or GitHub release's status (the cell's hover tip): the site ({site}: "Hugging Face", "GitHub") lets only so many requests through from a computer without an account; {n} minutes to wait
 #. {site} = a web site's name such as "example.com"; {n} = a number (keep the braces as they are)
@@ -7180,6 +7413,11 @@ menu	Download &video from a page...	Unduh &video dari halaman...
 #. right-click → Torrent, a choice with a check mark: download the torrent's files from their start, to watch a video while it downloads
 menu	Download in order	Unduh berurutan
 #. menu command in the main window
+#. View → Draw with: opens a window offering to download Mesa's software renderer (llvmpipe, keep the name), which draws MDM's windows with far less of the processor than Windows' own (WARP)
+#. the trailing ... means it opens a window: keep it
+#, machine
+menu	Download Mesa's software renderer (llvmpipe)...	Unduh perender perangkat lunak Mesa (llvmpipe)...
+#. menu command in the main window
 #. View menu: submenu choosing what draws MDM's windows: OpenGL, or Direct3D, Vulkan or Metal (graphics systems)
 menu	Draw with	Render dengan
 #. menu command in the main window
@@ -7360,6 +7598,18 @@ menu	Select &all	Pilih &semua
 menu	Show &drop target	Tampilkan target &jatuhkan
 #. menu command in the main window
 menu	Show Mister Download Manager	Tampilkan Mister Download Manager
+#. menu command in the main window
+#. View → Draw with: a greyed note; Mesa's software renderer (llvmpipe, keep the name) failed on this computer, so Windows' own software renderer (WARP, keep the name) draws
+#, machine
+menu	Software (llvmpipe) didn't start here: WARP draws	Perangkat lunak (llvmpipe) tidak dapat dijalankan di sini: WARP yang menggambar
+#. menu command in the main window
+#. View → Draw with: a greyed note; Mesa's software renderer (llvmpipe, keep the name) is downloaded and draws the windows from MDM's next start
+#, machine
+menu	Software (llvmpipe) draws from the next start	Perangkat lunak (llvmpipe) akan menggambar saat dijalankan berikutnya
+#. menu command in the main window
+#. View → Draw with: a greyed note; what draws the windows: Mesa's software renderer, llvmpipe (keep the name), because no graphics card here has a driver MDM can draw with
+#, machine
+menu	Software (llvmpipe): no graphics card here has a driver for MDM	Perangkat lunak (llvmpipe): tidak ada kartu grafis di sini yang memiliki driver yang dapat digunakan MDM
 #. menu command in the main window
 #. & marks the keyboard shortcut letter: keep one & before a letter of the translation
 menu	Speed &Limiter	Pembatas &Kecepatan
