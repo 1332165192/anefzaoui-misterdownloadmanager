@@ -5443,9 +5443,9 @@ async fn supervise(ctx: Arc<Ctx>, first: Option<Body>) -> Result<(), Error> {
     }
     // No more connections than the host is known to allow.
     let host = ctx.target().url.host_str().unwrap_or("").to_owned();
-    let limits = ctx.opts.host_limits.as_ref();
-    let learned_cap = limits.and_then(|h| h.cap(&host));
-    let learned_opt = limits.and_then(|h| h.optimal(&host));
+    let limits = ctx.opts.host_limits.clone();
+    let learned_cap = limits.as_ref().and_then(|h| h.cap(&host));
+    let learned_opt = limits.as_ref().and_then(|h| h.optimal(&host));
     let wanted = ctx.opts.connections();
     if let Some(cap) = learned_cap.filter(|c| *c < wanted) {
         ctx.shared
@@ -5454,7 +5454,7 @@ async fn supervise(ctx: Arc<Ctx>, first: Option<Body>) -> Result<(), Error> {
         ctx.shared
             .event(format!("{host} optimal throughput at {opt} connection(s) (learned)"));
     }
-    let max = limits.map_or(wanted, |h| h.limit_for(&host, wanted));
+    let max = limits.as_ref().map_or(wanted, |h| h.limit_for(&host, wanted));
     // A small file starts with fewer connections (one per INITIAL_PIECE): opened all at once
     // they would cut it into slivers and fetch some twice (benchmark 2026-10-30: 256 KiB took
     // 13-19 requests; IDM, which ramps up in waves, took 4). Later splits still go down to
@@ -5462,6 +5462,45 @@ async fn supervise(ctx: Arc<Ctx>, first: Option<Body>) -> Result<(), Error> {
     let size = ctx.shared.with_planner(|p| p.size());
     let by_size = u32::try_from(size.div_ceil(INITIAL_PIECE)).unwrap_or(u32::MAX);
     let max = max.min(by_size.max(1)).max(1);
+    // Probing this host for its optimum (#1240 (1), `crate::probe`): only
+    // where a measured speed cannot lie — under no speed limit of any kind
+    // (the guard `should_shed` uses, from the approved sketch), under no
+    // per-request cap (a debrid's own ceiling is not a measurement), not
+    // on FTP (its connections are not opened by count), not where the
+    // server is already known to ignore ranges (a single stream has no
+    // connection count to measure), not on a file too small to judge even
+    // one window in (`crate::probe::worth_probing`), and only when there
+    // is a count to step to and the host's one probe slot is free.
+    let limited = ctx.opts.speed_limit.is_some()
+        || ctx.shared.limiter.get().is_some()
+        || ctx.opts.global.as_ref().is_some_and(|g| g.get().is_some());
+    let mut ctl: Option<crate::probe::Probe> = None;
+    let mut _probe_slot: Option<crate::probe::ProbeSlot> = None;
+    let start = max.min(2);
+    if learned_opt.is_none()
+        && !limited
+        && ctx.opts.cap().is_none()
+        && ctx.ftp.is_none()
+        && ctx.ranges.load(Ordering::SeqCst) != RANGES_NO
+        && crate::probe::worth_probing(size, start)
+    {
+        if start < max
+            && let Some(l) = &limits
+            && l.try_begin_probe(&host)
+        {
+            ctl = Some(crate::probe::Probe::new(
+                max,
+                start,
+                std::time::Instant::now(),
+            ));
+            _probe_slot = Some(crate::probe::ProbeSlot::new(l.clone(), host.clone()));
+            ctx.shared
+                .event(format!("{host}: learning its best connection count"));
+        }
+    }
+    // How many connections may be open now: the ceiling, or the probing
+    // controller's current allowance while it steps.
+    let mut target = ctl.as_ref().map_or(max, |p| p.allowed());
     // A POST the server hasn't shown to take ranges: one connection, until a 206 says the
     // others may follow (a second POST may do the form's work twice). The browser-like
     // connection's (#668): while the first answer streams the whole file, a second connection
@@ -5483,11 +5522,13 @@ async fn supervise(ctx: Arc<Ctx>, first: Option<Body>) -> Result<(), Error> {
         // connections than it had shares what is left).
         ctx.shared.with_planner(|p| p.spread(max));
     }
-    while next_id < if held { scouts.min(max) } else { max } {
+    while next_id < if held { scouts.min(target) } else { target } {
         set.spawn(worker(ctx.clone(), next_id, None));
         next_id += 1;
     }
     let mut last_err = None;
+    let mut probe_tick = tokio::time::interval(Duration::from_millis(500));
+    probe_tick.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
     loop {
         let joined = tokio::select! {
             joined = set.join_next() => match joined {
@@ -5496,14 +5537,61 @@ async fn supervise(ctx: Arc<Ctx>, first: Option<Body>) -> Result<(), Error> {
             },
             () = ctx.range_answered.notified(), if held => {
                 held = false;
-                if ctx.browser.is_some() && next_id < max {
+                if ctx.browser.is_some() && next_id < target && ctl.is_none() {
                     ctx.shared.event(format!(
-                        "{host} takes ranges on the browser-like connection: {max} connections"
+                        "{host} takes ranges on the browser-like connection: {target} connections"
                     ));
                 }
-                while next_id < max {
+                while next_id < target {
                     set.spawn(worker(ctx.clone(), next_id, None));
                     next_id += 1;
+                }
+                continue;
+            },
+            _ = probe_tick.tick(), if ctl.is_some() => {
+                // The server turns out to ignore ranges after all: the
+                // download is a single stream, its speed measures no
+                // connection count, and nothing it seemed to learn may be
+                // recorded (proof-pack audit A1). The probe slot stays
+                // held for this download's life, as it always is.
+                if ctx.ranges.load(Ordering::SeqCst) == RANGES_NO {
+                    if let Some(p) = &mut ctl {
+                        p.void();
+                    }
+                    ctl = None;
+                    continue;
+                }
+                let now = std::time::Instant::now();
+                let total = ctx.shared.received.load(Ordering::Relaxed);
+                // The work a new connection could still take: bytes no
+                // worker has claimed yet. The controller steps only while
+                // that fills another window (see `crate::probe`).
+                let remaining = ctx.shared.with_planner(|p| {
+                    p.segments().iter().map(|s| s.end - s.reserved).sum::<u64>()
+                });
+                // A window in which a connection stood still for the disk
+                // says nothing about the network: it is skipped inside.
+                let disk_held = ctx.shared.disk_held.lock().unwrap()
+                    .is_some_and(|t| t.elapsed() < crate::probe::OBSERVE);
+                let p = ctl.as_mut().expect("ctl checked by the arm's guard");
+                // A refusal cap learned meanwhile ends the stepping there.
+                if let Some(cap) = limits.as_ref().and_then(|h| h.cap(&host)) {
+                    p.on_cap(now, cap);
+                }
+                if let crate::probe::Act::Spawn(n) = p.on_tick(now, total, disk_held, remaining) {
+                    target = n;
+                    while next_id < target {
+                        set.spawn(worker(ctx.clone(), next_id, None));
+                        next_id += 1;
+                    }
+                }
+                if let Some(opt) = p.should_record(now, false)
+                    && let Some(l) = &limits
+                {
+                    l.record_optimal(&host, opt);
+                    ctx.shared.event(format!(
+                        "{host} optimal throughput at {opt} connection(s) (learned)"
+                    ));
                 }
                 continue;
             }
@@ -5541,6 +5629,21 @@ async fn supervise(ctx: Arc<Ctx>, first: Option<Body>) -> Result<(), Error> {
             set.spawn(worker(ctx.clone(), next_id, None));
             next_id += 1;
         }
+    }
+    // The download is over: record what the probing settled on, if it
+    // judged anything at all (`crate::probe::Probe::finish`). A server
+    // found to ignore ranges only after the last tick voids the record
+    // too: its speed was a single stream's, not a count's (audit A1).
+    if let Some(p) = &mut ctl
+        && ctx.ranges.load(Ordering::SeqCst) != RANGES_NO
+        && ctx.shared.with_planner(|pl| pl.is_complete())
+        && let Some(opt) = p.finish(std::time::Instant::now())
+        && let Some(l) = &limits
+    {
+        l.record_optimal(&host, opt);
+        ctx.shared.event(format!(
+            "{host} optimal throughput at {opt} connection(s) (learned)"
+        ));
     }
     mirror_summary(&ctx);
     Ok(())
@@ -7652,7 +7755,7 @@ impl Pace {
 }
 
 /// `bytes` over `d`, bytes/s (`u64::MAX` for no time at all: nothing is slower than that).
-fn rate(bytes: u64, d: Duration) -> u64 {
+pub(crate) fn rate(bytes: u64, d: Duration) -> u64 {
     let secs = d.as_secs_f64();
     if secs > 0.0 {
         (bytes as f64 / secs) as u64
