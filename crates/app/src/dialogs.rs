@@ -1886,6 +1886,12 @@ pub struct FileInfo {
     pub new_allowed_certs: Vec<mdm_engine::AllowedCert>,
     /// Certificate warning prompt open over this Download File Info window (#1964).
     cert_ask: Option<(String, mdm_engine::CertInfo)>,
+    /// The free space in Save As's folder (its volume's, through the nearest folder above it
+    /// that is there), looked up off the window's thread: a network share can be slow to answer.
+    free: crate::launch::Asked<PathBuf, Option<u64>>,
+    /// Start or Later held while the "not enough free space" question is up: the button pressed
+    /// and the question's text.
+    space_ask: Option<(Start, String)>,
 }
 
 /// How `FileInfo`'s background probe failed (#1964).
@@ -2007,6 +2013,8 @@ impl FileInfo {
             once_certs: Vec::new(),
             new_allowed_certs: Vec::new(),
             cert_ask: None,
+            free: Default::default(),
+            space_ask: None,
         }
     }
 
@@ -2293,6 +2301,79 @@ impl FileInfo {
         resolve_path(&self.save_as)
     }
 
+    /// The free space in Save As's folder as last looked up (off the window's thread, again
+    /// every few seconds and for another folder): None until it has answered, or when the
+    /// system can't tell.
+    fn free_space(&self, ctx: &egui::Context) -> Option<u64> {
+        let folder = self
+            .dest()
+            .parent()
+            .map(Path::to_path_buf)
+            .unwrap_or_default();
+        self.free
+            .get(
+                &folder,
+                std::time::Duration::from_secs(5),
+                std::time::Duration::ZERO,
+                Some(ctx),
+                |d| free_space_at(d),
+            )
+            .flatten()
+    }
+
+    /// What Start would download: the files picked in Zip preview, else the whole file.
+    fn start_size(&self) -> Option<u64> {
+        match &self.zip_pick {
+            Some(c) => Some(c.size),
+            None => self.size(),
+        }
+    }
+
+    /// The download won't fit in Save As's folder: (its size, the free space there). None when
+    /// it fits, or either isn't known. A download already running behind the dialog (#597) was
+    /// checked as it started, and its file already takes some of the space: not asked again.
+    fn wont_fit(&self, ctx: &egui::Context) -> Option<(u64, u64)> {
+        if self.early.is_some() {
+            return None;
+        }
+        let (size, free) = (self.start_size()?, self.free_space(ctx)?);
+        wont_fit(size, free).then_some((size, free))
+    }
+
+    /// Start or Later (`out`) for a download that won't fit in Save As's folder: held while the
+    /// question says so. Yes: as pressed; No (or the question's ×): back to the dialog, to pick
+    /// another folder.
+    fn ask_space(&mut self, ctx: &egui::Context, out: Outcome<Start>) -> Outcome<Start> {
+        if matches!(out, Outcome::Closed) {
+            self.space_ask = None;
+            return out;
+        }
+        // A Start pressed again while the question is up waits for its answer.
+        if let Outcome::Done(start) = out
+            && self.space_ask.is_none()
+        {
+            let Some((size, free)) = self.wont_fit(ctx) else {
+                return Outcome::Done(start);
+            };
+            self.space_ask = Some((start, not_enough_space_text(size, free)));
+        }
+        let Some((start, text)) = self.space_ask.take() else {
+            return Outcome::Open;
+        };
+        match not_enough_space(ctx, &text, self.nth) {
+            Outcome::Done(true) => Outcome::Done(start),
+            Outcome::Done(false) | Outcome::Closed => {
+                // Send to's pick is undone with it: Start then adds it here.
+                self.send_to = None;
+                Outcome::Open
+            }
+            Outcome::Open => {
+                self.space_ask = Some((start, text));
+                Outcome::Open
+            }
+        }
+    }
+
     /// The place the download this dialog started early already has (#597): Save As's look
     /// keeps its own part and state files from counting its name as taken.
     pub fn set_early_place(&mut self, dest: Option<PathBuf>) {
@@ -2372,8 +2453,9 @@ impl FileInfo {
         }
     }
 
-    /// The dialog; Start (or Download Later) waits for a missing folder to be created, and for
-    /// the question about a file already there under a typed name (#1447).
+    /// The dialog; Start (or Download Later) waits for a missing folder to be created, for
+    /// the question about a file already there under a typed name (#1447), and for the one
+    /// about a download that won't fit in the free space there.
     pub fn show(
         &mut self,
         ctx: &egui::Context,
@@ -2387,6 +2469,7 @@ impl FileInfo {
         let out = self.dialog(ctx, icons);
         let out = ensure_folder_for(ctx, &mut self.asking, out, &folder, self.nth);
         let out = self.ask_replace(ctx, out, |d| d.is_file(), Duplicate::show);
+        let out = self.ask_space(ctx, out);
         // #394: more downloads wait their turn behind this one (the browser's selected links):
         // Cancel (the button, Escape, the window's ×) asks whether they are cancelled too.
         if matches!(out, Outcome::Closed) && self.waiting > 0 && !self.cancel_ask {
@@ -2759,6 +2842,30 @@ impl FileInfo {
                     // Why the address didn't answer (not found, sign-in needed…): on hover, copyable.
                     if let Some(reason) = reason {
                         winui::copyable(ui, size_at, own("file-info-error"), &reason, true);
+                    }
+                    // The free space in Save As's folder, under the size, once the disk has
+                    // answered: red when the download won't fit there.
+                    if let Some(free) = self.free_space(ui.ctx()) {
+                        let line = crate::i18n::fmt(
+                            // i18n: Download File Info, under the file's size: the free space in the folder it is saved to; {size} a size ("12.3 GB")
+                            crate::i18n::t("Free: {size}"),
+                            &[("size", &crate::i18n::ltr(&dialog_size(free)))],
+                        );
+                        let color = if self.wont_fit(ui.ctx()).is_some() {
+                            winui::ERROR()
+                        } else {
+                            winui::TEXT()
+                        };
+                        let w = winui::text_width(&p, &line).min(92.0 + wide);
+                        let (at, cut) = winui::text_fit(
+                            &p,
+                            o.x + lay.size.x - w / 2.0,
+                            o.y + lay.size.y + 15.0,
+                            &line,
+                            color,
+                            o.x + 562.0 + wide,
+                        );
+                        winui::copyable(ui, at, own("file-info-free"), &line, cut);
                     }
                     // As wide as its label in this language (#192), around the column's centre, from
                     // 8 px after the group box (it ends at 462) to the window's edge.
@@ -3430,6 +3537,91 @@ fn cancel_waiting(ctx: &egui::Context, n: usize, nth: Nth) -> Outcome<bool> {
                 Outcome::Done(false)
             } else if yes || winui::enter_pressed(ui) {
                 Outcome::Done(true)
+            } else {
+                Outcome::Open
+            }
+        },
+    )
+}
+
+/// The bytes a new file may take in `folder`, or in the nearest folder above it that is there
+/// (as the download's own check counts them, [`mdm_engine::disk::volume_of`]); None when the
+/// system can't tell. It may wait on a slow drive: never on the window's thread.
+fn free_space_at(folder: &Path) -> Option<u64> {
+    mdm_engine::disk::volume_of(folder).map(|v| v.free)
+}
+
+/// A download of `size` bytes won't fit in `free`: the rule the download's own check uses as it
+/// starts ([`mdm_engine::disk::check`]), which keeps [`mdm_engine::disk::MARGIN`] free beyond
+/// the file.
+fn wont_fit(size: u64, free: u64) -> bool {
+    size.saturating_add(mdm_engine::disk::MARGIN) > free
+}
+
+/// The question's text for a download of `size` bytes where `free` bytes are free.
+fn not_enough_space_text(size: u64, free: u64) -> String {
+    crate::i18n::fmt(
+        // i18n: Download File Info's question as Start Download or Download Later is pressed, when the file won't fit in the folder it is saved to; {needed} the file's size and {free} the free space there, sizes ("1.2 GB"). Yes starts it anyway; No goes back to pick another folder
+        crate::i18n::t(
+            "There isn't enough free space there: {needed} needed, {free} free. Continue anyway?",
+        ),
+        &[
+            ("needed", &crate::i18n::ltr(&dialog_size(size))),
+            ("free", &crate::i18n::ltr(&dialog_size(free))),
+        ],
+    )
+}
+
+/// Start or Later in Download File Info for a download that won't fit where it goes: `Done(true)`
+/// continues as pressed; `Done(false)` goes back to the dialog.
+fn not_enough_space(ctx: &egui::Context, text: &str, nth: Nth) -> Outcome<bool> {
+    // Its growth kept for its own window (#1741: each Download File Info may ask).
+    let grow = nth.id("not-enough-space");
+    let extra = grow_extra(ctx, &grow);
+    question_nth(
+        ctx,
+        "not-enough-space",
+        "Mister Download Manager",
+        [374.0, 100.0 + extra],
+        false,
+        winui::BG(),
+        nth,
+        |ui, o| {
+            let p = ui.painter().clone();
+            let lines = winui::paragraph(
+                &p,
+                o.x + 11.0,
+                o.y + 21.0,
+                text,
+                winui::TEXT(),
+                o.x + 362.0,
+                13.0,
+            );
+            grow_to(ui.ctx(), &grow, lines, 2);
+            let o = o + vec2(0.0, extra);
+            let yes = winui::button(
+                ui,
+                r(o, 94.0, 63.0, 73.0, 21.0),
+                "Yes",
+                ButtonKind::Normal,
+                false,
+                None,
+            )
+            .clicked();
+            // No is the default: Enter goes back to the dialog, to pick another folder.
+            let no = winui::button(
+                ui,
+                r(o, 207.0, 63.0, 73.0, 21.0),
+                "No",
+                ButtonKind::Default,
+                false,
+                None,
+            )
+            .clicked();
+            if yes {
+                Outcome::Done(true)
+            } else if no || winui::escape_pressed(ui) || winui::enter_pressed(ui) {
+                Outcome::Done(false)
             } else {
                 Outcome::Open
             }
@@ -6821,6 +7013,51 @@ pub fn ensure_replace_asked<T>(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Download File Info's free space: the temporary folder's volume answers, and a folder not
+    /// made yet is read through the nearest one above it.
+    #[test]
+    fn free_space_is_read_for_a_folder_and_one_not_made_yet() {
+        let tmp = std::env::temp_dir();
+        let free = free_space_at(&tmp).expect("the temporary folder's free space");
+        assert!(free > 0);
+        let missing = tmp.join("mdm-free-space-not-made").join("deeper");
+        assert!(!missing.exists());
+        assert!(free_space_at(&missing).is_some());
+    }
+
+    /// Download File Info warns as the download's own check would refuse: the file and the
+    /// margin kept free beyond it must fit.
+    #[test]
+    fn a_download_wont_fit_when_it_and_the_margin_are_more_than_the_free_space() {
+        let margin = mdm_engine::disk::MARGIN;
+        let gb = 1 << 30;
+        assert!(!wont_fit(gb, 10 * gb));
+        assert!(!wont_fit(gb, gb + margin));
+        assert!(wont_fit(gb, gb + margin - 1));
+        assert!(wont_fit(4 * gb, gb));
+        assert!(wont_fit(u64::MAX, u64::MAX - 1));
+        // The engine's check agrees, both ways.
+        for (size, free) in [(gb, gb + margin), (gb, gb + margin - 1), (4 * gb, gb)] {
+            let volume = mdm_engine::disk::Volume {
+                free,
+                file_system: String::new(),
+            };
+            assert_eq!(
+                wont_fit(size, free),
+                mdm_engine::disk::check(&volume, size).is_err(),
+                "{size} in {free}"
+            );
+        }
+    }
+
+    /// The question gives the file's size and the free space as the dialog shows sizes.
+    #[test]
+    fn the_not_enough_space_question_says_both_sizes() {
+        let text = not_enough_space_text(4 << 30, 1 << 30);
+        assert!(text.contains(&dialog_size(4 << 30)), "{text}");
+        assert!(text.contains(&dialog_size(1 << 30)), "{text}");
+    }
 
     /// #1964: certificate detail lines sanitize bidi override characters, C0/C1 controls,
     /// and cap long fields before showing them in the Security Alert dialog.

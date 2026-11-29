@@ -1842,6 +1842,10 @@
 #. text in helpers.rs
 #. a promise in the helpers window: the helpers are free, official and checked
 	Free, official and checked	Free, official and checked
+#. text in a dialog box
+#. Download File Info, under the file's size: the free space in the folder it is saved to; {size} a size ("12.3 GB")
+#. {size} = a file size such as "4.2 MB" (keep the braces as they are)
+	Free: {size}	Free: {size}
 #. text in countries.rs
 #. a country's name (where a download's server is)
 	French Guiana	French Guiana
@@ -4799,6 +4803,9 @@
 #. text in relocate.rs
 #. why a download's file could not be moved to another drive (after "The file could not be moved: "); {needed} and {free} are sizes ("1.2 GB")
 	there isn't enough free space there ({needed} needed, {free} free)	there isn't enough free space there ({needed} needed, {free} free)
+#. text in a dialog box
+#. Download File Info's question as Start Download or Download Later is pressed, when the file won't fit in the folder it is saved to; {needed} the file's size and {free} the free space there, sizes ("1.2 GB"). Yes starts it anyway; No goes back to pick another folder
+	There isn't enough free space there: {needed} needed, {free} free. Continue anyway?	There isn't enough free space there: {needed} needed, {free} free. Continue anyway?
 #. text in a download's progress window
 	These settings are unavailable when "Show download complete dialog" is turned on	These settings are unavailable when "Show download complete dialog" is turned on
 #. text in helpers.rs
