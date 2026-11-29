@@ -14,6 +14,7 @@
 //! | `--listen <addr>` | `MDM_REMOTE_LISTEN` | where it listens: "" every local network address |
 //! | `--hosts <names>` | `MDM_REMOTE_HOSTS` | names besides addresses it answers to (a NAS's) |
 //! | | `MDM_REMOTE_URL` | the page's address as people open it (a container's isn't) |
+//! | `--categories <list>` | `MDM_CATEGORIES` | comma-separated custom categories (`Name` or `Name:EXT1 EXT2` or `Name:EXT1:/dir`) |
 //!
 //! The remote control is on (that is the point); `MDM_REMOTE=off` turns it off. With no device
 //! paired yet, a pairing code is printed at start; `misterdownloadmanager-cli pair` prints
@@ -116,6 +117,9 @@ pub fn main(args: Vec<String>) -> ExitCode {
     s.show_complete = false;
     let hosts = setting(&args, "hosts", "MDM_REMOTE_HOSTS");
     crate::remote::set_hosts(hosts.as_deref());
+    if let Some(cats) = setting(&args, "categories", "MDM_CATEGORIES") {
+        apply_categories(s, &cats);
+    }
     let downloads = setting(&args, "downloads", "MDM_DOWNLOADS").map(PathBuf::from);
     if let Some(d) = &downloads
         && let Err(e) = writable(d)
@@ -250,6 +254,72 @@ fn tell(app: &mut crate::app::App) -> bool {
     }
 }
 
+/// Create or update custom categories from a comma-separated list (`MDM_CATEGORIES` /
+/// `--categories`). Each entry is `Name`, `Name:EXT1 EXT2`, or `Name:EXT1 EXT2:/path`.
+fn apply_categories(settings: &mut crate::settings::Settings, spec: &str) {
+    const BUILTIN: &[&str] = &[
+        "general",
+        "compressed",
+        "documents",
+        "music",
+        "programs",
+        "video",
+        "torrents",
+    ];
+    settings.publish_categories();
+    let shown_names = crate::categories::names();
+    for raw in spec.split(',') {
+        let entry = raw.trim();
+        if entry.is_empty() {
+            continue;
+        }
+        let mut parts = entry.splitn(3, ':');
+        let name = parts.next().unwrap_or("").trim();
+        if name.is_empty() {
+            continue;
+        }
+        let types = parts.next().map(crate::categories::normalize_types);
+        let folder = parts
+            .next()
+            .map(str::trim)
+            .filter(|f| !f.is_empty())
+            .map(str::to_owned);
+
+        if let Some(existing) = settings
+            .custom_categories
+            .iter_mut()
+            .find(|c| c.name.eq_ignore_ascii_case(name))
+        {
+            if let Some(t) = types {
+                existing.types = t;
+            }
+            if folder.is_some() {
+                existing.folder = folder;
+            }
+        } else if BUILTIN.iter().any(|b| b.eq_ignore_ascii_case(name))
+            || shown_names.iter().any(|n| n.eq_ignore_ascii_case(name))
+        {
+            continue;
+        } else {
+            let id = settings
+                .custom_categories
+                .iter()
+                .map(|c| c.id + 1)
+                .max()
+                .unwrap_or(1);
+            settings
+                .custom_categories
+                .push(crate::model::CustomCategory {
+                    id,
+                    name: name.to_owned(),
+                    types: types.unwrap_or_default(),
+                    folder,
+                });
+        }
+    }
+    settings.publish_categories();
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -287,5 +357,41 @@ mod tests {
         let denied = std::io::Error::from(std::io::ErrorKind::PermissionDenied);
         assert!(not_ours(&denied).contains("chown"));
         assert_eq!(not_ours(&std::io::Error::other("full")), "");
+    }
+
+    #[test]
+    fn categories_from_spec() {
+        let mut s = crate::settings::Settings::default();
+        apply_categories(
+            &mut s,
+            "Movies, Books:pdf epub, ISOs:iso:/downloads/ISOs, Video",
+        );
+        assert_eq!(s.custom_categories.len(), 3);
+        assert_eq!(s.custom_categories[0].name, "Movies");
+        assert_eq!(s.custom_categories[0].types, "");
+        assert_eq!(s.custom_categories[0].folder, None);
+        assert_eq!(s.custom_categories[1].name, "Books");
+        assert_eq!(s.custom_categories[1].types, "pdf epub");
+        assert_eq!(s.custom_categories[2].name, "ISOs");
+        assert_eq!(s.custom_categories[2].types, "iso");
+        assert_eq!(
+            s.custom_categories[2].folder.as_deref(),
+            Some("/downloads/ISOs")
+        );
+
+        // Re-applying is idempotent and updates matching names instead of duplicating.
+        apply_categories(&mut s, "movies:MKV MP4");
+        assert_eq!(s.custom_categories.len(), 3);
+        assert_eq!(s.custom_categories[0].types, "MKV MP4");
+
+        // A renamed built-in category is matched by its shown name and skipped.
+        s.builtin_categories.push(crate::model::BuiltinEdit {
+            category: crate::model::Category::Video,
+            name: Some("Clips".into()),
+            types: None,
+            deleted: false,
+        });
+        apply_categories(&mut s, "clips");
+        assert_eq!(s.custom_categories.len(), 3);
     }
 }

@@ -8029,6 +8029,59 @@ unit	{n} MB	{n} ميغابايت
 #. {n} = a number (keep the braces as they are)
 unit	{n} MB/sec	{n} ميغابايت/ثانية
 #, machine
+	Devices this MDM sends to:	الأجهزة التي يرسل إليها MDM:
+#, machine
+	Found on this network:	موجودة على هذه الشبكة:
+#, machine
+	It could not be paired.	تعذّر الاقتران.
+#, machine
+	it does not answer. Check that MDM runs there, on the same network.	لا يستجيب. تأكد من أن MDM يعمل هناك، على الشبكة نفسها.
+#, machine
+	it is not on the local network.	ليس على الشبكة المحلية.
+#, machine
+	It shows no code now. Click Pair a device there first.	لا يعرض أي رمز الآن. انقر على إقران جهاز هناك أولاً.
+#, machine
+	it unpaired this computer. Pair it again to send to it.	ألغى الاقتران مع هذا الكمبيوتر. أقرنه مرة أخرى للإرسال إليه.
+#, machine
+	its certificate changed since it was paired. Pair it again if you trust it.	تغيّرت شهادته منذ الاقتران. أقرنه مرة أخرى إن كنت تثق به.
+#, machine
+	Its certificate is not the one expected. Pair it again from its own code.	شهادته ليست الشهادة المتوقعة. أقرنه مرة أخرى برمزه هو.
+#, machine
+	Nothing answers there. Check that its remote control is on, on the same network.	لا شيء يستجيب هناك. تأكد من تشغيل التحكم عن بعد فيه، على الشبكة نفسها.
+#, machine
+	Pairing...	جارٍ الاقتران...
+#, machine
+	Received from {device}	مستلم من {device}
+#, machine
+	Send downloads to a phone or another computer with MDM on this network. On it, turn on Remote and click Pair a device, then type its code here.	أرسل التنزيلات إلى هاتف أو كمبيوتر آخر يعمل عليه MDM على هذه الشبكة. شغّل فيه «التحكم عن بعد» وانقر على «إقران جهاز»، ثم اكتب رمزه هنا.
+#, machine
+	Send to	إرسال إلى
+#, machine
+	Send to device	إرسال إلى جهاز
+#, machine
+	Send to devices	الإرسال إلى الأجهزة
+#, machine
+	Send to devices...	الإرسال إلى الأجهزة...
+#, machine
+	the code was refused.	رُفض الرمز.
+#, machine
+	the file arrived damaged. Send it again.	وصل الملف تالفًا. أرسله مرة أخرى.
+#, machine
+	there is not enough free space on it.	لا توجد مساحة فارغة كافية عليه.
+#, machine
+	Type an address of the local network, such as 192.168.1.20.	اكتب عنوانًا من الشبكة المحلية، مثل 192.168.1.20.
+#, machine
+	{device} is paired. Right-click a download, then Send to.	تم إقران {device}. انقر بزر الفأرة الأيمن على تنزيل، ثم إرسال إلى.
+#, machine
+	{name} could not be sent to {device}: {why}	تعذّر إرسال {name} إلى {device}: {why}
+#, machine
+	{name} failed here, so it was not sent.	فشل {name} هنا، لذا لم يُرسل.
+#, machine
+	{name} was sent to {device}.	أُرسل {name} إلى {device}.
+#, machine
+menu	Pair a device...	إقران جهاز...
+#, machine
+menu	Send to	إرسال إلى
 @plural	{n} paused|{n} paused	{n} متوقف مؤقتا|{n} متوقف مؤقتا|{n} متوقف مؤقتا|{n} متوقف مؤقتا|{n} متوقف مؤقتا|{n} متوقف مؤقتا
 #, machine
 	about {time} left	يتبقى حوالي {time}

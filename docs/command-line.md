@@ -65,6 +65,7 @@ Its downloads leave the way the app's do: through **Options → Proxy / Socks** 
 | `add URL [-o folder] [-f name] [-c category] [-q queue] [--checksum hash] [-r referer] [--user-agent agent] [--cookie cookie] [--private] [-l] [-s]` | Hand a download to the running app. `-o` sets the folder, `-f` the file name, `-c` the category, `-q` the queue, `--checksum` sets the required hash, `-r` the referring page address (Referer header), `--user-agent` sets the request's User-Agent, `--cookie` sets the Cookie header (a cookie on the command line ends up in the shell's history; `-` reads it from standard input instead), `--private` marks it as a private window's download (kept apart from normal windows' downloads, saved in the list only while **Options → General → Keep private-window downloads in the list** is on, as it is by default), `-l` queues it without starting, and `-s` skips the Download File Info dialog. Prints `{"id": N}` on success. |
 | `start-queue [name] [-q name]`, `stop-queue [name] [-q name]` | Start or stop a download queue in the running app (automation API). Starts or stops the main queue if omitted. |
 | `pair` | Show a new code to pair a phone or remote browser with the running app's remote control: its web addresses, pairing code and a QR code. |
+| `devices`, `pair-with ADDRESS CODE`, `send DEVICE [ID...] [--url URL]`, `unpair DEVICE` | Send to device (automation API): the MDMs the running app sends to and those found on the network; pair with another MDM's remote control with the code it shows; send it downloads of the list (a finished one as its file) or an address; unpair, on both sides. See [Send downloads to a phone or another computer](remote-control.md#send-downloads-to-a-phone-or-another-computer). |
 | `api on`, `api off` | Turn the running app's automation API on or off. |
 
 `misterdownloadmanager-cli help <command>` shows every option. A command that fails (the app isn't running, it answers with an error, a download breaks) exits with code 1. For example:
@@ -89,7 +90,7 @@ With `--json` (before or after the command), every command prints JSON instead o
 | `torrent-create` | `{"info_hash", "path"}`. |
 | `install-ytdlp`, `install-ffmpeg`, `install-js-runtime` | `{"tool", "version", "path"}`; `install-js-runtime` adds `used`, the runtime yt-dlp uses (`{"runtime", "version", "path"}`). |
 | `update-helpers` | One `{"tool", "status", "version"}` per helper; `status` is `up-to-date`, `updated`, `ready` (in use once its downloads end), `skipped` (you went back from the newest), `not-ours`, `busy` or `failed` (with `error`). |
-| `status`, `pause`, `start`, `remove`, `delete`, `start-queue`, `stop-queue`, `add`, `pair`, `api` | The app's answer, which is JSON already (see below). |
+| `status`, `pause`, `start`, `remove`, `delete`, `start-queue`, `stop-queue`, `add`, `pair`, `devices`, `pair-with`, `send`, `unpair`, `api` | The app's answer, which is JSON already (see below). |
 
 Sizes are in bytes (`null` while unknown), speeds in bytes per second. A failure prints `{"error": "…"}` and exits with code 1; when `video-get` finds no format of the page to download, the error comes with `"choices"` (as `video-info`'s) and `"formats"` (yt-dlp's own: `{"id", "ext", "height", "video", "audio"}`). For example:
 

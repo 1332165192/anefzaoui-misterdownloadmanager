@@ -19,6 +19,13 @@ the PR. Check what the diff touches against [REVIEW.md](../../../REVIEW.md) as w
   own. Never run tests against an installed MDM, a real user's list, Downloads or clipboard.
 - Outside contributors' code runs only in CI or on the Linux test machine, never on a
   maintainer's own computer.
+- Tests and test copies listen on `127.0.0.1` only, never on `0.0.0.0`, `::` or a network
+  address: on Windows, a program listening there makes the firewall ask, in a window over the
+  user's work. A copy started with `MDM_OFFSCREEN=1` (or `MDM_LOOPBACK_ONLY=1`) keeps its
+  remote control and discovery to `127.0.0.1` by itself; a test calls
+  `mdm_remote::loopback_only(true)`, which fails it on any other bind. Real network binding
+  (the remote control on the local network, multicast DNS) is tested on the Linux test
+  machine.
 
 ## 1. Cheap checks (before any push)
 

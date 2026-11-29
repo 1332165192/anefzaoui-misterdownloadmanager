@@ -15,8 +15,22 @@ pub fn start(
     settings: &Settings,
 ) -> Option<mdm_remote::Remote> {
     let dir = mdm_ipc::data_dir()?.join("remote");
+    // A test copy (off the screens, or told so) listens on 127.0.0.1 only: on any other
+    // address Windows asks whether to let it through the firewall, over the user's work.
+    let test_copy = ["MDM_OFFSCREEN", "MDM_LOOPBACK_ONLY"]
+        .iter()
+        .any(|v| std::env::var(v).is_ok_and(|v| v == "1"));
+    if test_copy {
+        mdm_remote::loopback_only(false);
+    }
     let texts: mdm_remote::Texts = Arc::new(|langs: &str| page_texts(langs));
     let remote = mdm_remote::Remote::new(rt.clone(), dir, sink, texts);
+    // A file another MDM hands over is marked as coming from the internet before it is placed,
+    // as every download is (Options → Save to's "Mark downloaded files as coming from the
+    // internet", and Windows' policy): its source the address the sender had it from.
+    remote.set_mark(Arc::new(|path: &std::path::Path, url: Option<&str>| {
+        crate::webmark::mark(path, url.unwrap_or(crate::webmark::INTERNET), None);
+    }));
     remote.apply(config(settings));
     Some(remote)
 }
@@ -56,7 +70,19 @@ pub fn config(settings: &Settings) -> mdm_remote::Config {
         port: settings.remote_port,
         listen: settings.remote_listen.clone(),
         hosts,
+        name: device_name(),
+        edition: crate::edition::EDITION,
     }
+}
+
+/// This MDM's name for the other MDMs (#2141): `MDM_DEVICE_NAME` when set (two copies on one
+/// computer, a server's), else the computer's.
+pub fn device_name() -> String {
+    std::env::var("MDM_DEVICE_NAME")
+        .ok()
+        .map(|n| mdm_remote::devices::clean_name(&n))
+        .filter(|n| !n.is_empty())
+        .unwrap_or_else(mdm_remote::addrs::display_name)
 }
 
 /// The page's own texts (crates/remote/web), English as written there.

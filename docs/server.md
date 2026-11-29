@@ -109,6 +109,10 @@ misterdownloadmanager --headless --data ~/mdm-server --downloads /srv/downloads
 | `--listen <address>` | `MDM_REMOTE_LISTEN` | where it listens: every local network address unless given |
 | `--hosts <names>` | `MDM_REMOTE_HOSTS` | names besides its addresses the page may be opened by |
 | | `MDM_REMOTE_URL` | the page's address as you open it, shown with the pairing code |
+| `--categories <list>` | `MDM_CATEGORIES` | comma-separated custom categories (`Name`, `Name:EXT1 EXT2`, or `Name:EXT1:/dir`) |
+
+`Name::/dir` gives a folder with no file types. A category taken out of the list stays, because
+it is saved with the settings.
 
 The remote control is on in this mode (`MDM_REMOTE=off` turns it off). It stops cleanly, saving
 its list, when the system stops it (`docker stop`, systemd, Ctrl+C). It works on Windows and

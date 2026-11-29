@@ -87,6 +87,9 @@ enum Sub {
     Account(AccountEdit),
     /// Remote → Pair a device...: the code shown, until a device pairs or it is closed.
     Pair,
+    /// Remote → Send to devices... (#2141): the MDMs this one sends to, those on the network,
+    /// and a pairing with one.
+    SendTo(Box<SendToEdit>),
     /// Archives → Archive passwords...: one password per line (#37).
     Passwords(String),
     /// Connection → Site rules... (#1778): the rules, and the one being edited.
@@ -469,6 +472,16 @@ impl OptionsDialog {
     pub fn with_pairing(mut self) -> Self {
         self.page = REMOTE_PAGE;
         self.pair();
+        self
+    }
+
+    /// With Remote → Send to devices... open (`/show options:sendto`, the list's Send to →
+    /// Pair a device..., #2141).
+    pub fn with_send_to(mut self) -> Self {
+        self.page = REMOTE_PAGE;
+        if !matches!(self.sub, Some(Sub::SendTo(_))) {
+            self.sub = Some(Sub::SendTo(Box::default()));
+        }
         self
     }
 
@@ -4165,6 +4178,20 @@ impl OptionsDialog {
         )
         .clicked()
             || del_key;
+        // Send to devices (#2141): the MDMs this one sends downloads to, which needs no
+        // remote control of its own.
+        let send_to = winui::button_light(
+            ui,
+            r(o, 252.0, 398.0, 156.0, 21.0),
+            // i18n: Options → Remote button: opens the window that pairs MDM with a phone or another computer it sends downloads to
+            "Send to devices...",
+            ButtonKind::Normal,
+            false,
+        )
+        .clicked();
+        if send_to {
+            self.sub = Some(Sub::SendTo(Box::default()));
+        }
         if pair && on {
             self.pair();
         }
@@ -4190,6 +4217,245 @@ impl OptionsDialog {
             o.y + 474.0,
             13.0,
         );
+    }
+
+    /// Remote → Send to devices... (#2141): the paired MDMs this one sends to (Remove unpairs
+    /// on both sides), the MDMs found on the network (discovery only lists: a click fills the
+    /// address), and the address and code that pair one. False when it closes.
+    fn send_to_window(&mut self, ctx: &egui::Context, edit: &mut SendToEdit) -> bool {
+        let Some(remote) = self.remote.clone() else {
+            return false;
+        };
+        ctx.request_repaint_after(std::time::Duration::from_millis(500));
+        let got = edit
+            .pairing
+            .as_ref()
+            .and_then(|slot| slot.lock().unwrap().take());
+        if let Some(got) = got {
+            edit.pairing = None;
+            edit.said = Some(match got {
+                Ok(peer) => {
+                    edit.code.clear();
+                    edit.address.clear();
+                    (
+                        crate::i18n::fmt(
+                            // i18n: Options → Remote → Send to devices: paired; {device} = its name
+                            crate::i18n::t(
+                                "{device} is paired. Right-click a download, then Send to.",
+                            ),
+                            &[("device", &crate::i18n::isolate(&peer.name))],
+                        ),
+                        false,
+                    )
+                }
+                Err(e) => (pair_error(&e), true),
+            });
+        }
+        let out: Outcome<()> = window(
+            ctx,
+            "opt-send-to",
+            // i18n: window title: Options → Remote → Send to devices...
+            "Send to devices",
+            [420.0, 446.0],
+            false,
+            LIGHT_BG(),
+            |ui, o| {
+                let p = ui.painter().clone();
+                winui::paragraph(
+                    &p,
+                    o.x + 14.0,
+                    o.y + 24.0,
+                    // i18n: Options → Remote → Send to devices: what the window does; "Remote" and "Pair a device" are MDM's page and button on the other device
+                    crate::i18n::t(
+                        "Send downloads to a phone or another computer with MDM on this network. On it, turn on Remote and click Pair a device, then type its code here.",
+                    ),
+                    LIGHT_TEXT(),
+                    o.x + 406.0,
+                    14.0,
+                );
+                let peers = remote.peers();
+                let rows: Vec<Vec<String>> = peers
+                    .iter()
+                    .map(|d| {
+                        let host = d
+                            .url
+                            .trim_start_matches("https://")
+                            .trim_end_matches('/')
+                            .to_owned();
+                        vec![d.name.clone(), crate::i18n::ltr(&host)]
+                    })
+                    .collect();
+                text(
+                    &p,
+                    o.x + 14.0,
+                    o.y + 82.0,
+                    // i18n: Options → Remote → Send to devices: label above the list of devices this MDM sends to
+                    crate::i18n::t("Devices this MDM sends to:"),
+                    LIGHT_TEXT(),
+                );
+                edit.peers.name = crate::i18n::t("Devices this MDM sends to:");
+                let (_, del_key) = report(
+                    ui,
+                    o,
+                    r(o, 14.0, 88.0, 392.0, 92.0),
+                    &[
+                        (crate::i18n::mark("Device"), 200.0),
+                        // i18n: column title: a paired device's network address
+                        (crate::i18n::mark("Address"), 392.0),
+                    ],
+                    &rows,
+                    &mut edit.peers,
+                    false,
+                    "opt-send-to-peers",
+                );
+                let sel = edit.peers.selected.filter(|i| *i < rows.len());
+                let remove = winui::button_light(
+                    ui,
+                    r(o, 14.0, 186.0, 90.0, 21.0),
+                    "Remove",
+                    if sel.is_some() {
+                        ButtonKind::Normal
+                    } else {
+                        ButtonKind::Disabled
+                    },
+                    false,
+                )
+                .clicked()
+                    || del_key;
+                // Unpaired at once on both sides (when the other answers).
+                if remove
+                    && let Some(i) = sel
+                    && let Some(d) = peers.get(i)
+                {
+                    remote.forget_peer(&d.id);
+                    edit.peers.selected = None;
+                }
+                // The network's MDMs: found, never trusted for it (a click fills the address).
+                let found = remote.found();
+                text(
+                    &p,
+                    o.x + 14.0,
+                    o.y + 232.0,
+                    // i18n: Options → Remote → Send to devices: label above the list of MDMs found on the local network (not paired yet)
+                    crate::i18n::t("Found on this network:"),
+                    LIGHT_TEXT(),
+                );
+                let rows: Vec<Vec<String>> = found
+                    .iter()
+                    .map(|f| {
+                        let host = f
+                            .urls
+                            .first()
+                            .map(|u| u.trim_start_matches("https://").trim_end_matches('/'))
+                            .unwrap_or_default();
+                        vec![f.name.clone(), crate::i18n::ltr(host)]
+                    })
+                    .collect();
+                edit.found.name = crate::i18n::t("Found on this network:");
+                let before = edit.found.selected;
+                report(
+                    ui,
+                    o,
+                    r(o, 14.0, 238.0, 392.0, 76.0),
+                    &[
+                        (crate::i18n::mark("Device"), 200.0),
+                        (crate::i18n::mark("Address"), 392.0),
+                    ],
+                    &rows,
+                    &mut edit.found,
+                    false,
+                    "opt-send-to-found",
+                );
+                if edit.found.selected != before
+                    && let Some(f) = edit.found.selected.and_then(|i| found.get(i))
+                    && let Some(url) = f.urls.first()
+                {
+                    edit.address = url
+                        .trim_start_matches("https://")
+                        .trim_end_matches('/')
+                        .to_owned();
+                }
+                let busy = edit.pairing.is_some();
+                // i18n: Options → Remote → Send to devices: label before the other device's address box
+                winui::text_right(
+                    &p,
+                    o.x + 84.0,
+                    o.y + 341.0,
+                    crate::i18n::t("Address:"),
+                    LIGHT_TEXT(),
+                );
+                winui::edit_light(
+                    ui,
+                    r(o, 92.0, 327.0, 210.0, 23.0),
+                    &mut edit.address,
+                    !busy,
+                    false,
+                );
+                // i18n: Options → Remote → Send to devices: label before the pairing code box (8 digits the other device shows)
+                winui::text_right(
+                    &p,
+                    o.x + 84.0,
+                    o.y + 372.0,
+                    crate::i18n::t("Code:"),
+                    LIGHT_TEXT(),
+                );
+                winui::edit_light(
+                    ui,
+                    r(o, 92.0, 358.0, 110.0, 23.0),
+                    &mut edit.code,
+                    !busy,
+                    false,
+                );
+                let digits = edit.code.chars().filter(char::is_ascii_digit).count();
+                let ready = !busy && digits == 8 && !edit.address.trim().is_empty();
+                let pair = winui::button_light(
+                    ui,
+                    r(o, 210.0, 358.0, 92.0, 21.0),
+                    // i18n: button: pair with the device whose address and code are typed
+                    "Pair",
+                    if ready {
+                        ButtonKind::Default
+                    } else {
+                        ButtonKind::Disabled
+                    },
+                    false,
+                )
+                .clicked()
+                    || (ready && winui::enter_pressed(ui));
+                if pair {
+                    edit.said = None;
+                    edit.pairing = Some(remote.pair_with(&edit.address, &edit.code, None));
+                }
+                let line = match (&edit.said, busy) {
+                    // i18n: Options → Remote → Send to devices: pairing is going on
+                    (_, true) => Some((crate::i18n::t("Pairing...").to_owned(), false)),
+                    (Some(said), _) => Some(said.clone()),
+                    _ => None,
+                };
+                if let Some((line, bad)) = line {
+                    let ink = if bad {
+                        crate::theme::colors().error_strong
+                    } else {
+                        LIGHT_TEXT()
+                    };
+                    winui::paragraph(&p, o.x + 14.0, o.y + 400.0, &line, ink, o.x + 300.0, 14.0);
+                }
+                let close = winui::button_light(
+                    ui,
+                    r(o, 333.0, 413.0, 73.0, 21.0),
+                    "Close",
+                    ButtonKind::Normal,
+                    false,
+                )
+                .clicked();
+                if close || winui::escape_pressed(ui) {
+                    Outcome::Closed
+                } else {
+                    Outcome::Open
+                }
+            },
+        );
+        matches!(out, Outcome::Open)
     }
 
     /// Remote → Pair a device...: the address (and a QR code of it), the code, and the device
@@ -4278,7 +4544,7 @@ impl OptionsDialog {
                     14.0,
                 );
                 let link = match &shown {
-                    Some((code, _)) => format!("{url}#pair={code}"),
+                    Some((code, _)) => remote.pair_link(url, code),
                     None => url.clone(),
                 };
                 crate::remote::paint_qr(&p, r(o, 90.0, 56.0, 180.0, 180.0), &link);
@@ -4672,6 +4938,11 @@ impl OptionsDialog {
     fn sub_dialog(&mut self, ctx: &egui::Context) {
         let Some(sub) = self.sub.take() else { return };
         match sub {
+            Sub::SendTo(mut edit) => {
+                if self.send_to_window(ctx, &mut edit) {
+                    self.sub = Some(Sub::SendTo(edit));
+                }
+            }
             Sub::Pair => {
                 if self.pair_window(ctx) {
                     self.sub = Some(Sub::Pair);
@@ -6826,6 +7097,51 @@ pub(crate) fn list_frame(p: &egui::Painter, rc: Rect) {
 
 /// Where a [`report`] in the screen rect `rc` has its rows: under its header, inside its
 /// frame (on screen; an empty list's block goes there).
+/// Remote → Send to devices... (#2141): what is typed, the pairing going on and what it said.
+#[derive(Default)]
+pub struct SendToEdit {
+    address: String,
+    code: String,
+    pairing: Option<mdm_remote::Pending<Result<mdm_remote::Peer, mdm_remote::client::Error>>>,
+    /// The last pairing's outcome: (what it said, whether it failed).
+    said: Option<(String, bool)>,
+    peers: winui::RowList,
+    found: winui::RowList,
+}
+
+/// Why a pairing didn't work, in the interface's language.
+fn pair_error(e: &mdm_remote::client::Error) -> String {
+    use mdm_remote::client::Error;
+    match e {
+        Error::WrongCode { left } => crate::i18n::fmt(
+            // i18n: Options → Remote → Send to devices: the code typed is wrong; {n} = how many more codes may be tried
+            crate::i18n::t("Wrong code. Tries left: {n}"),
+            &[("n", &left.to_string())],
+        ),
+        // i18n: Options → Remote → Send to devices: the other device shows no pairing code now
+        Error::NoCode => {
+            crate::i18n::t("It shows no code now. Click Pair a device there first.").to_owned()
+        }
+        // i18n: Options → Remote → Send to devices: codes were tried too fast
+        Error::TooSoon => crate::i18n::t("Wait a moment, then try again.").to_owned(),
+        // i18n: Options → Remote → Send to devices: the address typed is not on the local network (or this computer)
+        Error::NotLocal => {
+            crate::i18n::t("Type an address of the local network, such as 192.168.1.20.").to_owned()
+        }
+        // i18n: Options → Remote → Send to devices: nothing answered at the address
+        Error::Unreachable => crate::i18n::t(
+            "Nothing answers there. Check that its remote control is on, on the same network.",
+        )
+        .to_owned(),
+        // i18n: Options → Remote → Send to devices: the device's certificate is not the one expected
+        Error::CertChanged => crate::i18n::t(
+            "Its certificate is not the one expected. Pair it again from its own code.",
+        )
+        .to_owned(),
+        _ => crate::i18n::t("It could not be paired.").to_owned(),
+    }
+}
+
 fn report_body(rc: Rect) -> Rect {
     let rc = winui::rect(rc);
     winui::rect(Rect::from_min_max(

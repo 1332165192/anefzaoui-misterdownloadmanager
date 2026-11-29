@@ -9603,6 +9603,59 @@ unit	{n} MB	{n} MB
 #, machine
 unit	{n} MB/sec	{n} MB/s
 #, machine
+	Devices this MDM sends to:	Geräte, an die MDM sendet:
+#, machine
+	Found on this network:	In diesem Netzwerk gefunden:
+#, machine
+	It could not be paired.	Die Kopplung ist fehlgeschlagen.
+#, machine
+	it does not answer. Check that MDM runs there, on the same network.	es antwortet nicht. Prüfen Sie, ob MDM dort läuft, im selben Netzwerk.
+#, machine
+	it is not on the local network.	es ist nicht im lokalen Netzwerk.
+#, machine
+	It shows no code now. Click Pair a device there first.	Es zeigt gerade keinen Code. Klicken Sie dort zuerst auf „Gerät koppeln“.
+#, machine
+	it unpaired this computer. Pair it again to send to it.	es hat die Kopplung mit diesem Computer aufgehoben. Koppeln Sie es erneut, um daran zu senden.
+#, machine
+	its certificate changed since it was paired. Pair it again if you trust it.	sein Zertifikat hat sich seit der Kopplung geändert. Koppeln Sie es erneut, wenn Sie ihm vertrauen.
+#, machine
+	Its certificate is not the one expected. Pair it again from its own code.	Sein Zertifikat ist nicht das erwartete. Koppeln Sie es erneut mit seinem eigenen Code.
+#, machine
+	Nothing answers there. Check that its remote control is on, on the same network.	Dort antwortet nichts. Prüfen Sie, ob seine Fernsteuerung eingeschaltet ist, im selben Netzwerk.
+#, machine
+	Pairing...	Wird gekoppelt...
+#, machine
+	Received from {device}	Empfangen von {device}
+#, machine
+	Send downloads to a phone or another computer with MDM on this network. On it, turn on Remote and click Pair a device, then type its code here.	Senden Sie Downloads an ein Telefon oder einen anderen Computer mit MDM in diesem Netzwerk. Schalten Sie dort „Fernzugriff“ ein und klicken Sie auf „Gerät koppeln“, dann geben Sie hier seinen Code ein.
+#, machine
+	Send to	Senden an
+#, machine
+	Send to device	An Gerät senden
+#, machine
+	Send to devices	An Geräte senden
+#, machine
+	Send to devices...	An Geräte senden...
+#, machine
+	the code was refused.	der Code wurde abgelehnt.
+#, machine
+	the file arrived damaged. Send it again.	die Datei kam beschädigt an. Senden Sie sie erneut.
+#, machine
+	there is not enough free space on it.	dort ist nicht genug freier Speicherplatz.
+#, machine
+	Type an address of the local network, such as 192.168.1.20.	Geben Sie eine Adresse des lokalen Netzwerks ein, etwa 192.168.1.20.
+#, machine
+	{device} is paired. Right-click a download, then Send to.	{device} ist gekoppelt. Klicken Sie mit der rechten Maustaste auf einen Download, dann auf Senden an.
+#, machine
+	{name} could not be sent to {device}: {why}	{name} konnte nicht an {device} gesendet werden: {why}
+#, machine
+	{name} failed here, so it was not sent.	{name} ist hier fehlgeschlagen und wurde daher nicht gesendet.
+#, machine
+	{name} was sent to {device}.	{name} wurde an {device} gesendet.
+#, machine
+menu	Pair a device...	Gerät koppeln...
+#, machine
+menu	Send to	Senden an
 @plural	{n} paused|{n} paused	{n} pausiert|{n} pausiert
 #, machine
 	about {time} left	noch etwa {time}

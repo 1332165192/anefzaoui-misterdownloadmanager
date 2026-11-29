@@ -569,6 +569,20 @@ Bug fixes from the first days of 0.5.0, a Safari extension, and more file types.
 
 Everything below ships together, in version 0.6.0, the next release.
 
+- ✅ **Send to device**: right-click a download → **Send to ▸** a paired phone or computer (and
+  **Send to** in Download File Info and Download video); devices on the network found with
+  DNS-SD, paired with the code they show; an unfinished download goes as its address with its
+  cookies, a finished one as its file (resumable, checked by its SHA-256); the Google Play
+  edition never takes a YouTube address, it gets the file
+  ([#2141](https://github.com/anefzaoui/misterdownloadmanager/issues/2141)). The phone's side
+  comes with the Android app
+- ✅ A **Download duration** column in the main download list showing active download time (`MM:SS`
+  or `HH:MM:SS`, excluding pauses, app downtime and torrent seeding), hidden by default and
+  sortable by clicking its header (unmeasured items always at the bottom)
+  ([#2116](https://github.com/anefzaoui/misterdownloadmanager/issues/2116), from
+  [discussion #2082](https://github.com/anefzaoui/misterdownloadmanager/discussions/2082))
+- ✅ Headless / Docker server: configure custom download categories via `MDM_CATEGORIES` or
+  `--categories` (comma-separated names, optional file extensions and folders)
 - ✅ Magnet links clicked in the browser reach MDM's **Add torrent** window while Torrent settings take torrents, even without OS protocol association; right-click **Download with Mister Download Manager** sends a magnet link regardless of that setting ([#2025](https://github.com/anefzaoui/misterdownloadmanager/issues/2025))
 - ✅ **Tasks → Torrent settings... → Own trackers...** opens a window for your own trackers (one address a line, `http`,
   `https`, or `udp`), added after a new public torrent's own trackers (never to private torrents,
@@ -2432,6 +2446,15 @@ Everything below ships together, in version 0.6.0, the next release.
 - ✅ Tests: the check that a restart at the same place waits for its old files no longer fails
   now and then on a busy computer: it took a resume state gone for its download's files all
   gone, and looked before the part file after it was; it now waits for the deletes to finish
+- ✅ The browser add-on's Download video button and its menu in the page's own look: dark on a
+  dark site and light on a light one, whatever the system's setting, switching with the site's
+  own theme switch ([#2168](https://github.com/anefzaoui/misterdownloadmanager/issues/2168), from
+  [#949](https://github.com/anefzaoui/misterdownloadmanager/discussions/949))
+- ✅ The browser add-on's Download video button outside the player by default, never over the
+  picture: just above the video's top end corner, under its bottom end when there's no room above
+  or the page's own controls or header are there, inside only where neither fits (full screen); a
+  spot chosen for a site stays, and **Put the button back in its corner** returns it outside
+  ([#2170](https://github.com/anefzaoui/misterdownloadmanager/issues/2170))
 
 ## Being worked on
 
@@ -2468,7 +2491,8 @@ These ship in a later version, when they're ready.
   the Browser page waits for the phone's browser); its release
   build and signing (in review: the Google Play edition's app bundle and the full edition's
   APKs for each processor, signed, their version code from git, checked as the stores read
-  them, and built unsigned in CI); then its releases
+  them, and built unsigned in CI); then its releases. With it, Send to device from and to the phone
+  ([#2141](https://github.com/anefzaoui/misterdownloadmanager/issues/2141))
 
 ### Bugs being looked into
 

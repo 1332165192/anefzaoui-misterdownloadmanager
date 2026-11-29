@@ -400,20 +400,33 @@ pub fn main() -> std::process::ExitCode {
     // misterdownloadmanager-cli's commands (crates/cli): its launcher starts this program for
     // them. Nothing of the app's runs: no window, instance, crash monitor or crash log.
     if let Some(cli) = mdm_cli::launched(std::env::args_os().collect()) {
-        // The default browser's User-Agent (#668): a command's download starts at once, so it
-        // waits for it a moment (Windows reads it from the registry; Linux and macOS may ask the
-        // browser its version). Only `get` and `resume` download with it: the others don't wait.
-        let found = defaultbrowser::start();
-        if mdm_cli::downloads(&cli.args) {
-            defaultbrowser::wait(&found, std::time::Duration::from_secs(3));
-        }
-        // A windowed program has no console: the launcher's, unless the output goes to a file
-        // or a pipe. On Linux and macOS the launcher became this process, terminal and all.
-        #[cfg(windows)]
-        win32::cli_console(cli.launcher);
-        // Downloads go through the debrid accounts of Options → Accounts (#44), and Options'
-        // proxy, DNS and network adapter (#1556).
-        return mdm_cli::main_with(cli.args, Some(&debrid::CliAccounts), settings::cli_net());
+        // On a thread with room for the command line's parser: its many commands (clap's
+        // derive) take more than the main thread's 1 MB on Windows in a debug build.
+        let run = move || {
+            // The default browser's User-Agent (#668): a command's download starts at once, so
+            // it waits for it a moment (Windows reads it from the registry; Linux and macOS may
+            // ask the browser its version). Only `get` and `resume` download with it: the others
+            // don't wait.
+            let found = defaultbrowser::start();
+            if mdm_cli::downloads(&cli.args) {
+                defaultbrowser::wait(&found, std::time::Duration::from_secs(3));
+            }
+            // A windowed program has no console: the launcher's, unless the output goes to a
+            // file or a pipe. On Linux and macOS the launcher became this process, terminal and
+            // all.
+            #[cfg(windows)]
+            win32::cli_console(cli.launcher);
+            // Downloads go through the debrid accounts of Options → Accounts (#44), and
+            // Options' proxy, DNS and network adapter (#1556).
+            mdm_cli::main_with(cli.args, Some(&debrid::CliAccounts), settings::cli_net())
+        };
+        return std::thread::Builder::new()
+            .name("cli".into())
+            .stack_size(16 << 20)
+            .spawn(run)
+            .ok()
+            .and_then(|t| t.join().ok())
+            .unwrap_or(std::process::ExitCode::FAILURE);
     }
     // The Windows uninstaller, when the user chose to remove the data too: MDM's sign-ins leave
     // the system's keychain with it (#44).

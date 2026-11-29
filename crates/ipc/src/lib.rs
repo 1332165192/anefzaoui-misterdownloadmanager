@@ -110,6 +110,16 @@ pub struct Command {
     /// The remote control: an uploaded .torrent file's bytes (never read from a request line).
     #[serde(skip)]
     pub torrent_file: Option<Vec<u8>>,
+    /// The remote control (#2141): a file a paired MDM hands over (never read from a request
+    /// line): where it goes, then the file placed there, for the list.
+    #[serde(skip)]
+    #[schemars(skip)]
+    pub received: Option<Received>,
+    /// Send to device (#2141, `misterdownloadmanager-cli devices`, `pair-with`, `send`,
+    /// `unpair`; automation API): the MDMs this one sends to, pairing with one, sending
+    /// downloads to one, unpairing ([`api::DevicesAnswer`]).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub send_to: Option<SendTo>,
     /// The remote control (#157, `misterdownloadmanager-cli pair`): show a new pairing code;
     /// answered with it, the page's addresses and a QR code to scan ([`api::PairAnswer`]).
     pub pair: bool,
@@ -333,6 +343,7 @@ impl Command {
             || self.api.is_some()
             || self.action.is_some()
             || self.pair
+            || self.send_to.is_some()
             || self.video_lookup.is_some()
             || self.video_poll.is_some()
             || self.video_pick.is_some()
@@ -342,6 +353,42 @@ impl Command {
             // not dropped while the add goes on.
             || (self.url.is_some() && self.checksum.is_some())
     }
+}
+
+/// Send to device's commands (#2141), each answered with [`api::DevicesAnswer`].
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
+#[serde(tag = "do", rename_all = "snake_case")]
+pub enum SendTo {
+    /// The paired MDMs, those found on the network, and the last pairing's outcome.
+    Devices,
+    /// Pair with the MDM at `address` (`192.168.1.20`, `https://…:8463/`) with the code it
+    /// shows; done in the background: `Devices` says how it went.
+    Pair { address: String, code: String },
+    /// Send the downloads `ids`, or the address `url`, to the paired MDM `device` (its id or
+    /// name): in the background, as the list's Send to does.
+    Send {
+        device: String,
+        #[serde(default)]
+        ids: Vec<u64>,
+        #[serde(default)]
+        url: Option<String>,
+    },
+    /// Unpair from `device`, on both sides.
+    Forget { device: String },
+}
+
+/// A file a paired MDM hands over (#2141, crates/remote's files.rs), as the app is asked about it.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Received {
+    /// Which folder a file of this name goes in (its category's): answered `{"dir": …}`.
+    Where { name: String },
+    /// The file was checked and placed at `path`: a finished download of the list, from
+    /// `from` (the device's name). Answered as an add ([`api::AddAnswer`]).
+    Placed {
+        path: PathBuf,
+        size: u64,
+        from: String,
+    },
 }
 
 /// A command as the app receives it: requests that want an answer carry where to send it.

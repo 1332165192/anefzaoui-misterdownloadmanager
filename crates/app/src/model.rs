@@ -562,6 +562,10 @@ pub struct Item {
     /// Downloads finished before it was kept have none.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub finished: Option<String>,
+    /// Active downloading time accumulated across runs, in milliseconds (#2116). `None` for
+    /// downloads not yet started or loaded from a list saved before this field existed.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub active_ms: Option<u64>,
     /// Its own speed limit, bytes/s (progress window → Speed Limiter, "Remember Speed Limiter
     /// settings for this file on download stop/resume"): used again whenever it starts.
     #[serde(default)]
@@ -1151,6 +1155,20 @@ pub struct VideoSpec {
     pub part: Option<mdm_tools::part::Part>,
 }
 
+/// Monotonic awake time in microseconds (pauses while the computer sleeps on every OS).
+pub(crate) fn awake_us() -> u64 {
+    #[cfg(windows)]
+    {
+        crate::win32::awake_us()
+    }
+    #[cfg(not(windows))]
+    {
+        // Linux's CLOCK_MONOTONIC and macOS's mach_absolute_time already pause during sleep.
+        static EPOCH: std::sync::OnceLock<Instant> = std::sync::OnceLock::new();
+        EPOCH.get_or_init(Instant::now).elapsed().as_micros() as u64
+    }
+}
+
 /// A running download and its speed measurement.
 pub struct Live {
     /// Shared with what watches it beside the window: Android's notifications, which keep
@@ -1161,6 +1179,9 @@ pub struct Live {
     seen: u64,
     /// A video's first stream address of this run is in `Item::file_url` (#795).
     addressed: bool,
+    /// Monotonic awake-clock cursor in microseconds (`awake_us`); `None` when a completed torrent
+    /// is started only to seed. Never persisted.
+    active_at_us: Option<u64>,
 }
 
 impl Live {
@@ -1170,7 +1191,32 @@ impl Live {
             seen: 0,
             addressed: false,
             speed: Speed::new(Instant::now(), downloaded),
+            active_at_us: Some(awake_us()),
         }
+    }
+
+    /// A completed torrent started to seed: runs in the session without counting as download time.
+    pub fn seeding(dl: Job, downloaded: u64) -> Self {
+        Live {
+            dl: std::sync::Arc::new(dl),
+            seen: 0,
+            addressed: false,
+            speed: Speed::new(Instant::now(), downloaded),
+            active_at_us: None,
+        }
+    }
+}
+
+/// Add whole milliseconds since `*active_at_us` to `*total`, keeping sub-ms remainder.
+fn tick_active(active_at_us: &mut Option<u64>, total: &mut Option<u64>, now_us: u64) {
+    let Some(at) = active_at_us.as_mut() else {
+        return;
+    };
+    let acc = total.get_or_insert(0);
+    let dt_ms = now_us.saturating_sub(*at) / 1_000;
+    if dt_ms > 0 {
+        *acc = acc.saturating_add(dt_ms);
+        *at = at.saturating_add(dt_ms.saturating_mul(1_000));
     }
 }
 
@@ -1495,6 +1541,7 @@ impl Item {
             checksum: None,
             added: Some(now_stamp()),
             finished: None,
+            active_ms: None,
             own_limit: None,
             video: None,
             torrent: None,
@@ -1628,6 +1675,7 @@ impl Item {
         let Some(live) = &mut self.live else {
             return false;
         };
+        tick_active(&mut live.active_at_us, &mut self.active_ms, awake_us());
         // Before the snapshot, not after: a live stream recording or being saved as this is read
         // can only show, in the snapshot taken next, more recorded, 0 (its run over, being
         // saved) or its file's size (saved). Read after, a save begun or ended in between would
@@ -2251,6 +2299,25 @@ impl Item {
     pub fn time_left(&self) -> String {
         self.seconds_left().map_or(String::new(), time)
     }
+
+    /// Flush active download time up to `now_us` and stop counting for this session (used at exit).
+    pub fn freeze_active(&mut self, now_us: u64) {
+        if let Some(live) = &mut self.live {
+            tick_active(&mut live.active_at_us, &mut self.active_ms, now_us);
+            live.active_at_us = None;
+        }
+    }
+
+    /// Accumulated active download time in milliseconds, or `None` if never tracked.
+    pub fn active_ms(&self) -> Option<u64> {
+        self.active_ms
+            .or_else(|| self.live.as_ref()?.active_at_us.map(|_| 0))
+    }
+
+    /// The "Download duration" column's text (`MM:SS` or `HH:MM:SS`), blank when unmeasured.
+    pub fn duration_text(&self) -> String {
+        self.active_ms().map_or(String::new(), duration)
+    }
 }
 
 /// A web address that is a site's only (`https://host/`, no path, query or fragment): what a
@@ -2584,6 +2651,17 @@ pub fn size_list(b: u64) -> String {
         size(b).replacen(' ', "  ", 1)
     } else {
         size(b)
+    }
+}
+
+/// `00:14`, `02:35`, `01:12:35` — compact active download duration (`MM:SS` under an hour,
+/// `HH:MM:SS` from one hour up).
+pub fn duration(ms: u64) -> String {
+    let s = ms / 1000;
+    if s < 3600 {
+        format!("{:02}:{:02}", s / 60, s % 60)
+    } else {
+        format!("{:02}:{:02}:{:02}", s / 3600, (s % 3600) / 60, s % 60)
     }
 }
 
@@ -3738,5 +3816,98 @@ mod limit_tests {
             limiter_hint(Some(10 * KB), Some(500 * KB)).as_deref(),
             Some("Speed Limiter: 10 KB/sec per download, 500 KB/sec for all")
         );
+    }
+}
+
+#[cfg(test)]
+mod duration_tests {
+    use super::*;
+
+    fn sample_item() -> Item {
+        Item::new(
+            1,
+            "https://files.example.com/a.bin".parse().unwrap(),
+            PathBuf::from("a.bin"),
+            Category::General,
+        )
+    }
+
+    #[test]
+    fn formats_compact_mm_ss_and_hh_mm_ss() {
+        assert_eq!(duration(0), "00:00");
+        assert_eq!(duration(999), "00:00");
+        assert_eq!(duration(1_000), "00:01");
+        assert_eq!(duration(14_000), "00:14");
+        assert_eq!(duration(155_000), "02:35");
+        assert_eq!(duration(3_599_999), "59:59");
+        assert_eq!(duration(3_600_000), "01:00:00");
+        assert_eq!(duration(4_355_000), "01:12:35");
+        assert_eq!(duration(360_000_000), "100:00:00");
+    }
+
+    #[test]
+    fn tick_active_accumulates_without_subms_drift_and_excludes_paused_gaps() {
+        let t0 = 10_000_000u64;
+        let mut cursor = Some(t0);
+        let mut total = None;
+
+        // Sub-millisecond polls carry remainder forward instead of losing time.
+        tick_active(&mut cursor, &mut total, t0 + 600);
+        assert_eq!(total, Some(0));
+        tick_active(&mut cursor, &mut total, t0 + 1_200);
+        assert_eq!(total, Some(1));
+        tick_active(&mut cursor, &mut total, t0 + 2_000_000);
+        assert_eq!(total, Some(2_000));
+
+        // Paused: cursor cleared, 10 s elapse, then resumed with a fresh cursor.
+        cursor = None;
+        let resumed = t0 + 12_000_000;
+        tick_active(&mut cursor, &mut total, resumed);
+        assert_eq!(total, Some(2_000), "paused time is never added");
+
+        cursor = Some(resumed);
+        tick_active(&mut cursor, &mut total, resumed + 3_000_000);
+        assert_eq!(total, Some(5_000), "only active time counts across resume");
+    }
+
+    #[test]
+    fn awake_clock_is_monotonic_while_awake() {
+        let a = awake_us();
+        std::thread::sleep(std::time::Duration::from_millis(20));
+        let b = awake_us();
+        assert!(b >= a + 10_000, "awake_us did not advance: {a} -> {b}");
+    }
+
+    #[test]
+    fn seeding_cursor_never_modifies_active_ms() {
+        let mut cursor = None;
+        let mut total = Some(42_000);
+        tick_active(&mut cursor, &mut total, 60_000_000);
+        assert_eq!(total, Some(42_000));
+
+        let mut unmeasured = None;
+        tick_active(&mut cursor, &mut unmeasured, 60_000_000);
+        assert_eq!(unmeasured, None);
+    }
+
+    #[test]
+    fn active_ms_persists_without_instant_and_loads_old_json_as_none() {
+        let mut item = sample_item();
+        assert_eq!(item.active_ms(), None);
+        assert_eq!(item.duration_text(), "");
+        let json_none = serde_json::to_string(&item).unwrap();
+        assert!(!json_none.contains("active_ms"));
+        let reloaded_old: Item = serde_json::from_str(&json_none).unwrap();
+        assert_eq!(reloaded_old.active_ms(), None);
+        assert_eq!(reloaded_old.duration_text(), "");
+
+        item.active_ms = Some(155_000);
+        assert_eq!(item.duration_text(), "02:35");
+        let json = serde_json::to_string(&item).unwrap();
+        assert!(json.contains("\"active_ms\":155000"));
+        assert!(!json.contains("active_at"));
+        let reloaded: Item = serde_json::from_str(&json).unwrap();
+        assert_eq!(reloaded.active_ms(), Some(155_000));
+        assert!(reloaded.live.is_none());
     }
 }
