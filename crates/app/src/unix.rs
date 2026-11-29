@@ -3201,6 +3201,40 @@ fn ns_image_rgba(image: &objc2_app_kit::NSImage, side: usize) -> Option<Vec<u8>>
     }
 }
 
+/// Cra's Finder icon at `px` pixels, when it is installed in either Applications folder.
+#[cfg(target_os = "macos")]
+pub fn cra_icon(px: u32) -> Option<Vec<u8>> {
+    use objc2_app_kit::NSWorkspace;
+    use objc2_foundation::NSString;
+    let home = std::env::var_os("HOME").map(PathBuf::from)?;
+    let app = [
+        PathBuf::from("/Applications/Cra.app"),
+        home.join("Applications/Cra.app"),
+    ]
+    .into_iter()
+    .find(|path| path.exists())?;
+    let side = px.clamp(1, 512) as usize;
+    objc2::rc::autoreleasepool(|_| {
+        let icon = NSWorkspace::sharedWorkspace().iconForFile(&NSString::from_str(app.to_str()?));
+        let mut rgba = ns_image_rgba(&icon, side)?;
+        if rgba.chunks_exact(4).filter(|pixel| pixel[3] > 128).count() < 2 * side {
+            return None;
+        }
+        for pixel in rgba.chunks_exact_mut(4) {
+            let alpha = u16::from(pixel[3]);
+            if alpha > 0 {
+                for channel in &mut pixel[..3] {
+                    *channel = ((u16::from(*channel) * 255 + alpha / 2) / alpha).min(255) as u8;
+                }
+            }
+        }
+        let image = image::RgbaImage::from_raw(side as u32, side as u32, rgba)?;
+        let mut png = std::io::Cursor::new(Vec::new());
+        image.write_to(&mut png, image::ImageFormat::Png).ok()?;
+        Some(png.into_inner())
+    })
+}
+
 // ---- Thumbnails (preview.rs, #1368) -------------------------------------------------------------
 
 /// `win32::thumbnail` on macOS: Finder's icon for the file itself (NSWorkspace `iconForFile`: a
