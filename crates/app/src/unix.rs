@@ -4707,8 +4707,84 @@ pub fn macos_bring_window_forward(title: &str) -> Option<bool> {
         let lift = macos_window_needs_lift(active.as_bool(), hidden.as_bool(), key.as_bool());
         if lift {
             activate_for_window(app, target);
+            // Remembered: when this window closes while it is still the one in front, the other
+            // app gets the keyboard back instead of MDM's main window coming up.
+            LIFTED.store(target as usize, std::sync::atomic::Ordering::Relaxed);
         }
         Some(lift)
+    }
+}
+
+/// The window [`macos_bring_window_forward`] last lifted over another app's (its address, only
+/// compared, never used); 0 when there is none to watch.
+#[cfg(target_os = "macos")]
+static LIFTED: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+
+/// What [`macos_step_back_if_lifted`] does with a window MDM lifted over another app.
+#[cfg(any(target_os = "macos", test))]
+#[derive(Debug, PartialEq, Eq)]
+enum LiftedWatch {
+    /// Still open and in front: watched on.
+    Keep,
+    /// The user went to another app or to another of MDM's windows: nothing to hand back.
+    Forget,
+    /// Closed while MDM was still active: MDM steps back, and the other app gets the keyboard.
+    StepBack,
+}
+
+/// `app_active`: MDM is the active app; `open`: the lifted window is still one of MDM's;
+/// `other_key`: another of MDM's windows is the key window.
+#[cfg(any(target_os = "macos", test))]
+fn lifted_watch(app_active: bool, open: bool, other_key: bool) -> LiftedWatch {
+    if !app_active || (open && other_key) {
+        LiftedWatch::Forget
+    } else if open {
+        LiftedWatch::Keep
+    } else {
+        LiftedWatch::StepBack
+    }
+}
+
+/// macOS, each frame: a window MDM lifted over another app (Download File Info, the video
+/// button's window, a progress window) that closes while MDM is still active, without the user
+/// having turned to another of MDM's windows meanwhile: MDM steps back (`deactivate`), so the app
+/// the user was in gets the keyboard again. Before, AppKit made the active app's next window key
+/// and brought MDM's main window up over that app.
+#[cfg(target_os = "macos")]
+#[allow(unsafe_code)]
+pub fn macos_step_back_if_lifted() {
+    use objc2::msg_send;
+    use objc2::runtime::{AnyObject, Bool};
+    use std::sync::atomic::Ordering;
+    let lifted = LIFTED.load(Ordering::Relaxed);
+    if lifted == 0 {
+        return;
+    }
+    // SAFETY: on the main thread (`ns_app`); reads NSApp's windows, key window and state.
+    unsafe {
+        let Some(app) = ns_app() else {
+            return;
+        };
+        let active: Bool = msg_send![app, isActive];
+        let windows: *mut AnyObject = msg_send![app, windows];
+        let open = !windows.is_null() && {
+            let count: usize = msg_send![windows, count];
+            (0..count).any(|i| {
+                let w: *mut AnyObject = msg_send![windows, objectAtIndex: i];
+                w as usize == lifted
+            })
+        };
+        let key: *mut AnyObject = msg_send![app, keyWindow];
+        let other_key = !key.is_null() && key as usize != lifted;
+        match lifted_watch(active.as_bool(), open, other_key) {
+            LiftedWatch::Keep => {}
+            LiftedWatch::Forget => LIFTED.store(0, Ordering::Relaxed),
+            LiftedWatch::StepBack => {
+                LIFTED.store(0, Ordering::Relaxed);
+                let _: () = msg_send![app, deactivate];
+                tracing::info!("a window lifted over another app closed: MDM steps back");
+            }
+        }
     }
 }
 
@@ -5062,6 +5138,24 @@ mod macos_focus_tests {
         assert!(super::macos_window_needs_lift(true, true, true));
         assert!(super::macos_window_needs_lift(true, false, false));
         assert!(super::macos_window_needs_lift(false, true, false));
+    }
+
+    /// A dialog lifted over the browser that closes while MDM is still active hands the
+    /// keyboard back; the user going to another app or another of MDM's windows ends the watch.
+    #[test]
+    fn a_lifted_window_closing_in_front_steps_back() {
+        use super::{LiftedWatch, lifted_watch};
+        // Open and in front (key, or no key window at all): watched on.
+        assert_eq!(lifted_watch(true, true, false), LiftedWatch::Keep);
+        // Closed while MDM is active, whatever window AppKit made key in its place.
+        assert_eq!(lifted_watch(true, false, false), LiftedWatch::StepBack);
+        assert_eq!(lifted_watch(true, false, true), LiftedWatch::StepBack);
+        // The user picked another of MDM's windows while it was open.
+        assert_eq!(lifted_watch(true, true, true), LiftedWatch::Forget);
+        // The user went to another app: nothing to hand back, open or closed.
+        assert_eq!(lifted_watch(false, true, false), LiftedWatch::Forget);
+        assert_eq!(lifted_watch(false, false, false), LiftedWatch::Forget);
+        assert_eq!(lifted_watch(false, true, true), LiftedWatch::Forget);
     }
 
     /// AppKit off the main thread does nothing (`ns_app`): Download File Info's same address
