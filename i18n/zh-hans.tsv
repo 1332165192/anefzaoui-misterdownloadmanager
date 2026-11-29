@@ -145,6 +145,11 @@
 #. {n} = a number (keep the braces as they are)
 @plural	{n} tracker added|{n} trackers added	已添加 {n} 个 Tracker
 #. count in the main window
+#. event log entry: user's own trackers (Torrent settings) were added to a new torrent
+#. {n} = a number (keep the braces as they are)
+#, machine
+@plural	{n} tracker added from Torrent settings|{n} trackers added from Torrent settings	{n} 个跟踪器已从 Torrent 设置中添加
+#. count in the main window
 #. event log entry: trackers from the public tracker list (Torrent settings) were added to a torrent
 #. {n} = a number (keep the braces as they are)
 #, machine
@@ -290,6 +295,9 @@
 #. message or event log entry in the main window
 #, machine
 	A private torrent: the public tracker list isn't added	私有种子：未添加公共跟踪器列表
+#. message or event log entry in the main window
+#, machine
+	A private torrent: your own trackers aren't added	这是一个私有种子：未添加您自己的跟踪器
 #. text in the Options window
 #. Options → Sites Logins → Cookies for video sites: the tooltip of the profile box
 #, machine
@@ -2755,7 +2763,7 @@
 	Latvia	拉脱维亚
 #. text in the Options window
 #, machine
-	Launch Mister Download Manager on startup	启动时运行 Mister Download Manager
+	Launch Mister Download Manager on startup	开机时运行 Mister Download Manager
 #. text in countries.rs
 #. a country's name (where a download's server is)
 	Lebanon	黎巴嫩
@@ -3410,6 +3418,10 @@
 #. text in errors.rs
 #, machine
 	network error	网络错误
+#. text in the Add torrent window
+#. Own trackers: under the box
+#, machine
+	Never added to private torrents. Existing torrents stay as they are.	绝不添加到私有种子。现有种子保持不变。
 #. text in the Options window
 #, machine
 	Never show it on these sites:	从不在这些网站上显示：
@@ -3956,6 +3968,15 @@
 #. text in the Options window
 #, machine
 	Other	其他
+#. text in the Add torrent window
+#. Own trackers window title
+#, machine
+	Own trackers	自己的跟踪器
+#. button in the Add torrent window
+#. Torrent settings: button opening the Own trackers window
+#. the trailing ... means it opens a window: keep it
+#, machine
+	Own trackers...	自己的跟踪器...
 #. text in the Link grabber window
 #. Link grabber: the box that edits the selected package
 #, machine
@@ -6769,6 +6790,10 @@
 #. {version} = a version number (keep the braces as they are)
 #, machine
 	Your own program: {path} ({version})	您自己的程序：{path}（{version}）
+#. text in the Add torrent window
+#. Own trackers: above the multi-line box
+#, machine
+	Your own trackers for new public torrents, one address a line:	新公共种子的您自己的跟踪器，每行一个地址：
 #. text in helpers.rs
 #. Video helpers: {path} = the system's yt-dlp, ffmpeg or gallery-dl
 #, machine

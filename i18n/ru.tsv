@@ -137,6 +137,11 @@
 #. {n} = a number (keep the braces as they are)
 @plural	{n} tracker added|{n} trackers added	Добавлен {n} трекер|Добавлено {n} трекера|Добавлено {n} трекеров
 #. count in the main window
+#. event log entry: user's own trackers (Torrent settings) were added to a new torrent
+#. {n} = a number (keep the braces as they are)
+#, machine
+@plural	{n} tracker added from Torrent settings|{n} trackers added from Torrent settings	Добавлен {n} трекер из параметров торрента|Добавлено {n} трекера из параметров торрента|Добавлено {n} трекеров из параметров торрента
+#. count in the main window
 #. event log entry: trackers from the public tracker list (Torrent settings) were added to a torrent
 #. {n} = a number (keep the braces as they are)
 @plural	{n} tracker added from the public list|{n} trackers added from the public list	Добавлен {n} трекер из публичного списка|Добавлено {n} трекера из публичного списка|Добавлено {n} трекеров из публичного списка
@@ -270,7 +275,10 @@
 #. why Part is greyed in Download video: the page is a playlist, whose videos are downloaded whole
 	A playlist's videos are downloaded whole	Видео из плейлиста загружаются целиком
 #. message or event log entry in the main window
-	A private torrent: the public tracker list isn't added	Приватный торрент: публичный список трекеров не добавлен
+  A private torrent: the public tracker list isn't added	Приватный торрент: публичный список трекеров не добавлен
+#. message or event log entry in the main window
+#, machine
+	A private torrent: your own trackers aren't added	Приватный торрент: ваши трекеры не добавлены
 #. text in the Options window
 #. Options → Sites Logins → Cookies for video sites: the tooltip of the profile box
 	A profile's name or its folder. Empty: the profile used last. For a browser built on Chromium that isn't listed (Helium, Thorium...), choose Chromium and its profile's folder.	Имя профиля или его папка. Пусто: последний использованный профиль. Для браузера на основе Chromium, которого нет в списке (Helium, Thorium...), выберите Chromium и папку его профиля.
@@ -2842,6 +2850,10 @@
 	Network adapter:	Сетевой адаптер:
 #. text in errors.rs
 	network error	сетевая ошибка
+#. text in the Add torrent window
+#. Own trackers: under the box
+#, machine
+	Never added to private torrents. Existing torrents stay as they are.	Никогда не добавляется в приватные торренты. Существующие торренты остаются без изменений.
 #. text in the Options window
 	Never show it on these sites:	Никогда не показывать на этих сайтах:
 #. button in the Options window
@@ -3360,6 +3372,15 @@
 #. text in the Options window
 #, machine
 	Other	Другое
+#. text in the Add torrent window
+#. Own trackers window title
+#, machine
+	Own trackers	Собственные трекеры
+#. button in the Add torrent window
+#. Torrent settings: button opening the Own trackers window
+#. the trailing ... means it opens a window: keep it
+#, machine
+	Own trackers...	Собственные трекеры...
 #. text in the Link grabber window
 #. Link grabber: the box that edits the selected package
 #, machine
@@ -6245,6 +6266,10 @@
 #. {version} = a version number (keep the braces as they are)
 #, machine
 	Your own program: {path} ({version})	Ваша программа: {path} ({version})
+#. text in the Add torrent window
+#. Own trackers: above the multi-line box
+#, machine
+	Your own trackers for new public torrents, one address a line:	Ваши собственные трекеры для новых публичных торрентов, по одному адресу в строке:
 #. text in helpers.rs
 #. Video helpers: {path} = the system's yt-dlp, ffmpeg or gallery-dl
 #, machine

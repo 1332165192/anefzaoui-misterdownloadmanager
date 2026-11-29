@@ -1153,7 +1153,9 @@ pub struct VideoSpec {
 
 /// A running download and its speed measurement.
 pub struct Live {
-    pub dl: Job,
+    /// Shared with what watches it beside the window: Android's notifications, which keep
+    /// counting while the app is in the background and draws no frames (android.rs `ticker`).
+    pub dl: std::sync::Arc<Job>,
     pub speed: Speed,
     /// The engine's last event already copied into the item's log.
     seen: u64,
@@ -1164,7 +1166,7 @@ pub struct Live {
 impl Live {
     pub fn new(dl: Job, downloaded: u64) -> Self {
         Live {
-            dl,
+            dl: std::sync::Arc::new(dl),
             seen: 0,
             addressed: false,
             speed: Speed::new(Instant::now(), downloaded),
@@ -1633,14 +1635,14 @@ impl Item {
         let live_now = live.dl.live_state();
         let s = live.dl.snapshot();
         // The service's id for a torrent sent to it (#44), kept to continue after a restart.
-        if let (Job::Remote(r), Some(spec)) = (&live.dl, self.remote.as_mut())
+        if let (Job::Remote(r), Some(spec)) = (&*live.dl, self.remote.as_mut())
             && spec.transfer.is_none()
         {
             spec.transfer = r.transfer();
         }
         // The files picked out of a ZIP that are out (#1775): kept, so a stop and a start go on
         // with the others, and known as this download's.
-        if let (Job::Zip(z), Some(spec)) = (&live.dl, self.zip.as_mut()) {
+        if let (Job::Zip(z), Some(spec)) = (&*live.dl, self.zip.as_mut()) {
             for (name, path) in z.done() {
                 if !spec.done.contains(&name) {
                     spec.done.push(name);
@@ -1773,10 +1775,7 @@ impl Item {
                     );
                 }
                 // A video's streams kept after its merge failed: its own, for Delete.
-                if let Some(Live {
-                    dl: Job::Video { job, .. },
-                    ..
-                }) = &self.live
+                if let Some(Job::Video { job, .. }) = self.live.as_ref().map(|l| &*l.dl)
                     && let Some(v) = self.video.as_mut()
                 {
                     v.parts = job.progress().merge_failed.unwrap_or_default();
@@ -1795,10 +1794,7 @@ impl Item {
                 // its job, before it said it was done (#1103).
                 let mut notices = Vec::new();
                 if status == Status::Complete
-                    && let Some(Live {
-                        dl: Job::Video { job, url },
-                        ..
-                    }) = &self.live
+                    && let Some(Job::Video { job, url }) = self.live.as_ref().map(|l| &*l.dl)
                 {
                     let done = job.progress();
                     // The subtitles the site wouldn't give: said in the log and the Download
@@ -1820,18 +1816,13 @@ impl Item {
                 }
                 // A gallery's files (#58), already marked by its job as the video's are.
                 if status == Status::Complete
-                    && let Some(Live {
-                        dl: Job::Gallery { job, .. },
-                        ..
-                    }) = &self.live
+                    && let Some(Job::Gallery { job, .. }) = self.live.as_ref().map(|l| &*l.dl)
                 {
                     let known = job.known_files();
                     add_written(self.written_files.get_or_insert_with(Vec::new), known);
                 }
                 if status == Status::Complete
-                    && let Some(Live {
-                        dl: Job::Remote(r), ..
-                    }) = &self.live
+                    && let Some(Job::Remote(r)) = self.live.as_ref().map(|l| &*l.dl)
                 {
                     if r.preexisting_folder() {
                         self.preexisting_folder = true;
@@ -1933,11 +1924,8 @@ impl Item {
     /// Why yt-dlp downloads this running video itself (#769), once it has found out: MDM's engine
     /// downloads every other one.
     pub fn video_helper(&self) -> Option<mdm_tools::streams::Helper> {
-        match &self.live {
-            Some(Live {
-                dl: Job::Video { job, .. },
-                ..
-            }) => job.helper(),
+        match self.live.as_ref().map(|l| &*l.dl) {
+            Some(Job::Video { job, .. }) => job.helper(),
             _ => None,
         }
     }
@@ -1953,16 +1941,11 @@ impl Item {
     /// arrived as its finished file (`Job::keep`); its other stops keep nothing. As its last
     /// snapshot says.
     pub fn endless(&self) -> bool {
-        matches!(
-            self.live,
-            Some(Live {
-                dl: Job::File(_),
-                ..
-            })
-        ) && self
-            .snap
-            .as_ref()
-            .is_some_and(mdm_engine::Snapshot::endless)
+        matches!(self.live.as_ref().map(|l| &*l.dl), Some(Job::File(_)))
+            && self
+                .snap
+                .as_ref()
+                .is_some_and(mdm_engine::Snapshot::endless)
     }
 
     /// Resume / Download Now may start it: not running, and not finished (a gallery finished
@@ -2034,10 +2017,8 @@ impl Item {
     /// the service fetches first (TorBox): "45% at Real-Debrid" (the percentage first: the list's
     /// Status column is narrow).
     pub fn at_service(&self) -> Option<String> {
-        let (service, progress) = match &self.live {
-            Some(Live {
-                dl: Job::Remote(r), ..
-            }) => r.at_service().map(|(s, p)| (s.to_owned(), p))?,
+        let (service, progress) = match self.live.as_ref().map(|l| &*l.dl) {
+            Some(Job::Remote(r)) => r.at_service().map(|(s, p)| (s.to_owned(), p))?,
             Some(_) => self.snap.as_ref()?.at_service.clone()?,
             None => return None,
         };

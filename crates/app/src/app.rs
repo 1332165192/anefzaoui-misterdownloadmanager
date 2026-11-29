@@ -566,6 +566,9 @@ enum Cmd {
     ChooseLanguage,
     Open,
     OpenWith,
+    /// Android's share sheet for a finished download's file (only offered there: the desktop's
+    /// systems have no such sheet MDM can call the same way).
+    ShareFile,
     OpenFolder,
     Properties,
     /// Show or hide a list column (data slot).
@@ -1221,7 +1224,15 @@ enum Popup {
     DropTarget,
     /// Categories right-click: the node's view (None: the "Queues" root).
     Node(Option<View>),
+    /// The phone layout's "more" button: the commands its bars don't show (phone.rs).
+    PhoneMore,
+    /// The phone's Settings page, Look: the themes (phone.rs).
+    PhoneLook,
 }
+
+// The main window in a phone's layout (Android).
+#[path = "phone.rs"]
+pub(crate) mod phone;
 
 /// Hidden to the tray, the window's memory is given back 2 s after it hid (its last frames done),
 /// again 2 minutes after it hid (the clock's ticks page some back in, about 5 MB in the first
@@ -1444,6 +1455,12 @@ pub struct App {
     /// extension in one window, and whether this run has weighed it.
     setup: Option<crate::setup::Setup>,
     setup_weighed: bool,
+    /// The commands wait for a tick with the window (Android's background runner ticks the
+    /// app without one: `phone.rs` `background_tick`).
+    commands_wait: bool,
+    /// The Helpers window (yt-dlp, ffmpeg, gallery-dl) opened from a phone's Options list; on
+    /// the desktop Download video's Helpers... opens it.
+    programs: Option<crate::helpers::Programs>,
     /// "Files already there", opened on its own by `/show existing-files` (screenshots and the
     /// translations' fit check); Add torrent asks it itself.
     shown_existing: Option<crate::dialogs::ExistingFiles>,
@@ -1841,6 +1858,23 @@ fn public_list_note(added: Option<usize>) -> Option<String> {
         None => Some(
             crate::i18n::t("A private torrent: the public tracker list isn't added").to_owned(),
         ),
+    }
+}
+
+/// Event log line for user's own trackers from Torrent settings (#1959) on a new torrent.
+fn extra_trackers_note(added: Option<usize>) -> Option<String> {
+    match added {
+        Some(0) => None,
+        Some(n) => Some(crate::i18n::tn(
+            n as u64,
+            // i18n: event log entry: user's own trackers (Torrent settings) were added to a new torrent
+            "{n} tracker added from Torrent settings",
+            "{n} trackers added from Torrent settings",
+        )),
+        // i18n: event log entry: the torrent is private (only its own trackers may be asked), so user's own trackers weren't added
+        None => {
+            Some(crate::i18n::t("A private torrent: your own trackers aren't added").to_owned())
+        }
     }
 }
 
@@ -2326,7 +2360,12 @@ impl App {
         if let Some(cols) = loaded.columns {
             list.apply(cols);
         }
-        let downloads = dirs::download_dir()
+        // Android: the phone's Download folder (android.rs); elsewhere the user's Downloads.
+        #[cfg(target_os = "android")]
+        let downloads = crate::android::downloads_dir();
+        #[cfg(not(target_os = "android"))]
+        let downloads = dirs::download_dir();
+        let downloads = downloads
             .or_else(|| dirs::home_dir().map(|h| h.join("Downloads")))
             .unwrap_or_else(|| PathBuf::from("."));
         // The Categories pane as it was left, and the node shown (if it still exists).
@@ -2379,6 +2418,8 @@ impl App {
             lang_picker: None,
             setup: None,
             setup_weighed: false,
+            commands_wait: false,
+            programs: None,
             shown_existing: None,
             extension: None,
             extension_weighed: false,
@@ -3627,6 +3668,24 @@ impl App {
         let (window, tab) = name.split_once(':').unwrap_or((name, ""));
         match window {
             "addurl" => self.run(Cmd::AddUrl, None, ctx),
+            // The running download of that file name stopped, as its own Pause does
+            // (`pause:<file name>`; screenshots of a paused download beside running ones).
+            "pause" => {
+                if let Some(id) = self
+                    .items
+                    .iter()
+                    .find(|i| i.live.is_some() && i.file_name.eq_ignore_ascii_case(tab))
+                    .map(|i| i.id)
+                {
+                    self.stop_by_hand(id);
+                }
+            }
+            // The phone's layout on one of its pages (phone.rs): `phone-tab:settings`, ...
+            "phone-tab" => {
+                if let Some(t) = phone::Tab::named(tab) {
+                    phone::set_tab(ctx, t);
+                }
+            }
             // Zip preview (#1775) from the newest Download File Info, as its Preview opens it.
             "zip-preview" => self.zip_preview_asked = Some(tab.parse().unwrap_or(0)),
             // MDM_CRASH_TEST=1 only (crash.rs): the crash reports' own check.
@@ -3751,7 +3810,14 @@ impl App {
                 self.summaries
                     .push(dialogs::GroupDone::new(0, &finished, &failed, &self.items));
             }
-            "torrent-settings" => self.run(Cmd::TorrentSettings, None, ctx),
+            "torrent-settings" => {
+                self.run(Cmd::TorrentSettings, None, ctx);
+                if tab == "trackers"
+                    && let Some(t) = &mut self.torrent_settings
+                {
+                    t.open_own_trackers();
+                }
+            }
             // The first download's: Add trackers (a torrent), its right-click menu.
             "add-trackers" if first.is_some() => self.run(Cmd::TorrentAddTrackers, first, ctx),
             // The first download's Torrent → Files... (a torrent).
@@ -4126,6 +4192,17 @@ impl App {
     fn handle_command(&mut self, cmd: ipc::Command, ctx: &egui::Context) {
         if cmd.exit {
             self.run(Cmd::Exit, None, ctx);
+            return;
+        }
+        // A site this edition doesn't download from (edition.rs: Google Play's, YouTube),
+        // shared, opened with MDM or sent by a browser: said calmly, nothing opened.
+        if let Some(why) = [cmd.url.as_deref(), cmd.video_page.as_deref()]
+            .into_iter()
+            .flatten()
+            .find_map(crate::edition::refused)
+        {
+            tracing::info!("an address this edition doesn't download from, not added");
+            crate::dialogs::tell("Mister Download Manager", why);
             return;
         }
         // Without a window (#157): an address, magnet or .torrent is added as a paired device's
@@ -4720,6 +4797,14 @@ impl App {
         if item.move_from.is_some() {
             return;
         }
+        // From a site this edition doesn't download from (edition.rs), however it was added (a
+        // list, Link grabber, a batch): it doesn't start, and says why.
+        if let Some(why) = crate::edition::refused(item.url.as_str()) {
+            item.status = Status::Error;
+            item.error = Some(why);
+            self.dirty = true;
+            return;
+        }
         // The download limit is reached: it starts when the window has room again (a video or a
         // gallery too, #708: their bytes count toward it).
         if self.settings.limits_on && self.quota.blocked {
@@ -5051,7 +5136,7 @@ impl App {
     }
 
     /// The user's Stop (or Pause): it stays stopped, even in a queue that is running (#341).
-    fn stop_by_hand(&mut self, id: u64) {
+    pub(crate) fn stop_by_hand(&mut self, id: u64) {
         self.halt(id, false);
         self.stopped_by_hand.insert(id);
     }
@@ -5128,7 +5213,7 @@ impl App {
     /// Stop All: everything stops, the queues too (#1164), and nothing starts again by itself.
     /// A running queue's downloads stop with it (not by hand), so starting it again, or its
     /// schedule, goes on with them.
-    fn stop_all(&mut self) {
+    pub(crate) fn stop_all(&mut self) {
         let live = self.items.iter().filter(|i| i.live.is_some()).map(|i| i.id);
         let (queues, ids) = stop_all_plan(&self.queues, live, self.restarts_pending());
         for q in queues {
@@ -5158,7 +5243,13 @@ impl App {
             .collect();
         self.deleter.delete(doomed);
         let after = self.shown_ids();
-        self.selection.after_removal(&before, &after);
+        // A phone (phone.rs) picks nothing after a removal: the row after isn't what the person
+        // picked, and selection mode ends with nothing picked. The desktop picks it, as Explorer.
+        if crate::app::phone::active(&self.ui_ctx) {
+            self.selection.apply(crate::selection::Pick::Clear, &after);
+        } else {
+            self.selection.after_removal(&before, &after);
+        }
     }
 
     /// Download `id` went through a debrid account and ended (done, or taken off the list): the
@@ -5364,7 +5455,7 @@ impl App {
         if !self
             .items
             .iter()
-            .any(|i| matches!(i.live.as_ref().map(|l| &l.dl), Some(model::Job::File(_))))
+            .any(|i| matches!(i.live.as_ref().map(|l| &*l.dl), Some(model::Job::File(_))))
         {
             speed = 0.0;
         }
@@ -5380,7 +5471,7 @@ impl App {
         let mut seen = HashMap::new();
         let mut new = 0u64;
         for i in &self.items {
-            let Some(model::Job::Torrent(run)) = i.live.as_ref().map(|l| &l.dl) else {
+            let Some(model::Job::Torrent(run)) = i.live.as_ref().map(|l| &*l.dl) else {
                 continue;
             };
             let Some(fetched) = run.fetched() else {
@@ -5414,6 +5505,18 @@ impl App {
         (total > 0).then(|| done as f64 / total as f64)
     }
 
+    /// Close every open menu (the bar's or a context menu) and hide its windows: the main
+    /// window is going where no pass will draw them again (hidden to the tray, minimized), and
+    /// their windows are the app's, always on top: they would stay on the screen.
+    fn close_menus(&mut self, ctx: &egui::Context) {
+        if self.open_menu.is_none() && self.popup.is_none() {
+            return;
+        }
+        self.open_menu = None;
+        self.popup = None;
+        crate::chrome::hide_menu_windows(ctx);
+    }
+
     /// The main window into the tray: downloads, queues and schedules go on. Wayland can't hide a
     /// window, so there it goes to the dock / task list instead.
     fn hide_to_tray(&mut self, ctx: &egui::Context) {
@@ -5422,6 +5525,8 @@ impl App {
         #[cfg(not(target_os = "linux"))]
         let wayland = false;
         if wayland {
+            // No window state says "minimized" on Wayland, so the menus close here.
+            self.close_menus(ctx);
             ctx.send_viewport_cmd(egui::ViewportCommand::Minimized(true));
             return;
         }
@@ -5909,6 +6014,10 @@ impl App {
         let Some((text, url)) = copied_address(text) else {
             return;
         };
+        // Not offered when this edition doesn't download from its site (edition.rs).
+        if crate::edition::refused(url.as_str()).is_some() {
+            return;
+        }
         let name = mdm_engine::naming::file_name(None, &url);
         if mdm_engine::supported(&url) && self.settings.clipboard_type(&name) {
             // Where a Download File Info came from, without the address (#1157).
@@ -7613,9 +7722,20 @@ impl App {
             );
             return None;
         }
-        // The public tracker list's trackers (#1776), as last fetched (it isn't waited for), in
-        // the .torrent kept for it: never in a private torrent's (BEP 27). With no list yet, it
-        // gets the list once one comes (`public_list_to_torrents`).
+        // User's own trackers from Torrent settings (#1959), then the public tracker list (#1776),
+        // both only for public torrents (never private, BEP 27): tracker order is torrent's own ->
+        // user's own -> public list, with duplicates skipped.
+        let (after_extra, extra_added) = if self.settings.torrent_extra_trackers.is_empty() {
+            (meta.torrent.clone(), Some(0))
+        } else {
+            match crate::torrents::with_extra_trackers(
+                &meta.torrent,
+                &self.settings.torrent_extra_trackers,
+            ) {
+                Some((with, added)) => (with, Some(added)),
+                None => (meta.torrent.clone(), None),
+            }
+        };
         let (kept, public, public_list) = match self
             .settings
             .torrent_public_trackers
@@ -7625,11 +7745,11 @@ impl App {
             })
             .flatten()
         {
-            Some((stamp, list)) => match crate::torrents::with_public_list(&meta.torrent, &list) {
+            Some((stamp, list)) => match crate::torrents::with_public_list(&after_extra, &list) {
                 Some((with, added)) => (with, Some(added), stamp),
-                None => (meta.torrent.clone(), None, stamp),
+                None => (after_extra, None, stamp),
             },
-            None => (meta.torrent.clone(), Some(0), 0),
+            None => (after_extra, Some(0), 0),
         };
         if after {
             let (hash, bytes, wake) = (meta.info_hash.clone(), kept, self.ui_ctx.clone());
@@ -7698,6 +7818,9 @@ impl App {
         );
         if let Some(item) = self.item(id) {
             item.preexisting_folder = preexisting;
+            if let Some(note) = extra_trackers_note(extra_added) {
+                item.note(note);
+            }
             if let Some(note) = public_list_note(public) {
                 item.note(note);
             }
@@ -7753,7 +7876,7 @@ impl App {
             spec.ends_first = !spec.ends_first;
         }
         let order = spec.order();
-        if let Some(model::Job::Torrent(run)) = item.live.as_ref().map(|l| &l.dl) {
+        if let Some(model::Job::Torrent(run)) = item.live.as_ref().map(|l| &*l.dl) {
             run.set_order(order);
         }
         self.dirty = true;
@@ -9586,6 +9709,11 @@ impl App {
                     dialogs::open_download_with(&d, moved_away);
                 }
             }
+            Cmd::ShareFile => {
+                if let Some(d) = dest {
+                    dialogs::share_download(&d, moved_away);
+                }
+            }
             Cmd::OpenFolder => {
                 if let Some(d) = dest {
                     dialogs::show_download_in_folder(&d, moved_away);
@@ -10111,6 +10239,10 @@ impl App {
     /// any other. Returns whether it waits.
     fn heal_if_outdated(&mut self, id: u64, ctx: &egui::Context) -> bool {
         use mdm_tools::autoupdate::{self as au, Tool};
+        // Not where helpers may not update from outside the store (edition.rs).
+        if !crate::edition::SELF_UPDATE {
+            return false;
+        }
         if self.heal_retry.remove(&id) || self.healing.contains_key(&id) {
             return false;
         }
@@ -10266,6 +10398,11 @@ impl App {
     /// Download complete for `id`, unless it is snoozed (#741): then the tray icon's tip counts
     /// it instead.
     fn complete_window(&mut self, id: u64) {
+        // Not on Android: its notification says so, with Open (android.rs `Notices`); a page
+        // over the app for each finished download isn't how Android's apps tell it.
+        if cfg!(target_os = "android") {
+            return;
+        }
         if self.snooze.active(unix_now()) {
             self.snoozed_finished += 1;
             return;
@@ -11161,6 +11298,8 @@ impl App {
                 None,
             ),
             Popup::Node(node) => (self.node_entries(node), None),
+            Popup::PhoneMore => (self.phone_more_entries(), None),
+            Popup::PhoneLook => (vec![self.theme_menu()], None),
             Popup::DropTarget => (
                 vec![
                     MenuEntry::Item("Show Mister Download Manager", Cmd::ShowMain, true, false),
@@ -11171,6 +11310,46 @@ impl App {
                 None,
             ),
         }
+    }
+
+    /// The phone layout's "more" menu: the menu bar's commands its bars leave out, in the menus'
+    /// own words.
+    fn phone_more_entries(&self) -> Vec<MenuEntry<Cmd>> {
+        use MenuEntry::{Item as I, Sep, Sub};
+        let can_stop_all = self.can_stop_all();
+        vec![
+            // First: the top bar's sort button opens it (phone.rs).
+            self.arrange_menu(),
+            Sep,
+            I("Open &torrent file...", Cmd::OpenTorrentFile, true, false),
+            I("Add &magnet link...", Cmd::AddMagnet, true, false),
+            I("Add &batch download", Cmd::Batch, true, false),
+            I(
+                "Download &video from a page...",
+                Cmd::VideoPage,
+                true,
+                false,
+            ),
+            I("&Link grabber...", Cmd::LinkGrabber, true, false),
+            Sep,
+            I("&Stop All", Cmd::StopAll, can_stop_all, false),
+            I(
+                "&Delete All Completed",
+                Cmd::DeleteCompleted,
+                self.items.iter().any(|i| i.status == Status::Complete),
+                false,
+            ),
+            Sep,
+            Sub("Start &queue", true, self.queue_drop(true)),
+            Sub("S&top queue", true, self.queue_drop(false)),
+            I("S&cheduler", Cmd::Scheduler, true, false),
+            I("&Options", Cmd::Options, true, false),
+            I("&Language...", Cmd::ChooseLanguage, true, false),
+            Sep,
+            I("H&elp contents", Cmd::HelpPage("README.md"), true, false),
+            I("&About Mister Download Manager", Cmd::About, true, false),
+            I("&Exit", Cmd::Exit, true, false),
+        ]
     }
 
     /// Right-click on the list's blank space: what applies to the whole list (IDM greys the
@@ -11317,6 +11496,23 @@ impl App {
             // i18n: noun: opens the download's Properties window
             I("Properties", Cmd::Properties, sel, false),
         ];
+        // Android: Share..., after Open folder (its share sheet: another app, a message).
+        if cfg!(target_os = "android")
+            && let Some(k) = entries
+                .iter()
+                .position(|e| matches!(e, I(_, Cmd::OpenFolder, ..)))
+        {
+            // i18n: verb: sends the downloaded file to another app (Android's share sheet)
+            entries.insert(k + 1, I("Share...", Cmd::ShareFile, done, false));
+        }
+        // A phone (phone.rs) has no double click: a tap opens a download.
+        if crate::app::phone::active(&self.ui_ctx)
+            && let Some(k) = entries
+                .iter()
+                .position(|e| matches!(e, Sub("On Double click", ..)))
+        {
+            entries.drain(k - 1..=k);
+        }
         // A torrent's own actions (#39), after Verify checksum.
         if let Some((i, spec)) = torrent {
             let busy = self.torrent_host.busy(&spec.hash);
@@ -11768,6 +11964,10 @@ impl App {
     }
 
     fn paint(&mut self, ui: &mut Ui) {
+        // A phone's screen: its own layout (phone.rs).
+        if phone::active(ui.ctx()) {
+            return self.paint_phone(ui);
+        }
         let ctx = ui.ctx().clone();
         let full = ui.max_rect();
         // The client area, laid out from the right in a right-to-left interface (winui).
@@ -12839,7 +13039,8 @@ impl App {
     /// Tasks → Show drop target: the box while it's on; what is dropped on it is added as if
     /// given on the command line (an address, a magnet link, a .torrent file).
     fn drop_target(&mut self, ctx: &egui::Context) {
-        if !self.settings.drop_target {
+        // A phone has no desktop to float it over (phone.rs; nor is it offered there).
+        if !self.settings.drop_target || phone::active(ctx) {
             self.drop_target = None;
             return;
         }
@@ -12996,7 +13197,7 @@ impl App {
         }
         // Saved whatever changed it, and kept when Options, opened before, hands back its copy
         // of the settings.
-        let percent = crate::scale::of_zoom(zoom);
+        let percent = crate::scale::of_zoom(zoom / crate::scale::device());
         if crate::scale::test_zoom().is_none() && self.settings.interface_size != percent {
             self.settings.interface_size = percent;
             self.dirty = true;
@@ -13781,6 +13982,8 @@ impl App {
             .is_some_and(|t| now - t >= crate::help::CHECK_EVERY);
         if self.auto_update.is_none()
             && self.settings.update_check
+            // Not where this edition doesn't update itself from outside its store (edition.rs).
+            && crate::edition::UPDATE_CHECK
             // Off-screen test runs check only when told where (MDM_UPDATE_FEED: their own feed).
             && (!crate::offscreen() || std::env::var_os("MDM_UPDATE_FEED").is_some())
             && (first || again)
@@ -13832,6 +14035,9 @@ impl App {
     /// from then on, and the browser extension's own window waits for a later start.
     fn first_start_setup(&mut self, ctx: &egui::Context) {
         if !self.setup_weighed {
+            if self.hidden || ctx.input(|i| i.viewport().minimized == Some(true)) {
+                return;
+            }
             self.setup_weighed = true;
             if crate::setup::due(self.settings.language_asked, self.settings.helpers_asked) {
                 let need = crate::setup::Need {
@@ -13936,6 +14142,21 @@ impl App {
             }
         }
         self.first_start_setup(ctx);
+        if self
+            .options
+            .as_mut()
+            .is_some_and(|o| o.take_programs_asked())
+            && self.programs.is_none()
+        {
+            self.programs = Some(crate::helpers::Programs::new());
+        }
+        if let Some(d) = &mut self.programs {
+            if !matches!(d.show(ctx, &self.rt), Outcome::Open) {
+                self.programs = None;
+            }
+            // Its Back (Escape) was its own: Options, under it, doesn't close with it.
+            ctx.input_mut(|i| i.consume_key(egui::Modifiers::NONE, egui::Key::Escape));
+        }
         if let Some(q) = &mut self.shown_existing
             && !matches!(q.show(ctx), Outcome::Open)
         {
@@ -14979,6 +15200,7 @@ impl App {
                 progress::Action::Keep => self.keep_by_hand(id),
                 progress::Action::Resume => self.start(id, true),
                 progress::Action::Cancel => self.cancel_download(id),
+                progress::Action::Properties => self.run(Cmd::Properties, Some(id), ctx),
                 progress::Action::Rename(name) => {
                     if let Some(item) = self.item(id) {
                         item.rename_on_complete = name;
@@ -15036,7 +15258,7 @@ impl App {
                         // Kept with the torrent; a Run sets it now, a torrent sharing without
                         // one gets it at the next torrent_tick (torrent_accounts).
                         spec.upload_limit = limit;
-                        if let Some(model::Job::Torrent(run)) = item.live.as_ref().map(|l| &l.dl) {
+                        if let Some(model::Job::Torrent(run)) = item.live.as_ref().map(|l| &*l.dl) {
                             run.set_upload_limit(limit);
                         }
                         self.dirty = true;
@@ -15217,6 +15439,17 @@ impl App {
         // The freeze watchdog times this as it times `ui` (crash.rs): a command or the clock
         // that hangs is reported too, minimized or not (#202).
         crate::crash::logic_begin();
+        // A menu open while the main window hides (to the tray) or minimizes would stay on the
+        // screen: its windows are the app's, not the window's (chrome::popup), and no pass
+        // draws or closes them once the window is hidden. Closed here, as Windows' menus close
+        // with their window. `ui` doesn't run minimized, and a hidden window runs no pass that
+        // draws; tick does, so the menus close at once whichever way the window went. Asked
+        // only with a menu open (macOS asks AppKit whether the window is minimized).
+        if (self.open_menu.is_some() || self.popup.is_some())
+            && (self.hidden || main_minimized(ctx))
+        {
+            self.close_menus(ctx);
+        }
         // Whether a stall now could be seen: every window of MDM's out of sight (the main window
         // in the notification area or minimized to the taskbar, no other window open) is felt by
         // nobody (#1126, #1481).
@@ -15228,7 +15461,9 @@ impl App {
         let mut handled = false;
         // A command that may open a window (not a question answered at once).
         let mut opens = false;
-        while let Ok(inc) = self.commands.try_recv() {
+        while !self.commands_wait
+            && let Ok(inc) = self.commands.try_recv()
+        {
             handled = true;
             match inc.reply {
                 Some(reply) => {
@@ -15619,6 +15854,10 @@ impl App {
         let began = Instant::now();
         // The longest first: the downloads save while the rest is done.
         let stopping = self.stop_for_the_end();
+        // Android ends the app itself (the activity closed, the app swiped away): what was
+        // downloading goes on at the next start.
+        #[cfg(target_os = "android")]
+        crate::android::note_interrupted(&stopping);
         // yt-dlp, gallery-dl and all they started end, and none starts any more (#1301: on
         // Linux and macOS nothing else ends them with MDM).
         mdm_tools::proc::end_all();
@@ -15700,6 +15939,18 @@ impl App {
         }
     }
 
+    /// Android: the downloads that were running when the app last ended (android.rs
+    /// `take_interrupted`) start again (a start reads its own resume state, as Resume's does).
+    #[cfg(target_os = "android")]
+    pub(crate) fn resume_interrupted(&mut self, ids: &[u64]) {
+        for &id in ids {
+            if self.items.iter().any(|i| i.id == id && i.can_start()) {
+                tracing::info!("download {id}: running when the app last ended, resumed");
+                self.start(id, true);
+            }
+        }
+    }
+
     /// The end ([`App::finish`]): the file downloads that run are stopped as Stop stops them,
     /// which flushes what they received and saves their resume state; their ids. Torrents keep
     /// their own resume data as they go, and a video's or a gallery's helpers end with MDM
@@ -15707,7 +15958,7 @@ impl App {
     fn stop_for_the_end(&self) -> Vec<u64> {
         self.items
             .iter()
-            .filter_map(|i| match i.live.as_ref().map(|l| &l.dl) {
+            .filter_map(|i| match i.live.as_ref().map(|l| &*l.dl) {
                 Some(model::Job::File(d)) => {
                     d.cancel();
                     Some(i.id)
@@ -19059,6 +19310,49 @@ mod start_disk_tests {
         assert!(
             !app_session.tray_wait_browser,
             "Start::Session was not started from browser"
+        );
+    }
+
+    #[test]
+    fn session_start_waits_for_an_open_window_before_asking_about_language() {
+        let mut app = app_with_start(vec![], crate::Start::Session);
+        let ctx = egui::Context::default();
+        assert!(!app.settings.language_asked);
+
+        let mut frame = ctx.run_ui(egui::RawInput::default(), |ui| {
+            app.first_start_setup(ui.ctx());
+        });
+        frame.textures_delta.clear();
+        assert!(
+            !app.setup_weighed,
+            "a hidden start must leave setup pending"
+        );
+        assert!(app.setup.is_none());
+
+        app.hidden = false;
+        let mut minimized = egui::RawInput::default();
+        minimized
+            .viewports
+            .entry(egui::ViewportId::ROOT)
+            .or_default()
+            .minimized = Some(true);
+        let mut frame = ctx.run_ui(minimized, |ui| {
+            app.first_start_setup(ui.ctx());
+        });
+        frame.textures_delta.clear();
+        assert!(
+            !app.setup_weighed,
+            "a minimized start must leave setup pending"
+        );
+
+        let mut frame = ctx.run_ui(egui::RawInput::default(), |ui| {
+            app.first_start_setup(ui.ctx());
+        });
+        frame.textures_delta.clear();
+        assert!(app.setup_weighed);
+        assert!(
+            app.setup.is_some(),
+            "opening the window must offer language setup"
         );
     }
 

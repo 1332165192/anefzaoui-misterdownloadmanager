@@ -696,12 +696,19 @@ impl ReportWindow {
             None,
         )
         .clicked();
+        // Once the report is read: a freeze or a crash inside OpenGL's driver is noted then
+        // (`note_gl_failure`), so the start this asks for draws another way, not into the same
+        // crash (an old computer reads a dump for seconds).
         let restart = (!alive || frozen)
             && winui::button(
                 ui,
                 r(o, restart_at.0, y, restart_at.1, 25.0),
                 restart_label,
-                ButtonKind::Normal,
+                if made.is_some() {
+                    ButtonKind::Normal
+                } else {
+                    ButtonKind::Disabled
+                },
                 false,
                 None,
             )

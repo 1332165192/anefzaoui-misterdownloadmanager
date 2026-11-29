@@ -92,7 +92,7 @@
 #. {n} = a number (keep the braces as they are)
 #, machine
 @plural	{n} byte|{n} bytes	{n} Byte|{n} Bytes
-#. count in the main window
+#. count in the main window; count in phone.rs
 #. {n} = a number (keep the braces as they are)
 #, machine
 @plural	{n} download|{n} downloads	{n} Download|{n} Downloads
@@ -105,7 +105,7 @@
 #. {n} = a number (keep the braces as they are)
 #, machine
 @plural	{n} download selected|{n} downloads selected	{n} Download ausgewählt|{n} Downloads ausgewählt
-#. count in the main window
+#. count in the main window; count in phone.rs
 #. {n} = a number (keep the braces as they are)
 #, machine
 @plural	{n} downloading|{n} downloading	{n} wird heruntergeladen|{n} werden heruntergeladen
@@ -154,7 +154,7 @@
 #. {n} = a number (keep the braces as they are)
 #, machine
 @plural	{n} saved|{n} saved	{n} gespeichert|{n} gespeichert
-#. count in the main window
+#. count in the main window; count in phone.rs
 #. {n} = a number (keep the braces as they are)
 #, machine
 @plural	{n} selected|{n} selected	{n} ausgewählt|{n} ausgewählt
@@ -171,6 +171,11 @@
 #. {n} = a number (keep the braces as they are)
 #, machine
 @plural	{n} tracker added|{n} trackers added	{n} Tracker hinzugefügt|{n} Tracker hinzugefügt
+#. count in the main window
+#. event log entry: user's own trackers (Torrent settings) were added to a new torrent
+#. {n} = a number (keep the braces as they are)
+#, machine
+@plural	{n} tracker added from Torrent settings|{n} trackers added from Torrent settings	{n} Tracker aus den Torrent-Einstellungen hinzugefügt|{n} Tracker aus den Torrent-Einstellungen hinzugefügt
 #. count in the main window
 #. event log entry: trackers from the public tracker list (Torrent settings) were added to a torrent
 #. {n} = a number (keep the braces as they are)
@@ -345,6 +350,9 @@
 #. message or event log entry in the main window
 #, machine
 	A private torrent: the public tracker list isn't added	Privater Torrent: Die öffentliche Tracker-Liste wird nicht hinzugefügt
+#. message or event log entry in the main window
+#, machine
+	A private torrent: your own trackers aren't added	Privater Torrent: Eigene Tracker werden nicht hinzugefügt
 #. text in the Options window
 #. Options → Sites Logins → Cookies for video sites: the tooltip of the profile box
 #, machine
@@ -401,7 +409,7 @@
 #. why the thumbnail-as-cover checkbox is greyed in Download video: the choice is the site's sound in a WebM file, which can't hold a picture
 #, machine
 	A WebM file can't hold a cover: choose M4A, MP3, Opus or FLAC	Eine WebM-Datei kann kein Cover enthalten: Wählen Sie M4A, MP3, Opus oder FLAC
-#. window title in the Help menu's windows (About, updates, shortcuts, Tell a friend)
+#. window title in the Help menu's windows (About, updates, shortcuts, Tell a friend); text in phone.rs
 #, machine
 	About Mister Download Manager	Über Mister Download Manager
 #. text in whereis.rs
@@ -515,7 +523,8 @@
 #. message or event log entry in the main window; window title in the Add torrent window
 #, machine
 	Add torrent	Torrent hinzufügen
-#. window title in the Add torrent window
+#. text in the Add torrent window
+#. Add trackers window title
 #, machine
 	Add trackers	Tracker hinzufügen
 #. text in playlistdlg.rs
@@ -601,7 +610,7 @@
 #. a country's name (where a download's server is)
 #, machine
 	Algeria	Algerien
-#. text in remote.rs
+#. text in phone.rs; text in remote.rs
 #. remote control page (on a phone): tab: every download
 #, machine
 	All	Alle
@@ -867,7 +876,7 @@
 #. a country's name (where a download's server is)
 #, machine
 	Azerbaijan	Aserbaidschan
-#. button in setup.rs
+#. text in phone.rs; button in setup.rs
 #. button of the first start's setup window: the step before
 #, machine
 	Back	Zurück
@@ -968,8 +977,9 @@
 #. the trailing ... means it opens a window: keep it
 #, machine
 	Browse...	Durchsuchen...
-#. text in the Options window
+#. text in the Options window; text in phone.rs
 #. Site rules: column title: "Yes" when the rule asks the way a browser connects from the first request
+#. the phone's bottom bar: the page of the app's own web browser
 #, machine
 	Browser	Browser
 #. text in setup.rs
@@ -1032,7 +1042,7 @@
 #. a country's name (where a download's server is)
 #, machine
 	Canada	Kanada
-#. button in the Batch download window; button in categories.rs; text in the Checksum window; button in a dialog box; button in extracting archives (a download's log, the Archive password window); button in the Find window; button in gallerydlg.rs; text in the Link grabber window; text in the Help menu's windows (About, updates, shortcuts, Tell a friend); button in langpick.rs; button in the Options window; button in a download's progress window; text in remote.rs; button in the Scheduler window; button in the Add torrent window; button in traypanel.rs; button in the Download video window; text in zippreview.rs
+#. button in the Batch download window; button in categories.rs; text in the Checksum window; text in a dialog box; button in a dialog box; button in extracting archives (a download's log, the Archive password window); button in the Find window; button in gallerydlg.rs; text in the Link grabber window; text in the Help menu's windows (About, updates, shortcuts, Tell a friend); button in langpick.rs; button in the Options window; button in a download's progress window; text in a download's progress window; text in remote.rs; button in the Scheduler window; button in softgl.rs; button in the Add torrent window; button in traypanel.rs; text in the Download video window; text in zippreview.rs
 #. button: stop downloading the update
 #, machine
 	Cancel	Abbrechen
@@ -1068,6 +1078,7 @@
 #, machine
 	Categories, file types, folders	Kategorien, Dateitypen, Ordner
 #. text in a dialog box; text in the Options window; text in remote.rs
+#. noun: label before the list of categories
 #. remote control page (on a phone): label of the category choice for a new download
 #, machine
 	Category	Kategorie
@@ -1276,7 +1287,7 @@
 #. text in the Options window
 #, machine
 	Clock:	Uhr:
-#. text in archtest.rs; text in the Checksum window; text in the main window (menus, toolbar, Categories pane); button in crashui.rs; button in a dialog box; button in extension.rs; button in the Help menu's windows (About, updates, shortcuts, Tell a friend); button in helpers.rs; button in the download list; button in the Options window; button in rssdlg.rs; button in setup.rs; button in torrentfiles.rs; text in traypanel.rs; text in standard windows
+#. text in archtest.rs; text in the Checksum window; text in the main window (menus, toolbar, Categories pane); button in crashui.rs; button in a dialog box; button in extension.rs; button in the Help menu's windows (About, updates, shortcuts, Tell a friend); button in helpers.rs; button in the download list; button in the Options window; text in phone.rs; button in rssdlg.rs; button in setup.rs; button in torrentfiles.rs; text in traypanel.rs; text in standard windows
 #. both verbs: Verify = check the file now; Close = close the window
 #. tooltip of the × that closes the Categories pane
 #. verb: closes this window
@@ -1378,7 +1389,7 @@
 #. the trailing ... means it is still going on: keep it
 #, machine
 	Connection...	Verbindung...
-#. text in the Options window
+#. text in the Options window; text in a download's progress window
 #. Site rules: column title: the number of connections (empty: the default)
 #, machine
 	Connections	Verbindungen
@@ -1685,7 +1696,7 @@
 #. button (short): move the account down the list
 #, machine
 	Down	Nach unten
-#. button in the Help menu's windows (About, updates, shortcuts, Tell a friend)
+#. button in the Help menu's windows (About, updates, shortcuts, Tell a friend); button in softgl.rs
 #, machine
 	Download	Herunterladen
 #. message or event log entry in the main window
@@ -1725,7 +1736,8 @@
 #. button in a dialog box
 #, machine
 	Download Later	Später herunterladen
-#. window title in a dialog box
+#. text in a dialog box; window title in a dialog box
+#. the phone's Add a link sheet: adds the download to the main queue without starting it
 #, machine
 	Download later	Später herunterladen
 #. window title in a dialog box; text in the Options window; checkbox in the Options window; text in the Scheduler window
@@ -1737,7 +1749,7 @@
 #. {mb} = a number of megabytes; {hours} = a number of hours (keep the braces as they are)
 #, machine
 	Download no more than {mb} MBytes\nevery {hours} hours	Nicht mehr als {mb} MByte herunterladen\nalle {hours} Stunden
-#. button in gallerydlg.rs; button in the Add torrent window; button in the Download video window
+#. button in gallerydlg.rs; button in the Add torrent window; text in the Download video window
 #, machine
 	Download Now	Jetzt herunterladen
 #. window title in the Options window
@@ -1850,7 +1862,7 @@
 #. Helpers: a newer version of a helper is being downloaded; {percent} = how far, a number
 #, machine
 	Downloading the update... {percent}%	Update wird heruntergeladen... {percent}%
-#. text in the download list; text in the Options window
+#. text in the download list; text in the Options window; text in phone.rs
 #. tab title: download settings
 #, machine
 	Downloads	Downloads
@@ -2019,6 +2031,7 @@
 #, machine
 	Eritrea	Eritrea
 #. text in a dialog box; item in the Categories tree in the download list; value in a column's filter list in the download list; text in the download list (sizes, speeds, status); text in a download's progress window; text in remote.rs
+#. in Download File Info, where the size goes: the address didn't answer
 #. a download's status (state it is in, not a command)
 #. a download's status (state it is in, not a command): it failed
 #, machine
@@ -2251,7 +2264,7 @@
 #. the trailing ... means it opens a window: keep it
 #, machine
 	Files...	Dateien...
-#. button in the Find window
+#. button in the Find window; text in phone.rs
 #. verb: button that starts the search
 #, machine
 	Find	Suchen
@@ -2597,7 +2610,7 @@
 #. a country's name (where a download's server is)
 #, machine
 	Heard Island and McDonald Islands	Heard- und McDonaldinseln
-#. button in the Options window
+#. button in the Options window; text in phone.rs
 #. noun: button that opens the help
 #, machine
 	Help	Hilfe
@@ -2605,7 +2618,7 @@
 #. window title: where MDM takes its helper programs (yt-dlp, ffmpeg, gallery-dl) from
 #, machine
 	Helpers	Helfer
-#. text in errors.rs; button in gallerydlg.rs; button in the Download video window
+#. text in errors.rs; button in gallerydlg.rs; text in the Download video window
 #. button in Download video: where MDM takes yt-dlp and ffmpeg from
 #. the trailing ... means it opens a window: keep it
 #, machine
@@ -2995,7 +3008,7 @@
 #. a country's name (where a download's server is)
 #, machine
 	Kyrgyzstan	Kirgisistan
-#. text in langpick.rs; text in setup.rs
+#. text in langpick.rs; text in phone.rs; text in setup.rs
 #. window title (the interface language)
 #, machine
 	Language	Sprache
@@ -3158,7 +3171,7 @@
 #. Options → Archives → Link grabber check box (IDM's Download all links looks every link up)
 #, machine
 	Look links up when they arrive (name, size, online)	Links beim Eintreffen nachschlagen (Name, Größe, online)
-#. text in the Add torrent window; button in the Download video window
+#. text in the Add torrent window; text in the Download video window
 #, machine
 	Look up	Suchen
 #. text in the Options window
@@ -3482,7 +3495,8 @@
 #. crash report window heading: MDM crashed and is gone
 #, machine
 	Mister Download Manager closed unexpectedly	Mister Download Manager wurde unerwartet geschlossen
-#. window title in the Options window
+#. text in the Options window
+#. window title: the Options window
 #, machine
 	Mister Download Manager Configuration	Mister Download Manager-Konfiguration
 #. text in crashui.rs
@@ -3720,6 +3734,10 @@
 #. text in errors.rs
 #, machine
 	network error	Netzwerkfehler
+#. text in the Add torrent window
+#. Own trackers: under the box
+#, machine
+	Never added to private torrents. Existing torrents stay as they are.	Wird niemals zu privaten Torrents hinzugefügt. Bestehende Torrents bleiben unverändert.
 #. text in the Options window
 #, machine
 	Never show it on these sites:	Nie auf diesen Websites anzeigen:
@@ -4018,7 +4036,7 @@
 #. Link grabber, a link's status: a web page sent it (Click'n'Load), so it isn't looked up (name, size, online) before it is added
 #, machine
 	Not looked up	Nicht nachgeschlagen
-#. text in cnl.rs
+#. text in cnl.rs; button in softgl.rs
 #. button in the Click'n'Load window: refuse these links, ask again next time
 #, machine
 	Not now	Nicht jetzt
@@ -4107,7 +4125,7 @@
 #. Link grabber, a link's status: the server hasn't the file; {status} is the HTTP code (404)
 #, machine
 	Offline ({status})	Offline ({status})
-#. button in the Batch download window; button in categories.rs; text in the Checksum window; button in a dialog box; text in extracting archives (a download's log, the Archive password window); text in the Help menu's windows (About, updates, shortcuts, Tell a friend); button in the Help menu's windows (About, updates, shortcuts, Tell a friend); button in langpick.rs; button in the Options window; button in a download's Properties window; button in the Scheduler window; button in the Add torrent window; text in zippreview.rs
+#. button in the Batch download window; button in categories.rs; text in the Checksum window; text in a dialog box; button in a dialog box; text in extracting archives (a download's log, the Archive password window); text in the Help menu's windows (About, updates, shortcuts, Tell a friend); button in the Help menu's windows (About, updates, shortcuts, Tell a friend); button in langpick.rs; button in the Options window; button in a download's Properties window; button in the Scheduler window; button in softgl.rs; button in the Add torrent window; text in zippreview.rs
 #, machine
 	OK	OK
 #. text in countries.rs
@@ -4207,9 +4225,10 @@
 #. verb: opens the file
 #, machine
 	Open	Öffnen
-#. button in crashui.rs; button in a dialog box; text in a dialog box; button in torrentfiles.rs
+#. button in crashui.rs; button in a dialog box; text in a dialog box; text in a download's progress window; button in torrentfiles.rs
 #. crash report window button: show the report's file in its folder
 #. title of the message when the folder of a downloaded file can't be shown
+#. button that opens the folder the download is saved in
 #. button that opens the torrent's containing folder in the file manager
 #, machine
 	Open folder	Ordner öffnen
@@ -4261,7 +4280,7 @@
 #. the trailing ... means it opens a window: keep it
 #, machine
 	Open with...	Öffnen mit...
-#. message or event log entry in the main window; text in the tray icon's menu
+#. message or event log entry in the main window; text in phone.rs; text in the tray icon's menu
 #. plural noun: opens the Options window (settings)
 #, machine
 	Options	Optionen
@@ -4280,6 +4299,15 @@
 #. text in the Options window
 #, machine
 	Other	Andere
+#. text in the Add torrent window
+#. Own trackers window title
+#, machine
+	Own trackers	Eigene Tracker
+#. button in the Add torrent window
+#. Torrent settings: button opening the Own trackers window
+#. the trailing ... means it opens a window: keep it
+#, machine
+	Own trackers...	Eigene Tracker...
 #. text in the Link grabber window
 #. Link grabber: the box that edits the selected package
 #, machine
@@ -4557,7 +4585,7 @@
 #. remote control page (on a phone): a download's state: added, waiting to start
 #, machine
 	Queued	In Warteschlange
-#. item in the Categories tree in the main window; text in the Scheduler window
+#. item in the Categories tree in the main window; text in phone.rs; text in the Scheduler window
 #. plural noun: the download queues
 #, machine
 	Queues	Warteschlangen
@@ -4828,8 +4856,10 @@
 #. {category} = a category name such as "Music" (keep the braces as they are)
 #, machine
 	Save every download in "{category}" category's folder	Jeden Download im Ordner der Kategorie „{category}“ speichern
-#. text in gallerydlg.rs; text in the Options window; text in the Add torrent window; text in the Download video window
+#. text in a dialog box; text in gallerydlg.rs; text in the Options window; text in phone.rs; text in the Add torrent window; text in the Download video window
+#. the phone's Add a link sheet: where the file is saved
 #. tab title: where downloads are saved
+#. the phone's Settings page: the folder downloads are saved to
 #, machine
 	Save to	Speichern in
 #. group box title in the Options window
@@ -4882,7 +4912,7 @@
 #. the preview pane when no download is selected, under its title
 #, machine
 	Select a download to see its picture and details here.	Wählen Sie einen Download aus, um dessen Bild und Details hier anzuzeigen.
-#. button in playlistdlg.rs; button in the Add torrent window; text in torrentfiles.rs; text in zippreview.rs
+#. text in phone.rs; button in playlistdlg.rs; button in the Add torrent window; text in torrentfiles.rs; text in zippreview.rs
 #. button in Download video for a playlist: tick every video
 #, machine
 	Select all	Alle auswählen
@@ -6318,6 +6348,7 @@
 #. why "Embed chapters" is greyed: ffmpeg (a helper program) is not installed
 #. why "Split into chapters" is greyed: ffmpeg (a helper program) is not installed
 #. why Part is greyed in Download video: ffmpeg (a helper program) is not installed
+#. why the thumbnail-as-cover checkbox is greyed: ffmpeg (a helper program) is not installed
 #. why "Put them into the video" is greyed: ffmpeg (a helper program) is not installed
 #, machine
 	This needs ffmpeg	Dazu wird ffmpeg benötigt
@@ -6484,15 +6515,17 @@
 #. title of the separate window listing a torrent's files
 #, machine
 	Torrent files	Torrent-Dateien
-#. message or event log entry in the main window; window title in the Add torrent window
+#. message or event log entry in the main window; text in phone.rs; window title in the Add torrent window
+#. the phone's Settings page: opens the torrents' settings
 #, machine
 	Torrent settings	Torrent-Einstellungen
 #. text in torrent downloads
 #. an error: Torrent settings ask for the proxy, and Options → Proxy / Socks has no SOCKS5 one
 #, machine
 	Torrent settings say to use the proxy, but Proxy / Socks has no SOCKS5 proxy	Die Torrent-Einstellungen fordern die Verwendung des Proxys, aber „Proxy / Socks“ hat keinen SOCKS5-Proxy
-#. text in the download list (sizes, speeds, status)
+#. text in the download list (sizes, speeds, status); text in phone.rs
 #. category name: torrent downloads (BitTorrent)
+#. the phone's Settings page: the group of the torrents' settings
 #, machine
 	Torrents	Torrents
 #. text in torrent downloads
@@ -6517,7 +6550,8 @@
 #. {name} = a file name (keep the braces as they are)
 #, machine
 	Trackers to add to {name}, one address a line:	Tracker, die zu {name} hinzugefügt werden sollen, eine Adresse pro Zeile:
-#. text in a download's progress window
+#. text in phone.rs; text in a download's progress window
+#. the phone's summary card: over the speed of every running download together
 #, machine
 	Transfer rate	Übertragungsrate
 #. text in countries.rs
@@ -7184,6 +7218,10 @@
 #. {version} = a version number (keep the braces as they are)
 #, machine
 	Your own program: {path} ({version})	Eigenes Programm: {path} ({version})
+#. text in the Add torrent window
+#. Own trackers: above the multi-line box
+#, machine
+	Your own trackers for new public torrents, one address a line:	Ihre eigenen Tracker für neue öffentliche Torrents, eine Adresse pro Zeile:
 #. text in helpers.rs
 #. Video helpers: {path} = the system's yt-dlp, ffmpeg or gallery-dl
 #, machine
@@ -7309,7 +7347,8 @@
 #. Options → Remote → Pair a device: done; {device} = the name it was given
 #, machine
 	{device} is paired. It can control MDM now.	{device} ist gekoppelt. Es kann MDM jetzt steuern.
-#. text in remote.rs; text in traypanel.rs
+#. text in phone.rs; text in remote.rs; text in traypanel.rs
+#. how much of a download (or of several) is in: "5.6 GB of 10.7 GB"
 #. remote control page (on a phone): progress; {done} and {size} are sizes ("1.2 MB of 7.5 MB")
 #. {size} = a file size such as "4.2 MB" (keep the braces as they are)
 #, machine
@@ -9301,7 +9340,7 @@ menu	OpenGL's first frame didn't show within 10 seconds	Der erste Frame von Open
 #. View → Draw with: a greyed note; why MDM no longer draws with OpenGL: MDM crashed or was closed while starting with it
 #, machine
 menu	OpenGL's last start ended before its first frame	Der letzte Start von OpenGL endete vor dem ersten Frame
-#. menu command in the main window
+#. menu command in the main window; menu command in a download's progress window
 #. what double-clicking a download does — noun: show its properties
 #. noun: opens the download's Properties window
 #. noun: opens the category's properties
@@ -9507,7 +9546,7 @@ toolbar	Add Torrent	Torrent hinzufügen
 #. toolbar button in the main window
 #, machine
 toolbar	Add URL	URL hinzufügen
-#. toolbar button in the main window
+#. toolbar button in the main window; toolbar button in phone.rs
 #. verb: delete the selected downloads
 #, machine
 toolbar	Delete	Löschen
@@ -9522,25 +9561,25 @@ toolbar	Options	Optionen
 #. toolbar toggle button: shows or hides the preview pane (the selected download's picture and details)
 #, machine
 toolbar	Preview	Vorschau
-#. toolbar button in the main window
+#. toolbar button in the main window; toolbar button in phone.rs
 #. verb: continue the selected downloads
 #, machine
 toolbar	Resume	Fortsetzen
-#. toolbar button in the main window
+#. toolbar button in the main window; toolbar button in phone.rs
 #. noun: the tool that starts and stops queues on time
 #, machine
 toolbar	Scheduler	Zeitplaner
-#. toolbar button in the main window
+#. toolbar button in the main window; toolbar button in phone.rs
 #, machine
 toolbar	Start Queue	Warteschlange starten
-#. toolbar button in the main window
+#. toolbar button in the main window; toolbar button in phone.rs
 #. verb: stop the selected downloads
 #, machine
 toolbar	Stop	Stoppen
 #. toolbar button in the main window
 #, machine
 toolbar	Stop All	Alle anhalten
-#. toolbar button in the main window
+#. toolbar button in the main window; toolbar button in phone.rs
 #, machine
 toolbar	Stop Queue	Warteschlange anhalten
 #. unit after a number in the download list (sizes, speeds, status)
@@ -9563,3 +9602,61 @@ unit	{n} MB	{n} MB
 #. {n} = a number (keep the braces as they are)
 #, machine
 unit	{n} MB/sec	{n} MB/s
+#, machine
+@plural	{n} paused|{n} paused	{n} pausiert|{n} pausiert
+#, machine
+	about {time} left	noch etwa {time}
+#, machine
+	Add a link	Link hinzufügen
+#, machine
+	Add link	Link hinzufügen
+#, machine
+	All options	Alle Optionen
+#, machine
+	Connections per download	Verbindungen pro Download
+#, machine
+	Copy the address	Adresse kopieren
+#, machine
+	Look	Aussehen
+#, machine
+	More options	Weitere Optionen
+#, machine
+	Open the folder of {name}	Ordner von {name} öffnen
+#, machine
+	Paste	Einfügen
+#, machine
+	Pause all	Alle anhalten
+#, machine
+	Pause {name}	{name} anhalten
+#, machine
+	Rename the file	Datei umbenennen
+#, machine
+	Resume {name}	{name} fortsetzen
+#, machine
+	Save as	Speichern unter
+#, machine
+	Search downloads	Downloads durchsuchen
+#, machine
+	Settings	Einstellungen
+#, machine
+	Speed limiter	Geschwindigkeitsbegrenzer
+#, machine
+	Start download	Download starten
+#, machine
+	The browser is coming soon	Der Browser kommt bald
+#, machine
+	Until then, share a link from any browser to Mister Download Manager, or copy it and tap Add link.	Bis dahin teilen Sie einen Link aus einem beliebigen Browser mit Mister Download Manager, oder kopieren Sie ihn und tippen Sie auf Link hinzufügen.
+#, machine
+	Version {version}	Version {version}
+#, machine
+	View	Ansicht
+#, machine
+	{theme} · follows the phone's light or dark	{theme} · folgt dem hellen oder dunklen Modus des Telefons
+#, machine
+@plural	{n} choice|{n} choices	{n} Auswahl|{n} Auswahlmöglichkeiten
+#, machine
+	Audio only	Nur Audio
+#, machine
+	Download {choice} · {size}	{choice} herunterladen · {size}
+#, machine
+	{fps} fps	{fps} fps

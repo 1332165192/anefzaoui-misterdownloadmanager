@@ -39,6 +39,10 @@ permissions:
 
 env:
   CARGO_TERM_COLOR: always
+  # No incremental build: every run starts on a fresh runner, so its files only made the cached
+  # `target` bigger (with the other caches, past GitHub's 10 GB a repository, which evicted the
+  # Android jobs' Gradle cache and sent them to Maven Central, which answered 429 at times).
+  CARGO_INCREMENTAL: "0"
 
 jobs:
   rust:
@@ -85,7 +89,10 @@ jobs:
         if: matrix.target
         run: rustup target add ${{ matrix.target }}
 
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      # Restored everywhere, saved from main only (the step after the tests): a pull request's
+      # own copy (up to 6 GB on Windows) counted against the repository's 10 GB as well.
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        id: cargo-cache
         with:
           path: |
             ~/.cargo/registry
@@ -142,6 +149,15 @@ jobs:
 
       - name: Tests
         run: cargo test --workspace ${{ env.TARGET_ARGS }}
+
+      - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: github.event_name != 'pull_request' && steps.cargo-cache.outputs.cache-hit != 'true'
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: ${{ runner.os }}-${{ runner.arch }}${{ matrix.target }}-cargo-${{ hashFiles('Cargo.lock') }}
 
       # Safari's extension (macOS): its native half relays to the helper from inside the
       # sandbox Safari makes it run in. Safari itself isn't needed.

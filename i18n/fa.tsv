@@ -170,6 +170,11 @@
 #, machine
 @plural	{n} tracker added|{n} trackers added	{n} ردیاب اضافه شد|{n} ردیاب اضافه شدند
 #. count in the main window
+#. event log entry: user's own trackers (Torrent settings) were added to a new torrent
+#. {n} = a number (keep the braces as they are)
+#, machine
+@plural	{n} tracker added from Torrent settings|{n} trackers added from Torrent settings	{n} ردیاب از تنظیمات تورنت اضافه شد|{n} ردیاب از تنظیمات تورنت اضافه شدند
+#. count in the main window
 #. event log entry: trackers from the public tracker list (Torrent settings) were added to a torrent
 #. {n} = a number (keep the braces as they are)
 #, machine
@@ -341,6 +346,9 @@
 #. message or event log entry in the main window
 #, machine
 	A private torrent: the public tracker list isn't added	تورنت خصوصی است؛ فهرست ردیاب‌های عمومی اضافه نمی‌شود
+#. message or event log entry in the main window
+#, machine
+	A private torrent: your own trackers aren't added	یک تورنت خصوصی: ردیاب‌های شما اضافه نمی‌شوند
 #. text in the Options window
 #. Options → Sites Logins → Cookies for video sites: the tooltip of the profile box
 #, machine
@@ -3694,6 +3702,10 @@
 #. text in errors.rs
 #, machine
 	network error	خطای شبکه
+#. text in the Add torrent window
+#. Own trackers: under the box
+#, machine
+	Never added to private torrents. Existing torrents stay as they are.	هرگز به تورنت‌های خصوصی اضافه نمی‌شوند. تورنت‌های موجود همان‌طور که هستند باقی می‌مانند.
 #. text in the Options window
 #, machine
 	Never show it on these sites:	هرگز در این سایت‌ها نمایش داده نشود:
@@ -4249,6 +4261,15 @@
 #. text in the Options window
 #, machine
 	Other	سایر
+#. text in the Add torrent window
+#. Own trackers window title
+#, machine
+	Own trackers	ردیاب‌های شما
+#. button in the Add torrent window
+#. Torrent settings: button opening the Own trackers window
+#. the trailing ... means it opens a window: keep it
+#, machine
+	Own trackers...	ردیاب‌های شما...
 #. text in the Link grabber window
 #. Link grabber: the box that edits the selected package
 #, machine
@@ -7136,6 +7157,10 @@
 #. {version} = a version number (keep the braces as they are)
 #, machine
 	Your own program: {path} ({version})	برنامه شما: {path} ({version})
+#. text in the Add torrent window
+#. Own trackers: above the multi-line box
+#, machine
+	Your own trackers for new public torrents, one address a line:	ردیاب‌های شما برای تورنت‌های عمومی جدید، هر آدرس در یک خط:
 #. text in helpers.rs
 #. Video helpers: {path} = the system's yt-dlp, ffmpeg or gallery-dl
 #, machine

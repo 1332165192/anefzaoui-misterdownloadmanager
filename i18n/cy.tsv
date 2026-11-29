@@ -172,6 +172,11 @@
 #, machine
 @plural	{n} tracker added|{n} trackers added	{n} traciwr wedi'i ychwanegu|{n} traciwr wedi'i ychwanegu|{n} traciwr wedi'i ychwanegu|{n} traciwr wedi'i ychwanegu|{n} traciwr wedi'i ychwanegu|{n} traciwr wedi'i ychwanegu
 #. count in the main window
+#. event log entry: user's own trackers (Torrent settings) were added to a new torrent
+#. {n} = a number (keep the braces as they are)
+#, machine
+@plural	{n} tracker added from Torrent settings|{n} trackers added from Torrent settings	Ychwanegwyd {n} o dracwyr o osodiadau Torrent|Ychwanegwyd {n} traciwr o osodiadau Torrent|Ychwanegwyd {n} o dracwyr o osodiadau Torrent|Ychwanegwyd {n} o dracwyr o osodiadau Torrent|Ychwanegwyd {n} o dracwyr o osodiadau Torrent|Ychwanegwyd {n} o dracwyr o osodiadau Torrent
+#. count in the main window
 #. event log entry: trackers from the public tracker list (Torrent settings) were added to a torrent
 #. {n} = a number (keep the braces as they are)
 #, machine
@@ -345,6 +350,9 @@
 #. message or event log entry in the main window
 #, machine
 	A private torrent: the public tracker list isn't added	Cofnod preifat: nid yw'r rhestr dracwyr cyhoeddus wedi'i hychwanegu
+#. message or event log entry in the main window
+#, machine
+	A private torrent: your own trackers aren't added	Torrent preifat: ni ychwanegir eich tracwyr eich hun
 #. text in the Options window
 #. Options → Sites Logins → Cookies for video sites: the tooltip of the profile box
 #, machine
@@ -3722,6 +3730,10 @@
 #. text in errors.rs
 #, machine
 	network error	gwall rhwydwaith
+#. text in the Add torrent window
+#. Own trackers: under the box
+#, machine
+	Never added to private torrents. Existing torrents stay as they are.	Ni chânt eu hychwanegu at torrentau preifat byth. Mae torrentau presennol yn aros fel y maent.
 #. text in the Options window
 #, machine
 	Never show it on these sites:	Peidiwch byth â'i ddangos ar y safleoedd hyn:
@@ -4282,6 +4294,15 @@
 #. text in the Options window
 #, machine
 	Other	Arall
+#. text in the Add torrent window
+#. Own trackers window title
+#, machine
+	Own trackers	Tracwyr eich hun
+#. button in the Add torrent window
+#. Torrent settings: button opening the Own trackers window
+#. the trailing ... means it opens a window: keep it
+#, machine
+	Own trackers...	Tracwyr eich hun...
 #. text in the Link grabber window
 #. Link grabber: the box that edits the selected package
 #, machine
@@ -7190,6 +7211,10 @@
 #. {version} = a version number (keep the braces as they are)
 #, machine
 	Your own program: {path} ({version})	Eich rhaglen eich hun: {path} ({version})
+#. text in the Add torrent window
+#. Own trackers: above the multi-line box
+#, machine
+	Your own trackers for new public torrents, one address a line:	Eich tracwyr eich hun ar gyfer torrentau cyhoeddus newydd, un cyfeiriad bob llinell:
 #. text in helpers.rs
 #. Video helpers: {path} = the system's yt-dlp, ffmpeg or gallery-dl
 #, machine

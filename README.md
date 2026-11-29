@@ -194,6 +194,12 @@ help make them as solid as the Windows and Linux versions.
 | `...-macos-arm64-experimental.dmg` | Mac with Apple Silicon (M1 or later). Open it and drag MDM to Applications. The first time, right-click the app and choose **Open**. |
 | `...-macos-x86_64-experimental.dmg` | Mac with an Intel processor, the same way. |
 
+### On Android: a preview, built from source
+
+MDM runs on Android phones too, with its own interface laid out for a finger, downloads that go
+on in the background with their notifications, and links shared to it from other apps. It isn't
+in the releases yet: to try it now, build it from source ([android/README.md](android/README.md)).
+
 ## 🌍 In your language
 
 Every language Windows 11 offers, **87 in all**. MDM asks on its first start, and you can change
@@ -338,7 +344,7 @@ right-to-left window.
   right-click menu's **Download all links** brings the page's pictures too, hidden until you ask.
 - **Downloads videos** from web pages (a button appears over the video, on many pages before it plays; playlists,
   subtitles, the sound alone), **image galleries** with gallery-dl, and **torrents and magnet links**
-  (sequential order, RSS feeds, sharing limits, an optional public tracker list for more peers).
+  (sequential order, RSS feeds, sharing limits, your own trackers and an optional public tracker list for more peers).
 - **Many links at once**: the Link grabber sorts them into packages and extracts the archives
   (zip, 7z, rar) when they're in. Give it an **FTP folder or a web server's "Index of" page** and it
   lists every file in it and its subfolders, keeping the folder tree when they download; paste a

@@ -172,6 +172,11 @@
 #, machine
 @plural	{n} tracker added|{n} trackers added	{n} tracker toegevoegd|{n} trackers toegevoegd
 #. count in the main window
+#. event log entry: user's own trackers (Torrent settings) were added to a new torrent
+#. {n} = a number (keep the braces as they are)
+#, machine
+@plural	{n} tracker added from Torrent settings|{n} trackers added from Torrent settings	{n} tracker toegevoegd vanuit Torrent-instellingen|{n} trackers toegevoegd vanuit Torrent-instellingen
+#. count in the main window
 #. event log entry: trackers from the public tracker list (Torrent settings) were added to a torrent
 #. {n} = a number (keep the braces as they are)
 #, machine
@@ -345,6 +350,9 @@
 #. message or event log entry in the main window
 #, machine
 	A private torrent: the public tracker list isn't added	Een privé-torrent: de openbare trackerlijst wordt niet toegevoegd
+#. message or event log entry in the main window
+#, machine
+	A private torrent: your own trackers aren't added	Een privé-torrent: uw eigen trackers worden niet toegevoegd
 #. text in the Options window
 #. Options → Sites Logins → Cookies for video sites: the tooltip of the profile box
 #, machine
@@ -3722,6 +3730,10 @@
 #. text in errors.rs
 #, machine
 	network error	netwerkfout
+#. text in the Add torrent window
+#. Own trackers: under the box
+#, machine
+	Never added to private torrents. Existing torrents stay as they are.	Wordt nooit toegevoegd aan privé-torrents. Bestaande torrents blijven zoals ze zijn.
 #. text in the Options window
 #, machine
 	Never show it on these sites:	Nooit weergeven op deze sites:
@@ -4282,6 +4294,15 @@
 #. text in the Options window
 #, machine
 	Other	Overig
+#. text in the Add torrent window
+#. Own trackers window title
+#, machine
+	Own trackers	Eigen trackers
+#. button in the Add torrent window
+#. Torrent settings: button opening the Own trackers window
+#. the trailing ... means it opens a window: keep it
+#, machine
+	Own trackers...	Eigen trackers...
 #. text in the Link grabber window
 #. Link grabber: the box that edits the selected package
 #, machine
@@ -7190,6 +7211,10 @@
 #. {version} = a version number (keep the braces as they are)
 #, machine
 	Your own program: {path} ({version})	Uw eigen programma: {path} ({version})
+#. text in the Add torrent window
+#. Own trackers: above the multi-line box
+#, machine
+	Your own trackers for new public torrents, one address a line:	Uw eigen trackers voor nieuwe openbare torrents, één adres per regel:
 #. text in helpers.rs
 #. Video helpers: {path} = the system's yt-dlp, ffmpeg or gallery-dl
 #, machine

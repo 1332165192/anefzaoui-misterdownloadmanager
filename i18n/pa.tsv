@@ -172,6 +172,11 @@
 #, machine
 @plural	{n} tracker added|{n} trackers added	{n} ਟਰੈਕਰ ਜੋੜਿਆ ਗਿਆ|{n} ਟਰੈਕਰ ਜੋੜੇ ਗਏ
 #. count in the main window
+#. event log entry: user's own trackers (Torrent settings) were added to a new torrent
+#. {n} = a number (keep the braces as they are)
+#, machine
+@plural	{n} tracker added from Torrent settings|{n} trackers added from Torrent settings	ਟੋਰੈਂਟ ਸੈਟਿੰਗਾਂ ਤੋਂ {n} ਟਰੈਕਰ ਜੋੜਿਆ ਗਿਆ|ਟੋਰੈਂਟ ਸੈਟਿੰਗਾਂ ਤੋਂ {n} ਟਰੈਕਰ ਜੋੜੇ ਗਏ
+#. count in the main window
 #. event log entry: trackers from the public tracker list (Torrent settings) were added to a torrent
 #. {n} = a number (keep the braces as they are)
 #, machine
@@ -345,6 +350,9 @@
 #. message or event log entry in the main window
 #, machine
 	A private torrent: the public tracker list isn't added	ਇੱਕ ਨਿੱਜੀ ਟੋਰੈਂਟ: ਸਰਵਜਨਕ ਟਰੈਕਰ ਸੂਚੀ ਨਹੀਂ ਜੋੜੀ ਗਈ
+#. message or event log entry in the main window
+#, machine
+	A private torrent: your own trackers aren't added	ਇੱਕ ਪ੍ਰਾਈਵੇਟ ਟੋਰੈਂਟ: ਤੁਹਾਡੇ ਆਪਣੇ ਟਰੈਕਰ ਨਹੀਂ ਜੋੜੇ ਗਏ
 #. text in the Options window
 #. Options → Sites Logins → Cookies for video sites: the tooltip of the profile box
 #, machine
@@ -3722,6 +3730,10 @@
 #. text in errors.rs
 #, machine
 	network error	ਨੈੱਟਵਰਕ ਗਲਤੀ
+#. text in the Add torrent window
+#. Own trackers: under the box
+#, machine
+	Never added to private torrents. Existing torrents stay as they are.	ਪ੍ਰਾਈਵੇਟ ਟੋਰੈਂਟਾਂ ਵਿੱਚ ਕਦੇ ਨਹੀਂ ਜੋੜਿਆ ਜਾਂਦਾ। ਮੌਜੂਦਾ ਟੋਰੈਂਟ ਜਿਵੇਂ ਹਨ, ਉਵੇਂ ਹੀ ਰਹਿੰਦੇ ਹਨ।
 #. text in the Options window
 #, machine
 	Never show it on these sites:	ਇਹਨਾਂ ਸਾਈਟਾਂ 'ਤੇ ਕਦੇ ਨਾ ਦਿਖਾਓ:
@@ -4282,6 +4294,15 @@
 #. text in the Options window
 #, machine
 	Other	ਹੋਰ
+#. text in the Add torrent window
+#. Own trackers window title
+#, machine
+	Own trackers	ਆਪਣੇ ਟਰੈਕਰ
+#. button in the Add torrent window
+#. Torrent settings: button opening the Own trackers window
+#. the trailing ... means it opens a window: keep it
+#, machine
+	Own trackers...	ਆਪਣੇ ਟਰੈਕਰ...
 #. text in the Link grabber window
 #. Link grabber: the box that edits the selected package
 #, machine
@@ -7190,6 +7211,10 @@
 #. {version} = a version number (keep the braces as they are)
 #, machine
 	Your own program: {path} ({version})	ਤੁਹਾਡਾ ਆਪਣਾ ਪ੍ਰੋਗਰਾਮ: {path} ({version})
+#. text in the Add torrent window
+#. Own trackers: above the multi-line box
+#, machine
+	Your own trackers for new public torrents, one address a line:	ਨਵੇਂ ਜਨਤਕ ਟੋਰੈਂਟਾਂ ਲਈ ਤੁਹਾਡੇ ਆਪਣੇ ਟਰੈਕਰ, ਇੱਕ ਲਾਈਨ ਵਿੱਚ ਇੱਕ ਪਤਾ:
 #. text in helpers.rs
 #. Video helpers: {path} = the system's yt-dlp, ffmpeg or gallery-dl
 #, machine

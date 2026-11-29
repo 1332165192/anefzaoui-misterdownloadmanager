@@ -2357,6 +2357,43 @@ pub fn test_device_lost() {
     gpu::lose_device();
 }
 
+/// Is a panic (`message` at `location`) wgpu's own on a lost device? wgpu-core unwraps some of
+/// the driver's results rather than tell the device-lost callback ([`gpu::watch_device`]):
+/// #2128's Radeon lost its Direct3D 12 device (`CreateCommandList` failed with
+/// DXGI_ERROR_DEVICE_REMOVED) as egui uploaded a texture, and `PendingWrites::activate`
+/// panicked with "called `Result::unwrap()` on an `Err` value: Lost" at
+/// `wgpu-core-30.0.1\src\device\queue.rs`. Only from wgpu's own code; `testing`
+/// (`/show crash-test:wgpu-lost`): MDM's own test panic with that message counts too.
+pub fn wgpu_lost_panic(message: &str, location: &str, testing: bool) -> bool {
+    // `DeviceError::Lost` debug-printed by an `unwrap`, or shown ("Parent device is lost",
+    // wgpu-hal's "Device is lost") by an `expect` or a panic of its own.
+    let lost = message.ends_with("`Err` value: Lost")
+        || message.to_ascii_lowercase().contains("device is lost");
+    let in_wgpu = location
+        .split(['/', '\\'])
+        .any(|part| part.starts_with("wgpu-core") || part.starts_with("wgpu-hal"));
+    lost && (in_wgpu || testing)
+}
+
+/// A panic is wgpu's own on a lost device ([`wgpu_lost_panic`]), in a session drawn with the
+/// system's API: handled as the device-lost callback handles a loss (noted; the second within 10
+/// minutes remembered as the card failing, so the next start draws with OpenGL), and MDM starts
+/// again instead of a crash report: this copy ends here. Otherwise it returns, and the panic is
+/// reported as any other.
+pub fn lost_panic(message: &str, location: &str) {
+    #[cfg(gpu)]
+    {
+        let testing = crate::offscreen() && crate::crash::testing();
+        let drew_gpu = ACTIVE.get().is_some_and(|&a| Some(a) == GPU);
+        if drew_gpu && wgpu_lost_panic(message, location, testing) {
+            gpu::lost(&format!(
+                "the graphics card was lost: wgpu panicked ({message} at {location})"
+            ));
+        }
+    }
+    let _ = (message, location);
+}
+
 /// eframe's wgpu set up for the system's API only: Direct3D 12, Vulkan or Metal.
 #[cfg(gpu)]
 mod gpu {
@@ -2432,26 +2469,34 @@ mod gpu {
             if reason != wgpu::DeviceLostReason::Unknown && !testing {
                 return;
             }
-            let why = format!("the graphics card was lost ({reason:?}: {message})");
-            let now = SystemTime::now()
-                .duration_since(SystemTime::UNIX_EPOCH)
-                .map_or(0, |d| d.as_secs());
-            let last = super::losses()[0];
-            if super::lost_again(last, now) {
-                // The card's, or its software renderer's when that is what drew.
-                let way = if super::software() {
-                    Way::Software
-                } else {
-                    Way::Card
-                };
-                let details = format!("{why}, twice within 10 minutes");
-                remember_failure(way, Why::LostTwice, &details);
-            } else if let Some(f) = file(GPU_LOST) {
-                let _ = std::fs::write(f, now.to_string());
-            }
-            start_again(&why);
+            lost(&format!(
+                "the graphics card was lost ({reason:?}: {message})"
+            ));
         });
         let _ = DEVICE.set(device.clone());
+    }
+
+    /// The device is lost (`why`, for the log): noted, or, the second time within 10 minutes,
+    /// remembered as the card (or its software renderer) failing here; then MDM starts again
+    /// (this copy ends), drawing as the markers now say.
+    pub fn lost(why: &str) {
+        let now = SystemTime::now()
+            .duration_since(SystemTime::UNIX_EPOCH)
+            .map_or(0, |d| d.as_secs());
+        let last = super::losses()[0];
+        if super::lost_again(last, now) {
+            // The card's, or its software renderer's when that is what drew.
+            let way = if super::software() {
+                Way::Software
+            } else {
+                Way::Card
+            };
+            let details = format!("{why}, twice within 10 minutes");
+            remember_failure(way, Why::LostTwice, &details);
+        } else if let Some(f) = file(GPU_LOST) {
+            let _ = std::fs::write(f, now.to_string());
+        }
+        start_again(why);
     }
 
     static DEVICE: std::sync::OnceLock<wgpu::Device> = std::sync::OnceLock::new();
@@ -2738,6 +2783,43 @@ mod tests {
         assert!(!lost_again(Some(now - 86_400), now));
         // A clock set back since: as just now.
         assert!(lost_again(Some(now + 30), now));
+    }
+
+    /// #2128: wgpu's own panic on a lost Direct3D 12 device is a lost card; a panic elsewhere,
+    /// or another of wgpu's, isn't.
+    #[test]
+    fn wgpus_panic_on_a_lost_device_is_a_lost_card() {
+        let unwrapped = "called `Result::unwrap()` on an `Err` value: Lost";
+        // As #2128's report has it (Windows), and as a Linux or macOS build's path would.
+        let windows = r"cargo\registry\src\index.crates.io-1949cf8c6b5b557f\wgpu-core-30.0.1\src\device\queue.rs:503:22";
+        let unix = "/home/me/.cargo/registry/src/index.crates.io-x/wgpu-hal-30.0.1/src/vulkan/device.rs:10:5";
+        assert!(wgpu_lost_panic(unwrapped, windows, false));
+        assert!(wgpu_lost_panic(unwrapped, unix, false));
+        assert!(wgpu_lost_panic("Parent device is lost", windows, false));
+        assert!(wgpu_lost_panic("Validation: Device is lost", unix, false));
+        // Another of wgpu's panics: a crash as any other.
+        let oom = "called `Result::unwrap()` on an `Err` value: OutOfMemory";
+        assert!(!wgpu_lost_panic(oom, windows, false));
+        // The same words from MDM's or egui's code: not wgpu's loss (unless testing).
+        let own = r"crates\app\src\crash.rs:900:21";
+        assert!(!wgpu_lost_panic(unwrapped, own, false));
+        assert!(!wgpu_lost_panic(
+            unwrapped,
+            "crates/egui-wgpu/src/winit.rs:914:9",
+            false
+        ));
+        assert!(wgpu_lost_panic(unwrapped, own, true));
+        assert!(!wgpu_lost_panic(
+            "crash test: a panic on purpose",
+            own,
+            true
+        ));
+        // A crate merely named like wgpu's isn't it.
+        assert!(!wgpu_lost_panic(
+            unwrapped,
+            "src/my-wgpu-core/lib.rs:1:1",
+            false
+        ));
     }
 
     #[test]
@@ -3118,11 +3200,32 @@ mod tests {
             "uxtheme.dll",
             "uxtheme.dll",
         ]);
+        // #2117: ATI Radeon HD 4600 (no Direct3D 12), an access violation inside atio6axx.dll
+        // as the frame was shown; the stack scan finds MDM's own frames below the driver's.
+        let radeon_hd = at(&[
+            "atio6axx.dll",
+            "?",
+            "atio6axx.dll",
+            "ntdll.dll",
+            "apphelp.dll",
+            "atio6axx.dll",
+            "KERNELBASE.dll",
+            "gdi32full.dll",
+            "opengl32.dll",
+            "atio6axx.dll",
+            mdm,
+            "atio6axx.dll",
+            "opengl32.dll",
+            "d3d11.dll",
+            "gdi32full.dll",
+            mdm,
+        ]);
         for (stack, driver) in [
             (d3d11.clone(), "d3d11.dll"),
             (at(&["D3D11.DLL"]), "D3D11.DLL"),
             (intel, "ig9icd64.dll"),
             (amd, "atio6axx.dll"),
+            (radeon_hd, "atio6axx.dll"),
             (at(&["nvoglv64.dll", "opengl32.dll", mdm]), "nvoglv64.dll"),
         ] {
             assert_eq!(gl_crash_frame(stack, None).as_deref(), Some(driver));

@@ -172,6 +172,11 @@
 #, machine
 @plural	{n} tracker added|{n} trackers added	Додаден е {n} тракер|Додадени се {n} тракери
 #. count in the main window
+#. event log entry: user's own trackers (Torrent settings) were added to a new torrent
+#. {n} = a number (keep the braces as they are)
+#, machine
+@plural	{n} tracker added from Torrent settings|{n} trackers added from Torrent settings	Додаден е {n} тракер од поставките за торент|Додадени се {n} тракери од поставките за торент
+#. count in the main window
 #. event log entry: trackers from the public tracker list (Torrent settings) were added to a torrent
 #. {n} = a number (keep the braces as they are)
 #, machine
@@ -345,6 +350,9 @@
 #. message or event log entry in the main window
 #, machine
 	A private torrent: the public tracker list isn't added	Приватен торент: јавната листа на тракери не е додадена
+#. message or event log entry in the main window
+#, machine
+	A private torrent: your own trackers aren't added	Приватен торент: вашите тракери не се додаваат
 #. text in the Options window
 #. Options → Sites Logins → Cookies for video sites: the tooltip of the profile box
 #, machine
@@ -3717,6 +3725,10 @@
 #. text in errors.rs
 #, machine
 	network error	мрежна грешка
+#. text in the Add torrent window
+#. Own trackers: under the box
+#, machine
+	Never added to private torrents. Existing torrents stay as they are.	Никогаш не се додаваат на приватни торенти. Постоечките торенти остануваат како што се.
 #. text in the Options window
 #, machine
 	Never show it on these sites:	Никогаш не го прикажувајте на овие сајтови:
@@ -4277,6 +4289,15 @@
 #. text in the Options window
 #, machine
 	Other	Друго
+#. text in the Add torrent window
+#. Own trackers window title
+#, machine
+	Own trackers	Сопствени тракери
+#. button in the Add torrent window
+#. Torrent settings: button opening the Own trackers window
+#. the trailing ... means it opens a window: keep it
+#, machine
+	Own trackers...	Сопствени тракери...
 #. text in the Link grabber window
 #. Link grabber: the box that edits the selected package
 #, machine
@@ -7185,6 +7206,10 @@
 #. {version} = a version number (keep the braces as they are)
 #, machine
 	Your own program: {path} ({version})	Ваша програма: {path} ({version})
+#. text in the Add torrent window
+#. Own trackers: above the multi-line box
+#, machine
+	Your own trackers for new public torrents, one address a line:	Ваши сопствени тракери за нови јавни торенти, една адреса по ред:
 #. text in helpers.rs
 #. Video helpers: {path} = the system's yt-dlp, ffmpeg or gallery-dl
 #, machine

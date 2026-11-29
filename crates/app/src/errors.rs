@@ -450,6 +450,10 @@ pub fn tools(e: &mdm_tools::Error) -> String {
         ),
         E::FfmpegList(why) => ffmpeg_list(why),
         E::MesaList(why) => mesa_list(why),
+        // i18n: error: the Google Play version of MDM downloads no helper program (yt-dlp, ffmpeg...); they come with the app and are updated with it
+        E::Frozen => {
+            t("this version's helpers come with the app and are updated with it").to_owned()
+        }
     }
 }
 
@@ -791,6 +795,11 @@ mod tests {
                 problem: P::Expired,
                 expired_since: Some("2021-05-25".into()),
                 self_signed: false,
+                issuer: None,
+                subject_cn: None,
+                san: Vec::new(),
+                not_before: None,
+                not_after: Some("2021-05-25".into()),
             })),
         }));
         assert!(expired.contains("2021-05-25"));
@@ -804,6 +813,11 @@ mod tests {
                 problem: P::Untrusted,
                 expired_since: None,
                 self_signed: true,
+                issuer: None,
+                subject_cn: None,
+                san: Vec::new(),
+                not_before: None,
+                not_after: None,
             })),
         }));
         assert!(self_signed.contains("self-signed"));

@@ -187,6 +187,15 @@ debug = "line-tables-only"
 # runs' spread; the time is the disk's). "s" keeps loops vectorised ("z" doesn't).
 opt-level = "s"
 
+# The Android app's CI build (.github/workflows/android.yml): optimised as a release is, without
+# its whole-program optimisation and debug info, so the emulator's test has its APKs in minutes.
+[profile.android-ci]
+inherits = "release"
+lto = false
+codegen-units = 16
+debug = false
+strip = true
+
 # Hashing is unusably slow unoptimised (a 3 MiB SHA-256 took seconds in debug tests): build
 # the checksum crates optimised in dev too.
 [profile.dev.package.sha2]

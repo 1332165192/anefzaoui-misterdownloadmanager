@@ -635,6 +635,30 @@ pub fn is_format_char(c: char) -> bool {
     )
 }
 
+/// Strip C0/C1 control characters and Unicode format/bidi characters, and cap the
+/// length at `max_chars`, appending an ellipsis (`…`) if shortened.
+pub fn clean_display_text(text: &str, max_chars: usize) -> String {
+    let mut out = String::new();
+    let mut count = 0;
+    let mut truncated = false;
+    for c in text.chars() {
+        if c.is_control() || is_format_char(c) {
+            continue;
+        }
+        if count < max_chars {
+            out.push(c);
+            count += 1;
+        } else {
+            truncated = true;
+            break;
+        }
+    }
+    if truncated {
+        out.push('…');
+    }
+    out
+}
+
 /// Longest file name [`sanitize`] makes, in the system's units ([`Limits`]): a name may have
 /// 255, the part file adds ".mdm.part" (9) and a duplicate may add " (NNN)" (6). The extension
 /// is kept.
@@ -2270,5 +2294,22 @@ mod tests {
         assert_eq!(single_file_name(r"..\..\"), None);
         assert_eq!(single_file_name(r"C:\folder\"), None);
         assert_eq!(single_file_name(".."), None);
+    }
+
+    #[test]
+    fn clean_display_text_strips_controls_and_bidi_and_caps() {
+        assert_eq!(
+            clean_display_text("evil\u{202E}domain\u{202A}.com\0", 100),
+            "evildomain.com"
+        );
+        assert_eq!(
+            clean_display_text("line\r\nbreak\t\u{001B}[31m", 100),
+            "linebreak[31m"
+        );
+        let long = "a".repeat(150);
+        let cleaned = clean_display_text(&long, 100);
+        assert_eq!(cleaned.chars().count(), 101);
+        assert!(cleaned.ends_with('…'));
+        assert_eq!(clean_display_text("short.com", 100), "short.com");
     }
 }
