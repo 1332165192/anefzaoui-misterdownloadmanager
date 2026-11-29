@@ -43,6 +43,7 @@
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation|density|fontScale|uiMode|locale|layoutDirection|mcc|mnc|touchscreen|colorMode|grammaticalGender|fontWeightAdjustment|assetsPaths"
             android:exported="true"
             android:launchMode="singleTask"
+            android:theme="@style/Theme.Mdm.Starting"
             android:windowSoftInputMode="adjustResize">
             <meta-data
                 android:name="android.app.lib_name"

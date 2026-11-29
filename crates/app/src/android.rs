@@ -132,6 +132,64 @@ pub trait Host: Send + Sync + 'static {
     /// Start the app again in a new process, this one ending (`Restart.kt`): its window's loop
     /// ended though nobody asked ([`run`]).
     fn restart(&self) {}
+    /// The interface's own asks of the activity: `haptic` (a light tick), `bars` with `dark`
+    /// or `light` (the status and navigation bars' icons drawn for a dark or a light page), and
+    /// `ready` (the first frame is drawn: the launch screen goes).
+    fn ui(&self, _what: &str, _arg: Option<&str>) {}
+}
+
+/// A light haptic tick (a switch, a long press, a primary action), as the phone's settings allow.
+pub fn haptic() {
+    if let Some(h) = host() {
+        h.ui("haptic", None);
+    }
+}
+
+/// The status and navigation bars' icons for a `dark` page or a light one, said when it changes.
+#[cfg_attr(not(target_os = "android"), allow(dead_code))]
+fn bars(dark: bool) {
+    static LAST: std::sync::atomic::AtomicU8 = std::sync::atomic::AtomicU8::new(2);
+    let v = u8::from(dark);
+    if LAST.swap(v, std::sync::atomic::Ordering::Relaxed) != v
+        && let Some(h) = host()
+    {
+        h.ui("bars", Some(if dark { "dark" } else { "light" }));
+    }
+}
+
+/// The first frames are drawn: the launch screen can go (once), and the time since the process
+/// started is logged (the cold start's measure).
+#[cfg_attr(not(target_os = "android"), allow(dead_code))]
+fn first_frame() {
+    static DONE: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+    if DONE.swap(true, std::sync::atomic::Ordering::SeqCst) {
+        return;
+    }
+    match since_process_start() {
+        Some(ms) => tracing::info!("first frame drawn {ms} ms after the process started"),
+        None => tracing::info!("first frame drawn"),
+    }
+    if let Some(h) = host() {
+        h.ui("ready", None);
+    }
+}
+
+/// Milliseconds since this process started: `/proc/self/stat`'s start time (clock ticks since
+/// boot, 100 a second on Android) against `/proc/uptime`. None where they can't be read.
+#[cfg_attr(not(target_os = "android"), allow(dead_code))]
+fn since_process_start() -> Option<u64> {
+    let stat = std::fs::read_to_string("/proc/self/stat").ok()?;
+    // The fields after the command's name (in parentheses, which may hold spaces).
+    let rest = stat.rsplit_once(')')?.1;
+    let start_ticks: f64 = rest.split_whitespace().nth(19)?.parse().ok()?;
+    let uptime: f64 = std::fs::read_to_string("/proc/uptime")
+        .ok()?
+        .split_whitespace()
+        .next()?
+        .parse()
+        .ok()?;
+    let ms = (uptime - start_ticks / 100.0) * 1000.0;
+    (ms.is_finite() && ms >= 0.0).then_some(ms as u64)
 }
 
 /// The clipboard's text ([`Host::clipboard`]), as lib.rs `clipboard_text` reads it elsewhere.
@@ -356,6 +414,7 @@ pub fn run(
                 typing: false,
                 interrupted: take_interrupted(),
                 applied: 1.0,
+                frames: 0,
             }))
         }),
     );
@@ -447,8 +506,11 @@ static DEVICE_ZOOM: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32:
 
 /// `MainActivity`: the display's density and the user's font scale, at the start and at each
 /// configuration change (the screen turned, another display, the system's font size).
-pub fn display_changed(density: f32, font_scale: f32) {
+pub fn display_changed(density: f32, font_scale: f32, animator_scale: f32) {
     *DISPLAY.lock().unwrap_or_else(|e| e.into_inner()) = (density, font_scale);
+    // "Remove animations" (the animator's scale 0): the phone's loaders and transitions keep
+    // still (phonekit).
+    crate::phonekit::set_reduced_motion(animator_scale <= 0.0);
     CONFIG_GENERATION.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
     #[cfg(target_os = "android")]
     if let Some(ctx) = CONTEXT.get() {
@@ -459,6 +521,33 @@ pub fn display_changed(density: f32, font_scale: f32) {
 /// How far the soft keyboard covers the window from its bottom, in pixels (0: no keyboard), as
 /// `MainActivity` last said ([`keyboard_changed`]).
 static KEYBOARD_PX: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
+
+/// The system's bars and the display's cutout over the window, in pixels (top, bottom, left,
+/// right), as `MainActivity` last said ([`insets_changed`]): the window is drawn edge to edge,
+/// behind them, and the content kept out of them.
+static BARS_PX: std::sync::Mutex<[u32; 4]> = std::sync::Mutex::new([0; 4]);
+
+/// `MainActivity`: the system bars' (and the cutout's) insets changed, in pixels.
+pub fn insets_changed(top: i32, bottom: i32, left: i32, right: i32) {
+    let px = [top, bottom, left, right].map(|v| u32::try_from(v).unwrap_or(0));
+    let mut bars = BARS_PX.lock().unwrap_or_else(|e| e.into_inner());
+    if *bars != px {
+        *bars = px;
+        #[cfg(target_os = "android")]
+        if let Some(ctx) = CONTEXT.get() {
+            ctx.request_repaint();
+        }
+    }
+}
+
+/// The system bars' insets in `ctx`'s points (top, bottom, left, right).
+pub fn bar_insets(ctx: &egui::Context) -> [f32; 4] {
+    let ppp = ctx.pixels_per_point().max(0.1);
+    BARS_PX
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .map(|v| v as f32 / ppp)
+}
 
 /// `MainActivity`: the soft keyboard came, went or changed its height (its window insets): how
 /// many pixels of the window's bottom it covers. The window keeps its size (resizing it as the
@@ -766,6 +855,8 @@ struct OnAndroid {
     interrupted: Vec<u64>,
     /// The display's factor in the window's zoom now ([`device_zoom`]).
     applied: f32,
+    /// Frames drawn so far (the launch screen goes after the second, [`first_frame`]).
+    frames: u32,
 }
 
 /// The app, waited for if the background runner is ticking it.
@@ -839,16 +930,31 @@ impl eframe::App for OnAndroid {
         eframe::App::ui(&mut *app, ui, frame);
         let closes = crate::crash::other_windows() || app.phone_overlay(ui.ctx());
         BACK_CLOSES.store(closes, std::sync::atomic::Ordering::Relaxed);
+        drop(app);
+        // The bars' icons follow the page's light or dark; the launch screen stays until the
+        // second frame is drawn (the first lays the fonts out).
+        bars(crate::theme::colors().dark);
+        self.frames += 1;
+        if self.frames == 2 {
+            first_frame();
+        } else if self.frames == 1 {
+            ui.ctx().request_repaint();
+        }
     }
 
     fn raw_input_hook(&mut self, ctx: &egui::Context, raw: &mut egui::RawInput) {
         // The soft keyboard covers the window's bottom: egui leaves a safe area's insets out of
         // the content rect, so what is laid out stays above it. The window keeps its size.
+        // The window is drawn edge to edge: the system's bars and the cutout are left out of the
+        // content rect too (the pages paint their own colour behind them).
         let screen = ctx.viewport_rect().height();
         let covered = keyboard_height(ctx).min(screen * 0.7);
+        let [top, bottom, left, right] = bar_insets(ctx);
         raw.safe_area_insets = Some(egui::SafeAreaInsets(egui::epaint::MarginF32 {
-            bottom: covered,
-            ..Default::default()
+            top,
+            bottom: covered.max(bottom),
+            left,
+            right,
         }));
         self.typed_events(ctx, raw);
         // Back: a key's (BrowserBack) and the gesture's ([`back_pressed`]).
@@ -903,7 +1009,14 @@ impl OnAndroid {
             .input(|i| i.viewport().native_pixels_per_point)
             .unwrap_or(1.0);
         let (density, font_scale) = display();
-        let want = device_zoom(density, font_scale, native);
+        // On a phone's screen (narrower than the phone layout's limit, in dp) the font size set
+        // in Android's settings scales the text only, as Android's own apps do: rows grow with
+        // their text (phonekit). The desktop's layout (a tablet, a phone turned) is zoomed by
+        // it as a whole, as before.
+        let px_wide = ctx.viewport_rect().width() * ctx.pixels_per_point();
+        let phone = density > 0.0 && px_wide / density < crate::app::phone::PHONE_WIDTH;
+        crate::phonekit::set_text_scale(if phone { font_scale } else { 1.0 });
+        let want = device_zoom(density, if phone { 1.0 } else { font_scale }, native);
         if (want - self.applied).abs() < 0.001 {
             return;
         }

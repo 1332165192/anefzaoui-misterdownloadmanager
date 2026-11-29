@@ -305,6 +305,12 @@ impl mdm_app::android::Host for JavaHost {
         }
     }
 
+    fn ui(&self, what: &str, arg: Option<&str>) {
+        if let Err(e) = self.call(what, [arg, None, None, None]) {
+            log::warn!("the activity's {what}: {e}");
+        }
+    }
+
     fn version(&self) -> Option<String> {
         match self.call("version", [None; 4]) {
             Ok(v) => v,
@@ -418,16 +424,32 @@ pub extern "system" fn Java_com_misterdownloadmanager_android_MainActivity_nativ
     .resolve::<jni::errors::ThrowRuntimeExAndDefault>()
 }
 
-/// `MainActivity.nativeDisplay(density, fontScale)`: the display's density and the user's font
-/// scale, at the start and at each configuration change ([`mdm_app::android::display_changed`]).
+/// `MainActivity.nativeDisplay(density, fontScale, animatorScale)`: the display's density, the
+/// user's font scale and the animations' scale (0: "Remove animations"), at the start and at
+/// each configuration change ([`mdm_app::android::display_changed`]).
 #[unsafe(no_mangle)]
 pub extern "system" fn Java_com_misterdownloadmanager_android_MainActivity_nativeDisplay(
     _env: *mut jni::sys::JNIEnv,
     _this: jni::sys::jobject,
     density: jni::sys::jfloat,
     font_scale: jni::sys::jfloat,
+    animator_scale: jni::sys::jfloat,
 ) {
-    mdm_app::android::display_changed(density, font_scale);
+    mdm_app::android::display_changed(density, font_scale, animator_scale);
+}
+
+/// `MainActivity.nativeInsets(top, bottom, left, right)`: the system bars' and the cutout's
+/// insets over the window, in pixels ([`mdm_app::android::insets_changed`]).
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_com_misterdownloadmanager_android_MainActivity_nativeInsets(
+    _env: *mut jni::sys::JNIEnv,
+    _this: jni::sys::jobject,
+    top: jni::sys::jint,
+    bottom: jni::sys::jint,
+    left: jni::sys::jint,
+    right: jni::sys::jint,
+) {
+    mdm_app::android::insets_changed(top, bottom, left, right);
 }
 
 /// `MainActivity.nativeKeyboard(px)`: the soft keyboard's height over the window

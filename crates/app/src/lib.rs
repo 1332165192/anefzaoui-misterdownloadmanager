@@ -51,6 +51,7 @@ mod netwatch;
 mod options;
 mod pacfetch;
 mod palette;
+mod phonekit;
 mod playlistdlg;
 mod preview;
 mod progress;

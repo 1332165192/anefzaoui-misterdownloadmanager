@@ -116,6 +116,16 @@ object Platform {
                 it.runOnUiThread { it.moveTaskToBack(true) }
                 "ok:"
             } ?: "err:no activity"
+            // The interface's asks of its activity: its first frame is drawn (the launch screen
+            // goes), the bars' icons for a dark or light page, a haptic tick.
+            "ready", "bars", "haptic" -> (activity.get() as? MainActivity)?.let {
+                when (what) {
+                    "ready" -> it.firstFrame()
+                    "bars" -> it.barsFor(a == "dark")
+                    else -> it.tick()
+                }
+                "ok:"
+            } ?: "err:no activity"
             else -> "err:unknown call $what"
         }
     } catch (e: Exception) {

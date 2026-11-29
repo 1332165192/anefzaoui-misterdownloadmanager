@@ -1590,6 +1590,10 @@ pub struct App {
     /// Add torrent closed this frame: the next waiting one opens after a frame without it.
     torrent_closed: bool,
     torrent_settings: Option<crate::torrentdlg::TorrentSettings>,
+    /// The phone's page stack over its tabs (phone.rs), the top one last.
+    phone_pages: Vec<phone::PhonePage>,
+    /// The phone's snackbar (Pause all's, with Undo), while it shows.
+    phone_snack: Option<crate::phonekit::Snack>,
     /// Right-click → Torrent → Add trackers… (#39).
     add_trackers: Option<crate::torrentdlg::AddTrackers>,
     torrent_files: Option<crate::torrentfiles::TorrentFiles>,
@@ -2524,6 +2528,8 @@ impl App {
             torrent_waiting: Default::default(),
             torrent_closed: false,
             torrent_settings: None,
+            phone_pages: Vec::new(),
+            phone_snack: None,
             add_trackers: None,
             torrent_files: None,
             rss: Default::default(),
@@ -3719,6 +3725,14 @@ impl App {
                 if let Some(t) = phone::Tab::named(tab) {
                     phone::set_tab(ctx, t);
                 }
+            }
+            // The phone's parts on their review page (phonekit), with one of its floating parts
+            // open: `phone-parts`, `phone-parts:sheet`, `phone-parts:choice`...
+            "phone-parts" => {
+                self.phone_pages.clear();
+                self.phone_pages.push(phone::PhonePage::Parts(Box::new(
+                    crate::phonekit::Parts::new().with(tab),
+                )));
             }
             // Zip preview (#1775) from the newest Download File Info, as its Preview opens it.
             "zip-preview" => self.zip_preview_asked = Some(tab.parse().unwrap_or(0)),

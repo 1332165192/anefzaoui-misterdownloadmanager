@@ -1,0 +1,2202 @@
+//! The phone's shared parts (Android's phone layout, `app/phone.rs`): every control a phone page
+//! is built from, made once here and reused everywhere, after Material 3's measures: a point is a
+//! density-independent pixel (dp) on a phone ([`crate::android`] draws at the display's own
+//! density), and text sizes are scaled by the font size set in Android's settings
+//! ([`text_scale`]), so a row grows with its text instead of clipping it.
+//!
+//! - type roles ([`Type`]) and spacing ([`dp`]);
+//! - the tones of a page, worked out from the active theme's phone colours ([`tones`]);
+//! - a full-width list row ([`row`]), a section header ([`section_header`]), a divider;
+//! - the top app bar with its navigation button and actions ([`app_bar`]), the navigation bar
+//!   ([`nav_bar`]), icon buttons and buttons ([`icon_button`], [`button`]);
+//! - a bottom sheet ([`sheet`]), dialogs for a choice, a text, a number or a question
+//!   ([`Dialog`]), a snackbar with an action ([`Snack`]);
+//! - the loaders: an indeterminate bar ([`linear_busy`]), a spinner ([`spinner`]) for a button
+//!   that works ([`button`]'s `busy`), skeleton rows with their shimmer ([`skeleton`]), a
+//!   determinate bar ([`progress`]); each shown only after 300 ms of waiting and then kept at
+//!   least 500 ms ([`gate`]), so a short wait flashes nothing.
+//!
+//! Everything is laid out from the reading's start: mirrored in a right-to-left language.
+//! Desktop windows never use this.
+
+use std::sync::atomic::{AtomicU32, Ordering};
+
+use egui::{Color32, FontId, Id, Pos2, Rect, Response, Sense, Ui, pos2, vec2};
+
+use crate::app::phone::{Ico, icon};
+
+/// Material 3's measures, in dp (a point on a phone).
+pub mod dp {
+    /// The smallest touch target.
+    pub const TOUCH: f32 = 48.0;
+    /// The screen's side margin and a row's inner padding.
+    pub const MARGIN: f32 = 16.0;
+    /// A one-line row, a two-line row.
+    pub const ROW_ONE: f32 = 56.0;
+    pub const ROW_TWO: f32 = 72.0;
+    /// The small top app bar.
+    pub const APP_BAR: f32 = 64.0;
+    /// The navigation bar.
+    pub const NAV: f32 = 80.0;
+    /// An icon.
+    pub const ICON: f32 = 24.0;
+    /// A switch's track.
+    pub const SWITCH_W: f32 = 52.0;
+    pub const SWITCH_H: f32 = 32.0;
+    /// The corners of a sheet's top and of a dialog.
+    pub const SHEET_CORNER: f32 = 28.0;
+    /// A button's height (its touch target stays [`TOUCH`]).
+    pub const BUTTON_H: f32 = 40.0;
+    /// A snackbar's one-line height.
+    pub const SNACK: f32 = 48.0;
+}
+
+/// Android's font scale as text is drawn with it on a phone (1 elsewhere): 0.85 to 2.
+static TEXT_SCALE: AtomicU32 = AtomicU32::new(0x3f80_0000);
+
+/// The font scale the phone's text is drawn at (`android.rs` gives Android's; the desktop's
+/// look at the phone's layout, `MDM_PHONE`, takes `MDM_FONT_SCALE`).
+pub fn text_scale() -> f32 {
+    let s = f32::from_bits(TEXT_SCALE.load(Ordering::Relaxed));
+    if cfg!(target_os = "android") {
+        return s;
+    }
+    static PREVIEW: std::sync::OnceLock<Option<f32>> = std::sync::OnceLock::new();
+    PREVIEW
+        .get_or_init(|| {
+            std::env::var("MDM_FONT_SCALE")
+                .ok()
+                .and_then(|v| v.parse::<f32>().ok())
+                .filter(|v| (0.85..=2.0).contains(v))
+        })
+        .unwrap_or(s)
+}
+
+pub fn set_text_scale(scale: f32) {
+    let s = if scale.is_finite() {
+        scale.clamp(0.85, 2.0)
+    } else {
+        1.0
+    };
+    TEXT_SCALE.store(s.to_bits(), Ordering::Relaxed);
+}
+
+/// Whether animations are off (Android's "Remove animations": its animator scale 0): the
+/// shimmer and the bars' motion stand still, transitions are instant.
+static REDUCED_MOTION: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+pub fn set_reduced_motion(on: bool) {
+    REDUCED_MOTION.store(on, Ordering::Relaxed);
+}
+
+pub fn reduced_motion() -> bool {
+    REDUCED_MOTION.load(Ordering::Relaxed)
+}
+
+/// Material 3's type roles: size and line height in sp, and whether the role is medium weight
+/// (drawn with the interface font's bold, the font MDM has).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Type {
+    HeadlineMedium,
+    HeadlineSmall,
+    TitleLarge,
+    TitleMedium,
+    TitleSmall,
+    BodyLarge,
+    BodyMedium,
+    BodySmall,
+    LabelLarge,
+    LabelMedium,
+    LabelSmall,
+}
+
+impl Type {
+    /// (size, line height, medium weight), in sp.
+    pub const fn spec(self) -> (f32, f32, bool) {
+        match self {
+            Type::HeadlineMedium => (28.0, 36.0, false),
+            Type::HeadlineSmall => (24.0, 32.0, false),
+            Type::TitleLarge => (22.0, 28.0, false),
+            Type::TitleMedium => (16.0, 24.0, true),
+            Type::TitleSmall => (14.0, 20.0, true),
+            Type::BodyLarge => (16.0, 24.0, false),
+            Type::BodyMedium => (14.0, 20.0, false),
+            Type::BodySmall => (12.0, 16.0, false),
+            Type::LabelLarge => (14.0, 20.0, true),
+            Type::LabelMedium => (12.0, 16.0, true),
+            Type::LabelSmall => (11.0, 16.0, true),
+        }
+    }
+
+    /// Its font at the font scale now.
+    pub fn font(self) -> FontId {
+        let (size, _, medium) = self.spec();
+        let family = if medium {
+            crate::winui::tahoma_bold().family
+        } else {
+            crate::winui::tahoma().family
+        };
+        FontId::new(size * text_scale(), family)
+    }
+
+    /// Its line height at the font scale now.
+    pub fn line(self) -> f32 {
+        self.spec().1 * text_scale()
+    }
+}
+
+/// A page's tones (Material 3's roles), from the active theme's phone colours: light and dark
+/// as the theme gives them.
+#[derive(Clone, Copy)]
+pub struct Tones {
+    pub dark: bool,
+    /// The page's background, the bars'.
+    pub surface: Color32,
+    /// A container on the page (a sheet, a dialog, a chip's or a field's face).
+    pub container: Color32,
+    /// A stronger container (a switch's track while off, a skeleton's shape).
+    pub container_high: Color32,
+    pub on_surface: Color32,
+    pub on_surface_variant: Color32,
+    pub outline: Color32,
+    pub outline_variant: Color32,
+    pub primary: Color32,
+    pub on_primary: Color32,
+    /// Text and icons in the accent.
+    pub primary_text: Color32,
+    /// The navigation bar's indicator, a chosen chip, a tonal button.
+    pub secondary_container: Color32,
+    pub error: Color32,
+    /// MDM's green go action (Add link, Start download) and its ink.
+    pub go: Color32,
+    pub on_go: Color32,
+    /// The snackbar's face and text (inverse surface).
+    pub inverse: Color32,
+    pub on_inverse: Color32,
+    pub inverse_primary: Color32,
+}
+
+pub fn tones() -> Tones {
+    let c = crate::theme::colors();
+    let dark = c.dark;
+    let mix = crate::derive::mix;
+    let surface = c.phone_surface;
+    Tones {
+        dark,
+        surface,
+        container: mix(surface, c.phone_text, if dark { 0.08 } else { 0.04 }),
+        container_high: mix(surface, c.phone_text, if dark { 0.16 } else { 0.10 }),
+        on_surface: c.phone_text,
+        on_surface_variant: c.phone_muted,
+        outline: c.phone_switch_off,
+        outline_variant: c.phone_line,
+        primary: c.phone_accent,
+        on_primary: c.phone_on_accent,
+        primary_text: c.phone_accent_text,
+        secondary_container: mix(surface, c.phone_accent, if dark { 0.30 } else { 0.16 }),
+        error: c.error,
+        go: c.go,
+        on_go: c.go_ink,
+        inverse: if dark {
+            c.phone_text
+        } else {
+            mix(c.phone_text, surface, 0.12)
+        },
+        on_inverse: if dark { c.phone_window } else { surface },
+        inverse_primary: if dark {
+            mix(c.phone_accent, Color32::BLACK, 0.35)
+        } else {
+            mix(c.phone_accent, Color32::WHITE, 0.45)
+        },
+    }
+}
+
+/// Content greyed for a control that can't be used now: 38 % of its colour.
+pub fn disabled(c: Color32) -> Color32 {
+    c.gamma_multiply(0.38)
+}
+
+/// The pressed state's layer over a control: its content's colour at 10 %.
+pub fn state_layer(c: Color32) -> Color32 {
+    c.gamma_multiply(0.10)
+}
+
+// ---- layout from the reading's start --------------------------------------------------------
+
+/// Whether the interface reads right to left.
+fn rtl() -> bool {
+    crate::i18n::rtl()
+}
+
+/// The screen x `inset` from `r`'s start (left; right in a right-to-left language).
+pub fn start_x(r: Rect, inset: f32) -> f32 {
+    if rtl() {
+        r.max.x - inset
+    } else {
+        r.min.x + inset
+    }
+}
+
+/// The screen x `inset` from `r`'s end.
+pub fn end_x(r: Rect, inset: f32) -> f32 {
+    if rtl() {
+        r.min.x + inset
+    } else {
+        r.max.x - inset
+    }
+}
+
+/// A `w`-wide rect whose start edge is at screen x `x` (it extends towards the end).
+pub fn from_start(x: f32, y: f32, w: f32, h: f32) -> Rect {
+    if rtl() {
+        Rect::from_min_size(pos2(x - w, y), vec2(w, h))
+    } else {
+        Rect::from_min_size(pos2(x, y), vec2(w, h))
+    }
+}
+
+/// A `w`-wide rect whose end edge is at screen x `x` (it extends towards the start).
+pub fn from_end(x: f32, y: f32, w: f32, h: f32) -> Rect {
+    if rtl() {
+        Rect::from_min_size(pos2(x, y), vec2(w, h))
+    } else {
+        Rect::from_min_size(pos2(x - w, y), vec2(w, h))
+    }
+}
+
+/// `text` laid out in `font`, wrapped at `width` (no wrap: infinity), aligned to the reading's
+/// start; at most `rows` rows (0: all), the last one cut with "…".
+pub fn layout(
+    ui: &Ui,
+    text: &str,
+    font: FontId,
+    color: Color32,
+    width: f32,
+    rows: usize,
+) -> std::sync::Arc<egui::Galley> {
+    let mut job = egui::text::LayoutJob::simple(text.to_owned(), font, color, width.max(1.0));
+    job.halign = if rtl() {
+        egui::Align::RIGHT
+    } else {
+        egui::Align::LEFT
+    };
+    if rows > 0 {
+        job.wrap.max_rows = rows;
+        job.wrap.break_anywhere = rows == 1;
+        job.wrap.overflow_character = Some('…');
+    }
+    ui.painter().layout_job(job)
+}
+
+/// One line of `text` laid out from its left (a label centred or placed by its left edge, in
+/// any reading direction), cut with "…" to `width`.
+pub fn label(
+    ui: &Ui,
+    text: &str,
+    font: FontId,
+    color: Color32,
+    width: f32,
+) -> std::sync::Arc<egui::Galley> {
+    let mut job = egui::text::LayoutJob::simple(text.to_owned(), font, color, width.max(1.0));
+    job.wrap.max_rows = 1;
+    job.wrap.break_anywhere = true;
+    job.wrap.overflow_character = Some('…');
+    ui.painter().layout_job(job)
+}
+
+/// A laid-out text drawn with its start at screen x `x` and its top at `y`.
+pub fn draw_from_start(ui: &Ui, galley: std::sync::Arc<egui::Galley>, x: f32, y: f32) {
+    let c = galley
+        .job
+        .sections
+        .first()
+        .map_or(Color32::WHITE, |s| s.format.color);
+    ui.painter().galley(pos2(x, y), galley, c);
+}
+
+/// One line of `text` in `role`, cut to `width`, its start at screen x `x`, centred on `cy`.
+pub fn line(ui: &Ui, text: &str, role: Type, color: Color32, x: f32, cy: f32, width: f32) {
+    let g = layout(ui, text, role.font(), color, width, 1);
+    let h = g.size().y;
+    draw_from_start(ui, g, x, cy - h / 2.0);
+}
+
+// ---- pressed feedback -----------------------------------------------------------------------
+
+/// A pressed control's answer at `r` (screen): its state layer while held, and a ripple
+/// spreading from the finger, fading once let go, clipped to `r`, `corner` rounded.
+pub fn pressed(ui: &Ui, r: Rect, resp: &Response, corner: f32, ink: Color32) {
+    if resp.is_pointer_button_down_on() {
+        ui.painter().rect_filled(r, corner, state_layer(ink));
+    }
+    if reduced_motion() {
+        return;
+    }
+    let key = resp.id.with("kit-ripple");
+    let now = ui.input(|i| i.time);
+    let down = resp.is_pointer_button_down_on();
+    let mut st = ui.data(|d| d.get_temp::<(Pos2, f64, Option<f64>)>(key));
+    if down {
+        if st.is_none_or(|(_, _, up)| up.is_some()) {
+            let at = ui.input(|i| i.pointer.press_origin()).unwrap_or(r.center());
+            st = Some((at, now, None));
+        }
+    } else if let Some((at, start, None)) = st {
+        st = Some((at, start, Some(now)));
+    }
+    let Some((at, start, up)) = st else { return };
+    let grow = ((now - start) / 0.30).min(1.0) as f32;
+    let fade = up.map_or(1.0, |u| 1.0 - ((now - u) / 0.22).min(1.0) as f32);
+    if fade <= 0.0 {
+        ui.data_mut(|d| d.remove::<(Pos2, f64, Option<f64>)>(key));
+        return;
+    }
+    ui.data_mut(|d| d.insert_temp(key, (at, start, up)));
+    let reach = r.width().max(r.height());
+    let eased = 1.0 - (1.0 - grow).powi(3);
+    let clip = r.intersect(ui.clip_rect());
+    let p = ui.painter().with_clip_rect(clip);
+    // A rounded clip isn't there: a rounded control keeps the ripple inside its round part.
+    if corner > 0.0 {
+        let radius = (reach * eased).min(r.width().min(r.height()) / 2.0 + corner);
+        p.circle_filled(at, radius, ink.gamma_multiply(0.10 * fade));
+    } else {
+        p.circle_filled(at, reach * eased, ink.gamma_multiply(0.10 * fade));
+    }
+    ui.ctx().request_repaint();
+}
+
+// ---- rows -----------------------------------------------------------------------------------
+
+/// What a row has at its end.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Trailing<'a> {
+    None,
+    /// It opens a page.
+    Chevron,
+    /// An on/off setting: a tap anywhere on the row toggles it.
+    Switch(bool),
+    /// One choice of several in a list (a dialog's, a page's).
+    Radio(bool),
+    /// The row chosen in a list (the language in use).
+    Check(bool),
+    /// A short value (a number, a size), in the secondary colour.
+    Value(&'a str),
+    /// Working on it: a spinner.
+    Busy,
+}
+
+/// A full-width list row: its title (Body Large, wrapped), a summary under it (Body Medium, in
+/// the secondary colour), an icon at its start, a control or value at its end. The whole row is
+/// the touch target, at least 56 dp tall (72 with a summary) and taller as its text grows.
+pub struct Row<'a> {
+    pub title: &'a str,
+    pub summary: Option<&'a str>,
+    pub icon: Option<Ico>,
+    pub trailing: Trailing<'a>,
+    pub enabled: bool,
+    /// A dangerous action (Reset): the title in the error colour.
+    pub danger: bool,
+}
+
+impl<'a> Row<'a> {
+    pub fn new(title: &'a str) -> Self {
+        Row {
+            title,
+            summary: None,
+            icon: None,
+            trailing: Trailing::None,
+            enabled: true,
+            danger: false,
+        }
+    }
+    pub fn summary(mut self, s: &'a str) -> Self {
+        self.summary = (!s.is_empty()).then_some(s);
+        self
+    }
+    pub fn icon(mut self, i: Ico) -> Self {
+        self.icon = Some(i);
+        self
+    }
+    pub fn trailing(mut self, t: Trailing<'a>) -> Self {
+        self.trailing = t;
+        self
+    }
+    pub fn enabled(mut self, on: bool) -> Self {
+        self.enabled = on;
+        self
+    }
+    pub fn danger(mut self) -> Self {
+        self.danger = true;
+        self
+    }
+}
+
+/// [`Row`] across `ui`'s width, allocated where `ui` lays out next. Its response clicks on a tap
+/// anywhere on it (none while it isn't enabled).
+pub fn row(ui: &mut Ui, id: Id, r: &Row) -> Response {
+    let t = tones();
+    let width = ui.available_width();
+    let lead = if r.icon.is_some() {
+        dp::MARGIN + dp::ICON + dp::MARGIN
+    } else {
+        dp::MARGIN
+    };
+    let trail_w = match r.trailing {
+        Trailing::None => 0.0,
+        Trailing::Chevron | Trailing::Check(_) | Trailing::Busy => dp::ICON + dp::MARGIN,
+        Trailing::Radio(_) => dp::ICON + dp::MARGIN,
+        Trailing::Switch(_) => dp::SWITCH_W + dp::MARGIN,
+        Trailing::Value(v) => {
+            let w = ui
+                .painter()
+                .layout_no_wrap(v.to_owned(), Type::BodyMedium.font(), t.on_surface_variant)
+                .size()
+                .x;
+            w.min(width * 0.4) + dp::MARGIN
+        }
+    };
+    let text_w = (width - lead - dp::MARGIN - trail_w).max(40.0);
+    let ink = |c: Color32| if r.enabled { c } else { disabled(c) };
+    let title_ink = if r.danger { t.error } else { t.on_surface };
+    let title = layout(
+        ui,
+        r.title,
+        Type::BodyLarge.font(),
+        ink(title_ink),
+        text_w,
+        0,
+    );
+    let summary = r.summary.map(|s| {
+        layout(
+            ui,
+            s,
+            Type::BodyMedium.font(),
+            ink(t.on_surface_variant),
+            text_w,
+            0,
+        )
+    });
+    let text_h = title.size().y + summary.as_ref().map_or(0.0, |s| s.size().y);
+    let min = if summary.is_some() {
+        dp::ROW_TWO
+    } else {
+        dp::ROW_ONE
+    };
+    let h = (text_h + 24.0).max(min);
+    let sense = if r.enabled {
+        Sense::click()
+    } else {
+        Sense::hover()
+    };
+    let (rect, _) = ui.allocate_exact_size(vec2(width, h), Sense::hover());
+    let resp = ui.interact(rect, id, sense);
+    if r.enabled {
+        pressed(ui, rect, &resp, 0.0, t.on_surface);
+    }
+    let cy = rect.center().y;
+    if let Some(i) = r.icon {
+        let c = pos2(start_x(rect, dp::MARGIN + dp::ICON / 2.0), cy);
+        icon(ui.painter(), c, dp::ICON, i, ink(t.on_surface_variant), 1.8);
+    }
+    let mut y = cy - text_h / 2.0;
+    let x = start_x(rect, lead);
+    let th = title.size().y;
+    draw_from_start(ui, title, x, y);
+    y += th;
+    if let Some(s) = summary {
+        draw_from_start(ui, s, x, y);
+    }
+    let end = end_x(rect, dp::MARGIN);
+    let mid = |w: f32| pos2(if rtl() { end + w / 2.0 } else { end - w / 2.0 }, cy);
+    match r.trailing {
+        Trailing::None => {}
+        Trailing::Chevron => icon(
+            ui.painter(),
+            mid(dp::ICON),
+            dp::ICON,
+            Ico::Chevron,
+            ink(t.on_surface_variant),
+            1.8,
+        ),
+        Trailing::Check(on) => {
+            if on {
+                icon(
+                    ui.painter(),
+                    mid(dp::ICON),
+                    dp::ICON,
+                    Ico::Check,
+                    ink(t.primary_text),
+                    2.2,
+                );
+            }
+        }
+        Trailing::Busy => spinner(ui, mid(dp::ICON), 10.0, t.primary),
+        Trailing::Radio(on) => radio(ui, resp.id, mid(dp::ICON), on, r.enabled),
+        Trailing::Switch(on) => {
+            let track = from_end(end, cy - dp::SWITCH_H / 2.0, dp::SWITCH_W, dp::SWITCH_H);
+            switch(
+                ui,
+                resp.id,
+                track,
+                on,
+                r.enabled,
+                resp.is_pointer_button_down_on(),
+            );
+        }
+        Trailing::Value(v) => {
+            let w = trail_w - dp::MARGIN;
+            let g = label(ui, v, Type::BodyMedium.font(), ink(t.on_surface_variant), w);
+            let gh = g.size().y;
+            let gx = if rtl() { end } else { end - g.size().x };
+            ui.painter()
+                .galley(pos2(gx, cy - gh / 2.0), g, Color32::WHITE);
+        }
+    }
+    let speech = match (r.summary, r.trailing) {
+        (Some(s), Trailing::Value(v)) => format!("{}, {s}, {v}", r.title),
+        (Some(s), _) => format!("{}, {s}", r.title),
+        (None, Trailing::Value(v)) => format!("{}, {v}", r.title),
+        (None, _) => r.title.to_owned(),
+    };
+    let (role, on) = match r.trailing {
+        Trailing::Switch(on) => (egui::Role::Switch, Some(on)),
+        Trailing::Radio(on) => (egui::Role::RadioButton, Some(on)),
+        Trailing::Check(on) => (egui::Role::ListItem, Some(on)),
+        _ => (egui::Role::Button, None),
+    };
+    crate::winui::expose(&resp, role, &speech, r.enabled, on);
+    resp
+}
+
+/// A switch's track at `track` (52 × 32 dp): on, the accent with a large thumb at its end;
+/// off, an outline with a small one at its start; the thumb grows while pressed and slides.
+pub fn switch(ui: &Ui, id: Id, track: Rect, on: bool, enabled: bool, down: bool) {
+    let t = tones();
+    let k = if reduced_motion() {
+        f32::from(u8::from(on))
+    } else {
+        ui.ctx().animate_bool_with_time(id.with("switch"), on, 0.15)
+    };
+    let fade = |c: Color32| if enabled { c } else { disabled(c) };
+    let p = ui.painter();
+    let r = track.height() / 2.0;
+    let fill = crate::derive::mix(t.container_high, t.primary, k);
+    p.rect_filled(track, r, fade(fill));
+    if k < 0.999 {
+        p.rect_stroke(
+            track,
+            r,
+            egui::Stroke::new(2.0, fade(t.outline.gamma_multiply(1.0 - k))),
+            egui::StrokeKind::Inside,
+        );
+    }
+    let from = track.min.x + r;
+    let to = track.max.x - r;
+    let (a, b) = if rtl() { (to, from) } else { (from, to) };
+    let cx = a + (b - a) * k;
+    let radius = if down { 14.0 } else { 8.0 + 4.0 * k };
+    let thumb = crate::derive::mix(t.outline, t.on_primary, k);
+    p.circle_filled(pos2(cx, track.center().y), radius, fade(thumb));
+    if k > 0.5 {
+        // The check on the thumb while on.
+        let c = pos2(cx, track.center().y);
+        let s = egui::Stroke::new(2.0, fade(t.primary));
+        p.line_segment([c + vec2(-4.0, 0.0), c + vec2(-1.0, 3.0)], s);
+        p.line_segment([c + vec2(-1.0, 3.0), c + vec2(4.5, -3.5)], s);
+    }
+}
+
+/// A radio button centred on `c`: a 20 dp ring, filled in the accent's dot when chosen.
+pub fn radio(ui: &Ui, id: Id, c: Pos2, on: bool, enabled: bool) {
+    let t = tones();
+    let k = ui.ctx().animate_bool_with_time(id.with("radio"), on, 0.12);
+    let col = if on { t.primary } else { t.on_surface_variant };
+    let col = if enabled { col } else { disabled(col) };
+    let p = ui.painter();
+    p.circle_stroke(c, 9.0, egui::Stroke::new(2.0, col));
+    if k > 0.0 {
+        p.circle_filled(c, 5.0 * k, col);
+    }
+}
+
+/// A section's header in a list (Settings' groups): Title Small in the accent, 16 dp in.
+pub fn section_header(ui: &mut Ui, text: &str) {
+    let t = tones();
+    let w = ui.available_width();
+    let g = layout(
+        ui,
+        text,
+        Type::TitleSmall.font(),
+        t.primary_text,
+        w - 2.0 * dp::MARGIN,
+        0,
+    );
+    let h = 16.0 + g.size().y + 8.0;
+    let (rect, resp) = ui.allocate_exact_size(vec2(w, h), Sense::hover());
+    draw_from_start(ui, g, start_x(rect, dp::MARGIN), rect.min.y + 16.0);
+    crate::winui::expose(&resp, egui::Role::Label, text, true, None);
+}
+
+/// A thin line between groups of rows, `inset` from the start.
+pub fn divider(ui: &mut Ui, inset: f32) {
+    let w = ui.available_width();
+    let (rect, _) = ui.allocate_exact_size(vec2(w, 1.0), Sense::hover());
+    let r = if rtl() {
+        Rect::from_min_max(rect.min, pos2(rect.max.x - inset, rect.max.y))
+    } else {
+        Rect::from_min_max(pos2(rect.min.x + inset, rect.min.y), rect.max)
+    };
+    ui.painter().rect_filled(r, 0.0, tones().outline_variant);
+}
+
+// ---- buttons --------------------------------------------------------------------------------
+
+/// A button's look.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Style {
+    /// The page's main action: the accent's face.
+    Filled,
+    /// MDM's green go action (Start download).
+    Go,
+    /// A secondary action: a tonal face.
+    Tonal,
+    /// An outlined one.
+    Outlined,
+    /// Text only (a dialog's Cancel and OK).
+    Text,
+}
+
+/// A button at `rect` (screen; 40 dp tall, its touch target 48), fully rounded. While `busy`,
+/// it keeps its size and shows a spinner before its label (which then says what it does:
+/// "Connecting…"), and takes no taps.
+pub fn button(
+    ui: &mut Ui,
+    rect: Rect,
+    id: Id,
+    label: &str,
+    style: Style,
+    enabled: bool,
+    busy: bool,
+) -> Response {
+    let t = tones();
+    let hit = rect.expand2(vec2(0.0, ((dp::TOUCH - rect.height()) / 2.0).max(0.0)));
+    let live = enabled && !busy;
+    let resp = ui.interact(hit, id, if live { Sense::click() } else { Sense::hover() });
+    let (fill, ink, edge) = match style {
+        Style::Filled => (Some(t.primary), t.on_primary, None),
+        Style::Go => (Some(t.go), t.on_go, None),
+        Style::Tonal => (Some(t.secondary_container), t.on_surface, None),
+        Style::Outlined => (None, t.primary_text, Some(t.outline)),
+        Style::Text => (None, t.primary_text, None),
+    };
+    let r = rect.height() / 2.0;
+    let p = ui.painter();
+    let (fill, ink) = if enabled {
+        (fill, ink)
+    } else {
+        (
+            fill.map(|_| t.on_surface.gamma_multiply(0.12)),
+            disabled(t.on_surface),
+        )
+    };
+    if let Some(f) = fill {
+        p.rect_filled(rect, r, f);
+    }
+    if let Some(e) = edge {
+        p.rect_stroke(
+            rect,
+            r,
+            egui::Stroke::new(1.0, if enabled { e } else { disabled(e) }),
+            egui::StrokeKind::Inside,
+        );
+    }
+    if live {
+        pressed(ui, rect, &resp, r, ink);
+    }
+    let font = Type::LabelLarge.font();
+    let spin = if busy { 18.0 + 8.0 } else { 0.0 };
+    let g = label(ui, label, font, ink, rect.width() - 24.0 - spin);
+    let total = g.size().x + spin;
+    let left = rect.center().x - total / 2.0;
+    let gh = g.size().y;
+    if busy {
+        let sx = if rtl() {
+            left + total - 9.0
+        } else {
+            left + 9.0
+        };
+        spinner(ui, pos2(sx, rect.center().y), 8.0, ink);
+        ui.ctx().request_repaint();
+    }
+    let gx = if rtl() { left } else { left + spin };
+    ui.painter()
+        .galley(pos2(gx, rect.center().y - gh / 2.0), g, ink);
+    crate::winui::expose(&resp, egui::Role::Button, label, live, None);
+    resp
+}
+
+/// The width a [`button`] with `label` needs (its padding 24 dp each side).
+pub fn button_width(ui: &Ui, label: &str) -> f32 {
+    ui.painter()
+        .layout_no_wrap(label.to_owned(), Type::LabelLarge.font(), Color32::WHITE)
+        .size()
+        .x
+        + 48.0
+}
+
+/// An icon button: a 48 dp target centred on `c`, its icon 24 dp, a round state layer while
+/// pressed; named `label` for a screen reader.
+pub fn icon_button(
+    ui: &mut Ui,
+    c: Pos2,
+    id: Id,
+    ico: Ico,
+    label: &str,
+    color: Color32,
+) -> Response {
+    let rect = Rect::from_center_size(c, vec2(dp::TOUCH, dp::TOUCH));
+    let resp = ui.interact(rect, id, Sense::click());
+    if resp.is_pointer_button_down_on() {
+        ui.painter().circle_filled(c, 20.0, state_layer(color));
+    }
+    icon(ui.painter(), c, dp::ICON, ico, color, 1.8);
+    crate::winui::expose(&resp, egui::Role::Button, label, true, None);
+    resp
+}
+
+/// A haptic tick (a switch, a long press, a primary action) where the phone gives one.
+pub fn haptic() {
+    #[cfg(any(target_os = "android", feature = "android-core"))]
+    crate::android::haptic();
+}
+
+// ---- bars -----------------------------------------------------------------------------------
+
+/// The top app bar's navigation button.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Nav {
+    None,
+    Back,
+    Close,
+}
+
+/// What the top app bar's taps asked for.
+#[derive(Default)]
+pub struct BarOut {
+    pub nav: bool,
+    pub action: Option<usize>,
+}
+
+/// The small top app bar at `rect` (screen, 64 dp tall): its navigation button, its title
+/// (Title Large, cut to fit), up to three actions at its end, the surface tinted once the page
+/// under it is `scrolled`, and while `busy` the page's indeterminate bar along its bottom
+/// ([`linear_busy`], through [`gate`]).
+pub fn app_bar(
+    ui: &mut Ui,
+    rect: Rect,
+    id: Id,
+    title: &str,
+    nav: Nav,
+    actions: &[(Ico, &str)],
+    scrolled: bool,
+    busy: bool,
+) -> BarOut {
+    let t = tones();
+    let mut out = BarOut::default();
+    let fill = if scrolled { t.container } else { t.surface };
+    ui.painter().rect_filled(rect, 0.0, fill);
+    let cy = rect.center().y;
+    let mut x0 = dp::MARGIN;
+    if nav != Nav::None {
+        let c = pos2(start_x(rect, 4.0 + dp::TOUCH / 2.0), cy);
+        let (ico, label) = if nav == Nav::Back {
+            (Ico::Back, crate::i18n::t("Back"))
+        } else {
+            (Ico::Close, crate::i18n::t("Close"))
+        };
+        out.nav = icon_button(ui, c, id.with("nav"), ico, label, t.on_surface).clicked();
+        x0 = 4.0 + dp::TOUCH + 4.0;
+    }
+    for (k, (ico, label)) in actions.iter().enumerate() {
+        let c = pos2(
+            end_x(rect, 4.0 + dp::TOUCH / 2.0 + dp::TOUCH * k as f32),
+            cy,
+        );
+        if icon_button(ui, c, id.with(("act", k)), *ico, label, t.on_surface).clicked() {
+            out.action = Some(k);
+        }
+    }
+    let x1 = 4.0 + dp::TOUCH * actions.len() as f32 + if actions.is_empty() { 12.0 } else { 4.0 };
+    line(
+        ui,
+        title,
+        Type::TitleLarge,
+        t.on_surface,
+        start_x(rect, x0),
+        cy,
+        rect.width() - x0 - x1,
+    );
+    let r = ui.interact(rect, id.with("title"), Sense::hover());
+    crate::winui::expose(&r, egui::Role::Label, title, true, None);
+    if gate(ui.ctx(), id.with("busy"), busy) {
+        let bar = Rect::from_min_max(pos2(rect.min.x, rect.max.y - 4.0), rect.max);
+        linear_busy(ui, bar, t.primary, t.secondary_container);
+    }
+    out
+}
+
+/// A destination of the [`nav_bar`]: its icon and its label.
+pub struct Dest<'a> {
+    pub icon: Ico,
+    pub label: &'a str,
+}
+
+/// The navigation bar at `rect` (screen, 80 dp tall over the gesture area it is drawn into):
+/// each destination's icon in its indicator (64 × 32 dp, in the secondary container's tone when
+/// chosen) over its label (Label Medium, always shown). The destination a tap asks for.
+pub fn nav_bar(ui: &mut Ui, rect: Rect, id: Id, dests: &[Dest], chosen: usize) -> Option<usize> {
+    let t = tones();
+    ui.painter().rect_filled(rect, 0.0, t.container);
+    let w = rect.width() / dests.len().max(1) as f32;
+    let mut picked = None;
+    for (k, d) in dests.iter().enumerate() {
+        // The first destination at the reading's start.
+        let i = if rtl() { dests.len() - 1 - k } else { k };
+        let cell = Rect::from_min_size(
+            pos2(rect.min.x + w * i as f32, rect.min.y),
+            vec2(w, dp::NAV),
+        );
+        let resp = ui.interact(cell, id.with(k), Sense::click());
+        let on = k == chosen;
+        let pill_c = pos2(cell.center().x, cell.min.y + 12.0 + 16.0);
+        let grow = ui
+            .ctx()
+            .animate_bool_with_time(id.with(("pill", k)), on, 0.2);
+        let p = ui.painter();
+        if grow > 0.0 {
+            p.rect_filled(
+                Rect::from_center_size(pill_c, vec2(64.0 * (0.5 + 0.5 * grow), 32.0)),
+                16.0,
+                t.secondary_container.gamma_multiply(grow),
+            );
+        }
+        if resp.is_pointer_button_down_on() {
+            p.rect_filled(
+                Rect::from_center_size(pill_c, vec2(64.0, 32.0)),
+                16.0,
+                state_layer(t.on_surface),
+            );
+        }
+        let ink = if on {
+            t.on_surface
+        } else {
+            t.on_surface_variant
+        };
+        icon(p, pill_c, dp::ICON, d.icon, ink, if on { 2.2 } else { 1.8 });
+        let g = label(ui, d.label, Type::LabelMedium.font(), ink, w - 4.0);
+        let gx = cell.center().x - g.size().x / 2.0;
+        let gy = pill_c.y + 16.0 + 4.0;
+        ui.painter().galley(pos2(gx, gy), g, ink);
+        crate::winui::expose(&resp, egui::Role::Tab, d.label, true, Some(on));
+        if resp.clicked() && !on {
+            picked = Some(k);
+        }
+    }
+    picked
+}
+
+// ---- loaders --------------------------------------------------------------------------------
+
+/// When a loader for `id` is shown, given whether its work is `busy` now: not before it has been
+/// waited for 300 ms (a quicker answer flashes nothing), and, once shown, for at least 500 ms
+/// (no blink when the answer comes just after). Asks for the frames it needs.
+pub fn gate(ctx: &egui::Context, id: Id, busy: bool) -> bool {
+    const DELAY: f64 = 0.3;
+    const AT_LEAST: f64 = 0.5;
+    let now = ctx.input(|i| i.time);
+    let key = id.with("kit-gate");
+    // (busy since, shown since)
+    let (since, shown) = ctx
+        .data(|d| d.get_temp::<(Option<f64>, Option<f64>)>(key))
+        .unwrap_or((None, None));
+    let since = if busy { since.or(Some(now)) } else { None };
+    let shown = match (since, shown) {
+        (_, Some(s)) if !busy && now - s >= AT_LEAST => None,
+        (_, Some(s)) => Some(s),
+        (Some(b), None) if now - b >= DELAY => Some(now),
+        _ => None,
+    };
+    if since.is_some() && shown.is_none() {
+        let wait = (DELAY - (now - since.unwrap_or(now))).max(0.0);
+        ctx.request_repaint_after(std::time::Duration::from_secs_f64(wait + 0.01));
+    }
+    if let (Some(s), false) = (shown, busy) {
+        let wait = (AT_LEAST - (now - s)).max(0.0);
+        ctx.request_repaint_after(std::time::Duration::from_secs_f64(wait + 0.01));
+    }
+    if since.is_none() && shown.is_none() {
+        ctx.data_mut(|d| d.remove::<(Option<f64>, Option<f64>)>(key));
+    } else {
+        ctx.data_mut(|d| d.insert_temp(key, (since, shown)));
+    }
+    shown.is_some()
+}
+
+/// The time the loaders move with: the context's (they stand still with animations off).
+fn clock(ui: &Ui) -> f64 {
+    if reduced_motion() {
+        0.0
+    } else {
+        ui.ctx().request_repaint();
+        ui.input(|i| i.time)
+    }
+}
+
+/// An indeterminate linear bar at `rect` (4 dp tall): work going on with nothing measured, two
+/// segments running along the track, from the reading's start.
+pub fn linear_busy(ui: &Ui, rect: Rect, color: Color32, track: Color32) {
+    let p = ui.painter().with_clip_rect(rect.intersect(ui.clip_rect()));
+    p.rect_filled(rect, rect.height() / 2.0, track);
+    let t = (clock(ui) / 1.8).fract() as f32;
+    let w = rect.width();
+    // Two segments, as Material's: a long one, then a short one chasing it.
+    let seg = |head: f32, tail: f32| {
+        let (a, b) = (tail.clamp(0.0, 1.0) * w, head.clamp(0.0, 1.0) * w);
+        if b - a < 1.0 {
+            return;
+        }
+        let r = if rtl() {
+            Rect::from_min_max(
+                pos2(rect.max.x - b, rect.min.y),
+                pos2(rect.max.x - a, rect.max.y),
+            )
+        } else {
+            Rect::from_min_max(
+                pos2(rect.min.x + a, rect.min.y),
+                pos2(rect.min.x + b, rect.max.y),
+            )
+        };
+        p.rect_filled(r, rect.height() / 2.0, color);
+    };
+    let ease = |x: f32| {
+        let x = x.clamp(0.0, 1.0);
+        x * x * (3.0 - 2.0 * x)
+    };
+    if reduced_motion() {
+        seg(0.4, 0.0);
+        return;
+    }
+    seg(ease(t / 0.75) * 1.3, ease((t - 0.25) / 0.75) * 1.3 - 0.1);
+    let t2 = (t + 0.5).fract();
+    seg(ease(t2 / 0.6) * 1.2, ease((t2 - 0.35) / 0.65) * 1.2);
+}
+
+/// A determinate bar at `rect` (4 dp tall): `frac` of real, measured progress, from the
+/// reading's start, with a gap before the track's rest and a stop mark at its end.
+pub fn progress(ui: &Ui, rect: Rect, frac: f32, color: Color32, track: Color32) {
+    let p = ui.painter();
+    let f = frac.clamp(0.0, 1.0);
+    let w = rect.width() * f;
+    let h = rect.height();
+    let r = h / 2.0;
+    let gap = if f > 0.0 && f < 1.0 { 4.0 } else { 0.0 };
+    let span = |a: f32, b: f32| {
+        if rtl() {
+            Rect::from_min_max(
+                pos2(rect.max.x - b, rect.min.y),
+                pos2(rect.max.x - a, rect.max.y),
+            )
+        } else {
+            Rect::from_min_max(
+                pos2(rect.min.x + a, rect.min.y),
+                pos2(rect.min.x + b, rect.max.y),
+            )
+        }
+    };
+    if w + gap < rect.width() {
+        p.rect_filled(span(w + gap, rect.width()), r, track);
+        // The stop mark: where the bar ends.
+        let c = if rtl() {
+            pos2(rect.min.x + r, rect.center().y)
+        } else {
+            pos2(rect.max.x - r, rect.center().y)
+        };
+        p.circle_filled(c, r * 0.8, color);
+    }
+    if w > 0.5 {
+        p.rect_filled(span(0.0, w), r, color);
+    }
+}
+
+/// A circular indeterminate spinner centred on `c`, `radius` dp: an arc that turns, growing and
+/// shrinking.
+pub fn spinner(ui: &Ui, c: Pos2, radius: f32, color: Color32) {
+    let t = clock(ui) as f32;
+    let turn = t * std::f32::consts::TAU / 1.4;
+    let sweep = if reduced_motion() {
+        4.2
+    } else {
+        1.0 + 3.6 * (0.5 - 0.5 * (t * std::f32::consts::TAU / 1.4).cos())
+    };
+    let n = 28;
+    let pts: Vec<Pos2> = (0..=n)
+        .map(|k| {
+            let a = turn + sweep * k as f32 / n as f32 - std::f32::consts::FRAC_PI_2;
+            c + vec2(a.cos(), a.sin()) * radius
+        })
+        .collect();
+    ui.painter().add(egui::Shape::line(
+        pts,
+        egui::Stroke::new((radius / 4.0).max(2.0), color),
+    ));
+}
+
+/// A skeleton's shape at `rect`: the shape of what is loading, in a neutral tone, with a slow
+/// shimmer passing over it (1.2 s; none with animations off). `corner` rounds it.
+pub fn skeleton(ui: &Ui, rect: Rect, corner: f32) {
+    let t = tones();
+    let p = ui.painter().with_clip_rect(rect.intersect(ui.clip_rect()));
+    p.rect_filled(rect, corner, t.container_high);
+    if reduced_motion() {
+        return;
+    }
+    // The shimmer: a soft band crossing the whole screen's width, the same for every shape so
+    // a list's rows shimmer together.
+    let screen = ui.ctx().content_rect();
+    let k = (clock(ui) / 1.2).fract() as f32;
+    let band = screen.width() * 0.45;
+    let x = screen.min.x - band + (screen.width() + 2.0 * band) * k;
+    let x = if rtl() {
+        screen.max.x - (x - screen.min.x)
+    } else {
+        x
+    };
+    let hi = crate::derive::mix(t.container_high, t.surface, 0.6);
+    let steps = 12;
+    for s in 0..steps {
+        let f = s as f32 / steps as f32;
+        let a = (std::f32::consts::PI * f).sin();
+        let seg = Rect::from_min_max(
+            pos2(x - band / 2.0 + band * f, rect.min.y),
+            pos2(
+                x - band / 2.0 + band * (f + 1.0 / steps as f32) + 0.5,
+                rect.max.y,
+            ),
+        );
+        let seg = seg.intersect(rect);
+        if seg.is_positive() {
+            p.rect_filled(seg, 0.0, hi.gamma_multiply(a * 0.9));
+        }
+    }
+}
+
+/// A skeleton row as tall as a two-line [`row`] (with an icon's tile at its start when `tile`),
+/// allocated where `ui` lays out next: a list being loaded draws a few of them.
+pub fn skeleton_row(ui: &mut Ui, tile: bool) {
+    let w = ui.available_width();
+    let h = Type::BodyLarge.line() + Type::BodyMedium.line() + 24.0;
+    let h = h.max(dp::ROW_TWO);
+    let (rect, _) = ui.allocate_exact_size(vec2(w, h), Sense::hover());
+    let mut x = dp::MARGIN;
+    if tile {
+        let r = from_start(
+            start_x(rect, dp::MARGIN),
+            rect.center().y - 20.0,
+            40.0,
+            40.0,
+        );
+        skeleton(ui, r, 8.0);
+        x += 40.0 + dp::MARGIN;
+    }
+    let text_w = w - x - dp::MARGIN;
+    let l1 = Type::BodyLarge.line();
+    let y = rect.center().y - (l1 + Type::BodyMedium.line()) / 2.0;
+    skeleton(
+        ui,
+        from_start(start_x(rect, x), y + l1 * 0.2, text_w * 0.7, l1 * 0.6),
+        4.0,
+    );
+    skeleton(
+        ui,
+        from_start(
+            start_x(rect, x),
+            y + l1 + 3.0,
+            text_w * 0.45,
+            Type::BodyMedium.line() * 0.6,
+        ),
+        4.0,
+    );
+}
+
+// ---- sheets and dialogs ---------------------------------------------------------------------
+
+/// How far an opening (`id`'s, counted from the first frame it is drawn in after one it wasn't)
+/// has come, 0 to 1, eased out over `secs`; 1 at once with animations off.
+pub fn opening(ctx: &egui::Context, id: Id, secs: f64) -> f32 {
+    if reduced_motion() {
+        return 1.0;
+    }
+    let now = ctx.input(|i| i.time);
+    let pass = ctx.cumulative_pass_nr();
+    let key = id.with("kit-opening");
+    let since = match ctx.data(|d| d.get_temp::<(f64, u64)>(key)) {
+        Some((since, last)) if last + 1 >= pass => since,
+        _ => now,
+    };
+    ctx.data_mut(|d| d.insert_temp(key, (since, pass)));
+    let t = ((now - since) / secs).clamp(0.0, 1.0) as f32;
+    if t < 1.0 {
+        ctx.request_repaint();
+    }
+    // Material's emphasized deceleration, close enough: fast, then settling.
+    1.0 - (1.0 - t).powi(4)
+}
+
+/// The screen's room for what floats over a page (sheets, dialogs, the snackbar), and the
+/// insets of the system's bars and the keyboard around it.
+pub fn room(ctx: &egui::Context) -> Rect {
+    ctx.content_rect()
+}
+
+/// A modal bottom sheet over the whole screen: the page dimmed behind it (a tap there closes
+/// it, as Back does), its top corners 28 dp round, a drag handle, an optional title, then
+/// `body`, scrolled when it is taller than the room. Returns the body's answer and whether it was
+/// dismissed (the scrim tapped, the sheet dragged down, Back).
+pub fn sheet<R>(
+    ctx: &egui::Context,
+    id: Id,
+    title: Option<&str>,
+    body: impl FnOnce(&mut Ui) -> R,
+) -> (R, bool) {
+    let t = tones();
+    let room = room(ctx);
+    let screen = ctx.viewport_rect();
+    let shown = opening(ctx, id, 0.3);
+    // Its height from the last frame (its contents'), at most 90 % of the room.
+    let hkey = id.with("kit-sheet-h");
+    let want: f32 = ctx
+        .data(|d| d.get_temp(hkey))
+        .unwrap_or(room.height() * 0.5);
+    let height = want.min(room.height() * 0.9);
+    // Dragged down by its handle: followed, and let go far enough it closes.
+    let dkey = id.with("kit-sheet-drag");
+    let drag: f32 = ctx.data(|d| d.get_temp(dkey)).unwrap_or(0.0);
+    let top = room.max.y - height * shown + drag.max(0.0);
+    egui::Area::new(id)
+        .order(egui::Order::Foreground)
+        .fixed_pos(screen.min)
+        .movable(false)
+        .constrain(false)
+        .show(ctx, |ui| {
+            ui.set_min_size(screen.size());
+            let scrim = ui.interact(screen, id.with("scrim"), Sense::click());
+            ui.painter()
+                .rect_filled(screen, 0.0, Color32::from_black_alpha((82.0 * shown) as u8));
+            // Under the gesture bar too: the sheet's face reaches the screen's bottom.
+            let panel = Rect::from_min_max(pos2(room.min.x, top), pos2(room.max.x, screen.max.y));
+            let corners = egui::CornerRadius {
+                nw: dp::SHEET_CORNER as u8,
+                ne: dp::SHEET_CORNER as u8,
+                sw: 0,
+                se: 0,
+            };
+            ui.painter().rect_filled(panel, corners, t.container);
+            let face = ui.interact(panel, id.with("face"), Sense::click());
+            let name = title.unwrap_or_default().to_owned();
+            face.widget_info(move || egui::WidgetInfo::labeled(egui::Role::Dialog, true, &name));
+            // The handle (32 × 4 in a 48 dp area that drags the sheet).
+            let handle_area = Rect::from_min_size(panel.min, vec2(panel.width(), dp::TOUCH));
+            let h = ui.interact(handle_area, id.with("handle"), Sense::drag());
+            let mut drag = drag;
+            if h.dragged() {
+                drag = (drag + h.drag_delta().y).max(0.0);
+            }
+            let mut dismissed = false;
+            if h.drag_stopped() {
+                if drag > height * 0.3 {
+                    dismissed = true;
+                }
+                drag = 0.0;
+            }
+            ctx.data_mut(|d| d.insert_temp(dkey, drag));
+            ui.painter().rect_filled(
+                Rect::from_center_size(pos2(panel.center().x, panel.min.y + 22.0), vec2(32.0, 4.0)),
+                2.0,
+                t.on_surface_variant.gamma_multiply(0.4),
+            );
+            let mut y = panel.min.y + 36.0;
+            if let Some(title) = title {
+                let g = layout(
+                    ui,
+                    title,
+                    Type::TitleLarge.font(),
+                    t.on_surface,
+                    panel.width() - 2.0 * 24.0,
+                    0,
+                );
+                let gh = g.size().y;
+                draw_from_start(ui, g, start_x(panel, 24.0), y);
+                y += gh + 16.0;
+            }
+            let head = y - panel.min.y;
+            let inner = Rect::from_min_max(
+                pos2(panel.min.x, y),
+                pos2(panel.max.x, room.max.y.min(panel.min.y + height)),
+            );
+            let mut child = ui.new_child(egui::UiBuilder::new().max_rect(inner));
+            child.set_clip_rect(inner.intersect(ui.clip_rect()));
+            let mut content_h = 0.0;
+            let out = egui::ScrollArea::vertical()
+                .id_salt(id.with("scroll"))
+                .auto_shrink([false, true])
+                .show(&mut child, |ui| {
+                    let r = body(ui);
+                    ui.add_space(16.0);
+                    content_h = ui.min_rect().height();
+                    r
+                })
+                .inner;
+            ctx.data_mut(|d| d.insert_temp(hkey, head + content_h));
+            let outside = scrim.clicked()
+                && !scrim
+                    .interact_pointer_pos()
+                    .is_some_and(|p| panel.contains(p));
+            (out, dismissed || outside)
+        })
+        .inner
+}
+
+/// A dialog's content, kept by its owner while it is open.
+#[derive(Clone, Debug)]
+pub enum Dialog {
+    /// One choice of several: radio rows; a tap chooses and closes it.
+    Choice {
+        title: String,
+        options: Vec<String>,
+        chosen: Option<usize>,
+    },
+    /// A text or a number typed: a field with its label, a unit after it, an error under it,
+    /// Cancel and OK.
+    Text {
+        title: String,
+        label: String,
+        text: String,
+        number: bool,
+        unit: Option<String>,
+        error: Option<String>,
+        /// The field was given the keys.
+        focused: bool,
+    },
+    /// A question: its text, Cancel and the action (in the error colour when `danger`).
+    Confirm {
+        title: String,
+        body: String,
+        action: String,
+        danger: bool,
+    },
+}
+
+/// What a dialog's taps asked for.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum DialogOut {
+    Open,
+    /// Cancel, a tap outside it, Back.
+    Cancelled,
+    Chose(usize),
+    /// OK on a text dialog (the owner checks it: an error set on it keeps it open).
+    Text(String),
+    Confirmed,
+}
+
+impl Dialog {
+    pub fn choice(title: &str, options: Vec<String>, chosen: Option<usize>) -> Self {
+        Dialog::Choice {
+            title: title.to_owned(),
+            options,
+            chosen,
+        }
+    }
+    pub fn text(title: &str, label: &str, text: &str, number: bool, unit: Option<&str>) -> Self {
+        Dialog::Text {
+            title: title.to_owned(),
+            label: label.to_owned(),
+            text: text.to_owned(),
+            number,
+            unit: unit.map(str::to_owned),
+            error: None,
+            focused: false,
+        }
+    }
+    pub fn confirm(title: &str, body: &str, action: &str, danger: bool) -> Self {
+        Dialog::Confirm {
+            title: title.to_owned(),
+            body: body.to_owned(),
+            action: action.to_owned(),
+            danger,
+        }
+    }
+    /// A text dialog's error (none: valid); kept open with it.
+    pub fn set_error(&mut self, e: Option<String>) {
+        if let Dialog::Text { error, .. } = self {
+            *error = e;
+        }
+    }
+}
+
+/// `d` drawn over the dimmed screen, centred (280 to 560 dp wide, 28 dp corners, 24 dp
+/// padding, its title in Headline Small, its buttons at its end), above the keyboard while one
+/// is up. Back cancels it (the caller's [`crate::app`] back order asks it first).
+pub fn dialog(ctx: &egui::Context, id: Id, d: &mut Dialog) -> DialogOut {
+    let t = tones();
+    let room = room(ctx);
+    let screen = ctx.viewport_rect();
+    let shown = opening(ctx, id, 0.25);
+    let w = (room.width() - 48.0).clamp(280.0f32.min(room.width() - 16.0), 560.0);
+    let hkey = id.with("kit-dialog-h");
+    let h_last: f32 = ctx.data(|d| d.get_temp(hkey)).unwrap_or(200.0);
+    let h = h_last.min(room.height() - 48.0);
+    let rect = Rect::from_center_size(room.center(), vec2(w, h));
+    let mut out = DialogOut::Open;
+    egui::Area::new(id)
+        .order(egui::Order::Foreground)
+        .fixed_pos(screen.min)
+        .movable(false)
+        .constrain(false)
+        .show(ctx, |ui| {
+            ui.set_min_size(screen.size());
+            let scrim = ui.interact(screen, id.with("scrim"), Sense::click());
+            ui.painter()
+                .rect_filled(screen, 0.0, Color32::from_black_alpha((82.0 * shown) as u8));
+            ui.painter().rect_filled(
+                rect,
+                dp::SHEET_CORNER,
+                t.container.gamma_multiply(shown.max(0.2)),
+            );
+            let face = ui.interact(rect, id.with("face"), Sense::click());
+            let title_text = match d {
+                Dialog::Choice { title, .. }
+                | Dialog::Text { title, .. }
+                | Dialog::Confirm { title, .. } => title.clone(),
+            };
+            face.widget_info({
+                let n = title_text.clone();
+                move || egui::WidgetInfo::labeled(egui::Role::Dialog, true, &n)
+            });
+            let inner = rect.shrink2(vec2(0.0, 24.0));
+            let mut ui = ui.new_child(egui::UiBuilder::new().max_rect(inner));
+            ui.set_clip_rect(inner.intersect(ui.clip_rect()));
+            let g = layout(
+                &ui,
+                &title_text,
+                Type::HeadlineSmall.font(),
+                t.on_surface,
+                w - 48.0,
+                0,
+            );
+            let gh = g.size().y;
+            draw_from_start(&ui, g, start_x(rect, 24.0), inner.min.y);
+            ui.add_space(gh + 16.0);
+            let mut total = gh + 16.0;
+            match d {
+                Dialog::Choice {
+                    options, chosen, ..
+                } => {
+                    let list_h = (room.height() - 48.0 - 48.0 - gh - 16.0 - 64.0).max(120.0);
+                    let r = egui::ScrollArea::vertical()
+                        .id_salt(id.with("list"))
+                        .max_height(list_h)
+                        .auto_shrink([false, true])
+                        .show(&mut ui, |ui| {
+                            let mut picked = None;
+                            for (k, o) in options.iter().enumerate() {
+                                let resp =
+                                    choice_row(ui, id.with(("opt", k)), o, *chosen == Some(k));
+                                if resp.clicked() {
+                                    picked = Some(k);
+                                }
+                            }
+                            picked
+                        });
+                    total += r.content_size.y.min(list_h);
+                    if let Some(k) = r.inner {
+                        *chosen = Some(k);
+                        out = DialogOut::Chose(k);
+                    }
+                    total += 8.0;
+                    ui.add_space(8.0);
+                    let (bar, _) = ui.allocate_exact_size(vec2(w, 40.0), Sense::hover());
+                    total += 40.0;
+                    let cancel = crate::i18n::t("Cancel");
+                    let bw = button_width(&ui, cancel);
+                    let b = from_end(end_x(rect, 24.0 - 12.0), bar.min.y, bw, 40.0);
+                    if button(
+                        &mut ui,
+                        b,
+                        id.with("cancel"),
+                        cancel,
+                        Style::Text,
+                        true,
+                        false,
+                    )
+                    .clicked()
+                    {
+                        out = DialogOut::Cancelled;
+                    }
+                }
+                Dialog::Text {
+                    label,
+                    text,
+                    number,
+                    unit,
+                    error,
+                    focused,
+                    ..
+                } => {
+                    let lg = layout(
+                        &ui,
+                        label,
+                        Type::BodySmall.font(),
+                        if error.is_some() {
+                            t.error
+                        } else {
+                            t.primary_text
+                        },
+                        w - 48.0,
+                        0,
+                    );
+                    let lh = lg.size().y;
+                    let (lrow, _) = ui.allocate_exact_size(vec2(w, lh + 4.0), Sense::hover());
+                    draw_from_start(&ui, lg, start_x(rect, 24.0), lrow.min.y);
+                    total += lh + 4.0;
+                    let field_h = (Type::BodyLarge.line() + 32.0).max(56.0);
+                    let (frow, _) = ui.allocate_exact_size(vec2(w, field_h), Sense::hover());
+                    total += field_h;
+                    let unit_w = unit.as_ref().map_or(0.0, |u| {
+                        ui.painter()
+                            .layout_no_wrap(u.clone(), Type::BodyLarge.font(), t.on_surface)
+                            .size()
+                            .x
+                            + 12.0
+                    });
+                    let field = Rect::from_min_size(
+                        pos2(rect.min.x + 24.0, frow.min.y),
+                        vec2(w - 48.0, field_h),
+                    );
+                    ui.painter().rect_stroke(
+                        field,
+                        4.0,
+                        egui::Stroke::new(2.0, if error.is_some() { t.error } else { t.primary }),
+                        egui::StrokeKind::Inside,
+                    );
+                    let text_rect = if rtl() {
+                        Rect::from_min_max(
+                            pos2(field.min.x + 16.0 + unit_w, field.min.y),
+                            pos2(field.max.x - 16.0, field.max.y),
+                        )
+                    } else {
+                        Rect::from_min_max(
+                            pos2(field.min.x + 16.0, field.min.y),
+                            pos2(field.max.x - 16.0 - unit_w, field.max.y),
+                        )
+                    };
+                    let edit = ui.put(
+                        text_rect,
+                        egui::TextEdit::singleline(text)
+                            .font(Type::BodyLarge.font())
+                            .text_color(t.on_surface)
+                            .frame(egui::Frame::NONE)
+                            .vertical_align(egui::Align::Center)
+                            .horizontal_align(if rtl() && !*number {
+                                egui::Align::RIGHT
+                            } else {
+                                egui::Align::LEFT
+                            })
+                            .id(id.with("field")),
+                    );
+                    if !*focused {
+                        edit.request_focus();
+                        *focused = true;
+                    }
+                    if *number {
+                        text.retain(|c| c.is_ascii_digit() || c == '.' || c == ',');
+                    }
+                    if let Some(u) = unit {
+                        let ux = end_x(field, 16.0);
+                        let ug =
+                            label(&ui, u, Type::BodyLarge.font(), t.on_surface_variant, unit_w);
+                        let uh = ug.size().y;
+                        let x = if rtl() { ux } else { ux - ug.size().x };
+                        ui.painter().galley(
+                            pos2(x, field.center().y - uh / 2.0),
+                            ug,
+                            t.on_surface_variant,
+                        );
+                    }
+                    if let Some(e) = error {
+                        let eg =
+                            layout(&ui, e, Type::BodySmall.font(), t.error, w - 48.0 - 32.0, 0);
+                        let eh = eg.size().y;
+                        let (er, _) = ui.allocate_exact_size(vec2(w, eh + 4.0), Sense::hover());
+                        draw_from_start(&ui, eg, start_x(rect, 24.0 + 16.0), er.min.y + 4.0);
+                        total += eh + 4.0;
+                    }
+                    ui.add_space(24.0);
+                    total += 24.0;
+                    let (bar, _) = ui.allocate_exact_size(vec2(w, 40.0), Sense::hover());
+                    total += 40.0;
+                    let ok = crate::i18n::t("OK");
+                    let cancel = crate::i18n::t("Cancel");
+                    let okw = button_width(&ui, ok);
+                    let cw = button_width(&ui, cancel);
+                    let end = end_x(rect, 12.0);
+                    let ok_r = from_end(end, bar.min.y, okw, 40.0);
+                    let c_end = if rtl() {
+                        end + okw + 8.0
+                    } else {
+                        end - okw - 8.0
+                    };
+                    let c_r = from_end(c_end, bar.min.y, cw, 40.0);
+                    let enter = edit.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
+                    if button(&mut ui, ok_r, id.with("ok"), ok, Style::Text, true, false).clicked()
+                        || enter
+                    {
+                        out = DialogOut::Text(text.trim().to_owned());
+                    }
+                    if button(
+                        &mut ui,
+                        c_r,
+                        id.with("cancel"),
+                        cancel,
+                        Style::Text,
+                        true,
+                        false,
+                    )
+                    .clicked()
+                    {
+                        out = DialogOut::Cancelled;
+                    }
+                }
+                Dialog::Confirm {
+                    body,
+                    action,
+                    danger,
+                    ..
+                } => {
+                    let bg = layout(
+                        &ui,
+                        body,
+                        Type::BodyMedium.font(),
+                        t.on_surface_variant,
+                        w - 48.0,
+                        0,
+                    );
+                    let bh = bg.size().y;
+                    let (br, _) = ui.allocate_exact_size(vec2(w, bh), Sense::hover());
+                    draw_from_start(&ui, bg, start_x(rect, 24.0), br.min.y);
+                    total += bh + 24.0;
+                    ui.add_space(24.0);
+                    let (bar, _) = ui.allocate_exact_size(vec2(w, 40.0), Sense::hover());
+                    total += 40.0;
+                    let cancel = crate::i18n::t("Cancel");
+                    let aw = button_width(&ui, action);
+                    let cw = button_width(&ui, cancel);
+                    let end = end_x(rect, 12.0);
+                    let a_r = from_end(end, bar.min.y, aw, 40.0);
+                    let c_end = if rtl() {
+                        end + aw + 8.0
+                    } else {
+                        end - aw - 8.0
+                    };
+                    let c_r = from_end(c_end, bar.min.y, cw, 40.0);
+                    let a = button(
+                        &mut ui,
+                        a_r,
+                        id.with("ok"),
+                        action,
+                        Style::Text,
+                        true,
+                        false,
+                    );
+                    if *danger {
+                        // Its label in the error colour: drawn again over the text button's.
+                        let g = label(&ui, action, Type::LabelLarge.font(), t.error, aw);
+                        let gh = g.size().y;
+                        ui.painter().rect_filled(a_r.shrink(2.0), 20.0, t.container);
+                        ui.painter().galley(
+                            pos2(a_r.center().x - g.size().x / 2.0, a_r.center().y - gh / 2.0),
+                            g,
+                            t.error,
+                        );
+                    }
+                    if a.clicked() {
+                        out = DialogOut::Confirmed;
+                    }
+                    if button(
+                        &mut ui,
+                        c_r,
+                        id.with("cancel"),
+                        cancel,
+                        Style::Text,
+                        true,
+                        false,
+                    )
+                    .clicked()
+                    {
+                        out = DialogOut::Cancelled;
+                    }
+                }
+            }
+            ctx.data_mut(|dd| dd.insert_temp(hkey, total + 48.0));
+            let outside = scrim.clicked()
+                && !scrim
+                    .interact_pointer_pos()
+                    .is_some_and(|p| rect.contains(p));
+            if outside {
+                out = DialogOut::Cancelled;
+            }
+        });
+    out
+}
+
+/// A dialog's option: a 56 dp row with its radio at the start.
+fn choice_row(ui: &mut Ui, id: Id, label: &str, on: bool) -> Response {
+    let t = tones();
+    let w = ui.available_width();
+    let lead = 24.0 + dp::ICON + dp::MARGIN;
+    let g = layout(
+        ui,
+        label,
+        Type::BodyLarge.font(),
+        t.on_surface,
+        w - lead - 24.0,
+        0,
+    );
+    let h = (g.size().y + 16.0).max(dp::ROW_ONE);
+    let (rect, _) = ui.allocate_exact_size(vec2(w, h), Sense::hover());
+    let resp = ui.interact(rect, id, Sense::click());
+    pressed(ui, rect, &resp, 0.0, t.on_surface);
+    radio(
+        ui,
+        id,
+        pos2(start_x(rect, 24.0 + dp::ICON / 2.0), rect.center().y),
+        on,
+        true,
+    );
+    let gh = g.size().y;
+    draw_from_start(ui, g, start_x(rect, lead), rect.center().y - gh / 2.0);
+    crate::winui::expose(&resp, egui::Role::RadioButton, label, true, Some(on));
+    resp
+}
+
+/// A snackbar's message: what was done, with an action that undoes it, shown for `secs`.
+#[derive(Clone, Debug)]
+pub struct Snack {
+    pub text: String,
+    pub action: Option<String>,
+    /// When it was first shown (the context's time), set on its first frame.
+    pub since: Option<f64>,
+    pub secs: f64,
+    /// Whatever its owner needs to act on the action (the downloads it paused).
+    pub ids: Vec<u64>,
+}
+
+impl Snack {
+    pub fn new(text: String, action: Option<String>, ids: Vec<u64>) -> Self {
+        Snack {
+            text,
+            action,
+            since: None,
+            secs: 6.0,
+            ids,
+        }
+    }
+}
+
+/// What became of a snackbar this frame.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum SnackOut {
+    Shown,
+    /// Its action was tapped (it goes).
+    Action,
+    /// Its time is up (it goes).
+    Gone,
+}
+
+/// `s` over the bottom of `above` (screen: the room over the navigation bar or the FAB), 8 dp
+/// from its sides: the inverse surface's face, its text (Body Medium, two lines at most), its
+/// action in the inverse accent. It rises in and goes when its time is up.
+pub fn snackbar(ui: &mut Ui, above: Rect, s: &mut Snack) -> SnackOut {
+    let t = tones();
+    let now = ui.input(|i| i.time);
+    let since = *s.since.get_or_insert(now);
+    let age = now - since;
+    if age >= s.secs {
+        return SnackOut::Gone;
+    }
+    ui.ctx()
+        .request_repaint_after(std::time::Duration::from_millis(100));
+    let k = if reduced_motion() {
+        1.0
+    } else {
+        let rise = (age / 0.2).min(1.0) as f32;
+        let fall = ((s.secs - age) / 0.2).min(1.0) as f32;
+        rise.min(fall)
+    };
+    let w = above.width() - 16.0;
+    let action_w = s
+        .action
+        .as_deref()
+        .map_or(0.0, |a| button_width(ui, a) - 16.0);
+    let g = layout(
+        ui,
+        &s.text,
+        Type::BodyMedium.font(),
+        t.on_inverse,
+        w - 32.0 - action_w,
+        2,
+    );
+    let h = (g.size().y + 28.0).max(dp::SNACK);
+    let rect = Rect::from_min_size(
+        pos2(above.min.x + 8.0, above.max.y - 8.0 - h + (1.0 - k) * 16.0),
+        vec2(w, h),
+    );
+    let p = ui.painter();
+    p.rect_filled(rect, 4.0, t.inverse.gamma_multiply(k));
+    let gh = g.size().y;
+    draw_from_start(ui, g, start_x(rect, 16.0), rect.center().y - gh / 2.0);
+    let r = ui.interact(rect, Id::new("kit-snack"), Sense::hover());
+    crate::winui::expose(&r, egui::Role::Alert, &s.text, true, None);
+    if let Some(a) = s.action.clone() {
+        let aw = action_w + 16.0;
+        let b = from_end(end_x(rect, 4.0), rect.center().y - 20.0, aw, 40.0);
+        let resp = ui.interact(b.expand(4.0), Id::new("kit-snack-action"), Sense::click());
+        pressed(ui, b, &resp, 20.0, t.on_inverse);
+        let ag = label(ui, &a, Type::LabelLarge.font(), t.inverse_primary, aw);
+        let ah = ag.size().y;
+        ui.painter().galley(
+            pos2(b.center().x - ag.size().x / 2.0, b.center().y - ah / 2.0),
+            ag,
+            t.inverse_primary,
+        );
+        crate::winui::expose(&resp, egui::Role::Button, &a, true, None);
+        if resp.clicked() {
+            return SnackOut::Action;
+        }
+    }
+    SnackOut::Shown
+}
+
+// ---- the parts' review page -----------------------------------------------------------------
+
+/// Every part above on one page, as the phone's pages use them: their review page (`/show
+/// phone-parts`; the emulator's screenshots, light and dark, German and Arabic, at large font
+/// sizes). A developer's page users never reach: its own headings are English, its rows use the
+/// app's translated words so a language's length and direction show.
+#[derive(Default)]
+pub struct Parts {
+    switch_on: bool,
+    busy: bool,
+    dialog: Option<Dialog>,
+    sheet: bool,
+    snack: Option<Snack>,
+    chosen: Option<usize>,
+}
+
+impl Parts {
+    pub fn new() -> Self {
+        Parts {
+            switch_on: true,
+            ..Default::default()
+        }
+    }
+
+    /// With one of its floating parts open (`/show phone-parts:<sheet|choice|number|confirm|
+    /// snackbar|busy>`), for the screenshots.
+    pub fn with(mut self, what: &str) -> Self {
+        let t = crate::i18n::t;
+        match what {
+            "sheet" => self.sheet = true,
+            "choice" => self.dialog = Some(self.choice_dialog()),
+            "number" => self.dialog = Some(number_dialog()),
+            "confirm" => {
+                self.dialog = Some(Dialog::confirm(
+                    t("Delete"),
+                    &crate::i18n::fmt(
+                        t(
+                            "Are you sure you want to delete \"{name}\" from Mister Download Manager list of downloads?",
+                        ),
+                        &[("name", "big-buck-bunny.mkv")],
+                    ),
+                    t("Delete"),
+                    true,
+                ))
+            }
+            "snackbar" => self.snack = Some(snack_now()),
+            "busy" => self.busy = true,
+            _ => {}
+        }
+        self
+    }
+
+    fn choice_dialog(&self) -> Dialog {
+        Dialog::choice(
+            crate::i18n::t("Language"),
+            ["en", "de", "ar", "ja"]
+                .iter()
+                .filter_map(|c| crate::i18n::info(c))
+                .map(|i| crate::i18n::isolate(i.native))
+                .collect(),
+            self.chosen.or(Some(0)),
+        )
+    }
+
+    /// Back: its dialog, its sheet, else nothing (the page goes).
+    pub fn back(&mut self) -> bool {
+        if self.dialog.take().is_some() {
+            return true;
+        }
+        std::mem::take(&mut self.sheet)
+    }
+
+    /// The page in `full`; true when its back arrow was tapped.
+    pub fn show(&mut self, ui: &mut Ui, full: Rect) -> bool {
+        let t = tones();
+        let ctx = ui.ctx().clone();
+        let tr = crate::i18n::t;
+        ui.painter().rect_filled(full, 0.0, t.surface);
+        let bar = Rect::from_min_size(full.min, vec2(full.width(), dp::APP_BAR));
+        let below = Rect::from_min_max(pos2(full.min.x, bar.max.y), full.max);
+        let mut body = ui.new_child(egui::UiBuilder::new().max_rect(below));
+        body.set_clip_rect(below.intersect(ui.clip_rect()));
+        let scroll = egui::ScrollArea::vertical()
+            .id_salt("phone-parts")
+            .auto_shrink([false, false])
+            .show(&mut body, |ui| {
+                ui.spacing_mut().item_spacing.y = 0.0;
+                self.rows(ui);
+                self.buttons(ui);
+                section_header(ui, "Loaders");
+                let w = ui.available_width();
+                let (r, _) = ui.allocate_exact_size(vec2(w, 40.0), Sense::hover());
+                let bar_at = |r: Rect| {
+                    Rect::from_min_size(
+                        pos2(r.min.x + dp::MARGIN, r.center().y - 2.0),
+                        vec2(w - 2.0 * dp::MARGIN, 4.0),
+                    )
+                };
+                progress(ui, bar_at(r), 0.42, t.primary, t.secondary_container);
+                let (r, _) = ui.allocate_exact_size(vec2(w, 40.0), Sense::hover());
+                linear_busy(ui, bar_at(r), t.primary, t.secondary_container);
+                let (r, _) = ui.allocate_exact_size(vec2(w, 56.0), Sense::hover());
+                spinner(
+                    ui,
+                    pos2(start_x(r, dp::MARGIN + 20.0), r.center().y),
+                    18.0,
+                    t.primary,
+                );
+                for _ in 0..3 {
+                    skeleton_row(ui, true);
+                }
+                ui.add_space(96.0);
+            });
+        let scrolled = scroll.state.offset.y > 1.0;
+        let out = app_bar(
+            ui,
+            bar,
+            Id::new("parts-bar"),
+            "Phone parts",
+            Nav::Back,
+            &[(Ico::More, tr("More options")), (Ico::Search, tr("Find"))],
+            scrolled,
+            self.busy,
+        );
+        if out.action.is_some() {
+            self.busy = !self.busy;
+        }
+        self.floating(ui, &ctx, full);
+        out.nav
+    }
+
+    /// The rows' section.
+    fn rows(&mut self, ui: &mut Ui) {
+        let tr = crate::i18n::t;
+        section_header(ui, "Rows");
+        let _ = row(
+            ui,
+            Id::new("parts-r1"),
+            &Row::new(tr("Save to"))
+                .summary("/storage/emulated/0/Download/MisterDownloadManager")
+                .icon(Ico::Folder)
+                .trailing(Trailing::Chevron),
+        );
+        let _ = row(
+            ui,
+            Id::new("parts-r2"),
+            &Row::new(tr("Connections per download"))
+                .icon(Ico::Link)
+                .trailing(Trailing::Value("8")),
+        );
+        if row(
+            ui,
+            Id::new("parts-r3"),
+            &Row::new(tr("Speed limiter"))
+                .summary(tr("Torrent settings"))
+                .icon(Ico::Speed)
+                .trailing(Trailing::Switch(self.switch_on)),
+        )
+        .clicked()
+        {
+            self.switch_on = !self.switch_on;
+            haptic();
+        }
+        let lang = crate::i18n::info(crate::i18n::code())
+            .map(|i| crate::i18n::isolate(i.native))
+            .unwrap_or_default();
+        if row(
+            ui,
+            Id::new("parts-r4"),
+            &Row::new(tr("Language"))
+                .summary(&lang)
+                .icon(Ico::Language)
+                .trailing(Trailing::Check(true)),
+        )
+        .clicked()
+        {
+            self.dialog = Some(self.choice_dialog());
+        }
+        let _ = row(
+            ui,
+            Id::new("parts-r5"),
+            &Row::new(tr("Torrent settings"))
+                .icon(Ico::Magnet)
+                .trailing(Trailing::Chevron)
+                .enabled(false),
+        );
+        let _ = row(ui, Id::new("parts-r6"), &Row::new(tr("Delete")).danger());
+        divider(ui, dp::MARGIN);
+    }
+
+    /// The buttons' section, and the buttons that open the floating parts.
+    fn buttons(&mut self, ui: &mut Ui) {
+        let tr = crate::i18n::t;
+        section_header(ui, "Buttons");
+        let w = ui.available_width();
+        let half = (w - 3.0 * dp::MARGIN) / 2.0;
+        let pair = |ui: &mut Ui| {
+            let (r, _) = ui.allocate_exact_size(vec2(w, 64.0), Sense::hover());
+            (
+                from_start(start_x(r, dp::MARGIN), r.min.y + 12.0, half, 40.0),
+                from_start(
+                    start_x(r, 2.0 * dp::MARGIN + half),
+                    r.min.y + 12.0,
+                    half,
+                    40.0,
+                ),
+            )
+        };
+        let (a, b) = pair(ui);
+        let id = Id::new("parts-b");
+        let _ = button(
+            ui,
+            a,
+            id.with(1),
+            tr("Start download"),
+            Style::Go,
+            true,
+            false,
+        );
+        let busy = self.busy;
+        if button(
+            ui,
+            b,
+            id.with(2),
+            tr("Connecting..."),
+            Style::Filled,
+            true,
+            busy,
+        )
+        .clicked()
+        {
+            self.busy = true;
+        }
+        let (a, b) = pair(ui);
+        if button(
+            ui,
+            a,
+            id.with(3),
+            tr("Pause all"),
+            Style::Tonal,
+            true,
+            false,
+        )
+        .clicked()
+        {
+            self.snack = Some(snack_now());
+        }
+        if button(
+            ui,
+            b,
+            id.with(4),
+            tr("Cancel"),
+            Style::Outlined,
+            true,
+            false,
+        )
+        .clicked()
+        {
+            self.busy = false;
+        }
+        let (r, _) = ui.allocate_exact_size(vec2(w, 64.0), Sense::hover());
+        let third = (w - 4.0 * dp::MARGIN) / 3.0;
+        for (k, label) in ["Sheet", "Dialog", "Number"].into_iter().enumerate() {
+            let x = dp::MARGIN + (third + dp::MARGIN) * k as f32;
+            let rr = from_start(start_x(r, x), r.min.y + 12.0, third, 40.0);
+            if button(
+                ui,
+                rr,
+                id.with(("open", k)),
+                label,
+                Style::Outlined,
+                true,
+                false,
+            )
+            .clicked()
+            {
+                match k {
+                    0 => self.sheet = true,
+                    1 => self.dialog = Some(self.choice_dialog()),
+                    _ => self.dialog = Some(number_dialog()),
+                }
+            }
+        }
+        divider(ui, dp::MARGIN);
+    }
+
+    /// Its sheet, its dialog, its snackbar.
+    fn floating(&mut self, ui: &mut Ui, ctx: &egui::Context, full: Rect) {
+        let tr = crate::i18n::t;
+        if self.sheet {
+            let (picked, closed) = sheet(ctx, Id::new("parts-sheet"), Some(tr("Settings")), |ui| {
+                ui.spacing_mut().item_spacing.y = 0.0;
+                let mut picked = false;
+                for (k, (label, ico)) in [
+                    (tr("Save to"), Ico::Folder),
+                    (tr("Speed limiter"), Ico::Speed),
+                    (tr("Torrent settings"), Ico::Magnet),
+                    (tr("Language"), Ico::Language),
+                ]
+                .into_iter()
+                .enumerate()
+                {
+                    let r = Row::new(label).icon(ico);
+                    picked |= row(ui, Id::new(("parts-sheet-row", k)), &r).clicked();
+                }
+                picked
+            });
+            if picked || closed {
+                self.sheet = false;
+            }
+        }
+        if let Some(d) = &mut self.dialog {
+            match dialog(ctx, Id::new("parts-dialog"), d) {
+                DialogOut::Open => {}
+                DialogOut::Chose(k) => {
+                    self.chosen = Some(k);
+                    self.dialog = None;
+                }
+                DialogOut::Text(text) => {
+                    if text.parse::<u32>().is_ok_and(|n| (1..=32).contains(&n)) {
+                        self.dialog = None;
+                    } else {
+                        d.set_error(Some("1 - 32".to_owned()));
+                    }
+                }
+                DialogOut::Cancelled | DialogOut::Confirmed => self.dialog = None,
+            }
+        }
+        if let Some(sn) = &mut self.snack
+            && snackbar(ui, full, sn) != SnackOut::Shown
+        {
+            self.snack = None;
+        }
+    }
+}
+
+fn number_dialog() -> Dialog {
+    let t = crate::i18n::t;
+    Dialog::text(
+        t("Connections per download"),
+        t("Connections per download"),
+        "8",
+        true,
+        None,
+    )
+}
+
+fn snack_now() -> Snack {
+    Snack::new(
+        crate::i18n::tn(3, "{n} download paused", "{n} downloads paused"),
+        Some(crate::i18n::t("Undo").to_owned()),
+        Vec::new(),
+    )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn frame(ctx: &egui::Context, t: f64, mut f: impl FnMut(&egui::Context)) {
+        let input = egui::RawInput {
+            time: Some(t),
+            ..Default::default()
+        };
+        let _ = ctx.run_pass(input, |ctx| f(ctx));
+    }
+
+    /// A short wait shows no loader; a longer one shows it after 300 ms and keeps it 500 ms at
+    /// least, even when the work ends just after.
+    #[test]
+    fn the_gate_waits_then_holds() {
+        let ctx = egui::Context::default();
+        let id = Id::new("g");
+        let mut seen = Vec::new();
+        for (t, busy) in [
+            (0.0, true),
+            (0.2, true),
+            (0.25, false),
+            (0.5, false),
+            (1.0, true),
+            (1.29, true),
+            (1.31, true),
+            (1.4, false),
+            (1.7, false),
+            (1.82, false),
+        ] {
+            frame(&ctx, t, |ctx| seen.push(gate(ctx, id, busy)));
+        }
+        assert_eq!(
+            seen,
+            [
+                false, false, false, false, false, false, true, true, true, false
+            ]
+        );
+    }
+
+    /// The type roles grow with the font scale; line heights with them.
+    #[test]
+    fn text_scales_with_the_font_size() {
+        set_text_scale(1.0);
+        let base = Type::BodyLarge.line();
+        set_text_scale(2.0);
+        let big = Type::BodyLarge.line();
+        set_text_scale(5.0);
+        let capped = Type::BodyLarge.line();
+        set_text_scale(1.0);
+        if cfg!(target_os = "android") || std::env::var_os("MDM_FONT_SCALE").is_none() {
+            assert_eq!(base, 24.0);
+            assert_eq!(big, 48.0);
+            assert_eq!(capped, 48.0);
+        }
+    }
+}

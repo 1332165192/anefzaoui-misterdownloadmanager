@@ -7,13 +7,20 @@ import android.content.res.Configuration
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.graphics.Color
 import android.os.Process
+import android.provider.Settings
 import android.util.Log
+import android.view.HapticFeedbackConstants
 import android.view.View
+import android.view.ViewTreeObserver
+import android.view.WindowManager
 import androidx.activity.OnBackPressedCallback
 import androidx.core.content.IntentCompat
 import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import com.google.androidgamesdk.GameActivity
 import java.io.File
 
@@ -33,7 +40,12 @@ class MainActivity : GameActivity() {
             return
         }
         started = true
+        // The launch screen's theme (the manifest's, Theme.Mdm.Starting) gives way to the app's,
+        // whose window background is the app's own page colour too: no grey between the launch
+        // screen and the first frame.
+        setTheme(R.style.Theme_Mdm)
         super.onCreate(savedInstanceState)
+        keepLaunchScreen()
         // The keystore, alarms, locks and the downloads' service, for the app (libmdm.so).
         Platform.init(this)
         // A process that ended (the app relaunched, or ended by Android) left its downloads'
@@ -53,19 +65,21 @@ class MainActivity : GameActivity() {
         if (wanted != null && checkSelfPermission(wanted) != PackageManager.PERMISSION_GRANTED) {
             requestPermissions(arrayOf(wanted), 1)
         }
-        // The interface draws inside the status and navigation bars and the display's cutout, not
-        // under them: the content is padded by them, and the surface MDM draws on with it. The
-        // keyboard doesn't resize it (the pages laid out again during its animation and the text
-        // box lost it, so it went and came back without end): the app is told how much of the
-        // window it covers, and the phone's sheets and pages stand above it.
+        // Edge to edge: the interface draws behind the status and navigation bars and the
+        // display's cutout, in its own page colour, and keeps its content out of them (the app
+        // is told their insets). The keyboard doesn't resize the window (the pages laid out
+        // again during its animation and the text box lost it, so it went and came back without
+        // end): the app is told how much of the window it covers, and the phone's sheets and
+        // pages stand above it.
+        edgeToEdge()
         val content = findViewById<View>(android.R.id.content)
-        ViewCompat.setOnApplyWindowInsetsListener(content) { view, insets ->
+        ViewCompat.setOnApplyWindowInsetsListener(content) { _, insets ->
             val bars = insets.getInsets(
                 WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout(),
             )
             val ime = insets.getInsets(WindowInsetsCompat.Type.ime())
-            view.setPadding(bars.left, bars.top, bars.right, bars.bottom)
-            nativeKeyboard(maxOf(0, ime.bottom - bars.bottom))
+            nativeInsets(bars.top, bars.bottom, bars.left, bars.right)
+            nativeKeyboard(maxOf(0, ime.bottom))
             WindowInsetsCompat.CONSUMED
         }
         // Back (the gesture, the navigation bar's button) closes the window in front, as Esc
@@ -162,7 +176,75 @@ class MainActivity : GameActivity() {
      * own density (`DisplayMetrics`), and scales by the font size set in the system's settings.
      */
     private fun display() {
-        nativeDisplay(resources.displayMetrics.density, resources.configuration.fontScale)
+        // "Remove animations" sets the animator's scale to 0: the app's loaders keep still.
+        val animators = Settings.Global.getFloat(contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f)
+        nativeDisplay(resources.displayMetrics.density, resources.configuration.fontScale, animators)
+    }
+
+    /** The window drawn behind the system's bars, which are left transparent over it. */
+    @Suppress("DEPRECATION")
+    private fun edgeToEdge() {
+        WindowCompat.setDecorFitsSystemWindows(window, false)
+        window.statusBarColor = Color.TRANSPARENT
+        window.navigationBarColor = Color.TRANSPARENT
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            window.isStatusBarContrastEnforced = false
+            window.isNavigationBarContrastEnforced = false
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            window.attributes = window.attributes.apply {
+                layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
+            }
+        }
+    }
+
+    /**
+     * The launch screen (Android 12 and later: the system's, from Theme.Mdm.Starting; before:
+     * the window's background, the app's colour with its icon) stays until the app has drawn
+     * its first frame ([Platform]'s `ready`): the window's views don't draw until then. It then
+     * fades out.
+     */
+    private fun keepLaunchScreen() {
+        val content = findViewById<View>(android.R.id.content)
+        content.viewTreeObserver.addOnPreDrawListener(object : ViewTreeObserver.OnPreDrawListener {
+            override fun onPreDraw(): Boolean {
+                if (!ready) return false
+                content.viewTreeObserver.removeOnPreDrawListener(this)
+                return true
+            }
+        })
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            splashScreen.setOnExitAnimationListener { view ->
+                view.animate().alpha(0f).scaleX(1.04f).scaleY(1.04f).setDuration(220L)
+                    .withEndAction { view.remove() }.start()
+            }
+        }
+    }
+
+    /** The app's first frame is drawn ([Platform]'s `ready`): the launch screen goes. */
+    fun firstFrame() {
+        runOnUiThread {
+            if (!ready) {
+                ready = true
+                Log.i("mdm", "first frame: the launch screen goes")
+                findViewById<View>(android.R.id.content).invalidate()
+            }
+        }
+    }
+
+    /** The system bars' icons drawn for a dark page (light icons) or a light one (dark icons). */
+    fun barsFor(dark: Boolean) {
+        runOnUiThread {
+            WindowInsetsControllerCompat(window, window.decorView).apply {
+                isAppearanceLightStatusBars = !dark
+                isAppearanceLightNavigationBars = !dark
+            }
+        }
+    }
+
+    /** A light tick, as the phone's touch feedback setting allows. */
+    fun tick() {
+        runOnUiThread { window.decorView.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK) }
     }
 
     /** In front: the window draws, and does the app's work again. */
@@ -216,7 +298,10 @@ class MainActivity : GameActivity() {
 
     private external fun nativeTestQueue(urls: String)
 
-    private external fun nativeDisplay(density: Float, fontScale: Float)
+    private external fun nativeDisplay(density: Float, fontScale: Float, animatorScale: Float)
+
+    /** The system bars' and the cutout's insets over the window, in pixels. */
+    private external fun nativeInsets(top: Int, bottom: Int, left: Int, right: Int)
 
     /** The soft keyboard's height over the window, in pixels (0: none). */
     private external fun nativeKeyboard(px: Int)
@@ -228,6 +313,10 @@ class MainActivity : GameActivity() {
         /** An activity has started the native side in this process (once per process). */
         @Volatile
         private var started = false
+
+        /** The app has drawn its first frame: the launch screen may go. */
+        @Volatile
+        private var ready = false
 
         /** A debug build's test extra: the activity relaunched as Android does ([recreate]). */
         const val TEST_RELAUNCH = "com.misterdownloadmanager.android.TEST_RELAUNCH"
