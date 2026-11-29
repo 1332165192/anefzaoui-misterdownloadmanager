@@ -172,6 +172,11 @@
 #, machine
 @plural	{n} tracker added|{n} trackers added	{n} ट्रॅकर जोडला|{n} ट्रॅकर्स जोडले
 #. count in the main window
+#. event log entry: user's own trackers (Torrent settings) were added to a new torrent
+#. {n} = a number (keep the braces as they are)
+#, machine
+@plural	{n} tracker added from Torrent settings|{n} trackers added from Torrent settings	टॉरेंट सेटिंग्जमधून {n} ट्रॅकर जोडला|टॉरेंट सेटिंग्जमधून {n} ट्रॅकर जोडले
+#. count in the main window
 #. event log entry: trackers from the public tracker list (Torrent settings) were added to a torrent
 #. {n} = a number (keep the braces as they are)
 #, machine
@@ -191,6 +196,11 @@
 #. {n} = a number (keep the braces as they are)
 #, machine
 @plural	{package}: {n} file left out, its name would lead out of its folder|{package}: {n} files left out, their names would lead out of its folder	{package}: {n} फाइल वगळली; तिचे नाव फोल्डरच्या बाहेर जाणारा मार्ग दर्शवते|{package}: {n} फाइल्स वगळल्या; त्यांची नावे फोल्डरच्या बाहेर जाणारे मार्ग दर्शवतात
+#. count in the Link grabber window
+#. Link grabber's Source line: a Google Drive folder's ({package}: its name) items that aren't files to download (Google Forms, shortcuts, Google Sites) are left out; {n} how many
+#. {n} = a number (keep the braces as they are)
+#, machine
+@plural	{package}: {n} item left out, a Google Form, shortcut or Site isn't a file|{package}: {n} items left out, Google Forms, shortcuts and Sites aren't files	{package}: {n} आयटम वगळला, Google फॉर्म, शॉर्टकट किंवा साइट डाउनलोड करण्यायोग्य फाइल नाही|{package}: {n} आयटम वगळले, Google फॉर्म, शॉर्टकट आणि साइट डाउनलोड करण्यायोग्य फाइल्स नाहीत
 #. count in cnl.rs
 #. Click'n'Load window: {site} is a web site's name such as "example.com"
 #. {site} = a web site's name such as "example.com"; {n} = a number (keep the braces as they are)
@@ -340,6 +350,9 @@
 #. message or event log entry in the main window
 #, machine
 	A private torrent: the public tracker list isn't added	एक खाजगी टोरेंट: सार्वजनिक ट्रॅकर सूची जोडली नाही
+#. message or event log entry in the main window
+#, machine
+	A private torrent: your own trackers aren't added	एक खाजगी टॉरेंट: तुमचे स्वतःचे ट्रॅकर जोडले नाहीत
 #. text in the Options window
 #. Options → Sites Logins → Cookies for video sites: the tooltip of the profile box
 #, machine
@@ -359,7 +372,7 @@
 #. text in the Options window
 #. Site rules window: in the empty list of rules, under its title
 #, machine
-	A rule sets the connections, User-Agent or headers for one site.	एक नियम एका साइटसाठी कनेक्शन, वापरकर्ता-एजंट किंवा शीर्षलेख सेट करतो.
+	A rule sets the connections, User-Agent, headers or proxy for one site.	एक नियम एका साइटसाठी कनेक्शन, यूजर-एजंट, हेडर किंवा प्रॉक्सी सेट करतो.
 #. text in errors.rs
 #. an error: a server on this computer redirected the download to the internet, which would not go through the chosen network adapter; {adapter} its name
 #, machine
@@ -392,6 +405,10 @@
 #. why a split archive (in several files, its volumes) isn't tested yet, in "{name} isn't complete ({why})": one of its files isn't downloaded yet
 #, machine
 	a volume of it isn't there yet	त्याचा एक व्हॉल्यूम अजून आलेला नाही
+#. text in the Download video window
+#. why the thumbnail-as-cover checkbox is greyed in Download video: the choice is the site's sound in a WebM file, which can't hold a picture
+#, machine
+	A WebM file can't hold a cover: choose M4A, MP3, Opus or FLAC	WebM फाइलमध्ये कव्हर असू शकत नाही: M4A, MP3, Opus किंवा FLAC निवडा
 #. window title in the Help menu's windows (About, updates, shortcuts, Tell a friend)
 #, machine
 	About Mister Download Manager	Mister Download Manager बद्दल
@@ -625,6 +642,10 @@
 #. Click'n'Load window, under the question: nothing happens to the links before the user adds them in Link grabber
 #, machine
 	Allow only sites you use. Nothing is looked up or downloaded before you add it in Link grabber.	तुम्ही वापरत असलेल्या साइट्सनाच परवानगी द्या. लिंक ग्रॅबरमध्ये तुम्ही लिंक जोडेपर्यंत काहीही शोधले किंवा डाउनलोड केले जात नाही.
+#. text in the Options window; window title in the Options window
+#. window title: HTTPS sites whose certificate the user chose to trust
+#, machine
+	Allowed certificates	अनुमत प्रमाणपत्रे
 #. text in errors.rs
 #, machine
 	already being downloaded: {path}	आधीपासून डाउनलोड होत आहे: {path}
@@ -658,6 +679,9 @@
 #. View menu: a check item; dark mode on, whatever the system's setting
 #, machine
 	Always dark	नेहमी गडद
+#. button in a dialog box
+#, machine
+	Always for this site	या साइटसाठी नेहमी परवानगी द्या
 #. text in the Options window
 #. Options → Archives: where extracted files go
 #, machine
@@ -673,6 +697,10 @@
 #. a country's name (where a download's server is)
 #, machine
 	American Samoa	अमेरिकन सामोआ
+#. text in extension.rs
+#. a check of Test browser integration (Windows), one short line: an older registry entry for MDM's helper is in the way of the right one; the entry and where it leads show on the line under it
+#, machine
+	An older registry entry is in the way:	एक जुनी नोंदणी एंट्री अडथळा आणत आहे:
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -1067,6 +1095,11 @@
 #, machine
 	Central African Republic	मध्य आफ्रिकन प्रजासत्ताक
 #. text in the Options window
+#. column title: SHA-256 certificate fingerprint
+#, machine
+	Certificate (SHA-256)	प्रमाणपत्र (SHA-256)
+#. text in a dialog box; text in the Options window
+#. Certificate warning: the certificate's SHA-256 fingerprint
 #. Options → Remote → Status: the certificate's fingerprint, which the phone's browser shows when it warns about it; {fingerprint} = hex digits
 #, machine
 	Certificate (SHA-256): {fingerprint}	प्रमाणपत्र (SHA-256): {fingerprint}
@@ -1074,6 +1107,11 @@
 #. Options → DNS over TLS: label before the name the server's certificate shows
 #, machine
 	Certificate name:	प्रमाणपत्र नाव:
+#. text in the Options window
+#. Options → Sites Logins: button: opens the list of allowed HTTPS site certificates
+#. the trailing ... means it is still going on: keep it
+#, machine
+	Certificates...	प्रमाणपत्रे...
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -1126,6 +1164,11 @@
 #. event log entry after Recheck: {have} and {total} are sizes ("1.2 GB of 4 GB there")
 #, machine
 	Checked: {have} of {total} there	तपासले: {total} पैकी {have} तिथे आहे
+#. text in softgl.rs
+#. the software renderer's window: the download is done, and its files are being checked and unpacked
+#. the trailing ... means it is still going on: keep it
+#, machine
+	Checking and unpacking Mesa's software renderer...	मेसाच्या सॉफ्टवेअर रेंडररची तपासणी आणि अनपॅकिंग करत आहे...
 #. message or event log entry in the main window
 #. event log entry: a torrent's files are being read and checked again (Recheck)
 #, machine
@@ -1160,6 +1203,10 @@
 #. the trailing ... means it is still going on: keep it
 #, machine
 	Checking...	तपासत आहे...
+#. text in the download list (sizes, speeds, status)
+#. a download's status: it finished, but the checksum its server announced didn't match its file (the file is kept). Short: the list's Status column is narrow
+#, machine
+	Checksum warning	चेकसम चेतावणी
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -1328,6 +1375,10 @@
 #. window title: a download's own request settings (User-Agent, headers, connections, proxy), from File Properties → Connection...
 #, machine
 	Connection settings	कनेक्शन सेटिंग्ज
+#. text in the Options window
+#. Options → Connection: beside the Site rules... button: what it sets (a User-Agent, request headers, a number of connections, a proxy, each for the sites a rule names)
+#, machine
+	Connection settings by site	साइटनुसार कनेक्शन सेटिंग्ज
 #. message or event log entry in the main window
 #. event log: File Properties → Connection settings changed the download's own User-Agent, headers, proxy or connections
 #, machine
@@ -1347,6 +1398,13 @@
 #. text in the Options window
 #, machine
 	Connections:	कनेक्शन:
+#. text in a dialog box
+#. Certificate warning: question before Continue once / Always for this site / Cancel
+#, machine
+	Continue anyway?	तरीही पुढे चालू ठेवायचे?
+#. button in a dialog box
+#, machine
+	Continue once	एकदा पुढे चालू ठेवा
 #. link (opens a web page) in the Help menu's windows (About, updates, shortcuts, Tell a friend)
 #, machine
 	Contributors	योगदानकर्ते
@@ -1610,6 +1668,9 @@
 #. button in the browser extension's window: stop offering it at each start
 #, machine
 	Don't ask again	पुन्हा विचारू नका
+#. option (radio button) in the Options window
+#, machine
+	Don't show	दाखवू नका
 #. text in the Options window
 #. checkbox, Options → Downloads: Download complete and MDM's other windows that open by themselves wait while a full-screen game, app or video, a presentation or the locked screen is on, and show when the user is back
 #, machine
@@ -1744,6 +1805,11 @@
 #. {size} = a file size such as "4.2 MB"; {bytes} = a number of bytes (keep the braces as they are)
 #, machine
 	Downloaded {size} ({bytes} Bytes)	{size} ({bytes} बाइट्स) डाउनलोड केले
+#. text in the download list (sizes, speeds, status)
+#. a download's status, whole (the Status cell's tip, Properties, the log, Download complete): it finished, but the checksum its server announced didn't match the file, which is kept. "Check it": the user can verify the file against a checksum they trust (right-click → Verify checksum...)
+#. {algorithm} = a checksum algorithm such as "SHA-256" (keep the braces as they are)
+#, machine
+	Downloaded, but the server's {algorithm} checksum didn't match; the file may still be fine. Check it if it matters	फाइल डाउनलोड झाली, परंतु सर्व्हरने दिलेला {algorithm} चेकसम फाइलशी जुळला नाही; फाइल ठीक असू शकते. महत्त्वाचे असल्यास तपासा।
 #. item in the Categories tree in the download list; value in a column's filter list in the download list; text in remote.rs
 #. a download's status (state it is in, not a command)
 #, machine
@@ -1776,6 +1842,11 @@
 #. Helpers: MDM's own copy of a helper is being downloaded (where there was none, or in place of the system's); {percent} = how far, a number
 #, machine
 	Downloading MDM's own copy... {percent}%	MDM ची स्वतःची प्रत डाउनलोड करत आहे... {percent}%
+#. text in softgl.rs
+#. the software renderer's window, while it downloads; {done} and {size} = sizes (12.0 MB of 66.3 MB)
+#. {size} = a file size such as "4.2 MB" (keep the braces as they are)
+#, machine
+	Downloading Mesa's software renderer: {done} of {size}	मेसाचा सॉफ्टवेअर रेंडरर डाउनलोड करत आहे: {size} पैकी {done}
 #. text in archtest.rs
 #. in a download's log: after its archive test found damaged files, only their bytes are downloaded again from the same server; {size} like "1.20 MB"
 #. {size} = a file size such as "4.2 MB" (keep the braces as they are)
@@ -1867,6 +1938,10 @@
 #. Link grabber, in the empty "Save to" box: each file goes to its category's folder (Options → Save to)
 #, machine
 	Each file's category folder	प्रत्येक फाइलचे श्रेणी फोल्डर
+#. text in the Options window
+#. Options → Regional → Videos' sound: the first choice, each video's own sound (the language it was made in), the default
+#, machine
+	Each video's original	प्रत्येक व्हिडिओचा मूळ आवाज
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -1954,7 +2029,6 @@
 #, machine
 	Eritrea	इरिट्रिया
 #. text in a dialog box; item in the Categories tree in the download list; value in a column's filter list in the download list; text in the download list (sizes, speeds, status); text in a download's progress window; text in remote.rs
-#. in Download File Info, where the size goes: the address didn't answer
 #. a download's status (state it is in, not a command)
 #. a download's status (state it is in, not a command): it failed
 #, machine
@@ -2024,6 +2098,10 @@
 #. Options → Accounts: a note that the debrid services' support (Real-Debrid, AllDebrid, Premiumize) is new and not yet tried with real paid accounts
 #, machine
 	Experimental: built from the services' public API documentation, not yet confirmed with real accounts.	प्रायोगिक: सेवांच्या सार्वजनिक API दस्तऐवजातून तयार केले आहे, अद्याप वास्तविक खात्यांसह याची पुष्टी झालेली नाही.
+#. text in the Options window
+#. Allowed certificates table: short reason label
+#, machine
+	Expired	कालबाह्य झाले
 #. message or event log entry in the main window; text in the Options window
 #, machine
 	Export	निर्यात करा
@@ -2274,6 +2352,10 @@
 #. {address} = an example web address with a * in the file name
 #, machine
 	For example:  {address}	उदाहरणार्थ: {address}
+#. text in the Options window
+#. Options → Regional → Videos' sound: a note under the language list
+#, machine
+	For videos whose sound comes in several languages (dubbed ones), and playlists. A video without it keeps its original sound.	ज्या व्हिडिओंना अनेक भाषांमध्ये आवाज (डब केलेले) असतो आणि प्लेलिस्टसाठी. याशिवायच्या व्हिडिओंना त्यांचा मूळ आवाज कायम राहतो.
 #. text in the Add torrent window
 #. Torrent settings, under the switch that makes MDM open magnet links and .torrent files (macOS, Linux)
 #, machine
@@ -3124,6 +3206,11 @@
 #. the trailing ... means it is still going on: keep it
 #, machine
 	Looking the page up...	पृष्ठ शोधत आहे...
+#. text in softgl.rs
+#. the software renderer's window: while MDM reads its signed list of the software renderers it may download (Mesa's llvmpipe: it draws MDM's windows where there is no graphics card)
+#. the trailing ... means it is still going on: keep it
+#, machine
+	Looking up Mesa's software renderer...	मेसाचा सॉफ्टवेअर रेंडरर शोधत आहे...
 #. text in preview.rs
 #. the preview pane: still looking whether the file is there
 #. the trailing ... means it is still going on: keep it
@@ -3292,6 +3379,9 @@
 #. Video helpers: MDM can't download Node.js on this system (an unusual processor); Node.js and Deno are program names; "Use another program" is the button below
 #, machine
 	MDM has no copy for this system: install Node.js or Deno, or use another program	या प्रणालीसाठी MDM कडे प्रत नाही: Node.js किंवा Deno स्थापित करा, किंवा दुसरा प्रोग्राम वापरा
+#. text in softgl.rs
+#, machine
+	MDM has no data folder	MDM कडे डेटा फोल्डर नाही
 #. text in remote.rs
 #. remote control page (on a phone): no pairing code is shown in MDM; "Pair a device" is MDM's button
 #, machine
@@ -3317,6 +3407,27 @@
 #. error installing ffmpeg: the list of builds MDM accepts doesn't carry MDM's own signature
 #, machine
 	MDM's list of checked ffmpeg builds isn't signed by MDM's key, so ffmpeg wasn't installed	MDM ने तपासलेल्या ffmpeg बिल्ड्सच्या यादीवर MDM च्या कीने स्वाक्षरी केलेली नाही, त्यामुळे ffmpeg स्थापित केले गेले नाही
+#. text in errors.rs
+#. error installing Mesa's software renderer: the list of builds MDM accepts couldn't be read; {detail} = the technical detail, in English
+#, machine
+	MDM's list of checked software renderers can't be read ({detail})	MDM च्या तपासलेल्या सॉफ्टवेअर रेंडरर्सची यादी वाचता येत नाही ({detail})
+#. text in errors.rs
+#. error installing Mesa's software renderer (it draws MDM's windows where there is no graphics card): MDM installs only builds named in a list it publishes, signed with its key, and that list couldn't be downloaded; {error} = why
+#. {error} = an error message (keep the braces as they are)
+#, machine
+	MDM's list of checked software renderers could not be downloaded: {error}	MDM च्या तपासलेल्या सॉफ्टवेअर रेंडरर्सची यादी डाउनलोड करता आली नाही: {error}
+#. text in errors.rs
+#. error installing Mesa's software renderer: the list of builds MDM accepts has none for this computer's system and processor
+#, machine
+	MDM's list of checked software renderers has none for this computer	MDM च्या तपासलेल्या सॉफ्टवेअर रेंडरर्सच्या यादीत या संगणकासाठी काहीही नाही
+#. text in errors.rs
+#. error installing Mesa's software renderer: the list of builds MDM accepts is older than one this copy of MDM already used (it never goes back to an older list)
+#, machine
+	MDM's list of checked software renderers is older than one already used, so nothing was installed	MDM च्या तपासलेल्या सॉफ्टवेअर रेंडरर्सची यादी आधीच वापरलेल्या यादीपेक्षा जुनी आहे, त्यामुळे काहीही स्थापित केले नाही
+#. text in errors.rs
+#. error installing Mesa's software renderer: the list of builds MDM accepts doesn't carry MDM's own signature
+#, machine
+	MDM's list of checked software renderers isn't signed by MDM's key, so nothing was installed	MDM च्या तपासलेल्या सॉफ्टवेअर रेंडरर्सच्या यादीवर MDM च्या कीची स्वाक्षरी नाही, त्यामुळे काहीही स्थापित केले नाही
 #. text in whereis.rs
 #. how far a download's server is, by its round trip (60 to 150 ms)
 #, machine
@@ -3334,6 +3445,14 @@
 #. a video's status while its picture and sound are joined into one file (ffmpeg); {percent} how far, e.g. "45%"
 #, machine
 	Merging... ({percent})	विलीन करत आहे... ({percent})
+#. text in softgl.rs
+#. the software renderer's window: the download or its check failed; {reason} = why, a sentence's part
+#, machine
+	Mesa's software renderer couldn't be installed: {reason}	मेसाचा सॉफ्टवेअर रेंडरर स्थापित करता आला नाही: {reason}
+#. text in softgl.rs
+#. the software renderer's window, once Mesa's llvmpipe is downloaded and checked
+#, machine
+	Mesa's software renderer is installed. MDM draws with it from its next start.	मेसाचा सॉफ्टवेअर रेंडरर स्थापित झाला आहे. MDM पुढील सुरूवातीपासून त्याद्वारे ड्रॉ करेल.
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -3350,6 +3469,9 @@
 #. checkbox: the Minimize button hides MDM's windows to the notification area (system tray) instead of the taskbar
 #, machine
 	Minimize to the notification area	सूचना क्षेत्रात लहान करा
+#. text in the Options window
+#, machine
+	Minimized, the window waits on the taskbar and doesn't take the focus.	विंडो लहान केल्यावर टास्कबारवर राहते आणि फोकस घेत नाही.
 #. text in rssdlg.rs; text in the Add torrent window
 #. RSS feeds window: the unit after the minutes box
 #. Torrent settings: the unit after the minutes box
@@ -3590,6 +3712,10 @@
 #. Link grabber, a link's status: the server wants a login (401, 403)
 #, machine
 	Needs a login	लॉगिन आवश्यक आहे
+#. text in the Link grabber window
+#. Link grabber, a link's status: a Google Drive folder that isn't shared with everyone needs the browser's Google sign-in. The sentence is the cell's hover tip
+#, machine
+	Needs a sign-in	साइन-इन आवश्यक आहे
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -3604,6 +3730,10 @@
 #. text in errors.rs
 #, machine
 	network error	नेटवर्क त्रुटी
+#. text in the Add torrent window
+#. Own trackers: under the box
+#, machine
+	Never added to private torrents. Existing torrents stay as they are.	खाजगी टॉरेंटमध्ये कधीही जोडले जात नाहीत. सध्याचे टॉरेंट जसे आहेत तसेच राहतील.
 #. text in the Options window
 #, machine
 	Never show it on these sites:	या साइट्सवर कधीही दाखवू नका:
@@ -3750,6 +3880,11 @@
 #. text in a dialog box
 #, machine
 	No goes back, to choose another folder.	नाही दाबल्यास, दुसरा फोल्डर निवडण्यासाठी परत जा.
+#. text in softgl.rs
+#. the software renderer's window, offered once at a start where Windows' own software renderer (WARP, keep the name) draws MDM because no graphics card has a driver for it; llvmpipe (keep the name) is Mesa's software renderer; {size} = its download's size (e.g. 66.3 MB)
+#. {size} = a file size such as "4.2 MB" (keep the braces as they are)
+#, machine
+	No graphics card here has a driver MDM can draw with, so Windows' software renderer (WARP) draws its windows and keeps the processor busy. Mesa's software renderer (llvmpipe) draws them with far less. Download it once ({size}, from Mesa's builds on GitHub)? MDM draws with it from its next start.	येथे कोणत्याही ग्राफिक्स कार्डमध्ये MDM वापरू शकेल असा ड्रायव्हर नाही, त्यामुळे Windows चा सॉफ्टवेअर रेंडरर (WARP) त्याच्या विंडोज काढतो आणि प्रोसेसरला व्यस्त ठेवतो. Mesa चा सॉफ्टवेअर रेंडरर (llvmpipe) त्यापेक्षा खूप कमी वापरून विंडोज काढतो. तो एकदा डाउनलोड करायचा का ({size}, GitHub वरील Mesa च्या बिल्ड्समधून)? MDM पुढील सुरूवातीपासून त्याचा वापर करून विंडोज काढेल.
 #. tooltip (why a control is greyed) in langpick.rs
 #. tooltip of the greyed OK button in the language picker
 #, machine
@@ -3921,8 +4056,16 @@
 #, machine
 	Not tested: it is larger than {limit} (Options → Archives). Right-click → Test archive tests it	चाचणी केली नाही: ते {limit} पेक्षा मोठे आहे (पर्याय → संग्रह). उजवे-क्लिक → संग्रह चाचणी याने त्याची चाचणी होते
 #. text in the Options window
+#. Allowed certificates table: short reason label
+#, machine
+	Not trusted	अविश्वसनीय
+#. text in the Options window
 #, machine
 	Not used: file parts are written next to the file	वापरले नाही: फाइलचे भाग फाइलच्या शेजारी लिहिले जातात
+#. text in the Options window
+#. Allowed certificates table: short reason label
+#, machine
+	Not yet valid	अजून वैध नाही
 #. text in a dialog box
 #. \\n starts a new line: break lines where they fit the translation
 #, machine
@@ -4044,6 +4187,10 @@
 #. the Scheduler, under "Wake the computer to run this queue" (Linux): the computer's wake alarm can be set by an administrator only
 #, machine
 	Only an administrator can allow this	केवळ प्रशासकच याला अनुमती देऊ शकतो
+#. text in the Download video window
+#. why the thumbnail-as-cover checkbox is greyed in Download video: the choice is a video, which is saved as it is
+#, machine
+	Only an audio file gets a cover: a video is saved as it is	केवळ ऑडिओ फाइलला कव्हर मिळते: व्हिडिओ जसा आहे तसा जतन केला जातो
 #. tooltip (why a control is greyed) in the Download video window
 #. why "Put them into the video" is greyed: the chosen file type can't hold subtitles
 #, machine
@@ -4144,6 +4291,18 @@
 #. Options → Add an account: label before the field for the service's API token (the other way to sign in)
 #, machine
 	Or paste your API token:	किंवा तुमचे API टोकन पेस्ट करा:
+#. text in the Options window
+#, machine
+	Other	इतर
+#. text in the Add torrent window
+#. Own trackers window title
+#, machine
+	Own trackers	स्वतःचे ट्रॅकर
+#. button in the Add torrent window
+#. Torrent settings: button opening the Own trackers window
+#. the trailing ... means it opens a window: keep it
+#, machine
+	Own trackers...	स्वतःचे ट्रॅकर...
 #. text in the Link grabber window
 #. Link grabber: the box that edits the selected package
 #, machine
@@ -4211,12 +4370,14 @@
 #. text in the Batch download window; text in a dialog box; label in the Options window; text in the Options window; text in a download's Properties window
 #, machine
 	Password	पासवर्ड
-#. text in the Link grabber window; text in the Options window
+#. text in the Link grabber window; text in the Options window; text in requestedit.rs
 #. Link grabber: the package's archives' password (a label before its box)
 #. Options → Add an account: label before the field for the password at the debrid service
+#. Site rule: label before the proxy's password, beside its user name
 #, machine
 	Password:	पासवर्ड:
 #. text in the Add torrent window
+#. "Look up" is the button that reads the torrent: use its translation
 #, machine
 	Paste a magnet link or choose a .torrent file, then Look up.	मॅग्नेट लिंक पेस्ट करा किंवा .torrent फाइल निवडा, नंतर 'शोध' वर क्लिक करा.
 #. text in the Link grabber window
@@ -4354,6 +4515,10 @@
 #. text in a download's progress window
 #, machine
 	Property	गुणधर्म
+#. text in the Options window
+#. Site rules: column title: the rule's proxy (empty: the one in Options → Proxy / Socks; "No proxy"; or its address)
+#, machine
+	Proxy	प्रॉक्सी
 #. text in errors.rs; text in the Options window
 #. tab title
 #, machine
@@ -4369,6 +4534,10 @@
 #, machine
 	Proxy server address	प्रॉक्सी सर्व्हर पत्ता
 #. text in requestedit.rs
+#. Site rule: label before the proxy's user name (its login), under the proxy's address
+#, machine
+	Proxy user:	प्रॉक्सी वापरकर्ता:
+#. text in requestedit.rs
 #. Site rule / a download's Connection settings: label before the proxy choice
 #, machine
 	Proxy:	प्रॉक्सी:
@@ -4380,6 +4549,10 @@
 #. why Batch download's OK is greyed
 #, machine
 	Put a * in the address where the numbers or letters go	पत्त्यामध्ये जिथे संख्या किंवा अक्षरे असतील तिथे * टाका
+#. text in the Download video window
+#. checkbox in Download video: the picture the site shows for the video (its thumbnail) goes into an audio-only download (MP3, M4A, Opus, FLAC) as its cover, which music players show
+#, machine
+	Put the video's thumbnail in the audio file as its cover	व्हिडिओचे थंबनेल ऑडिओ फाइलमध्ये कव्हर म्हणून ठेवा
 #. checkbox in the Download video window
 #. checkbox in Download video: subtitles go inside the video file instead of a separate .srt file beside it
 #, machine
@@ -4450,6 +4623,10 @@
 #. {error} = an error message (keep the braces as they are)
 #, machine
 	Reannounce failed: {error}	पुन्हा घोषणा अयशस्वी झाली: {error}
+#. text in the Options window
+#. column title: certificate refusal reason allowed
+#, machine
+	Reason	कारण
 #. text in a download's progress window
 #. column title: how much came from the peer
 #, machine
@@ -4721,6 +4898,10 @@
 #. text in the Batch download window
 #, machine
 	Second file:	दुसरी फाइल:
+#. text in a dialog box
+#. window title when a server's HTTPS certificate is refused
+#, machine
+	Security Alert	सुरक्षा सूचना
 #. text in preview.rs
 #. the preview pane when no download is selected, under its title
 #, machine
@@ -4902,7 +5083,7 @@
 #. checkbox in the Options window; checkbox in a download's progress window
 #, machine
 	Show download complete dialog	डाउनलोड पूर्ण झाल्याचा संवाद बॉक्स दाखवा
-#. checkbox in the Options window
+#. text in the Options window
 #, machine
 	Show download progress dialog when a download starts	डाउनलोड सुरू झाल्यावर डाउनलोड प्रगती संवाद बॉक्स दाखवा
 #. text in the Options window
@@ -4917,6 +5098,12 @@
 #. button in the browser extension's window: open the tutorial that adds the extension
 #, machine
 	Show me how	मला कसे ते दाखवा
+#. option (radio button) in the Options window
+#, machine
+	Show minimized	लहान करून दाखवा
+#. option (radio button) in the Options window
+#, machine
+	Show normally	सामान्यपणे दाखवा
 #. what a keyboard shortcut does in the Help menu's windows (About, updates, shortcuts, Tell a friend)
 #, machine
 	Show or hide the preview pane	पूर्वावलोकन फलक दाखवा किंवा लपवा
@@ -5009,6 +5196,7 @@
 	Sint Maarten	सिंट मार्टेन
 #. text in the Options window
 #. Site rules: column title: the site pattern
+#. column title: site name and port
 #, machine
 	Site	साइट
 #. checkbox in the Find window
@@ -5035,6 +5223,11 @@
 #. Site rule: label before the site pattern box (example.com, *.example.com)
 #, machine
 	Site:	साइट:
+#. text in a dialog box
+#. Certificate warning: the site whose certificate was refused; {site} = host or host:port
+#. {site} = a web site's name such as "example.com" (keep the braces as they are)
+#, machine
+	Site: {site}	साइट: {site}
 #. text in the Options window
 #. tab title: user names and passwords for sites
 #, machine
@@ -5045,6 +5238,14 @@
 #. text in helpers.rs
 #, machine
 	Sites send their best quality as separate video and audio. ffmpeg puts them together into one file that plays anywhere.	साइट्स त्यांची सर्वोत्तम गुणवत्ता स्वतंत्र व्हिडिओ आणि ऑडिओ म्हणून पाठवतात. ffmpeg त्यांना एकत्र करून एक फाइल बनवते जी कुठेही प्ले होते.
+#. text in the Options window
+#. Options → Sites Logins: beside the Certificates... button
+#, machine
+	Sites whose certificate you chose to trust	ज्या साइट्सच्या प्रमाणपत्रांवर तुम्ही विश्वास ठेवण्याचे निवडले आहे
+#. text in the Options window
+#. Allowed certificates window: explanation
+#, machine
+	Sites whose security certificate you chose to trust. Each entry is pinned to that certificate's SHA-256 fingerprint.	ज्या साइट्सच्या सुरक्षा प्रमाणपत्रांवर तुम्ही विश्वास ठेवण्याचे निवडले आहे। प्रत्येक नोंद त्या प्रमाणपत्राच्या SHA-256 फिंगरप्रिंटशी जोडलेली असते।
 #. text in the Link grabber window; text in a download's progress window; text in the Scheduler window; text in the Add torrent window
 #. column title: the file's size
 #. column title: file size
@@ -5078,6 +5279,10 @@
 #. button in the Download complete window: opens a menu of how long no Download complete window shows (30 minutes, 1 hour...)
 #, machine
 	Snooze	स्नूझ करा
+#. text in softgl.rs
+#. the window's title: Mesa's software renderer, offered where no graphics card draws MDM's windows
+#, machine
+	Software renderer	सॉफ्टवेअर रेंडरर
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -5097,9 +5302,17 @@
 #. text in a dialog box
 #, machine
 	Some of the torrent's files are already in this folder:	टॉरेंटमधील काही फाइल्स या फोल्डरमध्ये आधीच आहेत:
+#. text in the Download video window
+#. label in Download video before the list of the languages a video's sound comes in (its original and the dubbed ones)
+#, machine
+	Sound	आवाज
 #. text in the Options window
 #, machine
 	Sound file	ध्वनी फाइल
+#. text in the Options window
+#. Options → Regional → Videos' sound: label before the list of languages
+#, machine
+	Sound language:	आवाजाची भाषा:
 #. page title in the Options window
 #, machine
 	Sound settings	ध्वनी सेटिंग्ज
@@ -5517,6 +5730,10 @@
 #. a check of Test browser integration: the browsers find MDM's helper program
 #, machine
 	The browsers can find Mister Download Manager	ब्राउझर Mister Download Manager शोधू शकतात
+#. text in extension.rs
+#. under "An older registry entry is in the way" (Test browser integration, Windows): the entry is in the part of the registry 32-bit programs use, which the browsers read before the right entry; it leads to another copy of MDM or to one that was deleted; then what the Set it up button does about it
+#, machine
+	The browsers read it before the right one, and it leads to another copy of Mister Download Manager or to one that is gone. Set it up gives your account an entry of its own, which the browsers read first.	ब्राउझर योग्य नोंदीआधी ही नोंद वाचतात आणि ती Mister Download Manager च्या दुसऱ्या कॉपीकडे किंवा अस्तित्वात नसलेल्या कॉपीकडे घेऊन जाते. “सेटअप करा” बटण तुमच्या खात्यासाठी स्वतंत्र नोंद तयार करते, जी ब्राउझर आधी वाचतात.
 #. text in the Options window
 #. Options → Remote → Status: the settings were changed; they apply on OK
 #, machine
@@ -5625,6 +5842,10 @@
 #. text in errors.rs
 #, machine
 	the downloaded program doesn't match its signed checksum	डाउनलोड केलेला प्रोग्राम त्याच्या स्वाक्षरी केलेल्या चेकसमशी जुळत नाही
+#. text in errors.rs
+#. error installing Mesa's software renderer: a file downloaded isn't the one named in the list of builds MDM accepts (its checksum differs), so it was thrown away
+#, machine
+	the downloaded software renderer isn't the build MDM's list of checked builds names, so it wasn't installed	डाउनलोड केलेला सॉफ्टवेअर रेंडरर MDM च्या तपासलेल्या बिल्ड्सच्या यादीतील बिल्ड नाही, त्यामुळे तो स्थापित केला नाही
 #. message or event log entry in the main window
 #. in the empty download list, under its title
 #, machine
@@ -5745,6 +5966,10 @@
 #. why a download failed (#1102): the folder and file name together are longer than Windows allows ({limit} characters, 259), counting the temporary files saved beside the file while it downloads (their names are longer). {path} = the path
 #, machine
 	the path is too long for Windows: at most {limit} characters with the files saved while it downloads. Choose a shorter file name or folder ({path})	Windows साठी पाथ खूप लांब आहे: डाउनलोड सुरू असताना जतन केलेल्या फाइल्ससह जास्तीत जास्त {limit} वर्ण असू शकतात. लहान फाइलचे नाव किंवा फोल्डर निवडा ({path})
+#. text in requestedit.rs
+#. Site rule: the proxy's user name or password holds a control character (a line break, a tab)
+#, machine
+	The proxy's user name and password can't hold line breaks or tabs	प्रॉक्सीच्या वापरकर्तानाव आणि पासवर्डमध्ये लाइन ब्रेक किंवा टॅब असू शकत नाहीत
 #. text in the Help menu's windows (About, updates, shortcuts, Tell a friend)
 #. why updates could not be checked: the newest release on the site has no number
 #, machine
@@ -5852,6 +6077,9 @@
 #, machine
 	The site's certificate isn't trusted, by yt-dlp nor by this computer: an antivirus's web filter or a proxy that reads HTTPS may be in the way. Turn its HTTPS scanning off, or add its certificate to the computer's, then look the page up again.	साइटचे प्रमाणपत्र yt-dlp किंवा या संगणकाद्वारे विश्वसनीय नाही: अँटीव्हायरसचा वेब फिल्टर किंवा HTTPS वाचणारा प्रॉक्सी अडथळा आणत असेल. त्याचे HTTPS स्कॅनिंग बंद करा, किंवा त्याचे प्रमाणपत्र संगणकात जोडा, नंतर पृष्ठ पुन्हा शोधा.
 #. text in errors.rs
+#, machine
+	the site's security certificate expired on {date}, so MDM can't be sure it's the real site (your browser warns about it too)	साइटचे सुरक्षा प्रमाणपत्र {date} रोजी कालबाह्य झाले, त्यामुळे MDM ला ती खरी साइट असल्याची खात्री नाही (तुमचा ब्राउझर देखील याबद्दल चेतावणी देतो)
+#. text in errors.rs
 #. why a download failed: the site's security certificate (what proves a secure, HTTPS, site is the one it says) is past its end date. Browsers warn about the same site
 #, machine
 	the site's security certificate has expired, so MDM can't be sure it's the real site (your browser warns about it too)	साइटचे सुरक्षा प्रमाणपत्र कालबाह्य झाले आहे, त्यामुळे MDM ला खात्री नाही की ती खरी साइट आहे (तुमचा ब्राउझर देखील त्याबद्दल चेतावणी देतो)
@@ -5859,6 +6087,10 @@
 #. why a download failed: the site's security certificate was made for other site names than the one in the address
 #, machine
 	the site's security certificate is for another site name, so MDM can't be sure it's the real site (your browser warns about it too)	साइटचे सुरक्षा प्रमाणपत्र पत्त्यातील इतर साइट नावासाठी आहे, त्यामुळे MDM ला खात्री नाही की ती खरी साइट आहे (तुमचा ब्राउझर देखील त्याबद्दल चेतावणी देतो)
+#. text in errors.rs
+#. why a download failed: the site's security certificate is self-signed
+#, machine
+	the site's security certificate is self-signed, so MDM can't be sure it's the real site (your browser warns about it too)	साइटचे सुरक्षा प्रमाणपत्र सेल्फ-साईन केलेले आहे, त्यामुळे MDM ला ती खरी साइट असल्याची खात्री नाही (तुमचा ब्राउझर देखील याबद्दल चेतावणी देतो)
 #. text in errors.rs
 #. why a download failed: the site's security certificate is made for other uses than a website (its "extended key usage" leaves out web servers)
 #, machine
@@ -6072,6 +6304,10 @@
 #. a download's error: a Google Drive file that isn't shared with everyone
 #, machine
 	this Google Drive file needs you to sign in: sign in to Google in your browser, then download it from there	या Google Drive फाइलसाठी तुम्हाला साइन इन करावे लागेल: तुमच्या ब्राउझरमध्ये Google मध्ये साइन इन करा, नंतर तेथून फाइल डाउनलोड करा
+#. text in the Link grabber window
+#. Link grabber, the hover tip of a Google Drive folder's status: the folder isn't shared with everyone; how to send it with the browser's sign-in (the browser's right-click command, keep its name as the browser extension shows it)
+#, machine
+	This Google Drive folder needs you to sign in: sign in to Google in your browser, then right-click the folder's link there and choose Download with Mister Download Manager.	या Google Drive फोल्डरसाठी तुम्हाला साइन इन करणे आवश्यक आहे: तुमच्या ब्राउझरमध्ये Google मध्ये साइन इन करा, त्यानंतर फोल्डरच्या लिंकवर उजवे-क्लिक करा आणि Mister Download Manager सह डाउनलोड करा निवडा.
 #. text in errors.rs
 #. a download's error: the address is a Google Drive folder, which isn't one file
 #, machine
@@ -6439,6 +6675,10 @@
 #. a download's Connection settings: the proxy typed isn't an address MDM takes; the examples stay as they are
 #, machine
 	Type the proxy as host:port, http://host:port or socks5://host:port	प्रॉक्सी host:port, http://host:port किंवा socks5://host:port असे टाइप करा
+#. text in requestedit.rs
+#. Site rule: a password was typed for the proxy, but no user name
+#, machine
+	Type the proxy's user name too, or leave its password empty	प्रॉक्सीचे वापरकर्तानाव देखील टाइप करा किंवा त्याचा पासवर्ड रिकामा ठेवा
 #. text in the Scheduler window
 #. why OK is greyed when naming a new queue
 #, machine
@@ -6651,10 +6891,6 @@
 #. text in the Options window
 #, machine
 	User-Agent for manually added downloads:	स्वतः जोडलेल्या डाउनलोडसाठी User-Agent:
-#. text in the Options window
-#. Options → Connection: beside the Site rules... button: what it sets
-#, machine
-	User-Agent, headers and connections by site	वापरकर्ता-एजंट, शीर्षलेख आणि साइटनुसार कनेक्शन
 #. text in requestedit.rs
 #. Site rule / a download's Connection settings: label before the User-Agent box (the name the browser or program gives itself to sites)
 #, machine
@@ -6737,6 +6973,10 @@
 #. what a screen reader calls the list of a playlist's videos
 #, machine
 	Videos	व्हिडिओ
+#. group box title in the Options window
+#. Options → Regional: group box title: the language of a video's sound, for videos that come with several (dubbed ones)
+#, machine
+	Videos' sound	व्हिडिओंचा आवाज
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -6902,6 +7142,10 @@
 #. {n} = a number (keep the braces as they are)
 #, machine
 	Wrong code. Tries left: {n}	चुकीचा कोड. राहिलेले प्रयत्न: {n}
+#. text in the Options window
+#. Allowed certificates table: short reason label
+#, machine
+	Wrong name	चुकीचे नाव
 #. text in extracting archives (a download's log, the Archive password window)
 #. in Archive password: {name} is the archive's file name
 #. {name} = a file name (keep the braces as they are)
@@ -6967,6 +7211,10 @@
 #. {version} = a version number (keep the braces as they are)
 #, machine
 	Your own program: {path} ({version})	तुमचा स्वतःचा प्रोग्राम: {path} ({version})
+#. text in the Add torrent window
+#. Own trackers: above the multi-line box
+#, machine
+	Your own trackers for new public torrents, one address a line:	नवीन सार्वजनिक टॉरेंटसाठी तुमचे स्वतःचे ट्रॅकर, प्रत्येक ओळीत एक पत्ता:
 #. text in helpers.rs
 #. Video helpers: {path} = the system's yt-dlp, ffmpeg or gallery-dl
 #, machine
@@ -7154,6 +7402,11 @@
 #. said after Delete with files when some files stayed on the disk; {file} is the download's name; the files' paths follow it
 #, machine
 	{file}: these files stayed on the disk, because MDM didn't create them or another download uses them:	{file}: MDM ने या फाइल्स तयार केल्या नसल्यामुळे किंवा दुसरा डाउनलोड त्यांचा वापर करत असल्यामुळे त्या डिस्कवरच राहिल्या:
+#. text in the Link grabber window
+#. Link grabber's Source line: a Google Drive folder ({folder}: its name) in which a folder showed the most items Drive's page lists ({n}: 50), so it may hold more than are listed; what gets them all (Drive's own Download button, which makes a zip)
+#. {n} = a number (keep the braces as they are)
+#, machine
+	{folder}: Google Drive's page lists only the first {n} items of a folder, so some may be missing; Drive's own Download gets the whole folder as a zip	{folder}: Google Drive चे पेज फोल्डरमधील फक्त पहिले {n} आयटम सूचीबद्ध करते, त्यामुळे काही आयटम गहाळ असू शकतात; Drive चे डाउनलोड बटण संपूर्ण फोल्डर ZIP म्हणून डाउनलोड करते
 #. message or event log entry in the main window; text in the Link grabber window
 #. Link grabber's Source line, after where the links came from: a folder (an FTP folder, a web server's "Index of" page) held more files or subfolders than Link grabber lists; {folder} is its name, {n} how many of its files are listed (10,000)
 #. {n} = a number (keep the braces as they are)
@@ -7207,9 +7460,17 @@
 #, machine
 	{ip} can't be reached through {adapter}: it has no address of that kind (IPv4 or IPv6)	{ip} ला {adapter} द्वारे पोहोचता येत नाही: या अडॅप्टरला त्या प्रकारचा (IPv4 किंवा IPv6) पत्ता नाही
 #. text in the Download video window
+#. in Download video's Sound list: a language's sound track that describes the picture for people who can't see it; {language} is the language's name
+#, machine
+	{language}, audio description	{language}, ऑडिओ वर्णन
+#. text in the Download video window
 #. in the Subtitles list of Download video: {language} = a language's name; the site made these subtitles automatically (speech recognition)
 #, machine
 	{language}, automatic	{language}, स्वयंचलित
+#. text in the Download video window
+#. in Download video's Sound list and the browser's video menu: the video's own sound, the language it was made in (the others are dubbed); {language} is the language's name
+#, machine
+	{language}, original	{language}, मूळ
 #. text in a download's progress window
 #. {live} = peers connected now; {known} = peers heard of
 #, machine
@@ -7409,10 +7670,20 @@
 #, machine
 	{site} didn't give the file this time: try again in a moment	{site} ने यावेळी फाइल दिली नाही: थोड्या वेळाने पुन्हा प्रयत्न करा
 #. text in the Link grabber window
+#. Link grabber, the hover tip of a Google Drive folder's status ({site}: "Google Drive"): no folder at this link, or one the signed-in account may not open
+#. {site} = a web site's name such as "example.com" (keep the braces as they are)
+#, machine
+	{site} has no such folder, or it isn't shared with you.	{site} मध्ये असे कोणतेही फोल्डर नाही, किंवा ते तुमच्याशी शेअर केलेले नाही.
+#. text in the Link grabber window
 #. Link grabber, the hover tip of a Hugging Face repository's or GitHub release's status; {site} is "Hugging Face" or "GitHub"
 #. {site} = a web site's name such as "example.com" (keep the braces as they are)
 #, machine
 	{site} has no such repository, folder, release or tag, or it is private.	{site} मध्ये असे कोणतेही रिपॉझिटरी, फोल्डर, रिलीज किंवा टॅग नाही, किंवा ते खाजगी आहे.
+#. text in the Link grabber window
+#. Link grabber, a Google Drive folder's status (the cell's hover tip): Drive ({site}: "Google Drive") answered that it gets too many requests from this computer
+#. {site} = a web site's name such as "example.com" (keep the braces as they are)
+#, machine
+	{site} is getting too many requests from this computer: try again later.	{site} ला या संगणकावरून खूप जास्त विनंत्या येत आहेत: नंतर पुन्हा प्रयत्न करा.
 #. text in the Link grabber window
 #. Link grabber, a Hugging Face repository's or GitHub release's status (the cell's hover tip): the site ({site}: "Hugging Face", "GitHub") lets only so many requests through from a computer without an account; {n} minutes to wait
 #. {site} = a web site's name such as "example.com"; {n} = a number (keep the braces as they are)
@@ -8891,6 +9162,11 @@ menu	Download &video from a page...	एका पृष्ठावरून &�
 #, machine
 menu	Download in order	क्रमाने डाउनलोड करा
 #. menu command in the main window
+#. View → Draw with: opens a window offering to download Mesa's software renderer (llvmpipe, keep the name), which draws MDM's windows with far less of the processor than Windows' own (WARP)
+#. the trailing ... means it opens a window: keep it
+#, machine
+menu	Download Mesa's software renderer (llvmpipe)...	मेसाचा सॉफ्टवेअर रेंडरर (llvmpipe) डाउनलोड करा...
+#. menu command in the main window
 #. View menu: submenu choosing what draws MDM's windows: OpenGL, or Direct3D, Vulkan or Metal (graphics systems)
 #, machine
 menu	Draw with	यासोबत काढा
@@ -9127,6 +9403,18 @@ menu	Show &drop target	ड्रॉप लक्ष्य दाखवा(&d)
 #. menu command in the main window
 #, machine
 menu	Show Mister Download Manager	Mister Download Manager दाखवा
+#. menu command in the main window
+#. View → Draw with: a greyed note; Mesa's software renderer (llvmpipe, keep the name) failed on this computer, so Windows' own software renderer (WARP, keep the name) draws
+#, machine
+menu	Software (llvmpipe) didn't start here: WARP draws	सॉफ्टवेअर (llvmpipe) येथे सुरू झाले नाही: WARP ड्रॉ करते
+#. menu command in the main window
+#. View → Draw with: a greyed note; Mesa's software renderer (llvmpipe, keep the name) is downloaded and draws the windows from MDM's next start
+#, machine
+menu	Software (llvmpipe) draws from the next start	सॉफ्टवेअर (llvmpipe) पुढील सुरुवातीपासून ड्रॉ करते
+#. menu command in the main window
+#. View → Draw with: a greyed note; what draws the windows: Mesa's software renderer, llvmpipe (keep the name), because no graphics card here has a driver MDM can draw with
+#, machine
+menu	Software (llvmpipe): no graphics card here has a driver for MDM	सॉफ्टवेअर (llvmpipe): येथे कोणत्याही ग्राफिक्स कार्डमध्ये MDM साठी ड्रायव्हर नाही
 #. menu command in the main window
 #. & marks the keyboard shortcut letter: keep one & before a letter of the translation
 #, machine

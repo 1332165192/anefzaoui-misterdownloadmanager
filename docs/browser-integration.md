@@ -75,7 +75,7 @@ When you click a download, the extension checks MDM's Options:
 - **Options → File types → Automatically start downloading the following file types** must list the file's type. The list starts with the usual ones: ZIP, RAR, 7Z, EXE, MSI, ISO, DMG, DEB, RPM, APPIMAGE, MP3, MP4, MKV, WEBM, PDF, AI models such as GGUF and SAFETENSORS, 3D files such as GLB and STL, and many more. Anything else can be added to the list.
 - **Options → File types → Don't start downloading automatically from the following sites** must not list the site. Names are separated by spaces; a name covers its subdomains (`example.com` covers `www.example.com`, as `*.update.microsoft.com` covers `dl.update.microsoft.com`; `*` matches anything, as in `*.example.*`), and the files the site's pages link to on another server (a CDN), told by the page the download came from (its referrer). **Edit list ...** below it lists whole addresses to leave alone, one per line (`https://example.com/private/*`).
 - **Options → File types → Don't take files smaller than** leaves small files (a receipt, an icon) to the browser. 0 takes any size.
-- A `.torrent` file goes to MDM only while **Tasks → Torrent settings → Open magnet links and .torrent files with Mister Download Manager** is on. Off, the browser keeps it and opens it in your own torrent program. See [Torrents](torrents.md#add-a-torrent).
+- A `.torrent` file or a plain click on a `magnet:` link goes to MDM only while **Tasks → Torrent settings → Open magnet links and .torrent files with Mister Download Manager** is on. Off, the browser keeps it and opens it in your own torrent program; right-click → **Download with Mister Download Manager** sends it either way. See [Torrents](torrents.md#add-a-torrent).
 - The extension must be allowed to read the site. When you limit it to some sites (or **On click**), it can't pass your sign-in on, so it leaves those sites' downloads to the browser.
 
 ![Options, General: Use advanced browser integration and the list of browsers MDM takes downloads from](images/help/options-integration.webp)
@@ -97,6 +97,8 @@ When MDM takes a download, the browser's own copy is cancelled and removed from 
    *Start Download: the progress window shows it coming in.*
 3. ![Download complete, with Open, Open with..., Open folder and Close](images/help/catch-complete.webp)
    *Download complete: Open the file, or Open folder.*
+
+A download takes your cookies with it, as the browser sends them: those of the link's site, and of every site the link sent the browser on to (a sign-in step, a file host's download server), the one the download ended at included, with the page's partitioned cookies. Cookies a site sets along the way are kept for the next step, as a browser keeps them. Each site only ever gets its own cookies, and none go from a secure (https) address down to a plain http one.
 
 Downloads from a private window use that window's cookies, never the normal ones, and are kept in MDM's list like any other, so they are still there after a restart (their cookies are never saved). A small mask before a download's status marks it as a private window's; its tip says whether the list keeps it. To keep them in memory only, as the browser keeps its private history, untick **Options → General → Keep private-window downloads in the list**: then they are gone from the list when MDM closes.
 

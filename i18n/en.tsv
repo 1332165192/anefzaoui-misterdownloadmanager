@@ -74,7 +74,11 @@
 #. count in the download list (sizes, speeds, status)
 #. {n} = a number (keep the braces as they are)
 @plural	{n} byte|{n} bytes	{n} byte|{n} bytes
-#. count in the main window
+#. count in the Download video window
+#. the phone's Download video page: how many qualities and sounds the video offers
+#. {n} = a number (keep the braces as they are)
+@plural	{n} choice|{n} choices	{n} choice|{n} choices
+#. count in the main window; count in phone.rs
 #. {n} = a number (keep the braces as they are)
 @plural	{n} download|{n} downloads	{n} download|{n} downloads
 #. count in a dialog box
@@ -84,7 +88,7 @@
 #. count in preview.rs
 #. {n} = a number (keep the braces as they are)
 @plural	{n} download selected|{n} downloads selected	{n} download selected|{n} downloads selected
-#. count in the main window
+#. count in the main window; count in phone.rs
 #. {n} = a number (keep the braces as they are)
 @plural	{n} downloading|{n} downloading	{n} downloading|{n} downloading
 #. count in extracting archives (a download's log, the Archive password window)
@@ -115,6 +119,10 @@
 #. the message's next line: how many more deleted files stayed on the disk
 #. {n} = a number (keep the braces as they are)
 @plural	{n} more file could not be deleted either.|{n} more files could not be deleted either.	{n} more file could not be deleted either.|{n} more files could not be deleted either.
+#. count in phone.rs
+#. the phone's summary card: how many unfinished downloads aren't running
+#. {n} = a number (keep the braces as they are)
+@plural	{n} paused|{n} paused	{n} paused|{n} paused
 #. count in the Add torrent window
 #. a number of peers (computers sharing a torrent), after where they came from
 #. {n} = a number (keep the braces as they are)
@@ -123,7 +131,7 @@
 #. Options → Archives: beside the Archive passwords button: how many are saved
 #. {n} = a number (keep the braces as they are)
 @plural	{n} saved|{n} saved	{n} saved|{n} saved
-#. count in the main window
+#. count in the main window; count in phone.rs
 #. {n} = a number (keep the braces as they are)
 @plural	{n} selected|{n} selected	{n} selected|{n} selected
 #. count in the Options window
@@ -136,6 +144,10 @@
 #. event log entry: trackers were added to the torrent
 #. {n} = a number (keep the braces as they are)
 @plural	{n} tracker added|{n} trackers added	{n} tracker added|{n} trackers added
+#. count in the main window
+#. event log entry: user's own trackers (Torrent settings) were added to a new torrent
+#. {n} = a number (keep the braces as they are)
+@plural	{n} tracker added from Torrent settings|{n} trackers added from Torrent settings	{n} tracker added from Torrent settings|{n} trackers added from Torrent settings
 #. count in the main window
 #. event log entry: trackers from the public tracker list (Torrent settings) were added to a torrent
 #. {n} = a number (keep the braces as they are)
@@ -152,6 +164,10 @@
 #. Link grabber's Source line: a Hugging Face repository's or GitHub release's ({package}: its name, "owner/name") files whose names would lead out of its folder (`../`, a drive, a device's name) are left out; {n} how many
 #. {n} = a number (keep the braces as they are)
 @plural	{package}: {n} file left out, its name would lead out of its folder|{package}: {n} files left out, their names would lead out of its folder	{package}: {n} file left out, its name would lead out of its folder|{package}: {n} files left out, their names would lead out of its folder
+#. count in the Link grabber window
+#. Link grabber's Source line: a Google Drive folder's ({package}: its name) items that aren't files to download (Google Forms, shortcuts, Google Sites) are left out; {n} how many
+#. {n} = a number (keep the braces as they are)
+@plural	{package}: {n} item left out, a Google Form, shortcut or Site isn't a file|{package}: {n} items left out, Google Forms, shortcuts and Sites aren't files	{package}: {n} item left out, a Google Form, shortcut or Site isn't a file|{package}: {n} items left out, Google Forms, shortcuts and Sites aren't files
 #. count in cnl.rs
 #. Click'n'Load window: {site} is a web site's name such as "example.com"
 #. {site} = a web site's name such as "example.com"; {n} = a number (keep the braces as they are)
@@ -265,6 +281,8 @@
 	A playlist's videos are downloaded whole	A playlist's videos are downloaded whole
 #. message or event log entry in the main window
 	A private torrent: the public tracker list isn't added	A private torrent: the public tracker list isn't added
+#. message or event log entry in the main window
+	A private torrent: your own trackers aren't added	A private torrent: your own trackers aren't added
 #. text in the Options window
 #. Options → Sites Logins → Cookies for video sites: the tooltip of the profile box
 	A profile's name or its folder. Empty: the profile used last. For a browser built on Chromium that isn't listed (Helium, Thorium...), choose Chromium and its profile's folder.	A profile's name or its folder. Empty: the profile used last. For a browser built on Chromium that isn't listed (Helium, Thorium...), choose Chromium and its profile's folder.
@@ -279,7 +297,7 @@
 	A rule adds the new articles whose titles it matches, as they come.	A rule adds the new articles whose titles it matches, as they come.
 #. text in the Options window
 #. Site rules window: in the empty list of rules, under its title
-	A rule sets the connections, User-Agent or headers for one site.	A rule sets the connections, User-Agent or headers for one site.
+	A rule sets the connections, User-Agent, headers or proxy for one site.	A rule sets the connections, User-Agent, headers or proxy for one site.
 #. text in errors.rs
 #. an error: a server on this computer redirected the download to the internet, which would not go through the chosen network adapter; {adapter} its name
 	a server on this computer sent the download elsewhere, which would not go through {adapter}	a server on this computer sent the download elsewhere, which would not go through {adapter}
@@ -304,7 +322,10 @@
 #. text in archtest.rs
 #. why a split archive (in several files, its volumes) isn't tested yet, in "{name} isn't complete ({why})": one of its files isn't downloaded yet
 	a volume of it isn't there yet	a volume of it isn't there yet
-#. window title in the Help menu's windows (About, updates, shortcuts, Tell a friend)
+#. text in the Download video window
+#. why the thumbnail-as-cover checkbox is greyed in Download video: the choice is the site's sound in a WebM file, which can't hold a picture
+	A WebM file can't hold a cover: choose M4A, MP3, Opus or FLAC	A WebM file can't hold a cover: choose M4A, MP3, Opus or FLAC
+#. window title in the Help menu's windows (About, updates, shortcuts, Tell a friend); text in phone.rs
 	About Mister Download Manager	About Mister Download Manager
 #. text in whereis.rs
 #. a download's server's round trip: {ms} a number of milliseconds, {reach} near, medium or far
@@ -314,6 +335,10 @@
 #. a file size that is only an estimate, as a screen reader says it in the Download video window's list of qualities; {size} is "532 MB"
 #. {size} = a file size such as "4.2 MB" (keep the braces as they are)
 	about {size}	about {size}
+#. text in phone.rs
+#. the phone's summary card: the time the running downloads still need, "about 24 min left"
+#. {time} = a time of day (keep the braces as they are)
+	about {time} left	about {time} left
 #. text in the Options window
 #. Options → Archives → Link grabber check box: Click'n'Load, a link site's button that sends its links to a program on this computer (port 9666, as JDownloader)
 	Accept Click'n'Load from web pages (port 9666)	Accept Click'n'Load from web pages (port 9666)
@@ -331,6 +356,8 @@
 	Add	Add
 #. what a keyboard shortcut does in the Help menu's windows (About, updates, shortcuts, Tell a friend)
 	Add a download (Add URL)	Add a download (Add URL)
+#. window title in a dialog box
+	Add a link	Add a link
 #. message or event log entry in the main window
 #. title of the file dialog of View → Theme → Add a theme file
 #. title of the message when View → Theme → Add a theme file fails
@@ -351,6 +378,9 @@
 #. button in rssdlg.rs
 #. RSS feeds window: button that subscribes to the feed whose address is typed
 	Add feed	Add feed
+#. text in phone.rs
+#. the phone's main button: add a download by its address (opens Add a link)
+	Add link	Add link
 #. text in playlistdlg.rs
 #. title of the question asked before a playlist adds many downloads
 	Add many downloads	Add many downloads
@@ -392,7 +422,8 @@
 	Add to queue:	Add to queue:
 #. message or event log entry in the main window; window title in the Add torrent window
 	Add torrent	Add torrent
-#. window title in the Add torrent window
+#. text in the Add torrent window
+#. Add trackers window title
 	Add trackers	Add trackers
 #. text in playlistdlg.rs
 #. asked before a playlist adds many downloads at once; {n} is how many
@@ -457,13 +488,16 @@
 #. text in countries.rs
 #. a country's name (where a download's server is)
 	Algeria	Algeria
-#. text in remote.rs
+#. text in phone.rs; text in remote.rs
 #. remote control page (on a phone): tab: every download
 	All	All
 #. item in the Categories tree in the main window
 	All Downloads	All Downloads
 #. message or event log entry in the main window; text in standard windows
 	All files	All files
+#. text in phone.rs
+#. the phone's Settings page: opens the whole Options window
+	All options	All options
 #. text in helpers.rs
 	All set: on a page with a video, use Tasks → Download video from a page.	All set: on a page with a video, use Tasks → Download video from a page.
 #. text in the Download video window
@@ -481,6 +515,9 @@
 #. text in cnl.rs
 #. Click'n'Load window, under the question: nothing happens to the links before the user adds them in Link grabber
 	Allow only sites you use. Nothing is looked up or downloaded before you add it in Link grabber.	Allow only sites you use. Nothing is looked up or downloaded before you add it in Link grabber.
+#. text in the Options window; window title in the Options window
+#. window title: HTTPS sites whose certificate the user chose to trust
+	Allowed certificates	Allowed certificates
 #. text in errors.rs
 	already being downloaded: {path}	already being downloaded: {path}
 #. text in the Link grabber window
@@ -505,6 +542,8 @@
 #. message or event log entry in the main window
 #. View menu: a check item; dark mode on, whatever the system's setting
 	Always dark	Always dark
+#. button in a dialog box
+	Always for this site	Always for this site
 #. text in the Options window
 #. Options → Archives: where extracted files go
 	Always into a folder named after it	Always into a folder named after it
@@ -516,6 +555,9 @@
 #. text in countries.rs
 #. a country's name (where a download's server is)
 	American Samoa	American Samoa
+#. text in extension.rs
+#. a check of Test browser integration (Windows), one short line: an older registry entry for MDM's helper is in the way of the right one; the entry and where it leads show on the line under it
+	An older registry entry is in the way:	An older registry entry is in the way:
 #. text in countries.rs
 #. a country's name (where a download's server is)
 	Andorra	Andorra
@@ -616,6 +658,9 @@
 #. the trailing ... means it is still going on: keep it
 	Asking...	Asking...
 #. text in the Download video window
+#. the phone's Download video page: the tab of the choices that are the sound alone
+	Audio only	Audio only
+#. text in the Download video window
 #. a choice in the Download video window: only the sound; {type} is MP3, M4A…
 	Audio only {type}	Audio only {type}
 #. text in playlistdlg.rs
@@ -647,7 +692,7 @@
 #. text in countries.rs
 #. a country's name (where a download's server is)
 	Azerbaijan	Azerbaijan
-#. button in setup.rs
+#. text in phone.rs; button in setup.rs
 #. button of the first start's setup window: the step before
 	Back	Back
 #. text in countries.rs
@@ -722,8 +767,9 @@
 #. button in categories.rs; button in the Options window
 #. the trailing ... means it opens a window: keep it
 	Browse...	Browse...
-#. text in the Options window
+#. text in the Options window; text in phone.rs
 #. Site rules: column title: "Yes" when the rule asks the way a browser connects from the first request
+#. the phone's bottom bar: the page of the app's own web browser
 	Browser	Browser
 #. text in setup.rs
 #. a step of the first start's setup window: the extension that hands the browser's downloads to MDM
@@ -769,7 +815,7 @@
 #. text in countries.rs
 #. a country's name (where a download's server is)
 	Canada	Canada
-#. button in the Batch download window; button in categories.rs; text in the Checksum window; button in a dialog box; button in extracting archives (a download's log, the Archive password window); button in the Find window; button in gallerydlg.rs; text in the Link grabber window; text in the Help menu's windows (About, updates, shortcuts, Tell a friend); button in langpick.rs; button in the Options window; button in a download's progress window; text in remote.rs; button in the Scheduler window; button in the Add torrent window; button in traypanel.rs; button in the Download video window; text in zippreview.rs
+#. button in the Batch download window; button in categories.rs; text in the Checksum window; text in a dialog box; button in a dialog box; button in extracting archives (a download's log, the Archive password window); button in the Find window; button in gallerydlg.rs; text in the Link grabber window; text in the Help menu's windows (About, updates, shortcuts, Tell a friend); button in langpick.rs; button in the Options window; button in a download's progress window; text in a download's progress window; text in remote.rs; button in the Scheduler window; button in softgl.rs; button in the Add torrent window; button in traypanel.rs; text in the Download video window; text in zippreview.rs
 #. button: stop downloading the update
 	Cancel	Cancel
 #. text in errors.rs
@@ -795,6 +841,7 @@
 #. page title in the Options window
 	Categories, file types, folders	Categories, file types, folders
 #. text in a dialog box; text in the Options window; text in remote.rs
+#. noun: label before the list of categories
 #. remote control page (on a phone): label of the category choice for a new download
 	Category	Category
 #. text in categories.rs; text in a dialog box
@@ -809,11 +856,19 @@
 #. a country's name (where a download's server is)
 	Central African Republic	Central African Republic
 #. text in the Options window
+#. column title: SHA-256 certificate fingerprint
+	Certificate (SHA-256)	Certificate (SHA-256)
+#. text in a dialog box; text in the Options window
+#. Certificate warning: the certificate's SHA-256 fingerprint
 #. Options → Remote → Status: the certificate's fingerprint, which the phone's browser shows when it warns about it; {fingerprint} = hex digits
 	Certificate (SHA-256): {fingerprint}	Certificate (SHA-256): {fingerprint}
 #. text in the Options window
 #. Options → DNS over TLS: label before the name the server's certificate shows
 	Certificate name:	Certificate name:
+#. text in the Options window
+#. Options → Sites Logins: button: opens the list of allowed HTTPS site certificates
+#. the trailing ... means it is still going on: keep it
+	Certificates...	Certificates...
 #. text in countries.rs
 #. a country's name (where a download's server is)
 	Chad	Chad
@@ -853,6 +908,10 @@
 #. message or event log entry in the main window
 #. event log entry after Recheck: {have} and {total} are sizes ("1.2 GB of 4 GB there")
 	Checked: {have} of {total} there	Checked: {have} of {total} there
+#. text in softgl.rs
+#. the software renderer's window: the download is done, and its files are being checked and unpacked
+#. the trailing ... means it is still going on: keep it
+	Checking and unpacking Mesa's software renderer...	Checking and unpacking Mesa's software renderer...
 #. message or event log entry in the main window
 #. event log entry: a torrent's files are being read and checked again (Recheck)
 	Checking every piece again	Checking every piece again
@@ -880,6 +939,9 @@
 #. Test browser integration, while it reads where browser integration stands (a moment, usually)
 #. the trailing ... means it is still going on: keep it
 	Checking...	Checking...
+#. text in the download list (sizes, speeds, status)
+#. a download's status: it finished, but the checksum its server announced didn't match its file (the file is kept). Short: the list's Status column is narrow
+	Checksum warning	Checksum warning
 #. text in countries.rs
 #. a country's name (where a download's server is)
 	Chile	Chile
@@ -939,7 +1001,7 @@
 	Clipboard	Clipboard
 #. text in the Options window
 	Clock:	Clock:
-#. text in archtest.rs; text in the Checksum window; text in the main window (menus, toolbar, Categories pane); button in crashui.rs; button in a dialog box; button in extension.rs; button in the Help menu's windows (About, updates, shortcuts, Tell a friend); button in helpers.rs; button in the download list; button in the Options window; button in rssdlg.rs; button in setup.rs; button in torrentfiles.rs; text in traypanel.rs; text in standard windows
+#. text in archtest.rs; text in the Checksum window; text in the main window (menus, toolbar, Categories pane); button in crashui.rs; button in a dialog box; button in extension.rs; button in the Help menu's windows (About, updates, shortcuts, Tell a friend); button in helpers.rs; button in the download list; button in the Options window; text in phone.rs; button in rssdlg.rs; button in setup.rs; button in torrentfiles.rs; text in traypanel.rs; text in standard windows
 #. both verbs: Verify = check the file now; Close = close the window
 #. tooltip of the × that closes the Categories pane
 #. verb: closes this window
@@ -1007,6 +1069,9 @@
 #. text in a download's Properties window
 #. window title: a download's own request settings (User-Agent, headers, connections, proxy), from File Properties → Connection...
 	Connection settings	Connection settings
+#. text in the Options window
+#. Options → Connection: beside the Site rules... button: what it sets (a User-Agent, request headers, a number of connections, a proxy, each for the sites a rule names)
+	Connection settings by site	Connection settings by site
 #. message or event log entry in the main window
 #. event log: File Properties → Connection settings changed the download's own User-Agent, headers, proxy or connections
 	Connection settings changed	Connection settings changed
@@ -1014,13 +1079,21 @@
 #. File Properties button: opens the download's own request settings (User-Agent, headers, connections, proxy)
 #. the trailing ... means it is still going on: keep it
 	Connection...	Connection...
-#. text in the Options window
+#. text in the Options window; text in a download's progress window
 #. Site rules: column title: the number of connections (empty: the default)
 	Connections	Connections
 #. page title in the Options window
 	Connections and Limits	Connections and Limits
+#. text in phone.rs
+#. the phone's Settings page: how many connections a download opens
+	Connections per download	Connections per download
 #. text in the Options window
 	Connections:	Connections:
+#. text in a dialog box
+#. Certificate warning: question before Continue once / Always for this site / Cancel
+	Continue anyway?	Continue anyway?
+#. button in a dialog box
+	Continue once	Continue once
 #. link (opens a web page) in the Help menu's windows (About, updates, shortcuts, Tell a friend)
 	Contributors	Contributors
 #. text in countries.rs
@@ -1039,6 +1112,8 @@
 #. button in crashui.rs
 #. crash report window button: copy the report's text
 	Copy report	Copy report
+#. text in a download's progress window
+	Copy the address	Copy the address
 #. text in countries.rs
 #. a country's name (where a download's server is)
 	Costa Rica	Costa Rica
@@ -1214,6 +1289,8 @@
 #. button in extension.rs
 #. button in the browser extension's window: stop offering it at each start
 	Don't ask again	Don't ask again
+#. option (radio button) in the Options window
+	Don't show	Don't show
 #. text in the Options window
 #. checkbox, Options → Downloads: Download complete and MDM's other windows that open by themselves wait while a full-screen game, app or video, a presentation or the locked screen is on, and show when the user is back
 	Don't show pop-ups while a full-screen app or presentation is running	Don't show pop-ups while a full-screen app or presentation is running
@@ -1231,7 +1308,7 @@
 #. button in the Options window
 #. button (short): move the account down the list
 	Down	Down
-#. button in the Help menu's windows (About, updates, shortcuts, Tell a friend)
+#. button in the Help menu's windows (About, updates, shortcuts, Tell a friend); button in softgl.rs
 	Download	Download
 #. message or event log entry in the main window
 #. {name} = a file name (keep the braces as they are)
@@ -1260,7 +1337,8 @@
 	Download it again	Download it again
 #. button in a dialog box
 	Download Later	Download Later
-#. window title in a dialog box
+#. text in a dialog box; window title in a dialog box
+#. the phone's Add a link sheet: adds the download to the main queue without starting it
 	Download later	Download later
 #. window title in a dialog box; text in the Options window; checkbox in the Options window; text in the Scheduler window
 #. the Scheduler's page (and checkbox) that caps how much is downloaded in a time
@@ -1269,7 +1347,7 @@
 #. {mb} and {hours} are input boxes, drawn where they stand in the translation; keep the one line break: the second line sits under the first box
 #. {mb} = a number of megabytes; {hours} = a number of hours (keep the braces as they are)
 	Download no more than {mb} MBytes\nevery {hours} hours	Download no more than {mb} MBytes\nevery {hours} hours
-#. button in gallerydlg.rs; button in the Add torrent window; button in the Download video window
+#. button in gallerydlg.rs; button in the Add torrent window; text in the Download video window
 	Download Now	Download Now
 #. window title in the Options window
 #. window title: the download button the extension shows over videos
@@ -1296,6 +1374,10 @@
 #. text in helpers.rs
 #. the headline of the first start's helpers window
 	Download videos from YouTube and 1,000+ sites	Download videos from YouTube and 1,000+ sites
+#. text in the Download video window
+#. the phone's Download video page: its go button; {choice} the quality ("1080p") or the sound's kind, {size} its size
+#. {size} = a file size such as "4.2 MB" (keep the braces as they are)
+	Download {choice} · {size}	Download {choice} · {size}
 #. text in the Scheduler window
 #. {files} is a number box (with up/down arrows), drawn where it stands in the translation
 	Download {files} files at the same time	Download {files} files at the same time
@@ -1312,6 +1394,10 @@
 #. text in a dialog box
 #. {size} = a file size such as "4.2 MB"; {bytes} = a number of bytes (keep the braces as they are)
 	Downloaded {size} ({bytes} Bytes)	Downloaded {size} ({bytes} Bytes)
+#. text in the download list (sizes, speeds, status)
+#. a download's status, whole (the Status cell's tip, Properties, the log, Download complete): it finished, but the checksum its server announced didn't match the file, which is kept. "Check it": the user can verify the file against a checksum they trust (right-click → Verify checksum...)
+#. {algorithm} = a checksum algorithm such as "SHA-256" (keep the braces as they are)
+	Downloaded, but the server's {algorithm} checksum didn't match; the file may still be fine. Check it if it matters	Downloaded, but the server's {algorithm} checksum didn't match; the file may still be fine. Check it if it matters
 #. item in the Categories tree in the download list; value in a column's filter list in the download list; text in remote.rs
 #. a download's status (state it is in, not a command)
 	Downloading	Downloading
@@ -1336,6 +1422,10 @@
 #. text in helpers.rs
 #. Helpers: MDM's own copy of a helper is being downloaded (where there was none, or in place of the system's); {percent} = how far, a number
 	Downloading MDM's own copy... {percent}%	Downloading MDM's own copy... {percent}%
+#. text in softgl.rs
+#. the software renderer's window, while it downloads; {done} and {size} = sizes (12.0 MB of 66.3 MB)
+#. {size} = a file size such as "4.2 MB" (keep the braces as they are)
+	Downloading Mesa's software renderer: {done} of {size}	Downloading Mesa's software renderer: {done} of {size}
 #. text in archtest.rs
 #. in a download's log: after its archive test found damaged files, only their bytes are downloaded again from the same server; {size} like "1.20 MB"
 #. {size} = a file size such as "4.2 MB" (keep the braces as they are)
@@ -1346,7 +1436,7 @@
 #. text in helpers.rs
 #. Helpers: a newer version of a helper is being downloaded; {percent} = how far, a number
 	Downloading the update... {percent}%	Downloading the update... {percent}%
-#. text in the download list; text in the Options window
+#. text in the download list; text in the Options window; text in phone.rs
 #. tab title: download settings
 	Downloads	Downloads
 #. text in the Scheduler window
@@ -1404,6 +1494,9 @@
 #. text in the Batch download window; text in the Link grabber window
 #. Link grabber, in the empty "Save to" box: each file goes to its category's folder (Options → Save to)
 	Each file's category folder	Each file's category folder
+#. text in the Options window
+#. Options → Regional → Videos' sound: the first choice, each video's own sound (the language it was made in), the default
+	Each video's original	Each video's original
 #. text in countries.rs
 #. a country's name (where a download's server is)
 	Ecuador	Ecuador
@@ -1520,6 +1613,9 @@
 #. text in the Options window
 #. Options → Accounts: a note that the debrid services' support (Real-Debrid, AllDebrid, Premiumize) is new and not yet tried with real paid accounts
 	Experimental: built from the services' public API documentation, not yet confirmed with real accounts.	Experimental: built from the services' public API documentation, not yet confirmed with real accounts.
+#. text in the Options window
+#. Allowed certificates table: short reason label
+	Expired	Expired
 #. message or event log entry in the main window; text in the Options window
 	Export	Export
 #. button in the Options window
@@ -1637,7 +1733,7 @@
 #. File Properties button that opens the selected torrent's file list
 #. the trailing ... means it opens a window: keep it
 	Files...	Files...
-#. button in the Find window
+#. button in the Find window; text in phone.rs
 #. verb: button that starts the search
 	Find	Find
 #. text in the Options window
@@ -1704,6 +1800,9 @@
 #. text in the Batch download window
 #. {address} = an example web address with a * in the file name
 	For example:  {address}	For example:  {address}
+#. text in the Options window
+#. Options → Regional → Videos' sound: a note under the language list
+	For videos whose sound comes in several languages (dubbed ones), and playlists. A video without it keeps its original sound.	For videos whose sound comes in several languages (dubbed ones), and playlists. A video without it keeps its original sound.
 #. text in the Add torrent window
 #. Torrent settings, under the switch that makes MDM open magnet links and .torrent files (macOS, Linux)
 	For your account only. Another app set as the default stays first.	For your account only. Another app set as the default stays first.
@@ -1890,13 +1989,13 @@
 #. text in countries.rs
 #. a country's name (where a download's server is)
 	Heard Island and McDonald Islands	Heard Island and McDonald Islands
-#. button in the Options window
+#. button in the Options window; text in phone.rs
 #. noun: button that opens the help
 	Help	Help
 #. window title in helpers.rs
 #. window title: where MDM takes its helper programs (yt-dlp, ffmpeg, gallery-dl) from
 	Helpers	Helpers
-#. text in errors.rs; button in gallerydlg.rs; button in the Download video window
+#. text in errors.rs; button in gallerydlg.rs; text in the Download video window
 #. button in Download video: where MDM takes yt-dlp and ffmpeg from
 #. the trailing ... means it opens a window: keep it
 	Helpers...	Helpers...
@@ -2192,7 +2291,7 @@
 #. text in countries.rs
 #. a country's name (where a download's server is)
 	Kyrgyzstan	Kyrgyzstan
-#. text in langpick.rs; text in setup.rs
+#. text in langpick.rs; text in phone.rs; text in setup.rs
 #. window title (the interface language)
 	Language	Language
 #. text in countries.rs
@@ -2312,10 +2411,13 @@
 #. noun: the user name for the server (an input box follows)
 #. noun: the user name and password section
 	Login	Login
+#. text in phone.rs
+#. the phone's Settings page: the theme
+	Look	Look
 #. checkbox in the Options window
 #. Options → Archives → Link grabber check box (IDM's Download all links looks every link up)
 	Look links up when they arrive (name, size, online)	Look links up when they arrive (name, size, online)
-#. text in the Add torrent window; button in the Download video window
+#. text in the Add torrent window; text in the Download video window
 	Look up	Look up
 #. text in the Options window
 #. Options → Proxy / Socks → Manual, SOCKS: the proxy turns the sites' names into addresses (socks5h), so this computer's DNS never sees them
@@ -2344,6 +2446,10 @@
 #. text in the Download video window
 #. the trailing ... means it is still going on: keep it
 	Looking the page up...	Looking the page up...
+#. text in softgl.rs
+#. the software renderer's window: while MDM reads its signed list of the software renderers it may download (Mesa's llvmpipe: it draws MDM's windows where there is no graphics card)
+#. the trailing ... means it is still going on: keep it
+	Looking up Mesa's software renderer...	Looking up Mesa's software renderer...
 #. text in preview.rs
 #. the preview pane: still looking whether the file is there
 #. the trailing ... means it is still going on: keep it
@@ -2468,6 +2574,8 @@
 #. text in helpers.rs
 #. Video helpers: MDM can't download Node.js on this system (an unusual processor); Node.js and Deno are program names; "Use another program" is the button below
 	MDM has no copy for this system: install Node.js or Deno, or use another program	MDM has no copy for this system: install Node.js or Deno, or use another program
+#. text in softgl.rs
+	MDM has no data folder	MDM has no data folder
 #. text in remote.rs
 #. remote control page (on a phone): no pairing code is shown in MDM; "Pair a device" is MDM's button
 	MDM shows no code now. Click Pair a device there first.	MDM shows no code now. Click Pair a device there first.
@@ -2487,6 +2595,22 @@
 #. text in errors.rs
 #. error installing ffmpeg: the list of builds MDM accepts doesn't carry MDM's own signature
 	MDM's list of checked ffmpeg builds isn't signed by MDM's key, so ffmpeg wasn't installed	MDM's list of checked ffmpeg builds isn't signed by MDM's key, so ffmpeg wasn't installed
+#. text in errors.rs
+#. error installing Mesa's software renderer: the list of builds MDM accepts couldn't be read; {detail} = the technical detail, in English
+	MDM's list of checked software renderers can't be read ({detail})	MDM's list of checked software renderers can't be read ({detail})
+#. text in errors.rs
+#. error installing Mesa's software renderer (it draws MDM's windows where there is no graphics card): MDM installs only builds named in a list it publishes, signed with its key, and that list couldn't be downloaded; {error} = why
+#. {error} = an error message (keep the braces as they are)
+	MDM's list of checked software renderers could not be downloaded: {error}	MDM's list of checked software renderers could not be downloaded: {error}
+#. text in errors.rs
+#. error installing Mesa's software renderer: the list of builds MDM accepts has none for this computer's system and processor
+	MDM's list of checked software renderers has none for this computer	MDM's list of checked software renderers has none for this computer
+#. text in errors.rs
+#. error installing Mesa's software renderer: the list of builds MDM accepts is older than one this copy of MDM already used (it never goes back to an older list)
+	MDM's list of checked software renderers is older than one already used, so nothing was installed	MDM's list of checked software renderers is older than one already used, so nothing was installed
+#. text in errors.rs
+#. error installing Mesa's software renderer: the list of builds MDM accepts doesn't carry MDM's own signature
+	MDM's list of checked software renderers isn't signed by MDM's key, so nothing was installed	MDM's list of checked software renderers isn't signed by MDM's key, so nothing was installed
 #. text in whereis.rs
 #. how far a download's server is, by its round trip (60 to 150 ms)
 	medium	medium
@@ -2500,6 +2624,12 @@
 #. text in the download list (sizes, speeds, status)
 #. a video's status while its picture and sound are joined into one file (ffmpeg); {percent} how far, e.g. "45%"
 	Merging... ({percent})	Merging... ({percent})
+#. text in softgl.rs
+#. the software renderer's window: the download or its check failed; {reason} = why, a sentence's part
+	Mesa's software renderer couldn't be installed: {reason}	Mesa's software renderer couldn't be installed: {reason}
+#. text in softgl.rs
+#. the software renderer's window, once Mesa's llvmpipe is downloaded and checked
+	Mesa's software renderer is installed. MDM draws with it from its next start.	Mesa's software renderer is installed. MDM draws with it from its next start.
 #. text in countries.rs
 #. a country's name (where a download's server is)
 	Mexico	Mexico
@@ -2512,6 +2642,8 @@
 #. text in the Options window
 #. checkbox: the Minimize button hides MDM's windows to the notification area (system tray) instead of the taskbar
 	Minimize to the notification area	Minimize to the notification area
+#. text in the Options window
+	Minimized, the window waits on the taskbar and doesn't take the focus.	Minimized, the window waits on the taskbar and doesn't take the focus.
 #. text in rssdlg.rs; text in the Add torrent window
 #. RSS feeds window: the unit after the minutes box
 #. Torrent settings: the unit after the minutes box
@@ -2527,7 +2659,8 @@
 #. text in crashui.rs
 #. crash report window heading: MDM crashed and is gone
 	Mister Download Manager closed unexpectedly	Mister Download Manager closed unexpectedly
-#. window title in the Options window
+#. text in the Options window
+#. window title: the Options window
 	Mister Download Manager Configuration	Mister Download Manager Configuration
 #. text in crashui.rs
 	Mister Download Manager crash report	Mister Download Manager crash report
@@ -2591,6 +2724,8 @@
 #. text in remote.rs
 #. remote control page (on a phone): its menu's button
 	More	More
+#. text in phone.rs
+	More options	More options
 #. text in countries.rs
 #. a country's name (where a download's server is)
 	Morocco	Morocco
@@ -2690,6 +2825,9 @@
 #. text in the Link grabber window
 #. Link grabber, a link's status: the server wants a login (401, 403)
 	Needs a login	Needs a login
+#. text in the Link grabber window
+#. Link grabber, a link's status: a Google Drive folder that isn't shared with everyone needs the browser's Google sign-in. The sentence is the cell's hover tip
+	Needs a sign-in	Needs a sign-in
 #. text in countries.rs
 #. a country's name (where a download's server is)
 	Nepal	Nepal
@@ -2700,6 +2838,9 @@
 	Network adapter:	Network adapter:
 #. text in errors.rs
 	network error	network error
+#. text in the Add torrent window
+#. Own trackers: under the box
+	Never added to private torrents. Existing torrents stay as they are.	Never added to private torrents. Existing torrents stay as they are.
 #. text in the Options window
 	Never show it on these sites:	Never show it on these sites:
 #. button in the Options window
@@ -2808,6 +2949,10 @@
 	No folders yet	No folders yet
 #. text in a dialog box
 	No goes back, to choose another folder.	No goes back, to choose another folder.
+#. text in softgl.rs
+#. the software renderer's window, offered once at a start where Windows' own software renderer (WARP, keep the name) draws MDM because no graphics card has a driver for it; llvmpipe (keep the name) is Mesa's software renderer; {size} = its download's size (e.g. 66.3 MB)
+#. {size} = a file size such as "4.2 MB" (keep the braces as they are)
+	No graphics card here has a driver MDM can draw with, so Windows' software renderer (WARP) draws its windows and keeps the processor busy. Mesa's software renderer (llvmpipe) draws them with far less. Download it once ({size}, from Mesa's builds on GitHub)? MDM draws with it from its next start.	No graphics card here has a driver MDM can draw with, so Windows' software renderer (WARP) draws its windows and keeps the processor busy. Mesa's software renderer (llvmpipe) draws them with far less. Download it once ({size}, from Mesa's builds on GitHub)? MDM draws with it from its next start.
 #. tooltip (why a control is greyed) in langpick.rs
 #. tooltip of the greyed OK button in the language picker
 	No language matches the search	No language matches the search
@@ -2916,7 +3061,7 @@
 #. text in the Link grabber window
 #. Link grabber, a link's status: a web page sent it (Click'n'Load), so it isn't looked up (name, size, online) before it is added
 	Not looked up	Not looked up
-#. text in cnl.rs
+#. text in cnl.rs; button in softgl.rs
 #. button in the Click'n'Load window: refuse these links, ask again next time
 	Not now	Not now
 #. text in helpers.rs
@@ -2934,7 +3079,13 @@
 #. in a download's log: an archive larger than Options → Archives' limit for its test wasn't tested; {limit} like "4.00 GB"; "Test archive" is the right-click command
 	Not tested: it is larger than {limit} (Options → Archives). Right-click → Test archive tests it	Not tested: it is larger than {limit} (Options → Archives). Right-click → Test archive tests it
 #. text in the Options window
+#. Allowed certificates table: short reason label
+	Not trusted	Not trusted
+#. text in the Options window
 	Not used: file parts are written next to the file	Not used: file parts are written next to the file
+#. text in the Options window
+#. Allowed certificates table: short reason label
+	Not yet valid	Not yet valid
 #. text in a dialog box
 #. \\n starts a new line: break lines where they fit the translation
 	Note: Internet servers may break connection when the speed is too limited! Thus it's not\nrecommended to use Speed Limiter to download from servers that do not support\n"resume" feature.	Note: Internet servers may break connection when the speed is too limited! Thus it's not\nrecommended to use Speed Limiter to download from servers that do not support\n"resume" feature.
@@ -2974,7 +3125,7 @@
 #. text in the Link grabber window
 #. Link grabber, a link's status: the server hasn't the file; {status} is the HTTP code (404)
 	Offline ({status})	Offline ({status})
-#. button in the Batch download window; button in categories.rs; text in the Checksum window; button in a dialog box; text in extracting archives (a download's log, the Archive password window); text in the Help menu's windows (About, updates, shortcuts, Tell a friend); button in the Help menu's windows (About, updates, shortcuts, Tell a friend); button in langpick.rs; button in the Options window; button in a download's Properties window; button in the Scheduler window; button in the Add torrent window; text in zippreview.rs
+#. button in the Batch download window; button in categories.rs; text in the Checksum window; text in a dialog box; button in a dialog box; text in extracting archives (a download's log, the Archive password window); text in the Help menu's windows (About, updates, shortcuts, Tell a friend); button in the Help menu's windows (About, updates, shortcuts, Tell a friend); button in langpick.rs; button in the Options window; button in a download's Properties window; button in the Scheduler window; button in softgl.rs; button in the Add torrent window; text in zippreview.rs
 	OK	OK
 #. text in countries.rs
 #. a country's name (where a download's server is)
@@ -3022,6 +3173,9 @@
 #. text in the Scheduler window
 #. the Scheduler, under "Wake the computer to run this queue" (Linux): the computer's wake alarm can be set by an administrator only
 	Only an administrator can allow this	Only an administrator can allow this
+#. text in the Download video window
+#. why the thumbnail-as-cover checkbox is greyed in Download video: the choice is a video, which is saved as it is
+	Only an audio file gets a cover: a video is saved as it is	Only an audio file gets a cover: a video is saved as it is
 #. tooltip (why a control is greyed) in the Download video window
 #. why "Put them into the video" is greyed: the chosen file type can't hold subtitles
 	Only MP4 and MKV videos can hold subtitles	Only MP4 and MKV videos can hold subtitles
@@ -3045,9 +3199,10 @@
 #. title of the message when a downloaded file can't be opened
 #. verb: opens the file
 	Open	Open
-#. button in crashui.rs; button in a dialog box; text in a dialog box; button in torrentfiles.rs
+#. button in crashui.rs; button in a dialog box; text in a dialog box; text in a download's progress window; button in torrentfiles.rs
 #. crash report window button: show the report's file in its folder
 #. title of the message when the folder of a downloaded file can't be shown
+#. button that opens the folder the download is saved in
 #. button that opens the torrent's containing folder in the file manager
 	Open folder	Open folder
 #. text in the Link grabber window; text in a download's progress window
@@ -3066,6 +3221,10 @@
 #. text in extension.rs
 #. step 1 of turning on the Safari extension
 	Open Safari.	Open Safari.
+#. text in phone.rs
+#. a finished download's own button in the phone's list; {name} its file's name
+#. {name} = a file name (keep the braces as they are)
+	Open the folder of {name}	Open the folder of {name}
 #. text in the Scheduler window
 	Open the following file when done	Open the following file when done
 #. checkbox in the Scheduler window
@@ -3085,7 +3244,7 @@
 #. button in a dialog box
 #. the trailing ... means it opens a window: keep it
 	Open with...	Open with...
-#. message or event log entry in the main window; text in the tray icon's menu
+#. message or event log entry in the main window; text in phone.rs; text in the tray icon's menu
 #. plural noun: opens the Options window (settings)
 	Options	Options
 #. text in a download's progress window
@@ -3097,6 +3256,15 @@
 #. text in the Options window
 #. Options → Add an account: label before the field for the service's API token (the other way to sign in)
 	Or paste your API token:	Or paste your API token:
+#. text in the Options window
+	Other	Other
+#. text in the Add torrent window
+#. Own trackers window title
+	Own trackers	Own trackers
+#. button in the Add torrent window
+#. Torrent settings: button opening the Own trackers window
+#. the trailing ... means it opens a window: keep it
+	Own trackers...	Own trackers...
 #. text in the Link grabber window
 #. Link grabber: the box that edits the selected package
 	Package	Package
@@ -3147,10 +3315,14 @@
 	Part	Part
 #. text in the Batch download window; text in a dialog box; label in the Options window; text in the Options window; text in a download's Properties window
 	Password	Password
-#. text in the Link grabber window; text in the Options window
+#. text in the Link grabber window; text in the Options window; text in requestedit.rs
 #. Link grabber: the package's archives' password (a label before its box)
 #. Options → Add an account: label before the field for the password at the debrid service
+#. Site rule: label before the proxy's password, beside its user name
 	Password:	Password:
+#. text in a dialog box
+#. verb: a button that puts the clipboard's text in the box beside it
+	Paste	Paste
 #. text in the Add torrent window
 #. "Look up" is the button that reads the torrent: use its translation
 	Paste a magnet link or choose a .torrent file, then Look up.	Paste a magnet link or choose a .torrent file, then Look up.
@@ -3170,12 +3342,19 @@
 #. verb: pause the download
 #. remote control page (on a phone): button: pause a download
 	Pause	Pause
+#. text in phone.rs
+#. the phone's summary card: a button that pauses every running download
+	Pause all	Pause all
 #. text in the download list (sizes, speeds, status)
 #. tooltip of the greyed Move button in File Properties
 	Pause the download first	Pause the download first
 #. tooltip (why a control is greyed) in a download's Properties window
 #. tooltip of File Properties' greyed Connection... button while the download runs
 	Pause the download to change how it connects	Pause the download to change how it connects
+#. text in phone.rs
+#. a download's own button in the phone's list; {name} its file's name
+#. {name} = a file name (keep the braces as they are)
+	Pause {name}	Pause {name}
 #. text in a download's progress window
 #. a download's status (state it is in, not a command): stopped for now
 	Paused	Paused
@@ -3256,6 +3435,9 @@
 	Properties of the selected download	Properties of the selected download
 #. text in a download's progress window
 	Property	Property
+#. text in the Options window
+#. Site rules: column title: the rule's proxy (empty: the one in Options → Proxy / Socks; "No proxy"; or its address)
+	Proxy	Proxy
 #. text in errors.rs; text in the Options window
 #. tab title
 	Proxy / Socks	Proxy / Socks
@@ -3267,6 +3449,9 @@
 #. label in the Options window
 	Proxy server address	Proxy server address
 #. text in requestedit.rs
+#. Site rule: label before the proxy's user name (its login), under the proxy's address
+	Proxy user:	Proxy user:
+#. text in requestedit.rs
 #. Site rule / a download's Connection settings: label before the proxy choice
 	Proxy:	Proxy:
 #. text in countries.rs
@@ -3275,6 +3460,9 @@
 #. text in the Batch download window
 #. why Batch download's OK is greyed
 	Put a * in the address where the numbers or letters go	Put a * in the address where the numbers or letters go
+#. text in the Download video window
+#. checkbox in Download video: the picture the site shows for the video (its thumbnail) goes into an audio-only download (MP3, M4A, Opus, FLAC) as its cover, which music players show
+	Put the video's thumbnail in the audio file as its cover	Put the video's thumbnail in the audio file as its cover
 #. checkbox in the Download video window
 #. checkbox in Download video: subtitles go inside the video file instead of a separate .srt file beside it
 	Put them into the video	Put them into the video
@@ -3296,7 +3484,7 @@
 #. text in remote.rs
 #. remote control page (on a phone): a download's state: added, waiting to start
 	Queued	Queued
-#. item in the Categories tree in the main window; text in the Scheduler window
+#. item in the Categories tree in the main window; text in phone.rs; text in the Scheduler window
 #. plural noun: the download queues
 	Queues	Queues
 #. text in the Download video window
@@ -3328,6 +3516,9 @@
 #. event log entry: Reannounce failed, with the reason
 #. {error} = an error message (keep the braces as they are)
 	Reannounce failed: {error}	Reannounce failed: {error}
+#. text in the Options window
+#. column title: certificate refusal reason allowed
+	Reason	Reason
 #. text in a download's progress window
 #. column title: how much came from the peer
 	Received	Received
@@ -3397,6 +3588,8 @@
 #. noun: label before the deferred new file or folder name in the progress window
 #. noun: label before the new file or folder name in Add torrent
 	Rename	Rename
+#. text in a dialog box
+	Rename the file	Rename the file
 #. text in the Batch download window
 #. group box title: what the * in the address is replaced with (numbers or letters)
 	Replace asterisk to	Replace asterisk to
@@ -3423,6 +3616,10 @@
 #. text in the Options window
 #. link after "Download complete is snoozed until 14:30": ends the snooze now
 	Resume now	Resume now
+#. text in phone.rs
+#. a download's own button in the phone's list; {name} its file's name
+#. {name} = a file name (keep the braces as they are)
+	Resume {name}	Resume {name}
 #. message or event log entry in the main window
 #. event log entry, past tense: the download resumed (just now)
 	Resumed	Resumed
@@ -3493,12 +3690,17 @@
 	Saudi Arabia	Saudi Arabia
 #. text in a dialog box
 	Save As	Save As
+#. text in a download's progress window
+#. label on the phone's download page: where the file is saved
+	Save as	Save as
 #. text in the Options window
 #. Options → Save to, a check box: new downloads of every category go to General's folder; {category} is General's name
 #. {category} = a category name such as "Music" (keep the braces as they are)
 	Save every download in "{category}" category's folder	Save every download in "{category}" category's folder
-#. text in gallerydlg.rs; text in the Options window; text in the Add torrent window; text in the Download video window
+#. text in a dialog box; text in gallerydlg.rs; text in the Options window; text in phone.rs; text in the Add torrent window; text in the Download video window
+#. the phone's Add a link sheet: where the file is saved
 #. tab title: where downloads are saved
+#. the phone's Settings page: the folder downloads are saved to
 	Save to	Save to
 #. group box title in the Options window
 #. the trailing ... means it is still going on: keep it
@@ -3528,14 +3730,19 @@
 #. noun: the tool that starts and stops queues on time
 #. noun: opens the Scheduler (the tool that starts queues on time)
 	Scheduler	Scheduler
+#. text in phone.rs
+	Search downloads	Search downloads
 #. text in langpick.rs
 	Search:	Search:
 #. text in the Batch download window
 	Second file:	Second file:
+#. text in a dialog box
+#. window title when a server's HTTPS certificate is refused
+	Security Alert	Security Alert
 #. text in preview.rs
 #. the preview pane when no download is selected, under its title
 	Select a download to see its picture and details here.	Select a download to see its picture and details here.
-#. button in playlistdlg.rs; button in the Add torrent window; text in torrentfiles.rs; text in zippreview.rs
+#. text in phone.rs; button in playlistdlg.rs; button in the Add torrent window; text in torrentfiles.rs; text in zippreview.rs
 #. button in Download video for a playlist: tick every video
 	Select all	Select all
 #. what a keyboard shortcut does in the Help menu's windows (About, updates, shortcuts, Tell a friend)
@@ -3613,6 +3820,9 @@
 #. a check of Test browser integration: setting it up failed; {error} is the system's own message, in English
 #. {error} = an error message (keep the braces as they are)
 	Setting it up failed: {error}	Setting it up failed: {error}
+#. text in phone.rs
+#. the phone's bottom bar: the page of the app's settings
+	Settings	Settings
 #. button in the Options window
 #. button: opens the DNS's details (how it's asked, its servers, a test)
 #. the trailing ... means it opens a window: keep it
@@ -3665,7 +3875,7 @@
 	Show details >>	Show details >>
 #. checkbox in the Options window; checkbox in a download's progress window
 	Show download complete dialog	Show download complete dialog
-#. checkbox in the Options window
+#. text in the Options window
 	Show download progress dialog when a download starts	Show download progress dialog when a download starts
 #. text in the Options window
 #. checkbox: a click on MDM's icon in the notification area (system tray) shows a small panel over it with the downloads now running, their progress, Pause and Cancel; unticked, the click shows or hides the main window
@@ -3680,6 +3890,10 @@
 #. the "Show me how" button's name for a screen reader; {name} = the browser
 #. {name} = a file name (keep the braces as they are)
 	Show me how to add the extension to {name}	Show me how to add the extension to {name}
+#. option (radio button) in the Options window
+	Show minimized	Show minimized
+#. option (radio button) in the Options window
+	Show normally	Show normally
 #. what a keyboard shortcut does in the Help menu's windows (About, updates, shortcuts, Tell a friend)
 	Show or hide the preview pane	Show or hide the preview pane
 #. checkbox in the Options window
@@ -3748,6 +3962,7 @@
 	Sint Maarten	Sint Maarten
 #. text in the Options window
 #. Site rules: column title: the site pattern
+#. column title: site name and port
 	Site	Site
 #. checkbox in the Find window
 	Site name/Download link/Parent web page/Referer	Site name/Download link/Parent web page/Referer
@@ -3767,6 +3982,10 @@
 #. text in the Options window
 #. Site rule: label before the site pattern box (example.com, *.example.com)
 	Site:	Site:
+#. text in a dialog box
+#. Certificate warning: the site whose certificate was refused; {site} = host or host:port
+#. {site} = a web site's name such as "example.com" (keep the braces as they are)
+	Site: {site}	Site: {site}
 #. text in the Options window
 #. tab title: user names and passwords for sites
 	Sites Logins	Sites Logins
@@ -3774,6 +3993,12 @@
 	Sites send their best quality as separate video and audio, and ffmpeg joins them. On this system MDM uses yours: install ffmpeg with your package manager.	Sites send their best quality as separate video and audio, and ffmpeg joins them. On this system MDM uses yours: install ffmpeg with your package manager.
 #. text in helpers.rs
 	Sites send their best quality as separate video and audio. ffmpeg puts them together into one file that plays anywhere.	Sites send their best quality as separate video and audio. ffmpeg puts them together into one file that plays anywhere.
+#. text in the Options window
+#. Options → Sites Logins: beside the Certificates... button
+	Sites whose certificate you chose to trust	Sites whose certificate you chose to trust
+#. text in the Options window
+#. Allowed certificates window: explanation
+	Sites whose security certificate you chose to trust. Each entry is pinned to that certificate's SHA-256 fingerprint.	Sites whose security certificate you chose to trust. Each entry is pinned to that certificate's SHA-256 fingerprint.
 #. text in the Link grabber window; text in a download's progress window; text in the Scheduler window; text in the Add torrent window
 #. column title: the file's size
 #. column title: file size
@@ -3799,6 +4024,9 @@
 #. text in a dialog box
 #. button in the Download complete window: opens a menu of how long no Download complete window shows (30 minutes, 1 hour...)
 	Snooze	Snooze
+#. text in softgl.rs
+#. the window's title: Mesa's software renderer, offered where no graphics card draws MDM's windows
+	Software renderer	Software renderer
 #. text in countries.rs
 #. a country's name (where a download's server is)
 	Solomon Islands	Solomon Islands
@@ -3813,8 +4041,14 @@
 	some of its volumes are still downloading	some of its volumes are still downloading
 #. text in a dialog box
 	Some of the torrent's files are already in this folder:	Some of the torrent's files are already in this folder:
+#. text in the Download video window
+#. label in Download video before the list of the languages a video's sound comes in (its original and the dubbed ones)
+	Sound	Sound
 #. text in the Options window
 	Sound file	Sound file
+#. text in the Options window
+#. Options → Regional → Videos' sound: label before the list of languages
+	Sound language:	Sound language:
 #. page title in the Options window
 	Sound settings	Sound settings
 #. text in the Options window
@@ -3845,6 +4079,9 @@
 #. text in a download's progress window; text in the tray icon's menu
 #. tab title: the tool that limits the download speed
 	Speed Limiter	Speed Limiter
+#. text in phone.rs
+#. the phone's Settings page: the speed limiter's settings
+	Speed limiter	Speed limiter
 #. window title in a dialog box
 	Speed Limiter settings	Speed Limiter settings
 #. text in the download list (sizes, speeds, status)
@@ -3877,6 +4114,9 @@
 	Start	Start
 #. button in a dialog box
 	Start Download	Start Download
+#. text in a dialog box
+#. the phone's Add a link sheet: its go button
+	Start download	Start download
 #. text in the Scheduler window; checkbox in the Scheduler window
 	Start download at	Start download at
 #. checkbox in the Scheduler window
@@ -4091,6 +4331,9 @@
 	the .torrent file kept for it is gone	the .torrent file kept for it is gone
 #. text in a download's Properties window
 	The address must be an http(s) or ftp(s) address	The address must be an http(s) or ftp(s) address
+#. text in the Help menu's windows (About, updates, shortcuts, Tell a friend)
+#. {author}: the name of the person who made the Android app (shown as a link)
+	The Android app: {author}	The Android app: {author}
 #. text in extracting archives (a download's log, the Archive password window)
 	The archive could not be moved to the Recycle Bin: it was kept	The archive could not be moved to the Recycle Bin: it was kept
 #. text in extracting archives (a download's log, the Archive password window)
@@ -4116,6 +4359,9 @@
 #. text in the Download video window
 #. in Download video, on macOS and Linux (no button: the system installs it)
 	The best qualities, MP3, Opus and FLAC need ffmpeg: install it with your system's package manager (or Homebrew).	The best qualities, MP3, Opus and FLAC need ffmpeg: install it with your system's package manager (or Homebrew).
+#. text in phone.rs
+#. the phone's Browser page, until the app's own browser comes
+	The browser is coming soon	The browser is coming soon
 #. text in the settings
 #. an error: the browser's VPN or proxy extension logs in to its proxy itself, and MDM can't; Options → Proxy / Socks → Network adapter is where an adapter can be chosen
 	the browser's proxy (a VPN or proxy extension) asks for a login only that extension has: use the VPN's own app, or choose its network adapter in Options → Proxy / Socks	the browser's proxy (a VPN or proxy extension) asks for a login only that extension has: use the VPN's own app, or choose its network adapter in Options → Proxy / Socks
@@ -4125,6 +4371,9 @@
 #. text in extension.rs
 #. a check of Test browser integration: the browsers find MDM's helper program
 	The browsers can find Mister Download Manager	The browsers can find Mister Download Manager
+#. text in extension.rs
+#. under "An older registry entry is in the way" (Test browser integration, Windows): the entry is in the part of the registry 32-bit programs use, which the browsers read before the right entry; it leads to another copy of MDM or to one that was deleted; then what the Set it up button does about it
+	The browsers read it before the right one, and it leads to another copy of Mister Download Manager or to one that is gone. Set it up gives your account an entry of its own, which the browsers read first.	The browsers read it before the right one, and it leads to another copy of Mister Download Manager or to one that is gone. Set it up gives your account an entry of its own, which the browsers read first.
 #. text in the Options window
 #. Options → Remote → Status: the settings were changed; they apply on OK
 	The changes apply when you click OK.	The changes apply when you click OK.
@@ -4205,6 +4454,9 @@
 	the downloaded ffmpeg isn't the build MDM's list of checked builds names, so it wasn't installed	the downloaded ffmpeg isn't the build MDM's list of checked builds names, so it wasn't installed
 #. text in errors.rs
 	the downloaded program doesn't match its signed checksum	the downloaded program doesn't match its signed checksum
+#. text in errors.rs
+#. error installing Mesa's software renderer: a file downloaded isn't the one named in the list of builds MDM accepts (its checksum differs), so it was thrown away
+	the downloaded software renderer isn't the build MDM's list of checked builds names, so it wasn't installed	the downloaded software renderer isn't the build MDM's list of checked builds names, so it wasn't installed
 #. message or event log entry in the main window
 #. in the empty download list, under its title
 	The downloads you add, or drop on this window, show here.	The downloads you add, or drop on this window, show here.
@@ -4293,6 +4545,9 @@
 #. text in errors.rs
 #. why a download failed (#1102): the folder and file name together are longer than Windows allows ({limit} characters, 259), counting the temporary files saved beside the file while it downloads (their names are longer). {path} = the path
 	the path is too long for Windows: at most {limit} characters with the files saved while it downloads. Choose a shorter file name or folder ({path})	the path is too long for Windows: at most {limit} characters with the files saved while it downloads. Choose a shorter file name or folder ({path})
+#. text in requestedit.rs
+#. Site rule: the proxy's user name or password holds a control character (a line break, a tab)
+	The proxy's user name and password can't hold line breaks or tabs	The proxy's user name and password can't hold line breaks or tabs
 #. text in the Help menu's windows (About, updates, shortcuts, Tell a friend)
 #. why updates could not be checked: the newest release on the site has no number
 	the release has no version	the release has no version
@@ -4372,11 +4627,16 @@
 #. the Download video window: the site's certificate is trusted neither by yt-dlp nor by the computer (asked again with the computer's certificates, #955); usually an antivirus or a proxy that reads secure (HTTPS) connections signs sites with a certificate of its own
 	The site's certificate isn't trusted, by yt-dlp nor by this computer: an antivirus's web filter or a proxy that reads HTTPS may be in the way. Turn its HTTPS scanning off, or add its certificate to the computer's, then look the page up again.	The site's certificate isn't trusted, by yt-dlp nor by this computer: an antivirus's web filter or a proxy that reads HTTPS may be in the way. Turn its HTTPS scanning off, or add its certificate to the computer's, then look the page up again.
 #. text in errors.rs
+	the site's security certificate expired on {date}, so MDM can't be sure it's the real site (your browser warns about it too)	the site's security certificate expired on {date}, so MDM can't be sure it's the real site (your browser warns about it too)
+#. text in errors.rs
 #. why a download failed: the site's security certificate (what proves a secure, HTTPS, site is the one it says) is past its end date. Browsers warn about the same site
 	the site's security certificate has expired, so MDM can't be sure it's the real site (your browser warns about it too)	the site's security certificate has expired, so MDM can't be sure it's the real site (your browser warns about it too)
 #. text in errors.rs
 #. why a download failed: the site's security certificate was made for other site names than the one in the address
 	the site's security certificate is for another site name, so MDM can't be sure it's the real site (your browser warns about it too)	the site's security certificate is for another site name, so MDM can't be sure it's the real site (your browser warns about it too)
+#. text in errors.rs
+#. why a download failed: the site's security certificate is self-signed
+	the site's security certificate is self-signed, so MDM can't be sure it's the real site (your browser warns about it too)	the site's security certificate is self-signed, so MDM can't be sure it's the real site (your browser warns about it too)
 #. text in errors.rs
 #. why a download failed: the site's security certificate is made for other uses than a website (its "extended key usage" leaves out web servers)
 	the site's security certificate isn't made for websites, so MDM can't be sure it's the real site	the site's security certificate isn't made for websites, so MDM can't be sure it's the real site
@@ -4535,6 +4795,9 @@
 #. text in errors.rs
 #. a download's error: a Google Drive file that isn't shared with everyone
 	this Google Drive file needs you to sign in: sign in to Google in your browser, then download it from there	this Google Drive file needs you to sign in: sign in to Google in your browser, then download it from there
+#. text in the Link grabber window
+#. Link grabber, the hover tip of a Google Drive folder's status: the folder isn't shared with everyone; how to send it with the browser's sign-in (the browser's right-click command, keep its name as the browser extension shows it)
+	This Google Drive folder needs you to sign in: sign in to Google in your browser, then right-click the folder's link there and choose Download with Mister Download Manager.	This Google Drive folder needs you to sign in: sign in to Google in your browser, then right-click the folder's link there and choose Download with Mister Download Manager.
 #. text in errors.rs
 #. a download's error: the address is a Google Drive folder, which isn't one file
 	this is a Google Drive folder, not a file	this is a Google Drive folder, not a file
@@ -4562,6 +4825,7 @@
 #. why "Embed chapters" is greyed: ffmpeg (a helper program) is not installed
 #. why "Split into chapters" is greyed: ffmpeg (a helper program) is not installed
 #. why Part is greyed in Download video: ffmpeg (a helper program) is not installed
+#. why the thumbnail-as-cover checkbox is greyed: ffmpeg (a helper program) is not installed
 #. why "Put them into the video" is greyed: ffmpeg (a helper program) is not installed
 	This needs ffmpeg	This needs ffmpeg
 #. text in the Add torrent window
@@ -4604,6 +4868,12 @@
 #. message or event log entry in the main window; text in the download list (sizes, speeds, status)
 #. shown when Move or Rename is refused: a torrent saved straight in Save to shares that folder with other files
 	This torrent shares its destination folder	This torrent shares its destination folder
+#. text in edition.rs
+#. why the Google Play version of MDM doesn't download an address; {site} = the site ("youtube.com")
+#. {site} = a web site's name such as "example.com" (keep the braces as they are)
+	This version of Mister Download Manager, from Google Play, doesn't download from {site}.	This version of Mister Download Manager, from Google Play, doesn't download from {site}.
+#. text in errors.rs
+	this version's helpers come with the app and are updated with it	this version's helpers come with the app and are updated with it
 #. text in the Download video window
 #. the Download video window: the page's video is copy-protected
 	This video is protected (DRM): no tool can save it.	This video is protected (DRM): no tool can save it.
@@ -4686,13 +4956,15 @@
 #. the kind of file the Open dialog lists
 #. title of the separate window listing a torrent's files
 	Torrent files	Torrent files
-#. message or event log entry in the main window; window title in the Add torrent window
+#. message or event log entry in the main window; text in phone.rs; window title in the Add torrent window
+#. the phone's Settings page: opens the torrents' settings
 	Torrent settings	Torrent settings
 #. text in torrent downloads
 #. an error: Torrent settings ask for the proxy, and Options → Proxy / Socks has no SOCKS5 one
 	Torrent settings say to use the proxy, but Proxy / Socks has no SOCKS5 proxy	Torrent settings say to use the proxy, but Proxy / Socks has no SOCKS5 proxy
-#. text in the download list (sizes, speeds, status)
+#. text in the download list (sizes, speeds, status); text in phone.rs
 #. category name: torrent downloads (BitTorrent)
+#. the phone's Settings page: the group of the torrents' settings
 	Torrents	Torrents
 #. text in torrent downloads
 #. an error, with the reason
@@ -4711,7 +4983,8 @@
 #. Add trackers: above the box; {name} is the torrent's name
 #. {name} = a file name (keep the braces as they are)
 	Trackers to add to {name}, one address a line:	Trackers to add to {name}, one address a line:
-#. text in a download's progress window
+#. text in phone.rs; text in a download's progress window
+#. the phone's summary card: over the speed of every running download together
 	Transfer rate	Transfer rate
 #. text in countries.rs
 #. a country's name (where a download's server is)
@@ -4809,6 +5082,9 @@
 #. text in requestedit.rs
 #. a download's Connection settings: the proxy typed isn't an address MDM takes; the examples stay as they are
 	Type the proxy as host:port, http://host:port or socks5://host:port	Type the proxy as host:port, http://host:port or socks5://host:port
+#. text in requestedit.rs
+#. Site rule: a password was typed for the proxy, but no user name
+	Type the proxy's user name too, or leave its password empty	Type the proxy's user name too, or leave its password empty
 #. text in the Scheduler window
 #. why OK is greyed when naming a new queue
 	Type the queue's name	Type the queue's name
@@ -4863,6 +5139,9 @@
 #. text in finish.rs
 #. Snooze menu of the Download complete window: show no Download complete window until MDM is started again
 	Until MDM restarts	Until MDM restarts
+#. text in phone.rs
+#. the phone's Browser page, under "The browser is coming soon"
+	Until then, share a link from any browser to Mister Download Manager, or copy it and tap Add link.	Until then, share a link from any browser to Mister Download Manager, or copy it and tap Add link.
 #. button in the Options window
 #. button (short): move the account up the list (accounts are asked in the list's order)
 	Up	Up
@@ -4968,9 +5247,6 @@
 	User-Agent	User-Agent
 #. text in the Options window
 	User-Agent for manually added downloads:	User-Agent for manually added downloads:
-#. text in the Options window
-#. Options → Connection: beside the Site rules... button: what it sets
-	User-Agent, headers and connections by site	User-Agent, headers and connections by site
 #. text in requestedit.rs
 #. Site rule / a download's Connection settings: label before the User-Agent box (the name the browser or program gives itself to sites)
 	User-Agent:	User-Agent:
@@ -5010,6 +5286,10 @@
 #. text in the download list (sizes, speeds, status)
 #. a download's status while the finished file is checked against its checksum; {percent} how much is checked, e.g. "45%"
 	Verifying... ({percent})	Verifying... ({percent})
+#. text in phone.rs
+#. the phone's Settings page, under About: the app's version, "Version 0.6.0"
+#. {version} = a version number (keep the braces as they are)
+	Version {version}	Version {version}
 #. text in the Help menu's windows (About, updates, shortcuts, Tell a friend)
 #. {version} = a version number (keep the braces as they are)
 	Version {version} ({commit})	Version {version} ({commit})
@@ -5021,7 +5301,7 @@
 #. Helpers: a newer version is downloaded and checked, and is used as soon as the downloads using this helper end; {version} = its version
 #. {version} = a version number (keep the braces as they are)
 	Version {version} is ready: used once its downloads end	Version {version} is ready: used once its downloads end
-#. text in the download list (sizes, speeds, status)
+#. text in the download list (sizes, speeds, status); text in the Download video window
 #. category name: video files
 	Video	Video
 #. text in setup.rs
@@ -5032,9 +5312,15 @@
 #. text in playlistdlg.rs
 #. what a screen reader calls the list of a playlist's videos
 	Videos	Videos
+#. group box title in the Options window
+#. Options → Regional: group box title: the language of a video's sound, for videos that come with several (dubbed ones)
+	Videos' sound	Videos' sound
 #. text in countries.rs
 #. a country's name (where a download's server is)
 	Vietnam	Vietnam
+#. text in phone.rs
+#. the phone's Settings page: the group of how the app looks
+	View	View
 #. text in countries.rs
 #. a country's name (where a download's server is)
 	Virgin Islands (British)	Virgin Islands (British)
@@ -5155,6 +5441,9 @@
 #. remote control page (on a phone): pairing failed; {n} = how many more codes may be tried
 #. {n} = a number (keep the braces as they are)
 	Wrong code. Tries left: {n}	Wrong code. Tries left: {n}
+#. text in the Options window
+#. Allowed certificates table: short reason label
+	Wrong name	Wrong name
 #. text in extracting archives (a download's log, the Archive password window)
 #. in Archive password: {name} is the archive's file name
 #. {name} = a file name (keep the braces as they are)
@@ -5204,6 +5493,9 @@
 #. Video helpers: {path} = the program the person chose, {version} = its version
 #. {version} = a version number (keep the braces as they are)
 	Your own program: {path} ({version})	Your own program: {path} ({version})
+#. text in the Add torrent window
+#. Own trackers: above the multi-line box
+	Your own trackers for new public torrents, one address a line:	Your own trackers for new public torrents, one address a line:
 #. text in helpers.rs
 #. Video helpers: {path} = the system's yt-dlp, ffmpeg or gallery-dl
 	Your system's: {path}	Your system's: {path}
@@ -5298,7 +5590,8 @@
 #. text in the Options window
 #. Options → Remote → Pair a device: done; {device} = the name it was given
 	{device} is paired. It can control MDM now.	{device} is paired. It can control MDM now.
-#. text in remote.rs; text in traypanel.rs
+#. text in phone.rs; text in remote.rs; text in traypanel.rs
+#. how much of a download (or of several) is in: "5.6 GB of 10.7 GB"
 #. remote control page (on a phone): progress; {done} and {size} are sizes ("1.2 MB of 7.5 MB")
 #. {size} = a file size such as "4.2 MB" (keep the braces as they are)
 	{done} of {size}	{done} of {size}
@@ -5348,10 +5641,17 @@
 #. text in torrent downloads
 #. said after Delete with files when some files stayed on the disk; {file} is the download's name; the files' paths follow it
 	{file}: these files stayed on the disk, because MDM didn't create them or another download uses them:	{file}: these files stayed on the disk, because MDM didn't create them or another download uses them:
+#. text in the Link grabber window
+#. Link grabber's Source line: a Google Drive folder ({folder}: its name) in which a folder showed the most items Drive's page lists ({n}: 50), so it may hold more than are listed; what gets them all (Drive's own Download button, which makes a zip)
+#. {n} = a number (keep the braces as they are)
+	{folder}: Google Drive's page lists only the first {n} items of a folder, so some may be missing; Drive's own Download gets the whole folder as a zip	{folder}: Google Drive's page lists only the first {n} items of a folder, so some may be missing; Drive's own Download gets the whole folder as a zip
 #. message or event log entry in the main window; text in the Link grabber window
 #. Link grabber's Source line, after where the links came from: a folder (an FTP folder, a web server's "Index of" page) held more files or subfolders than Link grabber lists; {folder} is its name, {n} how many of its files are listed (10,000)
 #. {n} = a number (keep the braces as they are)
 	{folder}: only its first {n} files	{folder}: only its first {n} files
+#. text in the Download video window
+#. frames a second of a video's choice, "24 fps"
+	{fps} fps	{fps} fps
 #. text in a download's progress window
 #. {have} and {total} = numbers of pieces; {size} = one piece's size
 #. {size} = a file size such as "4.2 MB" (keep the braces as they are)
@@ -5390,8 +5690,14 @@
 #. an error: the server's address is IPv6 (or IPv4) and the chosen network adapter has none of that kind; {ip} the address, {adapter} the adapter's name
 	{ip} can't be reached through {adapter}: it has no address of that kind (IPv4 or IPv6)	{ip} can't be reached through {adapter}: it has no address of that kind (IPv4 or IPv6)
 #. text in the Download video window
+#. in Download video's Sound list: a language's sound track that describes the picture for people who can't see it; {language} is the language's name
+	{language}, audio description	{language}, audio description
+#. text in the Download video window
 #. in the Subtitles list of Download video: {language} = a language's name; the site made these subtitles automatically (speech recognition)
 	{language}, automatic	{language}, automatic
+#. text in the Download video window
+#. in Download video's Sound list and the browser's video menu: the video's own sound, the language it was made in (the others are dubbed); {language} is the language's name
+	{language}, original	{language}, original
 #. text in a download's progress window
 #. {live} = peers connected now; {known} = peers heard of
 	{live} connected, {known} known	{live} connected, {known} known
@@ -5545,9 +5851,17 @@
 #. {site} = a web site's name such as "example.com" (keep the braces as they are)
 	{site} didn't give the file this time: try again in a moment	{site} didn't give the file this time: try again in a moment
 #. text in the Link grabber window
+#. Link grabber, the hover tip of a Google Drive folder's status ({site}: "Google Drive"): no folder at this link, or one the signed-in account may not open
+#. {site} = a web site's name such as "example.com" (keep the braces as they are)
+	{site} has no such folder, or it isn't shared with you.	{site} has no such folder, or it isn't shared with you.
+#. text in the Link grabber window
 #. Link grabber, the hover tip of a Hugging Face repository's or GitHub release's status; {site} is "Hugging Face" or "GitHub"
 #. {site} = a web site's name such as "example.com" (keep the braces as they are)
 	{site} has no such repository, folder, release or tag, or it is private.	{site} has no such repository, folder, release or tag, or it is private.
+#. text in the Link grabber window
+#. Link grabber, a Google Drive folder's status (the cell's hover tip): Drive ({site}: "Google Drive") answered that it gets too many requests from this computer
+#. {site} = a web site's name such as "example.com" (keep the braces as they are)
+	{site} is getting too many requests from this computer: try again later.	{site} is getting too many requests from this computer: try again later.
 #. text in the Link grabber window
 #. Link grabber, a Hugging Face repository's or GitHub release's status (the cell's hover tip): the site ({site}: "Hugging Face", "GitHub") lets only so many requests through from a computer without an account; {n} minutes to wait
 #. {site} = a web site's name such as "example.com"; {n} = a number (keep the braces as they are)
@@ -5581,6 +5895,9 @@
 #. text in the download list (sizes, speeds, status)
 #. {s} = seconds (keep the braces as they are)
 	{s} sec	{s} sec
+#. text in phone.rs
+#. the phone's Settings page, under Look: the theme's name, then that it is light or dark as the phone is
+	{theme} · follows the phone's light or dark	{theme} · follows the phone's light or dark
 #. text in a dialog box
 #. the title of another window of a kind while the first is open (several Download File Info windows, one per link): {title} the window's own title, {n} its number, "Download File Info (2)"
 #. {n} = a number (keep the braces as they are)
@@ -6675,6 +6992,10 @@ menu	Download &video from a page...	Download &video from a page...
 #. right-click → Torrent, a choice with a check mark: download the torrent's files from their start, to watch a video while it downloads
 menu	Download in order	Download in order
 #. menu command in the main window
+#. View → Draw with: opens a window offering to download Mesa's software renderer (llvmpipe, keep the name), which draws MDM's windows with far less of the processor than Windows' own (WARP)
+#. the trailing ... means it opens a window: keep it
+menu	Download Mesa's software renderer (llvmpipe)...	Download Mesa's software renderer (llvmpipe)...
+#. menu command in the main window
 #. View menu: submenu choosing what draws MDM's windows: OpenGL, or Direct3D, Vulkan or Metal (graphics systems)
 menu	Draw with	Draw with
 #. menu command in the main window
@@ -6800,6 +7121,7 @@ menu	OpenGL's last start ended before its first frame	OpenGL's last start ended 
 #. verb: plays a file that is still downloading (it then downloads in order)
 menu	Preview	Preview
 #. menu command in the main window
+#. menu command in the main window; menu command in a download's progress window
 #. what double-clicking a download does — noun: show its properties
 #. noun: opens the download's Properties window
 #. noun: opens the category's properties
@@ -6851,10 +7173,23 @@ menu	Schedule	Schedule
 #. & marks the keyboard shortcut letter: keep one & before a letter of the translation
 menu	Select &all	Select &all
 #. menu command in the main window
+#. verb: sends the downloaded file to another app (Android's share sheet)
+#. the trailing ... means it opens a window: keep it
+menu	Share...	Share...
+#. menu command in the main window
 #. & marks the keyboard shortcut letter: keep one & before a letter of the translation
 menu	Show &drop target	Show &drop target
 #. menu command in the main window
 menu	Show Mister Download Manager	Show Mister Download Manager
+#. menu command in the main window
+#. View → Draw with: a greyed note; Mesa's software renderer (llvmpipe, keep the name) failed on this computer, so Windows' own software renderer (WARP, keep the name) draws
+menu	Software (llvmpipe) didn't start here: WARP draws	Software (llvmpipe) didn't start here: WARP draws
+#. menu command in the main window
+#. View → Draw with: a greyed note; Mesa's software renderer (llvmpipe, keep the name) is downloaded and draws the windows from MDM's next start
+menu	Software (llvmpipe) draws from the next start	Software (llvmpipe) draws from the next start
+#. menu command in the main window
+#. View → Draw with: a greyed note; what draws the windows: Mesa's software renderer, llvmpipe (keep the name), because no graphics card here has a driver MDM can draw with
+menu	Software (llvmpipe): no graphics card here has a driver for MDM	Software (llvmpipe): no graphics card here has a driver for MDM
 #. menu command in the main window
 #. & marks the keyboard shortcut letter: keep one & before a letter of the translation
 menu	Speed &Limiter	Speed &Limiter
@@ -6945,7 +7280,7 @@ pane	Preview	Preview
 toolbar	Add Torrent	Add Torrent
 #. toolbar button in the main window
 toolbar	Add URL	Add URL
-#. toolbar button in the main window
+#. toolbar button in the main window; toolbar button in phone.rs
 #. verb: delete the selected downloads
 toolbar	Delete	Delete
 #. toolbar button in the main window
@@ -6956,20 +7291,20 @@ toolbar	Options	Options
 #. toolbar button in the main window
 #. toolbar toggle button: shows or hides the preview pane (the selected download's picture and details)
 toolbar	Preview	Preview
-#. toolbar button in the main window
+#. toolbar button in the main window; toolbar button in phone.rs
 #. verb: continue the selected downloads
 toolbar	Resume	Resume
-#. toolbar button in the main window
+#. toolbar button in the main window; toolbar button in phone.rs
 #. noun: the tool that starts and stops queues on time
 toolbar	Scheduler	Scheduler
-#. toolbar button in the main window
+#. toolbar button in the main window; toolbar button in phone.rs
 toolbar	Start Queue	Start Queue
-#. toolbar button in the main window
+#. toolbar button in the main window; toolbar button in phone.rs
 #. verb: stop the selected downloads
 toolbar	Stop	Stop
 #. toolbar button in the main window
 toolbar	Stop All	Stop All
-#. toolbar button in the main window
+#. toolbar button in the main window; toolbar button in phone.rs
 toolbar	Stop Queue	Stop Queue
 #. unit after a number in the download list (sizes, speeds, status)
 #. {n} = a number (keep the braces as they are)

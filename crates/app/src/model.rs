@@ -281,21 +281,54 @@ impl Category {
         self.shipped_extensions()
     }
 
-    /// A built-in category's file types as shipped (the user's: theirs).
+    /// A built-in category's file types as shipped (the user's: theirs). IDM's lists first, then
+    /// the files people download today that IDM's leave to General (#1725): app packages and
+    /// installers of every system, disc and disk images, newer archives, e-books, OpenDocument
+    /// and spreadsheets, lossless and Opus audio, camcorder video. A list the user edited is
+    /// theirs (`BuiltinEdit::types`) and gains none of them; an untouched one has no edit, so it
+    /// follows this list. Each list: IDM's types, then #1725's (from `tar`, `xls`, `flac`, `msix`
+    /// and `m2ts` on).
     fn shipped_extensions(self) -> Vec<String> {
         let fixed: &[&str] = match self {
             Category::General | Category::Torrents => &[],
             Category::Compressed => &[
                 "zip", "rar", "r0*", "r1*", "arj", "gz", "sit", "sitx", "sea", "ace", "bz2", "7z",
+                "tar", "xz", "zst", "lz", "lzma", "lz4", "tgz", "tbz2", "txz", "cab", "iso", "img",
+                "vhd", "vhdx", "vmdk", "qcow2", "wim", "esd",
             ],
-            Category::Documents => &["doc", "pdf", "ppt", "pps", "docx", "pptx"],
+            Category::Documents => &[
+                "doc", "pdf", "ppt", "pps", "docx", "pptx", "xls", "xlsx", "odt", "ods", "odp",
+                "csv", "md", "epub", "mobi", "azw3", "djvu",
+            ],
             Category::Music => &[
-                "mp3", "wav", "wma", "mpa", "ram", "ra", "aac", "aif", "m4a", "tsa",
+                "mp3", "wav", "wma", "mpa", "ram", "ra", "aac", "aif", "m4a", "tsa", "flac",
+                "opus", "aiff", "m4b",
             ],
-            Category::Programs => &["exe", "msi"],
+            Category::Programs => &[
+                "exe",
+                "msi",
+                "msix",
+                "msixbundle",
+                "appx",
+                "appxbundle",
+                "apk",
+                "apks",
+                "xapk",
+                "aab",
+                "ipa",
+                "appimage",
+                "deb",
+                "rpm",
+                "flatpak",
+                "snap",
+                "dmg",
+                "pkg",
+                "run",
+                "jar",
+            ],
             Category::Video => &[
                 "avi", "mpg", "mpe", "mpeg", "asf", "wmv", "mov", "qt", "rm", "mp4", "flv", "m4v",
-                "webm", "ogv", "ogg", "mkv", "ts", "tsv",
+                "webm", "ogv", "ogg", "mkv", "ts", "tsv", "m2ts", "mts",
             ],
             Category::Custom(id) => {
                 return custom(id)
@@ -632,6 +665,10 @@ pub struct Item {
     /// overnight is renewed the next day); cleared as it starts again.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub waits_for_address: bool,
+    /// Its last try failed because the site's bot check refused it (`Error::BotCheck`): the
+    /// whole site is given a rest (`crate::sitewait`), not only this file. Not kept with the list.
+    #[serde(skip)]
+    pub refused_by_site: bool,
     /// It was made from a private (incognito) window's download. Saved (with Options → General →
     /// "Keep private-window downloads in the list"), unlike `context.private`, which is memory
     /// only: read back, the row stays apart from normal windows' downloads (it neither takes
@@ -700,6 +737,12 @@ pub struct Item {
     /// downloaded again or a test finds it whole.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub damaged: bool,
+    /// Its last run completed, though the file doesn't match the checksum its server announced
+    /// (#2064): the hash's kind. The file is kept (a server's hash may be of the object as it
+    /// stores it, not of what it sent): the row says "Checksum warning" until it is downloaded
+    /// again, or Verify checksum... finds it matches.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub checksum_warning: Option<mdm_engine::verify::Algo>,
     /// Its archive's damaged parts were just downloaded again (#1661): the test that follows is
     /// the last, never a second re-fetch. Memory only.
     #[serde(skip)]
@@ -954,6 +997,7 @@ fn tool_snapshot(p: mdm_tools::video::Progress, url: &Url) -> mdm_engine::Snapsh
         at_service: None,
         finishing: p.merging.flatten(),
         kept: None,
+        checksum_warning: None,
     }
 }
 
@@ -1122,7 +1166,9 @@ pub struct VideoSpec {
 
 /// A running download and its speed measurement.
 pub struct Live {
-    pub dl: Job,
+    /// Shared with what watches it beside the window: Android's notifications, which keep
+    /// counting while the app is in the background and draws no frames (android.rs `ticker`).
+    pub dl: std::sync::Arc<Job>,
     pub speed: Speed,
     /// The engine's last event already copied into the item's log.
     seen: u64,
@@ -1133,7 +1179,7 @@ pub struct Live {
 impl Live {
     pub fn new(dl: Job, downloaded: u64) -> Self {
         Live {
-            dl,
+            dl: std::sync::Arc::new(dl),
             seen: 0,
             addressed: false,
             speed: Speed::new(Instant::now(), downloaded),
@@ -1484,6 +1530,7 @@ impl Item {
             referer: None,
             page: None,
             waits_for_address: false,
+            refused_by_site: false,
             private_window: false,
             file_url: None,
             own: OwnRequest::default(),
@@ -1501,6 +1548,7 @@ impl Item {
             testing: false,
             test_progress: None,
             damaged: false,
+            checksum_warning: None,
             refetched: false,
             move_from: None,
             list_bytes: 0,
@@ -1601,14 +1649,14 @@ impl Item {
         let live_now = live.dl.live_state();
         let s = live.dl.snapshot();
         // The service's id for a torrent sent to it (#44), kept to continue after a restart.
-        if let (Job::Remote(r), Some(spec)) = (&live.dl, self.remote.as_mut())
+        if let (Job::Remote(r), Some(spec)) = (&*live.dl, self.remote.as_mut())
             && spec.transfer.is_none()
         {
             spec.transfer = r.transfer();
         }
         // The files picked out of a ZIP that are out (#1775): kept, so a stop and a start go on
         // with the others, and known as this download's.
-        if let (Job::Zip(z), Some(spec)) = (&live.dl, self.zip.as_mut()) {
+        if let (Job::Zip(z), Some(spec)) = (&*live.dl, self.zip.as_mut()) {
             for (name, path) in z.done() {
                 if !spec.done.contains(&name) {
                     spec.done.push(name);
@@ -1711,6 +1759,8 @@ impl Item {
                 {
                     self.waits_for_address = true;
                 }
+                self.refused_by_site =
+                    failed_now && matches!(s.failure, Some(mdm_engine::Error::BotCheck));
                 // In the interface language; the engine's English when it gave no failure.
                 self.error = s.failure.as_ref().map(crate::errors::describe).or(s.error);
                 if self.video.is_some()
@@ -1739,10 +1789,7 @@ impl Item {
                     );
                 }
                 // A video's streams kept after its merge failed: its own, for Delete.
-                if let Some(Live {
-                    dl: Job::Video { job, .. },
-                    ..
-                }) = &self.live
+                if let Some(Job::Video { job, .. }) = self.live.as_ref().map(|l| &*l.dl)
                     && let Some(v) = self.video.as_mut()
                 {
                     v.parts = job.progress().merge_failed.unwrap_or_default();
@@ -1761,10 +1808,7 @@ impl Item {
                 // its job, before it said it was done (#1103).
                 let mut notices = Vec::new();
                 if status == Status::Complete
-                    && let Some(Live {
-                        dl: Job::Video { job, url },
-                        ..
-                    }) = &self.live
+                    && let Some(Job::Video { job, url }) = self.live.as_ref().map(|l| &*l.dl)
                 {
                     let done = job.progress();
                     // The subtitles the site wouldn't give: said in the log and the Download
@@ -1786,24 +1830,27 @@ impl Item {
                 }
                 // A gallery's files (#58), already marked by its job as the video's are.
                 if status == Status::Complete
-                    && let Some(Live {
-                        dl: Job::Gallery { job, .. },
-                        ..
-                    }) = &self.live
+                    && let Some(Job::Gallery { job, .. }) = self.live.as_ref().map(|l| &*l.dl)
                 {
                     let known = job.known_files();
                     add_written(self.written_files.get_or_insert_with(Vec::new), known);
                 }
                 if status == Status::Complete
-                    && let Some(Live {
-                        dl: Job::Remote(r), ..
-                    }) = &self.live
+                    && let Some(Job::Remote(r)) = self.live.as_ref().map(|l| &*l.dl)
                 {
                     if r.preexisting_folder() {
                         self.preexisting_folder = true;
                     }
                     let saved = r.saved_files();
                     add_written(self.written_files.get_or_insert_with(Vec::new), saved);
+                }
+                // Complete though its server's own checksum didn't match (#2064): kept, and said
+                // in its row, its log and Download complete. Each completion says it anew.
+                if status == Status::Complete {
+                    self.checksum_warning = s.checksum_warning;
+                    if let Some(warning) = self.checksum_warning_text(false) {
+                        self.note(warning);
+                    }
                 }
                 for n in &notices {
                     self.note(n.clone());
@@ -1891,11 +1938,8 @@ impl Item {
     /// Why yt-dlp downloads this running video itself (#769), once it has found out: MDM's engine
     /// downloads every other one.
     pub fn video_helper(&self) -> Option<mdm_tools::streams::Helper> {
-        match &self.live {
-            Some(Live {
-                dl: Job::Video { job, .. },
-                ..
-            }) => job.helper(),
+        match self.live.as_ref().map(|l| &*l.dl) {
+            Some(Job::Video { job, .. }) => job.helper(),
             _ => None,
         }
     }
@@ -1911,16 +1955,11 @@ impl Item {
     /// arrived as its finished file (`Job::keep`); its other stops keep nothing. As its last
     /// snapshot says.
     pub fn endless(&self) -> bool {
-        matches!(
-            self.live,
-            Some(Live {
-                dl: Job::File(_),
-                ..
-            })
-        ) && self
-            .snap
-            .as_ref()
-            .is_some_and(mdm_engine::Snapshot::endless)
+        matches!(self.live.as_ref().map(|l| &*l.dl), Some(Job::File(_)))
+            && self
+                .snap
+                .as_ref()
+                .is_some_and(mdm_engine::Snapshot::endless)
     }
 
     /// Resume / Download Now may start it: not running, and not finished (a gallery finished
@@ -1992,10 +2031,8 @@ impl Item {
     /// the service fetches first (TorBox): "45% at Real-Debrid" (the percentage first: the list's
     /// Status column is narrow).
     pub fn at_service(&self) -> Option<String> {
-        let (service, progress) = match &self.live {
-            Some(Live {
-                dl: Job::Remote(r), ..
-            }) => r.at_service().map(|(s, p)| (s.to_owned(), p))?,
+        let (service, progress) = match self.live.as_ref().map(|l| &*l.dl) {
+            Some(Job::Remote(r)) => r.at_service().map(|(s, p)| (s.to_owned(), p))?,
             Some(_) => self.snap.as_ref()?.at_service.clone()?,
             None => return None,
         };
@@ -2123,6 +2160,28 @@ impl Item {
         })
     }
 
+    /// It completed though the file doesn't match the checksum its server announced (#2064):
+    /// "Checksum warning" in the list's Status column (`short`), whole for its tip, Properties,
+    /// its log and Download complete.
+    pub fn checksum_warning_text(&self, short: bool) -> Option<String> {
+        let algo = self.checksum_warning?;
+        if self.status != Status::Complete || self.testing || self.damaged {
+            return None;
+        }
+        Some(if short {
+            // i18n: a download's status: it finished, but the checksum its server announced didn't match its file (the file is kept). Short: the list's Status column is narrow
+            crate::i18n::t("Checksum warning").to_owned()
+        } else {
+            crate::i18n::fmt(
+                crate::i18n::t(
+                    // i18n: a download's status, whole (the Status cell's tip, Properties, the log, Download complete): it finished, but the checksum its server announced didn't match the file, which is kept. "Check it": the user can verify the file against a checksum they trust (right-click → Verify checksum...)
+                    "Downloaded, but the server's {algorithm} checksum didn't match; the file may still be fine. Check it if it matters",
+                ),
+                &[("algorithm", algo.name())],
+            )
+        })
+    }
+
     /// Every byte is in (#736): no rate and no time left, as once it is complete.
     pub fn past_last_byte(&self) -> bool {
         self.torrent.is_none() && self.snap.as_ref().is_some_and(every_byte_in)
@@ -2130,7 +2189,8 @@ impl Item {
 
     /// The icon before its status (#2008), for what [`Item::status_text`] says: being moved,
     /// checked or joined is still under way; an archive found damaged is a failure; a finished
-    /// torrent connected to peers is seeding.
+    /// torrent connected to peers is seeding. (A file kept though its server's checksum didn't
+    /// match is complete: the list draws the warning mark in its place, #2064.)
     pub fn status_icon(&self) -> crate::icons::StatusIcon {
         use crate::icons::StatusIcon as S;
         if self.move_from.is_some()
@@ -2175,6 +2235,9 @@ impl Item {
         }
         if let Some(damaged) = self.damaged_text(true) {
             return damaged;
+        }
+        if let Some(warning) = self.checksum_warning_text(true) {
+            return warning;
         }
         match self.status {
             // i18n: a download's status (state it is in, not a command): finished
@@ -2971,6 +3034,27 @@ mod tests {
         assert_eq!(it.status_text(), "Damaged");
         assert_eq!(it.status_icon(), S::Error);
         it.damaged = false;
+        // #2064: complete though its server's checksum didn't match: a warning, still complete.
+        it.checksum_warning = Some(mdm_engine::verify::Algo::Md5);
+        assert_eq!(it.status_text(), "Checksum warning");
+        assert_eq!(it.status_icon(), S::Complete);
+        let whole = it.checksum_warning_text(false).unwrap();
+        assert!(
+            whole.starts_with("Downloaded, but the server's MD5 checksum didn't match"),
+            "{whole}"
+        );
+        it.status = Status::Downloading;
+        assert_eq!(it.checksum_warning_text(true), None, "only once complete");
+        it.status = Status::Complete;
+        it.damaged = true;
+        assert_eq!(
+            it.status_text(),
+            "Damaged",
+            "a damaged archive says so first"
+        );
+        it.damaged = false;
+        it.checksum_warning = None;
+        assert_eq!(it.status_text(), "Complete");
         it.move_from = Some(PathBuf::from("old"));
         assert_eq!(it.status_icon(), S::Checking);
         it.move_from = None;

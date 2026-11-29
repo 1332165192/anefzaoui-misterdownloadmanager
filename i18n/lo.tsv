@@ -172,6 +172,11 @@
 #, machine
 @plural	{n} tracker added|{n} trackers added	ເພີ່ມ tracker {n} ລາຍການ
 #. count in the main window
+#. event log entry: user's own trackers (Torrent settings) were added to a new torrent
+#. {n} = a number (keep the braces as they are)
+#, machine
+@plural	{n} tracker added from Torrent settings|{n} trackers added from Torrent settings	ເພີ່ມ {n} ຕົວຕິດຕາມຈາກການຕັ້ງຄ່າ Torrent
+#. count in the main window
 #. event log entry: trackers from the public tracker list (Torrent settings) were added to a torrent
 #. {n} = a number (keep the braces as they are)
 #, machine
@@ -191,6 +196,11 @@
 #. {n} = a number (keep the braces as they are)
 #, machine
 @plural	{package}: {n} file left out, its name would lead out of its folder|{package}: {n} files left out, their names would lead out of its folder	{package}: ໄຟລ໌ {n} ລາຍການຖືກປະຖິ້ມ, ຊື່ຂອງມັນຈະນຳອອກຈາກໂຟນເດີຂອງມັນ
+#. count in the Link grabber window
+#. Link grabber's Source line: a Google Drive folder's ({package}: its name) items that aren't files to download (Google Forms, shortcuts, Google Sites) are left out; {n} how many
+#. {n} = a number (keep the braces as they are)
+#, machine
+@plural	{package}: {n} item left out, a Google Form, shortcut or Site isn't a file|{package}: {n} items left out, Google Forms, shortcuts and Sites aren't files	{package}: ບໍ່ລວມ {n} ລາຍການ; Google Forms, ທາງລັດ ຫຼື Google Sites ບໍ່ແມ່ນໄຟລ໌
 #. count in cnl.rs
 #. Click'n'Load window: {site} is a web site's name such as "example.com"
 #. {site} = a web site's name such as "example.com"; {n} = a number (keep the braces as they are)
@@ -340,6 +350,9 @@
 #. message or event log entry in the main window
 #, machine
 	A private torrent: the public tracker list isn't added	ທໍເຣັນສ່ວນຕົວ: ບໍ່ໄດ້ເພີ່ມລາຍການຕົວຕິດຕາມສາທາລະນະ
+#. message or event log entry in the main window
+#, machine
+	A private torrent: your own trackers aren't added	Torrent ສ່ວນຕົວ: ຕົວຕິດຕາມຂອງທ່ານບໍ່ໄດ້ຖືກເພີ່ມ
 #. text in the Options window
 #. Options → Sites Logins → Cookies for video sites: the tooltip of the profile box
 #, machine
@@ -359,7 +372,7 @@
 #. text in the Options window
 #. Site rules window: in the empty list of rules, under its title
 #, machine
-	A rule sets the connections, User-Agent or headers for one site.	ກົດລະບຽບກຳນົດການເຊື່ອມຕໍ່, User-Agent ຫຼື ເຮດເດີສຳລັບໜຶ່ງເວັບໄຊ.
+	A rule sets the connections, User-Agent, headers or proxy for one site.	ກົດລະບຽບກຳນົດການເຊື່ອມຕໍ່, User-Agent, ເຮດເດີ ຫຼື ໂປຣຊີສຳລັບໜຶ່ງເວັບໄຊ.
 #. text in errors.rs
 #. an error: a server on this computer redirected the download to the internet, which would not go through the chosen network adapter; {adapter} its name
 #, machine
@@ -392,6 +405,10 @@
 #. why a split archive (in several files, its volumes) isn't tested yet, in "{name} isn't complete ({why})": one of its files isn't downloaded yet
 #, machine
 	a volume of it isn't there yet	ຍັງຂາດວໍລູມໜຶ່ງຂອງມັນ
+#. text in the Download video window
+#. why the thumbnail-as-cover checkbox is greyed in Download video: the choice is the site's sound in a WebM file, which can't hold a picture
+#, machine
+	A WebM file can't hold a cover: choose M4A, MP3, Opus or FLAC	ໄຟລ໌ WebM ບໍ່ສາມາດບັນຈຸໜ້າປົກໄດ້: ເລືອກ M4A, MP3, Opus ຫຼື FLAC
 #. window title in the Help menu's windows (About, updates, shortcuts, Tell a friend)
 #, machine
 	About Mister Download Manager	ກ່ຽວກັບ Mister Download Manager
@@ -625,6 +642,10 @@
 #. Click'n'Load window, under the question: nothing happens to the links before the user adds them in Link grabber
 #, machine
 	Allow only sites you use. Nothing is looked up or downloaded before you add it in Link grabber.	ອະນຸຍາດສະເພາະເວັບໄຊທ໌ທີ່ທ່ານໃຊ້. ບໍ່ມີຫຍັງຖືກຄົ້ນຫາ ຫຼືດາວໂຫຼດກ່ອນທີ່ທ່ານຈະເພີ່ມມັນໃສ່ Link grabber.
+#. text in the Options window; window title in the Options window
+#. window title: HTTPS sites whose certificate the user chose to trust
+#, machine
+	Allowed certificates	ໃບຢັ້ງຢືນທີ່ອະນຸຍາດ
 #. text in errors.rs
 #, machine
 	already being downloaded: {path}	ກຳລັງດາວໂຫຼດຢູ່ແລ້ວ: {path}
@@ -658,6 +679,9 @@
 #. View menu: a check item; dark mode on, whatever the system's setting
 #, machine
 	Always dark	ມືດຕະຫຼອດ
+#. button in a dialog box
+#, machine
+	Always for this site	ສະເພາະເວັບໄຊນີ້ສະເໝີ
 #. text in the Options window
 #. Options → Archives: where extracted files go
 #, machine
@@ -673,6 +697,10 @@
 #. a country's name (where a download's server is)
 #, machine
 	American Samoa	ອາເມລິກັນຊາມົວ
+#. text in extension.rs
+#. a check of Test browser integration (Windows), one short line: an older registry entry for MDM's helper is in the way of the right one; the entry and where it leads show on the line under it
+#, machine
+	An older registry entry is in the way:	ລາຍການຣີຈິສຕຣີເກົ່າກຳລັງຂັດຂວາງ:
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -1067,6 +1095,11 @@
 #, machine
 	Central African Republic	ສາທາລະນະລັດອາຟຣິກາກາງ
 #. text in the Options window
+#. column title: SHA-256 certificate fingerprint
+#, machine
+	Certificate (SHA-256)	ໃບຢັ້ງຢືນ (SHA-256)
+#. text in a dialog box; text in the Options window
+#. Certificate warning: the certificate's SHA-256 fingerprint
 #. Options → Remote → Status: the certificate's fingerprint, which the phone's browser shows when it warns about it; {fingerprint} = hex digits
 #, machine
 	Certificate (SHA-256): {fingerprint}	ໃບຢັ້ງຢືນ (SHA-256): {fingerprint}
@@ -1074,6 +1107,11 @@
 #. Options → DNS over TLS: label before the name the server's certificate shows
 #, machine
 	Certificate name:	ຊື່ໃບຢັ້ງຢືນ:
+#. text in the Options window
+#. Options → Sites Logins: button: opens the list of allowed HTTPS site certificates
+#. the trailing ... means it is still going on: keep it
+#, machine
+	Certificates...	ໃບຢັ້ງຢືນ...
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -1126,6 +1164,11 @@
 #. event log entry after Recheck: {have} and {total} are sizes ("1.2 GB of 4 GB there")
 #, machine
 	Checked: {have} of {total} there	ກວດສອບແລ້ວ: {have} ຈາກ {total} ຢູ່ບ່ອນນັ້ນ
+#. text in softgl.rs
+#. the software renderer's window: the download is done, and its files are being checked and unpacked
+#. the trailing ... means it is still going on: keep it
+#, machine
+	Checking and unpacking Mesa's software renderer...	ກຳລັງກວດສອບ ແລະ ແຍກຕົວວາດພາບຊອບແວຂອງ Mesa...
 #. message or event log entry in the main window
 #. event log entry: a torrent's files are being read and checked again (Recheck)
 #, machine
@@ -1160,6 +1203,10 @@
 #. the trailing ... means it is still going on: keep it
 #, machine
 	Checking...	ກຳລັງກວດສອບ...
+#. text in the download list (sizes, speeds, status)
+#. a download's status: it finished, but the checksum its server announced didn't match its file (the file is kept). Short: the list's Status column is narrow
+#, machine
+	Checksum warning	ຄຳເຕືອນ Checksum
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -1323,6 +1370,10 @@
 #. window title: a download's own request settings (User-Agent, headers, connections, proxy), from File Properties → Connection...
 #, machine
 	Connection settings	ການຕັ້ງຄ່າການເຊື່ອມຕໍ່
+#. text in the Options window
+#. Options → Connection: beside the Site rules... button: what it sets (a User-Agent, request headers, a number of connections, a proxy, each for the sites a rule names)
+#, machine
+	Connection settings by site	ການຕັ້ງຄ່າການເຊື່ອມຕໍ່ຕາມເວັບໄຊ
 #. message or event log entry in the main window
 #. event log: File Properties → Connection settings changed the download's own User-Agent, headers, proxy or connections
 #, machine
@@ -1342,6 +1393,13 @@
 #. text in the Options window
 #, machine
 	Connections:	ການເຊື່ອມຕໍ່:
+#. text in a dialog box
+#. Certificate warning: question before Continue once / Always for this site / Cancel
+#, machine
+	Continue anyway?	ຈະສືບຕໍ່ຕໍ່ໄປບໍ?
+#. button in a dialog box
+#, machine
+	Continue once	ສືບຕໍ່ເທື່ອດຽວ
 #. link (opens a web page) in the Help menu's windows (About, updates, shortcuts, Tell a friend)
 #, machine
 	Contributors	ຜູ້ປະກອບສ່ວນ
@@ -1605,6 +1663,9 @@
 #. button in the browser extension's window: stop offering it at each start
 #, machine
 	Don't ask again	ຢ່າຖາມອີກ
+#. option (radio button) in the Options window
+#, machine
+	Don't show	ບໍ່ສະແດງ
 #. text in the Options window
 #. checkbox, Options → Downloads: Download complete and MDM's other windows that open by themselves wait while a full-screen game, app or video, a presentation or the locked screen is on, and show when the user is back
 #, machine
@@ -1739,6 +1800,11 @@
 #. {size} = a file size such as "4.2 MB"; {bytes} = a number of bytes (keep the braces as they are)
 #, machine
 	Downloaded {size} ({bytes} Bytes)	ດາວໂຫຼດແລ້ວ {size} ({bytes} ໄບຕ໌)
+#. text in the download list (sizes, speeds, status)
+#. a download's status, whole (the Status cell's tip, Properties, the log, Download complete): it finished, but the checksum its server announced didn't match the file, which is kept. "Check it": the user can verify the file against a checksum they trust (right-click → Verify checksum...)
+#. {algorithm} = a checksum algorithm such as "SHA-256" (keep the braces as they are)
+#, machine
+	Downloaded, but the server's {algorithm} checksum didn't match; the file may still be fine. Check it if it matters	ດາວໂຫຼດແລ້ວ, ແຕ່ checksum {algorithm} ຂອງເຊີບເວີບໍ່ກົງກັນ; ໄຟລ໌ອາດຈະຍັງໃຊ້ໄດ້. ກວດສອບມັນຖ້າຈຳເປັນ
 #. item in the Categories tree in the download list; value in a column's filter list in the download list; text in remote.rs
 #. a download's status (state it is in, not a command)
 #, machine
@@ -1771,6 +1837,11 @@
 #. Helpers: MDM's own copy of a helper is being downloaded (where there was none, or in place of the system's); {percent} = how far, a number
 #, machine
 	Downloading MDM's own copy... {percent}%	ກຳລັງດາວໂຫຼດສຳເນົາຂອງ MDM ເອງ... {percent}%
+#. text in softgl.rs
+#. the software renderer's window, while it downloads; {done} and {size} = sizes (12.0 MB of 66.3 MB)
+#. {size} = a file size such as "4.2 MB" (keep the braces as they are)
+#, machine
+	Downloading Mesa's software renderer: {done} of {size}	ກຳລັງດາວໂຫຼດຕົວວາດພາບຊອບແວຂອງ Mesa: {done} ຈາກ {size}
 #. text in archtest.rs
 #. in a download's log: after its archive test found damaged files, only their bytes are downloaded again from the same server; {size} like "1.20 MB"
 #. {size} = a file size such as "4.2 MB" (keep the braces as they are)
@@ -1862,6 +1933,10 @@
 #. Link grabber, in the empty "Save to" box: each file goes to its category's folder (Options → Save to)
 #, machine
 	Each file's category folder	ໂຟນເດີປະເພດຂອງແຕ່ລະໄຟລ໌
+#. text in the Options window
+#. Options → Regional → Videos' sound: the first choice, each video's own sound (the language it was made in), the default
+#, machine
+	Each video's original	ສຽງຕົ້ນສະບັບຂອງແຕ່ລະວິດີໂອ
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -1949,7 +2024,6 @@
 #, machine
 	Eritrea	ເອຣີເທຣຍ
 #. text in a dialog box; item in the Categories tree in the download list; value in a column's filter list in the download list; text in the download list (sizes, speeds, status); text in a download's progress window; text in remote.rs
-#. in Download File Info, where the size goes: the address didn't answer
 #. a download's status (state it is in, not a command)
 #. a download's status (state it is in, not a command): it failed
 #, machine
@@ -2019,6 +2093,10 @@
 #. Options → Accounts: a note that the debrid services' support (Real-Debrid, AllDebrid, Premiumize) is new and not yet tried with real paid accounts
 #, machine
 	Experimental: built from the services' public API documentation, not yet confirmed with real accounts.	ທົດລອງ: ສ້າງຂຶ້ນຈາກເອກະສານ API ສາທາລະນະຂອງບໍລິການ, ຍັງບໍ່ທັນໄດ້ຮັບການຢືນຢັນດ້ວຍບັນຊີຕົວຈິງ.
+#. text in the Options window
+#. Allowed certificates table: short reason label
+#, machine
+	Expired	ໝົດອາຍຸ
 #. message or event log entry in the main window; text in the Options window
 #, machine
 	Export	ສົ່ງອອກ
@@ -2269,6 +2347,10 @@
 #. {address} = an example web address with a * in the file name
 #, machine
 	For example:  {address}	ຕົວຢ່າງ: {address}
+#. text in the Options window
+#. Options → Regional → Videos' sound: a note under the language list
+#, machine
+	For videos whose sound comes in several languages (dubbed ones), and playlists. A video without it keeps its original sound.	ສຳລັບວິດີໂອທີ່ມີສຽງພາກຫຼາຍພາສາ (ວິດີໂອພາກສຽງ) ແລະລາຍການຫຼິ້ນ. ວິດີໂອທີ່ບໍ່ມີສຽງພາກຫຼາຍພາສາຈະໃຊ້ສຽງຕົ້ນສະບັບ.
 #. text in the Add torrent window
 #. Torrent settings, under the switch that makes MDM open magnet links and .torrent files (macOS, Linux)
 #, machine
@@ -3119,6 +3201,11 @@
 #. the trailing ... means it is still going on: keep it
 #, machine
 	Looking the page up...	ກຳລັງກວດສອບໜ້າ...
+#. text in softgl.rs
+#. the software renderer's window: while MDM reads its signed list of the software renderers it may download (Mesa's llvmpipe: it draws MDM's windows where there is no graphics card)
+#. the trailing ... means it is still going on: keep it
+#, machine
+	Looking up Mesa's software renderer...	ກຳລັງຊອກຫາຕົວວາດພາບຊອບແວຂອງ Mesa...
 #. text in preview.rs
 #. the preview pane: still looking whether the file is there
 #. the trailing ... means it is still going on: keep it
@@ -3287,6 +3374,9 @@
 #. Video helpers: MDM can't download Node.js on this system (an unusual processor); Node.js and Deno are program names; "Use another program" is the button below
 #, machine
 	MDM has no copy for this system: install Node.js or Deno, or use another program	MDM ບໍ່ມີສຳເນົາສຳລັບລະບົບນີ້: ຕິດຕັ້ງ Node.js ຫຼື Deno, ຫຼືໃຊ້ໂປຣແກຣມອື່ນ
+#. text in softgl.rs
+#, machine
+	MDM has no data folder	MDM ບໍ່ມີໂຟນເດີຂໍ້ມູນ
 #. text in remote.rs
 #. remote control page (on a phone): no pairing code is shown in MDM; "Pair a device" is MDM's button
 #, machine
@@ -3312,6 +3402,27 @@
 #. error installing ffmpeg: the list of builds MDM accepts doesn't carry MDM's own signature
 #, machine
 	MDM's list of checked ffmpeg builds isn't signed by MDM's key, so ffmpeg wasn't installed	ລາຍການ ffmpeg ທີ່ MDM ກວດສອບບໍ່ໄດ້ຖືກເຊັນດ້ວຍຄີຂອງ MDM, ສະນັ້ນຈຶ່ງບໍ່ໄດ້ຕິດຕັ້ງ ffmpeg
+#. text in errors.rs
+#. error installing Mesa's software renderer: the list of builds MDM accepts couldn't be read; {detail} = the technical detail, in English
+#, machine
+	MDM's list of checked software renderers can't be read ({detail})	ບໍ່ສາມາດອ່ານລາຍການຕົວວາດພາບຊອບແວທີ່ກວດສອບແລ້ວຂອງ MDM ໄດ້ ({detail})
+#. text in errors.rs
+#. error installing Mesa's software renderer (it draws MDM's windows where there is no graphics card): MDM installs only builds named in a list it publishes, signed with its key, and that list couldn't be downloaded; {error} = why
+#. {error} = an error message (keep the braces as they are)
+#, machine
+	MDM's list of checked software renderers could not be downloaded: {error}	ບໍ່ສາມາດດາວໂຫຼດລາຍການຕົວວາດພາບຊອບແວທີ່ກວດສອບແລ້ວຂອງ MDM ໄດ້: {error}
+#. text in errors.rs
+#. error installing Mesa's software renderer: the list of builds MDM accepts has none for this computer's system and processor
+#, machine
+	MDM's list of checked software renderers has none for this computer	ລາຍການຕົວວາດພາບຊອບແວທີ່ກວດສອບແລ້ວຂອງ MDM ບໍ່ມີລາຍການສຳລັບຄອມພິວເຕີນີ້
+#. text in errors.rs
+#. error installing Mesa's software renderer: the list of builds MDM accepts is older than one this copy of MDM already used (it never goes back to an older list)
+#, machine
+	MDM's list of checked software renderers is older than one already used, so nothing was installed	ລາຍການຕົວວາດພາບຊອບແວທີ່ກວດສອບແລ້ວຂອງ MDM ເກົ່າກວ່າລາຍການທີ່ເຄີຍໃຊ້ແລ້ວ, ສະນັ້ນບໍ່ມີຫຍັງຖືກຕິດຕັ້ງ
+#. text in errors.rs
+#. error installing Mesa's software renderer: the list of builds MDM accepts doesn't carry MDM's own signature
+#, machine
+	MDM's list of checked software renderers isn't signed by MDM's key, so nothing was installed	ລາຍການຕົວວາດພາບຊອບແວທີ່ກວດສອບແລ້ວຂອງ MDM ບໍ່ໄດ້ຖືກເຊັນດ້ວຍຄີຂອງ MDM, ສະນັ້ນບໍ່ມີຫຍັງຖືກຕິດຕັ້ງ
 #. text in whereis.rs
 #. how far a download's server is, by its round trip (60 to 150 ms)
 #, machine
@@ -3329,6 +3440,14 @@
 #. a video's status while its picture and sound are joined into one file (ffmpeg); {percent} how far, e.g. "45%"
 #, machine
 	Merging... ({percent})	ກຳລັງລວມ... ({percent})
+#. text in softgl.rs
+#. the software renderer's window: the download or its check failed; {reason} = why, a sentence's part
+#, machine
+	Mesa's software renderer couldn't be installed: {reason}	ບໍ່ສາມາດຕິດຕັ້ງຕົວວາດພາບຊອບແວຂອງ Mesa ໄດ້: {reason}
+#. text in softgl.rs
+#. the software renderer's window, once Mesa's llvmpipe is downloaded and checked
+#, machine
+	Mesa's software renderer is installed. MDM draws with it from its next start.	ຕິດຕັ້ງຕົວວາດພາບຊອບແວຂອອງ Mesa ແລ້ວ. MDM ຈະໃຊ້ມັນເພື່ອວາດພາບຕັ້ງແຕ່ເລີ່ມຄັ້ງຕໍ່ໄປ.
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -3345,6 +3464,9 @@
 #. checkbox: the Minimize button hides MDM's windows to the notification area (system tray) instead of the taskbar
 #, machine
 	Minimize to the notification area	ຫຍໍ້ລົງໄປທີ່ພື້ນທີ່ແຈ້ງເຕືອນ
+#. text in the Options window
+#, machine
+	Minimized, the window waits on the taskbar and doesn't take the focus.	ເມື່ອຫຍໍ້ລົງ, ໜ້າຕ່າງຈະລໍຖ້າຢູ່ແຖບໜ້າວຽກ ແລະ ຈະບໍ່ເອົາໂຟກັສ.
 #. text in rssdlg.rs; text in the Add torrent window
 #. RSS feeds window: the unit after the minutes box
 #. Torrent settings: the unit after the minutes box
@@ -3585,6 +3707,10 @@
 #. Link grabber, a link's status: the server wants a login (401, 403)
 #, machine
 	Needs a login	ຕ້ອງການເຂົ້າສູ່ລະບົບ
+#. text in the Link grabber window
+#. Link grabber, a link's status: a Google Drive folder that isn't shared with everyone needs the browser's Google sign-in. The sentence is the cell's hover tip
+#, machine
+	Needs a sign-in	ຕ້ອງເຂົ້າສູ່ລະບົບ
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -3599,6 +3725,10 @@
 #. text in errors.rs
 #, machine
 	network error	ຂໍ້ຜິດພາດຂອງເຄືອຂ່າຍ
+#. text in the Add torrent window
+#. Own trackers: under the box
+#, machine
+	Never added to private torrents. Existing torrents stay as they are.	ບໍ່ເຄີຍເພີ່ມໃສ່ torrent ສ່ວນຕົວ. torrent ທີ່ມີຢູ່ແລ້ວຍັງຄົງເດີມ.
 #. text in the Options window
 #, machine
 	Never show it on these sites:	ບໍ່ຕ້ອງສະແດງຢູ່ໃນເວັບໄຊເຫຼົ່ານີ້:
@@ -3745,6 +3875,11 @@
 #. text in a dialog box
 #, machine
 	No goes back, to choose another folder.	ກົດ ບໍ່ ເພື່ອກັບຄືນໄປເລືອກໂຟນເດີອື່ນ.
+#. text in softgl.rs
+#. the software renderer's window, offered once at a start where Windows' own software renderer (WARP, keep the name) draws MDM because no graphics card has a driver for it; llvmpipe (keep the name) is Mesa's software renderer; {size} = its download's size (e.g. 66.3 MB)
+#. {size} = a file size such as "4.2 MB" (keep the braces as they are)
+#, machine
+	No graphics card here has a driver MDM can draw with, so Windows' software renderer (WARP) draws its windows and keeps the processor busy. Mesa's software renderer (llvmpipe) draws them with far less. Download it once ({size}, from Mesa's builds on GitHub)? MDM draws with it from its next start.	ກາດຈໍໃນນີ້ບໍ່ມີໄດເວີທີ່ MDM ສາມາດໃຊ້ວາດພາບໄດ້, ສະນັ້ນຕົວວາດພາບຊອບແວຂອງ Windows (WARP) ຈຶ່ງວາດພາບໜ້າຕ່າງຂອງ MDM ແລະໃຊ້ງານໂປຣເຊດເຊີຢ່າງໜັກ. ຕົວວາດພາບຊອບແວຂອງ Mesa (llvmpipe) ວາດພາບໄດ້ໂດຍໃຊ້ພະລັງປະມວນຜົນໜ້ອຍກວ່າຫຼາຍ. ດາວໂຫຼດມັນໄວ້ເທື່ອດຽວ ({size}, ຈາກບິວຂອງ Mesa ໃນ GitHub) ບໍ? MDM ຈະໃຊ້ມັນເພື່ອວາດພາບຕັ້ງແຕ່ເລີ່ມຄັ້ງຕໍ່ໄປ.
 #. tooltip (why a control is greyed) in langpick.rs
 #. tooltip of the greyed OK button in the language picker
 #, machine
@@ -3916,8 +4051,16 @@
 #, machine
 	Not tested: it is larger than {limit} (Options → Archives). Right-click → Test archive tests it	ບໍ່ໄດ້ທົດສອບ: ມັນໃຫຍ່ກວ່າ {limit} (ຕົວເລືອກ → ໄຟລ໌ເກັບມ້ຽນ). ຄລິກຂວາ → ທົດສອບໄຟລ໌ເກັບມ້ຽນ ເພື່ອທົດສອບ
 #. text in the Options window
+#. Allowed certificates table: short reason label
+#, machine
+	Not trusted	ບໍ່ໜ້າເຊື່ອຖື
+#. text in the Options window
 #, machine
 	Not used: file parts are written next to the file	ບໍ່ໄດ້ໃຊ້: ສ່ວນຂອງໄຟລ໌ຖືກຂຽນຢູ່ຂ້າງໄຟລ໌
+#. text in the Options window
+#. Allowed certificates table: short reason label
+#, machine
+	Not yet valid	ຍັງບໍ່ຖືກຕ້ອງ
 #. text in a dialog box
 #. \\n starts a new line: break lines where they fit the translation
 #, machine
@@ -4039,6 +4182,10 @@
 #. the Scheduler, under "Wake the computer to run this queue" (Linux): the computer's wake alarm can be set by an administrator only
 #, machine
 	Only an administrator can allow this	ສະເພາະຜູ້ເບິ່ງແຍງລະບົບເທົ່ານັ້ນທີ່ສາມາດອະນຸຍາດສິ່ງນີ້ໄດ້
+#. text in the Download video window
+#. why the thumbnail-as-cover checkbox is greyed in Download video: the choice is a video, which is saved as it is
+#, machine
+	Only an audio file gets a cover: a video is saved as it is	ມີແຕ່ໄຟລ໌ສຽງເທົ່ານັ້ນທີ່ມີໜ້າປົກ: ວິດີໂອຈະຖືກບັນທຶກໄວ້ຕາມເດີມ
 #. tooltip (why a control is greyed) in the Download video window
 #. why "Put them into the video" is greyed: the chosen file type can't hold subtitles
 #, machine
@@ -4139,6 +4286,18 @@
 #. Options → Add an account: label before the field for the service's API token (the other way to sign in)
 #, machine
 	Or paste your API token:	ຫຼືວາງໂທເຄັນ API ຂອງທ່ານ:
+#. text in the Options window
+#, machine
+	Other	ອື່ນໆ
+#. text in the Add torrent window
+#. Own trackers window title
+#, machine
+	Own trackers	ຕົວຕິດຕາມຂອງຕົນເອງ
+#. button in the Add torrent window
+#. Torrent settings: button opening the Own trackers window
+#. the trailing ... means it opens a window: keep it
+#, machine
+	Own trackers...	ຕົວຕິດຕາມຂອງຕົນເອງ...
 #. text in the Link grabber window
 #. Link grabber: the box that edits the selected package
 #, machine
@@ -4206,12 +4365,14 @@
 #. text in the Batch download window; text in a dialog box; label in the Options window; text in the Options window; text in a download's Properties window
 #, machine
 	Password	ລະຫັດຜ່ານ
-#. text in the Link grabber window; text in the Options window
+#. text in the Link grabber window; text in the Options window; text in requestedit.rs
 #. Link grabber: the package's archives' password (a label before its box)
 #. Options → Add an account: label before the field for the password at the debrid service
+#. Site rule: label before the proxy's password, beside its user name
 #, machine
 	Password:	ລະຫັດຜ່ານ:
 #. text in the Add torrent window
+#. "Look up" is the button that reads the torrent: use its translation
 #, machine
 	Paste a magnet link or choose a .torrent file, then Look up.	ວາງລິ້ງແມັກເນັດ ຫຼື ເລືອກໄຟລ໌ .torrent, ຈາກນັ້ນຊອກຫາ.
 #. text in the Link grabber window
@@ -4349,6 +4510,10 @@
 #. text in a download's progress window
 #, machine
 	Property	ຄຸນສົມບັດ
+#. text in the Options window
+#. Site rules: column title: the rule's proxy (empty: the one in Options → Proxy / Socks; "No proxy"; or its address)
+#, machine
+	Proxy	ໂປຣຊີ
 #. text in errors.rs; text in the Options window
 #. tab title
 #, machine
@@ -4364,6 +4529,10 @@
 #, machine
 	Proxy server address	ທີ່ຢູ່ເຊີບເວີພຣັອກຊີ
 #. text in requestedit.rs
+#. Site rule: label before the proxy's user name (its login), under the proxy's address
+#, machine
+	Proxy user:	ຜູ້ໃຊ້ໂປຣຊີ:
+#. text in requestedit.rs
 #. Site rule / a download's Connection settings: label before the proxy choice
 #, machine
 	Proxy:	ພຣັອກຊີ:
@@ -4375,6 +4544,10 @@
 #. why Batch download's OK is greyed
 #, machine
 	Put a * in the address where the numbers or letters go	ໃສ່ * ໃນທີ່ຢູ່ແທນຕົວເລກ ຫຼືຕົວອັກສອນ
+#. text in the Download video window
+#. checkbox in Download video: the picture the site shows for the video (its thumbnail) goes into an audio-only download (MP3, M4A, Opus, FLAC) as its cover, which music players show
+#, machine
+	Put the video's thumbnail in the audio file as its cover	ໃສ່ຮູບຕົວຢ່າງຂອງວິດີໂອໃນໄຟລ໌ສຽງເປັນໜ້າປົກ
 #. checkbox in the Download video window
 #. checkbox in Download video: subtitles go inside the video file instead of a separate .srt file beside it
 #, machine
@@ -4445,6 +4618,10 @@
 #. {error} = an error message (keep the braces as they are)
 #, machine
 	Reannounce failed: {error}	ການປະກາດໃໝ່ລົ້ມເຫຼວ: {error}
+#. text in the Options window
+#. column title: certificate refusal reason allowed
+#, machine
+	Reason	ເຫດຜົນ
 #. text in a download's progress window
 #. column title: how much came from the peer
 #, machine
@@ -4716,6 +4893,10 @@
 #. text in the Batch download window
 #, machine
 	Second file:	ໄຟລ໌ທີສອງ:
+#. text in a dialog box
+#. window title when a server's HTTPS certificate is refused
+#, machine
+	Security Alert	ການແຈ້ງເຕືອນຄວາມປອດໄພ
 #. text in preview.rs
 #. the preview pane when no download is selected, under its title
 #, machine
@@ -4897,7 +5078,7 @@
 #. checkbox in the Options window; checkbox in a download's progress window
 #, machine
 	Show download complete dialog	ສະແດງກ່ອງໂຕ້ຕອບການດາວໂຫຼດສຳເລັດ
-#. checkbox in the Options window
+#. text in the Options window
 #, machine
 	Show download progress dialog when a download starts	ສະແດງກ່ອງໂຕ້ຕອບຄວາມຄືບໜ້າການດາວໂຫຼດເມື່ອການດາວໂຫຼດເລີ່ມຕົ້ນ
 #. text in the Options window
@@ -4912,6 +5093,12 @@
 #. button in the browser extension's window: open the tutorial that adds the extension
 #, machine
 	Show me how	ສະແດງວິທີໃຫ້ຂ້ອຍເບິ່ງ
+#. option (radio button) in the Options window
+#, machine
+	Show minimized	ສະແດງແບບຫຍໍ້
+#. option (radio button) in the Options window
+#, machine
+	Show normally	ສະແດງແບບປົກກະຕິ
 #. what a keyboard shortcut does in the Help menu's windows (About, updates, shortcuts, Tell a friend)
 #, machine
 	Show or hide the preview pane	ສະແດງ ຫຼື ເຊື່ອງແຜງຕົວຢ່າງ
@@ -5004,6 +5191,7 @@
 	Sint Maarten	ຊິນມາເຕັນ
 #. text in the Options window
 #. Site rules: column title: the site pattern
+#. column title: site name and port
 #, machine
 	Site	ເວັບໄຊ
 #. checkbox in the Find window
@@ -5030,6 +5218,11 @@
 #. Site rule: label before the site pattern box (example.com, *.example.com)
 #, machine
 	Site:	ເວັບໄຊ:
+#. text in a dialog box
+#. Certificate warning: the site whose certificate was refused; {site} = host or host:port
+#. {site} = a web site's name such as "example.com" (keep the braces as they are)
+#, machine
+	Site: {site}	ເວັບໄຊ: {site}
 #. text in the Options window
 #. tab title: user names and passwords for sites
 #, machine
@@ -5040,6 +5233,14 @@
 #. text in helpers.rs
 #, machine
 	Sites send their best quality as separate video and audio. ffmpeg puts them together into one file that plays anywhere.	ເວັບໄຊສົ່ງຄຸນນະພາບທີ່ດີທີ່ສຸດຂອງພວກເຂົາເປັນວິດີໂອ ແລະສຽງແຍກຕ່າງຫາກ. ffmpeg ຈະລວມພວກມັນເຂົ້າກັນເປັນໄຟລ໌ດຽວທີ່ສາມາດຫຼິ້ນໄດ້ທຸກບ່ອນ.
+#. text in the Options window
+#. Options → Sites Logins: beside the Certificates... button
+#, machine
+	Sites whose certificate you chose to trust	ເວັບໄຊທີ່ທ່ານເລືອກທີ່ຈະເຊື່ອຖືໃບຢັ້ງຢືນ
+#. text in the Options window
+#. Allowed certificates window: explanation
+#, machine
+	Sites whose security certificate you chose to trust. Each entry is pinned to that certificate's SHA-256 fingerprint.	ເວັບໄຊທີ່ທ່ານເລືອກທີ່ຈະເຊື່ອຖືໃບຢັ້ງຢືນຄວາມປອດໄພ. ແຕ່ລະລາຍການຖືກປັກໝຸດໃສ່ລາຍນິ້ວມື SHA-256 ຂອງໃບຢັ້ງຢືນນັ້ນ.
 #. text in the Link grabber window; text in a download's progress window; text in the Scheduler window; text in the Add torrent window
 #. column title: the file's size
 #. column title: file size
@@ -5073,6 +5274,10 @@
 #. button in the Download complete window: opens a menu of how long no Download complete window shows (30 minutes, 1 hour...)
 #, machine
 	Snooze	ພັກການແຈ້ງເຕືອນ
+#. text in softgl.rs
+#. the window's title: Mesa's software renderer, offered where no graphics card draws MDM's windows
+#, machine
+	Software renderer	ຕົວວາດພາບຊອບແວ
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -5092,9 +5297,17 @@
 #. text in a dialog box
 #, machine
 	Some of the torrent's files are already in this folder:	ບາງໄຟລ໌ຂອງທໍເຣັນທ໌ມີຢູ່ໃນໂຟນເດີນີ້ແລ້ວ:
+#. text in the Download video window
+#. label in Download video before the list of the languages a video's sound comes in (its original and the dubbed ones)
+#, machine
+	Sound	ສຽງ
 #. text in the Options window
 #, machine
 	Sound file	ໄຟລ໌ສຽງ
+#. text in the Options window
+#. Options → Regional → Videos' sound: label before the list of languages
+#, machine
+	Sound language:	ພາສາສຽງ:
 #. page title in the Options window
 #, machine
 	Sound settings	ການຕັ້ງຄ່າສຽງ
@@ -5512,6 +5725,10 @@
 #. a check of Test browser integration: the browsers find MDM's helper program
 #, machine
 	The browsers can find Mister Download Manager	ບຣາວເຊີສາມາດຊອກຫາ Mister Download Manager ໄດ້
+#. text in extension.rs
+#. under "An older registry entry is in the way" (Test browser integration, Windows): the entry is in the part of the registry 32-bit programs use, which the browsers read before the right entry; it leads to another copy of MDM or to one that was deleted; then what the Set it up button does about it
+#, machine
+	The browsers read it before the right one, and it leads to another copy of Mister Download Manager or to one that is gone. Set it up gives your account an entry of its own, which the browsers read first.	ໂປຣແກຣມທ່ອງເວັບອ່ານມັນກ່ອນອັນທີ່ຖືກຕ້ອງ, ແລະມັນນຳໄປສູ່ສຳເນົາອື່ນຂອງ Mister Download Manager ຫຼືສຳເນົາທີ່ຖືກລຶບໄປ. Set it up ຈະສ້າງລາຍການສະເພາະສຳລັບບັນຊີຂອງທ່ານ, ເຊິ່ງໂປຣແກຣມທ່ອງເວັບອ່ານກ່ອນ.
 #. text in the Options window
 #. Options → Remote → Status: the settings were changed; they apply on OK
 #, machine
@@ -5620,6 +5837,10 @@
 #. text in errors.rs
 #, machine
 	the downloaded program doesn't match its signed checksum	ໂປຣແກຣມທີ່ດາວໂຫຼດບໍ່ກົງກັບ checksum ທີ່ເຊັນໄວ້
+#. text in errors.rs
+#. error installing Mesa's software renderer: a file downloaded isn't the one named in the list of builds MDM accepts (its checksum differs), so it was thrown away
+#, machine
+	the downloaded software renderer isn't the build MDM's list of checked builds names, so it wasn't installed	ຕົວວາດພາບຊອບແວທີ່ດາວໂຫຼດມາບໍ່ແມ່ນບິວທີ່ລະບຸໃນລາຍການບິວທີ່ກວດສອບແລ້ວຂອງ MDM, ສະນັ້ນຈຶ່ງບໍ່ໄດ້ຕິດຕັ້ງ
 #. message or event log entry in the main window
 #. in the empty download list, under its title
 #, machine
@@ -5740,6 +5961,10 @@
 #. why a download failed (#1102): the folder and file name together are longer than Windows allows ({limit} characters, 259), counting the temporary files saved beside the file while it downloads (their names are longer). {path} = the path
 #, machine
 	the path is too long for Windows: at most {limit} characters with the files saved while it downloads. Choose a shorter file name or folder ({path})	ເສັ້ນທາງຍາວເກີນໄປສຳລັບ Windows: ສູງສຸດ {limit} ຕົວອັກສອນ ເມື່ອນັບລວມໄຟລ໌ທີ່ບັນທຶກໄວ້ຂະນະດາວໂຫຼດ. ເລືອກຊື່ໄຟລ໌ ຫຼືໂຟນເດີທີ່ສັ້ນກວ່າ ({path})
+#. text in requestedit.rs
+#. Site rule: the proxy's user name or password holds a control character (a line break, a tab)
+#, machine
+	The proxy's user name and password can't hold line breaks or tabs	ຊື່ຜູ້ໃຊ້ ແລະ ລະຫັດຜ່ານຂອງໂປຣຊີຕ້ອງບໍ່ມີການຂຶ້ນບັນທັດໃໝ່ ຫຼື ແທັບ
 #. text in the Help menu's windows (About, updates, shortcuts, Tell a friend)
 #. why updates could not be checked: the newest release on the site has no number
 #, machine
@@ -5847,6 +6072,9 @@
 #, machine
 	The site's certificate isn't trusted, by yt-dlp nor by this computer: an antivirus's web filter or a proxy that reads HTTPS may be in the way. Turn its HTTPS scanning off, or add its certificate to the computer's, then look the page up again.	ໃບຢັ້ງຢືນຂອງເວັບໄຊບໍ່ໄດ້ຮັບຄວາມໄວ້ວາງໃຈ, ທັງໂດຍ yt-dlp ແລະໂດຍຄອມພິວເຕີນີ້: ຕົວກອງເວັບຂອງແອນຕີໄວຣັສ ຫຼື ໂປຣແກຣມພຣັອກຊີທີ່ອ່ານ HTTPS ອາດຈະຂັດຂວາງ. ປິດການສະແກນ HTTPS ຂອງມັນ, ຫຼືເພີ່ມໃບຢັ້ງຢືນຂອງມັນໃສ່ຄອມພິວເຕີ, ຈາກນັ້ນຄົ້ນຫາໜ້າເວັບອີກຄັ້ງ.
 #. text in errors.rs
+#, machine
+	the site's security certificate expired on {date}, so MDM can't be sure it's the real site (your browser warns about it too)	ໃບຢັ້ງຢືນຄວາມປອດໄພຂອງເວັບໄຊໝົດອາຍຸໃນວັນທີ {date}, ດັ່ງນັ້ນ MDM ບໍ່ສາມາດແນ່ໃຈວ່າມັນແມ່ນເວັບໄຊຕົວຈິງ (ບຣາວເຊີຂອງທ່ານກໍເຕືອນກ່ຽວກັບມັນເຊັ່ນກັນ)
+#. text in errors.rs
 #. why a download failed: the site's security certificate (what proves a secure, HTTPS, site is the one it says) is past its end date. Browsers warn about the same site
 #, machine
 	the site's security certificate has expired, so MDM can't be sure it's the real site (your browser warns about it too)	ໃບຢັ້ງຢືນຄວາມປອດໄພຂອງເວັບໄຊໝົດອາຍຸແລ້ວ, ດັ່ງນັ້ນ MDM ຈຶ່ງບໍ່ແນ່ໃຈວ່າເປັນເວັບໄຊຕົວຈິງ (ບຣາວເຊີກໍເຕືອນຄືກັນ)
@@ -5854,6 +6082,10 @@
 #. why a download failed: the site's security certificate was made for other site names than the one in the address
 #, machine
 	the site's security certificate is for another site name, so MDM can't be sure it's the real site (your browser warns about it too)	ໃບຢັ້ງຢືນຄວາມປອດໄພຂອງເວັບໄຊເປັນຂອງຊື່ເວັບໄຊອື່ນ, ດັ່ງນັ້ນ MDM ຈຶ່ງບໍ່ແນ່ໃຈວ່າເປັນເວັບໄຊຕົວຈິງ (ບຣາວເຊີກໍເຕືອນຄືກັນ)
+#. text in errors.rs
+#. why a download failed: the site's security certificate is self-signed
+#, machine
+	the site's security certificate is self-signed, so MDM can't be sure it's the real site (your browser warns about it too)	ໃບຢັ້ງຢືນຄວາມປອດໄພຂອງເວັບໄຊແມ່ນເຊັນເອງ, ດັ່ງນັ້ນ MDM ບໍ່ສາມາດແນ່ໃຈວ່າມັນແມ່ນເວັບໄຊຕົວຈິງ (ບຣາວເຊີຂອງທ່ານກໍເຕືອນກ່ຽວກັບມັນເຊັ່ນກັນ)
 #. text in errors.rs
 #. why a download failed: the site's security certificate is made for other uses than a website (its "extended key usage" leaves out web servers)
 #, machine
@@ -6067,6 +6299,10 @@
 #. a download's error: a Google Drive file that isn't shared with everyone
 #, machine
 	this Google Drive file needs you to sign in: sign in to Google in your browser, then download it from there	ໄຟລ໌ Google Drive ນີ້ຕ້ອງການໃຫ້ທ່ານເຂົ້າສູ່ລະບົບ: ເຂົ້າສູ່ລະບົບ Google ໃນບຣາວເຊີຂອງທ່ານ, ຈາກນັ້ນດາວໂຫຼດມັນຈາກບ່ອນນັ້ນ
+#. text in the Link grabber window
+#. Link grabber, the hover tip of a Google Drive folder's status: the folder isn't shared with everyone; how to send it with the browser's sign-in (the browser's right-click command, keep its name as the browser extension shows it)
+#, machine
+	This Google Drive folder needs you to sign in: sign in to Google in your browser, then right-click the folder's link there and choose Download with Mister Download Manager.	ໂຟນເດີ Google Drive ນີ້ຕ້ອງການໃຫ້ທ່ານເຂົ້າສູ່ລະບົບ: ເຂົ້າສູ່ລະບົບ Google ໃນບຣາວເຊີຂອງທ່ານ, ຈາກນັ້ນຄລິກຂວາທີ່ລິ້ງຂອງໂຟນເດີນັ້ນ ແລະເລືອກ Download with Mister Download Manager.
 #. text in errors.rs
 #. a download's error: the address is a Google Drive folder, which isn't one file
 #, machine
@@ -6434,6 +6670,10 @@
 #. a download's Connection settings: the proxy typed isn't an address MDM takes; the examples stay as they are
 #, machine
 	Type the proxy as host:port, http://host:port or socks5://host:port	ພິມພຣັອກຊີເປັນ host:port, http://host:port ຫຼື socks5://host:port
+#. text in requestedit.rs
+#. Site rule: a password was typed for the proxy, but no user name
+#, machine
+	Type the proxy's user name too, or leave its password empty	ພິມຊື່ຜູ້ໃຊ້ຂອງໂປຣຊີພ້ອມ, ຫຼື ປ່ອຍລະຫັດຜ່ານຂອງມັນຫວ່າງໄວ້
 #. text in the Scheduler window
 #. why OK is greyed when naming a new queue
 #, machine
@@ -6643,10 +6883,6 @@
 #, machine
 	User-Agent for manually added downloads:	User-Agent ສຳລັບການດາວໂຫຼດທີ່ເພີ່ມດ້ວຍຕົນເອງ:
 #. text in the Options window
-#. Options → Connection: beside the Site rules... button: what it sets
-#, machine
-	User-Agent, headers and connections by site	User-Agent, ເຮດເດີ ແລະ ການເຊື່ອມຕໍ່ຕາມເວັບໄຊ
-#. text in the Options window
 #, machine
 	User:	ຜູ້ໃຊ້:
 #. label in the Options window
@@ -6724,6 +6960,10 @@
 #. what a screen reader calls the list of a playlist's videos
 #, machine
 	Videos	ວິດີໂອ
+#. group box title in the Options window
+#. Options → Regional: group box title: the language of a video's sound, for videos that come with several (dubbed ones)
+#, machine
+	Videos' sound	ສຽງຂອງວິດີໂອ
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -6889,6 +7129,10 @@
 #. {n} = a number (keep the braces as they are)
 #, machine
 	Wrong code. Tries left: {n}	ລະຫັດຜິດ. ລອງໃໝ່ອີກ: {n}
+#. text in the Options window
+#. Allowed certificates table: short reason label
+#, machine
+	Wrong name	ຊື່ຜິດ
 #. text in extracting archives (a download's log, the Archive password window)
 #. in Archive password: {name} is the archive's file name
 #. {name} = a file name (keep the braces as they are)
@@ -6954,6 +7198,10 @@
 #. {version} = a version number (keep the braces as they are)
 #, machine
 	Your own program: {path} ({version})	ໂປຣແກຣມຂອງທ່ານເອງ: {path} ({version})
+#. text in the Add torrent window
+#. Own trackers: above the multi-line box
+#, machine
+	Your own trackers for new public torrents, one address a line:	ຕົວຕິດຕາມຂອງທ່ານເອງສຳລັບ torrent ສາທາລະນະໃໝ່, ໜຶ່ງທີ່ຢູ່ຕໍ່ແຖວ:
 #. text in helpers.rs
 #. Video helpers: {path} = the system's yt-dlp, ffmpeg or gallery-dl
 #, machine
@@ -7141,6 +7389,11 @@
 #. said after Delete with files when some files stayed on the disk; {file} is the download's name; the files' paths follow it
 #, machine
 	{file}: these files stayed on the disk, because MDM didn't create them or another download uses them:	{file}: ໄຟລ໌ເຫຼົ່ານີ້ຍັງຄົງຢູ່ໃນແຜ່ນ, ເນື່ອງຈາກ MDM ບໍ່ໄດ້ສ້າງພວກມັນ ຫຼືການດາວໂຫຼດອື່ນໃຊ້ພວກມັນ:
+#. text in the Link grabber window
+#. Link grabber's Source line: a Google Drive folder ({folder}: its name) in which a folder showed the most items Drive's page lists ({n}: 50), so it may hold more than are listed; what gets them all (Drive's own Download button, which makes a zip)
+#. {n} = a number (keep the braces as they are)
+#, machine
+	{folder}: Google Drive's page lists only the first {n} items of a folder, so some may be missing; Drive's own Download gets the whole folder as a zip	{folder}: ໜ້າ Google Drive ສະແດງພຽງ {n} ລາຍການທຳອິດຂອງໂຟນເດີ, ດັ່ງນັ້ນບາງລາຍການອາດຈະຫາຍໄປ; Download ຂອງ Drive ເອງຈະໄດ້ໂຟນເດີທັງໝົດເປັນ zip
 #. message or event log entry in the main window; text in the Link grabber window
 #. Link grabber's Source line, after where the links came from: a folder (an FTP folder, a web server's "Index of" page) held more files or subfolders than Link grabber lists; {folder} is its name, {n} how many of its files are listed (10,000)
 #. {n} = a number (keep the braces as they are)
@@ -7194,9 +7447,17 @@
 #, machine
 	{ip} can't be reached through {adapter}: it has no address of that kind (IPv4 or IPv6)	ບໍ່ສາມາດເຂົ້າເຖິງ {ip} ຜ່ານ {adapter} ໄດ້: ບໍ່ມີທີ່ຢູ່ປະເພດນັ້ນ (IPv4 ຫຼື IPv6)
 #. text in the Download video window
+#. in Download video's Sound list: a language's sound track that describes the picture for people who can't see it; {language} is the language's name
+#, machine
+	{language}, audio description	{language}, ຄຳອະທິບາຍສຽງ
+#. text in the Download video window
 #. in the Subtitles list of Download video: {language} = a language's name; the site made these subtitles automatically (speech recognition)
 #, machine
 	{language}, automatic	{language}, ສ້າງອັດຕະໂນມັດ
+#. text in the Download video window
+#. in Download video's Sound list and the browser's video menu: the video's own sound, the language it was made in (the others are dubbed); {language} is the language's name
+#, machine
+	{language}, original	{language}, ສຽງຕົ້ນສະບັບ
 #. text in a download's progress window
 #. {live} = peers connected now; {known} = peers heard of
 #, machine
@@ -7396,10 +7657,20 @@
 #, machine
 	{site} didn't give the file this time: try again in a moment	{site} ບໍ່ໄດ້ໃຫ້ໄຟລ໌ໃນເທື່ອນີ້: ລອງໃໝ່ອີກຄັ້ງໃນອີກບໍ່ດົນ
 #. text in the Link grabber window
+#. Link grabber, the hover tip of a Google Drive folder's status ({site}: "Google Drive"): no folder at this link, or one the signed-in account may not open
+#. {site} = a web site's name such as "example.com" (keep the braces as they are)
+#, machine
+	{site} has no such folder, or it isn't shared with you.	{site} ບໍ່ມີໂຟນເດີດັ່ງກ່າວ, ຫຼືບໍ່ໄດ້ແບ່ງປັນກັບທ່ານ.
+#. text in the Link grabber window
 #. Link grabber, the hover tip of a Hugging Face repository's or GitHub release's status; {site} is "Hugging Face" or "GitHub"
 #. {site} = a web site's name such as "example.com" (keep the braces as they are)
 #, machine
 	{site} has no such repository, folder, release or tag, or it is private.	{site} ບໍ່ມີ repository, ໂຟນເດີ, release ຫຼື tag ດັ່ງກ່າວ, ຫຼືມັນເປັນສ່ວນຕົວ.
+#. text in the Link grabber window
+#. Link grabber, a Google Drive folder's status (the cell's hover tip): Drive ({site}: "Google Drive") answered that it gets too many requests from this computer
+#. {site} = a web site's name such as "example.com" (keep the braces as they are)
+#, machine
+	{site} is getting too many requests from this computer: try again later.	{site} ໄດ້ຮັບຄຳຮ້ອງຂໍຫຼາຍເກີນໄປຈາກຄອມພິວເຕີນີ້: ລອງໃໝ່ອີກຄັ້ງພາຍຫຼັງ.
 #. text in the Link grabber window
 #. Link grabber, a Hugging Face repository's or GitHub release's status (the cell's hover tip): the site ({site}: "Hugging Face", "GitHub") lets only so many requests through from a computer without an account; {n} minutes to wait
 #. {site} = a web site's name such as "example.com"; {n} = a number (keep the braces as they are)
@@ -8873,6 +9144,11 @@ menu	Download &video from a page...	ດາວໂຫຼດ &ວິດີໂອຈ
 #, machine
 menu	Download in order	ດາວໂຫຼດຕາມລຳດັບ
 #. menu command in the main window
+#. View → Draw with: opens a window offering to download Mesa's software renderer (llvmpipe, keep the name), which draws MDM's windows with far less of the processor than Windows' own (WARP)
+#. the trailing ... means it opens a window: keep it
+#, machine
+menu	Download Mesa's software renderer (llvmpipe)...	ດາວໂຫຼດຕົວວາດພາບຊອບແວຂອງ Mesa (llvmpipe)...
+#. menu command in the main window
 #. View menu: submenu choosing what draws MDM's windows: OpenGL, or Direct3D, Vulkan or Metal (graphics systems)
 #, machine
 menu	Draw with	ແຕ້ມດ້ວຍ
@@ -9105,6 +9381,18 @@ menu	Show &drop target	ສະແດງເປົ້າໝາຍ&ລາກວາ�
 #. menu command in the main window
 #, machine
 menu	Show Mister Download Manager	ສະແດງ Mister Download Manager
+#. menu command in the main window
+#. View → Draw with: a greyed note; Mesa's software renderer (llvmpipe, keep the name) failed on this computer, so Windows' own software renderer (WARP, keep the name) draws
+#, machine
+menu	Software (llvmpipe) didn't start here: WARP draws	ຕົວວາດພາບຊອບແວ (llvmpipe) ເລີ່ມເຮັດວຽກບໍ່ໄດ້ຢູ່ນີ້: WARP ກຳລັງວາດພາບ
+#. menu command in the main window
+#. View → Draw with: a greyed note; Mesa's software renderer (llvmpipe, keep the name) is downloaded and draws the windows from MDM's next start
+#, machine
+menu	Software (llvmpipe) draws from the next start	ຕົວວາດພາບຊອບແວ (llvmpipe) ຈະວາດພາບຕັ້ງແຕ່ເລີ່ມຄັ້ງຕໍ່ໄປ
+#. menu command in the main window
+#. View → Draw with: a greyed note; what draws the windows: Mesa's software renderer, llvmpipe (keep the name), because no graphics card here has a driver MDM can draw with
+#, machine
+menu	Software (llvmpipe): no graphics card here has a driver for MDM	ຕົວວາດພາບຊອບແວ (llvmpipe): ກາດຈໍໃນນີ້ບໍ່ມີໄດເວີສຳລັບ MDM
 #. menu command in the main window
 #. & marks the keyboard shortcut letter: keep one & before a letter of the translation
 #, machine

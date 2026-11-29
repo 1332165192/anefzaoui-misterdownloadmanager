@@ -172,6 +172,11 @@
 #, machine
 @plural	{n} tracker added|{n} trackers added	{n} тракер е добавен|{n} тракера са добавени
 #. count in the main window
+#. event log entry: user's own trackers (Torrent settings) were added to a new torrent
+#. {n} = a number (keep the braces as they are)
+#, machine
+@plural	{n} tracker added from Torrent settings|{n} trackers added from Torrent settings	Добавен е {n} тракер от настройките за торенти|Добавени са {n} тракера от настройките за торенти
+#. count in the main window
 #. event log entry: trackers from the public tracker list (Torrent settings) were added to a torrent
 #. {n} = a number (keep the braces as they are)
 #, machine
@@ -191,6 +196,11 @@
 #. {n} = a number (keep the braces as they are)
 #, machine
 @plural	{package}: {n} file left out, its name would lead out of its folder|{package}: {n} files left out, their names would lead out of its folder	{package}: {n} файл е пропуснат, защото името му сочи извън папката|{package}: {n} файла са пропуснати, защото имената им сочат извън папката
+#. count in the Link grabber window
+#. Link grabber's Source line: a Google Drive folder's ({package}: its name) items that aren't files to download (Google Forms, shortcuts, Google Sites) are left out; {n} how many
+#. {n} = a number (keep the braces as they are)
+#, machine
+@plural	{package}: {n} item left out, a Google Form, shortcut or Site isn't a file|{package}: {n} items left out, Google Forms, shortcuts and Sites aren't files	{package}: {n} елемент е пропуснат; формуляр в Google, пряк път или сайт в Google не е файл|{package}: {n} елемента са пропуснати; формуляри в Google, преки пътища и сайтове в Google не са файлове
 #. count in cnl.rs
 #. Click'n'Load window: {site} is a web site's name such as "example.com"
 #. {site} = a web site's name such as "example.com"; {n} = a number (keep the braces as they are)
@@ -340,6 +350,9 @@
 #. message or event log entry in the main window
 #, machine
 	A private torrent: the public tracker list isn't added	Частен торент: публичният списък с тракери не е добавен
+#. message or event log entry in the main window
+#, machine
+	A private torrent: your own trackers aren't added	Частен торент: вашите тракери не са добавени
 #. text in the Options window
 #. Options → Sites Logins → Cookies for video sites: the tooltip of the profile box
 #, machine
@@ -359,7 +372,7 @@
 #. text in the Options window
 #. Site rules window: in the empty list of rules, under its title
 #, machine
-	A rule sets the connections, User-Agent or headers for one site.	Правилото задава връзките, User-Agent или заглавките за един сайт.
+	A rule sets the connections, User-Agent, headers or proxy for one site.	Правилото задава връзките, User-Agent, заглавките или проксито за един сайт.
 #. text in errors.rs
 #. an error: a server on this computer redirected the download to the internet, which would not go through the chosen network adapter; {adapter} its name
 #, machine
@@ -392,6 +405,10 @@
 #. why a split archive (in several files, its volumes) isn't tested yet, in "{name} isn't complete ({why})": one of its files isn't downloaded yet
 #, machine
 	a volume of it isn't there yet	няма го един от томовете му
+#. text in the Download video window
+#. why the thumbnail-as-cover checkbox is greyed in Download video: the choice is the site's sound in a WebM file, which can't hold a picture
+#, machine
+	A WebM file can't hold a cover: choose M4A, MP3, Opus or FLAC	WebM файлът не може да съдържа обложка: изберете M4A, MP3, Opus или FLAC
 #. window title in the Help menu's windows (About, updates, shortcuts, Tell a friend)
 #, machine
 	About Mister Download Manager	Всичко за Mister Download Manager
@@ -625,6 +642,10 @@
 #. Click'n'Load window, under the question: nothing happens to the links before the user adds them in Link grabber
 #, machine
 	Allow only sites you use. Nothing is looked up or downloaded before you add it in Link grabber.	Разрешавайте само сайтове, които използвате. Нищо не се търси или изтегля, преди да добавите връзките в Link grabber.
+#. text in the Options window; window title in the Options window
+#. window title: HTTPS sites whose certificate the user chose to trust
+#, machine
+	Allowed certificates	Разрешени сертификати
 #. text in errors.rs
 #, machine
 	already being downloaded: {path}	вече се изтегля: {path}
@@ -658,6 +679,9 @@
 #. View menu: a check item; dark mode on, whatever the system's setting
 #, machine
 	Always dark	Винаги тъмна
+#. button in a dialog box
+#, machine
+	Always for this site	Винаги за този сайт
 #. text in the Options window
 #. Options → Archives: where extracted files go
 #, machine
@@ -673,6 +697,10 @@
 #. a country's name (where a download's server is)
 #, machine
 	American Samoa	Американска Самоа
+#. text in extension.rs
+#. a check of Test browser integration (Windows), one short line: an older registry entry for MDM's helper is in the way of the right one; the entry and where it leads show on the line under it
+#, machine
+	An older registry entry is in the way:	По-стар запис в системния регистър пречи:
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -1067,6 +1095,11 @@
 #, machine
 	Central African Republic	Централноафриканска република
 #. text in the Options window
+#. column title: SHA-256 certificate fingerprint
+#, machine
+	Certificate (SHA-256)	Сертификат (SHA-256)
+#. text in a dialog box; text in the Options window
+#. Certificate warning: the certificate's SHA-256 fingerprint
 #. Options → Remote → Status: the certificate's fingerprint, which the phone's browser shows when it warns about it; {fingerprint} = hex digits
 #, machine
 	Certificate (SHA-256): {fingerprint}	Сертификат (SHA-256): {fingerprint}
@@ -1074,6 +1107,11 @@
 #. Options → DNS over TLS: label before the name the server's certificate shows
 #, machine
 	Certificate name:	Име на сертификат:
+#. text in the Options window
+#. Options → Sites Logins: button: opens the list of allowed HTTPS site certificates
+#. the trailing ... means it is still going on: keep it
+#, machine
+	Certificates...	Сертификати...
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -1126,6 +1164,11 @@
 #. event log entry after Recheck: {have} and {total} are sizes ("1.2 GB of 4 GB there")
 #, machine
 	Checked: {have} of {total} there	Проверено: {have} от {total} там
+#. text in softgl.rs
+#. the software renderer's window: the download is done, and its files are being checked and unpacked
+#. the trailing ... means it is still going on: keep it
+#, machine
+	Checking and unpacking Mesa's software renderer...	Проверява се и се разархивира софтуерният рендер на Mesa...
 #. message or event log entry in the main window
 #. event log entry: a torrent's files are being read and checked again (Recheck)
 #, machine
@@ -1160,6 +1203,10 @@
 #. the trailing ... means it is still going on: keep it
 #, machine
 	Checking...	Проверка...
+#. text in the download list (sizes, speeds, status)
+#. a download's status: it finished, but the checksum its server announced didn't match its file (the file is kept). Short: the list's Status column is narrow
+#, machine
+	Checksum warning	Предупреждение за контролна сума
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -1323,6 +1370,10 @@
 #. window title: a download's own request settings (User-Agent, headers, connections, proxy), from File Properties → Connection...
 #, machine
 	Connection settings	Настройки на връзката
+#. text in the Options window
+#. Options → Connection: beside the Site rules... button: what it sets (a User-Agent, request headers, a number of connections, a proxy, each for the sites a rule names)
+#, machine
+	Connection settings by site	Настройки на връзката по сайт
 #. message or event log entry in the main window
 #. event log: File Properties → Connection settings changed the download's own User-Agent, headers, proxy or connections
 #, machine
@@ -1342,6 +1393,13 @@
 #. text in the Options window
 #, machine
 	Connections:	Връзки:
+#. text in a dialog box
+#. Certificate warning: question before Continue once / Always for this site / Cancel
+#, machine
+	Continue anyway?	Да продължите ли въпреки това?
+#. button in a dialog box
+#, machine
+	Continue once	Продължете веднъж
 #. link (opens a web page) in the Help menu's windows (About, updates, shortcuts, Tell a friend)
 #, machine
 	Contributors	Сътрудници
@@ -1605,6 +1663,9 @@
 #. button in the browser extension's window: stop offering it at each start
 #, machine
 	Don't ask again	Не питай отново
+#. option (radio button) in the Options window
+#, machine
+	Don't show	Не показвайте
 #. text in the Options window
 #. checkbox, Options → Downloads: Download complete and MDM's other windows that open by themselves wait while a full-screen game, app or video, a presentation or the locked screen is on, and show when the user is back
 #, machine
@@ -1739,6 +1800,11 @@
 #. {size} = a file size such as "4.2 MB"; {bytes} = a number of bytes (keep the braces as they are)
 #, machine
 	Downloaded {size} ({bytes} Bytes)	Изтеглено {size} ({bytes} байта)
+#. text in the download list (sizes, speeds, status)
+#. a download's status, whole (the Status cell's tip, Properties, the log, Download complete): it finished, but the checksum its server announced didn't match the file, which is kept. "Check it": the user can verify the file against a checksum they trust (right-click → Verify checksum...)
+#. {algorithm} = a checksum algorithm such as "SHA-256" (keep the braces as they are)
+#, machine
+	Downloaded, but the server's {algorithm} checksum didn't match; the file may still be fine. Check it if it matters	Изтеглянето завърши, но контролната сума {algorithm}, обявена от сървъра, не съвпада с файла; файлът може все пак да е наред. Проверете го, ако е важно
 #. item in the Categories tree in the download list; value in a column's filter list in the download list; text in remote.rs
 #. a download's status (state it is in, not a command)
 #, machine
@@ -1771,6 +1837,11 @@
 #. Helpers: MDM's own copy of a helper is being downloaded (where there was none, or in place of the system's); {percent} = how far, a number
 #, machine
 	Downloading MDM's own copy... {percent}%	Изтегля се собствено копие на MDM... {percent}%
+#. text in softgl.rs
+#. the software renderer's window, while it downloads; {done} and {size} = sizes (12.0 MB of 66.3 MB)
+#. {size} = a file size such as "4.2 MB" (keep the braces as they are)
+#, machine
+	Downloading Mesa's software renderer: {done} of {size}	Изтегля се софтуерният визуализатор на Mesa: {done} от {size}
 #. text in archtest.rs
 #. in a download's log: after its archive test found damaged files, only their bytes are downloaded again from the same server; {size} like "1.20 MB"
 #. {size} = a file size such as "4.2 MB" (keep the braces as they are)
@@ -1862,6 +1933,10 @@
 #. Link grabber, in the empty "Save to" box: each file goes to its category's folder (Options → Save to)
 #, machine
 	Each file's category folder	Папка на категорията на всеки файл
+#. text in the Options window
+#. Options → Regional → Videos' sound: the first choice, each video's own sound (the language it was made in), the default
+#, machine
+	Each video's original	Оригиналният звук на всяко видео
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -1949,7 +2024,6 @@
 #, machine
 	Eritrea	Еритрея
 #. text in a dialog box; item in the Categories tree in the download list; value in a column's filter list in the download list; text in the download list (sizes, speeds, status); text in a download's progress window; text in remote.rs
-#. in Download File Info, where the size goes: the address didn't answer
 #. a download's status (state it is in, not a command)
 #. a download's status (state it is in, not a command): it failed
 #, machine
@@ -2019,6 +2093,10 @@
 #. Options → Accounts: a note that the debrid services' support (Real-Debrid, AllDebrid, Premiumize) is new and not yet tried with real paid accounts
 #, machine
 	Experimental: built from the services' public API documentation, not yet confirmed with real accounts.	Експериментално: създадено по публичната API документация на услугите, все още непроверено с реални акаунти.
+#. text in the Options window
+#. Allowed certificates table: short reason label
+#, machine
+	Expired	Изтекъл
 #. message or event log entry in the main window; text in the Options window
 #, machine
 	Export	Експортиране
@@ -2269,6 +2347,10 @@
 #. {address} = an example web address with a * in the file name
 #, machine
 	For example:  {address}	Например: {address}
+#. text in the Options window
+#. Options → Regional → Videos' sound: a note under the language list
+#, machine
+	For videos whose sound comes in several languages (dubbed ones), and playlists. A video without it keeps its original sound.	За дублирани видеоклипове с няколко езикови версии на звука и за плейлисти. Видеоклип без такива версии запазва оригиналния си звук.
 #. text in the Add torrent window
 #. Torrent settings, under the switch that makes MDM open magnet links and .torrent files (macOS, Linux)
 #, machine
@@ -3119,6 +3201,11 @@
 #. the trailing ... means it is still going on: keep it
 #, machine
 	Looking the page up...	Търсене на страницата...
+#. text in softgl.rs
+#. the software renderer's window: while MDM reads its signed list of the software renderers it may download (Mesa's llvmpipe: it draws MDM's windows where there is no graphics card)
+#. the trailing ... means it is still going on: keep it
+#, machine
+	Looking up Mesa's software renderer...	Търси се софтуерният рендер на Mesa...
 #. text in preview.rs
 #. the preview pane: still looking whether the file is there
 #. the trailing ... means it is still going on: keep it
@@ -3287,6 +3374,9 @@
 #. Video helpers: MDM can't download Node.js on this system (an unusual processor); Node.js and Deno are program names; "Use another program" is the button below
 #, machine
 	MDM has no copy for this system: install Node.js or Deno, or use another program	MDM няма копие за тази система: инсталирайте Node.js или Deno, или използвайте друга програма
+#. text in softgl.rs
+#, machine
+	MDM has no data folder	MDM няма папка за данни
 #. text in remote.rs
 #. remote control page (on a phone): no pairing code is shown in MDM; "Pair a device" is MDM's button
 #, machine
@@ -3312,6 +3402,27 @@
 #. error installing ffmpeg: the list of builds MDM accepts doesn't carry MDM's own signature
 #, machine
 	MDM's list of checked ffmpeg builds isn't signed by MDM's key, so ffmpeg wasn't installed	Списъкът на MDM с проверени компилации на ffmpeg не е подписан с ключа на MDM, така че ffmpeg не беше инсталиран
+#. text in errors.rs
+#. error installing Mesa's software renderer: the list of builds MDM accepts couldn't be read; {detail} = the technical detail, in English
+#, machine
+	MDM's list of checked software renderers can't be read ({detail})	Списъкът с одобрени софтуерни визуализатори на MDM не може да бъде прочетен ({detail})
+#. text in errors.rs
+#. error installing Mesa's software renderer (it draws MDM's windows where there is no graphics card): MDM installs only builds named in a list it publishes, signed with its key, and that list couldn't be downloaded; {error} = why
+#. {error} = an error message (keep the braces as they are)
+#, machine
+	MDM's list of checked software renderers could not be downloaded: {error}	Списъкът с одобрени софтуерни визуализатори на MDM не можа да бъде изтеглен: {error}
+#. text in errors.rs
+#. error installing Mesa's software renderer: the list of builds MDM accepts has none for this computer's system and processor
+#, machine
+	MDM's list of checked software renderers has none for this computer	В списъка с одобрени софтуерни визуализатори на MDM няма такъв за този компютър
+#. text in errors.rs
+#. error installing Mesa's software renderer: the list of builds MDM accepts is older than one this copy of MDM already used (it never goes back to an older list)
+#, machine
+	MDM's list of checked software renderers is older than one already used, so nothing was installed	Списъкът с одобрени софтуерни визуализатори на MDM е по-стар от вече използван списък, така че нищо не беше инсталирано
+#. text in errors.rs
+#. error installing Mesa's software renderer: the list of builds MDM accepts doesn't carry MDM's own signature
+#, machine
+	MDM's list of checked software renderers isn't signed by MDM's key, so nothing was installed	Списъкът с одобрени софтуерни визуализатори на MDM не е подписан с ключа на MDM, така че нищо не беше инсталирано
 #. text in whereis.rs
 #. how far a download's server is, by its round trip (60 to 150 ms)
 #, machine
@@ -3329,6 +3440,14 @@
 #. a video's status while its picture and sound are joined into one file (ffmpeg); {percent} how far, e.g. "45%"
 #, machine
 	Merging... ({percent})	Обединява се... ({percent})
+#. text in softgl.rs
+#. the software renderer's window: the download or its check failed; {reason} = why, a sentence's part
+#, machine
+	Mesa's software renderer couldn't be installed: {reason}	Софтуерният визуализатор на Mesa не можа да бъде инсталиран: {reason}
+#. text in softgl.rs
+#. the software renderer's window, once Mesa's llvmpipe is downloaded and checked
+#, machine
+	Mesa's software renderer is installed. MDM draws with it from its next start.	Софтуерният визуализатор на Mesa е инсталиран. MDM ще го използва при следващото си стартиране.
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -3345,6 +3464,9 @@
 #. checkbox: the Minimize button hides MDM's windows to the notification area (system tray) instead of the taskbar
 #, machine
 	Minimize to the notification area	Минимизиране в областта за уведомяване
+#. text in the Options window
+#, machine
+	Minimized, the window waits on the taskbar and doesn't take the focus.	Когато е минимизиран, прозорецът остава в лентата на задачите и не получава фокуса.
 #. text in rssdlg.rs; text in the Add torrent window
 #. RSS feeds window: the unit after the minutes box
 #. Torrent settings: the unit after the minutes box
@@ -3585,6 +3707,10 @@
 #. Link grabber, a link's status: the server wants a login (401, 403)
 #, machine
 	Needs a login	Изисква влизане
+#. text in the Link grabber window
+#. Link grabber, a link's status: a Google Drive folder that isn't shared with everyone needs the browser's Google sign-in. The sentence is the cell's hover tip
+#, machine
+	Needs a sign-in	Изисква влизане
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -3599,6 +3725,10 @@
 #. text in errors.rs
 #, machine
 	network error	мрежова грешка
+#. text in the Add torrent window
+#. Own trackers: under the box
+#, machine
+	Never added to private torrents. Existing torrents stay as they are.	Никога не се добавят към частни торенти. Съществуващите торенти остават непроменени.
 #. text in the Options window
 #, machine
 	Never show it on these sites:	Никога не го показвайте на тези сайтове:
@@ -3745,6 +3875,11 @@
 #. text in a dialog box
 #, machine
 	No goes back, to choose another folder.	„Не“ се връща, за да изберете друга папка.
+#. text in softgl.rs
+#. the software renderer's window, offered once at a start where Windows' own software renderer (WARP, keep the name) draws MDM because no graphics card has a driver for it; llvmpipe (keep the name) is Mesa's software renderer; {size} = its download's size (e.g. 66.3 MB)
+#. {size} = a file size such as "4.2 MB" (keep the braces as they are)
+#, machine
+	No graphics card here has a driver MDM can draw with, so Windows' software renderer (WARP) draws its windows and keeps the processor busy. Mesa's software renderer (llvmpipe) draws them with far less. Download it once ({size}, from Mesa's builds on GitHub)? MDM draws with it from its next start.	Няма графична карта с драйвер, който MDM може да използва за изобразяване, така че прозорците му се изобразяват със софтуерния визуализатор на Windows (WARP), което натоварва процесора. Софтуерният визуализатор на Mesa (llvmpipe) ги изобразява с много по-малко натоварване. Да го изтеглите ли еднократно ({size}, от компилациите на Mesa в GitHub)? MDM ще го използва при следващото си стартиране.
 #. tooltip (why a control is greyed) in langpick.rs
 #. tooltip of the greyed OK button in the language picker
 #, machine
@@ -3916,8 +4051,16 @@
 #, machine
 	Not tested: it is larger than {limit} (Options → Archives). Right-click → Test archive tests it	Не е тестван: по-голям е от {limit} (Опции → Архиви). Десен бутон → Тестване на архива го тества
 #. text in the Options window
+#. Allowed certificates table: short reason label
+#, machine
+	Not trusted	Не е надежден
+#. text in the Options window
 #, machine
 	Not used: file parts are written next to the file	Не се използва: частите на файла се записват до файла
+#. text in the Options window
+#. Allowed certificates table: short reason label
+#, machine
+	Not yet valid	Все още не е валиден
 #. text in a dialog box
 #. \\n starts a new line: break lines where they fit the translation
 #, machine
@@ -4039,6 +4182,10 @@
 #. the Scheduler, under "Wake the computer to run this queue" (Linux): the computer's wake alarm can be set by an administrator only
 #, machine
 	Only an administrator can allow this	Само администратор може да разреши това
+#. text in the Download video window
+#. why the thumbnail-as-cover checkbox is greyed in Download video: the choice is a video, which is saved as it is
+#, machine
+	Only an audio file gets a cover: a video is saved as it is	Само аудио файлът получава обложка: видеото се записва такова, каквото е
 #. tooltip (why a control is greyed) in the Download video window
 #. why "Put them into the video" is greyed: the chosen file type can't hold subtitles
 #, machine
@@ -4139,6 +4286,18 @@
 #. Options → Add an account: label before the field for the service's API token (the other way to sign in)
 #, machine
 	Or paste your API token:	Или поставете своя API токен:
+#. text in the Options window
+#, machine
+	Other	Други
+#. text in the Add torrent window
+#. Own trackers window title
+#, machine
+	Own trackers	Собствени тракери
+#. button in the Add torrent window
+#. Torrent settings: button opening the Own trackers window
+#. the trailing ... means it opens a window: keep it
+#, machine
+	Own trackers...	Собствени тракери...
 #. text in the Link grabber window
 #. Link grabber: the box that edits the selected package
 #, machine
@@ -4206,12 +4365,14 @@
 #. text in the Batch download window; text in a dialog box; label in the Options window; text in the Options window; text in a download's Properties window
 #, machine
 	Password	Парола
-#. text in the Link grabber window; text in the Options window
+#. text in the Link grabber window; text in the Options window; text in requestedit.rs
 #. Link grabber: the package's archives' password (a label before its box)
 #. Options → Add an account: label before the field for the password at the debrid service
+#. Site rule: label before the proxy's password, beside its user name
 #, machine
 	Password:	Парола:
 #. text in the Add torrent window
+#. "Look up" is the button that reads the torrent: use its translation
 #, machine
 	Paste a magnet link or choose a .torrent file, then Look up.	Поставете магнитна връзка или изберете .torrent файл, след което потърсете.
 #. text in the Link grabber window
@@ -4349,6 +4510,10 @@
 #. text in a download's progress window
 #, machine
 	Property	Свойство
+#. text in the Options window
+#. Site rules: column title: the rule's proxy (empty: the one in Options → Proxy / Socks; "No proxy"; or its address)
+#, machine
+	Proxy	Прокси
 #. text in errors.rs; text in the Options window
 #. tab title
 #, machine
@@ -4364,6 +4529,10 @@
 #, machine
 	Proxy server address	Адрес на прокси сървър
 #. text in requestedit.rs
+#. Site rule: label before the proxy's user name (its login), under the proxy's address
+#, machine
+	Proxy user:	Потребителско име за прокси:
+#. text in requestedit.rs
 #. Site rule / a download's Connection settings: label before the proxy choice
 #, machine
 	Proxy:	Прокси:
@@ -4375,6 +4544,10 @@
 #. why Batch download's OK is greyed
 #, machine
 	Put a * in the address where the numbers or letters go	Поставете * в адреса, където отиват цифрите или буквите
+#. text in the Download video window
+#. checkbox in Download video: the picture the site shows for the video (its thumbnail) goes into an audio-only download (MP3, M4A, Opus, FLAC) as its cover, which music players show
+#, machine
+	Put the video's thumbnail in the audio file as its cover	Поставете миниатюрата на видеото в аудио файла като обложка
 #. checkbox in the Download video window
 #. checkbox in Download video: subtitles go inside the video file instead of a separate .srt file beside it
 #, machine
@@ -4445,6 +4618,10 @@
 #. {error} = an error message (keep the braces as they are)
 #, machine
 	Reannounce failed: {error}	Повторното обявяване не бе успешно: {error}
+#. text in the Options window
+#. column title: certificate refusal reason allowed
+#, machine
+	Reason	Причина
 #. text in a download's progress window
 #. column title: how much came from the peer
 #, machine
@@ -4716,6 +4893,10 @@
 #. text in the Batch download window
 #, machine
 	Second file:	Втори файл:
+#. text in a dialog box
+#. window title when a server's HTTPS certificate is refused
+#, machine
+	Security Alert	Предупреждение за сигурност
 #. text in preview.rs
 #. the preview pane when no download is selected, under its title
 #, machine
@@ -4897,7 +5078,7 @@
 #. checkbox in the Options window; checkbox in a download's progress window
 #, machine
 	Show download complete dialog	Показване на диалогов прозорец за завършено изтегляне
-#. checkbox in the Options window
+#. text in the Options window
 #, machine
 	Show download progress dialog when a download starts	Показване на диалоговия прозорец за напредъка на изтеглянето, когато започне изтегляне
 #. text in the Options window
@@ -4912,6 +5093,12 @@
 #. button in the browser extension's window: open the tutorial that adds the extension
 #, machine
 	Show me how	Покажете ми как
+#. option (radio button) in the Options window
+#, machine
+	Show minimized	Показване минимизиран
+#. option (radio button) in the Options window
+#, machine
+	Show normally	Показване нормално
 #. what a keyboard shortcut does in the Help menu's windows (About, updates, shortcuts, Tell a friend)
 #, machine
 	Show or hide the preview pane	Показване или скриване на панела за предварителен преглед
@@ -5004,6 +5191,7 @@
 	Sint Maarten	Синт Мартен
 #. text in the Options window
 #. Site rules: column title: the site pattern
+#. column title: site name and port
 #, machine
 	Site	Сайт
 #. checkbox in the Find window
@@ -5030,6 +5218,11 @@
 #. Site rule: label before the site pattern box (example.com, *.example.com)
 #, machine
 	Site:	Сайт:
+#. text in a dialog box
+#. Certificate warning: the site whose certificate was refused; {site} = host or host:port
+#. {site} = a web site's name such as "example.com" (keep the braces as they are)
+#, machine
+	Site: {site}	Сайт: {site}
 #. text in the Options window
 #. tab title: user names and passwords for sites
 #, machine
@@ -5040,6 +5233,14 @@
 #. text in helpers.rs
 #, machine
 	Sites send their best quality as separate video and audio. ffmpeg puts them together into one file that plays anywhere.	Сайтовете изпращат най-доброто си качество като отделни видео и аудио. ffmpeg ги обединява в един файл, който може да се възпроизвежда навсякъде.
+#. text in the Options window
+#. Options → Sites Logins: beside the Certificates... button
+#, machine
+	Sites whose certificate you chose to trust	Сайтове, чийто сертификат сте избрали да приемете
+#. text in the Options window
+#. Allowed certificates window: explanation
+#, machine
+	Sites whose security certificate you chose to trust. Each entry is pinned to that certificate's SHA-256 fingerprint.	Сайтове, чийто сертификат за сигурност сте избрали да приемете. Всеки запис е свързан с SHA-256 отпечатъка на този сертификат.
 #. text in the Link grabber window; text in a download's progress window; text in the Scheduler window; text in the Add torrent window
 #. column title: the file's size
 #. column title: file size
@@ -5073,6 +5274,10 @@
 #. button in the Download complete window: opens a menu of how long no Download complete window shows (30 minutes, 1 hour...)
 #, machine
 	Snooze	Отложете
+#. text in softgl.rs
+#. the window's title: Mesa's software renderer, offered where no graphics card draws MDM's windows
+#, machine
+	Software renderer	Софтуерен визуализатор
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -5092,9 +5297,17 @@
 #. text in a dialog box
 #, machine
 	Some of the torrent's files are already in this folder:	Някои от файловете на торента вече са в тази папка:
+#. text in the Download video window
+#. label in Download video before the list of the languages a video's sound comes in (its original and the dubbed ones)
+#, machine
+	Sound	Звук
 #. text in the Options window
 #, machine
 	Sound file	Звуков файл
+#. text in the Options window
+#. Options → Regional → Videos' sound: label before the list of languages
+#, machine
+	Sound language:	Език на звука:
 #. page title in the Options window
 #, machine
 	Sound settings	Настройки на звука
@@ -5512,6 +5725,10 @@
 #. a check of Test browser integration: the browsers find MDM's helper program
 #, machine
 	The browsers can find Mister Download Manager	Браузърите могат да намерят Mister Download Manager
+#. text in extension.rs
+#. under "An older registry entry is in the way" (Test browser integration, Windows): the entry is in the part of the registry 32-bit programs use, which the browsers read before the right entry; it leads to another copy of MDM or to one that was deleted; then what the Set it up button does about it
+#, machine
+	The browsers read it before the right one, and it leads to another copy of Mister Download Manager or to one that is gone. Set it up gives your account an entry of its own, which the browsers read first.	Браузърите го четат преди правилния и той води до друго копие на Mister Download Manager или до такова, което е изтрито. Настройване дава на акаунта Ви собствен запис, който браузърите четат първи.
 #. text in the Options window
 #. Options → Remote → Status: the settings were changed; they apply on OK
 #, machine
@@ -5620,6 +5837,10 @@
 #. text in errors.rs
 #, machine
 	the downloaded program doesn't match its signed checksum	изтеглената програма не съответства на подписаната контролна сума
+#. text in errors.rs
+#. error installing Mesa's software renderer: a file downloaded isn't the one named in the list of builds MDM accepts (its checksum differs), so it was thrown away
+#, machine
+	the downloaded software renderer isn't the build MDM's list of checked builds names, so it wasn't installed	Изтегленият софтуерен визуализатор не е компилацията, посочена в списъка с одобрени компилации на MDM, така че не беше инсталиран
 #. message or event log entry in the main window
 #. in the empty download list, under its title
 #, machine
@@ -5740,6 +5961,10 @@
 #. why a download failed (#1102): the folder and file name together are longer than Windows allows ({limit} characters, 259), counting the temporary files saved beside the file while it downloads (their names are longer). {path} = the path
 #, machine
 	the path is too long for Windows: at most {limit} characters with the files saved while it downloads. Choose a shorter file name or folder ({path})	пътят е твърде дълъг за Windows: най-много {limit} знака, включително файловете, запазени по време на изтеглянето. Изберете по-кратко име на файл или папка ({path})
+#. text in requestedit.rs
+#. Site rule: the proxy's user name or password holds a control character (a line break, a tab)
+#, machine
+	The proxy's user name and password can't hold line breaks or tabs	Потребителското име и паролата на проксито не могат да съдържат нови редове или табулации
 #. text in the Help menu's windows (About, updates, shortcuts, Tell a friend)
 #. why updates could not be checked: the newest release on the site has no number
 #, machine
@@ -5847,6 +6072,9 @@
 #, machine
 	The site's certificate isn't trusted, by yt-dlp nor by this computer: an antivirus's web filter or a proxy that reads HTTPS may be in the way. Turn its HTTPS scanning off, or add its certificate to the computer's, then look the page up again.	Сертификатът на сайта не е доверен нито от yt-dlp, нито от този компютър: уеб филтър на антивирусна програма или прокси, което чете HTTPS, може да пречи. Изключете сканирането на HTTPS или добавете сертификата му към тези на компютъра, след което потърсете страницата отново.
 #. text in errors.rs
+#, machine
+	the site's security certificate expired on {date}, so MDM can't be sure it's the real site (your browser warns about it too)	сертификатът за сигурност на сайта е изтекъл на {date}, така че MDM не може да е сигурен, че това е истинският сайт (браузърът ви също предупреждава за това)
+#. text in errors.rs
 #. why a download failed: the site's security certificate (what proves a secure, HTTPS, site is the one it says) is past its end date. Browsers warn about the same site
 #, machine
 	the site's security certificate has expired, so MDM can't be sure it's the real site (your browser warns about it too)	сертификатът за сигурност на сайта е изтекъл, така че MDM не може да е сигурен, че това е истинският сайт (браузърът ви също предупреждава за това)
@@ -5854,6 +6082,10 @@
 #. why a download failed: the site's security certificate was made for other site names than the one in the address
 #, machine
 	the site's security certificate is for another site name, so MDM can't be sure it's the real site (your browser warns about it too)	сертификатът за сигурност на сайта е за друго име на сайт, така че MDM не може да е сигурен, че това е истинският сайт (браузърът ви също предупреждава за това)
+#. text in errors.rs
+#. why a download failed: the site's security certificate is self-signed
+#, machine
+	the site's security certificate is self-signed, so MDM can't be sure it's the real site (your browser warns about it too)	сертификатът за сигурност на сайта е самоподписан, така че MDM не може да е сигурен, че това е истинският сайт (браузърът ви също предупреждава за това)
 #. text in errors.rs
 #. why a download failed: the site's security certificate is made for other uses than a website (its "extended key usage" leaves out web servers)
 #, machine
@@ -6067,6 +6299,10 @@
 #. a download's error: a Google Drive file that isn't shared with everyone
 #, machine
 	this Google Drive file needs you to sign in: sign in to Google in your browser, then download it from there	този файл от Google Диск изисква да влезете: влезте в профила си в Google в браузъра, след което го изтеглете оттам
+#. text in the Link grabber window
+#. Link grabber, the hover tip of a Google Drive folder's status: the folder isn't shared with everyone; how to send it with the browser's sign-in (the browser's right-click command, keep its name as the browser extension shows it)
+#, machine
+	This Google Drive folder needs you to sign in: sign in to Google in your browser, then right-click the folder's link there and choose Download with Mister Download Manager.	Тази папка в Google Диск изисква да влезете: влезте в Google в браузъра си, след това щракнете с десния бутон върху връзката към папката там и изберете Изтегляне с Mister Download Manager.
 #. text in errors.rs
 #. a download's error: the address is a Google Drive folder, which isn't one file
 #, machine
@@ -6434,6 +6670,10 @@
 #. a download's Connection settings: the proxy typed isn't an address MDM takes; the examples stay as they are
 #, machine
 	Type the proxy as host:port, http://host:port or socks5://host:port	Въведете проксито като host:port, http://host:port или socks5://host:port
+#. text in requestedit.rs
+#. Site rule: a password was typed for the proxy, but no user name
+#, machine
+	Type the proxy's user name too, or leave its password empty	Въведете и потребителското име на проксито, или оставете паролата празна
 #. text in the Scheduler window
 #. why OK is greyed when naming a new queue
 #, machine
@@ -6646,10 +6886,6 @@
 #. text in the Options window
 #, machine
 	User-Agent for manually added downloads:	User-Agent за ръчно добавени изтегляния:
-#. text in the Options window
-#. Options → Connection: beside the Site rules... button: what it sets
-#, machine
-	User-Agent, headers and connections by site	Потребителски агент, заглавки и връзки по сайт
 #. text in requestedit.rs
 #. Site rule / a download's Connection settings: label before the User-Agent box (the name the browser or program gives itself to sites)
 #, machine
@@ -6732,6 +6968,10 @@
 #. what a screen reader calls the list of a playlist's videos
 #, machine
 	Videos	Видеоклипове
+#. group box title in the Options window
+#. Options → Regional: group box title: the language of a video's sound, for videos that come with several (dubbed ones)
+#, machine
+	Videos' sound	Звук на видеоклипове
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -6897,6 +7137,10 @@
 #. {n} = a number (keep the braces as they are)
 #, machine
 	Wrong code. Tries left: {n}	Грешен код. Остават опити: {n}
+#. text in the Options window
+#. Allowed certificates table: short reason label
+#, machine
+	Wrong name	Грешно име
 #. text in extracting archives (a download's log, the Archive password window)
 #. in Archive password: {name} is the archive's file name
 #. {name} = a file name (keep the braces as they are)
@@ -6962,6 +7206,10 @@
 #. {version} = a version number (keep the braces as they are)
 #, machine
 	Your own program: {path} ({version})	Ваша собствена програма: {path} ({version})
+#. text in the Add torrent window
+#. Own trackers: above the multi-line box
+#, machine
+	Your own trackers for new public torrents, one address a line:	Вашите собствени тракери за нови публични торенти, по един адрес на ред:
 #. text in helpers.rs
 #. Video helpers: {path} = the system's yt-dlp, ffmpeg or gallery-dl
 #, machine
@@ -7149,6 +7397,11 @@
 #. said after Delete with files when some files stayed on the disk; {file} is the download's name; the files' paths follow it
 #, machine
 	{file}: these files stayed on the disk, because MDM didn't create them or another download uses them:	{file}: тези файлове останаха на диска, защото MDM не ги е създал или друго изтегляне ги използва:
+#. text in the Link grabber window
+#. Link grabber's Source line: a Google Drive folder ({folder}: its name) in which a folder showed the most items Drive's page lists ({n}: 50), so it may hold more than are listed; what gets them all (Drive's own Download button, which makes a zip)
+#. {n} = a number (keep the braces as they are)
+#, machine
+	{folder}: Google Drive's page lists only the first {n} items of a folder, so some may be missing; Drive's own Download gets the whole folder as a zip	{folder}: страницата на Google Диск изброява само първите {n} елемента на папка, така че някои може да липсват; бутонът „Изтегляне“ на Диск изтегля цялата папка като ZIP архив
 #. message or event log entry in the main window; text in the Link grabber window
 #. Link grabber's Source line, after where the links came from: a folder (an FTP folder, a web server's "Index of" page) held more files or subfolders than Link grabber lists; {folder} is its name, {n} how many of its files are listed (10,000)
 #. {n} = a number (keep the braces as they are)
@@ -7202,9 +7455,17 @@
 #, machine
 	{ip} can't be reached through {adapter}: it has no address of that kind (IPv4 or IPv6)	{ip} не може да бъде достигнат през {adapter}: той няма адрес от този вид (IPv4 или IPv6)
 #. text in the Download video window
+#. in Download video's Sound list: a language's sound track that describes the picture for people who can't see it; {language} is the language's name
+#, machine
+	{language}, audio description	{language}, аудио описание
+#. text in the Download video window
 #. in the Subtitles list of Download video: {language} = a language's name; the site made these subtitles automatically (speech recognition)
 #, machine
 	{language}, automatic	{language}, автоматично генерирани
+#. text in the Download video window
+#. in Download video's Sound list and the browser's video menu: the video's own sound, the language it was made in (the others are dubbed); {language} is the language's name
+#, machine
+	{language}, original	{language}, оригинал
 #. text in a download's progress window
 #. {live} = peers connected now; {known} = peers heard of
 #, machine
@@ -7404,10 +7665,20 @@
 #, machine
 	{site} didn't give the file this time: try again in a moment	{site} не предостави файла този път: опитайте отново след малко
 #. text in the Link grabber window
+#. Link grabber, the hover tip of a Google Drive folder's status ({site}: "Google Drive"): no folder at this link, or one the signed-in account may not open
+#. {site} = a web site's name such as "example.com" (keep the braces as they are)
+#, machine
+	{site} has no such folder, or it isn't shared with you.	{site} няма такава папка или не е споделена с вас.
+#. text in the Link grabber window
 #. Link grabber, the hover tip of a Hugging Face repository's or GitHub release's status; {site} is "Hugging Face" or "GitHub"
 #. {site} = a web site's name such as "example.com" (keep the braces as they are)
 #, machine
 	{site} has no such repository, folder, release or tag, or it is private.	{site} няма такова хранилище, папка, издание или маркер, или е частно.
+#. text in the Link grabber window
+#. Link grabber, a Google Drive folder's status (the cell's hover tip): Drive ({site}: "Google Drive") answered that it gets too many requests from this computer
+#. {site} = a web site's name such as "example.com" (keep the braces as they are)
+#, machine
+	{site} is getting too many requests from this computer: try again later.	{site} получава твърде много заявки от този компютър: опитайте отново по-късно.
 #. text in the Link grabber window
 #. Link grabber, a Hugging Face repository's or GitHub release's status (the cell's hover tip): the site ({site}: "Hugging Face", "GitHub") lets only so many requests through from a computer without an account; {n} minutes to wait
 #. {site} = a web site's name such as "example.com"; {n} = a number (keep the braces as they are)
@@ -8881,6 +9152,11 @@ menu	Download &video from a page...	Изтегляне на &видео от с�
 #, machine
 menu	Download in order	Изтегляне по ред
 #. menu command in the main window
+#. View → Draw with: opens a window offering to download Mesa's software renderer (llvmpipe, keep the name), which draws MDM's windows with far less of the processor than Windows' own (WARP)
+#. the trailing ... means it opens a window: keep it
+#, machine
+menu	Download Mesa's software renderer (llvmpipe)...	Изтегляне на софтуерния рендер на Mesa (llvmpipe)...
+#. menu command in the main window
 #. View menu: submenu choosing what draws MDM's windows: OpenGL, or Direct3D, Vulkan or Metal (graphics systems)
 #, machine
 menu	Draw with	Чертаене с
@@ -9117,6 +9393,18 @@ menu	Show &drop target	Показване на &цел за плъзгане
 #. menu command in the main window
 #, machine
 menu	Show Mister Download Manager	Показване на Mister Download Manager
+#. menu command in the main window
+#. View → Draw with: a greyed note; Mesa's software renderer (llvmpipe, keep the name) failed on this computer, so Windows' own software renderer (WARP, keep the name) draws
+#, machine
+menu	Software (llvmpipe) didn't start here: WARP draws	Софтуерният визуализатор (llvmpipe) не стартира тук: използва се WARP
+#. menu command in the main window
+#. View → Draw with: a greyed note; Mesa's software renderer (llvmpipe, keep the name) is downloaded and draws the windows from MDM's next start
+#, machine
+menu	Software (llvmpipe) draws from the next start	Софтуерният визуализатор (llvmpipe) ще се използва от следващото стартиране
+#. menu command in the main window
+#. View → Draw with: a greyed note; what draws the windows: Mesa's software renderer, llvmpipe (keep the name), because no graphics card here has a driver MDM can draw with
+#, machine
+menu	Software (llvmpipe): no graphics card here has a driver for MDM	Софтуерен визуализатор (llvmpipe): тук няма графична карта с драйвер за MDM
 #. menu command in the main window
 #. & marks the keyboard shortcut letter: keep one & before a letter of the translation
 #, machine

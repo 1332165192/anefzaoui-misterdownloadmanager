@@ -193,6 +193,10 @@ fn hook_panics() {
         tracing::error!("panic: {} at {} ({})", p.message, p.location, p.thread);
         // In the file before the report reads the log's end (the log writes on its own thread).
         mdm_crash::logs::flush(LOG_FOR_A_REPORT);
+        // wgpu's own panic on a lost graphics card (#2128): a lost card, not a crash. MDM starts
+        // again as after any lost card (the second loss soon after moves it to OpenGL), and
+        // this copy ends there; any other panic goes on below.
+        crate::renderer::lost_panic(&p.message, &p.location);
         // Linux: winit's calls on an X server that went away (logout) panic on the window's
         // thread: the session's end, saved as one (MDM ends there), or, the app busy in its
         // frame, by the app's drop as the panic unwinds; not a crash.
@@ -227,6 +231,9 @@ fn stretch_begin(part: u8) {
 fn stretch_end() {
     let start = FRAME_START.swap(0, Ordering::AcqRel);
     let took = now_ms().saturating_sub(start.saturating_sub(1));
+    if start != 0 {
+        crate::diskwatch::stretch(took);
+    }
     if start != 0 && took >= SLOW_FRAME.as_millis() as u64 {
         let part = if PART.load(Ordering::Relaxed) == LOGIC {
             "logic"
@@ -467,6 +474,13 @@ pub fn frame_end() {
         }
         *last = std::mem::take(now);
     });
+}
+
+/// Whether the last frame drew a window besides the main one (a dialog, a progress window): on
+/// Android, Back then closes it rather than leaving the app.
+#[cfg_attr(not(target_os = "android"), allow(dead_code))]
+pub fn other_windows() -> bool {
+    WINDOWS.with(|w| w.borrow().1.iter().any(|id| id != "main"))
 }
 
 /// A window is drawn this frame (dialogs::dialog_window, the progress windows…).
@@ -875,10 +889,11 @@ pub fn session(language: &str, dark: bool) -> Session {
 
 /// MDM_CRASH_TEST=1 lets `/show crash-test:<what>` crash MDM on purpose (the crash reports'
 /// own end-to-end check): panic, crash (an access violation / SIGSEGV), freeze (a deadlock on
-/// the window thread), spin (the window thread busy for 12 s, then it answers again), abort.
-/// With the window hidden in the notification area first ([`testing`], app.rs), a few seconds
-/// later, in a tick of the hidden window ([`armed`], #1126): hidden-stall[:s] (the window thread
-/// waits, running nothing, 12 s or `s`), hidden-spin[:s] (it runs). minimized-stall[:s] and
+/// the window thread), spin (the window thread busy for 12 s, then it answers again), abort,
+/// wgpu-lost (wgpu's panic on a lost graphics card, #2128). With the window hidden in the
+/// notification area first ([`testing`], app.rs), a few seconds later, in a tick of the hidden
+/// window ([`armed`], #1126): hidden-stall[:s] (the window thread waits, running nothing, 12 s
+/// or `s`), hidden-spin[:s] (it runs). minimized-stall[:s] and
 /// minimized-spin[:s] do the same with the main window minimized to the taskbar instead (#1481).
 pub fn test(what: &str) {
     if !testing() {
@@ -889,6 +904,9 @@ pub fn test(what: &str) {
     let secs = secs.parse().unwrap_or(12);
     match what {
         "panic" => panic!("crash test: a panic on purpose"),
+        // wgpu's panic on a lost graphics card (#2128), in an off-screen copy drawn with the
+        // system's API: MDM starts again (renderer.rs `lost_panic`) instead of a report.
+        "wgpu-lost" => panic!("called `Result::unwrap()` on an `Err` value: Lost"),
         "crash" => {
             #[cfg(windows)]
             crate::win32::crash_now();

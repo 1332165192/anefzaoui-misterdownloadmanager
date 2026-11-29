@@ -5,8 +5,85 @@
 //!
 //! Built on this system too with the `android-core` feature, so its tests run here:
 //! `cargo test -p mdm-app --features android-core --lib android`.
+//!
+//! [`run`] is the app on Android: the desktop's start-up (lib.rs `app`) without what a phone has
+//! no use for, and eframe's window on the Android app's activity.
 
 use std::sync::{Arc, OnceLock};
+
+pub mod notices;
+
+/// What the window does, done without a window: while the activity is in the background
+/// (stopped, its window taken away), eframe runs no pass, and nothing would start a queue's next
+/// download, finish a completed one or run the Scheduler. This thread ticks the app as the
+/// desktop's headless mode does (`App::tick` in a pass of its own context), as long as there is
+/// such work, and the transfer job or service keeps the process running meanwhile.
+#[cfg(target_os = "android")]
+mod background {
+    use std::sync::atomic::{AtomicBool, Ordering};
+    use std::sync::{Condvar, Mutex, Weak};
+    use std::time::Duration;
+
+    /// Whether the activity is in front (started); false once it is stopped.
+    static VISIBLE: AtomicBool = AtomicBool::new(true);
+    static WAKE: (Mutex<()>, Condvar) = (Mutex::new(()), Condvar::new());
+
+    /// `MainActivity.onStart` (true) and `onStop` (false).
+    pub fn visible(on: bool) {
+        VISIBLE.store(on, Ordering::SeqCst);
+        WAKE.1.notify_all();
+    }
+
+    pub fn start(app: Weak<Mutex<crate::app::App>>) {
+        let spawned = std::thread::Builder::new()
+            .name("background".into())
+            .spawn(move || run(&app));
+        if let Err(e) = spawned {
+            tracing::warn!("the background runner didn't start: {e}");
+        }
+    }
+
+    fn run(app: &Weak<Mutex<crate::app::App>>) {
+        // A context of its own: the window's is left to the window's passes.
+        let ctx = egui::Context::default();
+        loop {
+            if VISIBLE.load(Ordering::SeqCst) {
+                let guard = WAKE.0.lock().unwrap_or_else(|e| e.into_inner());
+                let _ = WAKE.1.wait_timeout(guard, Duration::from_secs(5));
+                continue;
+            }
+            // The app ended (the activity destroyed): so does this.
+            let Some(app) = app.upgrade() else { return };
+            let mut app = super::lock(&app);
+            let busy = app.background_busy();
+            if busy {
+                super::take_stops(&mut app);
+                let mut out = ctx.run_pass(egui::RawInput::default(), |ctx| {
+                    app.background_tick(ctx);
+                });
+                // Nothing is drawn from this context.
+                out.textures_delta.clear();
+            }
+            super::after_tick(&mut app);
+            drop(app);
+            std::thread::sleep(if busy {
+                Duration::from_millis(500)
+            } else {
+                Duration::from_secs(2)
+            });
+        }
+    }
+}
+
+/// `MainActivity.onStart` / `onStop`: the activity in front or not (`background`).
+#[cfg(target_os = "android")]
+pub fn visible_changed(on: bool) {
+    tracing::info!(
+        "the activity is {}",
+        if on { "in front" } else { "in the background" }
+    );
+    background::visible(on);
+}
 
 /// What only the Android side can do, called from the core's threads.
 pub trait Host: Send + Sync + 'static {
@@ -25,6 +102,73 @@ pub trait Host: Send + Sync + 'static {
     fn wake_at(&self, at: Option<i64>) -> Result<(), String>;
     /// Hold the CPU and Wi-Fi awake while downloads run (`Some(why)`), or let go (None).
     fn keep_awake(&self, reason: Option<&str>) -> bool;
+    /// Send the app's activity to the background, as Home does (Back on the main screen); the
+    /// downloads go on. False when there's no activity to send.
+    fn to_back(&self) -> bool;
+    /// Hand `target` to the app Android picks for it: `kind` is `url` (a web page), `view` (a
+    /// file, opened by the app set for its type), `chooser` (a file, the system's choice of apps:
+    /// Open with) or `folder` (the system's Downloads, as Android has no folder view to give).
+    fn open(&self, kind: &str, target: &str) -> Result<(), String>;
+    /// The downloads' notification (while the downloads keep the phone awake): `line` says how
+    /// they go ("2 downloading, 1.25 MB/sec"), and `stop` is its Stop All button's label.
+    fn status(&self, line: &str, stop: &str);
+    /// The clipboard (Android's, only while the app is in front): `op` is `get` (its text, None
+    /// when it holds none), `set` (`text` on it) or `changes` (a number that changes whenever a
+    /// new clip is copied, so the watch for copied links reads it only then).
+    fn clipboard(&self, op: &str, text: Option<&str>) -> Result<Option<String>, String>;
+    /// Android's picker, waiting for the person: `kind` is `folder` (its path on the shared
+    /// storage) or `file` (a copy in the app's cache MDM can read); `dir`, where to start. None:
+    /// cancelled, or a place MDM can't use.
+    fn pick(&self, kind: &str, dir: Option<&str>) -> Option<String>;
+    /// The downloads' own notifications: `json` holds each running one (its name, how far, its
+    /// figures) and those just completed, with the words their notifications need
+    /// ([`notices::notices_json`]).
+    fn downloads(&self, json: &str);
+}
+
+/// The clipboard's text ([`Host::clipboard`]), as lib.rs `clipboard_text` reads it elsewhere.
+#[cfg_attr(not(target_os = "android"), allow(dead_code))]
+pub fn clipboard_read() -> crate::clipboard::Read {
+    match host().map(|h| h.clipboard("get", None)) {
+        Some(Ok(Some(text))) => crate::clipboard::Read::Text(text),
+        Some(Ok(None)) => crate::clipboard::Read::NoText,
+        Some(Err(e)) => {
+            tracing::debug!("clipboard: not read now ({e})");
+            crate::clipboard::Read::Failed
+        }
+        None => crate::clipboard::Read::NoText,
+    }
+}
+
+/// `text` on the clipboard; whether it took it.
+#[cfg_attr(not(target_os = "android"), allow(dead_code))]
+pub fn clipboard_write(text: &str) -> bool {
+    host().is_some_and(|h| h.clipboard("set", Some(text)).is_ok())
+}
+
+/// A number that changes with each new clip ([`Host::clipboard`]'s `changes`), for the watch.
+#[cfg_attr(not(target_os = "android"), allow(dead_code))]
+pub fn clipboard_changes() -> Option<u64> {
+    host()?
+        .clipboard("changes", None)
+        .ok()
+        .flatten()
+        .and_then(|n| n.parse().ok())
+}
+
+/// [`Host::open`]: a page, a file or a folder handed to Android's apps (`launch::open`, Open and
+/// Open with, Open folder).
+#[cfg_attr(not(target_os = "android"), allow(dead_code))]
+pub fn open_with_system(kind: &str, target: &str) -> Result<(), String> {
+    host()
+        .ok_or_else(|| "no Android host".to_owned())?
+        .open(kind, target)
+}
+
+/// Back on the main screen: the app goes to the background ([`Host::to_back`]).
+#[cfg_attr(not(target_os = "android"), allow(dead_code))]
+fn to_back() -> bool {
+    host().is_some_and(|h| h.to_back())
 }
 
 static HOST: OnceLock<Arc<dyn Host>> = OnceLock::new();
@@ -37,6 +181,740 @@ pub fn set_host(host: Arc<dyn Host>) -> bool {
 
 fn host() -> Option<&'static Arc<dyn Host>> {
     HOST.get()
+}
+
+/// The app on Android, until its activity ends: `crates/android`'s `android_main` calls it once
+/// the data folder is set (`mdm_ipc::set_data_dir`) and the [`Host`] given. As the desktop's
+/// start-up (lib.rs `app`), without the crash monitor's process (Android starts no second copy of
+/// the app), the command line, the hand-over to a running copy (one process holds the activity)
+/// and the notification-area icon.
+#[cfg(target_os = "android")]
+pub fn run(
+    android_app: egui_winit::winit::platform::android::activity::AndroidApp,
+) -> eframe::Result {
+    let no_start = |why: &str| eframe::Error::AppCreation(why.to_owned().into());
+    let data = mdm_ipc::data_dir().ok_or_else(|| no_start("no data folder"))?;
+    std::fs::create_dir_all(&data).map_err(|e| no_start(&e.to_string()))?;
+    let _ = mdm_ipc::private_dir(&data);
+    // Panics in crash.log, as on the desktop (and on to the default hook: logcat).
+    let default_hook = std::panic::take_hook();
+    let at = data.clone();
+    std::panic::set_hook(Box::new(move |info| {
+        let bt = std::backtrace::Backtrace::force_capture();
+        let _ = std::fs::write(at.join("crash.log"), format!("{info}\n\n{bt}"));
+        default_hook(info);
+    }));
+    // Android may start the activity again in the same process (opened again after Back, or
+    // after the system destroyed it): this run waits for the last one to have ended (its
+    // activity's destruction ends it, [`activity_ending`]) and saved the list.
+    static ONE_RUN: std::sync::Mutex<()> = std::sync::Mutex::new(());
+    let _one = ONE_RUN
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    ENDING.store(false, std::sync::atomic::Ordering::SeqCst);
+    let Some(_instance) = mdm_ipc::instance_lock() else {
+        return Err(no_start("the data folder is in use"));
+    };
+    crate::clock::start();
+    crate::theme::prepare_fonts();
+    let (tx, commands) = std::sync::mpsc::channel();
+    let window: Arc<OnceLock<egui::Context>> = Default::default();
+    let wake = window.clone();
+    let wake: Arc<dyn Fn() + Send + Sync> = Arc::new(move || {
+        if let Some(ctx) = wake.get() {
+            ctx.request_repaint_of(egui::ViewportId::ROOT);
+        }
+    });
+    let sink = mdm_ipc::Sink::new(tx.clone(), wake.clone());
+    // The file and folder pickers ("..." buttons): Android's, through the Host.
+    let _ = rfd::set_picker(Box::new(|kind, dir| {
+        let kind = match kind {
+            rfd::Pick::Folder => "folder",
+            rfd::Pick::File => "file",
+        };
+        let dir = dir.map(|d| d.to_string_lossy().into_owned());
+        host()?
+            .pick(kind, dir.as_deref())
+            .map(std::path::PathBuf::from)
+    }));
+    // Links other apps hand over (Share, a link opened with MDM) reach the app from here on,
+    // those that came before it started first.
+    links_channel(Some((tx.clone(), wake.clone())));
+    // An edition that doesn't update its helpers from outside its store (edition.rs): the
+    // helpers stay as the APK ships them.
+    if !crate::edition::SELF_UPDATE {
+        mdm_tools::freeze_helpers();
+    }
+    // The notifications, told from a thread of their own: the window draws no frames while the
+    // app is in the background (`notices`).
+    notices::start(Arc::new(HostTeller));
+    let _ = mdm_ipc::serve(tx, move || wake());
+    let rt = tokio::runtime::Runtime::new().map_err(|e| no_start(&e.to_string()))?;
+    let handle = rt.handle().clone();
+    let mut loaded = crate::store::load();
+    // A phone's first start: the list's rows show each download's progress, and the system's
+    // notification its end; the desktop's progress and "Download complete" windows, which would
+    // cover the whole screen there, open only when asked for (Options can have them back).
+    if loaded.items.is_empty() && !loaded.settings.language_asked {
+        loaded.settings.show_progress = false;
+        loaded.settings.show_complete = false;
+    }
+    let z = crate::scale::startup(loaded.settings.interface_size);
+    mdm_crash::logs::init(&data, mdm_crash::logs::APP);
+    tracing::info!(
+        "Mister Download Manager {} ({}) starting on Android",
+        crate::help::VERSION,
+        crate::help::COMMIT
+    );
+    crate::theme::init_smooth_text(loaded.settings.smooth_text);
+    crate::theme::set_ui_font(loaded.settings.interface_font.clone(), false, false);
+    crate::theme::init_text_size(loaded.settings.interface_text_size);
+    let _ = loaded.settings.for_disk();
+    let _ = ACTIVITY.set(android_app.clone());
+    let options = eframe::NativeOptions {
+        android_app: Some(android_app),
+        viewport: crate::window_builder().with_title(crate::MAIN_TITLE),
+        ..Default::default()
+    };
+    let result = eframe::run_native(
+        crate::APP_ID,
+        options,
+        Box::new(move |cc| {
+            crate::scale::start(&cc.egui_ctx, z);
+            let _ = window.set(cc.egui_ctx.clone());
+            crate::clipboard::wake(&cc.egui_ctx);
+            let _ = CONTEXT.set(cc.egui_ctx.clone());
+            let app = Arc::new(std::sync::Mutex::new(crate::app::App::new(
+                &cc.egui_ctx,
+                handle,
+                commands,
+                sink,
+                loaded,
+                crate::Start::Shown,
+            )));
+            // What the window does without a window: the queues, a download's end, the
+            // Scheduler, while the app is in the background (`background`).
+            background::start(Arc::downgrade(&app));
+            Ok(Box::new(OnAndroid {
+                app,
+                typed: String::new(),
+                typing: false,
+                interrupted: take_interrupted(),
+                applied: 1.0,
+            }))
+        }),
+    );
+    links_channel(None);
+    tracing::info!("the activity ended");
+    mdm_crash::logs::flush(std::time::Duration::from_secs(2));
+    result
+}
+
+/// The app's window, for what reaches it from Java between frames ([`back_pressed`]).
+#[cfg(target_os = "android")]
+static CONTEXT: OnceLock<egui::Context> = OnceLock::new();
+
+/// Back gestures and Back presses Java has seen since the last frame ([`back_pressed`]).
+#[cfg(target_os = "android")]
+static BACKS: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
+
+/// The downloads that were running when the app ended, saved beside the list (`resume.json`):
+/// Android ends the app itself (the activity closed, the app swiped away, the process killed),
+/// and what was downloading goes on at the next start ([`take_interrupted`]).
+#[cfg(target_os = "android")]
+pub fn note_interrupted(ids: &[u64]) {
+    if ids.is_empty() {
+        return;
+    }
+    let Some(path) = mdm_ipc::data_dir().map(|d| d.join("resume.json")) else {
+        return;
+    };
+    let mut all = read_interrupted(&path);
+    for id in ids {
+        if !all.contains(id) {
+            all.push(*id);
+        }
+    }
+    if let Ok(text) = serde_json::to_string(&all)
+        && let Err(e) = std::fs::write(&path, text)
+    {
+        tracing::warn!("{}: {e}", path.display());
+    }
+}
+
+#[cfg(target_os = "android")]
+fn read_interrupted(path: &std::path::Path) -> Vec<u64> {
+    std::fs::read_to_string(path)
+        .ok()
+        .and_then(|t| serde_json::from_str(&t).ok())
+        .unwrap_or_default()
+}
+
+/// [`note_interrupted`]'s downloads, once: the file goes.
+#[cfg(target_os = "android")]
+fn take_interrupted() -> Vec<u64> {
+    let Some(path) = mdm_ipc::data_dir().map(|d| d.join("resume.json")) else {
+        return Vec::new();
+    };
+    let ids = read_interrupted(&path);
+    let _ = std::fs::remove_file(&path);
+    ids
+}
+
+/// The display's density (Android's `DisplayMetrics.density`: 1 at 160 dpi) and the user's font
+/// scale (`Configuration.fontScale`), as `MainActivity` last gave them; (0, 1) before it has.
+static DISPLAY: std::sync::Mutex<(f32, f32)> = std::sync::Mutex::new((0.0, 1.0));
+
+/// The display's factor in the window's zoom now ([`OnAndroid::follow_display`]), as bits.
+static DEVICE_ZOOM: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0x3f80_0000);
+
+/// `MainActivity`: the display's density and the user's font scale, at the start and at each
+/// configuration change (the screen turned, another display, the system's font size).
+pub fn display_changed(density: f32, font_scale: f32) {
+    *DISPLAY.lock().unwrap_or_else(|e| e.into_inner()) = (density, font_scale);
+    CONFIG_GENERATION.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+    #[cfg(target_os = "android")]
+    if let Some(ctx) = CONTEXT.get() {
+        ctx.request_repaint();
+    }
+}
+
+/// How many configuration changes [`display_changed`] has seen: the theme looks at the phone's
+/// light or dark setting again when it moves (`theme::system_changed`).
+static CONFIG_GENERATION: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+
+#[cfg_attr(not(target_os = "android"), allow(dead_code))]
+pub fn config_generation() -> u64 {
+    CONFIG_GENERATION.load(std::sync::atomic::Ordering::Relaxed)
+}
+
+/// Whether the phone shows its dark theme (Android's night mode), as the activity's
+/// configuration says; None before the activity runs, or where nothing says.
+#[cfg_attr(not(target_os = "android"), allow(dead_code))]
+pub fn system_dark() -> Option<bool> {
+    #[cfg(target_os = "android")]
+    {
+        use egui_winit::winit::platform::android::activity::ndk::configuration::{
+            Configuration, UiModeNight,
+        };
+        // Read afresh from the app's resources: the activity's copy wasn't updated when the
+        // phone's dark theme was switched while the app ran (the emulator's screenshots).
+        let config = Configuration::from_asset_manager(&ACTIVITY.get()?.asset_manager());
+        match config.ui_mode_night() {
+            UiModeNight::Yes => Some(true),
+            UiModeNight::No => Some(false),
+            _ => None,
+        }
+    }
+    #[cfg(not(target_os = "android"))]
+    None
+}
+
+fn display() -> (f32, f32) {
+    *DISPLAY.lock().unwrap_or_else(|e| e.into_inner())
+}
+
+/// The display's factor in the window's zoom ([`OnAndroid::follow_display`]): 1 until it is
+/// known. `crate::scale` keeps it under the interface size the settings give.
+pub fn applied_device_zoom() -> f32 {
+    f32::from_bits(DEVICE_ZOOM.load(std::sync::atomic::Ordering::Relaxed))
+}
+
+/// The zoom that makes egui draw at the display's own density (`density`, Android's: 1 at 160
+/// dpi) where winit's scale (`native`) is another, times the user's font scale (Android's
+/// accessibility font size, 0.85 to 2). 1 while the density isn't known.
+pub fn device_zoom(density: f32, font_scale: f32, native: f32) -> f32 {
+    if !(density > 0.0 && native > 0.0 && density.is_finite() && native.is_finite()) {
+        return 1.0;
+    }
+    let font = if font_scale.is_finite() {
+        font_scale.clamp(0.85, 2.0)
+    } else {
+        1.0
+    };
+    density / native * font
+}
+
+/// Where links other apps hand over go ([`links_given`]): the app's command channel and what
+/// wakes it, while the app runs; the links that came while it didn't.
+type LinkChannel = (
+    std::sync::mpsc::Sender<mdm_ipc::Incoming>,
+    Arc<dyn Fn() + Send + Sync>,
+);
+static LINKS: std::sync::Mutex<(Vec<mdm_ipc::Command>, Option<LinkChannel>)> =
+    std::sync::Mutex::new((Vec::new(), None));
+
+/// The app's command channel for handed-over links (None when the app ends); the links that
+/// waited for it go now.
+#[cfg_attr(not(target_os = "android"), allow(dead_code))]
+fn links_channel(channel: Option<LinkChannel>) {
+    let mut links = LINKS.lock().unwrap_or_else(|e| e.into_inner());
+    links.1 = channel;
+    let waiting = std::mem::take(&mut links.0);
+    drop(links);
+    for cmd in waiting {
+        hand(cmd);
+    }
+}
+
+/// Text another app handed MDM (`MainActivity`: Share, or a link opened with MDM): each link in
+/// it goes to the app as the desktop's command line gives one (Download File Info opens for it).
+/// Before the app runs, they wait for it.
+pub fn links_given(text: &str) {
+    for url in links_in(text) {
+        hand_link(url);
+    }
+}
+
+/// A file another app handed MDM (`MainActivity`: a `.torrent` opened or shared), copied into
+/// the app's cache: Add torrent opens for it, as for one given on the desktop's command line.
+pub fn file_given(path: &str) {
+    hand_link(path.to_owned());
+}
+
+/// The emulator's smoke test (android/README.md): `url` downloaded at once, with no Download File
+/// Info, as the desktop's `/n` does. `MainActivity` takes it only in a debug build.
+/// `show:<window>` instead opens that window, as the desktop's `/show <window>` does (the
+/// emulator's screenshots of each screen, tools/shots/android.sh).
+pub fn test_download(url: &str) {
+    if let Some(window) = url.strip_prefix("show:") {
+        hand(mdm_ipc::Command {
+            show: Some(window.to_owned()),
+            ..Default::default()
+        });
+        return;
+    }
+    hand(mdm_ipc::Command {
+        url: Some(url.to_owned()),
+        silent: true,
+        ..Default::default()
+    });
+}
+
+/// The emulator's queue test (android/README.md): each address (by whitespace) added to the main
+/// queue as Download Later adds one, then the queue started. `MainActivity` takes it only in a
+/// debug build.
+pub fn test_queue(urls: &str) {
+    for url in urls.split_whitespace() {
+        hand(mdm_ipc::Command {
+            url: Some(url.to_owned()),
+            later: true,
+            ..Default::default()
+        });
+    }
+    hand(mdm_ipc::Command {
+        start_queue: true,
+        ..Default::default()
+    });
+}
+
+fn hand_link(url: String) {
+    hand(mdm_ipc::Command {
+        url: Some(url),
+        ..Default::default()
+    });
+}
+
+/// `cmd` to the app, or kept for it until it runs.
+fn hand(cmd: mdm_ipc::Command) {
+    // The one gate every link Android hands over passes (Share, a link opened with MDM, a
+    // browser's download, a `.torrent`, the test extras): an address this edition doesn't
+    // download from (edition.rs) is said and goes no further. The app's own entries (a typed
+    // or pasted address, the clipboard, a video page, a download's start) ask edition.rs too.
+    if let Some(why) = cmd.url.as_deref().and_then(crate::edition::refused) {
+        tracing::info!("an address this edition doesn't download from, not added");
+        crate::dialogs::tell("Mister Download Manager", why);
+        #[cfg(target_os = "android")]
+        if let Some(ctx) = CONTEXT.get() {
+            ctx.request_repaint();
+        }
+        return;
+    }
+    let mut links = LINKS.lock().unwrap_or_else(|e| e.into_inner());
+    let unsent = match links.1.as_ref() {
+        Some((tx, wake)) => match tx.send(mdm_ipc::Incoming { cmd, reply: None }) {
+            Ok(()) => {
+                wake();
+                None
+            }
+            Err(std::sync::mpsc::SendError(back)) => Some(back.cmd),
+        },
+        None => Some(cmd),
+    };
+    if let Some(cmd) = unsent {
+        links.0.push(cmd);
+    }
+}
+
+/// The links in `text`, as a page's shared text has them ("Look at this: https://…"): web, FTP
+/// and magnet addresses, in order, without the punctuation a sentence puts after them.
+pub fn links_in(text: &str) -> Vec<String> {
+    const SCHEMES: [&str; 4] = ["http://", "https://", "ftp://", "magnet:?"];
+    let mut out: Vec<String> = Vec::new();
+    for word in text.split_whitespace() {
+        let word = word.trim_start_matches(['(', '<', '"', '\'']);
+        let lower = word.to_ascii_lowercase();
+        if !SCHEMES.iter().any(|s| lower.starts_with(s)) {
+            continue;
+        }
+        let link = word.trim_end_matches(['.', ',', ';', ':', '!', '?', ')', '>', '"', '\'']);
+        if link.len() > 9 && !out.iter().any(|l| l == link) {
+            out.push(link.to_owned());
+        }
+    }
+    out
+}
+
+/// The soft keyboard's action key (Done, Go) since the last frame ([`editor_action`]).
+#[cfg(target_os = "android")]
+static ENTERS: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
+
+/// The soft keyboard's action key (its Done or Go, where a keyboard shows Enter): the next frame
+/// gets it as Enter, which the text box answers as on the desktop (Add URL's OK).
+#[cfg(target_os = "android")]
+pub fn editor_action() {
+    ENTERS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+    if let Some(ctx) = CONTEXT.get() {
+        ctx.request_repaint();
+    }
+}
+
+/// Whether Back has something to close: a window besides the main one, the drawer or a menu
+/// sheet, as of the last frame. Without one, the activity goes to the background as Home sends
+/// it (`MainActivity`'s back callback), the downloads going on.
+#[cfg(target_os = "android")]
+static BACK_CLOSES: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// Back, as the system's back gesture or button (the activity's back dispatcher, which Android
+/// 13 and later use instead of a key): the next frame gets it as Esc ([`OnAndroid`]).
+#[cfg(target_os = "android")]
+pub fn back_pressed() {
+    BACKS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+    if let Some(ctx) = CONTEXT.get() {
+        ctx.request_repaint();
+    }
+}
+
+/// The activity is being destroyed ([`activity_ending`]): the app closes as Exit closes it.
+#[cfg(target_os = "android")]
+static ENDING: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// The activity is being destroyed (the user closed it, or the system reclaims it): Android waits
+/// for the app's thread to end before it goes on, so the app closes now, saving the list and
+/// stopping its downloads where they are as Exit does. Called before the activity's own
+/// destruction, which waits.
+#[cfg(target_os = "android")]
+pub fn activity_ending() {
+    ENDING.store(true, std::sync::atomic::Ordering::SeqCst);
+    if let Some(ctx) = CONTEXT.get() {
+        ctx.request_repaint();
+    }
+}
+
+/// The app as eframe runs it on Android: Back is Esc, which closes the window in front as on the
+/// desktop. A key's Back (a keyboard's, an emulator's KEYCODE_BACK) comes to the window as
+/// winit's BrowserBack; the gesture's through [`back_pressed`].
+#[cfg(target_os = "android")]
+struct OnAndroid {
+    /// Shared with the background runner, which ticks it while the activity has no window
+    /// (`background`); the window's passes and its ticks take turns.
+    app: Arc<std::sync::Mutex<crate::app::App>>,
+    /// The soft keyboard's text as last seen ([`typed_events`]).
+    typed: String,
+    /// Whether a text box had the keys at the last frame (the keyboard shown for it).
+    typing: bool,
+    /// The downloads running when the app last ended, to resume ([`take_interrupted`]).
+    interrupted: Vec<u64>,
+    /// The display's factor in the window's zoom now ([`device_zoom`]).
+    applied: f32,
+}
+
+/// The app, waited for if the background runner is ticking it.
+#[cfg(target_os = "android")]
+fn lock(app: &std::sync::Mutex<crate::app::App>) -> std::sync::MutexGuard<'_, crate::app::App> {
+    app.lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
+}
+
+/// After the window's tick or the background runner's: the notifications' stops taken as the
+/// user's, and the running downloads listed for the notifications' thread when they changed.
+#[cfg(target_os = "android")]
+fn after_tick(app: &mut crate::app::App) {
+    static WATCHED: std::sync::Mutex<Vec<(u64, usize)>> = std::sync::Mutex::new(Vec::new());
+    let running = app.running_jobs();
+    let mut watched = WATCHED.lock().unwrap_or_else(|e| e.into_inner());
+    if running != *watched {
+        notices::publish(app.watch_list());
+        *watched = running;
+    }
+    // While a queue has downloads to start, the service stays between two of them.
+    notices::set_busy(app.background_busy());
+}
+
+/// The notifications' Stop and Stop All (their downloads stopped already, perhaps in the
+/// background): the user's own stops, so no queue starts them again.
+#[cfg(target_os = "android")]
+fn take_stops(app: &mut crate::app::App) {
+    let (all, ids) = notices::take_stops();
+    if all {
+        tracing::info!("the notification's Stop All");
+        app.stop_all();
+    }
+    for id in ids {
+        tracing::info!("the notification's Stop for download {id}");
+        app.stop_by_hand(id);
+    }
+}
+
+/// The activity, for its soft keyboard's text (GameActivity's text input state).
+#[cfg(target_os = "android")]
+static ACTIVITY: OnceLock<egui_winit::winit::platform::android::activity::AndroidApp> =
+    OnceLock::new();
+
+#[cfg(target_os = "android")]
+impl eframe::App for OnAndroid {
+    fn logic(&mut self, ctx: &egui::Context, frame: &mut eframe::Frame) {
+        self.follow_display(ctx);
+        let app = self.app.clone();
+        let mut app = lock(&app);
+        take_stops(&mut app);
+        eframe::App::logic(&mut *app, ctx, frame);
+        // What was downloading when the app last ended goes on.
+        if !self.interrupted.is_empty() {
+            let ids = std::mem::take(&mut self.interrupted);
+            app.resume_interrupted(&ids);
+        }
+        after_tick(&mut app);
+        drop(app);
+        // The activity's window is gone and no frame is drawn: eframe's logic-only pass gets
+        // here, and the closed window ends `run`.
+        if ENDING.load(std::sync::atomic::Ordering::SeqCst) {
+            tracing::info!("the activity is being destroyed: closing");
+            ctx.send_viewport_cmd(egui::ViewportCommand::Close);
+        }
+    }
+
+    fn ui(&mut self, ui: &mut egui::Ui, frame: &mut eframe::Frame) {
+        let app = self.app.clone();
+        let mut app = lock(&app);
+        eframe::App::ui(&mut *app, ui, frame);
+        let closes = crate::crash::other_windows() || app.phone_overlay(ui.ctx());
+        BACK_CLOSES.store(closes, std::sync::atomic::Ordering::Relaxed);
+    }
+
+    fn raw_input_hook(&mut self, ctx: &egui::Context, raw: &mut egui::RawInput) {
+        self.typed_events(ctx, raw);
+        // Back: a key's (BrowserBack) and the gesture's ([`back_pressed`]).
+        let mut backs = BACKS.swap(0, std::sync::atomic::Ordering::Relaxed);
+        raw.events.retain(|e| match e {
+            egui::Event::Key {
+                key: egui::Key::BrowserBack,
+                pressed,
+                ..
+            } => {
+                backs += u32::from(*pressed);
+                false
+            }
+            _ => true,
+        });
+        // Nothing for Back to close: the app goes to the background, as Android's apps do.
+        if backs > 0 && !BACK_CLOSES.load(std::sync::atomic::Ordering::Relaxed) && to_back() {
+            backs = 0;
+        }
+        let enters = ENTERS.swap(0, std::sync::atomic::Ordering::Relaxed);
+        for pressed in (0..enters).flat_map(|_| [true, false]) {
+            raw.events.push(egui::Event::Key {
+                key: egui::Key::Enter,
+                physical_key: None,
+                pressed,
+                repeat: false,
+                modifiers: egui::Modifiers::NONE,
+            });
+        }
+        // Else Back is Esc, which closes the window, the drawer or the menu in front.
+        for pressed in (0..backs).flat_map(|_| [true, false]) {
+            raw.events.push(egui::Event::Key {
+                key: egui::Key::Escape,
+                physical_key: None,
+                pressed,
+                repeat: false,
+                modifiers: egui::Modifiers::NONE,
+            });
+        }
+    }
+}
+
+#[cfg(target_os = "android")]
+impl OnAndroid {
+    /// The display's density and the user's font scale (Android's, [`display_changed`]) in the
+    /// window's zoom, followed as they change (another density when the screen changes, the
+    /// font size in the system's settings): winit's scale is the configuration's density, and
+    /// the zoom makes up the difference to the display's own and adds the font scale. The
+    /// interface size MDM's settings give stays on top ([`crate::scale::device`]).
+    fn follow_display(&mut self, ctx: &egui::Context) {
+        let native = ctx
+            .input(|i| i.viewport().native_pixels_per_point)
+            .unwrap_or(1.0);
+        let (density, font_scale) = display();
+        let want = device_zoom(density, font_scale, native);
+        if (want - self.applied).abs() < 0.001 {
+            return;
+        }
+        tracing::info!(
+            "display: density {density}, font scale {font_scale}, winit's scale {native}: zoom x{want}"
+        );
+        ctx.set_zoom_factor(ctx.zoom_factor() / self.applied * want);
+        self.applied = want;
+        DEVICE_ZOOM.store(want.to_bits(), std::sync::atomic::Ordering::Relaxed);
+    }
+
+    /// The soft keyboard's typing. GameActivity hands the keyboard's text to the app as a text
+    /// input state (the whole text being edited), which winit doesn't pass on: the change since
+    /// the last frame becomes egui's events (Backspaces for what went, then the text that came),
+    /// for the text box that has the keys. Without one, the state starts again empty.
+    fn typed_events(&mut self, ctx: &egui::Context, raw: &mut egui::RawInput) {
+        use egui_winit::winit::platform::android::activity::input::{TextInputState, TextSpan};
+        let Some(activity) = ACTIVITY.get() else {
+            return;
+        };
+        if !ctx.egui_wants_keyboard_input() {
+            // No text box has the keys any more (its dialog closed): the keyboard goes.
+            if std::mem::take(&mut self.typing) {
+                activity.hide_soft_input(false);
+            }
+            if !self.typed.is_empty() {
+                self.typed.clear();
+                activity.set_text_input_state(TextInputState {
+                    text: String::new(),
+                    selection: TextSpan { start: 0, end: 0 },
+                    compose_region: None,
+                });
+            }
+            return;
+        }
+        self.typing = true;
+        let now = activity.text_input_state().text;
+        if now == self.typed {
+            return;
+        }
+        let (gone, came) = typed_change(&self.typed, &now);
+        for pressed in (0..gone).flat_map(|_| [true, false]) {
+            raw.events.push(egui::Event::Key {
+                key: egui::Key::Backspace,
+                physical_key: None,
+                pressed,
+                repeat: false,
+                modifiers: egui::Modifiers::NONE,
+            });
+        }
+        // A line break is the keyboard's Enter (its action key, or Enter typed): a key press,
+        // which a one-line text box answers (Add URL's OK), not text.
+        for (k, part) in came.split('\n').enumerate() {
+            if k > 0 {
+                for pressed in [true, false] {
+                    raw.events.push(egui::Event::Key {
+                        key: egui::Key::Enter,
+                        physical_key: None,
+                        pressed,
+                        repeat: false,
+                        modifiers: egui::Modifiers::NONE,
+                    });
+                }
+            }
+            if !part.is_empty() {
+                raw.events.push(egui::Event::Text(part.to_owned()));
+            }
+        }
+        self.typed = now;
+    }
+}
+
+/// What changed from `old` to `new` (a soft keyboard's text, [`OnAndroid::typed_events`]): how
+/// many characters went from the end of what they share, and what came after it.
+pub fn typed_change(old: &str, new: &str) -> (usize, String) {
+    let shared = old
+        .char_indices()
+        .zip(new.chars())
+        .take_while(|((_, a), b)| a == b)
+        .last()
+        .map_or(0, |((i, a), _)| i + a.len_utf8());
+    (old[shared..].chars().count(), new[shared..].to_owned())
+}
+
+/// One of Android's font families (/system/etc/fonts.xml): its name (`sans-serif`…) or the
+/// languages it is for (`und-Arab`, `zh-Hans`, `ja`…), and its regular font's file.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct FontFamily {
+    pub name: Option<String>,
+    pub langs: Vec<String>,
+    pub file: std::path::PathBuf,
+}
+
+/// Android's font families, in the order the system falls back through them (fonts.xml's own),
+/// read once. Empty where there is no fonts.xml (the tests' Linux).
+pub fn font_families() -> &'static [FontFamily] {
+    static FAMILIES: OnceLock<Vec<FontFamily>> = OnceLock::new();
+    FAMILIES.get_or_init(|| {
+        let xml = std::fs::read_to_string("/system/etc/fonts.xml").unwrap_or_default();
+        parse_fonts_xml(&xml, std::path::Path::new("/system/fonts"))
+    })
+}
+
+/// fonts.xml's families: each one's regular upright font (weight 400, else its first), in
+/// `dir`. A family whose file isn't named is left out.
+pub fn parse_fonts_xml(xml: &str, dir: &std::path::Path) -> Vec<FontFamily> {
+    let Ok(doc) = roxmltree::Document::parse(xml) else {
+        return Vec::new();
+    };
+    doc.root_element()
+        .children()
+        .filter(|n| n.has_tag_name("family"))
+        .filter_map(|family| {
+            let fonts: Vec<_> = family
+                .children()
+                .filter(|n| n.has_tag_name("font") && n.attribute("style") != Some("italic"))
+                .collect();
+            let font = fonts
+                .iter()
+                .find(|f| f.attribute("weight").is_none_or(|w| w == "400"))
+                .or(fonts.first())?;
+            // The file is the font element's own text (an <axis> may follow it).
+            let file = font
+                .children()
+                .filter(|n| n.is_text())
+                .filter_map(|n| n.text())
+                .map(str::trim)
+                .find(|t| !t.is_empty())?;
+            Some(FontFamily {
+                name: family.attribute("name").map(str::to_owned),
+                langs: family
+                    .attribute("lang")
+                    .unwrap_or_default()
+                    .split_whitespace()
+                    .map(str::to_owned)
+                    .collect(),
+                file: dir.join(file),
+            })
+        })
+        .collect()
+}
+
+static DOWNLOADS: OnceLock<std::path::PathBuf> = OnceLock::new();
+
+/// Where downloads go unless Options says otherwise: the phone's Download folder, MDM's own
+/// folder in it (given by `crates/android` at the start). Made if it isn't there: it is MDM's,
+/// and the first download shouldn't ask to create it (Download File Info asks for a folder
+/// the user typed).
+pub fn set_downloads_dir(dir: std::path::PathBuf) {
+    if let Err(e) = std::fs::create_dir_all(&dir) {
+        tracing::warn!("the downloads folder {}: {e}", dir.display());
+    }
+    let _ = DOWNLOADS.set(dir);
+}
+
+/// [`set_downloads_dir`]'s folder (the desktop's Downloads has no counterpart here).
+pub fn downloads_dir() -> Option<std::path::PathBuf> {
+    DOWNLOADS.get().cloned()
 }
 
 /// The default browser, for the User-Agent of links added by hand: none known here.
@@ -73,9 +951,33 @@ pub fn wake_support() -> crate::wake::Support {
     }
 }
 
-/// A wake lock and a Wi-Fi lock while downloads run (the host's).
+/// A wake lock and a Wi-Fi lock while downloads run (the host's), and with them the service
+/// that keeps the app running in the background.
 pub fn keep_awake(reason: Option<&str>) -> bool {
+    notices::note_reason(reason);
     host().is_some_and(|h| h.keep_awake(reason))
+}
+
+/// The notifications' thread tells the [`Host`] ([`notices::Teller`]).
+#[cfg_attr(not(target_os = "android"), allow(dead_code))]
+struct HostTeller;
+
+impl notices::Teller for HostTeller {
+    fn status(&self, line: &str, stop: &str) {
+        if let Some(h) = host() {
+            h.status(line, stop);
+        }
+    }
+    fn downloads(&self, json: &str) {
+        if let Some(h) = host() {
+            h.downloads(json);
+        }
+    }
+    fn awake(&self, reason: Option<&str>) {
+        if let Some(h) = host() {
+            h.keep_awake(reason);
+        }
+    }
 }
 
 fn keychain(
@@ -139,6 +1041,8 @@ mod tests {
         keys: Mutex<BTreeMap<(String, String), String>>,
         alarm: Mutex<Option<i64>>,
         awake: Mutex<Option<String>>,
+        opened: Mutex<Vec<String>>,
+        clip: Mutex<(Option<String>, u64)>,
     }
 
     impl Host for Fake {
@@ -176,6 +1080,41 @@ mod tests {
             *self.awake.lock().unwrap() = reason.map(str::to_owned);
             true
         }
+        fn to_back(&self) -> bool {
+            true
+        }
+        fn downloads(&self, json: &str) {
+            self.opened
+                .lock()
+                .unwrap()
+                .push(format!("downloads {json}"));
+        }
+        fn pick(&self, kind: &str, _dir: Option<&str>) -> Option<String> {
+            Some(format!("/picked/{kind}"))
+        }
+        fn clipboard(&self, op: &str, text: Option<&str>) -> Result<Option<String>, String> {
+            let mut clip = self.clip.lock().unwrap();
+            match op {
+                "get" => Ok(clip.0.clone()),
+                "set" => {
+                    clip.0 = text.map(str::to_owned);
+                    clip.1 += 1;
+                    Ok(None)
+                }
+                "changes" => Ok(Some(clip.1.to_string())),
+                _ => Err(format!("unknown op {op}")),
+            }
+        }
+        fn status(&self, line: &str, stop: &str) {
+            self.opened
+                .lock()
+                .unwrap()
+                .push(format!("status {line} / {stop}"));
+        }
+        fn open(&self, kind: &str, target: &str) -> Result<(), String> {
+            self.opened.lock().unwrap().push(format!("{kind} {target}"));
+            Ok(())
+        }
     }
 
     /// One test for the whole module: the host is given once per process.
@@ -185,6 +1124,8 @@ mod tests {
         assert!(wake_at(Some(1)).is_err());
         assert_eq!(wake_support(), crate::wake::Support::NoAlarm);
         assert!(!keep_awake(Some("downloads")));
+        assert!(!to_back(), "no activity to send back yet");
+        assert!(open_with_system("view", "/sdcard/Download/a.bin").is_err());
 
         let fake = Arc::new(Fake::default());
         assert!(set_host(fake.clone()));
@@ -212,7 +1153,114 @@ mod tests {
         assert_eq!(fake.awake.lock().unwrap().as_deref(), Some("downloads"));
         assert!(keep_awake(None));
         assert_eq!(*fake.awake.lock().unwrap(), None);
+        assert!(to_back());
+        assert_eq!(clipboard_read(), crate::clipboard::Read::NoText);
+        let before = clipboard_changes();
+        assert!(clipboard_write("https://example.com/a.zip"));
+        assert_ne!(clipboard_changes(), before);
+        assert_eq!(
+            clipboard_read(),
+            crate::clipboard::Read::Text("https://example.com/a.zip".into())
+        );
+        open_with_system("chooser", "/sdcard/Download/a.bin").unwrap();
+        assert_eq!(
+            *fake.opened.lock().unwrap(),
+            ["chooser /sdcard/Download/a.bin"]
+        );
 
         assert!(default_browser().is_none());
+    }
+
+    /// The display's own density wins over winit's, and the font scale applies on top, kept
+    /// within Android's range; an unknown density changes nothing.
+    #[test]
+    fn the_zoom_follows_the_display_and_the_font_scale() {
+        assert_eq!(device_zoom(2.625, 1.0, 2.625), 1.0);
+        assert_eq!(device_zoom(2.625, 1.0, 1.0), 2.625);
+        assert_eq!(device_zoom(3.5, 1.3, 3.5), 1.3);
+        assert_eq!(device_zoom(2.0, 5.0, 2.0), 2.0);
+        assert_eq!(device_zoom(2.0, 0.5, 2.0), 0.85);
+        assert_eq!(device_zoom(0.0, 1.3, 2.0), 1.0);
+        assert_eq!(device_zoom(2.0, f32::NAN, 2.0), 1.0);
+    }
+
+    /// Shared text's links: in order, once each, without a sentence's punctuation.
+    #[test]
+    fn links_are_found_in_shared_text() {
+        assert_eq!(
+            links_in("Look at this: https://example.com/a.zip, and (http://x.org/b.iso)."),
+            ["https://example.com/a.zip", "http://x.org/b.iso"]
+        );
+        assert_eq!(
+            links_in("magnet:?xt=urn:btih:abc&dn=x\nftp://h/f.bin https://example.com/a.zip"),
+            ["magnet:?xt=urn:btih:abc&dn=x", "ftp://h/f.bin"]
+                .into_iter()
+                .chain(["https://example.com/a.zip"])
+                .collect::<Vec<_>>()
+        );
+        assert!(links_in("no links here, just www.example.com").is_empty());
+        assert_eq!(
+            links_in("HTTPS://Example.com/x https://Example.com/x"),
+            ["HTTPS://Example.com/x", "https://Example.com/x"]
+        );
+    }
+
+    /// The soft keyboard's text, frame to frame: typed on, corrected, replaced.
+    #[test]
+    fn typed_text_becomes_backspaces_and_text() {
+        assert_eq!(typed_change("", "h"), (0, "h".to_owned()));
+        assert_eq!(typed_change("http", "https:/"), (0, "s:/".to_owned()));
+        assert_eq!(typed_change("helo", "hello"), (1, "lo".to_owned()));
+        assert_eq!(typed_change("abc", ""), (3, String::new()));
+        assert_eq!(typed_change("same", "same"), (0, String::new()));
+        assert_eq!(typed_change("наб", "набо"), (0, "о".to_owned()));
+        assert_eq!(typed_change("日本", "日本語"), (0, "語".to_owned()));
+        assert_eq!(typed_change("café", "cafe"), (1, "e".to_owned()));
+    }
+
+    /// fonts.xml as Android 14 writes it: named families, language families (one with two
+    /// languages, one variable font with axes), italics passed over.
+    #[test]
+    fn fonts_xml_is_read_in_its_order() {
+        let xml = r#"<?xml version="1.0" encoding="utf-8"?>
+<familyset version="23">
+    <family name="sans-serif">
+        <font weight="100" style="normal">Roboto-Regular.ttf
+            <axis tag="wght" stylevalue="100" />
+        </font>
+        <font weight="400" style="normal">Roboto-Regular.ttf
+            <axis tag="wght" stylevalue="400" />
+        </font>
+        <font weight="400" style="italic">Roboto-Italic.ttf</font>
+    </family>
+    <alias name="arial" to="sans-serif" />
+    <family lang="und-Arab" variant="elegant">
+        <font weight="400" style="normal">NotoNaskhArabic-Regular.ttf</font>
+        <font weight="700" style="normal">NotoNaskhArabic-Bold.ttf</font>
+    </family>
+    <family lang="zh-Hans">
+        <font weight="400" style="normal" index="2">NotoSansCJK-Regular.ttc</font>
+    </family>
+    <family lang="und-Zsye und-Zsym">
+        <font weight="400" style="normal">NotoColorEmoji.ttf</font>
+    </family>
+    <family lang="und-Thai"><font style="italic">ItalicOnly.ttf</font></family>
+</familyset>"#;
+        let dir = std::path::Path::new("/system/fonts");
+        let got = parse_fonts_xml(xml, dir);
+        let files: Vec<_> = got.iter().map(|f| f.file.clone()).collect();
+        assert_eq!(
+            files,
+            [
+                dir.join("Roboto-Regular.ttf"),
+                dir.join("NotoNaskhArabic-Regular.ttf"),
+                dir.join("NotoSansCJK-Regular.ttc"),
+                dir.join("NotoColorEmoji.ttf"),
+            ]
+        );
+        assert_eq!(got[0].name.as_deref(), Some("sans-serif"));
+        assert_eq!(got[1].langs, ["und-Arab"]);
+        assert_eq!(got[3].langs, ["und-Zsye", "und-Zsym"]);
+        assert!(parse_fonts_xml("not xml", dir).is_empty());
     }
 }

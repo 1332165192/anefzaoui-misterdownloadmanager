@@ -4992,8 +4992,10 @@ pub fn focus_ring(p: &Painter, rc: Rect) {
 /// [`focus_ring`] whose ring or frame (where the theme draws one) has corners of `radius`: a
 /// control rounded otherwise than the others (Mac OS X's push buttons, round at the ends).
 pub fn focus_ring_round(p: &Painter, rc: Rect, radius: f32) {
-    // Only once the keyboard is in use in this window, as Windows shows focus rectangles.
-    if !keyboard_in_use(p.ctx()) {
+    // Only once the keyboard is in use in this window, as Windows shows focus rectangles. Never
+    // on a phone (phone.rs): its on-screen keyboard's Enter and Space turned them on, a desktop
+    // mark on a touch screen.
+    if !keyboard_in_use(p.ctx()) || crate::app::phone::active(p.ctx()) {
         return;
     }
     let ink = crate::theme::colors().focus_ring;
@@ -5857,6 +5859,19 @@ pub fn status_icon(
         kind.ink()
     };
     paint_icon(ui, p, kind.source(ink), rc);
+}
+
+/// A result's `mark` in a download's status icon's place (#2064: a download complete with a
+/// warning), [`MARK`] points square at English `min`, in the mark's colour; on a selected row's
+/// accent fill (`on_selection`) in the selection's text colour, as a one-colour status icon is.
+pub fn status_mark(ui: &Ui, p: &Painter, mark: crate::icons::Mark, min: Pos2, on_selection: bool) {
+    let rc = rect(Rect::from_min_size(min, vec2(MARK, MARK)));
+    let ink = if on_selection {
+        SELECTION_TEXT()
+    } else {
+        mark.ink()
+    };
+    paint_icon(ui, p, mark.source(ink), rc);
 }
 
 /// An SVG icon in `rc` (on screen) through `p` (so it keeps to a list's clip), rasterized at the

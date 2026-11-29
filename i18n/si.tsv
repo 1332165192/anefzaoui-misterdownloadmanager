@@ -172,6 +172,11 @@
 #, machine
 @plural	{n} tracker added|{n} trackers added	ට්‍රැකර් {n}ක් එක් කරන ලදී|ට්‍රැකර් {n}ක් එක් කරන ලදී
 #. count in the main window
+#. event log entry: user's own trackers (Torrent settings) were added to a new torrent
+#. {n} = a number (keep the braces as they are)
+#, machine
+@plural	{n} tracker added from Torrent settings|{n} trackers added from Torrent settings	{n} ට්‍රැකර් ටොරන්ට් සැකසුම් වලින් එකතු කරන ලදී|{n} ට්‍රැකර් ටොරන්ට් සැකසුම් වලින් එකතු කරන ලදී
+#. count in the main window
 #. event log entry: trackers from the public tracker list (Torrent settings) were added to a torrent
 #. {n} = a number (keep the braces as they are)
 #, machine
@@ -191,6 +196,11 @@
 #. {n} = a number (keep the braces as they are)
 #, machine
 @plural	{package}: {n} file left out, its name would lead out of its folder|{package}: {n} files left out, their names would lead out of its folder	{package}: ෆෝල්ඩරයෙන් පිටතට යන නමක් සහිත ගොනුවක් {n}ක් ඉවත් කර ඇත|{package}: ෆෝල්ඩරයෙන් පිටතට යන නම් සහිත ගොනු {n}ක් ඉවත් කර ඇත
+#. count in the Link grabber window
+#. Link grabber's Source line: a Google Drive folder's ({package}: its name) items that aren't files to download (Google Forms, shortcuts, Google Sites) are left out; {n} how many
+#. {n} = a number (keep the braces as they are)
+#, machine
+@plural	{package}: {n} item left out, a Google Form, shortcut or Site isn't a file|{package}: {n} items left out, Google Forms, shortcuts and Sites aren't files	{package}: ගොනුවක් නොවන Google පෝරමයක්, කෙටිමඟක් හෝ අඩවියක් නිසා අයිතම {n}ක් ඉවත් කර ඇත|{package}: ගොනු නොවන Google පෝරම, කෙටිමං සහ අඩවි නිසා අයිතම {n}ක් ඉවත් කර ඇත
 #. count in cnl.rs
 #. Click'n'Load window: {site} is a web site's name such as "example.com"
 #. {site} = a web site's name such as "example.com"; {n} = a number (keep the braces as they are)
@@ -340,6 +350,9 @@
 #. message or event log entry in the main window
 #, machine
 	A private torrent: the public tracker list isn't added	පුද්ගලික ටොරන්ටයකි: පොදු ට්‍රැකර් ලැයිස්තුව එක් නොකෙරේ
+#. message or event log entry in the main window
+#, machine
+	A private torrent: your own trackers aren't added	පුද්ගලික ටොරන්ට් එකක්: ඔබේම ට්‍රැකර් එකතු කර නැත
 #. text in the Options window
 #. Options → Sites Logins → Cookies for video sites: the tooltip of the profile box
 #, machine
@@ -359,7 +372,7 @@
 #. text in the Options window
 #. Site rules window: in the empty list of rules, under its title
 #, machine
-	A rule sets the connections, User-Agent or headers for one site.	රීතියක් මඟින් එක් වෙබ් අඩවියක් සඳහා සම්බන්ධතා, පරිශීලක නියෝජිත හෝ ශීර්ෂ සකසයි.
+	A rule sets the connections, User-Agent, headers or proxy for one site.	රීතියක් එක් අඩවියක් සඳහා සම්බන්ධතා, User-Agent, ශීර්ෂ හෝ ප්‍රොක්සිය සකසයි.
 #. text in errors.rs
 #. an error: a server on this computer redirected the download to the internet, which would not go through the chosen network adapter; {adapter} its name
 #, machine
@@ -392,6 +405,10 @@
 #. why a split archive (in several files, its volumes) isn't tested yet, in "{name} isn't complete ({why})": one of its files isn't downloaded yet
 #, machine
 	a volume of it isn't there yet	එහි එක් කොටසක් තවම නැත
+#. text in the Download video window
+#. why the thumbnail-as-cover checkbox is greyed in Download video: the choice is the site's sound in a WebM file, which can't hold a picture
+#, machine
+	A WebM file can't hold a cover: choose M4A, MP3, Opus or FLAC	WebM ගොනුවකට කවරයක් තබාගත නොහැක: M4A, MP3, Opus හෝ FLAC තෝරන්න
 #. window title in the Help menu's windows (About, updates, shortcuts, Tell a friend)
 #, machine
 	About Mister Download Manager	Mister Download Manager පිළිබඳව
@@ -625,6 +642,10 @@
 #. Click'n'Load window, under the question: nothing happens to the links before the user adds them in Link grabber
 #, machine
 	Allow only sites you use. Nothing is looked up or downloaded before you add it in Link grabber.	ඔබ භාවිත කරන වෙබ් අඩවිවලට පමණක් අවසර දෙන්න. ඔබ සබැඳි ග්‍රහකය වෙත එක් කරන තෙක් කිසිවක් සොයා බැලීමක් හෝ බාගැනීමක් සිදු නොවේ.
+#. text in the Options window; window title in the Options window
+#. window title: HTTPS sites whose certificate the user chose to trust
+#, machine
+	Allowed certificates	අවසර ලත් සහතික
 #. text in errors.rs
 #, machine
 	already being downloaded: {path}	දැනටමත් බාගත වෙමින් පවතී: {path}
@@ -658,6 +679,9 @@
 #. View menu: a check item; dark mode on, whatever the system's setting
 #, machine
 	Always dark	සෑම විටම අඳුරු
+#. button in a dialog box
+#, machine
+	Always for this site	මෙම අඩවිය සඳහා සැමවිටම
 #. text in the Options window
 #. Options → Archives: where extracted files go
 #, machine
@@ -673,6 +697,10 @@
 #. a country's name (where a download's server is)
 #, machine
 	American Samoa	ඇමරිකානු සැමෝවා
+#. text in extension.rs
+#. a check of Test browser integration (Windows), one short line: an older registry entry for MDM's helper is in the way of the right one; the entry and where it leads show on the line under it
+#, machine
+	An older registry entry is in the way:	පැරණි රෙජිස්ට්‍රි ඇතුළත් කිරීමක් බාධා කරයි:
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -1067,6 +1095,11 @@
 #, machine
 	Central African Republic	මධ්‍යම අප්‍රිකානු ජනරජය
 #. text in the Options window
+#. column title: SHA-256 certificate fingerprint
+#, machine
+	Certificate (SHA-256)	සහතිකය (SHA-256)
+#. text in a dialog box; text in the Options window
+#. Certificate warning: the certificate's SHA-256 fingerprint
 #. Options → Remote → Status: the certificate's fingerprint, which the phone's browser shows when it warns about it; {fingerprint} = hex digits
 #, machine
 	Certificate (SHA-256): {fingerprint}	සහතිකය (SHA-256): {fingerprint}
@@ -1074,6 +1107,11 @@
 #. Options → DNS over TLS: label before the name the server's certificate shows
 #, machine
 	Certificate name:	සහතිකයේ නම:
+#. text in the Options window
+#. Options → Sites Logins: button: opens the list of allowed HTTPS site certificates
+#. the trailing ... means it is still going on: keep it
+#, machine
+	Certificates...	සහතික...
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -1126,6 +1164,11 @@
 #. event log entry after Recheck: {have} and {total} are sizes ("1.2 GB of 4 GB there")
 #, machine
 	Checked: {have} of {total} there	පරීක්ෂා කරන ලදී: {total} කින් {have} ක් ඇත
+#. text in softgl.rs
+#. the software renderer's window: the download is done, and its files are being checked and unpacked
+#. the trailing ... means it is still going on: keep it
+#, machine
+	Checking and unpacking Mesa's software renderer...	Mesa හි මෘදුකාංග විදැහුම්කරණය පරීක්ෂා කරමින් සහ ඉවත් කරමින්...
 #. message or event log entry in the main window
 #. event log entry: a torrent's files are being read and checked again (Recheck)
 #, machine
@@ -1160,6 +1203,10 @@
 #. the trailing ... means it is still going on: keep it
 #, machine
 	Checking...	පරීක්ෂා කරමින් පවතී...
+#. text in the download list (sizes, speeds, status)
+#. a download's status: it finished, but the checksum its server announced didn't match its file (the file is kept). Short: the list's Status column is narrow
+#, machine
+	Checksum warning	චෙක්සම් අනතුරු ඇඟවීම
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -1328,6 +1375,10 @@
 #. window title: a download's own request settings (User-Agent, headers, connections, proxy), from File Properties → Connection...
 #, machine
 	Connection settings	සම්බන්ධතා සැකසුම්
+#. text in the Options window
+#. Options → Connection: beside the Site rules... button: what it sets (a User-Agent, request headers, a number of connections, a proxy, each for the sites a rule names)
+#, machine
+	Connection settings by site	අඩවිය අනුව සම්බන්ධතා සැකසුම්
 #. message or event log entry in the main window
 #. event log: File Properties → Connection settings changed the download's own User-Agent, headers, proxy or connections
 #, machine
@@ -1347,6 +1398,13 @@
 #. text in the Options window
 #, machine
 	Connections:	සබැඳුම්:
+#. text in a dialog box
+#. Certificate warning: question before Continue once / Always for this site / Cancel
+#, machine
+	Continue anyway?	කෙසේ හෝ ඉදිරියට යන්නද?
+#. button in a dialog box
+#, machine
+	Continue once	එක් වරක් ඉදිරියට යන්න
 #. link (opens a web page) in the Help menu's windows (About, updates, shortcuts, Tell a friend)
 #, machine
 	Contributors	දායක වූවන්
@@ -1610,6 +1668,9 @@
 #. button in the browser extension's window: stop offering it at each start
 #, machine
 	Don't ask again	නැවත විමසන්න එපා
+#. option (radio button) in the Options window
+#, machine
+	Don't show	නොපෙන්වන්න
 #. text in the Options window
 #. checkbox, Options → Downloads: Download complete and MDM's other windows that open by themselves wait while a full-screen game, app or video, a presentation or the locked screen is on, and show when the user is back
 #, machine
@@ -1744,6 +1805,11 @@
 #. {size} = a file size such as "4.2 MB"; {bytes} = a number of bytes (keep the braces as they are)
 #, machine
 	Downloaded {size} ({bytes} Bytes)	{size}ක් බාගත කර ඇත ({bytes} Bytes)
+#. text in the download list (sizes, speeds, status)
+#. a download's status, whole (the Status cell's tip, Properties, the log, Download complete): it finished, but the checksum its server announced didn't match the file, which is kept. "Check it": the user can verify the file against a checksum they trust (right-click → Verify checksum...)
+#. {algorithm} = a checksum algorithm such as "SHA-256" (keep the braces as they are)
+#, machine
+	Downloaded, but the server's {algorithm} checksum didn't match; the file may still be fine. Check it if it matters	බාගත කර ඇත, නමුත් සර්වරය සඳහන් කළ {algorithm} චෙක්සමය ගොනුව සමඟ නොගැළපුණි; ගොනුව තවමත් හොඳ තත්ත්වයේ තිබිය හැක. එය වැදගත් නම් චෙක්සමය පරීක්ෂා කරන්න
 #. item in the Categories tree in the download list; value in a column's filter list in the download list; text in remote.rs
 #. a download's status (state it is in, not a command)
 #, machine
@@ -1776,6 +1842,11 @@
 #. Helpers: MDM's own copy of a helper is being downloaded (where there was none, or in place of the system's); {percent} = how far, a number
 #, machine
 	Downloading MDM's own copy... {percent}%	MDM හිම පිටපත බාගනිමින්... {percent}%
+#. text in softgl.rs
+#. the software renderer's window, while it downloads; {done} and {size} = sizes (12.0 MB of 66.3 MB)
+#. {size} = a file size such as "4.2 MB" (keep the braces as they are)
+#, machine
+	Downloading Mesa's software renderer: {done} of {size}	Mesa හි මෘදුකාංග විදැහුම්කාරකය බාගනිමින්: {done} න් {size}
 #. text in archtest.rs
 #. in a download's log: after its archive test found damaged files, only their bytes are downloaded again from the same server; {size} like "1.20 MB"
 #. {size} = a file size such as "4.2 MB" (keep the braces as they are)
@@ -1867,6 +1938,10 @@
 #. Link grabber, in the empty "Save to" box: each file goes to its category's folder (Options → Save to)
 #, machine
 	Each file's category folder	සෑම ගොනුවකම ප්‍රවර්ග ෆෝල්ඩරය
+#. text in the Options window
+#. Options → Regional → Videos' sound: the first choice, each video's own sound (the language it was made in), the default
+#, machine
+	Each video's original	සෑම වීඩියෝවකම මුල් පිටපත
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -1954,7 +2029,6 @@
 #, machine
 	Eritrea	එරිත්‍රියාව
 #. text in a dialog box; item in the Categories tree in the download list; value in a column's filter list in the download list; text in the download list (sizes, speeds, status); text in a download's progress window; text in remote.rs
-#. in Download File Info, where the size goes: the address didn't answer
 #. a download's status (state it is in, not a command)
 #. a download's status (state it is in, not a command): it failed
 #, machine
@@ -2024,6 +2098,10 @@
 #. Options → Accounts: a note that the debrid services' support (Real-Debrid, AllDebrid, Premiumize) is new and not yet tried with real paid accounts
 #, machine
 	Experimental: built from the services' public API documentation, not yet confirmed with real accounts.	පර්යේෂණාත්මකයි: සේවාවන්හි පොදු API ලේඛන වලින් ගොඩනගා ඇති අතර, සැබෑ ගිණුම් සමඟ තවමත් තහවුරු කර නොමැත.
+#. text in the Options window
+#. Allowed certificates table: short reason label
+#, machine
+	Expired	කල් ඉකුත් වී ඇත
 #. message or event log entry in the main window; text in the Options window
 #, machine
 	Export	නිර්යාත කරන්න
@@ -2274,6 +2352,10 @@
 #. {address} = an example web address with a * in the file name
 #, machine
 	For example:  {address}	උදාහරණයක් ලෙස:  {address}
+#. text in the Options window
+#. Options → Regional → Videos' sound: a note under the language list
+#, machine
+	For videos whose sound comes in several languages (dubbed ones), and playlists. A video without it keeps its original sound.	විවිධ භාෂාවලින් ශබ්දය සහිත වීඩියෝ (හඬකැවූ ඒවා) සහ ධාවන ලැයිස්තු සඳහා. එය නොමැති වීඩියෝවල මුල් ශබ්දය රඳවා ගනී.
 #. text in the Add torrent window
 #. Torrent settings, under the switch that makes MDM open magnet links and .torrent files (macOS, Linux)
 #, machine
@@ -3128,6 +3210,11 @@
 #. the trailing ... means it is still going on: keep it
 #, machine
 	Looking the page up...	පිටුව සොයා බලමින්...
+#. text in softgl.rs
+#. the software renderer's window: while MDM reads its signed list of the software renderers it may download (Mesa's llvmpipe: it draws MDM's windows where there is no graphics card)
+#. the trailing ... means it is still going on: keep it
+#, machine
+	Looking up Mesa's software renderer...	Mesa හි මෘදුකාංග විදැහුම්කරණය සොයමින්...
 #. text in preview.rs
 #. the preview pane: still looking whether the file is there
 #. the trailing ... means it is still going on: keep it
@@ -3296,6 +3383,9 @@
 #. Video helpers: MDM can't download Node.js on this system (an unusual processor); Node.js and Deno are program names; "Use another program" is the button below
 #, machine
 	MDM has no copy for this system: install Node.js or Deno, or use another program	MDM හට මෙම පද්ධතිය සඳහා පිටපතක් නොමැත: Node.js හෝ Deno ස්ථාපනය කරන්න, නැතහොත් වෙනත් වැඩසටහනක් භාවිත කරන්න
+#. text in softgl.rs
+#, machine
+	MDM has no data folder	MDM හට දත්ත ෆෝල්ඩරයක් නොමැත
 #. text in remote.rs
 #. remote control page (on a phone): no pairing code is shown in MDM; "Pair a device" is MDM's button
 #, machine
@@ -3321,6 +3411,27 @@
 #. error installing ffmpeg: the list of builds MDM accepts doesn't carry MDM's own signature
 #, machine
 	MDM's list of checked ffmpeg builds isn't signed by MDM's key, so ffmpeg wasn't installed	MDM හි පරීක්ෂා කරන ලද ffmpeg බිල්ඩ් ලැයිස්තුව MDM හි යතුරෙන් අත්සන් කර නැති බැවින් ffmpeg ස්ථාපනය කර නැත
+#. text in errors.rs
+#. error installing Mesa's software renderer: the list of builds MDM accepts couldn't be read; {detail} = the technical detail, in English
+#, machine
+	MDM's list of checked software renderers can't be read ({detail})	MDM හි පරීක්ෂා කරන ලද මෘදුකාංග විදැහුම්කරණ ලැයිස්තුව කියවිය නොහැක ({detail})
+#. text in errors.rs
+#. error installing Mesa's software renderer (it draws MDM's windows where there is no graphics card): MDM installs only builds named in a list it publishes, signed with its key, and that list couldn't be downloaded; {error} = why
+#. {error} = an error message (keep the braces as they are)
+#, machine
+	MDM's list of checked software renderers could not be downloaded: {error}	MDM හි පරීක්ෂා කරන ලද මෘදුකාංග විදැහුම්කරණ ලැයිස්තුව බාගත කිරීමට නොහැකි විය: {error}
+#. text in errors.rs
+#. error installing Mesa's software renderer: the list of builds MDM accepts has none for this computer's system and processor
+#, machine
+	MDM's list of checked software renderers has none for this computer	MDM හි පරීක්ෂා කරන ලද මෘදුකාංග විදැහුම්කරණ ලැයිස්තුවේ මෙම පරිගණකය සඳහා කිසිවක් නොමැත
+#. text in errors.rs
+#. error installing Mesa's software renderer: the list of builds MDM accepts is older than one this copy of MDM already used (it never goes back to an older list)
+#, machine
+	MDM's list of checked software renderers is older than one already used, so nothing was installed	MDM හි පරීක්ෂා කරන ලද මෘදුකාංග විදැහුම්කරණ ලැයිස්තුව දැනටමත් භාවිතා කර ඇති එකකට වඩා පැරණි බැවින් කිසිවක් ස්ථාපනය කර නොමැත
+#. text in errors.rs
+#. error installing Mesa's software renderer: the list of builds MDM accepts doesn't carry MDM's own signature
+#, machine
+	MDM's list of checked software renderers isn't signed by MDM's key, so nothing was installed	MDM හි පරීක්ෂා කරන ලද මෘදුකාංග විදැහුම්කරණ ලැයිස්තුව MDM හි යතුරෙන් අත්සන් කර නොමැති බැවින් කිසිවක් ස්ථාපනය කර නොමැත
 #. text in whereis.rs
 #. how far a download's server is, by its round trip (60 to 150 ms)
 #, machine
@@ -3338,6 +3449,14 @@
 #. a video's status while its picture and sound are joined into one file (ffmpeg); {percent} how far, e.g. "45%"
 #, machine
 	Merging... ({percent})	ඒකාබද්ධ කරමින්... ({percent})
+#. text in softgl.rs
+#. the software renderer's window: the download or its check failed; {reason} = why, a sentence's part
+#, machine
+	Mesa's software renderer couldn't be installed: {reason}	Mesa හි මෘදුකාංග විදැහුම්කරණය ස්ථාපනය කිරීමට නොහැකි විය: {reason}
+#. text in softgl.rs
+#. the software renderer's window, once Mesa's llvmpipe is downloaded and checked
+#, machine
+	Mesa's software renderer is installed. MDM draws with it from its next start.	Mesa හි මෘදුකාංග විදැහුම්කරණය ස්ථාපනය කර ඇත. MDM එය එහි ඊළඟ ආරම්භයේ සිට එය සමඟ අඳිනු ඇත.
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -3354,6 +3473,9 @@
 #. checkbox: the Minimize button hides MDM's windows to the notification area (system tray) instead of the taskbar
 #, machine
 	Minimize to the notification area	දැනුම්දීම් ප්‍රදේශයට අවම කරන්න
+#. text in the Options window
+#, machine
+	Minimized, the window waits on the taskbar and doesn't take the focus.	කුඩා කළ විට, කවුළුව කාර්ය තීරුවේ රැඳී සිටින අතර අවධානය යොමු නොකරයි.
 #. text in rssdlg.rs; text in the Add torrent window
 #. RSS feeds window: the unit after the minutes box
 #. Torrent settings: the unit after the minutes box
@@ -3594,6 +3716,10 @@
 #. Link grabber, a link's status: the server wants a login (401, 403)
 #, machine
 	Needs a login	පිවිසුමක් අවශ්‍යයි
+#. text in the Link grabber window
+#. Link grabber, a link's status: a Google Drive folder that isn't shared with everyone needs the browser's Google sign-in. The sentence is the cell's hover tip
+#, machine
+	Needs a sign-in	පිවිසීමක් අවශ්‍යයි
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -3608,6 +3734,10 @@
 #. text in errors.rs
 #, machine
 	network error	ජාල දෝෂයකි
+#. text in the Add torrent window
+#. Own trackers: under the box
+#, machine
+	Never added to private torrents. Existing torrents stay as they are.	පුද්ගලික ටොරන්ට් වලට කිසි විටෙක එකතු නොවේ. පවතින ටොරන්ට් එලෙසම පවතී.
 #. text in the Options window
 #, machine
 	Never show it on these sites:	මෙම අඩවි වල එය කිසි විටෙකත් නොපෙන්වන්න:
@@ -3754,6 +3884,11 @@
 #. text in a dialog box
 #, machine
 	No goes back, to choose another folder.	නැත තේරීමෙන් වෙනත් ෆෝල්ඩරයක් තෝරා ගැනීමට ආපසු යයි.
+#. text in softgl.rs
+#. the software renderer's window, offered once at a start where Windows' own software renderer (WARP, keep the name) draws MDM because no graphics card has a driver for it; llvmpipe (keep the name) is Mesa's software renderer; {size} = its download's size (e.g. 66.3 MB)
+#. {size} = a file size such as "4.2 MB" (keep the braces as they are)
+#, machine
+	No graphics card here has a driver MDM can draw with, so Windows' software renderer (WARP) draws its windows and keeps the processor busy. Mesa's software renderer (llvmpipe) draws them with far less. Download it once ({size}, from Mesa's builds on GitHub)? MDM draws with it from its next start.	මෙහි කිසිදු ග්‍රැෆික් කාඩ්පතකට MDM සමඟ ඇඳීමට හැකි ධාවකයක් නොමැති බැවින්, Windows හි මෘදුකාංග විදැහුම්කරණය (WARP) එහි කවුළු අඳින අතර ප්‍රොසෙසරය කාර්යබහුලව තබයි. Mesa හි මෘදුකාංග විදැහුම්කරණය (llvmpipe) ඒවා බෙහෙවින් අඩු ප්‍රමාණයකින් අඳිනු ඇත. එය එක් වරක් බාගන්නද ({size}, GitHub හි Mesa හි ගොඩනැගීම් වලින්)? MDM එය එහි ඊළඟ ආරම්භයේ සිට එය සමඟ අඳිනු ඇත.
 #. tooltip (why a control is greyed) in langpick.rs
 #. tooltip of the greyed OK button in the language picker
 #, machine
@@ -3925,8 +4060,16 @@
 #, machine
 	Not tested: it is larger than {limit} (Options → Archives). Right-click → Test archive tests it	පරීක්ෂා කර නැත: එය {limit} ට වඩා විශාලයි (විකල්ප → සංරක්ෂිත). දකුණු-ක්ලික් කරන්න → සංරක්ෂිතය පරීක්ෂා කරන්න
 #. text in the Options window
+#. Allowed certificates table: short reason label
+#, machine
+	Not trusted	විශ්වාස කළ නොහැක
+#. text in the Options window
 #, machine
 	Not used: file parts are written next to the file	භාවිත නොවේ: ගොනු කොටස් ලියනු ලබන්නේ ගොනුව අසලමය
+#. text in the Options window
+#. Allowed certificates table: short reason label
+#, machine
+	Not yet valid	තවම වලංගු නැත
 #. text in a dialog box
 #. \\n starts a new line: break lines where they fit the translation
 #, machine
@@ -4048,6 +4191,10 @@
 #. the Scheduler, under "Wake the computer to run this queue" (Linux): the computer's wake alarm can be set by an administrator only
 #, machine
 	Only an administrator can allow this	මේ සඳහා ඉඩ දිය හැක්කේ පරිපාලකයෙකුට පමණි
+#. text in the Download video window
+#. why the thumbnail-as-cover checkbox is greyed in Download video: the choice is a video, which is saved as it is
+#, machine
+	Only an audio file gets a cover: a video is saved as it is	ශ්‍රව්‍ය ගොනුවකට පමණක් කවරයක් ලැබේ: වීඩියෝවක් එය තිබූ ආකාරයටම සුරැකේ
 #. tooltip (why a control is greyed) in the Download video window
 #. why "Put them into the video" is greyed: the chosen file type can't hold subtitles
 #, machine
@@ -4148,6 +4295,18 @@
 #. Options → Add an account: label before the field for the service's API token (the other way to sign in)
 #, machine
 	Or paste your API token:	නැතහොත් ඔබගේ API ටෝකනය අලවන්න:
+#. text in the Options window
+#, machine
+	Other	වෙනත්
+#. text in the Add torrent window
+#. Own trackers window title
+#, machine
+	Own trackers	තමන්ගේම ට්‍රැකර්
+#. button in the Add torrent window
+#. Torrent settings: button opening the Own trackers window
+#. the trailing ... means it opens a window: keep it
+#, machine
+	Own trackers...	තමන්ගේම ට්‍රැකර්...
 #. text in the Link grabber window
 #. Link grabber: the box that edits the selected package
 #, machine
@@ -4215,12 +4374,14 @@
 #. text in the Batch download window; text in a dialog box; label in the Options window; text in the Options window; text in a download's Properties window
 #, machine
 	Password	මුරපදය
-#. text in the Link grabber window; text in the Options window
+#. text in the Link grabber window; text in the Options window; text in requestedit.rs
 #. Link grabber: the package's archives' password (a label before its box)
 #. Options → Add an account: label before the field for the password at the debrid service
+#. Site rule: label before the proxy's password, beside its user name
 #, machine
 	Password:	මුරපදය:
 #. text in the Add torrent window
+#. "Look up" is the button that reads the torrent: use its translation
 #, machine
 	Paste a magnet link or choose a .torrent file, then Look up.	magnet සබැඳියක් අලවන්න හෝ .torrent ගොනුවක් තෝරන්න, ඉන්පසු සොයන්න.
 #. text in the Link grabber window
@@ -4358,6 +4519,10 @@
 #. text in a download's progress window
 #, machine
 	Property	ගුණාංගය
+#. text in the Options window
+#. Site rules: column title: the rule's proxy (empty: the one in Options → Proxy / Socks; "No proxy"; or its address)
+#, machine
+	Proxy	ප්‍රොක්සිය
 #. text in errors.rs; text in the Options window
 #. tab title
 #, machine
@@ -4373,6 +4538,10 @@
 #, machine
 	Proxy server address	ප්‍රොක්සි සේවාදායක ලිපිනය
 #. text in requestedit.rs
+#. Site rule: label before the proxy's user name (its login), under the proxy's address
+#, machine
+	Proxy user:	ප්‍රොක්සි පරිශීලක:
+#. text in requestedit.rs
 #. Site rule / a download's Connection settings: label before the proxy choice
 #, machine
 	Proxy:	ප්‍රොක්සිය:
@@ -4384,6 +4553,10 @@
 #. why Batch download's OK is greyed
 #, machine
 	Put a * in the address where the numbers or letters go	අංක හෝ අකුරු යෙදෙන ලිපිනයේ ස්ථානයට * ලකුණක් යොදන්න
+#. text in the Download video window
+#. checkbox in Download video: the picture the site shows for the video (its thumbnail) goes into an audio-only download (MP3, M4A, Opus, FLAC) as its cover, which music players show
+#, machine
+	Put the video's thumbnail in the audio file as its cover	වීඩියෝවේ සිඟිති රූපය ශ්‍රව්‍ය ගොනුවට එහි කවරය ලෙස එක් කරන්න
 #. checkbox in the Download video window
 #. checkbox in Download video: subtitles go inside the video file instead of a separate .srt file beside it
 #, machine
@@ -4454,6 +4627,10 @@
 #. {error} = an error message (keep the braces as they are)
 #, machine
 	Reannounce failed: {error}	නැවත නිවේදනය කිරීම අසාර්ථක විය: {error}
+#. text in the Options window
+#. column title: certificate refusal reason allowed
+#, machine
+	Reason	හේතුව
 #. text in a download's progress window
 #. column title: how much came from the peer
 #, machine
@@ -4725,6 +4902,10 @@
 #. text in the Batch download window
 #, machine
 	Second file:	දෙවන ගොනුව:
+#. text in a dialog box
+#. window title when a server's HTTPS certificate is refused
+#, machine
+	Security Alert	ආරක්ෂක අනතුරු ඇඟවීම
 #. text in preview.rs
 #. the preview pane when no download is selected, under its title
 #, machine
@@ -4906,7 +5087,7 @@
 #. checkbox in the Options window; checkbox in a download's progress window
 #, machine
 	Show download complete dialog	බාගැනීම සම්පූර්ණ වූ සංවාද කොටුව පෙන්වන්න
-#. checkbox in the Options window
+#. text in the Options window
 #, machine
 	Show download progress dialog when a download starts	බාගැනීමක් ආරම්භ වන විට බාගැනීම් ප්‍රගති සංවාද කොටුව පෙන්වන්න
 #. text in the Options window
@@ -4921,6 +5102,12 @@
 #. button in the browser extension's window: open the tutorial that adds the extension
 #, machine
 	Show me how	කරන ආකාරය මට පෙන්වන්න
+#. option (radio button) in the Options window
+#, machine
+	Show minimized	කුඩා කර පෙන්වන්න
+#. option (radio button) in the Options window
+#, machine
+	Show normally	සාමාන්‍යයෙන් පෙන්වන්න
 #. what a keyboard shortcut does in the Help menu's windows (About, updates, shortcuts, Tell a friend)
 #, machine
 	Show or hide the preview pane	පෙරදසුන් පැනලය පෙන්වන්න හෝ සඟවන්න
@@ -5013,6 +5200,7 @@
 	Sint Maarten	ශාන්ත මාර්ටෙන්
 #. text in the Options window
 #. Site rules: column title: the site pattern
+#. column title: site name and port
 #, machine
 	Site	වෙබ් අඩවිය
 #. checkbox in the Find window
@@ -5039,6 +5227,11 @@
 #. Site rule: label before the site pattern box (example.com, *.example.com)
 #, machine
 	Site:	අඩවිය:
+#. text in a dialog box
+#. Certificate warning: the site whose certificate was refused; {site} = host or host:port
+#. {site} = a web site's name such as "example.com" (keep the braces as they are)
+#, machine
+	Site: {site}	අඩවිය: {site}
 #. text in the Options window
 #. tab title: user names and passwords for sites
 #, machine
@@ -5049,6 +5242,14 @@
 #. text in helpers.rs
 #, machine
 	Sites send their best quality as separate video and audio. ffmpeg puts them together into one file that plays anywhere.	අඩවි ඒවායේ හොඳම ගුණාත්මකභාවය වෙන වෙනම වීඩියෝ සහ ශ්‍රව්‍ය ලෙස එවයි. ffmpeg ඕනෑම තැනක ධාවනය කළ හැකි එක් ගොනුවකට ඒවා එකතු කරයි.
+#. text in the Options window
+#. Options → Sites Logins: beside the Certificates... button
+#, machine
+	Sites whose certificate you chose to trust	ඔබ විශ්වාස කිරීමට තෝරාගත් සහතික සහිත අඩවි
+#. text in the Options window
+#. Allowed certificates window: explanation
+#, machine
+	Sites whose security certificate you chose to trust. Each entry is pinned to that certificate's SHA-256 fingerprint.	ඔබ ආරක්ෂක සහතිකය විශ්වාස කිරීමට තෝරාගත් අඩවි. එක් එක් ඇතුළත් කිරීම එම සහතිකයේ SHA-256 ඇඟිලි සලකුණට අමුණා ඇත.
 #. text in the Link grabber window; text in a download's progress window; text in the Scheduler window; text in the Add torrent window
 #. column title: the file's size
 #. column title: file size
@@ -5082,6 +5283,10 @@
 #. button in the Download complete window: opens a menu of how long no Download complete window shows (30 minutes, 1 hour...)
 #, machine
 	Snooze	නිද්‍රා කරන්න
+#. text in softgl.rs
+#. the window's title: Mesa's software renderer, offered where no graphics card draws MDM's windows
+#, machine
+	Software renderer	මෘදුකාංග විදැහුම්කරණය
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -5101,9 +5306,17 @@
 #. text in a dialog box
 #, machine
 	Some of the torrent's files are already in this folder:	torrent හි සමහර ගොනු දැනටමත් මෙම ෆෝල්ඩරයේ ඇත:
+#. text in the Download video window
+#. label in Download video before the list of the languages a video's sound comes in (its original and the dubbed ones)
+#, machine
+	Sound	ශබ්දය
 #. text in the Options window
 #, machine
 	Sound file	ශබ්ද ගොනුව
+#. text in the Options window
+#. Options → Regional → Videos' sound: label before the list of languages
+#, machine
+	Sound language:	ශබ්ද භාෂාව:
 #. page title in the Options window
 #, machine
 	Sound settings	ශබ්ද සැකසුම්
@@ -5521,6 +5734,10 @@
 #. a check of Test browser integration: the browsers find MDM's helper program
 #, machine
 	The browsers can find Mister Download Manager	බ්‍රවුසරවලට Mister Download Manager සොයාගත හැක
+#. text in extension.rs
+#. under "An older registry entry is in the way" (Test browser integration, Windows): the entry is in the part of the registry 32-bit programs use, which the browsers read before the right entry; it leads to another copy of MDM or to one that was deleted; then what the Set it up button does about it
+#, machine
+	The browsers read it before the right one, and it leads to another copy of Mister Download Manager or to one that is gone. Set it up gives your account an entry of its own, which the browsers read first.	බ්‍රවුසර නිවැරදි එකට පෙර එය කියවන අතර, එය Mister Download Manager හි තවත් පිටපතකට හෝ නැතිවූ පිටපතකට යොමු කරයි. එය සකසන්න ඔබගේ ගිණුමට තමන්ගේම ඇතුළත් කිරීමක් ලබා දෙන අතර, එය බ්‍රවුසර මුලින්ම කියවයි.
 #. text in the Options window
 #. Options → Remote → Status: the settings were changed; they apply on OK
 #, machine
@@ -5629,6 +5846,10 @@
 #. text in errors.rs
 #, machine
 	the downloaded program doesn't match its signed checksum	බාගත කළ වැඩසටහන එහි අත්සන් කළ පිරික්සුම් අගයට නොගැලපේ
+#. text in errors.rs
+#. error installing Mesa's software renderer: a file downloaded isn't the one named in the list of builds MDM accepts (its checksum differs), so it was thrown away
+#, machine
+	the downloaded software renderer isn't the build MDM's list of checked builds names, so it wasn't installed	බාගත කළ මෘදුකාංග විදැහුම්කරණය MDM හි පරීක්ෂා කරන ලද ගොඩනැගීම් ලැයිස්තුවේ නම් කර ඇති ගොඩනැගීම නොවන බැවින් එය ස්ථාපනය කර නොමැත
 #. message or event log entry in the main window
 #. in the empty download list, under its title
 #, machine
@@ -5749,6 +5970,10 @@
 #. why a download failed (#1102): the folder and file name together are longer than Windows allows ({limit} characters, 259), counting the temporary files saved beside the file while it downloads (their names are longer). {path} = the path
 #, machine
 	the path is too long for Windows: at most {limit} characters with the files saved while it downloads. Choose a shorter file name or folder ({path})	Windows සඳහා මාර්ගය දිග වැඩිය: බාගැනීමේදී සුරකින ගොනු ද ඇතුළුව උපරිම අක්ෂර {limit}කි. කෙටි ගොනු නමක් හෝ ෆෝල්ඩරයක් තෝරන්න ({path})
+#. text in requestedit.rs
+#. Site rule: the proxy's user name or password holds a control character (a line break, a tab)
+#, machine
+	The proxy's user name and password can't hold line breaks or tabs	ප්‍රොක්සියේ පරිශීලක නාමයට සහ මුරපදයට රේඛා බිඳීම් හෝ ටැබ් අඩංගු විය නොහැක
 #. text in the Help menu's windows (About, updates, shortcuts, Tell a friend)
 #. why updates could not be checked: the newest release on the site has no number
 #, machine
@@ -5856,6 +6081,9 @@
 #, machine
 	The site's certificate isn't trusted, by yt-dlp nor by this computer: an antivirus's web filter or a proxy that reads HTTPS may be in the way. Turn its HTTPS scanning off, or add its certificate to the computer's, then look the page up again.	වෙබ් අඩවියේ සහතිකය yt-dlp හෝ මෙම පරිගණකය විසින් විශ්වාස නොකරයි: ප්‍රති-වයිරසයක වෙබ් පෙරහනක් හෝ HTTPS සම්බන්ධතාවය පරීක්ෂා කරන ප්‍රොක්සියක් බාධාවක් විය හැක. එහි HTTPS පරීක්ෂාව අක්‍රිය කරන්න, නැතහොත් එහි සහතිකය පරිගණකයේ සහතිකවලට එක් කරන්න; ඉන්පසු පිටුව නැවත සොයන්න.
 #. text in errors.rs
+#, machine
+	the site's security certificate expired on {date}, so MDM can't be sure it's the real site (your browser warns about it too)	අඩවියේ ආරක්ෂක සහතිකය {date} දින කල් ඉකුත් විය, එබැවින් MDM හට එය සැබෑ අඩවිය බව තහවුරු කළ නොහැක (ඔබගේ බ්‍රවුසරය ද ඒ ගැන අනතුරු අඟවයි)
+#. text in errors.rs
 #. why a download failed: the site's security certificate (what proves a secure, HTTPS, site is the one it says) is past its end date. Browsers warn about the same site
 #, machine
 	the site's security certificate has expired, so MDM can't be sure it's the real site (your browser warns about it too)	වෙබ් අඩවියේ ආරක්ෂක සහතිකය කල් ඉකුත් වී ඇත, එබැවින් එය සැබෑ වෙබ් අඩවිය බව MDM හට සහතික විය නොහැක (ඔබේ බ්‍රවුසරය ද ඒ ගැන අනතුරු අඟවයි)
@@ -5863,6 +6091,10 @@
 #. why a download failed: the site's security certificate was made for other site names than the one in the address
 #, machine
 	the site's security certificate is for another site name, so MDM can't be sure it's the real site (your browser warns about it too)	වෙබ් අඩවියේ ආරක්ෂක සහතිකය වෙනත් වෙබ් අඩවි නාම සඳහා වේ, එබැවින් එය සැබෑ වෙබ් අඩවිය බව MDM හට සහතික විය නොහැක (ඔබේ බ්‍රවුසරය ද ඒ ගැන අනතුරු අඟවයි)
+#. text in errors.rs
+#. why a download failed: the site's security certificate is self-signed
+#, machine
+	the site's security certificate is self-signed, so MDM can't be sure it's the real site (your browser warns about it too)	අඩවියේ ආරක්ෂක සහතිකය ස්වයං-අත්සන් කර ඇත, එබැවින් MDM හට එය සැබෑ අඩවිය බව තහවුරු කළ නොහැක (ඔබගේ බ්‍රවුසරය ද ඒ ගැන අනතුරු අඟවයි)
 #. text in errors.rs
 #. why a download failed: the site's security certificate is made for other uses than a website (its "extended key usage" leaves out web servers)
 #, machine
@@ -6076,6 +6308,10 @@
 #. a download's error: a Google Drive file that isn't shared with everyone
 #, machine
 	this Google Drive file needs you to sign in: sign in to Google in your browser, then download it from there	මෙම Google Drive ගොනුව සඳහා ඔබ පුරනය වීම අවශ්‍ය වේ: ඔබගේ බ්‍රවුසරයේ Google වෙත පුරනය වී, එතැනින් එය බාගන්න
+#. text in the Link grabber window
+#. Link grabber, the hover tip of a Google Drive folder's status: the folder isn't shared with everyone; how to send it with the browser's sign-in (the browser's right-click command, keep its name as the browser extension shows it)
+#, machine
+	This Google Drive folder needs you to sign in: sign in to Google in your browser, then right-click the folder's link there and choose Download with Mister Download Manager.	මෙම Google Drive ෆෝල්ඩරයට ඔබ පිවිසීම අවශ්‍යයි: ඔබේ බ්‍රවුසරයේ Google වෙත පිවිසෙන්න, ඉන්පසු එහි ඇති ෆෝල්ඩරයේ සබැඳිය මත දකුණු-ක්ලික් කර Mister Download Manager සමඟ බාගන්න තෝරන්න.
 #. text in errors.rs
 #. a download's error: the address is a Google Drive folder, which isn't one file
 #, machine
@@ -6443,6 +6679,10 @@
 #. a download's Connection settings: the proxy typed isn't an address MDM takes; the examples stay as they are
 #, machine
 	Type the proxy as host:port, http://host:port or socks5://host:port	ප්‍රොක්සිය host:port, http://host:port හෝ socks5://host:port ලෙස ඇතුළත් කරන්න
+#. text in requestedit.rs
+#. Site rule: a password was typed for the proxy, but no user name
+#, machine
+	Type the proxy's user name too, or leave its password empty	ප්‍රොක්සියේ පරිශීලක නාමයද ටයිප් කරන්න, නැතහොත් එහි මුරපදය හිස්ව තබන්න
 #. text in the Scheduler window
 #. why OK is greyed when naming a new queue
 #, machine
@@ -6655,10 +6895,6 @@
 #. text in the Options window
 #, machine
 	User-Agent for manually added downloads:	හස්තීයව එක් කරන ලද බාගැනීම් සඳහා User-Agent:
-#. text in the Options window
-#. Options → Connection: beside the Site rules... button: what it sets
-#, machine
-	User-Agent, headers and connections by site	අඩවිය අනුව User-Agent, ශීර්ෂක සහ සම්බන්ධතා
 #. text in requestedit.rs
 #. Site rule / a download's Connection settings: label before the User-Agent box (the name the browser or program gives itself to sites)
 #, machine
@@ -6741,6 +6977,10 @@
 #. what a screen reader calls the list of a playlist's videos
 #, machine
 	Videos	වීඩියෝ
+#. group box title in the Options window
+#. Options → Regional: group box title: the language of a video's sound, for videos that come with several (dubbed ones)
+#, machine
+	Videos' sound	වීඩියෝවල ශබ්දය
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -6906,6 +7146,10 @@
 #. {n} = a number (keep the braces as they are)
 #, machine
 	Wrong code. Tries left: {n}	වැරදි කේතයකි. ඉතිරිව ඇති උත්සාහයන් ගණන: {n}
+#. text in the Options window
+#. Allowed certificates table: short reason label
+#, machine
+	Wrong name	වැරදි නම
 #. text in extracting archives (a download's log, the Archive password window)
 #. in Archive password: {name} is the archive's file name
 #. {name} = a file name (keep the braces as they are)
@@ -6971,6 +7215,10 @@
 #. {version} = a version number (keep the braces as they are)
 #, machine
 	Your own program: {path} ({version})	ඔබගේ වැඩසටහන: {path} ({version})
+#. text in the Add torrent window
+#. Own trackers: above the multi-line box
+#, machine
+	Your own trackers for new public torrents, one address a line:	නව පොදු ටොරන්ට් සඳහා ඔබේම ට්‍රැකර්, එක් ලිපිනයක් එක් පේළියක:
 #. text in helpers.rs
 #. Video helpers: {path} = the system's yt-dlp, ffmpeg or gallery-dl
 #, machine
@@ -7158,6 +7406,11 @@
 #. said after Delete with files when some files stayed on the disk; {file} is the download's name; the files' paths follow it
 #, machine
 	{file}: these files stayed on the disk, because MDM didn't create them or another download uses them:	{file}: මෙම ගොනු තැටියේ රැඳී ඇත, මන්ද MDM ඒවා නිර්මාණය නොකළ නිසා හෝ වෙනත් බාගැනීමක් ඒවා භාවිත කරන නිසා:
+#. text in the Link grabber window
+#. Link grabber's Source line: a Google Drive folder ({folder}: its name) in which a folder showed the most items Drive's page lists ({n}: 50), so it may hold more than are listed; what gets them all (Drive's own Download button, which makes a zip)
+#. {n} = a number (keep the braces as they are)
+#, machine
+	{folder}: Google Drive's page lists only the first {n} items of a folder, so some may be missing; Drive's own Download gets the whole folder as a zip	{folder}: Google Drive පිටුවක ෆෝල්ඩරයක පළමු අයිතම {n} පමණක් ලැයිස්තුගත කරයි, එබැවින් සමහරක් මඟහැරී තිබිය හැක; Drive හි බාගැනීමේ විධානයෙන් සම්පූර්ණ ෆෝල්ඩරය zip ගොනුවක් ලෙස ලබා ගත හැක
 #. message or event log entry in the main window; text in the Link grabber window
 #. Link grabber's Source line, after where the links came from: a folder (an FTP folder, a web server's "Index of" page) held more files or subfolders than Link grabber lists; {folder} is its name, {n} how many of its files are listed (10,000)
 #. {n} = a number (keep the braces as they are)
@@ -7211,9 +7464,17 @@
 #, machine
 	{ip} can't be reached through {adapter}: it has no address of that kind (IPv4 or IPv6)	{adapter} හරහා {ip} වෙත ළඟා විය නොහැක: එහි එවැනි ආකාරයේ (IPv4 හෝ IPv6) ලිපිනයක් නොමැත
 #. text in the Download video window
+#. in Download video's Sound list: a language's sound track that describes the picture for people who can't see it; {language} is the language's name
+#, machine
+	{language}, audio description	{language}, ශ්‍රව්‍ය විස්තරය
+#. text in the Download video window
 #. in the Subtitles list of Download video: {language} = a language's name; the site made these subtitles automatically (speech recognition)
 #, machine
 	{language}, automatic	{language}, ස්වයංක්‍රීය
+#. text in the Download video window
+#. in Download video's Sound list and the browser's video menu: the video's own sound, the language it was made in (the others are dubbed); {language} is the language's name
+#, machine
+	{language}, original	{language}, මුල් ශබ්දය
 #. text in a download's progress window
 #. {live} = peers connected now; {known} = peers heard of
 #, machine
@@ -7413,10 +7674,20 @@
 #, machine
 	{site} didn't give the file this time: try again in a moment	{site} මෙවර ගොනුව ලබා දුන්නේ නැත: මොහොතකින් නැවත උත්සාහ කරන්න
 #. text in the Link grabber window
+#. Link grabber, the hover tip of a Google Drive folder's status ({site}: "Google Drive"): no folder at this link, or one the signed-in account may not open
+#. {site} = a web site's name such as "example.com" (keep the braces as they are)
+#, machine
+	{site} has no such folder, or it isn't shared with you.	{site} හි එවැනි ෆෝල්ඩරයක් නොමැත, නැතහොත් එය ඔබ සමඟ බෙදාගෙන නොමැත.
+#. text in the Link grabber window
 #. Link grabber, the hover tip of a Hugging Face repository's or GitHub release's status; {site} is "Hugging Face" or "GitHub"
 #. {site} = a web site's name such as "example.com" (keep the braces as they are)
 #, machine
 	{site} has no such repository, folder, release or tag, or it is private.	{site} හි එවැනි ගබඩාවක්, ෆෝල්ඩරයක්, නිකුතුවක් හෝ ටැගයක් නොමැත, නැතහොත් එය පුද්ගලිකය.
+#. text in the Link grabber window
+#. Link grabber, a Google Drive folder's status (the cell's hover tip): Drive ({site}: "Google Drive") answered that it gets too many requests from this computer
+#. {site} = a web site's name such as "example.com" (keep the braces as they are)
+#, machine
+	{site} is getting too many requests from this computer: try again later.	{site} මෙම පරිගණකයෙන් වැඩි ඉල්ලීම් ලබා ගනිමින් සිටී: පසුව නැවත උත්සාහ කරන්න.
 #. text in the Link grabber window
 #. Link grabber, a Hugging Face repository's or GitHub release's status (the cell's hover tip): the site ({site}: "Hugging Face", "GitHub") lets only so many requests through from a computer without an account; {n} minutes to wait
 #. {site} = a web site's name such as "example.com"; {n} = a number (keep the braces as they are)
@@ -8900,6 +9171,11 @@ menu	Download &video from a page...	පිටුවකින් &වීඩිය
 #, machine
 menu	Download in order	අනුපිළිවෙලට බාගන්න
 #. menu command in the main window
+#. View → Draw with: opens a window offering to download Mesa's software renderer (llvmpipe, keep the name), which draws MDM's windows with far less of the processor than Windows' own (WARP)
+#. the trailing ... means it opens a window: keep it
+#, machine
+menu	Download Mesa's software renderer (llvmpipe)...	Mesa හි මෘදුකාංග විදැහුම්කරණය (llvmpipe) බාගන්න...
+#. menu command in the main window
 #. View menu: submenu choosing what draws MDM's windows: OpenGL, or Direct3D, Vulkan or Metal (graphics systems)
 #, machine
 menu	Draw with	මඟින් අඳින්න
@@ -9136,6 +9412,18 @@ menu	Show &drop target	දැමීමේ ඉලක්කය &පෙන්වන
 #. menu command in the main window
 #, machine
 menu	Show Mister Download Manager	Mister Download Manager පෙන්වන්න
+#. menu command in the main window
+#. View → Draw with: a greyed note; Mesa's software renderer (llvmpipe, keep the name) failed on this computer, so Windows' own software renderer (WARP, keep the name) draws
+#, machine
+menu	Software (llvmpipe) didn't start here: WARP draws	මෘදුකාංගය (llvmpipe) මෙහි ආරම්භ නොවීය: WARP අඳිනු ඇත
+#. menu command in the main window
+#. View → Draw with: a greyed note; Mesa's software renderer (llvmpipe, keep the name) is downloaded and draws the windows from MDM's next start
+#, machine
+menu	Software (llvmpipe) draws from the next start	මෘදුකාංගය (llvmpipe) ඊළඟ ආරම්භයේ සිට අඳිනු ඇත
+#. menu command in the main window
+#. View → Draw with: a greyed note; what draws the windows: Mesa's software renderer, llvmpipe (keep the name), because no graphics card here has a driver MDM can draw with
+#, machine
+menu	Software (llvmpipe): no graphics card here has a driver for MDM	මෘදුකාංගය (llvmpipe): මෙහි කිසිදු ග්‍රැෆික් කාඩ්පතකට MDM සඳහා ධාවකයක් නොමැත
 #. menu command in the main window
 #. & marks the keyboard shortcut letter: keep one & before a letter of the translation
 #, machine

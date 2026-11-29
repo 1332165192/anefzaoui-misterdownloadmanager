@@ -92,7 +92,7 @@
 #. {n} = a number (keep the braces as they are)
 #, machine
 @plural	{n} byte|{n} bytes	{n} Byte|{n} Bytes
-#. count in the main window
+#. count in the main window; count in phone.rs
 #. {n} = a number (keep the braces as they are)
 #, machine
 @plural	{n} download|{n} downloads	{n} Download|{n} Downloads
@@ -105,7 +105,7 @@
 #. {n} = a number (keep the braces as they are)
 #, machine
 @plural	{n} download selected|{n} downloads selected	{n} Download ausgewählt|{n} Downloads ausgewählt
-#. count in the main window
+#. count in the main window; count in phone.rs
 #. {n} = a number (keep the braces as they are)
 #, machine
 @plural	{n} downloading|{n} downloading	{n} wird heruntergeladen|{n} werden heruntergeladen
@@ -154,7 +154,7 @@
 #. {n} = a number (keep the braces as they are)
 #, machine
 @plural	{n} saved|{n} saved	{n} gespeichert|{n} gespeichert
-#. count in the main window
+#. count in the main window; count in phone.rs
 #. {n} = a number (keep the braces as they are)
 #, machine
 @plural	{n} selected|{n} selected	{n} ausgewählt|{n} ausgewählt
@@ -171,6 +171,11 @@
 #. {n} = a number (keep the braces as they are)
 #, machine
 @plural	{n} tracker added|{n} trackers added	{n} Tracker hinzugefügt|{n} Tracker hinzugefügt
+#. count in the main window
+#. event log entry: user's own trackers (Torrent settings) were added to a new torrent
+#. {n} = a number (keep the braces as they are)
+#, machine
+@plural	{n} tracker added from Torrent settings|{n} trackers added from Torrent settings	{n} Tracker aus den Torrent-Einstellungen hinzugefügt|{n} Tracker aus den Torrent-Einstellungen hinzugefügt
 #. count in the main window
 #. event log entry: trackers from the public tracker list (Torrent settings) were added to a torrent
 #. {n} = a number (keep the braces as they are)
@@ -191,6 +196,11 @@
 #. {n} = a number (keep the braces as they are)
 #, machine
 @plural	{package}: {n} file left out, its name would lead out of its folder|{package}: {n} files left out, their names would lead out of its folder	{package}: {n} Datei wurde ausgelassen, da ihr Name aus dem Ordner herausführen würde|{package}: {n} Dateien wurden ausgelassen, da ihre Namen aus dem Ordner herausführen würden
+#. count in the Link grabber window
+#. Link grabber's Source line: a Google Drive folder's ({package}: its name) items that aren't files to download (Google Forms, shortcuts, Google Sites) are left out; {n} how many
+#. {n} = a number (keep the braces as they are)
+#, machine
+@plural	{package}: {n} item left out, a Google Form, shortcut or Site isn't a file|{package}: {n} items left out, Google Forms, shortcuts and Sites aren't files	{package}: {n} Element ausgelassen, ein Google Formular, eine Verknüpfung oder eine Website ist keine Datei|{package}: {n} Elemente ausgelassen, Google Formulare, Verknüpfungen und Websites sind keine Dateien
 #. count in cnl.rs
 #. Click'n'Load window: {site} is a web site's name such as "example.com"
 #. {site} = a web site's name such as "example.com"; {n} = a number (keep the braces as they are)
@@ -340,6 +350,9 @@
 #. message or event log entry in the main window
 #, machine
 	A private torrent: the public tracker list isn't added	Privater Torrent: Die öffentliche Tracker-Liste wird nicht hinzugefügt
+#. message or event log entry in the main window
+#, machine
+	A private torrent: your own trackers aren't added	Privater Torrent: Eigene Tracker werden nicht hinzugefügt
 #. text in the Options window
 #. Options → Sites Logins → Cookies for video sites: the tooltip of the profile box
 #, machine
@@ -359,7 +372,7 @@
 #. text in the Options window
 #. Site rules window: in the empty list of rules, under its title
 #, machine
-	A rule sets the connections, User-Agent or headers for one site.	Eine Regel legt die Verbindungen, den User-Agent oder die Header für eine Website fest.
+	A rule sets the connections, User-Agent, headers or proxy for one site.	Eine Regel legt die Verbindungen, den User-Agent, die Header oder den Proxy für eine Website fest.
 #. text in errors.rs
 #. an error: a server on this computer redirected the download to the internet, which would not go through the chosen network adapter; {adapter} its name
 #, machine
@@ -392,7 +405,11 @@
 #. why a split archive (in several files, its volumes) isn't tested yet, in "{name} isn't complete ({why})": one of its files isn't downloaded yet
 #, machine
 	a volume of it isn't there yet	ein Volume fehlt noch
-#. window title in the Help menu's windows (About, updates, shortcuts, Tell a friend)
+#. text in the Download video window
+#. why the thumbnail-as-cover checkbox is greyed in Download video: the choice is the site's sound in a WebM file, which can't hold a picture
+#, machine
+	A WebM file can't hold a cover: choose M4A, MP3, Opus or FLAC	Eine WebM-Datei kann kein Cover enthalten: Wählen Sie M4A, MP3, Opus oder FLAC
+#. window title in the Help menu's windows (About, updates, shortcuts, Tell a friend); text in phone.rs
 #, machine
 	About Mister Download Manager	Über Mister Download Manager
 #. text in whereis.rs
@@ -506,7 +523,8 @@
 #. message or event log entry in the main window; window title in the Add torrent window
 #, machine
 	Add torrent	Torrent hinzufügen
-#. window title in the Add torrent window
+#. text in the Add torrent window
+#. Add trackers window title
 #, machine
 	Add trackers	Tracker hinzufügen
 #. text in playlistdlg.rs
@@ -592,7 +610,7 @@
 #. a country's name (where a download's server is)
 #, machine
 	Algeria	Algerien
-#. text in remote.rs
+#. text in phone.rs; text in remote.rs
 #. remote control page (on a phone): tab: every download
 #, machine
 	All	Alle
@@ -625,6 +643,10 @@
 #. Click'n'Load window, under the question: nothing happens to the links before the user adds them in Link grabber
 #, machine
 	Allow only sites you use. Nothing is looked up or downloaded before you add it in Link grabber.	Lassen Sie nur Seiten zu, die Sie nutzen. Nichts wird nachgeschlagen oder heruntergeladen, bevor Sie es im Link-Grabber hinzufügen.
+#. text in the Options window; window title in the Options window
+#. window title: HTTPS sites whose certificate the user chose to trust
+#, machine
+	Allowed certificates	Zugelassene Zertifikate
 #. text in errors.rs
 #, machine
 	already being downloaded: {path}	wird bereits heruntergeladen: {path}
@@ -658,6 +680,9 @@
 #. View menu: a check item; dark mode on, whatever the system's setting
 #, machine
 	Always dark	Immer dunkel
+#. button in a dialog box
+#, machine
+	Always for this site	Immer für diese Website
 #. text in the Options window
 #. Options → Archives: where extracted files go
 #, machine
@@ -673,6 +698,10 @@
 #. a country's name (where a download's server is)
 #, machine
 	American Samoa	Amerikanisch-Samoa
+#. text in extension.rs
+#. a check of Test browser integration (Windows), one short line: an older registry entry for MDM's helper is in the way of the right one; the entry and where it leads show on the line under it
+#, machine
+	An older registry entry is in the way:	Ein älterer Registrierungseintrag ist im Weg:
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -847,7 +876,7 @@
 #. a country's name (where a download's server is)
 #, machine
 	Azerbaijan	Aserbaidschan
-#. button in setup.rs
+#. text in phone.rs; button in setup.rs
 #. button of the first start's setup window: the step before
 #, machine
 	Back	Zurück
@@ -948,8 +977,9 @@
 #. the trailing ... means it opens a window: keep it
 #, machine
 	Browse...	Durchsuchen...
-#. text in the Options window
+#. text in the Options window; text in phone.rs
 #. Site rules: column title: "Yes" when the rule asks the way a browser connects from the first request
+#. the phone's bottom bar: the page of the app's own web browser
 #, machine
 	Browser	Browser
 #. text in setup.rs
@@ -1012,7 +1042,7 @@
 #. a country's name (where a download's server is)
 #, machine
 	Canada	Kanada
-#. button in the Batch download window; button in categories.rs; text in the Checksum window; button in a dialog box; button in extracting archives (a download's log, the Archive password window); button in the Find window; button in gallerydlg.rs; text in the Link grabber window; text in the Help menu's windows (About, updates, shortcuts, Tell a friend); button in langpick.rs; button in the Options window; button in a download's progress window; text in remote.rs; button in the Scheduler window; button in the Add torrent window; button in traypanel.rs; button in the Download video window; text in zippreview.rs
+#. button in the Batch download window; button in categories.rs; text in the Checksum window; text in a dialog box; button in a dialog box; button in extracting archives (a download's log, the Archive password window); button in the Find window; button in gallerydlg.rs; text in the Link grabber window; text in the Help menu's windows (About, updates, shortcuts, Tell a friend); button in langpick.rs; button in the Options window; button in a download's progress window; text in a download's progress window; text in remote.rs; button in the Scheduler window; button in softgl.rs; button in the Add torrent window; button in traypanel.rs; text in the Download video window; text in zippreview.rs
 #. button: stop downloading the update
 #, machine
 	Cancel	Abbrechen
@@ -1048,6 +1078,7 @@
 #, machine
 	Categories, file types, folders	Kategorien, Dateitypen, Ordner
 #. text in a dialog box; text in the Options window; text in remote.rs
+#. noun: label before the list of categories
 #. remote control page (on a phone): label of the category choice for a new download
 #, machine
 	Category	Kategorie
@@ -1067,6 +1098,11 @@
 #, machine
 	Central African Republic	Zentralafrikanische Republik
 #. text in the Options window
+#. column title: SHA-256 certificate fingerprint
+#, machine
+	Certificate (SHA-256)	Zertifikat (SHA-256)
+#. text in a dialog box; text in the Options window
+#. Certificate warning: the certificate's SHA-256 fingerprint
 #. Options → Remote → Status: the certificate's fingerprint, which the phone's browser shows when it warns about it; {fingerprint} = hex digits
 #, machine
 	Certificate (SHA-256): {fingerprint}	Zertifikat (SHA-256): {fingerprint}
@@ -1074,6 +1110,11 @@
 #. Options → DNS over TLS: label before the name the server's certificate shows
 #, machine
 	Certificate name:	Zertifikatsname:
+#. text in the Options window
+#. Options → Sites Logins: button: opens the list of allowed HTTPS site certificates
+#. the trailing ... means it is still going on: keep it
+#, machine
+	Certificates...	Zertifikate...
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -1126,6 +1167,11 @@
 #. event log entry after Recheck: {have} and {total} are sizes ("1.2 GB of 4 GB there")
 #, machine
 	Checked: {have} of {total} there	Geprüft: {have} von {total} vorhanden
+#. text in softgl.rs
+#. the software renderer's window: the download is done, and its files are being checked and unpacked
+#. the trailing ... means it is still going on: keep it
+#, machine
+	Checking and unpacking Mesa's software renderer...	Mesa-Software-Renderer wird überprüft und entpackt...
 #. message or event log entry in the main window
 #. event log entry: a torrent's files are being read and checked again (Recheck)
 #, machine
@@ -1160,6 +1206,10 @@
 #. the trailing ... means it is still going on: keep it
 #, machine
 	Checking...	Überprüfe...
+#. text in the download list (sizes, speeds, status)
+#. a download's status: it finished, but the checksum its server announced didn't match its file (the file is kept). Short: the list's Status column is narrow
+#, machine
+	Checksum warning	Prüfsummenwarnung
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -1237,7 +1287,7 @@
 #. text in the Options window
 #, machine
 	Clock:	Uhr:
-#. text in archtest.rs; text in the Checksum window; text in the main window (menus, toolbar, Categories pane); button in crashui.rs; button in a dialog box; button in extension.rs; button in the Help menu's windows (About, updates, shortcuts, Tell a friend); button in helpers.rs; button in the download list; button in the Options window; button in rssdlg.rs; button in setup.rs; button in torrentfiles.rs; text in traypanel.rs; text in standard windows
+#. text in archtest.rs; text in the Checksum window; text in the main window (menus, toolbar, Categories pane); button in crashui.rs; button in a dialog box; button in extension.rs; button in the Help menu's windows (About, updates, shortcuts, Tell a friend); button in helpers.rs; button in the download list; button in the Options window; text in phone.rs; button in rssdlg.rs; button in setup.rs; button in torrentfiles.rs; text in traypanel.rs; text in standard windows
 #. both verbs: Verify = check the file now; Close = close the window
 #. tooltip of the × that closes the Categories pane
 #. verb: closes this window
@@ -1326,6 +1376,10 @@
 #. window title: a download's own request settings (User-Agent, headers, connections, proxy), from File Properties → Connection...
 #, machine
 	Connection settings	Verbindungseinstellungen
+#. text in the Options window
+#. Options → Connection: beside the Site rules... button: what it sets (a User-Agent, request headers, a number of connections, a proxy, each for the sites a rule names)
+#, machine
+	Connection settings by site	Verbindungseinstellungen nach Website
 #. message or event log entry in the main window
 #. event log: File Properties → Connection settings changed the download's own User-Agent, headers, proxy or connections
 #, machine
@@ -1335,7 +1389,7 @@
 #. the trailing ... means it is still going on: keep it
 #, machine
 	Connection...	Verbindung...
-#. text in the Options window
+#. text in the Options window; text in a download's progress window
 #. Site rules: column title: the number of connections (empty: the default)
 #, machine
 	Connections	Verbindungen
@@ -1345,6 +1399,13 @@
 #. text in the Options window
 #, machine
 	Connections:	Verbindungen:
+#. text in a dialog box
+#. Certificate warning: question before Continue once / Always for this site / Cancel
+#, machine
+	Continue anyway?	Trotzdem fortfahren?
+#. button in a dialog box
+#, machine
+	Continue once	Einmal fortfahren
 #. link (opens a web page) in the Help menu's windows (About, updates, shortcuts, Tell a friend)
 #, machine
 	Contributors	Mitwirkende
@@ -1608,6 +1669,9 @@
 #. button in the browser extension's window: stop offering it at each start
 #, machine
 	Don't ask again	Nicht mehr fragen
+#. option (radio button) in the Options window
+#, machine
+	Don't show	Nicht anzeigen
 #. text in the Options window
 #. checkbox, Options → Downloads: Download complete and MDM's other windows that open by themselves wait while a full-screen game, app or video, a presentation or the locked screen is on, and show when the user is back
 #, machine
@@ -1632,7 +1696,7 @@
 #. button (short): move the account down the list
 #, machine
 	Down	Nach unten
-#. button in the Help menu's windows (About, updates, shortcuts, Tell a friend)
+#. button in the Help menu's windows (About, updates, shortcuts, Tell a friend); button in softgl.rs
 #, machine
 	Download	Herunterladen
 #. message or event log entry in the main window
@@ -1672,7 +1736,8 @@
 #. button in a dialog box
 #, machine
 	Download Later	Später herunterladen
-#. window title in a dialog box
+#. text in a dialog box; window title in a dialog box
+#. the phone's Add a link sheet: adds the download to the main queue without starting it
 #, machine
 	Download later	Später herunterladen
 #. window title in a dialog box; text in the Options window; checkbox in the Options window; text in the Scheduler window
@@ -1684,7 +1749,7 @@
 #. {mb} = a number of megabytes; {hours} = a number of hours (keep the braces as they are)
 #, machine
 	Download no more than {mb} MBytes\nevery {hours} hours	Nicht mehr als {mb} MByte herunterladen\nalle {hours} Stunden
-#. button in gallerydlg.rs; button in the Add torrent window; button in the Download video window
+#. button in gallerydlg.rs; button in the Add torrent window; text in the Download video window
 #, machine
 	Download Now	Jetzt herunterladen
 #. window title in the Options window
@@ -1742,6 +1807,11 @@
 #. {size} = a file size such as "4.2 MB"; {bytes} = a number of bytes (keep the braces as they are)
 #, machine
 	Downloaded {size} ({bytes} Bytes)	{size} ({bytes} Bytes) heruntergeladen
+#. text in the download list (sizes, speeds, status)
+#. a download's status, whole (the Status cell's tip, Properties, the log, Download complete): it finished, but the checksum its server announced didn't match the file, which is kept. "Check it": the user can verify the file against a checksum they trust (right-click → Verify checksum...)
+#. {algorithm} = a checksum algorithm such as "SHA-256" (keep the braces as they are)
+#, machine
+	Downloaded, but the server's {algorithm} checksum didn't match; the file may still be fine. Check it if it matters	Heruntergeladen, aber die {algorithm}-Prüfsumme des Servers stimmte nicht überein; die Datei ist möglicherweise trotzdem in Ordnung. Überprüfen Sie sie, wenn es wichtig ist
 #. item in the Categories tree in the download list; value in a column's filter list in the download list; text in remote.rs
 #. a download's status (state it is in, not a command)
 #, machine
@@ -1774,6 +1844,11 @@
 #. Helpers: MDM's own copy of a helper is being downloaded (where there was none, or in place of the system's); {percent} = how far, a number
 #, machine
 	Downloading MDM's own copy... {percent}%	Eigene Kopie von MDM wird heruntergeladen... {percent}%
+#. text in softgl.rs
+#. the software renderer's window, while it downloads; {done} and {size} = sizes (12.0 MB of 66.3 MB)
+#. {size} = a file size such as "4.2 MB" (keep the braces as they are)
+#, machine
+	Downloading Mesa's software renderer: {done} of {size}	Mesa-Software-Renderer wird heruntergeladen: {done} von {size}
 #. text in archtest.rs
 #. in a download's log: after its archive test found damaged files, only their bytes are downloaded again from the same server; {size} like "1.20 MB"
 #. {size} = a file size such as "4.2 MB" (keep the braces as they are)
@@ -1787,7 +1862,7 @@
 #. Helpers: a newer version of a helper is being downloaded; {percent} = how far, a number
 #, machine
 	Downloading the update... {percent}%	Update wird heruntergeladen... {percent}%
-#. text in the download list; text in the Options window
+#. text in the download list; text in the Options window; text in phone.rs
 #. tab title: download settings
 #, machine
 	Downloads	Downloads
@@ -1865,6 +1940,10 @@
 #. Link grabber, in the empty "Save to" box: each file goes to its category's folder (Options → Save to)
 #, machine
 	Each file's category folder	Ordner der Kategorie jeder Datei
+#. text in the Options window
+#. Options → Regional → Videos' sound: the first choice, each video's own sound (the language it was made in), the default
+#, machine
+	Each video's original	Originalton
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -2022,6 +2101,10 @@
 #. Options → Accounts: a note that the debrid services' support (Real-Debrid, AllDebrid, Premiumize) is new and not yet tried with real paid accounts
 #, machine
 	Experimental: built from the services' public API documentation, not yet confirmed with real accounts.	Experimentell: Basiert auf der öffentlichen API-Dokumentation der Dienste und wurde noch nicht mit echten Konten getestet.
+#. text in the Options window
+#. Allowed certificates table: short reason label
+#, machine
+	Expired	Abgelaufen
 #. message or event log entry in the main window; text in the Options window
 #, machine
 	Export	Exportieren
@@ -2181,7 +2264,7 @@
 #. the trailing ... means it opens a window: keep it
 #, machine
 	Files...	Dateien...
-#. button in the Find window
+#. button in the Find window; text in phone.rs
 #. verb: button that starts the search
 #, machine
 	Find	Suchen
@@ -2272,6 +2355,10 @@
 #. {address} = an example web address with a * in the file name
 #, machine
 	For example:  {address}	Zum Beispiel: {address}
+#. text in the Options window
+#. Options → Regional → Videos' sound: a note under the language list
+#, machine
+	For videos whose sound comes in several languages (dubbed ones), and playlists. A video without it keeps its original sound.	Für Videos, deren Ton in mehreren Sprachen (synchronisiert) vorliegt, und Wiedergabelisten. Ein Video ohne diese behält seinen Originalton.
 #. text in the Add torrent window
 #. Torrent settings, under the switch that makes MDM open magnet links and .torrent files (macOS, Linux)
 #, machine
@@ -2523,7 +2610,7 @@
 #. a country's name (where a download's server is)
 #, machine
 	Heard Island and McDonald Islands	Heard- und McDonaldinseln
-#. button in the Options window
+#. button in the Options window; text in phone.rs
 #. noun: button that opens the help
 #, machine
 	Help	Hilfe
@@ -2531,7 +2618,7 @@
 #. window title: where MDM takes its helper programs (yt-dlp, ffmpeg, gallery-dl) from
 #, machine
 	Helpers	Helfer
-#. text in errors.rs; button in gallerydlg.rs; button in the Download video window
+#. text in errors.rs; button in gallerydlg.rs; text in the Download video window
 #. button in Download video: where MDM takes yt-dlp and ffmpeg from
 #. the trailing ... means it opens a window: keep it
 #, machine
@@ -2921,7 +3008,7 @@
 #. a country's name (where a download's server is)
 #, machine
 	Kyrgyzstan	Kirgisistan
-#. text in langpick.rs; text in setup.rs
+#. text in langpick.rs; text in phone.rs; text in setup.rs
 #. window title (the interface language)
 #, machine
 	Language	Sprache
@@ -3084,7 +3171,7 @@
 #. Options → Archives → Link grabber check box (IDM's Download all links looks every link up)
 #, machine
 	Look links up when they arrive (name, size, online)	Links beim Eintreffen nachschlagen (Name, Größe, online)
-#. text in the Add torrent window; button in the Download video window
+#. text in the Add torrent window; text in the Download video window
 #, machine
 	Look up	Suchen
 #. text in the Options window
@@ -3122,6 +3209,11 @@
 #. the trailing ... means it is still going on: keep it
 #, machine
 	Looking the page up...	Seite wird gesucht...
+#. text in softgl.rs
+#. the software renderer's window: while MDM reads its signed list of the software renderers it may download (Mesa's llvmpipe: it draws MDM's windows where there is no graphics card)
+#. the trailing ... means it is still going on: keep it
+#, machine
+	Looking up Mesa's software renderer...	Mesa-Software-Renderer wird gesucht...
 #. text in preview.rs
 #. the preview pane: still looking whether the file is there
 #. the trailing ... means it is still going on: keep it
@@ -3290,6 +3382,9 @@
 #. Video helpers: MDM can't download Node.js on this system (an unusual processor); Node.js and Deno are program names; "Use another program" is the button below
 #, machine
 	MDM has no copy for this system: install Node.js or Deno, or use another program	MDM hat keine Kopie für dieses System: Installieren Sie Node.js oder Deno, oder verwenden Sie ein anderes Programm
+#. text in softgl.rs
+#, machine
+	MDM has no data folder	MDM hat keinen Datenordner
 #. text in remote.rs
 #. remote control page (on a phone): no pairing code is shown in MDM; "Pair a device" is MDM's button
 #, machine
@@ -3315,6 +3410,27 @@
 #. error installing ffmpeg: the list of builds MDM accepts doesn't carry MDM's own signature
 #, machine
 	MDM's list of checked ffmpeg builds isn't signed by MDM's key, so ffmpeg wasn't installed	Die Liste der geprüften ffmpeg-Builds von MDM ist nicht mit dem MDM-Schlüssel signiert, daher wurde ffmpeg nicht installiert
+#. text in errors.rs
+#. error installing Mesa's software renderer: the list of builds MDM accepts couldn't be read; {detail} = the technical detail, in English
+#, machine
+	MDM's list of checked software renderers can't be read ({detail})	Die Liste der geprüften Software-Renderer von MDM kann nicht gelesen werden ({detail})
+#. text in errors.rs
+#. error installing Mesa's software renderer (it draws MDM's windows where there is no graphics card): MDM installs only builds named in a list it publishes, signed with its key, and that list couldn't be downloaded; {error} = why
+#. {error} = an error message (keep the braces as they are)
+#, machine
+	MDM's list of checked software renderers could not be downloaded: {error}	Die Liste der geprüften Software-Renderer von MDM konnte nicht heruntergeladen werden: {error}
+#. text in errors.rs
+#. error installing Mesa's software renderer: the list of builds MDM accepts has none for this computer's system and processor
+#, machine
+	MDM's list of checked software renderers has none for this computer	Die Liste der geprüften Software-Renderer von MDM enthält keinen Build für diesen Computer
+#. text in errors.rs
+#. error installing Mesa's software renderer: the list of builds MDM accepts is older than one this copy of MDM already used (it never goes back to an older list)
+#, machine
+	MDM's list of checked software renderers is older than one already used, so nothing was installed	Die Liste der geprüften Software-Renderer von MDM ist älter als eine bereits verwendete, daher wurde nichts installiert
+#. text in errors.rs
+#. error installing Mesa's software renderer: the list of builds MDM accepts doesn't carry MDM's own signature
+#, machine
+	MDM's list of checked software renderers isn't signed by MDM's key, so nothing was installed	Die Liste der geprüften Software-Renderer von MDM ist nicht mit dem MDM-Schlüssel signiert, daher wurde nichts installiert
 #. text in whereis.rs
 #. how far a download's server is, by its round trip (60 to 150 ms)
 #, machine
@@ -3332,6 +3448,14 @@
 #. a video's status while its picture and sound are joined into one file (ffmpeg); {percent} how far, e.g. "45%"
 #, machine
 	Merging... ({percent})	Wird zusammengeführt... ({percent})
+#. text in softgl.rs
+#. the software renderer's window: the download or its check failed; {reason} = why, a sentence's part
+#, machine
+	Mesa's software renderer couldn't be installed: {reason}	Mesa-Software-Renderer konnte nicht installiert werden: {reason}
+#. text in softgl.rs
+#. the software renderer's window, once Mesa's llvmpipe is downloaded and checked
+#, machine
+	Mesa's software renderer is installed. MDM draws with it from its next start.	Mesa-Software-Renderer ist installiert. MDM verwendet ihn ab dem nächsten Start.
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -3348,6 +3472,9 @@
 #. checkbox: the Minimize button hides MDM's windows to the notification area (system tray) instead of the taskbar
 #, machine
 	Minimize to the notification area	In den Infobereich minimieren
+#. text in the Options window
+#, machine
+	Minimized, the window waits on the taskbar and doesn't take the focus.	Das minimierte Fenster wartet in der Taskleiste und erhält nicht den Fokus.
 #. text in rssdlg.rs; text in the Add torrent window
 #. RSS feeds window: the unit after the minutes box
 #. Torrent settings: the unit after the minutes box
@@ -3368,7 +3495,8 @@
 #. crash report window heading: MDM crashed and is gone
 #, machine
 	Mister Download Manager closed unexpectedly	Mister Download Manager wurde unerwartet geschlossen
-#. window title in the Options window
+#. text in the Options window
+#. window title: the Options window
 #, machine
 	Mister Download Manager Configuration	Mister Download Manager-Konfiguration
 #. text in crashui.rs
@@ -3588,6 +3716,10 @@
 #. Link grabber, a link's status: the server wants a login (401, 403)
 #, machine
 	Needs a login	Benötigt eine Anmeldung
+#. text in the Link grabber window
+#. Link grabber, a link's status: a Google Drive folder that isn't shared with everyone needs the browser's Google sign-in. The sentence is the cell's hover tip
+#, machine
+	Needs a sign-in	Anmeldung erforderlich
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -3602,6 +3734,10 @@
 #. text in errors.rs
 #, machine
 	network error	Netzwerkfehler
+#. text in the Add torrent window
+#. Own trackers: under the box
+#, machine
+	Never added to private torrents. Existing torrents stay as they are.	Wird niemals zu privaten Torrents hinzugefügt. Bestehende Torrents bleiben unverändert.
 #. text in the Options window
 #, machine
 	Never show it on these sites:	Nie auf diesen Websites anzeigen:
@@ -3748,6 +3884,11 @@
 #. text in a dialog box
 #, machine
 	No goes back, to choose another folder.	„Nein“ führt zurück, um einen anderen Ordner auszuwählen.
+#. text in softgl.rs
+#. the software renderer's window, offered once at a start where Windows' own software renderer (WARP, keep the name) draws MDM because no graphics card has a driver for it; llvmpipe (keep the name) is Mesa's software renderer; {size} = its download's size (e.g. 66.3 MB)
+#. {size} = a file size such as "4.2 MB" (keep the braces as they are)
+#, machine
+	No graphics card here has a driver MDM can draw with, so Windows' software renderer (WARP) draws its windows and keeps the processor busy. Mesa's software renderer (llvmpipe) draws them with far less. Download it once ({size}, from Mesa's builds on GitHub)? MDM draws with it from its next start.	Keine Grafikkarte hier hat einen Treiber, mit dem MDM zeichnen kann, daher zeichnet der Software-Renderer von Windows (WARP) die Fenster und hält den Prozessor beschäftigt. Der Software-Renderer von Mesa (llvmpipe) zeichnet sie mit weitaus weniger Aufwand. Einmal herunterladen ({size}, von Mesas Builds auf GitHub)? MDM zeichnet damit ab dem nächsten Start.
 #. tooltip (why a control is greyed) in langpick.rs
 #. tooltip of the greyed OK button in the language picker
 #, machine
@@ -3895,7 +4036,7 @@
 #. Link grabber, a link's status: a web page sent it (Click'n'Load), so it isn't looked up (name, size, online) before it is added
 #, machine
 	Not looked up	Nicht nachgeschlagen
-#. text in cnl.rs
+#. text in cnl.rs; button in softgl.rs
 #. button in the Click'n'Load window: refuse these links, ask again next time
 #, machine
 	Not now	Nicht jetzt
@@ -3919,8 +4060,16 @@
 #, machine
 	Not tested: it is larger than {limit} (Options → Archives). Right-click → Test archive tests it	Nicht getestet: Es ist größer als {limit} (Optionen → Archive). Rechtsklick → Archiv testen testet es
 #. text in the Options window
+#. Allowed certificates table: short reason label
+#, machine
+	Not trusted	Nicht vertrauenswürdig
+#. text in the Options window
 #, machine
 	Not used: file parts are written next to the file	Nicht verwendet: Dateiteile werden neben die Datei geschrieben
+#. text in the Options window
+#. Allowed certificates table: short reason label
+#, machine
+	Not yet valid	Noch nicht gültig
 #. text in a dialog box
 #. \\n starts a new line: break lines where they fit the translation
 #, machine
@@ -3976,7 +4125,7 @@
 #. Link grabber, a link's status: the server hasn't the file; {status} is the HTTP code (404)
 #, machine
 	Offline ({status})	Offline ({status})
-#. button in the Batch download window; button in categories.rs; text in the Checksum window; button in a dialog box; text in extracting archives (a download's log, the Archive password window); text in the Help menu's windows (About, updates, shortcuts, Tell a friend); button in the Help menu's windows (About, updates, shortcuts, Tell a friend); button in langpick.rs; button in the Options window; button in a download's Properties window; button in the Scheduler window; button in the Add torrent window; text in zippreview.rs
+#. button in the Batch download window; button in categories.rs; text in the Checksum window; text in a dialog box; button in a dialog box; text in extracting archives (a download's log, the Archive password window); text in the Help menu's windows (About, updates, shortcuts, Tell a friend); button in the Help menu's windows (About, updates, shortcuts, Tell a friend); button in langpick.rs; button in the Options window; button in a download's Properties window; button in the Scheduler window; button in softgl.rs; button in the Add torrent window; text in zippreview.rs
 #, machine
 	OK	OK
 #. text in countries.rs
@@ -4042,6 +4191,10 @@
 #. the Scheduler, under "Wake the computer to run this queue" (Linux): the computer's wake alarm can be set by an administrator only
 #, machine
 	Only an administrator can allow this	Nur ein Administrator kann dies zulassen
+#. text in the Download video window
+#. why the thumbnail-as-cover checkbox is greyed in Download video: the choice is a video, which is saved as it is
+#, machine
+	Only an audio file gets a cover: a video is saved as it is	Nur eine Audiodatei erhält ein Cover: Ein Video wird unverändert gespeichert
 #. tooltip (why a control is greyed) in the Download video window
 #. why "Put them into the video" is greyed: the chosen file type can't hold subtitles
 #, machine
@@ -4072,9 +4225,10 @@
 #. verb: opens the file
 #, machine
 	Open	Öffnen
-#. button in crashui.rs; button in a dialog box; text in a dialog box; button in torrentfiles.rs
+#. button in crashui.rs; button in a dialog box; text in a dialog box; text in a download's progress window; button in torrentfiles.rs
 #. crash report window button: show the report's file in its folder
 #. title of the message when the folder of a downloaded file can't be shown
+#. button that opens the folder the download is saved in
 #. button that opens the torrent's containing folder in the file manager
 #, machine
 	Open folder	Ordner öffnen
@@ -4126,7 +4280,7 @@
 #. the trailing ... means it opens a window: keep it
 #, machine
 	Open with...	Öffnen mit...
-#. message or event log entry in the main window; text in the tray icon's menu
+#. message or event log entry in the main window; text in phone.rs; text in the tray icon's menu
 #. plural noun: opens the Options window (settings)
 #, machine
 	Options	Optionen
@@ -4142,6 +4296,18 @@
 #. Options → Add an account: label before the field for the service's API token (the other way to sign in)
 #, machine
 	Or paste your API token:	Oder fügen Sie Ihr API-Token ein:
+#. text in the Options window
+#, machine
+	Other	Andere
+#. text in the Add torrent window
+#. Own trackers window title
+#, machine
+	Own trackers	Eigene Tracker
+#. button in the Add torrent window
+#. Torrent settings: button opening the Own trackers window
+#. the trailing ... means it opens a window: keep it
+#, machine
+	Own trackers...	Eigene Tracker...
 #. text in the Link grabber window
 #. Link grabber: the box that edits the selected package
 #, machine
@@ -4209,12 +4375,14 @@
 #. text in the Batch download window; text in a dialog box; label in the Options window; text in the Options window; text in a download's Properties window
 #, machine
 	Password	Passwort
-#. text in the Link grabber window; text in the Options window
+#. text in the Link grabber window; text in the Options window; text in requestedit.rs
 #. Link grabber: the package's archives' password (a label before its box)
 #. Options → Add an account: label before the field for the password at the debrid service
+#. Site rule: label before the proxy's password, beside its user name
 #, machine
 	Password:	Passwort:
 #. text in the Add torrent window
+#. "Look up" is the button that reads the torrent: use its translation
 #, machine
 	Paste a magnet link or choose a .torrent file, then Look up.	Magnet-Link einfügen oder .torrent-Datei auswählen, dann Suchen.
 #. text in the Link grabber window
@@ -4351,6 +4519,10 @@
 #. text in a download's progress window
 #, machine
 	Property	Eigenschaft
+#. text in the Options window
+#. Site rules: column title: the rule's proxy (empty: the one in Options → Proxy / Socks; "No proxy"; or its address)
+#, machine
+	Proxy	Proxy
 #. text in errors.rs; text in the Options window
 #. tab title
 #, machine
@@ -4366,6 +4538,10 @@
 #, machine
 	Proxy server address	Proxy-Server-Adresse
 #. text in requestedit.rs
+#. Site rule: label before the proxy's user name (its login), under the proxy's address
+#, machine
+	Proxy user:	Proxy-Benutzer:
+#. text in requestedit.rs
 #. Site rule / a download's Connection settings: label before the proxy choice
 #, machine
 	Proxy:	Proxy:
@@ -4377,6 +4553,10 @@
 #. why Batch download's OK is greyed
 #, machine
 	Put a * in the address where the numbers or letters go	Setzen Sie ein * in die Adresse, wo die Zahlen oder Buchstaben hingehören
+#. text in the Download video window
+#. checkbox in Download video: the picture the site shows for the video (its thumbnail) goes into an audio-only download (MP3, M4A, Opus, FLAC) as its cover, which music players show
+#, machine
+	Put the video's thumbnail in the audio file as its cover	Miniaturansicht des Videos als Cover in die Audiodatei einbetten
 #. checkbox in the Download video window
 #. checkbox in Download video: subtitles go inside the video file instead of a separate .srt file beside it
 #, machine
@@ -4405,7 +4585,7 @@
 #. remote control page (on a phone): a download's state: added, waiting to start
 #, machine
 	Queued	In Warteschlange
-#. item in the Categories tree in the main window; text in the Scheduler window
+#. item in the Categories tree in the main window; text in phone.rs; text in the Scheduler window
 #. plural noun: the download queues
 #, machine
 	Queues	Warteschlangen
@@ -4447,6 +4627,10 @@
 #. {error} = an error message (keep the braces as they are)
 #, machine
 	Reannounce failed: {error}	Erneute Ankündigung fehlgeschlagen: {error}
+#. text in the Options window
+#. column title: certificate refusal reason allowed
+#, machine
+	Reason	Grund
 #. text in a download's progress window
 #. column title: how much came from the peer
 #, machine
@@ -4672,8 +4856,10 @@
 #. {category} = a category name such as "Music" (keep the braces as they are)
 #, machine
 	Save every download in "{category}" category's folder	Jeden Download im Ordner der Kategorie „{category}“ speichern
-#. text in gallerydlg.rs; text in the Options window; text in the Add torrent window; text in the Download video window
+#. text in a dialog box; text in gallerydlg.rs; text in the Options window; text in phone.rs; text in the Add torrent window; text in the Download video window
+#. the phone's Add a link sheet: where the file is saved
 #. tab title: where downloads are saved
+#. the phone's Settings page: the folder downloads are saved to
 #, machine
 	Save to	Speichern in
 #. group box title in the Options window
@@ -4718,11 +4904,15 @@
 #. text in the Batch download window
 #, machine
 	Second file:	Zweite Datei:
+#. text in a dialog box
+#. window title when a server's HTTPS certificate is refused
+#, machine
+	Security Alert	Sicherheitswarnung
 #. text in preview.rs
 #. the preview pane when no download is selected, under its title
 #, machine
 	Select a download to see its picture and details here.	Wählen Sie einen Download aus, um dessen Bild und Details hier anzuzeigen.
-#. button in playlistdlg.rs; button in the Add torrent window; text in torrentfiles.rs; text in zippreview.rs
+#. text in phone.rs; button in playlistdlg.rs; button in the Add torrent window; text in torrentfiles.rs; text in zippreview.rs
 #. button in Download video for a playlist: tick every video
 #, machine
 	Select all	Alle auswählen
@@ -4898,7 +5088,7 @@
 #. checkbox in the Options window; checkbox in a download's progress window
 #, machine
 	Show download complete dialog	Dialogfeld „Download abgeschlossen“ anzeigen
-#. checkbox in the Options window
+#. text in the Options window
 #, machine
 	Show download progress dialog when a download starts	Download-Fortschrittsdialog anzeigen, wenn ein Download startet
 #. text in the Options window
@@ -4913,6 +5103,12 @@
 #. button in the browser extension's window: open the tutorial that adds the extension
 #, machine
 	Show me how	Anleitung anzeigen
+#. option (radio button) in the Options window
+#, machine
+	Show minimized	Minimiert anzeigen
+#. option (radio button) in the Options window
+#, machine
+	Show normally	Normal anzeigen
 #. what a keyboard shortcut does in the Help menu's windows (About, updates, shortcuts, Tell a friend)
 #, machine
 	Show or hide the preview pane	Vorschaufenster ein- oder ausblenden
@@ -5005,6 +5201,7 @@
 	Sint Maarten	Sint Maarten
 #. text in the Options window
 #. Site rules: column title: the site pattern
+#. column title: site name and port
 #, machine
 	Site	Website
 #. checkbox in the Find window
@@ -5031,6 +5228,11 @@
 #. Site rule: label before the site pattern box (example.com, *.example.com)
 #, machine
 	Site:	Website:
+#. text in a dialog box
+#. Certificate warning: the site whose certificate was refused; {site} = host or host:port
+#. {site} = a web site's name such as "example.com" (keep the braces as they are)
+#, machine
+	Site: {site}	Website: {site}
 #. text in the Options window
 #. tab title: user names and passwords for sites
 #, machine
@@ -5041,6 +5243,14 @@
 #. text in helpers.rs
 #, machine
 	Sites send their best quality as separate video and audio. ffmpeg puts them together into one file that plays anywhere.	Websites senden ihre beste Qualität als separate Video- und Audiospur. ffmpeg fügt sie zu einer Datei zusammen, die überall abgespielt werden kann.
+#. text in the Options window
+#. Options → Sites Logins: beside the Certificates... button
+#, machine
+	Sites whose certificate you chose to trust	Websites, deren Zertifikat Sie als vertrauenswürdig eingestuft haben
+#. text in the Options window
+#. Allowed certificates window: explanation
+#, machine
+	Sites whose security certificate you chose to trust. Each entry is pinned to that certificate's SHA-256 fingerprint.	Websites, deren Sicherheitszertifikat Sie als vertrauenswürdig eingestuft haben. Jeder Eintrag ist an den SHA-256-Fingerabdruck dieses Zertifikats gebunden.
 #. text in the Link grabber window; text in a download's progress window; text in the Scheduler window; text in the Add torrent window
 #. column title: the file's size
 #. column title: file size
@@ -5074,6 +5284,10 @@
 #. button in the Download complete window: opens a menu of how long no Download complete window shows (30 minutes, 1 hour...)
 #, machine
 	Snooze	Pausieren
+#. text in softgl.rs
+#. the window's title: Mesa's software renderer, offered where no graphics card draws MDM's windows
+#, machine
+	Software renderer	Software-Renderer
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -5093,9 +5307,17 @@
 #. text in a dialog box
 #, machine
 	Some of the torrent's files are already in this folder:	Einige Dateien des Torrents befinden sich bereits in diesem Ordner:
+#. text in the Download video window
+#. label in Download video before the list of the languages a video's sound comes in (its original and the dubbed ones)
+#, machine
+	Sound	Ton
 #. text in the Options window
 #, machine
 	Sound file	Sounddatei
+#. text in the Options window
+#. Options → Regional → Videos' sound: label before the list of languages
+#, machine
+	Sound language:	Tonsprache:
 #. page title in the Options window
 #, machine
 	Sound settings	Soundeinstellungen
@@ -5513,6 +5735,10 @@
 #. a check of Test browser integration: the browsers find MDM's helper program
 #, machine
 	The browsers can find Mister Download Manager	Die Browser können Mister Download Manager finden
+#. text in extension.rs
+#. under "An older registry entry is in the way" (Test browser integration, Windows): the entry is in the part of the registry 32-bit programs use, which the browsers read before the right entry; it leads to another copy of MDM or to one that was deleted; then what the Set it up button does about it
+#, machine
+	The browsers read it before the right one, and it leads to another copy of Mister Download Manager or to one that is gone. Set it up gives your account an entry of its own, which the browsers read first.	Die Browser lesen ihn vor dem richtigen Eintrag, und er führt zu einer anderen Kopie von Mister Download Manager oder zu einer, die nicht mehr vorhanden ist. „Einrichten“ erstellt einen eigenen Eintrag für Ihr Konto, den die Browser zuerst lesen.
 #. text in the Options window
 #. Options → Remote → Status: the settings were changed; they apply on OK
 #, machine
@@ -5621,6 +5847,10 @@
 #. text in errors.rs
 #, machine
 	the downloaded program doesn't match its signed checksum	Das heruntergeladene Programm stimmt nicht mit seiner signierten Prüfsumme überein
+#. text in errors.rs
+#. error installing Mesa's software renderer: a file downloaded isn't the one named in the list of builds MDM accepts (its checksum differs), so it was thrown away
+#, machine
+	the downloaded software renderer isn't the build MDM's list of checked builds names, so it wasn't installed	Der heruntergeladene Software-Renderer ist nicht der Build, der in der Liste der geprüften Builds von MDM genannt wird, daher wurde er nicht installiert
 #. message or event log entry in the main window
 #. in the empty download list, under its title
 #, machine
@@ -5741,6 +5971,10 @@
 #. why a download failed (#1102): the folder and file name together are longer than Windows allows ({limit} characters, 259), counting the temporary files saved beside the file while it downloads (their names are longer). {path} = the path
 #, machine
 	the path is too long for Windows: at most {limit} characters with the files saved while it downloads. Choose a shorter file name or folder ({path})	Der Pfad ist zu lang für Windows: höchstens {limit} Zeichen einschließlich der Dateien, die während des Downloads gespeichert werden. Wählen Sie einen kürzeren Dateinamen oder Ordner ({path})
+#. text in requestedit.rs
+#. Site rule: the proxy's user name or password holds a control character (a line break, a tab)
+#, machine
+	The proxy's user name and password can't hold line breaks or tabs	Der Proxy-Benutzername und das Kennwort dürfen keine Zeilenumbrüche oder Tabulatoren enthalten.
 #. text in the Help menu's windows (About, updates, shortcuts, Tell a friend)
 #. why updates could not be checked: the newest release on the site has no number
 #, machine
@@ -5848,6 +6082,9 @@
 #, machine
 	The site's certificate isn't trusted, by yt-dlp nor by this computer: an antivirus's web filter or a proxy that reads HTTPS may be in the way. Turn its HTTPS scanning off, or add its certificate to the computer's, then look the page up again.	Das Zertifikat der Website wird weder von yt-dlp noch von diesem Computer als vertrauenswürdig eingestuft: Möglicherweise blockiert der Webfilter eines Antivirenprogramms oder ein Proxy, der HTTPS-Verbindungen liest, die Verbindung. Deaktivieren Sie die HTTPS-Überprüfung oder fügen Sie das Zertifikat des Programms zu den Zertifikaten des Computers hinzu, und rufen Sie die Seite dann erneut auf.
 #. text in errors.rs
+#, machine
+	the site's security certificate expired on {date}, so MDM can't be sure it's the real site (your browser warns about it too)	Das Sicherheitszertifikat der Website ist am {date} abgelaufen, daher kann MDM nicht sicher sein, dass es die echte Website ist (Ihr Browser warnt ebenfalls davor).
+#. text in errors.rs
 #. why a download failed: the site's security certificate (what proves a secure, HTTPS, site is the one it says) is past its end date. Browsers warn about the same site
 #, machine
 	the site's security certificate has expired, so MDM can't be sure it's the real site (your browser warns about it too)	Das Sicherheitszertifikat der Website ist abgelaufen, daher kann MDM nicht sicher sein, dass es die echte Website ist (Ihr Browser warnt ebenfalls davor).
@@ -5855,6 +6092,10 @@
 #. why a download failed: the site's security certificate was made for other site names than the one in the address
 #, machine
 	the site's security certificate is for another site name, so MDM can't be sure it's the real site (your browser warns about it too)	Das Sicherheitszertifikat der Website ist für einen anderen Domainnamen ausgestellt, daher kann MDM nicht sicher sein, dass es sich um die tatsächliche Website handelt (Ihr Browser warnt ebenfalls davor).
+#. text in errors.rs
+#. why a download failed: the site's security certificate is self-signed
+#, machine
+	the site's security certificate is self-signed, so MDM can't be sure it's the real site (your browser warns about it too)	Das Sicherheitszertifikat der Website ist selbstsigniert, daher kann MDM nicht sicher sein, dass es die echte Website ist (Ihr Browser warnt ebenfalls davor).
 #. text in errors.rs
 #. why a download failed: the site's security certificate is made for other uses than a website (its "extended key usage" leaves out web servers)
 #, machine
@@ -6068,6 +6309,10 @@
 #. a download's error: a Google Drive file that isn't shared with everyone
 #, machine
 	this Google Drive file needs you to sign in: sign in to Google in your browser, then download it from there	Diese Google Drive-Datei erfordert eine Anmeldung: Melden Sie sich in Ihrem Browser bei Google an und laden Sie sie dann von dort herunter
+#. text in the Link grabber window
+#. Link grabber, the hover tip of a Google Drive folder's status: the folder isn't shared with everyone; how to send it with the browser's sign-in (the browser's right-click command, keep its name as the browser extension shows it)
+#, machine
+	This Google Drive folder needs you to sign in: sign in to Google in your browser, then right-click the folder's link there and choose Download with Mister Download Manager.	Für diesen Google Drive-Ordner müssen Sie sich anmelden: Melden Sie sich in Ihrem Browser bei Google an, klicken Sie dann dort mit der rechten Maustaste auf den Link zum Ordner und wählen Sie „Mit Mister Download Manager herunterladen“.
 #. text in errors.rs
 #. a download's error: the address is a Google Drive folder, which isn't one file
 #, machine
@@ -6103,6 +6348,7 @@
 #. why "Embed chapters" is greyed: ffmpeg (a helper program) is not installed
 #. why "Split into chapters" is greyed: ffmpeg (a helper program) is not installed
 #. why Part is greyed in Download video: ffmpeg (a helper program) is not installed
+#. why the thumbnail-as-cover checkbox is greyed: ffmpeg (a helper program) is not installed
 #. why "Put them into the video" is greyed: ffmpeg (a helper program) is not installed
 #, machine
 	This needs ffmpeg	Dazu wird ffmpeg benötigt
@@ -6269,15 +6515,17 @@
 #. title of the separate window listing a torrent's files
 #, machine
 	Torrent files	Torrent-Dateien
-#. message or event log entry in the main window; window title in the Add torrent window
+#. message or event log entry in the main window; text in phone.rs; window title in the Add torrent window
+#. the phone's Settings page: opens the torrents' settings
 #, machine
 	Torrent settings	Torrent-Einstellungen
 #. text in torrent downloads
 #. an error: Torrent settings ask for the proxy, and Options → Proxy / Socks has no SOCKS5 one
 #, machine
 	Torrent settings say to use the proxy, but Proxy / Socks has no SOCKS5 proxy	Die Torrent-Einstellungen fordern die Verwendung des Proxys, aber „Proxy / Socks“ hat keinen SOCKS5-Proxy
-#. text in the download list (sizes, speeds, status)
+#. text in the download list (sizes, speeds, status); text in phone.rs
 #. category name: torrent downloads (BitTorrent)
+#. the phone's Settings page: the group of the torrents' settings
 #, machine
 	Torrents	Torrents
 #. text in torrent downloads
@@ -6302,7 +6550,8 @@
 #. {name} = a file name (keep the braces as they are)
 #, machine
 	Trackers to add to {name}, one address a line:	Tracker, die zu {name} hinzugefügt werden sollen, eine Adresse pro Zeile:
-#. text in a download's progress window
+#. text in phone.rs; text in a download's progress window
+#. the phone's summary card: over the speed of every running download together
 #, machine
 	Transfer rate	Übertragungsrate
 #. text in countries.rs
@@ -6434,6 +6683,10 @@
 #. a download's Connection settings: the proxy typed isn't an address MDM takes; the examples stay as they are
 #, machine
 	Type the proxy as host:port, http://host:port or socks5://host:port	Geben Sie den Proxy als host:port, http://host:port oder socks5://host:port ein
+#. text in requestedit.rs
+#. Site rule: a password was typed for the proxy, but no user name
+#, machine
+	Type the proxy's user name too, or leave its password empty	Geben Sie auch den Proxy-Benutzernamen ein oder lassen Sie das Kennwort leer.
 #. text in the Scheduler window
 #. why OK is greyed when naming a new queue
 #, machine
@@ -6646,10 +6899,6 @@
 #. text in the Options window
 #, machine
 	User-Agent for manually added downloads:	User-Agent für manuell hinzugefügte Downloads:
-#. text in the Options window
-#. Options → Connection: beside the Site rules... button: what it sets
-#, machine
-	User-Agent, headers and connections by site	User-Agent, Header und Verbindungen pro Website
 #. text in requestedit.rs
 #. Site rule / a download's Connection settings: label before the User-Agent box (the name the browser or program gives itself to sites)
 #, machine
@@ -6732,6 +6981,10 @@
 #. what a screen reader calls the list of a playlist's videos
 #, machine
 	Videos	Videos
+#. group box title in the Options window
+#. Options → Regional: group box title: the language of a video's sound, for videos that come with several (dubbed ones)
+#, machine
+	Videos' sound	Videoton
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -6896,6 +7149,10 @@
 #. {n} = a number (keep the braces as they are)
 #, machine
 	Wrong code. Tries left: {n}	Falscher Code. Verbleibende Versuche: {n}
+#. text in the Options window
+#. Allowed certificates table: short reason label
+#, machine
+	Wrong name	Falscher Name
 #. text in extracting archives (a download's log, the Archive password window)
 #. in Archive password: {name} is the archive's file name
 #. {name} = a file name (keep the braces as they are)
@@ -6961,6 +7218,10 @@
 #. {version} = a version number (keep the braces as they are)
 #, machine
 	Your own program: {path} ({version})	Eigenes Programm: {path} ({version})
+#. text in the Add torrent window
+#. Own trackers: above the multi-line box
+#, machine
+	Your own trackers for new public torrents, one address a line:	Ihre eigenen Tracker für neue öffentliche Torrents, eine Adresse pro Zeile:
 #. text in helpers.rs
 #. Video helpers: {path} = the system's yt-dlp, ffmpeg or gallery-dl
 #, machine
@@ -7086,7 +7347,8 @@
 #. Options → Remote → Pair a device: done; {device} = the name it was given
 #, machine
 	{device} is paired. It can control MDM now.	{device} ist gekoppelt. Es kann MDM jetzt steuern.
-#. text in remote.rs; text in traypanel.rs
+#. text in phone.rs; text in remote.rs; text in traypanel.rs
+#. how much of a download (or of several) is in: "5.6 GB of 10.7 GB"
 #. remote control page (on a phone): progress; {done} and {size} are sizes ("1.2 MB of 7.5 MB")
 #. {size} = a file size such as "4.2 MB" (keep the braces as they are)
 #, machine
@@ -7148,6 +7410,11 @@
 #. said after Delete with files when some files stayed on the disk; {file} is the download's name; the files' paths follow it
 #, machine
 	{file}: these files stayed on the disk, because MDM didn't create them or another download uses them:	{file}: Diese Dateien sind auf dem Datenträger geblieben, weil MDM sie nicht erstellt hat oder ein anderer Download sie verwendet:
+#. text in the Link grabber window
+#. Link grabber's Source line: a Google Drive folder ({folder}: its name) in which a folder showed the most items Drive's page lists ({n}: 50), so it may hold more than are listed; what gets them all (Drive's own Download button, which makes a zip)
+#. {n} = a number (keep the braces as they are)
+#, machine
+	{folder}: Google Drive's page lists only the first {n} items of a folder, so some may be missing; Drive's own Download gets the whole folder as a zip	{folder}: Die Google Drive-Seite listet nur die ersten {n} Elemente eines Ordners auf, daher könnten einige fehlen; Drives eigene Download-Funktion lädt den gesamten Ordner als ZIP herunter
 #. message or event log entry in the main window; text in the Link grabber window
 #. Link grabber's Source line, after where the links came from: a folder (an FTP folder, a web server's "Index of" page) held more files or subfolders than Link grabber lists; {folder} is its name, {n} how many of its files are listed (10,000)
 #. {n} = a number (keep the braces as they are)
@@ -7201,9 +7468,17 @@
 #, machine
 	{ip} can't be reached through {adapter}: it has no address of that kind (IPv4 or IPv6)	{ip} kann über {adapter} nicht erreicht werden: Es gibt keine Adresse dieses Typs (IPv4 oder IPv6).
 #. text in the Download video window
+#. in Download video's Sound list: a language's sound track that describes the picture for people who can't see it; {language} is the language's name
+#, machine
+	{language}, audio description	{language}, Audiodeskription
+#. text in the Download video window
 #. in the Subtitles list of Download video: {language} = a language's name; the site made these subtitles automatically (speech recognition)
 #, machine
 	{language}, automatic	{language}, automatisch
+#. text in the Download video window
+#. in Download video's Sound list and the browser's video menu: the video's own sound, the language it was made in (the others are dubbed); {language} is the language's name
+#, machine
+	{language}, original	{language}, Original
 #. text in a download's progress window
 #. {live} = peers connected now; {known} = peers heard of
 #, machine
@@ -7403,10 +7678,20 @@
 #, machine
 	{site} didn't give the file this time: try again in a moment	{site} hat die Datei diesmal nicht bereitgestellt: Versuchen Sie es in Kürze erneut
 #. text in the Link grabber window
+#. Link grabber, the hover tip of a Google Drive folder's status ({site}: "Google Drive"): no folder at this link, or one the signed-in account may not open
+#. {site} = a web site's name such as "example.com" (keep the braces as they are)
+#, machine
+	{site} has no such folder, or it isn't shared with you.	{site} hat keinen solchen Ordner, oder er wird nicht mit Ihnen geteilt.
+#. text in the Link grabber window
 #. Link grabber, the hover tip of a Hugging Face repository's or GitHub release's status; {site} is "Hugging Face" or "GitHub"
 #. {site} = a web site's name such as "example.com" (keep the braces as they are)
 #, machine
 	{site} has no such repository, folder, release or tag, or it is private.	{site} hat kein solches Repository, keinen solchen Ordner, Release oder Tag, oder es ist privat.
+#. text in the Link grabber window
+#. Link grabber, a Google Drive folder's status (the cell's hover tip): Drive ({site}: "Google Drive") answered that it gets too many requests from this computer
+#. {site} = a web site's name such as "example.com" (keep the braces as they are)
+#, machine
+	{site} is getting too many requests from this computer: try again later.	{site} erhält zu viele Anfragen von diesem Computer: Versuchen Sie es später erneut.
 #. text in the Link grabber window
 #. Link grabber, a Hugging Face repository's or GitHub release's status (the cell's hover tip): the site ({site}: "Hugging Face", "GitHub") lets only so many requests through from a computer without an account; {n} minutes to wait
 #. {site} = a web site's name such as "example.com"; {n} = a number (keep the braces as they are)
@@ -8888,6 +9173,11 @@ menu	Download &video from a page...	&Video von einer Seite herunterladen...
 #, machine
 menu	Download in order	In Reihenfolge herunterladen
 #. menu command in the main window
+#. View → Draw with: opens a window offering to download Mesa's software renderer (llvmpipe, keep the name), which draws MDM's windows with far less of the processor than Windows' own (WARP)
+#. the trailing ... means it opens a window: keep it
+#, machine
+menu	Download Mesa's software renderer (llvmpipe)...	Mesa-Software-Renderer (llvmpipe) herunterladen...
+#. menu command in the main window
 #. View menu: submenu choosing what draws MDM's windows: OpenGL, or Direct3D, Vulkan or Metal (graphics systems)
 #, machine
 menu	Draw with	Zeichnen mit
@@ -9050,7 +9340,7 @@ menu	OpenGL's first frame didn't show within 10 seconds	Der erste Frame von Open
 #. View → Draw with: a greyed note; why MDM no longer draws with OpenGL: MDM crashed or was closed while starting with it
 #, machine
 menu	OpenGL's last start ended before its first frame	Der letzte Start von OpenGL endete vor dem ersten Frame
-#. menu command in the main window
+#. menu command in the main window; menu command in a download's progress window
 #. what double-clicking a download does — noun: show its properties
 #. noun: opens the download's Properties window
 #. noun: opens the category's properties
@@ -9124,6 +9414,18 @@ menu	Show &drop target	&Ablageziel anzeigen
 #. menu command in the main window
 #, machine
 menu	Show Mister Download Manager	Mister Download Manager anzeigen
+#. menu command in the main window
+#. View → Draw with: a greyed note; Mesa's software renderer (llvmpipe, keep the name) failed on this computer, so Windows' own software renderer (WARP, keep the name) draws
+#, machine
+menu	Software (llvmpipe) didn't start here: WARP draws	Software (llvmpipe) wurde hier nicht gestartet: WARP zeichnet
+#. menu command in the main window
+#. View → Draw with: a greyed note; Mesa's software renderer (llvmpipe, keep the name) is downloaded and draws the windows from MDM's next start
+#, machine
+menu	Software (llvmpipe) draws from the next start	Software (llvmpipe) zeichnet ab dem nächsten Start
+#. menu command in the main window
+#. View → Draw with: a greyed note; what draws the windows: Mesa's software renderer, llvmpipe (keep the name), because no graphics card here has a driver MDM can draw with
+#, machine
+menu	Software (llvmpipe): no graphics card here has a driver for MDM	Software (llvmpipe): Keine Grafikkarte hier hat einen Treiber für MDM
 #. menu command in the main window
 #. & marks the keyboard shortcut letter: keep one & before a letter of the translation
 #, machine
@@ -9244,7 +9546,7 @@ toolbar	Add Torrent	Torrent hinzufügen
 #. toolbar button in the main window
 #, machine
 toolbar	Add URL	URL hinzufügen
-#. toolbar button in the main window
+#. toolbar button in the main window; toolbar button in phone.rs
 #. verb: delete the selected downloads
 #, machine
 toolbar	Delete	Löschen
@@ -9259,25 +9561,25 @@ toolbar	Options	Optionen
 #. toolbar toggle button: shows or hides the preview pane (the selected download's picture and details)
 #, machine
 toolbar	Preview	Vorschau
-#. toolbar button in the main window
+#. toolbar button in the main window; toolbar button in phone.rs
 #. verb: continue the selected downloads
 #, machine
 toolbar	Resume	Fortsetzen
-#. toolbar button in the main window
+#. toolbar button in the main window; toolbar button in phone.rs
 #. noun: the tool that starts and stops queues on time
 #, machine
 toolbar	Scheduler	Zeitplaner
-#. toolbar button in the main window
+#. toolbar button in the main window; toolbar button in phone.rs
 #, machine
 toolbar	Start Queue	Warteschlange starten
-#. toolbar button in the main window
+#. toolbar button in the main window; toolbar button in phone.rs
 #. verb: stop the selected downloads
 #, machine
 toolbar	Stop	Stoppen
 #. toolbar button in the main window
 #, machine
 toolbar	Stop All	Alle anhalten
-#. toolbar button in the main window
+#. toolbar button in the main window; toolbar button in phone.rs
 #, machine
 toolbar	Stop Queue	Warteschlange anhalten
 #. unit after a number in the download list (sizes, speeds, status)
@@ -9300,3 +9602,61 @@ unit	{n} MB	{n} MB
 #. {n} = a number (keep the braces as they are)
 #, machine
 unit	{n} MB/sec	{n} MB/s
+#, machine
+@plural	{n} paused|{n} paused	{n} pausiert|{n} pausiert
+#, machine
+	about {time} left	noch etwa {time}
+#, machine
+	Add a link	Link hinzufügen
+#, machine
+	Add link	Link hinzufügen
+#, machine
+	All options	Alle Optionen
+#, machine
+	Connections per download	Verbindungen pro Download
+#, machine
+	Copy the address	Adresse kopieren
+#, machine
+	Look	Aussehen
+#, machine
+	More options	Weitere Optionen
+#, machine
+	Open the folder of {name}	Ordner von {name} öffnen
+#, machine
+	Paste	Einfügen
+#, machine
+	Pause all	Alle anhalten
+#, machine
+	Pause {name}	{name} anhalten
+#, machine
+	Rename the file	Datei umbenennen
+#, machine
+	Resume {name}	{name} fortsetzen
+#, machine
+	Save as	Speichern unter
+#, machine
+	Search downloads	Downloads durchsuchen
+#, machine
+	Settings	Einstellungen
+#, machine
+	Speed limiter	Geschwindigkeitsbegrenzer
+#, machine
+	Start download	Download starten
+#, machine
+	The browser is coming soon	Der Browser kommt bald
+#, machine
+	Until then, share a link from any browser to Mister Download Manager, or copy it and tap Add link.	Bis dahin teilen Sie einen Link aus einem beliebigen Browser mit Mister Download Manager, oder kopieren Sie ihn und tippen Sie auf Link hinzufügen.
+#, machine
+	Version {version}	Version {version}
+#, machine
+	View	Ansicht
+#, machine
+	{theme} · follows the phone's light or dark	{theme} · folgt dem hellen oder dunklen Modus des Telefons
+#, machine
+@plural	{n} choice|{n} choices	{n} Auswahl|{n} Auswahlmöglichkeiten
+#, machine
+	Audio only	Nur Audio
+#, machine
+	Download {choice} · {size}	{choice} herunterladen · {size}
+#, machine
+	{fps} fps	{fps} fps
