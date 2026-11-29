@@ -1129,6 +1129,60 @@ pub fn skeleton_row(ui: &mut Ui, tile: bool) {
     );
 }
 
+/// What a download is doing before it has anything to measure: the words its row, its page and
+/// its button say while it waits, in place of a size or a percentage it doesn't have yet. The
+/// engine and the helpers name their stage with this (the row's status reads it); nothing says
+/// Downloading, a size or Complete before it is true.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Stage {
+    /// Its address being reached (the first answer not in yet).
+    Connecting,
+    /// A video page being read (yt-dlp looking the video up).
+    GettingVideo,
+    /// A magnet link's torrent being asked of its peers.
+    GettingTorrentInfo,
+    /// Waiting for its queue to give it a place.
+    WaitingForQueue,
+    /// The video tools being installed for its first video.
+    InstallingTools,
+    /// Its parts being joined (a video's sound and picture).
+    Merging,
+    /// Its last steps after the last byte (checks, moving, extracting).
+    Finishing,
+}
+
+impl Stage {
+    pub const ALL: [Stage; 7] = [
+        Stage::Connecting,
+        Stage::GettingVideo,
+        Stage::GettingTorrentInfo,
+        Stage::WaitingForQueue,
+        Stage::InstallingTools,
+        Stage::Merging,
+        Stage::Finishing,
+    ];
+
+    /// Its words, in the interface's language.
+    pub fn label(self) -> &'static str {
+        use crate::i18n::t;
+        match self {
+            Stage::Connecting => t("Connecting..."),
+            // i18n: a download's stage on the phone while a video page is read
+            Stage::GettingVideo => t("Getting the video..."),
+            // i18n: a download's stage on the phone while a magnet link's torrent is asked of its peers
+            Stage::GettingTorrentInfo => t("Getting torrent info..."),
+            // i18n: a download's stage on the phone while it waits for its queue
+            Stage::WaitingForQueue => t("Waiting for the queue..."),
+            // i18n: a download's stage on the phone while the video tools are installed for its first video
+            Stage::InstallingTools => t("Installing the video tools..."),
+            // i18n: a download's stage on the phone while a video's sound and picture are joined
+            Stage::Merging => t("Merging..."),
+            // i18n: a download's stage on the phone after its last byte (checks, moving the file)
+            Stage::Finishing => t("Finishing..."),
+        }
+    }
+}
+
 // ---- sheets and dialogs ---------------------------------------------------------------------
 
 /// How far an opening (`id`'s, counted from the first frame it is drawn in after one it wasn't)
@@ -1974,6 +2028,18 @@ impl Parts {
                 .enabled(false),
         );
         let _ = row(ui, Id::new("parts-r6"), &Row::new(tr("Delete")).danger());
+        divider(ui, dp::MARGIN);
+        section_header(ui, "Stages");
+        for (k, s) in Stage::ALL.into_iter().enumerate() {
+            let _ = row(
+                ui,
+                Id::new(("parts-stage", k)),
+                &Row::new("big-buck-bunny.mkv")
+                    .summary(s.label())
+                    .icon(Ico::File)
+                    .trailing(Trailing::Busy),
+            );
+        }
         divider(ui, dp::MARGIN);
     }
 

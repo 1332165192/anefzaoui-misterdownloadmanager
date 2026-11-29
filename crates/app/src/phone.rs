@@ -131,7 +131,8 @@ pub(crate) fn sheet<R>(
         .fixed_pos(room.min)
         .movable(false)
         .constrain(false)
-        .fade_in(true)
+        // Opaque from its first frame: fading in, the page under it showed through it.
+        .fade_in(false)
         .show(ctx, |ui| {
             ui.set_min_size(room.size());
             ui.set_max_size(room.size());
