@@ -10,6 +10,7 @@ const readText = (url) => readFileSync(url instanceof URL ? url : new URL(url, i
 
 const code = readText("../../extension/background.js");
 const DEFAULT_TYPES = "3GP 7Z AAC EXE ISO MP3 MP4 MSI PDF R0* RAR ZIP";
+const enMessages = JSON.parse(readText("../../extension/_locales/en/messages.json"));
 
 // A fake extension API; `firefox` picks which download event exists. `reply` is the app's
 // answer to a download; `types` its Options -> File types when the rules are asked (`host: false`:
@@ -37,6 +38,7 @@ function fakeApi({
   // undefined: an older host, which doesn't say.
   panelCompact,
   panelFull,
+  panelScale,
   access = true,
   rules = {},
   rulesReply,
@@ -55,10 +57,17 @@ function fakeApi({
   lookup,
   // The page's links, as the right-click menu's script collects them (pageLinks).
   pageLinks = ["https://x/1.zip", "https://x/2.zip"],
+  // What pageImages found in each frame (#1781), frame 0 first; none: the page can't be read.
+  pageImages,
   // tabs.query's answer for the active tab of the window last used (#607).
   activeTab,
   // runtime.connectNative (#1496): a port to the host, answered as sendNativeMessage answers.
   nativePort = false,
+  // The browser's cookies (#1540): cookies.getAll answers from them as a browser does (by
+  // domain, path and partition); none: one cookie of .tube.test for every address. `partitions`
+  // false: a browser that knows no partition key (Safari, Chromium before 119) refuses it.
+  cookieStore,
+  partitions = true,
 }) {
   const raw = [];
   // Objects made inside the sandbox have its prototypes: compare plain copies.
@@ -116,6 +125,7 @@ function fakeApi({
     cookies: {
       getAll: async (q) => {
         calls.push(["cookies", q]);
+        if (cookieStore) return storeCookies(cookieStore, q, partitions);
         // As Chrome gives one: its other fields aren't sent.
         return [{ name: "sid", value: "1", domain: ".tube.test", hostOnly: false, path: "/", secure: true, httpOnly: true, sameSite: "lax", session: false, expirationDate: 1893456000.5, storeId: "0" }];
       },
@@ -158,7 +168,13 @@ function fakeApi({
           const on = typeof panelOn === "function" ? panelOn(m) : panelOn !== false;
           const compact = typeof panelCompact === "function" ? panelCompact(m) : panelCompact;
           const full = typeof panelFull === "function" ? panelFull(m) : panelFull;
-          return { ok: on, ...(on && compact !== undefined ? { compact } : {}), ...(on && full !== undefined ? { full } : {}) };
+          const scale = typeof panelScale === "function" ? panelScale(m) : panelScale;
+          return {
+            ok: on,
+            ...(on && compact !== undefined ? { compact } : {}),
+            ...(on && full !== undefined ? { full } : {}),
+            ...(on && scale !== undefined ? { scale } : {}),
+          };
         }
         // A notice of a download left alone (#208): an older host, which knows none, takes it
         // for an address it can't download (`noticeReply`).
@@ -203,10 +219,15 @@ function fakeApi({
       onAuthRequired: event("authRequired"),
     },
     scripting: {
-      executeScript: async ({ func }) => {
+      executeScript: async ({ func, target, args }) => {
         if (func && func.name === "playingAt") {
           if (playing === undefined) throw new Error("Cannot access contents of the page");
           return [{ result: playing }];
+        }
+        if (func && func.name === "pageImages") {
+          calls.push(["pageImages", target, args]);
+          if (!pageImages) throw new Error("Cannot access contents of the page");
+          return pageImages.map((result, frameId) => ({ frameId, result }));
         }
         if (func && func.name === "mediaElements") {
           if (!frames) throw new Error("Cannot access contents of the page");
@@ -218,7 +239,7 @@ function fakeApi({
     action: {
       setBadgeText: async (b) => calls.push(["badge", b.text]),
       setBadgeBackgroundColor: async () => {},
-      setTitle: async () => {},
+      setTitle: async (t) => calls.push(["title", t.title]),
     },
     contextMenus: {
       create: (item, done) => {
@@ -229,7 +250,18 @@ function fakeApi({
       onClicked: event("menu"),
     },
     // The browser's language: German here.
-    i18n: { getMessage: (key) => ({ menu: "Mit Mister Download Manager herunterladen" })[key] ?? "" },
+    i18n: {
+      getMessage: (key, subs = []) => {
+        if (key === "menu") return "Mit Mister Download Manager herunterladen";
+        const m = enMessages[key];
+        if (!m) return "";
+        let text = m.message;
+        for (const [name, p] of Object.entries(m.placeholders || {})) {
+          text = text.replaceAll(`$${name}$`, subs[Number(p.content.slice(1)) - 1] ?? "");
+        }
+        return text;
+      },
+    },
   };
   if (nativePort) {
     api.runtime.connectNative = (name) => {
@@ -305,6 +337,26 @@ const complaints = [];
 const quietConsole = { ...console, error: (...a) => complaints.push(["error", ...a]), warn: (...a) => complaints.push(["warn", ...a]) };
 
 // `extra`: more of the script's globals (a `Date` whose clock the test moves).
+// cookies.getAll as browsers answer it (#1540): the cookies of `q.url` by domain (a host-only
+// one for its own host), path, Secure and store; without a partition key the unpartitioned ones
+// only, with `{}` those of every partition too, with a site that partition's. A browser without
+// partitions (`partitions` false) refuses any key.
+function storeCookies(list, q, partitions) {
+  if ("partitionKey" in q && !partitions) throw new Error("Unexpected property: 'partitionKey'");
+  const u = new URL(q.url);
+  const host = u.hostname;
+  return list.filter((c) => {
+    const d = c.domain.replace(/^\./, "");
+    const domainOk = c.hostOnly ? host === d : host === d || host.endsWith(`.${d}`);
+    const pathOk = u.pathname === c.path || u.pathname.startsWith(c.path.endsWith("/") ? c.path : `${c.path}/`);
+    const secureOk = !c.secure || u.protocol === "https:";
+    const storeOk = (c.storeId || "0") === (q.storeId || "0");
+    const key = c.partitionKey;
+    const partOk = !("partitionKey" in q) ? !key : !q.partitionKey.topLevelSite ? true : Boolean(key) && key.topLevelSite === q.partitionKey.topLevelSite;
+    return domainOk && pathOk && secureOk && storeOk && partOk;
+  });
+}
+
 function load(api, firefox, extra = {}) {
   const ctx = {
     fetch: fakeFetch,
@@ -367,7 +419,12 @@ const ok = (what) => {
     ["https://x/a.zip", "https://page/", "sid=1", "a.zip", 2048, "application/zip", "UA", "0.2.5"],
   );
   assert.deepEqual(m.brands, ["Chromium", "Brave"]);
-  assert.equal(m.cookieJar, undefined, "a file's download: the header the app sends");
+  // And each cookie with its domain (#1540): the app's jar sends it to its own hosts only.
+  assert.deepEqual(
+    m.cookieJar,
+    [{ name: "sid", value: "1", domain: ".tube.test", hostOnly: false, path: "/", secure: true, expirationDate: 1893456000.5 }],
+    "a file's download: its cookies with their domains too",
+  );
   assert.deepEqual(steps(calls), ["pause", "cancel", "erase"]);
   ok("Firefox: taken with its container's cookies, size and type");
 }
@@ -820,7 +877,18 @@ const ok = (what) => {
   await failing.listeners.menu({ menuItemId: "mdm-link", linkUrl: "https://x/a.zip", pageUrl: "https://x/" }, {});
   await settle();
   assert.ok(failing.calls.some((c) => c[0] === "openTab" && c[1].endsWith("#not-running")));
-  ok("context menus: explicit links, a page's links, failures explained");
+  // #2025: right-click Download with MDM on a magnet link sends it explicitly even with torrents off.
+  const magnet = "magnet:?xt=urn:btih:0123456789abcdef0123456789abcdef01234567&dn=Show";
+  const offTorrents = fakeApi({ firefox: false, rules: { torrents: false } });
+  load(offTorrents.api, false);
+  await offTorrents.listeners.menu({ menuItemId: "mdm-link", linkUrl: magnet, pageUrl: "https://x/" }, { incognito: true });
+  await settle();
+  const [magMsg] = natives(offTorrents.calls).filter((x) => x.url);
+  assert.deepEqual([magMsg.url, magMsg.explicit, magMsg.private], [magnet, true, true]);
+  await failing.listeners.menu({ menuItemId: "mdm-link", linkUrl: magnet, pageUrl: "https://x/" }, {});
+  await settle();
+  assert.equal(failing.calls.filter((c) => c[0] === "openTab" && c[1].endsWith("#not-running")).length, 2);
+  ok("context menus: explicit links, magnet links, a page's links, failures explained");
 }
 
 // A page's links past what the host takes in one message (1 MB, crates/ipc MAX_MESSAGE): sent in
@@ -1126,6 +1194,30 @@ const ok = (what) => {
   assert.deepEqual(await askNewer(), { on: true, compact: false, full: true }, "kept a moment");
   clock.t += 6000;
   assert.deepEqual(await askNewer(), { on: true, compact: false }, "Automatic again");
+  // #1923: Options → Download panels → Button size's scale (80% or 120%) comes with the answer,
+  // stays cached for PANEL_KEEP_MS, and follows a change in Options; 100% and off omit `scale`.
+  let scale = 80;
+  let scaledOn = true;
+  const scaled = fakeApi({
+    firefox: false,
+    panelOn: () => scaledOn,
+    panelCompact: () => false,
+    panelScale: () => (scale === 100 ? undefined : scale),
+  });
+  load(scaled.api, false, { Date: FakeDate });
+  const askScaled = () => new Promise((r) => scaled.listeners.message({ type: "panel" }, page, (v) => r(JSON.parse(JSON.stringify(v)))));
+  assert.deepEqual(await askScaled(), { on: true, compact: false, scale: 80 });
+  scale = 120;
+  assert.deepEqual(await askScaled(), { on: true, compact: false, scale: 80 }, "scale kept a moment");
+  clock.t += 6000;
+  assert.deepEqual(await askScaled(), { on: true, compact: false, scale: 120 }, "120% in Options: next question has it");
+  scale = 100;
+  clock.t += 6000;
+  assert.deepEqual(await askScaled(), { on: true, compact: false }, "100% default omits scale");
+  scale = 80;
+  scaledOn = false;
+  clock.t += 6000;
+  assert.deepEqual(await askScaled(), { on: false, compact: false }, "off: never scaled");
   ok("#1278: the video button's size comes from Options with its answer, and follows a change");
 }
 {
@@ -2009,6 +2101,157 @@ const videoPageOn = (() => {
   return (location, document) => new Function("location", "document", body)(location, document);
 })();
 
+// "Hide on this video" (video.js): a player reused for the next video in a feed shows the button
+// for it again; one hidden before it had an address stays hidden once it gets one (#1879).
+{
+  const source = readText("../../extension/video.js");
+  const start = source.indexOf('  // ---- "Hide on this video": from here');
+  const end = source.indexOf('  // ---- "Hide on this video": end.');
+  assert.ok(start > 0 && end > start, "video.js has Hide on this video and its end mark");
+  const fresh = () => new Function(`${source.slice(start, end)}; return { dismiss, isDismissed };`)();
+  {
+    const { dismiss, isDismissed } = fresh();
+    const v = { currentSrc: "https://feed.test/1.mp4" };
+    dismiss(v);
+    assert.ok(isDismissed(v), "hidden");
+    v.currentSrc = "";
+    assert.ok(isDismissed(v), "between two videos");
+    v.currentSrc = "https://feed.test/2.mp4";
+    assert.ok(!isDismissed(v), "the next post's video");
+    assert.ok(isDismissed({ currentSrc: "https://feed.test/1.mp4" }), "the hidden video, in another element");
+  }
+  {
+    const { dismiss, isDismissed } = fresh();
+    const v = { currentSrc: "" };
+    dismiss(v);
+    assert.ok(isDismissed(v), "hidden before it had an address");
+    v.currentSrc = "https://feed.test/3.mp4";
+    assert.ok(isDismissed(v), "still hidden once it has one");
+    v.currentSrc = "https://feed.test/4.mp4";
+    assert.ok(!isDismissed(v), "the next post's video");
+    assert.ok(!isDismissed({ currentSrc: "" }), "another element");
+  }
+  ok("#1879: Hide on this video follows the video in a reused player");
+}
+
+// The top layer (video.js layerOf): a video in full screen itself, in a player in full screen, in
+// a modal dialog or an open popover (across a shadow root) puts the button in the top layer, over
+// that element; a dialog that isn't modal, a closed popover or none leave it as it was.
+{
+  const source = readText("../../extension/video.js");
+  const start = source.indexOf("  // ---- the top layer: from here");
+  const end = source.indexOf("  // ---- the top layer: end.");
+  assert.ok(start > 0 && end > start, "video.js has layerOf and its end mark");
+  const upFrom = (n) => n.parentElement || (n.parentNode && n.parentNode.host) || null;
+  const layerOf = new Function("upFrom", `${source.slice(start, end)}; return layerOf;`)(upFrom);
+  // A fake element: its name, its parent (an element, or a shadow root's host), the pseudo-classes
+  // it matches.
+  const el = (localName, parent = null, states = [], shadowed = false) => {
+    const e = {
+      localName,
+      parentElement: shadowed ? null : parent,
+      parentNode: shadowed ? { host: parent } : parent,
+      matches: (sel) => states.includes(sel),
+      contains: (o) => {
+        for (let n = o; n; n = upFrom(n)) if (n === e) return true;
+        return false;
+      },
+    };
+    return e;
+  };
+  const body = el("body");
+  const plain = el("video", el("div", body));
+  assert.equal(layerOf(plain, null), null, "a plain video: not in the top layer");
+  const own = el("video", body);
+  assert.equal(layerOf(own, own), own, "the video itself in full screen");
+  const player = el("div", body);
+  const inPlayer = el("video", player);
+  assert.equal(layerOf(inPlayer, player), player, "its player in full screen");
+  assert.equal(layerOf(plain, player), null, "another element in full screen: not this video's layer");
+  const modal = el("dialog", body, [":modal"]);
+  const inModal = el("video", el("div", modal));
+  assert.equal(layerOf(inModal, null), modal, "a modal dialog around it");
+  assert.equal(layerOf(el("video", el("dialog", body)), null), null, "a dialog shown without showModal: in the page");
+  const pop = el("div", body, [":popover-open"]);
+  const host = el("x-player", pop);
+  const inShadow = el("video", host, [], true);
+  assert.equal(layerOf(inShadow, null), pop, "an open popover, the video in a shadow root inside it");
+  assert.equal(layerOf(el("video", el("div", body)), null), null, "a closed popover");
+  const old = el("video", el("dialog", body));
+  old.parentElement.matches = () => {
+    throw new Error("unknown pseudo-class");
+  };
+  assert.equal(layerOf(old, null), null, "a browser without :modal or :popover-open");
+  assert.equal(layerOf(null, null), null, "no video");
+  ok("video.js: a video in the top layer (full screen, a modal dialog, a popover) gets its button over it");
+}
+
+// Ads (video.js adVideo): a pre-roll ad's player, from Google's ad servers or in an ad frame, gets
+// no button; the page's own video does, whatever its address (YouTube's googlevideo.com included).
+{
+  const source = readText("../../extension/video.js");
+  const start = source.indexOf("  // ---- ads: from here");
+  const end = source.indexOf("  // ---- ads: end.");
+  assert.ok(start > 0 && end > start, "video.js has adVideo and its end mark");
+  const adVideo = new Function(`${source.slice(start, end)}; return adVideo;`)();
+  const v = (currentSrc) => ({ currentSrc, getAttribute: () => null });
+  const page = "https://news.example.test/story";
+  assert.ok(adVideo(v("https://redirector.gvt1.com/videoplayback/id/abc/itag/22/source/dclk_video_ads"), page), "IMA's ad file");
+  assert.ok(adVideo(v("https://s0.2mdn.net/videoplayback/abc.mp4"), page), "DoubleClick's video server");
+  assert.ok(adVideo(v("https://tpc.googlesyndication.com/simgad/123.mp4"), page), "an ad server's file");
+  assert.ok(adVideo(v("blob:https://imasdk.googleapis.com/1"), "https://imasdk.googleapis.com/js/core/bridge.html"), "in IMA's own frame");
+  assert.ok(!adVideo(v("https://news.example.test/media/story.mp4"), page), "the page's own file");
+  assert.ok(!adVideo(v("blob:https://news.example.test/2"), page), "the page's own stream");
+  assert.ok(!adVideo(v("https://rr1---sn-abc.googlevideo.com/videoplayback?id=1"), "https://www.youtube.com/watch?v=x"), "YouTube's own video");
+  assert.ok(!adVideo(v("https://redirector.gvt1.com/edgedl/chrome/update.crx"), page), "the redirector's other files");
+  assert.ok(!adVideo(v(""), page), "no address yet");
+  assert.ok(!adVideo({ currentSrc: "", getAttribute: () => "https://s0.2mdn.net/ad.mp4" }, "not an address"), "an address it can't read: not an ad");
+  ok("video.js: a pre-roll ad's player gets no button, the page's own video does");
+}
+
+// video.js paintedOver: a transparent <video> whose player paints its picture on a canvas over the
+// same box (TikTok's in Chromium) is shown; one with no such canvas, a canvas elsewhere, of another
+// size or hidden, isn't.
+{
+  const source = readText("../../extension/video.js");
+  const start = source.indexOf("  // ---- painted: from here");
+  const end = source.indexOf("  // ---- painted: end.");
+  assert.ok(start > 0 && end > start, "video.js has paintedOver and its end mark");
+  assert.ok(source.includes("(Number(s.opacity) > 0.05 || paintedOver(v, r))"), "eligible() asks paintedOver for a transparent video");
+  const rect = (left, top, width, height) => ({ left, top, width, height });
+  const canvas = (r, style = {}) => ({ getBoundingClientRect: () => r, style: { visibility: "visible", display: "inline", opacity: "1", ...style } });
+  const painted = (canvases, parent = true) => {
+    const getComputedStyle = (e) => e.style;
+    const fn = new Function("getComputedStyle", `${source.slice(start, end)}; return paintedOver;`)(getComputedStyle);
+    const v = { parentElement: parent ? { querySelectorAll: (sel) => (sel === "canvas" ? canvases : []) } : null };
+    return fn(v, rect(300, 16, 435, 773));
+  };
+  assert.ok(painted([canvas(rect(300, 16, 435, 773))]), "TikTok's: a canvas over the same box");
+  assert.ok(painted([canvas(rect(10, 10, 433, 773)), canvas(rect(301, 17, 434, 772))]), "the one over the video counts, a placeholder elsewhere doesn't");
+  assert.ok(!painted([]), "a transparent video with nothing painted: hidden");
+  assert.ok(!painted([canvas(rect(300, 16, 200, 100))]), "a small canvas (a logo, a chart) isn't its picture");
+  assert.ok(!painted([canvas(rect(300, 16, 435, 773), { opacity: "0" })]), "a transparent canvas paints nothing");
+  assert.ok(!painted([canvas(rect(300, 16, 435, 773), { visibility: "hidden" })]), "a hidden canvas paints nothing");
+  assert.ok(!painted([], false), "a video out of the page");
+  ok("video.js: a transparent video its player paints on a canvas gets the button; a hidden one doesn't");
+}
+
+// background.js senderPage: a frame its page wrote itself (about:srcdoc, about:blank) is its tab's
+// page; any other frame its own address; the top frame its tab's (which follows the page).
+{
+  const start = code.indexOf("function senderPage(sender) {");
+  const end = code.indexOf("\n}\n", start);
+  assert.ok(start > 0 && end > start, "background.js has senderPage");
+  const senderPage = new Function(`${code.slice(start, end + 2)}; return senderPage;`)();
+  const tab = { url: "https://site.test/watch/1" };
+  assert.equal(senderPage({ frameId: 0, tab, url: "https://site.test/old" }), "https://site.test/watch/1", "the top frame: its tab's address");
+  assert.equal(senderPage({ frameId: 3, tab, url: "about:srcdoc" }), "https://site.test/watch/1", "an about:srcdoc frame: its tab's page");
+  assert.equal(senderPage({ frameId: 4, tab, url: "about:blank" }), "https://site.test/watch/1", "an about:blank frame: its tab's page");
+  assert.equal(senderPage({ frameId: 5, tab, url: "https://player.test/embed/9" }), "https://player.test/embed/9", "another site's frame: its own");
+  assert.equal(senderPage({ frameId: 6, tab: { url: "chrome://newtab/" }, url: "about:blank" }), null, "not a web page: none");
+  ok("background.js: a frame its page wrote itself speaks for its tab's page");
+}
+
 // The address the button hands the app (video.js's videoPage): the video's own page, not the page
 // that plays it. YouTube's home, a search, a channel or a playlist is a list to yt-dlp, and a watch
 // page opened from a mix carries the list in its address: the button sent either, and the app
@@ -2377,6 +2620,56 @@ function samplePage(html) {
   ok("#1458: Kwai's player: its page named, its own MP4 the click's download");
 }
 
+// A video that hasn't played has no stream yet: the button takes the one its page wrote for the
+// player (video.js bestPageStream), the best quality its address names, escaped "\/" undone. Only
+// what the page names: no address is guessed.
+{
+  const source = readText("../../extension/video.js");
+  const cut = (name) => {
+    const at = source.indexOf(`  function ${name}(`);
+    return source.slice(at, source.indexOf("\n  }\n", at) + 4);
+  };
+  assert.ok(!/1080"\s*\+|higherStream/.test(source), "no guessed address (a 1080p beside a 720p)");
+  const bestPageStream = new Function(`${cut("bestPageStream")}${cut("streamHeight")}\nreturn bestPageStream;`)();
+  // The quality named beside the link, not in it; a master list (every quality) over them all.
+  assert.equal(
+    bestPageStream(`sources:[{label:"720p",file:"https://cdn.example.com/a/v1.m3u8"},{label:"1080p",file:"https://cdn.example.com/a/v2.m3u8"},{label:"480p",file:"https://cdn.example.com/a/v3.m3u8"}]`),
+    "https://cdn.example.com/a/v2.m3u8",
+    "the entry labelled 1080p",
+  );
+  assert.equal(bestPageStream(`{"720":"https://c.example.com/x/7.m3u8","1080":"https://c.example.com/x/9.m3u8"}`), "https://c.example.com/x/9.m3u8", "keyed by height");
+  assert.equal(
+    bestPageStream(`{"hd":"https://c.example.com/v_720p.m3u8","hls":"https://c.example.com/v/master.m3u8"}`),
+    "https://c.example.com/v/master.m3u8",
+    "a master list lists them all",
+  );
+  const html = `<script>var cfg={"hls":{"360":"https:\\/\\/cdn.example.com\\/v\\/abc_360p.m3u8?t=1\\u0026e=2",
+    "1080":"https:\\/\\/cdn.example.com\\/v\\/abc_1080p.m3u8?t=1\\u0026e=2","720":"https://cdn.example.com/v/abc_720p.m3u8"}}</script>`;
+  assert.equal(bestPageStream(html), "https://cdn.example.com/v/abc_1080p.m3u8?t=1&e=2", "the 1080p one, unescaped");
+  assert.equal(
+    bestPageStream(`<video data-src="https://cdn.example.com/master.m3u8?a=1&amp;b=2"></video>`),
+    "https://cdn.example.com/master.m3u8?a=1&b=2",
+    "no quality named: the first, &amp; undone",
+  );
+  // Each escape undone once: a script's "&amp;" is the text "&amp;", not "&".
+  assert.equal(
+    bestPageStream(`{"hls":"https:\\/\\/c.example.com\\/v\\/master.m3u8?a=1\\u0026amp;b=2"}`),
+    "https://c.example.com/v/master.m3u8?a=1&amp;b=2",
+    "\\u0026amp; undone once",
+  );
+  assert.equal(bestPageStream("<p>no video here, just video.mp4</p>"), "", "none");
+  // The page is read as a look-up starts, never as the button follows the pointer (describe).
+  const body = (name) => {
+    const at = source.indexOf(`  function ${name}(`);
+    return source.slice(at, source.indexOf("\n  }\n", at));
+  };
+  assert.ok(!body("describe").includes("pageStream("), "describe doesn't read the page");
+  assert.ok(body("startLook").includes("pageStream()"), "startLook does");
+  // One minute for the whole look-up, the page's stream included: it always ends.
+  assert.ok(body("startLook").includes("pageLook(lookUp, l.at + LOOKUP_MS)"), "the page's stream within the look-up's minute");
+  ok("a stream the page wrote is found before the video plays");
+}
+
 // What the resolvers build is a form yt-dlp's extractors read (their _VALID_URL, yt-dlp
 // 2026.08.19), so the app's lookup finds the one video.
 {
@@ -2587,7 +2880,7 @@ function samplePage(html) {
 
 // #670: video.js's button against a fake DOM — whether it shows over a video while the page is
 // in full screen, with the popup's option off (as installed) or on.
-function videoButton({ stored = {}, location, iframes, videos, subframe = false } = {}) {
+function videoButton({ stored = {}, location, iframes, videos, subframe = false, fullscreenMedia = false, topFullscreen = false, fullScreenWindow = false, panelScale } = {}) {
   const source = readText("../../extension/video.js");
   const handlers = {};
   // The frames asked for, by id: one cancelled since (a tick after a hide) does not run.
@@ -2702,15 +2995,30 @@ function videoButton({ stored = {}, location, iframes, videos, subframe = false 
     },
     createTreeWalker: () => ({ nextNode: () => null }),
   };
-  // The storage listeners the script keeps, so a change can be fired at them as the browser does.
+  // The storage and runtime listeners the script keeps, so changes can be fired at them.
   const storageListeners = [];
+  const runtimeListeners = [];
+  let currentScale = panelScale;
   const api = {
     i18n: { getMessage: () => "" },
-    runtime: { id: "ours", sendMessage: async (m) => (m.type === "panel" ? { on: true } : { ok: false }) },
+    runtime: {
+      id: "ours",
+      sendMessage: async (m) =>
+        m.type === "panel"
+          ? { on: true, ...(topFullscreen ? { topFullscreen: true } : {}), ...(currentScale ? { scale: currentScale } : {}) }
+          : { ok: false },
+      onMessage: {
+        addListener: (f) => runtimeListeners.push(f),
+        removeListener: (f) => {
+          const i = runtimeListeners.indexOf(f);
+          if (i >= 0) runtimeListeners.splice(i, 1);
+        },
+      },
+    },
     storage: {
       local: {
         get: async (defaults) => ({ ...defaults, ...stored }),
-        set: async () => {},
+        set: async (patch) => Object.assign(stored, patch),
       },
       onChanged: { addListener: (f) => storageListeners.push(f) },
     },
@@ -2720,6 +3028,7 @@ function videoButton({ stored = {}, location, iframes, videos, subframe = false 
     top: null,
     location: loc,
     document: doc,
+    fullScreen: fullScreenWindow,
   };
   win.top = subframe ? {} : win;
   class HTMLAudioElement {}
@@ -2728,7 +3037,7 @@ function videoButton({ stored = {}, location, iframes, videos, subframe = false 
     location: loc,
     window: win,
     document: doc,
-    matchMedia: () => ({ matches: false, addEventListener() {} }),
+    matchMedia: (q) => ({ matches: Boolean(fullscreenMedia && String(q).includes("fullscreen")), addEventListener() {} }),
     getComputedStyle: () => ({ visibility: "visible", display: "block", opacity: "1" }),
     requestAnimationFrame: (f) => (frames.set(++frameId, f), frameId),
     cancelAnimationFrame: (id) => frames.delete(id),
@@ -2772,6 +3081,13 @@ function videoButton({ stored = {}, location, iframes, videos, subframe = false 
       stored.hideVideoFullscreen = value;
       for (const f of storageListeners) f({ hideVideoFullscreen: { newValue: value } }, "local");
       await settle();
+    },
+    topFullscreenChange: async (on) => {
+      for (const f of [...runtimeListeners]) f({ type: "top-fullscreen", on });
+      await settle();
+    },
+    setPanelScale: (next) => {
+      currentScale = next;
     },
     hasFramePointer: () => Boolean((handlers.pointermove || []).some((f) => f.name === "onFrameMove")),
   };
@@ -2823,6 +3139,47 @@ function videoButton({ stored = {}, location, iframes, videos, subframe = false 
   await b.move();
   assert.equal(b.display(), "block", "turned off in full screen: the button comes back");
   ok("#670: turning the option on and off while in full screen");
+}
+{
+  // #1923: cross-origin embedded player frame obeys real DOM full screen relayed from the top
+  // frame, without false positives from browser window F11 (`window.fullScreen` / `display-mode: fullscreen`).
+  const f11Only = videoButton({
+    stored: { hideVideoFullscreen: true },
+    subframe: true,
+    fullscreenMedia: true,
+    fullScreenWindow: true,
+  });
+  await f11Only.move();
+  assert.equal(f11Only.display(), "block", "F11 browser fullscreen alone does not hide embedded video button");
+  await f11Only.topFullscreenChange(true);
+  assert.equal(f11Only.display(), "none", "relayed top DOM fullscreen hides embedded button at once");
+  await f11Only.move();
+  assert.equal(f11Only.display(), "none", "stays hidden while top frame is in DOM fullscreen");
+  await f11Only.topFullscreenChange(false);
+  assert.equal(f11Only.display(), "block", "leaving top DOM fullscreen shows embedded button again");
+
+  // Also check background.js relays `top-fullscreen` only from frameId 0 and attaches `topFullscreen` to subframe `panel` replies.
+  const { api, calls, listeners } = fakeApi({ firefox: true });
+  load(api, true);
+  const frame0 = { id: "ours", tab: { id: 7, url: "https://site.test/watch" }, frameId: 0, url: "https://site.test/watch" };
+  const sub = { id: "ours", tab: { id: 7, url: "https://site.test/watch" }, frameId: 2, url: "https://embed.other/player" };
+  const spoof = await new Promise((r) => listeners.message({ type: "top-fullscreen", on: true }, sub, r));
+  assert.equal(spoof.ok, false, "subframe cannot spoof top-fullscreen");
+  const setFs = await new Promise((r) => listeners.message({ type: "top-fullscreen", on: true }, frame0, r));
+  assert.equal(setFs.ok, true);
+  assert.ok(calls.some((c) => c[0] === "tabMessage" && c[1] === 7 && c[2]?.type === "top-fullscreen" && c[2]?.on === true), "relayed to tab frames");
+  const subPanel = await new Promise((r) => listeners.message({ type: "panel" }, sub, r));
+  assert.equal(subPanel.topFullscreen, true, "subframe panel reply carries topFullscreen");
+  listeners.tabUpdated(7, { url: "https://site.test/next" });
+  await settle();
+  const afterNav = await new Promise((r) => listeners.message({ type: "panel" }, sub, r));
+  assert.equal(afterNav.topFullscreen, undefined, "navigation clears tabFullscreen");
+
+  // Dynamic check that video.js's ask() applies a non-default `scale` from `panel` without error.
+  const bScaled = videoButton({ panelScale: 80 });
+  await bScaled.move();
+  assert.equal(bScaled.display(), "block", "80% scaled button renders and shows");
+  ok("#1923: cross-origin iframe obeys real DOM fullscreen without F11 false positives");
 }
 {
   // #758: on docs.google.com / drive.google.com, non-video preview frames (Docs, Sheets) must not get the button.
@@ -3128,6 +3485,24 @@ function videoButton({ stored = {}, location, iframes, videos, subframe = false 
   assert.equal(pointerTarget(next, null, false), next);
   assert.equal(pointerTarget(null, mine, false), null);
   assert.ok(fn("look").includes("pointerTarget(videoAt(pointer.x, pointer.y), video, menuOpen)"), "look: kept on its video while its menu is open");
+  // The open menu inside the window (menuFit): below the button when it fits, above when only
+  // there, else its list shortened on the side with more room, never past the window's top.
+  const menuFit = make(["menuFit"], "menuFit");
+  assert.deepEqual(menuFit(100, 400, 300, 300, 900), { top: 36, list: null }, "room below");
+  assert.deepEqual(menuFit(700, 400, 300, 300, 900), { top: -406, list: null }, "room above only");
+  // The played case's window (805 px high, the button at 230 over a feed's second video): 575 px
+  // fit neither side; below, its list 44 px shorter.
+  assert.deepEqual(menuFit(230, 575, 300, 300, 805), { top: 36, list: 256 }, "more room below");
+  const up = menuFit(560, 575, 300, 300, 805);
+  assert.deepEqual(up, { top: -552, list: 271 }, "more room above");
+  assert.ok(560 + up.top >= 8, "above: inside the window");
+  // A list shortened before, the window grown since: whole again.
+  assert.deepEqual(menuFit(230, 531, 256, 300, 1000), { top: 36, list: null }, "whole again");
+  // A tiny window: three lines at least; above, its top kept in the window.
+  const tiny = menuFit(150, 575, 300, 300, 300);
+  assert.equal(tiny.list, 84);
+  assert.ok(150 + tiny.top >= 8, "tiny: never past the window's top");
+  assert.ok(fn("placeMenu").includes("menuFit("), "placeMenu places the menu with menuFit");
   // #1582: where the page is asked what lies under a spot the button would take (onControl).
   // Bilibili's player keeps a feedback button (54 x 24) at its top right, 12 px from its edge, in
   // view while the pointer moves over the player: on a 1550 px wide player the button's default
@@ -3341,6 +3716,14 @@ function videoButton({ stored = {}, location, iframes, videos, subframe = false 
     assert.equal(w.qualityWords(av1, tt, true), "4K MP4 · AV1", "Download best's line: the name, type and codec");
     assert.equal(w.qualityMeta(av1, tt, true), "MP4 · AV1");
     assert.equal(w.qualityWords({ height: 720, ext: "mp4" }, tt), "720p MP4", "no codec said: none guessed");
+    // #1961: a video whose sound comes in several languages says each row's, as the app names it;
+    // Download best's brief line doesn't.
+    const dubbed = { ...fhd, language: "English, original" };
+    assert.equal(w.qualityMeta(dubbed, tt), "MP4 · AV1 · 30 fps · English, original");
+    assert.equal(w.qualityMeta(dubbed, tt, true), "MP4 · AV1");
+    assert.equal(w.qualityMeta({ ...sound, language: "Deutsch · German" }, tt), "128 kbps · Deutsch · German");
+    assert.equal(w.qualityMeta({ ...mp3, language: "Deutsch · German" }, tt), "Deutsch · German");
+    assert.equal(w.qualityMeta({ ...sound, language: 7 }, tt), "128 kbps", "only the app's words");
     assert.equal(w.qualityWords(sound, tt), "video_tab_audio");
     assert.equal(w.qualityWords(older, tt), "720p MP4", "an older app's label as it is");
     assert.equal(w.qualityWords({ file: true, ext: "webm" }, tt), "WEBM", "a plain file's type once");
@@ -3498,7 +3881,62 @@ function videoButton({ stored = {}, location, iframes, videos, subframe = false 
     assert.ok(source.includes("const CORNERS = rtl ? [{ x: 1, y: 0 }, { x: 1, y: 1 }, { x: 0, y: 1 }] : [{ x: 0, y: 0 }, { x: 0, y: 1 }, { x: 1, y: 1 }];"), "the other corners mirrored too");
     assert.ok(fn("look").includes('if (video && root.matches(":hover")) return;'), "on the button (outside its player, over the next post): it stays with its video");
     assert.ok(fn("openMenu").includes('item("home").hidden = !chosen;'), "Put the button back in its corner: once it was moved");
+    // #1923: pixel-aware free interior placement (> 20 px from edges) vs. 20 px edge snap.
+    const interior = plain(w.snap({ x: 0.94, y: 0.4 }, 1750, 1034)); // 105 px from right on 1080p (> 20 px)
+    assert.deepEqual(interior, { x: 0.94, y: 0.4, free: true }, "105 px from edge on 1080p stays free");
+    assert.deepEqual(plain(w.snap(interior)), { x: 0.94, y: 0.4, free: true }, "kept free spot survives reload");
+    assert.deepEqual(plain(w.snap({ x: 0.992, y: 0.4 }, 1750, 1034)), { x: 1, y: 0.4, exact: true }, "14 px from right edge snaps to edge");
+    assert.deepEqual(plain(w.snap({ x: 0.4, y: 0.015 }, 1750, 1034)), { x: 0.4, y: 0, exact: true }, "15.5 px from top edge snaps to top");
+    // Along the edge, a drop goes into the corner or the middle only within 12 px of it.
+    assert.deepEqual(plain(w.snap({ x: 0.95, y: 0 }, 1750, 1034)), { x: 0.95, y: 0, exact: true }, "87 px from the corner: stays where dropped");
+    assert.deepEqual(plain(w.snap({ x: 0.995, y: 0 }, 1750, 1034)), { x: 1, y: 0, exact: true }, "9 px from the corner: into it");
+    assert.deepEqual(plain(w.snap({ x: 0.53, y: 1 }, 1750, 1034)), { x: 0.53, y: 1, exact: true }, "52 px from the middle: stays");
+    assert.deepEqual(plain(w.snap({ x: 0.504, y: 1 }, 1750, 1034)), { x: 0.5, y: 1, exact: true }, "7 px from the middle: into it");
+    assert.deepEqual(plain(w.snap({ x: 0, y: 0.9 }, 1750, 1034)), { x: 0, y: 0.9, exact: true }, "the left edge: measured along its height");
+    // Read back (this tab's own write, a reload), a dropped spot stays where it was dropped.
+    const dropped = plain(w.snap({ x: 0.95, y: 0 }, 1750, 1034));
+    assert.deepEqual(plain(w.snap(dropped)), { x: 0.95, y: 0, exact: true }, "kept drop survives reload");
+    assert.deepEqual(plain(w.snap({ x: 0.95, y: 0, out: true, side: "top", exact: true })), { x: 0.95, y: 0, out: true, side: "top", exact: true }, "kept drop outside survives reload");
     ok("video.js: the button moves to a corner or outside the player, snapped, kept per site (#1735)");
+  }
+  // #1923: Options scale (80% / 100% / 120% from `panel`), menu full-screen toggle, and iframe full-screen check.
+  {
+    const w = make(["scaleFactor", "menuFit", "pageFullscreen"], "{ scaleFactor, menuFit, pageFullscreen }");
+    assert.deepEqual(
+      [{ scale: 80 }, { scale: 100 }, { scale: 120 }, {}, null, { scale: 999 }].map(w.scaleFactor),
+      [0.8, 1, 1.2, 1, 1, 1],
+    );
+    // menuFit respects the scaled button's gap (30 px at 80%, 36 px at 100%, 42 px at 120%).
+    assert.equal(w.menuFit(10, 200, 100, 100, 800, 30).top, 30);
+    assert.equal(w.menuFit(10, 200, 100, 100, 800).top, 36);
+    assert.equal(w.menuFit(10, 200, 100, 100, 800, 42).top, 42);
+    // Same-document, same-origin parent, and cross-origin relayed full screen.
+    assert.equal(w.pageFullscreen({ fullscreenElement: {} }, null, false), true);
+    assert.equal(w.pageFullscreen({ webkitFullscreenElement: {} }, null, false), true);
+    assert.equal(w.pageFullscreen({ mozFullScreenElement: {} }, null, false), true);
+    assert.equal(w.pageFullscreen({}, { top: null }, false), false);
+    assert.equal(w.pageFullscreen({}, { top: { document: { fullscreenElement: {} } } }, false), true);
+    const crossWin = {
+      fullScreen: true,
+      get top() {
+        return {
+          get document() {
+            throw new Error("cross-origin");
+          },
+        };
+      },
+    };
+    assert.equal(w.pageFullscreen({}, crossWin, false), false, "browser F11 alone is false");
+    assert.equal(w.pageFullscreen({}, crossWin, true), true, "relayed top DOM fullscreen is true");
+    // Wiring: scale comes from `panel` (no duplicate Size in menu or popup), menu has fullscreen checkbox, teardown cleans listeners.
+    const english = JSON.parse(readText("../../extension/_locales/en/messages.json"));
+    assert.ok(english.popup_video_hide_fullscreen, "en/messages.json has popup_video_hide_fullscreen");
+    assert.ok(source.includes(`popup_video_hide_fullscreen: ${JSON.stringify(english.popup_video_hide_fullscreen.message)}`), "video.js FALLBACK has popup_video_hide_fullscreen");
+    assert.ok(!english.video_size_label && !source.includes("scale-row") && !readText("../../extension/popup.html").includes("video-scale"), "no second Size control in popup or menu");
+    assert.ok(source.includes('role="menuitemcheckbox" aria-checked="false" data-act="fullscreen"'), "menu has fullscreen menuitemcheckbox");
+    assert.ok(fn("ask").includes("scale = scaleFactor(r);") && fn("ask").includes("pinned = null;"), "ask applies panel scale and resets pinned");
+    assert.ok(fn("teardown").includes("removeEventListener(ev, onFullscreenChange)") && fn("teardown").includes("removeListener(onTopFullscreen)"), "teardown cleans fullscreen listeners");
+    ok("video.js: Options scale from panel, pixel-aware free drag, menu fullscreen toggle, iframe fullscreen (#1923)");
   }
   // #1735: the menu's filters. What it lists (both kinds, the sound only), its file types and
   // codecs where they differ; a filter kept from another video never empties the list.
@@ -3566,6 +4004,47 @@ function videoButton({ stored = {}, location, iframes, videos, subframe = false 
     assert.equal(feedOf("https://news.example/", { videos: 1 }), false, "a home page's one video");
     assert.equal(feedOf("https://news.example/article/1", { videos: 3 }), false, "an article's players");
     ok("video.js: a feed's videos get the round button by default (feedback 2026-11-23)");
+  }
+  // A short muted loop without controls is a moving picture (no button), unless the page's site
+  // names it: a reel on its own page (Instagram's plays muted at first, looping, often under
+  // 15 s, from a MediaSource: its button was missing), a post's clip in a feed, a YouTube Short.
+  {
+    const source = readText("../../extension/video.js");
+    const start = source.indexOf("function videoPage(v) {");
+    const end = source.indexOf("// ---- the video's own address: end.");
+    assert.ok(source.slice(start, end).includes("function decorative(v) {"), "decorative is in the video's own address part");
+    assert.ok(source.includes("    if (decorative(v)) return false;"), "eligible() asks decorative");
+    const body = `const CLIP_S = 15; ${source.slice(start, end)}; return decorative;`;
+    const reel = { muted: true, loop: true, controls: false, duration: 12, currentSrc: "blob:https://www.instagram.com/1" };
+    const decorativeOn = (href, video = {}, { post = "", videos = 1 } = {}) => {
+      const v = { ...reel, ...video, parentElement: null, parentNode: null, getAttribute: () => null };
+      if (post) {
+        const a = { localName: "a", getAttribute: (n) => (n === "href" ? post : null), querySelector: () => null };
+        v.parentElement = { localName: "article", parentElement: null, parentNode: null, getAttribute: () => null, querySelectorAll: (sel) => (sel === "video" ? [v] : sel === "a[href]" ? [a] : []) };
+      }
+      const document = { querySelectorAll: (sel) => (sel === "video" ? { length: videos } : []), querySelector: () => null };
+      return new Function("location", "document", body)({ href }, document)(v);
+    };
+    // The reel on its own page, muted and looping, short or not yet known (a MediaSource before
+    // its first part); the same on a post's page, a Short's, a Facebook reel's.
+    for (const page of ["https://www.instagram.com/reels/DSampleReel1/", "https://www.instagram.com/reel/DSampleReel1/", "https://www.instagram.com/sample.account/reel/DSampleReel1/", "https://www.instagram.com/p/DSampleCode1/", "https://www.youtube.com/shorts/abc", "https://www.facebook.com/reel/1234567"]) {
+      assert.equal(decorativeOn(page), false, `a short muted loop on its own page: ${page}`);
+      assert.equal(decorativeOn(page, { duration: NaN }), false, `before its length is known: ${page}`);
+    }
+    // In a feed: a post's clip the site names is the post's; one nothing names stays a picture.
+    assert.equal(decorativeOn("https://www.instagram.com/", {}, { post: "/p/DSampleCode1/" }), false, "a post's clip in Instagram's feed");
+    assert.equal(decorativeOn("https://www.instagram.com/"), true, "a loop Instagram's feed names nothing for");
+    assert.equal(decorativeOn("https://www.youtube.com/", {}, { videos: 3 }), true, "a muted loop on YouTube's home");
+    // Any other site's short muted loop without controls: a background, an animated picture.
+    for (const page of ["https://shop.example.test/", "https://news.example/article/1", "https://www.instagram.example/reels/DSampleReel1/"]) {
+      assert.equal(decorativeOn(page), true, `a decorative loop: ${page}`);
+      assert.equal(decorativeOn(page, { duration: NaN }), true, `a decorative loop, its length not known: ${page}`);
+    }
+    // Not such a clip at all: with sound, not looping, with controls, longer than 15 s.
+    for (const [what, video] of [["with sound", { muted: false }], ["not looping", { loop: false }], ["with controls", { controls: true }], ["40 s long", { duration: 40 }]]) {
+      assert.equal(decorativeOn("https://shop.example.test/", video), false, `a video ${what} is no moving picture`);
+    }
+    ok("video.js: a reel on its own page (muted, looping, short) gets the button; a decorative loop doesn't");
   }
   ok("video.js: the qualities' menu follows a lookup one question at a time for a minute; rows as text, the user's own clicks and keys; its words, #703's early look-up, #741's moves");
 }
@@ -4365,6 +4844,12 @@ const ask = (listeners) => (m, sender) => new Promise((r) => listeners.message(m
     await send({ type: "bypass", url: "https://site.test/get?id=7" }, page);
     assert.ok(!(await kept({ id: 61, url: "https://site.test/b.zip", referrer: "https://site.test/files", filename: "b.zip" })), "a later plain download from the page");
     assert.equal(natives(calls).length, 1);
+    // A new Alt+click on the same link, seconds later, is a click of its own: the download that
+    // follows it under another address is the browser's too (the link's own address always was).
+    clock.t += 3000;
+    await send({ type: "bypass", url: "https://site.test/get?id=7" }, page);
+    assert.ok(await kept({ id: 73, url: "https://site.test/c.zip", referrer: "https://site.test/files", filename: "c.zip" }), "a new press on the same link");
+    assert.equal(natives(calls).length, 1);
     // A link the page's script took (the click's own download prevented): the download it
     // started instead, under another address, sent from the page (the referrer cut to the site
     // too, the default across sites); once.
@@ -4808,6 +5293,8 @@ for (const here of [true, false]) {
     ["video", () => send({ type: "video", src: "https://cdn.test/v/clip.mp4", url: film, title: "A film" }, page), [["api/add", film]]],
     ["download", () => (listeners.determining({ id: 91, url: "https://dl.test/f.zip", filename: "f.zip" }, () => {}), settle()), [["api/add", "https://dl.test/f.zip"]]],
     ["menu link", () => listeners.menu({ menuItemId: "mdm-link", linkUrl: "https://dl.test/g.zip", pageUrl: film }, tab), [["api/add", "https://dl.test/g.zip"]]],
+    ["menu all links", () => listeners.menu({ menuItemId: "mdm-all", pageUrl: film }, tab), [["api/add", "https://x/1.zip"], ["api/add", "https://x/2.zip"]]],
+    ["menu selected links", () => listeners.menu({ menuItemId: "mdm-selected", pageUrl: film }, tab), [["api/add", "https://x/1.zip"], ["api/add", "https://x/2.zip"]]],
     ["menu player", () => listeners.menu({ menuItemId: "mdm-link", mediaType: "video", srcUrl: "blob:https://tube.test/1", frameId: 0, pageUrl: film }, tab), [["api/add", film]]],
     ["menu stream", () => listeners.menu({ menuItemId: "mdm-link", linkUrl: "https://cdn.test/s/a.m3u8", pageUrl: film }, tab), [["api/add", film]]],
   ];
@@ -4839,7 +5326,7 @@ for (const here of [true, false]) {
   }
   // Only the kinds a download is may become one there, and nothing else calls the remote's
   // api/add.
-  assert.ok(/const REMOTE_ADD = new Set\(\["file", "video"\]\);/.test(code), "the whitelist");
+  assert.ok(/const REMOTE_ADD = new Set\(\["file", "video", "links"\]\);/.test(code), "the whitelist");
   assert.equal((code.match(/"api\/add"/g) || []).length, 1, "api/add sent from one place");
   assert.equal((code.match(/remoteSend\(/g) || []).length, 2, "remoteSend called from `download` only");
   ok(`another MDM: only downloads reach its api/add, the button's question never (${here ? "an MDM here too" : "no MDM here"})`);
@@ -4858,13 +5345,158 @@ for (const here of [true, false]) {
   await send({ type: "video", src: "https://cdn.test/v/clip.mp4", url: film, title: "A film" });
   listeners.determining({ id: 92, url: "https://dl.test/f.zip", filename: "f.zip" }, () => {});
   await settle();
+  await listeners.menu({ menuItemId: "mdm-all", pageUrl: film }, tab);
+  await settle();
   const sent = natives(calls);
   assert.deepEqual(
-    sent.map((m) => [m.panel ? "panel" : m.video ? "video" : "file", m.url]),
-    [["panel", film], ["video", film], ["file", "https://dl.test/f.zip"]],
+    sent.map((m) => [m.panel ? "panel" : m.video ? "video" : m.links ? "links" : "file", m.url || m.links]),
+    [["panel", film], ["video", film], ["file", "https://dl.test/f.zip"], ["links", ["https://x/1.zip", "https://x/2.zip"]]],
   );
   assert.deepEqual(fetched.slice(from).filter(([u]) => /\/api\//.test(u)), [], "nothing to any remote control");
   ok("this computer: the button's question, Download video and a download go to its MDM");
+}
+// Another MDM: remote links capped, filtered, notice reported, early stop on unreachable, 401 unpair, and file without url.
+{
+  const film = "https://tube.test/watch?v=1";
+  const tab = { id: 5, index: 2, url: film, title: "A film - Tube", incognito: false };
+  const R = "https://server-test.test:8463/";
+
+  // 1. List over the cap: 105 capturable files + 5 non-matching links = 110 total.
+  // Exactly 100 links sent, 10 left out, and the notice reports the cut.
+  {
+    const manyLinks = [];
+    for (let i = 0; i < 105; i++) manyLinks.push(`https://x/file${i}.zip`);
+    manyLinks.push("https://x/page.html", "https://x/about", "https://x/contact", "https://x/home.php", "https://x/index");
+    const { api, calls, listeners, store } = fakeApi({ firefox: false, pageLinks: manyLinks, tabs: { 5: tab } });
+    load(api, false);
+    await settle();
+    store.remotes = [{ url: R, token: "token-test" }];
+    store.remote = { url: R, token: "token-test" };
+    served[`${R}api/add`] = { status: 200, body: JSON.stringify({ ok: true }) };
+    const from = fetched.length;
+    await listeners.menu({ menuItemId: "mdm-all", pageUrl: film }, tab);
+    await settle();
+    const adds = fetched.slice(from).filter(([u]) => u.includes("api/add"));
+    assert.equal(adds.length, 100, "capped at 100 remote links");
+    assert.equal(store.status.notice, "Links sent: 100, 10 left out");
+    assert.ok(calls.some((c) => c[0] === "badge" && c[1] === ""), "badge count left out on remote send");
+    assert.ok(calls.some((c) => c[0] === "title" && c[1] === "Links sent: 100, 10 left out"), "title shows notice");
+    // Nice to have: cookies not read for remote MDM
+    assert.equal(calls.filter((c) => c[0] === "cookies").length, 0, "cookies omitted for remote links");
+  }
+
+  // 2. Server that refuses some links: partial result.
+  {
+    const fourLinks = ["https://x/a.zip", "https://x/b.zip", "https://x/c.zip", "https://x/d.zip"];
+    const { api, calls, listeners, store } = fakeApi({ firefox: false, pageLinks: fourLinks, tabs: { 5: tab } });
+    load(api, false);
+    await settle();
+    store.remotes = [{ url: R, token: "token-test" }];
+    store.remote = { url: R, token: "token-test" };
+    served[`${R}api/add`] = (opts) => {
+      const b = JSON.parse(opts.body);
+      if (b.url.endsWith("b.zip") || b.url.endsWith("d.zip")) {
+        return { status: 400, body: JSON.stringify({ error: "duplicate" }) };
+      }
+      return { status: 200, body: JSON.stringify({ ok: true }) };
+    };
+    await listeners.menu({ menuItemId: "mdm-all", pageUrl: film }, tab);
+    await settle();
+    assert.equal(store.status.notice, "Links sent: 2, refused: 2");
+    assert.ok(calls.some((c) => c[0] === "badge" && c[1] === ""), "badge count left out on partial send");
+    assert.ok(calls.some((c) => c[0] === "title" && c[1] === "Links sent: 2, refused: 2"), "title shows notice");
+  }
+
+  // 3. Unreachable server (status 0): stops on the very first link and reports unreachable.
+  {
+    const tenLinks = [];
+    for (let i = 0; i < 10; i++) tenLinks.push(`https://x/item${i}.zip`);
+    const { api, calls, listeners, store } = fakeApi({ firefox: false, pageLinks: tenLinks, tabs: { 5: tab } });
+    const ctx = load(api, false);
+    await settle();
+    store.remotes = [{ url: R, token: "token-test" }];
+    store.remote = { url: R, token: "token-test" };
+    served[`${R}api/add`] = () => { throw new TypeError("Failed to fetch"); };
+    const from = fetched.length;
+    await listeners.menu({ menuItemId: "mdm-all", pageUrl: film }, tab);
+    await settle();
+    const adds = fetched.slice(from).filter(([u]) => u.includes("api/add"));
+    assert.equal(adds.length, 1, "stops immediately on first status 0");
+    assert.equal(store.status.remoteWhy, "unreachable");
+    assert.equal(store.status.notice, "Server not reached");
+    assert.ok(calls.some((c) => c[0] === "badge" && c[1] === "!"), "badge shows !");
+
+    // A later send that works (single or batch) clears "unreachable" and the "!" badge
+    served[`${R}api/add`] = { status: 200, body: JSON.stringify({ ok: true }) };
+    await listeners.menu({ menuItemId: "mdm-all", pageUrl: film }, tab);
+    await settle();
+    assert.equal(store.status.remoteWhy, null, "unreachable cleared by later successful send");
+    assert.ok(calls.some((c) => c[0] === "badge" && c[1] === ""), "badge ! cleared");
+
+    // Expired notice (after 10s) dropped by showStatus
+    await ctx.noteLinksNotice({ sent: 5, refused: 0, leftOut: 0 });
+    const s = await ctx.readStatus();
+    s.at = Date.now() - 11000;
+    store.status.at = Date.now() - 11000;
+    await ctx.showStatus();
+    await settle();
+    assert.equal(store.status.notice, "", "notice dropped after 10s");
+  }
+
+  // 4. 401 unpair halfway through list: stops loop and unpairs.
+  {
+    const fiveLinks = ["https://x/1.zip", "https://x/2.zip", "https://x/3.zip", "https://x/4.zip", "https://x/5.zip"];
+    const { api, listeners, store } = fakeApi({ firefox: false, pageLinks: fiveLinks, tabs: { 5: tab } });
+    load(api, false);
+    await settle();
+    store.remotes = [{ url: R, token: "token-test" }];
+    store.remote = { url: R, token: "token-test" };
+    let callsCount = 0;
+    served[`${R}api/add`] = () => {
+      callsCount++;
+      if (callsCount === 1) return { status: 200, body: JSON.stringify({ ok: true }) };
+      return { status: 401, body: JSON.stringify({ error: "unauthorized" }) };
+    };
+    await listeners.menu({ menuItemId: "mdm-all", pageUrl: film }, tab);
+    await settle();
+    assert.equal(callsCount, 2, "stops on 401 at second link");
+    assert.equal(store.remote, null, "active server cleared on 401");
+  }
+
+  // 5. File message without a url with a server chosen goes to this computer's MDM.
+  {
+    const { api, calls, store } = fakeApi({ firefox: false, tabs: { 5: tab } });
+    const ctx = load(api, false);
+    await settle();
+    store.remotes = [{ url: R, token: "token-test" }];
+    store.remote = { url: R, token: "token-test" };
+    const from = fetched.length;
+    await ctx.download("file", { file: true });
+    await settle();
+    assert.equal(fetched.slice(from).filter(([u]) => u.includes("api/add")).length, 0, "nothing to remote");
+    const nativeFiles = natives(calls).filter((m) => m.file);
+    assert.equal(nativeFiles.length, 1, "sent to this computer's MDM");
+
+    // Notice dropped at next download, singular for 1 link
+    await ctx.noteLinksNotice({ sent: 1, refused: 0, leftOut: 0 });
+    assert.equal(store.status.notice, "Links sent: 1", "holds for 1 link");
+    await ctx.noteLinksNotice({ sent: 10, refused: 0, leftOut: 0 });
+    assert.equal(store.status.notice, "Links sent: 10");
+    await ctx.download("file", { file: true });
+    await settle();
+    assert.equal(store.status.notice, "", "notice dropped at next download");
+
+    // Switching back to This computer clears remote unreachable and does not leak
+    await ctx.noteLinksNotice({ sent: 0, refused: 0, leftOut: 0, why: "unreachable" });
+    assert.equal(store.status.remoteWhy, "unreachable");
+    await ctx.remoteOff();
+    await settle();
+    assert.equal(store.status.remoteWhy, null, "remoteWhy cleared on remoteOff");
+    assert.equal(store.status.why, null, "this computer why untouched");
+  }
+
+  delete served[`${R}api/add`];
+  ok("another MDM: remote links capped, filtered, notice reported, early stop on unreachable, 401 unpair, and file without url");
 }
 // Safari has no downloads API: the extension still starts, and a link page.js holds (a file type
 // Options lists) is offered to the app as a browser's download is; the app taking it is told to
@@ -4921,7 +5553,7 @@ for (const here of [true, false]) {
 // and (when it isn't taken) clicks again; Alt and other types are never held.
 {
   const pageCode = readText("../../extension/page.js");
-  const run = async ({ safari, firefox, taken, types = "ZIP ISO R0*", capture = true }) => {
+  const run = async ({ safari, firefox, taken, types = "ZIP ISO R0*", capture = true, torrents = true, rules: customRules } = {}) => {
     const sent = [];
     const handlers = {};
     class Element {
@@ -4951,13 +5583,13 @@ for (const here of [true, false]) {
         Object.assign(this, { type }, init);
       }
     }
-    const stored = { rules: { types, capture } };
+    const stored = { rules: customRules === undefined ? { types, capture, torrents } : customRules };
     const api = {
       runtime: {
         id: "ours",
         getManifest: () => (safari ? { browser_specific_settings: { safari: {} } } : {}),
         getURL: (p) => (firefox ? "moz-extension://5d0c/" : safari ? "safari-web-extension://5d0c/" : "chrome-extension://ours/") + p,
-        sendMessage: async (m) => (sent.push(JSON.parse(JSON.stringify(m))), m.type === "link" ? { taken } : { ok: true }),
+        sendMessage: async (m) => (sent.push(JSON.parse(JSON.stringify(m))), m.type === "link" || m.type === "magnet" ? { taken } : { ok: true }),
       },
       storage: { local: { get: async () => stored }, onChanged: { addListener() {}, removeListener() {} } },
     };
@@ -5063,6 +5695,63 @@ for (const here of [true, false]) {
     assert.ok(!e.defaultPrevented && a.clicks === 0 && t.sent.length === said, `${who}: a plain click`);
   }
   ok("Safari: page.js holds a click on a listed file type, never Alt or other types; #332, #1494: Alt said at the press, the link followed in every browser");
+
+  // #2025: plain clicks on magnet:? links in every browser while rules take torrents; modifier
+  // clicks and pages that preventDefault stay the browser's; background `magnet` checks rules.
+  const magnetUrl = "magnet:?xt=urn:btih:0123456789abcdef0123456789abcdef01234567&dn=Show";
+  for (const [who, opts] of [["Chromium", { firefox: false }], ["Firefox", { firefox: true }], ["Safari", { safari: true }]]) {
+    t = await run({ ...opts, taken: true, torrents: true });
+    ({ a, e } = t.click(magnetUrl));
+    await t.settle();
+    assert.ok(e.defaultPrevented && a.clicks === 0, `${who}: magnet taken`);
+    assert.deepEqual(t.sent.at(-1), { type: "magnet", url: magnetUrl }, `${who}: sent magnet`);
+    for (const keys of [{ altKey: true }, { ctrlKey: true }, { metaKey: true }, { shiftKey: true }, { button: 1 }]) {
+      const beforeCount = t.sent.length;
+      ({ a, e } = t.click(magnetUrl, keys));
+      await t.settle();
+      assert.ok(!e.defaultPrevented && a.clicks === 0 && t.sent.length === beforeCount, `${who}: modifier ${JSON.stringify(keys)}`);
+    }
+    const beforePage = t.sent.length;
+    ({ a, e } = t.click(magnetUrl, {}, undefined, (ev) => ev.preventDefault()));
+    await t.settle();
+    assert.equal(t.sent.length, beforePage, `${who}: page prevented`);
+
+    t = await run({ ...opts, taken: false, torrents: true });
+    ({ a, e } = t.click(magnetUrl));
+    await t.settle();
+    assert.ok(e.defaultPrevented && a.clicks === 1 && a.again.isTrusted !== true, `${who}: magnet replay when not taken`);
+    assert.equal(t.sent.filter((m) => m.type === "magnet").length, 1, `${who}: replay not re-held`);
+
+    for (const off of [{ torrents: false }, { capture: false }, { rules: null }]) {
+      t = await run({ ...opts, taken: true, ...off });
+      ({ a, e } = t.click(magnetUrl));
+      await t.settle();
+      assert.ok(!e.defaultPrevented && a.clicks === 0, `${who}: off ${JSON.stringify(off)}`);
+      assert.equal(t.sent.filter((m) => m.type === "magnet").length, 0);
+    }
+  }
+  const sender = { id: "ours", frameId: 0, url: "https://page.test/", tab: { id: 4, url: "https://page.test/list", incognito: false } };
+  const askBg = (opts, m, s = sender) => {
+    const f = fakeApi({ firefox: false, ...opts });
+    if (opts.paused) f.store.paused = true;
+    load(f.api, false);
+    return new Promise((r) => f.listeners.message(m, s, (v) => r({ reply: JSON.parse(JSON.stringify(v)), calls: f.calls })));
+  };
+  let bg = await askBg({ rules: { torrents: true, capture: true } }, { type: "magnet", url: magnetUrl });
+  assert.deepEqual(bg.reply, { taken: true });
+  assert.deepEqual([natives(bg.calls).at(-1).url, natives(bg.calls).at(-1).explicit], [magnetUrl, true]);
+  for (const opts of [{ rules: { torrents: false } }, { rules: { capture: false } }, { paused: true }, { rules: { torrents: true, excludedSites: "page.test" } }]) {
+    bg = await askBg(opts, { type: "magnet", url: magnetUrl });
+    assert.deepEqual(bg.reply, { taken: false }, JSON.stringify(opts));
+    assert.deepEqual(natives(bg.calls).filter((x) => x.url), []);
+  }
+  for (const bad of ["https://x.test/a.zip", "magnet:noquery"]) {
+    bg = await askBg({ rules: { torrents: true } }, { type: "magnet", url: bad });
+    assert.deepEqual(bg.reply, { taken: false }, bad);
+  }
+  bg = await askBg({ reply: { ok: false, why: "not-running" } }, { type: "magnet", url: magnetUrl });
+  assert.deepEqual(bg.reply, { taken: false });
+  ok("#2025: magnet links clicked in page and handled in background according to Torrent settings");
 }
 
 // #1092: what the tab played, offered when the page's look-up finds nothing (a feed, a post
@@ -5694,6 +6383,342 @@ const until = async (what, ms, check) => {
   const pack = readText("./pack.ps1");
   for (const f of ["popup-ui.js", "popup-downloads.js"]) assert.ok(pack.includes(`"${f}"`), `pack.ps1 copies ${f}`);
   ok("#1496 no new permissions; the popup's new scripts are packed");
+}
+
+// The e2e's tabs (tools/extension/e2e.mjs): a session's `tab` hands out an extension's page only
+// once it loaded. Chrome's Target.createTarget answers while the popup is still being read, its
+// Reset button there for hundreds of milliseconds before popup.js gives it its listener: calm's
+// click on it then did nothing, and "the button's places forgotten" timed out in Chrome only.
+{
+  const e2e = readText("./e2e.mjs");
+  const loaded = /export const PAGE_LOADED = '([^']+)';/.exec(e2e);
+  assert.ok(loaded, "e2e.mjs says what a loaded page is (PAGE_LOADED)");
+  const isLoaded = (readyState, protocol) => new Function("document", "location", `return ${loaded[1]};`)({ readyState }, { protocol });
+  assert.equal(isLoaded("loading", "chrome-extension:"), false, "a popup still being read (its scripts not run) isn't loaded");
+  assert.equal(isLoaded("interactive", "moz-extension:"), false, "nor one waiting for its pictures");
+  assert.equal(isLoaded("complete", "about:"), false, "nor the blank page a new tab starts on");
+  assert.equal(isLoaded("complete", "chrome-extension:"), true, "a popup whose scripts ran is");
+  // Each browser's `tab` (Chromium's, Firefox's) waits for it before it returns the tab.
+  const tabs = [...e2e.matchAll(/\n {4}const tab = async \(url\) => \{\n([\s\S]*?)\n {4}\};/g)].map((m) => m[1]);
+  assert.equal(tabs.length, 2, "e2e.mjs has Chromium's and Firefox's tab");
+  for (const body of tabs) {
+    const wait = body.search(/await until\([^\n]*\bev\(PAGE_LOADED\)/);
+    assert.ok(wait > 0 && wait < body.lastIndexOf("return { evaluate: ev"), "the tab is handed out once its page loaded");
+  }
+  ok("the e2e's tabs are handed out once their page loaded (calm's Reset in Chrome)");
+}
+// #1781: the popup's Find images. pageImages, in a page (a fake DOM here; e2e.mjs `images` runs it
+// in real browsers): each picture at the largest size its srcset and <picture> list, a lazy
+// loader's apart, links straight to pictures; each address once, absolute, no data:; the sizes
+// the page tells. Then the tab's frames together, typed; the kept ones to Link grabber as the
+// menu's "Download all links" sends a page's links.
+{
+  const ctx = load(fakeApi({ firefox: false }).api, false);
+  const base = "https://pics.test/g/";
+  const abs = (u) => new URL(u, base).href;
+  const PIXEL = "data:image/gif;base64,R0lGODlhAQABAAAAACw=";
+  const el = (tagName, attrs = {}, more = {}) => ({ tagName, getAttribute: (n) => (n in attrs ? attrs[n] : null), ...more });
+  // An <img>: its attributes, the size it shows at, the address it shows, its parent.
+  const img = (attrs, [naturalWidth, naturalHeight] = [0, 0], current = attrs.src || "", parentElement = null) =>
+    el("IMG", attrs, { naturalWidth, naturalHeight, currentSrc: current ? abs(current) : "", parentElement });
+  const picture = el("PICTURE");
+  picture.children = [el("SOURCE", { type: "image/webp", srcset: "p2-600.webp 600w, p2.webp 1200w" })];
+  const imgs = [
+    img({ src: "icon.png" }, [48, 48]),
+    img({ src: "p1-small.jpg", srcset: "p1-small.jpg 400w,p1.jpg   1600w" }, [400, 300]),
+    img({ src: "p2.jpg" }, [300, 200], "p2-600.webp", picture),
+    img({ src: "p1.jpg" }, [1600, 1200]),
+    img({ src: "p3-thumb.png" }, [200, 150]),
+    // Shown at 2x: naturalWidth is the file's 600 px over 2.
+    img({ src: "p4.gif", srcset: "p4@2x.gif 2x" }, [300, 200], "p4@2x.gif"),
+    // Not loaded yet: its placeholder says nothing of the picture.
+    img({ src: PIXEL, "data-src": "p5.avif" }, [1, 1]),
+    img({ src: PIXEL }, [1, 1]),
+    // An image service's addresses, commas in them.
+    img({ srcset: "https://cdn.test/w_300,h_200/a.jpg 300w, https://cdn.test/w_900,h_600/a.jpg 900w" }, [300, 200], "https://cdn.test/w_300,h_200/a.jpg"),
+    img({ src: "https://cdn.test/img?id=7&fm=webp" }, [640, 480]),
+    // A lazy loader's own srcset, beside the small picture it shows now.
+    img({ src: "p6-tiny.jpg", "data-srcset": "p6-800.jpg 800w, p6-2000.jpg 2000w" }, [40, 30]),
+    img({ src: "blob:https://pics.test/1234" }, [500, 500]),
+  ];
+  picture.children.push(imgs[2]);
+  const anchors = ["p1.jpg", "p3.png", "p3.png#zoom", "notes.pdf", "view.php?img=1.jpg", "ftp://pics.test/raw.tif", "javascript:void 0"].map((h) => el("A", {}, { href: abs(h) }));
+  ctx.document = { baseURI: base, querySelectorAll: (q) => (q === "img" ? imgs : q === "a[href]" ? anchors : []) };
+  const found = JSON.parse(JSON.stringify(ctx.pageImages()));
+  assert.deepEqual(found, [
+    { url: abs("icon.png"), w: 48, h: 48, type: "" },
+    { url: abs("p1.jpg"), w: 1600, h: 1200, type: "" },
+    { url: abs("p2.webp"), w: 1200, h: 800, type: "image/webp" },
+    { url: abs("p3-thumb.png"), w: 200, h: 150, type: "" },
+    { url: abs("p4@2x.gif"), w: 600, h: 400, type: "" },
+    { url: abs("p5.avif"), w: 0, h: 0, type: "" },
+    { url: "https://cdn.test/w_900,h_600/a.jpg", w: 900, h: 600, type: "" },
+    { url: "https://cdn.test/img?id=7&fm=webp", w: 640, h: 480, type: "" },
+    { url: abs("p6-tiny.jpg"), w: 40, h: 30, type: "" },
+    { url: abs("p6-2000.jpg"), w: 2000, h: 0, type: "" },
+    { url: abs("p3.png"), w: 0, h: 0, type: "", link: true },
+  ]);
+  // Typed by extension, else the query's format, else its <source>'s type.
+  const typed = [
+    ["https://x.test/a.JPG", "", "JPEG"],
+    ["https://x.test/a.jpeg?v=2", "", "JPEG"],
+    ["https://x.test/a.png", "image/webp", "PNG"],
+    ["https://x.test/img?id=7&fm=webp", "", "WEBP"],
+    ["https://x.test/img?format=avif", "", "AVIF"],
+    ["https://x.test/pic", "image/svg+xml", "SVG"],
+    ["https://x.test/pic", "image/jxl", "JXL"],
+    ["https://x.test/a.tif", "", "TIFF"],
+    ["https://x.test/pic", "", "other"],
+    ["https://x.test/a.raw", "", "other"],
+  ];
+  for (const [u, mime, want] of typed) assert.equal(ctx.imageType(u, mime), want, u);
+  // Download selected links: the pictures and links in the selection only.
+  const inSelection = new Set([imgs[1], imgs[6], anchors[1]]);
+  ctx.getSelection = () => ({ rangeCount: 1, containsNode: (n, partly) => partly === true && inSelection.has(n) });
+  assert.deepEqual(JSON.parse(JSON.stringify(ctx.pageImages(true))).map((i) => i.url), [abs("p1.jpg"), abs("p5.avif"), abs("p3.png")]);
+  ctx.getSelection = () => ({ rangeCount: 0, containsNode: () => true });
+  assert.deepEqual(JSON.parse(JSON.stringify(ctx.pageImages(true))), [], "no selection, none");
+  ok("#1781 Find images: the largest size listed, lazy ones apart, links to pictures, each once, no data:; a selection's");
+}
+{
+  const page = "https://pics.test/g/";
+  const frames = [
+    [{ url: `${page}p1.jpg`, w: 1600, h: 1200, type: "" }, { url: `${page}icon.png`, w: 48, h: 48, type: "" }, { url: `${page}p2`, w: 1200, h: 800, type: "image/webp" }],
+    // A frame's: one the page has (its size kept), an ad, nothing that isn't http(s).
+    [{ url: `${page}p1.jpg`, w: 0, h: 0, type: "" }, { url: "https://ads.test/banner.gif", w: 728, h: 90, type: "" }, { url: "data:image/png;base64,AAAA", w: 1, h: 1 }, null],
+    "not a list",
+  ];
+  const run = (opts) => {
+    const f = fakeApi({ firefox: false, tabs: { 9: { id: 9, url: page, incognito: false, status: "complete" } }, ...opts });
+    load(f.api, false);
+    return f;
+  };
+  let f = run({ pageImages: frames });
+  await settle();
+  const r = await popupAsk(f.listeners, { type: "images", tab: 9 });
+  assert.equal(r.readable, true);
+  assert.deepEqual(r.images, [
+    { url: `${page}p1.jpg`, w: 1600, h: 1200, type: "JPEG" },
+    { url: `${page}icon.png`, w: 48, h: 48, type: "PNG" },
+    { url: `${page}p2`, w: 1200, h: 800, type: "WEBP" },
+    { url: "https://ads.test/banner.gif", w: 728, h: 90, type: "GIF" },
+  ]);
+  assert.equal(natives(f.calls).filter((m) => m.links).length, 0, "finding them sends nothing");
+  // A page no extension may read: said so.
+  f = run({});
+  await settle();
+  assert.deepEqual(await popupAsk(f.listeners, { type: "images", tab: 9 }), { readable: false, images: [] });
+  // Sent: the http(s) ones, once each, with the tab's address as their referrer, as the menu's.
+  f = run({ pageImages: frames });
+  await settle();
+  const links = [`${page}p1.jpg`, `${page}p2`, `${page}p1.jpg`, "javascript:alert(1)", "data:image/png;base64,AAAA", 7, "https://ads.test/banner.gif"];
+  assert.deepEqual(await popupAsk(f.listeners, { type: "images-send", tab: 9, links }), { ok: true });
+  const sent = natives(f.calls).filter((m) => m.links);
+  assert.equal(sent.length, 1);
+  assert.deepEqual(sent[0].links, [`${page}p1.jpg`, `${page}p2`, "https://ads.test/banner.gif"]);
+  assert.deepEqual([sent[0].referrer, sent[0].private, typeof sent[0].cookies], [page, false, "string"]);
+  assert.deepEqual(f.calls.filter((c) => c[0] === "openTab"), []);
+  assert.deepEqual(await popupAsk(f.listeners, { type: "images-send", tab: 9, links: ["data:x"] }), { ok: false, why: "none" });
+  // MDM not running: the answer says why, and the help page's section opens, as for the menu.
+  f = run({ pageImages: frames, reply: { ok: false, why: "not-running" } });
+  await settle();
+  const failed = await popupAsk(f.listeners, { type: "images-send", tab: 9, links: [`${page}p1.jpg`] });
+  assert.deepEqual([failed.ok, failed.why], [false, "not-running"]);
+  assert.ok(f.calls.some((c) => c[0] === "openTab" && c[1].endsWith("#not-running")));
+  // The popup's look-up: in every frame, the whole page.
+  f = run({ pageImages: frames });
+  await settle();
+  await popupAsk(f.listeners, { type: "images", tab: 9 });
+  assert.deepEqual(f.calls.filter((c) => c[0] === "pageImages").map((c) => c.slice(1)), [[{ tabId: 9, allFrames: true }, [false]]]);
+
+  // The right-click menu's Download all links: the page's links, then the pictures located on
+  // the page and its frames (the same finder, none left out), marked as such (pageImages); a
+  // picture the page links to stays a link (also when the link names it with a #fragment), and
+  // isn't sent twice. Download selected links: the selection's, in the frame clicked.
+  const shown = [
+    [
+      { url: `${page}p1.jpg`, w: 1600, h: 1200, type: "" },
+      { url: `${page}full.png`, w: 0, h: 0, type: "", link: true },
+    ],
+    // A frame's: the banner shown there; its link to a picture is a link (in that frame only).
+    [{ url: "https://ads.test/banner.gif", w: 728, h: 90, type: "" }, { url: "https://ads.test/big.jpg", w: 0, h: 0, type: "", link: true }],
+  ];
+  f = run({ pageImages: shown, pageLinks: [`${page}a.zip`, `${page}full.png`, "https://ads.test/banner.gif#ad"] });
+  await settle();
+  await f.listeners.menu({ menuItemId: "mdm-all", pageUrl: page, frameId: 0 }, { id: 9, incognito: false });
+  await settle();
+  assert.deepEqual(f.calls.filter((c) => c[0] === "pageImages").map((c) => c.slice(1)), [[{ tabId: 9, allFrames: true }, [false]]]);
+  const pageSent = natives(f.calls).filter((m) => m.links);
+  assert.equal(pageSent.length, 1);
+  assert.deepEqual(pageSent[0].links, [`${page}a.zip`, `${page}full.png`, "https://ads.test/banner.gif#ad", `${page}p1.jpg`]);
+  assert.deepEqual(pageSent[0].pageImages, [`${page}p1.jpg`]);
+  assert.deepEqual([pageSent[0].referrer, pageSent[0].private, pageSent[0].cookies], [page, false, "sid=1"]);
+  f = run({ pageImages: [shown[0]], pageLinks: [`${page}a.zip`] });
+  await settle();
+  await f.listeners.menu({ menuItemId: "mdm-selected", pageUrl: page, frameId: 3 }, { id: 9, incognito: false });
+  await settle();
+  assert.deepEqual(f.calls.filter((c) => c[0] === "pageImages").map((c) => c.slice(1)), [[{ tabId: 9, frameIds: [3] }, [true]]], "the selection's, in its frame");
+  assert.deepEqual(natives(f.calls).filter((m) => m.links).map((m) => [m.links, m.pageImages]), [[[`${page}a.zip`, `${page}p1.jpg`], [`${page}p1.jpg`]]]);
+  // A page with no links but pictures: they go; a page no extension may read: its links alone,
+  // nothing marked.
+  f = run({ pageImages: shown, pageLinks: [] });
+  await settle();
+  await f.listeners.menu({ menuItemId: "mdm-all", pageUrl: page, frameId: 0 }, { id: 9, incognito: false });
+  await settle();
+  assert.deepEqual(natives(f.calls).filter((m) => m.links)[0].pageImages, [`${page}p1.jpg`, "https://ads.test/banner.gif"]);
+  f = run({ pageLinks: [`${page}a.zip`] });
+  await settle();
+  await f.listeners.menu({ menuItemId: "mdm-all", pageUrl: page, frameId: 0 }, { id: 9, incognito: false });
+  await settle();
+  assert.deepEqual(natives(f.calls).filter((m) => m.links).map((m) => [m.links, m.pageImages]), [[[`${page}a.zip`], undefined]]);
+  // Too long for one message: each part names its own pictures, measured with them.
+  const many = Array.from({ length: 30000 }, (_, k) => `${page}f/${String(k).padStart(6, "0")}-${"x".repeat(40)}.zip`);
+  const pics = Array.from({ length: 6000 }, (_, k) => ({ url: `${page}i/${String(k).padStart(6, "0")}-${"y".repeat(40)}.jpg`, w: 0, h: 0, type: "" }));
+  f = run({ pageImages: [pics], pageLinks: many });
+  await settle();
+  await f.listeners.menu({ menuItemId: "mdm-all", pageUrl: page, frameId: 0 }, { id: 9, incognito: false });
+  await settle();
+  const parts = natives(f.calls).filter((m) => m.links);
+  assert.ok(parts.length >= 2, `${parts.length} parts`);
+  assert.deepEqual(parts.flatMap((m) => m.links), [...many, ...pics.map((i) => i.url)]);
+  assert.deepEqual(parts.flatMap((m) => m.pageImages), pics.map((i) => i.url));
+  for (const m of parts) {
+    assert.ok(m.pageImages.every((u) => m.links.includes(u)), "a part's pictures are its own links");
+    assert.ok(JSON.stringify(m).length <= 1 << 20, `a part of ${JSON.stringify(m).length} bytes`);
+  }
+
+  // The popup's filters (popup.js imagesKept): as wide and high as typed where the size is
+  // known, a size the page doesn't give kept; the types switched off left out.
+  const popup = readText("../../extension/popup.js");
+  const at = popup.indexOf("function imagesKept(");
+  const imagesKept = new Function(`${popup.slice(at, popup.indexOf("\n}\n", at) + 2)}\nreturn imagesKept;`)();
+  const all = [
+    { url: "a", w: 48, h: 48, type: "PNG" },
+    { url: "b", w: 1600, h: 1200, type: "JPEG" },
+    { url: "c", w: 0, h: 0, type: "AVIF" },
+    { url: "d", w: 2000, h: 0, type: "JPEG" },
+    { url: "e", w: 600, h: 200, type: "GIF" },
+  ];
+  const kept = (off, w, h) => imagesKept(all, new Set(off), w, h).map((i) => i.url).join("");
+  assert.equal(kept([], 0, 0), "abcde");
+  assert.equal(kept([], 300, 300), "bcd");
+  assert.equal(kept([], 500, 0), "bcde");
+  assert.equal(kept(["JPEG", "AVIF"], 0, 0), "ae");
+  assert.equal(kept(["PNG", "JPEG", "AVIF", "GIF"], 0, 0), "");
+  ok("#1781 Find images: the tab's frames together and typed; the kept ones to Link grabber with the page's context; Download all and selected links send the pictures too, marked");
+}
+// #1540: a file whose download went through other hosts in the browser (a sign-in host, a CDN)
+// goes to the app with the cookies of each host it went through, partitioned ones of its page
+// included, each with its domain (the app sends each to its own hosts), never another site's
+// partition, a host no redirect reached, nor another store's.
+{
+  const site = "https://site.test";
+  const cookieStore = [
+    { name: "sid", value: "a", domain: "site.test", hostOnly: true, path: "/", secure: true },
+    { name: "login", value: "b", domain: ".login.test", hostOnly: false, path: "/", secure: true },
+    { name: "tok", value: "c", domain: "files.cdn.test", hostOnly: true, path: "/", secure: true, expirationDate: 1893456000.5 },
+    { name: "deep", value: "d", domain: "files.cdn.test", hostOnly: true, path: "/f", secure: false },
+    { name: "chip", value: "e", domain: "files.cdn.test", hostOnly: true, path: "/", secure: true, partitionKey: { topLevelSite: site } },
+    { name: "theirs", value: "f", domain: "files.cdn.test", hostOnly: true, path: "/", secure: true, partitionKey: { topLevelSite: "https://elsewhere.test" } },
+    { name: "other", value: "g", domain: "other.test", hostOnly: true, path: "/", secure: true },
+    { name: "private", value: "h", domain: "files.cdn.test", hostOnly: true, path: "/", secure: true, storeId: "1" },
+  ];
+  const { api, calls, listeners } = fakeApi({ firefox: true, cookieStore });
+  load(api, true);
+  // The page's link redirected through the sign-in host to the CDN.
+  listeners.beforeRedirect({ url: `${site}/get?id=1`, redirectUrl: "https://auth.login.test/go?t=1", type: "main_frame" });
+  listeners.beforeRedirect({ url: "https://auth.login.test/go?t=1", redirectUrl: "https://files.cdn.test/f/a.zip", type: "main_frame" });
+  listeners.created({ id: 41, url: "https://files.cdn.test/f/a.zip", referrer: `${site}/files`, filename: "C:\\dl\\a.zip", mime: "application/zip" });
+  await settle();
+  const [m] = natives(calls);
+  assert.deepEqual([m.url, m.finalUrl], [`${site}/get?id=1`, "https://files.cdn.test/f/a.zip"]);
+  assert.equal(m.cookies, "sid=a", "the header is the link's own, as before");
+  assert.deepEqual(
+    m.cookieJar.map((c) => [c.name, c.domain, c.hostOnly, c.path, c.secure]),
+    [
+      ["sid", "site.test", true, "/", true],
+      ["login", ".login.test", false, "/", true],
+      ["tok", "files.cdn.test", true, "/", true],
+      ["deep", "files.cdn.test", true, "/f", false],
+      ["chip", "files.cdn.test", true, "/", true],
+    ],
+  );
+  assert.equal(m.cookieJar.find((c) => c.name === "tok").expirationDate, 1893456000.5);
+  const fields = ["name", "value", "domain", "hostOnly", "path", "secure", "expirationDate"];
+  assert.ok(m.cookieJar.every((c) => Object.keys(c).every((k) => fields.includes(k))), "only what the app reads (no partition, no store)");
+  // Each host asked once without a partition and once for all of them; none other.
+  const asked = calls.filter((c) => c[0] === "cookies").map((c) => [c[1].url, "partitionKey" in c[1]]);
+  for (const u of [`${site}/get?id=1`, "https://auth.login.test/go?t=1", "https://files.cdn.test/f/a.zip"]) {
+    assert.ok(asked.some(([a, p]) => a === u && !p) && asked.some(([a, p]) => a === u && p), `${u} asked both ways`);
+  }
+  assert.ok(!asked.some(([a]) => a.includes("other.test")), "a host the download never reached isn't asked");
+
+  // A private window: its own store's cookies only.
+  const priv = fakeApi({ firefox: false, cookieStore });
+  load(priv.api, false);
+  priv.listeners.determining({ id: 42, url: `${site}/get?id=2`, finalUrl: "https://files.cdn.test/f/b.zip", filename: "b.zip", incognito: true }, () => {});
+  await settle();
+  const [pm] = natives(priv.calls);
+  assert.deepEqual(pm.cookieJar.map((c) => c.name), ["private"]);
+  assert.equal(pm.cookies, "", "no private cookie for the link's host");
+
+  // A browser without partitioned cookies: the others still go, nothing written as an error.
+  const old = fakeApi({ firefox: false, cookieStore, partitions: false });
+  load(old.api, false);
+  old.listeners.determining({ id: 43, url: `${site}/get?id=3`, finalUrl: "https://files.cdn.test/f/c.zip", filename: "c.zip", referrer: `${site}/files` }, () => {});
+  await settle();
+  const [om] = natives(old.calls);
+  assert.deepEqual(om.cookieJar.map((c) => c.name), ["sid", "tok", "deep"]);
+
+  // No cookie anywhere: no jar at all (the message an older app knows).
+  const none = fakeApi({ firefox: false, cookieStore: [] });
+  load(none.api, false);
+  none.listeners.determining({ id: 44, url: "https://x.test/a.zip", filename: "a.zip" }, () => {});
+  await settle();
+  const [nm] = natives(none.calls);
+  assert.ok(!("cookieJar" in nm) && nm.cookies === "");
+  ok("#1540: a file goes with the cookies of each host its redirects went through, its page's partitioned ones included, each with its domain");
+}
+
+// #1540: a partitioned cookie goes when its partition is the download's page's site or the
+// file's own (the browser went there itself), on the same scheme; never a look-alike host's.
+{
+  const cookieStore = [
+    { name: "page", value: "1", domain: "cdn.test", hostOnly: true, path: "/", secure: true, partitionKey: { topLevelSite: "https://site.test" } },
+    { name: "own", value: "2", domain: "cdn.test", hostOnly: true, path: "/", secure: true, partitionKey: { topLevelSite: "https://cdn.test" } },
+    { name: "plain", value: "3", domain: "cdn.test", hostOnly: true, path: "/", secure: true, partitionKey: { topLevelSite: "http://site.test" } },
+    { name: "alike", value: "4", domain: "cdn.test", hostOnly: true, path: "/", secure: true, partitionKey: { topLevelSite: "https://ite.test" } },
+  ];
+  const { api, calls, listeners } = fakeApi({ firefox: false, cookieStore });
+  load(api, false);
+  listeners.determining({ id: 45, url: "https://cdn.test/a.zip", filename: "a.zip", referrer: "https://www.site.test/files" }, () => {});
+  await settle();
+  const [m] = natives(calls);
+  assert.deepEqual(m.cookieJar.map((c) => c.name), ["page", "own"]);
+  ok("#1540: partitioned cookies of the page's site and of the file's own, never another site's");
+}
+
+// #1540: what the browser sent the address the download ended at goes too (a cookie no store
+// lists), for that host only and under the names the stores don't have; an address it sent
+// nothing to adds nothing, and an old capture is forgotten.
+{
+  const cookieStore = [{ name: "tok", value: "c", domain: "files.cdn.test", hostOnly: true, path: "/", secure: true }];
+  const { api, calls, listeners } = fakeApi({ firefox: false, cookieStore });
+  load(api, false);
+  await settle();
+  listeners.sendHeaders({ requestId: "d1", tabId: 3, type: "main_frame", url: "https://files.cdn.test/f/a.zip", requestHeaders: [{ name: "Cookie", value: "tok=c; hidden=z" }] });
+  listeners.sendHeaders({ requestId: "d2", tabId: 3, type: "main_frame", url: "https://unrelated.test/", requestHeaders: [{ name: "Cookie", value: "u=1" }] });
+  listeners.determining({ id: 46, url: "https://site.test/get?id=4", finalUrl: "https://files.cdn.test/f/a.zip", filename: "a.zip" }, () => {});
+  await settle();
+  const [m] = natives(calls);
+  assert.deepEqual(
+    m.cookieJar.map((c) => [c.name, c.domain, c.hostOnly, c.path, c.secure]),
+    [
+      ["tok", "files.cdn.test", true, "/", true],
+      ["hidden", "files.cdn.test", true, "/", true],
+    ],
+  );
+  ok("#1540: the cookies the browser sent where the download ended go too, for that host only");
 }
 assert.deepEqual(complaints, [], "nothing written to the console as an error or warning");
 

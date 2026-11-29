@@ -44,11 +44,13 @@ enum Cmd {
         /// Folder to save into (name from the server), or a file path ending in a name.
         #[arg(short, long, default_value = ".")]
         output: PathBuf,
-        /// Maximum connections (1 to 128).
-        #[arg(short, long, default_value_t = Options::default().max_connections,
+        /// Maximum connections (1 to 128). Default: the app's exception for the address's site
+        /// (Options → Connection, #1778), else 8.
+        #[arg(short, long,
               value_parser = clap::value_parser!(u32).range(1..=MAX_CONNECTIONS_UNLOCKED as i64))]
-        connections: u32,
-        /// Extra request header, e.g. "Referer: https://example.com/" (repeatable).
+        connections: Option<u32>,
+        /// Extra request header, e.g. "Referer: https://example.com/" (repeatable). The app's
+        /// site rules for the address (#1778) add theirs to those not given here.
         #[arg(short = 'H', long = "header")]
         headers: Vec<String>,
         /// The page's address (Referer header), for links that need one or an expired link's renewal.
@@ -245,6 +247,9 @@ enum Cmd {
         /// Put the subtitles into the video file instead of beside it (needs ffmpeg; MP4/MKV).
         #[arg(long)]
         embed_subs: bool,
+        /// Split the video into multiple files based on its chapters (needs ffmpeg).
+        #[arg(long)]
+        split_chapters: bool,
         /// Connections per stream (1 to 128), as `get`'s: MDM's engine downloads the streams
         /// yt-dlp finds (#769), one in pieces (HLS, DASH) this many pieces at once.
         #[arg(short, long, default_value_t = Options::default().max_connections,
@@ -268,10 +273,10 @@ enum Cmd {
         /// The playlist's or channel's address.
         url: String,
         /// The first entry (from 1).
-        #[arg(long, default_value_t = 1)]
+        #[arg(long, default_value_t = 1, value_parser = clap::value_parser!(u64).range(1..))]
         from: u64,
         /// How many entries at most (none: to the end of the list).
-        #[arg(long)]
+        #[arg(long, value_parser = clap::value_parser!(u64).range(1..))]
         count: Option<u64>,
         /// The proxy for this run, instead of the app's Options → Proxy / Socks: "none", "system"
         /// (the HTTPS_PROXY / HTTP_PROXY / ALL_PROXY variables, else the system's settings), or
@@ -297,11 +302,14 @@ enum Cmd {
         #[arg(short, long, default_value_t = Options::default().max_connections,
               value_parser = clap::value_parser!(u32).range(1..=MAX_CONNECTIONS_UNLOCKED as i64))]
         connections: u32,
+        /// Split each video into multiple files based on its chapters (needs ffmpeg).
+        #[arg(long)]
+        split_chapters: bool,
         /// The first entry (from 1).
-        #[arg(long, default_value_t = 1)]
+        #[arg(long, default_value_t = 1, value_parser = clap::value_parser!(u64).range(1..))]
         from: u64,
         /// How many entries at most (none: to the end of the list).
-        #[arg(long)]
+        #[arg(long, value_parser = clap::value_parser!(u64).range(1..))]
         count: Option<u64>,
         /// The proxy for this run, instead of the app's Options → Proxy / Socks: "none", "system"
         /// (the HTTPS_PROXY / HTTP_PROXY / ALL_PROXY variables, else the system's settings), or
@@ -438,11 +446,13 @@ enum Cmd {
     Resume {
         /// The `<file>.mdm.json` next to the unfinished download.
         state: PathBuf,
-        /// Maximum connections (1 to 128).
-        #[arg(short, long, default_value_t = Options::default().max_connections,
+        /// Maximum connections (1 to 128). Default: the app's exception for the address's site
+        /// (Options → Connection, #1778), else 8.
+        #[arg(short, long,
               value_parser = clap::value_parser!(u32).range(1..=MAX_CONNECTIONS_UNLOCKED as i64))]
-        connections: u32,
-        /// Extra request header, e.g. "Cookie: id=1" (repeatable).
+        connections: Option<u32>,
+        /// Extra request header, e.g. "Cookie: id=1" (repeatable). The app's site rules for the
+        /// address (#1778) add theirs to those not given here.
         #[arg(short = 'H', long = "header")]
         headers: Vec<String>,
         /// The page's address (Referer header), for links that need one or an expired link's renewal.
@@ -897,9 +907,48 @@ pub struct Net {
     /// The network adapter by name ("" any), looked for when the command starts.
     pub adapter: String,
     pub torrent_proxy: TorrentProxy,
+    /// Torrent settings' network switches (#40): the DHT turned off there is off here too.
+    pub torrent_net: TorrentNet,
     /// Torrent settings' public tracker list (#1776), when it is on: `torrent-get` adds it to a
     /// public torrent as the app does.
     pub public_trackers: Option<PublicTrackers>,
+    /// User's own trackers from Torrent settings (#1959), added to new public torrents.
+    pub extra_trackers: Vec<String>,
+    /// Options → Connection's site rules and exceptions (#1778): `get` and `resume` ask a site
+    /// as the app does, where the command line doesn't say otherwise; a rule's proxy (#1960)
+    /// for downloads and the helpers' runs, unless the command gives its own `--proxy`.
+    pub sites: SiteRules,
+}
+
+/// Torrent settings → Network (#40) for `torrent-info` and `torrent-get`'s session, as the app's
+/// takes them: the DHT, finding peers on the local network, UPnP, incoming connections and uTP.
+/// Without the app's settings, all on (the engine's defaults, as the app's own are).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct TorrentNet {
+    pub dht: bool,
+    pub lsd: bool,
+    pub upnp: bool,
+    pub listen: bool,
+    pub utp: bool,
+}
+
+impl Default for TorrentNet {
+    fn default() -> Self {
+        TorrentNet {
+            dht: true,
+            lsd: true,
+            upnp: true,
+            listen: true,
+            utp: true,
+        }
+    }
+}
+
+/// The app's site rules and its per-server exceptions (#1778, `mdm_ipc::siterules`).
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct SiteRules {
+    pub rules: Vec<mdm_ipc::siterules::SiteRule>,
+    pub exceptions: Vec<(String, u32)>,
 }
 
 /// The public tracker list the app's Torrent settings turned on (#1776): its address, and the
@@ -930,7 +979,10 @@ struct Conn {
     dns: mdm_engine::DnsChoice,
     route: mdm_engine::Route,
     torrent_proxy: TorrentProxy,
+    torrent_net: TorrentNet,
     public_trackers: Option<PublicTrackers>,
+    extra_trackers: Vec<String>,
+    sites: SiteRules,
 }
 
 static CONN: std::sync::RwLock<Option<Conn>> = std::sync::RwLock::new(None);
@@ -976,12 +1028,25 @@ impl Conn {
         } else {
             mdm_engine::net::route_for(adapter, &mdm_engine::net::adapters())
         };
+        // The command's own --proxy is for everything it does: the rules' proxies step aside
+        // (#1960), as a download's own proxy comes before them in the app.
+        let mut sites = net.sites.clone();
+        if proxy.is_some() {
+            for rule in &mut sites.rules {
+                rule.proxy = None;
+                rule.proxy_user.clear();
+                rule.proxy_pass.clear();
+            }
+        }
         Conn {
             proxy: proxy.clone().unwrap_or_else(|| net.proxy.clone()),
             dns: dns.cloned().unwrap_or_else(|| net.dns.clone()),
             route,
             torrent_proxy: net.torrent_proxy.clone(),
+            torrent_net: net.torrent_net.clone(),
             public_trackers: net.public_trackers.clone(),
+            extra_trackers: net.extra_trackers.clone(),
+            sites,
         }
     }
 
@@ -989,6 +1054,7 @@ impl Conn {
     /// gallery-dl take the proxy, DNS and adapter from `mdm_tools::proc`.
     fn set(self) {
         mdm_tools::proc::set_proxy(self.proxy.clone());
+        mdm_tools::proc::set_site_rules(&self.sites.rules);
         mdm_tools::proc::set_dns(self.dns.clone());
         mdm_tools::proc::set_route(self.route.clone());
         *CONN.write().unwrap() = Some(self);
@@ -1026,7 +1092,8 @@ fn parse_proxy(s: &str) -> Result<Proxy, String> {
 fn proxy_arg(s: &str, password: Option<String>) -> Result<Proxy, String> {
     let s = s.trim();
     match s.to_ascii_lowercase().as_str() {
-        "none" | "direct" => return Ok(Proxy::None),
+        // Direct, yt-dlp and gallery-dl too (#1616): asked for, not left at a default.
+        "none" | "direct" => return Ok(Proxy::Direct),
         "system" => return Ok(Proxy::System),
         _ => {}
     }
@@ -1196,11 +1263,12 @@ async fn run(cmd: Cmd, json: bool, accounts: Option<&dyn Accounts>) -> anyhow::R
             } else {
                 Destination::File(output)
             };
-            let headers = build_headers(&headers, referer, user_agent, cookie)?;
+            let mut headers = build_headers(&headers, referer, user_agent, cookie)?;
             let opts = Options {
                 checksum,
-                ..opts(connections)
+                ..opts(Options::default().max_connections)
             };
+            let opts = with_site_rules(&conn().sites, &url, connections, &mut headers, opts);
             let opts = through_account(accounts, &url, direct, opts, json).await?;
             let req = Request { url, headers, dest };
             watch(Download::start(req, opts), json).await
@@ -1318,7 +1386,7 @@ async fn run(cmd: Cmd, json: bool, accounts: Option<&dyn Accounts>) -> anyhow::R
                 &folder,
                 &ask,
                 &Default::default(),
-                Some(video_engine(8)),
+                Some(video_engine(8, &url)),
                 None,
             )?;
             let p = loop {
@@ -1413,7 +1481,7 @@ async fn run(cmd: Cmd, json: bool, accounts: Option<&dyn Accounts>) -> anyhow::R
             let dir = mdm_tools::tools_dir().ok_or_else(|| anyhow::anyhow!("no data folder"))?;
             let tool = mdm_tools::installed(&dir)
                 .ok_or_else(|| anyhow::anyhow!("yt-dlp is not installed (install-ytdlp)"))?;
-            let to = count.map(|c| from + c.max(1) - 1);
+            let to = count.map(|c| from.saturating_add(c).saturating_sub(1));
             let listing = mdm_tools::playlist::Listing::start(
                 &tool.exe,
                 &url,
@@ -1468,13 +1536,15 @@ async fn run(cmd: Cmd, json: bool, accounts: Option<&dyn Accounts>) -> anyhow::R
             connections,
             from,
             count,
+            split_chapters,
             ..
         } => {
+            mdm_tools::video::set_split_chapters(split_chapters);
             let dir = mdm_tools::tools_dir().ok_or_else(|| anyhow::anyhow!("no data folder"))?;
             let tool = mdm_tools::installed(&dir)
                 .ok_or_else(|| anyhow::anyhow!("yt-dlp is not installed (install-ytdlp)"))?;
             let ffmpeg = mdm_tools::ffmpeg::installed(&dir).map(|f| f.exe);
-            let to = count.map(|c| from + c.max(1) - 1);
+            let to = count.map(|c| from.saturating_add(c).saturating_sub(1));
             let listing = mdm_tools::playlist::Listing::start(
                 &tool.exe,
                 &url,
@@ -1520,7 +1590,7 @@ async fn run(cmd: Cmd, json: bool, accounts: Option<&dyn Accounts>) -> anyhow::R
                     None,
                     &Default::default(),
                     &Default::default(),
-                    Some(video_engine(connections)),
+                    Some(video_engine(connections, &e.url)),
                 )?;
                 let state = loop {
                     tokio::time::sleep(std::time::Duration::from_millis(500)).await;
@@ -1622,7 +1692,8 @@ async fn run(cmd: Cmd, json: bool, accounts: Option<&dyn Accounts>) -> anyhow::R
                 );
             }
             let folder = m.folder_in(&output);
-            let torrent = with_public_list(&m.torrent).await;
+            let torrent = with_extra_trackers(&m.torrent);
+            let torrent = with_public_list(&torrent).await;
             let hash = t
                 .add(&torrent, &folder, files, m.peers.clone(), false)
                 .await?;
@@ -1686,9 +1757,11 @@ async fn run(cmd: Cmd, json: bool, accounts: Option<&dyn Accounts>) -> anyhow::R
             subs,
             auto_subs,
             embed_subs,
+            split_chapters,
             connections,
             ..
         } => {
+            mdm_tools::video::set_split_chapters(split_chapters);
             let subs = subs_arg(&subs, auto_subs, embed_subs);
             let dir = mdm_tools::tools_dir().ok_or_else(|| anyhow::anyhow!("no data folder"))?;
             let tool = mdm_tools::installed(&dir)
@@ -1744,7 +1817,7 @@ async fn run(cmd: Cmd, json: bool, accounts: Option<&dyn Accounts>) -> anyhow::R
                 None,
                 &browser,
                 &subs,
-                Some(video_engine(connections)),
+                Some(video_engine(connections, &address)),
             )?;
             // The download's log as it comes (a quality not served falling back to the
             // nearest, #94; a server given up), as the window's log has it.
@@ -1909,16 +1982,22 @@ async fn run(cmd: Cmd, json: bool, accounts: Option<&dyn Accounts>) -> anyhow::R
         } => {
             let base_opts = Options {
                 checksum,
-                ..opts(connections)
+                ..opts(connections.unwrap_or(Options::default().max_connections))
             };
+            let mut headers = build_headers(&headers, referer, user_agent, cookie)?;
             // Through the account its address goes through (#44): the link a service gave
-            // expires, and the service gives a new one.
+            // expires, and the service gives a new one. The site rules for its address too
+            // (#1778).
             let opts = match mdm_engine::state::ResumeState::load(&state) {
-                Ok(saved) => through_account(accounts, &saved.url, direct, base_opts, json).await?,
+                Ok(saved) => {
+                    let sites = conn().sites;
+                    let opts =
+                        with_site_rules(&sites, &saved.url, connections, &mut headers, base_opts);
+                    through_account(accounts, &saved.url, direct, opts, json).await?
+                }
                 // Download::resume says what is wrong with it.
                 Err(_) => base_opts,
             };
-            let headers = build_headers(&headers, referer, user_agent, cookie)?;
             let dl = Download::resume(state, headers, opts)?;
             watch(dl, json).await
         }
@@ -1946,12 +2025,21 @@ fn subs_arg(langs: &str, automatic: bool, embed: bool) -> mdm_tools::video::Subs
     }
 }
 
-/// MDM's engine for a video's streams (#769): this many connections each, through this
-/// command's connection.
-fn video_engine(connections: u32) -> mdm_tools::streams::Engine {
+/// MDM's engine for a video's (or a gallery's) streams (#769): this many connections each,
+/// through this command's connection, or a site rule's proxy for its page (#1960), as the app's
+/// download of it and yt-dlp's look-up get.
+fn video_engine(connections: u32, page: &str) -> mdm_tools::streams::Engine {
+    let mut opts = opts(connections);
+    if let Some(proxy) = url::Url::parse(page)
+        .ok()
+        .as_ref()
+        .and_then(mdm_tools::proc::site_proxy)
+    {
+        opts.proxy = proxy;
+    }
     mdm_tools::streams::Engine {
         handle: tokio::runtime::Handle::current(),
-        opts: opts(connections),
+        opts,
     }
 }
 
@@ -2035,7 +2123,7 @@ fn choice_line(c: &mdm_tools::resolve::Choice) -> String {
     let about = if c.approx { "~" } else { "" };
     let size = c
         .size
-        .map_or(String::new(), |s| format!("  {about}{} MB", s / 1_000_000));
+        .map_or(String::new(), |s| format!("  {about}{}", mb(s)));
     format!("  {}{size}    -f \"{}\"", c.label, c.selector)
 }
 
@@ -2213,6 +2301,56 @@ impl std::error::Error for NoFormat {}
 /// former one once if a site refuses it, #372, and MDM's own name once if a site's bot check
 /// refuses the browser's and the browser-like connection too, #1422; a `--user-agent` or a
 /// `User-Agent` header given is the only one sent), through this command's connection (#1556).
+/// The app's site rules for `url` (#1778) on what the command line gave: its number of
+/// connections (`given`, else the site's exception, else 8), the headers it didn't give, the
+/// rule's User-Agent unless one was given (the user's choice then: no other tried), the
+/// browser-like connection from the first request, and the rule's proxy (#1960; none when the
+/// command gave its own, [`Conn::of`]).
+fn with_site_rules(
+    sites: &SiteRules,
+    url: &url::Url,
+    given: Option<u32>,
+    headers: &mut HeaderMap,
+    opts: Options,
+) -> Options {
+    let site = mdm_ipc::siterules::for_url(&sites.rules, &sites.exceptions, url);
+    let mut opts = Options {
+        max_connections: given
+            .or(site.connections)
+            .unwrap_or(Options::default().max_connections)
+            .clamp(1, MAX_CONNECTIONS_UNLOCKED),
+        browser_first: site.browser_like,
+        ..opts
+    };
+    if let Some(proxy) = &site.proxy {
+        opts.proxy = mdm_tools::proc::rule_proxy(proxy);
+    }
+    let mut agent = site.user_agent;
+    for (name, value) in &site.headers {
+        if name.eq_ignore_ascii_case("user-agent") {
+            agent = agent.or(Some(value.clone()));
+            continue;
+        }
+        let reserved = mdm_ipc::siterules::RESERVED_HEADERS
+            .iter()
+            .any(|r| r.eq_ignore_ascii_case(name));
+        if let (false, Ok(n), Ok(v)) = (
+            reserved,
+            reqwest::header::HeaderName::from_bytes(name.as_bytes()),
+            HeaderValue::from_str(value),
+        ) && !headers.contains_key(&n)
+        {
+            headers.insert(n, v);
+        }
+    }
+    if let Some(agent) = agent.filter(|_| !headers.contains_key(USER_AGENT)) {
+        opts.speak_as(agent);
+        opts.agent_fallback = None;
+        opts.own_agent = None;
+    }
+    opts
+}
+
 fn opts(connections: u32) -> Options {
     Options {
         max_connections: connections,
@@ -2316,7 +2454,9 @@ fn build_headers_with(
 /// `progress` line per tick, then `done` or `paused`.
 async fn watch(dl: Download, json: bool) -> anyhow::Result<()> {
     let started = Instant::now();
-    let mut last = (Instant::now(), 0u64);
+    // The bytes a resumed download already has are not this run's: the first sample is the
+    // baseline, or they are counted as downloaded in the first half second.
+    let mut last = (Instant::now(), dl.snapshot().downloaded);
     let mut speed = 0.0;
     let mut tick = tokio::time::interval(Duration::from_millis(500));
     loop {
@@ -2379,16 +2519,29 @@ async fn watch(dl: Download, json: bool) -> anyhow::Result<()> {
     match dl.wait().await {
         Ok(out) => {
             let secs = started.elapsed().as_secs_f64();
+            // The server's own checksum didn't match (#2064): kept, and said.
+            let warning = out.checksum_warning.map(|algo| {
+                format!(
+                    "the server's {} checksum didn't match; the file may still be fine (check it if it matters)",
+                    algo.name()
+                )
+            });
             if json {
-                emit(
-                    json!({ "event": "done", "path": out.path, "size": out.size, "seconds": secs }),
-                );
+                let mut done =
+                    json!({ "event": "done", "path": out.path, "size": out.size, "seconds": secs });
+                if let Some(w) = &warning {
+                    done["warning"] = json!(w);
+                }
+                emit(done);
             } else {
                 println!(
                     "saved {} ({}) in {secs:.1}s",
                     out.path.display(),
                     mb(out.size)
                 );
+                if let Some(w) = &warning {
+                    eprintln!("warning: {w}");
+                }
             }
             Ok(())
         }
@@ -2412,25 +2565,41 @@ fn mb(b: u64) -> String {
     format!("{:.2} MB", b as f64 / (1 << 20) as f64)
 }
 
-/// A throwaway torrent session for the command line (its own state folder, nothing kept),
-/// through Torrent settings' SOCKS5 proxy when they say to use it (#1556), as the app's.
+/// A throwaway torrent session for the command line (its own state folder, nothing kept), as
+/// Torrent settings say ([`session_config`]).
 async fn torrents() -> anyhow::Result<(mdm_torrent::Torrents, tempfile::TempDir)> {
-    let proxy = match conn().torrent_proxy {
+    let dir = tempfile::tempdir()?;
+    let t = mdm_torrent::Torrents::start(session_config(&conn(), dir.path().to_owned())?).await?;
+    Ok((t, dir))
+}
+
+/// The command line's torrent session in `dir`: Torrent settings' network switches (the DHT off
+/// there is off here), their SOCKS5 proxy when they say to use it (#1556), and Options →
+/// Connection's network adapter (#2050), as the app's (bailing when the adapter is gone so no
+/// torrent traffic leaves another way).
+fn session_config(c: &Conn, dir: std::path::PathBuf) -> anyhow::Result<mdm_torrent::Config> {
+    let proxy = match &c.torrent_proxy {
         TorrentProxy::Off => None,
-        TorrentProxy::Through(p) => Some(p),
+        TorrentProxy::Through(p) => Some(p.clone()),
         TorrentProxy::Missing => anyhow::bail!(
             "Torrent settings say to use the proxy, and Options → Proxy / Socks has no SOCKS5 proxy: set one, or turn Use the proxy off"
         ),
     };
-    let dir = tempfile::tempdir()?;
-    let t = mdm_torrent::Torrents::start(mdm_torrent::Config {
+    let bind = mdm_torrent::Bind::for_route(&c.route)
+        .map_err(|adapter| anyhow::anyhow!("the network adapter {adapter} is not connected"))?;
+    let n = &c.torrent_net;
+    Ok(mdm_torrent::Config {
         // Its own folder, nothing of the person's is there: the engine may open what it makes.
         require_authorization: false,
         proxy,
-        ..mdm_torrent::Config::new(dir.path().to_owned())
+        bind,
+        dht: n.dht,
+        lsd: n.lsd,
+        upnp: n.upnp,
+        listen: n.listen,
+        utp: n.utp,
+        ..mdm_torrent::Config::new(dir)
     })
-    .await?;
-    Ok((t, dir))
 }
 
 /// `torrent` with Torrent settings' public tracker list (#1776) when it is on, as the app adds
@@ -2456,23 +2625,60 @@ async fn with_public_list(torrent: &[u8]) -> Vec<u8> {
     out
 }
 
+/// `torrent` with user's own trackers from Torrent settings (#1959), never to a private torrent.
+/// Said on stderr.
+fn with_extra_trackers(torrent: &[u8]) -> Vec<u8> {
+    let extra = conn().extra_trackers;
+    let (out, said) = extra_trackers_added(torrent, &extra);
+    if let Some(said) = said {
+        eprintln!("{said}");
+    }
+    out
+}
+
+/// [`with_extra_trackers`] once the list is in hand: the bytes, and what to say (nothing when
+/// nothing is added).
+fn extra_trackers_added(torrent: &[u8], list: &[String]) -> (Vec<u8>, Option<String>) {
+    trackers_added(
+        torrent,
+        list,
+        "a private torrent: your own trackers aren't added",
+        "from Torrent settings",
+        mdm_torrent::trackers::add_if_public,
+    )
+}
+
 /// [`with_public_list`] once the list is in hand: the bytes, and what to say (nothing when the
 /// list added nothing).
 fn public_list_added(torrent: &[u8], list: &[String]) -> (Vec<u8>, Option<String>) {
-    if mdm_torrent::trackers::private(torrent) {
-        let said = "a private torrent: the public tracker list isn't added";
-        return (
-            torrent.to_vec(),
-            (!list.is_empty()).then(|| said.to_owned()),
-        );
+    trackers_added(
+        torrent,
+        list,
+        "a private torrent: the public tracker list isn't added",
+        "from the public list",
+        mdm_torrent::public_trackers::add_to,
+    )
+}
+
+fn trackers_added(
+    torrent: &[u8],
+    list: &[String],
+    private_msg: &str,
+    from_label: &str,
+    add: impl FnOnce(&[u8], &[String]) -> Option<Vec<u8>>,
+) -> (Vec<u8>, Option<String>) {
+    if list.is_empty() {
+        return (torrent.to_vec(), None);
     }
-    match mdm_torrent::public_trackers::add_to(torrent, list) {
+    if mdm_torrent::trackers::private(torrent) {
+        return (torrent.to_vec(), Some(private_msg.to_owned()));
+    }
+    match add(torrent, list) {
         Some(with) => {
             let n = mdm_torrent::trackers::listed(&with)
                 .len()
                 .saturating_sub(mdm_torrent::trackers::listed(torrent).len());
-            let said = format!("{n} tracker(s) added from the public list");
-            (with, Some(said))
+            (with, Some(format!("{n} tracker(s) added {from_label}")))
         }
         None => (torrent.to_vec(), None),
     }
@@ -2502,7 +2708,8 @@ mod tests {
             http: true,
             https: true,
         };
-        assert_eq!(proxy_arg("none", None), Ok(Proxy::None));
+        assert_eq!(proxy_arg("none", None), Ok(Proxy::Direct));
+        assert_eq!(proxy_arg("direct", None), Ok(Proxy::Direct));
         assert_eq!(proxy_arg(" System ", None), Ok(Proxy::System));
         assert_eq!(
             proxy_arg("127.0.0.1:7890", None),
@@ -2527,6 +2734,160 @@ mod tests {
         );
         assert!(proxy_arg("ftp://10.0.0.1", None).is_err());
         assert!(proxy_arg("socks5://", None).is_err());
+    }
+
+    /// #1778: `get` and `resume` ask a site as the app does: its rule's headers, User-Agent and
+    /// browser-like connection, its exception's number of connections; what the command line
+    /// gives wins.
+    #[test]
+    fn the_apps_site_rules_apply_where_the_command_line_is_silent() {
+        let sites = SiteRules {
+            rules: vec![mdm_ipc::siterules::SiteRule {
+                site: "*.example.test".into(),
+                user_agent: "Rule/1".into(),
+                browser_like: true,
+                headers: vec![
+                    ("X-Token".into(), "rule".into()),
+                    ("Referer".into(), "https://rule.example.test/".into()),
+                ],
+                ..Default::default()
+            }],
+            exceptions: vec![("*.example.test".into(), 2)],
+        };
+        let url: url::Url = "https://dl.example.test/f.bin".parse().unwrap();
+        let mut headers = build_headers_with(
+            &["Referer: https://given.example.test/".to_owned()],
+            None,
+            None,
+            None,
+            std::io::empty(),
+        )
+        .unwrap();
+        let got = with_site_rules(&sites, &url, None, &mut headers, opts(8));
+        assert_eq!(got.max_connections, 2);
+        assert!(got.browser_first);
+        assert_eq!(got.user_agent, "Rule/1");
+        assert_eq!(got.agent_fallback, None);
+        assert_eq!(headers.get("x-token").unwrap(), "rule");
+        assert_eq!(
+            headers.get("referer").unwrap(),
+            "https://given.example.test/"
+        );
+        // Given on the command line: its own.
+        let mut headers =
+            build_headers_with(&[], None, Some("Mine/1".into()), None, std::io::empty()).unwrap();
+        let got = with_site_rules(&sites, &url, Some(16), &mut headers, opts(8));
+        assert_eq!(got.max_connections, 16);
+        assert_eq!(headers.get("user-agent").unwrap(), "Mine/1");
+        assert_ne!(got.user_agent, "Rule/1");
+        // Another site: nothing of the rule's.
+        let mut headers = HeaderMap::new();
+        let other: url::Url = "https://example.org/f.bin".parse().unwrap();
+        let got = with_site_rules(&sites, &other, None, &mut headers, opts(8));
+        assert_eq!(got.max_connections, 8);
+        assert!(!got.browser_first);
+        assert!(headers.is_empty());
+    }
+
+    /// #1960: a rule's proxy for its sites (its own, or none) above the app's Options; the
+    /// command's own `--proxy` above every rule.
+    #[test]
+    fn a_site_rules_proxy_applies_unless_the_command_gives_one() {
+        use mdm_ipc::siterules::SiteRule;
+        let net = Net {
+            proxy: Proxy::Manual {
+                url: "http://10.0.0.9:3128".into(),
+                login: None,
+                http: true,
+                https: true,
+            },
+            sites: SiteRules {
+                rules: vec![
+                    SiteRule {
+                        site: "direct.example.test".into(),
+                        proxy: Some(String::new()),
+                        ..Default::default()
+                    },
+                    SiteRule {
+                        site: "*.example.test".into(),
+                        proxy: Some("socks5://127.0.0.1:1080".into()),
+                        proxy_user: "ann".into(),
+                        proxy_pass: "pw".into(),
+                        ..Default::default()
+                    },
+                ],
+                exceptions: Vec::new(),
+            },
+            ..Net::default()
+        };
+        let cmd = |args: &[&str]| {
+            Cli::try_parse_from(std::iter::once(NAME).chain(args.iter().copied()))
+                .unwrap()
+                .cmd
+        };
+        let base = |c: &Conn| Options {
+            proxy: c.proxy.clone(),
+            ..Options::default()
+        };
+        let url = |u: &str| u.parse::<url::Url>().unwrap();
+        let c = Conn::of(&cmd(&["get", "http://dl.example.test/f"]), &net);
+        let mut h = HeaderMap::new();
+        let got = with_site_rules(
+            &c.sites,
+            &url("http://dl.example.test/f"),
+            None,
+            &mut h,
+            base(&c),
+        );
+        assert_eq!(
+            got.proxy,
+            Proxy::Manual {
+                url: "socks5://127.0.0.1:1080".into(),
+                login: Some(("ann".into(), "pw".into())),
+                http: true,
+                https: true,
+            }
+        );
+        let got = with_site_rules(
+            &c.sites,
+            &url("http://direct.example.test/f"),
+            None,
+            &mut h,
+            base(&c),
+        );
+        assert_eq!(got.proxy, Proxy::None);
+        let got = with_site_rules(
+            &c.sites,
+            &url("http://other.test/f"),
+            None,
+            &mut h,
+            base(&c),
+        );
+        assert_eq!(got.proxy, net.proxy, "no rule: the app's Options");
+        // --proxy for this run: over every rule.
+        let c = Conn::of(
+            &cmd(&[
+                "get",
+                "http://dl.example.test/f",
+                "--proxy",
+                "http://127.0.0.1:8888",
+            ]),
+            &net,
+        );
+        let got = with_site_rules(
+            &c.sites,
+            &url("http://dl.example.test/f"),
+            None,
+            &mut h,
+            base(&c),
+        );
+        assert_eq!(got.proxy, proxy_arg("http://127.0.0.1:8888", None).unwrap());
+        assert!(
+            c.sites
+                .rules
+                .iter()
+                .all(|r| r.proxy.is_none() && r.proxy_pass.is_empty())
+        );
     }
 
     /// #1776: `torrent-get` adds the public list as the app does: to a public torrent, after its
@@ -2580,6 +2941,165 @@ mod tests {
         assert_eq!(public_list_added(&private, &[]), (private, None));
     }
 
+    /// #1959: `torrent-get` adds user's own trackers to public torrents only, before the public
+    /// list, deduplicated across both, preserving the info hash and filtering local trackers.
+    #[test]
+    fn torrent_get_adds_own_trackers_to_public_torrents_only() {
+        let info = |private: bool| {
+            format!(
+                "d6:lengthi5e4:name1:a12:piece lengthi16384e6:pieces20:aaaaaaaaaaaaaaaaaaaa{}e",
+                if private { "7:privatei1e" } else { "" }
+            )
+        };
+        let torrent = |private: bool| {
+            let own = "http://own.example/announce";
+            format!("d8:announce{}:{own}4:info{}e", own.len(), info(private)).into_bytes()
+        };
+        let hash = |t: &[u8]| {
+            mdm_torrent::librqbit::torrent_from_bytes(t)
+                .unwrap()
+                .info_hash
+        };
+        let extra = [
+            "https://extra.example/announce".to_owned(),
+            "udp://shared.example:1337/announce".to_owned(),
+            "http://192.168.1.1/announce".to_owned(),
+        ];
+        let public_list = [
+            "udp://shared.example:1337/announce".to_owned(),
+            "https://pub.example/announce".to_owned(),
+        ];
+        let public = torrent(false);
+        let (after_extra, said) = extra_trackers_added(&public, &extra);
+        assert_eq!(
+            said.as_deref(),
+            Some("2 tracker(s) added from Torrent settings")
+        );
+        let (after_both, said_pub) = public_list_added(&after_extra, &public_list);
+        assert_eq!(
+            said_pub.as_deref(),
+            Some("1 tracker(s) added from the public list")
+        );
+        assert_eq!(
+            mdm_torrent::trackers::listed(&after_both),
+            [
+                "http://own.example/announce",
+                "https://extra.example/announce",
+                "udp://shared.example:1337/announce",
+                "https://pub.example/announce",
+            ]
+        );
+        assert_eq!(hash(&after_both), hash(&public));
+
+        // Private: untouched, note emitted.
+        let private = torrent(true);
+        let (out, said) = extra_trackers_added(&private, &extra);
+        assert_eq!(out, private);
+        assert!(said.unwrap().contains("private"));
+
+        // Empty list: untouched, nothing said.
+        assert_eq!(extra_trackers_added(&public, &[]), (public.clone(), None));
+        assert_eq!(extra_trackers_added(&private, &[]), (private, None));
+    }
+
+    /// `torrent-info` and `torrent-get` take Torrent settings' network switches: the DHT turned
+    /// off there isn't started here, nor local discovery, UPnP, incoming connections or uTP.
+    #[test]
+    fn the_torrent_commands_take_torrent_settings_switches() {
+        let off = TorrentNet {
+            dht: false,
+            lsd: false,
+            upnp: false,
+            listen: false,
+            utp: false,
+        };
+        let net = Net {
+            torrent_net: off,
+            ..Net::default()
+        };
+        let cmd = Cli::try_parse_from([NAME, "torrent-info", "x.torrent"])
+            .unwrap()
+            .cmd;
+        let dir = std::path::PathBuf::from("state");
+        let c = session_config(&Conn::of(&cmd, &net), dir.clone()).unwrap();
+        assert_eq!(
+            (c.dht, c.lsd, c.upnp, c.listen, c.utp),
+            (false, false, false, false, false)
+        );
+        assert_eq!((c.proxy, c.require_authorization), (None, false));
+        // Without the app's settings: the engine's defaults.
+        let c = session_config(&Conn::of(&cmd, &Net::default()), dir).unwrap();
+        assert_eq!(
+            (c.dht, c.lsd, c.upnp, c.listen, c.utp),
+            (true, true, true, true, true)
+        );
+    }
+
+    /// #2050: `torrent-info` and `torrent-get` bind their session to Options → Connection's
+    /// chosen network adapter, and refuse to start when that adapter is gone (kill switch).
+    #[test]
+    fn the_torrent_commands_bind_to_the_chosen_adapter() {
+        let dir = std::path::PathBuf::from("state");
+        let cmd = |args: &[&str]| {
+            Cli::try_parse_from(std::iter::once(NAME).chain(args.iter().copied()))
+                .unwrap()
+                .cmd
+        };
+
+        // No adapter chosen: no bind restriction.
+        let c = session_config(
+            &Conn::of(&cmd(&["torrent-info", "x.torrent"]), &Net::default()),
+            dir.clone(),
+        )
+        .unwrap();
+        assert_eq!(c.bind, None);
+
+        // A connected adapter: session binds to it as the app does.
+        let binding = std::sync::Arc::new(mdm_engine::net::Binding {
+            label: "WireGuard".into(),
+            name: "wg0".into(),
+            index: 7,
+            v4: Some(std::net::Ipv4Addr::new(10, 8, 0, 2)),
+            v6: None,
+            loopback_too: false,
+        });
+        let bound_conn = Conn {
+            route: mdm_engine::Route::Bound(binding),
+            ..Conn::default()
+        };
+        let bound_cfg = session_config(&bound_conn, dir.clone()).unwrap();
+        #[cfg(windows)]
+        assert_eq!(
+            bound_cfg.bind,
+            Some(mdm_torrent::Bind::Address(std::net::IpAddr::V4(
+                std::net::Ipv4Addr::new(10, 8, 0, 2)
+            )))
+        );
+        #[cfg(not(windows))]
+        assert_eq!(
+            bound_cfg.bind,
+            Some(mdm_torrent::Bind::Device {
+                name: "wg0".into(),
+                v4_only: true
+            })
+        );
+
+        // Disconnected / missing adapter: kill switch fails closed before starting a session.
+        let net_down = Net {
+            adapter: "no-such-adapter-2050".into(),
+            ..Net::default()
+        };
+        for args in [
+            ["torrent-info", "x.torrent"].as_slice(),
+            ["torrent-get", "x.torrent"].as_slice(),
+        ] {
+            let err = session_config(&Conn::of(&cmd(args), &net_down), dir.clone()).unwrap_err();
+            let msg = err.to_string();
+            assert!(msg.contains("no-such-adapter-2050"), "{msg}");
+            assert!(msg.contains("not connected"), "{msg}");
+        }
+    }
+
     /// #1556: a command goes through the app's network settings, its own switches over them.
     #[test]
     fn a_command_takes_the_apps_network_and_its_own_switches() {
@@ -2588,7 +3108,10 @@ mod tests {
             dns: parse_dns("quad9-tls").unwrap(),
             adapter: String::new(),
             torrent_proxy: TorrentProxy::Through("socks5://127.0.0.1:1080".into()),
+            torrent_net: TorrentNet::default(),
             public_trackers: None,
+            extra_trackers: vec!["https://extra.example/announce".into()],
+            sites: SiteRules::default(),
         };
         let cmd = |args: &[&str]| {
             Cli::try_parse_from(std::iter::once(NAME).chain(args.iter().copied()))
@@ -2597,8 +3120,13 @@ mod tests {
         };
         let c = Conn::of(&cmd(&["get", "http://a.test/f"]), &net);
         assert_eq!(
-            (c.proxy, c.dns, c.route),
-            (net.proxy.clone(), net.dns.clone(), mdm_engine::Route::Any)
+            (c.proxy, c.dns, c.route, c.extra_trackers),
+            (
+                net.proxy.clone(),
+                net.dns.clone(),
+                mdm_engine::Route::Any,
+                net.extra_trackers.clone(),
+            )
         );
         let c = Conn::of(
             &cmd(&[
@@ -2613,7 +3141,7 @@ mod tests {
         );
         assert_eq!(
             (c.proxy, c.dns),
-            (Proxy::None, mdm_engine::DnsChoice::default())
+            (Proxy::Direct, mdm_engine::DnsChoice::default())
         );
         let c = Conn::of(&cmd(&["install-ytdlp", "--proxy", "socks5h://h:1"]), &net);
         assert!(matches!(c.proxy, Proxy::Manual { ref url, .. } if url == "socks5h://h:1"));
@@ -2656,7 +3184,7 @@ mod tests {
         );
         assert_eq!(
             (c.proxy, c.dns),
-            (Proxy::None, mdm_engine::DnsChoice::default())
+            (Proxy::Direct, mdm_engine::DnsChoice::default())
         );
         let c = Conn::of(
             &cmd(&[

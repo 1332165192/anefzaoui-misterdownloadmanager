@@ -110,16 +110,16 @@
 #, machine
 @plural	{n} downloading|{n} downloading	{n} பதிவிறக்கம் செய்யப்படுகிறது|{n} பதிவிறக்கங்கள் செய்யப்படுகின்றன
 #. count in extracting archives (a download's log, the Archive password window)
-#. in a download's log, after extracting: entries of the archive not written (links, names that would leave the folder)
+#. in a download's log, after extracting: entries of the archive not written (links, names that would leave the folder, entries under a file of the archive where a folder should be)
 #. {n} = a number (keep the braces as they are)
 #, machine
-@plural	{n} entry was left out (a link, or a name leading outside the folder)|{n} entries were left out (links, or names leading outside the folder)	{n} உள்ளீடு விடுபட்டது (இணைப்பு அல்லது கோப்புறைக்கு வெளியே செல்லும் பெயர்)|{n} உள்ளீடுகள் விடுபட்டன (இணைப்புகள் அல்லது கோப்புறைக்கு வெளியே செல்லும் பெயர்கள்)
+@plural	{n} entry was left out (a link, a name leading outside the folder, or a file in its way)|{n} entries were left out (links, names leading outside the folder, or files in their way)	{n} உள்ளீடு விடப்பட்டது (ஒரு இணைப்பு, கோப்புறைக்கு வெளியே செல்லும் பெயர் அல்லது அதன் வழியில் உள்ள கோப்பு)|{n} உள்ளீடுகள் விடப்பட்டன (இணைப்புகள், கோப்புறைக்கு வெளியே செல்லும் பெயர்கள் அல்லது அவற்றின் வழியில் உள்ள கோப்புகள்)
 #. count in a dialog box
 #. the summary of downloads added together; after "12 downloads finished": {n} of them failed
 #. {n} = a number (keep the braces as they are)
 #, machine
 @plural	{n} failed|{n} failed	{n} தோல்வியடைந்தது|{n} தோல்வியடைந்தன
-#. count in the Batch download window; count in the Link grabber window; count in the Add torrent window; count in torrentfiles.rs
+#. count in the main window; count in the Batch download window; count in a dialog box; count in the Link grabber window; count in the Add torrent window; count in torrentfiles.rs; count in zippreview.rs
 #. how many files the pattern gives in all
 #. Link grabber: a package's row: {n} is its number of links
 #. {n} = a number (keep the braces as they are)
@@ -172,6 +172,11 @@
 #, machine
 @plural	{n} tracker added|{n} trackers added	{n} டிராக்கர் சேர்க்கப்பட்டது|{n} டிராக்கர்கள் சேர்க்கப்பட்டன
 #. count in the main window
+#. event log entry: user's own trackers (Torrent settings) were added to a new torrent
+#. {n} = a number (keep the braces as they are)
+#, machine
+@plural	{n} tracker added from Torrent settings|{n} trackers added from Torrent settings	Torrent அமைப்புகளிலிருந்து {n} டிராக்கர் சேர்க்கப்பட்டது|Torrent அமைப்புகளிலிருந்து {n} டிராக்கர்கள் சேர்க்கப்பட்டன
+#. count in the main window
 #. event log entry: trackers from the public tracker list (Torrent settings) were added to a torrent
 #. {n} = a number (keep the braces as they are)
 #, machine
@@ -186,6 +191,16 @@
 #. {n} = a number (keep the braces as they are)
 #, machine
 @plural	{n} window waits until you're back|{n} windows wait until you're back	{n} சாளரம் நீங்கள் திரும்பும் வரை காத்திருக்கிறது|{n} சாளரங்கள் நீங்கள் திரும்பும் வரை காத்திருக்கின்றன
+#. count in the Link grabber window
+#. Link grabber's Source line: a Hugging Face repository's or GitHub release's ({package}: its name, "owner/name") files whose names would lead out of its folder (`../`, a drive, a device's name) are left out; {n} how many
+#. {n} = a number (keep the braces as they are)
+#, machine
+@plural	{package}: {n} file left out, its name would lead out of its folder|{package}: {n} files left out, their names would lead out of its folder	{package}: {n} கோப்பு விலக்கப்பட்டது; அதன் பெயர் கோப்புறைக்கு வெளியே செல்கிறது|{package}: {n} கோப்புகள் விலக்கப்பட்டன; அவற்றின் பெயர்கள் கோப்புறைக்கு வெளியே செல்கின்றன
+#. count in the Link grabber window
+#. Link grabber's Source line: a Google Drive folder's ({package}: its name) items that aren't files to download (Google Forms, shortcuts, Google Sites) are left out; {n} how many
+#. {n} = a number (keep the braces as they are)
+#, machine
+@plural	{package}: {n} item left out, a Google Form, shortcut or Site isn't a file|{package}: {n} items left out, Google Forms, shortcuts and Sites aren't files	{package}: {n} உருப்படி விடுபட்டது; Google படிவம், குறுக்குவழி அல்லது தளம் பதிவிறக்கக் கோப்பு அல்ல|{package}: {n} உருப்படிகள் விடுபட்டன; Google படிவங்கள், குறுக்குவழிகள் மற்றும் தளங்கள் பதிவிறக்கக் கோப்புகள் அல்ல
 #. count in cnl.rs
 #. Click'n'Load window: {site} is a web site's name such as "example.com"
 #. {site} = a web site's name such as "example.com"; {n} = a number (keep the braces as they are)
@@ -335,6 +350,9 @@
 #. message or event log entry in the main window
 #, machine
 	A private torrent: the public tracker list isn't added	ஒரு தனிப்பட்ட டோரண்ட்: பொது டிராக்கர் பட்டியல் சேர்க்கப்படவில்லை
+#. message or event log entry in the main window
+#, machine
+	A private torrent: your own trackers aren't added	தனிப்பட்ட டோரண்ட்: சொந்த டிராக்கர்கள் சேர்க்கப்படவில்லை
 #. text in the Options window
 #. Options → Sites Logins → Cookies for video sites: the tooltip of the profile box
 #, machine
@@ -351,6 +369,10 @@
 #. RSS feeds window, Download rules: shown when there are no rules yet
 #, machine
 	A rule adds the new articles whose titles it matches, as they come.	ஒரு விதி, வரும் புதிய கட்டுரைகளின் தலைப்புகள் பொருந்தினால் அவற்றைச் சேர்க்கும்.
+#. text in the Options window
+#. Site rules window: in the empty list of rules, under its title
+#, machine
+	A rule sets the connections, User-Agent, headers or proxy for one site.	ஒரு விதி ஒரு தளத்திற்கான இணைப்புகள், பயனர்-முகவர், தலைப்புகள் அல்லது ப்ராக்ஸியை அமைக்கிறது.
 #. text in errors.rs
 #. an error: a server on this computer redirected the download to the internet, which would not go through the chosen network adapter; {adapter} its name
 #, machine
@@ -383,6 +405,10 @@
 #. why a split archive (in several files, its volumes) isn't tested yet, in "{name} isn't complete ({why})": one of its files isn't downloaded yet
 #, machine
 	a volume of it isn't there yet	அதன் ஒரு தொகுதி இன்னும் இல்லை
+#. text in the Download video window
+#. why the thumbnail-as-cover checkbox is greyed in Download video: the choice is the site's sound in a WebM file, which can't hold a picture
+#, machine
+	A WebM file can't hold a cover: choose M4A, MP3, Opus or FLAC	ஒரு WebM கோப்பில் அட்டைப்படத்தை வைக்க முடியாது: M4A, MP3, Opus அல்லது FLAC ஐத் தேர்ந்தெடுக்கவும்
 #. window title in the Help menu's windows (About, updates, shortcuts, Tell a friend)
 #, machine
 	About Mister Download Manager	Mister Download Manager பற்றி
@@ -458,6 +484,10 @@
 #. link in the empty download list: opens Add URL
 #, machine
 	Add new download	புதிய பதிவிறக்கத்தைச் சேர்
+#. text in the Options window
+#. Options → Accounts: in the empty list of accounts, under its title
+#, machine
+	Add one to download file-host links through it.	கோப்பு ஹோஸ்ட் இணைப்புகளைப் பதிவிறக்க ஒன்றைச் சேர்க்கவும்.
 #. text in the Options window
 #, machine
 	Add the duplicate and overwrite the existing file	நகலைச் சேர்த்து, ஏற்கனவே உள்ள கோப்பை மேலெழுதவும்
@@ -539,7 +569,11 @@
 #. remote control page (on a phone): label of the box where a download's address or a magnet link is typed
 #, machine
 	Address or magnet link	முகவரி அல்லது மேக்னட் இணைப்பு
-#. text in the Options window; text in a download's Properties window
+#. message or event log entry in the main window
+#. Link grabber: where the links came from: an address given on its own (typed or pasted in Add URL, given on the command line)
+#, machine
+	Address typed	முகவரி தட்டச்சு செய்யப்பட்டது
+#. text in the Options window; text in preview.rs; text in a download's Properties window
 #. Options → DNS over HTTPS: label before the server's https:// address
 #, machine
 	Address:	முகவரி:
@@ -608,6 +642,10 @@
 #. Click'n'Load window, under the question: nothing happens to the links before the user adds them in Link grabber
 #, machine
 	Allow only sites you use. Nothing is looked up or downloaded before you add it in Link grabber.	நீங்கள் பயன்படுத்தும் தளங்களை மட்டும் அனுமதிக்கவும். இணைப்பு கிராப்பரில் இணைப்புகளைச் சேர்ப்பதற்கு முன் எதுவும் தேடப்படாது அல்லது பதிவிறக்கப்படாது.
+#. text in the Options window; window title in the Options window
+#. window title: HTTPS sites whose certificate the user chose to trust
+#, machine
+	Allowed certificates	அனுமதிக்கப்பட்ட சான்றிதழ்கள்
 #. text in errors.rs
 #, machine
 	already being downloaded: {path}	ஏற்கனவே பதிவிறக்கப்பட்டு வருகிறது: {path}
@@ -633,10 +671,17 @@
 #. Link grabber, a link's status: the remedy from the failure's sentence, for a site whose bot check lets only browsers through. The sentence, with the same advice, is the cell's hover tip
 #, machine
 	Alt+click the link	Alt+இணைப்பைக் கிளிக் செய்யவும்
+#. text in requestedit.rs
+#. Site rule: check box; on, MDM connects the way a browser does from the first request to these sites, instead of only after a site turned it away ("this site lets only browsers through")
+#, machine
+	Always connect the way a browser does	உலாவி செயல்படும் விதத்தில் எப்போதும் இணைக்கவும்
 #. message or event log entry in the main window
 #. View menu: a check item; dark mode on, whatever the system's setting
 #, machine
 	Always dark	எப்போதும் இருண்டது
+#. button in a dialog box
+#, machine
+	Always for this site	இந்தத் தளத்திற்கு எப்போதும் அனுமதிக்கவும்
 #. text in the Options window
 #. Options → Archives: where extracted files go
 #, machine
@@ -652,10 +697,18 @@
 #. a country's name (where a download's server is)
 #, machine
 	American Samoa	அமெரிக்க சமோவா
+#. text in extension.rs
+#. a check of Test browser integration (Windows), one short line: an older registry entry for MDM's helper is in the way of the right one; the entry and where it leads show on the line under it
+#, machine
+	An older registry entry is in the way:	பழைய பதிவேட்டில் உள்ளீடு குறுக்கிடுகிறது:
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
 	Andorra	அன்டோரா
+#. text in a dialog box
+#. why the phone could not be turned off after the queue (fills {error}, Android)
+#, machine
+	Android doesn't let apps turn the phone off	பயன்பாடுகள் மொபைலை அணைக்க Android அனுமதிப்பதில்லை
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -681,6 +734,10 @@
 #. the Scheduler, under "Wake the computer to run this queue" (Linux): the computer's one wake alarm is already set by something else
 #, machine
 	Another program has set the computer's wake alarm	கணினியின் விழித்தெழும் அலாரத்தை மற்றொரு நிரல் அமைத்துள்ளது
+#. text in the Options window
+#. Site rule: OK with a site another rule already has
+#, machine
+	Another rule is for this site already: change that one	இந்தத் தளத்திற்கு ஏற்கனவே ஒரு விதி உள்ளது: அதை மாற்றவும்
 #. text in the Options window
 #. Options → Proxy / Socks: Test's answer; {ms} milliseconds; {ip} the internet address the site saw (the proxy's, or this computer's without one)
 #, machine
@@ -750,6 +807,10 @@
 #. a country's name (where a download's server is)
 #, machine
 	Aruba	அரூபா
+#. text in requestedit.rs
+#. a download's Connection settings → Proxy: the proxy set in Options → Proxy / Socks
+#, machine
+	As in Options	விருப்பங்களில் உள்ளபடி
 #. option (radio button) in the Options window
 #, machine
 	As the system's region writes them	கணினியின் பிராந்தியம் எழுதுவது போல
@@ -814,6 +875,10 @@
 #. a country's name (where a download's server is)
 #, machine
 	Azerbaijan	அஜர்பைஜான்
+#. button in setup.rs
+#. button of the first start's setup window: the step before
+#, machine
+	Back	பின்செல்
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -911,6 +976,14 @@
 #. the trailing ... means it opens a window: keep it
 #, machine
 	Browse...	உலாவுக...
+#. text in the Options window
+#. Site rules: column title: "Yes" when the rule asks the way a browser connects from the first request
+#, machine
+	Browser	உலாவி
+#. text in setup.rs
+#. a step of the first start's setup window: the extension that hands the browser's downloads to MDM
+#, machine
+	Browser extension	உலாவி நீட்டிப்பு
 #. text in extension.rs
 #, machine
 	Browser integration isn't set up on this computer, so no browser can reach Mister Download Manager yet.	இந்தக் கணினியில் உலாவி ஒருங்கிணைப்பு அமைக்கப்படவில்லை, எனவே எந்த உலாவியும் Mister Download Managerஐ இன்னும் அணுக முடியாது.
@@ -967,7 +1040,7 @@
 #. a country's name (where a download's server is)
 #, machine
 	Canada	கனடா
-#. button in the Batch download window; button in categories.rs; text in the Checksum window; button in a dialog box; button in extracting archives (a download's log, the Archive password window); button in the Find window; button in gallerydlg.rs; text in the Link grabber window; text in the Help menu's windows (About, updates, shortcuts, Tell a friend); button in langpick.rs; button in the Options window; button in a download's progress window; text in remote.rs; button in the Scheduler window; button in the Add torrent window; button in traypanel.rs; button in the Download video window
+#. button in the Batch download window; button in categories.rs; text in the Checksum window; button in a dialog box; button in extracting archives (a download's log, the Archive password window); button in the Find window; button in gallerydlg.rs; text in the Link grabber window; text in the Help menu's windows (About, updates, shortcuts, Tell a friend); button in langpick.rs; button in the Options window; button in a download's progress window; text in remote.rs; button in the Scheduler window; button in the Add torrent window; button in traypanel.rs; button in the Download video window; text in zippreview.rs
 #. button: stop downloading the update
 #, machine
 	Cancel	ரத்துசெய்
@@ -1022,6 +1095,11 @@
 #, machine
 	Central African Republic	மத்திய ஆப்பிரிக்கக் குடியரசு
 #. text in the Options window
+#. column title: SHA-256 certificate fingerprint
+#, machine
+	Certificate (SHA-256)	சான்றிதழ் (SHA-256)
+#. text in a dialog box; text in the Options window
+#. Certificate warning: the certificate's SHA-256 fingerprint
 #. Options → Remote → Status: the certificate's fingerprint, which the phone's browser shows when it warns about it; {fingerprint} = hex digits
 #, machine
 	Certificate (SHA-256): {fingerprint}	சான்றிதழ் (SHA-256): {fingerprint}
@@ -1029,6 +1107,11 @@
 #. Options → DNS over TLS: label before the name the server's certificate shows
 #, machine
 	Certificate name:	சான்றிதழ் பெயர்:
+#. text in the Options window
+#. Options → Sites Logins: button: opens the list of allowed HTTPS site certificates
+#. the trailing ... means it is still going on: keep it
+#, machine
+	Certificates...	சான்றிதழ்கள்...
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -1081,6 +1164,11 @@
 #. event log entry after Recheck: {have} and {total} are sizes ("1.2 GB of 4 GB there")
 #, machine
 	Checked: {have} of {total} there	சரிபார்க்கப்பட்டது: {total} இல் {have} உள்ளது
+#. text in softgl.rs
+#. the software renderer's window: the download is done, and its files are being checked and unpacked
+#. the trailing ... means it is still going on: keep it
+#, machine
+	Checking and unpacking Mesa's software renderer...	மேசாவின் மென்பொருள் ரெண்டரரைச் சரிபார்த்து, அவிழ்க்கிறது...
 #. message or event log entry in the main window
 #. event log entry: a torrent's files are being read and checked again (Recheck)
 #, machine
@@ -1105,22 +1193,20 @@
 #. the trailing ... means it is still going on: keep it
 #, machine
 	Checking the program...	நிரலைச் சரிபார்க்கிறது...
-#. text in helpers.rs
-#. a downloaded helper's signature and checksum are being checked; {name} = yt-dlp or ffmpeg
-#. {name} = a file name; {n} = a number (keep the braces as they are)
-#. the trailing ... means it is still going on: keep it
-#, machine
-	Checking {name} ({n} of {total})...	{name} சரிபார்க்கப்படுகிறது ({total} இல் {n})...
 #. text in the download list (sizes, speeds, status)
 #. the list's Status column while a torrent's files or a finished file are checked (against the torrent's hashes or a checksum); {percent} how much is checked, e.g. "42%". One short word: the column is narrow
 #, machine
 	Checking {percent}	சரிபார்க்கிறது {percent}
-#. text in the Checksum window; text in extension.rs; text in the Link grabber window; text in the Options window
+#. text in the Checksum window; text in extension.rs; text in the Link grabber window; text in helpers.rs; text in the Options window
 #. in the browser extension's window, while it reads whether the browsers can reach MDM (a moment, usually)
 #. Test browser integration, while it reads where browser integration stands (a moment, usually)
 #. the trailing ... means it is still going on: keep it
 #, machine
 	Checking...	சரிபார்க்கிறது...
+#. text in the download list (sizes, speeds, status)
+#. a download's status: it finished, but the checksum its server announced didn't match its file (the file is kept). Short: the list's Status column is narrow
+#, machine
+	Checksum warning	சரிபார்ப்பு எச்சரிக்கை
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -1133,12 +1219,26 @@
 #. remote control page (on a phone): what the ".torrent file" button does (screen readers)
 #, machine
 	Choose a .torrent file	.torrent கோப்பைத் தேர்வுசெய்யவும்
+#. text in rssdlg.rs
+#. RSS feeds window: in the empty list of articles, under its title
+#, machine
+	Choose a feed to see its articles.	ஊட்டத்தின் கட்டுரைகளைக் காண ஒரு ஊட்டத்தைத் தேர்ந்தெடுக்கவும்.
+#. message or event log entry in the main window
+#. title of the file dialog of View → Font → Choose a font file
+#. title of the message when the font picked in View → Font can't be used
+#, machine
+	Choose a font file	எழுத்துரு கோப்பைத் தேர்ந்தெடுக்கவும்
 #. text in helpers.rs
+#. file picker title: choose a JavaScript runtime's program (node.exe, deno.exe, qjs.exe, bun.exe)
 #, machine
 	Choose a JavaScript runtime (Node.js, Deno, QuickJS or Bun)	JavaScript இயக்க நேரத்தைத் தேர்ந்தெடுக்கவும் (Node.js, Deno, QuickJS அல்லது Bun)
-#. text in langpick.rs
+#. text in langpick.rs; text in setup.rs
 #, machine
 	Choose a language	ஒரு மொழியைத் தேர்வுசெய்யவும்
+#. text in a dialog box
+#. the Columns dialog: what it is for, above its list of the download list's columns
+#, machine
+	Choose columns to show	காட்ட வேண்டிய நெடுவரிசைகளைத் தேர்வுசெய்யவும்
 #. text in langpick.rs
 #, machine
 	Choose the language Mister Download Manager shows its windows in:	Mister Download Manager சாளரங்களைக் காட்டும் மொழியைத் தேர்ந்தெடுக்கவும்:
@@ -1147,6 +1247,7 @@
 #, machine
 	Choose the profile's folder	சுயவிவரத்தின் கோப்புறையைத் தேர்ந்தெடுக்கவும்
 #. text in helpers.rs; text in the Options window
+#. file picker title; {name} = yt-dlp or ffmpeg
 #. file picker title; {name} = the program to choose (yt-dlp, ffmpeg, 7-Zip)
 #. {name} = a file name (keep the braces as they are)
 #, machine
@@ -1184,7 +1285,7 @@
 #. text in the Options window
 #, machine
 	Clock:	கடிகாரம்:
-#. text in archtest.rs; text in the Checksum window; text in the main window (menus, toolbar, Categories pane); button in crashui.rs; button in a dialog box; button in extension.rs; button in the Help menu's windows (About, updates, shortcuts, Tell a friend); button in helpers.rs; button in the download list; button in the Options window; button in rssdlg.rs; button in torrentfiles.rs; text in traypanel.rs; text in standard windows
+#. text in archtest.rs; text in the Checksum window; text in the main window (menus, toolbar, Categories pane); button in crashui.rs; button in a dialog box; button in extension.rs; button in the Help menu's windows (About, updates, shortcuts, Tell a friend); button in helpers.rs; button in the download list; button in the Options window; button in rssdlg.rs; button in setup.rs; button in torrentfiles.rs; text in traypanel.rs; text in standard windows
 #. both verbs: Verify = check the file now; Close = close the window
 #. tooltip of the × that closes the Categories pane
 #. verb: closes this window
@@ -1212,6 +1313,10 @@
 #. a country's name (where a download's server is)
 #, machine
 	Colombia	கொலம்பியா
+#. window title in a dialog box; text in a dialog box
+#. what a screen reader calls the Columns dialog's list of the download list's columns
+#, machine
+	Columns	நெடுவரிசைகள்
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -1266,12 +1371,40 @@
 #. tab title: connection settings
 #, machine
 	Connection	இணைப்பு
+#. text in a download's Properties window
+#. window title: a download's own request settings (User-Agent, headers, connections, proxy), from File Properties → Connection...
+#, machine
+	Connection settings	இணைப்பு அமைப்புகள்
+#. text in the Options window
+#. Options → Connection: beside the Site rules... button: what it sets (a User-Agent, request headers, a number of connections, a proxy, each for the sites a rule names)
+#, machine
+	Connection settings by site	தளத்தின்படி இணைப்பு அமைப்புகள்
+#. message or event log entry in the main window
+#. event log: File Properties → Connection settings changed the download's own User-Agent, headers, proxy or connections
+#, machine
+	Connection settings changed	இணைப்பு அமைப்புகள் மாற்றப்பட்டன
+#. text in a download's Properties window
+#. File Properties button: opens the download's own request settings (User-Agent, headers, connections, proxy)
+#. the trailing ... means it is still going on: keep it
+#, machine
+	Connection...	இணைப்பு...
+#. text in the Options window
+#. Site rules: column title: the number of connections (empty: the default)
+#, machine
+	Connections	இணைப்புகள்
 #. page title in the Options window
 #, machine
 	Connections and Limits	இணைப்புகள் மற்றும் வரம்புகள்
 #. text in the Options window
 #, machine
 	Connections:	இணைப்புகள்:
+#. text in a dialog box
+#. Certificate warning: question before Continue once / Always for this site / Cancel
+#, machine
+	Continue anyway?	எப்படியும் தொடர வேண்டுமா?
+#. button in a dialog box
+#, machine
+	Continue once	ஒருமுறை தொடரவும்
 #. link (opens a web page) in the Help menu's windows (About, updates, shortcuts, Tell a friend)
 #, machine
 	Contributors	பங்களிப்பாளர்கள்
@@ -1535,6 +1668,9 @@
 #. button in the browser extension's window: stop offering it at each start
 #, machine
 	Don't ask again	மீண்டும் கேட்க வேண்டாம்
+#. option (radio button) in the Options window
+#, machine
+	Don't show	காட்ட வேண்டாம்
 #. text in the Options window
 #. checkbox, Options → Downloads: Download complete and MDM's other windows that open by themselves wait while a full-screen game, app or video, a presentation or the locked screen is on, and show when the user is back
 #, machine
@@ -1669,6 +1805,11 @@
 #. {size} = a file size such as "4.2 MB"; {bytes} = a number of bytes (keep the braces as they are)
 #, machine
 	Downloaded {size} ({bytes} Bytes)	{size} ({bytes} பைட்டுகள்) பதிவிறக்கப்பட்டது
+#. text in the download list (sizes, speeds, status)
+#. a download's status, whole (the Status cell's tip, Properties, the log, Download complete): it finished, but the checksum its server announced didn't match the file, which is kept. "Check it": the user can verify the file against a checksum they trust (right-click → Verify checksum...)
+#. {algorithm} = a checksum algorithm such as "SHA-256" (keep the braces as they are)
+#, machine
+	Downloaded, but the server's {algorithm} checksum didn't match; the file may still be fine. Check it if it matters	பதிவிறக்கப்பட்டது, ஆனால் சேவையகத்தின் {algorithm} சரிபார்ப்பு பொருந்தவில்லை; கோப்பு இன்னும் சரியாக இருக்கலாம். இது முக்கியமென்றால் சரிபார்க்கவும்
 #. item in the Categories tree in the download list; value in a column's filter list in the download list; text in remote.rs
 #. a download's status (state it is in, not a command)
 #, machine
@@ -1701,6 +1842,11 @@
 #. Helpers: MDM's own copy of a helper is being downloaded (where there was none, or in place of the system's); {percent} = how far, a number
 #, machine
 	Downloading MDM's own copy... {percent}%	MDM இன் சொந்த நகலைப் பதிவிறக்குகிறது... {percent}%
+#. text in softgl.rs
+#. the software renderer's window, while it downloads; {done} and {size} = sizes (12.0 MB of 66.3 MB)
+#. {size} = a file size such as "4.2 MB" (keep the braces as they are)
+#, machine
+	Downloading Mesa's software renderer: {done} of {size}	மேசாவின் மென்பொருள் ரெண்டரரைப் பதிவிறக்குகிறது: {done} / {size}
 #. text in archtest.rs
 #. in a download's log: after its archive test found damaged files, only their bytes are downloaded again from the same server; {size} like "1.20 MB"
 #. {size} = a file size such as "4.2 MB" (keep the braces as they are)
@@ -1714,15 +1860,14 @@
 #. Helpers: a newer version of a helper is being downloaded; {percent} = how far, a number
 #, machine
 	Downloading the update... {percent}%	புதுப்பிப்பைப் பதிவிறக்குகிறது... {percent}%
-#. text in helpers.rs
-#. {name} = yt-dlp, ffmpeg or Node.js; {n} of {total} = which helper of how many; {percent} = how far, e.g. 45%
-#. {name} = a file name; {n} = a number (keep the braces as they are)
-#, machine
-	Downloading {name} ({n} of {total})... {percent}	{name} பதிவிறக்கப்படுகிறது ({total} இல் {n})... {percent}
 #. text in the download list; text in the Options window
 #. tab title: download settings
 #, machine
 	Downloads	பதிவிறக்கங்கள்
+#. text in the Scheduler window
+#. Scheduler → Files in the queue: in the empty list, under its title
+#, machine
+	Downloads added to this queue show here.	இந்த வரிசையில் சேர்க்கப்பட்ட பதிவிறக்கங்கள் இங்கே காட்டப்படும்.
 #. window title in a dialog box
 #. title of the window that sums up downloads added together (a playlist, a batch) once all are done
 #, machine
@@ -1735,6 +1880,10 @@
 #. the notice shown once, the first time a download comes from a browser's private (incognito) window: it stays in MDM's list like any other, after a restart too; where to turn that off. {options} = the Options window, {general} = its General tab, {checkbox} = the checkbox "Keep private-window downloads in the list"
 #, machine
 	Downloads from a browser's private window stay in MDM's list like any other, also after MDM restarts; their cookies are never saved. To keep them in memory only, untick {options} → {general} → {checkbox}.	உலாவி தனிப்பட்ட சாளரத்திலிருந்து பதிவிறக்கங்கள் MDM இன் பட்டியலில் மற்றவை போலவே இருக்கும், MDM மறுதொடக்கம் செய்யப்பட்ட பிறகும்; அவற்றின் குக்கீகள் ஒருபோதும் சேமிக்கப்படாது. அவற்றை நினைவகத்தில் மட்டும் வைத்திருக்க, {options} → {general} → {checkbox} என்பதைத் தேர்வுநீக்கவும்.
+#. text in the Options window
+#. Site rules window: how the rules apply; *.example.com stays as it is
+#, machine
+	Downloads from these sites get these settings. Each one comes from the first rule in the list that names the site and sets it; * stands for any text: *.example.com	இந்த தளங்களில் இருந்து பதிவிறக்கங்கள் இந்த அமைப்புகளைப் பெறுகின்றன. ஒவ்வொன்றும் தளத்தின் பெயரை இட்டு அதை அமைக்கும் பட்டியலில் உள்ள முதல் விதியிலிருந்து வருகிறது; * எந்த உரையையும் குறிக்கிறது: *.example.com
 #. text in the tray icon's menu; text in traypanel.rs
 #. tray menu: a submenu of the downloads now running; choosing one shows its progress window
 #. the notification-area icon's panel (#1365): its title, over the downloads now running (also the tray menu's submenu)
@@ -1789,6 +1938,10 @@
 #. Link grabber, in the empty "Save to" box: each file goes to its category's folder (Options → Save to)
 #, machine
 	Each file's category folder	ஒவ்வொரு கோப்பின் வகை கோப்புறை
+#. text in the Options window
+#. Options → Regional → Videos' sound: the first choice, each video's own sound (the language it was made in), the default
+#, machine
+	Each video's original	ஒவ்வொரு வீடியோவின் அசல் ஒலி
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -1807,6 +1960,10 @@
 #. text in the Options window
 #, machine
 	Edit login	உள்நுழைவைத் திருத்து
+#. text in the Options window
+#. window title: changing one site rule
+#, machine
+	Edit site rule	தள விதியைத் திருத்தவும்
 #. button in the Options window
 #. verb: edit the item
 #. the trailing ... means it opens a window: keep it
@@ -1823,7 +1980,7 @@
 #. button in the Help menu's windows (About, updates, shortcuts, Tell a friend)
 #, machine
 	Email	மின்னஞ்சல்
-#. text in the Download video window
+#. checkbox in the Download video window; text in the Download video window
 #. checkbox in Download video: the chapters a video's page lists (YouTube's, for one) go into the video file, where players show them and skip between them
 #, machine
 	Embed chapters	அத்தியாயங்களை உட்பொதிக்கவும்
@@ -1831,6 +1988,10 @@
 #. in Download a gallery, after the "Files at most" box
 #, machine
 	Empty: all of them. On most sites the newest come first.	காலியாக இருந்தால்: அனைத்தும். பெரும்பாலான தளங்களில் புதியவை முதலில் வரும்.
+#. text in requestedit.rs
+#. Site rule / a download's Connection settings: the hint under the User-Agent box
+#, machine
+	Empty: the browser's, or the one set in Options	வெற்று: உலாவியின், அல்லது விருப்பங்களில் அமைக்கப்பட்டது
 #. text in crashui.rs
 #. crash report window button: end the frozen MDM and start it again
 #, machine
@@ -1868,7 +2029,6 @@
 #, machine
 	Eritrea	எரித்திரியா
 #. text in a dialog box; item in the Categories tree in the download list; value in a column's filter list in the download list; text in the download list (sizes, speeds, status); text in a download's progress window; text in remote.rs
-#. in Download File Info, where the size goes: the address didn't answer
 #. a download's status (state it is in, not a command)
 #. a download's status (state it is in, not a command): it failed
 #, machine
@@ -1909,6 +2069,10 @@
 #, machine
 	Exact cut, encoded again	துல்லியமான வெட்டு, மீண்டும் குறியாக்கம் செய்யப்பட்டது
 #. text in the Options window
+#. Site rule: the hint under the site box; the examples stay as they are
+#, machine
+	example.com, or *.example.com for its subdomains	example.com, அல்லது அதன் துணை டொமைன்களுக்கு *.example.com
+#. text in the Options window
 #. label before an example date and time written the chosen way
 #, machine
 	Example:	எடுத்துக்காட்டு:
@@ -1934,6 +2098,10 @@
 #. Options → Accounts: a note that the debrid services' support (Real-Debrid, AllDebrid, Premiumize) is new and not yet tried with real paid accounts
 #, machine
 	Experimental: built from the services' public API documentation, not yet confirmed with real accounts.	சோதனைக்குரியது: சேவைகளின் பொது API ஆவணத்திலிருந்து உருவாக்கப்பட்டது, உண்மையான கணக்குகளுடன் இன்னும் உறுதிப்படுத்தப்படவில்லை.
+#. text in the Options window
+#. Allowed certificates table: short reason label
+#, machine
+	Expired	காலாவதியானது
 #. message or event log entry in the main window; text in the Options window
 #, machine
 	Export	ஏற்றுமதி
@@ -2012,7 +2180,7 @@
 #, machine
 	Feeds:	ஊட்டங்கள்:
 #. text in the Add torrent window
-#. Torrent settings, at the bottom
+#. Torrent settings, under the blocklist's address
 #, machine
 	Fetched again every 7 days. Changes apply when no torrent is running.	ஒவ்வொரு 7 நாட்களுக்கும் மீண்டும் பெறப்படும். எந்த டோரண்டும் இயங்காதபோது மாற்றங்கள் பொருந்தும்.
 #. text in the Add torrent window
@@ -2039,7 +2207,8 @@
 #. tooltip of "Mark downloaded files as coming from the internet" on Linux
 #, machine
 	File managers show where the files marked this way came from. Unticked, no download is marked.	கோப்பு மேலாளர்கள் இந்த வழியில் குறிக்கப்பட்ட கோப்புகள் எங்கிருந்து வந்தன என்பதைக் காட்டுகின்றன. தேர்வு நீக்கப்பட்டால், எந்தப் பதிவிறக்கமும் குறிக்கப்படாது.
-#. text in the Scheduler window
+#. text in a download's progress window; text in the Scheduler window
+#. Zip preview's column: the file's name (its path inside the ZIP)
 #, machine
 	File Name	கோப்பு பெயர்
 #. text in the Download video window
@@ -2083,6 +2252,10 @@
 #. text in the Scheduler window; tab in the Scheduler window
 #, machine
 	Files in the queue	வரிசையில் உள்ள கோப்புகள்
+#. text in the download list (sizes, speeds, status)
+#. why files being taken out of a ZIP on its server (#1775) can't be moved or renamed yet: those already out are in its folder, the others still to come there
+#, machine
+	Files taken out of a ZIP can be moved once they're all out	ZIP-லிருந்து எடுக்கப்பட்ட கோப்புகள் அனைத்தும் வெளியே வந்தவுடன் நகர்த்தலாம்
 #. button in a download's Properties window
 #. File Properties button that opens the selected torrent's file list
 #. the trailing ... means it opens a window: keep it
@@ -2120,6 +2293,10 @@
 #. text in the Find window
 #, machine
 	Find:	கண்டறி:
+#. text in setup.rs
+#. button of the first start's setup window, on its last step: the setup is done
+#, machine
+	Finish	முடி
 #. item in the Categories tree in the main window; text in remote.rs
 #. adjective: the downloads that are complete
 #. remote control page (on a phone): tab: downloads finished
@@ -2151,6 +2328,14 @@
 #. text in categories.rs
 #, machine
 	Folder:	கோப்புறை:
+#. text in the Options window
+#. Options → Archives → Link grabber, one line with two boxes: an FTP folder or a web server's folder listing ("Index of") given to Link grabber is read with its subfolders: {depth} is a number box (how many levels of subfolders, 3 at first; 0 is the folder's own files only), {types} a text box (file types such as ISO ZIP; empty for every type)
+#, machine
+	Folders: {depth} levels deep, types: {types}	கோப்புறைகள்: {depth} நிலைகள் ஆழம், வகைகள்: {types}
+#. message or event log entry in the main window
+#. the kind of file View → Font → Choose a font file lists: TrueType and OpenType font files
+#, machine
+	Font files	எழுத்துரு கோப்புகள்
 #. text in finish.rs
 #. Snooze menu of the Download complete window: show no Download complete window for this long
 #, machine
@@ -2167,6 +2352,10 @@
 #. {address} = an example web address with a * in the file name
 #, machine
 	For example:  {address}	எடுத்துக்காட்டாக: {address}
+#. text in the Options window
+#. Options → Regional → Videos' sound: a note under the language list
+#, machine
+	For videos whose sound comes in several languages (dubbed ones), and playlists. A video without it keeps its original sound.	ஒலி பல மொழிகளில் வரும் வீடியோக்களுக்கும் (டப் செய்யப்பட்டவை) பிளேலிஸ்ட்களுக்கும். இத்தகைய ஒலி இல்லாத வீடியோக்கள் அசல் ஒலியிலேயே இருக்கும்.
 #. text in the Add torrent window
 #. Torrent settings, under the switch that makes MDM open magnet links and .torrent files (macOS, Linux)
 #, machine
@@ -2321,10 +2510,6 @@
 #. button: opens 7-Zip's website (7-Zip is a program's name)
 #, machine
 	Get 7-Zip	7-Zip ஐப் பெறவும்
-#. window title in helpers.rs
-#. title of the first start's window that offers yt-dlp and ffmpeg
-#, machine
-	Get ready for video downloads	வீடியோ பதிவிறக்கங்களுக்குத் தயாராகுங்கள்
 #. button in the Options window
 #, machine
 	Get System	கணினியைப் பெறு
@@ -2346,6 +2531,11 @@
 #. {version} = a version number (keep the braces as they are)
 #, machine
 	Go back to {version}	{version} க்குத் திரும்பவும்
+#. text in helpers.rs
+#. Helpers: the "Go back" button's name for a screen reader; {version} = the earlier version, {name} = the helper (yt-dlp, ffmpeg, gallery-dl, Node.js)
+#. {version} = a version number; {name} = a file name (keep the braces as they are)
+#, machine
+	Go back to {version} of {name}	{name} இன் {version} க்குத் திரும்பவும்
 #. text in a download's progress window
 #. a torrent's sharing, when Torrent settings keep it on
 #, machine
@@ -2409,6 +2599,10 @@
 #. legend: pieces downloaded
 #, machine
 	Have	உள்ளது
+#. text in the Options window
+#. Site rules: column title: how many request headers the rule adds
+#, machine
+	Headers	தலைப்புகள்
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -2439,6 +2633,10 @@
 #. & marks the keyboard shortcut letter: keep one & before a letter of the translation
 #, machine
 	Hide &preview pane	முன்னோட்டப் பலகத்தை &மறைக்கவும்
+#. text in the Link grabber window
+#. Link grabber check box, ticked when it opens: the pictures shown on the browser's page (its images, not links to pictures), which "Download all links" sends with the links, are not shown
+#, machine
+	Hide images located on this web page	இந்த வலைப்பக்கத்தில் உள்ள படங்களை மறைத்தல்
 #. button in a download's progress window
 #, machine
 	Hide tab	தாவலை மறைக்கவும்
@@ -2566,11 +2764,11 @@
 #. in the "7-Zip needed" window, under why
 #, machine
 	Install 7-Zip (free), then right-click the download and choose Extract.	7-Zip ஐ (இலவசம்) நிறுவி, பதிவிறக்கத்தை வலது கிளிக் செய்து, பிரித்தெடு என்பதைத் தேர்ந்தெடுக்கவும்.
-#. text in the Download video window
+#. text in helpers.rs; text in the Download video window
 #. button: download and install the ffmpeg program
 #, machine
 	Install ffmpeg	ffmpeg ஐ நிறுவவும்
-#. button in gallerydlg.rs
+#. button in gallerydlg.rs; text in helpers.rs
 #. button: download and install the gallery-dl program
 #, machine
 	Install gallery-dl	gallery-dl ஐ நிறுவு
@@ -2578,7 +2776,7 @@
 #. link in the browser extension's window: the tutorial that adds it without the browser's store
 #, machine
 	Install it by hand	கையால் நிறுவு
-#. text in the Download video window
+#. text in helpers.rs; text in the Download video window
 #. button in Download video: download and install Node.js, the JavaScript runtime YouTube needs (Node.js is a program's name)
 #, machine
 	Install Node.js	Node.js ஐ நிறுவவும்
@@ -2590,10 +2788,14 @@
 #. in the "7-Zip needed" window, under why (Linux: 7-Zip comes from the distribution's packages, named 7zip or p7zip)
 #, machine
 	Install your system's 7zip (or p7zip) package, then right-click the download and choose Extract.	உங்கள் கணினியின் 7zip (அல்லது p7zip) தொகுப்பை நிறுவவும், பின்னர் பதிவிறக்கத்தை வலது கிளிக் செய்து பிரித்தெடுக்க என்பதைத் தேர்ந்தெடுக்கவும்.
-#. text in the Download video window
+#. text in helpers.rs; text in the Download video window
 #. button: download and install the yt-dlp program
 #, machine
 	Install yt-dlp	yt-dlp ஐ நிறுவவும்
+#. text in helpers.rs
+#. the first start's video helpers: beside a helper that is there already (MDM's own copy or the system's)
+#, machine
+	Installed	நிறுவப்பட்டுள்ளது
 #. text in the Help menu's windows (About, updates, shortcuts, Tell a friend)
 #. Check for updates, after Update now downloaded it: unpacking and putting the new version in place
 #. the trailing ... means it is still going on: keep it
@@ -2676,6 +2878,10 @@
 #. a country's name (where a download's server is)
 #, machine
 	Italy	இத்தாலி
+#. text in rssdlg.rs
+#. RSS feeds window: in the empty list of articles of a feed not read yet
+#, machine
+	Its articles show here once the feed is read.	ஊட்டம் படிக்கப்பட்டதும் அதன் கட்டுரைகள் இங்கே காட்டப்படும்.
 #. text in extracting archives (a download's log, the Archive password window)
 #. why an archive wasn't extracted in place (after "Couldn't extract {name}: "); HatchZip took its files out (the archive is gone), but moving them stopped: {to} holds those moved, {left} the others, {error} the system's reason
 #. {error} = an error message (keep the braces as they are)
@@ -2799,7 +3005,7 @@
 #. a country's name (where a download's server is)
 #, machine
 	Kyrgyzstan	கிர்கிஸ்தான்
-#. text in langpick.rs
+#. text in langpick.rs; text in setup.rs
 #. window title (the interface language)
 #, machine
 	Language	மொழி
@@ -2880,6 +3086,23 @@
 #. Torrent settings: an upload speed limit for all torrents together, followed by a box with the speed and "KBytes/sec"
 #, machine
 	Limit uploading for all torrents to	அனைத்து டொரண்டுகளுக்கும் பதிவேற்றுவதைக் கட்டுப்படுத்து
+#. text in requestedit.rs
+#. Site rule / a download's Connection settings: a header's name has a space or another character names can't have; {line} is the line's number
+#, machine
+	Line {line}: a header's name has letters, digits and dashes only	வரி {line}: ஒரு தலைப்பின் பெயரில் எழுத்துகள், இலக்கங்கள் மற்றும் கோடுகள் மட்டுமே இருக்க வேண்டும்
+#. text in requestedit.rs
+#. Site rule / a download's Connection settings: a header MDM sets itself for each request (Range, Host…) can't be typed; {line} is the line's number, {name} the header's name
+#. {name} = a file name (keep the braces as they are)
+#, machine
+	Line {line}: Mister Download Manager sets {name} itself	வரி {line}: Mister Download Manager {name} ஐ தானாகவே அமைக்கிறது
+#. text in requestedit.rs
+#. Site rule / a download's Connection settings: a header's value (or the User-Agent) holds a control character; {line} is the line's number
+#, machine
+	Line {line}: the value has a character a header can't hold	வரி {line}: தலைப்பில் இருக்க முடியாத ஒரு எழுத்து உள்ளது
+#. text in requestedit.rs
+#. Site rule / a download's Connection settings: a line of request headers isn't "Name: value"; {line} is its number
+#, machine
+	Line {line}: write a header as Name: value	வரி {line}: ஒரு தலைப்பை பெயர்: மதிப்பு என எழுதவும்
 #. message or event log entry in the main window; window title in the Link grabber window; group box title in the Options window
 #. Options → Archives: group box title
 #, machine
@@ -2893,6 +3116,10 @@
 #. in Link grabber, where the addresses came from: a page in the browser
 #, machine
 	Links from the browser	உலாவியிலிருந்து இணைப்புகள்
+#. text in a dialog box
+#. tooltip of Download File Info's Preview button for a ZIP (#1775): it lists the files inside, to download only some of them
+#, machine
+	List the files inside the ZIP and pick those to download	ZIP-இன் உள்ளே உள்ள கோப்புகளைப் பட்டியலிட்டு, பதிவிறக்க வேண்டியவற்றைத் தேர்ந்தெடுக்கவும்
 #. text in playlistdlg.rs
 #. button in Download video: go on listing a playlist from where it stopped
 #, machine
@@ -2970,10 +3197,20 @@
 #. the trailing ... means it is still going on: keep it
 #, machine
 	Looking for your default browser...	உங்கள் இயல்புநிலை உலாவியைத் தேடுகிறது...
+#. text in a dialog box
+#. tooltip of Download File Info's greyed Preview button while MDM asks the server whether it can look inside the ZIP (#1775)
+#. the trailing ... means it is still going on: keep it
+#, machine
+	Looking inside the ZIP...	ZIP-இன் உள்ளே பார்க்கிறது...
 #. text in the Download video window
 #. the trailing ... means it is still going on: keep it
 #, machine
 	Looking the page up...	பக்கத்தைத் தேடுகிறது...
+#. text in softgl.rs
+#. the software renderer's window: while MDM reads its signed list of the software renderers it may download (Mesa's llvmpipe: it draws MDM's windows where there is no graphics card)
+#. the trailing ... means it is still going on: keep it
+#, machine
+	Looking up Mesa's software renderer...	மேசாவின் மென்பொருள் ரெண்டரரைத் தேடுகிறது...
 #. text in preview.rs
 #. the preview pane: still looking whether the file is there
 #. the trailing ... means it is still going on: keep it
@@ -3142,10 +3379,55 @@
 #. Video helpers: MDM can't download Node.js on this system (an unusual processor); Node.js and Deno are program names; "Use another program" is the button below
 #, machine
 	MDM has no copy for this system: install Node.js or Deno, or use another program	இந்த அமைப்புக்கான நகல் MDM இல் இல்லை: Node.js அல்லது Deno ஐ நிறுவவும், அல்லது வேறு நிரலைப் பயன்படுத்தவும்
+#. text in softgl.rs
+#, machine
+	MDM has no data folder	MDM க்கு தரவு கோப்புறை இல்லை
 #. text in remote.rs
 #. remote control page (on a phone): no pairing code is shown in MDM; "Pair a device" is MDM's button
 #, machine
 	MDM shows no code now. Click Pair a device there first.	MDM இப்போது குறியீடு எதையும் காட்டவில்லை. முதலில் அங்குள்ள சாதனத்தை இணை என்பதைக் கிளிக் செய்யவும்.
+#. text in errors.rs
+#. error installing ffmpeg: the list of builds MDM accepts couldn't be read; {detail} = the technical detail, in English
+#, machine
+	MDM's list of checked ffmpeg builds can't be read ({detail})	MDM இன் சரிபார்க்கப்பட்ட ffmpeg உருவாக்கங்களின் பட்டியலைப் படிக்க முடியவில்லை ({detail})
+#. text in errors.rs
+#. error installing ffmpeg: MDM installs only builds named in a list it publishes, signed with its key, and that list couldn't be downloaded; {error} = why
+#. {error} = an error message (keep the braces as they are)
+#, machine
+	MDM's list of checked ffmpeg builds could not be downloaded: {error}	MDM இன் சரிபார்க்கப்பட்ட ffmpeg உருவாக்கங்களின் பட்டியலைப் பதிவிறக்க முடியவில்லை: {error}
+#. text in errors.rs
+#. error installing ffmpeg: the list of builds MDM accepts has none for this computer's system and processor
+#, machine
+	MDM's list of checked ffmpeg builds has none for this computer	MDM இன் சரிபார்க்கப்பட்ட ffmpeg உருவாக்கங்களின் பட்டியலில் இந்தக் கணினிக்கு ஏற்ற உருவாக்கம் எதுவும் இல்லை.
+#. text in errors.rs
+#. error installing ffmpeg: the list of builds MDM accepts is older than one this copy of MDM already used (it never goes back to an older list)
+#, machine
+	MDM's list of checked ffmpeg builds is older than one already used, so ffmpeg wasn't installed	MDM இன் சரிபார்க்கப்பட்ட ffmpeg உருவாக்கங்களின் பட்டியல் ஏற்கனவே பயன்படுத்திய பட்டியலைவிடப் பழையது, எனவே ffmpeg நிறுவப்படவில்லை.
+#. text in errors.rs
+#. error installing ffmpeg: the list of builds MDM accepts doesn't carry MDM's own signature
+#, machine
+	MDM's list of checked ffmpeg builds isn't signed by MDM's key, so ffmpeg wasn't installed	MDM இன் சரிபார்க்கப்பட்ட ffmpeg உருவாக்கங்களின் பட்டியலில் MDM இன் சொந்த கையொப்பம் இல்லை, எனவே ffmpeg நிறுவப்படவில்லை
+#. text in errors.rs
+#. error installing Mesa's software renderer: the list of builds MDM accepts couldn't be read; {detail} = the technical detail, in English
+#, machine
+	MDM's list of checked software renderers can't be read ({detail})	MDM இன் சரிபார்க்கப்பட்ட மென்பொருள் ரெண்டரர்களின் பட்டியலைப் படிக்க முடியவில்லை ({detail})
+#. text in errors.rs
+#. error installing Mesa's software renderer (it draws MDM's windows where there is no graphics card): MDM installs only builds named in a list it publishes, signed with its key, and that list couldn't be downloaded; {error} = why
+#. {error} = an error message (keep the braces as they are)
+#, machine
+	MDM's list of checked software renderers could not be downloaded: {error}	MDM இன் சரிபார்க்கப்பட்ட மென்பொருள் ரெண்டரர்களின் பட்டியலைப் பதிவிறக்க முடியவில்லை: {error}
+#. text in errors.rs
+#. error installing Mesa's software renderer: the list of builds MDM accepts has none for this computer's system and processor
+#, machine
+	MDM's list of checked software renderers has none for this computer	MDM இன் சரிபார்க்கப்பட்ட மென்பொருள் ரெண்டரர்களின் பட்டியலில் இந்தக் கணினிக்கான ரெண்டரர் எதுவும் இல்லை
+#. text in errors.rs
+#. error installing Mesa's software renderer: the list of builds MDM accepts is older than one this copy of MDM already used (it never goes back to an older list)
+#, machine
+	MDM's list of checked software renderers is older than one already used, so nothing was installed	MDM இன் சரிபார்க்கப்பட்ட மென்பொருள் ரெண்டரர்களின் பட்டியல் ஏற்கனவே பயன்படுத்தப்பட்டதை விட பழையது, எனவே எதுவும் நிறுவப்படவில்லை
+#. text in errors.rs
+#. error installing Mesa's software renderer: the list of builds MDM accepts doesn't carry MDM's own signature
+#, machine
+	MDM's list of checked software renderers isn't signed by MDM's key, so nothing was installed	MDM இன் சரிபார்க்கப்பட்ட மென்பொருள் ரெண்டரர்களின் பட்டியலில் MDM இன் சொந்த கையொப்பம் இல்லை, எனவே எதுவும் நிறுவப்படவில்லை
 #. text in whereis.rs
 #. how far a download's server is, by its round trip (60 to 150 ms)
 #, machine
@@ -3163,6 +3445,14 @@
 #. a video's status while its picture and sound are joined into one file (ffmpeg); {percent} how far, e.g. "45%"
 #, machine
 	Merging... ({percent})	இணைக்கிறது... ({percent})
+#. text in softgl.rs
+#. the software renderer's window: the download or its check failed; {reason} = why, a sentence's part
+#, machine
+	Mesa's software renderer couldn't be installed: {reason}	மேசாவின் மென்பொருள் ரெண்டரரை நிறுவ முடியவில்லை: {reason}
+#. text in softgl.rs
+#. the software renderer's window, once Mesa's llvmpipe is downloaded and checked
+#, machine
+	Mesa's software renderer is installed. MDM draws with it from its next start.	மேசாவின் மென்பொருள் ரெண்டரர் நிறுவப்பட்டது. MDM அடுத்த முறை தொடங்கும்போது அதைப் பயன்படுத்தி வரையும்.
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -3179,6 +3469,9 @@
 #. checkbox: the Minimize button hides MDM's windows to the notification area (system tray) instead of the taskbar
 #, machine
 	Minimize to the notification area	அறிவிப்புப் பகுதிக்குச் சுருக்கு
+#. text in the Options window
+#, machine
+	Minimized, the window waits on the taskbar and doesn't take the focus.	சிறிதாக்கப்பட்ட நிலையில், சாளரம் பணிப்பட்டியில் காத்திருக்கும்; கவனத்தைப் பெறாது.
 #. text in rssdlg.rs; text in the Add torrent window
 #. RSS feeds window: the unit after the minutes box
 #. Torrent settings: the unit after the minutes box
@@ -3218,6 +3511,10 @@
 #. {queue} = a queue name such as "Main queue" (keep the braces as they are)
 #, machine
 	Mister Download Manager is running the queue "{queue}"	Mister Download Manager "{queue}" வரிசையை இயக்குகிறது
+#. text in setup.rs
+#. the first start's setup window, under "Choose a language"
+#, machine
+	Mister Download Manager shows every window in it. View → Language changes it later.	Mister Download Manager இல் உள்ள ஒவ்வொரு சாளரமும் அந்த மொழியில் காட்டப்படும். பின்னர் காட்சி → மொழி வழியாக இதை மாற்றலாம்.
 #. text in crashui.rs
 #. crash report window heading: MDM's window doesn't answer (frozen)
 #, machine
@@ -3246,6 +3543,10 @@
 #. Monday, as short as a calendar's column head (two letters in English)
 #, machine
 	Mo	தி
+#. text in a download's progress window
+#. Zip preview's column: when the file was last changed, as the ZIP says
+#, machine
+	Modified	மாற்றியமைக்கப்பட்டது
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -3299,7 +3600,8 @@
 #. what a keyboard shortcut does in the Help menu's windows (About, updates, shortcuts, Tell a friend)
 #, machine
 	Move between the toolbar, the categories and the download list	கருவிப்பட்டி, வகைகள் மற்றும் பதிவிறக்கப் பட்டியலுக்கு இடையே நகர்த்தவும்
-#. text in the Scheduler window
+#. text in a dialog box; text in the Scheduler window
+#. button in the Columns dialog: move the selected column one place towards the end of the list
 #, machine
 	Move down	கீழே நகர்த்து
 #. text in a dialog box
@@ -3315,7 +3617,9 @@
 #. message or event log entry in the main window
 #, machine
 	Move to queue	வரிசைக்கு நகர்த்தவும்
-#. text in the Scheduler window
+#. text in a dialog box; text in the Scheduler window
+#. button in the Columns dialog: move the selected column one place towards the start of the list
+#. tooltip of an icon button in the Scheduler's list of files
 #, machine
 	Move up	மேலே நகர்த்தவும்
 #. what a keyboard shortcut does in the Help menu's windows (About, updates, shortcuts, Tell a friend)
@@ -3408,6 +3712,10 @@
 #. Link grabber, a link's status: the server wants a login (401, 403)
 #, machine
 	Needs a login	உள்நுழைவு தேவை
+#. text in the Link grabber window
+#. Link grabber, a link's status: a Google Drive folder that isn't shared with everyone needs the browser's Google sign-in. The sentence is the cell's hover tip
+#, machine
+	Needs a sign-in	உள்நுழைவு தேவை
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -3422,6 +3730,10 @@
 #. text in errors.rs
 #, machine
 	network error	நெட்வொர்க் பிழை
+#. text in the Add torrent window
+#. Own trackers: under the box
+#, machine
+	Never added to private torrents. Existing torrents stay as they are.	தனிப்பட்ட டோரண்டுகளில் ஒருபோதும் சேர்க்கப்படாது. ஏற்கனவே உள்ள டோரண்டுகள் அப்படியே இருக்கும்.
 #. text in the Options window
 #, machine
 	Never show it on these sites:	இந்தத் தளங்களில் ஒருபோதும் காட்ட வேண்டாம்:
@@ -3443,6 +3755,10 @@
 #, machine
 	New code	புதிய குறியீடு
 #. text in the Options window
+#. tooltip of Options → Save to → "Save every download in "General" category's folder"
+#, machine
+	New downloads of every category go to this one folder; their categories still sort the list. A download's folder can still be changed in the window that starts it, and the downloads already in the list stay where they are.	ஒவ்வொரு வகையின் புதிய பதிவிறக்கங்களும் இந்த ஒரு கோப்புறைக்குச் செல்லும்; அவற்றின் வகைகள் பட்டியலை வரிசைப்படுத்தும். பதிவிறக்கத்தின் கோப்புறையை அதைத் தொடங்கும் சாளரத்தில் மாற்றலாம், மேலும் பட்டியலில் உள்ள பதிவிறக்கங்கள் அவை இருக்கும் இடத்திலேயே இருக்கும்.
+#. text in the Options window
 #, machine
 	New exception	புதிய விதிவிலக்கு
 #. text in the Options window
@@ -3453,10 +3769,18 @@
 #. RSS feeds window, Download rules: make a new rule
 #, machine
 	New rule	புதிய விதி
+#. text in the Options window
+#. window title: adding a site rule
+#, machine
+	New site rule	புதிய தள விதி
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
 	New Zealand	நியூசிலாந்து
+#. text in setup.rs
+#. button of the first start's setup window: the next step
+#, machine
+	Next	அடுத்து
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -3476,6 +3800,10 @@
 #. button in a dialog box; text in a download's progress window
 #, machine
 	No	இல்லை
+#. text in the Options window
+#. Options → Accounts: the title in the empty list of debrid service accounts
+#, machine
+	No accounts yet	இதுவரை கணக்குகள் இல்லை
 #. text in a dialog box
 #, machine
 	No addresses yet	இதுவரை முகவரிகள் இல்லை
@@ -3483,6 +3811,10 @@
 #. Options → Proxy / Socks: Test got no answer in time
 #, machine
 	No answer within 20 seconds.	20 வினாடிகளுக்குள் பதில் இல்லை.
+#. text in rssdlg.rs
+#. RSS feeds window: the title in the empty list of articles of a feed that has none
+#, machine
+	No articles	கட்டுரைகள் இல்லை
 #. text in extension.rs
 #. a check of Test browser integration (Linux, macOS): MDM found no browser it can connect to (one installed as a Flatpak isn't found)
 #, machine
@@ -3530,12 +3862,29 @@
 #. title in the empty download list when there are no downloads at all
 #, machine
 	No downloads yet	இன்னும் பதிவிறக்கங்கள் இல்லை
+#. text in rssdlg.rs
+#. RSS feeds window: the title in the empty list of articles, no feed chosen
+#, machine
+	No feed chosen	ஊட்டம் எதுவும் தேர்ந்தெடுக்கப்படவில்லை
+#. text in rssdlg.rs
+#. RSS feeds window: the title in the empty list of feeds
+#, machine
+	No feeds yet	இதுவரை ஊட்டங்கள் இல்லை
+#. text in the Scheduler window
+#. Scheduler → Files in the queue: the title in the empty list
+#, machine
+	No files in this queue	இந்த வரிசையில் கோப்புகள் இல்லை
 #. text in a dialog box
 #, machine
 	No folders yet	இதுவரை கோப்புறைகள் இல்லை
 #. text in a dialog box
 #, machine
 	No goes back, to choose another folder.	வேறொரு கோப்புறையைத் தேர்ந்தெடுக்க, “வேண்டாம்” என்பதைத் தட்டவும்.
+#. text in softgl.rs
+#. the software renderer's window, offered once at a start where Windows' own software renderer (WARP, keep the name) draws MDM because no graphics card has a driver for it; llvmpipe (keep the name) is Mesa's software renderer; {size} = its download's size (e.g. 66.3 MB)
+#. {size} = a file size such as "4.2 MB" (keep the braces as they are)
+#, machine
+	No graphics card here has a driver MDM can draw with, so Windows' software renderer (WARP) draws its windows and keeps the processor busy. Mesa's software renderer (llvmpipe) draws them with far less. Download it once ({size}, from Mesa's builds on GitHub)? MDM draws with it from its next start.	இங்குள்ள எந்த கிராபிக்ஸ் கார்டிலும் MDM வரையக்கூடிய இயக்கி இல்லை, எனவே Windows இன் மென்பொருள் ரெண்டரர் (WARP) அதன் சாளரங்களை வரைகிறது, மேலும் செயலியை அதிகம் பயன்படுத்துகிறது. மேசாவின் மென்பொருள் ரெண்டரர் (llvmpipe) அவற்றை மிகக் குறைந்த செயலி வளத்துடன் வரைகிறது. அதை ஒருமுறை பதிவிறக்க வேண்டுமா ({size}, GitHub இல் உள்ள மேசாவின் உருவாக்கங்களிலிருந்து)? MDM அடுத்த முறை தொடங்கும்போது அதைப் பயன்படுத்தி வரையும்.
 #. tooltip (why a control is greyed) in langpick.rs
 #. tooltip of the greyed OK button in the language picker
 #, machine
@@ -3543,6 +3892,10 @@
 #. text in langpick.rs
 #, machine
 	No language matches.	எந்த மொழியும் பொருந்தவில்லை.
+#. text in the Link grabber window
+#. Link grabber: the title in its empty list
+#, machine
+	No links yet	இதுவரை இணைப்புகள் இல்லை
 #. text in the Options window
 #. Options → Remote → Status: on, but the computer has no local network address now
 #, machine
@@ -3566,13 +3919,25 @@
 #. a magnet link's lookup, after 30 seconds without a peer
 #, machine
 	No peers yet. Few people may share this torrent, or a firewall, a VPN or the network may be blocking BitTorrent.	பியர்கள் இன்னும் இல்லை. சிலரே இந்த டொரண்ட்டைப் பகிர்ந்திருக்கலாம், அல்லது ஃபயர்வால், VPN அல்லது நெட்வொர்க் BitTorrent-ஐத் தடுக்கலாம்.
+#. text in requestedit.rs
+#. a download's Connection settings → Proxy: straight to the server, no proxy
+#, machine
+	No proxy	ப்ராக்ஸி இல்லை
 #. text in the Options window
 #, machine
 	No proxy/socks	ப்ராக்ஸி/SOCKS இல்லை
 #. text in the Options window
+#. Site rules window: the title in the empty list of rules
+#, machine
+	No site rules yet	இதுவரை தள விதிகள் இல்லை
+#. text in the Options window
 #. Options → Accounts: no system keyring/keychain answered (none runs, e.g. a desktop without one), so the sign-ins stay in MDM's settings folder, which only the user's account may read
 #, machine
 	No system keyring answered, so sign-ins and passwords are kept in MDM's settings, which only you can read.	கணினி கீரிங் பதிலளிக்கவில்லை, எனவே உள்நுழைவுகளும் கடவுச்சொற்களும் MDM அமைப்புகளில் வைக்கப்பட்டுள்ளன; அவற்றை நீங்கள் மட்டுமே படிக்க முடியும்.
+#. text in the Add torrent window
+#. Add torrent: the title in the empty list of files, before a torrent is read
+#, machine
+	No torrent yet	இதுவரை டோரண்ட் இல்லை
 #. message or event log entry in the main window
 #. event log entry: Add trackers changed nothing, the torrent had them all
 #, machine
@@ -3649,6 +4014,10 @@
 #. RSS feeds window: the selected feed hasn't been fetched yet
 #, machine
 	Not fetched yet	இன்னும் பெறப்படவில்லை
+#. text in the Link grabber window
+#. Link grabber, a link's status: a Hugging Face repository or folder, or a GitHub release or tag, that isn't there. The sentence is the cell's hover tip
+#, machine
+	Not found	காணப்படவில்லை
 #. value in a column's filter list in the download list
 #, machine
 	Not in a queue	வரிசையில் இல்லை
@@ -3663,7 +4032,7 @@
 #. Link grabber, a link's status: a web page sent it (Click'n'Load), so it isn't looked up (name, size, online) before it is added
 #, machine
 	Not looked up	சரிபார்க்கப்படவில்லை
-#. text in cnl.rs; button in helpers.rs
+#. text in cnl.rs
 #. button in the Click'n'Load window: refuse these links, ask again next time
 #, machine
 	Not now	இப்போது வேண்டாம்
@@ -3687,8 +4056,16 @@
 #, machine
 	Not tested: it is larger than {limit} (Options → Archives). Right-click → Test archive tests it	சோதிக்கப்படவில்லை: இது {limit} ஐ விட பெரியது (விருப்பங்கள் → காப்பகங்கள்). வலது கிளிக் → காப்பகத்தைச் சோதி என்பதைத் தட்டவும்
 #. text in the Options window
+#. Allowed certificates table: short reason label
+#, machine
+	Not trusted	நம்பகமற்றது
+#. text in the Options window
 #, machine
 	Not used: file parts are written next to the file	பயன்படுத்தப்படவில்லை: கோப்பு பாகங்கள் கோப்புக்கு அடுத்ததாக எழுதப்படுகின்றன
+#. text in the Options window
+#. Allowed certificates table: short reason label
+#, machine
+	Not yet valid	இன்னும் செல்லுபடியாகவில்லை
 #. text in a dialog box
 #. \\n starts a new line: break lines where they fit the translation
 #, machine
@@ -3705,6 +4082,10 @@
 #. text in the Options window
 #, machine
 	Number	எண்
+#. text in requestedit.rs
+#. Site rule / a download's Connection settings: check box before the number box; unticked, the number set in Options → Connection applies
+#, machine
+	Number of connections:	இணைப்புகளின் எண்ணிக்கை:
 #. checkbox in the Scheduler window
 #, machine
 	Number of retries for each file if downloading failed :	பதிவிறக்கம் தோல்வியுற்றால் ஒவ்வொரு கோப்பிற்கும் மீண்டும் முயற்சிக்கும் எண்ணிக்கை:
@@ -3740,7 +4121,7 @@
 #. Link grabber, a link's status: the server hasn't the file; {status} is the HTTP code (404)
 #, machine
 	Offline ({status})	இணைப்பில் இல்லை ({status})
-#. button in the Batch download window; button in categories.rs; text in the Checksum window; button in a dialog box; text in extracting archives (a download's log, the Archive password window); text in the Help menu's windows (About, updates, shortcuts, Tell a friend); button in the Help menu's windows (About, updates, shortcuts, Tell a friend); button in langpick.rs; button in the Options window; button in a download's Properties window; button in the Scheduler window; button in the Add torrent window
+#. button in the Batch download window; button in categories.rs; text in the Checksum window; button in a dialog box; text in extracting archives (a download's log, the Archive password window); text in the Help menu's windows (About, updates, shortcuts, Tell a friend); button in the Help menu's windows (About, updates, shortcuts, Tell a friend); button in langpick.rs; button in the Options window; button in a download's Properties window; button in the Scheduler window; button in the Add torrent window; text in zippreview.rs
 #, machine
 	OK	சரி
 #. text in countries.rs
@@ -3794,13 +4175,10 @@
 #. Link grabber, a link's status: the server has the file
 #, machine
 	Online	ஆன்லைனில்
-#. text in a download's Properties window
-#. tooltip of the greyed Move button in File Properties
+#. text in the Options window
+#. Options → Archives → Link grabber: the hover tip of the types box in "Folders: {depth} levels deep, types: {types}": only a folder's files of these types go into Link grabber; written as the File types page writes them
 #, machine
-	Only a finished download, or one not started yet, can be moved	முடிந்த பதிவிறக்கம் அல்லது இன்னும் தொடங்கப்படாத பதிவிறக்கம் மட்டுமே நகர்த்த முடியும்
-#. message or event log entry in the main window
-#, machine
-	Only a finished download, or one not started yet, can be moved. Stop it and finish it first.	முடிந்த பதிவிறக்கம் அல்லது இன்னும் தொடங்கப்படாத பதிவிறக்கம் மட்டுமே நகர்த்த முடியும். முதலில் அதை நிறுத்தி முடிக்கவும்.
+	Only a folder's files of these types, written as on the File types page (ISO ZIP R0*). Empty: every type.	கோப்பு வகைகள் பக்கத்தில் எழுதப்பட்ட இந்த வகைகளின் கோப்புறையின் கோப்புகள் மட்டுமே (ISO ZIP R0*). காலியாக இருந்தால்: ஒவ்வொரு வகையும்.
 #. text in the Download video window
 #. checkbox in Download video: download only a part of the video or sound; the From and To boxes follow it
 #, machine
@@ -3809,6 +4187,10 @@
 #. the Scheduler, under "Wake the computer to run this queue" (Linux): the computer's wake alarm can be set by an administrator only
 #, machine
 	Only an administrator can allow this	நிர்வாகி மட்டுமே இதை அனுமதிக்க முடியும்
+#. text in the Download video window
+#. why the thumbnail-as-cover checkbox is greyed in Download video: the choice is a video, which is saved as it is
+#, machine
+	Only an audio file gets a cover: a video is saved as it is	ஆடியோ கோப்பிற்கு மட்டுமே அட்டைப்படம் கிடைக்கும்: வீடியோ அப்படியே சேமிக்கப்படும்
 #. tooltip (why a control is greyed) in the Download video window
 #. why "Put them into the video" is greyed: the chosen file type can't hold subtitles
 #, machine
@@ -3829,6 +4211,10 @@
 #. checkbox in a dialog box
 #, machine
 	Only while I'm using the computer	நான் கணினியைப் பயன்படுத்தும்போது மட்டும்
+#. message or event log entry in the main window
+#. event log entry: the download is files picked inside a ZIP in Zip preview (#1775); {files} how many ("3 files")
+#, machine
+	Only {files} picked inside the ZIP	ZIP-இன் உள்ளே {files} மட்டுமே தேர்ந்தெடுக்கப்பட்டன
 #. button in a dialog box; text in a dialog box; button in a download's Properties window; button in torrentfiles.rs
 #. verb: opens the downloaded file
 #. title of the message when a downloaded file can't be opened
@@ -3905,10 +4291,26 @@
 #. Options → Add an account: label before the field for the service's API token (the other way to sign in)
 #, machine
 	Or paste your API token:	அல்லது உங்கள் API டோக்கனை ஒட்டவும்:
+#. text in the Options window
+#, machine
+	Other	மற்றவை
+#. text in the Add torrent window
+#. Own trackers window title
+#, machine
+	Own trackers	சொந்த டிராக்கர்கள்
+#. button in the Add torrent window
+#. Torrent settings: button opening the Own trackers window
+#. the trailing ... means it opens a window: keep it
+#, machine
+	Own trackers...	சொந்த டிராக்கர்கள்...
 #. text in the Link grabber window
 #. Link grabber: the box that edits the selected package
 #, machine
 	Package	தொகுப்பு
+#. text in a download's progress window
+#. Zip preview's column: the file's size as packed (compressed) inside the ZIP
+#, machine
+	Packed	பேக் செய்யப்பட்டது
 #. text in gallerydlg.rs; text in the Download video window
 #, machine
 	Page address	பக்க முகவரி
@@ -3968,12 +4370,14 @@
 #. text in the Batch download window; text in a dialog box; label in the Options window; text in the Options window; text in a download's Properties window
 #, machine
 	Password	கடவுச்சொல்
-#. text in the Link grabber window; text in the Options window
+#. text in the Link grabber window; text in the Options window; text in requestedit.rs
 #. Link grabber: the package's archives' password (a label before its box)
 #. Options → Add an account: label before the field for the password at the debrid service
+#. Site rule: label before the proxy's password, beside its user name
 #, machine
 	Password:	கடவுச்சொல்:
 #. text in the Add torrent window
+#. "Look up" is the button that reads the torrent: use its translation
 #, machine
 	Paste a magnet link or choose a .torrent file, then Look up.	ஒரு மேக்னட் இணைப்பை ஒட்டவும் அல்லது ஒரு .torrent கோப்பைத் தேர்ந்தெடுத்து, பின்னர் தேடவும்.
 #. text in the Link grabber window
@@ -3997,10 +4401,14 @@
 #. remote control page (on a phone): button: pause a download
 #, machine
 	Pause	இடைநிறுத்தவும்
-#. text in a download's Properties window
+#. text in the download list (sizes, speeds, status)
 #. tooltip of the greyed Move button in File Properties
 #, machine
 	Pause the download first	முதலில் பதிவிறக்கத்தை இடைநிறுத்தவும்
+#. tooltip (why a control is greyed) in a download's Properties window
+#. tooltip of File Properties' greyed Connection... button while the download runs
+#, machine
+	Pause the download to change how it connects	பதிவிறக்கம் எவ்வாறு இணைகிறது என்பதை மாற்ற பதிவிறக்கத்தை இடைநிறுத்தவும்
 #. text in a download's progress window
 #. a download's status (state it is in, not a command): stopped for now
 #, machine
@@ -4077,8 +4485,8 @@
 #. the trailing ... means it is still going on: keep it
 #, machine
 	Press keys...	விசைகளை அழுத்தவும்...
-#. button in a dialog box
-#. verb: open the part already downloaded
+#. button in a dialog box; text in a dialog box
+#. verb: Download File Info's button; for a ZIP, it lists the files inside it to pick those to download (#1775)
 #, machine
 	Preview	முன்னோட்டம்
 #. text in a dialog box
@@ -4107,6 +4515,10 @@
 #. text in a download's progress window
 #, machine
 	Property	பண்பு
+#. text in the Options window
+#. Site rules: column title: the rule's proxy (empty: the one in Options → Proxy / Socks; "No proxy"; or its address)
+#, machine
+	Proxy	ப்ராக்ஸி
 #. text in errors.rs; text in the Options window
 #. tab title
 #, machine
@@ -4121,6 +4533,14 @@
 #. label in the Options window
 #, machine
 	Proxy server address	ப்ராக்ஸி சேவையக முகவரி
+#. text in requestedit.rs
+#. Site rule: label before the proxy's user name (its login), under the proxy's address
+#, machine
+	Proxy user:	ப்ராக்ஸி பயனர்:
+#. text in requestedit.rs
+#. Site rule / a download's Connection settings: label before the proxy choice
+#, machine
+	Proxy:	ப்ராக்ஸி:
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -4129,6 +4549,10 @@
 #. why Batch download's OK is greyed
 #, machine
 	Put a * in the address where the numbers or letters go	எண்கள் அல்லது எழுத்துகள் செல்லும் முகவரியில் * ஐ வைக்கவும்
+#. text in the Download video window
+#. checkbox in Download video: the picture the site shows for the video (its thumbnail) goes into an audio-only download (MP3, M4A, Opus, FLAC) as its cover, which music players show
+#, machine
+	Put the video's thumbnail in the audio file as its cover	வீடியோவின் சிறுபடத்தை ஆடியோ கோப்பில் அதன் அட்டைப்படமாக வைக்கவும்
 #. checkbox in the Download video window
 #. checkbox in Download video: subtitles go inside the video file instead of a separate .srt file beside it
 #, machine
@@ -4181,6 +4605,11 @@
 #. the trailing ... means it is still going on: keep it
 #, machine
 	Reading the torrent...	டாரன்ட்டைப் படிக்கிறது...
+#. text in zippreview.rs
+#. Zip preview, while the ZIP's list of files is being read from its server
+#. the trailing ... means it is still going on: keep it
+#, machine
+	Reading the ZIP's list of files...	ZIP-இன் கோப்புப் பட்டியலைப் படிக்கிறது...
 #. message or event log entry in the main window
 #. the status strip while Tasks → Import reads a file; {file} is its name
 #. the trailing ... means it is still going on: keep it
@@ -4189,15 +4618,15 @@
 #. text in helpers.rs
 #, machine
 	Reads a page and lists every quality the site offers, up to 4K, from YouTube, Vimeo and over a thousand other sites.	ஒரு பக்கத்தைப் படித்து, YouTube, Vimeo மற்றும் ஆயிரக்கணக்கான பிற தளங்களிலிருந்து 4K வரை தளம் வழங்கும் ஒவ்வொரு தரத்தையும் பட்டியலிடுகிறது.
-#. text in helpers.rs
-#. the helpers are downloaded, checked and ready; {list} = names and versions, e.g. "yt-dlp 2026.10.26, ffmpeg 9.0"
-#, machine
-	Ready: {list}	தயார்: {list}
 #. message or event log entry in the main window
 #. event log entry: Reannounce failed, with the reason
 #. {error} = an error message (keep the braces as they are)
 #, machine
 	Reannounce failed: {error}	மீண்டும் அறிவித்தல் தோல்வியடைந்தது: {error}
+#. text in the Options window
+#. column title: certificate refusal reason allowed
+#, machine
+	Reason	காரணம்
 #. text in a download's progress window
 #. column title: how much came from the peer
 #, machine
@@ -4293,6 +4722,14 @@
 #. group box title: what the * in the address is replaced with (numbers or letters)
 #, machine
 	Replace asterisk to	நட்சத்திரத்தை இதற்கு மாற்றவும்
+#. text in requestedit.rs
+#. Site rule / a download's Connection settings: label above the box of request headers, one a line ("X-Token: abc")
+#, machine
+	Request headers, one a line (Name: value):	கோரிக்கை தலைப்புகள், ஒரு வரிக்கு ஒன்று (பெயர்: மதிப்பு):
+#. text in a dialog box
+#. button in the Columns dialog: put the columns back as they first were (order, widths, all shown)
+#, machine
+	Reset	மீட்டமை
 #. text in crashui.rs
 #. crash report window button: start MDM again
 #, machine
@@ -4410,6 +4847,11 @@
 #. text in a dialog box
 #, machine
 	Save As	இவ்வாறு சேமிக்கவும்
+#. text in the Options window
+#. Options → Save to, a check box: new downloads of every category go to General's folder; {category} is General's name
+#. {category} = a category name such as "Music" (keep the braces as they are)
+#, machine
+	Save every download in "{category}" category's folder	ஒவ்வொரு பதிவிறக்கத்தையும் “{category}” வகையின் கோப்புறையில் சேமிக்கவும்
 #. text in gallerydlg.rs; text in the Options window; text in the Add torrent window; text in the Download video window
 #. tab title: where downloads are saved
 #, machine
@@ -4418,7 +4860,7 @@
 #. the trailing ... means it is still going on: keep it
 #, machine
 	Save To...	சேமிக்க வேண்டிய இடம்...
-#. text in a download's progress window; text in a download's Properties window
+#. text in preview.rs; text in a download's progress window; text in a download's Properties window
 #, machine
 	Save To:	சேமிக்க வேண்டிய இடம்:
 #. text in the Batch download window; text in the Link grabber window; text in rssdlg.rs
@@ -4456,11 +4898,15 @@
 #. text in the Batch download window
 #, machine
 	Second file:	இரண்டாவது கோப்பு:
+#. text in a dialog box
+#. window title when a server's HTTPS certificate is refused
+#, machine
+	Security Alert	பாதுகாப்பு எச்சரிக்கை
 #. text in preview.rs
 #. the preview pane when no download is selected, under its title
 #, machine
 	Select a download to see its picture and details here.	அதன் படம் மற்றும் விவரங்களை இங்கே காண ஒரு பதிவிறக்கத்தைத் தேர்ந்தெடுக்கவும்.
-#. button in playlistdlg.rs; button in the Add torrent window; text in torrentfiles.rs
+#. button in playlistdlg.rs; button in the Add torrent window; text in torrentfiles.rs; text in zippreview.rs
 #. button in Download video for a playlist: tick every video
 #, machine
 	Select all	அனைத்தையும் தேர்ந்தெடுக்கவும்
@@ -4637,7 +5083,7 @@
 #. checkbox in the Options window; checkbox in a download's progress window
 #, machine
 	Show download complete dialog	பதிவிறக்கம் முடிந்த உரையாடலைக் காட்டு
-#. checkbox in the Options window
+#. text in the Options window
 #, machine
 	Show download progress dialog when a download starts	பதிவிறக்கம் தொடங்கும் போது பதிவிறக்க முன்னேற்ற உரையாடலைக் காட்டு
 #. text in the Options window
@@ -4652,6 +5098,12 @@
 #. button in the browser extension's window: open the tutorial that adds the extension
 #, machine
 	Show me how	எப்படின்னு காட்டு
+#. option (radio button) in the Options window
+#, machine
+	Show minimized	சிறிதாக்கப்பட்ட நிலையில் காட்டு
+#. option (radio button) in the Options window
+#, machine
+	Show normally	இயல்பான நிலையில் காட்டு
 #. what a keyboard shortcut does in the Help menu's windows (About, updates, shortcuts, Tell a friend)
 #, machine
 	Show or hide the preview pane	முன்னோட்டப் பலகத்தைக் காட்டு அல்லது மறை
@@ -4686,6 +5138,10 @@
 #. button: sign in to the debrid service in the browser, by typing a code there
 #, machine
 	Sign in in the browser	உலாவியில் உள்நுழைக
+#. text in the Options window
+#. Options → Accounts (Android): where the debrid accounts' sign-ins and the other passwords are kept (encrypted with a key held by Android's keystore)
+#, machine
+	Sign-ins and passwords are kept encrypted with a key in Android's keystore.	Android இன் கீஸ்டோரில் உள்ள ஒரு விசையுடன் உள்நுழைவுகள் மற்றும் கடவுச்சொற்கள் குறியாக்கம் செய்யப்படுகின்றன.
 #. text in the Options window
 #. Options → Accounts: where the debrid accounts' sign-ins and the other passwords are kept (the macOS login keychain)
 #, machine
@@ -4738,9 +5194,24 @@
 #. a country's name (where a download's server is)
 #, machine
 	Sint Maarten	சின்ட் மார்டன்
+#. text in the Options window
+#. Site rules: column title: the site pattern
+#. column title: site name and port
+#, machine
+	Site	தளம்
 #. checkbox in the Find window
 #, machine
 	Site name/Download link/Parent web page/Referer	தளப் பெயர்/பதிவிறக்க இணைப்பு/பெற்றோர் வலைப்பக்கம்/பரிந்துரையாளர்
+#. window title in the Options window; text in the Options window
+#. window title: per-site settings (User-Agent, headers, connections, the browser-like connection) by site pattern
+#. Site rules window: the list's name for screen readers
+#, machine
+	Site rules	தள விதிகள்
+#. text in the Options window
+#. Options → Connection: button: opens the per-site settings (User-Agent, headers, connections)
+#. the trailing ... means it is still going on: keep it
+#, machine
+	Site rules...	தள விதிகள்...
 #. text in the Options window
 #. column title: the site (and path) a login is for
 #, machine
@@ -4748,6 +5219,15 @@
 #. text in the Options window
 #, machine
 	Site/path:	தளம்/பாதை:
+#. text in the Options window
+#. Site rule: label before the site pattern box (example.com, *.example.com)
+#, machine
+	Site:	தளம்:
+#. text in a dialog box
+#. Certificate warning: the site whose certificate was refused; {site} = host or host:port
+#. {site} = a web site's name such as "example.com" (keep the braces as they are)
+#, machine
+	Site: {site}	தளம்: {site}
 #. text in the Options window
 #. tab title: user names and passwords for sites
 #, machine
@@ -4758,6 +5238,14 @@
 #. text in helpers.rs
 #, machine
 	Sites send their best quality as separate video and audio. ffmpeg puts them together into one file that plays anywhere.	தளங்கள் அவற்றின் சிறந்த தரத்தை தனித்தனி வீடியோ மற்றும் ஆடியோவாக அனுப்புகின்றன. ffmpeg அவற்றை எங்கும் இயக்கக்கூடிய ஒரு கோப்பாக இணைக்கிறது.
+#. text in the Options window
+#. Options → Sites Logins: beside the Certificates... button
+#, machine
+	Sites whose certificate you chose to trust	நீங்கள் நம்பத் தேர்ந்தெடுத்த சான்றிதழ்களைக் கொண்ட தளங்கள்
+#. text in the Options window
+#. Allowed certificates window: explanation
+#, machine
+	Sites whose security certificate you chose to trust. Each entry is pinned to that certificate's SHA-256 fingerprint.	நீங்கள் நம்பத் தேர்ந்தெடுத்த பாதுகாப்புச் சான்றிதழ்களைக் கொண்ட தளங்கள். ஒவ்வொரு உள்ளீடும் அந்தச் சான்றிதழின் SHA-256 கைரேகையுடன் இணைக்கப்பட்டுள்ளது.
 #. text in the Link grabber window; text in a download's progress window; text in the Scheduler window; text in the Add torrent window
 #. column title: the file's size
 #. column title: file size
@@ -4767,7 +5255,7 @@
 #. the video's file size is not known
 #, machine
 	size unknown	அளவு தெரியவில்லை
-#. text in a download's Properties window
+#. text in preview.rs; text in a download's Properties window
 #, machine
 	Size:	அளவு:
 #. text in a download's progress window; text in torrentfiles.rs
@@ -4791,6 +5279,10 @@
 #. button in the Download complete window: opens a menu of how long no Download complete window shows (30 minutes, 1 hour...)
 #, machine
 	Snooze	ஒத்திவை
+#. text in softgl.rs
+#. the window's title: Mesa's software renderer, offered where no graphics card draws MDM's windows
+#, machine
+	Software renderer	மென்பொருள் ரெண்டரர்
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -4810,9 +5302,17 @@
 #. text in a dialog box
 #, machine
 	Some of the torrent's files are already in this folder:	டொரண்டின் சில கோப்புகள் ஏற்கனவே இந்தக் கோப்புறையில் உள்ளன:
+#. text in the Download video window
+#. label in Download video before the list of the languages a video's sound comes in (its original and the dubbed ones)
+#, machine
+	Sound	ஒலி
 #. text in the Options window
 #, machine
 	Sound file	ஒலி கோப்பு
+#. text in the Options window
+#. Options → Regional → Videos' sound: label before the list of languages
+#, machine
+	Sound language:	ஒலி மொழி:
 #. page title in the Options window
 #, machine
 	Sound settings	ஒலி அமைப்புகள்
@@ -4880,6 +5380,10 @@
 #. tooltip on the disabled Rename box when the file is one part of a split archive (.part1.rar, .7z.001…)
 #, machine
 	Split archive volumes keep their names for extraction	பிரிக்கப்பட்ட காப்பகத் தொகுதிகள் பிரித்தெடுப்பதற்காக தங்களின் பெயர்களைத் தக்கவைத்துக் கொள்கின்றன
+#. text in the Download video window
+#. checkbox in Download video: split the video into one file per chapter (the whole video is kept too)
+#, machine
+	Split into chapters	அத்தியாயங்களாகப் பிரிக்கவும்
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -4901,6 +5405,11 @@
 #. checkbox in the Options window
 #, machine
 	Start downloading immediately while displaying "Download File Info" dialog	"கோப்புத் தகவலைப் பதிவிறக்கு" உரையாடலைக் காட்டும்போது உடனடியாகப் பதிவிறக்கத்தைத் தொடங்கு
+#. text in a dialog box
+#. Download File Info, on hover over the number of files picked in Zip preview (#1775): {files} how many ("3 files"), {size} their size together, {folder} the folder they go into (named after the archive)
+#. {size} = a file size such as "4.2 MB" (keep the braces as they are)
+#, machine
+	Start downloads only the {files} picked in the ZIP ({size}), into {folder}	ZIP-இல் தேர்ந்தெடுக்கப்பட்ட {files} ({size}) கோப்புகளை {folder} கோப்புறைக்குள் பதிவிறக்கத் தொடங்கவும்
 #. text in the tray icon's menu
 #, machine
 	Start main download queue	முக்கிய பதிவிறக்க வரிசையைத் தொடங்கு
@@ -4940,6 +5449,7 @@
 #, machine
 	Started with yt-dlp {version} ({format})	yt-dlp {version} ({format}) உடன் தொடங்கப்பட்டது
 #. text in helpers.rs
+#. the first start's video helpers: a helper's download has started, its size not known yet
 #. the trailing ... means it is still going on: keep it
 #, machine
 	Starting...	தொடங்குகிறது...
@@ -4956,10 +5466,15 @@
 #. column title: the download's state
 #, machine
 	Status	நிலை
-#. text in a download's Properties window
+#. text in preview.rs; text in a download's Properties window
 #. label before the download's state
 #, machine
 	Status:	நிலை:
+#. text in setup.rs
+#. what a screen reader says of the first start's setup window's steps; {n} = this step's number, {total} = how many, {name} = its name (Language, Video helpers, Browser extension)
+#. {n} = a number; {name} = a file name (keep the braces as they are)
+#, machine
+	Step {n} of {total}: {name}	{total} இல் படி {n}: {name}
 #. text in preview.rs
 #. the preview pane: a finished download's file is still where it was saved
 #, machine
@@ -4968,6 +5483,10 @@
 #. remote control page (on a phone): button: stop a queue
 #, machine
 	Stop	நிறுத்து
+#. text in a download's progress window
+#. button in the progress window of a download that never ends by itself (an internet radio, a camera feed: no size, can't be resumed): stop it and keep what has arrived as the finished file
+#, machine
+	Stop and keep	நிறுத்தி வைத்துக்கொள்ளவும்
 #. text in a download's progress window
 #. button in a live stream's progress window: stop recording it and keep what was recorded as a video file
 #, machine
@@ -5100,10 +5619,6 @@
 #. a country's name (where a download's server is)
 #, machine
 	Tanzania	தான்சானியா
-#. text in the Options window
-#. \\n starts a new line: break lines where they fit the translation
-#, machine
-	Tasks → Link grabber, or the browser's "Download all links": a split\narchive's volumes are one package, the other links of a page another.	பணிகள் → இணைப்பு சேகரிப்பான், அல்லது உலாவியின் "அனைத்து இணைப்புகளையும் பதிவிறக்கு": பிளவுபட்ட காப்பகத்தின் தொகுதிகள் ஒரு தொகுப்பாகவும், ஒரு பக்கத்தின் மற்ற இணைப்புகள் மற்றொரு தொகுப்பாகவும் இருக்கும்.
 #. window title in the Help menu's windows (About, updates, shortcuts, Tell a friend)
 #, machine
 	Tell a friend	நண்பருக்குத் தெரிவிக்கவும்
@@ -5215,6 +5730,10 @@
 #. a check of Test browser integration: the browsers find MDM's helper program
 #, machine
 	The browsers can find Mister Download Manager	உலாவிகளால் Mister Download Managerஐக் கண்டறிய முடியும்
+#. text in extension.rs
+#. under "An older registry entry is in the way" (Test browser integration, Windows): the entry is in the part of the registry 32-bit programs use, which the browsers read before the right entry; it leads to another copy of MDM or to one that was deleted; then what the Set it up button does about it
+#, machine
+	The browsers read it before the right one, and it leads to another copy of Mister Download Manager or to one that is gone. Set it up gives your account an entry of its own, which the browsers read first.	உலாவி சரியான உள்ளீட்டிற்கு முன் அதைப் படிக்கிறது, மேலும் அது Mister Download Manager இன் மற்றொரு நகலுக்கு அல்லது நீக்கப்பட்ட நகலுக்கு இட்டுச் செல்கிறது. அமை என்பதைச் செயல்படுத்துவதன் மூலம் உங்கள் கணக்கிற்குச் சொந்தமான உள்ளீட்டைப் பெறலாம், அதை உலாவி முதலில் படிக்கும்.
 #. text in the Options window
 #. Options → Remote → Status: the settings were changed; they apply on OK
 #, machine
@@ -5317,8 +5836,16 @@
 #, machine
 	The download queue is done.	பதிவிறக்க வரிசை முடிந்தது.
 #. text in errors.rs
+#. error installing ffmpeg: the file downloaded isn't the build named in the list of builds MDM accepts (its checksum differs), so it was thrown away
+#, machine
+	the downloaded ffmpeg isn't the build MDM's list of checked builds names, so it wasn't installed	பதிவிறக்கப்பட்ட ffmpeg, MDM இன் சரிபார்க்கப்பட்ட உருவாக்கங்களின் பட்டியலில் குறிப்பிடப்பட்டுள்ள உருவாக்கம் அல்ல, எனவே அது நிறுவப்படவில்லை.
+#. text in errors.rs
 #, machine
 	the downloaded program doesn't match its signed checksum	பதிவிறக்கிய நிரல் அதன் கையொப்பமிடப்பட்ட சரிபார்ப்புத் தொகையுடன் பொருந்தவில்லை
+#. text in errors.rs
+#. error installing Mesa's software renderer: a file downloaded isn't the one named in the list of builds MDM accepts (its checksum differs), so it was thrown away
+#, machine
+	the downloaded software renderer isn't the build MDM's list of checked builds names, so it wasn't installed	பதிவிறக்கப்பட்ட மென்பொருள் ரெண்டரர் MDM இன் சரிபார்க்கப்பட்ட உருவாக்கங்களின் பட்டியலில் உள்ள உருவாக்கத்தின் பெயர் இல்லை, எனவே அது நிறுவப்படவில்லை
 #. message or event log entry in the main window
 #. in the empty download list, under its title
 #, machine
@@ -5351,6 +5878,10 @@
 #. {algorithm} = a checksum algorithm such as "SHA-256" (keep the braces as they are)
 #, machine
 	The file does NOT match ({algorithm})	கோப்பு பொருந்தவில்லை ({algorithm})
+#. text in errors.rs
+#. why a file taken out of a ZIP on its server failed (#1775): its bytes aren't what the ZIP's list of files says (its size or its CRC-32 checksum)
+#, machine
+	the file in the ZIP doesn't match the ZIP's list of files (its size or checksum): download the whole archive	ZIP-இல் உள்ள கோப்பு ZIP-இன் கோப்புப் பட்டியலுடன் பொருந்தவில்லை (அதன் அளவு அல்லது செக்சம்): முழு காப்பகத்தையும் பதிவிறக்கவும்
 #. text in the Checksum window
 #. {algorithm} = a checksum algorithm such as "SHA-256" (keep the braces as they are)
 #, machine
@@ -5419,6 +5950,10 @@
 #. an error: the network adapter chosen in Options (a VPN's, usually) is off or gone; {adapter} its name
 #, machine
 	the network adapter {adapter} is not connected	{adapter} நெட்வொர்க் அடாப்டர் இணைக்கப்படவில்லை
+#. text in requestedit.rs
+#. Site rule / a download's Connection settings: the number of connections typed is out of range; {max} is 32 (or 128)
+#, machine
+	The number of connections must be from 1 to {max}	இணைப்புகளின் எண்ணிக்கை 1 முதல் {max} வரை இருக்க வேண்டும்
 #. text in torrent_ownership.rs
 #. error when a torrent's output folder path cannot be used
 #, machine
@@ -5431,6 +5966,10 @@
 #. why a download failed (#1102): the folder and file name together are longer than Windows allows ({limit} characters, 259), counting the temporary files saved beside the file while it downloads (their names are longer). {path} = the path
 #, machine
 	the path is too long for Windows: at most {limit} characters with the files saved while it downloads. Choose a shorter file name or folder ({path})	Windows-க்கான பாதை மிக நீளமானது: பதிவிறக்கத்தின்போது சேமிக்கப்படும் கோப்புகளுடன் சேர்த்து அதிகபட்சம் {limit} எழுத்துகள். குறுகிய கோப்புப் பெயர் அல்லது கோப்புறையைத் தேர்ந்தெடுக்கவும் ({path})
+#. text in requestedit.rs
+#. Site rule: the proxy's user name or password holds a control character (a line break, a tab)
+#, machine
+	The proxy's user name and password can't hold line breaks or tabs	ப்ராக்ஸியின் பயனர் பெயர் மற்றும் கடவுச்சொல்லில் வரி முறிவுகள் அல்லது தாவல்கள் இருக்கக் கூடாது
 #. text in the Help menu's windows (About, updates, shortcuts, Tell a friend)
 #. why updates could not be checked: the newest release on the site has no number
 #, machine
@@ -5480,6 +6019,10 @@
 #. text in errors.rs
 #, machine
 	the server can't send parts of the file, so it can't be resumed	சேவையகத்தால் கோப்பின் பகுதிகளை அனுப்ப முடியாது, எனவே பதிவிறக்கத்தைத் தொடர முடியாது
+#. text in errors.rs
+#. Zip preview (#1775): the server doesn't send parts of a file (HTTP ranges), so MDM can't fetch only some files from inside a ZIP; the whole archive still downloads
+#, machine
+	the server can't send parts of the ZIP, so its files can't be downloaded one by one: download the whole archive	சர்வர் ZIP-இன் பகுதிகளை அனுப்ப முடியாது, எனவே அதன் கோப்புகளை ஒவ்வொன்றாகப் பதிவிறக்க முடியாது: முழு காப்பகத்தையும் பதிவிறக்கவும்
 #. text in errors.rs
 #, machine
 	the server did not answer in time	சேவையகம் சரியான நேரத்தில் பதிலளிக்கவில்லை
@@ -5534,6 +6077,9 @@
 #, machine
 	The site's certificate isn't trusted, by yt-dlp nor by this computer: an antivirus's web filter or a proxy that reads HTTPS may be in the way. Turn its HTTPS scanning off, or add its certificate to the computer's, then look the page up again.	தளத்தின் சான்றிதழை yt-dlp-உம் இந்தக் கணினியும் நம்பவில்லை: வைரஸ் தடுப்பு நிரலின் வலை வடிகட்டி அல்லது HTTPS இணைப்புகளைப் படிக்கும் ப்ராக்ஸி குறுக்கிடக்கூடும். அதன் HTTPS ஸ்கேனிங்கை அணைக்கவும் அல்லது அதன் சான்றிதழைக் கணினியில் சேர்க்கவும், பின்னர் பக்கத்தை மீண்டும் சரிபார்க்கவும்.
 #. text in errors.rs
+#, machine
+	the site's security certificate expired on {date}, so MDM can't be sure it's the real site (your browser warns about it too)	தளத்தின் பாதுகாப்புச் சான்றிதழ் {date} அன்று காலாவதியானது, எனவே இது உண்மையான தளம் என்று MDM உறுதிப்படுத்த முடியாது (உங்கள் உலாவியும் அதைப் பற்றி எச்சரிக்கிறது)
+#. text in errors.rs
 #. why a download failed: the site's security certificate (what proves a secure, HTTPS, site is the one it says) is past its end date. Browsers warn about the same site
 #, machine
 	the site's security certificate has expired, so MDM can't be sure it's the real site (your browser warns about it too)	தளத்தின் பாதுகாப்புச் சான்றிதழ் காலாவதியாகிவிட்டது, எனவே இது உண்மையான தளம் என்று MDM உறுதியாக இருக்க முடியாது (உங்கள் உலாவியும் அதைப் பற்றி எச்சரிக்கிறது)
@@ -5541,6 +6087,10 @@
 #. why a download failed: the site's security certificate was made for other site names than the one in the address
 #, machine
 	the site's security certificate is for another site name, so MDM can't be sure it's the real site (your browser warns about it too)	தளத்தின் பாதுகாப்புச் சான்றிதழ் மற்றொரு தளப் பெயருக்கானது, எனவே இது உண்மையான தளம் என்று MDM உறுதியாக இருக்க முடியாது (உங்கள் உலாவியும் அதைப் பற்றி எச்சரிக்கிறது)
+#. text in errors.rs
+#. why a download failed: the site's security certificate is self-signed
+#, machine
+	the site's security certificate is self-signed, so MDM can't be sure it's the real site (your browser warns about it too)	தளத்தின் பாதுகாப்புச் சான்றிதழ் சுயமாக கையொப்பமிடப்பட்டது, எனவே இது உண்மையான தளம் என்று MDM உறுதிப்படுத்த முடியாது (உங்கள் உலாவியும் அதைப் பற்றி எச்சரிக்கிறது)
 #. text in errors.rs
 #. why a download failed: the site's security certificate is made for other uses than a website (its "extended key usage" leaves out web servers)
 #, machine
@@ -5617,9 +6167,17 @@
 #. text in the Help menu's windows (About, updates, shortcuts, Tell a friend)
 #, machine
 	The update is open in your system's package installer.	புதுப்பிப்பு உங்கள் கணினியின் தொகுப்பு நிறுவியில் திறக்கப்பட்டுள்ளது.
+#. text in requestedit.rs
+#. Site rule / a download's Connection settings: the User-Agent typed holds a control character
+#, machine
+	The User-Agent has a character a header can't hold	பயனர்-முகவரில் தலைப்பில் இருக்க முடியாத ஒரு எழுத்து உள்ளது
 #. text in a download's Properties window
 #, machine
 	The web page from which this file was obtained:	இந்தக் கோப்பு பெறப்பட்ட வலைப்பக்கம்:
+#. text in errors.rs
+#. why a file can't be taken out of a ZIP on its server (#1775): the ZIP was replaced on the server after its files were listed; Zip preview is the window that lists them
+#, machine
+	the ZIP changed on the server since its files were listed: open its Zip preview again	ZIP-இன் கோப்புகள் பட்டியலிடப்பட்டதிலிருந்து சர்வரில் ZIP மாற்றப்பட்டது: அதன் ZIP முன்னோட்டத்தை மீண்டும் திறக்கவும்
 #. message or event log entry in the main window
 #. the kind of file View → Theme → Add a theme file lists: MDM's themes (TOML, JSON), Base16 schemes (YAML) and pywal's colors.json
 #, machine
@@ -5653,6 +6211,10 @@
 #. text in helpers.rs
 #, machine
 	They keep downloading if you close this window.	இந்த சாளரத்தை மூடினாலும் அவை பதிவிறக்கத்தைத் தொடரும்.
+#. text in errors.rs
+#. error when opening a .torrent file whose piece size or list of pieces doesn't fit its files (damaged, or made wrong); it isn't added
+#, machine
+	this .torrent file is damaged: its pieces don't match its files	இந்த .torrent கோப்பு சேதமடைந்துள்ளது: அதன் பகுதிகள் அதன் கோப்புகளுடன் பொருந்தவில்லை
 #. text in a dialog box
 #, machine
 	This address is already in the list of downloads:	இந்த முகவரி ஏற்கனவே பதிவிறக்கப் பட்டியலில் உள்ளது:
@@ -5698,11 +6260,31 @@
 #. remote control page (on a phone): label of the box naming this phone (shown in MDM's list of paired devices)
 #, machine
 	This device's name	இந்தச் சாதனத்தின் பெயர்
+#. text in rssdlg.rs
+#. RSS feeds window: in the empty list of articles of a feed that has none
+#, machine
+	This feed has no articles right now.	இந்த ஊட்டத்திற்கு இப்போதைக்கு கட்டுரைகள் இல்லை.
+#. message or event log entry in the main window
+#. the message when a file picked in View → Font isn't a TrueType or OpenType font MDM can read
+#, machine
+	This file can't be used as a font.	இந்தக் கோப்பை எழுத்துருவாகப் பயன்படுத்த முடியாது.
 #. message or event log entry in the main window
 #. {error} is why, in English (a file that isn't a theme or a colour scheme, a colour missing)
 #. {error} = an error message (keep the braces as they are)
 #, machine
 	This file can't be used as a theme: {error}	இந்தக் கோப்பைத் தீமாகப் பயன்படுத்த முடியாது: {error}
+#. text in errors.rs
+#. why a file can't be taken out of a ZIP on its server (#1775): it is encrypted (password-protected) in the ZIP
+#, machine
+	this file is encrypted in the ZIP: download the whole archive and open it with its password	இந்தக் கோப்பு ZIP-இல் என்க்ரிப்ட் செய்யப்பட்டுள்ளது: முழு காப்பகத்தையும் பதிவிறக்கி, அதன் கடவுச்சொல்லுடன் திறக்கவும்
+#. text in errors.rs
+#. why a file can't be taken out of a ZIP on its server (#1775): the ZIP no longer holds it
+#, machine
+	this file is no longer in the ZIP on the server	இந்தக் கோப்பு சர்வரில் உள்ள ZIP-இல் இல்லை
+#. text in errors.rs
+#. why a file can't be taken out of a ZIP on its server (#1775): it is compressed with a method MDM doesn't unpack there; {method} is the method's name (BZIP2, LZMA, Deflate64…)
+#, machine
+	this file is packed in a way MDM can't unpack from the server ({method}): download the whole archive	இந்தக் கோப்பு MDM சர்வரிலிருந்து அன் பேக் செய்ய முடியாத வகையில் பேக் செய்யப்பட்டுள்ளது ({method}): முழு காப்பகத்தையும் பதிவிறக்கவும்
 #. text in remote.rs
 #. remote control page (on a phone): the file chosen is too large for a .torrent file
 #, machine
@@ -5722,6 +6304,10 @@
 #. a download's error: a Google Drive file that isn't shared with everyone
 #, machine
 	this Google Drive file needs you to sign in: sign in to Google in your browser, then download it from there	இந்த Google Drive கோப்பைப் பதிவிறக்க உள்நுழைய வேண்டும்: உங்கள் உலாவியில் Google இல் உள்நுழைந்து, அங்கிருந்து பதிவிறக்கவும்
+#. text in the Link grabber window
+#. Link grabber, the hover tip of a Google Drive folder's status: the folder isn't shared with everyone; how to send it with the browser's sign-in (the browser's right-click command, keep its name as the browser extension shows it)
+#, machine
+	This Google Drive folder needs you to sign in: sign in to Google in your browser, then right-click the folder's link there and choose Download with Mister Download Manager.	இந்த Google Drive கோப்புறைக்கு நீங்கள் உள்நுழைய வேண்டும்: உங்கள் உலாவியில் Google இல் உள்நுழைந்து, பின்னர் கோப்புறையின் இணைப்பை வலது கிளிக் செய்து Mister Download Manager உடன் பதிவிறக்கு என்பதைத் தேர்ந்தெடுக்கவும்.
 #. text in errors.rs
 #. a download's error: the address is a Google Drive folder, which isn't one file
 #, machine
@@ -5737,6 +6323,10 @@
 #. a check of Test browser integration: a portable copy can't be connected
 #, machine
 	This is the installed copy, not a portable one	இது நிறுவப்பட்ட நகல், போர்ட்டபிள் நகல் அல்ல
+#. text in errors.rs
+#. Zip preview (#1775): the address isn't a ZIP archive whose list of files MDM can read on the server
+#, machine
+	this isn't a ZIP archive MDM can look inside on the server: download the whole file	இது MDM சர்வரில் உள்ளே பார்க்க முடியாத ஒரு ZIP காப்பகம் அல்ல: முழு கோப்பையும் பதிவிறக்கவும்
 #. text in playlistdlg.rs
 #. in Download video, a playlist or channel that lists no video
 #, machine
@@ -5751,6 +6341,7 @@
 	This name is reserved by Windows	இந்தப் பெயர் Windows ஆல் ஒதுக்கப்பட்டுள்ளது
 #. tooltip (why a control is greyed) in the Download video window
 #. why "Embed chapters" is greyed: ffmpeg (a helper program) is not installed
+#. why "Split into chapters" is greyed: ffmpeg (a helper program) is not installed
 #. why Part is greyed in Download video: ffmpeg (a helper program) is not installed
 #. why "Put them into the video" is greyed: ffmpeg (a helper program) is not installed
 #, machine
@@ -5772,6 +6363,10 @@
 #. {name} = a file name (keep the braces as they are)
 #, machine
 	this program isn't {name}	இந்த நிரல் {name} அல்ல
+#. text in requestedit.rs
+#. a download's Connection settings → Proxy: the proxy typed in the box beside
+#, machine
+	This proxy:	இந்த ப்ராக்ஸி:
 #. text in the Options window
 #. Options → General: shown when the chosen global shortcut is already registered by another program (#558)
 #, machine
@@ -5801,7 +6396,7 @@
 #. torrent start needs explicit write permission; {file} is the first existing file without a matching grant
 #, machine
 	This torrent needs permission to use {file} before it can start.	இந்த டொரண்டைத் தொடங்குவதற்கு முன் {file} கோப்பைப் பயன்படுத்த அனுமதி தேவை.
-#. message or event log entry in the main window; text in a download's Properties window
+#. message or event log entry in the main window; text in the download list (sizes, speeds, status)
 #. shown when Move or Rename is refused: a torrent saved straight in Save to shares that folder with other files
 #, machine
 	This torrent shares its destination folder	இந்த டொரண்ட் அதன் இலக்குக் கோப்புறையைப் பிற கோப்புகளுடன் பகிர்கிறது.
@@ -5813,6 +6408,18 @@
 #. the Download video window: the video needs the user to be signed in
 #, machine
 	This video needs you to be signed in. Use the Download video button over it in your browser, which passes your sign-in on, or choose your browser in Options → Sites Logins → Cookies for video sites.	இந்த வீடியோவைப் பார்க்க நீங்கள் உள்நுழைந்திருக்க வேண்டும். உங்கள் உள்நுழைவு விவரங்களை அனுப்பும், உங்கள் உலாவியில் வீடியோவின் மேலே உள்ள பதிவிறக்க வீடியோ பொத்தானைப் பயன்படுத்தவும் அல்லது விருப்பங்கள் → தள உள்நுழைவுகள் → வீடியோ தளங்களுக்கான குக்கீகள் என்பதில் உங்கள் உலாவியைத் தேர்ந்தெடுக்கவும்.
+#. text in errors.rs
+#. Zip preview (#1775): a ZIP split over several files (volumes): its files can't be fetched one by one
+#, machine
+	this ZIP is split over several files, so its files can't be downloaded one by one: download every part	இந்த ZIP பல கோப்புகளாகப் பிரிக்கப்பட்டுள்ளது, எனவே அதன் கோப்புகளை ஒவ்வொன்றாகப் பதிவிறக்க முடியாது: ஒவ்வொரு பகுதியையும் பதிவிறக்கவும்
+#. text in errors.rs
+#. Zip preview (#1775): the ZIP's list of files (its table of contents) doesn't add up
+#, machine
+	this ZIP's list of files is damaged: download the whole archive	இந்த ZIP-இன் கோப்புப் பட்டியல் சேதமடைந்துள்ளது: முழு காப்பகத்தையும் பதிவிறக்கவும்
+#. text in errors.rs
+#. Zip preview (#1775): the ZIP's list of files (its table of contents) is larger than MDM reads from a server
+#, machine
+	this ZIP's list of files is too large to read from the server: download the whole archive	இந்த ZIP-இன் கோப்புப் பட்டியல் சர்வரிலிருந்து படிக்க முடியாத அளவுக்குப் பெரியது: முழு காப்பகத்தையும் பதிவிறக்கவும்
 #. text in errors.rs
 #. a download's error: the address is a site's web page that needs a browser, not the file; {site} = the site's name (gofile)
 #. {site} = a web site's name such as "example.com" (keep the braces as they are)
@@ -5844,6 +6451,11 @@
 #. tooltip on the Scheduler's "Wake the computer to run this queue" while "Start download at" is off
 #, machine
 	Tick "Start download at" first: the computer is woken for the start time	முதலில் "பதிவிறக்கத்தைத் தொடங்கு" என்பதைத் தேர்வு செய்யவும்: தொடங்கும் நேரத்திற்காக கணினி எழுப்பப்படும்
+#. text in zippreview.rs
+#. Zip preview, under the list: {files} how many files are ticked ("3 files"), {size} their size together ("12.4 MB")
+#. {size} = a file size such as "4.2 MB" (keep the braces as they are)
+#, machine
+	Ticked: {files}, {size}	தேர்ந்தெடுக்கப்பட்டது: {files}, {size}
 #. text in a download's progress window; text in the Scheduler window
 #, machine
 	Time left	மீதமுள்ள நேரம்
@@ -5938,14 +6550,15 @@
 #. a country's name (where a download's server is)
 #, machine
 	Trinidad and Tobago	டிரினிடாட் மற்றும் டொபாகோ
-#. button in helpers.rs
-#, machine
-	Try again	மீண்டும் முயற்சிக்கவும்
 #. text in errors.rs
 #. what to do when a helper couldn't be downloaded because its server limits requests; {name} = yt-dlp, ffmpeg or gallery-dl; {helpers} and {other} = the buttons Helpers and Use another program
 #. {name} = a file name (keep the braces as they are)
 #, machine
 	Try again in an hour, or download {name} yourself and choose it in {helpers} → {other}.	ஒரு மணி நேரத்தில் மீண்டும் முயற்சிக்கவும், அல்லது {name} ஐ நீங்களே பதிவிறக்கி, {helpers} → {other} இல் அதைத் தேர்ந்தெடுக்கவும்.
+#. text in the Link grabber window
+#. Link grabber, a link's status: the remedy from the failure's sentence, for a site (Hugging Face, GitHub) whose limit of requests without an account is reached. The sentence is the cell's hover tip
+#, machine
+	Try again later	பின்னர் மீண்டும் முயற்சிக்கவும்
 #. text in errors.rs
 #. {name} = a file name (keep the braces as they are)
 #, machine
@@ -6038,6 +6651,10 @@
 #. why Batch download's OK is greyed
 #, machine
 	Type a number in From and in To	From மற்றும் To இல் ஒரு எண்ணை தட்டச்சு செய்யவும்
+#. text in the Options window
+#. Site rule: OK with no site, or one with a space in it
+#, machine
+	Type a site, such as example.com or *.example.com	example.com அல்லது *.example.com போன்ற ஒரு தளத்தை உள்ளிடவும்
 #. text in the settings
 #. Options → DNS: no server address was typed
 #, machine
@@ -6054,6 +6671,14 @@
 #. Options → DNS over TLS: the server's name (as its certificate shows it) is missing
 #, machine
 	Type the name the server's certificate shows.	சேவையகத்தின் சான்றிதழில் காட்டப்படும் பெயரை உள்ளிடவும்.
+#. text in requestedit.rs
+#. a download's Connection settings: the proxy typed isn't an address MDM takes; the examples stay as they are
+#, machine
+	Type the proxy as host:port, http://host:port or socks5://host:port	ப்ராக்ஸியை ஹோஸ்ட்:போர்ட், http://ஹோஸ்ட்:போர்ட் அல்லது socks5://ஹோஸ்ட்:போர்ட் என உள்ளிடவும்
+#. text in requestedit.rs
+#. Site rule: a password was typed for the proxy, but no user name
+#, machine
+	Type the proxy's user name too, or leave its password empty	ப்ராக்ஸியின் பயனர் பெயரையும் உள்ளிடவும் அல்லது அதன் கடவுச்சொல்லை காலியாக விடவும்
 #. text in the Scheduler window
 #. why OK is greyed when naming a new queue
 #, machine
@@ -6146,6 +6771,11 @@
 #, machine
 	Update now	இப்போது புதுப்பிக்கவும்
 #. text in helpers.rs
+#. Helpers: the Update button's name for a screen reader; {name} = the helper (yt-dlp, ffmpeg, gallery-dl, Node.js)
+#. {name} = a file name (keep the braces as they are)
+#, machine
+	Update {name}	{name} ஐப் புதுப்பிக்கவும்
+#. text in helpers.rs
 #. Helpers: a program the person chose, or the system's copy: MDM doesn't update it, the person (or their package manager) does
 #, machine
 	Updated by you	உங்களால் புதுப்பிக்கப்பட்டது
@@ -6168,6 +6798,17 @@
 #. text in the Options window
 #, machine
 	Use advanced browser integration	மேம்பட்ட உலாவி ஒருங்கிணைப்பைப் பயன்படுத்தவும்
+#. text in helpers.rs
+#. Helpers: the "Use another program..." button's name for a screen reader, on the JavaScript runtime's row (Node.js, Deno, QuickJS or Bun)
+#. the trailing ... means it is still going on: keep it
+#, machine
+	Use another program as the JavaScript runtime...	JavaScript இயக்க நேரமாக மற்றொரு நிரலைப் பயன்படுத்தவும்...
+#. text in helpers.rs
+#. Helpers: the "Use another program..." button's name for a screen reader; {name} = the helper (yt-dlp, ffmpeg, gallery-dl)
+#. {name} = a file name (keep the braces as they are)
+#. the trailing ... means it is still going on: keep it
+#, machine
+	Use another program for {name}...	{name} க்கு மற்றொரு நிரலைப் பயன்படுத்தவும்...
 #. text in errors.rs; button in helpers.rs; text in the Options window
 #. Video helpers: button: pick a program (yt-dlp or ffmpeg) already on the computer
 #. Options → Archives: button: pick the 7-Zip command line program to extract 7z and RAR archives with (PeaZip's own 7z.exe, a portable copy), instead of the one MDM finds
@@ -6186,10 +6827,16 @@
 #. checkbox in the Options window
 #, machine
 	Use FTP in PASV mode	PASV பயன்முறையில் FTP ஐப் பயன்படுத்து
-#. button in helpers.rs
+#. text in helpers.rs
 #. Video helpers: button: go back to the copy MDM downloads and checks itself
 #, machine
 	Use MDM's own copy	MDM இன் சொந்த நகலைப் பயன்படுத்தவும்
+#. text in helpers.rs
+#. Helpers: the "Use MDM's own copy" button's name for a screen reader; {name} = the helper (yt-dlp, ffmpeg, gallery-dl)
+#. Helpers: the "Use MDM's own copy" button's name for a screen reader; {name} = the helper (Node.js)
+#. {name} = a file name (keep the braces as they are)
+#, machine
+	Use MDM's own copy of {name}	{name} இன் MDM இன் சொந்த நகலைப் பயன்படுத்தவும்
 #. checkbox in the Options window
 #. Options → Sites Logins: checkbox under Cookies for video sites: yt-dlp also reads the person's own yt-dlp config file
 #, machine
@@ -6238,8 +6885,16 @@
 #, machine
 	User names and passwords for servers/sites	சேவையகங்கள்/தளங்களுக்கான பயனர் பெயர்கள் மற்றும் கடவுச்சொற்கள்
 #. text in the Options window
+#. Site rules: column title: the User-Agent the rule sends (the name a browser or program gives itself to sites)
+#, machine
+	User-Agent	பயனர் முகவர்
+#. text in the Options window
 #, machine
 	User-Agent for manually added downloads:	கைமுறையாகச் சேர்க்கப்பட்ட பதிவிறக்கங்களுக்கான பயனர்-முகவர்:
+#. text in requestedit.rs
+#. Site rule / a download's Connection settings: label before the User-Agent box (the name the browser or program gives itself to sites)
+#, machine
+	User-Agent:	பயனர் முகவர்:
 #. text in the Options window
 #, machine
 	User:	பயனர்:
@@ -6307,6 +6962,10 @@
 #. category name: video files
 #, machine
 	Video	வீடியோ
+#. text in setup.rs
+#. a step of the first start's setup window: yt-dlp, ffmpeg and Node.js, the programs that download videos
+#, machine
+	Video helpers	வீடியோ உதவியாளர்கள்
 #. text in the Download video window
 #, machine
 	Video lookups use yt-dlp (about 23 MB, checked against its signature).	வீடியோ தேடல்கள் yt-dlp ஐப் பயன்படுத்துகின்றன (சுமார் 23 MB, அதன் கையொப்பத்திற்கு எதிராகச் சரிபார்க்கப்பட்டது).
@@ -6314,6 +6973,10 @@
 #. what a screen reader calls the list of a playlist's videos
 #, machine
 	Videos	வீடியோக்கள்
+#. group box title in the Options window
+#. Options → Regional: group box title: the language of a video's sound, for videos that come with several (dubbed ones)
+#, machine
+	Videos' sound	வீடியோக்களின் ஒலி
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -6393,6 +7056,10 @@
 #. text in the Scheduler window
 #, machine
 	Wednesday	புதன்
+#. text in setup.rs
+#. title of the first start's setup window (the language, the video helpers, the browser extension)
+#, machine
+	Welcome to Mister Download Manager	Mister Download Manager க்கு வரவேற்கிறோம்
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -6475,6 +7142,10 @@
 #. {n} = a number (keep the braces as they are)
 #, machine
 	Wrong code. Tries left: {n}	தவறான குறியீடு. மீதமுள்ள முயற்சிகள்: {n}
+#. text in the Options window
+#. Allowed certificates table: short reason label
+#, machine
+	Wrong name	தவறான பெயர்
 #. text in extracting archives (a download's log, the Archive password window)
 #. in Archive password: {name} is the archive's file name
 #. {name} = a file name (keep the braces as they are)
@@ -6491,11 +7162,11 @@
 #. a country's name (where a download's server is)
 #, machine
 	Yemen	யேமன்
-#. button in a dialog box; text in a download's progress window
+#. button in a dialog box; text in the Options window; text in a download's progress window
 #, machine
 	Yes	ஆம்
 #. button in helpers.rs
-#. the first start's helpers window: download yt-dlp and ffmpeg (the recommended answer)
+#. the first start's helpers: download every missing helper (yt-dlp, ffmpeg, Node.js) at once (the recommended answer)
 #, machine
 	Yes, download them (recommended)	ஆம், அவற்றைப் பதிவிறக்கவும் (பரிந்துரைக்கப்படுகிறது)
 #. text in the Help menu's windows (About, updates, shortcuts, Tell a friend)
@@ -6540,6 +7211,10 @@
 #. {version} = a version number (keep the braces as they are)
 #, machine
 	Your own program: {path} ({version})	உங்கள் சொந்த நிரல்: {path} ({version})
+#. text in the Add torrent window
+#. Own trackers: above the multi-line box
+#, machine
+	Your own trackers for new public torrents, one address a line:	புதிய பொது டோரண்டுகளுக்கான உங்கள் சொந்த டிராக்கர்கள், ஒரு வரிக்கு ஒரு முகவரி:
 #. text in helpers.rs
 #. Video helpers: {path} = the system's yt-dlp, ffmpeg or gallery-dl
 #, machine
@@ -6611,6 +7286,10 @@
 #. a country's name (where a download's server is)
 #, machine
 	Zimbabwe	ஜிம்பாப்வே
+#. text in zippreview.rs
+#. title of the window that lists the files inside a ZIP on its server, to tick those to download (#1775)
+#, machine
+	Zip preview	ZIP முன்னோட்டம்
 #. text in the Options window
 #. \\n starts a new line: break lines where they fit the translation
 #, machine
@@ -6692,14 +7371,14 @@
 #. text in the Checksum window
 #, machine
 	{file} could not be read to check it	{file} ஐச் சரிபார்க்கப் படிக்க முடியவில்லை
-#. text in relocate.rs
-#. why a download could not be moved (after "The file could not be moved: "): a file of that name came into the new folder meanwhile; {file} is its name
-#, machine
-	{file} is already there	{file} ஏற்கனவே உள்ளது
 #. message or event log entry in the main window
 #. a message after a download (Redownload) was to replace the file it had: {file} = that file's name, still there; {new} = the name the new copy was saved under, in the same folder
 #, machine
 	{file} could not be replaced: another program may have it open. The new download is saved beside it as {new}, and both files are kept.	{file} ஐ மாற்ற முடியவில்லை: மற்றொரு நிரல் அதைத் திறந்து வைத்திருக்கலாம். புதிய பதிவிறக்கம் {new} என அதன் அருகில் சேமிக்கப்பட்டு, இரண்டு கோப்புகளும் வைக்கப்பட்டுள்ளன.
+#. text in relocate.rs
+#. why a download could not be moved (after "The file could not be moved: "): a file of that name came into the new folder meanwhile; {file} is its name
+#, machine
+	{file} is already there	{file} ஏற்கனவே உள்ளது
 #. text in a dialog box
 #, machine
 	{file} is no longer where it was saved (moved or deleted). Redownload, in its right-click menu, gets it again.	{file} சேமிக்கப்பட்ட இடத்தில் இனி இல்லை (நகர்த்தப்பட்டது அல்லது நீக்கப்பட்டது). வலது கிளிக் மெனுவில் உள்ள மீண்டும் பதிவிறக்கவும் என்பதைத் தேர்ந்தெடுத்தால், அது மீண்டும் பதிவிறக்கப்படும்.
@@ -6723,6 +7402,16 @@
 #. said after Delete with files when some files stayed on the disk; {file} is the download's name; the files' paths follow it
 #, machine
 	{file}: these files stayed on the disk, because MDM didn't create them or another download uses them:	{file}: MDM இந்தக் கோப்புகளை உருவாக்காததால் அல்லது மற்றொரு பதிவிறக்கம் அவற்றைப் பயன்படுத்துவதால், இவை வட்டில் வைக்கப்பட்டன:
+#. text in the Link grabber window
+#. Link grabber's Source line: a Google Drive folder ({folder}: its name) in which a folder showed the most items Drive's page lists ({n}: 50), so it may hold more than are listed; what gets them all (Drive's own Download button, which makes a zip)
+#. {n} = a number (keep the braces as they are)
+#, machine
+	{folder}: Google Drive's page lists only the first {n} items of a folder, so some may be missing; Drive's own Download gets the whole folder as a zip	{folder}: Google Drive பக்கம் ஒரு கோப்புறையின் முதல் {n} உருப்படிகளை மட்டுமே பட்டியலிடுகிறது, எனவே சில உருப்படிகள் விடுபட்டிருக்கலாம்; Drive இன் சொந்தப் பதிவிறக்கத்தைப் பயன்படுத்தினால் முழுக் கோப்புறையும் zip கோப்பாகப் பதிவிறக்கப்படும்
+#. message or event log entry in the main window; text in the Link grabber window
+#. Link grabber's Source line, after where the links came from: a folder (an FTP folder, a web server's "Index of" page) held more files or subfolders than Link grabber lists; {folder} is its name, {n} how many of its files are listed (10,000)
+#. {n} = a number (keep the braces as they are)
+#, machine
+	{folder}: only its first {n} files	{folder}: அதன் முதல் {n} கோப்புகள் மட்டுமே
 #. text in a download's progress window
 #. {have} and {total} = numbers of pieces; {size} = one piece's size
 #. {size} = a file size such as "4.2 MB" (keep the braces as they are)
@@ -6771,9 +7460,17 @@
 #, machine
 	{ip} can't be reached through {adapter}: it has no address of that kind (IPv4 or IPv6)	{ip} ஐ {adapter} வழியாக அணுக முடியாது: அதில் அந்த வகை முகவரி இல்லை (IPv4 அல்லது IPv6)
 #. text in the Download video window
+#. in Download video's Sound list: a language's sound track that describes the picture for people who can't see it; {language} is the language's name
+#, machine
+	{language}, audio description	{language}, ஆடியோ விளக்கம்
+#. text in the Download video window
 #. in the Subtitles list of Download video: {language} = a language's name; the site made these subtitles automatically (speech recognition)
 #, machine
 	{language}, automatic	{language}, தானாக உருவாக்கப்பட்டது
+#. text in the Download video window
+#. in Download video's Sound list and the browser's video menu: the video's own sound, the language it was made in (the others are dubbed); {language} is the language's name
+#, machine
+	{language}, original	{language}, அசல் ஒலி
 #. text in a download's progress window
 #. {live} = peers connected now; {known} = peers heard of
 #, machine
@@ -6851,6 +7548,11 @@
 #. {n} = a number (keep the braces as they are)
 #, machine
 	{n} (auto)	{n} (தானாக)
+#. text in zippreview.rs
+#. Zip preview, under the list: {n} files of the ZIP aren't listed because MDM can't take them out on their own: encrypted ones, ones packed in a way MDM can't unpack from the server, links, or names that would leave their folder; the whole archive still downloads
+#. {n} = a number (keep the braces as they are)
+#, machine
+	{n} more can't be taken out on their own (encrypted, packed another way, or links)	{n} மேலும் தனியாக எடுக்க முடியாது (என்க்ரிப்ட் செய்யப்பட்டது, வேறு வழியில் பேக் செய்யப்பட்டது அல்லது இணைப்புகள்)
 #. text in playlistdlg.rs
 #. in Download video for a playlist: how many videos are ticked, of how many
 #. {n} = a number (keep the braces as they are)
@@ -6860,6 +7562,10 @@
 #. {n} = a number (keep the braces as they are)
 #, machine
 	{n} of {total} selected	{total} இல் {n} தேர்ந்தெடுக்கப்பட்டது
+#. text in the Link grabber window
+#. Link grabber's Source line: a gated Hugging Face repository ({package}: "owner/name"), whose files download only for an account that accepted its terms: where to give the account's access token (Options → Sites Logins, keep the names as the Options window shows them)
+#, machine
+	{package} is gated: accept its terms on Hugging Face, then add your access token in Options → Sites Logins (site huggingface.co, the token as its password)	{package} அணுகல் கட்டுப்படுத்தப்பட்டுள்ளது: Hugging Face இல் அதன் விதிமுறைகளை ஏற்கவும், பின்னர் விருப்பங்கள் → தள உள்நுழைவுகள் என்பதில் உங்கள் அணுகல் டோக்கனைச் சேர்க்கவும் (தளம் huggingface.co, டோக்கன் அதன் கடவுச்சொல்லாக)
 #. text in the download list (sizes, speeds, status)
 #. a torrent's status while the user's debrid service downloads it, before MDM gets its files; {service} the service ("Real-Debrid"), {percent} how far it is ("45%")
 #, machine
@@ -6963,6 +7669,41 @@
 #. {site} = a web site's name such as "example.com" (keep the braces as they are)
 #, machine
 	{site} didn't give the file this time: try again in a moment	{site} இந்த முறை கோப்பை வழங்கவில்லை: சிறிது நேரத்தில் மீண்டும் முயற்சிக்கவும்
+#. text in the Link grabber window
+#. Link grabber, the hover tip of a Google Drive folder's status ({site}: "Google Drive"): no folder at this link, or one the signed-in account may not open
+#. {site} = a web site's name such as "example.com" (keep the braces as they are)
+#, machine
+	{site} has no such folder, or it isn't shared with you.	{site} இல் அத்தகைய கோப்புறை இல்லை, அல்லது அது உங்களுடன் பகிரப்படவில்லை.
+#. text in the Link grabber window
+#. Link grabber, the hover tip of a Hugging Face repository's or GitHub release's status; {site} is "Hugging Face" or "GitHub"
+#. {site} = a web site's name such as "example.com" (keep the braces as they are)
+#, machine
+	{site} has no such repository, folder, release or tag, or it is private.	{site} இல் அத்தகைய களஞ்சியம், கோப்புறை, வெளியீடு அல்லது குறிச்சொல் இல்லை, அல்லது அது தனிப்பட்டது.
+#. text in the Link grabber window
+#. Link grabber, a Google Drive folder's status (the cell's hover tip): Drive ({site}: "Google Drive") answered that it gets too many requests from this computer
+#. {site} = a web site's name such as "example.com" (keep the braces as they are)
+#, machine
+	{site} is getting too many requests from this computer: try again later.	இந்தக் கணினியிலிருந்து {site} அதிக கோரிக்கைகளைப் பெறுகிறது: பின்னர் மீண்டும் முயற்சிக்கவும்.
+#. text in the Link grabber window
+#. Link grabber, a Hugging Face repository's or GitHub release's status (the cell's hover tip): the site ({site}: "Hugging Face", "GitHub") lets only so many requests through from a computer without an account; {n} minutes to wait
+#. {site} = a web site's name such as "example.com"; {n} = a number (keep the braces as they are)
+#, machine
+	{site} lets only so many requests through without an account: try again in {n} minute.	{site} கணக்கு இல்லாமல் குறிப்பிட்ட எண்ணிக்கையிலான கோரிக்கைகளை மட்டுமே அனுமதிக்கிறது: {n} நிமிடத்திற்குப் பிறகு மீண்டும் முயற்சிக்கவும்.
+#. text in the Link grabber window
+#. Link grabber, a Hugging Face repository's or GitHub release's status (the cell's hover tip): the site ({site}) lets only so many requests through without an account, and didn't say for how long
+#. {site} = a web site's name such as "example.com" (keep the braces as they are)
+#, machine
+	{site} lets only so many requests through without an account: try again later.	{site} ஒரு கணக்கு இல்லாமல் இவ்வளவு கோரிக்கைகளை மட்டுமே அனுமதிக்கிறது: பின்னர் மீண்டும் முயற்சிக்கவும்.
+#. text in the Link grabber window
+#. Link grabber, a Hugging Face repository's or GitHub release's status: the site ({site}) refused to list its files; {status} is the HTTP code (403)
+#. {site} = a web site's name such as "example.com" (keep the braces as they are)
+#, machine
+	{site} refused to list its files ({status}).	{site} அதன் கோப்புகளைப் பட்டியலிட மறுத்துவிட்டது ({status}).
+#. text in the Link grabber window
+#. Link grabber, a Hugging Face repository's or GitHub release's status: the site's ({site}) answer wasn't what it sends (changed, cut, or not its own)
+#. {site} = a web site's name such as "example.com" (keep the braces as they are)
+#, machine
+	{site}'s list of files couldn't be read.	{site} இன் கோப்புகளின் பட்டியலைப் படிக்க முடியவில்லை.
 #. text in a download's Properties window
 #. {size} = a file size such as "4.2 MB"; {bytes} = a number of bytes (keep the braces as they are)
 #, machine
@@ -7038,10 +7779,14 @@ column	Peers	பியர்கள்
 #. column title: one letter for Queue (the column is narrow)
 #, machine
 column	Q	Q
-#. column title in the main window; column title in the download list
+#. column title in the main window; column title in a dialog box; column title in the download list
 #. tooltip of the narrow "Q" column's title
 #, machine
 column	Queue	வரிசை
+#. column title in the download list in the download list
+#. column title: the folder the download is saved in
+#, machine
+column	Save To	சேமிக்கும் இடம்
 #. column title in the download list in the download list
 #. column title: what a torrent has sent to peers against what it took
 #, machine
@@ -7287,10 +8032,6 @@ extension	Downloads from {site} stay with the browser	{site} இலிருந�
 #, machine
 extension	Downloads go to {address}	பதிவிறக்கங்கள் {address} க்குச் செல்கின்றன
 #. text in the browser extension
-#. second line of the tooltip of the download button over a video: dragging its dotted grip moves it along the video's edge
-#, machine
-extension	Drag the dots to move it along the edge	புள்ளிகளை இழுத்து, விளிம்பில் நகர்த்தவும்
-#. text in the browser extension
 #. second line of the tooltip of the download button over a video: dragging its dotted grip moves it to another corner or edge of the video, or outside the video next to it
 #, machine
 extension	Drag the dots to move it to another corner, or outside the video	மற்றொரு மூலைக்கு அல்லது வீடியோவுக்கு வெளியே நகர்த்த புள்ளிகளை இழுக்கவும்
@@ -7315,6 +8056,14 @@ extension	File deleted or moved	கோப்பு நீக்கப்பட�
 #. label before the row of chips (All, MP4, WEBM, M4A...) that filters the list of qualities by file type in the menu of the download button over a video; short
 #, machine
 extension	File type	கோப்பு வகை
+#. text in the browser extension
+#. button in the This page tab of the toolbar button's popup: look for the pictures of the current web page (only when clicked); short
+#, machine
+extension	Find images	படங்களைக் கண்டறி
+#. text in the browser extension
+#. in the This page tab of the toolbar button's popup, before the Find images button; Link grabber is the name of the app's window that lists links to tick before downloading them
+#, machine
+extension	Find this page's pictures at the largest size it lists, then send the ones you want to Link grabber.	இந்தப் பக்கத்தின் படங்களை அது பட்டியலிடும் மிகப்பெரிய அளவில் கண்டறிந்து, நீங்கள் விரும்பியவற்றை இணைப்பு கிராப்பருக்கு அனுப்பவும்.
 #. text in the browser extension
 #. said briefly in the Downloads tab of the toolbar button's popup (the list of Mister Download Manager's newest downloads) after Clear finished
 #, machine
@@ -7351,6 +8100,14 @@ extension	Hold Alt while clicking a link to let the browser download it.	ஒர�
 #. link under a connection problem in the toolbar button's popup, to the help page's section for it
 #, machine
 extension	How to fix it	எப்படிச் சரிசெய்வது
+#. text in the browser extension
+#. what a screen reader says for the row of buttons that keep or leave out each type of picture (JPEG, PNG, WEBP...), in the This page tab of the toolbar button's popup
+#, machine
+extension	Image types	பட வகைகள்
+#. text in the browser extension
+#. heading in the This page tab of the toolbar button's popup, over the part that finds the pictures of the current web page and sends them to the app
+#, machine
+extension	Images on this page	இந்தப் பக்கத்தில் உள்ள படங்கள்
 #. text in the browser extension
 #. pairing failed for another reason
 #, machine
@@ -7400,6 +8157,28 @@ extension	Left to the browser: {name}	உலாவியில் விடப�
 #. said briefly in the Downloads tab of the toolbar button's popup (the list of Mister Download Manager's newest downloads) after Copy link
 #, machine
 extension	Link copied	இணைப்பு நகலெடுக்கப்பட்டது
+#. text in the browser extension
+#. the toolbar button's status: all links refused by another MDM
+#. {count} = a number (keep the braces as they are)
+#, machine
+extension	Links refused: {count}	நிராகரிக்கப்பட்ட இணைப்புகள்: {count}
+#. text in the browser extension
+#. the toolbar button's status: links sent to another MDM
+#. {count} = a number (keep the braces as they are)
+#, machine
+extension	Links sent: {count}	அனுப்பப்பட்ட இணைப்புகள்: {count}
+#. text in the browser extension
+#. the toolbar button's status: some links refused by another MDM
+#, machine
+extension	Links sent: {sent}, refused: {refused}	அனுப்பப்பட்ட இணைப்புகள்: {sent}, நிராகரிக்கப்பட்டவை: {refused}
+#. text in the browser extension
+#. the toolbar button's status: some links refused and some left out
+#, machine
+extension	Links sent: {sent}, refused: {refused}, {left} left out	அனுப்பப்பட்ட இணைப்புகள்: {sent}, நிராகரிக்கப்பட்டவை: {refused}, விடுபட்டவை: {left}
+#. text in the browser extension
+#. the toolbar button's status: links sent to another MDM, some left out by cap or filter
+#, machine
+extension	Links sent: {sent}, {left} left out	அனுப்பப்பட்ட இணைப்புகள்: {sent}, விடுபட்டவை: {left}
 #. text in the browser extension
 #. beside a stream in the toolbar button's popup: it is a live broadcast (no fixed length); short
 #, machine
@@ -7505,6 +8284,10 @@ extension	Never on {site}	{site} தளத்தில் மீண்டும�
 #, machine
 extension	Never take downloads from {site}	{site} இலிருந்து பதிவிறக்கங்களை இனி எடுக்க வேண்டாம்
 #. text in the browser extension
+#. the toolbar button's status: no links matched capturable file types
+#, machine
+extension	No capturable links ({left} left out)	பிடிக்கக்கூடிய இணைப்புகள் இல்லை ({left} விடப்பட்டவை)
+#. text in the browser extension
 #. in the Downloads tab of the toolbar button's popup (the list of Mister Download Manager's newest downloads) when no download matches the search; the words searched for follow
 #, machine
 extension	No download's name or address has “{words}”.	எந்தப் பதிவிறக்கத்தின் பெயரிலோ அல்லது முகவரியிலோ “{words}” இல்லை.
@@ -7512,6 +8295,10 @@ extension	No download's name or address has “{words}”.	எந்தப் �
 #. in the Downloads tab of the toolbar button's popup (the list of Mister Download Manager's newest downloads) when the app has no downloads
 #, machine
 extension	No downloads yet	இதுவரை பதிவிறக்கங்கள் இல்லை
+#. text in the browser extension
+#. shown in the This page tab of the toolbar button's popup when Find images found no picture on the current web page
+#, machine
+extension	No images found on this page.	இந்தப் பக்கத்தில் படங்கள் எதுவும் கண்டறியப்படவில்லை.
 #. text in the browser extension
 #. shown in the toolbar button's popup when the current web page hasn't loaded any video, sound or stream yet
 #, machine
@@ -7581,6 +8368,10 @@ extension	Options...	விருப்பங்கள்...
 #. in the list under the download button over a video, after a sound-only line's bitrate: the sound as the site sends it, not converted (e.g. '128 kbps · original'); lower case; one word
 #, machine
 extension	original	அசல்
+#. text in the browser extension
+#. button among the picture types (JPEG, PNG, WEBP...) in the This page tab of the toolbar button's popup: the pictures of any other or unknown type; short
+#, machine
+extension	Other	மற்றவை
 #. text in the browser extension
 #. button: pair this browser with the other MDM using the code
 #, machine
@@ -7667,6 +8458,10 @@ extension	Send downloads through this browser's proxy or VPN extension	இந்
 #, machine
 extension	Send downloads to	பதிவிறக்கங்களை இதற்கு அனுப்பவும்
 #. text in the browser extension
+#. button in the This page tab of the toolbar button's popup: send the selected pictures to the app's Link grabber window, where the user ticks which to download
+#, machine
+extension	Send to Link grabber	இணைப்பு கிராப்பருக்கு அனுப்பவும்
+#. text in the browser extension
 #. on the download button over a video right after it was clicked, while the download goes to the app; MDM is Mister Download Manager's short name, keep it as it is; short
 #. the trailing ... means it is still going on: keep it
 #, machine
@@ -7676,9 +8471,17 @@ extension	Sending to MDM...	MDM-க்கு அனுப்புகிறத�
 #, machine
 extension	Sending to {server}	{server}க்கு அனுப்புகிறது
 #. text in the browser extension
+#. shown in the This page tab of the toolbar button's popup after the pictures were sent to the app's Link grabber window
+#, machine
+extension	Sent to Link grabber: tick the ones to download there.	இணைப்பு கிராப்பருக்கு அனுப்பப்பட்டது: பதிவிறக்க வேண்டியவற்றை அங்கே டிக் செய்யவும்.
+#. text in the browser extension
 #. shown briefly on the download button after it was clicked; keep the name Mister Download Manager as it is
 #, machine
 extension	Sent to Mister Download Manager	Mister Download Managerக்கு அனுப்பப்பட்டது
+#. text in the browser extension
+#. the toolbar button's status when the paired server does not answer
+#, machine
+extension	Server not reached	சேவையகம் அடையப்படவில்லை
 #. text in the browser extension
 #. tab in the toolbar button's popup: the extension's settings; noun, short
 #, machine
@@ -7706,6 +8509,23 @@ extension	Show in folder	கோப்புறையில் காட்டு
 #. screen readers' name of a download's Show in folder button in the Downloads tab of the toolbar button's popup (the list of Mister Download Manager's newest downloads)
 #, machine
 extension	Show {file} in folder	{file}ஐ கோப்புறையில் காட்டு
+#. text in the browser extension
+#. in the This page tab of the toolbar button's popup, while a smallest width or height is set: how many of the selected pictures the page gives no size for (they are kept, not left out)
+#. {n} = a number (keep the braces as they are)
+#, machine
+extension	Size not given, kept: {n}	அளவு கொடுக்கப்படவில்லை, வைக்கப்பட்டது: {n}
+#. text in the browser extension
+#. what a screen reader says for the box of the smallest height of the pictures to keep, in the This page tab of the toolbar button's popup
+#, machine
+extension	Smallest height, in pixels	பிக்சல்களில் மிகச்சிறிய உயரம்
+#. text in the browser extension
+#. in the This page tab of the toolbar button's popup, before two boxes for the smallest width and height of the pictures to keep: 'Smallest size, in pixels [ ] × [ ]'; pictures smaller than that are left out; short
+#, machine
+extension	Smallest size, in pixels	பிக்சல்களில் மிகச்சிறிய அளவு
+#. text in the browser extension
+#. what a screen reader says for the box of the smallest width of the pictures to keep, in the This page tab of the toolbar button's popup
+#, machine
+extension	Smallest width, in pixels	பிக்சல்களில் மிகச்சிறிய அகலம்
 #. text in the browser extension
 #. in the Downloads tab of the toolbar button's popup (the list of Mister Download Manager's newest downloads) when the app isn't running
 #, machine
@@ -7739,6 +8559,10 @@ extension	That didn't work. Try again.	அது வேலை செய்யவ
 #. said briefly in the Downloads tab of the toolbar button's popup (the list of Mister Download Manager's newest downloads) when a button's download was removed meanwhile
 #, machine
 extension	That download is no longer in the list.	அந்தப் பதிவிறக்கம் இப்போது பட்டியலில் இல்லை.
+#. text in the browser extension
+#. shown in the This page tab of the toolbar button's popup when Find images can't look into the current page (a page of the browser's own, an add-on store)
+#, machine
+extension	The browser doesn't let add-ons read this page.	இந்த பக்கத்தை துணை நிரல்கள் படிக்க உலாவி அனுமதிப்பதில்லை.
 #. text in the browser extension
 #. in the toolbar button's popup, on a site where the Chrome Web Store's copy of the extension shows no download button; Help is the link at the bottom of the popup
 #, machine
@@ -7875,6 +8699,10 @@ extension	{file} removed from the list	{file} பட்டியலிலிர�
 #. question in the Downloads tab of the toolbar button's popup (the list of Mister Download Manager's newest downloads) before a download's file is deleted
 #, machine
 extension	{file} will be deleted from your computer, and the download taken off the list. This can't be undone.	{file} உங்கள் கணினியிலிருந்து நீக்கப்படும், மேலும் பதிவிறக்கம் பட்டியலிலிருந்து அகற்றப்படும். இதைச் செயல்தவிர்க்க முடியாது.
+#. text in the browser extension
+#. in the This page tab of the toolbar button's popup: how many of the pictures found pass the size and type filters, and will be sent
+#, machine
+extension	{shown} of {total} selected	{total} இல் {shown} தேர்ந்தெடுக்கப்பட்டன
 #. text in the browser extension
 #. a running download's line in the Downloads tab of the toolbar button's popup (the list of Mister Download Manager's newest downloads): the time left, as a clock (minutes:seconds)
 #. {time} = a time of day (keep the braces as they are)
@@ -8018,6 +8846,12 @@ menu	&Automatic	தானி&யங்கு
 #. & marks the keyboard shortcut letter: keep one & before a letter of the translation
 #, machine
 menu	&Classic	கிளாசிக்(&C)
+#. menu command in the main window
+#. header menu: opens the dialog that chooses the list's columns
+#. & marks the keyboard shortcut letter: keep one & before a letter of the translation
+#. the trailing ... means it opens a window: keep it
+#, machine
+menu	&Columns...	நெடு&வரிசைகள்...
 #. menu command in standard windows
 #. & marks the keyboard shortcut letter: keep one & before a letter of the translation
 #, machine
@@ -8038,6 +8872,11 @@ menu	&Download Now	இப்போது பதிவிறக்கு(&D)
 #. & marks the keyboard shortcut letter: keep one & before a letter of the translation
 #, machine
 menu	&Exit	வெளியேறு(&E)
+#. menu command in the main window
+#. View menu: submenu choosing the interface's own font and text size
+#. & marks the keyboard shortcut letter: keep one & before a letter of the translation
+#, machine
+menu	&Font	&எழுத்துரு
 #. menu command in the main window
 #. verb: load downloads from a file
 #. & marks the keyboard shortcut letter: keep one & before a letter of the translation
@@ -8117,6 +8956,11 @@ menu	&Stop All	அனைத்தையும் நிறுத்து(&S)
 #. & marks the keyboard shortcut letter: keep one & before a letter of the translation
 #, machine
 menu	&Stop Download	பதிவிறக்கத்தை நிறுத்து(&S)
+#. menu command in the main window
+#. View → Font: the computer's own font, the default (Segoe UI on Windows)
+#. & marks the keyboard shortcut letter: keep one & before a letter of the translation
+#, machine
+menu	&System font	க&ணினி எழுத்துரு
 #. menu command in the main window
 #. & marks the keyboard shortcut letter: keep one & before a letter of the translation
 #, machine
@@ -8263,6 +9107,12 @@ menu	C&ustomize URL List...	URL பட்டியலைத் &தனிப்�
 #, machine
 menu	Check for &updates...	&புதுப்பிப்புகளைச் சரிபார்க்கவும்...
 #. menu command in the main window
+#. View → Font: a TrueType or OpenType font file on disk to draw the interface's text in
+#. & marks the keyboard shortcut letter: keep one & before a letter of the translation
+#. the trailing ... means it opens a window: keep it
+#, machine
+menu	Choose a font &file...	எ&ழுத்துரு கோப்பைத் தேர்ந்தெடுக்கவும்...
+#. menu command in the main window
 #. View → Theme: MDM's own look, the default (IDM's layout, Windows 11's controls)
 #, machine
 menu	Classic	கிளாசிக்
@@ -8317,6 +9167,11 @@ menu	Download &video from a page...	ஒரு பக்கத்திலிர�
 #, machine
 menu	Download in order	வரிசைப்படி பதிவிறக்கவும்
 #. menu command in the main window
+#. View → Draw with: opens a window offering to download Mesa's software renderer (llvmpipe, keep the name), which draws MDM's windows with far less of the processor than Windows' own (WARP)
+#. the trailing ... means it opens a window: keep it
+#, machine
+menu	Download Mesa's software renderer (llvmpipe)...	மேசாவின் மென்பொருள் ரெண்டரரை (llvmpipe) பதிவிறக்கவும்...
+#. menu command in the main window
 #. View menu: submenu choosing what draws MDM's windows: OpenGL, or Direct3D, Vulkan or Metal (graphics systems)
 #, machine
 menu	Draw with	வரைவதற்கு
@@ -8351,10 +9206,6 @@ menu	Find Next (F3)	அடுத்ததைக் கண்டறியவு�
 #. right-click → Torrent, a choice with a check mark (with Download in order): each file's first and last pieces first, which a video player needs to start
 #, machine
 menu	First and last pieces first	முதல் மற்றும் கடைசிப் பகுதிகள் முதலில்
-#. menu command in the main window
-#. noun: the list's font (submenu)
-#, machine
-menu	Font	எழுத்துரு
 #. menu command in the main window
 #. & marks the keyboard shortcut letter: keep one & before a letter of the translation
 #. the trailing ... means it opens a window: keep it
@@ -8460,6 +9311,10 @@ menu	Open with...	இதனுடன் திற...
 #, machine
 menu	OpenGL	OpenGL
 #. menu command in the main window
+#. View → Draw with: a greyed note; why MDM no longer draws with OpenGL: MDM crashed inside the graphics card's driver while OpenGL drew ("its": OpenGL's)
+#, machine
+menu	OpenGL crashed inside its driver here	OpenGL இங்கு அதன் டிரைவருக்குள் செயலிழந்தது
+#. menu command in the main window
 #. View → Draw with: a greyed note; why MDM no longer draws with OpenGL: it couldn't start on this computer
 #, machine
 menu	OpenGL didn't start here	OpenGL இங்குத் தொடங்கவில்லை
@@ -8553,6 +9408,18 @@ menu	Show &drop target	&இலக்கைக் காட்டு
 #. menu command in the main window
 #, machine
 menu	Show Mister Download Manager	Mister Download Managerஐக் காட்டு
+#. menu command in the main window
+#. View → Draw with: a greyed note; Mesa's software renderer (llvmpipe, keep the name) failed on this computer, so Windows' own software renderer (WARP, keep the name) draws
+#, machine
+menu	Software (llvmpipe) didn't start here: WARP draws	மென்பொருள் (llvmpipe) இங்கு தொடங்கவில்லை: WARP வரைகிறது
+#. menu command in the main window
+#. View → Draw with: a greyed note; Mesa's software renderer (llvmpipe, keep the name) is downloaded and draws the windows from MDM's next start
+#, machine
+menu	Software (llvmpipe) draws from the next start	மென்பொருள் (llvmpipe) அடுத்த முறை தொடங்கும்போது வரையும்
+#. menu command in the main window
+#. View → Draw with: a greyed note; what draws the windows: Mesa's software renderer, llvmpipe (keep the name), because no graphics card here has a driver MDM can draw with
+#, machine
+menu	Software (llvmpipe): no graphics card here has a driver for MDM	மென்பொருள் (llvmpipe): இங்குள்ள எந்த கிராபிக்ஸ் கார்டிலும் MDM க்கு இயக்கி இல்லை
 #. menu command in the main window
 #. & marks the keyboard shortcut letter: keep one & before a letter of the translation
 #, machine

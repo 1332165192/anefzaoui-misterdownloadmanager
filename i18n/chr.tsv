@@ -110,16 +110,16 @@
 #, machine
 @plural	{n} downloading|{n} downloading	{n} ᎠᏗᏰᏍᏗ|{n} ᎠᏗᏰᏍᏗ
 #. count in extracting archives (a download's log, the Archive password window)
-#. in a download's log, after extracting: entries of the archive not written (links, names that would leave the folder)
+#. in a download's log, after extracting: entries of the archive not written (links, names that would leave the folder, entries under a file of the archive where a folder should be)
 #. {n} = a number (keep the braces as they are)
 #, machine
-@plural	{n} entry was left out (a link, or a name leading outside the folder)|{n} entries were left out (links, or names leading outside the folder)	{n} ᏗᎪᏪᎶotha ᎤᏓᏑᏴᎢ (ᎤᎾᏚᏓᎸᎢ, ᎠᎴ ᏚᏙᎥ ᎦᏄᎪᎢᏍᏗ ᎦᏁᏍᏓᏅᎢ)|{n} ᏗᎪᏪᎶotha ᎤᏓᏑᏴᎢ (ᎤᎾᏚᏓᎸᎢ, ᎠᎴ ᏚᏙᎥ ᎦᏄᎪᎢᏍᏗ ᎦᏁᏍᏓᏅᎢ)
+@plural	{n} entry was left out (a link, a name leading outside the folder, or a file in its way)|{n} entries were left out (links, names leading outside the folder, or files in their way)	{n} ᎢᎬᎾᎢ ᎤᎾᏗᏴ left out (a link, a name leading outside the folder, or a file in its way)|{n} ᎢᎬᎾᎢ ᎤᎾᏗᏴ left out (links, names leading outside the folder, or files in their way)
 #. count in a dialog box
 #. the summary of downloads added together; after "12 downloads finished": {n} of them failed
 #. {n} = a number (keep the braces as they are)
 #, machine
 @plural	{n} failed|{n} failed	{n} ᎤᏃᎴᎢ|{n} ᎤᏃᎴᎢ
-#. count in the Batch download window; count in the Link grabber window; count in the Add torrent window; count in torrentfiles.rs
+#. count in the main window; count in the Batch download window; count in a dialog box; count in the Link grabber window; count in the Add torrent window; count in torrentfiles.rs; count in zippreview.rs
 #. how many files the pattern gives in all
 #. Link grabber: a package's row: {n} is its number of links
 #. {n} = a number (keep the braces as they are)
@@ -171,6 +171,11 @@
 #. {n} = a number (keep the braces as they are)
 #, machine
 @plural	{n} tracker added|{n} trackers added	{n} ᏗᎦᏙᎯ ᏚᎾᏓᏟᏌᏅ|{n} ᏗᎦᏙᎯ ᏚᎾᏓᏟᏌᏅ
+#. count in the main window
+#. event log entry: user's own trackers (Torrent settings) were added to a new torrent
+#. {n} = a number (keep the braces as they are)
+#, machine
+@plural	{n} tracker added from Torrent settings|{n} trackers added from Torrent settings	{n} ᏗᏕᎪᏢᏔᏅᎯ ᏚᏓᏢᏔᏅᎢ ᏗᏓᎴᏂᏍᎬᎢ|{n} ᏗᏕᎪᏢᏔᏅᎯ ᏚᏓᏢᏔᏅᎢ ᏗᏓᎴᏂᏍᎬᎢ
 #. count in the Add torrent window
 #. where a magnet's peers came from: {n} = trackers asked; {peers} = "3 peers"
 #. {n} = a number (keep the braces as they are)
@@ -181,6 +186,16 @@
 #. {n} = a number (keep the braces as they are)
 #, machine
 @plural	{n} window waits until you're back|{n} windows wait until you're back	{n} ᏗᎦᏘᏓ ᎢᎪᎯᏛ ᎭᎷᎩ|{n} ᏗᎦᏘᏓ ᎢᎪᎯᏛ ᎭᎷᎩ
+#. count in the Link grabber window
+#. Link grabber's Source line: a Hugging Face repository's or GitHub release's ({package}: its name, "owner/name") files whose names would lead out of its folder (`../`, a drive, a device's name) are left out; {n} how many
+#. {n} = a number (keep the braces as they are)
+#, machine
+@plural	{package}: {n} file left out, its name would lead out of its folder|{package}: {n} files left out, their names would lead out of its folder	{package}: {n} ᏗᎪᏪᎵ ᎤᎾᏓᏅᏒᎢ, ᏚᏙᎥ ᎤᏓᏅᏒᎢ ᎤᏩᏒ ᎤᏤᎵ ᏗᎪᏪᎵ ᏗᏟᏍᏙᏗ ᎨᏒᎢ|{package}: {n} ᏗᎪᏪᎵ ᎤᎾᏓᏅᏒᎢ, ᏚᏙᎥ ᎤᎾᏓᏅᏒᎢ ᎤᏩᏒ ᎤᏤᎵ ᏗᎪᏪᎵ ᏗᏟᏍᏙᏗ ᎨᏒᎢ
+#. count in the Link grabber window
+#. Link grabber's Source line: a Google Drive folder's ({package}: its name) items that aren't files to download (Google Forms, shortcuts, Google Sites) are left out; {n} how many
+#. {n} = a number (keep the braces as they are)
+#, machine
+@plural	{package}: {n} item left out, a Google Form, shortcut or Site isn't a file|{package}: {n} items left out, Google Forms, shortcuts and Sites aren't files	{package}: {n} ᎢᏗᏓᏍᏗ ᎤᎾᏓᎴᏅᏓ, Google Form, ᎤᏍᏆᏂᎪᏗ ᎠᎴ Site ᎥᏝ ᎢᏗᏓᏍᏗ ᏱᎩ|{package}: {n} ᎢᏗᏓᏍᏗ ᎤᎾᏓᎴᏅᏓ, Google Forms, ᎤᏍᏆᏂᎪᏗ ᎠᎴ Sites ᎥᏝ ᎢᏗᏓᏍᏗ ᏱᎩ
 #. count in cnl.rs
 #. Click'n'Load window: {site} is a web site's name such as "example.com"
 #. {site} = a web site's name such as "example.com"; {n} = a number (keep the braces as they are)
@@ -326,6 +341,10 @@
 #. RSS feeds window, Download rules: shown when there are no rules yet
 #, machine
 	A rule adds the new articles whose titles it matches, as they come.	ᎪᎯ ᎢᏯᏛᏁᏗ ᏗᎦᎴᏴᏔᏅ ᏓᏓᏁᏟᏴᏏ ᎾᏍᎩ ᎢᏤ ᏗᎦᎴᏴᏔᏅ ᎾᏍᎩ ᎤᎾᏙᏢᏒ ᏓᏓᏙᏢᎯ, ᎾᏍᎩᏯ ᎾᎾᏛᏁᎲᎢ.
+#. text in the Options window
+#. Site rules window: in the empty list of rules, under its title
+#, machine
+	A rule sets the connections, User-Agent, headers or proxy for one site.	ᎪᎯ ᏗᎧᎿᏩᏛᏍᏗ ᏚᏓᏂᎸᎦ ᏗᏓᏚᎪᏛᎢ, User-Agent, ᏗᏟᏍᏔᏅᎢ ᎠᎴ ᏗᏟᏍᏔᏅᎢ ᎤᎾᏙᏢᏒᎢ ᏌᏉ ᎢᏗᏢ.
 #. text in errors.rs
 #. an error: a server on this computer redirected the download to the internet, which would not go through the chosen network adapter; {adapter} its name
 #, machine
@@ -410,6 +429,10 @@
 #, machine
 	Add new download	ᏗᏟᎶᏍᏔᏅᎯ ᎦᎸᎠᏗ ᏗᏟᎶᏍᏔᏅᎯ ᎦᎸᎠᏗ
 #. text in the Options window
+#. Options → Accounts: in the empty list of accounts, under its title
+#, machine
+	Add one to download file-host links through it.	ᏌᏉ ᎢᎦᏛ ᏗᏓᏚᎪᏔᏅᎯ ᏗᏓᏚᎪᏔᏅᎯ ᏗᏓᏚᎪᏔᏅᎯ ᏗᏓᏚᎪᏔᏅᎯ.
+#. text in the Options window
 #, machine
 	Add the duplicate and overwrite the existing file	ᏗᏟᎶᏍᏔᏅᎯ ᎦᎸᎠᏗ ᏗᏟᎶᏍᏔᏅᎯ ᎦᎸᎠᏗ ᏗᏟᎶᏍᏔᏅᎯ ᎦᎸᎠᏗ ᏗᏟᎶᏍᏔᏅᎯ ᎦᎸᎠᏗ
 #. text in the Options window
@@ -482,6 +505,10 @@
 #. remote control page (on a phone): label of the box where a download's address or a magnet link is typed
 #, machine
 	Address or magnet link	ᎤᏃᎴᎢ ᎠᎴ ᎤᏃᎴᎢ ᎢᏗᏢ
+#. message or event log entry in the main window
+#. Link grabber: where the links came from: an address given on its own (typed or pasted in Add URL, given on the command line)
+#, machine
+	Address typed	ᏗᏓᏂᎸᎩ ᏗᎪᏪᎵ ᏗᏟᏍᏙᏗ ᎨᏒᎢ
 #. text in the Options window; text in preview.rs; text in a download's Properties window
 #. Options → DNS over HTTPS: label before the server's https:// address
 #, machine
@@ -713,6 +740,10 @@
 #. a country's name (where a download's server is)
 #, machine
 	Azerbaijan	ᎠᏤᎵᏆᏯᏂ
+#. button in setup.rs
+#. button of the first start's setup window: the step before
+#, machine
+	Back	ᎠᎦᏙᎬ
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -806,6 +837,10 @@
 #. the trailing ... means it opens a window: keep it
 #, machine
 	Browse...	ᏗᏯᏛᎯᏍᏗ...
+#. text in setup.rs
+#. a step of the first start's setup window: the extension that hands the browser's downloads to MDM
+#, machine
+	Browser extension	ᏗᏓᏟᎶᏍᏗ ᏗᎪᏪᎵ
 #. text in extension.rs
 #, machine
 	Browser integration isn't set up on this computer, so no browser can reach Mister Download Manager yet.	ᏗᏓᏂᏴᏗ ᏗᏕᎬᏔᏅᎢ ᏗᏓᏂᏴᏗ ᏗᏕᎬᏔᏅᎢ ᎥᏝ ᏱᏚᎾᏙᏢᏒᎢ ᎯᎠ ᏗᏓᏂᏴᏗ ᏗᏕᎬᏔᏅᎢ, ᎾᏍᎩ ᎢᏳᏍᏗ ᎥᏝ ᏗᏓᏂᏴᏗ ᏗᏕᎬᏔᏅᎢ ᏱᏚᎾᏙᏢᏒᎢ Mister Download Manager ᎢᏯᏍᏗ.
@@ -854,7 +889,7 @@
 #. a country's name (where a download's server is)
 #, machine
 	Canada	ᎧᎾᏓ
-#. button in the Batch download window; button in categories.rs; text in the Checksum window; button in a dialog box; button in extracting archives (a download's log, the Archive password window); button in the Find window; button in gallerydlg.rs; text in the Link grabber window; text in the Help menu's windows (About, updates, shortcuts, Tell a friend); button in langpick.rs; button in the Options window; button in a download's progress window; text in remote.rs; button in the Scheduler window; button in the Add torrent window; button in traypanel.rs; button in the Download video window
+#. button in the Batch download window; button in categories.rs; text in the Checksum window; button in a dialog box; button in extracting archives (a download's log, the Archive password window); button in the Find window; button in gallerydlg.rs; text in the Link grabber window; text in the Help menu's windows (About, updates, shortcuts, Tell a friend); button in langpick.rs; button in the Options window; button in a download's progress window; text in remote.rs; button in the Scheduler window; button in the Add torrent window; button in traypanel.rs; button in the Download video window; text in zippreview.rs
 #. button: stop downloading the update
 #, machine
 	Cancel	ᎠᎦᏘᎴᎢ
@@ -979,13 +1014,7 @@
 #. the trailing ... means it is still going on: keep it
 #, machine
 	Checking the program...	ᎢᎬᎾᎯᏍᏗᏍᎬ...
-#. text in helpers.rs
-#. a downloaded helper's signature and checksum are being checked; {name} = yt-dlp or ffmpeg
-#. {name} = a file name; {n} = a number (keep the braces as they are)
-#. the trailing ... means it is still going on: keep it
-#, machine
-	Checking {name} ({n} of {total})...	ᎠᎪᎵᏰᏗ {name} ({n} ᎤᎾᏓᏑᏴ {total})...
-#. text in the Checksum window; text in extension.rs; text in the Link grabber window; text in the Options window
+#. text in the Checksum window; text in extension.rs; text in the Link grabber window; text in helpers.rs; text in the Options window
 #. in the browser extension's window, while it reads whether the browsers can reach MDM (a moment, usually)
 #. Test browser integration, while it reads where browser integration stands (a moment, usually)
 #. the trailing ... means it is still going on: keep it
@@ -1003,7 +1032,16 @@
 #. remote control page (on a phone): what the ".torrent file" button does (screen readers)
 #, machine
 	Choose a .torrent file	ᎠᏑᏰᏍᏗ .torrent ᎢᏗᏢ
-#. text in langpick.rs
+#. text in rssdlg.rs
+#. RSS feeds window: in the empty list of articles, under its title
+#, machine
+	Choose a feed to see its articles.	ᎢᏴᏓ ᎠᏓᏁᏗ ᎾᏍᎩ ᎤᏃᏪᎳᏅᎯ ᎨᏒᎢ.
+#. message or event log entry in the main window
+#. title of the file dialog of View → Font → Choose a font file
+#. title of the message when the font picked in View → Font can't be used
+#, machine
+	Choose a font file	ᎠᏍᏔᏅᎢ ᎦᏬᏂᎯᏍᏗ ᏗᎪᏪᎵ ᎠᏍᏆᏂᎪᏗᏍᎩ
+#. text in langpick.rs; text in setup.rs
 #, machine
 	Choose a language	ᎦᎴᏴᏍᏗ ᎦᏬᏂᎯᏍᏗ
 #. text in langpick.rs
@@ -1014,6 +1052,7 @@
 #, machine
 	Choose the profile's folder	ᎢᏯᏍᎦᏅᏅ ᎤᏙᏢᏒ ᎤᏤᎵᎦ ᏗᏟᎶᏍᏔᏅ
 #. text in helpers.rs; text in the Options window
+#. file picker title; {name} = yt-dlp or ffmpeg
 #. file picker title; {name} = the program to choose (yt-dlp, ffmpeg, 7-Zip)
 #. {name} = a file name (keep the braces as they are)
 #, machine
@@ -1026,14 +1065,27 @@
 #. verb: clears this filter
 #, machine
 	Clear	ᎠᏍᏓᏅᏗ
+#. text in cnl.rs
+#. notice: Click'n'Load couldn't start; {port} is 9666; JDownloader is another download manager that uses the same port
+#, machine
+	Click'n'Load can't start: another program (JDownloader?) is using port {port}. Close it, then turn Click'n'Load off and on again in Options.	Click'n'Load ᎥᏝ ᎢᎬᎴᏅᏗ: ᏅᏩᏓᎴ ᎢᏗᏓᏛᏁᎯ (JDownloader?) {port} ᏕᎦᎸᏫᏍᏓᏁᎭ. ᎾᏍᎩ ᎢᏴᏛ ᏂᏨᎦ, ᎿᏉ Click'n'Load ᎢᏴᏛ ᏂᏨᎦ ᎠᎴ ᏔᎵᏁ ᎢᎬᎴᏅᎦ ᎾᏍᎩ Options ᏗᎧᏃᏗᏱ.
+#. text in cnl.rs
+#. notice: Click'n'Load couldn't start; {error} the system's reason
+#. {error} = an error message (keep the braces as they are)
+#, machine
+	Click'n'Load can't start: {error}	Click'n'Load ᎥᏝ ᎢᎬᎴᏅᏗ: {error}
 #. text in a download's progress window
 #. column title: the peer's torrent program
 #, machine
 	Client	ᏗᎦᏃᏍᏓᏅᎢ
+#. message or event log entry in the main window
+#. Link grabber: where the links came from: the clipboard (Tasks → Add batch download from clipboard)
+#, machine
+	Clipboard	ᏗᏟᎶᏍᏔᏅᎯ
 #. text in the Options window
 #, machine
 	Clock:	ᎢᏳᏟᎶᏛ:
-#. text in archtest.rs; text in the Checksum window; text in the main window (menus, toolbar, Categories pane); button in crashui.rs; button in a dialog box; button in extension.rs; button in the Help menu's windows (About, updates, shortcuts, Tell a friend); button in helpers.rs; button in the download list; button in the Options window; button in rssdlg.rs; button in torrentfiles.rs; text in traypanel.rs; text in standard windows
+#. text in archtest.rs; text in the Checksum window; text in the main window (menus, toolbar, Categories pane); button in crashui.rs; button in a dialog box; button in extension.rs; button in the Help menu's windows (About, updates, shortcuts, Tell a friend); button in helpers.rs; button in the download list; button in the Options window; button in rssdlg.rs; button in setup.rs; button in torrentfiles.rs; text in traypanel.rs; text in standard windows
 #. both verbs: Verify = check the file now; Close = close the window
 #. tooltip of the × that closes the Categories pane
 #. verb: closes this window
@@ -1061,10 +1113,18 @@
 #. a country's name (where a download's server is)
 #, machine
 	Colombia	ᎪᎸᎻᏈᎠ
+#. window title in a dialog box; text in a dialog box
+#. what a screen reader calls the Columns dialog's list of the download list's columns
+#, machine
+	Columns	ᏚᏓᏟᎶᏍᏔᏅᎢ
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
 	Comoros	ᎪᎼᎶᏍ
+#. text in the Options window
+#. Options → Download panels → Button size: only the round button (the logo, the arrow, the close mark) over every video
+#, machine
+	Compact	ᎤᏍᏗ
 #. item in the Categories tree in the download list; value in a column's filter list in the download list; text in the download list (sizes, speeds, status); text in a download's progress window; text in remote.rs
 #. a download's status (state it is in, not a command)
 #. a download's status (state it is in, not a command): finished
@@ -1092,6 +1152,10 @@
 #. a country's name (where a download's server is)
 #, machine
 	Congo	ᎪᏂᎪ
+#. text in the Add torrent window
+#. Torrent settings: uTP, BitTorrent over UDP, which many peers use (more peers, often faster)
+#, machine
+	Connect over uTP too (UDP)	uTP ᎾᏍᏉ ᏗᎬᏔᏅᎯ ᏗᏙᏓᏕᏏ (UDP)
 #. text in extension.rs
 #. in the browser extension's window, beside a browser whose extension reached MDM
 #, machine
@@ -1107,12 +1171,36 @@
 #. tab title: connection settings
 #, machine
 	Connection	ᏗᏙᏯᏅᎯᏍᏗ
+#. text in a download's Properties window
+#. window title: a download's own request settings (User-Agent, headers, connections, proxy), from File Properties → Connection...
+#, machine
+	Connection settings	ᏗᏙᏓᏕᏒᎢ ᎢᏗᏢᏅᏙᏗ
+#. text in the Options window
+#. Options → Connection: beside the Site rules... button: what it sets (a User-Agent, request headers, a number of connections, a proxy, each for the sites a rule names)
+#, machine
+	Connection settings by site	ᎧᎾᏩᏍᏗ ᎢᏗᏢᏅᏙᏗ ᏚᏓᎾᏩᏛᏗ
+#. message or event log entry in the main window
+#. event log: File Properties → Connection settings changed the download's own User-Agent, headers, proxy or connections
+#, machine
+	Connection settings changed	ᏗᏙᏓᏕᏒᎢ ᎢᏗᏢᏅᏙᏗ ᏚᏓᏁᏟᏴᏒᎢ
+#. text in a download's Properties window
+#. File Properties button: opens the download's own request settings (User-Agent, headers, connections, proxy)
+#. the trailing ... means it is still going on: keep it
+#, machine
+	Connection...	ᏗᏙᏓᏕᏒᎢ...
+#. text in the Options window
+#. Site rules: column title: the number of connections (empty: the default)
+#, machine
+	Connections	ᏗᏙᏓᏕᏒᎢ
 #. page title in the Options window
 #, machine
 	Connections and Limits	ᏗᏙᏯᏅᎯᏍᏗ ᎠᎴ ᏗᎦᏟᎶᏍᏗ
 #. text in the Options window
 #, machine
 	Connections:	ᏗᏙᏯᏅᎯᏍᏗ:
+#. link (opens a web page) in the Help menu's windows (About, updates, shortcuts, Tell a friend)
+#, machine
+	Contributors	ᏗᏂᏍᏕᎵᏍᎩ
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -1144,11 +1232,43 @@
 #. {error} = an error message (keep the braces as they are)
 #, machine
 	Could not be read: {error}	ᎥᏝ ᏰᎵ ᏱᎪᎵᏰᏗ: {error}
+#. text in errors.rs
+#. a helper (yt-dlp, ffmpeg) couldn't be downloaded: the proxy set in Options ({proxy}, its address) didn't let MDM connect
+#, machine
+	could not connect through the proxy {proxy}	ᎥᏝ ᏗᏙᏓᏕᏒᏗ ᏱᎩ proxy {proxy} ᎬᏔᏅᎯ
+#. text in errors.rs
+#. a helper (yt-dlp, ffmpeg) couldn't be downloaded: its server ({host}) couldn't be reached
+#. {host} = a server name such as "example.com" (keep the braces as they are)
+#, machine
+	could not reach {host}	ᎥᏝ {host} ᏱᎦᎷᏩᏛᎮ
+#. text in errors.rs
+#. a helper (yt-dlp, ffmpeg) couldn't be downloaded: its server ({host}) couldn't be reached, for the system's reason {cause}
+#. {host} = a server name such as "example.com" (keep the braces as they are)
+#, machine
+	could not reach {host} ({cause})	ᎥᏝ {host} ᏱᎦᎷᏩᏛᎮ ({cause})
+#. text in helpers.rs
+#. Helpers: the last update check failed (no network...); MDM checks again later by itself
+#, machine
+	Couldn't check for updates: MDM tries again later	ᎥᏝ ᎢᎬᏙᏗ ᏱᎩ ᏚᎾᏓᏁᏟᏴᏒᎢ: MDM ᏔᎵᏁ ᏓᎪᎵᏰᏏ ᎣᏂ
 #. text in extracting archives (a download's log, the Archive password window)
 #. in a download's log: {name} is the archive's file name, {why} the reason
 #. {name} = a file name (keep the braces as they are)
 #, machine
 	Couldn't extract {name}: {why}	ᎥᏝ ᎢᏗᎦᎴᏴᏔᏅᎯ {name}: {why}
+#. message or event log entry in the main window
+#. a video's or gallery's log: MDM couldn't look for a newer yt-dlp (or gallery-dl); {name} = its name, {error} = why
+#. {name} = a file name; {error} = an error message (keep the braces as they are)
+#, machine
+	Couldn't look for a newer {name}: {error}	ᎥᏝ ᎢᎬᏙᏗ ᏱᎩ ᎢᏤ {name} ᏗᎪᎵᏰᏗ: {error}
+#. text in archtest.rs
+#. in a download's log: {name} is the archive's file name, {why} the reason it wasn't tested (as after "Couldn't extract {name}: ")
+#. {name} = a file name (keep the braces as they are)
+#, machine
+	Couldn't test {name}: {why}	ᎥᏝ {name} ᏱᎪᎵᏰᏔᏁ: {why}
+#. checkbox in the Add torrent window
+#. Add torrent: keep a multi-file torrent inside its own outer folder; untick to use Save to directly
+#, machine
+	Create a folder for this torrent	ᎾᏍᎩ torrent ᎤᏤᎵᎦ ᏗᎦᏁᏟᏴᏍᏗ ᎦᏁᏟᏴᎦ
 #. window title in a dialog box
 #, machine
 	Create folder	ᏗᏓᏍᏆᏂᎪᏗᏍᏗ ᏗᎪᏢᏍᏗ
@@ -1341,6 +1461,10 @@
 #. button in the browser extension's window: stop offering it at each start
 #, machine
 	Don't ask again	ᎢᎬᏱᏗᏢ ᎢᎦᏓᏛᏍᏗ
+#. text in the Options window
+#. checkbox, Options → Downloads: Download complete and MDM's other windows that open by themselves wait while a full-screen game, app or video, a presentation or the locked screen is on, and show when the user is back
+#, machine
+	Don't show pop-ups while a full-screen app or presentation is running	ᏞᏍᏗ ᏚᎾᏓᎴᏅᏔᏅᎯ ᏗᏂᏃᏗᏱ ᎢᎬᏂᎨᏒ ᎢᎬᏁᎸᎩ ᎢᏳᏃ ᏂᎦᏛ-ᎠᏯᏔᏍᏗ ᎢᏗᏓᏛᏁᎯ ᎠᎴ ᏗᎧᏃᏗᏱ ᎢᎬᏂᎨᏒ ᎢᎬᏁᏗ ᏕᎦᎸᏫᏍᏓᏁᎮᏍᏗ
 #. checkbox in a dialog box
 #, machine
 	Don't show this dialog again	ᎠᏗᏍᎪᏗᏱ ᏂᏓᎴᏅᎲᎾ ᎯᎠ ᏗᏓᏟᎶᏍᏔᏅᎢ ᎢᎬᏱ
@@ -1436,6 +1560,9 @@
 #. Options → Accounts: checkbox: links of the file hosts these services support are downloaded through the accounts
 #, machine
 	Download supported file-host links through these accounts	ᏗᏂᏍᏕᎵᏍᎩ ᏗᎪᏪᎶᏗ ᏗᎬᏔᏂᏓᏍᏗ ᏗᎪᏪᎶᏗ-ᏗᏂᏍᏕᎵᏍᎩ ᏗᏓᏚᎪᏗ
+#. what a keyboard shortcut does in the Help menu's windows (About, updates, shortcuts, Tell a friend)
+#, machine
+	Download the links in the clipboard (Add batch download from clipboard)	ᏗᏟᎶᏍᏔᏅᎯ ᏗᏙᏓᏕᏒᎢ ᏗᏙᏓᏕᏏ (Add batch download from clipboard)
 #. text in a dialog box
 #. Download File Info: a check box, ticked when the download goes through the user's debrid account; {service} the service and the account, "Real-Debrid (labuser)". Unticked: downloaded directly
 #, machine
@@ -1486,6 +1613,10 @@
 #. text in the Download video window
 #. the trailing ... means it is still going on: keep it
 #, machine
+	Downloading and verifying Node.js (40 to 60 MB)...	Node.js ᏕᎦᎸᏫᏍᏓᏁᎭ ᎠᎴ ᏕᎦᏙᎴᎰᏍᎦ (40 ᎢᏳᏟᎶᏛ 60 MB)...
+#. text in the Download video window
+#. the trailing ... means it is still going on: keep it
+#, machine
 	Downloading and verifying yt-dlp...	ᎠᎾᏛᏗ ᎠᎴ ᎠᎾᏙᎴᎰᏍᎬ yt-dlp...
 #. text in helpers.rs
 #. Video helpers: MDM's own yt-dlp is being downloaded
@@ -1506,18 +1637,33 @@
 #, machine
 	Downloading the update... {percent}	ᎠᏓᏁᏟᏴᏍᏗ ᏓᎩᎶᏔᏅ... {percent}
 #. text in helpers.rs
-#. {name} = yt-dlp, ffmpeg or Node.js; {n} of {total} = which helper of how many; {percent} = how far, e.g. 45%
-#. {name} = a file name; {n} = a number (keep the braces as they are)
+#. Helpers: a newer version of a helper is being downloaded; {percent} = how far, a number
 #, machine
-	Downloading {name} ({n} of {total})... {percent}	ᎠᎾᏕᎳᎰᏍᏗ {name} ({n} ᎤᎾᏓᏑᏴ {total})... {percent}
+	Downloading the update... {percent}%	ᏕᎦᎸᏫᏍᏓᏁᎭ ᏚᎾᏓᏁᏟᏴᏒᎢ... {percent}%
 #. text in the download list; text in the Options window
 #. tab title: download settings
 #, machine
 	Downloads	ᎠᎾᏛᏗ
+#. text in the Scheduler window
+#. Scheduler → Files in the queue: in the empty list, under its title
+#, machine
+	Downloads added to this queue show here.	ᎠᏂ ᎠᎾᎴᏅᏗᏍᎬ ᏗᎪᏪᎵ ᎯᎠ ᏗᎦᏟᏌᏅᎯ ᎨᏒᎢ.
 #. window title in a dialog box
 #. title of the window that sums up downloads added together (a playlist, a batch) once all are done
 #, machine
 	Downloads complete	ᏗᎦᎴᏴᏔᏅᎢ ᎤᏍᏆᏛᎯ
+#. text in win32.rs
+#. Windows' Settings → Default apps: what Mister Download Manager is
+#, machine
+	Downloads files, videos and torrents	ᏕᎦᎸᏫᏍᏓᏁᎭ ᏗᏙᏓᏕᏒᎢ, ᏗᏙᏓᏕᏒᎢ ᏗᎧᏃᏗᏱ ᎠᎴ torrents
+#. message or event log entry in the main window
+#. the notice shown once, the first time a download comes from a browser's private (incognito) window: it stays in MDM's list like any other, after a restart too; where to turn that off. {options} = the Options window, {general} = its General tab, {checkbox} = the checkbox "Keep private-window downloads in the list"
+#, machine
+	Downloads from a browser's private window stay in MDM's list like any other, also after MDM restarts; their cookies are never saved. To keep them in memory only, untick {options} → {general} → {checkbox}.	ᏗᏙᏓᏕᏒᎢ ᏗᎧᏃᏗᏱ ᎤᏤᎵᎦ ᏗᎧᏃᏗᏱ ᏗᏙᏓᏕᏒᎢ ᏕᎦᎸᏫᏍᏓᏁᎭ MDM ᎤᏤᎵᎦ ᏗᏙᏓᏕᏒᎢ ᏗᎧᏃᏗᏱ ᎾᏍᎩᏯ, MDM ᏔᎵᏁ ᎢᎬᎴᏅᎯ ᎾᏍᏉ; ᏗᏙᏓᏕᏒᎢ ᏗᎧᏃᏗᏱ ᎥᏝ ᎢᏳᏩᎯᏓᏍᏗ ᏱᎩ. ᎾᏍᎩ ᏗᏙᏓᏕᏒᎢ ᏗᎧᏃᏗᏱ ᎤᏩᏒ ᎢᏳᏩᎯᏓᏍᏗ ᎢᏳᎵᏍᏙᏗᏱ, ᏞᏍᏗ ᎢᎬᏂᎨᏒ ᎢᎬᏁᎸᎩ {options} → {general} → {checkbox}.
+#. text in the Options window
+#. Site rules window: how the rules apply; *.example.com stays as it is
+#, machine
+	Downloads from these sites get these settings. Each one comes from the first rule in the list that names the site and sets it; * stands for any text: *.example.com	ᏗᏙᏓᏕᏒᎢ ᎾᏍᎩ ᏗᎧᏃᏗᏱ ᏗᏙᏓᏕᏒᎢ ᏕᎦᎸᏫᏍᏓᏁᎭ ᎾᏍᎩ ᎢᏗᏢᏅᏙᏗ. ᎾᏍᎩ ᎢᏗᏢᏅᏙᏗ ᏕᎦᎸᏫᏍᏓᏁᎭ ᎢᎬᏱᏱ ᎢᏗᏢᏅᏙᏗ ᎾᏍᎩ ᏗᎧᏃᏗᏱ ᏕᎦᎸᏫᏍᏓᏁᎭ; * ᏂᎦᏛ ᏗᎧᏃᏗᏱ ᏕᎦᎸᏫᏍᏓᏁᎭ: *.example.com
 #. text in the tray icon's menu; text in traypanel.rs
 #. tray menu: a submenu of the downloads now running; choosing one shows its progress window
 #. the notification-area icon's panel (#1365): its title, over the downloads now running (also the tray menu's submenu)
@@ -1542,6 +1688,16 @@
 #. tooltip of the handle in Download complete: drag it to drop the downloaded file somewhere
 #, machine
 	Drag the file into a folder or an app	ᏙᎾᏏᏔ ᎠᏰᎵ ᎢᏗᏢ ᏗᎪᏪᎵ ᏗᏟᏴᏍᏗᏱ ᎠᎴ ᎢᏗᏢ ᎢᏓᏟᏴᏍᏗᏱ
+#. message or event log entry in the main window
+#, machine
+	Dragged out of Download complete and moved to a place MDM couldn't learn	ᏗᏙᏓᏕᏒᎢ ᏗᎧᏃᏗᏱ ᎢᏴᏛ ᏂᏨᎦ ᎠᎴ ᎢᏴᏛ ᏂᏨᎦ ᎾᏍᎩ MDM ᎥᏝ ᏱᎦᏙᎴᎰᏍᎨ
+#. message or event log entry in the main window
+#, machine
+	Dragged out of Download complete and moved to {folder}	ᏗᏙᏓᏕᏒᎢ ᏗᎧᏃᏗᏱ ᎢᏴᏛ ᏂᏨᎦ ᎠᎴ ᎢᏴᏛ ᏂᏨᎦ {folder}
+#. message or event log entry in the main window
+#. a download's note: its file was dragged out of the download list and moved somewhere MDM can't tell (a program took it, the Recycle Bin)
+#, machine
+	Dragged out of the list and moved to a place MDM couldn't learn	ᏗᏙᏓᏕᏒᎢ ᏗᎧᏃᏗᏱ ᎢᏴᏛ ᏂᏨᎦ ᎠᎴ ᎢᏴᏛ ᏂᏨᎦ ᎾᏍᎩ MDM ᎥᏝ ᏱᎦᏙᎴᎰᏍᎨ
 #. message or event log entry in the main window
 #. a download's note: its file was dragged out of the download list and moved to that folder
 #, machine
@@ -1580,6 +1736,10 @@
 #. text in the Options window
 #, machine
 	Edit login	ᎠᎪᏪᎶᏗ ᏫᎬᏗ
+#. text in the Options window
+#. window title: changing one site rule
+#, machine
+	Edit site rule	ᎢᏗᏢᏅᏙᏗ ᏕᎦᎸᏫᏍᏓᏁᎭ
 #. button in the Options window
 #. verb: edit the item
 #. the trailing ... means it opens a window: keep it
@@ -1596,7 +1756,7 @@
 #. button in the Help menu's windows (About, updates, shortcuts, Tell a friend)
 #, machine
 	Email	ᎦᎴᏴᏔᏅ
-#. text in the Download video window
+#. checkbox in the Download video window; text in the Download video window
 #. checkbox in Download video: the chapters a video's page lists (YouTube's, for one) go into the video file, where players show them and skip between them
 #, machine
 	Embed chapters	ᏗᎪᏪᎵ ᎠᏯᏙᎯ
@@ -1604,6 +1764,10 @@
 #. in Download a gallery, after the "Files at most" box
 #, machine
 	Empty: all of them. On most sites the newest come first.	ᎤᏃᏒᎯ: ᏂᎦᏛ. ᎤᏟ ᎢᏤᎢᏍᏗ ᎢᎬᏱ ᎨᏐᎢ.
+#. text in requestedit.rs
+#. Site rule / a download's Connection settings: the hint under the User-Agent box
+#, machine
+	Empty: the browser's, or the one set in Options	ᎤᏩᏒ: ᏗᎧᏃᏗᏱ ᎤᏤᎵᎦ, ᎠᎴ ᎾᏍᎩ Options ᏗᎧᏃᏗᏱ ᎢᏗᏢᏅᏙᏗ
 #. text in crashui.rs
 #. crash report window button: end the frozen MDM and start it again
 #, machine
@@ -1677,6 +1841,14 @@
 #. what a keyboard shortcut does in the Help menu's windows (About, updates, shortcuts, Tell a friend)
 #, machine
 	Everything at its normal size (100%)	ᏂᎦᎥᎢ ᎤᏙᏢᏒᎢ (100%)
+#. text in the Download video window
+#. choice in Download video's Part: the part is encoded again so it starts and ends exactly at From and To (slower)
+#, machine
+	Exact cut, encoded again	ᎤᏍᏆᏂᎪᏗ ᎢᏗᏢᏅᏙᏗ, ᏔᎵᏁ ᎢᏗᏢᏅᏙᏗ
+#. text in the Options window
+#. Site rule: the hint under the site box; the examples stay as they are
+#, machine
+	example.com, or *.example.com for its subdomains	example.com, ᎠᎴ *.example.com ᎾᏍᎩ ᎤᏤᎵᎦ ᏗᎧᏃᏗᏱ
 #. text in the Options window
 #. label before an example date and time written the chosen way
 #, machine
@@ -1761,6 +1933,10 @@
 #. a country's name (where a download's server is)
 #, machine
 	Faroe Islands	ᎦᎶᏪ ᎤᎦᏚᏛᎢ
+#. text in the Download video window
+#. tooltip of "Quick cut, at keyframes" in Download video: what it does
+#, machine
+	Fast: the streams are copied as they are, so the part may start a little before From	ᎤᏔᎾ: ᏗᏙᏓᏕᏒᎢ ᏕᎦᎸᏫᏍᏓᏁᎭ ᎾᏍᎩᏯ, ᎾᏍᎩ ᎢᏗᏢᏅᏙᏗ ᎢᎬᏱᏱ ᎢᏗᏢᏅᏙᏗ
 #. text in the Scheduler window
 #, machine
 	February	ᎧᎦᎵ
@@ -1777,9 +1953,13 @@
 #, machine
 	Feeds:	ᎤᎾᎵᏍᏓᏴᏗ:
 #. text in the Add torrent window
-#. Torrent settings, at the bottom
+#. Torrent settings, under the blocklist's address
 #, machine
 	Fetched again every 7 days. Changes apply when no torrent is running.	ᏂᎦᏓ 7 ᎢᎦ ᎢᏴᏓ. ᏗᎦᏁᏟᏴᏍᏗ ᏚᏓᏂᎸᎦ ᎢᏳᏃ ᎥᏝ ᎢᎸᎯᏢ ᏱᏚᎾᏕᎷᎦ.
+#. text in the Add torrent window
+#. Torrent settings, under the public tracker list's address
+#, machine
+	Fetched once a day. Never added to private torrents.	ᎾᏍᎩ ᎢᏳᏩᎯᏓᏍᏗ ᎢᏗᏢᏅᏙᏗ. ᎥᏝ ᎢᏳᏩᎯᏓᏍᏗ ᏱᎩ ᏗᏙᏓᏕᏒᎢ ᏗᎧᏃᏗᏱ.
 #. text in helpers.rs
 #. helper name and what it does (ffmpeg is a program's name)
 #, machine
@@ -1800,7 +1980,8 @@
 #. tooltip of "Mark downloaded files as coming from the internet" on Linux
 #, machine
 	File managers show where the files marked this way came from. Unticked, no download is marked.	ᎢᏗᏟᏍᏙᏗ ᏗᏂᏃᎩᏍᏗ ᎬᏂᎨᏒᎢᏍᏗᎭ ᎭᏢᏃ ᎾᏍᎩᏯᎢ ᎢᏗᏟᏍᏙᏗ ᏗᏂᏃᎩᏍᏗ ᏧᏂᎷᏨᎢ. ᎢᏳᏃ ᏂᏓᏙᏢᎾ, ᎥᏝ ᎢᏗᏟᏍᏙᏗ ᏗᏂᏃᎩᏍᏗ ᏱᏚᎾᏙᏢ.
-#. text in the Scheduler window
+#. text in a download's progress window; text in the Scheduler window
+#. Zip preview's column: the file's name (its path inside the ZIP)
 #, machine
 	File Name	ᎢᏗᏢ ᏚᏙᎥ
 #. text in the Download video window
@@ -1822,6 +2003,10 @@
 #. text in categories.rs
 #, machine
 	File types:	ᎠᏰᎵ ᎢᏳᏍᏗ ᏗᎪᏪᎵ:
+#. text in preview.rs
+#. label in the preview pane: whether the downloaded file is still where it was saved
+#, machine
+	File:	ᏗᏙᏓᏕᏒᎢ:
 #. text in a download's progress window; text in the Add torrent window
 #. tab title: the torrent's files
 #, machine
@@ -1840,6 +2025,10 @@
 #. text in the Scheduler window; tab in the Scheduler window
 #, machine
 	Files in the queue	ᏗᎪᏪᎵ ᎤᎾᏓᏟᏌᏅᎢ
+#. text in the download list (sizes, speeds, status)
+#. why files being taken out of a ZIP on its server (#1775) can't be moved or renamed yet: those already out are in its folder, the others still to come there
+#, machine
+	Files taken out of a ZIP can be moved once they're all out	ᏗᏙᏓᏕᏒᎢ ᏗᎧᏃᏗᏱ ᏕᎦᎸᏫᏍᏓᏁᎭ ᎢᏳᏃ ᏂᎦᏛ ᏗᏙᏓᏕᏒᎢ ᏗᎧᏃᏗᏱ ᏕᎦᎸᏫᏍᏓᏁᎭ
 #. button in a download's Properties window
 #. File Properties button that opens the selected torrent's file list
 #. the trailing ... means it opens a window: keep it
@@ -1849,6 +2038,10 @@
 #. verb: button that starts the search
 #, machine
 	Find	ᎤᎾᏙᎴᎰᎯᏍᏗ
+#. text in the Options window
+#. Options → Archives: button, shown once a 7-Zip program was chosen with "Use another program...": go back to the 7-Zip MDM finds on the computer by itself
+#, machine
+	Find 7-Zip automatically	7-Zip ᎤᏩᏒ ᎢᏗᏢᏅᏙᏗ
 #. what a keyboard shortcut does in the Help menu's windows (About, updates, shortcuts, Tell a friend)
 #, machine
 	Find a download	ᏗᏯᏛᎢᏍᏗ ᎤᏲᎢᏍᏗ
@@ -1873,11 +2066,19 @@
 #. text in the Find window
 #, machine
 	Find:	ᎤᏲᎢᏍᏗ:
+#. text in setup.rs
+#. button of the first start's setup window, on its last step: the setup is done
+#, machine
+	Finish	ᎤᏍᏆᏗ
 #. item in the Categories tree in the main window; text in remote.rs
 #. adjective: the downloads that are complete
 #. remote control page (on a phone): tab: downloads finished
 #, machine
 	Finished	ᎤᏍᏆᏛ
+#. text in preview.rs
+#. label in the preview pane: when the download finished
+#, machine
+	Finished:	ᎤᏍᏆᏛ:
 #. text in a download's progress window
 #. a download's status: every byte is in, the file is being written out and given its name
 #. the trailing ... means it is still going on: keep it
@@ -1900,6 +2101,14 @@
 #. text in categories.rs
 #, machine
 	Folder:	ᏗᏓᎴᏂᏍᏗ:
+#. text in the Options window
+#. Options → Archives → Link grabber, one line with two boxes: an FTP folder or a web server's folder listing ("Index of") given to Link grabber is read with its subfolders: {depth} is a number box (how many levels of subfolders, 3 at first; 0 is the folder's own files only), {types} a text box (file types such as ISO ZIP; empty for every type)
+#, machine
+	Folders: {depth} levels deep, types: {types}	ᏗᎦᏁᏟᏴᏍᏗ: {depth} ᎢᏗᏢᏅᏙᏗ, ᏗᏙᏓᏕᏒᎢ: {types}
+#. message or event log entry in the main window
+#. the kind of file View → Font → Choose a font file lists: TrueType and OpenType font files
+#, machine
+	Font files	ᎠᎯᏍᏗ ᏗᎪᏪᎵ ᎦᎸᏛ ᏗᎨᏓᏍᏔᏅ ᏗᎪᏪᎵ ᎦᎸᏛ ᏗᎨᏓᏍᏔᏅ ᎠᏍᏓᏯᏛᏍᎬ ᏗᎪᏪᎵ ᎦᎸᏛ ᏗᎨᏓᏍᏔᏅ ᎠᏍᏓᏯᏛᏍᎬ ᎠᏍᏓᏯᏛᏍᎬ ᎠᏍ�
 #. text in finish.rs
 #. Snooze menu of the Download complete window: show no Download complete window for this long
 #, machine
@@ -1983,6 +2192,14 @@
 #. where a download came from, in its log: a playlist or channel, by yt-dlp
 #, machine
 	from a playlist (yt-dlp)	ᏗᏟᎶᏍᏔᏅᎯ ᎢᎬᎾᏗ (yt-dlp)
+#. text in the download list (sizes, speeds, status)
+#. tooltip of the mark (a mask) before a download's status in the list: it came from a browser's private (incognito) window, and it is in memory only, gone from the list when MDM closes
+#, machine
+	From a private window: in memory only, gone from the list when MDM closes	ᏗᏙᏓᏕᏒᎢ ᏗᎧᏃᏗᏱ ᎤᏩᏒ ᎢᏳᏩᎯᏓᏍᏗ, MDM ᎢᏴᏛ ᏂᏨᎦ ᎢᏳᏃ MDM ᎢᏴᏛ ᏂᏨᎦ
+#. text in the download list (sizes, speeds, status)
+#. tooltip of the mark (a mask) before a download's status in the list: it came from a browser's private (incognito) window, and MDM's list keeps it after a restart (Options → General → Keep private-window downloads in the list)
+#, machine
+	From a private window: kept in the list	Ꮕ приватный window: ᎢᎬᏱᏗᏢ ᎢᎬᏁᎸᎢ
 #. message or event log entry in the main window
 #, machine
 	from a torrent file	ᏗᏓᎴᏂᏍᏗ ᏗᏓᎴᏂᏍᏗ
@@ -2000,6 +2217,10 @@
 #. message or event log entry in the main window
 #, machine
 	from the command line	ᏗᏓᎴᏂᏍᏗ ᏗᏓᎴᏂᏍᏗ
+#. text in the Download video window
+#. in Download video after "Only a part": {from} and {to} are boxes where times are typed (1:30, 1:02:03), drawn where they stand in the translation
+#, machine
+	from {from} to {to}	{from} ᎢᏴᏓ {to} ᎢᏴᏓ
 #. text in the Batch download window
 #, machine
 	From:	ᏗᏓᎴᏂᏍᏗ:
@@ -2058,10 +2279,6 @@
 #. button: opens 7-Zip's website (7-Zip is a program's name)
 #, machine
 	Get 7-Zip	7-Zip ᎭᏩᏛᎦ
-#. window title in helpers.rs
-#. title of the first start's window that offers yt-dlp and ffmpeg
-#, machine
-	Get ready for video downloads	ᎤᎾᏛᏅᎢᏍᏓᏁᎸ ᏗᏓᏂᏱᏍᎩ ᏗᏟᎶᏍᏔᏅᎯ
 #. button in the Options window
 #, machine
 	Get System	ᏗᏓᎴᏂᏍᏗ ᏗᏓᎴᏂᏍᏗ
@@ -2083,6 +2300,11 @@
 #. {version} = a version number (keep the braces as they are)
 #, machine
 	Go back to {version}	{version} ᎢᏗᏢ ᏔᎵᏁ ᏫᎶᎯ
+#. text in helpers.rs
+#. Helpers: the "Go back" button's name for a screen reader; {version} = the earlier version, {name} = the helper (yt-dlp, ffmpeg, gallery-dl, Node.js)
+#. {version} = a version number; {name} = a file name (keep the braces as they are)
+#, machine
+	Go back to {version} of {name}	ᎢᎠᎷᎦ {version} ᎾᏍᎩ {name}
 #. text in a download's progress window
 #. a torrent's sharing, when Torrent settings keep it on
 #, machine
@@ -2146,6 +2368,10 @@
 #. legend: pieces downloaded
 #, machine
 	Have	ᏗᏓᎴᏂᏍᏗ
+#. text in the Options window
+#. Site rules: column title: how many request headers the rule adds
+#, machine
+	Headers	ᎤᎵᏍᏆᎸᏗ
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -2171,6 +2397,15 @@
 #. & marks the keyboard shortcut letter: keep one & before a letter of the translation
 #, machine
 	Hide &categories	ᏗᏓᎴᏂᏍᏗ &ᏗᏓᎴᏂᏍᏗ
+#. message or event log entry in the main window
+#. View menu: hides the pane beside the download list that shows the selected download's picture and details
+#. & marks the keyboard shortcut letter: keep one & before a letter of the translation
+#, machine
+	Hide &preview pane	Ꭰ&ᏓᏍᏚᎦ ᎢᎬᏱᏗᏢ
+#. text in the Link grabber window
+#. Link grabber check box, ticked when it opens: the pictures shown on the browser's page (its images, not links to pictures), which "Download all links" sends with the links, are not shown
+#, machine
+	Hide images located on this web page	ᎠᏓᏍᏚᎦ ᏗᎦᏟᎶᏍᏗ ᎾᎿ ᎠᏯᎢ ᎯᎠ ᎢᏗᎦᏅᏅ ᎤᏆᏗᏍᏗ
 #. button in a download's progress window
 #, machine
 	Hide tab	ᏗᏓᎴᏂᏍᏗ ᏗᏓᎴᏂᏍᏗ
@@ -2298,11 +2533,11 @@
 #. in the "7-Zip needed" window, under why
 #, machine
 	Install 7-Zip (free), then right-click the download and choose Extract.	7-Zip (ᎠᏕᎳ ᏂᎨᏒᎾ) ᎭᏓᏁᏟᏴᏏ, ᎿᏉᏃ ᎦᏁᎦ-ᎦᎶᎯᏍᏗ ᎭᏓᏁᏟᏴᏏ ᎠᎴ ᎭᏑᏰᏍᏓ ᎦᏄᎪᏫᏍᏗ.
-#. text in the Download video window
+#. text in helpers.rs; text in the Download video window
 #. button: download and install the ffmpeg program
 #, machine
 	Install ffmpeg	ffmpeg ᎦᏴᏍᏗ
-#. button in gallerydlg.rs
+#. button in gallerydlg.rs; text in helpers.rs
 #. button: download and install the gallery-dl program
 #, machine
 	Install gallery-dl	ᏗᏣყენᏗ gallery-dl
@@ -2310,6 +2545,10 @@
 #. link in the browser extension's window: the tutorial that adds it without the browser's store
 #, machine
 	Install it by hand	ᎤᏩᏒᎢ ᏗᎧᏃᎩᏍᏗ
+#. text in helpers.rs; text in the Download video window
+#. button in Download video: download and install Node.js, the JavaScript runtime YouTube needs (Node.js is a program's name)
+#, machine
+	Install Node.js	ᎠᎵᎪᏗ Node.js
 #. text in unix.rs
 #. Linux, after a missing library's name, on a distribution MDM doesn't know
 #, machine
@@ -2318,10 +2557,14 @@
 #. in the "7-Zip needed" window, under why (Linux: 7-Zip comes from the distribution's packages, named 7zip or p7zip)
 #, machine
 	Install your system's 7zip (or p7zip) package, then right-click the download and choose Extract.	ᎢᏥᎷᏏ ᎢᏥᏃᎴᎢ 7zip (ᎠᎴ p7zip) ᎢᏗᏢ, ᎿᏉᏃ ᎢᏥᎷᏏ ᎢᏥᏃᎴᎢ ᎢᏗᏢ ᎢᏤᎳᏍᏓ.
-#. text in the Download video window
+#. text in helpers.rs; text in the Download video window
 #. button: download and install the yt-dlp program
 #, machine
 	Install yt-dlp	yt-dlp ᎦᏴᏍᏗ
+#. text in helpers.rs
+#. the first start's video helpers: beside a helper that is there already (MDM's own copy or the system's)
+#, machine
+	Installed	ᎠᎦᏔᏅᎯ
 #. text in the Help menu's windows (About, updates, shortcuts, Tell a friend)
 #. Check for updates, after Update now downloaded it: unpacking and putting the new version in place
 #. the trailing ... means it is still going on: keep it
@@ -2404,6 +2647,10 @@
 #. a country's name (where a download's server is)
 #, machine
 	Italy	ᎢᏔᎵ
+#. text in rssdlg.rs
+#. RSS feeds window: in the empty list of articles of a feed not read yet
+#, machine
+	Its articles show here once the feed is read.	ᎾᏍᎩ ᎤᏃᏪᎳᏅᎯ ᎨᏒᎢ ᎠᏂ ᎬᏂᎨᏒ ᎢᎬᏁᏗ ᎿᏉ ᎯᎠ ᎠᏓᏁᏗ ᎤᎾᏕᎳᎰᎯᏍᏗ ᎨᏒᎢ.
 #. text in extracting archives (a download's log, the Archive password window)
 #. why an archive wasn't extracted in place (after "Couldn't extract {name}: "); HatchZip took its files out (the archive is gone), but moving them stopped: {to} holds those moved, {left} the others, {error} the system's reason
 #. {error} = an error message (keep the braces as they are)
@@ -2413,6 +2660,14 @@
 #. {error} = an error message (keep the braces as they are)
 #, machine
 	its files could not be written: {error}	ᏗᎪᏪᎵ ᎥᏝ ᏱᏗᎬᏩᏂᎪᏪᎳᏅ: {error}
+#. text in preview.rs
+#. the preview pane: neither the file nor its folder can be found now (an unplugged drive, a network folder away)
+#, machine
+	Its folder can't be reached now	ᎤᎾᏕᎳᎰᎯᏍᏗ ᎥᏝ ᏰᎵᏉ ᎢᎬᏱᏗᏢ ᎢᏴᏓ
+#. text in relocate.rs
+#. why an unfinished download could not be moved (after "The file could not be moved: "): its folder isn't there now (a drive taken out); {folder} is that folder
+#, machine
+	its folder {folder} can't be reached	ᎤᎾᏕᎳᎰᎯᏍᏗ ᎤᎾᏕᎳᎰᎯᏍᏗ {folder} ᎥᏝ ᏰᎵᏉ ᎢᎬᏱᏗᏢ ᎢᏴᏓ
 #. text in the download list (sizes, speeds, status)
 #. why a video download failed: ffmpeg couldn't join its picture and sound into one file; {error} = ffmpeg's reason, in English
 #. {error} = an error message (keep the braces as they are)
@@ -2437,6 +2692,10 @@
 #. a country's name (where a download's server is)
 #, machine
 	Japan	ᏣᏩᏂᏏ
+#. text in helpers.rs
+#. Video helpers: the row of the JavaScript runtime (Node.js, Deno...) yt-dlp needs for YouTube's videos
+#, machine
+	JavaScript runtime (for YouTube)	JavaScript ᎢᏴᏓ (ᎾᏍᎩ YouTube)
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -2515,7 +2774,7 @@
 #. a country's name (where a download's server is)
 #, machine
 	Kyrgyzstan	ᎩᎵᎩᏍᏔᏂ
-#. text in langpick.rs
+#. text in langpick.rs; text in setup.rs
 #. window title (the interface language)
 #, machine
 	Language	ᎦᏬᏂᎯᏍᏗ
@@ -2596,6 +2855,23 @@
 #. Torrent settings: an upload speed limit for all torrents together, followed by a box with the speed and "KBytes/sec"
 #, machine
 	Limit uploading for all torrents to	ᎦᎸᎳᏗᏗᏢ ᎦᏁᏟᏴᏍᏗ ᏂᎦᏛ ᎤᏃᎴᎢ ᎯᎠ
+#. text in requestedit.rs
+#. Site rule / a download's Connection settings: a header's name has a space or another character names can't have; {line} is the line's number
+#, machine
+	Line {line}: a header's name has letters, digits and dashes only	Line {line}: ᎤᎵᏍᏆᎸᏗ ᎤᎾᏕᎳᎰᎯᏍᏗ ᏗᎦᏟᎶᏍᏗ, ᏗᎦᏟᎶᏍᏗ ᎠᎴ ᏗᎦᏟᎶᏍᏗ ᎢᏴᏓ
+#. text in requestedit.rs
+#. Site rule / a download's Connection settings: a header MDM sets itself for each request (Range, Host…) can't be typed; {line} is the line's number, {name} the header's name
+#. {name} = a file name (keep the braces as they are)
+#, machine
+	Line {line}: Mister Download Manager sets {name} itself	Line {line}: Mister Download Manager ᎤᎾᏕᎳᎰᎯᏍᏗ {name} ᎢᏴᏓ
+#. text in requestedit.rs
+#. Site rule / a download's Connection settings: a header's value (or the User-Agent) holds a control character; {line} is the line's number
+#, machine
+	Line {line}: the value has a character a header can't hold	Line {line}: ᎤᎾᏕᎳᎰᎯᏍᏗ ᎤᎾᏕᎳᎰᎯᏍᏗ ᏗᎦᏟᎶᏍᏗ ᎥᏝ ᏰᎵᏉ ᎢᏴᏓ
+#. text in requestedit.rs
+#. Site rule / a download's Connection settings: a line of request headers isn't "Name: value"; {line} is its number
+#, machine
+	Line {line}: write a header as Name: value	Line {line}: ᎢᏴᏓ ᎤᎵᏍᏆᎸᏗ ᎾᏍᎩ Name: value
 #. message or event log entry in the main window; window title in the Link grabber window; group box title in the Options window
 #. Options → Archives: group box title
 #, machine
@@ -2609,6 +2885,10 @@
 #. in Link grabber, where the addresses came from: a page in the browser
 #, machine
 	Links from the browser	ᏗᏓᏂᏴᏗ ᏗᏕᎬᏔᏅᎢ ᏗᏓᏂᏴᏗ ᏗᏕᎬᏔᏅᎢ
+#. text in a dialog box
+#. tooltip of Download File Info's Preview button for a ZIP (#1775): it lists the files inside, to download only some of them
+#, machine
+	List the files inside the ZIP and pick those to download	ᏗᎦᏟᎶᏍᏗ ᎾᎿ ZIP ᎠᎴ ᎢᏴᏓ ᎾᏍᎩ ᏗᎦᏟᎶᏍᏗ ᎢᏴᏓ
 #. text in playlistdlg.rs
 #. button in Download video: go on listing a playlist from where it stopped
 #, machine
@@ -2668,6 +2948,11 @@
 #. why Download Now is greyed: the page address was changed after the look-up
 #, machine
 	Look up the new address first	ᎢᎬᏱᏱ ᎢᏗᎪᏩᏛᏗ ᎢᏤ ᏗᎦᏛᏗ
+#. text in helpers.rs
+#. Video helpers: MDM is asking the JavaScript runtimes on the computer (Node.js, Deno...) for their versions, to see which one yt-dlp can use
+#. the trailing ... means it is still going on: keep it
+#, machine
+	Looking for a JavaScript runtime on this computer...	ᎠᏓᏕᎶᎰᏍᎦ JavaScript ᎢᏴᏓ ᎾᎿ ᎯᎠ ᏗᎦᏟᎶᏍᏗ...
 #. text in the Add torrent window
 #. while a magnet link's file list is fetched, before any peer is found
 #. the trailing ... means it is still going on: keep it
@@ -2681,10 +2966,20 @@
 #. the trailing ... means it is still going on: keep it
 #, machine
 	Looking for your default browser...	ᎢᏣᏤᎵ ᎢᎬᏱᏱ ᏗᎪᏪᎵᏍᎩ ᏓᎦᏁᏍᎪᎢ...
+#. text in a dialog box
+#. tooltip of Download File Info's greyed Preview button while MDM asks the server whether it can look inside the ZIP (#1775)
+#. the trailing ... means it is still going on: keep it
+#, machine
+	Looking inside the ZIP...	ᎠᏓᏕᎶᎰᏍᎦ ᎾᎿ ZIP...
 #. text in the Download video window
 #. the trailing ... means it is still going on: keep it
 #, machine
 	Looking the page up...	ᎢᏗᏴᏍᏗ...
+#. text in preview.rs
+#. the preview pane: still looking whether the file is there
+#. the trailing ... means it is still going on: keep it
+#, machine
+	Looking...	ᎠᏓᏕᎶᎰᏍᎦ...
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -2844,10 +3139,35 @@
 #. Video helpers: MDM can't download this helper on this Windows (ffmpeg on 32-bit Windows); "Use another program" is the button below
 #, machine
 	MDM has no copy for this system: install it, or use another program	MDM ᎾᏍᎩ ᎢᏗᏢ ᎢᏤᎳᏍᏓ: ᎾᏍᎩ ᎢᏗᏢ ᎢᏤᎳᏍᏓ, ᎠᎴ ᎾᏍᎩ ᎢᏗᏢ ᎢᏤᎳᏍᏓ.
+#. text in helpers.rs
+#. Video helpers: MDM can't download Node.js on this system (an unusual processor); Node.js and Deno are program names; "Use another program" is the button below
+#, machine
+	MDM has no copy for this system: install Node.js or Deno, or use another program	MDM ᎥᏝ ᏰᎵᏉ ᎢᏴᏓ ᎯᎠ ᏗᎦᏟᎶᏍᏗ: ᎠᎵᎪᏗ Node.js ᎠᎴ Deno, ᎠᎴ ᎢᏴᏓ ᏅᏩᎾᏓᎴ ᏗᎦᏟᎶᏍᏗ
 #. text in remote.rs
 #. remote control page (on a phone): no pairing code is shown in MDM; "Pair a device" is MDM's button
 #, machine
 	MDM shows no code now. Click Pair a device there first.	MDM ᎥᏝ ᎢᏗᏢ ᎢᏗᏢ ᎢᏗᏢ. ᎢᏗᏢ ᎢᏗᏢ ᎢᏗᏢ ᎢᏗᏢ ᎢᏗᏢ ᎢᏗᏢ.
+#. text in errors.rs
+#. error installing ffmpeg: the list of builds MDM accepts couldn't be read; {detail} = the technical detail, in English
+#, machine
+	MDM's list of checked ffmpeg builds can't be read ({detail})	MDM ᎤᎾᏓᏟᎶᏍᏔᏅᎯ ffmpeg ᏚᏙᏢᏒ ᎥᏝ ᏰᎵ ᏱᎪᎵᏰᏗ ({detail})
+#. text in errors.rs
+#. error installing ffmpeg: MDM installs only builds named in a list it publishes, signed with its key, and that list couldn't be downloaded; {error} = why
+#. {error} = an error message (keep the braces as they are)
+#, machine
+	MDM's list of checked ffmpeg builds could not be downloaded: {error}	MDM ᎤᎾᏓᏟᎶᏍᏔᏅᎯ ffmpeg ᏚᏙᏢᏒ ᎥᏝ ᏰᎵ ᏱᏗᎦᏃᏔᏅ: {error}
+#. text in errors.rs
+#. error installing ffmpeg: the list of builds MDM accepts has none for this computer's system and processor
+#, machine
+	MDM's list of checked ffmpeg builds has none for this computer	MDM ᎤᎾᏓᏟᎶᏍᏔᏅᎯ ffmpeg ᏚᏙᏢᏒ ᎥᏝ ᎪᏢᏗ ᏱᎩ ᎯᎠ ᎢᏯᏛᏁᏗ ᎨᏒᎢ
+#. text in errors.rs
+#. error installing ffmpeg: the list of builds MDM accepts is older than one this copy of MDM already used (it never goes back to an older list)
+#, machine
+	MDM's list of checked ffmpeg builds is older than one already used, so ffmpeg wasn't installed	MDM ᎤᎾᏓᏟᎶᏍᏔᏅᎯ ffmpeg ᏚᏙᏢᏒ ᎤᏪᏘᏳ ᎡᏍᎦᏂ ᎢᏳᏍᏗ ᎢᏯᏛᏁᏗ ᎨᏒᎢ, ᎾᏍᎩ ᎢᏳᏍᏗ ffmpeg ᎥᏝ ᏱᎪᏢᏔᏅ
+#. text in errors.rs
+#. error installing ffmpeg: the list of builds MDM accepts doesn't carry MDM's own signature
+#, machine
+	MDM's list of checked ffmpeg builds isn't signed by MDM's key, so ffmpeg wasn't installed	MDM ᎤᎾᏓᏟᎶᏍᏔᏅᎯ ffmpeg ᏚᏙᏢᏒ ᎥᏝ ᏱᏚᏙᎥ MDM ᎤᏩᏒ ᎤᏤᎵ ᏗᎪᏪᎵ, ᎾᏍᎩ ᎢᏳᏍᏗ ffmpeg ᎥᏝ ᏱᎪᏢᏔᏅ
 #. text in whereis.rs
 #. how far a download's server is, by its round trip (60 to 150 ms)
 #, machine
@@ -2920,6 +3240,10 @@
 #. {queue} = a queue name such as "Main queue" (keep the braces as they are)
 #, machine
 	Mister Download Manager is running the queue "{queue}"	Mister Download Manager ᎤᎾᏛᏁᏗ ᎨᏒᎢ "{queue}"
+#. text in setup.rs
+#. the first start's setup window, under "Choose a language"
+#, machine
+	Mister Download Manager shows every window in it. View → Language changes it later.	Mister Download Manager ᏂᎦᏛ ᏗᎦ finestra ᎬᏂᎨᏒ ᏂᎬᏁᎰ. ᎦᏁᏟᏴᏓ ᎦᏟᎶᏍᏗ → ᎦᏬᏂᎯᏍᏗ ᎣᏂᏗᏢ.
 #. text in crashui.rs
 #. crash report window heading: MDM's window doesn't answer (frozen)
 #, machine
@@ -2948,6 +3272,10 @@
 #. Monday, as short as a calendar's column head (two letters in English)
 #, machine
 	Mo	Ꮙ
+#. text in a download's progress window
+#. Zip preview's column: when the file was last changed, as the ZIP says
+#, machine
+	Modified	ᏗᎦᏁᏟᏴᏔᏅᎯ
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -3001,7 +3329,8 @@
 #. what a keyboard shortcut does in the Help menu's windows (About, updates, shortcuts, Tell a friend)
 #, machine
 	Move between the toolbar, the categories and the download list	ᎾᏍᎩ ᎢᏗᏢ ᎢᏤᎳᏍᏓ, ᎾᏍᎩ ᎢᏗᏢ ᎢᏤᎳᏍᏓ.
-#. text in the Scheduler window
+#. text in a dialog box; text in the Scheduler window
+#. button in the Columns dialog: move the selected column one place towards the end of the list
 #, machine
 	Move down	ᎭᏫᏂᏗᏢ ᏫᎦᎾᏄᎪᎢ
 #. text in a dialog box
@@ -3017,7 +3346,9 @@
 #. message or event log entry in the main window
 #, machine
 	Move to queue	ᎦᎴᏴᏔᏅ ᎤᎾᏓᏟᏌᏅᎢ
-#. text in the Scheduler window
+#. text in a dialog box; text in the Scheduler window
+#. button in the Columns dialog: move the selected column one place towards the start of the list
+#. tooltip of an icon button in the Scheduler's list of files
 #, machine
 	Move up	ᎦᎸᎳᏗᏢ ᏫᎦᎾᏄᎪᎢ
 #. what a keyboard shortcut does in the Help menu's windows (About, updates, shortcuts, Tell a friend)
@@ -3026,10 +3357,27 @@
 #. message or event log entry in the main window
 #, machine
 	Move/Rename	ᎦᎴᏴᏔᏅ/ᎦᎴᏴᏔᏅ
+#. text in preview.rs
+#. the preview pane: a finished download's file is no longer where it was saved
+#, machine
+	Moved or deleted	ᎢᏴᏓ ᎠᎴ ᎠᏓᏍᏚᎦ
+#. message or event log entry in the main window
+#. event log: an unfinished download's part file was moved to another folder; it resumes there; {folder} is that folder
+#, machine
+	Moved to {folder}	ᎢᏴᏓ ᎾᎿ {folder}
 #. message or event log entry in the main window
 #. the trailing ... means it is still going on: keep it
 #, machine
 	Moving the file...	ᏗᏓᏟᎶᏍᏗ ᎠᏓᏟᎶᏍᏗ...
+#. message or event log entry in the main window
+#. event log: an unfinished download's part file is being moved to another folder; {folder} is that folder
+#, machine
+	Moving to {folder}	ᎠᏓᎢᏴᏓ ᎾᎿ {folder}
+#. text in the download list (sizes, speeds, status)
+#. a download's status: its unfinished file is being moved to another folder
+#. the trailing ... means it is still going on: keep it
+#, machine
+	Moving...	ᎠᏓᎢᏴᏓ...
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -3107,6 +3455,10 @@
 #. text in errors.rs
 #, machine
 	network error	ᎢᎬᎾᏕᏏᏗ ᎤᎵᏓᏍᏔᏅ
+#. text in the Add torrent window
+#. Own trackers: under the box
+#, machine
+	Never added to private torrents. Existing torrents stay as they are.	ᎾᎿ ᏥᏕᎦᏕᎶᏆᏍᎦ ᎾᎿ ᏥᏕᎦᏕᎶᏆᏍᎦ ᎾᎿ ᏥᏕᎦᏕᎶᏆᏍᎦ. ᎾᎿ ᏥᏕᎦᏕᎶᏆᏍᎦ ᎾᎿ ᏥᏕᎦᏕᎶᏆᏍᎦ ᎾᎿ ᏥᏕᎦᏕᎶᏆᏍᎦ.
 #. text in the Options window
 #, machine
 	Never show it on these sites:	ᏞᏍᏗ ᎯᎠ ᎾᎿ ᏚᏓᏂᎸᏨᎢ ᎬᏂᎨᏒ ᎢᎬᏁᎸᎩ:
@@ -3138,10 +3490,18 @@
 #. RSS feeds window, Download rules: make a new rule
 #, machine
 	New rule	ᎢᏤ ᎢᏯᏛᏁᏗ
+#. text in the Options window
+#. window title: adding a site rule
+#, machine
+	New site rule	ᎢᏤ ᎤᎾᏕᎳᎰᎯᏍᏗ
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
 	New Zealand	ᎢᏤ ᏏᎢᎴᏂᏗ
+#. text in setup.rs
+#. button of the first start's setup window: the next step
+#, machine
+	Next	ᎣᏂᏗᏢ
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -3161,6 +3521,10 @@
 #. button in a dialog box; text in a download's progress window
 #, machine
 	No	ᎥᏝ
+#. text in the Options window
+#. Options → Accounts: the title in the empty list of debrid service accounts
+#, machine
+	No accounts yet	ᎥᏝ ᏗᎪᏪᎵ ᎢᏯᏛᏁᏗ
 #. text in a dialog box
 #, machine
 	No addresses yet	ᎪᏢᏒᎢ ᎢᏗᏢ ᏂᎨᏒᎾ
@@ -3168,6 +3532,10 @@
 #. Options → Proxy / Socks: Test got no answer in time
 #, machine
 	No answer within 20 seconds.	ᎥᏝ ᏱᏚᎾᏗ answer ᏱᏚᎾᏗ 20 seconds ᎢᏳᏩᏂᏐᏗ.
+#. text in rssdlg.rs
+#. RSS feeds window: the title in the empty list of articles of a feed that has none
+#, machine
+	No articles	ᎥᏝ ᎤᏃᏪᎳᏅᎯ ᎨᏒᎢ
 #. text in extension.rs
 #. a check of Test browser integration (Linux, macOS): MDM found no browser it can connect to (one installed as a Flatpak isn't found)
 #, machine
@@ -3191,6 +3559,14 @@
 #. message or event log entry in the main window
 #, machine
 	No download links were found in the clipboard. Copy a text with http, https, ftp or magnet links in it, and try again.	ᎾᏍᎩ ᎢᏗᏢ ᎢᏤᎳᏍᏓ. ᎾᏍᎩ ᎢᏗᏢ ᎢᏤᎳᏍᏓ http, https, ftp ᎠᎴ magnet ᎾᏍᎩ ᎢᏗᏢ ᎢᏤᎳᏍᏓ.
+#. text in preview.rs
+#. the preview pane (beside the download list) when no download is selected: its title
+#, machine
+	No download selected	ᎥᏝ ᏗᎦᏟᎶᏍᏗ ᎢᏴᏓ
+#. text in traypanel.rs
+#. the notification-area icon's panel (#1365) when no download is running
+#, machine
+	No downloads are running	ᎥᏝ ᏗᎦᏟᎶᏍᏗ ᎢᏴᏓ
 #. message or event log entry in the main window
 #. title in the empty download list (this category or queue has no downloads)
 #, machine
@@ -3207,6 +3583,18 @@
 #. title in the empty download list when there are no downloads at all
 #, machine
 	No downloads yet	ᎥᏝ ᎪᏪᎸ ᏱᏚᎾᎦᏔᏃᏍᏔᏅ ᎠᏏ
+#. text in rssdlg.rs
+#. RSS feeds window: the title in the empty list of articles, no feed chosen
+#, machine
+	No feed chosen	ᎥᏝ ᎠᏓᏁᏗ ᎢᏯᏛᏁᏗ
+#. text in rssdlg.rs
+#. RSS feeds window: the title in the empty list of feeds
+#, machine
+	No feeds yet	ᎥᏝ ᎠᏓᏁᏗ ᎢᏯᏛᏁᏗ
+#. text in the Scheduler window
+#. Scheduler → Files in the queue: the title in the empty list
+#, machine
+	No files in this queue	ᎥᏝ ᏗᎪᏪᎵ ᎯᎠ ᏗᎦᏟᏌᏅᎯ ᎨᏒᎢ
 #. text in a dialog box
 #, machine
 	No folders yet	ᎪᏢᏒᎢ ᎢᏗᏢ ᏂᎨᏒᎾ
@@ -3220,6 +3608,10 @@
 #. text in langpick.rs
 #, machine
 	No language matches.	ᎥᏝ ᎦᏬᏂᎯᏍᏗ ᎤᎾᏙᎴᎰᎯᏍᏗ.
+#. text in the Link grabber window
+#. Link grabber: the title in its empty list
+#, machine
+	No links yet	ᎥᏝ ᏗᎪᏪᎵ ᎢᏯᏛᏁᏗ
 #. text in the Options window
 #. Options → Remote → Status: on, but the computer has no local network address now
 #, machine
@@ -3243,13 +3635,25 @@
 #. a magnet link's lookup, after 30 seconds without a peer
 #, machine
 	No peers yet. Few people may share this torrent, or a firewall, a VPN or the network may be blocking BitTorrent.	ᎥᏝ ᏚᎾᏓᎬᏩᏍᏗ ᏱᎾᎿᎢ. ᎤᏍᏗᎩᏛ ᏴᏫ ᎯᎠ torrent ᎤᎾᏓᏟᏌᏅᎯ ᏱᎩ, ᎠᎴ ᎤᎦᎾᏍᏓ ᎤᏅᏔᏅᎯ, VPN ᎠᎴ ᎤᎾᏓᏟᏌᏅᎯ BitTorrent ᎤᎾᏓᏟᏌᏅᎯ ᏱᎩ.
+#. text in requestedit.rs
+#. a download's Connection settings → Proxy: straight to the server, no proxy
+#, machine
+	No proxy	ᎥᏝ proxy
 #. text in the Options window
 #, machine
 	No proxy/socks	ᎥᏝ proxy/socks
 #. text in the Options window
+#. Site rules window: the title in the empty list of rules
+#, machine
+	No site rules yet	ᎥᏝ ᏗᎪᏪᎵ ᎢᏯᏛᏁᏗ
+#. text in the Options window
 #. Options → Accounts: no system keyring/keychain answered (none runs, e.g. a desktop without one), so the sign-ins stay in MDM's settings folder, which only the user's account may read
 #, machine
 	No system keyring answered, so sign-ins and passwords are kept in MDM's settings, which only you can read.	ᎥᏝ ᎪᎱᏍᏗ ᏱᏚᏁᏤᎴ ᏗᏟᎶᏍᏔᏅᎢ, ᎾᏍᎩᏃ ᎢᏳᏍᏗ ᏗᏙᎳᏅᏍᏗᏱ ᎠᎴ ᏗᏍᎦᎶᏗᏱ ᏚᏍᏆᏂᎪᏔᏅ MDM ᎤᏤᎵᎦ ᏗᏟᎶᏍᏔᏅᎢ, ᎾᏍᎩᏃ ᏂᎯᏉ ᎢᎬᏩᏰᎵᏗ ᎨᏒᎢ.
+#. text in the Add torrent window
+#. Add torrent: the title in the empty list of files, before a torrent is read
+#, machine
+	No torrent yet	ᎥᏝ torrent ᎢᏯᏛᏁᏗ
 #. message or event log entry in the main window
 #. event log entry: Add trackers changed nothing, the torrent had them all
 #, machine
@@ -3340,7 +3744,7 @@
 #. Link grabber, a link's status: a web page sent it (Click'n'Load), so it isn't looked up (name, size, online) before it is added
 #, machine
 	Not looked up	ᎾᏍᎩ ᎢᏗᏢ ᎢᏤᎳᏍᏓ
-#. text in cnl.rs; button in helpers.rs
+#. text in cnl.rs
 #. button in the Click'n'Load window: refuse these links, ask again next time
 #, machine
 	Not now	ᎥᏝ ᎪᎯ ᎢᏳᎢ
@@ -3382,6 +3786,10 @@
 #. text in the Options window
 #, machine
 	Number	ᎠᎦᏎᏍᏗ
+#. text in requestedit.rs
+#. Site rule / a download's Connection settings: check box before the number box; unticked, the number set in Options → Connection applies
+#, machine
+	Number of connections:	ᏗᎦᏟᎶᏍᏗ ᏗᎦᏟᎶᏍᏗ:
 #. checkbox in the Scheduler window
 #, machine
 	Number of retries for each file if downloading failed :	ᎢᏯᎦᏴᎵ ᎢᏗᏢᏅᎢ ᎢᏳᏃ ᏗᏗᏍᎪᎸᏔᏅᎢ ᎾᎾᏛᏁᎲᎾ ᏱᎩ:
@@ -3417,7 +3825,7 @@
 #. Link grabber, a link's status: the server hasn't the file; {status} is the HTTP code (404)
 #, machine
 	Offline ({status})	ᎥᏝ ᎢᏗᎦᎴᏴᏔᏅᎯ ({status})
-#. button in the Batch download window; button in categories.rs; text in the Checksum window; button in a dialog box; text in extracting archives (a download's log, the Archive password window); text in the Help menu's windows (About, updates, shortcuts, Tell a friend); button in the Help menu's windows (About, updates, shortcuts, Tell a friend); button in langpick.rs; button in the Options window; button in a download's Properties window; button in the Scheduler window; button in the Add torrent window
+#. button in the Batch download window; button in categories.rs; text in the Checksum window; button in a dialog box; text in extracting archives (a download's log, the Archive password window); text in the Help menu's windows (About, updates, shortcuts, Tell a friend); button in the Help menu's windows (About, updates, shortcuts, Tell a friend); button in langpick.rs; button in the Options window; button in a download's Properties window; button in the Scheduler window; button in the Add torrent window; text in zippreview.rs
 #, machine
 	OK	ᎣᏏᏃ
 #. text in countries.rs
@@ -3471,6 +3879,10 @@
 #. Link grabber, a link's status: the server has the file
 #, machine
 	Online	ᎢᏗᎦᎴᏴᏔᏅᎯ
+#. text in the Options window
+#. Options → Archives → Link grabber: the hover tip of the types box in "Folders: {depth} levels deep, types: {types}": only a folder's files of these types go into Link grabber; written as the File types page writes them
+#, machine
+	Only a folder's files of these types, written as on the File types page (ISO ZIP R0*). Empty: every type.	ᏗᎪᏪᎵ ᏗᎦᏁᏟᏴᏍᏗ ᏗᎪᏪᎵ ᎢᏗᏓᏛᏁᏗ (ISO ZIP R0*) ᎢᎬᏁᏗ. ᎢᎦᏪᏅ: ᏂᎦᎥ ᏗᎪᏪᎵ.
 #. text in the Download video window
 #. checkbox in Download video: download only a part of the video or sound; the From and To boxes follow it
 #, machine
@@ -3499,6 +3911,10 @@
 #. checkbox in a dialog box
 #, machine
 	Only while I'm using the computer	ᎠᏴᏉ ᎢᏗᏙᎯ
+#. message or event log entry in the main window
+#. event log entry: the download is files picked inside a ZIP in Zip preview (#1775); {files} how many ("3 files")
+#, machine
+	Only {files} picked inside the ZIP	ᎤᏩᏒ {files} ZIP ᎢᏯᏂᏛ ᏗᎦᎴᏅᏔᏅᎯ
 #. button in a dialog box; text in a dialog box; button in a download's Properties window; button in torrentfiles.rs
 #. verb: opens the downloaded file
 #. title of the message when a downloaded file can't be opened
@@ -3575,10 +3991,23 @@
 #. Options → Add an account: label before the field for the service's API token (the other way to sign in)
 #, machine
 	Or paste your API token:	ᎠᎴ ᎯᏴᏔᏅᎭ ᎯᎠ ᎯᎠ ᏗᎪᏪᎶᏗ ᏗᎪᏪᎶᏗ:
+#. text in the Add torrent window
+#. Own trackers window title
+#, machine
+	Own trackers	ᎾᎿ ᏥᏕᎦᏕᎶᏆᏍᎦ ᎾᎿ ᏥᏕᎦᏕᎶᏆᏍᎦ
+#. button in the Add torrent window
+#. Torrent settings: button opening the Own trackers window
+#. the trailing ... means it opens a window: keep it
+#, machine
+	Own trackers...	ᎾᎿ ᏥᏕᎦᏕᎶᏆᏍᎦ ᎾᎿ ᏥᏕᎦᏕᎶᏆᏍᎦ...
 #. text in the Link grabber window
 #. Link grabber: the box that edits the selected package
 #, machine
 	Package	ᎢᏗᎦᎴᏴᏔᏅᎯ
+#. text in a download's progress window
+#. Zip preview's column: the file's size as packed (compressed) inside the ZIP
+#, machine
+	Packed	ᏗᏟᏍᏔᏅᎯ
 #. text in gallerydlg.rs; text in the Download video window
 #, machine
 	Page address	ᎦᏃᎴᏍᏗ ᎤᏤᎵᎦ ᏗᎦᏛᏗ
@@ -3638,12 +4067,14 @@
 #. text in the Batch download window; text in a dialog box; label in the Options window; text in the Options window; text in a download's Properties window
 #, machine
 	Password	ᎤᏕᎵᏛ ᏗᎧᏃᎩᏍᏗ
-#. text in the Link grabber window; text in the Options window
+#. text in the Link grabber window; text in the Options window; text in requestedit.rs
 #. Link grabber: the package's archives' password (a label before its box)
 #. Options → Add an account: label before the field for the password at the debrid service
+#. Site rule: label before the proxy's password, beside its user name
 #, machine
 	Password:	ᎤᏕᎵᏛ ᏗᎧᏃᎩᏍᏗ:
 #. text in the Add torrent window
+#. "Look up" is the button that reads the torrent: use its translation
 #, machine
 	Paste a magnet link or choose a .torrent file, then Look up.	ᎠᏍᏓᏩᏛᏍᏗ ᎤᏤᎵᎦ ᏗᎦᏛᏗ ᎦᏁᏟᏴᏛ ᏗᏔᎴᏍᏗ ᎠᎴ ᎦᏁᏟᏴᏛ .torrent ᏗᏔᎴᏍᏗ, ᎿᏉ ᎤᏲᏍᏗ.
 #. text in the Link grabber window
@@ -3667,10 +4098,14 @@
 #. remote control page (on a phone): button: pause a download
 #, machine
 	Pause	ᎠᎴᏅᏗ
-#. text in a download's Properties window
+#. text in the download list (sizes, speeds, status)
 #. tooltip of the greyed Move button in File Properties
 #, machine
 	Pause the download first	ᎢᎬᏱᏱ ᎠᏗᏰᏍᏗ ᎤᏃᎴ
+#. tooltip (why a control is greyed) in a download's Properties window
+#. tooltip of File Properties' greyed Connection... button while the download runs
+#, machine
+	Pause the download to change how it connects	ᎠᏓᏍᏚᎦ ᏗᎦᏟᎶᏍᏗ ᎢᏴᏓ ᎢᏴᏓ
 #. text in a download's progress window
 #. a download's status (state it is in, not a command): stopped for now
 #, machine
@@ -3747,8 +4182,8 @@
 #. the trailing ... means it is still going on: keep it
 #, machine
 	Press keys...	ᎾᏍᎩ ᎢᏗᏢ ᎢᏤᎳᏍᏓ...
-#. button in a dialog box
-#. verb: open the part already downloaded
+#. button in a dialog box; text in a dialog box
+#. verb: Download File Info's button; for a ZIP, it lists the files inside it to pick those to download (#1775)
 #, machine
 	Preview	ᎦᏁᏟᏴᏛ
 #. text in a dialog box
@@ -3777,6 +4212,10 @@
 #. text in a download's progress window
 #, machine
 	Property	ᏗᏟᎶᏍᏔᏅ
+#. text in the Options window
+#. Site rules: column title: the rule's proxy (empty: the one in Options → Proxy / Socks; "No proxy"; or its address)
+#, machine
+	Proxy	ᏗᏟᏍᏔᏅᎢ ᎤᎾᏙᏢᏒᎢ
 #. text in errors.rs; text in the Options window
 #. tab title
 #, machine
@@ -3791,6 +4230,10 @@
 #. label in the Options window
 #, machine
 	Proxy server address	ᏗᏓᏁᏟᏴᏗ ᏗᎦᏛᏗ
+#. text in requestedit.rs
+#. Site rule: label before the proxy's user name (its login), under the proxy's address
+#, machine
+	Proxy user:	ᏗᏟᏍᏔᏅᎢ ᎤᎾᏙᏢᏒᎢ ᏚᏙᎥᎢ:
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -3851,6 +4294,11 @@
 #. the trailing ... means it is still going on: keep it
 #, machine
 	Reading the torrent...	ᏗᏓᏁᏟᏴᏗ ᎦᏁᏟᏴᏛ...
+#. text in zippreview.rs
+#. Zip preview, while the ZIP's list of files is being read from its server
+#. the trailing ... means it is still going on: keep it
+#, machine
+	Reading the ZIP's list of files...	ZIP ᎤᏃᏪᎸᎢ ᏓᎪᎵᏰᎭ...
 #. message or event log entry in the main window
 #. the status strip while Tasks → Import reads a file; {file} is its name
 #. the trailing ... means it is still going on: keep it
@@ -3859,10 +4307,6 @@
 #. text in helpers.rs
 #, machine
 	Reads a page and lists every quality the site offers, up to 4K, from YouTube, Vimeo and over a thousand other sites.	ᏓᏓᏁᏟᏴᏍᎪᎢ ᎤᎾᏛᏅᎢᏍᏓᏁᎸᎢ ᎠᎴ ᏓᏓᏁᏟᏴᏍᎪᎢ ᏂᎦᎥ ᎤᏟᏍᏗ ᏂᏚᎾᏓᏁᎸᎢ, 4K ᎢᏴᏛ, YouTube-ᏂᏚᎾᏓᏁᎸᎢ, Vimeo-ᏂᏚᎾᏓᏁᎸᎢ ᎠᎴ ᎢᏯᎦᏴᎵ ᎤᏟᏍᏗ ᏂᏚᎾᏓᏁᎸᎢ.
-#. text in helpers.rs
-#. the helpers are downloaded, checked and ready; {list} = names and versions, e.g. "yt-dlp 2026.10.26, ffmpeg 9.0"
-#, machine
-	Ready: {list}	ᎠᏛᏅᎢᏍᏔᏅᎢ: {list}
 #. message or event log entry in the main window
 #. event log entry: Reannounce failed, with the reason
 #. {error} = an error message (keep the braces as they are)
@@ -3963,6 +4407,14 @@
 #. group box title: what the * in the address is replaced with (numbers or letters)
 #, machine
 	Replace asterisk to	ᏗᏓᏁᏟᏴᏗ ᏗᏓᏁᏟᏴᏗ
+#. text in requestedit.rs
+#. Site rule / a download's Connection settings: label above the box of request headers, one a line ("X-Token: abc")
+#, machine
+	Request headers, one a line (Name: value):	ᎤᎵᏍᏆᎸᏗ ᏗᎦᏟᎶᏍᏗ, ᎢᏴᏓ ᎢᏴᏓ (Name: value):
+#. text in a dialog box
+#. button in the Columns dialog: put the columns back as they first were (order, widths, all shown)
+#, machine
+	Reset	ᏗᏙᏢᏍᏗ
 #. text in crashui.rs
 #. crash report window button: start MDM again
 #, machine
@@ -4130,7 +4582,7 @@
 #. the preview pane when no download is selected, under its title
 #, machine
 	Select a download to see its picture and details here.	ᎠᏑᏰᏍᏗ ᏗᏟᎶᏍᏔᏅᎯ ᏗᎦᏃᎴᏍᏗ ᎾᏍᎩ ᎢᏳᎵᏍᏙᏗᏱ ᎤᏤᎵᎦ ᏗᏟᎶᏍᏔᏅᎯ ᎠᎴ ᎢᏗᎦᏟᏌᏅ.
-#. button in playlistdlg.rs; button in the Add torrent window; text in torrentfiles.rs
+#. button in playlistdlg.rs; button in the Add torrent window; text in torrentfiles.rs; text in zippreview.rs
 #. button in Download video for a playlist: tick every video
 #, machine
 	Select all	ᏂᎦᏗᏳ ᏘᏅᎦ
@@ -4357,6 +4809,10 @@
 #, machine
 	Sign in in the browser	ᏗᏂᏍᏕᎵᏍᎩ ᏗᎪᏪᎶᏗ ᏗᎪᏪᎶᏗ
 #. text in the Options window
+#. Options → Accounts (Android): where the debrid accounts' sign-ins and the other passwords are kept (encrypted with a key held by Android's keystore)
+#, machine
+	Sign-ins and passwords are kept encrypted with a key in Android's keystore.	Sign-ins ᎠᎴ passwords ᎢᏴᏓ ᎢᏴᏓ ᎾᎿ Android's keystore.
+#. text in the Options window
 #. Options → Accounts: where the debrid accounts' sign-ins and the other passwords are kept (the macOS login keychain)
 #, machine
 	Sign-ins and passwords are kept in the macOS keychain.	ᏗᏙᎳᏅᏍᏗᏱ ᎠᎴ ᏗᏍᎦᎶᏗᏱ ᏚᏍᏆᏂᎪᏔᏅ macOS ᏗᏟᎶᏍᏔᏅᎢ.
@@ -4408,9 +4864,23 @@
 #. a country's name (where a download's server is)
 #, machine
 	Sint Maarten	ᏏᏂᏘ ᎹᏘᏂ
+#. text in the Options window
+#. Site rules: column title: the site pattern
+#, machine
+	Site	ᎤᎾᏕᎳᎰᎯᏍᏗ
 #. checkbox in the Find window
 #, machine
 	Site name/Download link/Parent web page/Referer	ᎦᏟᏗ ᏚᏙᎥ/ᏗᏗᏍᎪᏗ ᏗᏕᎪᏗ/ᎤᎾᏙᏢᏒ ᎤᎾᏙᏢᏒ ᎦᏟᏗ/ᏗᏓᏁᏟᏴᏍᎩ
+#. window title in the Options window; text in the Options window
+#. window title: per-site settings (User-Agent, headers, connections, the browser-like connection) by site pattern
+#. Site rules window: the list's name for screen readers
+#, machine
+	Site rules	ᎤᎾᏕᎳᎰᎯᏍᏗ ᏗᎦᏟᎶᏍᏗ
+#. text in the Options window
+#. Options → Connection: button: opens the per-site settings (User-Agent, headers, connections)
+#. the trailing ... means it is still going on: keep it
+#, machine
+	Site rules...	ᎤᎾᏕᎳᎰᎯᏍᏗ ᏗᎦᏟᎶᏍᏗ...
 #. text in the Options window
 #. column title: the site (and path) a login is for
 #, machine
@@ -4418,6 +4888,10 @@
 #. text in the Options window
 #, machine
 	Site/path:	ᎦᏟᏗ/ᎦᏅᏅᎢ:
+#. text in the Options window
+#. Site rule: label before the site pattern box (example.com, *.example.com)
+#, machine
+	Site:	ᎤᎾᏕᎳᎰᎯᏍᏗ:
 #. text in the Options window
 #. tab title: user names and passwords for sites
 #, machine
@@ -4550,6 +5024,10 @@
 #. tooltip on the disabled Rename box when the file is one part of a split archive (.part1.rar, .7z.001…)
 #, machine
 	Split archive volumes keep their names for extraction	ᎠᏍᏆᏂᎪᏔᏅ ᎪᏪᎵ ᏚᏙᎥ ᎠᏂᏍᏆᏂᎪᏗ
+#. text in the Download video window
+#. checkbox in Download video: split the video into one file per chapter (the whole video is kept too)
+#, machine
+	Split into chapters	ᏗᎦᏅᏁᎸᎯ ᏗᎪᏪᎵ ᎢᏯᏓᏁᎸᎯ ᎾᏍᎩᏯ ᎾᏍᎩ ᏗᎪᏪᎵ ᎤᏤᎵᎦ ᏗᎦᏅᏁᎸᎯ ᎨᏒᎢ
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -4571,6 +5049,11 @@
 #. checkbox in the Options window
 #, machine
 	Start downloading immediately while displaying "Download File Info" dialog	ᏗᏗᏍᎪᏗ ᎤᎾᎴᏅᏗ ᎢᎬᏱ ᎢᏳᏃ "ᏗᏗᏍᎪᏗ ᎦᏟᏗ ᎧᏃᎮᏍᎩ" ᎦᏟᏗ ᏱᎬᏂᎨᏒᎢ
+#. text in a dialog box
+#. Download File Info, on hover over the number of files picked in Zip preview (#1775): {files} how many ("3 files"), {size} their size together, {folder} the folder they go into (named after the archive)
+#. {size} = a file size such as "4.2 MB" (keep the braces as they are)
+#, machine
+	Start downloads only the {files} picked in the ZIP ({size}), into {folder}	ᎤᏩᏒ {files} ZIP ᎢᏯᏂᏛ ᏗᎦᎴᏅᏔᏅᎯ ({size}), {folder} ᎢᏗᏢ ᏗᎦᎴᏅᏔᏅᎯ
 #. text in the tray icon's menu
 #, machine
 	Start main download queue	ᎤᎾᎴᏅᏗ ᎤᎾᏙᏢᏒ ᏗᏗᏍᎪᏗ ᎦᏟᏗ
@@ -4610,6 +5093,7 @@
 #, machine
 	Started with yt-dlp {version} ({format})	ᎤᎾᎴᏅᏗ yt-dlp {version} ({format})
 #. text in helpers.rs
+#. the first start's video helpers: a helper's download has started, its size not known yet
 #. the trailing ... means it is still going on: keep it
 #, machine
 	Starting...	ᎠᎴᏅᏗᏍᎬᎢ...
@@ -4630,6 +5114,11 @@
 #. label before the download's state
 #, machine
 	Status:	ᎦᏟᏗ:
+#. text in setup.rs
+#. what a screen reader says of the first start's setup window's steps; {n} = this step's number, {total} = how many, {name} = its name (Language, Video helpers, Browser extension)
+#. {n} = a number; {name} = a file name (keep the braces as they are)
+#, machine
+	Step {n} of {total}: {name}	ᏗᎧᏃᎩᏍᏗ {n} ᎤᏓᎷᎪᏗ {total}: {name}
 #. text in preview.rs
 #. the preview pane: a finished download's file is still where it was saved
 #, machine
@@ -4638,6 +5127,10 @@
 #. remote control page (on a phone): button: stop a queue
 #, machine
 	Stop	ᎤᏃᎴ
+#. text in a download's progress window
+#. button in the progress window of a download that never ends by itself (an internet radio, a camera feed: no size, can't be resumed): stop it and keep what has arrived as the finished file
+#, machine
+	Stop and keep	ᏙᎴᎰᎢ ᎠᎴ ᎥᎩᏍᏗ
 #. text in a download's progress window
 #. button in a live stream's progress window: stop recording it and keep what was recorded as a video file
 #, machine
@@ -4770,10 +5263,6 @@
 #. a country's name (where a download's server is)
 #, machine
 	Tanzania	ᏔᏂᏏᏂᎠ
-#. text in the Options window
-#. \\n starts a new line: break lines where they fit the translation
-#, machine
-	Tasks → Link grabber, or the browser's "Download all links": a split\narchive's volumes are one package, the other links of a page another.	ᏗᎦᎸᏫᏍᏓᏁᏗ → ᏗᏕᎬᏔᏅᎯ, ᎠᎴ ᎤᎾᏕᎳᎰᎯᏍᏗ ᏗᏕᎬᏔᏅᎯ "ᏂᎦᏗᏳ ᏗᏕᎬᏔᏅᎯ ᏗᎦᎸᏫᏍᏓᏁᏗ": ᎢᎸᏍᎩ ᎢᏗᎦᎴᏴᏔᏅᎯ ᏗᎦᎴᏴᏔᏅᎯ ᏌᏉ ᏗᎦᎴᏴᏔᏅᎯ, ᎠᎴ ᏅᏩᏓᎴ ᏗᏕᎬᏔᏅᎯ ᏌᏉ ᎤᎾᏕᎳᎰᎯᏍᏗ ᏗᎦᎴᏴᏔᏅᎯ.
 #. window title in the Help menu's windows (About, updates, shortcuts, Tell a friend)
 #, machine
 	Tell a friend	ᎠᎵᎢ ᎯᏃᎲᏏ
@@ -4885,6 +5374,10 @@
 #. a check of Test browser integration: the browsers find MDM's helper program
 #, machine
 	The browsers can find Mister Download Manager	ᏗᏓᏂᏴᏗ ᏗᏕᎬᏔᏅᎢ ᏗᏓᏂᏴᏗ ᏗᏕᎬᏔᏅᎢ Mister Download Manager
+#. text in extension.rs
+#. under "An older registry entry is in the way" (Test browser integration, Windows): the entry is in the part of the registry 32-bit programs use, which the browsers read before the right entry; it leads to another copy of MDM or to one that was deleted; then what the Set it up button does about it
+#, machine
+	The browsers read it before the right one, and it leads to another copy of Mister Download Manager or to one that is gone. Set it up gives your account an entry of its own, which the browsers read first.	ᎾᎿ ᏗᎦᏁᏟᏴᏍᏗ ᎨᏒᎢ ᎾᎿ ᏗᎦᏁᏟᏴᏍᏗ ᎨᏒᎢ ᎾᎿ ᏗᎦᏁᏟᏴᏍᏗ ᎨᏒᎢ, ᎠᎴ ᎾᎿ ᏗᎦᏁᏟᏴᏍᏗ ᎨᏒᎢ ᎾᎿ ᏗᎦᏁᏟᏴᏍᏗ ᎨᏒᎢ ᎾᎿ Mister Download Manager ᎠᎴ ᎾᎿ ᏗᎦᏁᏟᏴᏍᏗ ᎨᏒᎢ. ᎾᎿ Set it up ᎾᎿ ᏗᎦᏁᏟᏴᏍᏗ ᎨᏒᎢ ᎾᎿ ᏗᎦᏁᏟᏴᏍᏗ ᎨᏒᎢ, ᎾᎿ ᏗᎦᏁᏟᏴᏍᏗ ᎨᏒᎢ ᎾᎿ ᏗᎦᏁᏟᏴᏍᏗ ᎨᏒᎢ.
 #. text in the Options window
 #. Options → Remote → Status: the settings were changed; they apply on OK
 #, machine
@@ -4987,6 +5480,10 @@
 #, machine
 	The download queue is done.	ᎾᏍᎩ ᏗᎦᏁᏟᏴᏍᏗ ᏓᎪᏔᏅᎢ ᎤᎵᏍᏆᏗᏒ.
 #. text in errors.rs
+#. error installing ffmpeg: the file downloaded isn't the build named in the list of builds MDM accepts (its checksum differs), so it was thrown away
+#, machine
+	the downloaded ffmpeg isn't the build MDM's list of checked builds names, so it wasn't installed	ᏗᎦᏃᏔᏅᎯ ffmpeg ᎥᏝ ᏱᎩ ᎾᏍᎩ ᎢᏳᏍᏗ MDM ᎤᎾᏓᏟᎶᏍᏔᏅᎯ ᏚᏙᏢᏒ ᏚᏙᎥ, ᎾᏍᎩ ᎢᏳᏍᏗ ᎥᏝ ᏱᎪᏢᏔᏅ
+#. text in errors.rs
 #, machine
 	the downloaded program doesn't match its signed checksum	ᎦᎶᎥᏔᏅ ᏗᎪᏢᏙᏗ ᎥᏝ ᎤᏠᏱ ᏱᎩ ᎤᏤᎵ ᎪᏪᎳᏅ checksum
 #. message or event log entry in the main window
@@ -5021,6 +5518,10 @@
 #. {algorithm} = a checksum algorithm such as "SHA-256" (keep the braces as they are)
 #, machine
 	The file does NOT match ({algorithm})	ᎾᏍᎩ ᏗᏟᎶᏍᏔᏅᎯ ᎥᏝ ᏱᏚᏓᎾᏫᏛ ({algorithm})
+#. text in errors.rs
+#. why a file taken out of a ZIP on its server failed (#1775): its bytes aren't what the ZIP's list of files says (its size or its CRC-32 checksum)
+#, machine
+	the file in the ZIP doesn't match the ZIP's list of files (its size or checksum): download the whole archive	ZIP ᎢᏯᏂᏛ ᎤᏃᏪᎸᎢ ᎥᏝ ᏱᏚᏓᎴᏅ (ᎤᏟᏍᏔᏅᎢ ᎠᎴ ᎤᏃᏪᎸᎢ): ᏂᎦᏛ ᏗᏟᏍᏔᏅᎯ ᏗᎦᎴᏅᏔᏅᎯ.
 #. text in the Checksum window
 #. {algorithm} = a checksum algorithm such as "SHA-256" (keep the braces as they are)
 #, machine
@@ -5089,6 +5590,10 @@
 #. an error: the network adapter chosen in Options (a VPN's, usually) is off or gone; {adapter} its name
 #, machine
 	the network adapter {adapter} is not connected	ᎠᎦᎾᏕᎾ ᎠᏓමුᏍᏗ {adapter} ᎥᏝ ᎠᏓමුᏛ
+#. text in requestedit.rs
+#. Site rule / a download's Connection settings: the number of connections typed is out of range; {max} is 32 (or 128)
+#, machine
+	The number of connections must be from 1 to {max}	ᏗᎦᏟᎶᏍᏗ ᏗᎦᏟᎶᏍᏗ ᎢᏴᏓ ᎢᏴᏓ 1 ᎢᏴᏓ {max}
 #. text in torrent_ownership.rs
 #. error when a torrent's output folder path cannot be used
 #, machine
@@ -5101,6 +5606,10 @@
 #. why a download failed (#1102): the folder and file name together are longer than Windows allows ({limit} characters, 259), counting the temporary files saved beside the file while it downloads (their names are longer). {path} = the path
 #, machine
 	the path is too long for Windows: at most {limit} characters with the files saved while it downloads. Choose a shorter file name or folder ({path})	ᏗᏟᎶᏍᏔᏅᎯ ᎤᏟ ᎢᎦᎢ Windows ᎢᏳᎢ: ᏭᏓᎷᎸ {limit} ᏗᏟᎶᏍᏔᏅᎯ ᎢᏧᎳᎭ ᏗᎦᏁᏟᏴᏍᏗ ᎢᏳᎢ. ᎯᏯᏑᏰᏍᏓ ᎤᏟ ᎤᏍᏗ ᏗᏟᎶᏍᏔᏅᎯ ᏚᏙᎥ ᎠᎴ ᏗᏟᎶᏍᏔᏅᎯ ({path})
+#. text in requestedit.rs
+#. Site rule: the proxy's user name or password holds a control character (a line break, a tab)
+#, machine
+	The proxy's user name and password can't hold line breaks or tabs	ᏗᏟᏍᏔᏅᎢ ᎤᎾᏙᏢᏒᎢ ᏚᏙᎥᎢ ᎠᎴ ᎤᎾᏙᏢᏒᎢ ᎤᎾᏙᏢᏒᎢ ᎥᏝ ᏱᏚᏂᎸᎦ ᏗᏓᎴᏅᏙᏗ ᏗᏟᏍᏔᏅᎢ ᎠᎴ ᏗᏟᏍᏔᏅᎢ.
 #. text in the Help menu's windows (About, updates, shortcuts, Tell a friend)
 #. why updates could not be checked: the newest release on the site has no number
 #, machine
@@ -5150,6 +5659,10 @@
 #. text in errors.rs
 #, machine
 	the server can't send parts of the file, so it can't be resumed	ᎢᎬᎾᏕᏏᏗ ᎤᎵᏓᏍᏔᏅ ᎢᎬᎾᏕᏏᏗ ᎢᎬᎾᏕᏏᏗ ᎢᎬᎾᏕᏏᏗ
+#. text in errors.rs
+#. Zip preview (#1775): the server doesn't send parts of a file (HTTP ranges), so MDM can't fetch only some files from inside a ZIP; the whole archive still downloads
+#, machine
+	the server can't send parts of the ZIP, so its files can't be downloaded one by one: download the whole archive	ᏗᏟᏍᏔᏅᎯ ᎥᏝ ᏱᏚᏓᎴᏅ, ᎾᏍᎩ ᎢᏳᏍᏗ ᎥᏝ ᎪᏪᎸ ᏱᏚᏓᎴᏅ: ᏂᎦᏛ ᏗᏟᏍᏔᏅᎯ ᏗᎦᎴᏅᏔᏅᎯ.
 #. text in errors.rs
 #, machine
 	the server did not answer in time	ᎢᎬᎾᏕᏏᏗ ᎤᎵᏓᏍᏔᏅ ᎢᎬᎾᏕᏏᏗ ᎢᎬᎾᏕᏏᏗ ᎢᎬᎾᏕᏏᏗ
@@ -5287,9 +5800,17 @@
 #. text in the Help menu's windows (About, updates, shortcuts, Tell a friend)
 #, machine
 	The update is open in your system's package installer.	ᎠᏓᏁᏟᏴᏍᏗ ᎤᎵᏍᏚᎢᏛ ᎢᎩᎾᎵᏍᏓᏁᏗ ᎤᎾᏗᏔᎾᏍᏗ ᏗᏟᎶᏍᏔᏅᎢ.
+#. text in requestedit.rs
+#. Site rule / a download's Connection settings: the User-Agent typed holds a control character
+#, machine
+	The User-Agent has a character a header can't hold	The User-Agent ᎤᎾᏕᎳᎰᎯᏍᏗ ᏗᎦᏟᎶᏍᏗ ᎥᏝ ᏰᎵᏉ ᎢᏴᏓ
 #. text in a download's Properties window
 #, machine
 	The web page from which this file was obtained:	ᎾᏍᎩ ᎤᎾᏙᏢᏒ ᏗᏟᎶᏍᏔᏅᎯ ᎾᏍᎩ ᎯᎠ ᏗᏟᎶᏍᏔᏅᎯ ᎤᎾᏕᎶᎥᏍᏗ:
+#. text in errors.rs
+#. why a file can't be taken out of a ZIP on its server (#1775): the ZIP was replaced on the server after its files were listed; Zip preview is the window that lists them
+#, machine
+	the ZIP changed on the server since its files were listed: open its Zip preview again	ZIP ᎢᏯᏂᏛ ᎤᏃᏪᎸᎢ ᏗᎦᏁᏟᏴᏔᏅᎯ: ᏔᎵᏁ ZIP ᎢᏯᏂᏛ ᏗᎪᏩᏛᏗ.
 #. message or event log entry in the main window
 #. the kind of file View → Theme → Add a theme file lists: MDM's themes (TOML, JSON), Base16 schemes (YAML) and pywal's colors.json
 #, machine
@@ -5323,6 +5844,10 @@
 #. text in helpers.rs
 #, machine
 	They keep downloading if you close this window.	ᏓᏓᏂᏱᏍᎬᎢ ᎢᏳᏃ ᎯᎠ ᏗᏓᏂᏱᏍᎩ ᏗᏟᎶᏍᏔᏅᎯ ᏕᎭᏔᏍᎪᎢ.
+#. text in errors.rs
+#. error when opening a .torrent file whose piece size or list of pieces doesn't fit its files (damaged, or made wrong); it isn't added
+#, machine
+	this .torrent file is damaged: its pieces don't match its files	ᎯᎠ .torrent ᏗᏟᏍᏔᏅᎯ ᎤᏲᏨᎯ: ᎤᎾᏓᎴᏔᏅᎯ ᎥᏝ ᏱᏚᎾᏙᏢᏍᎦ ᎤᏤᎵ ᏗᏟᏍᏔᏅᎯ
 #. text in a dialog box
 #, machine
 	This address is already in the list of downloads:	ᎯᎠ ᎤᎾᏙᏢᏒ ᎿᏉ ᏚᎾᏙᏢᏒ ᏗᎦᏁᏟᏴᏍᏗ ᏗᎦᏁᏟᏴᏍᏗ ᎤᎾᏙᏢᏒ:
@@ -5368,11 +5893,31 @@
 #. remote control page (on a phone): label of the box naming this phone (shown in MDM's list of paired devices)
 #, machine
 	This device's name	ᎪᎯ ᏗᏟᎶᏍᏔᏅ ᏚᏙᎥ
+#. text in rssdlg.rs
+#. RSS feeds window: in the empty list of articles of a feed that has none
+#, machine
+	This feed has no articles right now.	ᎯᎠ ᎠᏓᏁᏗ ᎥᏝ ᎤᏃᏪᎳᏅᎯ ᎨᏒᎢ ᎪᎯ ᎢᏯᏛᏁᏗ.
+#. message or event log entry in the main window
+#. the message when a file picked in View → Font isn't a TrueType or OpenType font MDM can read
+#, machine
+	This file can't be used as a font.	ᎯᎠ ᎠᏍᏆᏂᎪᏙᏗ ᎥᏝ ᎬᏩᏍᏕᎵᏍᎬᎾ ᎠᏎᎴ ᎠᏑᏰᏗ ᎦᏬᏂᎯᏍᏗ ᏱᎩ...
 #. message or event log entry in the main window
 #. {error} is why, in English (a file that isn't a theme or a colour scheme, a colour missing)
 #. {error} = an error message (keep the braces as they are)
 #, machine
 	This file can't be used as a theme: {error}	ᎯᎠ ᏗᎪᏪᎵ ᎥᏝ ᎢᎬᏙᏗ ᏱᎩ ᎤᎾᏙᏢᏒ ᎠᏍᏓᏢᏍᎩ ᎢᏳᎵᏍᏙᏗ: {error}
+#. text in errors.rs
+#. why a file can't be taken out of a ZIP on its server (#1775): it is encrypted (password-protected) in the ZIP
+#, machine
+	this file is encrypted in the ZIP: download the whole archive and open it with its password	ᎯᎠ ᎪᏪᎸ ZIP ᎢᏯᏂᏛ ᏗᏟᏍᏔᏅᎯ: ᏂᎦᏛ ᏗᏟᏍᏔᏅᎯ ᏗᎦᎴᏅᏔᏅᎯ ᎠᎴ ᎤᏃᏪᎸᎢ ᏗᏍᏚᎢᏛ.
+#. text in errors.rs
+#. why a file can't be taken out of a ZIP on its server (#1775): the ZIP no longer holds it
+#, machine
+	this file is no longer in the ZIP on the server	ᎯᎠ ᎪᏪᎸ ZIP ᎢᏯᏂᏛ ᎥᏝ ᏱᏚᏓᎴᏅ
+#. text in errors.rs
+#. why a file can't be taken out of a ZIP on its server (#1775): it is compressed with a method MDM doesn't unpack there; {method} is the method's name (BZIP2, LZMA, Deflate64…)
+#, machine
+	this file is packed in a way MDM can't unpack from the server ({method}): download the whole archive	ᎯᎠ ᎪᏪᎸ ZIP ᎢᏯᏂᏛ ᏗᏟᏍᏔᏅᎯ MDM ᎥᏝ ᏱᏚᏓᎴᏅ ({method}): ᏂᎦᏛ ᏗᏟᏍᏔᏅᎯ ᏗᎦᎴᏅᏔᏅᎯ.
 #. text in remote.rs
 #. remote control page (on a phone): the file chosen is too large for a .torrent file
 #, machine
@@ -5407,6 +5952,10 @@
 #. a check of Test browser integration: a portable copy can't be connected
 #, machine
 	This is the installed copy, not a portable one	ᎯᎠ ᏗᏓᏂᏴᏗ ᏗᏕᎬᏔᏅᎢ ᏗᏓᏂᏴᏗ ᏗᏕᎬᏔᏅᎢ, ᎥᏝ ᏗᏓᏂᏴᏗ ᏗᏕᎬᏔᏅᎢ
+#. text in errors.rs
+#. Zip preview (#1775): the address isn't a ZIP archive whose list of files MDM can read on the server
+#, machine
+	this isn't a ZIP archive MDM can look inside on the server: download the whole file	ᎯᎠ ᎥᏝ ZIP ᎢᏯᏂᏛ ᏱᏚᏓᎴᏅ MDM ᎥᏝ ᏱᏚᏓᎴᏅ: ᏂᎦᏛ ᎪᏪᎸ ᏗᎦᎴᏅᏔᏅᎯ.
 #. text in playlistdlg.rs
 #. in Download video, a playlist or channel that lists no video
 #, machine
@@ -5421,6 +5970,7 @@
 	This name is reserved by Windows	ᎯᎠ ᏚᏙᎥ Windows ᎤᏤᎵ ᎠᏍᏆᏂᎪᏔᏅ
 #. tooltip (why a control is greyed) in the Download video window
 #. why "Embed chapters" is greyed: ffmpeg (a helper program) is not installed
+#. why "Split into chapters" is greyed: ffmpeg (a helper program) is not installed
 #. why Part is greyed in Download video: ffmpeg (a helper program) is not installed
 #. why "Put them into the video" is greyed: ffmpeg (a helper program) is not installed
 #, machine
@@ -5442,6 +5992,10 @@
 #. {name} = a file name (keep the braces as they are)
 #, machine
 	this program isn't {name}	ᎯᎠ ᎢᎬᎾᎯᏍᏗᏍᎩ ᎥᏝ {name} ᏱᎩ
+#. text in requestedit.rs
+#. a download's Connection settings → Proxy: the proxy typed in the box beside
+#, machine
+	This proxy:	ᎯᎠ proxy:
 #. text in the Options window
 #. Options → General: shown when the chosen global shortcut is already registered by another program (#558)
 #, machine
@@ -5471,7 +6025,7 @@
 #. torrent start needs explicit write permission; {file} is the first existing file without a matching grant
 #, machine
 	This torrent needs permission to use {file} before it can start.	ᎯᎠ ᏗᎦᎴᏴᏔᏅᎯ ᏗᎦᎴᏴᏔᏅᎯ ᏗᎦᎴᏴᏔᏅᎯ {file} ᏗᎦᎴᏴᏔᏅᎯ ᏗᎦᎴᏴᏔᏅᎯ ᏗᎦᎴᏴᏔᏅᎯ.
-#. message or event log entry in the main window; text in a download's Properties window
+#. message or event log entry in the main window; text in the download list (sizes, speeds, status)
 #. shown when Move or Rename is refused: a torrent saved straight in Save to shares that folder with other files
 #, machine
 	This torrent shares its destination folder	ᎯᎠ ᏗᎦᎴᏴᏔᏅᎯ ᏗᎦᎴᏴᏔᏅᎯ ᏗᎦᎴᏴᏔᏅᎯ ᏗᎦᎴᏴᏔᏅᎯ
@@ -5483,6 +6037,18 @@
 #. the Download video window: the video needs the user to be signed in
 #, machine
 	This video needs you to be signed in. Use the Download video button over it in your browser, which passes your sign-in on, or choose your browser in Options → Sites Logins → Cookies for video sites.	ᎯᎠ ᎢᏗᏴᏔᏅ ᎢᏗᏴᏔᏅ ᎢᏗᏴᏔᏅ. ᎢᏗᏴᏔᏅ ᎢᏗᏴᏔᏅ ᎢᏗᏴᏔᏅ ᎢᏗᏴᏔᏅ ᎢᏗᏴᏔᏅ ᎢᏗᏴᏔᏅ, ᎢᏗᏴᏔᏅ ᎢᏗᏴᏔᏅ ᎢᏗᏴᏔᏅ ᎢᏗᏴᏔᏅ ᎢᏗᏴᏔᏅ ᎢᏗᏴᏔᏅ ᎢᏗᏴᏔᏅ ᎢᏗᏴᏔᏅ.
+#. text in errors.rs
+#. Zip preview (#1775): a ZIP split over several files (volumes): its files can't be fetched one by one
+#, machine
+	this ZIP is split over several files, so its files can't be downloaded one by one: download every part	ᎯᎠ ZIP ᎢᏯᏂᏛ ᏗᎦᎴᏅᏔᏅᎯ, ᎾᏍᎩ ᎢᏳᏍᏗ ᎥᏝ ᎪᏪᎸ ᏱᏚᏓᎴᏅ: ᏂᎦᏛ ᏗᎦᎴᏅᏔᏅᎯ.
+#. text in errors.rs
+#. Zip preview (#1775): the ZIP's list of files (its table of contents) doesn't add up
+#, machine
+	this ZIP's list of files is damaged: download the whole archive	ᎯᎠ ZIP ᎢᏯᏂᏛ ᎤᏃᏪᎸᎢ ᏗᎦᏁᏟᏴᏔᏅᎯ: ᏂᎦᏛ ᏗᏟᏍᏔᏅᎯ ᏗᎦᎴᏅᏔᏅᎯ.
+#. text in errors.rs
+#. Zip preview (#1775): the ZIP's list of files (its table of contents) is larger than MDM reads from a server
+#, machine
+	this ZIP's list of files is too large to read from the server: download the whole archive	ᎯᎠ ZIP ᎢᏯᏂᏛ ᎤᏃᏪᎸᎢ ᎤᏟ ᎢᏯᏂᏛ: ᏂᎦᏛ ᏗᏟᏍᏔᏅᎯ ᏗᎦᎴᏅᏔᏅᎯ.
 #. text in errors.rs
 #. a download's error: the address is a site's web page that needs a browser, not the file; {site} = the site's name (gofile)
 #. {site} = a web site's name such as "example.com" (keep the braces as they are)
@@ -5514,6 +6080,11 @@
 #. tooltip on the Scheduler's "Wake the computer to run this queue" while "Start download at" is off
 #, machine
 	Tick "Start download at" first: the computer is woken for the start time	ᎢᎬᏱ ᎤᎾᎴᏅᏗᏱ ᎤᎾᏓᎾᏅᏓᏗᏍᏗ ᎢᎬᏁᏗ: ᎤᏓᎾᏅᏓᏗᏍᏗ ᎤᎾᎴᏗ ᎨᏒᎢ ᎤᎾᎴᏅᏗᏱ ᎢᏳᎵᏍᏙᏗᏱ
+#. text in zippreview.rs
+#. Zip preview, under the list: {files} how many files are ticked ("3 files"), {size} their size together ("12.4 MB")
+#. {size} = a file size such as "4.2 MB" (keep the braces as they are)
+#, machine
+	Ticked: {files}, {size}	ᏗᎦᎴᏅᏔᏅᎯ: {files}, {size}
 #. text in a download's progress window; text in the Scheduler window
 #, machine
 	Time left	ᎤᎾᏓᏁᎳᏅᎯ ᎢᏯᏓᏛᏁᏗ
@@ -5608,9 +6179,6 @@
 #. a country's name (where a download's server is)
 #, machine
 	Trinidad and Tobago	ᏟᏂᏓᏗ ᎠᎴ ᏙᏆᎪ
-#. button in helpers.rs
-#, machine
-	Try again	ᏔᎵᏁ ᎭᏓᏂᏱᏍᎩ
 #. text in errors.rs
 #. what to do when a helper couldn't be downloaded because its server limits requests; {name} = yt-dlp, ffmpeg or gallery-dl; {helpers} and {other} = the buttons Helpers and Use another program
 #. {name} = a file name (keep the braces as they are)
@@ -5708,6 +6276,10 @@
 #. why Batch download's OK is greyed
 #, machine
 	Type a number in From and in To	ᎠᎦᏎᏍᏗ ᎨᏒᎢ ᎢᎬᏱᏱ ᎠᎴ ᎣᏂᏱ
+#. text in the Options window
+#. Site rule: OK with no site, or one with a space in it
+#, machine
+	Type a site, such as example.com or *.example.com	ᎪᏪᎵᏍᎩ ᎢᏗᎬᏁᏗ, ᎾᏍᎩᏯ example.com ᎢᏳᏍᏗ ᎠᎴ *.example.com
 #. text in the settings
 #. Options → DNS: no server address was typed
 #, machine
@@ -5724,6 +6296,14 @@
 #. Options → DNS over TLS: the server's name (as its certificate shows it) is missing
 #, machine
 	Type the name the server's certificate shows.	Server ᎤᏤᎵ certificate ᏚᏙᎥ ᎯᎪᏪᎸ.
+#. text in requestedit.rs
+#. a download's Connection settings: the proxy typed isn't an address MDM takes; the examples stay as they are
+#, machine
+	Type the proxy as host:port, http://host:port or socks5://host:port	ᎪᏪᎵᏍᎩ ᎢᏗᎬᏁᏗ host:port, http://host:port ᎠᎴ socks5://host:port
+#. text in requestedit.rs
+#. Site rule: a password was typed for the proxy, but no user name
+#, machine
+	Type the proxy's user name too, or leave its password empty	ᏗᏟᏍᏔᏅᎢ ᎤᎾᏙᏢᏒᎢ ᏚᏙᎥᎢ ᎾᏍᏉ ᎰᏪᎸᎦ, ᎠᎴ ᎤᎾᏙᏢᏒᎢ ᎤᎾᏙᏢᏒᎢ ᎤᏁᎳᎩ ᏂᏨᎦ
 #. text in the Scheduler window
 #. why OK is greyed when naming a new queue
 #, machine
@@ -5816,6 +6396,11 @@
 #, machine
 	Update now	ᎪᎯ ᎢᎦ ᎢᏥᏁᏟᏴᏏ
 #. text in helpers.rs
+#. Helpers: the Update button's name for a screen reader; {name} = the helper (yt-dlp, ffmpeg, gallery-dl, Node.js)
+#. {name} = a file name (keep the braces as they are)
+#, machine
+	Update {name}	ᎢᎪᏢᎯ {name}
+#. text in helpers.rs
 #. Helpers: a program the person chose, or the system's copy: MDM doesn't update it, the person (or their package manager) does
 #, machine
 	Updated by you	ᏂᏓᏙᏢᏍᎬᎢ
@@ -5838,6 +6423,17 @@
 #. text in the Options window
 #, machine
 	Use advanced browser integration	ᎬᏔᏅᎢ ᎦᎸᎳᏗᏢ ᎢᏗᏴᏍᏗ ᎦᎷᎩ ᏗᏙᎳᏤᏗ
+#. text in helpers.rs
+#. Helpers: the "Use another program..." button's name for a screen reader, on the JavaScript runtime's row (Node.js, Deno, QuickJS or Bun)
+#. the trailing ... means it is still going on: keep it
+#, machine
+	Use another program as the JavaScript runtime...	ᎢᎪᏢᎯ ᏅᏩᏓᎴ ᎢᏗᎬᏁᏗ JavaScript runtime...
+#. text in helpers.rs
+#. Helpers: the "Use another program..." button's name for a screen reader; {name} = the helper (yt-dlp, ffmpeg, gallery-dl)
+#. {name} = a file name (keep the braces as they are)
+#. the trailing ... means it is still going on: keep it
+#, machine
+	Use another program for {name}...	ᎢᎪᏢᎯ ᏅᏩᏓᎴ ᎢᏗᎬᏁᏗ {name}...
 #. text in errors.rs; button in helpers.rs; text in the Options window
 #. Video helpers: button: pick a program (yt-dlp or ffmpeg) already on the computer
 #. Options → Archives: button: pick the 7-Zip command line program to extract 7z and RAR archives with (PeaZip's own 7z.exe, a portable copy), instead of the one MDM finds
@@ -5856,10 +6452,16 @@
 #. checkbox in the Options window
 #, machine
 	Use FTP in PASV mode	ᎬᏔᏅᎢ FTP PASV ᎢᏯᏓᏛᏁᏗ
-#. button in helpers.rs
+#. text in helpers.rs
 #. Video helpers: button: go back to the copy MDM downloads and checks itself
 #, machine
 	Use MDM's own copy	MDM ᎤᏤᎵᎦ ᎭᏚᎢᏍᏓ
+#. text in helpers.rs
+#. Helpers: the "Use MDM's own copy" button's name for a screen reader; {name} = the helper (yt-dlp, ffmpeg, gallery-dl)
+#. Helpers: the "Use MDM's own copy" button's name for a screen reader; {name} = the helper (Node.js)
+#. {name} = a file name (keep the braces as they are)
+#, machine
+	Use MDM's own copy of {name}	ᎢᎪᏢᎯ MDM ᎤᏩᏒ ᎤᏤᎵ {name}
 #. checkbox in the Options window
 #. Options → Sites Logins: checkbox under Cookies for video sites: yt-dlp also reads the person's own yt-dlp config file
 #, machine
@@ -5977,6 +6579,10 @@
 #. category name: video files
 #, machine
 	Video	ᏗᏟᎶᏍᏔᏅᎯ
+#. text in setup.rs
+#. a step of the first start's setup window: yt-dlp, ffmpeg and Node.js, the programs that download videos
+#, machine
+	Video helpers	ᏗᎧᏃᎩᏍᏗ ᏗᏂᏍᏕᎵᏍᎩ
 #. text in the Download video window
 #, machine
 	Video lookups use yt-dlp (about 23 MB, checked against its signature).	ᏗᏟᎶᏍᏔᏅᎯ ᏗᎦᏁᎶᏗ ᎬᏔᏅᎢ yt-dlp (23 MB ᎢᏴᏓ, ᎠᏓᏁᎶᏗ ᎤᏙᏢᏒᎢ).
@@ -6063,6 +6669,10 @@
 #. text in the Scheduler window
 #, machine
 	Wednesday	ᏦᎢᏁᎢᎦ
+#. text in setup.rs
+#. title of the first start's setup window (the language, the video helpers, the browser extension)
+#, machine
+	Welcome to Mister Download Manager	ᎣᏏᏲ Mister Download Manager
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -6161,11 +6771,11 @@
 #. a country's name (where a download's server is)
 #, machine
 	Yemen	ᏰᎻᏂ
-#. button in a dialog box; text in a download's progress window
+#. button in a dialog box; text in the Options window; text in a download's progress window
 #, machine
 	Yes	ᎥᎥ
 #. button in helpers.rs
-#. the first start's helpers window: download yt-dlp and ffmpeg (the recommended answer)
+#. the first start's helpers: download every missing helper (yt-dlp, ffmpeg, Node.js) at once (the recommended answer)
 #, machine
 	Yes, download them (recommended)	ᎥᎥ, ᏕᎭᏓᏂᏱᏍᎩ (ᎤᎾᏛᏅᎢᏍᏓᏁᎸ)
 #. text in the Help menu's windows (About, updates, shortcuts, Tell a friend)
@@ -6210,6 +6820,10 @@
 #. {version} = a version number (keep the braces as they are)
 #, machine
 	Your own program: {path} ({version})	ᏂᎯ ᎢᎬᎾᎯᏍᏗᏍᎩ: {path} ({version})
+#. text in the Add torrent window
+#. Own trackers: above the multi-line box
+#, machine
+	Your own trackers for new public torrents, one address a line:	ᎾᎿ ᏥᏕᎦᏕᎶᏆᏍᎦ ᎾᎿ ᏥᏕᎦᏕᎶᏆᏍᎦ ᎾᎿ ᏥᏕᎦᏕᎶᏆᏍᎦ, ᎾᎿ ᏥᏕᎦᏕᎶᏆᏍᎦ ᎾᎿ ᏥᏕᎦᏕᎶᏆᏍᎦ:
 #. text in helpers.rs
 #. Video helpers: {path} = the system's yt-dlp, ffmpeg or gallery-dl
 #, machine
@@ -6281,6 +6895,10 @@
 #. a country's name (where a download's server is)
 #, machine
 	Zimbabwe	ᏏᎻᏆᏇ
+#. text in zippreview.rs
+#. title of the window that lists the files inside a ZIP on its server, to tick those to download (#1775)
+#, machine
+	Zip preview	ZIP ᏗᎪᏩᏛᏗ
 #. text in the Options window
 #. \\n starts a new line: break lines where they fit the translation
 #, machine
@@ -6393,6 +7011,11 @@
 #. said after Delete with files when some files stayed on the disk; {file} is the download's name; the files' paths follow it
 #, machine
 	{file}: these files stayed on the disk, because MDM didn't create them or another download uses them:	{file}: ᎯᎠ ᏗᏓᏁᏟᏴᏍᏗ ᏕᎨᏙᎲᎩ ᏗᏟᎶᏍᏙᏗ ᎾᎿ, ᏅᏗᎦᎵᏍᏙᏗᏍᎬᎩ MDM ᎥᏝ ᏱᏚᏬᏢᏁᎢ ᎠᎴ ᏅᏩᏓᎴ ᏗᎦᏁᏟᏴᏍᏗ ᏕᎦᎸᏫᏍᏓᏁᎰ:
+#. message or event log entry in the main window; text in the Link grabber window
+#. Link grabber's Source line, after where the links came from: a folder (an FTP folder, a web server's "Index of" page) held more files or subfolders than Link grabber lists; {folder} is its name, {n} how many of its files are listed (10,000)
+#. {n} = a number (keep the braces as they are)
+#, machine
+	{folder}: only its first {n} files	{folder}: ᎤᏓᎴᏅᏗ {n} ᏗᎪᏪᎵ
 #. text in a download's progress window
 #. {have} and {total} = numbers of pieces; {size} = one piece's size
 #. {size} = a file size such as "4.2 MB" (keep the braces as they are)
@@ -6521,6 +7144,11 @@
 #. {n} = a number (keep the braces as they are)
 #, machine
 	{n} (auto)	{n} (ᎤᏩᏒ)
+#. text in zippreview.rs
+#. Zip preview, under the list: {n} files of the ZIP aren't listed because MDM can't take them out on their own: encrypted ones, ones packed in a way MDM can't unpack from the server, links, or names that would leave their folder; the whole archive still downloads
+#. {n} = a number (keep the braces as they are)
+#, machine
+	{n} more can't be taken out on their own (encrypted, packed another way, or links)	{n} ᎢᎦᎢ ᎥᏝ ᎢᎬᏩᏛᏁᏗ ᏱᎩ (ᏗᏟᎶᏍᏔᏅᎯ, ᏅᏩᏓᎴ ᎢᏯᏛᏁᏗ, ᎠᎴ ᏗᏕᎬᏔᏅᎯ)
 #. text in playlistdlg.rs
 #. in Download video for a playlist: how many videos are ticked, of how many
 #. {n} = a number (keep the braces as they are)
@@ -6708,10 +7336,14 @@ column	Peers	ᎢᏗᎾᏓᏍᏓᏴᏗ
 #. column title: one letter for Queue (the column is narrow)
 #, machine
 column	Q	Q
-#. column title in the main window; column title in the download list
+#. column title in the main window; column title in a dialog box; column title in the download list
 #. tooltip of the narrow "Q" column's title
 #, machine
 column	Queue	ᏓᎪᏪᎵ
+#. column title in the download list in the download list
+#. column title: the folder the download is saved in
+#, machine
+column	Save To	ᎢᏗᏍᏓᏱ ᎢᏗᏴᏍᏗ ᎨᏒᎢ
 #. column title in the download list in the download list
 #. column title: what a torrent has sent to peers against what it took
 #, machine
@@ -6982,6 +7614,14 @@ extension	File deleted or moved	ᏗᎪᏪᎵ ᏗᏙᏪᎳᏅᎯ ᎠᎴ ᏗᏙᏪ
 #, machine
 extension	File type	ᎪᏪᎵ ᎢᏳᏍᏗ
 #. text in the browser extension
+#. button in the This page tab of the toolbar button's popup: look for the pictures of the current web page (only when clicked); short
+#, machine
+extension	Find images	ᏗᏟᎶᏍᏔᏅᎯ ᏗᎪᏩᏛᏗ
+#. text in the browser extension
+#. in the This page tab of the toolbar button's popup, before the Find images button; Link grabber is the name of the app's window that lists links to tick before downloading them
+#, machine
+extension	Find this page's pictures at the largest size it lists, then send the ones you want to Link grabber.	ᎪᏩᏛᏗ ᎯᎠ ᎪᏪᎵ ᏗᏟᎶᏍᏔᏅᎯ ᎤᏟ ᎢᏴᏓ ᎢᎦᎢ ᎨᏒᎢ, ᎿᏉᏃ ᏕᎯᏅᏏ ᎾᏍᎩ ᎯᏚᎵᏍᎬᎢ Link grabber ᏗᎦᏟᏴᏍᏗ ᎨᏒᎢ.
+#. text in the browser extension
 #. said briefly in the Downloads tab of the toolbar button's popup (the list of Mister Download Manager's newest downloads) after Clear finished
 #, machine
 extension	Finished downloads cleared	ᎤᏍᏆᏛᎯ ᏗᏙᏪᎳᏅᎯ ᏗᏙᏪᎳᏅᎯ
@@ -7017,6 +7657,14 @@ extension	Hold Alt while clicking a link to let the browser download it.	Alt Ꮧ
 #. link under a connection problem in the toolbar button's popup, to the help page's section for it
 #, machine
 extension	How to fix it	ᎢᏳᏍᏗ ᎢᏯᏛᏁᏗ
+#. text in the browser extension
+#. what a screen reader says for the row of buttons that keep or leave out each type of picture (JPEG, PNG, WEBP...), in the This page tab of the toolbar button's popup
+#, machine
+extension	Image types	ᏗᏟᎶᏍᏔᏅᎯ ᏗᎦᏟᏴᏍᏗ ᏗᎦᎪᏔᏅᎯ
+#. text in the browser extension
+#. heading in the This page tab of the toolbar button's popup, over the part that finds the pictures of the current web page and sends them to the app
+#, machine
+extension	Images on this page	ᏗᏟᎶᏍᏔᏅᎯ ᎯᎠ ᎪᏪᎵ ᎦᎸᎳᏗᏢ
 #. text in the browser extension
 #. pairing failed for another reason
 #, machine
@@ -7066,6 +7714,28 @@ extension	Left to the browser: {name}	ᏗᏕᎪᏗ ᎨᏒᎢ: {name}
 #. said briefly in the Downloads tab of the toolbar button's popup (the list of Mister Download Manager's newest downloads) after Copy link
 #, machine
 extension	Link copied	ᏗᏙᏪᎳᏅᎯ
+#. text in the browser extension
+#. the toolbar button's status: all links refused by another MDM
+#. {count} = a number (keep the braces as they are)
+#, machine
+extension	Links refused: {count}	ᏗᎪᏪᎶᏗ ᏗᎬᏔᏂᏓᏍᏗ ᎥᏝ ᏱᏚᏁᎳᎩ: {count}
+#. text in the browser extension
+#. the toolbar button's status: links sent to another MDM
+#. {count} = a number (keep the braces as they are)
+#, machine
+extension	Links sent: {count}	ᏗᎪᏪᎶᏗ ᏗᎬᏔᏂᏓᏍᏗ ᏗᎦᏃᎯᎵᏙᏗ: {count}
+#. text in the browser extension
+#. the toolbar button's status: some links refused by another MDM
+#, machine
+extension	Links sent: {sent}, refused: {refused}	ᏗᎪᏪᎶᏗ ᏗᎬᏔᏂᏓᏍᏗ ᏗᎦᏃᎯᎵᏙᏗ: {sent}, ᎥᏝ ᏱᏚᏁᎳᎩ: {refused}
+#. text in the browser extension
+#. the toolbar button's status: some links refused and some left out
+#, machine
+extension	Links sent: {sent}, refused: {refused}, {left} left out	ᏗᎪᏪᎶᏗ ᏗᎬᏔᏂᏓᏍᏗ ᏗᎦᏃᎯᎵᏙᏗ: {sent}, ᎥᏝ ᏱᏚᏁᎳᎩ: {refused}, {left} ᏗᎦᏃᎯᎵᏙᏗ ᎥᏝ ᏱᏚᏁᎳᎩ
+#. text in the browser extension
+#. the toolbar button's status: links sent to another MDM, some left out by cap or filter
+#, machine
+extension	Links sent: {sent}, {left} left out	ᏗᎪᏪᎶᏗ ᏗᎬᏔᏂᏓᏍᏗ ᏗᎦᏃᎯᎵᏙᏗ: {sent}, {left} ᏗᎦᏃᎯᎵᏙᏗ ᎥᏝ ᏱᏚᏁᎳᎩ
 #. text in the browser extension
 #. beside a stream in the toolbar button's popup: it is a live broadcast (no fixed length); short
 #, machine
@@ -7171,6 +7841,10 @@ extension	Never on {site}	ᏞᏍᏗ ᎢᎸᎯᏳ {site} ᎦᎸᎳᏗᏢ
 #, machine
 extension	Never take downloads from {site}	ᎥᏝ ᏗᏓᏂᏴᏗ ᏗᏕᎬᏔᏅᎢ ᏗᏓᏂᏴᏗ ᏗᏕᎬᏔᏅᎢ {site}
 #. text in the browser extension
+#. the toolbar button's status: no links matched capturable file types
+#, machine
+extension	No capturable links ({left} left out)	ᎥᏝ ᏗᎪᏪᎶᏗ ᏗᎬᏔᏂᏓᏍᏗ ᏱᏩᏛᏅ ({left} ᏗᎦᏃᎯᎵᏙᏗ ᎥᏝ ᏱᏚᏁᎳᎩ)
+#. text in the browser extension
 #. in the Downloads tab of the toolbar button's popup (the list of Mister Download Manager's newest downloads) when no download matches the search; the words searched for follow
 #, machine
 extension	No download's name or address has “{words}”.	ᏗᏙᏪᎳᏅᎯ ᏗᏙᏪᎳᏅᎯ ᏗᏙᏪᎳᏅᎯ “{words}”.
@@ -7178,6 +7852,10 @@ extension	No download's name or address has “{words}”.	ᏗᏙᏪᎳᏅᎯ �
 #. in the Downloads tab of the toolbar button's popup (the list of Mister Download Manager's newest downloads) when the app has no downloads
 #, machine
 extension	No downloads yet	ᏗᏙᏪᎳᏅᎯ ᏗᏙᏪᎳᏅᎯ
+#. text in the browser extension
+#. shown in the This page tab of the toolbar button's popup when Find images found no picture on the current web page
+#, machine
+extension	No images found on this page.	ᎥᏝ ᏗᏟᎶᏍᏔᏅᎯ ᏱᏚᎾᏩᏛᎮ ᎯᎠ ᎪᏪᎵ ᎦᎸᎳᏗᏢ.
 #. text in the browser extension
 #. shown in the toolbar button's popup when the current web page hasn't loaded any video, sound or stream yet
 #, machine
@@ -7247,6 +7925,10 @@ extension	Options...	ᏗᏓᏂᏴᏗ ᏗᏕᎬᏔᏅᎢ...
 #. in the list under the download button over a video, after a sound-only line's bitrate: the sound as the site sends it, not converted (e.g. '128 kbps · original'); lower case; one word
 #, machine
 extension	original	ᎤᏙᎯᏳᎯ
+#. text in the browser extension
+#. button among the picture types (JPEG, PNG, WEBP...) in the This page tab of the toolbar button's popup: the pictures of any other or unknown type; short
+#, machine
+extension	Other	ᏅᏩᏓᎴ
 #. text in the browser extension
 #. button: pair this browser with the other MDM using the code
 #, machine
@@ -7333,6 +8015,10 @@ extension	Send downloads through this browser's proxy or VPN extension	ᏕᎦᏅ
 #, machine
 extension	Send downloads to	ᎠᎾᏗᏒᏍᎬᎢ ᏩᏂᎷᎪᎢ
 #. text in the browser extension
+#. button in the This page tab of the toolbar button's popup: send the selected pictures to the app's Link grabber window, where the user ticks which to download
+#, machine
+extension	Send to Link grabber	ᏕᎯᏅᏏ Link grabber ᏗᎦᏟᏴᏍᏗ ᎨᏒᎢ
+#. text in the browser extension
 #. on the download button over a video right after it was clicked, while the download goes to the app; MDM is Mister Download Manager's short name, keep it as it is; short
 #. the trailing ... means it is still going on: keep it
 #, machine
@@ -7342,9 +8028,17 @@ extension	Sending to MDM...	MDM ᏗᏓᎴᏔᏅᎢ...
 #, machine
 extension	Sending to {server}	{server} ᎢᏗᎦᏅᏁᏗ
 #. text in the browser extension
+#. shown in the This page tab of the toolbar button's popup after the pictures were sent to the app's Link grabber window
+#, machine
+extension	Sent to Link grabber: tick the ones to download there.	ᏕᎯᏅᏒ Link grabber ᏗᎦᏟᏴᏍᏗ ᎨᏒᎢ: ᏕᎯᏍᏓᎷᎩ ᎾᏍᎩ ᎯᏚᎵᏍᎬᎢ ᎾᎿᏂ.
+#. text in the browser extension
 #. shown briefly on the download button after it was clicked; keep the name Mister Download Manager as it is
 #, machine
 extension	Sent to Mister Download Manager	ᎦᎴᏅᏔᏅᎢ Mister Download Manager ᎢᎬᏁᏗ
+#. text in the browser extension
+#. the toolbar button's status when the paired server does not answer
+#, machine
+extension	Server not reached	ᏗᎪᏪᎶᏗ ᏗᎬᏔᏂᏓᏍᏗ ᎥᏝ ᏱᏩᏛᏅ
 #. text in the browser extension
 #. tab in the toolbar button's popup: the extension's settings; noun, short
 #, machine
@@ -7372,6 +8066,23 @@ extension	Show in folder	ᏗᎦᏟᎶᏍᏗ ᎢᏗᎦᏅᏁᏗ
 #. screen readers' name of a download's Show in folder button in the Downloads tab of the toolbar button's popup (the list of Mister Download Manager's newest downloads)
 #, machine
 extension	Show {file} in folder	ᏗᎦᏟᎶᏍᏗ {file} ᎢᏗᎦᏅᏁᏗ
+#. text in the browser extension
+#. in the This page tab of the toolbar button's popup, while a smallest width or height is set: how many of the selected pictures the page gives no size for (they are kept, not left out)
+#. {n} = a number (keep the braces as they are)
+#, machine
+extension	Size not given, kept: {n}	ᎢᎦᎢ ᎥᏝ ᏱᏚᎾᏁᎴᎢ, ᏕᎯᏍᏆᏂᎪᏔᏅ: {n}
+#. text in the browser extension
+#. what a screen reader says for the box of the smallest height of the pictures to keep, in the This page tab of the toolbar button's popup
+#, machine
+extension	Smallest height, in pixels	ᎤᏍᏗᎧᏂ ᎢᎦᎢ, ᏗᏟᎶᏍᏔᏅᎯ ᏗᎦᏟᏴᏍᏗ ᎨᏒᎢ
+#. text in the browser extension
+#. in the This page tab of the toolbar button's popup, before two boxes for the smallest width and height of the pictures to keep: 'Smallest size, in pixels [ ] × [ ]'; pictures smaller than that are left out; short
+#, machine
+extension	Smallest size, in pixels	Ꭴ diminutive ᎢᏗᏢᎯ, ᎢᏯᎦᏴᎵ
+#. text in the browser extension
+#. what a screen reader says for the box of the smallest width of the pictures to keep, in the This page tab of the toolbar button's popup
+#, machine
+extension	Smallest width, in pixels	ᎤᏍᏗᎧᏂ ᎢᎬᎾᏗ, ᏗᏟᎶᏍᏔᏅᎯ ᏗᎦᏟᏴᏍᏗ ᎨᏒᎢ
 #. text in the browser extension
 #. in the Downloads tab of the toolbar button's popup (the list of Mister Download Manager's newest downloads) when the app isn't running
 #, machine
@@ -7405,6 +8116,10 @@ extension	That didn't work. Try again.	ᎾᏍᎩ Ꮎ ᎥᏝ ᏱᏚᎸᏫᏍᏓ�
 #. said briefly in the Downloads tab of the toolbar button's popup (the list of Mister Download Manager's newest downloads) when a button's download was removed meanwhile
 #, machine
 extension	That download is no longer in the list.	ᎾᏍᎩ Ꮎ ᏗᎦᏟᎶᏍᏗ ᎥᏝ ᎾᏍᎩ Ꮎ ᎢᏗᎦᏅᏁᏗ ᏱᎩ.
+#. text in the browser extension
+#. shown in the This page tab of the toolbar button's popup when Find images can't look into the current page (a page of the browser's own, an add-on store)
+#, machine
+extension	The browser doesn't let add-ons read this page.	The browser ᎥᏝ ᏱᏚᎵᏍᎪᎸᏓ add-ons ᎯᎠ ᎪᏪᎵ ᎤᎾᎪᎵᏰᏗ ᎨᏒᎢ.
 #. text in the browser extension
 #. in the toolbar button's popup, on a site where the Chrome Web Store's copy of the extension shows no download button; Help is the link at the bottom of the popup
 #, machine
@@ -7541,6 +8256,10 @@ extension	{file} removed from the list	{file} ᏗᎦᏁᏟᏴᏍᏗ ᎢᏴᏛ �
 #. question in the Downloads tab of the toolbar button's popup (the list of Mister Download Manager's newest downloads) before a download's file is deleted
 #, machine
 extension	{file} will be deleted from your computer, and the download taken off the list. This can't be undone.	{file} ᏗᎦᏁᏟᏴᏍᏗ ᎢᏴᏛ ᏩᏍᎦᎸᏓ ᎾᎿ ᎢᏗᎦᏅᏁᏗ. ᎾᏍᎩ Ꮎ ᎥᏝ ᏱᏚᎸᏫᏍᏓᏁᎴᎢ.
+#. text in the browser extension
+#. in the This page tab of the toolbar button's popup: how many of the pictures found pass the size and type filters, and will be sent
+#, machine
+extension	{shown} of {total} selected	{shown} ᎾᏍᎩ {total} ᏚᎾᏑᏰᏛ
 #. text in the browser extension
 #. a running download's line in the Downloads tab of the toolbar button's popup (the list of Mister Download Manager's newest downloads): the time left, as a clock (minutes:seconds)
 #. {time} = a time of day (keep the braces as they are)
@@ -7684,6 +8403,12 @@ menu	&Automatic	Ꮎ&ᎪᏪᎸ
 #. & marks the keyboard shortcut letter: keep one & before a letter of the translation
 #, machine
 menu	&Classic	&ᎦᎸᏉᏗ
+#. menu command in the main window
+#. header menu: opens the dialog that chooses the list's columns
+#. & marks the keyboard shortcut letter: keep one & before a letter of the translation
+#. the trailing ... means it opens a window: keep it
+#, machine
+menu	&Columns...	&ᏗᏙᏢᏍᏗ...
 #. menu command in standard windows
 #. & marks the keyboard shortcut letter: keep one & before a letter of the translation
 #, machine
@@ -7704,6 +8429,11 @@ menu	&Download Now	&ᎪᎯ ᏗᎦᏁᏟᏴᏗ
 #. & marks the keyboard shortcut letter: keep one & before a letter of the translation
 #, machine
 menu	&Exit	&ᎢᏗᎦᎴᏴᏗ
+#. menu command in the main window
+#. View menu: submenu choosing the interface's own font and text size
+#. & marks the keyboard shortcut letter: keep one & before a letter of the translation
+#, machine
+menu	&Font	ᎠᏍᏓ&ᏅᏙᏗ ᏗᎪᏪᎵ
 #. menu command in the main window
 #. verb: load downloads from a file
 #. & marks the keyboard shortcut letter: keep one & before a letter of the translation
@@ -7783,6 +8513,11 @@ menu	&Stop All	&ᏂᎦᏗᏳ ᎠᏑᏰᏍᏗ
 #. & marks the keyboard shortcut letter: keep one & before a letter of the translation
 #, machine
 menu	&Stop Download	&ᎠᏑᏰᏍᏗ ᏗᎦᏁᏟᏴᏗ
+#. menu command in the main window
+#. View → Font: the computer's own font, the default (Segoe UI on Windows)
+#. & marks the keyboard shortcut letter: keep one & before a letter of the translation
+#, machine
+menu	&System font	&ᎧᏃᎮᏗ ᏗᎪᏪᎵ ᎤᏍᏗ ᎠᏍᏓᏩᏛᏍᏙᏗ
 #. menu command in the main window
 #. & marks the keyboard shortcut letter: keep one & before a letter of the translation
 #, machine
@@ -7924,6 +8659,12 @@ menu	C&ustomize URL List...	Ꮥ&ᎪᏢᏒᏅ URL ᎤᎾᏓᏟᎶᏍᏔᏅ...
 #, machine
 menu	Check for &updates...	Ꮧ&ᏓᏟᏍᏔᏅᎯ ᎢᏗᏁᏟᏴᏍᏗ...
 #. menu command in the main window
+#. View → Font: a TrueType or OpenType font file on disk to draw the interface's text in
+#. & marks the keyboard shortcut letter: keep one & before a letter of the translation
+#. the trailing ... means it opens a window: keep it
+#, machine
+menu	Choose a font &file...	ᎠᏍ&ᏔᏅᎢ ᎦᏬᏂᎯᏍᏗ ᏗᎪᏪᎵ ᎠᏍᏆᏂᎪᏗᏍᎩ...
+#. menu command in the main window
 #. View → Theme: MDM's own look, the default (IDM's layout, Windows 11's controls)
 #, machine
 menu	Classic	ᏗᏕᏲᎲᏍᎩ
@@ -8012,10 +8753,6 @@ menu	Find Next (F3)	ᏗᏓᏟᏍᏔᏅᎯ ᎢᏗᏁᏟᏴᏍᏗ (F3)
 #. right-click → Torrent, a choice with a check mark (with Download in order): each file's first and last pieces first, which a video player needs to start
 #, machine
 menu	First and last pieces first	ᎢᎬᏱᏱ ᎠᎴ ᎤᎵᏍᏆᎸᏗ ᎦᏰᏛᎢ ᎢᎬᏱ
-#. menu command in the main window
-#. noun: the list's font (submenu)
-#, machine
-menu	Font	ᏗᏓᏟᏍᏔᏅᎯ ᎢᏗᏁᏟᏴᏍᏗ
 #. menu command in the main window
 #. & marks the keyboard shortcut letter: keep one & before a letter of the translation
 #. the trailing ... means it opens a window: keep it
@@ -8120,6 +8857,10 @@ menu	Open with...	ᎤᏍᏚᎢᏍᏗ...
 #. View → Draw with: a graphics system's name, usually kept as is
 #, machine
 menu	OpenGL	OpenGL
+#. menu command in the main window
+#. View → Draw with: a greyed note; why MDM no longer draws with OpenGL: MDM crashed inside the graphics card's driver while OpenGL drew ("its": OpenGL's)
+#, machine
+menu	OpenGL crashed inside its driver here	OpenGL ᎤᎾᏕᏯᏔᏛᎢ ᎾᎿ ᏗᏟᎶᏍᏔᏅᎢ ᎢᏗᏢᏅᏗ ᎾᎿ
 #. menu command in the main window
 #. View → Draw with: a greyed note; why MDM no longer draws with OpenGL: it couldn't start on this computer
 #, machine

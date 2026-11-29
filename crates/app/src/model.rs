@@ -232,6 +232,23 @@ impl Category {
         crate::i18n::t(self.shipped_name()).to_owned()
     }
 
+    /// Its icon: the Categories tree's, and its choice's in the category drop-downs (#2008).
+    /// Silk icons standing in for IDM's XP-era category icons; a theme's icon set may replace
+    /// them (`crate::themeicons`).
+    pub fn icon(self) -> crate::chrome::IconKey {
+        let (need, silk) = match self {
+            Category::Compressed => ("cat-compressed", "page_white_zip"),
+            Category::Documents => ("cat-documents", "page_white"),
+            Category::Music => ("cat-music", "music"),
+            Category::Programs => ("cat-programs", "application_xp"),
+            Category::Video => ("cat-video", "film"),
+            Category::General => ("cat-documents", "page_white"),
+            Category::Torrents => ("cat-torrents", "folder_link"),
+            Category::Custom(_) => ("cat-folder", "folder"),
+        };
+        crate::chrome::IconKey::Themed(need, silk)
+    }
+
     /// Every category: General first.
     pub fn all() -> Vec<Category> {
         std::iter::once(Category::General)
@@ -264,21 +281,54 @@ impl Category {
         self.shipped_extensions()
     }
 
-    /// A built-in category's file types as shipped (the user's: theirs).
+    /// A built-in category's file types as shipped (the user's: theirs). IDM's lists first, then
+    /// the files people download today that IDM's leave to General (#1725): app packages and
+    /// installers of every system, disc and disk images, newer archives, e-books, OpenDocument
+    /// and spreadsheets, lossless and Opus audio, camcorder video. A list the user edited is
+    /// theirs (`BuiltinEdit::types`) and gains none of them; an untouched one has no edit, so it
+    /// follows this list. Each list: IDM's types, then #1725's (from `tar`, `xls`, `flac`, `msix`
+    /// and `m2ts` on).
     fn shipped_extensions(self) -> Vec<String> {
         let fixed: &[&str] = match self {
             Category::General | Category::Torrents => &[],
             Category::Compressed => &[
                 "zip", "rar", "r0*", "r1*", "arj", "gz", "sit", "sitx", "sea", "ace", "bz2", "7z",
+                "tar", "xz", "zst", "lz", "lzma", "lz4", "tgz", "tbz2", "txz", "cab", "iso", "img",
+                "vhd", "vhdx", "vmdk", "qcow2", "wim", "esd",
             ],
-            Category::Documents => &["doc", "pdf", "ppt", "pps", "docx", "pptx"],
+            Category::Documents => &[
+                "doc", "pdf", "ppt", "pps", "docx", "pptx", "xls", "xlsx", "odt", "ods", "odp",
+                "csv", "md", "epub", "mobi", "azw3", "djvu",
+            ],
             Category::Music => &[
-                "mp3", "wav", "wma", "mpa", "ram", "ra", "aac", "aif", "m4a", "tsa",
+                "mp3", "wav", "wma", "mpa", "ram", "ra", "aac", "aif", "m4a", "tsa", "flac",
+                "opus", "aiff", "m4b",
             ],
-            Category::Programs => &["exe", "msi"],
+            Category::Programs => &[
+                "exe",
+                "msi",
+                "msix",
+                "msixbundle",
+                "appx",
+                "appxbundle",
+                "apk",
+                "apks",
+                "xapk",
+                "aab",
+                "ipa",
+                "appimage",
+                "deb",
+                "rpm",
+                "flatpak",
+                "snap",
+                "dmg",
+                "pkg",
+                "run",
+                "jar",
+            ],
             Category::Video => &[
                 "avi", "mpg", "mpe", "mpeg", "asf", "wmv", "mov", "qt", "rm", "mp4", "flv", "m4v",
-                "webm", "ogv", "ogg", "mkv", "ts", "tsv",
+                "webm", "ogv", "ogg", "mkv", "ts", "tsv", "m2ts", "mts",
             ],
             Category::Custom(id) => {
                 return custom(id)
@@ -415,6 +465,23 @@ pub fn browser_guess(url: &url::Url, context: &mdm_ipc::Command) -> String {
     )
 }
 
+/// The category whose folder a new download of `cat` takes (#1973): `cat`, or General when
+/// every download goes to one folder (Options → Save to), whatever its category; the download
+/// keeps `cat` for sorting the list.
+pub fn folder_category(cat: Category, one_folder: bool) -> Category {
+    if one_folder { Category::General } else { cat }
+}
+
+/// The folder a new download of `cat` goes to: [`category_folder`] of [`folder_category`].
+pub fn save_folder(
+    cat: Category,
+    one_folder: bool,
+    downloads: &Path,
+    dirs: &[(String, String)],
+) -> PathBuf {
+    category_folder(folder_category(cat, one_folder), downloads, dirs)
+}
+
 /// The category's folder: the one chosen in Options → Save to (or remembered from Download
 /// File Info), else the default under [`default_downloads`] (#556).
 pub fn category_folder(cat: Category, downloads: &Path, dirs: &[(String, String)]) -> PathBuf {
@@ -439,6 +506,34 @@ pub enum Status {
     Stopped,
     Complete,
     Error,
+}
+
+/// A download's own request settings (#1778), set in its Properties while it isn't running:
+/// each one empty is the site rules' (Options → Connection → Site rules), else Options'. A
+/// resume with them still checks it is the same file before going on (the engine's validators,
+/// sizes and overlap): changed settings never join two files.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct OwnRequest {
+    /// The User-Agent sent instead of the site rule's, the browser's or Options'.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub user_agent: Option<String>,
+    /// Headers added to its requests (name, value), above the site rules' of the same name.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub headers: Vec<(String, String)>,
+    /// Its proxy: "" none (direct), else an address (`http://host:port`, `socks5://…`). None:
+    /// Options → Proxy / Socks.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub proxy: Option<String>,
+    /// Its number of connections instead of the site's exception or Options' default.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub connections: Option<u32>,
+}
+
+impl OwnRequest {
+    pub fn is_empty(&self) -> bool {
+        *self == OwnRequest::default()
+    }
 }
 
 /// One row of the download list. The persisted part is everything but `live`.
@@ -481,6 +576,10 @@ pub struct Item {
     /// the folder its files go into.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub gallery: Option<GallerySpec>,
+    /// Files picked out of a ZIP on its server (#1775, Zip preview): its `url` is the archive's,
+    /// `dest` the folder they go into (named after the archive), each keeping its path there.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub zip: Option<ZipPick>,
     /// The event log: (unix seconds, what happened), oldest first, the last `LOG` entries.
     #[serde(default)]
     pub log: Vec<(i64, String)>,
@@ -561,6 +660,10 @@ pub struct Item {
     /// overnight is renewed the next day); cleared as it starts again.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub waits_for_address: bool,
+    /// Its last try failed because the site's bot check refused it (`Error::BotCheck`): the
+    /// whole site is given a rest (`crate::sitewait`), not only this file. Not kept with the list.
+    #[serde(skip)]
+    pub refused_by_site: bool,
     /// It was made from a private (incognito) window's download. Saved (with Options → General →
     /// "Keep private-window downloads in the list"), unlike `context.private`, which is memory
     /// only: read back, the row stays apart from normal windows' downloads (it neither takes
@@ -572,6 +675,11 @@ pub struct Item {
     /// its last run as yt-dlp gave it to MDM's engine (#795). The windows' "Address".
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub file_url: Option<Url>,
+    /// Its own request settings, from its Properties → Connection... while it was stopped
+    /// (#1778), above the site rules' and Options': [`OwnRequest`]. Saved with the list, so a
+    /// resume after a restart asks the same way.
+    #[serde(default, skip_serializing_if = "OwnRequest::is_empty")]
+    pub own: OwnRequest,
     #[serde(skip)]
     pub live: Option<Live>,
     /// The session's temporary view while a torrent is being checked; never saved.
@@ -624,6 +732,12 @@ pub struct Item {
     /// downloaded again or a test finds it whole.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub damaged: bool,
+    /// Its last run completed, though the file doesn't match the checksum its server announced
+    /// (#2064): the hash's kind. The file is kept (a server's hash may be of the object as it
+    /// stores it, not of what it sent): the row says "Checksum warning" until it is downloaded
+    /// again, or Verify checksum... finds it matches.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub checksum_warning: Option<mdm_engine::verify::Algo>,
     /// Its archive's damaged parts were just downloaded again (#1661): the test that follows is
     /// the last, never a second re-fetch. Memory only.
     #[serde(skip)]
@@ -634,6 +748,14 @@ pub struct Item {
     /// (`relocate::settle`). Meanwhile it doesn't start, and the row says "Moving...".
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub move_from: Option<PathBuf>,
+    /// The downloaded bytes the list shows, and the tick of the progress clock
+    /// ([`SHOWN_PROGRESS_EVERY`]) it was read on: the list's % and downloaded bytes change
+    /// on that steady clock, not on every frame, so a mouse move can't make them race.
+    /// Memory only.
+    #[serde(skip)]
+    list_bytes: u64,
+    #[serde(skip)]
+    list_tick: Option<u64>,
 }
 
 /// Adds `more` to a download's `written_files`, each path once, in order. A gallery lists up to
@@ -679,6 +801,8 @@ pub enum Job {
     Torrent(crate::torrents::Run),
     /// A torrent through a debrid account, then its files over HTTP (#44).
     Remote(mdm_debrid::torrents::RemoteTorrent),
+    /// Files picked out of a ZIP on its server (#1775).
+    Zip(mdm_engine::remotezip::Fetch),
 }
 
 /// A torrent sent to a debrid account (#44).
@@ -698,6 +822,22 @@ pub struct RemoteSpec {
     /// service downloads only those. None (and lists saved before it): all of them.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub files: Option<Vec<String>>,
+}
+
+/// The files picked out of a ZIP on its server (#1775): fetched one by one, each unpacked,
+/// checked against its CRC-32 and written under the download's folder through the extraction's
+/// writer. A stop and a start go on with those not out yet.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ZipPick {
+    /// Their paths in the archive, as its table gives them.
+    pub files: Vec<String>,
+    /// Those already out (an earlier run's): not fetched again.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub done: Vec<String>,
+    /// The archive's size when its files were listed: its end is asked for plainly, and an
+    /// archive of another size is a changed one.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub archive_size: Option<u64>,
 }
 
 /// A gallery download's choice (#58).
@@ -852,6 +992,7 @@ fn tool_snapshot(p: mdm_tools::video::Progress, url: &Url) -> mdm_engine::Snapsh
         at_service: None,
         finishing: p.merging.flatten(),
         kept: None,
+        checksum_warning: None,
     }
 }
 
@@ -862,6 +1003,7 @@ impl Job {
             Job::File(d) => d.snapshot(),
             Job::Torrent(t) => t.snapshot(),
             Job::Remote(r) => r.snapshot(),
+            Job::Zip(z) => z.snapshot(),
             Job::Video { job, url } => tool_snapshot(job.progress(), url),
             Job::Gallery { job, url } => tool_snapshot(job.progress(), url),
         }
@@ -874,15 +1016,31 @@ impl Job {
             Job::Gallery { job, .. } => job.stop(),
             Job::Torrent(t) => t.cancel(),
             Job::Remote(r) => r.cancel(),
+            Job::Zip(z) => z.cancel(),
         }
     }
 
     /// Stop and save: a live stream yt-dlp records is stopped and what it recorded kept
-    /// as a video, the download then done; anything else is cancelled as [`Job::cancel`] does.
+    /// as a video, the download then done; anything else is cancelled as [`Job::cancel`] does
+    /// (an endless stream too: only [`Job::keep`] keeps one).
     pub fn save(&self) {
         match self {
             Job::Video { job, .. } => job.save(),
             _ => self.cancel(),
+        }
+    }
+
+    /// Stop and keep (#1780), the progress window's button only: an endless stream (an internet
+    /// radio, a camera feed: no length, no resume) is stopped and what arrived kept as its
+    /// finished file (`Download::keep`); anything else is stopped as [`Job::save`] stops it.
+    /// Whether an endless stream was kept.
+    pub fn keep(&self) -> bool {
+        match self {
+            Job::File(d) => d.keep(),
+            _ => {
+                self.save();
+                false
+            }
         }
     }
 
@@ -913,6 +1071,7 @@ impl Job {
             Job::File(d) => d.set_speed_limit(rate),
             Job::Torrent(t) => t.set_speed_limit(rate),
             Job::Remote(r) => r.set_speed_limit(rate),
+            Job::Zip(z) => z.set_speed_limit(rate),
             Job::Video { job, .. } => job.set_speed_limit(rate),
             Job::Gallery { job, .. } => job.set_speed_limit(rate),
         }
@@ -925,6 +1084,7 @@ impl Job {
             Job::Video { job, .. } => job.speed_limit(),
             Job::Gallery { job, .. } => job.speed_limit(),
             Job::Remote(r) => r.speed_limit(),
+            Job::Zip(z) => z.speed_limit(),
         }
     }
 }
@@ -976,6 +1136,10 @@ pub struct VideoSpec {
     /// title) is shortened instead.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub named: bool,
+    /// The chapter files yt-dlp wrote when this download was split (paths as yt-dlp saved them).
+    /// Used to delete exactly the files this split produced, never unrelated files in the folder.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub chapter_files: Vec<PathBuf>,
     /// The video's length (whole seconds) as its look-up said: the same video picked again on
     /// its page is known by it when its stream's address is signed in its path for each load
     /// (`same_video`). None in a list saved before it, for a live stream or a length not said.
@@ -989,7 +1153,9 @@ pub struct VideoSpec {
 
 /// A running download and its speed measurement.
 pub struct Live {
-    pub dl: Job,
+    /// Shared with what watches it beside the window: Android's notifications, which keep
+    /// counting while the app is in the background and draws no frames (android.rs `ticker`).
+    pub dl: std::sync::Arc<Job>,
     pub speed: Speed,
     /// The engine's last event already copied into the item's log.
     seen: u64,
@@ -1000,7 +1166,7 @@ pub struct Live {
 impl Live {
     pub fn new(dl: Job, downloaded: u64) -> Self {
         Live {
-            dl,
+            dl: std::sync::Arc::new(dl),
             seen: 0,
             addressed: false,
             speed: Speed::new(Instant::now(), downloaded),
@@ -1016,6 +1182,12 @@ pub const SPLIT_TAU: f64 = 2.0;
 /// How often the speed shown changes (seconds), with its time left: every download's on the
 /// same clock, so the list's rows and the total beside them change together (#1176).
 pub const SHOWN_EVERY: f64 = 0.5;
+/// How often the downloaded bytes and % shown in the list change (seconds): every 250 ms,
+/// like the list's redraw, whatever the mouse does. A frame for every mouse movement would
+/// otherwise make them race at 15-60 updates a second, then fall back to 4 when the pointer
+/// stops, and that contrast makes the steady 4 a second look stuck (#1441). The speed stays
+/// on its twice-a-second clock ([`SHOWN_EVERY`]).
+pub const SHOWN_PROGRESS_EVERY: f64 = 0.25;
 /// No byte for this long (seconds): the speed is 0, not what is left of the average.
 const STILL: f64 = 5.0;
 
@@ -1046,6 +1218,20 @@ fn shown_tick(now: Instant) -> u64 {
 pub fn until_shown(now: Instant) -> std::time::Duration {
     let t = now.saturating_duration_since(shown_epoch()).as_secs_f64();
     let next = ((t / SHOWN_EVERY).floor() + 1.0) * SHOWN_EVERY;
+    std::time::Duration::from_secs_f64(next - t + 0.005)
+}
+
+/// The tick of the shown progress clock ([`SHOWN_PROGRESS_EVERY`]) that `now` is in.
+fn progress_tick(now: Instant) -> u64 {
+    (now.saturating_duration_since(shown_epoch()).as_secs_f64() / SHOWN_PROGRESS_EVERY) as u64
+}
+
+/// How long from `now` to the next tick of the shown progress clock, a few milliseconds
+/// past it so the frame lands in the new tick: the list redraws on that clock, so a figure
+/// read on one tick never waits a whole tick after the one it missed (#1441).
+pub fn until_progress_tick(now: Instant) -> std::time::Duration {
+    let t = now.saturating_duration_since(shown_epoch()).as_secs_f64();
+    let next = ((t / SHOWN_PROGRESS_EVERY).floor() + 1.0) * SHOWN_PROGRESS_EVERY;
     std::time::Duration::from_secs_f64(next - t + 0.005)
 }
 
@@ -1192,6 +1378,13 @@ impl PrivateMark {
 }
 
 impl Item {
+    /// The folder the download is saved in, as the list's **Save To** column and the preview
+    /// pane's **Save To:** show it: the folder that holds its file (or a torrent's or a
+    /// gallery's own folder).
+    pub fn save_folder(&self) -> &Path {
+        self.dest.parent().unwrap_or(Path::new(""))
+    }
+
     /// Made from a private window's download, in this session or one before it.
     pub fn is_private_window(&self) -> bool {
         self.private_window || self.context.private
@@ -1256,6 +1449,7 @@ impl Item {
             && self.video.is_none()
             && self.gallery.is_none()
             && self.remote.is_none()
+            && self.zip.is_none()
     }
 
     /// What tells where this row's files are (its place, its kind, the files it wrote), for a
@@ -1265,9 +1459,12 @@ impl Item {
         c.file_name.clone_from(&self.file_name);
         c.status = self.status;
         c.downloaded = self.downloaded;
+        c.list_bytes = self.list_downloaded();
+        c.list_tick = self.list_tick;
         c.video.clone_from(&self.video);
         c.torrent.clone_from(&self.torrent);
         c.gallery.clone_from(&self.gallery);
+        c.zip.clone_from(&self.zip);
         c.remote.clone_from(&self.remote);
         c.preexisting_folder = self.preexisting_folder;
         c.written_files.clone_from(&self.written_files);
@@ -1302,6 +1499,7 @@ impl Item {
             video: None,
             torrent: None,
             gallery: None,
+            zip: None,
             log: Vec::new(),
             name_from_url: false,
             number_at_start: false,
@@ -1318,8 +1516,10 @@ impl Item {
             referer: None,
             page: None,
             waits_for_address: false,
+            refused_by_site: false,
             private_window: false,
             file_url: None,
+            own: OwnRequest::default(),
             live: None,
             torrent_check: None,
             snap: None,
@@ -1334,8 +1534,11 @@ impl Item {
             testing: false,
             test_progress: None,
             damaged: false,
+            checksum_warning: None,
             refetched: false,
             move_from: None,
+            list_bytes: 0,
+            list_tick: None,
         }
     }
 
@@ -1347,6 +1550,7 @@ impl Item {
             && self.gallery.is_none()
             && self.torrent.is_none()
             && self.remote.is_none()
+            && self.zip.is_none()
     }
 
     /// Why Move/Rename (and File Properties → Move) can't take this download now, as a text
@@ -1374,6 +1578,12 @@ impl Item {
         }
         if self.status == Status::Complete || self.downloaded == 0 || self.engine_file() {
             return None;
+        }
+        if self.zip.is_some() {
+            // i18n: why files being taken out of a ZIP on its server (#1775) can't be moved or renamed yet: those already out are in its folder, the others still to come there
+            return Some(crate::i18n::mark(
+                "Files taken out of a ZIP can be moved once they're all out",
+            ));
         }
         Some(if self.torrent.is_some() || self.remote.is_some() {
             // i18n: why a torrent that isn't finished can't be moved or renamed: the torrent engine writes its pieces into the files where they are
@@ -1425,10 +1635,20 @@ impl Item {
         let live_now = live.dl.live_state();
         let s = live.dl.snapshot();
         // The service's id for a torrent sent to it (#44), kept to continue after a restart.
-        if let (Job::Remote(r), Some(spec)) = (&live.dl, self.remote.as_mut())
+        if let (Job::Remote(r), Some(spec)) = (&*live.dl, self.remote.as_mut())
             && spec.transfer.is_none()
         {
             spec.transfer = r.transfer();
+        }
+        // The files picked out of a ZIP that are out (#1775): kept, so a stop and a start go on
+        // with the others, and known as this download's.
+        if let (Job::Zip(z), Some(spec)) = (&*live.dl, self.zip.as_mut()) {
+            for (name, path) in z.done() {
+                if !spec.done.contains(&name) {
+                    spec.done.push(name);
+                    add_written(self.written_files.get_or_insert_with(Vec::new), vec![path]);
+                }
+            }
         }
         if let Some(server) = &s.server {
             self.server = Some(crate::whereis::Seen::from(server));
@@ -1439,6 +1659,13 @@ impl Item {
             self.file_url = Some(s.url.clone());
         }
         self.downloaded = shown_downloaded(live_now, s.downloaded, self.downloaded);
+        // The list's % and downloaded bytes change on the steady progress clock, not on
+        // every frame: a frame for every mouse movement must not make them race.
+        let tick = progress_tick(Instant::now());
+        if self.list_tick != Some(tick) {
+            self.list_tick = Some(tick);
+            self.list_bytes = self.downloaded;
+        }
         self.size = size_after(s.state, s.size, s.downloaded, self.size);
         self.resumable = s.resumable.or(self.resumable);
         if let Some(f) = &s.file {
@@ -1518,6 +1745,8 @@ impl Item {
                 {
                     self.waits_for_address = true;
                 }
+                self.refused_by_site =
+                    failed_now && matches!(s.failure, Some(mdm_engine::Error::BotCheck));
                 // In the interface language; the engine's English when it gave no failure.
                 self.error = s.failure.as_ref().map(crate::errors::describe).or(s.error);
                 if self.video.is_some()
@@ -1546,10 +1775,7 @@ impl Item {
                     );
                 }
                 // A video's streams kept after its merge failed: its own, for Delete.
-                if let Some(Live {
-                    dl: Job::Video { job, .. },
-                    ..
-                }) = &self.live
+                if let Some(Job::Video { job, .. }) = self.live.as_ref().map(|l| &*l.dl)
                     && let Some(v) = self.video.as_mut()
                 {
                     v.parts = job.progress().merge_failed.unwrap_or_default();
@@ -1560,14 +1786,15 @@ impl Item {
                     // Replaced (or kept, when it couldn't be): the file there now is its own.
                     self.replace_file = None;
                 }
+                // The run is over: the list shows its bytes as they are at once (100 % when
+                // complete), and a later start, a new destination or Recheck never shows the
+                // old % again from the tick of the run just ended (#1441).
+                self.list_tick = None;
                 // A video and its subtitles (#68), already marked as downloaded from the web by
                 // its job, before it said it was done (#1103).
                 let mut notices = Vec::new();
                 if status == Status::Complete
-                    && let Some(Live {
-                        dl: Job::Video { job, url },
-                        ..
-                    }) = &self.live
+                    && let Some(Job::Video { job, url }) = self.live.as_ref().map(|l| &*l.dl)
                 {
                     let done = job.progress();
                     // The subtitles the site wouldn't give: said in the log and the Download
@@ -1581,27 +1808,35 @@ impl Item {
                             .collect();
                     }
                     self.side_files = done.side_files;
+                    if let Some(v) = self.video.as_mut()
+                        && !done.chapter_files.is_empty()
+                    {
+                        v.chapter_files = done.chapter_files;
+                    }
                 }
                 // A gallery's files (#58), already marked by its job as the video's are.
                 if status == Status::Complete
-                    && let Some(Live {
-                        dl: Job::Gallery { job, .. },
-                        ..
-                    }) = &self.live
+                    && let Some(Job::Gallery { job, .. }) = self.live.as_ref().map(|l| &*l.dl)
                 {
                     let known = job.known_files();
                     add_written(self.written_files.get_or_insert_with(Vec::new), known);
                 }
                 if status == Status::Complete
-                    && let Some(Live {
-                        dl: Job::Remote(r), ..
-                    }) = &self.live
+                    && let Some(Job::Remote(r)) = self.live.as_ref().map(|l| &*l.dl)
                 {
                     if r.preexisting_folder() {
                         self.preexisting_folder = true;
                     }
                     let saved = r.saved_files();
                     add_written(self.written_files.get_or_insert_with(Vec::new), saved);
+                }
+                // Complete though its server's own checksum didn't match (#2064): kept, and said
+                // in its row, its log and Download complete. Each completion says it anew.
+                if status == Status::Complete {
+                    self.checksum_warning = s.checksum_warning;
+                    if let Some(warning) = self.checksum_warning_text(false) {
+                        self.note(warning);
+                    }
                 }
                 for n in &notices {
                     self.note(n.clone());
@@ -1689,11 +1924,8 @@ impl Item {
     /// Why yt-dlp downloads this running video itself (#769), once it has found out: MDM's engine
     /// downloads every other one.
     pub fn video_helper(&self) -> Option<mdm_tools::streams::Helper> {
-        match &self.live {
-            Some(Live {
-                dl: Job::Video { job, .. },
-                ..
-            }) => job.helper(),
+        match self.live.as_ref().map(|l| &*l.dl) {
+            Some(Job::Video { job, .. }) => job.helper(),
             _ => None,
         }
     }
@@ -1702,6 +1934,18 @@ impl Item {
     /// ([`Job::live_state`]); `None` when nothing runs.
     pub fn live_state(&self) -> Option<mdm_tools::video::LiveState> {
         self.live.as_ref().and_then(|l| l.dl.live_state())
+    }
+
+    /// Running, an answer with no length that can't be resumed (an internet radio, a camera
+    /// feed, #1780): its progress window's Pause button reads "Stop and keep" and keeps what
+    /// arrived as its finished file (`Job::keep`); its other stops keep nothing. As its last
+    /// snapshot says.
+    pub fn endless(&self) -> bool {
+        matches!(self.live.as_ref().map(|l| &*l.dl), Some(Job::File(_)))
+            && self
+                .snap
+                .as_ref()
+                .is_some_and(mdm_engine::Snapshot::endless)
     }
 
     /// Resume / Download Now may start it: not running, and not finished (a gallery finished
@@ -1734,8 +1978,13 @@ impl Item {
     /// most 99.9 % until the file is finished: another stream or the merge may still follow
     /// (#344), and the sizes beside it stay the real ones.
     pub fn fraction(&self) -> Option<f64> {
+        self.fraction_of(self.downloaded)
+    }
+
+    /// [`Item::fraction`] for `downloaded` bytes.
+    fn fraction_of(&self, downloaded: u64) -> Option<f64> {
         let total = self.size.filter(|t| *t > 0)?;
-        let f = (self.downloaded as f64 / total as f64).clamp(0.0, 1.0);
+        let f = (downloaded as f64 / total as f64).clamp(0.0, 1.0);
         Some(if self.video.is_some() && self.status != Status::Complete {
             f.min(mdm_tools::video::MAX_WHILE_RUNNING)
         } else {
@@ -1743,15 +1992,33 @@ impl Item {
         })
     }
 
+    /// The downloaded bytes the list shows: while it runs, the bytes read on the last tick
+    /// of the steady progress clock ([`SHOWN_PROGRESS_EVERY`]), not the bytes as they are
+    /// on this frame — a frame for every mouse movement would otherwise make them race.
+    /// Before the first tick, or once it is not running, the bytes as they are: a tick left
+    /// over from a run must not keep showing an old % after the download stops, a new
+    /// destination is chosen, Recheck runs, or it is downloaded again (#1441).
+    pub fn list_downloaded(&self) -> u64 {
+        if self.status == Status::Downloading && self.list_tick.is_some() {
+            self.list_bytes
+        } else {
+            self.downloaded
+        }
+    }
+
+    /// The list's %: [`Item::fraction`] of the bytes the list shows ([`Item::list_downloaded`]),
+    /// so it changes on the same steady clock, whatever the mouse does.
+    pub fn list_fraction(&self) -> Option<f64> {
+        self.fraction_of(self.list_downloaded())
+    }
+
     /// The Status column: `13.38%`, `Complete`, `Error`, or blank.
     /// A torrent at its debrid service (#44), before its files come, or a file-host link whose file
     /// the service fetches first (TorBox): "45% at Real-Debrid" (the percentage first: the list's
     /// Status column is narrow).
     pub fn at_service(&self) -> Option<String> {
-        let (service, progress) = match &self.live {
-            Some(Live {
-                dl: Job::Remote(r), ..
-            }) => r.at_service().map(|(s, p)| (s.to_owned(), p))?,
+        let (service, progress) = match self.live.as_ref().map(|l| &*l.dl) {
+            Some(Job::Remote(r)) => r.at_service().map(|(s, p)| (s.to_owned(), p))?,
             Some(_) => self.snap.as_ref()?.at_service.clone()?,
             None => return None,
         };
@@ -1879,9 +2146,63 @@ impl Item {
         })
     }
 
+    /// It completed though the file doesn't match the checksum its server announced (#2064):
+    /// "Checksum warning" in the list's Status column (`short`), whole for its tip, Properties,
+    /// its log and Download complete.
+    pub fn checksum_warning_text(&self, short: bool) -> Option<String> {
+        let algo = self.checksum_warning?;
+        if self.status != Status::Complete || self.testing || self.damaged {
+            return None;
+        }
+        Some(if short {
+            // i18n: a download's status: it finished, but the checksum its server announced didn't match its file (the file is kept). Short: the list's Status column is narrow
+            crate::i18n::t("Checksum warning").to_owned()
+        } else {
+            crate::i18n::fmt(
+                crate::i18n::t(
+                    // i18n: a download's status, whole (the Status cell's tip, Properties, the log, Download complete): it finished, but the checksum its server announced didn't match the file, which is kept. "Check it": the user can verify the file against a checksum they trust (right-click → Verify checksum...)
+                    "Downloaded, but the server's {algorithm} checksum didn't match; the file may still be fine. Check it if it matters",
+                ),
+                &[("algorithm", algo.name())],
+            )
+        })
+    }
+
     /// Every byte is in (#736): no rate and no time left, as once it is complete.
     pub fn past_last_byte(&self) -> bool {
         self.torrent.is_none() && self.snap.as_ref().is_some_and(every_byte_in)
+    }
+
+    /// The icon before its status (#2008), for what [`Item::status_text`] says: being moved,
+    /// checked or joined is still under way; an archive found damaged is a failure; a finished
+    /// torrent connected to peers is seeding. (A file kept though its server's checksum didn't
+    /// match is complete: the list draws the warning mark in its place, #2064.)
+    pub fn status_icon(&self) -> crate::icons::StatusIcon {
+        use crate::icons::StatusIcon as S;
+        if self.move_from.is_some()
+            || self.torrent_checking().is_some()
+            || self.finishing(true).is_some()
+        {
+            return S::Checking;
+        }
+        if self.damaged_text(true).is_some() {
+            return S::Error;
+        }
+        match self.status {
+            Status::Complete
+                if self
+                    .torrent
+                    .as_ref()
+                    .is_some_and(|t| t.peers > 0 || t.up_speed > 0.0) =>
+            {
+                S::Seeding
+            }
+            Status::Complete => S::Complete,
+            Status::Error => S::Error,
+            Status::Queued => S::Queued,
+            Status::Stopped => S::Paused,
+            Status::Downloading => S::Downloading,
+        }
     }
 
     pub fn status_text(&self) -> String {
@@ -1901,6 +2222,9 @@ impl Item {
         if let Some(damaged) = self.damaged_text(true) {
             return damaged;
         }
+        if let Some(warning) = self.checksum_warning_text(true) {
+            return warning;
+        }
         match self.status {
             // i18n: a download's status (state it is in, not a command): finished
             Status::Complete => crate::i18n::t("Complete").into(),
@@ -1910,13 +2234,15 @@ impl Item {
             // says what the download is doing.
             // i18n: a download's status (state it is in, not a command): waiting in a queue for its turn
             Status::Queued if self.downloaded == 0 => crate::i18n::t("Waiting").into(),
-            _ => match (self.fraction(), self.status) {
+            _ => match (self.list_fraction(), self.status) {
                 (Some(f), _) => percent(f),
                 // i18n: a download's status (state it is in, not a command): stopped by the user
                 (_, Status::Stopped) => crate::i18n::t("Stopped").into(),
                 (_, Status::Queued) => crate::i18n::t("Waiting").into(),
                 // No size to take a share of: how much has come (it looked idle).
-                (_, Status::Downloading) if self.downloaded > 0 => size_list(self.downloaded),
+                (_, Status::Downloading) if self.list_downloaded() > 0 => {
+                    size_list(self.list_downloaded())
+                }
                 _ => String::new(),
             },
         }
@@ -2048,30 +2374,63 @@ fn unit(n: f64, decimals: usize, template: &str) -> String {
     crate::i18n::i18n().measure(crate::i18n::lang(), n, decimals, template)
 }
 
+/// A size's or speed's unit: the largest whose number stays under 1024 as it is shown.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Measure {
+    Bytes,
+    Kb,
+    Mb,
+    Gb,
+}
+
+/// `v` in `step`s, rounded as `decimals` digits show it: a value that would print as 1024 of a
+/// unit belongs in the next one (1048575 bytes is "1.00 MB", not "1024.00 KB").
+fn shown(v: f64, step: f64, decimals: usize) -> f64 {
+    let scale = 10f64.powi(decimals as i32);
+    (v / step * scale).round() / scale
+}
+
+/// The unit `size` and `size3` show `v` in, at `decimals` digits.
+fn measure(v: f64, decimals: usize) -> Measure {
+    let k = 1024.0;
+    if shown(v, k * k * k, decimals) >= 1024.0 || shown(v, k * k, decimals) >= 1024.0 {
+        Measure::Gb
+    } else if shown(v, k, decimals) >= 1024.0 {
+        Measure::Mb
+    } else if v >= k {
+        Measure::Kb
+    } else {
+        Measure::Bytes
+    }
+}
+
 /// `7.05 MB`, `412.20 KB`, `1.97 GB` — IDM shows two decimals.
 pub fn size(b: u64) -> String {
+    let k = 1024.0;
     if !english() {
         let v = b as f64;
-        let k = 1024.0;
-        return if v >= k * k * k {
-            unit(v / (k * k * k), 2, "{n} GB")
-        } else if v >= k * k {
-            unit(v / (k * k), 2, "{n} MB")
-        } else if v >= k {
-            unit(v / k, 2, "{n} KB")
-        } else {
-            crate::i18n::tn(b, "{n} byte", "{n} bytes")
+        return match measure(v, 2) {
+            Measure::Gb => unit(v / (k * k * k), 2, "{n} GB"),
+            Measure::Mb => unit(v / (k * k), 2, "{n} MB"),
+            Measure::Kb => unit(v / k, 2, "{n} KB"),
+            Measure::Bytes => crate::i18n::tn(b, "{n} byte", "{n} bytes"),
         };
     }
     let b = b as f64;
-    if b >= 1024.0 * 1024.0 * 1024.0 {
-        format!("{:.2} GB", b / (1024.0 * 1024.0 * 1024.0)) // not translated: English path
-    } else if b >= 1024.0 * 1024.0 {
-        format!("{:.2} MB", b / (1024.0 * 1024.0)) // not translated: English path
-    } else if b >= 1024.0 {
-        format!("{:.2} KB", b / 1024.0) // not translated: English path
+    match measure(b, 2) {
+        Measure::Gb => format!("{:.2} GB", b / (k * k * k)), // not translated: English path
+        Measure::Mb => format!("{:.2} MB", b / (k * k)),     // not translated: English path
+        Measure::Kb => format!("{:.2} KB", b / k),           // not translated: English path
+        Measure::Bytes => bytes_text(b),                     // not translated: English path
+    }
+}
+
+/// `1 Byte`, `2 Bytes`, `0 Bytes` - the English path's words below a kilobyte.
+fn bytes_text(n: f64) -> String {
+    if n == 1.0 {
+        "1 Byte".to_owned()
     } else {
-        format!("{b} Bytes") // not translated: English path
+        format!("{n} Bytes")
     }
 }
 
@@ -2079,34 +2438,32 @@ pub fn size(b: u64) -> String {
 pub fn size3(b: u64) -> String {
     let v = b as f64;
     let k = 1024.0;
+    let measure = measure(v, 3);
     if !english() {
-        return if v >= k * k * k {
-            unit(v / (k * k * k), 3, "{n} GB")
-        } else if v >= k * k {
-            unit(v / (k * k), 3, "{n} MB")
-        } else {
-            unit(v / k, 3, "{n} KB")
+        return match measure {
+            Measure::Gb => unit(v / (k * k * k), 3, "{n} GB"),
+            Measure::Mb => unit(v / (k * k), 3, "{n} MB"),
+            Measure::Kb | Measure::Bytes => unit(v / k, 3, "{n} KB"),
         };
     }
-    if v >= k * k * k {
-        format!("{:.3} GB", v / (k * k * k)) // not translated: English path
-    } else if v >= k * k {
-        format!("{:.3} MB", v / (k * k)) // not translated: English path
-    } else {
-        format!("{:.3} KB", v / k) // not translated: English path
+    match measure {
+        Measure::Gb => format!("{:.3} GB", v / (k * k * k)), // not translated: English path
+        Measure::Mb => format!("{:.3} MB", v / (k * k)),     // not translated: English path
+        Measure::Kb | Measure::Bytes => format!("{:.3} KB", v / k), // not translated: English path
     }
 }
 
 /// `11.623 MB/sec`, `512.000 KB/sec` (IDM's progress dialog uses three decimals).
 pub fn rate(bps: f64) -> String {
+    let mb = shown(bps, 1024.0, 3) >= 1024.0;
     if !english() {
-        return if bps >= 1024.0 * 1024.0 {
+        return if mb {
             unit(bps / (1024.0 * 1024.0), 3, "{n} MB/sec")
         } else {
             unit(bps / 1024.0, 3, "{n} KB/sec")
         };
     }
-    if bps >= 1024.0 * 1024.0 {
+    if mb {
         format!("{:.3} MB/sec", bps / (1024.0 * 1024.0)) // not translated: English path
     } else {
         format!("{:.3} KB/sec", bps / 1024.0) // not translated: English path
@@ -2290,6 +2647,7 @@ mod file_address_tests {
             subs: Default::default(),
             parts: Vec::new(),
             named: false,
+            chapter_files: Vec::new(),
             duration: None,
             part: None,
         });
@@ -2312,6 +2670,7 @@ mod file_address_tests {
             helper: None,
             merging: None,
             merge_failed: None,
+            chapter_files: Vec::new(),
             recorded: 0,
             recording: false,
         };
@@ -2428,6 +2787,29 @@ mod size_tests {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn a_single_byte_is_written_in_the_singular() {
+        assert_eq!(super::bytes_text(0.0), "0 Bytes");
+        assert_eq!(super::bytes_text(1.0), "1 Byte");
+        assert_eq!(super::bytes_text(2.0), "2 Bytes");
+        assert_eq!(super::bytes_text(1023.0), "1023 Bytes");
+    }
+
+    #[test]
+    fn a_size_that_rounds_to_1024_moves_up_a_unit() {
+        use super::{Measure, measure, shown};
+        assert_eq!(measure(1023.0, 2), Measure::Bytes);
+        assert_eq!(measure(1024.0, 2), Measure::Kb);
+        // 1 MiB - 1 byte, at two decimals: 1023.999... KB would print as 1024.00 KB.
+        assert_eq!(measure(1024.0 * 1024.0 - 1.0, 2), Measure::Mb);
+        assert_eq!(measure(1024.0 * 1024.0 * 1024.0 - 1.0, 2), Measure::Gb);
+        // Three decimals: the same MiB boundary still prints 1023.999 KB...
+        assert_eq!(measure(1024.0 * 1024.0 - 1.0, 3), Measure::Kb);
+        // ...but 1 GiB - 1 would print 1024.000 MB, so it is GB.
+        assert_eq!(measure(1024.0 * 1024.0 * 1024.0 - 1.0, 3), Measure::Gb);
+        assert_eq!(shown(1024.0 * 1024.0 - 1.0, 1024.0, 2), 1024.0);
+    }
+
     /// A debrid torrent's ticked files are kept with the list; a list saved before them (no
     /// `files`) means all of them.
     #[test]
@@ -2531,6 +2913,7 @@ mod tests {
             subs: Default::default(),
             parts: Vec::new(),
             named: false,
+            chapter_files: Vec::new(),
             duration: None,
             part: None,
         });
@@ -2584,6 +2967,7 @@ mod tests {
         it.snap = Some(super::tool_snapshot(p.clone(), &url));
         // A short word and how far in the list; the progress window says it whole.
         assert_eq!(it.status_text(), "Merging 45%");
+        assert_eq!(it.status_icon(), crate::icons::StatusIcon::Checking);
         assert_eq!(it.finishing(false).as_deref(), Some("Merging... (45%)"));
         assert!(it.past_last_byte());
         p.merging = Some(None);
@@ -2595,6 +2979,7 @@ mod tests {
         s.finishing = Some(0.5);
         it.snap = Some(s);
         assert_eq!(it.status_text(), "Checking 50%");
+        assert_eq!(it.status_icon(), crate::icons::StatusIcon::Checking);
         assert_eq!(it.finishing(false).as_deref(), Some("Verifying... (50%)"));
         assert!(it.past_last_byte());
         // Still coming in (yt-dlp's own connection receiving): a rate and a time left as before.
@@ -2612,6 +2997,61 @@ mod tests {
         p.downloaded = 99 * m;
         it.snap = Some(super::tool_snapshot(p, &url));
         assert!(!it.past_last_byte());
+    }
+
+    /// #2008: each state its icon before the status: stopped part way is paused, a finished
+    /// torrent connected to peers is seeding, an archive found damaged a failure.
+    #[test]
+    fn each_state_has_its_status_icon() {
+        use crate::icons::StatusIcon as S;
+        let mut it = video_item(Some(100), 10, Status::Downloading);
+        it.video = None;
+        for (status, icon) in [
+            (Status::Downloading, S::Downloading),
+            (Status::Stopped, S::Paused),
+            (Status::Queued, S::Queued),
+            (Status::Error, S::Error),
+            (Status::Complete, S::Complete),
+        ] {
+            it.status = status;
+            assert_eq!(it.status_icon(), icon, "{status:?}");
+        }
+        it.damaged = true;
+        assert_eq!(it.status_text(), "Damaged");
+        assert_eq!(it.status_icon(), S::Error);
+        it.damaged = false;
+        // #2064: complete though its server's checksum didn't match: a warning, still complete.
+        it.checksum_warning = Some(mdm_engine::verify::Algo::Md5);
+        assert_eq!(it.status_text(), "Checksum warning");
+        assert_eq!(it.status_icon(), S::Complete);
+        let whole = it.checksum_warning_text(false).unwrap();
+        assert!(
+            whole.starts_with("Downloaded, but the server's MD5 checksum didn't match"),
+            "{whole}"
+        );
+        it.status = Status::Downloading;
+        assert_eq!(it.checksum_warning_text(true), None, "only once complete");
+        it.status = Status::Complete;
+        it.damaged = true;
+        assert_eq!(
+            it.status_text(),
+            "Damaged",
+            "a damaged archive says so first"
+        );
+        it.damaged = false;
+        it.checksum_warning = None;
+        assert_eq!(it.status_text(), "Complete");
+        it.move_from = Some(PathBuf::from("old"));
+        assert_eq!(it.status_icon(), S::Checking);
+        it.move_from = None;
+        let spec: crate::torrents::TorrentSpec = serde_json::from_str(
+            r#"{"hash":"0123456789abcdef0123456789abcdef01234567","folder":"t"}"#,
+        )
+        .unwrap();
+        it.torrent = Some(spec);
+        assert_eq!(it.status_icon(), S::Complete, "no peers: not seeding");
+        it.torrent.as_mut().unwrap().peers = 3;
+        assert_eq!(it.status_icon(), S::Seeding);
     }
 
     /// Without a size there's no share to show: no 0 % (from #384).
@@ -2634,6 +3074,45 @@ mod tests {
         let mut file = video_item(Some(100), 100, Status::Downloading);
         file.video = None;
         assert_eq!(file.fraction(), Some(1.0));
+    }
+
+    /// The list's % is the shown bytes, not the bytes as they are on this frame: a frame
+    /// for every mouse movement must not make it race (#1441). Before the first tick, it
+    /// is the bytes as they are.
+    #[test]
+    fn the_list_shows_the_shown_bytes_not_the_live_ones() {
+        let mut it = video_item(Some(100), 80, Status::Downloading);
+        it.video = None;
+        assert_eq!(it.fraction(), Some(0.8));
+        assert_eq!(it.list_fraction(), Some(0.8));
+        assert_eq!(it.status_text(), percent(0.8));
+        it.list_bytes = 25;
+        it.list_tick = Some(0);
+        assert_eq!(it.fraction(), Some(0.8));
+        assert_eq!(it.list_fraction(), Some(0.25));
+        assert_eq!(it.status_text(), percent(0.25));
+        // No size: the list's downloaded bytes are the shown ones too.
+        it.size = None;
+        assert_eq!(it.status_text(), size_list(25));
+    }
+
+    /// A stopped item shows its bytes as they are, not the last tick's: after a run ends,
+    /// a new destination, Recheck, or Download again must not leave the old % on the row
+    /// (#1441).
+    #[test]
+    fn a_stopped_item_shows_its_bytes_not_the_last_tick() {
+        let mut it = video_item(Some(100), 80, Status::Downloading);
+        it.video = None;
+        it.list_bytes = 45;
+        it.list_tick = Some(0);
+        assert_eq!(it.list_fraction(), Some(0.45));
+        // The run ends and the bytes change after it (a new destination, Recheck,
+        // Download again).
+        it.status = Status::Stopped;
+        it.downloaded = 10;
+        assert_eq!(it.list_downloaded(), 10);
+        assert_eq!(it.list_fraction(), Some(0.1));
+        assert_eq!(it.status_text(), percent(0.1));
     }
 
     #[test]
@@ -2847,6 +3326,7 @@ mod helper_connection_tests {
             helper: None,
             merging: None,
             merge_failed: None,
+            chapter_files: Vec::new(),
             recorded: 0,
             recording: false,
         }
@@ -2973,7 +3453,10 @@ mod helper_connection_tests {
 /// The speed's average and the figure shown (#1176).
 #[cfg(test)]
 mod speed_tests {
-    use super::{SHOWN_EVERY, STILL, Speed, shown_epoch, shown_tick, until_shown};
+    use super::{
+        SHOWN_EVERY, SHOWN_PROGRESS_EVERY, STILL, Speed, progress_tick, shown_epoch, shown_tick,
+        until_progress_tick, until_shown,
+    };
     use std::time::{Duration, Instant};
 
     const MB: f64 = 1_048_576.0;
@@ -3111,6 +3594,28 @@ mod speed_tests {
         assert_eq!(
             shown_tick(at(2.3) + until_shown(at(2.3))),
             shown_tick(at(2.6))
+        );
+    }
+
+    /// The list's progress clock ticks every 250 ms, four times a second, however often
+    /// it is read (#1441).
+    #[test]
+    fn the_list_progress_changes_four_times_a_second() {
+        assert_eq!(SHOWN_PROGRESS_EVERY, 0.25);
+        assert_eq!(progress_tick(at(0.1)), progress_tick(at(0.2)));
+        assert_ne!(progress_tick(at(0.2)), progress_tick(at(0.3)));
+        assert_eq!(progress_tick(at(1.0)), 4);
+    }
+
+    /// The next frame is asked for as the progress clock ticks, so a figure read on one
+    /// tick never waits a whole tick after the one it missed (#1441).
+    #[test]
+    fn the_next_frame_is_asked_for_as_the_progress_clock_ticks() {
+        let wait = until_progress_tick(at(2.3)).as_secs_f64();
+        assert!((0.2..0.21).contains(&wait), "{wait}");
+        assert_eq!(
+            progress_tick(at(2.3) + until_progress_tick(at(2.3))),
+            progress_tick(at(2.5))
         );
     }
 

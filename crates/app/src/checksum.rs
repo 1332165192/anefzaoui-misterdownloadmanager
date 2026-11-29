@@ -43,11 +43,22 @@ impl ChecksumDialog {
         let check = self.check.as_ref()?.lock().unwrap();
         match &*check {
             Some(Ok(got)) if *got != want.value => Some(Hash {
-                algo: want.algo,
                 value: got.clone(),
+                ..want
             }),
             _ => None,
         }
+    }
+
+    /// The check of the finished file found it has the checksum typed (#2064: a warning about
+    /// its server's checksum then goes).
+    pub fn matched(&self) -> bool {
+        let Some(want) = Hash::parse(&self.text) else {
+            return false;
+        };
+        self.check
+            .as_ref()
+            .is_some_and(|c| matches!(&*c.lock().unwrap(), Some(Ok(got)) if *got == want.value))
     }
 
     /// `Done(hash)`: keep it with the download. Close and the window's × both keep a hash that
@@ -60,7 +71,10 @@ impl ChecksumDialog {
             ctx,
             &id,
             "Verify checksum",
-            [430.0, 118.0 + extra],
+            [
+                430.0,
+                118.0 + extra + crate::app::phone::phone_buttons_extra(ctx, 1),
+            ],
             false,
             LIGHT_BG(),
             |ui, o| {
@@ -79,7 +93,8 @@ impl ChecksumDialog {
                     true,
                     false,
                 );
-                if !self.focused {
+                // Not on a phone: the keyboard it opens would cover the page (phone.rs).
+                if !self.focused && !crate::app::phone::active(ui.ctx()) {
                     edit.request_focus();
                     self.focused = true;
                 }
@@ -135,10 +150,18 @@ impl ChecksumDialog {
                         LIGHT_TEXT(),
                     ),
                 };
-                winui::fit(
+                // A result's mark before it: matches, does not match, can't be read (#2008).
+                let x = winui::note_mark(
                     ui,
                     &p,
                     o.x + 11.0,
+                    o.y + 72.0,
+                    crate::icons::Mark::of_ink(color),
+                );
+                winui::fit(
+                    ui,
+                    &p,
+                    x,
                     o.y + 72.0,
                     &line,
                     color,
@@ -187,13 +210,17 @@ impl ChecksumDialog {
                 )[..] else {
                     unreachable!("two buttons")
                 };
-                let go = winui::button_light(
-                    ui,
-                    r(o, go_at.0, 87.0, go_at.1, 21.0),
-                    primary,
-                    kind,
-                    false,
-                );
+                // A phone: the two big across the page.
+                let (go_r, close_r) = if crate::app::phone::active(ui.ctx()) {
+                    let (b, _) = crate::app::phone::button_rects(o, 87.0, 430.0, 2, false);
+                    (b[0], b[1])
+                } else {
+                    (
+                        r(o, go_at.0, 87.0, go_at.1, 21.0),
+                        r(o, close_at.0, 87.0, close_at.1, 21.0),
+                    )
+                };
+                let go = winui::button_light(ui, go_r, primary, kind, false);
                 let go = winui::why_disabled(
                     go,
                     !valid,
@@ -206,14 +233,8 @@ impl ChecksumDialog {
                     },
                 )
                 .clicked();
-                let close = winui::button_light(
-                    ui,
-                    r(o, close_at.0, 87.0, close_at.1, 21.0),
-                    secondary,
-                    ButtonKind::Normal,
-                    false,
-                )
-                .clicked();
+                let close = winui::button_light(ui, close_r, secondary, ButtonKind::Normal, false)
+                    .clicked();
                 let enter = winui::enter_pressed(ui);
                 if close || winui::escape_pressed(ui) {
                     // A checked file keeps its hash with the download.
@@ -282,5 +303,30 @@ impl ChecksumDialog {
             (Outcome::Closed, Some(h), Some(_)) => Outcome::Done(h),
             (out, ..) => out,
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// #2064: only a finished check that found the typed checksum clears a server's warning.
+    #[test]
+    fn matched_only_when_the_check_found_the_typed_checksum() {
+        let md5 = "9e107d9d372bb6826bd81d3542a419d6";
+        let typed = Hash::parse(md5).unwrap();
+        let mut d = ChecksumDialog::new(1, Some(&typed), Some(PathBuf::from("fox.txt")));
+        assert!(!d.matched(), "not checked yet");
+        let check: Check = Arc::new(Mutex::new(None));
+        d.check = Some(check.clone());
+        assert!(!d.matched(), "still checking");
+        *check.lock().unwrap() = Some(Ok(vec![0; 16]));
+        assert!(!d.matched(), "another checksum");
+        *check.lock().unwrap() = Some(Ok(typed.value.clone()));
+        assert!(d.matched());
+        *check.lock().unwrap() = Some(Err("gone".into()));
+        assert!(!d.matched(), "unreadable");
+        d.text = "not a hash".into();
+        assert!(!d.matched());
     }
 }

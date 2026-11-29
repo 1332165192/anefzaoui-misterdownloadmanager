@@ -389,6 +389,228 @@ pub fn set_main_window(cc: &eframe::CreationContext<'_>) {
     }
 }
 
+// ---- winit's own window, made off the screens -------------------------------------------------
+
+/// The class of the window winit makes with its event loop, one per loop: posted wake-ups,
+/// device and display changes, and the WM_PAINT it runs a resize's frames from. winit makes it
+/// at 0,0 and then gives it `WS_VISIBLE | WS_POPUP` (it has to be visible to get WM_PAINT): never
+/// drawn (layered, with nothing given to draw) and clicks go through it, but a shown window, 6×6
+/// px at the top left of the main screen, for every program that lists windows (an agent's or a
+/// screen reader's, a recorder's window picker). An off-screen test copy (MDM_OFFSCREEN) showed it
+/// there, on the screen of the person at the computer, while its own windows were far off.
+const EVENT_TARGET_CLASS: &str = "Winit Thread Event Target";
+
+/// Where that window is made instead ([`EventTargetOffScreen`]): far off every screen, in normal
+/// runs as in off-screen ones (no program of MDM's ever needs it on a screen).
+const EVENT_TARGET_AT: [i32; 2] = [-32000, -32000];
+
+thread_local! {
+    /// The CBT hook of [`EventTargetOffScreen`] on this thread, while it is installed.
+    static CBT_HOOK: std::cell::Cell<windows_sys::Win32::UI::WindowsAndMessaging::HHOOK> =
+        const { std::cell::Cell::new(std::ptr::null_mut()) };
+}
+
+/// While it lives, the window winit makes for its event loop on this thread
+/// ([`EVENT_TARGET_CLASS`]) is made at [`EVENT_TARGET_AT`], off the screens, before it exists
+/// anywhere: a CBT hook on this thread only changes its place in its CREATESTRUCT, and goes as
+/// soon as that window is made (or with the guard). Held around eframe's start
+/// (renderer::run), which makes the event loop on this thread; every other window is left as it
+/// is made.
+pub struct EventTargetOffScreen(());
+
+impl EventTargetOffScreen {
+    pub fn install() -> Self {
+        use windows_sys::Win32::System::Threading::GetCurrentThreadId;
+        use windows_sys::Win32::UI::WindowsAndMessaging::{SetWindowsHookExW, WH_CBT};
+        unhook_cbt();
+        // SAFETY: a hook on this thread only (no module: our own procedure, in this process),
+        // whose procedure lives as long as the program; removed by `unhook_cbt`.
+        let hook = unsafe {
+            SetWindowsHookExW(
+                WH_CBT,
+                Some(event_target_cbt),
+                std::ptr::null_mut(),
+                GetCurrentThreadId(),
+            )
+        };
+        if hook.is_null() {
+            tracing::warn!(
+                "winit's event loop window may be made on the screen: {}",
+                std::io::Error::last_os_error()
+            );
+        }
+        CBT_HOOK.with(|h| h.set(hook));
+        EventTargetOffScreen(())
+    }
+}
+
+impl Drop for EventTargetOffScreen {
+    fn drop(&mut self) {
+        unhook_cbt();
+    }
+}
+
+fn unhook_cbt() {
+    use windows_sys::Win32::UI::WindowsAndMessaging::UnhookWindowsHookEx;
+    let hook = CBT_HOOK.with(|h| h.replace(std::ptr::null_mut()));
+    if !hook.is_null() {
+        // SAFETY: the hook this thread installed and hasn't removed yet (taken out above).
+        unsafe { UnhookWindowsHookEx(hook) };
+    }
+}
+
+/// Whether `class` (a window's class as CreateWindowExW was given it: a string, or an atom in
+/// its low 16 bits) is [`EVENT_TARGET_CLASS`].
+///
+/// # Safety
+/// `class` is an atom, or a NUL-terminated UTF-16 string.
+unsafe fn is_event_target_class(class: *const u16) -> bool {
+    if (class as usize) >> 16 == 0 {
+        return false;
+    }
+    // Read no further than the name and its NUL: a shorter string ends at its own NUL first.
+    for (i, w) in EVENT_TARGET_CLASS.encode_utf16().chain([0]).enumerate() {
+        // SAFETY: (the caller's) a NUL-terminated string, read up to its NUL at most.
+        if unsafe { *class.add(i) } != w {
+            return false;
+        }
+    }
+    true
+}
+
+/// [`EventTargetOffScreen`]'s hook: winit's window made at [`EVENT_TARGET_AT`], then the hook
+/// removed. Everything else goes on as it came.
+unsafe extern "system" fn event_target_cbt(code: i32, wparam: WPARAM, lparam: LPARAM) -> LRESULT {
+    use windows_sys::Win32::UI::WindowsAndMessaging::{
+        CBT_CREATEWNDW, CallNextHookEx, HCBT_CREATEWND,
+    };
+    let mut made = false;
+    if code == HCBT_CREATEWND as i32 {
+        // SAFETY: for HCBT_CREATEWND, lparam is the CBT_CREATEWNDW of the window being made, and
+        // its CREATESTRUCTW may be changed by the hook (the system makes the window from it).
+        unsafe {
+            let cw = lparam as *const CBT_CREATEWNDW;
+            if let Some(cs) = cw.as_ref().and_then(|cw| cw.lpcs.as_mut())
+                && is_event_target_class(cs.lpszClass)
+            {
+                cs.x = EVENT_TARGET_AT[0];
+                cs.y = EVENT_TARGET_AT[1];
+                made = true;
+            }
+        }
+    }
+    // SAFETY: the hook chain's own arguments, passed on (the first is ignored).
+    let next = unsafe { CallNextHookEx(std::ptr::null_mut(), code, wparam, lparam) };
+    if made {
+        unhook_cbt();
+    }
+    next
+}
+
+#[cfg(test)]
+mod event_target_tests {
+    use super::*;
+
+    fn wide(s: &str) -> Vec<u16> {
+        s.encode_utf16().chain([0]).collect()
+    }
+
+    #[test]
+    fn only_winit_s_class_is_matched() {
+        // SAFETY: NUL-terminated strings, and an atom.
+        unsafe {
+            assert!(is_event_target_class(wide(EVENT_TARGET_CLASS).as_ptr()));
+            assert!(!is_event_target_class(wide("Window Class").as_ptr()));
+            assert!(!is_event_target_class(wide("Winit Thread Event").as_ptr()));
+            assert!(!is_event_target_class(
+                wide("Winit Thread Event Target 2").as_ptr()
+            ));
+            assert!(!is_event_target_class(wide("").as_ptr()));
+            assert!(!is_event_target_class(0xC123 as *const u16));
+        }
+    }
+
+    unsafe extern "system" fn find_class(hwnd: HWND, lparam: LPARAM) -> windows_sys::core::BOOL {
+        use windows_sys::Win32::UI::WindowsAndMessaging::GetClassNameW;
+        // SAFETY: lparam is the test's `target`, alive for the enumeration.
+        let found = unsafe { &mut *(lparam as *mut HWND) };
+        let mut buf = [0u16; 64];
+        // SAFETY: at most buf.len() units written, the NUL included.
+        let n = unsafe { GetClassNameW(hwnd, buf.as_mut_ptr(), buf.len() as i32) };
+        if n > 0 && String::from_utf16_lossy(&buf[..n as usize]) == EVENT_TARGET_CLASS {
+            *found = hwnd;
+            return 0;
+        }
+        1
+    }
+
+    /// winit's real event loop, made as eframe makes it inside the guard: its window is made off
+    /// every screen, the hook is gone once it is, and the window still gets the WM_PAINT winit
+    /// runs a resize's frames from (it stays visible, only elsewhere).
+    #[test]
+    fn winit_s_event_loop_window_is_made_off_the_screens() {
+        use egui_winit::winit::event_loop::EventLoop;
+        use egui_winit::winit::platform::windows::EventLoopBuilderExtWindows;
+        use windows_sys::Win32::Graphics::Gdi::{
+            MONITOR_DEFAULTTONULL, MonitorFromRect, RDW_INTERNALPAINT, RedrawWindow,
+        };
+        use windows_sys::Win32::System::Threading::GetCurrentThreadId;
+        use windows_sys::Win32::UI::WindowsAndMessaging::{
+            EnumThreadWindows, GetWindowRect, IsWindowVisible, MSG, PM_NOREMOVE, PeekMessageW,
+            WM_PAINT,
+        };
+        let guard = EventTargetOffScreen::install();
+        assert!(
+            !CBT_HOOK.with(|h| h.get()).is_null(),
+            "the hook is installed"
+        );
+        // The only event loop of this test program (winit makes one per process).
+        let event_loop = EventLoop::builder().with_any_thread(true).build().unwrap();
+        assert!(
+            CBT_HOOK.with(|h| h.get()).is_null(),
+            "the hook goes once winit's window is made"
+        );
+        drop(guard);
+        let mut target: HWND = std::ptr::null_mut();
+        // SAFETY: plain queries about this thread's windows; `target` outlives the enumeration;
+        // a message looked at, not taken.
+        unsafe {
+            EnumThreadWindows(
+                GetCurrentThreadId(),
+                Some(find_class),
+                &mut target as *mut HWND as LPARAM,
+            );
+            assert!(!target.is_null(), "winit's window, found by its class");
+            let mut r: RECT = zeroed();
+            GetWindowRect(target, &mut r);
+            assert_eq!([r.left, r.top], EVENT_TARGET_AT);
+            // On no screen, not even at its corner.
+            let corner = RECT {
+                left: r.left,
+                top: r.top,
+                right: r.left + 1,
+                bottom: r.top + 1,
+            };
+            assert!(MonitorFromRect(&r, MONITOR_DEFAULTTONULL).is_null());
+            assert!(MonitorFromRect(&corner, MONITOR_DEFAULTTONULL).is_null());
+            assert_eq!(IsWindowVisible(target), 1, "winit's style is kept");
+            RedrawWindow(
+                target,
+                std::ptr::null(),
+                std::ptr::null_mut(),
+                RDW_INTERNALPAINT,
+            );
+            let mut msg: MSG = zeroed();
+            assert_ne!(
+                PeekMessageW(&mut msg, target, WM_PAINT, WM_PAINT, PM_NOREMOVE),
+                0,
+                "still painted where it is"
+            );
+        }
+        drop(event_loop);
+    }
+}
+
 // ---- The session's end (shut down, restart, sign out; an installer closing MDM) ---------------
 
 /// Why the session ends, as WM_QUERYENDSESSION and WM_ENDSESSION say (their lParam).
@@ -744,6 +966,55 @@ pub fn window_hidden(title: &str) -> bool {
     use windows_sys::Win32::UI::WindowsAndMessaging::{IsIconic, IsWindowVisible};
     // SAFETY: plain queries about our own window.
     find_own_window(title).is_some_and(|h| unsafe { IsWindowVisible(h) == 0 && IsIconic(h) == 0 })
+}
+
+/// Whether our dialog titled `title` is owned by the main window: one opened from it (its Help
+/// menu, a toolbar button), as IDM's dialogs are. Ask while the dialog still exists (its closing
+/// pass, #1852).
+pub fn owned_by_main_window(title: &str) -> bool {
+    use windows_sys::Win32::UI::WindowsAndMessaging::{GW_OWNER, GetWindow};
+    let (Some(dialog), Some(main)) = (find_own_window(title), find_own_window(crate::MAIN_TITLE))
+    else {
+        return false;
+    };
+    // SAFETY: plain queries about our own windows.
+    unsafe { GetWindow(dialog, GW_OWNER) == main }
+}
+
+/// Whether the main window should come back to the front now (#1852): it is on the screen
+/// (neither hidden nor minimized) and the window in front is one of ours (a dialog closing) or
+/// the shell (the taskbar or the desktop). Windows leaves the focus on the taskbar when a dialog
+/// activated from its button closes, and the main window behind it never takes it back. False
+/// while another program is in front: its window stays the person's.
+pub fn main_should_come_back() -> bool {
+    use windows_sys::Win32::UI::WindowsAndMessaging::{
+        GetClassNameW, GetForegroundWindow, IsIconic, IsWindowVisible,
+    };
+    let Some(main) = find_own_window(crate::MAIN_TITLE) else {
+        return false;
+    };
+    // SAFETY: plain queries about any window; the class name is a local.
+    unsafe {
+        if IsWindowVisible(main) == 0 || IsIconic(main) != 0 {
+            return false;
+        }
+        let front = GetForegroundWindow();
+        if front.is_null() || front == main {
+            return false;
+        }
+        let mut pid = 0u32;
+        GetWindowThreadProcessId(front, &mut pid);
+        if pid == GetCurrentProcessId() {
+            return true;
+        }
+        let mut class = [0u16; 32];
+        let n = GetClassNameW(front, class.as_mut_ptr(), class.len() as i32);
+        let class = String::from_utf16_lossy(&class[..n.max(0) as usize]);
+        matches!(
+            class.as_str(),
+            "Shell_TrayWnd" | "Shell_SecondaryTrayWnd" | "Progman" | "WorkerW"
+        )
+    }
 }
 
 /// Our window titled `title` shown (it was hidden behind winit's back), not activated, and above
@@ -5120,7 +5391,7 @@ fn taskbar_button_created_message() -> u32 {
 #[derive(Default)]
 pub struct TaskbarProgress {
     window: isize,
-    shown: Option<Option<u32>>,
+    shown: crate::sysprogress::Shown,
     button_generation: u64,
 }
 
@@ -5128,7 +5399,7 @@ impl TaskbarProgress {
     pub const fn new() -> Self {
         Self {
             window: 0,
-            shown: None,
+            shown: crate::sysprogress::Shown::new(),
             button_generation: 0,
         }
     }
@@ -5141,7 +5412,7 @@ impl TaskbarProgress {
     /// window of this process, so do not send to it while forgetting the binding.
     pub fn window_gone(&mut self) {
         self.window = 0;
-        self.shown = None;
+        self.shown.forget();
         self.button_generation = 0;
     }
 
@@ -5153,7 +5424,7 @@ impl TaskbarProgress {
         if self.window != window {
             self.update_with(None, &mut send);
             self.window = window;
-            self.shown = None;
+            self.shown.forget();
             self.button_generation = 0;
         }
     }
@@ -5173,13 +5444,13 @@ impl TaskbarProgress {
             .try_with(|buttons| buttons.borrow().1.get(&self.window).copied().unwrap_or(0))
             .unwrap_or(0);
         if self.button_generation != generation {
-            self.shown = None;
+            self.shown.forget();
             // Take the generation before send: a notification during COM must survive it.
             self.button_generation = generation;
         }
-        let value = progress.map(|p| (p.clamp(0.0, 1.0) * 1000.0).round() as u32);
-        if self.window != 0 && self.shown != Some(value) && send(self.window, value) {
-            self.shown = Some(value);
+        if self.window != 0 {
+            let window = self.window;
+            self.shown.update(progress, |value| send(window, value));
         }
     }
 }
@@ -5253,8 +5524,9 @@ fn write_taskbar_progress(window: isize, value: Option<u32>) -> bool {
                 let this = tb.obj as *mut c_void;
                 match value {
                     Some(v) => {
+                        let steps = u64::from(crate::sysprogress::STEPS);
                         ((**tb.obj).set_progress_state)(this, hwnd, TBPF_NORMAL) >= 0
-                            && ((**tb.obj).set_progress_value)(this, hwnd, u64::from(v), 1000) >= 0
+                            && ((**tb.obj).set_progress_value)(this, hwnd, u64::from(v), steps) >= 0
                     }
                     None => ((**tb.obj).set_progress_state)(this, hwnd, TBPF_NOPROGRESS) >= 0,
                 }
@@ -7874,6 +8146,80 @@ pub fn gl_driver(gl: &eframe::glow::Context) -> String {
     format!("{renderer} ({version})")
 }
 
+/// Mesa's OpenGL (`opengl32.dll`, llvmpipe, in MDM's tools folder: #476) loaded in place of
+/// Windows' own, before OpenGL starts (renderer.rs). MDM's program imports Windows' OpenGL
+/// delay-loaded (build.rs, `/DELAYLOAD:opengl32.dll`): nothing has loaded an `opengl32.dll` before
+/// OpenGL's first start, and once this one is loaded by its full path, every later load by name
+/// (eframe's, GDI's pixel formats, the delay-loaded imports) is answered with it, as Windows does
+/// for a DLL of that name loaded already. Its own DLLs (pal1000's `libgallium_wgl.dll`) come from
+/// its folder, the rest from System32 only. It stays loaded for the process's life.
+///
+/// Refused when an `opengl32.dll` is loaded already (Windows' own: a start with OpenGL before
+/// this one): MDM draws the next way then.
+pub fn load_mesa(dll: &std::path::Path) -> Result<(), String> {
+    use std::os::windows::ffi::OsStrExt as _;
+    use windows_sys::Win32::Foundation::{ERROR_INVALID_PARAMETER, GetLastError, HMODULE};
+    use windows_sys::Win32::System::LibraryLoader::{
+        GetModuleFileNameW, GetModuleHandleW, LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR,
+        LOAD_LIBRARY_SEARCH_SYSTEM32, LOAD_WITH_ALTERED_SEARCH_PATH, LoadLibraryExW,
+    };
+    let path_of = |m: HMODULE| {
+        let mut buf = [0u16; 1024];
+        // SAFETY: a loaded module's handle and a buffer of the length given.
+        let n = unsafe { GetModuleFileNameW(m, buf.as_mut_ptr(), buf.len() as u32) } as usize;
+        String::from_utf16_lossy(&buf[..n.min(buf.len())])
+    };
+    let name: Vec<u16> = "opengl32.dll\0".encode_utf16().collect();
+    // SAFETY: a NUL-terminated name; only looked up, nothing loaded.
+    let before = unsafe { GetModuleHandleW(name.as_ptr()) };
+    if !before.is_null() {
+        return Err(format!(
+            "an OpenGL is loaded already ({}): Mesa's can't take its place",
+            path_of(before)
+        ));
+    }
+    // pal1000's gallium has Mesa's Direct3D 12 driver too, which would draw on WARP again:
+    // llvmpipe only. Set before Mesa is loaded (its C runtime takes the environment then); MDM
+    // itself reads no GALLIUM_ variable.
+    // SAFETY: Windows' environment is the process's own block, written through Rust's lock.
+    unsafe { std::env::set_var("GALLIUM_DRIVER", "llvmpipe") };
+    let path: Vec<u16> = dll.as_os_str().encode_wide().chain(Some(0)).collect();
+    // SAFETY: a NUL-terminated full path; the flags keep its imports to its own folder and
+    // System32.
+    let mut module = unsafe {
+        LoadLibraryExW(
+            path.as_ptr(),
+            std::ptr::null_mut(),
+            LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR | LOAD_LIBRARY_SEARCH_SYSTEM32,
+        )
+    };
+    // Windows 7 without KB2533623 has no LOAD_LIBRARY_SEARCH_ flags: the DLL's own folder first
+    // for its imports, as the older flag says.
+    // SAFETY: reads this thread's last error, then the same load as above.
+    if module.is_null() && unsafe { GetLastError() } == ERROR_INVALID_PARAMETER {
+        module = unsafe {
+            LoadLibraryExW(
+                path.as_ptr(),
+                std::ptr::null_mut(),
+                LOAD_WITH_ALTERED_SEARCH_PATH,
+            )
+        };
+    }
+    if module.is_null() {
+        let e = std::io::Error::last_os_error();
+        return Err(format!("{} couldn't be loaded: {e}", dll.display()));
+    }
+    // SAFETY: as above.
+    let by_name = unsafe { GetModuleHandleW(name.as_ptr()) };
+    if by_name != module {
+        return Err(format!(
+            "opengl32.dll by name is {}, not Mesa's",
+            path_of(by_name)
+        ));
+    }
+    Ok(())
+}
+
 /// The graphics adapters and their drivers' versions, as Direct3D 12 sees them (DXGI; the
 /// version as wgpu writes it, "32.0.15.6224"), and whether each is a software renderer (WARP):
 /// a remembered failure is tried again once they change (renderer.rs, #1205). Read without
@@ -8155,7 +8501,7 @@ pub mod private_clipboard {
         use super::*;
 
         /// #629, #1103: why MDM's reads and writes of the clipboard, egui's copy and paste
-        /// among them, take one lock (main.rs `clipboard_lock`). Opened without a window, as
+        /// among them, take one lock (lib.rs `clipboard_lock`). Opened without a window, as
         /// arboard opens it, the clipboard lets a second thread of the process in while the
         /// first still has it open, and the second's close closes it under the first: a read
         /// still under way then works on data the clipboard has let go of, and the heap is
@@ -8357,7 +8703,8 @@ mod zone_policy_tests {
 /// as it is created (the engine renames it, the stream going along). Through `webmark::mark`,
 /// which asks the option and Windows' policy first.
 pub fn mark_downloaded(path: &std::path::Path, url: &str, referrer: Option<&str>) {
-    // Only addresses from the web: never a login's password (the engine has none in `url`).
+    // Both addresses come without their login (`webmark::source`, `webmark::page`); one line
+    // each.
     let clean = |u: &str| u.split(['\r', '\n']).next().unwrap_or("").to_owned();
     let mut text = String::from("[ZoneTransfer]\r\nZoneId=3\r\n");
     if let Some(r) = referrer.filter(|r| r.starts_with("http")) {
@@ -8397,42 +8744,106 @@ pub fn rename_no_replace(from: &std::path::Path, to: &std::path::Path) -> std::i
     }
 }
 
-/// What each browser's registry entries for the native host lead to: the user's (HKCU) and the
-/// computer's (HKLM), for every key the browsers read (`mdm_ipc::browsers::WINDOWS_HOST_KEYS`).
-fn host_holders() -> Vec<(
-    Option<mdm_ipc::browsers::Holder>,
-    Option<mdm_ipc::browsers::Holder>,
-)> {
-    use mdm_ipc::browsers::{HOST_NAME, Holder, WINDOWS_HOST_KEYS, registered_manifest};
-    use windows_sys::Win32::System::Registry::{HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE};
+/// The default value of the key at `place` (HKLM or HKCU, in its view: #1688), when it is a
+/// string.
+fn reg_string_at(place: &mdm_ipc::browsers::RegPlace) -> Option<String> {
+    use mdm_ipc::browsers::RegView;
+    use windows_sys::Win32::System::Registry::{
+        HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE, RRF_RT_REG_SZ, RRF_SUBKEY_WOW6432KEY,
+        RRF_SUBKEY_WOW6464KEY, RegGetValueW,
+    };
+    let root = if place.machine {
+        HKEY_LOCAL_MACHINE
+    } else {
+        HKEY_CURRENT_USER
+    };
+    // The computer's 32-bit view is WOW6432Node's (32-bit Windows has one view: ignored there).
+    let view = match place.view {
+        Some(RegView::Machine32) => RRF_SUBKEY_WOW6432KEY,
+        Some(RegView::Machine64) => RRF_SUBKEY_WOW6464KEY,
+        _ => 0,
+    };
+    let key: Vec<u16> = place.key.encode_utf16().chain(Some(0)).collect();
+    let mut buf = vec![0u16; 1024];
+    let mut size = (buf.len() * 2) as u32;
+    // SAFETY: registry read into `buf`, whose size in bytes is passed in `size`; a null value
+    // name reads the key's default value.
+    let rc = unsafe {
+        RegGetValueW(
+            root,
+            key.as_ptr(),
+            std::ptr::null(),
+            RRF_RT_REG_SZ | view,
+            std::ptr::null_mut(),
+            buf.as_mut_ptr() as *mut c_void,
+            &mut size,
+        )
+    };
+    if rc != 0 {
+        return None;
+    }
+    let len = (size as usize / 2).saturating_sub(1).min(buf.len());
+    Some(String::from_utf16_lossy(&buf[..len]))
+}
+
+/// What each browser's registry entries for the native host lead to, for every key the browsers
+/// read (`mdm_ipc::browsers::WINDOWS_HOST_KEYS`): the user's (HKCU) and the computer's (HKLM)
+/// in both its views, 32-bit and 64-bit (#1688), each with its key. Off-screen test copies read
+/// a test registry instead (`mdm_ipc::browsers::test_registry`).
+fn host_holders() -> Vec<(&'static str, mdm_ipc::browsers::HostEntries)> {
+    use mdm_ipc::browsers::{
+        HOST_NAME, Holder, HostEntries, RegView, WINDOWS_HOST_KEYS, reg_place, registered_manifest,
+        test_registry,
+    };
+    let test = test_registry().filter(|_| crate::offscreen());
     WINDOWS_HOST_KEYS
         .iter()
         .map(|(key, _)| {
             let entry = format!(r"{key}\{HOST_NAME}");
-            let holder = |root| {
-                reg_string_in(root, &entry, "").map(|v| Holder::of(&registered_manifest(&v)))
+            let holder = |view| {
+                reg_string_at(&reg_place(view, &entry, test.as_deref()))
+                    .map(|v| Holder::of(&registered_manifest(&v)))
             };
-            (holder(HKEY_CURRENT_USER), holder(HKEY_LOCAL_MACHINE))
+            let entries = HostEntries {
+                user: holder(RegView::User),
+                machine32: holder(RegView::Machine32),
+                machine64: holder(RegView::Machine64),
+            };
+            (*key, entries)
         })
         .collect()
 }
 
 /// Where browser integration stands: what a browser looking for the native host finds, for
 /// every key the browsers read: the user's entry (HKCU), or without one the computer's (HKLM),
-/// as the browsers read them (Chromium's launch_context_win.cc). One naming a manifest that is
-/// gone (a copy run from inside a zip, #818) or a helper program that isn't there is the
-/// problem, whatever the others say (Options → General → Test browser integration).
+/// its 32-bit view's first, as the browsers read them (Chromium's launch_context_win.cc). One
+/// naming a manifest that is gone (a copy run from inside a zip, #818) or a helper program that
+/// isn't there is the problem, whatever the others say; a 32-bit entry read instead of the
+/// 64-bit one, when it leads nowhere or elsewhere, says so and where it is (#1688: the 64-bit
+/// one, the one people find, looked right). Options → General → Test browser integration.
 pub fn host_registration() -> crate::extension::Registration {
     use crate::extension::Registration;
-    use mdm_ipc::browsers::Holder;
+    use mdm_ipc::browsers::{HOST_NAME, Holder, RegView};
     let mut ready = false;
     let mut dead = None;
-    for (user, machine) in host_holders() {
-        match user.or(machine) {
+    let mut in_the_way = None;
+    for (key, entries) in host_holders() {
+        if let Some(read) = entries.in_the_way() {
+            let entry = RegView::Machine32.shown(&format!(r"{key}\{HOST_NAME}"));
+            tracing::warn!(
+                "browser integration: {entry} is read before {}: {read:?}",
+                RegView::Machine64.shown(key)
+            );
+            in_the_way = in_the_way.or(Some((entry, read.clone())));
+        }
+        match entries.read() {
             Some(Holder::Alive(_)) => ready = true,
-            Some(gone) => dead = dead.or(Some(gone)),
+            Some(gone) => dead = dead.or(Some(gone.clone())),
             None => {}
         }
+    }
+    if let Some((entry, read)) = in_the_way {
+        return Registration::InTheWay(entry, read);
     }
     match dead {
         Some(Holder::ManifestGone(manifest)) => Registration::Gone(manifest),
@@ -8444,16 +8855,17 @@ pub fn host_registration() -> crate::extension::Registration {
 
 /// At each start, on a thread of its own (#818): when a browser's registration leads nowhere
 /// (`mdm_ipc::browsers::windows_repair`: its manifest or helper gone, such as a copy run from
-/// inside a zip whose temporary folder was deleted), the native host's `--repair` points it at
-/// this copy, for this user. Nothing runs while every one works or there is none: one that works
-/// naming another copy is that copy's, and none is the setup's box unticked.
+/// inside a zip whose temporary folder was deleted; the computer's 32-bit entry too, which the
+/// browsers read first, #1688), the native host's `--repair` points it at this copy, for this
+/// user. Nothing runs while every one works or there is none: one that works naming another copy
+/// is that copy's, and none is the setup's box unticked.
 pub fn repair_browsers() {
     use mdm_ipc::browsers::{Repair, windows_repair};
     let started = std::thread::Builder::new()
         .name("repair-browsers".into())
         .spawn(|| {
-            let needed = host_holders().iter().any(|(user, machine)| {
-                windows_repair(user.as_ref(), machine.as_ref()) != Repair::Keep
+            let needed = host_holders().iter().any(|(_, entries)| {
+                windows_repair(entries.user.as_ref(), entries.machine()) != Repair::Keep
             });
             if !needed {
                 return;
@@ -8974,10 +9386,11 @@ pub fn text_rasterizer(
 }
 
 /// Does [`text_rasterizer`] draw this character? One code point that needs no shaping: Latin,
-/// Greek and Cyrillic letters, digits and punctuation, and the CJK characters whose face comes
-/// from the interface language's script font. Scripts whose letters change shape (Arabic, Indic,
-/// ...) and the invisible marks are left to egui and its shaper; so are the brackets of a
-/// right-to-left line, which the shaper mirrors.
+/// Greek and Cyrillic letters, digits and punctuation, and the CJK characters (the family's own
+/// face, usually the chosen file, draws them when it has them, and the interface language's
+/// script font draws the rest). Scripts whose letters change shape (Arabic, Indic, ...) and the
+/// invisible marks are left to egui and its shaper; so are the brackets of a right-to-left line,
+/// which the shaper mirrors.
 fn classic_char(c: char, rtl: bool) -> bool {
     if rtl
         && matches!(
@@ -9000,14 +9413,25 @@ fn classic_char(c: char, rtl: bool) -> bool {
     ) || crate::theme::cjk_script(c).is_some()
 }
 
-/// The font file of a family `theme.rs` sets up (Segoe UI leads the two built-in ones).
-fn classic_font_file(family: &egui::FontFamily) -> Option<&'static str> {
+/// The font file of a family `theme.rs` sets up (the interface's own, View → Font's too, leads
+/// the regular families; Segoe UI is the computer's own).
+fn classic_font_file(family: &egui::FontFamily) -> Option<std::path::PathBuf> {
+    // View → Font (#1489): the chosen file leads the regular families (`theme::fonts`), so
+    // DirectWrite draws its letters too - Chinese, Japanese and Korean ones as well when it has
+    // them, since `lookup` tries it before the language's script files. The bold families keep
+    // their own faces, and `system-ui` is always the computer's own font (the way back from a
+    // damaged file).
+    let chosen = || crate::theme::chosen_ui_font();
+    let font = |name: &str| crate::theme::font_dir().join(name);
     match family {
-        egui::FontFamily::Proportional | egui::FontFamily::Monospace => Some("segoeui.ttf"),
+        egui::FontFamily::Proportional | egui::FontFamily::Monospace => {
+            Some(chosen().unwrap_or_else(|| font("segoeui.ttf")))
+        }
         egui::FontFamily::Name(name) => match &**name {
-            "tahoma" => Some("tahoma.ttf"),
-            "tahoma-bold" => Some("tahomabd.ttf"),
-            "arial-bold" => Some("arialbd.ttf"),
+            "tahoma" => Some(chosen().unwrap_or_else(|| font("tahoma.ttf"))),
+            "tahoma-bold" => Some(font("tahomabd.ttf")),
+            "arial-bold" => Some(font("arialbd.ttf")),
+            "system-ui" => Some(font("segoeui.ttf")),
             _ => None,
         },
     }
@@ -9036,76 +9460,126 @@ mod classic_text {
     pub struct Glyphs {
         factory: IDWriteFactory2,
         dir: PathBuf,
-        /// The font files opened so far; `None` for one DirectWrite can't use.
-        faces: HashMap<&'static str, Option<IDWriteFontFace>>,
     }
 
     // SAFETY: DirectWrite's shared factory and the objects it makes are free-threaded
     // (documented thread-safe); `Glyphs` is only used behind a Mutex.
     unsafe impl Send for Glyphs {}
 
+    /// A font file opened by DirectWrite; `None` for one it can't use.
+    struct Face(Option<IDWriteFontFace>);
+
+    // SAFETY: DirectWrite's objects are free-threaded (documented thread-safe).
+    unsafe impl Send for Face {}
+
+    /// The font files opened so far, for every rasterizer made (one is made again with each
+    /// change of the text's look): each file is opened once.
+    static FACES: std::sync::Mutex<Option<HashMap<PathBuf, Face>>> = std::sync::Mutex::new(None);
+
+    /// Open `full` as a DirectWrite face (this reads the file).
+    fn open_face(factory: &IDWriteFactory2, full: &std::path::Path) -> Option<IDWriteFontFace> {
+        // A .ttc holds a collection: the face egui draws with too (#1483).
+        let collection = full
+            .extension()
+            .is_some_and(|e| e.eq_ignore_ascii_case("ttc"));
+        let index = if collection {
+            crate::theme::font_face_index(full)
+        } else {
+            0
+        };
+        let path: Vec<u16> = full.as_os_str().encode_wide().chain([0]).collect();
+        // SAFETY: `path` is NUL-terminated and outlives the calls; plain COM calls.
+        unsafe {
+            let font = factory
+                .CreateFontFileReference(windows::core::PCWSTR(path.as_ptr()), None)
+                .ok()?;
+            factory
+                .CreateFontFace(
+                    if collection {
+                        DWRITE_FONT_FACE_TYPE_TRUETYPE_COLLECTION
+                    } else {
+                        DWRITE_FONT_FACE_TYPE_TRUETYPE
+                    },
+                    &[Some(font)],
+                    index,
+                    DWRITE_FONT_SIMULATIONS_NONE,
+                )
+                .ok()
+        }
+    }
+
+    /// Keep `file`'s face (the first one kept, when two were opened at once).
+    fn keep_face(file: PathBuf, face: Option<IDWriteFontFace>) -> Option<IDWriteFontFace> {
+        FACES
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .get_or_insert_with(HashMap::new)
+            .entry(file)
+            .or_insert(Face(face))
+            .0
+            .clone()
+    }
+
     impl Glyphs {
         pub fn new(dir: PathBuf) -> windows::core::Result<Glyphs> {
             // SAFETY: a plain COM call.
             let factory: IDWriteFactory2 =
                 unsafe { DWriteCreateFactory(DWRITE_FACTORY_TYPE_SHARED)? };
-            Ok(Glyphs {
-                factory,
-                dir,
-                faces: HashMap::new(),
-            })
+            Ok(Glyphs { factory, dir })
         }
 
-        fn face(&mut self, file: &'static str) -> Option<IDWriteFontFace> {
-            let (factory, dir) = (&self.factory, &self.dir);
-            self.faces
-                .entry(file)
-                .or_insert_with(|| {
-                    let full = dir.join(file);
-                    // A .ttc holds a collection: the face egui draws with too (#1483).
-                    let collection = file.to_ascii_lowercase().ends_with(".ttc");
-                    let index = if collection {
-                        crate::theme::font_face_index(&full)
-                    } else {
-                        0
-                    };
-                    let path: Vec<u16> = full.as_os_str().encode_wide().chain([0]).collect();
-                    // SAFETY: `path` is NUL-terminated and outlives the calls; plain COM calls.
-                    unsafe {
-                        let font = factory
-                            .CreateFontFileReference(windows::core::PCWSTR(path.as_ptr()), None)
-                            .ok()?;
-                        factory
-                            .CreateFontFace(
-                                if collection {
-                                    DWRITE_FONT_FACE_TYPE_TRUETYPE_COLLECTION
-                                } else {
-                                    DWRITE_FONT_FACE_TYPE_TRUETYPE
-                                },
-                                &[Some(font)],
-                                index,
-                                DWRITE_FONT_SIMULATIONS_NONE,
-                            )
-                            .ok()
-                    }
-                })
-                .clone()
+        /// `file`'s face, once opened. Once the window draws, a file not opened yet is opened
+        /// beside its thread (#1292, `theme::beside`), and egui draws its letters until then.
+        fn face(&mut self, file: &std::path::Path) -> Option<IDWriteFontFace> {
+            if let Some(known) = FACES
+                .lock()
+                .unwrap_or_else(|e| e.into_inner())
+                .as_ref()
+                .and_then(|faces| faces.get(file))
+            {
+                return known.0.clone();
+            }
+            if crate::theme::beside::started() {
+                let file = file.to_path_buf();
+                crate::theme::beside::run(format!("face {}", file.display()), move || {
+                    // SAFETY: a plain COM call (the process's shared factory).
+                    let factory: Option<IDWriteFactory2> =
+                        unsafe { DWriteCreateFactory(DWRITE_FACTORY_TYPE_SHARED).ok() };
+                    let face = factory.and_then(|f| open_face(&f, &file));
+                    keep_face(file, face);
+                });
+                return None;
+            }
+            keep_face(file.to_path_buf(), open_face(&self.factory, file))
         }
 
-        /// The face and glyph id for `ch`: the family's own face for the scripts it draws, or the
-        /// interface language's CJK face for Chinese, Japanese and Korean text. None when no face
-        /// has a glyph for it: egui and its shaper draw it instead.
+        /// The face and glyph id for `ch`: the family's own face first (the chosen file, for the
+        /// regular families), then the interface language's CJK face for Chinese, Japanese and
+        /// Korean text. None when no face has a glyph for it: egui and its shaper draw it
+        /// instead.
         fn lookup(
             &mut self,
             family: &egui::FontFamily,
             ch: char,
         ) -> Option<(IDWriteFontFace, u16, DWRITE_FONT_METRICS)> {
-            let files: Vec<&'static str> = if crate::theme::cjk_script(ch).is_some() {
-                crate::theme::cjk_font_files(ch)
+            let own = super::classic_font_file(family);
+            let files: Vec<PathBuf> = if crate::theme::cjk_script(ch).is_some() {
+                // View → Font (#1489): a chosen file that carries Chinese, Japanese or Korean
+                // text draws it too, as it already draws the Latin; the language's script files
+                // follow it, so a chosen file without the glyph leaves it to them. `system-ui`
+                // and the bold families keep their own faces, which have no such glyph either,
+                // and the search goes on to those files.
+                let mut files: Vec<PathBuf> = own.into_iter().collect();
+                files.extend(
+                    crate::theme::cjk_font_files(ch)
+                        .into_iter()
+                        .map(|file| self.dir.join(file)),
+                );
+                files
             } else {
-                super::classic_font_file(family).into_iter().collect()
+                own.into_iter().collect()
             };
-            for file in files {
+            for file in &files {
                 let Some(face) = self.face(file) else {
                     continue;
                 };
@@ -10502,4 +10976,182 @@ pub fn open_file_in_front(path: &std::path::Path) -> Result<(), std::io::Error> 
     }
     tracing::info!("open: no window named {name:?} came within 8 s");
     Ok(())
+}
+
+/// The file calls MDM's program makes, watched (#1292, diskwatch.rs): their entries in the
+/// program's import table point at a watch of ours, which hands each call to
+/// [`crate::diskwatch::call`] and then makes it. Rust's own file functions (`File::open`,
+/// `metadata`, `exists`, `read_dir`, `rename`, `remove_file`, `create_dir`) and every crate built
+/// into the program reach the system through these; the system's own libraries (the shell,
+/// DirectWrite) have tables of their own, not watched. False when the table couldn't be read.
+pub fn watch_disk() -> bool {
+    watch::install()
+}
+
+mod watch {
+    use std::ffi::c_void;
+    use std::sync::atomic::{AtomicUsize, Ordering};
+    use windows_sys::Win32::Foundation::HANDLE;
+    use windows_sys::Win32::System::LibraryLoader::GetModuleHandleW;
+    use windows_sys::Win32::System::Memory::{PAGE_READWRITE, VirtualProtect};
+    use windows_sys::core::BOOL;
+
+    /// A path the system was handed (UTF-16, ended by a 0), as text.
+    fn text(p: *const u16) -> String {
+        if p.is_null() {
+            return String::new();
+        }
+        // SAFETY: the caller handed the system a 0-ended string; it is read up to its 0, at
+        // most 32 767 units (the longest path Windows takes).
+        unsafe {
+            let mut n = 0;
+            while n < 32_767 && *p.add(n) != 0 {
+                n += 1;
+            }
+            String::from_utf16_lossy(std::slice::from_raw_parts(p, n))
+        }
+    }
+
+    /// Each watched function: its name in the import table, where the system's own one is
+    /// (saved as the table is changed), and our watch.
+    macro_rules! watched {
+        ($( $name:literal $orig:ident fn $hook:ident($($a:ident: $t:ty),*) -> $r:ty
+            => $what:literal, $path:expr; )*) => {
+            $(
+                static $orig: AtomicUsize = AtomicUsize::new(0);
+                unsafe extern "system" fn $hook($($a: $t),*) -> $r {
+                    // Never unwinds into the system's caller: a panic in the watch is dropped.
+                    let _ = std::panic::catch_unwind(|| {
+                        crate::diskwatch::call($what, &|| $path)
+                    });
+                    // SAFETY: the system's own function, saved from the table before it was
+                    // changed (the watch is only in the table once it is saved), called as it
+                    // was called.
+                    unsafe {
+                        let f: unsafe extern "system" fn($($t),*) -> $r =
+                            std::mem::transmute($orig.load(Ordering::Acquire));
+                        f($($a),*)
+                    }
+                }
+            )*
+            /// The watched functions' names, where their own are kept, and their watches.
+            fn hooks() -> Vec<(&'static [u8], &'static AtomicUsize, usize)> {
+                vec![$(($name, &$orig, $hook as *const () as usize)),*]
+            }
+        };
+    }
+
+    watched! {
+        b"CreateFileW" CREATE_FILE fn create_file(name: *const u16, access: u32, share: u32,
+            security: *const c_void, disposition: u32, flags: u32, template: HANDLE) -> HANDLE
+            => "open", text(name);
+        b"FindFirstFileExW" FIND_FIRST fn find_first(name: *const u16, level: i32,
+            data: *mut c_void, op: i32, filter: *const c_void, extra: u32) -> HANDLE
+            => "list", text(name);
+        b"GetFileAttributesW" ATTRIBUTES fn attributes(name: *const u16) -> u32
+            => "look at", text(name);
+        b"GetFileAttributesExW" ATTRIBUTES_EX fn attributes_ex(name: *const u16, level: i32,
+            data: *mut c_void) -> BOOL
+            => "look at", text(name);
+        b"MoveFileExW" MOVE_FILE fn move_file(from: *const u16, to: *const u16, flags: u32) -> BOOL
+            => "rename", format!("{} -> {}", text(from), text(to));
+        b"DeleteFileW" DELETE_FILE fn delete_file(name: *const u16) -> BOOL
+            => "delete", text(name);
+        b"CreateDirectoryW" CREATE_DIR fn create_dir(name: *const u16, security: *const c_void) -> BOOL
+            => "make the folder", text(name);
+        b"RemoveDirectoryW" REMOVE_DIR fn remove_dir(name: *const u16) -> BOOL
+            => "remove the folder", text(name);
+    }
+
+    /// Points the program's import table at the watches: every entry of a watched function,
+    /// whichever library it is imported from. True when at least one was changed.
+    pub fn install() -> bool {
+        static DONE: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+        *DONE.get_or_init(patch)
+    }
+
+    fn patch() -> bool {
+        // SAFETY: the program's own image, mapped by the system: its headers and import table
+        // are read where the PE format puts them (each offset checked against the image's
+        // size), and a table entry is changed only with its page made writable first, the
+        // system's function saved before the watch is written.
+        unsafe {
+            let base = GetModuleHandleW(std::ptr::null()) as *const u8;
+            if base.is_null() {
+                return false;
+            }
+            let u16_at = |off: usize| std::ptr::read_unaligned(base.add(off) as *const u16);
+            let u32_at = |off: usize| std::ptr::read_unaligned(base.add(off) as *const u32);
+            if u16_at(0) != 0x5A4D {
+                return false;
+            }
+            let nt = u32_at(0x3C) as usize;
+            if u32_at(nt) != 0x4550 {
+                return false;
+            }
+            let optional = nt + 4 + 20;
+            let size_of_image = u32_at(optional + 56) as usize;
+            // The import table's place: data directory 1, after PE32's 96 or PE32+'s 112 bytes.
+            let dirs = match u16_at(optional) {
+                0x10B => optional + 96,
+                0x20B => optional + 112,
+                _ => return false,
+            };
+            let imports = u32_at(dirs + 8) as usize;
+            if imports == 0 || imports >= size_of_image {
+                return false;
+            }
+            let ptr = std::mem::size_of::<usize>();
+            let ordinal_flag: usize = 1 << (ptr * 8 - 1);
+            let hooks = hooks();
+            let mut changed = 0;
+            let mut d = imports;
+            while d + 20 <= size_of_image {
+                let (names, dll, slots) = (u32_at(d) as usize, u32_at(d + 12), u32_at(d + 16));
+                if dll == 0 && slots == 0 {
+                    break;
+                }
+                d += 20;
+                // A table bound without its names (no lookup table) is left alone.
+                if names == 0 {
+                    continue;
+                }
+                let mut i = 0;
+                loop {
+                    let entry = names + i * ptr;
+                    if entry + ptr > size_of_image {
+                        break;
+                    }
+                    let name_rva = std::ptr::read_unaligned(base.add(entry) as *const usize);
+                    if name_rva == 0 {
+                        break;
+                    }
+                    let slot = base.add(slots as usize + i * ptr) as *mut usize;
+                    i += 1;
+                    if name_rva & ordinal_flag != 0 || name_rva + 2 >= size_of_image {
+                        continue;
+                    }
+                    let name = std::ffi::CStr::from_ptr(base.add(name_rva + 2).cast());
+                    let Some((_, orig, hook)) =
+                        hooks.iter().find(|(n, _, _)| *n == name.to_bytes())
+                    else {
+                        continue;
+                    };
+                    let mut old = 0;
+                    if VirtualProtect(slot as *const c_void, ptr, PAGE_READWRITE, &mut old) == 0 {
+                        continue;
+                    }
+                    // The system's own first: a watch in the table always has it to call.
+                    let _ = orig.compare_exchange(0, *slot, Ordering::AcqRel, Ordering::Acquire);
+                    std::ptr::write_volatile(slot, *hook);
+                    VirtualProtect(slot as *const c_void, ptr, old, &mut old);
+                    changed += 1;
+                }
+            }
+            if changed > 0 {
+                tracing::info!("disk watch: {changed} entries of the import table watched");
+            }
+            changed > 0
+        }
+    }
 }

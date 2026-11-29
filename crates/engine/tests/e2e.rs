@@ -1,8 +1,10 @@
 //! End-to-end: the engine downloads from a labserver (with faults) and the file is verified
 //! byte for byte against the generator.
 
+use mdm_engine::cookies::CookieJar;
 use mdm_engine::{Destination, Download, Options, Request};
 use mdm_labserver::{Config, Faults, LabServer, LogEntry, content};
+use std::sync::Arc;
 
 #[path = "support/resume.rs"]
 mod resume;
@@ -27,6 +29,29 @@ fn fast_opts() -> Options {
     }
 }
 
+/// The length of the file at `path` if it holds the lab's content for `seed` from its first byte,
+/// compared a piece at a time. Read whole beside a copy of what it should hold, the busy-disk
+/// test's 1 GiB file took 2 GiB of memory at once: in a 32-bit test process (Windows x86), with
+/// the other tests' files in memory too, that allocation failed now and then and aborted the
+/// whole suite ("memory allocation of 1073741824 bytes failed").
+fn content_len(path: &std::path::Path, seed: u64) -> Option<u64> {
+    use std::io::Read;
+    let mut file = std::fs::File::open(path).unwrap();
+    let (mut got, mut want) = (vec![0; 4 << 20], vec![0; 4 << 20]);
+    let mut at = 0u64;
+    loop {
+        let n = file.read(&mut got).unwrap();
+        if n == 0 {
+            return Some(at);
+        }
+        content::fill(seed, at, &mut want[..n]);
+        if got[..n] != want[..n] {
+            return None;
+        }
+        at += n as u64;
+    }
+}
+
 /// Download `path` from `s` into a temp dir; returns the log and the verified size.
 async fn fetch(s: &LabServer, path: &str, seed: u64, opts: Options) -> (Vec<LogEntry>, u64) {
     let dir = tempfile::tempdir().unwrap();
@@ -39,11 +64,8 @@ async fn fetch(s: &LabServer, path: &str, seed: u64, opts: Options) -> (Vec<LogE
         .wait()
         .await
         .expect("download succeeds");
-    let data = std::fs::read(&out.path).unwrap();
-    let mut want = vec![0; data.len()];
-    content::fill(seed, 0, &mut want);
-    assert!(data == want, "content mismatch");
-    assert_eq!(data.len() as u64, out.size);
+    let len = content_len(&out.path, seed).expect("content mismatch");
+    assert_eq!(len, out.size);
     // The server logs a request when its response body is dropped, which can trail the client:
     // wait until every one is in the log (and its connection slot is free).
     tokio::time::timeout(SETTLE, s.settled())
@@ -213,7 +235,156 @@ fn sha256_of(seed: u64, size: usize) -> mdm_engine::verify::Hash {
     mdm_engine::verify::Hash {
         algo,
         value: mdm_engine::verify::digest(&p, algo).unwrap(),
+        origin: mdm_engine::verify::Origin::User,
     }
+}
+
+/// The real MD5 of generated content `seed` of `size` bytes, as a `Content-MD5` value
+/// (base64), %-encoded for a query.
+fn content_md5_of(seed: u64, size: usize) -> String {
+    use base64::Engine as _;
+    let dir = tempfile::tempdir().unwrap();
+    let p = dir.path().join("want");
+    let mut want = vec![0; size];
+    content::fill(seed, 0, &mut want);
+    std::fs::write(&p, &want).unwrap();
+    let md5 = mdm_engine::verify::digest(&p, mdm_engine::verify::Algo::Md5).unwrap();
+    base64::engine::general_purpose::STANDARD
+        .encode(md5)
+        .replace('+', "%2B")
+        .replace('/', "%2F")
+        .replace('=', "%3D")
+}
+
+/// Downloads `path` from `s` into a temp dir with `opts` to its end: the outcome, the events
+/// and the folder.
+async fn to_its_end(
+    s: &LabServer,
+    path: &str,
+    opts: Options,
+) -> (
+    Result<mdm_engine::Outcome, mdm_engine::Error>,
+    mdm_engine::Snapshot,
+    tempfile::TempDir,
+) {
+    let dir = tempfile::tempdir().unwrap();
+    let req = Request {
+        url: s.url(path).parse().unwrap(),
+        headers: Default::default(),
+        dest: Destination::Dir(dir.path().to_owned()),
+    };
+    let dl = Download::start(req, opts);
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(60);
+    let snap = loop {
+        let snap = dl.snapshot();
+        if matches!(
+            snap.state,
+            mdm_engine::download::State::Done | mdm_engine::download::State::Failed
+        ) {
+            break snap;
+        }
+        assert!(std::time::Instant::now() < deadline, "never ended");
+        tokio::time::sleep(std::time::Duration::from_millis(20)).await;
+    };
+    (dl.wait().await, snap, dir)
+}
+
+fn said(snap: &mdm_engine::Snapshot, part: &str) -> bool {
+    snap.events.iter().any(|e| e.text.contains(part))
+}
+
+/// #2064: a server that announces a Content-MD5 its file doesn't have (the object as it stores
+/// it) no longer fails the download: it completes, the file kept whole, with a warning.
+#[tokio::test]
+async fn a_servers_wrong_checksum_completes_with_a_warning() {
+    let s = server("content_md5=wrong").await;
+    let (out, snap, dir) = to_its_end(&s, "/gen/1M/served.bin?seed=31", fast_opts()).await;
+    let out = out.expect("completes");
+    assert_eq!(
+        out.checksum_warning,
+        Some(mdm_engine::verify::Algo::Md5),
+        "with a warning"
+    );
+    assert_eq!(snap.checksum_warning, Some(mdm_engine::verify::Algo::Md5));
+    assert_eq!(content_len(&out.path, 31), Some(1 << 20), "the file whole");
+    assert_eq!(out.path, dir.path().join("served.bin"));
+    assert!(!dir.path().join("served.bin.mdm.part").exists());
+    assert!(
+        said(&snap, "the server's MD5 checksum didn't match"),
+        "{:?}",
+        snap.events
+    );
+    assert!(!said(&snap, "Checksum verified"));
+}
+
+/// The server's right Content-MD5 is still checked, and says so; no warning.
+#[tokio::test]
+async fn a_servers_right_checksum_is_verified() {
+    let s = server("").await;
+    let md5 = content_md5_of(32, 1 << 20);
+    let (out, snap, _dir) = to_its_end(
+        &s,
+        &format!("/gen/1M/right.bin?seed=32&content_md5={md5}"),
+        fast_opts(),
+    )
+    .await;
+    assert_eq!(out.expect("completes").checksum_warning, None);
+    assert!(said(&snap, "Checksum verified (MD5)"), "{:?}", snap.events);
+}
+
+/// A checksum the user gave still must match, whatever the server announces: a wrong one fails
+/// (the data kept), a right one wins over the server's wrong one.
+#[tokio::test]
+async fn a_users_checksum_still_must_match() {
+    let s = server("content_md5=wrong").await;
+    let wrong = Options {
+        checksum: Some(sha256_of(99, 1 << 20)),
+        ..fast_opts()
+    };
+    let (out, _, dir) = to_its_end(&s, "/gen/1M/typed.bin?seed=33", wrong).await;
+    let err = out.unwrap_err();
+    assert!(
+        matches!(err, mdm_engine::Error::ChecksumMismatch("SHA-256")),
+        "{err}"
+    );
+    assert!(dir.path().join("typed.bin.mdm.part").exists(), "kept");
+    assert!(!dir.path().join("typed.bin").exists());
+    // A published one (a hub's digest) binds as the user's does.
+    let published = Options {
+        checksum: Some(sha256_of(99, 1 << 20).published()),
+        ..fast_opts()
+    };
+    let (out, _, _dir) = to_its_end(&s, "/gen/1M/hub.bin?seed=34", published).await;
+    assert!(matches!(
+        out.unwrap_err(),
+        mdm_engine::Error::ChecksumMismatch("SHA-256")
+    ));
+    let right = Options {
+        checksum: Some(sha256_of(35, 1 << 20)),
+        ..fast_opts()
+    };
+    let (out, snap, _dir) = to_its_end(&s, "/gen/1M/ok.bin?seed=35", right).await;
+    assert_eq!(out.expect("completes").checksum_warning, None);
+    assert!(said(&snap, "Checksum verified (SHA-256)"));
+}
+
+/// #2064, PikPak's answer: a Content-MD5 beside `x-oss-meta-encode: 1` (an object stored
+/// encoded, decoded as it is served) is no promise about the bytes sent: not checked at all.
+#[tokio::test]
+async fn an_object_stored_encoded_is_not_checked() {
+    let s = server("content_md5=wrong&oss_encode=1").await;
+    let (out, snap, _dir) = to_its_end(&s, "/gen/1M/pikpak.bin?seed=36", fast_opts()).await;
+    let out = out.expect("completes");
+    assert_eq!(out.checksum_warning, None);
+    assert_eq!(content_len(&out.path, 36), Some(1 << 20));
+    assert!(
+        !snap
+            .events
+            .iter()
+            .any(|e| e.text.to_ascii_lowercase().contains("checksum")),
+        "{:?}",
+        snap.events
+    );
 }
 
 #[tokio::test]
@@ -512,10 +683,7 @@ async fn fetch_counting_sheds(
         tokio::time::sleep(std::time::Duration::from_millis(20)).await;
     }
     let out = dl.wait().await.expect("download succeeds");
-    let data = std::fs::read(&out.path).unwrap();
-    let mut want = vec![0; data.len()];
-    content::fill(seed, 0, &mut want);
-    assert!(data == want, "content mismatch");
+    assert!(content_len(&out.path, seed).is_some(), "content mismatch");
     tokio::time::timeout(SETTLE, s.settled())
         .await
         .expect("every request ends");
@@ -737,6 +905,60 @@ async fn no_range_server_uses_one_connection() {
         .collect();
     assert_eq!(complete.len(), 1, "{requests:#?}");
     assert_eq!(complete[0].range, None, "the probe is a plain GET");
+}
+
+/// #1859: a server without ranges whose probe stops partway starts over on one connection, and a
+/// kind of file that is never a web page (a .zip) has its first bytes read before it is written
+/// (#701). Those bytes count toward the size the answer announced: the whole file isn't taken
+/// for a short one.
+#[tokio::test]
+async fn a_fresh_start_on_one_connection_counts_the_bytes_read_first() {
+    // The probe holds back the byte at 1 MiB until the engine knows the server has no ranges,
+    // then goes on and is cut at 2 MiB (its own drop, set when it was asked): the download has
+    // to start over, under faults that let the new answer through whole.
+    let s = server("no_range=true&rate=8M&stall_at=1M&drop_after=2M").await;
+    let dir = tempfile::tempdir().unwrap();
+    let req = Request {
+        url: s.url("/gen/3M/pack.zip?seed=59").parse().unwrap(),
+        headers: Default::default(),
+        dest: Destination::Dir(dir.path().to_owned()),
+    };
+    let dl = Download::start(req, fast_opts());
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(20);
+    while dl.snapshot().resumable != Some(false) {
+        assert!(
+            std::time::Instant::now() < deadline,
+            "never learned the server has no ranges"
+        );
+        tokio::time::sleep(std::time::Duration::from_millis(20)).await;
+    }
+    s.set_faults(Faults::parse("no_range=true&rate=8M").unwrap());
+    let out = dl.wait().await.expect("download succeeds");
+    assert_eq!(out.size, 3 << 20);
+    let mut want = vec![0; 3 << 20];
+    content::fill(59, 0, &mut want);
+    assert!(
+        std::fs::read(&out.path).unwrap() == want,
+        "content mismatch"
+    );
+    tokio::time::timeout(SETTLE, s.settled())
+        .await
+        .expect("every request ends");
+    let log = s.log();
+    let requests: Vec<_> = log
+        .iter()
+        .map(|e| (e.range.clone(), e.outcome.clone(), e.bytes_sent))
+        .collect();
+    // The probe and the fresh start: plain GETs, the last one sent whole.
+    assert!(
+        log.iter().filter(|e| e.range.is_none()).count() >= 2,
+        "{requests:#?}"
+    );
+    assert!(
+        log.iter()
+            .any(|e| e.range.is_none() && e.outcome == "complete"),
+        "{requests:#?}"
+    );
 }
 
 /// Part of #136: a server without ranges sends the file once, even when the range attempts are
@@ -1165,6 +1387,24 @@ async fn the_view_names_the_file_when_a_resume_finds_its_place_taken() {
     assert_eq!(std::fs::metadata(&path).unwrap().len(), 8 << 20);
     assert!(!state.exists(), "state file removed on completion");
     assert_eq!(std::fs::read(&dest).unwrap(), b"someone else's");
+}
+
+/// #1872: a resumed download's first snapshot shows the bytes already on disk, before the run
+/// has read its state again: a watcher's speed (the command line's) doesn't count them as new.
+#[tokio::test]
+async fn a_resume_shows_the_bytes_on_disk_from_its_first_snapshot() {
+    let s = server("rate=1M").await;
+    let (_dir, state) = paused(&s, "/gen/8M/shown.bin?seed=73").await;
+    let before = mdm_engine::state::ResumeState::load(&state)
+        .unwrap()
+        .downloaded();
+    assert!(before > 0, "partial progress saved");
+    s.set_faults(Faults::default());
+    // The test's runtime runs one task at a time: the download's own task hasn't started yet.
+    let dl = Download::resume(state, Default::default(), fast_opts()).unwrap();
+    assert_eq!(dl.snapshot().downloaded, before);
+    let out = dl.wait().await.expect("the resume goes on");
+    assert_eq!(out.size, 8 << 20);
 }
 
 #[tokio::test]
@@ -2039,6 +2279,182 @@ async fn cookies_are_sent_to_their_own_host() {
     );
 }
 
+/// `u` percent-encoded for a query's value.
+fn enc(u: &str) -> String {
+    url::form_urlencoded::byte_serialize(u.as_bytes()).collect()
+}
+
+/// The log's entries for `host` (its `Host` header's name, without the port).
+fn for_host<'a>(log: &'a [LogEntry], host: &str) -> Vec<&'a LogEntry> {
+    log.iter()
+        .filter(|e| {
+            e.host
+                .as_deref()
+                .is_some_and(|h| h.split(':').next() == Some(host))
+        })
+        .collect()
+}
+
+/// #1540: a download that redirects through a sign-in host to a CDN, as file hosts' do. The
+/// link's host (A) has the browser's session, the sign-in step (B) sets a cookie for the CDN's
+/// whole domain on its redirect, and the file (C) wants that cookie and the browser's own for
+/// it, on every connection. Each host gets its own cookies and no other's: the link's never
+/// reaches B or C, C's never A or B, and a browser cookie of a host the download never asks
+/// goes nowhere.
+#[tokio::test]
+async fn cookies_follow_a_redirect_chain_each_to_its_own_hosts() {
+    let s = server("").await;
+    let port = s.addr().port();
+    let file = format!(
+        "http://files.cdn.test:{port}/gen/4M/chain.bin?seed=41&require_cookie={}",
+        enc("gate=open,tok=c")
+    );
+    let b = format!(
+        "http://login.cdn.test:{port}/jump?to={}&set={}",
+        enc(&file),
+        enc("gate=open; Domain=cdn.test; Path=/")
+    );
+    let a = format!("http://site.test:{port}/jump?to={}", enc(&b));
+    // The browser's cookies as the extension hands them over: each with its domain.
+    let jar = CookieJar::new();
+    assert!(jar.add_browser("sid", "a", "site.test", true, "/", false, None));
+    assert!(jar.add_browser("tok", "c", "files.cdn.test", true, "/", false, None));
+    assert!(jar.add_browser("far", "x", "other.test", true, "/", false, None));
+    let mut headers = reqwest::header::HeaderMap::new();
+    headers.insert(reqwest::header::COOKIE, "sid=a".parse().unwrap());
+    let here: Vec<std::net::IpAddr> = vec!["127.0.0.1".parse().unwrap()];
+    let opts = Options {
+        hosts: ["site.test", "login.cdn.test", "files.cdn.test"]
+            .iter()
+            .map(|h| (h.to_string(), here.clone()))
+            .collect(),
+        cookie_jar: Some(Arc::new(jar)),
+        max_connections: 4,
+        ..fast_opts()
+    };
+    let dir = tempfile::tempdir().unwrap();
+    let req = Request {
+        url: a.parse().unwrap(),
+        headers,
+        dest: Destination::Dir(dir.path().to_owned()),
+    };
+    let out = Download::start(req, opts).wait().await.expect("downloaded");
+    assert_eq!(content_len(&out.path, 41), Some(4 << 20), "content");
+    tokio::time::sleep(std::time::Duration::from_millis(300)).await;
+    let log = s.log();
+    let cookie = |e: &LogEntry| e.cookie.clone().unwrap_or_default();
+    let (at_a, at_b, at_c) = (
+        for_host(&log, "site.test"),
+        for_host(&log, "login.cdn.test"),
+        for_host(&log, "files.cdn.test"),
+    );
+    assert!(
+        !at_a.is_empty() && !at_b.is_empty() && at_c.len() >= 2,
+        "every hop asked, the file in parts"
+    );
+    assert!(
+        at_a.iter().all(|e| cookie(e) == "sid=a"),
+        "A: its own session only"
+    );
+    assert!(
+        at_b.iter().all(|e| e.cookie.is_none()),
+        "B: nothing of A's or C's"
+    );
+    for e in &at_c {
+        let mut got: Vec<String> = cookie(e).split("; ").map(str::to_owned).collect();
+        got.sort_unstable();
+        assert_eq!(
+            got,
+            ["gate=open", "tok=c"],
+            "C: B's cookie for its domain and its own"
+        );
+        assert!(e.status == 200 || e.status == 206, "C answered the file");
+    }
+    assert!(
+        log.iter().all(|e| !cookie(e).contains("far=")),
+        "a host never asked gets nothing"
+    );
+}
+
+/// #1540: a server that sets a cookie on a redirect to its own host (a session for the file it
+/// sends to) gets it back there, with the browser's own; the download makes its jar itself when
+/// it is given none.
+#[tokio::test]
+async fn a_cookie_set_on_a_redirect_goes_back_to_its_host() {
+    let s = server("").await;
+    let file = format!(
+        "/gen/2M/own.bin?seed=42&require_cookie={}",
+        enc("sid=a,step=2")
+    );
+    let path = format!("/jump?to={}&set={}", enc(&file), enc("step=2; Path=/"));
+    let mut headers = reqwest::header::HeaderMap::new();
+    headers.insert(reqwest::header::COOKIE, "sid=a".parse().unwrap());
+    let dir = tempfile::tempdir().unwrap();
+    let req = Request {
+        url: s.url(&path).parse().unwrap(),
+        headers,
+        dest: Destination::Dir(dir.path().to_owned()),
+    };
+    let out = Download::start(req, fast_opts())
+        .wait()
+        .await
+        .expect("downloaded");
+    assert_eq!(content_len(&out.path, 42), Some(2 << 20), "content");
+    tokio::time::sleep(std::time::Duration::from_millis(300)).await;
+    let files: Vec<_> = s
+        .log()
+        .into_iter()
+        .filter(|e| e.path.starts_with("/gen/"))
+        .collect();
+    assert!(!files.is_empty());
+    assert!(
+        files.iter().all(|e| e.status == 200 || e.status == 206),
+        "never refused"
+    );
+}
+
+/// #1540, and MDM's rule since before it: nothing goes from https down to http. A link over HTTPS
+/// that redirects to a plain-HTTP server: neither the link's cookie nor the browser's cookie for
+/// that server reaches it.
+#[tokio::test]
+async fn no_cookie_goes_from_https_down_to_http() {
+    let plain = server("").await;
+    let secure = LabServer::start(Config {
+        tls: true,
+        ..Config::default()
+    })
+    .await
+    .unwrap();
+    let file = plain.url("/gen/1M/down.bin?seed=43");
+    let path = format!("/jump?to={}", enc(&file));
+    let jar = CookieJar::new();
+    assert!(jar.add_browser("plain", "1", "127.0.0.1", true, "/", false, None));
+    let mut headers = reqwest::header::HeaderMap::new();
+    headers.insert(reqwest::header::COOKIE, "sid=a".parse().unwrap());
+    let dir = tempfile::tempdir().unwrap();
+    let req = Request {
+        url: secure.url(&path).parse().unwrap(),
+        headers,
+        dest: Destination::Dir(dir.path().to_owned()),
+    };
+    let opts = Options {
+        extra_roots: vec![secure.ca_der().unwrap()],
+        cookie_jar: Some(Arc::new(jar)),
+        ..fast_opts()
+    };
+    Download::start(req, opts).wait().await.expect("downloaded");
+    tokio::time::sleep(std::time::Duration::from_millis(300)).await;
+    let asked = secure.log();
+    assert!(!asked.is_empty() && asked.iter().all(|e| e.cookie.as_deref() == Some("sid=a")));
+    let down = plain.log();
+    assert!(!down.is_empty());
+    assert!(
+        down.iter().all(|e| e.cookie.is_none()),
+        "a cookie went down to http: {:?}",
+        down.iter().map(|e| e.cookie.is_some()).collect::<Vec<_>>()
+    );
+}
+
 #[tokio::test]
 async fn a_download_completing_during_a_progress_save_finishes() {
     // #116: progress saved every millisecond, so one is under way (flushing the part file) as
@@ -2447,7 +2863,13 @@ struct Watched {
     /// While the first slow flush held the writes (`gate` taken exclusively): the bytes that
     /// arrived meanwhile, and the bytes still to come when it began.
     during_flush: Option<(u64, u64)>,
-    /// The longest time no byte arrived, until all but the last sixteenth had.
+    /// The longest time no byte arrived, until all but the last sixteenth had. Not counted
+    /// while the computer's own disk holds a write ([`SlowDisk::writing`]): a busy computer's
+    /// disk once held every connection's write for about 8 s at once, no flush running, and the
+    /// test can't hold it to a pace. A flush of the modelled disk holds the writes before they
+    /// reach it, so its stalls still count.
+    ///
+    /// [`SlowDisk::writing`]: mdm_engine::slowdisk::SlowDisk::writing
     quiet: std::time::Duration,
     /// Connections shed as much slower than the others.
     shed: usize,
@@ -2456,7 +2878,7 @@ struct Watched {
 async fn watch(
     d: Download,
     size: u64,
-    gate: Option<std::sync::Arc<std::sync::RwLock<()>>>,
+    disk: Option<&mdm_engine::slowdisk::SlowDisk>,
 ) -> (Result<mdm_engine::Outcome, mdm_engine::Error>, Watched) {
     use mdm_engine::download::State;
     let started = std::time::Instant::now();
@@ -2469,7 +2891,8 @@ async fn watch(
     loop {
         let v = d.snapshot();
         // The last bytes may wait for the disk with the rest of their connection's memory.
-        if v.downloaded > last || v.downloaded >= size - size / 16 {
+        let computers_disk = disk.is_some_and(|d| d.writing() > 0);
+        if v.downloaded > last || v.downloaded >= size - size / 16 || computers_disk {
             last = v.downloaded;
             last_at = std::time::Instant::now();
         }
@@ -2479,7 +2902,7 @@ async fn watch(
             shed += usize::from(e.text.contains(&slow));
             seen = e.seq;
         }
-        let flushing = gate.as_ref().is_some_and(|g| g.try_read().is_err());
+        let flushing = disk.is_some_and(|d| d.gate.try_read().is_err());
         if flushing && flush_began.is_none() && during_flush.is_none() {
             flush_began = Some(v.downloaded);
         } else if !flushing && let Some(at) = flush_began.take() {
@@ -2554,10 +2977,9 @@ async fn a_slow_disk_does_not_stop_the_transfer() {
         .expect("every request ends");
     let before = s.log().len();
     let slow = mdm_engine::slowdisk::SlowDisk::slow_flush(std::time::Duration::from_millis(1500));
-    let gate = slow.gate.clone();
     let opts = Options {
         save_interval: std::time::Duration::from_millis(100),
-        slow_disk: Some(slow),
+        slow_disk: Some(slow.clone()),
         ..fast_opts()
     };
     let (out, slowed) = watch(
@@ -2570,15 +2992,12 @@ async fn a_slow_disk_does_not_stop_the_transfer() {
             opts,
         ),
         SIZE,
-        Some(gate),
+        Some(&slow),
     )
     .await;
     let out = out.expect("download succeeds");
     assert_eq!(out.size, SIZE);
-    let data = std::fs::read(&out.path).unwrap();
-    let mut want = vec![0; data.len()];
-    content::fill(361, 0, &mut want);
-    assert!(data == want, "content mismatch");
+    assert_eq!(content_len(&out.path, 361), Some(SIZE), "content mismatch");
     tokio::time::timeout(SETTLE, s.settled())
         .await
         .expect("every request ends");
@@ -2630,15 +3049,16 @@ async fn a_slow_disk_does_not_stop_the_transfer() {
             },
         ),
         BEHIND,
-        None,
+        Some(&disk),
     )
     .await;
     let out = out.expect("download succeeds");
     assert_eq!(out.size, BEHIND);
-    let data = std::fs::read(&out.path).unwrap();
-    let mut want = vec![0; data.len()];
-    content::fill(782, 0, &mut want);
-    assert!(data == want, "content mismatch");
+    assert_eq!(
+        content_len(&out.path, 782),
+        Some(BEHIND),
+        "content mismatch"
+    );
     tokio::time::timeout(SETTLE, s.settled())
         .await
         .expect("every request ends");
@@ -2667,6 +3087,87 @@ async fn a_slow_disk_does_not_stop_the_transfer() {
         "nothing arrived for {:?} (flushes: {flushes:?}, writes held {holds:?})",
         behind.quiet
     );
+}
+
+/// #1633: when the disk is already busy as the download starts, the start-up resume state's
+/// `fsync` holds up the saver for seconds while the connections keep writing into the cache.
+/// That late first progress check must not flush the whole cache at once and freeze the transfer,
+/// both on a fast link that fills the cache and on a slower link (~45 MiB/s) that stays under
+/// the disk's rate so the cache still has `HOLD_MAX` free.
+///
+/// Whether a flush runs during the transfer is the runner's pace, not the test's: when the link
+/// gives less (30 MiB/s on GitHub's macOS runner) or the download takes longer to start (the
+/// queued bytes drain meanwhile), the memory covers a flush, and the rule rightly runs one (2.4 s,
+/// nothing stood still for more than 29 ms). So this checks what the user sees, no stall and no
+/// connection shed; which flushes the rule lets through, at every pace and start, is
+/// `download::tests::a_busy_start_flushes_only_what_the_memory_covers`, on the disk's own clock.
+/// On the fast link the connections' memory is full the whole way (the disk sets the pace), so
+/// any stall of the computer's own disk stopped the transfer too: 5 runs in 54 failed here with
+/// gigabytes written beside the test (1.5 to 5.3 s without a byte), and where it was measured,
+/// all eight connections' writes to the part file waited 8 s at once for the computer's disk,
+/// no flush running. The quiet time leaves those out (`Watched::quiet`).
+#[tokio::test]
+async fn a_busy_disk_at_the_start_does_not_stop_the_transfer() {
+    const SIZE: u64 = 1024 << 20;
+    const SLOWER: u64 = 512 << 20;
+    for (label, size, rate, path, seed) in [
+        (
+            "busy start",
+            SIZE,
+            "rate=20M&burst=1M",
+            "/gen/1024M/busy.bin?seed=1633",
+            1633u64,
+        ),
+        (
+            "busy start (slower link)",
+            SLOWER,
+            "rate=6M&burst=1M",
+            "/gen/512M/busy-slow.bin?seed=1634",
+            1634u64,
+        ),
+    ] {
+        let s = server(rate).await;
+        let dir = tempfile::tempdir().unwrap();
+        let disk = mdm_engine::slowdisk::SlowDisk::new(48 << 20, 256 << 20, Default::default());
+        // 240 MiB already queued on the 48 MiB/s disk (5 s before the start-up state's sync finishes).
+        disk.write(240 << 20, || ());
+        let (out, behind) = watch(
+            Download::start(
+                Request {
+                    url: s.url(path).parse().unwrap(),
+                    headers: Default::default(),
+                    dest: Destination::Dir(dir.path().to_owned()),
+                },
+                Options {
+                    save_interval: std::time::Duration::from_millis(100),
+                    slow_disk: Some(disk.clone()),
+                    ..fast_opts()
+                },
+            ),
+            size,
+            Some(&disk),
+        )
+        .await;
+        let out = out.expect("download succeeds");
+        assert_eq!(out.size, size);
+        assert_eq!(content_len(&out.path, seed), Some(size), "content mismatch");
+        tokio::time::timeout(SETTLE, s.settled())
+            .await
+            .expect("every request ends");
+        let stats = disk.stats();
+        let (flushes, holds) = (stats.flushes, stats.holds);
+        eprintln!(
+            "{label}: {} shed, every byte in {:?}, longest quiet {:?}, flushes {flushes:?}, \
+             writes held {holds:?}",
+            behind.shed, behind.received, behind.quiet
+        );
+        assert_eq!(behind.shed, 0, "connections shed for the disk's pace");
+        assert!(
+            behind.quiet < std::time::Duration::from_millis(1200),
+            "nothing arrived for {:?} (flushes: {flushes:?}, writes held {holds:?})",
+            behind.quiet
+        );
+    }
 }
 
 /// How long a pause or a resume may take here (#1328): generous for a busy runner, where a stop
@@ -3919,4 +4420,91 @@ async fn changed_on_the_server(dated: bool) {
                 .any(|e| e.if_range.is_some() && e.status == 200)
         );
     }
+}
+
+/// #1778: what a paused download's Properties change (its headers and User-Agent, a proxy, the
+/// number of connections), as the app gives them to its resume.
+fn edited(proxy: &LabServer, connections: u32) -> (reqwest::header::HeaderMap, Options) {
+    let mut headers = reqwest::header::HeaderMap::new();
+    headers.insert("x-edited", "after-pause".parse().unwrap());
+    let opts = Options {
+        max_connections: connections,
+        user_agent: "Edited/1.0".into(),
+        proxy: mdm_engine::Proxy::Manual {
+            url: proxy.url("").trim_end_matches('/').to_owned(),
+            login: None,
+            http: true,
+            https: true,
+        },
+        ..fast_opts()
+    };
+    (headers, opts)
+}
+
+/// #1778: a paused download resumed after its settings changed goes on with them, for the same
+/// file: every request of the resume carries the new header and User-Agent, goes through the new
+/// proxy (the lab answers as one, by the address's path) on at most the new number of
+/// connections, and the file is whole.
+#[tokio::test]
+async fn a_resume_after_an_edit_goes_on_with_the_new_settings() {
+    let s = server("rate=1M").await;
+    let (dir, state) = paused(&s, "/gen/8M/edited.bin?seed=1778").await;
+    s.clear_log();
+    let proxy = server("rate=1M").await;
+    let (headers, opts) = edited(&proxy, 2);
+    let out = Download::resume(state, headers, opts)
+        .unwrap()
+        .wait()
+        .await
+        .expect("the same file goes on");
+    assert_eq!(out.path, dir.path().join("edited.bin"));
+    assert!(std::fs::read(&out.path).unwrap() == generated(1778, 8 << 20));
+    tokio::time::timeout(SETTLE, proxy.settled()).await.unwrap();
+    let log = proxy.log();
+    assert!(!log.is_empty());
+    for e in &log {
+        assert_eq!(e.user_agent.as_deref(), Some("Edited/1.0"), "{e:?}");
+        assert_eq!(
+            e.x_headers,
+            vec![("x-edited".to_owned(), "after-pause".to_owned())],
+            "{e:?}"
+        );
+        assert!(
+            e.range.is_some(),
+            "a part of the file, not all of it again: {e:?}"
+        );
+    }
+    assert!(max_concurrent(&log) <= 2, "{}", max_concurrent(&log));
+    tokio::time::timeout(SETTLE, s.settled()).await.unwrap();
+    assert!(s.log().is_empty(), "nothing asked around the new proxy");
+}
+
+/// #1778: changed settings never join two files. Resumed through a proxy that now gives another
+/// version of the file (its ETag and date changed, `etag_change_every=1`), the download stops on
+/// `FileChanged` before writing anything: what was on the disk stays as it was, for the user to
+/// keep or start over.
+#[tokio::test]
+async fn a_resume_after_an_edit_refuses_a_changed_file() {
+    let s = server("rate=1M").await;
+    let (dir, state) = paused(&s, "/gen/8M/edited.bin?seed=1779").await;
+    let part = mdm_engine::naming::part_path(&dir.path().join("edited.bin"));
+    let before = std::fs::read(&part).unwrap();
+    let proxy = server("rate=1M&etag_change_every=1").await;
+    let (headers, opts) = edited(&proxy, 4);
+    let err = Download::resume(state.clone(), headers, opts)
+        .unwrap()
+        .wait()
+        .await
+        .unwrap_err();
+    assert!(matches!(err, mdm_engine::Error::FileChanged), "{err}");
+    assert!(std::fs::read(&part).unwrap() == before, "nothing written");
+    assert!(state.exists(), "kept, as any stopped download's");
+    tokio::time::timeout(SETTLE, proxy.settled()).await.unwrap();
+    assert!(
+        proxy
+            .log()
+            .iter()
+            .all(|e| e.user_agent.as_deref() == Some("Edited/1.0")),
+        "asked with the new settings"
+    );
 }

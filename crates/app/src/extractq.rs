@@ -226,10 +226,15 @@ impl Extracts {
             .retain(|j| !j.ids.iter().any(|i| ids.contains(i)));
     }
 
-    /// Closing: the archive being extracted stops (its staging folder goes).
+    /// Closing: the archive being extracted stops (its staging folder goes). A moment is given
+    /// for that: 7-Zip or HatchZip, ended by the extraction's thread, doesn't end with MDM.
     pub fn stop(&mut self) {
         if let Some(r) = &self.running {
             r.cancel.store(true, Ordering::Relaxed);
+            let until = std::time::Instant::now() + std::time::Duration::from_secs(3);
+            while r.result.lock().unwrap().is_none() && std::time::Instant::now() < until {
+                std::thread::sleep(std::time::Duration::from_millis(20));
+            }
         }
         self.queue.clear();
     }
@@ -341,11 +346,11 @@ impl Extracts {
         if !report.skipped.is_empty() {
             note(
                 items,
-                // i18n: in a download's log, after extracting: entries of the archive not written (links, names that would leave the folder)
+                // i18n: in a download's log, after extracting: entries of the archive not written (links, names that would leave the folder, entries under a file of the archive where a folder should be)
                 crate::i18n::tn(
                     report.skipped.len() as u64,
-                    "{n} entry was left out (a link, or a name leading outside the folder)",
-                    "{n} entries were left out (links, or names leading outside the folder)",
+                    "{n} entry was left out (a link, a name leading outside the folder, or a file in its way)",
+                    "{n} entries were left out (links, names leading outside the folder, or files in their way)",
                 ),
             );
             for (entry, why) in &report.skipped {
@@ -454,8 +459,18 @@ pub fn seven_zip_for(chosen: &str) -> Option<PathBuf> {
         Some(v) => Some(PathBuf::from(v)),
         None => Some(PathBuf::from(chosen))
             .filter(|p| !chosen.is_empty() && p.is_file())
-            .or_else(mdm_extract::find_7zip),
+            .or_else(found_7zip),
     }
+}
+
+/// The 7-Zip found here: on Android the APK's own (mdm-tools), elsewhere one installed
+/// ([`mdm_extract::find_7zip`]).
+fn found_7zip() -> Option<PathBuf> {
+    #[cfg(target_os = "android")]
+    if let Some(exe) = mdm_tools::android::seven_zip() {
+        return Some(exe);
+    }
+    mdm_extract::find_7zip()
 }
 
 /// Whether `exe` answers as 7-Zip's command line (#1525: a program chosen in Options →
@@ -1059,6 +1074,76 @@ mod tests {
         job = q.queue.pop_front().unwrap();
         q.finish(job, Ok(Report::default()), None, &mut items);
         assert!(q.take_vault().is_empty());
+    }
+
+    /// What is extracted from a download is marked as it is (its address without its login), a
+    /// torrent's delivered through a debrid account (its address is the magnet link) as the
+    /// internet.
+    #[test]
+    fn extracted_files_are_marked_as_their_archive() {
+        // A ZIP holding one empty file, setup.exe, stored (an empty file's CRC is 0).
+        let name = b"setup.exe";
+        let le16 = |v: usize| (v as u16).to_le_bytes();
+        let le32 = |v: usize| (v as u32).to_le_bytes();
+        // Version 2.0, no flags, stored, 00:00 on 1980-01-01, CRC and both sizes 0.
+        let common = [&le16(20)[..], &[0; 4], &[0, 0, 0x21, 0], &[0; 12]].concat();
+        let local = [
+            &b"PK\x03\x04"[..],
+            &common,
+            &le16(name.len()),
+            &le16(0),
+            name,
+        ]
+        .concat();
+        let central = [
+            &b"PK\x01\x02"[..],
+            &le16(20),
+            &common,
+            &le16(name.len()),
+            &[0; 12],
+            &le32(0),
+            name,
+        ]
+        .concat();
+        let end = [
+            &b"PK\x05\x06"[..],
+            &[0; 4],
+            &le16(1),
+            &le16(1),
+            &le32(central.len()),
+            &le32(local.len()),
+            &le16(0),
+        ]
+        .concat();
+        let zip = [local, central, end].concat();
+        let t = tempfile::tempdir().unwrap();
+        for (k, (url, named)) in [
+            (
+                "magnet:?xt=urn:btih:0123456789abcdef0123456789abcdef01234567&dn=tools",
+                crate::webmark::INTERNET,
+            ),
+            (
+                "ftp://user:pw@files.test/tools.zip",
+                "ftp://files.test/tools.zip",
+            ),
+        ]
+        .into_iter()
+        .enumerate()
+        {
+            let dir = t.path().join(k.to_string());
+            std::fs::create_dir(&dir).unwrap();
+            let archive = dir.join("tools.zip");
+            std::fs::write(&archive, &zip).unwrap();
+            let mut i = item(1, "tools.zip", Status::Complete, None);
+            i.url = url.parse().unwrap();
+            i.dest = archive.clone();
+            let mut q = Extracts::default();
+            q.offer(&i, std::slice::from_ref(&i), &Settings::default(), true);
+            let job = q.queue.pop_front().expect("queued");
+            let report = run(&job, &AtomicBool::new(false)).unwrap();
+            assert_eq!(report.files, 1, "{url}");
+            crate::webmark::assert_marked(&report.folder.join("setup.exe"), named, None);
+        }
     }
 
     #[test]

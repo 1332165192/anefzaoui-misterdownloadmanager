@@ -575,7 +575,7 @@
           ]
         },
         "cookie_jar": {
-          "description": "From the browser: the same cookies, each with the domain, path and flags the browser\nkeeps for it, for yt-dlp's cookie file. yt-dlp may ask another host than the page's (a\nYouTube Music page is looked up on www.youtube.com), and a cookie of `.youtube.com` goes\nthere too. An older extension sends `cookies` only.",
+          "description": "From the browser: its cookies, each with the domain, path and flags the browser keeps\nfor it. For a video, yt-dlp's cookie file: yt-dlp may ask another host than the page's (a\nYouTube Music page is looked up on www.youtube.com), and a cookie of `.youtube.com` goes\nthere too. For a file (#1540), those of every host its download went through in the\nbrowser (its address, its redirects, `final_url`), partitioned (CHIPS) ones of its page\nincluded: the download's cookie jar sends each to the hosts it belongs to, never to\nanother. An older extension sends `cookies` only.",
           "items": {
             "$ref": "#/$defs/BrowserCookie"
           },
@@ -689,6 +689,13 @@
             "string",
             "null"
           ]
+        },
+        "page_images": {
+          "description": "With `links` (#1781): those of them that are pictures located on the page (shown in it,\nnot links to them), which Link grabber hides while its \"Hide images located on this web\npage\" is ticked. Each is in `links` too, so an older app, which knows nothing of this,\nlists them as links. With `links_part`: those among this part's links.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
         },
         "page_url": {
           "description": "From the browser (#607): the web page the download was started from, whole (its tab's\naddress; a link's opened in a tab of its own, the tab that opened it), where the Referer\nis often cut to the site's address by the page's referrer policy. Kept with the download:\nRefresh download address opens it.",
@@ -1009,6 +1016,13 @@
           "default": "",
           "description": "What the menu shows (\"720p mp4\"), in MDM's language.",
           "type": "string"
+        },
+        "language": {
+          "description": "The language of its sound, in MDM's words (#1961: \"Deutsch · German\", \"English,\noriginal\"), when the video's sound comes in several; none for one language, and from an\napp older than the field.",
+          "type": [
+            "string",
+            "null"
+          ]
         },
         "original": {
           "description": "The sound as the site sends it (not converted): the button's list says \"original\".",
