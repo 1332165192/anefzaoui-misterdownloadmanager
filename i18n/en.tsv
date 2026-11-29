@@ -3413,8 +3413,8 @@
 #. the trailing ... means it is still going on: keep it
 	Press keys...	Press keys...
 #. button in a dialog box; text in a dialog box
-#. title of the message when an unfinished download can't be previewed
 #. verb: Download File Info's button; for a ZIP, it lists the files inside it to pick those to download (#1775)
+#. title of the message when an unfinished download can't be previewed
 	Preview	Preview
 #. text in a dialog box
 #. tooltip of the greyed Preview button in Download File Info
@@ -7120,7 +7120,6 @@ menu	OpenGL's last start ended before its first frame	OpenGL's last start ended 
 #. menu command in the main window
 #. verb: plays a file that is still downloading (it then downloads in order)
 menu	Preview	Preview
-#. menu command in the main window
 #. menu command in the main window; menu command in a download's progress window
 #. what double-clicking a download does — noun: show its properties
 #. noun: opens the download's Properties window
