@@ -275,7 +275,7 @@
 #. why Part is greyed in Download video: the page is a playlist, whose videos are downloaded whole
 	A playlist's videos are downloaded whole	Видео из плейлиста загружаются целиком
 #. message or event log entry in the main window
-  A private torrent: the public tracker list isn't added	Приватный торрент: публичный список трекеров не добавлен
+  	A private torrent: the public tracker list isn't added	Приватный торрент: публичный список трекеров не добавлен
 #. message or event log entry in the main window
 #, machine
 	A private torrent: your own trackers aren't added	Приватный торрент: ваши трекеры не добавлены
@@ -527,7 +527,7 @@
 	Always connect the way a browser does	Всегда подключаться как браузер
 #. message or event log entry in the main window
 #. View menu: a check item; dark mode on, whatever the system's setting
-  Always dark	Тёмная тема
+ 	Always dark	Тёмная тема
 #. button in a dialog box
 #, machine
 	Always for this site	Всегда для этого сайта
@@ -898,7 +898,7 @@
 	Checked, downloads from a browser's private window are saved in the list and are still there when MDM restarts; unchecked, they are kept in memory only and are gone when MDM closes. Their cookies are never saved	Если чекбокс установлен, загрузки из приватного окна браузера сохраняются в списке после перезапуска MDM; если чекбокс снят, они хранятся только в памяти и удаляются при закрытии MDM. Файлы cookie таких загрузок не сохраняются никогда.
 #. message or event log entry in the main window
 #. event log entry after Recheck: {have} and {total} are sizes ("1.2 GB of 4 GB there")
-  Checked: {have} of {total} there	Проверено: {have} из {total} всего
+  	Checked: {have} of {total} there	Проверено: {have} из {total} всего
 #. text in softgl.rs
 #. the software renderer's window: the download is done, and its files are being checked and unpacked
 #. the trailing ... means it is still going on: keep it
@@ -2442,7 +2442,7 @@
 	Looking inside the ZIP...	Просмотр содержимого ZIP-архива...
 #. text in the Download video window
 #. the trailing ... means it is still going on: keep it
-  Looking the page up...	Получение сведений о странице...
+  	Looking the page up...	Получение сведений о странице...
 #. text in softgl.rs
 #. the software renderer's window: while MDM reads its signed list of the software renderers it may download (Mesa's llvmpipe: it draws MDM's windows where there is no graphics card)
 #. the trailing ... means it is still going on: keep it
@@ -2835,7 +2835,7 @@
 	near	близко
 #. text in the Link grabber window
 #. Link grabber, a link's status: the server wants a login (401, 403)
-  Needs a login	Требуется авторизация
+  	Needs a login	Требуется авторизация
 #. text in the Link grabber window
 #. Link grabber, a link's status: a Google Drive folder that isn't shared with everyone needs the browser's Google sign-in. The sentence is the cell's hover tip
 #, machine
@@ -2970,7 +2970,7 @@
 #. text in a dialog box
 	No folders yet	Пока нет папок
 #. text in a dialog box
-  No goes back, to choose another folder.	Нажатие «Нет» вернёт к выбору другой папки.
+  	No goes back, to choose another folder.	Нажатие «Нет» вернёт к выбору другой папки.
 #. text in softgl.rs
 #. the software renderer's window, offered once at a start where Windows' own software renderer (WARP, keep the name) draws MDM because no graphics card has a driver for it; llvmpipe (keep the name) is Mesa's software renderer; {size} = its download's size (e.g. 66.3 MB)
 #. {size} = a file size such as "4.2 MB" (keep the braces as they are)
