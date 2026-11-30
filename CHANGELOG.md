@@ -145,7 +145,11 @@ These changes come in version 0.6.0.
   downloads it paused, with **Undo**. A wait only shows a loader when it lasts (from 300 ms,
   then for at least half a second), so quick answers don't flicker. Lists follow the finger
   exactly and fling on when it lets go; the first swipe after a start used to do nothing, and
-  a quick one stopped short.
+  a quick one stopped short. One colour rule: a screen's main button is MDM's green, a
+  deletion's red, and the blue marks state and links only. On its side, the phone puts the
+  pages on a rail, on the right in a right-to-left language too, its labels whole at any font
+  size; at a large font the rows' icons grow with the text, and **Add link** folds to its icon
+  while the list is scrolled.
 - **Android: Settings as a phone's settings.** A list of categories with what each is set to,
   each opening a page of rows: a switch for each on/off setting, a dialog for a number or a
   choice, Android's own folder picker for each category's folder; **Torrents** has its sharing
