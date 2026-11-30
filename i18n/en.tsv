@@ -1798,7 +1798,7 @@
 #. text in helpers.rs
 #. Helpers: a newer version of a helper is being downloaded; {percent} = how far, a number
 	Downloading the update... {percent}%	Downloading the update... {percent}%
-#. message or event log entry in the main window; text in phonebrowser.rs
+#. message or event log entry in the main window; text in phonebrowser.rs; text in phonesystem.rs
 #. the phone's browser: a snackbar once a download was handed to MDM; {name} = the file name
 #. {name} = a file name (keep the braces as they are)
 	Downloading {name}	Downloading {name}
@@ -6140,7 +6140,7 @@
 #. text in countries.rs
 #. a country's name (where a download's server is)
 	Trinidad and Tobago	Trinidad and Tobago
-#. text in a dialog box; text in phonebrowser.rs
+#. text in a dialog box; text in phonebrowser.rs; text in videophone.rs
 #. the phone's Add a link sheet: looks at the address again after it failed
 #. the phone's browser: a button, try loading the page again
 	Try again	Try again
@@ -7038,7 +7038,7 @@
 #. in Archive password: {name} is the archive's file name
 #. {name} = a file name (keep the braces as they are)
 	{name} is protected by a password:	{name} is protected by a password:
-#. message or event log entry in the main window
+#. message or event log entry in the main window; text in phonesystem.rs
 #. the phone's message after a video was added for later; {name} = its file name
 #. {name} = a file name (keep the braces as they are)
 	{name} is waiting in the queue	{name} is waiting in the queue
@@ -7113,6 +7113,9 @@
 	{percent} at {service}	{percent} at {service}
 #. text in errors.rs
 	{problem} ({cause})	{problem} ({cause})
+#. text in the Download video window
+#. the phone's Download video page: a helper's download failed; {problem} = why, in plain words
+	{problem}. Check the phone's connection, then try again.	{problem}. Check the phone's connection, then try again.
 #. text in errors.rs
 #. why a helper couldn't be downloaded ({problem}), then what to do about it ({advice}, whole sentences)
 	{problem}. {advice}	{problem}. {advice}

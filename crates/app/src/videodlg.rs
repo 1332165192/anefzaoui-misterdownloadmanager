@@ -119,6 +119,8 @@ pub struct VideoDialog {
     install: Option<(Tool, Slot<mdm_tools::Installed>)>,
     /// How far the helper installing has come (its bytes and its size), shown on the phone.
     install_progress: Arc<mdm_tools::update::Progress>,
+    /// The helper whose install failed last: the phone's page offers Try again for it.
+    install_failed: Option<Tool>,
     /// The helpers found (read again when an install ends, not every frame: it reads files).
     tools: Option<Tools>,
     /// The address the choices were looked up for (an edited one needs Look up again).
@@ -285,6 +287,7 @@ impl VideoDialog {
             confirmed: None,
             install: None,
             install_progress: Default::default(),
+            install_failed: None,
             tools: None,
             looked_up: String::new(),
             video: None,
@@ -694,6 +697,8 @@ impl VideoDialog {
             self.tools = None;
             match res {
                 Err(e) => {
+                    tracing::info!("{} install failed: {e}", tool.name());
+                    self.install_failed = Some(tool);
                     self.error = Some(crate::i18n::fmt(
                         // i18n: an error: {what} = a helper program (yt-dlp, ffmpeg), {error} = why
                         crate::i18n::t("{what} could not be installed: {error}"),
@@ -940,11 +945,24 @@ impl VideoDialog {
                 Tool::JsRuntime => mdm_tools::jsruntime::install_latest(&dir, &net, p).await,
             };
             let name = tool.name();
-            // What failed and what to do (#816): wrapped in the empty list below.
-            *out.lock().unwrap() = Some(res.map_err(|e| crate::errors::tools_and_advice(&e, name)));
+            // What failed and what to do (#816): wrapped in the empty list below. A phone has
+            // no Options or Helpers window: what failed, and to try again (its button).
+            let phone = crate::app::phone::active(&ctx);
+            *out.lock().unwrap() = Some(res.map_err(|e| {
+                if phone {
+                    crate::i18n::fmt(
+                        // i18n: the phone's Download video page: a helper's download failed; {problem} = why, in plain words
+                        crate::i18n::t("{problem}. Check the phone's connection, then try again."),
+                        &[("problem", &crate::errors::tools(&e))],
+                    )
+                } else {
+                    crate::errors::tools_and_advice(&e, name)
+                }
+            }));
             ctx.request_repaint();
         });
         self.install = Some((tool, slot));
+        self.install_failed = None;
         self.error = None;
     }
 

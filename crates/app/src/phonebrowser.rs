@@ -280,6 +280,11 @@ pub fn download(json: &str) -> Result<(), String> {
     if let Some(why) = refused(&caught.url).or_else(|| caught.page.as_deref().and_then(refused)) {
         return Err(why);
     }
+    // Asked in MDM's sheet: once it is answered (Start, Later, Cancel, a duplicate's question),
+    // the app goes back to the page, as from Download video (phonesystem.rs).
+    if caught.ask {
+        FROM_BROWSER.store(true, std::sync::atomic::Ordering::Relaxed);
+    }
     crate::android::hand_command(caught.command());
     Ok(())
 }

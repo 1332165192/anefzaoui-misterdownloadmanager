@@ -288,9 +288,19 @@ class BrowserTab(val private: Boolean, var url: String, var title: String = "") 
         fun hidden(classes: String, ids: String, exceptions: String): String =
             if (Browser.blocking(Browser.host(tab.page))) BrowserNative.nativeHidden(classes, ids, exceptions) else ""
 
+        /**
+         * The page has a player; `sources` its videos' own addresses (space-parted: a `<video>`'s
+         * src, its `<source>`s), which Video found offers as files. A video file the page
+         * didn't fetch yet (no preload), or took from the cache, is never caught as a request.
+         */
         @JavascriptInterface
-        fun player() {
-            if (!tab.player) {
+        fun player(sources: String) {
+            var added = false
+            for (a in sources.split(' ')) {
+                val u = a.trim()
+                if ((u.startsWith("http://") || u.startsWith("https://")) && tab.media.add(u)) added = true
+            }
+            if (!tab.player || added) {
                 tab.player = true
                 tab.web?.post { tab.screen?.tabChanged(tab) }
             }
@@ -488,7 +498,13 @@ class BrowserTab(val private: Boolean, var url: String, var title: String = "") 
         /** Whether the page plays a video (a player MDM's video window can look up). */
         val PLAYER_JS = """
             (function(){ if (!window.MdmShield) return;
-              function look() { if (document.querySelector('video')) MdmShield.player(); }
+              function look() {
+                var vs = document.querySelectorAll('video'); if (!vs.length) return;
+                var a = [];
+                vs.forEach(function(v){ a.push(v.currentSrc || '', v.src || '');
+                  v.querySelectorAll('source').forEach(function(x){ a.push(x.src || ''); }); });
+                MdmShield.player(a.join(' '));
+              }
               look(); setTimeout(look, 2000); })();
         """.trimIndent()
     }

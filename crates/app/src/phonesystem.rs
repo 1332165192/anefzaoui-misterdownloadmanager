@@ -314,17 +314,52 @@ impl App {
             }
             use std::sync::atomic::Ordering;
             let seen_key = egui::Id::unique("phone-video-from-browser-seen");
+            let newest_key = seen_key.with("newest");
             if crate::phonebrowser::FROM_BROWSER.load(Ordering::Relaxed) {
                 let now = ctx.input(|i| i.time);
                 let seen: Option<f64> = ctx.data(|d| d.get_temp(seen_key));
-                match (self.video_dlg.is_some(), seen) {
+                // What the browser handed over is still open: Download video, Download File
+                // Info's sheet, or a question after it (a duplicate's, a folder's...).
+                let open =
+                    self.video_dlg.is_some() || !self.file_infos.is_empty() || self.phone_modal();
+                match (open, seen) {
                     (true, _) => {
+                        if seen.is_none() {
+                            // The newest download before it: what it adds comes after.
+                            let newest = self.items.iter().map(|i| i.id).max().unwrap_or(0);
+                            ctx.data_mut(|d| d.insert_temp(newest_key, newest));
+                        }
                         ctx.data_mut(|d| d.insert_temp(seen_key, now));
                     }
                     (false, Some(_)) => {
-                        // Download video closed (started, cancelled, Back): to the page again.
+                        // Answered (started, later, cancelled, Back): to the page again, which
+                        // says what was added ("Downloading Talk.mp4"), nothing after Cancel.
                         crate::phonebrowser::FROM_BROWSER.store(false, Ordering::Relaxed);
-                        ctx.data_mut(|d| d.remove::<f64>(seen_key));
+                        let before: u64 = ctx.data(|d| d.get_temp(newest_key)).unwrap_or(u64::MAX);
+                        ctx.data_mut(|d| {
+                            d.remove::<f64>(seen_key);
+                            d.remove::<u64>(newest_key);
+                        });
+                        if let Some(it) = self
+                            .items
+                            .iter()
+                            .filter(|i| i.id > before)
+                            .max_by_key(|i| i.id)
+                            && let Ok(mut n) = crate::phonebrowser::NOTICE.lock()
+                        {
+                            let name = crate::i18n::isolate(&it.file_name);
+                            *n = Some(if it.live.is_some() {
+                                crate::i18n::fmt(
+                                    crate::i18n::t("Downloading {name}"),
+                                    &[("name", &name)],
+                                )
+                            } else {
+                                crate::i18n::fmt(
+                                    crate::i18n::t("{name} is waiting in the queue"),
+                                    &[("name", &name)],
+                                )
+                            });
+                        }
                         phone::open_browser(None);
                     }
                     (false, None) => {

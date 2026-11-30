@@ -385,6 +385,22 @@ impl VideoDialog {
         }
         if let Some(e) = self.error.clone() {
             kit::paragraph(ui, &e, Type::BodyMedium.font(), t.error, 8.0, 4.0);
+            // A helper's install that failed: Try again, here.
+            if let Some(tool) = self.install_failed
+                && kit::wide_button(
+                    ui,
+                    id.with("install-again"),
+                    crate::i18n::t("Try again"),
+                    kit::Style::Tonal,
+                    true,
+                    false,
+                )
+                .clicked()
+                && let Some(dir) = dir.clone()
+            {
+                self.install(tool, dir, rt, ui.ctx());
+                return;
+            }
             #[cfg(target_os = "android")]
             self.phone_sign_in(ui, id);
             return;
