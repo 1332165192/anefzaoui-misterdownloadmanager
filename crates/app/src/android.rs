@@ -401,6 +401,21 @@ pub fn open_with_system(kind: &str, target: &str) -> Result<(), String> {
     host()
         .ok_or_else(|| "no Android host".to_owned())?
         .open(kind, target)
+        // Java's reasons for the person, in the interface's language (they were shown in
+        // English inside a German sentence).
+        .map_err(|e| match e.as_str() {
+            // i18n: why a file couldn't be opened on the phone: no app installed handles its type
+            "no app on this phone opens it" => crate::i18n::t("no app on this phone opens it").to_owned(),
+            // i18n: why a web page couldn't be opened on the phone: the address isn't a web page
+            "not a web page" => crate::i18n::t("not a web page").to_owned(),
+            _ => e,
+        })
+}
+
+/// The package's versionCode (Play's build number), as About shows it beside the version.
+pub fn version_code() -> Option<&'static str> {
+    static CODE: OnceLock<Option<String>> = OnceLock::new();
+    CODE.get_or_init(|| query("versionCode", None)).as_deref()
 }
 
 /// Back on the main screen: the app goes to the background ([`Host::to_back`]).

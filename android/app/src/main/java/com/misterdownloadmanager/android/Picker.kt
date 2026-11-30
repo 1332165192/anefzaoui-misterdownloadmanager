@@ -63,6 +63,7 @@ object Picker {
             // In 24 hours, as the queue's rows show times.
             val d = android.app.TimePickerDialog(
                 activity,
+                R.style.Theme_Mdm_TimePicker,
                 { _, hour, minute -> queue.offer("%02d:%02d".format(hour, minute)) },
                 h, m, true,
             )

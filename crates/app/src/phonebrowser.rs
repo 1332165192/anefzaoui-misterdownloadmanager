@@ -489,6 +489,8 @@ pub fn texts_json() -> String {
         "Private tabs closed",
         // i18n: the phone's browser: the shield's count under it, "3 blocked"
         "{n} blocked",
+        // i18n: the phone's browser's shield sheet: no count yet, the block lists aren't there
+        "Lists not downloaded yet",
         // i18n: the phone's browser: the shield before the block lists are there
         "Ad blocking starts soon",
         // i18n: the phone's browser: the address bar's hint        "Search or type an address",

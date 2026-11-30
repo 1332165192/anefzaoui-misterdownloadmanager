@@ -803,7 +803,8 @@ class BrowserActivity : AppCompatActivity(), TabScreen {
         }
         bar.addView(k.iconButton(Glyph.Kind.BACK, tr("Back")) { closeOverlay() })
         bar.addView(k.label(title, 22f).apply { setSingleLine() }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { marginStart = k.dp(8) })
-        actions.forEach { bar.addView(it) }
+        // Each action apart from the next and from the screen's edge.
+        actions.forEach { bar.addView(it, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { marginEnd = k.dp(8) }) }
         addView(bar, k.matchWrap())
         addView(ScrollView(context).apply { isFillViewport = true; addView(body) }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
     }
@@ -841,7 +842,8 @@ class BrowserActivity : AppCompatActivity(), TabScreen {
         segment.addView(seg(tr("Tabs"), !private, Glyph.Kind.TABS, false))
         segment.addView(seg(tr("Private"), private, Glyph.Kind.PRIVATE, true), LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { marginStart = k.dp(8) })
         val actions = listOf<View>(
-            k.iconButton(if (grid) Glyph.Kind.LIST else Glyph.Kind.GRID, if (grid) tr("List") else tr("Grid")) {
+            // Said in words, as Close all is (an icon alone read as a menu).
+            pillButton(if (grid) tr("List") else tr("Grid"), k.grid, k.text) {
                 Browser.tabLayoutGrid = !grid
                 closeOverlay(); tabSwitcher(private)
             },
@@ -892,15 +894,33 @@ class BrowserActivity : AppCompatActivity(), TabScreen {
         head.addView(k.label(t.title.ifBlank { Browser.host(t.url) ?: tr("New tab") }, 13f).apply { setSingleLine(); ellipsize = android.text.TextUtils.TruncateAt.END }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         head.addView(k.iconButton(Glyph.Kind.CLOSE, tr("Close tab")) { closeTab(t); closeOverlay(); tabSwitcher(t.private) })
         addView(head, k.matchWrap())
-        // The page as it was last seen; a quiet placeholder of the same size until there is one.
-        val thumb = ImageView(context).apply {
-            scaleType = ImageView.ScaleType.CENTER_CROP
-            val b = if (t === BrowserTabs.current) snapshot(t) else t.thumb
-            if (b != null) setImageBitmap(b) else setImageDrawable(ColorDrawable(k.grid))
-            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+        // The page as it was last seen; until there is a picture of it, its site's globe and
+        // name (never an empty box).
+        val b = if (t === BrowserTabs.current) snapshot(t) else t.thumb
+        val host = Browser.host(t.url)
+        if (b != null) {
+            addView(ImageView(context).apply {
+                scaleType = ImageView.ScaleType.CENTER_CROP
+                setImageBitmap(b)
+                importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+            }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, k.dp(140)))
+        } else {
+            addView(LinearLayout(context).apply {
+                orientation = LinearLayout.VERTICAL
+                gravity = Gravity.CENTER
+                setBackgroundColor(k.grid)
+                importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+                addView(ImageView(context).apply { setImageDrawable(Glyph(if (t.private) Glyph.Kind.PRIVATE else Glyph.Kind.GLOBE, k.muted, k.dp(40))) })
+                addView(k.label(host ?: tr("New tab"), 13f, k.muted).apply { gravity = Gravity.CENTER; setSingleLine(); ellipsize = android.text.TextUtils.TruncateAt.END; setPadding(k.dp(8), k.dp(8), k.dp(8), 0); textDirection = View.TEXT_DIRECTION_LTR })
+            }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, k.dp(140)))
         }
-        addView(thumb, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, k.dp(160)))
-        contentDescription = t.title
+        // Its address under it.
+        addView(k.label(t.url.removePrefix("https://").removePrefix("http://").ifBlank { tr("New tab") }, 12f, k.muted).apply {
+            setSingleLine(); ellipsize = android.text.TextUtils.TruncateAt.END
+            setPaddingRelative(k.dp(10), k.dp(6), k.dp(10), k.dp(8))
+            textDirection = View.TEXT_DIRECTION_LTR
+        }, k.matchWrap())
+        contentDescription = t.title.ifBlank { host ?: "" }
     }
 
     private fun tabRow(t: BrowserTab): View = k.row(
@@ -1080,7 +1100,7 @@ class BrowserActivity : AppCompatActivity(), TabScreen {
             if (web) {
                 sheetRow(s, Glyph.Kind.SHARE, tr("Share")) { share(url, t?.title) }
                 sheetRow(s, Glyph.Kind.FIND, tr("Find in page")) { openFind() }
-                val sw = Switch(this).apply { isChecked = t?.desktop == true; isClickable = false }
+                val sw = Switch(this).apply { isChecked = t?.desktop == true; isClickable = false; tintedLikeTheApp(this) }
                 sheetRow(s, Glyph.Kind.DESKTOP, tr("Desktop site"), sw) { t?.let { it.useDesktop(!it.desktop) } }
                 sheetRow(s, Glyph.Kind.EXTERNAL, tr("Open in another app")) { openElsewhere(url) }
                 sheetRow(s, Glyph.Kind.COPY, tr("Copy address")) { copy(url) }
@@ -1096,6 +1116,13 @@ class BrowserActivity : AppCompatActivity(), TabScreen {
         }
     }
 
+    /** A switch in the app's colours (phonekit's): its accent when on, the outline's grey when off. */
+    private fun tintedLikeTheApp(sw: Switch) {
+        val states = arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf())
+        sw.thumbTintList = ColorStateList(states, intArrayOf(k.onAccent, k.handle))
+        sw.trackTintList = ColorStateList(states, intArrayOf(k.accent, k.grid))
+    }
+
     private fun shieldSheet() {
         val t = BrowserTabs.current ?: return
         val host = Browser.host(t.url) ?: return
@@ -1106,19 +1133,22 @@ class BrowserActivity : AppCompatActivity(), TabScreen {
                 !Browser.Lists.ready -> {
                     // Blocking waits for its lists: said plainly, with Update now.
                     val why = if (Browser.Lists.updating) tr("Updating…") else if (Browser.Lists.failed) tr("The block lists couldn't be downloaded. They are tried again later.") else null
-                    s.addView(k.label(tr("Ad blocking starts once its lists have downloaded.") + (why?.let { " $it" } ?: ""), 14f, k.warn).apply { setPaddingRelative(k.dp(24), 0, k.dp(24), k.dp(8)) })
+                    // Red only for a failure; updating is news, in the secondary colour.
+                    s.addView(k.label(tr("Ad blocking starts once its lists have downloaded.") + (why?.let { " $it" } ?: ""), 14f, if (Browser.Lists.failed && !Browser.Lists.updating) k.warn else k.muted).apply { setPaddingRelative(k.dp(24), 0, k.dp(24), k.dp(8)) })
                     if (!Browser.Lists.updating) sheetRow(s, Glyph.Kind.RELOAD, tr("Update now")) { Browser.Lists.update(force = true) }
                 }
             }
             val up = Browser.shieldUp(host)
-            val sw = Switch(this).apply { isChecked = up && Browser.adBlock; isClickable = false; isEnabled = Browser.adBlock }
+            val sw = Switch(this).apply { isChecked = up && Browser.adBlock; isClickable = false; isEnabled = Browser.adBlock; tintedLikeTheApp(this) }
             s.addView(k.row(if (up) Glyph.Kind.SHIELD else Glyph.Kind.SHIELD_OFF, tr("Block ads and trackers on this site"), null, sw) {
                 if (!Browser.adBlock) { (s.tag as? Dialog)?.dismiss(); settingsPage(); return@row }
                 Browser.setShield(host, !up)
                 (s.tag as? Dialog)?.dismiss()
                 t.web?.reload()
             }, k.matchWrap())
-            s.addView(k.label(tr("Ads and trackers blocked: {ads}", "ads" to t.blocked.get()), 16f).apply { setPaddingRelative(k.dp(24), k.dp(8), k.dp(24), 0) })
+            // No count before the lists are there: it would read as nothing to block.
+            val blockedLine = if (Browser.adBlock && !Browser.Lists.ready) tr("Lists not downloaded yet") else tr("Ads and trackers blocked: {ads}", "ads" to t.blocked.get())
+            s.addView(k.label(blockedLine, 16f).apply { setPaddingRelative(k.dp(24), k.dp(8), k.dp(24), 0) })
             s.addView(k.label(tr("Requests on this page: {n}", "n" to t.requests.get()), 14f, k.muted).apply { setPaddingRelative(k.dp(24), k.dp(4), k.dp(24), 0) })
         }
     }

@@ -1620,12 +1620,17 @@ impl App {
             w - 2.0 * kit::dp::MARGIN - 64.0,
             0,
         );
+        // On Android, the package's own build number with the commit, as the store lists it.
+        #[cfg(target_os = "android")]
+        let build = match crate::android::version_code() {
+            Some(code) => format!("{code}, {}", crate::help::COMMIT),
+            None => crate::help::COMMIT.to_owned(),
+        };
+        #[cfg(not(target_os = "android"))]
+        let build = crate::help::COMMIT.to_owned();
         let version = crate::i18n::fmt(
             crate::i18n::t("Version {version} ({commit})"),
-            &[
-                ("version", crate::help::shown_version()),
-                ("commit", crate::help::COMMIT),
-            ],
+            &[("version", crate::help::shown_version()), ("commit", &build)],
         );
         let ver = kit::layout(
             ui,
@@ -1705,13 +1710,13 @@ impl App {
             self.run(Cmd::CheckUpdates, None, &ui.ctx().clone());
         }
         // Help: its own page (quick answers, then the guide in MDM's browser).
-        let r = Row::new(crate::i18n::t("Help contents")).icon(Ico::Info);
+        let r = Row::new(crate::i18n::t("Help")).icon(Ico::Info);
         if kit::row(ui, id("help"), &r).clicked() {
             self.run(Cmd::HelpPage("README.md"), None, &ui.ctx().clone());
         }
         // Tell a friend: Android's share sheet with the message.
         let friend = crate::i18n::t("Tell a &friend").replace('&', "");
-        let r = Row::new(&friend).icon(Ico::Link);
+        let r = Row::new(&friend).icon(Ico::Share);
         if kit::row(ui, id("friend"), &r).clicked() {
             self.run(Cmd::TellFriend, None, &ui.ctx().clone());
         }

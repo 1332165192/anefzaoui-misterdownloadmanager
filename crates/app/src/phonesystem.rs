@@ -532,7 +532,13 @@ impl App {
                     help,
                     kit::Type::BodyMedium.font(),
                     t.on_surface_variant,
-                    w - 2.0 * kit::dp::MARGIN - 8.0,
+                    // In landscape the page is short: the line ends before New queue's column,
+                    // which would cover its end (the button floats over the list's bottom end).
+                    if page.width() > page.height() {
+                        (w - 2.0 * kit::dp::MARGIN - 8.0 - 200.0).max(160.0)
+                    } else {
+                        w - 2.0 * kit::dp::MARGIN - 8.0
+                    },
                     0,
                 );
                 let (r, _) =
@@ -1384,7 +1390,8 @@ impl App {
             b,
             egui::Id::unique("phone-welcome-go"),
             crate::i18n::t("Get started"),
-            kit::Style::Go,
+            // The app's one accent, as the empty list's button (minor 28).
+            kit::Style::Filled,
             true,
             false,
         )
@@ -1438,7 +1445,8 @@ impl App {
             // i18n: the phone's Help page: the section of the user guide's pages
             kit::section_header(ui, crate::i18n::t("User guide"));
             for (k, (title, doc)) in [
-                (crate::i18n::t("H&elp contents"), "README.md"),
+                // i18n: the phone's Help page: the user guide's contents (its first page)
+                (crate::i18n::t("The whole guide"), "README.md"),
                 (crate::i18n::t("&Tutorials"), "README.md#tutorials"),
                 (
                     crate::i18n::t("&Scheduler and queues"),
@@ -1544,8 +1552,10 @@ impl App {
                         Trailing::None,
                     ),
                 };
+                // The version once: the latest's line names it already (recheck minor 13).
+                let latest = matches!(p.result, Some(Ok(crate::help::Found::Latest)));
                 let r = Row::new(&line)
-                    .summary(&have)
+                    .summary(if latest { "" } else { &have })
                     .icon(Ico::Download)
                     .trailing(trailing);
                 let _ = kit::row(ui, egui::Id::unique("phone-updates-line"), &r);

@@ -2432,9 +2432,6 @@
 #. text in countries.rs
 #. a country's name (where a download's server is)
 	Guyana	Guyana
-#. text in phonesystem.rs
-#. & marks the keyboard shortcut letter: keep one & before a letter of the translation
-	H&elp contents	H&elp contents
 #. text in countries.rs
 #. a country's name (where a download's server is)
 	Haiti	Haiti
@@ -2457,11 +2454,9 @@
 #. text in countries.rs
 #. a country's name (where a download's server is)
 	Heard Island and McDonald Islands	Heard Island and McDonald Islands
-#. button in the Options window; text in phonesystem.rs
+#. button in the Options window; text in phoneoptions.rs; text in phonesystem.rs
 #. noun: button that opens the help
 	Help	Help
-#. text in phoneoptions.rs
-	Help contents	Help contents
 #. text in galleryphone.rs; window title in helpers.rs; text in helpersphone.rs; text in videophone.rs
 #. window title: where MDM takes its helper programs (yt-dlp, ffmpeg, gallery-dl) from
 #. the phone's Download video page: the row that opens where MDM takes yt-dlp and ffmpeg from
@@ -2965,6 +2960,9 @@
 #. in Download video, while a playlist is listed: {n} videos listed so far, {total} in all
 #. {n} = a number (keep the braces as they are)
 	Listing the videos: {n} of {total}	Listing the videos: {n} of {total}
+#. text in phonebrowser.rs
+#. the phone's browser's shield sheet: no count yet, the block lists aren't there
+	Lists not downloaded yet	Lists not downloaded yet
 #. message or event log entry in the main window
 #. the kind of file the Import dialog lists (text files with addresses)
 	Lists of addresses	Lists of addresses
@@ -3529,6 +3527,9 @@
 #. text in the Options window
 #. Options → Proxy / Socks: Test got no answer in time
 	No answer within 20 seconds.	No answer within 20 seconds.
+#. text in android.rs
+#. why a file couldn't be opened on the phone: no app installed handles its type
+	no app on this phone opens it	no app on this phone opens it
 #. text in rssdlg.rs
 #. RSS feeds window: the title in the empty list of articles of a feed that has none
 	No articles	No articles
@@ -3708,6 +3709,9 @@
 #. text in the Add torrent window
 #. Add trackers: a line that isn't a tracker's address (http, https or udp)
 	Not a tracker address: {line}	Not a tracker address: {line}
+#. text in android.rs
+#. why a web page couldn't be opened on the phone: the address isn't a web page
+	not a web page	not a web page
 #. text in playlistphone.rs
 #. the phone's Download video page, a playlist's video that can't be downloaded (private, deleted)
 	Not available	Not available
@@ -5792,6 +5796,9 @@
 	The User-Agent has a character a header can't hold	The User-Agent has a character a header can't hold
 #. text in a download's Properties window
 	The web page from which this file was obtained:	The web page from which this file was obtained:
+#. text in phonesystem.rs
+#. the phone's Help page: the user guide's contents (its first page)
+	The whole guide	The whole guide
 #. text in errors.rs
 #. why a file can't be taken out of a ZIP on its server (#1775): the ZIP was replaced on the server after its files were listed; Zip preview is the window that lists them
 	the ZIP changed on the server since its files were listed: open its Zip preview again	the ZIP changed on the server since its files were listed: open its Zip preview again
