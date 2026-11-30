@@ -280,6 +280,18 @@ fn cat_dir_text(app: &App, c: Category) -> String {
 }
 
 /// "Port:" and the like: a label without its colon, as a row's title.
+/// The settings page acting on a tap now (`phone_settings_page`), for what it opens.
+fn drawing_key() -> egui::Id {
+    egui::Id::unique("phone-settings-drawing")
+}
+
+/// Whether settings page `section` is acting on a tap now (what it opens goes over it).
+pub(crate) fn acting(ctx: &egui::Context, section: Section) -> bool {
+    ctx.data(|d| d.get_temp::<Option<Section>>(drawing_key()))
+        .flatten()
+        == Some(section)
+}
+
 fn no_colon(s: &str) -> &str {
     s.trim_end_matches([':', '：', ' '])
 }
@@ -492,7 +504,12 @@ impl App {
             busy: false,
         };
         let back = kit::app_bar(ui, bar, egui::Id::unique("phone-settings-page-bar"), &spec).nav;
+        // The page acting on its tap is off the stack while it is drawn: what it opens can tell
+        // it is under it (Torrent settings, under Torrents).
+        ui.ctx()
+            .data_mut(|d| d.insert_temp(drawing_key(), Some(p.section)));
         self.settings_tap(tap, p, ui.ctx());
+        ui.ctx().data_mut(|d| d.insert_temp(drawing_key(), None::<Section>));
         self.settings_dialog(p, ui.ctx());
         self.more_dialogs(p, ui.ctx());
         back || added

@@ -10346,11 +10346,7 @@ impl App {
             // Torrent settings row opens the rest (phonesettings.rs, torrentdlg.rs).
             Cmd::TorrentSettings
                 if phone::active(ctx)
-                    && !matches!(
-                        self.phone_pages.last(),
-                        Some(phone::PhonePage::Settings(p))
-                            if p.section == phonesettings::Section::Torrents
-                    ) =>
+                    && !phonesettings::acting(ctx, phonesettings::Section::Torrents) =>
             {
                 self.phone_pages.push(phone::PhonePage::Settings(
                     phonesettings::SettingsPage::new(phonesettings::Section::Torrents),
