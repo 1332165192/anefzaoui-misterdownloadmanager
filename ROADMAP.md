@@ -1992,8 +1992,10 @@ Everything below ships together, in version 0.6.0, the next release.
 - ✅ The Download video button lists the video's qualities, with their sizes, in a menu on the page,
   video and audio in their own tabs: the one picked downloads at once with only its progress window,
   MDM's main window staying where it is; "Open in Mister Download Manager…" keeps the Download video
-  window. A stream the page plays (HLS) is listed at once, the same video asked again within 10
-  minutes opens at once, and the pick starts without looking the video up a second time
+  window. A stream the page plays (HLS or a safely parsed static DASH VOD) is listed at once,
+  including same-scheme HLS variants on another CDN; opening Download video reuses a recent lookup
+  only for a matching browser request context, and direct `.m3u8` or `.mpd` links skip the page
+  scrape. The pick starts without looking the video up a second time
   ([#449](https://github.com/anefzaoui/misterdownloadmanager/pull/449))
 - ✅ Picking a video quality already in the list (the menu over a video, the Download video window)
   follows Options' duplicate setting instead of downloading it again
