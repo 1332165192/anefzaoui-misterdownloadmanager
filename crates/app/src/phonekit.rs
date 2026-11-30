@@ -3472,14 +3472,7 @@ pub fn ask_sheet(
                 if text.is_empty() {
                     continue;
                 }
-                let g = layout(
-                    ui,
-                    text,
-                    Type::BodyMedium.font(),
-                    *color,
-                    w - 2.0 * 24.0,
-                    0,
-                );
+                let g = layout(ui, text, Type::BodyMedium.font(), *color, w - 2.0 * 24.0, 0);
                 let (r, _) = ui.allocate_exact_size(vec2(w, g.size().y + 8.0), Sense::hover());
                 draw_from_start(ui, g, start_x(r, 24.0), r.min.y);
             }
@@ -3505,9 +3498,20 @@ pub fn ask_sheet(
             let mut hit = None;
             for (k, (label, style, enabled)) in buttons.iter().enumerate() {
                 // From the reading's start: the main action (the last) at its end.
-                let x = start_x(foot, dp::MARGIN) + if rtl() { -1.0 } else { 1.0 } * k as f32 * (bw + gap);
+                let x = start_x(foot, dp::MARGIN)
+                    + if rtl() { -1.0 } else { 1.0 } * k as f32 * (bw + gap);
                 let b = from_start(x, foot.min.y + 16.0, bw, dp::TOUCH);
-                if button(ui, b, id.with(("ask-button", k)), label, *style, *enabled, false).clicked() {
+                if button(
+                    ui,
+                    b,
+                    id.with(("ask-button", k)),
+                    label,
+                    *style,
+                    *enabled,
+                    false,
+                )
+                .clicked()
+                {
                     hit = Some(k);
                 }
             }
