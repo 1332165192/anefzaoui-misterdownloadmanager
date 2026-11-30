@@ -325,6 +325,9 @@
 #. {name} = a file name (keep the braces as they are)
 	A file of this torrent can't be saved safely: {name}	A file of this torrent can't be saved safely: {name}
 #. text in a dialog box
+#. the phone's "file already exists" sheet, under the file's path
+	A file with this name is already in this folder.	A file with this name is already in this folder.
+#. text in a dialog box
 #. the question about a name typed in Save As, above the file's path; the choices are the duplicate question's (numbered name, overwrite)
 	A file with this name is already there:	A file with this name is already there:
 #. message or event log entry in the main window
@@ -666,6 +669,9 @@
 #. text in the Link grabber window
 #. Link grabber: the package of links the download list has already
 	Already in the list	Already in the list
+#. text in a dialog box
+#. the phone's duplicate-link sheet's title: an address added is in the list already
+	Already in your list	Already in your list
 #. text in crashui.rs
 #. crash report window: the same problem has an issue on GitHub already; {number} and {title} are the issue's
 	Already reported as issue #{number}: {title}	Already reported as issue #{number}: {title}
@@ -1369,6 +1375,8 @@
 #. text in phonebrowser.rs
 #. the phone's browser: a link's long-press sheet: copy its address
 	Copy link	Copy link
+#. text in phonedl.rs
+	Copy magnet link	Copy magnet link
 #. button in crashui.rs
 #. crash report window button: copy the report's text
 	Copy report	Copy report
@@ -1625,6 +1633,9 @@
 #. window title in gallerydlg.rs; text in galleryphone.rs
 #. window title: download an image gallery's files (gallery-dl)
 	Download a gallery	Download a gallery
+#. text in phonedl.rs
+#. the phone's selection menu: download the file again from the start
+	Download again	Download again
 #. text in phoneoptions.rs
 	Download at most	Download at most
 #. window title in a dialog box; text in a dialog box; text in the Options window
@@ -1652,6 +1663,12 @@
 #. text in the Link grabber window
 #. Link grabber, a link's status: the remedy from the failure's sentence, for a file whose checksum didn't match. The sentence is the cell's hover tip
 	Download it again	Download it again
+#. text in a dialog box
+#. the phone's duplicate-link sheet: add it again over the file already there
+	Download it again over the file	Download it again over the file
+#. text in a dialog box
+#. the phone's duplicate-link sheet: add it again, its file named "name (1).ext"
+	Download it again with a new name	Download it again with a new name
 #. button in a dialog box
 	Download Later	Download Later
 #. text in a dialog box; window title in a dialog box
@@ -1974,7 +1991,7 @@
 	Extend the availability of Manifest 2 Chrome extensions	Extend the availability of Manifest 2 Chrome extensions
 #. text in categories.rs
 	Extensions separated by spaces, for example MP4 MKV R0*	Extensions separated by spaces, for example MP4 MKV R0*
-#. button in extracting archives (a download's log, the Archive password window); text in extracting archives (a download's log, the Archive password window)
+#. button in extracting archives (a download's log, the Archive password window); text in extracting archives (a download's log, the Archive password window); text in phonedl.rs
 #. button: extract the archive with the password typed
 	Extract	Extract
 #. checkbox in the Options window; text in phoneoptions.rs
@@ -3303,6 +3320,9 @@
 #. text in a dialog box
 #. choice in Delete category: what happens to the category's downloads
 	Move its downloads to General	Move its downloads to General
+#. text in phonedl.rs
+#. the phone's selection menu: move the file or change its name
+	Move or rename	Move or rename
 #. what a keyboard shortcut does in the Help menu's windows (About, updates, shortcuts, Tell a friend)
 	Move or rename the selected download	Move or rename the selected download
 #. text in a download's Properties window
@@ -3870,7 +3890,7 @@
 #. text in phonedl.rs
 #. the phone's ⋮ menu
 	Open a torrent file	Open a torrent file
-#. button in crashui.rs; button in a dialog box; text in a dialog box; text in a download's progress window; button in torrentfiles.rs; text in torrentfiles.rs
+#. button in crashui.rs; button in a dialog box; text in a dialog box; text in phonedl.rs; text in a download's progress window; button in torrentfiles.rs; text in torrentfiles.rs
 #. crash report window button: show the report's file in its folder
 #. title of the message when the folder of a downloaded file can't be shown
 #. button that opens the torrent's containing folder in the file manager
@@ -3932,9 +3952,15 @@
 	Open the selected download's menu	Open the selected download's menu
 #. message or event log entry in the main window; text in the Add torrent window; text in torrentphone.rs
 	Open torrent file	Open torrent file
+#. text in phonedl.rs
+#. the phone's selection menu: open the file with an app chosen from a list
+	Open with another app	Open with another app
 #. button in a dialog box
 #. the trailing ... means it opens a window: keep it
 	Open with...	Open with...
+#. text in a dialog box
+#. the phone's duplicate-link sheet: under "Use the one in the list"
+	Opens it if it's finished, resumes it if not	Opens it if it's finished, resumes it if not
 #. message or event log entry in the main window; text in the tray icon's menu; text in videophone.rs
 #. plural noun: opens the Options window (settings)
 	Options	Options
@@ -4291,8 +4317,9 @@
 #. button in rssdlg.rs
 #. RSS feeds window: fetch the selected feed again now
 	Refresh	Refresh
-#. text in the Link grabber window
+#. text in the Link grabber window; text in phonedl.rs
 #. Link grabber, a link's status: the remedy from the failure's sentence, for a download link that expired. The sentence is the cell's hover tip
+#. the phone's selection menu: give the download a new address (its old one expired)
 	Refresh the address	Refresh the address
 #. text in the Options window
 #. tab title: how dates and times are written (date order, 12- or 24-hour clock)
@@ -4322,6 +4349,9 @@
 #. remote control page (on a phone): button: remove a download from the list
 #. RSS feeds window: unsubscribe from the selected feed
 	Remove	Remove
+#. text in phonedl.rs
+#. the phone's selection menu: take the download out of its queue
+	Remove from its queue	Remove from its queue
 #. text in phonesystem.rs
 #. the phone's dialog's button: take the download out of the queue
 	Remove from queue	Remove from queue
@@ -5248,7 +5278,7 @@
 #. button in the Options window
 #. button: asks the chosen DNS for an address, to see it works
 	Test	Test
-#. message or event log entry in the main window
+#. message or event log entry in the main window; text in phonedl.rs
 	Test archive	Test archive
 #. text in phoneoptions.rs
 	Test archives up to	Test archives up to
@@ -5481,6 +5511,9 @@
 #. text in a dialog box; text in phonedl.rs
 #. the phone's delete sheet: under "Remove from the list only"
 	The file stays in its folder	The file stays in its folder
+#. text in a dialog box
+#. the phone's duplicate-link sheet: under "Download it again over the file"
+	The file that's there is replaced	The file that's there is replaced
 #. text in the download list (sizes, speeds, status)
 	The file types that are not listed in any other category	The file types that are not listed in any other category
 #. text in the Checksum window
@@ -5520,6 +5553,9 @@
 #. text in errors.rs; text in torrent downloads
 #. an error: the network adapter chosen in Options (a VPN's, usually) is off or gone; {adapter} its name
 	the network adapter {adapter} is not connected	the network adapter {adapter} is not connected
+#. text in a dialog box
+#. the phone's duplicate-link sheet: under "Download it again with a new name"
+	The new file gets a number: name (1)	The new file gets a number: name (1)
 #. text in requestedit.rs
 #. Site rule / a download's Connection settings: the number of connections typed is out of range; {max} is 32 (or 128)
 	The number of connections must be from 1 to {max}	The number of connections must be from 1 to {max}
@@ -5746,6 +5782,9 @@
 	this .torrent file is damaged: its pieces don't match its files	this .torrent file is damaged: its pieces don't match its files
 #. text in a dialog box
 	This address is already in the list of downloads:	This address is already in the list of downloads:
+#. text in a dialog box
+#. the phone's duplicate-link sheet, under the file's name
+	This address is already in your downloads. What should happen?	This address is already in your downloads. What should happen?
 #. message or event log entry in the main window
 #. in the empty download list, under its title
 	This category or queue holds no downloads yet.	This category or queue holds no downloads yet.
@@ -5996,7 +6035,7 @@
 	Torrent	Torrent
 #. text in the download list (sizes, speeds, status)
 	Torrent downloads (magnet links and .torrent files)	Torrent downloads (magnet links and .torrent files)
-#. message or event log entry in the main window; text in a download's Properties window; text in the Add torrent window; window title in torrentfiles.rs; text in torrentfiles.rs; text in torrentphone.rs
+#. message or event log entry in the main window; text in phonedl.rs; text in a download's Properties window; text in the Add torrent window; window title in torrentfiles.rs; text in torrentfiles.rs; text in torrentphone.rs
 #. the kind of file the Open dialog lists
 #. title of the separate window listing a torrent's files
 	Torrent files	Torrent files
@@ -6319,6 +6358,9 @@
 #. text in phoneoptions.rs
 #. the phone's Settings → Proxy / Socks: the in-app browser's own proxy for the downloads it hands to MDM, when they fail without it
 	Use the browser's proxy for the downloads it catches	Use the browser's proxy for the downloads it catches
+#. text in a dialog box
+#. the phone's duplicate-link sheet: use the download already in the list
+	Use the one in the list	Use the one in the list
 #. text in phonesettings.rs
 	Use the proxy	Use the proxy
 #. checkbox in the Add torrent window
@@ -6390,7 +6432,7 @@
 #. text in the Checksum window
 #. both verbs: Verify = check the file now; Close = close the window
 	Verify	Verify
-#. window title in the Checksum window; text in the Checksum window
+#. window title in the Checksum window; text in the Checksum window; text in phonedl.rs
 	Verify checksum	Verify checksum
 #. text in the download list (sizes, speeds, status)
 #. a download's status while the finished file is checked against its checksum
@@ -8338,7 +8380,7 @@ menu	OpenGL's last start ended before its first frame	OpenGL's last start ended 
 #. right-click → Send to: opens the window that pairs MDM with a phone or another computer to send downloads to
 #. the trailing ... means it opens a window: keep it
 menu	Pair a device...	Pair a device...
-#. menu command in the main window; menu command in a download's progress window
+#. menu command in the main window; menu command in phonedl.rs; menu command in a download's progress window
 #. what double-clicking a download does — noun: show its properties
 #. noun: opens the download's Properties window
 #. noun: opens the category's properties
