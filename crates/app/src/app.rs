@@ -490,6 +490,8 @@ enum Cmd {
     RemoveWithFiles,
     Resume,
     StopAll,
+    /// The phone's summary card: every paused or failed download goes on (Pause all's other side).
+    ResumeAll,
     DeleteCompleted,
     /// Start / stop a queue (index into `App::queues`).
     StartQueue(usize),
@@ -3945,6 +3947,13 @@ impl App {
             "renderer-lost" if crate::offscreen() => crate::renderer::test_device_lost(),
             // The first start's setup, at its first step or at the one named (setup:helpers);
             // `helpers` is its helpers' step (the window that offered them before #1839).
+            // The phone: its own first start, the Welcome page (setup.rs's window is the desktop's).
+            "setup" | "helpers" | "welcome" if phone::active(ctx) => {
+                self.phone_open(phone::PhonePage::System(Box::new(
+                    phonesystem::SystemPage::Welcome,
+                )));
+                self.setup_weighed = true;
+            }
             "setup" | "helpers" => {
                 let step = if window == "helpers" { "helpers" } else { tab };
                 self.setup = crate::setup::Setup::new(crate::setup::Need::ALL).map(|s| {
@@ -10114,6 +10123,17 @@ impl App {
                 }
             }
             Cmd::StopAll => self.stop_all(),
+            Cmd::ResumeAll => {
+                let ids: Vec<u64> = self
+                    .items
+                    .iter()
+                    .filter(|i| i.live.is_none() && i.status != Status::Complete && i.can_start())
+                    .map(|i| i.id)
+                    .collect();
+                for id in ids {
+                    self.run(Cmd::Resume, Some(id), ctx);
+                }
+            }
             Cmd::DeleteCompleted => self.delete_completed(),
             Cmd::StartQueue(q) => self.start_queue(q),
             Cmd::StopQueue(q) => self.stop_queue(q),
@@ -14810,6 +14830,15 @@ impl App {
                     self.setup_done();
                 }
             }
+        }
+        // Whatever made the desktop's setup on a phone: the phone's Welcome page instead.
+        if self.setup.is_some() && phone::active(ctx) {
+            self.setup = None;
+            self.phone_open(phone::PhonePage::System(Box::new(
+                phonesystem::SystemPage::Welcome,
+            )));
+            self.setup_done();
+            return;
         }
         let Some(setup) = &mut self.setup else {
             return;

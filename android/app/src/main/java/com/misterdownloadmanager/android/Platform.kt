@@ -327,6 +327,12 @@ object Opener {
             // The download's own folder in Files (M15), else Android's Downloads.
             "folder" -> folderIntent(target) ?: Intent(DownloadManager.ACTION_VIEW_DOWNLOADS)
             // Settings → Notifications: Android's own settings of the app's notifications.
+            // Android's "Open by default" for MDM (its links: web pages, magnets), M13.
+            "open-by-default" -> if (Build.VERSION.SDK_INT >= 31) {
+                Intent(android.provider.Settings.ACTION_APP_OPEN_BY_DEFAULT_SETTINGS, Uri.parse("package:${context.packageName}"))
+            } else {
+                Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${context.packageName}"))
+            }
             "notifications" -> Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS)
                 .putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, context.packageName)
             "view", "chooser" -> {
@@ -349,7 +355,8 @@ object Opener {
         if (context !is Activity) intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         try {
             context.startActivity(intent)
-        } catch (e: ActivityNotFoundException) {
+        } catch (e: Exception) {
+            if (e !is ActivityNotFoundException && e !is SecurityException) throw e
             if (kind == "folder" && intent.action == Intent.ACTION_VIEW) {
                 val downloads = Intent(DownloadManager.ACTION_VIEW_DOWNLOADS)
                 if (context !is Activity) downloads.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
@@ -371,7 +378,6 @@ object Opener {
         )
         return Intent(Intent.ACTION_VIEW)
             .setDataAndType(uri, android.provider.DocumentsContract.Document.MIME_TYPE_DIR)
-            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
     }
 }
 

@@ -1390,7 +1390,6 @@
 #. the phone's crash report page's title
 	Crash report	Crash report
 #. text in a dialog box
-#. the phone's Create folder question: the button that makes the folder
 	Create	Create
 #. checkbox in the Add torrent window; text in torrentphone.rs
 #. Add torrent: keep a multi-file torrent inside its own outer folder; untick to use Save to directly
@@ -2508,6 +2507,9 @@
 	Import...	Import...
 #. value in a column's filter list in the download list
 	In a queue	In a queue
+#. text in phonesystem.rs
+#. the phone's first start: under "Open links with Mister Download Manager"
+	In Android's settings: Open by default	In Android's settings: Open by default
 #. text in phoneoptions.rs
 	In every	In every
 #. what a keyboard shortcut does in the Help menu's windows (About, updates, shortcuts, Tell a friend)
@@ -3409,7 +3411,6 @@
 #. a country's name (where a download's server is)
 	New Zealand	New Zealand
 #. text in phonedl.rs
-#. the phone's sort dialog: by the date added, newest at the top
 	Newest first	Newest first
 #. text in phonebrowser.rs; text in setup.rs
 #. the phone's browser: a button, the next match
@@ -3838,6 +3839,9 @@
 #. text in phonesystem.rs
 #. the phone's Help page: the answer to "How do I download a video?"
 	Open its page in the Browser tab. When a video is found, tap Video found and choose its quality.	Open its page in the Browser tab. When a video is found, tap Video found and choose its quality.
+#. text in phonesystem.rs
+#. the phone's first start: a row that opens Android's "Open by default" settings of MDM
+	Open links with Mister Download Manager	Open links with Mister Download Manager
 #. checkbox in the Add torrent window
 	Open magnet links and .torrent files with Mister Download Manager	Open magnet links and .torrent files with Mister Download Manager
 #. text in the tray icon's menu; text in traypanel.rs
@@ -3849,6 +3853,9 @@
 #. text in extension.rs
 #. step 1 of turning on the Safari extension
 	Open Safari.	Open Safari.
+#. text in phone.rs
+#. the phone's empty list: a button that opens the app's browser
+	Open the browser	Open the browser
 #. text in videophone.rs
 #. the phone's Download video page: opens the site in MDM's browser again, to sign in
 	Open the browser again	Open the browser again
@@ -4320,6 +4327,9 @@
 #. text in phonedl.rs; text in a download's progress window
 #. verb: continue the download
 	Resume	Resume
+#. text in phone.rs
+#. the phone's summary card: a button that resumes every paused or failed download
+	Resume all	Resume all
 #. text in a download's progress window
 #. label: whether the server lets a stopped download continue (Yes / No)
 	Resume capability	Resume capability
@@ -4857,7 +4867,6 @@
 #. text in a dialog box
 	Some of the torrent's files are already in this folder:	Some of the torrent's files are already in this folder:
 #. text in phonedl.rs
-#. the phone's ⋮ menu: sort the list (opens the choices)
 	Sort	Sort
 #. text in phonedl.rs
 #. the phone's sort dialog's title
