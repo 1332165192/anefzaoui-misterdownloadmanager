@@ -2899,6 +2899,10 @@
 #. text in playlistdlg.rs; text in playlistphone.rs
 #. button in Download video for a channel: list its next videos
 	Load more	Load more
+#. text in phonebrowser.rs
+#. the phone's Settings → Browser: the block lists are loaded; {n} = how many rules
+#. {n} = a number (keep the braces as they are)
+	Loaded, {n} rules	Loaded, {n} rules
 #. text in the Add torrent window
 #. where a magnet's peers came from: computers on your own network; {peers} = "3 peers"
 	Local network: {peers}	Local network: {peers}
