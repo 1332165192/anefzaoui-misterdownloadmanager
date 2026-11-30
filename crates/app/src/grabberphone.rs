@@ -300,7 +300,7 @@ impl Grabber {
             } else {
                 pk.folder.clone()
             };
-            let folder = crate::i18n::ltr(&folder);
+            let folder = kit::shown_folder(&folder);
             let row = kit::Row::new(crate::i18n::t("Save to"))
                 .summary(&folder)
                 .icon(Ico::Folder)

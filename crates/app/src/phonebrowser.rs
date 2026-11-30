@@ -172,6 +172,15 @@ pub fn show_tab(name: &str) {
 /// back (Back from it returns to the page, not to MDM's last page).
 pub static FROM_BROWSER: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
+/// What the browser says when it is in front again ([`take_notice`]): Download video, opened
+/// from it, added the video ("Downloading Talk.mp4"); the app goes back to the page then.
+pub static NOTICE: std::sync::Mutex<Option<String>> = std::sync::Mutex::new(None);
+
+/// The browser's notice ([`NOTICE`]), once.
+pub fn take_notice() -> Option<String> {
+    NOTICE.lock().ok()?.take()
+}
+
 /// The browser on screen, at `url` in a new tab (None: as it was left, or its home page).
 pub fn open(url: Option<&str>) {
     if let Err(e) = crate::android::browser_call("open", url, None) {
@@ -204,11 +213,15 @@ pub struct Caught {
     pub user_agent: Option<String>,
     /// From a private tab: not written to the saved list (as a private window's download).
     pub private: bool,
+    /// Asked first in MDM's own Add a link sheet (its name, size, Save to, Start / Later), as
+    /// a link added in the app is: a download the page started, a link or an image chosen.
+    /// Without it, added and started at once (Video found's "Download this file").
+    pub ask: bool,
 }
 
 impl Caught {
-    /// The command the app's command channel takes for it: added and started at once (the
-    /// browser asked first, in its own sheet), as the extension's download is.
+    /// The command the app's command channel takes for it: added and started at once, as the
+    /// extension's download is, or shown first in the Add a link sheet ([`Caught::ask`]).
     fn command(self) -> mdm_ipc::Command {
         let blank = |s: Option<String>| s.filter(|v| !v.trim().is_empty());
         let page = blank(self.page);
@@ -227,7 +240,7 @@ impl Caught {
             cookies: blank(self.cookies),
             user_agent: blank(self.user_agent),
             private: self.private,
-            silent: true,
+            silent: !self.ask,
             ..Default::default()
         }
     }
@@ -582,6 +595,10 @@ pub fn texts_json() -> String {
         "Requests on this page: {n}",
         // i18n: the phone's browser: a chip over the page: a video was found
         "Video found",
+        // i18n: the phone's browser: Video found's sheet: download the page's video file itself, with MDM (no helper needed)
+        "Download this file",
+        // i18n: the phone's browser: Video found's sheet: open Download video for the page's qualities and formats (yt-dlp)
+        "More qualities and formats",
         // i18n: the phone's browser: the download sheet's title
         "Download file",
         // i18n: the phone's browser: the download sheet: the file's size is not known

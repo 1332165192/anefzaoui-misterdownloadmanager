@@ -1282,14 +1282,13 @@ impl OnAndroid {
             .input(|i| i.viewport().native_pixels_per_point)
             .unwrap_or(1.0);
         let (density, font_scale) = display();
-        // On a phone's screen (narrower than the phone layout's limit, in dp) the font size set
-        // in Android's settings scales the text only, as Android's own apps do: rows grow with
-        // their text (phonekit). The desktop's layout (a tablet, a phone turned) is zoomed by
-        // it as a whole, as before.
-        let px_wide = ctx.viewport_rect().width() * ctx.pixels_per_point();
-        let phone = density > 0.0 && px_wide / density < crate::app::phone::PHONE_WIDTH;
-        crate::phonekit::set_text_scale(if phone { font_scale } else { 1.0 });
-        let want = device_zoom(density, if phone { 1.0 } else { font_scale }, native);
+        // Every screen on Android is the phone's (`phone::active`, in either orientation), built
+        // in dp from phonekit's parts: the font size set in Android's settings scales the text
+        // only, as Android's own apps do (rows grow with their text). Zooming everything by it
+        // where the screen is wide (a phone on its side) halved the width at 200 %, which then
+        // took the bottom bar, the bars and all drawn twice as large over the list.
+        crate::phonekit::set_text_scale(font_scale);
+        let want = device_zoom(density, 1.0, native);
         if (want - self.applied).abs() < 0.001 {
             return;
         }
@@ -1349,7 +1348,13 @@ impl OnAndroid {
                 }
                 crate::phonekit::Keyboard::Text => InputType::TYPE_CLASS_TEXT,
             };
-            activity.set_ime_editor_info(input, TextInputAction::Done, ImeOptions::empty());
+            // Never Android's full-screen keyboard (extract mode, a phone on its side): the box
+            // and its sheet stay in sight above the keys. (The crate spells it IMG_.)
+            activity.set_ime_editor_info(
+                input,
+                TextInputAction::Done,
+                ImeOptions::IMG_FLAG_NO_EXTRACT_UI | ImeOptions::IME_FLAG_NO_FULLSCREEN,
+            );
             self.keyboard = Some(kind);
             // The keyboard starts again: it is told the box's text and cursor again.
             if let Some((_, text, sel)) = &self.field {

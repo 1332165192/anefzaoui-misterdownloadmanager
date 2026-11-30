@@ -16,6 +16,9 @@ object BrowserNative {
     /** Why this edition doesn't offer `url` (the Play edition: YouTube), or null when it does. */
     external fun nativeRefused(url: String): String?
 
+    /** What to say as the browser comes to the front (a video Download video added), once; null: nothing. */
+    external fun nativeNotice(): String?
+
     /** A caught download (JSON) to MDM's engine: null when added, else why not. */
     external fun nativeDownload(json: String): String?
 

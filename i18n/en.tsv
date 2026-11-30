@@ -1544,6 +1544,9 @@
 #. text in the Add torrent window
 #. the DHT (finding peers without trackers) is turned off in Torrent settings
 	DHT off	DHT off
+#. text in batchphone.rs
+#. the phone's Batch download: how many digits each number has, zeros in front (001 has 3)
+	Digits (001 has 3)	Digits (001 has 3)
 #. text in errors.rs
 #. {error} = an error message (keep the braces as they are)
 	disk error: {error}	disk error: {error}
@@ -1675,8 +1678,10 @@
 #. {mb} and {hours} are input boxes, drawn where they stand in the translation; keep the one line break: the second line sits under the first box
 #. {mb} = a number of megabytes; {hours} = a number of hours (keep the braces as they are)
 	Download no more than {mb} MBytes\nevery {hours} hours	Download no more than {mb} MBytes\nevery {hours} hours
-#. button in gallerydlg.rs; text in galleryphone.rs; button in the Add torrent window; text in torrentphone.rs; text in the Download video window; text in videophone.rs
+#. button in gallerydlg.rs; button in the Add torrent window; text in the Download video window
 	Download Now	Download Now
+#. text in galleryphone.rs; text in torrentphone.rs; text in videophone.rs
+	Download now	Download now
 #. window title in the Options window
 #. window title: the download button the extension shows over videos
 	Download panels	Download panels
@@ -1694,6 +1699,9 @@
 	Download supported file-host links through these accounts	Download supported file-host links through these accounts
 #. what a keyboard shortcut does in the Help menu's windows (About, updates, shortcuts, Tell a friend)
 	Download the links in the clipboard (Add batch download from clipboard)	Download the links in the clipboard (Add batch download from clipboard)
+#. text in phonebrowser.rs
+#. the phone's browser: Video found's sheet: download the page's video file itself, with MDM (no helper needed)
+	Download this file	Download this file
 #. text in a dialog box
 #. Download File Info: a check box, ticked when the download goes through the user's debrid account; {service} the service and the account, "Real-Debrid (labuser)". Unticked: downloaded directly
 	Download through {service}	Download through {service}
@@ -1766,7 +1774,7 @@
 #. text in helpers.rs
 #. Helpers: a newer version of a helper is being downloaded; {percent} = how far, a number
 	Downloading the update... {percent}%	Downloading the update... {percent}%
-#. text in phonebrowser.rs
+#. message or event log entry in the main window; text in phonebrowser.rs
 #. the phone's browser: a snackbar once a download was handed to MDM; {name} = the file name
 #. {name} = a file name (keep the braces as they are)
 	Downloading {name}	Downloading {name}
@@ -3283,6 +3291,9 @@
 	More	More
 #. text in phone.rs; text in phonedl.rs
 	More options	More options
+#. text in phonebrowser.rs
+#. the phone's browser: Video found's sheet: open Download video for the page's qualities and formats (yt-dlp)
+	More qualities and formats	More qualities and formats
 #. text in countries.rs
 #. a country's name (where a download's server is)
 	Morocco	Morocco
@@ -3970,6 +3981,12 @@
 #. text in phonedl.rs
 #. the phone's sort dialog: the downloads in the order they were added
 	Order added	Order added
+#. text in the Download video window
+#. the phone's quality sheet: a video file whose resolution the site doesn't say, as the page has it
+	Original quality	Original quality
+#. text in the Download video window
+#. the phone's quality sheet, under its "Audio only" header: the site's own sound file as it is; {type} is WEBM, M4A…
+	Original {type}	Original {type}
 #. text in the Options window; text in phoneoptions.rs
 	Other	Other
 #. text in the Add torrent window
@@ -4054,6 +4071,9 @@
 #. text in the Link grabber window
 #. Link grabber, while it is empty
 	Paste links here (Ctrl+V), or send a page's links from the browser.	Paste links here (Ctrl+V), or send a page's links from the browser.
+#. text in a dialog box
+#. the phone's Add a link sheet, under the address until a link is in it
+	Paste or type a link: its file shows here	Paste or type a link: its file shows here
 #. text in the Checksum window
 #. why Verify / OK is greyed in Verify checksum
 	Paste the checksum the download's page gives	Paste the checksum the download's page gives
@@ -4377,7 +4397,7 @@
 #. text in a dialog box
 #. a button on the phone's Add a link sheet: renames the file to download
 	Rename the file	Rename the file
-#. text in the Batch download window; text in batchphone.rs
+#. text in the Batch download window
 #. group box title: what the * in the address is replaced with (numbers or letters)
 	Replace asterisk to	Replace asterisk to
 #. text in phoneoptions.rs; text in phonesystem.rs
@@ -6060,7 +6080,8 @@
 #. text in countries.rs
 #. a country's name (where a download's server is)
 	Trinidad and Tobago	Trinidad and Tobago
-#. text in phonebrowser.rs
+#. text in a dialog box; text in phonebrowser.rs
+#. the phone's Add a link sheet: looks at the address again after it failed
 #. the phone's browser: a button, try loading the page again
 	Try again	Try again
 #. text in errors.rs
@@ -6555,6 +6576,9 @@
 #. text in the Options window; text in phoneoptions.rs
 #. Options → Archives: a label before the list of where extracted files go
 	What an archive holds goes:	What an archive holds goes:
+#. text in batchphone.rs
+#. the phone's Batch download: the heading over what the * in the address becomes
+	What the * becomes	What the * becomes
 #. text in crashui.rs
 #. crash report window: label of the box where the user describes what they did
 	What were you doing when it happened? (optional)	What were you doing when it happened? (optional)
@@ -6574,7 +6598,7 @@
 #. text in phonesystem.rs
 #. the phone's Help page: a question
 	Why did a download stop?	Why did a download stop?
-#. text in the Batch download window; text in batchphone.rs
+#. text in the Batch download window
 	Wildcard size	Wildcard size
 #. text in the Scheduler window
 #. the Scheduler, under "Wake the computer to run this queue" (Windows): "Allow wake timers" is on when plugged in, off on battery
@@ -6847,6 +6871,9 @@
 #. text in the Download video window
 #. frames a second of a video's choice, "24 fps"
 	{fps} fps	{fps} fps
+#. text in videophone.rs
+#. the phone's Download video page while a helper downloads: how much of it came; {got} and {total} are sizes ("4.2 MB")
+	{got} of {total}	{got} of {total}
 #. text in a download's progress window
 #. {have} and {total} = numbers of pieces; {size} = one piece's size
 #. {size} = a file size such as "4.2 MB" (keep the braces as they are)
@@ -6942,6 +6969,10 @@
 #. in Archive password: {name} is the archive's file name
 #. {name} = a file name (keep the braces as they are)
 	{name} is protected by a password:	{name} is protected by a password:
+#. message or event log entry in the main window
+#. the phone's message after a video was added for later; {name} = its file name
+#. {name} = a file name (keep the braces as they are)
+	{name} is waiting in the queue	{name} is waiting in the queue
 #. text in the settings
 #. Options → DNS: this service can't be asked this way; {how} is e.g. "plain DNS"
 #. {name} = a file name (keep the braces as they are)

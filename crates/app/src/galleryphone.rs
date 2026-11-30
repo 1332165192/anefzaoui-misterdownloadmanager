@@ -60,7 +60,7 @@ impl GalleryDialog {
                     id.with("buttons"),
                     crate::i18n::t("Later"),
                     ready,
-                    crate::i18n::t("Download Now"),
+                    crate::i18n::t("Download now"),
                     kit::Style::Go,
                     ready,
                 )
@@ -196,7 +196,7 @@ impl GalleryDialog {
             kit::paragraph(ui, e, Type::BodyMedium.font(), t.error, 8.0, 0.0);
         }
         kit::section_header(ui, crate::i18n::t("Save to"));
-        let folder = crate::i18n::ltr(&self.folder);
+        let folder = kit::shown_folder(&self.folder);
         let row = Row::new(crate::i18n::t("Folder"))
             .summary(&folder)
             .icon(Ico::Folder)

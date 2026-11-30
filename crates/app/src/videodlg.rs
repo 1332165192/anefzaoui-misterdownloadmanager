@@ -117,6 +117,8 @@ pub struct VideoDialog {
     /// Adding that many was answered Yes: Download Now (true) or Later goes ahead.
     confirmed: Option<bool>,
     install: Option<(Tool, Slot<mdm_tools::Installed>)>,
+    /// How far the helper installing has come (its bytes and its size), shown on the phone.
+    install_progress: Arc<mdm_tools::update::Progress>,
     /// The helpers found (read again when an install ends, not every frame: it reads files).
     tools: Option<Tools>,
     /// The address the choices were looked up for (an edited one needs Look up again).
@@ -282,6 +284,7 @@ impl VideoDialog {
             list: None,
             confirmed: None,
             install: None,
+            install_progress: Default::default(),
             tools: None,
             looked_up: String::new(),
             video: None,
@@ -927,11 +930,14 @@ impl VideoDialog {
         let slot: Slot<mdm_tools::Installed> = Arc::new(Mutex::new(None));
         let (out, ctx) = (slot.clone(), ctx.clone());
         let net = crate::settings::own_net();
+        let progress: Arc<mdm_tools::update::Progress> = Arc::default();
+        self.install_progress = progress.clone();
         rt.spawn(async move {
+            let p = Some(progress.as_ref());
             let res = match tool {
-                Tool::YtDlp => mdm_tools::install_latest(&dir, &net, None).await,
-                Tool::Ffmpeg => mdm_tools::ffmpeg::install_latest(&dir, &net, None).await,
-                Tool::JsRuntime => mdm_tools::jsruntime::install_latest(&dir, &net, None).await,
+                Tool::YtDlp => mdm_tools::install_latest(&dir, &net, p).await,
+                Tool::Ffmpeg => mdm_tools::ffmpeg::install_latest(&dir, &net, p).await,
+                Tool::JsRuntime => mdm_tools::jsruntime::install_latest(&dir, &net, p).await,
             };
             let name = tool.name();
             // What failed and what to do (#816): wrapped in the empty list below.
@@ -1644,6 +1650,31 @@ fn phone_quality(c: &Choice) -> String {
     }
 }
 
+/// A choice's row in the phone's quality sheet: its resolution ("1080p"); under the "Audio
+/// only" header a sound by its kind alone ("MP3", "Original M4A"), the header saying the rest;
+/// a file with no resolution known (a page's own video file) "Original quality", its container
+/// under it, never "MP4" over "MP4".
+fn phone_choice_title(c: &Choice) -> String {
+    if mdm_tools::resolve::is_audio(c) {
+        if let Some(kind) = c.label.strip_prefix(mdm_tools::resolve::AUDIO_ORIGINAL) {
+            return crate::i18n::fmt(
+                // i18n: the phone's quality sheet, under its "Audio only" header: the site's own sound file as it is; {type} is WEBM, M4A…
+                crate::i18n::t("Original {type}"),
+                &[("type", &crate::i18n::ltr(kind.trim()))],
+            );
+        }
+        if let Some(kind) = c.label.strip_prefix(mdm_tools::resolve::AUDIO_ONLY) {
+            return kind.trim().to_owned();
+        }
+    }
+    let plain = c.label.trim();
+    if c.height.is_none() && (plain.is_empty() || plain.eq_ignore_ascii_case(&c.ext)) {
+        // i18n: the phone's quality sheet: a video file whose resolution the site doesn't say, as the page has it
+        return crate::i18n::t("Original quality").to_owned();
+    }
+    phone_quality(c)
+}
+
 /// What a choice is, under its quality: its container, codec, frames a second (a sound's
 /// bitrate), and its size when it is known.
 fn phone_detail(c: &Choice) -> String {
@@ -2108,7 +2139,7 @@ impl VideoDialog {
                     kit::section_header(ui, header);
                     for i in list {
                         let c = &choices[*i];
-                        let title = crate::i18n::ltr(&phone_quality(c));
+                        let title = crate::i18n::ltr(&phone_choice_title(c));
                         let detail = phone_detail(c);
                         let on = *i == chosen;
                         let row = Row::new(&title)

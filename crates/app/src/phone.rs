@@ -1,4 +1,4 @@
-//! The main window in a phone's layout (Android, on a screen narrower than [`PHONE_WIDTH`]): one
+//! The main window in a phone's layout (Android, in either orientation; `MDM_PHONE`): one
 //! column, as the owner's approved phone design draws it (#2133's next part). A bar at the top
 //! names the page; the Downloads page shows how the downloads go (the speed, Pause all, a meter
 //! of them together), the categories as chips, then the list, its rows tall enough for a finger,
@@ -17,10 +17,6 @@
 
 use super::*;
 
-/// Narrower than this (in points), the main window takes the phone's layout.
-// Read by android.rs (the display's width decides the layout there).
-#[cfg_attr(not(target_os = "android"), allow(dead_code))]
-pub const PHONE_WIDTH: f32 = 600.0;
 /// The top bar's height (a page's title and its buttons): Material's small top app bar.
 const BAR_H: f32 = crate::phonekit::dp::APP_BAR;
 /// The bottom bar's height: the four pages, each an icon in its indicator over its name.
@@ -44,9 +40,11 @@ pub fn sheet_height(ctx: &egui::Context) -> f32 {
     ctx.content_rect().height() / legacy_zoom() - BAR_H
 }
 
-/// How much larger a page laid out with fixed sizes (a desktop window's layout, the list's
-/// rows until they are built from `phonekit`'s parts) is drawn: the font size set in Android's
-/// settings, which the phone's own parts apply to their text only (`phonekit::text_scale`).
+/// How much larger a desktop window's fixed layout drawn on the phone is drawn: the font size
+/// set in Android's settings. Only that fallback needs it (a [`sheet`] not marked
+/// [`sheet_native`], which [`desktop_window`] logs, and the room it gets: [`sheet_width`],
+/// [`sheet_height`]); the phone's bars, pages and sheets are in dp, and their text alone
+/// follows the font size (`phonekit::text_scale`).
 pub(crate) fn legacy_zoom() -> f32 {
     // On Android only: the desktop's look at the phone's layout (MDM_PHONE, MDM_FONT_SCALE)
     // sizes its own window from these rooms, which would shrink it.
@@ -248,6 +246,20 @@ fn rising_sheet<R>(
     // in it (a finger moves them, `dialogs::scroll`) so the buttons are reached.
     let fits = height + 62.0 + 20.0 <= room.height() - 24.0;
     let head = if fits { 62.0 } else { 24.0 };
+    // Going on from the sheet before it ([`sheet_continues`], a few frames ago at most): shown
+    // whole from its first frame.
+    let pass = ctx.cumulative_pass_nr();
+    let first = ctx
+        .data(|d| d.get_temp::<(f64, u64)>(id.with("entrance")))
+        .is_none_or(|(_, last)| last + 1 < pass);
+    if first
+        && ctx
+            .data_mut(|d| d.remove_temp::<u64>(sheet_continues_key()))
+            .is_some_and(|at| at + 10 >= pass)
+    {
+        let now = ctx.input(|i| i.time);
+        ctx.data_mut(|d| d.insert_temp(id.with("entrance"), (now - 10.0, pass)));
+    }
     let shown = entrance(ctx, id, 0.25);
     let total = (height + head + 20.0).min(room.height() - if fits { 24.0 } else { 4.0 });
     let top_y = room.max.y - total * shown;
@@ -333,6 +345,17 @@ fn rising_sheet<R>(
 /// How far the entrance of what `id` names has come, from 0 to 1, eased out (fast, then
 /// settling) over `secs`: counted from the first pass it is drawn in after one it wasn't, so it
 /// plays each time it opens. Asks for the frames it needs.
+fn sheet_continues_key() -> egui::Id {
+    egui::Id::unique("phone-sheet-continues")
+}
+
+/// The next sheet that rises ([`sheet_rise`]) goes on from the one closing now (Add a link's
+/// address, then its file): it is there at once, without rising again, so the two read as one.
+pub(crate) fn sheet_continues(ctx: &egui::Context) {
+    let pass = ctx.cumulative_pass_nr();
+    ctx.data_mut(|d| d.insert_temp(sheet_continues_key(), pass));
+}
+
 fn entrance(ctx: &egui::Context, id: egui::Id, secs: f64) -> f32 {
     let now = ctx.input(|i| i.time);
     let pass = ctx.cumulative_pass_nr();
@@ -754,7 +777,8 @@ impl App {
         ui.painter().rect_filled(full, 0.0, colors().phone_window);
         // Landscape (a phone on its side, a tablet): the four pages on a rail along the left,
         // the page beside it at the screen's whole height (a bottom bar took a quarter of it).
-        // Right to left keeps the bottom bar: the pages' English layout mirrors the whole width.
+        // Right to left keeps the bottom bar: the pages' English layout mirrors the whole width,
+        // and their clip rects don't (a rail on the right cut the page's start, 2026-11-30).
         let rail = full.width() > full.height() && full.width() >= 560.0 && !winui::rtl();
         // Searching the list: the bottom bar steps aside, so the results get the room above the
         // keyboard (Back ends the search).
@@ -962,7 +986,8 @@ impl App {
         chosen: &mut Option<(Cmd, Option<u64>)>,
     ) -> bool {
         let ctx = ui.ctx().clone();
-        let top = egui::Rect::from_min_size(page.min, egui::vec2(page.width(), BAR_H));
+        let bar_h = main_bar_h(&ctx);
+        let top = egui::Rect::from_min_size(page.min, egui::vec2(page.width(), bar_h));
         // Under the top app bar: the summary card (its fixed layout drawn larger by the font
         // scale), the chips and the list, phonekit's parts on the page's surface.
         let body = egui::Rect::from_min_max(pos2(page.min.x, top.max.y), page.max);
@@ -1190,7 +1215,7 @@ impl App {
         // in selection mode how many are picked, Select all and their menu.
         top_bar(ui, top);
         let side = TOUCH;
-        let y0 = top.min.y + (BAR_H - side) / 2.0;
+        let y0 = top.min.y + (bar_h - side) / 2.0;
         let more_at =
             egui::Rect::from_min_size(pos2(top.max.x - 6.0 - side, y0), egui::vec2(side, side));
         let second_at = more_at.translate(egui::vec2(-side, 0.0));
@@ -1566,12 +1591,20 @@ impl App {
             let cy = card_r.center().y;
             let fig_w = fig_g.size().x;
             let uh = unit_g.size().y;
-            kit::draw_from_start(ui, fig_g, kit::start_x(card_r, 16.0), cy - fh / 2.0);
-            kit::draw_from_start(
-                ui,
+            // The figure and its unit from the reading's start, as the full card places them
+            // (their galleys aren't laid out from the start, as `kit::layout`'s are).
+            let x = kit::start_x(card_r, 16.0);
+            let (fx, ux) = if crate::i18n::rtl() {
+                (x - fig_w, x - fig_w - 6.0 - unit_g.size().x)
+            } else {
+                (x, x + fig_w + 6.0)
+            };
+            ui.painter()
+                .galley(pos2(fx, cy - fh / 2.0), fig_g, t.on_surface);
+            ui.painter().galley(
+                pos2(ux, cy + fh / 2.0 - uh - 3.0),
                 unit_g,
-                kit::start_x(card_r, 16.0 + fig_w + 6.0),
-                cy + fh / 2.0 - uh - 3.0,
+                t.on_surface_variant,
             );
             kit::draw_from_start(
                 ui,
@@ -1942,6 +1975,16 @@ fn nav_bar(ui: &mut Ui, at: egui::Rect, tab: Tab, rail: bool) -> Option<Tab> {
 fn top_bar(ui: &Ui, at: egui::Rect) {
     ui.painter()
         .rect_filled(winui::rect(at), 0.0, crate::phonekit::tones().surface);
+}
+
+/// The Downloads (and Queues) page's top bar's height: Material's 64 dp, or a compact 48 on a
+/// short screen (a phone on its side), where the list needs the height.
+fn main_bar_h(ctx: &egui::Context) -> f32 {
+    if ctx.content_rect().height() < 480.0 {
+        TOUCH
+    } else {
+        BAR_H
+    }
 }
 
 /// A top-level page's title in its top bar, from English x `x`: Title Large, cut to `width`.
