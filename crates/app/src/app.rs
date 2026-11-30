@@ -1239,6 +1239,8 @@ enum Popup {
 // The main window in a phone's layout (Android).
 #[path = "phone.rs"]
 pub(crate) mod phone;
+#[path = "phoneforms.rs"]
+pub(crate) mod phoneforms;
 #[path = "phoneoptions.rs"]
 pub(crate) mod phoneoptions;
 #[path = "phonesettings.rs"]
@@ -1414,6 +1416,8 @@ pub struct App {
     list_view: View,
     /// The download Move/Rename's dialog is for (winui::start_pick answers later).
     move_rename_for: Option<u64>,
+    /// A phone's Move/Rename sheet while it is open (phoneforms.rs).
+    phone_move: Option<phoneforms::MoveSheet>,
     /// The downloads Move/Rename's folder dialog is for, several selected (#333).
     move_many_for: Vec<u64>,
     /// The Categories tree has the keys (else the list or the toolbar; Tab moves between them).
@@ -2481,6 +2485,7 @@ impl App {
             menubar_at: 0,
             toolbar_at: 0,
             move_rename_for: None,
+            phone_move: None,
             move_many_for: Vec::new(),
             list_view: view,
             add_url: None,
@@ -4597,6 +4602,19 @@ impl App {
             self.grab_package(found, ctx);
             return;
         }
+        // A phone: a video's page shared or opened with MDM (YouTube, Instagram…) goes to the
+        // Download video page, as Add link's OK takes it there; it was added as a file named
+        // after its address ("watch"). A browser's caught download names its file (`name`).
+        if !cmd.silent
+            && cmd.name.is_none()
+            && cmd.post.is_none()
+            && crate::app::phone::active(ctx)
+            && mdm_tools::pages::is_video_page(&url)
+        {
+            self.show_for_dialog(ctx);
+            self.video_dlg = Some(self.video_dialog(Some((url.as_str(), cmd))));
+            return;
+        }
         // A fresh address for a download waiting for one (its link expired): that download goes
         // on from it, rather than a second row starting over.
         if self.take_fresh_address(&url, &cmd) {
@@ -6230,6 +6248,72 @@ impl App {
             };
             self.handle_command(cmd, ctx);
         }
+    }
+
+    /// Torrent settings' choice taken: the network for the next session, the upload limit and
+    /// the seeding limits at once, sharing, and (`assoc_too`: the desktop's window) the
+    /// file associations.
+    fn apply_torrent_choice(&mut self, choice: crate::torrentdlg::TorrentChoice, assoc_too: bool) {
+        let crate::torrentdlg::TorrentChoice {
+            share,
+            assoc,
+            net,
+            upload,
+            seeding,
+        } = choice;
+        // The network: the next torrent session takes it (torrent_tick).
+        net.apply(&mut self.settings);
+        // The upload limit: at once (torrent_tick sets it on the session).
+        (
+            self.settings.torrent_upload_on,
+            self.settings.torrent_upload_kb,
+        ) = upload;
+        // Seeding limits: the tick stops those over them; raised, the finished
+        // torrents now under them are shared again (when sharing stays on).
+        let s = &mut self.settings;
+        let before = s.sharing_limits();
+        s.torrent_stop_ratio_on = seeding.ratio_on;
+        s.torrent_stop_ratio = seeding.ratio;
+        s.torrent_stop_minutes_on = seeding.minutes_on;
+        s.torrent_stop_minutes = seeding.minutes;
+        if share
+            && share == self.settings.torrent_keep_sharing
+            && before != self.settings.sharing_limits()
+        {
+            self.torrent_host.set_sharing(
+                &self.rt,
+                self.session_hashes(),
+                self.complete_torrents(),
+                true,
+            );
+        }
+        if share != self.settings.torrent_keep_sharing {
+            self.settings.torrent_keep_sharing = share;
+            self.torrent_host.set_sharing(
+                &self.rt,
+                self.session_hashes(),
+                self.complete_torrents(),
+                share,
+            );
+        }
+        if assoc_too && Some(assoc) != self.settings.torrent_associations {
+            self.settings.torrent_associations = Some(assoc);
+            // Not from an instance off the screens (a test's), as at start.
+            if !crate::offscreen() {
+                #[cfg(windows)]
+                crate::win32::set_torrent_handlers(assoc);
+                #[cfg(unix)]
+                crate::unix::set_torrent_handlers(assoc);
+            }
+            // Windows: a choice recorded in Default apps for another program stays
+            // first, and only the user can change it (#1091): MDM says so and opens
+            // its page there. Linux and macOS: the switch made MDM the default.
+            #[cfg(windows)]
+            if assoc {
+                self.tell_torrent_defaults();
+            }
+        }
+        self.dirty = true;
     }
 
     /// Open (or bring back) the File Properties of a download.
@@ -10328,6 +10412,20 @@ impl App {
                 if self.tell_friend.is_none() {
                     self.tell_friend = Some(crate::help::TellFriend::new());
                 }
+            }
+            // A phone: sharing, the connection and the speed are Settings → Torrents' rows; its
+            // Torrent settings row opens the rest (phonesettings.rs, torrentdlg.rs).
+            Cmd::TorrentSettings
+                if phone::active(ctx)
+                    && !matches!(
+                        self.phone_pages.last(),
+                        Some(phone::PhonePage::Settings(p))
+                            if p.section == phonesettings::Section::Torrents
+                    ) =>
+            {
+                self.phone_pages.push(phone::PhonePage::Settings(
+                    phonesettings::SettingsPage::new(phonesettings::Section::Torrents),
+                ));
             }
             Cmd::TorrentSettings => {
                 if self.torrent_settings.is_none() {
@@ -14481,6 +14579,11 @@ impl App {
             .unwrap_or(std::path::Path::new("."))
             .to_path_buf();
         let name = item.file_name.clone();
+        // A phone: a sheet with the name and the folder (Android's picker gives a folder only).
+        if phone::active(&self.ui_ctx) {
+            self.phone_move = Some(phoneforms::MoveSheet::new(vec![id], Some(name), from));
+            return;
+        }
         self.move_rename_for = Some(id);
         winui::start_pick(&self.ui_ctx, "app-move-rename", move || {
             // Off-screen test runs have no Save As box to answer: that folder, the same name.
@@ -14513,6 +14616,11 @@ impl App {
             .parent()
             .unwrap_or(std::path::Path::new("."))
             .to_path_buf();
+        // A phone: the sheet with their folder only (phoneforms.rs).
+        if phone::active(&self.ui_ctx) {
+            self.phone_move = Some(phoneforms::MoveSheet::new(ids, None, from));
+            return;
+        }
         self.move_many_for = ids;
         winui::start_pick(&self.ui_ctx, "app-move-many", move || {
             // Off-screen test runs have no folder dialog to answer.
@@ -15183,6 +15291,7 @@ impl App {
                 }
             }
         }
+        self.phone_move_sheet(ctx);
         let mut changes = Vec::new();
         let mut files_requested = Vec::new();
         let items = &self.items;
@@ -15194,6 +15303,10 @@ impl App {
             };
             match pr.show(ctx, icons, item) {
                 Outcome::Open => {
+                    // A phone's page applies each change at once (properties.rs).
+                    if let Some(c) = pr.take_applied() {
+                        changes.push(c);
+                    }
                     if pr.take_files_requested() {
                         files_requested.push(pr.id);
                     }
@@ -15326,71 +15439,19 @@ impl App {
             }
         }
         if let Some(t) = &mut self.torrent_settings {
-            match t.show(ctx) {
+            let out = t.show(ctx);
+            // A phone's page applies each change at once (torrentdlg.rs).
+            let applied = t.take_applied();
+            match out {
                 Outcome::Open => {}
                 Outcome::Closed => self.torrent_settings = None,
-                Outcome::Done(crate::torrentdlg::TorrentChoice {
-                    share,
-                    assoc,
-                    net,
-                    upload,
-                    seeding,
-                }) => {
+                Outcome::Done(choice) => {
                     self.torrent_settings = None;
-                    // The network: the next torrent session takes it (torrent_tick).
-                    net.apply(&mut self.settings);
-                    // The upload limit: at once (torrent_tick sets it on the session).
-                    (
-                        self.settings.torrent_upload_on,
-                        self.settings.torrent_upload_kb,
-                    ) = upload;
-                    // Seeding limits: the tick stops those over them; raised, the finished
-                    // torrents now under them are shared again (when sharing stays on).
-                    let s = &mut self.settings;
-                    let before = s.sharing_limits();
-                    s.torrent_stop_ratio_on = seeding.ratio_on;
-                    s.torrent_stop_ratio = seeding.ratio;
-                    s.torrent_stop_minutes_on = seeding.minutes_on;
-                    s.torrent_stop_minutes = seeding.minutes;
-                    if share
-                        && share == self.settings.torrent_keep_sharing
-                        && before != self.settings.sharing_limits()
-                    {
-                        self.torrent_host.set_sharing(
-                            &self.rt,
-                            self.session_hashes(),
-                            self.complete_torrents(),
-                            true,
-                        );
-                    }
-                    if share != self.settings.torrent_keep_sharing {
-                        self.settings.torrent_keep_sharing = share;
-                        self.torrent_host.set_sharing(
-                            &self.rt,
-                            self.session_hashes(),
-                            self.complete_torrents(),
-                            share,
-                        );
-                    }
-                    if Some(assoc) != self.settings.torrent_associations {
-                        self.settings.torrent_associations = Some(assoc);
-                        // Not from an instance off the screens (a test's), as at start.
-                        if !crate::offscreen() {
-                            #[cfg(windows)]
-                            crate::win32::set_torrent_handlers(assoc);
-                            #[cfg(unix)]
-                            crate::unix::set_torrent_handlers(assoc);
-                        }
-                        // Windows: a choice recorded in Default apps for another program stays
-                        // first, and only the user can change it (#1091): MDM says so and opens
-                        // its page there. Linux and macOS: the switch made MDM the default.
-                        #[cfg(windows)]
-                        if assoc {
-                            self.tell_torrent_defaults();
-                        }
-                    }
-                    self.dirty = true;
+                    self.apply_torrent_choice(choice, true);
                 }
+            }
+            if let Some(choice) = applied {
+                self.apply_torrent_choice(choice, false);
             }
         }
         if let Some(w) = &mut self.rss_dlg {
