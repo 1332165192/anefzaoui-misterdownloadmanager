@@ -3476,7 +3476,9 @@ pub fn page<R, F>(
     // before) scrolls a list of its own.
     let gkey = id.with("kit-page-opening");
     let pass = ctx.cumulative_pass_nr();
-    let (opened, last) = ctx.data(|d| d.get_temp::<(u64, u64)>(gkey)).unwrap_or((0, 0));
+    let (opened, last) = ctx
+        .data(|d| d.get_temp::<(u64, u64)>(gkey))
+        .unwrap_or((0, 0));
     let opened = if last > 0 && last + 1 >= pass {
         opened
     } else {
@@ -3600,7 +3602,16 @@ pub fn footer_pair(
             from_start(start_x(foot, dp::MARGIN + half + 8.0), y, half, 40.0),
         )
     };
-    let s = button(ui, a, id.with("second"), second, Style::Outlined, second_on, false).clicked();
+    let s = button(
+        ui,
+        a,
+        id.with("second"),
+        second,
+        Style::Outlined,
+        second_on,
+        false,
+    )
+    .clicked();
     let m = button(ui, b, id.with("main"), main, main_style, main_on, false).clicked();
     (s, m)
 }
