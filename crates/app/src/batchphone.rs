@@ -115,7 +115,8 @@ impl Batch {
             "http://www.example.com/pictures/img*.jpg",
             error,
         );
-        kit::section_header(ui, crate::i18n::t("Replace asterisk to"));
+        // i18n: the phone's Batch download: the heading over what the * in the address becomes
+        kit::section_header(ui, crate::i18n::t("What the * becomes"));
         let kinds = [crate::i18n::t("Numbers"), crate::i18n::t("Letters")];
         // i18n: the phone's Batch download: the row choosing what the asterisk runs through (numbers or letters)
         let row = Row::new(crate::i18n::t("Runs through"))
@@ -125,7 +126,7 @@ impl Batch {
             self.phone.dialog = Some((
                 Edit::Kind,
                 Dialog::choice(
-                    crate::i18n::t("Replace asterisk to"),
+                    crate::i18n::t("What the * becomes"),
                     kinds.iter().map(|s| (*s).to_owned()).collect(),
                     Some(usize::from(self.letters)),
                 ),
@@ -140,7 +141,8 @@ impl Batch {
         let to_t = crate::i18n::t("To:")
             .trim_end_matches([':', '：'])
             .to_owned();
-        let size_t = crate::i18n::t("Wildcard size");
+        // i18n: the phone's Batch download: how many digits each number has, zeros in front (001 has 3)
+        let size_t = crate::i18n::t("Digits (001 has 3)");
         let mut rows: Vec<(Edit, &str, &str)> = vec![
             (Edit::From, from_t.as_str(), from.as_str()),
             (Edit::To, to_t.as_str(), to.as_str()),
