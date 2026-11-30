@@ -68,6 +68,10 @@
 #. a connection closed because the server allows only that many
 #. {host} = a server name such as "example.com"; {n} = a number (keep the braces as they are)
 @plural	{host} allows {n} connection|{host} allows {n} connections	{host} allows {n} connection|{host} allows {n} connections
+#. count in phoneoptions.rs
+#. the phone's Settings → Connection: how many debrid service accounts are saved
+#. {n} = a number (keep the braces as they are)
+@plural	{n} account|{n} accounts	{n} account|{n} accounts
 #. count in rssdlg.rs
 #. {n} = a number (keep the braces as they are)
 @plural	{n} article|{n} articles	{n} article|{n} articles
@@ -78,7 +82,8 @@
 #. the phone's Download video page: how many qualities and sounds the video offers
 #. {n} = a number (keep the braces as they are)
 @plural	{n} choice|{n} choices	{n} choice|{n} choices
-#. count in the main window; count in phone.rs
+#. count in the main window; count in phone.rs; count in phonesystem.rs
+#. the phone's queue card: how many downloads the queue holds
 #. {n} = a number (keep the braces as they are)
 @plural	{n} download|{n} downloads	{n} download|{n} downloads
 #. count in a dialog box
@@ -91,7 +96,7 @@
 #. count in preview.rs
 #. {n} = a number (keep the braces as they are)
 @plural	{n} download selected|{n} downloads selected	{n} download selected|{n} downloads selected
-#. count in the main window; count in phone.rs
+#. count in the main window; count in phone.rs; count in phonesystem.rs
 #. {n} = a number (keep the braces as they are)
 @plural	{n} downloading|{n} downloading	{n} downloading|{n} downloading
 #. count in extracting archives (a download's log, the Archive password window)
@@ -167,6 +172,10 @@
 #. where a magnet's peers came from: {n} = trackers asked; {peers} = "3 peers"
 #. {n} = a number (keep the braces as they are)
 @plural	{n} tracker: {peers}|{n} trackers: {peers}	{n} tracker: {peers}|{n} trackers: {peers}
+#. count in phonesystem.rs
+#. the phone's queue card: how many of its downloads wait for their turn
+#. {n} = a number (keep the braces as they are)
+@plural	{n} waiting|{n} waiting	{n} waiting|{n} waiting
 #. count in the main window
 #. the tip of MDM's notification area (tray) icon: {n} windows of MDM (Download complete...) wait while a full-screen game, app or presentation is on, and show when the user is back
 #. {n} = a number (keep the braces as they are)
@@ -304,6 +313,9 @@
 #. text in whereis.rs
 #. the tooltip of where a download's server is, when a proxy carries the download
 	A proxy carries this download: the place and the time are the proxy's, not the server's.	A proxy carries this download: the place and the time are the proxy's, not the server's.
+#. text in phonesystem.rs
+#. the phone's Queues tab, under the queues: what a queue is and how a download gets into one
+	A queue downloads its files a few at a time, now or on a schedule. Add a download to one with Download later.	A queue downloads its files a few at a time, now or on a schedule. Add a download to one with Download later.
 #. text in crashui.rs
 #. crash report window: what the report is and what Send does
 	A report was saved. Sending it to the developers on GitHub helps them fix this; you can read everything it holds below first. Nothing is sent by itself: Send opens the report form in your browser, filled in, for you to check and submit.	A report was saved. Sending it to the developers on GitHub helps them fix this; you can read everything it holds below first. Nothing is sent by itself: Send opens the report form in your browser, filled in, for you to check and submit.
@@ -323,6 +335,9 @@
 #. message or event log entry in the main window
 #. tooltip on the disabled Rename box for a single-file torrent
 	A single-file torrent keeps its name	A single-file torrent keeps its name
+#. text in phonesystem.rs
+#. the phone's dialog: a time typed wrong; HH:MM is how to type it
+	A time as HH:MM	A time as HH:MM
 #. text in the download list (sizes, speeds, status)
 #. why a torrent that isn't finished can't be moved or renamed: the torrent engine writes its pieces into the files where they are
 	A torrent can be moved once it's finished: until then the torrent engine writes its pieces where they are	A torrent can be moved once it's finished: until then the torrent engine writes its pieces where they are
@@ -379,6 +394,9 @@
 #. text in phonebrowser.rs
 #. the phone's browser: the shield's sheet and the settings while no block list has ever loaded (no blocking yet)
 	Ad blocking starts once its lists have downloaded.	Ad blocking starts once its lists have downloaded.
+#. text in phonebrowser.rs
+#. the phone's browser: the shield before the block lists are there
+	Ad blocking starts soon	Ad blocking starts soon
 #. text in remote.rs
 #. remote control page (on a phone): button: add the download
 	Add	Add
@@ -538,8 +556,9 @@
 	All the uploader's	All the uploader's
 #. text in helpers.rs
 	All three are open source. MDM gets them from their official releases with its own downloader and checks each file's signature before it runs. About 140 MB, once.	All three are open source. MDM gets them from their official releases with its own downloader and checks each file's signature before it runs. About 140 MB, once.
-#. text in cnl.rs
+#. text in cnl.rs; text in phonesystem.rs
 #. button in the Click'n'Load window: let this site send links (remembered)
+#. the phone's notice's button: turn MDM's notifications on in Android's settings
 	Allow	Allow
 #. text in the Options window; text in phoneoptions.rs
 #. checkbox under the number of connections per download; {n} is 32
@@ -622,6 +641,9 @@
 #. text in unix.rs
 #. the Scheduler, under "Wake the computer to run this queue" (Linux): the computer's one wake alarm is already set by something else
 	Another program has set the computer's wake alarm	Another program has set the computer's wake alarm
+#. text in phonesystem.rs
+#. the phone's dialog: another queue has this name
+	Another queue has this name	Another queue has this name
 #. text in the Options window
 #. Site rule: OK with a site another rule already has
 	Another rule is for this site already: change that one	Another rule is for this site already: change that one
@@ -745,6 +767,7 @@
 #. a country's name (where a download's server is)
 	Azerbaijan	Azerbaijan
 #. text in phone.rs; text in phonebrowser.rs; text in phonekit.rs; button in setup.rs
+#. the phone's browser: the address bar's hint        "Search or type an address",
 #. the phone's browser: a button, back to the page before
 #. button of the first start's setup window: the step before
 	Back	Back
@@ -1094,6 +1117,9 @@
 #. the phone's browser: a button in the tab switcher, close every tab shown
 	Close all	Close all
 #. text in phonebrowser.rs
+#. the phone's browser: a button over a private tab: close every private tab (their history and cookies go)
+	Close private tabs	Close private tabs
+#. text in phonebrowser.rs
 #. the phone's browser: a button, close a tab
 	Close tab	Close tab
 #. text in a dialog box
@@ -1342,7 +1368,7 @@
 #. text in remote.rs
 #. remote control page (on a phone): checkbox when removing a download: delete its file from the computer too
 	Delete the file too	Delete the file too
-#. message or event log entry in the main window; text in the Scheduler window
+#. message or event log entry in the main window; text in phonesystem.rs; text in the Scheduler window
 #. asked before deleting a queue; its downloads stay in the list
 #. {queue} = a queue name such as "Main queue" (keep the braces as they are)
 	Delete the queue "{queue}"? Its downloads stay in the list.	Delete the queue "{queue}"? Its downloads stay in the list.
@@ -1374,6 +1400,8 @@
 #. text in errors.rs
 #. {error} = an error message (keep the braces as they are)
 	disk error: {error}	disk error: {error}
+#. text in phonekit.rs
+	Dismiss	Dismiss
 #. text in the Scheduler window
 	displayed in the list of queues	displayed in the list of queues
 #. text in countries.rs
@@ -2036,7 +2064,7 @@
 #. text in the Download video window
 #. in Download video after "Only a part": {from} and {to} are boxes where times are typed (1:30, 1:02:03), drawn where they stand in the translation
 	from {from} to {to}	from {from} to {to}
-#. text in phoneoptions.rs; text in phonesettings.rs
+#. text in phoneoptions.rs; text in phonesettings.rs; text in phonesystem.rs
 #. the phone's number dialogs: the numbers it takes, "1 to 32"
 	From {low} to {high}	From {low} to {high}
 #. text in the Batch download window
@@ -3038,7 +3066,8 @@
 #. text in a download's progress window
 #. column title: connection number (abbreviation of Number)
 	N.	N.
-#. text in the Link grabber window; text in the Add torrent window
+#. text in the Link grabber window; text in phonesystem.rs; text in the Add torrent window
+#. the phone's dialog: a queue's name
 #. column title: file name
 	Name	Name
 #. text in categories.rs; text in the Link grabber window; text in rssdlg.rs
@@ -3101,6 +3130,8 @@
 #. text in phonebrowser.rs
 #. the phone's browser: a command, a new private tab (no history, its own cookies)
 	New private tab	New private tab
+#. text in phonesystem.rs
+	New queue	New queue
 #. text in rssdlg.rs
 #. RSS feeds window: the name a new download rule starts with
 #. RSS feeds window, Download rules: make a new rule
@@ -3328,6 +3359,9 @@
 	Not now? Get them later from Tasks → Download video from a page.	Not now? Get them later from Tasks → Download video from a page.
 #. text in a download's Properties window
 	not one server (peers, or a helper's)	not one server (peers, or a helper's)
+#. text in phonesystem.rs
+#. the phone's queue card: the queue has no start or stop time
+	Not scheduled	Not scheduled
 #. text in debrid.rs
 #. Options → Accounts: the service doesn't take this file host (shouldn't happen when signing in)
 	not supported by this service	not supported by this service
@@ -3359,6 +3393,9 @@
 #. text in phonesettings.rs
 #. the phone's Settings: the page of the notifications' settings
 	Notifications	Notifications
+#. text in phonesystem.rs
+#. the phone's notice over the downloads when Android's notifications of MDM are off
+	Notifications are off. You won't see how downloads go, and Android may stop them when you leave the app.	Notifications are off. You won't see how downloads go, and Android may stop them when you leave the app.
 #. text in the Scheduler window
 	November	November
 #. text in the Options window
@@ -3720,6 +3757,9 @@
 #. text in phonebrowser.rs
 #. the phone's browser: a private tab's empty page
 	Private tab: what you see here isn't kept in the history, and its cookies are forgotten when the last private tab closes.	Private tab: what you see here isn't kept in the history, and its cookies are forgotten when the last private tab closes.
+#. text in phonebrowser.rs
+#. the phone's browser: the snackbar after the private tabs closed
+	Private tabs closed	Private tabs closed
 #. message or event log entry in the main window
 #. title of the notice shown once, the first time a download comes from a browser's private (incognito) window
 	Private-window downloads	Private-window downloads
@@ -3777,7 +3817,7 @@
 #. what a screen reader calls the list of a video's formats (1080p, 720p, audio only…)
 #. label before the quality chosen for all of a playlist's videos
 	Quality	Quality
-#. text in the Scheduler window
+#. text in phonesystem.rs; text in the Scheduler window
 #. the name proposed for a new queue; {n} = its number
 #. {n} = a number (keep the braces as they are)
 	Queue # {n}	Queue # {n}
@@ -3894,6 +3934,9 @@
 #. remote control page (on a phone): question before removing a download; {name} its file name
 #. {name} = a file name (keep the braces as they are)
 	Remove {name} from the list?	Remove {name} from the list?
+#. text in phonesystem.rs
+#. the phone's message after a download left a queue
+	Removed from the queue	Removed from the queue
 #. text in a download's progress window; text in torrent_rename.rs
 #. noun: label before the deferred new file or folder name in the progress window
 #. noun: label before the new file or folder name in Add torrent
@@ -4057,9 +4100,6 @@
 #. the phone's Settings → Browser: the site that searches what is typed in the address bar
 #. the phone's browser's settings: the search engine
 	Search engine	Search engine
-#. text in phonebrowser.rs
-#. the phone's browser: the address bar's hint
-	Search or type an address	Search or type an address
 #. text in langpick.rs
 	Search:	Search:
 #. text in the Batch download window
@@ -4479,8 +4519,9 @@
 #. text in countries.rs
 #. a country's name (where a download's server is)
 	Sri Lanka	Sri Lanka
-#. text in the Link grabber window; text in remote.rs
+#. text in the Link grabber window; text in phonesystem.rs; text in remote.rs
 #. Link grabber button: download the ticked links now
+#. the phone's queue card: start the queue now
 #. remote control page (on a phone): button: start a download or a queue
 	Start	Start
 #. button in a dialog box
@@ -4507,6 +4548,8 @@
 	Start positions and download progress by connections	Start positions and download progress by connections
 #. checkbox in a dialog box
 	Start the queue now	Start the queue now
+#. text in phonesystem.rs
+	Start time	Start time
 #. message or event log entry in the main window
 #. {queue} = a queue name such as "Main queue" (keep the braces as they are)
 	Start {queue}	Start {queue}
@@ -4533,6 +4576,13 @@
 #. text in the Download video window
 #. tooltip of "Exact cut, encoded again" in Download video: what it does
 	Starts and ends exactly at From and To: ffmpeg encodes the part again, which takes longer	Starts and ends exactly at From and To: ffmpeg encodes the part again, which takes longer
+#. text in phonesystem.rs
+#. the phone's queue card: when the queue starts by itself, "Starts at 23:00, Every day"
+#. {time} = a time of day (keep the braces as they are)
+	Starts at {time}, {days}	Starts at {time}, {days}
+#. text in phonesystem.rs
+#. the phone's queue card: the queue starts when the app starts
+	starts with the app	starts with the app
 #. text in the Options window
 #. column title: the account's state (premium, days left)
 	State	State
@@ -4550,7 +4600,7 @@
 #. text in preview.rs
 #. the preview pane: a finished download's file is still where it was saved
 	Still there	Still there
-#. text in phonebrowser.rs; text in remote.rs; text in the Add torrent window
+#. text in phonebrowser.rs; text in phonesystem.rs; text in remote.rs; text in the Add torrent window
 #. the phone's browser: a button, stop loading the page
 #. remote control page (on a phone): button: stop a queue
 	Stop	Stop
@@ -4576,6 +4626,8 @@
 #. checkbox in the Add torrent window
 #. Torrent settings: stop listening when nothing needs the torrent engine
 	Stop the torrent engine when no torrent is running	Stop the torrent engine when no torrent is running
+#. text in phonesystem.rs
+	Stop time	Stop time
 #. message or event log entry in the main window
 #. {queue} = a queue name such as "Main queue" (keep the braces as they are)
 	Stop {queue}	Stop {queue}
@@ -4592,6 +4644,10 @@
 #. message or event log entry in the main window
 #. event log entry: the download stopped because the chosen network adapter (a VPN's, usually) went away; {adapter} its name
 	Stopped: {adapter} is not connected; it goes on when it is back	Stopped: {adapter} is not connected; it goes on when it is back
+#. text in phonesystem.rs
+#. the phone's queue card: when the queue stops by itself, "stops at 07:30"
+#. {time} = a time of day (keep the braces as they are)
+	stops at {time}	stops at {time}
 #. text in a download's progress window
 	Stops when the download finishes	Stops when the download finishes
 #. text in the Options window; text in phoneoptions.rs
@@ -5475,6 +5531,9 @@
 #. text in the Batch download window
 #. why Batch download's OK is greyed
 	Type a letter in From and in To	Type a letter in From and in To
+#. text in phonesystem.rs
+#. the phone's dialog: a queue's name left empty
+	Type a name	Type a name
 #. text in the Batch download window
 #. why Batch download's OK is greyed
 	Type a number in From and in To	Type a number in From and in To
@@ -5764,6 +5823,9 @@
 #. text in countries.rs
 #. a country's name (where a download's server is)
 	Vietnam	Vietnam
+#. text in phonebrowser.rs
+#. the phone's browser: the snackbar's button after a download started: show it in MDM's Downloads
+	View	View
 #. text in countries.rs
 #. a country's name (where a download's server is)
 	Virgin Islands (British)	Virgin Islands (British)
@@ -5919,6 +5981,9 @@
 #. text in the Help menu's windows (About, updates, shortcuts, Tell a friend)
 #. {version} = a version number (keep the braces as they are)
 	You have version {version}.	You have version {version}.
+#. text in phonesystem.rs
+#. the phone's notice over the downloads while the phone has no network
+	You're offline. Downloads wait, and go on by themselves when you're connected again.	You're offline. Downloads wait, and go on by themselves when you're connected again.
 #. text in extension.rs
 #. a row of the browser extension's window when no browser was found by name
 	Your browser	Your browser
@@ -6226,6 +6291,10 @@
 #. a number of connections the app learned by itself for a server
 #. {n} = a number (keep the braces as they are)
 	{n} (auto)	{n} (auto)
+#. text in phonebrowser.rs
+#. the phone's browser: the shield's count under it, "3 blocked"
+#. {n} = a number (keep the braces as they are)
+	{n} blocked	{n} blocked
 #. text in phonesettings.rs
 #. the phone's Settings, under Connection: how many connections a download opens, "8 connections"
 #. {n} = a number (keep the braces as they are)

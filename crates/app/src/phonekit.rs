@@ -3298,3 +3298,230 @@ mod tests {
         }
     }
 }
+
+// --- D ---
+// Agent D's parts (queues, the system's notices, the browser's ways back); the lead reconciles.
+
+/// What a tap on a [`notice`] asked for.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum NoticeOut {
+    None,
+    /// Its action (Allow, Retry).
+    Action,
+    /// Its × (it goes until something changes).
+    Dismissed,
+}
+
+/// A notice over a page (Material's banner, in a card): its icon, what is wrong in a line or
+/// two, its action under the text at the end, and a × when it can be put away. `at`: its place
+/// (screen; its width, its top). Its height (with 8 dp under it), and what a tap asked for.
+pub fn notice(
+    ui: &mut Ui,
+    at: Rect,
+    id: Id,
+    ico: Ico,
+    text: &str,
+    action: Option<&str>,
+    dismissible: bool,
+) -> (f32, NoticeOut) {
+    let t = tones();
+    let lead = dp::MARGIN + dp::ICON + dp::MARGIN;
+    let trail = if dismissible { dp::TOUCH } else { dp::MARGIN };
+    let g = layout(
+        ui,
+        text,
+        Type::BodyMedium.font(),
+        t.on_surface,
+        at.width() - lead - trail,
+        0,
+    );
+    let gh = g.size().y;
+    let h = 16.0 + gh.max(dp::ICON) + if action.is_some() { 8.0 + 40.0 } else { 0.0 } + 12.0;
+    let card = Rect::from_min_size(at.min, vec2(at.width(), h));
+    ui.painter().rect_filled(card, 12.0, t.secondary_container);
+    icon(
+        ui.painter(),
+        pos2(start_x(card, dp::MARGIN + dp::ICON / 2.0), card.min.y + 16.0 + dp::ICON / 2.0),
+        dp::ICON,
+        ico,
+        t.primary_text,
+        1.8,
+    );
+    draw_from_start(ui, g, start_x(card, lead), card.min.y + 16.0);
+    let r = ui.interact(card, id.with("face"), Sense::hover());
+    crate::winui::expose(&r, egui::Role::Alert, text, true, None);
+    let mut out = NoticeOut::None;
+    if dismissible
+        && icon_button(
+            ui,
+            pos2(end_x(card, dp::TOUCH / 2.0), card.min.y + 4.0 + dp::TOUCH / 2.0),
+            id.with("dismiss"),
+            Ico::Close,
+            crate::i18n::t("Dismiss"),
+            t.on_surface_variant,
+        )
+        .clicked()
+    {
+        out = NoticeOut::Dismissed;
+    }
+    if let Some(a) = action {
+        let bw = button_width(ui, a).min(card.width() - 2.0 * dp::MARGIN);
+        let b = from_end(end_x(card, 8.0), card.max.y - 12.0 - 40.0, bw, 40.0);
+        if button(ui, b, id.with("action"), a, Style::Text, true, false).clicked() {
+            out = NoticeOut::Action;
+        }
+    }
+    (h + 8.0, out)
+}
+
+/// A queue's card, full width where `ui` lays out next: its name (Title Medium), its lines (how
+/// many wait, when it runs) in the secondary colour, a dot in the accent while it runs, and its
+/// button (Start / Stop) at the end. The card's response (a tap opens the queue) and whether
+/// the button was tapped.
+pub fn queue_card(
+    ui: &mut Ui,
+    id: Id,
+    title: &str,
+    lines: &[String],
+    button_label: &str,
+    style: Style,
+    running: bool,
+) -> (Response, bool) {
+    let t = tones();
+    let width = ui.available_width();
+    let inner_x = 12.0;
+    let bw = button_width(ui, button_label).min(width * 0.45);
+    let text_w = width - 2.0 * inner_x - 2.0 * dp::MARGIN - bw - 8.0;
+    let tg = layout(ui, title, Type::TitleMedium.font(), t.on_surface, text_w, 2);
+    let body = lines.join("\n");
+    let bg = layout(
+        ui,
+        &body,
+        Type::BodyMedium.font(),
+        t.on_surface_variant,
+        text_w,
+        0,
+    );
+    let h = (16.0 + tg.size().y + 4.0 + bg.size().y + 16.0).max(dp::ROW_TWO);
+    let (rect, _) = ui.allocate_exact_size(vec2(width, h + 8.0), Sense::hover());
+    let card = Rect::from_min_max(
+        pos2(rect.min.x + inner_x, rect.min.y),
+        pos2(rect.max.x - inner_x, rect.min.y + h),
+    );
+    let resp = ui.interact(card, id, Sense::click());
+    ui.painter().rect_filled(card, 16.0, t.container);
+    pressed(ui, card, &resp, 16.0, t.on_surface);
+    let x = start_x(card, dp::MARGIN);
+    let th = tg.size().y;
+    if running {
+        let dot = if rtl() { x - 4.0 } else { x + 4.0 };
+        ui.painter()
+            .circle_filled(pos2(dot, card.min.y + 16.0 + th / 2.0), 4.0, t.go);
+    }
+    let tx = if running {
+        if rtl() { x - 14.0 } else { x + 14.0 }
+    } else {
+        x
+    };
+    draw_from_start(ui, tg, tx, card.min.y + 16.0);
+    draw_from_start(ui, bg, x, card.min.y + 16.0 + th + 4.0);
+    let b = from_end(end_x(card, dp::MARGIN), card.center().y - 20.0, bw, 40.0);
+    let tapped = button(ui, b, id.with("button"), button_label, style, true, false).clicked();
+    let speech = format!("{title}. {body}");
+    crate::winui::expose(&resp, egui::Role::Button, &speech, true, None);
+    (resp, tapped)
+}
+
+/// The days of the week as round toggles across `ui`'s width (an alarm clock's): `labels` in
+/// the order shown, each on or off. The one a tap turned over.
+pub fn day_toggles(ui: &mut Ui, id: Id, labels: &[String], on: &[bool]) -> Option<usize> {
+    let t = tones();
+    let width = ui.available_width();
+    let n = labels.len().max(1) as f32;
+    let size = ((width - 2.0 * dp::MARGIN) / n - 4.0).clamp(32.0, 48.0);
+    let (rect, _) = ui.allocate_exact_size(vec2(width, size + 16.0), Sense::hover());
+    let step = (rect.width() - 2.0 * dp::MARGIN) / n;
+    let mut out = None;
+    for (k, (label, &is_on)) in labels.iter().zip(on).enumerate() {
+        let i = if rtl() { labels.len() - 1 - k } else { k };
+        let c = pos2(
+            rect.min.x + dp::MARGIN + step * (i as f32 + 0.5),
+            rect.center().y,
+        );
+        let hit = Rect::from_center_size(c, vec2(step.max(dp::TOUCH.min(step)), dp::TOUCH));
+        let resp = ui.interact(hit, id.with(k), Sense::click());
+        let (fill, ink) = if is_on {
+            (t.primary, t.on_primary)
+        } else {
+            (t.container_high, t.on_surface)
+        };
+        ui.painter().circle_filled(c, size / 2.0, fill);
+        if resp.is_pointer_button_down_on() {
+            ui.painter().circle_filled(c, size / 2.0, state_layer(ink));
+        }
+        let g = label_galley(ui, label, Type::LabelLarge.font_capped(1.3), ink, size);
+        let gs = g.size();
+        ui.painter().galley(c - gs / 2.0, g, ink);
+        crate::winui::expose(&resp, egui::Role::CheckBox, label, true, Some(is_on));
+        if resp.clicked() {
+            haptic();
+            out = Some(k);
+        }
+    }
+    out
+}
+
+/// The navigation rail at `rect` (screen, 80 dp wide, along the reading's start): a landscape
+/// phone's or a tablet's [`nav_bar`], the same destinations stacked from the top, each icon in
+/// its indicator over its label. The destination a tap asks for.
+pub fn nav_rail(ui: &mut Ui, rect: Rect, id: Id, dests: &[Dest], chosen: usize) -> Option<usize> {
+    let t = tones();
+    ui.painter().rect_filled(rect, 0.0, t.container);
+    let mut picked = None;
+    let cell_h = 72.0;
+    let top = rect.min.y + 12.0;
+    for (k, d) in dests.iter().enumerate() {
+        let cell = Rect::from_min_size(
+            pos2(rect.min.x, top + cell_h * k as f32),
+            vec2(rect.width(), cell_h),
+        );
+        let resp = ui.interact(cell, id.with(k), Sense::click());
+        let on = k == chosen;
+        let pill_c = pos2(cell.center().x, cell.min.y + 4.0 + 16.0);
+        let p = ui.painter();
+        if on {
+            p.rect_filled(
+                Rect::from_center_size(pill_c, vec2(56.0, 32.0)),
+                16.0,
+                t.secondary_container,
+            );
+        }
+        if resp.is_pointer_button_down_on() {
+            p.rect_filled(
+                Rect::from_center_size(pill_c, vec2(56.0, 32.0)),
+                16.0,
+                state_layer(t.on_surface),
+            );
+        }
+        let ink = if on {
+            t.on_surface
+        } else {
+            t.on_surface_variant
+        };
+        icon(p, pill_c, dp::ICON, d.icon, ink, if on { 2.2 } else { 1.8 });
+        let g = label_galley(
+            ui,
+            d.label,
+            Type::LabelMedium.font_capped(1.3),
+            ink,
+            rect.width() - 4.0,
+        );
+        let gx = cell.center().x - g.size().x / 2.0;
+        ui.painter().galley(pos2(gx, pill_c.y + 16.0 + 4.0), g, ink);
+        crate::winui::expose(&resp, egui::Role::Tab, d.label, true, Some(on));
+        if resp.clicked() && !on {
+            picked = Some(k);
+        }
+    }
+    picked
+}

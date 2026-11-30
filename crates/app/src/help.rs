@@ -1324,7 +1324,7 @@ impl TellFriend {
         TellFriend { said: None }
     }
 
-    fn message() -> String {
+    pub(crate) fn message() -> String {
         crate::i18n::fmt(
             crate::i18n::t(
                 "I download with Mister Download Manager: fast, free, and it looks like the download manager you already know. {link}",

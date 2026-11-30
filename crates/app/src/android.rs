@@ -9,7 +9,8 @@
 //! [`run`] is the app on Android: the desktop's start-up (lib.rs `app`) without what a phone has
 //! no use for, and eframe's window on the Android app's activity.
 
-use std::sync::{Arc, OnceLock};
+use std::sync::{Arc, Mutex, OnceLock};
+use std::time::Duration;
 
 pub mod notices;
 
@@ -205,6 +206,12 @@ pub trait Host: Send + Sync + 'static {
     /// or `light` (the status and navigation bars' icons drawn for a dark or a light page), and
     /// `ready` (the first frame is drawn: the launch screen goes).
     fn ui(&self, _what: &str, _arg: Option<&str>) {}
+    /// A question to the activity that answers (`Platform.call`): `notifyState` (`on`, `ask`:
+    /// never asked yet, or `off`), `notifyAsk` (Android's question, once), `online` (`1` or
+    /// `0`), `shareText` (Android's share sheet with `arg`).
+    fn query(&self, _what: &str, _arg: Option<&str>) -> Result<Option<String>, String> {
+        Err("not answered here".into())
+    }
     /// End the app's process: it has no screen and nothing runs any more (`background`); the
     /// running downloads' notifications go with it.
     fn exit(&self) {}
@@ -213,6 +220,88 @@ pub trait Host: Send + Sync + 'static {
 /// [`Host::browser`], for [`crate::phonebrowser`].
 pub fn browser_call(op: &str, a: Option<&str>, b: Option<&str>) -> Result<Option<String>, String> {
     host().ok_or("no host")?.browser(op, a, b)
+}
+
+/// [`Host::query`]: the activity's answer (None: none, or no activity).
+pub fn query(what: &str, arg: Option<&str>) -> Option<String> {
+    match host()?.query(what, arg) {
+        Ok(v) => v,
+        Err(e) => {
+            tracing::debug!("the activity's {what}: {e}");
+            None
+        }
+    }
+}
+
+/// Whether the downloads' notifications can show: `on`, `ask` (Android hasn't asked yet: the
+/// app asks at the first download) or `off` (refused, or turned off in Android's settings).
+/// Read again at most every 2 s (the person may come back from Android's settings).
+pub fn notifications() -> &'static str {
+    static LAST: Mutex<Option<(std::time::Instant, &'static str)>> = Mutex::new(None);
+    let mut last = LAST.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+    if let Some((at, v)) = *last
+        && at.elapsed() < Duration::from_secs(2)
+    {
+        return v;
+    }
+    let v = match query("notifyState", None).as_deref() {
+        Some("off") => "off",
+        Some("ask") => "ask",
+        _ => "on",
+    };
+    *last = Some((std::time::Instant::now(), v));
+    v
+}
+
+/// Android's question about notifications, at a moment that explains it (the first download);
+/// asked once (the activity keeps whether it was).
+pub fn ask_notifications() {
+    if notifications() == "ask" {
+        let _ = query("notifyAsk", None);
+    }
+}
+
+/// Whether the phone has a network that reaches the internet (Android's view of it), read
+/// again at most every 2 s. True when it can't be told.
+pub fn online() -> bool {
+    static LAST: Mutex<Option<(std::time::Instant, bool)>> = Mutex::new(None);
+    let mut last = LAST.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+    if let Some((at, v)) = *last
+        && at.elapsed() < Duration::from_secs(2)
+    {
+        return v;
+    }
+    let v = query("online", None).as_deref() != Some("0");
+    *last = Some((std::time::Instant::now(), v));
+    v
+}
+
+/// Android's time picker (its clock face, the phone's 12 or 24 hours), waiting for the person:
+/// the time chosen, None when cancelled. From a thread of the app's own ([`crate::winui::start_pick`]).
+pub fn pick_time(h: u8, m: u8) -> Option<(u8, u8)> {
+    let answer = host()?.pick("time", Some(&format!("{h:02}:{m:02}")))?;
+    let (h, m) = answer.split_once(':')?;
+    Some((h.parse().ok()?, m.parse().ok()?))
+}
+
+/// The browser's bottom bar asked for another of MDM's pages, taken by the next frame.
+static SHOW_TAB: Mutex<Option<String>> = Mutex::new(None);
+
+/// MDM's page `name` (`downloads`, `queues`, `settings`) shown when its screen comes to the front.
+pub fn show_tab(name: &str) {
+    *SHOW_TAB.lock().unwrap_or_else(std::sync::PoisonError::into_inner) = Some(name.to_owned());
+    #[cfg(target_os = "android")]
+    if let Some(ctx) = CONTEXT.get() {
+        ctx.request_repaint();
+    }
+}
+
+/// The page the browser asked for, once.
+pub fn take_tab() -> Option<String> {
+    SHOW_TAB
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
+        .take()
 }
 
 /// A light haptic tick (a switch, a long press, a primary action), as the phone's settings allow.

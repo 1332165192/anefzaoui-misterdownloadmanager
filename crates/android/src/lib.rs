@@ -332,6 +332,10 @@ impl mdm_app::android::Host for JavaHost {
         }
     }
 
+    fn query(&self, what: &str, arg: Option<&str>) -> Result<Option<String>, String> {
+        self.call(what, [arg, None, None, None])
+    }
+
     fn exit(&self) {
         if let Err(e) = self.call("exit", [None; 4]) {
             log::warn!("ending the app: {e}");

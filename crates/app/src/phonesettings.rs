@@ -827,7 +827,20 @@ impl App {
             }
             Section::Notifications => {
                 // i18n: the phone's Settings → Notifications: a row that opens Android's own settings of MDM's notifications
+                // Whether they show now, and what it means when they don't (N9).
+                #[cfg(target_os = "android")]
+                let state = crate::android::notifications();
+                #[cfg(not(target_os = "android"))]
+                let state = "on";
+                let summary = if state == "on" {
+                    // i18n: the phone's Settings → Notifications: the downloads' notifications show
+                    tr("On: how downloads go, and when they finish or fail")
+                } else {
+                    // i18n: the phone's Settings → Notifications: they are off, and what that means
+                    tr("Off: you won't see how downloads go, and Android may stop them when you leave the app")
+                };
                 let r = Row::new(tr("Android's notification settings"))
+                    .summary(summary)
                     .icon(Ico::Bell)
                     .trailing(Trailing::Chevron);
                 if kit::row(ui, id("notifications"), &r).clicked() {
@@ -853,11 +866,30 @@ impl App {
                 if kit::row(ui, id("about"), &r).clicked() {
                     tap = Tap::Cmd(Cmd::About);
                 }
-                if crate::edition::SELF_UPDATE {
-                    let r = Row::new(tr("Check for updates"));
-                    if kit::row(ui, id("updates"), &r).clicked() {
-                        tap = Tap::Cmd(Cmd::CheckUpdates);
-                    }
+                // Updates: checked here (the full edition), or Google Play's (its own page says so).
+                let (title, summary) = if crate::edition::SELF_UPDATE {
+                    (tr("Check for updates"), "")
+                } else {
+                    (tr("Updates come from Google Play"), "")
+                };
+                let r = Row::new(title)
+                    .summary(summary)
+                    .icon(Ico::Download)
+                    .trailing(Trailing::Chevron);
+                if kit::row(ui, id("updates"), &r).clicked() {
+                    tap = Tap::Cmd(Cmd::CheckUpdates);
+                }
+                // Help (its own page: quick answers, the guide) and Tell a friend (Android's share sheet).
+                let r = Row::new(tr("Help"))
+                    .icon(Ico::Info)
+                    .trailing(Trailing::Chevron);
+                if kit::row(ui, id("help"), &r).clicked() {
+                    tap = Tap::Cmd(Cmd::HelpPage("README.md"));
+                }
+                let friend = no_amp(tr("Tell a &friend"));
+                let r = Row::new(&friend).icon(Ico::Link);
+                if kit::row(ui, id("friend"), &r).clicked() {
+                    tap = Tap::Cmd(Cmd::TellFriend);
                 }
                 let r = Row::new(tr("Privacy policy")).icon(Ico::Shield);
                 if kit::row(ui, id("privacy"), &r).clicked() {
@@ -1204,4 +1236,9 @@ fn theme_cards(ui: &mut Ui, s: &Settings) -> Option<u8> {
         }
     }
     picked
+}
+
+/// A menu's label without its access key's `&`.
+fn no_amp(s: &str) -> String {
+    s.replace('&', "")
 }
