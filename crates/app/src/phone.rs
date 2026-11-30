@@ -1,4 +1,4 @@
-//! The main window in a phone's layout (Android, on a screen narrower than [`PHONE_WIDTH`]): one
+//! The main window in a phone's layout (Android, in either orientation; `MDM_PHONE`): one
 //! column, as the owner's approved phone design draws it (#2133's next part). A bar at the top
 //! names the page; the Downloads page shows how the downloads go (the speed, Pause all, a meter
 //! of them together), the categories as chips, then the list, its rows tall enough for a finger,
@@ -17,10 +17,6 @@
 
 use super::*;
 
-/// Narrower than this (in points), the main window takes the phone's layout.
-// Read by android.rs (the display's width decides the layout there).
-#[cfg_attr(not(target_os = "android"), allow(dead_code))]
-pub const PHONE_WIDTH: f32 = 600.0;
 /// The top bar's height (a page's title and its buttons): Material's small top app bar.
 const BAR_H: f32 = crate::phonekit::dp::APP_BAR;
 /// The bottom bar's height: the four pages, each an icon in its indicator over its name.
@@ -44,9 +40,11 @@ pub fn sheet_height(ctx: &egui::Context) -> f32 {
     ctx.content_rect().height() / legacy_zoom() - BAR_H
 }
 
-/// How much larger a page laid out with fixed sizes (a desktop window's layout, the list's
-/// rows until they are built from `phonekit`'s parts) is drawn: the font size set in Android's
-/// settings, which the phone's own parts apply to their text only (`phonekit::text_scale`).
+/// How much larger a desktop window's fixed layout drawn on the phone is drawn: the font size
+/// set in Android's settings. Only that fallback needs it (a [`sheet`] not marked
+/// [`sheet_native`], which [`desktop_window`] logs, and the room it gets: [`sheet_width`],
+/// [`sheet_height`]); the phone's bars, pages and sheets are in dp, and their text alone
+/// follows the font size (`phonekit::text_scale`).
 pub(crate) fn legacy_zoom() -> f32 {
     // On Android only: the desktop's look at the phone's layout (MDM_PHONE, MDM_FONT_SCALE)
     // sizes its own window from these rooms, which would shrink it.
@@ -754,12 +752,18 @@ impl App {
         ui.painter().rect_filled(full, 0.0, colors().phone_window);
         // Landscape (a phone on its side, a tablet): the four pages on a rail along the left,
         // the page beside it at the screen's whole height (a bottom bar took a quarter of it).
-        // Right to left keeps the bottom bar: the pages' English layout mirrors the whole width.
-        let rail = full.width() > full.height() && full.width() >= 560.0 && !winui::rtl();
+        // Right to left, the rail is on the right: the page's English rect beside it mirrors
+        // across the whole width to the room left of it.
+        let rail = full.width() > full.height() && full.width() >= 560.0;
         let (nav, page) = if rail {
             let w = crate::phonekit::dp::NAV;
+            let nav = if winui::rtl() {
+                egui::Rect::from_min_max(pos2(full.max.x - w, full.min.y), full.max)
+            } else {
+                egui::Rect::from_min_max(full.min, pos2(full.min.x + w, full.max.y))
+            };
             (
-                egui::Rect::from_min_max(full.min, pos2(full.min.x + w, full.max.y)),
+                nav,
                 egui::Rect::from_min_max(pos2(full.min.x + w, full.min.y), full.max),
             )
         } else {
@@ -949,7 +953,8 @@ impl App {
         chosen: &mut Option<(Cmd, Option<u64>)>,
     ) -> bool {
         let ctx = ui.ctx().clone();
-        let top = egui::Rect::from_min_size(page.min, egui::vec2(page.width(), BAR_H));
+        let bar_h = main_bar_h(&ctx);
+        let top = egui::Rect::from_min_size(page.min, egui::vec2(page.width(), bar_h));
         // Under the top app bar: the summary card (its fixed layout drawn larger by the font
         // scale), the chips and the list, phonekit's parts on the page's surface.
         let body = egui::Rect::from_min_max(pos2(page.min.x, top.max.y), page.max);
@@ -1161,7 +1166,7 @@ impl App {
         // in selection mode how many are picked, Select all and their menu.
         top_bar(ui, top);
         let side = TOUCH;
-        let y0 = top.min.y + (BAR_H - side) / 2.0;
+        let y0 = top.min.y + (bar_h - side) / 2.0;
         let more_at =
             egui::Rect::from_min_size(pos2(top.max.x - 6.0 - side, y0), egui::vec2(side, side));
         let second_at = more_at.translate(egui::vec2(-side, 0.0));
@@ -1892,6 +1897,16 @@ fn nav_bar(ui: &mut Ui, at: egui::Rect, tab: Tab, rail: bool) -> Option<Tab> {
 fn top_bar(ui: &Ui, at: egui::Rect) {
     ui.painter()
         .rect_filled(winui::rect(at), 0.0, crate::phonekit::tones().surface);
+}
+
+/// The Downloads (and Queues) page's top bar's height: Material's 64 dp, or a compact 48 on a
+/// short screen (a phone on its side), where the list needs the height.
+fn main_bar_h(ctx: &egui::Context) -> f32 {
+    if ctx.content_rect().height() < 480.0 {
+        TOUCH
+    } else {
+        BAR_H
+    }
 }
 
 /// A top-level page's title in its top bar, from English x `x`: Title Large, cut to `width`.
