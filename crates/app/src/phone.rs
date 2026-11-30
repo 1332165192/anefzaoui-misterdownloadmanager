@@ -2523,6 +2523,15 @@ pub(crate) fn row_when(stored: &str) -> String {
     )
 }
 
+/// A time as the phone says it ([`row_when`]'s words: "Today 10:42", "30 November"), no seconds.
+pub(crate) fn phone_when(t: chrono::NaiveDateTime) -> String {
+    when_on(
+        t,
+        crate::clock::now().date_naive(),
+        crate::regional::current(),
+    )
+}
+
 /// [`row_when`] for time `t`, on day `today`, in formats `f`.
 fn when_on(
     t: chrono::NaiveDateTime,

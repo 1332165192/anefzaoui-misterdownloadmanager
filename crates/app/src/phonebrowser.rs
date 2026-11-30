@@ -371,7 +371,7 @@ impl SettingsRows {
                         &[
                             (
                                 "when",
-                                &crate::model::when_text(
+                                &crate::app::phone::phone_when(
                                     at.with_timezone(&chrono::Local).naive_local(),
                                 ),
                             ),

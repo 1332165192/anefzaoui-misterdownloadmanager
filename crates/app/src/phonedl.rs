@@ -82,6 +82,10 @@ impl App {
             || self.tests.damaged.is_some()
             || self.extracts.ask.is_some()
             || self.extracts.needs_7zip.is_some()
+            // A category's properties and its deletion (Settings → Downloads, a chip): Back
+            // closes them first, not the pages behind.
+            || self.category_dlg.is_some()
+            || self.confirm_category_delete.is_some()
             || crate::crash::other_windows()
     }
 
