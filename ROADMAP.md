@@ -2472,6 +2472,10 @@ Everything below ships together, in version 0.6.0, the next release.
   every build
 - ✅ Website: the home page names its maker above the contributors' photos, and every photo
   there opens the Contributors page
+- ✅ Members-only YouTube videos of another signed-in Google account: with several Google
+  accounts signed in to the browser, the Download video button and its menu look the video up as
+  the account (or brand channel) the YouTube tab uses, not the browser's first account, which
+  yt-dlp always picked and which YouTube answered "Join this channel"
 
 ## Being worked on
 

@@ -43,6 +43,7 @@ impl Declared {
             user_agent: from.user_agent.clone(),
             cookies: None,
             jar: from.jar.clone(),
+            google: from.google.clone(),
         }
     }
 }
@@ -442,6 +443,7 @@ mod tests {
             user_agent: Some("UA".into()),
             cookies: Some("session=1".into()),
             jar: Vec::new(),
+            google: None,
         };
         let asked = d.browser(&browser);
         assert!(asked.private);
