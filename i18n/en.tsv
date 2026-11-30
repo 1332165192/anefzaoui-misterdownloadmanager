@@ -2764,7 +2764,10 @@
 #. text in countries.rs
 #. a country's name (where a download's server is)
 	Kazakhstan	Kazakhstan
-#. text in a dialog box; text in phonesettings.rs; text in a download's progress window; text in the Add torrent window
+#. text in phonesettings.rs
+#. the phone's unit of a speed, kilobytes a second (the app writes speeds so everywhere)
+	KB/s	KB/s
+#. text in a dialog box; text in a download's progress window; text in the Add torrent window
 	KBytes/sec	KBytes/sec
 #. text in helpers.rs
 #. Helpers: checkbox: MDM checks for and installs newer versions of its own yt-dlp, ffmpeg, gallery-dl and Node.js by itself
@@ -3063,11 +3066,14 @@
 #. text in standard windows
 #. a window's title-bar button: makes the window fill the screen
 	Maximize	Maximize
-#. text in a dialog box; text in phonesettings.rs
+#. text in a dialog box
 #. {kb} is an input box (kilobytes per second), drawn where it stands in the translation
 	Maximum download speed for one file {kb} KBytes/sec	Maximum download speed for one file {kb} KBytes/sec
 #. text in a download's progress window
 	Maximum download speed:	Maximum download speed:
+#. text in phonesettings.rs
+#. the phone's Settings: the speed limiter's value; {kb} = a number
+	Maximum speed for one file: {kb} KB/s	Maximum speed for one file: {kb} KB/s
 #. text in a download's progress window
 #. a torrent's progress window, Speed Limiter tab: label above the upload speed box
 	Maximum upload speed:	Maximum upload speed:

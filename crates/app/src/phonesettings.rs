@@ -544,7 +544,10 @@ impl App {
                     Edit::SpeedKb => number(
                         crate::i18n::t("Speed limiter"),
                         s.speed_limit_kb.to_string(),
-                        Some(crate::i18n::t("KBytes/sec")),
+                        Some(
+                            // i18n: the phone's unit of a speed, kilobytes a second (the app writes speeds so everywhere)
+                            crate::i18n::t("KB/s"),
+                        ),
                     ),
                     Edit::TorrentPort => number(
                         no_colon(crate::i18n::t("Port:")),
@@ -558,7 +561,10 @@ impl App {
                     Edit::UploadKb => number(
                         crate::i18n::t("Upload limit"),
                         s.torrent_upload_kb.max(1).to_string(),
-                        Some(crate::i18n::t("KBytes/sec")),
+                        Some(
+                            // i18n: the phone's unit of a speed, kilobytes a second (the app writes speeds so everywhere)
+                            crate::i18n::t("KB/s"),
+                        ),
                     ),
                     Edit::Ratio => number(
                         crate::i18n::t("Share ratio"),
@@ -882,7 +888,8 @@ impl App {
                     |s| s.speed_limit_on = !s.speed_limit_on,
                 );
                 let kb = crate::i18n::fmt(
-                    crate::i18n::t("Maximum download speed for one file {kb} KBytes/sec"),
+                    // i18n: the phone's Settings: the speed limiter's value; {kb} = a number
+                    crate::i18n::t("Maximum speed for one file: {kb} KB/s"),
                     &[("kb", &crate::i18n::integer(s.speed_limit_kb))],
                 );
                 let r = Row::new(&kb).enabled(s.speed_limit_on);
@@ -1007,7 +1014,8 @@ impl App {
                 let kb = format!(
                     "{} {}",
                     crate::i18n::integer(s.torrent_upload_kb.max(1)),
-                    crate::i18n::t("KBytes/sec")
+                    // i18n: the phone's unit of a speed, kilobytes a second (the app writes speeds so everywhere)
+                    crate::i18n::t("KB/s")
                 );
                 // One setting, as the sharing limits: its switch (the limit under it), then the
                 // limit by its noun.
