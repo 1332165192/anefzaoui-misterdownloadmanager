@@ -185,10 +185,14 @@
 #. {n} = a number (keep the braces as they are)
 #, machine
 @plural	{n} header|{n} headers	{n} заглавље|{n} заглавља|{n} заглавља
-#. count in phoneoptions.rs
+#. count in phoneoptions.rs; count in phonesettings.rs
 #. {n} = a number (keep the braces as they are)
 #, machine
 @plural	{n} hour|{n} hours	{n} сат|{n} сата|{n} сати
+#. count in phonesettings.rs
+#. {n} = a number (keep the braces as they are)
+#, machine
+@plural	{n} minute|{n} minutes	{n} минут|{n} минута|{n} минута
 #. count in the main window's messages (deleting downloads' files)
 #. the message's next line: how many more deleted files stayed on the disk
 #. {n} = a number (keep the braces as they are)
@@ -400,6 +404,10 @@
 #. Options → Accounts: what these accounts are, and the services' rule against sharing
 #, machine
 	A debrid service downloads a file host's link with your own paid account and gives MDM a direct link. Use only your own account: sharing an account or its links breaks the services' terms and can get it suspended. Downloads the browser already started stay as they are.	Услуга за дебридовање преузима датотеку са везе до хостинга датотека помоћу вашег плаћеног налога и даје програму MDM директну везу. Користите само свој налог: дељење налога или његових веза крши услове коришћења услуге и може довести до суспензије налога. Преузимања која је прегледач већ започео остају таква каква јесу.
+#. message or event log entry in the main window
+#. the phone's empty Failed filter: under its title
+#, machine
+	A download that fails shows here, with Retry.	Овде се приказују неуспела преузимања, са опцијом „Понови“.
 #. text in phoneforms.rs
 #. Move/Rename on a phone: a file name typed with a slash in it
 #, machine
@@ -828,6 +836,10 @@
 #. item in the Categories tree in the main window
 #, machine
 	All Downloads	Сва преузимања
+#. text in phoneoptions.rs
+#. the phone's Settings → Link grabber → "Only these file types": none chosen, every type is kept
+#, machine
+	All file types	Сви типови датотека
 #. message or event log entry in the main window; text in standard windows
 #, machine
 	All files	Све датотеке
@@ -1007,6 +1019,10 @@
 #. Options → Network adapter: the first choice: no adapter is chosen, the system picks one for each connection
 #, machine
 	Any (the system chooses)	Било који (систем бира)
+#. text in phonesettings.rs
+#. the phone's Settings → Torrents → Port: no fixed port; a free one is picked at each start
+#, machine
+	Any free port	Било који слободан порт
 #. text in the Scheduler window
 #, machine
 	April	април
@@ -1028,7 +1044,7 @@
 #. the trailing ... means it opens a window: keep it
 #, machine
 	Archive passwords...	Лозинке за архиве...
-#. group box title in the Options window; text in the Options window; text in phoneoptions.rs; text in phonesettings.rs
+#. group box title in the Options window; text in the Options window; text in phonesettings.rs
 #. Options → Archives: group box title
 #. tab title: extracting downloaded archives, and Link grabber
 #, machine
@@ -2046,6 +2062,10 @@
 #. the DHT (finding peers without trackers) is turned off in Torrent settings
 #, machine
 	DHT off	DHT искључен
+#. text in batchphone.rs
+#. the phone's Batch download: how many digits each number has, zeros in front (001 has 3)
+#, machine
+	Digits (001 has 3)	Цифре (001 има 3)
 #. text in errors.rs
 #. {error} = an error message (keep the braces as they are)
 #, machine
@@ -2226,9 +2246,12 @@
 #. {mb} = a number of megabytes; {hours} = a number of hours (keep the braces as they are)
 #, machine
 	Download no more than {mb} MBytes\nevery {hours} hours	Преузимајте највише {mb} MB\nна сваких {hours} сати
-#. button in gallerydlg.rs; text in galleryphone.rs; button in the Add torrent window; text in torrentphone.rs; text in the Download video window; text in videophone.rs
+#. button in gallerydlg.rs; button in the Add torrent window; text in the Download video window
 #, machine
 	Download Now	Преузми одмах
+#. text in galleryphone.rs; text in torrentphone.rs; text in videophone.rs
+#, machine
+	Download now	Преузми одмах
 #. window title in the Options window
 #. window title: the download button the extension shows over videos
 #, machine
@@ -2346,7 +2369,7 @@
 #. Check for updates, while Update now downloads; {percent} like "42%"
 #, machine
 	Downloading the update... {percent}	Преузимање ажурирања... {percent}
-#. text in phonebrowser.rs
+#. message or event log entry in the main window; text in phonebrowser.rs
 #. the phone's browser: a snackbar once a download was handed to MDM; {name} = the file name
 #. {name} = a file name (keep the braces as they are)
 #, machine
@@ -2389,6 +2412,10 @@
 #. the notification-area icon's panel (#1365): its title, over the downloads now running (also the tray menu's submenu)
 #, machine
 	Downloads in progress	Преузимања у току
+#. message or event log entry in the main window
+#. the phone's empty Downloading filter: under its title
+#, machine
+	Downloads show here while they run.	Преузимања се приказују овде док су активна.
 #. text in a dialog box
 #. {time} = a time of day (keep the braces as they are)
 #, machine
@@ -2744,7 +2771,7 @@
 #. checkbox in the Find window
 #, machine
 	File name or part of the name	Назив датотеке или део назива
-#. window title in a download's Properties window; text in a download's Properties window
+#. window title in a download's Properties window
 #, machine
 	File Properties	Својства датотеке
 #. text in a download's progress window
@@ -2835,6 +2862,10 @@
 #. remote control page (on a phone): tab: downloads finished
 #, machine
 	Finished	Завршена
+#. message or event log entry in the main window
+#. the phone's empty Finished filter: under its title
+#, machine
+	Finished downloads show here.	Овде се приказују завршена преузимања.
 #. text in phonedl.rs
 #. the phone's delete sheet, with unfinished downloads among those deleted: under "Remove from the list only"
 #, machine
@@ -2971,6 +3002,10 @@
 #. the phone's Download video page, Only a part: where the part starts
 #, machine
 	From	Од
+#. text in phonesettings.rs
+#. the phone's Settings → Torrents → Port's dialog: the ports it takes, and empty for none fixed
+#, machine
+	From 1 to 65535; empty for any free port	Од 1 до 65535; празно за било који слободан порт
 #. message or event log entry in the main window
 #. where a download came from, in its log: an image gallery, by gallery-dl
 #, machine
@@ -3193,10 +3228,6 @@
 #. a country's name (where a download's server is)
 #, machine
 	Guyana	Гвајана
-#. text in phonesystem.rs
-#. & marks the keyboard shortcut letter: keep one & before a letter of the translation
-#, machine
-	H&elp contents	Садржај по&моћи
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -3227,13 +3258,10 @@
 #. a country's name (where a download's server is)
 #, machine
 	Heard Island and McDonald Islands	Острво Херд и острва Макдоналд
-#. button in the Options window; text in phonesystem.rs
+#. button in the Options window; text in phoneoptions.rs; text in phonesystem.rs
 #. noun: button that opens the help
 #, machine
 	Help	Помоћ
-#. text in phoneoptions.rs
-#, machine
-	Help contents	Садржај помоћи
 #. text in galleryphone.rs; window title in helpers.rs; text in helpersphone.rs; text in videophone.rs
 #. window title: where MDM takes its helper programs (yt-dlp, ffmpeg, gallery-dl) from
 #. the phone's Download video page: the row that opens where MDM takes yt-dlp and ffmpeg from
@@ -3680,7 +3708,11 @@
 #. a country's name (where a download's server is)
 #, machine
 	Kazakhstan	Казахстан
-#. text in a dialog box; text in phonesettings.rs; text in a download's progress window; text in the Add torrent window
+#. text in phonesettings.rs
+#. the phone's unit of a speed, kilobytes a second (the app writes speeds so everywhere)
+#, machine
+	KB/s	KB/s
+#. text in a dialog box; text in a download's progress window; text in the Add torrent window
 #, machine
 	KBytes/sec	КБ/с
 #. text in helpers.rs
@@ -3860,7 +3892,7 @@
 #. Site rule / a download's Connection settings: a line of request headers isn't "Name: value"; {line} is its number
 #, machine
 	Line {line}: write a header as Name: value	Ред {line}: напишите заглавље као Назив: вредност
-#. message or event log entry in the main window; window title in the Link grabber window; text in grabberphone.rs; group box title in the Options window; text in phonedl.rs; text in phoneoptions.rs
+#. message or event log entry in the main window; window title in the Link grabber window; text in grabberphone.rs; group box title in the Options window; text in phonedl.rs; text in phonesettings.rs
 #. Options → Archives: group box title
 #, machine
 	Link grabber	Хватач веза
@@ -3904,6 +3936,10 @@
 #. {n} = a number (keep the braces as they are)
 #, machine
 	Listing the videos: {n} of {total}	Листање видео снимака: {n} од {total}
+#. text in phonebrowser.rs
+#. the phone's browser's shield sheet: no count yet, the block lists aren't there
+#, machine
+	Lists not downloaded yet	Спискови још нису преузети
 #. message or event log entry in the main window
 #. the kind of file the Import dialog lists (text files with addresses)
 #, machine
@@ -4660,6 +4696,9 @@
 #. Options → Proxy / Socks: Test got no answer in time
 #, machine
 	No answer within 20 seconds.	Нема одговора у року од 20 секунди.
+#. text in android.rs
+#, machine
+	no app on this phone opens it	нема апликације на овом телефону која га отвара
 #. text in rssdlg.rs
 #. RSS feeds window: the title in the empty list of articles of a feed that has none
 #, machine
@@ -4727,6 +4766,10 @@
 #. title in the empty download list when there are no downloads at all
 #, machine
 	No downloads yet	Још нема преузимања
+#. message or event log entry in the main window
+#. the phone's empty Failed filter: its title
+#, machine
+	No failed downloads	Нема неуспелих преузимања
 #. text in rssdlg.rs
 #. RSS feeds window: the title in the empty list of articles, no feed chosen
 #, machine
@@ -4898,6 +4941,10 @@
 #. Add trackers: a line that isn't a tracker's address (http, https or udp)
 #, machine
 	Not a tracker address: {line}	Није адреса трагача: {line}
+#. text in android.rs
+#. why a web page couldn't be opened on the phone: the address isn't a web page
+#, machine
+	not a web page	није веб-страница
 #. text in playlistphone.rs
 #. the phone's Download video page, a playlist's video that can't be downloaded (private, deleted)
 #, machine
@@ -4993,8 +5040,20 @@
 #, machine
 	Nothing answers there. Check that its remote control is on, on the same network.	Тамо нико не одговара. Проверите да ли је даљинско управљање укључено, на истој мрежи.
 #. message or event log entry in the main window
+#. the phone's empty Finished filter: its title
+#, machine
+	Nothing finished yet	Још ништа није завршено
+#. message or event log entry in the main window
+#. the phone's empty Downloading filter: its title
+#, machine
+	Nothing is downloading	Ништа се не преузима
+#. message or event log entry in the main window
 #, machine
 	Nothing to download in {item}: drop links, a .torrent file, or a list of addresses (.txt, .ef2).	Нема ништа за преузимање у {item}: превуците везе, .torrent датотеку или листу адреса (.txt, .ef2).
+#. message or event log entry in the main window
+#. the phone's empty Unfinished filter: its title
+#, machine
+	Nothing unfinished	Ништа незавршено
 #. text in phonesettings.rs
 #. the phone's Settings: the page of the notifications' settings
 #, machine
@@ -5097,6 +5156,10 @@
 #. Options → Remote → Pair a device: how to pair
 #, machine
 	On the phone, scan this code with the camera, or open the address and enter the code.	На телефону скенирајте овај код камером или отворите адресу и унесите код.
+#. text in whereis.rs
+#. where a download's server is, on a phone: on this very phone (no country)
+#, machine
+	on this phone (local)	на овом телефону (локално)
 #. text in the Options window
 #. Options → Sites Logins → Cookies for video sites, a Chrome-like browser chosen on Windows
 #, machine
@@ -5298,6 +5361,14 @@
 #. the phone's sort dialog: the downloads in the order they were added
 #, machine
 	Order added	Редослед додавања
+#. text in the Download video window
+#. the phone's quality sheet: a video file whose resolution the site doesn't say, as the page has it
+#, machine
+	Original quality	Оригинални квалитет
+#. text in the Download video window
+#. the phone's quality sheet, under its "Audio only" header: the site's own sound file as it is; {type} is WEBM, M4A…
+#, machine
+	Original {type}	Оригинални {type}
 #. text in the Options window; text in phoneoptions.rs
 #, machine
 	Other	Остало
@@ -5453,6 +5524,10 @@
 #. a download's status (state it is in, not a command): stopped for now
 #, machine
 	Paused	Паузирано
+#. message or event log entry in the main window
+#. the phone's empty Unfinished filter: under its title
+#, machine
+	Paused and waiting downloads show here.	Овде се приказују паузирана преузимања и преузимања на чекању.
 #. text in phonetorrent.rs; text in a download's progress window
 #. tab title: the other computers sharing the torrent
 #, machine
@@ -5578,7 +5653,8 @@
 #. Options → Remote → aria2 RPC: what it does; AriaNg and aria2 are programs' names
 #, machine
 	Programs made for aria2 (AriaNg, browser add-ons that send downloads to aria2, scripts) can send their downloads to MDM. Give them the address and the secret below.	Програми направљени за aria2 (AriaNg, додаци прегледача који шаљу преузимања у aria2, скрипте) могу да шаљу своја преузимања у MDM. Дајте им адресу и тајну фразу испод.
-#. text in phoneoptions.rs
+#. text in phoneoptions.rs; text in a download's Properties window
+#. the phone's download Properties page's title
 #, machine
 	Properties	Својства
 #. what a keyboard shortcut does in the Help menu's windows (About, updates, shortcuts, Tell a friend)
@@ -5837,7 +5913,7 @@
 #. a button on the phone's Add a link sheet: renames the file to download
 #, machine
 	Rename the file	Преименуј датотеку
-#. text in the Batch download window; text in batchphone.rs
+#. text in the Batch download window
 #. group box title: what the * in the address is replaced with (numbers or letters)
 #, machine
 	Replace asterisk to	Замени звездицу са
@@ -6027,9 +6103,10 @@
 #. {category} = a category name such as "Music" (keep the braces as they are)
 #, machine
 	Save every download in "{category}" category's folder	Сачувај свако преузимање у фасциклу категорије „{category}“
-#. text in batchphone.rs; text in a dialog box; text in gallerydlg.rs; text in galleryphone.rs; text in grabberphone.rs; text in the Options window; text in phonesettings.rs; text in the Add torrent window; text in torrentphone.rs; text in the Download video window; text in videophone.rs
+#. text in batchphone.rs; text in a dialog box; text in gallerydlg.rs; text in galleryphone.rs; text in grabberphone.rs; text in the Options window; text in phonesettings.rs; text in a download's Properties window; text in the Add torrent window; text in torrentphone.rs; text in the Download video window; text in videophone.rs
 #. the phone's Add a link sheet: where the file is saved
 #. tab title: where downloads are saved
+#. the phone's Properties: the folder the file is saved in
 #, machine
 	Save to	Сачувај у
 #. group box title in the Options window
@@ -6251,6 +6328,7 @@
 #, machine
 	Seychelles	Сејшели
 #. text in a dialog box; text in phonebrowser.rs; text in phonedl.rs
+#. the phone's message when no app opens a file: send it to another app instead
 #. the phone's Download complete: send the file to another app
 #. the phone's browser's menu: share the page's address
 #. the phone's selection bar: send the file to another app
@@ -6643,6 +6721,10 @@
 #. link (opens a web page) in the Help menu's windows (About, updates, shortcuts, Tell a friend); text in phoneoptions.rs
 #, machine
 	Source code	Изворни кôд
+#. text in a download's Properties window
+#. the phone's Properties: the web page the file was found on
+#, machine
+	Source page	Изворна страница
 #. text in the Link grabber window; text in grabberphone.rs
 #. Link grabber: {source} is where the links came from ("Links from the browser", a file's name, "Pasted")
 #. {source} = how the download was added, e.g. "from the browser" (keep the braces as they are)
@@ -7663,6 +7745,10 @@
 #. text in a download's Properties window
 #, machine
 	The web page from which this file was obtained:	Веб страница са које је ова датотека добијена:
+#. text in phonesystem.rs
+#. the phone's Help page: the user guide's contents (its first page)
+#, machine
+	The whole guide	Цео водич
 #. text in errors.rs
 #. why a file can't be taken out of a ZIP on its server (#1775): the ZIP was replaced on the server after its files were listed; Zip preview is the window that lists them
 #, machine
@@ -8408,6 +8494,10 @@
 #. text in phonetorrent.rs
 #, machine
 	Uploaded	Послато
+#. text in phonesettings.rs
+#. the phone's Settings → Torrents → Share ratio's dialog: what it takes (uploaded / downloaded, 2 = twice the torrent's size)
+#, machine
+	Uploaded ÷ downloaded, more than 0 (2: twice its size)	Отпремљено ÷ преузето, више од 0 (2: двоструко веће од величине торента)
 #. text in a dialog box
 #, machine
 	URL	URL
@@ -8763,6 +8853,10 @@
 #. Options → Archives: a label before the list of where extracted files go
 #, machine
 	What an archive holds goes:	Садржај архиве иде:
+#. text in batchphone.rs
+#. the phone's Batch download: the heading over what the * in the address becomes
+#, machine
+	What the * becomes	Шта постаје *
 #. text in crashui.rs
 #. crash report window: label of the box where the user describes what they did
 #, machine
@@ -8797,7 +8891,7 @@
 #. the phone's Help page: a question
 #, machine
 	Why did a download stop?	Зашто је преузимање заустављено?
-#. text in the Batch download window; text in batchphone.rs
+#. text in the Batch download window
 #, machine
 	Wildcard size	Величина џокера
 #. text in the Scheduler window
@@ -9158,6 +9252,10 @@
 #. frames a second of a video's choice, "24 fps"
 #, machine
 	{fps} fps	{fps} сличица у секунди
+#. text in videophone.rs
+#. the phone's Download video page while a helper downloads: how much of it came; {got} and {total} are sizes ("4.2 MB")
+#, machine
+	{got} of {total}	{got} од {total}
 #. text in a download's progress window
 #. {have} and {total} = numbers of pieces; {size} = one piece's size
 #. {size} = a file size such as "4.2 MB" (keep the braces as they are)
@@ -9279,6 +9377,11 @@
 #. {name} = a file name (keep the braces as they are)
 #, machine
 	{name} is protected by a password:	{name} је заштићена лозинком:
+#. message or event log entry in the main window
+#. the phone's message after a video was added for later; {name} = its file name
+#. {name} = a file name (keep the braces as they are)
+#, machine
+	{name} is waiting in the queue	{name} чека у реду
 #. text in the settings
 #. Options → DNS: this service can't be asked this way; {how} is e.g. "plain DNS"
 #. {name} = a file name (keep the braces as they are)
@@ -9504,6 +9607,11 @@
 #. {size} = a file size such as "4.2 MB"; {bytes} = a number of bytes (keep the braces as they are)
 #, machine
 	{size} ({bytes} Bytes)	{size} ({bytes} бајтова)
+#. text in a download's Properties window
+#. the phone's Properties: a file's size, then its bytes in full: "28.61 MB (30,000,000 bytes)"
+#. {size} = a file size such as "4.2 MB"; {bytes} = a number of bytes (keep the braces as they are)
+#, machine
+	{size} ({bytes} bytes)	{size} ({bytes} бајтова)
 #. text in remote.rs
 #. remote control page (on a phone): free disk space on the computer; {size} e.g. "120 GB"
 #. {size} = a file size such as "4.2 MB" (keep the braces as they are)

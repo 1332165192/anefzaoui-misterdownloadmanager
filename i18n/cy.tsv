@@ -185,10 +185,14 @@
 #. {n} = a number (keep the braces as they are)
 #, machine
 @plural	{n} header|{n} headers	{n} pennawd|{n} pennawd|{n} pennawd|{n} pennawd|{n} pennawd|{n} pennawd
-#. count in phoneoptions.rs
+#. count in phoneoptions.rs; count in phonesettings.rs
 #. {n} = a number (keep the braces as they are)
 #, machine
 @plural	{n} hour|{n} hours	{n} awr|{n} awr|{n} awr|{n} awr|{n} awr|{n} awr
+#. count in phonesettings.rs
+#. {n} = a number (keep the braces as they are)
+#, machine
+@plural	{n} minute|{n} minutes	{n} funud|{n} funud|{n} funud|{n} munud|{n} munud|{n} munud
 #. count in the main window's messages (deleting downloads' files)
 #. the message's next line: how many more deleted files stayed on the disk
 #. {n} = a number (keep the braces as they are)
@@ -400,6 +404,10 @@
 #. Options → Accounts: what these accounts are, and the services' rule against sharing
 #, machine
 	A debrid service downloads a file host's link with your own paid account and gives MDM a direct link. Use only your own account: sharing an account or its links breaks the services' terms and can get it suspended. Downloads the browser already started stay as they are.	Mae gwasanaeth dadfridio yn lawrlwytho dolen gwesteiwr ffeil gyda'ch cyfrif taledig eich hun ac yn rhoi dolen uniongyrchol i MDM. Defnyddiwch eich cyfrif eich hun yn unig: mae rhannu cyfrif neu ei ddolenni yn torri telerau'r gwasanaethau a gall arwain at ei atal. Mae lawrlwythiadau y mae'r porwr eisoes wedi'u cychwyn yn aros fel y maent.
+#. message or event log entry in the main window
+#. the phone's empty Failed filter: under its title
+#, machine
+	A download that fails shows here, with Retry.	Mae lawrlwythiad sy'n methu yn ymddangos yma, gydag Ail-geisio.
 #. text in phoneforms.rs
 #. Move/Rename on a phone: a file name typed with a slash in it
 #, machine
@@ -828,6 +836,10 @@
 #. item in the Categories tree in the main window
 #, machine
 	All Downloads	Pob Lawrlwythiad
+#. text in phoneoptions.rs
+#. the phone's Settings → Link grabber → "Only these file types": none chosen, every type is kept
+#, machine
+	All file types	Pob math o ffeil
 #. message or event log entry in the main window; text in standard windows
 #, machine
 	All files	Pob ffeil
@@ -1007,6 +1019,10 @@
 #. Options → Network adapter: the first choice: no adapter is chosen, the system picks one for each connection
 #, machine
 	Any (the system chooses)	Unrhyw un (y system sy’n dewis)
+#. text in phonesettings.rs
+#. the phone's Settings → Torrents → Port: no fixed port; a free one is picked at each start
+#, machine
+	Any free port	Unrhyw borth rhydd
 #. text in the Scheduler window
 #, machine
 	April	Ebrill
@@ -1028,7 +1044,7 @@
 #. the trailing ... means it opens a window: keep it
 #, machine
 	Archive passwords...	Cyfrineiriau archif...
-#. group box title in the Options window; text in the Options window; text in phoneoptions.rs; text in phonesettings.rs
+#. group box title in the Options window; text in the Options window; text in phonesettings.rs
 #. Options → Archives: group box title
 #. tab title: extracting downloaded archives, and Link grabber
 #, machine
@@ -2060,6 +2076,10 @@
 #. the DHT (finding peers without trackers) is turned off in Torrent settings
 #, machine
 	DHT off	DHT i ffwrdd
+#. text in batchphone.rs
+#. the phone's Batch download: how many digits each number has, zeros in front (001 has 3)
+#, machine
+	Digits (001 has 3)	Digidau (mae gan 001 3)
 #. text in errors.rs
 #. {error} = an error message (keep the braces as they are)
 #, machine
@@ -2240,9 +2260,12 @@
 #. {mb} = a number of megabytes; {hours} = a number of hours (keep the braces as they are)
 #, machine
 	Download no more than {mb} MBytes\nevery {hours} hours	Lawrlwytho dim mwy na {mb} MB\nevery {hours} awr
-#. button in gallerydlg.rs; text in galleryphone.rs; button in the Add torrent window; text in torrentphone.rs; text in the Download video window; text in videophone.rs
+#. button in gallerydlg.rs; button in the Add torrent window; text in the Download video window
 #, machine
 	Download Now	Lawrlwytho Nawr
+#. text in galleryphone.rs; text in torrentphone.rs; text in videophone.rs
+#, machine
+	Download now	Lawrlwytho nawr
 #. window title in the Options window
 #. window title: the download button the extension shows over videos
 #, machine
@@ -2364,7 +2387,7 @@
 #. Helpers: a newer version of a helper is being downloaded; {percent} = how far, a number
 #, machine
 	Downloading the update... {percent}%	Wrthi'n lawrlwytho'r diweddariad... {percent}%
-#. text in phonebrowser.rs
+#. message or event log entry in the main window; text in phonebrowser.rs
 #. the phone's browser: a snackbar once a download was handed to MDM; {name} = the file name
 #. {name} = a file name (keep the braces as they are)
 #, machine
@@ -2407,6 +2430,10 @@
 #. the notification-area icon's panel (#1365): its title, over the downloads now running (also the tray menu's submenu)
 #, machine
 	Downloads in progress	Lawrlwythiadau ar y gweill
+#. message or event log entry in the main window
+#. the phone's empty Downloading filter: under its title
+#, machine
+	Downloads show here while they run.	Mae lawrlwythiadau'n ymddangos yma tra eu bod yn rhedeg.
 #. text in a dialog box
 #. {time} = a time of day (keep the braces as they are)
 #, machine
@@ -2762,7 +2789,7 @@
 #. checkbox in the Find window
 #, machine
 	File name or part of the name	Enw ffeil neu ran o'r enw
-#. window title in a download's Properties window; text in a download's Properties window
+#. window title in a download's Properties window
 #, machine
 	File Properties	Priodweddau Ffeil
 #. text in a download's progress window
@@ -2853,6 +2880,10 @@
 #. remote control page (on a phone): tab: downloads finished
 #, machine
 	Finished	Wedi'u cwblhau
+#. message or event log entry in the main window
+#. the phone's empty Finished filter: under its title
+#, machine
+	Finished downloads show here.	Mae lawrlwythiadau gorffenedig yn ymddangos yma.
 #. text in phonedl.rs
 #. the phone's delete sheet, with unfinished downloads among those deleted: under "Remove from the list only"
 #, machine
@@ -2989,6 +3020,10 @@
 #. the phone's Download video page, Only a part: where the part starts
 #, machine
 	From	O
+#. text in phonesettings.rs
+#. the phone's Settings → Torrents → Port's dialog: the ports it takes, and empty for none fixed
+#, machine
+	From 1 to 65535; empty for any free port	O 1 i 65535; gwag ar gyfer unrhyw borth rhydd
 #. message or event log entry in the main window
 #. where a download came from, in its log: an image gallery, by gallery-dl
 #, machine
@@ -3211,10 +3246,6 @@
 #. a country's name (where a download's server is)
 #, machine
 	Guyana	Guyana
-#. text in phonesystem.rs
-#. & marks the keyboard shortcut letter: keep one & before a letter of the translation
-#, machine
-	H&elp contents	C&ynnwys cymorth
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -3245,13 +3276,10 @@
 #. a country's name (where a download's server is)
 #, machine
 	Heard Island and McDonald Islands	Ynys Heard ac Ynysoedd McDonald
-#. button in the Options window; text in phonesystem.rs
+#. button in the Options window; text in phoneoptions.rs; text in phonesystem.rs
 #. noun: button that opens the help
 #, machine
 	Help	Cymorth
-#. text in phoneoptions.rs
-#, machine
-	Help contents	Cynnwys cymorth
 #. text in galleryphone.rs; window title in helpers.rs; text in helpersphone.rs; text in videophone.rs
 #. window title: where MDM takes its helper programs (yt-dlp, ffmpeg, gallery-dl) from
 #. the phone's Download video page: the row that opens where MDM takes yt-dlp and ffmpeg from
@@ -3698,7 +3726,11 @@
 #. a country's name (where a download's server is)
 #, machine
 	Kazakhstan	Kazakhstan
-#. text in a dialog box; text in phonesettings.rs; text in a download's progress window; text in the Add torrent window
+#. text in phonesettings.rs
+#. the phone's unit of a speed, kilobytes a second (the app writes speeds so everywhere)
+#, machine
+	KB/s	KB/s
+#. text in a dialog box; text in a download's progress window; text in the Add torrent window
 #, machine
 	KBytes/sec	KB/eiliad
 #. text in helpers.rs
@@ -3878,7 +3910,7 @@
 #. Site rule / a download's Connection settings: a line of request headers isn't "Name: value"; {line} is its number
 #, machine
 	Line {line}: write a header as Name: value	Llinell {line}: ysgrifennwch bennyn fel Enw: gwerth
-#. message or event log entry in the main window; window title in the Link grabber window; text in grabberphone.rs; group box title in the Options window; text in phonedl.rs; text in phoneoptions.rs
+#. message or event log entry in the main window; window title in the Link grabber window; text in grabberphone.rs; group box title in the Options window; text in phonedl.rs; text in phonesettings.rs
 #. Options → Archives: group box title
 #, machine
 	Link grabber	Casglwr dolenni
@@ -3922,6 +3954,10 @@
 #. {n} = a number (keep the braces as they are)
 #, machine
 	Listing the videos: {n} of {total}	Yn rhestru'r fideos: {n} o {total}
+#. text in phonebrowser.rs
+#. the phone's browser's shield sheet: no count yet, the block lists aren't there
+#, machine
+	Lists not downloaded yet	Rhestrau heb eu lawrlwytho eto
 #. message or event log entry in the main window
 #. the kind of file the Import dialog lists (text files with addresses)
 #, machine
@@ -4678,6 +4714,9 @@
 #. Options → Proxy / Socks: Test got no answer in time
 #, machine
 	No answer within 20 seconds.	Dim ateb o fewn 20 eiliad.
+#. text in android.rs
+#, machine
+	no app on this phone opens it	nid oes ap ar y ffôn hwn yn ei agor
 #. text in rssdlg.rs
 #. RSS feeds window: the title in the empty list of articles of a feed that has none
 #, machine
@@ -4745,6 +4784,10 @@
 #. title in the empty download list when there are no downloads at all
 #, machine
 	No downloads yet	Dim lawrlwythiadau eto
+#. message or event log entry in the main window
+#. the phone's empty Failed filter: its title
+#, machine
+	No failed downloads	Dim lawrlwythiadau wedi methu
 #. text in rssdlg.rs
 #. RSS feeds window: the title in the empty list of articles, no feed chosen
 #, machine
@@ -4916,6 +4959,10 @@
 #. Add trackers: a line that isn't a tracker's address (http, https or udp)
 #, machine
 	Not a tracker address: {line}	Nid yw'n gyfeiriad traciwr: {line}
+#. text in android.rs
+#. why a web page couldn't be opened on the phone: the address isn't a web page
+#, machine
+	not a web page	nid yw'n dudalen we
 #. text in playlistphone.rs
 #. the phone's Download video page, a playlist's video that can't be downloaded (private, deleted)
 #, machine
@@ -5011,8 +5058,20 @@
 #, machine
 	Nothing answers there. Check that its remote control is on, on the same network.	Nid oes dim yn ateb yno. Gwiriwch fod ei reolaeth bell ymlaen, ar yr un rhwydwaith.
 #. message or event log entry in the main window
+#. the phone's empty Finished filter: its title
+#, machine
+	Nothing finished yet	Dim byd wedi gorffen eto
+#. message or event log entry in the main window
+#. the phone's empty Downloading filter: its title
+#, machine
+	Nothing is downloading	Nid oes dim yn lawrlwytho
+#. message or event log entry in the main window
 #, machine
 	Nothing to download in {item}: drop links, a .torrent file, or a list of addresses (.txt, .ef2).	Dim byd i'w lawrlwytho yn {item}: gollwng dolenni, ffeil .torrent, neu restr o gyfeiriadau (.txt, .ef2).
+#. message or event log entry in the main window
+#. the phone's empty Unfinished filter: its title
+#, machine
+	Nothing unfinished	Dim byd heb ei orffen
 #. text in phonesettings.rs
 #. the phone's Settings: the page of the notifications' settings
 #, machine
@@ -5115,6 +5174,10 @@
 #. Options → Remote → Pair a device: how to pair
 #, machine
 	On the phone, scan this code with the camera, or open the address and enter the code.	Ar y ffôn, sganiwch y cod hwn gyda'r camera, neu agorwch y cyfeiriad a rhowch y cod.
+#. text in whereis.rs
+#. where a download's server is, on a phone: on this very phone (no country)
+#, machine
+	on this phone (local)	ar y ffôn hwn (lleol)
 #. text in the Options window
 #. Options → Sites Logins → Cookies for video sites, a Chrome-like browser chosen on Windows
 #, machine
@@ -5316,6 +5379,14 @@
 #. the phone's sort dialog: the downloads in the order they were added
 #, machine
 	Order added	Trefn ychwanegu
+#. text in the Download video window
+#. the phone's quality sheet: a video file whose resolution the site doesn't say, as the page has it
+#, machine
+	Original quality	Ansawdd gwreiddiol
+#. text in the Download video window
+#. the phone's quality sheet, under its "Audio only" header: the site's own sound file as it is; {type} is WEBM, M4A…
+#, machine
+	Original {type}	Gwreiddiol {type}
 #. text in the Options window; text in phoneoptions.rs
 #, machine
 	Other	Arall
@@ -5471,6 +5542,10 @@
 #. a download's status (state it is in, not a command): stopped for now
 #, machine
 	Paused	Wedi'i oedi
+#. message or event log entry in the main window
+#. the phone's empty Unfinished filter: under its title
+#, machine
+	Paused and waiting downloads show here.	Mae lawrlwythiadau wedi'u hoedi ac yn aros yn ymddangos yma.
 #. text in phonetorrent.rs; text in a download's progress window
 #. tab title: the other computers sharing the torrent
 #, machine
@@ -5596,7 +5671,8 @@
 #. Options → Remote → aria2 RPC: what it does; AriaNg and aria2 are programs' names
 #, machine
 	Programs made for aria2 (AriaNg, browser add-ons that send downloads to aria2, scripts) can send their downloads to MDM. Give them the address and the secret below.	Gall rhaglenni a wnaed ar gyfer aria2 (AriaNg, ychwanegion porwr sy'n anfon lawrlwythiadau i aria2, sgriptiau) anfon eu lawrlwythiadau i MDM. Rhowch y cyfeiriad a'r gyfrinach isod iddynt.
-#. text in phoneoptions.rs
+#. text in phoneoptions.rs; text in a download's Properties window
+#. the phone's download Properties page's title
 #, machine
 	Properties	Priodweddau
 #. what a keyboard shortcut does in the Help menu's windows (About, updates, shortcuts, Tell a friend)
@@ -5855,7 +5931,7 @@
 #. a button on the phone's Add a link sheet: renames the file to download
 #, machine
 	Rename the file	Ailenwi'r ffeil
-#. text in the Batch download window; text in batchphone.rs
+#. text in the Batch download window
 #. group box title: what the * in the address is replaced with (numbers or letters)
 #, machine
 	Replace asterisk to	Amnewid seren i
@@ -6049,9 +6125,10 @@
 #. {category} = a category name such as "Music" (keep the braces as they are)
 #, machine
 	Save every download in "{category}" category's folder	Cadw pob lawrlwythiad yn ffolder y categori "{category}"
-#. text in batchphone.rs; text in a dialog box; text in gallerydlg.rs; text in galleryphone.rs; text in grabberphone.rs; text in the Options window; text in phonesettings.rs; text in the Add torrent window; text in torrentphone.rs; text in the Download video window; text in videophone.rs
+#. text in batchphone.rs; text in a dialog box; text in gallerydlg.rs; text in galleryphone.rs; text in grabberphone.rs; text in the Options window; text in phonesettings.rs; text in a download's Properties window; text in the Add torrent window; text in torrentphone.rs; text in the Download video window; text in videophone.rs
 #. the phone's Add a link sheet: where the file is saved
 #. tab title: where downloads are saved
+#. the phone's Properties: the folder the file is saved in
 #, machine
 	Save to	Cadw i
 #. group box title in the Options window
@@ -6273,6 +6350,7 @@
 #, machine
 	Seychelles	Seychelles
 #. text in a dialog box; text in phonebrowser.rs; text in phonedl.rs
+#. the phone's message when no app opens a file: send it to another app instead
 #. the phone's Download complete: send the file to another app
 #. the phone's browser's menu: share the page's address
 #. the phone's selection bar: send the file to another app
@@ -6665,6 +6743,10 @@
 #. link (opens a web page) in the Help menu's windows (About, updates, shortcuts, Tell a friend); text in phoneoptions.rs
 #, machine
 	Source code	Cod ffynhonnell
+#. text in a download's Properties window
+#. the phone's Properties: the web page the file was found on
+#, machine
+	Source page	Tudalen ffynhonnell
 #. text in the Link grabber window; text in grabberphone.rs
 #. Link grabber: {source} is where the links came from ("Links from the browser", a file's name, "Pasted")
 #. {source} = how the download was added, e.g. "from the browser" (keep the braces as they are)
@@ -7685,6 +7767,10 @@
 #. text in a download's Properties window
 #, machine
 	The web page from which this file was obtained:	Y dudalen we y cafwyd y ffeil hon ohoni:
+#. text in phonesystem.rs
+#. the phone's Help page: the user guide's contents (its first page)
+#, machine
+	The whole guide	Yr holl ganllaw
 #. text in errors.rs
 #. why a file can't be taken out of a ZIP on its server (#1775): the ZIP was replaced on the server after its files were listed; Zip preview is the window that lists them
 #, machine
@@ -8430,6 +8516,10 @@
 #. text in phonetorrent.rs
 #, machine
 	Uploaded	Wedi'i uwchlwytho
+#. text in phonesettings.rs
+#. the phone's Settings → Torrents → Share ratio's dialog: what it takes (uploaded / downloaded, 2 = twice the torrent's size)
+#, machine
+	Uploaded ÷ downloaded, more than 0 (2: twice its size)	Wedi'i uwchlwytho ÷ wedi'i lawrlwytho, mwy na 0 (2: dwywaith ei faint)
 #. text in a dialog box
 #, machine
 	URL	URL
@@ -8785,6 +8875,10 @@
 #. Options → Archives: a label before the list of where extracted files go
 #, machine
 	What an archive holds goes:	Mae'r hyn y mae archif yn ei ddal yn mynd:
+#. text in batchphone.rs
+#. the phone's Batch download: the heading over what the * in the address becomes
+#, machine
+	What the * becomes	Beth mae'r * yn dod yn
 #. text in crashui.rs
 #. crash report window: label of the box where the user describes what they did
 #, machine
@@ -8819,7 +8913,7 @@
 #. the phone's Help page: a question
 #, machine
 	Why did a download stop?	Pam wnaeth lawrlwythiad stopio?
-#. text in the Batch download window; text in batchphone.rs
+#. text in the Batch download window
 #, machine
 	Wildcard size	Maint cerdyn gwyllt
 #. text in the Scheduler window
@@ -9180,6 +9274,10 @@
 #. frames a second of a video's choice, "24 fps"
 #, machine
 	{fps} fps	{fps} ffrâm yr eiliad
+#. text in videophone.rs
+#. the phone's Download video page while a helper downloads: how much of it came; {got} and {total} are sizes ("4.2 MB")
+#, machine
+	{got} of {total}	{got} o {total}
 #. text in a download's progress window
 #. {have} and {total} = numbers of pieces; {size} = one piece's size
 #. {size} = a file size such as "4.2 MB" (keep the braces as they are)
@@ -9301,6 +9399,11 @@
 #. {name} = a file name (keep the braces as they are)
 #, machine
 	{name} is protected by a password:	Mae {name} wedi'i ddiogelu â chyfrinair:
+#. message or event log entry in the main window
+#. the phone's message after a video was added for later; {name} = its file name
+#. {name} = a file name (keep the braces as they are)
+#, machine
+	{name} is waiting in the queue	Mae {name} yn aros yn y ciw
 #. text in the settings
 #. Options → DNS: this service can't be asked this way; {how} is e.g. "plain DNS"
 #. {name} = a file name (keep the braces as they are)
@@ -9526,6 +9629,11 @@
 #. {size} = a file size such as "4.2 MB"; {bytes} = a number of bytes (keep the braces as they are)
 #, machine
 	{size} ({bytes} Bytes)	{size} ({bytes} Beit)
+#. text in a download's Properties window
+#. the phone's Properties: a file's size, then its bytes in full: "28.61 MB (30,000,000 bytes)"
+#. {size} = a file size such as "4.2 MB"; {bytes} = a number of bytes (keep the braces as they are)
+#, machine
+	{size} ({bytes} bytes)	{size} ({bytes} beit)
 #. text in remote.rs
 #. remote control page (on a phone): free disk space on the computer; {size} e.g. "120 GB"
 #. {size} = a file size such as "4.2 MB" (keep the braces as they are)
