@@ -3448,6 +3448,16 @@ pub fn page<R, F>(
         egui::LayerId::new(egui::Order::Foreground, id),
         egui::emath::TSTransform::from_translation(vec2(if rtl() { -from } else { from }, 0.0)),
     );
+    // Over what was drawn before it (a page opened from another, Helpers from Download video);
+    // the sheets and dialogs drawn after it come over it in turn.
+    ctx.move_to_top(egui::LayerId::new(egui::Order::Foreground, id));
+    // Each opening starts at the page's top: a new opening (the page not drawn in the pass
+    // before) scrolls a list of its own.
+    let gkey = id.with("kit-page-opening");
+    let pass = ctx.cumulative_pass_nr();
+    let (gen, last) = ctx.data(|d| d.get_temp::<(u64, u64)>(gkey)).unwrap_or((0, 0));
+    let gen = if last > 0 && last + 1 >= pass { gen } else { gen + 1 };
+    ctx.data_mut(|d| d.insert_temp(gkey, (gen, pass)));
     egui::Area::new(id)
         .order(egui::Order::Foreground)
         .fixed_pos(screen.min)
@@ -3469,7 +3479,7 @@ pub fn page<R, F>(
             let mut child = ui.new_child(egui::UiBuilder::new().max_rect(inner));
             child.set_clip_rect(inner.intersect(ui.clip_rect()));
             let scroll = egui::ScrollArea::vertical()
-                .id_salt(id.with("scroll"))
+                .id_salt(id.with(("scroll", gen)))
                 .auto_shrink([false, false])
                 .show(&mut child, |ui| {
                     ui.spacing_mut().item_spacing.y = 0.0;
@@ -3651,12 +3661,12 @@ pub fn time_sheet(ctx: &egui::Context, id: Id, p: &mut TimePick) -> TimeOut {
             secs = (v.round() as u32).min(length);
             // The steps, a row of six: a minute, ten seconds and a second back, then forward.
             let steps: [(i64, &str); 6] = [
-                (-60, "\u{2212}1:00"),
+                (-60, "\u{2212}60"),
                 (-10, "\u{2212}10"),
                 (-1, "\u{2212}1"),
                 (1, "+1"),
                 (10, "+10"),
-                (60, "+1:00"),
+                (60, "+60"),
             ];
             let (row, _) = ui.allocate_exact_size(vec2(w, 56.0), Sense::hover());
             let bw = (w - 2.0 * dp::MARGIN - 5.0 * 6.0) / 6.0;

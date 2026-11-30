@@ -676,6 +676,8 @@ impl VideoDialog {
                         .map(|(_, b)| b)
                         .cloned()
                         .unwrap_or_default();
+                    // What yt-dlp said, as it said it: the line shown is in plain words.
+                    tracing::info!("video look-up failed: {}", plain_tool_error(&e));
                     self.error = Some(request_error(&e, &browser));
                 }
             }
@@ -3055,6 +3057,19 @@ pub(crate) fn lookup_error(
     {
         // i18n: the phone's Download video page: the site's name couldn't be looked up (no internet, or a mistyped address)
         "The site couldn't be reached: check the address and the phone's internet connection, then look it up again."
+    } else if cfg!(target_os = "android")
+        && [
+            "record layer failure",
+            "eof occurred in violation of protocol",
+            "connection aborted",
+            "network is unreachable",
+            "timed out",
+        ]
+        .iter()
+        .any(|k| lower.contains(k))
+    {
+        // i18n: the phone's Download video page: the connection to the site broke off while the page was read (a network filter, a weak connection)
+        "The connection to the site broke off. Check the phone's internet connection, then look it up again."
     } else if cfg!(target_os = "android") && lower.contains("rate-limit reached or login required")
     {
         // i18n: the phone's Download video page: Instagram gave nothing, which it does both when it wants the viewer signed in and when it limits requests for a while
