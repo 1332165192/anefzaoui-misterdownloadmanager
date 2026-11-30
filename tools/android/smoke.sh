@@ -324,8 +324,9 @@ sleep 2
 app_log > "$OUT/full-app.log"
 adb logcat -d > "$OUT/full-logcat.txt" || true
 # No desktop window may be drawn on the phone (phone.rs desktop_window): every screen the test
-# opened is built from the phone's own parts.
-if grep -F "desktop window on the phone:" "$OUT/full-logcat.txt"; then
+# opened is built from the phone's own parts. The line is in the app's log, not logcat.
+app_log > "$OUT/full-guard.log"
+if grep -F "desktop window on the phone:" "$OUT/full-guard.log"; then
   fail "a desktop window was drawn on the phone (above)"
 fi
 uninstall_app full
@@ -376,7 +377,7 @@ echo "play: both downloads under their names, nothing left beside them or in the
 shot 11-play-downloads-done
 app_log > "$OUT/play-app.log"
 adb logcat -d > "$OUT/play-logcat.txt" || true
-if grep -F "desktop window on the phone:" "$OUT/play-logcat.txt"; then
+if grep -F "desktop window on the phone:" "$OUT/play-app.log"; then
   fail "a desktop window was drawn on the phone (above)"
 fi
 adb shell pidof "$PKG" >/dev/null || fail "the Play edition ended"

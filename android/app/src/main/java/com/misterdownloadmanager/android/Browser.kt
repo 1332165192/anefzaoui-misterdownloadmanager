@@ -215,9 +215,10 @@ object Browser {
             destroy()
         }
         History.clear()
-        // Download video's sign-ins (crates/app/src/signin.rs): each site's cookies kept for
-        // yt-dlp go with the browser's.
-        File(app.filesDir, "video-sign-ins").deleteRecursively()
+        // Download video's sign-ins (crates/app/src/signin.rs, in the app's data folder, which
+        // crates/android makes filesDir/mdm): each site's cookies kept for yt-dlp go with the
+        // browser's.
+        File(app.filesDir, "mdm/video-sign-ins").deleteRecursively()
         changed()
     }
 
