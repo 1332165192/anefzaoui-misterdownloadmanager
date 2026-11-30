@@ -4585,6 +4585,22 @@ pub fn grow_to(ctx: &egui::Context, key: &str, lines: usize, planned: usize) {
 /// A notice with OK, sized to its text (crate::i18n::t("Cannot find …")): one line when it
 /// fits, wrapped and taller when it doesn't (a long path or reason is never cut off).
 pub fn message(ctx: &egui::Context, id: &str, title: &str, text: &str) -> Outcome<()> {
+    // A phone: a sheet with the text whole and OK; Back closes it too.
+    if crate::app::phone::active(ctx) {
+        use crate::phonekit::{self as kit, AskOut};
+        let t = kit::tones();
+        return match kit::ask_sheet(
+            ctx,
+            egui::Id::unique(("message-phone", id)),
+            crate::i18n::t(title),
+            &[(text, t.on_surface)],
+            &[],
+            &[(crate::i18n::t("OK"), kit::Style::Filled, true)],
+        ) {
+            AskOut::Open => Outcome::Open,
+            _ => Outcome::Closed,
+        };
+    }
     // Tahoma −11 averages about 5.5 px a character; the box is kept between 260 and 480 px.
     let width = (text.chars().count() as f32 * 5.6 + 40.0).clamp(260.0, 480.0);
     let extra = grow_extra(ctx, id);

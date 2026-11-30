@@ -66,6 +66,7 @@ impl App {
             || self.phone_more
             || self.phone_sort.is_some()
             || self.phone_folder_ask.is_some()
+            || self.notice.is_some()
             || self.confirm_delete.is_some()
             || self.duplicate.is_some()
             || self.shown_existing.is_some()
