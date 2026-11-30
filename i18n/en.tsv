@@ -3533,7 +3533,6 @@
 #. Options → Proxy / Socks: Test got no answer in time
 	No answer within 20 seconds.	No answer within 20 seconds.
 #. text in android.rs
-#. why a file couldn't be opened on the phone: no app installed handles its type
 	no app on this phone opens it	no app on this phone opens it
 #. text in rssdlg.rs
 #. RSS feeds window: the title in the empty list of articles of a feed that has none
