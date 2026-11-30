@@ -248,9 +248,18 @@
 #. button in the Scheduler window
 #. & marks the keyboard shortcut letter: keep one & before a letter of the translation
 	&New queue	&New queue
+#. text in phonesystem.rs
+#. & marks the keyboard shortcut letter: keep one & before a letter of the translation
+	&Scheduler and queues	&Scheduler and queues
 #. text in the Scheduler window
 #. & marks the keyboard shortcut letter: keep one & before a letter of the translation
 	&Start now	&Start now
+#. text in phonesystem.rs
+#. & marks the keyboard shortcut letter: keep one & before a letter of the translation
+	&Tutorials	&Tutorials
+#. text in phonesystem.rs
+#. & marks the keyboard shortcut letter: keep one & before a letter of the translation
+	&Video downloads	&Video downloads
 #. text in a dialog box
 #. Certificate warning: appended to truncated SAN list; {n} = remaining names count
 #. {n} = a number (keep the braces as they are)
@@ -464,6 +473,9 @@
 	Add browser...	Add browser...
 #. text in categories.rs; text in a dialog box
 	Add category	Add category
+#. text in phonesystem.rs
+#. the phone's Help page: the answer to "How do I download at night?"
+	Add downloads with Download later, then in Queues open the queue and set its start time.	Add downloads with Download later, then in Queues open the queue and set its start time.
 #. button in rssdlg.rs
 #. RSS feeds window: button that subscribes to the feed whose address is typed
 	Add feed	Add feed
@@ -510,7 +522,8 @@
 #. text in phonebrowser.rs
 #. the phone's browser's menu: hand the page's address to MDM's Add link
 	Add to MDM	Add to MDM
-#. message or event log entry in the main window; text in the Link grabber window; text in grabberphone.rs
+#. message or event log entry in the main window; text in a dialog box; text in the Link grabber window; text in grabberphone.rs
+#. the phone's Download later sheet: add the downloads to the queue chosen
 #. Link grabber button: add the ticked links to the download queue without starting them (IDM's OK)
 	Add to queue	Add to queue
 #. text in a dialog box
@@ -910,6 +923,9 @@
 #. text in a dialog box; text in the Link grabber window; button in the Link grabber window; button in the Options window
 #. verb: choose a folder
 	Browse	Browse
+#. text in phonesystem.rs
+#. the phone's first start: a way to download
+	Browse with the built-in browser	Browse with the built-in browser
 #. button in categories.rs; button in the Options window
 #. the trailing ... means it opens a window: keep it
 	Browse...	Browse...
@@ -1040,6 +1056,9 @@
 #. checkbox in the Help menu's windows (About, updates, shortcuts, Tell a friend)
 #. check box in the update window: look for a new version every time MDM starts
 	Check for updates at every start	Check for updates at every start
+#. text in phonesystem.rs
+#. the trailing ... means it is still going on: keep it
+	Check for updates...	Check for updates...
 #. text in errors.rs
 #. what to do when the proxy set in Options didn't let a helper's download connect; {proxy} = the Options tab Proxy / Socks; {name} = yt-dlp, ffmpeg or gallery-dl; {helpers} and {other} = the buttons Helpers and Use another program
 #. {name} = a file name (keep the braces as they are)
@@ -1065,7 +1084,7 @@
 #. message or event log entry in the main window
 #. event log entry: a torrent's files are being read and checked again (Recheck)
 	Checking every piece again	Checking every piece again
-#. text in the Help menu's windows (About, updates, shortcuts, Tell a friend); text in helpers.rs
+#. text in the Help menu's windows (About, updates, shortcuts, Tell a friend); text in helpers.rs; text in phonesystem.rs
 #. Helpers: MDM is asking whether a newer version of a helper exists
 #. the trailing ... means it is still going on: keep it
 	Checking for updates...	Checking for updates...
@@ -1183,6 +1202,9 @@
 #. text in phonebrowser.rs
 #. the phone's browser: a button, close a tab
 	Close tab	Close tab
+#. text in phonesystem.rs
+#. the phone's queue page: when the queue is done, the app closes
+	Close the app	Close the app
 #. text in a dialog box
 #. Certificate warning: the certificate's subject Common Name (CN)
 	CN: {cn}	CN: {cn}
@@ -1300,6 +1322,9 @@
 	Copied to the clipboard.	Copied to the clipboard.
 #. button in the Help menu's windows (About, updates, shortcuts, Tell a friend)
 	Copy	Copy
+#. text in phonesystem.rs
+#. the phone's first start: a way to download
+	Copy a link, tap Add link	Copy a link, tap Add link
 #. text in phonebrowser.rs
 #. the phone's browser's menu: copy the page's address
 	Copy address	Copy address
@@ -1350,6 +1375,9 @@
 #. in a download's log: {name} is the archive's file name, {why} the reason it wasn't tested (as after "Couldn't extract {name}: ")
 #. {name} = a file name (keep the braces as they are)
 	Couldn't test {name}: {why}	Couldn't test {name}: {why}
+#. text in phonesystem.rs
+#. the phone's crash report page's title
+	Crash report	Crash report
 #. checkbox in the Add torrent window; text in torrentphone.rs
 #. Add torrent: keep a multi-file torrent inside its own outer folder; untick to use Save to directly
 	Create a folder for this torrent	Create a folder for this torrent
@@ -1423,16 +1451,18 @@
 	Default download settings	Default download settings
 #. text in the Options window
 	Default max. conn. number	Default max. conn. number
-#. text in the main window's messages (deleting downloads' files); text in a dialog box; button in a dialog box; button in the Options window; text in phonekit.rs; text in phoneoptions.rs; button in rssdlg.rs; text in torrent downloads
+#. text in the main window's messages (deleting downloads' files); text in a dialog box; button in a dialog box; button in the Options window; text in phonekit.rs; text in phoneoptions.rs; text in phonesystem.rs; button in rssdlg.rs; text in torrent downloads
 #. button: deletes the category
 #. verb: delete the item
+#. the phone's dialog's button: delete (the queue)
 	Delete	Delete
 #. checkbox in the Link grabber window; text in grabberphone.rs
 #. Link grabber check box: after extracting, the archives go to the Recycle Bin
 	Delete archives after extracting	Delete archives after extracting
 #. text in a dialog box; window title in a dialog box
 	Delete category	Delete category
-#. message or event log entry in the main window; text in the Scheduler window
+#. message or event log entry in the main window; text in phonesystem.rs; text in the Scheduler window
+#. the phone's queue page: delete this queue (its downloads stay)
 	Delete queue	Delete queue
 #. text in a dialog box
 #. {category} = a category name such as "Music" (keep the braces as they are)
@@ -1508,6 +1538,8 @@
 #. button in extension.rs
 #. button in the browser extension's window: stop offering it at each start
 	Don't ask again	Don't ask again
+#. text in phonesystem.rs
+	Don't send	Don't send
 #. option (radio button) in the Options window
 	Don't show	Don't show
 #. text in the Options window
@@ -1521,8 +1553,9 @@
 	Don't start downloading automatically from the following sites:	Don't start downloading automatically from the following sites:
 #. text in the Options window
 	Don't take files smaller than (KB, 0 = any size):	Don't take files smaller than (KB, 0 = any size):
-#. text in the Options window; text in a download's progress window
+#. text in the Options window; text in phonesystem.rs; text in a download's progress window
 #. button: close the window (the device is paired)
+#. the phone's queue page: a download of the queue that is done
 	Done	Done
 #. item in the Categories tree in phonetorrent.rs
 	done	done
@@ -1531,8 +1564,9 @@
 	Down	Down
 #. item in the Categories tree in phonetorrent.rs
 	down	down
-#. button in the Help menu's windows (About, updates, shortcuts, Tell a friend); text in phonebrowser.rs; button in softgl.rs; text in the Download video window
+#. button in the Help menu's windows (About, updates, shortcuts, Tell a friend); text in phonebrowser.rs; text in phonesystem.rs; button in softgl.rs; text in the Download video window
 #. the phone's browser: the download sheet: a button, download with MDM
+#. the phone's Updates page: open the new version's page to download it
 	Download	Download
 #. message or event log entry in the main window
 #. {name} = a file name (keep the braces as they are)
@@ -1572,6 +1606,9 @@
 #. text in a dialog box; window title in a dialog box
 #. the phone's Add a link sheet: adds the download to the main queue without starting it
 	Download later	Download later
+#. text in phonesystem.rs
+#. the phone's first start: under "Plan with queues"
+	Download later, a few at a time, on a schedule.	Download later, a few at a time, on a schedule.
 #. window title in a dialog box; text in the Options window; checkbox in the Options window; text in phoneoptions.rs; text in the Scheduler window
 #. the Scheduler's page (and checkbox) that caps how much is downloaded in a time
 	Download limits	Download limits
@@ -1620,7 +1657,7 @@
 #. RSS feeds window: add the selected article's torrent (opens Add torrent)
 #. the trailing ... means it opens a window: keep it
 	Download...	Download...
-#. text in a download's progress window
+#. text in phonetorrent.rs; text in a download's progress window
 #. label before the amount received so far
 #. column title: bytes this connection received
 	Downloaded	Downloaded
@@ -1633,8 +1670,9 @@
 #. a download's status, whole (the Status cell's tip, Properties, the log, Download complete): it finished, but the checksum its server announced didn't match the file, which is kept. "Check it": the user can verify the file against a checksum they trust (right-click → Verify checksum...)
 #. {algorithm} = a checksum algorithm such as "SHA-256" (keep the braces as they are)
 	Downloaded, but the server's {algorithm} checksum didn't match; the file may still be fine. Check it if it matters	Downloaded, but the server's {algorithm} checksum didn't match; the file may still be fine. Check it if it matters
-#. item in the Categories tree in the download list; value in a column's filter list in the download list; text in remote.rs
+#. item in the Categories tree in the download list; value in a column's filter list in the download list; text in phonesystem.rs; text in remote.rs
 #. a download's status (state it is in, not a command)
+#. the phone's queue page: the section of how the queue downloads
 	Downloading	Downloading
 #. message or event log entry in the main window
 	Downloading again from the start	Downloading again from the start
@@ -1675,6 +1713,9 @@
 #. the phone's browser: a snackbar once a download was handed to MDM; {name} = the file name
 #. {name} = a file name (keep the braces as they are)
 	Downloading {name}	Downloading {name}
+#. text in phonesystem.rs
+#. the phone's queue page: a download of the queue that runs now, "Downloading · 40%"
+	Downloading {percent}	Downloading {percent}
 #. text in the download list; text in the Options window; text in phone.rs; text in phonebrowser.rs; text in phonesettings.rs
 #. tab title: download settings
 #. the phone's browser's menu: back to MDM's downloads
@@ -1682,6 +1723,9 @@
 #. text in the Scheduler window
 #. Scheduler → Files in the queue: in the empty list, under its title
 	Downloads added to this queue show here.	Downloads added to this queue show here.
+#. text in phonesystem.rs
+#. the phone's queue page: how many of its downloads run at the same time
+	Downloads at the same time	Downloads at the same time
 #. window title in a dialog box
 #. title of the window that sums up downloads added together (a playlist, a batch) once all are done
 	Downloads complete	Downloads complete
@@ -1804,7 +1848,7 @@
 #. text in countries.rs
 #. a country's name (where a download's server is)
 	Eritrea	Eritrea
-#. text in a dialog box; item in the Categories tree in the download list; value in a column's filter list in the download list; text in the download list (sizes, speeds, status); text in a download's progress window; text in remote.rs
+#. text in a dialog box; item in the Categories tree in the download list; value in a column's filter list in the download list; text in the download list (sizes, speeds, status); text in phonetorrent.rs; text in a download's progress window; text in remote.rs
 #. in Download File Info, where the size goes: the address didn't answer
 #. a download's status (state it is in, not a command)
 #. a download's status (state it is in, not a command): it failed
@@ -1830,6 +1874,9 @@
 #. text in the Options window
 #. Options → Network adapter: every connection goes out through the chosen adapter, from this address (none goes another way); {ip} its address
 	Every connection goes through it, from {ip}.	Every connection goes through it, from {ip}.
+#. text in phonesystem.rs
+#. the phone's queue: the schedule runs on all seven days
+	Every day	Every day
 #. text in the Options window
 #. Options → Remote → Listen on: the default: each of the computer's private local network addresses (never one the internet reaches)
 	Every local network address	Every local network address
@@ -1906,6 +1953,9 @@
 #. text in countries.rs
 #. a country's name (where a download's server is)
 	Faroe Islands	Faroe Islands
+#. text in phonesystem.rs
+#. the phone's first start, under its title
+	Fast downloads that keep going, from any app or the web.	Fast downloads that keep going, from any app or the web.
 #. text in the Download video window
 #. tooltip of "Quick cut, at keyframes" in Download video: what it does
 	Fast: the streams are copied as they are, so the part may start a little before From	Fast: the streams are copied as they are, so the part may start a little before From
@@ -1961,7 +2011,7 @@
 #. text in preview.rs
 #. label in the preview pane: whether the downloaded file is still where it was saved
 	File:	File:
-#. text in batchphone.rs; text in a download's progress window; text in the Add torrent window; text in torrentphone.rs
+#. text in batchphone.rs; text in phonetorrent.rs; text in a download's progress window; text in the Add torrent window; text in torrentphone.rs
 #. the phone's Batch download: the heading over the files the pattern makes
 #. tab title: the torrent's files
 	Files	Files
@@ -2139,6 +2189,9 @@
 #. text in aria2.rs
 #. where a download came from (its Properties): a program that speaks aria2's RPC (AriaNg, a browser add-on, a script)
 	from an aria2 program	from an aria2 program
+#. text in phonesystem.rs
+#. the phone's first start: under "Share a link to it"
+	From any app, Share a link and choose Mister Download Manager.	From any app, Share a link and choose Mister Download Manager.
 #. option (radio button) in the Options window
 #. Options → Sites Logins → Cookies for video sites: read the cookies of the browser chosen in the list after it
 	From browser:	From browser:
@@ -2191,7 +2244,7 @@
 #. text in countries.rs
 #. a country's name (where a download's server is)
 	Gambia	Gambia
-#. message or event log entry in the main window; text in the download list (sizes, speeds, status); text in the Options window; text in phonesettings.rs; text in a download's progress window
+#. message or event log entry in the main window; text in the download list (sizes, speeds, status); text in the Options window; text in phonesettings.rs; text in phonetorrent.rs; text in a download's progress window
 #. category name: files of no particular kind
 #. tab title: general settings
 #. tab title: general information
@@ -2205,6 +2258,8 @@
 #. text in extracting archives (a download's log, the Archive password window)
 #. button: opens 7-Zip's website (7-Zip is a program's name)
 	Get 7-Zip	Get 7-Zip
+#. text in phonesystem.rs
+	Get started	Get started
 #. button in the Options window
 	Get System	Get System
 #. text in the Add torrent window; text in torrentphone.rs
@@ -2275,6 +2330,9 @@
 #. text in countries.rs
 #. a country's name (where a download's server is)
 	Guyana	Guyana
+#. text in phonesystem.rs
+#. & marks the keyboard shortcut letter: keep one & before a letter of the translation
+	H&elp contents	H&elp contents
 #. text in countries.rs
 #. a country's name (where a download's server is)
 	Haiti	Haiti
@@ -2297,7 +2355,7 @@
 #. text in countries.rs
 #. a country's name (where a download's server is)
 	Heard Island and McDonald Islands	Heard Island and McDonald Islands
-#. button in the Options window
+#. button in the Options window; text in phonesystem.rs
 #. noun: button that opens the help
 	Help	Help
 #. text in phoneoptions.rs
@@ -2352,6 +2410,15 @@
 #. text in phoneoptions.rs
 #. a unit after a number of hours
 	hours	hours
+#. text in phonesystem.rs
+#. the phone's Help page: a question
+	How do I download a video?	How do I download a video?
+#. text in phonesystem.rs
+#. the phone's Help page: a question
+	How do I download at night?	How do I download at night?
+#. text in phonesystem.rs
+#. the phone's Help page: a question
+	How do I download from another app?	How do I download from another app?
 #. text in extension.rs
 #. button in the browser extension's window, on Safari's row: open the steps that turn the extension on
 	How to Add	How to Add
@@ -2417,6 +2484,10 @@
 	In the toolbar: press the button	In the toolbar: press the button
 #. what a keyboard shortcut does in the Help menu's windows (About, updates, shortcuts, Tell a friend)
 	In the toolbar: the previous / next button	In the toolbar: the previous / next button
+#. text in phonesystem.rs
+#. the phone's queue page: the section of the queue's downloads, "In this queue (3)"
+#. {n} = a number (keep the braces as they are)
+	In this queue ({n})	In this queue ({n})
 #. text in standard windows
 #. a spin box's arrow, for screen readers: one more
 	Increase	Increase
@@ -2429,7 +2500,7 @@
 #. text in a download's progress window
 #. column title: what the connection is doing
 	Info	Info
-#. text in a download's progress window
+#. text in phonetorrent.rs; text in a download's progress window
 #. the torrent's identifier
 	Info hash	Info hash
 #. text in the Download video window
@@ -2557,6 +2628,9 @@
 #. text in the Options window
 #. Options → Remote → Send to devices: the device's certificate is not the one expected
 	Its certificate is not the one expected. Pair it again from its own code.	Its certificate is not the one expected. Pair it again from its own code.
+#. text in phonesystem.rs
+#. the phone's first start: under "Browse with the built-in browser"
+	Its downloads and videos come straight here, with ads blocked.	Its downloads and videos come straight here, with ads blocked.
 #. text in extracting archives (a download's log, the Archive password window)
 #. why an archive wasn't extracted in place (after "Couldn't extract {name}: "); HatchZip took its files out (the archive is gone), but moving them stopped: {to} holds those moved, {left} the others, {error} the system's reason
 #. {error} = an error message (keep the braces as they are)
@@ -2583,6 +2657,9 @@
 	its picture and sound couldn't be joined into one file ({error}). What was downloaded stays in the folder for Resume to join again ({files}); deleting the download with "Also delete the file from disk" removes it	its picture and sound couldn't be joined into one file ({error}). What was downloaded stays in the folder for Resume to join again ({files}); deleting the download with "Also delete the file from disk" removes it
 #. text in errors.rs
 	its release information is not as expected: {detail}	its release information is not as expected: {detail}
+#. text in phonesystem.rs
+#. the phone's Help page: the answer to "Why did a download stop?"
+	Its row says why. Tap Resume to go on from where it stopped. Keep notifications on, so Android lets downloads run when you leave the app.	Its row says why. Tap Resume to go on from where it stopped. Keep notifications on, so Android lets downloads run when you leave the app.
 #. text in countries.rs
 #. a country's name (where a download's server is)
 	Jamaica	Jamaica
@@ -2651,7 +2728,7 @@
 #. text in countries.rs
 #. a country's name (where a download's server is)
 	Kyrgyzstan	Kyrgyzstan
-#. text in langpick.rs; text in phonekit.rs; text in phonesettings.rs; text in setup.rs
+#. text in langpick.rs; text in phonekit.rs; text in phonesettings.rs; text in phonesystem.rs; text in setup.rs
 #. window title (the interface language)
 	Language	Language
 #. text in countries.rs
@@ -3045,6 +3122,9 @@
 #. text in crashui.rs
 #. crash report window heading: MDM crashed and is gone
 	Mister Download Manager closed unexpectedly	Mister Download Manager closed unexpectedly
+#. text in phonesystem.rs
+#. the phone's crash report: what happened last time
+	Mister Download Manager closed unexpectedly last time. Sending the report helps fix it: it opens GitHub's form, filled in, and you send it there.	Mister Download Manager closed unexpectedly last time. Sending the report helps fix it: it opens GitHub's form, filled in, and you send it there.
 #. text in the Options window
 #. window title: the Options window
 	Mister Download Manager Configuration	Mister Download Manager Configuration
@@ -3071,7 +3151,7 @@
 #. text in the Options window
 #. \\n starts a new line: break lines where they fit the translation
 	Mister Download Manager writes every connection straight into the final\nfile (a sparse part file next to it), so no temporary directory and no\nassembling step are needed.	Mister Download Manager writes every connection straight into the final\nfile (a sparse part file next to it), so no temporary directory and no\nassembling step are needed.
-#. text in the Help menu's windows (About, updates, shortcuts, Tell a friend)
+#. text in the Help menu's windows (About, updates, shortcuts, Tell a friend); text in phonesystem.rs
 #. {version} = a version number (keep the braces as they are)
 	Mister Download Manager {version} is available (released {date}).	Mister Download Manager {version} is available (released {date}).
 #. text in helpers.rs
@@ -3323,6 +3403,9 @@
 #. text in torrent downloads
 #. an error: the app has no folder for its torrent data
 	no data folder for torrents	no data folder for torrents
+#. text in phonesystem.rs
+#. the phone's queue: no day is chosen, so the schedule never starts it
+	No day chosen	No day chosen
 #. text in the Scheduler window
 #. tooltip on the Scheduler's weekdays when none is ticked
 	No day is ticked: the queue will not start	No day is ticked: the queue will not start
@@ -3340,6 +3423,9 @@
 #. text in remote.rs
 #. remote control page (on a phone): the list shown is empty
 	No downloads here.	No downloads here.
+#. text in phonesystem.rs
+#. the phone's queue page: the queue holds no download
+	No downloads in this queue. In Add link, tap Download later and choose this queue.	No downloads in this queue. In Add link, tap Download later and choose this queue.
 #. message or event log entry in the main window
 #. title in the empty download list, when the column filters hide every download
 	No downloads match the filters	No downloads match the filters
@@ -3363,6 +3449,9 @@
 #. the software renderer's window, offered once at a start where Windows' own software renderer (WARP, keep the name) draws MDM because no graphics card has a driver for it; llvmpipe (keep the name) is Mesa's software renderer; {size} = its download's size (e.g. 66.3 MB)
 #. {size} = a file size such as "4.2 MB" (keep the braces as they are)
 	No graphics card here has a driver MDM can draw with, so Windows' software renderer (WARP) draws its windows and keeps the processor busy. Mesa's software renderer (llvmpipe) draws them with far less. Download it once ({size}, from Mesa's builds on GitHub)? MDM draws with it from its next start.	No graphics card here has a driver MDM can draw with, so Windows' software renderer (WARP) draws its windows and keeps the processor busy. Mesa's software renderer (llvmpipe) draws them with far less. Download it once ({size}, from Mesa's builds on GitHub)? MDM draws with it from its next start.
+#. text in phonesystem.rs
+#. why a download failed (phone): no network at all
+	No internet connection. It goes on when you're back online.	No internet connection. It goes on when you're back online.
 #. tooltip (why a control is greyed) in langpick.rs
 #. tooltip of the greyed OK button in the language picker
 	No language matches the search	No language matches the search
@@ -3391,6 +3480,8 @@
 	No pages yet	No pages yet
 #. text in errors.rs
 	no peer sent the torrent's file list in time	no peer sent the torrent's file list in time
+#. text in phonetorrent.rs
+	No peers yet	No peers yet
 #. text in the Add torrent window
 #. a magnet link's lookup, after 30 seconds without a peer
 	No peers yet. Few people may share this torrent, or a firewall, a VPN or the network may be blocking BitTorrent.	No peers yet. Few people may share this torrent, or a firewall, a VPN or the network may be blocking BitTorrent.
@@ -3441,7 +3532,7 @@
 #. text in rssdlg.rs
 #. RSS feeds window, Download rules: no feed ticked means the rule watches all of them
 	None ticked: every feed.	None ticked: every feed.
-#. text in a download's progress window
+#. text in phonetorrent.rs; text in a download's progress window
 	None: peers come from the DHT and other peers	None: peers come from the DHT and other peers
 #. text in countries.rs
 #. a country's name (where a download's server is)
@@ -3502,6 +3593,9 @@
 #. text in a download's Properties window
 	not one server (peers, or a helper's)	not one server (peers, or a helper's)
 #. text in phonesystem.rs
+#. the phone's queue page: the queue isn't running
+	Not running	Not running
+#. text in phonesystem.rs
 #. the phone's queue card: the queue has no start or stop time
 	Not scheduled	Not scheduled
 #. text in debrid.rs
@@ -3527,6 +3621,9 @@
 	Note: Internet servers may break connection when the speed is too limited! Thus it's not\nrecommended to use Speed Limiter to download from servers that do not support\n"resume" feature.	Note: Internet servers may break connection when the speed is too limited! Thus it's not\nrecommended to use Speed Limiter to download from servers that do not support\n"resume" feature.
 #. text in the Options window
 	Note: These settings don't relate to queue processing	Note: These settings don't relate to queue processing
+#. text in phonesystem.rs
+#. the phone's queue page: when the queue is done, nothing more happens
+	Nothing	Nothing
 #. text in the Options window
 #. Options → Remote → Send to devices: nothing answered at the address
 	Nothing answers there. Check that its remote control is on, on the same network.	Nothing answers there. Check that its remote control is on, on the same network.
@@ -3590,6 +3687,8 @@
 	On battery, Windows' power options don't allow wake timers	On battery, Windows' power options don't allow wake timers
 #. text in a download's progress window
 	on download stop/resume	on download stop/resume
+#. text in phonesystem.rs
+	On GitHub, with the app's version filled in.	On GitHub, with the app's version filled in.
 #. text in the Scheduler window
 #. the Scheduler, under "Wake the computer to run this queue" (macOS): scheduling a wake needs an administrator's password
 	On macOS, only an administrator can schedule a wake	On macOS, only an administrator can schedule a wake
@@ -3682,6 +3781,9 @@
 #. text in phonebrowser.rs
 #. the phone's browser: a link's long-press sheet: open it in a new private tab
 	Open in private tab	Open in private tab
+#. text in phonesystem.rs
+#. the phone's Help page: the answer to "How do I download a video?"
+	Open its page in the Browser tab. When a video is found, tap Video found and choose its quality.	Open its page in the Browser tab. When a video is found, tap Video found and choose its quality.
 #. checkbox in the Add torrent window
 	Open magnet links and .torrent files with Mister Download Manager	Open magnet links and .torrent files with Mister Download Manager
 #. text in the tray icon's menu; text in traypanel.rs
@@ -3838,7 +3940,7 @@
 #. text in a download's progress window
 #. a download's status (state it is in, not a command): stopped for now
 	Paused	Paused
-#. text in a download's progress window
+#. text in phonetorrent.rs; text in a download's progress window
 #. tab title: the other computers sharing the torrent
 	Peers	Peers
 #. item in the Categories tree in phonetorrent.rs
@@ -3863,6 +3965,9 @@
 #. text in the settings
 #. a way of asking a DNS, in its name in messages: "Cloudflare (plain DNS)"
 	plain DNS	plain DNS
+#. text in phonesystem.rs
+#. the phone's first start: queues and their schedule
+	Plan with queues	Plan with queues
 #. button in the Options window
 #. verb: plays the sound
 	Play	Play
@@ -3990,6 +4095,9 @@
 #. item in the Categories tree in the main window; text in phone.rs; text in the Scheduler window
 #. plural noun: the download queues
 	Queues	Queues
+#. text in phonesystem.rs
+#. the phone's Help page: the section of short answers
+	Quick answers	Quick answers
 #. text in the Download video window; text in videophone.rs
 #. choice in Download video's Part: cut where the video has a keyframe, the streams copied as they are (fast; it may start a little before From)
 	Quick cut, at keyframes	Quick cut, at keyframes
@@ -4084,6 +4192,9 @@
 #. remote control page (on a phone): button: remove a download from the list
 #. RSS feeds window: unsubscribe from the selected feed
 	Remove	Remove
+#. text in phonesystem.rs
+#. the phone's dialog's button: take the download out of the queue
+	Remove from queue	Remove from queue
 #. text in the Scheduler window
 	Remove from the queue	Remove from the queue
 #. text in a dialog box
@@ -4096,7 +4207,8 @@
 #. text in phonesystem.rs
 #. the phone's message after a download left a queue
 	Removed from the queue	Removed from the queue
-#. text in a download's progress window; text in torrent_rename.rs
+#. text in phonesystem.rs; text in a download's progress window; text in torrent_rename.rs
+#. the phone's queue page: the top bar's button that renames the queue
 #. noun: label before the deferred new file or folder name in the progress window
 #. noun: label before the new file or folder name in Add torrent
 	Rename	Rename
@@ -4106,7 +4218,8 @@
 #. text in the Batch download window; text in batchphone.rs
 #. group box title: what the * in the address is replaced with (numbers or letters)
 	Replace asterisk to	Replace asterisk to
-#. text in phoneoptions.rs
+#. text in phoneoptions.rs; text in phonesystem.rs
+#. the phone's Help page: under Report a problem
 	Report a problem	Report a problem
 #. text in a download's Properties window
 #. a download's Connection settings on a phone: the title of the form of one request header
@@ -4148,7 +4261,7 @@
 #. message or event log entry in the main window
 #. event log entry, past tense: the download resumed (just now)
 	Resumed	Resumed
-#. button in the Help menu's windows (About, updates, shortcuts, Tell a friend)
+#. button in the Help menu's windows (About, updates, shortcuts, Tell a friend); text in phonesystem.rs
 #. button: check for updates again
 	Retry	Retry
 #. text in phone.rs
@@ -4164,6 +4277,10 @@
 	Romania	Romania
 #. window title in rssdlg.rs
 	RSS feeds	RSS feeds
+#. text in phonesystem.rs
+#. the phone's queue page: the queue runs, "Running · 2 downloading"
+#. {n} = a number (keep the braces as they are)
+	Running · {n}	Running · {n}
 #. text in batchphone.rs
 #. the phone's Batch download: the row choosing what the asterisk runs through (numbers or letters)
 	Runs through	Runs through
@@ -4260,7 +4377,8 @@
 #. a live stream's status: stopped, and what was recorded being made into the video file kept
 #. the trailing ... means it is still going on: keep it
 	Saving...	Saving...
-#. tab in the Scheduler window
+#. text in phonesystem.rs; tab in the Scheduler window
+#. the phone's queue page: the section of when the queue runs by itself
 #. noun: tab title; when the queue starts and stops
 	Schedule	Schedule
 #. text in phonesettings.rs; window title in the Scheduler window; text in the tray icon's menu
@@ -4318,7 +4436,7 @@
 #. text in the Options window
 #. Options → Remote → Send to devices: what the window does; "Remote" and "Pair a device" are MDM's page and button on the other device
 	Send downloads to a phone or another computer with MDM on this network. On it, turn on Remote and click Pair a device, then type its code here.	Send downloads to a phone or another computer with MDM on this network. On it, turn on Remote and click Pair a device, then type its code here.
-#. text in crashui.rs
+#. text in crashui.rs; text in phonesystem.rs
 #. crash report window button: open GitHub's crash report form filled in
 	Send on GitHub	Send on GitHub
 #. text in the Help menu's windows (About, updates, shortcuts, Tell a friend)
@@ -4403,6 +4521,9 @@
 #. text in phonebrowser.rs
 #. the phone's browser's menu: share the page's address
 	Share	Share
+#. text in phonesystem.rs
+#. the phone's first start: a way to download
+	Share a link to it	Share a link to it
 #. text in phone.rs
 #. the phone's empty list, under "No downloads yet"
 	Share a link to Mister Download Manager from any app, or copy it and tap Add link.	Share a link to Mister Download Manager from any app, or copy it and tap Add link.
@@ -4413,6 +4534,9 @@
 #. the phone's Settings → Torrents: the share ratio sharing stops at (uploaded / downloaded)
 #. sent divided by received
 	Share ratio	Share ratio
+#. text in phonesystem.rs
+#. the phone's Help page: the answer to "How do I download from another app?"
+	Share the link (or the page) and choose Mister Download Manager. Or copy it, open the app and tap Add link.	Share the link (or the page) and choose Mister Download Manager. Or copy it, open the app and tap Add link.
 #. text in a download's progress window
 #. a torrent's General tab: how long it has been shared once finished, in all
 	Shared for	Shared for
@@ -4499,7 +4623,7 @@
 	Show start download dialog	Show start download dialog
 #. checkbox in the Options window; text in phoneoptions.rs; checkbox in the Scheduler window
 	Show warning before stopping downloads	Show warning before stopping downloads
-#. text in a download's progress window
+#. text in phonetorrent.rs; text in a download's progress window
 	Shown while the torrent is downloading.	Shown while the torrent is downloading.
 #. text in the queues
 #. what the computer does when the queue is done (verb: shut down the computer)
@@ -4726,6 +4850,9 @@
 #. the phone's queue card: start the queue now
 #. remote control page (on a phone): button: start a download or a queue
 	Start	Start
+#. text in phonesystem.rs
+#. the phone's queue page: a switch: the queue starts by itself at a time
+	Start at a set time	Start at a set time
 #. button in a dialog box
 	Start Download	Start Download
 #. text in a dialog box
@@ -4743,15 +4870,20 @@
 	Start downloads only the {files} picked in the ZIP ({size}), into {folder}	Start downloads only the {files} picked in the ZIP ({size}), into {folder}
 #. text in the tray icon's menu
 	Start main download queue	Start main download queue
-#. text in remote.rs
+#. text in phonesystem.rs; text in remote.rs
+#. the phone's queue page: start the queue at once
 #. remote control page (on a phone): "When" choice: start the download at once
 	Start now	Start now
 #. text in a download's progress window
 	Start positions and download progress by connections	Start positions and download progress by connections
-#. checkbox in a dialog box
+#. checkbox in a dialog box; text in a dialog box
 	Start the queue now	Start the queue now
 #. text in phonesystem.rs
+#. the phone's queue page: the time the queue starts
 	Start time	Start time
+#. text in phonesystem.rs
+#. the phone's queue page: a switch: the queue starts when the app starts
+	Start when the app starts	Start when the app starts
 #. message or event log entry in the main window
 #. {queue} = a queue name such as "Main queue" (keep the braces as they are)
 	Start {queue}	Start {queue}
@@ -4815,6 +4947,9 @@
 #. text in a download's progress window
 #. button in a live stream's progress window: stop recording it and keep what was recorded as a video file
 	Stop and save	Stop and save
+#. text in phonesystem.rs
+#. the phone's queue page: a switch: the queue stops by itself at a time
+	Stop at a set time	Stop at a set time
 #. text in phonesettings.rs
 #. the phone's Settings → Torrents: a switch; the share ratio is under it
 	Stop at a share ratio	Stop at a share ratio
@@ -4835,7 +4970,11 @@
 #. Torrent settings: stop listening when nothing needs the torrent engine
 	Stop the torrent engine when no torrent is running	Stop the torrent engine when no torrent is running
 #. text in phonesystem.rs
+#. the phone's queue page: the time the queue stops
 	Stop time	Stop time
+#. text in phonesystem.rs
+#. the phone's dialog: take a download out of the queue it waits in
+	Stop waiting in this queue?	Stop waiting in this queue?
 #. message or event log entry in the main window
 #. {queue} = a queue name such as "Main queue" (keep the braces as they are)
 	Stop {queue}	Stop {queue}
@@ -4985,6 +5124,9 @@
 	the .torrent file kept for it is gone	the .torrent file kept for it is gone
 #. text in a download's Properties window
 	The address must be an http(s) or ftp(s) address	The address must be an http(s) or ftp(s) address
+#. text in phonesystem.rs
+#. the phone's first start: under "Copy a link, tap Add link"
+	The address you copied is filled in for you.	The address you copied is filled in for you.
 #. text in extracting archives (a download's log, the Archive password window)
 	The archive could not be moved to the Recycle Bin: it was kept	The archive could not be moved to the Recycle Bin: it was kept
 #. text in extracting archives (a download's log, the Archive password window)
@@ -5073,6 +5215,9 @@
 #. a helper (yt-dlp, ffmpeg) couldn't be downloaded: the connection to its server ({host}) was cut as it opened
 #. {host} = a server name such as "example.com" (keep the braces as they are)
 	the connection to {host} was cut: a firewall, or a network that blocks it	the connection to {host} was cut: a firewall, or a network that blocks it
+#. text in phonesystem.rs
+#. why a download failed (phone): the connection broke during the download
+	The connection was cut. Try again.	The connection was cut. Try again.
 #. text in errors.rs
 	the connection was lost while receiving data	the connection was lost while receiving data
 #. text in archtest.rs
@@ -5146,6 +5291,9 @@
 #. text in errors.rs
 #. why a file taken out of a ZIP on its server failed (#1775): its bytes aren't what the ZIP's list of files says (its size or its CRC-32 checksum)
 	the file in the ZIP doesn't match the ZIP's list of files (its size or checksum): download the whole archive	the file in the ZIP doesn't match the ZIP's list of files (its size or checksum): download the whole archive
+#. text in phonesystem.rs
+#. why a download failed (phone): the server says the file doesn't exist (404)
+	The file isn't on the server any more (404). Check the address.	The file isn't on the server any more (404). Check the address.
 #. text in the Checksum window
 #. {algorithm} = a checksum algorithm such as "SHA-256" (keep the braces as they are)
 	The file matches ({algorithm})	The file matches ({algorithm})
@@ -5219,8 +5367,9 @@
 	the release has no {what}	the release has no {what}
 #. text in errors.rs
 	the release's checksum list is not signed by its publisher's key	the release's checksum list is not signed by its publisher's key
-#. text in crashui.rs
+#. text in crashui.rs; text in phonesystem.rs
 #. crash report window: label above the report's text
+#. the phone's crash report: the section of the report itself
 	The report	The report
 #. text in crashui.rs
 #. crash report window: after Copy report
@@ -5257,8 +5406,20 @@
 	the server did not answer in time	the server did not answer in time
 #. text in errors.rs
 	the server did not send the requested part	the server did not send the requested part
+#. text in phonesystem.rs
+#. why a download failed (phone): the server didn't answer
+	The server didn't answer in time. Try again later.	The server didn't answer in time. Try again later.
+#. text in phonesystem.rs
+#. why a download failed (phone): the server has a problem of its own (500, 503…)
+	The server has a problem. Try again later.	The server has a problem. Try again later.
 #. text in errors.rs
 	the server is busy ({status}); try again later	the server is busy ({status}); try again later
+#. text in phonesystem.rs
+#. why a download failed (phone): the server refused access (403); the link may have expired
+	The server refused access. The link may have expired: get a new one.	The server refused access. The link may have expired: get a new one.
+#. text in phonesystem.rs
+#. why a download failed (phone): the server refused the connection
+	The server refused the connection. It may be down: try again later.	The server refused the connection. It may be down: try again later.
 #. text in errors.rs
 	the server sent an unexpected part of the file ({detail})	the server sent an unexpected part of the file ({detail})
 #. text in errors.rs
@@ -5286,6 +5447,9 @@
 #. text in the Download video window
 #. the Download video window: the site asked for a sign-in although yt-dlp had the cookies of the browser chosen in Options; {browser} = its name
 	The site wants you signed in, even with {browser}'s cookies. Sign in to it in {browser}, then look the page up again.	The site wants you signed in, even with {browser}'s cookies. Sign in to it in {browser}, then look the page up again.
+#. text in phonesystem.rs
+#. why a download failed (phone): the site's name wasn't found
+	The site wasn't found. Check the address.	The site wasn't found. Check the address.
 #. text in the Download video window
 #. the Download video window: the site's bot check (Cloudflare) turned yt-dlp away though the browser's extension passed the page's cookies
 	The site's bot check (Cloudflare) refused yt-dlp, even with your browser's cookies for this page. Try again later, or from another browser.	The site's bot check (Cloudflare) refused yt-dlp, even with your browser's cookies for this page. Try again later, or from another browser.
@@ -5670,16 +5834,19 @@
 	Tracker	Tracker
 #. text in the Add torrent window
 	Tracker address	Tracker address
-#. text in a download's progress window
+#. text in phonetorrent.rs; text in a download's progress window
 #. tab title: the servers that list the peers
 	Trackers	Trackers
 #. text in the Add torrent window
 #. Add trackers: above the box; {name} is the torrent's name
 #. {name} = a file name (keep the braces as they are)
 	Trackers to add to {name}, one address a line:	Trackers to add to {name}, one address a line:
-#. text in phone.rs; text in a download's progress window
+#. text in phone.rs; text in phonetorrent.rs; text in a download's progress window
 #. the phone's summary card: over the speed of every running download together
 	Transfer rate	Transfer rate
+#. text in phonesystem.rs
+#. the phone's queue page: how many times a failed download is tried again
+	Tries for a failed download	Tries for a failed download
 #. text in countries.rs
 #. a country's name (where a download's server is)
 	Trinidad and Tobago	Trinidad and Tobago
@@ -5844,6 +6011,9 @@
 #. where a download's server is: not known (no address seen)
 #. where a download's server is: an address the location table doesn't place
 	unknown	unknown
+#. text in phonesystem.rs
+#. the phone's queue page: a failed download is tried again with no limit
+	Until it works	Until it works
 #. text in finish.rs
 #. Snooze menu of the Download complete window: show no Download complete window until MDM is started again
 	Until MDM restarts	Until MDM restarts
@@ -5890,10 +6060,11 @@
 #. the phone's browser's settings: when the lists were updated; {when} = a date and time
 #. {n} = a number (keep the braces as they are)
 	Updated {when}, {n} rules	Updated {when}, {n} rules
-#. text in phoneoptions.rs
+#. text in phoneoptions.rs; text in phonesystem.rs
 #. the phone's About: the Google Play edition is updated by Google Play
+#. the phone's Updates page (Google Play's edition): where updates come from
 	Updates come from Google Play	Updates come from Google Play
-#. text in the Help menu's windows (About, updates, shortcuts, Tell a friend)
+#. text in the Help menu's windows (About, updates, shortcuts, Tell a friend); text in phonesystem.rs
 #. {error} = an error message (keep the braces as they are)
 	Updates could not be checked: {error}	Updates could not be checked: {error}
 #. text in phonebrowser.rs
@@ -5902,6 +6073,10 @@
 #. text in phonesettings.rs
 #. the phone's Settings → Torrents: the speed all torrents upload at, at most
 	Upload limit	Upload limit
+#. text in phonetorrent.rs
+	Upload speed	Upload speed
+#. text in phonetorrent.rs
+	Uploaded	Uploaded
 #. text in a dialog box
 	URL	URL
 #. text in countries.rs
@@ -5973,6 +6148,9 @@
 #. text in the Options window; text in phoneoptions.rs
 #. column title: the user name
 	User	User
+#. text in phonesystem.rs
+#. the phone's Help page: the section of the user guide's pages
+	User guide	User guide
 #. text in the Options window; text in phoneoptions.rs
 #. Options → Add an account: label before the field for the user name at the debrid service
 	User name:	User name:
@@ -6110,10 +6288,16 @@
 #. message or event log entry in the main window
 #. event log: after Refresh download address, the download waits for the browser's next download of the same file, whose address it takes
 	Waiting for a new address from the browser	Waiting for a new address from the browser
+#. text in phonesystem.rs
+#. the phone's queue page: a download that waits for its turn in the queue
+	Waiting for its turn	Waiting for its turn
 #. text in the Options window
 #. Options → Remote → Pair a device: how long the code stays valid; {time} = minutes:seconds ("9:58")
 #. {time} = a time of day (keep the braces as they are)
 	Waiting for the device. The code works for {time}.	Waiting for the device. The code works for {time}.
+#. text in phonesystem.rs
+#. the phone's queue page: a download in a queue that isn't running
+	Waiting for the queue to start	Waiting for the queue to start
 #. text in phonekit.rs
 #. a download's stage on the phone while it waits for its queue
 #. the trailing ... means it is still going on: keep it
@@ -6141,7 +6325,13 @@
 	Web page:	Web page:
 #. text in the Scheduler window
 	Wednesday	Wednesday
-#. text in setup.rs
+#. text in phonesystem.rs
+#. the phone's queue: the schedule runs Monday to Friday
+	Weekdays	Weekdays
+#. text in phonesystem.rs
+#. the phone's queue: the schedule runs on Saturday and Sunday
+	Weekends	Weekends
+#. text in phonesystem.rs; text in setup.rs
 #. title of the first start's setup window (the language, the video helpers, the browser extension)
 	Welcome to Mister Download Manager	Welcome to Mister Download Manager
 #. text in countries.rs
@@ -6153,6 +6343,9 @@
 #. text in crashui.rs
 #. crash report window: label of the box where the user describes what they did
 	What were you doing when it happened? (optional)	What were you doing when it happened? (optional)
+#. text in phonesystem.rs
+#. the phone's crash report: a box for what the person was doing when it closed
+	What were you doing? (optional)	What were you doing? (optional)
 #. text in the Help menu's windows (About, updates, shortcuts, Tell a friend)
 	What's new:	What's new:
 #. text in remote.rs
@@ -6160,6 +6353,12 @@
 	When	When
 #. text in the Options window
 	When it is off, downloads go on in the main window's list. Double-click one there to see its progress.	When it is off, downloads go on in the main window's list. Double-click one there to see its progress.
+#. text in phonesystem.rs
+#. the phone's queue page: what happens when every download of the queue is done
+	When the queue is done	When the queue is done
+#. text in phonesystem.rs
+#. the phone's Help page: a question
+	Why did a download stop?	Why did a download stop?
 #. text in the Batch download window; text in batchphone.rs
 	Wildcard size	Wildcard size
 #. text in the Scheduler window
@@ -6225,14 +6424,14 @@
 #. button in helpers.rs
 #. the first start's helpers: download every missing helper (yt-dlp, ffmpeg, Node.js) at once (the recommended answer)
 	Yes, download them (recommended)	Yes, download them (recommended)
-#. text in the Help menu's windows (About, updates, shortcuts, Tell a friend)
+#. text in the Help menu's windows (About, updates, shortcuts, Tell a friend); text in phonesystem.rs
 #. {version} = a version number (keep the braces as they are)
 	You have the latest version of Mister Download Manager ({version}).	You have the latest version of Mister Download Manager ({version}).
 #. text in the Help menu's windows (About, updates, shortcuts, Tell a friend)
 #. Check for updates, under the new version's line, when MDM was installed by the Linux system's package manager (pacman, ...), which MDM can't update itself
 #. {version} = a version number (keep the braces as they are)
 	You have version {version}, from your system's package manager: update it there.	You have version {version}, from your system's package manager: update it there.
-#. text in the Help menu's windows (About, updates, shortcuts, Tell a friend)
+#. text in the Help menu's windows (About, updates, shortcuts, Tell a friend); text in phonesystem.rs
 #. {version} = a version number (keep the braces as they are)
 	You have version {version}.	You have version {version}.
 #. text in phonesystem.rs
@@ -6367,7 +6566,7 @@
 #. text in the Options window
 #. Options → Remote → Send to devices: paired; {device} = its name
 	{device} is paired. Right-click a download, then Send to.	{device} is paired. Right-click a download, then Send to.
-#. text in phone.rs; text in remote.rs; text in traypanel.rs
+#. text in phone.rs; text in phonetorrent.rs; text in remote.rs; text in traypanel.rs
 #. how much of a download (or of several) is in: "5.6 GB of 10.7 GB"
 #. remote control page (on a phone): progress; {done} and {size} are sizes ("1.2 MB of 7.5 MB")
 #. {size} = a file size such as "4.2 MB" (keep the braces as they are)
@@ -6404,6 +6603,9 @@
 #. Import refused a file; {size} = its size and {limit} = the largest Import reads, like "4.50 GB" and "64.00 MB"
 #. {size} = a file size such as "4.2 MB" (keep the braces as they are)
 	{file} is too large to be a list of addresses ({size}). Import reads text files, web pages and .ef2 exports of up to {limit}.	{file} is too large to be a list of addresses ({size}). Import reads text files, web pages and .ef2 exports of up to {limit}.
+#. text in phonesystem.rs
+#. the phone's dialog: {file} leaves the queue but stays in the downloads
+	{file} leaves this queue. It stays in Downloads, where you can start it yourself.	{file} leaves this queue. It stays in Downloads, where you can start it yourself.
 #. text in a dialog box
 	{file} was moved elsewhere by dragging it out of MDM, and MDM couldn't learn where. Look for it where you dropped it.	{file} was moved elsewhere by dragging it out of MDM, and MDM couldn't learn where. Look for it where you dropped it.
 #. text in the Checksum window
@@ -6476,7 +6678,7 @@
 #. text in the Download video window
 #. in Download video's Sound list and the browser's video menu: the video's own sound, the language it was made in (the others are dubbed); {language} is the language's name
 	{language}, original	{language}, original
-#. text in a download's progress window
+#. text in phonetorrent.rs; text in a download's progress window
 #. {live} = peers connected now; {known} = peers heard of
 	{live} connected, {known} known	{live} connected, {known} known
 #. text in the Scheduler window

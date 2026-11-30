@@ -238,7 +238,9 @@ pub fn query(what: &str, arg: Option<&str>) -> Option<String> {
 /// Read again at most every 2 s (the person may come back from Android's settings).
 pub fn notifications() -> &'static str {
     static LAST: Mutex<Option<(std::time::Instant, &'static str)>> = Mutex::new(None);
-    let mut last = LAST.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+    let mut last = LAST
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
     if let Some((at, v)) = *last
         && at.elapsed() < Duration::from_secs(2)
     {
@@ -265,7 +267,9 @@ pub fn ask_notifications() {
 /// again at most every 2 s. True when it can't be told.
 pub fn online() -> bool {
     static LAST: Mutex<Option<(std::time::Instant, bool)>> = Mutex::new(None);
-    let mut last = LAST.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+    let mut last = LAST
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
     if let Some((at, v)) = *last
         && at.elapsed() < Duration::from_secs(2)
     {
@@ -289,7 +293,9 @@ static SHOW_TAB: Mutex<Option<String>> = Mutex::new(None);
 
 /// MDM's page `name` (`downloads`, `queues`, `settings`) shown when its screen comes to the front.
 pub fn show_tab(name: &str) {
-    *SHOW_TAB.lock().unwrap_or_else(std::sync::PoisonError::into_inner) = Some(name.to_owned());
+    *SHOW_TAB
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner) = Some(name.to_owned());
     #[cfg(target_os = "android")]
     if let Some(ctx) = CONTEXT.get() {
         ctx.request_repaint();

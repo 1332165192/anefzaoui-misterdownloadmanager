@@ -6009,7 +6009,8 @@ impl QueuePick {
         window(
             ctx,
             "queue-pick",
-            "Download later",            [
+            "Download later",
+            [
                 340.0,
                 110.0 + crate::app::phone::phone_buttons_extra(ctx, 1),
             ],
@@ -6071,7 +6072,6 @@ impl QueuePick {
     fn phone(&mut self, ctx: &egui::Context) -> Outcome<(usize, bool)> {
         use crate::app::phone::Ico;
         use crate::phonekit::{self as kit, Row, Trailing};
-        let tr = crate::i18n::t;
         let names = self.names.clone();
         let (chosen, start) = (self.chosen, self.start);
         let mut pick = None;
@@ -6079,12 +6079,12 @@ impl QueuePick {
         let (_, go, dismissed) = kit::sheet_with_footer(
             ctx,
             egui::Id::unique("phone-queue-pick"),
-            Some(tr("Download later")),
+            Some(crate::i18n::t("Download later")),
             |ui| {
                 ui.spacing_mut().item_spacing.y = 0.0;
-                kit::section_header(ui, tr("Add to queue:").trim_end_matches([':', '：', ' ']));
+                kit::section_header(ui, crate::i18n::t("Add to queue:").trim_end_matches([':', '：', ' ']));
                 for (k, name) in names.iter().enumerate() {
-                    let shown = tr(name);
+                    let shown = crate::i18n::t(name);
                     let r = Row::new(shown)
                         .icon(Ico::Queues)
                         .trailing(Trailing::Radio(k == chosen));
@@ -6092,7 +6092,7 @@ impl QueuePick {
                         pick = Some(k);
                     }
                 }
-                let r = Row::new(tr("Start the queue now")).trailing(Trailing::Switch(start));
+                let r = Row::new(crate::i18n::t("Start the queue now")).trailing(Trailing::Switch(start));
                 if kit::row(ui, egui::Id::unique("phone-queue-pick-start"), &r).clicked() {
                     flip = true;
                 }
@@ -6108,7 +6108,7 @@ impl QueuePick {
                     b,
                     egui::Id::unique("phone-queue-pick-go"),
                     // i18n: the phone's Download later sheet: add the downloads to the queue chosen
-                    tr("Add to queue"),
+                    crate::i18n::t("Add to queue"),
                     kit::Style::Go,
                     true,
                     false,

@@ -105,21 +105,6 @@ class MainActivity : GameActivity() {
     }
 
     /**
-     * Android's question about the downloads' notifications (Android 13 and later), asked once:
-     * at the first download (the app asks, crates/app/src/phonesystem.rs). Refused, the app's
-     * notice over the downloads says what that means and opens Android's settings of them.
-     */
-    fun askNotifications() {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
-        runOnUiThread {
-            if (Notify.state(this) == "ask") {
-                Notify.markAsked(this)
-                requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 2)
-            }
-        }
-    }
-
-    /**
      * The soft keyboard's Delete, done on the text it edits as a keyboard's own delete is
      * (`deleteSurroundingText`). Gboard sends it as a key event (each press, and each repeat
      * while it is held); GameActivity's text input answers every key event by restarting the
@@ -150,6 +135,21 @@ class MainActivity : GameActivity() {
             }
         }
         return super.dispatchKeyEvent(event)
+    }
+
+    /**
+     * Android's question about the downloads' notifications (Android 13 and later), asked once:
+     * at the first download (the app asks, crates/app/src/phonesystem.rs). Refused, the app's
+     * notice over the downloads says what that means and opens Android's settings of them.
+     */
+    fun askNotifications() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
+        runOnUiThread {
+            if (Notify.state(this) == "ask") {
+                Notify.markAsked(this)
+                requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 2)
+            }
+        }
     }
 
     /** The soft keyboard's action key (Done, Go): Enter for the app's text box. */

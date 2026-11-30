@@ -1048,7 +1048,9 @@ impl App {
                     crate::i18n::t("On: how downloads go, and when they finish or fail")
                 } else {
                     // i18n: the phone's Settings → Notifications: they are off, and what that means
-                    crate::i18n::t("Off: you won't see how downloads go, and Android may stop them when you leave the app")
+                    crate::i18n::t(
+                        "Off: you won't see how downloads go, and Android may stop them when you leave the app",
+                    )
                 };
                 let r = Row::new(crate::i18n::t("Android's notification settings"))
                     .summary(summary)

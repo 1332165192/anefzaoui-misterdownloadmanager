@@ -18,6 +18,8 @@
 use super::*;
 
 /// Narrower than this (in points), the main window takes the phone's layout.
+// Read by android.rs (the display's width decides the layout there).
+#[cfg_attr(not(target_os = "android"), allow(dead_code))]
 pub const PHONE_WIDTH: f32 = 600.0;
 /// The top bar's height (a page's title and its buttons): Material's small top app bar.
 const BAR_H: f32 = crate::phonekit::dp::APP_BAR;
@@ -762,7 +764,10 @@ impl App {
             )
         } else {
             let nav = egui::Rect::from_min_max(pos2(full.min.x, full.max.y - NAV_H), full.max);
-            (nav, egui::Rect::from_min_max(full.min, pos2(full.max.x, nav.min.y)))
+            (
+                nav,
+                egui::Rect::from_min_max(full.min, pos2(full.max.x, nav.min.y)),
+            )
         };
         // Selection mode's commands: across the page's bottom (the bottom bar's place, or over
         // the page's end beside the rail).
@@ -1689,7 +1694,9 @@ impl App {
     /// over the list (Back closes it, or goes to Downloads).
     #[cfg_attr(not(target_os = "android"), allow(dead_code))]
     pub(crate) fn phone_overlay(&self, ctx: &egui::Context) -> bool {
-        self.popup.is_some()
+        // A kit sheet, dialog or page over the app (phonekit::floating): Back closes it.
+        crate::phonekit::floating(ctx)
+            || self.popup.is_some()
             || !self.phone_pages.is_empty()
             || current_tab(ctx) != Tab::Downloads
             || ctx

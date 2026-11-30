@@ -104,28 +104,27 @@ fn clock(t: (u8, u8, u8)) -> String {
 
 /// The days a schedule runs on, in words: Every day, Weekdays, Weekends, or the days' names.
 fn days_text(days: &[bool; 7]) -> String {
-    let tr = crate::i18n::t;
     if days.iter().all(|d| *d) {
         // i18n: the phone's queue: the schedule runs on all seven days
-        return tr("Every day").to_owned();
+        return crate::i18n::t("Every day").to_owned();
     }
     if days[1..6].iter().all(|d| *d) && !days[0] && !days[6] {
         // i18n: the phone's queue: the schedule runs Monday to Friday
-        return tr("Weekdays").to_owned();
+        return crate::i18n::t("Weekdays").to_owned();
     }
     if days[0] && days[6] && days[1..6].iter().all(|d| !*d) {
         // i18n: the phone's queue: the schedule runs on Saturday and Sunday
-        return tr("Weekends").to_owned();
+        return crate::i18n::t("Weekends").to_owned();
     }
     if days.iter().all(|d| !*d) {
         // i18n: the phone's queue: no day is chosen, so the schedule never starts it
-        return tr("No day chosen").to_owned();
+        return crate::i18n::t("No day chosen").to_owned();
     }
     // Monday first, as a week reads in most places.
     [1, 2, 3, 4, 5, 6, 0]
         .iter()
         .filter(|d| days[**d])
-        .map(|d| tr(crate::scheduler::SHORT_DAYS[*d]).to_owned())
+        .map(|d| crate::i18n::t(crate::scheduler::SHORT_DAYS[*d]).to_owned())
         .collect::<Vec<_>>()
         .join(", ")
 }
@@ -165,7 +164,6 @@ fn schedule_line(q: &Queue) -> String {
 /// wording ("failed to lookup address information…") becomes what happened and what to do.
 /// Anything else stays as it was.
 pub(crate) fn plain_error(text: &str) -> String {
-    let tr = crate::i18n::t;
     let low = text.to_lowercase();
     let has = |words: &[&str]| words.iter().any(|w| low.contains(w));
     let offline = !online();
@@ -179,41 +177,52 @@ pub(crate) fn plain_error(text: &str) -> String {
     ]) {
         return if offline {
             // i18n: why a download failed (phone): no network at all
-            tr("No internet connection. It goes on when you're back online.").to_owned()
+            crate::i18n::t("No internet connection. It goes on when you're back online.").to_owned()
         } else {
             // i18n: why a download failed (phone): the site's name wasn't found
-            tr("The site wasn't found. Check the address.").to_owned()
+            crate::i18n::t("The site wasn't found. Check the address.").to_owned()
         };
     }
     if has(&["network is unreachable", "no route to host"]) || (offline && has(&["connect"])) {
-        return tr("No internet connection. It goes on when you're back online.").to_owned();
+        return crate::i18n::t("No internet connection. It goes on when you're back online.")
+            .to_owned();
     }
     if has(&["connection refused"]) {
         // i18n: why a download failed (phone): the server refused the connection
-        return tr("The server refused the connection. It may be down: try again later.")
-            .to_owned();
+        return crate::i18n::t(
+            "The server refused the connection. It may be down: try again later.",
+        )
+        .to_owned();
     }
-    if has(&["connection reset", "broken pipe", "connection closed", "connection was lost"]) {
+    if has(&[
+        "connection reset",
+        "broken pipe",
+        "connection closed",
+        "connection was lost",
+    ]) {
         // i18n: why a download failed (phone): the connection broke during the download
-        return tr("The connection was cut. Try again.").to_owned();
+        return crate::i18n::t("The connection was cut. Try again.").to_owned();
     }
     if has(&["timed out", "did not answer in time"]) {
         // i18n: why a download failed (phone): the server didn't answer
-        return tr("The server didn't answer in time. Try again later.").to_owned();
+        return crate::i18n::t("The server didn't answer in time. Try again later.").to_owned();
     }
     if has(&["404 not found", "410 gone"]) {
         // i18n: why a download failed (phone): the server says the file doesn't exist (404)
-        return tr("The file isn't on the server any more (404). Check the address.").to_owned();
+        return crate::i18n::t("The file isn't on the server any more (404). Check the address.")
+            .to_owned();
     }
     if has(&["403 forbidden", "401 unauthorized"]) {
         // i18n: why a download failed (phone): the server refused access (403); the link may have expired
-        return tr("The server refused access. The link may have expired: get a new one.")
-            .to_owned();
+        return crate::i18n::t(
+            "The server refused access. The link may have expired: get a new one.",
+        )
+        .to_owned();
     }
     for code in ["500 ", "502 ", "503 ", "504 "] {
         if low.contains(code) {
             // i18n: why a download failed (phone): the server has a problem of its own (500, 503…)
-            return tr("The server has a problem. Try again later.").to_owned();
+            return crate::i18n::t("The server has a problem. Try again later.").to_owned();
         }
     }
     text.to_owned()
@@ -417,7 +426,10 @@ impl App {
         let ctx = ui.ctx().clone();
         let bar = egui::Rect::from_min_size(page.min, egui::vec2(page.width(), kit::dp::APP_BAR));
         ui.painter().rect_filled(page, 0.0, t.surface);
-        let below = capped(egui::Rect::from_min_max(pos2(page.min.x, bar.max.y), page.max));
+        let below = capped(egui::Rect::from_min_max(
+            pos2(page.min.x, bar.max.y),
+            page.max,
+        ));
         let mut body = ui.new_child(egui::UiBuilder::new().max_rect(below));
         body.set_clip_rect(below.intersect(ui.clip_rect()));
         let mut open: Option<String> = None;
@@ -630,7 +642,10 @@ impl App {
         let t = kit::tones();
         ui.painter().rect_filled(full, 0.0, t.surface);
         let bar = egui::Rect::from_min_size(full.min, egui::vec2(full.width(), kit::dp::APP_BAR));
-        let below = capped(egui::Rect::from_min_max(pos2(full.min.x, bar.max.y), full.max));
+        let below = capped(egui::Rect::from_min_max(
+            pos2(full.min.x, bar.max.y),
+            full.max,
+        ));
         let mut inner = ui.new_child(egui::UiBuilder::new().max_rect(below));
         inner.set_clip_rect(below.intersect(ui.clip_rect()));
         let scroll = egui::ScrollArea::vertical()
@@ -657,7 +672,6 @@ impl App {
     /// its downloads (a tap stops one waiting), Delete. True when it closes.
     fn phone_queue_page(&mut self, ui: &mut Ui, full: egui::Rect, p: &mut QueuePage) -> bool {
         let ctx = ui.ctx().clone();
-        let tr = crate::i18n::t;
         let Some(qi) = self.queues.iter().position(|q| q.name == p.name) else {
             // A new queue being named: only its name's dialog, over an empty page.
             if p.name.is_empty() {
@@ -674,7 +688,7 @@ impl App {
             Vec::new()
         } else {
             // i18n: the phone's queue page: the top bar's button that renames the queue
-            vec![(Ico::Pencil, tr("Rename"))]
+            vec![(Ico::Pencil, crate::i18n::t("Rename"))]
         };
         #[derive(Clone, Copy)]
         enum Tap {
@@ -701,20 +715,20 @@ impl App {
                         .unwrap_or_default();
                     crate::i18n::fmt(
                         // i18n: the phone's queue page: a download of the queue that runs now, "Downloading · 40%"
-                        tr("Downloading {percent}"),
+                        crate::i18n::t("Downloading {percent}"),
                         &[("percent", &pct)],
                     )
                 } else if i.status == model::Status::Complete {
                     // i18n: the phone's queue page: a download of the queue that is done
-                    tr("Done").to_owned()
+                    crate::i18n::t("Done").to_owned()
                 } else if i.status == model::Status::Error {
                     plain_error(i.error.as_deref().unwrap_or(""))
                 } else if queue.running {
                     // i18n: the phone's queue page: a download that waits for its turn in the queue
-                    tr("Waiting for its turn").to_owned()
+                    crate::i18n::t("Waiting for its turn").to_owned()
                 } else {
                     // i18n: the phone's queue page: a download in a queue that isn't running
-                    tr("Waiting for the queue to start").to_owned()
+                    crate::i18n::t("Waiting for the queue to start").to_owned()
                 };
                 (i.id, crate::i18n::isolate(&i.file_name), state)
             })
@@ -723,21 +737,26 @@ impl App {
             let t = kit::tones();
             let w = ui.available_width();
             // How it goes, and Start now or Stop, where a thumb reaches first.
-            let running = queue.items.iter().filter(|id| {
-                self.items.iter().any(|i| i.id == **id && i.live.is_some())
-            });
+            let running = queue
+                .items
+                .iter()
+                .filter(|id| self.items.iter().any(|i| i.id == **id && i.live.is_some()));
             let line = if queue.running {
                 crate::i18n::fmt(
                     // i18n: the phone's queue page: the queue runs, "Running · 2 downloading"
-                    tr("Running · {n}"),
+                    crate::i18n::t("Running · {n}"),
                     &[(
                         "n",
-                        &crate::i18n::tn(running.count() as u64, "{n} downloading", "{n} downloading"),
+                        &crate::i18n::tn(
+                            running.count() as u64,
+                            "{n} downloading",
+                            "{n} downloading",
+                        ),
                     )],
                 )
             } else {
                 // i18n: the phone's queue page: the queue isn't running
-                tr("Not running").to_owned()
+                crate::i18n::t("Not running").to_owned()
             };
             ui.add_space(8.0);
             let g = kit::layout(
@@ -754,10 +773,10 @@ impl App {
             );
             kit::draw_from_start(ui, g, kit::start_x(r, kit::dp::MARGIN), r.min.y);
             let (label, style) = if queue.running {
-                (tr("Stop"), kit::Style::Tonal)
+                (crate::i18n::t("Stop"), kit::Style::Tonal)
             } else {
                 // i18n: the phone's queue page: start the queue at once
-                (tr("Start now"), kit::Style::Go)
+                (crate::i18n::t("Start now"), kit::Style::Go)
             };
             let b = egui::Rect::from_min_max(
                 pos2(r.min.x + kit::dp::MARGIN, r.max.y - 16.0 - 40.0),
@@ -778,10 +797,10 @@ impl App {
             }
             let id = |k: &str| egui::Id::unique(("phone-queue-row", k));
             // i18n: the phone's queue page: the section of when the queue runs by itself
-            kit::section_header(ui, tr("Schedule"));
+            kit::section_header(ui, crate::i18n::t("Schedule"));
             let s = &queue.schedule;
             // i18n: the phone's queue page: a switch: the queue starts by itself at a time
-            let r = Row::new(tr("Start at a set time"))
+            let r = Row::new(crate::i18n::t("Start at a set time"))
                 .icon(Ico::Clock)
                 .trailing(Trailing::Switch(s.start_at.is_some()));
             if kit::row(ui, id("start-at"), &r).clicked() {
@@ -790,14 +809,14 @@ impl App {
             if let Some(at) = s.start_at {
                 let v = clock(at);
                 // i18n: the phone's queue page: the time the queue starts
-                let r = Row::new(tr("Start time")).trailing(Trailing::Value(&v));
+                let r = Row::new(crate::i18n::t("Start time")).trailing(Trailing::Value(&v));
                 if kit::row(ui, id("start-time"), &r).clicked() {
                     tap = Tap::StartTime;
                 }
                 let order = [1usize, 2, 3, 4, 5, 6, 0];
                 let labels: Vec<String> = order
                     .iter()
-                    .map(|d| tr(crate::scheduler::SHORT_DAYS[*d]).to_owned())
+                    .map(|d| crate::i18n::t(crate::scheduler::SHORT_DAYS[*d]).to_owned())
                     .collect();
                 let on: Vec<bool> = order.iter().map(|d| s.days[*d]).collect();
                 if let Some(k) = kit::day_toggles(ui, id("days"), &labels, &on) {
@@ -805,7 +824,7 @@ impl App {
                 }
             }
             // i18n: the phone's queue page: a switch: the queue stops by itself at a time
-            let r = Row::new(tr("Stop at a set time"))
+            let r = Row::new(crate::i18n::t("Stop at a set time"))
                 .icon(Ico::Pause)
                 .trailing(Trailing::Switch(s.stop_at.is_some()));
             if kit::row(ui, id("stop-at"), &r).clicked() {
@@ -814,23 +833,23 @@ impl App {
             if let Some(at) = s.stop_at {
                 let v = clock(at);
                 // i18n: the phone's queue page: the time the queue stops
-                let r = Row::new(tr("Stop time")).trailing(Trailing::Value(&v));
+                let r = Row::new(crate::i18n::t("Stop time")).trailing(Trailing::Value(&v));
                 if kit::row(ui, id("stop-time"), &r).clicked() {
                     tap = Tap::StopTime;
                 }
             }
             // i18n: the phone's queue page: a switch: the queue starts when the app starts
-            let r = Row::new(tr("Start when the app starts"))
+            let r = Row::new(crate::i18n::t("Start when the app starts"))
                 .icon(Ico::Play)
                 .trailing(Trailing::Switch(s.start_on_startup));
             if kit::row(ui, id("on-startup"), &r).clicked() {
                 tap = Tap::OnStartup;
             }
             // i18n: the phone's queue page: the section of how the queue downloads
-            kit::section_header(ui, tr("Downloading"));
+            kit::section_header(ui, crate::i18n::t("Downloading"));
             let at_once = crate::i18n::integer(u64::from(queue.files_at_once));
             // i18n: the phone's queue page: how many of its downloads run at the same time
-            let r = Row::new(tr("Downloads at the same time"))
+            let r = Row::new(crate::i18n::t("Downloads at the same time"))
                 .icon(Ico::Speed)
                 .trailing(Trailing::Value(&at_once));
             if kit::row(ui, id("at-once"), &r).clicked() {
@@ -838,11 +857,11 @@ impl App {
             }
             let retries = match s.retries {
                 // i18n: the phone's queue page: a failed download is tried again with no limit
-                None => tr("Until it works").to_owned(),
+                None => crate::i18n::t("Until it works").to_owned(),
                 Some(n) => crate::i18n::integer(u64::from(n)),
             };
             // i18n: the phone's queue page: how many times a failed download is tried again
-            let r = Row::new(tr("Tries for a failed download"))
+            let r = Row::new(crate::i18n::t("Tries for a failed download"))
                 .icon(Ico::Retry)
                 .trailing(Trailing::Value(&retries));
             if kit::row(ui, id("retries"), &r).clicked() {
@@ -850,13 +869,13 @@ impl App {
             }
             let done = if s.exit_when_done {
                 // i18n: the phone's queue page: when the queue is done, the app closes
-                tr("Close the app")
+                crate::i18n::t("Close the app")
             } else {
                 // i18n: the phone's queue page: when the queue is done, nothing more happens
-                tr("Nothing")
+                crate::i18n::t("Nothing")
             };
             // i18n: the phone's queue page: what happens when every download of the queue is done
-            let r = Row::new(tr("When the queue is done"))
+            let r = Row::new(crate::i18n::t("When the queue is done"))
                 .icon(Ico::Check)
                 .summary(done)
                 .trailing(Trailing::Chevron);
@@ -867,7 +886,7 @@ impl App {
             // the desktop Scheduler's own; a phone keeps them off).
             let heading = crate::i18n::fmt(
                 // i18n: the phone's queue page: the section of the queue's downloads, "In this queue (3)"
-                tr("In this queue ({n})"),
+                crate::i18n::t("In this queue ({n})"),
                 &[("n", &crate::i18n::integer(members.len() as u64))],
             );
             kit::section_header(ui, &heading);
@@ -875,16 +894,16 @@ impl App {
                 let g = kit::layout(
                     ui,
                     // i18n: the phone's queue page: the queue holds no download
-                    tr("No downloads in this queue. In Add link, tap Download later and choose this queue."),
+                    crate::i18n::t(
+                        "No downloads in this queue. In Add link, tap Download later and choose this queue.",
+                    ),
                     kit::Type::BodyMedium.font(),
                     t.on_surface_variant,
                     w - 2.0 * kit::dp::MARGIN,
                     0,
                 );
-                let (r, _) = ui.allocate_exact_size(
-                    egui::vec2(w, g.size().y + 16.0),
-                    egui::Sense::hover(),
-                );
+                let (r, _) =
+                    ui.allocate_exact_size(egui::vec2(w, g.size().y + 16.0), egui::Sense::hover());
                 kit::draw_from_start(ui, g, kit::start_x(r, kit::dp::MARGIN), r.min.y + 8.0);
             }
             for (k, (iid, name, state)) in members.iter().enumerate() {
@@ -897,7 +916,7 @@ impl App {
                 ui.add_space(8.0);
                 kit::divider(ui, 0.0);
                 // i18n: the phone's queue page: delete this queue (its downloads stay)
-                let r = Row::new(tr("Delete queue")).danger();
+                let r = Row::new(crate::i18n::t("Delete queue")).danger();
                 if kit::row(ui, id("delete"), &r).clicked() {
                     tap = Tap::Open(QEdit::Delete);
                 }
@@ -906,7 +925,13 @@ impl App {
         if bar.action == Some(0) && !builtin {
             p.dialog = Some((
                 QEdit::Name,
-                Dialog::text(tr("Rename"), tr("Name"), &title, false, None),
+                Dialog::text(
+                    crate::i18n::t("Rename"),
+                    crate::i18n::t("Name"),
+                    &title,
+                    false,
+                    None,
+                ),
             ));
         }
         let name = p.name.clone();
@@ -957,7 +982,9 @@ impl App {
                 let at = queue.schedule.stop_at.unwrap_or((7, 30, 0));
                 Self::pick_queue_time(p, &ctx, false, at);
             }
-            Tap::Day(d) => set(self, &|q: &mut Queue| q.schedule.days[d] = !q.schedule.days[d]),
+            Tap::Day(d) => set(self, &|q: &mut Queue| {
+                q.schedule.days[d] = !q.schedule.days[d]
+            }),
             Tap::OnStartup => {
                 kit::haptic();
                 set(self, &|q: &mut Queue| {
@@ -967,30 +994,33 @@ impl App {
             Tap::Open(edit) => {
                 let d = match edit {
                     QEdit::AtOnce => Dialog::text(
-                        tr("Downloads at the same time"),
-                        tr("Downloads at the same time"),
+                        crate::i18n::t("Downloads at the same time"),
+                        crate::i18n::t("Downloads at the same time"),
                         &queue.files_at_once.to_string(),
                         true,
                         None,
                     ),
                     QEdit::Retries => Dialog::choice(
-                        tr("Tries for a failed download"),
+                        crate::i18n::t("Tries for a failed download"),
                         RETRIES
                             .iter()
                             .map(|r| match r {
-                                None => tr("Until it works").to_owned(),
+                                None => crate::i18n::t("Until it works").to_owned(),
                                 Some(n) => crate::i18n::integer(u64::from(*n)),
                             })
                             .collect(),
                         RETRIES.iter().position(|r| *r == queue.schedule.retries),
                     ),
                     QEdit::WhenDone => Dialog::choice(
-                        tr("When the queue is done"),
-                        vec![tr("Nothing").to_owned(), tr("Close the app").to_owned()],
+                        crate::i18n::t("When the queue is done"),
+                        vec![
+                            crate::i18n::t("Nothing").to_owned(),
+                            crate::i18n::t("Close the app").to_owned(),
+                        ],
                         Some(usize::from(queue.schedule.exit_when_done)),
                     ),
                     QEdit::Delete => Dialog::confirm(
-                        tr("Delete queue"),
+                        crate::i18n::t("Delete queue"),
                         &crate::i18n::fmt(
                             crate::i18n::t(
                                 "Delete the queue \"{queue}\"? Its downloads stay in the list.",
@@ -998,7 +1028,7 @@ impl App {
                             &[("queue", &crate::i18n::isolate(&title))],
                         ),
                         // i18n: the phone's dialog's button: delete (the queue)
-                        tr("Delete"),
+                        crate::i18n::t("Delete"),
                         true,
                     ),
                     QEdit::Remove(iid) => {
@@ -1010,14 +1040,16 @@ impl App {
                             .unwrap_or_default();
                         Dialog::confirm(
                             // i18n: the phone's dialog: take a download out of the queue it waits in
-                            tr("Stop waiting in this queue?"),
+                            crate::i18n::t("Stop waiting in this queue?"),
                             &crate::i18n::fmt(
                                 // i18n: the phone's dialog: {file} leaves the queue but stays in the downloads
-                                tr("{file} leaves this queue. It stays in Downloads, where you can start it yourself."),
+                                crate::i18n::t(
+                                    "{file} leaves this queue. It stays in Downloads, where you can start it yourself.",
+                                ),
                                 &[("file", &file)],
                             ),
                             // i18n: the phone's dialog's button: take the download out of the queue
-                            tr("Remove from queue"),
+                            crate::i18n::t("Remove from queue"),
                             false,
                         )
                     }
@@ -1028,16 +1060,16 @@ impl App {
         }
         // A time chosen in Android's picker (a frame or more later).
         for start in [true, false] {
-            if let Some(v) = crate::winui::picked(&ctx, &time_key(&name, start)) {
-                if let Some(t) = parse_time(&v.to_string_lossy()) {
-                    set(self, &|q: &mut Queue| {
-                        if start {
-                            q.schedule.start_at = Some(t);
-                        } else {
-                            q.schedule.stop_at = Some(t);
-                        }
-                    });
-                }
+            if let Some(v) = crate::winui::picked(&ctx, &time_key(&name, start))
+                && let Some(t) = parse_time(&v.to_string_lossy())
+            {
+                set(self, &|q: &mut Queue| {
+                    if start {
+                        q.schedule.start_at = Some(t);
+                    } else {
+                        q.schedule.stop_at = Some(t);
+                    }
+                });
             }
         }
         let closed = self.queue_dialog(p, &ctx, Some(qi));
@@ -1065,7 +1097,13 @@ impl App {
             };
             p.dialog = Some((
                 QEdit::Time(start),
-                Dialog::text(title, title, &format!("{:02}:{:02}", at.0, at.1), false, None),
+                Dialog::text(
+                    title,
+                    title,
+                    &format!("{:02}:{:02}", at.0, at.1),
+                    false,
+                    None,
+                ),
             ));
         }
     }
@@ -1149,23 +1187,25 @@ impl App {
                             Ok(())
                         }
                     }
-                    QEdit::AtOnce => match text.parse::<u32>().ok().filter(|n| (1..=99).contains(n)) {
-                        Some(n) => {
-                            self.edit_queues(|qs| {
-                                if let Some(q) = qs.iter_mut().find(|q| q.name == name) {
-                                    q.files_at_once = n;
-                                }
-                            });
-                            Ok(())
+                    QEdit::AtOnce => {
+                        match text.parse::<u32>().ok().filter(|n| (1..=99).contains(n)) {
+                            Some(n) => {
+                                self.edit_queues(|qs| {
+                                    if let Some(q) = qs.iter_mut().find(|q| q.name == name) {
+                                        q.files_at_once = n;
+                                    }
+                                });
+                                Ok(())
+                            }
+                            None => Err(crate::i18n::fmt(
+                                crate::i18n::t("From {low} to {high}"),
+                                &[
+                                    ("low", &crate::i18n::integer(1)),
+                                    ("high", &crate::i18n::integer(99)),
+                                ],
+                            )),
                         }
-                        None => Err(crate::i18n::fmt(
-                            crate::i18n::t("From {low} to {high}"),
-                            &[
-                                ("low", &crate::i18n::integer(1)),
-                                ("high", &crate::i18n::integer(99)),
-                            ],
-                        )),
-                    },
+                    }
                     QEdit::Time(start) => match parse_time(&text) {
                         Some(t) => {
                             self.edit_queues(|qs| {
@@ -1202,7 +1242,6 @@ impl App {
     /// The first start's page: what MDM does, its language, Get started. True when it closes.
     fn phone_welcome(&mut self, ui: &mut Ui, full: egui::Rect) -> bool {
         let t = kit::tones();
-        let tr = crate::i18n::t;
         ui.painter().rect_filled(full, 0.0, t.surface);
         let foot_h = 16.0 + 48.0 + 16.0;
         let body_r = egui::Rect::from_min_max(full.min, pos2(full.max.x, full.max.y - foot_h));
@@ -1224,59 +1263,59 @@ impl App {
                 ui.add_space(24.0);
                 let g = kit::layout(
                     ui,
-                    tr("Welcome to Mister Download Manager"),
+                    crate::i18n::t("Welcome to Mister Download Manager"),
                     kit::Type::HeadlineSmall.font(),
                     t.on_surface,
                     w - 48.0,
                     0,
                 );
-                let (r, _) = ui.allocate_exact_size(
-                    egui::vec2(w, g.size().y + 8.0),
-                    egui::Sense::hover(),
-                );
+                let (r, _) =
+                    ui.allocate_exact_size(egui::vec2(w, g.size().y + 8.0), egui::Sense::hover());
                 kit::draw_from_start(ui, g, kit::start_x(r, 24.0), r.min.y);
                 let g = kit::layout(
                     ui,
                     // i18n: the phone's first start, under its title
-                    tr("Fast downloads that keep going, from any app or the web."),
+                    crate::i18n::t("Fast downloads that keep going, from any app or the web."),
                     kit::Type::BodyLarge.font(),
                     t.on_surface_variant,
                     w - 48.0,
                     0,
                 );
-                let (r, _) = ui.allocate_exact_size(
-                    egui::vec2(w, g.size().y + 24.0),
-                    egui::Sense::hover(),
-                );
+                let (r, _) =
+                    ui.allocate_exact_size(egui::vec2(w, g.size().y + 24.0), egui::Sense::hover());
                 kit::draw_from_start(ui, g, kit::start_x(r, 24.0), r.min.y);
                 for (k, (ico, title, body)) in [
                     (
                         Ico::Link,
                         // i18n: the phone's first start: a way to download
-                        tr("Share a link to it"),
+                        crate::i18n::t("Share a link to it"),
                         // i18n: the phone's first start: under "Share a link to it"
-                        tr("From any app, Share a link and choose Mister Download Manager."),
+                        crate::i18n::t(
+                            "From any app, Share a link and choose Mister Download Manager.",
+                        ),
                     ),
                     (
                         Ico::Plus,
                         // i18n: the phone's first start: a way to download
-                        tr("Copy a link, tap Add link"),
+                        crate::i18n::t("Copy a link, tap Add link"),
                         // i18n: the phone's first start: under "Copy a link, tap Add link"
-                        tr("The address you copied is filled in for you."),
+                        crate::i18n::t("The address you copied is filled in for you."),
                     ),
                     (
                         Ico::Globe,
                         // i18n: the phone's first start: a way to download
-                        tr("Browse with the built-in browser"),
+                        crate::i18n::t("Browse with the built-in browser"),
                         // i18n: the phone's first start: under "Browse with the built-in browser"
-                        tr("Its downloads and videos come straight here, with ads blocked."),
+                        crate::i18n::t(
+                            "Its downloads and videos come straight here, with ads blocked.",
+                        ),
                     ),
                     (
                         Ico::Queues,
                         // i18n: the phone's first start: queues and their schedule
-                        tr("Plan with queues"),
+                        crate::i18n::t("Plan with queues"),
                         // i18n: the phone's first start: under "Plan with queues"
-                        tr("Download later, a few at a time, on a schedule."),
+                        crate::i18n::t("Download later, a few at a time, on a schedule."),
                     ),
                 ]
                 .into_iter()
@@ -1290,7 +1329,7 @@ impl App {
                 let lang = crate::i18n::info(crate::i18n::code())
                     .map(|i| crate::i18n::isolate(i.native))
                     .unwrap_or_default();
-                let r = Row::new(tr("Language"))
+                let r = Row::new(crate::i18n::t("Language"))
                     .summary(&lang)
                     .icon(Ico::Language)
                     .trailing(Trailing::Chevron);
@@ -1308,7 +1347,7 @@ impl App {
             ui,
             b,
             egui::Id::unique("phone-welcome-go"),
-            tr("Get started"),
+            crate::i18n::t("Get started"),
             kit::Style::Go,
             true,
             false,
@@ -1323,36 +1362,35 @@ impl App {
     /// Help: quick answers, then the guide's pages (in MDM's browser), Report a problem. True
     /// when it closes.
     fn phone_help(&mut self, ui: &mut Ui, full: egui::Rect) -> bool {
-        let tr = crate::i18n::t;
         let mut open: Option<&'static str> = None;
         let mut report = false;
-        let (_, bar) = Self::system_frame(ui, full, "help", tr("Help"), &[], |ui| {
+        let (_, bar) = Self::system_frame(ui, full, "help", crate::i18n::t("Help"), &[], |ui| {
             // i18n: the phone's Help page: the section of short answers
-            kit::section_header(ui, tr("Quick answers"));
+            kit::section_header(ui, crate::i18n::t("Quick answers"));
             for (k, (q, a)) in [
                 (
                     // i18n: the phone's Help page: a question
-                    tr("How do I download from another app?"),
+                    crate::i18n::t("How do I download from another app?"),
                     // i18n: the phone's Help page: the answer to "How do I download from another app?"
-                    tr("Share the link (or the page) and choose Mister Download Manager. Or copy it, open the app and tap Add link."),
+                    crate::i18n::t("Share the link (or the page) and choose Mister Download Manager. Or copy it, open the app and tap Add link."),
                 ),
                 (
                     // i18n: the phone's Help page: a question
-                    tr("How do I download a video?"),
+                    crate::i18n::t("How do I download a video?"),
                     // i18n: the phone's Help page: the answer to "How do I download a video?"
-                    tr("Open its page in the Browser tab. When a video is found, tap Video found and choose its quality."),
+                    crate::i18n::t("Open its page in the Browser tab. When a video is found, tap Video found and choose its quality."),
                 ),
                 (
                     // i18n: the phone's Help page: a question
-                    tr("Why did a download stop?"),
+                    crate::i18n::t("Why did a download stop?"),
                     // i18n: the phone's Help page: the answer to "Why did a download stop?"
-                    tr("Its row says why. Tap Resume to go on from where it stopped. Keep notifications on, so Android lets downloads run when you leave the app."),
+                    crate::i18n::t("Its row says why. Tap Resume to go on from where it stopped. Keep notifications on, so Android lets downloads run when you leave the app."),
                 ),
                 (
                     // i18n: the phone's Help page: a question
-                    tr("How do I download at night?"),
+                    crate::i18n::t("How do I download at night?"),
                     // i18n: the phone's Help page: the answer to "How do I download at night?"
-                    tr("Add downloads with Download later, then in Queues open the queue and set its start time."),
+                    crate::i18n::t("Add downloads with Download later, then in Queues open the queue and set its start time."),
                 ),
             ]
             .into_iter()
@@ -1362,12 +1400,15 @@ impl App {
                 let _ = kit::row(ui, egui::Id::unique(("phone-help-answer", k)), &r);
             }
             // i18n: the phone's Help page: the section of the user guide's pages
-            kit::section_header(ui, tr("User guide"));
+            kit::section_header(ui, crate::i18n::t("User guide"));
             for (k, (title, doc)) in [
-                (tr("H&elp contents"), "README.md"),
-                (tr("&Tutorials"), "README.md#tutorials"),
-                (tr("&Scheduler and queues"), "queues-and-scheduler.md"),
-                (tr("&Video downloads"), "video.md"),
+                (crate::i18n::t("H&elp contents"), "README.md"),
+                (crate::i18n::t("&Tutorials"), "README.md#tutorials"),
+                (
+                    crate::i18n::t("&Scheduler and queues"),
+                    "queues-and-scheduler.md",
+                ),
+                (crate::i18n::t("&Video downloads"), "video.md"),
             ]
             .into_iter()
             .enumerate()
@@ -1378,10 +1419,12 @@ impl App {
                     open = Some(doc);
                 }
             }
-            kit::section_header(ui, tr("Report a problem"));
+            kit::section_header(ui, crate::i18n::t("Report a problem"));
             // i18n: the phone's Help page: under Report a problem
-            let r = Row::new(tr("Report a problem"))
-                .summary(tr("On GitHub, with the app's version filled in."))
+            let r = Row::new(crate::i18n::t("Report a problem"))
+                .summary(crate::i18n::t(
+                    "On GitHub, with the app's version filled in.",
+                ))
                 .icon(Ico::Error)
                 .trailing(Trailing::Chevron);
             if kit::row(ui, egui::Id::unique("phone-help-report"), &r).clicked() {
@@ -1403,7 +1446,6 @@ impl App {
     /// Check for updates: the full edition asks GitHub (and offers the new version's page); the
     /// Google Play edition's come from Play. True when it closes.
     fn phone_updates(&mut self, ui: &mut Ui, full: egui::Rect, p: &mut UpdatesPage) -> bool {
-        let tr = crate::i18n::t;
         let ctx = ui.ctx().clone();
         if let Some(r) = p.slot.as_ref().and_then(|s| s.lock().ok()?.take()) {
             p.result = Some(r);
@@ -1413,58 +1455,83 @@ impl App {
         let mut again = false;
         let mut page: Option<String> = None;
         let checking = p.slot.is_some();
-        let (_, bar) = Self::system_frame(ui, full, "updates", no_amp(tr("Check for updates...")).trim_end_matches(['.', '…']), &[], |ui| {
-            let have = crate::i18n::fmt(tr("You have version {version}."), &[("version", &version)]);
-            if !crate::edition::SELF_UPDATE {
-                // i18n: the phone's Updates page (Google Play's edition): where updates come from
-                let r = Row::new(tr("Updates come from Google Play"))
-                    .summary(&have)
-                    .icon(Ico::Download);
-                let _ = kit::row(ui, egui::Id::unique("phone-updates-play"), &r);
-                return;
-            }
-            let (line, trailing) = match &p.result {
-                None => (tr("Checking for updates...").to_owned(), Trailing::Busy),
-                Some(Ok(crate::help::Found::Latest)) => (
-                    crate::i18n::fmt(
-                        tr("You have the latest version of Mister Download Manager ({version})."),
-                        &[("version", &version)],
+        let (_, bar) = Self::system_frame(
+            ui,
+            full,
+            "updates",
+            no_amp(crate::i18n::t("Check for updates...")).trim_end_matches(['.', '…']),
+            &[],
+            |ui| {
+                let have = crate::i18n::fmt(
+                    crate::i18n::t("You have version {version}."),
+                    &[("version", &version)],
+                );
+                if !crate::edition::SELF_UPDATE {
+                    // i18n: the phone's Updates page (Google Play's edition): where updates come from
+                    let r = Row::new(crate::i18n::t("Updates come from Google Play"))
+                        .summary(&have)
+                        .icon(Ico::Download);
+                    let _ = kit::row(ui, egui::Id::unique("phone-updates-play"), &r);
+                    return;
+                }
+                let (line, trailing) = match &p.result {
+                    None => (
+                        crate::i18n::t("Checking for updates...").to_owned(),
+                        Trailing::Busy,
                     ),
-                    Trailing::None,
-                ),
-                Some(Ok(crate::help::Found::Newer(rel))) => {
-                    page = Some(rel.page.clone());
-                    (
+                    Some(Ok(crate::help::Found::Latest)) => (
                         crate::i18n::fmt(
-                            tr("Mister Download Manager {version} is available (released {date})."),
-                            &[("version", &rel.version), ("date", &rel.date)],
+                            crate::i18n::t(
+                                "You have the latest version of Mister Download Manager ({version}).",
+                            ),
+                            &[("version", &version)],
                         ),
                         Trailing::None,
-                    )
+                    ),
+                    Some(Ok(crate::help::Found::Newer(rel))) => {
+                        page = Some(rel.page.clone());
+                        (
+                            crate::i18n::fmt(
+                                crate::i18n::t(
+                                    "Mister Download Manager {version} is available (released {date}).",
+                                ),
+                                &[("version", &rel.version), ("date", &rel.date)],
+                            ),
+                            Trailing::None,
+                        )
+                    }
+                    Some(Err(e)) => (
+                        crate::i18n::fmt(
+                            crate::i18n::t("Updates could not be checked: {error}"),
+                            &[("error", &plain_error(e))],
+                        ),
+                        Trailing::None,
+                    ),
+                };
+                let r = Row::new(&line)
+                    .summary(&have)
+                    .icon(Ico::Download)
+                    .trailing(trailing);
+                let _ = kit::row(ui, egui::Id::unique("phone-updates-line"), &r);
+                if matches!(p.result, Some(Err(_))) {
+                    let r = Row::new(crate::i18n::t("Retry")).icon(Ico::Retry);
+                    if kit::row(ui, egui::Id::unique("phone-updates-retry"), &r).clicked() {
+                        again = true;
+                    }
                 }
-                Some(Err(e)) => (
-                    crate::i18n::fmt(tr("Updates could not be checked: {error}"), &[("error", &plain_error(e))]),
-                    Trailing::None,
-                ),
-            };
-            let r = Row::new(&line).summary(&have).icon(Ico::Download).trailing(trailing);
-            let _ = kit::row(ui, egui::Id::unique("phone-updates-line"), &r);
-            if matches!(p.result, Some(Err(_))) {
-                let r = Row::new(tr("Retry")).icon(Ico::Retry);
-                if kit::row(ui, egui::Id::unique("phone-updates-retry"), &r).clicked() {
-                    again = true;
-                }
-            }
-            if page.is_some() {
-                // i18n: the phone's Updates page: open the new version's page to download it
-                let r = Row::new(tr("Download")).icon(Ico::Download).trailing(Trailing::Chevron);
-                if !kit::row(ui, egui::Id::unique("phone-updates-get"), &r).clicked() {
+                if page.is_some() {
+                    // i18n: the phone's Updates page: open the new version's page to download it
+                    let r = Row::new(crate::i18n::t("Download"))
+                        .icon(Ico::Download)
+                        .trailing(Trailing::Chevron);
+                    if !kit::row(ui, egui::Id::unique("phone-updates-get"), &r).clicked() {
+                        page = None;
+                    }
+                } else {
                     page = None;
                 }
-            } else {
-                page = None;
-            }
-        });
+            },
+        );
         if (again || (p.result.is_none() && !checking)) && crate::edition::SELF_UPDATE {
             p.result = None;
             p.slot = Some(crate::help::check(&self.rt, &ctx));
@@ -1509,30 +1576,6 @@ fn next_round_time(ahead: i64) -> (u8, u8, u8) {
     (t.hour() as u8, t.minute() as u8, 0)
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn times_parse_and_days_read() {
-        assert_eq!(parse_time("7:05"), Some((7, 5, 0)));
-        assert_eq!(parse_time("24:00"), None);
-        assert_eq!(days_text(&[true; 7]), "Every day");
-        assert_eq!(
-            days_text(&[false, true, true, true, true, true, false]),
-            "Weekdays"
-        );
-    }
-
-    #[test]
-    fn raw_network_errors_become_plain() {
-        let raw = "cannot connect to the server (failed to lookup address information: No address associated with hostname)";
-        assert_eq!(plain_error(raw), "The site wasn't found. Check the address.");
-        assert!(plain_error("the server answered 404 Not Found").contains("404"));
-        assert_eq!(plain_error("disk full"), "disk full");
-    }
-}
-
 /// The report the last crash left (android.rs's panic hook), on a phone.
 fn crash_file() -> Option<std::path::PathBuf> {
     if !cfg!(target_os = "android") {
@@ -1546,7 +1589,6 @@ impl App {
     /// Don't send (either way it isn't asked again). True when it closes.
     fn phone_crash(&mut self, ui: &mut Ui, full: egui::Rect, c: &mut CrashPage) -> bool {
         let t = kit::tones();
-        let tr = crate::i18n::t;
         let mut send = false;
         let mut skip = false;
         let (_, bar) = Self::system_frame(
@@ -1554,30 +1596,30 @@ impl App {
             full,
             "crash",
             // i18n: the phone's crash report page's title
-            tr("Crash report"),
+            crate::i18n::t("Crash report"),
             &[],
             |ui| {
                 let w = ui.available_width();
                 let g = kit::layout(
                     ui,
                     // i18n: the phone's crash report: what happened last time
-                    tr("Mister Download Manager closed unexpectedly last time. Sending the report helps fix it: it opens GitHub's form, filled in, and you send it there."),
+                    crate::i18n::t(
+                        "Mister Download Manager closed unexpectedly last time. Sending the report helps fix it: it opens GitHub's form, filled in, and you send it there.",
+                    ),
                     kit::Type::BodyLarge.font(),
                     t.on_surface,
                     w - 2.0 * kit::dp::MARGIN,
                     0,
                 );
-                let (r, _) = ui.allocate_exact_size(
-                    egui::vec2(w, g.size().y + 24.0),
-                    egui::Sense::hover(),
-                );
+                let (r, _) =
+                    ui.allocate_exact_size(egui::vec2(w, g.size().y + 24.0), egui::Sense::hover());
                 kit::draw_from_start(ui, g, kit::start_x(r, kit::dp::MARGIN), r.min.y + 12.0);
                 // The field keeps its own margins (phonekit's field).
                 let _ = kit::field(
                     ui,
                     egui::Id::unique("phone-crash-note"),
                     // i18n: the phone's crash report: a box for what the person was doing when it closed
-                    tr("What were you doing? (optional)"),
+                    crate::i18n::t("What were you doing? (optional)"),
                     &mut c.note,
                     kit::Keyboard::Text,
                     false,
@@ -1585,7 +1627,7 @@ impl App {
                     None,
                 );
                 // i18n: the phone's crash report: the section of the report itself
-                kit::section_header(ui, tr("The report"));
+                kit::section_header(ui, crate::i18n::t("The report"));
                 let shown: String = c.report.lines().take(14).collect::<Vec<_>>().join("\n");
                 let g = kit::layout(
                     ui,
@@ -1595,24 +1637,43 @@ impl App {
                     w - 2.0 * kit::dp::MARGIN,
                     0,
                 );
-                let (r, _) = ui.allocate_exact_size(
-                    egui::vec2(w, g.size().y + 16.0),
-                    egui::Sense::hover(),
-                );
+                let (r, _) =
+                    ui.allocate_exact_size(egui::vec2(w, g.size().y + 16.0), egui::Sense::hover());
                 kit::draw_from_start(ui, g, kit::start_x(r, kit::dp::MARGIN), r.min.y + 8.0);
                 ui.add_space(16.0);
                 let (r, _) = ui.allocate_exact_size(egui::vec2(w, 48.0), egui::Sense::hover());
                 let half = (r.width() - 2.0 * kit::dp::MARGIN - 8.0) / 2.0;
-                let first = kit::from_start(kit::start_x(r, kit::dp::MARGIN), r.min.y + 4.0, half, 40.0);
-                let second = kit::from_end(kit::end_x(r, kit::dp::MARGIN), r.min.y + 4.0, half, 40.0);
+                let first =
+                    kit::from_start(kit::start_x(r, kit::dp::MARGIN), r.min.y + 4.0, half, 40.0);
+                let second =
+                    kit::from_end(kit::end_x(r, kit::dp::MARGIN), r.min.y + 4.0, half, 40.0);
                 // i18n: the phone's crash report: don't send it (it isn't asked again)
-                skip = kit::button(ui, first, egui::Id::unique("phone-crash-skip"), tr("Don't send"), kit::Style::Tonal, true, false).clicked();
+                skip = kit::button(
+                    ui,
+                    first,
+                    egui::Id::unique("phone-crash-skip"),
+                    crate::i18n::t("Don't send"),
+                    kit::Style::Tonal,
+                    true,
+                    false,
+                )
+                .clicked();
                 // i18n: the phone's crash report: open GitHub's crash form, filled in
-                send = kit::button(ui, second, egui::Id::unique("phone-crash-send"), tr("Send on GitHub"), kit::Style::Filled, true, false).clicked();
+                send = kit::button(
+                    ui,
+                    second,
+                    egui::Id::unique("phone-crash-send"),
+                    crate::i18n::t("Send on GitHub"),
+                    kit::Style::Filled,
+                    true,
+                    false,
+                )
+                .clicked();
             },
         );
         if send {
-            let enc = |s: &str| url::form_urlencoded::byte_serialize(s.as_bytes()).collect::<String>();
+            let enc =
+                |s: &str| url::form_urlencoded::byte_serialize(s.as_bytes()).collect::<String>();
             let report: String = c.report.chars().take(4000).collect();
             let fields = [
                 ("kind", "Panic".to_owned()),
@@ -1641,4 +1702,31 @@ impl App {
 fn capped(r: egui::Rect) -> egui::Rect {
     let w = r.width().min(840.0);
     egui::Rect::from_center_size(r.center(), egui::vec2(w, r.height()))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn times_parse_and_days_read() {
+        assert_eq!(parse_time("7:05"), Some((7, 5, 0)));
+        assert_eq!(parse_time("24:00"), None);
+        assert_eq!(days_text(&[true; 7]), "Every day");
+        assert_eq!(
+            days_text(&[false, true, true, true, true, true, false]),
+            "Weekdays"
+        );
+    }
+
+    #[test]
+    fn raw_network_errors_become_plain() {
+        let raw = "cannot connect to the server (failed to lookup address information: No address associated with hostname)";
+        assert_eq!(
+            plain_error(raw),
+            "The site wasn't found. Check the address."
+        );
+        assert!(plain_error("the server answered 404 Not Found").contains("404"));
+        assert_eq!(plain_error("disk full"), "disk full");
+    }
 }

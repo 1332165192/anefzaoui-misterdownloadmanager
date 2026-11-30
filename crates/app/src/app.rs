@@ -3326,7 +3326,10 @@ impl App {
                     crate::i18n::fmt(
                         // i18n: the phone's message after Download later: the queue the download waits in
                         crate::i18n::t("Waiting in {queue}"),
-                        &[("queue", &crate::i18n::isolate(crate::i18n::t(&self.queues[0].name)))],
+                        &[(
+                            "queue",
+                            &crate::i18n::isolate(crate::i18n::t(&self.queues[0].name)),
+                        )],
                     ),
                     None,
                     Vec::new(),
@@ -10382,7 +10385,8 @@ impl App {
             // The phone: Android's share sheet with the message.
             #[cfg(target_os = "android")]
             Cmd::TellFriend if phone::active(ctx) => {
-                let _ = crate::android::query("shareText", Some(&crate::help::TellFriend::message()));
+                let _ =
+                    crate::android::query("shareText", Some(&crate::help::TellFriend::message()));
             }
             Cmd::TellFriend => {
                 if self.tell_friend.is_none() {
