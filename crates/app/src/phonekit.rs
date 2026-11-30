@@ -2186,6 +2186,11 @@ pub fn dialog(ctx: &egui::Context, id: Id, d: &mut Dialog) -> DialogOut {
                     if *number && edit.has_focus() {
                         want_keyboard(Keyboard::Number);
                     }
+                    // Given the keys by the dialog, not a tap: its text is told to the
+                    // keyboard from here (`report_text`), so Delete has something to delete.
+                    if edit.has_focus() {
+                        report_text(edit.id, text);
+                    }
                     if *number {
                         text.retain(|c| c.is_ascii_digit() || c == '.' || c == ',');
                     }
@@ -3572,6 +3577,22 @@ pub fn page<R, F>(
         egui::LayerId::new(egui::Order::Foreground, id),
         egui::emath::TSTransform::from_translation(vec2(if rtl() { -from } else { from }, 0.0)),
     );
+    // Over what was drawn before it (a page opened from another, Helpers from Download video);
+    // the sheets and dialogs drawn after it come over it in turn.
+    ctx.move_to_top(egui::LayerId::new(egui::Order::Foreground, id));
+    // Each opening starts at the page's top: a new opening (the page not drawn in the pass
+    // before) scrolls a list of its own.
+    let gkey = id.with("kit-page-opening");
+    let pass = ctx.cumulative_pass_nr();
+    let (round, last) = ctx
+        .data(|d| d.get_temp::<(u64, u64)>(gkey))
+        .unwrap_or((0, 0));
+    let round = if last > 0 && last + 1 >= pass {
+        round
+    } else {
+        round + 1
+    };
+    ctx.data_mut(|d| d.insert_temp(gkey, (round, pass)));
     egui::Area::new(id)
         .order(egui::Order::Foreground)
         .fixed_pos(screen.min)
@@ -3593,7 +3614,7 @@ pub fn page<R, F>(
             let mut child = ui.new_child(egui::UiBuilder::new().max_rect(inner));
             child.set_clip_rect(inner.intersect(ui.clip_rect()));
             let scroll = egui::ScrollArea::vertical()
-                .id_salt(id.with("scroll"))
+                .id_salt(id.with(("scroll", round)))
                 .auto_shrink([false, false])
                 .show(&mut child, |ui| {
                     ui.spacing_mut().item_spacing.y = 0.0;
@@ -3775,12 +3796,12 @@ pub fn time_sheet(ctx: &egui::Context, id: Id, p: &mut TimePick) -> TimeOut {
             secs = (v.round() as u32).min(length);
             // The steps, a row of six: a minute, ten seconds and a second back, then forward.
             let steps: [(i64, &str); 6] = [
-                (-60, "\u{2212}1:00"),
+                (-60, "\u{2212}60"),
                 (-10, "\u{2212}10"),
                 (-1, "\u{2212}1"),
                 (1, "+1"),
                 (10, "+10"),
-                (60, "+1:00"),
+                (60, "+60"),
             ];
             let (row, _) = ui.allocate_exact_size(vec2(w, 56.0), Sense::hover());
             let bw = (w - 2.0 * dp::MARGIN - 5.0 * 6.0) / 6.0;
@@ -3869,8 +3890,16 @@ pub fn page_plain<R>(
             *at = pass;
         }
         now.push(id);
-        last.last() == Some(&id) || !last.contains(&id)
+        (
+            last.last() == Some(&id) || !last.contains(&id),
+            !last.contains(&id),
+        )
     });
+    let (top, new) = top;
+    // Opened over another page: drawn over it (egui keeps an area's place from its last time).
+    if new {
+        ctx.move_to_top(egui::LayerId::new(egui::Order::Foreground, id));
+    }
     let back_key =
         top && !modal && ctx.input_mut(|i| i.consume_key(egui::Modifiers::NONE, egui::Key::Escape));
     let from = room.width() * 0.25 * (1.0 - shown);
@@ -3952,6 +3981,13 @@ pub fn info_row(ui: &mut Ui, label: &str, value: &str, ink: Option<Color32>) {
     draw_from_start(ui, vg, x, y + lh + 2.0);
     let speech = format!("{label}: {value}");
     crate::winui::expose(&resp, egui::Role::Label, &speech, true, None);
+}
+
+/// `id`'s area (a dialog's, a sheet's over a [`page`]) put over everything shown before it, as
+/// egui keeps an area's place from the last time it was shown: `id`, to draw it with.
+pub fn on_top(ctx: &egui::Context, id: Id) -> Id {
+    ctx.move_to_top(egui::LayerId::new(egui::Order::Foreground, id));
+    id
 }
 
 /// A label without its colon ("Status:" as a row's title: "Status").

@@ -532,7 +532,8 @@
 #. text in phonebrowser.rs
 #. the phone's browser's menu: hand the page's address to MDM's Add link
 	Add to MDM	Add to MDM
-#. message or event log entry in the main window; text in the Link grabber window; text in grabberphone.rs
+#. message or event log entry in the main window; text in a dialog box; text in the Link grabber window; text in grabberphone.rs
+#. the phone's Download later sheet: add the downloads to the queue chosen
 #. Link grabber button: add the ticked links to the download queue without starting them (IDM's OK)
 	Add to queue	Add to queue
 #. text in a dialog box
@@ -1385,6 +1386,9 @@
 #. in a download's log: {name} is the archive's file name, {why} the reason it wasn't tested (as after "Couldn't extract {name}: ")
 #. {name} = a file name (keep the braces as they are)
 	Couldn't test {name}: {why}	Couldn't test {name}: {why}
+#. text in phonesystem.rs
+#. the phone's crash report page's title
+	Crash report	Crash report
 #. text in a dialog box
 #. the phone's Create folder question: the button that makes the folder
 	Create	Create
@@ -3167,7 +3171,7 @@
 #. text in the Options window
 #. window title: the Options window
 	Mister Download Manager Configuration	Mister Download Manager Configuration
-#. text in crashui.rs; text in phonesystem.rs
+#. text in crashui.rs
 	Mister Download Manager crash report	Mister Download Manager crash report
 #. text in crashui.rs; text in the Help menu's windows (About, updates, shortcuts, Tell a friend)
 #. crash report window heading: an internal error, MDM still running
@@ -3903,6 +3907,9 @@
 	Packed	Packed
 #. text in gallerydlg.rs; text in galleryphone.rs; text in the Download video window; text in videophone.rs
 	Page address	Page address
+#. text in grabberphone.rs
+#. the phone's Link grabber: the box for a page's address (its links are taken) or links
+	Page or link address	Page or link address
 #. button in the Options window; text in remote.rs
 #. button: pair with the device whose address and code are typed
 #. remote control page (on a phone): button: pair this phone with MDM
@@ -3961,6 +3968,9 @@
 #. text in the Add torrent window
 #. "Look up" is the button that reads the torrent: use its translation
 	Paste a magnet link or choose a .torrent file, then Look up.	Paste a magnet link or choose a .torrent file, then Look up.
+#. text in grabberphone.rs
+#. the phone's Link grabber: takes the links copied to the clipboard
+	Paste links	Paste links
 #. text in the Link grabber window
 #. Link grabber, while it is empty
 	Paste links here (Ctrl+V), or send a page's links from the browser.	Paste links here (Ctrl+V), or send a page's links from the browser.
@@ -3970,7 +3980,7 @@
 #. text in the Options window; text in phoneoptions.rs
 #. Options → Add an account: label before the field for the service's API key (Premiumize: the only way to sign in; the key is on the service's Account page)
 	Paste your API key (from the service's Account page):	Paste your API key (from the service's Account page):
-#. text in the Link grabber window
+#. text in the Link grabber window; text in grabberphone.rs
 #. Link grabber: where links came from: the clipboard (pasted with Ctrl+V)
 	Pasted	Pasted
 #. text in phonedl.rs; text in a download's progress window; text in remote.rs
@@ -4949,7 +4959,7 @@
 	Start now	Start now
 #. text in a download's progress window
 	Start positions and download progress by connections	Start positions and download progress by connections
-#. checkbox in a dialog box
+#. checkbox in a dialog box; text in a dialog box
 	Start the queue now	Start the queue now
 #. text in phonesystem.rs
 #. the phone's queue page: the time the queue starts
@@ -5139,6 +5149,9 @@
 #. text in countries.rs
 #. a country's name (where a download's server is)
 	Tajikistan	Tajikistan
+#. text in grabberphone.rs
+#. the phone's Link grabber: takes the page or links typed in the box above
+	Take its links	Take its links
 #. text in countries.rs
 #. a country's name (where a download's server is)
 	Tanzania	Tanzania
@@ -5285,6 +5298,9 @@
 	The computer will shut down in {n} seconds.	The computer will shut down in {n} seconds.
 #. text in errors.rs
 	the connection closed before the part was complete	the connection closed before the part was complete
+#. text in the Download video window
+#. the phone's Download video page: the connection to the site broke off while the page was read (a network filter, a weak connection)
+	The connection to the site broke off. Check the phone's internet connection, then look it up again.	The connection to the site broke off. Check the phone's internet connection, then look it up again.
 #. text in errors.rs
 #. a helper (yt-dlp, ffmpeg) couldn't be downloaded: the connection to its server ({host}) was cut as it opened
 #. {host} = a server name such as "example.com" (keep the braces as they are)

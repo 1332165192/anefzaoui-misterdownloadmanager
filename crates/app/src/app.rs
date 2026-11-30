@@ -4001,7 +4001,14 @@ impl App {
                     .push(dialogs::GroupDone::new(0, &finished, &failed, &self.items));
             }
             "torrent-settings" => {
-                self.run(Cmd::TorrentSettings, None, ctx);
+                // A phone: the page Settings → Torrents' row opens, at once.
+                if phone::active(ctx) {
+                    self.torrent_settings.get_or_insert_with(|| {
+                        crate::torrentdlg::TorrentSettings::new(&self.settings)
+                    });
+                } else {
+                    self.run(Cmd::TorrentSettings, None, ctx);
+                }
                 if tab == "trackers"
                     && let Some(t) = &mut self.torrent_settings
                 {
@@ -4182,7 +4189,9 @@ impl App {
             "move-rename" => {
                 self.popup = None;
                 self.open_menu = None;
-                self.run(Cmd::MoveRename, None, ctx);
+                // A phone keeps no selection out of selection mode: the first download's.
+                let target = if phone::active(ctx) { first } else { None };
+                self.run(Cmd::MoveRename, target, ctx);
             }
             "shortcuts" => self.run(Cmd::Shortcuts, None, ctx),
             // The Help menu's windows and Download a gallery, for screenshots (#192). updates
@@ -10467,11 +10476,7 @@ impl App {
             // Torrent settings row opens the rest (phonesettings.rs, torrentdlg.rs).
             Cmd::TorrentSettings
                 if phone::active(ctx)
-                    && !matches!(
-                        self.phone_pages.last(),
-                        Some(phone::PhonePage::Settings(p))
-                            if p.section == phonesettings::Section::Torrents
-                    ) =>
+                    && !phonesettings::acting(ctx, phonesettings::Section::Torrents) =>
             {
                 self.phone_pages.push(phone::PhonePage::Settings(
                     phonesettings::SettingsPage::new(phonesettings::Section::Torrents),
