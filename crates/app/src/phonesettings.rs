@@ -92,7 +92,7 @@ impl Section {
             Section::About => t("About"),
             Section::Archives => t("Archives"),
             Section::Proxy => t("Proxy / Socks"),
-            Section::Logins => t("Sites Logins"),
+            Section::Logins => t("Site logins"),
             Section::Accounts => t("Accounts"),
             Section::AccountAdd => t("Add an account"),
             Section::SiteRules => t("Site rules"),
@@ -235,6 +235,7 @@ const SEARCHED: &[(Option<Section>, &str)] = &[
     (Some(Section::Downloads), "Save to"),
     (Some(Section::Connection), "Connections per download"),
     (Some(Section::Connection), "Speed limiter"),
+    (Some(Section::Connection), "Limit the download speed"),
     (Some(Section::Connection), "Exceptions:"),
     (Some(Section::Connection), "Download limits"),
     (Some(Section::Connection), "DNS:"),
@@ -246,7 +247,7 @@ const SEARCHED: &[(Option<Section>, &str)] = &[
     (Some(Section::Proxy), "Proxy / Socks"),
     (Some(Section::Proxy), "Manual proxy/socks configuration"),
     (Some(Section::Proxy), "Use automatic configuration script"),
-    (Some(Section::Logins), "Sites Logins"),
+    (Some(Section::Logins), "Site logins"),
     (Some(Section::Certs), "Allowed certificates"),
     (Some(Section::SiteRules), "Site rules"),
     (Some(Section::Accounts), "Accounts"),
@@ -569,9 +570,9 @@ impl App {
                         None,
                     ),
                     Edit::SpeedKb => number(
-                        crate::i18n::t("Speed limiter"),
+                        crate::i18n::t("Top speed for each download"),
                         s.speed_limit_kb.to_string(),
-                        Some(crate::i18n::t("KBytes/sec")),
+                        Some("KB/s"),
                     ),
                     Edit::TorrentPort => number(
                         no_colon(crate::i18n::t("Port:")),
@@ -909,15 +910,19 @@ impl App {
                 switch(
                     ui,
                     &mut tap,
-                    crate::i18n::t("Speed limiter"),
+                    // i18n: the phone's Settings → Connection → Speed limiter: the switch that turns the limit below on
+                    crate::i18n::t("Limit the download speed"),
                     s.speed_limit_on,
                     |s| s.speed_limit_on = !s.speed_limit_on,
                 );
-                let kb = crate::i18n::fmt(
-                    crate::i18n::t("Maximum download speed for one file {kb} KBytes/sec"),
-                    &[("kb", &crate::i18n::integer(s.speed_limit_kb))],
-                );
-                let r = Row::new(&kb).enabled(s.speed_limit_on);
+                // The limit by its name, its value under it (not in one desktop sentence).
+                let kb = format!("{} KB/s", crate::i18n::integer(s.speed_limit_kb));
+                let r = Row::new(
+                    // i18n: the phone's Settings → Connection → Speed limiter: the most each download may take (its value in KB/s under it)
+                    crate::i18n::t("Top speed for each download"),
+                )
+                .summary(&kb)
+                .enabled(s.speed_limit_on);
                 if kit::row(ui, id("speed-kb"), &r).clicked() {
                     tap = Tap::Open(Edit::SpeedKb);
                 }

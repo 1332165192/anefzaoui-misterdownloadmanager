@@ -2861,6 +2861,12 @@
 	Light	Light
 #. checkbox in a dialog box
 	Limit all downloads together to	Limit all downloads together to
+#. text in phoneoptions.rs
+#. the phone's Settings → Connection → Download limits: the switch that turns the limits below on
+	Limit how much is downloaded	Limit how much is downloaded
+#. text in phonesettings.rs
+#. the phone's Settings → Connection → Speed limiter: the switch that turns the limit below on
+	Limit the download speed	Limit the download speed
 #. text in phonesettings.rs; text in a download's progress window
 #. the phone's Settings → Torrents: a switch; the upload limit is under it
 #. a torrent's progress window, Speed Limiter tab: a limit for what this torrent sends to others
@@ -3055,7 +3061,7 @@
 #. text in standard windows
 #. a window's title-bar button: makes the window fill the screen
 	Maximize	Maximize
-#. text in a dialog box; text in phonesettings.rs
+#. text in a dialog box
 #. {kb} is an input box (kilobytes per second), drawn where it stands in the translation
 	Maximum download speed for one file {kb} KBytes/sec	Maximum download speed for one file {kb} KBytes/sec
 #. text in a download's progress window
@@ -3391,6 +3397,9 @@
 #. text in countries.rs
 #. a country's name (where a download's server is)
 	Netherlands	Netherlands
+#. text in phoneoptions.rs
+#. the phone's Settings → Connection: the section of the User-Agent, the DNS, the proxy, the sites' logins and rules, the accounts
+	Network	Network
 #. text in the Options window
 	Network adapter:	Network adapter:
 #. text in errors.rs
@@ -4830,6 +4839,9 @@
 #. Site rules: column title: the site pattern
 #. column title: site name and port
 	Site	Site
+#. text in phoneoptions.rs; text in phonesettings.rs
+#. the phone's Settings → Connection: a row opening the logins saved for sites
+	Site logins	Site logins
 #. checkbox in the Find window
 	Site name/Download link/Parent web page/Referer	Site name/Download link/Parent web page/Referer
 #. text in phonesettings.rs
@@ -4855,7 +4867,7 @@
 #. Certificate warning: the site whose certificate was refused; {site} = host or host:port
 #. {site} = a web site's name such as "example.com" (keep the braces as they are)
 	Site: {site}	Site: {site}
-#. text in the Options window; text in phoneoptions.rs; text in phonesettings.rs
+#. text in the Options window
 #. tab title: user names and passwords for sites
 	Sites Logins	Sites Logins
 #. text in helpers.rs
@@ -5966,6 +5978,9 @@
 	Tonga	Tonga
 #. text in errors.rs
 	too many redirects	too many redirects
+#. text in phonesettings.rs
+#. the phone's Settings → Connection → Speed limiter: the most each download may take (its value in KB/s under it)
+	Top speed for each download	Top speed for each download
 #. value in a column's filter list in the download list; text in the Add torrent window; text in torrentphone.rs
 #. where a download comes from: Web (web or FTP server) or Torrent (BitTorrent)
 #. noun: label before the torrent file or magnet link

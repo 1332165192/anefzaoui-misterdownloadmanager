@@ -251,7 +251,8 @@ impl App {
         switch(
             ui,
             &mut tap,
-            crate::i18n::t("Download limits"),
+            // i18n: the phone's Settings → Connection → Download limits: the switch that turns the limits below on
+            crate::i18n::t("Limit how much is downloaded"),
             s.limits_on,
             |s| s.limits_on = !s.limits_on,
         );
@@ -281,6 +282,8 @@ impl App {
         if kit::row(ui, egui::Id::unique("phone-limits-warn"), &r).clicked() {
             tap = MoreTap::Flip(|s| s.limits_warn = !s.limits_warn);
         }
+        // i18n: the phone's Settings → Connection: the section of the User-Agent, the DNS, the proxy, the sites' logins and rules, the accounts
+        kit::section_header(ui, crate::i18n::t("Network"));
         let ua = if s.user_agent.trim().is_empty() {
             // i18n: the phone's Settings → Connection: no User-Agent of the user's own is set (MDM's own is sent)
             crate::i18n::t("MDM's own").to_owned()
@@ -294,7 +297,6 @@ impl App {
         if kit::row(ui, egui::Id::unique("phone-user-agent"), &r).clicked() {
             tap = MoreTap::Form(FormKind::UserAgent);
         }
-        kit::section_header(ui, bare(crate::i18n::t("DNS:")));
         let names = crate::options::dns_names();
         let at = crate::options::dns_index(&s);
         // Another DNS: its address, rather than the choice's own name.
@@ -311,7 +313,6 @@ impl App {
             MoreEdit::Dns,
             true,
         );
-        kit::section_header(ui, crate::i18n::t("Proxy / Socks"));
         let mode = crate::i18n::t(PROXY_MODES[usize::from(s.proxy_mode.min(3))]);
         let r = Row::new(crate::i18n::t("Proxy / Socks"))
             .summary(mode)
@@ -325,7 +326,8 @@ impl App {
             "{n} site",
             "{n} sites",
         );
-        let r = Row::new(crate::i18n::t("Sites Logins"))
+        // i18n: the phone's Settings → Connection: a row opening the logins saved for sites
+        let r = Row::new(crate::i18n::t("Site logins"))
             .summary(&logins)
             .trailing(Trailing::Chevron);
         if kit::row(ui, egui::Id::unique("phone-logins-page"), &r).clicked() {
