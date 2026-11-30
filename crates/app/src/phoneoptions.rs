@@ -1681,13 +1681,13 @@ impl App {
             self.run(Cmd::CheckUpdates, None, &ui.ctx().clone());
         }
         // Help: its own page (quick answers, then the guide in MDM's browser).
-        let r = Row::new(crate::i18n::t("Help contents")).icon(Ico::Info);
+        let r = Row::new(crate::i18n::t("Help")).icon(Ico::Info);
         if kit::row(ui, id("help"), &r).clicked() {
             self.run(Cmd::HelpPage("README.md"), None, &ui.ctx().clone());
         }
         // Tell a friend: Android's share sheet with the message.
         let friend = crate::i18n::t("Tell a &friend").replace('&', "");
-        let r = Row::new(&friend).icon(Ico::Link);
+        let r = Row::new(&friend).icon(Ico::Share);
         if kit::row(ui, id("friend"), &r).clicked() {
             self.run(Cmd::TellFriend, None, &ui.ctx().clone());
         }
