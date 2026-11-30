@@ -510,6 +510,30 @@ impl PhonePage {
     }
 }
 
+/// What opens the phone's browser (its own work, `set_browser`): given once, by the browser.
+type BrowserOpener = Box<dyn Fn(Option<String>) + Send + Sync>;
+static BROWSER: std::sync::OnceLock<BrowserOpener> = std::sync::OnceLock::new();
+
+/// The phone's browser hands MDM how to open it (once, at its start): the bottom bar's Browser
+/// then calls it instead of showing the Browser page. False when one was given already.
+#[allow(dead_code)]
+pub(crate) fn set_browser(open: BrowserOpener) -> bool {
+    BROWSER.set(open).is_ok()
+}
+
+/// The phone's browser opened, on `url` (None: where it was, or its home page): the bottom
+/// bar's Browser destination, and whatever else opens a page in it. False while there is no
+/// browser yet (the Browser page then says it is coming).
+pub(crate) fn open_browser(url: Option<String>) -> bool {
+    match BROWSER.get() {
+        Some(open) => {
+            open(url);
+            true
+        }
+        None => false,
+    }
+}
+
 /// The four pages of the bottom bar.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub(crate) enum Tab {
@@ -593,7 +617,9 @@ impl App {
     /// the bar, and a menu sheet over them when one is open.
     pub(super) fn paint_phone(&mut self, ui: &mut Ui) {
         let ctx = ui.ctx().clone();
-        let full = ui.max_rect();
+        // The content rect: the window less the system bars, the cutout and the keyboard (the
+        // panel itself fills the whole window, drawn edge to edge).
+        let full = ui.max_rect().intersect(ui.ctx().content_rect());
         let _surface = winui::Surface::enter(full.min.x, full.max.x);
         let mut chosen: Option<(Cmd, Option<u64>)> = None;
         let tones = crate::phonekit::tones();
@@ -704,7 +730,10 @@ impl App {
                 }
             }
         } else if let Some(t) = nav_bar(ui, nav, tab) {
-            set_tab(&ctx, t);
+            // Browser: the phone's browser when there is one, else its page.
+            if t != Tab::Browser || !open_browser(None) {
+                set_tab(&ctx, t);
+            }
         }
         // Back on another page than Downloads goes to Downloads (a menu over it closes first,
         // and a desktop window's page over it takes Back itself).
