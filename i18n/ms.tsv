@@ -185,10 +185,14 @@
 #. {n} = a number (keep the braces as they are)
 #, machine
 @plural	{n} header|{n} headers	{n} pengepala
-#. count in phoneoptions.rs
+#. count in phoneoptions.rs; count in phonesettings.rs
 #. {n} = a number (keep the braces as they are)
 #, machine
 @plural	{n} hour|{n} hours	{n} jam
+#. count in phonesettings.rs
+#. {n} = a number (keep the braces as they are)
+#, machine
+@plural	{n} minute|{n} minutes	{n} minit
 #. count in the main window's messages (deleting downloads' files)
 #. the message's next line: how many more deleted files stayed on the disk
 #. {n} = a number (keep the braces as they are)
@@ -400,6 +404,10 @@
 #. Options → Accounts: what these accounts are, and the services' rule against sharing
 #, machine
 	A debrid service downloads a file host's link with your own paid account and gives MDM a direct link. Use only your own account: sharing an account or its links breaks the services' terms and can get it suspended. Downloads the browser already started stay as they are.	Perkhidmatan debrid memuat turun fail daripada pautan hos fail menggunakan akaun berbayar anda sendiri, kemudian memberikan pautan terus kepada MDM. Gunakan akaun anda sendiri sahaja: berkongsi akaun atau pautannya melanggar syarat perkhidmatan dan boleh menyebabkan akaun digantung. Muat turun yang telah dimulakan oleh pelayar kekal seperti sedia kala.
+#. message or event log entry in the main window
+#. the phone's empty Failed filter: under its title
+#, machine
+	A download that fails shows here, with Retry.	Muat turun yang gagal dipaparkan di sini, dengan pilihan Cuba Lagi.
 #. text in phoneforms.rs
 #. Move/Rename on a phone: a file name typed with a slash in it
 #, machine
@@ -826,6 +834,10 @@
 #. item in the Categories tree in the main window
 #, machine
 	All Downloads	Semua muat turun
+#. text in phoneoptions.rs
+#. the phone's Settings → Link grabber → "Only these file types": none chosen, every type is kept
+#, machine
+	All file types	Semua jenis fail
 #. message or event log entry in the main window; text in standard windows
 #, machine
 	All files	Semua fail
@@ -1005,6 +1017,10 @@
 #. Options → Network adapter: the first choice: no adapter is chosen, the system picks one for each connection
 #, machine
 	Any (the system chooses)	Mana-mana (sistem memilih)
+#. text in phonesettings.rs
+#. the phone's Settings → Torrents → Port: no fixed port; a free one is picked at each start
+#, machine
+	Any free port	Mana-mana port percuma
 #. text in the Scheduler window
 #, machine
 	April	April
@@ -1026,7 +1042,7 @@
 #. the trailing ... means it opens a window: keep it
 #, machine
 	Archive passwords...	Kata laluan arkib...
-#. group box title in the Options window; text in the Options window; text in phoneoptions.rs; text in phonesettings.rs
+#. group box title in the Options window; text in the Options window; text in phonesettings.rs
 #. Options → Archives: group box title
 #. tab title: extracting downloaded archives, and Link grabber
 #, machine
@@ -2057,6 +2073,10 @@
 #. the DHT (finding peers without trackers) is turned off in Torrent settings
 #, machine
 	DHT off	DHT mati
+#. text in batchphone.rs
+#. the phone's Batch download: how many digits each number has, zeros in front (001 has 3)
+#, machine
+	Digits (001 has 3)	Digit (001 ada 3)
 #. text in errors.rs
 #. {error} = an error message (keep the braces as they are)
 #, machine
@@ -2237,9 +2257,12 @@
 #. {mb} = a number of megabytes; {hours} = a number of hours (keep the braces as they are)
 #, machine
 	Download no more than {mb} MBytes\nevery {hours} hours	Muat turun tidak lebih daripada {mb} MB\ne setiap {hours} jam
-#. button in gallerydlg.rs; text in galleryphone.rs; button in the Add torrent window; text in torrentphone.rs; text in the Download video window; text in videophone.rs
+#. button in gallerydlg.rs; button in the Add torrent window; text in the Download video window
 #, machine
 	Download Now	Muat Turun Sekarang
+#. text in galleryphone.rs; text in torrentphone.rs; text in videophone.rs
+#, machine
+	Download now	Muat turun sekarang
 #. window title in the Options window
 #. window title: the download button the extension shows over videos
 #, machine
@@ -2361,7 +2384,7 @@
 #. Helpers: a newer version of a helper is being downloaded; {percent} = how far, a number
 #, machine
 	Downloading the update... {percent}%	Sedang memuat turun kemas kini... {percent}%
-#. text in phonebrowser.rs
+#. message or event log entry in the main window; text in phonebrowser.rs
 #. the phone's browser: a snackbar once a download was handed to MDM; {name} = the file name
 #. {name} = a file name (keep the braces as they are)
 #, machine
@@ -2404,6 +2427,10 @@
 #. the notification-area icon's panel (#1365): its title, over the downloads now running (also the tray menu's submenu)
 #, machine
 	Downloads in progress	Muat turun sedang berjalan
+#. message or event log entry in the main window
+#. the phone's empty Downloading filter: under its title
+#, machine
+	Downloads show here while they run.	Muat turun dipaparkan di sini semasa ia berjalan.
 #. text in a dialog box
 #. {time} = a time of day (keep the braces as they are)
 #, machine
@@ -2759,7 +2786,7 @@
 #. checkbox in the Find window
 #, machine
 	File name or part of the name	Nama fail atau sebahagian daripada nama
-#. window title in a download's Properties window; text in a download's Properties window
+#. window title in a download's Properties window
 #, machine
 	File Properties	Sifat Fail
 #. text in a download's progress window
@@ -2850,6 +2877,10 @@
 #. remote control page (on a phone): tab: downloads finished
 #, machine
 	Finished	Selesai
+#. message or event log entry in the main window
+#. the phone's empty Finished filter: under its title
+#, machine
+	Finished downloads show here.	Muat turun yang telah selesai dipaparkan di sini.
 #. text in phonedl.rs
 #. the phone's delete sheet, with unfinished downloads among those deleted: under "Remove from the list only"
 #, machine
@@ -2986,6 +3017,10 @@
 #. the phone's Download video page, Only a part: where the part starts
 #, machine
 	From	Dari
+#. text in phonesettings.rs
+#. the phone's Settings → Torrents → Port's dialog: the ports it takes, and empty for none fixed
+#, machine
+	From 1 to 65535; empty for any free port	Dari 1 hingga 65535; kosong untuk mana-mana port percuma
 #. message or event log entry in the main window
 #. where a download came from, in its log: an image gallery, by gallery-dl
 #, machine
@@ -3208,10 +3243,6 @@
 #. a country's name (where a download's server is)
 #, machine
 	Guyana	Guyana
-#. text in phonesystem.rs
-#. & marks the keyboard shortcut letter: keep one & before a letter of the translation
-#, machine
-	H&elp contents	&Kandungan bantuan
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -3242,13 +3273,10 @@
 #. a country's name (where a download's server is)
 #, machine
 	Heard Island and McDonald Islands	Pulau Heard dan Kepulauan McDonald
-#. button in the Options window; text in phonesystem.rs
+#. button in the Options window; text in phoneoptions.rs; text in phonesystem.rs
 #. noun: button that opens the help
 #, machine
 	Help	Bantuan
-#. text in phoneoptions.rs
-#, machine
-	Help contents	Kandungan bantuan
 #. text in galleryphone.rs; window title in helpers.rs; text in helpersphone.rs; text in videophone.rs
 #. window title: where MDM takes its helper programs (yt-dlp, ffmpeg, gallery-dl) from
 #. the phone's Download video page: the row that opens where MDM takes yt-dlp and ffmpeg from
@@ -3695,7 +3723,11 @@
 #. a country's name (where a download's server is)
 #, machine
 	Kazakhstan	Kazakhstan
-#. text in a dialog box; text in phonesettings.rs; text in a download's progress window; text in the Add torrent window
+#. text in phonesettings.rs
+#. the phone's unit of a speed, kilobytes a second (the app writes speeds so everywhere)
+#, machine
+	KB/s	KB/s
+#. text in a dialog box; text in a download's progress window; text in the Add torrent window
 #, machine
 	KBytes/sec	KBait/saat
 #. text in helpers.rs
@@ -3875,7 +3907,7 @@
 #. Site rule / a download's Connection settings: a line of request headers isn't "Name: value"; {line} is its number
 #, machine
 	Line {line}: write a header as Name: value	Baris {line}: tulis pengepala sebagai Nama: nilai
-#. message or event log entry in the main window; window title in the Link grabber window; text in grabberphone.rs; group box title in the Options window; text in phonedl.rs; text in phoneoptions.rs
+#. message or event log entry in the main window; window title in the Link grabber window; text in grabberphone.rs; group box title in the Options window; text in phonedl.rs; text in phonesettings.rs
 #. Options → Archives: group box title
 #, machine
 	Link grabber	Link grabber
@@ -3919,6 +3951,10 @@
 #. {n} = a number (keep the braces as they are)
 #, machine
 	Listing the videos: {n} of {total}	Menyenaraikan video: {n} daripada {total}
+#. text in phonebrowser.rs
+#. the phone's browser's shield sheet: no count yet, the block lists aren't there
+#, machine
+	Lists not downloaded yet	Senarai belum dimuat turun
 #. message or event log entry in the main window
 #. the kind of file the Import dialog lists (text files with addresses)
 #, machine
@@ -4675,6 +4711,9 @@
 #. Options → Proxy / Socks: Test got no answer in time
 #, machine
 	No answer within 20 seconds.	Tiada jawapan dalam 20 saat.
+#. text in android.rs
+#, machine
+	no app on this phone opens it	tiada apl pada telefon ini membukanya
 #. text in rssdlg.rs
 #. RSS feeds window: the title in the empty list of articles of a feed that has none
 #, machine
@@ -4742,6 +4781,10 @@
 #. title in the empty download list when there are no downloads at all
 #, machine
 	No downloads yet	Tiada muat turun lagi
+#. message or event log entry in the main window
+#. the phone's empty Failed filter: its title
+#, machine
+	No failed downloads	Tiada muat turun gagal
 #. text in rssdlg.rs
 #. RSS feeds window: the title in the empty list of articles, no feed chosen
 #, machine
@@ -4912,6 +4955,10 @@
 #. Add trackers: a line that isn't a tracker's address (http, https or udp)
 #, machine
 	Not a tracker address: {line}	Bukan alamat penjejak: {line}
+#. text in android.rs
+#. why a web page couldn't be opened on the phone: the address isn't a web page
+#, machine
+	not a web page	bukan halaman web
 #. text in playlistphone.rs
 #. the phone's Download video page, a playlist's video that can't be downloaded (private, deleted)
 #, machine
@@ -5007,8 +5054,20 @@
 #, machine
 	Nothing answers there. Check that its remote control is on, on the same network.	Tiada respons daripada peranti itu. Pastikan kawalan jauh dihidupkan dan peranti itu berada pada rangkaian yang sama.
 #. message or event log entry in the main window
+#. the phone's empty Finished filter: its title
+#, machine
+	Nothing finished yet	Tiada yang selesai lagi
+#. message or event log entry in the main window
+#. the phone's empty Downloading filter: its title
+#, machine
+	Nothing is downloading	Tiada yang sedang dimuat turun
+#. message or event log entry in the main window
 #, machine
 	Nothing to download in {item}: drop links, a .torrent file, or a list of addresses (.txt, .ef2).	Tiada apa-apa untuk dimuat turun dalam {item}: seret dan lepaskan pautan, fail .torrent, atau senarai alamat (.txt, .ef2).
+#. message or event log entry in the main window
+#. the phone's empty Unfinished filter: its title
+#, machine
+	Nothing unfinished	Tiada yang belum selesai
 #. text in phonesettings.rs
 #. the phone's Settings: the page of the notifications' settings
 #, machine
@@ -5110,6 +5169,10 @@
 #. Options → Remote → Pair a device: how to pair
 #, machine
 	On the phone, scan this code with the camera, or open the address and enter the code.	Pada telefon, imbas kod ini dengan kamera, atau buka alamat dan masukkan kod.
+#. text in whereis.rs
+#. where a download's server is, on a phone: on this very phone (no country)
+#, machine
+	on this phone (local)	pada telefon ini (tempatan)
 #. text in the Options window
 #. Options → Sites Logins → Cookies for video sites, a Chrome-like browser chosen on Windows
 #, machine
@@ -5311,6 +5374,14 @@
 #. the phone's sort dialog: the downloads in the order they were added
 #, machine
 	Order added	Urutan penambahan
+#. text in the Download video window
+#. the phone's quality sheet: a video file whose resolution the site doesn't say, as the page has it
+#, machine
+	Original quality	Kualiti asal
+#. text in the Download video window
+#. the phone's quality sheet, under its "Audio only" header: the site's own sound file as it is; {type} is WEBM, M4A…
+#, machine
+	Original {type}	Asal {type}
 #. text in the Options window; text in phoneoptions.rs
 #, machine
 	Other	Lain-lain
@@ -5465,6 +5536,10 @@
 #. a download's status (state it is in, not a command): stopped for now
 #, machine
 	Paused	Dijeda
+#. message or event log entry in the main window
+#. the phone's empty Unfinished filter: under its title
+#, machine
+	Paused and waiting downloads show here.	Muat turun yang dijeda dan menunggu dipaparkan di sini.
 #. text in phonetorrent.rs; text in a download's progress window
 #. tab title: the other computers sharing the torrent
 #, machine
@@ -5590,7 +5665,8 @@
 #. Options → Remote → aria2 RPC: what it does; AriaNg and aria2 are programs' names
 #, machine
 	Programs made for aria2 (AriaNg, browser add-ons that send downloads to aria2, scripts) can send their downloads to MDM. Give them the address and the secret below.	Program yang dibuat untuk aria2 (AriaNg, tambahan pelayar yang menghantar muat turun ke aria2, skrip) boleh menghantar muat turun ke MDM. Berikan mereka alamat dan rahsia di bawah.
-#. text in phoneoptions.rs
+#. text in phoneoptions.rs; text in a download's Properties window
+#. the phone's download Properties page's title
 #, machine
 	Properties	Sifat
 #. what a keyboard shortcut does in the Help menu's windows (About, updates, shortcuts, Tell a friend)
@@ -5849,7 +5925,7 @@
 #. a button on the phone's Add a link sheet: renames the file to download
 #, machine
 	Rename the file	Namakan semula fail
-#. text in the Batch download window; text in batchphone.rs
+#. text in the Batch download window
 #. group box title: what the * in the address is replaced with (numbers or letters)
 #, machine
 	Replace asterisk to	Gantikan asterisk kepada
@@ -6043,9 +6119,10 @@
 #. {category} = a category name such as "Music" (keep the braces as they are)
 #, machine
 	Save every download in "{category}" category's folder	Simpan setiap muat turun dalam folder kategori "{category}"
-#. text in batchphone.rs; text in a dialog box; text in gallerydlg.rs; text in galleryphone.rs; text in grabberphone.rs; text in the Options window; text in phonesettings.rs; text in the Add torrent window; text in torrentphone.rs; text in the Download video window; text in videophone.rs
+#. text in batchphone.rs; text in a dialog box; text in gallerydlg.rs; text in galleryphone.rs; text in grabberphone.rs; text in the Options window; text in phonesettings.rs; text in a download's Properties window; text in the Add torrent window; text in torrentphone.rs; text in the Download video window; text in videophone.rs
 #. the phone's Add a link sheet: where the file is saved
 #. tab title: where downloads are saved
+#. the phone's Properties: the folder the file is saved in
 #, machine
 	Save to	Simpan ke
 #. group box title in the Options window
@@ -6267,6 +6344,7 @@
 #, machine
 	Seychelles	Seychelles
 #. text in a dialog box; text in phonebrowser.rs; text in phonedl.rs
+#. the phone's message when no app opens a file: send it to another app instead
 #. the phone's Download complete: send the file to another app
 #. the phone's browser's menu: share the page's address
 #. the phone's selection bar: send the file to another app
@@ -6659,6 +6737,10 @@
 #. link (opens a web page) in the Help menu's windows (About, updates, shortcuts, Tell a friend); text in phoneoptions.rs
 #, machine
 	Source code	Kod sumber
+#. text in a download's Properties window
+#. the phone's Properties: the web page the file was found on
+#, machine
+	Source page	Halaman sumber
 #. text in the Link grabber window; text in grabberphone.rs
 #. Link grabber: {source} is where the links came from ("Links from the browser", a file's name, "Pasted")
 #. {source} = how the download was added, e.g. "from the browser" (keep the braces as they are)
@@ -7677,6 +7759,10 @@
 #. text in a download's Properties window
 #, machine
 	The web page from which this file was obtained:	Halaman web dari mana fail ini diperoleh:
+#. text in phonesystem.rs
+#. the phone's Help page: the user guide's contents (its first page)
+#, machine
+	The whole guide	Keseluruhan panduan
 #. text in errors.rs
 #. why a file can't be taken out of a ZIP on its server (#1775): the ZIP was replaced on the server after its files were listed; Zip preview is the window that lists them
 #, machine
@@ -8422,6 +8508,10 @@
 #. text in phonetorrent.rs
 #, machine
 	Uploaded	Dimuat naik
+#. text in phonesettings.rs
+#. the phone's Settings → Torrents → Share ratio's dialog: what it takes (uploaded / downloaded, 2 = twice the torrent's size)
+#, machine
+	Uploaded ÷ downloaded, more than 0 (2: twice its size)	Dimuat naik ÷ dimuat turun, lebih daripada 0 (2: dua kali saiznya)
 #. text in a dialog box
 #, machine
 	URL	URL
@@ -8777,6 +8867,10 @@
 #. Options → Archives: a label before the list of where extracted files go
 #, machine
 	What an archive holds goes:	Kandungan arkib pergi:
+#. text in batchphone.rs
+#. the phone's Batch download: the heading over what the * in the address becomes
+#, machine
+	What the * becomes	Perkara yang menggantikan *
 #. text in crashui.rs
 #. crash report window: label of the box where the user describes what they did
 #, machine
@@ -8811,7 +8905,7 @@
 #. the phone's Help page: a question
 #, machine
 	Why did a download stop?	Mengapakah muat turun berhenti?
-#. text in the Batch download window; text in batchphone.rs
+#. text in the Batch download window
 #, machine
 	Wildcard size	Saiz kad bebas
 #. text in the Scheduler window
@@ -9172,6 +9266,10 @@
 #. frames a second of a video's choice, "24 fps"
 #, machine
 	{fps} fps	{fps} fps
+#. text in videophone.rs
+#. the phone's Download video page while a helper downloads: how much of it came; {got} and {total} are sizes ("4.2 MB")
+#, machine
+	{got} of {total}	{got} daripada {total}
 #. text in a download's progress window
 #. {have} and {total} = numbers of pieces; {size} = one piece's size
 #. {size} = a file size such as "4.2 MB" (keep the braces as they are)
@@ -9293,6 +9391,11 @@
 #. {name} = a file name (keep the braces as they are)
 #, machine
 	{name} is protected by a password:	{name} dilindungi kata laluan:
+#. message or event log entry in the main window
+#. the phone's message after a video was added for later; {name} = its file name
+#. {name} = a file name (keep the braces as they are)
+#, machine
+	{name} is waiting in the queue	{name} sedang menunggu dalam baris gilir
 #. text in the settings
 #. Options → DNS: this service can't be asked this way; {how} is e.g. "plain DNS"
 #. {name} = a file name (keep the braces as they are)
@@ -9518,6 +9621,11 @@
 #. {size} = a file size such as "4.2 MB"; {bytes} = a number of bytes (keep the braces as they are)
 #, machine
 	{size} ({bytes} Bytes)	{size} ({bytes} Bait)
+#. text in a download's Properties window
+#. the phone's Properties: a file's size, then its bytes in full: "28.61 MB (30,000,000 bytes)"
+#. {size} = a file size such as "4.2 MB"; {bytes} = a number of bytes (keep the braces as they are)
+#, machine
+	{size} ({bytes} bytes)	{size} ({bytes} bait)
 #. text in remote.rs
 #. remote control page (on a phone): free disk space on the computer; {size} e.g. "120 GB"
 #. {size} = a file size such as "4.2 MB" (keep the braces as they are)
