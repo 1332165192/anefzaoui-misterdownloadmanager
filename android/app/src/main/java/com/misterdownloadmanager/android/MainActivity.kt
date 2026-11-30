@@ -71,15 +71,13 @@ class MainActivity : GameActivity() {
         display()
         // Started for a link (Share, or one opened with MDM): it goes to the app.
         links(intent)
-        // Android 13 and later show the downloads' notification only with this permission;
-        // Android 10 and older write to the Download folder only with storage's.
-        val wanted = when {
-            Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU -> Manifest.permission.POST_NOTIFICATIONS
-            Build.VERSION.SDK_INT <= Build.VERSION_CODES.Q -> Manifest.permission.WRITE_EXTERNAL_STORAGE
-            else -> null
-        }
-        if (wanted != null && checkSelfPermission(wanted) != PackageManager.PERMISSION_GRANTED) {
-            requestPermissions(arrayOf(wanted), 1)
+        // Android 10 and older write to the Download folder only with storage's permission.
+        // Notifications (Android 13 and later) are asked at the first download, where they mean
+        // something (askNotifications), never over the first start's page.
+        if (Build.VERSION.SDK_INT <= Build.VERSION_CODES.Q &&
+            checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED
+        ) {
+            requestPermissions(arrayOf(Manifest.permission.WRITE_EXTERNAL_STORAGE), 1)
         }
         // Edge to edge: the interface draws behind the status and navigation bars and the
         // display's cutout, in its own page colour, and keeps its content out of them (the app
@@ -137,6 +135,21 @@ class MainActivity : GameActivity() {
             }
         }
         return super.dispatchKeyEvent(event)
+    }
+
+    /**
+     * Android's question about the downloads' notifications (Android 13 and later), asked once:
+     * at the first download (the app asks, crates/app/src/phonesystem.rs). Refused, the app's
+     * notice over the downloads says what that means and opens Android's settings of them.
+     */
+    fun askNotifications() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
+        runOnUiThread {
+            if (Notify.state(this) == "ask") {
+                Notify.markAsked(this)
+                requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 2)
+            }
+        }
     }
 
     /** The soft keyboard's action key (Done, Go): Enter for the app's text box. */
