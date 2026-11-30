@@ -1156,6 +1156,11 @@ fn take_stops(app: &mut crate::app::App) {
         tracing::info!("the notification's Stop for download {id}");
         app.stop_by_hand(id);
     }
+    // A download's notification's Cancel.
+    for id in notices::take_cancels() {
+        tracing::info!("the notification's Cancel for download {id}");
+        app.cancel_download(id);
+    }
     // A paused download's notification's Resume.
     for id in notices::take_resumes() {
         tracing::info!("the notification's Resume for download {id}");

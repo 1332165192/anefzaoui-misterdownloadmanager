@@ -2562,6 +2562,8 @@ pub fn chip_width(ui: &Ui, label: &str, on: bool) -> f32 {
         .x
         + 24.0
         + if on { 26.0 } else { 0.0 }
+        // A little room, so rounding never cuts the label's end (minor 22).
+        + 4.0
 }
 
 /// An extended floating action button whose end and bottom are at `corner` (screen): 56 dp
@@ -2570,15 +2572,19 @@ pub fn chip_width(ui: &Ui, label: &str, on: bool) -> f32 {
 pub fn fab(ui: &mut Ui, corner: Pos2, id: Id, ico: Ico, label: &str) -> (Response, Rect) {
     let t = tones();
     let font = Type::LabelLarge.font_capped(1.5);
-    let w = ui
-        .painter()
-        .layout_no_wrap(label.to_owned(), font.clone(), t.on_go)
-        .size()
-        .x
-        + 16.0
-        + 24.0
-        + 12.0
-        + 20.0;
+    // No label (a large font size): the 56 dp square FAB, its icon centred.
+    let w = if label.is_empty() {
+        56.0
+    } else {
+        ui.painter()
+            .layout_no_wrap(label.to_owned(), font.clone(), t.on_go)
+            .size()
+            .x
+            + 16.0
+            + 24.0
+            + 12.0
+            + 20.0
+    };
     let h = 56.0;
     let rect = if rtl() {
         Rect::from_min_size(pos2(corner.x, corner.y - h), vec2(w, h))
@@ -2595,7 +2601,11 @@ pub fn fab(ui: &mut Ui, corner: Pos2, id: Id, ico: Ico, label: &str) -> (Respons
     ui.painter().add(shadow.as_shape(rect, 16.0));
     ui.painter().rect_filled(rect, 16.0, t.go);
     pressed(ui, rect, &resp, 16.0, t.on_go);
-    let ix = start_x(rect, 16.0 + 12.0);
+    let ix = if label.is_empty() {
+        rect.center().x
+    } else {
+        start_x(rect, 16.0 + 12.0)
+    };
     icon(
         ui.painter(),
         pos2(ix, rect.center().y),

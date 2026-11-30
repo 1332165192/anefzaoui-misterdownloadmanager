@@ -4585,20 +4585,50 @@ pub fn grow_to(ctx: &egui::Context, key: &str, lines: usize, planned: usize) {
 /// A notice with OK, sized to its text (crate::i18n::t("Cannot find …")): one line when it
 /// fits, wrapped and taller when it doesn't (a long path or reason is never cut off).
 pub fn message(ctx: &egui::Context, id: &str, title: &str, text: &str) -> Outcome<()> {
-    // A phone: a sheet with the text whole and OK; Back closes it too.
+    // A phone: a sheet with the text whole and OK; Back closes it too. A file no app opens:
+    // Share and Open folder are offered instead (minor 24).
     if crate::app::phone::active(ctx) {
-        use crate::phonekit::{self as kit, AskOut};
+        use crate::app::phone::Ico;
+        use crate::phonekit::{self as kit, AskOut, Row};
         let t = kit::tones();
-        return match kit::ask_sheet(
+        let failed = (title == "Open")
+            .then(|| {
+                OPEN_FAILED
+                    .lock()
+                    .unwrap_or_else(|e| e.into_inner())
+                    .clone()
+            })
+            .flatten();
+        let rows: Vec<Row> = if failed.is_some() {
+            vec![
+                // i18n: the phone's message when no app opens a file: send it to another app instead
+                Row::new(crate::i18n::t("Share")).icon(Ico::Share),
+                Row::new(crate::i18n::t("Open folder")).icon(Ico::Folder),
+            ]
+        } else {
+            Vec::new()
+        };
+        let out = kit::ask_sheet(
             ctx,
             egui::Id::unique(("message-phone", id)),
             crate::i18n::t(title),
             &[(text, t.on_surface)],
-            &[],
+            &rows,
             &[(crate::i18n::t("OK"), kit::Style::Filled, true)],
-        ) {
+        );
+        if let (AskOut::Row(k), Some(p)) = (out, &failed) {
+            if k == 0 {
+                share_download(p, false);
+            } else {
+                show_download_in_folder(p, false);
+            }
+        }
+        return match out {
             AskOut::Open => Outcome::Open,
-            _ => Outcome::Closed,
+            _ => {
+                *OPEN_FAILED.lock().unwrap_or_else(|e| e.into_inner()) = None;
+                Outcome::Closed
+            }
         };
     }
     // Tahoma −11 averages about 5.5 px a character; the box is kept between 260 and 480 px.
@@ -5735,6 +5765,9 @@ fn moved_away_text(path: &Path) -> String {
 /// why not: moved or deleted since (`moved_away`: dragged out to a place MDM couldn't learn,
 /// #869), or `hand`'s error. True when it was handed over. Waits for `hand`, so it runs on a
 /// thread other than the window's.
+/// The file no app could open, last (the phone's "Open" message offers Share and Open folder).
+static OPEN_FAILED: Mutex<Option<PathBuf>> = Mutex::new(None);
+
 fn hand_over(
     path: &Path,
     moved_away: bool,
@@ -5751,6 +5784,8 @@ fn hand_over(
             &[("file", &name)],
         )
     } else if let Err(e) = hand(path) {
+        // The phone's message offers Share and Open folder for it instead (minor 24).
+        *OPEN_FAILED.lock().unwrap_or_else(|e| e.into_inner()) = Some(path.to_owned());
         crate::i18n::fmt(
             crate::i18n::t("{file} could not be opened: {error}"),
             &[("file", &name), ("error", &e)],
