@@ -85,7 +85,7 @@ impl VideoDialog {
         let id = egui::Id::unique("video-phone-page");
         let ready = self.phone_ready();
         let why = self.phone_why_not();
-        let footer_h = 16.0 + 40.0 + 16.0;
+        let footer_h = kit::footer_pair_h(ctx, id.with("buttons"));
         let out = kit::page(
             ctx,
             id,
@@ -433,7 +433,7 @@ impl VideoDialog {
         let text_x = kit::dp::MARGIN + THUMB_W + 16.0;
         let text_w = (w - text_x - kit::dp::MARGIN).max(40.0);
         let name = crate::i18n::isolate(&v.title);
-        let name_g = kit::layout(ui, &name, Type::TitleMedium.font(), t.on_surface, text_w, 3);
+        let name_g = kit::layout(ui, &name, Type::TitleMedium.font(), t.on_surface, text_w, 0);
         let site = url::Url::parse(self.looked_up.trim())
             .ok()
             .and_then(|u| {
@@ -734,7 +734,8 @@ impl VideoDialog {
                 .and_then(|(_, c)| c.get(self.chosen))
                 .is_some_and(|c| mdm_tools::resolve::audio_conversion(&c.selector).is_some()),
         };
-        let part = self.part_on && self.list.is_none();
+        // A part only while there is a video to cut (a failed look-up leaves the switch on).
+        let part = self.part_on && self.list.is_none() && self.video.is_some();
         let can = ffmpeg && !converts && !part;
         let why = if !ffmpeg {
             Some(crate::i18n::t("This needs ffmpeg"))

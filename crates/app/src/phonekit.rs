@@ -3476,9 +3476,13 @@ pub fn page<R, F>(
     // before) scrolls a list of its own.
     let gkey = id.with("kit-page-opening");
     let pass = ctx.cumulative_pass_nr();
-    let (gen, last) = ctx.data(|d| d.get_temp::<(u64, u64)>(gkey)).unwrap_or((0, 0));
-    let gen = if last > 0 && last + 1 >= pass { gen } else { gen + 1 };
-    ctx.data_mut(|d| d.insert_temp(gkey, (gen, pass)));
+    let (opened, last) = ctx.data(|d| d.get_temp::<(u64, u64)>(gkey)).unwrap_or((0, 0));
+    let opened = if last > 0 && last + 1 >= pass {
+        opened
+    } else {
+        opened + 1
+    };
+    ctx.data_mut(|d| d.insert_temp(gkey, (opened, pass)));
     egui::Area::new(id)
         .order(egui::Order::Foreground)
         .fixed_pos(screen.min)
@@ -3500,7 +3504,7 @@ pub fn page<R, F>(
             let mut child = ui.new_child(egui::UiBuilder::new().max_rect(inner));
             child.set_clip_rect(inner.intersect(ui.clip_rect()));
             let scroll = egui::ScrollArea::vertical()
-                .id_salt(id.with(("scroll", gen)))
+                .id_salt(id.with(("scroll", opened)))
                 .auto_shrink([false, false])
                 .show(&mut child, |ui| {
                     ui.spacing_mut().item_spacing.y = 0.0;
@@ -3548,9 +3552,17 @@ pub fn page<R, F>(
         .inner
 }
 
-/// Two buttons side by side across a footer `foot` (screen): a secondary one at the start and
-/// the page's main action at the end, each half the room (16 dp margins, 8 dp apart). Returns
-/// their taps (secondary, main).
+/// The height [`footer_pair`] `id` needs (as it found when last drawn): one row of two buttons,
+/// or two rows where a label doesn't fit half the width (a long language, a large font).
+pub fn footer_pair_h(ctx: &egui::Context, id: Id) -> f32 {
+    ctx.data(|d| d.get_temp(id.with("kit-footer-h")))
+        .unwrap_or(16.0 + 40.0 + 16.0)
+}
+
+/// Two buttons across a footer `foot` (screen): a secondary one at the start and the page's
+/// main action at the end, each half the room (16 dp margins, 8 dp apart); where either label
+/// doesn't fit its half, one above the other, the main action on top, never cut. The page's
+/// footer is [`footer_pair_h`] tall. Returns their taps (secondary, main).
 #[allow(clippy::too_many_arguments)]
 pub fn footer_pair(
     ui: &mut Ui,
@@ -3562,20 +3574,33 @@ pub fn footer_pair(
     main_style: Style,
     main_on: bool,
 ) -> (bool, bool) {
-    let w = (foot.width() - 2.0 * dp::MARGIN - 8.0) / 2.0;
-    let y = foot.max.y - 16.0 - 40.0;
-    let a = from_start(start_x(foot, dp::MARGIN), y, w, 40.0);
-    let b = from_start(start_x(foot, dp::MARGIN + w + 8.0), y, w, 40.0);
-    let s = button(
-        ui,
-        a,
-        id.with("second"),
-        second,
-        Style::Outlined,
-        second_on,
-        false,
-    )
-    .clicked();
+    let half = (foot.width() - 2.0 * dp::MARGIN - 8.0) / 2.0;
+    let full = foot.width() - 2.0 * dp::MARGIN;
+    let stacked = button_width(ui, second) > half || button_width(ui, main) > half;
+    let need = if stacked {
+        16.0 + 40.0 + 8.0 + 40.0 + 16.0
+    } else {
+        16.0 + 40.0 + 16.0
+    };
+    let hkey = id.with("kit-footer-h");
+    if ui.ctx().data(|d| d.get_temp::<f32>(hkey)) != Some(need) {
+        ui.ctx().data_mut(|d| d.insert_temp(hkey, need));
+        ui.ctx().request_repaint();
+    }
+    let (a, b) = if stacked {
+        let y = foot.max.y - 16.0 - 40.0;
+        (
+            from_start(start_x(foot, dp::MARGIN), y, full, 40.0),
+            from_start(start_x(foot, dp::MARGIN), y - 8.0 - 40.0, full, 40.0),
+        )
+    } else {
+        let y = foot.max.y - 16.0 - 40.0;
+        (
+            from_start(start_x(foot, dp::MARGIN), y, half, 40.0),
+            from_start(start_x(foot, dp::MARGIN + half + 8.0), y, half, 40.0),
+        )
+    };
+    let s = button(ui, a, id.with("second"), second, Style::Outlined, second_on, false).clicked();
     let m = button(ui, b, id.with("main"), main, main_style, main_on, false).clicked();
     (s, m)
 }
