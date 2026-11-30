@@ -48,7 +48,13 @@ pub fn sheet_height(ctx: &egui::Context) -> f32 {
 /// rows until they are built from `phonekit`'s parts) is drawn: the font size set in Android's
 /// settings, which the phone's own parts apply to their text only (`phonekit::text_scale`).
 pub(crate) fn legacy_zoom() -> f32 {
-    crate::phonekit::text_scale()
+    // On Android only: the desktop's look at the phone's layout (MDM_PHONE, MDM_FONT_SCALE)
+    // sizes its own window from these rooms, which would shrink it.
+    if cfg!(target_os = "android") {
+        crate::phonekit::text_scale()
+    } else {
+        1.0
+    }
 }
 
 /// `body` laid out in `rect` drawn `s` times larger, from `rect`'s top left (input too), in a
@@ -621,7 +627,7 @@ impl App {
         // it only while it slides in).
         if let Some(top) = self.phone_pages.last_mut() {
             let shown =
-                crate::phonekit::opening(&ctx, egui::Id::new(("phone-page", top.key())), 0.3);
+                crate::phonekit::opening(&ctx, egui::Id::unique(("phone-page", top.key())), 0.3);
             if shown >= 1.0 {
                 if top.show(ui, full) {
                     self.phone_pages.pop();
@@ -772,10 +778,10 @@ impl App {
         // A page of the stack sliding in over the tab.
         if let Some(top) = self.phone_pages.last_mut() {
             let shown =
-                crate::phonekit::opening(&ctx, egui::Id::new(("phone-page", top.key())), 0.3);
+                crate::phonekit::opening(&ctx, egui::Id::unique(("phone-page", top.key())), 0.3);
             let from = full.width() * 0.25 * (1.0 - shown);
             let dx = if winui::rtl() { -from } else { from };
-            let layer = egui::LayerId::new(egui::Order::Middle, egui::Id::new("phone-page-in"));
+            let layer = egui::LayerId::new(egui::Order::Middle, egui::Id::unique("phone-page-in"));
             ctx.set_transform_layer(
                 layer,
                 egui::emath::TSTransform::from_translation(egui::vec2(dx, 0.0)),
@@ -1685,7 +1691,7 @@ fn nav_bar(ui: &mut Ui, at: egui::Rect, tab: Tab) -> Option<Tab> {
         })
         .collect();
     let chosen = Tab::ALL.iter().position(|t| *t == tab).unwrap_or(0);
-    crate::phonekit::nav_bar(ui, at, egui::Id::new("phone-nav"), &dests, chosen)
+    crate::phonekit::nav_bar(ui, at, egui::Id::unique("phone-nav"), &dests, chosen)
         .map(|k| Tab::ALL[k])
 }
 
@@ -1710,15 +1716,16 @@ fn bar_title(ui: &Ui, top: egui::Rect, x: f32, title: &str, width: f32) {
         egui::vec2(width, 0.0),
     ));
     let start = if winui::rtl() { s.max.x } else { s.min.x };
-    crate::phonekit::line(
+    let g = crate::phonekit::layout(
         ui,
         title,
-        crate::phonekit::Type::TitleLarge,
+        crate::phonekit::Type::TitleLarge.font_capped(1.5),
         crate::phonekit::tones().on_surface,
-        start,
-        top.center().y,
         width,
+        1,
     );
+    let gh = g.size().y;
+    crate::phonekit::draw_from_start(ui, g, start, top.center().y - gh / 2.0);
 }
 
 /// MDM's icon at English `at` (mirrored in a right-to-left interface).

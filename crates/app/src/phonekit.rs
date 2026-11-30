@@ -45,8 +45,6 @@ pub mod dp {
     pub const SWITCH_H: f32 = 32.0;
     /// The corners of a sheet's top and of a dialog.
     pub const SHEET_CORNER: f32 = 28.0;
-    /// A button's height (its touch target stays [`TOUCH`]).
-    pub const BUTTON_H: f32 = 40.0;
     /// A snackbar's one-line height.
     pub const SNACK: f32 = 48.0;
 }
@@ -72,6 +70,7 @@ pub fn text_scale() -> f32 {
         .unwrap_or(s)
 }
 
+#[cfg_attr(not(target_os = "android"), allow(dead_code))]
 pub fn set_text_scale(scale: f32) {
     let s = if scale.is_finite() {
         scale.clamp(0.85, 2.0)
@@ -85,6 +84,7 @@ pub fn set_text_scale(scale: f32) {
 /// shimmer and the bars' motion stand still, transitions are instant.
 static REDUCED_MOTION: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
+#[cfg_attr(not(target_os = "android"), allow(dead_code))]
 pub fn set_reduced_motion(on: bool) {
     REDUCED_MOTION.store(on, Ordering::Relaxed);
 }
@@ -95,6 +95,8 @@ pub fn reduced_motion() -> bool {
 
 /// Material 3's type roles: size and line height in sp, and whether the role is medium weight
 /// (drawn with the interface font's bold, the font MDM has).
+// The whole of Material's scale, though not every role is drawn yet.
+#[allow(dead_code)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Type {
     HeadlineMedium,
@@ -139,6 +141,15 @@ impl Type {
         FontId::new(size * text_scale(), family)
     }
 
+    /// Its font with the font scale held to at most `cap`: a label in a bar of fixed height (the
+    /// navigation bar's, the top app bar's title), which would otherwise be cut to its first
+    /// letter at the largest sizes.
+    pub fn font_capped(self, cap: f32) -> FontId {
+        let f = self.font();
+        let (size, _, _) = self.spec();
+        FontId::new(size * text_scale().min(cap), f.family)
+    }
+
     /// Its line height at the font scale now.
     pub fn line(self) -> f32 {
         self.spec().1 * text_scale()
@@ -149,7 +160,6 @@ impl Type {
 /// as the theme gives them.
 #[derive(Clone, Copy)]
 pub struct Tones {
-    pub dark: bool,
     /// The page's background, the bars'.
     pub surface: Color32,
     /// A container on the page (a sheet, a dialog, a chip's or a field's face).
@@ -182,7 +192,6 @@ pub fn tones() -> Tones {
     let mix = crate::derive::mix;
     let surface = c.phone_surface;
     Tones {
-        dark,
         surface,
         container: mix(surface, c.phone_text, if dark { 0.08 } else { 0.04 }),
         container_high: mix(surface, c.phone_text, if dark { 0.16 } else { 0.10 }),
@@ -290,7 +299,7 @@ pub fn layout(
 
 /// One line of `text` laid out from its left (a label centred or placed by its left edge, in
 /// any reading direction), cut with "…" to `width`.
-pub fn label(
+pub fn label_galley(
     ui: &Ui,
     text: &str,
     font: FontId,
@@ -312,13 +321,6 @@ pub fn draw_from_start(ui: &Ui, galley: std::sync::Arc<egui::Galley>, x: f32, y:
         .first()
         .map_or(Color32::WHITE, |s| s.format.color);
     ui.painter().galley(pos2(x, y), galley, c);
-}
-
-/// One line of `text` in `role`, cut to `width`, its start at screen x `x`, centred on `cy`.
-pub fn line(ui: &Ui, text: &str, role: Type, color: Color32, x: f32, cy: f32, width: f32) {
-    let g = layout(ui, text, role.font(), color, width, 1);
-    let h = g.size().y;
-    draw_from_start(ui, g, x, cy - h / 2.0);
 }
 
 // ---- pressed feedback -----------------------------------------------------------------------
@@ -546,7 +548,7 @@ pub fn row(ui: &mut Ui, id: Id, r: &Row) -> Response {
         }
         Trailing::Value(v) => {
             let w = trail_w - dp::MARGIN;
-            let g = label(ui, v, Type::BodyMedium.font(), ink(t.on_surface_variant), w);
+            let g = label_galley(ui, v, Type::BodyMedium.font(), ink(t.on_surface_variant), w);
             let gh = g.size().y;
             let gx = if rtl() { end } else { end - g.size().x };
             ui.painter()
@@ -716,7 +718,7 @@ pub fn button(
     }
     let font = Type::LabelLarge.font();
     let spin = if busy { 18.0 + 8.0 } else { 0.0 };
-    let g = label(ui, label, font, ink, rect.width() - 24.0 - spin);
+    let g = label_galley(ui, label, font, ink, rect.width() - 24.0 - spin);
     let total = g.size().x + spin;
     let left = rect.center().x - total / 2.0;
     let gh = g.size().y;
@@ -774,6 +776,8 @@ pub fn haptic() {
 // ---- bars -----------------------------------------------------------------------------------
 
 /// The top app bar's navigation button.
+// Close is for a full-screen dialog's page (an editor), which the next parts use.
+#[allow(dead_code)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Nav {
     None,
@@ -788,20 +792,31 @@ pub struct BarOut {
     pub action: Option<usize>,
 }
 
+/// What a top app bar shows ([`app_bar`]).
+#[derive(Clone, Copy)]
+pub struct Bar<'a> {
+    pub title: &'a str,
+    pub nav: Nav,
+    /// Its actions' icons and names, from the end.
+    pub actions: &'a [(Ico, &'a str)],
+    /// The page under it is scrolled: its surface is tinted.
+    pub scrolled: bool,
+    /// The page's work goes on: its indeterminate bar.
+    pub busy: bool,
+}
+
 /// The small top app bar at `rect` (screen, 64 dp tall): its navigation button, its title
 /// (Title Large, cut to fit), up to three actions at its end, the surface tinted once the page
 /// under it is `scrolled`, and while `busy` the page's indeterminate bar along its bottom
 /// ([`linear_busy`], through [`gate`]).
-pub fn app_bar(
-    ui: &mut Ui,
-    rect: Rect,
-    id: Id,
-    title: &str,
-    nav: Nav,
-    actions: &[(Ico, &str)],
-    scrolled: bool,
-    busy: bool,
-) -> BarOut {
+pub fn app_bar(ui: &mut Ui, rect: Rect, id: Id, bar: &Bar) -> BarOut {
+    let Bar {
+        title,
+        nav,
+        actions,
+        scrolled,
+        busy,
+    } = *bar;
     let t = tones();
     let mut out = BarOut::default();
     let fill = if scrolled { t.container } else { t.surface };
@@ -828,15 +843,16 @@ pub fn app_bar(
         }
     }
     let x1 = 4.0 + dp::TOUCH * actions.len() as f32 + if actions.is_empty() { 12.0 } else { 4.0 };
-    line(
+    let g = layout(
         ui,
         title,
-        Type::TitleLarge,
+        Type::TitleLarge.font_capped(1.5),
         t.on_surface,
-        start_x(rect, x0),
-        cy,
         rect.width() - x0 - x1,
+        1,
     );
+    let gh = g.size().y;
+    draw_from_start(ui, g, start_x(rect, x0), cy - gh / 2.0);
     let r = ui.interact(rect, id.with("title"), Sense::hover());
     crate::winui::expose(&r, egui::Role::Label, title, true, None);
     if gate(ui.ctx(), id.with("busy"), busy) {
@@ -894,7 +910,13 @@ pub fn nav_bar(ui: &mut Ui, rect: Rect, id: Id, dests: &[Dest], chosen: usize) -
             t.on_surface_variant
         };
         icon(p, pill_c, dp::ICON, d.icon, ink, if on { 2.2 } else { 1.8 });
-        let g = label(ui, d.label, Type::LabelMedium.font(), ink, w - 4.0);
+        let g = label_galley(
+            ui,
+            d.label,
+            Type::LabelMedium.font_capped(1.3),
+            ink,
+            w - 4.0,
+        );
         let gx = cell.center().x - g.size().x / 2.0;
         let gy = pill_c.y + 16.0 + 4.0;
         ui.painter().galley(pos2(gx, gy), g, ink);
@@ -1560,12 +1582,14 @@ pub fn dialog(ctx: &egui::Context, id: Id, d: &mut Dialog) -> DialogOut {
                             .font(Type::BodyLarge.font())
                             .text_color(t.on_surface)
                             .frame(egui::Frame::NONE)
-                            .vertical_align(egui::Align::Center)
-                            .horizontal_align(if rtl() && !*number {
-                                egui::Align::RIGHT
-                            } else {
-                                egui::Align::LEFT
-                            })
+                            .align(egui::Align2([
+                                if rtl() && !*number {
+                                    egui::Align::RIGHT
+                                } else {
+                                    egui::Align::LEFT
+                                },
+                                egui::Align::Center,
+                            ]))
                             .id(id.with("field")),
                     );
                     if !*focused {
@@ -1577,8 +1601,13 @@ pub fn dialog(ctx: &egui::Context, id: Id, d: &mut Dialog) -> DialogOut {
                     }
                     if let Some(u) = unit {
                         let ux = end_x(field, 16.0);
-                        let ug =
-                            label(&ui, u, Type::BodyLarge.font(), t.on_surface_variant, unit_w);
+                        let ug = label_galley(
+                            &ui,
+                            u,
+                            Type::BodyLarge.font(),
+                            t.on_surface_variant,
+                            unit_w,
+                        );
                         let uh = ug.size().y;
                         let x = if rtl() { ux } else { ux - ug.size().x };
                         ui.painter().galley(
@@ -1674,7 +1703,7 @@ pub fn dialog(ctx: &egui::Context, id: Id, d: &mut Dialog) -> DialogOut {
                     );
                     if *danger {
                         // Its label in the error colour: drawn again over the text button's.
-                        let g = label(&ui, action, Type::LabelLarge.font(), t.error, aw);
+                        let g = label_galley(&ui, action, Type::LabelLarge.font(), t.error, aw);
                         let gh = g.size().y;
                         ui.painter().rect_filled(a_r.shrink(2.0), 20.0, t.container);
                         ui.painter().galley(
@@ -1808,7 +1837,7 @@ pub fn snackbar(ui: &mut Ui, above: Rect, s: &mut Snack) -> SnackOut {
         Type::BodyMedium.font(),
         t.on_inverse,
         w - 32.0 - action_w,
-        2,
+        if text_scale() > 1.3 { 4 } else { 2 },
     );
     let h = (g.size().y + 28.0).max(dp::SNACK);
     let rect = Rect::from_min_size(
@@ -1819,14 +1848,18 @@ pub fn snackbar(ui: &mut Ui, above: Rect, s: &mut Snack) -> SnackOut {
     p.rect_filled(rect, 4.0, t.inverse.gamma_multiply(k));
     let gh = g.size().y;
     draw_from_start(ui, g, start_x(rect, 16.0), rect.center().y - gh / 2.0);
-    let r = ui.interact(rect, Id::new("kit-snack"), Sense::hover());
+    let r = ui.interact(rect, Id::unique("kit-snack"), Sense::hover());
     crate::winui::expose(&r, egui::Role::Alert, &s.text, true, None);
     if let Some(a) = s.action.clone() {
         let aw = action_w + 16.0;
         let b = from_end(end_x(rect, 4.0), rect.center().y - 20.0, aw, 40.0);
-        let resp = ui.interact(b.expand(4.0), Id::new("kit-snack-action"), Sense::click());
+        let resp = ui.interact(
+            b.expand(4.0),
+            Id::unique("kit-snack-action"),
+            Sense::click(),
+        );
         pressed(ui, b, &resp, 20.0, t.on_inverse);
-        let ag = label(ui, &a, Type::LabelLarge.font(), t.inverse_primary, aw);
+        let ag = label_galley(ui, &a, Type::LabelLarge.font(), t.inverse_primary, aw);
         let ah = ag.size().y;
         ui.painter().galley(
             pos2(b.center().x - ag.size().x / 2.0, b.center().y - ah / 2.0),
@@ -1954,17 +1987,16 @@ impl Parts {
                 }
                 ui.add_space(96.0);
             });
-        let scrolled = scroll.state.offset.y > 1.0;
-        let out = app_bar(
-            ui,
-            bar,
-            Id::new("parts-bar"),
-            "Phone parts",
-            Nav::Back,
-            &[(Ico::More, tr("More options")), (Ico::Search, tr("Find"))],
+        let scrolled = scroll.state.clamped_offset().y > 1.0;
+        let actions = [(Ico::More, tr("More options")), (Ico::Search, tr("Find"))];
+        let spec = Bar {
+            title: "Phone parts",
+            nav: Nav::Back,
+            actions: &actions,
             scrolled,
-            self.busy,
-        );
+            busy: self.busy,
+        };
+        let out = app_bar(ui, bar, Id::unique("parts-bar"), &spec);
         if out.action.is_some() {
             self.busy = !self.busy;
         }
@@ -1978,7 +2010,7 @@ impl Parts {
         section_header(ui, "Rows");
         let _ = row(
             ui,
-            Id::new("parts-r1"),
+            Id::unique("parts-r1"),
             &Row::new(tr("Save to"))
                 .summary("/storage/emulated/0/Download/MisterDownloadManager")
                 .icon(Ico::Folder)
@@ -1986,14 +2018,14 @@ impl Parts {
         );
         let _ = row(
             ui,
-            Id::new("parts-r2"),
+            Id::unique("parts-r2"),
             &Row::new(tr("Connections per download"))
                 .icon(Ico::Link)
                 .trailing(Trailing::Value("8")),
         );
         if row(
             ui,
-            Id::new("parts-r3"),
+            Id::unique("parts-r3"),
             &Row::new(tr("Speed limiter"))
                 .summary(tr("Torrent settings"))
                 .icon(Ico::Speed)
@@ -2009,7 +2041,7 @@ impl Parts {
             .unwrap_or_default();
         if row(
             ui,
-            Id::new("parts-r4"),
+            Id::unique("parts-r4"),
             &Row::new(tr("Language"))
                 .summary(&lang)
                 .icon(Ico::Language)
@@ -2021,19 +2053,24 @@ impl Parts {
         }
         let _ = row(
             ui,
-            Id::new("parts-r5"),
+            Id::unique("parts-r5"),
             &Row::new(tr("Torrent settings"))
                 .icon(Ico::Magnet)
                 .trailing(Trailing::Chevron)
                 .enabled(false),
         );
-        let _ = row(ui, Id::new("parts-r6"), &Row::new(tr("Delete")).danger());
+        for (k, on) in [true, false].into_iter().enumerate() {
+            let name = if on { tr("Downloads") } else { tr("Settings") };
+            let r = Row::new(name).trailing(Trailing::Radio(on));
+            let _ = row(ui, Id::unique(("parts-radio", k)), &r);
+        }
+        let _ = row(ui, Id::unique("parts-r6"), &Row::new(tr("Delete")).danger());
         divider(ui, dp::MARGIN);
         section_header(ui, "Stages");
         for (k, s) in Stage::ALL.into_iter().enumerate() {
             let _ = row(
                 ui,
-                Id::new(("parts-stage", k)),
+                Id::unique(("parts-stage", k)),
                 &Row::new("big-buck-bunny.mkv")
                     .summary(s.label())
                     .icon(Ico::File)
@@ -2062,7 +2099,7 @@ impl Parts {
             )
         };
         let (a, b) = pair(ui);
-        let id = Id::new("parts-b");
+        let id = Id::unique("parts-b");
         let _ = button(
             ui,
             a,
@@ -2143,29 +2180,30 @@ impl Parts {
     fn floating(&mut self, ui: &mut Ui, ctx: &egui::Context, full: Rect) {
         let tr = crate::i18n::t;
         if self.sheet {
-            let (picked, closed) = sheet(ctx, Id::new("parts-sheet"), Some(tr("Settings")), |ui| {
-                ui.spacing_mut().item_spacing.y = 0.0;
-                let mut picked = false;
-                for (k, (label, ico)) in [
-                    (tr("Save to"), Ico::Folder),
-                    (tr("Speed limiter"), Ico::Speed),
-                    (tr("Torrent settings"), Ico::Magnet),
-                    (tr("Language"), Ico::Language),
-                ]
-                .into_iter()
-                .enumerate()
-                {
-                    let r = Row::new(label).icon(ico);
-                    picked |= row(ui, Id::new(("parts-sheet-row", k)), &r).clicked();
-                }
-                picked
-            });
+            let (picked, closed) =
+                sheet(ctx, Id::unique("parts-sheet"), Some(tr("Settings")), |ui| {
+                    ui.spacing_mut().item_spacing.y = 0.0;
+                    let mut picked = false;
+                    for (k, (label, ico)) in [
+                        (tr("Save to"), Ico::Folder),
+                        (tr("Speed limiter"), Ico::Speed),
+                        (tr("Torrent settings"), Ico::Magnet),
+                        (tr("Language"), Ico::Language),
+                    ]
+                    .into_iter()
+                    .enumerate()
+                    {
+                        let r = Row::new(label).icon(ico);
+                        picked |= row(ui, Id::unique(("parts-sheet-row", k)), &r).clicked();
+                    }
+                    picked
+                });
             if picked || closed {
                 self.sheet = false;
             }
         }
         if let Some(d) = &mut self.dialog {
-            match dialog(ctx, Id::new("parts-dialog"), d) {
+            match dialog(ctx, Id::unique("parts-dialog"), d) {
                 DialogOut::Open => {}
                 DialogOut::Chose(k) => {
                     self.chosen = Some(k);
@@ -2217,7 +2255,8 @@ mod tests {
             time: Some(t),
             ..Default::default()
         };
-        let _ = ctx.run_pass(input, |ctx| f(ctx));
+        let mut out = ctx.run_pass(input, |ctx| f(ctx));
+        out.textures_delta.clear();
     }
 
     /// A short wait shows no loader; a longer one shows it after 300 ms and keeps it 500 ms at
@@ -2225,7 +2264,7 @@ mod tests {
     #[test]
     fn the_gate_waits_then_holds() {
         let ctx = egui::Context::default();
-        let id = Id::new("g");
+        let id = Id::unique("g");
         let mut seen = Vec::new();
         for (t, busy) in [
             (0.0, true),
