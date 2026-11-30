@@ -1299,6 +1299,12 @@ impl OnAndroid {
                     .flatten()
             })
         });
+        // A kit field says its own text each frame it has the keys (phonekit's `field`): the
+        // events say nothing for one given the keys by a tap on its box.
+        let kit = crate::phonekit::take_field_text()
+            .filter(|(k, _)| *k == id)
+            .map(|(_, t)| t);
+        let said = kit.or(said);
         let known = match (&self.field, said) {
             (_, Some(text)) => text,
             (Some((was, text, _)), None) if *was == id => text.clone(),

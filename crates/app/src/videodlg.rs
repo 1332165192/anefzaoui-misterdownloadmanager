@@ -3039,6 +3039,21 @@ pub(crate) fn lookup_error(
     } else if mdm_tools::proc::cut_short(e) {
         // i18n: the Download video window: the site's page came cut short or the connection dropped while yt-dlp read it (asked twice already)
         "The site stopped sending the page partway through. Check the connection and look the page up again in a moment."
+    } else if cfg!(target_os = "android")
+        && [
+            "no address associated with hostname",
+            "name or service not known",
+            "temporary failure in name resolution",
+            "nodename nor servname",
+        ]
+        .iter()
+        .any(|k| lower.contains(k))
+    {
+        // i18n: the phone's Download video page: the site's name couldn't be looked up (no internet, or a mistyped address)
+        "The site couldn't be reached: check the address and the phone's internet connection, then look it up again."
+    } else if cfg!(target_os = "android") && lower.contains("rate-limit reached or login required") {
+        // i18n: the phone's Download video page: Instagram gave nothing, which it does both when it wants the viewer signed in and when it limits requests for a while
+        "Instagram didn't give this video: it may want you signed in, or it is limiting requests for a while. Sign in with MDM's browser, or look it up again later."
     } else if asks_sign_in(&lower) {
         if store.is_some() {
             // i18n: the Download video window: the site asked for a sign-in although yt-dlp had the cookies of the browser chosen in Options; {browser} = its name
@@ -3050,8 +3065,8 @@ pub(crate) fn lookup_error(
             // i18n: the Download video window: the site asked for a sign-in although the browser's extension passed the page's cookies
             "The site wants you signed in, even with your browser's cookies for this page. Sign in to it in your browser, then try again."
         } else if cfg!(target_os = "android") {
-            // i18n: the Download video window on a phone: the site lets only signed-in viewers have this video, and MDM for Android can't use a browser's sign-in yet
-            "This site lets only signed-in viewers have this video, and MDM can't use your sign-in to it on a phone yet."
+            // i18n: the Download video window on a phone: the site lets only signed-in viewers have this video; the button under it opens the site in MDM's browser to sign in
+            "This site lets only signed-in viewers have this video. Sign in to it with MDM's browser, then try again."
         } else {
             // i18n: the Download video window: the video needs the user to be signed in
             "This video needs you to be signed in. Use the Download video button over it in your browser, which passes your sign-in on, or choose your browser in Options → Sites Logins → Cookies for video sites."

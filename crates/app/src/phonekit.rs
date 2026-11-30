@@ -97,6 +97,26 @@ pub fn want_keyboard(k: Keyboard) {
     KEYBOARD.store(k as u32 + 1, Ordering::Relaxed);
 }
 
+/// The text of the field that has the keys, as it drew this frame (`android.rs` tells the soft
+/// keyboard what the box holds: a field given the keys by a tap on its box, not on its text,
+/// says nothing in egui's events that frame).
+static FIELD_TEXT: std::sync::Mutex<Option<(Id, String)>> = std::sync::Mutex::new(None);
+
+fn report_text(id: Id, text: &str) {
+    if let Ok(mut f) = FIELD_TEXT.lock() {
+        match f.as_mut() {
+            Some((was, t)) if *was == id && t == text => {}
+            _ => *f = Some((id, text.to_owned())),
+        }
+    }
+}
+
+/// The text the field with the keys reported ([`report_text`]), taken.
+#[cfg_attr(not(target_os = "android"), allow(dead_code))]
+pub fn take_field_text() -> Option<(Id, String)> {
+    FIELD_TEXT.lock().ok().and_then(|mut f| f.take())
+}
+
 /// The keyboard wanted since it was last taken (None: no box said, e.g. a plain egui text box,
 /// or a frame the box wasn't drawn in), and nothing said for the next frame.
 #[cfg_attr(not(target_os = "android"), allow(dead_code))]
@@ -1637,6 +1657,9 @@ fn field_rows(
     let mut submitted = false;
     if response.has_focus() {
         want_keyboard(keyboard);
+        if !secret {
+            report_text(edit_id, text);
+        }
     }
     if rows == 1 && response.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter)) {
         submitted = true;

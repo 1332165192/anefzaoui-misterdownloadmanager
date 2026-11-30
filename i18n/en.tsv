@@ -2126,6 +2126,9 @@
 #. text in countries.rs
 #. a country's name (where a download's server is)
 	Gabon	Gabon
+#. text in galleryphone.rs
+#. the phone's Download a gallery: gallery-dl has no copy for Android that MDM can install
+	Galleries need gallery-dl, which MDM can't install on a phone yet. Add the pictures as files instead (Add link).	Galleries need gallery-dl, which MDM can't install on a phone yet. Add the pictures as files instead (Add link).
 #. text in gallerydlg.rs; text in galleryphone.rs
 #. in Download a gallery, before gallery-dl is installed
 	Galleries use gallery-dl (about 23 MB, checked against its signature).	Galleries use gallery-dl (about 23 MB, checked against its signature).
@@ -2387,6 +2390,9 @@
 #. text in a download's progress window
 #. the torrent's identifier
 	Info hash	Info hash
+#. text in the Download video window
+#. the phone's Download video page: Instagram gave nothing, which it does both when it wants the viewer signed in and when it limits requests for a while
+	Instagram didn't give this video: it may want you signed in, or it is limiting requests for a while. Sign in with MDM's browser, or look it up again later.	Instagram didn't give this video: it may want you signed in, or it is limiting requests for a while. Sign in with MDM's browser, or look it up again later.
 #. text in extracting archives (a download's log, the Archive password window)
 #. in the "7-Zip needed" window, under why
 	Install 7-Zip (free), then right-click the download and choose Extract.	Install 7-Zip (free), then right-click the download and choose Extract.
@@ -5166,6 +5172,9 @@
 #. text in debrid.rs
 #. Options → Accounts: the service doesn't say whether the account is premium (Mega-Debrid, signed in with an API key); a free account's links are refused when downloading
 	the service doesn't say whether it is premium	the service doesn't say whether it is premium
+#. text in the Download video window
+#. the phone's Download video page: the site's name couldn't be looked up (no internet, or a mistyped address)
+	The site couldn't be reached: check the address and the phone's internet connection, then look it up again.	The site couldn't be reached: check the address and the phone's internet connection, then look it up again.
 #. tooltip (why a control is greyed) in the Download video window; text in videophone.rs
 #. why Part is greyed in Download video: the site doesn't say how long the video is (a live stream, for one)
 	The site doesn't say how long this video is	The site doesn't say how long this video is
@@ -5428,8 +5437,8 @@
 #. why a download failed: the site's bot check (Cloudflare) lets browsers through, not programs. Alt+click: the link clicked with the Alt key held, which leaves the download to the browser
 	this site lets only browsers through; Alt+click the link	this site lets only browsers through; Alt+click the link
 #. text in the Download video window
-#. the Download video window on a phone: the site lets only signed-in viewers have this video, and MDM for Android can't use a browser's sign-in yet
-	This site lets only signed-in viewers have this video, and MDM can't use your sign-in to it on a phone yet.	This site lets only signed-in viewers have this video, and MDM can't use your sign-in to it on a phone yet.
+#. the Download video window on a phone: the site lets only signed-in viewers have this video; the button under it opens the site in MDM's browser to sign in
+	This site lets only signed-in viewers have this video. Sign in to it with MDM's browser, then try again.	This site lets only signed-in viewers have this video. Sign in to it with MDM's browser, then try again.
 #. text in phonebrowser.rs
 #. the phone's browser: the security indicator: a certificate error
 	This site's certificate isn't valid. The page wasn't loaded.	This site's certificate isn't valid. The page wasn't loaded.

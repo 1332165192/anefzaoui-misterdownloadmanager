@@ -121,6 +121,11 @@ impl GalleryDialog {
         } else if tool.is_none() {
             let msg = if can_install {
                 crate::i18n::t("Galleries use gallery-dl (about 23 MB, checked against its signature).")
+            } else if cfg!(target_os = "android") {
+                // i18n: the phone's Download a gallery: gallery-dl has no copy for Android that MDM can install
+                crate::i18n::t(
+                    "Galleries need gallery-dl, which MDM can't install on a phone yet. Add the pictures as files instead (Add link).",
+                )
             } else {
                 crate::i18n::t(
                     "Galleries use gallery-dl: install it with your system's packages (Homebrew, pip), then choose it in Helpers.",
