@@ -1387,8 +1387,8 @@ impl App {
                 // i18n: how much of a download (or of several) is in: "5.6 GB of 10.7 GB"
                 crate::i18n::t("{done} of {size}"),
                 &[
-                    ("done", &crate::i18n::ltr(&model::size(got))),
-                    ("size", &crate::i18n::ltr(&model::size(of))),
+                    ("done", &crate::i18n::isolate(&model::size(got))),
+                    ("size", &crate::i18n::isolate(&model::size(of))),
                 ],
             ));
         }
@@ -2344,8 +2344,8 @@ impl PhoneRow {
             crate::i18n::fmt(
                 crate::i18n::t("{done} of {size}"),
                 &[
-                    ("done", &crate::i18n::ltr(&done)),
-                    ("size", &crate::i18n::ltr(size)),
+                    ("done", &crate::i18n::isolate(&done)),
+                    ("size", &crate::i18n::isolate(size)),
                 ],
             )
         };
@@ -2368,14 +2368,19 @@ impl PhoneRow {
             RowState::Running => {
                 parts.push(
                     size.as_deref()
-                        .map_or_else(|| crate::i18n::ltr(&done), of_size),
+                        .map_or_else(|| crate::i18n::isolate(&done), of_size),
                 );
                 // Short (no decimals): with the time left it fits a phone's line (M4).
                 if !row.cells[list::RATE].is_empty() {
-                    parts.push(crate::i18n::ltr(&model::short_rate(it.rate())));
+                    parts.push(crate::i18n::isolate(&model::short_rate(it.rate())));
                 }
                 if !row.cells[4].is_empty() {
                     parts.push(row.cells[4].clone());
+                }
+                // Its server can't resume (no ranges): an interruption starts it over (M17).
+                if it.resumable == Some(false) {
+                    // i18n: the phone's row: the server can't resume this download, so a stop or a restart of the app starts it from the beginning
+                    parts.push(crate::i18n::t("can't resume: a stop starts it over").to_owned());
                 }
             }
             RowState::Stopped => {
@@ -2392,13 +2397,17 @@ impl PhoneRow {
                 }
                 parts.push(
                     size.as_deref()
-                        .map_or_else(|| crate::i18n::ltr(&done), of_size),
+                        .map_or_else(|| crate::i18n::isolate(&done), of_size),
                 );
+                if it.resumable == Some(false) {
+                    // i18n: the phone's row: a paused download whose server can't resume: Resume starts it from the beginning
+                    parts.push(crate::i18n::t("Resume starts it over").to_owned());
+                }
             }
             RowState::Done => {
                 parts.push(row.cells[list::STATUS].clone());
                 if let Some(s) = &size {
-                    parts.push(crate::i18n::ltr(s));
+                    parts.push(crate::i18n::isolate(s));
                 }
                 if !row.cells[6].is_empty() {
                     parts.push(row.cells[6].clone());

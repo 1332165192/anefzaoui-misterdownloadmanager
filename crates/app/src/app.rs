@@ -16782,11 +16782,27 @@ impl App {
     /// `take_interrupted`) start again (a start reads its own resume state, as Resume's does).
     #[cfg(target_os = "android")]
     pub(crate) fn resume_interrupted(&mut self, ids: &[u64]) {
+        let mut over = Vec::new();
         for &id in ids {
-            if self.items.iter().any(|i| i.id == id && i.can_start()) {
+            if let Some(it) = self.items.iter().find(|i| i.id == id && i.can_start()) {
+                // A server that can't resume: it starts from the beginning, and is said (M17).
+                if it.resumable == Some(false) && it.downloaded > 0 {
+                    over.push(crate::i18n::isolate(&it.file_name));
+                }
                 tracing::info!("download {id}: running when the app last ended, resumed");
                 self.start(id, true);
             }
+        }
+        if let Some(first) = over.first() {
+            self.phone_snack = Some(crate::phonekit::Snack::new(
+                crate::i18n::fmt(
+                    // i18n: the phone's message after the app started again: a download whose server can't resume began again from zero
+                    crate::i18n::t("{name} started over: its server can't resume a download"),
+                    &[("name", first)],
+                ),
+                None,
+                Vec::new(),
+            ));
         }
     }
 
