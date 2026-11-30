@@ -405,7 +405,9 @@ pub fn open_with_system(kind: &str, target: &str) -> Result<(), String> {
         // English inside a German sentence).
         .map_err(|e| match e.as_str() {
             // i18n: why a file couldn't be opened on the phone: no app installed handles its type
-            "no app on this phone opens it" => crate::i18n::t("no app on this phone opens it").to_owned(),
+            "no app on this phone opens it" => {
+                crate::i18n::t("no app on this phone opens it").to_owned()
+            }
             // i18n: why a web page couldn't be opened on the phone: the address isn't a web page
             "not a web page" => crate::i18n::t("not a web page").to_owned(),
             _ => e,

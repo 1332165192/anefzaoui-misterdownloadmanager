@@ -1630,7 +1630,10 @@ impl App {
         let build = crate::help::COMMIT.to_owned();
         let version = crate::i18n::fmt(
             crate::i18n::t("Version {version} ({commit})"),
-            &[("version", crate::help::shown_version()), ("commit", &build)],
+            &[
+                ("version", crate::help::shown_version()),
+                ("commit", &build),
+            ],
         );
         let ver = kit::layout(
             ui,
