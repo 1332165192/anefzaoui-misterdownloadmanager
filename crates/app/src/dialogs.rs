@@ -6134,7 +6134,8 @@ impl QueuePick {
     }
 }
 
-/// A question with Yes / No (deleting a queue…). `Done` on Yes.pub struct Confirm {
+/// A question with Yes / No (deleting a queue…). `Done` on Yes.
+pub struct Confirm {
     title: &'static str,
     text: String,
 }
