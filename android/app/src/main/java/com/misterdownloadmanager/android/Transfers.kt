@@ -302,6 +302,8 @@ object Notices {
             for (i in 0 until damaged.length()) {
                 val d = damaged.getJSONObject(i)
                 val id = BASE + (d.getLong("id") % 1_000_000).toInt()
+                // No longer a running one: the next update mustn't take it away as one.
+                shown.remove(id)
                 manager.notify(
                     id,
                     NotificationCompat.Builder(context, Transfers.CHANNEL_DONE)

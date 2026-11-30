@@ -195,7 +195,10 @@ These changes come in version 0.6.0.
   which yt-dlp is built into the app). A video's page shared with MDM opens Download video, and
   Link grabber takes a page's address or pasted links.
   A download's **Properties** and connection settings, **Verify checksum**, **Move/Rename**, a
-  torrent's files and **Torrent settings** are pages and sheets of rows. The **Queues** tab
+  torrent's files and **Torrent settings** are pages and sheets of rows; a download's own page
+  lists its figures as rows with **Pause** and **Cancel** at its bottom; and the questions
+  (a duplicate link, a damaged archive, an archive's password, a folder to create, **Download
+  complete**) are sheets that **Back** closes. The **Queues** tab
   shows each queue as a card with its own page (its times with Android's time picker, its
   days, what happens when it's done), and **Download later** is a sheet.
 - **Android: deleting can be undone.** Removing downloads shows a snackbar with **Undo**, and
@@ -204,10 +207,10 @@ These changes come in version 0.6.0.
   running ones), the menu is a sheet of the phone's own commands, and sorting is a short list.
   The filters include **Downloading** and **Failed**, and a row's speed and time left wrap
   instead of being cut.
-- **Android: notifications that say what happened.** A failed download notifies, with
-  **Retry**; finished downloads notify, and a damaged archive isn't called complete; each
-  download has one notification, grouped, with **Pause** and **Resume**, gone when the download
-  is removed. MDM asks to send notifications at the first download, not over the
+- **Android: notifications that say what happened.** A failed download notifies (a tap opens
+  MDM, where its row has **Retry**); a finished one rings as Android's notifications do, and a
+  damaged archive isn't called complete; the downloads' notifications are one group, each with
+  **Pause** and then **Resume**, gone when the download is removed. MDM asks to send notifications at the first download, not over the
   first start, and when they're off a notice says what that means, with **Allow**.
 - **Android: the first start, the browser and the screen.** The first start is a Welcome page
   (the language is one row on it). The browser shows MDM's bottom bar (hidden while a page
