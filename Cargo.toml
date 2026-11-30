@@ -165,7 +165,7 @@ percent-encoding = "2.3.2"
 url = { version = "2.5.8", features = ["serde"] }
 # Finding the other MDMs on the local network (#2200, crates/remote discovery.rs): DNS-SD over
 # multicast DNS, pure Rust, its own thread; without its async and log features.
-mdns-sd = { version = "0.21.6", default-features = false }
+mdns-sd = { version = "0.22.0", default-features = false }
 # Pairing two MDMs over the code one shows (#2141, crates/remote pake.rs): SPAKE2 (RustCrypto),
 # so the code never crosses the network and a relay between the two can't be paired.
 spake2 = "0.4.0"
