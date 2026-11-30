@@ -1726,7 +1726,9 @@ impl App {
         }
         // Back closes it for now (asked again at the next start); only a choice puts it away.
         let done = send || skip || bar.nav;
-        if (send || skip) && let Some(f) = crash_file() {
+        if (send || skip)
+            && let Some(f) = crash_file()
+        {
             // Kept beside the logs under another name, never asked about again.
             let _ = std::fs::rename(&f, f.with_file_name("crash-seen.log"));
         }
