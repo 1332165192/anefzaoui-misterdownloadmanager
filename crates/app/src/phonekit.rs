@@ -3449,6 +3449,7 @@ pub fn queue_card(
     button_label: &str,
     style: Style,
     running: bool,
+    enabled: bool,
 ) -> (Response, bool) {
     let t = tones();
     let width = ui.available_width();
@@ -3489,7 +3490,7 @@ pub fn queue_card(
     draw_from_start(ui, tg, tx, card.min.y + 16.0);
     draw_from_start(ui, bg, x, card.min.y + 16.0 + th + 4.0);
     let b = from_end(end_x(card, dp::MARGIN), card.center().y - 20.0, bw, 40.0);
-    let tapped = button(ui, b, id.with("button"), button_label, style, true, false).clicked();
+    let tapped = button(ui, b, id.with("button"), button_label, style, enabled, false).clicked();
     let speech = format!("{title}. {body}");
     crate::winui::expose(&resp, egui::Role::Button, &speech, true, None);
     (resp, tapped)

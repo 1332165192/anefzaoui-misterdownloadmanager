@@ -131,6 +131,13 @@ class BrowserActivity : AppCompatActivity(), TabScreen {
         Browser.Lists.start()
         k = Tokens(this)
         WindowCompat.setDecorFitsSystemWindows(window, false)
+        // The bars transparent over the browser's own colours (MDM's bottom bar reaches under the
+        // gesture area, as the app's does).
+        @Suppress("DEPRECATION")
+        window.statusBarColor = android.graphics.Color.TRANSPARENT
+        @Suppress("DEPRECATION")
+        window.navigationBarColor = android.graphics.Color.TRANSPARENT
+        if (android.os.Build.VERSION.SDK_INT >= 29) window.isNavigationBarContrastEnforced = false
         WindowInsetsControllerCompat(window, window.decorView).apply {
             isAppearanceLightStatusBars = !k.dark
             isAppearanceLightNavigationBars = !k.dark
@@ -360,7 +367,8 @@ class BrowserActivity : AppCompatActivity(), TabScreen {
             addView(ProgressBar(context).apply { indeterminateTintList = ColorStateList.valueOf(k.accent) },
                 FrameLayout.LayoutParams(k.dp(28), k.dp(28), Gravity.CENTER))
         }
-        content.addView(pull, FrameLayout.LayoutParams(k.dp(44), k.dp(44), Gravity.TOP or Gravity.CENTER_HORIZONTAL).apply { topMargin = k.dp(8) })        chip = TextView(this).apply {
+        content.addView(pull, FrameLayout.LayoutParams(k.dp(44), k.dp(44), Gravity.TOP or Gravity.CENTER_HORIZONTAL).apply { topMargin = k.dp(8) })
+        chip = TextView(this).apply {
             text = tr("Video found")
             setTextColor(k.onGo)
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
@@ -487,6 +495,7 @@ class BrowserActivity : AppCompatActivity(), TabScreen {
             }, LinearLayout.LayoutParams(k.dp(64), k.dp(32)))
             cell.addView(k.label(label, 12f, ink, bold = true).apply {
                 gravity = Gravity.CENTER
+                textAlignment = View.TEXT_ALIGNMENT_CENTER
                 setSingleLine()
                 ellipsize = android.text.TextUtils.TruncateAt.END
                 setPadding(k.dp(2), k.dp(4), k.dp(2), 0)

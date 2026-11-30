@@ -64,6 +64,7 @@ enum QEdit {
     /// Stop download `id` waiting in this queue (it stays in Downloads).
     Remove(u64),
     /// The start time or the stop time typed (no Android picker: a desktop's look at it).
+    #[cfg_attr(target_os = "android", allow(dead_code))]
     Time(bool),
 }
 
@@ -484,6 +485,7 @@ impl App {
                         label,
                         style,
                         queue.running,
+                        queue.running || !queue.items.is_empty(),
                     );
                     if tapped {
                         toggle = Some(q);
