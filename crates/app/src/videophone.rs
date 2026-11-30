@@ -281,7 +281,12 @@ impl VideoDialog {
             // The APK's own yt-dlp says "system" (it isn't run to ask): its version.py says.
             let version = match ytdlp.as_ref().map(|y| y.version.as_str()) {
                 Some("system") | None => {
-                    mdm_tools::android::bundled_ytdlp_version().unwrap_or_else(|| "?".into())
+                    // The APK's yt-dlp is Android's only (the desktop's helpers aren't frozen).
+                    #[cfg(target_os = "android")]
+                    let bundled = mdm_tools::android::bundled_ytdlp_version();
+                    #[cfg(not(target_os = "android"))]
+                    let bundled: Option<String> = None;
+                    bundled.unwrap_or_else(|| "?".into())
                 }
                 Some(v) => v.to_owned(),
             };
