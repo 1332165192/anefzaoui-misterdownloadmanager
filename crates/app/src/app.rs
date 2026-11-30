@@ -7301,7 +7301,9 @@ impl App {
                     &[("name", &shown)],
                 )
             };
-            // Opened from the browser, the app goes back to the page: the browser says it.
+            // Opened from the browser, the app goes back to the page: the browser says it
+            // (the browser is the phone's, its module built there and for its tests only).
+            #[cfg(any(target_os = "android", feature = "android-core"))]
             if crate::phonebrowser::FROM_BROWSER.load(std::sync::atomic::Ordering::Relaxed)
                 && let Ok(mut n) = crate::phonebrowser::NOTICE.lock()
             {
