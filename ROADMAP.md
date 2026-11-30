@@ -2465,6 +2465,10 @@ Everything below ships together, in version 0.6.0, the next release.
 - ✅ TikTok videos downloading again: the cookies yt-dlp hands over sent as the site set them,
   not in the quotes Python writes them with, which TikTok's video servers refused
   ([#2204](https://github.com/anefzaoui/misterdownloadmanager/issues/2204))
+- ✅ Torrent files in right-to-left languages: file names and paths in the file tables are
+  isolated left to right when drawn, so names such as `_CON.txt` stay `_CON.txt` instead of
+  showing as `CON.txt_`
+  ([#2197](https://github.com/anefzaoui/misterdownloadmanager/issues/2197))
 
 ## Being worked on
 
