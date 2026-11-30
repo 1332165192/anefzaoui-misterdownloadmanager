@@ -295,7 +295,9 @@ impl App {
                 let now = ctx.input(|i| i.time);
                 let seen: Option<f64> = ctx.data(|d| d.get_temp(seen_key));
                 match (self.video_dlg.is_some(), seen) {
-                    (true, _) => ctx.data_mut(|d| d.insert_temp(seen_key, now)),
+                    (true, _) => {
+                        ctx.data_mut(|d| d.insert_temp(seen_key, now));
+                    }
                     (false, Some(_)) => {
                         // Download video closed (started, cancelled, Back): to the page again.
                         crate::phonebrowser::FROM_BROWSER.store(false, Ordering::Relaxed);
