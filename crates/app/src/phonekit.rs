@@ -3477,14 +3477,7 @@ pub fn ask_sheet(
                 if text.is_empty() {
                     continue;
                 }
-                let g = layout(
-                    ui,
-                    text,
-                    Type::BodyMedium.font(),
-                    *color,
-                    w - 2.0 * 24.0,
-                    0,
-                );
+                let g = layout(ui, text, Type::BodyMedium.font(), *color, w - 2.0 * 24.0, 0);
                 let (r, _) = ui.allocate_exact_size(vec2(w, g.size().y + 8.0), Sense::hover());
                 draw_from_start(ui, g, start_x(r, 24.0), r.min.y);
             }
@@ -3510,9 +3503,20 @@ pub fn ask_sheet(
             let mut hit = None;
             for (k, (label, style, enabled)) in buttons.iter().enumerate() {
                 // From the reading's start: the main action (the last) at its end.
-                let x = start_x(foot, dp::MARGIN) + if rtl() { -1.0 } else { 1.0 } * k as f32 * (bw + gap);
+                let x = start_x(foot, dp::MARGIN)
+                    + if rtl() { -1.0 } else { 1.0 } * k as f32 * (bw + gap);
                 let b = from_start(x, foot.min.y + 16.0, bw, dp::TOUCH);
-                if button(ui, b, id.with(("ask-button", k)), label, *style, *enabled, false).clicked() {
+                if button(
+                    ui,
+                    b,
+                    id.with(("ask-button", k)),
+                    label,
+                    *style,
+                    *enabled,
+                    false,
+                )
+                .clicked()
+                {
                     hit = Some(k);
                 }
             }
@@ -3580,8 +3584,14 @@ pub fn page<R, F>(
     // before) scrolls a list of its own.
     let gkey = id.with("kit-page-opening");
     let pass = ctx.cumulative_pass_nr();
-    let (round, last) = ctx.data(|d| d.get_temp::<(u64, u64)>(gkey)).unwrap_or((0, 0));
-    let round = if last > 0 && last + 1 >= pass { round } else { round + 1 };
+    let (round, last) = ctx
+        .data(|d| d.get_temp::<(u64, u64)>(gkey))
+        .unwrap_or((0, 0));
+    let round = if last > 0 && last + 1 >= pass {
+        round
+    } else {
+        round + 1
+    };
     ctx.data_mut(|d| d.insert_temp(gkey, (round, pass)));
     egui::Area::new(id)
         .order(egui::Order::Foreground)
@@ -3880,16 +3890,18 @@ pub fn page_plain<R>(
             *at = pass;
         }
         now.push(id);
-        (last.last() == Some(&id) || !last.contains(&id), !last.contains(&id))
+        (
+            last.last() == Some(&id) || !last.contains(&id),
+            !last.contains(&id),
+        )
     });
     let (top, new) = top;
     // Opened over another page: drawn over it (egui keeps an area's place from its last time).
     if new {
         ctx.move_to_top(egui::LayerId::new(egui::Order::Foreground, id));
     }
-    let back_key = top
-        && !modal
-        && ctx.input_mut(|i| i.consume_key(egui::Modifiers::NONE, egui::Key::Escape));
+    let back_key =
+        top && !modal && ctx.input_mut(|i| i.consume_key(egui::Modifiers::NONE, egui::Key::Escape));
     let from = room.width() * 0.25 * (1.0 - shown);
     ctx.set_transform_layer(
         egui::LayerId::new(egui::Order::Foreground, id),

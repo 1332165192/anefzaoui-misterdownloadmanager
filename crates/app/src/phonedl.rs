@@ -40,7 +40,10 @@ const SORTS: [(&str, Option<(usize, bool)>); 8] = [
     // i18n: the phone's sort dialog: the downloads in the order they were added
     (crate::i18n::mark("Order added"), None),
     // i18n: the phone's sort dialog: by the date added, newest at the top
-    (crate::i18n::mark("Newest first"), Some((list::ADDED, false))),
+    (
+        crate::i18n::mark("Newest first"),
+        Some((list::ADDED, false)),
+    ),
     // i18n: the phone's sort dialog: by file name, A to Z
     (crate::i18n::mark("Name (A to Z)"), Some((0, true))),
     // i18n: the phone's sort dialog: by file name, Z to A
@@ -90,7 +93,9 @@ impl App {
 
     /// Whether download `id` is waiting in the trash (its Undo snackbar is up): hidden.
     pub(crate) fn in_trash(&self, id: u64) -> bool {
-        self.phone_trash.as_ref().is_some_and(|t| t.ids.contains(&id))
+        self.phone_trash
+            .as_ref()
+            .is_some_and(|t| t.ids.contains(&id))
     }
 
     /// Delete on the phone: downloads that aren't finished go at once (their partial data with
@@ -314,7 +319,13 @@ impl App {
         let any_done = self.items.iter().any(|i| i.status == Status::Complete);
         let rows: Vec<(Row, Option<Cmd>)> = [
             // i18n: the phone's ⋮ menu: sort the list (opens the choices)
-            (Row::new(crate::i18n::t("Sort")).summary(sort_now).icon(Ico::Sort), None, true),
+            (
+                Row::new(crate::i18n::t("Sort"))
+                    .summary(sort_now)
+                    .icon(Ico::Sort),
+                None,
+                true,
+            ),
             (
                 // i18n: the phone's ⋮ menu
                 Row::new(crate::i18n::t("Open a torrent file")).icon(Ico::File),
@@ -387,7 +398,7 @@ impl App {
         match out {
             AskOut::Row(k) => {
                 self.phone_more = false;
-                match rows.get(k).and_then(|r| r.1.clone()) {
+                match rows.get(k).and_then(|r| r.1) {
                     Some(cmd) => {
                         if matches!(cmd, Cmd::StopAll) {
                             self.phone_pause_all_snack();
@@ -443,7 +454,10 @@ impl App {
     /// and only that: Open (one finished), Share (finished ones), Pause or Resume, Delete.
     pub(super) fn phone_pick_bar(&mut self, ui: &mut Ui, nav: egui::Rect) -> Option<Cmd> {
         let picked = self.chosen(None);
-        let done = picked.iter().filter(|i| i.status == Status::Complete).count();
+        let done = picked
+            .iter()
+            .filter(|i| i.status == Status::Complete)
+            .count();
         let running = picked.iter().any(|i| i.live.is_some());
         let resumable = picked.iter().any(|i| i.can_start());
         let deletable = picked.iter().any(|i| i.live.is_none());
@@ -495,7 +509,13 @@ impl App {
                 ink,
                 1.8,
             );
-            let g = kit::label_galley(ui, label, kit::Type::LabelMedium.font_capped(1.3), ink, w - 4.0);
+            let g = kit::label_galley(
+                ui,
+                label,
+                kit::Type::LabelMedium.font_capped(1.3),
+                ink,
+                w - 4.0,
+            );
             let gs = g.size();
             ui.painter()
                 .galley(pos2(at.center().x - gs.x / 2.0, at.min.y + 44.0), g, ink);

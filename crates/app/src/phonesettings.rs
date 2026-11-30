@@ -509,7 +509,8 @@ impl App {
         ui.ctx()
             .data_mut(|d| d.insert_temp(drawing_key(), Some(p.section)));
         self.settings_tap(tap, p, ui.ctx());
-        ui.ctx().data_mut(|d| d.insert_temp(drawing_key(), None::<Section>));
+        ui.ctx()
+            .data_mut(|d| d.insert_temp(drawing_key(), None::<Section>));
         self.settings_dialog(p, ui.ctx());
         self.more_dialogs(p, ui.ctx());
         back || added

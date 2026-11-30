@@ -1237,6 +1237,8 @@ enum Popup {
 // The main window in a phone's layout (Android).
 #[path = "phone.rs"]
 pub(crate) mod phone;
+#[path = "phonedl.rs"]
+pub(crate) mod phonedl;
 #[path = "phoneforms.rs"]
 pub(crate) mod phoneforms;
 #[path = "phoneoptions.rs"]
@@ -1247,8 +1249,6 @@ pub(crate) mod phonesettings;
 pub(crate) mod phonesystem;
 #[path = "phonetorrent.rs"]
 pub(crate) mod phonetorrent;
-#[path = "phonedl.rs"]
-pub(crate) mod phonedl;
 
 // The aria2 RPC's questions (#2171), answered from the list.
 #[path = "aria2.rs"]
@@ -3073,7 +3073,9 @@ impl App {
             View::Unfinished(c) => i.status != Status::Complete && in_cat(c),
             View::Active => i.live.is_some(),
             // A finished archive whose test found it damaged is a failure too (not a success).
-            View::Failed => i.status == Status::Error || (i.status == Status::Complete && i.damaged),
+            View::Failed => {
+                i.status == Status::Error || (i.status == Status::Complete && i.damaged)
+            }
             View::Finished(c) => i.status == Status::Complete && in_cat(c),
             View::Queue(q) => self.queues.get(q).is_some_and(|q| q.items.contains(&i.id)),
         }
@@ -3970,11 +3972,8 @@ impl App {
             // failed downloads, as a batch's group shows it (#2008's shots of its failed lines).
             // A download's windows on the phone (agent B's screenshots and checks).
             "limit-notice" => {
-                self.limit_notice = Some(dialogs::LimitNotice::new(
-                    100,
-                    3,
-                    Duration::from_secs(3600),
-                ))
+                self.limit_notice =
+                    Some(dialogs::LimitNotice::new(100, 3, Duration::from_secs(3600)))
             }
             "complete" => {
                 if let Some(i) = self.items.iter().find(|i| i.status == Status::Complete) {
@@ -4004,8 +4003,9 @@ impl App {
             "torrent-settings" => {
                 // A phone: the page Settings → Torrents' row opens, at once.
                 if phone::active(ctx) {
-                    self.torrent_settings
-                        .get_or_insert_with(|| crate::torrentdlg::TorrentSettings::new(&self.settings));
+                    self.torrent_settings.get_or_insert_with(|| {
+                        crate::torrentdlg::TorrentSettings::new(&self.settings)
+                    });
                 } else {
                     self.run(Cmd::TorrentSettings, None, ctx);
                 }
