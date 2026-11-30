@@ -15083,6 +15083,22 @@ impl App {
                 Outcome::Open => {}
                 // Cancel: the downloads stay in the list, in no queue; one that started behind
                 // Download File Info runs on (#2203).
+                // A phone: Back (or a tap beside the sheet) cancels the add altogether: the
+                // downloads it was asked for go, with what one that started behind it received
+                // (recheck M4: a row was left waiting in no queue).
+                Outcome::Closed if phone::active(ctx) => {
+                    for id in std::mem::take(&mut self.queue_pick_stops) {
+                        self.stop(id);
+                    }
+                    if let Some((ids, _)) = self.queue_pick.take() {
+                        let idle: Vec<u64> = ids
+                            .into_iter()
+                            .filter(|id| self.items.iter().any(|i| i.id == *id && i.live.is_none()))
+                            .collect();
+                        self.remove_downloads(&idle, true);
+                        self.dirty = true;
+                    }
+                }
                 Outcome::Closed => {
                     self.queue_pick = None;
                     self.queue_pick_stops.clear();

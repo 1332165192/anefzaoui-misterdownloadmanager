@@ -755,7 +755,7 @@ impl App {
         // Landscape (a phone on its side, a tablet): the four pages on a rail along the left,
         // the page beside it at the screen's whole height (a bottom bar took a quarter of it).
         // Right to left keeps the bottom bar: the pages' English layout mirrors the whole width.
-        let rail = full.width() > full.height() && full.width() >= 560.0 && !winui::rtl();
+        let rail = full.width() > full.height() * 1.2 && !winui::rtl();
         let (nav, page) = if rail {
             let w = crate::phonekit::dp::NAV;
             (

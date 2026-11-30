@@ -60,10 +60,12 @@ object Picker {
         val h = start?.substringBefore(':')?.toIntOrNull() ?: 23
         val m = start?.substringAfter(':', "")?.toIntOrNull() ?: 0
         activity.runOnUiThread {
+            // In 24 hours, as the queue's rows show times; the device's own dialog style.
             val d = android.app.TimePickerDialog(
                 activity,
+                android.R.style.Theme_DeviceDefault_DayNight,
                 { _, hour, minute -> queue.offer("%02d:%02d".format(hour, minute)) },
-                h, m, android.text.format.DateFormat.is24HourFormat(activity),
+                h, m, true,
             )
             d.setOnDismissListener { queue.offer("") }
             d.show()

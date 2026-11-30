@@ -968,23 +968,20 @@ impl App {
             }
             Tap::StartAt => {
                 kit::haptic();
-                let on = queue.schedule.start_at.is_none();
-                set(self, &|q: &mut Queue| {
-                    q.schedule.start_at = on.then(|| next_round_time(2));
-                    q.schedule.once = None;
-                });
-                if on {
+                // On: only once a time is chosen (Back or Cancel in the picker leaves it off,
+                // recheck M11). Off: at once.
+                if queue.schedule.start_at.is_none() {
                     Self::pick_queue_time(p, &ctx, true, next_round_time(2));
+                } else {
+                    set(self, &|q: &mut Queue| q.schedule.start_at = None);
                 }
             }
             Tap::StopAt => {
                 kit::haptic();
-                let on = queue.schedule.stop_at.is_none();
-                set(self, &|q: &mut Queue| {
-                    q.schedule.stop_at = on.then_some((7, 30, 0));
-                });
-                if on {
+                if queue.schedule.stop_at.is_none() {
                     Self::pick_queue_time(p, &ctx, false, (7, 30, 0));
+                } else {
+                    set(self, &|q: &mut Queue| q.schedule.stop_at = None);
                 }
             }
             Tap::StartTime => {
@@ -1079,6 +1076,7 @@ impl App {
                 set(self, &|q: &mut Queue| {
                     if start {
                         q.schedule.start_at = Some(t);
+                        q.schedule.once = None;
                     } else {
                         q.schedule.stop_at = Some(t);
                     }
@@ -1716,8 +1714,9 @@ impl App {
             );
             crate::launch::open(url);
         }
+        // Back closes it for now (asked again at the next start); only a choice puts it away.
         let done = send || skip || bar.nav;
-        if done && let Some(f) = crash_file() {
+        if (send || skip) && let Some(f) = crash_file() {
             // Kept beside the logs under another name, never asked about again.
             let _ = std::fs::rename(&f, f.with_file_name("crash-seen.log"));
         }
