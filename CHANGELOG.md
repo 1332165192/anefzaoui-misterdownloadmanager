@@ -143,7 +143,9 @@ These changes come in version 0.6.0.
   with it instead of the whole screen being zoomed). It opens on a launch screen in its own
   colours, kept until its first frame, with nothing grey in between. **Pause all** says how many
   downloads it paused, with **Undo**. A wait only shows a loader when it lasts (from 300 ms,
-  then for at least half a second), so quick answers don't flicker.
+  then for at least half a second), so quick answers don't flicker. Lists follow the finger
+  exactly and fling on when it lets go; the first swipe after a start used to do nothing, and
+  a quick one stopped short.
 - **Android: Settings as a phone's settings.** A list of categories with what each is set to,
   each opening a page of rows: a switch for each on/off setting, a dialog for a number or a
   choice, Android's own folder picker for each category's folder; **Torrents** has its sharing
@@ -178,7 +180,10 @@ These changes come in version 0.6.0.
   (another DNS by its DNS over HTTPS address), and opens **Proxy / Socks**, **Sites Logins**
   (with the allowed certificates), **Site rules** and **Accounts** (adding a debrid account by
   code, password or token) as pages of their own; **Archives** covers extracting, testing, the
-  archive passwords and Link grabber; **General** the dates and times. What makes something (a
+  archive passwords and Link grabber; **General** the dates and times, and asks in a phone's
+  words (**Ask before each download**, **When a link is already in the list**); the desktop's
+  **Download complete** and **Download File Info** switches, which a phone has no use for, are
+  gone. What makes something (a
   login, a server's exception, a category) is a sheet with its fields full width and one
   button, the keyboard's action key going from field to field. Settings has a search. The
   language list shows each language's flag (the phone's own language a globe). **About** is a
