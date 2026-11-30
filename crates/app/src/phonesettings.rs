@@ -629,33 +629,41 @@ impl App {
                     s.torrent_keep_sharing,
                     |s| s.torrent_keep_sharing = !s.torrent_keep_sharing,
                 );
+                // Each sharing limit is one setting: its switch (the limit in its summary), then
+                // the limit itself, by its noun, opening its number dialog while it's on.
                 let ratio = format!("{:.2}", f64::from(s.torrent_stop_ratio.max(1)) / 100.0);
-                switch(
+                switch_with(
                     ui,
                     &mut tap,
-                    no_colon(tr("Stop sharing at a share ratio of")),
+                    // i18n: the phone's Settings → Torrents: a switch; the share ratio is under it
+                    tr("Stop at a share ratio"),
+                    &ratio,
                     s.torrent_stop_ratio_on,
                     |s| s.torrent_stop_ratio_on = !s.torrent_stop_ratio_on,
                 );
-                let r = Row::new(no_colon(tr("Stop sharing at a share ratio of")))
+                // i18n: the phone's Settings → Torrents: the share ratio sharing stops at (uploaded / downloaded)
+                let r = Row::new(tr("Share ratio"))
                     .trailing(Trailing::Value(&ratio))
                     .enabled(s.torrent_stop_ratio_on);
                 if kit::row(ui, id("ratio"), &r).clicked() {
                     tap = Tap::Open(Edit::Ratio);
                 }
-                switch(
-                    ui,
-                    &mut tap,
-                    no_colon(tr("Stop sharing after sharing for")),
-                    s.torrent_stop_minutes_on,
-                    |s| s.torrent_stop_minutes_on = !s.torrent_stop_minutes_on,
-                );
                 let mins = format!(
                     "{} {}",
                     crate::i18n::integer(u64::from(s.torrent_stop_minutes.max(1))),
                     tr("minutes")
                 );
-                let r = Row::new(no_colon(tr("Stop sharing after sharing for")))
+                switch_with(
+                    ui,
+                    &mut tap,
+                    // i18n: the phone's Settings → Torrents: a switch; the sharing time is under it
+                    tr("Stop after a sharing time"),
+                    &mins,
+                    s.torrent_stop_minutes_on,
+                    |s| s.torrent_stop_minutes_on = !s.torrent_stop_minutes_on,
+                );
+                // i18n: the phone's Settings → Torrents: how long a finished torrent is shared
+                let r = Row::new(tr("Sharing time"))
                     .trailing(Trailing::Value(&mins))
                     .enabled(s.torrent_stop_minutes_on);
                 if kit::row(ui, id("minutes"), &r).clicked() {
@@ -974,6 +982,23 @@ impl App {
 /// An on/off setting's row: a tap anywhere on it flips it with `f`.
 fn switch(ui: &mut Ui, tap: &mut Tap, title: &str, on: bool, f: fn(&mut Settings)) {
     let r = Row::new(title).trailing(Trailing::Switch(on));
+    if kit::row(ui, egui::Id::unique(("phone-setting-switch", title)), &r).clicked() {
+        *tap = Tap::Flip(f);
+    }
+}
+
+/// [`switch`] with a summary under its title (its value, what it does).
+fn switch_with(
+    ui: &mut Ui,
+    tap: &mut Tap,
+    title: &str,
+    summary: &str,
+    on: bool,
+    f: fn(&mut Settings),
+) {
+    let r = Row::new(title)
+        .summary(summary)
+        .trailing(Trailing::Switch(on));
     if kit::row(ui, egui::Id::unique(("phone-setting-switch", title)), &r).clicked() {
         *tap = Tap::Flip(f);
     }

@@ -490,6 +490,18 @@ pub fn row(ui: &mut Ui, id: Id, r: &Row) -> Response {
             w.min(width * 0.4) + dp::MARGIN
         }
     };
+    // A value too long for the row's end (a large font, a long unit) goes under the title, as
+    // its summary, rather than being cut.
+    let (trailing, moved_value) = match r.trailing {
+        Trailing::Value(v) if trail_w > width * 0.3 => (Trailing::None, Some(v)),
+        t => (t, None),
+    };
+    let trail_w = if moved_value.is_some() { 0.0 } else { trail_w };
+    let summary_text = match (r.summary, moved_value) {
+        (Some(s), Some(v)) => Some(format!("{s} · {v}")),
+        (None, Some(v)) => Some(v.to_owned()),
+        (s, None) => s.map(str::to_owned),
+    };
     let text_w = (width - lead - dp::MARGIN - trail_w).max(40.0);
     let ink = |c: Color32| if r.enabled { c } else { disabled(c) };
     let title_ink = if r.danger { t.error } else { t.on_surface };
@@ -501,7 +513,7 @@ pub fn row(ui: &mut Ui, id: Id, r: &Row) -> Response {
         text_w,
         0,
     );
-    let summary = r.summary.map(|s| {
+    let summary = summary_text.as_deref().map(|s| {
         layout(
             ui,
             s,
@@ -543,7 +555,7 @@ pub fn row(ui: &mut Ui, id: Id, r: &Row) -> Response {
     }
     let end = end_x(rect, dp::MARGIN);
     let mid = |w: f32| pos2(if rtl() { end + w / 2.0 } else { end - w / 2.0 }, cy);
-    match r.trailing {
+    match trailing {
         Trailing::None => {}
         Trailing::Chevron => icon(
             ui.painter(),
