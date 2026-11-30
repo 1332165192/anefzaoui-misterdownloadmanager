@@ -2524,6 +2524,11 @@ pub(crate) fn row_when(stored: &str) -> String {
 }
 
 /// A time as the phone says it ([`row_when`]'s words: "Today 10:42", "30 November"), no seconds.
+/// (The browser's block lists use it: built for Android and its tests.)
+#[cfg_attr(
+    not(any(target_os = "android", feature = "android-core")),
+    allow(dead_code)
+)]
 pub(crate) fn phone_when(t: chrono::NaiveDateTime) -> String {
     when_on(
         t,
