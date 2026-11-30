@@ -1009,8 +1009,12 @@ pub fn resolve_path(s: &str) -> PathBuf {
     }
 }
 
-/// IDM's dialog size text, e.g. `60.00  MB` (two spaces, as measured).
+/// IDM's dialog size text, e.g. `60.00  MB` (two spaces, as measured). A phone's screens,
+/// which share it, write it as everywhere else on the phone: one space (`60.00 MB`).
 pub fn dialog_size(b: u64) -> String {
+    if cfg!(target_os = "android") {
+        return model::size(b);
+    }
     model::size(b).replacen(' ', "  ", 1)
 }
 
