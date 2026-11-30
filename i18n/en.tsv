@@ -493,6 +493,12 @@
 #. button in rssdlg.rs
 #. RSS feeds window: button that subscribes to the feed whose address is typed
 	Add feed	Add feed
+#. text in phonesettings.rs
+#. the phone's Settings → General → "When a link is already in the list": the new download replaces the file of the one in the list
+	Add it and replace the file	Add it and replace the file
+#. text in phonesettings.rs
+#. the phone's Settings → General → "When a link is already in the list": the new download gets a numbered name (file (2).zip)
+	Add it with a numbered name	Add it with a numbered name
 #. text in phone.rs
 #. the phone's main button: add a download by its address (opens Add a link)
 	Add link	Add link
@@ -505,6 +511,9 @@
 #. message or event log entry in the main window; text in the tray icon's menu
 #. link in the empty download list: opens Add URL
 	Add new download	Add new download
+#. text in phonesettings.rs
+#. the phone's Settings → General: a switch, usable when "Ask before each download" is off; on, new downloads are only added to the list, not started
+	Add new downloads without starting them	Add new downloads without starting them
 #. text in the Options window; text in phoneoptions.rs
 #. Options → Accounts: in the empty list of accounts, under its title
 	Add one to download file-host links through it.	Add one to download file-host links through it.
@@ -805,6 +814,12 @@
 	As in Options	As in Options
 #. option (radio button) in the Options window; text in phoneoptions.rs
 	As the system's region writes them	As the system's region writes them
+#. text in phonesettings.rs
+#. the phone's Settings → General: a switch; on, each new download (shared, caught in the browser, from a link) opens a sheet with its name, size and folder before it starts
+	Ask before each download	Ask before each download
+#. text in phonesettings.rs
+#. the phone's Settings → General → "When a link is already in the list": a sheet asks each time
+	Ask each time	Ask each time
 #. text in the Options window
 	Ask it with:	Ask it with:
 #. message or event log entry in the main window
@@ -1556,7 +1571,7 @@
 	DNS settings	DNS settings
 #. text in the Options window; text in phoneoptions.rs
 	DNS:	DNS:
-#. checkbox in the Options window; text in phonesettings.rs
+#. checkbox in the Options window
 	Do not start downloading, only add files to the queue	Do not start downloading, only add files to the queue
 #. text in a dialog box
 	Do you want to create it?	Do you want to create it?
@@ -2494,7 +2509,7 @@
 #. text in countries.rs
 #. a country's name (where a download's server is)
 	Iceland	Iceland
-#. text in the Options window; text in phonesettings.rs
+#. text in the Options window
 	If a duplicate download link is added:	If a duplicate download link is added:
 #. text in the Options window
 	If existing file is complete, show download complete dialog; otherwise resume it.	If existing file is complete, show download complete dialog; otherwise resume it.
@@ -2508,7 +2523,7 @@
 #. what to do when a helper's server couldn't be reached; {proxy} = the Options tab Proxy / Socks; {name} = yt-dlp, ffmpeg or gallery-dl; {helpers} and {other} = the buttons Helpers and Use another program
 #. {name} = a file name (keep the braces as they are)
 	If you use a proxy, set it in Options → {proxy}. Or download {name} yourself and choose it in {helpers} → {other}.	If you use a proxy, set it in Options → {proxy}. Or download {name} yourself and choose it in {helpers} → {other}.
-#. checkbox in the Options window; text in phonesettings.rs
+#. checkbox in the Options window
 	Ignore file modification time changes when resuming a download	Ignore file modification time changes when resuming a download
 #. message or event log entry in the main window; text in the Options window
 	Import	Import
@@ -2751,6 +2766,9 @@
 	Keep running when closing the window	Keep running when closing the window
 #. text in phonesettings.rs; checkbox in the Add torrent window
 	Keep sharing torrents after they finish	Keep sharing torrents after they finish
+#. text in phonesettings.rs
+#. the phone's Settings → General → "When a link is already in the list": nothing is added; the one in the list goes on if it isn't finished
+	Keep the one in the list, resumed if unfinished	Keep the one in the list, resumed if unfinished
 #. text in countries.rs
 #. a country's name (where a download's server is)
 	Kenya	Kenya
@@ -3724,6 +3742,9 @@
 #. tooltip (why a control is greyed) in the Add torrent window
 #. why "Connect over uTP too" is greyed in Torrent settings: the proxy is on
 	Off with the proxy: uTP goes over UDP, which a SOCKS5 proxy doesn't carry	Off with the proxy: uTP goes over UDP, which a SOCKS5 proxy doesn't carry
+#. text in phonesettings.rs
+#. the phone's Settings → General: what happens when "Resume even if the file changed on the server" is off
+	Off: a changed file downloads again from the start	Off: a changed file downloads again from the start
 #. text in the Add torrent window
 	Off: a finished torrent stops, like any download.	Off: a finished torrent stops, like any download.
 #. text in the Options window
@@ -4352,6 +4373,9 @@
 #. text in a download's progress window
 #. label: whether the server lets a stopped download continue (Yes / No)
 	Resume capability	Resume capability
+#. text in phonesettings.rs
+#. the phone's Settings → General: a switch; on, a paused download goes on even if the server says its file changed since it started (off: it starts over)
+	Resume even if the file changed on the server	Resume even if the file changed on the server
 #. text in the Options window
 #. link after "Download complete is snoozed until 14:30": ends the snooze now
 	Resume now	Resume now
@@ -4695,7 +4719,7 @@
 	Show all downloads	Show all downloads
 #. text in a download's progress window
 	Show details >>	Show details >>
-#. checkbox in the Options window; text in phonesettings.rs; checkbox in a download's progress window
+#. checkbox in the Options window; checkbox in a download's progress window
 	Show download complete dialog	Show download complete dialog
 #. text in the Options window
 	Show download progress dialog when a download starts	Show download progress dialog when a download starts
@@ -4705,6 +4729,9 @@
 #. button in a dialog box; text in a dialog box
 #. button: shows these downloads in MDM's list, selected
 	Show in list	Show in list
+#. text in phonesettings.rs
+#. the phone's Settings → General: what "Ask before each download" does
+	Show its name, size and folder first	Show its name, size and folder first
 #. text in extension.rs
 #. button in the browser extension's window: open the tutorial that adds the extension
 	Show me how	Show me how
@@ -4726,7 +4753,7 @@
 	Show queue selection panel on closing batch download dialogs	Show queue selection panel on closing batch download dialogs
 #. checkbox in the Options window
 	Show queue selection panel on pressing "Download Later" button	Show queue selection panel on pressing "Download Later" button
-#. checkbox in the Options window; text in phonesettings.rs
+#. checkbox in the Options window
 	Show start download dialog	Show start download dialog
 #. checkbox in the Options window; text in phoneoptions.rs; checkbox in the Scheduler window
 	Show warning before stopping downloads	Show warning before stopping downloads
@@ -4977,7 +5004,7 @@
 	Start download at	Start download at
 #. checkbox in the Scheduler window
 	Start download on Mister Download Manager startup	Start download on Mister Download Manager startup
-#. checkbox in the Options window; text in phonesettings.rs
+#. checkbox in the Options window
 	Start downloading immediately while displaying "Download File Info" dialog	Start downloading immediately while displaying "Download File Info" dialog
 #. text in a dialog box
 #. Download File Info, on hover over the number of files picked in Zip preview (#1775): {files} how many ("3 files"), {size} their size together, {folder} the folder they go into (named after the archive)
@@ -4993,6 +5020,9 @@
 	Start positions and download progress by connections	Start positions and download progress by connections
 #. checkbox in a dialog box; text in a dialog box
 	Start the queue now	Start the queue now
+#. text in phonesettings.rs
+#. the phone's Settings → General: what "Add new downloads without starting them" does
+	Start them from the list when you want	Start them from the list when you want
 #. text in phonesystem.rs
 #. the phone's queue page: the time the queue starts
 	Start time	Start time
@@ -6485,6 +6515,12 @@
 #. text in remote.rs
 #. remote control page (on a phone): label of the choice: start the new download now, or let it wait in a queue
 	When	When
+#. text in phonesettings.rs
+#. the phone's Settings → General: why "Add new downloads without starting them" can't be changed now
+	When "Ask before each download" is off	When "Ask before each download" is off
+#. text in phonesettings.rs
+#. the phone's Settings → General: a row; what happens when a link added is one already in the downloads list
+	When a link is already in the list	When a link is already in the list
 #. text in the Options window
 	When it is off, downloads go on in the main window's list. Double-click one there to see its progress.	When it is off, downloads go on in the main window's list. Double-click one there to see its progress.
 #. text in phonesystem.rs

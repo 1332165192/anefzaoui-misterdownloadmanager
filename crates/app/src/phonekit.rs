@@ -1522,16 +1522,20 @@ pub fn sheet_with_footer<R, F>(
             let mut child = ui.new_child(egui::UiBuilder::new().max_rect(inner));
             child.set_clip_rect(inner.intersect(ui.clip_rect()));
             let mut content_h = 0.0;
-            let out = egui::ScrollArea::vertical()
-                .id_salt(id.with("scroll"))
-                .auto_shrink([false, true])
-                .show(&mut child, |ui| {
+            let out = crate::phonekit::scroll(
+                &mut child,
+                egui::Id::unique(id.with("scroll")),
+                egui::ScrollArea::vertical()
+                    .id_salt(id.with("scroll"))
+                    .auto_shrink([false, true]),
+                |ui| {
                     let r = body(ui);
                     ui.add_space(16.0);
                     content_h = ui.min_rect().height();
                     r
-                })
-                .inner;
+                },
+            )
+            .inner;
             ctx.data_mut(|d| d.insert_temp(hkey, head + content_h + footer_h));
             // The footer: on the sheet's face, under a hairline the body scrolls beneath.
             let foot =
@@ -2098,11 +2102,14 @@ pub fn dialog(ctx: &egui::Context, id: Id, d: &mut Dialog) -> DialogOut {
                     options, chosen, ..
                 } => {
                     let list_h = (room.height() - 48.0 - 48.0 - gh - 16.0 - 64.0).max(120.0);
-                    let r = egui::ScrollArea::vertical()
-                        .id_salt(id.with("list"))
-                        .max_height(list_h)
-                        .auto_shrink([false, true])
-                        .show(&mut ui, |ui| {
+                    let r = crate::phonekit::scroll(
+                        &mut ui,
+                        egui::Id::unique(id.with("list")),
+                        egui::ScrollArea::vertical()
+                            .id_salt(id.with("list"))
+                            .max_height(list_h)
+                            .auto_shrink([false, true]),
+                        |ui| {
                             let mut picked = None;
                             for (k, o) in options.iter().enumerate() {
                                 let resp =
@@ -2112,7 +2119,8 @@ pub fn dialog(ctx: &egui::Context, id: Id, d: &mut Dialog) -> DialogOut {
                                 }
                             }
                             picked
-                        });
+                        },
+                    );
                     total += r.content_size.y.min(list_h);
                     if let Some(k) = r.inner {
                         *chosen = Some(k);
@@ -3031,10 +3039,13 @@ impl Parts {
         let below = Rect::from_min_max(pos2(full.min.x, bar.max.y), full.max);
         let mut body = ui.new_child(egui::UiBuilder::new().max_rect(below));
         body.set_clip_rect(below.intersect(ui.clip_rect()));
-        let scroll = egui::ScrollArea::vertical()
-            .id_salt("phone-parts")
-            .auto_shrink([false, false])
-            .show(&mut body, |ui| {
+        let scroll = crate::phonekit::scroll(
+            &mut body,
+            egui::Id::unique("phone-parts"),
+            egui::ScrollArea::vertical()
+                .id_salt("phone-parts")
+                .auto_shrink([false, false]),
+            |ui| {
                 ui.spacing_mut().item_spacing.y = 0.0;
                 self.rows(ui);
                 self.buttons(ui);
@@ -3062,7 +3073,8 @@ impl Parts {
                     skeleton_row(ui, true);
                 }
                 ui.add_space(96.0);
-            });
+            },
+        );
         let scrolled = scroll.state.clamped_offset().y > 1.0;
         let actions = [(Ico::More, tr("More options")), (Ico::Search, tr("Find"))];
         let spec = Bar {
@@ -3399,6 +3411,124 @@ fn snack_now() -> Snack {
     )
 }
 
+/// A phone list's finger scrolling, between frames: where its viewport was, how far it scrolls,
+/// the finger's last place and recent path, and the fling's speed (points per second).
+#[derive(Clone, Default)]
+struct TouchScroll {
+    rect: Option<Rect>,
+    max: f32,
+    offset: f32,
+    vel: f32,
+    last_y: Option<f32>,
+    path: Vec<(f64, f32)>,
+}
+
+/// How far back the finger's path counts for a fling's speed (s): long enough for two frames
+/// on a slow phone, short enough that a finger which stopped before lifting doesn't fling.
+const FLING_WINDOW: f64 = 0.2;
+
+/// The speed of a fling from the finger's path (time, y): from the oldest point in the last
+/// [`FLING_WINDOW`] to the last one; none when the finger stayed still that long.
+fn fling_speed(path: &[(f64, f32)]) -> f32 {
+    let Some(&(t1, y1)) = path.last() else {
+        return 0.0;
+    };
+    let Some(&(t0, y0)) = path.iter().find(|(t, _)| t1 - t <= FLING_WINDOW) else {
+        return 0.0;
+    };
+    let dt = (t1 - t0) as f32;
+    if dt < 0.008 { 0.0 } else { (y1 - y0) / dt }
+}
+
+/// A vertical list on the phone that follows the finger one to one and flings on.
+///
+/// egui's own drag-to-scroll loses ground on a phone: the movement in the frame the finger lifts
+/// is dropped (the pointer is gone by then), a fling's speed needs three frames in 0.1 s (a busy
+/// or slow phone has fewer, and the list stops dead), and until a first touch has been seen the
+/// list has no drag area at all, so the first swipe after a start does nothing. Here the area
+/// is there from the first frame, each frame moves the list by the finger's whole way since the
+/// last one (the lift's frame too), and the speed comes from the finger's last 0.2 s. Mouse
+/// wheels and scroll bars stay egui's. `key` must be stable across frames.
+pub fn scroll<R>(
+    ui: &mut Ui,
+    key: Id,
+    area: egui::ScrollArea,
+    body: impl FnOnce(&mut Ui) -> R,
+) -> egui::scroll_area::ScrollAreaOutput<R> {
+    let ctx = ui.ctx().clone();
+    let mut st: TouchScroll = ctx.data(|d| d.get_temp(key)).unwrap_or_default();
+    let (now, dt, decay) = ctx.input(|i| {
+        (
+            i.time,
+            i.stable_dt.min(0.1),
+            ui.spacing().scroll.kinetic.decay_time,
+        )
+    });
+    // A phone has a touch screen before its first touch (egui knows of it only after one).
+    let touch = cfg!(any(target_os = "android", test)) || ctx.input(|i| i.has_touch_screen());
+    let mut moved = false;
+    if touch
+        && let Some(rect) = st.rect
+        && st.max > 0.0
+    {
+        // Before the content: its buttons stay on top for taps, a drag anywhere is ours.
+        let r = ui.interact(rect, key.with("drag"), Sense::drag());
+        let y = ctx.input(|i| i.pointer.interact_pos()).map(|p| p.y);
+        if r.drag_started() {
+            st.vel = 0.0;
+            st.path.clear();
+            st.last_y = y;
+        }
+        if r.dragged() || r.drag_stopped() {
+            if let (Some(y), Some(last)) = (y, st.last_y) {
+                st.offset = (st.offset - (y - last)).clamp(0.0, st.max);
+                st.last_y = Some(y);
+                st.path.push((now, y));
+                st.path.retain(|(t, _)| now - t <= FLING_WINDOW * 2.0);
+            }
+            moved = true;
+        }
+        if r.drag_stopped() {
+            // The list goes on the way the finger went (the offset the other way).
+            st.vel = -fling_speed(&st.path);
+            st.path.clear();
+            st.last_y = None;
+        }
+    }
+    if !moved && st.vel != 0.0 {
+        // Coasting, slowing as egui's own does (`decay_time`), stopped by an edge.
+        let new_vel = st.vel * (-dt / decay.max(0.01)).exp();
+        let next = st.offset + decay * (st.vel - new_vel);
+        st.offset = next.clamp(0.0, st.max);
+        st.vel = if next != st.offset || new_vel.abs() * decay < 0.5 {
+            0.0
+        } else {
+            new_vel
+        };
+        moved = true;
+        ctx.request_repaint();
+    }
+    let mut area = area.scroll_source(egui::scroll_area::ScrollSource {
+        drag: egui::scroll_area::DragScroll::Never,
+        ..Default::default()
+    });
+    if moved {
+        area = area.vertical_scroll_offset(st.offset);
+    }
+    let out = area.show(ui, body);
+    let max = (out.content_size.y - out.inner_rect.height()).max(0.0);
+    // The first frame (or the first one with more than fits) has no drag area yet: one more
+    // frame puts it there before a finger comes.
+    if st.rect.is_none() || (st.max <= 0.0) != (max <= 0.0) {
+        ctx.request_repaint();
+    }
+    st.rect = Some(out.inner_rect);
+    st.max = max;
+    st.offset = out.state.clamped_offset().y;
+    ctx.data_mut(|d| d.insert_temp(key, st));
+    out
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -3439,6 +3569,83 @@ mod tests {
                 false, false, false, false, false, false, true, true, true, false
             ]
         );
+    }
+
+    /// A list follows the finger one to one on a slow phone (a frame every 0.1 s), the lift's
+    /// frame included, and flings on after it; the first swipe works without an earlier touch.
+    #[test]
+    fn a_list_follows_the_finger_and_flings() {
+        use egui::{Event, PointerButton, TouchDeviceId, TouchId, TouchPhase};
+        let ctx = egui::Context::default();
+        let touch = |phase, y: f32| Event::Touch {
+            device_id: TouchDeviceId(1),
+            id: TouchId(0),
+            phase,
+            pos: pos2(200.0, y),
+            force: None,
+        };
+        let press = |pressed, y: f32| Event::PointerButton {
+            pos: pos2(200.0, y),
+            button: PointerButton::Primary,
+            pressed,
+            modifiers: egui::Modifiers::NONE,
+        };
+        let moved = |y: f32| {
+            vec![
+                touch(TouchPhase::Move, y),
+                Event::PointerMoved(pos2(200.0, y)),
+            ]
+        };
+        let mut lift = moved(100.0);
+        lift.extend([
+            touch(TouchPhase::End, 100.0),
+            press(false, 100.0),
+            Event::PointerGone,
+        ]);
+        let frames: Vec<(f64, Vec<Event>)> = vec![
+            (0.0, vec![]),
+            (0.1, vec![]),
+            (
+                0.2,
+                vec![
+                    touch(TouchPhase::Start, 700.0),
+                    Event::PointerMoved(pos2(200.0, 700.0)),
+                    press(true, 700.0),
+                ],
+            ),
+            (0.3, moved(500.0)),
+            (0.4, moved(300.0)),
+            (0.5, lift),
+            (0.6, vec![]),
+        ];
+        let mut offsets = Vec::new();
+        for (t, events) in frames {
+            let input = egui::RawInput {
+                time: Some(t),
+                screen_rect: Some(Rect::from_min_size(Pos2::ZERO, vec2(400.0, 800.0))),
+                events,
+                ..Default::default()
+            };
+            let mut now = 0.0;
+            let mut out = ctx.run_ui(input, |ui| {
+                let out = scroll(
+                    ui,
+                    Id::unique("t-scroll"),
+                    egui::ScrollArea::vertical().auto_shrink([false, false]),
+                    |ui| {
+                        for _ in 0..100 {
+                            ui.allocate_exact_size(vec2(300.0, 50.0), Sense::click());
+                        }
+                    },
+                );
+                now = out.state.clamped_offset().y;
+            });
+            offsets.push(now);
+            out.textures_delta.clear();
+        }
+        // Frames: two quiet, the press, 200 and 200 more, the last 200 with the lift, a coast.
+        assert_eq!(&offsets[..6], &[0.0, 0.0, 0.0, 200.0, 400.0, 600.0]);
+        assert!(offsets[6] > 700.0, "{offsets:?}");
     }
 
     /// The type roles grow with the font scale; line heights with them.
@@ -3645,15 +3852,19 @@ pub fn page<R, F>(
                 Rect::from_min_max(pos2(room.min.x, bar.max.y), pos2(room.max.x, foot.min.y));
             let mut child = ui.new_child(egui::UiBuilder::new().max_rect(inner));
             child.set_clip_rect(inner.intersect(ui.clip_rect()));
-            let scroll = egui::ScrollArea::vertical()
-                .id_salt(id.with(("scroll", round)))
-                .auto_shrink([false, false])
-                .show(&mut child, |ui| {
+            let scroll = crate::phonekit::scroll(
+                &mut child,
+                egui::Id::unique(id.with(("scroll", round))),
+                egui::ScrollArea::vertical()
+                    .id_salt(id.with(("scroll", round)))
+                    .auto_shrink([false, false]),
+                |ui| {
                     ui.spacing_mut().item_spacing.y = 0.0;
                     let r = body(ui);
                     ui.add_space(24.0);
                     r
-                });
+                },
+            );
             let scrolled = scroll.state.clamped_offset().y > 1.0;
             let body_out = scroll.inner;
             if footer_h > 0.0 {
@@ -3995,15 +4206,19 @@ pub fn page_plain<R>(
             let below = Rect::from_min_max(pos2(room.min.x, bar.max.y), room.max);
             let mut child = ui.new_child(egui::UiBuilder::new().max_rect(below));
             child.set_clip_rect(below.intersect(ui.clip_rect()));
-            let scroll = egui::ScrollArea::vertical()
-                .id_salt(id.with("scroll"))
-                .auto_shrink([false, false])
-                .show(&mut child, |ui| {
+            let scroll = crate::phonekit::scroll(
+                &mut child,
+                egui::Id::unique(id.with("scroll")),
+                egui::ScrollArea::vertical()
+                    .id_salt(id.with("scroll"))
+                    .auto_shrink([false, false]),
+                |ui| {
                     ui.spacing_mut().item_spacing.y = 0.0;
                     let r = body(ui);
                     ui.add_space(24.0);
                     r
-                });
+                },
+            );
             let scrolled = scroll.state.clamped_offset().y > 1.0;
             let spec = Bar {
                 title,

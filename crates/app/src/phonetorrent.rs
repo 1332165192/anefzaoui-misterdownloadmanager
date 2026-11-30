@@ -69,10 +69,13 @@ impl App {
             egui::Sense::drag(),
         );
         let mut act: Option<Cmd> = None;
-        egui::ScrollArea::vertical()
-            .id_salt(("phone-torrent", p.id, p.tab))
-            .auto_shrink([false, false])
-            .show(&mut body, |ui| {
+        crate::phonekit::scroll(
+            &mut body,
+            egui::Id::unique(("phone-torrent", p.id, p.tab)),
+            egui::ScrollArea::vertical()
+                .id_salt(("phone-torrent", p.id, p.tab))
+                .auto_shrink([false, false]),
+            |ui| {
                 ui.spacing_mut().item_spacing.y = 0.0;
                 let row = |ui: &mut Ui, k: &str, title: &str, summary: &str, value: &str| {
                     let r = Row::new(title)
@@ -299,7 +302,8 @@ impl App {
                     }
                 }
                 ui.add_space(24.0);
-            });
+            },
+        );
         let labels = [
             crate::i18n::t("General"),
             crate::i18n::t("Files"),

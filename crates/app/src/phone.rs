@@ -2663,10 +2663,13 @@ fn phone_list(ui: &mut Ui, rows: &[PhoneRow], selected: &[bool], picking: bool) 
     let t = kit::tones();
     let mut touch = ListTouch::default();
     let width = ui.max_rect().width();
-    egui::ScrollArea::vertical()
-        .id_salt("phone-list")
-        .auto_shrink([false, false])
-        .show(ui, |ui| {
+    crate::phonekit::scroll(
+        ui,
+        egui::Id::unique("phone-list"),
+        egui::ScrollArea::vertical()
+            .id_salt("phone-list")
+            .auto_shrink([false, false]),
+        |ui| {
             ui.spacing_mut().item_spacing.y = 0.0;
             for (i, row) in rows.iter().enumerate() {
                 // Laid out first: the row is as tall as its name (two lines at most), its bar and
@@ -2807,7 +2810,8 @@ fn phone_list(ui: &mut Ui, rows: &[PhoneRow], selected: &[bool], picking: bool) 
             if !picking {
                 ui.add_space(56.0 + 16.0 + 16.0);
             }
-        });
+        },
+    );
     touch
 }
 
@@ -3082,10 +3086,13 @@ fn menu_sheet<C: Clone>(
     let mut result = PopupResult::Open;
     let mut inside =
         ui.new_child(egui::UiBuilder::new().max_rect(sheet.shrink2(egui::vec2(0.0, 8.0))));
-    egui::ScrollArea::vertical()
-        .id_salt(("phone-menu", serial, path.len()))
-        .auto_shrink([false, false])
-        .show(&mut inside, |ui| {
+    crate::phonekit::scroll(
+        &mut inside,
+        egui::Id::unique(("phone-menu", serial, path.len())),
+        egui::ScrollArea::vertical()
+            .id_salt(("phone-menu", serial, path.len()))
+            .auto_shrink([false, false]),
+        |ui| {
             let width = ui.max_rect().width();
             if let Some(title) = title {
                 let (at, r) = ui.allocate_exact_size(
@@ -3148,7 +3155,8 @@ fn menu_sheet<C: Clone>(
                     }
                 }
             }
-        });
+        },
+    );
     let outside = scrim.clicked()
         && !scrim
             .interact_pointer_pos()

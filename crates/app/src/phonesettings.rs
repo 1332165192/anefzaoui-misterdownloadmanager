@@ -195,6 +195,21 @@ enum Tap {
     Notifications,
 }
 
+/// Options' "If a duplicate download link is added:" in a phone's words (no dialogs on a phone):
+/// the row's title and its four answers, in `duplicate_action`'s order (app.rs `duplicate_step`).
+// i18n: the phone's Settings → General: a row; what happens when a link added is one already in the downloads list
+const DUPLICATE_TITLE: &str = crate::i18n::mark("When a link is already in the list");
+const DUPLICATE: [&str; 4] = [
+    // i18n: the phone's Settings → General → "When a link is already in the list": a sheet asks each time
+    crate::i18n::mark("Ask each time"),
+    // i18n: the phone's Settings → General → "When a link is already in the list": the new download gets a numbered name (file (2).zip)
+    crate::i18n::mark("Add it with a numbered name"),
+    // i18n: the phone's Settings → General → "When a link is already in the list": the new download replaces the file of the one in the list
+    crate::i18n::mark("Add it and replace the file"),
+    // i18n: the phone's Settings → General → "When a link is already in the list": nothing is added; the one in the list goes on if it isn't finished
+    crate::i18n::mark("Keep the one in the list, resumed if unfinished"),
+];
+
 /// What Settings' search finds (N7): each setting's words (the texts its row shows, in the
 /// interface's language when searched) and the page it is on; the language by its own row.
 const SEARCHED: &[(Option<Section>, &str)] = &[
@@ -203,17 +218,21 @@ const SEARCHED: &[(Option<Section>, &str)] = &[
         "Offer to download links copied to the clipboard",
     ),
     (Some(Section::General), "Confirm before deleting downloads"),
-    (Some(Section::General), "Show start download dialog"),
+    (Some(Section::General), "Ask before each download"),
     (
         Some(Section::General),
-        "If a duplicate download link is added:",
+        "Add new downloads without starting them",
     ),
+    (
+        Some(Section::General),
+        "Resume even if the file changed on the server",
+    ),
+    (Some(Section::General), DUPLICATE_TITLE),
     (Some(Section::General), "Write dates and times"),
     (Some(Section::General), "Date order:"),
     (Some(Section::General), "Clock:"),
     (Some(Section::General), "First day of the week:"),
     (Some(Section::Downloads), "Save to"),
-    (Some(Section::Downloads), "Show download complete dialog"),
     (Some(Section::Connection), "Connections per download"),
     (Some(Section::Connection), "Speed limiter"),
     (Some(Section::Connection), "Exceptions:"),
@@ -368,10 +387,13 @@ impl App {
             );
         }
         let needle = query.as_deref().map(|q| q.trim().to_lowercase());
-        let scroll = egui::ScrollArea::vertical()
-            .id_salt("phone-settings-home")
-            .auto_shrink([false, false])
-            .show(&mut body, |ui| {
+        let scroll = crate::phonekit::scroll(
+            &mut body,
+            egui::Id::unique("phone-settings-home"),
+            egui::ScrollArea::vertical()
+                .id_salt("phone-settings-home")
+                .auto_shrink([false, false]),
+            |ui| {
                 ui.spacing_mut().item_spacing.y = 0.0;
                 ui.add_space(8.0);
                 if let Some(n) = needle.as_deref().filter(|n| !n.is_empty()) {
@@ -418,7 +440,8 @@ impl App {
                     }
                 }
                 ui.add_space(16.0);
-            });
+            },
+        );
         let scrolled = scroll.state.clamped_offset().y > 1.0;
         let searching = query.is_some();
         let actions: &[(Ico, &str)] = if searching {
@@ -481,10 +504,13 @@ impl App {
         body.set_clip_rect(below.intersect(ui.clip_rect()));
         let mut tap = Tap::None;
         let mut added = false;
-        let scroll = egui::ScrollArea::vertical()
-            .id_salt(("phone-settings-page", p.section))
-            .auto_shrink([false, false])
-            .show(&mut body, |ui| {
+        let scroll = crate::phonekit::scroll(
+            &mut body,
+            egui::Id::unique(("phone-settings-page", p.section)),
+            egui::ScrollArea::vertical()
+                .id_salt(("phone-settings-page", p.section))
+                .auto_shrink([false, false]),
+            |ui| {
                 ui.spacing_mut().item_spacing.y = 0.0;
                 if let Some(a) = p.account.as_deref_mut() {
                     added = self.account_add_rows(ui, a);
@@ -494,7 +520,8 @@ impl App {
                     tap = self.section_rows(ui, p.section);
                 }
                 ui.add_space(24.0);
-            });
+            },
+        );
         let scrolled = scroll.state.clamped_offset().y > 1.0;
         let spec = Bar {
             title: p.section.title(),
@@ -571,8 +598,8 @@ impl App {
                         Some(crate::i18n::t("minutes")),
                     ),
                     Edit::Duplicate => Dialog::choice(
-                        no_colon(crate::i18n::t("If a duplicate download link is added:")),
-                        crate::options::DUPLICATE
+                        crate::i18n::t(DUPLICATE_TITLE),
+                        DUPLICATE
                             .iter()
                             .map(|o| crate::i18n::t(o).to_owned())
                             .collect(),
@@ -768,48 +795,53 @@ impl App {
                     s.confirm_delete,
                     |s| s.confirm_delete = !s.confirm_delete,
                 );
-                switch(
+                // The desktop's "Show start download dialog" and its two choices, in a phone's
+                // words: the Add sheet (name, size, folder) before each download, or not. Starting
+                // while it asks isn't offered: Android starts nothing behind it (app.rs
+                // `EARLY_START`).
+                switch_with(
                     ui,
                     &mut tap,
-                    crate::i18n::t("Show start download dialog"),
+                    // i18n: the phone's Settings → General: a switch; on, each new download (shared, caught in the browser, from a link) opens a sheet with its name, size and folder before it starts
+                    crate::i18n::t("Ask before each download"),
+                    // i18n: the phone's Settings → General: what "Ask before each download" does
+                    crate::i18n::t("Show its name, size and folder first"),
                     s.show_start_dialog,
                     |s| s.show_start_dialog = !s.show_start_dialog,
                 );
-                switch(
+                let quiet = Row::new(
+                    // i18n: the phone's Settings → General: a switch, usable when "Ask before each download" is off; on, new downloads are only added to the list, not started
+                    crate::i18n::t("Add new downloads without starting them"),
+                )
+                .summary(if s.show_start_dialog {
+                    // i18n: the phone's Settings → General: why "Add new downloads without starting them" can't be changed now
+                    crate::i18n::t("When \"Ask before each download\" is off")
+                } else {
+                    // i18n: the phone's Settings → General: what "Add new downloads without starting them" does
+                    crate::i18n::t("Start them from the list when you want")
+                })
+                .trailing(Trailing::Switch(s.only_add_to_queue))
+                .enabled(!s.show_start_dialog);
+                if kit::row(ui, id("only-add"), &quiet).clicked() {
+                    tap = Tap::Flip(|s| s.only_add_to_queue = !s.only_add_to_queue);
+                }
+                switch_with(
                     ui,
                     &mut tap,
-                    crate::i18n::t(
-                        "Start downloading immediately while displaying \"Download File Info\" dialog",
-                    ),
-                    s.start_immediately,
-                    |s| s.start_immediately = !s.start_immediately,
-                );
-                switch(
-                    ui,
-                    &mut tap,
-                    crate::i18n::t("Do not start downloading, only add files to the queue"),
-                    s.only_add_to_queue,
-                    |s| s.only_add_to_queue = !s.only_add_to_queue,
-                );
-                switch(
-                    ui,
-                    &mut tap,
-                    crate::i18n::t(
-                        "Ignore file modification time changes when resuming a download",
-                    ),
+                    // i18n: the phone's Settings → General: a switch; on, a paused download goes on even if the server says its file changed since it started (off: it starts over)
+                    crate::i18n::t("Resume even if the file changed on the server"),
+                    // i18n: the phone's Settings → General: what happens when "Resume even if the file changed on the server" is off
+                    crate::i18n::t("Off: a changed file downloads again from the start"),
                     s.ignore_mtime,
                     |s| s.ignore_mtime = !s.ignore_mtime,
                 );
                 let dup = crate::i18n::t(
-                    crate::options::DUPLICATE
+                    DUPLICATE
                         .get(usize::from(s.duplicate_action))
                         .copied()
-                        .unwrap_or(crate::options::DUPLICATE[0]),
+                        .unwrap_or(DUPLICATE[0]),
                 );
-                let r = Row::new(no_colon(crate::i18n::t(
-                    "If a duplicate download link is added:",
-                )))
-                .summary(dup);
+                let r = Row::new(crate::i18n::t(DUPLICATE_TITLE)).summary(dup);
                 if kit::row(ui, id("duplicate"), &r).clicked() {
                     tap = Tap::Open(Edit::Duplicate);
                 }
@@ -841,14 +873,8 @@ impl App {
                 switch(ui, &mut tap, &one, s.one_folder, |s| {
                     s.one_folder = !s.one_folder
                 });
-                switch(
-                    ui,
-                    &mut tap,
-                    crate::i18n::t("Show download complete dialog"),
-                    s.show_complete,
-                    |s| s.show_complete = !s.show_complete,
-                );
-                // Not on a phone: the file's creation date and the "from the internet" mark
+                // Not on a phone: "Show download complete dialog" (Android's notification says a
+                // download finished, with Open; app.rs `complete_window`), the file's creation date and the "from the internet" mark
                 // (Windows' and macOS' file systems keep them; Android's shared storage doesn't).
                 // The categories, a tap away (a long press on a chip is a shortcut no one sees):
                 // each opens its properties or its deletion, and Add category.
@@ -858,7 +884,13 @@ impl App {
                     let types = cat.types_text();
                     let r = Row::new(&name).summary(&types).trailing(Trailing::Chevron);
                     if kit::row(ui, egui::Id::unique(("phone-category", cat.key())), &r).clicked() {
-                        tap = Tap::More(MoreTap::Edit(MoreEdit::Category(k)));
+                        // One that can't be deleted (General, Torrents) has nothing to choose
+                        // between: straight to its properties.
+                        tap = if cat.editable() {
+                            Tap::More(MoreTap::Edit(MoreEdit::Category(k)))
+                        } else {
+                            Tap::Cmd(Cmd::CategoryProps(cat))
+                        };
                     }
                 }
                 let r = Row::new(crate::i18n::t("Add category")).icon(Ico::Plus);
@@ -1092,13 +1124,7 @@ impl App {
                 if kit::row(ui, id("notifications"), &r).clicked() {
                     tap = Tap::Notifications;
                 }
-                switch(
-                    ui,
-                    &mut tap,
-                    crate::i18n::t("Show download complete dialog"),
-                    s.show_complete,
-                    |s| s.show_complete = !s.show_complete,
-                );
+                // Not here: the desktop's "Download complete" window; the notification says it.
             }
             Section::Appearance => {
                 tap = theme_cards(ui, &s).map_or(Tap::None, Tap::Theme);
@@ -1232,10 +1258,13 @@ impl App {
             .collect();
         langs.sort_by_key(|i| i.english);
         let mut chosen: Option<Option<&'static str>> = None;
-        egui::ScrollArea::vertical()
-            .id_salt("phone-language-list")
-            .auto_shrink([false, false])
-            .show(&mut body, |ui| {
+        crate::phonekit::scroll(
+            &mut body,
+            egui::Id::unique("phone-language-list"),
+            egui::ScrollArea::vertical()
+                .id_salt("phone-language-list")
+                .auto_shrink([false, false]),
+            |ui| {
                 ui.spacing_mut().item_spacing.y = 0.0;
                 if needle.is_empty() {
                     let system = crate::i18n::info(crate::i18n::system_code())
@@ -1267,7 +1296,8 @@ impl App {
                     }
                 }
                 ui.add_space(24.0);
-            });
+            },
+        );
         let spec = Bar {
             title: crate::i18n::t("Language"),
             nav: Nav::Back,

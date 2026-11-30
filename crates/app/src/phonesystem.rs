@@ -447,10 +447,13 @@ impl App {
         body.set_clip_rect(below.intersect(ui.clip_rect()));
         let mut open: Option<String> = None;
         let mut toggle: Option<usize> = None;
-        let scroll = egui::ScrollArea::vertical()
-            .id_salt("phone-queues")
-            .auto_shrink([false, false])
-            .show(&mut body, |ui| {
+        let scroll = crate::phonekit::scroll(
+            &mut body,
+            egui::Id::unique("phone-queues"),
+            egui::ScrollArea::vertical()
+                .id_salt("phone-queues")
+                .auto_shrink([false, false]),
+            |ui| {
                 ui.spacing_mut().item_spacing.y = 0.0;
                 ui.add_space(8.0);
                 let w = ui.available_width();
@@ -532,14 +535,13 @@ impl App {
                     w - 2.0 * kit::dp::MARGIN - 8.0,
                     0,
                 );
-                let (r, _) = ui.allocate_exact_size(
-                    egui::vec2(w, g.size().y + 16.0),
-                    egui::Sense::hover(),
-                );
+                let (r, _) =
+                    ui.allocate_exact_size(egui::vec2(w, g.size().y + 16.0), egui::Sense::hover());
                 kit::draw_from_start(ui, g, kit::start_x(r, kit::dp::MARGIN + 4.0), r.min.y + 8.0);
                 // Room for the button over the list's end.
                 ui.add_space(96.0);
-            });
+            },
+        );
         let scrolled = scroll.state.clamped_offset().y > 1.0;
         let spec = Bar {
             title: phone::Tab::Queues.label(),
@@ -661,15 +663,19 @@ impl App {
         ));
         let mut inner = ui.new_child(egui::UiBuilder::new().max_rect(below));
         inner.set_clip_rect(below.intersect(ui.clip_rect()));
-        let scroll = egui::ScrollArea::vertical()
-            .id_salt(("phone-system-page", id))
-            .auto_shrink([false, false])
-            .show(&mut inner, |ui| {
+        let scroll = crate::phonekit::scroll(
+            &mut inner,
+            egui::Id::unique(("phone-system-page", id)),
+            egui::ScrollArea::vertical()
+                .id_salt(("phone-system-page", id))
+                .auto_shrink([false, false]),
+            |ui| {
                 ui.spacing_mut().item_spacing.y = 0.0;
                 let r = body(ui);
                 ui.add_space(24.0);
                 r
-            });
+            },
+        );
         let spec = Bar {
             title,
             nav: Nav::Back,
@@ -1261,10 +1267,13 @@ impl App {
         let mut inner = ui.new_child(egui::UiBuilder::new().max_rect(body_r));
         inner.set_clip_rect(body_r.intersect(ui.clip_rect()));
         let mut language = false;
-        egui::ScrollArea::vertical()
-            .id_salt("phone-welcome")
-            .auto_shrink([false, false])
-            .show(&mut inner, |ui| {
+        crate::phonekit::scroll(
+            &mut inner,
+            egui::Id::unique("phone-welcome"),
+            egui::ScrollArea::vertical()
+                .id_salt("phone-welcome")
+                .auto_shrink([false, false]),
+            |ui| {
                 ui.spacing_mut().item_spacing.y = 0.0;
                 let w = ui.available_width();
                 ui.add_space(40.0);
@@ -1364,7 +1373,8 @@ impl App {
                         tracing::warn!("Open by default: {e}");
                     }
                 }
-            });
+            },
+        );
         // Get started, at the bottom where a thumb reaches.
         let b = egui::Rect::from_min_max(
             pos2(full.min.x + 24.0, full.max.y - 16.0 - 48.0),
