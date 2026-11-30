@@ -3427,6 +3427,110 @@ mod tests {
     }
 }
 
+// --- B ---------------------------------------------------------------------------------------
+// Agent B's parts (a download's screens): the lead reconciles them with the kit above.
+
+/// [`dialog`] that Back cancels (a dialog leaves Back to its caller).
+pub fn dialog_back(ctx: &egui::Context, id: Id, d: &mut Dialog) -> DialogOut {
+    let back = back_pressed(ctx);
+    let out = dialog(ctx, id, d);
+    if back { DialogOut::Cancelled } else { out }
+}
+
+/// What an [`ask_sheet`]'s taps asked for.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum AskOut {
+    Open,
+    /// Back, a tap above it, dragged down.
+    Closed,
+    /// One of its rows tapped.
+    Row(usize),
+    /// One of its footer's buttons tapped.
+    Button(usize),
+}
+
+/// A question or a piece of news as a bottom sheet: its `lines` (Body Medium, each in its own
+/// colour, wrapped, never cut), then `rows` (full-width [`Row`]s: a tap answers with the row's
+/// index), and up to two buttons across its footer, always in reach (the last one is the main
+/// action, as Android puts it at the end). Back, a tap above it or dragging it down closes it.
+pub fn ask_sheet(
+    ctx: &egui::Context,
+    id: Id,
+    title: &str,
+    lines: &[(&str, Color32)],
+    rows: &[Row],
+    buttons: &[(&str, Style, bool)],
+) -> AskOut {
+    let foot_h = if buttons.is_empty() {
+        0.0
+    } else {
+        16.0 + dp::TOUCH + 16.0
+    };
+    let (row, button, closed) = sheet_with_footer(
+        ctx,
+        id,
+        Some(title),
+        |ui| {
+            ui.spacing_mut().item_spacing.y = 0.0;
+            let w = ui.available_width();
+            for (text, color) in lines {
+                if text.is_empty() {
+                    continue;
+                }
+                let g = layout(
+                    ui,
+                    text,
+                    Type::BodyMedium.font(),
+                    *color,
+                    w - 2.0 * 24.0,
+                    0,
+                );
+                let (r, _) = ui.allocate_exact_size(vec2(w, g.size().y + 8.0), Sense::hover());
+                draw_from_start(ui, g, start_x(r, 24.0), r.min.y);
+            }
+            if !lines.is_empty() && !rows.is_empty() {
+                ui.add_space(8.0);
+            }
+            let mut hit = None;
+            for (k, r) in rows.iter().enumerate() {
+                if self::row(ui, id.with(("ask-row", k)), r).clicked() {
+                    hit = Some(k);
+                }
+            }
+            hit
+        },
+        foot_h,
+        |ui, foot| {
+            if buttons.is_empty() {
+                return None;
+            }
+            let n = buttons.len() as f32;
+            let gap = 8.0;
+            let bw = (foot.width() - 2.0 * dp::MARGIN - gap * (n - 1.0)) / n;
+            let mut hit = None;
+            for (k, (label, style, enabled)) in buttons.iter().enumerate() {
+                // From the reading's start: the main action (the last) at its end.
+                let x = start_x(foot, dp::MARGIN) + if rtl() { -1.0 } else { 1.0 } * k as f32 * (bw + gap);
+                let b = from_start(x, foot.min.y + 16.0, bw, dp::TOUCH);
+                if button(ui, b, id.with(("ask-button", k)), label, *style, *enabled, false).clicked() {
+                    hit = Some(k);
+                }
+            }
+            hit
+        },
+    );
+    if let Some(k) = button {
+        haptic();
+        AskOut::Button(k)
+    } else if let Some(k) = row {
+        AskOut::Row(k)
+    } else if closed {
+        AskOut::Closed
+    } else {
+        AskOut::Open
+    }
+}
+
 // --- C --- (agent C's parts: the adding screens; the lead reconciles them with the kit above)
 
 /// What a [`page`] did this frame.

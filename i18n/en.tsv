@@ -35,6 +35,10 @@
 #. where a magnet's peers came from: the DHT; {n} = the computers it knows now; {peers} = "3 peers"
 #. {n} = a number (keep the braces as they are)
 @plural	DHT, {n} node: {peers}|DHT, {n} nodes: {peers}	DHT, {n} node: {peers}|DHT, {n} nodes: {peers}
+#. count in a dialog box; count in phonedl.rs
+#. the phone's delete sheet's title, several downloads
+#. {n} = a number (keep the braces as they are)
+@plural	Delete {n} download?|Delete {n} downloads?	Delete {n} download?|Delete {n} downloads?
 #. count in extracting archives (a download's log, the Archive password window)
 #. in a download's log: {n} is a number of files, {folder} where they went
 #. {n} = a number (keep the braces as they are)
@@ -285,7 +289,7 @@
 #. why an archive wasn't tested (after "Couldn't test {name}: "); 7-Zip is a program's name, {error} its words, in English
 #. {error} = an error message (keep the braces as they are)
 	7-Zip couldn't test it ({error})	7-Zip couldn't test it ({error})
-#. window title in extracting archives (a download's log, the Archive password window)
+#. window title in extracting archives (a download's log, the Archive password window); text in extracting archives (a download's log, the Archive password window)
 #. window title: 7-Zip (a program's name) must be installed
 	7-Zip needed	7-Zip needed
 #. tab in the main window
@@ -437,6 +441,9 @@
 #. verb: a form's button that adds what it was filled with
 #. remote control page (on a phone): button: add the download
 	Add	Add
+#. text in phonedl.rs
+#. the phone's ⋮ menu
+	Add a batch download	Add a batch download
 #. what a keyboard shortcut does in the Help menu's windows (About, updates, shortcuts, Tell a friend)
 	Add a download (Add URL)	Add a download (Add URL)
 #. text in a download's Properties window
@@ -446,6 +453,9 @@
 	Add a link	Add a link
 #. text in phoneoptions.rs
 	Add a login	Add a login
+#. text in phonedl.rs
+#. the phone's ⋮ menu
+	Add a magnet link	Add a magnet link
 #. text in batchphone.rs
 #. the phone's Batch download: what it does, over its address
 	Add a numbered series of files at once (img001.jpg, img002.jpg… img100.jpg): put an asterisk (*) where the number goes.	Add a numbered series of files at once (img001.jpg, img002.jpg… img100.jpg): put an asterisk (*) where the number goes.
@@ -980,7 +990,7 @@
 #. text in countries.rs
 #. a country's name (where a download's server is)
 	Canada	Canada
-#. button in the Batch download window; text in batchphone.rs; button in categories.rs; text in the Checksum window; button in a dialog box; text in a dialog box; button in extracting archives (a download's log, the Archive password window); button in the Find window; button in gallerydlg.rs; text in the Link grabber window; text in the Help menu's windows (About, updates, shortcuts, Tell a friend); button in langpick.rs; button in the Options window; text in phonebrowser.rs; text in phonekit.rs; button in a download's progress window; text in a download's progress window; text in remote.rs; button in the Scheduler window; button in softgl.rs; button in the Add torrent window; button in traypanel.rs; text in the Download video window; text in zipphone.rs; text in zippreview.rs
+#. button in the Batch download window; text in batchphone.rs; button in categories.rs; text in the Checksum window; button in a dialog box; text in a dialog box; button in extracting archives (a download's log, the Archive password window); text in extracting archives (a download's log, the Archive password window); button in the Find window; button in gallerydlg.rs; text in the Link grabber window; text in the Help menu's windows (About, updates, shortcuts, Tell a friend); button in langpick.rs; button in the Options window; text in phonebrowser.rs; text in phonedl.rs; text in phonekit.rs; button in a download's progress window; text in a download's progress window; text in remote.rs; button in the Scheduler window; button in softgl.rs; button in the Add torrent window; button in traypanel.rs; text in the Download video window; text in zipphone.rs; text in zippreview.rs
 #. button: stop downloading the update
 #. the phone's browser: a button, cancel
 	Cancel	Cancel
@@ -1182,7 +1192,7 @@
 	Clipboard	Clipboard
 #. text in the Options window; text in phoneoptions.rs
 	Clock:	Clock:
-#. text in archtest.rs; text in the Checksum window; text in the main window (menus, toolbar, Categories pane); button in crashui.rs; button in a dialog box; button in extension.rs; button in the Help menu's windows (About, updates, shortcuts, Tell a friend); button in helpers.rs; button in the download list; button in the Options window; text in phone.rs; text in phonebrowser.rs; text in phonekit.rs; button in rssdlg.rs; button in setup.rs; button in torrentfiles.rs; text in traypanel.rs; text in standard windows
+#. text in archtest.rs; text in the Checksum window; text in the main window (menus, toolbar, Categories pane); button in crashui.rs; button in a dialog box; text in a dialog box; button in extension.rs; button in the Help menu's windows (About, updates, shortcuts, Tell a friend); button in helpers.rs; button in the download list; button in the Options window; text in phone.rs; text in phonebrowser.rs; text in phonekit.rs; button in rssdlg.rs; button in setup.rs; button in torrentfiles.rs; text in traypanel.rs; text in standard windows
 #. both verbs: Verify = check the file now; Close = close the window
 #. tooltip of the × that closes the Categories pane
 #. verb: closes this window
@@ -1378,10 +1388,13 @@
 #. text in phonesystem.rs
 #. the phone's crash report page's title
 	Crash report	Crash report
+#. text in a dialog box
+#. the phone's Create folder question: the button that makes the folder
+	Create	Create
 #. checkbox in the Add torrent window; text in torrentphone.rs
 #. Add torrent: keep a multi-file torrent inside its own outer folder; untick to use Save to directly
 	Create a folder for this torrent	Create a folder for this torrent
-#. window title in a dialog box
+#. window title in a dialog box; text in a dialog box
 	Create folder	Create folder
 #. text in countries.rs
 #. a country's name (where a download's server is)
@@ -1418,7 +1431,7 @@
 #. text in the download list (sizes, speeds, status)
 #. a download's status: its archive's test (Options → Archives) found it damaged. One short word: the list's Status column is narrow
 	Damaged	Damaged
-#. window title in archtest.rs
+#. window title in archtest.rs; text in archtest.rs
 #. window title: an archive (zip, 7z, rar) that was downloaded is damaged
 	Damaged archive	Damaged archive
 #. text in the download list (sizes, speeds, status)
@@ -1451,11 +1464,14 @@
 	Default download settings	Default download settings
 #. text in the Options window
 	Default max. conn. number	Default max. conn. number
-#. text in the main window's messages (deleting downloads' files); text in a dialog box; button in a dialog box; button in the Options window; text in phonekit.rs; text in phoneoptions.rs; text in phonesystem.rs; button in rssdlg.rs; text in torrent downloads
+#. text in the main window's messages (deleting downloads' files); text in a dialog box; button in a dialog box; button in the Options window; text in phonedl.rs; text in phonekit.rs; text in phoneoptions.rs; text in phonesystem.rs; button in rssdlg.rs; text in torrent downloads
 #. button: deletes the category
 #. verb: delete the item
 #. the phone's dialog's button: delete (the queue)
 	Delete	Delete
+#. text in phonedl.rs
+#. the phone's ⋮ menu: delete every finished download (asks about their files, then Undo)
+	Delete all completed	Delete all completed
 #. checkbox in the Link grabber window; text in grabberphone.rs
 #. Link grabber check box: after extracting, the archives go to the Recycle Bin
 	Delete archives after extracting	Delete archives after extracting
@@ -1467,7 +1483,8 @@
 #. text in a dialog box
 #. {category} = a category name such as "Music" (keep the braces as they are)
 	Delete the category "{category}"? Its files stay where they are.	Delete the category "{category}"? Its files stay where they are.
-#. text in remote.rs
+#. text in a dialog box; text in phonedl.rs; text in remote.rs
+#. the phone's delete sheet: a choice that deletes the downloaded file too
 #. remote control page (on a phone): checkbox when removing a download: delete its file from the computer too
 	Delete the file too	Delete the file too
 #. message or event log entry in the main window; text in phonesystem.rs; text in the Scheduler window
@@ -1478,6 +1495,13 @@
 	Delete the selected downloads (asks first)	Delete the selected downloads (asks first)
 #. what a keyboard shortcut does in the Help menu's windows (About, updates, shortcuts, Tell a friend)
 	Delete the selected downloads and their files (asks first)	Delete the selected downloads and their files (asks first)
+#. text in a dialog box; text in phonedl.rs
+#. the phone's delete sheet's title, one download
+	Delete this download?	Delete this download?
+#. text in phonedl.rs
+#. the phone's message after a download and its file were deleted, with Undo
+#. {name} = a file name (keep the braces as they are)
+	Deleted "{name}" and its file	Deleted "{name}" and its file
 #. text in countries.rs
 #. a country's name (where a download's server is)
 	Denmark	Denmark
@@ -1545,6 +1569,8 @@
 #. text in the Options window
 #. checkbox, Options → Downloads: Download complete and MDM's other windows that open by themselves wait while a full-screen game, app or video, a presentation or the locked screen is on, and show when the user is back
 	Don't show pop-ups while a full-screen app or presentation is running	Don't show pop-ups while a full-screen app or presentation is running
+#. text in a dialog box
+	Don't show this again	Don't show this again
 #. checkbox in a dialog box
 	Don't show this dialog again	Don't show this dialog again
 #. text in the Options window
@@ -1609,7 +1635,7 @@
 #. text in phonesystem.rs
 #. the phone's first start: under "Plan with queues"
 	Download later, a few at a time, on a schedule.	Download later, a few at a time, on a schedule.
-#. window title in a dialog box; text in the Options window; checkbox in the Options window; text in phoneoptions.rs; text in the Scheduler window
+#. window title in a dialog box; text in a dialog box; text in the Options window; checkbox in the Options window; text in phoneoptions.rs; text in the Scheduler window
 #. the Scheduler's page (and checkbox) that caps how much is downloaded in a time
 	Download limits	Download limits
 #. text in phonebrowser.rs
@@ -1641,7 +1667,7 @@
 #. text in a dialog box
 #. Download File Info: a check box, ticked when the download goes through the user's debrid account; {service} the service and the account, "Real-Debrid (labuser)". Unticked: downloaded directly
 	Download through {service}	Download through {service}
-#. window title in the Download video window; text in videophone.rs
+#. text in phonedl.rs; window title in the Download video window; text in videophone.rs
 	Download video from a page	Download video from a page
 #. text in helpers.rs
 #. the headline of the first start's helpers window
@@ -1670,8 +1696,9 @@
 #. a download's status, whole (the Status cell's tip, Properties, the log, Download complete): it finished, but the checksum its server announced didn't match the file, which is kept. "Check it": the user can verify the file against a checksum they trust (right-click → Verify checksum...)
 #. {algorithm} = a checksum algorithm such as "SHA-256" (keep the braces as they are)
 	Downloaded, but the server's {algorithm} checksum didn't match; the file may still be fine. Check it if it matters	Downloaded, but the server's {algorithm} checksum didn't match; the file may still be fine. Check it if it matters
-#. item in the Categories tree in the download list; value in a column's filter list in the download list; text in phonesystem.rs; text in remote.rs
+#. item in the Categories tree in the download list; value in a column's filter list in the download list; text in phone.rs; text in phonesystem.rs; text in remote.rs
 #. a download's status (state it is in, not a command)
+#. the phone's filter chip: the downloads running now
 #. the phone's queue page: the section of how the queue downloads
 	Downloading	Downloading
 #. message or event log entry in the main window
@@ -1726,7 +1753,7 @@
 #. text in phonesystem.rs
 #. the phone's queue page: how many of its downloads run at the same time
 	Downloads at the same time	Downloads at the same time
-#. window title in a dialog box
+#. window title in a dialog box; text in a dialog box
 #. title of the window that sums up downloads added together (a playlist, a batch) once all are done
 	Downloads complete	Downloads complete
 #. text in win32.rs
@@ -1919,7 +1946,7 @@
 	Extend the availability of Manifest 2 Chrome extensions	Extend the availability of Manifest 2 Chrome extensions
 #. text in categories.rs
 	Extensions separated by spaces, for example MP4 MKV R0*	Extensions separated by spaces, for example MP4 MKV R0*
-#. button in extracting archives (a download's log, the Archive password window)
+#. button in extracting archives (a download's log, the Archive password window); text in extracting archives (a download's log, the Archive password window)
 #. button: extract the archive with the password typed
 	Extract	Extract
 #. checkbox in the Options window; text in phoneoptions.rs
@@ -1941,6 +1968,9 @@
 #. a download's status: its archive is being extracted (#37)
 #. the trailing ... means it is still going on: keep it
 	Extracting...	Extracting...
+#. text in phone.rs
+#. the phone's filter chip: the downloads that failed
+	Failed	Failed
 #. text in a dialog box
 #. label over the list of the downloads of the group that failed
 	Failed:	Failed:
@@ -1959,6 +1989,9 @@
 #. text in the Download video window
 #. tooltip of "Quick cut, at keyframes" in Download video: what it does
 	Fast: the streams are copied as they are, so the part may start a little before From	Fast: the streams are copied as they are, so the part may start a little before From
+#. text in phonedl.rs
+#. the phone's sort dialog: the fastest downloads at the top
+	Fastest first	Fastest first
 #. text in the Scheduler window
 	February	February
 #. text in rssdlg.rs
@@ -2015,7 +2048,7 @@
 #. the phone's Batch download: the heading over the files the pattern makes
 #. tab title: the torrent's files
 	Files	Files
-#. window title in a dialog box
+#. window title in a dialog box; text in a dialog box
 	Files already there	Files already there
 #. text in gallerydlg.rs; text in galleryphone.rs
 #. label before the box for how many of a gallery's files to download at most
@@ -2066,6 +2099,9 @@
 #. adjective: the downloads that are complete
 #. remote control page (on a phone): tab: downloads finished
 	Finished	Finished
+#. text in phonedl.rs
+#. the phone's delete sheet, with unfinished downloads among those deleted: under "Remove from the list only"
+	Finished files stay; unfinished parts are deleted	Finished files stay; unfinished parts are deleted
 #. text in preview.rs
 #. label in the preview pane: when the download finished
 	Finished:	Finished:
@@ -2584,6 +2620,9 @@
 #. text in extracting archives (a download's log, the Archive password window)
 #. why an archive wasn't extracted (after "Couldn't extract {name}: ")
 	it is damaged, or not the archive its name says	it is damaged, or not the archive its name says
+#. text in a dialog box; text in phonedl.rs
+#. the phone's delete sheet: under "Delete the file too"
+	It is deleted from this phone	It is deleted from this phone
 #. text in extracting archives (a download's log, the Archive password window)
 #. why an archive wasn't extracted (after "Couldn't extract {name}: ")
 	it is not an archive MDM extracts	it is not an archive MDM extracts
@@ -2737,6 +2776,9 @@
 #. message or event log entry in the main window
 #. RSS: a feed bigger than MDM reads (5 MB)
 	larger than a feed can be	larger than a feed can be
+#. text in phonedl.rs
+#. the phone's sort dialog: the biggest files at the top
+	Largest first	Largest first
 #. text in the Batch download window; text in batchphone.rs
 	Last file:	Last file:
 #. text in the Options window
@@ -2808,7 +2850,7 @@
 #. text in requestedit.rs
 #. Site rule / a download's Connection settings: a line of request headers isn't "Name: value"; {line} is its number
 	Line {line}: write a header as Name: value	Line {line}: write a header as Name: value
-#. message or event log entry in the main window; window title in the Link grabber window; text in grabberphone.rs; group box title in the Options window; text in phoneoptions.rs
+#. message or event log entry in the main window; window title in the Link grabber window; text in grabberphone.rs; group box title in the Options window; text in phonedl.rs; text in phoneoptions.rs
 #. Options → Archives: group box title
 	Link grabber	Link grabber
 #. text in the Link grabber window
@@ -3190,7 +3232,7 @@
 #. text in remote.rs
 #. remote control page (on a phone): its menu's button
 	More	More
-#. text in phone.rs
+#. text in phone.rs; text in phonedl.rs
 	More options	More options
 #. text in countries.rs
 #. a country's name (where a download's server is)
@@ -3277,6 +3319,12 @@
 #. a request header's name (X-Token), in its form on a phone
 #. column title: file name
 	Name	Name
+#. text in phonedl.rs
+#. the phone's sort dialog: by file name, A to Z
+	Name (A to Z)	Name (A to Z)
+#. text in phonedl.rs
+#. the phone's sort dialog: by file name, Z to A
+	Name (Z to A)	Name (Z to A)
 #. text in categories.rs; text in the Link grabber window; text in rssdlg.rs
 #. Link grabber: the package's name (a label before its box)
 #. RSS feeds window, Download rules: the rule's name
@@ -3359,6 +3407,9 @@
 #. text in countries.rs
 #. a country's name (where a download's server is)
 	New Zealand	New Zealand
+#. text in phonedl.rs
+#. the phone's sort dialog: by the date added, newest at the top
+	Newest first	Newest first
 #. text in phonebrowser.rs; text in setup.rs
 #. the phone's browser: a button, the next match
 #. button of the first start's setup window: the next step
@@ -3756,11 +3807,14 @@
 #. message or event log entry in the main window
 #. event log entry: the download is files picked inside a ZIP in Zip preview (#1775); {files} how many ("3 files")
 	Only {files} picked inside the ZIP	Only {files} picked inside the ZIP
-#. button in a dialog box; text in a dialog box; button in a download's Properties window; text in a download's Properties window; button in torrentfiles.rs; text in torrentfiles.rs
+#. button in a dialog box; text in a dialog box; text in phonedl.rs; button in a download's Properties window; text in a download's Properties window; button in torrentfiles.rs; text in torrentfiles.rs
 #. verb: opens the downloaded file
 #. title of the message when a downloaded file can't be opened
 #. verb: opens the file
 	Open	Open
+#. text in phonedl.rs
+#. the phone's ⋮ menu
+	Open a torrent file	Open a torrent file
 #. button in crashui.rs; button in a dialog box; text in a dialog box; text in a download's progress window; button in torrentfiles.rs; text in torrentfiles.rs
 #. crash report window button: show the report's file in its folder
 #. title of the message when the folder of a downloaded file can't be shown
@@ -3833,6 +3887,9 @@
 #. text in the Options window; text in phoneoptions.rs
 #. Options → Add an account: label before the field for the service's API token (the other way to sign in)
 	Or paste your API token:	Or paste your API token:
+#. text in phonedl.rs
+#. the phone's sort dialog: the downloads in the order they were added
+	Order added	Order added
 #. text in the Options window; text in phoneoptions.rs
 	Other	Other
 #. text in the Add torrent window
@@ -3926,11 +3983,12 @@
 #. text in the Link grabber window; text in grabberphone.rs
 #. Link grabber: where links came from: the clipboard (pasted with Ctrl+V)
 	Pasted	Pasted
-#. text in a download's progress window; text in remote.rs
+#. text in phonedl.rs; text in a download's progress window; text in remote.rs
+#. the phone's selection bar: pause the picked downloads
 #. verb: pause the download
 #. remote control page (on a phone): button: pause a download
 	Pause	Pause
-#. text in phone.rs
+#. text in phone.rs; text in phonedl.rs
 #. the phone's summary card: a button that pauses every running download
 	Pause all	Pause all
 #. text in the download list (sizes, speeds, status)
@@ -3943,7 +4001,8 @@
 #. a download's own button in the phone's list; {name} its file's name
 #. {name} = a file name (keep the braces as they are)
 	Pause {name}	Pause {name}
-#. text in a download's progress window
+#. text in phone.rs; text in a download's progress window
+#. the phone's row and notification: a download the user paused
 #. a download's status (state it is in, not a command): stopped for now
 	Paused	Paused
 #. text in phonetorrent.rs; text in a download's progress window
@@ -4201,6 +4260,9 @@
 #. text in phonesystem.rs
 #. the phone's dialog's button: take the download out of the queue
 	Remove from queue	Remove from queue
+#. text in a dialog box; text in phonedl.rs
+#. the phone's delete sheet: a choice that keeps the downloaded file
+	Remove from the list only	Remove from the list only
 #. text in the Scheduler window
 	Remove from the queue	Remove from the queue
 #. text in a dialog box
@@ -4210,6 +4272,10 @@
 #. remote control page (on a phone): question before removing a download; {name} its file name
 #. {name} = a file name (keep the braces as they are)
 	Remove {name} from the list?	Remove {name} from the list?
+#. text in phonedl.rs
+#. the phone's message after a download was removed from the list, with Undo
+#. {name} = a file name (keep the braces as they are)
+	Removed "{name}"	Removed "{name}"
 #. text in phonesystem.rs
 #. the phone's message after a download left a queue
 	Removed from the queue	Removed from the queue
@@ -4251,7 +4317,7 @@
 #. text in a download's Properties window
 #. {result} = how the last attempt ended (a status or an error message)
 	Result: {result}	Result: {result}
-#. text in a download's progress window
+#. text in phonedl.rs; text in a download's progress window
 #. verb: continue the download
 	Resume	Resume
 #. text in a download's progress window
@@ -4387,7 +4453,7 @@
 #. the phone's queue page: the section of when the queue runs by itself
 #. noun: tab title; when the queue starts and stops
 	Schedule	Schedule
-#. text in phonesettings.rs; window title in the Scheduler window; text in the tray icon's menu
+#. text in phonedl.rs; text in phonesettings.rs; window title in the Scheduler window; text in the tray icon's menu
 #. noun: the tool that starts and stops queues on time
 #. noun: opens the Scheduler (the tool that starts queues on time)
 	Scheduler	Scheduler
@@ -4524,8 +4590,10 @@
 #. text in countries.rs
 #. a country's name (where a download's server is)
 	Seychelles	Seychelles
-#. text in phonebrowser.rs
+#. text in a dialog box; text in phonebrowser.rs; text in phonedl.rs
+#. the phone's Download complete: send the file to another app
 #. the phone's browser's menu: share the page's address
+#. the phone's selection bar: send the file to another app
 	Share	Share
 #. text in phonesystem.rs
 #. the phone's first start: a way to download
@@ -4601,7 +4669,7 @@
 #. text in the Options window
 #. checkbox: a click on MDM's icon in the notification area (system tray) shows a small panel over it with the downloads now running, their progress, Pause and Cancel; unticked, the click shows or hides the main window
 	Show downloads when the notification area icon is clicked	Show downloads when the notification area icon is clicked
-#. button in a dialog box
+#. button in a dialog box; text in a dialog box
 #. button: shows these downloads in MDM's list, selected
 	Show in list	Show in list
 #. text in extension.rs
@@ -4765,6 +4833,9 @@
 #. text in countries.rs
 #. a country's name (where a download's server is)
 	Slovenia	Slovenia
+#. text in phonedl.rs
+#. the phone's sort dialog: the smallest files at the top
+	Smallest first	Smallest first
 #. text in a dialog box
 #. button in the Download complete window: opens a menu of how long no Download complete window shows (30 minutes, 1 hour...)
 	Snooze	Snooze
@@ -4785,6 +4856,12 @@
 	some of its volumes are still downloading	some of its volumes are still downloading
 #. text in a dialog box
 	Some of the torrent's files are already in this folder:	Some of the torrent's files are already in this folder:
+#. text in phonedl.rs
+#. the phone's ⋮ menu: sort the list (opens the choices)
+	Sort	Sort
+#. text in phonedl.rs
+#. the phone's sort dialog's title
+	Sort by	Sort by
 #. text in the Download video window; text in videophone.rs
 #. label in Download video before the list of the languages a video's sound comes in (its original and the dubbed ones)
 	Sound	Sound
@@ -4926,7 +5003,8 @@
 #. text in the Options window
 #. column title: the account's state (premium, days left)
 	State	State
-#. text in the Link grabber window; group box title in the Options window; text in a download's progress window; text in the Scheduler window
+#. text in the Link grabber window; group box title in the Options window; text in phonedl.rs; text in a download's progress window; text in the Scheduler window
+#. the phone's sort dialog: grouped by status (downloading, paused, finished...)
 #. noun: label before the download's state
 #. column title: the download's state
 	Status	Status
@@ -5317,6 +5395,9 @@
 	the file name is too long: at most {limit} characters with the files saved while it downloads. Choose a shorter name ({path})	the file name is too long: at most {limit} characters with the files saved while it downloads. Choose a shorter name ({path})
 #. text in a dialog box
 	The file saved as	The file saved as
+#. text in a dialog box; text in phonedl.rs
+#. the phone's delete sheet: under "Remove from the list only"
+	The file stays in its folder	The file stays in its folder
 #. text in the download list (sizes, speeds, status)
 	The file types that are not listed in any other category	The file types that are not listed in any other category
 #. text in the Checksum window
@@ -5996,8 +6077,7 @@
 #. text in the Link grabber window
 #. Link grabber button (IDM's): untick every link
 	Uncheck all	Uncheck all
-#. text in phone.rs; text in phonekit.rs
-#. the phone's message's button that undoes what was just done
+#. text in phonedl.rs; text in phonekit.rs
 	Undo	Undo
 #. item in the Categories tree in the main window; text in remote.rs
 #. adjective: the downloads that are not complete yet
@@ -6771,10 +6851,18 @@
 #. the phone's Settings, under Connection: how many connections a download opens, "8 connections"
 #. {n} = a number (keep the braces as they are)
 	{n} connections per download	{n} connections per download
-#. text in phone.rs
+#. text in phonedl.rs
+#. the phone's message after downloads and their files were deleted, with Undo
+#. {n} = a number (keep the braces as they are)
+	{n} download and its file deleted	{n} download and its file deleted
+#. text in phonedl.rs
 #. the phone's message after Pause all, with Undo
 #. {n} = a number (keep the braces as they are)
 	{n} download paused	{n} download paused
+#. text in phonedl.rs
+#. the phone's message after downloads were removed from the list, with Undo
+#. {n} = a number (keep the braces as they are)
+	{n} download removed	{n} download removed
 #. text in zipphone.rs; text in zippreview.rs
 #. Zip preview, under the list: {n} files of the ZIP aren't listed because MDM can't take them out on their own: encrypted ones, ones packed in a way MDM can't unpack from the server, links, or names that would leave their folder; the whole archive still downloads
 #. {n} = a number (keep the braces as they are)
@@ -8301,7 +8389,7 @@ pane	Preview	Preview
 toolbar	Add Torrent	Add Torrent
 #. toolbar button in the main window
 toolbar	Add URL	Add URL
-#. toolbar button in the main window; toolbar button in phone.rs
+#. toolbar button in the main window
 #. verb: delete the selected downloads
 toolbar	Delete	Delete
 #. toolbar button in the main window
@@ -8312,7 +8400,7 @@ toolbar	Options	Options
 #. toolbar button in the main window
 #. toolbar toggle button: shows or hides the preview pane (the selected download's picture and details)
 toolbar	Preview	Preview
-#. toolbar button in the main window; toolbar button in phone.rs; toolbar button in phonetorrent.rs
+#. toolbar button in the main window; toolbar button in phonetorrent.rs
 #. verb: continue the selected downloads
 toolbar	Resume	Resume
 #. toolbar button in the main window
@@ -8320,7 +8408,7 @@ toolbar	Resume	Resume
 toolbar	Scheduler	Scheduler
 #. toolbar button in the main window; toolbar button in phone.rs
 toolbar	Start Queue	Start Queue
-#. toolbar button in the main window; toolbar button in phone.rs; toolbar button in phonetorrent.rs
+#. toolbar button in the main window; toolbar button in phonetorrent.rs
 #. verb: stop the selected downloads
 toolbar	Stop	Stop
 #. toolbar button in the main window
