@@ -7237,6 +7237,28 @@ impl App {
             VideoGoes::AskQueue => self.queue_later(vec![id], true),
             VideoGoes::MainQueue => self.queue_later(vec![id], false),
         }
+        // On a phone, a word that it went (Download video's page closes on it).
+        if phone::active(&self.ui_ctx) {
+            self.phone_empty_trash();
+            self.phone_snack_undo = phonedl::Undo::Resume;
+            let shown = crate::i18n::isolate(&name);
+            let text = if goes == VideoGoes::Start {
+                crate::i18n::fmt(crate::i18n::t("Downloading {name}"), &[("name", &shown)])
+            } else {
+                crate::i18n::fmt(
+                    // i18n: the phone's message after a video was added for later; {name} = its file name
+                    crate::i18n::t("{name} is waiting in the queue"),
+                    &[("name", &shown)],
+                )
+            };
+            // Opened from the browser, the app goes back to the page: the browser says it.
+            if crate::phonebrowser::FROM_BROWSER.load(std::sync::atomic::Ordering::Relaxed)
+                && let Ok(mut n) = crate::phonebrowser::NOTICE.lock()
+            {
+                *n = Some(text.clone());
+            }
+            self.phone_snack = Some(crate::phonekit::Snack::new(text, None, Vec::new()));
+        }
         self.dirty = true;
     }
 

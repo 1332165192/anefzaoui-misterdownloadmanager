@@ -57,7 +57,7 @@ impl TorrentDialog {
                     id.with("buttons"),
                     crate::i18n::t("Later"),
                     ready,
-                    crate::i18n::t("Download Now"),
+                    crate::i18n::t("Download now"),
                     kit::Style::Go,
                     ready,
                 )

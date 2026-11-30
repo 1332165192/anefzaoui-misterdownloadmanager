@@ -1343,7 +1343,13 @@ impl OnAndroid {
                 }
                 crate::phonekit::Keyboard::Text => InputType::TYPE_CLASS_TEXT,
             };
-            activity.set_ime_editor_info(input, TextInputAction::Done, ImeOptions::empty());
+            // Never Android's full-screen keyboard (extract mode, a phone on its side): the box
+            // and its sheet stay in sight above the keys. (The crate spells it IMG_.)
+            activity.set_ime_editor_info(
+                input,
+                TextInputAction::Done,
+                ImeOptions::IMG_FLAG_NO_EXTRACT_UI | ImeOptions::IME_FLAG_NO_FULLSCREEN,
+            );
             self.keyboard = Some(kind);
             // The keyboard starts again: it is told the box's text and cursor again.
             if let Some((_, text, sel)) = &self.field {

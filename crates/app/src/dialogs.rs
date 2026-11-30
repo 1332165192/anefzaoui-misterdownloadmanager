@@ -3147,8 +3147,10 @@ impl FileInfo {
                         Some(e.text().to_owned()),
                     ),
                 };
+                // A failed look-up in the rows' own plain words ("The file isn't on the server any
+                // more (404). Check the address."), not the engine's.
                 let line = match &failed {
-                    Some(why) => format!("{size} · {why}"),
+                    Some(why) => crate::app::phonesystem::plain_error(why),
                     None => format!("{} · {}", size, self.category.shown()),
                 };
                 let line_g = kit::layout(

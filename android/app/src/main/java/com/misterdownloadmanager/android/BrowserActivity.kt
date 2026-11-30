@@ -112,18 +112,6 @@ class BrowserActivity : AppCompatActivity(), TabScreen {
     private fun tr(s: String) = Browser.tr(s)
     private fun tr(s: String, vararg a: Pair<String, Any>) = Browser.tr(s, *a)
 
-    /** A size as the app's own pages say it (1024 to a KB, two decimals: "38.15 MB"), so one
-     *  file has one size on every sheet. */
-    private fun sizeText(b: Long): String {
-        val k = 1024.0
-        val (v, unit) = when {
-            b >= k * k * k -> b / (k * k * k) to "{n} GB"
-            b >= k * k -> b / (k * k) to "{n} MB"
-            else -> b / k to "{n} KB"
-        }
-        return tr(unit, "n" to String.format(java.util.Locale.getDefault(), "%.2f", v))
-    }
-
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         if (!Platform.ready()) {
@@ -201,6 +189,10 @@ class BrowserActivity : AppCompatActivity(), TabScreen {
     override fun onResume() {
         super.onResume()
         BrowserTabs.current?.web?.onResume()
+        // Back from Download video (opened here): what it added, with View.
+        if (::snack.isInitialized) {
+            BrowserNative.nativeNotice()?.let { snackbar(it, tr("View")) { toApp("downloads") } }
+        }
     }
 
     override fun onPause() {
@@ -1152,7 +1144,11 @@ class BrowserActivity : AppCompatActivity(), TabScreen {
         }
     }
 
-    /** A download the page started (or a link chosen): its name and size, then to MDM's engine. */
+    /**
+     * A download the page started (or a link or an image chosen): to MDM's own Add a link
+     * sheet (its name, size in the app's units, Save to, Start download / Download later), as
+     * a link added in the app is, with the page's cookies and agent; MDM comes to the front.
+     */
     override fun download(tab: BrowserTab, url: String, userAgent: String?, disposition: String?, mime: String?, length: Long) {
         val why = BrowserNative.nativeRefused(url) ?: BrowserNative.nativeRefused(tab.url)
         if (why != null) {
@@ -1160,27 +1156,18 @@ class BrowserActivity : AppCompatActivity(), TabScreen {
             return
         }
         val name = BrowserTab.fileName(url, disposition, mime)
-        sheet { s ->
-            s.addView(k.label(tr("Download file"), 22f).apply { setPaddingRelative(k.dp(24), 0, k.dp(24), k.dp(16)) })
-            s.addView(k.row(Glyph.Kind.DOWNLOAD, name, if (length > 0) sizeText(length) else tr("Size unknown"), null, null), k.matchWrap())
-            val buttons = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.END; setPaddingRelative(k.dp(24), k.dp(16), k.dp(24), 0) }
-            buttons.addView(pillButton(tr("Cancel"), k.grid, k.text) { (s.tag as? Dialog)?.dismiss() })
-            buttons.addView(pillButton(tr("Download"), k.go, k.onGo) {
-                (s.tag as? Dialog)?.dismiss()
-                val json = JSONObject()
-                    .put("url", url)
-                    .put("name", name)
-                    .put("mime", mime ?: JSONObject.NULL)
-                    .put("size", length)
-                    .put("page", tab.url)
-                    .put("cookies", tab.cookies(url) ?: JSONObject.NULL)
-                    .put("user_agent", userAgent ?: tab.userAgent())
-                    .put("private", tab.private)
-                val err = BrowserNative.nativeDownload(json.toString())
-                if (err != null) snackbar(err, null, null) else snackbar(tr("Downloading {name}", "name" to name), tr("View")) { toApp("downloads") }
-            }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { marginStart = k.dp(8) })
-            s.addView(buttons, k.matchWrap())
-        }
+        val json = JSONObject()
+            .put("url", url)
+            .put("name", name)
+            .put("mime", mime ?: JSONObject.NULL)
+            .put("size", length)
+            .put("page", tab.url)
+            .put("cookies", tab.cookies(url) ?: JSONObject.NULL)
+            .put("user_agent", userAgent ?: tab.userAgent())
+            .put("private", tab.private)
+            .put("ask", true)
+        val err = BrowserNative.nativeDownload(json.toString())
+        if (err != null) snackbar(err, null, null) else toMdm()
     }
 
     /**

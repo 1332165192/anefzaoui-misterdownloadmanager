@@ -1702,7 +1702,11 @@ fn field_rows(
         .text_color(t.on_surface)
         .frame(egui::Frame::NONE)
         .password(secret)
-        .hint_text(hint)
+        .hint_text(
+            egui::RichText::new(hint)
+                .font(Type::BodyLarge.font())
+                .color(t.on_surface_variant),
+        )
         // An address, a number or a password reads left to right in every language.
         .align(egui::Align2([
             if rtl() && keyboard == Keyboard::Text && !secret {

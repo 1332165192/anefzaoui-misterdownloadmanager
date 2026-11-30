@@ -100,7 +100,7 @@ impl VideoDialog {
                     // i18n: button: add it now, start downloading later
                     crate::i18n::t("Later"),
                     ready,
-                    crate::i18n::t("Download Now"),
+                    crate::i18n::t("Download now"),
                     kit::Style::Go,
                     ready,
                 )
@@ -343,11 +343,44 @@ impl VideoDialog {
                     crate::i18n::t("Downloading and verifying Node.js (40 to 60 MB)...")
                 }
             };
-            let _ = kit::row(
-                ui,
-                id.with("installing"),
-                &Row::new(msg).trailing(Trailing::Busy),
-            );
+            // How far it has come: "4.2 MB of 23.1 MB", and a bar, once the size is known.
+            let got = self
+                .install_progress
+                .got
+                .load(std::sync::atomic::Ordering::Relaxed);
+            let total = self
+                .install_progress
+                .total
+                .load(std::sync::atomic::Ordering::Relaxed);
+            let summary = (total > 0).then(|| {
+                crate::i18n::ltr(&crate::i18n::fmt(
+                    // i18n: the phone's Download video page while a helper downloads: how much of it came; {got} and {total} are sizes ("4.2 MB")
+                    crate::i18n::t("{got} of {total}"),
+                    &[
+                        ("got", &crate::dialogs::dialog_size(got)),
+                        ("total", &crate::dialogs::dialog_size(total)),
+                    ],
+                ))
+            });
+            let mut row = Row::new(msg).trailing(Trailing::Busy);
+            if let Some(s) = &summary {
+                row = row.summary(s);
+            }
+            let r = kit::row(ui, id.with("installing"), &row);
+            if let Some(f) = self.install_progress.fraction() {
+                let (bar, _) = ui.allocate_exact_size(
+                    egui::vec2(ui.available_width(), 12.0),
+                    egui::Sense::hover(),
+                );
+                let b = egui::Rect::from_min_size(
+                    egui::pos2(bar.min.x + kit::dp::MARGIN, bar.min.y + 4.0),
+                    egui::vec2(bar.width() - 2.0 * kit::dp::MARGIN, 4.0),
+                );
+                kit::progress(ui, b, f.clamp(0.0, 1.0), t.primary, t.container_high);
+            }
+            let _ = r;
+            ui.ctx()
+                .request_repaint_after(std::time::Duration::from_millis(250));
             return;
         }
         if let Some(e) = self.error.clone() {

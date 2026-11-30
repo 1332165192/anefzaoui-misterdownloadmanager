@@ -30,6 +30,17 @@ pub extern "system" fn Java_com_misterdownloadmanager_android_BrowserNative_nati
         .resolve::<jni::errors::ThrowRuntimeExAndDefault>()
 }
 
+/// `BrowserNative.nativeNotice()`: what the browser says as it comes to the front (Download
+/// video, opened from it, added the video), once; null when nothing.
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_com_misterdownloadmanager_android_BrowserNative_nativeNotice<'local>(
+    mut env: jni::EnvUnowned<'local>,
+    _this: JObject<'local>,
+) -> JString<'local> {
+    env.with_env(|env| java(env, mdm_app::phonebrowser::take_notice()))
+        .resolve::<jni::errors::ThrowRuntimeExAndDefault>()
+}
+
 /// `BrowserNative.nativeEngines()`: the search engines to choose from (JSON).
 #[unsafe(no_mangle)]
 pub extern "system" fn Java_com_misterdownloadmanager_android_BrowserNative_nativeEngines<
