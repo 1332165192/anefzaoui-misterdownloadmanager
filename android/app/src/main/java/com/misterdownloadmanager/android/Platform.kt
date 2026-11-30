@@ -349,7 +349,8 @@ object Opener {
         if (context !is Activity) intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         try {
             context.startActivity(intent)
-        } catch (e: ActivityNotFoundException) {
+        } catch (e: Exception) {
+            if (e !is ActivityNotFoundException && e !is SecurityException) throw e
             if (kind == "folder" && intent.action == Intent.ACTION_VIEW) {
                 val downloads = Intent(DownloadManager.ACTION_VIEW_DOWNLOADS)
                 if (context !is Activity) downloads.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
@@ -371,7 +372,6 @@ object Opener {
         )
         return Intent(Intent.ACTION_VIEW)
             .setDataAndType(uri, android.provider.DocumentsContract.Document.MIME_TYPE_DIR)
-            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
     }
 }
 
