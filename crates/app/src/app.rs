@@ -15958,7 +15958,14 @@ impl App {
                 Some((p.id, self.limit_of(it, running)?))
             })
             .collect();
+        // A phone: a download's page with its Properties open over it gives way to them.
+        let covered: Vec<u64> = if phone::active(ctx) {
+            self.properties.iter().map(|p| p.id).collect()
+        } else {
+            Vec::new()
+        };
         for p in &mut self.progress {
+            p.phone_covered = covered.contains(&p.id);
             p.limit = limits.get(&p.id).copied();
             p.keep_sharing = self.settings.torrent_keep_sharing;
             if p.host.is_none() {

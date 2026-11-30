@@ -332,6 +332,9 @@ pub struct Progress {
     /// The speed limit holding the download back (set by the app each frame, #1191): its
     /// Transfer rate names it.
     pub limit: Option<crate::model::Limit>,
+    /// A phone: its download's Properties is open over this page (it is drawn alone then:
+    /// a page drawn after it would come over it).
+    pub phone_covered: bool,
     /// Options on completion, used when "Show download complete dialog" is off.
     hang_up: bool,
     exit: bool,
@@ -402,6 +405,7 @@ impl Progress {
     /// `show_complete`: Options' "Show download complete dialog", this file's first state.
     pub fn new(id: u64, show_complete: bool) -> Self {
         Progress {
+            phone_covered: false,
             id,
             #[cfg(windows)]
             taskbar: crate::win32::TaskbarProgress::new(),
@@ -623,7 +627,10 @@ impl Progress {
         // The window, once its frame is applied (Windows: its caption parts go to its hit test).
         let action = if phone {
             // A phone: its own page of phonekit's parts ([`Progress::phone_page`]); Back goes
-            // back to the list (the download goes on).
+            // back to the list (the download goes on). Its Properties over it is drawn alone.
+            if self.phone_covered {
+                return Action::None;
+            }
             let _ = (&title_now, &drawn.segments);
             self.phone_page(ctx, key, &title_now, item, snap, frac, bar)
         } else {
