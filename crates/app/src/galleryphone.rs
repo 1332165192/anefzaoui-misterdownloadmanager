@@ -117,10 +117,16 @@ impl GalleryDialog {
         let can_install = mdm_tools::gallery::asset().is_some() && !mdm_tools::helpers_frozen();
         if self.install.is_some() {
             let msg = crate::i18n::t("Downloading and verifying gallery-dl...");
-            let _ = kit::row(ui, id.with("installing"), &Row::new(msg).trailing(Trailing::Busy));
+            let _ = kit::row(
+                ui,
+                id.with("installing"),
+                &Row::new(msg).trailing(Trailing::Busy),
+            );
         } else if tool.is_none() {
             let msg = if can_install {
-                crate::i18n::t("Galleries use gallery-dl (about 23 MB, checked against its signature).")
+                crate::i18n::t(
+                    "Galleries use gallery-dl (about 23 MB, checked against its signature).",
+                )
             } else if cfg!(target_os = "android") {
                 // i18n: the phone's Download a gallery: gallery-dl has no copy for Android that MDM can install
                 crate::i18n::t(
@@ -131,7 +137,14 @@ impl GalleryDialog {
                     "Galleries use gallery-dl: install it with your system's packages (Homebrew, pip), then choose it in Helpers.",
                 )
             };
-            kit::paragraph(ui, msg, Type::BodyMedium.font(), t.on_surface_variant, 8.0, 0.0);
+            kit::paragraph(
+                ui,
+                msg,
+                Type::BodyMedium.font(),
+                t.on_surface_variant,
+                8.0,
+                0.0,
+            );
             if can_install
                 && kit::wide_button(
                     ui,
@@ -158,7 +171,11 @@ impl GalleryDialog {
             }
         } else if self.check.is_some() {
             let msg = crate::i18n::t("Checking the address with gallery-dl...");
-            let _ = kit::row(ui, id.with("checking"), &Row::new(msg).trailing(Trailing::Busy));
+            let _ = kit::row(
+                ui,
+                id.with("checking"),
+                &Row::new(msg).trailing(Trailing::Busy),
+            );
         } else if let Some((_, ok)) = self.checked.as_ref().filter(|(p, _)| p == page) {
             let (msg, color) = if *ok {
                 (
@@ -220,7 +237,9 @@ impl GalleryDialog {
                 ),
                 None => String::new(),
             };
-            let row = Row::new(crate::i18n::t("Video tools")).summary(&line).icon(Ico::Info);
+            let row = Row::new(crate::i18n::t("Video tools"))
+                .summary(&line)
+                .icon(Ico::Info);
             let _ = kit::row(ui, id.with("tools-info"), &row);
         } else {
             let version = tool

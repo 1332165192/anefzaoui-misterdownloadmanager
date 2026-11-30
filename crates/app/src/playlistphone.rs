@@ -63,7 +63,14 @@ impl PlaylistView {
                     &crate::i18n::integer(mdm_tools::playlist::MAX_ENTRIES as u64),
                 )],
             );
-            kit::paragraph(ui, &text, Type::BodyMedium.font(), t.on_surface_variant, 0.0, 8.0);
+            kit::paragraph(
+                ui,
+                &text,
+                Type::BodyMedium.font(),
+                t.on_surface_variant,
+                0.0,
+                8.0,
+            );
         }
         // Select all or none, and Stop listing / Load more / List the rest.
         let chosen = crate::i18n::fmt(
@@ -110,8 +117,15 @@ impl PlaylistView {
             } else {
                 crate::i18n::t("List the rest")
             };
-            if kit::wide_button(ui, id.with("more"), label, kit::Style::Outlined, true, false)
-                .clicked()
+            if kit::wide_button(
+                ui,
+                id.with("more"),
+                label,
+                kit::Style::Outlined,
+                true,
+                false,
+            )
+            .clicked()
             {
                 let next = self.entries.last().map_or(1, |e| e.index + 1);
                 self.list_from(next);

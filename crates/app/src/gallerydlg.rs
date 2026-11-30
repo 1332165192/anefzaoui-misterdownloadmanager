@@ -97,19 +97,21 @@ impl GalleryDialog {
         }
         let out = if crate::app::phone::active(ctx) {
             self.phone_page(ctx, rt)
-        } else { window(
-            ctx,
-            "gallery-page",
-            // i18n: window title: download an image gallery's files (gallery-dl)
-            "Download a gallery",
-            [
-                500.0,
-                214.0 + crate::app::phone::phone_buttons_extra(ctx, 3),
-            ],
-            false,
-            winui::BG(),
-            |ui, o| self.body(ui, o, rt),
-        ) };
+        } else {
+            window(
+                ctx,
+                "gallery-page",
+                // i18n: window title: download an image gallery's files (gallery-dl)
+                "Download a gallery",
+                [
+                    500.0,
+                    214.0 + crate::app::phone::phone_buttons_extra(ctx, 3),
+                ],
+                false,
+                winui::BG(),
+                |ui, o| self.body(ui, o, rt),
+            )
+        };
         if let Some(h) = &mut self.helpers
             && !matches!(h.show(ctx, rt), Outcome::Open)
         {

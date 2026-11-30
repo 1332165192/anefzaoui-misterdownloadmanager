@@ -79,7 +79,14 @@ impl Grabber {
             crate::i18n::t("Source: {source}"),
             &[("source", &self.source)],
         );
-        kit::paragraph(ui, &line, Type::BodyMedium.font(), t.on_surface_variant, 12.0, 4.0);
+        kit::paragraph(
+            ui,
+            &line,
+            Type::BodyMedium.font(),
+            t.on_surface_variant,
+            12.0,
+            4.0,
+        );
         let row = kit::Row::new(crate::i18n::t("Hide web pages"))
             .trailing(Trailing::Switch(self.hide_pages));
         if kit::row(ui, id.with("hide-pages"), &row).clicked() {

@@ -96,6 +96,10 @@ impl TorrentFiles {
     }
 
     pub fn show(&mut self, ctx: &egui::Context) -> Outcome<Option<(Vec<usize>, bool, u64)>> {
+        // A phone: a page of rows, a switch each (phone.rs).
+        if crate::app::phone::active(ctx) {
+            return self.phone_show(ctx);
+        }
         let mut changed = None;
         let outcome = dialogs::window(
             ctx,
@@ -290,6 +294,105 @@ impl TorrentFiles {
             Outcome::Closed => Outcome::Closed,
             Outcome::Done(()) => Outcome::Done(None),
         }
+    }
+}
+
+impl TorrentFiles {
+    /// The phone's Torrent files: a page with the torrent's name and size, Open folder (and Open
+    /// for a finished one-file torrent), Select all, then a row per file (its path wrapped whole,
+    /// its size and how far it is, or Skipped) whose switch says whether it is downloaded; a
+    /// change applies at once (one file always stays). Back closes it.
+    fn phone_show(&mut self, ctx: &egui::Context) -> Outcome<Option<(Vec<usize>, bool, u64)>> {
+        use crate::app::phone::Ico;
+        use crate::phonekit::{self as kit, Row, Trailing};
+        let key = format!("torrent-files-{}", self.id);
+        crate::crash::window(&key);
+        let rid = |s: String| egui::Id::unique(("phone-torrent-files", self.id, s));
+        let before: Vec<bool> = self.rows.iter().map(|r| r.2).collect();
+        let (mut toggled, back) = kit::page_plain(
+            ctx,
+            egui::Id::unique(("phone-torrent-files-page", self.id)),
+            crate::i18n::t("Torrent files"),
+            false,
+            |ui| {
+                let mut toggled: Option<Option<usize>> = None;
+                kit::info_row(ui, crate::i18n::t("Torrent files"), &self.heading, None);
+                if self.complete && self.rows.len() == 1 {
+                    let r = Row::new(crate::i18n::t("Open")).icon(Ico::File);
+                    if kit::row(ui, rid("open".into()), &r).clicked()
+                        && let Some((_, f, _, _)) = self.rows.first()
+                    {
+                        dialogs::open_file(&self.base.join(&f.path));
+                    }
+                }
+                let r = Row::new(crate::i18n::t("Open folder")).icon(Ico::Folder);
+                if kit::row(ui, rid("folder".into()), &r).clicked() {
+                    dialogs::show_in_folder(&self.base);
+                }
+                kit::divider(ui, 0.0);
+                let all = self.rows.iter().all(|r| r.2);
+                let r = Row::new(crate::i18n::t("Select all")).trailing(Trailing::Switch(all));
+                if kit::row(ui, rid("all".into()), &r).clicked() {
+                    toggled = Some(None);
+                }
+                for (k, (_, f, on, done)) in self.rows.iter().enumerate() {
+                    let state = if !on {
+                        crate::i18n::t("Skipped").to_owned()
+                    } else {
+                        crate::i18n::percent(
+                            if f.size == 0 {
+                                1.0
+                            } else {
+                                *done as f64 / f.size as f64
+                            },
+                            1,
+                        )
+                    };
+                    let name = crate::i18n::isolate(&f.path.display().to_string());
+                    let summary = format!(
+                        "{} · {}",
+                        crate::i18n::ltr(&crate::model::size(f.size)),
+                        state
+                    );
+                    let r = Row::new(&name)
+                        .summary(&summary)
+                        .icon(Ico::File)
+                        .trailing(Trailing::Switch(*on));
+                    if kit::row(ui, rid(format!("file-{k}")), &r).clicked() {
+                        toggled = Some(Some(k));
+                    }
+                }
+                toggled
+            },
+        );
+        match toggled.take() {
+            Some(None) => {
+                kit::haptic();
+                let all = !self.rows.iter().all(|r| r.2);
+                for row in &mut self.rows {
+                    row.2 = all;
+                }
+                if !all && let Some(last) = self.rows.last_mut() {
+                    last.2 = true;
+                }
+            }
+            Some(Some(k)) => {
+                kit::haptic();
+                self.rows[k].2 = !self.rows[k].2;
+                if !self.rows.iter().any(|row| row.2) {
+                    self.rows[k].2 = true;
+                }
+            }
+            None => {}
+        }
+        if self.rows.iter().map(|r| r.2).ne(before) {
+            let chosen = self.rows.iter().filter(|r| r.2);
+            let files = chosen.clone().map(|r| r.0).collect::<Vec<_>>();
+            let all = files.len() == self.rows.len();
+            let size = chosen.map(|r| r.1.size).sum();
+            self.pending = Some((files, all, size));
+        }
+        if back { Outcome::Closed } else { Outcome::Open }
     }
 }
 

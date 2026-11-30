@@ -69,7 +69,14 @@ impl ZipPreview {
                 kit::paragraph(ui, why, Type::BodyMedium.font(), t.error, 12.0, 4.0);
             }
             Some(Ok(rows)) => {
-                kit::paragraph(ui, &rows.heading, Type::BodyMedium.font(), t.on_surface_variant, 12.0, 4.0);
+                kit::paragraph(
+                    ui,
+                    &rows.heading,
+                    Type::BodyMedium.font(),
+                    t.on_surface_variant,
+                    12.0,
+                    4.0,
+                );
                 let (n, size) = rows
                     .ticks
                     .iter()
@@ -145,7 +152,14 @@ impl ZipPreview {
                             &crate::i18n::integer((rows.refused + rows.left_out) as u64),
                         )],
                     );
-                    kit::paragraph(ui, &note, Type::BodyMedium.font(), t.on_surface_variant, 8.0, 0.0);
+                    kit::paragraph(
+                        ui,
+                        &note,
+                        Type::BodyMedium.font(),
+                        t.on_surface_variant,
+                        8.0,
+                        0.0,
+                    );
                 }
             }
         }

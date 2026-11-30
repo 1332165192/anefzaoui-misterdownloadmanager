@@ -45,7 +45,13 @@ fn shown_folder(path: &str) -> String {
         .strip_prefix("/storage/emulated/0/")
         .or_else(|| p.strip_prefix("/sdcard/"))
         .unwrap_or(p);
-    crate::i18n::ltr(&rest.split('/').filter(|s| !s.is_empty()).collect::<Vec<_>>().join(" › "))
+    crate::i18n::ltr(
+        &rest
+            .split('/')
+            .filter(|s| !s.is_empty())
+            .collect::<Vec<_>>()
+            .join(" › "),
+    )
 }
 
 impl VideoDialog {
@@ -61,8 +67,8 @@ impl VideoDialog {
         }
         let (dir, ytdlp, ffmpeg) = self.tools.get_or_insert_with(tools).clone();
         let busy = self.lookup.is_some() || self.install.is_some();
-        let page_ok = url::Url::parse(self.page.trim())
-            .is_ok_and(|u| matches!(u.scheme(), "http" | "https"));
+        let page_ok =
+            url::Url::parse(self.page.trim()).is_ok_and(|u| matches!(u.scheme(), "http" | "https"));
         let can_look = page_ok && !busy && ytdlp.is_some();
         // Opened for a page: looked up as soon as yt-dlp is there.
         if can_look
@@ -300,7 +306,14 @@ impl VideoDialog {
             }
         }
         if let Some(why) = why {
-            kit::paragraph(ui, why, Type::BodyMedium.font(), t.on_surface_variant, 12.0, 0.0);
+            kit::paragraph(
+                ui,
+                why,
+                Type::BodyMedium.font(),
+                t.on_surface_variant,
+                12.0,
+                0.0,
+            );
         }
     }
 
@@ -341,7 +354,14 @@ impl VideoDialog {
             return;
         }
         if self.runtime_note() {
-            kit::paragraph(ui, js_runtime_note(), Type::BodyMedium.font(), t.error, 8.0, 0.0);
+            kit::paragraph(
+                ui,
+                js_runtime_note(),
+                Type::BodyMedium.font(),
+                t.error,
+                8.0,
+                0.0,
+            );
             if kit::wide_button(
                 ui,
                 id.with("runtime-help"),
@@ -369,7 +389,14 @@ impl VideoDialog {
             && (self.video.is_none() || merge_note || tool == Tool::JsRuntime)
             && self.lookup.is_none()
         {
-            kit::paragraph(ui, msg, Type::BodyMedium.font(), t.on_surface_variant, 8.0, 0.0);
+            kit::paragraph(
+                ui,
+                msg,
+                Type::BodyMedium.font(),
+                t.on_surface_variant,
+                8.0,
+                0.0,
+            );
             if !label.is_empty()
                 && kit::wide_button(
                     ui,
@@ -409,7 +436,10 @@ impl VideoDialog {
         let name_g = kit::layout(ui, &name, Type::TitleMedium.font(), t.on_surface, text_w, 3);
         let site = url::Url::parse(self.looked_up.trim())
             .ok()
-            .and_then(|u| u.host_str().map(|h| h.trim_start_matches("www.").to_owned()))
+            .and_then(|u| {
+                u.host_str()
+                    .map(|h| h.trim_start_matches("www.").to_owned())
+            })
             .unwrap_or_default();
         let line_g = kit::layout(
             ui,
@@ -609,7 +639,9 @@ impl VideoDialog {
         } else if !ffmpeg {
             Some(crate::i18n::t("This needs ffmpeg"))
         } else if length.is_none() {
-            Some(crate::i18n::t("The site doesn't say how long this video is"))
+            Some(crate::i18n::t(
+                "The site doesn't say how long this video is",
+            ))
         } else {
             None
         };
@@ -644,7 +676,7 @@ impl VideoDialog {
                 && let Some(l) = length
             {
                 self.part_from = kit::time_text(0);
-                self.part_to = kit::time_text(l as u32);
+                self.part_to = kit::time_text(l);
             }
             self.name_for_part();
         }
@@ -652,8 +684,8 @@ impl VideoDialog {
             return;
         }
         let total = length.unwrap_or(0) as u32;
-        let from = mdm_tools::part::parse_time(&self.part_from).map(|s| s as u32);
-        let to = mdm_tools::part::parse_time(&self.part_to).map(|s| s as u32);
+        let from = mdm_tools::part::parse_time(&self.part_from);
+        let to = mdm_tools::part::parse_time(&self.part_to);
         // i18n: the phone's Download video page, Only a part: where the part starts
         let from_t = crate::i18n::t("From");
         // i18n: the phone's Download video page, Only a part: where the part ends
@@ -707,7 +739,9 @@ impl VideoDialog {
         let why = if !ffmpeg {
             Some(crate::i18n::t("This needs ffmpeg"))
         } else if converts {
-            Some(crate::i18n::t("MP3, Opus and FLAC files are saved without chapters"))
+            Some(crate::i18n::t(
+                "MP3, Opus and FLAC files are saved without chapters",
+            ))
         } else if part {
             Some(crate::i18n::t(
                 "A part is saved without the video's chapters and subtitles",
@@ -938,7 +972,14 @@ impl VideoDialog {
                     ),
                     &[("site", &crate::i18n::ltr(&site))],
                 );
-                kit::paragraph(ui, &words, Type::BodyMedium.font(), t.on_surface_variant, 8.0, 0.0);
+                kit::paragraph(
+                    ui,
+                    &words,
+                    Type::BodyMedium.font(),
+                    t.on_surface_variant,
+                    8.0,
+                    0.0,
+                );
                 if kit::wide_button(
                     ui,
                     id.with("signed-in"),
@@ -1008,7 +1049,9 @@ impl VideoDialog {
     /// the page came with cookies of its own or from a private tab.
     pub(super) fn use_sign_in(&mut self) {
         let mut c = self.context();
-        if c.private || !c.cookie_jar.is_empty() || c.cookies.as_deref().is_some_and(|s| !s.is_empty())
+        if c.private
+            || !c.cookie_jar.is_empty()
+            || c.cookies.as_deref().is_some_and(|s| !s.is_empty())
         {
             return;
         }

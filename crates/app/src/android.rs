@@ -1832,7 +1832,10 @@ mod tests {
         assert_eq!(chars_at_utf16("é😀x", 3), 2);
         assert_eq!(chars_at_utf16("abc", 9), 3);
         // What the keyboard deleted from the end of the box's own text: one Backspace each.
-        assert_eq!(typed_change("https://a.b/c", "https://a.b/"), (1, String::new()));
+        assert_eq!(
+            typed_change("https://a.b/c", "https://a.b/"),
+            (1, String::new())
+        );
         assert_eq!(typed_change("https://a.b/c", ""), (13, String::new()));
     }
 }
