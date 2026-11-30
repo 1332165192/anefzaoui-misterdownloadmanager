@@ -2,6 +2,10 @@
 # context	source	translation; a catalog for another language has the same rows.
 # A '#.' line is the translator note for the row under it.
 @id	language.name	English
+#. count in batchphone.rs
+#. the phone's Batch download: its button that adds the files the pattern makes; {n} how many
+#. {n} = a number (keep the braces as they are)
+@plural	Add {n} file|Add {n} files	Add {n} file|Add {n} files
 #. count in a dialog box
 #. never shown for a single file
 #. {n} = a number (keep the braces as they are)
@@ -115,7 +119,7 @@
 #. the phone's summary card: how many downloads failed
 #. {n} = a number (keep the braces as they are)
 @plural	{n} failed|{n} failed	{n} failed|{n} failed
-#. count in the main window; count in the Batch download window; count in a dialog box; count in the Link grabber window; count in the Add torrent window; count in torrentfiles.rs; count in zippreview.rs
+#. count in the main window; count in the Batch download window; count in batchphone.rs; count in a dialog box; count in the Link grabber window; count in the Add torrent window; count in torrentfiles.rs; count in torrentphone.rs; count in zipphone.rs; count in zippreview.rs
 #. how many files the pattern gives in all
 #. Link grabber: a package's row: {n} is its number of links
 #. {n} = a number (keep the braces as they are)
@@ -308,7 +312,7 @@
 #. text in the settings
 #. Options → DNS: the NextDNS configuration ID typed isn't one
 	A NextDNS configuration ID is six letters and digits (0-9, a-f).	A NextDNS configuration ID is six letters and digits (0-9, a-f).
-#. text in the Download video window
+#. text in the Download video window; text in videophone.rs
 #. why "Embed chapters" (and the subtitles) are greyed in Download video: only a part of the video is downloaded, and its chapters and subtitles would be the whole video's
 	A part is saved without the video's chapters and subtitles	A part is saved without the video's chapters and subtitles
 #. text in the Download video window
@@ -343,6 +347,9 @@
 #. message or event log entry in the main window
 #. tooltip on the disabled Rename box for a single-file torrent
 	A single-file torrent keeps its name	A single-file torrent keeps its name
+#. text in videophone.rs
+#. the phone's Download video page: why Subtitles can't be chosen: the quality chosen is the sound alone
+	A sound alone has no subtitles	A sound alone has no subtitles
 #. text in the download list (sizes, speeds, status)
 #. why a torrent that isn't finished can't be moved or renamed: the torrent engine writes its pieces into the files where they are
 	A torrent can be moved once it's finished: until then the torrent engine writes its pieces where they are	A torrent can be moved once it's finished: until then the torrent engine writes its pieces where they are
@@ -361,7 +368,7 @@
 #. text in archtest.rs
 #. why a split archive (in several files, its volumes) isn't tested yet, in "{name} isn't complete ({why})": one of its files isn't downloaded yet
 	a volume of it isn't there yet	a volume of it isn't there yet
-#. text in the Download video window
+#. text in the Download video window; text in videophone.rs
 #. why the thumbnail-as-cover checkbox is greyed in Download video: the choice is the site's sound in a WebM file, which can't hold a picture
 	A WebM file can't hold a cover: choose M4A, MP3, Opus or FLAC	A WebM file can't hold a cover: choose M4A, MP3, Opus or FLAC
 #. text in phonesettings.rs
@@ -372,7 +379,7 @@
 #. text in whereis.rs
 #. a download's server's round trip: {ms} a number of milliseconds, {reach} near, medium or far
 	about {ms} ms ({reach})	about {ms} ms ({reach})
-#. text in the Download video window
+#. text in the Download video window; text in videophone.rs
 #. in Download video beside the part's From and To: the part's size, estimated from the whole video's; {size} is "12.3 MB"
 #. a file size that is only an estimate, as a screen reader says it in the Download video window's list of qualities; {size} is "532 MB"
 #. {size} = a file size such as "4.2 MB" (keep the braces as they are)
@@ -399,7 +406,8 @@
 #. text in phonebrowser.rs
 #. the phone's browser: the shield's sheet and the settings while no block list has ever loaded (no blocking yet)
 	Ad blocking starts once its lists have downloaded.	Ad blocking starts once its lists have downloaded.
-#. text in phoneoptions.rs; text in remote.rs
+#. text in batchphone.rs; text in phoneoptions.rs; text in remote.rs
+#. the phone's Batch download: its button while the pattern makes no file
 #. verb: a form's button that adds what it was filled with
 #. remote control page (on a phone): button: add the download
 	Add	Add
@@ -409,6 +417,9 @@
 	Add a link	Add a link
 #. text in phoneoptions.rs
 	Add a login	Add a login
+#. text in batchphone.rs
+#. the phone's Batch download: what it does, over its address
+	Add a numbered series of files at once (img001.jpg, img002.jpg… img100.jpg): put an asterisk (*) where the number goes.	Add a numbered series of files at once (img001.jpg, img002.jpg… img100.jpg): put an asterisk (*) where the number goes.
 #. text in phoneoptions.rs
 	Add a password	Add a password
 #. text in phoneoptions.rs
@@ -439,7 +450,7 @@
 #. text in phone.rs
 #. the phone's main button: add a download by its address (opens Add a link)
 	Add link	Add link
-#. text in playlistdlg.rs
+#. text in playlistdlg.rs; text in videophone.rs
 #. title of the question asked before a playlist adds many downloads
 	Add many downloads	Add many downloads
 #. window title in extension.rs
@@ -470,23 +481,26 @@
 #. text in the Add torrent window
 #. Torrent settings: add the trackers of a public tracker list (its address in the box below) to torrents that aren't private, so they find more peers
 	Add the trackers of this public list to public torrents:	Add the trackers of this public list to public torrents:
+#. text in videophone.rs
+#. button of the question before a playlist adds many downloads: add them
+	Add them	Add them
 #. text in rssdlg.rs
 #. RSS feeds window, Download rules: add the torrents to the list without starting them
 	Add them without starting them	Add them without starting them
 #. text in phonebrowser.rs
 #. the phone's browser's menu: hand the page's address to MDM's Add link
 	Add to MDM	Add to MDM
-#. message or event log entry in the main window; text in the Link grabber window
+#. message or event log entry in the main window; text in the Link grabber window; text in grabberphone.rs
 #. Link grabber button: add the ticked links to the download queue without starting them (IDM's OK)
 	Add to queue	Add to queue
 #. text in a dialog box
 	Add to queue:	Add to queue:
-#. message or event log entry in the main window; window title in the Add torrent window
+#. message or event log entry in the main window; window title in the Add torrent window; text in torrentphone.rs
 	Add torrent	Add torrent
 #. text in the Add torrent window
 #. Add trackers window title
 	Add trackers	Add trackers
-#. text in playlistdlg.rs
+#. text in playlistdlg.rs; text in playlistphone.rs
 #. asked before a playlist adds many downloads at once; {n} is how many
 #. {n} = a number (keep the braces as they are)
 	Add {n} downloads to the list? Each video gets its own row.	Add {n} downloads to the list? Each video gets its own row.
@@ -509,7 +523,7 @@
 #. text in preview.rs
 #. label in the preview pane: when the download was added to the list
 	Added:	Added:
-#. text in the Batch download window; text in a dialog box; label in the Options window; text in the Options window; text in phoneoptions.rs; text in a download's progress window
+#. text in the Batch download window; text in batchphone.rs; text in a dialog box; label in the Options window; text in the Options window; text in phoneoptions.rs; text in a download's progress window
 #. noun: the web address (URL)
 #. column title: a paired device's network address
 #. column title: the web address (URL)
@@ -561,6 +575,12 @@
 	All Downloads	All Downloads
 #. message or event log entry in the main window; text in standard windows
 	All files	All files
+#. text in galleryphone.rs
+#. the phone's Download a gallery: no limit on how many files
+	All of them	All of them
+#. text in grabberphone.rs
+#. the phone's Link grabber: a package's row that ticks all its links
+	All of this package	All of this package
 #. text in helpers.rs
 	All set: on a page with a video, use Tasks → Download video from a page.	All set: on a page with a video, use Tasks → Download video from a page.
 #. text in the Download video window
@@ -652,6 +672,10 @@
 #. message or event log entry in the main window; text in the Add torrent window
 #. said when a torrent would write a file another download in the list already uses; {file} is its path
 	Another download already claims {file}. Choose a different destination.	Another download already claims {file}. Choose a different destination.
+#. text in batchphone.rs; text in videophone.rs
+#. the phone's Download video page, Save to: another folder, chosen in Android's folder picker
+#. the trailing ... means it is still going on: keep it
+	Another folder...	Another folder...
 #. text in unix.rs
 #. the Scheduler, under "Wake the computer to run this queue" (Linux): the computer's one wake alarm is already set by something else
 	Another program has set the computer's wake alarm	Another program has set the computer's wake alarm
@@ -678,7 +702,7 @@
 	Any (the system chooses)	Any (the system chooses)
 #. text in the Scheduler window
 	April	April
-#. window title in extracting archives (a download's log, the Archive password window); text in extracting archives (a download's log, the Archive password window); text in the Link grabber window
+#. window title in extracting archives (a download's log, the Archive password window); text in extracting archives (a download's log, the Archive password window); text in the Link grabber window; text in grabberphone.rs
 #. what a screen reader calls the Archive password window's box
 #. what a screen reader calls Link grabber's password box
 	Archive password	Archive password
@@ -793,7 +817,7 @@
 #. text in countries.rs
 #. a country's name (where a download's server is)
 	Barbados	Barbados
-#. window title in the Batch download window
+#. window title in the Batch download window; text in batchphone.rs
 	Batch download	Batch download
 #. text in countries.rs
 #. a country's name (where a download's server is)
@@ -913,7 +937,7 @@
 #. text in countries.rs
 #. a country's name (where a download's server is)
 	Canada	Canada
-#. button in the Batch download window; button in categories.rs; text in the Checksum window; button in a dialog box; text in a dialog box; button in extracting archives (a download's log, the Archive password window); button in the Find window; button in gallerydlg.rs; text in the Link grabber window; text in the Help menu's windows (About, updates, shortcuts, Tell a friend); button in langpick.rs; button in the Options window; text in phonebrowser.rs; text in phonekit.rs; button in a download's progress window; text in a download's progress window; text in remote.rs; button in the Scheduler window; button in softgl.rs; button in the Add torrent window; button in traypanel.rs; text in the Download video window; text in zippreview.rs
+#. button in the Batch download window; text in batchphone.rs; button in categories.rs; text in the Checksum window; button in a dialog box; text in a dialog box; button in extracting archives (a download's log, the Archive password window); button in the Find window; button in gallerydlg.rs; text in the Link grabber window; text in the Help menu's windows (About, updates, shortcuts, Tell a friend); button in langpick.rs; button in the Options window; text in phonebrowser.rs; text in phonekit.rs; button in a download's progress window; text in a download's progress window; text in remote.rs; button in the Scheduler window; button in softgl.rs; button in the Add torrent window; button in traypanel.rs; text in the Download video window; text in zipphone.rs; text in zippreview.rs
 #. button: stop downloading the update
 #. the phone's browser: a button, cancel
 	Cancel	Cancel
@@ -983,7 +1007,7 @@
 #. text in rssdlg.rs
 #. RSS feeds window, at the bottom: "Check feeds every [30] minutes"
 	Check feeds every	Check feeds every
-#. window title in the Help menu's windows (About, updates, shortcuts, Tell a friend); text in helpers.rs; text in phoneoptions.rs
+#. window title in the Help menu's windows (About, updates, shortcuts, Tell a friend); text in helpers.rs; text in helpersphone.rs; text in phoneoptions.rs
 #. Helpers: button: look for newer versions of MDM's own helpers now, and install them
 	Check for updates	Check for updates
 #. checkbox in the Help menu's windows (About, updates, shortcuts, Tell a friend)
@@ -1018,7 +1042,7 @@
 #. Helpers: MDM is asking whether a newer version of a helper exists
 #. the trailing ... means it is still going on: keep it
 	Checking for updates...	Checking for updates...
-#. text in gallerydlg.rs
+#. text in gallerydlg.rs; text in galleryphone.rs
 #. in Download a gallery, while gallery-dl checks the address (offline)
 #. the trailing ... means it is still going on: keep it
 	Checking the address with gallery-dl...	Checking the address with gallery-dl...
@@ -1296,7 +1320,7 @@
 #. in a download's log: {name} is the archive's file name, {why} the reason it wasn't tested (as after "Couldn't extract {name}: ")
 #. {name} = a file name (keep the braces as they are)
 	Couldn't test {name}: {why}	Couldn't test {name}: {why}
-#. checkbox in the Add torrent window
+#. checkbox in the Add torrent window; text in torrentphone.rs
 #. Add torrent: keep a multi-file torrent inside its own outer folder; untick to use Save to directly
 	Create a folder for this torrent	Create a folder for this torrent
 #. window title in a dialog box
@@ -1318,6 +1342,9 @@
 	Customize MDM Download panels in browsers	Customize MDM Download panels in browsers
 #. text in the Options window
 	Customize MDM menu items in context menu of browsers	Customize MDM menu items in context menu of browsers
+#. text in videophone.rs
+#. the phone's Download video page, Only a part: how the part is cut (quick or exact)
+	Cut	Cut
 #. text in countries.rs
 #. a country's name (where a download's server is)
 	Cyprus	Cyprus
@@ -1370,7 +1397,7 @@
 #. button: deletes the category
 #. verb: delete the item
 	Delete	Delete
-#. checkbox in the Link grabber window
+#. checkbox in the Link grabber window; text in grabberphone.rs
 #. Link grabber check box: after extracting, the archives go to the Recycle Bin
 	Delete archives after extracting	Delete archives after extracting
 #. text in a dialog box; window title in a dialog box
@@ -1478,7 +1505,7 @@
 #. message or event log entry in the main window
 #. {name} = a file name (keep the braces as they are)
 	Download "{name}" again from the start? A finished file is replaced when the new download completes.	Download "{name}" again from the start? A finished file is replaced when the new download completes.
-#. window title in gallerydlg.rs
+#. window title in gallerydlg.rs; text in galleryphone.rs
 #. window title: download an image gallery's files (gallery-dl)
 	Download a gallery	Download a gallery
 #. text in phoneoptions.rs
@@ -1502,7 +1529,7 @@
 #. text in phonebrowser.rs
 #. the phone's browser: an image's long-press sheet: download it with MDM
 	Download image	Download image
-#. text in the Add torrent window
+#. text in the Add torrent window; text in torrentphone.rs
 #. Add torrent, a checkbox: download the files from their start, to watch a video while it downloads
 	Download in order	Download in order
 #. text in the Link grabber window
@@ -1523,7 +1550,7 @@
 #. {mb} and {hours} are input boxes, drawn where they stand in the translation; keep the one line break: the second line sits under the first box
 #. {mb} = a number of megabytes; {hours} = a number of hours (keep the braces as they are)
 	Download no more than {mb} MBytes\nevery {hours} hours	Download no more than {mb} MBytes\nevery {hours} hours
-#. button in gallerydlg.rs; button in the Add torrent window; text in the Download video window
+#. button in gallerydlg.rs; text in galleryphone.rs; button in the Add torrent window; text in torrentphone.rs; text in the Download video window; text in videophone.rs
 	Download Now	Download Now
 #. window title in the Options window
 #. window title: the download button the extension shows over videos
@@ -1545,7 +1572,7 @@
 #. text in a dialog box
 #. Download File Info: a check box, ticked when the download goes through the user's debrid account; {service} the service and the account, "Real-Debrid (labuser)". Unticked: downloaded directly
 	Download through {service}	Download through {service}
-#. window title in the Download video window
+#. window title in the Download video window; text in videophone.rs
 	Download video from a page	Download video from a page
 #. text in helpers.rs
 #. the headline of the first start's helpers window
@@ -1579,16 +1606,16 @@
 	Downloading	Downloading
 #. message or event log entry in the main window
 	Downloading again from the start	Downloading again from the start
-#. text in the Download video window
+#. text in the Download video window; text in videophone.rs
 #. the trailing ... means it is still going on: keep it
 	Downloading and verifying ffmpeg (about 80 MB)...	Downloading and verifying ffmpeg (about 80 MB)...
-#. text in gallerydlg.rs
+#. text in gallerydlg.rs; text in galleryphone.rs
 #. the trailing ... means it is still going on: keep it
 	Downloading and verifying gallery-dl...	Downloading and verifying gallery-dl...
-#. text in the Download video window
+#. text in the Download video window; text in videophone.rs
 #. the trailing ... means it is still going on: keep it
 	Downloading and verifying Node.js (40 to 60 MB)...	Downloading and verifying Node.js (40 to 60 MB)...
-#. text in the Download video window
+#. text in the Download video window; text in videophone.rs
 #. the trailing ... means it is still going on: keep it
 	Downloading and verifying yt-dlp...	Downloading and verifying yt-dlp...
 #. text in helpers.rs
@@ -1672,7 +1699,7 @@
 #. text in the Options window
 #. Options → Network adapter: what "Any" means
 	Each connection takes the system's route.	Each connection takes the system's route.
-#. text in the Batch download window; text in the Link grabber window
+#. text in the Batch download window; text in batchphone.rs; text in the Link grabber window; text in grabberphone.rs
 #. Link grabber, in the empty "Save to" box: each file goes to its category's folder (Options → Save to)
 	Each file's category folder	Each file's category folder
 #. text in the Options window
@@ -1706,7 +1733,7 @@
 	El Salvador	El Salvador
 #. button in the Help menu's windows (About, updates, shortcuts, Tell a friend)
 	Email	Email
-#. text in phonesettings.rs; checkbox in the Download video window; text in the Download video window
+#. text in phonesettings.rs; checkbox in the Download video window; text in the Download video window; text in videophone.rs
 #. checkbox in Download video: the chapters a video's page lists (YouTube's, for one) go into the video file, where players show them and skip between them
 	Embed chapters	Embed chapters
 #. text in gallerydlg.rs
@@ -1772,7 +1799,7 @@
 	Every local network address	Every local network address
 #. what a keyboard shortcut does in the Help menu's windows (About, updates, shortcuts, Tell a friend)
 	Everything at its normal size (100%)	Everything at its normal size (100%)
-#. text in the Download video window
+#. text in the Download video window; text in videophone.rs
 #. choice in Download video's Part: the part is encoded again so it starts and ends exactly at From and To (slower)
 	Exact cut, encoded again	Exact cut, encoded again
 #. text in the Options window
@@ -1821,7 +1848,7 @@
 #. text in the Options window
 #. Options → Archives check box: HatchZip (a program's name) removes the archive while extracting it, so only the extracted files need disk space
 	Extract in place with HatchZip: only the files need room	Extract in place with HatchZip: only the files need room
-#. text in the Link grabber window
+#. text in the Link grabber window; text in grabberphone.rs
 #. Link grabber check box: extract the package's archives once they are downloaded
 	Extract when done	Extract when done
 #. text in extracting archives (a download's log, the Archive password window)
@@ -1881,7 +1908,7 @@
 #. text in a download's progress window; text in the Scheduler window
 #. Zip preview's column: the file's name (its path inside the ZIP)
 	File Name	File Name
-#. text in the Download video window
+#. text in the Download video window; text in videophone.rs
 	File name	File name
 #. checkbox in the Find window
 	File name or part of the name	File name or part of the name
@@ -1897,15 +1924,16 @@
 #. text in preview.rs
 #. label in the preview pane: whether the downloaded file is still where it was saved
 	File:	File:
-#. text in a download's progress window; text in the Add torrent window
+#. text in batchphone.rs; text in a download's progress window; text in the Add torrent window; text in torrentphone.rs
+#. the phone's Batch download: the heading over the files the pattern makes
 #. tab title: the torrent's files
 	Files	Files
 #. window title in a dialog box
 	Files already there	Files already there
-#. text in gallerydlg.rs
+#. text in gallerydlg.rs; text in galleryphone.rs
 #. label before the box for how many of a gallery's files to download at most
 	Files at most	Files at most
-#. text in the Add torrent window
+#. text in the Add torrent window; text in torrentphone.rs
 #. {folder} = the folder the torrent's files are saved in
 	Files go to: {folder}	Files go to: {folder}
 #. text in the Scheduler window; tab in the Scheduler window
@@ -1967,11 +1995,13 @@
 	Finland	Finland
 #. text in the Options window; text in phoneoptions.rs
 	First day of the week:	First day of the week:
-#. text in the Batch download window
+#. text in the Batch download window; text in batchphone.rs
 	First file:	First file:
-#. text in the Download video window
+#. text in the Download video window; text in videophone.rs
 #. a note in Download video while FLAC is chosen: FLAC keeps the site's (already lossy) sound exactly, it can't make it better, the file is only bigger
 	FLAC keeps the sound exactly, but it can't add quality the site's sound doesn't have: the file is only bigger.	FLAC keeps the sound exactly, but it can't add quality the site's sound doesn't have: the file is only bigger.
+#. text in batchphone.rs; text in galleryphone.rs; text in torrentphone.rs; text in videophone.rs
+	Folder	Folder
 #. text in phoneoptions.rs
 #. the phone's Settings → Link grabber: how many levels of subfolders are read from an FTP folder or a web server's folder listing given to Link grabber (0: the folder's own files only)
 	Folder levels read	Folder levels read
@@ -2043,6 +2073,9 @@
 	French Southern Territories	French Southern Territories
 #. text in the Scheduler window
 	Friday	Friday
+#. text in videophone.rs
+#. the phone's Download video page, Only a part: where the part starts
+	From	From
 #. message or event log entry in the main window
 #. where a download came from, in its log: an image gallery, by gallery-dl
 	from a gallery (gallery-dl)	from a gallery (gallery-dl)
@@ -2084,7 +2117,7 @@
 #. text in phoneoptions.rs; text in phonesettings.rs
 #. the phone's number dialogs: the numbers it takes, "1 to 32"
 	From {low} to {high}	From {low} to {high}
-#. text in the Batch download window
+#. text in the Batch download window; text in batchphone.rs
 	From:	From:
 #. checkbox in the Options window
 	ftp	ftp
@@ -2097,19 +2130,26 @@
 #. text in countries.rs
 #. a country's name (where a download's server is)
 	Gabon	Gabon
-#. text in gallerydlg.rs
+#. text in galleryphone.rs
+#. the phone's Download a gallery: gallery-dl has no copy for Android that MDM can install
+	Galleries need gallery-dl, which MDM can't install on a phone yet. Add the pictures as files instead (Add link).	Galleries need gallery-dl, which MDM can't install on a phone yet. Add the pictures as files instead (Add link).
+#. text in gallerydlg.rs; text in galleryphone.rs
 #. in Download a gallery, before gallery-dl is installed
 	Galleries use gallery-dl (about 23 MB, checked against its signature).	Galleries use gallery-dl (about 23 MB, checked against its signature).
-#. text in gallerydlg.rs
+#. text in gallerydlg.rs; text in galleryphone.rs
 #. in Download a gallery, on macOS and Linux other than x86-64 (no build to install)
 	Galleries use gallery-dl: install it with your system's packages (Homebrew, pip), then choose it in Helpers.	Galleries use gallery-dl: install it with your system's packages (Homebrew, pip), then choose it in Helpers.
-#. text in gallerydlg.rs
+#. text in gallerydlg.rs; text in galleryphone.rs
 	gallery-dl can download this gallery's files.	gallery-dl can download this gallery's files.
-#. text in gallerydlg.rs
+#. text in gallerydlg.rs; text in galleryphone.rs
 	gallery-dl can't read this address. Add it as a file instead (Add URL).	gallery-dl can't read this address. Add it as a file instead (Add URL).
 #. message or event log entry in the main window
 #. a gallery download's error: the helper program it needs is missing
 	gallery-dl is not installed (Add URL with a gallery's address installs it)	gallery-dl is not installed (Add URL with a gallery's address installs it)
+#. text in galleryphone.rs
+#. the phone's Download a gallery (Google Play edition): which gallery-dl it uses; {version} its version
+#. {version} = a version number (keep the braces as they are)
+	gallery-dl {version}, built into the app	gallery-dl {version}, built into the app
 #. text in countries.rs
 #. a country's name (where a download's server is)
 	Gambia	Gambia
@@ -2129,7 +2169,7 @@
 	Get 7-Zip	Get 7-Zip
 #. button in the Options window
 	Get System	Get System
-#. text in the Add torrent window
+#. text in the Add torrent window; text in torrentphone.rs
 #. still going on; {n} = the seconds it has taken so far ("s" = seconds)
 #. {n} = a number (keep the braces as they are)
 	Getting the file list from peers...  {n} s	Getting the file list from peers...  {n} s
@@ -2150,7 +2190,7 @@
 #. text in countries.rs
 #. a country's name (where a download's server is)
 	Gibraltar	Gibraltar
-#. text in helpers.rs
+#. text in helpers.rs; text in helpersphone.rs
 #. Helpers: button: use the previous version of a helper again (if the new one misbehaves); {version} = that version
 #. {version} = a version number (keep the braces as they are)
 	Go back to {version}	Go back to {version}
@@ -2224,8 +2264,9 @@
 	Help	Help
 #. text in phoneoptions.rs
 	Help contents	Help contents
-#. window title in helpers.rs
+#. text in galleryphone.rs; window title in helpers.rs; text in helpersphone.rs; text in videophone.rs
 #. window title: where MDM takes its helper programs (yt-dlp, ffmpeg, gallery-dl) from
+#. the phone's Download video page: the row that opens where MDM takes yt-dlp and ffmpeg from
 	Helpers	Helpers
 #. text in errors.rs; button in gallerydlg.rs; text in the Download video window
 #. button in Download video: where MDM takes yt-dlp and ffmpeg from
@@ -2241,7 +2282,7 @@
 #. View menu: hides the pane beside the download list that shows the selected download's picture and details
 #. & marks the keyboard shortcut letter: keep one & before a letter of the translation
 	Hide &preview pane	Hide &preview pane
-#. text in the Link grabber window
+#. text in the Link grabber window; text in grabberphone.rs
 #. Link grabber check box, ticked when it opens: the pictures shown on the browser's page (its images, not links to pictures), which "Download all links" sends with the links, are not shown
 	Hide images located on this web page	Hide images located on this web page
 #. button in a download's progress window
@@ -2249,7 +2290,7 @@
 #. text in a download's progress window; text in standard windows
 #. tooltip of a button in a download's progress window: hides the window to the notification area (system tray); the download goes on
 	Hide to the notification area	Hide to the notification area
-#. checkbox in the Link grabber window; text in the Link grabber window; checkbox in the Options window; text in phoneoptions.rs
+#. checkbox in the Link grabber window; text in the Link grabber window; text in grabberphone.rs; checkbox in the Options window; text in phoneoptions.rs
 #. Link grabber check box (IDM's "Hide HTML files"): links to web pages are not shown
 	Hide web pages	Hide web pages
 #. text in phonebrowser.rs
@@ -2286,7 +2327,7 @@
 #. button in the Options window
 #. button in Test browser integration: open the help page's section for the problem
 	How to fix it	How to fix it
-#. text in the Download video window; text in videolookup.rs
+#. text in the Download video window; text in videolookup.rs; text in videophone.rs
 #. link after the note that YouTube needs a JavaScript runtime: opens the help page that says how to install Node.js or Deno
 #. link in the browser's video menu, after the note that YouTube needs a JavaScript runtime: opens the help page that says how to install Node.js or Deno
 	How to install one	How to install one
@@ -2353,13 +2394,16 @@
 #. text in a download's progress window
 #. the torrent's identifier
 	Info hash	Info hash
+#. text in the Download video window
+#. the phone's Download video page: Instagram gave nothing, which it does both when it wants the viewer signed in and when it limits requests for a while
+	Instagram didn't give this video: it may want you signed in, or it is limiting requests for a while. Sign in with MDM's browser, or look it up again later.	Instagram didn't give this video: it may want you signed in, or it is limiting requests for a while. Sign in with MDM's browser, or look it up again later.
 #. text in extracting archives (a download's log, the Archive password window)
 #. in the "7-Zip needed" window, under why
 	Install 7-Zip (free), then right-click the download and choose Extract.	Install 7-Zip (free), then right-click the download and choose Extract.
 #. text in helpers.rs; text in the Download video window
 #. button: download and install the ffmpeg program
 	Install ffmpeg	Install ffmpeg
-#. button in gallerydlg.rs; text in helpers.rs
+#. button in gallerydlg.rs; text in galleryphone.rs; text in helpers.rs
 #. button: download and install the gallery-dl program
 	Install gallery-dl	Install gallery-dl
 #. link (opens a web page) in extension.rs
@@ -2482,6 +2526,9 @@
 #. text in errors.rs
 #. {error} = an error message (keep the braces as they are)
 	its files could not be written: {error}	its files could not be written: {error}
+#. text in torrentphone.rs
+#. the phone's Add torrent: what "Download in order" does
+	Its files from their start, to watch a video while it downloads	Its files from their start, to watch a video while it downloads
 #. text in preview.rs
 #. the preview pane: neither the file nor its folder can be found now (an unplugged drive, a network folder away)
 	Its folder can't be reached now	Its folder can't be reached now
@@ -2575,7 +2622,7 @@
 #. message or event log entry in the main window
 #. RSS: a feed bigger than MDM reads (5 MB)
 	larger than a feed can be	larger than a feed can be
-#. text in the Batch download window
+#. text in the Batch download window; text in batchphone.rs
 	Last file:	Last file:
 #. text in the Options window
 #. column title: when the device last reached MDM
@@ -2583,7 +2630,7 @@
 #. text in a download's Properties window
 #. {last} = the date and time of the last attempt to download
 	Last try  {last}	Last try  {last}
-#. button in gallerydlg.rs; text in the Help menu's windows (About, updates, shortcuts, Tell a friend); text in the Add torrent window; text in the Download video window
+#. button in gallerydlg.rs; text in galleryphone.rs; text in the Help menu's windows (About, updates, shortcuts, Tell a friend); text in the Add torrent window; text in torrentphone.rs; text in the Download video window; text in videophone.rs
 #. button: not now (download the update later)
 #. button: add it now, start downloading later
 	Later	Later
@@ -2607,7 +2654,7 @@
 #. text in helpers.rs
 #. Video helpers: what the JavaScript runtime is for, after its name (yt-dlp is a program's name)
 	lets yt-dlp list all of YouTube's qualities	lets yt-dlp list all of YouTube's qualities
-#. option (radio button) in the Batch download window
+#. option (radio button) in the Batch download window; text in batchphone.rs
 #. the * in the address runs through letters
 	Letters	Letters
 #. text in countries.rs
@@ -2646,7 +2693,7 @@
 #. text in requestedit.rs
 #. Site rule / a download's Connection settings: a line of request headers isn't "Name: value"; {line} is its number
 	Line {line}: write a header as Name: value	Line {line}: write a header as Name: value
-#. message or event log entry in the main window; window title in the Link grabber window; group box title in the Options window; text in phoneoptions.rs
+#. message or event log entry in the main window; window title in the Link grabber window; text in grabberphone.rs; group box title in the Options window; text in phoneoptions.rs
 #. Options → Archives: group box title
 	Link grabber	Link grabber
 #. text in the Link grabber window
@@ -2662,7 +2709,7 @@
 #. text in a dialog box
 #. tooltip of Download File Info's Preview button for a ZIP (#1775): it lists the files inside, to download only some of them
 	List the files inside the ZIP and pick those to download	List the files inside the ZIP and pick those to download
-#. text in playlistdlg.rs
+#. text in playlistdlg.rs; text in playlistphone.rs
 #. button in Download video: go on listing a playlist from where it stopped
 	List the rest	List the rest
 #. text in the Options window
@@ -2686,13 +2733,13 @@
 #. text in countries.rs
 #. a country's name (where a download's server is)
 	Lithuania	Lithuania
-#. text in playlistdlg.rs
+#. text in playlistdlg.rs; text in playlistphone.rs
 #. button in Download video for a channel: list its next videos
 	Load more	Load more
 #. text in the Add torrent window
 #. where a magnet's peers came from: computers on your own network; {peers} = "3 peers"
 	Local network: {peers}	Local network: {peers}
-#. text in the Batch download window; text in a dialog box; text in a download's Properties window
+#. text in the Batch download window; text in batchphone.rs; text in a dialog box; text in a download's Properties window
 #. noun: the user name for the server (an input box follows)
 #. noun: the user name and password section
 	Login	Login
@@ -2701,12 +2748,12 @@
 #. checkbox in the Options window; text in phoneoptions.rs
 #. Options → Archives → Link grabber check box (IDM's Download all links looks every link up)
 	Look links up when they arrive (name, size, online)	Look links up when they arrive (name, size, online)
-#. text in the Add torrent window; text in the Download video window
+#. text in the Add torrent window; text in torrentphone.rs; text in the Download video window; text in videophone.rs
 	Look up	Look up
 #. text in the Options window
 #. Options → Proxy / Socks → Manual, SOCKS: the proxy turns the sites' names into addresses (socks5h), so this computer's DNS never sees them
 	Look up site names through the proxy	Look up site names through the proxy
-#. tooltip (why a control is greyed) in the Download video window
+#. tooltip (why a control is greyed) in the Download video window; text in videophone.rs
 #. why Download Now is greyed: the page address was changed after the look-up
 	Look up the new address first	Look up the new address first
 #. text in helpers.rs
@@ -2727,7 +2774,7 @@
 #. tooltip of Download File Info's greyed Preview button while MDM asks the server whether it can look inside the ZIP (#1775)
 #. the trailing ... means it is still going on: keep it
 	Looking inside the ZIP...	Looking inside the ZIP...
-#. text in the Download video window
+#. text in the Download video window; text in videophone.rs
 #. the trailing ... means it is still going on: keep it
 	Looking the page up...	Looking the page up...
 #. text in softgl.rs
@@ -2852,6 +2899,9 @@
 #. remote control page (on a phone): MDM can't be reached now; the page keeps trying by itself
 #. the trailing ... means it is still going on: keep it
 	MDM does not answer. Trying again...	MDM does not answer. Trying again...
+#. text in helpersphone.rs
+#. the phone's Helpers: what the page is about
+	MDM downloads its own copies of these programs, checked against their publishers' signatures, and keeps them up to date.	MDM downloads its own copies of these programs, checked against their publishers' signatures, and keeps them up to date.
 #. text in helpers.rs
 #. Video helpers: MDM can't download this helper on this Windows (ffmpeg on 32-bit Windows); "Use another program" is the button below
 	MDM has no copy for this system: install it, or use another program	MDM has no copy for this system: install it, or use another program
@@ -2863,6 +2913,10 @@
 #. text in remote.rs
 #. remote control page (on a phone): no pairing code is shown in MDM; "Pair a device" is MDM's button
 	MDM shows no code now. Click Pair a device there first.	MDM shows no code now. Click Pair a device there first.
+#. text in videophone.rs
+#. the phone's Download video page: "Signed in, try again" found no sign-in for the site in MDM's browser; {site} the site
+#. {site} = a web site's name such as "example.com" (keep the braces as they are)
+	MDM's browser isn't signed in to {site} yet. Sign in there, then tap Signed in, try again.	MDM's browser isn't signed in to {site} yet. Sign in there, then tap Signed in, try again.
 #. text in errors.rs
 #. error installing ffmpeg: the list of builds MDM accepts couldn't be read; {detail} = the technical detail, in English
 	MDM's list of checked ffmpeg builds can't be read ({detail})	MDM's list of checked ffmpeg builds can't be read ({detail})
@@ -3075,7 +3129,7 @@
 #. text in countries.rs
 #. a country's name (where a download's server is)
 	Mozambique	Mozambique
-#. text in the Download video window
+#. text in the Download video window; text in videophone.rs
 #. why "Embed chapters" is greyed in Download video: the choice is a sound converted to MP3, Opus or FLAC, which MDM saves without chapters
 	MP3, Opus and FLAC files are saved without chapters	MP3, Opus and FLAC files are saved without chapters
 #. text in errors.rs
@@ -3083,6 +3137,9 @@
 #. text in the download list (sizes, speeds, status)
 #. category name: audio files
 	Music	Music
+#. text in videophone.rs
+#. the phone's Download video page, Save to: the Music category's folder; {folder} where it is
+	Music: {folder}	Music: {folder}
 #. text in rssdlg.rs
 #. RSS feeds window, Download rules: words the article's title must contain
 	Must contain:	Must contain:
@@ -3367,6 +3424,9 @@
 #. text in the Add torrent window
 #. Add trackers: a line that isn't a tracker's address (http, https or udp)
 	Not a tracker address: {line}	Not a tracker address: {line}
+#. text in playlistphone.rs
+#. the phone's Download video page, a playlist's video that can't be downloaded (private, deleted)
+	Not available	Not available
 #. text in phonebrowser.rs
 #. the phone's browser's settings: the lists were never downloaded
 	Not downloaded yet	Not downloaded yet
@@ -3380,6 +3440,9 @@
 	Not found	Not found
 #. value in a column's filter list in the download list
 	Not in a queue	Not in a queue
+#. text in helpersphone.rs
+#. the phone's Helpers: a helper isn't on the phone
+	Not installed	Not installed
 #. text in helpers.rs
 	Not installed yet	Not installed yet
 #. text in preview.rs
@@ -3435,7 +3498,7 @@
 	Number of connections:	Number of connections:
 #. checkbox in the Scheduler window
 	Number of retries for each file if downloading failed :	Number of retries for each file if downloading failed :
-#. option (radio button) in the Batch download window
+#. option (radio button) in the Batch download window; text in batchphone.rs
 #. the * in the address runs through numbers
 	Numbers	Numbers
 #. text in the Scheduler window
@@ -3461,7 +3524,7 @@
 #. text in the Link grabber window
 #. Link grabber, a link's status: the server hasn't the file; {status} is the HTTP code (404)
 	Offline ({status})	Offline ({status})
-#. button in the Batch download window; button in categories.rs; text in the Checksum window; button in a dialog box; text in a dialog box; text in extracting archives (a download's log, the Archive password window); text in the Help menu's windows (About, updates, shortcuts, Tell a friend); button in the Help menu's windows (About, updates, shortcuts, Tell a friend); button in langpick.rs; button in the Options window; text in phonebrowser.rs; text in phonekit.rs; button in a download's Properties window; button in the Scheduler window; button in softgl.rs; button in the Add torrent window; text in zippreview.rs
+#. button in the Batch download window; button in categories.rs; text in the Checksum window; button in a dialog box; text in a dialog box; text in extracting archives (a download's log, the Archive password window); text in the Help menu's windows (About, updates, shortcuts, Tell a friend); button in the Help menu's windows (About, updates, shortcuts, Tell a friend); button in langpick.rs; button in the Options window; text in phonebrowser.rs; text in phonekit.rs; button in a download's Properties window; button in the Scheduler window; button in softgl.rs; button in the Add torrent window; text in zipphone.rs; text in zippreview.rs
 #. the phone's browser: OK
 	OK	OK
 #. text in countries.rs
@@ -3478,6 +3541,8 @@
 #. text in the Scheduler window
 #. the Scheduler, under "Wake the computer to run this queue" (macOS): scheduling a wake needs an administrator's password
 	On macOS, only an administrator can schedule a wake	On macOS, only an administrator can schedule a wake
+#. text in galleryphone.rs
+	On most sites the newest come first.	On most sites the newest come first.
 #. text in remote.rs
 #. remote control page (on a phone): how to pair; "Options", "Remote" and "Pair a device" are MDM's dialog, tab and button
 	On the computer, open Options, then Remote, and click Pair a device. Enter the code it shows.	On the computer, open Options, then Remote, and click Pair a device. Enter the code it shows.
@@ -3507,22 +3572,22 @@
 #. text in the Options window
 #. Options → Archives → Link grabber: the hover tip of the types box in "Folders: {depth} levels deep, types: {types}": only a folder's files of these types go into Link grabber; written as the File types page writes them
 	Only a folder's files of these types, written as on the File types page (ISO ZIP R0*). Empty: every type.	Only a folder's files of these types, written as on the File types page (ISO ZIP R0*). Empty: every type.
-#. text in the Download video window
+#. text in the Download video window; text in videophone.rs
 #. checkbox in Download video: download only a part of the video or sound; the From and To boxes follow it
 	Only a part	Only a part
 #. text in the Scheduler window
 #. the Scheduler, under "Wake the computer to run this queue" (Linux): the computer's wake alarm can be set by an administrator only
 	Only an administrator can allow this	Only an administrator can allow this
-#. text in the Download video window
+#. text in the Download video window; text in videophone.rs
 #. why the thumbnail-as-cover checkbox is greyed in Download video: the choice is a video, which is saved as it is
 	Only an audio file gets a cover: a video is saved as it is	Only an audio file gets a cover: a video is saved as it is
-#. tooltip (why a control is greyed) in the Download video window
+#. tooltip (why a control is greyed) in the Download video window; text in videophone.rs
 #. why "Put them into the video" is greyed: the chosen file type can't hold subtitles
 	Only MP4 and MKV videos can hold subtitles	Only MP4 and MKV videos can hold subtitles
 #. text in the Options window
 #. Options → Remote, at the bottom of the page
 	Only paired devices see or change anything. The first time, the phone's browser warns about MDM's own certificate: its fingerprint is the one above.	Only paired devices see or change anything. The first time, the phone's browser warns about MDM's own certificate: its fingerprint is the one above.
-#. text in playlistdlg.rs
+#. text in playlistdlg.rs; text in playlistphone.rs
 #. in Download video, a list longer than MDM lists: only its first {n} videos are shown
 #. {n} = a number (keep the braces as they are)
 	Only the first {n} videos are listed.	Only the first {n} videos are listed.
@@ -3573,6 +3638,9 @@
 #. text in extension.rs
 #. step 1 of turning on the Safari extension
 	Open Safari.	Open Safari.
+#. text in videophone.rs
+#. the phone's Download video page: opens the site in MDM's browser again, to sign in
+	Open the browser again	Open the browser again
 #. text in phone.rs
 #. a finished download's own button in the phone's list; {name} its file's name
 #. {name} = a file name (keep the braces as they are)
@@ -3591,12 +3659,12 @@
 	Open the selected download	Open the selected download
 #. what a keyboard shortcut does in the Help menu's windows (About, updates, shortcuts, Tell a friend)
 	Open the selected download's menu	Open the selected download's menu
-#. message or event log entry in the main window; text in the Add torrent window
+#. message or event log entry in the main window; text in the Add torrent window; text in torrentphone.rs
 	Open torrent file	Open torrent file
 #. button in a dialog box
 #. the trailing ... means it opens a window: keep it
 	Open with...	Open with...
-#. message or event log entry in the main window; text in the tray icon's menu
+#. message or event log entry in the main window; text in the tray icon's menu; text in videophone.rs
 #. plural noun: opens the Options window (settings)
 	Options	Options
 #. text in a download's progress window
@@ -3617,13 +3685,13 @@
 #. Torrent settings: button opening the Own trackers window
 #. the trailing ... means it opens a window: keep it
 	Own trackers...	Own trackers...
-#. text in the Link grabber window
+#. text in the Link grabber window; text in grabberphone.rs
 #. Link grabber: the box that edits the selected package
 	Package	Package
 #. text in a download's progress window
 #. Zip preview's column: the file's size as packed (compressed) inside the ZIP
 	Packed	Packed
-#. text in gallerydlg.rs; text in the Download video window
+#. text in gallerydlg.rs; text in galleryphone.rs; text in the Download video window; text in videophone.rs
 	Page address	Page address
 #. button in the Options window; text in remote.rs
 #. button: pair with the device whose address and code are typed
@@ -3670,7 +3738,7 @@
 #. text in the Download video window
 #. label in Download video before the choice to download only a part of the video or sound (from one time to another)
 	Part	Part
-#. text in the Batch download window; text in a dialog box; label in the Options window; text in the Options window; text in phoneoptions.rs; text in a download's Properties window
+#. text in the Batch download window; text in batchphone.rs; text in a dialog box; label in the Options window; text in the Options window; text in phoneoptions.rs; text in a download's Properties window
 	Password	Password
 #. text in the Link grabber window; text in the Options window; text in phoneoptions.rs; text in requestedit.rs
 #. Link grabber: the package's archives' password (a label before its box)
@@ -3834,16 +3902,16 @@
 #. text in the Batch download window
 #. why Batch download's OK is greyed
 	Put a * in the address where the numbers or letters go	Put a * in the address where the numbers or letters go
-#. text in phonesettings.rs; text in the Download video window
+#. text in phonesettings.rs; text in the Download video window; text in videophone.rs
 #. checkbox in Download video: the picture the site shows for the video (its thumbnail) goes into an audio-only download (MP3, M4A, Opus, FLAC) as its cover, which music players show
 	Put the video's thumbnail in the audio file as its cover	Put the video's thumbnail in the audio file as its cover
-#. checkbox in the Download video window
+#. checkbox in the Download video window; text in videophone.rs
 #. checkbox in Download video: subtitles go inside the video file instead of a separate .srt file beside it
 	Put them into the video	Put them into the video
 #. text in countries.rs
 #. a country's name (where a download's server is)
 	Qatar	Qatar
-#. text in the Download video window
+#. text in the Download video window; text in videophone.rs
 #. what a screen reader calls the list of a video's formats (1080p, 720p, audio only…)
 #. label before the quality chosen for all of a playlist's videos
 	Quality	Quality
@@ -3861,7 +3929,7 @@
 #. item in the Categories tree in the main window; text in phone.rs; text in the Scheduler window
 #. plural noun: the download queues
 	Queues	Queues
-#. text in the Download video window
+#. text in the Download video window; text in videophone.rs
 #. choice in Download video's Part: cut where the video has a keyframe, the streams copied as they are (fast; it may start a little before From)
 	Quick cut, at keyframes	Quick cut, at keyframes
 #. text in the Options window
@@ -3873,10 +3941,10 @@
 #. text in the Add torrent window
 #. the trailing ... means it is still going on: keep it
 	Reading the file list...	Reading the file list...
-#. text in the Add torrent window
+#. text in the Add torrent window; text in torrentphone.rs
 #. the trailing ... means it is still going on: keep it
 	Reading the torrent...	Reading the torrent...
-#. text in zippreview.rs
+#. text in zipphone.rs; text in zippreview.rs
 #. Zip preview, while the ZIP's list of files is being read from its server
 #. the trailing ... means it is still going on: keep it
 	Reading the ZIP's list of files...	Reading the ZIP's list of files...
@@ -3971,7 +4039,7 @@
 #. text in a dialog box
 #. a button on the phone's Add a link sheet: renames the file to download
 	Rename the file	Rename the file
-#. text in the Batch download window
+#. text in the Batch download window; text in batchphone.rs
 #. group box title: what the * in the address is replaced with (numbers or letters)
 	Replace asterisk to	Replace asterisk to
 #. text in phoneoptions.rs
@@ -4026,6 +4094,9 @@
 	Romania	Romania
 #. window title in rssdlg.rs
 	RSS feeds	RSS feeds
+#. text in batchphone.rs
+#. the phone's Batch download: the row choosing what the asterisk runs through (numbers or letters)
+	Runs through	Runs through
 #. text in countries.rs
 #. a country's name (where a download's server is)
 	Russia	Russia
@@ -4093,7 +4164,7 @@
 #. Options → Save to, a check box: new downloads of every category go to General's folder; {category} is General's name
 #. {category} = a category name such as "Music" (keep the braces as they are)
 	Save every download in "{category}" category's folder	Save every download in "{category}" category's folder
-#. text in a dialog box; text in gallerydlg.rs; text in the Options window; text in phonesettings.rs; text in the Add torrent window; text in the Download video window
+#. text in batchphone.rs; text in a dialog box; text in gallerydlg.rs; text in galleryphone.rs; text in grabberphone.rs; text in the Options window; text in phonesettings.rs; text in the Add torrent window; text in torrentphone.rs; text in the Download video window; text in videophone.rs
 #. the phone's Add a link sheet: where the file is saved
 #. tab title: where downloads are saved
 	Save to	Save to
@@ -4139,7 +4210,7 @@
 	Search or type an address	Search or type an address
 #. text in langpick.rs
 	Search:	Search:
-#. text in the Batch download window
+#. text in the Batch download window; text in batchphone.rs
 	Second file:	Second file:
 #. text in the Options window
 #. Options → Remote → aria2 RPC: label before the secret box (aria2's "RPC secret token")
@@ -4150,7 +4221,7 @@
 #. text in preview.rs
 #. the preview pane when no download is selected, under its title
 	Select a download to see its picture and details here.	Select a download to see its picture and details here.
-#. text in phone.rs; button in playlistdlg.rs; button in the Add torrent window; text in torrentfiles.rs; text in zippreview.rs
+#. text in grabberphone.rs; text in phone.rs; button in playlistdlg.rs; text in playlistphone.rs; button in the Add torrent window; text in torrentfiles.rs; text in torrentphone.rs; text in zipphone.rs; text in zippreview.rs
 #. button in Download video for a playlist: tick every video
 	Select all	Select all
 #. what a keyboard shortcut does in the Help menu's windows (About, updates, shortcuts, Tell a friend)
@@ -4172,7 +4243,7 @@
 	Select the first / last download	Select the first / last download
 #. what a keyboard shortcut does in the Help menu's windows (About, updates, shortcuts, Tell a friend)
 	Select the previous / next download	Select the previous / next download
-#. text in the Add torrent window
+#. text in the Add torrent window; text in torrentphone.rs
 #. the files chosen: {files} = "3 files", {size} = their total size
 #. {size} = a file size such as "4.2 MB" (keep the braces as they are)
 	Selected: {files}, {size}	Selected: {files}, {size}
@@ -4228,6 +4299,9 @@
 	Service	Service
 #. text in the Options window; text in phoneoptions.rs
 	Service:	Service:
+#. text in phonekit.rs
+#. the phone's time picker (a part of a video): its button that sets the time picked
+	Set	Set
 #. tooltip (why a control is greyed) in the Add torrent window
 #. why "Use the proxy" is greyed in Torrent settings
 	Set a SOCKS5 proxy in Options → Proxy / Socks (Manual, Type SOCKS5) first	Set a SOCKS5 proxy in Options → Proxy / Socks (Manual, Type SOCKS5) first
@@ -4341,6 +4415,10 @@
 	Show me how to add the extension to {name}	Show me how to add the extension to {name}
 #. option (radio button) in the Options window
 	Show minimized	Show minimized
+#. text in grabberphone.rs; text in zipphone.rs
+#. the phone's Zip preview: shows the next files of the list; {n} how many are still hidden
+#. {n} = a number (keep the braces as they are)
+	Show more ({n})	Show more ({n})
 #. option (radio button) in the Options window
 	Show normally	Show normally
 #. what a keyboard shortcut does in the Help menu's windows (About, updates, shortcuts, Tell a friend)
@@ -4367,6 +4445,13 @@
 #. button in the Options window; text in phoneoptions.rs
 #. button: sign in to the debrid service in the browser, by typing a code there
 	Sign in in the browser	Sign in in the browser
+#. text in videophone.rs
+#. the phone's Download video page while the user signs in to a site in MDM's browser; {site} the site (instagram.com). MDM never sees the password
+#. {site} = a web site's name such as "example.com" (keep the braces as they are)
+	Sign in to {site} in MDM's browser, then come back and tap Signed in, try again. MDM takes only that site's cookies, never your password.	Sign in to {site} in MDM's browser, then come back and tap Signed in, try again. MDM takes only that site's cookies, never your password.
+#. text in videophone.rs
+#. the phone's Download video page, under "this site lets only signed-in viewers have this video": opens the site in MDM's own browser to sign in there
+	Sign in with MDM's browser	Sign in with MDM's browser
 #. text in the Options window
 #. Options → Accounts (Android): where the debrid accounts' sign-ins and the other passwords are kept (encrypted with a key held by Android's keystore)
 	Sign-ins and passwords are kept encrypted with a key in Android's keystore.	Sign-ins and passwords are kept encrypted with a key in Android's keystore.
@@ -4385,6 +4470,9 @@
 #. text in the Options window; text in phoneoptions.rs
 #. Options → Add an account: signed in; {user} the account's name, {state} premium or not
 	Signed in as {user} ({state})	Signed in as {user} ({state})
+#. text in videophone.rs
+#. the phone's Download video page: the user signed in to the site in MDM's browser; the page is looked up again with that sign-in
+	Signed in, try again	Signed in, try again
 #. text in the Options window; text in phoneoptions.rs
 #. Options → Accounts: the account's sign-in can't be read (signed out, or the settings came from another computer)
 	signed out: sign in again	signed out: sign in again
@@ -4499,7 +4587,7 @@
 	some of its volumes are still downloading	some of its volumes are still downloading
 #. text in a dialog box
 	Some of the torrent's files are already in this folder:	Some of the torrent's files are already in this folder:
-#. text in the Download video window
+#. text in the Download video window; text in videophone.rs
 #. label in Download video before the list of the languages a video's sound comes in (its original and the dubbed ones)
 	Sound	Sound
 #. text in the Options window
@@ -4515,7 +4603,7 @@
 	Sounds	Sounds
 #. link (opens a web page) in the Help menu's windows (About, updates, shortcuts, Tell a friend); text in phoneoptions.rs
 	Source code	Source code
-#. text in the Link grabber window
+#. text in the Link grabber window; text in grabberphone.rs
 #. Link grabber: {source} is where the links came from ("Links from the browser", a file's name, "Pasted")
 #. {source} = how the download was added, e.g. "from the browser" (keep the braces as they are)
 	Source: {source}	Source: {source}
@@ -4559,13 +4647,13 @@
 #. message or event log entry in the main window
 #. tooltip on the disabled Rename box when the file is one part of a split archive (.part1.rar, .7z.001…)
 	Split archive volumes keep their names for extraction	Split archive volumes keep their names for extraction
-#. text in phonesettings.rs; text in the Download video window
+#. text in phonesettings.rs; text in the Download video window; text in videophone.rs
 #. checkbox in Download video: split the video into one file per chapter (the whole video is kept too)
 	Split into chapters	Split into chapters
 #. text in countries.rs
 #. a country's name (where a download's server is)
 	Sri Lanka	Sri Lanka
-#. text in the Link grabber window; text in remote.rs
+#. text in the Link grabber window; text in grabberphone.rs; text in remote.rs
 #. Link grabber button: download the ticked links now
 #. remote control page (on a phone): button: start a download or a queue
 	Start	Start
@@ -4636,7 +4724,7 @@
 #. text in preview.rs
 #. the preview pane: a finished download's file is still where it was saved
 	Still there	Still there
-#. text in phonebrowser.rs; text in remote.rs; text in the Add torrent window
+#. text in phonebrowser.rs; text in remote.rs; text in the Add torrent window; text in torrentphone.rs
 #. the phone's browser: a button, stop loading the page
 #. remote control page (on a phone): button: stop a queue
 	Stop	Stop
@@ -4654,7 +4742,7 @@
 	Stop at a share ratio	Stop at a share ratio
 #. text in the Scheduler window; checkbox in the Scheduler window
 	Stop download at	Stop download at
-#. text in playlistdlg.rs
+#. text in playlistdlg.rs; text in playlistphone.rs
 #. button in Download video: stop listing a playlist's videos (those listed stay)
 	Stop listing	Stop listing
 #. text in the tray icon's menu
@@ -4692,7 +4780,7 @@
 #. text in the Scheduler window
 #. Sunday, as short as a calendar's column head (two letters in English)
 	Su	Su
-#. text in the Download video window
+#. text in the Download video window; text in videophone.rs
 #. label before the list of a video's subtitle languages
 	Subtitles	Subtitles
 #. text in the download list (sizes, speeds, status)
@@ -5093,7 +5181,10 @@
 #. text in debrid.rs
 #. Options → Accounts: the service doesn't say whether the account is premium (Mega-Debrid, signed in with an API key); a free account's links are refused when downloading
 	the service doesn't say whether it is premium	the service doesn't say whether it is premium
-#. tooltip (why a control is greyed) in the Download video window
+#. text in the Download video window
+#. the phone's Download video page: the site's name couldn't be looked up (no internet, or a mistyped address)
+	The site couldn't be reached: check the address and the phone's internet connection, then look it up again.	The site couldn't be reached: check the address and the phone's internet connection, then look it up again.
+#. tooltip (why a control is greyed) in the Download video window; text in videophone.rs
 #. why Part is greyed in Download video: the site doesn't say how long the video is (a live stream, for one)
 	The site doesn't say how long this video is	The site doesn't say how long this video is
 #. text in errors.rs
@@ -5321,14 +5412,14 @@
 #. text in a download's progress window
 #. reason shown on the Rename box when the entered name is a reserved device name on Windows (CON, NUL, COM1…)
 	This name is reserved by Windows	This name is reserved by Windows
-#. tooltip (why a control is greyed) in the Download video window
+#. tooltip (why a control is greyed) in the Download video window; text in videophone.rs
 #. why "Embed chapters" is greyed: ffmpeg (a helper program) is not installed
 #. why "Split into chapters" is greyed: ffmpeg (a helper program) is not installed
 #. why Part is greyed in Download video: ffmpeg (a helper program) is not installed
 #. why the thumbnail-as-cover checkbox is greyed: ffmpeg (a helper program) is not installed
 #. why "Put them into the video" is greyed: ffmpeg (a helper program) is not installed
 	This needs ffmpeg	This needs ffmpeg
-#. text in the Add torrent window
+#. text in the Add torrent window; text in torrentphone.rs
 #. tooltip of the greyed "Create a folder for this torrent" checkbox: debrid downloads cannot use it
 	This option is available for direct BitTorrent downloads	This option is available for direct BitTorrent downloads
 #. text in phonebrowser.rs
@@ -5355,8 +5446,8 @@
 #. why a download failed: the site's bot check (Cloudflare) lets browsers through, not programs. Alt+click: the link clicked with the Alt key held, which leaves the download to the browser
 	this site lets only browsers through; Alt+click the link	this site lets only browsers through; Alt+click the link
 #. text in the Download video window
-#. the Download video window on a phone: the site lets only signed-in viewers have this video, and MDM for Android can't use a browser's sign-in yet
-	This site lets only signed-in viewers have this video, and MDM can't use your sign-in to it on a phone yet.	This site lets only signed-in viewers have this video, and MDM can't use your sign-in to it on a phone yet.
+#. the Download video window on a phone: the site lets only signed-in viewers have this video; the button under it opens the site in MDM's browser to sign in
+	This site lets only signed-in viewers have this video. Sign in to it with MDM's browser, then try again.	This site lets only signed-in viewers have this video. Sign in to it with MDM's browser, then try again.
 #. text in phonebrowser.rs
 #. the phone's browser: the security indicator: a certificate error
 	This site's certificate isn't valid. The page wasn't loaded.	This site's certificate isn't valid. The page wasn't loaded.
@@ -5384,6 +5475,9 @@
 	This version of Mister Download Manager, from Google Play, doesn't download from {site}.	This version of Mister Download Manager, from Google Play, doesn't download from {site}.
 #. text in errors.rs
 	this version's helpers come with the app and are updated with it	this version's helpers come with the app and are updated with it
+#. text in videophone.rs
+#. the phone's Download video page: why Subtitles can't be chosen: the video has none
+	This video has no subtitles	This video has no subtitles
 #. text in the Download video window
 #. the Download video window: the page's video is copy-protected
 	This video is protected (DRM): no tool can save it.	This video is protected (DRM): no tool can save it.
@@ -5422,7 +5516,7 @@
 #. text in the Scheduler window
 #. tooltip on the Scheduler's "Wake the computer to run this queue" while "Start download at" is off
 	Tick "Start download at" first: the computer is woken for the start time	Tick "Start download at" first: the computer is woken for the start time
-#. text in zippreview.rs
+#. text in zipphone.rs; text in zippreview.rs
 #. Zip preview, under the list: {files} how many files are ticked ("3 files"), {size} their size together ("12.4 MB")
 #. {size} = a file size such as "4.2 MB" (keep the braces as they are)
 	Ticked: {files}, {size}	Ticked: {files}, {size}
@@ -5431,6 +5525,9 @@
 #. text in countries.rs
 #. a country's name (where a download's server is)
 	Timor-Leste	Timor-Leste
+#. text in videophone.rs
+#. the phone's Download video page, Only a part: where the part ends
+	To	To
 #. text in unix.rs
 #. Linux, after a missing library's name: {command} = the terminal command that installs it ("sudo apt install libxkbcommon-x11-0"), left as it is
 	To install what's missing: {command}	To install what's missing: {command}
@@ -5440,7 +5537,7 @@
 #. text in the Download video window
 #. why Download Now is greyed in Download video: Part's To time isn't after its From time
 	To must come after From	To must come after From
-#. text in the Batch download window
+#. text in the Batch download window; text in batchphone.rs
 	To:	To:
 #. text in the Scheduler window
 #. link under the calendar: {date} = today's date
@@ -5456,13 +5553,13 @@
 	Tonga	Tonga
 #. text in errors.rs
 	too many redirects	too many redirects
-#. value in a column's filter list in the download list; text in the Add torrent window
+#. value in a column's filter list in the download list; text in the Add torrent window; text in torrentphone.rs
 #. where a download comes from: Web (web or FTP server) or Torrent (BitTorrent)
 #. noun: label before the torrent file or magnet link
 	Torrent	Torrent
 #. text in the download list (sizes, speeds, status)
 	Torrent downloads (magnet links and .torrent files)	Torrent downloads (magnet links and .torrent files)
-#. message or event log entry in the main window; text in the Add torrent window; window title in torrentfiles.rs
+#. message or event log entry in the main window; text in the Add torrent window; window title in torrentfiles.rs; text in torrentphone.rs
 #. the kind of file the Open dialog lists
 #. title of the separate window listing a torrent's files
 	Torrent files	Torrent files
@@ -5675,8 +5772,9 @@
 #. text in phonebrowser.rs
 #. the phone's browser's settings: a button, download the block lists again
 	Update block lists	Update block lists
-#. button in the Help menu's windows (About, updates, shortcuts, Tell a friend); text in phonebrowser.rs
+#. button in the Help menu's windows (About, updates, shortcuts, Tell a friend); text in helpersphone.rs; text in phonebrowser.rs
 #. button: download and install the new version, then restart
+#. the phone's Helpers: look for a newer version of this helper and download it
 #. the phone's browser: a button, download the block lists now
 	Update now	Update now
 #. text in phone.rs
@@ -5727,7 +5825,7 @@
 #. Options → Archives: button: pick the 7-Zip command line program to extract 7z and RAR archives with (PeaZip's own 7z.exe, a portable copy), instead of the one MDM finds
 #. the trailing ... means it opens a window: keep it
 	Use another program...	Use another program...
-#. text in the Batch download window; checkbox in the Batch download window; text in a dialog box; checkbox in a dialog box
+#. text in the Batch download window; checkbox in the Batch download window; text in batchphone.rs; text in a dialog box; checkbox in a dialog box
 	Use authorization	Use authorization
 #. text in the Options window; text in phoneoptions.rs
 	Use automatic configuration script	Use automatic configuration script
@@ -5860,6 +5958,12 @@
 	Video helpers	Video helpers
 #. text in the Download video window
 	Video lookups use yt-dlp (about 23 MB, checked against its signature).	Video lookups use yt-dlp (about 23 MB, checked against its signature).
+#. text in galleryphone.rs; text in videophone.rs
+#. the phone's Download video page (Google Play edition): the row's title over which yt-dlp the app has built in
+	Video tools	Video tools
+#. text in videophone.rs
+#. the phone's Download video page, Save to: the Video category's folder; {folder} where it is
+	Video: {folder}	Video: {folder}
 #. text in phonesettings.rs; text in playlistdlg.rs
 #. what a screen reader calls the list of a playlist's videos
 	Videos	Videos
@@ -5889,7 +5993,7 @@
 #. Options → Remote → Send to devices: codes were tried too fast
 #. remote control page (on a phone): codes were tried too fast
 	Wait a moment, then try again.	Wait a moment, then try again.
-#. tooltip (why a control is greyed) in the Download video window
+#. tooltip (why a control is greyed) in the Download video window; text in videophone.rs
 #. why Download Now is greyed: a playlist's videos are still being listed
 	Wait for the list, or stop listing	Wait for the list, or stop listing
 #. text in remote.rs
@@ -5950,7 +6054,7 @@
 	When	When
 #. text in the Options window
 	When it is off, downloads go on in the main window's list. Double-click one there to see its progress.	When it is off, downloads go on in the main window's list. Double-click one there to see its progress.
-#. text in the Batch download window
+#. text in the Batch download window; text in batchphone.rs
 	Wildcard size	Wildcard size
 #. text in the Scheduler window
 #. the Scheduler, under "Wake the computer to run this queue" (Windows): "Allow wake timers" is on when plugged in, off on battery
@@ -6094,6 +6198,10 @@
 #. text in the Options window
 #. Options → Sites Logins → Cookies for video sites: the tooltip of its choices
 	yt-dlp signs in to video sites with this browser's cookies, read from its files on this computer only. Used when the browser's extension didn't pass the page's own: a pasted address, a playlist.	yt-dlp signs in to video sites with this browser's cookies, read from its files on this computer only. Used when the browser's extension didn't pass the page's own: a pasted address, a playlist.
+#. text in videophone.rs
+#. the phone's Download video page (Google Play edition): which yt-dlp it uses; {version} its version
+#. {version} = a version number (keep the braces as they are)
+	yt-dlp {version}, built into the app	yt-dlp {version}, built into the app
 #. text in helpers.rs
 #. helper name and what it does (yt-dlp is a program's name)
 	yt-dlp: finds the video	yt-dlp: finds the video
@@ -6103,7 +6211,7 @@
 #. text in countries.rs
 #. a country's name (where a download's server is)
 	Zimbabwe	Zimbabwe
-#. text in zippreview.rs
+#. text in zipphone.rs; text in zippreview.rs
 #. title of the window that lists the files inside a ZIP on its server, to tick those to download (#1775)
 	Zip preview	Zip preview
 #. text in the Options window
@@ -6340,15 +6448,15 @@
 #. the phone's message after Pause all, with Undo
 #. {n} = a number (keep the braces as they are)
 	{n} download paused	{n} download paused
-#. text in zippreview.rs
+#. text in zipphone.rs; text in zippreview.rs
 #. Zip preview, under the list: {n} files of the ZIP aren't listed because MDM can't take them out on their own: encrypted ones, ones packed in a way MDM can't unpack from the server, links, or names that would leave their folder; the whole archive still downloads
 #. {n} = a number (keep the braces as they are)
 	{n} more can't be taken out on their own (encrypted, packed another way, or links)	{n} more can't be taken out on their own (encrypted, packed another way, or links)
-#. text in playlistdlg.rs
+#. text in playlistdlg.rs; text in playlistphone.rs
 #. in Download video for a playlist: how many videos are ticked, of how many
 #. {n} = a number (keep the braces as they are)
 	{n} of {total} chosen	{n} of {total} chosen
-#. text in the Link grabber window
+#. text in the Link grabber window; text in grabberphone.rs
 #. {n} = a number (keep the braces as they are)
 	{n} of {total} selected	{n} of {total} selected
 #. text in the Link grabber window

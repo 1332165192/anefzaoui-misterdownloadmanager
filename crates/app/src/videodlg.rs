@@ -182,7 +182,14 @@ pub struct VideoDialog {
     thumb: Option<egui::TextureHandle>,
     thumb_for: String,
     thumb_slot: Option<Slot<egui::ColorImage>>,
+    /// On a phone: the page built from phonekit's parts (videophone.rs), its dialogs and the
+    /// site being signed in to.
+    phone_ui: phonepage::PhoneUi,
 }
+
+// The phone's Download video page, built from phonekit's parts.
+#[path = "videophone.rs"]
+mod phonepage;
 
 /// How much lower than before Part (#1662) the rows under Subtitles are: its two lines.
 const PART_ROWS: f32 = 52.0;
@@ -309,6 +316,7 @@ impl VideoDialog {
             thumb: None,
             thumb_for: String::new(),
             thumb_slot: None,
+            phone_ui: Default::default(),
         }
     }
 
@@ -645,6 +653,7 @@ impl VideoDialog {
         if let Some(res) = looked {
             self.lookup = None;
             self.declared = None;
+            self.phone_ui.sign_in_error = matches!(&res, Err(e) if asks_sign_in(e));
             match res {
                 Ok((Looked::Video(v), declared)) => {
                     self.declared = declared;
@@ -712,23 +721,20 @@ impl VideoDialog {
             + self.sound_row()
             + COVER_ROW
             + phone_buttons_extra(ctx);
-        let out = window(
-            ctx,
-            "video-page",
-            "Download video from a page",
-            [width(ctx), height],
-            false,
-            winui::BG(),
-            |ui, o| {
-                // A phone: the qualities as a sheet over the page, which takes Back first.
-                if self.phone
-                    && let Some(done) = self.quality_sheet(ui.ctx())
-                {
-                    return done;
-                }
-                self.body(ui, o, rt)
-            },
-        );
+        let out = if self.phone {
+            // A phone: a page of its own, built from phonekit's parts (videophone.rs).
+            self.phone_page(ctx, rt)
+        } else {
+            window(
+                ctx,
+                "video-page",
+                "Download video from a page",
+                [width(ctx), height],
+                false,
+                winui::BG(),
+                |ui, o| self.body(ui, o, rt),
+            )
+        };
         // A playlist's quality chosen, a list or a video looked up: Save to follows (#611).
         self.follow_sound();
         // Helpers... open: on Close, the helpers are read again (another program, or MDM's own).
@@ -987,14 +993,25 @@ impl VideoDialog {
             && can_look
             && let Some(tool) = &ytdlp
         {
-            // A typed or pasted address too (#359); the box shows what is looked up.
+            self.start_lookup(ui.ctx(), rt, tool.exe.clone());
+        }
+        self.status_rows(ui, o, rt, &dir, &ytdlp, &ffmpeg)
+    }
+
+    /// Looks the page's address up with yt-dlp (`exe`), in the background: a typed or pasted
+    /// address too (#359), the box then showing what is looked up.
+    fn start_lookup(&mut self, ctx: &egui::Context, rt: &tokio::runtime::Handle, exe: PathBuf) {
+        {
             self.page = mdm_tools::pages::video_address(self.page.trim());
+            // A phone: a site signed in to in MDM's browser lends its cookies (signin.rs).
+            #[cfg(target_os = "android")]
+            self.use_sign_in();
             let slot: Slot<(Looked, Option<Declared>)> = Arc::new(Mutex::new(None));
             let (out, exe, page, ctx, rt) = (
                 slot.clone(),
-                tool.exe.clone(),
+                exe,
                 self.page.trim().to_owned(),
-                ui.ctx().clone(),
+                ctx.clone(),
                 rt.clone(),
             );
             let browser = from_browser(&self.context());
@@ -1018,72 +1035,30 @@ impl VideoDialog {
             self.list = None;
             self.error = None;
         }
+    }
 
+    /// The window's rows under the address (its status line, the choices, the options and the
+    /// buttons), drawn from `o`.
+    fn status_rows(
+        &mut self,
+        ui: &mut Ui,
+        o: Pos2,
+        rt: &tokio::runtime::Handle,
+        dir: &Option<PathBuf>,
+        ytdlp: &Option<mdm_tools::Installed>,
+        ffmpeg: &Option<mdm_tools::Installed>,
+    ) -> Outcome<()> {
+        let p = ui.painter().clone();
+        let busy = self.lookup.is_some() || self.install.is_some();
+        let (dir, ytdlp, ffmpeg) = (dir.clone(), ytdlp.clone(), ffmpeg.clone());
         // The status line: a helper missing or installing / looking up / the title.
         let line_y = o.y + 70.0;
         let installing = self.install.as_ref().map(|(t, _)| *t);
         // #852: YouTube looked up without a JavaScript runtime lists only some of its qualities
         // (on some days only the sound): said on the title's line and the one under it, with
         // the help page's section on installing one.
-        let runtime_note =
-            self.error.is_none() && self.video.as_ref().is_some_and(|(v, _)| v.needs_js_runtime);
-        let offer = match (&ytdlp, &ffmpeg) {
-            (None, _) => Some((
-                Tool::YtDlp,
-                // i18n: button: download and install the yt-dlp program
-                crate::i18n::mark("Install yt-dlp"),
-                crate::i18n::t(
-                    "Video lookups use yt-dlp (about 23 MB, checked against its signature).",
-                ),
-            )),
-            // #1448, #1470, #1570: YouTube said yt-dlp had no JavaScript runtime, and MDM has a
-            // Node.js of its own to offer for this system (looked up again once it is installed).
-            // Before ffmpeg: the line says what's missing is the runtime, and without one YouTube
-            // may list nothing ffmpeg could join.
-            (Some(_), _)
-                if runtime_note
-                    && mdm_tools::jsruntime::available()
-                    && dir
-                        .as_deref()
-                        .and_then(mdm_tools::node::installed)
-                        .is_none() =>
-            {
-                Some((
-                    Tool::JsRuntime,
-                    // i18n: button in Download video: download and install Node.js, the JavaScript runtime YouTube needs (Node.js is a program's name)
-                    crate::i18n::mark("Install Node.js"),
-                    js_runtime_note(),
-                ))
-            }
-            // MDM installs ffmpeg on 64-bit Windows only (its builds are Windows ones, x64 and
-            // ARM64); elsewhere the system's package manager has it, and the note says so instead
-            // of a button.
-            (Some(_), None) if mdm_tools::ffmpeg::available() => Some((
-                Tool::Ffmpeg,
-                // i18n: button: download and install the ffmpeg program
-                crate::i18n::mark("Install ffmpeg"),
-                crate::i18n::t("The best qualities, MP3, Opus and FLAC need ffmpeg (about 80 MB)."),
-            )),
-            (Some(_), None) if cfg!(windows) => Some((
-                Tool::Ffmpeg,
-                "",
-                // i18n: in Download video, on 32-bit Windows (no button: no ffmpeg build MDM can check exists for it); Helpers... is the button below
-                crate::i18n::t(
-                    "The best qualities, MP3, Opus and FLAC need ffmpeg, which MDM has no copy of for 32-bit Windows: choose your own with Helpers...",
-                ),
-            )),
-            (Some(_), None) => Some((
-                Tool::Ffmpeg,
-                "",
-                // i18n: in Download video, on macOS and Linux (no button: the system installs it)
-                crate::i18n::t(
-                    "The best qualities, MP3, Opus and FLAC need ffmpeg: install it with your system's package manager (or Homebrew).",
-                ),
-            )),
-            _ => None,
-        };
-        // The Install button, as wide as its label in this language, and the status line up to
-        // 9 px before it (to the window's edge without one).
+        let runtime_note = self.runtime_note();
+        let offer = self.offer(&dir, &ytdlp, &ffmpeg);
         let install_at = offer
             .as_ref()
             .filter(|(_, label, _)| !label.is_empty() && installing.is_none())
@@ -1813,6 +1788,77 @@ impl VideoDialog {
         {
             self.qualities = true;
         }
+    }
+
+    /// What the status line offers to install (yt-dlp, Node.js for YouTube, ffmpeg), its
+    /// button's label (empty: no button, the system installs it) and its words.
+    fn offer(
+        &self,
+        dir: &Option<PathBuf>,
+        ytdlp: &Option<mdm_tools::Installed>,
+        ffmpeg: &Option<mdm_tools::Installed>,
+    ) -> Option<(Tool, &'static str, &'static str)> {
+        let runtime_note = self.runtime_note();
+        match (ytdlp, ffmpeg) {
+            (None, _) => Some((
+                Tool::YtDlp,
+                // i18n: button: download and install the yt-dlp program
+                crate::i18n::mark("Install yt-dlp"),
+                crate::i18n::t(
+                    "Video lookups use yt-dlp (about 23 MB, checked against its signature).",
+                ),
+            )),
+            // #1448, #1470, #1570: YouTube said yt-dlp had no JavaScript runtime, and MDM has a
+            // Node.js of its own to offer for this system (looked up again once it is installed).
+            // Before ffmpeg: the line says what's missing is the runtime, and without one YouTube
+            // may list nothing ffmpeg could join.
+            (Some(_), _)
+                if runtime_note
+                    && mdm_tools::jsruntime::available()
+                    && dir
+                        .as_deref()
+                        .and_then(mdm_tools::node::installed)
+                        .is_none() =>
+            {
+                Some((
+                    Tool::JsRuntime,
+                    // i18n: button in Download video: download and install Node.js, the JavaScript runtime YouTube needs (Node.js is a program's name)
+                    crate::i18n::mark("Install Node.js"),
+                    js_runtime_note(),
+                ))
+            }
+            // MDM installs ffmpeg on 64-bit Windows only (its builds are Windows ones, x64 and
+            // ARM64); elsewhere the system's package manager has it, and the note says so instead
+            // of a button.
+            (Some(_), None) if mdm_tools::ffmpeg::available() => Some((
+                Tool::Ffmpeg,
+                // i18n: button: download and install the ffmpeg program
+                crate::i18n::mark("Install ffmpeg"),
+                crate::i18n::t("The best qualities, MP3, Opus and FLAC need ffmpeg (about 80 MB)."),
+            )),
+            (Some(_), None) if cfg!(windows) => Some((
+                Tool::Ffmpeg,
+                "",
+                // i18n: in Download video, on 32-bit Windows (no button: no ffmpeg build MDM can check exists for it); Helpers... is the button below
+                crate::i18n::t(
+                    "The best qualities, MP3, Opus and FLAC need ffmpeg, which MDM has no copy of for 32-bit Windows: choose your own with Helpers...",
+                ),
+            )),
+            (Some(_), None) => Some((
+                Tool::Ffmpeg,
+                "",
+                // i18n: in Download video, on macOS and Linux (no button: the system installs it)
+                crate::i18n::t(
+                    "The best qualities, MP3, Opus and FLAC need ffmpeg: install it with your system's package manager (or Homebrew).",
+                ),
+            )),
+            _ => None,
+        }
+    }
+
+    /// #852: YouTube looked up without a JavaScript runtime lists only some of its qualities.
+    fn runtime_note(&self) -> bool {
+        self.error.is_none() && self.video.as_ref().is_some_and(|(v, _)| v.needs_js_runtime)
     }
 
     /// Download Now's conditions, as the page's button has them: a choice and a name, nothing
@@ -2993,14 +3039,22 @@ pub(crate) fn lookup_error(
     } else if mdm_tools::proc::cut_short(e) {
         // i18n: the Download video window: the site's page came cut short or the connection dropped while yt-dlp read it (asked twice already)
         "The site stopped sending the page partway through. Check the connection and look the page up again in a moment."
-    } else if lower.contains("sign in")
-        || lower.contains("login")
-        || lower.contains("logged in")
-        || lower.contains("log in")
-        || lower.contains("--cookies")
-        || lower.contains("--username")
-        || lower.contains("private video")
+    } else if cfg!(target_os = "android")
+        && [
+            "no address associated with hostname",
+            "name or service not known",
+            "temporary failure in name resolution",
+            "nodename nor servname",
+        ]
+        .iter()
+        .any(|k| lower.contains(k))
     {
+        // i18n: the phone's Download video page: the site's name couldn't be looked up (no internet, or a mistyped address)
+        "The site couldn't be reached: check the address and the phone's internet connection, then look it up again."
+    } else if cfg!(target_os = "android") && lower.contains("rate-limit reached or login required") {
+        // i18n: the phone's Download video page: Instagram gave nothing, which it does both when it wants the viewer signed in and when it limits requests for a while
+        "Instagram didn't give this video: it may want you signed in, or it is limiting requests for a while. Sign in with MDM's browser, or look it up again later."
+    } else if asks_sign_in(&lower) {
         if store.is_some() {
             // i18n: the Download video window: the site asked for a sign-in although yt-dlp had the cookies of the browser chosen in Options; {browser} = its name
             return named(
@@ -3011,8 +3065,8 @@ pub(crate) fn lookup_error(
             // i18n: the Download video window: the site asked for a sign-in although the browser's extension passed the page's cookies
             "The site wants you signed in, even with your browser's cookies for this page. Sign in to it in your browser, then try again."
         } else if cfg!(target_os = "android") {
-            // i18n: the Download video window on a phone: the site lets only signed-in viewers have this video, and MDM for Android can't use a browser's sign-in yet
-            "This site lets only signed-in viewers have this video, and MDM can't use your sign-in to it on a phone yet."
+            // i18n: the Download video window on a phone: the site lets only signed-in viewers have this video; the button under it opens the site in MDM's browser to sign in
+            "This site lets only signed-in viewers have this video. Sign in to it with MDM's browser, then try again."
         } else {
             // i18n: the Download video window: the video needs the user to be signed in
             "This video needs you to be signed in. Use the Download video button over it in your browser, which passes your sign-in on, or choose your browser in Options → Sites Logins → Cookies for video sites."
@@ -3021,6 +3075,18 @@ pub(crate) fn lookup_error(
         return plain_tool_error(e);
     };
     crate::i18n::t(plain).to_owned()
+}
+
+/// A look-up's error that asks for the viewer to be signed in (yt-dlp's words, any case).
+pub(crate) fn asks_sign_in(e: &str) -> bool {
+    let lower = e.to_ascii_lowercase();
+    lower.contains("sign in")
+        || lower.contains("login")
+        || lower.contains("logged in")
+        || lower.contains("log in")
+        || lower.contains("--cookies")
+        || lower.contains("--username")
+        || lower.contains("private video")
 }
 
 /// yt-dlp's own words without what only a command line can act on (#2205): its "please report

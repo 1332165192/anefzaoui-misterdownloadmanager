@@ -94,16 +94,38 @@ static KEYBOARD: AtomicU32 = AtomicU32::new(0);
 
 /// The box with the keys wants `k` (said each frame it has them).
 pub fn want_keyboard(k: Keyboard) {
-    KEYBOARD.store(k as u32, Ordering::Relaxed);
+    KEYBOARD.store(k as u32 + 1, Ordering::Relaxed);
 }
 
-/// The keyboard wanted since it was last taken, and back to Text for the next frame.
+/// The text of the field that has the keys, as it drew this frame (`android.rs` tells the soft
+/// keyboard what the box holds: a field given the keys by a tap on its box, not on its text,
+/// says nothing in egui's events that frame).
+static FIELD_TEXT: std::sync::Mutex<Option<(Id, String)>> = std::sync::Mutex::new(None);
+
+fn report_text(id: Id, text: &str) {
+    if let Ok(mut f) = FIELD_TEXT.lock() {
+        match f.as_mut() {
+            Some((was, t)) if *was == id && t == text => {}
+            _ => *f = Some((id, text.to_owned())),
+        }
+    }
+}
+
+/// The text the field with the keys reported ([`report_text`]), taken.
 #[cfg_attr(not(target_os = "android"), allow(dead_code))]
-pub fn take_keyboard() -> Keyboard {
+pub fn take_field_text() -> Option<(Id, String)> {
+    FIELD_TEXT.lock().ok().and_then(|mut f| f.take())
+}
+
+/// The keyboard wanted since it was last taken (None: no box said, e.g. a plain egui text box,
+/// or a frame the box wasn't drawn in), and nothing said for the next frame.
+#[cfg_attr(not(target_os = "android"), allow(dead_code))]
+pub fn take_keyboard() -> Option<Keyboard> {
     match KEYBOARD.swap(0, Ordering::Relaxed) {
-        1 => Keyboard::Number,
-        2 => Keyboard::Url,
-        _ => Keyboard::Text,
+        1 => Some(Keyboard::Text),
+        2 => Some(Keyboard::Number),
+        3 => Some(Keyboard::Url),
+        _ => None,
     }
 }
 
@@ -1624,7 +1646,10 @@ fn field_rows(
         ]))
         .id(edit_id);
     let response = ui.put(text_at, edit);
-    // The whole box gives it the keys, not only its text's line.
+    // The whole box gives it the keys, not only its text's line. Over the text too: a tap on
+    // an egui text box ends the keyboard's composition (egui's IME interrupt), which on Android
+    // hides and shows the soft keyboard again (it jumped, and a held Delete stopped). The
+    // cursor moves with the keyboard's own gestures instead (android.rs, `typed_events`).
     let box_resp = ui.interact(fbox, id.with("kit-field-box"), Sense::click());
     if box_resp.clicked() {
         response.request_focus();
@@ -1632,6 +1657,9 @@ fn field_rows(
     let mut submitted = false;
     if response.has_focus() {
         want_keyboard(keyboard);
+        if !secret {
+            report_text(edit_id, text);
+        }
     }
     if rows == 1 && response.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter)) {
         submitted = true;
@@ -3371,5 +3399,298 @@ mod tests {
             assert_eq!(big, 48.0);
             assert_eq!(capped, 48.0);
         }
+    }
+}
+
+// --- C --- (agent C's parts: the adding screens; the lead reconciles them with the kit above)
+
+/// What a [`page`] did this frame.
+pub struct PageOut<R, F> {
+    /// The body's answer (a page whose rows answer something reads it).
+    #[allow(dead_code)]
+    pub body: R,
+    pub footer: F,
+    /// The back arrow was tapped, or Back pressed while nothing over the page took it.
+    pub back: bool,
+}
+
+/// A full-screen page over everything (a window the app opens from anywhere: Download video,
+/// Add torrent...): the small top app bar with its back arrow and `title`, `body` scrolled under
+/// it, and a footer `footer_h` dp tall that stays at the bottom, above the keyboard and the
+/// system's bars (the page's main actions always in reach), parted from the body by a hairline.
+/// Back (Escape) is taken only while `modal` is false: a dialog or a sheet over the page takes it
+/// first (they are drawn after the page). `busy` runs the bar's indeterminate line.
+#[allow(clippy::too_many_arguments)]
+pub fn page<R, F>(
+    ctx: &egui::Context,
+    id: Id,
+    title: &str,
+    busy: bool,
+    modal: bool,
+    body: impl FnOnce(&mut Ui) -> R,
+    footer_h: f32,
+    footer: impl FnOnce(&mut Ui, Rect) -> F,
+) -> PageOut<R, F> {
+    let t = tones();
+    let room = room(ctx);
+    let screen = ctx.viewport_rect();
+    let shown = opening(ctx, id, 0.25);
+    let key_back =
+        !modal && ctx.input_mut(|i| i.consume_key(egui::Modifiers::NONE, egui::Key::Escape));
+    // Opening, it comes in from the trailing side, as Android's pages do.
+    let from = room.width() * 0.15 * (1.0 - shown);
+    ctx.set_transform_layer(
+        egui::LayerId::new(egui::Order::Foreground, id),
+        egui::emath::TSTransform::from_translation(vec2(if rtl() { -from } else { from }, 0.0)),
+    );
+    egui::Area::new(id)
+        .order(egui::Order::Foreground)
+        .fixed_pos(screen.min)
+        .movable(false)
+        .constrain(false)
+        .fade_in(false)
+        .show(ctx, |ui| {
+            ui.set_min_size(screen.size());
+            ui.set_max_size(screen.size());
+            // The page takes the taps that miss its controls; behind the bars too.
+            let face = ui.interact(screen, id.with("face"), Sense::click());
+            let name = title.to_owned();
+            face.widget_info(move || egui::WidgetInfo::labeled(egui::Role::Window, true, &name));
+            ui.painter().rect_filled(screen, 0.0, t.surface);
+            let bar = Rect::from_min_size(room.min, vec2(room.width(), dp::APP_BAR));
+            let foot = Rect::from_min_max(pos2(room.min.x, room.max.y - footer_h), room.max);
+            let inner =
+                Rect::from_min_max(pos2(room.min.x, bar.max.y), pos2(room.max.x, foot.min.y));
+            let mut child = ui.new_child(egui::UiBuilder::new().max_rect(inner));
+            child.set_clip_rect(inner.intersect(ui.clip_rect()));
+            let scroll = egui::ScrollArea::vertical()
+                .id_salt(id.with("scroll"))
+                .auto_shrink([false, false])
+                .show(&mut child, |ui| {
+                    ui.spacing_mut().item_spacing.y = 0.0;
+                    let r = body(ui);
+                    ui.add_space(24.0);
+                    r
+                });
+            let scrolled = scroll.state.clamped_offset().y > 1.0;
+            let body_out = scroll.inner;
+            if footer_h > 0.0 {
+                ui.painter().rect_filled(
+                    Rect::from_min_max(foot.min, pos2(foot.max.x, screen.max.y)),
+                    0.0,
+                    t.surface,
+                );
+                ui.painter().hline(
+                    foot.x_range(),
+                    foot.min.y,
+                    egui::Stroke::new(1.0, t.outline_variant),
+                );
+            }
+            let mut foot_ui = ui.new_child(egui::UiBuilder::new().max_rect(foot));
+            foot_ui.set_clip_rect(foot.intersect(ui.clip_rect()));
+            let foot_out = footer(&mut foot_ui, foot);
+            // The status bar's strip above the bar is the bar's colour.
+            ui.painter().rect_filled(
+                Rect::from_min_max(screen.min, pos2(screen.max.x, room.min.y)),
+                0.0,
+                if scrolled { t.container } else { t.surface },
+            );
+            let spec = Bar {
+                title,
+                nav: Nav::Back,
+                actions: &[],
+                scrolled,
+                busy,
+            };
+            let tapped = app_bar(ui, bar, id.with("bar"), &spec).nav;
+            PageOut {
+                body: body_out,
+                footer: foot_out,
+                back: tapped || key_back,
+            }
+        })
+        .inner
+}
+
+/// Two buttons side by side across a footer `foot` (screen): a secondary one at the start and
+/// the page's main action at the end, each half the room (16 dp margins, 8 dp apart). Returns
+/// their taps (secondary, main).
+#[allow(clippy::too_many_arguments)]
+pub fn footer_pair(
+    ui: &mut Ui,
+    foot: Rect,
+    id: Id,
+    second: &str,
+    second_on: bool,
+    main: &str,
+    main_style: Style,
+    main_on: bool,
+) -> (bool, bool) {
+    let w = (foot.width() - 2.0 * dp::MARGIN - 8.0) / 2.0;
+    let y = foot.max.y - 16.0 - 40.0;
+    let a = from_start(start_x(foot, dp::MARGIN), y, w, 40.0);
+    let b = from_start(start_x(foot, dp::MARGIN + w + 8.0), y, w, 40.0);
+    let s = button(ui, a, id.with("second"), second, Style::Outlined, second_on, false).clicked();
+    let m = button(ui, b, id.with("main"), main, main_style, main_on, false).clicked();
+    (s, m)
+}
+
+/// A paragraph across `ui`'s width with the page's margins: `text` wrapped (never cut) in
+/// `font` and `color`, `top` and `bottom` dp around it; read by a screen reader as a label.
+pub fn paragraph(ui: &mut Ui, text: &str, font: FontId, color: Color32, top: f32, bottom: f32) {
+    let w = ui.available_width();
+    let g = layout(ui, text, font, color, (w - 2.0 * dp::MARGIN).max(40.0), 0);
+    let (rect, resp) = ui.allocate_exact_size(vec2(w, top + g.size().y + bottom), Sense::hover());
+    draw_from_start(ui, g, start_x(rect, dp::MARGIN), rect.min.y + top);
+    crate::winui::expose(&resp, egui::Role::Label, text, true, None);
+}
+
+/// A full-width button allocated where `ui` lays out next, with the page's margins (40 dp, its
+/// touch target 48).
+pub fn wide_button(
+    ui: &mut Ui,
+    id: Id,
+    label: &str,
+    style: Style,
+    enabled: bool,
+    busy: bool,
+) -> Response {
+    let w = ui.available_width();
+    let (rect, _) = ui.allocate_exact_size(vec2(w, 56.0), Sense::hover());
+    let b = Rect::from_min_size(
+        pos2(rect.min.x + dp::MARGIN, rect.min.y + 8.0),
+        vec2(w - 2.0 * dp::MARGIN, 40.0),
+    );
+    button(ui, b, id, label, style, enabled, busy)
+}
+
+/// A time of a video or sound as people read it: `m:ss`, or `h:mm:ss` from an hour.
+pub fn time_text(secs: u32) -> String {
+    let (h, m, s) = (secs / 3600, secs / 60 % 60, secs % 60);
+    if h > 0 {
+        format!("{h}:{m:02}:{s:02}")
+    } else {
+        format!("{m}:{s:02}")
+    }
+}
+
+/// A time picked in a sheet ([`time_sheet`]): its title, the time (seconds) and the length it
+/// can't pass.
+#[derive(Clone, Debug, PartialEq)]
+pub struct TimePick {
+    pub title: String,
+    pub secs: u32,
+    pub length: u32,
+}
+
+/// What the time sheet's taps asked for.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum TimeOut {
+    Open,
+    Cancelled,
+    Set(u32),
+}
+
+/// A time of a video picked in a bottom sheet: the time large, a slider across the video's
+/// length for the rough place, then steps of a minute, ten seconds and a second each way for
+/// the exact one; Set in its footer. Back, a tap above it or dragging it down cancels.
+pub fn time_sheet(ctx: &egui::Context, id: Id, p: &mut TimePick) -> TimeOut {
+    let length = p.length.max(1);
+    let title = p.title.clone();
+    let mut secs = p.secs.min(length);
+    let (_, set, closed) = sheet_with_footer(
+        ctx,
+        id,
+        Some(&title),
+        |ui| {
+            let t = tones();
+            let w = ui.available_width();
+            let big = time_text(secs);
+            let g = layout(
+                ui,
+                &crate::i18n::ltr(&big),
+                Type::HeadlineSmall.font(),
+                t.on_surface,
+                w,
+                1,
+            );
+            let (r, resp) = ui.allocate_exact_size(vec2(w, g.size().y + 16.0), Sense::hover());
+            let gw = g.size().x;
+            ui.painter()
+                .galley(pos2(r.center().x - gw / 2.0, r.min.y + 4.0), g, t.on_surface);
+            crate::winui::expose(&resp, egui::Role::Label, &big, true, None);
+            let (sr, _) = ui.allocate_exact_size(vec2(w, 56.0), Sense::hover());
+            let track = sr.shrink2(vec2(dp::MARGIN, 4.0));
+            let mut v = secs as f32;
+            slider(
+                ui,
+                track,
+                id.with("slider"),
+                &mut v,
+                0.0..=length as f32,
+                1.0,
+                &|x| time_text(x as u32),
+            );
+            secs = (v.round() as u32).min(length);
+            // The steps, a row of six: a minute, ten seconds and a second back, then forward.
+            let steps: [(i64, &str); 6] = [
+                (-60, "\u{2212}1:00"),
+                (-10, "\u{2212}10"),
+                (-1, "\u{2212}1"),
+                (1, "+1"),
+                (10, "+10"),
+                (60, "+1:00"),
+            ];
+            let (row, _) = ui.allocate_exact_size(vec2(w, 56.0), Sense::hover());
+            let bw = (w - 2.0 * dp::MARGIN - 5.0 * 6.0) / 6.0;
+            for (k, (d, label)) in steps.iter().enumerate() {
+                let b = from_start(
+                    start_x(row, dp::MARGIN + k as f32 * (bw + 6.0)),
+                    row.min.y + 8.0,
+                    bw,
+                    40.0,
+                );
+                let next = (i64::from(secs) + d).clamp(0, i64::from(length)) as u32;
+                if button(
+                    ui,
+                    b,
+                    id.with(("step", k)),
+                    &crate::i18n::ltr(label),
+                    Style::Tonal,
+                    next != secs,
+                    false,
+                )
+                .clicked()
+                {
+                    secs = next;
+                }
+            }
+        },
+        16.0 + 40.0 + 16.0,
+        |ui, foot| {
+            let b = Rect::from_min_size(
+                foot.min + vec2(dp::MARGIN, 16.0),
+                vec2(foot.width() - 2.0 * dp::MARGIN, 40.0),
+            );
+            button(
+                ui,
+                b,
+                id.with("set"),
+                // i18n: the phone's time picker (a part of a video): its button that sets the time picked
+                crate::i18n::t("Set"),
+                Style::Filled,
+                true,
+                false,
+            )
+            .clicked()
+        },
+    );
+    p.secs = secs;
+    if closed {
+        TimeOut::Cancelled
+    } else if set {
+        TimeOut::Set(secs)
+    } else {
+        TimeOut::Open
     }
 }

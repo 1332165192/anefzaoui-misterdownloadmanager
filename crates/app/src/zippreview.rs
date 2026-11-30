@@ -60,7 +60,13 @@ pub struct ZipPreview {
     ticked: Vec<String>,
     /// The first files to tick once the table is read (`/show zip-preview:N`).
     tick_first: usize,
+    /// On a phone (zipphone.rs): how many rows the page draws.
+    phone_shown: usize,
 }
+
+// The phone's Zip preview page, built from phonekit's parts.
+#[path = "zipphone.rs"]
+mod phonepage;
 
 impl ZipPreview {
     /// For the archive `archive` (its name) at `url`: `listing` its table when Download File
@@ -100,6 +106,7 @@ impl ZipPreview {
             rows: None,
             ticked,
             tick_first: 0,
+            phone_shown: 0,
         }
     }
 
@@ -126,7 +133,9 @@ impl ZipPreview {
 
     pub fn show(&mut self, ctx: &egui::Context) -> Outcome<Chosen> {
         self.take_read();
-        let out = dialogs::window(
+        let out = if crate::app::phone::active(ctx) {
+            self.phone_page(ctx)
+        } else { dialogs::window(
             ctx,
             &self.id,
             // i18n: title of the window that lists the files inside a ZIP on its server, to tick those to download (#1775)
@@ -234,7 +243,7 @@ impl ZipPreview {
                     Outcome::Open
                 }
             },
-        );
+        ) };
         match out {
             Outcome::Open => Outcome::Open,
             Outcome::Closed => Outcome::Closed,
