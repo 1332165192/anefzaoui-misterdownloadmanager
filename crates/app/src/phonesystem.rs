@@ -321,8 +321,14 @@ impl App {
                     (true, _) => {
                         ctx.data_mut(|d| d.insert_temp(seen_key, now));
                     }
+                    // A question it raised (the address already in the list, a folder, a
+                    // queue) is answered first, in front: the page waits for it.
+                    (false, Some(_)) if self.phone_modal() => {
+                        ctx.request_repaint_after(std::time::Duration::from_millis(200));
+                    }
                     (false, Some(_)) => {
-                        // Download video closed (started, cancelled, Back): to the page again.
+                        // Download video closed (started, cancelled, Back) and nothing asked
+                        // after it: to the page again.
                         crate::phonebrowser::FROM_BROWSER.store(false, Ordering::Relaxed);
                         ctx.data_mut(|d| d.remove::<f64>(seen_key));
                         phone::open_browser(None);
