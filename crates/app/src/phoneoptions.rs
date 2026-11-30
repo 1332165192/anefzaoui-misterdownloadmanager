@@ -27,6 +27,8 @@ pub(crate) enum MoreEdit {
     FolderDepth,
     /// An account's place in the list: move it up or down, or remove it.
     Account(usize),
+    /// An allowed certificate's place in the list: removed once confirmed.
+    Cert(usize),
 }
 
 /// What a form of these pages makes or changes.
@@ -458,6 +460,20 @@ impl App {
             crate::i18n::t("Add a login"),
             FormKind::Login(None),
         );
+        kit::divider(ui, kit::dp::MARGIN);
+        let certs = crate::i18n::tn(
+            self.settings.allowed_certs.len() as u64,
+            // i18n: the phone's Settings → Sites Logins: how many sites' own certificates were allowed
+            "{n} certificate",
+            "{n} certificates",
+        );
+        let r = Row::new(crate::i18n::t("Allowed certificates"))
+            .summary(&certs)
+            .trailing(Trailing::Chevron);
+        if kit::row(ui, egui::Id::unique("phone-certs-page"), &r).clicked() {
+            tap = MoreTap::Page(Section::Certs);
+        }
+
         tap
     }
 
@@ -658,6 +674,18 @@ impl App {
                     MoreEdit::FolderDepth => {
                         number(&folder_labels().0, u64::from(s.grabber_depth), None)
                     }
+                    MoreEdit::Cert(i) => Dialog::confirm(
+                        &s.allowed_certs
+                            .get(i)
+                            .map(|c| crate::dialogs::site_label(&c.host, c.port))
+                            .unwrap_or_default(),
+                        &s.allowed_certs
+                            .get(i)
+                            .map(|c| crate::dialogs::format_fingerprint(&c.sha256))
+                            .unwrap_or_default(),
+                        crate::i18n::t("Remove"),
+                        true,
+                    ),
                     MoreEdit::Account(i) => Dialog::choice(
                         s.debrid_accounts.get(i).map_or("", |a| a.service.name()),
                         vec![
@@ -820,7 +848,16 @@ impl App {
             };
             let done = match out {
                 DialogOut::Open => false,
-                DialogOut::Cancelled | DialogOut::Confirmed => true,
+                DialogOut::Confirmed => {
+                    if let MoreEdit::Cert(i) = edit
+                        && i < new.allowed_certs.len()
+                    {
+                        new.allowed_certs.remove(i);
+                        self.phone_apply(new);
+                    }
+                    true
+                }
+                DialogOut::Cancelled => true,
                 DialogOut::Chose(k) => {
                     match edit {
                         MoreEdit::DateOrder => {
@@ -1901,5 +1938,32 @@ impl App {
                 false
             }
         }
+    }
+}
+
+impl App {
+    /// Sites Logins → Allowed certificates: each site's own certificate allowed in a Security
+    /// Alert (the site and why it was refused); a tap removes it, once confirmed.
+    pub(crate) fn certs_rows(&mut self, ui: &mut Ui) -> MoreTap {
+        let mut tap = MoreTap::None;
+        if self.settings.allowed_certs.is_empty() {
+            // i18n: the phone's Settings → Allowed certificates: the list is empty
+            note(ui, crate::i18n::t("No certificates allowed"), false);
+        }
+        for (i, c) in self.settings.allowed_certs.iter().enumerate() {
+            let reason = match c.problem {
+                mdm_engine::CertProblem::Expired => crate::i18n::t("Expired"),
+                mdm_engine::CertProblem::NotYetValid => crate::i18n::t("Not yet valid"),
+                mdm_engine::CertProblem::Untrusted => crate::i18n::t("Not trusted"),
+                mdm_engine::CertProblem::WrongName => crate::i18n::t("Wrong name"),
+                _ => crate::i18n::t("Other"),
+            };
+            let site = crate::i18n::ltr(&crate::dialogs::site_label(&c.host, c.port));
+            let r = Row::new(&site).summary(reason).icon(Ico::Shield);
+            if kit::row(ui, egui::Id::unique(("phone-cert", i)), &r).clicked() {
+                tap = MoreTap::Edit(MoreEdit::Cert(i));
+            }
+        }
+        tap
     }
 }

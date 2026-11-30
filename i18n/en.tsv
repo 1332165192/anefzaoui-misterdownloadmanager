@@ -78,6 +78,10 @@
 #. count in the download list (sizes, speeds, status)
 #. {n} = a number (keep the braces as they are)
 @plural	{n} byte|{n} bytes	{n} byte|{n} bytes
+#. count in phoneoptions.rs
+#. the phone's Settings → Sites Logins: how many sites' own certificates were allowed
+#. {n} = a number (keep the braces as they are)
+@plural	{n} certificate|{n} certificates	{n} certificate|{n} certificates
 #. count in the Download video window
 #. the phone's Download video page: how many qualities and sounds the video offers
 #. {n} = a number (keep the braces as they are)
@@ -574,7 +578,7 @@
 #. text in cnl.rs
 #. Click'n'Load window, under the question: nothing happens to the links before the user adds them in Link grabber
 	Allow only sites you use. Nothing is looked up or downloaded before you add it in Link grabber.	Allow only sites you use. Nothing is looked up or downloaded before you add it in Link grabber.
-#. text in the Options window; window title in the Options window
+#. text in the Options window; window title in the Options window; text in phoneoptions.rs; text in phonesettings.rs
 #. window title: HTTPS sites whose certificate the user chose to trust
 	Allowed certificates	Allowed certificates
 #. text in errors.rs
@@ -1362,14 +1366,14 @@
 	Default download settings	Default download settings
 #. text in the Options window
 	Default max. conn. number	Default max. conn. number
-#. text in the main window's messages (deleting downloads' files); button in a dialog box; button in the Options window; text in phonekit.rs; text in phoneoptions.rs; button in rssdlg.rs; text in torrent downloads
+#. text in the main window's messages (deleting downloads' files); text in a dialog box; button in a dialog box; button in the Options window; text in phonekit.rs; text in phoneoptions.rs; button in rssdlg.rs; text in torrent downloads
 #. button: deletes the category
 #. verb: delete the item
 	Delete	Delete
 #. checkbox in the Link grabber window
 #. Link grabber check box: after extracting, the archives go to the Recycle Bin
 	Delete archives after extracting	Delete archives after extracting
-#. window title in a dialog box
+#. text in a dialog box; window title in a dialog box
 	Delete category	Delete category
 #. message or event log entry in the main window; text in the Scheduler window
 	Delete queue	Delete queue
@@ -1793,7 +1797,7 @@
 #. text in the Options window; text in phoneoptions.rs
 #. Options → Accounts: a note that the debrid services' support (Real-Debrid, AllDebrid, Premiumize) is new and not yet tried with real paid accounts
 	Experimental: built from the services' public API documentation, not yet confirmed with real accounts.	Experimental: built from the services' public API documentation, not yet confirmed with real accounts.
-#. text in the Options window
+#. text in the Options window; text in phoneoptions.rs
 #. Allowed certificates table: short reason label
 	Expired	Expired
 #. message or event log entry in the main window; text in the Options window
@@ -3211,6 +3215,9 @@
 #. text in extension.rs
 #. a check of Test browser integration: no browser's extension has reached MDM
 	No browser's extension has connected yet	No browser's extension has connected yet
+#. text in phoneoptions.rs
+#. the phone's Settings → Allowed certificates: the list is empty
+	No certificates allowed	No certificates allowed
 #. text in torrent downloads
 #. an error: the app has no folder for its own data
 	no data folder	no data folder
@@ -3293,6 +3300,8 @@
 	No proxy	No proxy
 #. text in the Options window; text in phoneoptions.rs
 	No proxy/socks	No proxy/socks
+#. text in phonesettings.rs
+	No setting has these words	No setting has these words
 #. text in the Options window
 #. Site rules window: the title in the empty list of rules
 	No site rules yet	No site rules yet
@@ -3396,12 +3405,12 @@
 #. text in archtest.rs
 #. in a download's log: an archive larger than Options → Archives' limit for its test wasn't tested; {limit} like "4.00 GB"; "Test archive" is the right-click command
 	Not tested: it is larger than {limit} (Options → Archives). Right-click → Test archive tests it	Not tested: it is larger than {limit} (Options → Archives). Right-click → Test archive tests it
-#. text in the Options window
+#. text in the Options window; text in phoneoptions.rs
 #. Allowed certificates table: short reason label
 	Not trusted	Not trusted
 #. text in the Options window
 	Not used: file parts are written next to the file	Not used: file parts are written next to the file
-#. text in the Options window
+#. text in the Options window; text in phoneoptions.rs
 #. Allowed certificates table: short reason label
 	Not yet valid	Not yet valid
 #. text in a dialog box
@@ -3599,7 +3608,7 @@
 #. text in the Options window; text in phoneoptions.rs
 #. Options → Add an account: label before the field for the service's API token (the other way to sign in)
 	Or paste your API token:	Or paste your API token:
-#. text in the Options window
+#. text in the Options window; text in phoneoptions.rs
 	Other	Other
 #. text in the Add torrent window
 #. Own trackers window title
@@ -4073,7 +4082,7 @@
 #. text in countries.rs
 #. a country's name (where a download's server is)
 	Saudi Arabia	Saudi Arabia
-#. text in phoneoptions.rs
+#. text in categories.rs; text in phoneoptions.rs
 	Save	Save
 #. text in a dialog box
 	Save As	Save As
@@ -5574,7 +5583,7 @@
 #. text in the settings
 #. Options → DNS: no server address was typed
 	Type at least one server address.	Type at least one server address.
-#. tooltip (why a control is greyed) in categories.rs
+#. tooltip (why a control is greyed) in categories.rs; text in categories.rs
 #. why OK is greyed in the category dialog
 	Type the category's name	Type the category's name
 #. text in a dialog box
@@ -5986,7 +5995,7 @@
 #. remote control page (on a phone): pairing failed; {n} = how many more codes may be tried
 #. {n} = a number (keep the braces as they are)
 	Wrong code. Tries left: {n}	Wrong code. Tries left: {n}
-#. text in the Options window
+#. text in the Options window; text in phoneoptions.rs
 #. Allowed certificates table: short reason label
 	Wrong name	Wrong name
 #. text in extracting archives (a download's log, the Archive password window)

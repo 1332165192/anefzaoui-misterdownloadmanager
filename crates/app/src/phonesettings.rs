@@ -36,6 +36,8 @@ pub(crate) enum Section {
     /// Connection's Site rules, and a rule's page.
     SiteRules,
     SiteRule,
+    /// Sites Logins → Allowed certificates.
+    Certs,
 }
 
 impl Section {
@@ -54,7 +56,7 @@ impl Section {
     ];
 
     /// Every page, those a category opens too (for `/show phone-settings:<name>`).
-    const PAGES: [Section; 16] = [
+    const PAGES: [Section; 17] = [
         Section::General,
         Section::Downloads,
         Section::Connection,
@@ -71,6 +73,7 @@ impl Section {
         Section::AccountAdd,
         Section::SiteRules,
         Section::SiteRule,
+        Section::Certs,
     ];
 
     fn title(self) -> &'static str {
@@ -95,6 +98,7 @@ impl Section {
             Section::SiteRules => t("Site rules"),
             // i18n: the phone's page of one site rule (its site, User-Agent, headers, proxy)
             Section::SiteRule => t("Site rule"),
+            Section::Certs => t("Allowed certificates"),
         }
     }
 
@@ -113,6 +117,7 @@ impl Section {
             Section::Proxy => Ico::Link,
             Section::Logins | Section::Accounts | Section::AccountAdd => Ico::Shield,
             Section::SiteRules | Section::SiteRule => Ico::Globe,
+            Section::Certs => Ico::Shield,
         }
     }
 
@@ -190,6 +195,83 @@ enum Tap {
     Notifications,
 }
 
+/// What Settings' search finds (N7): each setting's words (the texts its row shows, in the
+/// interface's language when searched) and the page it is on; the language by its own row.
+const SEARCHED: &[(Option<Section>, &str)] = &[
+    (
+        Some(Section::General),
+        "Offer to download links copied to the clipboard",
+    ),
+    (Some(Section::General), "Confirm before deleting downloads"),
+    (Some(Section::General), "Show start download dialog"),
+    (
+        Some(Section::General),
+        "If a duplicate download link is added:",
+    ),
+    (Some(Section::General), "Write dates and times"),
+    (Some(Section::General), "Date order:"),
+    (Some(Section::General), "Clock:"),
+    (Some(Section::General), "First day of the week:"),
+    (Some(Section::Downloads), "Save to"),
+    (Some(Section::Downloads), "Show download complete dialog"),
+    (Some(Section::Connection), "Connections per download"),
+    (Some(Section::Connection), "Speed limiter"),
+    (Some(Section::Connection), "Exceptions:"),
+    (Some(Section::Connection), "Download limits"),
+    (Some(Section::Connection), "DNS:"),
+    (
+        Some(Section::Connection),
+        "User-Agent for manually added downloads:",
+    ),
+    (Some(Section::Connection), "Scheduler"),
+    (Some(Section::Proxy), "Proxy / Socks"),
+    (Some(Section::Proxy), "Manual proxy/socks configuration"),
+    (Some(Section::Proxy), "Use automatic configuration script"),
+    (Some(Section::Logins), "Sites Logins"),
+    (Some(Section::Certs), "Allowed certificates"),
+    (Some(Section::SiteRules), "Site rules"),
+    (Some(Section::Accounts), "Accounts"),
+    (Some(Section::Accounts), "Debrid service accounts"),
+    (
+        Some(Section::Torrents),
+        "Keep sharing torrents after they finish",
+    ),
+    (Some(Section::Torrents), "Upload limit"),
+    (Some(Section::Torrents), "Share ratio"),
+    (Some(Section::Torrents), "Accept incoming connections"),
+    (Some(Section::Torrents), "Find peers through the DHT"),
+    (Some(Section::Torrents), "Map the port on the router (UPnP)"),
+    (Some(Section::Torrents), "Torrent settings"),
+    (Some(Section::Videos), "Embed chapters"),
+    (Some(Section::Videos), "Split into chapters"),
+    (
+        Some(Section::Videos),
+        "Put the video's thumbnail in the audio file as its cover",
+    ),
+    (
+        Some(Section::Archives),
+        "Extract archives when their download completes",
+    ),
+    (Some(Section::Archives), "Archive passwords..."),
+    (Some(Section::Archives), "Link grabber"),
+    (Some(Section::Archives), "Hide web pages"),
+    (
+        Some(Section::Notifications),
+        "Android's notification settings",
+    ),
+    (Some(Section::Appearance), "Look"),
+    (Some(Section::Appearance), "Dark"),
+    (Some(Section::About), "Check for updates"),
+    (Some(Section::About), "Privacy policy"),
+    (Some(Section::About), "Report a problem"),
+    (Some(Section::About), "Licenses and credits"),
+    (None, "Language"),
+];
+
+fn search_key() -> egui::Id {
+    egui::Id::unique("phone-settings-search")
+}
+
 /// Its value, kept to one of the categories that have a folder of their own.
 fn cat_dir_text(app: &App, c: Category) -> String {
     crate::i18n::ltr(&crate::dialogs::display_path(
@@ -243,12 +325,71 @@ impl App {
                 _ => String::new(),
             }
         };
+        // Search (N7): a field under the bar, and the settings whose words hold what is typed.
+        let mut query: Option<String> = ui.ctx().data(|d| d.get_temp(search_key()));
+        if let Some(q) = query.as_mut() {
+            let field_h = kit::dp::ROW_ONE + 8.0;
+            let field = egui::Rect::from_min_size(below.min, egui::vec2(below.width(), field_h));
+            ui.painter().rect_filled(field, 0.0, t.surface);
+            let r = kit::search_bar(
+                ui,
+                field.shrink2(egui::vec2(kit::dp::MARGIN, 4.0)),
+                egui::Id::unique("phone-settings-search-field"),
+                q,
+                crate::i18n::t("Find"),
+            );
+            if !ui.ctx().data(|d| {
+                d.get_temp::<bool>(search_key().with("focused"))
+                    .unwrap_or(false)
+            }) {
+                r.request_focus();
+                ui.ctx()
+                    .data_mut(|d| d.insert_temp(search_key().with("focused"), true));
+            }
+            body = ui.new_child(egui::UiBuilder::new().max_rect(egui::Rect::from_min_max(
+                pos2(below.min.x, field.max.y),
+                below.max,
+            )));
+            body.set_clip_rect(
+                egui::Rect::from_min_max(pos2(below.min.x, field.max.y), below.max)
+                    .intersect(ui.clip_rect()),
+            );
+        }
+        let needle = query.as_deref().map(|q| q.trim().to_lowercase());
         let scroll = egui::ScrollArea::vertical()
             .id_salt("phone-settings-home")
             .auto_shrink([false, false])
             .show(&mut body, |ui| {
                 ui.spacing_mut().item_spacing.y = 0.0;
                 ui.add_space(8.0);
+                if let Some(n) = needle.as_deref().filter(|n| !n.is_empty()) {
+                    let mut any = false;
+                    for (k, (sec, words)) in SEARCHED.iter().enumerate() {
+                        let shown = no_colon(crate::i18n::t(words)).trim_end_matches(['.', '…']);
+                        if !shown.to_lowercase().contains(n) && !words.to_lowercase().contains(n) {
+                            continue;
+                        }
+                        any = true;
+                        let page = sec.map_or(crate::i18n::t("Language"), Section::title);
+                        let icon = sec.map_or(Ico::Language, Section::icon);
+                        let row = Row::new(shown).summary(page).icon(icon);
+                        if kit::row(ui, egui::Id::unique(("phone-settings-found", k)), &row)
+                            .clicked()
+                        {
+                            tap = match sec {
+                                Some(s) => Tap::Section(*s),
+                                None => Tap::Language,
+                            };
+                        }
+                    }
+                    if !any {
+                        // i18n: the phone's Settings search: nothing matches what was typed
+                        let row =
+                            Row::new(crate::i18n::t("No setting has these words")).enabled(false);
+                        kit::row(ui, egui::Id::unique("phone-settings-found-none"), &row);
+                    }
+                    return;
+                }
                 for sec in Section::ALL {
                     let sum = summary(sec);
                     let row = Row::new(sec.title()).summary(&sum).icon(sec.icon());
@@ -267,14 +408,38 @@ impl App {
                 ui.add_space(16.0);
             });
         let scrolled = scroll.state.clamped_offset().y > 1.0;
+        let searching = query.is_some();
+        let actions: &[(Ico, &str)] = if searching {
+            &[]
+        } else {
+            &[(Ico::Search, crate::i18n::t("Find"))]
+        };
         let spec = Bar {
             title: crate::app::phone::Tab::Settings.label(),
-            nav: Nav::None,
-            actions: &[],
+            nav: if searching { Nav::Back } else { Nav::None },
+            actions,
             scrolled,
             busy: false,
         };
-        let _ = kit::app_bar(ui, bar, egui::Id::unique("phone-settings-bar"), &spec);
+        let out = kit::app_bar(ui, bar, egui::Id::unique("phone-settings-bar"), &spec);
+        // Back leaves the search first (the app's Back reaches this page as Escape).
+        let back = searching
+            && (out.nav
+                || ui.input_mut(|i| i.consume_key(egui::Modifiers::NONE, egui::Key::Escape)));
+        if out.action == Some(0) && !searching {
+            query = Some(String::new());
+        }
+        if back || !matches!(tap, Tap::None) {
+            query = None;
+            ui.ctx()
+                .data_mut(|d| d.remove::<bool>(search_key().with("focused")));
+        }
+        ui.ctx().data_mut(|d| match query {
+            Some(q) => {
+                d.insert_temp(search_key(), q);
+            }
+            None => d.remove::<String>(search_key()),
+        });
         match tap {
             Tap::Section(sec) => {
                 self.phone_open(phone::PhonePage::Settings(SettingsPage::new(sec)))
@@ -898,12 +1063,14 @@ impl App {
             | Section::Accounts
             | Section::AccountAdd
             | Section::SiteRules
-            | Section::SiteRule => {
+            | Section::SiteRule
+            | Section::Certs => {
                 let more = match section {
                     Section::Archives => self.archives_rows(ui),
                     Section::Proxy => self.proxy_rows(ui),
                     Section::Accounts => self.accounts_rows(ui),
                     Section::SiteRules => self.site_rules_rows(ui),
+                    Section::Certs => self.certs_rows(ui),
                     _ => self.logins_rows(ui),
                 };
                 if !matches!(more, MoreTap::None) {
