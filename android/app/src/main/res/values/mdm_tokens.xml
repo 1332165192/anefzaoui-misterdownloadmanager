@@ -11,7 +11,7 @@
     <color name="mdm_outline_variant">#DCDCDC</color>
     <color name="mdm_primary">#0078D4</color>
     <color name="mdm_on_primary">#FFFFFF</color>
-    <color name="mdm_primary_text">#0067C0</color>
+    <color name="mdm_primary_text">#0078D4</color>
     <color name="mdm_secondary_container">#DCEAFA</color>
     <color name="mdm_error">#C42B1C</color>
     <color name="mdm_go">#57CC5A</color>

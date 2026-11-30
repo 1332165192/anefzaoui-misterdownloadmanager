@@ -7,7 +7,8 @@ import pathlib
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 
-# palette.rs: (dark, light) of the phone roles tones() reads.
+# palette.rs: (dark, light) of the phone roles tones() reads, and the Classic theme's accent (the
+# seed of the phone's primary colours: another theme gives its own, at run time).
 PALETTE = {
     "surface": ((0x0C, 0x1A, 0x33), (0xFF, 0xFF, 0xFF)),
     "window": ((0x08, 0x12, 0x26), (0xF0, 0xF0, 0xF0)),
@@ -78,7 +79,9 @@ def tones(dark):
         "outline_variant": p["line"],
         "primary": p["accent"],
         "on_primary": p["on_accent"],
-        "primary_text": p["accent_text"],
+        # The accent's text: lighter in dark; on a light page the accent itself when it is dark
+        # enough (Classic's), as phonekit.rs works it out.
+        "primary_text": mix(p["accent"], (255, 255, 255), 0.15) if dark else p["accent"],
         "secondary_container": mix(s, p["accent"], 0.30 if dark else 0.16),
         "error": p["error"],
         "go": p["go"],

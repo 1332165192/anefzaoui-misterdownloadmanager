@@ -485,13 +485,19 @@ pub(crate) enum PhonePage {
     /// The phone's parts, each drawn as the pages use it: their review page (`/show
     /// phone-parts`, screenshots and tests).
     Parts(Box<crate::phonekit::Parts>),
+    /// A category of the Settings tab (phonesettings.rs).
+    Settings(super::phonesettings::SettingsPage),
+    /// The languages, searchable (phonesettings.rs).
+    Language(super::phonesettings::LanguagePage),
 }
 
 impl PhonePage {
     /// Its name, for its entrance's animation.
-    fn key(&self) -> &'static str {
+    fn key(&self) -> String {
         match self {
-            PhonePage::Parts(_) => "parts",
+            PhonePage::Parts(_) => "parts".to_owned(),
+            PhonePage::Settings(p) => format!("settings-{:?}", p.section),
+            PhonePage::Language(_) => "language".to_owned(),
         }
     }
 
@@ -499,15 +505,93 @@ impl PhonePage {
     fn back(&mut self) -> bool {
         match self {
             PhonePage::Parts(p) => p.back(),
+            PhonePage::Settings(p) => p.back(),
+            PhonePage::Language(_) => false,
         }
     }
+}
 
-    /// It drawn in `full`; true when its back arrow was tapped.
-    fn show(&mut self, ui: &mut Ui, full: egui::Rect) -> bool {
-        match self {
+impl App {
+    /// The top page of the stack drawn in `full`; it goes when its back arrow was tapped.
+    /// Pages it opens go over it.
+    fn phone_page(&mut self, ui: &mut Ui, full: egui::Rect) {
+        let Some(mut top) = self.phone_pages.pop() else {
+            return;
+        };
+        let depth = self.phone_pages.len();
+        let close = match &mut top {
             PhonePage::Parts(p) => p.show(ui, full),
+            PhonePage::Settings(p) => self.phone_settings_page(ui, full, p),
+            PhonePage::Language(p) => self.phone_language_page(ui, full, p),
+        };
+        if !close {
+            self.phone_pages.insert(depth, top);
         }
     }
+}
+
+/// One of the browser's own settings, as Settings → Browser lists them; the phone's browser
+/// gives their state and acts on a tap through its hook ([`set_browser_settings`]).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum BrowserSetting {
+    AdBlock,
+    UpdateBlockLists,
+    ClearData,
+    HomePage,
+    SearchEngine,
+}
+
+impl BrowserSetting {
+    pub(crate) const ALL: [BrowserSetting; 5] = [
+        BrowserSetting::AdBlock,
+        BrowserSetting::UpdateBlockLists,
+        BrowserSetting::ClearData,
+        BrowserSetting::HomePage,
+        BrowserSetting::SearchEngine,
+    ];
+
+    pub(crate) fn title(self) -> &'static str {
+        use crate::i18n::t;
+        match self {
+            // i18n: the phone's Settings → Browser: the browser's ad blocker, on or off
+            BrowserSetting::AdBlock => t("Block ads"),
+            // i18n: the phone's Settings → Browser: fetch the ad blocker's lists again now
+            BrowserSetting::UpdateBlockLists => t("Update the block lists"),
+            // i18n: the phone's Settings → Browser: delete the browser's cookies, history and cache
+            BrowserSetting::ClearData => t("Clear browsing data"),
+            // i18n: the phone's Settings → Browser: the page a new tab opens
+            BrowserSetting::HomePage => t("Home page"),
+            // i18n: the phone's Settings → Browser: the site that searches what is typed in the address bar
+            BrowserSetting::SearchEngine => t("Search engine"),
+        }
+    }
+}
+
+/// A browser setting's state as its row shows it: its value under its title, its switch.
+#[derive(Clone, Debug, Default)]
+pub(crate) struct BrowserSettingState {
+    pub summary: Option<String>,
+    pub on: Option<bool>,
+}
+
+/// The phone's browser's side of Settings → Browser.
+pub(crate) trait BrowserSettings: Send + Sync {
+    fn state(&self, item: BrowserSetting) -> BrowserSettingState;
+    /// A tap on its row (a switch flipped, an action, a dialog of the browser's own).
+    fn act(&self, item: BrowserSetting);
+}
+
+static BROWSER_SETTINGS: std::sync::OnceLock<Box<dyn BrowserSettings>> = std::sync::OnceLock::new();
+
+/// The phone's browser hands its settings' side to Settings → Browser (once).
+#[allow(dead_code)]
+pub(crate) fn set_browser_settings(s: Box<dyn BrowserSettings>) -> bool {
+    BROWSER_SETTINGS.set(s).is_ok()
+}
+
+/// Settings → Browser's hook, once the browser gave it.
+pub(crate) fn browser_settings() -> Option<&'static dyn BrowserSettings> {
+    BROWSER_SETTINGS.get().map(|b| b.as_ref())
 }
 
 /// What opens the phone's browser (its own work, `set_browser`): given once, by the browser.
@@ -549,7 +633,7 @@ impl Tab {
     const ALL: [Tab; 4] = [Tab::Downloads, Tab::Browser, Tab::Queues, Tab::Settings];
 
     /// Its name in the bottom bar.
-    fn label(self) -> &'static str {
+    pub(crate) fn label(self) -> &'static str {
         match self {
             Tab::Downloads => crate::i18n::t("Downloads"),
             // i18n: the phone's bottom bar: the page of the app's own web browser
@@ -597,26 +681,19 @@ pub(crate) fn set_tab(ctx: &egui::Context, tab: Tab) {
     ctx.request_repaint();
 }
 
-/// A row of the Settings page: its label, its value (none: empty), what it opens.
-type SettingRow<'a> = (&'a str, String, Setting, Ico);
-
-/// What a row of the Settings page opens.
-#[derive(Clone, Copy)]
-enum Setting {
-    Cmd(Cmd),
-    /// Options, open on this page (`options::Options::on_page`).
-    Options(usize),
-    /// The themes, in the menu sheet.
-    Look,
-    /// The privacy policy, in the browser (`help::open_privacy`).
-    Privacy,
-}
-
 impl App {
     /// The main window in the phone's layout ([`active`]): the page the bottom bar has chosen,
     /// the bar, and a menu sheet over them when one is open.
     pub(super) fn paint_phone(&mut self, ui: &mut Ui) {
         let ctx = ui.ctx().clone();
+        // A phone has no pointer to hover: no tooltips (a row's summary says what one would),
+        // and thin scroll bars that show only while a list moves.
+        if ctx.global_style().interaction.tooltip_delay < 1.0e6 {
+            ctx.all_styles_mut(|s| {
+                s.interaction.tooltip_delay = 1.0e9;
+                s.spacing.scroll = egui::style::ScrollStyle::floating();
+            });
+        }
         // The content rect: the window less the system bars, the cutout and the keyboard (the
         // panel itself fills the whole window, drawn edge to edge).
         let full = ui.max_rect().intersect(ui.ctx().content_rect());
@@ -651,13 +728,10 @@ impl App {
         }
         // A page of the stack over the tabs: drawn alone once it has come in (the tab under
         // it only while it slides in).
-        if let Some(top) = self.phone_pages.last_mut() {
-            let shown =
-                crate::phonekit::opening(&ctx, egui::Id::unique(("phone-page", top.key())), 0.3);
+        if let Some(key) = self.phone_pages.last().map(PhonePage::key) {
+            let shown = crate::phonekit::opening(&ctx, egui::Id::unique(("phone-page", key)), 0.3);
             if shown >= 1.0 {
-                if top.show(ui, full) {
-                    self.phone_pages.pop();
-                }
+                self.phone_page(ui, full);
                 self.phone_snackbar(ui, full);
                 return;
             }
@@ -677,16 +751,7 @@ impl App {
                 false
             }
             Tab::Settings => {
-                match self.settings_page(ui, page) {
-                    Some(Setting::Cmd(c)) => chosen = Some((c, None)),
-                    Some(Setting::Options(n)) => {
-                        self.run(Cmd::Options, None, &ctx);
-                        self.options = self.options.take().map(|o| o.on_page(n));
-                    }
-                    Some(Setting::Look) => self.open_phone_menu(Popup::PhoneLook, vec![0], &ctx),
-                    Some(Setting::Privacy) => crate::help::open_privacy(),
-                    None => {}
-                }
+                self.phone_settings_home(ui, page);
                 false
             }
         };
@@ -805,9 +870,8 @@ impl App {
             self.run(c, target, &ctx);
         }
         // A page of the stack sliding in over the tab.
-        if let Some(top) = self.phone_pages.last_mut() {
-            let shown =
-                crate::phonekit::opening(&ctx, egui::Id::unique(("phone-page", top.key())), 0.3);
+        if let Some(key) = self.phone_pages.last().map(PhonePage::key) {
+            let shown = crate::phonekit::opening(&ctx, egui::Id::unique(("phone-page", key)), 0.3);
             let from = full.width() * 0.25 * (1.0 - shown);
             let dx = if winui::rtl() { -from } else { from };
             let layer = egui::LayerId::new(egui::Order::Middle, egui::Id::unique("phone-page-in"));
@@ -817,9 +881,7 @@ impl App {
             );
             let mut over = ui.new_child(egui::UiBuilder::new().layer_id(layer).max_rect(full));
             over.multiply_opacity(shown);
-            if top.show(&mut over, full) {
-                self.phone_pages.pop();
-            }
+            self.phone_page(&mut over, full);
         } else {
             self.phone_snackbar(ui, page);
         }
@@ -1478,167 +1540,6 @@ impl App {
         picked
     }
 
-    /// The Settings page in `page`: the settings a phone changes most, by group, each row
-    /// opening where it is set (Options' page, Torrent settings, the themes, the languages).
-    fn settings_page(&self, ui: &mut Ui, page: egui::Rect) -> Option<Setting> {
-        let top = egui::Rect::from_min_size(page.min, egui::vec2(page.width(), BAR_H));
-        let below = egui::Rect::from_min_max(pos2(page.min.x, top.max.y), page.max);
-        let mut picked = None;
-        let general = self
-            .settings
-            .category_dir(Category::General, &self.downloads);
-        let theme = crate::theme::current();
-        let look = if self.settings.dark_mode_support && !self.settings.always_dark {
-            crate::i18n::fmt(
-                // i18n: the phone's Settings page, under Look: the theme's name, then that it is light or dark as the phone is
-                crate::i18n::t("{theme} · follows the phone's light or dark"),
-                &[("theme", crate::i18n::t(&theme.name))],
-            )
-        } else {
-            crate::i18n::t(&theme.name).to_owned()
-        };
-        let language = crate::i18n::info(crate::i18n::code())
-            .map(|i| crate::i18n::isolate(i.native))
-            .unwrap_or_default();
-        let version = crate::i18n::fmt(
-            // i18n: the phone's Settings page, under About: the app's version, "Version 0.6.0"
-            crate::i18n::t("Version {version}"),
-            &[("version", &crate::i18n::ltr(crate::help::shown_version()))],
-        );
-        let groups: Vec<(&str, Vec<SettingRow>)> = vec![
-            (
-                crate::i18n::t("Downloads"),
-                vec![
-                    (
-                        // i18n: the phone's Settings page: the folder downloads are saved to
-                        crate::i18n::t("Save to"),
-                        crate::i18n::ltr(&crate::dialogs::display_path(&general)),
-                        Setting::Options(2),
-                        Ico::Folder,
-                    ),
-                    (
-                        // i18n: the phone's Settings page: how many connections a download opens
-                        crate::i18n::t("Connections per download"),
-                        crate::i18n::integer(u64::from(self.settings.max_connections)),
-                        Setting::Options(4),
-                        Ico::Link,
-                    ),
-                    (
-                        crate::i18n::tc("toolbar", "Scheduler"),
-                        String::new(),
-                        Setting::Cmd(Cmd::Scheduler),
-                        Ico::Clock,
-                    ),
-                    (
-                        // i18n: the phone's Settings page: the speed limiter's settings
-                        crate::i18n::t("Speed limiter"),
-                        String::new(),
-                        Setting::Cmd(Cmd::LimiterSettings),
-                        Ico::Speed,
-                    ),
-                ],
-            ),
-            (
-                // i18n: the phone's Settings page: the group of the torrents' settings
-                crate::i18n::t("Torrents"),
-                vec![(
-                    // i18n: the phone's Settings page: opens the torrents' settings
-                    crate::i18n::t("Torrent settings"),
-                    String::new(),
-                    Setting::Cmd(Cmd::TorrentSettings),
-                    Ico::Magnet,
-                )],
-            ),
-            (
-                // i18n: the phone's Settings page: the group of how the app looks
-                crate::i18n::t("View"),
-                vec![
-                    (
-                        // i18n: the phone's Settings page: the theme
-                        crate::i18n::t("Look"),
-                        look,
-                        Setting::Look,
-                        Ico::Palette,
-                    ),
-                    (
-                        crate::i18n::t("Language"),
-                        language,
-                        Setting::Cmd(Cmd::ChooseLanguage),
-                        Ico::Language,
-                    ),
-                ],
-            ),
-            (
-                crate::i18n::t("Help"),
-                vec![
-                    (
-                        crate::i18n::t("About Mister Download Manager"),
-                        version,
-                        Setting::Cmd(Cmd::About),
-                        Ico::Info,
-                    ),
-                    (
-                        // i18n: About's link: the website's privacy policy (what MDM sends and keeps)
-                        crate::i18n::t("Privacy policy"),
-                        String::new(),
-                        Setting::Privacy,
-                        Ico::Shield,
-                    ),
-                    (
-                        // i18n: the phone's Settings page: opens the whole Options window
-                        crate::i18n::t("All options"),
-                        String::new(),
-                        Setting::Options(0),
-                        Ico::Gear,
-                    ),
-                ],
-            ),
-        ];
-        let mut body = ui.new_child(egui::UiBuilder::new().max_rect(below));
-        body.set_clip_rect(below.intersect(ui.clip_rect()));
-        body.painter()
-            .rect_filled(below, 0.0, crate::phonekit::tones().surface);
-        // Each group under its header, each setting a full-width row (phonekit): its icon, its
-        // name and its value under it, opening where it is set.
-        egui::ScrollArea::vertical()
-            .id_salt("phone-settings")
-            .auto_shrink([false, false])
-            .show(&mut body, |ui| {
-                ui.spacing_mut().item_spacing.y = 0.0;
-                for (title, rows) in &groups {
-                    crate::phonekit::section_header(ui, title);
-                    for (label, value, act, ico) in rows {
-                        let row = crate::phonekit::Row::new(label)
-                            .summary(value)
-                            .icon(*ico)
-                            .trailing(crate::phonekit::Trailing::Chevron);
-                        let id = egui::Id::unique(("phone-setting", *label));
-                        if crate::phonekit::row(ui, id, &row).clicked() {
-                            picked = Some(*act);
-                        }
-                    }
-                }
-                ui.add_space(16.0);
-            });
-        // Its top bar over the scrolled rows.
-        top_bar(ui, top);
-        logo(
-            ui,
-            egui::Rect::from_center_size(
-                pos2(top.min.x + PAD + 15.0, top.center().y),
-                egui::vec2(30.0, 30.0),
-            ),
-        );
-        bar_title(
-            ui,
-            top,
-            top.min.x + PAD + 40.0,
-            Tab::Settings.label(),
-            page.width() - PAD * 2.0 - 40.0,
-        );
-        picked
-    }
-
     /// Whether a menu sheet, selection mode, the search or another page than Downloads is
     /// over the list (Back closes it, or goes to Downloads).
     #[cfg_attr(not(target_os = "android"), allow(dead_code))]
@@ -1965,6 +1866,7 @@ pub(crate) enum Ico {
     Info,
     Shield,
     Gear,
+    Bell,
 }
 
 /// `ico` centred on `c` (screen), `size` pt square, in `color`, its lines `width` (in the
@@ -2106,6 +2008,21 @@ pub(crate) fn icon(
                 (6.0, 21.0),
             ]);
             line(&[(14.0, 3.0), (14.0, 8.0), (19.0, 8.0)]);
+        }
+        Ico::Bell => {
+            line(&[
+                (6.0, 17.0),
+                (6.0, 11.0),
+                (7.0, 7.5),
+                (9.5, 5.0),
+                (12.0, 4.5),
+                (14.5, 5.0),
+                (17.0, 7.5),
+                (18.0, 11.0),
+                (18.0, 17.0),
+            ]);
+            line(&[(4.5, 17.0), (19.5, 17.0)]);
+            line(&[(10.0, 20.0), (14.0, 20.0)]);
         }
         Ico::Check => line(&[(5.0, 12.5), (10.0, 17.5), (19.5, 7.0)]),
         Ico::Link => {

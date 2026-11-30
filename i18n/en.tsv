@@ -332,7 +332,10 @@
 #. text in the Download video window
 #. why the thumbnail-as-cover checkbox is greyed in Download video: the choice is the site's sound in a WebM file, which can't hold a picture
 	A WebM file can't hold a cover: choose M4A, MP3, Opus or FLAC	A WebM file can't hold a cover: choose M4A, MP3, Opus or FLAC
-#. window title in the Help menu's windows (About, updates, shortcuts, Tell a friend); text in phone.rs
+#. text in phonesettings.rs
+#. the phone's Settings: the page of the app's version, its policy and its links
+	About	About
+#. window title in the Help menu's windows (About, updates, shortcuts, Tell a friend)
 	About Mister Download Manager	About Mister Download Manager
 #. text in whereis.rs
 #. a download's server's round trip: {ms} a number of milliseconds, {reach} near, medium or far
@@ -503,9 +506,6 @@
 	All Downloads	All Downloads
 #. message or event log entry in the main window; text in standard windows
 	All files	All files
-#. text in phone.rs
-#. the phone's Settings page: opens the whole Options window
-	All options	All options
 #. text in helpers.rs
 	All set: on a page with a video, use Tasks → Download video from a page.	All set: on a page with a video, use Tasks → Download video from a page.
 #. text in the Download video window
@@ -741,6 +741,9 @@
 #. text in cnl.rs
 #. button in the Click'n'Load window: refuse this site's links (remembered)
 	Block	Block
+#. text in phone.rs
+#. the phone's Settings → Browser: the browser's ad blocker, on or off
+	Block ads	Block ads
 #. text in the Add torrent window
 #. Torrent settings: the address of an IP blocklist (empty: none)
 	Block the addresses in this list (P2P or eMule format):	Block the addresses in this list (P2P or eMule format):
@@ -775,7 +778,7 @@
 #. button in categories.rs; button in the Options window
 #. the trailing ... means it opens a window: keep it
 	Browse...	Browse...
-#. text in the Options window; text in phone.rs
+#. text in the Options window; text in phone.rs; text in phonesettings.rs
 #. Site rules: column title: "Yes" when the rule asks the way a browser connects from the first request
 #. the phone's bottom bar: the page of the app's own web browser
 	Browser	Browser
@@ -990,6 +993,9 @@
 #. button in the download list; button in the Options window
 #. verb: clears this filter
 	Clear	Clear
+#. text in phone.rs
+#. the phone's Settings → Browser: delete the browser's cookies, history and cache
+	Clear browsing data	Clear browsing data
 #. message or event log entry in the main window; window title in cnl.rs
 #. title of the notice when Click'n'Load couldn't start
 #. window title: a web page used Click'n'Load (a link site's button that sends its links to this program)
@@ -1074,7 +1080,7 @@
 #. text in phonekit.rs; text in a download's progress window
 #. the trailing ... means it is still going on: keep it
 	Connecting...	Connecting...
-#. text in the Options window
+#. text in the Options window; text in phonesettings.rs
 #. tab title: connection settings
 	Connection	Connection
 #. text in a download's Properties window
@@ -1095,8 +1101,7 @@
 	Connections	Connections
 #. page title in the Options window
 	Connections and Limits	Connections and Limits
-#. text in phone.rs; text in phonekit.rs
-#. the phone's Settings page: how many connections a download opens
+#. text in phonekit.rs
 	Connections per download	Connections per download
 #. text in the Options window
 	Connections:	Connections:
@@ -1201,6 +1206,9 @@
 #. text in the download list (sizes, speeds, status)
 #. a download's status, whole (the Status cell's tip): its archive's test found it damaged; "Redownload" is the right-click command
 	Damaged: its archive test found errors. Right-click → Redownload downloads it again	Damaged: its archive test found errors. Right-click → Redownload downloads it again
+#. text in phonesettings.rs
+#. the phone's Settings → Look: the dark theme
+	Dark	Dark
 #. text in the Options window
 	Date order:	Date order:
 #. page title in the Options window
@@ -1450,7 +1458,7 @@
 #. text in helpers.rs
 #. Helpers: a newer version of a helper is being downloaded; {percent} = how far, a number
 	Downloading the update... {percent}%	Downloading the update... {percent}%
-#. text in the download list; text in the Options window; text in phone.rs
+#. text in the download list; text in the Options window; text in phone.rs; text in phonesettings.rs
 #. tab title: download settings
 	Downloads	Downloads
 #. text in the Scheduler window
@@ -1747,7 +1755,7 @@
 #. File Properties button that opens the selected torrent's file list
 #. the trailing ... means it opens a window: keep it
 	Files...	Files...
-#. button in the Find window; text in phone.rs
+#. button in the Find window; text in phone.rs; text in phonesettings.rs
 #. verb: button that starts the search
 	Find	Find
 #. text in the Options window
@@ -1800,6 +1808,9 @@
 #. text in the Options window
 #. Options → Archives → Link grabber, one line with two boxes: an FTP folder or a web server's folder listing ("Index of") given to Link grabber is read with its subfolders: {depth} is a number box (how many levels of subfolders, 3 at first; 0 is the folder's own files only), {types} a text box (file types such as ISO ZIP; empty for every type)
 	Folders: {depth} levels deep, types: {types}	Folders: {depth} levels deep, types: {types}
+#. text in phonesettings.rs
+#. the phone's Settings → Look: the theme that is light or dark as the phone is
+	Follow the phone	Follow the phone
 #. message or event log entry in the main window
 #. the kind of file View → Font → Choose a font file lists: TrueType and OpenType font files
 	Font files	Font files
@@ -1892,6 +1903,9 @@
 #. text in the Download video window
 #. in Download video after "Only a part": {from} and {to} are boxes where times are typed (1:30, 1:02:03), drawn where they stand in the translation
 	from {from} to {to}	from {from} to {to}
+#. text in phonesettings.rs
+#. the phone's number dialogs: the numbers it takes, "1 to 32"
+	From {low} to {high}	From {low} to {high}
 #. text in the Batch download window
 	From:	From:
 #. checkbox in the Options window
@@ -1921,7 +1935,7 @@
 #. text in countries.rs
 #. a country's name (where a download's server is)
 	Gambia	Gambia
-#. message or event log entry in the main window; text in the download list (sizes, speeds, status); text in the Options window; text in a download's progress window
+#. message or event log entry in the main window; text in the download list (sizes, speeds, status); text in the Options window; text in phonesettings.rs; text in a download's progress window
 #. category name: files of no particular kind
 #. tab title: general settings
 #. tab title: general information
@@ -2016,7 +2030,7 @@
 #. text in countries.rs
 #. a country's name (where a download's server is)
 	Heard Island and McDonald Islands	Heard Island and McDonald Islands
-#. button in the Options window; text in phone.rs
+#. button in the Options window
 #. noun: button that opens the help
 	Help	Help
 #. window title in helpers.rs
@@ -2049,7 +2063,8 @@
 	Hide web pages	Hide web pages
 #. text in the Options window
 	Hold Alt while clicking a link to let the browser download it instead of Mister Download Manager.	Hold Alt while clicking a link to let the browser download it instead of Mister Download Manager.
-#. link (opens a web page) in the Help menu's windows (About, updates, shortcuts, Tell a friend)
+#. link (opens a web page) in the Help menu's windows (About, updates, shortcuts, Tell a friend); text in phone.rs
+#. the phone's Settings → Browser: the page a new tab opens
 	Home page	Home page
 #. text in countries.rs
 #. a country's name (where a download's server is)
@@ -2342,7 +2357,7 @@
 #. text in countries.rs
 #. a country's name (where a download's server is)
 	Kyrgyzstan	Kyrgyzstan
-#. text in langpick.rs; text in phone.rs; text in phonekit.rs; text in setup.rs
+#. text in langpick.rs; text in phonekit.rs; text in phonesettings.rs; text in setup.rs
 #. window title (the interface language)
 	Language	Language
 #. text in countries.rs
@@ -2394,6 +2409,9 @@
 #. text in countries.rs
 #. a country's name (where a download's server is)
 	Liechtenstein	Liechtenstein
+#. text in phonesettings.rs
+#. the phone's Settings → Look: the light theme
+	Light	Light
 #. checkbox in a dialog box
 	Limit all downloads together to	Limit all downloads together to
 #. text in a download's progress window
@@ -2462,8 +2480,7 @@
 #. noun: the user name for the server (an input box follows)
 #. noun: the user name and password section
 	Login	Login
-#. text in phone.rs
-#. the phone's Settings page: the theme
+#. text in phonesettings.rs
 	Look	Look
 #. checkbox in the Options window
 #. Options → Archives → Link grabber check box (IDM's Download all links looks every link up)
@@ -3148,6 +3165,9 @@
 	Nothing answers there. Check that its remote control is on, on the same network.	Nothing answers there. Check that its remote control is on, on the same network.
 #. message or event log entry in the main window
 	Nothing to download in {item}: drop links, a .torrent file, or a list of addresses (.txt, .ef2).	Nothing to download in {item}: drop links, a .torrent file, or a list of addresses (.txt, .ef2).
+#. text in phonesettings.rs
+#. the phone's Settings: the page of the notifications' settings
+	Notifications	Notifications
 #. text in the Scheduler window
 	November	November
 #. text in the Options window
@@ -3478,8 +3498,7 @@
 #. text in a dialog box
 #. tooltip of the greyed Preview button in Download File Info
 	Preview isn't available yet	Preview isn't available yet
-#. link (opens a web page) in the Help menu's windows (About, updates, shortcuts, Tell a friend); text in phone.rs
-#. About's link: the website's privacy policy (what MDM sends and keeps)
+#. link (opens a web page) in the Help menu's windows (About, updates, shortcuts, Tell a friend)
 	Privacy policy	Privacy policy
 #. message or event log entry in the main window
 #. title of the notice shown once, the first time a download comes from a browser's private (incognito) window
@@ -3765,10 +3784,9 @@
 #. Options → Save to, a check box: new downloads of every category go to General's folder; {category} is General's name
 #. {category} = a category name such as "Music" (keep the braces as they are)
 	Save every download in "{category}" category's folder	Save every download in "{category}" category's folder
-#. text in a dialog box; text in gallerydlg.rs; text in the Options window; text in phone.rs; text in the Add torrent window; text in the Download video window
+#. text in a dialog box; text in gallerydlg.rs; text in the Options window; text in the Add torrent window; text in the Download video window
 #. the phone's Add a link sheet: where the file is saved
 #. tab title: where downloads are saved
-#. the phone's Settings page: the folder downloads are saved to
 	Save to	Save to
 #. group box title in the Options window
 #. the trailing ... means it is still going on: keep it
@@ -3800,6 +3818,9 @@
 	Scheduler	Scheduler
 #. text in phone.rs
 	Search downloads	Search downloads
+#. text in phone.rs
+#. the phone's Settings → Browser: the site that searches what is typed in the address bar
+	Search engine	Search engine
 #. text in langpick.rs
 	Search:	Search:
 #. text in the Batch download window
@@ -4164,9 +4185,6 @@
 #. text in a download's progress window; text in the tray icon's menu
 #. tab title: the tool that limits the download speed
 	Speed Limiter	Speed Limiter
-#. text in phone.rs
-#. the phone's Settings page: the speed limiter's settings
-	Speed limiter	Speed limiter
 #. window title in a dialog box
 	Speed Limiter settings	Speed Limiter settings
 #. text in the download list (sizes, speeds, status)
@@ -4359,6 +4377,12 @@
 #. text in countries.rs
 #. a country's name (where a download's server is)
 	Syria	Syria
+#. text in langpick.rs; text in phonesettings.rs
+#. the language list's first row: follow the system's language, whichever system it is
+	System default	System default
+#. text in langpick.rs
+#. the language list's first row: follow the system's language (Windows', macOS', Linux's or Android's), named after it
+	System default ({language})	System default ({language})
 #. text in countries.rs
 #. a country's name (where a download's server is)
 	Taiwan	Taiwan
@@ -5050,15 +5074,13 @@
 #. the kind of file the Open dialog lists
 #. title of the separate window listing a torrent's files
 	Torrent files	Torrent files
-#. message or event log entry in the main window; text in phone.rs; window title in the Add torrent window
-#. the phone's Settings page: opens the torrents' settings
+#. message or event log entry in the main window; window title in the Add torrent window
 	Torrent settings	Torrent settings
 #. text in torrent downloads
 #. an error: Torrent settings ask for the proxy, and Options → Proxy / Socks has no SOCKS5 one
 	Torrent settings say to use the proxy, but Proxy / Socks has no SOCKS5 proxy	Torrent settings say to use the proxy, but Proxy / Socks has no SOCKS5 proxy
-#. text in the download list (sizes, speeds, status); text in phone.rs
+#. text in the download list (sizes, speeds, status); text in phonesettings.rs
 #. category name: torrent downloads (BitTorrent)
-#. the phone's Settings page: the group of the torrents' settings
 	Torrents	Torrents
 #. text in torrent downloads
 #. an error, with the reason
@@ -5256,6 +5278,9 @@
 #. button in the Help menu's windows (About, updates, shortcuts, Tell a friend)
 #. button: download and install the new version, then restart
 	Update now	Update now
+#. text in phone.rs
+#. the phone's Settings → Browser: fetch the ad blocker's lists again now
+	Update the block lists	Update the block lists
 #. text in helpers.rs
 #. Helpers: the Update button's name for a screen reader; {name} = the helper (yt-dlp, ffmpeg, gallery-dl, Node.js)
 #. {name} = a file name (keep the braces as they are)
@@ -5394,8 +5419,7 @@
 #. text in the download list (sizes, speeds, status)
 #. a download's status while the finished file is checked against its checksum; {percent} how much is checked, e.g. "45%"
 	Verifying... ({percent})	Verifying... ({percent})
-#. text in phone.rs
-#. the phone's Settings page, under About: the app's version, "Version 0.6.0"
+#. text in phonesettings.rs
 #. {version} = a version number (keep the braces as they are)
 	Version {version}	Version {version}
 #. text in the Help menu's windows (About, updates, shortcuts, Tell a friend)
@@ -5417,7 +5441,7 @@
 	Video helpers	Video helpers
 #. text in the Download video window
 	Video lookups use yt-dlp (about 23 MB, checked against its signature).	Video lookups use yt-dlp (about 23 MB, checked against its signature).
-#. text in playlistdlg.rs
+#. text in phonesettings.rs; text in playlistdlg.rs
 #. what a screen reader calls the list of a playlist's videos
 	Videos	Videos
 #. group box title in the Options window
@@ -5426,9 +5450,6 @@
 #. text in countries.rs
 #. a country's name (where a download's server is)
 	Vietnam	Vietnam
-#. text in phone.rs
-#. the phone's Settings page: the group of how the app looks
-	View	View
 #. text in countries.rs
 #. a country's name (where a download's server is)
 	Virgin Islands (British)	Virgin Islands (British)
@@ -5530,10 +5551,6 @@
 #. message or event log entry in the main window
 #. after ticking "Open magnet links and .torrent files with Mister Download Manager", when Windows' Default apps keeps another app; {apps}: their names. "MAGNET" as Windows' Default apps lists it
 	Windows still opens magnet links or .torrent files with {apps}, chosen in Windows' Default apps, where only you can change it. Settings opens there now: pick Mister Download Manager for MAGNET and .torrent.	Windows still opens magnet links or .torrent files with {apps}, chosen in Windows' Default apps, where only you can change it. Settings opens there now: pick Mister Download Manager for MAGNET and .torrent.
-#. text in langpick.rs
-	Windows' language	Windows' language
-#. text in langpick.rs
-	Windows' language ({language})	Windows' language ({language})
 #. text in the Scheduler window
 #. the Scheduler, under "Wake the computer to run this queue" (Windows): its power option "Allow wake timers" is off
 	Windows' power options don't allow wake timers	Windows' power options don't allow wake timers
@@ -5885,6 +5902,10 @@
 #. a number of connections the app learned by itself for a server
 #. {n} = a number (keep the braces as they are)
 	{n} (auto)	{n} (auto)
+#. text in phonesettings.rs
+#. the phone's Settings, under Connection: how many connections a download opens, "8 connections"
+#. {n} = a number (keep the braces as they are)
+	{n} connections per download	{n} connections per download
 #. text in phone.rs
 #. the phone's message after Pause all, with Undo
 #. {n} = a number (keep the braces as they are)
@@ -6025,9 +6046,6 @@
 #. text in the download list (sizes, speeds, status)
 #. {s} = seconds (keep the braces as they are)
 	{s} sec	{s} sec
-#. text in phone.rs
-#. the phone's Settings page, under Look: the theme's name, then that it is light or dark as the phone is
-	{theme} · follows the phone's light or dark	{theme} · follows the phone's light or dark
 #. text in a dialog box
 #. the title of another window of a kind while the first is open (several Download File Info windows, one per link): {title} the window's own title, {n} its number, "Download File Info (2)"
 #. {n} = a number (keep the braces as they are)
@@ -7430,7 +7448,7 @@ toolbar	Preview	Preview
 #. toolbar button in the main window; toolbar button in phone.rs
 #. verb: continue the selected downloads
 toolbar	Resume	Resume
-#. toolbar button in the main window; toolbar button in phone.rs
+#. toolbar button in the main window
 #. noun: the tool that starts and stops queues on time
 toolbar	Scheduler	Scheduler
 #. toolbar button in the main window; toolbar button in phone.rs

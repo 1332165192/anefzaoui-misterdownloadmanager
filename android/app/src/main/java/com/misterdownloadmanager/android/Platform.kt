@@ -295,6 +295,9 @@ object Opener {
                 ?.let { Intent(Intent.ACTION_VIEW, it).addCategory(Intent.CATEGORY_BROWSABLE) }
                 ?: throw IllegalArgumentException("not a web page")
             "folder" -> Intent(DownloadManager.ACTION_VIEW_DOWNLOADS)
+            // Settings → Notifications: Android's own settings of the app's notifications.
+            "notifications" -> Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                .putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, context.packageName)
             "view", "chooser" -> {
                 val view = viewIntent(context, target)
                     ?: throw IllegalStateException("no app on this phone opens it")

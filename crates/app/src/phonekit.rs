@@ -190,7 +190,26 @@ pub fn tones() -> Tones {
     let c = crate::theme::colors();
     let dark = c.dark;
     let mix = crate::derive::mix;
+    // Material's model: the theme's own accent is the seed. Every theme (Classic, Metro,
+    // Emerald, Aero...) sets it, in light and in dark, so the phone's primary colour and its
+    // tonal containers (the navigation bar's indicator, a chosen chip, a switch) follow the
+    // theme chosen; the neutrals are the phone's own (palette.rs phone.*), light or dark as the
+    // theme is, and the page is exactly the launch screen's colour (mdm_tokens.xml).
+    let primary = c.accent;
     let surface = c.phone_surface;
+    let on_primary = if luminance(primary) > 0.4 {
+        Color32::BLACK
+    } else {
+        Color32::WHITE
+    };
+    // Text in the accent, dark enough on a light page (4.5:1) and light enough on a dark one.
+    let primary_text = if dark {
+        mix(primary, Color32::WHITE, 0.15)
+    } else if luminance(primary) > 0.2 {
+        mix(primary, Color32::BLACK, 0.35)
+    } else {
+        primary
+    };
     Tones {
         surface,
         container: mix(surface, c.phone_text, if dark { 0.08 } else { 0.04 }),
@@ -199,10 +218,10 @@ pub fn tones() -> Tones {
         on_surface_variant: c.phone_muted,
         outline: c.phone_switch_off,
         outline_variant: c.phone_line,
-        primary: c.phone_accent,
-        on_primary: c.phone_on_accent,
-        primary_text: c.phone_accent_text,
-        secondary_container: mix(surface, c.phone_accent, if dark { 0.30 } else { 0.16 }),
+        primary,
+        on_primary,
+        primary_text,
+        secondary_container: mix(surface, primary, if dark { 0.30 } else { 0.16 }),
         error: c.error,
         go: c.go,
         on_go: c.go_ink,
@@ -213,11 +232,24 @@ pub fn tones() -> Tones {
         },
         on_inverse: if dark { c.phone_window } else { surface },
         inverse_primary: if dark {
-            mix(c.phone_accent, Color32::BLACK, 0.35)
+            mix(primary, Color32::BLACK, 0.35)
         } else {
-            mix(c.phone_accent, Color32::WHITE, 0.45)
+            mix(primary, Color32::WHITE, 0.45)
         },
     }
+}
+
+/// A colour's relative luminance (WCAG's), 0 to 1.
+fn luminance(c: Color32) -> f32 {
+    let lin = |v: u8| {
+        let v = f32::from(v) / 255.0;
+        if v <= 0.04045 {
+            v / 12.92
+        } else {
+            ((v + 0.055) / 1.055).powf(2.4)
+        }
+    };
+    0.2126 * lin(c.r()) + 0.7152 * lin(c.g()) + 0.0722 * lin(c.b())
 }
 
 /// Content greyed for a control that can't be used now: 38 % of its colour.
@@ -1462,16 +1494,22 @@ pub fn dialog(ctx: &egui::Context, id: Id, d: &mut Dialog) -> DialogOut {
             let inner = rect.shrink2(vec2(0.0, 24.0));
             let mut ui = ui.new_child(egui::UiBuilder::new().max_rect(inner));
             ui.set_clip_rect(inner.intersect(ui.clip_rect()));
-            let g = layout(
-                &ui,
-                &title_text,
-                Type::HeadlineSmall.font(),
-                t.on_surface,
-                w - 48.0,
-                0,
-            );
-            let gh = g.size().y;
-            draw_from_start(&ui, g, start_x(rect, 24.0), inner.min.y);
+            // A choice without a title (a box's choices): its options from the top.
+            let gh = if title_text.is_empty() {
+                -16.0
+            } else {
+                let g = layout(
+                    &ui,
+                    &title_text,
+                    Type::HeadlineSmall.font(),
+                    t.on_surface,
+                    w - 48.0,
+                    0,
+                );
+                let gh = g.size().y;
+                draw_from_start(&ui, g, start_x(rect, 24.0), inner.min.y);
+                gh
+            };
             ui.add_space(gh + 16.0);
             let mut total = gh + 16.0;
             match d {
