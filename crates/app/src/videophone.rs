@@ -278,7 +278,14 @@ impl VideoDialog {
         // app has built in (the Play edition updates them with the app only).
         kit::section_header(ui, crate::i18n::t("Video tools"));
         if mdm_tools::helpers_frozen() {
-            let version = ytdlp.as_ref().map_or("?", |y| y.version.as_str());
+            // The APK's own yt-dlp says "system" (it isn't run to ask): its version.py says.
+            let version = match ytdlp.as_ref().map(|y| y.version.as_str()) {
+                Some("system") | None => {
+                    mdm_tools::android::bundled_ytdlp_version().unwrap_or_else(|| "?".into())
+                }
+                Some(v) => v.to_owned(),
+            };
+            let version = version.as_str();
             let line = crate::i18n::fmt(
                 // i18n: the phone's Download video page (Google Play edition): which yt-dlp it uses; {version} its version
                 crate::i18n::t("yt-dlp {version}, built into the app"),
