@@ -149,6 +149,10 @@
 #. {n} = a number (keep the braces as they are)
 #, machine
 @plural	{n} finished|{n} finished	{n} पुराय जालें|{n} पुराय जालें
+#. count in phoneoptions.rs
+#. {n} = a number (keep the braces as they are)
+#, machine
+@plural	{n} hour|{n} hours	{n} वरा|{n} वरां
 #. count in the main window's messages (deleting downloads' files)
 #. the message's next line: how many more deleted files stayed on the disk
 #. {n} = a number (keep the braces as they are)
@@ -173,6 +177,11 @@
 #. {n} = a number (keep the braces as they are)
 #, machine
 @plural	{n} selected|{n} selected	{n} निवडले|{n} निवडले
+#. count in phoneoptions.rs
+#. the phone's Settings → Connection: how many sites have a saved login
+#. {n} = a number (keep the braces as they are)
+#, machine
+@plural	{n} site|{n} sites	{n} साइट|{n} साइटो
 #. count in the Options window
 #. {n} = a number (keep the braces as they are)
 #, machine
@@ -291,11 +300,11 @@
 #. remote control page (on a phone): button that picks a .torrent file on the phone
 #, machine
 	.torrent file	.torrent फायल
-#. text in the Options window
+#. text in the Options window; text in phoneoptions.rs
 #. a 12-hour clock, with an example
 #, machine
 	12-hour (9:41 PM)	12-तासांचें (9:41 PM)
-#. text in the Options window
+#. text in the Options window; text in phoneoptions.rs
 #. a 24-hour clock, with an example
 #, machine
 	24-hour (21:41)	24-तासांचें (21:41)
@@ -698,7 +707,7 @@
 #. button in the Click'n'Load window: let this site send links (remembered)
 #, machine
 	Allow	परवानगी दिवची
-#. text in the Options window
+#. text in the Options window; text in phoneoptions.rs
 #. checkbox under the number of connections per download; {n} is 32
 #. {n} = a number (keep the braces as they are)
 #, machine
@@ -751,7 +760,7 @@
 #. button in a dialog box
 #, machine
 	Always for this site	हे वेवसाय खातीर सदांच
-#. text in the Options window
+#. text in the Options window; text in phoneoptions.rs
 #. Options → Archives: where extracted files go
 #, machine
 	Always into a folder named after it	सदांच ताच्या नांवाच्या फोल्डरांत
@@ -856,7 +865,7 @@
 #. the trailing ... means it opens a window: keep it
 #, machine
 	Archive passwords...	आर्काइव्ह पासवर्ड...
-#. group box title in the Options window; text in the Options window
+#. group box title in the Options window; text in the Options window; text in phonesettings.rs
 #. Options → Archives: group box title
 #. tab title: extracting downloaded archives, and Link grabber
 #, machine
@@ -1709,7 +1718,7 @@
 #. page title in the Options window
 #, machine
 	Dates and times	तारखा आनी वेळा
-#. text in the Options window
+#. text in the Options window; text in phoneoptions.rs
 #. a date's order: day first (30/10/2026)
 #, machine
 	Day, month, year	दीस, म्हयनो, वर्स
@@ -2547,6 +2556,10 @@
 #. a note in Download video while FLAC is chosen: FLAC keeps the site's (already lossy) sound exactly, it can't make it better, the file is only bigger
 #, machine
 	FLAC keeps the sound exactly, but it can't add quality the site's sound doesn't have: the file is only bigger.	FLAC आवाजाक तसोच दवरता, पूण तो सायटीच्या आवाजांत नाशिल्ली गुणवत्ता जोडपाक शकना: फायल फकत व्हडली आसता.
+#. text in phoneoptions.rs
+#. the phone's Settings → Link grabber: how many levels of subfolders are read from an FTP folder or a web server's folder listing given to Link grabber (0: the folder's own files only)
+#, machine
+	Folder levels read	फोल्डर पातळे वाचल्यात
 #. text in categories.rs
 #, machine
 	Folder:	फोल्डर:
@@ -2691,7 +2704,7 @@
 #. in Download video after "Only a part": {from} and {to} are boxes where times are typed (1:30, 1:02:03), drawn where they stand in the translation
 #, machine
 	from {from} to {to}	{from} सावन {to} मेरेन
-#. text in phonesettings.rs
+#. text in phoneoptions.rs; text in phonesettings.rs
 #. the phone's number dialogs: the numbers it takes, "1 to 32"
 #, machine
 	From {low} to {high}	{low} ते {high} मेरेन
@@ -3085,7 +3098,7 @@
 #. the trailing ... means it is still going on: keep it
 #, machine
 	Installing the video tools...	व्हिडिओ साधनां स्थापीत करता...
-#. text in the Options window
+#. text in the Options window; text in phoneoptions.rs
 #. Options → Archives: where extracted files go
 #, machine
 	Into a folder named after it, when it holds several things	जेन्ना तातूंत जायत्यो गजाली आसतात, तेन्ना ताच्या नांवाच्या फोल्डरान
@@ -3608,7 +3621,7 @@
 #. a country's name (where a download's server is)
 #, machine
 	Malta	माल्टा
-#. text in the Options window
+#. text in the Options window; text in phoneoptions.rs
 #, machine
 	Manual proxy/socks configuration	मॅन्युअल प्रॉक्सी/SOCKS कॉन्फिगुरेशन
 #. text in the Add torrent window
@@ -3892,7 +3905,7 @@
 #. a country's name (where a download's server is)
 #, machine
 	Monaco	मोनाको
-#. text in the Options window; text in the Scheduler window
+#. text in the Options window; text in phoneoptions.rs; text in the Scheduler window
 #, machine
 	Monday	सोमवार
 #. text in countries.rs
@@ -3903,7 +3916,7 @@
 #. a country's name (where a download's server is)
 #, machine
 	Montenegro	मॉंटेनेग्रो
-#. text in the Options window
+#. text in the Options window; text in phoneoptions.rs
 #. a date's order: month first (10/30/2026)
 #, machine
 	Month, day, year	म्हयनो, दीस, वर्स
@@ -4285,7 +4298,7 @@
 #. a download's Connection settings → Proxy: straight to the server, no proxy
 #, machine
 	No proxy	प्रॉक्सी ना
-#. text in the Options window
+#. text in the Options window; text in phoneoptions.rs
 #, machine
 	No proxy/socks	प्रॉक्सी/SOCKS ना
 #. text in the Options window
@@ -4598,6 +4611,10 @@
 #. event log: a torrent through a debrid account gets only the files ticked in Add torrent; {files} how many ("3")
 #, machine
 	Only the {files} file(s) ticked in Add torrent	Add torrent हातूंत टिक केल्ली फकत {files} फायली
+#. text in phoneoptions.rs
+#. the phone's Settings → Link grabber: only a folder's files of these types are taken (ISO ZIP); every type when empty
+#, machine
+	Only these file types	फक्त ह्यो फायल प्रकार
 #. checkbox in a dialog box
 #, machine
 	Only while I'm using the computer	फकत हांव संगणक वापरतना
@@ -4967,7 +4984,7 @@
 #. Site rules: column title: the rule's proxy (empty: the one in Options → Proxy / Socks; "No proxy"; or its address)
 #, machine
 	Proxy	प्रॉक्सी
-#. text in errors.rs; text in the Options window
+#. text in errors.rs; text in the Options window; text in phonesettings.rs
 #. tab title
 #, machine
 	Proxy / Socks	प्रॉक्सी / SOCKS
@@ -5316,7 +5333,7 @@
 #. a country's name (where a download's server is)
 #, machine
 	Sao Tome and Principe	साओ टोम आनी प्रिन्सिप
-#. text in the Options window; text in the Scheduler window
+#. text in the Options window; text in phoneoptions.rs; text in the Scheduler window
 #, machine
 	Saturday	शेनवार
 #. text in countries.rs
@@ -5789,7 +5806,7 @@
 #. {site} = a web site's name such as "example.com" (keep the braces as they are)
 #, machine
 	Site: {site}	वेवसाय: {site}
-#. text in the Options window
+#. text in the Options window; text in phonesettings.rs
 #. tab title: user names and passwords for sites
 #, machine
 	Sites Logins	सायटींचे लॉगिन
@@ -6107,7 +6124,7 @@
 #. text in a download's progress window
 #, machine
 	Stops when the download finishes	डाउनलोड सोंपता तेन्ना थांबता
-#. text in the Options window
+#. text in the Options window; text in phoneoptions.rs
 #. Options → Archives: where extracted files go
 #, machine
 	Straight into the archive's folder	आर्काइव्हच्या फोल्डरांत थेट
@@ -6136,7 +6153,7 @@
 #. a country's name (where a download's server is)
 #, machine
 	Sudan	सुदान
-#. text in the Options window; text in the Scheduler window
+#. text in the Options window; text in phoneoptions.rs; text in the Scheduler window
 #, machine
 	Sunday	आयतार
 #. link (opens a web page) in the Help menu's windows (About, updates, shortcuts, Tell a friend)
@@ -7492,7 +7509,7 @@
 #. text in the Batch download window; checkbox in the Batch download window; text in a dialog box; checkbox in a dialog box
 #, machine
 	Use authorization	अधिकृतता वापर
-#. text in the Options window
+#. text in the Options window; text in phoneoptions.rs
 #, machine
 	Use automatic configuration script	स्वयंचलित कॉन्फिगरेशन स्क्रिप्ट वापर
 #. text in torrent downloads
@@ -7526,7 +7543,7 @@
 #. checkbox in a download's progress window
 #, machine
 	Use Speed Limiter	वेग मर्यादक वापर
-#. text in the Options window
+#. text in the Options window; text in phoneoptions.rs
 #, machine
 	Use system settings	प्रणाली सेटींग वापर
 #. checkbox in the Add torrent window
@@ -7853,7 +7870,7 @@
 #. text in the main window (menus, toolbar, Categories pane)
 #, machine
 	x	x
-#. text in the Options window
+#. text in the Options window; text in phoneoptions.rs
 #. a date's order: year first (2026-10-30)
 #, machine
 	Year, month, day	वर्स, म्हयनो, दीस
@@ -8275,7 +8292,7 @@
 #. {name} = a file name; {error} = an error message (keep the braces as they are)
 #, machine
 	{name}: {error}	{name}: {error}
-#. text in the Options window
+#. text in the Options window; text in phoneoptions.rs
 #. a number of connections the app learned by itself for a server
 #. {n} = a number (keep the braces as they are)
 #, machine

@@ -10326,6 +10326,15 @@ impl App {
                 // The automatic check's, waiting (#1773): asked for now, it shows at once.
                 self.updates_auto = false;
             }
+            // A phone: About is a page of its Settings (phoneoptions.rs about_rows).
+            Cmd::About if phone::active(ctx) => {
+                self.phone_pages
+                    .retain(|p| !matches!(p, phone::PhonePage::Settings(_)));
+                phone::set_tab(ctx, phone::Tab::Settings);
+                self.phone_pages.push(phone::PhonePage::Settings(
+                    phonesettings::SettingsPage::new(phonesettings::Section::About),
+                ));
+            }
             Cmd::About => self.about = Some(crate::help::About),
             Cmd::Support => crate::help::support(),
             Cmd::TellFriend => {

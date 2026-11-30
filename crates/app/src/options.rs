@@ -103,9 +103,9 @@ enum Sub {
 /// One row of Site rules: a rule and its number of connections (the exception under its
 /// pattern, Options → Connection → Exceptions).
 #[derive(Clone, Debug, PartialEq, Eq)]
-struct RuleRow {
-    rule: mdm_ipc::siterules::SiteRule,
-    connections: Option<u32>,
+pub(crate) struct RuleRow {
+    pub(crate) rule: mdm_ipc::siterules::SiteRule,
+    pub(crate) connections: Option<u32>,
 }
 
 /// Site rules' window (#1778): its rows, their order the order they are tried in.
@@ -118,7 +118,7 @@ struct RulesEdit {
 
 /// The settings' site rules and exceptions as Site rules' rows: each rule with the exception
 /// under its pattern, then the exceptions no rule has, each list in its order.
-fn rule_rows(s: &Settings) -> Vec<RuleRow> {
+pub(crate) fn rule_rows(s: &Settings) -> Vec<RuleRow> {
     use mdm_ipc::siterules::same_pattern;
     let mut rows: Vec<RuleRow> = s
         .site_rules
@@ -148,7 +148,7 @@ fn rule_rows(s: &Settings) -> Vec<RuleRow> {
 
 /// Site rules' rows back into the settings, in their order: the rules that set more than a
 /// number of connections, and the numbers as exceptions (which older versions read too).
-fn set_rule_rows(s: &mut Settings, rows: &[RuleRow]) {
+pub(crate) fn set_rule_rows(s: &mut Settings, rows: &[RuleRow]) {
     s.site_rules = rows
         .iter()
         .filter(|r| r.rule.sets_anything())
@@ -303,6 +303,11 @@ fn cookie_browser_at(s: &Settings) -> usize {
 }
 
 /// Connection → DNS's list: the system's, the services by name, the user's own.
+/// A label's colon taken off, for a phone's field or row title ("Name:" gives "Name").
+pub(crate) fn no_colon_text(s: &str) -> &str {
+    s.trim_end_matches([':', '\u{ff1a}', ' '])
+}
+
 pub(crate) fn dns_names() -> Vec<String> {
     let mut out = vec![
         // i18n: Options → Connection → DNS: the operating system's own DNS (the default)

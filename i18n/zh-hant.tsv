@@ -149,6 +149,10 @@
 #. {n} = a number (keep the braces as they are)
 #, machine
 @plural	{n} finished|{n} finished	{n} 個已完成
+#. count in phoneoptions.rs
+#. {n} = a number (keep the braces as they are)
+#, machine
+@plural	{n} hour|{n} hours	{n} 小時
 #. count in the main window's messages (deleting downloads' files)
 #. the message's next line: how many more deleted files stayed on the disk
 #. {n} = a number (keep the braces as they are)
@@ -173,6 +177,11 @@
 #. {n} = a number (keep the braces as they are)
 #, machine
 @plural	{n} selected|{n} selected	{n} 個已選取
+#. count in phoneoptions.rs
+#. the phone's Settings → Connection: how many sites have a saved login
+#. {n} = a number (keep the braces as they are)
+#, machine
+@plural	{n} site|{n} sites	{n} 個網站
 #. count in the Options window
 #. {n} = a number (keep the braces as they are)
 #, machine
@@ -291,11 +300,11 @@
 #. remote control page (on a phone): button that picks a .torrent file on the phone
 #, machine
 	.torrent file	.torrent 檔案
-#. text in the Options window
+#. text in the Options window; text in phoneoptions.rs
 #. a 12-hour clock, with an example
 #, machine
 	12-hour (9:41 PM)	12 小時制（下午 9:41）
-#. text in the Options window
+#. text in the Options window; text in phoneoptions.rs
 #. a 24-hour clock, with an example
 #, machine
 	24-hour (21:41)	24 小時制（21:41）
@@ -698,7 +707,7 @@
 #. button in the Click'n'Load window: let this site send links (remembered)
 #, machine
 	Allow	允許
-#. text in the Options window
+#. text in the Options window; text in phoneoptions.rs
 #. checkbox under the number of connections per download; {n} is 32
 #. {n} = a number (keep the braces as they are)
 #, machine
@@ -751,7 +760,7 @@
 #. button in a dialog box
 #, machine
 	Always for this site	永遠用於此網站
-#. text in the Options window
+#. text in the Options window; text in phoneoptions.rs
 #. Options → Archives: where extracted files go
 #, machine
 	Always into a folder named after it	一律放入以其命名的資料夾
@@ -856,7 +865,7 @@
 #. the trailing ... means it opens a window: keep it
 #, machine
 	Archive passwords...	封存檔密碼...
-#. group box title in the Options window; text in the Options window
+#. group box title in the Options window; text in the Options window; text in phonesettings.rs
 #. Options → Archives: group box title
 #. tab title: extracting downloaded archives, and Link grabber
 #, machine
@@ -1704,7 +1713,7 @@
 #. page title in the Options window
 #, machine
 	Dates and times	日期和時間
-#. text in the Options window
+#. text in the Options window; text in phoneoptions.rs
 #. a date's order: day first (30/10/2026)
 #, machine
 	Day, month, year	日、月、年
@@ -2542,6 +2551,10 @@
 #. a note in Download video while FLAC is chosen: FLAC keeps the site's (already lossy) sound exactly, it can't make it better, the file is only bigger
 #, machine
 	FLAC keeps the sound exactly, but it can't add quality the site's sound doesn't have: the file is only bigger.	FLAC 會完全保留音訊，但無法提升網站音訊所沒有的品質：檔案只會變大。
+#. text in phoneoptions.rs
+#. the phone's Settings → Link grabber: how many levels of subfolders are read from an FTP folder or a web server's folder listing given to Link grabber (0: the folder's own files only)
+#, machine
+	Folder levels read	讀取資料夾層級
 #. text in categories.rs
 #, machine
 	Folder:	資料夾:
@@ -2686,7 +2699,7 @@
 #. in Download video after "Only a part": {from} and {to} are boxes where times are typed (1:30, 1:02:03), drawn where they stand in the translation
 #, machine
 	from {from} to {to}	從 {from} 到 {to}
-#. text in phonesettings.rs
+#. text in phoneoptions.rs; text in phonesettings.rs
 #. the phone's number dialogs: the numbers it takes, "1 to 32"
 #, machine
 	From {low} to {high}	從 {low} 到 {high}
@@ -3088,7 +3101,7 @@
 #. status while MDM downloads and checks the video tool (yt-dlp), once, on its first use
 #, machine
 	Installing the video tool…	正在安裝影片工具…
-#. text in the Options window
+#. text in the Options window; text in phoneoptions.rs
 #. Options → Archives: where extracted files go
 #, machine
 	Into a folder named after it, when it holds several things	若包含多個項目，則放入以其命名的資料夾
@@ -3611,7 +3624,7 @@
 #. a country's name (where a download's server is)
 #, machine
 	Malta	馬爾他
-#. text in the Options window
+#. text in the Options window; text in phoneoptions.rs
 #, machine
 	Manual proxy/socks configuration	手動 Proxy/SOCKS 設定
 #. text in the Add torrent window
@@ -3899,7 +3912,7 @@
 #. a country's name (where a download's server is)
 #, machine
 	Monaco	摩納哥
-#. text in the Options window; text in the Scheduler window
+#. text in the Options window; text in phoneoptions.rs; text in the Scheduler window
 #, machine
 	Monday	星期一
 #. text in countries.rs
@@ -3910,7 +3923,7 @@
 #. a country's name (where a download's server is)
 #, machine
 	Montenegro	蒙特內哥羅
-#. text in the Options window
+#. text in the Options window; text in phoneoptions.rs
 #. a date's order: month first (10/30/2026)
 #, machine
 	Month, day, year	月、日、年
@@ -4292,7 +4305,7 @@
 #. a download's Connection settings → Proxy: straight to the server, no proxy
 #, machine
 	No proxy	無 Proxy
-#. text in the Options window
+#. text in the Options window; text in phoneoptions.rs
 #, machine
 	No proxy/socks	無 Proxy/SOCKS
 #. text in the Options window
@@ -4605,6 +4618,10 @@
 #. event log: a torrent through a debrid account gets only the files ticked in Add torrent; {files} how many ("3")
 #, machine
 	Only the {files} file(s) ticked in Add torrent	僅下載新增 torrent 時勾選的 {files} 個檔案
+#. text in phoneoptions.rs
+#. the phone's Settings → Link grabber: only a folder's files of these types are taken (ISO ZIP); every type when empty
+#, machine
+	Only these file types	僅限這些檔案類型
 #. checkbox in a dialog box
 #, machine
 	Only while I'm using the computer	僅在我使用電腦時
@@ -4970,7 +4987,7 @@
 #. text in a download's progress window
 #, machine
 	Property	屬性
-#. text in errors.rs; text in the Options window
+#. text in errors.rs; text in the Options window; text in phonesettings.rs
 #. tab title
 #, machine
 	Proxy / Socks	代理 / SOCKS
@@ -5311,7 +5328,7 @@
 #. a country's name (where a download's server is)
 #, machine
 	Sao Tome and Principe	聖多美普林西比
-#. text in the Options window; text in the Scheduler window
+#. text in the Options window; text in phoneoptions.rs; text in the Scheduler window
 #, machine
 	Saturday	星期六
 #. text in countries.rs
@@ -5784,7 +5801,7 @@
 #. {site} = a web site's name such as "example.com" (keep the braces as they are)
 #, machine
 	Site: {site}	網站：{site}
-#. text in the Options window
+#. text in the Options window; text in phonesettings.rs
 #. tab title: user names and passwords for sites
 #, machine
 	Sites Logins	網站登入
@@ -6102,7 +6119,7 @@
 #. text in a download's progress window
 #, machine
 	Stops when the download finishes	下載完成時停止
-#. text in the Options window
+#. text in the Options window; text in phoneoptions.rs
 #. Options → Archives: where extracted files go
 #, machine
 	Straight into the archive's folder	直接放入封存檔的資料夾
@@ -6131,7 +6148,7 @@
 #. a country's name (where a download's server is)
 #, machine
 	Sudan	蘇丹
-#. text in the Options window; text in the Scheduler window
+#. text in the Options window; text in phoneoptions.rs; text in the Scheduler window
 #, machine
 	Sunday	星期日
 #. link (opens a web page) in the Help menu's windows (About, updates, shortcuts, Tell a friend)
@@ -7491,7 +7508,7 @@
 #. text in the Batch download window; checkbox in the Batch download window; text in a dialog box; checkbox in a dialog box
 #, machine
 	Use authorization	使用授權
-#. text in the Options window
+#. text in the Options window; text in phoneoptions.rs
 #, machine
 	Use automatic configuration script	使用自動設定指令碼
 #. text in torrent downloads
@@ -7525,7 +7542,7 @@
 #. checkbox in a download's progress window
 #, machine
 	Use Speed Limiter	使用速度限制器
-#. text in the Options window
+#. text in the Options window; text in phoneoptions.rs
 #, machine
 	Use system settings	使用系統設定
 #. checkbox in the Add torrent window
@@ -7852,7 +7869,7 @@
 #. text in the main window (menus, toolbar, Categories pane)
 #, machine
 	x	x
-#. text in the Options window
+#. text in the Options window; text in phoneoptions.rs
 #. a date's order: year first (2026-10-30)
 #, machine
 	Year, month, day	年、月、日
@@ -8270,7 +8287,7 @@
 #. {name} = a file name; {error} = an error message (keep the braces as they are)
 #, machine
 	{name}: {error}	{name}: {error}
-#. text in the Options window
+#. text in the Options window; text in phoneoptions.rs
 #. a number of connections the app learned by itself for a server
 #. {n} = a number (keep the braces as they are)
 #, machine

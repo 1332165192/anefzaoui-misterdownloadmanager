@@ -667,6 +667,9 @@ fn dialog_window<T>(
     if crate::app::phone::active(ctx) {
         // A phone: a page over the main window (phone.rs), its layout scrolled in it.
         crate::crash::window(id);
+        if !crate::app::phone::next_sheet_native(ctx) {
+            crate::app::phone::desktop_window(ctx, id);
+        }
         let (out, closed) = crate::app::phone::sheet(ctx, key.with("sheet"), title, bg, |ui| {
             keyboard_to_click(ui.ctx());
             // Laid out wider than the phone: drawn smaller to fit (phone.rs).
@@ -6124,6 +6127,77 @@ impl Confirm {
     }
 }
 
+impl DeleteCategory {
+    /// On a phone: a sheet with the question, its two choices as radio rows (moving the
+    /// downloads to General chosen to begin with) and Delete in the error colour's place at its
+    /// bottom; Back or a tap above it cancels.
+    fn phone(&mut self, ctx: &egui::Context, text: &str) -> Outcome<bool> {
+        use crate::phonekit::{self as kit, Row, Trailing};
+        let to_general = crate::i18n::t("Move its downloads to General");
+        let off_list =
+            crate::i18n::t("Remove its downloads from the list (running ones move to General)");
+        let remove = self.remove;
+        let (picked, delete, closed) = kit::sheet_with_footer(
+            ctx,
+            egui::Id::unique("delete-category-phone"),
+            Some(crate::i18n::t("Delete category")),
+            |ui| {
+                ui.spacing_mut().item_spacing.y = 0.0;
+                let t = kit::tones();
+                let w = ui.available_width();
+                let g = kit::layout(
+                    ui,
+                    text,
+                    kit::Type::BodyMedium.font(),
+                    t.on_surface_variant,
+                    w - 2.0 * kit::dp::MARGIN,
+                    0,
+                );
+                let (r, _) =
+                    ui.allocate_exact_size(egui::vec2(w, g.size().y + 16.0), egui::Sense::hover());
+                kit::draw_from_start(ui, g, kit::start_x(r, kit::dp::MARGIN), r.min.y + 8.0);
+                let mut picked = None;
+                for (k, label) in [to_general, off_list].into_iter().enumerate() {
+                    let row = Row::new(label).trailing(Trailing::Radio(remove == (k == 1)));
+                    if kit::row(ui, egui::Id::unique(("delete-category-choice", k)), &row).clicked()
+                    {
+                        picked = Some(k == 1);
+                    }
+                }
+                picked
+            },
+            16.0 + 48.0 + 16.0,
+            |ui, foot| {
+                let b = egui::Rect::from_min_size(
+                    foot.min + egui::vec2(kit::dp::MARGIN, 16.0),
+                    egui::vec2(foot.width() - 2.0 * kit::dp::MARGIN, 48.0),
+                );
+                kit::button(
+                    ui,
+                    b,
+                    egui::Id::unique("delete-category-go"),
+                    crate::i18n::t("Delete"),
+                    kit::Style::Filled,
+                    true,
+                    false,
+                )
+                .clicked()
+            },
+        );
+        if let Some(r) = picked {
+            self.remove = r;
+        }
+        if closed {
+            return Outcome::Closed;
+        }
+        if delete {
+            kit::haptic();
+            return Outcome::Done(self.remove);
+        }
+        Outcome::Open
+    }
+}
+
 /// Delete category (#93): what happens to its downloads is asked each time. Moving them to
 /// General is the default; or they leave the list (a running one can't, so it moves). Files on
 /// disk stay either way.
@@ -6155,6 +6229,9 @@ impl DeleteCategory {
             crate::i18n::t("Delete the category \"{category}\"? Its files stay where they are."),
             &[("category", &crate::i18n::isolate(&self.category.shown()))],
         );
+        if crate::app::phone::active(ctx) {
+            return self.phone(ctx, &text);
+        }
         question(
             ctx,
             key,

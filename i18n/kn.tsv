@@ -149,6 +149,10 @@
 #. {n} = a number (keep the braces as they are)
 #, machine
 @plural	{n} finished|{n} finished	{n} ಡೌನ್‌ಲೋಡ್‌ಗಳು ಪೂರ್ಣಗೊಂಡಿವೆ|{n} ಡೌನ್‌ಲೋಡ್‌ಗಳು ಪೂರ್ಣಗೊಂಡಿವೆ
+#. count in phoneoptions.rs
+#. {n} = a number (keep the braces as they are)
+#, machine
+@plural	{n} hour|{n} hours	{n} ಗಂಟೆ|{n} ಗಂಟೆಗಳು
 #. count in the main window's messages (deleting downloads' files)
 #. the message's next line: how many more deleted files stayed on the disk
 #. {n} = a number (keep the braces as they are)
@@ -173,6 +177,11 @@
 #. {n} = a number (keep the braces as they are)
 #, machine
 @plural	{n} selected|{n} selected	{n} ಆಯ್ಕೆ ಮಾಡಲಾಗಿದೆ|{n} ಆಯ್ಕೆ ಮಾಡಲಾಗಿದೆ
+#. count in phoneoptions.rs
+#. the phone's Settings → Connection: how many sites have a saved login
+#. {n} = a number (keep the braces as they are)
+#, machine
+@plural	{n} site|{n} sites	{n} ಸೈಟ್|{n} ಸೈಟ್‌ಗಳು
 #. count in the Options window
 #. {n} = a number (keep the braces as they are)
 #, machine
@@ -291,11 +300,11 @@
 #. remote control page (on a phone): button that picks a .torrent file on the phone
 #, machine
 	.torrent file	.torrent ಫೈಲ್
-#. text in the Options window
+#. text in the Options window; text in phoneoptions.rs
 #. a 12-hour clock, with an example
 #, machine
 	12-hour (9:41 PM)	12-ಗಂಟೆ (9:41 PM)
-#. text in the Options window
+#. text in the Options window; text in phoneoptions.rs
 #. a 24-hour clock, with an example
 #, machine
 	24-hour (21:41)	24-ಗಂಟೆ (21:41)
@@ -698,7 +707,7 @@
 #. button in the Click'n'Load window: let this site send links (remembered)
 #, machine
 	Allow	ಅನುಮತಿಸಿ
-#. text in the Options window
+#. text in the Options window; text in phoneoptions.rs
 #. checkbox under the number of connections per download; {n} is 32
 #. {n} = a number (keep the braces as they are)
 #, machine
@@ -751,7 +760,7 @@
 #. button in a dialog box
 #, machine
 	Always for this site	ಈ ಸೈಟ್‌ಗೆ ಯಾವಾಗಲೂ ಮುಂದುವರಿಸಿ
-#. text in the Options window
+#. text in the Options window; text in phoneoptions.rs
 #. Options → Archives: where extracted files go
 #, machine
 	Always into a folder named after it	ಯಾವಾಗಲೂ ಅದರ ಹೆಸರಿನ ಫೋಲ್ಡರ್‌ಗೆ
@@ -856,7 +865,7 @@
 #. the trailing ... means it opens a window: keep it
 #, machine
 	Archive passwords...	ಆರ್ಕೈವ್ ಪಾಸ್‌ವರ್ಡ್‌ಗಳು...
-#. group box title in the Options window; text in the Options window
+#. group box title in the Options window; text in the Options window; text in phonesettings.rs
 #. Options → Archives: group box title
 #. tab title: extracting downloaded archives, and Link grabber
 #, machine
@@ -1709,7 +1718,7 @@
 #. page title in the Options window
 #, machine
 	Dates and times	ದಿನಾಂಕಗಳು ಮತ್ತು ಸಮಯಗಳು
-#. text in the Options window
+#. text in the Options window; text in phoneoptions.rs
 #. a date's order: day first (30/10/2026)
 #, machine
 	Day, month, year	ದಿನ, ತಿಂಗಳು, ವರ್ಷ
@@ -2551,6 +2560,10 @@
 #. a note in Download video while FLAC is chosen: FLAC keeps the site's (already lossy) sound exactly, it can't make it better, the file is only bigger
 #, machine
 	FLAC keeps the sound exactly, but it can't add quality the site's sound doesn't have: the file is only bigger.	FLAC ಧ್ವನಿಯನ್ನು ನಿಖರವಾಗಿ ಉಳಿಸುತ್ತದೆ, ಆದರೆ ಸೈಟ್‌ನ ಧ್ವನಿಯಲ್ಲಿ ಇಲ್ಲದ ಗುಣಮಟ್ಟವನ್ನು ಸೇರಿಸಲು ಸಾಧ್ಯವಿಲ್ಲ: ಫೈಲ್ ದೊಡ್ಡದಾಗುತ್ತದೆ ಅಷ್ಟೇ.
+#. text in phoneoptions.rs
+#. the phone's Settings → Link grabber: how many levels of subfolders are read from an FTP folder or a web server's folder listing given to Link grabber (0: the folder's own files only)
+#, machine
+	Folder levels read	ಓದಿದ ಫೋಲ್ಡರ್ ಮಟ್ಟಗಳು
 #. text in categories.rs
 #, machine
 	Folder:	ಫೋಲ್ಡರ್:
@@ -2695,7 +2708,7 @@
 #. in Download video after "Only a part": {from} and {to} are boxes where times are typed (1:30, 1:02:03), drawn where they stand in the translation
 #, machine
 	from {from} to {to}	{from} ರಿಂದ {to} ವರೆಗೆ
-#. text in phonesettings.rs
+#. text in phoneoptions.rs; text in phonesettings.rs
 #. the phone's number dialogs: the numbers it takes, "1 to 32"
 #, machine
 	From {low} to {high}	{low} ರಿಂದ {high} ವರೆಗೆ
@@ -3097,7 +3110,7 @@
 #. status while MDM downloads and checks the video tool (yt-dlp), once, on its first use
 #, machine
 	Installing the video tool…	ವೀಡಿಯೊ ಉಪಕರಣವನ್ನು ಸ್ಥಾಪಿಸಲಾಗುತ್ತಿದೆ…
-#. text in the Options window
+#. text in the Options window; text in phoneoptions.rs
 #. Options → Archives: where extracted files go
 #, machine
 	Into a folder named after it, when it holds several things	ಅದು ಹಲವಾರು ವಿಷಯಗಳನ್ನು ಹೊಂದಿರುವಾಗ, ಅದರ ಹೆಸರಿನ ಫೋಲ್ಡರ್‌ಗೆ
@@ -3620,7 +3633,7 @@
 #. a country's name (where a download's server is)
 #, machine
 	Malta	ಮಾಲ್ಟಾ
-#. text in the Options window
+#. text in the Options window; text in phoneoptions.rs
 #, machine
 	Manual proxy/socks configuration	ಹಸ್ತಚಾಲಿತ ಪ್ರಾಕ್ಸಿ/SOCKS ಕಾನ್ಫಿಗರೇಶನ್
 #. text in the Add torrent window
@@ -3908,7 +3921,7 @@
 #. a country's name (where a download's server is)
 #, machine
 	Monaco	ಮೊನಾಕೊ
-#. text in the Options window; text in the Scheduler window
+#. text in the Options window; text in phoneoptions.rs; text in the Scheduler window
 #, machine
 	Monday	ಸೋಮವಾರ
 #. text in countries.rs
@@ -3919,7 +3932,7 @@
 #. a country's name (where a download's server is)
 #, machine
 	Montenegro	ಮಾಂಟೆನೆಗ್ರೊ
-#. text in the Options window
+#. text in the Options window; text in phoneoptions.rs
 #. a date's order: month first (10/30/2026)
 #, machine
 	Month, day, year	ತಿಂಗಳು, ದಿನ, ವರ್ಷ
@@ -4301,7 +4314,7 @@
 #. a download's Connection settings → Proxy: straight to the server, no proxy
 #, machine
 	No proxy	ಯಾವುದೇ ಪ್ರಾಕ್ಸಿ ಇಲ್ಲ
-#. text in the Options window
+#. text in the Options window; text in phoneoptions.rs
 #, machine
 	No proxy/socks	ಯಾವುದೇ ಪ್ರಾಕ್ಸಿ/SOCKS ಇಲ್ಲ
 #. text in the Options window
@@ -4614,6 +4627,10 @@
 #. event log: a torrent through a debrid account gets only the files ticked in Add torrent; {files} how many ("3")
 #, machine
 	Only the {files} file(s) ticked in Add torrent	ಟೊರೆಂಟ್ ಸೇರಿಸುವಾಗ ಗುರುತಿಸಲಾದ {files} ಫೈಲ್‌ಗಳು ಮಾತ್ರ
+#. text in phoneoptions.rs
+#. the phone's Settings → Link grabber: only a folder's files of these types are taken (ISO ZIP); every type when empty
+#, machine
+	Only these file types	ಈ ಫೈಲ್ ಪ್ರಕಾರಗಳು ಮಾತ್ರ
 #. checkbox in a dialog box
 #, machine
 	Only while I'm using the computer	ನಾನು ಕಂಪ್ಯೂಟರ್ ಬಳಸುತ್ತಿರುವಾಗ ಮಾತ್ರ
@@ -4983,7 +5000,7 @@
 #. Site rules: column title: the rule's proxy (empty: the one in Options → Proxy / Socks; "No proxy"; or its address)
 #, machine
 	Proxy	ಪ್ರಾಕ್ಸಿ
-#. text in errors.rs; text in the Options window
+#. text in errors.rs; text in the Options window; text in phonesettings.rs
 #. tab title
 #, machine
 	Proxy / Socks	ಪ್ರಾಕ್ಸಿ / SOCKS
@@ -5328,7 +5345,7 @@
 #. a country's name (where a download's server is)
 #, machine
 	Sao Tome and Principe	ಸಾವೋ ಟೋಮ್ ಮತ್ತು ಪ್ರಿನ್ಸಿಪೆ
-#. text in the Options window; text in the Scheduler window
+#. text in the Options window; text in phoneoptions.rs; text in the Scheduler window
 #, machine
 	Saturday	ಶನಿವಾರ
 #. text in countries.rs
@@ -5801,7 +5818,7 @@
 #. {site} = a web site's name such as "example.com" (keep the braces as they are)
 #, machine
 	Site: {site}	ಸೈಟ್: {site}
-#. text in the Options window
+#. text in the Options window; text in phonesettings.rs
 #. tab title: user names and passwords for sites
 #, machine
 	Sites Logins	ಸೈಟ್‌ಗಳ ಲಾಗಿನ್‌ಗಳು
@@ -6119,7 +6136,7 @@
 #. text in a download's progress window
 #, machine
 	Stops when the download finishes	ಡೌನ್‌ಲೋಡ್ ಮುಗಿದಾಗ ನಿಲ್ಲುತ್ತದೆ
-#. text in the Options window
+#. text in the Options window; text in phoneoptions.rs
 #. Options → Archives: where extracted files go
 #, machine
 	Straight into the archive's folder	ನೇರವಾಗಿ ಆರ್ಕೈವ್‌ನ ಫೋಲ್ಡರ್‌ಗೆ
@@ -6148,7 +6165,7 @@
 #. a country's name (where a download's server is)
 #, machine
 	Sudan	ಸುಡಾನ್
-#. text in the Options window; text in the Scheduler window
+#. text in the Options window; text in phoneoptions.rs; text in the Scheduler window
 #, machine
 	Sunday	ಭಾನುವಾರ
 #. link (opens a web page) in the Help menu's windows (About, updates, shortcuts, Tell a friend)
@@ -7508,7 +7525,7 @@
 #. text in the Batch download window; checkbox in the Batch download window; text in a dialog box; checkbox in a dialog box
 #, machine
 	Use authorization	ಅಧಿಕಾರವನ್ನು ಬಳಸಿ
-#. text in the Options window
+#. text in the Options window; text in phoneoptions.rs
 #, machine
 	Use automatic configuration script	ಸ್ವಯಂಚಾಲಿತ ಕಾನ್ಫಿಗರೇಶನ್ ಸ್ಕ್ರಿಪ್ಟ್ ಬಳಸಿ
 #. text in torrent downloads
@@ -7542,7 +7559,7 @@
 #. checkbox in a download's progress window
 #, machine
 	Use Speed Limiter	ವೇಗ ಮಿತಿಯನ್ನು ಬಳಸಿ
-#. text in the Options window
+#. text in the Options window; text in phoneoptions.rs
 #, machine
 	Use system settings	ಸಿಸ್ಟಮ್ ಸೆಟ್ಟಿಂಗ್‌ಗಳನ್ನು ಬಳಸಿ
 #. checkbox in the Add torrent window
@@ -7869,7 +7886,7 @@
 #. text in the main window (menus, toolbar, Categories pane)
 #, machine
 	x	x
-#. text in the Options window
+#. text in the Options window; text in phoneoptions.rs
 #. a date's order: year first (2026-10-30)
 #, machine
 	Year, month, day	ವರ್ಷ, ತಿಂಗಳು, ದಿನ
@@ -8287,7 +8304,7 @@
 #. {name} = a file name; {error} = an error message (keep the braces as they are)
 #, machine
 	{name}: {error}	{name}: {error}
-#. text in the Options window
+#. text in the Options window; text in phoneoptions.rs
 #. a number of connections the app learned by itself for a server
 #. {n} = a number (keep the braces as they are)
 #, machine
