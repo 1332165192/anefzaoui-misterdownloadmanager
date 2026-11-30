@@ -850,6 +850,21 @@ impl App {
                 );
                 // Not on a phone: the file's creation date and the "from the internet" mark
                 // (Windows' and macOS' file systems keep them; Android's shared storage doesn't).
+                // The categories, a tap away (a long press on a chip is a shortcut no one sees):
+                // each opens its properties or its deletion, and Add category.
+                kit::section_header(ui, crate::i18n::t("Categories"));
+                for (k, cat) in Category::all().into_iter().enumerate() {
+                    let name = cat.shown();
+                    let types = cat.types_text();
+                    let r = Row::new(&name).summary(&types).trailing(Trailing::Chevron);
+                    if kit::row(ui, egui::Id::unique(("phone-category", cat.key())), &r).clicked() {
+                        tap = Tap::More(MoreTap::Edit(MoreEdit::Category(k)));
+                    }
+                }
+                let r = Row::new(crate::i18n::t("Add category")).icon(Ico::Plus);
+                if kit::row(ui, egui::Id::unique("phone-category-add"), &r).clicked() {
+                    tap = Tap::Cmd(Cmd::AddCategory);
+                }
             }
             Section::Connection => {
                 let n = crate::i18n::integer(u64::from(s.max_connections));
