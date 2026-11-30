@@ -295,7 +295,12 @@ impl App {
         kit::section_header(ui, bare(crate::i18n::t("DNS:")));
         let names = crate::options::dns_names();
         let at = crate::options::dns_index(&s);
-        let dns = names.get(at).cloned().unwrap_or_default();
+        // Another DNS: its address, rather than the choice's own name.
+        let dns = if at > mdm_engine::dns::PRESETS.len() && !s.dns_doh_url.trim().is_empty() {
+            crate::i18n::ltr(s.dns_doh_url.trim())
+        } else {
+            names.get(at).cloned().unwrap_or_default()
+        };
         value_row(
             ui,
             &mut tap,
@@ -1747,6 +1752,9 @@ impl App {
                     "{n} connection",
                     "{n} connections",
                 ));
+            }
+            if r.rule.browser_like {
+                what.push(crate::i18n::t("Connect as a browser does").to_owned());
             }
             if r.rule.proxy.is_some() {
                 what.push(crate::i18n::t("Proxy / Socks").to_owned());
