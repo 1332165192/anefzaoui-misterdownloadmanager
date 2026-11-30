@@ -54,6 +54,18 @@ fn shown_folder(path: &str) -> String {
     )
 }
 
+/// The version of the yt-dlp the APK carries (the Play edition's, `mdm_tools::android`).
+#[cfg(target_os = "android")]
+fn bundled_version() -> Option<String> {
+    mdm_tools::android::bundled_ytdlp_version()
+}
+
+/// The desktop's helpers are never the APK's.
+#[cfg(not(target_os = "android"))]
+fn bundled_version() -> Option<String> {
+    None
+}
+
 impl VideoDialog {
     /// The phone's page (`show` draws it in place of the window): its answer as the window's.
     pub(super) fn phone_page(
@@ -280,14 +292,7 @@ impl VideoDialog {
         if mdm_tools::helpers_frozen() {
             // The APK's own yt-dlp says "system" (it isn't run to ask): its version.py says.
             let version = match ytdlp.as_ref().map(|y| y.version.as_str()) {
-                Some("system") | None => {
-                    // The APK's yt-dlp is Android's only (the desktop's helpers aren't frozen).
-                    #[cfg(target_os = "android")]
-                    let bundled = mdm_tools::android::bundled_ytdlp_version();
-                    #[cfg(not(target_os = "android"))]
-                    let bundled: Option<String> = None;
-                    bundled.unwrap_or_else(|| "?".into())
-                }
+                Some("system") | None => bundled_version().unwrap_or_else(|| "?".into()),
                 Some(v) => v.to_owned(),
             };
             let version = version.as_str();
