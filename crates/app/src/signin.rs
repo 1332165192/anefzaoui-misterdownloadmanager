@@ -146,12 +146,18 @@ mod tests {
             site("https://www.instagram.com/reel/abc/").as_deref(),
             Some("instagram.com")
         );
-        assert_eq!(site("https://m.facebook.com/x").as_deref(), Some("facebook.com"));
+        assert_eq!(
+            site("https://m.facebook.com/x").as_deref(),
+            Some("facebook.com")
+        );
         assert_eq!(
             site("https://music.youtube.com/watch?v=1").as_deref(),
             Some("youtube.com")
         );
-        assert_eq!(site("http://127.0.0.1:8080/watch").as_deref(), Some("127.0.0.1"));
+        assert_eq!(
+            site("http://127.0.0.1:8080/watch").as_deref(),
+            Some("127.0.0.1")
+        );
         assert_eq!(site("https://www.com/").as_deref(), Some("www.com"));
         assert_eq!(site("not an address"), None);
     }

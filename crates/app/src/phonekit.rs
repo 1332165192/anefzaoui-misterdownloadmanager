@@ -1718,6 +1718,9 @@ pub struct Form {
     /// A note under the fields (what it does), when it needs one.
     pub note: String,
     focused: bool,
+    /// The field the action key moved the keys to, and the pass it did: the same key, seen
+    /// again by that field (a key and the keyboard's own line break), doesn't move them on.
+    moved: Option<(usize, u64)>,
 }
 
 /// What a form's taps asked for.
@@ -1742,6 +1745,7 @@ impl Form {
             error: None,
             note: String::new(),
             focused: false,
+            moved: None,
         }
     }
     /// Editing one that exists: Delete beside the main action.
@@ -1769,6 +1773,8 @@ pub fn form_sheet(ctx: &egui::Context, id: Id, f: &mut Form) -> FormOut {
     let n = f.fields.len();
     let mut submit = false;
     let mut focus_next: Option<usize> = None;
+    let pass = ctx.cumulative_pass_nr();
+    let moved = f.moved;
     let has_delete = f.delete;
     let action = f.action.clone();
     let (body_out, foot, closed) = sheet_with_footer(
@@ -1801,7 +1807,10 @@ pub fn form_sheet(ctx: &egui::Context, id: Id, f: &mut Form) -> FormOut {
                     out.response.request_focus();
                 }
                 changed |= out.changed;
-                if out.submitted {
+                let echo = moved.is_some_and(|(k, at)| k == i && pass <= at + 3);
+                if out.submitted && echo {
+                    out.response.request_focus();
+                } else if out.submitted {
                     if i + 1 < n {
                         focus_next = Some(i + 1);
                     } else {
@@ -1870,6 +1879,9 @@ pub fn form_sheet(ctx: &egui::Context, id: Id, f: &mut Form) -> FormOut {
     );
     if body_out {
         f.error = None;
+    }
+    if let Some(k) = focus_next {
+        f.moved = Some((k, pass));
     }
     let (go, del) = foot;
     // The keyboard's action key is the fields' own (next field, then the action, above): a
@@ -3523,7 +3535,16 @@ pub fn footer_pair(
     let y = foot.max.y - 16.0 - 40.0;
     let a = from_start(start_x(foot, dp::MARGIN), y, w, 40.0);
     let b = from_start(start_x(foot, dp::MARGIN + w + 8.0), y, w, 40.0);
-    let s = button(ui, a, id.with("second"), second, Style::Outlined, second_on, false).clicked();
+    let s = button(
+        ui,
+        a,
+        id.with("second"),
+        second,
+        Style::Outlined,
+        second_on,
+        false,
+    )
+    .clicked();
     let m = button(ui, b, id.with("main"), main, main_style, main_on, false).clicked();
     (s, m)
 }
@@ -3609,8 +3630,11 @@ pub fn time_sheet(ctx: &egui::Context, id: Id, p: &mut TimePick) -> TimeOut {
             );
             let (r, resp) = ui.allocate_exact_size(vec2(w, g.size().y + 16.0), Sense::hover());
             let gw = g.size().x;
-            ui.painter()
-                .galley(pos2(r.center().x - gw / 2.0, r.min.y + 4.0), g, t.on_surface);
+            ui.painter().galley(
+                pos2(r.center().x - gw / 2.0, r.min.y + 4.0),
+                g,
+                t.on_surface,
+            );
             crate::winui::expose(&resp, egui::Role::Label, &big, true, None);
             let (sr, _) = ui.allocate_exact_size(vec2(w, 56.0), Sense::hover());
             let track = sr.shrink2(vec2(dp::MARGIN, 4.0));
@@ -3686,4 +3710,132 @@ pub fn time_sheet(ctx: &egui::Context, id: Id, p: &mut TimePick) -> TimeOut {
     } else {
         TimeOut::Open
     }
+}
+
+// --- B (forms) ---
+// A download's pages (Properties, Connection settings, Torrent settings, Torrent files): a
+// full-screen page with Back, and a row that only shows a value. The lead reconciles them with
+// the parts above.
+
+/// A full-screen page over the app (a download's Properties, its Connection settings): the small
+/// top app bar with Back and `title`, then `body` scrolled under it on the page's surface. It
+/// comes in from the trailing side. Back (Escape) goes back unless `modal`: what floats over it
+/// (a dialog, a sheet, a page over it) takes Back first. Returns the body's answer and whether
+/// it went back (Back, or the bar's arrow).
+pub fn page_plain<R>(
+    ctx: &egui::Context,
+    id: Id,
+    title: &str,
+    modal: bool,
+    body: impl FnOnce(&mut Ui) -> R,
+) -> (R, bool) {
+    let t = tones();
+    let room = room(ctx);
+    let screen = ctx.viewport_rect();
+    let shown = opening(ctx, id, 0.25);
+    // Pages over pages (Torrent files over Properties): Back is the one drawn last's, as it is
+    // drawn over the others. Each frame's pages, in order, and the last frame's.
+    let pass = ctx.cumulative_pass_nr();
+    let stack_key = Id::unique("kit-page-stack");
+    let top = ctx.data_mut(|d| {
+        let (at, now, last) = d.get_temp_mut_or_default::<(u64, Vec<Id>, Vec<Id>)>(stack_key);
+        if *at != pass {
+            *last = std::mem::take(now);
+            *at = pass;
+        }
+        now.push(id);
+        last.last() == Some(&id) || !last.contains(&id)
+    });
+    let back_key =
+        top && !modal && ctx.input_mut(|i| i.consume_key(egui::Modifiers::NONE, egui::Key::Escape));
+    let from = room.width() * 0.25 * (1.0 - shown);
+    ctx.set_transform_layer(
+        egui::LayerId::new(egui::Order::Foreground, id),
+        egui::emath::TSTransform::from_translation(vec2(if rtl() { -from } else { from }, 0.0)),
+    );
+    egui::Area::new(id)
+        .order(egui::Order::Foreground)
+        .fixed_pos(screen.min)
+        .movable(false)
+        .constrain(false)
+        .fade_in(false)
+        .show(ctx, |ui| {
+            ui.set_min_size(screen.size());
+            // The page takes the taps its rows don't (nothing under it gets them), and is a
+            // window for a screen reader, named by its title.
+            let face = ui.interact(screen, id.with("face"), Sense::click());
+            let name = title.to_owned();
+            face.widget_info(move || egui::WidgetInfo::labeled(egui::Role::Window, true, &name));
+            ui.painter().rect_filled(screen, 0.0, t.surface);
+            let _surface = crate::winui::Surface::enter(room.min.x, room.max.x);
+            let bar = Rect::from_min_size(room.min, vec2(room.width(), dp::APP_BAR));
+            let below = Rect::from_min_max(pos2(room.min.x, bar.max.y), room.max);
+            let mut child = ui.new_child(egui::UiBuilder::new().max_rect(below));
+            child.set_clip_rect(below.intersect(ui.clip_rect()));
+            let scroll = egui::ScrollArea::vertical()
+                .id_salt(id.with("scroll"))
+                .auto_shrink([false, false])
+                .show(&mut child, |ui| {
+                    ui.spacing_mut().item_spacing.y = 0.0;
+                    let r = body(ui);
+                    ui.add_space(24.0);
+                    r
+                });
+            let scrolled = scroll.state.clamped_offset().y > 1.0;
+            let spec = Bar {
+                title,
+                nav: Nav::Back,
+                actions: &[],
+                scrolled,
+                busy: false,
+            };
+            let nav = app_bar(ui, bar, id.with("bar"), &spec).nav;
+            (scroll.inner, nav || back_key)
+        })
+        .inner
+}
+
+/// A row that only shows a value: its label (Body Medium, the secondary colour) over the value
+/// (Body Large, or `ink`), both wrapped whole (a path, an address), 16 dp from the sides. No
+/// touch.
+pub fn info_row(ui: &mut Ui, label: &str, value: &str, ink: Option<Color32>) {
+    let t = tones();
+    let w = ui.available_width();
+    let inner = (w - 2.0 * dp::MARGIN).max(40.0);
+    let lg = layout(
+        ui,
+        label,
+        Type::BodyMedium.font(),
+        t.on_surface_variant,
+        inner,
+        0,
+    );
+    let vg = layout(
+        ui,
+        value,
+        Type::BodyLarge.font(),
+        ink.unwrap_or(t.on_surface),
+        inner,
+        0,
+    );
+    let (lh, vh) = (lg.size().y, vg.size().y);
+    let h = (12.0 + lh + 2.0 + vh + 12.0).max(dp::ROW_TWO);
+    let (rect, resp) = ui.allocate_exact_size(vec2(w, h), Sense::hover());
+    let x = start_x(rect, dp::MARGIN);
+    let y = rect.center().y - (lh + 2.0 + vh) / 2.0;
+    draw_from_start(ui, lg, x, y);
+    draw_from_start(ui, vg, x, y + lh + 2.0);
+    let speech = format!("{label}: {value}");
+    crate::winui::expose(&resp, egui::Role::Label, &speech, true, None);
+}
+
+/// A label without its colon ("Status:" as a row's title: "Status").
+pub fn no_colon(s: &str) -> &str {
+    s.trim_end_matches([':', '：', ' '])
+}
+
+/// Back (Escape) taken for what floats over a page (a [`dialog`], which leaves it to its
+/// owner): true when it was pressed this frame.
+pub fn back_pressed(ctx: &egui::Context) -> bool {
+    ctx.input_mut(|i| i.consume_key(egui::Modifiers::NONE, egui::Key::Escape))
 }

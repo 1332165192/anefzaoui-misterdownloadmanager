@@ -165,7 +165,11 @@ impl TorrentDialog {
             } else {
                 crate::i18n::t("Reading the torrent...").to_owned()
             };
-            let _ = kit::row(ui, id.with("busy"), &Row::new(&msg).trailing(Trailing::Busy));
+            let _ = kit::row(
+                ui,
+                id.with("busy"),
+                &Row::new(&msg).trailing(Trailing::Busy),
+            );
         }
         if let Some(e) = self.error.clone().or(rename_err) {
             kit::paragraph(ui, &e, Type::BodyMedium.font(), t.error, 8.0, 4.0);
@@ -180,11 +184,10 @@ impl TorrentDialog {
             crate::dialogs::dialog_size(m.total())
         );
         let name = crate::i18n::isolate(&m.name);
-        let row = Row::new(&name).summary(&summary).icon(if shown > 1 {
-            Ico::Folder
-        } else {
-            Ico::File
-        });
+        let row =
+            Row::new(&name)
+                .summary(&summary)
+                .icon(if shown > 1 { Ico::Folder } else { Ico::File });
         let _ = kit::row(ui, id.with("torrent"), &row);
 
         // Its files: Select all, then one switch row each (a long path wraps).
@@ -194,7 +197,10 @@ impl TorrentDialog {
             let chosen = crate::i18n::fmt(
                 crate::i18n::t("Selected: {files}, {size}"),
                 &[
-                    ("files", &crate::i18n::tn(count as u64, "{n} file", "{n} files")),
+                    (
+                        "files",
+                        &crate::i18n::tn(count as u64, "{n} file", "{n} files"),
+                    ),
                     ("size", &crate::dialogs::dialog_size(bytes)),
                 ],
             );
@@ -248,7 +254,9 @@ impl TorrentDialog {
             .then(|| crate::i18n::t("This option is available for direct BitTorrent downloads"));
         let row = Row::new(crate::i18n::t("Create a folder for this torrent"))
             .summary(why.unwrap_or_default())
-            .trailing(Trailing::Switch(self.create_subfolder && self.rename.is_dir))
+            .trailing(Trailing::Switch(
+                self.create_subfolder && self.rename.is_dir,
+            ))
             .enabled(can_sub);
         if kit::row(ui, id.with("subfolder"), &row).clicked() && can_sub {
             kit::haptic();
@@ -283,10 +291,19 @@ impl TorrentDialog {
             crate::i18n::t("Files go to: {folder}"),
             &[("folder", &crate::i18n::ltr(&goes.display().to_string()))],
         );
-        kit::paragraph(ui, &s, Type::BodyMedium.font(), t.on_surface_variant, 4.0, 4.0);
+        kit::paragraph(
+            ui,
+            &s,
+            Type::BodyMedium.font(),
+            t.on_surface_variant,
+            4.0,
+            4.0,
+        );
         let row = Row::new(crate::i18n::t("Download in order"))
             // i18n: the phone's Add torrent: what "Download in order" does
-            .summary(crate::i18n::t("Its files from their start, to watch a video while it downloads"))
+            .summary(crate::i18n::t(
+                "Its files from their start, to watch a video while it downloads",
+            ))
             .trailing(Trailing::Switch(self.in_order));
         if kit::row(ui, id.with("order"), &row).clicked() {
             kit::haptic();

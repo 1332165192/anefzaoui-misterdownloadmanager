@@ -134,8 +134,12 @@ impl Batch {
         let from = crate::i18n::ltr(&self.from);
         let to = crate::i18n::ltr(&self.to);
         let size = crate::i18n::ltr(&self.size);
-        let from_t = crate::i18n::t("From:").trim_end_matches([':', '：']).to_owned();
-        let to_t = crate::i18n::t("To:").trim_end_matches([':', '：']).to_owned();
+        let from_t = crate::i18n::t("From:")
+            .trim_end_matches([':', '：'])
+            .to_owned();
+        let to_t = crate::i18n::t("To:")
+            .trim_end_matches([':', '：'])
+            .to_owned();
         let size_t = crate::i18n::t("Wildcard size");
         let mut rows: Vec<(Edit, &str, &str)> = vec![
             (Edit::From, from_t.as_str(), from.as_str()),
@@ -157,8 +161,8 @@ impl Batch {
             }
         }
         // A login for the server.
-        let row = Row::new(crate::i18n::t("Use authorization"))
-            .trailing(Trailing::Switch(self.auth));
+        let row =
+            Row::new(crate::i18n::t("Use authorization")).trailing(Trailing::Switch(self.auth));
         if kit::row(ui, id.with("auth"), &row).clicked() {
             kit::haptic();
             self.auth = !self.auth;
@@ -190,9 +194,15 @@ impl Batch {
             // i18n: the phone's Batch download: the heading over the files the pattern makes
             kit::section_header(ui, crate::i18n::t("Files"));
             let name = |u: &url::Url| crate::i18n::ltr(u.as_str());
-            let first_t = crate::i18n::t("First file:").trim_end_matches([':', '：']).to_owned();
-            let second_t = crate::i18n::t("Second file:").trim_end_matches([':', '：']).to_owned();
-            let last_t = crate::i18n::t("Last file:").trim_end_matches([':', '：']).to_owned();
+            let first_t = crate::i18n::t("First file:")
+                .trim_end_matches([':', '：'])
+                .to_owned();
+            let second_t = crate::i18n::t("Second file:")
+                .trim_end_matches([':', '：'])
+                .to_owned();
+            let last_t = crate::i18n::t("Last file:")
+                .trim_end_matches([':', '：'])
+                .to_owned();
             let mut list: Vec<(String, String)> = vec![(first_t, name(first))];
             if let Some(second) = urls.get(1) {
                 list.push((second_t, name(second)));
@@ -204,7 +214,14 @@ impl Batch {
                 let _ = kit::row(ui, id.with(("file", k)), &Row::new(title).summary(value));
             }
             let count = crate::i18n::tn(urls.len() as u64, "{n} file", "{n} files");
-            kit::paragraph(ui, &count, Type::BodyMedium.font(), t.on_surface_variant, 4.0, 4.0);
+            kit::paragraph(
+                ui,
+                &count,
+                Type::BodyMedium.font(),
+                t.on_surface_variant,
+                4.0,
+                4.0,
+            );
         }
         kit::section_header(ui, crate::i18n::t("Save to"));
         let folder = if self.folder.trim().is_empty() {

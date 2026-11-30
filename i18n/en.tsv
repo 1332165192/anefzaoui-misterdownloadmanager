@@ -82,6 +82,10 @@
 #. count in the download list (sizes, speeds, status)
 #. {n} = a number (keep the braces as they are)
 @plural	{n} byte|{n} bytes	{n} byte|{n} bytes
+#. count in phoneoptions.rs
+#. the phone's Settings → Sites Logins: how many sites' own certificates were allowed
+#. {n} = a number (keep the braces as they are)
+@plural	{n} certificate|{n} certificates	{n} certificate|{n} certificates
 #. count in the Download video window
 #. the phone's Download video page: how many qualities and sounds the video offers
 #. {n} = a number (keep the braces as they are)
@@ -288,6 +292,9 @@
 #. text in the Options window
 #. Options → Accounts: what these accounts are, and the services' rule against sharing
 	A debrid service downloads a file host's link with your own paid account and gives MDM a direct link. Use only your own account: sharing an account or its links breaks the services' terms and can get it suspended. Downloads the browser already started stay as they are.	A debrid service downloads a file host's link with your own paid account and gives MDM a direct link. Use only your own account: sharing an account or its links breaks the services' terms and can get it suspended. Downloads the browser already started stay as they are.
+#. text in phoneforms.rs
+#. Move/Rename on a phone: a file name typed with a slash in it
+	A file name can't hold / or \\	A file name can't hold / or \\
 #. text in a download's progress window
 #. reason shown on the Rename box when the entered name ends with a period
 	A file name cannot end with a dot	A file name cannot end with a dot
@@ -409,6 +416,9 @@
 	Add	Add
 #. what a keyboard shortcut does in the Help menu's windows (About, updates, shortcuts, Tell a friend)
 	Add a download (Add URL)	Add a download (Add URL)
+#. text in a download's Properties window
+#. a download's Connection settings on a phone: the row that adds a request header
+	Add a header	Add a header
 #. window title in a dialog box
 	Add a link	Add a link
 #. text in phoneoptions.rs
@@ -496,6 +506,9 @@
 #. text in the Add torrent window
 #. Add trackers window title
 	Add trackers	Add trackers
+#. text in the Add torrent window
+#. the trailing ... means it is still going on: keep it
+	Add trackers...	Add trackers...
 #. text in playlistdlg.rs; text in playlistphone.rs
 #. asked before a playlist adds many downloads at once; {n} is how many
 #. {n} = a number (keep the braces as they are)
@@ -594,7 +607,7 @@
 #. text in cnl.rs
 #. Click'n'Load window, under the question: nothing happens to the links before the user adds them in Link grabber
 	Allow only sites you use. Nothing is looked up or downloaded before you add it in Link grabber.	Allow only sites you use. Nothing is looked up or downloaded before you add it in Link grabber.
-#. text in the Options window; window title in the Options window
+#. text in the Options window; window title in the Options window; text in phoneoptions.rs; text in phonesettings.rs
 #. window title: HTTPS sites whose certificate the user chose to trust
 	Allowed certificates	Allowed certificates
 #. text in errors.rs
@@ -1236,7 +1249,7 @@
 	Connections	Connections
 #. page title in the Options window
 	Connections and Limits	Connections and Limits
-#. text in phonekit.rs; text in phoneoptions.rs; text in phonesettings.rs
+#. text in phonekit.rs; text in phoneoptions.rs; text in phonesettings.rs; text in a download's Properties window
 	Connections per download	Connections per download
 #. text in phoneoptions.rs
 #. the phone's form for a server's own number of connections
@@ -1389,14 +1402,14 @@
 	Default download settings	Default download settings
 #. text in the Options window
 	Default max. conn. number	Default max. conn. number
-#. text in the main window's messages (deleting downloads' files); button in a dialog box; button in the Options window; text in phonekit.rs; text in phoneoptions.rs; button in rssdlg.rs; text in torrent downloads
+#. text in the main window's messages (deleting downloads' files); text in a dialog box; button in a dialog box; button in the Options window; text in phonekit.rs; text in phoneoptions.rs; button in rssdlg.rs; text in torrent downloads
 #. button: deletes the category
 #. verb: delete the item
 	Delete	Delete
 #. checkbox in the Link grabber window; text in grabberphone.rs
 #. Link grabber check box: after extracting, the archives go to the Recycle Bin
 	Delete archives after extracting	Delete archives after extracting
-#. window title in a dialog box
+#. text in a dialog box; window title in a dialog box
 	Delete category	Delete category
 #. message or event log entry in the main window; text in the Scheduler window
 	Delete queue	Delete queue
@@ -1735,9 +1748,13 @@
 #. text in gallerydlg.rs
 #. in Download a gallery, after the "Files at most" box
 	Empty: all of them. On most sites the newest come first.	Empty: all of them. On most sites the newest come first.
-#. text in requestedit.rs
+#. text in a download's Properties window; text in requestedit.rs
 #. Site rule / a download's Connection settings: the hint under the User-Agent box
 	Empty: the browser's, or the one set in Options	Empty: the browser's, or the one set in Options
+#. text in a download's Properties window
+#. a download's Connection settings on a phone, the connections dialog's label: left empty, Options' number applies
+#. {n} = a number (keep the braces as they are)
+	empty: {n}, as in Options	empty: {n}, as in Options
 #. text in crashui.rs
 #. crash report window button: end the frozen MDM and start it again
 	End and restart MDM	End and restart MDM
@@ -1820,7 +1837,7 @@
 #. text in the Options window; text in phoneoptions.rs
 #. Options → Accounts: a note that the debrid services' support (Real-Debrid, AllDebrid, Premiumize) is new and not yet tried with real paid accounts
 	Experimental: built from the services' public API documentation, not yet confirmed with real accounts.	Experimental: built from the services' public API documentation, not yet confirmed with real accounts.
-#. text in the Options window
+#. text in the Options window; text in phoneoptions.rs
 #. Allowed certificates table: short reason label
 	Expired	Expired
 #. message or event log entry in the main window; text in the Options window
@@ -1904,11 +1921,12 @@
 #. text in a download's progress window; text in the Scheduler window
 #. Zip preview's column: the file's name (its path inside the ZIP)
 	File Name	File Name
-#. text in the Download video window; text in videophone.rs
+#. text in phoneforms.rs; text in the Download video window; text in videophone.rs
+#. Move/Rename on a phone: the label over the file's new name
 	File name	File name
 #. checkbox in the Find window
 	File name or part of the name	File name or part of the name
-#. window title in a download's Properties window
+#. window title in a download's Properties window; text in a download's Properties window
 	File Properties	File Properties
 #. text in a download's progress window
 	File size	File size
@@ -1996,7 +2014,8 @@
 #. text in the Download video window; text in videophone.rs
 #. a note in Download video while FLAC is chosen: FLAC keeps the site's (already lossy) sound exactly, it can't make it better, the file is only bigger
 	FLAC keeps the sound exactly, but it can't add quality the site's sound doesn't have: the file is only bigger.	FLAC keeps the sound exactly, but it can't add quality the site's sound doesn't have: the file is only bigger.
-#. text in batchphone.rs; text in galleryphone.rs; text in torrentphone.rs; text in videophone.rs
+#. text in batchphone.rs; text in galleryphone.rs; text in phoneforms.rs; text in torrentphone.rs; text in videophone.rs
+#. Move/Rename on a phone: the row of the folder the file goes to (a tap picks another)
 	Folder	Folder
 #. text in phoneoptions.rs
 #. the phone's Settings → Link grabber: how many levels of subfolders are read from an FTP folder or a web server's folder listing given to Link grabber (0: the folder's own files only)
@@ -3079,7 +3098,7 @@
 #. text in the Download video window
 #. a choice in the Download video window: the best H.264 video with AAC sound, an MP4 that every video editor, TV and phone plays; keep "(H.264 + AAC)" as it is; {height} is the resolution (1080p)
 	Most compatible (H.264 + AAC) · {height}	Most compatible (H.264 + AAC) · {height}
-#. button in a download's Properties window
+#. text in phoneforms.rs; button in a download's Properties window
 #. verb: move the file to another folder
 	Move	Move
 #. what a keyboard shortcut does in the Help menu's windows (About, updates, shortcuts, Tell a friend)
@@ -3104,7 +3123,7 @@
 	Move up	Move up
 #. what a keyboard shortcut does in the Help menu's windows (About, updates, shortcuts, Tell a friend)
 	Move without changing the selection	Move without changing the selection
-#. message or event log entry in the main window
+#. message or event log entry in the main window; text in phoneforms.rs
 	Move/Rename	Move/Rename
 #. text in preview.rs
 #. the preview pane: a finished download's file is no longer where it was saved
@@ -3150,7 +3169,8 @@
 #. text in a download's progress window
 #. column title: connection number (abbreviation of Number)
 	N.	N.
-#. text in the Link grabber window; text in the Add torrent window
+#. text in the Link grabber window; text in a download's Properties window; text in the Add torrent window
+#. a request header's name (X-Token), in its form on a phone
 #. column title: file name
 	Name	Name
 #. text in categories.rs; text in the Link grabber window; text in rssdlg.rs
@@ -3268,6 +3288,9 @@
 #. text in extension.rs
 #. a check of Test browser integration: no browser's extension has reached MDM
 	No browser's extension has connected yet	No browser's extension has connected yet
+#. text in phoneoptions.rs
+#. the phone's Settings → Allowed certificates: the list is empty
+	No certificates allowed	No certificates allowed
 #. text in torrent downloads
 #. an error: the app has no folder for its own data
 	no data folder	no data folder
@@ -3350,6 +3373,8 @@
 	No proxy	No proxy
 #. text in the Options window; text in phoneoptions.rs
 	No proxy/socks	No proxy/socks
+#. text in phonesettings.rs
+	No setting has these words	No setting has these words
 #. text in the Options window
 #. Site rules window: the title in the empty list of rules
 	No site rules yet	No site rules yet
@@ -3380,7 +3405,8 @@
 #. text in helpers.rs
 #. helper name and what it does (Node.js and YouTube are names)
 	Node.js: unlocks YouTube's qualities	Node.js: unlocks YouTube's qualities
-#. text in the Options window; text in the Download video window
+#. text in the Options window; text in the Add torrent window; text in the Download video window
+#. Torrent settings on a phone: no block list's address given
 #. in the Subtitles list of Download video: download no subtitles
 	None	None
 #. text in the Download video window
@@ -3459,12 +3485,12 @@
 #. text in archtest.rs
 #. in a download's log: an archive larger than Options → Archives' limit for its test wasn't tested; {limit} like "4.00 GB"; "Test archive" is the right-click command
 	Not tested: it is larger than {limit} (Options → Archives). Right-click → Test archive tests it	Not tested: it is larger than {limit} (Options → Archives). Right-click → Test archive tests it
-#. text in the Options window
+#. text in the Options window; text in phoneoptions.rs
 #. Allowed certificates table: short reason label
 	Not trusted	Not trusted
 #. text in the Options window
 	Not used: file parts are written next to the file	Not used: file parts are written next to the file
-#. text in the Options window
+#. text in the Options window; text in phoneoptions.rs
 #. Allowed certificates table: short reason label
 	Not yet valid	Not yet valid
 #. text in a dialog box
@@ -3593,12 +3619,12 @@
 #. message or event log entry in the main window
 #. event log entry: the download is files picked inside a ZIP in Zip preview (#1775); {files} how many ("3 files")
 	Only {files} picked inside the ZIP	Only {files} picked inside the ZIP
-#. button in a dialog box; text in a dialog box; button in a download's Properties window; button in torrentfiles.rs
+#. button in a dialog box; text in a dialog box; button in a download's Properties window; text in a download's Properties window; button in torrentfiles.rs; text in torrentfiles.rs
 #. verb: opens the downloaded file
 #. title of the message when a downloaded file can't be opened
 #. verb: opens the file
 	Open	Open
-#. button in crashui.rs; button in a dialog box; text in a dialog box; text in a download's progress window; button in torrentfiles.rs
+#. button in crashui.rs; button in a dialog box; text in a dialog box; text in a download's progress window; button in torrentfiles.rs; text in torrentfiles.rs
 #. crash report window button: show the report's file in its folder
 #. title of the message when the folder of a downloaded file can't be shown
 #. button that opens the folder the download is saved in
@@ -3667,7 +3693,7 @@
 #. text in the Options window; text in phoneoptions.rs
 #. Options → Add an account: label before the field for the service's API token (the other way to sign in)
 	Or paste your API token:	Or paste your API token:
-#. text in the Options window
+#. text in the Options window; text in phoneoptions.rs
 	Other	Other
 #. text in the Add torrent window
 #. Own trackers window title
@@ -3770,7 +3796,7 @@
 #. text in the download list (sizes, speeds, status)
 #. tooltip of the greyed Move button in File Properties
 	Pause the download first	Pause the download first
-#. tooltip (why a control is greyed) in a download's Properties window
+#. tooltip (why a control is greyed) in a download's Properties window; text in a download's Properties window
 #. tooltip of File Properties' greyed Connection... button while the download runs
 	Pause the download to change how it connects	Pause the download to change how it connects
 #. text in phone.rs
@@ -3890,9 +3916,12 @@
 #. text in requestedit.rs
 #. Site rule: label before the proxy's user name (its login), under the proxy's address
 	Proxy user:	Proxy user:
-#. text in requestedit.rs
+#. text in a download's Properties window; text in requestedit.rs
 #. Site rule / a download's Connection settings: label before the proxy choice
 	Proxy:	Proxy:
+#. text in the Add torrent window
+#. Torrent settings on a phone: the row of the public tracker list's address
+	Public tracker list	Public tracker list
 #. text in countries.rs
 #. a country's name (where a download's server is)
 	Puerto Rico	Puerto Rico
@@ -4041,6 +4070,12 @@
 	Replace asterisk to	Replace asterisk to
 #. text in phoneoptions.rs
 	Report a problem	Report a problem
+#. text in a download's Properties window
+#. a download's Connection settings on a phone: the title of the form of one request header
+	Request header	Request header
+#. text in a download's Properties window
+#. a download's Connection settings on a phone: the heading over its request headers (each a row: name, value)
+	Request headers	Request headers
 #. text in requestedit.rs
 #. Site rule / a download's Connection settings: label above the box of request headers, one a line ("X-Token: abc")
 	Request headers, one a line (Name: value):	Request headers, one a line (Name: value):
@@ -4150,7 +4185,8 @@
 #. text in countries.rs
 #. a country's name (where a download's server is)
 	Saudi Arabia	Saudi Arabia
-#. text in phoneoptions.rs
+#. text in categories.rs; text in phoneoptions.rs; text in a download's Properties window; text in the Add torrent window
+#. verb: a phone's form's main button: keep what was typed
 	Save	Save
 #. text in a dialog box
 	Save As	Save As
@@ -5559,11 +5595,11 @@
 	Torrent	Torrent
 #. text in the download list (sizes, speeds, status)
 	Torrent downloads (magnet links and .torrent files)	Torrent downloads (magnet links and .torrent files)
-#. message or event log entry in the main window; text in the Add torrent window; window title in torrentfiles.rs; text in torrentphone.rs
+#. message or event log entry in the main window; text in a download's Properties window; text in the Add torrent window; window title in torrentfiles.rs; text in torrentfiles.rs; text in torrentphone.rs
 #. the kind of file the Open dialog lists
 #. title of the separate window listing a torrent's files
 	Torrent files	Torrent files
-#. message or event log entry in the main window; text in phonesettings.rs; window title in the Add torrent window
+#. message or event log entry in the main window; text in phonesettings.rs; window title in the Add torrent window; text in the Add torrent window
 	Torrent settings	Torrent settings
 #. text in torrent downloads
 #. an error: Torrent settings ask for the proxy, and Options → Proxy / Socks has no SOCKS5 one
@@ -5581,6 +5617,9 @@
 #. text in a download's progress window
 #. column title: a server that lists the peers
 	Tracker	Tracker
+#. text in the Add torrent window
+#. a tracker's address, in its form on a phone (Torrent settings → Own trackers)
+	Tracker address	Tracker address
 #. text in a download's progress window
 #. tab title: the servers that list the peers
 	Trackers	Trackers
@@ -5680,9 +5719,12 @@
 #. text in the settings
 #. Options → DNS: no server address was typed
 	Type at least one server address.	Type at least one server address.
-#. tooltip (why a control is greyed) in categories.rs
+#. tooltip (why a control is greyed) in categories.rs; text in categories.rs
 #. why OK is greyed in the category dialog
 	Type the category's name	Type the category's name
+#. text in phoneforms.rs
+#. Move/Rename on a phone: the file name field is empty
+	Type the file's name	Type the file's name
 #. text in a dialog box
 #. why Start Download is greyed in Download File Info
 	Type the file's name in Save As	Type the file's name in Save As
@@ -5885,7 +5927,7 @@
 	User-Agent	User-Agent
 #. text in the Options window; text in phoneoptions.rs
 	User-Agent for manually added downloads:	User-Agent for manually added downloads:
-#. text in requestedit.rs
+#. text in a download's Properties window; text in requestedit.rs
 #. Site rule / a download's Connection settings: label before the User-Agent box (the name the browser or program gives itself to sites)
 	User-Agent:	User-Agent:
 #. text in the Options window
@@ -5907,7 +5949,8 @@
 #. text in a dialog box
 #. Certificate warning: certificate validity date range; {from} and {to} are YYYY-MM-DD
 	Validity: {from} – {to}	Validity: {from} – {to}
-#. text in a download's progress window
+#. text in a download's progress window; text in a download's Properties window
+#. a request header's value, in its form on a phone
 	Value	Value
 #. text in countries.rs
 #. a country's name (where a download's server is)
@@ -6099,7 +6142,7 @@
 #. remote control page (on a phone): pairing failed; {n} = how many more codes may be tried
 #. {n} = a number (keep the braces as they are)
 	Wrong code. Tries left: {n}	Wrong code. Tries left: {n}
-#. text in the Options window
+#. text in the Options window; text in phoneoptions.rs
 #. Allowed certificates table: short reason label
 	Wrong name	Wrong name
 #. text in extracting archives (a download's log, the Archive password window)

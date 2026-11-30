@@ -3055,7 +3055,8 @@ pub(crate) fn lookup_error(
     {
         // i18n: the phone's Download video page: the site's name couldn't be looked up (no internet, or a mistyped address)
         "The site couldn't be reached: check the address and the phone's internet connection, then look it up again."
-    } else if cfg!(target_os = "android") && lower.contains("rate-limit reached or login required") {
+    } else if cfg!(target_os = "android") && lower.contains("rate-limit reached or login required")
+    {
         // i18n: the phone's Download video page: Instagram gave nothing, which it does both when it wants the viewer signed in and when it limits requests for a while
         "Instagram didn't give this video: it may want you signed in, or it is limiting requests for a while. Sign in with MDM's browser, or look it up again later."
     } else if asks_sign_in(&lower) {
