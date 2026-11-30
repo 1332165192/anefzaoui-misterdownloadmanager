@@ -6165,6 +6165,24 @@ impl Confirm {
     }
 
     pub fn show(&mut self, ctx: &egui::Context) -> Outcome<()> {
+        // A phone: phonekit's question (Back cancels it), not a desktop window.
+        if crate::app::phone::active(ctx) {
+            let mut d = crate::phonekit::Dialog::confirm(
+                &crate::i18n::t(self.title).replace('&', ""),
+                &self.text,
+                crate::i18n::t("Yes"),
+                false,
+            );
+            return match crate::phonekit::dialog(
+                ctx,
+                egui::Id::unique(("phone-confirm", self.title)),
+                &mut d,
+            ) {
+                crate::phonekit::DialogOut::Confirmed => Outcome::Done(()),
+                crate::phonekit::DialogOut::Cancelled => Outcome::Closed,
+                _ => Outcome::Open,
+            };
+        }
         let text = self.text.clone();
         let key = format!("confirm-{}", self.title);
         let extra = grow_extra(ctx, &key);

@@ -1061,6 +1061,18 @@ impl App {
                         RowState::Running => Cmd::Stop,
                         RowState::Stopped => Cmd::Resume,
                         RowState::Done => Cmd::OpenFolder,
+                        // A server that can't resume: Retry downloads it again from the start (M17).
+                        RowState::Failed
+                            if self.items.iter().any(|it| {
+                                it.id == ids[i]
+                                    && it
+                                        .error
+                                        .as_deref()
+                                        .is_some_and(super::phonesystem::cannot_resume)
+                            }) =>
+                        {
+                            Cmd::Redownload
+                        }
                         RowState::Failed => Cmd::Resume,
                     };
                     *chosen = Some((cmd, Some(ids[i])));

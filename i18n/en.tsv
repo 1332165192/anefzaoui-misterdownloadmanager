@@ -5798,6 +5798,9 @@
 #. text in requestedit.rs
 #. a download's Connection settings → Proxy: the proxy typed in the box beside
 	This proxy:	This proxy:
+#. text in phonesystem.rs
+#. why a download failed (phone): the server can't resume it; Retry downloads it again from the start
+	This server can't resume a download. Tap Retry to download it again from the start.	This server can't resume a download. Tap Retry to download it again from the start.
 #. text in the Options window
 #. Options → General: shown when the chosen global shortcut is already registered by another program (#558)
 	This shortcut is already in use	This shortcut is already in use
