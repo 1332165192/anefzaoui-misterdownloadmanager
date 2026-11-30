@@ -136,6 +136,13 @@ fn place(seen: &Seen) -> Option<(String, Option<Mark>)> {
                 .to_owned(),
             None,
         ),
+        // Android: the address is this phone's own (a server on it, or one reached through
+        // `adb reverse`): said so; the desktop's words are about a computer.
+        None if cfg!(target_os = "android") && is_this_computer(ip) => (
+            // i18n: where a download's server is, on a phone: on this very phone (no country)
+            crate::i18n::t("on this phone (local)").to_owned(),
+            Some("computer"),
+        ),
         // i18n: where a download's server is: on this very computer (no country)
         None if is_this_computer(ip) => {
             (crate::i18n::t("this computer").to_owned(), Some("computer"))

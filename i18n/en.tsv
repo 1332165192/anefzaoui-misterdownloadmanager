@@ -3870,6 +3870,9 @@
 #. text in the Options window
 #. Options → Remote → Pair a device: how to pair
 	On the phone, scan this code with the camera, or open the address and enter the code.	On the phone, scan this code with the camera, or open the address and enter the code.
+#. text in whereis.rs
+#. where a download's server is, on a phone: on this very phone (no country)
+	on this phone (local)	on this phone (local)
 #. text in the Options window
 #. Options → Sites Logins → Cookies for video sites, a Chrome-like browser chosen on Windows
 	On Windows, Chrome, Edge and Brave may lock their cookies. Firefox works.	On Windows, Chrome, Edge and Brave may lock their cookies. Firefox works.

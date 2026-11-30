@@ -1824,12 +1824,25 @@ impl App {
             egui::Id::unique(("phone-chips", queues)),
             egui::Sense::drag(),
         );
-        let mut off: f32 = ctx.data(|d| d.get_temp(key)).unwrap_or(0.0);
+        // Kept across list changes (minor 4): when the counts change the chips' widths (a delete,
+        // a download finishing), the chosen chip stays where it was on the screen; the offset
+        // kept is the one asked for, clamped only to draw (a strip that shrinks and grows back
+        // returns to it).
+        let (mut off, sel_before): (f32, Option<f32>) = ctx
+            .data(|d| d.get_temp::<(f32, Option<f32>)>(key))
+            .unwrap_or((0.0, None));
+        let sel_now = chips
+            .iter()
+            .position(|(_, v)| *v == self.view)
+            .map(|k| widths[..k].iter().sum::<f32>() + 8.0 * k as f32);
         if strip.dragged() {
-            off -= strip.drag_delta().x * winui::fwd();
+            off = off.clamp(0.0, max_off) - strip.drag_delta().x * winui::fwd();
+        } else if let (Some(a), Some(b)) = (sel_before, sel_now) {
+            off += b - a;
         }
-        off = off.clamp(0.0, max_off);
-        ctx.data_mut(|d| d.insert_temp(key, off));
+        off = off.max(0.0);
+        ctx.data_mut(|d| d.insert_temp(key, (off, sel_now)));
+        let off = off.clamp(0.0, max_off);
         let clip = winui::rect(at).intersect(ui.clip_rect());
         let mut x = at.min.x + EDGE - off;
         let mut picked = None;
