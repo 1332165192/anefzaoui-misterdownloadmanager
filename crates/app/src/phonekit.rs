@@ -842,7 +842,18 @@ pub fn button(
     }
     let font = Type::LabelLarge.font();
     let spin = if busy { 18.0 + 8.0 } else { 0.0 };
-    let g = label_galley(ui, label, font, ink, rect.width() - 24.0 - spin);
+    let room = rect.width() - 24.0 - spin;
+    // A label too long for one line (a long language, a large font) wraps to two, centred,
+    // never cut: the caller gives the button the height [`button_h`] says.
+    let wraps = button_width(ui, label) - 48.0 > room;
+    let g = if wraps {
+        let mut job = egui::text::LayoutJob::simple(label.to_owned(), font, ink, room.max(40.0));
+        job.wrap.max_rows = 2;
+        job.halign = egui::Align::Center;
+        ui.painter().layout_job(job)
+    } else {
+        label_galley(ui, label, font, ink, room)
+    };
     let total = g.size().x + spin;
     let left = rect.center().x - total / 2.0;
     let gh = g.size().y;
@@ -855,11 +866,32 @@ pub fn button(
         spinner(ui, pos2(sx, rect.center().y), 8.0, ink);
         ui.ctx().request_repaint();
     }
-    let gx = if rtl() { left } else { left + spin };
+    // A wrapped label's galley is laid out around its centre line (`halign`).
+    let gx = match (wraps, rtl()) {
+        (true, _) => rect.center().x + if rtl() { -spin / 2.0 } else { spin / 2.0 },
+        (false, true) => left,
+        (false, false) => left + spin,
+    };
     ui.painter()
         .galley(pos2(gx, rect.center().y - gh / 2.0), g, ink);
     crate::winui::expose(&resp, egui::Role::Button, label, live, None);
     resp
+}
+
+/// The height a [`button`] `width` wide needs for `label`: 40 dp, or more where the label
+/// wraps to two lines (a long language, a large font).
+pub fn button_h(ui: &Ui, label: &str, width: f32) -> f32 {
+    if button_width(ui, label) <= width {
+        return 40.0;
+    }
+    let mut job = egui::text::LayoutJob::simple(
+        label.to_owned(),
+        Type::LabelLarge.font(),
+        Color32::WHITE,
+        (width - 24.0).max(40.0),
+    );
+    job.wrap.max_rows = 2;
+    (ui.painter().layout_job(job).size().y + 16.0).max(40.0)
 }
 
 /// The width a [`button`] with `label` needs (its padding 24 dp each side).
@@ -3687,8 +3719,14 @@ pub fn footer_pair(
     let half = (foot.width() - 2.0 * dp::MARGIN - 8.0) / 2.0;
     let full = foot.width() - 2.0 * dp::MARGIN;
     let stacked = button_width(ui, second) > half || button_width(ui, main) > half;
+    // Stacked, each as tall as its label needs across the width (two lines at most).
+    let (ha, hb) = if stacked {
+        (button_h(ui, second, full), button_h(ui, main, full))
+    } else {
+        (40.0, 40.0)
+    };
     let need = if stacked {
-        16.0 + 40.0 + 8.0 + 40.0 + 16.0
+        16.0 + hb + 8.0 + ha + 16.0
     } else {
         16.0 + 40.0 + 16.0
     };
@@ -3698,10 +3736,10 @@ pub fn footer_pair(
         ui.ctx().request_repaint();
     }
     let (a, b) = if stacked {
-        let y = foot.max.y - 16.0 - 40.0;
+        let y = foot.max.y - 16.0 - ha;
         (
-            from_start(start_x(foot, dp::MARGIN), y, full, 40.0),
-            from_start(start_x(foot, dp::MARGIN), y - 8.0 - 40.0, full, 40.0),
+            from_start(start_x(foot, dp::MARGIN), y, full, ha),
+            from_start(start_x(foot, dp::MARGIN), y - 8.0 - hb, full, hb),
         )
     } else {
         let y = foot.max.y - 16.0 - 40.0;
@@ -3745,10 +3783,11 @@ pub fn wide_button(
     busy: bool,
 ) -> Response {
     let w = ui.available_width();
-    let (rect, _) = ui.allocate_exact_size(vec2(w, 56.0), Sense::hover());
+    let h = button_h(ui, label, w - 2.0 * dp::MARGIN);
+    let (rect, _) = ui.allocate_exact_size(vec2(w, h + 16.0), Sense::hover());
     let b = Rect::from_min_size(
         pos2(rect.min.x + dp::MARGIN, rect.min.y + 8.0),
-        vec2(w - 2.0 * dp::MARGIN, 40.0),
+        vec2(w - 2.0 * dp::MARGIN, h),
     );
     button(ui, b, id, label, style, enabled, busy)
 }
