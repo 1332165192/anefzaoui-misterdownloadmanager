@@ -1380,6 +1380,9 @@ pub fn sheet_with_footer<R, F>(
     let dkey = id.with("kit-sheet-drag");
     let drag: f32 = ctx.data(|d| d.get_temp(dkey)).unwrap_or(0.0);
     let top = room.max.y - height * shown + drag.max(0.0);
+    // Over the page it opened from, whatever was tapped on that page last (egui raises the
+    // area a tap lands in, which put the page over a sheet opened from one of its buttons).
+    ctx.move_to_top(egui::LayerId::new(egui::Order::Foreground, id));
     egui::Area::new(id)
         .order(egui::Order::Foreground)
         .fixed_pos(screen.min)
@@ -1506,6 +1509,46 @@ pub fn field(
     hint: &str,
     error: Option<&str>,
 ) -> FieldOut {
+    field_rows(ui, id, label, text, keyboard, secret, hint, error, 1)
+}
+
+/// A [`field`] of `rows` lines (request headers, one a line): Enter starts a new line, the box
+/// grows with its text from `rows` lines up.
+#[allow(clippy::too_many_arguments)]
+pub fn field_lines(
+    ui: &mut Ui,
+    id: Id,
+    label: &str,
+    text: &mut String,
+    hint: &str,
+    error: Option<&str>,
+    rows: usize,
+) -> FieldOut {
+    field_rows(
+        ui,
+        id,
+        label,
+        text,
+        Keyboard::Text,
+        false,
+        hint,
+        error,
+        rows.max(2),
+    )
+}
+
+#[allow(clippy::too_many_arguments)]
+fn field_rows(
+    ui: &mut Ui,
+    id: Id,
+    label: &str,
+    text: &mut String,
+    keyboard: Keyboard,
+    secret: bool,
+    hint: &str,
+    error: Option<&str>,
+    rows: usize,
+) -> FieldOut {
     let t = tones();
     let w = ui.available_width();
     let inner = (w - 2.0 * dp::MARGIN).max(40.0);
@@ -1526,7 +1569,12 @@ pub fn field(
         0,
     );
     let eg = error.map(|e| layout(ui, e, Type::BodySmall.font(), t.error, inner, 0));
-    let box_h = (Type::BodyLarge.line() + 24.0).max(56.0);
+    let lines = if rows > 1 {
+        text.lines().count().max(rows)
+    } else {
+        1
+    };
+    let box_h = (Type::BodyLarge.line() * lines as f32 + 24.0).max(56.0);
     let h = 8.0 + lg.size().y + 6.0 + box_h + eg.as_ref().map_or(0.0, |g| g.size().y + 4.0) + 8.0;
     let (rect, _) = ui.allocate_exact_size(vec2(w, h), Sense::hover());
     let x = start_x(rect, dp::MARGIN);
@@ -1549,8 +1597,17 @@ pub fn field(
         egui::Stroke::new(if focused || error.is_some() { 2.0 } else { 1.0 }, outline),
         egui::StrokeKind::Inside,
     );
-    let text_at = fbox.shrink2(vec2(16.0, 0.0));
-    let edit = egui::TextEdit::singleline(text)
+    let text_at = if rows > 1 {
+        fbox.shrink2(vec2(16.0, 12.0))
+    } else {
+        fbox.shrink2(vec2(16.0, 0.0))
+    };
+    let edit = if rows > 1 {
+        egui::TextEdit::multiline(text).desired_rows(lines)
+    } else {
+        egui::TextEdit::singleline(text)
+    };
+    let edit = edit
         .font(Type::BodyLarge.font())
         .text_color(t.on_surface)
         .frame(egui::Frame::NONE)
@@ -1576,7 +1633,7 @@ pub fn field(
     if response.has_focus() {
         want_keyboard(keyboard);
     }
-    if response.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter)) {
+    if rows == 1 && response.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter)) {
         submitted = true;
     }
     if let Some(g) = eg {
@@ -1787,6 +1844,10 @@ pub fn form_sheet(ctx: &egui::Context, id: Id, f: &mut Form) -> FormOut {
         f.error = None;
     }
     let (go, del) = foot;
+    // The keyboard's action key is the fields' own (next field, then the action, above): a
+    // button egui gave the keys to as a field let them go doesn't take it as its tap too.
+    let enter = ctx.input(|i| i.key_pressed(egui::Key::Enter));
+    let (go, del) = (go && !enter, del && !enter);
     if closed {
         return FormOut::Cancelled;
     }
@@ -1892,6 +1953,8 @@ pub fn dialog(ctx: &egui::Context, id: Id, d: &mut Dialog) -> DialogOut {
     let h = h_last.min(room.height() - 48.0);
     let rect = Rect::from_center_size(room.center(), vec2(w, h));
     let mut out = DialogOut::Open;
+    // Over the page or sheet it opened from (see `sheet_with_footer`).
+    ctx.move_to_top(egui::LayerId::new(egui::Order::Foreground, id));
     egui::Area::new(id)
         .order(egui::Order::Foreground)
         .fixed_pos(screen.min)

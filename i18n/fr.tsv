@@ -149,6 +149,10 @@
 #. {n} = a number (keep the braces as they are)
 #, machine
 @plural	{n} finished|{n} finished	{n} terminé|{n} terminés
+#. count in phoneoptions.rs
+#. {n} = a number (keep the braces as they are)
+#, machine
+@plural	{n} hour|{n} hours	{n} heure|{n} heures
 #. count in the main window's messages (deleting downloads' files)
 #. the message's next line: how many more deleted files stayed on the disk
 #. {n} = a number (keep the braces as they are)
@@ -173,6 +177,11 @@
 #. {n} = a number (keep the braces as they are)
 #, machine
 @plural	{n} selected|{n} selected	{n} sélectionné|{n} sélectionnés
+#. count in phoneoptions.rs
+#. the phone's Settings → Connection: how many sites have a saved login
+#. {n} = a number (keep the braces as they are)
+#, machine
+@plural	{n} site|{n} sites	{n} site|{n} sites
 #. count in the Options window
 #. {n} = a number (keep the braces as they are)
 #, machine
@@ -289,11 +298,11 @@
 #. remote control page (on a phone): button that picks a .torrent file on the phone
 #, machine
 	.torrent file	Fichier .torrent
-#. text in the Options window
+#. text in the Options window; text in phoneoptions.rs
 #. a 12-hour clock, with an example
 #, machine
 	12-hour (9:41 PM)	Format 12 heures (21:41 PM)
-#. text in the Options window
+#. text in the Options window; text in phoneoptions.rs
 #. a 24-hour clock, with an example
 #, machine
 	24-hour (21:41)	Format 24 heures (21:41)
@@ -694,7 +703,7 @@
 #. button in the Click'n'Load window: let this site send links (remembered)
 #, machine
 	Allow	Autoriser
-#. text in the Options window
+#. text in the Options window; text in phoneoptions.rs
 #. checkbox under the number of connections per download; {n} is 32
 #. {n} = a number (keep the braces as they are)
 #, machine
@@ -747,7 +756,7 @@
 #. button in a dialog box
 #, machine
 	Always for this site	Toujours pour ce site
-#. text in the Options window
+#. text in the Options window; text in phoneoptions.rs
 #. Options → Archives: where extracted files go
 #, machine
 	Always into a folder named after it	Toujours dans un dossier portant son nom
@@ -852,7 +861,7 @@
 #. the trailing ... means it opens a window: keep it
 #, machine
 	Archive passwords...	Mots de passe d’archive...
-#. group box title in the Options window; text in the Options window
+#. group box title in the Options window; text in the Options window; text in phonesettings.rs
 #. Options → Archives: group box title
 #. tab title: extracting downloaded archives, and Link grabber
 #, machine
@@ -1713,7 +1722,7 @@
 #. page title in the Options window
 #, machine
 	Dates and times	Dates et heures
-#. text in the Options window
+#. text in the Options window; text in phoneoptions.rs
 #. a date's order: day first (30/10/2026)
 #, machine
 	Day, month, year	Jour, mois, année
@@ -2554,6 +2563,10 @@
 #. a note in Download video while FLAC is chosen: FLAC keeps the site's (already lossy) sound exactly, it can't make it better, the file is only bigger
 #, machine
 	FLAC keeps the sound exactly, but it can't add quality the site's sound doesn't have: the file is only bigger.	FLAC conserve le son exactement, mais il ne peut pas ajouter une qualité que le son du site n’a pas : le fichier est seulement plus volumineux.
+#. text in phoneoptions.rs
+#. the phone's Settings → Link grabber: how many levels of subfolders are read from an FTP folder or a web server's folder listing given to Link grabber (0: the folder's own files only)
+#, machine
+	Folder levels read	Niveaux de dossiers lus
 #. text in categories.rs
 #, machine
 	Folder:	Dossier :
@@ -2698,7 +2711,7 @@
 #. in Download video after "Only a part": {from} and {to} are boxes where times are typed (1:30, 1:02:03), drawn where they stand in the translation
 #, machine
 	from {from} to {to}	de {from} à {to}
-#. text in phonesettings.rs
+#. text in phoneoptions.rs; text in phonesettings.rs
 #. the phone's number dialogs: the numbers it takes, "1 to 32"
 #, machine
 	From {low} to {high}	De {low} à {high}
@@ -3100,7 +3113,7 @@
 #. status while MDM downloads and checks the video tool (yt-dlp), once, on its first use
 #, machine
 	Installing the video tool…	Installation de l’outil vidéo…
-#. text in the Options window
+#. text in the Options window; text in phoneoptions.rs
 #. Options → Archives: where extracted files go
 #, machine
 	Into a folder named after it, when it holds several things	Dans un dossier portant son nom, quand il contient plusieurs éléments
@@ -3622,7 +3635,7 @@
 #. a country's name (where a download's server is)
 #, machine
 	Malta	Malte
-#. text in the Options window
+#. text in the Options window; text in phoneoptions.rs
 #, machine
 	Manual proxy/socks configuration	Configuration manuelle du proxy/SOCKS
 #. text in the Add torrent window
@@ -3910,7 +3923,7 @@
 #. a country's name (where a download's server is)
 #, machine
 	Monaco	Monaco
-#. text in the Options window; text in the Scheduler window
+#. text in the Options window; text in phoneoptions.rs; text in the Scheduler window
 #, machine
 	Monday	Lundi
 #. text in countries.rs
@@ -3921,7 +3934,7 @@
 #. a country's name (where a download's server is)
 #, machine
 	Montenegro	Monténégro
-#. text in the Options window
+#. text in the Options window; text in phoneoptions.rs
 #. a date's order: month first (10/30/2026)
 #, machine
 	Month, day, year	Mois, jour, année
@@ -4302,7 +4315,7 @@
 #. a download's Connection settings → Proxy: straight to the server, no proxy
 #, machine
 	No proxy	Aucun proxy
-#. text in the Options window
+#. text in the Options window; text in phoneoptions.rs
 #, machine
 	No proxy/socks	Aucun proxy/SOCKS
 #. text in the Options window
@@ -4612,6 +4625,10 @@
 #. event log: a torrent through a debrid account gets only the files ticked in Add torrent; {files} how many ("3")
 #, machine
 	Only the {files} file(s) ticked in Add torrent	Seuls les {files} fichiers cochés dans Ajouter un torrent
+#. text in phoneoptions.rs
+#. the phone's Settings → Link grabber: only a folder's files of these types are taken (ISO ZIP); every type when empty
+#, machine
+	Only these file types	Uniquement ces types de fichiers
 #. checkbox in a dialog box
 #, machine
 	Only while I'm using the computer	Uniquement lorsque j’utilise l’ordinateur
@@ -4981,7 +4998,7 @@
 #. Site rules: column title: the rule's proxy (empty: the one in Options → Proxy / Socks; "No proxy"; or its address)
 #, machine
 	Proxy	Proxy
-#. text in errors.rs; text in the Options window
+#. text in errors.rs; text in the Options window; text in phonesettings.rs
 #. tab title
 #, machine
 	Proxy / Socks	Proxy / Socks
@@ -5330,7 +5347,7 @@
 #. a country's name (where a download's server is)
 #, machine
 	Sao Tome and Principe	São Tomé-et-Príncipe
-#. text in the Options window; text in the Scheduler window
+#. text in the Options window; text in phoneoptions.rs; text in the Scheduler window
 #, machine
 	Saturday	Samedi
 #. text in countries.rs
@@ -5803,7 +5820,7 @@
 #. {site} = a web site's name such as "example.com" (keep the braces as they are)
 #, machine
 	Site: {site}	Site : {site}
-#. text in the Options window
+#. text in the Options window; text in phonesettings.rs
 #. tab title: user names and passwords for sites
 #, machine
 	Sites Logins	Connexions aux sites
@@ -6121,7 +6138,7 @@
 #. text in a download's progress window
 #, machine
 	Stops when the download finishes	S’arrête lorsque le téléchargement est terminé
-#. text in the Options window
+#. text in the Options window; text in phoneoptions.rs
 #. Options → Archives: where extracted files go
 #, machine
 	Straight into the archive's folder	Directement dans le dossier de l’archive
@@ -6150,7 +6167,7 @@
 #. a country's name (where a download's server is)
 #, machine
 	Sudan	Soudan
-#. text in the Options window; text in the Scheduler window
+#. text in the Options window; text in phoneoptions.rs; text in the Scheduler window
 #, machine
 	Sunday	Dimanche
 #. link (opens a web page) in the Help menu's windows (About, updates, shortcuts, Tell a friend)
@@ -7507,7 +7524,7 @@
 #. text in the Batch download window; checkbox in the Batch download window; text in a dialog box; checkbox in a dialog box
 #, machine
 	Use authorization	Utiliser l’autorisation
-#. text in the Options window
+#. text in the Options window; text in phoneoptions.rs
 #, machine
 	Use automatic configuration script	Utiliser le script de configuration automatique
 #. text in torrent downloads
@@ -7541,7 +7558,7 @@
 #. checkbox in a download's progress window
 #, machine
 	Use Speed Limiter	Utiliser le limiteur de vitesse
-#. text in the Options window
+#. text in the Options window; text in phoneoptions.rs
 #, machine
 	Use system settings	Utiliser les paramètres système
 #. checkbox in the Add torrent window
@@ -7868,7 +7885,7 @@
 #. text in the main window (menus, toolbar, Categories pane)
 #, machine
 	x	x
-#. text in the Options window
+#. text in the Options window; text in phoneoptions.rs
 #. a date's order: year first (2026-10-30)
 #, machine
 	Year, month, day	Année, mois, jour
@@ -8290,7 +8307,7 @@
 #. {name} = a file name; {error} = an error message (keep the braces as they are)
 #, machine
 	{name}: {error}	{name}: {error}
-#. text in the Options window
+#. text in the Options window; text in phoneoptions.rs
 #. a number of connections the app learned by itself for a server
 #. {n} = a number (keep the braces as they are)
 #, machine

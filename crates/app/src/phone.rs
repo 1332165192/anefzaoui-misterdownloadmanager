@@ -104,6 +104,27 @@ pub(crate) fn sheet_native(ctx: &egui::Context) {
     ctx.data_mut(|d| d.insert_temp(sheet_native_key(), true));
 }
 
+/// Whether the next [`sheet`] is built from phonekit's parts ([`sheet_native`]); a window
+/// that isn't is a desktop window drawn on the phone ([`desktop_window`]).
+pub(crate) fn next_sheet_native(ctx: &egui::Context) -> bool {
+    ctx.data(|d| d.get_temp::<bool>(sheet_native_key()))
+        .unwrap_or(false)
+}
+
+/// The guard that keeps the desktop's windows off the phone: a desktop window's layout drawn
+/// on a phone (`dialogs::window` without [`sheet_native`]) logs, once each time it opens,
+/// "desktop window on the phone: <id>", which the Android smoke test (tools/android/smoke.sh)
+/// fails on. Every phone screen is built from phonekit's parts.
+pub(crate) fn desktop_window(ctx: &egui::Context, id: &str) {
+    let key = egui::Id::unique(("phone-desktop-window", id.to_owned()));
+    let pass = ctx.cumulative_pass_nr();
+    let last = ctx.data(|d| d.get_temp::<u64>(key));
+    if last.is_none_or(|l| l + 1 < pass) {
+        tracing::error!("desktop window on the phone: {id}");
+    }
+    ctx.data_mut(|d| d.insert_temp(key, pass));
+}
+
 /// A window on a phone (a dialog, a download's progress): a page over the whole main window,
 /// as Android's apps show one, with its title in a top bar whose × closes it as the desktop
 /// window's × does; or a sheet rising from the bottom ([`sheet_rise`]). It isn't an egui
