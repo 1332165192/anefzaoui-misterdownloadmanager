@@ -101,6 +101,10 @@ struct Shared {
     stops: Vec<u64>,
     /// The notifications' Resumes (a paused download's), for the window ([`take_resumes`]).
     resumes: Vec<u64>,
+    /// The notifications' Cancels, for the window ([`take_cancels`]).
+    cancels: Vec<u64>,
+    /// Downloads cancelled from their notification: it goes (no Paused one with Resume).
+    dismissed: Vec<u64>,
     /// Finished archives found damaged: their notification says so, never "complete".
     damaged: Vec<u64>,
     /// Why the window keeps the phone awake (its last [`super::keep_awake`]), and whether this
@@ -242,9 +246,29 @@ pub fn resume(id: u64) {
     hub().resume(id);
 }
 
+/// A download's notification's Cancel: it stops now, and the window cancels it (its partial
+/// data goes, as the download page's Cancel does).
+pub fn cancel(id: u64) {
+    let hub = hub();
+    let mut s = hub.lock();
+    for e in s.entries.iter().filter(|e| e.watch.id == id) {
+        e.watch.job.stop();
+    }
+    s.cancels.push(id);
+    s.dismissed.push(id);
+    drop(s);
+    hub.wake.notify_all();
+}
+
+/// The notifications' Cancels since the last call.
+pub fn take_cancels() -> Vec<u64> {
+    std::mem::take(&mut hub().lock().cancels)
+}
+
 /// Whether a notification's Resume waits for the window.
 pub fn resumes_waiting() -> bool {
-    !hub().lock().resumes.is_empty()
+    let s = hub().lock();
+    !s.resumes.is_empty() || !s.cancels.is_empty()
 }
 
 /// The notifications' Resumes since the last call.
@@ -383,7 +407,9 @@ impl Ticker {
                 }
                 // Paused (by its notification, the app or a queue): its notification stays,
                 // with Resume, as one notification per download.
-                if look.state == State::Cancelled {
+                if look.state == State::Cancelled && s.dismissed.contains(&e.watch.id) {
+                    s.dismissed.retain(|d| *d != e.watch.id);
+                } else if look.state == State::Cancelled {
                     let frac = look
                         .size
                         .filter(|t| *t > 0)
@@ -401,7 +427,7 @@ impl Ticker {
                         id: e.watch.id,
                         name: e.watch.name.clone(),
                         percent: Some(100),
-                        line: crate::model::size3(look.size.unwrap_or(look.downloaded)),
+                        line: crate::model::size(look.size.unwrap_or(look.downloaded)),
                         path: look
                             .file
                             .clone()
@@ -502,7 +528,7 @@ fn running_notice(w: &Watch, look: &Seen, speed: f64) -> Notice {
         parts.push(crate::i18n::percent(f, 0));
     }
     if speed > 0.5 {
-        parts.push(crate::model::rate(speed));
+        parts.push(crate::app::phone::phone_rate(speed));
         if let Some(left) = look
             .size
             .map(|t| t.saturating_sub(look.downloaded) as f64 / speed)
@@ -514,7 +540,7 @@ fn running_notice(w: &Watch, look: &Seen, speed: f64) -> Notice {
         id: w.id,
         name: w.name.clone(),
         percent: frac.map(|f| (f * 100.0).floor() as u8),
-        line: parts.join("  ·  "),
+        line: parts.join(" · "),
         path: w.dest.display().to_string(),
     }
 }
@@ -529,7 +555,7 @@ fn status_line(count: usize, speed: f64) -> String {
                 "count",
                 &crate::i18n::tn(count as u64, "{n} downloading", "{n} downloading"),
             ),
-            ("speed", &crate::model::rate(speed)),
+            ("speed", &crate::app::phone::phone_rate(speed)),
         ],
     )
 }
@@ -552,6 +578,7 @@ pub fn notices_json(
         // The app's own words: Pause (what comes stays, to resume), as its rows say it.
         "stop": crate::i18n::t("Pause"),
         "resume": crate::i18n::t("Resume"),
+        "cancel": crate::i18n::t("Cancel"),
         "paused_title": crate::i18n::t("Paused"),
         // i18n: a notification's title: a download that failed (its name under it)
         "failed_title": crate::i18n::t("Download failed"),

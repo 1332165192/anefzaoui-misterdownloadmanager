@@ -759,7 +759,8 @@ impl Properties {
         let (tap, back) = kit::page_plain(
             ctx,
             id,
-            crate::i18n::t("File Properties"),
+            // i18n: the phone's download Properties page's title
+            crate::i18n::t("Properties"),
             floating || self.request.is_some(),
             |ui| self.phone_rows(ui, item),
         );
@@ -825,10 +826,11 @@ impl Properties {
         kit::info_row(ui, no_colon(crate::i18n::t("Status:")), &status, status_ink);
         if let Some(s) = item.size {
             let size = crate::i18n::fmt(
-                crate::i18n::t("{size} ({bytes} Bytes)"),
+                // i18n: the phone's Properties: a file's size, then its bytes in full: "28.61 MB (30,000,000 bytes)"
+                crate::i18n::t("{size} ({bytes} bytes)"),
                 &[
                     ("size", &crate::i18n::ltr(&crate::model::size(s))),
-                    ("bytes", &crate::i18n::integer(s)),
+                    ("bytes", &crate::app::phonedl::grouped(s)),
                 ],
             );
             kit::info_row(ui, no_colon(crate::i18n::t("Size:")), &size, None);
@@ -869,7 +871,8 @@ impl Properties {
             Some(why) => format!("{path}\n{}", crate::i18n::t(why)),
             None => path,
         };
-        let r = Row::new(no_colon(crate::i18n::t("Save To:")))
+        // i18n: the phone's Properties: the folder the file is saved in
+        let r = Row::new(crate::i18n::t("Save to"))
             .summary(&summary)
             .icon(Ico::Folder)
             .trailing(if refused.is_none() {
@@ -902,9 +905,8 @@ impl Properties {
         let page = item.web_page().unwrap_or(crate::i18n::t("Unknown"));
         kit::info_row(
             ui,
-            no_colon(crate::i18n::t(
-                "The web page from which this file was obtained:",
-            )),
+            // i18n: the phone's Properties: the web page the file was found on
+            crate::i18n::t("Source page"),
             &crate::i18n::ltr(page),
             None,
         );

@@ -402,6 +402,18 @@ pub extern "system" fn Java_com_misterdownloadmanager_android_StopReceiver_nativ
     }
 }
 
+/// `StopReceiver.nativeCancel(id)`: a download's notification's Cancel.
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_com_misterdownloadmanager_android_StopReceiver_nativeCancel(
+    _env: *mut jni::sys::JNIEnv,
+    _this: jni::sys::jobject,
+    id: jni::sys::jlong,
+) {
+    if let Ok(id) = u64::try_from(id) {
+        mdm_app::android::notices::cancel(id);
+    }
+}
+
 /// `StopReceiver.nativeStop(id)`: a download's own notification's Stop.
 #[unsafe(no_mangle)]
 pub extern "system" fn Java_com_misterdownloadmanager_android_StopReceiver_nativeStop(

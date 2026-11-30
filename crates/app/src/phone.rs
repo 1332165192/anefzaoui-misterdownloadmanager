@@ -1216,10 +1216,12 @@ impl App {
                     let corner = pos2(crate::phonekit::end_x(page, 16.0), page.max.y - 16.0 - lift);
                     // Folded to its icon while the list is scrolled down, so it doesn't cover
                     // the rows' text; whole again at the list's top.
-                    let folded = ui
-                        .ctx()
-                        .data(|d| d.get_temp::<bool>(list_scrolled_id()))
-                        .unwrap_or(false);
+                    // A large font size (B): the icon alone always.
+                    let folded = crate::phonekit::text_scale() > 1.5
+                        || ui
+                            .ctx()
+                            .data(|d| d.get_temp::<bool>(list_scrolled_id()))
+                            .unwrap_or(false);
                     let (r, _) = crate::phonekit::fab_folding(
                         ui,
                         corner,
@@ -1456,10 +1458,17 @@ impl App {
             .filter(|i| i.status != model::Status::Complete)
             .collect();
         // Failed ones aren't paused: they are counted apart, as failed.
+        // (A finished archive found damaged is a failure too, as the Failed chip counts it.)
         let failed = unfinished
             .iter()
             .filter(|i| i.live.is_none() && i.status == model::Status::Error)
-            .count();
+            .count()
+            + self
+                .items
+                .iter()
+                .filter(mine)
+                .filter(|i| i.status == model::Status::Complete && i.damaged)
+                .count();
         let paused = unfinished
             .iter()
             .filter(|i| i.live.is_none() && i.status != model::Status::Error)
@@ -1491,8 +1500,9 @@ impl App {
                     )
                 }
             }
-            // Pause all while something runs; else Resume all for what is paused or failed (M16).
-            _ if !self.can_stop_all() && paused + failed > 0 => (
+            // Pause all while something runs; else Resume all for what is paused (failed ones
+            // alone have their own Retry on their rows: no green button for them, minor 2).
+            _ if !self.can_stop_all() && paused > 0 => (
                 // i18n: the phone's summary card: a button that resumes every paused or failed download
                 crate::i18n::t("Resume all"),
                 true,
@@ -1660,7 +1670,8 @@ impl App {
             Type::BodyMedium.font(),
             t.on_surface_variant,
             inner_w,
-            2,
+            // Never cut at a large font size (minor 22): more lines instead.
+            if kit::text_scale() > 1.3 { 5 } else { 2 },
         );
         let head_h = cap_g.size().y + fig_g.size().y;
         let mut h = 16.0 + head_h.max(if side_by_side { 40.0 } else { 0.0 });
@@ -1856,14 +1867,14 @@ impl App {
         // More chips past an edge: the strip fades out there.
         let surface = crate::phonekit::tones().surface;
         let fade = |ui: &Ui, from_x: f32, dir: f32| {
-            for k in 0..8 {
-                let x0 = from_x + dir * 3.0 * k as f32;
+            for k in 0..12 {
+                let x0 = from_x + dir * 4.0 * k as f32;
                 let r = egui::Rect::from_x_y_ranges(
-                    egui::Rangef::new(x0.min(x0 + dir * 3.0), x0.max(x0 + dir * 3.0)),
+                    egui::Rangef::new(x0.min(x0 + dir * 4.0), x0.max(x0 + dir * 4.0)),
                     clip.y_range(),
                 );
                 ui.painter()
-                    .rect_filled(r, 0.0, surface.gamma_multiply(1.0 - k as f32 / 8.0));
+                    .rect_filled(r, 0.0, surface.gamma_multiply(1.0 - k as f32 / 12.0));
             }
         };
         let (lead_edge, trail_edge) = if winui::rtl() {
@@ -2652,7 +2663,7 @@ impl PhoneRow {
                 );
                 // Short (no decimals): with the time left it fits a phone's line (M4).
                 if !row.cells[list::RATE].is_empty() {
-                    parts.push(crate::i18n::isolate(&model::short_rate(it.rate())));
+                    parts.push(crate::i18n::isolate(&phone_rate(it.rate())));
                 }
                 if !row.cells[4].is_empty() {
                     parts.push(row.cells[4].clone());

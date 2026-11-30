@@ -490,7 +490,26 @@ impl App {
                         self.run(cmd, Some(first), ctx);
                     }
                     Some(MenuEntry::Sub(label, _, children)) => {
-                        let (labels, cmds): (Vec<String>, Vec<Cmd>) = children
+                        // Add to queue: the queues it is in come first, ticked (they aren't
+                        // offered again, minor 26).
+                        let in_queues: Vec<String> = if matches!(
+                            children.first(),
+                            Some(MenuEntry::Item(_, Cmd::AddToQueue(_), ..))
+                                | Some(MenuEntry::Item(_, Cmd::NewQueue, ..))
+                        ) {
+                            self.queues
+                                .iter()
+                                .filter(|q| q.items.contains(&first))
+                                .map(|q| crate::i18n::t(&q.name).to_owned())
+                                .collect()
+                        } else {
+                            Vec::new()
+                        };
+                        let (mut labels, mut cmds): (Vec<String>, Vec<Cmd>) = (
+                            in_queues.clone(),
+                            in_queues.iter().map(|_| Cmd::None).collect(),
+                        );
+                        let (more_labels, more_cmds): (Vec<String>, Vec<Cmd>) = children
                             .iter()
                             .filter_map(|c| match c {
                                 MenuEntry::Item(l, cmd, true, _)
@@ -500,9 +519,15 @@ impl App {
                                 _ => None,
                             })
                             .unzip();
+                        labels.extend(more_labels);
+                        cmds.extend(more_cmds);
                         let title = plain_label(label);
-                        self.phone_pick_sub =
-                            Some((kit::Dialog::choice(&title, labels, None), cmds, Some(first)));
+                        let chosen = (!in_queues.is_empty()).then_some(0);
+                        self.phone_pick_sub = Some((
+                            kit::Dialog::choice(&title, labels, chosen),
+                            cmds,
+                            Some(first),
+                        ));
                     }
                     _ => {}
                 }
@@ -615,6 +640,23 @@ impl App {
         }
         chosen
     }
+}
+
+/// A count of bytes with its thousands grouped, as the phone shows one in full: "30,000,000"
+/// (the interface language's grouping elsewhere).
+pub(crate) fn grouped(n: u64) -> String {
+    if crate::i18n::code() != "en" {
+        return crate::i18n::integer(n);
+    }
+    let digits = n.to_string();
+    let mut out = String::new();
+    for (k, c) in digits.chars().enumerate() {
+        if k > 0 && (digits.len() - k).is_multiple_of(3) {
+            out.push(',');
+        }
+        out.push(c);
+    }
+    out
 }
 
 /// A menu label as the phone says it: translated, without its `&`, its "..." and its shortcut.

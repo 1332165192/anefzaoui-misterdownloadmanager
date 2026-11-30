@@ -2599,25 +2599,6 @@ pub fn size3(b: u64) -> String {
     }
 }
 
-/// A speed as the phone's rows say it, short: `122 KB/sec`, `1.4 MB/sec` (no decimals under a
-/// megabyte, one above; the desktop keeps IDM's three, [`rate`]).
-pub fn short_rate(bps: f64) -> String {
-    let bps = if bps > 0.0 { bps } else { 0.0 };
-    let mb = shown(bps, 1024.0, 0) >= 1024.0;
-    if !english() {
-        return if mb {
-            unit(bps / (1024.0 * 1024.0), 1, "{n} MB/sec")
-        } else {
-            unit(bps / 1024.0, 0, "{n} KB/sec")
-        };
-    }
-    if mb {
-        format!("{:.1} MB/sec", bps / (1024.0 * 1024.0)) // not translated: English path
-    } else {
-        format!("{:.0} KB/sec", bps / 1024.0) // not translated: English path
-    }
-}
-
 /// `11.623 MB/sec`, `512.000 KB/sec` (IDM's progress dialog uses three decimals). No speed
 /// (negative zero, which an empty sum of speeds is, or not a number) is `0.000 KB/sec`.
 pub fn rate(bps: f64) -> String {

@@ -2622,6 +2622,8 @@ pub fn chip_width(ui: &Ui, label: &str, on: bool) -> f32 {
         .x
         + 24.0
         + if on { 26.0 } else { 0.0 }
+        // A little room, so rounding never cuts the label's end (minor 22).
+        + 4.0
 }
 
 /// An extended floating action button whose end and bottom are at `corner` (screen): 56 dp

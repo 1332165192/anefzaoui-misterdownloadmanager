@@ -317,6 +317,9 @@
 #. text in the Options window
 #. Options → Accounts: what these accounts are, and the services' rule against sharing
 	A debrid service downloads a file host's link with your own paid account and gives MDM a direct link. Use only your own account: sharing an account or its links breaks the services' terms and can get it suspended. Downloads the browser already started stay as they are.	A debrid service downloads a file host's link with your own paid account and gives MDM a direct link. Use only your own account: sharing an account or its links breaks the services' terms and can get it suspended. Downloads the browser already started stay as they are.
+#. message or event log entry in the main window
+#. the phone's empty Failed filter: under its title
+	A download that fails shows here, with Retry.	A download that fails shows here, with Retry.
 #. text in phoneforms.rs
 #. Move/Rename on a phone: a file name typed with a slash in it
 	A file name can't hold / or \\	A file name can't hold / or \\
@@ -1823,6 +1826,9 @@
 #. tray menu: a submenu of the downloads now running; choosing one shows its progress window
 #. the notification-area icon's panel (#1365): its title, over the downloads now running (also the tray menu's submenu)
 	Downloads in progress	Downloads in progress
+#. message or event log entry in the main window
+#. the phone's empty Downloading filter: under its title
+	Downloads show here while they run.	Downloads show here while they run.
 #. text in a dialog box
 #. {time} = a time of day (keep the braces as they are)
 	Downloads stopped and will resume automatically at {time}.	Downloads stopped and will resume automatically at {time}.
@@ -2086,7 +2092,7 @@
 	File name	File name
 #. checkbox in the Find window
 	File name or part of the name	File name or part of the name
-#. window title in a download's Properties window; text in a download's Properties window
+#. window title in a download's Properties window
 	File Properties	File Properties
 #. text in a download's progress window
 	File size	File size
@@ -2153,6 +2159,9 @@
 #. adjective: the downloads that are complete
 #. remote control page (on a phone): tab: downloads finished
 	Finished	Finished
+#. message or event log entry in the main window
+#. the phone's empty Finished filter: under its title
+	Finished downloads show here.	Finished downloads show here.
 #. text in phonedl.rs
 #. the phone's delete sheet, with unfinished downloads among those deleted: under "Remove from the list only"
 	Finished files stay; unfinished parts are deleted	Finished files stay; unfinished parts are deleted
@@ -2785,6 +2794,9 @@
 #. text in countries.rs
 #. a country's name (where a download's server is)
 	Kazakhstan	Kazakhstan
+#. text in phonesettings.rs
+#. the phone's unit of a speed, kilobytes a second (the app writes speeds so everywhere)
+	KB/s	KB/s
 #. text in a dialog box; text in a download's progress window; text in the Add torrent window
 	KBytes/sec	KBytes/sec
 #. text in helpers.rs
@@ -3567,6 +3579,9 @@
 #. message or event log entry in the main window; text in phone.rs
 #. title in the empty download list when there are no downloads at all
 	No downloads yet	No downloads yet
+#. message or event log entry in the main window
+#. the phone's empty Failed filter: its title
+	No failed downloads	No failed downloads
 #. text in rssdlg.rs
 #. RSS feeds window: the title in the empty list of articles, no feed chosen
 	No feed chosen	No feed chosen
@@ -3763,7 +3778,16 @@
 #. Options → Remote → Send to devices: nothing answered at the address
 	Nothing answers there. Check that its remote control is on, on the same network.	Nothing answers there. Check that its remote control is on, on the same network.
 #. message or event log entry in the main window
+#. the phone's empty Finished filter: its title
+	Nothing finished yet	Nothing finished yet
+#. message or event log entry in the main window
+#. the phone's empty Downloading filter: its title
+	Nothing is downloading	Nothing is downloading
+#. message or event log entry in the main window
 	Nothing to download in {item}: drop links, a .torrent file, or a list of addresses (.txt, .ef2).	Nothing to download in {item}: drop links, a .torrent file, or a list of addresses (.txt, .ef2).
+#. message or event log entry in the main window
+#. the phone's empty Unfinished filter: its title
+	Nothing unfinished	Nothing unfinished
 #. text in phonesettings.rs
 #. the phone's Settings: the page of the notifications' settings
 	Notifications	Notifications
@@ -4106,6 +4130,9 @@
 #. the phone's row and notification: a download the user paused
 #. a download's status (state it is in, not a command): stopped for now
 	Paused	Paused
+#. message or event log entry in the main window
+#. the phone's empty Unfinished filter: under its title
+	Paused and waiting downloads show here.	Paused and waiting downloads show here.
 #. text in phonetorrent.rs; text in a download's progress window
 #. tab title: the other computers sharing the torrent
 	Peers	Peers
@@ -4199,7 +4226,8 @@
 #. text in the Options window
 #. Options → Remote → aria2 RPC: what it does; AriaNg and aria2 are programs' names
 	Programs made for aria2 (AriaNg, browser add-ons that send downloads to aria2, scripts) can send their downloads to MDM. Give them the address and the secret below.	Programs made for aria2 (AriaNg, browser add-ons that send downloads to aria2, scripts) can send their downloads to MDM. Give them the address and the secret below.
-#. text in phoneoptions.rs
+#. text in phoneoptions.rs; text in a download's Properties window
+#. the phone's download Properties page's title
 	Properties	Properties
 #. what a keyboard shortcut does in the Help menu's windows (About, updates, shortcuts, Tell a friend)
 	Properties of the selected download	Properties of the selected download
@@ -4540,9 +4568,10 @@
 #. Options → Save to, a check box: new downloads of every category go to General's folder; {category} is General's name
 #. {category} = a category name such as "Music" (keep the braces as they are)
 	Save every download in "{category}" category's folder	Save every download in "{category}" category's folder
-#. text in batchphone.rs; text in a dialog box; text in gallerydlg.rs; text in galleryphone.rs; text in grabberphone.rs; text in the Options window; text in phonesettings.rs; text in the Add torrent window; text in torrentphone.rs; text in the Download video window; text in videophone.rs
+#. text in batchphone.rs; text in a dialog box; text in gallerydlg.rs; text in galleryphone.rs; text in grabberphone.rs; text in the Options window; text in phonesettings.rs; text in a download's Properties window; text in the Add torrent window; text in torrentphone.rs; text in the Download video window; text in videophone.rs
 #. the phone's Add a link sheet: where the file is saved
 #. tab title: where downloads are saved
+#. the phone's Properties: the folder the file is saved in
 	Save to	Save to
 #. group box title in the Options window
 #. the trailing ... means it is still going on: keep it
@@ -4708,6 +4737,7 @@
 #. a country's name (where a download's server is)
 	Seychelles	Seychelles
 #. text in a dialog box; text in phonebrowser.rs; text in phonedl.rs
+#. the phone's message when no app opens a file: send it to another app instead
 #. the phone's Download complete: send the file to another app
 #. the phone's browser's menu: share the page's address
 #. the phone's selection bar: send the file to another app
@@ -5000,6 +5030,9 @@
 	Sounds	Sounds
 #. link (opens a web page) in the Help menu's windows (About, updates, shortcuts, Tell a friend); text in phoneoptions.rs
 	Source code	Source code
+#. text in a download's Properties window
+#. the phone's Properties: the web page the file was found on
+	Source page	Source page
 #. text in the Link grabber window; text in grabberphone.rs
 #. Link grabber: {source} is where the links came from ("Links from the browser", a file's name, "Pasted")
 #. {source} = how the download was added, e.g. "from the browser" (keep the braces as they are)
@@ -7153,6 +7186,10 @@
 #. text in a download's Properties window
 #. {size} = a file size such as "4.2 MB"; {bytes} = a number of bytes (keep the braces as they are)
 	{size} ({bytes} Bytes)	{size} ({bytes} Bytes)
+#. text in a download's Properties window
+#. the phone's Properties: a file's size, then its bytes in full: "28.61 MB (30,000,000 bytes)"
+#. {size} = a file size such as "4.2 MB"; {bytes} = a number of bytes (keep the braces as they are)
+	{size} ({bytes} bytes)	{size} ({bytes} bytes)
 #. text in remote.rs
 #. remote control page (on a phone): free disk space on the computer; {size} e.g. "120 GB"
 #. {size} = a file size such as "4.2 MB" (keep the braces as they are)

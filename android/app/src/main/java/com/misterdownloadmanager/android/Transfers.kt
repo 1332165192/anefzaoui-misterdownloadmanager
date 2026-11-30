@@ -205,6 +205,7 @@ class StopReceiver : BroadcastReceiver() {
                 ACTION_STOP_ALL -> nativeStopAll()
                 ACTION_STOP -> intent.getLongExtra(EXTRA_ID, -1).takeIf { it >= 0 }?.let { nativeStop(it) }
                 ACTION_RESUME -> intent.getLongExtra(EXTRA_ID, -1).takeIf { it >= 0 }?.let { nativeResume(it) }
+                ACTION_CANCEL -> intent.getLongExtra(EXTRA_ID, -1).takeIf { it >= 0 }?.let { nativeCancel(it) }
             }
         } catch (e: UnsatisfiedLinkError) {
             // A notification left from a process that has ended (libmdm.so isn't loaded in
@@ -219,10 +220,13 @@ class StopReceiver : BroadcastReceiver() {
 
     private external fun nativeResume(id: Long)
 
+    private external fun nativeCancel(id: Long)
+
     companion object {
         private const val ACTION_STOP_ALL = "com.misterdownloadmanager.android.STOP_ALL"
         private const val ACTION_STOP = "com.misterdownloadmanager.android.STOP"
         private const val ACTION_RESUME = "com.misterdownloadmanager.android.RESUME"
+        private const val ACTION_CANCEL = "com.misterdownloadmanager.android.CANCEL"
         private const val EXTRA_ID = "id"
 
         fun stopAll(context: Context): PendingIntent = PendingIntent.getBroadcast(
@@ -234,6 +238,12 @@ class StopReceiver : BroadcastReceiver() {
         fun stop(context: Context, id: Long, code: Int): PendingIntent = PendingIntent.getBroadcast(
             context, code,
             Intent(context, StopReceiver::class.java).setAction(ACTION_STOP).putExtra(EXTRA_ID, id),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+
+        fun cancel(context: Context, id: Long, code: Int): PendingIntent = PendingIntent.getBroadcast(
+            context, code + 500_000,
+            Intent(context, StopReceiver::class.java).setAction(ACTION_CANCEL).putExtra(EXTRA_ID, id),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
 
@@ -335,6 +345,7 @@ object Notices {
                 .setContentIntent(open)
                 .setProgress(100, percent.coerceAtLeast(0), percent < 0)
                 .addAction(0, words.getString("stop"), StopReceiver.stop(context, download, id))
+                .addAction(0, words.getString("cancel"), StopReceiver.cancel(context, download, id))
             manager.notify(id, builder.build())
         }
         for (gone in shown - now) manager.cancel(gone)

@@ -579,7 +579,10 @@ impl App {
                     Edit::SpeedKb => number(
                         crate::i18n::t("Top speed for each download"),
                         s.speed_limit_kb.to_string(),
-                        Some("KB/s"),
+                        Some(
+                            // i18n: the phone's unit of a speed, kilobytes a second (the app writes speeds so everywhere)
+                            crate::i18n::t("KB/s"),
+                        ),
                         range_text(1, 10_000_000),
                     ),
                     Edit::TorrentPort => number(
@@ -596,7 +599,10 @@ impl App {
                     Edit::UploadKb => number(
                         crate::i18n::t("Upload limit"),
                         s.torrent_upload_kb.max(1).to_string(),
-                        Some("KB/s"),
+                        Some(
+                            // i18n: the phone's unit of a speed, kilobytes a second (the app writes speeds so everywhere)
+                            crate::i18n::t("KB/s"),
+                        ),
                         range_text(1, 10_000_000),
                     ),
                     Edit::Ratio => number(
@@ -922,7 +928,11 @@ impl App {
                     |s| s.speed_limit_on = !s.speed_limit_on,
                 );
                 // The limit by its name, its value under it (not in one desktop sentence).
-                let kb = format!("{} KB/s", crate::i18n::integer(s.speed_limit_kb));
+                let kb = format!(
+                    "{} {}",
+                    crate::i18n::integer(s.speed_limit_kb),
+                    crate::i18n::t("KB/s")
+                );
                 let r = Row::new(
                     // i18n: the phone's Settings → Connection → Speed limiter: the most each download may take (its value in KB/s under it)
                     crate::i18n::t("Top speed for each download"),
@@ -1042,7 +1052,11 @@ impl App {
                     |s| s.torrent_proxy = !s.torrent_proxy,
                 );
                 kit::section_header(ui, crate::i18n::t("Speed limiter"));
-                let kb = format!("{} KB/s", crate::i18n::integer(s.torrent_upload_kb.max(1)));
+                let kb = format!(
+                    "{} {}",
+                    crate::i18n::integer(s.torrent_upload_kb.max(1)),
+                    crate::i18n::t("KB/s")
+                );
                 // One setting, as the sharing limits: its switch, then the limit by its noun
                 // with its value.
                 switch(
