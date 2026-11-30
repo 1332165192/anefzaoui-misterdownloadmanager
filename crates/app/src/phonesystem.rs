@@ -1553,7 +1553,8 @@ impl App {
             ui,
             full,
             "crash",
-            tr("Mister Download Manager crash report"),
+            // i18n: the phone's crash report page's title
+            tr("Crash report"),
             &[],
             |ui| {
                 let w = ui.available_width();
@@ -1571,23 +1572,18 @@ impl App {
                     egui::Sense::hover(),
                 );
                 kit::draw_from_start(ui, g, kit::start_x(r, kit::dp::MARGIN), r.min.y + 12.0);
-                ui.horizontal(|ui| {
-                    ui.add_space(kit::dp::MARGIN);
-                    ui.vertical(|ui| {
-                        ui.set_width(w - 2.0 * kit::dp::MARGIN);
-                        let _ = kit::field(
-                            ui,
-                            egui::Id::unique("phone-crash-note"),
-                            // i18n: the phone's crash report: a box for what the person was doing when it closed
-                            tr("What were you doing? (optional)"),
-                            &mut c.note,
-                            kit::Keyboard::Text,
-                            false,
-                            "",
-                            None,
-                        );
-                    });
-                });
+                // The field keeps its own margins (phonekit's field).
+                let _ = kit::field(
+                    ui,
+                    egui::Id::unique("phone-crash-note"),
+                    // i18n: the phone's crash report: a box for what the person was doing when it closed
+                    tr("What were you doing? (optional)"),
+                    &mut c.note,
+                    kit::Keyboard::Text,
+                    false,
+                    "",
+                    None,
+                );
                 // i18n: the phone's crash report: the section of the report itself
                 kit::section_header(ui, tr("The report"));
                 let shown: String = c.report.lines().take(14).collect::<Vec<_>>().join("\n");
