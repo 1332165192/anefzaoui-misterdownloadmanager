@@ -85,7 +85,7 @@ pub fn page_url(doc: &str, lang: &str) -> String {
 /// The website's page that thanks everyone who sent a pull request, opened an issue or joined a
 /// conversation (About's **Contributors**), in the language `lang` when the site has it. Not a
 /// guide page: [`page_url`] would map it under `/help/`.
-fn contributors_page(lang: &str) -> String {
+pub(crate) fn contributors_page(lang: &str) -> String {
     let folder = site_lang(lang).map(|l| format!("/{l}")).unwrap_or_default();
     format!("{SITE}{folder}/contributors.html")
 }
@@ -925,11 +925,11 @@ fn link_texts(line: &str) -> String {
 
 /// MDM's maintainer and his GitHub profile: About's credit line on Android. A name: never
 /// translated.
-const AUTHOR: (&str, &str) = ("Ahmed Nefzaoui", "https://github.com/anefzaoui");
+pub(crate) const AUTHOR: (&str, &str) = ("Ahmed Nefzaoui", "https://github.com/anefzaoui");
 
 /// A template's text and its `{name}` placeholders, in its order: `("Made by ", None)`,
 /// `("author", Some(..))`... (a translation may put them the other way round).
-fn template_parts<'a>(template: &'a str, names: &[&str]) -> Vec<(&'a str, bool)> {
+pub(crate) fn template_parts<'a>(template: &'a str, names: &[&str]) -> Vec<(&'a str, bool)> {
     let mut out = Vec::new();
     let mut rest = template;
     while !rest.is_empty() {

@@ -149,6 +149,10 @@
 #. {n} = a number (keep the braces as they are)
 #, machine
 @plural	{n} finished|{n} finished	{n} वटा पूरा भयो|{n} वटा पूरा भयो
+#. count in phoneoptions.rs
+#. {n} = a number (keep the braces as they are)
+#, machine
+@plural	{n} hour|{n} hours	{n} घण्टा|{n} घण्टा
 #. count in the main window's messages (deleting downloads' files)
 #. the message's next line: how many more deleted files stayed on the disk
 #. {n} = a number (keep the braces as they are)
@@ -173,6 +177,11 @@
 #. {n} = a number (keep the braces as they are)
 #, machine
 @plural	{n} selected|{n} selected	{n} वटा चयन गरिए|{n} वटा चयन गरिए
+#. count in phoneoptions.rs
+#. the phone's Settings → Connection: how many sites have a saved login
+#. {n} = a number (keep the braces as they are)
+#, machine
+@plural	{n} site|{n} sites	{n} वटा साइट|{n} वटा साइट
 #. count in the Options window
 #. {n} = a number (keep the braces as they are)
 #, machine
@@ -291,11 +300,11 @@
 #. remote control page (on a phone): button that picks a .torrent file on the phone
 #, machine
 	.torrent file	.torrent फाइल
-#. text in the Options window
+#. text in the Options window; text in phoneoptions.rs
 #. a 12-hour clock, with an example
 #, machine
 	12-hour (9:41 PM)	12-घण्टा (9:41 PM)
-#. text in the Options window
+#. text in the Options window; text in phoneoptions.rs
 #. a 24-hour clock, with an example
 #, machine
 	24-hour (21:41)	24-घण्टा (21:41)
@@ -698,7 +707,7 @@
 #. button in the Click'n'Load window: let this site send links (remembered)
 #, machine
 	Allow	अनुमति दिनुहोस्
-#. text in the Options window
+#. text in the Options window; text in phoneoptions.rs
 #. checkbox under the number of connections per download; {n} is 32
 #. {n} = a number (keep the braces as they are)
 #, machine
@@ -751,7 +760,7 @@
 #. button in a dialog box
 #, machine
 	Always for this site	यो साइटका लागि सधैँ
-#. text in the Options window
+#. text in the Options window; text in phoneoptions.rs
 #. Options → Archives: where extracted files go
 #, machine
 	Always into a folder named after it	सधैँ यसको नाममा राखिएको फोल्डरमा
@@ -856,7 +865,7 @@
 #. the trailing ... means it opens a window: keep it
 #, machine
 	Archive passwords...	अभिलेखका पासवर्डहरू...
-#. group box title in the Options window; text in the Options window
+#. group box title in the Options window; text in the Options window; text in phonesettings.rs
 #. Options → Archives: group box title
 #. tab title: extracting downloaded archives, and Link grabber
 #, machine
@@ -1709,7 +1718,7 @@
 #. page title in the Options window
 #, machine
 	Dates and times	मिति र समय
-#. text in the Options window
+#. text in the Options window; text in phoneoptions.rs
 #. a date's order: day first (30/10/2026)
 #, machine
 	Day, month, year	दिन, महिना, वर्ष
@@ -2551,6 +2560,10 @@
 #. a note in Download video while FLAC is chosen: FLAC keeps the site's (already lossy) sound exactly, it can't make it better, the file is only bigger
 #, machine
 	FLAC keeps the sound exactly, but it can't add quality the site's sound doesn't have: the file is only bigger.	FLAC ले आवाजलाई ठ्याक्कै राख्छ, तर यसले साइटको आवाजमा नभएको गुणस्तर थप्न सक्दैन: फाइल मात्र ठूलो हुन्छ।
+#. text in phoneoptions.rs
+#. the phone's Settings → Link grabber: how many levels of subfolders are read from an FTP folder or a web server's folder listing given to Link grabber (0: the folder's own files only)
+#, machine
+	Folder levels read	पढिएका फोल्डर स्तरहरू
 #. text in categories.rs
 #, machine
 	Folder:	फोल्डर:
@@ -2695,7 +2708,7 @@
 #. in Download video after "Only a part": {from} and {to} are boxes where times are typed (1:30, 1:02:03), drawn where they stand in the translation
 #, machine
 	from {from} to {to}	{from} देखि {to} सम्म
-#. text in phonesettings.rs
+#. text in phoneoptions.rs; text in phonesettings.rs
 #. the phone's number dialogs: the numbers it takes, "1 to 32"
 #, machine
 	From {low} to {high}	{low} देखि {high} सम्म
@@ -3097,7 +3110,7 @@
 #. status while MDM downloads and checks the video tool (yt-dlp), once, on its first use
 #, machine
 	Installing the video tool…	भिडियो उपकरण स्थापना गर्दै…
-#. text in the Options window
+#. text in the Options window; text in phoneoptions.rs
 #. Options → Archives: where extracted files go
 #, machine
 	Into a folder named after it, when it holds several things	यसको नाममा राखिएको फोल्डरमा, जब यसमा धेरै चीजहरू हुन्छन्
@@ -3620,7 +3633,7 @@
 #. a country's name (where a download's server is)
 #, machine
 	Malta	माल्टा
-#. text in the Options window
+#. text in the Options window; text in phoneoptions.rs
 #, machine
 	Manual proxy/socks configuration	म्यानुअल प्रोक्सी/SOCKS कन्फिगरेसन
 #. text in the Add torrent window
@@ -3908,7 +3921,7 @@
 #. a country's name (where a download's server is)
 #, machine
 	Monaco	मोनाको
-#. text in the Options window; text in the Scheduler window
+#. text in the Options window; text in phoneoptions.rs; text in the Scheduler window
 #, machine
 	Monday	सोमबार
 #. text in countries.rs
@@ -3919,7 +3932,7 @@
 #. a country's name (where a download's server is)
 #, machine
 	Montenegro	मोन्टेनेग्रो
-#. text in the Options window
+#. text in the Options window; text in phoneoptions.rs
 #. a date's order: month first (10/30/2026)
 #, machine
 	Month, day, year	महिना, दिन, वर्ष
@@ -4301,7 +4314,7 @@
 #. a download's Connection settings → Proxy: straight to the server, no proxy
 #, machine
 	No proxy	कुनै प्रोक्सी छैन
-#. text in the Options window
+#. text in the Options window; text in phoneoptions.rs
 #, machine
 	No proxy/socks	कुनै प्रोक्सी/SOCKS छैन
 #. text in the Options window
@@ -4614,6 +4627,10 @@
 #. event log: a torrent through a debrid account gets only the files ticked in Add torrent; {files} how many ("3")
 #, machine
 	Only the {files} file(s) ticked in Add torrent	एड टोरन्टमा टिक लगाइएका {files} फाइल(हरू) मात्र
+#. text in phoneoptions.rs
+#. the phone's Settings → Link grabber: only a folder's files of these types are taken (ISO ZIP); every type when empty
+#, machine
+	Only these file types	यी फाइल प्रकारहरू मात्र
 #. checkbox in a dialog box
 #, machine
 	Only while I'm using the computer	मैले कम्प्युटर प्रयोग गरिरहेको बेला मात्र
@@ -4983,7 +5000,7 @@
 #. Site rules: column title: the rule's proxy (empty: the one in Options → Proxy / Socks; "No proxy"; or its address)
 #, machine
 	Proxy	प्रोक्सी
-#. text in errors.rs; text in the Options window
+#. text in errors.rs; text in the Options window; text in phonesettings.rs
 #. tab title
 #, machine
 	Proxy / Socks	प्रक्सी / SOCKS
@@ -5328,7 +5345,7 @@
 #. a country's name (where a download's server is)
 #, machine
 	Sao Tome and Principe	साओ टोमे र प्रिन्सिपे
-#. text in the Options window; text in the Scheduler window
+#. text in the Options window; text in phoneoptions.rs; text in the Scheduler window
 #, machine
 	Saturday	शनिबार
 #. text in countries.rs
@@ -5801,7 +5818,7 @@
 #. {site} = a web site's name such as "example.com" (keep the braces as they are)
 #, machine
 	Site: {site}	साइट: {site}
-#. text in the Options window
+#. text in the Options window; text in phonesettings.rs
 #. tab title: user names and passwords for sites
 #, machine
 	Sites Logins	साइट लगइनहरू
@@ -6119,7 +6136,7 @@
 #. text in a download's progress window
 #, machine
 	Stops when the download finishes	डाउनलोड समाप्त भएपछि रोकिन्छ
-#. text in the Options window
+#. text in the Options window; text in phoneoptions.rs
 #. Options → Archives: where extracted files go
 #, machine
 	Straight into the archive's folder	सिधै सङ्ग्रहको फोल्डरमा
@@ -6148,7 +6165,7 @@
 #. a country's name (where a download's server is)
 #, machine
 	Sudan	सुडान
-#. text in the Options window; text in the Scheduler window
+#. text in the Options window; text in phoneoptions.rs; text in the Scheduler window
 #, machine
 	Sunday	आइतबार
 #. link (opens a web page) in the Help menu's windows (About, updates, shortcuts, Tell a friend)
@@ -6304,6 +6321,11 @@
 #. text in the Download video window
 #, machine
 	The best qualities, MP3, Opus and FLAC need ffmpeg (about 80 MB).	उत्तम गुणस्तर, MP3, Opus र FLAC का लागि ffmpeg (लगभग 80 MB) चाहिन्छ।
+#. text in the Download video window
+#. in Download video, on 32-bit Windows (no button: no ffmpeg build MDM can check exists for it); Helpers... is the button below
+#. the trailing ... means it is still going on: keep it
+#, machine
+	The best qualities, MP3, Opus and FLAC need ffmpeg, which MDM has no copy of for 32-bit Windows: choose your own with Helpers...	उत्तम गुणस्तरका MP3, Opus र FLAC लाई ffmpeg चाहिन्छ, जुन MDM सँग 32-बिट Windows का लागि छैन: Helpers... बाट आफ्नै ffmpeg छान्नुहोस्...
 #. text in the Download video window
 #. in Download video, on macOS and Linux (no button: the system installs it)
 #, machine
@@ -7503,7 +7525,7 @@
 #. text in the Batch download window; checkbox in the Batch download window; text in a dialog box; checkbox in a dialog box
 #, machine
 	Use authorization	प्राधिकरण प्रयोग गर्नुहोस्
-#. text in the Options window
+#. text in the Options window; text in phoneoptions.rs
 #, machine
 	Use automatic configuration script	स्वचालित कन्फिगरेसन स्क्रिप्ट प्रयोग गर्नुहोस्
 #. text in torrent downloads
@@ -7537,7 +7559,7 @@
 #. checkbox in a download's progress window
 #, machine
 	Use Speed Limiter	गति सीमितकर्ता प्रयोग गर्नुहोस्
-#. text in the Options window
+#. text in the Options window; text in phoneoptions.rs
 #, machine
 	Use system settings	प्रणाली सेटिङहरू प्रयोग गर्नुहोस्
 #. checkbox in the Add torrent window
@@ -7864,7 +7886,7 @@
 #. text in the main window (menus, toolbar, Categories pane)
 #, machine
 	x	x
-#. text in the Options window
+#. text in the Options window; text in phoneoptions.rs
 #. a date's order: year first (2026-10-30)
 #, machine
 	Year, month, day	वर्ष, महिना, दिन
@@ -8282,7 +8304,7 @@
 #. {name} = a file name; {error} = an error message (keep the braces as they are)
 #, machine
 	{name}: {error}	{name}: {error}
-#. text in the Options window
+#. text in the Options window; text in phoneoptions.rs
 #. a number of connections the app learned by itself for a server
 #. {n} = a number (keep the braces as they are)
 #, machine

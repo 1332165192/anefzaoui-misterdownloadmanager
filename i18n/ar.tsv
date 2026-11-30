@@ -133,6 +133,10 @@
 #. {n} = a number (keep the braces as they are)
 #, machine
 @plural	{n} finished|{n} finished	{n} مكتمل|{n} مكتمل|{n} مكتملان|{n} مكتملة|{n} مكتملة|{n} مكتمل
+#. count in phoneoptions.rs
+#. {n} = a number (keep the braces as they are)
+#, machine
+@plural	{n} hour|{n} hours	{n} ساعة|{n} ساعة|{n} ساعتان|{n} ساعات|{n} ساعة|{n} ساعة
 #. count in the main window's messages (deleting downloads' files)
 #. the message's next line: how many more deleted files stayed on the disk
 #. {n} = a number (keep the braces as they are)
@@ -154,6 +158,11 @@
 #. count in the main window; count in phone.rs
 #. {n} = a number (keep the braces as they are)
 @plural	{n} selected|{n} selected	{n} محدد|{n} محدد|{n} محدد|{n} محدد|{n} محدد|{n} محدد
+#. count in phoneoptions.rs
+#. the phone's Settings → Connection: how many sites have a saved login
+#. {n} = a number (keep the braces as they are)
+#, machine
+@plural	{n} site|{n} sites	{n} موقع|{n} موقع|{n} موقعان|{n} مواقع|{n} موقعا|{n} موقع
 #. count in the Options window
 #. {n} = a number (keep the braces as they are)
 #, machine
@@ -259,10 +268,10 @@
 #. remote control page (on a phone): button that picks a .torrent file on the phone
 #, machine
 	.torrent file	ملف .torrent
-#. text in the Options window
+#. text in the Options window; text in phoneoptions.rs
 #. a 12-hour clock, with an example
 	12-hour (9:41 PM)	نظام 12 ساعة (9:41 م)
-#. text in the Options window
+#. text in the Options window; text in phoneoptions.rs
 #. a 24-hour clock, with an example
 	24-hour (21:41)	نظام 24 ساعة (21:41)
 #. text in archtest.rs
@@ -608,7 +617,7 @@
 #. button in the Click'n'Load window: let this site send links (remembered)
 #, machine
 	Allow	السماح
-#. text in the Options window
+#. text in the Options window; text in phoneoptions.rs
 #. checkbox under the number of connections per download; {n} is 32
 #. {n} = a number (keep the braces as they are)
 	Allow more than {n} connections	السماح بأكثر من {n} اتصال
@@ -653,7 +662,7 @@
 #. button in a dialog box
 #, machine
 	Always for this site	دائما لهذا الموقع
-#. text in the Options window
+#. text in the Options window; text in phoneoptions.rs
 #. Options → Archives: where extracted files go
 	Always into a folder named after it	دائما في مجلد يحمل اسمه
 #. checkbox in a dialog box
@@ -743,7 +752,7 @@
 #. the trailing ... means it opens a window: keep it
 #, machine
 	Archive passwords...	كلمات مرور الأرشيفات...
-#. group box title in the Options window; text in the Options window
+#. group box title in the Options window; text in the Options window; text in phonesettings.rs
 #. Options → Archives: group box title
 #. tab title: extracting downloaded archives, and Link grabber
 	Archives	الأرشيفات
@@ -1449,7 +1458,7 @@
 	Date order:	ترتيب التاريخ:
 #. page title in the Options window
 	Dates and times	التواريخ والأوقات
-#. text in the Options window
+#. text in the Options window; text in phoneoptions.rs
 #. a date's order: day first (30/10/2026)
 	Day, month, year	اليوم، الشهر، السنة
 #. page title in the Options window; text in the Options window
@@ -2128,6 +2137,10 @@
 #. text in the Download video window
 #. a note in Download video while FLAC is chosen: FLAC keeps the site's (already lossy) sound exactly, it can't make it better, the file is only bigger
 	FLAC keeps the sound exactly, but it can't add quality the site's sound doesn't have: the file is only bigger.	يحتفظ FLAC بالصوت تماما، ولكنه لا يمكنه إضافة جودة لا يمتلكها صوت الموقع: الملف أكبر فقط.
+#. text in phoneoptions.rs
+#. the phone's Settings → Link grabber: how many levels of subfolders are read from an FTP folder or a web server's folder listing given to Link grabber (0: the folder's own files only)
+#, machine
+	Folder levels read	مستويات المجلدات المقروءة
 #. text in categories.rs
 	Folder:	المجلد:
 #. text in the Options window
@@ -2250,7 +2263,7 @@
 #. in Download video after "Only a part": {from} and {to} are boxes where times are typed (1:30, 1:02:03), drawn where they stand in the translation
 #, machine
 	from {from} to {to}	من {from} إلى {to}
-#. text in phonesettings.rs
+#. text in phoneoptions.rs; text in phonesettings.rs
 #. the phone's number dialogs: the numbers it takes, "1 to 32"
 #, machine
 	From {low} to {high}	من {low} إلى {high}
@@ -2573,7 +2586,7 @@
 #. the trailing ... means it is still going on: keep it
 #, machine
 	Installing the video tools...	قيد تثبيت أدوات الفيديو...
-#. text in the Options window
+#. text in the Options window; text in phoneoptions.rs
 #. Options → Archives: where extracted files go
 	Into a folder named after it, when it holds several things	في مجلد يحمل اسمه، عندما يحتوي على عدة عناصر
 #. text in a dialog box
@@ -3009,7 +3022,7 @@
 #. text in countries.rs
 #. a country's name (where a download's server is)
 	Malta	مالطا
-#. text in the Options window
+#. text in the Options window; text in phoneoptions.rs
 	Manual proxy/socks configuration	ضبط الوكيل/SOCKS يدوي
 #. text in the Add torrent window
 #. Torrent settings: the hover text of "Connect over uTP too (UDP)"
@@ -3256,7 +3269,7 @@
 #. text in countries.rs
 #. a country's name (where a download's server is)
 	Monaco	موناكو
-#. text in the Options window; text in the Scheduler window
+#. text in the Options window; text in phoneoptions.rs; text in the Scheduler window
 	Monday	الاثنين
 #. text in countries.rs
 #. a country's name (where a download's server is)
@@ -3264,7 +3277,7 @@
 #. text in countries.rs
 #. a country's name (where a download's server is)
 	Montenegro	الجبل الأسود
-#. text in the Options window
+#. text in the Options window; text in phoneoptions.rs
 #. a date's order: month first (10/30/2026)
 	Month, day, year	الشهر، اليوم، السنة
 #. text in countries.rs
@@ -3585,7 +3598,7 @@
 #. a download's Connection settings → Proxy: straight to the server, no proxy
 #, machine
 	No proxy	لا يوجد وكيل
-#. text in the Options window
+#. text in the Options window; text in phoneoptions.rs
 	No proxy/socks	لا يوجد وكيل/SOCKS
 #. text in the Options window
 #. Site rules window: the title in the empty list of rules
@@ -3844,6 +3857,10 @@
 #. event log: a torrent through a debrid account gets only the files ticked in Add torrent; {files} how many ("3")
 #, machine
 	Only the {files} file(s) ticked in Add torrent	فقط {files} ملفا تم تحديده في «إضافة تورنت»
+#. text in phoneoptions.rs
+#. the phone's Settings → Link grabber: only a folder's files of these types are taken (ISO ZIP); every type when empty
+#, machine
+	Only these file types	أنواع الملفات هذه فقط
 #. checkbox in a dialog box
 	Only while I'm using the computer	فقط أثناء استخدامي للكمبيوتر
 #. message or event log entry in the main window
@@ -4156,7 +4173,7 @@
 #. Site rules: column title: the rule's proxy (empty: the one in Options → Proxy / Socks; "No proxy"; or its address)
 #, machine
 	Proxy	الوكيل
-#. text in errors.rs; text in the Options window
+#. text in errors.rs; text in the Options window; text in phonesettings.rs
 #. tab title
 	Proxy / Socks	الوكيل / SOCKS
 #. page title in the Options window
@@ -4447,7 +4464,7 @@
 #. text in countries.rs
 #. a country's name (where a download's server is)
 	Sao Tome and Principe	ساو تومي وبرينسيبي
-#. text in the Options window; text in the Scheduler window
+#. text in the Options window; text in phoneoptions.rs; text in the Scheduler window
 	Saturday	السبت
 #. text in countries.rs
 #. a country's name (where a download's server is)
@@ -4846,7 +4863,7 @@
 #. {site} = a web site's name such as "example.com" (keep the braces as they are)
 #, machine
 	Site: {site}	الموقع: {site}
-#. text in the Options window
+#. text in the Options window; text in phonesettings.rs
 #. tab title: user names and passwords for sites
 	Sites Logins	تسجيلات دخول المواقع
 #. text in helpers.rs
@@ -5107,7 +5124,7 @@
 	Stopped: {adapter} is not connected; it goes on when it is back	تم الإيقاف: {adapter} غير متصل؛ سيستمر عند عودته
 #. text in a download's progress window
 	Stops when the download finishes	يتوقف عند انتهاء التنزيل
-#. text in the Options window
+#. text in the Options window; text in phoneoptions.rs
 #. Options → Archives: where extracted files go
 	Straight into the archive's folder	مباشرة إلى مجلد الأرشيف
 #. text in the Scheduler window
@@ -5129,7 +5146,7 @@
 #. text in countries.rs
 #. a country's name (where a download's server is)
 	Sudan	السودان
-#. text in the Options window; text in the Scheduler window
+#. text in the Options window; text in phoneoptions.rs; text in the Scheduler window
 	Sunday	الأحد
 #. link (opens a web page) in the Help menu's windows (About, updates, shortcuts, Tell a friend)
 	Support MDM on GitHub Sponsors	ادعم MDM على GitHub Sponsors
@@ -6292,7 +6309,7 @@
 	Use another program...	استخدام برنامج آخر...
 #. text in the Batch download window; checkbox in the Batch download window; text in a dialog box; checkbox in a dialog box
 	Use authorization	استخدام التفويض
-#. text in the Options window
+#. text in the Options window; text in phoneoptions.rs
 	Use automatic configuration script	استخدام برنامج نصي للضبط التلقائي
 #. text in torrent downloads
 #, machine
@@ -6320,7 +6337,7 @@
 	Use proxy/socks from a browser's request if there are download errors /\nfor the downloads intercepted from the browser	استخدام وكيل/SOCKS من طلب المستعرض إذا كانت هناك أخطاء في التنزيل /\nللتنزيلات المعترضة من المستعرض
 #. checkbox in a download's progress window
 	Use Speed Limiter	استخدام محدد السرعة
-#. text in the Options window
+#. text in the Options window; text in phoneoptions.rs
 	Use system settings	استخدام إعدادات النظام
 #. checkbox in the Add torrent window
 #. Torrent settings: use the SOCKS5 proxy set in Options → Proxy / Socks
@@ -6594,7 +6611,7 @@
 	Wrong password for {name}. Type it again:	كلمة المرور خاطئة لـ {name}. اكتبها مرة أخرى:
 #. text in the main window (menus, toolbar, Categories pane)
 	x	x
-#. text in the Options window
+#. text in the Options window; text in phoneoptions.rs
 #. a date's order: year first (2026-10-30)
 	Year, month, day	السنة، الشهر، اليوم
 #. text in countries.rs
@@ -6965,7 +6982,7 @@
 #. {name} = a file name; {error} = an error message (keep the braces as they are)
 #, machine
 	{name}: {error}	{name}: {error}
-#. text in the Options window
+#. text in the Options window; text in phoneoptions.rs
 #. a number of connections the app learned by itself for a server
 #. {n} = a number (keep the braces as they are)
 	{n} (auto)	{n} (تلقائي)
