@@ -175,6 +175,11 @@
 #. {n} = a number (keep the braces as they are)
 #, machine
 @plural	{n} finished|{n} finished	{n} ᎠᏍᏆᏙᏅ|{n} ᎠᏍᏆᏙᏅ
+#. count in phone.rs
+#. the phone's search field: how many downloads match what is typed
+#. {n} = a number (keep the braces as they are)
+#, machine
+@plural	{n} found|{n} found	{n} ᎢᏗᏩᏛᎮ|{n} ᎢᏗᏩᏛᎮ
 #. count in phoneoptions.rs
 #. the phone's Site rules: how many request headers a rule adds
 #. {n} = a number (keep the braces as they are)
@@ -623,7 +628,7 @@
 #. the trailing ... means it is still going on: keep it
 #, machine
 	Add browser...	ᏗᏟᎶᏍᏔᏅᎯ ᎦᎸᎠᏗ...
-#. text in categories.rs; text in a dialog box
+#. text in categories.rs; text in a dialog box; text in phonesettings.rs
 #, machine
 	Add category	ᏗᏟᎶᏍᏔᏅᎯ ᎦᎸᎠᏗ
 #. text in phonesystem.rs
@@ -1337,7 +1342,7 @@
 #. the headline of the window that offers the browser extension
 #, machine
 	Catch downloads from your browser	ᏗᏟᎶᏍᏔᏅᎯ ᏗᎪᏪᎵ ᎢᏣᎳᎩᏍᎩ ᏗᏟᎶᏍᏔᏅᎯ ᏗᎪᏪᎵ ᏗᎬᏔᏅᎯ ᏗᎦᎴᏴᏔᏅᎯ
-#. text in the main window (menus, toolbar, Categories pane)
+#. text in the main window (menus, toolbar, Categories pane); text in phonesettings.rs
 #. title of the side pane that lists the categories
 #, machine
 	Categories	ᏗᏓᏟᏌᏅᎢ
@@ -1546,6 +1551,10 @@
 #. the phone's browser's settings: a button, forget the history only
 #, machine
 	Clear history	ᎤᏅᏒ ᏗᎧᏃᏗ
+#. text in phone.rs
+#. the phone's empty search result: empties the search field
+#, machine
+	Clear search	ᎤᏙᏢᏒ ᎤᏲᏍᏙᏗ
 #. text in phonebrowser.rs
 #. the phone's browser's settings: a snackbar once cleared
 #, machine
@@ -2751,7 +2760,7 @@
 #. the trailing ... means it opens a window: keep it
 #, machine
 	Files...	ᎠᏰᎵ ᏗᎪᏪᎵ...
-#. button in the Find window; text in phone.rs; text in phonesettings.rs
+#. button in the Find window; text in phonesettings.rs
 #. verb: button that starts the search
 #, machine
 	Find	ᎤᎾᏙᎴᎰᎯᏍᏗ
@@ -4657,6 +4666,10 @@
 #. title in the empty download list, when the column filters hide every download
 #, machine
 	No downloads match the filters	ᎥᏝ ᎪᏪᎸ ᏱᏚᎾᎦᏔᏃᏍᏔᏅ ᏗᎦᎴᏴᏙᏗ ᏗᎬᏔᏅᎯ
+#. text in phone.rs
+#. the phone's list while searching finds nothing; {query} = what was typed
+#, machine
+	No downloads match “{query}”	ᎥᏝ ᎪᎱᏍᏗ ᎢᏗᏩᏛᎲᎾ “{query}”
 #. message or event log entry in the main window; text in phone.rs
 #. title in the empty download list when there are no downloads at all
 #, machine
@@ -5496,6 +5509,9 @@
 #. Options → Remote → aria2 RPC: what it does; AriaNg and aria2 are programs' names
 #, machine
 	Programs made for aria2 (AriaNg, browser add-ons that send downloads to aria2, scripts) can send their downloads to MDM. Give them the address and the secret below.	ᏗᎦᎴᏴᏔᏅᎯ aria2 ᎤᎬᏩᎵ ᏗᎦᎴᏴᏔᏅᎯ (AriaNg, ᏗᏓᎴᏔᏅᎯ ᏗᎦᏃᎴᏍᏗ aria2 ᏗᎦᎴᏴᏔᏅᎯ, ᏗᎦᎴᏴᏔᏅᎯ) ᏰᎵᏉ ᏯᏂᏃᎴᏍᏓ ᎤᎾᏤᎵ ᏗᎦᏃᎴᏍᏗ MDM ᎢᏗᏓᏛᏁᎯ. ᏕᎯᏁᎲᎦ ᏗᎦᎴᏴᏔᏅᎯ ᎠᎴ ᎤᏕᎵᏛ ᎭᏫᏂᏗᏢ.
+#. text in phoneoptions.rs
+#, machine
+	Properties	ᎪᎱᏍᏗ ᎢᏳᏍᏗ
 #. what a keyboard shortcut does in the Help menu's windows (About, updates, shortcuts, Tell a friend)
 #, machine
 	Properties of the selected download	ᎾᏍᎩᏯ ᎦᏁᏟᏴᏛ ᏗᏔᎴᏍᏗ ᎤᏤᎵᎦ ᏗᏟᎶᏍᏔᏅ
@@ -5833,6 +5849,15 @@
 #. window title in rssdlg.rs
 #, machine
 	RSS feeds	RSS ᎤᎾᎵᏍᏓᏴᏗ
+#. text in phonesystem.rs
+#. the phone's queue page: the queue runs, "Running · 2 downloading"
+#. {n} = a number (keep the braces as they are)
+#, machine
+	Running · {n}	ᎠᏍᏓᏩᏗᏒ · {n}
+#. text in batchphone.rs
+#. the phone's Batch download: the row choosing what the asterisk runs through (numbers or letters)
+#, machine
+	Runs through	ᎠᏍᏓᏩᏗᏒᎢ
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -5904,6 +5929,10 @@
 #. a country's name (where a download's server is)
 #, machine
 	Saudi Arabia	ᏌᎤᏗ ᎠᎴᏈᎠ
+#. text in categories.rs; text in phoneoptions.rs; text in a download's Properties window; text in the Add torrent window
+#. verb: a phone's form's main button: keep what was typed
+#, machine
+	Save	ᏓᏍᏆᏂᎪᏔᏅ
 #. text in a dialog box
 #, machine
 	Save As	ᏕᏣᏍᏆᏂᎪᏙᏗ
@@ -5959,6 +5988,7 @@
 #, machine
 	Scheduler	ᎢᎪᎯᏓᏍᏗ
 #. text in phone.rs
+#. the hint in the phone's search field
 #, machine
 	Search downloads	ᏗᎦᏃᏍᏓᏁᏗ ᎤᏲᏍᏗ
 #. text in phone.rs; text in phonebrowser.rs
@@ -6091,6 +6121,10 @@
 #. text in the Options window; text in phoneoptions.rs
 #, machine
 	Service:	ᏗᏂᏍᏕᎵᏍᎩ:
+#. text in phonekit.rs
+#. the phone's time picker (a part of a video): its button that sets the time picked
+#, machine
+	Set	ᏂᎬᏅ
 #. tooltip (why a control is greyed) in the Add torrent window
 #. why "Use the proxy" is greyed in Torrent settings
 #, machine
@@ -6136,6 +6170,10 @@
 #. the phone's selection bar: send the file to another app
 #, machine
 	Share	ᏗᏯᏙᎯ
+#. text in phonesystem.rs
+#. the phone's first start: a way to download
+#, machine
+	Share a link to it	ᎤᎾᏕᎳᎰᎯᏍᏗ ᏗᏕᎬᏔᏛ
 #. text in phone.rs
 #. the phone's empty list, under "No downloads yet"
 #, machine
@@ -6171,6 +6209,10 @@
 #. {error} = an error message (keep the braces as they are)
 #, machine
 	Sharing stopped: {error}	ᎠᏯᏙᎮᏗ ᎤᏂᎴᏫᏒ: {error}
+#. text in phonesettings.rs
+#. the phone's Settings → Torrents: how long a finished torrent is shared
+#, machine
+	Sharing time	ᎠᏓᏁᏗ ᎢᎪᎯᏓ
 #. text in phonebrowser.rs
 #. the phone's browser: the shield for this site, off
 #, machine
@@ -6239,6 +6281,11 @@
 #. option (radio button) in the Options window
 #, machine
 	Show minimized	ᎤᏍᏗᎨᏫ ᎬᏂᎨᏒ ᎢᎬᏁᏗ
+#. text in grabberphone.rs; text in zipphone.rs
+#. the phone's Zip preview: shows the next files of the list; {n} how many are still hidden
+#. {n} = a number (keep the braces as they are)
+#, machine
+	Show more ({n})	ᎬᏂᎨᏒ ᎢᎬᏁᏗ ({n})
 #. option (radio button) in the Options window
 #, machine
 	Show normally	ᏄᏍᏛ ᎬᏂᎨᏒ ᎢᎬᏁᏗ
@@ -6421,6 +6468,10 @@
 #. a country's name (where a download's server is)
 #, machine
 	Slovenia	ᏍᎶᏪᏂᎠ
+#. text in phonedl.rs
+#. the phone's sort dialog: the smallest files at the top
+#, machine
+	Smallest first	ᎤᏍᏗᎧᏂ ᎢᎬᏱ
 #. text in a dialog box
 #. button in the Download complete window: opens a menu of how long no Download complete window shows (30 minutes, 1 hour...)
 #, machine
@@ -6448,6 +6499,13 @@
 #. text in a dialog box
 #, machine
 	Some of the torrent's files are already in this folder:	ᎢᎦᏛ ᎢᏗᏟᏴᏔᏅᎯ ᎤᎾᏤᎵ ᎢᏗᏟᏴᏔᏅᎯ ᎦᏳᎳ ᎾᎿᏂ ᎯᎠ ᏗᏟᏴᏔᏅᎯ ᏗᏍᏆᏂᎪᏙᏗ ᎨᏒᎢ:
+#. text in phonedl.rs
+#, machine
+	Sort	ᏓᏓᏟᎶᏍᏔᏅ
+#. text in phonedl.rs
+#. the phone's sort dialog's title
+#, machine
+	Sort by	ᏓᏓᏟᎶᏍᏔᏅ
 #. text in the Download video window; text in videophone.rs
 #. label in Download video before the list of the languages a video's sound comes in (its original and the dubbed ones)
 #, machine
@@ -6540,6 +6598,10 @@
 #. remote control page (on a phone): button: start a download or a queue
 #, machine
 	Start	ᎤᎴᏅᏗ
+#. text in phonesystem.rs
+#. the phone's queue page: a switch: the queue starts by itself at a time
+#, machine
+	Start at a set time	ᎠᏍᏓᏩᏗᏒ ᎢᎪᎯᏓ
 #. button in a dialog box
 #, machine
 	Start Download	ᏗᏗᏍᎪᏗ ᎤᎾᎴᏅᏗ
@@ -6575,6 +6637,14 @@
 #. checkbox in a dialog box; text in a dialog box
 #, machine
 	Start the queue now	ᎤᎾᎴᏅᏗ ᎦᏟᏗ ᎪᎯ
+#. text in phonesystem.rs
+#. the phone's queue page: the time the queue starts
+#, machine
+	Start time	ᎠᎴᏅᏙᏗ ᎢᎪᎯᏓ
+#. text in phonesystem.rs
+#. the phone's queue page: a switch: the queue starts when the app starts
+#, machine
+	Start when the app starts	ᎠᎴᏅᏙᏗ ᎢᎪᎯᏓ
 #. message or event log entry in the main window
 #. {queue} = a queue name such as "Main queue" (keep the braces as they are)
 #, machine

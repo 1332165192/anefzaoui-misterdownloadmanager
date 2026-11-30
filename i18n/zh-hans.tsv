@@ -155,6 +155,11 @@
 #. {n} = a number (keep the braces as they are)
 #, machine
 @plural	{n} finished|{n} finished	{n} 个已完成
+#. count in phone.rs
+#. the phone's search field: how many downloads match what is typed
+#. {n} = a number (keep the braces as they are)
+#, machine
+@plural	{n} found|{n} found	找到 {n} 个
 #. count in phoneoptions.rs
 #. the phone's Site rules: how many request headers a rule adds
 #. {n} = a number (keep the braces as they are)
@@ -554,7 +559,7 @@
 #. the trailing ... means it is still going on: keep it
 #, machine
 	Add browser...	添加浏览器...
-#. text in categories.rs; text in a dialog box
+#. text in categories.rs; text in a dialog box; text in phonesettings.rs
 	Add category	添加类别
 #. text in phonesystem.rs
 #. the phone's Help page: the answer to "How do I download at night?"
@@ -1158,7 +1163,7 @@
 #. the headline of the window that offers the browser extension
 #, machine
 	Catch downloads from your browser	从浏览器捕获下载任务
-#. text in the main window (menus, toolbar, Categories pane)
+#. text in the main window (menus, toolbar, Categories pane); text in phonesettings.rs
 #. title of the side pane that lists the categories
 #, machine
 	Categories	类别
@@ -1357,6 +1362,10 @@
 #. the phone's browser's settings: a button, forget the history only
 #, machine
 	Clear history	清除历史记录
+#. text in phone.rs
+#. the phone's empty search result: empties the search field
+#, machine
+	Clear search	清除搜索
 #. text in phonebrowser.rs
 #. the phone's browser's settings: a snackbar once cleared
 #, machine
@@ -2517,7 +2526,7 @@
 #. the trailing ... means it opens a window: keep it
 #, machine
 	Files...	文件...
-#. button in the Find window; text in phone.rs; text in phonesettings.rs
+#. button in the Find window; text in phonesettings.rs
 #. verb: button that starts the search
 #, machine
 	Find	查找
@@ -4330,6 +4339,10 @@
 #. title in the empty download list, when the column filters hide every download
 #, machine
 	No downloads match the filters	没有符合筛选条件的下载任务
+#. text in phone.rs
+#. the phone's list while searching finds nothing; {query} = what was typed
+#, machine
+	No downloads match “{query}”	没有与“{query}”匹配的下载
 #. message or event log entry in the main window; text in phone.rs
 #. title in the empty download list when there are no downloads at all
 #, machine
@@ -5149,6 +5162,9 @@
 #. Options → Remote → aria2 RPC: what it does; AriaNg and aria2 are programs' names
 #, machine
 	Programs made for aria2 (AriaNg, browser add-ons that send downloads to aria2, scripts) can send their downloads to MDM. Give them the address and the secret below.	为 aria2 制作的程序（AriaNg、将下载发送到 aria2 的浏览器扩展、脚本）可以将它们的下载发送到 MDM。向它们提供下面的地址和密钥。
+#. text in phoneoptions.rs
+#, machine
+	Properties	属性
 #. what a keyboard shortcut does in the Help menu's windows (About, updates, shortcuts, Tell a friend)
 #, machine
 	Properties of the selected download	所选下载任务的属性
@@ -5615,6 +5631,7 @@
 #, machine
 	Script address	脚本地址
 #. text in phone.rs
+#. the hint in the phone's search field
 #, machine
 	Search downloads	搜索下载
 #. text in phone.rs; text in phonebrowser.rs
@@ -7491,6 +7508,11 @@
 #. text in the Batch download window; text in batchphone.rs
 #, machine
 	To:	到：
+#. text in phone.rs
+#. the phone's download row: when it finished, today; {time} = 10:42 or 10:42 AM
+#. {time} = a time of day (keep the braces as they are)
+#, machine
+	Today {time}	今天 {time}
 #. text in the Scheduler window
 #. link under the calendar: {date} = today's date
 #, machine
@@ -7584,6 +7606,10 @@
 #. {name} = a file name (keep the braces as they are)
 #, machine
 	Try again later, or download {name} yourself and choose it in {helpers} → {other}.	请稍后重试，或者自行下载 {name}，然后在“{helpers}”→“{other}”中选择。
+#. text in phone.rs
+#. under "No downloads match ..." on the phone
+#, machine
+	Try another word, or clear the search.	尝试其他词语，或清除搜索。
 #. text in extracting archives (a download's log, the Archive password window)
 #. the trailing ... means it is still going on: keep it
 #, machine
@@ -8309,6 +8335,11 @@
 #. the first start's helpers: download every missing helper (yt-dlp, ffmpeg, Node.js) at once (the recommended answer)
 #, machine
 	Yes, download them (recommended)	是，下载（推荐）
+#. text in phone.rs
+#. the phone's download row: when it finished, yesterday; {time} = 10:42 or 10:42 AM
+#. {time} = a time of day (keep the braces as they are)
+#, machine
+	Yesterday {time}	昨天 {time}
 #. text in the Help menu's windows (About, updates, shortcuts, Tell a friend); text in phonesystem.rs
 #. {version} = a version number (keep the braces as they are)
 #, machine

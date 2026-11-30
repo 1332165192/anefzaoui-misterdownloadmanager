@@ -175,6 +175,11 @@
 #. {n} = a number (keep the braces as they are)
 #, machine
 @plural	{n} finished|{n} finished	{n} รายการเสร็จแล้ว
+#. count in phone.rs
+#. the phone's search field: how many downloads match what is typed
+#. {n} = a number (keep the braces as they are)
+#, machine
+@plural	{n} found|{n} found	{n} รายการที่พบ
 #. count in phoneoptions.rs
 #. the phone's Site rules: how many request headers a rule adds
 #. {n} = a number (keep the braces as they are)
@@ -623,7 +628,7 @@
 #. the trailing ... means it is still going on: keep it
 #, machine
 	Add browser...	เพิ่มเบราว์เซอร์...
-#. text in categories.rs; text in a dialog box
+#. text in categories.rs; text in a dialog box; text in phonesettings.rs
 #, machine
 	Add category	เพิ่มประเภท
 #. text in phonesystem.rs
@@ -1328,7 +1333,7 @@
 #. the headline of the window that offers the browser extension
 #, machine
 	Catch downloads from your browser	รับการดาวน์โหลดจากเบราว์เซอร์ของคุณ
-#. text in the main window (menus, toolbar, Categories pane)
+#. text in the main window (menus, toolbar, Categories pane); text in phonesettings.rs
 #. title of the side pane that lists the categories
 #, machine
 	Categories	หมวดหมู่
@@ -1537,6 +1542,10 @@
 #. the phone's browser's settings: a button, forget the history only
 #, machine
 	Clear history	ล้างประวัติ
+#. text in phone.rs
+#. the phone's empty search result: empties the search field
+#, machine
+	Clear search	ล้างการค้นหา
 #. text in phonebrowser.rs
 #. the phone's browser's settings: a snackbar once cleared
 #, machine
@@ -2737,7 +2746,7 @@
 #. the trailing ... means it opens a window: keep it
 #, machine
 	Files...	ไฟล์...
-#. button in the Find window; text in phone.rs; text in phonesettings.rs
+#. button in the Find window; text in phonesettings.rs
 #. verb: button that starts the search
 #, machine
 	Find	ค้นหา
@@ -4627,6 +4636,10 @@
 #. title in the empty download list, when the column filters hide every download
 #, machine
 	No downloads match the filters	ไม่มีรายการดาวน์โหลดที่ตรงกับตัวกรอง
+#. text in phone.rs
+#. the phone's list while searching finds nothing; {query} = what was typed
+#, machine
+	No downloads match “{query}”	ไม่พบรายการดาวน์โหลดที่ตรงกับ “{query}”
 #. message or event log entry in the main window; text in phone.rs
 #. title in the empty download list when there are no downloads at all
 #, machine
@@ -5466,6 +5479,9 @@
 #. Options → Remote → aria2 RPC: what it does; AriaNg and aria2 are programs' names
 #, machine
 	Programs made for aria2 (AriaNg, browser add-ons that send downloads to aria2, scripts) can send their downloads to MDM. Give them the address and the secret below.	โปรแกรมที่สร้างขึ้นสำหรับ aria2 (AriaNg, ส่วนเสริมของเบราว์เซอร์ที่ส่งการดาวน์โหลดไปยัง aria2, สคริปต์) สามารถส่งการดาวน์โหลดไปยัง MDM ได้ ให้ที่อยู่และรหัสแก่โปรแกรมเหล่านั้นด้านล่าง
+#. text in phoneoptions.rs
+#, machine
+	Properties	คุณสมบัติ
 #. what a keyboard shortcut does in the Help menu's windows (About, updates, shortcuts, Tell a friend)
 #, machine
 	Properties of the selected download	คุณสมบัติของรายการดาวน์โหลดที่เลือก
@@ -5950,6 +5966,7 @@
 #, machine
 	Script address	ที่อยู่สคริปต์
 #. text in phone.rs
+#. the hint in the phone's search field
 #, machine
 	Search downloads	ค้นหาการดาวน์โหลด
 #. text in phone.rs; text in phonebrowser.rs
@@ -7864,6 +7881,11 @@
 #. text in the Batch download window; text in batchphone.rs
 #, machine
 	To:	ถึง:
+#. text in phone.rs
+#. the phone's download row: when it finished, today; {time} = 10:42 or 10:42 AM
+#. {time} = a time of day (keep the braces as they are)
+#, machine
+	Today {time}	วันนี้ {time}
 #. text in the Scheduler window
 #. link under the calendar: {date} = today's date
 #, machine
@@ -7961,6 +7983,10 @@
 #. {name} = a file name (keep the braces as they are)
 #, machine
 	Try again later, or download {name} yourself and choose it in {helpers} → {other}.	ลองอีกครั้งในภายหลัง หรือดาวน์โหลด {name} ด้วยตนเอง แล้วเลือกใน {helpers} → {other}
+#. text in phone.rs
+#. under "No downloads match ..." on the phone
+#, machine
+	Try another word, or clear the search.	ลองใช้คำอื่น หรือล้างการค้นหา
 #. text in extracting archives (a download's log, the Archive password window)
 #. the trailing ... means it is still going on: keep it
 #, machine
@@ -8697,6 +8723,11 @@
 #. the first start's helpers: download every missing helper (yt-dlp, ffmpeg, Node.js) at once (the recommended answer)
 #, machine
 	Yes, download them (recommended)	ใช่ ดาวน์โหลดเลย (แนะนำ)
+#. text in phone.rs
+#. the phone's download row: when it finished, yesterday; {time} = 10:42 or 10:42 AM
+#. {time} = a time of day (keep the braces as they are)
+#, machine
+	Yesterday {time}	เมื่อวาน {time}
 #. text in the Help menu's windows (About, updates, shortcuts, Tell a friend); text in phonesystem.rs
 #. {version} = a version number (keep the braces as they are)
 #, machine

@@ -175,6 +175,11 @@
 #. {n} = a number (keep the braces as they are)
 #, machine
 @plural	{n} finished|{n} finished	{n} എണ്ണം പൂർത്തിയായി|{n} എണ്ണം പൂർത്തിയായി
+#. count in phone.rs
+#. the phone's search field: how many downloads match what is typed
+#. {n} = a number (keep the braces as they are)
+#, machine
+@plural	{n} found|{n} found	{n} കണ്ടെത്തി|{n} കണ്ടെത്തി
 #. count in phoneoptions.rs
 #. the phone's Site rules: how many request headers a rule adds
 #. {n} = a number (keep the braces as they are)
@@ -623,7 +628,7 @@
 #. the trailing ... means it is still going on: keep it
 #, machine
 	Add browser...	ബ്രൗസർ ചേർക്കുക...
-#. text in categories.rs; text in a dialog box
+#. text in categories.rs; text in a dialog box; text in phonesettings.rs
 #, machine
 	Add category	വിഭാഗം ചേർക്കുക
 #. text in phonesystem.rs
@@ -1328,7 +1333,7 @@
 #. the headline of the window that offers the browser extension
 #, machine
 	Catch downloads from your browser	നിങ്ങളുടെ ബ്രൗസറിൽ നിന്ന് ഡൗൺലോഡുകൾ പിടിച്ചെടുക്കുക
-#. text in the main window (menus, toolbar, Categories pane)
+#. text in the main window (menus, toolbar, Categories pane); text in phonesettings.rs
 #. title of the side pane that lists the categories
 #, machine
 	Categories	വിഭാഗങ്ങൾ
@@ -1537,6 +1542,10 @@
 #. the phone's browser's settings: a button, forget the history only
 #, machine
 	Clear history	ചരിത്രം മായ്ക്കുക
+#. text in phone.rs
+#. the phone's empty search result: empties the search field
+#, machine
+	Clear search	തിരയൽ മായ്ക്കുക
 #. text in phonebrowser.rs
 #. the phone's browser's settings: a snackbar once cleared
 #, machine
@@ -2737,7 +2746,7 @@
 #. the trailing ... means it opens a window: keep it
 #, machine
 	Files...	ഫയലുകൾ...
-#. button in the Find window; text in phone.rs; text in phonesettings.rs
+#. button in the Find window; text in phonesettings.rs
 #. verb: button that starts the search
 #, machine
 	Find	കണ്ടെത്തുക
@@ -4643,6 +4652,10 @@
 #. title in the empty download list, when the column filters hide every download
 #, machine
 	No downloads match the filters	ഫിൽട്ടറുകളുമായി പൊരുത്തപ്പെടുന്ന ഡൗൺലോഡുകളൊന്നുമില്ല
+#. text in phone.rs
+#. the phone's list while searching finds nothing; {query} = what was typed
+#, machine
+	No downloads match “{query}”	“{query}” എന്നതുമായി പൊരുത്തപ്പെടുന്ന ഡൗൺലോഡുകളൊന്നുമില്ല
 #. message or event log entry in the main window; text in phone.rs
 #. title in the empty download list when there are no downloads at all
 #, machine
@@ -5482,6 +5495,9 @@
 #. Options → Remote → aria2 RPC: what it does; AriaNg and aria2 are programs' names
 #, machine
 	Programs made for aria2 (AriaNg, browser add-ons that send downloads to aria2, scripts) can send their downloads to MDM. Give them the address and the secret below.	aria2-നായി നിർമ്മിച്ച പ്രോഗ്രാമുകൾക്ക് (AriaNg, aria2-ലേക്ക് ഡൗൺലോഡുകൾ അയയ്ക്കുന്ന ബ്രൗസർ ആഡ്-ഓണുകൾ, സ്ക്രിപ്റ്റുകൾ) MDM-ലേക്ക് അവയുടെ ഡൗൺലോഡുകൾ അയയ്ക്കാൻ കഴിയും. അവയ്ക്ക് താഴെയുള്ള വിലാസവും രഹസ്യവും നൽകുക.
+#. text in phoneoptions.rs
+#, machine
+	Properties	പ്രോപ്പർട്ടികൾ
 #. what a keyboard shortcut does in the Help menu's windows (About, updates, shortcuts, Tell a friend)
 #, machine
 	Properties of the selected download	തിരഞ്ഞെടുത്ത ഡൗൺലോഡിന്റെ പ്രോപ്പർട്ടികൾ
@@ -5966,6 +5982,7 @@
 #, machine
 	Script address	സ്ക്രിപ്റ്റ് വിലാസം
 #. text in phone.rs
+#. the hint in the phone's search field
 #, machine
 	Search downloads	ഡൗൺലോഡുകൾ തിരയുക
 #. text in phone.rs; text in phonebrowser.rs
@@ -7880,6 +7897,11 @@
 #. text in the Batch download window; text in batchphone.rs
 #, machine
 	To:	ലേക്ക്:
+#. text in phone.rs
+#. the phone's download row: when it finished, today; {time} = 10:42 or 10:42 AM
+#. {time} = a time of day (keep the braces as they are)
+#, machine
+	Today {time}	ഇന്ന് {time}
 #. text in the Scheduler window
 #. link under the calendar: {date} = today's date
 #, machine
@@ -7977,6 +7999,10 @@
 #. {name} = a file name (keep the braces as they are)
 #, machine
 	Try again later, or download {name} yourself and choose it in {helpers} → {other}.	പിന്നീട് വീണ്ടും ശ്രമിക്കുക, അല്ലെങ്കിൽ {name} സ്വയം ഡൗൺലോഡ് ചെയ്ത് {helpers} → {other} എന്നതിൽ തിരഞ്ഞെടുക്കുക.
+#. text in phone.rs
+#. under "No downloads match ..." on the phone
+#, machine
+	Try another word, or clear the search.	മറ്റൊരു വാക്ക് ശ്രമിക്കുക, അല്ലെങ്കിൽ തിരയൽ മായ്ക്കുക.
 #. text in extracting archives (a download's log, the Archive password window)
 #. the trailing ... means it is still going on: keep it
 #, machine
@@ -8721,6 +8747,11 @@
 #. the first start's helpers: download every missing helper (yt-dlp, ffmpeg, Node.js) at once (the recommended answer)
 #, machine
 	Yes, download them (recommended)	അതെ, അവ ഡൗൺലോഡ് ചെയ്യുക (ശുപാർശ ചെയ്യുന്നത്)
+#. text in phone.rs
+#. the phone's download row: when it finished, yesterday; {time} = 10:42 or 10:42 AM
+#. {time} = a time of day (keep the braces as they are)
+#, machine
+	Yesterday {time}	ഇന്നലെ {time}
 #. text in the Help menu's windows (About, updates, shortcuts, Tell a friend); text in phonesystem.rs
 #. {version} = a version number (keep the braces as they are)
 #, machine

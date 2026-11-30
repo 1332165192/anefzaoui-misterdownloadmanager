@@ -175,6 +175,11 @@
 #. {n} = a number (keep the braces as they are)
 #, machine
 @plural	{n} finished|{n} finished	{n}ଟି ସମାପ୍ତ ହୋଇଛି|{n}ଟି ସମାପ୍ତ ହୋଇଛି
+#. count in phone.rs
+#. the phone's search field: how many downloads match what is typed
+#. {n} = a number (keep the braces as they are)
+#, machine
+@plural	{n} found|{n} found	{n} ମିଳିଲା|{n} ମିଳିଲା
 #. count in phoneoptions.rs
 #. the phone's Site rules: how many request headers a rule adds
 #. {n} = a number (keep the braces as they are)
@@ -623,7 +628,7 @@
 #. the trailing ... means it is still going on: keep it
 #, machine
 	Add browser...	ବ୍ରାଉଜର୍ ଯୋଡ଼ନ୍ତୁ...
-#. text in categories.rs; text in a dialog box
+#. text in categories.rs; text in a dialog box; text in phonesettings.rs
 #, machine
 	Add category	ବର୍ଗ ଯୋଡ଼ନ୍ତୁ
 #. text in phonesystem.rs
@@ -1328,7 +1333,7 @@
 #. the headline of the window that offers the browser extension
 #, machine
 	Catch downloads from your browser	ଆପଣଙ୍କ ବ୍ରାଉଜରରୁ ଡାଉନଲୋଡ୍ କ୍ୟାଚ୍ କରନ୍ତୁ
-#. text in the main window (menus, toolbar, Categories pane)
+#. text in the main window (menus, toolbar, Categories pane); text in phonesettings.rs
 #. title of the side pane that lists the categories
 #, machine
 	Categories	ବର୍ଗଗୁଡ଼ିକ
@@ -1537,6 +1542,10 @@
 #. the phone's browser's settings: a button, forget the history only
 #, machine
 	Clear history	ଇତିହାସ ସଫା କରନ୍ତୁ
+#. text in phone.rs
+#. the phone's empty search result: empties the search field
+#, machine
+	Clear search	ସନ୍ଧାନ ସଫା କରନ୍ତୁ
 #. text in phonebrowser.rs
 #. the phone's browser's settings: a snackbar once cleared
 #, machine
@@ -2737,7 +2746,7 @@
 #. the trailing ... means it opens a window: keep it
 #, machine
 	Files...	ଫାଇଲ୍‍ଗୁଡ଼ିକ...
-#. button in the Find window; text in phone.rs; text in phonesettings.rs
+#. button in the Find window; text in phonesettings.rs
 #. verb: button that starts the search
 #, machine
 	Find	ଖୋଜନ୍ତୁ
@@ -4635,6 +4644,10 @@
 #. title in the empty download list, when the column filters hide every download
 #, machine
 	No downloads match the filters	କୌଣସି ଡାଉନଲୋଡ୍ ଫିଲ୍ଟର୍ ସହିତ ମେଳ ଖାଉ ନାହିଁ
+#. text in phone.rs
+#. the phone's list while searching finds nothing; {query} = what was typed
+#, machine
+	No downloads match “{query}”	“{query}” ସହ କୌଣସି ଡାଉନଲୋଡ୍ ମେଳ ଖାଉନାହିଁ
 #. message or event log entry in the main window; text in phone.rs
 #. title in the empty download list when there are no downloads at all
 #, machine
@@ -5474,6 +5487,9 @@
 #. Options → Remote → aria2 RPC: what it does; AriaNg and aria2 are programs' names
 #, machine
 	Programs made for aria2 (AriaNg, browser add-ons that send downloads to aria2, scripts) can send their downloads to MDM. Give them the address and the secret below.	aria2 ପାଇଁ ତିଆରି ହୋଇଥିବା ପ୍ରୋଗ୍ରାମଗୁଡ଼ିକ (AriaNg, aria2 କୁ ଡାଉନଲୋଡ୍ ପଠାଉଥିବା ବ୍ରାଉଜର୍ ଆଡ୍-ଅନ୍, ସ୍କ୍ରିପ୍ଟ) ସେମାନଙ୍କ ଡାଉନଲୋଡ୍‌ଗୁଡ଼ିକୁ MDMକୁ ପଠାଇପାରିବେ। ସେମାନଙ୍କୁ ତଳେ ଥିବା ଠିକଣା ଏବଂ ସିକ୍ରେଟ୍ ଦିଅନ୍ତୁ।
+#. text in phoneoptions.rs
+#, machine
+	Properties	ଗୁଣଧର୍ମ
 #. what a keyboard shortcut does in the Help menu's windows (About, updates, shortcuts, Tell a friend)
 #, machine
 	Properties of the selected download	ଚୟନିତ ଡାଉନଲୋଡ୍‌ର ଗୁଣଧର୍ମ
@@ -5958,6 +5974,7 @@
 #, machine
 	Script address	ସ୍କ୍ରିପ୍ଟ ଠିକଣା
 #. text in phone.rs
+#. the hint in the phone's search field
 #, machine
 	Search downloads	ଡାଉନଲୋଡ୍‌ଗୁଡ଼ିକୁ ଖୋଜନ୍ତୁ
 #. text in phone.rs; text in phonebrowser.rs
@@ -7872,6 +7889,11 @@
 #. text in the Batch download window; text in batchphone.rs
 #, machine
 	To:	ଏଥିପାଇଁ:
+#. text in phone.rs
+#. the phone's download row: when it finished, today; {time} = 10:42 or 10:42 AM
+#. {time} = a time of day (keep the braces as they are)
+#, machine
+	Today {time}	ଆଜି {time}
 #. text in the Scheduler window
 #. link under the calendar: {date} = today's date
 #, machine
@@ -7969,6 +7991,10 @@
 #. {name} = a file name (keep the braces as they are)
 #, machine
 	Try again later, or download {name} yourself and choose it in {helpers} → {other}.	ପରେ ପୁଣି ଚେଷ୍ଟା କରନ୍ତୁ, କିମ୍ବା {name} କୁ ନିଜେ ଡାଉନଲୋଡ୍ କରନ୍ତୁ ଏବଂ {helpers} → {other} ରେ ଏହାକୁ ବାଛନ୍ତୁ।
+#. text in phone.rs
+#. under "No downloads match ..." on the phone
+#, machine
+	Try another word, or clear the search.	ଅନ୍ୟ ଏକ ଶବ୍ଦ ଚେଷ୍ଟା କରନ୍ତୁ, କିମ୍ବା ସନ୍ଧାନ ସଫା କରନ୍ତୁ।
 #. text in extracting archives (a download's log, the Archive password window)
 #. the trailing ... means it is still going on: keep it
 #, machine
@@ -8717,6 +8743,11 @@
 #. the first start's helpers: download every missing helper (yt-dlp, ffmpeg, Node.js) at once (the recommended answer)
 #, machine
 	Yes, download them (recommended)	ହଁ, ସେଗୁଡ଼ିକୁ ଡାଉନଲୋଡ୍ କରନ୍ତୁ (ସୁପାରିଶ କରାଯାଇଛି)
+#. text in phone.rs
+#. the phone's download row: when it finished, yesterday; {time} = 10:42 or 10:42 AM
+#. {time} = a time of day (keep the braces as they are)
+#, machine
+	Yesterday {time}	ଗତକାଲି {time}
 #. text in the Help menu's windows (About, updates, shortcuts, Tell a friend); text in phonesystem.rs
 #. {version} = a version number (keep the braces as they are)
 #, machine

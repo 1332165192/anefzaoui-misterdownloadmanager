@@ -159,6 +159,11 @@
 #. {n} = a number (keep the braces as they are)
 #, machine
 @plural	{n} finished|{n} finished	{n} completato|{n} completati
+#. count in phone.rs
+#. the phone's search field: how many downloads match what is typed
+#. {n} = a number (keep the braces as they are)
+#, machine
+@plural	{n} found|{n} found	{n} trovato|{n} trovati
 #. count in phoneoptions.rs
 #. the phone's Site rules: how many request headers a rule adds
 #. {n} = a number (keep the braces as they are)
@@ -563,7 +568,7 @@
 #. text in the Options window
 #. the trailing ... means it is still going on: keep it
 	Add browser...	Aggiungi browser...
-#. text in categories.rs; text in a dialog box
+#. text in categories.rs; text in a dialog box; text in phonesettings.rs
 	Add category	Aggiungi categoria
 #. text in phonesystem.rs
 #. the phone's Help page: the answer to "How do I download at night?"
@@ -1151,7 +1156,7 @@
 #. text in extension.rs
 #. the headline of the window that offers the browser extension
 	Catch downloads from your browser	Intercetta i download del browser
-#. text in the main window (menus, toolbar, Categories pane)
+#. text in the main window (menus, toolbar, Categories pane); text in phonesettings.rs
 #. title of the side pane that lists the categories
 	Categories	Categorie
 #. page title in the Options window
@@ -1327,6 +1332,10 @@
 #. the phone's browser's settings: a button, forget the history only
 #, machine
 	Clear history	Cancella cronologia
+#. text in phone.rs
+#. the phone's empty search result: empties the search field
+#, machine
+	Clear search	Cancella la ricerca
 #. text in phonebrowser.rs
 #. the phone's browser's settings: a snackbar once cleared
 #, machine
@@ -2338,7 +2347,7 @@
 #. the trailing ... means it opens a window: keep it
 #, machine
 	Files...	File...
-#. button in the Find window; text in phone.rs; text in phonesettings.rs
+#. button in the Find window; text in phonesettings.rs
 #. verb: button that starts the search
 	Find	Trova
 #. text in the Options window
@@ -3921,6 +3930,10 @@
 #. message or event log entry in the main window
 #. title in the empty download list, when the column filters hide every download
 	No downloads match the filters	Nessun download corrisponde ai filtri
+#. text in phone.rs
+#. the phone's list while searching finds nothing; {query} = what was typed
+#, machine
+	No downloads match “{query}”	Nessun download corrisponde a “{query}”
 #. message or event log entry in the main window; text in phone.rs
 #. title in the empty download list when there are no downloads at all
 	No downloads yet	Ancora nessun download
@@ -4630,6 +4643,9 @@
 #. Options → Remote → aria2 RPC: what it does; AriaNg and aria2 are programs' names
 #, machine
 	Programs made for aria2 (AriaNg, browser add-ons that send downloads to aria2, scripts) can send their downloads to MDM. Give them the address and the secret below.	I programmi creati per aria2 (AriaNg, estensioni del browser che inviano download ad aria2, script) possono inviare i loro download a MDM. Fornisci loro l'indirizzo e la chiave segreta qui sotto.
+#. text in phoneoptions.rs
+#, machine
+	Properties	Proprietà
 #. what a keyboard shortcut does in the Help menu's windows (About, updates, shortcuts, Tell a friend)
 	Properties of the selected download	Proprietà del download selezionato
 #. text in a download's progress window
@@ -5044,6 +5060,7 @@
 #, machine
 	Script address	Indirizzo dello script
 #. text in phone.rs
+#. the hint in the phone's search field
 #, machine
 	Search downloads	Cerca download
 #. text in phone.rs; text in phonebrowser.rs
@@ -6684,6 +6701,11 @@
 	To must come after From	A deve venire dopo Da
 #. text in the Batch download window; text in batchphone.rs
 	To:	A:
+#. text in phone.rs
+#. the phone's download row: when it finished, today; {time} = 10:42 or 10:42 AM
+#. {time} = a time of day (keep the braces as they are)
+#, machine
+	Today {time}	Oggi alle {time}
 #. text in the Scheduler window
 #. link under the calendar: {date} = today's date
 	Today: {date}	Oggi: {date}
@@ -6764,6 +6786,10 @@
 #. {name} = a file name (keep the braces as they are)
 #, machine
 	Try again later, or download {name} yourself and choose it in {helpers} → {other}.	Riprova più tardi, oppure scarica {name} e scegli il file in {helpers} → {other}.
+#. text in phone.rs
+#. under "No downloads match ..." on the phone
+#, machine
+	Try another word, or clear the search.	Prova un'altra parola o cancella la ricerca.
 #. text in extracting archives (a download's log, the Archive password window)
 #. the trailing ... means it is still going on: keep it
 #, machine
@@ -7396,6 +7422,11 @@
 #. button in helpers.rs
 #. the first start's helpers: download every missing helper (yt-dlp, ffmpeg, Node.js) at once (the recommended answer)
 	Yes, download them (recommended)	Sì, scaricali (consigliato)
+#. text in phone.rs
+#. the phone's download row: when it finished, yesterday; {time} = 10:42 or 10:42 AM
+#. {time} = a time of day (keep the braces as they are)
+#, machine
+	Yesterday {time}	Ieri alle {time}
 #. text in the Help menu's windows (About, updates, shortcuts, Tell a friend); text in phonesystem.rs
 #. {version} = a version number (keep the braces as they are)
 	You have the latest version of Mister Download Manager ({version}).	Hai l'ultima versione di Mister Download Manager ({version}).

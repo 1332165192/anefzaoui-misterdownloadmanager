@@ -175,6 +175,11 @@
 #. {n} = a number (keep the braces as they are)
 #, machine
 @plural	{n} finished|{n} finished	{n} ተጠናቋል|{n} ተጠናቀዋል
+#. count in phone.rs
+#. the phone's search field: how many downloads match what is typed
+#. {n} = a number (keep the braces as they are)
+#, machine
+@plural	{n} found|{n} found	{n} ተገኝቷል|{n} ተገኝተዋል
 #. count in phoneoptions.rs
 #. the phone's Site rules: how many request headers a rule adds
 #. {n} = a number (keep the braces as they are)
@@ -623,7 +628,7 @@
 #. the trailing ... means it is still going on: keep it
 #, machine
 	Add browser...	አሳሽ ያክሉ...
-#. text in categories.rs; text in a dialog box
+#. text in categories.rs; text in a dialog box; text in phonesettings.rs
 #, machine
 	Add category	ምድብ ያክሉ
 #. text in phonesystem.rs
@@ -1328,7 +1333,7 @@
 #. the headline of the window that offers the browser extension
 #, machine
 	Catch downloads from your browser	ከአሳሽዎ የሚወርዱ ፋይሎችን ይያዙ
-#. text in the main window (menus, toolbar, Categories pane)
+#. text in the main window (menus, toolbar, Categories pane); text in phonesettings.rs
 #. title of the side pane that lists the categories
 #, machine
 	Categories	ምድቦች
@@ -1537,6 +1542,10 @@
 #. the phone's browser's settings: a button, forget the history only
 #, machine
 	Clear history	ታሪክን ያጽዱ
+#. text in phone.rs
+#. the phone's empty search result: empties the search field
+#, machine
+	Clear search	ፍለጋን አጽዳ
 #. text in phonebrowser.rs
 #. the phone's browser's settings: a snackbar once cleared
 #, machine
@@ -2742,7 +2751,7 @@
 #. the trailing ... means it opens a window: keep it
 #, machine
 	Files...	ፋይሎች...
-#. button in the Find window; text in phone.rs; text in phonesettings.rs
+#. button in the Find window; text in phonesettings.rs
 #. verb: button that starts the search
 #, machine
 	Find	ፈልግ
@@ -4648,6 +4657,10 @@
 #. title in the empty download list, when the column filters hide every download
 #, machine
 	No downloads match the filters	ምንም ማውረዶች ማጣሪያዎቹን አያሟሉም
+#. text in phone.rs
+#. the phone's list while searching finds nothing; {query} = what was typed
+#, machine
+	No downloads match “{query}”	“{query}” ከሚለው ጋር የሚዛመድ ማውረድ የለም
 #. message or event log entry in the main window; text in phone.rs
 #. title in the empty download list when there are no downloads at all
 #, machine
@@ -5487,6 +5500,9 @@
 #. Options → Remote → aria2 RPC: what it does; AriaNg and aria2 are programs' names
 #, machine
 	Programs made for aria2 (AriaNg, browser add-ons that send downloads to aria2, scripts) can send their downloads to MDM. Give them the address and the secret below.	ለ aria2 የተሰሩ ፕሮግራሞች (AriaNg፣ ማውረዶችን ወደ aria2 የሚልኩ የአሳሽ ተጨማሪዎች፣ ስክሪፕቶች) ማውረዶቻቸውን ወደ MDM መላክ ይችላሉ። ከዚህ በታች ያለውን አድራሻ እና ምስጢር ይስጧቸው።
+#. text in phoneoptions.rs
+#, machine
+	Properties	ባሕሪያት
 #. what a keyboard shortcut does in the Help menu's windows (About, updates, shortcuts, Tell a friend)
 #, machine
 	Properties of the selected download	የተመረጠው ማውረድ ባህሪያት
@@ -5971,6 +5987,7 @@
 #, machine
 	Script address	የስክሪፕት አድራሻ
 #. text in phone.rs
+#. the hint in the phone's search field
 #, machine
 	Search downloads	ውርዶችን ይፈልጉ
 #. text in phone.rs; text in phonebrowser.rs
@@ -7880,6 +7897,11 @@
 #. text in the Batch download window; text in batchphone.rs
 #, machine
 	To:	ወደ:
+#. text in phone.rs
+#. the phone's download row: when it finished, today; {time} = 10:42 or 10:42 AM
+#. {time} = a time of day (keep the braces as they are)
+#, machine
+	Today {time}	ዛሬ {time}
 #. text in the Scheduler window
 #. link under the calendar: {date} = today's date
 #, machine
@@ -7977,6 +7999,10 @@
 #. {name} = a file name (keep the braces as they are)
 #, machine
 	Try again later, or download {name} yourself and choose it in {helpers} → {other}.	በኋላ እንደገና ይሞክሩ፣ ወይም {name} እራስዎ ያውርዱ እና በ{helpers} → {other} ውስጥ ይምረጡት።
+#. text in phone.rs
+#. under "No downloads match ..." on the phone
+#, machine
+	Try another word, or clear the search.	ሌላ ቃል ይሞክሩ ወይም ፍለጋውን ያጽዱ።
 #. text in extracting archives (a download's log, the Archive password window)
 #. the trailing ... means it is still going on: keep it
 #, machine
@@ -8725,6 +8751,11 @@
 #. the first start's helpers: download every missing helper (yt-dlp, ffmpeg, Node.js) at once (the recommended answer)
 #, machine
 	Yes, download them (recommended)	አዎ፣ ያውርዷቸው (የሚመከር)
+#. text in phone.rs
+#. the phone's download row: when it finished, yesterday; {time} = 10:42 or 10:42 AM
+#. {time} = a time of day (keep the braces as they are)
+#, machine
+	Yesterday {time}	ትናንት {time}
 #. text in the Help menu's windows (About, updates, shortcuts, Tell a friend); text in phonesystem.rs
 #. {version} = a version number (keep the braces as they are)
 #, machine

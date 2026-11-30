@@ -175,6 +175,11 @@
 #. {n} = a number (keep the braces as they are)
 #, machine
 @plural	{n} finished|{n} finished	{n} endirmə tamamlandı|{n} endirmə tamamlandı
+#. count in phone.rs
+#. the phone's search field: how many downloads match what is typed
+#. {n} = a number (keep the braces as they are)
+#, machine
+@plural	{n} found|{n} found	{n} tapıldı|{n} tapıldı
 #. count in phoneoptions.rs
 #. the phone's Site rules: how many request headers a rule adds
 #. {n} = a number (keep the braces as they are)
@@ -623,7 +628,7 @@
 #. the trailing ... means it is still going on: keep it
 #, machine
 	Add browser...	Brauzer əlavə et...
-#. text in categories.rs; text in a dialog box
+#. text in categories.rs; text in a dialog box; text in phonesettings.rs
 #, machine
 	Add category	Kateqoriya əlavə et
 #. text in phonesystem.rs
@@ -1328,7 +1333,7 @@
 #. the headline of the window that offers the browser extension
 #, machine
 	Catch downloads from your browser	Brauzerinizdən yükləmələri tutun
-#. text in the main window (menus, toolbar, Categories pane)
+#. text in the main window (menus, toolbar, Categories pane); text in phonesettings.rs
 #. title of the side pane that lists the categories
 #, machine
 	Categories	Kateqoriyalar
@@ -1533,6 +1538,10 @@
 #. the phone's browser's settings: a button, forget the history only
 #, machine
 	Clear history	Tarixçəni təmizlə
+#. text in phone.rs
+#. the phone's empty search result: empties the search field
+#, machine
+	Clear search	Axtarışı təmizlə
 #. text in phonebrowser.rs
 #. the phone's browser's settings: a snackbar once cleared
 #, machine
@@ -2738,7 +2747,7 @@
 #. the trailing ... means it opens a window: keep it
 #, machine
 	Files...	Fayllar...
-#. button in the Find window; text in phone.rs; text in phonesettings.rs
+#. button in the Find window; text in phonesettings.rs
 #. verb: button that starts the search
 #, machine
 	Find	Tap
@@ -4644,6 +4653,10 @@
 #. title in the empty download list, when the column filters hide every download
 #, machine
 	No downloads match the filters	Heç bir endirmə filtrə uyğun gəlmir
+#. text in phone.rs
+#. the phone's list while searching finds nothing; {query} = what was typed
+#, machine
+	No downloads match “{query}”	“{query}” ilə uyğun endirmə tapılmadı
 #. message or event log entry in the main window; text in phone.rs
 #. title in the empty download list when there are no downloads at all
 #, machine
@@ -5483,6 +5496,9 @@
 #. Options → Remote → aria2 RPC: what it does; AriaNg and aria2 are programs' names
 #, machine
 	Programs made for aria2 (AriaNg, browser add-ons that send downloads to aria2, scripts) can send their downloads to MDM. Give them the address and the secret below.	aria2 üçün hazırlanmış proqramlar (AriaNg, aria2-yə endirmələr göndərən brauzer əlavələri, skriptlər) endirmələrini MDM-ə göndərə bilər. Onlara aşağıdakı ünvanı və gizli kodu verin.
+#. text in phoneoptions.rs
+#, machine
+	Properties	Xüsusiyyətlər
 #. what a keyboard shortcut does in the Help menu's windows (About, updates, shortcuts, Tell a friend)
 #, machine
 	Properties of the selected download	Seçilmiş yükləmənin xüsusiyyətləri
@@ -5971,6 +5987,7 @@
 #, machine
 	Script address	Skript ünvanı
 #. text in phone.rs
+#. the hint in the phone's search field
 #, machine
 	Search downloads	Endirmələri axtar
 #. text in phone.rs; text in phonebrowser.rs
@@ -7885,6 +7902,11 @@
 #. text in the Batch download window; text in batchphone.rs
 #, machine
 	To:	Kimə:
+#. text in phone.rs
+#. the phone's download row: when it finished, today; {time} = 10:42 or 10:42 AM
+#. {time} = a time of day (keep the braces as they are)
+#, machine
+	Today {time}	Bu gün {time}
 #. text in the Scheduler window
 #. link under the calendar: {date} = today's date
 #, machine
@@ -7982,6 +8004,10 @@
 #. {name} = a file name (keep the braces as they are)
 #, machine
 	Try again later, or download {name} yourself and choose it in {helpers} → {other}.	Daha sonra yenidən cəhd edin və ya {name} faylını özünüz endirin və onu {helpers} → {other} bölməsində seçin.
+#. text in phone.rs
+#. under "No downloads match ..." on the phone
+#, machine
+	Try another word, or clear the search.	Başqa söz sınayın və ya axtarışı təmizləyin.
 #. text in extracting archives (a download's log, the Archive password window)
 #. the trailing ... means it is still going on: keep it
 #, machine
@@ -8730,6 +8756,11 @@
 #. the first start's helpers: download every missing helper (yt-dlp, ffmpeg, Node.js) at once (the recommended answer)
 #, machine
 	Yes, download them (recommended)	Bəli, onları yükləyin (tövsiyə olunur)
+#. text in phone.rs
+#. the phone's download row: when it finished, yesterday; {time} = 10:42 or 10:42 AM
+#. {time} = a time of day (keep the braces as they are)
+#, machine
+	Yesterday {time}	Dünən {time}
 #. text in the Help menu's windows (About, updates, shortcuts, Tell a friend); text in phonesystem.rs
 #. {version} = a version number (keep the braces as they are)
 #, machine

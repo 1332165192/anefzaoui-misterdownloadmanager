@@ -175,6 +175,11 @@
 #. {n} = a number (keep the braces as they are)
 #, machine
 @plural	{n} finished|{n} finished	Завершено: {n}|Завершено: {n}|Завершено: {n}
+#. count in phone.rs
+#. the phone's search field: how many downloads match what is typed
+#. {n} = a number (keep the braces as they are)
+#, machine
+@plural	{n} found|{n} found	Найдено: {n}|Найдено: {n}|Найдено: {n}
 #. count in phoneoptions.rs
 #. the phone's Site rules: how many request headers a rule adds
 #. {n} = a number (keep the braces as they are)
@@ -623,7 +628,7 @@
 #. the trailing ... means it is still going on: keep it
 #, machine
 	Add browser...	Добавить браузер...
-#. text in categories.rs; text in a dialog box
+#. text in categories.rs; text in a dialog box; text in phonesettings.rs
 #, machine
 	Add category	Добавить категорию
 #. text in phonesystem.rs
@@ -1328,7 +1333,7 @@
 #. the headline of the window that offers the browser extension
 #, machine
 	Catch downloads from your browser	Перехватывайте загрузки из браузера
-#. text in the main window (menus, toolbar, Categories pane)
+#. text in the main window (menus, toolbar, Categories pane); text in phonesettings.rs
 #. title of the side pane that lists the categories
 #, machine
 	Categories	Категории
@@ -1537,6 +1542,10 @@
 #. the phone's browser's settings: a button, forget the history only
 #, machine
 	Clear history	Очистить историю
+#. text in phone.rs
+#. the phone's empty search result: empties the search field
+#, machine
+	Clear search	Очистить поиск
 #. text in phonebrowser.rs
 #. the phone's browser's settings: a snackbar once cleared
 #, machine
@@ -2737,7 +2746,7 @@
 #. the trailing ... means it opens a window: keep it
 #, machine
 	Files...	Файлы...
-#. button in the Find window; text in phone.rs; text in phonesettings.rs
+#. button in the Find window; text in phonesettings.rs
 #. verb: button that starts the search
 #, machine
 	Find	Найти
@@ -4643,6 +4652,10 @@
 #. title in the empty download list, when the column filters hide every download
 #, machine
 	No downloads match the filters	Ни одна загрузка не соответствует фильтрам
+#. text in phone.rs
+#. the phone's list while searching finds nothing; {query} = what was typed
+#, machine
+	No downloads match “{query}”	Нет загрузок, соответствующих «{query}»
 #. message or event log entry in the main window; text in phone.rs
 #. title in the empty download list when there are no downloads at all
 #, machine
@@ -5482,6 +5495,9 @@
 #. Options → Remote → aria2 RPC: what it does; AriaNg and aria2 are programs' names
 #, machine
 	Programs made for aria2 (AriaNg, browser add-ons that send downloads to aria2, scripts) can send their downloads to MDM. Give them the address and the secret below.	Программы, созданные для aria2 (AriaNg, расширения браузера, отправляющие загрузки в aria2, скрипты), могут отправлять свои загрузки в MDM. Укажите им адрес и секрет ниже.
+#. text in phoneoptions.rs
+#, machine
+	Properties	Свойства
 #. what a keyboard shortcut does in the Help menu's windows (About, updates, shortcuts, Tell a friend)
 #, machine
 	Properties of the selected download	Свойства выбранной загрузки
@@ -5966,6 +5982,7 @@
 #, machine
 	Script address	Адрес скрипта
 #. text in phone.rs
+#. the hint in the phone's search field
 #, machine
 	Search downloads	Поиск загрузок
 #. text in phone.rs; text in phonebrowser.rs
@@ -7880,6 +7897,11 @@
 #. text in the Batch download window; text in batchphone.rs
 #, machine
 	To:	Кому:
+#. text in phone.rs
+#. the phone's download row: when it finished, today; {time} = 10:42 or 10:42 AM
+#. {time} = a time of day (keep the braces as they are)
+#, machine
+	Today {time}	Сегодня {time}
 #. text in the Scheduler window
 #. link under the calendar: {date} = today's date
 #, machine
@@ -7977,6 +7999,10 @@
 #. {name} = a file name (keep the braces as they are)
 #, machine
 	Try again later, or download {name} yourself and choose it in {helpers} → {other}.	Повторите попытку позже или скачайте {name} самостоятельно и выберите его в разделе «{helpers}» → «{other}».
+#. text in phone.rs
+#. under "No downloads match ..." on the phone
+#, machine
+	Try another word, or clear the search.	Попробуйте другое слово или очистите поиск.
 #. text in extracting archives (a download's log, the Archive password window)
 #. the trailing ... means it is still going on: keep it
 #, machine
@@ -8717,6 +8743,11 @@
 #. the first start's helpers: download every missing helper (yt-dlp, ffmpeg, Node.js) at once (the recommended answer)
 #, machine
 	Yes, download them (recommended)	Да, загрузить их (рекомендуется)
+#. text in phone.rs
+#. the phone's download row: when it finished, yesterday; {time} = 10:42 or 10:42 AM
+#. {time} = a time of day (keep the braces as they are)
+#, machine
+	Yesterday {time}	Вчера {time}
 #. text in the Help menu's windows (About, updates, shortcuts, Tell a friend); text in phonesystem.rs
 #. {version} = a version number (keep the braces as they are)
 #, machine

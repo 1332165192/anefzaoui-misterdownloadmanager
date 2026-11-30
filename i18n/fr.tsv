@@ -175,6 +175,11 @@
 #. {n} = a number (keep the braces as they are)
 #, machine
 @plural	{n} finished|{n} finished	{n} terminé|{n} terminés
+#. count in phone.rs
+#. the phone's search field: how many downloads match what is typed
+#. {n} = a number (keep the braces as they are)
+#, machine
+@plural	{n} found|{n} found	{n} trouvé|{n} trouvés
 #. count in phoneoptions.rs
 #. the phone's Site rules: how many request headers a rule adds
 #. {n} = a number (keep the braces as they are)
@@ -620,7 +625,7 @@
 #. the trailing ... means it is still going on: keep it
 #, machine
 	Add browser...	Ajouter un navigateur...
-#. text in categories.rs; text in a dialog box
+#. text in categories.rs; text in a dialog box; text in phonesettings.rs
 #, machine
 	Add category	Ajouter une catégorie
 #. text in phonesystem.rs
@@ -1332,7 +1337,7 @@
 #. the headline of the window that offers the browser extension
 #, machine
 	Catch downloads from your browser	Récupérer les téléchargements de votre navigateur
-#. text in the main window (menus, toolbar, Categories pane)
+#. text in the main window (menus, toolbar, Categories pane); text in phonesettings.rs
 #. title of the side pane that lists the categories
 #, machine
 	Categories	Catégories
@@ -1541,6 +1546,10 @@
 #. the phone's browser's settings: a button, forget the history only
 #, machine
 	Clear history	Effacer l’historique
+#. text in phone.rs
+#. the phone's empty search result: empties the search field
+#, machine
+	Clear search	Effacer la recherche
 #. text in phonebrowser.rs
 #. the phone's browser's settings: a snackbar once cleared
 #, machine
@@ -2745,7 +2754,7 @@
 #. the trailing ... means it opens a window: keep it
 #, machine
 	Files...	Fichiers...
-#. button in the Find window; text in phone.rs; text in phonesettings.rs
+#. button in the Find window; text in phonesettings.rs
 #. verb: button that starts the search
 #, machine
 	Find	Rechercher
@@ -4649,6 +4658,10 @@
 #. title in the empty download list, when the column filters hide every download
 #, machine
 	No downloads match the filters	Aucun téléchargement ne correspond aux filtres
+#. text in phone.rs
+#. the phone's list while searching finds nothing; {query} = what was typed
+#, machine
+	No downloads match “{query}”	Aucun téléchargement ne correspond à « {query} »
 #. message or event log entry in the main window; text in phone.rs
 #. title in the empty download list when there are no downloads at all
 #, machine
@@ -5485,6 +5498,9 @@
 #. Options → Remote → aria2 RPC: what it does; AriaNg and aria2 are programs' names
 #, machine
 	Programs made for aria2 (AriaNg, browser add-ons that send downloads to aria2, scripts) can send their downloads to MDM. Give them the address and the secret below.	Les programmes conçus pour aria2 (AriaNg, les extensions de navigateur qui envoient des téléchargements à aria2, les scripts) peuvent envoyer leurs téléchargements à MDM. Donnez-leur l’adresse et le secret ci-dessous.
+#. text in phoneoptions.rs
+#, machine
+	Properties	Propriétés
 #. what a keyboard shortcut does in the Help menu's windows (About, updates, shortcuts, Tell a friend)
 #, machine
 	Properties of the selected download	Propriétés du téléchargement sélectionné
@@ -5973,6 +5989,7 @@
 #, machine
 	Script address	Adresse du script
 #. text in phone.rs
+#. the hint in the phone's search field
 #, machine
 	Search downloads	Rechercher des téléchargements
 #. text in phone.rs; text in phonebrowser.rs
@@ -7884,6 +7901,11 @@
 #. text in the Batch download window; text in batchphone.rs
 #, machine
 	To:	À :
+#. text in phone.rs
+#. the phone's download row: when it finished, today; {time} = 10:42 or 10:42 AM
+#. {time} = a time of day (keep the braces as they are)
+#, machine
+	Today {time}	Aujourd’hui à {time}
 #. text in the Scheduler window
 #. link under the calendar: {date} = today's date
 #, machine
@@ -7981,6 +8003,10 @@
 #. {name} = a file name (keep the braces as they are)
 #, machine
 	Try again later, or download {name} yourself and choose it in {helpers} → {other}.	Réessayez plus tard, ou téléchargez {name} manuellement et sélectionnez-le dans {helpers} → {other}.
+#. text in phone.rs
+#. under "No downloads match ..." on the phone
+#, machine
+	Try another word, or clear the search.	Essayez un autre mot ou effacez la recherche.
 #. text in extracting archives (a download's log, the Archive password window)
 #. the trailing ... means it is still going on: keep it
 #, machine
@@ -8729,6 +8755,11 @@
 #. the first start's helpers: download every missing helper (yt-dlp, ffmpeg, Node.js) at once (the recommended answer)
 #, machine
 	Yes, download them (recommended)	Oui, les télécharger (recommandé)
+#. text in phone.rs
+#. the phone's download row: when it finished, yesterday; {time} = 10:42 or 10:42 AM
+#. {time} = a time of day (keep the braces as they are)
+#, machine
+	Yesterday {time}	Hier à {time}
 #. text in the Help menu's windows (About, updates, shortcuts, Tell a friend); text in phonesystem.rs
 #. {version} = a version number (keep the braces as they are)
 #, machine

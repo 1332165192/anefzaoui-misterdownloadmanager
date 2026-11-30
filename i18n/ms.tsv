@@ -175,6 +175,11 @@
 #. {n} = a number (keep the braces as they are)
 #, machine
 @plural	{n} finished|{n} finished	{n} selesai
+#. count in phone.rs
+#. the phone's search field: how many downloads match what is typed
+#. {n} = a number (keep the braces as they are)
+#, machine
+@plural	{n} found|{n} found	{n} ditemui
 #. count in phoneoptions.rs
 #. the phone's Site rules: how many request headers a rule adds
 #. {n} = a number (keep the braces as they are)
@@ -623,7 +628,7 @@
 #. the trailing ... means it is still going on: keep it
 #, machine
 	Add browser...	Tambah pelayar...
-#. text in categories.rs; text in a dialog box
+#. text in categories.rs; text in a dialog box; text in phonesettings.rs
 #, machine
 	Add category	Tambah kategori
 #. text in phonesystem.rs
@@ -1335,7 +1340,7 @@
 #. the headline of the window that offers the browser extension
 #, machine
 	Catch downloads from your browser	Tangkap muat turun daripada pelayar anda
-#. text in the main window (menus, toolbar, Categories pane)
+#. text in the main window (menus, toolbar, Categories pane); text in phonesettings.rs
 #. title of the side pane that lists the categories
 #, machine
 	Categories	Kategori
@@ -1544,6 +1549,10 @@
 #. the phone's browser's settings: a button, forget the history only
 #, machine
 	Clear history	Kosongkan sejarah
+#. text in phone.rs
+#. the phone's empty search result: empties the search field
+#, machine
+	Clear search	Kosongkan carian
 #. text in phonebrowser.rs
 #. the phone's browser's settings: a snackbar once cleared
 #, machine
@@ -2748,7 +2757,7 @@
 #. the trailing ... means it opens a window: keep it
 #, machine
 	Files...	Fail...
-#. button in the Find window; text in phone.rs; text in phonesettings.rs
+#. button in the Find window; text in phonesettings.rs
 #. verb: button that starts the search
 #, machine
 	Find	Cari
@@ -4654,6 +4663,10 @@
 #. title in the empty download list, when the column filters hide every download
 #, machine
 	No downloads match the filters	Tiada muat turun sepadan dengan penapis
+#. text in phone.rs
+#. the phone's list while searching finds nothing; {query} = what was typed
+#, machine
+	No downloads match “{query}”	Tiada muat turun sepadan dengan “{query}”
 #. message or event log entry in the main window; text in phone.rs
 #. title in the empty download list when there are no downloads at all
 #, machine
@@ -5490,6 +5503,9 @@
 #. Options → Remote → aria2 RPC: what it does; AriaNg and aria2 are programs' names
 #, machine
 	Programs made for aria2 (AriaNg, browser add-ons that send downloads to aria2, scripts) can send their downloads to MDM. Give them the address and the secret below.	Program yang dibuat untuk aria2 (AriaNg, tambahan pelayar yang menghantar muat turun ke aria2, skrip) boleh menghantar muat turun ke MDM. Berikan mereka alamat dan rahsia di bawah.
+#. text in phoneoptions.rs
+#, machine
+	Properties	Sifat
 #. what a keyboard shortcut does in the Help menu's windows (About, updates, shortcuts, Tell a friend)
 #, machine
 	Properties of the selected download	Sifat muat turun yang dipilih
@@ -5978,6 +5994,7 @@
 #, machine
 	Script address	Alamat skrip
 #. text in phone.rs
+#. the hint in the phone's search field
 #, machine
 	Search downloads	Cari muat turun
 #. text in phone.rs; text in phonebrowser.rs
@@ -7890,6 +7907,11 @@
 #. text in the Batch download window; text in batchphone.rs
 #, machine
 	To:	Kepada:
+#. text in phone.rs
+#. the phone's download row: when it finished, today; {time} = 10:42 or 10:42 AM
+#. {time} = a time of day (keep the braces as they are)
+#, machine
+	Today {time}	Hari ini {time}
 #. text in the Scheduler window
 #. link under the calendar: {date} = today's date
 #, machine
@@ -7987,6 +8009,10 @@
 #. {name} = a file name (keep the braces as they are)
 #, machine
 	Try again later, or download {name} yourself and choose it in {helpers} → {other}.	Cuba lagi nanti, atau muat turun {name} sendiri dan pilihnya dalam {helpers} → {other}.
+#. text in phone.rs
+#. under "No downloads match ..." on the phone
+#, machine
+	Try another word, or clear the search.	Cuba perkataan lain, atau kosongkan carian.
 #. text in extracting archives (a download's log, the Archive password window)
 #. the trailing ... means it is still going on: keep it
 #, machine
@@ -8735,6 +8761,11 @@
 #. the first start's helpers: download every missing helper (yt-dlp, ffmpeg, Node.js) at once (the recommended answer)
 #, machine
 	Yes, download them (recommended)	Ya, muat turun (disyorkan)
+#. text in phone.rs
+#. the phone's download row: when it finished, yesterday; {time} = 10:42 or 10:42 AM
+#. {time} = a time of day (keep the braces as they are)
+#, machine
+	Yesterday {time}	Semalam {time}
 #. text in the Help menu's windows (About, updates, shortcuts, Tell a friend); text in phonesystem.rs
 #. {version} = a version number (keep the braces as they are)
 #, machine

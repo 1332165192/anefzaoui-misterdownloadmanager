@@ -175,6 +175,11 @@
 #. {n} = a number (keep the braces as they are)
 #, machine
 @plural	{n} finished|{n} finished	{n} lượt tải xuống đã hoàn tất
+#. count in phone.rs
+#. the phone's search field: how many downloads match what is typed
+#. {n} = a number (keep the braces as they are)
+#, machine
+@plural	{n} found|{n} found	{n} đã tìm thấy
 #. count in phoneoptions.rs
 #. the phone's Site rules: how many request headers a rule adds
 #. {n} = a number (keep the braces as they are)
@@ -623,7 +628,7 @@
 #. the trailing ... means it is still going on: keep it
 #, machine
 	Add browser...	Thêm trình duyệt...
-#. text in categories.rs; text in a dialog box
+#. text in categories.rs; text in a dialog box; text in phonesettings.rs
 #, machine
 	Add category	Thêm danh mục
 #. text in phonesystem.rs
@@ -1337,7 +1342,7 @@
 #. the headline of the window that offers the browser extension
 #, machine
 	Catch downloads from your browser	Tải xuống từ trình duyệt của bạn
-#. text in the main window (menus, toolbar, Categories pane)
+#. text in the main window (menus, toolbar, Categories pane); text in phonesettings.rs
 #. title of the side pane that lists the categories
 #, machine
 	Categories	Danh mục
@@ -1546,6 +1551,10 @@
 #. the phone's browser's settings: a button, forget the history only
 #, machine
 	Clear history	Xóa lịch sử
+#. text in phone.rs
+#. the phone's empty search result: empties the search field
+#, machine
+	Clear search	Xóa tìm kiếm
 #. text in phonebrowser.rs
 #. the phone's browser's settings: a snackbar once cleared
 #, machine
@@ -2751,7 +2760,7 @@
 #. the trailing ... means it opens a window: keep it
 #, machine
 	Files...	Tệp...
-#. button in the Find window; text in phone.rs; text in phonesettings.rs
+#. button in the Find window; text in phonesettings.rs
 #. verb: button that starts the search
 #, machine
 	Find	Tìm
@@ -4657,6 +4666,10 @@
 #. title in the empty download list, when the column filters hide every download
 #, machine
 	No downloads match the filters	Không có bản tải xuống nào khớp với bộ lọc
+#. text in phone.rs
+#. the phone's list while searching finds nothing; {query} = what was typed
+#, machine
+	No downloads match “{query}”	Không có bản tải xuống nào khớp với “{query}”
 #. message or event log entry in the main window; text in phone.rs
 #. title in the empty download list when there are no downloads at all
 #, machine
@@ -5496,6 +5509,9 @@
 #. Options → Remote → aria2 RPC: what it does; AriaNg and aria2 are programs' names
 #, machine
 	Programs made for aria2 (AriaNg, browser add-ons that send downloads to aria2, scripts) can send their downloads to MDM. Give them the address and the secret below.	Các chương trình được tạo cho aria2 (AriaNg, tiện ích mở rộng trình duyệt gửi tải xuống đến aria2, tập lệnh) có thể gửi tải xuống của chúng đến MDM. Cung cấp cho chúng địa chỉ và mật khẩu bên dưới.
+#. text in phoneoptions.rs
+#, machine
+	Properties	Thuộc tính
 #. what a keyboard shortcut does in the Help menu's windows (About, updates, shortcuts, Tell a friend)
 #, machine
 	Properties of the selected download	Thuộc tính của bản tải xuống đã chọn
@@ -5984,6 +6000,7 @@
 #, machine
 	Script address	Địa chỉ tập lệnh
 #. text in phone.rs
+#. the hint in the phone's search field
 #, machine
 	Search downloads	Tìm kiếm lượt tải xuống
 #. text in phone.rs; text in phonebrowser.rs
@@ -7898,6 +7915,11 @@
 #. text in the Batch download window; text in batchphone.rs
 #, machine
 	To:	Đến:
+#. text in phone.rs
+#. the phone's download row: when it finished, today; {time} = 10:42 or 10:42 AM
+#. {time} = a time of day (keep the braces as they are)
+#, machine
+	Today {time}	Hôm nay {time}
 #. text in the Scheduler window
 #. link under the calendar: {date} = today's date
 #, machine
@@ -7995,6 +8017,10 @@
 #. {name} = a file name (keep the braces as they are)
 #, machine
 	Try again later, or download {name} yourself and choose it in {helpers} → {other}.	Thử lại sau, hoặc tự tải xuống {name} và chọn trong {helpers} → {other}.
+#. text in phone.rs
+#. under "No downloads match ..." on the phone
+#, machine
+	Try another word, or clear the search.	Thử từ khác hoặc xóa tìm kiếm.
 #. text in extracting archives (a download's log, the Archive password window)
 #. the trailing ... means it is still going on: keep it
 #, machine
@@ -8743,6 +8769,11 @@
 #. the first start's helpers: download every missing helper (yt-dlp, ffmpeg, Node.js) at once (the recommended answer)
 #, machine
 	Yes, download them (recommended)	Có, tải xuống (được khuyến nghị)
+#. text in phone.rs
+#. the phone's download row: when it finished, yesterday; {time} = 10:42 or 10:42 AM
+#. {time} = a time of day (keep the braces as they are)
+#, machine
+	Yesterday {time}	Hôm qua {time}
 #. text in the Help menu's windows (About, updates, shortcuts, Tell a friend); text in phonesystem.rs
 #. {version} = a version number (keep the braces as they are)
 #, machine

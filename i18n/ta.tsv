@@ -175,6 +175,11 @@
 #. {n} = a number (keep the braces as they are)
 #, machine
 @plural	{n} finished|{n} finished	{n} பதிவிறக்கங்கள் நிறைவடைந்தன|{n} பதிவிறக்கங்கள் நிறைவடைந்தன
+#. count in phone.rs
+#. the phone's search field: how many downloads match what is typed
+#. {n} = a number (keep the braces as they are)
+#, machine
+@plural	{n} found|{n} found	{n} பதிவிறக்கம் கிடைத்தது|{n} பதிவிறக்கங்கள் கிடைத்தன
 #. count in phoneoptions.rs
 #. the phone's Site rules: how many request headers a rule adds
 #. {n} = a number (keep the braces as they are)
@@ -623,7 +628,7 @@
 #. the trailing ... means it is still going on: keep it
 #, machine
 	Add browser...	உலாவி சேர்...
-#. text in categories.rs; text in a dialog box
+#. text in categories.rs; text in a dialog box; text in phonesettings.rs
 #, machine
 	Add category	வகை சேர்
 #. text in phonesystem.rs
@@ -1328,7 +1333,7 @@
 #. the headline of the window that offers the browser extension
 #, machine
 	Catch downloads from your browser	உங்கள் உலாவியிலிருந்து பதிவிறக்கங்களைப் பிடிக்கவும்
-#. text in the main window (menus, toolbar, Categories pane)
+#. text in the main window (menus, toolbar, Categories pane); text in phonesettings.rs
 #. title of the side pane that lists the categories
 #, machine
 	Categories	வகைகள்
@@ -1537,6 +1542,10 @@
 #. the phone's browser's settings: a button, forget the history only
 #, machine
 	Clear history	வரலாற்றை அழிக்கவும்
+#. text in phone.rs
+#. the phone's empty search result: empties the search field
+#, machine
+	Clear search	தேடலை அழி
 #. text in phonebrowser.rs
 #. the phone's browser's settings: a snackbar once cleared
 #, machine
@@ -2742,7 +2751,7 @@
 #. the trailing ... means it opens a window: keep it
 #, machine
 	Files...	கோப்புகள்...
-#. button in the Find window; text in phone.rs; text in phonesettings.rs
+#. button in the Find window; text in phonesettings.rs
 #. verb: button that starts the search
 #, machine
 	Find	கண்டுபிடி
@@ -4648,6 +4657,10 @@
 #. title in the empty download list, when the column filters hide every download
 #, machine
 	No downloads match the filters	எந்தப் பதிவிறக்கமும் வடிப்பான்களுடன் பொருந்தவில்லை
+#. text in phone.rs
+#. the phone's list while searching finds nothing; {query} = what was typed
+#, machine
+	No downloads match “{query}”	“{query}” உடன் எந்தப் பதிவிறக்கங்களும் பொருந்தவில்லை
 #. message or event log entry in the main window; text in phone.rs
 #. title in the empty download list when there are no downloads at all
 #, machine
@@ -5487,6 +5500,9 @@
 #. Options → Remote → aria2 RPC: what it does; AriaNg and aria2 are programs' names
 #, machine
 	Programs made for aria2 (AriaNg, browser add-ons that send downloads to aria2, scripts) can send their downloads to MDM. Give them the address and the secret below.	aria2 க்காக உருவாக்கப்பட்ட நிரல்கள் (AriaNg, aria2 க்கு பதிவிறக்கங்களை அனுப்பும் உலாவி துணை நிரல்கள், ஸ்கிரிப்டுகள்) அவற்றின் பதிவிறக்கங்களை MDM க்கு அனுப்பலாம். கீழே உள்ள முகவரியையும் ரகசியத்தையும் அவற்றுக்குக் கொடுக்கவும்.
+#. text in phoneoptions.rs
+#, machine
+	Properties	பண்புகள்
 #. what a keyboard shortcut does in the Help menu's windows (About, updates, shortcuts, Tell a friend)
 #, machine
 	Properties of the selected download	தேர்ந்தெடுத்த பதிவிறக்கத்தின் பண்புகள்
@@ -5971,6 +5987,7 @@
 #, machine
 	Script address	ஸ்கிரிப்ட் முகவரி
 #. text in phone.rs
+#. the hint in the phone's search field
 #, machine
 	Search downloads	பதிவிறக்கங்களைத் தேடவும்
 #. text in phone.rs; text in phonebrowser.rs
@@ -7885,6 +7902,11 @@
 #. text in the Batch download window; text in batchphone.rs
 #, machine
 	To:	க்கு:
+#. text in phone.rs
+#. the phone's download row: when it finished, today; {time} = 10:42 or 10:42 AM
+#. {time} = a time of day (keep the braces as they are)
+#, machine
+	Today {time}	இன்று {time}
 #. text in the Scheduler window
 #. link under the calendar: {date} = today's date
 #, machine
@@ -7982,6 +8004,10 @@
 #. {name} = a file name (keep the braces as they are)
 #, machine
 	Try again later, or download {name} yourself and choose it in {helpers} → {other}.	பின்னர் மீண்டும் முயற்சிக்கவும், அல்லது {name} ஐ நீங்களே பதிவிறக்கி, {helpers} → {other} இல் அதைத் தேர்ந்தெடுக்கவும்.
+#. text in phone.rs
+#. under "No downloads match ..." on the phone
+#, machine
+	Try another word, or clear the search.	மற்றொரு சொல்லை முயற்சிக்கவும் அல்லது தேடலை அழிக்கவும்.
 #. text in extracting archives (a download's log, the Archive password window)
 #. the trailing ... means it is still going on: keep it
 #, machine
@@ -8730,6 +8756,11 @@
 #. the first start's helpers: download every missing helper (yt-dlp, ffmpeg, Node.js) at once (the recommended answer)
 #, machine
 	Yes, download them (recommended)	ஆம், அவற்றைப் பதிவிறக்கவும் (பரிந்துரைக்கப்படுகிறது)
+#. text in phone.rs
+#. the phone's download row: when it finished, yesterday; {time} = 10:42 or 10:42 AM
+#. {time} = a time of day (keep the braces as they are)
+#, machine
+	Yesterday {time}	நேற்று {time}
 #. text in the Help menu's windows (About, updates, shortcuts, Tell a friend); text in phonesystem.rs
 #. {version} = a version number (keep the braces as they are)
 #, machine
