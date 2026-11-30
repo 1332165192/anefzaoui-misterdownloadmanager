@@ -209,7 +209,10 @@ pub(crate) fn plain_error(text: &str) -> String {
     }
     if cannot_resume(text) {
         // i18n: why a download failed (phone): the server can't resume it; Retry downloads it again from the start
-        return crate::i18n::t("This server can't resume a download. Tap Retry to download it again from the start.").to_owned();
+        return crate::i18n::t(
+            "This server can't resume a download. Tap Retry to download it again from the start.",
+        )
+        .to_owned();
     }
     if has(&["404 not found", "410 gone"]) {
         // i18n: why a download failed (phone): the server says the file doesn't exist (404)

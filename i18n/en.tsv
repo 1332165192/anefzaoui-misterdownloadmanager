@@ -485,7 +485,7 @@
 #. text in the Options window
 #. the trailing ... means it is still going on: keep it
 	Add browser...	Add browser...
-#. text in categories.rs; text in a dialog box
+#. text in categories.rs; text in a dialog box; text in phonesettings.rs
 	Add category	Add category
 #. text in phonesystem.rs
 #. the phone's Help page: the answer to "How do I download at night?"
@@ -1018,7 +1018,7 @@
 #. text in extension.rs
 #. the headline of the window that offers the browser extension
 	Catch downloads from your browser	Catch downloads from your browser
-#. text in the main window (menus, toolbar, Categories pane)
+#. text in the main window (menus, toolbar, Categories pane); text in phonesettings.rs
 #. title of the side pane that lists the categories
 	Categories	Categories
 #. page title in the Options window
@@ -4122,6 +4122,8 @@
 #. text in the Options window
 #. Options → Remote → aria2 RPC: what it does; AriaNg and aria2 are programs' names
 	Programs made for aria2 (AriaNg, browser add-ons that send downloads to aria2, scripts) can send their downloads to MDM. Give them the address and the secret below.	Programs made for aria2 (AriaNg, browser add-ons that send downloads to aria2, scripts) can send their downloads to MDM. Give them the address and the secret below.
+#. text in phoneoptions.rs
+	Properties	Properties
 #. what a keyboard shortcut does in the Help menu's windows (About, updates, shortcuts, Tell a friend)
 	Properties of the selected download	Properties of the selected download
 #. text in a download's progress window
