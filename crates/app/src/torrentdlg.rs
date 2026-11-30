@@ -1808,7 +1808,6 @@ impl TorrentSettings {
                 if kit::row(ui, rid("public-list".into()), &r).clicked() {
                     tap = Tap::Edit(PhoneEdit::PublicList);
                 }
-                kit::section_header(ui, crate::i18n::t("Own trackers"));
                 kit::info_row(
                     ui,
                     crate::i18n::t("Own trackers"),
