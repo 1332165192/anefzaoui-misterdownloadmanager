@@ -522,7 +522,8 @@
 #. text in phonebrowser.rs
 #. the phone's browser's menu: hand the page's address to MDM's Add link
 	Add to MDM	Add to MDM
-#. message or event log entry in the main window; text in the Link grabber window; text in grabberphone.rs
+#. message or event log entry in the main window; text in a dialog box; text in the Link grabber window; text in grabberphone.rs
+#. the phone's Download later sheet: add the downloads to the queue chosen
 #. Link grabber button: add the ticked links to the download queue without starting them (IDM's OK)
 	Add to queue	Add to queue
 #. text in a dialog box
@@ -1374,6 +1375,9 @@
 #. in a download's log: {name} is the archive's file name, {why} the reason it wasn't tested (as after "Couldn't extract {name}: ")
 #. {name} = a file name (keep the braces as they are)
 	Couldn't test {name}: {why}	Couldn't test {name}: {why}
+#. text in phonesystem.rs
+#. the phone's crash report page's title
+	Crash report	Crash report
 #. checkbox in the Add torrent window; text in torrentphone.rs
 #. Add torrent: keep a multi-file torrent inside its own outer folder; untick to use Save to directly
 	Create a folder for this torrent	Create a folder for this torrent
@@ -3124,7 +3128,7 @@
 #. text in the Options window
 #. window title: the Options window
 	Mister Download Manager Configuration	Mister Download Manager Configuration
-#. text in crashui.rs; text in phonesystem.rs
+#. text in crashui.rs
 	Mister Download Manager crash report	Mister Download Manager crash report
 #. text in crashui.rs; text in the Help menu's windows (About, updates, shortcuts, Tell a friend)
 #. crash report window heading: an internal error, MDM still running
@@ -4878,7 +4882,7 @@
 	Start now	Start now
 #. text in a download's progress window
 	Start positions and download progress by connections	Start positions and download progress by connections
-#. checkbox in a dialog box
+#. checkbox in a dialog box; text in a dialog box
 	Start the queue now	Start the queue now
 #. text in phonesystem.rs
 #. the phone's queue page: the time the queue starts
