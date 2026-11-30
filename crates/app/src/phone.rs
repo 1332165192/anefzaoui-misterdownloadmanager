@@ -1087,7 +1087,32 @@ impl App {
                     self.selection.apply(crate::selection::Pick::Clear, &ids);
                 }
                 let filtered = self.list.filters.iter().any(Option::is_some);
-                if ids.is_empty() && !filtered && self.items.is_empty() {
+                ctx.data_mut(|d| d.insert_temp(search_id().with("found"), ids.len()));
+                let searched = match self.list.filters.first() {
+                    Some(Some(list::Filter::Text(t))) if !t.trim().is_empty() => Some(t.clone()),
+                    _ => None,
+                };
+                if ids.is_empty()
+                    && let Some(query) = searched
+                {
+                    let title = crate::i18n::fmt(
+                        // i18n: the phone's list while searching finds nothing; {query} = what was typed
+                        crate::i18n::t("No downloads match “{query}”"),
+                        &[("query", &crate::i18n::isolate(query.trim()))],
+                    );
+                    if crate::phonekit::empty_state(
+                        ui,
+                        inner,
+                        Ico::Search,
+                        &title,
+                        // i18n: under "No downloads match ..." on the phone
+                        crate::i18n::t("Try another word, or clear the search."),
+                        // i18n: the phone's empty search result: empties the search field
+                        Some(crate::i18n::t("Clear search")),
+                    ) {
+                        set_name_filter(&mut self.list, "");
+                    }
+                } else if ids.is_empty() && !filtered && self.items.is_empty() {
                     // The first start's empty list: what goes here, and the one next step.
                     if crate::phonekit::empty_state(
                         ui,
@@ -1181,24 +1206,58 @@ impl App {
                 Some(Some(list::Filter::Text(t))) => t.clone(),
                 _ => String::new(),
             };
+            // How many the search found (the list counts them as it draws, N3), at the field's end.
+            let found = (!query.trim().is_empty())
+                .then(|| ctx.data(|d| d.get_temp::<usize>(search_id().with("found"))))
+                .flatten()
+                .map(|n| {
+                    crate::i18n::tn(
+                        n as u64,
+                        // i18n: the phone's search field: how many downloads match what is typed
+                        "{n} found",
+                        "{n} found",
+                    )
+                });
+            let found_g = found.as_deref().map(|f| {
+                crate::phonekit::label_galley(
+                    ui,
+                    f,
+                    crate::phonekit::Type::BodyMedium.font(),
+                    colors().phone_muted,
+                    160.0,
+                )
+            });
+            let found_w = found_g.as_ref().map_or(0.0, |g| g.size().x + 8.0);
             let field = winui::rect(egui::Rect::from_min_max(
                 pos2(tx, top.min.y + 12.0),
                 pos2(top.max.x - PAD, top.max.y - 12.0),
             ));
+            let text_field =
+                egui::Rect::from_min_max(field.min, pos2(field.max.x - found_w, field.max.y));
             let edit = ui.put(
-                field,
+                text_field,
                 egui::TextEdit::singleline(&mut query)
                     .font(crate::phonekit::Type::BodyLarge.font())
                     .text_color(colors().phone_text)
                     .frame(egui::Frame::NONE)
-                    .hint_text(crate::i18n::t("Find"))
+                    // i18n: the hint in the phone's search field
+                    .hint_text(crate::i18n::t("Search downloads"))
                     .id(egui::Id::unique("phone-search-box")),
             );
+            if let Some(g) = found_g {
+                let gs = g.size();
+                let at = pos2(field.max.x - gs.x, field.center().y - gs.y / 2.0);
+                ui.painter().galley(at, g, colors().phone_muted);
+            }
             if ctx
                 .data_mut(|d| d.remove_temp::<bool>(search_id().with("focus")))
                 .is_some()
             {
                 edit.request_focus();
+            }
+            // Given the keys by Search, not a tap: the keyboard is told what the box holds.
+            if edit.has_focus() {
+                crate::phonekit::report_text(edit.id, &query);
             }
             ui.painter().hline(
                 field.x_range(),
@@ -2273,6 +2332,59 @@ enum RowState {
 }
 
 /// One row of the phone's list, worked out from its download and its desktop row.
+/// A finished download's time on its row (N4), as a phone says it: "Today 10:42",
+/// "Yesterday 18:05", "30 November" (day and month in the order Options → Regional or the
+/// system gives), with the year when it isn't this one. The clock is the regional one too.
+pub(crate) fn row_when(stored: &str) -> String {
+    let Some(t) = crate::model::stamp_time(stored) else {
+        return String::new();
+    };
+    when_on(
+        t,
+        crate::clock::now().date_naive(),
+        crate::regional::current(),
+    )
+}
+
+/// [`row_when`] for time `t`, on day `today`, in formats `f`.
+fn when_on(
+    t: chrono::NaiveDateTime,
+    today: chrono::NaiveDate,
+    f: crate::regional::Formats,
+) -> String {
+    use chrono::{Datelike, Timelike};
+    let day = t.date();
+    let time = crate::i18n::ltr(&crate::regional::clock_time_in(
+        f.clock24,
+        t.hour(),
+        t.minute(),
+    ));
+    if day == today {
+        return crate::i18n::fmt(
+            // i18n: the phone's download row: when it finished, today; {time} = 10:42 or 10:42 AM
+            crate::i18n::t("Today {time}"),
+            &[("time", &time)],
+        );
+    }
+    if today.pred_opt() == Some(day) {
+        return crate::i18n::fmt(
+            // i18n: the phone's download row: when it finished, yesterday; {time} = 10:42 or 10:42 AM
+            crate::i18n::t("Yesterday {time}"),
+            &[("time", &time)],
+        );
+    }
+    let month = crate::i18n::t(crate::scheduler::MONTHS[day.month0() as usize]);
+    let date = match f.order {
+        crate::regional::DateOrder::Dmy => format!("{} {month}", day.day()),
+        _ => format!("{month} {}", day.day()),
+    };
+    if day.year() == today.year() {
+        date
+    } else {
+        format!("{date} {}", day.year())
+    }
+}
+
 struct PhoneRow {
     name: String,
     /// Its type on its tile: the extension, "TOR" for a torrent.
@@ -2424,7 +2536,11 @@ impl PhoneRow {
                 if let Some(s) = &size {
                     parts.push(crate::i18n::isolate(s));
                 }
-                if !row.cells[6].is_empty() {
+                // When, as a phone says it (N4): Today 10:42, Yesterday, 30 November.
+                let when = it.last_try.as_deref().or(it.added.as_deref()).map(row_when);
+                if let Some(when) = when.filter(|w| !w.is_empty()) {
+                    parts.push(when);
+                } else if !row.cells[6].is_empty() {
                     parts.push(row.cells[6].clone());
                 }
             }
@@ -3150,4 +3266,45 @@ pub(crate) fn phone_rate(speed: f64) -> String {
     };
     let unit = unit.replace("/sec", "/s");
     format!("{shown} {unit}")
+}
+
+#[cfg(test)]
+mod when_tests {
+    use crate::regional::{DateOrder, Formats};
+
+    /// What `super::when_on` says, without its direction marks.
+    fn when_on(t: chrono::NaiveDateTime, d: chrono::NaiveDate, f: Formats) -> String {
+        super::when_on(t, d, f)
+            .chars()
+            .filter(|c| !matches!(c, '\u{200e}' | '\u{200f}' | '\u{2066}'..='\u{2069}'))
+            .collect()
+    }
+
+    fn at(s: &str) -> chrono::NaiveDateTime {
+        chrono::NaiveDateTime::parse_from_str(s, "%Y-%m-%d %H:%M").unwrap()
+    }
+
+    /// N4: a finished row says Today, Yesterday or the day and month (the year when it isn't
+    /// this one), in the regional order and clock.
+    #[test]
+    fn a_rows_time_as_a_phone_says_it() {
+        let today = chrono::NaiveDate::from_ymd_opt(2026, 11, 30).unwrap();
+        let f = Formats {
+            custom: true,
+            order: DateOrder::Dmy,
+            clock24: true,
+            week_start: 1,
+        };
+        assert_eq!(when_on(at("2026-11-30 10:42"), today, f), "Today 10:42");
+        assert_eq!(when_on(at("2026-11-29 18:05"), today, f), "Yesterday 18:05");
+        assert_eq!(when_on(at("2026-03-02 09:00"), today, f), "2 March");
+        assert_eq!(when_on(at("2025-03-02 09:00"), today, f), "2 March 2025");
+        let us = Formats {
+            order: DateOrder::Mdy,
+            clock24: false,
+            ..f
+        };
+        assert_eq!(when_on(at("2026-03-02 09:00"), today, us), "March 2");
+        assert!(when_on(at("2026-11-30 21:41"), today, us).starts_with("Today 9:41"));
+    }
 }
