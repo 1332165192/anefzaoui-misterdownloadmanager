@@ -752,18 +752,13 @@ impl App {
         ui.painter().rect_filled(full, 0.0, colors().phone_window);
         // Landscape (a phone on its side, a tablet): the four pages on a rail along the left,
         // the page beside it at the screen's whole height (a bottom bar took a quarter of it).
-        // Right to left, the rail is on the right: the page's English rect beside it mirrors
-        // across the whole width to the room left of it.
-        let rail = full.width() > full.height() && full.width() >= 560.0;
+        // Right to left keeps the bottom bar: the pages' English layout mirrors the whole width,
+        // and their clip rects don't (a rail on the right cut the page's start, 2026-11-30).
+        let rail = full.width() > full.height() && full.width() >= 560.0 && !winui::rtl();
         let (nav, page) = if rail {
             let w = crate::phonekit::dp::NAV;
-            let nav = if winui::rtl() {
-                egui::Rect::from_min_max(pos2(full.max.x - w, full.min.y), full.max)
-            } else {
-                egui::Rect::from_min_max(full.min, pos2(full.min.x + w, full.max.y))
-            };
             (
-                nav,
+                egui::Rect::from_min_max(full.min, pos2(full.min.x + w, full.max.y)),
                 egui::Rect::from_min_max(pos2(full.min.x + w, full.min.y), full.max),
             )
         } else {
