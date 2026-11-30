@@ -301,17 +301,17 @@ impl App {
                         None,
                     ),
                     Edit::UploadKb => number(
-                        no_colon(tr("Limit uploading for all torrents to")),
+                        tr("Upload limit"),
                         s.torrent_upload_kb.max(1).to_string(),
                         Some(tr("KBytes/sec")),
                     ),
                     Edit::Ratio => number(
-                        no_colon(tr("Stop sharing at a share ratio of")),
+                        tr("Share ratio"),
                         format!("{:.2}", f64::from(s.torrent_stop_ratio.max(1)) / 100.0),
                         None,
                     ),
                     Edit::Minutes => number(
-                        no_colon(tr("Stop sharing after sharing for")),
+                        tr("Sharing time"),
                         s.torrent_stop_minutes.max(1).to_string(),
                         Some(tr("minutes")),
                     ),
@@ -720,19 +720,24 @@ impl App {
                     s.torrent_proxy = !s.torrent_proxy
                 });
                 kit::section_header(ui, tr("Speed limiter"));
-                switch(
-                    ui,
-                    &mut tap,
-                    no_colon(tr("Limit uploading for all torrents to")),
-                    s.torrent_upload_on,
-                    |s| s.torrent_upload_on = !s.torrent_upload_on,
-                );
                 let kb = format!(
                     "{} {}",
                     crate::i18n::integer(s.torrent_upload_kb.max(1)),
                     tr("KBytes/sec")
                 );
-                let r = Row::new(no_colon(tr("Limit uploading for all torrents to")))
+                // One setting, as the sharing limits: its switch (the limit under it), then the
+                // limit by its noun.
+                switch_with(
+                    ui,
+                    &mut tap,
+                    // i18n: the phone's Settings → Torrents: a switch; the upload limit is under it
+                    tr("Limit uploading"),
+                    &kb,
+                    s.torrent_upload_on,
+                    |s| s.torrent_upload_on = !s.torrent_upload_on,
+                );
+                // i18n: the phone's Settings → Torrents: the speed all torrents upload at, at most
+                let r = Row::new(tr("Upload limit"))
                     .trailing(Trailing::Value(&kb))
                     .enabled(s.torrent_upload_on);
                 if kit::row(ui, id("upload"), &r).clicked() {
