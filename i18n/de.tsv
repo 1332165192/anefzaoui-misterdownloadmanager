@@ -922,7 +922,7 @@
 #, machine
 	Asking...	Frage ab...
 #. text in the Download video window
-#. the phone's Download video page: the tab of the choices that are the sound alone
+#. the phone's Download video page: the choices that are the sound alone
 #, machine
 	Audio only	Nur Audio
 #. text in the Download video window
@@ -1559,6 +1559,10 @@
 #. link (opens a web page) in the Help menu's windows (About, updates, shortcuts, Tell a friend)
 #, machine
 	Contributors	Mitwirkende
+#. text in the Help menu's windows (About, updates, shortcuts, Tell a friend)
+#. About on Android: the link to the website's list of the people who contributed to MDM, in "{author} and {contributors}"
+#, machine
+	contributors	Mitwirkende
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -1883,7 +1887,7 @@
 #. item in the Categories tree in phonetorrent.rs
 #, machine
 	down	Heruntergeladen
-#. button in the Help menu's windows (About, updates, shortcuts, Tell a friend); text in phonebrowser.rs; button in softgl.rs
+#. button in the Help menu's windows (About, updates, shortcuts, Tell a friend); text in phonebrowser.rs; button in softgl.rs; text in the Download video window
 #. the phone's browser: the download sheet: a button, download with MDM
 #, machine
 	Download	Herunterladen
@@ -6283,10 +6287,6 @@
 #. text in a download's Properties window
 #, machine
 	The address must be an http(s) or ftp(s) address	Die Adresse muss eine HTTP(S)- oder FTP(S)-Adresse sein
-#. text in the Help menu's windows (About, updates, shortcuts, Tell a friend)
-#. {author}: the name of the person who made the Android app (shown as a link)
-#, machine
-	The Android app: {author}	Die Android-App: {author}
 #. text in extracting archives (a download's log, the Archive password window)
 #, machine
 	The archive could not be moved to the Recycle Bin: it was kept	Das Archiv konnte nicht in den Papierkorb verschoben werden: Es wurde behalten
@@ -8031,6 +8031,10 @@
 #. {algorithm} = a checksum algorithm such as "SHA-256" (keep the braces as they are)
 #, machine
 	{algorithm}: checked when the download finishes	{algorithm}: wird nach Abschluss des Downloads geprüft
+#. text in the Help menu's windows (About, updates, shortcuts, Tell a friend)
+#. About on Android: who makes MDM; {author} is the maintainer's name and {contributors} the word "contributors", both shown as links (keep both placeholders)
+#, machine
+	{author} and {contributors}	{author} und {contributors}
 #. text in the Download video window
 #. the Download video window: Chrome 127 and later (and Edge, Brave) on Windows encrypt their cookies so only they can read them; {browser} = its name
 #, machine

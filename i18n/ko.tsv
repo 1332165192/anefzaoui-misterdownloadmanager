@@ -914,7 +914,7 @@
 #, machine
 	Asking...	요청 중...
 #. text in the Download video window
-#. the phone's Download video page: the tab of the choices that are the sound alone
+#. the phone's Download video page: the choices that are the sound alone
 #, machine
 	Audio only	오디오만
 #. text in the Download video window
@@ -1553,6 +1553,10 @@
 #. link (opens a web page) in the Help menu's windows (About, updates, shortcuts, Tell a friend)
 #, machine
 	Contributors	기여자
+#. text in the Help menu's windows (About, updates, shortcuts, Tell a friend)
+#. About on Android: the link to the website's list of the people who contributed to MDM, in "{author} and {contributors}"
+#, machine
+	contributors	참여자
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -1877,7 +1881,7 @@
 #. item in the Categories tree in phonetorrent.rs
 #, machine
 	down	다운로드 중
-#. button in the Help menu's windows (About, updates, shortcuts, Tell a friend); text in phonebrowser.rs; button in softgl.rs
+#. button in the Help menu's windows (About, updates, shortcuts, Tell a friend); text in phonebrowser.rs; button in softgl.rs; text in the Download video window
 #. the phone's browser: the download sheet: a button, download with MDM
 #, machine
 	Download	다운로드
@@ -6275,10 +6279,6 @@
 #. text in a download's Properties window
 #, machine
 	The address must be an http(s) or ftp(s) address	주소는 http(s) 또는 ftp(s) 주소여야 합니다.
-#. text in the Help menu's windows (About, updates, shortcuts, Tell a friend)
-#. {author}: the name of the person who made the Android app (shown as a link)
-#, machine
-	The Android app: {author}	Android 앱: {author}
 #. text in extracting archives (a download's log, the Archive password window)
 #, machine
 	The archive could not be moved to the Recycle Bin: it was kept	압축 파일을 휴지통으로 이동할 수 없습니다. 압축 파일이 보관되었습니다.
@@ -8025,6 +8025,10 @@
 #. {algorithm} = a checksum algorithm such as "SHA-256" (keep the braces as they are)
 #, machine
 	{algorithm}: checked when the download finishes	{algorithm}: 다운로드가 완료되면 확인
+#. text in the Help menu's windows (About, updates, shortcuts, Tell a friend)
+#. About on Android: who makes MDM; {author} is the maintainer's name and {contributors} the word "contributors", both shown as links (keep both placeholders)
+#, machine
+	{author} and {contributors}	{author} 및 {contributors}
 #. text in the Download video window
 #. the Download video window: Chrome 127 and later (and Edge, Brave) on Windows encrypt their cookies so only they can read them; {browser} = its name
 #, machine

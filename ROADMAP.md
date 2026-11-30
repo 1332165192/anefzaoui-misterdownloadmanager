@@ -2531,8 +2531,12 @@ These ship in a later version, when they're ready.
   to edge behind the system bars; text that follows Android's font size; a launch screen in the
   app's own colours until its first frame; then Settings as pages of rows with a searchable
   language list, choices as dialogs and menus as sheets, the colours following the theme; then
-  the Downloads list with honest stages, failed rows with Retry, and a torrent's tabs); then its
-  releases. With
+  the Downloads list with honest stages, failed rows with Retry, and a torrent's tabs); then
+  every window left on the phone rebuilt from those parts, none of the desktop's drawn there
+  (in progress: Download video's qualities as a sheet over its options, 1080p by default, with
+  the video's picture; flags in the language list; Connection's exceptions, download limits and
+  DNS, Proxy / Socks, Sites Logins, Archives and the dates and times as Settings pages; About's
+  credit); then its releases. With
   it, Send to device from and to the phone
   ([#2141](https://github.com/anefzaoui/misterdownloadmanager/issues/2141))
 

@@ -3,13 +3,15 @@
 //! a switch row for each on/off setting, a row that opens a dialog for a number or a choice, a
 //! row that opens Android's folder picker; the language as a full-screen searchable list. Every
 //! change applies at once through the app's own paths (`apply_options`, the torrent settings'
-//! and the commands'), as the desktop's Options window applies its OK. What only the desktop's
-//! Options window sets (proxy details, site logins, accounts, file types, the date format,
-//! archives) stays reachable from About → All options.
+//! and the commands'), as the desktop's Options window applies its OK. The pages the desktop has
+//! in its Options window only (Proxy / Socks, Sites Logins, the exceptions, the download limits,
+//! the DNS, Archives, the dates and times) are phoneoptions.rs's: the desktop's Options window
+//! never opens on a phone.
 
 use super::*;
 use crate::app::phone::Ico;
-use crate::phonekit::{self as kit, Bar, Dialog, DialogOut, Nav, Row, Trailing};
+use crate::app::phoneoptions::{FormKind, MoreEdit, MoreTap};
+use crate::phonekit::{self as kit, Bar, Dialog, DialogOut, Form, Nav, Row, Trailing};
 
 /// A category of the phone's Settings.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -23,19 +25,42 @@ pub(crate) enum Section {
     Notifications,
     Appearance,
     About,
+    /// Archives and Link grabber.
+    Archives,
+    /// Connection's pages: Proxy / Socks, Sites Logins.
+    Proxy,
+    Logins,
 }
 
 impl Section {
-    const ALL: [Section; 9] = [
+    /// The categories Settings lists.
+    const ALL: [Section; 10] = [
         Section::General,
         Section::Downloads,
         Section::Connection,
         Section::Torrents,
         Section::Videos,
+        Section::Archives,
         Section::Browser,
         Section::Notifications,
         Section::Appearance,
         Section::About,
+    ];
+
+    /// Every page, those a category opens too (for `/show phone-settings:<name>`).
+    const PAGES: [Section; 12] = [
+        Section::General,
+        Section::Downloads,
+        Section::Connection,
+        Section::Torrents,
+        Section::Videos,
+        Section::Archives,
+        Section::Browser,
+        Section::Notifications,
+        Section::Appearance,
+        Section::About,
+        Section::Proxy,
+        Section::Logins,
     ];
 
     fn title(self) -> &'static str {
@@ -52,6 +77,9 @@ impl Section {
             Section::Appearance => t("Look"),
             // i18n: the phone's Settings: the page of the app's version, its policy and its links
             Section::About => t("About"),
+            Section::Archives => t("Archives"),
+            Section::Proxy => t("Proxy / Socks"),
+            Section::Logins => t("Sites Logins"),
         }
     }
 
@@ -66,12 +94,15 @@ impl Section {
             Section::Notifications => Ico::Bell,
             Section::Appearance => Ico::Palette,
             Section::About => Ico::Info,
+            Section::Archives => Ico::File,
+            Section::Proxy => Ico::Link,
+            Section::Logins => Ico::Shield,
         }
     }
 
     /// Its name for `/show phone-settings:<name>` (screenshots, tests).
     pub(crate) fn named(name: &str) -> Option<Section> {
-        Section::ALL
+        Section::PAGES
             .into_iter()
             .find(|s| format!("{s:?}").eq_ignore_ascii_case(name))
     }
@@ -89,10 +120,14 @@ enum Edit {
     Minutes,
 }
 
-/// A settings page (one [`Section`]), with the dialog open over it.
+/// A settings page (one [`Section`]), with the dialog or form open over it.
 pub(crate) struct SettingsPage {
     pub(crate) section: Section,
     dialog: Option<(Edit, Dialog)>,
+    /// A dialog of the pages phoneoptions.rs fills.
+    pub(crate) more_dialog: Option<Box<(MoreEdit, Dialog)>>,
+    /// A form that makes or changes something (a login, an exception).
+    pub(crate) form: Option<Box<(FormKind, Form)>>,
 }
 
 impl SettingsPage {
@@ -100,12 +135,16 @@ impl SettingsPage {
         SettingsPage {
             section,
             dialog: None,
+            more_dialog: None,
+            form: None,
         }
     }
 
-    /// Back: its dialog closes first.
+    /// Back: its dialog or form closes first.
     pub(crate) fn back(&mut self) -> bool {
         self.dialog.take().is_some()
+            || self.more_dialog.take().is_some()
+            || self.form.take().is_some()
     }
 }
 
@@ -124,7 +163,7 @@ enum Tap {
     Section(Section),
     Language,
     Folder(Category),
-    Options(usize),
+    More(MoreTap),
     Theme(u8),
     Notifications,
 }
@@ -261,6 +300,7 @@ impl App {
         let back = kit::app_bar(ui, bar, egui::Id::unique("phone-settings-page-bar"), &spec).nav;
         self.settings_tap(tap, p, ui.ctx());
         self.settings_dialog(p, ui.ctx());
+        self.more_dialogs(p, ui.ctx());
         back
     }
 
@@ -268,7 +308,11 @@ impl App {
     fn settings_tap(&mut self, tap: Tap, p: &mut SettingsPage, ctx: &egui::Context) {
         let tr = crate::i18n::t;
         match tap {
-            Tap::None | Tap::Section(_) => {}
+            Tap::None => {}
+            Tap::Section(sec) => {
+                self.phone_open(phone::PhonePage::Settings(SettingsPage::new(sec)))
+            }
+            Tap::More(m) => self.more_tap(m, p),
             Tap::Flip(f) => {
                 kit::haptic();
                 let mut new = self.settings.clone();
@@ -335,10 +379,6 @@ impl App {
                         .set_directory(from)
                         .pick_folder()
                 });
-            }
-            Tap::Options(page) => {
-                self.run(Cmd::Options, None, ctx);
-                self.options = self.options.take().map(|o| o.on_page(page));
             }
             Tap::Theme(k) => {
                 kit::haptic();
@@ -472,7 +512,7 @@ impl App {
 
     /// New settings from a phone page, applied as Options' OK applies them, and what changed in
     /// the torrents' and the speed limiter's applied too.
-    fn phone_apply(&mut self, new: Settings) {
+    pub(crate) fn phone_apply(&mut self, new: Settings) {
         let torrents_before = (
             self.settings.torrent_keep_sharing,
             self.settings.sharing_limits(),
@@ -559,6 +599,10 @@ impl App {
                 }
                 // Not on a phone: starting with the computer, the notification area, the
                 // browsers' capture, the global shortcut (Android has none of them).
+                let more = self.regional_rows(ui);
+                if !matches!(more, MoreTap::None) {
+                    tap = Tap::More(more);
+                }
             }
             Section::Downloads => {
                 kit::section_header(ui, tr("Save to"));
@@ -609,11 +653,11 @@ impl App {
                 if kit::row(ui, id("speed-kb"), &r).clicked() {
                     tap = Tap::Open(Edit::SpeedKb);
                 }
-                kit::section_header(ui, tr("Proxy / Socks"));
-                let r = Row::new(tr("Proxy / Socks")).trailing(Trailing::Chevron);
-                if kit::row(ui, id("proxy"), &r).clicked() {
-                    tap = Tap::Options(5);
+                let more = self.connection_more_rows(ui);
+                if !matches!(more, MoreTap::None) {
+                    tap = Tap::More(more);
                 }
+                kit::divider(ui, kit::dp::MARGIN);
                 let r = Row::new(tr("Scheduler"))
                     .icon(Ico::Clock)
                     .trailing(Trailing::Chevron);
@@ -823,12 +867,15 @@ impl App {
                 if kit::row(ui, id("report"), &r).clicked() {
                     tap = Tap::Cmd(Cmd::ReportProblem);
                 }
-                kit::divider(ui, kit::dp::MARGIN);
-                let r = Row::new(tr("All options"))
-                    .icon(Ico::Gear)
-                    .trailing(Trailing::Chevron);
-                if kit::row(ui, id("all-options"), &r).clicked() {
-                    tap = Tap::Options(0);
+            }
+            Section::Archives | Section::Proxy | Section::Logins => {
+                let more = match section {
+                    Section::Archives => self.archives_rows(ui),
+                    Section::Proxy => self.proxy_rows(ui),
+                    _ => self.logins_rows(ui),
+                };
+                if !matches!(more, MoreTap::None) {
+                    tap = Tap::More(more);
                 }
             }
         }
@@ -948,8 +995,10 @@ impl App {
                     let system = crate::i18n::info(crate::i18n::system_code())
                         .map(|i| crate::i18n::isolate(i.native))
                         .unwrap_or_default();
+                    // The phone's own language: the globe, not a flag.
                     let r = Row::new(crate::i18n::t("System default"))
                         .summary(&system)
+                        .icon(Ico::Globe)
                         .trailing(Trailing::Check(current.is_none()));
                     if kit::row(ui, egui::Id::unique("phone-lang-system"), &r).clicked() {
                         chosen = Some(None);
@@ -961,8 +1010,11 @@ impl App {
                     let on = current
                         .as_deref()
                         .is_some_and(|c| c.eq_ignore_ascii_case(i.code));
+                    // Its flag, the desktop's language window's own picture (langpick.rs).
+                    let flag = format!("bytes://flag-{}.svg", i.code);
                     let r = Row::new(&native)
                         .summary(i.english)
+                        .image(&flag, i.flag)
                         .trailing(Trailing::Check(on));
                     if kit::row(ui, egui::Id::unique(("phone-lang", i.code)), &r).clicked() {
                         chosen = Some(Some(i.code));

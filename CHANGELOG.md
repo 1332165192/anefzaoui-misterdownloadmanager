@@ -163,6 +163,21 @@ These changes come in version 0.6.0.
   and an empty list says what to do. A torrent opens on its own page with **General**,
   **Files**, **Peers** and **Trackers** tabs (its peers and trackers weren't shown on the phone,
   [#2206](https://github.com/anefzaoui/misterdownloadmanager/issues/2206)).
+- **Android: Download video's qualities as a sheet.** Once a video is looked up, its qualities
+  rise as a sheet over the page instead of taking its place: the video's picture and name, one
+  row per quality (its resolution, container, codec and size), **Audio only** under them, and
+  **Download** always at the bottom, the list scrolling under it. A phone starts on the best of
+  1080p or less in H.264 when the site has it (an upright reel counts its width), not a 4K AV1
+  file most phones can't play smoothly. While the page is read, the sheet shows the shape of its
+  list with "Getting the video...". **Back** closes the sheet and leaves the page's options as
+  they were. The desktop is unchanged.
+- **Android: more settings as phone pages.** The language list shows each language's flag (the
+  phone's own language a globe). **Connection** has the more-than-32-connections switch, each
+  server's own number of connections, the download limits and the DNS; **Proxy / Socks** and
+  **Sites Logins** are pages of their own, **Archives** covers extracting, testing, the archive
+  passwords and Link grabber, and **General** the dates and times, each change applied at once,
+  a new login or exception added from a sheet. **Options** opens these pages on a phone, not
+  the desktop's window. **About** says who makes MDM, its maintainer and its contributors, each a link.
 
 ### Fixed
 

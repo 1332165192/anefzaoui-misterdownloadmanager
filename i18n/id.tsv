@@ -779,7 +779,7 @@
 #. the trailing ... means it is still going on: keep it
 	Asking...	Menanyakan...
 #. text in the Download video window
-#. the phone's Download video page: the tab of the choices that are the sound alone
+#. the phone's Download video page: the choices that are the sound alone
 #, machine
 	Audio only	Audio saja
 #. text in the Download video window
@@ -1303,6 +1303,10 @@
 #. link (opens a web page) in the Help menu's windows (About, updates, shortcuts, Tell a friend)
 #, machine
 	Contributors	Kontributor
+#. text in the Help menu's windows (About, updates, shortcuts, Tell a friend)
+#. About on Android: the link to the website's list of the people who contributed to MDM, in "{author} and {contributors}"
+#, machine
+	contributors	kontributor
 #. text in countries.rs
 #. a country's name (where a download's server is)
 	Cook Islands	Kepulauan Cook
@@ -1559,7 +1563,7 @@
 #. item in the Categories tree in phonetorrent.rs
 #, machine
 	down	turun
-#. button in the Help menu's windows (About, updates, shortcuts, Tell a friend); text in phonebrowser.rs; button in softgl.rs
+#. button in the Help menu's windows (About, updates, shortcuts, Tell a friend); text in phonebrowser.rs; button in softgl.rs; text in the Download video window
 #. the phone's browser: the download sheet: a button, download with MDM
 	Download	Unduh
 #. message or event log entry in the main window
@@ -5144,10 +5148,6 @@
 	the .torrent file kept for it is gone	file .torrent yang disimpan untuknya telah hilang
 #. text in a download's Properties window
 	The address must be an http(s) or ftp(s) address	Alamat harus berupa alamat http(s) atau ftp(s)
-#. text in the Help menu's windows (About, updates, shortcuts, Tell a friend)
-#. {author}: the name of the person who made the Android app (shown as a link)
-#, machine
-	The Android app: {author}	Aplikasi Android: {author}
 #. text in extracting archives (a download's log, the Archive password window)
 	The archive could not be moved to the Recycle Bin: it was kept	Arsip tidak dapat dipindahkan ke Keranjang Sampah: arsip tetap disimpan
 #. text in extracting archives (a download's log, the Archive password window)
@@ -6140,6 +6140,10 @@
 #. text in the Help menu's windows (About, updates, shortcuts, Tell a friend)
 #. {error} = an error message (keep the braces as they are)
 	Updates could not be checked: {error}	Pembaruan tidak dapat diperiksa: {error}
+#. text in phonebrowser.rs
+#. the phone's browser's settings: the lists are downloading
+#, machine
+	Updating…	Memperbarui…
 #. text in a dialog box
 	URL	URL
 #. text in countries.rs
@@ -6581,6 +6585,10 @@
 #. text in the Checksum window
 #. {algorithm} = a checksum algorithm such as "SHA-256" (keep the braces as they are)
 	{algorithm}: checked when the download finishes	{algorithm}: diperiksa saat unduhan selesai
+#. text in the Help menu's windows (About, updates, shortcuts, Tell a friend)
+#. About on Android: who makes MDM; {author} is the maintainer's name and {contributors} the word "contributors", both shown as links (keep both placeholders)
+#, machine
+	{author} and {contributors}	{author} dan {contributors}
 #. text in the Download video window
 #. the Download video window: Chrome 127 and later (and Edge, Brave) on Windows encrypt their cookies so only they can read them; {browser} = its name
 	{browser} keeps its cookies locked to itself on Windows, so yt-dlp can't read them. Choose Firefox in Options → Sites Logins, or use the Download video button over the video in {browser}.	{browser} mengunci cookie-nya sendiri di Windows, sehingga yt-dlp tidak dapat membacanya. Pilih Firefox di Opsi → Login Situs, atau gunakan tombol Unduh video di atas video di {browser}.

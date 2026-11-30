@@ -792,7 +792,7 @@
 #. the trailing ... means it is still going on: keep it
 	Asking...	Richiesta in corso...
 #. text in the Download video window
-#. the phone's Download video page: the tab of the choices that are the sound alone
+#. the phone's Download video page: the choices that are the sound alone
 #, machine
 	Audio only	Solo audio
 #. text in the Download video window
@@ -1322,6 +1322,10 @@
 #. link (opens a web page) in the Help menu's windows (About, updates, shortcuts, Tell a friend)
 #, machine
 	Contributors	Collaboratori
+#. text in the Help menu's windows (About, updates, shortcuts, Tell a friend)
+#. About on Android: the link to the website's list of the people who contributed to MDM, in "{author} and {contributors}"
+#, machine
+	contributors	collaboratori
 #. text in countries.rs
 #. a country's name (where a download's server is)
 	Cook Islands	Isole Cook
@@ -1581,7 +1585,7 @@
 #. item in the Categories tree in phonetorrent.rs
 #, machine
 	down	scaricati
-#. button in the Help menu's windows (About, updates, shortcuts, Tell a friend); text in phonebrowser.rs; button in softgl.rs
+#. button in the Help menu's windows (About, updates, shortcuts, Tell a friend); text in phonebrowser.rs; button in softgl.rs; text in the Download video window
 #. the phone's browser: the download sheet: a button, download with MDM
 	Download	Scarica
 #. message or event log entry in the main window
@@ -5198,10 +5202,6 @@
 	the .torrent file kept for it is gone	il file .torrent conservato non esiste più
 #. text in a download's Properties window
 	The address must be an http(s) or ftp(s) address	L'indirizzo deve essere di tipo http(s) o ftp(s)
-#. text in the Help menu's windows (About, updates, shortcuts, Tell a friend)
-#. {author}: the name of the person who made the Android app (shown as a link)
-#, machine
-	The Android app: {author}	L'app Android: {author}
 #. text in extracting archives (a download's log, the Archive password window)
 	The archive could not be moved to the Recycle Bin: it was kept	Impossibile spostare l'archivio nel Cestino: è stato mantenuto
 #. text in extracting archives (a download's log, the Archive password window)
@@ -6668,6 +6668,10 @@
 #. text in the Checksum window
 #. {algorithm} = a checksum algorithm such as "SHA-256" (keep the braces as they are)
 	{algorithm}: checked when the download finishes	{algorithm}: verificato al termine del download
+#. text in the Help menu's windows (About, updates, shortcuts, Tell a friend)
+#. About on Android: who makes MDM; {author} is the maintainer's name and {contributors} the word "contributors", both shown as links (keep both placeholders)
+#, machine
+	{author} and {contributors}	{author} e {contributors}
 #. text in the Download video window
 #. the Download video window: Chrome 127 and later (and Edge, Brave) on Windows encrypt their cookies so only they can read them; {browser} = its name
 	{browser} keeps its cookies locked to itself on Windows, so yt-dlp can't read them. Choose Firefox in Options → Sites Logins, or use the Download video button over the video in {browser}.	Su Windows {browser} protegge i propri cookie in modo che solo lui possa leggerli, quindi yt-dlp non può usarli. Scegli Firefox in Opzioni → Accessi ai siti, oppure usa il pulsante Scarica video sopra il video in {browser}.

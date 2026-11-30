@@ -448,12 +448,16 @@ pub enum Trailing<'a> {
 }
 
 /// A full-width list row: its title (Body Large, wrapped), a summary under it (Body Medium, in
-/// the secondary colour), an icon at its start, a control or value at its end. The whole row is
-/// the touch target, at least 56 dp tall (72 with a summary) and taller as its text grows.
+/// the secondary colour), an icon or a small picture at its start, a control or value at its
+/// end. The whole row is the touch target, at least 56 dp tall (72 with a summary) and taller
+/// as its text grows.
 pub struct Row<'a> {
     pub title: &'a str,
     pub summary: Option<&'a str>,
     pub icon: Option<Ico>,
+    /// A picture in the icon's place (a language's flag): its image's address for egui's
+    /// loaders and its bytes, drawn 24 dp wide at its own proportions.
+    pub image: Option<(&'a str, &'static [u8])>,
     pub trailing: Trailing<'a>,
     pub enabled: bool,
     /// A dangerous action (Reset): the title in the error colour.
@@ -466,6 +470,7 @@ impl<'a> Row<'a> {
             title,
             summary: None,
             icon: None,
+            image: None,
             trailing: Trailing::None,
             enabled: true,
             danger: false,
@@ -477,6 +482,12 @@ impl<'a> Row<'a> {
     }
     pub fn icon(mut self, i: Ico) -> Self {
         self.icon = Some(i);
+        self
+    }
+    /// A picture at its start instead of an icon: `uri` names `bytes` for egui's image loaders
+    /// (an SVG's or a PNG's, `bytes://...`).
+    pub fn image(mut self, uri: &'a str, bytes: &'static [u8]) -> Self {
+        self.image = Some((uri, bytes));
         self
     }
     pub fn trailing(mut self, t: Trailing<'a>) -> Self {
@@ -498,7 +509,7 @@ impl<'a> Row<'a> {
 pub fn row(ui: &mut Ui, id: Id, r: &Row) -> Response {
     let t = tones();
     let width = ui.available_width();
-    let lead = if r.icon.is_some() {
+    let lead = if r.icon.is_some() || r.image.is_some() {
         dp::MARGIN + dp::ICON + dp::MARGIN
     } else {
         dp::MARGIN
@@ -568,7 +579,27 @@ pub fn row(ui: &mut Ui, id: Id, r: &Row) -> Response {
         pressed(ui, rect, &resp, 0.0, t.on_surface);
     }
     let cy = rect.center().y;
-    if let Some(i) = r.icon {
+    if let Some((uri, bytes)) = r.image {
+        // 24 dp wide, a flag's 4:3 (18 dp tall), its corners softened, and a hairline round it
+        // so a white flag keeps its edge on a light page.
+        let c = pos2(start_x(rect, dp::MARGIN + dp::ICON / 2.0), cy);
+        let at = Rect::from_center_size(c, vec2(dp::ICON, dp::ICON * 0.75));
+        let tint = if r.enabled {
+            Color32::WHITE
+        } else {
+            Color32::WHITE.gamma_multiply(0.38)
+        };
+        egui::Image::from_bytes(uri.to_owned(), bytes)
+            .corner_radius(2.0)
+            .tint(tint)
+            .paint_at(ui, at);
+        ui.painter().rect_stroke(
+            at,
+            2.0,
+            egui::Stroke::new(1.0, t.outline_variant),
+            egui::StrokeKind::Inside,
+        );
+    } else if let Some(i) = r.icon {
         let c = pos2(start_x(rect, dp::MARGIN + dp::ICON / 2.0), cy);
         icon(ui.painter(), c, dp::ICON, i, ink(t.on_surface_variant), 1.8);
     }
@@ -1316,10 +1347,29 @@ pub fn sheet<R>(
     title: Option<&str>,
     body: impl FnOnce(&mut Ui) -> R,
 ) -> (R, bool) {
+    let (r, (), closed) = sheet_with_footer(ctx, id, title, body, 0.0, |_, _| ());
+    (r, closed)
+}
+
+/// A [`sheet`] with a footer `footer_h` dp tall that stays at its bottom, above the system's
+/// bars, while the body scrolls under it (its main action: a full-width button always in
+/// reach). `footer` draws in its rect (screen); a hairline parts it from the body. Returns the
+/// body's answer, the footer's, and whether it was dismissed (the scrim tapped, the sheet
+/// dragged down, Back).
+pub fn sheet_with_footer<R, F>(
+    ctx: &egui::Context,
+    id: Id,
+    title: Option<&str>,
+    body: impl FnOnce(&mut Ui) -> R,
+    footer_h: f32,
+    footer: impl FnOnce(&mut Ui, Rect) -> F,
+) -> (R, F, bool) {
     let t = tones();
     let room = room(ctx);
     let screen = ctx.viewport_rect();
     let shown = opening(ctx, id, 0.3);
+    // Back (Escape, `android.rs`) closes the sheet, not the page or the window under it.
+    let back = ctx.input_mut(|i| i.consume_key(egui::Modifiers::NONE, egui::Key::Escape));
     // Its height from the last frame (its contents'), at most 90 % of the room.
     let hkey = id.with("kit-sheet-h");
     let want: f32 = ctx
@@ -1359,7 +1409,7 @@ pub fn sheet<R>(
             if h.dragged() {
                 drag = (drag + h.drag_delta().y).max(0.0);
             }
-            let mut dismissed = false;
+            let mut dismissed = back;
             if h.drag_stopped() {
                 if drag > height * 0.3 {
                     dismissed = true;
@@ -1387,9 +1437,11 @@ pub fn sheet<R>(
                 y += gh + 16.0;
             }
             let head = y - panel.min.y;
+            // The footer's room is kept even when the sheet is low (dragged, opening).
+            let bottom = room.max.y.min(panel.min.y + height.max(head + footer_h));
             let inner = Rect::from_min_max(
                 pos2(panel.min.x, y),
-                pos2(panel.max.x, room.max.y.min(panel.min.y + height)),
+                pos2(panel.max.x, (bottom - footer_h).max(y)),
             );
             let mut child = ui.new_child(egui::UiBuilder::new().max_rect(inner));
             child.set_clip_rect(inner.intersect(ui.clip_rect()));
@@ -1404,14 +1456,349 @@ pub fn sheet<R>(
                     r
                 })
                 .inner;
-            ctx.data_mut(|d| d.insert_temp(hkey, head + content_h));
+            ctx.data_mut(|d| d.insert_temp(hkey, head + content_h + footer_h));
+            // The footer: on the sheet's face, under a hairline the body scrolls beneath.
+            let foot =
+                Rect::from_min_max(pos2(panel.min.x, inner.max.y), pos2(panel.max.x, bottom));
+            if footer_h > 0.0 {
+                ui.painter().rect_filled(foot, 0.0, t.container);
+                ui.painter().hline(
+                    foot.x_range(),
+                    foot.min.y,
+                    egui::Stroke::new(1.0, t.outline_variant),
+                );
+            }
+            let mut foot_ui = ui.new_child(egui::UiBuilder::new().max_rect(foot));
+            foot_ui.set_clip_rect(foot.intersect(ui.clip_rect()));
+            let foot_out = footer(&mut foot_ui, foot);
             let outside = scrim.clicked()
                 && !scrim
                     .interact_pointer_pos()
                     .is_some_and(|p| panel.contains(p));
-            (out, dismissed || outside)
+            (out, foot_out, dismissed || outside)
         })
         .inner
+}
+
+// ---- fields and forms -----------------------------------------------------------------------
+
+/// What a [`field`] did this frame.
+pub struct FieldOut {
+    pub changed: bool,
+    /// The keyboard's action key (Enter, Go, Done) while it had the keys.
+    pub submitted: bool,
+    pub response: Response,
+}
+
+/// A full-width outlined text field, allocated where `ui` lays out next: its label above it
+/// (Body Medium, wrapped, never cut), the box 56 dp tall with the text in Body Large, outlined
+/// in the accent (2 dp) while it has the keys and in the error colour with `error` under it.
+/// `keyboard` is the soft keyboard it asks for; `secret` hides what is typed. `hint` shows in
+/// the empty box.
+#[allow(clippy::too_many_arguments)]
+pub fn field(
+    ui: &mut Ui,
+    id: Id,
+    label: &str,
+    text: &mut String,
+    keyboard: Keyboard,
+    secret: bool,
+    hint: &str,
+    error: Option<&str>,
+) -> FieldOut {
+    let t = tones();
+    let w = ui.available_width();
+    let inner = (w - 2.0 * dp::MARGIN).max(40.0);
+    let edit_id = id.with("kit-field");
+    let focused = ui.ctx().memory(|m| m.has_focus(edit_id));
+    let lg = layout(
+        ui,
+        label,
+        Type::BodyMedium.font(),
+        if error.is_some() {
+            t.error
+        } else if focused {
+            t.primary_text
+        } else {
+            t.on_surface_variant
+        },
+        inner,
+        0,
+    );
+    let eg = error.map(|e| layout(ui, e, Type::BodySmall.font(), t.error, inner, 0));
+    let box_h = (Type::BodyLarge.line() + 24.0).max(56.0);
+    let h = 8.0 + lg.size().y + 6.0 + box_h + eg.as_ref().map_or(0.0, |g| g.size().y + 4.0) + 8.0;
+    let (rect, _) = ui.allocate_exact_size(vec2(w, h), Sense::hover());
+    let x = start_x(rect, dp::MARGIN);
+    let lh = lg.size().y;
+    draw_from_start(ui, lg, x, rect.min.y + 8.0);
+    let fbox = Rect::from_min_size(
+        pos2(rect.min.x + dp::MARGIN, rect.min.y + 8.0 + lh + 6.0),
+        vec2(inner, box_h),
+    );
+    let outline = if error.is_some() {
+        t.error
+    } else if focused {
+        t.primary
+    } else {
+        t.outline
+    };
+    ui.painter().rect_stroke(
+        fbox,
+        4.0,
+        egui::Stroke::new(if focused || error.is_some() { 2.0 } else { 1.0 }, outline),
+        egui::StrokeKind::Inside,
+    );
+    let text_at = fbox.shrink2(vec2(16.0, 0.0));
+    let edit = egui::TextEdit::singleline(text)
+        .font(Type::BodyLarge.font())
+        .text_color(t.on_surface)
+        .frame(egui::Frame::NONE)
+        .password(secret)
+        .hint_text(hint)
+        // An address, a number or a password reads left to right in every language.
+        .align(egui::Align2([
+            if rtl() && keyboard == Keyboard::Text && !secret {
+                egui::Align::RIGHT
+            } else {
+                egui::Align::LEFT
+            },
+            egui::Align::Center,
+        ]))
+        .id(edit_id);
+    let response = ui.put(text_at, edit);
+    // The whole box gives it the keys, not only its text's line.
+    let box_resp = ui.interact(fbox, id.with("kit-field-box"), Sense::click());
+    if box_resp.clicked() {
+        response.request_focus();
+    }
+    let mut submitted = false;
+    if response.has_focus() {
+        want_keyboard(keyboard);
+    }
+    if response.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter)) {
+        submitted = true;
+    }
+    if let Some(g) = eg {
+        draw_from_start(ui, g, x, fbox.max.y + 4.0);
+    }
+    crate::winui::name(&response, label);
+    FieldOut {
+        changed: response.changed(),
+        submitted,
+        response,
+    }
+}
+
+/// One field of a [`Form`].
+#[derive(Clone, Debug)]
+pub struct FormField {
+    pub label: String,
+    pub text: String,
+    pub keyboard: Keyboard,
+    pub secret: bool,
+    pub hint: String,
+}
+
+impl FormField {
+    pub fn new(label: &str, text: &str, keyboard: Keyboard) -> Self {
+        FormField {
+            label: label.to_owned(),
+            text: text.to_owned(),
+            keyboard,
+            secret: false,
+            hint: String::new(),
+        }
+    }
+    pub fn secret(mut self) -> Self {
+        self.secret = true;
+        self
+    }
+    pub fn hint(mut self, h: &str) -> Self {
+        self.hint = h.to_owned();
+        self
+    }
+}
+
+/// A form that makes or changes one thing (a login, an exception), kept by its owner while it
+/// is open: its fields, its main action (Add, Save), Delete when it edits one that exists, and
+/// the error that keeps it open.
+#[derive(Clone, Debug)]
+pub struct Form {
+    pub title: String,
+    pub fields: Vec<FormField>,
+    pub action: String,
+    pub delete: bool,
+    pub error: Option<(usize, String)>,
+    /// A note under the fields (what it does), when it needs one.
+    pub note: String,
+    focused: bool,
+}
+
+/// What a form's taps asked for.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum FormOut {
+    Open,
+    /// Back, a tap above it, dragged down.
+    Cancelled,
+    /// The main action, with the fields' texts (the owner checks them: an error set on the
+    /// form keeps it open).
+    Done(Vec<String>),
+    Delete,
+}
+
+impl Form {
+    pub fn new(title: &str, fields: Vec<FormField>, action: &str) -> Self {
+        Form {
+            title: title.to_owned(),
+            fields,
+            action: action.to_owned(),
+            delete: false,
+            error: None,
+            note: String::new(),
+            focused: false,
+        }
+    }
+    /// Editing one that exists: Delete beside the main action.
+    pub fn deletable(mut self) -> Self {
+        self.delete = true;
+        self
+    }
+    pub fn note(mut self, n: &str) -> Self {
+        self.note = n.to_owned();
+        self
+    }
+    /// Field `i`'s error (it stays open, the field in the error colour).
+    pub fn set_error(&mut self, i: usize, e: String) {
+        self.error = Some((i, e));
+    }
+}
+
+/// `f` as a bottom sheet over the page: its title, its fields full width with their labels
+/// above them (the first given the keys as it opens), the note, then its main action at the
+/// sheet's bottom, always in reach above the keyboard, and Delete before it when it edits one.
+/// The keyboard's action key moves to the next field, and on the last one does the action.
+pub fn form_sheet(ctx: &egui::Context, id: Id, f: &mut Form) -> FormOut {
+    let first = !f.focused;
+    f.focused = true;
+    let n = f.fields.len();
+    let mut submit = false;
+    let mut focus_next: Option<usize> = None;
+    let has_delete = f.delete;
+    let action = f.action.clone();
+    let (body_out, foot, closed) = sheet_with_footer(
+        ctx,
+        id,
+        Some(&f.title.clone()),
+        |ui| {
+            ui.spacing_mut().item_spacing.y = 0.0;
+            let mut changed = false;
+            for (i, fld) in f.fields.iter_mut().enumerate() {
+                let err = f
+                    .error
+                    .as_ref()
+                    .filter(|(k, _)| *k == i)
+                    .map(|(_, e)| e.as_str());
+                let out = field(
+                    ui,
+                    id.with(("form-field", i)),
+                    &fld.label,
+                    &mut fld.text,
+                    fld.keyboard,
+                    fld.secret,
+                    &fld.hint,
+                    err,
+                );
+                if first && i == 0 {
+                    out.response.request_focus();
+                }
+                if focus_next == Some(i) {
+                    out.response.request_focus();
+                }
+                changed |= out.changed;
+                if out.submitted {
+                    if i + 1 < n {
+                        focus_next = Some(i + 1);
+                    } else {
+                        submit = true;
+                    }
+                }
+            }
+            if !f.note.is_empty() {
+                let t = tones();
+                let w = ui.available_width();
+                let g = layout(
+                    ui,
+                    &f.note,
+                    Type::BodyMedium.font(),
+                    t.on_surface_variant,
+                    w - 2.0 * dp::MARGIN,
+                    0,
+                );
+                let (r, _) = ui.allocate_exact_size(vec2(w, g.size().y + 16.0), Sense::hover());
+                draw_from_start(ui, g, start_x(r, dp::MARGIN), r.min.y + 8.0);
+            }
+            changed
+        },
+        16.0 + 48.0 + 16.0,
+        |ui, foot| {
+            let t = tones();
+            let _ = t;
+            let y = foot.min.y + 16.0;
+            let full = foot.width() - 2.0 * dp::MARGIN;
+            let (del_r, go_r) = if has_delete {
+                let half = (full - 8.0) / 2.0;
+                (
+                    Some(from_start(start_x(foot, dp::MARGIN), y, half, 48.0)),
+                    from_end(end_x(foot, dp::MARGIN), y, half, 48.0),
+                )
+            } else {
+                (
+                    None,
+                    Rect::from_min_size(pos2(foot.min.x + dp::MARGIN, y), vec2(full, 48.0)),
+                )
+            };
+            let del = del_r.is_some_and(|r| {
+                button(
+                    ui,
+                    r,
+                    id.with("form-delete"),
+                    crate::i18n::t("Delete"),
+                    Style::Outlined,
+                    true,
+                    false,
+                )
+                .clicked()
+            });
+            let go = button(
+                ui,
+                go_r,
+                id.with("form-go"),
+                &action,
+                Style::Filled,
+                true,
+                false,
+            )
+            .clicked();
+            (go, del)
+        },
+    );
+    if body_out {
+        f.error = None;
+    }
+    let (go, del) = foot;
+    if closed {
+        return FormOut::Cancelled;
+    }
+    if del {
+        haptic();
+        return FormOut::Delete;
+    }
+    if go || submit {
+        haptic();
+        return FormOut::Done(f.fields.iter().map(|x| x.text.clone()).collect());
+    }
+    FormOut::Open
 }
 
 /// A dialog's content, kept by its owner while it is open.

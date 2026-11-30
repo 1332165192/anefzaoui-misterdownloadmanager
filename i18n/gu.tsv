@@ -914,7 +914,7 @@
 #, machine
 	Asking...	પૂછી રહ્યું છે...
 #. text in the Download video window
-#. the phone's Download video page: the tab of the choices that are the sound alone
+#. the phone's Download video page: the choices that are the sound alone
 #, machine
 	Audio only	ફક્ત ઑડિયો
 #. text in the Download video window
@@ -1553,6 +1553,10 @@
 #. link (opens a web page) in the Help menu's windows (About, updates, shortcuts, Tell a friend)
 #, machine
 	Contributors	યોગદાનકર્તાઓ
+#. text in the Help menu's windows (About, updates, shortcuts, Tell a friend)
+#. About on Android: the link to the website's list of the people who contributed to MDM, in "{author} and {contributors}"
+#, machine
+	contributors	ફાળો આપનારાઓ
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -1877,7 +1881,7 @@
 #. item in the Categories tree in phonetorrent.rs
 #, machine
 	down	ડાઉન
-#. button in the Help menu's windows (About, updates, shortcuts, Tell a friend); text in phonebrowser.rs; button in softgl.rs
+#. button in the Help menu's windows (About, updates, shortcuts, Tell a friend); text in phonebrowser.rs; button in softgl.rs; text in the Download video window
 #. the phone's browser: the download sheet: a button, download with MDM
 #, machine
 	Download	ડાઉનલોડ કરો
@@ -6275,10 +6279,6 @@
 #. text in a download's Properties window
 #, machine
 	The address must be an http(s) or ftp(s) address	સરનામું http(s) અથવા ftp(s) સરનામું હોવું આવશ્યક છે
-#. text in the Help menu's windows (About, updates, shortcuts, Tell a friend)
-#. {author}: the name of the person who made the Android app (shown as a link)
-#, machine
-	The Android app: {author}	Android એપ્લિકેશન: {author}
 #. text in extracting archives (a download's log, the Archive password window)
 #, machine
 	The archive could not be moved to the Recycle Bin: it was kept	આર્કાઇવને રીસાઇકલ બિનમાં ખસેડી શકાયું નથી: તેને રાખવામાં આવ્યું હતું
@@ -8025,6 +8025,10 @@
 #. {algorithm} = a checksum algorithm such as "SHA-256" (keep the braces as they are)
 #, machine
 	{algorithm}: checked when the download finishes	{algorithm}: ડાઉનલોડ પૂર્ણ થાય ત્યારે તપાસવામાં આવે છે
+#. text in the Help menu's windows (About, updates, shortcuts, Tell a friend)
+#. About on Android: who makes MDM; {author} is the maintainer's name and {contributors} the word "contributors", both shown as links (keep both placeholders)
+#, machine
+	{author} and {contributors}	{author} અને {contributors}
 #. text in the Download video window
 #. the Download video window: Chrome 127 and later (and Edge, Brave) on Windows encrypt their cookies so only they can read them; {browser} = its name
 #, machine
