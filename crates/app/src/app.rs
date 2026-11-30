@@ -7302,6 +7302,7 @@ impl App {
                 )
             };
             // Opened from the browser, the app goes back to the page: the browser says it.
+            #[cfg(any(target_os = "android", feature = "android-core"))]
             if crate::phonebrowser::FROM_BROWSER.load(std::sync::atomic::Ordering::Relaxed)
                 && let Ok(mut n) = crate::phonebrowser::NOTICE.lock()
             {
