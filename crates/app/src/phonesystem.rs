@@ -1336,6 +1336,21 @@ impl App {
                 if kit::row(ui, egui::Id::unique("phone-welcome-lang"), &r).clicked() {
                     language = true;
                 }
+                // Links other apps open go to MDM's browser when it opens them by default (M13).
+                let r = Row::new(
+                    // i18n: the phone's first start: a row that opens Android's "Open by default" settings of MDM
+                    crate::i18n::t("Open links with Mister Download Manager"),
+                )
+                // i18n: the phone's first start: under "Open links with Mister Download Manager"
+                .summary(crate::i18n::t("In Android's settings: Open by default"))
+                .icon(Ico::Link)
+                .trailing(Trailing::Chevron);
+                if kit::row(ui, egui::Id::unique("phone-welcome-links"), &r).clicked() {
+                    #[cfg(target_os = "android")]
+                    if let Err(e) = crate::android::open_with_system("open-by-default", "") {
+                        tracing::warn!("Open by default: {e}");
+                    }
+                }
             });
         // Get started, at the bottom where a thumb reaches.
         let b = egui::Rect::from_min_max(

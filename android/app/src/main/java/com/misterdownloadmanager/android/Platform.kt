@@ -327,6 +327,12 @@ object Opener {
             // The download's own folder in Files (M15), else Android's Downloads.
             "folder" -> folderIntent(target) ?: Intent(DownloadManager.ACTION_VIEW_DOWNLOADS)
             // Settings → Notifications: Android's own settings of the app's notifications.
+            // Android's "Open by default" for MDM (its links: web pages, magnets), M13.
+            "open-by-default" -> if (Build.VERSION.SDK_INT >= 31) {
+                Intent(android.provider.Settings.ACTION_APP_OPEN_BY_DEFAULT_SETTINGS, Uri.parse("package:${context.packageName}"))
+            } else {
+                Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${context.packageName}"))
+            }
             "notifications" -> Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS)
                 .putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, context.packageName)
             "view", "chooser" -> {
