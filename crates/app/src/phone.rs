@@ -1773,39 +1773,6 @@ pub(crate) fn logo(ui: &Ui, at: egui::Rect) {
     .paint_at(ui, screen);
 }
 
-/// A card at `screen`: the surface, 8 pt corners, its edge.
-pub(crate) fn card(p: &egui::Painter, screen: egui::Rect) {
-    p.rect_filled(screen, 8.0, colors().phone_surface);
-    p.rect_stroke(
-        screen,
-        8.0,
-        egui::Stroke::new(1.0, colors().phone_line),
-        egui::StrokeKind::Inside,
-    );
-}
-
-/// A progress bar at `screen`, `frac` (0 to 1) of it in `fill`: the track, its edge, 2 pt
-/// corners (the desktop's meter, in the phone's colours).
-pub(crate) fn meter(p: &egui::Painter, screen: egui::Rect, frac: f32, fill: egui::Color32) {
-    p.rect_filled(screen, 2.0, colors().phone_track);
-    let frac = frac.clamp(0.0, 1.0);
-    if frac > 0.0 {
-        let w = screen.width() * frac;
-        let done = if winui::rtl() {
-            egui::Rect::from_min_max(pos2(screen.max.x - w, screen.min.y), screen.max)
-        } else {
-            egui::Rect::from_min_size(screen.min, egui::vec2(w, screen.height()))
-        };
-        p.rect_filled(done, 2.0, fill);
-    }
-    p.rect_stroke(
-        screen,
-        2.0,
-        egui::Stroke::new(1.0, colors().phone_track_edge),
-        egui::StrokeKind::Inside,
-    );
-}
-
 /// A button's look ([`phone_button`]).
 #[derive(Clone, Copy, PartialEq)]
 pub(crate) enum Face {
