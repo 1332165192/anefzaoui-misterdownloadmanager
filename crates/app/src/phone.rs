@@ -901,20 +901,6 @@ impl App {
         }
     }
 
-    /// The menu sheet with `kind`'s entries, opened on the submenu at `path` (empty: its top),
-    /// where going back closes it.
-    fn open_phone_menu(&mut self, kind: Popup, path: Vec<usize>, ctx: &egui::Context) {
-        let at = ctx.content_rect().center();
-        self.open_popup_asked(kind, at, ctx);
-        if let Some((_, _, serial)) = self.popup {
-            let base = path.len();
-            ctx.data_mut(|d| {
-                d.insert_temp(egui::Id::unique(("phone-menu-path", serial)), path);
-                d.insert_temp(egui::Id::unique(("phone-menu-base", serial)), base);
-            });
-        }
-    }
-
     /// The Downloads page (or the Queues page, `queues`) in `page`: its top bar, how the
     /// downloads go, the views as chips, the list and Add link. Whether the list is in
     /// selection mode (the bottom bar then holds its commands).
@@ -1692,13 +1678,6 @@ fn nav_bar(ui: &mut Ui, at: egui::Rect, tab: Tab) -> Option<Tab> {
     let chosen = Tab::ALL.iter().position(|t| *t == tab).unwrap_or(0);
     crate::phonekit::nav_bar(ui, at, egui::Id::unique("phone-nav"), &dests, chosen)
         .map(|k| Tab::ALL[k])
-}
-
-/// The bottom bar's background in `at` (English): the surface and its top line.
-fn bar_back(ui: &Ui, at: egui::Rect) {
-    // The navigation bar's tone (phonekit::nav_bar's).
-    ui.painter()
-        .rect_filled(winui::rect(at), 0.0, crate::phonekit::tones().container);
 }
 
 /// A page's top bar in `at` (English): Material's small top app bar's surface (no line: the
@@ -2787,40 +2766,6 @@ fn bar_button(
         crate::phonekit::tones().on_surface,
     )
     .clicked()
-}
-
-/// A button of the bottom bar in selection mode at English `at`: the toolbar's icon over its
-/// label; true when tapped.
-fn bottom_button(ui: &mut Ui, at: egui::Rect, icon: Icon, label: &str, enabled: bool) -> bool {
-    let screen = winui::rect(at);
-    let sense = if enabled {
-        egui::Sense::click()
-    } else {
-        egui::Sense::hover()
-    };
-    let r = ui.interact(screen, egui::Id::unique(("phone-bottom", label)), sense);
-    if r.is_pointer_button_down_on() {
-        ui.painter()
-            .rect_filled(screen.shrink(6.0), 8.0, colors().phone_grid);
-    }
-    let img = egui::Rect::from_center_size(
-        pos2(screen.center().x, screen.min.y + 26.0),
-        egui::vec2(24.0, 24.0),
-    );
-    icon.image(enabled).paint_at(ui, img);
-    ui.painter().text(
-        pos2(screen.center().x, screen.min.y + 50.0),
-        egui::Align2::CENTER_CENTER,
-        label,
-        font(12.0),
-        if enabled {
-            colors().phone_text
-        } else {
-            colors().text_disabled
-        },
-    );
-    winui::expose(&r, egui::Role::Button, label, enabled, None);
-    enabled && r.clicked()
 }
 
 /// How long the menu sheet takes to slide away as it closes (seconds).

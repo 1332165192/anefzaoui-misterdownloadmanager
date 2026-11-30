@@ -8059,14 +8059,13 @@ impl ConfirmDelete {
     fn phone(&mut self, ctx: &egui::Context) -> Outcome<(bool, bool)> {
         use crate::phonekit::{self as kit, AskOut, Row, Trailing};
         let n = self.ids.len() as u64;
-        let (ink, muted, _) = phone_inks();
+        let (ink, _, _) = phone_inks();
         let name = crate::i18n::isolate(&self.name);
         let lines: Vec<(&str, egui::Color32)> = if n == 1 {
             vec![(name.as_str(), ink)]
         } else {
             Vec::new()
         };
-        let _ = muted;
         let title = if n == 1 {
             crate::i18n::t("Delete this download?").to_owned()
         } else {

@@ -3405,12 +3405,6 @@ mod tests {
 // --- B ---------------------------------------------------------------------------------------
 // Agent B's parts (a download's screens): the lead reconciles them with the kit above.
 
-/// Back (Escape: `android.rs` turns the gesture into it) pressed this frame, taken so nothing
-/// under the caller gets it too.
-pub fn back_pressed(ctx: &egui::Context) -> bool {
-    ctx.input_mut(|i| i.consume_key(egui::Modifiers::NONE, egui::Key::Escape))
-}
-
 /// [`dialog`] that Back cancels (a dialog leaves Back to its caller).
 pub fn dialog_back(ctx: &egui::Context, id: Id, d: &mut Dialog) -> DialogOut {
     let back = back_pressed(ctx);
@@ -3454,7 +3448,7 @@ pub fn ask_sheet(
         |ui| {
             ui.spacing_mut().item_spacing.y = 0.0;
             let w = ui.available_width();
-            for (k, (text, color)) in lines.iter().enumerate() {
+            for (text, color) in lines {
                 if text.is_empty() {
                     continue;
                 }
@@ -3467,7 +3461,6 @@ pub fn ask_sheet(
                     0,
                 );
                 let (r, _) = ui.allocate_exact_size(vec2(w, g.size().y + 8.0), Sense::hover());
-                let _ = k;
                 draw_from_start(ui, g, start_x(r, 24.0), r.min.y);
             }
             if !lines.is_empty() && !rows.is_empty() {
