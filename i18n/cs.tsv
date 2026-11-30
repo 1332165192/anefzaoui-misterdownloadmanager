@@ -3080,10 +3080,20 @@
 #. {n} = a number (keep the braces as they are)
 #, machine
 	Getting the file list from peers...  {n} s	Získávání seznamu souborů od peerů... {n} s
+#. text in phonekit.rs
+#. a download's stage on the phone while a video page is read
+#. the trailing ... means it is still going on: keep it
+#, machine
+	Getting the video...	Získávání videa...
 #. text in the download list (sizes, speeds, status)
 #. a video download's status while the video tool reads its page, before any byte comes
 #, machine
 	Getting the video…	Načítání videa…
+#. text in phonekit.rs
+#. a download's stage on the phone while a magnet link's torrent is asked of its peers
+#. the trailing ... means it is still going on: keep it
+#, machine
+	Getting torrent info...	Získávání informací o torrentu...
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine

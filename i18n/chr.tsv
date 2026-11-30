@@ -5529,6 +5529,10 @@
 #. page title in the Options window
 #, machine
 	Proxy / socks configuration	Proxy / SOCKS ᎤᏓᏅᏅᎢ
+#. text in phoneoptions.rs
+#. the phone's Settings → Proxy / Socks: the manual proxy's address and port (and its login)
+#, machine
+	Proxy server	ᎨᏥᏅᏍᏗ
 #. text in the settings
 #. the proxy's password in the system's keychain (Credential Manager, the keyring): its name there, followed by the proxy's address
 #, machine
@@ -5987,6 +5991,10 @@
 #. noun: opens the Scheduler (the tool that starts queues on time)
 #, machine
 	Scheduler	ᎢᎪᎯᏓᏍᏗ
+#. text in phoneoptions.rs
+#. the phone's Settings → Proxy / Socks: the automatic configuration script's address
+#, machine
+	Script address	ᏗᏟᎶᏍᏔᏅᎢ ᎤᎬᏩᎵ
 #. text in phone.rs
 #. the hint in the phone's search field
 #, machine
@@ -6347,6 +6355,10 @@
 #. Options → Add an account: signed in; {user} the account's name, {state} premium or not
 #, machine
 	Signed in as {user} ({state})	{user} ᎭᏴᏢ ({state})
+#. text in videophone.rs
+#. the phone's Download video page: the user signed in to the site in MDM's browser; the page is looked up again with that sign-in
+#, machine
+	Signed in, try again	ᏗᏟᎶᏍᏔᏅᎢ ᎤᎬᏩᎵ
 #. text in the Options window; text in phoneoptions.rs
 #. Options → Accounts: the account's sign-in can't be read (signed out, or the settings came from another computer)
 #, machine
@@ -6391,6 +6403,10 @@
 #. checkbox in the Find window
 #, machine
 	Site name/Download link/Parent web page/Referer	ᎦᏟᏗ ᏚᏙᎥ/ᏗᏗᏍᎪᏗ ᏗᏕᎪᏗ/ᎤᎾᏙᏢᏒ ᎤᎾᏙᏢᏒ ᎦᏟᏗ/ᏗᏓᏁᏟᏴᏍᎩ
+#. text in phonesettings.rs
+#. the phone's page of one site rule (its site, User-Agent, headers, proxy)
+#, machine
+	Site rule	ᏗᏟᎶᏍᏔᏅᎢ ᎤᎬᏩᎵ
 #. window title in the Options window; text in the Options window; text in phonesettings.rs
 #. window title: per-site settings (User-Agent, headers, connections, the browser-like connection) by site pattern
 #. Site rules window: the list's name for screen readers
@@ -6557,6 +6573,9 @@
 #. tab title: the tool that limits the download speed
 #, machine
 	Speed Limiter	ᎠᎵᏍᎪᏗ ᎦᏟᏗ
+#. text in phonesettings.rs
+#, machine
+	Speed limiter	ᏗᏟᎶᏍᏔᏅᎢ ᎤᎬᏩᎵ
 #. window title in a dialog box
 #, machine
 	Speed Limiter settings	ᎠᎵᏍᎪᏗ ᎦᏟᏗ ᏗᏙᎳᏅᏍᎩ
@@ -6679,6 +6698,10 @@
 #. tooltip of "Exact cut, encoded again" in Download video: what it does
 #, machine
 	Starts and ends exactly at From and To: ffmpeg encodes the part again, which takes longer	ᎠᎴᏅᏗᏍᎪᎢ ᎠᎴ ᎠᏍᏆᏗᏍᎪᎢ ᎾᏍᎩᏯ From ᎠᎴ To: ffmpeg ᏔᎵᏁ ᎪᏪᎵᏍᎪᎢ ᎾᏍᎩ ᎢᎦᏛ, ᎾᏍᎩᏃ ᎪᎯᏗᏍᎪᎢ
+#. text in phonesystem.rs
+#. the phone's queue card: the queue starts when the app starts
+#, machine
+	starts with the app	ᏗᏟᎶᏍᏔᏅᎢ ᎤᎬᏩᎵ
 #. text in the Options window
 #. column title: the account's state (premium, days left)
 #, machine
@@ -6707,6 +6730,10 @@
 #. remote control page (on a phone): button: stop a queue
 #, machine
 	Stop	ᎤᏃᎴ
+#. text in phonesettings.rs
+#. the phone's Settings → Torrents: a switch; the sharing time is under it
+#, machine
+	Stop after a sharing time	ᏗᏟᎶᏍᏔᏅᎢ ᎤᎬᏩᎵ
 #. text in a download's progress window
 #. button in the progress window of a download that never ends by itself (an internet radio, a camera feed: no size, can't be resumed): stop it and keep what has arrived as the finished file
 #, machine
@@ -6715,6 +6742,14 @@
 #. button in a live stream's progress window: stop recording it and keep what was recorded as a video file
 #, machine
 	Stop and save	ᏗᎦᎴᏴᏔᏅᎯ ᎠᎴ ᏗᎦᎴᏴᏔᏅᎯ
+#. text in phonesystem.rs
+#. the phone's queue page: a switch: the queue stops by itself at a time
+#, machine
+	Stop at a set time	ᏗᏟᎶᏍᏔᏅᎢ ᎤᎬᏩᎵ
+#. text in phonesettings.rs
+#. the phone's Settings → Torrents: a switch; the share ratio is under it
+#, machine
+	Stop at a share ratio	ᏗᏟᎶᏍᏔᏅᎢ ᎤᎬᏩᎵ
 #. text in the Scheduler window; checkbox in the Scheduler window
 #, machine
 	Stop download at	ᏗᏗᏍᎪᏗ ᎤᎾᎴᏅᏗ
@@ -6737,6 +6772,14 @@
 #. Torrent settings: stop listening when nothing needs the torrent engine
 #, machine
 	Stop the torrent engine when no torrent is running	ᎠᏑᎦᏓ torrent ᏗᎦᎸᏫᏍᏓᏁᏗ ᎢᏳᏃ Ꮭ ᎪᎱᏍᏗ ᏱᎬᏗᎭ
+#. text in phonesystem.rs
+#. the phone's queue page: the time the queue stops
+#, machine
+	Stop time	ᏗᏟᎶᏍᏔᏅᎢ ᎤᎬᏩᎵ
+#. text in phonesystem.rs
+#. the phone's dialog: take a download out of the queue it waits in
+#, machine
+	Stop waiting in this queue?	ᏗᏟᎶᏍᏔᏅᎢ ᎤᎬᏩᎵ
 #. message or event log entry in the main window
 #. {queue} = a queue name such as "Main queue" (keep the braces as they are)
 #, machine
@@ -7947,6 +7990,10 @@
 #. {name} = a file name (keep the braces as they are)
 #, machine
 	Try again later, or download {name} yourself and choose it in {helpers} → {other}.	ᏔᎵᏁ ᎯᎪᎵᏰᏓ ᎣᏂ, ᎠᎴ ᎯᎦᏁᏟᏴᏍᏓ {name} ᏣᏤᎵ ᎢᏳᎢ ᎠᎴ ᎯᏯᏑᏰᏍᏓ {helpers} → {other}.
+#. text in phone.rs
+#. under "No downloads match ..." on the phone
+#, machine
+	Try another word, or clear the search.	ᏗᏟᎶᏍᏔᏅᎢ ᎤᎬᏩᎵ
 #. text in extracting archives (a download's log, the Archive password window)
 #. the trailing ... means it is still going on: keep it
 #, machine

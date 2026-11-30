@@ -712,6 +712,10 @@
 #. Add trackers window title
 #, machine
 	Add trackers	İzləyicilər əlavə et
+#. text in the Add torrent window
+#. the trailing ... means it is still going on: keep it
+#, machine
+	Add trackers...	İzləyicilər əlavə et...
 #. text in playlistdlg.rs; text in playlistphone.rs
 #. asked before a playlist adds many downloads at once; {n} is how many
 #. {n} = a number (keep the braces as they are)
@@ -942,6 +946,11 @@
 #. said when a torrent would write a file another download in the list already uses; {file} is its path
 #, machine
 	Another download already claims {file}. Choose a different destination.	Başqa bir endirmə artıq {file} faylından istifadə edir. Fərqli təyinat yeri seçin.
+#. text in batchphone.rs; text in videophone.rs
+#. the phone's Download video page, Save to: another folder, chosen in Android's folder picker
+#. the trailing ... means it is still going on: keep it
+#, machine
+	Another folder...	Başqa qovluq...
 #. text in unix.rs
 #. the Scheduler, under "Wake the computer to run this queue" (Linux): the computer's one wake alarm is already set by something else
 #, machine
@@ -1406,6 +1415,10 @@
 #. check box in the update window: look for a new version every time MDM starts
 #, machine
 	Check for updates at every start	Hər işə salınmada yeniləmələri yoxla
+#. text in phonesystem.rs
+#. the trailing ... means it is still going on: keep it
+#, machine
+	Check for updates...	Yeniləmələri yoxla...
 #. text in errors.rs
 #. what to do when the proxy set in Options didn't let a helper's download connect; {proxy} = the Options tab Proxy / Socks; {name} = yt-dlp, ffmpeg or gallery-dl; {helpers} and {other} = the buttons Helpers and Use another program
 #. {name} = a file name (keep the braces as they are)
