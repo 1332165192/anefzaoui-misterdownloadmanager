@@ -159,6 +159,18 @@ There are two ways, with the same result: GitHub's runners build it and the main
    23 minutes: the six `libmdm.so` jobs 13 to 17 minutes side by side, then 5 minutes for the
    AAB and APKs (the maintainer's computer takes hours for the same at two build jobs). Runs on
    `main` keep the dependencies' build in a cache per ABI, which a tag's run reads.
+
+   Then the run tries its own release on a device: the `smoke` job installs both editions'
+   x86_64 builds (the full edition's APK, and the Play edition's universal APK made from its AAB
+   by bundletool, as Play makes one) in an Android 14 emulator and runs
+   `tools/android/smoke.sh --release` with each: a fresh install's first start opening the
+   phone's own language page (never the desktop's setup window), a download from the lab server
+   finishing under its own name, and no crash. They are the release's own files, minified as
+   published, signed in that job with a throwaway key it makes (a phone installs only a signed
+   APK; the release key never comes there). Its screenshots and logs are the artifact
+   `android-release-smoke`. It adds about 3 minutes to the run (2 min 47 s in its first run,
+   after the AAB and APKs; the lab server it downloads from is built beside `libmdm.so`). A run
+   whose smoke test failed can't be signed: `sign-release.mjs` takes only a successful run.
 2. On the maintainer's computer, with the same commit checked out:
 
    ```sh
@@ -174,6 +186,10 @@ There are two ways, with the same result: GitHub's runners build it and the main
    changed no entry of any file (the AAB only gains its signature's files), and runs
    `verify-release.mjs --expect-cert` with the certificate above. The key and its passwords
    never leave this computer: they reach `apksigner` and `jarsigner` through their environment.
+3. Optional: a quick look at the signed files on an emulator or a phone (the Play edition as
+   below, with bundletool). The `smoke` job of step 1 is the release build's device run;
+   signing changes no entry of the files it ran (step 2 checks that), so this look is for the
+   eye, not the only time the release build starts on a device.
 
 To try a change to the workflow or the release build before it is on `main`, push the commit to
 a branch `android-release/<name>`: that runs the workflow, and `sign-release.mjs --any-branch`

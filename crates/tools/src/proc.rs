@@ -978,6 +978,26 @@ fn helper_command(exe: &Path) -> Command {
     cmd
 }
 
+/// yt-dlp started once and let go (`--version`, its output dropped, nothing asked of the
+/// network), so the first look-up after the app's start doesn't pay its cold start: on a phone,
+/// Python and the zipapp read from storage for the first time (#2201). How long it took, None
+/// if it couldn't run.
+pub fn warm_up(exe: &Path) -> Option<Duration> {
+    let started = std::time::Instant::now();
+    let mut cmd = helper_command(exe);
+    cmd.args(["--ignore-config", "--no-update", "--version"])
+        .stdin(std::process::Stdio::null())
+        .stdout(std::process::Stdio::null())
+        .stderr(std::process::Stdio::null());
+    match cmd.status() {
+        Ok(_) => Some(started.elapsed()),
+        Err(e) => {
+            tracing::info!("yt-dlp not warmed up: {e}");
+            None
+        }
+    }
+}
+
 /// The user's extras and ours, then the chosen browser's cookies when the run has none
 /// ([`browser_cookie_args`]). Reading them, yt-dlp's warnings stay on (a look-up's
 /// `--no-warnings` is dropped): the one saying the browser's cookies couldn't be decrypted is

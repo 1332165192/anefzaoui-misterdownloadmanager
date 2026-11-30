@@ -583,6 +583,7 @@ pub fn run(
             // What the window does without a window: the queues, a download's end, the
             // Scheduler, while the app is in the background (`background`).
             background::start(Arc::downgrade(&app));
+            warm_video_tool();
             *RUNNING.lock().unwrap_or_else(|e| e.into_inner()) = Some(Arc::downgrade(&app));
             Ok(Box::new(OnAndroid {
                 app,
@@ -613,6 +614,39 @@ pub fn run(
         h.restart();
     }
     result
+}
+
+/// yt-dlp run once in the background a moment after the start, once the helpers are unpacked
+/// (#2201): a phone's first video look-up otherwise pays Python's and the zipapp's cold start
+/// (seconds on a phone) on top of the page's. Nothing when it isn't installed (the full edition
+/// before its first use).
+#[cfg(target_os = "android")]
+fn warm_video_tool() {
+    let spawned = std::thread::Builder::new()
+        .name("warm-up".into())
+        .spawn(|| {
+            // After the first frames: the start's own reads go first.
+            std::thread::sleep(std::time::Duration::from_secs(3));
+            let until = std::time::Instant::now() + std::time::Duration::from_secs(60);
+            while mdm_tools::android::helpers().is_none() {
+                if std::time::Instant::now() >= until {
+                    return;
+                }
+                std::thread::sleep(std::time::Duration::from_millis(500));
+            }
+            let Some(tool) = mdm_tools::tools_dir()
+                .as_deref()
+                .and_then(mdm_tools::installed)
+            else {
+                return;
+            };
+            if let Some(took) = mdm_tools::proc::warm_up(&tool.exe) {
+                tracing::info!("yt-dlp warmed up in {} ms", took.as_millis());
+            }
+        });
+    if let Err(e) = spawned {
+        tracing::warn!("the warm-up didn't start: {e}");
+    }
 }
 
 /// Exit (File → Exit, Exit when done...) was asked: the window's loop ending is meant
