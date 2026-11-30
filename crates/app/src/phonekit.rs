@@ -3427,6 +3427,114 @@ mod tests {
     }
 }
 
+// --- B ---------------------------------------------------------------------------------------
+// Agent B's parts (a download's screens): the lead reconciles them with the kit above.
+
+/// [`dialog`] that Back cancels (a dialog leaves Back to its caller).
+pub fn dialog_back(ctx: &egui::Context, id: Id, d: &mut Dialog) -> DialogOut {
+    let back = back_pressed(ctx);
+    let out = dialog(ctx, id, d);
+    if back { DialogOut::Cancelled } else { out }
+}
+
+/// What an [`ask_sheet`]'s taps asked for.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum AskOut {
+    Open,
+    /// Back, a tap above it, dragged down.
+    Closed,
+    /// One of its rows tapped.
+    Row(usize),
+    /// One of its footer's buttons tapped.
+    Button(usize),
+}
+
+/// A question or a piece of news as a bottom sheet: its `lines` (Body Medium, each in its own
+/// colour, wrapped, never cut), then `rows` (full-width [`Row`]s: a tap answers with the row's
+/// index), and up to two buttons across its footer, always in reach (the last one is the main
+/// action, as Android puts it at the end). Back, a tap above it or dragging it down closes it.
+pub fn ask_sheet(
+    ctx: &egui::Context,
+    id: Id,
+    title: &str,
+    lines: &[(&str, Color32)],
+    rows: &[Row],
+    buttons: &[(&str, Style, bool)],
+) -> AskOut {
+    let foot_h = if buttons.is_empty() {
+        0.0
+    } else {
+        16.0 + dp::TOUCH + 16.0
+    };
+    let (row, button, closed) = sheet_with_footer(
+        ctx,
+        id,
+        Some(title),
+        |ui| {
+            ui.spacing_mut().item_spacing.y = 0.0;
+            let w = ui.available_width();
+            for (text, color) in lines {
+                if text.is_empty() {
+                    continue;
+                }
+                let g = layout(ui, text, Type::BodyMedium.font(), *color, w - 2.0 * 24.0, 0);
+                let (r, _) = ui.allocate_exact_size(vec2(w, g.size().y + 8.0), Sense::hover());
+                draw_from_start(ui, g, start_x(r, 24.0), r.min.y);
+            }
+            if !lines.is_empty() && !rows.is_empty() {
+                ui.add_space(8.0);
+            }
+            let mut hit = None;
+            for (k, r) in rows.iter().enumerate() {
+                if self::row(ui, id.with(("ask-row", k)), r).clicked() {
+                    hit = Some(k);
+                }
+            }
+            hit
+        },
+        foot_h,
+        |ui, foot| {
+            if buttons.is_empty() {
+                return None;
+            }
+            let n = buttons.len() as f32;
+            let gap = 8.0;
+            let bw = (foot.width() - 2.0 * dp::MARGIN - gap * (n - 1.0)) / n;
+            let mut hit = None;
+            for (k, (label, style, enabled)) in buttons.iter().enumerate() {
+                // From the reading's start: the main action (the last) at its end.
+                let x = start_x(foot, dp::MARGIN)
+                    + if rtl() { -1.0 } else { 1.0 } * k as f32 * (bw + gap);
+                let b = from_start(x, foot.min.y + 16.0, bw, dp::TOUCH);
+                if button(
+                    ui,
+                    b,
+                    id.with(("ask-button", k)),
+                    label,
+                    *style,
+                    *enabled,
+                    false,
+                )
+                .clicked()
+                {
+                    hit = Some(k);
+                }
+            }
+            hit
+        },
+    );
+    if let Some(k) = button {
+        haptic();
+        AskOut::Button(k)
+    } else if let Some(k) = row {
+        AskOut::Row(k)
+    } else if closed {
+        AskOut::Closed
+    } else {
+        AskOut::Open
+    }
+}
+
 // --- C --- (agent C's parts: the adding screens; the lead reconciles them with the kit above)
 
 /// What a [`page`] did this frame.
@@ -3476,15 +3584,15 @@ pub fn page<R, F>(
     // before) scrolls a list of its own.
     let gkey = id.with("kit-page-opening");
     let pass = ctx.cumulative_pass_nr();
-    let (opened, last) = ctx
+    let (round, last) = ctx
         .data(|d| d.get_temp::<(u64, u64)>(gkey))
         .unwrap_or((0, 0));
-    let opened = if last > 0 && last + 1 >= pass {
-        opened
+    let round = if last > 0 && last + 1 >= pass {
+        round
     } else {
-        opened + 1
+        round + 1
     };
-    ctx.data_mut(|d| d.insert_temp(gkey, (opened, pass)));
+    ctx.data_mut(|d| d.insert_temp(gkey, (round, pass)));
     egui::Area::new(id)
         .order(egui::Order::Foreground)
         .fixed_pos(screen.min)
@@ -3506,7 +3614,7 @@ pub fn page<R, F>(
             let mut child = ui.new_child(egui::UiBuilder::new().max_rect(inner));
             child.set_clip_rect(inner.intersect(ui.clip_rect()));
             let scroll = egui::ScrollArea::vertical()
-                .id_salt(id.with(("scroll", opened)))
+                .id_salt(id.with(("scroll", round)))
                 .auto_shrink([false, false])
                 .show(&mut child, |ui| {
                     ui.spacing_mut().item_spacing.y = 0.0;
@@ -3812,8 +3920,16 @@ pub fn page_plain<R>(
             *at = pass;
         }
         now.push(id);
-        last.last() == Some(&id) || !last.contains(&id)
+        (
+            last.last() == Some(&id) || !last.contains(&id),
+            !last.contains(&id),
+        )
     });
+    let (top, new) = top;
+    // Opened over another page: drawn over it (egui keeps an area's place from its last time).
+    if new {
+        ctx.move_to_top(egui::LayerId::new(egui::Order::Foreground, id));
+    }
     let back_key =
         top && !modal && ctx.input_mut(|i| i.consume_key(egui::Modifiers::NONE, egui::Key::Escape));
     let from = room.width() * 0.25 * (1.0 - shown);
@@ -3895,6 +4011,13 @@ pub fn info_row(ui: &mut Ui, label: &str, value: &str, ink: Option<Color32>) {
     draw_from_start(ui, vg, x, y + lh + 2.0);
     let speech = format!("{label}: {value}");
     crate::winui::expose(&resp, egui::Role::Label, &speech, true, None);
+}
+
+/// `id`'s area (a dialog's, a sheet's over a [`page`]) put over everything shown before it, as
+/// egui keeps an area's place from the last time it was shown: `id`, to draw it with.
+pub fn on_top(ctx: &egui::Context, id: Id) -> Id {
+    ctx.move_to_top(egui::LayerId::new(egui::Order::Foreground, id));
+    id
 }
 
 /// A label without its colon ("Status:" as a row's title: "Status").

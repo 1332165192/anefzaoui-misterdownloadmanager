@@ -389,6 +389,19 @@ pub extern "system" fn Java_com_misterdownloadmanager_android_StopReceiver_nativ
     mdm_app::android::notices::stop_all();
 }
 
+/// `StopReceiver.nativeResume(id)`: a paused download's notification's Resume (the window
+/// resumes it, `mdm_app::android::notices::take_resumes`).
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_com_misterdownloadmanager_android_StopReceiver_nativeResume(
+    _env: *mut jni::sys::JNIEnv,
+    _this: jni::sys::jobject,
+    id: jni::sys::jlong,
+) {
+    if let Ok(id) = u64::try_from(id) {
+        mdm_app::android::notices::resume(id);
+    }
+}
+
 /// `StopReceiver.nativeStop(id)`: a download's own notification's Stop.
 #[unsafe(no_mangle)]
 pub extern "system" fn Java_com_misterdownloadmanager_android_StopReceiver_nativeStop(

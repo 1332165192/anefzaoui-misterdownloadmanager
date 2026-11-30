@@ -36,6 +36,9 @@ pub(crate) enum View {
     Finished(Option<Category>),
     /// A queue (index into `App::queues`).
     Queue(usize),
+    /// The phone's filters (phone.rs): what is downloading now, and what failed.
+    Active,
+    Failed,
 }
 
 /// What was being added when its address turned out to be in the list already.
@@ -1229,13 +1232,13 @@ enum Popup {
     DropTarget,
     /// Categories right-click: the node's view (None: the "Queues" root).
     Node(Option<View>),
-    /// The phone layout's "more" button: the commands its bars don't show (phone.rs).
-    PhoneMore,
 }
 
 // The main window in a phone's layout (Android).
 #[path = "phone.rs"]
 pub(crate) mod phone;
+#[path = "phonedl.rs"]
+pub(crate) mod phonedl;
 #[path = "phoneforms.rs"]
 pub(crate) mod phoneforms;
 #[path = "phoneoptions.rs"]
@@ -1611,6 +1614,16 @@ pub struct App {
     phone_pages: Vec<phone::PhonePage>,
     /// The phone's snackbar (Pause all's, with Undo), while it shows.
     phone_snack: Option<crate::phonekit::Snack>,
+    /// What the phone's snackbar's action undoes (phonedl.rs).
+    phone_snack_undo: phonedl::Undo,
+    /// Downloads deleted on the phone, hidden while their Undo is offered (phonedl.rs).
+    phone_trash: Option<phonedl::Trash>,
+    /// The phone's delete sheet, its more-options sheet and its sort dialog (phonedl.rs).
+    phone_delete: Option<phonedl::DeleteAsk>,
+    phone_more: bool,
+    phone_sort: Option<crate::phonekit::Dialog>,
+    /// Create folder, opened by `/show create-folder` (its check and screenshots).
+    phone_folder_ask: Option<dialogs::CreateFolder>,
     /// Right-click → Torrent → Add trackers… (#39).
     add_trackers: Option<crate::torrentdlg::AddTrackers>,
     torrent_files: Option<crate::torrentfiles::TorrentFiles>,
@@ -2438,6 +2451,7 @@ impl App {
             Some(View::Queue(q)) if q < queues.len() => View::Queue(q),
             Some(v @ View::Cat(c)) if known(Some(c)) => v,
             Some(v @ (View::Unfinished(c) | View::Finished(c))) if known(c) => v,
+            Some(v @ (View::Active | View::Failed)) => v,
             _ => View::All,
         };
         let show_categories = settings.show_categories;
@@ -2563,6 +2577,12 @@ impl App {
             torrent_settings: None,
             phone_pages: Vec::new(),
             phone_snack: None,
+            phone_snack_undo: Default::default(),
+            phone_trash: None,
+            phone_delete: None,
+            phone_more: false,
+            phone_sort: None,
+            phone_folder_ask: None,
             add_trackers: None,
             torrent_files: None,
             rss: Default::default(),
@@ -3039,10 +3059,23 @@ impl App {
     /// Does `view` (a node of the Categories tree) hold this download?
     fn in_view(&self, view: View, i: &Item) -> bool {
         let in_cat = |c: Option<Category>| c.is_none_or(|c| i.category == c);
+        // Deleted on the phone a moment ago: hidden while its Undo is offered (phonedl.rs).
+        if self.phone_trash.is_some() && self.in_trash(i.id) {
+            return false;
+        }
         match view {
             View::All => true,
             View::Cat(c) => i.category == c,
+            // The phone has its own Failed filter: a failed download isn't "unfinished" there.
+            View::Unfinished(c) if phone::active(&self.ui_ctx) => {
+                !matches!(i.status, Status::Complete | Status::Error) && in_cat(c)
+            }
             View::Unfinished(c) => i.status != Status::Complete && in_cat(c),
+            View::Active => i.live.is_some(),
+            // A finished archive whose test found it damaged is a failure too (not a success).
+            View::Failed => {
+                i.status == Status::Error || (i.status == Status::Complete && i.damaged)
+            }
             View::Finished(c) => i.status == Status::Complete && in_cat(c),
             View::Queue(q) => self.queues.get(q).is_some_and(|q| q.items.contains(&i.id)),
         }
@@ -3937,7 +3970,25 @@ impl App {
             }
             // Off-screen test copies: Downloads complete's summary of the list's finished and
             // failed downloads, as a batch's group shows it (#2008's shots of its failed lines).
-            "group-done" if crate::offscreen() => {
+            // A download's windows on the phone (agent B's screenshots and checks).
+            "limit-notice" => {
+                self.limit_notice =
+                    Some(dialogs::LimitNotice::new(100, 3, Duration::from_secs(3600)))
+            }
+            "complete" => {
+                if let Some(i) = self.items.iter().find(|i| i.status == Status::Complete) {
+                    self.complete.push(Complete::of(i));
+                }
+            }
+            "create-folder" => {
+                self.phone_folder_ask = Some(dialogs::CreateFolder::new(
+                    self.downloads.join("New folder"),
+                ));
+            }
+            "needs-7zip" => {
+                self.extracts.needs_7zip = Some(crate::extractq::ToolDialog::named("archive.7z"));
+            }
+            "group-done" if crate::offscreen() || phone::active(ctx) => {
                 let of = |s: Status| -> Vec<u64> {
                     self.items
                         .iter()
@@ -3950,7 +4001,14 @@ impl App {
                     .push(dialogs::GroupDone::new(0, &finished, &failed, &self.items));
             }
             "torrent-settings" => {
-                self.run(Cmd::TorrentSettings, None, ctx);
+                // A phone: the page Settings → Torrents' row opens, at once.
+                if phone::active(ctx) {
+                    self.torrent_settings.get_or_insert_with(|| {
+                        crate::torrentdlg::TorrentSettings::new(&self.settings)
+                    });
+                } else {
+                    self.run(Cmd::TorrentSettings, None, ctx);
+                }
                 if tab == "trackers"
                     && let Some(t) = &mut self.torrent_settings
                 {
@@ -4131,7 +4189,9 @@ impl App {
             "move-rename" => {
                 self.popup = None;
                 self.open_menu = None;
-                self.run(Cmd::MoveRename, None, ctx);
+                // A phone keeps no selection out of selection mode: the first download's.
+                let target = if phone::active(ctx) { first } else { None };
+                self.run(Cmd::MoveRename, target, ctx);
             }
             "shortcuts" => self.run(Cmd::Shortcuts, None, ctx),
             // The Help menu's windows and Download a gallery, for screenshots (#192). updates
@@ -5525,6 +5585,10 @@ impl App {
     /// Delete only takes the downloads off the list, never their files; Shift+Delete still asks,
     /// as nothing leaves the disk unasked (#1563). Running downloads are left alone.
     fn ask_delete(&mut self, ids: Vec<u64>, files: bool) {
+        // A phone: a sheet with the choice about the files, then Undo (phonedl.rs).
+        if phone::active(&self.ui_ctx) {
+            return self.phone_ask_delete(ids);
+        }
         let gone: Vec<&Item> = ids
             .iter()
             .filter_map(|id| self.items.iter().find(|i| i.id == *id && i.live.is_none()))
@@ -10412,11 +10476,7 @@ impl App {
             // Torrent settings row opens the rest (phonesettings.rs, torrentdlg.rs).
             Cmd::TorrentSettings
                 if phone::active(ctx)
-                    && !matches!(
-                        self.phone_pages.last(),
-                        Some(phone::PhonePage::Settings(p))
-                            if p.section == phonesettings::Section::Torrents
-                    ) =>
+                    && !phonesettings::acting(ctx, phonesettings::Section::Torrents) =>
             {
                 self.phone_pages.push(phone::PhonePage::Settings(
                     phonesettings::SettingsPage::new(phonesettings::Section::Torrents),
@@ -11989,6 +12049,10 @@ impl App {
                 (e, None)
             }
             Popup::Item(None) => (self.blank_entries(), None),
+            // A phone's overflow lists only what applies and isn't on its bar (phonedl.rs).
+            Popup::Item(id) if phone::active(&self.ui_ctx) => {
+                (phonedl::trim_overflow(self.item_entries(id)), id)
+            }
             Popup::Item(id) => (self.item_entries(id), id),
             Popup::QueueDrop(start) => (self.queue_drop(start), None),
             Popup::TorrentDrop => (
@@ -12002,7 +12066,6 @@ impl App {
                 None,
             ),
             Popup::Node(node) => (self.node_entries(node), None),
-            Popup::PhoneMore => (self.phone_more_entries(), None),
             Popup::DropTarget => (
                 vec![
                     MenuEntry::Item("Show Mister Download Manager", Cmd::ShowMain, true, false),
@@ -12013,46 +12076,6 @@ impl App {
                 None,
             ),
         }
-    }
-
-    /// The phone layout's "more" menu: the menu bar's commands its bars leave out, in the menus'
-    /// own words.
-    fn phone_more_entries(&self) -> Vec<MenuEntry<Cmd>> {
-        use MenuEntry::{Item as I, Sep, Sub};
-        let can_stop_all = self.can_stop_all();
-        vec![
-            // First: the top bar's sort button opens it (phone.rs).
-            self.arrange_menu(),
-            Sep,
-            I("Open &torrent file...", Cmd::OpenTorrentFile, true, false),
-            I("Add &magnet link...", Cmd::AddMagnet, true, false),
-            I("Add &batch download", Cmd::Batch, true, false),
-            I(
-                "Download &video from a page...",
-                Cmd::VideoPage,
-                true,
-                false,
-            ),
-            I("&Link grabber...", Cmd::LinkGrabber, true, false),
-            Sep,
-            I("&Stop All", Cmd::StopAll, can_stop_all, false),
-            I(
-                "&Delete All Completed",
-                Cmd::DeleteCompleted,
-                self.items.iter().any(|i| i.status == Status::Complete),
-                false,
-            ),
-            Sep,
-            Sub("Start &queue", true, self.queue_drop(true)),
-            Sub("S&top queue", true, self.queue_drop(false)),
-            I("S&cheduler", Cmd::Scheduler, true, false),
-            I("&Options", Cmd::Options, true, false),
-            I("&Language...", Cmd::ChooseLanguage, true, false),
-            Sep,
-            I("H&elp contents", Cmd::HelpPage("README.md"), true, false),
-            I("&About Mister Download Manager", Cmd::About, true, false),
-            I("&Exit", Cmd::Exit, true, false),
-        ]
     }
 
     /// Right-click on the list's blank space: what applies to the whole list (IDM greys the
@@ -14971,6 +14994,7 @@ impl App {
     }
 
     fn dialogs(&mut self, ctx: &egui::Context) {
+        self.phone_dialogs(ctx);
         // The windows that come up by themselves wait while a full-screen app, a presentation or
         // the locked screen is on (#1773): the system asked, each such window below asks whether
         // it may show, and those no longer asked for leave the line at the end.
