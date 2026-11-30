@@ -6993,6 +6993,17 @@ pub fn ensure_replace_asked<T>(
 // cut; its answers as rows or full-width buttons a finger hits), the same answer handed back.
 // Back, a tap above it or dragging it down is the window's Cancel / No / Close.
 
+/// The duplicate sheet's line under the name, in the phone's words.
+fn said_plain(file: bool) -> &'static str {
+    if file {
+        // i18n: the phone's "file already exists" sheet, under the file's path
+        crate::i18n::t("A file with this name is already in this folder.")
+    } else {
+        // i18n: the phone's duplicate-link sheet, under the file's name
+        crate::i18n::t("This address is already in your downloads. What should happen?")
+    }
+}
+
 /// The lines' colours: the text, the secondary text, an error.
 fn phone_inks() -> (egui::Color32, egui::Color32, egui::Color32) {
     let t = crate::phonekit::tones();
@@ -7074,27 +7085,63 @@ impl Duplicate {
         } else {
             crate::i18n::isolate(&self.name)
         };
-        let labels: Vec<&str> = crate::options::DUPLICATE
+        use crate::app::phone::Ico;
+        use crate::phonekit::Trailing;
+        // The desktop's three answers (options.rs DUPLICATE 1 to 3), in the phone's plain words.
+        let answers_shown = [
+            (
+                Ico::Plus,
+                // i18n: the phone's duplicate-link sheet: add it again, its file named "name (1).ext"
+                crate::i18n::t("Download it again with a new name"),
+                // i18n: the phone's duplicate-link sheet: under "Download it again with a new name"
+                crate::i18n::t("The new file gets a number: name (1)"),
+            ),
+            (
+                Ico::Retry,
+                // i18n: the phone's duplicate-link sheet: add it again over the file already there
+                crate::i18n::t("Download it again over the file"),
+                // i18n: the phone's duplicate-link sheet: under "Download it again over the file"
+                crate::i18n::t("The file that's there is replaced"),
+            ),
+            (
+                Ico::File,
+                // i18n: the phone's duplicate-link sheet: use the download already in the list
+                crate::i18n::t("Use the one in the list"),
+                // i18n: the phone's duplicate-link sheet: under "Use the one in the list"
+                crate::i18n::t("Opens it if it's finished, resumes it if not"),
+            ),
+        ];
+        let rows: Vec<Row> = answers_shown
             .iter()
-            .skip(1)
             .take(answers)
-            .map(|l| crate::i18n::t(l))
+            .map(|(ico, title, summary)| {
+                Row::new(title)
+                    .summary(summary)
+                    .icon(*ico)
+                    .trailing(Trailing::Chevron)
+            })
             .collect();
-        let rows: Vec<Row> = labels.iter().map(|l| Row::new(l)).collect();
+        let title = if self.file {
+            title
+        } else {
+            // i18n: the phone's duplicate-link sheet's title: an address added is in the list already
+            crate::i18n::t("Already in your list")
+        };
+        let _ = said;
         match kit::ask_sheet(
             ctx,
             egui::Id::unique(("duplicate-phone", self.nth.0)),
             title,
-            &[(said, muted), (name.as_str(), ink)],
+            &[(name.as_str(), ink), (said_plain(self.file), muted)],
             &rows,
-            &[],
+            &[(crate::i18n::t("Cancel"), kit::Style::Outlined, true)],
         ) {
             AskOut::Row(k) => {
                 self.choice = k + 1;
                 kit::haptic();
                 Outcome::Done(self.choice)
             }
-            AskOut::Closed => Outcome::Closed,
+            AskOut::Button(_) | AskOut::Closed => Outcome::Closed,
             _ => Outcome::Open,
         }
     }

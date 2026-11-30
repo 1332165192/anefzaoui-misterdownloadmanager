@@ -756,7 +756,18 @@ impl App {
         // the page beside it at the screen's whole height (a bottom bar took a quarter of it).
         // Right to left keeps the bottom bar: the pages' English layout mirrors the whole width.
         let rail = full.width() > full.height() && full.width() >= 560.0 && !winui::rtl();
-        let (nav, page) = if rail {
+        // Searching the list: the bottom bar steps aside, so the results get the room above the
+        // keyboard (Back ends the search).
+        let searching_now = current_tab(&ctx) == Tab::Downloads
+            && ctx
+                .data(|d| d.get_temp::<bool>(search_id()))
+                .unwrap_or(false);
+        let (nav, page) = if searching_now && !rail {
+            (
+                egui::Rect::from_min_max(pos2(full.min.x, full.max.y), full.max),
+                full,
+            )
+        } else if rail {
             let w = crate::phonekit::dp::NAV;
             (
                 egui::Rect::from_min_max(full.min, pos2(full.min.x + w, full.max.y)),
@@ -835,6 +846,8 @@ impl App {
             if let Some(cmd) = self.phone_pick_bar(ui, winui::rect(picks_at)) {
                 chosen = Some((cmd, None));
             }
+        } else if searching_now && !rail {
+            // (No bottom bar while searching.)
         } else if let Some(t) = nav_bar(ui, nav, tab, rail) {
             // Browser: the phone's browser when there is one, else its page.
             if t != Tab::Browser || !open_browser(None) {
@@ -962,8 +975,13 @@ impl App {
             |ui, page| {
                 ui.painter()
                     .rect_filled(page, 0.0, crate::phonekit::tones().surface);
+                // While searching, only the chips and the results (the room is the keyboard's).
+                let searching = !queues
+                    && ctx
+                        .data(|d| d.get_temp::<bool>(search_id()))
+                        .unwrap_or(false);
                 // The notices first (no network, notifications off).
-                let notices_h = if queues {
+                let notices_h = if queues || searching {
                     0.0
                 } else {
                     self.phone_notices(
@@ -978,7 +996,11 @@ impl App {
                     pos2(page.min.x + EDGE, page.min.y + 8.0 + notices_h),
                     egui::vec2(page.width() - 2.0 * EDGE, 0.0),
                 );
-                let (summary_cmd, summary_h) = self.summary_card(ui, summary_at, queues);
+                let (summary_cmd, summary_h) = if searching {
+                    (None, -8.0)
+                } else {
+                    self.summary_card(ui, summary_at, queues)
+                };
                 let chips = egui::Rect::from_min_size(
                     pos2(page.min.x, summary_at.min.y + summary_h + 4.0),
                     egui::vec2(page.width(), crate::phonekit::dp::TOUCH),
@@ -1137,10 +1159,16 @@ impl App {
                 }
                 // MDM's green Add link, an extended FAB over the list's end (not while picking);
                 // the list leaves room for it under its last row.
-                if !picking {
+                if !picking && !searching {
                     // i18n: the phone's main button: add a download by its address (opens Add a link)
                     let label = crate::i18n::t("Add link");
-                    let corner = pos2(crate::phonekit::end_x(page, 16.0), page.max.y - 16.0);
+                    // A snackbar showing (Undo): the button rises above it, as Material's does.
+                    let lift = if self.phone_snack.is_some() {
+                        crate::phonekit::dp::SNACK + 16.0
+                    } else {
+                        0.0
+                    };
+                    let corner = pos2(crate::phonekit::end_x(page, 16.0), page.max.y - 16.0 - lift);
                     let (r, _) = crate::phonekit::fab(
                         ui,
                         corner,
@@ -1320,9 +1348,8 @@ impl App {
                 crate::i18n::t("More options"),
             )
         {
-            let at = winui::rect(more_at).left_bottom();
-            // (A picked download's menu acts on every one picked.)
-            self.open_popup_asked(Popup::Item(self.selection.ids().first().copied()), at, &ctx);
+            // The picked downloads' other commands: a sheet of the phone's own (phonedl.rs).
+            self.phone_pick_more = self.selection.ids().first().copied();
         }
         // Back ends the search (a menu over it closes first), and the search ends with it.
         if searching

@@ -1623,6 +1623,10 @@ pub struct App {
     /// The phone's delete sheet, its more-options sheet and its sort dialog (phonedl.rs).
     phone_delete: Option<phonedl::DeleteAsk>,
     phone_more: bool,
+    /// Selection mode's ⋮ sheet, for the first download picked, and the submenu shown as a
+    /// choice dialog (its commands) (phonedl.rs).
+    phone_pick_more: Option<u64>,
+    phone_pick_sub: Option<(crate::phonekit::Dialog, Vec<Cmd>, Option<u64>)>,
     phone_sort: Option<crate::phonekit::Dialog>,
     /// Create folder, opened by `/show create-folder` (its check and screenshots).
     phone_folder_ask: Option<dialogs::CreateFolder>,
@@ -2583,6 +2587,8 @@ impl App {
             phone_trash: None,
             phone_delete: None,
             phone_more: false,
+            phone_pick_more: None,
+            phone_pick_sub: None,
             phone_sort: None,
             phone_folder_ask: None,
             add_trackers: None,

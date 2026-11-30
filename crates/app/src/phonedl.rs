@@ -64,6 +64,8 @@ impl App {
     pub(crate) fn phone_modal(&self) -> bool {
         self.phone_delete.is_some()
             || self.phone_more
+            || self.phone_pick_more.is_some()
+            || self.phone_pick_sub.is_some()
             || self.phone_sort.is_some()
             || self.phone_folder_ask.is_some()
             || self.notice.is_some()
@@ -225,6 +227,7 @@ impl App {
             self.phone_folder_ask = None;
         }
         self.phone_more_sheet(ctx);
+        self.phone_pick_more_sheet(ctx);
         if let Some(d) = &mut self.phone_sort {
             match kit::dialog_back(ctx, egui::Id::unique("phone-sort"), d) {
                 kit::DialogOut::Chose(k) => {
@@ -425,6 +428,90 @@ impl App {
         }
     }
 
+    /// Selection mode's ⋮: the picked downloads' other commands (what the bar doesn't have, and
+    /// only what applies, `trim_overflow`) as a sheet like More options: a title, an icon and a
+    /// plain label each. A submenu (Add to queue, Send to, Torrent) opens as a choice dialog.
+    fn phone_pick_more_sheet(&mut self, ctx: &egui::Context) {
+        if let Some((d, cmds, target)) = &mut self.phone_pick_sub {
+            let (cmds, target) = (cmds.clone(), *target);
+            match kit::dialog_back(ctx, egui::Id::unique("phone-pick-sub"), d) {
+                kit::DialogOut::Chose(k) => {
+                    self.phone_pick_sub = None;
+                    if let Some(cmd) = cmds.get(k) {
+                        self.run(*cmd, target, ctx);
+                    }
+                }
+                kit::DialogOut::Open => {}
+                _ => self.phone_pick_sub = None,
+            }
+            return;
+        }
+        let Some(first) = self.phone_pick_more else {
+            return;
+        };
+        let entries = trim_overflow(self.item_entries(Some(first)));
+        let shown: Vec<(Ico, String, &MenuEntry<Cmd>)> = entries
+            .iter()
+            .filter(|e| !matches!(e, MenuEntry::Sep))
+            .map(|e| match e {
+                MenuEntry::Item(label, cmd, ..) | MenuEntry::Radio(label, cmd, ..) => {
+                    let (ico, words) = plain_command(*cmd, label);
+                    (ico, words, e)
+                }
+                MenuEntry::Sub(label, ..) => (sub_icon(label), plain_label(label), e),
+                MenuEntry::Sep => unreachable!("filtered"),
+            })
+            .collect();
+        let rows: Vec<Row> = shown
+            .iter()
+            .map(|(ico, words, e)| {
+                let r = Row::new(words).icon(*ico);
+                if matches!(e, MenuEntry::Sub(..)) {
+                    r.trailing(Trailing::Chevron)
+                } else {
+                    r
+                }
+            })
+            .collect();
+        let out = kit::ask_sheet(
+            ctx,
+            egui::Id::unique("phone-pick-more"),
+            crate::i18n::t("More options"),
+            &[],
+            &rows,
+            &[],
+        );
+        match out {
+            AskOut::Row(k) => {
+                self.phone_pick_more = None;
+                match shown.get(k).map(|s| s.2) {
+                    Some(MenuEntry::Item(_, cmd, ..)) | Some(MenuEntry::Radio(_, cmd, ..)) => {
+                        let cmd = *cmd;
+                        self.run(cmd, Some(first), ctx);
+                    }
+                    Some(MenuEntry::Sub(label, _, children)) => {
+                        let (labels, cmds): (Vec<String>, Vec<Cmd>) = children
+                            .iter()
+                            .filter_map(|c| match c {
+                                MenuEntry::Item(l, cmd, true, _)
+                                | MenuEntry::Radio(l, cmd, true, _) => {
+                                    Some((plain_command(*cmd, l).1, *cmd))
+                                }
+                                _ => None,
+                            })
+                            .unzip();
+                        let title = plain_label(label);
+                        self.phone_pick_sub =
+                            Some((kit::Dialog::choice(&title, labels, None), cmds, Some(first)));
+                    }
+                    _ => {}
+                }
+            }
+            AskOut::Closed | AskOut::Button(_) => self.phone_pick_more = None,
+            AskOut::Open => {}
+        }
+    }
+
     /// Pause all's snackbar: what it pauses can be resumed with Undo.
     pub(crate) fn phone_pause_all_snack(&mut self) {
         let running: Vec<u64> = self
@@ -527,6 +614,51 @@ impl App {
             }
         }
         chosen
+    }
+}
+
+/// A menu label as the phone says it: translated, without its `&`, its "..." and its shortcut.
+fn plain_label(label: &str) -> String {
+    let (text, _) = crate::chrome::plain(crate::i18n::tc("menu", label));
+    crate::chrome::without_shortcut(&text)
+        .trim_end_matches("...")
+        .trim_end_matches('…')
+        .trim()
+        .to_owned()
+}
+
+/// A picked download's command on the phone: its icon and its words (the phone's own plain
+/// words for the common ones, else the menu's, cleaned).
+fn plain_command(cmd: Cmd, label: &str) -> (Ico, String) {
+    let own = |ico: Ico, words: &str| (ico, words.to_owned());
+    match cmd {
+        // i18n: the phone's selection menu: open the file with an app chosen from a list
+        Cmd::OpenWith => own(Ico::File, crate::i18n::t("Open with another app")),
+        Cmd::OpenFolder => own(Ico::Folder, crate::i18n::t("Open folder")),
+        // i18n: the phone's selection menu: move the file or change its name
+        Cmd::MoveRename => own(Ico::Pencil, crate::i18n::t("Move or rename")),
+        // i18n: the phone's selection menu: download the file again from the start
+        Cmd::Redownload => own(Ico::Retry, crate::i18n::t("Download again")),
+        // i18n: the phone's selection menu: give the download a new address (its old one expired)
+        Cmd::RefreshAddress => own(Ico::Link, crate::i18n::t("Refresh the address")),
+        Cmd::VerifyChecksum => own(Ico::Shield, crate::i18n::t("Verify checksum")),
+        Cmd::Extract => own(Ico::Download, crate::i18n::t("Extract")),
+        Cmd::TestArchive => own(Ico::Check, crate::i18n::t("Test archive")),
+        // i18n: the phone's selection menu: take the download out of its queue
+        Cmd::RemoveFromQueue => own(Ico::Minus, crate::i18n::t("Remove from its queue")),
+        Cmd::TorrentFiles => own(Ico::File, crate::i18n::t("Torrent files")),
+        Cmd::TorrentCopyMagnet => own(Ico::Copy, crate::i18n::t("Copy magnet link")),
+        Cmd::Properties => own(Ico::Info, crate::i18n::tc("menu", "Properties")),
+        _ => (Ico::Chevron, plain_label(label)),
+    }
+}
+
+/// A submenu's icon in the phone's selection menu.
+fn sub_icon(label: &str) -> Ico {
+    match label {
+        "Send to" => Ico::Share,
+        "Torrent" => Ico::Magnet,
+        _ => Ico::Queues,
     }
 }
 
