@@ -491,7 +491,6 @@ impl App {
     pub(crate) fn archives_rows(&mut self, ui: &mut Ui) -> MoreTap {
         let s = self.settings.clone();
         let mut tap = MoreTap::None;
-        kit::section_header(ui, crate::i18n::t("Archives"));
         switch(
             ui,
             &mut tap,
@@ -509,13 +508,11 @@ impl App {
             MoreEdit::Subfolder,
             true,
         );
-        // The archive test, its limit as the summary.
+        // The archive test's switch, then its limit's row.
         let gb = format!("{} GB", crate::i18n::integer(u64::from(s.test_archives_gb)));
         // i18n: the phone's Settings → Archives: a switch: each ZIP, 7z or RAR is read back whole and checked when its download completes (the largest tested is the row under it)
         let test = crate::i18n::t("Test archives when their download completes");
-        let r = Row::new(test)
-            .summary(&gb)
-            .trailing(Trailing::Switch(s.test_archives));
+        let r = Row::new(test).trailing(Trailing::Switch(s.test_archives));
         if kit::row(ui, egui::Id::unique("phone-test-archives"), &r).clicked() {
             tap = MoreTap::Flip(|s| s.test_archives = !s.test_archives);
         }
@@ -546,7 +543,14 @@ impl App {
             crate::i18n::t("Add a password"),
             FormKind::ArchivePassword(None),
         );
-        kit::section_header(ui, crate::i18n::t("Link grabber"));
+        tap
+    }
+
+    /// Settings → Link grabber: looking links up, hiding web pages, how deep a folder is read
+    /// and which file types it keeps.
+    pub(crate) fn grabber_rows(&mut self, ui: &mut Ui) -> MoreTap {
+        let s = self.settings.clone();
+        let mut tap = MoreTap::None;
         switch(
             ui,
             &mut tap,
@@ -572,8 +576,9 @@ impl App {
             MoreEdit::FolderDepth,
             true,
         );
-        let types = if s.grabber_types.trim().is_empty() {
-            "*".to_owned()
+        let types = if matches!(s.grabber_types.trim(), "" | "*" | "*.*") {
+            // i18n: the phone's Settings → Link grabber → "Only these file types": none chosen, every type is kept
+            crate::i18n::t("All file types").to_owned()
         } else {
             s.grabber_types.trim().to_owned()
         };
@@ -613,8 +618,15 @@ impl App {
                         Some(at),
                     )
                 };
-                let number = |title: &str, v: u64, unit: Option<&str>| {
-                    Dialog::text(title, title, &v.to_string(), true, unit)
+                // The field's label says what it takes (its range), not the title again.
+                let number = |title: &str, v: u64, unit: Option<&str>, lo: u64, hi: u64| {
+                    Dialog::text(
+                        title,
+                        &crate::app::phonesettings::range_text(lo, hi),
+                        &v.to_string(),
+                        true,
+                        unit,
+                    )
                 };
                 let d = match edit {
                     MoreEdit::DateOrder => choice(
@@ -644,12 +656,16 @@ impl App {
                         crate::i18n::t("Download at most"),
                         u64::from(s.limits_mb),
                         Some("MB"),
+                        1,
+                        999_999,
                     ),
                     MoreEdit::LimitsHours => number(
                         crate::i18n::t("In every"),
                         u64::from(s.limits_hours),
                         // i18n: a unit after a number of hours
                         Some(crate::i18n::t("hours")),
+                        1,
+                        999,
                     ),
                     MoreEdit::Dns => {
                         let names = crate::options::dns_names();
@@ -679,10 +695,16 @@ impl App {
                         crate::i18n::t("Test archives up to"),
                         u64::from(s.test_archives_gb),
                         Some("GB"),
+                        1,
+                        u64::from(crate::options::TEST_GB_MAX),
                     ),
-                    MoreEdit::FolderDepth => {
-                        number(&folder_labels().0, u64::from(s.grabber_depth), None)
-                    }
+                    MoreEdit::FolderDepth => number(
+                        &folder_labels().0,
+                        u64::from(s.grabber_depth),
+                        None,
+                        0,
+                        u64::from(mdm_engine::folder::MAX_DEPTH),
+                    ),
                     MoreEdit::Category(k) => {
                         let cat = Category::all().get(k).copied();
                         let mut items = vec![crate::i18n::t("Properties").to_owned()];

@@ -294,7 +294,7 @@ impl App {
             &rows,
             &[
                 (cancel, kit::Style::Outlined, true),
-                (delete, kit::Style::Filled, true),
+                (delete, kit::Style::Danger, true),
             ],
         );
         match out {

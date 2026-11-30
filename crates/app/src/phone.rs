@@ -777,9 +777,13 @@ impl App {
         ui.painter().rect_filled(full, 0.0, colors().phone_window);
         // Landscape (a phone on its side, a tablet): the four pages on a rail along the left,
         // the page beside it at the screen's whole height (a bottom bar took a quarter of it).
-        // Right to left keeps the bottom bar: the pages' English layout mirrors the whole width,
-        // and their clip rects don't (a rail on the right cut the page's start, 2026-11-30).
-        let rail = full.width() > full.height() && full.width() >= 560.0 && !winui::rtl();
+        // Right to left too: the rail on the right, and the page mirrors in its own rect (its
+        // surface, below), so its clip rects are where it is drawn.
+        let rail = full.width() > full.height() && full.width() >= 560.0;
+        let rail_w = {
+            let labels: Vec<&str> = Tab::ALL.iter().map(|t| t.label()).collect();
+            crate::phonekit::rail_width(ui, &labels)
+        };
         // Searching the list: the bottom bar steps aside, so the results get the room above the
         // keyboard (Back ends the search).
         let searching_now = current_tab(&ctx) == Tab::Downloads
@@ -791,8 +795,14 @@ impl App {
                 egui::Rect::from_min_max(pos2(full.min.x, full.max.y), full.max),
                 full,
             )
+        } else if rail && winui::rtl() {
+            let w = rail_w;
+            (
+                egui::Rect::from_min_max(pos2(full.max.x - w, full.min.y), full.max),
+                egui::Rect::from_min_max(full.min, pos2(full.max.x - w, full.max.y)),
+            )
         } else if rail {
-            let w = crate::phonekit::dp::NAV;
+            let w = rail_w;
             (
                 egui::Rect::from_min_max(full.min, pos2(full.min.x + w, full.max.y)),
                 egui::Rect::from_min_max(pos2(full.min.x + w, full.min.y), full.max),
@@ -846,6 +856,10 @@ impl App {
             Tab::Downloads if matches!(self.view, View::Queue(_)) => self.view = View::All,
             _ => {}
         }
+        // Right to left beside the rail: the page's English layout mirrors within the page's
+        // own rect (not the whole width, which would put it under the rail).
+        let page_surface =
+            (rail && winui::rtl()).then(|| winui::Surface::enter(page.min.x, page.max.x));
         let picking = match tab {
             Tab::Downloads => self.phone_downloads(ui, page, false, &mut chosen),
             // The queues as cards, each with its own page (phonesystem.rs).
@@ -865,9 +879,15 @@ impl App {
 
         // The bottom bar: the four pages; in selection mode, the commands for the downloads
         // picked.
-        if picking {
+        let picked = if picking {
             // What applies to the picked downloads, and only that (phonedl.rs).
-            if let Some(cmd) = self.phone_pick_bar(ui, winui::rect(picks_at)) {
+            self.phone_pick_bar(ui, winui::rect(picks_at))
+        } else {
+            None
+        };
+        drop(page_surface);
+        if picking {
+            if let Some(cmd) = picked {
                 chosen = Some((cmd, None));
             }
         } else if searching_now && !rail {
@@ -1194,12 +1214,19 @@ impl App {
                         0.0
                     };
                     let corner = pos2(crate::phonekit::end_x(page, 16.0), page.max.y - 16.0 - lift);
-                    let (r, _) = crate::phonekit::fab(
+                    // Folded to its icon while the list is scrolled down, so it doesn't cover
+                    // the rows' text; whole again at the list's top.
+                    let folded = ui
+                        .ctx()
+                        .data(|d| d.get_temp::<bool>(list_scrolled_id()))
+                        .unwrap_or(false);
+                    let (r, _) = crate::phonekit::fab_folding(
                         ui,
                         corner,
                         egui::Id::unique("phone-add-link"),
                         Ico::Plus,
                         label,
+                        folded,
                     );
                     if r.clicked() {
                         *chosen = Some((Cmd::AddUrl, None));
@@ -2718,6 +2745,11 @@ fn set_name_filter(list: &mut list::ListState, query: &str) {
     list.filters[0] = (!query.is_empty()).then(|| list::Filter::Text(query.to_owned()));
 }
 
+/// Whether the download list is scrolled down (Add link folds to its icon then).
+fn list_scrolled_id() -> egui::Id {
+    egui::Id::unique("phone-list-scrolled")
+}
+
 /// Whether the list is in selection mode (kept with the window's memory).
 fn picking_id() -> egui::Id {
     egui::Id::unique("phone-picking")
@@ -2733,7 +2765,7 @@ fn phone_list(ui: &mut Ui, rows: &[PhoneRow], selected: &[bool], picking: bool) 
     let t = kit::tones();
     let mut touch = ListTouch::default();
     let width = ui.max_rect().width();
-    crate::phonekit::scroll(
+    let out = crate::phonekit::scroll(
         ui,
         egui::Id::unique("phone-list"),
         egui::ScrollArea::vertical()
@@ -2882,6 +2914,9 @@ fn phone_list(ui: &mut Ui, rows: &[PhoneRow], selected: &[bool], picking: bool) 
             }
         },
     );
+    let scrolled = out.state.clamped_offset().y > 8.0;
+    ui.ctx()
+        .data_mut(|d| d.insert_temp(list_scrolled_id(), scrolled));
     touch
 }
 

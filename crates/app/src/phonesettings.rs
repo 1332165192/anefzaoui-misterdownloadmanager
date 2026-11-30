@@ -25,8 +25,10 @@ pub(crate) enum Section {
     Notifications,
     Appearance,
     About,
-    /// Archives and Link grabber.
+    /// Archives (extracting, testing, passwords).
     Archives,
+    /// Link grabber's settings (a page of its own, not Archives').
+    Grabber,
     /// Connection's pages: Proxy / Socks, Sites Logins.
     Proxy,
     Logins,
@@ -42,13 +44,14 @@ pub(crate) enum Section {
 
 impl Section {
     /// The categories Settings lists.
-    const ALL: [Section; 10] = [
+    const ALL: [Section; 11] = [
         Section::General,
         Section::Downloads,
         Section::Connection,
         Section::Torrents,
         Section::Videos,
         Section::Archives,
+        Section::Grabber,
         Section::Browser,
         Section::Notifications,
         Section::Appearance,
@@ -56,13 +59,14 @@ impl Section {
     ];
 
     /// Every page, those a category opens too (for `/show phone-settings:<name>`).
-    const PAGES: [Section; 17] = [
+    const PAGES: [Section; 18] = [
         Section::General,
         Section::Downloads,
         Section::Connection,
         Section::Torrents,
         Section::Videos,
         Section::Archives,
+        Section::Grabber,
         Section::Browser,
         Section::Notifications,
         Section::Appearance,
@@ -91,6 +95,7 @@ impl Section {
             // i18n: the phone's Settings: the page of the app's version, its policy and its links
             Section::About => t("About"),
             Section::Archives => t("Archives"),
+            Section::Grabber => t("Link grabber"),
             Section::Proxy => t("Proxy / Socks"),
             Section::Logins => t("Site logins"),
             Section::Accounts => t("Accounts"),
@@ -114,6 +119,7 @@ impl Section {
             Section::Appearance => Ico::Palette,
             Section::About => Ico::Info,
             Section::Archives => Ico::File,
+            Section::Grabber => Ico::Search,
             Section::Proxy => Ico::Link,
             Section::Logins | Section::Accounts | Section::AccountAdd => Ico::Shield,
             Section::SiteRules | Section::SiteRule => Ico::Globe,
@@ -273,8 +279,8 @@ const SEARCHED: &[(Option<Section>, &str)] = &[
         "Extract archives when their download completes",
     ),
     (Some(Section::Archives), "Archive passwords..."),
-    (Some(Section::Archives), "Link grabber"),
-    (Some(Section::Archives), "Hide web pages"),
+    (Some(Section::Grabber), "Link grabber"),
+    (Some(Section::Grabber), "Hide web pages"),
     (
         Some(Section::Notifications),
         "Android's notification settings",
@@ -560,19 +566,21 @@ impl App {
             }
             Tap::Open(edit) => {
                 let s = &self.settings;
-                let number = |title: &str, v: String, unit: Option<&str>| {
-                    Dialog::text(title, title, &v, true, unit)
+                let number = |title: &str, v: String, unit: Option<&str>, takes: String| {
+                    Dialog::text(title, &takes, &v, true, unit)
                 };
                 let d = match edit {
                     Edit::Connections => number(
                         crate::i18n::t("Connections per download"),
                         s.max_connections.to_string(),
                         None,
+                        range_text(1, u64::from(s.connection_limit())),
                     ),
                     Edit::SpeedKb => number(
                         crate::i18n::t("Top speed for each download"),
                         s.speed_limit_kb.to_string(),
                         Some("KB/s"),
+                        range_text(1, 10_000_000),
                     ),
                     Edit::TorrentPort => number(
                         no_colon(crate::i18n::t("Port:")),
@@ -582,21 +590,28 @@ impl App {
                             s.torrent_port.to_string()
                         },
                         None,
+                        // i18n: the phone's Settings → Torrents → Port's dialog: the ports it takes, and empty for none fixed
+                        crate::i18n::t("From 1 to 65535; empty for any free port").to_owned(),
                     ),
                     Edit::UploadKb => number(
                         crate::i18n::t("Upload limit"),
                         s.torrent_upload_kb.max(1).to_string(),
-                        Some(crate::i18n::t("KBytes/sec")),
+                        Some("KB/s"),
+                        range_text(1, 10_000_000),
                     ),
                     Edit::Ratio => number(
                         crate::i18n::t("Share ratio"),
                         format!("{:.2}", f64::from(s.torrent_stop_ratio.max(1)) / 100.0),
                         None,
+                        // i18n: the phone's Settings → Torrents → Share ratio's dialog: what it takes (uploaded / downloaded, 2 = twice the torrent's size)
+                        crate::i18n::t("Uploaded ÷ downloaded, more than 0 (2: twice its size)")
+                            .to_owned(),
                     ),
                     Edit::Minutes => number(
                         crate::i18n::t("Sharing time"),
                         s.torrent_stop_minutes.max(1).to_string(),
                         Some(crate::i18n::t("minutes")),
+                        range_text(1, 1_000_000),
                     ),
                     Edit::Duplicate => Dialog::choice(
                         crate::i18n::t(DUPLICATE_TITLE),
@@ -652,16 +667,7 @@ impl App {
         let edit = *edit;
         let out = kit::dialog(ctx, egui::Id::unique(("phone-settings-dialog", edit)), d);
         let mut new = self.settings.clone();
-        let range = |lo: u64, hi: u64| {
-            crate::i18n::fmt(
-                // i18n: the phone's number dialogs: the numbers it takes, "1 to 32"
-                crate::i18n::t("From {low} to {high}"),
-                &[
-                    ("low", &crate::i18n::integer(lo)),
-                    ("high", &crate::i18n::integer(hi)),
-                ],
-            )
-        };
+        let range = range_text;
         let done = match out {
             DialogOut::Open => false,
             DialogOut::Cancelled | DialogOut::Confirmed => true,
@@ -949,12 +955,11 @@ impl App {
                 // Each sharing limit is one setting: its switch (the limit in its summary), then
                 // the limit itself, by its noun, opening its number dialog while it's on.
                 let ratio = format!("{:.2}", f64::from(s.torrent_stop_ratio.max(1)) / 100.0);
-                switch_with(
+                switch(
                     ui,
                     &mut tap,
                     // i18n: the phone's Settings → Torrents: a switch; the share ratio is under it
                     crate::i18n::t("Stop at a share ratio"),
-                    &ratio,
                     s.torrent_stop_ratio_on,
                     |s| s.torrent_stop_ratio_on = !s.torrent_stop_ratio_on,
                 );
@@ -965,17 +970,12 @@ impl App {
                 if kit::row(ui, id("ratio"), &r).clicked() {
                     tap = Tap::Open(Edit::Ratio);
                 }
-                let mins = format!(
-                    "{} {}",
-                    crate::i18n::integer(u64::from(s.torrent_stop_minutes.max(1))),
-                    crate::i18n::t("minutes")
-                );
-                switch_with(
+                let mins = sharing_time(s.torrent_stop_minutes.max(1));
+                switch(
                     ui,
                     &mut tap,
                     // i18n: the phone's Settings → Torrents: a switch; the sharing time is under it
                     crate::i18n::t("Stop after a sharing time"),
-                    &mins,
                     s.torrent_stop_minutes_on,
                     |s| s.torrent_stop_minutes_on = !s.torrent_stop_minutes_on,
                 );
@@ -995,7 +995,8 @@ impl App {
                     |s| s.torrent_incoming = !s.torrent_incoming,
                 );
                 let port = if s.torrent_port == 0 {
-                    String::new()
+                    // i18n: the phone's Settings → Torrents → Port: no fixed port; a free one is picked at each start
+                    crate::i18n::t("Any free port").to_owned()
                 } else {
                     s.torrent_port.to_string()
                 };
@@ -1041,19 +1042,14 @@ impl App {
                     |s| s.torrent_proxy = !s.torrent_proxy,
                 );
                 kit::section_header(ui, crate::i18n::t("Speed limiter"));
-                let kb = format!(
-                    "{} {}",
-                    crate::i18n::integer(s.torrent_upload_kb.max(1)),
-                    crate::i18n::t("KBytes/sec")
-                );
-                // One setting, as the sharing limits: its switch (the limit under it), then the
-                // limit by its noun.
-                switch_with(
+                let kb = format!("{} KB/s", crate::i18n::integer(s.torrent_upload_kb.max(1)));
+                // One setting, as the sharing limits: its switch, then the limit by its noun
+                // with its value.
+                switch(
                     ui,
                     &mut tap,
                     // i18n: the phone's Settings → Torrents: a switch; the upload limit is under it
                     crate::i18n::t("Limit uploading"),
-                    &kb,
                     s.torrent_upload_on,
                     |s| s.torrent_upload_on = !s.torrent_upload_on,
                 );
@@ -1137,6 +1133,7 @@ impl App {
             // MDM itself: the desktop's About window and Help menu's links, as one page.
             Section::About => self.about_rows(ui),
             Section::Archives
+            | Section::Grabber
             | Section::Proxy
             | Section::Logins
             | Section::Accounts
@@ -1146,6 +1143,7 @@ impl App {
             | Section::Certs => {
                 let more = match section {
                     Section::Archives => self.archives_rows(ui),
+                    Section::Grabber => self.grabber_rows(ui),
                     Section::Proxy => self.proxy_rows(ui),
                     Section::Accounts => self.accounts_rows(ui),
                     Section::SiteRules => self.site_rules_rows(ui),
@@ -1235,7 +1233,11 @@ impl App {
                 .font(kit::Type::BodyLarge.font())
                 .text_color(t.on_surface)
                 .frame(egui::Frame::NONE)
-                .hint_text(crate::i18n::t("Find"))
+                .hint_text(
+                    egui::RichText::new(crate::i18n::t("Find"))
+                        .font(kit::Type::BodyLarge.font())
+                        .color(t.on_surface_variant),
+                )
                 .align(egui::Align2([
                     if crate::i18n::rtl() {
                         egui::Align::RIGHT
@@ -1285,17 +1287,28 @@ impl App {
                     }
                     kit::divider(ui, 0.0);
                 }
+                // Each language by its own name; under it its English name, only while the
+                // interface is in English (in another, an English name would be a foreign word:
+                // the catalogs have no names of languages).
+                let english_ui = crate::i18n::code().starts_with("en");
                 for i in &langs {
                     let native = crate::i18n::isolate(i.native);
                     let on = current
                         .as_deref()
                         .is_some_and(|c| c.eq_ignore_ascii_case(i.code));
-                    // Its flag, the desktop's language window's own picture (langpick.rs).
+                    // Its flag, the desktop's language window's own picture (langpick.rs); a
+                    // language no country's flag stands for (Cherokee, Uyghur) has the
+                    // language icon instead.
                     let flag = format!("bytes://flag-{}.svg", i.code);
-                    let r = Row::new(&native)
-                        .summary(i.english)
-                        .image(&flag, i.flag)
-                        .trailing(Trailing::Check(on));
+                    let mut r = Row::new(&native).trailing(Trailing::Check(on));
+                    if english_ui {
+                        r = r.summary(i.english);
+                    }
+                    r = if NO_FLAG.contains(&i.code) {
+                        r.icon(Ico::Language)
+                    } else {
+                        r.image(&flag, i.flag)
+                    };
                     if kit::row(ui, egui::Id::unique(("phone-lang", i.code)), &r).clicked() {
                         chosen = Some(Some(i.code));
                     }
@@ -1329,6 +1342,33 @@ fn switch(ui: &mut Ui, tap: &mut Tap, title: &str, on: bool, f: fn(&mut Settings
     let r = Row::new(title).trailing(Trailing::Switch(on));
     if kit::row(ui, egui::Id::unique(("phone-setting-switch", title)), &r).clicked() {
         *tap = Tap::Flip(f);
+    }
+}
+
+/// Languages whose flag (a country's) doesn't stand for them: the language icon instead.
+const NO_FLAG: [&str; 2] = ["chr", "ug"];
+
+/// The numbers a number dialog takes ("From 1 to 32"): its field's label, and its error.
+pub(crate) fn range_text(lo: u64, hi: u64) -> String {
+    crate::i18n::fmt(
+        // i18n: the phone's number dialogs: the numbers it takes, "1 to 32"
+        crate::i18n::t("From {low} to {high}"),
+        &[
+            ("low", &crate::i18n::integer(lo)),
+            ("high", &crate::i18n::integer(hi)),
+        ],
+    )
+}
+
+/// A sharing time as a person says it: 1440 minutes is "24 hours", 90 is "1 h 30 min".
+fn sharing_time(minutes: u32) -> String {
+    let (h, m) = (u64::from(minutes / 60), u64::from(minutes % 60));
+    let hours = crate::i18n::tn(h, "{n} hour", "{n} hours");
+    let mins = crate::i18n::tn(m, "{n} minute", "{n} minutes");
+    match (h, m) {
+        (0, _) => mins,
+        (_, 0) => hours,
+        _ => format!("{hours} {mins}"),
     }
 }
 

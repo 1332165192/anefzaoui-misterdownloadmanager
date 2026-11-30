@@ -7124,7 +7124,7 @@ impl ConfirmDelete {
             &rows,
             &[
                 (crate::i18n::t("Cancel"), kit::Style::Outlined, true),
-                (crate::i18n::t("Delete"), kit::Style::Filled, true),
+                (crate::i18n::t("Delete"), kit::Style::Danger, true),
             ],
         ) {
             AskOut::Row(k) => {

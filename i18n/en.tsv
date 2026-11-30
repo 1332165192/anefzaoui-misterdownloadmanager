@@ -148,9 +148,12 @@
 #. the phone's Site rules: how many request headers a rule adds
 #. {n} = a number (keep the braces as they are)
 @plural	{n} header|{n} headers	{n} header|{n} headers
-#. count in phoneoptions.rs
+#. count in phoneoptions.rs; count in phonesettings.rs
 #. {n} = a number (keep the braces as they are)
 @plural	{n} hour|{n} hours	{n} hour|{n} hours
+#. count in phonesettings.rs
+#. {n} = a number (keep the braces as they are)
+@plural	{n} minute|{n} minutes	{n} minute|{n} minutes
 #. count in the main window's messages (deleting downloads' files)
 #. the message's next line: how many more deleted files stayed on the disk
 #. {n} = a number (keep the braces as they are)
@@ -635,6 +638,9 @@
 	All	All
 #. item in the Categories tree in the main window
 	All Downloads	All Downloads
+#. text in phoneoptions.rs
+#. the phone's Settings → Link grabber → "Only these file types": none chosen, every type is kept
+	All file types	All file types
 #. message or event log entry in the main window; text in standard windows
 	All files	All files
 #. text in galleryphone.rs
@@ -768,6 +774,9 @@
 #. text in the Options window
 #. Options → Network adapter: the first choice: no adapter is chosen, the system picks one for each connection
 	Any (the system chooses)	Any (the system chooses)
+#. text in phonesettings.rs
+#. the phone's Settings → Torrents → Port: no fixed port; a free one is picked at each start
+	Any free port	Any free port
 #. text in the Scheduler window
 	April	April
 #. window title in extracting archives (a download's log, the Archive password window); text in extracting archives (a download's log, the Archive password window); text in the Link grabber window; text in grabberphone.rs
@@ -784,7 +793,7 @@
 #. Options → Archives: button: edit the list of passwords tried on encrypted archives
 #. the trailing ... means it opens a window: keep it
 	Archive passwords...	Archive passwords...
-#. group box title in the Options window; text in the Options window; text in phoneoptions.rs; text in phonesettings.rs
+#. group box title in the Options window; text in the Options window; text in phonesettings.rs
 #. Options → Archives: group box title
 #. tab title: extracting downloaded archives, and Link grabber
 	Archives	Archives
@@ -2245,6 +2254,9 @@
 #. text in videophone.rs
 #. the phone's Download video page, Only a part: where the part starts
 	From	From
+#. text in phonesettings.rs
+#. the phone's Settings → Torrents → Port's dialog: the ports it takes, and empty for none fixed
+	From 1 to 65535; empty for any free port	From 1 to 65535; empty for any free port
 #. message or event log entry in the main window
 #. where a download came from, in its log: an image gallery, by gallery-dl
 	from a gallery (gallery-dl)	from a gallery (gallery-dl)
@@ -2773,7 +2785,7 @@
 #. text in countries.rs
 #. a country's name (where a download's server is)
 	Kazakhstan	Kazakhstan
-#. text in a dialog box; text in phonesettings.rs; text in a download's progress window; text in the Add torrent window
+#. text in a dialog box; text in a download's progress window; text in the Add torrent window
 	KBytes/sec	KBytes/sec
 #. text in helpers.rs
 #. Helpers: checkbox: MDM checks for and installs newer versions of its own yt-dlp, ffmpeg, gallery-dl and Node.js by itself
@@ -2907,7 +2919,7 @@
 #. text in requestedit.rs
 #. Site rule / a download's Connection settings: a line of request headers isn't "Name: value"; {line} is its number
 	Line {line}: write a header as Name: value	Line {line}: write a header as Name: value
-#. message or event log entry in the main window; window title in the Link grabber window; text in grabberphone.rs; group box title in the Options window; text in phonedl.rs; text in phoneoptions.rs
+#. message or event log entry in the main window; window title in the Link grabber window; text in grabberphone.rs; group box title in the Options window; text in phonedl.rs; text in phonesettings.rs
 #. Options → Archives: group box title
 	Link grabber	Link grabber
 #. text in the Link grabber window
@@ -6305,6 +6317,9 @@
 	Upload speed	Upload speed
 #. text in phonetorrent.rs
 	Uploaded	Uploaded
+#. text in phonesettings.rs
+#. the phone's Settings → Torrents → Share ratio's dialog: what it takes (uploaded / downloaded, 2 = twice the torrent's size)
+	Uploaded ÷ downloaded, more than 0 (2: twice its size)	Uploaded ÷ downloaded, more than 0 (2: twice its size)
 #. text in a dialog box
 	URL	URL
 #. text in countries.rs

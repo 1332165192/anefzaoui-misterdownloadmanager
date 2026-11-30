@@ -531,8 +531,11 @@ impl<'a> Row<'a> {
 pub fn row(ui: &mut Ui, id: Id, r: &Row) -> Response {
     let t = tones();
     let width = ui.available_width();
+    // The leading icon grows with the text (up to half again), so a large font's rows keep
+    // their icon in proportion.
+    let lead_icon = dp::ICON * text_scale().clamp(1.0, 1.5);
     let lead = if r.icon.is_some() || r.image.is_some() {
-        dp::MARGIN + dp::ICON + dp::MARGIN
+        dp::MARGIN + lead_icon + dp::MARGIN
     } else {
         dp::MARGIN
     };
@@ -601,11 +604,19 @@ pub fn row(ui: &mut Ui, id: Id, r: &Row) -> Response {
         pressed(ui, rect, &resp, 0.0, t.on_surface);
     }
     let cy = rect.center().y;
+    // A row of one or two lines has its icon in the middle; a taller one (a long text, a large
+    // font) on its title's first line, as Material's three-line rows.
+    let two_lines = Type::BodyLarge.line() + Type::BodyMedium.line();
+    let icon_y = if text_h > two_lines + 1.0 {
+        cy - text_h / 2.0 + Type::BodyLarge.line() / 2.0
+    } else {
+        cy
+    };
     if let Some((uri, bytes)) = r.image {
         // 24 dp wide, a flag's 4:3 (18 dp tall), its corners softened, and a hairline round it
         // so a white flag keeps its edge on a light page.
-        let c = pos2(start_x(rect, dp::MARGIN + dp::ICON / 2.0), cy);
-        let at = Rect::from_center_size(c, vec2(dp::ICON, dp::ICON * 0.75));
+        let c = pos2(start_x(rect, dp::MARGIN + lead_icon / 2.0), icon_y);
+        let at = Rect::from_center_size(c, vec2(lead_icon, lead_icon * 0.75));
         let tint = if r.enabled {
             Color32::WHITE
         } else {
@@ -622,8 +633,15 @@ pub fn row(ui: &mut Ui, id: Id, r: &Row) -> Response {
             egui::StrokeKind::Inside,
         );
     } else if let Some(i) = r.icon {
-        let c = pos2(start_x(rect, dp::MARGIN + dp::ICON / 2.0), cy);
-        icon(ui.painter(), c, dp::ICON, i, ink(t.on_surface_variant), 1.8);
+        let c = pos2(start_x(rect, dp::MARGIN + lead_icon / 2.0), icon_y);
+        icon(
+            ui.painter(),
+            c,
+            lead_icon,
+            i,
+            ink(t.on_surface_variant),
+            1.8,
+        );
     }
     let mut y = cy - text_h / 2.0;
     let x = start_x(rect, lead);
@@ -779,12 +797,20 @@ pub fn divider(ui: &mut Ui, inset: f32) {
 // ---- buttons --------------------------------------------------------------------------------
 
 /// A button's look.
+///
+/// One colour rule for the whole phone: a screen's main action, the one filled button, is
+/// MDM's green (Add link, Start download, Download, Get started, Open the browser, a dialog's
+/// main button alike); a deletion's is red ([`Style::Danger`]). The theme's accent (blue) marks
+/// state and links only: switches, checks and radios, a chosen chip, the navigation's
+/// indicator, a focused field, section headers, text buttons.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Style {
-    /// The page's main action: the accent's face.
+    /// The page's main action: MDM's green, as [`Style::Go`].
     Filled,
     /// MDM's green go action (Start download).
     Go,
+    /// A main action that deletes: the error colour's face.
+    Danger,
     /// A secondary action: a tonal face.
     Tonal,
     /// An outlined one.
@@ -810,8 +836,17 @@ pub fn button(
     let live = enabled && !busy;
     let resp = ui.interact(hit, id, if live { Sense::click() } else { Sense::hover() });
     let (fill, ink, edge) = match style {
-        Style::Filled => (Some(t.primary), t.on_primary, None),
-        Style::Go => (Some(t.go), t.on_go, None),
+        Style::Filled | Style::Go => (Some(t.go), t.on_go, None),
+        Style::Danger => (
+            Some(t.error),
+            // Ink that reads on it: a dark theme's error red is light.
+            if luminance(t.error) > 0.4 {
+                Color32::BLACK
+            } else {
+                Color32::WHITE
+            },
+            None,
+        ),
         Style::Tonal => (Some(t.secondary_container), t.on_surface, None),
         Style::Outlined => (None, t.primary_text, Some(t.outline)),
         Style::Text => (None, t.primary_text, None),
@@ -2593,9 +2628,22 @@ pub fn chip_width(ui: &Ui, label: &str, on: bool) -> f32 {
 /// tall, 16 dp corners, MDM's green go face with its icon and label, and its shadow. Returns its
 /// response and its rect.
 pub fn fab(ui: &mut Ui, corner: Pos2, id: Id, ico: Ico, label: &str) -> (Response, Rect) {
+    fab_folding(ui, corner, id, ico, label, false)
+}
+
+/// [`fab`] that folds to its icon alone (56 × 56 dp, its label read out still) while `folded`:
+/// a list scrolled down keeps its rows' text clear of it, as Material's extended FAB does.
+pub fn fab_folding(
+    ui: &mut Ui,
+    corner: Pos2,
+    id: Id,
+    ico: Ico,
+    label: &str,
+    folded: bool,
+) -> (Response, Rect) {
     let t = tones();
     let font = Type::LabelLarge.font_capped(1.5);
-    let w = ui
+    let full = ui
         .painter()
         .layout_no_wrap(label.to_owned(), font.clone(), t.on_go)
         .size()
@@ -2604,6 +2652,10 @@ pub fn fab(ui: &mut Ui, corner: Pos2, id: Id, ico: Ico, label: &str) -> (Respons
         + 24.0
         + 12.0
         + 20.0;
+    let open = ui
+        .ctx()
+        .animate_bool_with_time(id.with("open"), !folded, 0.15);
+    let w = 56.0 + (full - 56.0) * open;
     let h = 56.0;
     let rect = if rtl() {
         Rect::from_min_size(pos2(corner.x, corner.y - h), vec2(w, h))
@@ -2620,7 +2672,8 @@ pub fn fab(ui: &mut Ui, corner: Pos2, id: Id, ico: Ico, label: &str) -> (Respons
     ui.painter().add(shadow.as_shape(rect, 16.0));
     ui.painter().rect_filled(rect, 16.0, t.go);
     pressed(ui, rect, &resp, 16.0, t.on_go);
-    let ix = start_x(rect, 16.0 + 12.0);
+    // The icon 28 dp in: before the label, or in the middle when folded.
+    let ix = start_x(rect, 28.0);
     icon(
         ui.painter(),
         pos2(ix, rect.center().y),
@@ -2629,15 +2682,17 @@ pub fn fab(ui: &mut Ui, corner: Pos2, id: Id, ico: Ico, label: &str) -> (Respons
         t.on_go,
         2.4,
     );
-    let g = label_galley(ui, label, font, t.on_go, w);
-    let gh = g.size().y;
-    let gx = if rtl() {
-        rect.max.x - 16.0 - 24.0 - 12.0 - g.size().x
-    } else {
-        rect.min.x + 16.0 + 24.0 + 12.0
-    };
-    ui.painter()
-        .galley(pos2(gx, rect.center().y - gh / 2.0), g, t.on_go);
+    if open > 0.0 {
+        let g = label_galley(ui, label, font, t.on_go.gamma_multiply(open), full);
+        let gh = g.size().y;
+        let gx = if rtl() {
+            rect.max.x - 16.0 - 24.0 - 12.0 - g.size().x
+        } else {
+            rect.min.x + 16.0 + 24.0 + 12.0
+        };
+        let clip = ui.painter().with_clip_rect(rect.intersect(ui.clip_rect()));
+        clip.galley(pos2(gx, rect.center().y - gh / 2.0), g, t.on_go);
+    }
     crate::winui::expose(&resp, egui::Role::Button, label, true, None);
     (resp, rect)
 }
@@ -4492,6 +4547,22 @@ pub fn day_toggles(ui: &mut Ui, id: Id, labels: &[String], on: &[bool]) -> Optio
     out
 }
 
+/// How wide the navigation rail is for these labels: Material's 80 dp, wider (up to 128) when
+/// a large font's or a long language's label needs it; a longer one wraps ([`nav_rail`]).
+pub fn rail_width(ui: &Ui, labels: &[&str]) -> f32 {
+    let font = Type::LabelMedium.font_capped(1.3);
+    let widest = labels
+        .iter()
+        .map(|l| {
+            ui.painter()
+                .layout_no_wrap((*l).to_owned(), font.clone(), Color32::WHITE)
+                .size()
+                .x
+        })
+        .fold(0.0, f32::max);
+    (widest + 16.0).clamp(dp::NAV, 128.0)
+}
+
 /// The navigation rail at `rect` (screen, 80 dp wide, along the reading's start): a landscape
 /// phone's or a tablet's [`nav_bar`], the same destinations stacked from the top, each icon in
 /// its indicator over its label. The destination a tap asks for.
@@ -4499,7 +4570,28 @@ pub fn nav_rail(ui: &mut Ui, rect: Rect, id: Id, dests: &[Dest], chosen: usize) 
     let t = tones();
     ui.painter().rect_filled(rect, 0.0, t.container);
     let mut picked = None;
-    let cell_h = 72.0;
+    // Each label on up to two lines, centred (a large font, a long language), never cut; the
+    // cells grow with them.
+    let font = Type::LabelMedium.font_capped(1.3);
+    let wrap_w = rect.width() - 8.0;
+    let galleys: Vec<_> = dests
+        .iter()
+        .map(|d| {
+            let mut job = egui::text::LayoutJob::simple(
+                d.label.to_owned(),
+                font.clone(),
+                t.on_surface,
+                wrap_w,
+            );
+            job.wrap.max_rows = 2;
+            job.halign = egui::Align::Center;
+            ui.painter().layout_job(job)
+        })
+        .collect();
+    let cell_h = galleys
+        .iter()
+        .map(|g| 4.0 + 32.0 + 4.0 + g.size().y + 8.0)
+        .fold(72.0, f32::max);
     let top = rect.min.y + 12.0;
     for (k, d) in dests.iter().enumerate() {
         let cell = Rect::from_min_size(
@@ -4530,15 +4622,13 @@ pub fn nav_rail(ui: &mut Ui, rect: Rect, id: Id, dests: &[Dest], chosen: usize) 
             t.on_surface_variant
         };
         icon(p, pill_c, dp::ICON, d.icon, ink, if on { 2.2 } else { 1.8 });
-        let g = label_galley(
-            ui,
-            d.label,
-            Type::LabelMedium.font_capped(1.3),
+        // Centred on the cell (a centred job's galley is laid out round its middle).
+        let g = galleys[k].clone();
+        ui.painter().galley_with_override_text_color(
+            pos2(cell.center().x, pill_c.y + 16.0 + 4.0),
+            g,
             ink,
-            rect.width() - 4.0,
         );
-        let gx = cell.center().x - g.size().x / 2.0;
-        ui.painter().galley(pos2(gx, pill_c.y + 16.0 + 4.0), g, ink);
         crate::winui::expose(&resp, egui::Role::Tab, d.label, true, Some(on));
         if resp.clicked() && !on {
             picked = Some(k);
