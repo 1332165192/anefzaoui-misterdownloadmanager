@@ -149,6 +149,10 @@
 #. {n} = a number (keep the braces as they are)
 #, machine
 @plural	{n} finished|{n} finished	{n} ສຳເລັດແລ້ວ
+#. count in phoneoptions.rs
+#. {n} = a number (keep the braces as they are)
+#, machine
+@plural	{n} hour|{n} hours	{n} ຊົ່ວໂມງ
 #. count in the main window's messages (deleting downloads' files)
 #. the message's next line: how many more deleted files stayed on the disk
 #. {n} = a number (keep the braces as they are)
@@ -173,6 +177,11 @@
 #. {n} = a number (keep the braces as they are)
 #, machine
 @plural	{n} selected|{n} selected	ເລືອກແລ້ວ {n} ລາຍການ
+#. count in phoneoptions.rs
+#. the phone's Settings → Connection: how many sites have a saved login
+#. {n} = a number (keep the braces as they are)
+#, machine
+@plural	{n} site|{n} sites	{n} ໄຊຕ໌
 #. count in the Options window
 #. {n} = a number (keep the braces as they are)
 #, machine
@@ -291,11 +300,11 @@
 #. remote control page (on a phone): button that picks a .torrent file on the phone
 #, machine
 	.torrent file	.torrent ໄຟລ໌
-#. text in the Options window
+#. text in the Options window; text in phoneoptions.rs
 #. a 12-hour clock, with an example
 #, machine
 	12-hour (9:41 PM)	12 ຊົ່ວໂມງ (9:41 PM)
-#. text in the Options window
+#. text in the Options window; text in phoneoptions.rs
 #. a 24-hour clock, with an example
 #, machine
 	24-hour (21:41)	24 ຊົ່ວໂມງ (21:41)
@@ -698,7 +707,7 @@
 #. button in the Click'n'Load window: let this site send links (remembered)
 #, machine
 	Allow	ອະນຸຍາດ
-#. text in the Options window
+#. text in the Options window; text in phoneoptions.rs
 #. checkbox under the number of connections per download; {n} is 32
 #. {n} = a number (keep the braces as they are)
 #, machine
@@ -751,7 +760,7 @@
 #. button in a dialog box
 #, machine
 	Always for this site	ສະເພາະເວັບໄຊນີ້ສະເໝີ
-#. text in the Options window
+#. text in the Options window; text in phoneoptions.rs
 #. Options → Archives: where extracted files go
 #, machine
 	Always into a folder named after it	ໃສ່ໃນໂຟນເດີທີ່ມີຊື່ຕາມມັນສະເໝີ
@@ -856,7 +865,7 @@
 #. the trailing ... means it opens a window: keep it
 #, machine
 	Archive passwords...	ລະຫັດຜ່ານໄຟລ໌ບີບອັດ...
-#. group box title in the Options window; text in the Options window
+#. group box title in the Options window; text in the Options window; text in phonesettings.rs
 #. Options → Archives: group box title
 #. tab title: extracting downloaded archives, and Link grabber
 #, machine
@@ -1704,7 +1713,7 @@
 #. page title in the Options window
 #, machine
 	Dates and times	ວັນທີ ແລະ ເວລາ
-#. text in the Options window
+#. text in the Options window; text in phoneoptions.rs
 #. a date's order: day first (30/10/2026)
 #, machine
 	Day, month, year	ວັນ, ເດືອນ, ປີ
@@ -2542,6 +2551,10 @@
 #. a note in Download video while FLAC is chosen: FLAC keeps the site's (already lossy) sound exactly, it can't make it better, the file is only bigger
 #, machine
 	FLAC keeps the sound exactly, but it can't add quality the site's sound doesn't have: the file is only bigger.	FLAC ຮັກສາສຽງໄວ້ຄືເດີມ, ແຕ່ບໍ່ສາມາດເພີ່ມຄຸນນະພາບທີ່ສຽງຂອງເວັບໄຊທ໌ບໍ່ມີໄດ້: ໄຟລ໌ມີຂະໜາດໃຫຍ່ຂຶ້ນເທົ່ານັ້ນ.
+#. text in phoneoptions.rs
+#. the phone's Settings → Link grabber: how many levels of subfolders are read from an FTP folder or a web server's folder listing given to Link grabber (0: the folder's own files only)
+#, machine
+	Folder levels read	ລະດັບໂຟນເດີທີ່ອ່ານ
 #. text in categories.rs
 #, machine
 	Folder:	ໂຟນເດີ:
@@ -2686,7 +2699,7 @@
 #. in Download video after "Only a part": {from} and {to} are boxes where times are typed (1:30, 1:02:03), drawn where they stand in the translation
 #, machine
 	from {from} to {to}	ຈາກ {from} ຫາ {to}
-#. text in phonesettings.rs
+#. text in phoneoptions.rs; text in phonesettings.rs
 #. the phone's number dialogs: the numbers it takes, "1 to 32"
 #, machine
 	From {low} to {high}	ຈາກ {low} ຫາ {high}
@@ -3080,7 +3093,7 @@
 #. the trailing ... means it is still going on: keep it
 #, machine
 	Installing the video tools...	ກຳລັງຕິດຕັ້ງເຄື່ອງມືວິດີໂອ...
-#. text in the Options window
+#. text in the Options window; text in phoneoptions.rs
 #. Options → Archives: where extracted files go
 #, machine
 	Into a folder named after it, when it holds several things	ໃສ່ໃນໂຟນເດີທີ່ມີຊື່ຕາມມັນ, ເມື່ອມັນມີຫຼາຍສິ່ງ
@@ -3603,7 +3616,7 @@
 #. a country's name (where a download's server is)
 #, machine
 	Malta	ມານຕາ
-#. text in the Options window
+#. text in the Options window; text in phoneoptions.rs
 #, machine
 	Manual proxy/socks configuration	ການຕັ້ງຄ່າ proxy/socks ດ້ວຍຕົນເອງ
 #. text in the Add torrent window
@@ -3887,7 +3900,7 @@
 #. a country's name (where a download's server is)
 #, machine
 	Monaco	ໂມນາໂກ
-#. text in the Options window; text in the Scheduler window
+#. text in the Options window; text in phoneoptions.rs; text in the Scheduler window
 #, machine
 	Monday	ວັນຈັນ
 #. text in countries.rs
@@ -3898,7 +3911,7 @@
 #. a country's name (where a download's server is)
 #, machine
 	Montenegro	ມອນເຕເນໂກຣ
-#. text in the Options window
+#. text in the Options window; text in phoneoptions.rs
 #. a date's order: month first (10/30/2026)
 #, machine
 	Month, day, year	ເດືອນ, ວັນ, ປີ
@@ -4280,7 +4293,7 @@
 #. a download's Connection settings → Proxy: straight to the server, no proxy
 #, machine
 	No proxy	ບໍ່ມີພຣັອກຊີ
-#. text in the Options window
+#. text in the Options window; text in phoneoptions.rs
 #, machine
 	No proxy/socks	ບໍ່ໃຊ້ proxy/socks
 #. text in the Options window
@@ -4593,6 +4606,10 @@
 #. event log: a torrent through a debrid account gets only the files ticked in Add torrent; {files} how many ("3")
 #, machine
 	Only the {files} file(s) ticked in Add torrent	ສະເພາະ {files} ໄຟລ໌ທີ່ເລືອກໃນ Add torrent
+#. text in phoneoptions.rs
+#. the phone's Settings → Link grabber: only a folder's files of these types are taken (ISO ZIP); every type when empty
+#, machine
+	Only these file types	ສະເພາະປະເພດໄຟລ໌ເຫຼົ່ານີ້
 #. checkbox in a dialog box
 #, machine
 	Only while I'm using the computer	ສະເພາະເວລາທີ່ຂ້ອຍກຳລັງໃຊ້ຄອມພິວເຕີ
@@ -4962,7 +4979,7 @@
 #. Site rules: column title: the rule's proxy (empty: the one in Options → Proxy / Socks; "No proxy"; or its address)
 #, machine
 	Proxy	ໂປຣຊີ
-#. text in errors.rs; text in the Options window
+#. text in errors.rs; text in the Options window; text in phonesettings.rs
 #. tab title
 #, machine
 	Proxy / Socks	ພຣັອກຊີ / SOCKS
@@ -5307,7 +5324,7 @@
 #. a country's name (where a download's server is)
 #, machine
 	Sao Tome and Principe	ເຊົາໂທເມ ແລະ ປຣິນຊິບ
-#. text in the Options window; text in the Scheduler window
+#. text in the Options window; text in phoneoptions.rs; text in the Scheduler window
 #, machine
 	Saturday	ວັນເສົາ
 #. text in countries.rs
@@ -5780,7 +5797,7 @@
 #. {site} = a web site's name such as "example.com" (keep the braces as they are)
 #, machine
 	Site: {site}	ເວັບໄຊ: {site}
-#. text in the Options window
+#. text in the Options window; text in phonesettings.rs
 #. tab title: user names and passwords for sites
 #, machine
 	Sites Logins	ການເຂົ້າສູ່ລະບົບເວັບໄຊ
@@ -6098,7 +6115,7 @@
 #. text in a download's progress window
 #, machine
 	Stops when the download finishes	ຢຸດເມື່ອການດາວໂຫຼດສຳເລັດ
-#. text in the Options window
+#. text in the Options window; text in phoneoptions.rs
 #. Options → Archives: where extracted files go
 #, machine
 	Straight into the archive's folder	ໃສ່ໃນໂຟນເດີຂອງໄຟລ໌ເກັບມ້ຽນໂດຍກົງ
@@ -6127,7 +6144,7 @@
 #. a country's name (where a download's server is)
 #, machine
 	Sudan	ຊູດານ
-#. text in the Options window; text in the Scheduler window
+#. text in the Options window; text in phoneoptions.rs; text in the Scheduler window
 #, machine
 	Sunday	ວັນອາທິດ
 #. link (opens a web page) in the Help menu's windows (About, updates, shortcuts, Tell a friend)
@@ -7483,7 +7500,7 @@
 #. text in the Batch download window; checkbox in the Batch download window; text in a dialog box; checkbox in a dialog box
 #, machine
 	Use authorization	ໃຊ້ການອະນຸຍາດ
-#. text in the Options window
+#. text in the Options window; text in phoneoptions.rs
 #, machine
 	Use automatic configuration script	ໃຊ້ສະຄຣິບການຕັ້ງຄ່າອັດຕະໂນມັດ
 #. text in torrent downloads
@@ -7517,7 +7534,7 @@
 #. checkbox in a download's progress window
 #, machine
 	Use Speed Limiter	ໃຊ້ຕົວຈຳກັດຄວາມໄວ
-#. text in the Options window
+#. text in the Options window; text in phoneoptions.rs
 #, machine
 	Use system settings	ໃຊ້ການຕັ້ງຄ່າລະບົບ
 #. checkbox in the Add torrent window
@@ -7836,7 +7853,7 @@
 #. text in the main window (menus, toolbar, Categories pane)
 #, machine
 	x	x
-#. text in the Options window
+#. text in the Options window; text in phoneoptions.rs
 #. a date's order: year first (2026-10-30)
 #, machine
 	Year, month, day	ປີ, ເດືອນ, ວັນ
@@ -8254,7 +8271,7 @@
 #. {name} = a file name; {error} = an error message (keep the braces as they are)
 #, machine
 	{name}: {error}	{name}: {error}
-#. text in the Options window
+#. text in the Options window; text in phoneoptions.rs
 #. a number of connections the app learned by itself for a server
 #. {n} = a number (keep the braces as they are)
 #, machine

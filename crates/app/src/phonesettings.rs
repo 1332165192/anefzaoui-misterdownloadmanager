@@ -30,6 +30,12 @@ pub(crate) enum Section {
     /// Connection's pages: Proxy / Socks, Sites Logins.
     Proxy,
     Logins,
+    /// Connection's Accounts (the debrid services') and its Add an account page.
+    Accounts,
+    AccountAdd,
+    /// Connection's Site rules, and a rule's page.
+    SiteRules,
+    SiteRule,
 }
 
 impl Section {
@@ -48,7 +54,7 @@ impl Section {
     ];
 
     /// Every page, those a category opens too (for `/show phone-settings:<name>`).
-    const PAGES: [Section; 12] = [
+    const PAGES: [Section; 16] = [
         Section::General,
         Section::Downloads,
         Section::Connection,
@@ -61,6 +67,10 @@ impl Section {
         Section::About,
         Section::Proxy,
         Section::Logins,
+        Section::Accounts,
+        Section::AccountAdd,
+        Section::SiteRules,
+        Section::SiteRule,
     ];
 
     fn title(self) -> &'static str {
@@ -80,6 +90,11 @@ impl Section {
             Section::Archives => t("Archives"),
             Section::Proxy => t("Proxy / Socks"),
             Section::Logins => t("Sites Logins"),
+            Section::Accounts => t("Accounts"),
+            Section::AccountAdd => t("Add an account"),
+            Section::SiteRules => t("Site rules"),
+            // i18n: the phone's page of one site rule (its site, User-Agent, headers, proxy)
+            Section::SiteRule => t("Site rule"),
         }
     }
 
@@ -96,7 +111,8 @@ impl Section {
             Section::About => Ico::Info,
             Section::Archives => Ico::File,
             Section::Proxy => Ico::Link,
-            Section::Logins => Ico::Shield,
+            Section::Logins | Section::Accounts | Section::AccountAdd => Ico::Shield,
+            Section::SiteRules | Section::SiteRule => Ico::Globe,
         }
     }
 
@@ -128,6 +144,10 @@ pub(crate) struct SettingsPage {
     pub(crate) more_dialog: Option<Box<(MoreEdit, Dialog)>>,
     /// A form that makes or changes something (a login, an exception).
     pub(crate) form: Option<Box<(FormKind, Form)>>,
+    /// The Add an account page's sign-in.
+    account: Option<Box<crate::app::phoneoptions::AccountAdd>>,
+    /// A site rule's page's fields.
+    pub(crate) rule: Option<Box<crate::app::phoneoptions::RuleEditPage>>,
 }
 
 impl SettingsPage {
@@ -137,6 +157,8 @@ impl SettingsPage {
             dialog: None,
             more_dialog: None,
             form: None,
+            account: (section == Section::AccountAdd).then(Default::default),
+            rule: None,
         }
     }
 
@@ -281,12 +303,19 @@ impl App {
         let mut body = ui.new_child(egui::UiBuilder::new().max_rect(below));
         body.set_clip_rect(below.intersect(ui.clip_rect()));
         let mut tap = Tap::None;
+        let mut added = false;
         let scroll = egui::ScrollArea::vertical()
             .id_salt(("phone-settings-page", p.section))
             .auto_shrink([false, false])
             .show(&mut body, |ui| {
                 ui.spacing_mut().item_spacing.y = 0.0;
-                tap = self.section_rows(ui, p.section);
+                if let Some(a) = p.account.as_deref_mut() {
+                    added = self.account_add_rows(ui, a);
+                } else if let Some(r) = p.rule.as_deref_mut() {
+                    added = self.rule_edit_rows(ui, r);
+                } else {
+                    tap = self.section_rows(ui, p.section);
+                }
                 ui.add_space(24.0);
             });
         let scrolled = scroll.state.clamped_offset().y > 1.0;
@@ -301,12 +330,11 @@ impl App {
         self.settings_tap(tap, p, ui.ctx());
         self.settings_dialog(p, ui.ctx());
         self.more_dialogs(p, ui.ctx());
-        back
+        back || added
     }
 
     /// Acts on a tap on a settings row.
     fn settings_tap(&mut self, tap: Tap, p: &mut SettingsPage, ctx: &egui::Context) {
-        let tr = crate::i18n::t;
         match tap {
             Tap::None => {}
             Tap::Section(sec) => {
@@ -326,17 +354,17 @@ impl App {
                 };
                 let d = match edit {
                     Edit::Connections => number(
-                        tr("Connections per download"),
+                        crate::i18n::t("Connections per download"),
                         s.max_connections.to_string(),
                         None,
                     ),
                     Edit::SpeedKb => number(
-                        tr("Speed limiter"),
+                        crate::i18n::t("Speed limiter"),
                         s.speed_limit_kb.to_string(),
-                        Some(tr("KBytes/sec")),
+                        Some(crate::i18n::t("KBytes/sec")),
                     ),
                     Edit::TorrentPort => number(
-                        no_colon(tr("Port:")),
+                        no_colon(crate::i18n::t("Port:")),
                         if s.torrent_port == 0 {
                             String::new()
                         } else {
@@ -345,25 +373,25 @@ impl App {
                         None,
                     ),
                     Edit::UploadKb => number(
-                        tr("Upload limit"),
+                        crate::i18n::t("Upload limit"),
                         s.torrent_upload_kb.max(1).to_string(),
-                        Some(tr("KBytes/sec")),
+                        Some(crate::i18n::t("KBytes/sec")),
                     ),
                     Edit::Ratio => number(
-                        tr("Share ratio"),
+                        crate::i18n::t("Share ratio"),
                         format!("{:.2}", f64::from(s.torrent_stop_ratio.max(1)) / 100.0),
                         None,
                     ),
                     Edit::Minutes => number(
-                        tr("Sharing time"),
+                        crate::i18n::t("Sharing time"),
                         s.torrent_stop_minutes.max(1).to_string(),
-                        Some(tr("minutes")),
+                        Some(crate::i18n::t("minutes")),
                     ),
                     Edit::Duplicate => Dialog::choice(
-                        no_colon(tr("If a duplicate download link is added:")),
+                        no_colon(crate::i18n::t("If a duplicate download link is added:")),
                         crate::options::DUPLICATE
                             .iter()
-                            .map(|o| tr(o).to_owned())
+                            .map(|o| crate::i18n::t(o).to_owned())
                             .collect(),
                         Some(usize::from(s.duplicate_action)),
                     ),
@@ -538,7 +566,6 @@ impl App {
 
     /// The rows of `section`'s page; what a tap asked for.
     fn section_rows(&mut self, ui: &mut Ui, section: Section) -> Tap {
-        let tr = crate::i18n::t;
         let s = self.settings.clone();
         let mut tap = Tap::None;
         let id = |k: &str| egui::Id::unique(("phone-setting-row", k));
@@ -547,28 +574,28 @@ impl App {
                 switch(
                     ui,
                     &mut tap,
-                    tr("Offer to download links copied to the clipboard"),
+                    crate::i18n::t("Offer to download links copied to the clipboard"),
                     s.clipboard_autostart,
                     |s| s.clipboard_autostart = !s.clipboard_autostart,
                 );
                 switch(
                     ui,
                     &mut tap,
-                    tr("Confirm before deleting downloads"),
+                    crate::i18n::t("Confirm before deleting downloads"),
                     s.confirm_delete,
                     |s| s.confirm_delete = !s.confirm_delete,
                 );
                 switch(
                     ui,
                     &mut tap,
-                    tr("Show start download dialog"),
+                    crate::i18n::t("Show start download dialog"),
                     s.show_start_dialog,
                     |s| s.show_start_dialog = !s.show_start_dialog,
                 );
                 switch(
                     ui,
                     &mut tap,
-                    tr(
+                    crate::i18n::t(
                         "Start downloading immediately while displaying \"Download File Info\" dialog",
                     ),
                     s.start_immediately,
@@ -577,23 +604,29 @@ impl App {
                 switch(
                     ui,
                     &mut tap,
-                    tr("Do not start downloading, only add files to the queue"),
+                    crate::i18n::t("Do not start downloading, only add files to the queue"),
                     s.only_add_to_queue,
                     |s| s.only_add_to_queue = !s.only_add_to_queue,
                 );
                 switch(
                     ui,
                     &mut tap,
-                    tr("Ignore file modification time changes when resuming a download"),
+                    crate::i18n::t(
+                        "Ignore file modification time changes when resuming a download",
+                    ),
                     s.ignore_mtime,
                     |s| s.ignore_mtime = !s.ignore_mtime,
                 );
-                let dup = tr(crate::options::DUPLICATE
-                    .get(usize::from(s.duplicate_action))
-                    .copied()
-                    .unwrap_or(crate::options::DUPLICATE[0]));
-                let r =
-                    Row::new(no_colon(tr("If a duplicate download link is added:"))).summary(dup);
+                let dup = crate::i18n::t(
+                    crate::options::DUPLICATE
+                        .get(usize::from(s.duplicate_action))
+                        .copied()
+                        .unwrap_or(crate::options::DUPLICATE[0]),
+                );
+                let r = Row::new(no_colon(crate::i18n::t(
+                    "If a duplicate download link is added:",
+                )))
+                .summary(dup);
                 if kit::row(ui, id("duplicate"), &r).clicked() {
                     tap = Tap::Open(Edit::Duplicate);
                 }
@@ -605,7 +638,7 @@ impl App {
                 }
             }
             Section::Downloads => {
-                kit::section_header(ui, tr("Save to"));
+                kit::section_header(ui, crate::i18n::t("Save to"));
                 for cat in Category::all() {
                     // Torrents keep their own folder in Torrent settings' way; every category
                     // with a folder is listed.
@@ -619,7 +652,7 @@ impl App {
                 kit::divider(ui, kit::dp::MARGIN);
                 let general = Category::General.shown();
                 let one = crate::i18n::fmt(
-                    tr("Save every download in \"{category}\" category's folder"),
+                    crate::i18n::t("Save every download in \"{category}\" category's folder"),
                     &[("category", general.as_str())],
                 );
                 switch(ui, &mut tap, &one, s.one_folder, |s| {
@@ -628,7 +661,7 @@ impl App {
                 switch(
                     ui,
                     &mut tap,
-                    tr("Show download complete dialog"),
+                    crate::i18n::t("Show download complete dialog"),
                     s.show_complete,
                     |s| s.show_complete = !s.show_complete,
                 );
@@ -637,16 +670,21 @@ impl App {
             }
             Section::Connection => {
                 let n = crate::i18n::integer(u64::from(s.max_connections));
-                let r = Row::new(tr("Connections per download")).trailing(Trailing::Value(&n));
+                let r = Row::new(crate::i18n::t("Connections per download"))
+                    .trailing(Trailing::Value(&n));
                 if kit::row(ui, id("conns"), &r).clicked() {
                     tap = Tap::Open(Edit::Connections);
                 }
-                kit::section_header(ui, tr("Speed limiter"));
-                switch(ui, &mut tap, tr("Speed limiter"), s.speed_limit_on, |s| {
-                    s.speed_limit_on = !s.speed_limit_on
-                });
+                kit::section_header(ui, crate::i18n::t("Speed limiter"));
+                switch(
+                    ui,
+                    &mut tap,
+                    crate::i18n::t("Speed limiter"),
+                    s.speed_limit_on,
+                    |s| s.speed_limit_on = !s.speed_limit_on,
+                );
                 let kb = crate::i18n::fmt(
-                    tr("Maximum download speed for one file {kb} KBytes/sec"),
+                    crate::i18n::t("Maximum download speed for one file {kb} KBytes/sec"),
                     &[("kb", &crate::i18n::integer(s.speed_limit_kb))],
                 );
                 let r = Row::new(&kb).enabled(s.speed_limit_on);
@@ -658,7 +696,7 @@ impl App {
                     tap = Tap::More(more);
                 }
                 kit::divider(ui, kit::dp::MARGIN);
-                let r = Row::new(tr("Scheduler"))
+                let r = Row::new(crate::i18n::t("Scheduler"))
                     .icon(Ico::Clock)
                     .trailing(Trailing::Chevron);
                 if kit::row(ui, id("scheduler"), &r).clicked() {
@@ -669,7 +707,7 @@ impl App {
                 switch(
                     ui,
                     &mut tap,
-                    tr("Keep sharing torrents after they finish"),
+                    crate::i18n::t("Keep sharing torrents after they finish"),
                     s.torrent_keep_sharing,
                     |s| s.torrent_keep_sharing = !s.torrent_keep_sharing,
                 );
@@ -680,13 +718,13 @@ impl App {
                     ui,
                     &mut tap,
                     // i18n: the phone's Settings → Torrents: a switch; the share ratio is under it
-                    tr("Stop at a share ratio"),
+                    crate::i18n::t("Stop at a share ratio"),
                     &ratio,
                     s.torrent_stop_ratio_on,
                     |s| s.torrent_stop_ratio_on = !s.torrent_stop_ratio_on,
                 );
                 // i18n: the phone's Settings → Torrents: the share ratio sharing stops at (uploaded / downloaded)
-                let r = Row::new(tr("Share ratio"))
+                let r = Row::new(crate::i18n::t("Share ratio"))
                     .trailing(Trailing::Value(&ratio))
                     .enabled(s.torrent_stop_ratio_on);
                 if kit::row(ui, id("ratio"), &r).clicked() {
@@ -695,29 +733,29 @@ impl App {
                 let mins = format!(
                     "{} {}",
                     crate::i18n::integer(u64::from(s.torrent_stop_minutes.max(1))),
-                    tr("minutes")
+                    crate::i18n::t("minutes")
                 );
                 switch_with(
                     ui,
                     &mut tap,
                     // i18n: the phone's Settings → Torrents: a switch; the sharing time is under it
-                    tr("Stop after a sharing time"),
+                    crate::i18n::t("Stop after a sharing time"),
                     &mins,
                     s.torrent_stop_minutes_on,
                     |s| s.torrent_stop_minutes_on = !s.torrent_stop_minutes_on,
                 );
                 // i18n: the phone's Settings → Torrents: how long a finished torrent is shared
-                let r = Row::new(tr("Sharing time"))
+                let r = Row::new(crate::i18n::t("Sharing time"))
                     .trailing(Trailing::Value(&mins))
                     .enabled(s.torrent_stop_minutes_on);
                 if kit::row(ui, id("minutes"), &r).clicked() {
                     tap = Tap::Open(Edit::Minutes);
                 }
-                kit::section_header(ui, tr("Connection"));
+                kit::section_header(ui, crate::i18n::t("Connection"));
                 switch(
                     ui,
                     &mut tap,
-                    tr("Accept incoming connections"),
+                    crate::i18n::t("Accept incoming connections"),
                     s.torrent_incoming,
                     |s| s.torrent_incoming = !s.torrent_incoming,
                 );
@@ -726,7 +764,7 @@ impl App {
                 } else {
                     s.torrent_port.to_string()
                 };
-                let r = Row::new(no_colon(tr("Port:")))
+                let r = Row::new(no_colon(crate::i18n::t("Port:")))
                     .trailing(Trailing::Value(&port))
                     .enabled(s.torrent_incoming);
                 if kit::row(ui, id("port"), &r).clicked() {
@@ -735,39 +773,43 @@ impl App {
                 switch(
                     ui,
                     &mut tap,
-                    tr("Map the port on the router (UPnP)"),
+                    crate::i18n::t("Map the port on the router (UPnP)"),
                     s.torrent_upnp,
                     |s| s.torrent_upnp = !s.torrent_upnp,
                 );
                 switch(
                     ui,
                     &mut tap,
-                    tr("Connect over uTP too"),
+                    crate::i18n::t("Connect over uTP too"),
                     s.torrent_utp,
                     |s| s.torrent_utp = !s.torrent_utp,
                 );
                 switch(
                     ui,
                     &mut tap,
-                    tr("Find peers through the DHT"),
+                    crate::i18n::t("Find peers through the DHT"),
                     s.torrent_dht,
                     |s| s.torrent_dht = !s.torrent_dht,
                 );
                 switch(
                     ui,
                     &mut tap,
-                    tr("Find peers on the local network"),
+                    crate::i18n::t("Find peers on the local network"),
                     s.torrent_lsd,
                     |s| s.torrent_lsd = !s.torrent_lsd,
                 );
-                switch(ui, &mut tap, tr("Use the proxy"), s.torrent_proxy, |s| {
-                    s.torrent_proxy = !s.torrent_proxy
-                });
-                kit::section_header(ui, tr("Speed limiter"));
+                switch(
+                    ui,
+                    &mut tap,
+                    crate::i18n::t("Use the proxy"),
+                    s.torrent_proxy,
+                    |s| s.torrent_proxy = !s.torrent_proxy,
+                );
+                kit::section_header(ui, crate::i18n::t("Speed limiter"));
                 let kb = format!(
                     "{} {}",
                     crate::i18n::integer(s.torrent_upload_kb.max(1)),
-                    tr("KBytes/sec")
+                    crate::i18n::t("KBytes/sec")
                 );
                 // One setting, as the sharing limits: its switch (the limit under it), then the
                 // limit by its noun.
@@ -775,13 +817,13 @@ impl App {
                     ui,
                     &mut tap,
                     // i18n: the phone's Settings → Torrents: a switch; the upload limit is under it
-                    tr("Limit uploading"),
+                    crate::i18n::t("Limit uploading"),
                     &kb,
                     s.torrent_upload_on,
                     |s| s.torrent_upload_on = !s.torrent_upload_on,
                 );
                 // i18n: the phone's Settings → Torrents: the speed all torrents upload at, at most
-                let r = Row::new(tr("Upload limit"))
+                let r = Row::new(crate::i18n::t("Upload limit"))
                     .trailing(Trailing::Value(&kb))
                     .enabled(s.torrent_upload_on);
                 if kit::row(ui, id("upload"), &r).clicked() {
@@ -790,32 +832,36 @@ impl App {
                 switch(
                     ui,
                     &mut tap,
-                    tr("Stop the torrent engine when no torrent is running"),
+                    crate::i18n::t("Stop the torrent engine when no torrent is running"),
                     s.torrent_stop_idle,
                     |s| s.torrent_stop_idle = !s.torrent_stop_idle,
                 );
                 // The block list's and the public tracker list's addresses, and own trackers:
                 // in the full Torrent settings.
-                let r = Row::new(tr("Torrent settings")).trailing(Trailing::Chevron);
+                let r = Row::new(crate::i18n::t("Torrent settings")).trailing(Trailing::Chevron);
                 if kit::row(ui, id("torrent-all"), &r).clicked() {
                     tap = Tap::Cmd(Cmd::TorrentSettings);
                 }
             }
             Section::Videos => {
-                switch(ui, &mut tap, tr("Embed chapters"), s.video_chapters, |s| {
-                    s.video_chapters = !s.video_chapters
-                });
                 switch(
                     ui,
                     &mut tap,
-                    tr("Split into chapters"),
+                    crate::i18n::t("Embed chapters"),
+                    s.video_chapters,
+                    |s| s.video_chapters = !s.video_chapters,
+                );
+                switch(
+                    ui,
+                    &mut tap,
+                    crate::i18n::t("Split into chapters"),
                     s.video_split_chapters,
                     |s| s.video_split_chapters = !s.video_split_chapters,
                 );
                 switch(
                     ui,
                     &mut tap,
-                    tr("Put the video's thumbnail in the audio file as its cover"),
+                    crate::i18n::t("Put the video's thumbnail in the audio file as its cover"),
                     s.video_cover,
                     |s| s.video_cover = !s.video_cover,
                 );
@@ -827,7 +873,7 @@ impl App {
             }
             Section::Notifications => {
                 // i18n: the phone's Settings → Notifications: a row that opens Android's own settings of MDM's notifications
-                let r = Row::new(tr("Android's notification settings"))
+                let r = Row::new(crate::i18n::t("Android's notification settings"))
                     .icon(Ico::Bell)
                     .trailing(Trailing::Chevron);
                 if kit::row(ui, id("notifications"), &r).clicked() {
@@ -836,7 +882,7 @@ impl App {
                 switch(
                     ui,
                     &mut tap,
-                    tr("Show download complete dialog"),
+                    crate::i18n::t("Show download complete dialog"),
                     s.show_complete,
                     |s| s.show_complete = !s.show_complete,
                 );
@@ -844,34 +890,20 @@ impl App {
             Section::Appearance => {
                 tap = theme_cards(ui, &s).map_or(Tap::None, Tap::Theme);
             }
-            Section::About => {
-                let version = crate::i18n::ltr(crate::help::shown_version());
-                let r = Row::new(tr("About Mister Download Manager"))
-                    .summary(&version)
-                    .icon(Ico::Info)
-                    .trailing(Trailing::Chevron);
-                if kit::row(ui, id("about"), &r).clicked() {
-                    tap = Tap::Cmd(Cmd::About);
-                }
-                if crate::edition::SELF_UPDATE {
-                    let r = Row::new(tr("Check for updates"));
-                    if kit::row(ui, id("updates"), &r).clicked() {
-                        tap = Tap::Cmd(Cmd::CheckUpdates);
-                    }
-                }
-                let r = Row::new(tr("Privacy policy")).icon(Ico::Shield);
-                if kit::row(ui, id("privacy"), &r).clicked() {
-                    crate::help::open_privacy();
-                }
-                let r = Row::new(tr("Report a problem"));
-                if kit::row(ui, id("report"), &r).clicked() {
-                    tap = Tap::Cmd(Cmd::ReportProblem);
-                }
-            }
-            Section::Archives | Section::Proxy | Section::Logins => {
+            // MDM itself: the desktop's About window and Help menu's links, as one page.
+            Section::About => self.about_rows(ui),
+            Section::Archives
+            | Section::Proxy
+            | Section::Logins
+            | Section::Accounts
+            | Section::AccountAdd
+            | Section::SiteRules
+            | Section::SiteRule => {
                 let more = match section {
                     Section::Archives => self.archives_rows(ui),
                     Section::Proxy => self.proxy_rows(ui),
+                    Section::Accounts => self.accounts_rows(ui),
+                    Section::SiteRules => self.site_rules_rows(ui),
                     _ => self.logins_rows(ui),
                 };
                 if !matches!(more, MoreTap::None) {
@@ -885,9 +917,8 @@ impl App {
     /// Settings → Browser: the browser's own settings, through its hook (`phone::set_browser_
     /// settings`); disabled, with what says why, while there is no browser.
     fn browser_rows(&mut self, ui: &mut Ui) -> Tap {
-        let tr = crate::i18n::t;
         let hook = phone::browser_settings();
-        let coming = tr("The browser is coming soon");
+        let coming = crate::i18n::t("The browser is coming soon");
         for (k, item) in phone::BrowserSetting::ALL.into_iter().enumerate() {
             let state = hook.map(|h| h.state(item));
             let summary = state.as_ref().and_then(|s| s.summary.clone());

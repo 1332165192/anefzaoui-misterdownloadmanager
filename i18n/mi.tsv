@@ -149,6 +149,10 @@
 #. {n} = a number (keep the braces as they are)
 #, machine
 @plural	{n} finished|{n} finished	Kua oti {n}
+#. count in phoneoptions.rs
+#. {n} = a number (keep the braces as they are)
+#, machine
+@plural	{n} hour|{n} hours	{n} haora
 #. count in the main window's messages (deleting downloads' files)
 #. the message's next line: how many more deleted files stayed on the disk
 #. {n} = a number (keep the braces as they are)
@@ -173,6 +177,11 @@
 #. {n} = a number (keep the braces as they are)
 #, machine
 @plural	{n} selected|{n} selected	{n} i kōwhiria
+#. count in phoneoptions.rs
+#. the phone's Settings → Connection: how many sites have a saved login
+#. {n} = a number (keep the braces as they are)
+#, machine
+@plural	{n} site|{n} sites	{n} paetukutuku
 #. count in the Options window
 #. {n} = a number (keep the braces as they are)
 #, machine
@@ -291,11 +300,11 @@
 #. remote control page (on a phone): button that picks a .torrent file on the phone
 #, machine
 	.torrent file	Kōnae .torrent
-#. text in the Options window
+#. text in the Options window; text in phoneoptions.rs
 #. a 12-hour clock, with an example
 #, machine
 	12-hour (9:41 PM)	12-hōra (9:41 PM)
-#. text in the Options window
+#. text in the Options window; text in phoneoptions.rs
 #. a 24-hour clock, with an example
 #, machine
 	24-hour (21:41)	24-hōra (21:41)
@@ -698,7 +707,7 @@
 #. button in the Click'n'Load window: let this site send links (remembered)
 #, machine
 	Allow	Whakaae
-#. text in the Options window
+#. text in the Options window; text in phoneoptions.rs
 #. checkbox under the number of connections per download; {n} is 32
 #. {n} = a number (keep the braces as they are)
 #, machine
@@ -751,7 +760,7 @@
 #. button in a dialog box
 #, machine
 	Always for this site	I ngā wā katoa mō tēnei pae
-#. text in the Options window
+#. text in the Options window; text in phoneoptions.rs
 #. Options → Archives: where extracted files go
 #, machine
 	Always into a folder named after it	I ngā wā katoa ki tētahi kōpaki kua tapaina ki tōna ingoa
@@ -856,7 +865,7 @@
 #. the trailing ... means it opens a window: keep it
 #, machine
 	Archive passwords...	Ngā kupuhipa pūranga...
-#. group box title in the Options window; text in the Options window
+#. group box title in the Options window; text in the Options window; text in phonesettings.rs
 #. Options → Archives: group box title
 #. tab title: extracting downloaded archives, and Link grabber
 #, machine
@@ -1718,7 +1727,7 @@
 #. page title in the Options window
 #, machine
 	Dates and times	Ngā rā me ngā wā
-#. text in the Options window
+#. text in the Options window; text in phoneoptions.rs
 #. a date's order: day first (30/10/2026)
 #, machine
 	Day, month, year	Rā, marama, tau
@@ -2560,6 +2569,10 @@
 #. a note in Download video while FLAC is chosen: FLAC keeps the site's (already lossy) sound exactly, it can't make it better, the file is only bigger
 #, machine
 	FLAC keeps the sound exactly, but it can't add quality the site's sound doesn't have: the file is only bigger.	Ka mau tonu a FLAC i te oro, engari e kore e taea te tāpiri kounga kāore i te oro o te pae: ka nui noa atu te kōnae.
+#. text in phoneoptions.rs
+#. the phone's Settings → Link grabber: how many levels of subfolders are read from an FTP folder or a web server's folder listing given to Link grabber (0: the folder's own files only)
+#, machine
+	Folder levels read	Ngā taumata kōpaki kua pānuitia
 #. text in categories.rs
 #, machine
 	Folder:	Kōpaki:
@@ -2704,7 +2717,7 @@
 #. in Download video after "Only a part": {from} and {to} are boxes where times are typed (1:30, 1:02:03), drawn where they stand in the translation
 #, machine
 	from {from} to {to}	mai i {from} ki {to}
-#. text in phonesettings.rs
+#. text in phoneoptions.rs; text in phonesettings.rs
 #. the phone's number dialogs: the numbers it takes, "1 to 32"
 #, machine
 	From {low} to {high}	Mai i te {low} ki te {high}
@@ -3106,7 +3119,7 @@
 #. status while MDM downloads and checks the video tool (yt-dlp), once, on its first use
 #, machine
 	Installing the video tool…	Kei te tāuta i te taputapu ataata…
-#. text in the Options window
+#. text in the Options window; text in phoneoptions.rs
 #. Options → Archives: where extracted files go
 #, machine
 	Into a folder named after it, when it holds several things	Ki tētahi kōpaki kua tapaina ki tōna ingoa, ina pupuri ana i ngā mea maha
@@ -3629,7 +3642,7 @@
 #. a country's name (where a download's server is)
 #, machine
 	Malta	Malta
-#. text in the Options window
+#. text in the Options window; text in phoneoptions.rs
 #, machine
 	Manual proxy/socks configuration	Whirihoranga takawaenga/socks ā-ringa
 #. text in the Add torrent window
@@ -3917,7 +3930,7 @@
 #. a country's name (where a download's server is)
 #, machine
 	Monaco	Monaco
-#. text in the Options window; text in the Scheduler window
+#. text in the Options window; text in phoneoptions.rs; text in the Scheduler window
 #, machine
 	Monday	Mane
 #. text in countries.rs
@@ -3928,7 +3941,7 @@
 #. a country's name (where a download's server is)
 #, machine
 	Montenegro	Montenegro
-#. text in the Options window
+#. text in the Options window; text in phoneoptions.rs
 #. a date's order: month first (10/30/2026)
 #, machine
 	Month, day, year	Marama, rā, tau
@@ -4310,7 +4323,7 @@
 #. a download's Connection settings → Proxy: straight to the server, no proxy
 #, machine
 	No proxy	Kāore he takawaenga
-#. text in the Options window
+#. text in the Options window; text in phoneoptions.rs
 #, machine
 	No proxy/socks	Kāore he takawaenga/socks
 #. text in the Options window
@@ -4623,6 +4636,10 @@
 #. event log: a torrent through a debrid account gets only the files ticked in Add torrent; {files} how many ("3")
 #, machine
 	Only the {files} file(s) ticked in Add torrent	Ko ngā kōnae {files} anake i tohua i roto i te Tāpiri torrent
+#. text in phoneoptions.rs
+#. the phone's Settings → Link grabber: only a folder's files of these types are taken (ISO ZIP); every type when empty
+#, machine
+	Only these file types	Ko ēnei momo kōnae anake
 #. checkbox in a dialog box
 #, machine
 	Only while I'm using the computer	I a au e whakamahi ana i te rorohiko anake
@@ -4992,7 +5009,7 @@
 #. Site rules: column title: the rule's proxy (empty: the one in Options → Proxy / Socks; "No proxy"; or its address)
 #, machine
 	Proxy	Takawaenga
-#. text in errors.rs; text in the Options window
+#. text in errors.rs; text in the Options window; text in phonesettings.rs
 #. tab title
 #, machine
 	Proxy / Socks	Takawaenga / Socks
@@ -5341,7 +5358,7 @@
 #. a country's name (where a download's server is)
 #, machine
 	Sao Tome and Principe	Hao Tome me Pirinipe
-#. text in the Options window; text in the Scheduler window
+#. text in the Options window; text in phoneoptions.rs; text in the Scheduler window
 #, machine
 	Saturday	Rāhoroi
 #. text in countries.rs
@@ -5814,7 +5831,7 @@
 #. {site} = a web site's name such as "example.com" (keep the braces as they are)
 #, machine
 	Site: {site}	Pae: {site}
-#. text in the Options window
+#. text in the Options window; text in phonesettings.rs
 #. tab title: user names and passwords for sites
 #, machine
 	Sites Logins	Takiuru mō ngā pae
@@ -6132,7 +6149,7 @@
 #. text in a download's progress window
 #, machine
 	Stops when the download finishes	Ka mutu ina oti te tikiake
-#. text in the Options window
+#. text in the Options window; text in phoneoptions.rs
 #. Options → Archives: where extracted files go
 #, machine
 	Straight into the archive's folder	Tika ki te kōpaki o te pūranga
@@ -6161,7 +6178,7 @@
 #. a country's name (where a download's server is)
 #, machine
 	Sudan	Hūtāne
-#. text in the Options window; text in the Scheduler window
+#. text in the Options window; text in phoneoptions.rs; text in the Scheduler window
 #, machine
 	Sunday	Rātapu
 #. link (opens a web page) in the Help menu's windows (About, updates, shortcuts, Tell a friend)
@@ -7521,7 +7538,7 @@
 #. text in the Batch download window; checkbox in the Batch download window; text in a dialog box; checkbox in a dialog box
 #, machine
 	Use authorization	Whakamahi whakamana
-#. text in the Options window
+#. text in the Options window; text in phoneoptions.rs
 #, machine
 	Use automatic configuration script	Whakamahia te hōtuhi whirihoranga aunoa
 #. text in torrent downloads
@@ -7555,7 +7572,7 @@
 #. checkbox in a download's progress window
 #, machine
 	Use Speed Limiter	Whakamahi Kaitāpae Tere
-#. text in the Options window
+#. text in the Options window; text in phoneoptions.rs
 #, machine
 	Use system settings	Whakamahia ngā tautuhinga pūnaha
 #. checkbox in the Add torrent window
@@ -7882,7 +7899,7 @@
 #. text in the main window (menus, toolbar, Categories pane)
 #, machine
 	x	x
-#. text in the Options window
+#. text in the Options window; text in phoneoptions.rs
 #. a date's order: year first (2026-10-30)
 #, machine
 	Year, month, day	Tau, marama, rā
@@ -8304,7 +8321,7 @@
 #. {name} = a file name; {error} = an error message (keep the braces as they are)
 #, machine
 	{name}: {error}	{name}: {error}
-#. text in the Options window
+#. text in the Options window; text in phoneoptions.rs
 #. a number of connections the app learned by itself for a server
 #. {n} = a number (keep the braces as they are)
 #, machine

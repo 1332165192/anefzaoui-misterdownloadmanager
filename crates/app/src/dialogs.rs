@@ -667,6 +667,9 @@ fn dialog_window<T>(
     if crate::app::phone::active(ctx) {
         // A phone: a page over the main window (phone.rs), its layout scrolled in it.
         crate::crash::window(id);
+        if !crate::app::phone::next_sheet_native(ctx) {
+            crate::app::phone::desktop_window(ctx, id);
+        }
         let (out, closed) = crate::app::phone::sheet(ctx, key.with("sheet"), title, bg, |ui| {
             keyboard_to_click(ui.ctx());
             // Laid out wider than the phone: drawn smaller to fit (phone.rs).

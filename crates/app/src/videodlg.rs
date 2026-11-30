@@ -1886,7 +1886,13 @@ impl VideoDialog {
                         // i18n: the phone's Download video page: its go button; {choice} the quality ("1080p") or the sound's kind, {size} its size
                         crate::i18n::t("Download {choice} · {size}"),
                         &[
-                            ("choice", &crate::i18n::ltr(&phone_quality(c))),
+                            (
+                                "choice",
+                                &crate::i18n::ltr(
+                                    &c.height
+                                        .map_or_else(|| phone_quality(c), |h| format!("{h}p")),
+                                ),
+                            ),
                             ("size", &choice_size(c).0),
                         ],
                     ),
@@ -2061,11 +2067,10 @@ impl VideoDialog {
                             .summary(&detail)
                             .trailing(Trailing::Radio(on));
                         let resp = kit::row(ui, egui::Id::unique(("video-phone-choice", *i)), &row);
-                        // Opened at the choice made: it is in sight.
-                        if on && !scrolled {
-                            resp.scroll_to_me(Some(egui::Align::Center));
-                            scrolled = true;
-                        }
+                        // The choice made is in sight as the sheet opens (the list comes best
+                        // first, 1080p a few rows down): it isn't scrolled to, so the video's
+                        // card stays at the top.
+                        scrolled |= on;
                         if resp.clicked() && !on {
                             picked = Some(*i);
                         }

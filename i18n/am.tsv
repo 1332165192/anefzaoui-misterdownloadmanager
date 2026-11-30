@@ -149,6 +149,10 @@
 #. {n} = a number (keep the braces as they are)
 #, machine
 @plural	{n} finished|{n} finished	{n} ተጠናቋል|{n} ተጠናቀዋል
+#. count in phoneoptions.rs
+#. {n} = a number (keep the braces as they are)
+#, machine
+@plural	{n} hour|{n} hours	{n} ሰዓት|{n} ሰዓታት
 #. count in the main window's messages (deleting downloads' files)
 #. the message's next line: how many more deleted files stayed on the disk
 #. {n} = a number (keep the braces as they are)
@@ -173,6 +177,11 @@
 #. {n} = a number (keep the braces as they are)
 #, machine
 @plural	{n} selected|{n} selected	{n} ተመርጧል|{n} ተመርጠዋል
+#. count in phoneoptions.rs
+#. the phone's Settings → Connection: how many sites have a saved login
+#. {n} = a number (keep the braces as they are)
+#, machine
+@plural	{n} site|{n} sites	{n} ጣቢያ|{n} ጣቢያዎች
 #. count in the Options window
 #. {n} = a number (keep the braces as they are)
 #, machine
@@ -291,11 +300,11 @@
 #. remote control page (on a phone): button that picks a .torrent file on the phone
 #, machine
 	.torrent file	.torrent ፋይል
-#. text in the Options window
+#. text in the Options window; text in phoneoptions.rs
 #. a 12-hour clock, with an example
 #, machine
 	12-hour (9:41 PM)	12-ሰዓት (9:41 PM)
-#. text in the Options window
+#. text in the Options window; text in phoneoptions.rs
 #. a 24-hour clock, with an example
 #, machine
 	24-hour (21:41)	24-ሰዓት (21:41)
@@ -698,7 +707,7 @@
 #. button in the Click'n'Load window: let this site send links (remembered)
 #, machine
 	Allow	ይፍቀዱ
-#. text in the Options window
+#. text in the Options window; text in phoneoptions.rs
 #. checkbox under the number of connections per download; {n} is 32
 #. {n} = a number (keep the braces as they are)
 #, machine
@@ -751,7 +760,7 @@
 #. button in a dialog box
 #, machine
 	Always for this site	ለዚህ ጣቢያ ሁልጊዜ ይፍቀዱ
-#. text in the Options window
+#. text in the Options window; text in phoneoptions.rs
 #. Options → Archives: where extracted files go
 #, machine
 	Always into a folder named after it	ሁልጊዜ በራሱ ስም ወደተሰየመ አቃፊ
@@ -856,7 +865,7 @@
 #. the trailing ... means it opens a window: keep it
 #, machine
 	Archive passwords...	የማህደር የይለፍ ቃሎች...
-#. group box title in the Options window; text in the Options window
+#. group box title in the Options window; text in the Options window; text in phonesettings.rs
 #. Options → Archives: group box title
 #. tab title: extracting downloaded archives, and Link grabber
 #, machine
@@ -1709,7 +1718,7 @@
 #. page title in the Options window
 #, machine
 	Dates and times	ቀኖች እና ሰዓቶች
-#. text in the Options window
+#. text in the Options window; text in phoneoptions.rs
 #. a date's order: day first (30/10/2026)
 #, machine
 	Day, month, year	ቀን፣ ወር፣ ዓመት
@@ -2551,6 +2560,10 @@
 #. a note in Download video while FLAC is chosen: FLAC keeps the site's (already lossy) sound exactly, it can't make it better, the file is only bigger
 #, machine
 	FLAC keeps the sound exactly, but it can't add quality the site's sound doesn't have: the file is only bigger.	FLAC ድምጹን በትክክል ይጠብቃል፣ ነገር ግን የጣቢያው ድምጽ የሌለውን ጥራት ማከል አይችልም፡ ፋይሉ ትልቅ ብቻ ነው።
+#. text in phoneoptions.rs
+#. the phone's Settings → Link grabber: how many levels of subfolders are read from an FTP folder or a web server's folder listing given to Link grabber (0: the folder's own files only)
+#, machine
+	Folder levels read	የአቃፊ ደረጃዎች ተነበዋል
 #. text in categories.rs
 #, machine
 	Folder:	አቃፊ:
@@ -2695,7 +2708,7 @@
 #. in Download video after "Only a part": {from} and {to} are boxes where times are typed (1:30, 1:02:03), drawn where they stand in the translation
 #, machine
 	from {from} to {to}	ከ {from} እስከ {to}
-#. text in phonesettings.rs
+#. text in phoneoptions.rs; text in phonesettings.rs
 #. the phone's number dialogs: the numbers it takes, "1 to 32"
 #, machine
 	From {low} to {high}	ከ {low} እስከ {high}
@@ -3097,7 +3110,7 @@
 #. status while MDM downloads and checks the video tool (yt-dlp), once, on its first use
 #, machine
 	Installing the video tool…	የቪዲዮ መሳሪያውን በመጫን ላይ…
-#. text in the Options window
+#. text in the Options window; text in phoneoptions.rs
 #. Options → Archives: where extracted files go
 #, machine
 	Into a folder named after it, when it holds several things	ብዙ ነገሮችን ሲይዝ በራሱ ስም ወደተሰየመ አቃፊ
@@ -3620,7 +3633,7 @@
 #. a country's name (where a download's server is)
 #, machine
 	Malta	ማልታ
-#. text in the Options window
+#. text in the Options window; text in phoneoptions.rs
 #, machine
 	Manual proxy/socks configuration	በእጅ የፕሮክሲ/SOCKS ውቅር
 #. text in the Add torrent window
@@ -3908,7 +3921,7 @@
 #. a country's name (where a download's server is)
 #, machine
 	Monaco	ሞናኮ
-#. text in the Options window; text in the Scheduler window
+#. text in the Options window; text in phoneoptions.rs; text in the Scheduler window
 #, machine
 	Monday	ሰኞ
 #. text in countries.rs
@@ -3919,7 +3932,7 @@
 #. a country's name (where a download's server is)
 #, machine
 	Montenegro	ሞንቴኔግሮ
-#. text in the Options window
+#. text in the Options window; text in phoneoptions.rs
 #. a date's order: month first (10/30/2026)
 #, machine
 	Month, day, year	ወር፣ ቀን፣ ዓመት
@@ -4301,7 +4314,7 @@
 #. a download's Connection settings → Proxy: straight to the server, no proxy
 #, machine
 	No proxy	ምንም ተኪ የለም
-#. text in the Options window
+#. text in the Options window; text in phoneoptions.rs
 #, machine
 	No proxy/socks	ምንም ፕሮክሲ/SOCKS የለም
 #. text in the Options window
@@ -4614,6 +4627,10 @@
 #. event log: a torrent through a debrid account gets only the files ticked in Add torrent; {files} how many ("3")
 #, machine
 	Only the {files} file(s) ticked in Add torrent	በAdd torrent ውስጥ ምልክት የተደረገባቸው {files} ፋይሎች ብቻ
+#. text in phoneoptions.rs
+#. the phone's Settings → Link grabber: only a folder's files of these types are taken (ISO ZIP); every type when empty
+#, machine
+	Only these file types	እነዚህ የፋይል አይነቶች ብቻ
 #. checkbox in a dialog box
 #, machine
 	Only while I'm using the computer	ኮምፒውተሩን ስጠቀም ብቻ
@@ -4983,7 +5000,7 @@
 #. Site rules: column title: the rule's proxy (empty: the one in Options → Proxy / Socks; "No proxy"; or its address)
 #, machine
 	Proxy	ተኪ
-#. text in errors.rs; text in the Options window
+#. text in errors.rs; text in the Options window; text in phonesettings.rs
 #. tab title
 #, machine
 	Proxy / Socks	ፕሮክሲ / SOCKS
@@ -5328,7 +5345,7 @@
 #. a country's name (where a download's server is)
 #, machine
 	Sao Tome and Principe	ሳኦ ቶሜ እና ፕሪንሲፔ
-#. text in the Options window; text in the Scheduler window
+#. text in the Options window; text in phoneoptions.rs; text in the Scheduler window
 #, machine
 	Saturday	ቅዳሜ
 #. text in countries.rs
@@ -5801,7 +5818,7 @@
 #. {site} = a web site's name such as "example.com" (keep the braces as they are)
 #, machine
 	Site: {site}	ጣቢያ፦ {site}
-#. text in the Options window
+#. text in the Options window; text in phonesettings.rs
 #. tab title: user names and passwords for sites
 #, machine
 	Sites Logins	የጣቢያ መግቢያዎች
@@ -6119,7 +6136,7 @@
 #. text in a download's progress window
 #, machine
 	Stops when the download finishes	ማውረዱ ሲጠናቀቅ ይቆማል
-#. text in the Options window
+#. text in the Options window; text in phoneoptions.rs
 #. Options → Archives: where extracted files go
 #, machine
 	Straight into the archive's folder	ቀጥታ ወደ ማህደሩ አቃፊ
@@ -6148,7 +6165,7 @@
 #. a country's name (where a download's server is)
 #, machine
 	Sudan	ሱዳን
-#. text in the Options window; text in the Scheduler window
+#. text in the Options window; text in phoneoptions.rs; text in the Scheduler window
 #, machine
 	Sunday	እሑድ
 #. link (opens a web page) in the Help menu's windows (About, updates, shortcuts, Tell a friend)
@@ -7503,7 +7520,7 @@
 #. text in the Batch download window; checkbox in the Batch download window; text in a dialog box; checkbox in a dialog box
 #, machine
 	Use authorization	ፈቃድ ተጠቀም
-#. text in the Options window
+#. text in the Options window; text in phoneoptions.rs
 #, machine
 	Use automatic configuration script	ራስ-ሰር የማዋቀሪያ ስክሪፕት ተጠቀም
 #. text in torrent downloads
@@ -7537,7 +7554,7 @@
 #. checkbox in a download's progress window
 #, machine
 	Use Speed Limiter	የፍጥነት ገደብ ተጠቀም
-#. text in the Options window
+#. text in the Options window; text in phoneoptions.rs
 #, machine
 	Use system settings	የስርዓት ቅንብሮችን ተጠቀም
 #. checkbox in the Add torrent window
@@ -7864,7 +7881,7 @@
 #. text in the main window (menus, toolbar, Categories pane)
 #, machine
 	x	x
-#. text in the Options window
+#. text in the Options window; text in phoneoptions.rs
 #. a date's order: year first (2026-10-30)
 #, machine
 	Year, month, day	ዓመት፣ ወር፣ ቀን
@@ -8286,7 +8303,7 @@
 #. {name} = a file name; {error} = an error message (keep the braces as they are)
 #, machine
 	{name}: {error}	{name}: {error}
-#. text in the Options window
+#. text in the Options window; text in phoneoptions.rs
 #. a number of connections the app learned by itself for a server
 #. {n} = a number (keep the braces as they are)
 #, machine

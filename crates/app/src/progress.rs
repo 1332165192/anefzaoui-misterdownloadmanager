@@ -626,6 +626,9 @@ impl Progress {
             // ([`Progress::phone_body`]), scrolled when the screen is short.
             // Its top bar goes back to the list (the download goes on), as Back does.
             crate::app::phone::sheet_back(ctx);
+            if !crate::app::phone::next_sheet_native(ctx) {
+                crate::app::phone::desktop_window(ctx, "progress");
+            }
             let (action, closed) =
                 crate::app::phone::sheet(ctx, key.with("sheet"), &title_now, winui::BG(), |ui| {
                     crate::dialogs::keyboard_to_click(ui.ctx());
