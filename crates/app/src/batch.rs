@@ -45,7 +45,13 @@ pub struct Batch {
     /// With one folder for every download (Options → Save to, #1973): General's folder, where
     /// an empty Save to's files go, shown in the empty box.
     one_folder: Option<String>,
+    /// On a phone: the page built from phonekit's parts (batchphone.rs), its dialog.
+    phone: phonepage::PhoneUi,
 }
+
+// The phone's Batch download page, built from phonekit's parts.
+#[path = "batchphone.rs"]
+mod phonepage;
 
 /// What a pattern's addresses are made from: address, letters, from, to, size.
 type PatternKey = (String, bool, String, String, String);
@@ -75,6 +81,7 @@ impl Batch {
             cached: None,
             focus_to: false,
             one_folder: None,
+            phone: Default::default(),
         }
     }
 
@@ -194,15 +201,19 @@ impl Batch {
             Some(Err(e)) => (&[], Some(*e)),
             None => (&[], None),
         };
-        let outcome = window(
-            ctx,
-            "batch",
-            "Batch download",
-            [width(ctx), 420.0 + phone_height(ctx)],
-            false,
-            LIGHT_BG(),
-            |ui, o| self.body(ui, o, urls, why),
-        );
+        let outcome = if crate::app::phone::active(ctx) {
+            self.phone_page(ctx, urls, why)
+        } else {
+            window(
+                ctx,
+                "batch",
+                "Batch download",
+                [width(ctx), 420.0 + phone_height(ctx)],
+                false,
+                LIGHT_BG(),
+                |ui, o| self.body(ui, o, urls, why),
+            )
+        };
         let out = match outcome {
             Outcome::Done(()) => Outcome::Done(Added {
                 urls: urls.to_vec(),

@@ -113,6 +113,11 @@ enum Mark {
     Icon(&'static str),
 }
 
+/// The place's words alone (a phone's Properties row), or None while the table loads.
+pub fn words(seen: &Seen) -> Option<String> {
+    place(seen).map(|(words, _)| words)
+}
+
 /// The place's words and its mark (a flag or an icon), or None while the table loads.
 fn place(seen: &Seen) -> Option<(String, Option<Mark>)> {
     let Some(ip) = seen.ip else {

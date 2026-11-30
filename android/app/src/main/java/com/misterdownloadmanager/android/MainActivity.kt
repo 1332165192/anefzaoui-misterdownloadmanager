@@ -10,8 +10,10 @@ import android.os.Bundle
 import android.graphics.Color
 import android.os.Process
 import android.provider.Settings
+import android.text.Selection
 import android.util.Log
 import android.view.HapticFeedbackConstants
+import android.view.KeyEvent
 import android.view.View
 import android.view.ViewTreeObserver
 import android.view.WindowManager
@@ -115,6 +117,39 @@ class MainActivity : GameActivity() {
                 requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 2)
             }
         }
+    }
+
+    /**
+     * The soft keyboard's Delete, done on the text it edits as a keyboard's own delete is
+     * (`deleteSurroundingText`). Gboard sends it as a key event (each press, and each repeat
+     * while it is held); GameActivity's text input answers every key event by restarting the
+     * keyboard's input (`InputConnection.onKey` → `restartInput`), which ended a held Delete
+     * after one character and made the keyboard jump while the user deleted an address.
+     * The app's side hears the change as it hears typing (crates/app/src/android.rs).
+     */
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        if (event.keyCode == KeyEvent.KEYCODE_DEL &&
+            (event.flags and KeyEvent.FLAG_SOFT_KEYBOARD) != 0
+        ) {
+            val ic = mSurfaceView?.onCreateInputConnection(null)
+            if (ic != null) {
+                if (event.action == KeyEvent.ACTION_DOWN) {
+                    val text = ic.editable
+                    val a = Selection.getSelectionStart(text)
+                    val b = Selection.getSelectionEnd(text)
+                    ic.beginBatchEdit()
+                    ic.finishComposingText()
+                    if (a >= 0 && b >= 0 && a != b) {
+                        ic.commitText("", 1)
+                    } else {
+                        ic.deleteSurroundingTextInCodePoints(1, 0)
+                    }
+                    ic.endBatchEdit()
+                }
+                return true
+            }
+        }
+        return super.dispatchKeyEvent(event)
     }
 
     /** The soft keyboard's action key (Done, Go): Enter for the app's text box. */
