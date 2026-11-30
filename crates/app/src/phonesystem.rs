@@ -207,6 +207,10 @@ pub(crate) fn plain_error(text: &str) -> String {
         // i18n: why a download failed (phone): the server didn't answer
         return crate::i18n::t("The server didn't answer in time. Try again later.").to_owned();
     }
+    if cannot_resume(text) {
+        // i18n: why a download failed (phone): the server can't resume it; Retry downloads it again from the start
+        return crate::i18n::t("This server can't resume a download. Tap Retry to download it again from the start.").to_owned();
+    }
     if has(&["404 not found", "410 gone"]) {
         // i18n: why a download failed (phone): the server says the file doesn't exist (404)
         return crate::i18n::t("The file isn't on the server any more (404). Check the address.")
@@ -226,6 +230,12 @@ pub(crate) fn plain_error(text: &str) -> String {
         }
     }
     text.to_owned()
+}
+
+/// Whether a failure's words say the server can't resume (it sends no parts of the file).
+pub(crate) fn cannot_resume(text: &str) -> bool {
+    let low = text.to_lowercase();
+    low.contains("did not send the requested part") || low.contains("can't send parts of the file")
 }
 
 /// Whether a failure's words say the network was missing (it is tried again when it is back).

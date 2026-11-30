@@ -365,7 +365,13 @@ impl SettingsRows {
                             ("n", &crate::i18n::ltr(&rules)),
                         ],
                     ),
-                    None => t("With the EasyList and EasyPrivacy lists. Each site's shield turns it off for that site.").to_owned(),
+                    // Loaded, with no update time (lists put there by hand, an older build): its
+                    // own state, not the switch's sentence again (N8).
+                    None => crate::i18n::fmt(
+                        // i18n: the phone's Settings → Browser: the block lists are loaded; {n} = how many rules
+                        t("Loaded, {n} rules"),
+                        &[("n", &crate::i18n::ltr(&rules))],
+                    ),
                 }
             }
             // The lists' own state only (the switch above says what it means for blocking).
