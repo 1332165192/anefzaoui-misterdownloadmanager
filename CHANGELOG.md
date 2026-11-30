@@ -185,6 +185,42 @@ These changes come in version 0.6.0.
   page with the version (a tap copies it), who makes MDM (its maintainer and its contributors,
   each a link), and its links. What only a desktop has (the browser add-on's file types, the
   Trash, choosing a 7-Zip, Click'n'Load) isn't shown on a phone.
+- **Android: every window is a phone screen.** Nothing on a phone is a desktop window drawn
+  smaller any more, and a check in the emulator's test fails if one comes back. **Download
+  video** is a page with every option (the address and Look up, the video's card, the quality,
+  Save to with Android's folder picker, the file name, the sound, subtitles, only a part from
+  one time to another, chapters, the cover) and **Download Now** and **Later** at its bottom;
+  **Add torrent**, **Batch download**, **Link grabber**, galleries, playlists, **Zip preview**
+  and **Helpers** are pages too (on the Google Play edition, Helpers says yt-dlp is built in).
+  A download's **Properties** and connection settings, **Verify checksum**, **Move/Rename**, a
+  torrent's files and **Torrent settings** are pages and sheets of rows. The **Queues** tab
+  shows each queue as a card with its own page (its times with Android's time picker, its
+  days, what happens when it's done), and **Download later** is a sheet.
+- **Android: deleting can be undone.** Removing downloads shows a snackbar with **Undo**, and
+  the sheet says plainly whether the file goes too (and remembers the choice). The selection
+  bar shows what applies to what is chosen (Share and Open for finished files, Pause for
+  running ones), the menu is a sheet of the phone's own commands, and sorting is a short list.
+  The filters include **Downloading** and **Failed**, and a row's speed and time left wrap
+  instead of being cut.
+- **Android: notifications that say what happened.** A failed download notifies, with
+  **Retry**; a finished one rings as Android's notifications do, and a damaged archive isn't
+  called complete; each download has one notification with **Pause** and **Resume**, gone when
+  the download is removed. MDM asks to send notifications at the first download, not over the
+  first start, and when they're off a notice says what that means, with **Allow**.
+- **Android: the first start, the browser and the screen.** The first start is a Welcome page
+  (the language is one row on it). The browser shows MDM's bottom bar (hidden while a page
+  scrolls down), says where a caught download went with **View**, closes private tabs from its
+  bar and refreshes by pulling down; **Back** from Download video opened in the browser goes
+  back to the page. The app turns with the phone, with a navigation rail in landscape. Offline,
+  a notice says so, errors are in plain words, and downloads that stopped for the network go on
+  when it is back.
+- **Android: the keyboard's Delete works in every box.** A held or repeated Delete deletes as
+  it does in other apps, in an address that was pasted or filled in too; the keyboard no longer
+  jumps while deleting.
+- **Android: videos that need a sign-in.** When a site lets only signed-in viewers have a
+  video, **Sign in with MDM's browser** opens the site's page in MDM's browser; after signing in,
+  **Try again** looks the video up with that site's own cookies only, kept in the app's own
+  storage and removed with **Clear browsing data**.
 
 ### Fixed
 
