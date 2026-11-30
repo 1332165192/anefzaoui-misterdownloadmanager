@@ -95,7 +95,13 @@ pub struct TorrentDialog {
     rename: crate::torrent_rename::TorrentRenamePlugin,
     /// The clipboard's magnet link, read off the window's thread (#661).
     clip: crate::clipboard::Prefill,
+    /// On a phone: the page built from phonekit's parts (torrentphone.rs), its dialog.
+    phone: phonepage::PhoneUi,
 }
+
+// The phone's Add torrent page, built from phonekit's parts.
+#[path = "torrentphone.rs"]
+mod phonepage;
 
 #[derive(Default)]
 struct DestinationScan {
@@ -288,6 +294,7 @@ impl TorrentDialog {
             remote,
             rename: Default::default(),
             clip,
+            phone: Default::default(),
         };
         if !d.source.is_empty() {
             d.look_up(rt, ctx);
@@ -428,7 +435,9 @@ impl TorrentDialog {
                 Err(e) => self.error = Some(e),
             }
         }
-        let out = window(
+        let out = if crate::app::phone::active(ctx) {
+            self.phone_page(ctx, rt, allow_subfolder_choice)
+        } else { window(
             ctx,
             "add-torrent",
             "Add torrent",
@@ -449,7 +458,7 @@ impl TorrentDialog {
             false,
             winui::BG(),
             |ui, o| self.body(ui, o, rt, allow_subfolder_choice),
-        );
+        ) };
         let folder = crate::dialogs::resolve_path(&self.folder);
         let out = crate::dialogs::ensure_folder(ctx, &mut self.asking, out, &folder);
         // Then: files of the torrent's names already there would be written into (#40).

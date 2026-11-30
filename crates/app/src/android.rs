@@ -497,6 +497,7 @@ pub fn run(
                 applied: 1.0,
                 frames: 0,
                 keyboard: None,
+                field: None,
             }))
         }),
     );
@@ -986,6 +987,9 @@ struct OnAndroid {
     frames: u32,
     /// The soft keyboard's kind last told to the activity (phonekit's `Keyboard`).
     keyboard: Option<crate::phonekit::Keyboard>,
+    /// The text box with the keys as the keyboard was last told it ([`sync_field`]): its id,
+    /// its text and its cursor (characters).
+    field: Option<(egui::Id, String, (usize, usize))>,
 }
 
 /// The app, waited for if the background runner is ticking it.
@@ -1060,6 +1064,7 @@ impl eframe::App for OnAndroid {
         let closes = crate::crash::other_windows() || app.phone_overlay(ui.ctx());
         BACK_CLOSES.store(closes, std::sync::atomic::Ordering::Relaxed);
         drop(app);
+        self.sync_field(ui.ctx());
         // The bars' icons follow the page's light or dark; the launch screen stays until the
         // second frame is drawn (the first lays the fonts out).
         bars(crate::theme::colors().dark);
@@ -1172,6 +1177,7 @@ impl OnAndroid {
                 activity.hide_soft_input(false);
             }
             self.keyboard = None;
+            self.field = None;
             if !self.typed.is_empty() {
                 self.typed.clear();
                 activity.set_text_input_state(TextInputState {
@@ -1184,8 +1190,13 @@ impl OnAndroid {
         }
         self.typing = true;
         // The keyboard the box wants (phonekit): numbers, an address, or text; told to the
-        // activity when it changes.
-        let kind = crate::phonekit::take_keyboard();
+        // activity when it changes. A frame that didn't say (the box not drawn in it: a sheet's
+        // sizing pass, a page's first frame) keeps the box's keyboard: telling the activity
+        // restarts the keyboard, which then jumps between its layouts while the user types.
+        let kind = match crate::phonekit::take_keyboard() {
+            Some(k) => k,
+            None => self.keyboard.unwrap_or_default(),
+        };
         if self.keyboard != Some(kind) {
             use egui_winit::winit::platform::android::activity::input::{
                 ImeOptions, InputType, TextInputAction,
@@ -1201,9 +1212,35 @@ impl OnAndroid {
             };
             activity.set_ime_editor_info(input, TextInputAction::Done, ImeOptions::empty());
             self.keyboard = Some(kind);
+            // The keyboard starts again: it is told the box's text and cursor again.
+            if let Some((_, text, sel)) = &self.field {
+                activity.set_text_input_state(ime_state(text, *sel));
+            }
         }
-        let now = activity.text_input_state().text;
+        let state = activity.text_input_state();
+        let now = state.text;
         if now == self.typed {
+            // The keyboard moved the cursor itself (Gboard's swipe along the space bar): the box's
+            // cursor follows, a tap on the box no longer placing it (phonekit's `field`).
+            if let Some((id, text, sel)) = &mut self.field
+                && *text == now
+            {
+                let (a, b) = (state.selection.start, state.selection.end);
+                let ime_sel = (a.min(b), a.max(b));
+                if ime_sel != utf16_span(text, *sel)
+                    && let Some(mut edit) = egui::text_edit::TextEditState::load(ctx, *id)
+                {
+                    let at = |u: usize| chars_at_utf16(text, u);
+                    let range = egui::text::CCursorRange::two(
+                        egui::text::CCursor::new(at(ime_sel.0)),
+                        egui::text::CCursor::new(at(ime_sel.1)),
+                    );
+                    edit.cursor.set_char_range(Some(range));
+                    edit.store(ctx, *id);
+                    *sel = (at(ime_sel.0), at(ime_sel.1));
+                    ctx.request_repaint();
+                }
+            }
             return;
         }
         let (gone, came) = typed_change(&self.typed, &now);
@@ -1236,6 +1273,113 @@ impl OnAndroid {
         }
         self.typed = now;
     }
+
+    /// After the frame: the keyboard is told the text box's own text and cursor whenever they
+    /// aren't what it holds. A box that gets the keys while it already holds text (an address
+    /// filled in from the clipboard, a share, the browser) starts the keyboard with that text,
+    /// so its Backspace (one, held, or a word at a time) has something to delete; text the app
+    /// changed itself (Paste, Clear, a look-up's address) and a cursor moved by a tap reach the
+    /// keyboard too. Every egui text box says its text in its output events (the accessibility
+    /// ones): no box has to report itself.
+    fn sync_field(&mut self, ctx: &egui::Context) {
+        let Some(activity) = ACTIVITY.get() else {
+            return;
+        };
+        if !ctx.egui_wants_keyboard_input() {
+            return;
+        }
+        let Some(id) = ctx.memory(|m| m.focused()) else {
+            return;
+        };
+        let said = ctx.output(|o| {
+            o.events.iter().rev().find_map(|e| {
+                let w = e.widget_info();
+                (w.role == egui::Role::TextInput)
+                    .then(|| w.current_text_value.clone())
+                    .flatten()
+            })
+        });
+        let known = match (&self.field, said) {
+            (_, Some(text)) => text,
+            (Some((was, text, _)), None) if *was == id => text.clone(),
+            // A box that has the keys but said nothing yet: its first frame comes next.
+            _ => return,
+        };
+        // A password box says bullets, not its text: the keyboard isn't told those.
+        if !known.is_empty()
+            && known
+                .chars()
+                .all(|c| c == egui::epaint::text::PASSWORD_REPLACEMENT_CHAR || c == '\u{34F}')
+        {
+            return;
+        }
+        let chars = known.chars().count();
+        let sel = egui::text_edit::TextEditState::load(ctx, id)
+            .and_then(|s| s.cursor.char_range())
+            .map_or((chars, chars), |r| {
+                let (a, b) = (r.primary.index.0, r.secondary.index.0);
+                (a.min(b).min(chars), a.max(b).min(chars))
+            });
+        let same_box = self.field.as_ref().is_some_and(|(was, _, _)| *was == id);
+        let ime = activity.text_input_state();
+        // The keyboard typed since this frame's input was read: its text comes as the next
+        // frame's events first (else that typing would be lost).
+        if same_box && ime.text != self.typed {
+            ctx.request_repaint();
+            return;
+        }
+        // The keyboard holds the box's text and cursor already (it typed them): left alone, so
+        // the word it is composing (its suggestions, its autocorrection) goes on undisturbed.
+        let want = utf16_span(&known, sel);
+        let (a, b) = (ime.selection.start, ime.selection.end);
+        if same_box && ime.text == known && (a.min(b), a.max(b)) == want {
+            self.typed = known.clone();
+            self.field = Some((id, known, sel));
+            return;
+        }
+        tracing::debug!(
+            "keyboard told the box's text ({} chars, cursor {:?})",
+            chars,
+            sel
+        );
+        activity.set_text_input_state(ime_state(&known, sel));
+        self.typed = known.clone();
+        self.field = Some((id, known, sel));
+    }
+}
+
+/// The keyboard's state for a text box: its text, its cursor or selection (`sel`, characters;
+/// the activity counts UTF-16 units, as Java does) and nothing being composed.
+#[cfg(target_os = "android")]
+fn ime_state(
+    text: &str,
+    sel: (usize, usize),
+) -> egui_winit::winit::platform::android::activity::input::TextInputState {
+    use egui_winit::winit::platform::android::activity::input::{TextInputState, TextSpan};
+    let (start, end) = utf16_span(text, sel);
+    TextInputState {
+        text: text.to_owned(),
+        selection: TextSpan { start, end },
+        compose_region: None,
+    }
+}
+
+/// `sel` (character offsets in `text`) as UTF-16 offsets, the units Android's text uses.
+pub fn utf16_span(text: &str, sel: (usize, usize)) -> (usize, usize) {
+    let at = |n: usize| text.chars().take(n).map(char::len_utf16).sum::<usize>();
+    (at(sel.0), at(sel.1))
+}
+
+/// The character offset in `text` at UTF-16 offset `u` (Android's), [`utf16_span`]'s inverse.
+pub fn chars_at_utf16(text: &str, u: usize) -> usize {
+    let mut units = 0;
+    for (k, c) in text.chars().enumerate() {
+        if units >= u {
+            return k;
+        }
+        units += c.len_utf16();
+    }
+    text.chars().count()
 }
 
 /// What changed from `old` to `new` (a soft keyboard's text, [`OnAndroid::typed_events`]): how
@@ -1671,5 +1815,18 @@ mod tests {
         assert_eq!(got[1].langs, ["und-Arab"]);
         assert_eq!(got[3].langs, ["und-Zsye", "und-Zsym"]);
         assert!(parse_fonts_xml("not xml", dir).is_empty());
+    }
+
+    /// The keyboard is told a box's cursor in UTF-16 units: an emoji counts two, an accent one.
+    #[test]
+    fn cursor_in_utf16_units() {
+        assert_eq!(utf16_span("https://a.b/c", (13, 13)), (13, 13));
+        assert_eq!(utf16_span("", (0, 0)), (0, 0));
+        assert_eq!(utf16_span("é😀x", (2, 3)), (3, 4));
+        assert_eq!(chars_at_utf16("é😀x", 3), 2);
+        assert_eq!(chars_at_utf16("abc", 9), 3);
+        // What the keyboard deleted from the end of the box's own text: one Backspace each.
+        assert_eq!(typed_change("https://a.b/c", "https://a.b/"), (1, String::new()));
+        assert_eq!(typed_change("https://a.b/c", ""), (13, String::new()));
     }
 }
