@@ -102,7 +102,7 @@ pub fn want_keyboard(k: Keyboard) {
 /// says nothing in egui's events that frame).
 static FIELD_TEXT: std::sync::Mutex<Option<(Id, String)>> = std::sync::Mutex::new(None);
 
-fn report_text(id: Id, text: &str) {
+pub(crate) fn report_text(id: Id, text: &str) {
     if let Ok(mut f) = FIELD_TEXT.lock() {
         match f.as_mut() {
             Some((was, t)) if *was == id && t == text => {}
