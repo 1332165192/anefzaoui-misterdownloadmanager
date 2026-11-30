@@ -1086,9 +1086,12 @@ impl App {
                         crate::i18n::t(
                             "Share a link to Mister Download Manager from any app, or copy it and tap Add link.",
                         ),
-                        Some(crate::i18n::t("Add link")),
-                    ) {
-                        *chosen = Some((Cmd::AddUrl, None));
+                        // The FAB is Add link: the empty list offers the other way in (N1).
+                        // i18n: the phone's empty list: a button that opens the app's browser
+                        Some(crate::i18n::t("Open the browser")),
+                    ) && !open_browser(None)
+                    {
+                        set_tab(&ctx, Tab::Browser);
                     }
                 } else if ids.is_empty()
                     && let Some(cmd) = self.empty_state(ui, inner)
@@ -1275,6 +1278,15 @@ impl App {
     /// the unfinished downloads together, and a line of how many run, how many are paused, how
     /// far they are and how long is left. The command its button asks for.
     fn summary_card(&self, ui: &mut Ui, at: egui::Rect, queues: bool) -> (Option<Cmd>, f32) {
+        // Nothing running, paused or failed: no card (it took a third of an idle screen, M16).
+        if !queues
+            && self
+                .items
+                .iter()
+                .all(|i| i.live.is_none() && i.status == model::Status::Complete)
+        {
+            return (None, 0.0);
+        }
         use crate::phonekit::{self as kit, Type};
         let t = kit::tones();
         // On the Queues page, the queue shown's downloads only.
@@ -1329,6 +1341,14 @@ impl App {
                     )
                 }
             }
+            // Pause all while something runs; else Resume all for what is paused or failed (M16).
+            _ if !self.can_stop_all() && paused + failed > 0 => (
+                // i18n: the phone's summary card: a button that resumes every paused or failed download
+                crate::i18n::t("Resume all"),
+                true,
+                true,
+                Cmd::ResumeAll,
+            ),
             _ => (
                 // i18n: the phone's summary card: a button that pauses every running download
                 crate::i18n::t("Pause all"),
@@ -1393,7 +1413,7 @@ impl App {
         let inner_w = at.width() - 32.0;
         // i18n: the phone's summary card: over the speed of every running download together
         let caption = crate::i18n::t("Transfer rate");
-        let rate = model::rate(speed);
+        let rate = phone_rate(speed);
         let (figure, unit) = rate.rsplit_once(' ').unwrap_or((rate.as_str(), ""));
         let cap_g = kit::layout(
             ui,
@@ -3076,4 +3096,34 @@ impl App {
         self.tick(ctx);
         self.commands_wait = false;
     }
+}
+
+/// A transfer rate as a phone shows it: whole kilobytes, or megabytes with one decimal, in the
+/// interface's number format and its short unit ("0 KB/s", "1.2 MB/s"; M16, not "0.000 KB/sec").
+pub(crate) fn phone_rate(speed: f64) -> String {
+    let full = model::rate(speed);
+    let Some((figure, unit)) = full.rsplit_once(' ') else {
+        return full;
+    };
+    let comma = figure.contains(',') && !figure.contains('.');
+    let Ok(v) = figure
+        .replace([' ', '\u{a0}'], "")
+        .replace(',', ".")
+        .parse::<f64>()
+    else {
+        return full;
+    };
+    let kb = unit.to_ascii_uppercase().starts_with('K');
+    let shown = if kb {
+        format!("{v:.0}")
+    } else {
+        format!("{v:.1}")
+    };
+    let shown = if comma {
+        shown.replace('.', ",")
+    } else {
+        shown
+    };
+    let unit = unit.replace("/sec", "/s");
+    format!("{shown} {unit}")
 }
