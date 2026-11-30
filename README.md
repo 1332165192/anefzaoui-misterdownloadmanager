@@ -197,7 +197,10 @@ help make them as solid as the Windows and Linux versions.
 ### On Android: a preview, built from source
 
 MDM runs on Android phones too, with its own interface laid out for a finger, downloads that go
-on in the background with their notifications, and links shared to it from other apps. It isn't
+on in the background with their notifications, and links shared to it from other apps. It has
+its own web browser, with tabs, private tabs and an ad and tracker blocker that is on to begin
+with (Brave's adblock-rust over EasyList and EasyPrivacy, a shield per site to turn it off),
+whose downloads and videos go straight to MDM ([docs/android-browser.md](docs/android-browser.md)). It isn't
 in the releases yet: to try it now, build it from source ([android/README.md](android/README.md)).
 
 ## 🌍 In your language
@@ -372,6 +375,7 @@ right-to-left window.
   virtual machine with no graphics card, it offers a lighter software renderer (Mesa's llvmpipe),
   downloaded only if you say yes ([how](docs/troubleshooting.md#the-window-freezes-or-draws-wrongly)).
 - **Works from scripts too**: IDM's command-line switches, a command-line tool, and a local API for other programs ([how](docs/command-line.md)).
+- **Speaks aria2's RPC**: AriaNg, browser add-ons made for aria2, NAS tools and scripts send their downloads to MDM, unchanged; off by default, with a secret ([how](docs/aria2-rpc.md)).
 - **Works with your AI assistant**: an MCP server lets Claude, Cursor or VS Code list, add, pause and remove your downloads ([set it up](docs/ai-assistants.md)).
 - **Leaves you some speed**: limit one download or all of them, only while you're at the computer.
 - **Stays out of your game**: while a full-screen game, video or presentation is on, or the screen
@@ -481,6 +485,7 @@ pieces fit.
 | [`mdm-nmhost`](crates/nmhost) | The browser's native messaging host |
 | [`mdm-ipc`](crates/ipc) | Talking to a running app; shared capture rules; the extension's IDs |
 | [`mdm-remote`](crates/remote) | The remote control: the HTTPS server and page a paired phone uses, and Send to device (pairing with another MDM, discovery, file handover) |
+| [`mdm-aria2`](crates/aria2) | aria2's JSON-RPC over HTTP and WebSocket, so aria2's programs (AriaNg, add-ons, scripts) hand downloads to MDM |
 | [`mdm-crash`](crates/crash) | Crash and freeze reports: the monitor, minidumps, stacks |
 | [`mdm-debrid`](crates/debrid) | Debrid accounts through the services' official APIs |
 | [`mdm-extract`](crates/extract) | Archive extraction (zip, tar, gz, xz; 7z and RAR through 7-Zip; in place through HatchZip) |

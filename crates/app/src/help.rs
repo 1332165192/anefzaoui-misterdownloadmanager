@@ -21,6 +21,19 @@ const LATEST: &str = "https://api.github.com/repos/anefzaoui/misterdownloadmanag
 /// rate limit (#1337).
 const REPO_PATH: &str = "anefzaoui/misterdownloadmanager";
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
+
+/// The version About shows: [`VERSION`], or on Android the package's own `versionName`, which a
+/// build ahead of the workspace's version names (`0.6.0-pre`, android/RELEASING.md).
+#[cfg(target_os = "android")]
+pub fn shown_version() -> &'static str {
+    crate::android::version()
+}
+
+/// The version About shows: [`VERSION`] (Android's is the package's own).
+#[cfg(not(target_os = "android"))]
+pub fn shown_version() -> &'static str {
+    VERSION
+}
 pub const COMMIT: &str = env!("MDM_COMMIT");
 /// While MDM runs, the automatic check comes again this often (it also checks at every start).
 pub const CHECK_EVERY: i64 = 24 * 3600;
@@ -75,6 +88,22 @@ pub fn page_url(doc: &str, lang: &str) -> String {
 fn contributors_page(lang: &str) -> String {
     let folder = site_lang(lang).map(|l| format!("/{l}")).unwrap_or_default();
     format!("{SITE}{folder}/contributors.html")
+}
+
+/// The website's privacy policy (what MDM sends and keeps), in the language `lang` when the site
+/// has it: About's **Privacy policy** and the phone's Settings → Help. Google Play asks for it
+/// inside the app, not only on the store's listing.
+pub fn privacy_page(lang: &str) -> String {
+    let folder = site_lang(lang).map(|l| format!("/{l}")).unwrap_or_default();
+    format!("{SITE}{folder}/privacy.html")
+}
+
+/// [`privacy_page`] in the browser, in the interface language. Never in an off-screen test run
+/// (MDM_OFFSCREEN), whose clicks come from scripts.
+pub fn open_privacy() {
+    if !crate::offscreen() {
+        crate::launch::open(privacy_page(crate::i18n::code()));
+    }
 }
 
 /// Open a page of the user guide on the website, in the interface language when the site has
@@ -936,7 +965,7 @@ impl About {
                 );
                 let version = crate::i18n::fmt(
                     crate::i18n::t("Version {version} ({commit})"),
-                    &[("version", VERSION), ("commit", COMMIT)],
+                    &[("version", shown_version()), ("commit", COMMIT)],
                 );
                 // Copyable: bug reports ask for it.
                 let rect = winui::text(&p, o.x + 80.0, o.y + 46.0, &version, winui::MUTED());
@@ -990,11 +1019,13 @@ impl About {
                     x += w + 18.0;
                     at
                 };
-                let (home, source, people, credits) = (
+                let (home, source, people, credits, privacy) = (
                     place("Home page"),
                     place("Source code"),
                     place("Contributors"),
                     place("Licenses and credits"),
+                    // i18n: About's link: the website's privacy policy (what MDM sends and keeps)
+                    place("Privacy policy"),
                 );
                 if winui::link(ui, &p, home.0, home.1, "Home page", "home") {
                     open_page("");
@@ -1018,6 +1049,9 @@ impl About {
                     "credits",
                 ) {
                     crate::launch::open(format!("{REPO}/blob/main/ATTRIBUTION.md"));
+                }
+                if winui::link(ui, &p, privacy.0, privacy.1, "Privacy policy", "privacy") {
+                    open_privacy();
                 }
                 // Its own row under them: the creator's Sponsors page (Help → Support MDM).
                 y += 22.0;

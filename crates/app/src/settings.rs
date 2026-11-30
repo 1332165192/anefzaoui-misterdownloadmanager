@@ -513,6 +513,20 @@ pub struct Settings {
     /// Where it listens: "" every local network address, `127.0.0.1` this computer only, or
     /// one address (`mdm_remote::addrs::chosen`).
     pub remote_listen: String,
+    /// Options → Remote → aria2 RPC... (#2171, beyond IDM): programs that speak aria2's RPC
+    /// (AriaNg, browser add-ons that send to aria2, scripts) hand downloads to MDM
+    /// (crates/aria2). Off by default.
+    pub aria2_on: bool,
+    /// Its port (aria2's own, 6800, by default).
+    pub aria2_port: u16,
+    /// The secret every call carries (`token:<secret>`): made the first time it is turned on.
+    /// In the system's keychain on disk, as the other passwords (`for_disk`), else sealed.
+    #[serde(with = "sealed")]
+    pub aria2_token: String,
+    /// Calls from the local network too, on Remote's Listen on addresses (else 127.0.0.1 only).
+    pub aria2_network: bool,
+    /// Web pages of other sites may call it (AriaNg in a browser tab), with the secret.
+    pub aria2_pages: bool,
     /// Torrents keep sharing after they finish (D-018: off; a finished torrent stops, like any
     /// download).
     pub torrent_keep_sharing: bool,
@@ -794,6 +808,11 @@ impl Default for Settings {
             remote_on: false,
             remote_port: mdm_remote::PORT,
             remote_listen: String::new(),
+            aria2_on: false,
+            aria2_port: mdm_aria2::PORT,
+            aria2_token: String::new(),
+            aria2_network: false,
+            aria2_pages: false,
             torrent_keep_sharing: false,
             torrent_associations: None,
             torrent_associations_before: false,
@@ -900,6 +919,17 @@ impl Settings {
                 )
             },
             &self.proxy_pass,
+        );
+        disk.aria2_token = kept(
+            "aria2/token".into(),
+            &|| {
+                format!(
+                    "Mister Download Manager: {}",
+                    // i18n: the aria2 RPC's secret (Options → Remote → aria2 RPC) in the system's keychain (Credential Manager, the keyring): its name there
+                    crate::i18n::t("aria2 RPC secret")
+                )
+            },
+            &self.aria2_token,
         );
         disk.archive_passwords = kept(
             "archives/passwords".into(),
@@ -2858,6 +2888,7 @@ pub(crate) mod sealed {
         fn the_proxy_password_and_debrid_secrets_are_sealed_on_disk() {
             let s = crate::settings::Settings {
                 proxy_pass: "proxy-s3cret".into(),
+                aria2_token: "aria2-token-s3cret-long".into(),
                 archive_passwords: "zip-s3cret\nother".into(),
                 debrid_accounts: vec![crate::settings::DebridAccount {
                     id: 1,
@@ -2873,10 +2904,12 @@ pub(crate) mod sealed {
                     !json.contains("proxy-s3cret")
                         && !json.contains("rd-s3cret")
                         && !json.contains("zip-s3cret")
+                        && !json.contains("aria2-token-s3cret")
                 );
             }
             let back: crate::settings::Settings = serde_json::from_str(&json).unwrap();
             assert_eq!(back.proxy_pass, "proxy-s3cret");
+            assert_eq!(back.aria2_token, "aria2-token-s3cret-long");
             assert_eq!(back.archive_password_list(), vec!["zip-s3cret", "other"]);
             assert!(back.debrid_accounts[0].account().is_some());
             // Never in a debug dump either.

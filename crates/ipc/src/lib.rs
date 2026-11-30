@@ -5,6 +5,7 @@
 //! Only connections from 127.0.0.1 with the right token are accepted.
 
 pub mod api;
+pub mod aria2;
 pub mod browsers;
 pub mod capture;
 pub mod extension;
@@ -115,6 +116,11 @@ pub struct Command {
     #[serde(skip)]
     #[schemars(skip)]
     pub received: Option<Received>,
+    /// The aria2-compatible RPC server (#2171, crates/aria2): a program speaking aria2's RPC asks
+    /// (never read from a request line); answered with an [`aria2::Answer`].
+    #[serde(skip)]
+    #[schemars(skip)]
+    pub aria2: Option<aria2::Ask>,
     /// Send to device (#2141, `misterdownloadmanager-cli devices`, `pair-with`, `send`,
     /// `unpair`; automation API): the MDMs this one sends to, pairing with one, sending
     /// downloads to one, unpairing ([`api::DevicesAnswer`]).

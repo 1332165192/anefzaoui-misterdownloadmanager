@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The phone's page colour (palette.rs phone.surface, light): the launch screen's and the
+         window's background, the colour of the app's first frame. -->
+    <color name="mdm_page">#FFFFFF</color>
+</resources>

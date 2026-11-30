@@ -67,16 +67,17 @@
 #. {n} = a number (keep the braces as they are)
 #, machine
 @plural	{n} byte|{n} bytes	{n} בייט|{n} בייט|{n} בייט
-#. count in the main window
+#. count in the main window; count in phone.rs
 #. {n} = a number (keep the braces as they are)
 #, machine
 @plural	{n} download|{n} downloads	{n} הורדה|{n} הורדות|{n} הורדות
-#. count in the main window
+#. count in the main window; count in phone.rs
 #. {n} = a number (keep the braces as they are)
 #, machine
 @plural	{n} downloading|{n} downloading	{n} הורדות פעילות|{n} הורדות פעילות|{n} הורדות פעילות
-#. count in a dialog box
+#. count in a dialog box; count in phone.rs
 #. the summary of downloads added together; after "12 downloads finished": {n} of them failed
+#. the phone's summary card: how many downloads failed
 #. {n} = a number (keep the braces as they are)
 #, machine
 @plural	{n} failed|{n} failed	{n} נכשלה|{n} נכשלו|{n} נכשלו
@@ -106,7 +107,7 @@
 #. {n} = a number (keep the braces as they are)
 #, machine
 @plural	{n} saved|{n} saved	{n} נשמרו|{n} נשמרו|{n} נשמרו
-#. count in the main window
+#. count in the main window; count in phone.rs
 #. {n} = a number (keep the braces as they are)
 #, machine
 @plural	{n} selected|{n} selected	{n} נבחר|{n} נבחרו|{n} נבחרו
@@ -120,6 +121,11 @@
 #. {n} = a number (keep the braces as they are)
 #, machine
 @plural	{n} tracker: {peers}|{n} trackers: {peers}	גשש אחד ({n}): {peers}|2 גששים ({n}): {peers}|{n} גששים: {peers}
+#. count in preview.rs
+#. the preview pane, several downloads selected: their total size, then how many of them have no known size yet; {size} e.g. "4.20 GB"
+#. {size} = a file size such as "4.2 MB"; {n} = a number (keep the braces as they are)
+#, machine
+@plural	{size} and {n} of unknown size|{size} and {n} of unknown size	{size} ו־{n} בגודל לא ידוע|{size} ו־{n} בגודל לא ידוע|{size} ו־{n} בגודל לא ידוע
 #. count in playlistdlg.rs
 #. in Download video: a playlist title then how many videos it has ({count})
 #. {count} = a number (keep the braces as they are)
@@ -165,6 +171,11 @@
 #. & marks the keyboard shortcut letter: keep one & before a letter of the translation
 #, machine
 	&Start now	&התחל עכשיו
+#. text in a dialog box
+#. Certificate warning: appended to truncated SAN list; {n} = remaining names count
+#. {n} = a number (keep the braces as they are)
+#, machine
+	(+{n} more)	(ועוד {n})
 #. text in the Options window
 #. under Download panels site exclusions list
 #, machine
@@ -282,6 +293,11 @@
 #. Site rules window: in the empty list of rules, under its title
 #, machine
 	A rule sets the connections, User-Agent, headers or proxy for one site.	כלל מגדיר את החיבורים, סוכן המשתמש, הכותרות או ה־Proxy עבור אתר אחד.
+#. text in the Options window
+#. Options → Remote → aria2 RPC: the secret typed is too short or has spaces; {n} = the least number of characters
+#. {n} = a number (keep the braces as they are)
+#, machine
+	A secret needs at least {n} characters and no spaces: the one before stays.	סוד חייב להכיל לפחות {n} תווים וללא רווחים: הסוד הקודם נשאר.
 #. text in errors.rs
 #. an error: a server on this computer redirected the download to the internet, which would not go through the chosen network adapter; {adapter} its name
 #, machine
@@ -318,6 +334,10 @@
 #. why the thumbnail-as-cover checkbox is greyed in Download video: the choice is the site's sound in a WebM file, which can't hold a picture
 #, machine
 	A WebM file can't hold a cover: choose M4A, MP3, Opus or FLAC	קובץ WebM אינו יכול להכיל עטיפה: בחר M4A, MP3, Opus או FLAC
+#. text in phonesettings.rs
+#. the phone's Settings: the page of the app's version, its policy and its links
+#, machine
+	About	אודות
 #. window title in the Help menu's windows (About, updates, shortcuts, Tell a friend)
 #, machine
 	About Mister Download Manager	אודות Mister Download Manager
@@ -331,6 +351,11 @@
 #. {size} = a file size such as "4.2 MB" (keep the braces as they are)
 #, machine
 	about {size}	כ-{size}
+#. text in phone.rs
+#. the phone's summary card: the time the running downloads still need, "about 24 min left"
+#. {time} = a time of day (keep the braces as they are)
+#, machine
+	about {time} left	נותרו בערך {time}
 #. text in the Options window
 #. Options → Archives → Link grabber check box: Click'n'Load, a link site's button that sends its links to a program on this computer (port 9666, as JDownloader)
 #, machine
@@ -347,6 +372,14 @@
 #. tab title: the user's debrid service accounts (Real-Debrid…)
 #, machine
 	Accounts	חשבונות
+#. text in phonebrowser.rs
+#. the phone's browser: the shield's sheet when blocking is off in Settings
+#, machine
+	Ad blocking is off in Settings.	חסימת פרסומות כבויה בהגדרות.
+#. text in phonebrowser.rs
+#. the phone's browser: the shield's sheet and the settings while no block list has ever loaded (no blocking yet)
+#, machine
+	Ad blocking starts once its lists have downloaded.	חסימת פרסומות תתחיל לאחר הורדת הרשימות שלה.
 #. text in remote.rs
 #. remote control page (on a phone): button: add the download
 #, machine
@@ -354,6 +387,9 @@
 #. what a keyboard shortcut does in the Help menu's windows (About, updates, shortcuts, Tell a friend)
 #, machine
 	Add a download (Add URL)	הוסף הורדה (הוסף URL)
+#. window title in a dialog box
+#, machine
+	Add a link	הוספת קישור
 #. message or event log entry in the main window
 #. title of the file dialog of View → Theme → Add a theme file
 #. title of the message when View → Theme → Add a theme file fails
@@ -381,6 +417,10 @@
 #. RSS feeds window: button that subscribes to the feed whose address is typed
 #, machine
 	Add feed	הוסף פיד
+#. text in phone.rs
+#. the phone's main button: add a download by its address (opens Add a link)
+#, machine
+	Add link	הוסף קישור
 #. text in playlistdlg.rs
 #. title of the question asked before a playlist adds many downloads
 #, machine
@@ -412,6 +452,11 @@
 #, machine
 	Add the extension to Safari	הוסף את ההרחבה ל-Safari
 #. text in extension.rs
+#. the "Add the extension" button's name for a screen reader; {name} = the browser
+#. {name} = a file name (keep the braces as they are)
+#, machine
+	Add the extension to {name}	הוסף את התוסף ל־{name}
+#. text in extension.rs
 #, machine
 	Add the free extension: files you download in your browser come here, and videos get a Download button.	הוסף את ההרחבה החינמית: קבצים שתוריד בדפדפן שלך יגיעו לכאן, וסרטונים יקבלו לחצן הורדה.
 #. text in the Add torrent window
@@ -422,6 +467,10 @@
 #. RSS feeds window, Download rules: add the torrents to the list without starting them
 #, machine
 	Add them without starting them	הוסף אותם בלי להתחיל אותם
+#. text in phonebrowser.rs
+#. the phone's browser's menu: hand the page's address to MDM's Add link
+#, machine
+	Add to MDM	הוסף ל־MDM
 #. message or event log entry in the main window; text in the Link grabber window
 #. Link grabber button: add the ticked links to the download queue without starting them (IDM's OK)
 #, machine
@@ -432,7 +481,8 @@
 #. message or event log entry in the main window; window title in the Add torrent window
 #, machine
 	Add torrent	הוסף טורנט
-#. window title in the Add torrent window
+#. text in the Add torrent window
+#. Add trackers window title
 #, machine
 	Add trackers	הוסף גששים
 #. text in playlistdlg.rs
@@ -465,8 +515,9 @@
 #. label in the preview pane: when the download was added to the list
 #, machine
 	Added:	נוסף:
-#. text in the Batch download window; text in a dialog box; label in the Options window; text in a download's progress window
+#. text in the Batch download window; text in a dialog box; label in the Options window; text in the Options window; text in a download's progress window
 #. noun: the web address (URL)
+#. column title: a paired device's network address
 #. column title: the web address (URL)
 #, machine
 	Address	כתובת
@@ -483,6 +534,7 @@
 #, machine
 	Address typed	כתובת הוזנה
 #. text in the Options window; text in preview.rs; text in a download's Properties window
+#. Options → Remote → aria2 RPC: label before the address programs are given
 #. Options → DNS over HTTPS: label before the server's https:// address
 #, machine
 	Address:	כתובת:
@@ -494,6 +546,10 @@
 #. window title: the addresses whose downloads stay with the browser
 #, machine
 	Addresses left to the browser	כתובות שהושארו לטיפול הדפדפן
+#. text in phonebrowser.rs
+#. the phone's browser: the shield's sheet: the counts; {ads} = ads and trackers blocked on this page
+#, machine
+	Ads and trackers blocked: {ads}	פרסומות וגששים נחסמו: {ads}
 #. text in extension.rs
 #. a check of Test browser integration (Options → General)
 #, machine
@@ -518,7 +574,7 @@
 #. a country's name (where a download's server is)
 #, machine
 	Algeria	אלג'יריה
-#. text in remote.rs
+#. text in phone.rs; text in remote.rs
 #. remote control page (on a phone): tab: every download
 #, machine
 	All	הכל
@@ -573,6 +629,10 @@
 #. text in a dialog box
 #, machine
 	Also delete the file from disk	מחק גם את הקובץ מהדיסק
+#. text in the Options window
+#. Options → Remote → aria2 RPC check box: also take calls from other devices, on the addresses chosen in Remote's "Listen on"
+#, machine
+	Also from the local network (Remote's Listen on)	גם מהרשת המקומית (הכתובות שבהן ״מרוחק״ מאזין)
 #. checkbox in the Options window
 #, machine
 	Also take files the browser would open (PDF, music, video)	קבלת גם קבצים שהדפדפן יפתח (PDF, מוזיקה, וידאו)
@@ -606,6 +666,10 @@
 #. a country's name (where a download's server is)
 #, machine
 	American Samoa	סמואה האמריקנית
+#. text in phonebrowser.rs
+#. the phone's browser's settings: home page: an address the person types
+#, machine
+	An address	כתובת
 #. text in extension.rs
 #. a check of Test browser integration (Windows), one short line: an older registry entry for MDM's helper is in the way of the right one; the entry and where it leads show on the line under it
 #, machine
@@ -647,6 +711,10 @@
 #. Site rule: OK with a site another rule already has
 #, machine
 	Another rule is for this site already: change that one	קיים כבר כלל אחר עבור אתר זה: שנה אותו
+#. checkbox in the Options window
+#. Options → Remote → aria2 RPC check box (off by default)
+#, machine
+	Answer aria2 RPC calls	השב לשיחות aria2 RPC
 #. text in the Options window
 #. Options → Proxy / Socks: Test's answer; {ms} milliseconds; {ip} the internet address the site saw (the proxy's, or this computer's without one)
 #, machine
@@ -697,7 +765,7 @@
 #. Options page title: extracting downloaded archives, and Link grabber
 #, machine
 	Archives and Link grabber	ארכיונים ולוכד קישורים
-#. text in a dialog box
+#. text in a dialog box; text in phonekit.rs
 #. {name} = a file name (keep the braces as they are)
 #, machine
 	Are you sure you want to delete "{name}" from Mister Download Manager list of downloads?	האם אתה בטוח שברצונך למחוק את "{name}" מרשימת ההורדות של Mister Download Manager?
@@ -705,6 +773,10 @@
 #. a country's name (where a download's server is)
 #, machine
 	Argentina	ארגנטינה
+#. text in the settings
+#. the aria2 RPC's secret (Options → Remote → aria2 RPC) in the system's keychain (Credential Manager, the keyring): its name there
+#, machine
+	aria2 RPC secret	הסוד של aria2 RPC
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -741,6 +813,10 @@
 #. the trailing ... means it is still going on: keep it
 #, machine
 	Asking...	שואל...
+#. text in the Download video window
+#. the phone's Download video page: the tab of the choices that are the sound alone
+#, machine
+	Audio only	שמע בלבד
 #. text in the Download video window
 #. a choice in the Download video window: only the sound; {type} is MP3, M4A…
 #, machine
@@ -784,7 +860,8 @@
 #. a country's name (where a download's server is)
 #, machine
 	Azerbaijan	אזרבייג'ן
-#. button in setup.rs
+#. text in phone.rs; text in phonebrowser.rs; text in phonekit.rs; button in setup.rs
+#. the phone's browser: a button, back to the page before
 #. button of the first start's setup window: the step before
 #, machine
 	Back	אחורה
@@ -839,6 +916,18 @@
 #. button in the Click'n'Load window: refuse this site's links (remembered)
 #, machine
 	Block	חסום
+#. text in phone.rs
+#. the phone's Settings → Browser: the browser's ad blocker, on or off
+#, machine
+	Block ads	חסימת פרסומות
+#. text in phonebrowser.rs
+#. the phone's browser's settings: a switch, block ads and trackers (all sites)
+#, machine
+	Block ads and trackers	חסימת פרסומות וגששים
+#. text in phonebrowser.rs
+#. the phone's browser: the shield's sheet: a switch, block ads and trackers on this site
+#, machine
+	Block ads and trackers on this site	חסימת פרסומות וגששים באתר זה
 #. text in the Add torrent window
 #. Torrent settings: the address of an IP blocklist (empty: none)
 #, machine
@@ -885,8 +974,9 @@
 #. the trailing ... means it opens a window: keep it
 #, machine
 	Browse...	עיון...
-#. text in the Options window
+#. text in the Options window; text in phone.rs; text in phonesettings.rs
 #. Site rules: column title: "Yes" when the rule asks the way a browser connects from the first request
+#. the phone's bottom bar: the page of the app's own web browser
 #, machine
 	Browser	דפדפן
 #. text in setup.rs
@@ -896,6 +986,10 @@
 #. text in extension.rs
 #, machine
 	Browser integration isn't set up on this computer, so no browser can reach Mister Download Manager yet.	שילוב הדפדפן אינו מוגדר במחשב זה, כך שאף דפדפן עדיין אינו יכול להגיע אל Mister Download Manager.
+#. text in phonebrowser.rs
+#. the phone's browser's settings page's title
+#, machine
+	Browser settings	הגדרות דפדפן
 #. page title in the Options window
 #, machine
 	Browser/System Integration	שילוב עם דפדפנים ומערכת
@@ -949,8 +1043,9 @@
 #. a country's name (where a download's server is)
 #, machine
 	Canada	קנדה
-#. button in the Batch download window; button in categories.rs; text in the Checksum window; button in a dialog box; button in extracting archives (a download's log, the Archive password window); button in the Find window; button in gallerydlg.rs; text in the Link grabber window; text in the Help menu's windows (About, updates, shortcuts, Tell a friend); button in langpick.rs; button in the Options window; button in a download's progress window; text in remote.rs; button in the Scheduler window; button in the Add torrent window; button in traypanel.rs; button in the Download video window; text in zippreview.rs
+#. button in the Batch download window; button in categories.rs; text in the Checksum window; button in a dialog box; text in a dialog box; button in extracting archives (a download's log, the Archive password window); button in the Find window; button in gallerydlg.rs; text in the Link grabber window; text in the Help menu's windows (About, updates, shortcuts, Tell a friend); button in langpick.rs; button in the Options window; text in phonebrowser.rs; text in phonekit.rs; button in a download's progress window; text in a download's progress window; text in remote.rs; button in the Scheduler window; button in softgl.rs; button in the Add torrent window; button in traypanel.rs; text in the Download video window; text in zippreview.rs
 #. button: stop downloading the update
+#. the phone's browser: a button, cancel
 #, machine
 	Cancel	ביטול
 #. text in errors.rs
@@ -985,6 +1080,7 @@
 #, machine
 	Categories, file types, folders	קטגוריות, סוגי קבצים, תיקיות
 #. text in a dialog box; text in the Options window; text in remote.rs
+#. noun: label before the list of categories
 #. remote control page (on a phone): label of the category choice for a new download
 #, machine
 	Category	קטגוריה
@@ -1165,10 +1261,26 @@
 #. a country's name (where a download's server is)
 #, machine
 	Christmas Island	אי חג המולד
-#. button in the download list; button in the Options window
+#. button in the download list; button in the Options window; text in phonekit.rs
 #. verb: clears this filter
 #, machine
 	Clear	נקה
+#. text in phone.rs
+#. the phone's Settings → Browser: delete the browser's cookies, history and cache
+#, machine
+	Clear browsing data	נקה נתוני גלישה
+#. text in phonebrowser.rs
+#. the phone's browser's settings: a button, forget cookies, site data and the history
+#, machine
+	Clear cookies and site data	נקה קובצי Cookie ונתוני אתרים
+#. text in phonebrowser.rs
+#. the phone's browser's settings: a button, forget the history only
+#, machine
+	Clear history	נקה היסטוריה
+#. text in phonebrowser.rs
+#. the phone's browser's settings: a snackbar once cleared
+#, machine
+	Cleared	נוקה
 #. text in cnl.rs
 #. notice: Click'n'Load couldn't start; {port} is 9666; JDownloader is another download manager that uses the same port
 #, machine
@@ -1189,11 +1301,12 @@
 #. text in the Options window
 #, machine
 	Clock:	שעון:
-#. text in archtest.rs; text in the Checksum window; text in the main window (menus, toolbar, Categories pane); button in crashui.rs; button in a dialog box; button in extension.rs; button in the Help menu's windows (About, updates, shortcuts, Tell a friend); button in helpers.rs; button in the download list; button in the Options window; button in rssdlg.rs; button in setup.rs; button in torrentfiles.rs; text in traypanel.rs; text in standard windows
+#. text in archtest.rs; text in the Checksum window; text in the main window (menus, toolbar, Categories pane); button in crashui.rs; button in a dialog box; button in extension.rs; button in the Help menu's windows (About, updates, shortcuts, Tell a friend); button in helpers.rs; button in the download list; button in the Options window; text in phone.rs; text in phonebrowser.rs; text in phonekit.rs; button in rssdlg.rs; button in setup.rs; button in torrentfiles.rs; text in traypanel.rs; text in standard windows
 #. both verbs: Verify = check the file now; Close = close the window
 #. tooltip of the × that closes the Categories pane
 #. verb: closes this window
 #. verb: closes the filter box
+#. the phone's browser: a button, close the find bar or a sheet
 #. button that closes the torrent file list window
 #. a window's title-bar button: closes the window
 #, machine
@@ -1201,6 +1314,18 @@
 #. what a keyboard shortcut does in the Help menu's windows (About, updates, shortcuts, Tell a friend)
 #, machine
 	Close a menu or dialog	סגור תפריט או תיבת דו-שיח
+#. text in phonebrowser.rs
+#. the phone's browser: a button in the tab switcher, close every tab shown
+#, machine
+	Close all	סגור הכול
+#. text in phonebrowser.rs
+#. the phone's browser: a button, close a tab
+#, machine
+	Close tab	סגור כרטיסייה
+#. text in a dialog box
+#. Certificate warning: the certificate's subject Common Name (CN)
+#, machine
+	CN: {cn}	שם נפוץ: {cn}
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -1267,14 +1392,22 @@
 #. text in extension.rs
 #, machine
 	Connected: downloads from your browser now come here.	מחובר: הורדות מהדפדפן שלך מגיעות כעת לכאן.
-#. text in a download's progress window
+#. text in phonekit.rs; text in a download's progress window
 #. the trailing ... means it is still going on: keep it
 #, machine
 	Connecting...	מתחבר...
-#. text in the Options window
+#. text in the Options window; text in phonesettings.rs
 #. tab title: connection settings
 #, machine
 	Connection	חיבור
+#. text in phonebrowser.rs
+#. the phone's browser: the security indicator: the page came over plain HTTP
+#, machine
+	Connection is not secure	החיבור אינו מאובטח
+#. text in phonebrowser.rs
+#. the phone's browser: the security indicator: the page came over HTTPS
+#, machine
+	Connection is secure	החיבור מאובטח
 #. text in a download's Properties window
 #. window title: a download's own request settings (User-Agent, headers, connections, proxy), from File Properties → Connection...
 #, machine
@@ -1292,13 +1425,16 @@
 #. the trailing ... means it is still going on: keep it
 #, machine
 	Connection...	הגדרות חיבור...
-#. text in the Options window
+#. text in the Options window; text in a download's progress window
 #. Site rules: column title: the number of connections (empty: the default)
 #, machine
 	Connections	חיבורים
 #. page title in the Options window
 #, machine
 	Connections and Limits	חיבורים ומגבלות
+#. text in phonekit.rs
+#, machine
+	Connections per download	חיבורים לכל הורדה
 #. text in the Options window
 #, machine
 	Connections:	חיבורים:
@@ -1320,20 +1456,39 @@
 #. Options → Sites Logins: group box title: yt-dlp signs in to video sites with a browser's cookies
 #, machine
 	Cookies for video sites	קובצי Cookie לאתרי וידאו
+#. text in phonebrowser.rs
+#. the phone's browser: a snackbar: an address copied
+#, machine
+	Copied	הועתק
 #. text in the Help menu's windows (About, updates, shortcuts, Tell a friend)
 #, machine
 	Copied to the clipboard.	הועתק ללוח.
 #. button in the Help menu's windows (About, updates, shortcuts, Tell a friend)
 #, machine
 	Copy	העתק
+#. text in phonebrowser.rs
+#. the phone's browser's menu: copy the page's address
+#, machine
+	Copy address	העתק כתובת
 #. button in the Options window
 #. button: copy the sign-in code
 #, machine
 	Copy code	העתק קוד
+#. text in phonebrowser.rs
+#. the phone's browser: a link's long-press sheet: copy its address
+#, machine
+	Copy link	העתק קישור
 #. button in crashui.rs
 #. crash report window button: copy the report's text
 #, machine
 	Copy report	העתק דוח
+#. button in the Options window
+#. Options → Remote → aria2 RPC button: copy the secret
+#, machine
+	Copy secret	העתק סוד
+#. text in a download's progress window
+#, machine
+	Copy the address	העתק את הכתובת
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -1435,6 +1590,10 @@
 #. a download's status, whole (the Status cell's tip): its archive's test found it damaged; "Redownload" is the right-click command
 #, machine
 	Damaged: its archive test found errors. Right-click → Redownload downloads it again	פגום: בדיקת הארכיון מצאה שגיאות. לחץ לחיצה ימנית ובחר הורד מחדש כדי להוריד אותו שוב
+#. text in phonesettings.rs
+#. the phone's Settings → Look: the dark theme
+#, machine
+	Dark	כהה
 #. text in the Options window
 #, machine
 	Date order:	סדר התאריכים:
@@ -1469,7 +1628,7 @@
 #. text in the Options window
 #, machine
 	Default max. conn. number	מספר חיבורים מרבי כברירת מחדל
-#. text in the main window's messages (deleting downloads' files); button in a dialog box; button in the Options window; button in rssdlg.rs; text in torrent downloads
+#. text in the main window's messages (deleting downloads' files); button in a dialog box; button in the Options window; text in phonekit.rs; button in rssdlg.rs; text in torrent downloads
 #. button: deletes the category
 #. verb: delete the item
 #, machine
@@ -1516,10 +1675,18 @@
 #. text in a download's Properties window
 #, machine
 	Description:	תיאור:
+#. text in phonebrowser.rs
+#. the phone's browser's menu: a switch, ask sites for their computer version
+#, machine
+	Desktop site	אתר למחשב שולחני
 #. text in the Options window
 #. column title: a paired phone's or computer's name
 #, machine
 	Device	התקן
+#. text in the Options window
+#. Options → Remote → Send to devices: label above the list of devices this MDM sends to
+#, machine
+	Devices this MDM sends to:	התקנים ש־MDM זה שולח אליהם:
 #. text in the Add torrent window
 #. the DHT (finding peers without trackers) is turned off in Torrent settings
 #, machine
@@ -1595,11 +1762,18 @@
 #. button: close the window (the device is paired)
 #, machine
 	Done	בוצע
+#. item in the Categories tree in phonetorrent.rs
+#, machine
+	done	הושלמו
 #. button in the Options window
 #. button (short): move the account down the list
 #, machine
 	Down	למטה
-#. button in the Help menu's windows (About, updates, shortcuts, Tell a friend)
+#. item in the Categories tree in phonetorrent.rs
+#, machine
+	down	הורדה
+#. button in the Help menu's windows (About, updates, shortcuts, Tell a friend); text in phonebrowser.rs; button in softgl.rs
+#. the phone's browser: the download sheet: a button, download with MDM
 #, machine
 	Download	הורד
 #. message or event log entry in the main window
@@ -1625,9 +1799,17 @@
 #. text in the Options window
 #, machine
 	Download failed	ההורדה נכשלה
+#. text in phonebrowser.rs
+#. the phone's browser: the download sheet's title
+#, machine
+	Download file	הורדת קובץ
 #. window title in a dialog box
 #, machine
 	Download File Info	פרטי קובץ ההורדה
+#. text in phonebrowser.rs
+#. the phone's browser: an image's long-press sheet: download it with MDM
+#, machine
+	Download image	הורד תמונה
 #. text in the Add torrent window
 #. Add torrent, a checkbox: download the files from their start, to watch a video while it downloads
 #, machine
@@ -1639,19 +1821,24 @@
 #. button in a dialog box
 #, machine
 	Download Later	הורדה מאוחר יותר
-#. window title in a dialog box
+#. text in a dialog box; window title in a dialog box
+#. the phone's Add a link sheet: adds the download to the main queue without starting it
 #, machine
 	Download later	הורדה מאוחר יותר
 #. window title in a dialog box; text in the Options window; checkbox in the Options window; text in the Scheduler window
 #. the Scheduler's page (and checkbox) that caps how much is downloaded in a time
 #, machine
 	Download limits	מגבלות הורדה
+#. text in phonebrowser.rs
+#. the phone's browser: a link's long-press sheet: download it with MDM
+#, machine
+	Download link	הורד קישור
 #. text in the Scheduler's download limits
 #. {mb} and {hours} are input boxes, drawn where they stand in the translation; keep the one line break: the second line sits under the first box
 #. {mb} = a number of megabytes; {hours} = a number of hours (keep the braces as they are)
 #, machine
 	Download no more than {mb} MBytes\nevery {hours} hours	אל תוריד יותר מ-{mb} מגה-בייט\nכל {hours} שעות
-#. button in gallerydlg.rs; button in the Add torrent window; button in the Download video window
+#. button in gallerydlg.rs; button in the Add torrent window; text in the Download video window
 #, machine
 	Download Now	הורד עכשיו
 #. window title in the Options window
@@ -1688,6 +1875,11 @@
 #. the headline of the first start's helpers window
 #, machine
 	Download videos from YouTube and 1,000+ sites	הורד סרטונים מ־YouTube ומ־1,000+ אתרים
+#. text in the Download video window
+#. the phone's Download video page: its go button; {choice} the quality ("1080p") or the sound's kind, {size} its size
+#. {size} = a file size such as "4.2 MB" (keep the braces as they are)
+#, machine
+	Download {choice} · {size}	הורד {choice} · {size}
 #. text in the Scheduler window
 #. {files} is a number box (with up/down arrows), drawn where it stands in the translation
 #, machine
@@ -1764,8 +1956,14 @@
 #. Helpers: a newer version of a helper is being downloaded; {percent} = how far, a number
 #, machine
 	Downloading the update... {percent}%	מוריד את העדכון... {percent}%
-#. text in the download list; text in the Options window
+#. text in phonebrowser.rs
+#. the phone's browser: a snackbar once a download was handed to MDM; {name} = the file name
+#. {name} = a file name (keep the braces as they are)
+#, machine
+	Downloading {name}	מוריד את {name}
+#. text in the download list; text in the Options window; text in phone.rs; text in phonebrowser.rs; text in phonesettings.rs
 #. tab title: download settings
+#. the phone's browser's menu: back to MDM's downloads
 #, machine
 	Downloads	הורדות
 #. text in the Scheduler window
@@ -1933,6 +2131,7 @@
 #, machine
 	Eritrea	אריתריאה
 #. text in a dialog box; item in the Categories tree in the download list; value in a column's filter list in the download list; text in the download list (sizes, speeds, status); text in a download's progress window; text in remote.rs
+#. in Download File Info, where the size goes: the address didn't answer
 #. a download's status (state it is in, not a command)
 #. a download's status (state it is in, not a command): it failed
 #, machine
@@ -1957,6 +2156,10 @@
 #. text in the Options window
 #, machine
 	Event	אירוע
+#. text in the Options window
+#. Options → Remote → aria2 RPC, at the bottom: what programs can and can't do
+#, machine
+	Every call needs the secret. Programs can add, pause and remove downloads and see the list; they never run anything on this computer.	כל שיחה דורשת את הסוד. תוכניות יכולות להוסיף, להשהות ולהסיר הורדות ולראות את הרשימה; הן לעולם לא מריצות דבר במחשב זה.
 #. text in the Options window
 #. Options → Network adapter: every connection goes out through the chosen adapter, from this address (none goes another way); {ip} its address
 #, machine
@@ -2165,7 +2368,7 @@
 #. the trailing ... means it opens a window: keep it
 #, machine
 	Files...	קבצים...
-#. button in the Find window
+#. button in the Find window; text in phone.rs; text in phonesettings.rs
 #. verb: button that starts the search
 #, machine
 	Find	חפש
@@ -2179,6 +2382,11 @@
 #. message or event log entry in the main window; window title in the Find window
 #, machine
 	Find file	מצא קובץ
+#. text in phonebrowser.rs
+#. the phone's browser's menu: find words in the page
+#. the phone's browser: find in page's hint
+#, machine
+	Find in page	חפש בדף
 #. button in the Options window
 #. button: open the service's page that shows the user's API token
 #, machine
@@ -2210,11 +2418,16 @@
 #. label in the preview pane: when the download finished
 #, machine
 	Finished:	הושלם:
-#. text in a download's progress window
+#. text in phonekit.rs; text in a download's progress window
+#. a download's stage on the phone after its last byte (checks, moving the file)
 #. a download's status: every byte is in, the file is being written out and given its name
 #. the trailing ... means it is still going on: keep it
 #, machine
 	Finishing...	ההורדה מסתיימת...
+#. text in the download list (sizes, speeds, status)
+#. a video download's status once every byte is in, during the video tool's last steps
+#, machine
+	Finishing…	מסיימת…
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -2236,6 +2449,10 @@
 #. Options → Archives → Link grabber, one line with two boxes: an FTP folder or a web server's folder listing ("Index of") given to Link grabber is read with its subfolders: {depth} is a number box (how many levels of subfolders, 3 at first; 0 is the folder's own files only), {types} a text box (file types such as ISO ZIP; empty for every type)
 #, machine
 	Folders: {depth} levels deep, types: {types}	תיקיות: {depth} רמות לעומק, סוגים: {types}
+#. text in phonesettings.rs
+#. the phone's Settings → Look: the theme that is light or dark as the phone is
+#, machine
+	Follow the phone	עקוב אחר הטלפון
 #. message or event log entry in the main window
 #. the kind of file View → Font → Choose a font file lists: TrueType and OpenType font files
 #, machine
@@ -2278,6 +2495,14 @@
 #. remote control page (on a phone): question before unpairing this phone
 #, machine
 	Forget this device? It needs a new code to connect again.	לשכוח התקן זה? הוא יצטרך קוד חדש כדי להתחבר שוב.
+#. text in phonebrowser.rs
+#. the phone's browser: a button, forward to the next page
+#, machine
+	Forward	קדימה
+#. text in the Options window
+#. Options → Remote → Send to devices: label above the list of MDMs found on the local network (not paired yet)
+#, machine
+	Found on this network:	נמצאו ברשת זו:
 #. text in the Scheduler window
 #. Friday, as short as a calendar's column head (two letters in English)
 #, machine
@@ -2321,6 +2546,7 @@
 	from a page (yt-dlp)	מדף (yt-dlp)
 #. message or event log entry in the main window
 #. where a download came from (its Properties): a phone or computer paired in Options → Remote
+#. where a download came from (its Properties): a file a paired phone or computer handed over
 #, machine
 	from a paired device	מהתקן מותאם
 #. message or event log entry in the main window
@@ -2338,6 +2564,10 @@
 #. message or event log entry in the main window
 #, machine
 	from a torrent file	מקובץ טורנט
+#. text in aria2.rs
+#. where a download came from (its Properties): a program that speaks aria2's RPC (AriaNg, a browser add-on, a script)
+#, machine
+	from an aria2 program	מתוכנית aria2
 #. option (radio button) in the Options window
 #. Options → Sites Logins → Cookies for video sites: read the cookies of the browser chosen in the list after it
 #, machine
@@ -2356,6 +2586,10 @@
 #. in Download video after "Only a part": {from} and {to} are boxes where times are typed (1:30, 1:02:03), drawn where they stand in the translation
 #, machine
 	from {from} to {to}	מאת {from} עד {to}
+#. text in phonesettings.rs
+#. the phone's number dialogs: the numbers it takes, "1 to 32"
+#, machine
+	From {low} to {high}	מ־{low} עד {high}
 #. text in the Batch download window
 #, machine
 	From:	מאת:
@@ -2396,7 +2630,7 @@
 #. a country's name (where a download's server is)
 #, machine
 	Gambia	גמביה
-#. message or event log entry in the main window; text in the download list (sizes, speeds, status); text in the Options window; text in a download's progress window
+#. message or event log entry in the main window; text in the download list (sizes, speeds, status); text in the Options window; text in phonesettings.rs; text in a download's progress window
 #. category name: files of no particular kind
 #. tab title: general settings
 #. tab title: general information
@@ -2422,6 +2656,20 @@
 #. {n} = a number (keep the braces as they are)
 #, machine
 	Getting the file list from peers...  {n} s	מקבל רשימת קבצים מעמיתים... {n} שניות
+#. text in phonekit.rs
+#. a download's stage on the phone while a video page is read
+#. the trailing ... means it is still going on: keep it
+#, machine
+	Getting the video...	קבלת הסרטון...
+#. text in the download list (sizes, speeds, status)
+#. a video download's status while the video tool reads its page, before any byte comes
+#, machine
+	Getting the video…	קבלת הסרטון…
+#. text in phonekit.rs
+#. a download's stage on the phone while a magnet link's torrent is asked of its peers
+#. the trailing ... means it is still going on: keep it
+#, machine
+	Getting torrent info...	קבלת פרטי טורנט...
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -2460,6 +2708,10 @@
 #. a country's name (where a download's server is)
 #, machine
 	Grenada	גרנדה
+#. text in phonebrowser.rs
+#. the phone's browser: a button in the tab switcher, show the tabs as a grid
+#, machine
+	Grid	רשת
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -2495,6 +2747,9 @@
 #. checkbox in a download's progress window; checkbox in the Scheduler window
 #, machine
 	Hang up modem when done	נתק מודם בסיום
+#. item in the Categories tree in phonetorrent.rs
+#, machine
+	hash	גיבוב
 #. text in extracting archives (a download's log, the Archive password window)
 #. in a download's log: HatchZip (a program's name) extracted the archive in place, removing it as it went
 #, machine
@@ -2519,7 +2774,7 @@
 #. window title: where MDM takes its helper programs (yt-dlp, ffmpeg, gallery-dl) from
 #, machine
 	Helpers	עוזרים
-#. text in errors.rs; button in gallerydlg.rs; button in the Download video window
+#. text in errors.rs; button in gallerydlg.rs; text in the Download video window
 #. button in Download video: where MDM takes yt-dlp and ffmpeg from
 #. the trailing ... means it opens a window: keep it
 #, machine
@@ -2552,10 +2807,20 @@
 #. Link grabber check box (IDM's "Hide HTML files"): links to web pages are not shown
 #, machine
 	Hide web pages	הסתר דפי אינטרנט
+#. text in phonebrowser.rs
+#. the phone's browser's menu: the pages seen
+#, machine
+	History	היסטוריה
 #. text in the Options window
 #, machine
 	Hold Alt while clicking a link to let the browser download it instead of Mister Download Manager.	החזק את Alt תוך כדי לחיצה על קישור כדי לאפשר לדפדפן להוריד אותו במקום Mister Download Manager.
-#. link (opens a web page) in the Help menu's windows (About, updates, shortcuts, Tell a friend)
+#. text in phonebrowser.rs
+#. the phone's browser: a button, the home page
+#, machine
+	Home	דף הבית
+#. link (opens a web page) in the Help menu's windows (About, updates, shortcuts, Tell a friend); text in phone.rs; text in phonebrowser.rs
+#. the phone's Settings → Browser: the page a new tab opens
+#. the phone's browser's settings: the page new tabs open
 #, machine
 	Home page	דף הבית
 #. text in countries.rs
@@ -2570,6 +2835,11 @@
 #. button in the browser extension's window, on Safari's row: open the steps that turn the extension on
 #, machine
 	How to Add	איך להוסיף
+#. text in extension.rs
+#. the "How to Add" button's name for a screen reader; {name} = the browser (Apple Safari)
+#. {name} = a file name (keep the braces as they are)
+#, machine
+	How to Add the extension to {name}	כיצד להוסיף את התוסף ל־{name}
 #. text in the Scheduler window
 #. link after why the computer can't be woken (Linux, macOS): opens the guide's page that shows how an administrator can allow it
 #, machine
@@ -2610,6 +2880,10 @@
 #. Options → DNS settings: checkbox: when the chosen DNS can't be reached, use the system's instead
 #, machine
 	If it can't be reached, use the system's DNS	אם לא ניתן להגיע אליו, השתמש ב-DNS של המערכת
+#. text in extension.rs
+#. under "macOS keeps Mister Download Manager out of …'s folder" (Test browser integration, the browser extension's window): how to allow it. The quoted words and System Settings → Privacy & Security → Full Disk Access are macOS's own: use Apple's words in this language, or keep the English ones when unsure
+#, machine
+	If macOS asks whether it may access data from other apps, allow it. Or turn on Mister Download Manager in System Settings → Privacy & Security → Full Disk Access. Then press Set it up.	אם macOS שואלת אם היא רשאית לגשת לנתונים מיישומים אחרים, אפשר זאת. או הפעל את Mister Download Manager ב'הגדרות המערכת' ← 'פרטיות ואבטחה' ← 'גישת דיסק מלאה'. לאחר מכן לחץ על 'הגדר'.
 #. text in errors.rs
 #. what to do when a helper's server couldn't be reached; {proxy} = the Options tab Proxy / Socks; {name} = yt-dlp, ffmpeg or gallery-dl; {helpers} and {other} = the buttons Helpers and Use another program
 #. {name} = a file name (keep the braces as they are)
@@ -2705,6 +2979,15 @@
 #. the trailing ... means it is still going on: keep it
 #, machine
 	Installing the update...	מתקין את העדכון...
+#. text in phonekit.rs
+#. a download's stage on the phone while the video tools are installed for its first video
+#. the trailing ... means it is still going on: keep it
+#, machine
+	Installing the video tools...	מתקינה את כלי הסרטון...
+#. text in the download list (sizes, speeds, status)
+#. status while MDM downloads and checks the video tool (yt-dlp), once, on its first use
+#, machine
+	Installing the video tool…	מתקינה את כלי הסרטון…
 #. text in the Options window
 #. Options → Archives: where extracted files go
 #, machine
@@ -2736,11 +3019,21 @@
 #. a country's name (where a download's server is)
 #, machine
 	Israel	ישראל
+#. text in a dialog box
+#. Certificate warning: the certificate's issuer (CA or signer)
+#, machine
+	Issuer: {issuer}	מנפיק: {issuer}
+#. text in the Options window
+#, machine
+	It could not be paired.	לא ניתן היה לבצע צימוד.
 #. text in the Options window
 #. Options → Remote → Status: it could not start; {error} = the system's reason
 #. {error} = an error message (keep the braces as they are)
 #, machine
 	It could not start: {error}	לא ניתן היה להתחיל: {error}
+#. message or event log entry in the main window
+#, machine
+	it does not answer. Check that MDM runs there, on the same network.	הוא אינו מגיב. ודא ש־MDM פועל שם, באותה רשת.
 #. text in extracting archives (a download's log, the Archive password window)
 #. why an archive wasn't extracted (after "Couldn't extract {name}: ")
 #, machine
@@ -2753,10 +3046,21 @@
 #. why an archive wasn't extracted (after "Couldn't extract {name}: ")
 #, machine
 	it is not an archive MDM extracts	הוא אינו ארכיון ש- MDM מחלץ
+#. message or event log entry in the main window
+#. Send to device: why it was not sent: the address isn't on the local network
+#, machine
+	it is not on the local network.	הוא אינו נמצא ברשת המקומית.
 #. text in extracting archives (a download's log, the Archive password window)
 #. why an archive wasn't extracted (after "Couldn't extract {name}: ")
 #, machine
 	it needs a password	הוא דורש סיסמה
+#. text in the Options window
+#. Options → Remote → aria2 RPC: on, but it has no secret yet
+#, machine
+	It needs a secret first.	צריך להגדיר סוד תחילה.
+#. text in the Options window
+#, machine
+	It shows no code now. Click Pair a device there first.	הוא אינו מציג קוד כעת. לחץ על ״התאם התקן״ שם תחילה.
 #. text in extracting archives (a download's log, the Archive password window)
 #. why an archive wasn't extracted in place (after "Couldn't extract {name}: "); {folder} holds the files extracted so far
 #, machine
@@ -2765,6 +3069,10 @@
 #. Torrent settings, under "Find peers on the local network"
 #, machine
 	It tells the computers on your network which torrents you have.	הוא מודיע למחשבים ברשת שלך אילו טורנטים יש לך.
+#. message or event log entry in the main window
+#. Send to device: why it was not sent: the device unpaired this computer
+#, machine
+	it unpaired this computer. Pair it again to send to it.	הוא ביטל את ההתאמה של מחשב זה. התאם אותו שוב כדי לשלוח אליו.
 #. text in extracting archives (a download's log, the Archive password window)
 #. why an archive wasn't extracted (after "Couldn't extract {name}: ")
 #, machine
@@ -2786,6 +3094,13 @@
 #. RSS feeds window: in the empty list of articles of a feed not read yet
 #, machine
 	Its articles show here once the feed is read.	הכתבות שלו יוצגו כאן לאחר קריאת הערוץ.
+#. message or event log entry in the main window
+#, machine
+	its certificate changed since it was paired. Pair it again if you trust it.	האישור שלו השתנה מאז שהותאם. התאם אותו שוב אם אתה סומך עליו.
+#. text in the Options window
+#. Options → Remote → Send to devices: the device's certificate is not the one expected
+#, machine
+	Its certificate is not the one expected. Pair it again from its own code.	האישור שלו אינו האישור הצפוי. התאם אותו שוב מהקוד שלו.
 #. text in extracting archives (a download's log, the Archive password window)
 #. why an archive wasn't extracted in place (after "Couldn't extract {name}: "); HatchZip took its files out (the archive is gone), but moving them stopped: {to} holds those moved, {left} the others, {error} the system's reason
 #. {error} = an error message (keep the braces as they are)
@@ -2909,7 +3224,7 @@
 #. a country's name (where a download's server is)
 #, machine
 	Kyrgyzstan	קירגיזסטן
-#. text in langpick.rs; text in setup.rs
+#. text in langpick.rs; text in phonekit.rs; text in phonesettings.rs; text in setup.rs
 #. window title (the interface language)
 #, machine
 	Language	שפה
@@ -2956,6 +3271,10 @@
 #. Options → Remote check box (off by default)
 #, machine
 	Let phones and computers on the local network control MDM	אפשר לטלפונים ולמחשבים ברשת המקומית לשלוט ב-MDM
+#. checkbox in the Options window
+#. Options → Remote → aria2 RPC check box: web pages of other sites may call it (AriaNg opened in a browser tab); they still need the secret
+#, machine
+	Let web pages use it (AriaNg in a browser tab)	מתן אפשרות לדפי אינטרנט להשתמש בו (AriaNg בכרטיסיית דפדפן)
 #. text in helpers.rs
 #. Video helpers: what the JavaScript runtime is for, after its name (yt-dlp is a program's name)
 #, machine
@@ -2979,6 +3298,10 @@
 #. a country's name (where a download's server is)
 #, machine
 	Liechtenstein	ליכטנשטיין
+#. text in phonesettings.rs
+#. the phone's Settings → Look: the light theme
+#, machine
+	Light	בהיר
 #. checkbox in a dialog box
 #, machine
 	Limit all downloads together to	הגבל את כל ההורדות יחד ל-
@@ -3020,6 +3343,10 @@
 #. in Link grabber, where the addresses came from: a page in the browser
 #, machine
 	Links from the browser	קישורים מהדפדפן
+#. text in phonebrowser.rs
+#. the phone's browser: a button in the tab switcher, show the tabs as a list
+#, machine
+	List	רשימה
 #. text in a dialog box
 #. tooltip of Download File Info's Preview button for a ZIP (#1775): it lists the files inside, to download only some of them
 #, machine
@@ -3068,11 +3395,14 @@
 #. noun: the user name and password section
 #, machine
 	Login	פרטי כניסה
+#. text in phonesettings.rs
+#, machine
+	Look	מראה
 #. checkbox in the Options window
 #. Options → Archives → Link grabber check box (IDM's Download all links looks every link up)
 #, machine
 	Look links up when they arrive (name, size, online)	חפש קישורים כשהם מגיעים (שם, גודל, מקוון)
-#. text in the Add torrent window; button in the Download video window
+#. text in the Add torrent window; text in the Download video window
 #, machine
 	Look up	חפש
 #. text in the Options window
@@ -3336,12 +3666,17 @@
 #. how far a download's server is, by its round trip (60 to 150 ms)
 #, machine
 	medium	בינוני
+#. text in phonebrowser.rs
+#. the phone's browser: a button, its menu
+#, machine
+	Menu	תפריט
 #. text in the download list (sizes, speeds, status)
 #. the list's Status column while a video's picture and sound are joined into one file (ffmpeg); {percent} how far, e.g. "45%". One short word: the column is narrow
 #, machine
 	Merging {percent}	מתבצעת מיזוג {percent}
-#. text in the download list (sizes, speeds, status)
+#. text in the download list (sizes, speeds, status); text in phonekit.rs
 #. a video's status while its picture and sound are joined into one file (ffmpeg)
+#. a download's stage on the phone while a video's sound and picture are joined
 #. the trailing ... means it is still going on: keep it
 #, machine
 	Merging...	מתבצע איחוד...
@@ -3349,6 +3684,10 @@
 #. a video's status while its picture and sound are joined into one file (ffmpeg); {percent} how far, e.g. "45%"
 #, machine
 	Merging... ({percent})	מתבצע איחוד... ({percent})
+#. text in the download list (sizes, speeds, status)
+#. a video download's status while its picture and sound are joined into one file
+#, machine
+	Merging…	מתבצעת מיזוג…
 #. text in softgl.rs
 #. the software renderer's window: the download or its check failed; {reason} = why, a sentence's part
 #, machine
@@ -3396,7 +3735,8 @@
 #. crash report window heading: MDM crashed and is gone
 #, machine
 	Mister Download Manager closed unexpectedly	Mister Download Manager נסגר באופן בלתי צפוי
-#. window title in the Options window
+#. text in the Options window
+#. window title: the Options window
 #, machine
 	Mister Download Manager Configuration	תצורת Mister Download Manager
 #. text in crashui.rs
@@ -3482,6 +3822,9 @@
 #. remote control page (on a phone): its menu's button
 #, machine
 	More	עוד
+#. text in phone.rs
+#, machine
+	More options	אפשרויות נוספות
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -3668,20 +4011,34 @@
 #. text in the Options window
 #, machine
 	New login	כניסה חדשה
+#. text in phonebrowser.rs
+#. the phone's browser: a command, a new private tab (no history, its own cookies)
+#, machine
+	New private tab	כרטיסייה פרטית חדשה
 #. text in rssdlg.rs
 #. RSS feeds window: the name a new download rule starts with
 #. RSS feeds window, Download rules: make a new rule
 #, machine
 	New rule	כלל חדש
+#. button in the Options window
+#. Options → Remote → aria2 RPC button: make a new random secret (programs need the new one)
+#, machine
+	New secret	סוד חדש
 #. text in the Options window
 #. window title: adding a site rule
 #, machine
 	New site rule	כלל אתר חדש
+#. text in phonebrowser.rs
+#. the phone's browser: a command, a new tab
+#. the phone's browser: a tab with no title yet
+#, machine
+	New tab	כרטיסייה חדשה
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
 	New Zealand	ניו זילנד
-#. text in setup.rs
+#. text in phonebrowser.rs; text in setup.rs
+#. the phone's browser: a button, the next match
 #. button of the first start's setup window: the next step
 #, machine
 	Next	הבא
@@ -3701,7 +4058,7 @@
 #. a country's name (where a download's server is)
 #, machine
 	Niue	ניואה
-#. button in a dialog box; text in a download's progress window
+#. button in a dialog box; text in a dialog box; text in a download's progress window
 #, machine
 	No	לא
 #. text in the Options window
@@ -3762,7 +4119,7 @@
 #. title in the empty download list, when the column filters hide every download
 #, machine
 	No downloads match the filters	אין הורדות התואמות למסננים
-#. message or event log entry in the main window
+#. message or event log entry in the main window; text in phone.rs
 #. title in the empty download list when there are no downloads at all
 #, machine
 	No downloads yet	אין עדיין הורדות
@@ -3811,11 +4168,19 @@
 #. text in the Help menu's windows (About, updates, shortcuts, Tell a friend)
 #, machine
 	No mail app: the message is copied, paste it in your mail.	אין אפליקציית דואר: ההודעה הועתקה, הדבק אותה בדואר שלך.
+#. text in phonebrowser.rs
+#. the phone's browser: find in page: no match; {n} is not used
+#, machine
+	No matches	אין התאמות
 #. message or event log entry in the main window
 #. a video's or gallery's log: MDM looked for a newer yt-dlp (or gallery-dl) and the one it has is the newest; {name} = its name
 #. {name} = a file name (keep the braces as they are)
 #, machine
 	No newer {name} than this one	אין גרסה חדשה יותר של {name} מזו
+#. text in phonebrowser.rs
+#. the phone's browser: the history page when empty
+#, machine
+	No pages yet	אין דפים עדיין
 #. text in errors.rs
 #, machine
 	no peer sent the torrent's file list in time	אף עמית לא שלח את רשימת קבצי הטורנט בזמן
@@ -3838,6 +4203,10 @@
 #. Options → Accounts: no system keyring/keychain answered (none runs, e.g. a desktop without one), so the sign-ins stay in MDM's settings folder, which only the user's account may read
 #, machine
 	No system keyring answered, so sign-ins and passwords are kept in MDM's settings, which only you can read.	צרור המפתחות של המערכת לא הגיב, לכן פרטי הכניסה והסיסמאות נשמרים בהגדרות של MDM, שרק אתה יכול לקרוא.
+#. text in phonebrowser.rs
+#. the phone's browser: the tab switcher when there are no tabs
+#, machine
+	No tabs	אין כרטיסיות
 #. text in the Add torrent window
 #. Add torrent: the title in the empty list of files, before a torrent is read
 #, machine
@@ -3860,6 +4229,9 @@
 #. message or event log entry in the main window
 #, machine
 	No web addresses were found in {file}.	לא נמצאו כתובות אינטרנט ב-{file}.
+#. item in the Categories tree in phonetorrent.rs
+#, machine
+	no-trackers	ללא גששים
 #. text in helpers.rs
 #. helper name and what it does (Node.js and YouTube are names)
 #, machine
@@ -3911,6 +4283,10 @@
 #. Add trackers: a line that isn't a tracker's address (http, https or udp)
 #, machine
 	Not a tracker address: {line}	זו אינה כתובת גשש: {line}
+#. text in phonebrowser.rs
+#. the phone's browser's settings: the lists were never downloaded
+#, machine
+	Not downloaded yet	טרם הורדו
 #. text in errors.rs
 #, machine
 	not enough disk space: {needed} needed, {free} free	אין מספיק מקום בדיסק: נדרש {needed}, פנוי {free}
@@ -3936,7 +4312,7 @@
 #. Link grabber, a link's status: a web page sent it (Click'n'Load), so it isn't looked up (name, size, online) before it is added
 #, machine
 	Not looked up	לא בוצעה בדיקה
-#. text in cnl.rs
+#. text in cnl.rs; button in softgl.rs
 #. button in the Click'n'Load window: refuse these links, ask again next time
 #, machine
 	Not now	לא עכשיו
@@ -3977,9 +4353,17 @@
 #. text in the Options window
 #, machine
 	Note: These settings don't relate to queue processing	הערה: הגדרות אלו אינן קשורות לעיבוד התורים
+#. text in the Options window
+#. Options → Remote → Send to devices: nothing answered at the address
+#, machine
+	Nothing answers there. Check that its remote control is on, on the same network.	שום דבר אינו מגיב שם. ודא שהשליטה מרחוק שלו מופעלת, באותה רשת.
 #. message or event log entry in the main window
 #, machine
 	Nothing to download in {item}: drop links, a .torrent file, or a list of addresses (.txt, .ef2).	אין מה להוריד ב- {item}: גרור קישורים, קובץ .torrent או רשימת כתובות (.txt, .ef2).
+#. text in phonesettings.rs
+#. the phone's Settings: the page of the notifications' settings
+#, machine
+	Notifications	התראות
 #. text in the Scheduler window
 #, machine
 	November	נובמבר
@@ -4011,6 +4395,10 @@
 #, machine
 	Off: a finished torrent stops, like any download.	כבוי: טורנט שהסתיים נעצר, כמו כל הורדה.
 #. text in the Options window
+#. Options → Remote → aria2 RPC: it is off (the default)
+#, machine
+	Off: no program can send downloads this way.	כבוי: אף תוכנית לא יכולה לשלוח הורדות בדרך זו.
+#. text in the Options window
 #. Options → Remote → Status: the remote control is off
 #, machine
 	Off: nothing on the network can reach MDM.	כבוי: שום דבר ברשת לא יכול להגיע ל-MDM.
@@ -4025,13 +4413,18 @@
 #. Link grabber, a link's status: the server hasn't the file; {status} is the HTTP code (404)
 #, machine
 	Offline ({status})	לא מקוון ({status})
-#. button in the Batch download window; button in categories.rs; text in the Checksum window; button in a dialog box; text in extracting archives (a download's log, the Archive password window); text in the Help menu's windows (About, updates, shortcuts, Tell a friend); button in the Help menu's windows (About, updates, shortcuts, Tell a friend); button in langpick.rs; button in the Options window; button in a download's Properties window; button in the Scheduler window; button in the Add torrent window; text in zippreview.rs
+#. button in the Batch download window; button in categories.rs; text in the Checksum window; button in a dialog box; text in a dialog box; text in extracting archives (a download's log, the Archive password window); text in the Help menu's windows (About, updates, shortcuts, Tell a friend); button in the Help menu's windows (About, updates, shortcuts, Tell a friend); button in langpick.rs; button in the Options window; text in phonebrowser.rs; text in phonekit.rs; button in a download's Properties window; button in the Scheduler window; button in softgl.rs; button in the Add torrent window; text in zippreview.rs
+#. the phone's browser: OK
 #, machine
 	OK	אישור
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
 	Oman	עומאן
+#. text in the Options window
+#. Options → Remote → aria2 RPC: on; {address} = the address programs are given (http://127.0.0.1:6800/jsonrpc)
+#, machine
+	On at {address}	פעיל בכתובת {address}
 #. text in the Scheduler window
 #. the Scheduler, under "Wake the computer to run this queue" (Windows): its power option "Allow wake timers" is off, on battery
 #, machine
@@ -4125,18 +4518,31 @@
 #. verb: opens the file
 #, machine
 	Open	פתח
-#. button in crashui.rs; button in a dialog box; text in a dialog box; button in torrentfiles.rs
+#. button in crashui.rs; button in a dialog box; text in a dialog box; text in a download's progress window; button in torrentfiles.rs
 #. crash report window button: show the report's file in its folder
 #. title of the message when the folder of a downloaded file can't be shown
+#. button that opens the folder the download is saved in
 #. button that opens the torrent's containing folder in the file manager
 #, machine
 	Open folder	פתח תיקייה
+#. text in phonebrowser.rs
+#. the phone's browser's menu: open the page in another app (another browser)
+#, machine
+	Open in another app	פתח באפליקציה אחרת
 #. text in the Link grabber window; text in a download's progress window
 #. Link grabber, a link's status: the remedy from the failure's sentence, for a site link that is a web page, not the file (and a server that sent a web page instead of it). The sentence is the cell's hover tip
 #. Link grabber, a link's status: the remedy from the failure's sentence, for a server that sent a web page instead of the file. The sentence is the cell's hover tip
 #. button in a download's progress window when the site sent a web page (a waiting page, a captcha) instead of the file: opens the download's link in the web browser
 #, machine
 	Open in browser	פתח בדפדפן
+#. text in phonebrowser.rs
+#. the phone's browser: a link's long-press sheet: open it in a new tab
+#, machine
+	Open in new tab	פתח בכרטיסייה חדשה
+#. text in phonebrowser.rs
+#. the phone's browser: a link's long-press sheet: open it in a new private tab
+#, machine
+	Open in private tab	פתח בכרטיסייה פרטית
 #. checkbox in the Add torrent window
 #, machine
 	Open magnet links and .torrent files with Mister Download Manager	פתח קישורי מגנט וקבצי .torrent באמצעות Mister Download Manager
@@ -4152,6 +4558,11 @@
 #. step 1 of turning on the Safari extension
 #, machine
 	Open Safari.	פתח את Safari.
+#. text in phone.rs
+#. a finished download's own button in the phone's list; {name} its file's name
+#. {name} = a file name (keep the braces as they are)
+#, machine
+	Open the folder of {name}	פתח את התיקייה של {name}
 #. text in the Scheduler window
 #, machine
 	Open the following file when done	פתח את הקובץ הבא בסיום
@@ -4218,7 +4629,8 @@
 #. text in gallerydlg.rs; text in the Download video window
 #, machine
 	Page address	כתובת דף
-#. text in remote.rs
+#. button in the Options window; text in remote.rs
+#. button: pair with the device whose address and code are typed
 #. remote control page (on a phone): button: pair this phone with MDM
 #, machine
 	Pair	התאם
@@ -4243,6 +4655,11 @@
 #. Options → Remote: label above the list of paired phones and computers
 #, machine
 	Paired devices:	התקנים מצומדים:
+#. text in the Options window
+#. Options → Remote → Send to devices: pairing is going on
+#. the trailing ... means it is still going on: keep it
+#, machine
+	Pairing...	מתבצעת התאמה...
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -4280,6 +4697,10 @@
 #. Site rule: label before the proxy's password, beside its user name
 #, machine
 	Password:	סיסמה:
+#. text in a dialog box
+#. verb: a button that puts the clipboard's text in the box beside it
+#, machine
+	Paste	הדבק
 #. text in the Add torrent window
 #. "Look up" is the button that reads the torrent: use its translation
 #, machine
@@ -4305,6 +4726,10 @@
 #. remote control page (on a phone): button: pause a download
 #, machine
 	Pause	השהה
+#. text in phone.rs
+#. the phone's summary card: a button that pauses every running download
+#, machine
+	Pause all	השהה הכול
 #. text in the download list (sizes, speeds, status)
 #. tooltip of the greyed Move button in File Properties
 #, machine
@@ -4313,6 +4738,11 @@
 #. tooltip of File Properties' greyed Connection... button while the download runs
 #, machine
 	Pause the download to change how it connects	השהה את ההורדה כדי לשנות את אופן החיבור שלה
+#. text in phone.rs
+#. a download's own button in the phone's list; {name} its file's name
+#. {name} = a file name (keep the braces as they are)
+#, machine
+	Pause {name}	השהה את {name}
 #. text in a download's progress window
 #. a download's status (state it is in, not a command): stopped for now
 #, machine
@@ -4321,6 +4751,9 @@
 #. tab title: the other computers sharing the torrent
 #, machine
 	Peers	עמיתים
+#. item in the Categories tree in phonetorrent.rs
+#, machine
+	peers	עמיתים
 #. text in the Add torrent window
 #. a magnet link's lookup, after 30 seconds: peers are known but none answered
 #, machine
@@ -4390,13 +4823,27 @@
 #, machine
 	Press keys...	הקש מקשים...
 #. button in a dialog box; text in a dialog box
-#. verb: Download File Info's button; for a ZIP, it lists the files inside it to pick those to download (#1775)
 #, machine
 	Preview	תצוגה מקדימה
 #. text in a dialog box
 #. tooltip of the greyed Preview button in Download File Info
 #, machine
 	Preview isn't available yet	התצוגה המקדימה אינה זמינה עדיין
+#. text in phonebrowser.rs
+#. the phone's browser: a button, the match before
+#, machine
+	Previous	קודם
+#. link (opens a web page) in the Help menu's windows (About, updates, shortcuts, Tell a friend)
+#, machine
+	Privacy policy	מדיניות פרטיות
+#. text in phonebrowser.rs
+#. the phone's browser: the tab switcher's heading for the private tabs
+#, machine
+	Private	פרטי
+#. text in phonebrowser.rs
+#. the phone's browser: a private tab's empty page
+#, machine
+	Private tab: what you see here isn't kept in the history, and its cookies are forgotten when the last private tab closes.	כרטיסייה פרטית: מה שרואים כאן אינו נשמר בהיסטוריה, והעוגיות שלה נשכחות כאשר הכרטיסייה הפרטית האחרונה נסגרת.
 #. message or event log entry in the main window
 #. title of the notice shown once, the first time a download comes from a browser's private (incognito) window
 #, machine
@@ -4413,6 +4860,10 @@
 #. category name: programs and installers (exe, msi)
 #, machine
 	Programs	תוכנות
+#. text in the Options window
+#. Options → Remote → aria2 RPC: what it does; AriaNg and aria2 are programs' names
+#, machine
+	Programs made for aria2 (AriaNg, browser add-ons that send downloads to aria2, scripts) can send their downloads to MDM. Give them the address and the secret below.	תוכניות המיועדות ל־aria2 (AriaNg, תוספי דפדפן ששולחים הורדות ל־aria2, סקריפטים) יכולות לשלוח את ההורדות שלהן ל־MDM. ספק להן את הכתובת והסוד שלהלן.
 #. what a keyboard shortcut does in the Help menu's windows (About, updates, shortcuts, Tell a friend)
 #, machine
 	Properties of the selected download	מאפייני ההורדה הנבחרת
@@ -4485,7 +4936,7 @@
 #. remote control page (on a phone): a download's state: added, waiting to start
 #, machine
 	Queued	בתור
-#. item in the Categories tree in the main window; text in the Scheduler window
+#. item in the Categories tree in the main window; text in phone.rs; text in the Scheduler window
 #. plural noun: the download queues
 #, machine
 	Queues	תורים
@@ -4535,6 +4986,10 @@
 #. column title: how much came from the peer
 #, machine
 	Received	התקבל
+#. message or event log entry in the main window
+#. a download's event log: its file was handed over by a paired phone or computer; {device} = its name
+#, machine
+	Received from {device}	התקבל מ־{device}
 #. text in a download's progress window
 #. the trailing ... means it is still going on: keep it
 #, machine
@@ -4580,6 +5035,10 @@
 #. RSS feeds window, Download rules: the two boxes above hold regular expressions
 #, machine
 	Regular expressions	ביטויים רגולריים
+#. text in phonebrowser.rs
+#. the phone's browser: a button, load the page again
+#, machine
+	Reload	טען מחדש
 #. text in extracting archives (a download's log, the Archive password window)
 #. in Archive password: check box: keep the password typed in Options → Archives → Archive passwords, to try it on the next encrypted archives
 #, machine
@@ -4622,6 +5081,10 @@
 #. noun: label before the new file or folder name in Add torrent
 #, machine
 	Rename	שינוי שם
+#. text in a dialog box
+#. a button on the phone's Add a link sheet: renames the file to download
+#, machine
+	Rename the file	שנה את שם הקובץ
 #. text in the Batch download window
 #. group box title: what the * in the address is replaced with (numbers or letters)
 #, machine
@@ -4630,6 +5093,11 @@
 #. Site rule / a download's Connection settings: label above the box of request headers, one a line ("X-Token: abc")
 #, machine
 	Request headers, one a line (Name: value):	כותרות בקשה, אחת בכל שורה (שם: ערך):
+#. text in phonebrowser.rs
+#. the phone's browser: the shield's sheet: requests the page made; {n} = how many
+#. {n} = a number (keep the braces as they are)
+#, machine
+	Requests on this page: {n}	בקשות בדף זה: {n}
 #. text in a dialog box
 #. button in the Columns dialog: put the columns back as they first were (order, widths, all shown)
 #, machine
@@ -4657,6 +5125,11 @@
 #. link after "Download complete is snoozed until 14:30": ends the snooze now
 #, machine
 	Resume now	המשך כעת
+#. text in phone.rs
+#. a download's own button in the phone's list; {name} its file's name
+#. {name} = a file name (keep the braces as they are)
+#, machine
+	Resume {name}	המשך את {name}
 #. message or event log entry in the main window
 #. event log entry, past tense: the download resumed (just now)
 #, machine
@@ -4665,6 +5138,11 @@
 #. button: check for updates again
 #, machine
 	Retry	נסה שוב
+#. text in phone.rs
+#. a failed download's own button in the phone's list; {name} its file's name
+#. {name} = a file name (keep the braces as they are)
+#, machine
+	Retry {name}	נסה שוב את {name}
 #. text in a download's progress window
 #. a connection's state: it failed and tries again, with the reason
 #. {error} = an error message (keep the braces as they are)
@@ -4751,12 +5229,17 @@
 #. text in a dialog box
 #, machine
 	Save As	שמור בשם
+#. text in a download's progress window
+#. label on the phone's download page: where the file is saved
+#, machine
+	Save as	שמור בשם
 #. text in the Options window
 #. Options → Save to, a check box: new downloads of every category go to General's folder; {category} is General's name
 #. {category} = a category name such as "Music" (keep the braces as they are)
 #, machine
 	Save every download in "{category}" category's folder	שמור כל הורדה בתיקיית הקטגוריה ״{category}״
-#. text in gallerydlg.rs; text in the Options window; text in the Add torrent window; text in the Download video window
+#. text in a dialog box; text in gallerydlg.rs; text in the Options window; text in the Add torrent window; text in the Download video window
+#. the phone's Add a link sheet: where the file is saved
 #. tab title: where downloads are saved
 #, machine
 	Save to	שמור אל
@@ -4796,12 +5279,28 @@
 #. noun: opens the Scheduler (the tool that starts queues on time)
 #, machine
 	Scheduler	מתזמן
+#. text in phone.rs
+#, machine
+	Search downloads	חפש הורדות
+#. text in phone.rs; text in phonebrowser.rs
+#. the phone's Settings → Browser: the site that searches what is typed in the address bar
+#. the phone's browser's settings: the search engine
+#, machine
+	Search engine	מנוע חיפוש
+#. text in phonebrowser.rs
+#. the phone's browser: the address bar's hint
+#, machine
+	Search or type an address	חפש או הקלד כתובת
 #. text in langpick.rs
 #, machine
 	Search:	חיפוש:
 #. text in the Batch download window
 #, machine
 	Second file:	קובץ שני:
+#. text in the Options window
+#. Options → Remote → aria2 RPC: label before the secret box (aria2's "RPC secret token")
+#, machine
+	Secret:	סוד:
 #. text in a dialog box
 #. window title when a server's HTTPS certificate is refused
 #, machine
@@ -4810,7 +5309,7 @@
 #. the preview pane when no download is selected, under its title
 #, machine
 	Select a download to see its picture and details here.	בחר הורדה כדי לראות את התמונה והפרטים שלה כאן.
-#. button in playlistdlg.rs; button in the Add torrent window; text in torrentfiles.rs; text in zippreview.rs
+#. text in phone.rs; button in playlistdlg.rs; button in the Add torrent window; text in torrentfiles.rs; text in zippreview.rs
 #. button in Download video for a playlist: tick every video
 #, machine
 	Select all	בחר הכל
@@ -4847,6 +5346,10 @@
 #. {size} = a file size such as "4.2 MB" (keep the braces as they are)
 #, machine
 	Selected: {files}, {size}	נבחרו: {files}, {size}
+#. text in the Options window
+#. Options → Remote → Send to devices: what the window does; "Remote" and "Pair a device" are MDM's page and button on the other device
+#, machine
+	Send downloads to a phone or another computer with MDM on this network. On it, turn on Remote and click Pair a device, then type its code here.	שלח הורדות לטלפון או למחשב אחר עם MDM ברשת זו. בהתקן, הפעל את ״שליטה מרחוק״ ולחץ על ״התאם התקן״, ואז הקלד את הקוד שלו כאן.
 #. text in crashui.rs
 #. crash report window button: open GitHub's crash report form filled in
 #, machine
@@ -4854,6 +5357,24 @@
 #. text in the Help menu's windows (About, updates, shortcuts, Tell a friend)
 #, machine
 	Send this to a friend:	שלח זאת לחבר:
+#. text in a dialog box; text in the Download video window
+#. Download File Info's button: a menu of the paired phones and computers to send this download to
+#. Download video's button: a menu of the paired phones and computers to send the video to (it is downloaded here first, then its file is sent)
+#, machine
+	Send to	שלח אל
+#. message or event log entry in the main window
+#. title of the message saying what Send to device did
+#, machine
+	Send to device	שלח להתקן
+#. window title in the Options window
+#. window title: Options → Remote → Send to devices...
+#, machine
+	Send to devices	שלח להתקנים
+#. button in the Options window
+#. Options → Remote button: opens the window that pairs MDM with a phone or another computer it sends downloads to
+#. the trailing ... means it opens a window: keep it
+#, machine
+	Send to devices...	שלח להתקנים...
 #. text in the Options window
 #. Options → Accounts: checkbox: magnet links and .torrent files go to the first account's service, which downloads them; MDM then downloads the files from it (no connections to peers)
 #, machine
@@ -4867,6 +5388,9 @@
 #. how much was sent to other peers
 #, machine
 	Sent	נשלח
+#. item in the Categories tree in phonetorrent.rs
+#, machine
+	sent	נשלחו
 #. text in the Scheduler window
 #, machine
 	September	ספטמבר
@@ -4917,6 +5441,11 @@
 #. {error} = an error message (keep the braces as they are)
 #, machine
 	Setting it up failed: {error}	ההגדרה נכשלה: {error}
+#. text in phone.rs; text in phonebrowser.rs
+#. the phone's bottom bar: the page of the app's settings
+#. the phone's browser's menu: the browser's settings
+#, machine
+	Settings	הגדרות
 #. button in the Options window
 #. button: opens the DNS's details (how it's asked, its servers, a test)
 #. the trailing ... means it opens a window: keep it
@@ -4926,6 +5455,18 @@
 #. a country's name (where a download's server is)
 #, machine
 	Seychelles	סיישל
+#. text in phonebrowser.rs
+#. the phone's browser's menu: share the page's address
+#, machine
+	Share	שתף
+#. text in phone.rs
+#. the phone's empty list, under "No downloads yet"
+#, machine
+	Share a link to Mister Download Manager from any app, or copy it and tap Add link.	שתף קישור ל־Mister Download Manager מכל יישום, או העתק אותו והקש על הוסף קישור.
+#. text in phonebrowser.rs
+#. the phone's browser: a link's long-press sheet: share its address
+#, machine
+	Share link	שתף קישור
 #. text in a download's progress window
 #. sent divided by received
 #, machine
@@ -4952,11 +5493,21 @@
 #. {error} = an error message (keep the braces as they are)
 #, machine
 	Sharing stopped: {error}	השיתוף הופסק: {error}
+#. text in phonebrowser.rs
+#. the phone's browser: the shield for this site, off
+#, machine
+	Shield down for this site	המגן מושבת עבור אתר זה
+#. text in phonebrowser.rs
+#. the phone's browser: the shield (ad blocking) for this site, on; {n} = ads and trackers blocked on this page
+#. {n} = a number (keep the braces as they are)
+#, machine
+	Shield up: {n} blocked on this page	המגן פעיל: {n} נחסמו בדף זה
 #. text in the Options window
 #. Options → General: label for the global keyboard shortcut that shows or hides MDM's main window (#558)
 #, machine
 	Shortcut to show or hide window:	קיצור דרך להצגה או הסתרה של החלון:
-#. text in the download list
+#. text in the download list; text in phonebrowser.rs
+#. the phone's browser: a snackbar's button, show MDM's downloads
 #, machine
 	Show	הצג
 #. message or event log entry in the main window
@@ -5002,6 +5553,11 @@
 #. button in the browser extension's window: open the tutorial that adds the extension
 #, machine
 	Show me how	הראה לי כיצד
+#. text in extension.rs
+#. the "Show me how" button's name for a screen reader; {name} = the browser
+#. {name} = a file name (keep the braces as they are)
+#, machine
+	Show me how to add the extension to {name}	הראה לי כיצד להוסיף את ההרחבה ל- {name}
 #. option (radio button) in the Options window
 #, machine
 	Show minimized	הצג ממוזער
@@ -5070,6 +5626,10 @@
 #. Options → Accounts: the account's sign-in can't be read (signed out, or the settings came from another computer)
 #, machine
 	signed out: sign in again	התנתק: התחבר שוב
+#. text in phonebrowser.rs
+#. the phone's browser's settings: under "Clear cookies and site data"
+#, machine
+	Signs you out of sites, and forgets the history and the open tabs' pages.	מנתק אותך מאתרים, ושוכח את ההיסטוריה ואת דפי הכרטיסיות הפתוחות.
 #. message or event log entry in the main window
 #. View → Draw with: a greyed note under why a graphics system doesn't draw MDM; {date}: the day that was found
 #, machine
@@ -5155,6 +5715,10 @@
 #. column title: file size
 #, machine
 	Size	גודל
+#. text in phonebrowser.rs
+#. the phone's browser: the download sheet: the file's size is not known
+#, machine
+	Size unknown	גודל לא ידוע
 #. text in the Download video window
 #. the video's file size is not known
 #, machine
@@ -5300,6 +5864,10 @@
 #. button in a dialog box
 #, machine
 	Start Download	התחל הורדה
+#. text in a dialog box
+#. the phone's Add a link sheet: its go button
+#, machine
+	Start download	התחל הורדה
 #. text in the Scheduler window; checkbox in the Scheduler window
 #, machine
 	Start download at	התחל הורדה ב-
@@ -5383,7 +5951,8 @@
 #. the preview pane: a finished download's file is still where it was saved
 #, machine
 	Still there	עדיין שם
-#. text in remote.rs; text in the Add torrent window
+#. text in phonebrowser.rs; text in remote.rs; text in the Add torrent window
+#. the phone's browser: a button, stop loading the page
 #. remote control page (on a phone): button: stop a queue
 #, machine
 	Stop	עצור
@@ -5511,6 +6080,19 @@
 #. a country's name (where a download's server is)
 #, machine
 	Syria	סוריה
+#. text in langpick.rs; text in phonesettings.rs
+#. the language list's first row: follow the system's language, whichever system it is
+#, machine
+	System default	ברירת מחדל של המערכת
+#. text in langpick.rs
+#. the language list's first row: follow the system's language (Windows', macOS', Linux's or Android's), named after it
+#, machine
+	System default ({language})	ברירת מחדל של המערכת ({language})
+#. text in phonebrowser.rs
+#. the phone's browser: a button, the tabs (its count is drawn on it)
+#. the phone's browser: the tab switcher's heading for the usual tabs
+#, machine
+	Tabs	כרטיסיות
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -5588,6 +6170,10 @@
 #. text in a download's Properties window
 #, machine
 	The address must be an http(s) or ftp(s) address	הכתובת חייבת להיות כתובת http(s) או ftp(s)
+#. text in the Help menu's windows (About, updates, shortcuts, Tell a friend)
+#. {author}: the name of the person who made the Android app (shown as a link)
+#, machine
+	The Android app: {author}	אפליקציית Android: {author}
 #. text in extracting archives (a download's log, the Archive password window)
 #, machine
 	The archive could not be moved to the Recycle Bin: it was kept	הארכיון לא הועבר לסל המיחזור: הוא נשמר
@@ -5622,6 +6208,18 @@
 #. in Download video, on macOS and Linux (no button: the system installs it)
 #, machine
 	The best qualities, MP3, Opus and FLAC need ffmpeg: install it with your system's package manager (or Homebrew).	האיכויות הטובות ביותר, MP3, Opus ו-FLAC, דורשות את ffmpeg: התקן אותו באמצעות מנהל החבילות של המערכת שלך (או Homebrew).
+#. text in phonebrowser.rs
+#. the phone's browser's settings: a section, the block lists' licences
+#, machine
+	The block lists are EasyList and EasyPrivacy (easylist.to), downloaded by the app; the blocker is Brave's adblock-rust (MPL-2.0).	רשימות החסימה הן EasyList ו-EasyPrivacy (easylist.to), שהורדו על ידי האפליקציה; החוסם הוא adblock-rust של Brave (MPL-2.0).
+#. text in phonebrowser.rs
+#. the phone's browser's settings: the lists couldn't be downloaded
+#, machine
+	The block lists couldn't be downloaded. They are tried again later.	לא ניתן היה להוריד את רשימות החסימה. הן ינוסו שוב מאוחר יותר.
+#. text in phone.rs
+#. the phone's Browser page, until the app's own browser comes
+#, machine
+	The browser is coming soon	הדפדפן יגיע בקרוב
 #. text in the settings
 #. an error: the browser's VPN or proxy extension logs in to its proxy itself, and MDM can't; Options → Proxy / Socks → Network adapter is where an adapter can be chosen
 #, machine
@@ -5653,6 +6251,10 @@
 #. Options → Accounts: the sign-in code ran out before it was used
 #, machine
 	the code expired: sign in again	הקוד פג תוקף: היכנס שוב
+#. message or event log entry in the main window
+#. Send to device: why it was not sent: the pairing code was refused
+#, machine
+	the code was refused.	הקוד נדחה.
 #. message or event log entry in the main window
 #. in the empty download list, under its title
 #, machine
@@ -5764,6 +6366,10 @@
 #. text in extension.rs
 #, machine
 	The extension is already in this app. Apple hasn't notarized this build, so Safari needs these steps to allow it.	ההרחבה כבר נמצאת ביישום הזה. Apple לא אישרה (notarize) את הגרסה הזו, ולכן Safari דורש שלבים אלה כדי לאפשר אותה.
+#. message or event log entry in the main window
+#. Send to device: why it was not sent: the file arrived damaged (its checksum differs)
+#, machine
+	the file arrived damaged. Send it again.	הקובץ הגיע פגום. שלח אותו שוב.
 #. text in errors.rs
 #, machine
 	the file changed on the server	הקובץ השתנה בשרת
@@ -5904,6 +6510,10 @@
 #. starting an old torrent whose cached metadata was lost; re-adding can restore it without deleting data
 #, machine
 	The saved .torrent file is missing or unreadable. Add the torrent again to recover its metadata; keep its existing files.	קובץ ה־.torrent השמור חסר או בלתי קריא. הוסף את הטורנט שוב כדי לשחזר את המטא־נתונים שלו; שמור את הקבצים הקיימים שלו.
+#. text in phonebrowser.rs
+#. the phone's browser's settings: home page: the search engine's own page
+#, machine
+	The search engine's page	דף מנוע החיפוש
 #. text in errors.rs
 #. an FTPS (or other TLS) connection could not be secured
 #, machine
@@ -5956,6 +6566,10 @@
 #. why a download failed (#701): a file host answered with its own web page (a countdown before the link, a captcha, a sign-in) where the file was expected. The browser gets past it; MDM's browser extension then hands the real file back to MDM
 #, machine
 	the site sent a web page instead of the file (a waiting page, a captcha or a sign-in): open the link in your browser, finish there, and the download comes back to MDM	האתר שלח דף אינטרנט במקום הקובץ (דף המתנה, Captcha או דף כניסה): פתח את הקישור בדפדפן שלך, סיים שם, וההורדה תחזור ל־MDM
+#. text in the Download video window
+#. the Download video window: the site's page came cut short or the connection dropped while yt-dlp read it (asked twice already)
+#, machine
+	The site stopped sending the page partway through. Check the connection and look the page up again in a moment.	האתר הפסיק לשלוח את הדף באמצע. בדוק את החיבור וחפש את הדף שוב בעוד רגע.
 #. text in the Download video window
 #. the Download video window: the site asked for a sign-in although the browser's extension passed the page's cookies
 #, machine
@@ -6101,6 +6715,10 @@
 #. why OK is greyed when naming a new queue
 #, machine
 	There is already a queue with this name	קיים כבר תור עם שם זה
+#. message or event log entry in the main window
+#. Send to device: why it was not sent: not enough free space on the device
+#, machine
+	there is not enough free space on it.	אין מספיק מקום פנוי בו.
 #. text in extracting archives (a download's log, the Archive password window)
 #. why an archive wasn't extracted (after "Couldn't extract {name}: "); HatchZip is a program's name
 #, machine
@@ -6164,6 +6782,10 @@
 #. remote control page (on a phone): label of the box naming this phone (shown in MDM's list of paired devices)
 #, machine
 	This device's name	שם התקן זה
+#. text in phonebrowser.rs
+#. the phone's browser: a page's download MDM can't take (made by the page itself, a blob: or data: address)
+#, machine
+	This download is made by the page itself, and can't be handed to Mister Download Manager.	ההורדה הזו נוצרה על ידי הדף עצמו, ולא ניתן להעביר אותה אל Mister Download Manager.
 #. text in rssdlg.rs
 #. RSS feeds window: in the empty list of articles of a feed that has none
 #, machine
@@ -6247,6 +6869,7 @@
 #. why "Embed chapters" is greyed: ffmpeg (a helper program) is not installed
 #. why "Split into chapters" is greyed: ffmpeg (a helper program) is not installed
 #. why Part is greyed in Download video: ffmpeg (a helper program) is not installed
+#. why the thumbnail-as-cover checkbox is greyed: ffmpeg (a helper program) is not installed
 #. why "Put them into the video" is greyed: ffmpeg (a helper program) is not installed
 #, machine
 	This needs ffmpeg	נדרשת תוכנת ffmpeg
@@ -6254,6 +6877,11 @@
 #. tooltip of the greyed "Create a folder for this torrent" checkbox: debrid downloads cannot use it
 #, machine
 	This option is available for direct BitTorrent downloads	אפשרות זו זמינה עבור הורדות BitTorrent ישירות
+#. text in phonebrowser.rs
+#. the phone's browser: a page couldn't be loaded; {error} = why, as WebView says
+#. {error} = an error message (keep the braces as they are)
+#, machine
+	This page couldn't be loaded: {error}	לא ניתן לטעון דף זה: {error}
 #. text in the Options window
 #. Options → Accounts: a portable copy (it writes nothing outside its folder) keeps the sign-ins in its own settings, encrypted so that only this Windows account can read them
 #, machine
@@ -6279,6 +6907,14 @@
 #. why a download failed: the site's bot check (Cloudflare) lets browsers through, not programs. Alt+click: the link clicked with the Alt key held, which leaves the download to the browser
 #, machine
 	this site lets only browsers through; Alt+click the link	אתר זה מאפשר גישה רק לדפדפנים; לחץ על הקישור באמצעות Alt
+#. text in the Download video window
+#. the Download video window on a phone: the site lets only signed-in viewers have this video, and MDM for Android can't use a browser's sign-in yet
+#, machine
+	This site lets only signed-in viewers have this video, and MDM can't use your sign-in to it on a phone yet.	אתר זה מאפשר רק לצופים מחוברים לצפות בסרטון זה, ו־MDM אינו יכול להשתמש בהתחברות שלך אליו בטלפון עדיין.
+#. text in phonebrowser.rs
+#. the phone's browser: the security indicator: a certificate error
+#, machine
+	This site's certificate isn't valid. The page wasn't loaded.	האישור של אתר זה אינו תקף. הדף לא נטען.
 #. text in a download's progress window
 #, machine
 	This system has no dial-up connections to hang up	למערכת זו אין חיבורי חיוג לניתוק
@@ -6304,6 +6940,14 @@
 #. shown when Move or Rename is refused: a torrent saved straight in Save to shares that folder with other files
 #, machine
 	This torrent shares its destination folder	טורנט זה חולק את תיקיית היעד שלו
+#. text in edition.rs
+#. why the Google Play version of MDM doesn't download an address; {site} = the site ("youtube.com")
+#. {site} = a web site's name such as "example.com" (keep the braces as they are)
+#, machine
+	This version of Mister Download Manager, from Google Play, doesn't download from {site}.	גרסה זו של Mister Download Manager, מ- Google Play, אינה מורידה מ- {site}.
+#. text in errors.rs
+#, machine
+	this version's helpers come with the app and are updated with it	העזרים של גרסה זו מגיעים עם האפליקציה ומתעדכנים יחד איתה
 #. text in the Download video window
 #. the Download video window: the page's video is copy-protected
 #, machine
@@ -6421,7 +7065,7 @@
 #. an error: Torrent settings ask for the proxy, and Options → Proxy / Socks has no SOCKS5 one
 #, machine
 	Torrent settings say to use the proxy, but Proxy / Socks has no SOCKS5 proxy	הגדרות הטורנט מציינות להשתמש בפרוקסי, אך לפרוקסי / Socks אין פרוקסי SOCKS5
-#. text in the download list (sizes, speeds, status)
+#. text in the download list (sizes, speeds, status); text in phonesettings.rs
 #. category name: torrent downloads (BitTorrent)
 #, machine
 	Torrents	טורנטים
@@ -6447,13 +7091,18 @@
 #. {name} = a file name (keep the braces as they are)
 #, machine
 	Trackers to add to {name}, one address a line:	גששים להוספה ל- {name}, כתובת אחת בשורה:
-#. text in a download's progress window
+#. text in phone.rs; text in a download's progress window
+#. the phone's summary card: over the speed of every running download together
 #, machine
 	Transfer rate	קצב העברה
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
 	Trinidad and Tobago	טרינידד וטובגו
+#. text in phonebrowser.rs
+#. the phone's browser: a button, try loading the page again
+#, machine
+	Try again	נסה שוב
 #. text in errors.rs
 #. what to do when a helper couldn't be downloaded because its server limits requests; {name} = yt-dlp, ffmpeg or gallery-dl; {helpers} and {other} = the buttons Helpers and Use another program
 #. {name} = a file name (keep the braces as they are)
@@ -6559,6 +7208,9 @@
 #. Site rule: OK with no site, or one with a space in it
 #, machine
 	Type a site, such as example.com or *.example.com	הקלד אתר, כגון example.com או *.example.com
+#. text in the Options window
+#, machine
+	Type an address of the local network, such as 192.168.1.20.	הקלד כתובת של הרשת המקומית, כגון 192.168.1.20.
 #. text in the settings
 #. Options → DNS: no server address was typed
 #, machine
@@ -6619,6 +7271,10 @@
 #. Link grabber button (IDM's): untick every link
 #, machine
 	Uncheck all	בטל בחירת הכל
+#. text in phone.rs; text in phonekit.rs
+#. the phone's message's button that undoes what was just done
+#, machine
+	Undo	בטל
 #. item in the Categories tree in the main window; text in remote.rs
 #. adjective: the downloads that are not complete yet
 #. remote control page (on a phone): tab: downloads not finished yet
@@ -6654,10 +7310,17 @@
 #. Snooze menu of the Download complete window: show no Download complete window until MDM is started again
 #, machine
 	Until MDM restarts	עד להפעלה מחדש של MDM
+#. text in phone.rs
+#. the phone's Browser page, under "The browser is coming soon"
+#, machine
+	Until then, share a link from any browser to Mister Download Manager, or copy it and tap Add link.	עד אז, שתף קישור מכל דפדפן אל Mister Download Manager, או העתק אותו והקש על הוסף קישור.
 #. button in the Options window
 #. button (short): move the account up the list (accounts are asked in the list's order)
 #, machine
 	Up	למעלה
+#. item in the Categories tree in phonetorrent.rs
+#, machine
+	up	למעלה
 #. text in helpers.rs
 #. Helpers: MDM's own copy of a helper is the newest version
 #, machine
@@ -6670,10 +7333,19 @@
 #. Helpers: button: check for a newer version of this helper now and install it
 #, machine
 	Update	עדכן
-#. button in the Help menu's windows (About, updates, shortcuts, Tell a friend)
+#. text in phonebrowser.rs
+#. the phone's browser's settings: a button, download the block lists again
+#, machine
+	Update block lists	עדכן רשימות חסימה
+#. button in the Help menu's windows (About, updates, shortcuts, Tell a friend); text in phonebrowser.rs
 #. button: download and install the new version, then restart
+#. the phone's browser: a button, download the block lists now
 #, machine
 	Update now	עדכן עכשיו
+#. text in phone.rs
+#. the phone's Settings → Browser: fetch the ad blocker's lists again now
+#, machine
+	Update the block lists	עדכן את רשימות החסימה
 #. text in helpers.rs
 #. Helpers: the Update button's name for a screen reader; {name} = the helper (yt-dlp, ffmpeg, gallery-dl, Node.js)
 #. {name} = a file name (keep the braces as they are)
@@ -6688,10 +7360,19 @@
 #. {version} = a version number (keep the braces as they are)
 #, machine
 	Updated to {version}	עודכן לגרסה {version}
+#. text in phonebrowser.rs
+#. the phone's browser's settings: when the lists were updated; {when} = a date and time
+#. {n} = a number (keep the braces as they are)
+#, machine
+	Updated {when}, {n} rules	עודכן ב-{when}, {n} כללים
 #. text in the Help menu's windows (About, updates, shortcuts, Tell a friend)
 #. {error} = an error message (keep the braces as they are)
 #, machine
 	Updates could not be checked: {error}	לא ניתן היה לבדוק עדכונים: {error}
+#. text in phonebrowser.rs
+#. the phone's browser's settings: the lists are downloading
+#, machine
+	Updating…	מתבצע עדכון…
 #. text in a dialog box
 #, machine
 	URL	כתובת URL
@@ -6805,6 +7486,18 @@
 #. a country's name (where a download's server is)
 #, machine
 	Uzbekistan	אוזבקיסטן
+#. text in a dialog box
+#. Certificate warning: certificate start date when end date is unavailable; {from} is YYYY-MM-DD
+#, machine
+	Validity: from {from}	תוקף: מ- {from}
+#. text in a dialog box
+#. Certificate warning: certificate expiry date when start date is unavailable; {to} is YYYY-MM-DD
+#, machine
+	Validity: until {to}	תוקף: עד {to}
+#. text in a dialog box
+#. Certificate warning: certificate validity date range; {from} and {to} are YYYY-MM-DD
+#, machine
+	Validity: {from} – {to}	תוקף: {from} – {to}
 #. text in a download's progress window
 #, machine
 	Value	ערך
@@ -6840,6 +7533,10 @@
 #. a download's status while the finished file is checked against its checksum; {percent} how much is checked, e.g. "45%"
 #, machine
 	Verifying... ({percent})	מתבצע אימות... ({percent})
+#. text in phonesettings.rs
+#. {version} = a version number (keep the braces as they are)
+#, machine
+	Version {version}	גרסה {version}
 #. text in the Help menu's windows (About, updates, shortcuts, Tell a friend)
 #. {version} = a version number (keep the braces as they are)
 #, machine
@@ -6854,10 +7551,14 @@
 #. {version} = a version number (keep the braces as they are)
 #, machine
 	Version {version} is ready: used once its downloads end	גרסה {version} מוכנה: בשימוש לאחר סיום ההורדות שלה
-#. text in the download list (sizes, speeds, status)
+#. text in the download list (sizes, speeds, status); text in the Download video window
 #. category name: video files
 #, machine
 	Video	וידאו
+#. text in phonebrowser.rs
+#. the phone's browser: a chip over the page: a video was found
+#, machine
+	Video found	נמצא סרטון
 #. text in setup.rs
 #. a step of the first start's setup window: yt-dlp, ffmpeg and Node.js, the programs that download videos
 #, machine
@@ -6865,7 +7566,7 @@
 #. text in the Download video window
 #, machine
 	Video lookups use yt-dlp (about 23 MB, checked against its signature).	בדיקת פרטי הווידאו נעשית באמצעות yt-dlp (כ-23 מגה-בייט, נבדק מול החתימה שלו).
-#. text in playlistdlg.rs
+#. text in phonesettings.rs; text in playlistdlg.rs
 #. what a screen reader calls the list of a playlist's videos
 #, machine
 	Videos	סרטונים
@@ -6898,7 +7599,8 @@
 #. {n} = a number (keep the braces as they are)
 #, machine
 	volume {n} of it is missing	חסר כרך {n} ממנו
-#. text in remote.rs
+#. text in the Options window; text in remote.rs
+#. Options → Remote → Send to devices: codes were tried too fast
 #. remote control page (on a phone): codes were tried too fast
 #, machine
 	Wait a moment, then try again.	המתן רגע, ואז נסה שוב.
@@ -6926,6 +7628,11 @@
 #. {time} = a time of day (keep the braces as they are)
 #, machine
 	Waiting for the device. The code works for {time}.	ממתין להתקן. הקוד פועל למשך {time}.
+#. text in phonekit.rs
+#. a download's stage on the phone while it waits for its queue
+#. the trailing ... means it is still going on: keep it
+#, machine
+	Waiting for the queue...	ממתין לתור...
 #. message or event log entry in the main window
 #, machine
 	Waiting: the download limit is reached (Scheduler)	ממתין: מגבלת ההורדות הושגה (מתזמן)
@@ -7005,12 +7712,6 @@
 #. after ticking "Open magnet links and .torrent files with Mister Download Manager", when Windows' Default apps keeps another app; {apps}: their names. "MAGNET" as Windows' Default apps lists it
 #, machine
 	Windows still opens magnet links or .torrent files with {apps}, chosen in Windows' Default apps, where only you can change it. Settings opens there now: pick Mister Download Manager for MAGNET and .torrent.	Windows עדיין פותח קישורי magnet או קובצי torrent עם {apps}, שנבחרו ב'יישומי ברירת המחדל' של Windows, שם רק אתה יכול לשנות זאת. ההגדרות נפתחות שם כעת: בחר את Mister Download Manager עבור MAGNET ו־.torrent.
-#. text in langpick.rs
-#, machine
-	Windows' language	שפת Windows
-#. text in langpick.rs
-#, machine
-	Windows' language ({language})	שפת Windows ({language})
 #. text in the Scheduler window
 #. the Scheduler, under "Wake the computer to run this queue" (Windows): its power option "Allow wake timers" is off
 #, machine
@@ -7022,6 +7723,10 @@
 #. Torrent settings, under "Use the proxy"
 #, machine
 	With it, incoming connections, the DHT and local peers are off.	כשמשתמשים בו, חיבורים נכנסים, DHT ועמיתים מקומיים מושבתים.
+#. text in phonebrowser.rs
+#. the phone's browser's settings: under "Block ads and trackers"; EasyList and EasyPrivacy are names
+#, machine
+	With the EasyList and EasyPrivacy lists. Each site's shield turns it off for that site.	עם הרשימות EasyList ו-EasyPrivacy. המגן של כל אתר מכבה אותו עבור אתר זה.
 #. text in rssdlg.rs
 #. RSS feeds window, Download rules: under the boxes; | separates alternatives, * and ? are wildcards, 1x2 is season 1 episode 2
 #, machine
@@ -7033,7 +7738,8 @@
 #. remote control page (on a phone): pairing failed and the code is void now
 #, machine
 	Wrong code. Show a new code in MDM and try again.	קוד שגוי. הצג קוד חדש ב-MDM ונסה שוב.
-#. text in remote.rs
+#. text in the Options window; text in remote.rs
+#. Options → Remote → Send to devices: the code typed is wrong; {n} = how many more codes may be tried
 #. remote control page (on a phone): pairing failed; {n} = how many more codes may be tried
 #. {n} = a number (keep the braces as they are)
 #, machine
@@ -7058,7 +7764,7 @@
 #. a country's name (where a download's server is)
 #, machine
 	Yemen	תימן
-#. button in a dialog box; text in the Options window; text in a download's progress window
+#. button in a dialog box; text in a dialog box; text in the Options window; text in a download's progress window
 #, machine
 	Yes	כן
 #. button in helpers.rs
@@ -7236,7 +7942,12 @@
 #. Options → Remote → Pair a device: done; {device} = the name it was given
 #, machine
 	{device} is paired. It can control MDM now.	{device} צומד. הוא יכול לשלוט ב-MDM כעת.
-#. text in remote.rs; text in traypanel.rs
+#. text in the Options window
+#. Options → Remote → Send to devices: paired; {device} = its name
+#, machine
+	{device} is paired. Right-click a download, then Send to.	{device} מצומד. לחץ באמצעות לחצן העכבר הימני על הורדה, ולאחר מכן בחר שלח אל.
+#. text in phone.rs; text in remote.rs; text in traypanel.rs
+#. how much of a download (or of several) is in: "5.6 GB of 10.7 GB"
 #. remote control page (on a phone): progress; {done} and {size} are sizes ("1.2 MB of 7.5 MB")
 #. {size} = a file size such as "4.2 MB" (keep the braces as they are)
 #, machine
@@ -7308,6 +8019,10 @@
 #. {n} = a number (keep the braces as they are)
 #, machine
 	{folder}: only its first {n} files	{folder}: רק {n} הקבצים הראשונים שלו
+#. text in the Download video window
+#. frames a second of a video's choice, "24 fps"
+#, machine
+	{fps} fps	{fps} פריימים לשנייה
 #. text in a download's progress window
 #. {have} and {total} = numbers of pieces; {size} = one piece's size
 #. {size} = a file size such as "4.2 MB" (keep the braces as they are)
@@ -7355,6 +8070,11 @@
 #. an error: the server's address is IPv6 (or IPv4) and the chosen network adapter has none of that kind; {ip} the address, {adapter} the adapter's name
 #, machine
 	{ip} can't be reached through {adapter}: it has no address of that kind (IPv4 or IPv6)	לא ניתן להגיע ל-{ip} דרך {adapter}: למתאם אין כתובת מסוג זה (IPv4 או IPv6)
+#. text in phonebrowser.rs
+#. the phone's browser: find in page: which match of how many; {i} = this one, {n} = how many
+#. {n} = a number (keep the braces as they are)
+#, machine
+	{i} of {n}	{i} מתוך {n}
 #. text in the Download video window
 #. in Download video's Sound list: a language's sound track that describes the picture for people who can't see it; {language} is the language's name
 #, machine
@@ -7389,6 +8109,16 @@
 #. {name} = a file name; {error} = an error message (keep the braces as they are)
 #, machine
 	{name} could not be downloaded: {error}	לא ניתן היה להוריד את {name}: {error}
+#. message or event log entry in the main window
+#. Send to device: a download could not be sent; {name} = its file name or address, {device} = the paired device's name, {why} = the reason
+#. {name} = a file name (keep the braces as they are)
+#, machine
+	{name} could not be sent to {device}: {why}	לא ניתן היה לשלוח את {name} אל {device}: {why}
+#. message or event log entry in the main window
+#. Send to device: the download failed here, so its file can't be sent; {name} = its file name
+#. {name} = a file name (keep the braces as they are)
+#, machine
+	{name} failed here, so it was not sent.	ההורדה של {name} נכשלה כאן, ולכן הקובץ לא נשלח.
 #. text in extracting archives (a download's log, the Archive password window)
 #. in the "7-Zip needed" window: {name} is the archive's file name; 7-Zip is a program's name
 #. {name} = a file name (keep the braces as they are)
@@ -7420,6 +8150,11 @@
 #, machine
 	{name} isn't offered as {how}.	{name} אינו מוצע בתור {how}.
 #. message or event log entry in the main window
+#. Send to device: a download was sent; {name} = its file name or address, {device} = the paired phone's or computer's name
+#. {name} = a file name (keep the braces as they are)
+#, machine
+	{name} was sent to {device}.	{name} נשלח אל {device}.
+#. message or event log entry in the main window
 #. a video's or gallery's log: a newer yt-dlp (or gallery-dl) is in, and the download starts again with it; {name} = yt-dlp or gallery-dl, {version} = the new version
 #. {name} = a file name; {version} = a version number (keep the braces as they are)
 #, machine
@@ -7444,6 +8179,16 @@
 #. {n} = a number (keep the braces as they are)
 #, machine
 	{n} (auto)	{n} (אוטומטי)
+#. text in phonesettings.rs
+#. the phone's Settings, under Connection: how many connections a download opens, "8 connections"
+#. {n} = a number (keep the braces as they are)
+#, machine
+	{n} connections per download	{n} חיבורים להורדה
+#. text in phone.rs
+#. the phone's message after Pause all, with Undo
+#. {n} = a number (keep the braces as they are)
+#, machine
+	{n} download paused	{n} הורדות הושהו
 #. text in zippreview.rs
 #. Zip preview, under the list: {n} files of the ZIP aren't listed because MDM can't take them out on their own: encrypted ones, ones packed in a way MDM can't unpack from the server, links, or names that would leave their folder; the whole archive still downloads
 #. {n} = a number (keep the braces as they are)
@@ -7661,6 +8406,10 @@ column	Added	נוסף
 #. noun: the download's description
 #, machine
 column	Description	תיאור
+#. column title in the download list in the download list
+#. column title: how long the download was active from start to finish
+#, machine
+column	Download duration	משך הורדה
 #. column title in the download list in the download list
 #, machine
 column	File Name	שם קובץ
@@ -9092,6 +9841,9 @@ menu	Find Next (F3)	מצא הבא (F3)
 #. right-click → Torrent, a choice with a check mark (with Download in order): each file's first and last pieces first, which a video player needs to start
 #, machine
 menu	First and last pieces first	חלקים ראשונים ואחרונים תחילה
+#. menu command in phonetorrent.rs
+#, machine
+menu	Force recheck	כפה בדיקה מחדש
 #. menu command in the main window
 #. & marks the keyboard shortcut letter: keep one & before a letter of the translation
 #. the trailing ... means it opens a window: keep it
@@ -9221,6 +9973,11 @@ menu	OpenGL's first frame didn't show within 10 seconds	הפריים הראשו�
 #, machine
 menu	OpenGL's last start ended before its first frame	ההפעלה האחרונה של OpenGL הסתיימה לפני הצגת הפריים הראשון
 #. menu command in the main window
+#. right-click → Send to: opens the window that pairs MDM with a phone or another computer to send downloads to
+#. the trailing ... means it opens a window: keep it
+#, machine
+menu	Pair a device...	שייך התקן...
+#. menu command in the main window; menu command in a download's progress window
 #. what double-clicking a download does — noun: show its properties
 #. noun: opens the download's Properties window
 #. noun: opens the category's properties
@@ -9287,6 +10044,15 @@ menu	Schedule	תזמן
 #. & marks the keyboard shortcut letter: keep one & before a letter of the translation
 #, machine
 menu	Select &all	&בחר הכל
+#. menu command in the main window
+#. right-click menu: the submenu of the paired MDMs (a phone, another computer) a download can be sent to
+#, machine
+menu	Send to	שלח אל
+#. menu command in the main window
+#. verb: sends the downloaded file to another app (Android's share sheet)
+#. the trailing ... means it opens a window: keep it
+#, machine
+menu	Share...	שתף...
 #. menu command in the main window
 #. & marks the keyboard shortcut letter: keep one & before a letter of the translation
 #, machine
@@ -9426,7 +10192,7 @@ toolbar	Add Torrent	הוסף טורנט
 #. toolbar button in the main window
 #, machine
 toolbar	Add URL	הוסף URL
-#. toolbar button in the main window
+#. toolbar button in the main window; toolbar button in phone.rs
 #. verb: delete the selected downloads
 #, machine
 toolbar	Delete	מחק
@@ -9441,7 +10207,7 @@ toolbar	Options	אפשרויות
 #. toolbar toggle button: shows or hides the preview pane (the selected download's picture and details)
 #, machine
 toolbar	Preview	תצוגה מקדימה
-#. toolbar button in the main window
+#. toolbar button in the main window; toolbar button in phone.rs; toolbar button in phonetorrent.rs
 #. verb: continue the selected downloads
 #, machine
 toolbar	Resume	המשך
@@ -9449,17 +10215,17 @@ toolbar	Resume	המשך
 #. noun: the tool that starts and stops queues on time
 #, machine
 toolbar	Scheduler	מתזמן
-#. toolbar button in the main window
+#. toolbar button in the main window; toolbar button in phone.rs
 #, machine
 toolbar	Start Queue	התחל את התור
-#. toolbar button in the main window
+#. toolbar button in the main window; toolbar button in phone.rs; toolbar button in phonetorrent.rs
 #. verb: stop the selected downloads
 #, machine
 toolbar	Stop	עצור
 #. toolbar button in the main window
 #, machine
 toolbar	Stop All	עצור הכל
-#. toolbar button in the main window
+#. toolbar button in the main window; toolbar button in phone.rs
 #, machine
 toolbar	Stop Queue	עצור את התור
 #. unit after a number in the download list (sizes, speeds, status)

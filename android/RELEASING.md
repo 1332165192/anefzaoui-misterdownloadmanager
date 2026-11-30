@@ -123,9 +123,99 @@ Eh3dpTXgKEL4lxNrkRmZXTvv3iAxc+Oh3YFzcEMeEUEbPp73u/0ek50klUONQVA0
 Copies of the Play edition installed from Google Play carry Play's app signing certificate
 instead (shown in the Play Console under **Test and release → App integrity**).
 
+## A test build for a phone
+
+To try a change on a phone, build only what it needs: the Play edition, for arm64-v8a (most
+phones), with `libmdm.so` in the `android-dev` profile (the CI build's optimisation without the
+release's whole-program pass, built incrementally), the debug build type, signed with the
+computer's own debug key:
+
+```sh
+node tools/android/build-android.mjs dev --install
+```
+
+It writes `target/android-dev/MisterDownloadManager-<version>-android-play-arm64-v8a-dev.apk`
+and, with `--install`, puts it on the phone `adb` sees (USB debugging on; `--device <serial>`
+picks one of several). Its app id ends in `.debug`, so it installs beside a release, never over
+it. `--edition full`, `--abi x86_64` (the emulator) and `--cargo-profile` change what it builds;
+`--daemon` keeps Gradle's daemon between builds (a few seconds less each time, and a Java
+process left running for hours). On the maintainer's computer: 29 minutes from nothing (two
+build jobs at idle priority), 3 minutes after a one-line change in `crates/app` (four jobs, below-normal priority).
+
 ## Making a release
 
-On the maintainer's computer, from a clean checkout of the commit to release:
+There are two ways, with the same result: GitHub's runners build it and the maintainer signs it
+(the usual way), or the maintainer's computer builds and signs it.
+
+### Built by GitHub, signed here
+
+1. Start **Actions → Android release → Run workflow** on `main` (a `v*` tag starts it too):
+   `.github/workflows/android-release.yml` builds `libmdm.so` with the release profile for each
+   edition and ABI in six parallel jobs, then the AAB and the APKs from them with
+   `build-android.mjs release --unsigned --native` (the same Gradle runs, versionCode and file
+   names as a release built here), checks them with `verify-release.mjs --unsigned`, and records
+   each file's build provenance. Its artifact `android-release-unsigned` holds the unsigned
+   release and `build-info.json` (the commit, version and profile). With no cache, a run took
+   23 minutes: the six `libmdm.so` jobs 13 to 17 minutes side by side, then 5 minutes for the
+   AAB and APKs (the maintainer's computer takes hours for the same at two build jobs). Runs on
+   `main` keep the dependencies' build in a cache per ABI, which a tag's run reads.
+
+   Then the run tries its own release on a device: the `smoke` job installs both editions'
+   x86_64 builds (the full edition's APK, and the Play edition's universal APK made from its AAB
+   by bundletool, as Play makes one) in an Android 14 emulator and runs
+   `tools/android/smoke.sh --release` with each: a fresh install's first start opening the
+   phone's own language page (never the desktop's setup window), a download from the lab server
+   finishing under its own name, and no crash. They are the release's own files, minified as
+   published, signed in that job with a throwaway key it makes (a phone installs only a signed
+   APK; the release key never comes there). Its screenshots and logs are the artifact
+   `android-release-smoke`. It adds about 3 minutes to the run (2 min 47 s in its first run,
+   after the AAB and APKs; the lab server it downloads from is built beside `libmdm.so`). A run
+   whose smoke test failed can't be signed: `sign-release.mjs` takes only a successful run.
+2. On the maintainer's computer, with the same commit checked out:
+
+   ```sh
+   MDM_ANDROID_KEYSTORE_PROPS=<the properties file> node tools/android/sign-release.mjs --run latest
+   ```
+
+   (`--run <id>` for another run of this commit; `--out <dir>`, `target/android-release` by
+   default.) It checks that the run is this repository's `android-release.yml` on `main` or a
+   tag, for the commit checked out, and each file's provenance (`gh attestation verify`); that
+   `build-info.json` names this commit and its versionCode, `SHA256SUMS.txt` matches and the
+   files are a release's; then signs the APKs with `apksigner` (v2 and v3) and the AAB with
+   `jarsigner` (SHA-256, SHA384withRSA, as the Gradle build signs it), checks that signing
+   changed no entry of any file (the AAB only gains its signature's files), and runs
+   `verify-release.mjs --expect-cert` with the certificate above. The key and its passwords
+   never leave this computer: they reach `apksigner` and `jarsigner` through their environment.
+3. Optional: a quick look at the signed files on an emulator or a phone (the Play edition as
+   below, with bundletool). The `smoke` job of step 1 is the release build's device run;
+   signing changes no entry of the files it ran (step 2 checks that), so this look is for the
+   eye, not the only time the release build starts on a device.
+
+To try a change to the workflow or the release build before it is on `main`, push the commit to
+a branch `android-release/<name>`: that runs the workflow, and `sign-release.mjs --any-branch`
+signs such a run (to test, never to publish).
+
+### Why the release keeps fat LTO
+
+`libmdm.so` for arm64-v8a (the Play edition), each built once from nothing on a GitHub runner
+(4 processors), with the release profile's `lto` and `codegen-units` changed:
+
+| lto, codegen-units | build | libmdm.so | stripped (as packed) | stripped, compressed |
+|---|---|---|---|---|
+| fat, 1 (the release) | 11 min | 177 MiB | **36.6 MiB** | **19.1 MiB** |
+| thin, 1 | 8 min | 193 MiB | 40.2 MiB | 19.2 MiB |
+| thin, 16 | 7 min | 227 MiB | 45.5 MiB | 20.9 MiB |
+| off, 1 | 11 min | 239 MiB | 41.8 MiB | 19.8 MiB |
+| off, 16 (`android-ci`) | 12 min | 274 MiB | 47.8 MiB | 21.7 MiB |
+
+Fat LTO makes the smallest library (11 MiB less installed than `android-ci`, 2.6 MiB less to
+download per ABI) for a build only a few minutes longer than thin LTO's, on the runners where
+releases are now built. What made a release take hours was building it six times over on two
+build jobs, not LTO; a test build uses `android-dev` (no LTO) anyway.
+
+### Built and signed here
+
+From a clean checkout of the commit to release:
 
 ```sh
 node tools/android/preflight.mjs --release --fix
@@ -136,7 +226,9 @@ node tools/android/verify-release.mjs <folder> --expect-cert c6e30c28ef5af75f9bd
 
 PowerShell: `$env:MDM_ANDROID_KEYSTORE_PROPS = "<the properties file>"` first. `release` takes
 `--abis` (all three by default), `--cargo-profile` (`release`: fat LTO, the smallest and
-fastest `libmdm.so`), `--unsigned` (no key: CI's) and, after `--`, more Gradle options
+fastest `libmdm.so`), `--unsigned` (no key: CI's; it adds `build-info.json`), `--native <dir>`
+(each edition's `libmdm.so` already built, as `<dir>/<edition>/<abi>/`: CI's) and, after `--`,
+more Gradle options
 (`-- --max-workers=2`). It runs Gradle twice with the same version, `bundlePlayRelease` then
 `assembleFullRelease` (AGP builds no app bundle while the APKs are split per ABI, so a run
 that builds a bundle splits nothing); each edition's Rust is built into its own folder

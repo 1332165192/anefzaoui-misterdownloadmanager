@@ -214,6 +214,7 @@ try {
   $windows = [ordered]@{
     "add-url" = "addurl"; "speed-limiter" = "speedlimit"; "scheduler" = "scheduler"
     "options-connection" = "options:connection"; "options-remote" = "options:remote"; "grabber" = "grabber"
+    "options-aria2" = "options:aria2"
     "language-picker" = "language"; "progress" = "progress"
   }
   if ($Torrent -and (Want "add-torrent")) {
@@ -234,7 +235,7 @@ try {
     try { $t = New-Window $app.Id $before } catch { Write-Warning "${name}: no window"; continue }
     # Options with a dialog over it: the dialog is the shot (the second new window).
     $also = @()
-    if ($name -eq "options-panels") {
+    if ($name -in @("options-panels", "options-aria2")) {
       for ($i = 0; $i -lt 50; $i++) {
         $new = @(Titles $app.Id | Where-Object { $before -notcontains $_ })
         if ($new.Count -ge 2) { break }
@@ -314,9 +315,10 @@ try {
       & $Exe /show $what
     }
     try { $t = New-Window $app.Id $before } catch { Write-Warning "${name}: no window"; continue }
-    # Options → Download panels opens a dialog over Options: that dialog is the shot.
+    # Options → Download panels and Remote → aria2 RPC open a dialog over Options: that dialog
+    # is the shot.
     $also = @($first)
-    if ($what -eq "options:panels") {
+    if ($what -in @("options:panels", "options:aria2")) {
       for ($i = 0; $i -lt 50; $i++) {
         $new = @(Titles $app.Id | Where-Object { $before -notcontains $_ })
         if ($new.Count -ge 2) { break }

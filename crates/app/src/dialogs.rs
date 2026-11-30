@@ -1029,6 +1029,9 @@ pub struct AddUrl {
     filled: Option<(String, String)>,
     /// The clipboard's link, read off the window's thread (#661).
     clip: crate::clipboard::Prefill,
+    /// A phone: the address box was given the keys once, as the sheet opened (the keyboard
+    /// comes up for it); a tap elsewhere afterwards keeps it down.
+    focused: bool,
 }
 
 pub struct NewUrl {
@@ -1123,11 +1126,10 @@ impl AddUrl {
             }
         }
         self.follow_site_login(site_login);
-        let at = AddUrlLayout::for_window(ctx);
         if phone {
-            // A sheet rising from the bottom, as the phone's design has Add a link.
-            crate::app::phone::sheet_rise(ctx, at.client[1]);
+            return self.phone(ctx);
         }
+        let at = AddUrlLayout::for_window();
         window(
             ctx,
             "add-url",
@@ -1238,34 +1240,7 @@ impl AddUrl {
                     true,
                 );
 
-                // A phone: Cancel and MDM's green OK, the phone's buttons.
-                let (ok, cancel) = if phone {
-                    use crate::app::phone::{Face, phone_button};
-                    // (The layout is English, as the phone's buttons take it.)
-                    let english = |r: egui::Rect| r.translate(o.to_vec2());
-                    (
-                        phone_button(
-                            ui,
-                            english(at.ok),
-                            egui::Id::unique(("add-url", "phone-ok")),
-                            crate::i18n::t("OK"),
-                            Face::Go,
-                            true,
-                            16.0,
-                        )
-                        .clicked(),
-                        phone_button(
-                            ui,
-                            english(at.cancel),
-                            egui::Id::unique(("add-url", "phone-cancel")),
-                            crate::i18n::t("Cancel"),
-                            Face::Standard,
-                            true,
-                            16.0,
-                        )
-                        .clicked(),
-                    )
-                } else {
+                let (ok, cancel) = {
                     (
                         winui::button(
                             ui,
@@ -1336,10 +1311,306 @@ impl AddUrl {
             },
         )
     }
+
+    /// The address typed or pasted, as OK hands it on: Done with it, or why not (`error`).
+    fn go_on(&mut self) -> Outcome<NewUrl> {
+        match crate::model::parse_address(&self.address) {
+            // A site this edition doesn't download from (edition.rs): why, here.
+            Ok(url) if crate::edition::refused(url.as_str()).is_some() => {
+                self.error = crate::edition::refused(url.as_str());
+            }
+            Ok(url) if mdm_engine::supported(&url) || url.scheme() == "magnet" => {
+                return Outcome::Done(NewUrl {
+                    url,
+                    login: self.typed_login(),
+                });
+            }
+            _ => self.error = Some(crate::i18n::t("Invalid address").into()),
+        }
+        Outcome::Open
+    }
+
+    /// On a phone, the in-app Add link: the phone's "Add a link" sheet rising from the bottom,
+    /// its address box with Paste first (the keys in it, so the keyboard comes up, and the
+    /// sheet over it), "Use authorization" with Login and Password under it once ticked, then
+    /// Cancel and MDM's green OK. A link pasted goes straight on, as one copied before does;
+    /// OK (or the keyboard's Go) takes a typed one on: a file's to the same sheet with its
+    /// name, size and Save to (Download File Info), a torrent's, a video page's... to theirs. A
+    /// tap above the sheet or Back cancels.
+    fn phone(&mut self, ctx: &egui::Context) -> Outcome<NewUrl> {
+        use crate::phonekit::{self as kit, Type};
+        // The screen's own width: these sheets are built from the phone's parts (not zoomed).
+        let width = ctx.content_rect().width();
+        let (pad, w) = (16.0, width - 32.0);
+        let error_h = if self.error.is_some() { 26.0 } else { 0.0 };
+        let check_y = 88.0 + error_h;
+        let row_h = (Type::BodyLarge.line() + 24.0).max(kit::dp::ROW_ONE);
+        let buttons_y = check_y + row_h + if self.auth { 140.0 } else { 8.0 };
+        let height = buttons_y + 48.0 + 12.0 + 48.0 + 16.0;
+        crate::app::phone::sheet_rise(ctx, height);
+        // Built from the phone's parts, whose text follows the font size itself.
+        crate::app::phone::sheet_native(ctx);
+        let t = kit::tones();
+        window(
+            ctx,
+            "add-url",
+            "Add a link",
+            [width, height],
+            false,
+            winui::BG(),
+            |ui, o| {
+                let at = |x: f32, y: f32, w: f32, h: f32| {
+                    egui::Rect::from_min_size(o + vec2(x, y), vec2(w, h))
+                };
+                let edited = phone_address_box(
+                    ui,
+                    at(pad, 22.0, w, 56.0),
+                    &mut self.address,
+                    "add-url",
+                    self.error.is_some(),
+                );
+                if !self.focused {
+                    edited.edit.request_focus();
+                    self.focused = true;
+                }
+                if edited.changed {
+                    self.error = None;
+                }
+                // A link pasted goes on at once, as a copied one does when the sheet opens.
+                if edited.pasted
+                    && let Ok(url) = crate::model::parse_address(&self.address)
+                    && crate::edition::refused(url.as_str()).is_none()
+                    && (mdm_engine::supported(&url) || url.scheme() == "magnet")
+                {
+                    return self.go_on();
+                }
+                if let Some(e) = &self.error {
+                    let g = kit::layout(ui, e, Type::BodySmall.font(), t.error, w - 16.0, 1);
+                    let x = kit::start_x(winui::rect(at(0.0, 0.0, width, 0.0)), pad + 16.0);
+                    kit::draw_from_start(ui, g, x, o.y + 88.0 + 2.0);
+                }
+                // Use authorization: a switch row.
+                let mut row_ui =
+                    ui.new_child(egui::UiBuilder::new().max_rect(at(0.0, check_y, width, row_h)));
+                let auth = crate::chrome::plain(crate::i18n::t("Use authorization")).0;
+                if kit::row(
+                    &mut row_ui,
+                    egui::Id::unique(("add-url", "phone-auth")),
+                    &kit::Row::new(&auth).trailing(kit::Trailing::Switch(self.auth)),
+                )
+                .clicked()
+                {
+                    self.auth = !self.auth;
+                }
+                if self.auth {
+                    let pal = crate::theme::colors();
+                    let mut y = check_y + row_h + 8.0;
+                    for (label, password) in [
+                        // i18n: noun: the user name and password section
+                        (crate::i18n::t("Login"), false),
+                        (crate::i18n::t("Password"), true),
+                    ] {
+                        crate::app::phone::lead_text(
+                            ui,
+                            o + vec2(pad, y),
+                            label,
+                            crate::app::phone::font(14.0),
+                            pal.phone_text,
+                        );
+                        let text = if password {
+                            &mut self.password
+                        } else {
+                            &mut self.login
+                        };
+                        winui::edit(ui, at(pad, y + 10.0, w, 40.0), text, true, password);
+                        y += 62.0;
+                    }
+                }
+                // OK (go on), then Cancel: full width, a thumb's reach.
+                let ok = kit::button(
+                    ui,
+                    winui::rect(at(pad, buttons_y, w, 48.0)),
+                    egui::Id::unique(("add-url", "phone-ok")),
+                    crate::i18n::t("OK"),
+                    kit::Style::Go,
+                    !self.address.trim().is_empty(),
+                    false,
+                )
+                .clicked();
+                let cancel = kit::button(
+                    ui,
+                    winui::rect(at(pad, buttons_y + 60.0, w, 48.0)),
+                    egui::Id::unique(("add-url", "phone-cancel")),
+                    crate::i18n::t("Cancel"),
+                    kit::Style::Outlined,
+                    true,
+                    false,
+                )
+                .clicked();
+                if cancel || winui::escape_pressed(ui) {
+                    return Outcome::Closed;
+                }
+                if ok || winui::enter_pressed(ui) {
+                    return self.go_on();
+                }
+                Outcome::Open
+            },
+        )
+    }
+}
+
+/// What the phone's address box ([`phone_address_box`]) gave in a pass.
+struct AddressEdit {
+    /// The text changed: typed, or put there by Paste.
+    changed: bool,
+    /// Paste put it there.
+    pasted: bool,
+    /// The text box itself (to give it the keys).
+    edit: egui::Response,
+}
+
+/// The phone's address box (Add a link, in the in-app Add link's sheet and Download File Info's):
+/// "Address" over a field at English `field` (from the page's origin) with the accent's line
+/// under it (the error's red when `bad`), the address in it, and Paste in it, which puts in the
+/// clipboard's first web, FTP or magnet address, else its whole text (Android lets an app read
+/// the clipboard only when the person asks, so it is read on the tap). `key` names its parts.
+fn phone_address_box(
+    ui: &mut Ui,
+    field: egui::Rect,
+    text: &mut String,
+    key: &str,
+    bad: bool,
+) -> AddressEdit {
+    use crate::phonekit::{self as kit, Type};
+    let t = kit::tones();
+    // Material's outlined text field: its label on its top edge, the outline in the accent
+    // (2 dp) while it has the keys, in the error colour when the address isn't one.
+    let fs = winui::rect(field);
+    let focused = ui
+        .ctx()
+        .memory(|m| m.has_focus(egui::Id::unique((format!("{key}-url"), "phone"))));
+    let outline = if bad {
+        t.error
+    } else if focused {
+        t.primary
+    } else {
+        t.outline
+    };
+    ui.painter().rect_stroke(
+        fs,
+        4.0,
+        egui::Stroke::new(if focused || bad { 2.0 } else { 1.0 }, outline),
+        egui::StrokeKind::Inside,
+    );
+    // i18n: noun: the web address (URL)
+    let label = crate::i18n::t("Address");
+    let lg = kit::label_galley(
+        ui,
+        label,
+        Type::BodySmall.font(),
+        if bad {
+            t.error
+        } else if focused {
+            t.primary_text
+        } else {
+            t.on_surface_variant
+        },
+        field.width(),
+    );
+    let lw = lg.size().x;
+    let lh = lg.size().y;
+    let lx = kit::start_x(fs, 12.0);
+    let lx = if crate::i18n::rtl() {
+        lx - lw - 4.0
+    } else {
+        lx
+    };
+    // The label cuts the outline where it sits.
+    ui.painter().rect_filled(
+        egui::Rect::from_min_size(egui::pos2(lx, fs.min.y - lh / 2.0), vec2(lw + 8.0, lh)),
+        0.0,
+        t.container,
+    );
+    ui.painter().galley(
+        egui::pos2(lx + 4.0, fs.min.y - lh / 2.0),
+        lg,
+        t.on_surface_variant,
+    );
+    // i18n: verb: a button that puts the clipboard's text in the box beside it
+    let paste_label = crate::i18n::t("Paste");
+    let paste_w = kit::button_width(ui, paste_label) - 16.0;
+    let h = field.height();
+    let paste_at = egui::Rect::from_min_size(
+        egui::pos2(field.max.x - 4.0 - paste_w, field.min.y + (h - 40.0) / 2.0),
+        vec2(paste_w, 40.0),
+    );
+    let text_at = winui::rect(egui::Rect::from_min_max(
+        egui::pos2(field.min.x + 16.0, field.min.y),
+        egui::pos2(paste_at.min.x - 4.0, field.max.y),
+    ));
+    let edit = ui.put(
+        text_at,
+        egui::TextEdit::singleline(text)
+            .font(Type::BodyLarge.font())
+            .text_color(t.on_surface)
+            .frame(egui::Frame::NONE)
+            .align(egui::Align2::LEFT_CENTER)
+            .id(egui::Id::unique((format!("{key}-url"), "phone"))),
+    );
+    if edit.has_focus() {
+        kit::want_keyboard(kit::Keyboard::Url);
+    }
+    let mut changed = edit.changed();
+    let mut pasted = false;
+    let paste_key = egui::Id::unique((format!("{key}-paste"), "ask"));
+    if kit::button(
+        ui,
+        winui::rect(paste_at),
+        egui::Id::unique((format!("{key}-paste"), "button")),
+        paste_label,
+        kit::Style::Text,
+        true,
+        false,
+    )
+    .clicked()
+    {
+        let ask = crate::clipboard::ask();
+        ui.ctx().data_mut(|d| d.insert_temp(paste_key, ask));
+    }
+    // The clipboard's answer (a frame or two later): its first link, else its text.
+    if let Some(ask) = ui
+        .ctx()
+        .data(|d| d.get_temp::<crate::clipboard::Ask>(paste_key))
+        && let Some(clip) = crate::clipboard::answer(ask)
+    {
+        ui.ctx()
+            .data_mut(|d| d.remove::<crate::clipboard::Ask>(paste_key));
+        if let Some(clip) = clip.filter(|t| !t.trim().is_empty()) {
+            // Its first web, FTP or magnet address, else the whole text.
+            let link = clip
+                .split_whitespace()
+                .find(|w| {
+                    let w = w.to_ascii_lowercase();
+                    ["http://", "https://", "ftp://", "magnet:?"]
+                        .iter()
+                        .any(|s| w.starts_with(s))
+                })
+                .unwrap_or(clip.trim())
+                .to_owned();
+            *text = link;
+            changed = true;
+            pasted = true;
+        }
+    }
+    AddressEdit {
+        changed,
+        pasted,
+        edit,
+    }
 }
 
 /// Where Add URL's parts are, from its client's top left: the desktop's window (IDM's, client
-/// 560 × 93), or on a phone one column as wide as the screen (phone.rs).
+/// 560 × 93). A phone has its own sheet ([`AddUrl::phone`]).
 struct AddUrlLayout {
     client: [f32; 2],
     /// Labels: where their text's baseline starts.
@@ -1359,10 +1630,7 @@ struct AddUrlLayout {
 }
 
 impl AddUrlLayout {
-    fn for_window(ctx: &egui::Context) -> Self {
-        if crate::app::phone::active(ctx) {
-            return Self::phone(crate::app::phone::sheet_width(ctx));
-        }
+    fn for_window() -> Self {
         let o = Pos2::ZERO;
         AddUrlLayout {
             client: [560.0, 93.0],
@@ -1377,29 +1645,6 @@ impl AddUrlLayout {
             ok: r(o, 475.0, 12.0, 79.0, 19.0),
             cancel: r(o, 475.0, 40.0, 79.0, 21.0),
             error: (140.0, 49.0, 465.0),
-        }
-    }
-
-    /// One column `width` wide: each label over its box, the boxes and buttons tall enough for
-    /// a finger, OK and Cancel at the bottom.
-    fn phone(width: f32) -> Self {
-        let o = Pos2::ZERO;
-        let (pad, w) = (16.0, width - 32.0);
-        let field = 36.0;
-        let button = (w - 12.0) / 2.0;
-        AddUrlLayout {
-            client: [width, 330.0],
-            address_label: egui::pos2(pad, 24.0),
-            address: r(o, pad, 32.0, w, field),
-            group: None,
-            check: vec2(pad, 112.0),
-            login_label: egui::pos2(pad, 150.0),
-            login: r(o, pad, 158.0, w, field),
-            password_label: egui::pos2(pad, 214.0),
-            password: r(o, pad, 222.0, w, field),
-            ok: r(o, pad + button + 12.0, 274.0, button, 50.0),
-            cancel: r(o, pad, 274.0, button, 50.0),
-            error: (pad, 92.0, pad + w),
         }
     }
 }
@@ -2770,15 +3015,19 @@ impl FileInfo {
         nth: Nth,
         open_zip: &mut bool,
     ) -> Outcome<Start> {
-        use crate::app::phone::{Face, Ico, phone_button};
-        let width = crate::app::phone::sheet_width(ctx);
+        use crate::app::phone::Ico;
+        let width = ctx.content_rect().width();
         let zip_state = self.zip_preview_state();
         let zip = matches!(zip_state, Some(Ok(())));
-        let height = 318.0 + if zip { 58.0 } else { 0.0 };
+        // As tall as its contents were last frame (they grow with the font size).
+        let height: f32 = ctx
+            .data(|d| d.get_temp(egui::Id::unique((nth.id("file-info-phone-h"), "h"))))
+            .unwrap_or(360.0 + if zip { 56.0 } else { 0.0 });
         crate::app::phone::sheet_rise(ctx, height);
+        // Built from the phone's parts, whose text follows the font size itself.
+        crate::app::phone::sheet_native(ctx);
         let own = |base: &str| nth.id(base);
         let blocked = self.start_blocked(ctx);
-        let pal = crate::theme::colors();
         window_nth(
             ctx,
             FILE_INFO,
@@ -2795,107 +3044,21 @@ impl FileInfo {
                     egui::Rect::from_min_size(o + vec2(x, y), vec2(w, h))
                 };
                 // The address, with Paste in its box.
-                // i18n: noun: the web address (URL)
-                crate::app::phone::lead_text(
+                let edited = phone_address_box(
                     ui,
-                    o + vec2(pad, 10.0),
-                    crate::i18n::t("Address"),
-                    crate::app::phone::font(14.0),
-                    pal.phone_text,
+                    at(pad, 22.0, w, 56.0),
+                    &mut self.url_text,
+                    &own("file-info"),
+                    self.url_bad,
                 );
-                let field = at(pad, 22.0, w, 52.0);
-                let fs = winui::rect(field);
-                {
-                    let p = ui.painter();
-                    p.rect_filled(fs, 5.0, pal.phone_field);
-                    p.rect_stroke(
-                        fs,
-                        5.0,
-                        egui::Stroke::new(1.0, pal.phone_field_border),
-                        egui::StrokeKind::Inside,
-                    );
-                    p.hline(
-                        fs.x_range().shrink(2.0),
-                        fs.max.y - 1.0,
-                        egui::Stroke::new(
-                            2.0,
-                            if self.url_bad {
-                                pal.error
-                            } else {
-                                pal.phone_accent
-                            },
-                        ),
-                    );
-                }
-                // i18n: verb: a button that puts the clipboard's text in the box beside it
-                let paste_label = crate::i18n::t("Paste");
-                let paste_w = ui
-                    .painter()
-                    .layout_no_wrap(
-                        paste_label.to_owned(),
-                        crate::app::phone::font(14.0),
-                        pal.phone_text,
-                    )
-                    .size()
-                    .x
-                    + 24.0;
-                let paste_at = at(pad + w - 6.0 - paste_w, 22.0 + 7.0, paste_w, 38.0);
-                let text_at = winui::rect(at(pad + 12.0, 22.0, w - 12.0 - 12.0 - paste_w, 52.0));
-                let url_box = ui.put(
-                    text_at,
-                    egui::TextEdit::singleline(&mut self.url_text)
-                        .font(crate::app::phone::font(16.0))
-                        .text_color(pal.phone_text)
-                        .frame(egui::Frame::NONE)
-                        .align(egui::Align2::LEFT_CENTER)
-                        .id(egui::Id::unique((own("file-info-url"), "phone"))),
-                );
-                if url_box.changed() {
+                if edited.changed {
                     self.url_edited(ui.ctx());
                 }
-                let paste_key = egui::Id::unique((own("file-info-paste"), "ask"));
-                if phone_button(
-                    ui,
-                    paste_at,
-                    egui::Id::unique((own("file-info-paste"), "button")),
-                    paste_label,
-                    Face::Standard,
-                    true,
-                    14.0,
-                )
-                .clicked()
-                {
-                    let ask = crate::clipboard::ask();
-                    ui.ctx().data_mut(|d| d.insert_temp(paste_key, ask));
-                }
-                // The clipboard's answer (a frame or two later): its first link, else its text.
-                if let Some(ask) = ui
-                    .ctx()
-                    .data(|d| d.get_temp::<crate::clipboard::Ask>(paste_key))
-                    && let Some(text) = crate::clipboard::answer(ask)
-                {
-                    ui.ctx()
-                        .data_mut(|d| d.remove::<crate::clipboard::Ask>(paste_key));
-                    if let Some(text) = text.filter(|t| !t.trim().is_empty()) {
-                        // Its first web, FTP or magnet address, else the whole text.
-                        let link = text
-                            .split_whitespace()
-                            .find(|w| {
-                                let w = w.to_ascii_lowercase();
-                                ["http://", "https://", "ftp://", "magnet:?"]
-                                    .iter()
-                                    .any(|s| w.starts_with(s))
-                            })
-                            .unwrap_or(text.trim())
-                            .to_owned();
-                        self.url_text = link;
-                        self.url_edited(ui.ctx());
-                    }
-                }
 
-                // The file's card: its type's tile, its name and size, the pencil.
-                let card_at = at(pad, 88.0, w, 66.0);
-                crate::app::phone::card(ui.painter(), winui::rect(card_at));
+                // The file: its type's tile, its name (two lines at most) and its size; a
+                // skeleton of that row while the address is being looked at (nothing made up).
+                use crate::phonekit::{self as kit, Type};
+                let t = kit::tones();
                 let name = Path::new(&self.save_as)
                     .file_name()
                     .map(|n| n.to_string_lossy().into_owned())
@@ -2905,29 +3068,21 @@ impl FileInfo {
                     .map(|e| e.to_string_lossy().to_uppercase())
                     .filter(|e| e.chars().count() <= 4)
                     .unwrap_or_default();
-                crate::app::phone::tile(
-                    ui,
-                    winui::rect(at(pad + 12.0, 88.0 + 11.0, 44.0, 44.0)),
-                    &ext,
-                    crate::app::phone::kind_ink(&name),
-                );
-                let tx = pad + 12.0 + 44.0 + 12.0;
-                let text_w = w - (tx - pad) - 52.0;
-                let shown = crate::app::phone::elide(
+                let full = winui::rect(at(0.0, 0.0, width, 0.0));
+                let mut y = 22.0 + 56.0 + 16.0;
+                let text_x = pad + 40.0 + 16.0;
+                let text_w = width - text_x - 4.0 - 48.0 - 4.0;
+                let probing = self.info.is_none();
+                let name_g = kit::layout(
                     ui,
                     &crate::i18n::isolate(&name),
-                    crate::app::phone::font_bold(16.0),
+                    Type::BodyLarge.font(),
+                    t.on_surface,
                     text_w,
-                );
-                crate::app::phone::lead_text(
-                    ui,
-                    o + vec2(tx, 88.0 + 22.0),
-                    &shown,
-                    crate::app::phone::font_bold(16.0),
-                    pal.phone_text,
+                    2,
                 );
                 let (size, failed) = match &self.info {
-                    None => ("...".to_owned(), None),
+                    None => (String::new(), None),
                     Some(Ok(pi)) => (
                         // i18n: a download's size is not known (the server didn't say)
                         pi.size
@@ -2944,47 +3099,81 @@ impl FileInfo {
                     Some(why) => format!("{size} · {why}"),
                     None => format!("{} · {}", size, self.category.shown()),
                 };
-                let line =
-                    crate::app::phone::elide(ui, &line, crate::app::phone::font(13.0), text_w);
-                crate::app::phone::lead_text(
+                let line_g = kit::layout(
                     ui,
-                    o + vec2(tx, 88.0 + 45.0),
                     &line,
-                    crate::app::phone::font(13.0),
+                    Type::BodyMedium.font(),
                     if failed.is_some() {
-                        pal.error
+                        t.error
                     } else {
-                        pal.phone_muted
+                        t.on_surface_variant
                     },
+                    text_w,
+                    2,
                 );
-                // The pencil: the system's Save dialog, its folder and file name (#1088).
-                let pencil = winui::rect(at(pad + w - 4.0 - 44.0, 88.0 + 11.0, 44.0, 44.0));
-                let pr = ui.interact(
-                    pencil,
-                    egui::Id::unique((own("file-info-rename"), "phone")),
-                    egui::Sense::click(),
-                );
-                if pr.is_pointer_button_down_on() {
-                    ui.painter()
-                        .rect_filled(pencil.shrink(2.0), 6.0, pal.phone_grid);
+                let row_h = (name_g.size().y + line_g.size().y + 24.0).max(kit::dp::ROW_TWO);
+                let file_r = winui::rect(at(0.0, y, width, row_h));
+                let tile_c = egui::pos2(kit::start_x(file_r, pad + 20.0), file_r.center().y);
+                if probing {
+                    kit::skeleton(
+                        ui,
+                        egui::Rect::from_center_size(tile_c, vec2(40.0, 40.0)),
+                        10.0,
+                    );
+                    let l1 = Type::BodyLarge.line();
+                    let x = kit::start_x(file_r, text_x);
+                    kit::skeleton(
+                        ui,
+                        kit::from_start(x, file_r.center().y - l1 * 0.8, text_w * 0.75, l1 * 0.6),
+                        4.0,
+                    );
+                    kit::skeleton(
+                        ui,
+                        kit::from_start(x, file_r.center().y + l1 * 0.2, text_w * 0.4, l1 * 0.5),
+                        4.0,
+                    );
+                } else {
+                    let tr = egui::Rect::from_center_size(tile_c, vec2(40.0, 40.0));
+                    ui.painter().rect_filled(tr, 10.0, t.container_high);
+                    let ink = crate::app::phone::kind_ink(&name);
+                    if ext.is_empty() {
+                        crate::app::phone::icon(
+                            ui.painter(),
+                            tr.center(),
+                            22.0,
+                            Ico::File,
+                            ink,
+                            1.8,
+                        );
+                    } else {
+                        let g = kit::label_galley(
+                            ui,
+                            &ext,
+                            Type::LabelSmall.font_capped(1.3),
+                            ink,
+                            38.0,
+                        );
+                        let gs = g.size();
+                        ui.painter().galley(tr.center() - gs / 2.0, g, ink);
+                    }
+                    let nh = name_g.size().y;
+                    let top = file_r.center().y - (nh + line_g.size().y) / 2.0;
+                    kit::draw_from_start(ui, name_g, kit::start_x(file_r, text_x), top);
+                    kit::draw_from_start(ui, line_g, kit::start_x(file_r, text_x), top + nh);
                 }
-                crate::app::phone::icon(
-                    ui.painter(),
-                    pencil.center(),
-                    20.0,
-                    Ico::Pencil,
-                    pal.phone_muted,
-                    1.8,
-                );
+                // Rename: Android's Save dialog, its folder and file name (#1088).
+                let pencil_c = egui::pos2(kit::end_x(file_r, 4.0 + 24.0), file_r.center().y);
                 // i18n: a button on the phone's Add a link sheet: renames the file to download
-                winui::expose(
-                    &pr,
-                    egui::Role::Button,
-                    crate::i18n::t("Rename the file"),
-                    true,
-                    None,
+                let rename_label = crate::i18n::t("Rename the file");
+                let pr = kit::icon_button(
+                    ui,
+                    pencil_c,
+                    egui::Id::unique((own("file-info-rename"), "phone")),
+                    Ico::Pencil,
+                    rename_label,
+                    t.on_surface_variant,
                 );
-                if pr.clicked() {
+                if pr.clicked() && !probing {
                     let dest = self.dest();
                     let dir = dest.parent().map(Path::to_path_buf).unwrap_or_default();
                     let title = crate::i18n::t("Save As").to_owned();
@@ -3006,140 +3195,122 @@ impl FileInfo {
                         .load(std::sync::atomic::Ordering::Relaxed);
                     self.set_saved(&path, replace);
                 }
+                y += row_h;
 
-                // Save to: the folder (its category's), a tap picks another category.
-                let row_at = at(pad, 166.0, w, 60.0);
-                let rs = winui::rect(row_at);
-                crate::app::phone::card(ui.painter(), rs);
-                let row = ui.interact(
-                    rs,
-                    egui::Id::unique((own("file-info-save-to"), "phone")),
-                    egui::Sense::click(),
-                );
-                if row.is_pointer_button_down_on() {
-                    ui.painter()
-                        .rect_filled(rs.shrink(1.0), 7.0, pal.phone_grid);
-                }
-                let folder_c = winui::rect(at(pad + 12.0, 166.0 + 19.0, 22.0, 22.0)).center();
-                crate::app::phone::folder_icon(ui.painter(), folder_c, 22.0);
+                // Save to: a row; a tap opens the categories as a dialog of radio rows.
+                let folder = self.dest().parent().map(display_path).unwrap_or_default();
+                let folder = crate::i18n::ltr(&folder);
                 // i18n: the phone's Add a link sheet: where the file is saved
                 let save_to = crate::i18n::t("Save to");
-                crate::app::phone::lead_text(
-                    ui,
-                    o + vec2(pad + 46.0, 166.0 + 21.0),
-                    save_to,
-                    crate::app::phone::font(16.0),
-                    pal.phone_text,
+                let summary = format!("{} · {}", self.category.shown(), folder);
+                let mut save_ui =
+                    ui.new_child(egui::UiBuilder::new().max_rect(at(0.0, y, width, 400.0)));
+                let row = kit::row(
+                    &mut save_ui,
+                    egui::Id::unique((own("file-info-save-to"), "phone")),
+                    &kit::Row::new(save_to)
+                        .summary(&summary)
+                        .icon(Ico::Folder)
+                        .trailing(kit::Trailing::Chevron),
                 );
-                let folder = self.dest().parent().map(display_path).unwrap_or_default();
-                let where_to = crate::app::phone::elide(
-                    ui,
-                    &crate::i18n::ltr(&folder),
-                    crate::app::phone::font(13.0),
-                    w - 46.0 - 40.0,
-                );
-                crate::app::phone::lead_text(
-                    ui,
-                    o + vec2(pad + 46.0, 166.0 + 41.0),
-                    &where_to,
-                    crate::app::phone::font(13.0),
-                    pal.phone_muted,
-                );
-                crate::app::phone::icon(
-                    ui.painter(),
-                    winui::rect(at(pad + w - 22.0 - 9.0, 166.0 + 21.0, 18.0, 18.0)).center(),
-                    18.0,
-                    Ico::Chevron,
-                    pal.phone_muted,
-                    1.8,
-                );
-                winui::expose(
-                    &row,
-                    egui::Role::Button,
-                    &format!("{save_to}: {folder}"),
-                    true,
-                    None,
-                );
+                y += row.rect.height();
                 if row.clicked() {
-                    self.category_open = !self.category_open;
+                    self.category_open = true;
                 }
                 if self.category_open {
                     let all = Category::all();
                     let labels: Vec<String> = all.iter().map(|c| c.shown()).collect();
-                    let icons: Vec<winui::ItemIcon> = all
-                        .iter()
-                        .map(|c| winui::ItemIcon::Shell(c.icon()))
-                        .collect();
-                    if let Some(i) = winui::drop_list_icons(
-                        ui,
-                        &own("file-info-category"),
-                        rs,
-                        &labels,
-                        &icons,
-                        "",
-                        &mut self.category_open,
-                    ) && let Some(c) = all.get(i)
-                    {
-                        self.set_category(*c);
+                    let chosen = all.iter().position(|c| *c == self.category);
+                    let mut d = kit::Dialog::choice(save_to, labels, chosen);
+                    match kit::dialog(
+                        ui.ctx(),
+                        egui::Id::unique((own("file-info-category"), "phone")),
+                        &mut d,
+                    ) {
+                        kit::DialogOut::Open => {}
+                        kit::DialogOut::Chose(i) => {
+                            self.category_open = false;
+                            if let Some(c) = all.get(i) {
+                                self.set_category(*c);
+                            }
+                        }
+                        _ => self.category_open = false,
                     }
                 }
+                let _ = full;
 
                 // A ZIP on a server that sends parts: its files to pick (#1775, Zip preview).
-                let mut y = 240.0;
+                y += 8.0;
                 if zip {
-                    let preview = phone_button(
+                    let b = winui::rect(at(pad, y, w, 40.0));
+                    // i18n: verb: Download File Info's button; for a ZIP, it lists the files inside it to pick those to download (#1775)
+                    if kit::button(
                         ui,
-                        at(pad, y, w, 46.0),
+                        b,
                         egui::Id::unique((own("file-info-preview"), "phone")),
-                        // i18n: verb: Download File Info's button; for a ZIP, it lists the files inside it to pick those to download (#1775)
                         crate::i18n::t("Preview"),
-                        Face::Standard,
+                        kit::Style::Outlined,
                         true,
-                        16.0,
-                    );
-                    if preview.clicked() {
+                        false,
+                    )
+                    .clicked()
+                    {
                         *open_zip = true;
                     }
-                    y += 58.0;
+                    y += 56.0;
                 }
 
                 // Why Start is held back, over the buttons.
                 if let Some(why) = blocked {
-                    let why = crate::app::phone::elide(
+                    let g = kit::layout(
                         ui,
                         crate::i18n::t(why),
-                        crate::app::phone::font(13.0),
+                        Type::BodyMedium.font(),
+                        t.error,
                         w,
+                        2,
                     );
-                    crate::app::phone::lead_text(
+                    let gh = g.size().y;
+                    kit::draw_from_start(
                         ui,
-                        o + vec2(pad, y - 4.0),
-                        &why,
-                        crate::app::phone::font(13.0),
-                        pal.error,
+                        g,
+                        kit::start_x(winui::rect(at(0.0, y, width, 0.0)), pad),
+                        o.y + y,
                     );
+                    y += gh + 8.0;
                 }
-                let half = (w - 10.0) / 2.0;
-                let later = phone_button(
+                // Start download, then Download later: full width, a thumb's reach.
+                let start_r = winui::rect(at(pad, y, w, 48.0));
+                let start = kit::button(
                     ui,
-                    at(pad, y + 8.0, half, 50.0),
-                    egui::Id::unique((own("file-info-later"), "phone")),
-                    // i18n: the phone's Add a link sheet: adds the download to the main queue without starting it
-                    crate::i18n::t("Download later"),
-                    Face::Standard,
-                    blocked.is_none(),
-                    16.0,
-                );
-                let start = phone_button(
-                    ui,
-                    at(pad + half + 10.0, y + 8.0, half, 50.0),
+                    start_r,
                     egui::Id::unique((own("file-info-start"), "phone")),
                     // i18n: the phone's Add a link sheet: its go button
                     crate::i18n::t("Start download"),
-                    Face::Go,
+                    kit::Style::Go,
                     blocked.is_none(),
-                    16.0,
+                    false,
                 );
+                let later_r = winui::rect(at(pad, y + 48.0 + 12.0, w, 48.0));
+                let later = kit::button(
+                    ui,
+                    later_r,
+                    egui::Id::unique((own("file-info-later"), "phone")),
+                    // i18n: the phone's Add a link sheet: adds the download to the main queue without starting it
+                    crate::i18n::t("Download later"),
+                    kit::Style::Outlined,
+                    blocked.is_none(),
+                    false,
+                );
+                if start.clicked() {
+                    kit::haptic();
+                }
+                ui.ctx().data_mut(|d| {
+                    d.insert_temp(
+                        egui::Id::unique((own("file-info-phone-h"), "h")),
+                        y + 48.0 + 12.0 + 48.0 + 16.0,
+                    )
+                });
                 let _ = v;
                 let category_was_open = self.category_open;
                 if !category_was_open && winui::escape_pressed(ui) {
@@ -6091,6 +6262,9 @@ impl CreateFolder {
 
     /// `Done` once the folder exists (created on Yes); `Closed` on No, Escape or the close box.
     pub fn show(&mut self, ctx: &egui::Context) -> Outcome<()> {
+        if crate::app::phone::active(ctx) {
+            return self.phone(ctx);
+        }
         let folder = self.folder.display().to_string();
         question_nth(
             ctx,
@@ -6147,35 +6321,116 @@ impl CreateFolder {
                     None,
                 )
                 .clicked();
-                // Made beside the window (#743): a drive slow to answer doesn't hold it.
-                let made = self.making.as_ref().and_then(|m| m.answer(&self.folder));
-                if made.is_some() {
-                    self.making = None;
+                self.answer(ui, yes || winui::enter_pressed(ui), no)
+            },
+        )
+    }
+
+    /// Yes (`yes`) makes the folder beside the window (#743: a drive slow to answer doesn't
+    /// hold it); `Done` once it is made, its error shown if it can't be; `Closed` on No (`no`)
+    /// or Escape.
+    fn answer(&mut self, ui: &Ui, yes: bool, no: bool) -> Outcome<()> {
+        let made = self.making.as_ref().and_then(|m| m.answer(&self.folder));
+        if made.is_some() {
+            self.making = None;
+        }
+        if let Some(Err(e)) = &made {
+            self.error = Some(crate::i18n::fmt(
+                crate::i18n::t("The folder could not be created: {error}"),
+                &[("error", e)],
+            ));
+        }
+        if no || winui::escape_pressed(ui) {
+            Outcome::Closed
+        } else if made == Some(Ok(())) {
+            Outcome::Done(())
+        } else {
+            if yes && self.making.is_none() {
+                let making = crate::launch::Asked::default();
+                let _ = making.get(
+                    &self.folder,
+                    std::time::Duration::MAX,
+                    std::time::Duration::ZERO,
+                    Some(ui.ctx()),
+                    |f| std::fs::create_dir_all(f).map_err(|e| e.to_string()),
+                );
+                self.making = Some(making);
+            }
+            Outcome::Open
+        }
+    }
+
+    /// The question on a phone: a sheet rising from the bottom, as the phone's Add a link, its
+    /// lines wrapped to the screen's width (the folder's path whole), No and MDM's green Yes
+    /// across it, a finger's size. A tap above it, or Back, is No.
+    fn phone(&mut self, ctx: &egui::Context) -> Outcome<()> {
+        use crate::app::phone::{Face, phone_button};
+        const LINE: f32 = 20.0;
+        let width = crate::app::phone::sheet_width(ctx);
+        let (pad, right) = (16.0, width - 16.0);
+        let folder = crate::i18n::ltr(&self.folder.display().to_string());
+        // The lines the texts took at this width in the last pass, for the sheet's height.
+        let lines_key = egui::Id::unique(("create-folder-phone-lines", self.nth.0));
+        let lines = ctx.data(|d| d.get_temp::<usize>(lines_key)).unwrap_or(4);
+        let height = 16.0 + lines as f32 * LINE + 16.0 + 50.0 + 16.0;
+        crate::app::phone::sheet_rise(ctx, height);
+        let pal = crate::theme::colors();
+        question_nth(
+            ctx,
+            "create-folder",
+            "Create folder",
+            [width, height],
+            false,
+            winui::BG(),
+            self.nth,
+            |ui, o| {
+                let p = ui.painter().clone();
+                let wrap = |text: &str, line: usize, color: egui::Color32| {
+                    let baseline = o.y + 16.0 + 15.0 + line as f32 * LINE;
+                    winui::paragraph(&p, o.x + pad, baseline, text, color, o.x + right, LINE)
+                };
+                let mut n = wrap(
+                    crate::i18n::t("This folder does not exist:"),
+                    0,
+                    pal.phone_text,
+                );
+                n += wrap(&folder, n, pal.phone_muted);
+                n += wrap(
+                    crate::i18n::t("Do you want to create it?"),
+                    n,
+                    pal.phone_text,
+                );
+                if let Some(e) = &self.error {
+                    n += wrap(e, n, pal.error);
                 }
-                if let Some(Err(e)) = &made {
-                    self.error = Some(crate::i18n::fmt(
-                        crate::i18n::t("The folder could not be created: {error}"),
-                        &[("error", e)],
-                    ));
+                if n != lines {
+                    ui.ctx().data_mut(|d| d.insert_temp(lines_key, n));
+                    ui.ctx().request_repaint();
                 }
-                if no || winui::escape_pressed(ui) {
-                    Outcome::Closed
-                } else if made == Some(Ok(())) {
-                    Outcome::Done(())
-                } else {
-                    if (yes || winui::enter_pressed(ui)) && self.making.is_none() {
-                        let making = crate::launch::Asked::default();
-                        let _ = making.get(
-                            &self.folder,
-                            std::time::Duration::MAX,
-                            std::time::Duration::ZERO,
-                            Some(ui.ctx()),
-                            |f| std::fs::create_dir_all(f).map_err(|e| e.to_string()),
-                        );
-                        self.making = Some(making);
-                    }
-                    Outcome::Open
-                }
+                let top = 16.0 + n as f32 * LINE + 16.0;
+                let half = (right - pad - 10.0) / 2.0;
+                let at = |x: f32| egui::Rect::from_min_size(o + vec2(x, top), vec2(half, 50.0));
+                let no = phone_button(
+                    ui,
+                    at(pad),
+                    egui::Id::unique(("create-folder-phone-no", self.nth.0)),
+                    crate::i18n::t("No"),
+                    Face::Standard,
+                    true,
+                    16.0,
+                )
+                .clicked();
+                let yes = phone_button(
+                    ui,
+                    at(pad + half + 10.0),
+                    egui::Id::unique(("create-folder-phone-yes", self.nth.0)),
+                    crate::i18n::t("Yes"),
+                    Face::Go,
+                    self.making.is_none(),
+                    16.0,
+                )
+                .clicked();
+                self.answer(ui, yes || winui::enter_pressed(ui), no)
             },
         )
     }
@@ -6319,7 +6574,15 @@ pub struct Gate<T, A, Q> {
 }
 
 /// [`ensure_folder`]'s: whether the folder is there; Create folder.
-pub type FolderGate<T> = Gate<T, bool, CreateFolder>;
+pub type FolderGate<T> = Gate<T, FolderLook, CreateFolder>;
+
+/// What [`ensure_folder`] found of a folder: whether it is there (or was made without asking),
+/// and why it couldn't be made when that was tried.
+#[derive(Clone, Debug, PartialEq)]
+pub struct FolderLook {
+    there: bool,
+    error: Option<String>,
+}
 
 /// [`ensure_files_free`]'s: the torrent's files found there; Existing files.
 pub type FilesGate<T> = Gate<T, Vec<PathBuf>, ExistingFiles>;
@@ -6479,16 +6742,79 @@ fn ensure_folder_with<T>(
         ctx,
         out,
         folder,
-        || move |f: &PathBuf| f.as_os_str().is_empty() || is_dir(f.as_path()),
-        |there| {
-            (!there).then(|| CreateFolder {
+        || {
+            move |f: &PathBuf| {
+                if f.as_os_str().is_empty() || is_dir(f.as_path()) {
+                    return FolderLook {
+                        there: true,
+                        error: None,
+                    };
+                }
+                match made_without_asking(f) {
+                    Some(Ok(())) => FolderLook {
+                        there: true,
+                        error: None,
+                    },
+                    Some(Err(e)) => FolderLook {
+                        there: false,
+                        error: Some(e),
+                    },
+                    None => FolderLook {
+                        there: false,
+                        error: None,
+                    },
+                }
+            }
+        },
+        |look| {
+            (!look.there).then(|| CreateFolder {
                 nth,
+                // Making it was tried: the question says why it failed from the start.
+                error: look.error.map(|e| {
+                    crate::i18n::fmt(
+                        crate::i18n::t("The folder could not be created: {error}"),
+                        &[("error", &e)],
+                    )
+                }),
                 ..CreateFolder::new(folder.to_owned())
             })
         },
         CreateFolder::show,
     )
     .map(|(v, _)| v)
+}
+
+/// A missing download folder made at once, without the Create folder question, when it is MDM's
+/// own: on Android, a folder in MDM's own `Download/MisterDownloadManager` (its category folders,
+/// made the first time one is used). Any other (a path typed in the desktop's layout on a tablet,
+/// a picked folder gone since) is asked about. None: not tried; Some(Err): tried, and why it
+/// failed (the question shows it).
+fn made_without_asking(folder: &Path) -> Option<Result<(), String>> {
+    if !mdm_own_folder(folder) {
+        return None;
+    }
+    Some(match std::fs::create_dir_all(folder) {
+        Ok(()) => {
+            tracing::info!("made the download folder {}", folder.display());
+            Ok(())
+        }
+        Err(e) => {
+            tracing::warn!("the download folder {} not made: {e}", folder.display());
+            Err(e.to_string())
+        }
+    })
+}
+
+/// Whether `folder` is MDM's own download folder or one in it (Android's).
+#[cfg(target_os = "android")]
+fn mdm_own_folder(folder: &Path) -> bool {
+    crate::android::downloads_dir().is_some_and(|own| folder.starts_with(own))
+}
+
+/// The desktop's: every missing folder is asked about.
+#[cfg(not(target_os = "android"))]
+fn mdm_own_folder(_: &Path) -> bool {
+    false
 }
 
 /// [`ensure_replace_asked`]'s: whether a file is at the typed name; the duplicate question,

@@ -246,6 +246,28 @@ object Notices {
         PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
     )
 
+    /**
+     * The running downloads' notifications and the ongoing one taken away: as the app's process
+     * ends, and at a start for those an ended process left (they are ongoing: on Android 13 and
+     * older they can't be swiped away, and a new process knows nothing of them). The completed
+     * downloads' notifications stay.
+     */
+    @Synchronized
+    fun clearRunning(context: Context) {
+        val manager = context.getSystemService(NotificationManager::class.java) ?: return
+        manager.cancel(Transfers.ONGOING_ID)
+        try {
+            for (n in manager.activeNotifications) {
+                if (n.id >= BASE && (n.notification.flags and Notification.FLAG_ONGOING_EVENT) != 0) {
+                    manager.cancel(n.id)
+                }
+            }
+        } catch (e: Exception) {
+            Log.w("mdm", "the downloads' notifications", e)
+        }
+        shown.clear()
+    }
+
     @Synchronized
     fun update(context: Context, json: String) {
         val words = JSONObject(json)

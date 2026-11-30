@@ -1231,13 +1231,19 @@ enum Popup {
     Node(Option<View>),
     /// The phone layout's "more" button: the commands its bars don't show (phone.rs).
     PhoneMore,
-    /// The phone's Settings page, Look: the themes (phone.rs).
-    PhoneLook,
 }
 
 // The main window in a phone's layout (Android).
 #[path = "phone.rs"]
 pub(crate) mod phone;
+#[path = "phonesettings.rs"]
+pub(crate) mod phonesettings;
+#[path = "phonetorrent.rs"]
+pub(crate) mod phonetorrent;
+
+// The aria2 RPC's questions (#2171), answered from the list.
+#[path = "aria2.rs"]
+pub(crate) mod aria2;
 
 /// Hidden to the tray, the window's memory is given back 2 s after it hid (its last frames done),
 /// again 2 minutes after it hid (the clock's ticks page some back in, about 5 MB in the first
@@ -1537,6 +1543,9 @@ pub struct App {
     drops: crate::droptarget::Drops,
     /// The queue selection panel after Download Later / a batch: the downloads waiting for it.
     queue_pick: Option<(Vec<u64>, dialogs::QueuePick)>,
+    /// Downloads that started behind Download File Info and were sent to Download later: they
+    /// stop once the queue selection panel picks a queue, and run on if it is cancelled (#2203).
+    queue_pick_stops: Vec<u64>,
     /// Link grabber (#37): links from the browser, Tasks → Import, drops and pastes, in
     /// packages to tick before adding.
     grabber: Option<crate::grabber::Grabber>,
@@ -1590,6 +1599,10 @@ pub struct App {
     /// Add torrent closed this frame: the next waiting one opens after a frame without it.
     torrent_closed: bool,
     torrent_settings: Option<crate::torrentdlg::TorrentSettings>,
+    /// The phone's page stack over its tabs (phone.rs), the top one last.
+    phone_pages: Vec<phone::PhonePage>,
+    /// The phone's snackbar (Pause all's, with Undo), while it shows.
+    phone_snack: Option<crate::phonekit::Snack>,
     /// Right-click → Torrent → Add trackers… (#39).
     add_trackers: Option<crate::torrentdlg::AddTrackers>,
     torrent_files: Option<crate::torrentfiles::TorrentFiles>,
@@ -1635,6 +1648,10 @@ pub struct App {
     pub remote: Option<mdm_remote::Remote>,
     /// Torrents a paired device sent, their files being looked up (`remote::poll_torrents`).
     pub remote_torrents: Vec<crate::remote::Lookup>,
+    /// The aria2-compatible RPC server (#2171): aria2's programs hand downloads to MDM.
+    pub aria2_server: Option<mdm_aria2::Server>,
+    /// What MDM keeps for them besides the list (aria2.rs).
+    aria2: aria2::Rpc,
     /// Send to device (#2141): the sends going on; the downloads handed over as files once they
     /// finish here (download, the paired MDM's id); what to say about those that ended.
     send_jobs: Vec<mdm_remote::Job>,
@@ -2199,6 +2216,11 @@ fn sort_key(it: &Item, col: usize, queued: bool, asc: bool) -> (f64, String) {
     }
 }
 
+/// Whether "Start downloading immediately while displaying Download File Info" can start a
+/// download behind the dialog: not on Android (#2202), where nothing downloads before Start
+/// download, and Options shows the setting off and greyed.
+pub(crate) const EARLY_START: bool = !cfg!(target_os = "android");
+
 impl App {
     /// For a run without a window (#157): downloads go to `downloads` when given (a server's
     /// share), and nothing waits for an answer from someone at the computer.
@@ -2227,6 +2249,8 @@ impl App {
     fn quit(&mut self, ctx: &egui::Context) {
         tracing::info!("quitting");
         self.exiting = true;
+        #[cfg(target_os = "android")]
+        crate::android::quit_asked();
         ctx.send_viewport_cmd(egui::ViewportCommand::Close);
     }
 
@@ -2299,8 +2323,11 @@ impl App {
         crate::extension::repair_at_start();
         // The categories, for code that only has a `Category` (the list's own below too).
         settings.publish_categories();
-        // The remote control (#141): off unless Options → Remote turned it on.
-        let remote = crate::remote::start(&rt, sink, &settings);
+        // The remote control (#141): off unless Options → Remote turned it on. It sets a test
+        // copy to listen on 127.0.0.1 only, before the aria2 RPC listens.
+        let remote = crate::remote::start(&rt, sink.clone(), &settings);
+        // The aria2 RPC (#2171): off unless Options → Remote → aria2 RPC... turned it on.
+        let aria2_server = aria2::start(&rt, sink, &settings);
         // Started with the session where a window can't be hidden (Wayland, #226): minimized.
         if start == crate::Start::Minimized {
             tracing::info!("started with the session: minimized (a window can't be hidden here)");
@@ -2330,6 +2357,8 @@ impl App {
         // Moves MDM's end cut short (#1739): settled by their files, beside the window.
         app.settle_moves();
         app.remote = remote;
+        app.aria2_server = Some(aria2_server);
+        app.aria2_apply();
         // Click'n'Load (#37): off unless Options → Archives and Link grabber turned it on.
         if let Err(why) = app.cnl.listen(app.settings.cnl_on) {
             // i18n: title of the notice when Click'n'Load couldn't start
@@ -2506,6 +2535,7 @@ impl App {
             state_reads: Default::default(),
             video_places: crate::videoplace::VideoPlaces::new(std::sync::Arc::new(video_place)),
             queue_pick: None,
+            queue_pick_stops: Vec::new(),
             drop_target: None,
             tray_panel: None,
             tray_panel_closed: None,
@@ -2522,6 +2552,8 @@ impl App {
             torrent_waiting: Default::default(),
             torrent_closed: false,
             torrent_settings: None,
+            phone_pages: Vec::new(),
+            phone_snack: None,
             add_trackers: None,
             torrent_files: None,
             rss: Default::default(),
@@ -2544,6 +2576,8 @@ impl App {
             torrent_host,
             remote: None,
             remote_torrents: Vec::new(),
+            aria2_server: None,
+            aria2: Default::default(),
             send_jobs: Vec::new(),
             send_after: Vec::new(),
             send_notes: Vec::new(),
@@ -3107,6 +3141,11 @@ impl App {
     /// Options → Downloads → "Start downloading immediately while displaying Download File    /// Info": once the address answered (name and size known) and its folder exists, the
     /// download starts behind the dialog; the dialog's answer then keeps, moves or drops it.
     fn start_early(&mut self, fi: &mut FileInfo) {
+        // On a phone nothing downloads before the user says so (#2202): its data may be
+        // metered, and the sheet's Start download and Download later would mislead.
+        if !EARLY_START {
+            return;
+        }
         // The download this dialog started has its own place: Save As must not count its own
         // part and state files as taken (#597). Follows the engine's numbered name once it has
         // one.
@@ -3190,6 +3229,10 @@ impl App {
                 self.progress
                     .push(Progress::new(id, self.settings.show_complete));
             }
+        } else if self.settings.queue_panel_later && self.queue_pick.is_none() {
+            // Later, with the queue selection panel: it stops once a queue is picked; Cancel
+            // there leaves it running as it was (#2203).
+            self.queue_pick_stops.push(id);
         } else {
             // Later: paused, its data kept for the queue to resume.
             self.stop(id);
@@ -3718,6 +3761,43 @@ impl App {
                     phone::set_tab(ctx, t);
                 }
             }
+            // The phone's parts on their review page (phonekit), with one of its floating parts
+            // open: `phone-parts`, `phone-parts:sheet`, `phone-parts:choice`...
+            "phone-parts" => {
+                self.phone_pages.clear();
+                self.phone_pages.push(phone::PhonePage::Parts(Box::new(
+                    crate::phonekit::Parts::new().with(tab),
+                )));
+            }
+            // The phone's page of the first torrent in the list, on one of its tabs
+            // (`phone-torrent:peers`).
+            "phone-torrent" => {
+                if let Some(id) = self
+                    .items
+                    .iter()
+                    .find(|i| i.torrent.is_some())
+                    .map(|i| i.id)
+                {
+                    self.phone_pages.clear();
+                    self.phone_pages.push(phone::PhonePage::Torrent(
+                        phonetorrent::TorrentPage::new(id).on(tab),
+                    ));
+                }
+            }
+            // The phone's Settings on one of its pages (`phone-settings:torrents`), or its
+            // language page (`phone-settings:language`).
+            "phone-settings" => {
+                self.phone_pages.clear();
+                phone::set_tab(ctx, phone::Tab::Settings);
+                if tab == "language" {
+                    self.phone_pages
+                        .push(phone::PhonePage::Language(Default::default()));
+                } else if let Some(sec) = phonesettings::Section::named(tab) {
+                    self.phone_pages.push(phone::PhonePage::Settings(
+                        phonesettings::SettingsPage::new(sec),
+                    ));
+                }
+            }
             // Zip preview (#1775) from the newest Download File Info, as its Preview opens it.
             "zip-preview" => self.zip_preview_asked = Some(tab.parse().unwrap_or(0)),
             // MDM_CRASH_TEST=1 only (crash.rs): the crash reports' own check.
@@ -4195,7 +4275,7 @@ impl App {
                     "archives" => 10,
                     "sounds" => 8,
                     "regional" => 9,
-                    "remote" | "pair" | "sendto" => 11,
+                    "remote" | "pair" | "sendto" | "aria2" => 11,
                     // Downloads → Customize "Download progress" dialog → Edit... (#1041).
                     "progress" => 3,
                     _ => 0,
@@ -4225,13 +4305,17 @@ impl App {
                 if tab == "sendto" {
                     self.options = self.options.take().map(|o| o.with_send_to());
                 }
+                // Remote → aria2 RPC... (#2171).
+                if tab == "aria2" {
+                    self.options = self.options.take().map(|o| o.with_aria2_window());
+                }
             }
             _ => {}
         }
     }
 
     /// A command from the command line, a second launch, or the browser (ipc.rs).
-    fn handle_command(&mut self, cmd: ipc::Command, ctx: &egui::Context) {
+    pub(crate) fn handle_command(&mut self, cmd: ipc::Command, ctx: &egui::Context) {
         if cmd.exit {
             self.run(Cmd::Exit, None, ctx);
             return;
@@ -8468,6 +8552,11 @@ impl App {
     /// is on, whatever the automation API's switch: it may list, add and act, nothing else.
     fn answer(&mut self, cmd: &ipc::Command, ctx: &egui::Context) -> String {
         use ipc::api::{ApiAnswer, ErrorAnswer, ListAnswer, line};
+        // The aria2 RPC (#2171, its own server in this process): whatever the automation
+        // API's switch, while Options → Remote → aria2 RPC... is on.
+        if let Some(ask) = &cmd.aria2 {
+            return self.aria2_answer(ask);
+        }
         // The browser's quality menu (its native host asks): whatever the automation API's
         // switch, and never for a paired device.
         if !cmd.remote
@@ -8852,6 +8941,7 @@ impl App {
                 dir: None,
                 group: None,
                 tell: false,
+                aria2: None,
             });
             return line(&AddAnswer {
                 id: None,
@@ -9271,11 +9361,19 @@ impl App {
                 dir,
                 group,
                 tell,
+                aria2,
                 ..
             } = l;
+            // An aria2 program's add (#2171): its GID follows the download, or the failure.
+            let looked = |app: &mut Self, got: Result<Option<u64>, String>| {
+                if let Some(a) = &aria2 {
+                    app.aria2_looked_up(a, got);
+                }
+            };
             let meta = match res {
                 Ok(meta) => meta,
                 Err(e) => {
+                    looked(self, Err(e.clone()));
                     tracing::warn!("remote control: a torrent could not be read: {e}");
                     if tell {
                         self.notice = Some((
@@ -9294,6 +9392,7 @@ impl App {
             };
             if self.torrent_hashes().contains(&meta.info_hash) {
                 tracing::info!("{}: this torrent is in the list already", meta.name);
+                looked(self, Err("this torrent is in MDM's list already".into()));
                 continue;
             }
             let category = category.unwrap_or_else(|| crate::torrentdlg::category_of(&meta));
@@ -9304,21 +9403,33 @@ impl App {
                     meta.name,
                     dir.display()
                 );
+                looked(self, Err("its files are in the folder already".into()));
                 continue;
             }
+            // aria2's `select-file`: the files it names that the torrent has (all when none).
+            let files = aria2.as_ref().and_then(|a| a.files.clone()).and_then(|f| {
+                let n = meta.files.len();
+                let f: Vec<usize> = f
+                    .into_iter()
+                    .filter(|i| *i < n && !meta.files[*i].padding)
+                    .collect();
+                (!f.is_empty()).then_some(f)
+            });
+            let paused = aria2.as_ref().is_some_and(|a| a.pause);
             let id = self.add_torrent(crate::torrentdlg::TorrentAdd {
                 existing: Vec::new(),
                 meta,
                 dir,
-                files: None,
+                files,
                 category,
-                start_now: queue.is_none(),
+                start_now: queue.is_none() && !paused,
                 from_magnet,
                 create_subfolder: true,
                 in_order: false,
-                queue,
+                queue: if paused { Some(0) } else { queue },
                 quiet: true,
             });
+            looked(self, Ok(id));
             if let (Some(g), Some(id)) = (group, id)
                 && let Some(i) = self.item(id)
             {
@@ -9411,6 +9522,8 @@ impl App {
         if let Some(r) = &self.remote {
             r.apply(crate::remote::config(&self.settings));
         }
+        // Options → Remote → aria2 RPC... (#2171): the same.
+        self.aria2_apply();
         // Options → Archives and Link grabber: Click'n'Load turned on or off; off forgets the
         // sites' answers, so a blocked site can be asked again.
         if !self.settings.cnl_on {
@@ -10235,7 +10348,8 @@ impl App {
                             &self.downloads,
                             self.host_limits.learned(),
                         )
-                        .with_remote(self.remote.clone()),
+                        .with_remote(self.remote.clone())
+                        .with_aria2(self.aria2_server.clone()),
                     );
                 } else {
                     dialogs::raise(ctx, dialogs::dialog_viewport("options"));
@@ -11693,7 +11807,6 @@ impl App {
             ),
             Popup::Node(node) => (self.node_entries(node), None),
             Popup::PhoneMore => (self.phone_more_entries(), None),
-            Popup::PhoneLook => (vec![self.theme_menu()], None),
             Popup::DropTarget => (
                 vec![
                     MenuEntry::Item("Show Mister Download Manager", Cmd::ShowMain, true, false),
@@ -14025,6 +14138,7 @@ impl App {
                 dir,
                 group,
                 tell: true,
+                aria2: None,
             });
         }
         self.dirty = true;
@@ -14445,10 +14559,30 @@ impl App {
                         && crate::extension::worth_asking(&self.settings),
                 };
                 tracing::info!("first start's setup: {need:?}");
+                // On the phone, the desktop's setup window doesn't fit (a small list, Back and
+                // Finish, "View → Language"): the first start opens the phone's own language
+                // page instead (System default first, searchable), and that is the setup.
+                if phone::active(ctx) {
+                    if need.language {
+                        // The emulator's smoke test (tools/android/smoke.sh) looks for this line
+                        // in a fresh install's log.
+                        tracing::info!("first start: the phone's language page");
+                        self.phone_open(phone::PhonePage::Language(
+                            phonesettings::LanguagePage::default(),
+                        ));
+                    }
+                    self.extension_weighed = true;
+                    self.setup_done();
+                    return;
+                }
                 self.setup = crate::setup::Setup::new(need);
                 self.extension_weighed = true;
                 if self.setup.is_none() {
                     self.setup_done();
+                } else {
+                    // On a phone, smoke.sh fails on this line: the desktop's window, not the
+                    // phone's page.
+                    tracing::info!("first start: the setup window");
                 }
             }
         }
@@ -14531,7 +14665,7 @@ impl App {
                 Outcome::Closed => {
                     self.lang_picker = None;
                     crate::theme::interface_fonts(ctx);
-                    // Cancelled on the first start: Windows' language, and don't ask again.
+                    // Cancelled on the first start: the system's language, and don't ask again.
                     if first {
                         self.settings.language_asked = true;
                         self.dirty = true;
@@ -14685,9 +14819,18 @@ impl App {
         if let Some((_, d)) = &mut self.queue_pick {
             match d.show(ctx) {
                 Outcome::Open => {}
-                // Cancel: the downloads stay in the list, in no queue.
-                Outcome::Closed => self.queue_pick = None,
+                // Cancel: the downloads stay in the list, in no queue; one that started behind
+                // Download File Info runs on (#2203).
+                Outcome::Closed => {
+                    self.queue_pick = None;
+                    self.queue_pick_stops.clear();
+                }
                 Outcome::Done((q, start)) => {
+                    // Download later, now that a queue is picked: what started behind Download
+                    // File Info stops, its data kept for the queue to resume.
+                    for id in std::mem::take(&mut self.queue_pick_stops) {
+                        self.stop(id);
+                    }
                     if let Some((ids, _)) = self.queue_pick.take()
                         && q < self.queues.len()
                     {
@@ -15995,6 +16138,7 @@ impl App {
         self.poll(ctx);
         crate::crash::step(crate::crash::Step::RemoteTorrents);
         self.poll_remote_torrents();
+        self.aria2_tick();
         self.poll_sends();
         // What failed in any window, told here (dialogs::tell).
         if let Some((title, text)) = dialogs::told().pop() {
@@ -16287,12 +16431,19 @@ impl App {
     /// whose SIGTERM or lost display `unix::on_session_end` and `unix::on_display_lost` hear):
     /// what an Exit does at its end, now, within [`SESSION_END`], on the window's thread between
     /// two frames. Nobody is there to answer a question: nothing is asked. The process ends
-    /// right after (lib.rs).
+    /// right after (lib.rs). Android: the activity is destroyed (`android::activity_ending`).
     #[cfg(any(windows, target_os = "linux"))]
     pub fn end_session(&mut self) {
+        self.end_within(SESSION_END);
+    }
+
+    /// [`App::end_session`] within `within` (Android's activity ends on its main thread, which
+    /// must answer within 5 s: `android::activity_ending`).
+    #[cfg(any(windows, target_os = "linux", target_os = "android"))]
+    pub fn end_within(&mut self, within: Duration) {
         tracing::info!("the session is ending: stopping the downloads and saving the list");
         self.exiting = true;
-        self.finish(Some(Instant::now() + SESSION_END));
+        self.finish(Some(Instant::now() + within));
     }
 
     /// The tray icon goes, as at an Exit: when only MDM is closed (the Restart Manager) and the
@@ -16310,6 +16461,10 @@ impl App {
     /// writes; an Exit waits for the list however long it takes.
     fn finish(&mut self, deadline: Option<Instant>) {
         let began = Instant::now();
+        // aria2's programs get no answer from a quitting MDM (their port is free at once).
+        if let Some(s) = &self.aria2_server {
+            s.stop();
+        }
         // Freeze active download durations at the moment exit begins so shutdown waits never add.
         let exit_us = model::awake_us();
         for item in &mut self.items {

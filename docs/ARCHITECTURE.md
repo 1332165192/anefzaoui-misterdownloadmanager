@@ -11,6 +11,7 @@ How Mister Download Manager's pieces fit together.
 | `crates/cli` | `mdm-cli` | Headless downloads with progress (`get`, `resume`), videos, torrents and the automation API's commands: a library the app's program runs (`misterdownloadmanager --cli …`), and `misterdownloadmanager-cli`, a small launcher that starts it with the same arguments, terminal and exit code |
 | `crates/mcp` | `mdm-mcp` | The MCP server (`misterdownloadmanager-mcp`): AI assistants list, add and control the running app's downloads through the automation API |
 | `crates/remote` | `mdm-remote` | The remote control (#141): the HTTPS server a paired phone or computer on the local network uses (its page, pairing codes, device tokens, the self-signed certificate); every request becomes an automation API command the app answers |
+| `crates/aria2` | `mdm-aria2` | aria2's JSON-RPC (#2171): `/jsonrpc` over HTTP and WebSocket on 127.0.0.1 (and, when allowed, the remote control's local network addresses); each call checked (`token:` secret, `Host`, `Origin`) and asked of the app as an `mdm_ipc::aria2::Ask`; the notifications from what changed in the list |
 | `crates/nmhost` | `mdm-nmhost` | The browser's native messaging host: takes captured downloads from the extension and hands them to the app |
 | `crates/ipc` | `mdm-ipc` | The single-instance channel (a token-protected local socket), the data folder, the capture rules shared by the app and the host, and the site rules (#1778: a User-Agent, headers, connections, the browser-like connection and, #1960, a proxy by site pattern) shared by the app and the command line |
 | `crates/debrid` | `mdm-debrid` | Debrid accounts (#44): the services' official APIs (Real-Debrid, AllDebrid, Premiumize, TorBox, Mega-Debrid) turn a file host's link into a direct one the engine downloads |
@@ -290,6 +291,31 @@ is checked (`Host`, `Origin`, token), turned into an `mdm_ipc::Command` marked `
 no request line can set) and handed to the app through the same channel as the command line's;
 the app answers it on its next frame, as it answers the automation API. Its page is built in
 (`crates/remote/web`) and its texts come from the app's catalogs (`remote.rs`).
+
+## aria2 RPC
+
+```
+AriaNg, an add-on, a script ──JSON-RPC (token:<secret>)──► mdm-aria2 ──ipc::Sink──► app (aria2.rs)
+```
+
+Programs made for aria2 (#2171) call `/jsonrpc` as they call aria2 (its manual's RPC interface,
+not its code). `rpc.rs` reads a request or a batch, checks the secret on every call (each one in
+`system.multicall` too), reads each method's parameters and aria2's options (`options.rs`), and
+asks the app through the command channel: `Ask::List` (every download as aria2 sees it, a
+`Snapshot`), `Ask::Add`, `Ask::Act` and `Ask::Change` by GID. The app answers from its own list
+(`crates/app/src/aria2.rs`, a child module of `app`): an add goes through `push_item` and `start`
+as the remote control's does, with the request's own settings in `Item::own`; a torrent through
+the same look-up as a paired device's. A download's GID is saved with it (`Item::aria2`), or made
+from its id. The removed downloads' results and the torrents being looked up are kept in memory,
+as aria2 keeps its results.
+
+`http.rs` checks each request before reading it: the generation (a restart, a new secret, closes
+what was open), `Host` (the remote control's `host_allowed`, against DNS rebinding), who sends it
+(no `Origin`, an extension's or the server's own; another site's page only when the user lets
+pages in, and then with CORS for it), and a caller's pace after a wrong secret. The WebSocket
+answers calls the same way and carries the notifications: while one is open, the server asks for
+the list every second (at once after a change) and `notify.rs` says what moved. It is held to
+127.0.0.1 in tests and test copies, as the remote control is (`mdm_remote::may_bind`).
 
 ## Translations
 

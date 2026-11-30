@@ -65,6 +65,42 @@ pub struct Progress {
     pub recording: bool,
 }
 
+/// What a video download does now ([`Progress::stage`], #2201): what a status line names while
+/// the bytes alone say nothing (none yet, or all of them in).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Stage {
+    /// yt-dlp reads the page (or the look-up it was chosen from is waited for) and starts: no
+    /// byte can come yet.
+    GettingVideo,
+    /// The streams come down.
+    Downloading,
+    /// Every stream is in: their file being joined into one (`Progress::merging`).
+    Merging,
+    /// Every byte is in, nothing to join: yt-dlp's last steps (the file remade or moved into
+    /// place, its metadata, cover and subtitles).
+    Finishing,
+}
+
+impl Progress {
+    /// What the run does now, from what it has said so far (meaningful while it runs).
+    pub fn stage(&self) -> Stage {
+        if self.merging.is_some() {
+            return Stage::Merging;
+        }
+        let begun = self.downloaded > 0 || self.recorded > 0 || self.recording;
+        if !begun && self.engine.is_none() {
+            return Stage::GettingVideo;
+        }
+        match self.total {
+            // A live recording has no end to reach.
+            Some(t) if t > 0 && self.downloaded >= t && self.recorded == 0 && !self.recording => {
+                Stage::Finishing
+            }
+            _ => Stage::Downloading,
+        }
+    }
+}
+
 /// What a live stream's download does now ([`VideoJob::live_state`]).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum LiveState {
@@ -2883,7 +2919,15 @@ fn attempt(
     let failed = |error: String, rerouted: bool| Attempt::Failed { error, rerouted };
     cookies.droppable.set(false);
     let page = match preloaded.and_then(|p| preloaded_page(p, progress)) {
-        Some(page) => Ok(page),
+        Some(page) => {
+            tracing::info!("a video download starts from the look-up it was chosen from");
+            note(
+                progress,
+                "Started from the look-up it was chosen from, without reading the page again"
+                    .into(),
+            );
+            Ok(page)
+        }
         // Stopped while waiting for it: nothing more to do.
         None if progress.lock().unwrap().state == State::Stopped => return Attempt::Stopped,
         None => look_up(exe, url, &cookies.args(browser)),
@@ -4186,6 +4230,40 @@ impl VideoJob {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// #2201: the stages a status line names, from what a run said.
+    #[test]
+    fn stages_follow_what_the_run_said() {
+        let mut p = Progress {
+            state: State::Running,
+            downloaded: 0,
+            total: Some(1000),
+            speed: 0.0,
+            events: Vec::new(),
+            side_files: Vec::new(),
+            sub_problems: Vec::new(),
+            engine: None,
+            helper: None,
+            merging: None,
+            merge_failed: None,
+            chapter_files: Vec::new(),
+            recorded: 0,
+            recording: false,
+        };
+        // Its size known from the look-up, not a byte yet: the page is still being read.
+        assert_eq!(p.stage(), Stage::GettingVideo);
+        p.downloaded = 10;
+        assert_eq!(p.stage(), Stage::Downloading);
+        p.downloaded = 1000;
+        assert_eq!(p.stage(), Stage::Finishing);
+        p.merging = Some(Some(0.5));
+        assert_eq!(p.stage(), Stage::Merging);
+        // A live recording that has opened its file records, whatever it has written.
+        p.merging = None;
+        p.downloaded = 0;
+        p.recording = true;
+        assert_eq!(p.stage(), Stage::Downloading);
+    }
 
     /// A video download's files that "overwrite" (a duplicate added again) removes: exactly what
     /// yt-dlp leaves for its stem, the finished file and subtitles only with `outputs`; never a

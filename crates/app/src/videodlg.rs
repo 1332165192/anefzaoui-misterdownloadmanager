@@ -9,7 +9,7 @@ use std::sync::{Arc, Mutex};
 use egui::{Pos2, Ui, pos2};
 use mdm_tools::declared::Declared;
 use mdm_tools::resolve::{Choice, Looked, SoundLanguage, SubChoice, Video};
-use mdm_tools::video::{ALL_UPLOADERS, Subs};
+use mdm_tools::video::{ALL_UPLOADERS, InfoSlot, Preloaded, Subs};
 
 use crate::dialogs::{Outcome, window};
 use crate::model::Category;
@@ -103,6 +103,10 @@ pub struct VideoDialog {
     sound: bool,
     name: String,
     lookup: Option<Slot<(Looked, Option<Declared>)>>,
+    /// yt-dlp's answer to the last Look up, as it gave it, for the download chosen from it
+    /// (#2201): its first run starts from it instead of reading the page again
+    /// (`mdm_tools::video::Preloaded`, as the browser's quality menu does).
+    info: Option<InfoSlot>,
     /// The video the page looked up declares its own (#1076): what the download is added with
     /// (its address, the page as its Referer), while the address is still the one looked up.
     declared: Option<Declared>,
@@ -254,6 +258,7 @@ impl VideoDialog {
             folder,
             name: String::new(),
             lookup: None,
+            info: None,
             declared: None,
             looking: None,
             list: None,
@@ -341,6 +346,19 @@ impl VideoDialog {
             auto_look: true,
             part_at,
             ..Self::blank(folder)
+        }
+    }
+
+    /// What the window is busy with, for a status line (#2201): the video tool installed on
+    /// its first use, or the page being looked up; None when it waits for the user.
+    #[allow(dead_code)]
+    pub fn stage(&self) -> Option<crate::model::Stage> {
+        if self.install.is_some() {
+            Some(crate::model::Stage::InstallingTool)
+        } else if self.lookup.is_some() {
+            Some(crate::model::Stage::GettingVideo)
+        } else {
+            None
         }
     }
 
@@ -759,7 +777,20 @@ impl VideoDialog {
                 subs_for_choice(c, &chosen)
             },
             remember: (!self.subs.is_empty()).then_some(chosen),
-            preloaded: None,
+            // The look-up's own answer, for this very address and choice (#2201): not for a
+            // part (its run reads the page itself) nor the video a page declares (another
+            // address than the one looked up).
+            preloaded: self
+                .info
+                .as_ref()
+                .filter(|_| part.is_none() && self.declared.is_none())
+                .filter(|_| self.looked_up == self.page.trim())
+                .map(|slot| Preloaded {
+                    slot: slot.clone(),
+                    selector: c.selector.clone(),
+                    label: c.label.clone(),
+                    merge: self.tools.as_ref().is_some_and(|t| t.2.is_some()),
+                }),
             named,
             duration: whole_seconds(duration),
             part,
@@ -935,8 +966,10 @@ impl VideoDialog {
             );
             let browser = from_browser(&self.context());
             self.looking = Some((exe.clone(), browser.clone()));
+            let info = InfoSlot::new(std::time::Instant::now());
+            self.info = Some(info.clone());
             std::thread::spawn(move || {
-                let res = look_up(&exe, &page, &browser, &rt);
+                let res = look_up(&exe, &page, &browser, &rt, Some(&info));
                 *out.lock().unwrap() = Some(res);
                 ctx.request_repaint();
             });
@@ -2541,12 +2574,26 @@ pub(crate) fn file_name(title: &str, c: &Choice) -> String {
 /// `mdm_tools::declared`, the page read as Options says MDM's own requests go), which the
 /// download then keeps as its address. A plain file's size is asked of its server, as yt-dlp
 /// doesn't say it (#320).
+/// yt-dlp's answer kept in `info` for the download chosen from it (#2201) when it
+/// is the page's own video (not one the page declares, whose address differs); `info` fails
+/// otherwise, and the download reads the page itself.
 pub(crate) fn look_up(
     exe: &std::path::Path,
     page: &str,
     browser: &mdm_tools::proc::FromBrowser,
     rt: &tokio::runtime::Handle,
+    info: Option<&InfoSlot>,
 ) -> Result<(Looked, Option<Declared>), String> {
+    // Whatever happens below, a look-up still pending when this returns is a failed one.
+    struct Settle<'a>(Option<&'a InfoSlot>);
+    impl Drop for Settle<'_> {
+        fn drop(&mut self) {
+            if let Some(i) = self.0 {
+                i.fail();
+            }
+        }
+    }
+    let _settle = Settle(info);
     // A site this edition doesn't download from (edition.rs): not asked at all.
     if let Some(why) = crate::edition::refused(page) {
         return Err(why);
@@ -2555,8 +2602,11 @@ pub(crate) fn look_up(
         handle: rt.clone(),
         opts: crate::settings::own_net(),
     };
-    let (mut looked, _, declared) =
+    let (mut looked, kept, declared) =
         mdm_tools::declared::look_up(exe, page, browser, &reader).map_err(|e| e.to_string())?;
+    if let (Some(info), Looked::Video(_), None) = (info, &looked, &declared) {
+        info.fill(kept.json, kept.without_cookies);
+    }
     if let Looked::Video(v) = &mut looked
         && v.needs_size()
     {
@@ -2778,8 +2828,15 @@ pub(crate) fn lookup_error(
     } else if lower.contains("unsupported url") {
         // i18n: the Download video window: yt-dlp found no video on the page
         "No video found on this page. Play the video, then use the Download video button over it."
+    } else if mdm_tools::proc::cut_short(e) {
+        // i18n: the Download video window: the site's page came cut short or the connection dropped while yt-dlp read it (asked twice already)
+        "The site stopped sending the page partway through. Check the connection and look the page up again in a moment."
     } else if lower.contains("sign in")
         || lower.contains("login")
+        || lower.contains("logged in")
+        || lower.contains("log in")
+        || lower.contains("--cookies")
+        || lower.contains("--username")
         || lower.contains("private video")
     {
         if store.is_some() {
@@ -2791,14 +2848,40 @@ pub(crate) fn lookup_error(
         if sent {
             // i18n: the Download video window: the site asked for a sign-in although the browser's extension passed the page's cookies
             "The site wants you signed in, even with your browser's cookies for this page. Sign in to it in your browser, then try again."
+        } else if cfg!(target_os = "android") {
+            // i18n: the Download video window on a phone: the site lets only signed-in viewers have this video, and MDM for Android can't use a browser's sign-in yet
+            "This site lets only signed-in viewers have this video, and MDM can't use your sign-in to it on a phone yet."
         } else {
             // i18n: the Download video window: the video needs the user to be signed in
             "This video needs you to be signed in. Use the Download video button over it in your browser, which passes your sign-in on, or choose your browser in Options → Sites Logins → Cookies for video sites."
         }
     } else {
-        return e.to_owned();
+        return plain_tool_error(e);
     };
     crate::i18n::t(plain).to_owned()
+}
+
+/// yt-dlp's own words without what only a command line can act on (#2205): its "please report
+/// this issue on GitHub" and "update with yt-dlp -U" advice, and its suggested options
+/// (`--cookies...`).
+pub(crate) fn plain_tool_error(e: &str) -> String {
+    let mut out = e.trim().to_owned();
+    for cut in [
+        "; please report this issue",
+        ". please report this issue",
+        " please report this issue",
+        "; Confirm you are on the latest version",
+        " Confirm you are on the latest version",
+        " Use --cookies",
+        " See  https://github.com/yt-dlp",
+        " See https://github.com/yt-dlp",
+    ] {
+        if let Some(at) = out.find(cut) {
+            out.truncate(at);
+        }
+    }
+    let out = out.trim_end_matches([' ', ';', ',']).to_owned();
+    if out.is_empty() { e.to_owned() } else { out }
 }
 
 /// A choice's size as its line shows it, and as a screen reader says it: the bytes of the
@@ -2940,6 +3023,25 @@ pub(crate) fn choice_label(label: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// #2205: what QA saw from Instagram and Vimeo, said in words a person can act on.
+    #[test]
+    fn tool_errors_lose_their_command_line_advice() {
+        let ig = "yt-dlp failed: [Instagram] DDmBy_zRria: Unable to download webpage: 166326 bytes read (caused by <IncompleteRead(166326 bytes read)>); please report this issue on https://github.com/yt-dlp/yt-dlp/issues?q= , filling out the appropriate issue template.";
+        let said = lookup_error(ig, false, None);
+        assert!(!said.contains("github"), "{said}");
+        assert!(!said.contains("IncompleteRead"), "{said}");
+        let vimeo = "yt-dlp failed: [vimeo] 76979871: The web client only works when logged in. Use --cookies, --cookies-from-browser, --username and --password, --netrc-cmd, or --netrc (vimeo) to provide account credentials.";
+        let said = lookup_error(vimeo, false, None);
+        assert!(!said.contains("--cookies"), "{said}");
+        assert_eq!(
+            plain_tool_error(
+                "yt-dlp failed: [x] 1: Something broke; please report this issue on https://github.com/yt-dlp/yt-dlp/issues"
+            ),
+            "yt-dlp failed: [x] 1: Something broke"
+        );
+        assert_eq!(plain_tool_error("plain words"), "plain words");
+    }
 
     /// The builder start_video uses must remember a kept row's origin after serde drops its
     /// request context; in-session private context and ordinary rows keep their own behavior.
@@ -3581,6 +3683,41 @@ mod tests {
         d.part_from = "0:20".into();
         d.name_for_part();
         assert_eq!(d.name, "Mine.mp4");
+    }
+
+    /// #2201: the download chosen after Look up starts from that look-up (its first run doesn't
+    /// read the page again), for the choice made; not once the address is edited, nor for a part.
+    #[test]
+    fn the_download_starts_from_the_windows_look_up() {
+        let mut d = looked_up(false);
+        let slot = InfoSlot::new(std::time::Instant::now());
+        d.info = Some(slot.clone());
+        let (_, video) = rows(&d);
+        choose(&mut d, video);
+        let chosen = d.video.as_ref().unwrap().1[d.chosen].clone();
+        let Some(VideoOut::One(add)) = d.added() else {
+            panic!("a video is added")
+        };
+        let pre = add.preloaded.expect("the look-up goes with the download");
+        assert_eq!(pre.selector, chosen.selector);
+        assert_eq!(pre.label, chosen.label);
+        assert!(
+            pre.slot.pending(),
+            "the window's own look-up, still pending here"
+        );
+        drop(slot);
+        // A part reads the page itself.
+        d.show_part("0:15", "0:45", true);
+        let Some(VideoOut::One(add)) = d.added() else {
+            panic!("a part is added")
+        };
+        assert!(add.preloaded.is_none());
+        d.part_on = false;
+        // An address edited since the look-up: its own look-up when it starts.
+        d.page = "https://video.example/other".into();
+        if let Some(VideoOut::One(add)) = d.added() {
+            assert!(add.preloaded.is_none());
+        }
     }
 
     /// #1662: the browser's "Download a part from here...": Part ticked, From where the player

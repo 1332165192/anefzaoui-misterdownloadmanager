@@ -600,7 +600,7 @@ dependencies = [
 [[package]]
 name = "craft-atomic"
 version = "0.1.0"
-source = "git+https://github.com/storytold/craft-libs?rev=1a11a4897865f7410c40d25ca6e452ce399a1a2c#1a11a4897865f7410c40d25ca6e452ce399a1a2c"
+source = "git+https://github.com/storytold/craft-libs?rev=3eb5b528b08211844bc5c95c5a4fd169894d52ff#3eb5b528b08211844bc5c95c5a4fd169894d52ff"
 dependencies = [
  "rustix",
 ]
@@ -2134,9 +2134,9 @@ checksum = "4050469837a6ff301cd14c1f8f24f88549e6d548f24f64e2148eb0f72cebc51f"
 
 [[package]]
 name = "lzma-rust2"
-version = "0.23.0"
+version = "0.26.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "f1c46f3fcd2e888afdb01a07efc071cb21300e07c68d32c3e8b01b5c8cb1fcaa"
+checksum = "4c7861572250348d13073a9035c6a83f3e583ec9a76a65ce92f338fe1107d8f5"
 dependencies = [
  "sha2",
 ]
@@ -2155,6 +2155,17 @@ checksum = "69b6441f590336821bb897fb28fc622898ccceb1d6cea3fde5ea86b090c4de98"
 dependencies = [
  "cfg-if",
  "digest",
+]
+
+[[package]]
+name = "mdm-aria2"
+version = "0.5.2"
+dependencies = [
+ "base64",
+ "mdm-ipc",
+ "serde",
+ "serde_json",
+ "url",
 ]
 
 [[package]]
@@ -2235,9 +2246,11 @@ dependencies = [
  "aes",
  "base64",
  "libfuzzer-sys",
+ "mdm-aria2",
  "mdm-cnl",
  "mdm-engine",
  "mdm-extract",
+ "mdm-ipc",
  "mdm-tools",
  "mdm-torrent",
  "serde_json",
@@ -2274,6 +2287,7 @@ dependencies = [
  "rustix",
  "serde",
  "serde_json",
+ "sevenz-rust2",
  "sha2",
  "socket2",
  "tar",
@@ -3409,6 +3423,18 @@ dependencies = [
  "proc-macro2",
  "quote",
  "syn 3.0.9",
+]
+
+[[package]]
+name = "sevenz-rust2"
+version = "0.27.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "2e668242e054ba8b7360918104c30c6685bdedf847909a784cf267d002f40a6a"
+dependencies = [
+ "crc32fast",
+ "js-sys",
+ "lzma-rust2",
+ "wasm-bindgen",
 ]
 
 [[package]]

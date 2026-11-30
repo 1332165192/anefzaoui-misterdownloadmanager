@@ -201,6 +201,10 @@ Control MDM from your phone or another computer on the local network: see
   fingerprint.
 - **Paired devices** — **Pair a device...** shows a QR code and a code; **Remove** unpairs the
   device selected, at once.
+- **aria2 RPC...** — programs made for aria2 (AriaNg, browser add-ons, scripts) send their
+  downloads to MDM: on or off (off by default), its port (6800), whether the local network and
+  web pages may call it, and its secret. Beside the button, what it does now. See
+  [Use MDM as an aria2 RPC server](aria2-rpc.md).
 
 ## Elsewhere
 

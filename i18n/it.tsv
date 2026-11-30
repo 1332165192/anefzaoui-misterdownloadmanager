@@ -81,7 +81,12 @@
 #. count in the download list (sizes, speeds, status)
 #. {n} = a number (keep the braces as they are)
 @plural	{n} byte|{n} bytes	{n} byte|{n} byte
-#. count in the main window
+#. count in the Download video window
+#. the phone's Download video page: how many qualities and sounds the video offers
+#. {n} = a number (keep the braces as they are)
+#, machine
+@plural	{n} choice|{n} choices	{n} scelta|{n} scelte
+#. count in the main window; count in phone.rs
 #. {n} = a number (keep the braces as they are)
 @plural	{n} download|{n} downloads	{n} download|{n} download
 #. count in a dialog box
@@ -89,11 +94,15 @@
 #. {n} = a number (keep the braces as they are)
 #, machine
 @plural	{n} download finished|{n} downloads finished	{n} download completato|{n} download completati
+#. count in phonekit.rs
+#. {n} = a number (keep the braces as they are)
+#, machine
+@plural	{n} download paused|{n} downloads paused	{n} download in pausa|{n} download in pausa
 #. count in preview.rs
 #. {n} = a number (keep the braces as they are)
 #, machine
 @plural	{n} download selected|{n} downloads selected	{n} download selezionato|{n} download selezionati
-#. count in the main window
+#. count in the main window; count in phone.rs
 #. {n} = a number (keep the braces as they are)
 @plural	{n} downloading|{n} downloading	{n} in corso|{n} in corso
 #. count in extracting archives (a download's log, the Archive password window)
@@ -101,8 +110,9 @@
 #. {n} = a number (keep the braces as they are)
 #, machine
 @plural	{n} entry was left out (a link, a name leading outside the folder, or a file in its way)|{n} entries were left out (links, names leading outside the folder, or files in their way)	{n} voce è stata esclusa (un collegamento, un nome che porta fuori dalla cartella o un file che la ostacola)|{n} voci sono state escluse (collegamenti, nomi che portano fuori dalla cartella o file che le ostacolano)
-#. count in a dialog box
+#. count in a dialog box; count in phone.rs
 #. the summary of downloads added together; after "12 downloads finished": {n} of them failed
+#. the phone's summary card: how many downloads failed
 #. {n} = a number (keep the braces as they are)
 #, machine
 @plural	{n} failed|{n} failed	{n} non riuscito|{n} non riusciti
@@ -128,6 +138,11 @@
 #. {n} = a number (keep the braces as they are)
 #, machine
 @plural	{n} more file could not be deleted either.|{n} more files could not be deleted either.	Impossibile eliminare anche {n} altro file.|Impossibile eliminare anche {n} altri file.
+#. count in phone.rs
+#. the phone's summary card: how many unfinished downloads aren't running
+#. {n} = a number (keep the braces as they are)
+#, machine
+@plural	{n} paused|{n} paused	{n} in pausa|{n} in pausa
 #. count in the Add torrent window
 #. a number of peers (computers sharing a torrent), after where they came from
 #. {n} = a number (keep the braces as they are)
@@ -137,7 +152,7 @@
 #. {n} = a number (keep the braces as they are)
 #, machine
 @plural	{n} saved|{n} saved	{n} salvato|{n} salvati
-#. count in the main window
+#. count in the main window; count in phone.rs
 #. {n} = a number (keep the braces as they are)
 @plural	{n} selected|{n} selected	{n} selezionato|{n} selezionati
 #. count in the Options window
@@ -227,6 +242,11 @@
 #. text in the Scheduler window
 #. & marks the keyboard shortcut letter: keep one & before a letter of the translation
 	&Start now	Avvia &ora
+#. text in a dialog box
+#. Certificate warning: appended to truncated SAN list; {n} = remaining names count
+#. {n} = a number (keep the braces as they are)
+#, machine
+	(+{n} more)	(+{n} altro)
 #. text in the Options window
 #. under Download panels site exclusions list
 #, machine
@@ -327,6 +347,11 @@
 #. Site rules window: in the empty list of rules, under its title
 #, machine
 	A rule sets the connections, User-Agent, headers or proxy for one site.	Una regola imposta le connessioni, lo User-Agent, le intestazioni o il proxy per un sito.
+#. text in the Options window
+#. Options → Remote → aria2 RPC: the secret typed is too short or has spaces; {n} = the least number of characters
+#. {n} = a number (keep the braces as they are)
+#, machine
+	A secret needs at least {n} characters and no spaces: the one before stays.	Una chiave segreta deve avere almeno {n} caratteri e nessun spazio: quella precedente resta.
 #. text in errors.rs
 #. an error: a server on this computer redirected the download to the internet, which would not go through the chosen network adapter; {adapter} its name
 	a server on this computer sent the download elsewhere, which would not go through {adapter}	un server su questo computer ha reindirizzato il download altrove, dove non passerebbe tramite {adapter}
@@ -360,6 +385,10 @@
 #. why the thumbnail-as-cover checkbox is greyed in Download video: the choice is the site's sound in a WebM file, which can't hold a picture
 #, machine
 	A WebM file can't hold a cover: choose M4A, MP3, Opus or FLAC	Un file WebM non può contenere una copertina: scegli M4A, MP3, Opus o FLAC
+#. text in phonesettings.rs
+#. the phone's Settings: the page of the app's version, its policy and its links
+#, machine
+	About	Informazioni
 #. window title in the Help menu's windows (About, updates, shortcuts, Tell a friend)
 	About Mister Download Manager	Informazioni su Mister Download Manager
 #. text in whereis.rs
@@ -371,6 +400,11 @@
 #. {size} = a file size such as "4.2 MB" (keep the braces as they are)
 #, machine
 	about {size}	circa {size}
+#. text in phone.rs
+#. the phone's summary card: the time the running downloads still need, "about 24 min left"
+#. {time} = a time of day (keep the braces as they are)
+#, machine
+	about {time} left	circa {time} rimanenti
 #. text in the Options window
 #. Options → Archives → Link grabber check box: Click'n'Load, a link site's button that sends its links to a program on this computer (port 9666, as JDownloader)
 #, machine
@@ -384,11 +418,22 @@
 #. text in the Options window
 #. tab title: the user's debrid service accounts (Real-Debrid…)
 	Accounts	Account
+#. text in phonebrowser.rs
+#. the phone's browser: the shield's sheet when blocking is off in Settings
+#, machine
+	Ad blocking is off in Settings.	Il blocco degli annunci è disattivato nelle impostazioni.
+#. text in phonebrowser.rs
+#. the phone's browser: the shield's sheet and the settings while no block list has ever loaded (no blocking yet)
+#, machine
+	Ad blocking starts once its lists have downloaded.	Il blocco degli annunci si avvia quando i suoi elenchi sono stati scaricati.
 #. text in remote.rs
 #. remote control page (on a phone): button: add the download
 	Add	Aggiungi
 #. what a keyboard shortcut does in the Help menu's windows (About, updates, shortcuts, Tell a friend)
 	Add a download (Add URL)	Aggiungi un download (Aggiungi URL)
+#. window title in a dialog box
+#, machine
+	Add a link	Aggiungi un collegamento
 #. message or event log entry in the main window
 #. title of the file dialog of View → Theme → Add a theme file
 #. title of the message when View → Theme → Add a theme file fails
@@ -410,6 +455,10 @@
 #. button in rssdlg.rs
 #. RSS feeds window: button that subscribes to the feed whose address is typed
 	Add feed	Aggiungi feed
+#. text in phone.rs
+#. the phone's main button: add a download by its address (opens Add a link)
+#, machine
+	Add link	Aggiungi collegamento
 #. text in playlistdlg.rs
 #. title of the question asked before a playlist adds many downloads
 	Add many downloads	Aggiungi più download
@@ -435,6 +484,11 @@
 #, machine
 	Add the extension to Safari	Aggiungi l'estensione a Safari
 #. text in extension.rs
+#. the "Add the extension" button's name for a screen reader; {name} = the browser
+#. {name} = a file name (keep the braces as they are)
+#, machine
+	Add the extension to {name}	Aggiungi l'estensione a {name}
+#. text in extension.rs
 	Add the free extension: files you download in your browser come here, and videos get a Download button.	Aggiungi l'estensione gratuita: i file che scarichi nel browser arriveranno qui e sui video comparirà un pulsante di download.
 #. text in the Add torrent window
 #. Torrent settings: add the trackers of a public tracker list (its address in the box below) to torrents that aren't private, so they find more peers
@@ -443,6 +497,10 @@
 #. text in rssdlg.rs
 #. RSS feeds window, Download rules: add the torrents to the list without starting them
 	Add them without starting them	Aggiungili senza avviarli
+#. text in phonebrowser.rs
+#. the phone's browser's menu: hand the page's address to MDM's Add link
+#, machine
+	Add to MDM	Aggiungi a MDM
 #. message or event log entry in the main window; text in the Link grabber window
 #. Link grabber button: add the ticked links to the download queue without starting them (IDM's OK)
 	Add to queue	Aggiungi alla coda
@@ -450,7 +508,8 @@
 	Add to queue:	Aggiungi alla coda:
 #. message or event log entry in the main window; window title in the Add torrent window
 	Add torrent	Aggiungi torrent
-#. window title in the Add torrent window
+#. text in the Add torrent window
+#. Add trackers window title
 	Add trackers	Aggiungi tracker
 #. text in playlistdlg.rs
 #. asked before a playlist adds many downloads at once; {n} is how many
@@ -476,8 +535,9 @@
 #. label in the preview pane: when the download was added to the list
 #, machine
 	Added:	Aggiunto:
-#. text in the Batch download window; text in a dialog box; label in the Options window; text in a download's progress window
+#. text in the Batch download window; text in a dialog box; label in the Options window; text in the Options window; text in a download's progress window
 #. noun: the web address (URL)
+#. column title: a paired device's network address
 #. column title: the web address (URL)
 	Address	Indirizzo
 #. message or event log entry in the main window
@@ -491,6 +551,7 @@
 #, machine
 	Address typed	Indirizzo digitato
 #. text in the Options window; text in preview.rs; text in a download's Properties window
+#. Options → Remote → aria2 RPC: label before the address programs are given
 #. Options → DNS over HTTPS: label before the server's https:// address
 	Address:	Indirizzo:
 #. text in whereis.rs
@@ -499,6 +560,10 @@
 #. window title in the Options window
 #. window title: the addresses whose downloads stay with the browser
 	Addresses left to the browser	Indirizzi lasciati al browser
+#. text in phonebrowser.rs
+#. the phone's browser: the shield's sheet: the counts; {ads} = ads and trackers blocked on this page
+#, machine
+	Ads and trackers blocked: {ads}	Annunci e tracker bloccati: {ads}
 #. text in extension.rs
 #. a check of Test browser integration (Options → General)
 	Advanced browser integration is on	L'integrazione avanzata del browser è attiva
@@ -518,7 +583,7 @@
 #. text in countries.rs
 #. a country's name (where a download's server is)
 	Algeria	Algeria
-#. text in remote.rs
+#. text in phone.rs; text in remote.rs
 #. remote control page (on a phone): tab: every download
 	All	Tutti
 #. item in the Categories tree in the main window
@@ -562,6 +627,10 @@
 	Also attach the crash data (.dmp): it may hold addresses, cookies and passwords	Allega anche i dati dell'arresto anomalo (.dmp): possono contenere indirizzi, cookie e password
 #. text in a dialog box
 	Also delete the file from disk	Elimina anche il file dal disco
+#. text in the Options window
+#. Options → Remote → aria2 RPC check box: also take calls from other devices, on the addresses chosen in Remote's "Listen on"
+#, machine
+	Also from the local network (Remote's Listen on)	Anche dalla rete locale (Ascolta su in Remoto)
 #. checkbox in the Options window
 	Also take files the browser would open (PDF, music, video)	Acquisisci anche i file che il browser aprirebbe (PDF, musica, video)
 #. text in the Link grabber window
@@ -589,6 +658,10 @@
 #. text in countries.rs
 #. a country's name (where a download's server is)
 	American Samoa	Samoa americane
+#. text in phonebrowser.rs
+#. the phone's browser's settings: home page: an address the person types
+#, machine
+	An address	Un indirizzo
 #. text in extension.rs
 #. a check of Test browser integration (Windows), one short line: an older registry entry for MDM's helper is in the way of the right one; the entry and where it leads show on the line under it
 #, machine
@@ -625,6 +698,10 @@
 #. Site rule: OK with a site another rule already has
 #, machine
 	Another rule is for this site already: change that one	Esiste già un'altra regola per questo sito: modifica quella
+#. checkbox in the Options window
+#. Options → Remote → aria2 RPC check box (off by default)
+#, machine
+	Answer aria2 RPC calls	Rispondi alle chiamate RPC di aria2
 #. text in the Options window
 #. Options → Proxy / Socks: Test's answer; {ms} milliseconds; {ip} the internet address the site saw (the proxy's, or this computer's without one)
 #, machine
@@ -667,12 +744,25 @@
 #. text in the Options window
 #. Options page title: extracting downloaded archives, and Link grabber
 	Archives and Link grabber	Archivi e Link grabber
-#. text in a dialog box
+#. text in a dialog box; text in phonekit.rs
 #. {name} = a file name (keep the braces as they are)
 	Are you sure you want to delete "{name}" from Mister Download Manager list of downloads?	Vuoi davvero eliminare "{name}" dall'elenco dei download di Mister Download Manager?
 #. text in countries.rs
 #. a country's name (where a download's server is)
 	Argentina	Argentina
+#. window title in the Options window
+#. window title: Options → Remote → aria2 RPC... (aria2 is a program's name: keep it)
+#, machine
+	aria2 RPC	aria2 RPC
+#. text in the settings
+#. the aria2 RPC's secret (Options → Remote → aria2 RPC) in the system's keychain (Credential Manager, the keyring): its name there
+#, machine
+	aria2 RPC secret	Chiave segreta di aria2 RPC
+#. button in the Options window
+#. Options → Remote button: opens the settings of the aria2-compatible RPC server (AriaNg, browser add-ons made for aria2)
+#. the trailing ... means it opens a window: keep it
+#, machine
+	aria2 RPC...	aria2 RPC...
 #. text in countries.rs
 #. a country's name (where a download's server is)
 	Armenia	Armenia
@@ -701,6 +791,10 @@
 #. Options → DNS settings: the test is running
 #. the trailing ... means it is still going on: keep it
 	Asking...	Richiesta in corso...
+#. text in the Download video window
+#. the phone's Download video page: the tab of the choices that are the sound alone
+#, machine
+	Audio only	Solo audio
 #. text in the Download video window
 #. a choice in the Download video window: only the sound; {type} is MP3, M4A…
 	Audio only {type}	Solo audio {type}
@@ -734,7 +828,8 @@
 #. text in countries.rs
 #. a country's name (where a download's server is)
 	Azerbaijan	Azerbaigian
-#. button in setup.rs
+#. text in phone.rs; text in phonebrowser.rs; text in phonekit.rs; button in setup.rs
+#. the phone's browser: a button, back to the page before
 #. button of the first start's setup window: the step before
 #, machine
 	Back	Indietro
@@ -777,6 +872,18 @@
 #. button in the Click'n'Load window: refuse this site's links (remembered)
 #, machine
 	Block	Blocca
+#. text in phone.rs
+#. the phone's Settings → Browser: the browser's ad blocker, on or off
+#, machine
+	Block ads	Blocca annunci
+#. text in phonebrowser.rs
+#. the phone's browser's settings: a switch, block ads and trackers (all sites)
+#, machine
+	Block ads and trackers	Blocca annunci e tracker
+#. text in phonebrowser.rs
+#. the phone's browser: the shield's sheet: a switch, block ads and trackers on this site
+#, machine
+	Block ads and trackers on this site	Blocca annunci e tracker su questo sito
 #. text in the Add torrent window
 #. Torrent settings: the address of an IP blocklist (empty: none)
 	Block the addresses in this list (P2P or eMule format):	Blocca gli indirizzi di questo elenco (formato P2P o eMule):
@@ -811,8 +918,9 @@
 #. button in categories.rs; button in the Options window
 #. the trailing ... means it opens a window: keep it
 	Browse...	Sfoglia...
-#. text in the Options window
+#. text in the Options window; text in phone.rs; text in phonesettings.rs
 #. Site rules: column title: "Yes" when the rule asks the way a browser connects from the first request
+#. the phone's bottom bar: the page of the app's own web browser
 #, machine
 	Browser	Browser
 #. text in setup.rs
@@ -821,6 +929,10 @@
 	Browser extension	Estensione del browser
 #. text in extension.rs
 	Browser integration isn't set up on this computer, so no browser can reach Mister Download Manager yet.	L'integrazione con i browser non è configurata su questo computer, quindi nessun browser può ancora raggiungere Mister Download Manager.
+#. text in phonebrowser.rs
+#. the phone's browser's settings page's title
+#, machine
+	Browser settings	Impostazioni del browser
 #. page title in the Options window
 	Browser/System Integration	Integrazione browser/sistema
 #. text in countries.rs
@@ -862,8 +974,9 @@
 #. text in countries.rs
 #. a country's name (where a download's server is)
 	Canada	Canada
-#. button in the Batch download window; button in categories.rs; text in the Checksum window; button in a dialog box; button in extracting archives (a download's log, the Archive password window); button in the Find window; button in gallerydlg.rs; text in the Link grabber window; text in the Help menu's windows (About, updates, shortcuts, Tell a friend); button in langpick.rs; button in the Options window; button in a download's progress window; text in remote.rs; button in the Scheduler window; button in the Add torrent window; button in traypanel.rs; button in the Download video window; text in zippreview.rs
+#. button in the Batch download window; button in categories.rs; text in the Checksum window; button in a dialog box; text in a dialog box; button in extracting archives (a download's log, the Archive password window); button in the Find window; button in gallerydlg.rs; text in the Link grabber window; text in the Help menu's windows (About, updates, shortcuts, Tell a friend); button in langpick.rs; button in the Options window; text in phonebrowser.rs; text in phonekit.rs; button in a download's progress window; text in a download's progress window; text in remote.rs; button in the Scheduler window; button in softgl.rs; button in the Add torrent window; button in traypanel.rs; text in the Download video window; text in zippreview.rs
 #. button: stop downloading the update
+#. the phone's browser: a button, cancel
 	Cancel	Annulla
 #. text in errors.rs
 	cancelled	annullato
@@ -888,6 +1001,7 @@
 #. page title in the Options window
 	Categories, file types, folders	Categorie, tipi di file, cartelle
 #. text in a dialog box; text in the Options window; text in remote.rs
+#. noun: label before the list of categories
 #. remote control page (on a phone): label of the category choice for a new download
 	Category	Categoria
 #. text in categories.rs; text in a dialog box
@@ -1038,9 +1152,25 @@
 #. text in countries.rs
 #. a country's name (where a download's server is)
 	Christmas Island	Isola di Natale
-#. button in the download list; button in the Options window
+#. button in the download list; button in the Options window; text in phonekit.rs
 #. verb: clears this filter
 	Clear	Cancella
+#. text in phone.rs
+#. the phone's Settings → Browser: delete the browser's cookies, history and cache
+#, machine
+	Clear browsing data	Cancella dati di navigazione
+#. text in phonebrowser.rs
+#. the phone's browser's settings: a button, forget cookies, site data and the history
+#, machine
+	Clear cookies and site data	Cancella cookie e dati dei siti
+#. text in phonebrowser.rs
+#. the phone's browser's settings: a button, forget the history only
+#, machine
+	Clear history	Cancella cronologia
+#. text in phonebrowser.rs
+#. the phone's browser's settings: a snackbar once cleared
+#, machine
+	Cleared	Cancellato
 #. message or event log entry in the main window; window title in cnl.rs
 #. title of the notice when Click'n'Load couldn't start
 #. window title: a web page used Click'n'Load (a link site's button that sends its links to this program)
@@ -1064,16 +1194,29 @@
 	Clipboard	Appunti
 #. text in the Options window
 	Clock:	Formato ora:
-#. text in archtest.rs; text in the Checksum window; text in the main window (menus, toolbar, Categories pane); button in crashui.rs; button in a dialog box; button in extension.rs; button in the Help menu's windows (About, updates, shortcuts, Tell a friend); button in helpers.rs; button in the download list; button in the Options window; button in rssdlg.rs; button in setup.rs; button in torrentfiles.rs; text in traypanel.rs; text in standard windows
+#. text in archtest.rs; text in the Checksum window; text in the main window (menus, toolbar, Categories pane); button in crashui.rs; button in a dialog box; button in extension.rs; button in the Help menu's windows (About, updates, shortcuts, Tell a friend); button in helpers.rs; button in the download list; button in the Options window; text in phone.rs; text in phonebrowser.rs; text in phonekit.rs; button in rssdlg.rs; button in setup.rs; button in torrentfiles.rs; text in traypanel.rs; text in standard windows
 #. both verbs: Verify = check the file now; Close = close the window
 #. tooltip of the × that closes the Categories pane
 #. verb: closes this window
 #. verb: closes the filter box
+#. the phone's browser: a button, close the find bar or a sheet
 #. button that closes the torrent file list window
 #. a window's title-bar button: closes the window
 	Close	Chiudi
 #. what a keyboard shortcut does in the Help menu's windows (About, updates, shortcuts, Tell a friend)
 	Close a menu or dialog	Chiudi un menu o una finestra di dialogo
+#. text in phonebrowser.rs
+#. the phone's browser: a button in the tab switcher, close every tab shown
+#, machine
+	Close all	Chiudi tutti
+#. text in phonebrowser.rs
+#. the phone's browser: a button, close a tab
+#, machine
+	Close tab	Chiudi la scheda
+#. text in a dialog box
+#. Certificate warning: the certificate's subject Common Name (CN)
+#, machine
+	CN: {cn}	CN: {cn}
 #. text in countries.rs
 #. a country's name (where a download's server is)
 	Cocos (Keeling) Islands	Isole Cocos (Keeling)
@@ -1127,12 +1270,20 @@
 	Connected	Connesso
 #. text in extension.rs
 	Connected: downloads from your browser now come here.	Connesso: ora i download del browser arrivano qui.
-#. text in a download's progress window
+#. text in phonekit.rs; text in a download's progress window
 #. the trailing ... means it is still going on: keep it
 	Connecting...	Connessione in corso...
-#. text in the Options window
+#. text in the Options window; text in phonesettings.rs
 #. tab title: connection settings
 	Connection	Connessione
+#. text in phonebrowser.rs
+#. the phone's browser: the security indicator: the page came over plain HTTP
+#, machine
+	Connection is not secure	La connessione non è sicura
+#. text in phonebrowser.rs
+#. the phone's browser: the security indicator: the page came over HTTPS
+#, machine
+	Connection is secure	La connessione è sicura
 #. text in a download's Properties window
 #. window title: a download's own request settings (User-Agent, headers, connections, proxy), from File Properties → Connection...
 #, machine
@@ -1150,12 +1301,15 @@
 #. the trailing ... means it is still going on: keep it
 #, machine
 	Connection...	Connessione...
-#. text in the Options window
+#. text in the Options window; text in a download's progress window
 #. Site rules: column title: the number of connections (empty: the default)
 #, machine
 	Connections	Connessioni
 #. page title in the Options window
 	Connections and Limits	Connessioni e limiti
+#. text in phonekit.rs
+#, machine
+	Connections per download	Connessioni per download
 #. text in the Options window
 	Connections:	Connessioni:
 #. text in a dialog box
@@ -1174,16 +1328,35 @@
 #. group box title in the Options window
 #. Options → Sites Logins: group box title: yt-dlp signs in to video sites with a browser's cookies
 	Cookies for video sites	Cookie per i siti video
+#. text in phonebrowser.rs
+#. the phone's browser: a snackbar: an address copied
+#, machine
+	Copied	Copiato
 #. text in the Help menu's windows (About, updates, shortcuts, Tell a friend)
 	Copied to the clipboard.	Copiato negli Appunti.
 #. button in the Help menu's windows (About, updates, shortcuts, Tell a friend)
 	Copy	Copia
+#. text in phonebrowser.rs
+#. the phone's browser's menu: copy the page's address
+#, machine
+	Copy address	Copia indirizzo
 #. button in the Options window
 #. button: copy the sign-in code
 	Copy code	Copia codice
+#. text in phonebrowser.rs
+#. the phone's browser: a link's long-press sheet: copy its address
+#, machine
+	Copy link	Copia collegamento
 #. button in crashui.rs
 #. crash report window button: copy the report's text
 	Copy report	Copia rapporto
+#. button in the Options window
+#. Options → Remote → aria2 RPC button: copy the secret
+#, machine
+	Copy secret	Copia la chiave segreta
+#. text in a download's progress window
+#, machine
+	Copy the address	Copia l'indirizzo
 #. text in countries.rs
 #. a country's name (where a download's server is)
 	Costa Rica	Costa Rica
@@ -1270,6 +1443,10 @@
 #. a download's status, whole (the Status cell's tip): its archive's test found it damaged; "Redownload" is the right-click command
 #, machine
 	Damaged: its archive test found errors. Right-click → Redownload downloads it again	Danneggiato: la prova dell'archivio ha trovato errori. Fai clic destro → Scarica di nuovo per scaricarlo di nuovo
+#. text in phonesettings.rs
+#. the phone's Settings → Look: the dark theme
+#, machine
+	Dark	Scuro
 #. text in the Options window
 	Date order:	Ordine della data:
 #. page title in the Options window
@@ -1294,7 +1471,7 @@
 	Default download settings	Impostazioni di download predefinite
 #. text in the Options window
 	Default max. conn. number	N. max connessioni predefinito
-#. text in the main window's messages (deleting downloads' files); button in a dialog box; button in the Options window; button in rssdlg.rs; text in torrent downloads
+#. text in the main window's messages (deleting downloads' files); button in a dialog box; button in the Options window; text in phonekit.rs; button in rssdlg.rs; text in torrent downloads
 #. button: deletes the category
 #. verb: delete the item
 	Delete	Elimina
@@ -1328,9 +1505,17 @@
 	Description or part of the description	Descrizione o parte della descrizione
 #. text in a download's Properties window
 	Description:	Descrizione:
+#. text in phonebrowser.rs
+#. the phone's browser's menu: a switch, ask sites for their computer version
+#, machine
+	Desktop site	Sito desktop
 #. text in the Options window
 #. column title: a paired phone's or computer's name
 	Device	Dispositivo
+#. text in the Options window
+#. Options → Remote → Send to devices: label above the list of devices this MDM sends to
+#, machine
+	Devices this MDM sends to:	Dispositivi a cui questo MDM invia:
 #. text in the Add torrent window
 #. the DHT (finding peers without trackers) is turned off in Torrent settings
 	DHT off	DHT disattivata
@@ -1387,10 +1572,17 @@
 #. text in the Options window; text in a download's progress window
 #. button: close the window (the device is paired)
 	Done	Completato
+#. item in the Categories tree in phonetorrent.rs
+#, machine
+	done	completati
 #. button in the Options window
 #. button (short): move the account down the list
 	Down	Giù
-#. button in the Help menu's windows (About, updates, shortcuts, Tell a friend)
+#. item in the Categories tree in phonetorrent.rs
+#, machine
+	down	scaricati
+#. button in the Help menu's windows (About, updates, shortcuts, Tell a friend); text in phonebrowser.rs; button in softgl.rs
+#. the phone's browser: the download sheet: a button, download with MDM
 	Download	Scarica
 #. message or event log entry in the main window
 #. {name} = a file name (keep the braces as they are)
@@ -1411,8 +1603,16 @@
 	Download complete is snoozed until {time}	La finestra di download completato è sospesa fino alle {time}
 #. text in the Options window
 	Download failed	Download non riuscito
+#. text in phonebrowser.rs
+#. the phone's browser: the download sheet's title
+#, machine
+	Download file	Scarica file
 #. window title in a dialog box
 	Download File Info	Informazioni sul file da scaricare
+#. text in phonebrowser.rs
+#. the phone's browser: an image's long-press sheet: download it with MDM
+#, machine
+	Download image	Scarica immagine
 #. text in the Add torrent window
 #. Add torrent, a checkbox: download the files from their start, to watch a video while it downloads
 	Download in order	Scarica in sequenza
@@ -1422,16 +1622,21 @@
 	Download it again	Scaricalo di nuovo
 #. button in a dialog box
 	Download Later	Scarica più tardi
-#. window title in a dialog box
+#. text in a dialog box; window title in a dialog box
+#. the phone's Add a link sheet: adds the download to the main queue without starting it
 	Download later	Scarica più tardi
 #. window title in a dialog box; text in the Options window; checkbox in the Options window; text in the Scheduler window
 #. the Scheduler's page (and checkbox) that caps how much is downloaded in a time
 	Download limits	Limiti di download
+#. text in phonebrowser.rs
+#. the phone's browser: a link's long-press sheet: download it with MDM
+#, machine
+	Download link	Scarica collegamento
 #. text in the Scheduler's download limits
 #. {mb} and {hours} are input boxes, drawn where they stand in the translation; keep the one line break: the second line sits under the first box
 #. {mb} = a number of megabytes; {hours} = a number of hours (keep the braces as they are)
 	Download no more than {mb} MBytes\nevery {hours} hours	Scarica non più di {mb} MB\nogni {hours} ore
-#. button in gallerydlg.rs; button in the Add torrent window; button in the Download video window
+#. button in gallerydlg.rs; button in the Add torrent window; text in the Download video window
 	Download Now	Scarica ora
 #. window title in the Options window
 #. window title: the download button the extension shows over videos
@@ -1460,6 +1665,11 @@
 #. text in helpers.rs
 #. the headline of the first start's helpers window
 	Download videos from YouTube and 1,000+ sites	Scarica video da YouTube e da oltre 1.000 siti
+#. text in the Download video window
+#. the phone's Download video page: its go button; {choice} the quality ("1080p") or the sound's kind, {size} its size
+#. {size} = a file size such as "4.2 MB" (keep the braces as they are)
+#, machine
+	Download {choice} · {size}	Scarica {choice} · {size}
 #. text in the Scheduler window
 #. {files} is a number box (with up/down arrows), drawn where it stands in the translation
 	Download {files} files at the same time	Scarica {files} file contemporaneamente
@@ -1525,8 +1735,14 @@
 #. Helpers: a newer version of a helper is being downloaded; {percent} = how far, a number
 #, machine
 	Downloading the update... {percent}%	Download dell'aggiornamento in corso... {percent}%
-#. text in the download list; text in the Options window
+#. text in phonebrowser.rs
+#. the phone's browser: a snackbar once a download was handed to MDM; {name} = the file name
+#. {name} = a file name (keep the braces as they are)
+#, machine
+	Downloading {name}	Download di {name} in corso
+#. text in the download list; text in the Options window; text in phone.rs; text in phonebrowser.rs; text in phonesettings.rs
 #. tab title: download settings
+#. the phone's browser's menu: back to MDM's downloads
 	Downloads	Download
 #. text in the Scheduler window
 #. Scheduler → Files in the queue: in the empty list, under its title
@@ -1663,6 +1879,7 @@
 #. a country's name (where a download's server is)
 	Eritrea	Eritrea
 #. text in a dialog box; item in the Categories tree in the download list; value in a column's filter list in the download list; text in the download list (sizes, speeds, status); text in a download's progress window; text in remote.rs
+#. in Download File Info, where the size goes: the address didn't answer
 #. a download's status (state it is in, not a command)
 #. a download's status (state it is in, not a command): it failed
 	Error	Errore
@@ -1681,6 +1898,10 @@
 	Ethiopia	Etiopia
 #. text in the Options window
 	Event	Evento
+#. text in the Options window
+#. Options → Remote → aria2 RPC, at the bottom: what programs can and can't do
+#, machine
+	Every call needs the secret. Programs can add, pause and remove downloads and see the list; they never run anything on this computer.	Ogni chiamata richiede la chiave segreta. I programmi possono aggiungere, mettere in pausa e rimuovere download e vedere l'elenco; non eseguono mai nulla su questo computer.
 #. text in the Options window
 #. Options → Network adapter: every connection goes out through the chosen adapter, from this address (none goes another way); {ip} its address
 	Every connection goes through it, from {ip}.	Ogni connessione passa da questa scheda, con indirizzo {ip}.
@@ -1848,7 +2069,7 @@
 #. the trailing ... means it opens a window: keep it
 #, machine
 	Files...	File...
-#. button in the Find window
+#. button in the Find window; text in phone.rs; text in phonesettings.rs
 #. verb: button that starts the search
 	Find	Trova
 #. text in the Options window
@@ -1859,6 +2080,11 @@
 	Find a download	Trova un download
 #. message or event log entry in the main window; window title in the Find window
 	Find file	Trova file
+#. text in phonebrowser.rs
+#. the phone's browser's menu: find words in the page
+#. the phone's browser: find in page's hint
+#, machine
+	Find in page	Trova nella pagina
 #. button in the Options window
 #. button: open the service's page that shows the user's API token
 	Find my token	Trova il mio token
@@ -1884,7 +2110,8 @@
 #. label in the preview pane: when the download finished
 #, machine
 	Finished:	Completato:
-#. text in a download's progress window
+#. text in phonekit.rs; text in a download's progress window
+#. a download's stage on the phone after its last byte (checks, moving the file)
 #. a download's status: every byte is in, the file is being written out and given its name
 #. the trailing ... means it is still going on: keep it
 #, machine
@@ -1905,6 +2132,10 @@
 #. Options → Archives → Link grabber, one line with two boxes: an FTP folder or a web server's folder listing ("Index of") given to Link grabber is read with its subfolders: {depth} is a number box (how many levels of subfolders, 3 at first; 0 is the folder's own files only), {types} a text box (file types such as ISO ZIP; empty for every type)
 #, machine
 	Folders: {depth} levels deep, types: {types}	Cartelle: {depth} livelli di profondità, tipi: {types}
+#. text in phonesettings.rs
+#. the phone's Settings → Look: the theme that is light or dark as the phone is
+#, machine
+	Follow the phone	Segui il telefono
 #. message or event log entry in the main window
 #. the kind of file View → Font → Choose a font file lists: TrueType and OpenType font files
 #, machine
@@ -1941,6 +2172,14 @@
 #. text in remote.rs
 #. remote control page (on a phone): question before unpairing this phone
 	Forget this device? It needs a new code to connect again.	Dimenticare questo dispositivo? Richiederà un nuovo codice per connettersi di nuovo.
+#. text in phonebrowser.rs
+#. the phone's browser: a button, forward to the next page
+#, machine
+	Forward	Avanti
+#. text in the Options window
+#. Options → Remote → Send to devices: label above the list of MDMs found on the local network (not paired yet)
+#, machine
+	Found on this network:	Trovati in questa rete:
 #. text in the Scheduler window
 #. Friday, as short as a calendar's column head (two letters in English)
 	Fr	Ve
@@ -1973,6 +2212,7 @@
 	from a page (yt-dlp)	da una pagina (yt-dlp)
 #. message or event log entry in the main window
 #. where a download came from (its Properties): a phone or computer paired in Options → Remote
+#. where a download came from (its Properties): a file a paired phone or computer handed over
 	from a paired device	da un dispositivo associato
 #. message or event log entry in the main window
 #. where a download came from, in its log: a playlist or channel, by yt-dlp
@@ -1987,6 +2227,10 @@
 	From a private window: kept in the list	Da una finestra privata: mantenuto nell'elenco
 #. message or event log entry in the main window
 	from a torrent file	da un file torrent
+#. text in aria2.rs
+#. where a download came from (its Properties): a program that speaks aria2's RPC (AriaNg, a browser add-on, a script)
+#, machine
+	from an aria2 program	da un programma compatibile con aria2
 #. option (radio button) in the Options window
 #. Options → Sites Logins → Cookies for video sites: read the cookies of the browser chosen in the list after it
 	From browser:	Dal browser:
@@ -2001,6 +2245,10 @@
 #. in Download video after "Only a part": {from} and {to} are boxes where times are typed (1:30, 1:02:03), drawn where they stand in the translation
 #, machine
 	from {from} to {to}	da {from} a {to}
+#. text in phonesettings.rs
+#. the phone's number dialogs: the numbers it takes, "1 to 32"
+#, machine
+	From {low} to {high}	Da {low} a {high}
 #. text in the Batch download window
 	From:	Da:
 #. checkbox in the Options window
@@ -2032,7 +2280,7 @@
 #. text in countries.rs
 #. a country's name (where a download's server is)
 	Gambia	Gambia
-#. message or event log entry in the main window; text in the download list (sizes, speeds, status); text in the Options window; text in a download's progress window
+#. message or event log entry in the main window; text in the download list (sizes, speeds, status); text in the Options window; text in phonesettings.rs; text in a download's progress window
 #. category name: files of no particular kind
 #. tab title: general settings
 #. tab title: general information
@@ -2052,6 +2300,16 @@
 #. still going on; {n} = the seconds it has taken so far ("s" = seconds)
 #. {n} = a number (keep the braces as they are)
 	Getting the file list from peers...  {n} s	Recupero dell'elenco dei file dai peer...  {n} s
+#. text in phonekit.rs
+#. a download's stage on the phone while a video page is read
+#. the trailing ... means it is still going on: keep it
+#, machine
+	Getting the video...	Recupero del video in corso...
+#. text in phonekit.rs
+#. a download's stage on the phone while a magnet link's torrent is asked of its peers
+#. the trailing ... means it is still going on: keep it
+#, machine
+	Getting torrent info...	Recupero delle informazioni torrent in corso...
 #. text in countries.rs
 #. a country's name (where a download's server is)
 	Ghana	Ghana
@@ -2083,6 +2341,10 @@
 #. text in countries.rs
 #. a country's name (where a download's server is)
 	Grenada	Grenada
+#. text in phonebrowser.rs
+#. the phone's browser: a button in the tab switcher, show the tabs as a grid
+#, machine
+	Grid	Griglia
 #. text in countries.rs
 #. a country's name (where a download's server is)
 	Guadeloupe	Guadalupa
@@ -2109,6 +2371,9 @@
 	Haiti	Haiti
 #. checkbox in a download's progress window; checkbox in the Scheduler window
 	Hang up modem when done	Disconnetti il modem al termine
+#. item in the Categories tree in phonetorrent.rs
+#, machine
+	hash	hash
 #. text in extracting archives (a download's log, the Archive password window)
 #. in a download's log: HatchZip (a program's name) extracted the archive in place, removing it as it went
 #, machine
@@ -2129,7 +2394,7 @@
 #. window title in helpers.rs
 #. window title: where MDM takes its helper programs (yt-dlp, ffmpeg, gallery-dl) from
 	Helpers	Programmi di supporto
-#. text in errors.rs; button in gallerydlg.rs; button in the Download video window
+#. text in errors.rs; button in gallerydlg.rs; text in the Download video window
 #. button in Download video: where MDM takes yt-dlp and ffmpeg from
 #. the trailing ... means it opens a window: keep it
 	Helpers...	Programmi di supporto...
@@ -2156,9 +2421,19 @@
 #. checkbox in the Link grabber window; text in the Link grabber window; checkbox in the Options window
 #. Link grabber check box (IDM's "Hide HTML files"): links to web pages are not shown
 	Hide web pages	Nascondi le pagine web
+#. text in phonebrowser.rs
+#. the phone's browser's menu: the pages seen
+#, machine
+	History	Cronologia
 #. text in the Options window
 	Hold Alt while clicking a link to let the browser download it instead of Mister Download Manager.	Tieni premuto Alt mentre fai clic su un collegamento per farlo scaricare al browser invece che a Mister Download Manager.
-#. link (opens a web page) in the Help menu's windows (About, updates, shortcuts, Tell a friend)
+#. text in phonebrowser.rs
+#. the phone's browser: a button, the home page
+#, machine
+	Home	Home
+#. link (opens a web page) in the Help menu's windows (About, updates, shortcuts, Tell a friend); text in phone.rs; text in phonebrowser.rs
+#. the phone's Settings → Browser: the page a new tab opens
+#. the phone's browser's settings: the page new tabs open
 	Home page	Home page
 #. text in countries.rs
 #. a country's name (where a download's server is)
@@ -2170,6 +2445,11 @@
 #. button in the browser extension's window, on Safari's row: open the steps that turn the extension on
 #, machine
 	How to Add	Come aggiungere
+#. text in extension.rs
+#. the "How to Add" button's name for a screen reader; {name} = the browser (Apple Safari)
+#. {name} = a file name (keep the braces as they are)
+#, machine
+	How to Add the extension to {name}	Come aggiungere l'estensione a {name}
 #. text in the Scheduler window
 #. link after why the computer can't be woken (Linux, macOS): opens the guide's page that shows how an administrator can allow it
 	How to allow it	Come consentirlo
@@ -2200,6 +2480,10 @@
 #. text in the Options window
 #. Options → DNS settings: checkbox: when the chosen DNS can't be reached, use the system's instead
 	If it can't be reached, use the system's DNS	Se non è raggiungibile, usa il DNS di sistema
+#. text in extension.rs
+#. under "macOS keeps Mister Download Manager out of …'s folder" (Test browser integration, the browser extension's window): how to allow it. The quoted words and System Settings → Privacy & Security → Full Disk Access are macOS's own: use Apple's words in this language, or keep the English ones when unsure
+#, machine
+	If macOS asks whether it may access data from other apps, allow it. Or turn on Mister Download Manager in System Settings → Privacy & Security → Full Disk Access. Then press Set it up.	Se macOS chiede se può accedere ai dati di altre app, autorizzalo. Oppure attiva Mister Download Manager in Impostazioni di Sistema → Privacy e sicurezza → Accesso completo al disco. Poi premi Configura.
 #. text in errors.rs
 #. what to do when a helper's server couldn't be reached; {proxy} = the Options tab Proxy / Socks; {name} = yt-dlp, ffmpeg or gallery-dl; {helpers} and {other} = the buttons Helpers and Use another program
 #. {name} = a file name (keep the braces as they are)
@@ -2278,6 +2562,11 @@
 #. Check for updates, after Update now downloaded it: unpacking and putting the new version in place
 #. the trailing ... means it is still going on: keep it
 	Installing the update...	Installazione dell'aggiornamento in corso...
+#. text in phonekit.rs
+#. a download's stage on the phone while the video tools are installed for its first video
+#. the trailing ... means it is still going on: keep it
+#, machine
+	Installing the video tools...	Installazione degli strumenti video in corso...
 #. text in the Options window
 #. Options → Archives: where extracted files go
 	Into a folder named after it, when it holds several things	In una cartella con il suo nome, se contiene più elementi
@@ -2301,10 +2590,20 @@
 #. text in countries.rs
 #. a country's name (where a download's server is)
 	Israel	Israele
+#. text in a dialog box
+#. Certificate warning: the certificate's issuer (CA or signer)
+#, machine
+	Issuer: {issuer}	Emittente: {issuer}
+#. text in the Options window
+#, machine
+	It could not be paired.	Impossibile associarlo.
 #. text in the Options window
 #. Options → Remote → Status: it could not start; {error} = the system's reason
 #. {error} = an error message (keep the braces as they are)
 	It could not start: {error}	Impossibile avviarlo: {error}
+#. message or event log entry in the main window
+#, machine
+	it does not answer. Check that MDM runs there, on the same network.	non risponde. Verifica che MDM sia in esecuzione lì, sulla stessa rete.
 #. text in extracting archives (a download's log, the Archive password window)
 #. why an archive wasn't extracted (after "Couldn't extract {name}: ")
 	it holds too many files or folders	contiene troppi file o cartelle
@@ -2314,9 +2613,20 @@
 #. text in extracting archives (a download's log, the Archive password window)
 #. why an archive wasn't extracted (after "Couldn't extract {name}: ")
 	it is not an archive MDM extracts	non è un tipo di archivio che MDM estrae
+#. message or event log entry in the main window
+#. Send to device: why it was not sent: the address isn't on the local network
+#, machine
+	it is not on the local network.	non è sulla rete locale.
 #. text in extracting archives (a download's log, the Archive password window)
 #. why an archive wasn't extracted (after "Couldn't extract {name}: ")
 	it needs a password	richiede una password
+#. text in the Options window
+#. Options → Remote → aria2 RPC: on, but it has no secret yet
+#, machine
+	It needs a secret first.	Serve prima una chiave segreta.
+#. text in the Options window
+#, machine
+	It shows no code now. Click Pair a device there first.	Al momento non mostra nessun codice. Fai prima clic su Associa un dispositivo lì.
 #. text in extracting archives (a download's log, the Archive password window)
 #. why an archive wasn't extracted in place (after "Couldn't extract {name}: "); {folder} holds the files extracted so far
 #, machine
@@ -2324,6 +2634,10 @@
 #. text in the Add torrent window
 #. Torrent settings, under "Find peers on the local network"
 	It tells the computers on your network which torrents you have.	Comunica ai computer della tua rete quali torrent hai.
+#. message or event log entry in the main window
+#. Send to device: why it was not sent: the device unpaired this computer
+#, machine
+	it unpaired this computer. Pair it again to send to it.	ha disassociato questo computer. Associalo di nuovo per inviare.
 #. text in extracting archives (a download's log, the Archive password window)
 #. why an archive wasn't extracted (after "Couldn't extract {name}: ")
 	it was stopped	è stato interrotto
@@ -2341,6 +2655,13 @@
 #. RSS feeds window: in the empty list of articles of a feed not read yet
 #, machine
 	Its articles show here once the feed is read.	I suoi articoli vengono visualizzati qui una volta letto il feed.
+#. message or event log entry in the main window
+#, machine
+	its certificate changed since it was paired. Pair it again if you trust it.	il suo certificato è cambiato da quando è stato associato. Associalo di nuovo se ti fidi.
+#. text in the Options window
+#. Options → Remote → Send to devices: the device's certificate is not the one expected
+#, machine
+	Its certificate is not the one expected. Pair it again from its own code.	Il suo certificato non è quello previsto. Associalo di nuovo dal suo codice.
 #. text in extracting archives (a download's log, the Archive password window)
 #. why an archive wasn't extracted in place (after "Couldn't extract {name}: "); HatchZip took its files out (the archive is gone), but moving them stopped: {to} holds those moved, {left} the others, {error} the system's reason
 #. {error} = an error message (keep the braces as they are)
@@ -2441,7 +2762,7 @@
 #. text in countries.rs
 #. a country's name (where a download's server is)
 	Kyrgyzstan	Kirghizistan
-#. text in langpick.rs; text in setup.rs
+#. text in langpick.rs; text in phonekit.rs; text in phonesettings.rs; text in setup.rs
 #. window title (the interface language)
 	Language	Lingua
 #. text in countries.rs
@@ -2476,6 +2797,10 @@
 #. checkbox in the Options window
 #. Options → Remote check box (off by default)
 	Let phones and computers on the local network control MDM	Consenti a telefoni e computer sulla rete locale di controllare MDM
+#. checkbox in the Options window
+#. Options → Remote → aria2 RPC check box: web pages of other sites may call it (AriaNg opened in a browser tab); they still need the secret
+#, machine
+	Let web pages use it (AriaNg in a browser tab)	Consenti l'uso alle pagine web (AriaNg in una scheda del browser)
 #. text in helpers.rs
 #. Video helpers: what the JavaScript runtime is for, after its name (yt-dlp is a program's name)
 #, machine
@@ -2494,6 +2819,10 @@
 #. text in countries.rs
 #. a country's name (where a download's server is)
 	Liechtenstein	Liechtenstein
+#. text in phonesettings.rs
+#. the phone's Settings → Look: the light theme
+#, machine
+	Light	Chiaro
 #. checkbox in a dialog box
 	Limit all downloads together to	Limita il totale di tutti i download a
 #. text in a download's progress window
@@ -2529,6 +2858,10 @@
 #. in Import, where the addresses came from: a page in the browser
 #. in Link grabber, where the addresses came from: a page in the browser
 	Links from the browser	Collegamenti dal browser
+#. text in phonebrowser.rs
+#. the phone's browser: a button in the tab switcher, show the tabs as a list
+#, machine
+	List	Elenco
 #. text in a dialog box
 #. tooltip of Download File Info's Preview button for a ZIP (#1775): it lists the files inside, to download only some of them
 #, machine
@@ -2567,10 +2900,13 @@
 #. noun: the user name for the server (an input box follows)
 #. noun: the user name and password section
 	Login	Accesso
+#. text in phonesettings.rs
+#, machine
+	Look	Aspetto
 #. checkbox in the Options window
 #. Options → Archives → Link grabber check box (IDM's Download all links looks every link up)
 	Look links up when they arrive (name, size, online)	Analizza i collegamenti all'arrivo (nome, dimensione, online)
-#. text in the Add torrent window; button in the Download video window
+#. text in the Add torrent window; text in the Download video window
 	Look up	Cerca
 #. text in the Options window
 #. Options → Proxy / Socks → Manual, SOCKS: the proxy turns the sites' names into addresses (socks5h), so this computer's DNS never sees them
@@ -2793,12 +3129,17 @@
 #. text in whereis.rs
 #. how far a download's server is, by its round trip (60 to 150 ms)
 	medium	intermedio
+#. text in phonebrowser.rs
+#. the phone's browser: a button, its menu
+#, machine
+	Menu	Menu
 #. text in the download list (sizes, speeds, status)
 #. the list's Status column while a video's picture and sound are joined into one file (ffmpeg); {percent} how far, e.g. "45%". One short word: the column is narrow
 #, machine
 	Merging {percent}	Unione {percent}
-#. text in the download list (sizes, speeds, status)
+#. text in the download list (sizes, speeds, status); text in phonekit.rs
 #. a video's status while its picture and sound are joined into one file (ffmpeg)
+#. a download's stage on the phone while a video's sound and picture are joined
 #. the trailing ... means it is still going on: keep it
 #, machine
 	Merging...	Unione in corso...
@@ -2844,7 +3185,8 @@
 #. text in crashui.rs
 #. crash report window heading: MDM crashed and is gone
 	Mister Download Manager closed unexpectedly	Mister Download Manager si è chiuso in modo imprevisto
-#. window title in the Options window
+#. text in the Options window
+#. window title: the Options window
 	Mister Download Manager Configuration	Configurazione di Mister Download Manager
 #. text in crashui.rs
 	Mister Download Manager crash report	Rapporto di arresto anomalo di Mister Download Manager
@@ -2911,6 +3253,9 @@
 #. text in remote.rs
 #. remote control page (on a phone): its menu's button
 	More	Altro
+#. text in phone.rs
+#, machine
+	More options	Altre opzioni
 #. text in countries.rs
 #. a country's name (where a download's server is)
 	Morocco	Marocco
@@ -3060,18 +3405,32 @@
 	New exception	Nuova eccezione
 #. text in the Options window
 	New login	Nuovo accesso
+#. text in phonebrowser.rs
+#. the phone's browser: a command, a new private tab (no history, its own cookies)
+#, machine
+	New private tab	Nuova scheda privata
 #. text in rssdlg.rs
 #. RSS feeds window: the name a new download rule starts with
 #. RSS feeds window, Download rules: make a new rule
 	New rule	Nuova regola
+#. button in the Options window
+#. Options → Remote → aria2 RPC button: make a new random secret (programs need the new one)
+#, machine
+	New secret	Nuova chiave segreta
 #. text in the Options window
 #. window title: adding a site rule
 #, machine
 	New site rule	Nuova regola del sito
+#. text in phonebrowser.rs
+#. the phone's browser: a command, a new tab
+#. the phone's browser: a tab with no title yet
+#, machine
+	New tab	Nuova scheda
 #. text in countries.rs
 #. a country's name (where a download's server is)
 	New Zealand	Nuova Zelanda
-#. text in setup.rs
+#. text in phonebrowser.rs; text in setup.rs
+#. the phone's browser: a button, the next match
 #. button of the first start's setup window: the next step
 #, machine
 	Next	Avanti
@@ -3087,7 +3446,7 @@
 #. text in countries.rs
 #. a country's name (where a download's server is)
 	Niue	Niue
-#. button in a dialog box; text in a download's progress window
+#. button in a dialog box; text in a dialog box; text in a download's progress window
 	No	No
 #. text in the Options window
 #. Options → Accounts: the title in the empty list of debrid service accounts
@@ -3138,7 +3497,7 @@
 #. message or event log entry in the main window
 #. title in the empty download list, when the column filters hide every download
 	No downloads match the filters	Nessun download corrisponde ai filtri
-#. message or event log entry in the main window
+#. message or event log entry in the main window; text in phone.rs
 #. title in the empty download list when there are no downloads at all
 	No downloads yet	Ancora nessun download
 #. text in rssdlg.rs
@@ -3179,11 +3538,19 @@
 	No mail app opened.	Non si è aperta nessuna app di posta.
 #. text in the Help menu's windows (About, updates, shortcuts, Tell a friend)
 	No mail app: the message is copied, paste it in your mail.	Nessuna app di posta: il messaggio è stato copiato, incollalo nella tua e-mail.
+#. text in phonebrowser.rs
+#. the phone's browser: find in page: no match; {n} is not used
+#, machine
+	No matches	Nessuna corrispondenza
 #. message or event log entry in the main window
 #. a video's or gallery's log: MDM looked for a newer yt-dlp (or gallery-dl) and the one it has is the newest; {name} = its name
 #. {name} = a file name (keep the braces as they are)
 #, machine
 	No newer {name} than this one	Nessuna versione di {name} più recente di questa
+#. text in phonebrowser.rs
+#. the phone's browser: the history page when empty
+#, machine
+	No pages yet	Ancora nessuna pagina
 #. text in errors.rs
 	no peer sent the torrent's file list in time	nessun peer ha inviato in tempo l'elenco dei file del torrent
 #. text in the Add torrent window
@@ -3202,6 +3569,10 @@
 #. text in the Options window
 #. Options → Accounts: no system keyring/keychain answered (none runs, e.g. a desktop without one), so the sign-ins stay in MDM's settings folder, which only the user's account may read
 	No system keyring answered, so sign-ins and passwords are kept in MDM's settings, which only you can read.	Nessun portachiavi di sistema ha risposto, quindi gli accessi e le password sono conservati nelle impostazioni di MDM, che solo tu puoi leggere.
+#. text in phonebrowser.rs
+#. the phone's browser: the tab switcher when there are no tabs
+#, machine
+	No tabs	Nessuna scheda
 #. text in the Add torrent window
 #. Add torrent: the title in the empty list of files, before a torrent is read
 #, machine
@@ -3219,6 +3590,9 @@
 	No video this can download on that page	In quella pagina non c'è nessun video scaricabile
 #. message or event log entry in the main window
 	No web addresses were found in {file}.	Nessun indirizzo web trovato in {file}.
+#. item in the Categories tree in phonetorrent.rs
+#, machine
+	no-trackers	senza tracker
 #. text in helpers.rs
 #. helper name and what it does (Node.js and YouTube are names)
 #, machine
@@ -3258,6 +3632,10 @@
 #. text in the Add torrent window
 #. Add trackers: a line that isn't a tracker's address (http, https or udp)
 	Not a tracker address: {line}	Non è l'indirizzo di un tracker: {line}
+#. text in phonebrowser.rs
+#. the phone's browser's settings: the lists were never downloaded
+#, machine
+	Not downloaded yet	Non ancora scaricate
 #. text in errors.rs
 	not enough disk space: {needed} needed, {free} free	spazio su disco insufficiente: necessari {needed}, disponibili {free}
 #. text in rssdlg.rs
@@ -3279,7 +3657,7 @@
 #. Link grabber, a link's status: a web page sent it (Click'n'Load), so it isn't looked up (name, size, online) before it is added
 #, machine
 	Not looked up	Non cercato
-#. text in cnl.rs
+#. text in cnl.rs; button in softgl.rs
 #. button in the Click'n'Load window: refuse these links, ask again next time
 	Not now	Non ora
 #. text in helpers.rs
@@ -3313,8 +3691,16 @@
 	Note: Internet servers may break connection when the speed is too limited! Thus it's not\nrecommended to use Speed Limiter to download from servers that do not support\n"resume" feature.	Nota: i server Internet possono interrompere la connessione se la velocità è troppo limitata!\nPer questo è sconsigliato usare il limitatore di velocità con i server che non supportano\nla ripresa del download.
 #. text in the Options window
 	Note: These settings don't relate to queue processing	Nota: queste impostazioni non riguardano l'elaborazione delle code
+#. text in the Options window
+#. Options → Remote → Send to devices: nothing answered at the address
+#, machine
+	Nothing answers there. Check that its remote control is on, on the same network.	Nessuna risposta. Verifica che il suo controllo remoto sia attivo, sulla stessa rete.
 #. message or event log entry in the main window
 	Nothing to download in {item}: drop links, a .torrent file, or a list of addresses (.txt, .ef2).	Niente da scaricare in {item}: trascina collegamenti, un file .torrent o un elenco di indirizzi (.txt, .ef2).
+#. text in phonesettings.rs
+#. the phone's Settings: the page of the notifications' settings
+#, machine
+	Notifications	Notifiche
 #. text in the Scheduler window
 	November	novembre
 #. text in the Options window
@@ -3339,6 +3725,10 @@
 #. text in the Add torrent window
 	Off: a finished torrent stops, like any download.	Disattivato: un torrent completato si ferma, come qualsiasi download.
 #. text in the Options window
+#. Options → Remote → aria2 RPC: it is off (the default)
+#, machine
+	Off: no program can send downloads this way.	Disattivato: nessun programma può inviare download in questo modo.
+#. text in the Options window
 #. Options → Remote → Status: the remote control is off
 	Off: nothing on the network can reach MDM.	Disattivato: nulla sulla rete può raggiungere MDM.
 #. text in rssdlg.rs
@@ -3350,11 +3740,16 @@
 #. text in the Link grabber window
 #. Link grabber, a link's status: the server hasn't the file; {status} is the HTTP code (404)
 	Offline ({status})	Offline ({status})
-#. button in the Batch download window; button in categories.rs; text in the Checksum window; button in a dialog box; text in extracting archives (a download's log, the Archive password window); text in the Help menu's windows (About, updates, shortcuts, Tell a friend); button in the Help menu's windows (About, updates, shortcuts, Tell a friend); button in langpick.rs; button in the Options window; button in a download's Properties window; button in the Scheduler window; button in the Add torrent window; text in zippreview.rs
+#. button in the Batch download window; button in categories.rs; text in the Checksum window; button in a dialog box; text in a dialog box; text in extracting archives (a download's log, the Archive password window); text in the Help menu's windows (About, updates, shortcuts, Tell a friend); button in the Help menu's windows (About, updates, shortcuts, Tell a friend); button in langpick.rs; button in the Options window; text in phonebrowser.rs; text in phonekit.rs; button in a download's Properties window; button in the Scheduler window; button in softgl.rs; button in the Add torrent window; text in zippreview.rs
+#. the phone's browser: OK
 	OK	OK
 #. text in countries.rs
 #. a country's name (where a download's server is)
 	Oman	Oman
+#. text in the Options window
+#. Options → Remote → aria2 RPC: on; {address} = the address programs are given (http://127.0.0.1:6800/jsonrpc)
+#, machine
+	On at {address}	Attivato all'indirizzo {address}
 #. text in the Scheduler window
 #. the Scheduler, under "Wake the computer to run this queue" (Windows): its power option "Allow wake timers" is off, on battery
 	On battery, Windows' power options don't allow wake timers	Con l'alimentazione a batteria, le Opzioni risparmio energia di Windows non consentono i timer di riattivazione
@@ -3430,17 +3825,30 @@
 #. title of the message when a downloaded file can't be opened
 #. verb: opens the file
 	Open	Apri
-#. button in crashui.rs; button in a dialog box; text in a dialog box; button in torrentfiles.rs
+#. button in crashui.rs; button in a dialog box; text in a dialog box; text in a download's progress window; button in torrentfiles.rs
 #. crash report window button: show the report's file in its folder
 #. title of the message when the folder of a downloaded file can't be shown
+#. button that opens the folder the download is saved in
 #. button that opens the torrent's containing folder in the file manager
 	Open folder	Apri cartella
+#. text in phonebrowser.rs
+#. the phone's browser's menu: open the page in another app (another browser)
+#, machine
+	Open in another app	Apri in un'altra app
 #. text in the Link grabber window; text in a download's progress window
 #. Link grabber, a link's status: the remedy from the failure's sentence, for a site link that is a web page, not the file (and a server that sent a web page instead of it). The sentence is the cell's hover tip
 #. Link grabber, a link's status: the remedy from the failure's sentence, for a server that sent a web page instead of the file. The sentence is the cell's hover tip
 #. button in a download's progress window when the site sent a web page (a waiting page, a captcha) instead of the file: opens the download's link in the web browser
 #, machine
 	Open in browser	Apri nel browser
+#. text in phonebrowser.rs
+#. the phone's browser: a link's long-press sheet: open it in a new tab
+#, machine
+	Open in new tab	Apri in una nuova scheda
+#. text in phonebrowser.rs
+#. the phone's browser: a link's long-press sheet: open it in a new private tab
+#, machine
+	Open in private tab	Apri in una scheda privata
 #. checkbox in the Add torrent window
 	Open magnet links and .torrent files with Mister Download Manager	Apri i link magnet e i file .torrent con Mister Download Manager
 #. text in the tray icon's menu; text in traypanel.rs
@@ -3454,6 +3862,11 @@
 #. step 1 of turning on the Safari extension
 #, machine
 	Open Safari.	Apri Safari.
+#. text in phone.rs
+#. a finished download's own button in the phone's list; {name} its file's name
+#. {name} = a file name (keep the braces as they are)
+#, machine
+	Open the folder of {name}	Apri la cartella di {name}
 #. text in the Scheduler window
 	Open the following file when done	Apri il seguente file al termine
 #. checkbox in the Scheduler window
@@ -3507,7 +3920,8 @@
 	Packed	Compresso
 #. text in gallerydlg.rs; text in the Download video window
 	Page address	Indirizzo della pagina
-#. text in remote.rs
+#. button in the Options window; text in remote.rs
+#. button: pair with the device whose address and code are typed
 #. remote control page (on a phone): button: pair this phone with MDM
 	Pair	Associa
 #. window title in the Options window
@@ -3526,6 +3940,11 @@
 #. text in the Options window
 #. Options → Remote: label above the list of paired phones and computers
 	Paired devices:	Dispositivi associati:
+#. text in the Options window
+#. Options → Remote → Send to devices: pairing is going on
+#. the trailing ... means it is still going on: keep it
+#, machine
+	Pairing...	Associazione in corso...
 #. text in countries.rs
 #. a country's name (where a download's server is)
 	Pakistan	Pakistan
@@ -3555,6 +3974,10 @@
 #. Options → Add an account: label before the field for the password at the debrid service
 #. Site rule: label before the proxy's password, beside its user name
 	Password:	Password:
+#. text in a dialog box
+#. verb: a button that puts the clipboard's text in the box beside it
+#, machine
+	Paste	Incolla
 #. text in the Add torrent window
 #. "Look up" is the button that reads the torrent: use its translation
 	Paste a magnet link or choose a .torrent file, then Look up.	Incolla un link magnet o scegli un file .torrent, poi fai clic su Cerca.
@@ -3574,6 +3997,10 @@
 #. verb: pause the download
 #. remote control page (on a phone): button: pause a download
 	Pause	Pausa
+#. text in phone.rs
+#. the phone's summary card: a button that pauses every running download
+#, machine
+	Pause all	Metti tutto in pausa
 #. text in the download list (sizes, speeds, status)
 #. tooltip of the greyed Move button in File Properties
 	Pause the download first	Prima metti in pausa il download
@@ -3581,12 +4008,20 @@
 #. tooltip of File Properties' greyed Connection... button while the download runs
 #, machine
 	Pause the download to change how it connects	Metti in pausa il download per cambiare il modo in cui si connette
+#. text in phone.rs
+#. a download's own button in the phone's list; {name} its file's name
+#. {name} = a file name (keep the braces as they are)
+#, machine
+	Pause {name}	Metti in pausa {name}
 #. text in a download's progress window
 #. a download's status (state it is in, not a command): stopped for now
 	Paused	In pausa
 #. text in a download's progress window
 #. tab title: the other computers sharing the torrent
 	Peers	Peer
+#. item in the Categories tree in phonetorrent.rs
+#, machine
+	peers	peer
 #. text in the Add torrent window
 #. a magnet link's lookup, after 30 seconds: peers are known but none answered
 	Peers were found, but none answered yet. A firewall or a VPN may be blocking the connections.	Sono stati trovati dei peer, ma nessuno ha ancora risposto. Un firewall o una VPN potrebbe bloccare le connessioni.
@@ -3640,11 +4075,25 @@
 #, machine
 	Press keys...	Premi i tasti...
 #. button in a dialog box; text in a dialog box
-#. verb: Download File Info's button; for a ZIP, it lists the files inside it to pick those to download (#1775)
 	Preview	Anteprima
 #. text in a dialog box
 #. tooltip of the greyed Preview button in Download File Info
 	Preview isn't available yet	L'anteprima non è ancora disponibile
+#. text in phonebrowser.rs
+#. the phone's browser: a button, the match before
+#, machine
+	Previous	Precedente
+#. link (opens a web page) in the Help menu's windows (About, updates, shortcuts, Tell a friend)
+#, machine
+	Privacy policy	Informativa sulla privacy
+#. text in phonebrowser.rs
+#. the phone's browser: the tab switcher's heading for the private tabs
+#, machine
+	Private	Private
+#. text in phonebrowser.rs
+#. the phone's browser: a private tab's empty page
+#, machine
+	Private tab: what you see here isn't kept in the history, and its cookies are forgotten when the last private tab closes.	Scheda privata: ciò che vedi qui non viene conservato nella cronologia e i suoi cookie vengono dimenticati quando si chiude l'ultima scheda privata.
 #. message or event log entry in the main window
 #. title of the notice shown once, the first time a download comes from a browser's private (incognito) window
 #, machine
@@ -3659,6 +4108,10 @@
 #. text in the download list (sizes, speeds, status)
 #. category name: programs and installers (exe, msi)
 	Programs	Programmi
+#. text in the Options window
+#. Options → Remote → aria2 RPC: what it does; AriaNg and aria2 are programs' names
+#, machine
+	Programs made for aria2 (AriaNg, browser add-ons that send downloads to aria2, scripts) can send their downloads to MDM. Give them the address and the secret below.	I programmi creati per aria2 (AriaNg, estensioni del browser che inviano download ad aria2, script) possono inviare i loro download a MDM. Fornisci loro l'indirizzo e la chiave segreta qui sotto.
 #. what a keyboard shortcut does in the Help menu's windows (About, updates, shortcuts, Tell a friend)
 	Properties of the selected download	Proprietà del download selezionato
 #. text in a download's progress window
@@ -3716,7 +4169,7 @@
 #. text in remote.rs
 #. remote control page (on a phone): a download's state: added, waiting to start
 	Queued	In coda
-#. item in the Categories tree in the main window; text in the Scheduler window
+#. item in the Categories tree in the main window; text in phone.rs; text in the Scheduler window
 #. plural noun: the download queues
 	Queues	Code
 #. text in the Download video window
@@ -3758,6 +4211,10 @@
 #. text in a download's progress window
 #. column title: how much came from the peer
 	Received	Ricevuto
+#. message or event log entry in the main window
+#. a download's event log: its file was handed over by a paired phone or computer; {device} = its name
+#, machine
+	Received from {device}	Ricevuto da {device}
 #. text in a download's progress window
 #. the trailing ... means it is still going on: keep it
 	Receiving data...	Ricezione dati...
@@ -3796,6 +4253,10 @@
 #. text in rssdlg.rs
 #. RSS feeds window, Download rules: the two boxes above hold regular expressions
 	Regular expressions	Espressioni regolari
+#. text in phonebrowser.rs
+#. the phone's browser: a button, load the page again
+#, machine
+	Reload	Ricarica
 #. text in extracting archives (a download's log, the Archive password window)
 #. in Archive password: check box: keep the password typed in Options → Archives → Archive passwords, to try it on the next encrypted archives
 #, machine
@@ -3830,6 +4291,10 @@
 #. noun: label before the new file or folder name in Add torrent
 #, machine
 	Rename	Rinomina
+#. text in a dialog box
+#. a button on the phone's Add a link sheet: renames the file to download
+#, machine
+	Rename the file	Rinomina il file
 #. text in the Batch download window
 #. group box title: what the * in the address is replaced with (numbers or letters)
 	Replace asterisk to	Sostituisci l'asterisco con
@@ -3837,6 +4302,11 @@
 #. Site rule / a download's Connection settings: label above the box of request headers, one a line ("X-Token: abc")
 #, machine
 	Request headers, one a line (Name: value):	Intestazioni della richiesta, una per riga (Nome: valore):
+#. text in phonebrowser.rs
+#. the phone's browser: the shield's sheet: requests the page made; {n} = how many
+#. {n} = a number (keep the braces as they are)
+#, machine
+	Requests on this page: {n}	Richieste su questa pagina: {n}
 #. text in a dialog box
 #. button in the Columns dialog: put the columns back as they first were (order, widths, all shown)
 #, machine
@@ -3859,12 +4329,22 @@
 #. link after "Download complete is snoozed until 14:30": ends the snooze now
 #, machine
 	Resume now	Riprendi ora
+#. text in phone.rs
+#. a download's own button in the phone's list; {name} its file's name
+#. {name} = a file name (keep the braces as they are)
+#, machine
+	Resume {name}	Riprendi {name}
 #. message or event log entry in the main window
 #. event log entry, past tense: the download resumed (just now)
 	Resumed	Ripreso
 #. button in the Help menu's windows (About, updates, shortcuts, Tell a friend)
 #. button: check for updates again
 	Retry	Riprova
+#. text in phone.rs
+#. a failed download's own button in the phone's list; {name} its file's name
+#. {name} = a file name (keep the braces as they are)
+#, machine
+	Retry {name}	Riprova {name}
 #. text in a download's progress window
 #. a connection's state: it failed and tries again, with the reason
 #. {error} = an error message (keep the braces as they are)
@@ -3920,6 +4400,10 @@
 #. text in countries.rs
 #. a country's name (where a download's server is)
 	San Marino	San Marino
+#. text in a dialog box
+#. Certificate warning: Subject Alternative Names (SAN) on the certificate
+#, machine
+	SAN: {san}	SAN: {san}
 #. text in countries.rs
 #. a country's name (where a download's server is)
 	Sao Tome and Principe	São Tomé e Príncipe
@@ -3930,12 +4414,17 @@
 	Saudi Arabia	Arabia Saudita
 #. text in a dialog box
 	Save As	Salva con nome
+#. text in a download's progress window
+#. label on the phone's download page: where the file is saved
+#, machine
+	Save as	Salva come
 #. text in the Options window
 #. Options → Save to, a check box: new downloads of every category go to General's folder; {category} is General's name
 #. {category} = a category name such as "Music" (keep the braces as they are)
 #, machine
 	Save every download in "{category}" category's folder	Salva ogni download nella cartella della categoria "{category}"
-#. text in gallerydlg.rs; text in the Options window; text in the Add torrent window; text in the Download video window
+#. text in a dialog box; text in gallerydlg.rs; text in the Options window; text in the Add torrent window; text in the Download video window
+#. the phone's Add a link sheet: where the file is saved
 #. tab title: where downloads are saved
 	Save to	Salva in
 #. group box title in the Options window
@@ -3968,10 +4457,26 @@
 #. noun: the tool that starts and stops queues on time
 #. noun: opens the Scheduler (the tool that starts queues on time)
 	Scheduler	Pianificatore
+#. text in phone.rs
+#, machine
+	Search downloads	Cerca download
+#. text in phone.rs; text in phonebrowser.rs
+#. the phone's Settings → Browser: the site that searches what is typed in the address bar
+#. the phone's browser's settings: the search engine
+#, machine
+	Search engine	Motore di ricerca
+#. text in phonebrowser.rs
+#. the phone's browser: the address bar's hint
+#, machine
+	Search or type an address	Cerca o digita un indirizzo
 #. text in langpick.rs
 	Search:	Cerca:
 #. text in the Batch download window
 	Second file:	Secondo file:
+#. text in the Options window
+#. Options → Remote → aria2 RPC: label before the secret box (aria2's "RPC secret token")
+#, machine
+	Secret:	Chiave segreta:
 #. text in a dialog box
 #. window title when a server's HTTPS certificate is refused
 #, machine
@@ -3980,7 +4485,7 @@
 #. the preview pane when no download is selected, under its title
 #, machine
 	Select a download to see its picture and details here.	Seleziona un download per vederne qui l'immagine e i dettagli.
-#. button in playlistdlg.rs; button in the Add torrent window; text in torrentfiles.rs; text in zippreview.rs
+#. text in phone.rs; button in playlistdlg.rs; button in the Add torrent window; text in torrentfiles.rs; text in zippreview.rs
 #. button in Download video for a playlist: tick every video
 	Select all	Seleziona tutto
 #. what a keyboard shortcut does in the Help menu's windows (About, updates, shortcuts, Tell a friend)
@@ -4006,11 +4511,33 @@
 #. the files chosen: {files} = "3 files", {size} = their total size
 #. {size} = a file size such as "4.2 MB" (keep the braces as they are)
 	Selected: {files}, {size}	Selezionati: {files}, {size}
+#. text in the Options window
+#. Options → Remote → Send to devices: what the window does; "Remote" and "Pair a device" are MDM's page and button on the other device
+#, machine
+	Send downloads to a phone or another computer with MDM on this network. On it, turn on Remote and click Pair a device, then type its code here.	Invia i download a un telefono o a un altro computer con MDM su questa rete. Su di esso, attiva Remoto e fai clic su Associa un dispositivo, poi digita qui il suo codice.
 #. text in crashui.rs
 #. crash report window button: open GitHub's crash report form filled in
 	Send on GitHub	Invia su GitHub
 #. text in the Help menu's windows (About, updates, shortcuts, Tell a friend)
 	Send this to a friend:	Invia questo messaggio a un amico:
+#. text in a dialog box; text in the Download video window
+#. Download File Info's button: a menu of the paired phones and computers to send this download to
+#. Download video's button: a menu of the paired phones and computers to send the video to (it is downloaded here first, then its file is sent)
+#, machine
+	Send to	Invia a
+#. message or event log entry in the main window
+#. title of the message saying what Send to device did
+#, machine
+	Send to device	Invia al dispositivo
+#. window title in the Options window
+#. window title: Options → Remote → Send to devices...
+#, machine
+	Send to devices	Invia ai dispositivi
+#. button in the Options window
+#. Options → Remote button: opens the window that pairs MDM with a phone or another computer it sends downloads to
+#. the trailing ... means it opens a window: keep it
+#, machine
+	Send to devices...	Invia ai dispositivi...
 #. text in the Options window
 #. Options → Accounts: checkbox: magnet links and .torrent files go to the first account's service, which downloads them; MDM then downloads the files from it (no connections to peers)
 	Send torrents and magnet links to the first account instead of to peers	Invia i torrent e i link magnet al primo account invece che ai peer
@@ -4021,6 +4548,9 @@
 #. column title: how much went to the peer
 #. how much was sent to other peers
 	Sent	Inviato
+#. item in the Categories tree in phonetorrent.rs
+#, machine
+	sent	inviati
 #. text in the Scheduler window
 	September	settembre
 #. text in countries.rs
@@ -4059,6 +4589,11 @@
 #. a check of Test browser integration: setting it up failed; {error} is the system's own message, in English
 #. {error} = an error message (keep the braces as they are)
 	Setting it up failed: {error}	Configurazione non riuscita: {error}
+#. text in phone.rs; text in phonebrowser.rs
+#. the phone's bottom bar: the page of the app's settings
+#. the phone's browser's menu: the browser's settings
+#, machine
+	Settings	Impostazioni
 #. button in the Options window
 #. button: opens the DNS's details (how it's asked, its servers, a test)
 #. the trailing ... means it opens a window: keep it
@@ -4066,6 +4601,18 @@
 #. text in countries.rs
 #. a country's name (where a download's server is)
 	Seychelles	Seychelles
+#. text in phonebrowser.rs
+#. the phone's browser's menu: share the page's address
+#, machine
+	Share	Condividi
+#. text in phone.rs
+#. the phone's empty list, under "No downloads yet"
+#, machine
+	Share a link to Mister Download Manager from any app, or copy it and tap Add link.	Condividi un collegamento a Mister Download Manager da qualsiasi app, oppure copialo e tocca Aggiungi collegamento.
+#. text in phonebrowser.rs
+#. the phone's browser: a link's long-press sheet: share its address
+#, machine
+	Share link	Condividi collegamento
 #. text in a download's progress window
 #. sent divided by received
 	Share ratio	Rapporto di condivisione
@@ -4087,11 +4634,21 @@
 #. {error} = an error message (keep the braces as they are)
 #, machine
 	Sharing stopped: {error}	Condivisione interrotta: {error}
+#. text in phonebrowser.rs
+#. the phone's browser: the shield for this site, off
+#, machine
+	Shield down for this site	Protezione disattivata per questo sito
+#. text in phonebrowser.rs
+#. the phone's browser: the shield (ad blocking) for this site, on; {n} = ads and trackers blocked on this page
+#. {n} = a number (keep the braces as they are)
+#, machine
+	Shield up: {n} blocked on this page	Protezione attiva: {n} bloccati su questa pagina
 #. text in the Options window
 #. Options → General: label for the global keyboard shortcut that shows or hides MDM's main window (#558)
 #, machine
 	Shortcut to show or hide window:	Scorciatoia per mostrare o nascondere la finestra:
-#. text in the download list
+#. text in the download list; text in phonebrowser.rs
+#. the phone's browser: a snackbar's button, show MDM's downloads
 	Show	Mostra
 #. message or event log entry in the main window
 #. & marks the keyboard shortcut letter: keep one & before a letter of the translation
@@ -4128,6 +4685,11 @@
 #. text in extension.rs
 #. button in the browser extension's window: open the tutorial that adds the extension
 	Show me how	Mostrami come
+#. text in extension.rs
+#. the "Show me how" button's name for a screen reader; {name} = the browser
+#. {name} = a file name (keep the braces as they are)
+#, machine
+	Show me how to add the extension to {name}	Mostrami come aggiungere l'estensione a {name}
 #. option (radio button) in the Options window
 #, machine
 	Show minimized	Mostra ridotta a icona
@@ -4183,6 +4745,10 @@
 #. text in the Options window
 #. Options → Accounts: the account's sign-in can't be read (signed out, or the settings came from another computer)
 	signed out: sign in again	disconnesso: accedi di nuovo
+#. text in phonebrowser.rs
+#. the phone's browser's settings: under "Clear cookies and site data"
+#, machine
+	Signs you out of sites, and forgets the history and the open tabs' pages.	Disconnette dai siti e dimentica la cronologia e le pagine delle schede aperte.
 #. message or event log entry in the main window
 #. View → Draw with: a greyed note under why a graphics system doesn't draw MDM; {date}: the day that was found
 #, machine
@@ -4259,6 +4825,10 @@
 #. column title: the file's size
 #. column title: file size
 	Size	Dimensione
+#. text in phonebrowser.rs
+#. the phone's browser: the download sheet: the file's size is not known
+#, machine
+	Size unknown	Dimensioni sconosciute
 #. text in the Download video window
 #. the video's file size is not known
 	size unknown	dimensione sconosciuta
@@ -4379,6 +4949,10 @@
 	Start	Avvia
 #. button in a dialog box
 	Start Download	Avvia download
+#. text in a dialog box
+#. the phone's Add a link sheet: its go button
+#, machine
+	Start download	Avvia download
 #. text in the Scheduler window; checkbox in the Scheduler window
 	Start download at	Avvia download alle
 #. checkbox in the Scheduler window
@@ -4445,7 +5019,8 @@
 #. the preview pane: a finished download's file is still where it was saved
 #, machine
 	Still there	Ancora presente
-#. text in remote.rs; text in the Add torrent window
+#. text in phonebrowser.rs; text in remote.rs; text in the Add torrent window
+#. the phone's browser: a button, stop loading the page
 #. remote control page (on a phone): button: stop a queue
 	Stop	Interrompi
 #. text in a download's progress window
@@ -4546,6 +5121,19 @@
 #. text in countries.rs
 #. a country's name (where a download's server is)
 	Syria	Siria
+#. text in langpick.rs; text in phonesettings.rs
+#. the language list's first row: follow the system's language, whichever system it is
+#, machine
+	System default	Predefinito di sistema
+#. text in langpick.rs
+#. the language list's first row: follow the system's language (Windows', macOS', Linux's or Android's), named after it
+#, machine
+	System default ({language})	Predefinito di sistema ({language})
+#. text in phonebrowser.rs
+#. the phone's browser: a button, the tabs (its count is drawn on it)
+#. the phone's browser: the tab switcher's heading for the usual tabs
+#, machine
+	Tabs	Schede
 #. text in countries.rs
 #. a country's name (where a download's server is)
 	Taiwan	Taiwan
@@ -4610,6 +5198,10 @@
 	the .torrent file kept for it is gone	il file .torrent conservato non esiste più
 #. text in a download's Properties window
 	The address must be an http(s) or ftp(s) address	L'indirizzo deve essere di tipo http(s) o ftp(s)
+#. text in the Help menu's windows (About, updates, shortcuts, Tell a friend)
+#. {author}: the name of the person who made the Android app (shown as a link)
+#, machine
+	The Android app: {author}	L'app Android: {author}
 #. text in extracting archives (a download's log, the Archive password window)
 	The archive could not be moved to the Recycle Bin: it was kept	Impossibile spostare l'archivio nel Cestino: è stato mantenuto
 #. text in extracting archives (a download's log, the Archive password window)
@@ -4638,6 +5230,18 @@
 #. text in the Download video window
 #. in Download video, on macOS and Linux (no button: the system installs it)
 	The best qualities, MP3, Opus and FLAC need ffmpeg: install it with your system's package manager (or Homebrew).	Le qualità migliori, MP3, Opus e FLAC richiedono ffmpeg: installalo con il gestore di pacchetti del sistema (o con Homebrew).
+#. text in phonebrowser.rs
+#. the phone's browser's settings: a section, the block lists' licences
+#, machine
+	The block lists are EasyList and EasyPrivacy (easylist.to), downloaded by the app; the blocker is Brave's adblock-rust (MPL-2.0).	Gli elenchi di blocco sono EasyList ed EasyPrivacy (easylist.to), scaricati dall'app; il blocco è adblock-rust di Brave (MPL-2.0).
+#. text in phonebrowser.rs
+#. the phone's browser's settings: the lists couldn't be downloaded
+#, machine
+	The block lists couldn't be downloaded. They are tried again later.	Impossibile scaricare gli elenchi di blocco. Verranno riprovati più tardi.
+#. text in phone.rs
+#. the phone's Browser page, until the app's own browser comes
+#, machine
+	The browser is coming soon	Il browser arriverà presto
 #. text in the settings
 #. an error: the browser's VPN or proxy extension logs in to its proxy itself, and MDM can't; Options → Proxy / Socks → Network adapter is where an adapter can be chosen
 	the browser's proxy (a VPN or proxy extension) asks for a login only that extension has: use the VPN's own app, or choose its network adapter in Options → Proxy / Socks	il proxy del browser (una VPN o un'estensione proxy) richiede un accesso che ha solo quell'estensione: usa l'app della VPN oppure scegli la sua scheda di rete in Opzioni → Proxy / Socks
@@ -4664,6 +5268,10 @@
 #. text in debrid.rs
 #. Options → Accounts: the sign-in code ran out before it was used
 	the code expired: sign in again	il codice è scaduto: accedi di nuovo
+#. message or event log entry in the main window
+#. Send to device: why it was not sent: the pairing code was refused
+#, machine
+	the code was refused.	il codice è stato rifiutato.
 #. message or event log entry in the main window
 #. in the empty download list, under its title
 	The column filters hide every download in this view.	I filtri delle colonne nascondono tutti i download di questa vista.
@@ -4755,6 +5363,10 @@
 #. text in extension.rs
 #, machine
 	The extension is already in this app. Apple hasn't notarized this build, so Safari needs these steps to allow it.	L'estensione è già in questa app. Apple non ha notarizzato questa build, quindi per consentirla in Safari servono questi passaggi.
+#. message or event log entry in the main window
+#. Send to device: why it was not sent: the file arrived damaged (its checksum differs)
+#, machine
+	the file arrived damaged. Send it again.	il file è arrivato danneggiato. Invialo di nuovo.
 #. text in errors.rs
 	the file changed on the server	il file è stato modificato sul server
 #. message or event log entry in the main window
@@ -4869,6 +5481,10 @@
 #. starting an old torrent whose cached metadata was lost; re-adding can restore it without deleting data
 #, machine
 	The saved .torrent file is missing or unreadable. Add the torrent again to recover its metadata; keep its existing files.	Il file .torrent salvato manca o non è leggibile. Aggiungi di nuovo il torrent per recuperare i suoi metadati; mantieni i file esistenti.
+#. text in phonebrowser.rs
+#. the phone's browser's settings: home page: the search engine's own page
+#, machine
+	The search engine's page	La pagina del motore di ricerca
 #. text in errors.rs
 #. an FTPS (or other TLS) connection could not be secured
 	the secure connection failed	impossibile stabilire la connessione protetta
@@ -4913,6 +5529,10 @@
 #. why a download failed (#701): a file host answered with its own web page (a countdown before the link, a captcha, a sign-in) where the file was expected. The browser gets past it; MDM's browser extension then hands the real file back to MDM
 #, machine
 	the site sent a web page instead of the file (a waiting page, a captcha or a sign-in): open the link in your browser, finish there, and the download comes back to MDM	il sito ha inviato una pagina web invece del file (una pagina di attesa, un captcha o un accesso): apri il collegamento nel browser, completa lì e il download tornerà a MDM
+#. text in the Download video window
+#. the Download video window: the site's page came cut short or the connection dropped while yt-dlp read it (asked twice already)
+#, machine
+	The site stopped sending the page partway through. Check the connection and look the page up again in a moment.	Il sito ha interrotto l'invio della pagina a metà. Controlla la connessione e cerca di nuovo la pagina tra un momento.
 #. text in the Download video window
 #. the Download video window: the site asked for a sign-in although the browser's extension passed the page's cookies
 	The site wants you signed in, even with your browser's cookies for this page. Sign in to it in your browser, then try again.	Il sito richiede l'accesso, anche con i cookie del browser per questa pagina. Accedi nel browser, quindi riprova.
@@ -5041,6 +5661,10 @@
 #. text in the Scheduler window
 #. why OK is greyed when naming a new queue
 	There is already a queue with this name	Esiste già una coda con questo nome
+#. message or event log entry in the main window
+#. Send to device: why it was not sent: not enough free space on the device
+#, machine
+	there is not enough free space on it.	non c'è abbastanza spazio libero.
 #. text in extracting archives (a download's log, the Archive password window)
 #. why an archive wasn't extracted (after "Couldn't extract {name}: "); HatchZip is a program's name
 #, machine
@@ -5092,6 +5716,10 @@
 #. text in remote.rs
 #. remote control page (on a phone): label of the box naming this phone (shown in MDM's list of paired devices)
 	This device's name	Nome di questo dispositivo
+#. text in phonebrowser.rs
+#. the phone's browser: a page's download MDM can't take (made by the page itself, a blob: or data: address)
+#, machine
+	This download is made by the page itself, and can't be handed to Mister Download Manager.	Questo download è generato dalla pagina stessa e non può essere passato a Mister Download Manager.
 #. text in rssdlg.rs
 #. RSS feeds window: in the empty list of articles of a feed that has none
 #, machine
@@ -5165,12 +5793,18 @@
 #. why "Embed chapters" is greyed: ffmpeg (a helper program) is not installed
 #. why "Split into chapters" is greyed: ffmpeg (a helper program) is not installed
 #. why Part is greyed in Download video: ffmpeg (a helper program) is not installed
+#. why the thumbnail-as-cover checkbox is greyed: ffmpeg (a helper program) is not installed
 #. why "Put them into the video" is greyed: ffmpeg (a helper program) is not installed
 	This needs ffmpeg	Serve ffmpeg
 #. text in the Add torrent window
 #. tooltip of the greyed "Create a folder for this torrent" checkbox: debrid downloads cannot use it
 #, machine
 	This option is available for direct BitTorrent downloads	Questa opzione è disponibile per i download BitTorrent diretti
+#. text in phonebrowser.rs
+#. the phone's browser: a page couldn't be loaded; {error} = why, as WebView says
+#. {error} = an error message (keep the braces as they are)
+#, machine
+	This page couldn't be loaded: {error}	Impossibile caricare questa pagina: {error}
 #. text in the Options window
 #. Options → Accounts: a portable copy (it writes nothing outside its folder) keeps the sign-ins in its own settings, encrypted so that only this Windows account can read them
 	This portable copy keeps sign-ins and passwords in its own settings, encrypted for your Windows account.	Questa copia portatile conserva gli accessi e le password nelle proprie impostazioni, crittografate per il tuo account Windows.
@@ -5193,6 +5827,14 @@
 #. why a download failed: the site's bot check (Cloudflare) lets browsers through, not programs. Alt+click: the link clicked with the Alt key held, which leaves the download to the browser
 #, machine
 	this site lets only browsers through; Alt+click the link	questo sito consente solo ai browser di passare; fai clic con Alt sul collegamento
+#. text in the Download video window
+#. the Download video window on a phone: the site lets only signed-in viewers have this video, and MDM for Android can't use a browser's sign-in yet
+#, machine
+	This site lets only signed-in viewers have this video, and MDM can't use your sign-in to it on a phone yet.	Questo sito consente la visione di questo video solo agli utenti che hanno eseguito l'accesso e MDM non può ancora usare il tuo accesso per questo video sul telefono.
+#. text in phonebrowser.rs
+#. the phone's browser: the security indicator: a certificate error
+#, machine
+	This site's certificate isn't valid. The page wasn't loaded.	Il certificato di questo sito non è valido. La pagina non è stata caricata.
 #. text in a download's progress window
 	This system has no dial-up connections to hang up	Questo sistema non ha connessioni remote da disconnettere
 #. text in errors.rs
@@ -5214,6 +5856,14 @@
 #. shown when Move or Rename is refused: a torrent saved straight in Save to shares that folder with other files
 #, machine
 	This torrent shares its destination folder	Questo torrent condivide la sua cartella di destinazione
+#. text in edition.rs
+#. why the Google Play version of MDM doesn't download an address; {site} = the site ("youtube.com")
+#. {site} = a web site's name such as "example.com" (keep the braces as they are)
+#, machine
+	This version of Mister Download Manager, from Google Play, doesn't download from {site}.	Questa versione di Mister Download Manager, da Google Play, non scarica da {site}.
+#. text in errors.rs
+#, machine
+	this version's helpers come with the app and are updated with it	i programmi di supporto di questa versione sono inclusi nell'app e vengono aggiornati con essa
 #. text in the Download video window
 #. the Download video window: the page's video is copy-protected
 	This video is protected (DRM): no tool can save it.	Questo video è protetto (DRM): nessuno strumento può salvarlo.
@@ -5309,7 +5959,7 @@
 #. text in torrent downloads
 #. an error: Torrent settings ask for the proxy, and Options → Proxy / Socks has no SOCKS5 one
 	Torrent settings say to use the proxy, but Proxy / Socks has no SOCKS5 proxy	Le impostazioni torrent richiedono il proxy, ma in Proxy / Socks non è impostato un proxy SOCKS5
-#. text in the download list (sizes, speeds, status)
+#. text in the download list (sizes, speeds, status); text in phonesettings.rs
 #. category name: torrent downloads (BitTorrent)
 	Torrents	Torrent
 #. text in torrent downloads
@@ -5330,11 +5980,16 @@
 #. Add trackers: above the box; {name} is the torrent's name
 #. {name} = a file name (keep the braces as they are)
 	Trackers to add to {name}, one address a line:	Tracker da aggiungere a {name}, un indirizzo per riga:
-#. text in a download's progress window
+#. text in phone.rs; text in a download's progress window
+#. the phone's summary card: over the speed of every running download together
 	Transfer rate	Velocità di trasferimento
 #. text in countries.rs
 #. a country's name (where a download's server is)
 	Trinidad and Tobago	Trinidad e Tobago
+#. text in phonebrowser.rs
+#. the phone's browser: a button, try loading the page again
+#, machine
+	Try again	Riprova
 #. text in errors.rs
 #. what to do when a helper couldn't be downloaded because its server limits requests; {name} = yt-dlp, ffmpeg or gallery-dl; {helpers} and {other} = the buttons Helpers and Use another program
 #. {name} = a file name (keep the braces as they are)
@@ -5424,6 +6079,9 @@
 #. Site rule: OK with no site, or one with a space in it
 #, machine
 	Type a site, such as example.com or *.example.com	Digita un sito, ad esempio example.com o *.example.com
+#. text in the Options window
+#, machine
+	Type an address of the local network, such as 192.168.1.20.	Digita un indirizzo della rete locale, ad esempio 192.168.1.20.
 #. text in the settings
 #. Options → DNS: no server address was typed
 	Type at least one server address.	Digita almeno un indirizzo di server.
@@ -5472,6 +6130,10 @@
 #. text in the Link grabber window
 #. Link grabber button (IDM's): untick every link
 	Uncheck all	Deseleziona tutti
+#. text in phone.rs; text in phonekit.rs
+#. the phone's message's button that undoes what was just done
+#, machine
+	Undo	Annulla
 #. item in the Categories tree in the main window; text in remote.rs
 #. adjective: the downloads that are not complete yet
 #. remote control page (on a phone): tab: downloads not finished yet
@@ -5500,9 +6162,16 @@
 #. Snooze menu of the Download complete window: show no Download complete window until MDM is started again
 #, machine
 	Until MDM restarts	Fino al riavvio di MDM
+#. text in phone.rs
+#. the phone's Browser page, under "The browser is coming soon"
+#, machine
+	Until then, share a link from any browser to Mister Download Manager, or copy it and tap Add link.	Fino ad allora, condividi un collegamento da qualsiasi browser a Mister Download Manager, oppure copialo e tocca Aggiungi collegamento.
 #. button in the Options window
 #. button (short): move the account up the list (accounts are asked in the list's order)
 	Up	Su
+#. item in the Categories tree in phonetorrent.rs
+#, machine
+	up	caricati
 #. text in helpers.rs
 #. Helpers: MDM's own copy of a helper is the newest version
 #, machine
@@ -5514,9 +6183,18 @@
 #. Helpers: button: check for a newer version of this helper now and install it
 #, machine
 	Update	Aggiorna
-#. button in the Help menu's windows (About, updates, shortcuts, Tell a friend)
+#. text in phonebrowser.rs
+#. the phone's browser's settings: a button, download the block lists again
+#, machine
+	Update block lists	Aggiorna elenchi di blocco
+#. button in the Help menu's windows (About, updates, shortcuts, Tell a friend); text in phonebrowser.rs
 #. button: download and install the new version, then restart
+#. the phone's browser: a button, download the block lists now
 	Update now	Aggiorna ora
+#. text in phone.rs
+#. the phone's Settings → Browser: fetch the ad blocker's lists again now
+#, machine
+	Update the block lists	Aggiorna gli elenchi di blocco
 #. text in helpers.rs
 #. Helpers: the Update button's name for a screen reader; {name} = the helper (yt-dlp, ffmpeg, gallery-dl, Node.js)
 #. {name} = a file name (keep the braces as they are)
@@ -5531,6 +6209,11 @@
 #. {version} = a version number (keep the braces as they are)
 #, machine
 	Updated to {version}	Aggiornato alla versione {version}
+#. text in phonebrowser.rs
+#. the phone's browser's settings: when the lists were updated; {when} = a date and time
+#. {n} = a number (keep the braces as they are)
+#, machine
+	Updated {when}, {n} rules	Aggiornato {when}, {n} regole
 #. text in the Help menu's windows (About, updates, shortcuts, Tell a friend)
 #. {error} = an error message (keep the braces as they are)
 	Updates could not be checked: {error}	Impossibile verificare gli aggiornamenti: {error}
@@ -5632,6 +6315,18 @@
 #. text in countries.rs
 #. a country's name (where a download's server is)
 	Uzbekistan	Uzbekistan
+#. text in a dialog box
+#. Certificate warning: certificate start date when end date is unavailable; {from} is YYYY-MM-DD
+#, machine
+	Validity: from {from}	Validità: da {from}
+#. text in a dialog box
+#. Certificate warning: certificate expiry date when start date is unavailable; {to} is YYYY-MM-DD
+#, machine
+	Validity: until {to}	Validità: fino a {to}
+#. text in a dialog box
+#. Certificate warning: certificate validity date range; {from} and {to} are YYYY-MM-DD
+#, machine
+	Validity: {from} – {to}	Validità: {from} – {to}
 #. text in a download's progress window
 	Value	Valore
 #. text in countries.rs
@@ -5659,6 +6354,10 @@
 #. a download's status while the finished file is checked against its checksum; {percent} how much is checked, e.g. "45%"
 #, machine
 	Verifying... ({percent})	Verifica in corso... ({percent})
+#. text in phonesettings.rs
+#. {version} = a version number (keep the braces as they are)
+#, machine
+	Version {version}	Versione {version}
 #. text in the Help menu's windows (About, updates, shortcuts, Tell a friend)
 #. {version} = a version number (keep the braces as they are)
 	Version {version} ({commit})	Versione {version} ({commit})
@@ -5672,16 +6371,20 @@
 #. {version} = a version number (keep the braces as they are)
 #, machine
 	Version {version} is ready: used once its downloads end	La versione {version} è pronta: verrà usata al termine dei suoi download
-#. text in the download list (sizes, speeds, status)
+#. text in the download list (sizes, speeds, status); text in the Download video window
 #. category name: video files
 	Video	Video
+#. text in phonebrowser.rs
+#. the phone's browser: a chip over the page: a video was found
+#, machine
+	Video found	Video trovato
 #. text in setup.rs
 #. a step of the first start's setup window: yt-dlp, ffmpeg and Node.js, the programs that download videos
 #, machine
 	Video helpers	Programmi di supporto per i video
 #. text in the Download video window
 	Video lookups use yt-dlp (about 23 MB, checked against its signature).	La ricerca dei video usa yt-dlp (circa 23 MB, verificato con la sua firma).
-#. text in playlistdlg.rs
+#. text in phonesettings.rs; text in playlistdlg.rs
 #. what a screen reader calls the list of a playlist's videos
 	Videos	Video
 #. group box title in the Options window
@@ -5708,7 +6411,8 @@
 #. why an archive wasn't extracted (after "Couldn't extract {name}: "); {n} is the volume's number
 #. {n} = a number (keep the braces as they are)
 	volume {n} of it is missing	manca il volume {n}
-#. text in remote.rs
+#. text in the Options window; text in remote.rs
+#. Options → Remote → Send to devices: codes were tried too fast
 #. remote control page (on a phone): codes were tried too fast
 	Wait a moment, then try again.	Attendi un momento, quindi riprova.
 #. tooltip (why a control is greyed) in the Download video window
@@ -5731,6 +6435,11 @@
 #. Options → Remote → Pair a device: how long the code stays valid; {time} = minutes:seconds ("9:58")
 #. {time} = a time of day (keep the braces as they are)
 	Waiting for the device. The code works for {time}.	In attesa del dispositivo. Il codice è valido per {time}.
+#. text in phonekit.rs
+#. a download's stage on the phone while it waits for its queue
+#. the trailing ... means it is still going on: keep it
+#, machine
+	Waiting for the queue...	In attesa della coda...
 #. message or event log entry in the main window
 	Waiting: the download limit is reached (Scheduler)	In attesa: limite di download raggiunto (Pianificatore)
 #. text in the Scheduler window
@@ -5795,10 +6504,6 @@
 #. after ticking "Open magnet links and .torrent files with Mister Download Manager", when Windows' Default apps keeps another app; {apps}: their names. "MAGNET" as Windows' Default apps lists it
 #, machine
 	Windows still opens magnet links or .torrent files with {apps}, chosen in Windows' Default apps, where only you can change it. Settings opens there now: pick Mister Download Manager for MAGNET and .torrent.	Windows apre ancora i link magnet o i file .torrent con {apps}, scelti in App predefinite di Windows, dove solo tu puoi cambiarlo. Le impostazioni si aprono lì ora: scegli Mister Download Manager per MAGNET e .torrent.
-#. text in langpick.rs
-	Windows' language	Lingua di Windows
-#. text in langpick.rs
-	Windows' language ({language})	Lingua di Windows ({language})
 #. text in the Scheduler window
 #. the Scheduler, under "Wake the computer to run this queue" (Windows): its power option "Allow wake timers" is off
 	Windows' power options don't allow wake timers	Le Opzioni risparmio energia di Windows non consentono i timer di riattivazione
@@ -5807,6 +6512,10 @@
 #. text in the Add torrent window
 #. Torrent settings, under "Use the proxy"
 	With it, incoming connections, the DHT and local peers are off.	Con il proxy, le connessioni in ingresso, la DHT e i peer locali sono disattivati.
+#. text in phonebrowser.rs
+#. the phone's browser's settings: under "Block ads and trackers"; EasyList and EasyPrivacy are names
+#, machine
+	With the EasyList and EasyPrivacy lists. Each site's shield turns it off for that site.	Con gli elenchi EasyList ed EasyPrivacy. La protezione di ogni sito la disattiva per quel sito.
 #. text in rssdlg.rs
 #. RSS feeds window, Download rules: under the boxes; | separates alternatives, * and ? are wildcards, 1x2 is season 1 episode 2
 	Words: all of them; | between alternatives; * and ?. Episodes: 1x2;1x5-8;2x1-. Each episode once.	Parole: tutte; | tra alternative; * e ?. Episodi: 1x2;1x5-8;2x1-. Ogni episodio una sola volta.
@@ -5815,7 +6524,8 @@
 #. text in remote.rs
 #. remote control page (on a phone): pairing failed and the code is void now
 	Wrong code. Show a new code in MDM and try again.	Codice errato. Mostra un nuovo codice in MDM e riprova.
-#. text in remote.rs
+#. text in the Options window; text in remote.rs
+#. Options → Remote → Send to devices: the code typed is wrong; {n} = how many more codes may be tried
 #. remote control page (on a phone): pairing failed; {n} = how many more codes may be tried
 #. {n} = a number (keep the braces as they are)
 	Wrong code. Tries left: {n}	Codice errato. Tentativi rimasti: {n}
@@ -5835,7 +6545,7 @@
 #. text in countries.rs
 #. a country's name (where a download's server is)
 	Yemen	Yemen
-#. button in a dialog box; text in the Options window; text in a download's progress window
+#. button in a dialog box; text in a dialog box; text in the Options window; text in a download's progress window
 	Yes	Sì
 #. button in helpers.rs
 #. the first start's helpers: download every missing helper (yt-dlp, ffmpeg, Node.js) at once (the recommended answer)
@@ -5981,7 +6691,12 @@
 #. text in the Options window
 #. Options → Remote → Pair a device: done; {device} = the name it was given
 	{device} is paired. It can control MDM now.	{device} è associato. Ora può controllare MDM.
-#. text in remote.rs; text in traypanel.rs
+#. text in the Options window
+#. Options → Remote → Send to devices: paired; {device} = its name
+#, machine
+	{device} is paired. Right-click a download, then Send to.	{device} è associato. Fai clic destro su un download, poi Invia a.
+#. text in phone.rs; text in remote.rs; text in traypanel.rs
+#. how much of a download (or of several) is in: "5.6 GB of 10.7 GB"
 #. remote control page (on a phone): progress; {done} and {size} are sizes ("1.2 MB of 7.5 MB")
 #. {size} = a file size such as "4.2 MB" (keep the braces as they are)
 	{done} of {size}	{done} di {size}
@@ -6045,6 +6760,10 @@
 #. {n} = a number (keep the braces as they are)
 #, machine
 	{folder}: only its first {n} files	{folder}: solo i suoi primi {n} file
+#. text in the Download video window
+#. frames a second of a video's choice, "24 fps"
+#, machine
+	{fps} fps	{fps} fps
 #. text in a download's progress window
 #. {have} and {total} = numbers of pieces; {size} = one piece's size
 #. {size} = a file size such as "4.2 MB" (keep the braces as they are)
@@ -6088,6 +6807,11 @@
 #. text in errors.rs
 #. an error: the server's address is IPv6 (or IPv4) and the chosen network adapter has none of that kind; {ip} the address, {adapter} the adapter's name
 	{ip} can't be reached through {adapter}: it has no address of that kind (IPv4 or IPv6)	{ip} non è raggiungibile tramite {adapter}: la scheda non ha un indirizzo di quel tipo (IPv4 o IPv6)
+#. text in phonebrowser.rs
+#. the phone's browser: find in page: which match of how many; {i} = this one, {n} = how many
+#. {n} = a number (keep the braces as they are)
+#, machine
+	{i} of {n}	{i} di {n}
 #. text in the Download video window
 #. in Download video's Sound list: a language's sound track that describes the picture for people who can't see it; {language} is the language's name
 #, machine
@@ -6116,6 +6840,16 @@
 #. {name} = yt-dlp, ffmpeg or Node.js; {error} = why
 #. {name} = a file name; {error} = an error message (keep the braces as they are)
 	{name} could not be downloaded: {error}	Impossibile scaricare {name}: {error}
+#. message or event log entry in the main window
+#. Send to device: a download could not be sent; {name} = its file name or address, {device} = the paired device's name, {why} = the reason
+#. {name} = a file name (keep the braces as they are)
+#, machine
+	{name} could not be sent to {device}: {why}	Impossibile inviare {name} a {device}: {why}
+#. message or event log entry in the main window
+#. Send to device: the download failed here, so its file can't be sent; {name} = its file name
+#. {name} = a file name (keep the braces as they are)
+#, machine
+	{name} failed here, so it was not sent.	Impossibile scaricare {name} qui, quindi non è stato inviato.
 #. text in extracting archives (a download's log, the Archive password window)
 #. in the "7-Zip needed" window: {name} is the archive's file name; 7-Zip is a program's name
 #. {name} = a file name (keep the braces as they are)
@@ -6144,6 +6878,11 @@
 #. {name} = a file name (keep the braces as they are)
 	{name} isn't offered as {how}.	{name} non è disponibile come {how}.
 #. message or event log entry in the main window
+#. Send to device: a download was sent; {name} = its file name or address, {device} = the paired phone's or computer's name
+#. {name} = a file name (keep the braces as they are)
+#, machine
+	{name} was sent to {device}.	{name} è stato inviato a {device}.
+#. message or event log entry in the main window
 #. a video's or gallery's log: a newer yt-dlp (or gallery-dl) is in, and the download starts again with it; {name} = yt-dlp or gallery-dl, {version} = the new version
 #. {name} = a file name; {version} = a version number (keep the braces as they are)
 #, machine
@@ -6166,6 +6905,16 @@
 #. a number of connections the app learned by itself for a server
 #. {n} = a number (keep the braces as they are)
 	{n} (auto)	{n} (auto)
+#. text in phonesettings.rs
+#. the phone's Settings, under Connection: how many connections a download opens, "8 connections"
+#. {n} = a number (keep the braces as they are)
+#, machine
+	{n} connections per download	{n} connessioni per download
+#. text in phone.rs
+#. the phone's message after Pause all, with Undo
+#. {n} = a number (keep the braces as they are)
+#, machine
+	{n} download paused	{n} download in pausa
 #. text in zippreview.rs
 #. Zip preview, under the list: {n} files of the ZIP aren't listed because MDM can't take them out on their own: encrypted ones, ones packed in a way MDM can't unpack from the server, links, or names that would leave their folder; the whole archive still downloads
 #. {n} = a number (keep the braces as they are)
@@ -6352,6 +7101,10 @@ column	Added	Aggiunto
 #. column title in the download list in the download list
 #. noun: the download's description
 column	Description	Descrizione
+#. column title in the download list in the download list
+#. column title: how long the download was active from start to finish
+#, machine
+column	Download duration	Durata del download
 #. column title in the download list in the download list
 column	File Name	Nome file
 #. column title in the download list in the download list
@@ -7622,6 +8375,9 @@ menu	Find Next (F3)	Trova successivo (F3)
 #. menu command in the main window
 #. right-click → Torrent, a choice with a check mark (with Download in order): each file's first and last pieces first, which a video player needs to start
 menu	First and last pieces first	Prima le parti iniziali e finali
+#. menu command in phonetorrent.rs
+#, machine
+menu	Force recheck	Forza nuova verifica
 #. menu command in the main window
 #. & marks the keyboard shortcut letter: keep one & before a letter of the translation
 #. the trailing ... means it opens a window: keep it
@@ -7728,6 +8484,11 @@ menu	OpenGL's first frame didn't show within 10 seconds	Il primo fotogramma di O
 #, machine
 menu	OpenGL's last start ended before its first frame	L'ultimo avvio di OpenGL si è interrotto prima del primo fotogramma
 #. menu command in the main window
+#. right-click → Send to: opens the window that pairs MDM with a phone or another computer to send downloads to
+#. the trailing ... means it opens a window: keep it
+#, machine
+menu	Pair a device...	Associa un dispositivo...
+#. menu command in the main window; menu command in a download's progress window
 #. what double-clicking a download does — noun: show its properties
 #. noun: opens the download's Properties window
 #. noun: opens the category's properties
@@ -7778,6 +8539,15 @@ menu	Schedule	Pianifica
 #. menu command in the main window; menu command in standard windows
 #. & marks the keyboard shortcut letter: keep one & before a letter of the translation
 menu	Select &all	Seleziona &tutto
+#. menu command in the main window
+#. right-click menu: the submenu of the paired MDMs (a phone, another computer) a download can be sent to
+#, machine
+menu	Send to	Invia a
+#. menu command in the main window
+#. verb: sends the downloaded file to another app (Android's share sheet)
+#. the trailing ... means it opens a window: keep it
+#, machine
+menu	Share...	Condividi...
 #. menu command in the main window
 #. & marks the keyboard shortcut letter: keep one & before a letter of the translation
 menu	Show &drop target	Mostra area di &rilascio
@@ -7889,7 +8659,7 @@ pane	Preview	Anteprima
 toolbar	Add Torrent	Aggiungi torrent
 #. toolbar button in the main window
 toolbar	Add URL	Aggiungi URL
-#. toolbar button in the main window
+#. toolbar button in the main window; toolbar button in phone.rs
 #. verb: delete the selected downloads
 toolbar	Delete	Elimina
 #. toolbar button in the main window
@@ -7901,20 +8671,20 @@ toolbar	Options	Opzioni
 #. toolbar toggle button: shows or hides the preview pane (the selected download's picture and details)
 #, machine
 toolbar	Preview	Anteprima
-#. toolbar button in the main window
+#. toolbar button in the main window; toolbar button in phone.rs; toolbar button in phonetorrent.rs
 #. verb: continue the selected downloads
 toolbar	Resume	Riprendi
 #. toolbar button in the main window
 #. noun: the tool that starts and stops queues on time
 toolbar	Scheduler	Pianificatore
-#. toolbar button in the main window
+#. toolbar button in the main window; toolbar button in phone.rs
 toolbar	Start Queue	Avvia coda
-#. toolbar button in the main window
+#. toolbar button in the main window; toolbar button in phone.rs; toolbar button in phonetorrent.rs
 #. verb: stop the selected downloads
 toolbar	Stop	Interrompi
 #. toolbar button in the main window
 toolbar	Stop All	Interrompi tutto
-#. toolbar button in the main window
+#. toolbar button in the main window; toolbar button in phone.rs
 toolbar	Stop Queue	Interrompi coda
 #. unit after a number in the download list (sizes, speeds, status)
 #. {n} = a number (keep the braces as they are)

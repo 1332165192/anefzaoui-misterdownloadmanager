@@ -14,6 +14,7 @@ import android.net.Uri
 import android.net.wifi.WifiManager
 import android.os.Build
 import android.os.PowerManager
+import android.os.Process
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import android.util.Base64
@@ -47,6 +48,9 @@ object Platform {
     private val clips = AtomicLong()
 
     private var listening = false
+
+    /** Whether MainActivity started the app in this process (the browser needs it running). */
+    fun ready(): Boolean = this::app.isInitialized
 
     fun init(activity: Activity) {
         app = activity.applicationContext
@@ -103,8 +107,37 @@ object Platform {
                 Opener.open(activity.get() ?: app, a.orEmpty(), b.orEmpty())
                 "ok:"
             }
+            // The package's versionName, as the system and the store show it (About shows it).
+            "version" -> app.packageManager.getPackageInfo(app.packageName, 0).versionName?.let { "ok:$it" } ?: "none"
+            // The app's window ended by itself: the app starts again in a new process (Restart).
+            "restart" -> {
+                Notices.clearRunning(app)
+                Transfers.stop(app)
+                Restart.now(activity.get() ?: app, null)
+                "ok:"
+            }
+            // The phone's browser (crates/app/src/phonebrowser.rs): open it, its settings.
+            "browser" -> Browser.call(activity.get() ?: app, a.orEmpty(), b, c)
+            // No screen and nothing runs any more (MainActivity.onDestroy kept the app for its
+            // downloads): the process ends, the running downloads' notifications with it.
+            "exit" -> {
+                Notices.clearRunning(app)
+                Transfers.stop(app)
+                Process.killProcess(Process.myPid())
+                "ok:"
+            }
             "toBack" -> activity.get()?.let {
                 it.runOnUiThread { it.moveTaskToBack(true) }
+                "ok:"
+            } ?: "err:no activity"
+            // The interface's asks of its activity: its first frame is drawn (the launch screen
+            // goes), the bars' icons for a dark or light page, a haptic tick.
+            "ready", "bars", "haptic" -> (activity.get() as? MainActivity)?.let {
+                when (what) {
+                    "ready" -> it.firstFrame()
+                    "bars" -> it.barsFor(a == "dark")
+                    else -> it.tick()
+                }
                 "ok:"
             } ?: "err:no activity"
             else -> "err:unknown call $what"
@@ -276,6 +309,9 @@ object Opener {
                 ?.let { Intent(Intent.ACTION_VIEW, it).addCategory(Intent.CATEGORY_BROWSABLE) }
                 ?: throw IllegalArgumentException("not a web page")
             "folder" -> Intent(DownloadManager.ACTION_VIEW_DOWNLOADS)
+            // Settings → Notifications: Android's own settings of the app's notifications.
+            "notifications" -> Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                .putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, context.packageName)
             "view", "chooser" -> {
                 val view = viewIntent(context, target)
                     ?: throw IllegalStateException("no app on this phone opens it")

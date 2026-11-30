@@ -7,6 +7,7 @@ MDM can be driven without its window in three ways:
 - **The app's own command line**, the same switches as IDM's: hand a download to the running app from a script, a batch file or another program.
 - **`misterdownloadmanager-cli`**, a separate command-line tool: download files, videos and torrents in a terminal, with progress, without the app.
 - **The automation API**: other programs list the running app's downloads (as JSON) and pause, start, remove or delete them, over a local, token-protected channel. AI assistants use it through MDM's MCP server: see [AI assistants](ai-assistants.md).
+- **aria2's RPC**: programs made for aria2 (AriaNg, browser add-ons, NAS tools, scripts) send their downloads to MDM with aria2's own JSON-RPC calls: see [Use MDM as an aria2 RPC server](aria2-rpc.md).
 
 To run the whole app without a window, on a home server or a NAS, see [Run MDM on a server](server.md) (`misterdownloadmanager --headless`); to control it from a phone, [Control MDM from your phone](remote-control.md).
 
