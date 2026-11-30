@@ -5618,7 +5618,6 @@
 #. column title: a server that lists the peers
 	Tracker	Tracker
 #. text in the Add torrent window
-#. a tracker's address, in its form on a phone (Torrent settings → Own trackers)
 	Tracker address	Tracker address
 #. text in a download's progress window
 #. tab title: the servers that list the peers
