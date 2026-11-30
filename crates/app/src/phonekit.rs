@@ -3580,9 +3580,9 @@ pub fn page<R, F>(
     // before) scrolls a list of its own.
     let gkey = id.with("kit-page-opening");
     let pass = ctx.cumulative_pass_nr();
-    let (gen, last) = ctx.data(|d| d.get_temp::<(u64, u64)>(gkey)).unwrap_or((0, 0));
-    let gen = if last > 0 && last + 1 >= pass { gen } else { gen + 1 };
-    ctx.data_mut(|d| d.insert_temp(gkey, (gen, pass)));
+    let (round, last) = ctx.data(|d| d.get_temp::<(u64, u64)>(gkey)).unwrap_or((0, 0));
+    let round = if last > 0 && last + 1 >= pass { round } else { round + 1 };
+    ctx.data_mut(|d| d.insert_temp(gkey, (round, pass)));
     egui::Area::new(id)
         .order(egui::Order::Foreground)
         .fixed_pos(screen.min)
@@ -3604,7 +3604,7 @@ pub fn page<R, F>(
             let mut child = ui.new_child(egui::UiBuilder::new().max_rect(inner));
             child.set_clip_rect(inner.intersect(ui.clip_rect()));
             let scroll = egui::ScrollArea::vertical()
-                .id_salt(id.with(("scroll", gen)))
+                .id_salt(id.with(("scroll", round)))
                 .auto_shrink([false, false])
                 .show(&mut child, |ui| {
                     ui.spacing_mut().item_spacing.y = 0.0;
