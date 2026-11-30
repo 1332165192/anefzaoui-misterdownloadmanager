@@ -1690,6 +1690,9 @@ pub struct Form {
     /// A note under the fields (what it does), when it needs one.
     pub note: String,
     focused: bool,
+    /// The field the action key moved the keys to, and the pass it did: the same key, seen
+    /// again by that field (a key and the keyboard's own line break), doesn't move them on.
+    moved: Option<(usize, u64)>,
 }
 
 /// What a form's taps asked for.
@@ -1714,6 +1717,7 @@ impl Form {
             error: None,
             note: String::new(),
             focused: false,
+            moved: None,
         }
     }
     /// Editing one that exists: Delete beside the main action.
@@ -1741,6 +1745,8 @@ pub fn form_sheet(ctx: &egui::Context, id: Id, f: &mut Form) -> FormOut {
     let n = f.fields.len();
     let mut submit = false;
     let mut focus_next: Option<usize> = None;
+    let pass = ctx.cumulative_pass_nr();
+    let moved = f.moved;
     let has_delete = f.delete;
     let action = f.action.clone();
     let (body_out, foot, closed) = sheet_with_footer(
@@ -1773,7 +1779,10 @@ pub fn form_sheet(ctx: &egui::Context, id: Id, f: &mut Form) -> FormOut {
                     out.response.request_focus();
                 }
                 changed |= out.changed;
-                if out.submitted {
+                let echo = moved.is_some_and(|(k, at)| k == i && pass <= at + 3);
+                if out.submitted && echo {
+                    out.response.request_focus();
+                } else if out.submitted {
                     if i + 1 < n {
                         focus_next = Some(i + 1);
                     } else {
@@ -1842,6 +1851,9 @@ pub fn form_sheet(ctx: &egui::Context, id: Id, f: &mut Form) -> FormOut {
     );
     if body_out {
         f.error = None;
+    }
+    if let Some(k) = focus_next {
+        f.moved = Some((k, pass));
     }
     let (go, del) = foot;
     // The keyboard's action key is the fields' own (next field, then the action, above): a
