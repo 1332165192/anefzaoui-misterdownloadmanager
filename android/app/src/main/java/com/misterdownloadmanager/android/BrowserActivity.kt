@@ -17,7 +17,6 @@ import android.net.Uri
 import android.os.Bundle
 import android.text.InputType
 import android.text.format.DateUtils
-import android.text.format.Formatter
 import android.util.Log
 import android.util.TypedValue
 import android.view.Gravity
@@ -100,6 +99,18 @@ class BrowserActivity : AppCompatActivity(), TabScreen {
 
     private fun tr(s: String) = Browser.tr(s)
     private fun tr(s: String, vararg a: Pair<String, Any>) = Browser.tr(s, *a)
+
+    /** A size as the app's own pages say it (1024 to a KB, two decimals: "38.15 MB"), so one
+     *  file has one size on every sheet. */
+    private fun sizeText(b: Long): String {
+        val k = 1024.0
+        val (v, unit) = when {
+            b >= k * k * k -> b / (k * k * k) to "{n} GB"
+            b >= k * k -> b / (k * k) to "{n} MB"
+            else -> b / k to "{n} KB"
+        }
+        return tr(unit, "n" to String.format(java.util.Locale.getDefault(), "%.2f", v))
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -973,7 +984,7 @@ class BrowserActivity : AppCompatActivity(), TabScreen {
         val name = BrowserTab.fileName(url, disposition, mime)
         sheet { s ->
             s.addView(k.label(tr("Download file"), 22f).apply { setPaddingRelative(k.dp(24), 0, k.dp(24), k.dp(16)) })
-            s.addView(k.row(Glyph.Kind.DOWNLOAD, name, if (length > 0) Formatter.formatFileSize(this, length) else tr("Size unknown"), null, null), k.matchWrap())
+            s.addView(k.row(Glyph.Kind.DOWNLOAD, name, if (length > 0) sizeText(length) else tr("Size unknown"), null, null), k.matchWrap())
             val buttons = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.END; setPaddingRelative(k.dp(24), k.dp(16), k.dp(24), 0) }
             buttons.addView(pillButton(tr("Cancel"), k.grid, k.text) { (s.tag as? Dialog)?.dismiss() })
             buttons.addView(pillButton(tr("Download"), k.go, k.onGo) {

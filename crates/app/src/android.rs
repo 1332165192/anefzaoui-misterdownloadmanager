@@ -104,7 +104,7 @@ mod background {
                     return;
                 }
             }
-            if busy {
+            if busy || super::notices::resumes_waiting() {
                 super::take_stops(&mut app);
                 let mut out = ctx.run_pass(egui::RawInput::default(), |ctx| {
                     for cmd in std::mem::take(&mut quiet) {
@@ -1022,6 +1022,11 @@ fn take_stops(app: &mut crate::app::App) {
     for id in ids {
         tracing::info!("the notification's Stop for download {id}");
         app.stop_by_hand(id);
+    }
+    // A paused download's notification's Resume.
+    for id in notices::take_resumes() {
+        tracing::info!("the notification's Resume for download {id}");
+        app.resume_from_notice(id);
     }
 }
 

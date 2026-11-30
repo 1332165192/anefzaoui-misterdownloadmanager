@@ -552,6 +552,9 @@ pub fn texts_json() -> String {
         "Download file",
         // i18n: the phone's browser: the download sheet: the file's size is not known
         "Size unknown",
+        "{n} KB",
+        "{n} MB",
+        "{n} GB",
         // i18n: the phone's browser: the download sheet: a button, download with MDM
         "Download",
         // i18n: the phone's browser: a button, cancel
