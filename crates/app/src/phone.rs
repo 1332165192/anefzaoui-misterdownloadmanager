@@ -3106,12 +3106,24 @@ pub(crate) fn phone_rate(speed: f64) -> String {
         return full;
     };
     let comma = figure.contains(',') && !figure.contains('.');
-    let Ok(v) = figure.replace(' ', "").replace('\u{a0}', "").replace(',', ".").parse::<f64>() else {
+    let Ok(v) = figure
+        .replace([' ', '\u{a0}'], "")
+        .replace(',', ".")
+        .parse::<f64>()
+    else {
         return full;
     };
     let kb = unit.to_ascii_uppercase().starts_with('K');
-    let shown = if kb { format!("{v:.0}") } else { format!("{v:.1}") };
-    let shown = if comma { shown.replace('.', ",") } else { shown };
+    let shown = if kb {
+        format!("{v:.0}")
+    } else {
+        format!("{v:.1}")
+    };
+    let shown = if comma {
+        shown.replace('.', ",")
+    } else {
+        shown
+    };
     let unit = unit.replace("/sec", "/s");
     format!("{shown} {unit}")
 }
