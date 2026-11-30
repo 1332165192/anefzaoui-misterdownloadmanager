@@ -38,7 +38,6 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ProgressBar
 import android.widget.ScrollView
-import android.widget.Switch
 import android.widget.TextView
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
@@ -427,7 +426,7 @@ class BrowserActivity : AppCompatActivity(), TabScreen {
                 android.graphics.drawable.InsetDrawable(g, k.dp(12))
             }, GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(-1) })
             contentDescription = tr("Tabs")
-            setOnClickListener { tabSwitcher(BrowserTabs.current?.private ?: false) }
+            setOnClickListener { withPicture { tabSwitcher(BrowserTabs.current?.private ?: false) } }
         }
         tabsCell.addView(tabsButton, FrameLayout.LayoutParams(k.dp(48), k.dp(48), Gravity.CENTER))
         privateBadge = View(this).apply {
@@ -635,7 +634,9 @@ class BrowserActivity : AppCompatActivity(), TabScreen {
     fun show(t: BrowserTab) {
         BrowserTabs.current?.let { old ->
             if (old !== t) {
-                old.thumb = snapshot(old)
+                // Its picture from when it was last shown (the screen's own, withPicture); drawn
+                // again only when it has none.
+                if (old.thumb == null) old.thumb = snapshot(old)
                 old.web?.onPause()
             }
         }
@@ -655,6 +656,40 @@ class BrowserActivity : AppCompatActivity(), TabScreen {
 
     private fun privateIntro() {
         snackbar(tr("Private tab: what you see here isn't kept in the history, and its cookies are forgotten when the last private tab closes."), null, null)
+    }
+
+    /**
+     * The current tab's picture taken from the screen itself (PixelCopy: what WebView shows,
+     * which drawing it into a canvas leaves blank with hardware drawing), then `then`. Its tab
+     * card shows it; without one (Android 7, a copy refused) the card shows its site instead.
+     */
+    private fun withPicture(then: () -> Unit) {
+        val t = BrowserTabs.current
+        val w = t?.web
+        if (t == null || w == null || w.width == 0 || w.height == 0 || android.os.Build.VERSION.SDK_INT < 26) {
+            then()
+            return
+        }
+        try {
+            val at = IntArray(2)
+            w.getLocationInWindow(at)
+            val full = Bitmap.createBitmap(w.width, w.height, Bitmap.Config.ARGB_8888)
+            android.view.PixelCopy.request(
+                window,
+                android.graphics.Rect(at[0], at[1], at[0] + w.width, at[1] + w.height),
+                full,
+                { result ->
+                    if (result == android.view.PixelCopy.SUCCESS) {
+                        t.thumb = Bitmap.createScaledBitmap(full, maxOf(1, (w.width * 0.35f).toInt()), maxOf(1, (w.height * 0.35f).toInt()), true)
+                    }
+                    full.recycle()
+                    then()
+                },
+                android.os.Handler(mainLooper),
+            )
+        } catch (e: Exception) {
+            then()
+        }
     }
 
     private fun snapshot(t: BrowserTab): Bitmap? {
@@ -888,7 +923,7 @@ class BrowserActivity : AppCompatActivity(), TabScreen {
         addView(head, k.matchWrap())
         // The page as it was last seen; until there is a picture of it, its site's globe and
         // name (never an empty box).
-        val b = if (t === BrowserTabs.current) snapshot(t) else t.thumb
+        val b = t.thumb ?: if (t === BrowserTabs.current) snapshot(t) else null
         val host = Browser.host(t.url)
         if (b != null) {
             addView(ImageView(context).apply {
@@ -944,11 +979,8 @@ class BrowserActivity : AppCompatActivity(), TabScreen {
     private fun settingsPage() {
         val body = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(0, k.dp(8), 0, k.dp(24)) }
         fun header(s: String) = body.addView(k.label(s, 14f, k.accentText, bold = true).apply { setPaddingRelative(k.dp(16), k.dp(24), k.dp(16), k.dp(8)) }, k.matchWrap())
-        val sw = Switch(this).apply {
-            isChecked = Browser.adBlock
-            isClickable = false
-            thumbTintList = ColorStateList.valueOf(if (isChecked) k.accent else k.muted)
-        }
+        // The app's own switch (phonekit's look).
+        val sw = k.switchView(Browser.adBlock)
         body.addView(k.row(Glyph.Kind.SHIELD, tr("Block ads and trackers"), tr("With the EasyList and EasyPrivacy lists. Each site's shield turns it off for that site."), sw) {
             Browser.set("adblock", if (Browser.adBlock) "0" else "1")
         }, k.matchWrap())
@@ -1092,7 +1124,7 @@ class BrowserActivity : AppCompatActivity(), TabScreen {
             if (web) {
                 sheetRow(s, Glyph.Kind.SHARE, tr("Share")) { share(url, t?.title) }
                 sheetRow(s, Glyph.Kind.FIND, tr("Find in page")) { openFind() }
-                val sw = Switch(this).apply { isChecked = t?.desktop == true; isClickable = false; tintedLikeTheApp(this) }
+                val sw = k.switchView(t?.desktop == true)
                 sheetRow(s, Glyph.Kind.DESKTOP, tr("Desktop site"), sw) { t?.let { it.useDesktop(!it.desktop) } }
                 sheetRow(s, Glyph.Kind.EXTERNAL, tr("Open in another app")) { openElsewhere(url) }
                 sheetRow(s, Glyph.Kind.COPY, tr("Copy address")) { copy(url) }
@@ -1106,13 +1138,6 @@ class BrowserActivity : AppCompatActivity(), TabScreen {
             // MDM's Downloads: its bottom bar's first page (no second way in the menu, N10).
             sheetRow(s, Glyph.Kind.SETTINGS, tr("Settings")) { settingsPage() }
         }
-    }
-
-    /** A switch in the app's colours (phonekit's): its accent when on, the outline's grey when off. */
-    private fun tintedLikeTheApp(sw: Switch) {
-        val states = arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf())
-        sw.thumbTintList = ColorStateList(states, intArrayOf(k.onAccent, k.handle))
-        sw.trackTintList = ColorStateList(states, intArrayOf(k.accent, k.grid))
     }
 
     private fun shieldSheet() {
@@ -1131,7 +1156,7 @@ class BrowserActivity : AppCompatActivity(), TabScreen {
                 }
             }
             val up = Browser.shieldUp(host)
-            val sw = Switch(this).apply { isChecked = up && Browser.adBlock; isClickable = false; isEnabled = Browser.adBlock; tintedLikeTheApp(this) }
+            val sw = k.switchView(up && Browser.adBlock, Browser.adBlock)
             s.addView(k.row(if (up) Glyph.Kind.SHIELD else Glyph.Kind.SHIELD_OFF, tr("Block ads and trackers on this site"), null, sw) {
                 if (!Browser.adBlock) { (s.tag as? Dialog)?.dismiss(); settingsPage(); return@row }
                 Browser.setShield(host, !up)

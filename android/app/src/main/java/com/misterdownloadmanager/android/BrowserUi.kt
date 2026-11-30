@@ -110,6 +110,50 @@ class Tokens(val context: Context) {
             if (end != null) addView(end)
         }
 
+    /**
+     * The app's switch (phonekit's `switch`, drawn the same): a 52 × 32 dp track, off in the
+     * high container with the outline and a small grey thumb, on in the accent with a large
+     * thumb carrying a check. Not tappable itself: its row is.
+     */
+    fun switchView(on: Boolean, enabled: Boolean = true): View = object : View(context) {
+        private val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
+        init {
+            isClickable = false
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+            alpha = if (enabled) 1f else 0.38f
+        }
+        override fun onMeasure(w: Int, h: Int) = setMeasuredDimension(dp(52) + dp(8), dp(32))
+        override fun onDraw(c: android.graphics.Canvas) {
+            val d = resources.displayMetrics.density
+            val l = 0f; val t = 0f; val r = 52 * d; val b = 32 * d
+            val rad = 16 * d
+            paint.style = android.graphics.Paint.Style.FILL
+            paint.color = if (on) accent else grid
+            c.drawRoundRect(l, t, r, b, rad, rad, paint)
+            if (!on) {
+                paint.style = android.graphics.Paint.Style.STROKE
+                paint.strokeWidth = 2 * d
+                paint.color = handle
+                c.drawRoundRect(l + d, t + d, r - d, b - d, rad - d, rad - d, paint)
+            }
+            val rtl = layoutDirection == View.LAYOUT_DIRECTION_RTL
+            val atEnd = on != rtl
+            val cx = if (atEnd) r - rad else l + rad
+            val cy = b / 2
+            paint.style = android.graphics.Paint.Style.FILL
+            paint.color = if (on) onAccent else handle
+            c.drawCircle(cx, cy, (if (on) 12 else 8) * d, paint)
+            if (on) {
+                paint.style = android.graphics.Paint.Style.STROKE
+                paint.strokeWidth = 2 * d
+                paint.strokeCap = android.graphics.Paint.Cap.ROUND
+                paint.color = accent
+                c.drawLine(cx - 4 * d, cy, cx - d, cy + 3 * d, paint)
+                c.drawLine(cx - d, cy + 3 * d, cx + 4.5f * d, cy - 3.5f * d, paint)
+            }
+        }
+    }
+
     fun matchWrap() = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
     fun frameMatch() = FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
 }

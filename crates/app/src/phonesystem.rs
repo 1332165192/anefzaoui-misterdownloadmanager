@@ -563,8 +563,13 @@ impl App {
             busy: false,
         };
         let _ = kit::app_bar(ui, bar, egui::Id::unique("phone-queues-bar"), &spec);
-        // New queue, where a thumb reaches.
-        let corner = pos2(kit::end_x(page, 16.0), page.max.y - 16.0);
+        // New queue, where a thumb reaches; above a snackbar while one shows (as Add link).
+        let lift = if self.phone_snack.is_some() {
+            kit::dp::SNACK + 16.0
+        } else {
+            0.0
+        };
+        let corner = pos2(kit::end_x(page, 16.0), page.max.y - 16.0 - lift);
         // i18n: the phone's Queues tab: the button that makes a new queue
         let (r, _) = kit::fab(
             ui,
