@@ -1630,7 +1630,10 @@ impl App {
                 label,
                 on,
             );
-            if held_long(ui, &r) || r.secondary_clicked() {
+            // (The state filters, Downloading and Failed, have no menu of their own: a long
+            // press there is a tap.)
+            let menu_of = !matches!(view, View::Active | View::Failed);
+            if menu_of && (held_long(ui, &r) || r.secondary_clicked()) {
                 menu = Some((*view, r.interact_pointer_pos().unwrap_or(cs.center())));
             } else if r.clicked() && !on {
                 picked = Some(*view);
