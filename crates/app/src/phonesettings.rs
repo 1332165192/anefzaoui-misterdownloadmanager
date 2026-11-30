@@ -867,6 +867,9 @@ impl App {
     ) -> bool {
         let t = kit::tones();
         let ctx = ui.ctx().clone();
+        // Every language by its own name: every script's font loaded while the page shows (the
+        // desktop's language window does the same; back to the interface's own when it goes).
+        crate::theme::all_scripts(&ctx);
         ui.painter().rect_filled(full, 0.0, t.surface);
         let bar = egui::Rect::from_min_size(full.min, egui::vec2(full.width(), kit::dp::APP_BAR));
         // The search field under the bar: as tall as a row, filled.
@@ -973,7 +976,11 @@ impl App {
         if let Some(code) = chosen {
             kit::haptic();
             self.run(Cmd::Language(code), None, &ctx);
+            crate::theme::interface_fonts(&ctx);
             return true;
+        }
+        if back {
+            crate::theme::interface_fonts(&ctx);
         }
         back
     }

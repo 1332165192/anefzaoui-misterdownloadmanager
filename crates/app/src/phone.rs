@@ -722,7 +722,10 @@ impl App {
             if back {
                 let closed = self.phone_pages.last_mut().is_some_and(|p| p.back());
                 if !closed {
-                    self.phone_pages.pop();
+                    // The language page kept every script's font loaded: back to the interface's.
+                    if let Some(PhonePage::Language(_)) = self.phone_pages.pop() {
+                        crate::theme::interface_fonts(&ctx);
+                    }
                 }
             }
         }
