@@ -1390,6 +1390,7 @@
 #. the phone's crash report page's title
 	Crash report	Crash report
 #. text in a dialog box
+#. the phone's Create folder question: the button that makes the folder
 	Create	Create
 #. checkbox in the Add torrent window; text in torrentphone.rs
 #. Add torrent: keep a multi-file torrent inside its own outer folder; untick to use Save to directly
@@ -3408,6 +3409,7 @@
 #. a country's name (where a download's server is)
 	New Zealand	New Zealand
 #. text in phonedl.rs
+#. the phone's sort dialog: by the date added, newest at the top
 	Newest first	Newest first
 #. text in phonebrowser.rs; text in setup.rs
 #. the phone's browser: a button, the next match
@@ -4855,6 +4857,7 @@
 #. text in a dialog box
 	Some of the torrent's files are already in this folder:	Some of the torrent's files are already in this folder:
 #. text in phonedl.rs
+#. the phone's ⋮ menu: sort the list (opens the choices)
 	Sort	Sort
 #. text in phonedl.rs
 #. the phone's sort dialog's title
