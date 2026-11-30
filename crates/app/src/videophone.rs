@@ -54,6 +54,18 @@ fn shown_folder(path: &str) -> String {
     )
 }
 
+/// The version of the yt-dlp the APK carries (the Play edition's, `mdm_tools::android`).
+#[cfg(target_os = "android")]
+fn bundled_version() -> Option<String> {
+    mdm_tools::android::bundled_ytdlp_version()
+}
+
+/// The desktop's helpers are never the APK's.
+#[cfg(not(target_os = "android"))]
+fn bundled_version() -> Option<String> {
+    None
+}
+
 impl VideoDialog {
     /// The phone's page (`show` draws it in place of the window): its answer as the window's.
     pub(super) fn phone_page(
@@ -85,7 +97,7 @@ impl VideoDialog {
         let id = egui::Id::unique("video-phone-page");
         let ready = self.phone_ready();
         let why = self.phone_why_not();
-        let footer_h = 16.0 + 40.0 + 16.0;
+        let footer_h = kit::footer_pair_h(ctx, id.with("buttons"));
         let out = kit::page(
             ctx,
             id,
@@ -278,7 +290,12 @@ impl VideoDialog {
         // app has built in (the Play edition updates them with the app only).
         kit::section_header(ui, crate::i18n::t("Video tools"));
         if mdm_tools::helpers_frozen() {
-            let version = ytdlp.as_ref().map_or("?", |y| y.version.as_str());
+            // The APK's own yt-dlp says "system" (it isn't run to ask): its version.py says.
+            let version = match ytdlp.as_ref().map(|y| y.version.as_str()) {
+                Some("system") | None => bundled_version().unwrap_or_else(|| "?".into()),
+                Some(v) => v.to_owned(),
+            };
+            let version = version.as_str();
             let line = crate::i18n::fmt(
                 // i18n: the phone's Download video page (Google Play edition): which yt-dlp it uses; {version} its version
                 crate::i18n::t("yt-dlp {version}, built into the app"),
@@ -433,7 +450,7 @@ impl VideoDialog {
         let text_x = kit::dp::MARGIN + THUMB_W + 16.0;
         let text_w = (w - text_x - kit::dp::MARGIN).max(40.0);
         let name = crate::i18n::isolate(&v.title);
-        let name_g = kit::layout(ui, &name, Type::TitleMedium.font(), t.on_surface, text_w, 3);
+        let name_g = kit::layout(ui, &name, Type::TitleMedium.font(), t.on_surface, text_w, 0);
         let site = url::Url::parse(self.looked_up.trim())
             .ok()
             .and_then(|u| {
@@ -734,7 +751,8 @@ impl VideoDialog {
                 .and_then(|(_, c)| c.get(self.chosen))
                 .is_some_and(|c| mdm_tools::resolve::audio_conversion(&c.selector).is_some()),
         };
-        let part = self.part_on && self.list.is_none();
+        // A part only while there is a video to cut (a failed look-up leaves the switch on).
+        let part = self.part_on && self.list.is_none() && self.video.is_some();
         let can = ffmpeg && !converts && !part;
         let why = if !ffmpeg {
             Some(crate::i18n::t("This needs ffmpeg"))

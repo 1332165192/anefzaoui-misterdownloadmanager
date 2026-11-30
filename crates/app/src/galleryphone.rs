@@ -52,7 +52,7 @@ impl GalleryDialog {
             busy,
             modal,
             |ui| self.phone_body(ui, id, rt, &tool, &page),
-            16.0 + 40.0 + 16.0,
+            kit::footer_pair_h(ctx, id.with("buttons")),
             |ui, foot| {
                 kit::footer_pair(
                     ui,

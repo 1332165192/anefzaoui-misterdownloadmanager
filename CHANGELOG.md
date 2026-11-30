@@ -191,7 +191,9 @@ These changes come in version 0.6.0.
   Save to with Android's folder picker, the file name, the sound, subtitles, only a part from
   one time to another, chapters, the cover) and **Download Now** and **Later** at its bottom;
   **Add torrent**, **Batch download**, **Link grabber**, galleries, playlists, **Zip preview**
-  and **Helpers** are pages too (on the Google Play edition, Helpers says yt-dlp is built in).
+  and **Helpers** are pages too (the Google Play edition has no Helpers: Download video says
+  which yt-dlp is built into the app). A video's page shared with MDM opens Download video, and
+  Link grabber takes a page's address or pasted links.
   A download's **Properties** and connection settings, **Verify checksum**, **Move/Rename**, a
   torrent's files and **Torrent settings** are pages and sheets of rows. The **Queues** tab
   shows each queue as a card with its own page (its times with Android's time picker, its
@@ -219,13 +221,13 @@ These changes come in version 0.6.0.
   to open links with MDM. **Help** is a page of quick answers and the guide, **Tell a friend**
   is Android's share sheet, **Check for updates** a page (on Google Play: updates come from
   Google Play), and after a crash a page offers to send the report on GitHub.
-- **Android: the keyboard's Delete works in every box.** A held or repeated Delete deletes as
-  it does in other apps, in an address that was pasted or filled in too; the keyboard no longer
-  jumps while deleting.
+- **Android: the keyboard's Delete works in the phone's text boxes.** A held or repeated Delete
+  deletes as it does in other apps, in an address that was pasted or filled in too; the keyboard
+  no longer jumps while deleting.
 - **Android: videos that need a sign-in.** When a site lets only signed-in viewers have a
   video, **Sign in with MDM's browser** opens the site's page in MDM's browser; after signing in,
-  **Try again** looks the video up with that site's own cookies only, kept in the app's own
-  storage and removed with **Clear browsing data**.
+  **Signed in, try again** looks the video up with that site's own cookies only, kept in the
+  app's own storage and removed with **Clear browsing data**.
 
 ### Fixed
 

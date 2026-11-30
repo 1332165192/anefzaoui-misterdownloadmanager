@@ -56,7 +56,7 @@ impl Batch {
             false,
             modal,
             |ui| self.phone_body(ui, id, urls, why),
-            16.0 + 40.0 + 16.0,
+            kit::footer_pair_h(ctx, id.with("buttons")),
             |ui, foot| {
                 kit::footer_pair(
                     ui,

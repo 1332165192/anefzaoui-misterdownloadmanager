@@ -47,7 +47,7 @@ impl Grabber {
             checking,
             modal,
             |ui| self.phone_body(ui, id),
-            16.0 + 40.0 + 16.0,
+            kit::footer_pair_h(ctx, id.with("buttons")),
             |ui, foot| {
                 kit::footer_pair(
                     ui,
