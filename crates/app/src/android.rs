@@ -1277,14 +1277,13 @@ impl OnAndroid {
             .input(|i| i.viewport().native_pixels_per_point)
             .unwrap_or(1.0);
         let (density, font_scale) = display();
-        // On a phone's screen (narrower than the phone layout's limit, in dp) the font size set
-        // in Android's settings scales the text only, as Android's own apps do: rows grow with
-        // their text (phonekit). The desktop's layout (a tablet, a phone turned) is zoomed by
-        // it as a whole, as before.
-        let px_wide = ctx.viewport_rect().width() * ctx.pixels_per_point();
-        let phone = density > 0.0 && px_wide / density < crate::app::phone::PHONE_WIDTH;
-        crate::phonekit::set_text_scale(if phone { font_scale } else { 1.0 });
-        let want = device_zoom(density, if phone { 1.0 } else { font_scale }, native);
+        // Every screen on Android is the phone's (`phone::active`, in either orientation), built
+        // in dp from phonekit's parts: the font size set in Android's settings scales the text
+        // only, as Android's own apps do (rows grow with their text). Zooming everything by it
+        // where the screen is wide (a phone on its side) halved the width at 200 %, which then
+        // took the bottom bar, the bars and all drawn twice as large over the list.
+        crate::phonekit::set_text_scale(font_scale);
+        let want = device_zoom(density, 1.0, native);
         if (want - self.applied).abs() < 0.001 {
             return;
         }

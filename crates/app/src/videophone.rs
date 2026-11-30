@@ -38,21 +38,7 @@ pub(crate) struct PhoneUi {
     many: Option<(bool, Dialog)>,
 }
 
-/// A folder as a person reads it on a phone: from the phone's storage, its parts parted by ›.
-fn shown_folder(path: &str) -> String {
-    let p = path.trim().trim_end_matches('/');
-    let rest = p
-        .strip_prefix("/storage/emulated/0/")
-        .or_else(|| p.strip_prefix("/sdcard/"))
-        .unwrap_or(p);
-    crate::i18n::ltr(
-        &rest
-            .split('/')
-            .filter(|s| !s.is_empty())
-            .collect::<Vec<_>>()
-            .join(" › "),
-    )
-}
+use crate::phonekit::shown_folder;
 
 /// The version of the yt-dlp the APK carries (the Play edition's, `mdm_tools::android`).
 #[cfg(target_os = "android")]

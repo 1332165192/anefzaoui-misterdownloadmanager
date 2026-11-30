@@ -1336,10 +1336,11 @@ impl AddUrl {
     /// On a phone, the in-app Add link: the phone's "Add a link" sheet rising from the bottom,
     /// its address box with Paste first (the keys in it, so the keyboard comes up, and the
     /// sheet over it), "Use authorization" with Login and Password under it once ticked, then
-    /// Cancel and MDM's green OK. A link pasted goes straight on, as one copied before does;
-    /// OK (or the keyboard's Go) takes a typed one on: a file's to the same sheet with its
-    /// name, size and Save to (Download File Info), a torrent's, a video page's... to theirs. A
-    /// tap above the sheet or Back cancels.
+    /// where the file will show. No OK or Cancel: a link pasted goes straight on, as one copied
+    /// before does; a typed one when the keyboard's Go is pressed or typing stops on a whole
+    /// address: a file's to the same sheet, going on without rising again, with its name, size
+    /// and Save to (Download File Info), a torrent's, a video page's... to theirs. A tap above
+    /// the sheet or Back cancels.
     fn phone(&mut self, ctx: &egui::Context) -> Outcome<NewUrl> {
         use crate::phonekit::{self as kit, Type};
         // The screen's own width: these sheets are built from the phone's parts (not zoomed).
@@ -1348,8 +1349,9 @@ impl AddUrl {
         let error_h = if self.error.is_some() { 26.0 } else { 0.0 };
         let check_y = 88.0 + error_h;
         let row_h = (Type::BodyLarge.line() + 24.0).max(kit::dp::ROW_ONE);
-        let buttons_y = check_y + row_h + if self.auth { 140.0 } else { 8.0 };
-        let height = buttons_y + 48.0 + 12.0 + 48.0 + 16.0;
+        let file_y = check_y + row_h + if self.auth { 140.0 } else { 8.0 };
+        let file_h = kit::dp::ROW_TWO.max(Type::BodyLarge.line() + Type::BodyMedium.line() + 24.0);
+        let height = file_y + file_h + 16.0;
         crate::app::phone::sheet_rise(ctx, height);
         // Built from the phone's parts, whose text follows the font size itself.
         crate::app::phone::sheet_native(ctx);
@@ -1385,6 +1387,7 @@ impl AddUrl {
                     && crate::edition::refused(url.as_str()).is_none()
                     && (mdm_engine::supported(&url) || url.scheme() == "magnet")
                 {
+                    crate::app::phone::sheet_continues(ui.ctx());
                     return self.go_on();
                 }
                 if let Some(e) = &self.error {
@@ -1429,32 +1432,78 @@ impl AddUrl {
                         y += 62.0;
                     }
                 }
-                // OK (go on), then Cancel: full width, a thumb's reach.
-                let ok = kit::button(
+                // Where the file will show: its row's skeleton, and what to do, until the
+                // address is in. No OK or Cancel: a link pasted goes on at once, a typed one
+                // when the keyboard's Go is pressed or typing stops on a whole address; the
+                // sheet then goes on as the file's (its name, size, Save to, Start / Later).
+                // Back, or a tap above the sheet, closes it.
+                let file_r = winui::rect(at(0.0, file_y, width, file_h));
+                let tile_c = egui::pos2(kit::start_x(file_r, pad + 20.0), file_r.center().y);
+                kit::skeleton(
                     ui,
-                    winui::rect(at(pad, buttons_y, w, 48.0)),
-                    egui::Id::unique(("add-url", "phone-ok")),
-                    crate::i18n::t("OK"),
-                    kit::Style::Go,
-                    !self.address.trim().is_empty(),
-                    false,
-                )
-                .clicked();
-                let cancel = kit::button(
+                    egui::Rect::from_center_size(tile_c, vec2(40.0, 40.0)),
+                    10.0,
+                );
+                let text_x = pad + 40.0 + 16.0;
+                let text_w = width - text_x - pad;
+                // i18n: the phone's Add a link sheet, under the address until a link is in it
+                let hint = crate::i18n::t("Paste or type a link: its file shows here");
+                let g = kit::layout(
                     ui,
-                    winui::rect(at(pad, buttons_y + 60.0, w, 48.0)),
-                    egui::Id::unique(("add-url", "phone-cancel")),
-                    crate::i18n::t("Cancel"),
-                    kit::Style::Outlined,
-                    true,
-                    false,
-                )
-                .clicked();
-                if cancel || winui::escape_pressed(ui) {
+                    hint,
+                    Type::BodyMedium.font(),
+                    t.on_surface_variant,
+                    text_w,
+                    2,
+                );
+                let gh = g.size().y;
+                kit::draw_from_start(
+                    ui,
+                    g,
+                    kit::start_x(file_r, text_x),
+                    file_r.center().y - gh / 2.0,
+                );
+                if winui::escape_pressed(ui) {
                     return Outcome::Closed;
                 }
-                if ok || winui::enter_pressed(ui) {
-                    return self.go_on();
+                if winui::enter_pressed(ui) {
+                    let out = self.go_on();
+                    if matches!(out, Outcome::Done(_)) {
+                        crate::app::phone::sheet_continues(ui.ctx());
+                    }
+                    return out;
+                }
+                // Typing stopped a second ago on a whole address (a host with a dot, or this
+                // computer's): it goes on.
+                let typed_key = egui::Id::unique(("add-url", "phone-typed-at"));
+                let now = ui.ctx().input(|i| i.time);
+                if edited.changed && !edited.pasted {
+                    ui.ctx().data_mut(|d| d.insert_temp(typed_key, now));
+                }
+                if let Some(at_t) = ui.ctx().data(|d| d.get_temp::<f64>(typed_key)) {
+                    let whole = crate::model::parse_address(&self.address).is_ok_and(|u| {
+                        u.scheme() == "magnet"
+                            || u.host_str().is_some_and(|h| {
+                                h.contains('.')
+                                    || h == "localhost"
+                                    || h.parse::<std::net::IpAddr>().is_ok()
+                            })
+                    });
+                    if !whole || self.error.is_some() {
+                        ui.ctx().data_mut(|d| d.remove_temp::<f64>(typed_key));
+                    } else if now - at_t >= 1.0 {
+                        ui.ctx().data_mut(|d| d.remove_temp::<f64>(typed_key));
+                        let out = self.go_on();
+                        if matches!(out, Outcome::Done(_)) {
+                            crate::app::phone::sheet_continues(ui.ctx());
+                        }
+                        return out;
+                    } else {
+                        ui.ctx()
+                            .request_repaint_after(std::time::Duration::from_secs_f64(
+                                1.0 - (now - at_t),
+                            ));
+                    }
                 }
                 Outcome::Open
             },
@@ -3202,7 +3251,7 @@ impl FileInfo {
 
                 // Save to: a row; a tap opens the categories as a dialog of radio rows.
                 let folder = self.dest().parent().map(display_path).unwrap_or_default();
-                let folder = crate::i18n::ltr(&folder);
+                let folder = crate::phonekit::shown_folder(&folder);
                 // i18n: the phone's Add a link sheet: where the file is saved
                 let save_to = crate::i18n::t("Save to");
                 let summary = format!("{} · {}", self.category.shown(), folder);
@@ -3282,6 +3331,27 @@ impl FileInfo {
                     );
                     y += gh + 8.0;
                 }
+                // A look-up that failed (a 404, no such server): Try again is the primary, and
+                // Start download, still there for a server that only refuses the look-up, is
+                // outlined under it.
+                let retry = if self.info.as_ref().is_some_and(|i| i.is_err()) {
+                    let r = winui::rect(at(pad, y, w, 48.0));
+                    let tapped = kit::button(
+                        ui,
+                        r,
+                        egui::Id::unique((own("file-info-retry"), "phone")),
+                        // i18n: the phone's Add a link sheet: looks at the address again after it failed
+                        crate::i18n::t("Try again"),
+                        kit::Style::Go,
+                        true,
+                        false,
+                    )
+                    .clicked();
+                    y += 48.0 + 12.0;
+                    Some(tapped)
+                } else {
+                    None
+                };
                 // Start download, then Download later: full width, a thumb's reach.
                 let start_r = winui::rect(at(pad, y, w, 48.0));
                 let start = kit::button(
@@ -3290,10 +3360,17 @@ impl FileInfo {
                     egui::Id::unique((own("file-info-start"), "phone")),
                     // i18n: the phone's Add a link sheet: its go button
                     crate::i18n::t("Start download"),
-                    kit::Style::Go,
+                    if retry.is_some() {
+                        kit::Style::Outlined
+                    } else {
+                        kit::Style::Go
+                    },
                     blocked.is_none(),
                     false,
                 );
+                if retry == Some(true) {
+                    self.look_again(ui.ctx());
+                }
                 let later_r = winui::rect(at(pad, y + 48.0 + 12.0, w, 48.0));
                 let later = kit::button(
                     ui,

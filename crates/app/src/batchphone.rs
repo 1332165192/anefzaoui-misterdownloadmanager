@@ -230,7 +230,7 @@ impl Batch {
                 None => crate::i18n::t("Each file's category folder").to_owned(),
             }
         } else {
-            self.folder.clone()
+            kit::shown_folder(&self.folder)
         };
         let row = Row::new(crate::i18n::t("Folder"))
             .summary(&folder)
