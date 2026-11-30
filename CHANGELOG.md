@@ -211,9 +211,14 @@ These changes come in version 0.6.0.
   (the language is one row on it). The browser shows MDM's bottom bar (hidden while a page
   scrolls down), says where a caught download went with **View**, closes private tabs from its
   bar and refreshes by pulling down; **Back** from Download video opened in the browser goes
-  back to the page. The app turns with the phone, with a navigation rail in landscape. Offline,
-  a notice says so, errors are in plain words, and downloads that stopped for the network go on
-  when it is back.
+  back to the page. Turned on its side or on a tablet, the app keeps its phone screens, with a
+  navigation rail in landscape. Offline, a notice says so, errors are in plain words, downloads
+  that stopped for the network go on when it is back, and a download whose server can't resume
+  says so (**Retry** downloads it again from the start, after asking). **Resume all** comes back
+  when nothing runs, **Open folder** opens the download's own folder, and the first start offers
+  to open links with MDM. **Help** is a page of quick answers and the guide, **Tell a friend**
+  is Android's share sheet, **Check for updates** a page (on Google Play: updates come from
+  Google Play), and after a crash a page offers to send the report on GitHub.
 - **Android: the keyboard's Delete works in every box.** A held or repeated Delete deletes as
   it does in other apps, in an address that was pasted or filled in too; the keyboard no longer
   jumps while deleting.
