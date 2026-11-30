@@ -103,6 +103,8 @@ struct Shared {
     resumes: Vec<u64>,
     /// The notifications' Cancels, for the window ([`take_cancels`]).
     cancels: Vec<u64>,
+    /// Downloads cancelled from their notification: it goes (no Paused one with Resume).
+    dismissed: Vec<u64>,
     /// Finished archives found damaged: their notification says so, never "complete".
     damaged: Vec<u64>,
     /// Why the window keeps the phone awake (its last [`super::keep_awake`]), and whether this
@@ -253,6 +255,7 @@ pub fn cancel(id: u64) {
         e.watch.job.stop();
     }
     s.cancels.push(id);
+    s.dismissed.push(id);
     drop(s);
     hub.wake.notify_all();
 }
@@ -404,7 +407,9 @@ impl Ticker {
                 }
                 // Paused (by its notification, the app or a queue): its notification stays,
                 // with Resume, as one notification per download.
-                if look.state == State::Cancelled {
+                if look.state == State::Cancelled && s.dismissed.contains(&e.watch.id) {
+                    s.dismissed.retain(|d| *d != e.watch.id);
+                } else if look.state == State::Cancelled {
                     let frac = look
                         .size
                         .filter(|t| *t > 0)
