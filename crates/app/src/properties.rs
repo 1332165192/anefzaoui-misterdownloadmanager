@@ -756,7 +756,7 @@ impl Properties {
         }
         let floating = self.phone.dialog.is_some() || self.phone.form.is_some();
         let id = egui::Id::unique(("phone-properties", self.id));
-        let (tap, back) = kit::page(
+        let (tap, back) = kit::page_plain(
             ctx,
             id,
             crate::i18n::t("File Properties"),
@@ -778,11 +778,7 @@ impl Properties {
             self.move_to = Some(dir);
             self.phone.applied = Some(self.changes(item));
         }
-        if back {
-            Outcome::Closed
-        } else {
-            Outcome::Open
-        }
+        if back { Outcome::Closed } else { Outcome::Open }
     }
 
     /// The page's rows; the one tapped.
@@ -856,7 +852,8 @@ impl Properties {
             let last = item.last_try.clone().unwrap_or_default();
             let last_try = crate::i18n::fmt(crate::i18n::t("Last try  {last}"), &[("last", &last)]);
             let result = item.error.clone().unwrap_or_else(|| item.status_text());
-            let result = crate::i18n::fmt(crate::i18n::t("Result: {result}"), &[("result", &result)]);
+            let result =
+                crate::i18n::fmt(crate::i18n::t("Result: {result}"), &[("result", &result)]);
             kit::info_row(ui, last_try.trim(), &result, None);
         }
         kit::divider(ui, 0.0);
@@ -905,7 +902,9 @@ impl Properties {
         let page = item.web_page().unwrap_or(crate::i18n::t("Unknown"));
         kit::info_row(
             ui,
-            no_colon(crate::i18n::t("The web page from which this file was obtained:")),
+            no_colon(crate::i18n::t(
+                "The web page from which this file was obtained:",
+            )),
             &crate::i18n::ltr(page),
             None,
         );
@@ -933,7 +932,8 @@ impl Properties {
         }
         // Through a debrid account (#44): a switch, while it isn't running or finished.
         if let Some(service) = self.route.service(&item.url) {
-            let caption = crate::i18n::fmt(crate::i18n::t("Through {service}"), &[("service", service)]);
+            let caption =
+                crate::i18n::fmt(crate::i18n::t("Through {service}"), &[("service", service)]);
             let r = Row::new(&caption)
                 .trailing(Trailing::Switch(!self.direct))
                 .enabled(editable);
@@ -976,7 +976,7 @@ impl Properties {
         };
         let edit = edit.clone();
         let rid = |s: &str| egui::Id::unique(("phone-request-row", self.id, s.to_owned()));
-        kit::page(
+        kit::page_plain(
             ctx,
             egui::Id::unique(("phone-properties-request", self.id)),
             crate::i18n::t("Connection settings"),
@@ -1019,9 +1019,10 @@ impl Properties {
                 if kit::row(ui, rid("conns"), &r).clicked() {
                     tap = PhoneTap::Edit(PhoneField::Connections);
                 }
-                let mut proxy = crate::i18n::t(crate::requestedit::PROXY_CHOICES[edit.proxy.min(2)])
-                    .trim_end_matches([':', '：'])
-                    .to_owned();
+                let mut proxy =
+                    crate::i18n::t(crate::requestedit::PROXY_CHOICES[edit.proxy.min(2)])
+                        .trim_end_matches([':', '：'])
+                        .to_owned();
                 if edit.proxy == 2 {
                     proxy = format!("{proxy} {}", crate::i18n::ltr(&edit.proxy_addr));
                 }
@@ -1034,8 +1035,7 @@ impl Properties {
                 }
                 // i18n: a download's Connection settings on a phone: the heading over its request headers (each a row: name, value)
                 kit::section_header(ui, crate::i18n::t("Request headers"));
-                let headers =
-                    mdm_ipc::siterules::parse_headers(&edit.headers).unwrap_or_default();
+                let headers = mdm_ipc::siterules::parse_headers(&edit.headers).unwrap_or_default();
                 for (k, (name, value)) in headers.iter().enumerate() {
                     let r = Row::new(name)
                         .summary(value)
@@ -1060,7 +1060,9 @@ impl Properties {
     /// Acts on a tap: opens its dialog or form, or does it.
     fn phone_tap(&mut self, ctx: &egui::Context, tap: PhoneTap, item: &Item) {
         use crate::phonekit::{Dialog, Form, FormField, Keyboard, no_colon};
-        let text = |title: &str, value: &str| Dialog::text(no_colon(title), no_colon(title), value, false, None);
+        let text = |title: &str, value: &str| {
+            Dialog::text(no_colon(title), no_colon(title), value, false, None)
+        };
         match tap {
             PhoneTap::None => {}
             PhoneTap::Open => crate::dialogs::open_download(&item.dest, item.moved_away),
@@ -1078,11 +1080,14 @@ impl Properties {
                 let edit = self.request.as_ref().map(|(e, _)| e.clone());
                 let d = match f {
                     PhoneField::Address => text(crate::i18n::t("Address:"), &self.address),
-                    PhoneField::Description => text(crate::i18n::t("Description:"), &self.description),
-                    PhoneField::Referer => text(crate::i18n::t("Referer:"), &self.referer),
-                    PhoneField::Agent => {
-                        text(crate::i18n::t("User-Agent:"), &edit.map(|e| e.agent).unwrap_or_default())
+                    PhoneField::Description => {
+                        text(crate::i18n::t("Description:"), &self.description)
                     }
+                    PhoneField::Referer => text(crate::i18n::t("Referer:"), &self.referer),
+                    PhoneField::Agent => text(
+                        crate::i18n::t("User-Agent:"),
+                        &edit.map(|e| e.agent).unwrap_or_default(),
+                    ),
                     PhoneField::Connections => {
                         let e = edit.unwrap_or_else(|| {
                             crate::requestedit::RequestEdit::download(&self.own, 1)
@@ -1127,7 +1132,8 @@ impl Properties {
                     crate::i18n::t("Login"),
                     vec![
                         FormField::new(crate::i18n::t("Login"), &self.login, Keyboard::Text),
-                        FormField::new(crate::i18n::t("Password"), &self.password, Keyboard::Text).secret(),
+                        FormField::new(crate::i18n::t("Password"), &self.password, Keyboard::Text)
+                            .secret(),
                     ],
                     // i18n: verb: a phone's form's main button: keep what was typed
                     crate::i18n::t("Save"),
@@ -1153,9 +1159,7 @@ impl Properties {
                     .as_ref()
                     .and_then(|(e, _)| mdm_ipc::siterules::parse_headers(&e.headers).ok())
                     .unwrap_or_default();
-                let (name, value) = at
-                    .and_then(|k| headers.get(k).cloned())
-                    .unwrap_or_default();
+                let (name, value) = at.and_then(|k| headers.get(k).cloned()).unwrap_or_default();
                 let mut f = Form::new(
                     // i18n: a download's Connection settings on a phone: the title of the form of one request header
                     crate::i18n::t("Request header"),
@@ -1203,12 +1207,18 @@ impl Properties {
                 DialogOut::Text(s) => {
                     let error = match f {
                         PhoneField::Address => {
-                            let ok = url::Url::parse(s.trim()).is_ok_and(|u| mdm_engine::supported(&u));
+                            let ok =
+                                url::Url::parse(s.trim()).is_ok_and(|u| mdm_engine::supported(&u));
                             if ok {
                                 self.address = s.trim().to_owned();
                                 None
                             } else {
-                                Some(crate::i18n::t("The address must be an http(s) or ftp(s) address").to_owned())
+                                Some(
+                                    crate::i18n::t(
+                                        "The address must be an http(s) or ftp(s) address",
+                                    )
+                                    .to_owned(),
+                                )
                             }
                         }
                         PhoneField::Description => {
@@ -1310,7 +1320,10 @@ impl Properties {
 
     /// Connection settings changed by `change`: taken when they read well (the download's own
     /// settings then follow), else why not (they stay as they were). None without the page.
-    fn request_with(&mut self, change: impl FnOnce(&mut crate::requestedit::RequestEdit)) -> Option<Option<String>> {
+    fn request_with(
+        &mut self,
+        change: impl FnOnce(&mut crate::requestedit::RequestEdit),
+    ) -> Option<Option<String>> {
         let (edit, limit) = self.request.as_mut()?;
         let mut next = edit.clone();
         change(&mut next);

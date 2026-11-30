@@ -95,7 +95,13 @@ pub struct TorrentDialog {
     rename: crate::torrent_rename::TorrentRenamePlugin,
     /// The clipboard's magnet link, read off the window's thread (#661).
     clip: crate::clipboard::Prefill,
+    /// On a phone: the page built from phonekit's parts (torrentphone.rs), its dialog.
+    phone: phonepage::PhoneUi,
 }
+
+// The phone's Add torrent page, built from phonekit's parts.
+#[path = "torrentphone.rs"]
+mod phonepage;
 
 #[derive(Default)]
 struct DestinationScan {
@@ -288,6 +294,7 @@ impl TorrentDialog {
             remote,
             rename: Default::default(),
             clip,
+            phone: Default::default(),
         };
         if !d.source.is_empty() {
             d.look_up(rt, ctx);
@@ -428,28 +435,32 @@ impl TorrentDialog {
                 Err(e) => self.error = Some(e),
             }
         }
-        let out = window(
-            ctx,
-            "add-torrent",
-            "Add torrent",
-            // A phone's page width (phone.rs), the desktop's 600 pt window.
-            [
-                if crate::app::phone::active(ctx) {
-                    crate::app::phone::sheet_width(ctx)
-                } else {
-                    600.0
-                },
-                // A phone: Download in order on its own row, the buttons big under it.
-                if crate::app::phone::active(ctx) {
-                    512.0 + 26.0 + 2.0 * crate::app::phone::BUTTON_H + 8.0 - 21.0 + 8.0
-                } else {
-                    512.0
-                },
-            ],
-            false,
-            winui::BG(),
-            |ui, o| self.body(ui, o, rt, allow_subfolder_choice),
-        );
+        let out = if crate::app::phone::active(ctx) {
+            self.phone_page(ctx, rt, allow_subfolder_choice)
+        } else {
+            window(
+                ctx,
+                "add-torrent",
+                "Add torrent",
+                // A phone's page width (phone.rs), the desktop's 600 pt window.
+                [
+                    if crate::app::phone::active(ctx) {
+                        crate::app::phone::sheet_width(ctx)
+                    } else {
+                        600.0
+                    },
+                    // A phone: Download in order on its own row, the buttons big under it.
+                    if crate::app::phone::active(ctx) {
+                        512.0 + 26.0 + 2.0 * crate::app::phone::BUTTON_H + 8.0 - 21.0 + 8.0
+                    } else {
+                        512.0
+                    },
+                ],
+                false,
+                winui::BG(),
+                |ui, o| self.body(ui, o, rt, allow_subfolder_choice),
+            )
+        };
         let folder = crate::dialogs::resolve_path(&self.folder);
         let out = crate::dialogs::ensure_folder(ctx, &mut self.asking, out, &folder);
         // Then: files of the torrent's names already there would be written into (#40).
@@ -1762,7 +1773,7 @@ impl TorrentSettings {
             Public,
             Tracker(Option<usize>),
         }
-        let (tap, back) = kit::page(
+        let (tap, back) = kit::page_plain(
             ctx,
             egui::Id::unique("phone-torrent-settings-page"),
             crate::i18n::t("Torrent settings"),
@@ -1770,7 +1781,9 @@ impl TorrentSettings {
             |ui| {
                 let mut tap = Tap::None;
                 let n = &self.net;
-                let note = crate::i18n::t("Fetched again every 7 days. Changes apply when no torrent is running.");
+                let note = crate::i18n::t(
+                    "Fetched again every 7 days. Changes apply when no torrent is running.",
+                );
                 let list = if n.blocklist.trim().is_empty() {
                     // i18n: Torrent settings on a phone: no block list's address given
                     crate::i18n::t("None").to_owned()
@@ -1790,7 +1803,9 @@ impl TorrentSettings {
                 let r = Row::new(no_colon(crate::i18n::t(
                     "Add the trackers of this public list to public torrents:",
                 )))
-                .summary(crate::i18n::t("Turned off, the trackers already added stay."))
+                .summary(crate::i18n::t(
+                    "Turned off, the trackers already added stay.",
+                ))
                 .trailing(Trailing::Switch(n.public_trackers));
                 if kit::row(ui, rid("public".into()), &r).clicked() {
                     tap = Tap::Public;
@@ -1811,19 +1826,21 @@ impl TorrentSettings {
                 kit::info_row(
                     ui,
                     crate::i18n::t("Own trackers"),
-                    crate::i18n::t("Never added to private torrents. Existing torrents stay as they are."),
+                    crate::i18n::t(
+                        "Never added to private torrents. Existing torrents stay as they are.",
+                    ),
                     None,
                 );
                 for (k, t) in n.extra_trackers.iter().enumerate() {
                     let shown = crate::i18n::ltr(t);
-                    let r = Row::new(&shown)
-                        .icon(Ico::Link)
-                        .trailing(Trailing::Chevron);
+                    let r = Row::new(&shown).icon(Ico::Link).trailing(Trailing::Chevron);
                     if kit::row(ui, rid(format!("tracker-{k}")), &r).clicked() {
                         tap = Tap::Tracker(Some(k));
                     }
                 }
-                let add = crate::i18n::t("Add trackers...").trim_end_matches(['.', '…']).to_owned();
+                let add = crate::i18n::t("Add trackers...")
+                    .trim_end_matches(['.', '…'])
+                    .to_owned();
                 let r = Row::new(&add).icon(Ico::Plus);
                 if kit::row(ui, rid("tracker-add".into()), &r).clicked() {
                     tap = Tap::Tracker(None);
@@ -1836,10 +1853,15 @@ impl TorrentSettings {
             Tap::Edit(e) => {
                 let (title, text) = match e {
                     PhoneEdit::Blocklist => (
-                        no_colon(crate::i18n::t("Block the addresses in this list (P2P or eMule format):")),
+                        no_colon(crate::i18n::t(
+                            "Block the addresses in this list (P2P or eMule format):",
+                        )),
                         self.net.blocklist.clone(),
                     ),
-                    PhoneEdit::PublicList => (crate::i18n::t("Public tracker list"), self.net.public_list.clone()),
+                    PhoneEdit::PublicList => (
+                        crate::i18n::t("Public tracker list"),
+                        self.net.public_list.clone(),
+                    ),
                 };
                 self.phone_dialog = Some((e, Dialog::text(title, title, &text, false, None)));
             }
@@ -1855,7 +1877,10 @@ impl TorrentSettings {
                 let mut f = Form::new(
                     crate::i18n::t("Own trackers"),
                     // i18n: a tracker's address, in its form on a phone (Torrent settings → Own trackers)
-                    vec![FormField::new(crate::i18n::t("Tracker address"), &text, Keyboard::Url).hint("udp://")],
+                    vec![
+                        FormField::new(crate::i18n::t("Tracker address"), &text, Keyboard::Url)
+                            .hint("udp://"),
+                    ],
                     crate::i18n::t("Save"),
                 );
                 if at.is_some() {
@@ -1921,11 +1946,7 @@ impl TorrentSettings {
                 }
             }
         }
-        if back {
-            Outcome::Closed
-        } else {
-            Outcome::Open
-        }
+        if back { Outcome::Closed } else { Outcome::Open }
     }
 }
 
@@ -1936,25 +1957,32 @@ impl AddTrackers {
         crate::crash::window(&format!("add-trackers-{}", self.id));
         let id = egui::Id::unique(("phone-add-trackers", self.id));
         let key = id.with("form");
-        let mut form = ctx.data_mut(|d| d.get_temp::<Form>(key)).unwrap_or_else(|| {
-            Form::new(
-                &crate::i18n::fmt(
-                    crate::i18n::t("Trackers to add to {name}, one address a line:"),
-                    &[("name", &crate::i18n::isolate(&self.name))],
+        let mut form = ctx
+            .data_mut(|d| d.get_temp::<Form>(key))
+            .unwrap_or_else(|| {
+                Form::new(
+                    crate::i18n::fmt(
+                        crate::i18n::t("Trackers to add to {name}, one address a line:"),
+                        &[("name", &crate::i18n::isolate(&self.name))],
+                    )
+                    .trim_end_matches([':', '：']),
+                    vec![
+                        FormField::new(crate::i18n::t("Tracker address"), "", Keyboard::Url)
+                            .hint("udp://"),
+                    ],
+                    crate::i18n::t("Add trackers...").trim_end_matches(['.', '…']),
                 )
-                .trim_end_matches([':', '：'])
-                .to_owned(),
-                vec![FormField::new(crate::i18n::t("Tracker address"), "", Keyboard::Url).hint("udp://")],
-                crate::i18n::t("Add trackers...").trim_end_matches(['.', '…']),
-            )
-        });
+            });
         let out = match kit::form_sheet(ctx, id, &mut form) {
             FormOut::Open | FormOut::Delete => Outcome::Open,
             FormOut::Cancelled => Outcome::Closed,
             FormOut::Done(v) => match parse_tracker_lines(&v.concat()) {
                 Ok(list) if !list.is_empty() => Outcome::Done(list),
                 Ok(_) => {
-                    form.set_error(0, crate::i18n::t("Enter a tracker's address, one a line").to_owned());
+                    form.set_error(
+                        0,
+                        crate::i18n::t("Enter a tracker's address, one a line").to_owned(),
+                    );
                     Outcome::Open
                 }
                 Err(why) => {

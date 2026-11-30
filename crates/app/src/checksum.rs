@@ -280,9 +280,9 @@ impl ChecksumDialog {
                     Ok(v) if *v == h.value => {
                         crate::i18n::t("{file}: the file matches its checksum ({algorithm})")
                     }
-                    Ok(_) => crate::i18n::t(
-                        "{file}: the file does NOT match its checksum ({algorithm})",
-                    ),
+                    Ok(_) => {
+                        crate::i18n::t("{file}: the file does NOT match its checksum ({algorithm})")
+                    }
                     Err(_) => crate::i18n::t("{file} could not be read to check it"),
                 };
                 crate::dialogs::tell(
@@ -309,12 +309,16 @@ impl ChecksumDialog {
         let got = self.mismatch();
         let hash = Hash::parse(&self.text);
         let (line, ink) = match (&hash, &self.check) {
-            (None, _) if !self.text.trim().is_empty() => {
-                (crate::i18n::t("Not a checksum this can read").to_owned(), t.error)
-            }
+            (None, _) if !self.text.trim().is_empty() => (
+                crate::i18n::t("Not a checksum this can read").to_owned(),
+                t.error,
+            ),
             (None, _) => (String::new(), t.on_surface_variant),
             (Some(h), Some(c)) => match &*c.lock().unwrap() {
-                None => (crate::i18n::t("Checking...").to_owned(), t.on_surface_variant),
+                None => (
+                    crate::i18n::t("Checking...").to_owned(),
+                    t.on_surface_variant,
+                ),
                 Some(Ok(v)) if *v == h.value => (
                     crate::i18n::fmt(
                         crate::i18n::t("The file matches ({algorithm})"),

@@ -93,8 +93,16 @@ impl App {
                     egui::vec2(foot.width() - 2.0 * kit::dp::MARGIN, 48.0),
                 );
                 // i18n: verb: move the file to another folder
-                kit::button(ui, b, id.with("go"), crate::i18n::t("Move"), Style::Filled, true, false)
-                    .clicked()
+                kit::button(
+                    ui,
+                    b,
+                    id.with("go"),
+                    crate::i18n::t("Move"),
+                    Style::Filled,
+                    true,
+                    false,
+                )
+                .clicked()
             },
         );
         if closed {

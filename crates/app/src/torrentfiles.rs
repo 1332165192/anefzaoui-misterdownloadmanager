@@ -309,7 +309,7 @@ impl TorrentFiles {
         crate::crash::window(&key);
         let rid = |s: String| egui::Id::unique(("phone-torrent-files", self.id, s));
         let before: Vec<bool> = self.rows.iter().map(|r| r.2).collect();
-        let (mut toggled, back) = kit::page(
+        let (mut toggled, back) = kit::page_plain(
             ctx,
             egui::Id::unique(("phone-torrent-files-page", self.id)),
             crate::i18n::t("Torrent files"),
@@ -392,11 +392,7 @@ impl TorrentFiles {
             let size = chosen.map(|r| r.1.size).sum();
             self.pending = Some((files, all, size));
         }
-        if back {
-            Outcome::Closed
-        } else {
-            Outcome::Open
-        }
+        if back { Outcome::Closed } else { Outcome::Open }
     }
 }
 

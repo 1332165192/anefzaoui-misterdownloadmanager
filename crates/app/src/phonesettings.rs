@@ -1055,7 +1055,22 @@ impl App {
             }
             Section::Notifications => {
                 // i18n: the phone's Settings → Notifications: a row that opens Android's own settings of MDM's notifications
+                // Whether they show now, and what it means when they don't (N9).
+                #[cfg(target_os = "android")]
+                let state = crate::android::notifications();
+                #[cfg(not(target_os = "android"))]
+                let state = "on";
+                let summary = if state == "on" {
+                    // i18n: the phone's Settings → Notifications: the downloads' notifications show
+                    crate::i18n::t("On: how downloads go, and when they finish or fail")
+                } else {
+                    // i18n: the phone's Settings → Notifications: they are off, and what that means
+                    crate::i18n::t(
+                        "Off: you won't see how downloads go, and Android may stop them when you leave the app",
+                    )
+                };
                 let r = Row::new(crate::i18n::t("Android's notification settings"))
+                    .summary(summary)
                     .icon(Ico::Bell)
                     .trailing(Trailing::Chevron);
                 if kit::row(ui, id("notifications"), &r).clicked() {

@@ -1236,14 +1236,16 @@ enum Popup {
 // The main window in a phone's layout (Android).
 #[path = "phone.rs"]
 pub(crate) mod phone;
+#[path = "phoneforms.rs"]
+pub(crate) mod phoneforms;
 #[path = "phoneoptions.rs"]
 pub(crate) mod phoneoptions;
 #[path = "phonesettings.rs"]
 pub(crate) mod phonesettings;
+#[path = "phonesystem.rs"]
+pub(crate) mod phonesystem;
 #[path = "phonetorrent.rs"]
 pub(crate) mod phonetorrent;
-#[path = "phoneforms.rs"]
-pub(crate) mod phoneforms;
 
 // The aria2 RPC's questions (#2171), answered from the list.
 #[path = "aria2.rs"]
@@ -3306,6 +3308,9 @@ impl App {
         if ids.is_empty() {
             return;
         }
+        // A phone with queues of the person's own: which one is asked (a sheet), as the queue
+        // a download waits in is the point of Download later there.
+        let ask = ask || (cfg!(target_os = "android") && self.queues.len() > 2);
         if ask && self.queue_pick.is_none() {
             let queues = self
                 .queues
@@ -3315,6 +3320,21 @@ impl App {
             self.queue_pick = Some((ids, dialogs::QueuePick::new(queues)));
         } else {
             self.queues[0].items.extend(ids);
+            // The phone says where it went (the Queues tab has it).
+            if cfg!(target_os = "android") {
+                self.phone_snack = Some(crate::phonekit::Snack::new(
+                    crate::i18n::fmt(
+                        // i18n: the phone's message after Download later: the queue the download waits in
+                        crate::i18n::t("Waiting in {queue}"),
+                        &[(
+                            "queue",
+                            &crate::i18n::isolate(crate::i18n::t(&self.queues[0].name)),
+                        )],
+                    ),
+                    None,
+                    Vec::new(),
+                ));
+            }
         }
         self.dirty = true;
     }
@@ -4554,6 +4574,19 @@ impl App {
                 ..Default::default()
             };
             self.grab_package(found, ctx);
+            return;
+        }
+        // A phone: a video's page shared or opened with MDM (YouTube, Instagram…) goes to the
+        // Download video page, as Add link's OK takes it there; it was added as a file named
+        // after its address ("watch"). A browser's caught download names its file (`name`).
+        if !cmd.silent
+            && cmd.name.is_none()
+            && cmd.post.is_none()
+            && crate::app::phone::active(ctx)
+            && mdm_tools::pages::is_video_page(&url)
+        {
+            self.show_for_dialog(ctx);
+            self.video_dlg = Some(self.video_dialog(Some((url.as_str(), cmd))));
             return;
         }
         // A fresh address for a download waiting for one (its link expired): that download goes
@@ -10324,9 +10357,21 @@ impl App {
                 }
             }
             Cmd::AddMagnet => self.open_torrent_dialog(None, ctx),
+            // The phone: Help's own page (quick answers, then the guide's pages in MDM's browser).
+            Cmd::HelpPage("README.md") if phone::active(ctx) => {
+                self.phone_open(phone::PhonePage::System(Box::new(
+                    phonesystem::SystemPage::Help,
+                )));
+            }
             Cmd::HelpPage(page) => crate::help::open_page(page),
             Cmd::Shortcuts => self.shortcuts = Some(crate::help::Shortcuts),
             Cmd::ReportProblem => crate::help::report_problem(),
+            // The phone: its own Updates page (Google Play's edition: where updates come from).
+            Cmd::CheckUpdates if phone::active(ctx) => {
+                self.phone_open(phone::PhonePage::System(Box::new(
+                    phonesystem::SystemPage::Updates(phonesystem::UpdatesPage::new()),
+                )));
+            }
             Cmd::CheckUpdates => {
                 if self.updates.is_none() {
                     self.updates = Some(crate::help::Updates::check(&self.rt, ctx));
@@ -10345,6 +10390,12 @@ impl App {
             }
             Cmd::About => self.about = Some(crate::help::About),
             Cmd::Support => crate::help::support(),
+            // The phone: Android's share sheet with the message.
+            #[cfg(target_os = "android")]
+            Cmd::TellFriend if phone::active(ctx) => {
+                let _ =
+                    crate::android::query("shareText", Some(&crate::help::TellFriend::message()));
+            }
             Cmd::TellFriend => {
                 if self.tell_friend.is_none() {
                     self.tell_friend = Some(crate::help::TellFriend::new());
@@ -10468,6 +10519,23 @@ impl App {
                 } else {
                     dialogs::raise(ctx, dialogs::dialog_viewport("options"));
                 }
+            }
+            // The phone: the Scheduler is the Queues tab, each queue's schedule on its own page.
+            Cmd::Scheduler if phone::active(ctx) => {
+                self.phone_pages.clear();
+                phone::set_tab(ctx, phone::Tab::Queues);
+            }
+            Cmd::EditQueue(q) | Cmd::ScheduleQueue(q)
+                if phone::active(ctx) && q < self.queues.len() =>
+            {
+                let name = self.queues[q].name.clone();
+                self.phone_open(phone::PhonePage::System(Box::new(
+                    phonesystem::SystemPage::Queue(phonesystem::QueuePage::new(&name)),
+                )));
+            }
+            Cmd::NewQueue if phone::active(ctx) => {
+                self.phone_pages.clear();
+                phone::set_tab(ctx, phone::Tab::Queues);
             }
             Cmd::Scheduler => {
                 if self.scheduler.is_none() {
@@ -14687,10 +14755,13 @@ impl App {
                 // Finish, "View → Language"): the first start opens the phone's own language
                 // page instead (System default first, searchable), and that is the setup.
                 if phone::active(ctx) {
+                    // The first start's Welcome: what MDM does, and its language (the phone's own
+                    // until changed) on a row of it; no system question over it (notifications are
+                    // asked at the first download, phonesystem.rs).
                     if need.language {
-                        self.phone_open(phone::PhonePage::Language(
-                            phonesettings::LanguagePage::default(),
-                        ));
+                        self.phone_open(phone::PhonePage::System(Box::new(
+                            phonesystem::SystemPage::Welcome,
+                        )));
                     }
                     self.extension_weighed = true;
                     self.setup_done();
@@ -14958,6 +15029,19 @@ impl App {
                         }
                         if start {
                             self.start_queue(q);
+                        }
+                        if phone::active(ctx) {
+                            self.phone_snack = Some(crate::phonekit::Snack::new(
+                                crate::i18n::fmt(
+                                    crate::i18n::t("Waiting in {queue}"),
+                                    &[(
+                                        "queue",
+                                        &crate::i18n::isolate(crate::i18n::t(&self.queues[q].name)),
+                                    )],
+                                ),
+                                None,
+                                Vec::new(),
+                            ));
                         }
                         self.dirty = true;
                     }

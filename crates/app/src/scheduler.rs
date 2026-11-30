@@ -1909,7 +1909,7 @@ const MONTHS: [&str; 12] = [
     crate::i18n::mark("December"),
 ];
 /// The calendar's column heads, Sunday first.
-const SHORT_DAYS: [&str; 7] = [
+pub(crate) const SHORT_DAYS: [&str; 7] = [
     // i18n: Sunday, as short as a calendar's column head (two letters in English)
     crate::i18n::mark("Su"),
     // i18n: Monday, as short as a calendar's column head (two letters in English)
