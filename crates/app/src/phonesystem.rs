@@ -529,7 +529,13 @@ impl App {
                     help,
                     kit::Type::BodyMedium.font(),
                     t.on_surface_variant,
-                    w - 2.0 * kit::dp::MARGIN - 8.0,
+                    // In landscape the page is short: the line ends before New queue's column,
+                    // which would cover its end (the button floats over the list's bottom end).
+                    if page.width() > page.height() {
+                        (w - 2.0 * kit::dp::MARGIN - 8.0 - 200.0).max(160.0)
+                    } else {
+                        w - 2.0 * kit::dp::MARGIN - 8.0
+                    },
                     0,
                 );
                 let (r, _) = ui.allocate_exact_size(

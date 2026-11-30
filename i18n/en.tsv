@@ -3450,6 +3450,9 @@
 #. text in the Options window
 #. Options → Proxy / Socks: Test got no answer in time
 	No answer within 20 seconds.	No answer within 20 seconds.
+#. text in android.rs
+#. why a file couldn't be opened on the phone: no app installed handles its type
+	no app on this phone opens it	no app on this phone opens it
 #. text in rssdlg.rs
 #. RSS feeds window: the title in the empty list of articles of a feed that has none
 	No articles	No articles
@@ -3626,6 +3629,9 @@
 #. text in the Add torrent window
 #. Add trackers: a line that isn't a tracker's address (http, https or udp)
 	Not a tracker address: {line}	Not a tracker address: {line}
+#. text in android.rs
+#. why a web page couldn't be opened on the phone: the address isn't a web page
+	not a web page	not a web page
 #. text in playlistphone.rs
 #. the phone's Download video page, a playlist's video that can't be downloaded (private, deleted)
 	Not available	Not available

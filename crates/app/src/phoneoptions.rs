@@ -1596,12 +1596,17 @@ impl App {
             w - 2.0 * kit::dp::MARGIN - 64.0,
             0,
         );
+        // On Android, the package's own build number with the commit, as the store lists it.
+        #[cfg(target_os = "android")]
+        let build = match crate::android::version_code() {
+            Some(code) => format!("{code}, {}", crate::help::COMMIT),
+            None => crate::help::COMMIT.to_owned(),
+        };
+        #[cfg(not(target_os = "android"))]
+        let build = crate::help::COMMIT.to_owned();
         let version = crate::i18n::fmt(
             crate::i18n::t("Version {version} ({commit})"),
-            &[
-                ("version", crate::help::shown_version()),
-                ("commit", crate::help::COMMIT),
-            ],
+            &[("version", crate::help::shown_version()), ("commit", &build)],
         );
         let ver = kit::layout(
             ui,
