@@ -373,6 +373,7 @@ impl VideoDialog {
 
     /// The choices for a looked-up video: merged qualities when ffmpeg is there.
     fn set_video(&mut self, mut v: Video) {
+        crate::videolookup::merge_external_subs(&mut v, &self.context.external_subs);
         // No page reader for this site: the page's own title rather than a hash (#345).
         if self.page.trim() == self.from_browser
             && let Some(title) = page_title(&self.context, &v, &self.page)
@@ -3058,6 +3059,7 @@ mod tests {
             item.video = Some(crate::model::VideoSpec {
                 selector: "best".into(),
                 subs: Default::default(),
+                external_subs: Vec::new(),
                 parts: vec![],
                 named: false,
                 chapter_files: vec![],

@@ -185,6 +185,9 @@ struct Message {
     /// asked for it (#900), sent again with it and each of its pieces. An older extension sends
     /// none: the page is the stream's Referer then, as before.
     fetched_with: FetchedWith,
+    /// External subtitle tracks captured by the extension (network requests and `<track>` elements)
+    /// for `video` and `videoLookup`.
+    subs: Vec<SubIn>,
     /// The toolbar button's list of downloads (#1496): the newest the running app has. Under
     /// its own key, with no `url`: an older host refuses it without effect.
     recent: Option<mdm_ipc::RecentAsk>,
@@ -229,6 +232,43 @@ fn web_header(v: Option<&str>) -> Option<&str> {
     })
 }
 
+/// An external subtitle track sent by the extension (`Message::subs`).
+#[derive(Debug, Default, Deserialize, PartialEq)]
+#[serde(default, rename_all = "camelCase")]
+struct SubIn {
+    url: String,
+    lang: Option<String>,
+    name: Option<String>,
+    ext: Option<String>,
+    referer: Option<String>,
+    origin: Option<String>,
+}
+
+/// Validates and bounds browser-captured external subtitles (public `http(s)` URLs only, capped
+/// at 32 entries).
+fn clean_subs(subs: &[SubIn]) -> Vec<mdm_ipc::ExternalSub> {
+    let field = |s: &Option<String>, max: usize| {
+        s.as_deref()
+            .map(str::trim)
+            .filter(|v| !v.is_empty())
+            .map(|v| clean(v, max))
+    };
+    subs.iter()
+        .filter_map(|s| {
+            let url = web_header(Some(&s.url))?;
+            Some(mdm_ipc::ExternalSub {
+                url: url.to_owned(),
+                lang: field(&s.lang, 32),
+                name: field(&s.name, 120),
+                ext: field(&s.ext, 12).map(|e| e.to_ascii_lowercase()),
+                referer: web_header(s.referer.as_deref()).map(str::to_owned),
+                origin: web_header(s.origin.as_deref()).map(str::to_owned),
+            })
+        })
+        .take(32)
+        .collect()
+}
+
 /// The quality menu's look-up: the video's page (as the button's click sends it), the video's
 /// own file or its stream's manifest when the page plays one (`src`), the page's title, the
 /// page's referrer, and the cookie store the tab is in (Firefox's containers).
@@ -257,6 +297,8 @@ struct PickAsk {
     token: String,
     choice: usize,
     store_id: Option<String>,
+    sub_lang: Option<String>,
+    sub_auto: Option<bool>,
 }
 
 /// A download the extension left to the browser: why (a `Declined` code, or `site-access`:
@@ -695,6 +737,7 @@ fn video_command(
         cookie_jar: m.cookie_jar.clone(),
         user_agent: m.user_agent.clone(),
         private: m.private,
+        external_subs: clean_subs(&m.subs),
         ..Default::default()
     })
 }
@@ -781,6 +824,7 @@ fn menu_command(
                 cookie_jar: m.cookie_jar.clone(),
                 user_agent: m.user_agent.clone(),
                 private: m.private,
+                external_subs: clean_subs(&m.subs),
                 ..Default::default()
             }
         }
@@ -798,6 +842,13 @@ fn menu_command(
                     token: token(&p.token).ok_or(lookup::USE_WINDOW)?,
                     choice: p.choice,
                     store_id: store(&p.store_id),
+                    sub_lang: p
+                        .sub_lang
+                        .as_deref()
+                        .map(str::trim)
+                        .filter(|s| !s.is_empty() && s.len() <= 64)
+                        .map(str::to_owned),
+                    sub_auto: p.sub_auto,
                 }),
                 private: m.private,
                 ..Default::default()
@@ -2545,9 +2596,62 @@ mod tests {
                 token: "abc".into(),
                 choice: 2,
                 store_id: Some("firefox-private".into()),
+                sub_lang: None,
+                sub_auto: None,
             })
         );
         assert!(cmd.private && cmd.startup && cmd.wants_reply());
+        // Subtitles on video, videoLookup and subLang/subAuto on videoPick.
+        let with_subs: Message = serde_json::from_str(
+            r#"{
+                "video": true,
+                "url": "https://videos.test/watch",
+                "src": "https://cdn.test/master.m3u8",
+                "subs": [
+                    {"url": "https://cdn.test/tr.vtt", "lang": "tr", "name": "Türkçe", "ext": "VTT", "referer": "https://videos.test/"},
+                    {"url": "javascript:alert(1)", "lang": "en"},
+                    {"url": "https://cdn.test/bad url.srt", "lang": "de"}
+                ]
+            }"#,
+        )
+        .unwrap();
+        let sub_cmd = video_command(&with_subs, &rules, browser(&with_subs)).unwrap();
+        assert_eq!(sub_cmd.external_subs.len(), 1);
+        assert_eq!(sub_cmd.external_subs[0].url, "https://cdn.test/tr.vtt");
+        assert_eq!(sub_cmd.external_subs[0].lang.as_deref(), Some("tr"));
+        assert_eq!(sub_cmd.external_subs[0].ext.as_deref(), Some("vtt"));
+        let mut many_subs = Vec::new();
+        for i in 0..40 {
+            many_subs.push(SubIn {
+                url: format!("https://cdn.test/{i}.vtt"),
+                ..Default::default()
+            });
+        }
+        let capped = Message {
+            video_lookup: Some(LookupAsk {
+                page: "https://videos.test/w".into(),
+                ..Default::default()
+            }),
+            subs: many_subs,
+            ..Default::default()
+        };
+        let cap_cmd = menu_command(MenuAsk::Lookup, &capped, &rules, "").unwrap();
+        assert_eq!(cap_cmd.external_subs.len(), 32);
+        let pick_sub: Message = serde_json::from_str(
+            r#"{"videoPick":{"token":"abc","choice":0,"subLang":"ext:0","subAuto":false}}"#,
+        )
+        .unwrap();
+        let pick_cmd = menu_command(MenuAsk::Pick, &pick_sub, &rules, "").unwrap();
+        assert_eq!(
+            pick_cmd.video_pick,
+            Some(mdm_ipc::VideoPick {
+                token: "abc".into(),
+                choice: 0,
+                store_id: None,
+                sub_lang: Some("ext:0".into()),
+                sub_auto: Some(false),
+            })
+        );
         // No token: answered without asking the app.
         let blank: Message = serde_json::from_str(r#"{"videoPoll":{"token":" "}}"#).unwrap();
         assert_eq!(
