@@ -203,9 +203,9 @@ These changes come in version 0.6.0.
   The filters include **Downloading** and **Failed**, and a row's speed and time left wrap
   instead of being cut.
 - **Android: notifications that say what happened.** A failed download notifies, with
-  **Retry**; a finished one rings as Android's notifications do, and a damaged archive isn't
-  called complete; each download has one notification with **Pause** and **Resume**, gone when
-  the download is removed. MDM asks to send notifications at the first download, not over the
+  **Retry**; finished downloads notify, and a damaged archive isn't called complete; each
+  download has one notification, grouped, with **Pause** and **Resume**, gone when the download
+  is removed. MDM asks to send notifications at the first download, not over the
   first start, and when they're off a notice says what that means, with **Allow**.
 - **Android: the first start, the browser and the screen.** The first start is a Welcome page
   (the language is one row on it). The browser shows MDM's bottom bar (hidden while a page
