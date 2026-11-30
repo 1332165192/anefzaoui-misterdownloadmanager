@@ -162,6 +162,16 @@ pub fn act(what: Action) -> Result<(), String> {
     crate::android::browser_call(op, None, None).map(|_| ())
 }
 
+/// The browser's bottom bar chose another of MDM's pages (`downloads`, `queues`, `settings`):
+/// MDM's screen shows it as it comes to the front, the browser's tabs kept as they are.
+pub fn show_tab(name: &str) {
+    crate::android::show_tab(name);
+}
+
+/// A video page went from the browser to Download video: when that closes, the browser comes
+/// back (Back from it returns to the page, not to MDM's last page).
+pub static FROM_BROWSER: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
 /// The browser on screen, at `url` in a new tab (None: as it was left, or its home page).
 pub fn open(url: Option<&str>) {
     if let Err(e) = crate::android::browser_call("open", url, None) {
@@ -284,6 +294,7 @@ pub fn video(json: &str) -> Result<(), String> {
         return Err(why);
     }
     let blank = |s: Option<String>| s.filter(|v| !v.trim().is_empty());
+    FROM_BROWSER.store(true, std::sync::atomic::Ordering::Relaxed);
     crate::android::hand_command(mdm_ipc::Command {
         video_page: Some(v.page.clone()),
         video_title: blank(v.title),
@@ -357,12 +368,15 @@ impl SettingsRows {
                     None => t("With the EasyList and EasyPrivacy lists. Each site's shield turns it off for that site.").to_owned(),
                 }
             }
-            "updating" => format!("{waiting} {}", t("Updating…")),
-            "failed" => format!(
-                "{waiting} {}",
-                t("The block lists couldn't be downloaded. They are tried again later.")
-            ),
-            _ => waiting.to_owned(),
+            // The lists' own state only (the switch above says what it means for blocking).
+            "updating" => t("Updating…").to_owned(),
+            "failed" => {
+                t("The block lists couldn't be downloaded. They are tried again later.").to_owned()
+            }
+            _ => {
+                let _ = waiting;
+                t("Not downloaded yet").to_owned()
+            }
         }
     }
 }
@@ -382,7 +396,7 @@ impl crate::app::phone::BrowserSettings for SettingsRows {
                     on: Some(on),
                     // Until the lists load, blocking waits for them: said under the switch.
                     summary: Some(if on && !ready {
-                        Self::lists_line()
+                        t("Ad blocking starts once its lists have downloaded.").to_owned()
                     } else {
                         t("With the EasyList and EasyPrivacy lists. Each site's shield turns it off for that site.").to_owned()
                     }),
@@ -456,8 +470,22 @@ pub fn add_link(url: &str) {
 pub fn texts_json() -> String {
     // Each one is translated where it is shown: here, for the browser.
     const TEXTS: &[&str] = &[
-        // i18n: the phone's browser: the address bar's hint
-        "Search or type an address",
+        // The app's bottom bar, drawn in the browser too (phone.rs Tab::label).
+        "Downloads",
+        "Browser",
+        "Queues",
+        "Settings",
+        // i18n: the phone's browser: the snackbar's button after a download started: show it in MDM's Downloads
+        "View",
+        // i18n: the phone's browser: a button over a private tab: close every private tab (their history and cookies go)
+        "Close private tabs",
+        // i18n: the phone's browser: the snackbar after the private tabs closed
+        "Private tabs closed",
+        // i18n: the phone's browser: the shield's count under it, "3 blocked"
+        "{n} blocked",
+        // i18n: the phone's browser: the shield before the block lists are there
+        "Ad blocking starts soon",
+        // i18n: the phone's browser: the address bar's hint        "Search or type an address",
         // i18n: the phone's browser: a button, back to the page before
         "Back",
         // i18n: the phone's browser: a button, forward to the next page

@@ -107,6 +107,24 @@ pub extern "system" fn Java_com_misterdownloadmanager_android_BrowserNative_nati
     .resolve::<jni::errors::ThrowRuntimeExAndDefault>()
 }
 
+/// `BrowserNative.nativeShowTab(name)`: the browser's bottom bar asked for another of MDM's
+/// pages (`downloads`, `queues`, `settings`): MDM's screen shows it when it comes to the front.
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_com_misterdownloadmanager_android_BrowserNative_nativeShowTab<
+    'local,
+>(
+    mut env: jni::EnvUnowned<'local>,
+    _this: JObject<'local>,
+    name: JString<'local>,
+) {
+    env.with_env(|env| -> jni::errors::Result<()> {
+        let name = text(env, &name)?;
+        mdm_app::phonebrowser::show_tab(&name);
+        Ok(())
+    })
+    .resolve::<jni::errors::ThrowRuntimeExAndDefault>()
+}
+
 /// `BrowserNative.nativeFetchList(url, path)`: a block list downloaded with MDM's engine; null
 /// when it is in place, else why not.
 #[unsafe(no_mangle)]

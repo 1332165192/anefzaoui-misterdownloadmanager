@@ -1640,15 +1640,28 @@ impl App {
         }
         kit::divider(ui, 0.0);
         let id = |k: &str| egui::Id::unique(("phone-about-row", k));
-        if crate::edition::SELF_UPDATE {
-            let r = Row::new(crate::i18n::t("Check for updates")).icon(Ico::Download);
-            if kit::row(ui, id("updates"), &r).clicked() {
-                self.run(Cmd::CheckUpdates, None, &ui.ctx().clone());
-            }
+        // Updates: checked here (the full edition); Google Play's edition says where they come
+        // from (its page, phonesystem.rs).
+        let r = Row::new(if crate::edition::SELF_UPDATE {
+            crate::i18n::t("Check for updates")
+        } else {
+            // i18n: the phone's About: the Google Play edition is updated by Google Play
+            crate::i18n::t("Updates come from Google Play")
+        })
+        .icon(Ico::Download);
+        if kit::row(ui, id("updates"), &r).clicked() {
+            self.run(Cmd::CheckUpdates, None, &ui.ctx().clone());
         }
+        // Help: its own page (quick answers, then the guide in MDM's browser).
         let r = Row::new(crate::i18n::t("Help contents")).icon(Ico::Info);
         if kit::row(ui, id("help"), &r).clicked() {
-            crate::help::open_page("README.md");
+            self.run(Cmd::HelpPage("README.md"), None, &ui.ctx().clone());
+        }
+        // Tell a friend: Android's share sheet with the message.
+        let friend = crate::i18n::t("Tell a &friend").replace('&', "");
+        let r = Row::new(&friend).icon(Ico::Link);
+        if kit::row(ui, id("friend"), &r).clicked() {
+            self.run(Cmd::TellFriend, None, &ui.ctx().clone());
         }
         let r = Row::new(crate::i18n::t("Home page")).icon(Ico::Globe);
         if kit::row(ui, id("home"), &r).clicked() {

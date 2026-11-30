@@ -25,6 +25,10 @@ object BrowserNative {
     /** A page's address to MDM's Add link. */
     external fun nativeAddLink(url: String)
 
+    /** MDM's page 
+ame (downloads, queues, settings) shown when MDM's screen comes to the front. */
+    external fun nativeShowTab(name: String)
+
     /** A block list downloaded with MDM's engine into `path`: null when there, else why not. */
     external fun nativeFetchList(url: String, path: String): String?
 
