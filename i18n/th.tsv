@@ -414,6 +414,10 @@
 #, machine
 	A file of this torrent can't be saved safely: {name}	ไม่สามารถบันทึกไฟล์ของทอร์เรนต์นี้ได้อย่างปลอดภัย: {name}
 #. text in a dialog box
+#. the phone's "file already exists" sheet, under the file's path
+#, machine
+	A file with this name is already in this folder.	มีไฟล์ชื่อนี้อยู่ในโฟลเดอร์นี้แล้ว
+#. text in a dialog box
 #. the question about a name typed in Save As, above the file's path; the choices are the duplicate question's (numbered name, overwrite)
 #, machine
 	A file with this name is already there:	มีไฟล์ชื่อนี้อยู่แล้ว:
@@ -639,6 +643,14 @@
 #. RSS feeds window: button that subscribes to the feed whose address is typed
 #, machine
 	Add feed	เพิ่มฟีด
+#. text in phonesettings.rs
+#. the phone's Settings → General → "When a link is already in the list": the new download replaces the file of the one in the list
+#, machine
+	Add it and replace the file	เพิ่มและแทนที่ไฟล์
+#. text in phonesettings.rs
+#. the phone's Settings → General → "When a link is already in the list": the new download gets a numbered name (file (2).zip)
+#, machine
+	Add it with a numbered name	เพิ่มโดยใช้ชื่อที่มีหมายเลข
 #. text in phone.rs
 #. the phone's main button: add a download by its address (opens Add a link)
 #, machine
@@ -655,6 +667,10 @@
 #. link in the empty download list: opens Add URL
 #, machine
 	Add new download	เพิ่มการดาวน์โหลดใหม่
+#. text in phonesettings.rs
+#. the phone's Settings → General: a switch, usable when "Ask before each download" is off; on, new downloads are only added to the list, not started
+#, machine
+	Add new downloads without starting them	เพิ่มรายการดาวน์โหลดใหม่โดยไม่เริ่ม
 #. text in the Options window; text in phoneoptions.rs
 #. Options → Accounts: in the empty list of accounts, under its title
 #, machine
@@ -858,6 +874,10 @@
 #. Link grabber: the package of links the download list has already
 #, machine
 	Already in the list	มีอยู่ในรายการแล้ว
+#. text in a dialog box
+#. the phone's duplicate-link sheet's title: an address added is in the list already
+#, machine
+	Already in your list	มีอยู่ในรายการของคุณแล้ว
 #. text in crashui.rs
 #. crash report window: the same problem has an issue on GitHub already; {number} and {title} are the issue's
 #, machine
@@ -1047,6 +1067,14 @@
 #. option (radio button) in the Options window; text in phoneoptions.rs
 #, machine
 	As the system's region writes them	ตามที่ภูมิภาคของระบบเขียน
+#. text in phonesettings.rs
+#. the phone's Settings → General: a switch; on, each new download (shared, caught in the browser, from a link) opens a sheet with its name, size and folder before it starts
+#, machine
+	Ask before each download	ถามก่อนดาวน์โหลดแต่ละรายการ
+#. text in phonesettings.rs
+#. the phone's Settings → General → "When a link is already in the list": a sheet asks each time
+#, machine
+	Ask each time	ถามทุกครั้ง
 #. text in the Options window
 #, machine
 	Ask it with:	ถามด้วย:
@@ -1774,6 +1802,9 @@
 #. the phone's browser: a link's long-press sheet: copy its address
 #, machine
 	Copy link	คัดลอกลิงก์
+#. text in phonedl.rs
+#, machine
+	Copy magnet link	คัดลอกลิงก์แม่เหล็ก
 #. button in crashui.rs
 #. crash report window button: copy the report's text
 #, machine
@@ -2047,7 +2078,7 @@
 #. text in the Options window; text in phoneoptions.rs
 #, machine
 	DNS:	DNS:
-#. checkbox in the Options window; text in phonesettings.rs
+#. checkbox in the Options window
 #, machine
 	Do not start downloading, only add files to the queue	ไม่เริ่มดาวน์โหลด เพิ่มไฟล์ลงในคิวเท่านั้น
 #. text in a dialog box
@@ -2122,6 +2153,10 @@
 #. window title: download an image gallery's files (gallery-dl)
 #, machine
 	Download a gallery	ดาวน์โหลดแกลเลอรี
+#. text in phonedl.rs
+#. the phone's selection menu: download the file again from the start
+#, machine
+	Download again	ดาวน์โหลดอีกครั้ง
 #. text in phoneoptions.rs
 #, machine
 	Download at most	ดาวน์โหลดได้สูงสุด
@@ -2159,6 +2194,14 @@
 #. Link grabber, a link's status: the remedy from the failure's sentence, for a file whose checksum didn't match. The sentence is the cell's hover tip
 #, machine
 	Download it again	ดาวน์โหลดอีกครั้ง
+#. text in a dialog box
+#. the phone's duplicate-link sheet: add it again over the file already there
+#, machine
+	Download it again over the file	ดาวน์โหลดทับไฟล์เดิมอีกครั้ง
+#. text in a dialog box
+#. the phone's duplicate-link sheet: add it again, its file named "name (1).ext"
+#, machine
+	Download it again with a new name	ดาวน์โหลดอีกครั้งด้วยชื่อใหม่
 #. button in a dialog box
 #, machine
 	Download Later	ดาวน์โหลดภายหลัง
@@ -2209,6 +2252,10 @@
 #. what a keyboard shortcut does in the Help menu's windows (About, updates, shortcuts, Tell a friend)
 #, machine
 	Download the links in the clipboard (Add batch download from clipboard)	ดาวน์โหลดลิงก์ในคลิปบอร์ด (เพิ่มการดาวน์โหลดแบบกลุ่มจากคลิปบอร์ด)
+#. text in phonebrowser.rs
+#. the phone's browser: Video found's sheet: download the page's video file itself, with MDM (no helper needed)
+#, machine
+	Download this file	ดาวน์โหลดไฟล์นี้
 #. text in a dialog box
 #. Download File Info: a check box, ticked when the download goes through the user's debrid account; {service} the service and the account, "Real-Debrid (labuser)". Unticked: downloaded directly
 #, machine
@@ -2586,7 +2633,7 @@
 #. text in categories.rs
 #, machine
 	Extensions separated by spaces, for example MP4 MKV R0*	นามสกุลไฟล์ที่คั่นด้วยช่องว่าง เช่น MP4 MKV R0*
-#. button in extracting archives (a download's log, the Archive password window); text in extracting archives (a download's log, the Archive password window)
+#. button in extracting archives (a download's log, the Archive password window); text in extracting archives (a download's log, the Archive password window); text in phonedl.rs
 #. button: extract the archive with the password typed
 #, machine
 	Extract	แตกไฟล์
@@ -3300,7 +3347,7 @@
 #. a country's name (where a download's server is)
 #, machine
 	Iceland	ไอซ์แลนด์
-#. text in the Options window; text in phonesettings.rs
+#. text in the Options window
 #, machine
 	If a duplicate download link is added:	หากมีการเพิ่มลิงก์ดาวน์โหลดที่ซ้ำกัน:
 #. text in the Options window
@@ -3319,7 +3366,7 @@
 #. {name} = a file name (keep the braces as they are)
 #, machine
 	If you use a proxy, set it in Options → {proxy}. Or download {name} yourself and choose it in {helpers} → {other}.	หากใช้พร็อกซี ให้ตั้งค่าใน ตัวเลือก → {proxy} หรือดาวน์โหลด {name} ด้วยตนเอง แล้วเลือกใน {helpers} → {other}
-#. checkbox in the Options window; text in phonesettings.rs
+#. checkbox in the Options window
 #, machine
 	Ignore file modification time changes when resuming a download	ละเว้นการเปลี่ยนแปลงเวลาแก้ไขไฟล์เมื่อดำเนินการดาวน์โหลดต่อ
 #. message or event log entry in the main window; text in the Options window
@@ -3643,6 +3690,10 @@
 #. text in phonesettings.rs; checkbox in the Add torrent window
 #, machine
 	Keep sharing torrents after they finish	แชร์ทอร์เรนต์ต่อไปหลังจากดาวน์โหลดเสร็จสิ้น
+#. text in phonesettings.rs
+#. the phone's Settings → General → "When a link is already in the list": nothing is added; the one in the list goes on if it isn't finished
+#, machine
+	Keep the one in the list, resumed if unfinished	เก็บรายการที่มีอยู่ไว้ ดำเนินการต่อหากยังไม่เสร็จ
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -3767,6 +3818,14 @@
 #. checkbox in a dialog box
 #, machine
 	Limit all downloads together to	จำกัดการดาวน์โหลดทั้งหมดรวมกันที่
+#. text in phoneoptions.rs
+#. the phone's Settings → Connection → Download limits: the switch that turns the limits below on
+#, machine
+	Limit how much is downloaded	จำกัดปริมาณที่ดาวน์โหลด
+#. text in phonesettings.rs
+#. the phone's Settings → Connection → Speed limiter: the switch that turns the limit below on
+#, machine
+	Limit the download speed	จำกัดความเร็วในการดาวน์โหลด
 #. text in phonesettings.rs; text in a download's progress window
 #. the phone's Settings → Torrents: a switch; the upload limit is under it
 #. a torrent's progress window, Speed Limiter tab: a limit for what this torrent sends to others
@@ -4025,7 +4084,7 @@
 #. a window's title-bar button: makes the window fill the screen
 #, machine
 	Maximize	ขยายใหญ่สุด
-#. text in a dialog box; text in phonesettings.rs
+#. text in a dialog box
 #. {kb} is an input box (kilobytes per second), drawn where it stands in the translation
 #, machine
 	Maximum download speed for one file {kb} KBytes/sec	ความเร็วในการดาวน์โหลดสูงสุดสำหรับหนึ่งไฟล์ {kb} กิโลไบต์/วินาที
@@ -4306,6 +4365,10 @@
 #. text in phone.rs; text in phonedl.rs
 #, machine
 	More options	ตัวเลือกเพิ่มเติม
+#. text in phonebrowser.rs
+#. the phone's browser: Video found's sheet: open Download video for the page's qualities and formats (yt-dlp)
+#, machine
+	More qualities and formats	คุณภาพและรูปแบบเพิ่มเติม
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -4336,6 +4399,10 @@
 #. choice in Delete category: what happens to the category's downloads
 #, machine
 	Move its downloads to General	ย้ายรายการดาวน์โหลดไปที่ทั่วไป
+#. text in phonedl.rs
+#. the phone's selection menu: move the file or change its name
+#, machine
+	Move or rename	ย้ายหรือเปลี่ยนชื่อ
 #. what a keyboard shortcut does in the Help menu's windows (About, updates, shortcuts, Tell a friend)
 #, machine
 	Move or rename the selected download	ย้ายหรือเปลี่ยนชื่อรายการดาวน์โหลดที่เลือก
@@ -4470,6 +4537,10 @@
 #. a country's name (where a download's server is)
 #, machine
 	Netherlands	เนเธอร์แลนด์
+#. text in phoneoptions.rs
+#. the phone's Settings → Connection: the section of the User-Agent, the DNS, the proxy, the sites' logins and rules, the accounts
+#, machine
+	Network	เครือข่าย
 #. text in the Options window
 #, machine
 	Network adapter:	อะแดปเตอร์เครือข่าย:
@@ -4947,6 +5018,10 @@
 #. why "Connect over uTP too" is greyed in Torrent settings: the proxy is on
 #, machine
 	Off with the proxy: uTP goes over UDP, which a SOCKS5 proxy doesn't carry	ปิดเมื่อใช้พร็อกซี: uTP ทำงานผ่าน UDP ซึ่งพร็อกซี SOCKS5 ไม่รองรับ
+#. text in phonesettings.rs
+#. the phone's Settings → General: what happens when "Resume even if the file changed on the server" is off
+#, machine
+	Off: a changed file downloads again from the start	ปิด: หากไฟล์เปลี่ยนแปลง จะดาวน์โหลดใหม่ตั้งแต่ต้น
 #. text in the Add torrent window
 #, machine
 	Off: a finished torrent stops, like any download.	ปิด: ทอร์เรนต์ที่เสร็จสมบูรณ์จะหยุดลง เช่นเดียวกับการดาวน์โหลดอื่น ๆ
@@ -5096,7 +5171,7 @@
 #. the phone's ⋮ menu
 #, machine
 	Open a torrent file	เปิดไฟล์ torrent
-#. button in crashui.rs; button in a dialog box; text in a dialog box; text in a download's progress window; button in torrentfiles.rs; text in torrentfiles.rs
+#. button in crashui.rs; button in a dialog box; text in a dialog box; text in phonedl.rs; text in a download's progress window; button in torrentfiles.rs; text in torrentfiles.rs
 #. crash report window button: show the report's file in its folder
 #. title of the message when the folder of a downloaded file can't be shown
 #. button that opens the torrent's containing folder in the file manager
@@ -5179,10 +5254,18 @@
 #. message or event log entry in the main window; text in the Add torrent window; text in torrentphone.rs
 #, machine
 	Open torrent file	เปิดไฟล์ทอร์เรนต์
+#. text in phonedl.rs
+#. the phone's selection menu: open the file with an app chosen from a list
+#, machine
+	Open with another app	เปิดด้วยแอปอื่น
 #. button in a dialog box
 #. the trailing ... means it opens a window: keep it
 #, machine
 	Open with...	เปิดด้วย...
+#. text in a dialog box
+#. the phone's duplicate-link sheet: under "Use the one in the list"
+#, machine
+	Opens it if it's finished, resumes it if not	เปิดหากเสร็จแล้ว ดำเนินการต่อหากยังไม่เสร็จ
 #. message or event log entry in the main window; text in the tray icon's menu; text in videophone.rs
 #. plural noun: opens the Options window (settings)
 #, machine
@@ -5314,6 +5397,10 @@
 #. Link grabber, while it is empty
 #, machine
 	Paste links here (Ctrl+V), or send a page's links from the browser.	วางลิงก์ที่นี่ (Ctrl+V) หรือส่งลิงก์ของหน้าจากเบราว์เซอร์
+#. text in a dialog box
+#. the phone's Add a link sheet, under the address until a link is in it
+#, machine
+	Paste or type a link: its file shows here	วางหรือพิมพ์ลิงก์: ไฟล์จะแสดงที่นี่
 #. text in the Checksum window
 #. why Verify / OK is greyed in Verify checksum
 #, machine
@@ -5653,8 +5740,9 @@
 #. RSS feeds window: fetch the selected feed again now
 #, machine
 	Refresh	รีเฟรช
-#. text in the Link grabber window
+#. text in the Link grabber window; text in phonedl.rs
 #. Link grabber, a link's status: the remedy from the failure's sentence, for a download link that expired. The sentence is the cell's hover tip
+#. the phone's selection menu: give the download a new address (its old one expired)
 #, machine
 	Refresh the address	รีเฟรชที่อยู่
 #. text in the Options window
@@ -5694,6 +5782,10 @@
 #. RSS feeds window: unsubscribe from the selected feed
 #, machine
 	Remove	เอาออก
+#. text in phonedl.rs
+#. the phone's selection menu: take the download out of its queue
+#, machine
+	Remove from its queue	นำออกจากคิว
 #. text in phonesystem.rs
 #. the phone's dialog's button: take the download out of the queue
 #, machine
@@ -5785,6 +5877,10 @@
 #. label: whether the server lets a stopped download continue (Yes / No)
 #, machine
 	Resume capability	ความสามารถในการดำเนินการต่อ
+#. text in phonesettings.rs
+#. the phone's Settings → General: a switch; on, a paused download goes on even if the server says its file changed since it started (off: it starts over)
+#, machine
+	Resume even if the file changed on the server	ดำเนินการต่อแม้ว่าไฟล์บนเซิร์ฟเวอร์จะเปลี่ยนไป
 #. text in the Options window
 #. link after "Download complete is snoozed until 14:30": ends the snooze now
 #, machine
@@ -6237,7 +6333,7 @@
 #. text in a download's progress window
 #, machine
 	Show details >>	แสดงรายละเอียด >>
-#. checkbox in the Options window; text in phonesettings.rs; checkbox in a download's progress window
+#. checkbox in the Options window; checkbox in a download's progress window
 #, machine
 	Show download complete dialog	แสดงกล่องโต้ตอบดาวน์โหลดเสร็จสมบูรณ์
 #. text in the Options window
@@ -6251,6 +6347,10 @@
 #. button: shows these downloads in MDM's list, selected
 #, machine
 	Show in list	แสดงในรายการ
+#. text in phonesettings.rs
+#. the phone's Settings → General: what "Ask before each download" does
+#, machine
+	Show its name, size and folder first	แสดงชื่อ ขนาด และโฟลเดอร์ก่อน
 #. text in extension.rs
 #. button in the browser extension's window: open the tutorial that adds the extension
 #, machine
@@ -6280,7 +6380,7 @@
 #. checkbox in the Options window
 #, machine
 	Show queue selection panel on pressing "Download Later" button	แสดงแผงเลือกคิวเมื่อกดปุ่ม "ดาวน์โหลดภายหลัง"
-#. checkbox in the Options window; text in phonesettings.rs
+#. checkbox in the Options window
 #, machine
 	Show start download dialog	แสดงกล่องโต้ตอบเริ่มการดาวน์โหลด
 #. checkbox in the Options window; text in phoneoptions.rs; checkbox in the Scheduler window
@@ -6383,6 +6483,10 @@
 #. column title: site name and port
 #, machine
 	Site	ไซต์
+#. text in phoneoptions.rs; text in phonesettings.rs
+#. the phone's Settings → Connection: a row opening the logins saved for sites
+#, machine
+	Site logins	การเข้าสู่ระบบเว็บไซต์
 #. checkbox in the Find window
 #, machine
 	Site name/Download link/Parent web page/Referer	ชื่อไซต์/ลิงก์ดาวน์โหลด/หน้าเว็บหลัก/ตัวอ้างอิง
@@ -6416,7 +6520,7 @@
 #. {site} = a web site's name such as "example.com" (keep the braces as they are)
 #, machine
 	Site: {site}	ไซต์: {site}
-#. text in the Options window; text in phoneoptions.rs; text in phonesettings.rs
+#. text in the Options window
 #. tab title: user names and passwords for sites
 #, machine
 	Sites Logins	การเข้าสู่ระบบไซต์
@@ -6617,7 +6721,7 @@
 #. checkbox in the Scheduler window
 #, machine
 	Start download on Mister Download Manager startup	เริ่มดาวน์โหลดเมื่อ Mister Download Manager เริ่มทำงาน
-#. checkbox in the Options window; text in phonesettings.rs
+#. checkbox in the Options window
 #, machine
 	Start downloading immediately while displaying "Download File Info" dialog	เริ่มดาวน์โหลดทันทีในขณะที่แสดงกล่องโต้ตอบ "ข้อมูลไฟล์ดาวน์โหลด"
 #. text in a dialog box
@@ -6639,6 +6743,10 @@
 #. checkbox in a dialog box; text in a dialog box
 #, machine
 	Start the queue now	เริ่มคิวตอนนี้
+#. text in phonesettings.rs
+#. the phone's Settings → General: what "Add new downloads without starting them" does
+#, machine
+	Start them from the list when you want	เริ่มจากรายการเมื่อต้องการ
 #. text in phonesystem.rs
 #. the phone's queue page: the time the queue starts
 #, machine
@@ -6910,7 +7018,7 @@
 #. button: asks the chosen DNS for an address, to see it works
 #, machine
 	Test	ทดสอบ
-#. message or event log entry in the main window
+#. message or event log entry in the main window; text in phonedl.rs
 #, machine
 	Test archive	ทดสอบไฟล์เก็บถาวร
 #. text in phoneoptions.rs
@@ -7225,6 +7333,10 @@
 #. the phone's delete sheet: under "Remove from the list only"
 #, machine
 	The file stays in its folder	ไฟล์ยังคงอยู่ในโฟลเดอร์
+#. text in a dialog box
+#. the phone's duplicate-link sheet: under "Download it again over the file"
+#, machine
+	The file that's there is replaced	ไฟล์ที่มีอยู่จะถูกแทนที่
 #. text in the download list (sizes, speeds, status)
 #, machine
 	The file types that are not listed in any other category	ประเภทไฟล์ที่ไม่ได้อยู่ในหมวดหมู่อื่นๆ
@@ -7278,6 +7390,10 @@
 #. an error: the network adapter chosen in Options (a VPN's, usually) is off or gone; {adapter} its name
 #, machine
 	the network adapter {adapter} is not connected	อะแดปเตอร์เครือข่าย {adapter} ไม่ได้เชื่อมต่อ
+#. text in a dialog box
+#. the phone's duplicate-link sheet: under "Download it again with a new name"
+#, machine
+	The new file gets a number: name (1)	ไฟล์ใหม่จะได้รับหมายเลข: ชื่อ (1)
 #. text in requestedit.rs
 #. Site rule / a download's Connection settings: the number of connections typed is out of range; {max} is 32 (or 128)
 #, machine
@@ -7583,6 +7699,10 @@
 #. text in a dialog box
 #, machine
 	This address is already in the list of downloads:	ที่อยู่นี้อยู่ในรายการดาวน์โหลดแล้ว:
+#. text in a dialog box
+#. the phone's duplicate-link sheet, under the file's name
+#, machine
+	This address is already in your downloads. What should happen?	ที่อยู่นี้มีอยู่ในรายการดาวน์โหลดของคุณแล้ว ควรทำอย่างไร
 #. message or event log entry in the main window
 #. in the empty download list, under its title
 #, machine
@@ -7905,6 +8025,10 @@
 #. text in errors.rs
 #, machine
 	too many redirects	การเปลี่ยนเส้นทางมากเกินไป
+#. text in phonesettings.rs
+#. the phone's Settings → Connection → Speed limiter: the most each download may take (its value in KB/s under it)
+#, machine
+	Top speed for each download	ความเร็วสูงสุดสำหรับการดาวน์โหลดแต่ละรายการ
 #. value in a column's filter list in the download list; text in the Add torrent window; text in torrentphone.rs
 #. where a download comes from: Web (web or FTP server) or Torrent (BitTorrent)
 #. noun: label before the torrent file or magnet link
@@ -7913,7 +8037,7 @@
 #. text in the download list (sizes, speeds, status)
 #, machine
 	Torrent downloads (magnet links and .torrent files)	การดาวน์โหลดทอร์เรนต์ (ลิงก์แม่เหล็กและไฟล์ .torrent)
-#. message or event log entry in the main window; text in a download's Properties window; text in the Add torrent window; window title in torrentfiles.rs; text in torrentfiles.rs; text in torrentphone.rs
+#. message or event log entry in the main window; text in phonedl.rs; text in a download's Properties window; text in the Add torrent window; window title in torrentfiles.rs; text in torrentfiles.rs; text in torrentphone.rs
 #. the kind of file the Open dialog lists
 #. title of the separate window listing a torrent's files
 #, machine
@@ -7966,7 +8090,8 @@
 #. a country's name (where a download's server is)
 #, machine
 	Trinidad and Tobago	ตรินิแดดและโตเบโก
-#. text in phonebrowser.rs
+#. text in a dialog box; text in phonebrowser.rs
+#. the phone's Add a link sheet: looks at the address again after it failed
 #. the phone's browser: a button, try loading the page again
 #, machine
 	Try again	ลองอีกครั้ง
@@ -8338,6 +8463,10 @@
 #. the phone's Settings → Proxy / Socks: the in-app browser's own proxy for the downloads it hands to MDM, when they fail without it
 #, machine
 	Use the browser's proxy for the downloads it catches	ใช้พร็อกซีของเบราว์เซอร์สำหรับการดาวน์โหลดที่ตรวจจับได้
+#. text in a dialog box
+#. the phone's duplicate-link sheet: use the download already in the list
+#, machine
+	Use the one in the list	ใช้รายการที่มีอยู่แล้ว
 #. text in phonesettings.rs
 #, machine
 	Use the proxy	ใช้พร็อกซี
@@ -8427,7 +8556,7 @@
 #. both verbs: Verify = check the file now; Close = close the window
 #, machine
 	Verify	ตรวจสอบ
-#. window title in the Checksum window; text in the Checksum window
+#. window title in the Checksum window; text in the Checksum window; text in phonedl.rs
 #, machine
 	Verify checksum	ตรวจสอบผลรวม
 #. text in the download list (sizes, speeds, status)
@@ -8625,6 +8754,14 @@
 #. remote control page (on a phone): label of the choice: start the new download now, or let it wait in a queue
 #, machine
 	When	เมื่อ
+#. text in phonesettings.rs
+#. the phone's Settings → General: why "Add new downloads without starting them" can't be changed now
+#, machine
+	When "Ask before each download" is off	เมื่อปิด “ถามก่อนดาวน์โหลดแต่ละครั้ง”
+#. text in phonesettings.rs
+#. the phone's Settings → General: a row; what happens when a link added is one already in the downloads list
+#, machine
+	When a link is already in the list	เมื่อลิงก์มีอยู่ในรายการแล้ว
 #. text in the Options window
 #, machine
 	When it is off, downloads go on in the main window's list. Double-click one there to see its progress.	เมื่อปิดอยู่ การดาวน์โหลดจะดำเนินต่อไปในรายการหน้าต่างหลัก ดับเบิลคลิกที่รายการเพื่อดูความคืบหน้า
@@ -10963,7 +11100,7 @@ menu	OpenGL's last start ended before its first frame	การเริ่ม�
 #. the trailing ... means it opens a window: keep it
 #, machine
 menu	Pair a device...	จับคู่อุปกรณ์...
-#. menu command in the main window; menu command in a download's progress window
+#. menu command in the main window; menu command in phonedl.rs; menu command in a download's progress window
 #. what double-clicking a download does — noun: show its properties
 #. noun: opens the download's Properties window
 #. noun: opens the category's properties

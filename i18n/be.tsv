@@ -414,6 +414,10 @@
 #, machine
 	A file of this torrent can't be saved safely: {name}	Файл гэтага торэнта нельга бяспечна захаваць: {name}
 #. text in a dialog box
+#. the phone's "file already exists" sheet, under the file's path
+#, machine
+	A file with this name is already in this folder.	Файл з такой назвай ужо ёсць у гэтай папцы.
+#. text in a dialog box
 #. the question about a name typed in Save As, above the file's path; the choices are the duplicate question's (numbered name, overwrite)
 #, machine
 	A file with this name is already there:	Файл з такой назвай ужо ёсць:
@@ -639,6 +643,14 @@
 #. RSS feeds window: button that subscribes to the feed whose address is typed
 #, machine
 	Add feed	Дадаць стужку
+#. text in phonesettings.rs
+#. the phone's Settings → General → "When a link is already in the list": the new download replaces the file of the one in the list
+#, machine
+	Add it and replace the file	Дадаць і замяніць файл
+#. text in phonesettings.rs
+#. the phone's Settings → General → "When a link is already in the list": the new download gets a numbered name (file (2).zip)
+#, machine
+	Add it with a numbered name	Дадаць з нумараванай назвай
 #. text in phone.rs
 #. the phone's main button: add a download by its address (opens Add a link)
 #, machine
@@ -655,6 +667,10 @@
 #. link in the empty download list: opens Add URL
 #, machine
 	Add new download	Дадаць новую спампоўку
+#. text in phonesettings.rs
+#. the phone's Settings → General: a switch, usable when "Ask before each download" is off; on, new downloads are only added to the list, not started
+#, machine
+	Add new downloads without starting them	Дадаваць новыя спампоўкі без запуску
 #. text in the Options window; text in phoneoptions.rs
 #. Options → Accounts: in the empty list of accounts, under its title
 #, machine
@@ -858,6 +874,10 @@
 #. Link grabber: the package of links the download list has already
 #, machine
 	Already in the list	Ужо ў спісе
+#. text in a dialog box
+#. the phone's duplicate-link sheet's title: an address added is in the list already
+#, machine
+	Already in your list	Ужо ў вашым спісе
 #. text in crashui.rs
 #. crash report window: the same problem has an issue on GitHub already; {number} and {title} are the issue's
 #, machine
@@ -1047,6 +1067,14 @@
 #. option (radio button) in the Options window; text in phoneoptions.rs
 #, machine
 	As the system's region writes them	Як запісана ў рэгіёне сістэмы
+#. text in phonesettings.rs
+#. the phone's Settings → General: a switch; on, each new download (shared, caught in the browser, from a link) opens a sheet with its name, size and folder before it starts
+#, machine
+	Ask before each download	Пытацца перад кожнай спампоўкай
+#. text in phonesettings.rs
+#. the phone's Settings → General → "When a link is already in the list": a sheet asks each time
+#, machine
+	Ask each time	Пытацца кожны раз
 #. text in the Options window
 #, machine
 	Ask it with:	Запытваць з дапамогай:
@@ -1774,6 +1802,9 @@
 #. the phone's browser: a link's long-press sheet: copy its address
 #, machine
 	Copy link	Капіяваць спасылку
+#. text in phonedl.rs
+#, machine
+	Copy magnet link	Капіяваць магнітную спасылку
 #. button in crashui.rs
 #. crash report window button: copy the report's text
 #, machine
@@ -2047,7 +2078,7 @@
 #. text in the Options window; text in phoneoptions.rs
 #, machine
 	DNS:	DNS:
-#. checkbox in the Options window; text in phonesettings.rs
+#. checkbox in the Options window
 #, machine
 	Do not start downloading, only add files to the queue	Не пачынаць загрузку, толькі дадаваць файлы ў чаргу
 #. text in a dialog box
@@ -2122,6 +2153,10 @@
 #. window title: download an image gallery's files (gallery-dl)
 #, machine
 	Download a gallery	Спампаваць галерэю
+#. text in phonedl.rs
+#. the phone's selection menu: download the file again from the start
+#, machine
+	Download again	Спампаваць зноў
 #. text in phoneoptions.rs
 #, machine
 	Download at most	Спампоўваць не больш за
@@ -2159,6 +2194,14 @@
 #. Link grabber, a link's status: the remedy from the failure's sentence, for a file whose checksum didn't match. The sentence is the cell's hover tip
 #, machine
 	Download it again	Спампаваць яшчэ раз
+#. text in a dialog box
+#. the phone's duplicate-link sheet: add it again over the file already there
+#, machine
+	Download it again over the file	Спампаваць зноў, замяніўшы файл
+#. text in a dialog box
+#. the phone's duplicate-link sheet: add it again, its file named "name (1).ext"
+#, machine
+	Download it again with a new name	Спампаваць зноў з новай назвай
 #. button in a dialog box
 #, machine
 	Download Later	Загрузіць пазней
@@ -2209,6 +2252,10 @@
 #. what a keyboard shortcut does in the Help menu's windows (About, updates, shortcuts, Tell a friend)
 #, machine
 	Download the links in the clipboard (Add batch download from clipboard)	Спампаваць спасылкі з буфера абмену (дадаць пакетную спампоўку з буфера абмену)
+#. text in phonebrowser.rs
+#. the phone's browser: Video found's sheet: download the page's video file itself, with MDM (no helper needed)
+#, machine
+	Download this file	Спампаваць гэты файл
 #. text in a dialog box
 #. Download File Info: a check box, ticked when the download goes through the user's debrid account; {service} the service and the account, "Real-Debrid (labuser)". Unticked: downloaded directly
 #, machine
@@ -2586,7 +2633,7 @@
 #. text in categories.rs
 #, machine
 	Extensions separated by spaces, for example MP4 MKV R0*	Пашырэнні, падзеленыя прабеламі, напрыклад MP4 MKV R0*
-#. button in extracting archives (a download's log, the Archive password window); text in extracting archives (a download's log, the Archive password window)
+#. button in extracting archives (a download's log, the Archive password window); text in extracting archives (a download's log, the Archive password window); text in phonedl.rs
 #. button: extract the archive with the password typed
 #, machine
 	Extract	Распакаваць
@@ -3308,7 +3355,7 @@
 #. a country's name (where a download's server is)
 #, machine
 	Iceland	Ісландыя
-#. text in the Options window; text in phonesettings.rs
+#. text in the Options window
 #, machine
 	If a duplicate download link is added:	Калі дададзена спасылка на дублікат спампоўкі:
 #. text in the Options window
@@ -3327,7 +3374,7 @@
 #. {name} = a file name (keep the braces as they are)
 #, machine
 	If you use a proxy, set it in Options → {proxy}. Or download {name} yourself and choose it in {helpers} → {other}.	Калі вы выкарыстоўваеце проксі, задайце яго ў «Параметрах» → «{proxy}». Ці спампуйце {name} самастойна і выберыце яго ў «{helpers}» → «{other}».
-#. checkbox in the Options window; text in phonesettings.rs
+#. checkbox in the Options window
 #, machine
 	Ignore file modification time changes when resuming a download	Ігнараваць змены часу змянення файла пры аднаўленні спампоўкі
 #. message or event log entry in the main window; text in the Options window
@@ -3655,6 +3702,10 @@
 #. text in phonesettings.rs; checkbox in the Add torrent window
 #, machine
 	Keep sharing torrents after they finish	Працягваць раздаваць торэнты пасля завяршэння
+#. text in phonesettings.rs
+#. the phone's Settings → General → "When a link is already in the list": nothing is added; the one in the list goes on if it isn't finished
+#, machine
+	Keep the one in the list, resumed if unfinished	Пакінуць той, што ў спісе, і аднавіць, калі не завершаны
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -3779,6 +3830,14 @@
 #. checkbox in a dialog box
 #, machine
 	Limit all downloads together to	Абмежаваць сумарную хуткасць спампоўвання да
+#. text in phoneoptions.rs
+#. the phone's Settings → Connection → Download limits: the switch that turns the limits below on
+#, machine
+	Limit how much is downloaded	Абмежаваць аб’ём спампаваных даных
+#. text in phonesettings.rs
+#. the phone's Settings → Connection → Speed limiter: the switch that turns the limit below on
+#, machine
+	Limit the download speed	Абмежаваць хуткасць спампоўкі
 #. text in phonesettings.rs; text in a download's progress window
 #. the phone's Settings → Torrents: a switch; the upload limit is under it
 #. a torrent's progress window, Speed Limiter tab: a limit for what this torrent sends to others
@@ -4037,7 +4096,7 @@
 #. a window's title-bar button: makes the window fill the screen
 #, machine
 	Maximize	Разгарнуць
-#. text in a dialog box; text in phonesettings.rs
+#. text in a dialog box
 #. {kb} is an input box (kilobytes per second), drawn where it stands in the translation
 #, machine
 	Maximum download speed for one file {kb} KBytes/sec	Максімальная хуткасць загрузкі для аднаго файла {kb} КБ/с
@@ -4322,6 +4381,10 @@
 #. text in phone.rs; text in phonedl.rs
 #, machine
 	More options	Дадатковыя параметры
+#. text in phonebrowser.rs
+#. the phone's browser: Video found's sheet: open Download video for the page's qualities and formats (yt-dlp)
+#, machine
+	More qualities and formats	Больш якасцей і фарматаў
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -4352,6 +4415,10 @@
 #. choice in Delete category: what happens to the category's downloads
 #, machine
 	Move its downloads to General	Перамясціць загрузкі ў Агульныя
+#. text in phonedl.rs
+#. the phone's selection menu: move the file or change its name
+#, machine
+	Move or rename	Перамясціць або перайменаваць
 #. what a keyboard shortcut does in the Help menu's windows (About, updates, shortcuts, Tell a friend)
 #, machine
 	Move or rename the selected download	Перамясціць або перайменаваць выбраную спампоўку
@@ -4486,6 +4553,10 @@
 #. a country's name (where a download's server is)
 #, machine
 	Netherlands	Нідэрланды
+#. text in phoneoptions.rs
+#. the phone's Settings → Connection: the section of the User-Agent, the DNS, the proxy, the sites' logins and rules, the accounts
+#, machine
+	Network	Сетка
 #. text in the Options window
 #, machine
 	Network adapter:	Сеткавы адаптар:
@@ -4963,6 +5034,10 @@
 #. why "Connect over uTP too" is greyed in Torrent settings: the proxy is on
 #, machine
 	Off with the proxy: uTP goes over UDP, which a SOCKS5 proxy doesn't carry	Выключана з проксі: uTP ідзе праз UDP, які проксі SOCKS5 не перадае
+#. text in phonesettings.rs
+#. the phone's Settings → General: what happens when "Resume even if the file changed on the server" is off
+#, machine
+	Off: a changed file downloads again from the start	Выкл.: зменены файл спампоўваецца зноў з пачатку
 #. text in the Add torrent window
 #, machine
 	Off: a finished torrent stops, like any download.	Выключана: завершаны торэнт спыняецца, як і любая спампоўка.
@@ -5112,7 +5187,7 @@
 #. the phone's ⋮ menu
 #, machine
 	Open a torrent file	Адкрыць торэнт-файл
-#. button in crashui.rs; button in a dialog box; text in a dialog box; text in a download's progress window; button in torrentfiles.rs; text in torrentfiles.rs
+#. button in crashui.rs; button in a dialog box; text in a dialog box; text in phonedl.rs; text in a download's progress window; button in torrentfiles.rs; text in torrentfiles.rs
 #. crash report window button: show the report's file in its folder
 #. title of the message when the folder of a downloaded file can't be shown
 #. button that opens the torrent's containing folder in the file manager
@@ -5195,10 +5270,18 @@
 #. message or event log entry in the main window; text in the Add torrent window; text in torrentphone.rs
 #, machine
 	Open torrent file	Адкрыць торэнт-файл
+#. text in phonedl.rs
+#. the phone's selection menu: open the file with an app chosen from a list
+#, machine
+	Open with another app	Адкрыць у іншай праграме
 #. button in a dialog box
 #. the trailing ... means it opens a window: keep it
 #, machine
 	Open with...	Адкрыць з дапамогай...
+#. text in a dialog box
+#. the phone's duplicate-link sheet: under "Use the one in the list"
+#, machine
+	Opens it if it's finished, resumes it if not	Адкрывае, калі завершана, аднаўляе, калі не
 #. message or event log entry in the main window; text in the tray icon's menu; text in videophone.rs
 #. plural noun: opens the Options window (settings)
 #, machine
@@ -5330,6 +5413,10 @@
 #. Link grabber, while it is empty
 #, machine
 	Paste links here (Ctrl+V), or send a page's links from the browser.	Устаўце спасылкі сюды (Ctrl+V) або адпраўце спасылкі са старонкі з браўзера.
+#. text in a dialog box
+#. the phone's Add a link sheet, under the address until a link is in it
+#, machine
+	Paste or type a link: its file shows here	Устаўце або ўвядзіце спасылку: файл пакажацца тут
 #. text in the Checksum window
 #. why Verify / OK is greyed in Verify checksum
 #, machine
@@ -5669,8 +5756,9 @@
 #. RSS feeds window: fetch the selected feed again now
 #, machine
 	Refresh	Абнавіць
-#. text in the Link grabber window
+#. text in the Link grabber window; text in phonedl.rs
 #. Link grabber, a link's status: the remedy from the failure's sentence, for a download link that expired. The sentence is the cell's hover tip
+#. the phone's selection menu: give the download a new address (its old one expired)
 #, machine
 	Refresh the address	Абнавіць адрас
 #. text in the Options window
@@ -5710,6 +5798,10 @@
 #. RSS feeds window: unsubscribe from the selected feed
 #, machine
 	Remove	Выдаліць
+#. text in phonedl.rs
+#. the phone's selection menu: take the download out of its queue
+#, machine
+	Remove from its queue	Выдаліць з чаргі
 #. text in phonesystem.rs
 #. the phone's dialog's button: take the download out of the queue
 #, machine
@@ -5801,6 +5893,10 @@
 #. label: whether the server lets a stopped download continue (Yes / No)
 #, machine
 	Resume capability	Магчымасць аднаўлення
+#. text in phonesettings.rs
+#. the phone's Settings → General: a switch; on, a paused download goes on even if the server says its file changed since it started (off: it starts over)
+#, machine
+	Resume even if the file changed on the server	Аднаўляць, нават калі файл на серверы змяніўся
 #. text in the Options window
 #. link after "Download complete is snoozed until 14:30": ends the snooze now
 #, machine
@@ -6253,7 +6349,7 @@
 #. text in a download's progress window
 #, machine
 	Show details >>	Паказаць падрабязнасці >>
-#. checkbox in the Options window; text in phonesettings.rs; checkbox in a download's progress window
+#. checkbox in the Options window; checkbox in a download's progress window
 #, machine
 	Show download complete dialog	Паказаць дыялогавае акно аб завяршэнні спампоўкі
 #. text in the Options window
@@ -6267,6 +6363,10 @@
 #. button: shows these downloads in MDM's list, selected
 #, machine
 	Show in list	Паказаць у спісе
+#. text in phonesettings.rs
+#. the phone's Settings → General: what "Ask before each download" does
+#, machine
+	Show its name, size and folder first	Спачатку паказаць назву, памер і папку
 #. text in extension.rs
 #. button in the browser extension's window: open the tutorial that adds the extension
 #, machine
@@ -6296,7 +6396,7 @@
 #. checkbox in the Options window
 #, machine
 	Show queue selection panel on pressing "Download Later" button	Паказваць панэль выбару чаргі пры націсканні кнопкі «Спампаваць пазней»
-#. checkbox in the Options window; text in phonesettings.rs
+#. checkbox in the Options window
 #, machine
 	Show start download dialog	Паказваць дыялогавае акно пачатку загрузкі
 #. checkbox in the Options window; text in phoneoptions.rs; checkbox in the Scheduler window
@@ -6399,6 +6499,10 @@
 #. column title: site name and port
 #, machine
 	Site	Сайт
+#. text in phoneoptions.rs; text in phonesettings.rs
+#. the phone's Settings → Connection: a row opening the logins saved for sites
+#, machine
+	Site logins	Уваходы на сайты
 #. checkbox in the Find window
 #, machine
 	Site name/Download link/Parent web page/Referer	Назва сайта/Спасылка для загрузкі/Бацькоўская вэб-старонка/Рэферэр
@@ -6432,7 +6536,7 @@
 #. {site} = a web site's name such as "example.com" (keep the braces as they are)
 #, machine
 	Site: {site}	Сайт: {site}
-#. text in the Options window; text in phoneoptions.rs; text in phonesettings.rs
+#. text in the Options window
 #. tab title: user names and passwords for sites
 #, machine
 	Sites Logins	Уліковыя запісы на сайтах
@@ -6633,7 +6737,7 @@
 #. checkbox in the Scheduler window
 #, machine
 	Start download on Mister Download Manager startup	Пачаць загрузку пры запуску Mister Download Manager
-#. checkbox in the Options window; text in phonesettings.rs
+#. checkbox in the Options window
 #, machine
 	Start downloading immediately while displaying "Download File Info" dialog	Пачаць загрузку неадкладна, паказваючы дыялогавае акно «Інфармацыя аб файле загрузкі»
 #. text in a dialog box
@@ -6655,6 +6759,10 @@
 #. checkbox in a dialog box; text in a dialog box
 #, machine
 	Start the queue now	Запусціць чаргу зараз
+#. text in phonesettings.rs
+#. the phone's Settings → General: what "Add new downloads without starting them" does
+#, machine
+	Start them from the list when you want	Запускаць іх са спісу, калі захочаце
 #. text in phonesystem.rs
 #. the phone's queue page: the time the queue starts
 #, machine
@@ -6926,7 +7034,7 @@
 #. button: asks the chosen DNS for an address, to see it works
 #, machine
 	Test	Тэст
-#. message or event log entry in the main window
+#. message or event log entry in the main window; text in phonedl.rs
 #, machine
 	Test archive	Праверыць архіў
 #. text in phoneoptions.rs
@@ -7241,6 +7349,10 @@
 #. the phone's delete sheet: under "Remove from the list only"
 #, machine
 	The file stays in its folder	Файл застаецца ў сваёй папцы
+#. text in a dialog box
+#. the phone's duplicate-link sheet: under "Download it again over the file"
+#, machine
+	The file that's there is replaced	Існуючы файл будзе заменены
 #. text in the download list (sizes, speeds, status)
 #, machine
 	The file types that are not listed in any other category	Тыпы файлаў, якія не пералічаны ў іншых катэгорыях
@@ -7294,6 +7406,10 @@
 #. an error: the network adapter chosen in Options (a VPN's, usually) is off or gone; {adapter} its name
 #, machine
 	the network adapter {adapter} is not connected	сеткавы адаптар {adapter} не падключаны
+#. text in a dialog box
+#. the phone's duplicate-link sheet: under "Download it again with a new name"
+#, machine
+	The new file gets a number: name (1)	Новы файл атрымае нумар: назва (1)
 #. text in requestedit.rs
 #. Site rule / a download's Connection settings: the number of connections typed is out of range; {max} is 32 (or 128)
 #, machine
@@ -7599,6 +7715,10 @@
 #. text in a dialog box
 #, machine
 	This address is already in the list of downloads:	Гэты адрас ужо ёсць у спісе спамповак:
+#. text in a dialog box
+#. the phone's duplicate-link sheet, under the file's name
+#, machine
+	This address is already in your downloads. What should happen?	Гэты адрас ужо ёсць у вашых спампоўках. Што рабіць?
 #. message or event log entry in the main window
 #. in the empty download list, under its title
 #, machine
@@ -7921,6 +8041,10 @@
 #. text in errors.rs
 #, machine
 	too many redirects	занадта шмат перанакіраванняў
+#. text in phonesettings.rs
+#. the phone's Settings → Connection → Speed limiter: the most each download may take (its value in KB/s under it)
+#, machine
+	Top speed for each download	Максімальная хуткасць для кожнай спампоўкі
 #. value in a column's filter list in the download list; text in the Add torrent window; text in torrentphone.rs
 #. where a download comes from: Web (web or FTP server) or Torrent (BitTorrent)
 #. noun: label before the torrent file or magnet link
@@ -7929,7 +8053,7 @@
 #. text in the download list (sizes, speeds, status)
 #, machine
 	Torrent downloads (magnet links and .torrent files)	Торэнт-загрузкі (магнітныя спасылкі і файлы .torrent)
-#. message or event log entry in the main window; text in a download's Properties window; text in the Add torrent window; window title in torrentfiles.rs; text in torrentfiles.rs; text in torrentphone.rs
+#. message or event log entry in the main window; text in phonedl.rs; text in a download's Properties window; text in the Add torrent window; window title in torrentfiles.rs; text in torrentfiles.rs; text in torrentphone.rs
 #. the kind of file the Open dialog lists
 #. title of the separate window listing a torrent's files
 #, machine
@@ -7982,7 +8106,8 @@
 #. a country's name (where a download's server is)
 #, machine
 	Trinidad and Tobago	Трынідад і Табага
-#. text in phonebrowser.rs
+#. text in a dialog box; text in phonebrowser.rs
+#. the phone's Add a link sheet: looks at the address again after it failed
 #. the phone's browser: a button, try loading the page again
 #, machine
 	Try again	Паўтарыць
@@ -8358,6 +8483,10 @@
 #. the phone's Settings → Proxy / Socks: the in-app browser's own proxy for the downloads it hands to MDM, when they fail without it
 #, machine
 	Use the browser's proxy for the downloads it catches	Выкарыстоўваць проксі браўзера для спампоўванняў, якія ён перахоплівае
+#. text in a dialog box
+#. the phone's duplicate-link sheet: use the download already in the list
+#, machine
+	Use the one in the list	Выкарыстоўваць той, што ў спісе
 #. text in phonesettings.rs
 #, machine
 	Use the proxy	Выкарыстоўваць проксі
@@ -8447,7 +8576,7 @@
 #. both verbs: Verify = check the file now; Close = close the window
 #, machine
 	Verify	Праверыць
-#. window title in the Checksum window; text in the Checksum window
+#. window title in the Checksum window; text in the Checksum window; text in phonedl.rs
 #, machine
 	Verify checksum	Праверка кантрольнай сумы
 #. text in the download list (sizes, speeds, status)
@@ -8645,6 +8774,14 @@
 #. remote control page (on a phone): label of the choice: start the new download now, or let it wait in a queue
 #, machine
 	When	Калі
+#. text in phonesettings.rs
+#. the phone's Settings → General: why "Add new downloads without starting them" can't be changed now
+#, machine
+	When "Ask before each download" is off	Калі «Пытацца перад кожнай спампоўкай» адключана
+#. text in phonesettings.rs
+#. the phone's Settings → General: a row; what happens when a link added is one already in the downloads list
+#, machine
+	When a link is already in the list	Калі спасылка ўжо ёсць у спісе
 #. text in the Options window
 #, machine
 	When it is off, downloads go on in the main window's list. Double-click one there to see its progress.	Калі ён выключаны, спампоўкі працягваюцца ў спісе галоўнага акна. Двойчы пстрыкніце па ім, каб убачыць ход.
@@ -10991,7 +11128,7 @@ menu	OpenGL's last start ended before its first frame	Апошні запуск 
 #. the trailing ... means it opens a window: keep it
 #, machine
 menu	Pair a device...	Спалучыць прыладу...
-#. menu command in the main window; menu command in a download's progress window
+#. menu command in the main window; menu command in phonedl.rs; menu command in a download's progress window
 #. what double-clicking a download does — noun: show its properties
 #. noun: opens the download's Properties window
 #. noun: opens the category's properties

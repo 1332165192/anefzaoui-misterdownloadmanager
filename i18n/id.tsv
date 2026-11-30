@@ -365,6 +365,10 @@
 #. {name} = a file name (keep the braces as they are)
 	A file of this torrent can't be saved safely: {name}	File dalam torrent ini tidak dapat disimpan dengan aman: {name}
 #. text in a dialog box
+#. the phone's "file already exists" sheet, under the file's path
+#, machine
+	A file with this name is already in this folder.	File dengan nama ini sudah ada di folder ini.
+#. text in a dialog box
 #. the question about a name typed in Save As, above the file's path; the choices are the duplicate question's (numbered name, overwrite)
 #, machine
 	A file with this name is already there:	File dengan nama ini sudah ada:
@@ -565,6 +569,14 @@
 #. button in rssdlg.rs
 #. RSS feeds window: button that subscribes to the feed whose address is typed
 	Add feed	Tambahkan umpan
+#. text in phonesettings.rs
+#. the phone's Settings → General → "When a link is already in the list": the new download replaces the file of the one in the list
+#, machine
+	Add it and replace the file	Tambahkan dan ganti file
+#. text in phonesettings.rs
+#. the phone's Settings → General → "When a link is already in the list": the new download gets a numbered name (file (2).zip)
+#, machine
+	Add it with a numbered name	Tambahkan dengan nama bernomor
 #. text in phone.rs
 #. the phone's main button: add a download by its address (opens Add a link)
 #, machine
@@ -578,6 +590,10 @@
 #. message or event log entry in the main window; text in the tray icon's menu
 #. link in the empty download list: opens Add URL
 	Add new download	Tambahkan unduhan baru
+#. text in phonesettings.rs
+#. the phone's Settings → General: a switch, usable when "Ask before each download" is off; on, new downloads are only added to the list, not started
+#, machine
+	Add new downloads without starting them	Tambahkan unduhan baru tanpa memulainya
 #. text in the Options window; text in phoneoptions.rs
 #. Options → Accounts: in the empty list of accounts, under its title
 #, machine
@@ -746,6 +762,10 @@
 #. text in the Link grabber window
 #. Link grabber: the package of links the download list has already
 	Already in the list	Sudah ada dalam daftar
+#. text in a dialog box
+#. the phone's duplicate-link sheet's title: an address added is in the list already
+#, machine
+	Already in your list	Sudah ada di daftar Anda
 #. text in crashui.rs
 #. crash report window: the same problem has an issue on GitHub already; {number} and {title} are the issue's
 	Already reported as issue #{number}: {title}	Sudah dilaporkan sebagai masalah #{number}: {title}
@@ -916,6 +936,14 @@
 	As in Options	Seperti di Opsi
 #. option (radio button) in the Options window; text in phoneoptions.rs
 	As the system's region writes them	Sesuai pengaturan wilayah sistem
+#. text in phonesettings.rs
+#. the phone's Settings → General: a switch; on, each new download (shared, caught in the browser, from a link) opens a sheet with its name, size and folder before it starts
+#, machine
+	Ask before each download	Tanyakan sebelum setiap unduhan
+#. text in phonesettings.rs
+#. the phone's Settings → General → "When a link is already in the list": a sheet asks each time
+#, machine
+	Ask each time	Tanyakan setiap kali
 #. text in the Options window
 	Ask it with:	Tanyakan dengan:
 #. message or event log entry in the main window
@@ -1524,6 +1552,9 @@
 #. the phone's browser: a link's long-press sheet: copy its address
 #, machine
 	Copy link	Salin tautan
+#. text in phonedl.rs
+#, machine
+	Copy magnet link	Salin tautan magnet
 #. button in crashui.rs
 #. crash report window button: copy the report's text
 	Copy report	Salin laporan
@@ -1746,7 +1777,7 @@
 	DNS settings	Pengaturan DNS
 #. text in the Options window; text in phoneoptions.rs
 	DNS:	DNS:
-#. checkbox in the Options window; text in phonesettings.rs
+#. checkbox in the Options window
 	Do not start downloading, only add files to the queue	Jangan mulai mengunduh, hanya tambahkan file ke antrean
 #. text in a dialog box
 	Do you want to create it?	Apakah Anda ingin membuatnya?
@@ -1806,6 +1837,10 @@
 #. window title in gallerydlg.rs; text in galleryphone.rs
 #. window title: download an image gallery's files (gallery-dl)
 	Download a gallery	Unduh galeri
+#. text in phonedl.rs
+#. the phone's selection menu: download the file again from the start
+#, machine
+	Download again	Unduh lagi
 #. text in phoneoptions.rs
 #, machine
 	Download at most	Unduh paling banyak
@@ -1837,6 +1872,14 @@
 #. Link grabber, a link's status: the remedy from the failure's sentence, for a file whose checksum didn't match. The sentence is the cell's hover tip
 #, machine
 	Download it again	Unduh lagi
+#. text in a dialog box
+#. the phone's duplicate-link sheet: add it again over the file already there
+#, machine
+	Download it again over the file	Unduh lagi di atas file
+#. text in a dialog box
+#. the phone's duplicate-link sheet: add it again, its file named "name (1).ext"
+#, machine
+	Download it again with a new name	Unduh lagi dengan nama baru
 #. button in a dialog box
 	Download Later	Unduh nanti
 #. text in a dialog box; window title in a dialog box
@@ -1877,6 +1920,10 @@
 	Download supported file-host links through these accounts	Unduh tautan host file yang didukung melalui akun ini
 #. what a keyboard shortcut does in the Help menu's windows (About, updates, shortcuts, Tell a friend)
 	Download the links in the clipboard (Add batch download from clipboard)	Unduh tautan di papan klip (Tambahkan unduhan batch dari papan klip)
+#. text in phonebrowser.rs
+#. the phone's browser: Video found's sheet: download the page's video file itself, with MDM (no helper needed)
+#, machine
+	Download this file	Unduh file ini
 #. text in a dialog box
 #. Download File Info: a check box, ticked when the download goes through the user's debrid account; {service} the service and the account, "Real-Debrid (labuser)". Unticked: downloaded directly
 	Download through {service}	Unduh melalui {service}
@@ -2184,7 +2231,7 @@
 	Extend the availability of Manifest 2 Chrome extensions	Perpanjang ketersediaan ekstensi Chrome Manifest 2
 #. text in categories.rs
 	Extensions separated by spaces, for example MP4 MKV R0*	Ekstensi dipisahkan dengan spasi, misalnya MP4 MKV R0*
-#. button in extracting archives (a download's log, the Archive password window); text in extracting archives (a download's log, the Archive password window)
+#. button in extracting archives (a download's log, the Archive password window); text in extracting archives (a download's log, the Archive password window); text in phonedl.rs
 #. button: extract the archive with the password typed
 	Extract	Ekstrak
 #. checkbox in the Options window; text in phoneoptions.rs
@@ -2779,7 +2826,7 @@
 #. text in countries.rs
 #. a country's name (where a download's server is)
 	Iceland	Islandia
-#. text in the Options window; text in phonesettings.rs
+#. text in the Options window
 	If a duplicate download link is added:	Jika tautan unduhan duplikat ditambahkan:
 #. text in the Options window
 	If existing file is complete, show download complete dialog; otherwise resume it.	Jika file yang ada sudah lengkap, tampilkan dialog unduhan selesai; jika tidak, lanjutkan.
@@ -2794,7 +2841,7 @@
 #. what to do when a helper's server couldn't be reached; {proxy} = the Options tab Proxy / Socks; {name} = yt-dlp, ffmpeg or gallery-dl; {helpers} and {other} = the buttons Helpers and Use another program
 #. {name} = a file name (keep the braces as they are)
 	If you use a proxy, set it in Options → {proxy}. Or download {name} yourself and choose it in {helpers} → {other}.	Jika Anda menggunakan proksi, atur di Opsi → {proxy}. Atau unduh {name} sendiri dan pilih di {helpers} → {other}.
-#. checkbox in the Options window; text in phonesettings.rs
+#. checkbox in the Options window
 	Ignore file modification time changes when resuming a download	Abaikan perubahan waktu modifikasi file saat melanjutkan unduhan
 #. message or event log entry in the main window; text in the Options window
 	Import	Impor
@@ -3070,6 +3117,10 @@
 	Keep running when closing the window	Tetap berjalan saat jendela ditutup
 #. text in phonesettings.rs; checkbox in the Add torrent window
 	Keep sharing torrents after they finish	Terus berbagi torrent setelah selesai
+#. text in phonesettings.rs
+#. the phone's Settings → General → "When a link is already in the list": nothing is added; the one in the list goes on if it isn't finished
+#, machine
+	Keep the one in the list, resumed if unfinished	Pertahankan yang ada di daftar, dilanjutkan jika belum selesai
 #. text in countries.rs
 #. a country's name (where a download's server is)
 	Kenya	Kenya
@@ -3166,6 +3217,14 @@
 	Light	Terang
 #. checkbox in a dialog box
 	Limit all downloads together to	Batasi semua unduhan bersama-sama hingga
+#. text in phoneoptions.rs
+#. the phone's Settings → Connection → Download limits: the switch that turns the limits below on
+#, machine
+	Limit how much is downloaded	Batasi jumlah unduhan
+#. text in phonesettings.rs
+#. the phone's Settings → Connection → Speed limiter: the switch that turns the limit below on
+#, machine
+	Limit the download speed	Batasi kecepatan unduhan
 #. text in phonesettings.rs; text in a download's progress window
 #. the phone's Settings → Torrents: a switch; the upload limit is under it
 #. a torrent's progress window, Speed Limiter tab: a limit for what this torrent sends to others
@@ -3376,7 +3435,7 @@
 #. text in standard windows
 #. a window's title-bar button: makes the window fill the screen
 	Maximize	Maksimalkan
-#. text in a dialog box; text in phonesettings.rs
+#. text in a dialog box
 #. {kb} is an input box (kilobytes per second), drawn where it stands in the translation
 	Maximum download speed for one file {kb} KBytes/sec	Kecepatan unduh maksimum untuk satu file {kb} KB/dtk
 #. text in a download's progress window
@@ -3617,6 +3676,10 @@
 #. text in phone.rs; text in phonedl.rs
 #, machine
 	More options	Opsi lainnya
+#. text in phonebrowser.rs
+#. the phone's browser: Video found's sheet: open Download video for the page's qualities and formats (yt-dlp)
+#, machine
+	More qualities and formats	Kualitas dan format lainnya
 #. text in countries.rs
 #. a country's name (where a download's server is)
 	Morocco	Maroko
@@ -3642,6 +3705,10 @@
 #. text in a dialog box
 #. choice in Delete category: what happens to the category's downloads
 	Move its downloads to General	Pindahkan unduhannya ke Umum
+#. text in phonedl.rs
+#. the phone's selection menu: move the file or change its name
+#, machine
+	Move or rename	Pindahkan atau ganti nama
 #. what a keyboard shortcut does in the Help menu's windows (About, updates, shortcuts, Tell a friend)
 	Move or rename the selected download	Pindahkan atau ganti nama unduhan yang dipilih
 #. text in a download's Properties window
@@ -3751,6 +3818,10 @@
 #. text in countries.rs
 #. a country's name (where a download's server is)
 	Netherlands	Belanda
+#. text in phoneoptions.rs
+#. the phone's Settings → Connection: the section of the User-Agent, the DNS, the proxy, the sites' logins and rules, the accounts
+#, machine
+	Network	Jaringan
 #. text in the Options window
 	Network adapter:	Adaptor jaringan:
 #. text in errors.rs
@@ -4156,6 +4227,10 @@
 #. why "Connect over uTP too" is greyed in Torrent settings: the proxy is on
 #, machine
 	Off with the proxy: uTP goes over UDP, which a SOCKS5 proxy doesn't carry	Tidak tersedia saat proxy aktif: uTP menggunakan UDP, yang tidak dapat diteruskan oleh proxy SOCKS5
+#. text in phonesettings.rs
+#. the phone's Settings → General: what happens when "Resume even if the file changed on the server" is off
+#, machine
+	Off: a changed file downloads again from the start	Mati: file yang diubah diunduh lagi dari awal
 #. text in the Add torrent window
 	Off: a finished torrent stops, like any download.	Mati: torrent yang selesai berhenti, seperti unduhan lainnya.
 #. text in the Options window
@@ -4281,7 +4356,7 @@
 #. the phone's ⋮ menu
 #, machine
 	Open a torrent file	Buka file torrent
-#. button in crashui.rs; button in a dialog box; text in a dialog box; text in a download's progress window; button in torrentfiles.rs; text in torrentfiles.rs
+#. button in crashui.rs; button in a dialog box; text in a dialog box; text in phonedl.rs; text in a download's progress window; button in torrentfiles.rs; text in torrentfiles.rs
 #. crash report window button: show the report's file in its folder
 #. title of the message when the folder of a downloaded file can't be shown
 #. button that opens the torrent's containing folder in the file manager
@@ -4351,9 +4426,17 @@
 	Open the selected download's menu	Buka menu unduhan yang dipilih
 #. message or event log entry in the main window; text in the Add torrent window; text in torrentphone.rs
 	Open torrent file	Buka file torrent
+#. text in phonedl.rs
+#. the phone's selection menu: open the file with an app chosen from a list
+#, machine
+	Open with another app	Buka dengan aplikasi lain
 #. button in a dialog box
 #. the trailing ... means it opens a window: keep it
 	Open with...	Buka dengan...
+#. text in a dialog box
+#. the phone's duplicate-link sheet: under "Use the one in the list"
+#, machine
+	Opens it if it's finished, resumes it if not	Membukanya jika sudah selesai, melanjutkannya jika belum
 #. message or event log entry in the main window; text in the tray icon's menu; text in videophone.rs
 #. plural noun: opens the Options window (settings)
 	Options	Opsi
@@ -4464,6 +4547,10 @@
 #. text in the Link grabber window
 #. Link grabber, while it is empty
 	Paste links here (Ctrl+V), or send a page's links from the browser.	Tempel tautan di sini (Ctrl+V), atau kirim tautan halaman dari browser.
+#. text in a dialog box
+#. the phone's Add a link sheet, under the address until a link is in it
+#, machine
+	Paste or type a link: its file shows here	Tempel atau ketik tautan: filenya akan muncul di sini
 #. text in the Checksum window
 #. why Verify / OK is greyed in Verify checksum
 	Paste the checksum the download's page gives	Tempel checksum yang diberikan halaman unduhan
@@ -4747,8 +4834,9 @@
 #. button in rssdlg.rs
 #. RSS feeds window: fetch the selected feed again now
 	Refresh	Segarkan
-#. text in the Link grabber window
+#. text in the Link grabber window; text in phonedl.rs
 #. Link grabber, a link's status: the remedy from the failure's sentence, for a download link that expired. The sentence is the cell's hover tip
+#. the phone's selection menu: give the download a new address (its old one expired)
 #, machine
 	Refresh the address	Segarkan alamat
 #. text in the Options window
@@ -4781,6 +4869,10 @@
 #. remote control page (on a phone): button: remove a download from the list
 #. RSS feeds window: unsubscribe from the selected feed
 	Remove	Hapus
+#. text in phonedl.rs
+#. the phone's selection menu: take the download out of its queue
+#, machine
+	Remove from its queue	Hapus dari antreannya
 #. text in phonesystem.rs
 #. the phone's dialog's button: take the download out of the queue
 #, machine
@@ -4862,6 +4954,10 @@
 #. text in a download's progress window
 #. label: whether the server lets a stopped download continue (Yes / No)
 	Resume capability	Kemampuan melanjutkan
+#. text in phonesettings.rs
+#. the phone's Settings → General: a switch; on, a paused download goes on even if the server says its file changed since it started (off: it starts over)
+#, machine
+	Resume even if the file changed on the server	Lanjutkan meskipun file berubah di server
 #. text in the Options window
 #. link after "Download complete is snoozed until 14:30": ends the snooze now
 	Resume now	Lanjutkan sekarang
@@ -5240,7 +5336,7 @@
 	Show all downloads	Tampilkan semua unduhan
 #. text in a download's progress window
 	Show details >>	Tampilkan detail >>
-#. checkbox in the Options window; text in phonesettings.rs; checkbox in a download's progress window
+#. checkbox in the Options window; checkbox in a download's progress window
 	Show download complete dialog	Tampilkan dialog setelah unduhan selesai
 #. text in the Options window
 #, machine
@@ -5252,6 +5348,10 @@
 #. button in a dialog box; text in a dialog box
 #. button: shows these downloads in MDM's list, selected
 	Show in list	Tampilkan dalam daftar
+#. text in phonesettings.rs
+#. the phone's Settings → General: what "Ask before each download" does
+#, machine
+	Show its name, size and folder first	Tampilkan nama, ukuran, dan foldernya terlebih dahulu
 #. text in extension.rs
 #. button in the browser extension's window: open the tutorial that adds the extension
 	Show me how	Tunjukkan caranya
@@ -5278,7 +5378,7 @@
 	Show queue selection panel on closing batch download dialogs	Tampilkan panel pemilihan antrean saat menutup dialog unduhan batch
 #. checkbox in the Options window
 	Show queue selection panel on pressing "Download Later" button	Tampilkan panel pemilihan antrean saat menekan tombol "Unduh Nanti"
-#. checkbox in the Options window; text in phonesettings.rs
+#. checkbox in the Options window
 	Show start download dialog	Tampilkan dialog mulai unduhan
 #. checkbox in the Options window; text in phoneoptions.rs; checkbox in the Scheduler window
 	Show warning before stopping downloads	Tampilkan peringatan sebelum menghentikan unduhan
@@ -5368,6 +5468,10 @@
 #. column title: site name and port
 #, machine
 	Site	Situs
+#. text in phoneoptions.rs; text in phonesettings.rs
+#. the phone's Settings → Connection: a row opening the logins saved for sites
+#, machine
+	Site logins	Login situs
 #. checkbox in the Find window
 	Site name/Download link/Parent web page/Referer	Nama situs/Tautan unduhan/Halaman web induk/Perujuk
 #. text in phonesettings.rs
@@ -5398,7 +5502,7 @@
 #. {site} = a web site's name such as "example.com" (keep the braces as they are)
 #, machine
 	Site: {site}	Situs: {site}
-#. text in the Options window; text in phoneoptions.rs; text in phonesettings.rs
+#. text in the Options window
 #. tab title: user names and passwords for sites
 	Sites Logins	Login Situs
 #. text in helpers.rs
@@ -5566,7 +5670,7 @@
 	Start download at	Mulai unduhan pada
 #. checkbox in the Scheduler window
 	Start download on Mister Download Manager startup	Mulai unduhan saat Mister Download Manager dimulai
-#. checkbox in the Options window; text in phonesettings.rs
+#. checkbox in the Options window
 	Start downloading immediately while displaying "Download File Info" dialog	Mulai mengunduh segera saat menampilkan dialog "Info File Unduhan"
 #. text in a dialog box
 #. Download File Info, on hover over the number of files picked in Zip preview (#1775): {files} how many ("3 files"), {size} their size together, {folder} the folder they go into (named after the archive)
@@ -5583,6 +5687,10 @@
 	Start positions and download progress by connections	Posisi mulai dan progres unduhan berdasarkan koneksi
 #. checkbox in a dialog box; text in a dialog box
 	Start the queue now	Mulai antrean sekarang
+#. text in phonesettings.rs
+#. the phone's Settings → General: what "Add new downloads without starting them" does
+#, machine
+	Start them from the list when you want	Mulai dari daftar kapan pun Anda mau
 #. text in phonesystem.rs
 #. the phone's queue page: the time the queue starts
 #, machine
@@ -5807,7 +5915,7 @@
 #. button in the Options window
 #. button: asks the chosen DNS for an address, to see it works
 	Test	Uji
-#. message or event log entry in the main window
+#. message or event log entry in the main window; text in phonedl.rs
 #, machine
 	Test archive	Uji arsip
 #. text in phoneoptions.rs
@@ -6073,6 +6181,10 @@
 #. the phone's delete sheet: under "Remove from the list only"
 #, machine
 	The file stays in its folder	File tetap di foldernya
+#. text in a dialog box
+#. the phone's duplicate-link sheet: under "Download it again over the file"
+#, machine
+	The file that's there is replaced	File yang ada akan diganti
 #. text in the download list (sizes, speeds, status)
 	The file types that are not listed in any other category	Jenis file yang tidak tercantum dalam kategori lain
 #. text in the Checksum window
@@ -6113,6 +6225,10 @@
 #. text in errors.rs; text in torrent downloads
 #. an error: the network adapter chosen in Options (a VPN's, usually) is off or gone; {adapter} its name
 	the network adapter {adapter} is not connected	adaptor jaringan {adapter} tidak terhubung
+#. text in a dialog box
+#. the phone's duplicate-link sheet: under "Download it again with a new name"
+#, machine
+	The new file gets a number: name (1)	File baru mendapatkan nomor: nama (1)
 #. text in requestedit.rs
 #. Site rule / a download's Connection settings: the number of connections typed is out of range; {max} is 32 (or 128)
 #, machine
@@ -6378,6 +6494,10 @@
 	this .torrent file is damaged: its pieces don't match its files	file .torrent ini rusak: bagian-bagiannya tidak cocok dengan file-filenya
 #. text in a dialog box
 	This address is already in the list of downloads:	Alamat ini sudah ada dalam daftar unduhan:
+#. text in a dialog box
+#. the phone's duplicate-link sheet, under the file's name
+#, machine
+	This address is already in your downloads. What should happen?	Alamat ini sudah ada di unduhan Anda. Apa yang harus dilakukan?
 #. message or event log entry in the main window
 #. in the empty download list, under its title
 	This category or queue holds no downloads yet.	Kategori atau antrean ini belum berisi unduhan.
@@ -6650,13 +6770,17 @@
 	Tonga	Tonga
 #. text in errors.rs
 	too many redirects	terlalu banyak pengalihan
+#. text in phonesettings.rs
+#. the phone's Settings → Connection → Speed limiter: the most each download may take (its value in KB/s under it)
+#, machine
+	Top speed for each download	Kecepatan tertinggi untuk setiap unduhan
 #. value in a column's filter list in the download list; text in the Add torrent window; text in torrentphone.rs
 #. where a download comes from: Web (web or FTP server) or Torrent (BitTorrent)
 #. noun: label before the torrent file or magnet link
 	Torrent	Torrent
 #. text in the download list (sizes, speeds, status)
 	Torrent downloads (magnet links and .torrent files)	Unduhan torrent (tautan magnet dan file .torrent)
-#. message or event log entry in the main window; text in a download's Properties window; text in the Add torrent window; window title in torrentfiles.rs; text in torrentfiles.rs; text in torrentphone.rs
+#. message or event log entry in the main window; text in phonedl.rs; text in a download's Properties window; text in the Add torrent window; window title in torrentfiles.rs; text in torrentfiles.rs; text in torrentphone.rs
 #. the kind of file the Open dialog lists
 #. title of the separate window listing a torrent's files
 	Torrent files	File torrent
@@ -6699,7 +6823,8 @@
 #. text in countries.rs
 #. a country's name (where a download's server is)
 	Trinidad and Tobago	Trinidad dan Tobago
-#. text in phonebrowser.rs
+#. text in a dialog box; text in phonebrowser.rs
+#. the phone's Add a link sheet: looks at the address again after it failed
 #. the phone's browser: a button, try loading the page again
 #, machine
 	Try again	Coba lagi
@@ -7017,6 +7142,10 @@
 #. the phone's Settings → Proxy / Socks: the in-app browser's own proxy for the downloads it hands to MDM, when they fail without it
 #, machine
 	Use the browser's proxy for the downloads it catches	Gunakan proksi browser untuk unduhan yang ditangkapnya
+#. text in a dialog box
+#. the phone's duplicate-link sheet: use the download already in the list
+#, machine
+	Use the one in the list	Gunakan yang ada di daftar
 #. text in phonesettings.rs
 #, machine
 	Use the proxy	Gunakan proksi
@@ -7097,7 +7226,7 @@
 #. text in the Checksum window
 #. both verbs: Verify = check the file now; Close = close the window
 	Verify	Verifikasi
-#. window title in the Checksum window; text in the Checksum window
+#. window title in the Checksum window; text in the Checksum window; text in phonedl.rs
 	Verify checksum	Verifikasi checksum
 #. text in the download list (sizes, speeds, status)
 #. a download's status while the finished file is checked against its checksum
@@ -7267,6 +7396,14 @@
 #. text in remote.rs
 #. remote control page (on a phone): label of the choice: start the new download now, or let it wait in a queue
 	When	Kapan
+#. text in phonesettings.rs
+#. the phone's Settings → General: why "Add new downloads without starting them" can't be changed now
+#, machine
+	When "Ask before each download" is off	Saat "Tanyakan sebelum setiap unduhan" mati
+#. text in phonesettings.rs
+#. the phone's Settings → General: a row; what happens when a link added is one already in the downloads list
+#, machine
+	When a link is already in the list	Ketika tautan sudah ada di daftar
 #. text in the Options window
 #, machine
 	When it is off, downloads go on in the main window's list. Double-click one there to see its progress.	Saat mati, unduhan berlanjut di daftar jendela utama. Klik dua kali salah satu di sana untuk melihat kemajuannya.
@@ -9262,7 +9399,7 @@ menu	OpenGL's last start ended before its first frame	Upaya terakhir memulai Ope
 #. the trailing ... means it opens a window: keep it
 #, machine
 menu	Pair a device...	Pasangkan perangkat...
-#. menu command in the main window; menu command in a download's progress window
+#. menu command in the main window; menu command in phonedl.rs; menu command in a download's progress window
 #. what double-clicking a download does — noun: show its properties
 #. noun: opens the download's Properties window
 #. noun: opens the category's properties

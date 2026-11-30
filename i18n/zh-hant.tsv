@@ -414,6 +414,10 @@
 #, machine
 	A file of this torrent can't be saved safely: {name}	此 torrent 中的檔案無法安全儲存：{name}
 #. text in a dialog box
+#. the phone's "file already exists" sheet, under the file's path
+#, machine
+	A file with this name is already in this folder.	此資料夾中已有同名檔案。
+#. text in a dialog box
 #. the question about a name typed in Save As, above the file's path; the choices are the duplicate question's (numbered name, overwrite)
 #, machine
 	A file with this name is already there:	此名稱的檔案已存在：
@@ -639,6 +643,14 @@
 #. RSS feeds window: button that subscribes to the feed whose address is typed
 #, machine
 	Add feed	新增摘要
+#. text in phonesettings.rs
+#. the phone's Settings → General → "When a link is already in the list": the new download replaces the file of the one in the list
+#, machine
+	Add it and replace the file	新增並取代檔案
+#. text in phonesettings.rs
+#. the phone's Settings → General → "When a link is already in the list": the new download gets a numbered name (file (2).zip)
+#, machine
+	Add it with a numbered name	新增並重新命名檔案
 #. text in phone.rs
 #. the phone's main button: add a download by its address (opens Add a link)
 #, machine
@@ -655,6 +667,10 @@
 #. link in the empty download list: opens Add URL
 #, machine
 	Add new download	新增下載
+#. text in phonesettings.rs
+#. the phone's Settings → General: a switch, usable when "Ask before each download" is off; on, new downloads are only added to the list, not started
+#, machine
+	Add new downloads without starting them	新增下載項目但不啟動
 #. text in the Options window; text in phoneoptions.rs
 #. Options → Accounts: in the empty list of accounts, under its title
 #, machine
@@ -858,6 +874,10 @@
 #. Link grabber: the package of links the download list has already
 #, machine
 	Already in the list	已在清單中
+#. text in a dialog box
+#. the phone's duplicate-link sheet's title: an address added is in the list already
+#, machine
+	Already in your list	已在您的清單中
 #. text in crashui.rs
 #. crash report window: the same problem has an issue on GitHub already; {number} and {title} are the issue's
 #, machine
@@ -1047,6 +1067,14 @@
 #. option (radio button) in the Options window; text in phoneoptions.rs
 #, machine
 	As the system's region writes them	依系統地區設定寫入
+#. text in phonesettings.rs
+#. the phone's Settings → General: a switch; on, each new download (shared, caught in the browser, from a link) opens a sheet with its name, size and folder before it starts
+#, machine
+	Ask before each download	每次下載前詢問
+#. text in phonesettings.rs
+#. the phone's Settings → General → "When a link is already in the list": a sheet asks each time
+#, machine
+	Ask each time	每次詢問
 #. text in the Options window
 #, machine
 	Ask it with:	使用以下方式詢問:
@@ -1774,6 +1802,9 @@
 #. the phone's browser: a link's long-press sheet: copy its address
 #, machine
 	Copy link	複製連結
+#. text in phonedl.rs
+#, machine
+	Copy magnet link	複製磁力連結
 #. button in crashui.rs
 #. crash report window button: copy the report's text
 #, machine
@@ -2047,7 +2078,7 @@
 #. text in the Options window; text in phoneoptions.rs
 #, machine
 	DNS:	DNS:
-#. checkbox in the Options window; text in phonesettings.rs
+#. checkbox in the Options window
 #, machine
 	Do not start downloading, only add files to the queue	不要開始下載，只將檔案新增至佇列
 #. text in a dialog box
@@ -2122,6 +2153,10 @@
 #. window title: download an image gallery's files (gallery-dl)
 #, machine
 	Download a gallery	下載圖庫
+#. text in phonedl.rs
+#. the phone's selection menu: download the file again from the start
+#, machine
+	Download again	重新下載
 #. text in phoneoptions.rs
 #, machine
 	Download at most	最多下載
@@ -2159,6 +2194,14 @@
 #. Link grabber, a link's status: the remedy from the failure's sentence, for a file whose checksum didn't match. The sentence is the cell's hover tip
 #, machine
 	Download it again	再次下載
+#. text in a dialog box
+#. the phone's duplicate-link sheet: add it again over the file already there
+#, machine
+	Download it again over the file	重新下載並覆寫現有檔案
+#. text in a dialog box
+#. the phone's duplicate-link sheet: add it again, its file named "name (1).ext"
+#, machine
+	Download it again with a new name	重新下載並重新命名檔案
 #. button in a dialog box
 #, machine
 	Download Later	稍後下載
@@ -2209,6 +2252,10 @@
 #. what a keyboard shortcut does in the Help menu's windows (About, updates, shortcuts, Tell a friend)
 #, machine
 	Download the links in the clipboard (Add batch download from clipboard)	下載剪貼簿中的連結 (從剪貼簿新增批次下載)
+#. text in phonebrowser.rs
+#. the phone's browser: Video found's sheet: download the page's video file itself, with MDM (no helper needed)
+#, machine
+	Download this file	下載此檔案
 #. text in a dialog box
 #. Download File Info: a check box, ticked when the download goes through the user's debrid account; {service} the service and the account, "Real-Debrid (labuser)". Unticked: downloaded directly
 #, machine
@@ -2582,7 +2629,7 @@
 #. text in categories.rs
 #, machine
 	Extensions separated by spaces, for example MP4 MKV R0*	副檔名以空格分隔，例如 MP4 MKV R0*
-#. button in extracting archives (a download's log, the Archive password window); text in extracting archives (a download's log, the Archive password window)
+#. button in extracting archives (a download's log, the Archive password window); text in extracting archives (a download's log, the Archive password window); text in phonedl.rs
 #. button: extract the archive with the password typed
 #, machine
 	Extract	解壓縮
@@ -3304,7 +3351,7 @@
 #. a country's name (where a download's server is)
 #, machine
 	Iceland	冰島
-#. text in the Options window; text in phonesettings.rs
+#. text in the Options window
 #, machine
 	If a duplicate download link is added:	如果新增重複的下載連結:
 #. text in the Options window
@@ -3323,7 +3370,7 @@
 #. {name} = a file name (keep the braces as they are)
 #, machine
 	If you use a proxy, set it in Options → {proxy}. Or download {name} yourself and choose it in {helpers} → {other}.	如果您使用代理，請在「選項」→「{proxy}」中設定。或者自行下載 {name}，然後在「{helpers}」→「{other}」中選擇。
-#. checkbox in the Options window; text in phonesettings.rs
+#. checkbox in the Options window
 #, machine
 	Ignore file modification time changes when resuming a download	繼續下載時忽略檔案修改時間變更
 #. message or event log entry in the main window; text in the Options window
@@ -3651,6 +3698,10 @@
 #. text in phonesettings.rs; checkbox in the Add torrent window
 #, machine
 	Keep sharing torrents after they finish	完成後繼續分享 torrent
+#. text in phonesettings.rs
+#. the phone's Settings → General → "When a link is already in the list": nothing is added; the one in the list goes on if it isn't finished
+#, machine
+	Keep the one in the list, resumed if unfinished	保留清單中的項目，若未完成則繼續
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -3775,6 +3826,14 @@
 #. checkbox in a dialog box
 #, machine
 	Limit all downloads together to	將所有下載限制為
+#. text in phoneoptions.rs
+#. the phone's Settings → Connection → Download limits: the switch that turns the limits below on
+#, machine
+	Limit how much is downloaded	限制下載量
+#. text in phonesettings.rs
+#. the phone's Settings → Connection → Speed limiter: the switch that turns the limit below on
+#, machine
+	Limit the download speed	限制下載速度
 #. text in phonesettings.rs; text in a download's progress window
 #. the phone's Settings → Torrents: a switch; the upload limit is under it
 #. a torrent's progress window, Speed Limiter tab: a limit for what this torrent sends to others
@@ -4033,7 +4092,7 @@
 #. a window's title-bar button: makes the window fill the screen
 #, machine
 	Maximize	最大化
-#. text in a dialog box; text in phonesettings.rs
+#. text in a dialog box
 #. {kb} is an input box (kilobytes per second), drawn where it stands in the translation
 #, machine
 	Maximum download speed for one file {kb} KBytes/sec	單一檔案最大下載速度 {kb} KB/秒
@@ -4318,6 +4377,10 @@
 #. text in phone.rs; text in phonedl.rs
 #, machine
 	More options	更多選項
+#. text in phonebrowser.rs
+#. the phone's browser: Video found's sheet: open Download video for the page's qualities and formats (yt-dlp)
+#, machine
+	More qualities and formats	更多品質與格式
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -4348,6 +4411,10 @@
 #. choice in Delete category: what happens to the category's downloads
 #, machine
 	Move its downloads to General	將其下載移至「一般」
+#. text in phonedl.rs
+#. the phone's selection menu: move the file or change its name
+#, machine
+	Move or rename	移動或重新命名
 #. what a keyboard shortcut does in the Help menu's windows (About, updates, shortcuts, Tell a friend)
 #, machine
 	Move or rename the selected download	移動或重新命名選取的下載
@@ -4482,6 +4549,10 @@
 #. a country's name (where a download's server is)
 #, machine
 	Netherlands	荷蘭
+#. text in phoneoptions.rs
+#. the phone's Settings → Connection: the section of the User-Agent, the DNS, the proxy, the sites' logins and rules, the accounts
+#, machine
+	Network	網路
 #. text in the Options window
 #, machine
 	Network adapter:	網路介面卡：
@@ -4959,6 +5030,10 @@
 #. why "Connect over uTP too" is greyed in Torrent settings: the proxy is on
 #, machine
 	Off with the proxy: uTP goes over UDP, which a SOCKS5 proxy doesn't carry	使用 Proxy 時無法使用：uTP 透過 UDP 傳輸，而 SOCKS5 Proxy 不支援 UDP
+#. text in phonesettings.rs
+#. the phone's Settings → General: what happens when "Resume even if the file changed on the server" is off
+#, machine
+	Off: a changed file downloads again from the start	關閉：若檔案已變更，則從頭重新下載
 #. text in the Add torrent window
 #, machine
 	Off: a finished torrent stops, like any download.	關閉：完成的 torrent 會停止，就像任何下載一樣。
@@ -5108,7 +5183,7 @@
 #. the phone's ⋮ menu
 #, machine
 	Open a torrent file	開啟 torrent 檔案
-#. button in crashui.rs; button in a dialog box; text in a dialog box; text in a download's progress window; button in torrentfiles.rs; text in torrentfiles.rs
+#. button in crashui.rs; button in a dialog box; text in a dialog box; text in phonedl.rs; text in a download's progress window; button in torrentfiles.rs; text in torrentfiles.rs
 #. crash report window button: show the report's file in its folder
 #. title of the message when the folder of a downloaded file can't be shown
 #. button that opens the torrent's containing folder in the file manager
@@ -5191,10 +5266,18 @@
 #. message or event log entry in the main window; text in the Add torrent window; text in torrentphone.rs
 #, machine
 	Open torrent file	開啟 torrent 檔案
+#. text in phonedl.rs
+#. the phone's selection menu: open the file with an app chosen from a list
+#, machine
+	Open with another app	使用其他應用程式開啟
 #. button in a dialog box
 #. the trailing ... means it opens a window: keep it
 #, machine
 	Open with...	開啟方式...
+#. text in a dialog box
+#. the phone's duplicate-link sheet: under "Use the one in the list"
+#, machine
+	Opens it if it's finished, resumes it if not	若已完成則開啟，若未完成則繼續
 #. message or event log entry in the main window; text in the tray icon's menu; text in videophone.rs
 #. plural noun: opens the Options window (settings)
 #, machine
@@ -5326,6 +5409,10 @@
 #. Link grabber, while it is empty
 #, machine
 	Paste links here (Ctrl+V), or send a page's links from the browser.	在此貼上連結 (Ctrl+V)，或從瀏覽器傳送頁面連結。
+#. text in a dialog box
+#. the phone's Add a link sheet, under the address until a link is in it
+#, machine
+	Paste or type a link: its file shows here	貼上或輸入連結：其檔案會顯示在此處
 #. text in the Checksum window
 #. why Verify / OK is greyed in Verify checksum
 #, machine
@@ -5657,8 +5744,9 @@
 #. RSS feeds window: fetch the selected feed again now
 #, machine
 	Refresh	重新整理
-#. text in the Link grabber window
+#. text in the Link grabber window; text in phonedl.rs
 #. Link grabber, a link's status: the remedy from the failure's sentence, for a download link that expired. The sentence is the cell's hover tip
+#. the phone's selection menu: give the download a new address (its old one expired)
 #, machine
 	Refresh the address	重新整理位址
 #. text in the Options window
@@ -5698,6 +5786,10 @@
 #. RSS feeds window: unsubscribe from the selected feed
 #, machine
 	Remove	移除
+#. text in phonedl.rs
+#. the phone's selection menu: take the download out of its queue
+#, machine
+	Remove from its queue	從佇列中移除
 #. text in phonesystem.rs
 #. the phone's dialog's button: take the download out of the queue
 #, machine
@@ -5789,6 +5881,10 @@
 #. label: whether the server lets a stopped download continue (Yes / No)
 #, machine
 	Resume capability	繼續功能
+#. text in phonesettings.rs
+#. the phone's Settings → General: a switch; on, a paused download goes on even if the server says its file changed since it started (off: it starts over)
+#, machine
+	Resume even if the file changed on the server	即使伺服器上的檔案已變更仍繼續
 #. text in the Options window
 #. link after "Download complete is snoozed until 14:30": ends the snooze now
 #, machine
@@ -6241,7 +6337,7 @@
 #. text in a download's progress window
 #, machine
 	Show details >>	顯示詳細資料 >>
-#. checkbox in the Options window; text in phonesettings.rs; checkbox in a download's progress window
+#. checkbox in the Options window; checkbox in a download's progress window
 #, machine
 	Show download complete dialog	顯示下載完成對話方塊
 #. text in the Options window
@@ -6255,6 +6351,10 @@
 #. button: shows these downloads in MDM's list, selected
 #, machine
 	Show in list	在清單中顯示
+#. text in phonesettings.rs
+#. the phone's Settings → General: what "Ask before each download" does
+#, machine
+	Show its name, size and folder first	先顯示其名稱、大小與資料夾
 #. text in extension.rs
 #. button in the browser extension's window: open the tutorial that adds the extension
 #, machine
@@ -6284,7 +6384,7 @@
 #. checkbox in the Options window
 #, machine
 	Show queue selection panel on pressing "Download Later" button	按下「稍後下載」按鈕時顯示佇列選取面板
-#. checkbox in the Options window; text in phonesettings.rs
+#. checkbox in the Options window
 #, machine
 	Show start download dialog	顯示開始下載對話方塊
 #. checkbox in the Options window; text in phoneoptions.rs; checkbox in the Scheduler window
@@ -6387,6 +6487,10 @@
 #. column title: site name and port
 #, machine
 	Site	網站
+#. text in phoneoptions.rs; text in phonesettings.rs
+#. the phone's Settings → Connection: a row opening the logins saved for sites
+#, machine
+	Site logins	網站登入
 #. checkbox in the Find window
 #, machine
 	Site name/Download link/Parent web page/Referer	網站名稱/下載連結/父網頁/參照位址
@@ -6420,7 +6524,7 @@
 #. {site} = a web site's name such as "example.com" (keep the braces as they are)
 #, machine
 	Site: {site}	網站：{site}
-#. text in the Options window; text in phoneoptions.rs; text in phonesettings.rs
+#. text in the Options window
 #. tab title: user names and passwords for sites
 #, machine
 	Sites Logins	網站登入
@@ -6621,7 +6725,7 @@
 #. checkbox in the Scheduler window
 #, machine
 	Start download on Mister Download Manager startup	在 Mister Download Manager 啟動時開始下載
-#. checkbox in the Options window; text in phonesettings.rs
+#. checkbox in the Options window
 #, machine
 	Start downloading immediately while displaying "Download File Info" dialog	顯示「下載檔案資訊」對話方塊時立即開始下載
 #. text in a dialog box
@@ -6643,6 +6747,10 @@
 #. checkbox in a dialog box; text in a dialog box
 #, machine
 	Start the queue now	立即開始佇列
+#. text in phonesettings.rs
+#. the phone's Settings → General: what "Add new downloads without starting them" does
+#, machine
+	Start them from the list when you want	依需求從清單中啟動
 #. text in phonesystem.rs
 #. the phone's queue page: the time the queue starts
 #, machine
@@ -6914,7 +7022,7 @@
 #. button: asks the chosen DNS for an address, to see it works
 #, machine
 	Test	測試
-#. message or event log entry in the main window
+#. message or event log entry in the main window; text in phonedl.rs
 #, machine
 	Test archive	測試封存檔
 #. text in phoneoptions.rs
@@ -7229,6 +7337,10 @@
 #. the phone's delete sheet: under "Remove from the list only"
 #, machine
 	The file stays in its folder	檔案保留在其資料夾中
+#. text in a dialog box
+#. the phone's duplicate-link sheet: under "Download it again over the file"
+#, machine
+	The file that's there is replaced	現有檔案將被取代
 #. text in the download list (sizes, speeds, status)
 #, machine
 	The file types that are not listed in any other category	未列在任何其他類別中的檔案類型
@@ -7282,6 +7394,10 @@
 #. an error: the network adapter chosen in Options (a VPN's, usually) is off or gone; {adapter} its name
 #, machine
 	the network adapter {adapter} is not connected	網路介面卡 {adapter} 未連線
+#. text in a dialog box
+#. the phone's duplicate-link sheet: under "Download it again with a new name"
+#, machine
+	The new file gets a number: name (1)	新檔案將取得編號：名稱 (1)
 #. text in requestedit.rs
 #. Site rule / a download's Connection settings: the number of connections typed is out of range; {max} is 32 (or 128)
 #, machine
@@ -7587,6 +7703,10 @@
 #. text in a dialog box
 #, machine
 	This address is already in the list of downloads:	此位址已在下載清單中：
+#. text in a dialog box
+#. the phone's duplicate-link sheet, under the file's name
+#, machine
+	This address is already in your downloads. What should happen?	此位址已在您的下載項目中。應如何處理？
 #. message or event log entry in the main window
 #. in the empty download list, under its title
 #, machine
@@ -7909,6 +8029,10 @@
 #. text in errors.rs
 #, machine
 	too many redirects	重新導向次數過多
+#. text in phonesettings.rs
+#. the phone's Settings → Connection → Speed limiter: the most each download may take (its value in KB/s under it)
+#, machine
+	Top speed for each download	每個下載項目的最高速度
 #. value in a column's filter list in the download list; text in the Add torrent window; text in torrentphone.rs
 #. where a download comes from: Web (web or FTP server) or Torrent (BitTorrent)
 #. noun: label before the torrent file or magnet link
@@ -7917,7 +8041,7 @@
 #. text in the download list (sizes, speeds, status)
 #, machine
 	Torrent downloads (magnet links and .torrent files)	Torrent 下載 (磁力連結和 .torrent 檔案)
-#. message or event log entry in the main window; text in a download's Properties window; text in the Add torrent window; window title in torrentfiles.rs; text in torrentfiles.rs; text in torrentphone.rs
+#. message or event log entry in the main window; text in phonedl.rs; text in a download's Properties window; text in the Add torrent window; window title in torrentfiles.rs; text in torrentfiles.rs; text in torrentphone.rs
 #. the kind of file the Open dialog lists
 #. title of the separate window listing a torrent's files
 #, machine
@@ -7970,7 +8094,8 @@
 #. a country's name (where a download's server is)
 #, machine
 	Trinidad and Tobago	千里達及托巴哥
-#. text in phonebrowser.rs
+#. text in a dialog box; text in phonebrowser.rs
+#. the phone's Add a link sheet: looks at the address again after it failed
 #. the phone's browser: a button, try loading the page again
 #, machine
 	Try again	再試一次
@@ -8346,6 +8471,10 @@
 #. the phone's Settings → Proxy / Socks: the in-app browser's own proxy for the downloads it hands to MDM, when they fail without it
 #, machine
 	Use the browser's proxy for the downloads it catches	對瀏覽器擷取的下載使用瀏覽器的 Proxy
+#. text in a dialog box
+#. the phone's duplicate-link sheet: use the download already in the list
+#, machine
+	Use the one in the list	使用清單中的項目
 #. text in phonesettings.rs
 #, machine
 	Use the proxy	使用 Proxy
@@ -8443,7 +8572,7 @@
 #. both verbs: Verify = check the file now; Close = close the window
 #, machine
 	Verify	驗證
-#. window title in the Checksum window; text in the Checksum window
+#. window title in the Checksum window; text in the Checksum window; text in phonedl.rs
 #, machine
 	Verify checksum	驗證總和檢查碼
 #. text in the download list (sizes, speeds, status)
@@ -8641,6 +8770,14 @@
 #. remote control page (on a phone): label of the choice: start the new download now, or let it wait in a queue
 #, machine
 	When	時間
+#. text in phonesettings.rs
+#. the phone's Settings → General: why "Add new downloads without starting them" can't be changed now
+#, machine
+	When "Ask before each download" is off	當「每次下載前詢問」關閉時
+#. text in phonesettings.rs
+#. the phone's Settings → General: a row; what happens when a link added is one already in the downloads list
+#, machine
+	When a link is already in the list	當連結已在清單中時
 #. text in the Options window
 #, machine
 	When it is off, downloads go on in the main window's list. Double-click one there to see its progress.	關閉時，下載會在主視窗的清單中繼續。按兩下其中一個即可查看其進度。
@@ -10983,7 +11120,7 @@ menu	OpenGL's last start ended before its first frame	OpenGL 的上次啟動在�
 #. the trailing ... means it opens a window: keep it
 #, machine
 menu	Pair a device...	配對裝置...
-#. menu command in the main window; menu command in a download's progress window
+#. menu command in the main window; menu command in phonedl.rs; menu command in a download's progress window
 #. what double-clicking a download does — noun: show its properties
 #. noun: opens the download's Properties window
 #. noun: opens the category's properties

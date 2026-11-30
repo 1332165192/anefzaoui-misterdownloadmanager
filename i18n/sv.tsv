@@ -414,6 +414,10 @@
 #, machine
 	A file of this torrent can't be saved safely: {name}	En fil i den här torrenten kan inte sparas säkert: {name}
 #. text in a dialog box
+#. the phone's "file already exists" sheet, under the file's path
+#, machine
+	A file with this name is already in this folder.	En fil med det här namnet finns redan i den här mappen.
+#. text in a dialog box
 #. the question about a name typed in Save As, above the file's path; the choices are the duplicate question's (numbered name, overwrite)
 #, machine
 	A file with this name is already there:	En fil med det här namnet finns redan:
@@ -639,6 +643,14 @@
 #. RSS feeds window: button that subscribes to the feed whose address is typed
 #, machine
 	Add feed	Lägg till RSS-flöde
+#. text in phonesettings.rs
+#. the phone's Settings → General → "When a link is already in the list": the new download replaces the file of the one in the list
+#, machine
+	Add it and replace the file	Lägg till den och ersätt filen
+#. text in phonesettings.rs
+#. the phone's Settings → General → "When a link is already in the list": the new download gets a numbered name (file (2).zip)
+#, machine
+	Add it with a numbered name	Lägg till den med ett numrerat namn
 #. text in phone.rs
 #. the phone's main button: add a download by its address (opens Add a link)
 #, machine
@@ -655,6 +667,10 @@
 #. link in the empty download list: opens Add URL
 #, machine
 	Add new download	Lägg till ny hämtning
+#. text in phonesettings.rs
+#. the phone's Settings → General: a switch, usable when "Ask before each download" is off; on, new downloads are only added to the list, not started
+#, machine
+	Add new downloads without starting them	Lägg till nya hämtningar utan att starta dem
 #. text in the Options window; text in phoneoptions.rs
 #. Options → Accounts: in the empty list of accounts, under its title
 #, machine
@@ -858,6 +874,10 @@
 #. Link grabber: the package of links the download list has already
 #, machine
 	Already in the list	Finns redan i listan
+#. text in a dialog box
+#. the phone's duplicate-link sheet's title: an address added is in the list already
+#, machine
+	Already in your list	Finns redan i din lista
 #. text in crashui.rs
 #. crash report window: the same problem has an issue on GitHub already; {number} and {title} are the issue's
 #, machine
@@ -1056,6 +1076,14 @@
 #. option (radio button) in the Options window; text in phoneoptions.rs
 #, machine
 	As the system's region writes them	Enligt systemets region
+#. text in phonesettings.rs
+#. the phone's Settings → General: a switch; on, each new download (shared, caught in the browser, from a link) opens a sheet with its name, size and folder before it starts
+#, machine
+	Ask before each download	Fråga före varje hämtning
+#. text in phonesettings.rs
+#. the phone's Settings → General → "When a link is already in the list": a sheet asks each time
+#, machine
+	Ask each time	Fråga varje gång
 #. text in the Options window
 #, machine
 	Ask it with:	Fråga den med:
@@ -1788,6 +1816,9 @@
 #. the phone's browser: a link's long-press sheet: copy its address
 #, machine
 	Copy link	Kopiera länk
+#. text in phonedl.rs
+#, machine
+	Copy magnet link	Kopiera magnetlänk
 #. button in crashui.rs
 #. crash report window button: copy the report's text
 #, machine
@@ -2061,7 +2092,7 @@
 #. text in the Options window; text in phoneoptions.rs
 #, machine
 	DNS:	DNS:
-#. checkbox in the Options window; text in phonesettings.rs
+#. checkbox in the Options window
 #, machine
 	Do not start downloading, only add files to the queue	Börja inte ladda ned, lägg bara till filer i kön
 #. text in a dialog box
@@ -2136,6 +2167,10 @@
 #. window title: download an image gallery's files (gallery-dl)
 #, machine
 	Download a gallery	Ladda ned ett galleri
+#. text in phonedl.rs
+#. the phone's selection menu: download the file again from the start
+#, machine
+	Download again	Hämta igen
 #. text in phoneoptions.rs
 #, machine
 	Download at most	Hämta högst
@@ -2173,6 +2208,14 @@
 #. Link grabber, a link's status: the remedy from the failure's sentence, for a file whose checksum didn't match. The sentence is the cell's hover tip
 #, machine
 	Download it again	Ladda ned igen
+#. text in a dialog box
+#. the phone's duplicate-link sheet: add it again over the file already there
+#, machine
+	Download it again over the file	Hämta den igen över filen
+#. text in a dialog box
+#. the phone's duplicate-link sheet: add it again, its file named "name (1).ext"
+#, machine
+	Download it again with a new name	Hämta den igen med ett nytt namn
 #. button in a dialog box
 #, machine
 	Download Later	Ladda ned senare
@@ -2223,6 +2266,10 @@
 #. what a keyboard shortcut does in the Help menu's windows (About, updates, shortcuts, Tell a friend)
 #, machine
 	Download the links in the clipboard (Add batch download from clipboard)	Ladda ned länkarna i Urklipp (Lägg till grupphämtning från Urklipp)
+#. text in phonebrowser.rs
+#. the phone's browser: Video found's sheet: download the page's video file itself, with MDM (no helper needed)
+#, machine
+	Download this file	Hämta den här filen
 #. text in a dialog box
 #. Download File Info: a check box, ticked when the download goes through the user's debrid account; {service} the service and the account, "Real-Debrid (labuser)". Unticked: downloaded directly
 #, machine
@@ -2600,7 +2647,7 @@
 #. text in categories.rs
 #, machine
 	Extensions separated by spaces, for example MP4 MKV R0*	Tillägg avgränsade med blanksteg, till exempel MP4 MKV R0*
-#. button in extracting archives (a download's log, the Archive password window); text in extracting archives (a download's log, the Archive password window)
+#. button in extracting archives (a download's log, the Archive password window); text in extracting archives (a download's log, the Archive password window); text in phonedl.rs
 #. button: extract the archive with the password typed
 #, machine
 	Extract	Extrahera
@@ -3322,7 +3369,7 @@
 #. a country's name (where a download's server is)
 #, machine
 	Iceland	Island
-#. text in the Options window; text in phonesettings.rs
+#. text in the Options window
 #, machine
 	If a duplicate download link is added:	Om en dubblett av nedladdningslänken läggs till:
 #. text in the Options window
@@ -3341,7 +3388,7 @@
 #. {name} = a file name (keep the braces as they are)
 #, machine
 	If you use a proxy, set it in Options → {proxy}. Or download {name} yourself and choose it in {helpers} → {other}.	Om du använder en proxy anger du den i Alternativ → {proxy}. Eller ladda ned {name} själv och välj det i {helpers} → {other}.
-#. checkbox in the Options window; text in phonesettings.rs
+#. checkbox in the Options window
 #, machine
 	Ignore file modification time changes when resuming a download	Ignorera ändringar av filens ändringstid när en hämtning återupptas
 #. message or event log entry in the main window; text in the Options window
@@ -3665,6 +3712,10 @@
 #. text in phonesettings.rs; checkbox in the Add torrent window
 #, machine
 	Keep sharing torrents after they finish	Fortsätt dela torrenter när de är klara
+#. text in phonesettings.rs
+#. the phone's Settings → General → "When a link is already in the list": nothing is added; the one in the list goes on if it isn't finished
+#, machine
+	Keep the one in the list, resumed if unfinished	Behåll den i listan, återupptagen om den inte är klar
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -3789,6 +3840,14 @@
 #. checkbox in a dialog box
 #, machine
 	Limit all downloads together to	Begränsa den sammanlagda hastigheten för alla hämtningar till
+#. text in phoneoptions.rs
+#. the phone's Settings → Connection → Download limits: the switch that turns the limits below on
+#, machine
+	Limit how much is downloaded	Begränsa hur mycket som hämtas
+#. text in phonesettings.rs
+#. the phone's Settings → Connection → Speed limiter: the switch that turns the limit below on
+#, machine
+	Limit the download speed	Begränsa hämtningshastigheten
 #. text in phonesettings.rs; text in a download's progress window
 #. the phone's Settings → Torrents: a switch; the upload limit is under it
 #. a torrent's progress window, Speed Limiter tab: a limit for what this torrent sends to others
@@ -4047,7 +4106,7 @@
 #. a window's title-bar button: makes the window fill the screen
 #, machine
 	Maximize	Maximera
-#. text in a dialog box; text in phonesettings.rs
+#. text in a dialog box
 #. {kb} is an input box (kilobytes per second), drawn where it stands in the translation
 #, machine
 	Maximum download speed for one file {kb} KBytes/sec	Maximal nedladdningshastighet för en fil {kb} KByte/sek
@@ -4328,6 +4387,10 @@
 #. text in phone.rs; text in phonedl.rs
 #, machine
 	More options	Fler alternativ
+#. text in phonebrowser.rs
+#. the phone's browser: Video found's sheet: open Download video for the page's qualities and formats (yt-dlp)
+#, machine
+	More qualities and formats	Fler kvaliteter och format
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -4358,6 +4421,10 @@
 #. choice in Delete category: what happens to the category's downloads
 #, machine
 	Move its downloads to General	Flytta dess nedladdningar till Allmänt
+#. text in phonedl.rs
+#. the phone's selection menu: move the file or change its name
+#, machine
+	Move or rename	Flytta eller byt namn
 #. what a keyboard shortcut does in the Help menu's windows (About, updates, shortcuts, Tell a friend)
 #, machine
 	Move or rename the selected download	Flytta eller byt namn på den valda nedladdningen
@@ -4492,6 +4559,10 @@
 #. a country's name (where a download's server is)
 #, machine
 	Netherlands	Nederländerna
+#. text in phoneoptions.rs
+#. the phone's Settings → Connection: the section of the User-Agent, the DNS, the proxy, the sites' logins and rules, the accounts
+#, machine
+	Network	Nätverk
 #. text in the Options window
 #, machine
 	Network adapter:	Nätverkskort:
@@ -4969,6 +5040,10 @@
 #. why "Connect over uTP too" is greyed in Torrent settings: the proxy is on
 #, machine
 	Off with the proxy: uTP goes over UDP, which a SOCKS5 proxy doesn't carry	Inte tillgängligt med proxyn: uTP använder UDP, som en SOCKS5-proxy inte vidarebefordrar
+#. text in phonesettings.rs
+#. the phone's Settings → General: what happens when "Resume even if the file changed on the server" is off
+#, machine
+	Off: a changed file downloads again from the start	Av: en ändrad fil hämtas igen från början
 #. text in the Add torrent window
 #, machine
 	Off: a finished torrent stops, like any download.	Av: en färdig torrent stoppas, precis som alla andra hämtningar.
@@ -5118,7 +5193,7 @@
 #. the phone's ⋮ menu
 #, machine
 	Open a torrent file	Öppna en torrentfil
-#. button in crashui.rs; button in a dialog box; text in a dialog box; text in a download's progress window; button in torrentfiles.rs; text in torrentfiles.rs
+#. button in crashui.rs; button in a dialog box; text in a dialog box; text in phonedl.rs; text in a download's progress window; button in torrentfiles.rs; text in torrentfiles.rs
 #. crash report window button: show the report's file in its folder
 #. title of the message when the folder of a downloaded file can't be shown
 #. button that opens the torrent's containing folder in the file manager
@@ -5201,10 +5276,18 @@
 #. message or event log entry in the main window; text in the Add torrent window; text in torrentphone.rs
 #, machine
 	Open torrent file	Öppna torrentfil
+#. text in phonedl.rs
+#. the phone's selection menu: open the file with an app chosen from a list
+#, machine
+	Open with another app	Öppna med en annan app
 #. button in a dialog box
 #. the trailing ... means it opens a window: keep it
 #, machine
 	Open with...	Öppna med...
+#. text in a dialog box
+#. the phone's duplicate-link sheet: under "Use the one in the list"
+#, machine
+	Opens it if it's finished, resumes it if not	Öppnar den om den är klar, återupptar den om den inte är det
 #. message or event log entry in the main window; text in the tray icon's menu; text in videophone.rs
 #. plural noun: opens the Options window (settings)
 #, machine
@@ -5336,6 +5419,10 @@
 #. Link grabber, while it is empty
 #, machine
 	Paste links here (Ctrl+V), or send a page's links from the browser.	Klistra in länkar här (Ctrl+V), eller skicka en sidas länkar från webbläsaren.
+#. text in a dialog box
+#. the phone's Add a link sheet, under the address until a link is in it
+#, machine
+	Paste or type a link: its file shows here	Klistra in eller skriv en länk: filen visas här
 #. text in the Checksum window
 #. why Verify / OK is greyed in Verify checksum
 #, machine
@@ -5675,8 +5762,9 @@
 #. RSS feeds window: fetch the selected feed again now
 #, machine
 	Refresh	Uppdatera
-#. text in the Link grabber window
+#. text in the Link grabber window; text in phonedl.rs
 #. Link grabber, a link's status: the remedy from the failure's sentence, for a download link that expired. The sentence is the cell's hover tip
+#. the phone's selection menu: give the download a new address (its old one expired)
 #, machine
 	Refresh the address	Uppdatera adressen
 #. text in the Options window
@@ -5716,6 +5804,10 @@
 #. RSS feeds window: unsubscribe from the selected feed
 #, machine
 	Remove	Ta bort
+#. text in phonedl.rs
+#. the phone's selection menu: take the download out of its queue
+#, machine
+	Remove from its queue	Ta bort från kön
 #. text in phonesystem.rs
 #. the phone's dialog's button: take the download out of the queue
 #, machine
@@ -5807,6 +5899,10 @@
 #. label: whether the server lets a stopped download continue (Yes / No)
 #, machine
 	Resume capability	Stöd för återupptagning
+#. text in phonesettings.rs
+#. the phone's Settings → General: a switch; on, a paused download goes on even if the server says its file changed since it started (off: it starts over)
+#, machine
+	Resume even if the file changed on the server	Återuppta även om filen ändrades på servern
 #. text in the Options window
 #. link after "Download complete is snoozed until 14:30": ends the snooze now
 #, machine
@@ -6263,7 +6359,7 @@
 #. text in a download's progress window
 #, machine
 	Show details >>	Visa detaljer >>
-#. checkbox in the Options window; text in phonesettings.rs; checkbox in a download's progress window
+#. checkbox in the Options window; checkbox in a download's progress window
 #, machine
 	Show download complete dialog	Visa dialogrutan för slutförd nedladdning
 #. text in the Options window
@@ -6277,6 +6373,10 @@
 #. button: shows these downloads in MDM's list, selected
 #, machine
 	Show in list	Visa i lista
+#. text in phonesettings.rs
+#. the phone's Settings → General: what "Ask before each download" does
+#, machine
+	Show its name, size and folder first	Visa dess namn, storlek och mapp först
 #. text in extension.rs
 #. button in the browser extension's window: open the tutorial that adds the extension
 #, machine
@@ -6306,7 +6406,7 @@
 #. checkbox in the Options window
 #, machine
 	Show queue selection panel on pressing "Download Later" button	Visa panelen för köval när du trycker på knappen "Ladda ned senare"
-#. checkbox in the Options window; text in phonesettings.rs
+#. checkbox in the Options window
 #, machine
 	Show start download dialog	Visa dialogrutan för starta nedladdning
 #. checkbox in the Options window; text in phoneoptions.rs; checkbox in the Scheduler window
@@ -6409,6 +6509,10 @@
 #. column title: site name and port
 #, machine
 	Site	Webbplats
+#. text in phoneoptions.rs; text in phonesettings.rs
+#. the phone's Settings → Connection: a row opening the logins saved for sites
+#, machine
+	Site logins	Webbplatsinloggningar
 #. checkbox in the Find window
 #, machine
 	Site name/Download link/Parent web page/Referer	Webbplatsnamn/Nedladdningslänk/Överordnad webbsida/Referer
@@ -6442,7 +6546,7 @@
 #. {site} = a web site's name such as "example.com" (keep the braces as they are)
 #, machine
 	Site: {site}	Webbplats: {site}
-#. text in the Options window; text in phoneoptions.rs; text in phonesettings.rs
+#. text in the Options window
 #. tab title: user names and passwords for sites
 #, machine
 	Sites Logins	Webbplatsinloggningar
@@ -6643,7 +6747,7 @@
 #. checkbox in the Scheduler window
 #, machine
 	Start download on Mister Download Manager startup	Starta hämtningen när Mister Download Manager startar
-#. checkbox in the Options window; text in phonesettings.rs
+#. checkbox in the Options window
 #, machine
 	Start downloading immediately while displaying "Download File Info" dialog	Starta nedladdning omedelbart medan dialogrutan "Ladda ned filinformation" visas
 #. text in a dialog box
@@ -6665,6 +6769,10 @@
 #. checkbox in a dialog box; text in a dialog box
 #, machine
 	Start the queue now	Starta kön nu
+#. text in phonesettings.rs
+#. the phone's Settings → General: what "Add new downloads without starting them" does
+#, machine
+	Start them from the list when you want	Starta dem från listan när du vill
 #. text in phonesystem.rs
 #. the phone's queue page: the time the queue starts
 #, machine
@@ -6936,7 +7044,7 @@
 #. button: asks the chosen DNS for an address, to see it works
 #, machine
 	Test	Testa
-#. message or event log entry in the main window
+#. message or event log entry in the main window; text in phonedl.rs
 #, machine
 	Test archive	Testa arkiv
 #. text in phoneoptions.rs
@@ -7251,6 +7359,10 @@
 #. the phone's delete sheet: under "Remove from the list only"
 #, machine
 	The file stays in its folder	Filen finns kvar i sin mapp
+#. text in a dialog box
+#. the phone's duplicate-link sheet: under "Download it again over the file"
+#, machine
+	The file that's there is replaced	Filen som finns där ersätts
 #. text in the download list (sizes, speeds, status)
 #, machine
 	The file types that are not listed in any other category	Filtyper som inte finns med i någon annan kategori
@@ -7304,6 +7416,10 @@
 #. an error: the network adapter chosen in Options (a VPN's, usually) is off or gone; {adapter} its name
 #, machine
 	the network adapter {adapter} is not connected	nätverkskortet {adapter} är inte anslutet
+#. text in a dialog box
+#. the phone's duplicate-link sheet: under "Download it again with a new name"
+#, machine
+	The new file gets a number: name (1)	Den nya filen får ett nummer: namn (1)
 #. text in requestedit.rs
 #. Site rule / a download's Connection settings: the number of connections typed is out of range; {max} is 32 (or 128)
 #, machine
@@ -7609,6 +7725,10 @@
 #. text in a dialog box
 #, machine
 	This address is already in the list of downloads:	Den här adressen finns redan i listan över hämtningar:
+#. text in a dialog box
+#. the phone's duplicate-link sheet, under the file's name
+#, machine
+	This address is already in your downloads. What should happen?	Den här adressen finns redan i dina hämtningar. Vad ska hända?
 #. message or event log entry in the main window
 #. in the empty download list, under its title
 #, machine
@@ -7931,6 +8051,10 @@
 #. text in errors.rs
 #, machine
 	too many redirects	för många omdirigeringar
+#. text in phonesettings.rs
+#. the phone's Settings → Connection → Speed limiter: the most each download may take (its value in KB/s under it)
+#, machine
+	Top speed for each download	Maxhastighet för varje hämtning
 #. value in a column's filter list in the download list; text in the Add torrent window; text in torrentphone.rs
 #. where a download comes from: Web (web or FTP server) or Torrent (BitTorrent)
 #. noun: label before the torrent file or magnet link
@@ -7939,7 +8063,7 @@
 #. text in the download list (sizes, speeds, status)
 #, machine
 	Torrent downloads (magnet links and .torrent files)	Torrentnedladdningar (magnetlänkar och .torrent-filer)
-#. message or event log entry in the main window; text in a download's Properties window; text in the Add torrent window; window title in torrentfiles.rs; text in torrentfiles.rs; text in torrentphone.rs
+#. message or event log entry in the main window; text in phonedl.rs; text in a download's Properties window; text in the Add torrent window; window title in torrentfiles.rs; text in torrentfiles.rs; text in torrentphone.rs
 #. the kind of file the Open dialog lists
 #. title of the separate window listing a torrent's files
 #, machine
@@ -7992,7 +8116,8 @@
 #. a country's name (where a download's server is)
 #, machine
 	Trinidad and Tobago	Trinidad och Tobago
-#. text in phonebrowser.rs
+#. text in a dialog box; text in phonebrowser.rs
+#. the phone's Add a link sheet: looks at the address again after it failed
 #. the phone's browser: a button, try loading the page again
 #, machine
 	Try again	Försök igen
@@ -8364,6 +8489,10 @@
 #. the phone's Settings → Proxy / Socks: the in-app browser's own proxy for the downloads it hands to MDM, when they fail without it
 #, machine
 	Use the browser's proxy for the downloads it catches	Använd webbläsarens proxy för de hämtningar den fångar upp
+#. text in a dialog box
+#. the phone's duplicate-link sheet: use the download already in the list
+#, machine
+	Use the one in the list	Använd den i listan
 #. text in phonesettings.rs
 #, machine
 	Use the proxy	Använd proxyn
@@ -8461,7 +8590,7 @@
 #. both verbs: Verify = check the file now; Close = close the window
 #, machine
 	Verify	Verifiera
-#. window title in the Checksum window; text in the Checksum window
+#. window title in the Checksum window; text in the Checksum window; text in phonedl.rs
 #, machine
 	Verify checksum	Verifiera kontrollsumma
 #. text in the download list (sizes, speeds, status)
@@ -8659,6 +8788,14 @@
 #. remote control page (on a phone): label of the choice: start the new download now, or let it wait in a queue
 #, machine
 	When	När
+#. text in phonesettings.rs
+#. the phone's Settings → General: why "Add new downloads without starting them" can't be changed now
+#, machine
+	When "Ask before each download" is off	När ”Fråga före varje hämtning” är avstängd
+#. text in phonesettings.rs
+#. the phone's Settings → General: a row; what happens when a link added is one already in the downloads list
+#, machine
+	When a link is already in the list	När en länk redan finns i listan
 #. text in the Options window
 #, machine
 	When it is off, downloads go on in the main window's list. Double-click one there to see its progress.	När den är avstängd fortsätter hämtningarna i huvudfönstrets lista. Dubbelklicka på en där för att se dess förlopp.
@@ -11015,7 +11152,7 @@ menu	OpenGL's last start ended before its first frame	OpenGL:s senaste startför
 #. the trailing ... means it opens a window: keep it
 #, machine
 menu	Pair a device...	Para ihop en enhet...
-#. menu command in the main window; menu command in a download's progress window
+#. menu command in the main window; menu command in phonedl.rs; menu command in a download's progress window
 #. what double-clicking a download does — noun: show its properties
 #. noun: opens the download's Properties window
 #. noun: opens the category's properties

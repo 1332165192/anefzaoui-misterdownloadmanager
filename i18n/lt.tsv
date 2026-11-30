@@ -414,6 +414,10 @@
 #, machine
 	A file of this torrent can't be saved safely: {name}	Šio torento failo negalima saugiai įrašyti: {name}
 #. text in a dialog box
+#. the phone's "file already exists" sheet, under the file's path
+#, machine
+	A file with this name is already in this folder.	Failas tokiu pavadinimu jau yra šiame aplanke.
+#. text in a dialog box
 #. the question about a name typed in Save As, above the file's path; the choices are the duplicate question's (numbered name, overwrite)
 #, machine
 	A file with this name is already there:	Failas tokiu pavadinimu jau yra:
@@ -639,6 +643,14 @@
 #. RSS feeds window: button that subscribes to the feed whose address is typed
 #, machine
 	Add feed	Pridėti kanalą
+#. text in phonesettings.rs
+#. the phone's Settings → General → "When a link is already in the list": the new download replaces the file of the one in the list
+#, machine
+	Add it and replace the file	Pridėti ir pakeisti failą
+#. text in phonesettings.rs
+#. the phone's Settings → General → "When a link is already in the list": the new download gets a numbered name (file (2).zip)
+#, machine
+	Add it with a numbered name	Pridėti su numeruotu pavadinimu
 #. text in phone.rs
 #. the phone's main button: add a download by its address (opens Add a link)
 #, machine
@@ -655,6 +667,10 @@
 #. link in the empty download list: opens Add URL
 #, machine
 	Add new download	Pridėti naują atsisiuntimą
+#. text in phonesettings.rs
+#. the phone's Settings → General: a switch, usable when "Ask before each download" is off; on, new downloads are only added to the list, not started
+#, machine
+	Add new downloads without starting them	Pridėti naujus atsisiuntimus jų nepradedant
 #. text in the Options window; text in phoneoptions.rs
 #. Options → Accounts: in the empty list of accounts, under its title
 #, machine
@@ -858,6 +874,10 @@
 #. Link grabber: the package of links the download list has already
 #, machine
 	Already in the list	Jau sąraše
+#. text in a dialog box
+#. the phone's duplicate-link sheet's title: an address added is in the list already
+#, machine
+	Already in your list	Jau yra jūsų sąraše
 #. text in crashui.rs
 #. crash report window: the same problem has an issue on GitHub already; {number} and {title} are the issue's
 #, machine
@@ -1056,6 +1076,14 @@
 #. option (radio button) in the Options window; text in phoneoptions.rs
 #, machine
 	As the system's region writes them	Kaip nurodyta sistemos regione
+#. text in phonesettings.rs
+#. the phone's Settings → General: a switch; on, each new download (shared, caught in the browser, from a link) opens a sheet with its name, size and folder before it starts
+#, machine
+	Ask before each download	Klausti prieš kiekvieną atsisiuntimą
+#. text in phonesettings.rs
+#. the phone's Settings → General → "When a link is already in the list": a sheet asks each time
+#, machine
+	Ask each time	Klausti kiekvieną kartą
 #. text in the Options window
 #, machine
 	Ask it with:	Klausti naudojant:
@@ -1788,6 +1816,9 @@
 #. the phone's browser: a link's long-press sheet: copy its address
 #, machine
 	Copy link	Kopijuoti nuorodą
+#. text in phonedl.rs
+#, machine
+	Copy magnet link	Kopijuoti magnetinę nuorodą
 #. button in crashui.rs
 #. crash report window button: copy the report's text
 #, machine
@@ -2061,7 +2092,7 @@
 #. text in the Options window; text in phoneoptions.rs
 #, machine
 	DNS:	DNS:
-#. checkbox in the Options window; text in phonesettings.rs
+#. checkbox in the Options window
 #, machine
 	Do not start downloading, only add files to the queue	Nepradėti atsisiuntimo, tik pridėti failus į eilę
 #. text in a dialog box
@@ -2136,6 +2167,10 @@
 #. window title: download an image gallery's files (gallery-dl)
 #, machine
 	Download a gallery	Atsisiųsti galeriją
+#. text in phonedl.rs
+#. the phone's selection menu: download the file again from the start
+#, machine
+	Download again	Atsisiųsti iš naujo
 #. text in phoneoptions.rs
 #, machine
 	Download at most	Atsisiųsti daugiausia
@@ -2173,6 +2208,14 @@
 #. Link grabber, a link's status: the remedy from the failure's sentence, for a file whose checksum didn't match. The sentence is the cell's hover tip
 #, machine
 	Download it again	Atsisiųsti dar kartą
+#. text in a dialog box
+#. the phone's duplicate-link sheet: add it again over the file already there
+#, machine
+	Download it again over the file	Atsisiųsti iš naujo, pakeičiant esamą failą
+#. text in a dialog box
+#. the phone's duplicate-link sheet: add it again, its file named "name (1).ext"
+#, machine
+	Download it again with a new name	Atsisiųsti iš naujo su nauju pavadinimu
 #. button in a dialog box
 #, machine
 	Download Later	Atsisiųsti vėliau
@@ -2223,6 +2266,10 @@
 #. what a keyboard shortcut does in the Help menu's windows (About, updates, shortcuts, Tell a friend)
 #, machine
 	Download the links in the clipboard (Add batch download from clipboard)	Atsisiųsti nuorodas iš iškarpinės (pridėti paketinius atsisiuntimus iš iškarpinės)
+#. text in phonebrowser.rs
+#. the phone's browser: Video found's sheet: download the page's video file itself, with MDM (no helper needed)
+#, machine
+	Download this file	Atsisiųsti šį failą
 #. text in a dialog box
 #. Download File Info: a check box, ticked when the download goes through the user's debrid account; {service} the service and the account, "Real-Debrid (labuser)". Unticked: downloaded directly
 #, machine
@@ -2600,7 +2647,7 @@
 #. text in categories.rs
 #, machine
 	Extensions separated by spaces, for example MP4 MKV R0*	Plėtiniai atskirti tarpais, pvz., MP4 MKV R0*
-#. button in extracting archives (a download's log, the Archive password window); text in extracting archives (a download's log, the Archive password window)
+#. button in extracting archives (a download's log, the Archive password window); text in extracting archives (a download's log, the Archive password window); text in phonedl.rs
 #. button: extract the archive with the password typed
 #, machine
 	Extract	Išskleisti
@@ -3322,7 +3369,7 @@
 #. a country's name (where a download's server is)
 #, machine
 	Iceland	Islandija
-#. text in the Options window; text in phonesettings.rs
+#. text in the Options window
 #, machine
 	If a duplicate download link is added:	Jei pridedama pasikartojanti atsisiuntimo nuoroda:
 #. text in the Options window
@@ -3341,7 +3388,7 @@
 #. {name} = a file name (keep the braces as they are)
 #, machine
 	If you use a proxy, set it in Options → {proxy}. Or download {name} yourself and choose it in {helpers} → {other}.	Jei naudojate tarpinį serverį, nustatykite jį parinktyse → {proxy}. Arba atsisiųskite {name} patys ir pasirinkite jį skiltyje {helpers} → {other}.
-#. checkbox in the Options window; text in phonesettings.rs
+#. checkbox in the Options window
 #, machine
 	Ignore file modification time changes when resuming a download	Ignoruoti failo modifikavimo laiko pakeitimus tęsiant atsisiuntimą
 #. message or event log entry in the main window; text in the Options window
@@ -3669,6 +3716,10 @@
 #. text in phonesettings.rs; checkbox in the Add torrent window
 #, machine
 	Keep sharing torrents after they finish	Baigus atsisiųsti toliau bendrinti torrentus
+#. text in phonesettings.rs
+#. the phone's Settings → General → "When a link is already in the list": nothing is added; the one in the list goes on if it isn't finished
+#, machine
+	Keep the one in the list, resumed if unfinished	Palikti esamą sąraše, tęsti, jei nebaigtas
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -3793,6 +3844,14 @@
 #. checkbox in a dialog box
 #, machine
 	Limit all downloads together to	Apriboti visus atsisiuntimus iki
+#. text in phoneoptions.rs
+#. the phone's Settings → Connection → Download limits: the switch that turns the limits below on
+#, machine
+	Limit how much is downloaded	Riboti atsisiunčiamų duomenų kiekį
+#. text in phonesettings.rs
+#. the phone's Settings → Connection → Speed limiter: the switch that turns the limit below on
+#, machine
+	Limit the download speed	Riboti atsisiuntimo greitį
 #. text in phonesettings.rs; text in a download's progress window
 #. the phone's Settings → Torrents: a switch; the upload limit is under it
 #. a torrent's progress window, Speed Limiter tab: a limit for what this torrent sends to others
@@ -4051,7 +4110,7 @@
 #. a window's title-bar button: makes the window fill the screen
 #, machine
 	Maximize	Išdidinti
-#. text in a dialog box; text in phonesettings.rs
+#. text in a dialog box
 #. {kb} is an input box (kilobytes per second), drawn where it stands in the translation
 #, machine
 	Maximum download speed for one file {kb} KBytes/sec	Maksimalus vieno failo atsisiuntimo greitis {kb} KB/sek.
@@ -4336,6 +4395,10 @@
 #. text in phone.rs; text in phonedl.rs
 #, machine
 	More options	Daugiau parinkčių
+#. text in phonebrowser.rs
+#. the phone's browser: Video found's sheet: open Download video for the page's qualities and formats (yt-dlp)
+#, machine
+	More qualities and formats	Daugiau kokybių ir formatų
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -4366,6 +4429,10 @@
 #. choice in Delete category: what happens to the category's downloads
 #, machine
 	Move its downloads to General	Perkelti atsisiuntimus į „Bendra“
+#. text in phonedl.rs
+#. the phone's selection menu: move the file or change its name
+#, machine
+	Move or rename	Perkelti arba pervadinti
 #. what a keyboard shortcut does in the Help menu's windows (About, updates, shortcuts, Tell a friend)
 #, machine
 	Move or rename the selected download	Perkelti arba pervardyti pasirinktą atsisiuntimą
@@ -4500,6 +4567,10 @@
 #. a country's name (where a download's server is)
 #, machine
 	Netherlands	Nyderlandai
+#. text in phoneoptions.rs
+#. the phone's Settings → Connection: the section of the User-Agent, the DNS, the proxy, the sites' logins and rules, the accounts
+#, machine
+	Network	Tinklas
 #. text in the Options window
 #, machine
 	Network adapter:	Tinklo adapteris:
@@ -4977,6 +5048,10 @@
 #. why "Connect over uTP too" is greyed in Torrent settings: the proxy is on
 #, machine
 	Off with the proxy: uTP goes over UDP, which a SOCKS5 proxy doesn't carry	Išjungus tarpinį serverį: uTP veikia per UDP, kurio SOCKS5 tarpinis serveris nepalaiko
+#. text in phonesettings.rs
+#. the phone's Settings → General: what happens when "Resume even if the file changed on the server" is off
+#, machine
+	Off: a changed file downloads again from the start	Išjungta: pakeistas failas atsisiunčiamas iš naujo nuo pradžios
 #. text in the Add torrent window
 #, machine
 	Off: a finished torrent stops, like any download.	Išjungta: baigtas torrentas sustoja, kaip ir bet kuris atsisiuntimas.
@@ -5126,7 +5201,7 @@
 #. the phone's ⋮ menu
 #, machine
 	Open a torrent file	Atidaryti „torrent“ failą
-#. button in crashui.rs; button in a dialog box; text in a dialog box; text in a download's progress window; button in torrentfiles.rs; text in torrentfiles.rs
+#. button in crashui.rs; button in a dialog box; text in a dialog box; text in phonedl.rs; text in a download's progress window; button in torrentfiles.rs; text in torrentfiles.rs
 #. crash report window button: show the report's file in its folder
 #. title of the message when the folder of a downloaded file can't be shown
 #. button that opens the torrent's containing folder in the file manager
@@ -5209,10 +5284,18 @@
 #. message or event log entry in the main window; text in the Add torrent window; text in torrentphone.rs
 #, machine
 	Open torrent file	Atidaryti „torrent“ failą
+#. text in phonedl.rs
+#. the phone's selection menu: open the file with an app chosen from a list
+#, machine
+	Open with another app	Atidaryti su kita programa
 #. button in a dialog box
 #. the trailing ... means it opens a window: keep it
 #, machine
 	Open with...	Atidaryti naudojant...
+#. text in a dialog box
+#. the phone's duplicate-link sheet: under "Use the one in the list"
+#, machine
+	Opens it if it's finished, resumes it if not	Atidaroma, jei baigtas, tęsiama, jei ne
 #. message or event log entry in the main window; text in the tray icon's menu; text in videophone.rs
 #. plural noun: opens the Options window (settings)
 #, machine
@@ -5344,6 +5427,10 @@
 #. Link grabber, while it is empty
 #, machine
 	Paste links here (Ctrl+V), or send a page's links from the browser.	Įklijuokite nuorodas čia (Ctrl+V) arba siųskite puslapio nuorodas iš naršyklės.
+#. text in a dialog box
+#. the phone's Add a link sheet, under the address until a link is in it
+#, machine
+	Paste or type a link: its file shows here	Įklijuokite arba įveskite nuorodą: failas bus rodomas čia
 #. text in the Checksum window
 #. why Verify / OK is greyed in Verify checksum
 #, machine
@@ -5683,8 +5770,9 @@
 #. RSS feeds window: fetch the selected feed again now
 #, machine
 	Refresh	Atnaujinti
-#. text in the Link grabber window
+#. text in the Link grabber window; text in phonedl.rs
 #. Link grabber, a link's status: the remedy from the failure's sentence, for a download link that expired. The sentence is the cell's hover tip
+#. the phone's selection menu: give the download a new address (its old one expired)
 #, machine
 	Refresh the address	Atnaujinti adresą
 #. text in the Options window
@@ -5724,6 +5812,10 @@
 #. RSS feeds window: unsubscribe from the selected feed
 #, machine
 	Remove	Šalinti
+#. text in phonedl.rs
+#. the phone's selection menu: take the download out of its queue
+#, machine
+	Remove from its queue	Pašalinti iš eilės
 #. text in phonesystem.rs
 #. the phone's dialog's button: take the download out of the queue
 #, machine
@@ -5815,6 +5907,10 @@
 #. label: whether the server lets a stopped download continue (Yes / No)
 #, machine
 	Resume capability	Tęsimo galimybė
+#. text in phonesettings.rs
+#. the phone's Settings → General: a switch; on, a paused download goes on even if the server says its file changed since it started (off: it starts over)
+#, machine
+	Resume even if the file changed on the server	Tęsti, net jei failas pasikeitė serveryje
 #. text in the Options window
 #. link after "Download complete is snoozed until 14:30": ends the snooze now
 #, machine
@@ -6271,7 +6367,7 @@
 #. text in a download's progress window
 #, machine
 	Show details >>	Rodyti išsamią informaciją >>
-#. checkbox in the Options window; text in phonesettings.rs; checkbox in a download's progress window
+#. checkbox in the Options window; checkbox in a download's progress window
 #, machine
 	Show download complete dialog	Rodyti atsisiuntimo užbaigimo dialogo langą
 #. text in the Options window
@@ -6285,6 +6381,10 @@
 #. button: shows these downloads in MDM's list, selected
 #, machine
 	Show in list	Rodyti sąraše
+#. text in phonesettings.rs
+#. the phone's Settings → General: what "Ask before each download" does
+#, machine
+	Show its name, size and folder first	Pirmiausia parodyti pavadinimą, dydį ir aplanką
 #. text in extension.rs
 #. button in the browser extension's window: open the tutorial that adds the extension
 #, machine
@@ -6314,7 +6414,7 @@
 #. checkbox in the Options window
 #, machine
 	Show queue selection panel on pressing "Download Later" button	Rodyti eilių pasirinkimo skydelį paspaudus mygtuką „Atsisiųsti vėliau“
-#. checkbox in the Options window; text in phonesettings.rs
+#. checkbox in the Options window
 #, machine
 	Show start download dialog	Rodyti atsisiuntimo pradžios dialogo langą
 #. checkbox in the Options window; text in phoneoptions.rs; checkbox in the Scheduler window
@@ -6417,6 +6517,10 @@
 #. column title: site name and port
 #, machine
 	Site	Svetainė
+#. text in phoneoptions.rs; text in phonesettings.rs
+#. the phone's Settings → Connection: a row opening the logins saved for sites
+#, machine
+	Site logins	Svetainių prisijungimai
 #. checkbox in the Find window
 #, machine
 	Site name/Download link/Parent web page/Referer	Svetainės pavadinimas / Atsisiuntimo nuoroda / Pirminis tinklalapis / Nuoroda
@@ -6450,7 +6554,7 @@
 #. {site} = a web site's name such as "example.com" (keep the braces as they are)
 #, machine
 	Site: {site}	Svetainė: {site}
-#. text in the Options window; text in phoneoptions.rs; text in phonesettings.rs
+#. text in the Options window
 #. tab title: user names and passwords for sites
 #, machine
 	Sites Logins	Svetainių prisijungimai
@@ -6651,7 +6755,7 @@
 #. checkbox in the Scheduler window
 #, machine
 	Start download on Mister Download Manager startup	Pradėti atsisiuntimą paleidus „Mister Download Manager“
-#. checkbox in the Options window; text in phonesettings.rs
+#. checkbox in the Options window
 #, machine
 	Start downloading immediately while displaying "Download File Info" dialog	Pradėti atsisiuntimą iškart rodant dialogo langą „Atsisiųsti failo informaciją“
 #. text in a dialog box
@@ -6673,6 +6777,10 @@
 #. checkbox in a dialog box; text in a dialog box
 #, machine
 	Start the queue now	Pradėti eilę dabar
+#. text in phonesettings.rs
+#. the phone's Settings → General: what "Add new downloads without starting them" does
+#, machine
+	Start them from the list when you want	Pradėkite juos iš sąrašo, kai norite
 #. text in phonesystem.rs
 #. the phone's queue page: the time the queue starts
 #, machine
@@ -6944,7 +7052,7 @@
 #. button: asks the chosen DNS for an address, to see it works
 #, machine
 	Test	Tikrinti
-#. message or event log entry in the main window
+#. message or event log entry in the main window; text in phonedl.rs
 #, machine
 	Test archive	Patikrinti archyvą
 #. text in phoneoptions.rs
@@ -7259,6 +7367,10 @@
 #. the phone's delete sheet: under "Remove from the list only"
 #, machine
 	The file stays in its folder	Failas lieka savo aplanke
+#. text in a dialog box
+#. the phone's duplicate-link sheet: under "Download it again over the file"
+#, machine
+	The file that's there is replaced	Esamas failas bus pakeistas
 #. text in the download list (sizes, speeds, status)
 #, machine
 	The file types that are not listed in any other category	Failų tipai, kurie nėra nurodyti jokioje kitoje kategorijoje
@@ -7312,6 +7424,10 @@
 #. an error: the network adapter chosen in Options (a VPN's, usually) is off or gone; {adapter} its name
 #, machine
 	the network adapter {adapter} is not connected	tinklo adapteris {adapter} neprijungtas
+#. text in a dialog box
+#. the phone's duplicate-link sheet: under "Download it again with a new name"
+#, machine
+	The new file gets a number: name (1)	Naujam failui suteikiamas numeris: pavadinimas (1)
 #. text in requestedit.rs
 #. Site rule / a download's Connection settings: the number of connections typed is out of range; {max} is 32 (or 128)
 #, machine
@@ -7617,6 +7733,10 @@
 #. text in a dialog box
 #, machine
 	This address is already in the list of downloads:	Šis adresas jau yra atsisiuntimų sąraše:
+#. text in a dialog box
+#. the phone's duplicate-link sheet, under the file's name
+#, machine
+	This address is already in your downloads. What should happen?	Šis adresas jau yra jūsų atsisiuntimuose. Kas turėtų nutikti?
 #. message or event log entry in the main window
 #. in the empty download list, under its title
 #, machine
@@ -7939,6 +8059,10 @@
 #. text in errors.rs
 #, machine
 	too many redirects	per daug peradresavimų
+#. text in phonesettings.rs
+#. the phone's Settings → Connection → Speed limiter: the most each download may take (its value in KB/s under it)
+#, machine
+	Top speed for each download	Didžiausias greitis kiekvienam atsisiuntimui
 #. value in a column's filter list in the download list; text in the Add torrent window; text in torrentphone.rs
 #. where a download comes from: Web (web or FTP server) or Torrent (BitTorrent)
 #. noun: label before the torrent file or magnet link
@@ -7947,7 +8071,7 @@
 #. text in the download list (sizes, speeds, status)
 #, machine
 	Torrent downloads (magnet links and .torrent files)	Torrentų atsisiuntimai (magnetinės nuorodos ir .torrent failai)
-#. message or event log entry in the main window; text in a download's Properties window; text in the Add torrent window; window title in torrentfiles.rs; text in torrentfiles.rs; text in torrentphone.rs
+#. message or event log entry in the main window; text in phonedl.rs; text in a download's Properties window; text in the Add torrent window; window title in torrentfiles.rs; text in torrentfiles.rs; text in torrentphone.rs
 #. the kind of file the Open dialog lists
 #. title of the separate window listing a torrent's files
 #, machine
@@ -8000,7 +8124,8 @@
 #. a country's name (where a download's server is)
 #, machine
 	Trinidad and Tobago	Trinidadas ir Tobagas
-#. text in phonebrowser.rs
+#. text in a dialog box; text in phonebrowser.rs
+#. the phone's Add a link sheet: looks at the address again after it failed
 #. the phone's browser: a button, try loading the page again
 #, machine
 	Try again	Bandyti dar kartą
@@ -8376,6 +8501,10 @@
 #. the phone's Settings → Proxy / Socks: the in-app browser's own proxy for the downloads it hands to MDM, when they fail without it
 #, machine
 	Use the browser's proxy for the downloads it catches	Naudoti naršyklės tarpinį serverį atsisiuntimams, kuriuos ji perima
+#. text in a dialog box
+#. the phone's duplicate-link sheet: use the download already in the list
+#, machine
+	Use the one in the list	Naudoti esamą sąraše
 #. text in phonesettings.rs
 #, machine
 	Use the proxy	Naudoti tarpinį serverį
@@ -8473,7 +8602,7 @@
 #. both verbs: Verify = check the file now; Close = close the window
 #, machine
 	Verify	Tikrinti
-#. window title in the Checksum window; text in the Checksum window
+#. window title in the Checksum window; text in the Checksum window; text in phonedl.rs
 #, machine
 	Verify checksum	Tikrinti kontrolinę sumą
 #. text in the download list (sizes, speeds, status)
@@ -8671,6 +8800,14 @@
 #. remote control page (on a phone): label of the choice: start the new download now, or let it wait in a queue
 #, machine
 	When	Kada
+#. text in phonesettings.rs
+#. the phone's Settings → General: why "Add new downloads without starting them" can't be changed now
+#, machine
+	When "Ask before each download" is off	Kai „Klausti prieš kiekvieną atsisiuntimą“ yra išjungta
+#. text in phonesettings.rs
+#. the phone's Settings → General: a row; what happens when a link added is one already in the downloads list
+#, machine
+	When a link is already in the list	Kai nuoroda jau yra sąraše
 #. text in the Options window
 #, machine
 	When it is off, downloads go on in the main window's list. Double-click one there to see its progress.	Kai ši parinktis išjungta, atsisiuntimai rodomi pagrindinio lango sąraše. Dukart spustelėkite atsisiuntimą, kad pamatytumėte jo eigą.
@@ -11027,7 +11164,7 @@ menu	OpenGL's last start ended before its first frame	Paskutinis „OpenGL“ pa
 #. the trailing ... means it opens a window: keep it
 #, machine
 menu	Pair a device...	Susieti įrenginį...
-#. menu command in the main window; menu command in a download's progress window
+#. menu command in the main window; menu command in phonedl.rs; menu command in a download's progress window
 #. what double-clicking a download does — noun: show its properties
 #. noun: opens the download's Properties window
 #. noun: opens the category's properties

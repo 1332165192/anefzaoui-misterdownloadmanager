@@ -414,6 +414,10 @@
 #, machine
 	A file of this torrent can't be saved safely: {name}	ഈ ടോറന്റിലെ ഒരു ഫയൽ സുരക്ഷിതമായി സംരക്ഷിക്കാനാവില്ല: {name}
 #. text in a dialog box
+#. the phone's "file already exists" sheet, under the file's path
+#, machine
+	A file with this name is already in this folder.	ഈ പേരുള്ള ഒരു ഫയൽ ഇതിനകം ഈ ഫോൾഡറിലുണ്ട്.
+#. text in a dialog box
 #. the question about a name typed in Save As, above the file's path; the choices are the duplicate question's (numbered name, overwrite)
 #, machine
 	A file with this name is already there:	ഈ പേരിൽ ഒരു ഫയൽ ഇതിനകം ഉണ്ട്:
@@ -639,6 +643,14 @@
 #. RSS feeds window: button that subscribes to the feed whose address is typed
 #, machine
 	Add feed	ഫീഡ് ചേർക്കുക
+#. text in phonesettings.rs
+#. the phone's Settings → General → "When a link is already in the list": the new download replaces the file of the one in the list
+#, machine
+	Add it and replace the file	ഇത് ചേർത്ത് ഫയൽ മാറ്റിസ്ഥാപിക്കുക
+#. text in phonesettings.rs
+#. the phone's Settings → General → "When a link is already in the list": the new download gets a numbered name (file (2).zip)
+#, machine
+	Add it with a numbered name	നമ്പറുള്ള പേരിൽ ചേർക്കുക
 #. text in phone.rs
 #. the phone's main button: add a download by its address (opens Add a link)
 #, machine
@@ -655,6 +667,10 @@
 #. link in the empty download list: opens Add URL
 #, machine
 	Add new download	പുതിയ ഡൗൺലോഡ് ചേർക്കുക
+#. text in phonesettings.rs
+#. the phone's Settings → General: a switch, usable when "Ask before each download" is off; on, new downloads are only added to the list, not started
+#, machine
+	Add new downloads without starting them	പുതിയ ഡൗൺലോഡുകൾ ആരംഭിക്കാതെ ചേർക്കുക
 #. text in the Options window; text in phoneoptions.rs
 #. Options → Accounts: in the empty list of accounts, under its title
 #, machine
@@ -858,6 +874,10 @@
 #. Link grabber: the package of links the download list has already
 #, machine
 	Already in the list	ലിസ്റ്റിൽ ഇതിനകം ഉണ്ട്
+#. text in a dialog box
+#. the phone's duplicate-link sheet's title: an address added is in the list already
+#, machine
+	Already in your list	നിങ്ങളുടെ ലിസ്റ്റിൽ ഇതിനകം ഉണ്ട്
 #. text in crashui.rs
 #. crash report window: the same problem has an issue on GitHub already; {number} and {title} are the issue's
 #, machine
@@ -1047,6 +1067,14 @@
 #. option (radio button) in the Options window; text in phoneoptions.rs
 #, machine
 	As the system's region writes them	സിസ്റ്റത്തിന്റെ പ്രദേശ ക്രമീകരണം അനുസരിച്ച്
+#. text in phonesettings.rs
+#. the phone's Settings → General: a switch; on, each new download (shared, caught in the browser, from a link) opens a sheet with its name, size and folder before it starts
+#, machine
+	Ask before each download	ഓരോ ഡൗൺലോഡിനും മുമ്പ് ചോദിക്കുക
+#. text in phonesettings.rs
+#. the phone's Settings → General → "When a link is already in the list": a sheet asks each time
+#, machine
+	Ask each time	ഓരോ തവണയും ചോദിക്കുക
 #. text in the Options window
 #, machine
 	Ask it with:	ഇതുപയോഗിച്ച് ചോദിക്കുക:
@@ -1774,6 +1802,9 @@
 #. the phone's browser: a link's long-press sheet: copy its address
 #, machine
 	Copy link	ലിങ്ക് പകർത്തുക
+#. text in phonedl.rs
+#, machine
+	Copy magnet link	മാഗ്നറ്റ് ലിങ്ക് പകർത്തുക
 #. button in crashui.rs
 #. crash report window button: copy the report's text
 #, machine
@@ -2047,7 +2078,7 @@
 #. text in the Options window; text in phoneoptions.rs
 #, machine
 	DNS:	DNS:
-#. checkbox in the Options window; text in phonesettings.rs
+#. checkbox in the Options window
 #, machine
 	Do not start downloading, only add files to the queue	ഡൗൺലോഡ് ചെയ്യുന്നത് ആരംഭിക്കരുത്, ഫയലുകൾ ക്യൂവിലേക്ക് ചേർക്കുക മാത്രം ചെയ്യുക
 #. text in a dialog box
@@ -2122,6 +2153,10 @@
 #. window title: download an image gallery's files (gallery-dl)
 #, machine
 	Download a gallery	ഒരു ഗാലറി ഡൗൺലോഡ് ചെയ്യുക
+#. text in phonedl.rs
+#. the phone's selection menu: download the file again from the start
+#, machine
+	Download again	വീണ്ടും ഡൗൺലോഡ് ചെയ്യുക
 #. text in phoneoptions.rs
 #, machine
 	Download at most	പരമാവധി ഡൗൺലോഡുകൾ
@@ -2159,6 +2194,14 @@
 #. Link grabber, a link's status: the remedy from the failure's sentence, for a file whose checksum didn't match. The sentence is the cell's hover tip
 #, machine
 	Download it again	ഇത് വീണ്ടും ഡൗൺലോഡ് ചെയ്യുക
+#. text in a dialog box
+#. the phone's duplicate-link sheet: add it again over the file already there
+#, machine
+	Download it again over the file	നിലവിലുള്ള ഫയലിനു പകരം വീണ്ടും ഡൗൺലോഡ് ചെയ്യുക
+#. text in a dialog box
+#. the phone's duplicate-link sheet: add it again, its file named "name (1).ext"
+#, machine
+	Download it again with a new name	പുതിയ പേരിൽ വീണ്ടും ഡൗൺലോഡ് ചെയ്യുക
 #. button in a dialog box
 #, machine
 	Download Later	പിന്നീട് ഡൗൺലോഡ് ചെയ്യുക
@@ -2209,6 +2252,10 @@
 #. what a keyboard shortcut does in the Help menu's windows (About, updates, shortcuts, Tell a friend)
 #, machine
 	Download the links in the clipboard (Add batch download from clipboard)	ക്ലിപ്പ്ബോർഡിലെ ലിങ്കുകൾ ഡൗൺലോഡ് ചെയ്യുക (ക്ലിപ്പ്ബോർഡിൽ നിന്ന് ബാച്ച് ഡൗൺലോഡ് ചേർക്കുക)
+#. text in phonebrowser.rs
+#. the phone's browser: Video found's sheet: download the page's video file itself, with MDM (no helper needed)
+#, machine
+	Download this file	ഈ ഫയൽ ഡൗൺലോഡ് ചെയ്യുക
 #. text in a dialog box
 #. Download File Info: a check box, ticked when the download goes through the user's debrid account; {service} the service and the account, "Real-Debrid (labuser)". Unticked: downloaded directly
 #, machine
@@ -2586,7 +2633,7 @@
 #. text in categories.rs
 #, machine
 	Extensions separated by spaces, for example MP4 MKV R0*	സ്പേസുകൾ ഉപയോഗിച്ച് വേർതിരിച്ച എക്സ്റ്റൻഷനുകൾ, ഉദാഹരണത്തിന് MP4 MKV R0*
-#. button in extracting archives (a download's log, the Archive password window); text in extracting archives (a download's log, the Archive password window)
+#. button in extracting archives (a download's log, the Archive password window); text in extracting archives (a download's log, the Archive password window); text in phonedl.rs
 #. button: extract the archive with the password typed
 #, machine
 	Extract	എക്‌സ്‌ട്രാക്‌റ്റ് ചെയ്യുക
@@ -3308,7 +3355,7 @@
 #. a country's name (where a download's server is)
 #, machine
 	Iceland	ഐസ്‌ലാൻഡ്
-#. text in the Options window; text in phonesettings.rs
+#. text in the Options window
 #, machine
 	If a duplicate download link is added:	ഒരു ഡ്യൂപ്ലിക്കേറ്റ് ഡൗൺലോഡ് ലിങ്ക് ചേർത്താൽ:
 #. text in the Options window
@@ -3327,7 +3374,7 @@
 #. {name} = a file name (keep the braces as they are)
 #, machine
 	If you use a proxy, set it in Options → {proxy}. Or download {name} yourself and choose it in {helpers} → {other}.	നിങ്ങൾ ഒരു പ്രോക്സി ഉപയോഗിക്കുകയാണെങ്കിൽ, ഓപ്ഷനുകൾ → {proxy} എന്നതിൽ സജ്ജീകരിക്കുക. അല്ലെങ്കിൽ {name} സ്വയം ഡൗൺലോഡ് ചെയ്ത് {helpers} → {other} എന്നതിൽ തിരഞ്ഞെടുക്കുക.
-#. checkbox in the Options window; text in phonesettings.rs
+#. checkbox in the Options window
 #, machine
 	Ignore file modification time changes when resuming a download	ഒരു ഡൗൺലോഡ് പുനരാരംഭിക്കുമ്പോൾ ഫയൽ പരിഷ്കരണ സമയ മാറ്റങ്ങൾ അവഗണിക്കുക
 #. message or event log entry in the main window; text in the Options window
@@ -3655,6 +3702,10 @@
 #. text in phonesettings.rs; checkbox in the Add torrent window
 #, machine
 	Keep sharing torrents after they finish	ടോറന്റുകൾ പൂർത്തിയായ ശേഷവും പങ്കിടൽ തുടരുക
+#. text in phonesettings.rs
+#. the phone's Settings → General → "When a link is already in the list": nothing is added; the one in the list goes on if it isn't finished
+#, machine
+	Keep the one in the list, resumed if unfinished	ലിസ്റ്റിലുള്ളത് നിലനിർത്തുക, പൂർത്തിയാകാത്തതാണെങ്കിൽ പുനരാരംഭിക്കുക
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -3779,6 +3830,14 @@
 #. checkbox in a dialog box
 #, machine
 	Limit all downloads together to	എല്ലാ ഡൗൺലോഡുകൾക്കും ഒരുമിച്ച് പരിധി നിശ്ചയിക്കുക
+#. text in phoneoptions.rs
+#. the phone's Settings → Connection → Download limits: the switch that turns the limits below on
+#, machine
+	Limit how much is downloaded	ഡൗൺലോഡ് ചെയ്യുന്ന അളവ് പരിമിതപ്പെടുത്തുക
+#. text in phonesettings.rs
+#. the phone's Settings → Connection → Speed limiter: the switch that turns the limit below on
+#, machine
+	Limit the download speed	ഡൗൺലോഡ് വേഗത പരിമിതപ്പെടുത്തുക
 #. text in phonesettings.rs; text in a download's progress window
 #. the phone's Settings → Torrents: a switch; the upload limit is under it
 #. a torrent's progress window, Speed Limiter tab: a limit for what this torrent sends to others
@@ -4037,7 +4096,7 @@
 #. a window's title-bar button: makes the window fill the screen
 #, machine
 	Maximize	വലുതാക്കുക
-#. text in a dialog box; text in phonesettings.rs
+#. text in a dialog box
 #. {kb} is an input box (kilobytes per second), drawn where it stands in the translation
 #, machine
 	Maximum download speed for one file {kb} KBytes/sec	ഒരു ഫയലിനുള്ള പരമാവധി ഡൗൺലോഡ് വേഗത {kb} KBytes/സെക്കൻഡ്
@@ -4322,6 +4381,10 @@
 #. text in phone.rs; text in phonedl.rs
 #, machine
 	More options	കൂടുതൽ ഓപ്ഷനുകൾ
+#. text in phonebrowser.rs
+#. the phone's browser: Video found's sheet: open Download video for the page's qualities and formats (yt-dlp)
+#, machine
+	More qualities and formats	കൂടുതൽ ഗുണനിലവാരങ്ങളും ഫോർമാറ്റുകളും
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -4352,6 +4415,10 @@
 #. choice in Delete category: what happens to the category's downloads
 #, machine
 	Move its downloads to General	അതിലെ ഡൗൺലോഡുകൾ പൊതുവായ വിഭാഗത്തിലേക്ക് നീക്കുക
+#. text in phonedl.rs
+#. the phone's selection menu: move the file or change its name
+#, machine
+	Move or rename	മാറ്റുക അല്ലെങ്കിൽ പേരുമാറ്റുക
 #. what a keyboard shortcut does in the Help menu's windows (About, updates, shortcuts, Tell a friend)
 #, machine
 	Move or rename the selected download	തിരഞ്ഞെടുത്ത ഡൗൺലോഡ് നീക്കുക അല്ലെങ്കിൽ പേരുമാറ്റുക
@@ -4486,6 +4553,10 @@
 #. a country's name (where a download's server is)
 #, machine
 	Netherlands	നെതർലാൻഡ്‌സ്
+#. text in phoneoptions.rs
+#. the phone's Settings → Connection: the section of the User-Agent, the DNS, the proxy, the sites' logins and rules, the accounts
+#, machine
+	Network	നെറ്റ്‌വർക്ക്
 #. text in the Options window
 #, machine
 	Network adapter:	നെറ്റ്‌വർക്ക് അഡാപ്റ്റർ:
@@ -4963,6 +5034,10 @@
 #. why "Connect over uTP too" is greyed in Torrent settings: the proxy is on
 #, machine
 	Off with the proxy: uTP goes over UDP, which a SOCKS5 proxy doesn't carry	പ്രോക്സി ഓണായിരിക്കുമ്പോൾ ലഭ്യമല്ല: uTP UDP വഴിയാണ് പോകുന്നത്; SOCKS5 പ്രോക്സിക്ക് അത് കൈമാറാനാകില്ല
+#. text in phonesettings.rs
+#. the phone's Settings → General: what happens when "Resume even if the file changed on the server" is off
+#, machine
+	Off: a changed file downloads again from the start	ഓഫ്: സെർവറിൽ ഫയൽ മാറിയെങ്കിൽ ആദ്യം മുതൽ വീണ്ടും ഡൗൺലോഡ് ചെയ്യും
 #. text in the Add torrent window
 #, machine
 	Off: a finished torrent stops, like any download.	ഓഫ്: പൂർത്തിയാക്കിയ ടോറന്റ്, ഏതൊരു ഡൗൺലോഡ് പോലെയും നിർത്തുന്നു.
@@ -5112,7 +5187,7 @@
 #. the phone's ⋮ menu
 #, machine
 	Open a torrent file	ഒരു ടോറന്റ് ഫയൽ തുറക്കുക
-#. button in crashui.rs; button in a dialog box; text in a dialog box; text in a download's progress window; button in torrentfiles.rs; text in torrentfiles.rs
+#. button in crashui.rs; button in a dialog box; text in a dialog box; text in phonedl.rs; text in a download's progress window; button in torrentfiles.rs; text in torrentfiles.rs
 #. crash report window button: show the report's file in its folder
 #. title of the message when the folder of a downloaded file can't be shown
 #. button that opens the torrent's containing folder in the file manager
@@ -5195,10 +5270,18 @@
 #. message or event log entry in the main window; text in the Add torrent window; text in torrentphone.rs
 #, machine
 	Open torrent file	ടോറന്റ് ഫയൽ തുറക്കുക
+#. text in phonedl.rs
+#. the phone's selection menu: open the file with an app chosen from a list
+#, machine
+	Open with another app	മറ്റൊരു ആപ്പ് ഉപയോഗിച്ച് തുറക്കുക
 #. button in a dialog box
 #. the trailing ... means it opens a window: keep it
 #, machine
 	Open with...	ഇതുപയോഗിച്ച് തുറക്കുക...
+#. text in a dialog box
+#. the phone's duplicate-link sheet: under "Use the one in the list"
+#, machine
+	Opens it if it's finished, resumes it if not	പൂർത്തിയാക്കിയെങ്കിൽ തുറക്കും, അല്ലെങ്കിൽ പുനരാരംഭിക്കും
 #. message or event log entry in the main window; text in the tray icon's menu; text in videophone.rs
 #. plural noun: opens the Options window (settings)
 #, machine
@@ -5330,6 +5413,10 @@
 #. Link grabber, while it is empty
 #, machine
 	Paste links here (Ctrl+V), or send a page's links from the browser.	ലിങ്കുകൾ ഇവിടെ ഒട്ടിക്കുക (Ctrl+V), അല്ലെങ്കിൽ ഒരു പേജിന്റെ ലിങ്കുകൾ ബ്രൗസറിൽ നിന്ന് അയയ്ക്കുക.
+#. text in a dialog box
+#. the phone's Add a link sheet, under the address until a link is in it
+#, machine
+	Paste or type a link: its file shows here	ഒരു ലിങ്ക് ഒട്ടിക്കുക അല്ലെങ്കിൽ ടൈപ്പ് ചെയ്യുക: അതിന്റെ ഫയൽ ഇവിടെ കാണിക്കും
 #. text in the Checksum window
 #. why Verify / OK is greyed in Verify checksum
 #, machine
@@ -5669,8 +5756,9 @@
 #. RSS feeds window: fetch the selected feed again now
 #, machine
 	Refresh	പുതുക്കുക
-#. text in the Link grabber window
+#. text in the Link grabber window; text in phonedl.rs
 #. Link grabber, a link's status: the remedy from the failure's sentence, for a download link that expired. The sentence is the cell's hover tip
+#. the phone's selection menu: give the download a new address (its old one expired)
 #, machine
 	Refresh the address	വിലാസം പുതുക്കുക
 #. text in the Options window
@@ -5710,6 +5798,10 @@
 #. RSS feeds window: unsubscribe from the selected feed
 #, machine
 	Remove	നീക്കം ചെയ്യുക
+#. text in phonedl.rs
+#. the phone's selection menu: take the download out of its queue
+#, machine
+	Remove from its queue	അതിന്റെ ക്യൂവിൽ നിന്ന് നീക്കം ചെയ്യുക
 #. text in phonesystem.rs
 #. the phone's dialog's button: take the download out of the queue
 #, machine
@@ -5801,6 +5893,10 @@
 #. label: whether the server lets a stopped download continue (Yes / No)
 #, machine
 	Resume capability	തുടരാനുള്ള കഴിവ്
+#. text in phonesettings.rs
+#. the phone's Settings → General: a switch; on, a paused download goes on even if the server says its file changed since it started (off: it starts over)
+#, machine
+	Resume even if the file changed on the server	സെർവറിൽ ഫയൽ മാറിയെങ്കിൽ പോലും പുനരാരംഭിക്കുക
 #. text in the Options window
 #. link after "Download complete is snoozed until 14:30": ends the snooze now
 #, machine
@@ -6253,7 +6349,7 @@
 #. text in a download's progress window
 #, machine
 	Show details >>	വിശദാംശങ്ങൾ കാണിക്കുക >>
-#. checkbox in the Options window; text in phonesettings.rs; checkbox in a download's progress window
+#. checkbox in the Options window; checkbox in a download's progress window
 #, machine
 	Show download complete dialog	ഡൗൺലോഡ് പൂർത്തിയായ ഡയലോഗ് കാണിക്കുക
 #. text in the Options window
@@ -6267,6 +6363,10 @@
 #. button: shows these downloads in MDM's list, selected
 #, machine
 	Show in list	ലിസ്റ്റിൽ കാണിക്കുക
+#. text in phonesettings.rs
+#. the phone's Settings → General: what "Ask before each download" does
+#, machine
+	Show its name, size and folder first	ആദ്യം അതിന്റെ പേരും വലുപ്പവും ഫോൾഡറും കാണിക്കുക
 #. text in extension.rs
 #. button in the browser extension's window: open the tutorial that adds the extension
 #, machine
@@ -6296,7 +6396,7 @@
 #. checkbox in the Options window
 #, machine
 	Show queue selection panel on pressing "Download Later" button	"പിന്നീട് ഡൗൺലോഡ് ചെയ്യുക" ബട്ടൺ അമർത്തുമ്പോൾ ക്യൂ തിരഞ്ഞെടുക്കൽ പാനൽ കാണിക്കുക
-#. checkbox in the Options window; text in phonesettings.rs
+#. checkbox in the Options window
 #, machine
 	Show start download dialog	ഡൗൺലോഡ് ആരംഭിക്കാനുള്ള ഡയലോഗ് കാണിക്കുക
 #. checkbox in the Options window; text in phoneoptions.rs; checkbox in the Scheduler window
@@ -6399,6 +6499,10 @@
 #. column title: site name and port
 #, machine
 	Site	സൈറ്റ്
+#. text in phoneoptions.rs; text in phonesettings.rs
+#. the phone's Settings → Connection: a row opening the logins saved for sites
+#, machine
+	Site logins	സൈറ്റ് ലോഗിനുകൾ
 #. checkbox in the Find window
 #, machine
 	Site name/Download link/Parent web page/Referer	സൈറ്റിന്റെ പേര്/ഡൗൺലോഡ് ലിങ്ക്/മാതൃ വെബ് പേജ്/റഫറർ
@@ -6432,7 +6536,7 @@
 #. {site} = a web site's name such as "example.com" (keep the braces as they are)
 #, machine
 	Site: {site}	സൈറ്റ്: {site}
-#. text in the Options window; text in phoneoptions.rs; text in phonesettings.rs
+#. text in the Options window
 #. tab title: user names and passwords for sites
 #, machine
 	Sites Logins	സൈറ്റുകളിലെ ലോഗിൻ വിവരങ്ങൾ
@@ -6633,7 +6737,7 @@
 #. checkbox in the Scheduler window
 #, machine
 	Start download on Mister Download Manager startup	Mister Download Manager ആരംഭിക്കുമ്പോൾ ഡൗൺലോഡ് ആരംഭിക്കുക
-#. checkbox in the Options window; text in phonesettings.rs
+#. checkbox in the Options window
 #, machine
 	Start downloading immediately while displaying "Download File Info" dialog	"ഫയൽ വിവരങ്ങൾ ഡൗൺലോഡ് ചെയ്യുക" ഡയലോഗ് പ്രദർശിപ്പിക്കുമ്പോൾ ഉടനടി ഡൗൺലോഡ് ആരംഭിക്കുക
 #. text in a dialog box
@@ -6655,6 +6759,10 @@
 #. checkbox in a dialog box; text in a dialog box
 #, machine
 	Start the queue now	ക്യൂ ഇപ്പോൾ ആരംഭിക്കുക
+#. text in phonesettings.rs
+#. the phone's Settings → General: what "Add new downloads without starting them" does
+#, machine
+	Start them from the list when you want	നിങ്ങൾക്ക് ആവശ്യമുള്ളപ്പോൾ ലിസ്റ്റിൽ നിന്ന് അവ ആരംഭിക്കുക
 #. text in phonesystem.rs
 #. the phone's queue page: the time the queue starts
 #, machine
@@ -6926,7 +7034,7 @@
 #. button: asks the chosen DNS for an address, to see it works
 #, machine
 	Test	പരിശോധിക്കുക
-#. message or event log entry in the main window
+#. message or event log entry in the main window; text in phonedl.rs
 #, machine
 	Test archive	ആർക്കൈവ് പരിശോധിക്കുക
 #. text in phoneoptions.rs
@@ -7241,6 +7349,10 @@
 #. the phone's delete sheet: under "Remove from the list only"
 #, machine
 	The file stays in its folder	ഫയൽ അതിന്റെ ഫോൾഡറിൽ തുടരുന്നു
+#. text in a dialog box
+#. the phone's duplicate-link sheet: under "Download it again over the file"
+#, machine
+	The file that's there is replaced	നിലവിലുള്ള ഫയൽ മാറ്റിസ്ഥാപിക്കപ്പെടും
 #. text in the download list (sizes, speeds, status)
 #, machine
 	The file types that are not listed in any other category	മറ്റൊരു വിഭാഗത്തിലും ലിസ്റ്റ് ചെയ്യാത്ത ഫയൽ തരങ്ങൾ
@@ -7294,6 +7406,10 @@
 #. an error: the network adapter chosen in Options (a VPN's, usually) is off or gone; {adapter} its name
 #, machine
 	the network adapter {adapter} is not connected	{adapter} എന്ന നെറ്റ്‌വർക്ക് അഡാപ്റ്റർ കണക്റ്റ് ചെയ്തിട്ടില്ല
+#. text in a dialog box
+#. the phone's duplicate-link sheet: under "Download it again with a new name"
+#, machine
+	The new file gets a number: name (1)	പുതിയ ഫയലിന് ഒരു നമ്പർ ലഭിക്കും: പേര് (1)
 #. text in requestedit.rs
 #. Site rule / a download's Connection settings: the number of connections typed is out of range; {max} is 32 (or 128)
 #, machine
@@ -7599,6 +7715,10 @@
 #. text in a dialog box
 #, machine
 	This address is already in the list of downloads:	ഈ വിലാസം ഇതിനകം ഡൗൺലോഡുകളുടെ ലിസ്റ്റിലുണ്ട്:
+#. text in a dialog box
+#. the phone's duplicate-link sheet, under the file's name
+#, machine
+	This address is already in your downloads. What should happen?	ഈ വിലാസം നിങ്ങളുടെ ഡൗൺലോഡുകളിൽ ഇതിനകം ഉണ്ട്. എന്തുചെയ്യണം?
 #. message or event log entry in the main window
 #. in the empty download list, under its title
 #, machine
@@ -7921,6 +8041,10 @@
 #. text in errors.rs
 #, machine
 	too many redirects	വളരെ അധികം റീഡയറക്റ്റുകൾ
+#. text in phonesettings.rs
+#. the phone's Settings → Connection → Speed limiter: the most each download may take (its value in KB/s under it)
+#, machine
+	Top speed for each download	ഓരോ ഡൗൺലോഡിനുമുള്ള പരമാവധി വേഗത
 #. value in a column's filter list in the download list; text in the Add torrent window; text in torrentphone.rs
 #. where a download comes from: Web (web or FTP server) or Torrent (BitTorrent)
 #. noun: label before the torrent file or magnet link
@@ -7929,7 +8053,7 @@
 #. text in the download list (sizes, speeds, status)
 #, machine
 	Torrent downloads (magnet links and .torrent files)	ടോറന്റ് ഡൗൺലോഡുകൾ (മാഗ്നറ്റ് ലിങ്കുകളും .torrent ഫയലുകളും)
-#. message or event log entry in the main window; text in a download's Properties window; text in the Add torrent window; window title in torrentfiles.rs; text in torrentfiles.rs; text in torrentphone.rs
+#. message or event log entry in the main window; text in phonedl.rs; text in a download's Properties window; text in the Add torrent window; window title in torrentfiles.rs; text in torrentfiles.rs; text in torrentphone.rs
 #. the kind of file the Open dialog lists
 #. title of the separate window listing a torrent's files
 #, machine
@@ -7982,7 +8106,8 @@
 #. a country's name (where a download's server is)
 #, machine
 	Trinidad and Tobago	ട്രിനിഡാഡ് ആൻഡ് ടൊബാഗോ
-#. text in phonebrowser.rs
+#. text in a dialog box; text in phonebrowser.rs
+#. the phone's Add a link sheet: looks at the address again after it failed
 #. the phone's browser: a button, try loading the page again
 #, machine
 	Try again	വീണ്ടും ശ്രമിക്കുക
@@ -8358,6 +8483,10 @@
 #. the phone's Settings → Proxy / Socks: the in-app browser's own proxy for the downloads it hands to MDM, when they fail without it
 #, machine
 	Use the browser's proxy for the downloads it catches	ബ്രൗസർ പിടിച്ചെടുക്കുന്ന ഡൗൺലോഡുകൾക്കായി അതിന്റെ പ്രോക്സി ഉപയോഗിക്കുക
+#. text in a dialog box
+#. the phone's duplicate-link sheet: use the download already in the list
+#, machine
+	Use the one in the list	ലിസ്റ്റിലുള്ളത് ഉപയോഗിക്കുക
 #. text in phonesettings.rs
 #, machine
 	Use the proxy	പ്രോക്സി ഉപയോഗിക്കുക
@@ -8455,7 +8584,7 @@
 #. both verbs: Verify = check the file now; Close = close the window
 #, machine
 	Verify	പരിശോധിക്കുക
-#. window title in the Checksum window; text in the Checksum window
+#. window title in the Checksum window; text in the Checksum window; text in phonedl.rs
 #, machine
 	Verify checksum	ചെക്ക്സം പരിശോധിക്കുക
 #. text in the download list (sizes, speeds, status)
@@ -8653,6 +8782,14 @@
 #. remote control page (on a phone): label of the choice: start the new download now, or let it wait in a queue
 #, machine
 	When	എപ്പോൾ
+#. text in phonesettings.rs
+#. the phone's Settings → General: why "Add new downloads without starting them" can't be changed now
+#, machine
+	When "Ask before each download" is off	"ഓരോ ഡൗൺലോഡിനും മുമ്പ് ചോദിക്കുക" ഓഫ് ആയിരിക്കുമ്പോൾ
+#. text in phonesettings.rs
+#. the phone's Settings → General: a row; what happens when a link added is one already in the downloads list
+#, machine
+	When a link is already in the list	ഒരു ലിങ്ക് ഇതിനകം ലിസ്റ്റിൽ ഉണ്ടെങ്കിൽ
 #. text in the Options window
 #, machine
 	When it is off, downloads go on in the main window's list. Double-click one there to see its progress.	ഇത് ഓഫായിരിക്കുമ്പോൾ, ഡൗൺലോഡുകൾ പ്രധാന വിൻഡോയുടെ ലിസ്റ്റിൽ തുടരും. അതിന്റെ പുരോഗതി കാണാൻ അവിടെ ഒന്നിൽ ഡബിൾ ക്ലിക്ക് ചെയ്യുക.
@@ -11001,7 +11138,7 @@ menu	OpenGL's last start ended before its first frame	OpenGL-ന്റെ അവ
 #. the trailing ... means it opens a window: keep it
 #, machine
 menu	Pair a device...	ഒരു ഉപകരണം ജോടിയാക്കുക...
-#. menu command in the main window; menu command in a download's progress window
+#. menu command in the main window; menu command in phonedl.rs; menu command in a download's progress window
 #. what double-clicking a download does — noun: show its properties
 #. noun: opens the download's Properties window
 #. noun: opens the category's properties

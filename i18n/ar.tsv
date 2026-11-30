@@ -373,6 +373,10 @@
 #. {name} = a file name (keep the braces as they are)
 	A file of this torrent can't be saved safely: {name}	لا يمكن حفظ ملف هذا التورنت بأمان: {name}
 #. text in a dialog box
+#. the phone's "file already exists" sheet, under the file's path
+#, machine
+	A file with this name is already in this folder.	يوجد ملف بهذا الاسم بالفعل في هذا المجلد.
+#. text in a dialog box
 #. the question about a name typed in Save As, above the file's path; the choices are the duplicate question's (numbered name, overwrite)
 #, machine
 	A file with this name is already there:	يوجد ملف بهذا الاسم بالفعل:
@@ -579,6 +583,14 @@
 #. button in rssdlg.rs
 #. RSS feeds window: button that subscribes to the feed whose address is typed
 	Add feed	إضافة موجز
+#. text in phonesettings.rs
+#. the phone's Settings → General → "When a link is already in the list": the new download replaces the file of the one in the list
+#, machine
+	Add it and replace the file	إضافة الملف واستبداله
+#. text in phonesettings.rs
+#. the phone's Settings → General → "When a link is already in the list": the new download gets a numbered name (file (2).zip)
+#, machine
+	Add it with a numbered name	إضافته باسم مرقم
 #. text in phone.rs
 #. the phone's main button: add a download by its address (opens Add a link)
 #, machine
@@ -592,6 +604,10 @@
 #. message or event log entry in the main window; text in the tray icon's menu
 #. link in the empty download list: opens Add URL
 	Add new download	إضافة تنزيل جديد
+#. text in phonesettings.rs
+#. the phone's Settings → General: a switch, usable when "Ask before each download" is off; on, new downloads are only added to the list, not started
+#, machine
+	Add new downloads without starting them	إضافة التنزيلات الجديدة دون بدئها
 #. text in the Options window; text in phoneoptions.rs
 #. Options → Accounts: in the empty list of accounts, under its title
 #, machine
@@ -765,6 +781,10 @@
 #. text in the Link grabber window
 #. Link grabber: the package of links the download list has already
 	Already in the list	موجود بالفعل في القائمة
+#. text in a dialog box
+#. the phone's duplicate-link sheet's title: an address added is in the list already
+#, machine
+	Already in your list	موجود بالفعل في قائمتك
 #. text in crashui.rs
 #. crash report window: the same problem has an issue on GitHub already; {number} and {title} are the issue's
 	Already reported as issue #{number}: {title}	تم الإبلاغ عنه بالفعل كمشكلة رقم {number}: {title}
@@ -926,6 +946,14 @@
 	As in Options	كما في الخيارات
 #. option (radio button) in the Options window; text in phoneoptions.rs
 	As the system's region writes them	كما يكتبها إعداد المنطقة للنظام
+#. text in phonesettings.rs
+#. the phone's Settings → General: a switch; on, each new download (shared, caught in the browser, from a link) opens a sheet with its name, size and folder before it starts
+#, machine
+	Ask before each download	السؤال قبل كل تنزيل
+#. text in phonesettings.rs
+#. the phone's Settings → General → "When a link is already in the list": a sheet asks each time
+#, machine
+	Ask each time	السؤال في كل مرة
 #. text in the Options window
 	Ask it with:	اسأل باستخدام:
 #. message or event log entry in the main window
@@ -1537,6 +1565,9 @@
 #. the phone's browser: a link's long-press sheet: copy its address
 #, machine
 	Copy link	نسخ الرابط
+#. text in phonedl.rs
+#, machine
+	Copy magnet link	نسخ الرابط المغناطيسي
 #. button in crashui.rs
 #. crash report window button: copy the report's text
 	Copy report	نسخ التقرير
@@ -1764,7 +1795,7 @@
 	DNS settings	إعدادات DNS
 #. text in the Options window; text in phoneoptions.rs
 	DNS:	DNS:
-#. checkbox in the Options window; text in phonesettings.rs
+#. checkbox in the Options window
 	Do not start downloading, only add files to the queue	إضافة الملفات إلى قائمة الانتظار دون بدء التنزيل
 #. text in a dialog box
 	Do you want to create it?	هل تريد إنشاءه؟
@@ -1824,6 +1855,10 @@
 #. window title in gallerydlg.rs; text in galleryphone.rs
 #. window title: download an image gallery's files (gallery-dl)
 	Download a gallery	تنزيل معرض
+#. text in phonedl.rs
+#. the phone's selection menu: download the file again from the start
+#, machine
+	Download again	تنزيل مرة أخرى
 #. text in phoneoptions.rs
 #, machine
 	Download at most	تنزيل بحد أقصى
@@ -1857,6 +1892,14 @@
 #. Link grabber, a link's status: the remedy from the failure's sentence, for a file whose checksum didn't match. The sentence is the cell's hover tip
 #, machine
 	Download it again	نزله مرة أخرى
+#. text in a dialog box
+#. the phone's duplicate-link sheet: add it again over the file already there
+#, machine
+	Download it again over the file	تنزيله مرة أخرى فوق الملف
+#. text in a dialog box
+#. the phone's duplicate-link sheet: add it again, its file named "name (1).ext"
+#, machine
+	Download it again with a new name	تنزيله مرة أخرى باسم جديد
 #. button in a dialog box
 	Download Later	تنزيل لاحقا
 #. text in a dialog box; window title in a dialog box
@@ -1898,6 +1941,10 @@
 #. what a keyboard shortcut does in the Help menu's windows (About, updates, shortcuts, Tell a friend)
 #, machine
 	Download the links in the clipboard (Add batch download from clipboard)	تنزيل الروابط في الحافظة (إضافة تنزيل جماعي من الحافظة)
+#. text in phonebrowser.rs
+#. the phone's browser: Video found's sheet: download the page's video file itself, with MDM (no helper needed)
+#, machine
+	Download this file	تنزيل هذا الملف
 #. text in a dialog box
 #. Download File Info: a check box, ticked when the download goes through the user's debrid account; {service} the service and the account, "Real-Debrid (labuser)". Unticked: downloaded directly
 	Download through {service}	تنزيل عبر {service}
@@ -2213,7 +2260,7 @@
 	Extend the availability of Manifest 2 Chrome extensions	توسيع إتاحة ملحقات Chrome Manifest 2
 #. text in categories.rs
 	Extensions separated by spaces, for example MP4 MKV R0*	الامتدادات مفصولة بمسافات، على سبيل المثال MP4 MKV R0*
-#. button in extracting archives (a download's log, the Archive password window); text in extracting archives (a download's log, the Archive password window)
+#. button in extracting archives (a download's log, the Archive password window); text in extracting archives (a download's log, the Archive password window); text in phonedl.rs
 #. button: extract the archive with the password typed
 	Extract	استخراج
 #. checkbox in the Options window; text in phoneoptions.rs
@@ -2812,7 +2859,7 @@
 #. text in countries.rs
 #. a country's name (where a download's server is)
 	Iceland	آيسلندا
-#. text in the Options window; text in phonesettings.rs
+#. text in the Options window
 	If a duplicate download link is added:	إذا تمت إضافة رابط تنزيل مكرر:
 #. text in the Options window
 	If existing file is complete, show download complete dialog; otherwise resume it.	إذا كان الملف الموجود كاملا، فاعرض مربع حوار اكتمال التنزيل؛ وإلا فتابعه.
@@ -2828,7 +2875,7 @@
 #. {name} = a file name (keep the braces as they are)
 #, machine
 	If you use a proxy, set it in Options → {proxy}. Or download {name} yourself and choose it in {helpers} → {other}.	إذا كنت تستخدم وكيلا، فاضبطه في الخيارات ← {proxy}. أو نزل {name} بنفسك واختره في {helpers} ← {other}.
-#. checkbox in the Options window; text in phonesettings.rs
+#. checkbox in the Options window
 	Ignore file modification time changes when resuming a download	تجاهل تغييرات وقت تعديل الملف عند متابعة التنزيل
 #. message or event log entry in the main window; text in the Options window
 	Import	استيراد
@@ -3106,6 +3153,10 @@
 	Keep running when closing the window	إبقاء البرنامج قيد التشغيل عند إغلاق النافذة
 #. text in phonesettings.rs; checkbox in the Add torrent window
 	Keep sharing torrents after they finish	متابعة بذر التورنت بعد اكتماله
+#. text in phonesettings.rs
+#. the phone's Settings → General → "When a link is already in the list": nothing is added; the one in the list goes on if it isn't finished
+#, machine
+	Keep the one in the list, resumed if unfinished	الاحتفاظ بالملف الموجود في القائمة، ومتابعته إذا لم يكتمل
 #. text in countries.rs
 #. a country's name (where a download's server is)
 	Kenya	كينيا
@@ -3204,6 +3255,14 @@
 	Light	فاتح
 #. checkbox in a dialog box
 	Limit all downloads together to	تحديد جميع التنزيلات معا إلى
+#. text in phoneoptions.rs
+#. the phone's Settings → Connection → Download limits: the switch that turns the limits below on
+#, machine
+	Limit how much is downloaded	تحديد مقدار التنزيل
+#. text in phonesettings.rs
+#. the phone's Settings → Connection → Speed limiter: the switch that turns the limit below on
+#, machine
+	Limit the download speed	تحديد سرعة التنزيل
 #. text in phonesettings.rs; text in a download's progress window
 #. the phone's Settings → Torrents: a switch; the upload limit is under it
 #. a torrent's progress window, Speed Limiter tab: a limit for what this torrent sends to others
@@ -3420,7 +3479,7 @@
 #. text in standard windows
 #. a window's title-bar button: makes the window fill the screen
 	Maximize	تكبير
-#. text in a dialog box; text in phonesettings.rs
+#. text in a dialog box
 #. {kb} is an input box (kilobytes per second), drawn where it stands in the translation
 	Maximum download speed for one file {kb} KBytes/sec	الحد الأقصى لسرعة التنزيل لملف واحد {kb} كيلوبايت/ثانية
 #. text in a download's progress window
@@ -3670,6 +3729,10 @@
 #. text in phone.rs; text in phonedl.rs
 #, machine
 	More options	خيارات أخرى
+#. text in phonebrowser.rs
+#. the phone's browser: Video found's sheet: open Download video for the page's qualities and formats (yt-dlp)
+#, machine
+	More qualities and formats	المزيد من الجودات والصيغ
 #. text in countries.rs
 #. a country's name (where a download's server is)
 	Morocco	المغرب
@@ -3695,6 +3758,10 @@
 #. text in a dialog box
 #. choice in Delete category: what happens to the category's downloads
 	Move its downloads to General	نقل تنزيلاته إلى الفئة العامة
+#. text in phonedl.rs
+#. the phone's selection menu: move the file or change its name
+#, machine
+	Move or rename	نقل أو إعادة تسمية
 #. what a keyboard shortcut does in the Help menu's windows (About, updates, shortcuts, Tell a friend)
 	Move or rename the selected download	نقل أو إعادة تسمية التنزيل المحدد
 #. text in a download's Properties window
@@ -3805,6 +3872,10 @@
 #. text in countries.rs
 #. a country's name (where a download's server is)
 	Netherlands	هولندا
+#. text in phoneoptions.rs
+#. the phone's Settings → Connection: the section of the User-Agent, the DNS, the proxy, the sites' logins and rules, the accounts
+#, machine
+	Network	الشبكة
 #. text in the Options window
 	Network adapter:	محول الشبكة:
 #. text in errors.rs
@@ -4215,6 +4286,10 @@
 #. why "Connect over uTP too" is greyed in Torrent settings: the proxy is on
 #, machine
 	Off with the proxy: uTP goes over UDP, which a SOCKS5 proxy doesn't carry	غير متاح مع الوكيل: يعمل uTP عبر UDP، وهو ما لا ينقله وكيل SOCKS5
+#. text in phonesettings.rs
+#. the phone's Settings → General: what happens when "Resume even if the file changed on the server" is off
+#, machine
+	Off: a changed file downloads again from the start	إيقاف: يتم تنزيل الملف الذي تم تغييره مرة أخرى من البداية
 #. text in the Add torrent window
 	Off: a finished torrent stops, like any download.	إيقاف: يتوقف التورنت المكتمل، مثل أي تنزيل.
 #. text in the Options window
@@ -4345,7 +4420,7 @@
 #. the phone's ⋮ menu
 #, machine
 	Open a torrent file	فتح ملف تورنت
-#. button in crashui.rs; button in a dialog box; text in a dialog box; text in a download's progress window; button in torrentfiles.rs; text in torrentfiles.rs
+#. button in crashui.rs; button in a dialog box; text in a dialog box; text in phonedl.rs; text in a download's progress window; button in torrentfiles.rs; text in torrentfiles.rs
 #. crash report window button: show the report's file in its folder
 #. title of the message when the folder of a downloaded file can't be shown
 #. button that opens the torrent's containing folder in the file manager
@@ -4418,9 +4493,17 @@
 	Open the selected download's menu	فتح قائمة التنزيل المحدد
 #. message or event log entry in the main window; text in the Add torrent window; text in torrentphone.rs
 	Open torrent file	فتح ملف تورنت
+#. text in phonedl.rs
+#. the phone's selection menu: open the file with an app chosen from a list
+#, machine
+	Open with another app	فتح باستخدام تطبيق آخر
 #. button in a dialog box
 #. the trailing ... means it opens a window: keep it
 	Open with...	فتح باستخدام...
+#. text in a dialog box
+#. the phone's duplicate-link sheet: under "Use the one in the list"
+#, machine
+	Opens it if it's finished, resumes it if not	يفتحه إذا اكتمل، ويتابعه إذا لم يكتمل
 #. message or event log entry in the main window; text in the tray icon's menu; text in videophone.rs
 #. plural noun: opens the Options window (settings)
 	Options	الخيارات
@@ -4537,6 +4620,10 @@
 #. text in the Link grabber window
 #. Link grabber, while it is empty
 	Paste links here (Ctrl+V), or send a page's links from the browser.	الصق الروابط هنا (Ctrl+V)، أو أرسل روابط صفحة من المستعرض.
+#. text in a dialog box
+#. the phone's Add a link sheet, under the address until a link is in it
+#, machine
+	Paste or type a link: its file shows here	الصق أو اكتب رابطا: يظهر ملفه هنا
 #. text in the Checksum window
 #. why Verify / OK is greyed in Verify checksum
 	Paste the checksum the download's page gives	الصق بصمة الملف التي تعرضها صفحة التنزيل
@@ -4822,8 +4909,9 @@
 #. button in rssdlg.rs
 #. RSS feeds window: fetch the selected feed again now
 	Refresh	تحديث
-#. text in the Link grabber window
+#. text in the Link grabber window; text in phonedl.rs
 #. Link grabber, a link's status: the remedy from the failure's sentence, for a download link that expired. The sentence is the cell's hover tip
+#. the phone's selection menu: give the download a new address (its old one expired)
 #, machine
 	Refresh the address	تحديث العنوان
 #. text in the Options window
@@ -4858,6 +4946,10 @@
 #. remote control page (on a phone): button: remove a download from the list
 #. RSS feeds window: unsubscribe from the selected feed
 	Remove	إزالة
+#. text in phonedl.rs
+#. the phone's selection menu: take the download out of its queue
+#, machine
+	Remove from its queue	إزالة من قائمة الانتظار
 #. text in phonesystem.rs
 #. the phone's dialog's button: take the download out of the queue
 #, machine
@@ -4941,6 +5033,10 @@
 #. text in a download's progress window
 #. label: whether the server lets a stopped download continue (Yes / No)
 	Resume capability	إمكانية المتابعة
+#. text in phonesettings.rs
+#. the phone's Settings → General: a switch; on, a paused download goes on even if the server says its file changed since it started (off: it starts over)
+#, machine
+	Resume even if the file changed on the server	المتابعة حتى لو تغير الملف على الخادم
 #. text in the Options window
 #. link after "Download complete is snoozed until 14:30": ends the snooze now
 #, machine
@@ -5323,7 +5419,7 @@
 	Show all downloads	إظهار كل التنزيلات
 #. text in a download's progress window
 	Show details >>	إظهار التفاصيل >>
-#. checkbox in the Options window; text in phonesettings.rs; checkbox in a download's progress window
+#. checkbox in the Options window; checkbox in a download's progress window
 	Show download complete dialog	إظهار مربع حوار اكتمال التنزيل
 #. text in the Options window
 #, machine
@@ -5336,6 +5432,10 @@
 #. button: shows these downloads in MDM's list, selected
 #, machine
 	Show in list	إظهار في القائمة
+#. text in phonesettings.rs
+#. the phone's Settings → General: what "Ask before each download" does
+#, machine
+	Show its name, size and folder first	إظهار اسمه وحجمه ومجلده أولا
 #. text in extension.rs
 #. button in the browser extension's window: open the tutorial that adds the extension
 	Show me how	أرني كيف
@@ -5362,7 +5462,7 @@
 	Show queue selection panel on closing batch download dialogs	إظهار لوحة تحديد قائمة الانتظار عند إغلاق مربعات حوار التنزيل الجماعي
 #. checkbox in the Options window
 	Show queue selection panel on pressing "Download Later" button	إظهار لوحة تحديد قائمة الانتظار عند الضغط على زر "تنزيل لاحقا"
-#. checkbox in the Options window; text in phonesettings.rs
+#. checkbox in the Options window
 	Show start download dialog	إظهار مربع حوار بدء التنزيل
 #. checkbox in the Options window; text in phoneoptions.rs; checkbox in the Scheduler window
 	Show warning before stopping downloads	إظهار تحذير قبل إيقاف التنزيلات
@@ -5452,6 +5552,10 @@
 #. column title: site name and port
 #, machine
 	Site	الموقع
+#. text in phoneoptions.rs; text in phonesettings.rs
+#. the phone's Settings → Connection: a row opening the logins saved for sites
+#, machine
+	Site logins	تسجيلات دخول المواقع
 #. checkbox in the Find window
 	Site name/Download link/Parent web page/Referer	اسم الموقع/رابط التنزيل/الصفحة الأصلية/المرجع
 #. text in phonesettings.rs
@@ -5482,7 +5586,7 @@
 #. {site} = a web site's name such as "example.com" (keep the braces as they are)
 #, machine
 	Site: {site}	الموقع: {site}
-#. text in the Options window; text in phoneoptions.rs; text in phonesettings.rs
+#. text in the Options window
 #. tab title: user names and passwords for sites
 	Sites Logins	تسجيلات دخول المواقع
 #. text in helpers.rs
@@ -5652,7 +5756,7 @@
 	Start download at	بدء التنزيل في
 #. checkbox in the Scheduler window
 	Start download on Mister Download Manager startup	بدء التنزيل عند بدء تشغيل Mister Download Manager
-#. checkbox in the Options window; text in phonesettings.rs
+#. checkbox in the Options window
 	Start downloading immediately while displaying "Download File Info" dialog	بدء التنزيل فورا أثناء عرض مربع حوار "معلومات ملف التنزيل"
 #. text in a dialog box
 #. Download File Info, on hover over the number of files picked in Zip preview (#1775): {files} how many ("3 files"), {size} their size together, {folder} the folder they go into (named after the archive)
@@ -5670,6 +5774,10 @@
 	Start positions and download progress by connections	مواضع البدء وتقدم التنزيل حسب الاتصالات
 #. checkbox in a dialog box; text in a dialog box
 	Start the queue now	بدء قائمة الانتظار الآن
+#. text in phonesettings.rs
+#. the phone's Settings → General: what "Add new downloads without starting them" does
+#, machine
+	Start them from the list when you want	ابدأها من القائمة عندما تريد
 #. text in phonesystem.rs
 #. the phone's queue page: the time the queue starts
 #, machine
@@ -5898,7 +6006,7 @@
 #. button in the Options window
 #. button: asks the chosen DNS for an address, to see it works
 	Test	اختبار
-#. message or event log entry in the main window
+#. message or event log entry in the main window; text in phonedl.rs
 #, machine
 	Test archive	اختبار الأرشيف
 #. text in phoneoptions.rs
@@ -6169,6 +6277,10 @@
 #. the phone's delete sheet: under "Remove from the list only"
 #, machine
 	The file stays in its folder	يبقى الملف في مجلده
+#. text in a dialog box
+#. the phone's duplicate-link sheet: under "Download it again over the file"
+#, machine
+	The file that's there is replaced	يتم استبدال الملف الموجود
 #. text in the download list (sizes, speeds, status)
 	The file types that are not listed in any other category	أنواع الملفات غير المدرجة في أي فئة أخرى
 #. text in the Checksum window
@@ -6212,6 +6324,10 @@
 #. text in errors.rs; text in torrent downloads
 #. an error: the network adapter chosen in Options (a VPN's, usually) is off or gone; {adapter} its name
 	the network adapter {adapter} is not connected	محول الشبكة {adapter} غير متصل
+#. text in a dialog box
+#. the phone's duplicate-link sheet: under "Download it again with a new name"
+#, machine
+	The new file gets a number: name (1)	يحصل الملف الجديد على رقم: الاسم (1)
 #. text in requestedit.rs
 #. Site rule / a download's Connection settings: the number of connections typed is out of range; {max} is 32 (or 128)
 #, machine
@@ -6483,6 +6599,10 @@
 	this .torrent file is damaged: its pieces don't match its files	ملف .torrent هذا تالف: قطعه لا تتطابق مع ملفاته
 #. text in a dialog box
 	This address is already in the list of downloads:	هذا العنوان موجود بالفعل في قائمة التنزيلات:
+#. text in a dialog box
+#. the phone's duplicate-link sheet, under the file's name
+#, machine
+	This address is already in your downloads. What should happen?	هذا العنوان موجود بالفعل في تنزيلاتك. ماذا تريد أن يحدث؟
 #. message or event log entry in the main window
 #. in the empty download list, under its title
 	This category or queue holds no downloads yet.	هذه الفئة أو قائمة الانتظار لا تحتوي على تنزيلات بعد.
@@ -6769,13 +6889,17 @@
 	Tonga	تونغا
 #. text in errors.rs
 	too many redirects	إعادة توجيه أكثر من اللازم
+#. text in phonesettings.rs
+#. the phone's Settings → Connection → Speed limiter: the most each download may take (its value in KB/s under it)
+#, machine
+	Top speed for each download	السرعة القصوى لكل تنزيل
 #. value in a column's filter list in the download list; text in the Add torrent window; text in torrentphone.rs
 #. where a download comes from: Web (web or FTP server) or Torrent (BitTorrent)
 #. noun: label before the torrent file or magnet link
 	Torrent	تورنت
 #. text in the download list (sizes, speeds, status)
 	Torrent downloads (magnet links and .torrent files)	تنزيلات التورنت (روابط مغناطيسية وملفات .torrent)
-#. message or event log entry in the main window; text in a download's Properties window; text in the Add torrent window; window title in torrentfiles.rs; text in torrentfiles.rs; text in torrentphone.rs
+#. message or event log entry in the main window; text in phonedl.rs; text in a download's Properties window; text in the Add torrent window; window title in torrentfiles.rs; text in torrentfiles.rs; text in torrentphone.rs
 #. the kind of file the Open dialog lists
 #. title of the separate window listing a torrent's files
 	Torrent files	ملفات التورنت
@@ -6818,7 +6942,8 @@
 #. text in countries.rs
 #. a country's name (where a download's server is)
 	Trinidad and Tobago	ترينيداد وتوباغو
-#. text in phonebrowser.rs
+#. text in a dialog box; text in phonebrowser.rs
+#. the phone's Add a link sheet: looks at the address again after it failed
 #. the phone's browser: a button, try loading the page again
 #, machine
 	Try again	حاول مرة أخرى
@@ -7140,6 +7265,10 @@
 #. the phone's Settings → Proxy / Socks: the in-app browser's own proxy for the downloads it hands to MDM, when they fail without it
 #, machine
 	Use the browser's proxy for the downloads it catches	استخدام وكيل المستعرض للتنزيلات التي يلتقطها
+#. text in a dialog box
+#. the phone's duplicate-link sheet: use the download already in the list
+#, machine
+	Use the one in the list	استخدام الملف الموجود في القائمة
 #. text in phonesettings.rs
 #, machine
 	Use the proxy	استخدام الوكيل
@@ -7220,7 +7349,7 @@
 #. text in the Checksum window
 #. both verbs: Verify = check the file now; Close = close the window
 	Verify	تحقق
-#. window title in the Checksum window; text in the Checksum window
+#. window title in the Checksum window; text in the Checksum window; text in phonedl.rs
 	Verify checksum	التحقق من بصمة الملف
 #. text in the download list (sizes, speeds, status)
 #. a download's status while the finished file is checked against its checksum
@@ -7395,6 +7524,14 @@
 #. remote control page (on a phone): label of the choice: start the new download now, or let it wait in a queue
 #, machine
 	When	متى
+#. text in phonesettings.rs
+#. the phone's Settings → General: why "Add new downloads without starting them" can't be changed now
+#, machine
+	When "Ask before each download" is off	عند إيقاف تشغيل «السؤال قبل كل تنزيل»
+#. text in phonesettings.rs
+#. the phone's Settings → General: a row; what happens when a link added is one already in the downloads list
+#, machine
+	When a link is already in the list	عندما يكون الرابط موجودا بالفعل في القائمة
 #. text in the Options window
 #, machine
 	When it is off, downloads go on in the main window's list. Double-click one there to see its progress.	عند إيقاف تشغيله، تستمر التنزيلات في قائمة النافذة الرئيسية. انقر نقرا مزدوجا فوق أحدها هناك لرؤية تقدمه.
@@ -9482,7 +9619,7 @@ menu	OpenGL's last start ended before its first frame	انتهى آخر بدء �
 #. the trailing ... means it opens a window: keep it
 #, machine
 menu	Pair a device...	إقران جهاز...
-#. menu command in the main window; menu command in a download's progress window
+#. menu command in the main window; menu command in phonedl.rs; menu command in a download's progress window
 #. what double-clicking a download does — noun: show its properties
 #. noun: opens the download's Properties window
 #. noun: opens the category's properties

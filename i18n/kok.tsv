@@ -414,6 +414,10 @@
 #, machine
 	A file of this torrent can't be saved safely: {name}	ह्या टोरंटाची एक फाइल सुरक्षितपणान सांबाळपाक मेळना: {name}
 #. text in a dialog box
+#. the phone's "file already exists" sheet, under the file's path
+#, machine
+	A file with this name is already in this folder.	ह्या फोल्डरांत ह्या नांवाची फायल पयलींच आसा.
+#. text in a dialog box
 #. the question about a name typed in Save As, above the file's path; the choices are the duplicate question's (numbered name, overwrite)
 #, machine
 	A file with this name is already there:	ह्या नांवाची फायल पयलींच आसा:
@@ -639,6 +643,14 @@
 #. RSS feeds window: button that subscribes to the feed whose address is typed
 #, machine
 	Add feed	फीड जोडात
+#. text in phonesettings.rs
+#. the phone's Settings → General → "When a link is already in the list": the new download replaces the file of the one in the list
+#, machine
+	Add it and replace the file	ती जोडात आनी फायल बदलून घेयात
+#. text in phonesettings.rs
+#. the phone's Settings → General → "When a link is already in the list": the new download gets a numbered name (file (2).zip)
+#, machine
+	Add it with a numbered name	क्रमांक दिल्ल्या नांवावरवीं ती जोडात
 #. text in phone.rs
 #. the phone's main button: add a download by its address (opens Add a link)
 #, machine
@@ -655,6 +667,10 @@
 #. link in the empty download list: opens Add URL
 #, machine
 	Add new download	नवें डाउनलोड जोडचें
+#. text in phonesettings.rs
+#. the phone's Settings → General: a switch, usable when "Ask before each download" is off; on, new downloads are only added to the list, not started
+#, machine
+	Add new downloads without starting them	नवे डाउनलोड सुरू करिनासतना जोडात
 #. text in the Options window; text in phoneoptions.rs
 #. Options → Accounts: in the empty list of accounts, under its title
 #, machine
@@ -858,6 +874,10 @@
 #. Link grabber: the package of links the download list has already
 #, machine
 	Already in the list	पयलींच वळेरेंत आसा
+#. text in a dialog box
+#. the phone's duplicate-link sheet's title: an address added is in the list already
+#, machine
+	Already in your list	तुमच्या वळेरींत पयलींच आसा
 #. text in crashui.rs
 #. crash report window: the same problem has an issue on GitHub already; {number} and {title} are the issue's
 #, machine
@@ -1047,6 +1067,14 @@
 #. option (radio button) in the Options window; text in phoneoptions.rs
 #, machine
 	As the system's region writes them	प्रणालीच्या प्रदेशा प्रमाणें बरयतात
+#. text in phonesettings.rs
+#. the phone's Settings → General: a switch; on, each new download (shared, caught in the browser, from a link) opens a sheet with its name, size and folder before it starts
+#, machine
+	Ask before each download	प्रत्येक डाउनलोडाच्या आदीं विचारप
+#. text in phonesettings.rs
+#. the phone's Settings → General → "When a link is already in the list": a sheet asks each time
+#, machine
+	Ask each time	दर खेपे विचारप
 #. text in the Options window
 #, machine
 	Ask it with:	हाचे वरवीं विचार:
@@ -1779,6 +1807,9 @@
 #. the phone's browser: a link's long-press sheet: copy its address
 #, machine
 	Copy link	लिंक कॉपी करात
+#. text in phonedl.rs
+#, machine
+	Copy magnet link	मॅग्नेट लिंक कॉपी करात
 #. button in crashui.rs
 #. crash report window button: copy the report's text
 #, machine
@@ -2052,7 +2083,7 @@
 #. text in the Options window; text in phoneoptions.rs
 #, machine
 	DNS:	DNS:
-#. checkbox in the Options window; text in phonesettings.rs
+#. checkbox in the Options window
 #, machine
 	Do not start downloading, only add files to the queue	डाउनलोड सुरू न करता फायली रांगेत जोडप
 #. text in a dialog box
@@ -2127,6 +2158,10 @@
 #. window title: download an image gallery's files (gallery-dl)
 #, machine
 	Download a gallery	गॅलरी डावनलोड करा
+#. text in phonedl.rs
+#. the phone's selection menu: download the file again from the start
+#, machine
+	Download again	परत डाउनलोड करात
 #. text in phoneoptions.rs
 #, machine
 	Download at most	चडांत चड डाउनलोड करात
@@ -2164,6 +2199,14 @@
 #. Link grabber, a link's status: the remedy from the failure's sentence, for a file whose checksum didn't match. The sentence is the cell's hover tip
 #, machine
 	Download it again	तें परत डाउनलोड करात
+#. text in a dialog box
+#. the phone's duplicate-link sheet: add it again over the file already there
+#, machine
+	Download it again over the file	फायलीवयल्यान ती परत डाउनलोड करात
+#. text in a dialog box
+#. the phone's duplicate-link sheet: add it again, its file named "name (1).ext"
+#, machine
+	Download it again with a new name	नव्या नांवावरवीं ती परत डाउनलोड करात
 #. button in a dialog box
 #, machine
 	Download Later	उपरांत डाउनलोड करात
@@ -2214,6 +2257,10 @@
 #. what a keyboard shortcut does in the Help menu's windows (About, updates, shortcuts, Tell a friend)
 #, machine
 	Download the links in the clipboard (Add batch download from clipboard)	क्लिपबोर्डांतल्यो लिंको डाउनलोड करात (क्लिपबोर्डांतल्यान बॅच डाउनलोड जोडात)
+#. text in phonebrowser.rs
+#. the phone's browser: Video found's sheet: download the page's video file itself, with MDM (no helper needed)
+#, machine
+	Download this file	ही फायल डाउनलोड करात
 #. text in a dialog box
 #. Download File Info: a check box, ticked when the download goes through the user's debrid account; {service} the service and the account, "Real-Debrid (labuser)". Unticked: downloaded directly
 #, machine
@@ -2591,7 +2638,7 @@
 #. text in categories.rs
 #, machine
 	Extensions separated by spaces, for example MP4 MKV R0*	विस्तार स्पेसानी वेगळे केल्ले, देखीक MP4 MKV R0*
-#. button in extracting archives (a download's log, the Archive password window); text in extracting archives (a download's log, the Archive password window)
+#. button in extracting archives (a download's log, the Archive password window); text in extracting archives (a download's log, the Archive password window); text in phonedl.rs
 #. button: extract the archive with the password typed
 #, machine
 	Extract	काडचें
@@ -3305,7 +3352,7 @@
 #. a country's name (where a download's server is)
 #, machine
 	Iceland	आइसलँड
-#. text in the Options window; text in phonesettings.rs
+#. text in the Options window
 #, machine
 	If a duplicate download link is added:	जर डुप्लिकेट डाउनलोड लिंक जोडल्यार:
 #. text in the Options window
@@ -3324,7 +3371,7 @@
 #. {name} = a file name (keep the braces as they are)
 #, machine
 	If you use a proxy, set it in Options → {proxy}. Or download {name} yourself and choose it in {helpers} → {other}.	तुमी प्रॉक्सी वापरल्यार, ऑप्शन्स → {proxy} हातूंत सेट करात. वा {name} स्वता डाउनलोड करात आनी {helpers} → {other} हातूंत तें विंचून काडात.
-#. checkbox in the Options window; text in phonesettings.rs
+#. checkbox in the Options window
 #, machine
 	Ignore file modification time changes when resuming a download	डाउनलोड परत सुरू करतना फायल बदलपाच्या वेळ बदलांक दुर्लक्ष कर
 #. message or event log entry in the main window; text in the Options window
@@ -3648,6 +3695,10 @@
 #. text in phonesettings.rs; checkbox in the Add torrent window
 #, machine
 	Keep sharing torrents after they finish	टॉरेंट सोंपल्या उपरांतय शेअर करत रावप
+#. text in phonesettings.rs
+#. the phone's Settings → General → "When a link is already in the list": nothing is added; the one in the list goes on if it isn't finished
+#, machine
+	Keep the one in the list, resumed if unfinished	वळेरींत आशिल्ली दवरात, अपूर्ण आसल्यार पुन्हा सुरू करात
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -3772,6 +3823,14 @@
 #. checkbox in a dialog box
 #, machine
 	Limit all downloads together to	सगले डाउनलोड एकठांय मर्यादीत कर
+#. text in phoneoptions.rs
+#. the phone's Settings → Connection → Download limits: the switch that turns the limits below on
+#, machine
+	Limit how much is downloaded	कितलें डाउनलोड करचें हाचेर मर्यादा घालात
+#. text in phonesettings.rs
+#. the phone's Settings → Connection → Speed limiter: the switch that turns the limit below on
+#, machine
+	Limit the download speed	डाउनलोड वेगाचेर मर्यादा घालात
 #. text in phonesettings.rs; text in a download's progress window
 #. the phone's Settings → Torrents: a switch; the upload limit is under it
 #. a torrent's progress window, Speed Limiter tab: a limit for what this torrent sends to others
@@ -4030,7 +4089,7 @@
 #. a window's title-bar button: makes the window fill the screen
 #, machine
 	Maximize	मोठें करात
-#. text in a dialog box; text in phonesettings.rs
+#. text in a dialog box
 #. {kb} is an input box (kilobytes per second), drawn where it stands in the translation
 #, machine
 	Maximum download speed for one file {kb} KBytes/sec	एका फायली खातीर जास्तीत जास्त डाउनलोड गती {kb} केबी/सेकंद
@@ -4311,6 +4370,10 @@
 #. text in phone.rs; text in phonedl.rs
 #, machine
 	More options	आनीक पर्याय
+#. text in phonebrowser.rs
+#. the phone's browser: Video found's sheet: open Download video for the page's qualities and formats (yt-dlp)
+#, machine
+	More qualities and formats	आनीक बऱ्यो गुणवत्ता आनी प्रकार
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -4341,6 +4404,10 @@
 #. choice in Delete category: what happens to the category's downloads
 #, machine
 	Move its downloads to General	ताचे डाउनलोड सादारणेंत व्हरचे
+#. text in phonedl.rs
+#. the phone's selection menu: move the file or change its name
+#, machine
+	Move or rename	हें बदलून घेयात वा नांव बदलात
 #. what a keyboard shortcut does in the Help menu's windows (About, updates, shortcuts, Tell a friend)
 #, machine
 	Move or rename the selected download	वेंचून काडिल्लें डाउनलोड व्हर वा ताचें नांव बदल
@@ -4475,6 +4542,10 @@
 #. a country's name (where a download's server is)
 #, machine
 	Netherlands	नेदरलँड्स
+#. text in phoneoptions.rs
+#. the phone's Settings → Connection: the section of the User-Agent, the DNS, the proxy, the sites' logins and rules, the accounts
+#, machine
+	Network	नेटवर्क
 #. text in the Options window
 #, machine
 	Network adapter:	नेटवर्क अडॅप्टर:
@@ -4952,6 +5023,10 @@
 #. why "Connect over uTP too" is greyed in Torrent settings: the proxy is on
 #, machine
 	Off with the proxy: uTP goes over UDP, which a SOCKS5 proxy doesn't carry	प्रॉक्सी बंद आसल्यार: uTP UDP वरवीं वता, जें SOCKS5 प्रॉक्सी घेना
+#. text in phonesettings.rs
+#. the phone's Settings → General: what happens when "Resume even if the file changed on the server" is off
+#, machine
+	Off: a changed file downloads again from the start	बंद: बदलिल्ली फायल सुरवातीपासून परत डाउनलोड जाता
 #. text in the Add torrent window
 #, machine
 	Off: a finished torrent stops, like any download.	बंद: पुराय जाल्लें टॉरेंट, खंयच्याय डाउनलोडा भशेन, थांबता.
@@ -5101,7 +5176,7 @@
 #. the phone's ⋮ menu
 #, machine
 	Open a torrent file	टॉरेंट फायल उगडात
-#. button in crashui.rs; button in a dialog box; text in a dialog box; text in a download's progress window; button in torrentfiles.rs; text in torrentfiles.rs
+#. button in crashui.rs; button in a dialog box; text in a dialog box; text in phonedl.rs; text in a download's progress window; button in torrentfiles.rs; text in torrentfiles.rs
 #. crash report window button: show the report's file in its folder
 #. title of the message when the folder of a downloaded file can't be shown
 #. button that opens the torrent's containing folder in the file manager
@@ -5184,10 +5259,18 @@
 #. message or event log entry in the main window; text in the Add torrent window; text in torrentphone.rs
 #, machine
 	Open torrent file	टॉरेंट फायल उगड
+#. text in phonedl.rs
+#. the phone's selection menu: open the file with an app chosen from a list
+#, machine
+	Open with another app	दुसऱ्या ॲपान उगडात
 #. button in a dialog box
 #. the trailing ... means it opens a window: keep it
 #, machine
 	Open with...	हांगासून उगड...
+#. text in a dialog box
+#. the phone's duplicate-link sheet: under "Use the one in the list"
+#, machine
+	Opens it if it's finished, resumes it if not	पुराय जाल्यार उगडटा, ना जाल्यार पुन्हा सुरू जाता
 #. message or event log entry in the main window; text in the tray icon's menu; text in videophone.rs
 #. plural noun: opens the Options window (settings)
 #, machine
@@ -5319,6 +5402,10 @@
 #. Link grabber, while it is empty
 #, machine
 	Paste links here (Ctrl+V), or send a page's links from the browser.	दुवे हांगा पेस्ट करात (Ctrl+V), वा ब्राउझरांतल्यान पानाचे दुवे धाडात.
+#. text in a dialog box
+#. the phone's Add a link sheet, under the address until a link is in it
+#, machine
+	Paste or type a link: its file shows here	लिंक पेस्ट करात वा टायप करात: तिची फायल हांगा दिसता
 #. text in the Checksum window
 #. why Verify / OK is greyed in Verify checksum
 #, machine
@@ -5658,8 +5745,9 @@
 #. RSS feeds window: fetch the selected feed again now
 #, machine
 	Refresh	रिफ्रेश करात
-#. text in the Link grabber window
+#. text in the Link grabber window; text in phonedl.rs
 #. Link grabber, a link's status: the remedy from the failure's sentence, for a download link that expired. The sentence is the cell's hover tip
+#. the phone's selection menu: give the download a new address (its old one expired)
 #, machine
 	Refresh the address	पतो रिफ्रेश करात
 #. text in the Options window
@@ -5699,6 +5787,10 @@
 #. RSS feeds window: unsubscribe from the selected feed
 #, machine
 	Remove	काडून उडय
+#. text in phonedl.rs
+#. the phone's selection menu: take the download out of its queue
+#, machine
+	Remove from its queue	तिच्या रांतेतल्यान काडून उडोवचें
 #. text in phonesystem.rs
 #. the phone's dialog's button: take the download out of the queue
 #, machine
@@ -5790,6 +5882,10 @@
 #. label: whether the server lets a stopped download continue (Yes / No)
 #, machine
 	Resume capability	परत सुरु करपाची क्षमता
+#. text in phonesettings.rs
+#. the phone's Settings → General: a switch; on, a paused download goes on even if the server says its file changed since it started (off: it starts over)
+#, machine
+	Resume even if the file changed on the server	सर्वरार फायल बदलली तरी पुन्हा सुरू करात
 #. text in the Options window
 #. link after "Download complete is snoozed until 14:30": ends the snooze now
 #, machine
@@ -6246,7 +6342,7 @@
 #. text in a download's progress window
 #, machine
 	Show details >>	विस्तृत म्हायती दाखय >>
-#. checkbox in the Options window; text in phonesettings.rs; checkbox in a download's progress window
+#. checkbox in the Options window; checkbox in a download's progress window
 #, machine
 	Show download complete dialog	डाउनलोड पुराय जाल्लो संवाद दाखय
 #. text in the Options window
@@ -6260,6 +6356,10 @@
 #. button: shows these downloads in MDM's list, selected
 #, machine
 	Show in list	यादींत दाखयात
+#. text in phonesettings.rs
+#. the phone's Settings → General: what "Ask before each download" does
+#, machine
+	Show its name, size and folder first	पयलीं तिचें नांव, आकार आनी फोल्डर दाखोवचें
 #. text in extension.rs
 #. button in the browser extension's window: open the tutorial that adds the extension
 #, machine
@@ -6289,7 +6389,7 @@
 #. checkbox in the Options window
 #, machine
 	Show queue selection panel on pressing "Download Later" button	"मागीर डाउनलोड कर" बटण दाबताना रांग निवड पॅनेल दाखोवचें
-#. checkbox in the Options window; text in phonesettings.rs
+#. checkbox in the Options window
 #, machine
 	Show start download dialog	डाउनलोड सुरू करपाचो संवाद दाखोवचो
 #. checkbox in the Options window; text in phoneoptions.rs; checkbox in the Scheduler window
@@ -6392,6 +6492,10 @@
 #. column title: site name and port
 #, machine
 	Site	वेबसायट
+#. text in phoneoptions.rs; text in phonesettings.rs
+#. the phone's Settings → Connection: a row opening the logins saved for sites
+#, machine
+	Site logins	सायट लॉगिन
 #. checkbox in the Find window
 #, machine
 	Site name/Download link/Parent web page/Referer	सायट नांव/डाउनलोड लिंक/पालक वेब पान/रेफरर
@@ -6425,7 +6529,7 @@
 #. {site} = a web site's name such as "example.com" (keep the braces as they are)
 #, machine
 	Site: {site}	वेवसाय: {site}
-#. text in the Options window; text in phoneoptions.rs; text in phonesettings.rs
+#. text in the Options window
 #. tab title: user names and passwords for sites
 #, machine
 	Sites Logins	सायटींचे लॉगिन
@@ -6626,7 +6730,7 @@
 #. checkbox in the Scheduler window
 #, machine
 	Start download on Mister Download Manager startup	Mister Download Manager सुरू जाल्यार डाउनलोड सुरू करप
-#. checkbox in the Options window; text in phonesettings.rs
+#. checkbox in the Options window
 #, machine
 	Start downloading immediately while displaying "Download File Info" dialog	"फायल म्हायती डाउनलोड कर" संवाद दाखयतना ताबडतोब डाउनलोड सुरू करप
 #. text in a dialog box
@@ -6648,6 +6752,10 @@
 #. checkbox in a dialog box; text in a dialog box
 #, machine
 	Start the queue now	आतां रांग सुरू करात
+#. text in phonesettings.rs
+#. the phone's Settings → General: what "Add new downloads without starting them" does
+#, machine
+	Start them from the list when you want	तुमकां जाय तेन्ना वळेरींतल्यान तीं सुरू करात
 #. text in phonesystem.rs
 #. the phone's queue page: the time the queue starts
 #, machine
@@ -6919,7 +7027,7 @@
 #. button: asks the chosen DNS for an address, to see it works
 #, machine
 	Test	चांचणी
-#. message or event log entry in the main window
+#. message or event log entry in the main window; text in phonedl.rs
 #, machine
 	Test archive	आर्काइव्ह तपासात
 #. text in phoneoptions.rs
@@ -7234,6 +7342,10 @@
 #. the phone's delete sheet: under "Remove from the list only"
 #, machine
 	The file stays in its folder	फायल तिच्या फोल्डरांत उरता
+#. text in a dialog box
+#. the phone's duplicate-link sheet: under "Download it again over the file"
+#, machine
+	The file that's there is replaced	थंयची फायल बदलून घेतात
 #. text in the download list (sizes, speeds, status)
 #, machine
 	The file types that are not listed in any other category	हेर खंयच्याच वर्गांत नाशिल्ले फाइल प्रकार
@@ -7287,6 +7399,10 @@
 #. an error: the network adapter chosen in Options (a VPN's, usually) is off or gone; {adapter} its name
 #, machine
 	the network adapter {adapter} is not connected	नेटवर्क अडॅप्टर {adapter} जोडला ना
+#. text in a dialog box
+#. the phone's duplicate-link sheet: under "Download it again with a new name"
+#, machine
+	The new file gets a number: name (1)	नव्या फायलीक क्रमांक मेळटा: नांव (1)
 #. text in requestedit.rs
 #. Site rule / a download's Connection settings: the number of connections typed is out of range; {max} is 32 (or 128)
 #, machine
@@ -7592,6 +7708,10 @@
 #. text in a dialog box
 #, machine
 	This address is already in the list of downloads:	हो पत्तो पयलींच डाउनलोड वळेरींत आसा:
+#. text in a dialog box
+#. the phone's duplicate-link sheet, under the file's name
+#, machine
+	This address is already in your downloads. What should happen?	हो पत्तो तुमच्या डाउनलोडांत पयलींच आसा. कितें जावंक जाय?
 #. message or event log entry in the main window
 #. in the empty download list, under its title
 #, machine
@@ -7914,6 +8034,10 @@
 #. text in errors.rs
 #, machine
 	too many redirects	खूब रिडायरेक्ट
+#. text in phonesettings.rs
+#. the phone's Settings → Connection → Speed limiter: the most each download may take (its value in KB/s under it)
+#, machine
+	Top speed for each download	प्रत्येक डाउनलोडा खातीर चडांत चड वेग
 #. value in a column's filter list in the download list; text in the Add torrent window; text in torrentphone.rs
 #. where a download comes from: Web (web or FTP server) or Torrent (BitTorrent)
 #. noun: label before the torrent file or magnet link
@@ -7922,7 +8046,7 @@
 #. text in the download list (sizes, speeds, status)
 #, machine
 	Torrent downloads (magnet links and .torrent files)	टॉरेंट डावनलोड (मॅग्नेट लिंक्स आनी .torrent फायली)
-#. message or event log entry in the main window; text in a download's Properties window; text in the Add torrent window; window title in torrentfiles.rs; text in torrentfiles.rs; text in torrentphone.rs
+#. message or event log entry in the main window; text in phonedl.rs; text in a download's Properties window; text in the Add torrent window; window title in torrentfiles.rs; text in torrentfiles.rs; text in torrentphone.rs
 #. the kind of file the Open dialog lists
 #. title of the separate window listing a torrent's files
 #, machine
@@ -7975,7 +8099,8 @@
 #. a country's name (where a download's server is)
 #, machine
 	Trinidad and Tobago	त्रिनिदाद आनी टोबॅगो
-#. text in phonebrowser.rs
+#. text in a dialog box; text in phonebrowser.rs
+#. the phone's Add a link sheet: looks at the address again after it failed
 #. the phone's browser: a button, try loading the page again
 #, machine
 	Try again	परत प्रयत्न करात
@@ -8347,6 +8472,10 @@
 #. the phone's Settings → Proxy / Socks: the in-app browser's own proxy for the downloads it hands to MDM, when they fail without it
 #, machine
 	Use the browser's proxy for the downloads it catches	ब्राउझरान पकडिल्ल्या डाउनलोडां खातीर ब्राउझराचो प्रॉक्सी वापरात
+#. text in a dialog box
+#. the phone's duplicate-link sheet: use the download already in the list
+#, machine
+	Use the one in the list	वळेरींत आशिल्ली वापरचें
 #. text in phonesettings.rs
 #, machine
 	Use the proxy	प्रॉक्सी वापरात
@@ -8444,7 +8573,7 @@
 #. both verbs: Verify = check the file now; Close = close the window
 #, machine
 	Verify	पडताळणी कर
-#. window title in the Checksum window; text in the Checksum window
+#. window title in the Checksum window; text in the Checksum window; text in phonedl.rs
 #, machine
 	Verify checksum	चेकसम पडताळणी कर
 #. text in the download list (sizes, speeds, status)
@@ -8642,6 +8771,14 @@
 #. remote control page (on a phone): label of the choice: start the new download now, or let it wait in a queue
 #, machine
 	When	जेन्ना
+#. text in phonesettings.rs
+#. the phone's Settings → General: why "Add new downloads without starting them" can't be changed now
+#, machine
+	When "Ask before each download" is off	जेन्ना “प्रत्येक डाउनलोडा आदीं विचारचें” बंद आसता
+#. text in phonesettings.rs
+#. the phone's Settings → General: a row; what happens when a link added is one already in the downloads list
+#, machine
+	When a link is already in the list	जेन्ना एक लिंक पयलींच वळेरींत आसता
 #. text in the Options window
 #, machine
 	When it is off, downloads go on in the main window's list. Double-click one there to see its progress.	जेन्ना तें बंद आसता, तेन्ना डाउनलोड मुखेल विंडाच्या वळेरेंत चालूच आसतात. ताची प्रगती पळोवपाक थंयच्यान एकाचेर डबल-क्लिक करात.
@@ -10998,7 +11135,7 @@ menu	OpenGL's last start ended before its first frame	OpenGL ची निमा
 #. the trailing ... means it opens a window: keep it
 #, machine
 menu	Pair a device...	डिव्हायस जोडात...
-#. menu command in the main window; menu command in a download's progress window
+#. menu command in the main window; menu command in phonedl.rs; menu command in a download's progress window
 #. what double-clicking a download does — noun: show its properties
 #. noun: opens the download's Properties window
 #. noun: opens the category's properties

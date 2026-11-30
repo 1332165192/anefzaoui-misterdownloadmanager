@@ -414,6 +414,10 @@
 #, machine
 	A file of this torrent can't be saved safely: {name}	이 토렌트의 파일을 안전하게 저장할 수 없습니다: {name}
 #. text in a dialog box
+#. the phone's "file already exists" sheet, under the file's path
+#, machine
+	A file with this name is already in this folder.	이 이름의 파일이 이 폴더에 이미 있습니다.
+#. text in a dialog box
 #. the question about a name typed in Save As, above the file's path; the choices are the duplicate question's (numbered name, overwrite)
 #, machine
 	A file with this name is already there:	이 이름의 파일이 이미 있습니다:
@@ -639,6 +643,14 @@
 #. RSS feeds window: button that subscribes to the feed whose address is typed
 #, machine
 	Add feed	피드 추가
+#. text in phonesettings.rs
+#. the phone's Settings → General → "When a link is already in the list": the new download replaces the file of the one in the list
+#, machine
+	Add it and replace the file	추가하고 파일 바꾸기
+#. text in phonesettings.rs
+#. the phone's Settings → General → "When a link is already in the list": the new download gets a numbered name (file (2).zip)
+#, machine
+	Add it with a numbered name	번호가 지정된 이름으로 추가
 #. text in phone.rs
 #. the phone's main button: add a download by its address (opens Add a link)
 #, machine
@@ -655,6 +667,10 @@
 #. link in the empty download list: opens Add URL
 #, machine
 	Add new download	새 다운로드 추가
+#. text in phonesettings.rs
+#. the phone's Settings → General: a switch, usable when "Ask before each download" is off; on, new downloads are only added to the list, not started
+#, machine
+	Add new downloads without starting them	새 다운로드 시작하지 않고 추가
 #. text in the Options window; text in phoneoptions.rs
 #. Options → Accounts: in the empty list of accounts, under its title
 #, machine
@@ -858,6 +874,10 @@
 #. Link grabber: the package of links the download list has already
 #, machine
 	Already in the list	이미 목록에 있습니다.
+#. text in a dialog box
+#. the phone's duplicate-link sheet's title: an address added is in the list already
+#, machine
+	Already in your list	목록에 이미 있습니다.
 #. text in crashui.rs
 #. crash report window: the same problem has an issue on GitHub already; {number} and {title} are the issue's
 #, machine
@@ -1047,6 +1067,14 @@
 #. option (radio button) in the Options window; text in phoneoptions.rs
 #, machine
 	As the system's region writes them	시스템 지역 설정에 따름
+#. text in phonesettings.rs
+#. the phone's Settings → General: a switch; on, each new download (shared, caught in the browser, from a link) opens a sheet with its name, size and folder before it starts
+#, machine
+	Ask before each download	다운로드할 때마다 묻기
+#. text in phonesettings.rs
+#. the phone's Settings → General → "When a link is already in the list": a sheet asks each time
+#, machine
+	Ask each time	매번 묻기
 #. text in the Options window
 #, machine
 	Ask it with:	다음으로 요청:
@@ -1779,6 +1807,9 @@
 #. the phone's browser: a link's long-press sheet: copy its address
 #, machine
 	Copy link	링크 복사
+#. text in phonedl.rs
+#, machine
+	Copy magnet link	마그넷 링크 복사
 #. button in crashui.rs
 #. crash report window button: copy the report's text
 #, machine
@@ -2052,7 +2083,7 @@
 #. text in the Options window; text in phoneoptions.rs
 #, machine
 	DNS:	DNS:
-#. checkbox in the Options window; text in phonesettings.rs
+#. checkbox in the Options window
 #, machine
 	Do not start downloading, only add files to the queue	다운로드를 시작하지 않고 파일만 대기열에 추가
 #. text in a dialog box
@@ -2127,6 +2158,10 @@
 #. window title: download an image gallery's files (gallery-dl)
 #, machine
 	Download a gallery	갤러리 다운로드
+#. text in phonedl.rs
+#. the phone's selection menu: download the file again from the start
+#, machine
+	Download again	다시 다운로드
 #. text in phoneoptions.rs
 #, machine
 	Download at most	최대 다운로드 수
@@ -2164,6 +2199,14 @@
 #. Link grabber, a link's status: the remedy from the failure's sentence, for a file whose checksum didn't match. The sentence is the cell's hover tip
 #, machine
 	Download it again	다시 다운로드
+#. text in a dialog box
+#. the phone's duplicate-link sheet: add it again over the file already there
+#, machine
+	Download it again over the file	파일 위에 다시 다운로드
+#. text in a dialog box
+#. the phone's duplicate-link sheet: add it again, its file named "name (1).ext"
+#, machine
+	Download it again with a new name	새 이름으로 다시 다운로드
 #. button in a dialog box
 #, machine
 	Download Later	나중에 다운로드
@@ -2214,6 +2257,10 @@
 #. what a keyboard shortcut does in the Help menu's windows (About, updates, shortcuts, Tell a friend)
 #, machine
 	Download the links in the clipboard (Add batch download from clipboard)	클립보드의 링크 다운로드(클립보드에서 일괄 다운로드 추가)
+#. text in phonebrowser.rs
+#. the phone's browser: Video found's sheet: download the page's video file itself, with MDM (no helper needed)
+#, machine
+	Download this file	이 파일 다운로드
 #. text in a dialog box
 #. Download File Info: a check box, ticked when the download goes through the user's debrid account; {service} the service and the account, "Real-Debrid (labuser)". Unticked: downloaded directly
 #, machine
@@ -2591,7 +2638,7 @@
 #. text in categories.rs
 #, machine
 	Extensions separated by spaces, for example MP4 MKV R0*	공백으로 구분된 확장자(예: MP4 MKV R0*)
-#. button in extracting archives (a download's log, the Archive password window); text in extracting archives (a download's log, the Archive password window)
+#. button in extracting archives (a download's log, the Archive password window); text in extracting archives (a download's log, the Archive password window); text in phonedl.rs
 #. button: extract the archive with the password typed
 #, machine
 	Extract	추출
@@ -3313,7 +3360,7 @@
 #. a country's name (where a download's server is)
 #, machine
 	Iceland	아이슬란드
-#. text in the Options window; text in phonesettings.rs
+#. text in the Options window
 #, machine
 	If a duplicate download link is added:	중복 다운로드 링크가 추가된 경우:
 #. text in the Options window
@@ -3332,7 +3379,7 @@
 #. {name} = a file name (keep the braces as they are)
 #, machine
 	If you use a proxy, set it in Options → {proxy}. Or download {name} yourself and choose it in {helpers} → {other}.	프록시를 사용하는 경우, 옵션 → {proxy}에서 설정하세요. 또는 {name}을 직접 다운로드하고 {helpers} → {other}에서 선택하세요.
-#. checkbox in the Options window; text in phonesettings.rs
+#. checkbox in the Options window
 #, machine
 	Ignore file modification time changes when resuming a download	다운로드 다시 시작 시 파일 수정 시간 변경 무시
 #. message or event log entry in the main window; text in the Options window
@@ -3660,6 +3707,10 @@
 #. text in phonesettings.rs; checkbox in the Add torrent window
 #, machine
 	Keep sharing torrents after they finish	토렌트 완료 후 계속 공유
+#. text in phonesettings.rs
+#. the phone's Settings → General → "When a link is already in the list": nothing is added; the one in the list goes on if it isn't finished
+#, machine
+	Keep the one in the list, resumed if unfinished	목록에 있는 항목 유지(미완료 시 재개)
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -3784,6 +3835,14 @@
 #. checkbox in a dialog box
 #, machine
 	Limit all downloads together to	모든 다운로드 제한
+#. text in phoneoptions.rs
+#. the phone's Settings → Connection → Download limits: the switch that turns the limits below on
+#, machine
+	Limit how much is downloaded	다운로드 양 제한
+#. text in phonesettings.rs
+#. the phone's Settings → Connection → Speed limiter: the switch that turns the limit below on
+#, machine
+	Limit the download speed	다운로드 속도 제한
 #. text in phonesettings.rs; text in a download's progress window
 #. the phone's Settings → Torrents: a switch; the upload limit is under it
 #. a torrent's progress window, Speed Limiter tab: a limit for what this torrent sends to others
@@ -4042,7 +4101,7 @@
 #. a window's title-bar button: makes the window fill the screen
 #, machine
 	Maximize	최대화
-#. text in a dialog box; text in phonesettings.rs
+#. text in a dialog box
 #. {kb} is an input box (kilobytes per second), drawn where it stands in the translation
 #, machine
 	Maximum download speed for one file {kb} KBytes/sec	단일 파일의 최대 다운로드 속도 {kb}KB/초
@@ -4327,6 +4386,10 @@
 #. text in phone.rs; text in phonedl.rs
 #, machine
 	More options	추가 옵션
+#. text in phonebrowser.rs
+#. the phone's browser: Video found's sheet: open Download video for the page's qualities and formats (yt-dlp)
+#, machine
+	More qualities and formats	더 많은 화질 및 형식
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -4357,6 +4420,10 @@
 #. choice in Delete category: what happens to the category's downloads
 #, machine
 	Move its downloads to General	다운로드를 일반으로 이동
+#. text in phonedl.rs
+#. the phone's selection menu: move the file or change its name
+#, machine
+	Move or rename	이동 또는 이름 바꾸기
 #. what a keyboard shortcut does in the Help menu's windows (About, updates, shortcuts, Tell a friend)
 #, machine
 	Move or rename the selected download	선택한 다운로드 이동 또는 이름 바꾸기
@@ -4491,6 +4558,10 @@
 #. a country's name (where a download's server is)
 #, machine
 	Netherlands	네덜란드
+#. text in phoneoptions.rs
+#. the phone's Settings → Connection: the section of the User-Agent, the DNS, the proxy, the sites' logins and rules, the accounts
+#, machine
+	Network	네트워크
 #. text in the Options window
 #, machine
 	Network adapter:	네트워크 어댑터:
@@ -4968,6 +5039,10 @@
 #. why "Connect over uTP too" is greyed in Torrent settings: the proxy is on
 #, machine
 	Off with the proxy: uTP goes over UDP, which a SOCKS5 proxy doesn't carry	프록시 사용 시 비활성화: uTP는 SOCKS5 프록시가 지원하지 않는 UDP를 통해 전송됩니다.
+#. text in phonesettings.rs
+#. the phone's Settings → General: what happens when "Resume even if the file changed on the server" is off
+#, machine
+	Off: a changed file downloads again from the start	해제: 변경된 파일은 처음부터 다시 다운로드됩니다.
 #. text in the Add torrent window
 #, machine
 	Off: a finished torrent stops, like any download.	해제: 완료된 토렌트는 다른 다운로드와 마찬가지로 중지됩니다.
@@ -5117,7 +5192,7 @@
 #. the phone's ⋮ menu
 #, machine
 	Open a torrent file	토렌트 파일 열기
-#. button in crashui.rs; button in a dialog box; text in a dialog box; text in a download's progress window; button in torrentfiles.rs; text in torrentfiles.rs
+#. button in crashui.rs; button in a dialog box; text in a dialog box; text in phonedl.rs; text in a download's progress window; button in torrentfiles.rs; text in torrentfiles.rs
 #. crash report window button: show the report's file in its folder
 #. title of the message when the folder of a downloaded file can't be shown
 #. button that opens the torrent's containing folder in the file manager
@@ -5200,10 +5275,18 @@
 #. message or event log entry in the main window; text in the Add torrent window; text in torrentphone.rs
 #, machine
 	Open torrent file	토렌트 파일 열기
+#. text in phonedl.rs
+#. the phone's selection menu: open the file with an app chosen from a list
+#, machine
+	Open with another app	다른 앱으로 열기
 #. button in a dialog box
 #. the trailing ... means it opens a window: keep it
 #, machine
 	Open with...	다른 이름으로 열기...
+#. text in a dialog box
+#. the phone's duplicate-link sheet: under "Use the one in the list"
+#, machine
+	Opens it if it's finished, resumes it if not	완료된 경우 열고, 그렇지 않은 경우 재개
 #. message or event log entry in the main window; text in the tray icon's menu; text in videophone.rs
 #. plural noun: opens the Options window (settings)
 #, machine
@@ -5335,6 +5418,10 @@
 #. Link grabber, while it is empty
 #, machine
 	Paste links here (Ctrl+V), or send a page's links from the browser.	여기에 링크를 붙여넣거나(Ctrl+V) 브라우저에서 페이지 링크를 보냅니다.
+#. text in a dialog box
+#. the phone's Add a link sheet, under the address until a link is in it
+#, machine
+	Paste or type a link: its file shows here	링크를 붙여넣거나 입력하세요. 파일이 여기에 표시됩니다.
 #. text in the Checksum window
 #. why Verify / OK is greyed in Verify checksum
 #, machine
@@ -5674,8 +5761,9 @@
 #. RSS feeds window: fetch the selected feed again now
 #, machine
 	Refresh	새로 고침
-#. text in the Link grabber window
+#. text in the Link grabber window; text in phonedl.rs
 #. Link grabber, a link's status: the remedy from the failure's sentence, for a download link that expired. The sentence is the cell's hover tip
+#. the phone's selection menu: give the download a new address (its old one expired)
 #, machine
 	Refresh the address	주소 새로 고침
 #. text in the Options window
@@ -5715,6 +5803,10 @@
 #. RSS feeds window: unsubscribe from the selected feed
 #, machine
 	Remove	제거
+#. text in phonedl.rs
+#. the phone's selection menu: take the download out of its queue
+#, machine
+	Remove from its queue	대기열에서 제거
 #. text in phonesystem.rs
 #. the phone's dialog's button: take the download out of the queue
 #, machine
@@ -5806,6 +5898,10 @@
 #. label: whether the server lets a stopped download continue (Yes / No)
 #, machine
 	Resume capability	다시 시작 기능
+#. text in phonesettings.rs
+#. the phone's Settings → General: a switch; on, a paused download goes on even if the server says its file changed since it started (off: it starts over)
+#, machine
+	Resume even if the file changed on the server	서버에서 파일이 변경되어도 재개
 #. text in the Options window
 #. link after "Download complete is snoozed until 14:30": ends the snooze now
 #, machine
@@ -6258,7 +6354,7 @@
 #. text in a download's progress window
 #, machine
 	Show details >>	자세히 표시 >>
-#. checkbox in the Options window; text in phonesettings.rs; checkbox in a download's progress window
+#. checkbox in the Options window; checkbox in a download's progress window
 #, machine
 	Show download complete dialog	다운로드 완료 대화 상자 표시
 #. text in the Options window
@@ -6272,6 +6368,10 @@
 #. button: shows these downloads in MDM's list, selected
 #, machine
 	Show in list	목록에 표시
+#. text in phonesettings.rs
+#. the phone's Settings → General: what "Ask before each download" does
+#, machine
+	Show its name, size and folder first	먼저 이름, 크기, 폴더 표시
 #. text in extension.rs
 #. button in the browser extension's window: open the tutorial that adds the extension
 #, machine
@@ -6301,7 +6401,7 @@
 #. checkbox in the Options window
 #, machine
 	Show queue selection panel on pressing "Download Later" button	"나중에 다운로드" 단추를 누를 때 큐 선택 패널 표시
-#. checkbox in the Options window; text in phonesettings.rs
+#. checkbox in the Options window
 #, machine
 	Show start download dialog	다운로드 시작 대화 상자 표시
 #. checkbox in the Options window; text in phoneoptions.rs; checkbox in the Scheduler window
@@ -6404,6 +6504,10 @@
 #. column title: site name and port
 #, machine
 	Site	사이트
+#. text in phoneoptions.rs; text in phonesettings.rs
+#. the phone's Settings → Connection: a row opening the logins saved for sites
+#, machine
+	Site logins	사이트 로그인
 #. checkbox in the Find window
 #, machine
 	Site name/Download link/Parent web page/Referer	사이트 이름/다운로드 링크/상위 웹 페이지/참조자
@@ -6437,7 +6541,7 @@
 #. {site} = a web site's name such as "example.com" (keep the braces as they are)
 #, machine
 	Site: {site}	사이트: {site}
-#. text in the Options window; text in phoneoptions.rs; text in phonesettings.rs
+#. text in the Options window
 #. tab title: user names and passwords for sites
 #, machine
 	Sites Logins	사이트 로그인
@@ -6638,7 +6742,7 @@
 #. checkbox in the Scheduler window
 #, machine
 	Start download on Mister Download Manager startup	Mister Download Manager 시작 시 다운로드 시작
-#. checkbox in the Options window; text in phonesettings.rs
+#. checkbox in the Options window
 #, machine
 	Start downloading immediately while displaying "Download File Info" dialog	"파일 정보 다운로드" 대화 상자를 표시하는 동안 즉시 다운로드 시작
 #. text in a dialog box
@@ -6660,6 +6764,10 @@
 #. checkbox in a dialog box; text in a dialog box
 #, machine
 	Start the queue now	지금 큐 시작
+#. text in phonesettings.rs
+#. the phone's Settings → General: what "Add new downloads without starting them" does
+#, machine
+	Start them from the list when you want	원할 때 목록에서 시작
 #. text in phonesystem.rs
 #. the phone's queue page: the time the queue starts
 #, machine
@@ -6931,7 +7039,7 @@
 #. button: asks the chosen DNS for an address, to see it works
 #, machine
 	Test	테스트
-#. message or event log entry in the main window
+#. message or event log entry in the main window; text in phonedl.rs
 #, machine
 	Test archive	압축 파일 테스트
 #. text in phoneoptions.rs
@@ -7246,6 +7354,10 @@
 #. the phone's delete sheet: under "Remove from the list only"
 #, machine
 	The file stays in its folder	파일은 폴더에 남아 있습니다.
+#. text in a dialog box
+#. the phone's duplicate-link sheet: under "Download it again over the file"
+#, machine
+	The file that's there is replaced	기존 파일이 바뀝니다.
 #. text in the download list (sizes, speeds, status)
 #, machine
 	The file types that are not listed in any other category	다른 범주에 나열되지 않은 파일 형식
@@ -7299,6 +7411,10 @@
 #. an error: the network adapter chosen in Options (a VPN's, usually) is off or gone; {adapter} its name
 #, machine
 	the network adapter {adapter} is not connected	네트워크 어댑터 {adapter}가 연결되지 않았습니다.
+#. text in a dialog box
+#. the phone's duplicate-link sheet: under "Download it again with a new name"
+#, machine
+	The new file gets a number: name (1)	새 파일에 번호가 지정됩니다: 이름 (1)
 #. text in requestedit.rs
 #. Site rule / a download's Connection settings: the number of connections typed is out of range; {max} is 32 (or 128)
 #, machine
@@ -7604,6 +7720,10 @@
 #. text in a dialog box
 #, machine
 	This address is already in the list of downloads:	이 주소는 이미 다운로드 목록에 있습니다:
+#. text in a dialog box
+#. the phone's duplicate-link sheet, under the file's name
+#, machine
+	This address is already in your downloads. What should happen?	이 주소는 이미 다운로드 목록에 있습니다. 어떻게 하시겠습니까?
 #. message or event log entry in the main window
 #. in the empty download list, under its title
 #, machine
@@ -7926,6 +8046,10 @@
 #. text in errors.rs
 #, machine
 	too many redirects	너무 많은 리디렉션
+#. text in phonesettings.rs
+#. the phone's Settings → Connection → Speed limiter: the most each download may take (its value in KB/s under it)
+#, machine
+	Top speed for each download	각 다운로드의 최고 속도
 #. value in a column's filter list in the download list; text in the Add torrent window; text in torrentphone.rs
 #. where a download comes from: Web (web or FTP server) or Torrent (BitTorrent)
 #. noun: label before the torrent file or magnet link
@@ -7934,7 +8058,7 @@
 #. text in the download list (sizes, speeds, status)
 #, machine
 	Torrent downloads (magnet links and .torrent files)	토렌트 다운로드(마그넷 링크 및 .torrent 파일)
-#. message or event log entry in the main window; text in a download's Properties window; text in the Add torrent window; window title in torrentfiles.rs; text in torrentfiles.rs; text in torrentphone.rs
+#. message or event log entry in the main window; text in phonedl.rs; text in a download's Properties window; text in the Add torrent window; window title in torrentfiles.rs; text in torrentfiles.rs; text in torrentphone.rs
 #. the kind of file the Open dialog lists
 #. title of the separate window listing a torrent's files
 #, machine
@@ -7987,7 +8111,8 @@
 #. a country's name (where a download's server is)
 #, machine
 	Trinidad and Tobago	트리니다드 토바고
-#. text in phonebrowser.rs
+#. text in a dialog box; text in phonebrowser.rs
+#. the phone's Add a link sheet: looks at the address again after it failed
 #. the phone's browser: a button, try loading the page again
 #, machine
 	Try again	다시 시도
@@ -8363,6 +8488,10 @@
 #. the phone's Settings → Proxy / Socks: the in-app browser's own proxy for the downloads it hands to MDM, when they fail without it
 #, machine
 	Use the browser's proxy for the downloads it catches	브라우저가 포착한 다운로드에 브라우저 프록시 사용
+#. text in a dialog box
+#. the phone's duplicate-link sheet: use the download already in the list
+#, machine
+	Use the one in the list	목록에 있는 항목 사용
 #. text in phonesettings.rs
 #, machine
 	Use the proxy	프록시 사용
@@ -8460,7 +8589,7 @@
 #. both verbs: Verify = check the file now; Close = close the window
 #, machine
 	Verify	확인
-#. window title in the Checksum window; text in the Checksum window
+#. window title in the Checksum window; text in the Checksum window; text in phonedl.rs
 #, machine
 	Verify checksum	체크섬 확인
 #. text in the download list (sizes, speeds, status)
@@ -8658,6 +8787,14 @@
 #. remote control page (on a phone): label of the choice: start the new download now, or let it wait in a queue
 #, machine
 	When	시기
+#. text in phonesettings.rs
+#. the phone's Settings → General: why "Add new downloads without starting them" can't be changed now
+#, machine
+	When "Ask before each download" is off	“다운로드할 때마다 묻기”가 해제된 경우
+#. text in phonesettings.rs
+#. the phone's Settings → General: a row; what happens when a link added is one already in the downloads list
+#, machine
+	When a link is already in the list	링크가 이미 목록에 있는 경우
 #. text in the Options window
 #, machine
 	When it is off, downloads go on in the main window's list. Double-click one there to see its progress.	이 옵션을 끄면 다운로드가 주 창 목록에서 계속됩니다. 목록에서 다운로드를 두 번 클릭하여 진행 상황을 확인하세요.
@@ -11000,7 +11137,7 @@ menu	OpenGL's last start ended before its first frame	OpenGL을 마지막으로 
 #. the trailing ... means it opens a window: keep it
 #, machine
 menu	Pair a device...	장치 페어링...
-#. menu command in the main window; menu command in a download's progress window
+#. menu command in the main window; menu command in phonedl.rs; menu command in a download's progress window
 #. what double-clicking a download does — noun: show its properties
 #. noun: opens the download's Properties window
 #. noun: opens the category's properties
