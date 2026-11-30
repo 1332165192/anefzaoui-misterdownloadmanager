@@ -7116,6 +7116,10 @@
 #. text in errors.rs
 #. why a helper couldn't be downloaded ({problem}), then what to do about it ({advice}, whole sentences)
 	{problem}. {advice}	{problem}. {advice}
+#. text in phonedl.rs
+#. the phone's Add to queue list: a queue a finished download can't join; {queue} = its name
+#. {queue} = a queue name such as "Main queue" (keep the braces as they are)
+	{queue} (for unfinished downloads)	{queue} (for unfinished downloads)
 #. text in the download list (sizes, speeds, status)
 #. the progress window's Transfer rate row while the limit for all downloads together applies: {rate} is this download's speed now ("512.000 KB/sec"), {limit} the most all downloads together may take ("1024 KB/sec"). The row is narrow: keep it short
 #. {rate} = a speed such as "1.2 MB/sec" (keep the braces as they are)

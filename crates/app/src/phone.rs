@@ -1378,6 +1378,10 @@ impl App {
                 crate::i18n::t("Search downloads"),
             ) {
                 searching = true;
+                // Every download is searched, whatever chip was chosen (it said nothing of it).
+                if !queues {
+                    self.view = View::All;
+                }
                 ctx.data_mut(|d| d.insert_temp(search_id().with("focus"), true));
             }
             // ⋮: the rest of the commands (sorting first).
@@ -1599,7 +1603,9 @@ impl App {
         );
         let bw = kit::button_width(ui, label).min(inner_w);
         let figure_w = fig_g.size().x + 6.0 + unit_g.size().x;
-        let side_by_side = figure_w + 16.0 + bw <= inner_w;
+        // The caption over the figure counts too (a long one, German at 200 %, ran under the
+        // button).
+        let side_by_side = figure_w.max(cap_g.size().x) + 16.0 + bw <= inner_w;
         // A short screen (a phone turned on its side): the card is one compact row, the speed,
         // its line and the button side by side, so the list keeps most of the height.
         if ui.ctx().content_rect().height() < 480.0 {
@@ -3434,31 +3440,9 @@ impl App {
 /// A transfer rate as a phone shows it: whole kilobytes, or megabytes with one decimal, in the
 /// interface's number format and its short unit ("0 KB/s", "1.2 MB/s"; M16, not "0.000 KB/sec").
 pub(crate) fn phone_rate(speed: f64) -> String {
-    let full = model::rate(speed);
-    let Some((figure, unit)) = full.rsplit_once(' ') else {
-        return full;
-    };
-    let comma = figure.contains(',') && !figure.contains('.');
-    let Ok(v) = figure
-        .replace([' ', '\u{a0}'], "")
-        .replace(',', ".")
-        .parse::<f64>()
-    else {
-        return full;
-    };
-    let kb = unit.to_ascii_uppercase().starts_with('K');
-    let shown = if kb {
-        format!("{v:.0}")
-    } else {
-        format!("{v:.1}")
-    };
-    let shown = if comma {
-        shown.replace('.', ",")
-    } else {
-        shown
-    };
-    let unit = unit.replace("/sec", "/s");
-    format!("{shown} {unit}")
+    // Worked out from the number, not from the desktop's text: a language with its own digits
+    // (Arabic) can't be parsed back, and showed the desktop's "0.000" (re-check 3).
+    model::phone_speed(speed)
 }
 
 #[cfg(test)]

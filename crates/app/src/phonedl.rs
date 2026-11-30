@@ -492,26 +492,46 @@ impl App {
                     Some(MenuEntry::Sub(label, _, children)) => {
                         // Add to queue: the queues it is in come first, ticked (they aren't
                         // offered again, minor 26).
-                        let in_queues: Vec<String> = if matches!(
-                            children.first(),
-                            Some(MenuEntry::Item(_, Cmd::AddToQueue(_), ..))
-                                | Some(MenuEntry::Item(_, Cmd::NewQueue, ..))
-                        ) {
-                            self.queues
-                                .iter()
-                                .filter(|q| q.items.contains(&first))
-                                .map(|q| crate::i18n::t(&q.name).to_owned())
-                                .collect()
-                        } else {
-                            Vec::new()
-                        };
-                        let (mut labels, mut cmds): (Vec<String>, Vec<Cmd>) = (
-                            in_queues.clone(),
-                            in_queues.iter().map(|_| Cmd::None).collect(),
-                        );
+                        // Add to queue: every queue, in order, the one it is in ticked; one it
+                        // can't join says why (a finished file goes only to a synchronization
+                        // queue), then Create new queue (minor 26).
+                        let queue_menu = children.iter().any(|c| {
+                            matches!(
+                                c,
+                                MenuEntry::Item(_, Cmd::AddToQueue(_), ..)
+                                    | MenuEntry::Item(_, Cmd::NewQueue, ..)
+                            )
+                        });
+                        let mut labels: Vec<String> = Vec::new();
+                        let mut cmds: Vec<Cmd> = Vec::new();
+                        let mut chosen = None;
+                        if queue_menu {
+                            for (q, queue) in self.queues.iter().enumerate() {
+                                let name = crate::i18n::t(&queue.name).to_owned();
+                                let offered = children.iter().any(|c| {
+                                    matches!(c, MenuEntry::Item(_, Cmd::AddToQueue(k), true, _) if *k == q)
+                                });
+                                if queue.items.contains(&first) {
+                                    chosen.get_or_insert(labels.len());
+                                    labels.push(name);
+                                    cmds.push(Cmd::None);
+                                } else if offered {
+                                    labels.push(name);
+                                    cmds.push(Cmd::AddToQueue(q));
+                                } else {
+                                    labels.push(crate::i18n::fmt(
+                                        // i18n: the phone's Add to queue list: a queue a finished download can't join; {queue} = its name
+                                        crate::i18n::t("{queue} (for unfinished downloads)"),
+                                        &[("queue", &name)],
+                                    ));
+                                    cmds.push(Cmd::None);
+                                }
+                            }
+                        }
                         let (more_labels, more_cmds): (Vec<String>, Vec<Cmd>) = children
                             .iter()
                             .filter_map(|c| match c {
+                                MenuEntry::Item(_, Cmd::AddToQueue(_), ..) if queue_menu => None,
                                 MenuEntry::Item(l, cmd, true, _)
                                 | MenuEntry::Radio(l, cmd, true, _) => {
                                     Some((plain_command(*cmd, l).1, *cmd))
@@ -522,7 +542,6 @@ impl App {
                         labels.extend(more_labels);
                         cmds.extend(more_cmds);
                         let title = plain_label(label);
-                        let chosen = (!in_queues.is_empty()).then_some(0);
                         self.phone_pick_sub = Some((
                             kit::Dialog::choice(&title, labels, chosen),
                             cmds,
