@@ -1867,7 +1867,7 @@ impl TorrentSettings {
         }
         if let Some((e, d)) = &mut self.phone_dialog {
             let e = *e;
-            let mut out = kit::dialog(ctx, egui::Id::unique("phone-torrent-settings-dialog"), d);
+            let mut out = kit::dialog(ctx, kit::on_top(ctx, egui::Id::unique("phone-torrent-settings-dialog")), d);
             if out == DialogOut::Open && kit::back_pressed(ctx) {
                 out = DialogOut::Cancelled;
             }
@@ -1886,7 +1886,7 @@ impl TorrentSettings {
         }
         if let Some((at, f)) = &mut self.phone_form {
             let at = *at;
-            match kit::form_sheet(ctx, egui::Id::unique("phone-torrent-settings-form"), f) {
+            match kit::form_sheet(ctx, kit::on_top(ctx, egui::Id::unique("phone-torrent-settings-form")), f) {
                 FormOut::Open => {}
                 FormOut::Cancelled => self.phone_form = None,
                 FormOut::Delete => {

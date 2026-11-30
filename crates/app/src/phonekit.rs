@@ -3331,8 +3331,13 @@ pub fn page<R>(
             *at = pass;
         }
         now.push(id);
-        last.last() == Some(&id) || !last.contains(&id)
+        (last.last() == Some(&id) || !last.contains(&id), !last.contains(&id))
     });
+    let (top, new) = top;
+    // Opened over another page: drawn over it (egui keeps an area's place from its last time).
+    if new {
+        ctx.move_to_top(egui::LayerId::new(egui::Order::Foreground, id));
+    }
     let back_key = top
         && !modal
         && ctx.input_mut(|i| i.consume_key(egui::Modifiers::NONE, egui::Key::Escape));
@@ -3415,6 +3420,13 @@ pub fn info_row(ui: &mut Ui, label: &str, value: &str, ink: Option<Color32>) {
     draw_from_start(ui, vg, x, y + lh + 2.0);
     let speech = format!("{label}: {value}");
     crate::winui::expose(&resp, egui::Role::Label, &speech, true, None);
+}
+
+/// `id`'s area (a dialog's, a sheet's over a [`page`]) put over everything shown before it, as
+/// egui keeps an area's place from the last time it was shown: `id`, to draw it with.
+pub fn on_top(ctx: &egui::Context, id: Id) -> Id {
+    ctx.move_to_top(egui::LayerId::new(egui::Order::Foreground, id));
+    id
 }
 
 /// A label without its colon ("Status:" as a row's title: "Status").

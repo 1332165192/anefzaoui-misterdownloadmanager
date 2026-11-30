@@ -387,18 +387,37 @@ impl ChecksumDialog {
                 }
                 submitted = out.submitted;
                 if error.is_none() && !line.is_empty() {
+                    // A match: a green check before it (the text stays in the page's ink, which
+                    // reads on both themes).
+                    let matched = ink == t.go;
+                    let lead = if matched { 28.0 } else { 0.0 };
                     let w = ui.available_width();
                     let g = kit::layout(
                         ui,
                         &line,
                         kit::Type::BodyMedium.font(),
-                        ink,
-                        w - 2.0 * kit::dp::MARGIN,
+                        if matched { t.on_surface } else { ink },
+                        w - 2.0 * kit::dp::MARGIN - lead,
                         0,
                     );
-                    let (r, _) =
-                        ui.allocate_exact_size(egui::vec2(w, g.size().y + 16.0), egui::Sense::hover());
-                    kit::draw_from_start(ui, g, kit::start_x(r, kit::dp::MARGIN), r.min.y + 8.0);
+                    let (r, _) = ui.allocate_exact_size(
+                        egui::vec2(w, g.size().y.max(24.0) + 16.0),
+                        egui::Sense::hover(),
+                    );
+                    if matched {
+                        let c = egui::pos2(kit::start_x(r, kit::dp::MARGIN + 10.0), r.center().y);
+                        crate::app::phone::icon(
+                            ui.painter(),
+                            c,
+                            20.0,
+                            crate::app::phone::Ico::Check,
+                            t.go,
+                            2.2,
+                        );
+                    }
+                    let x = kit::start_x(r, kit::dp::MARGIN + lead);
+                    let gy = r.center().y - g.size().y / 2.0;
+                    kit::draw_from_start(ui, g, x, gy);
                 }
                 if let Some(got) = &got {
                     kit::info_row(

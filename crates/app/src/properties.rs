@@ -911,7 +911,9 @@ impl Properties {
         );
         let referer = crate::i18n::ltr(&self.referer);
         if editable {
-            let r = Row::new(no_colon(crate::i18n::t("Referer:"))).summary(&referer);
+            let r = Row::new(no_colon(crate::i18n::t("Referer:")))
+                .summary(&referer)
+                .icon(Ico::Globe);
             if kit::row(ui, rid("referer"), &r).clicked() {
                 tap = PhoneTap::Edit(PhoneField::Referer);
             }
@@ -920,7 +922,9 @@ impl Properties {
         }
         // The login: user name and password in one form.
         if editable {
-            let r = Row::new(crate::i18n::t("Login")).summary(&self.login);
+            let r = Row::new(crate::i18n::t("Login"))
+                .summary(&self.login)
+                .icon(Ico::Shield);
             if kit::row(ui, rid("login"), &r).clicked() {
                 tap = PhoneTap::Login;
             }
@@ -994,6 +998,7 @@ impl Properties {
                 };
                 let r = Row::new(no_colon(crate::i18n::t("User-Agent:")))
                     .summary(&agent)
+                    .icon(Ico::Globe)
                     .enabled(!running);
                 if kit::row(ui, rid("agent"), &r).clicked() {
                     tap = PhoneTap::Edit(PhoneField::Agent);
@@ -1009,6 +1014,7 @@ impl Properties {
                 };
                 let r = Row::new(crate::i18n::t("Connections per download"))
                     .summary(&conns)
+                    .icon(Ico::Speed)
                     .enabled(!running);
                 if kit::row(ui, rid("conns"), &r).clicked() {
                     tap = PhoneTap::Edit(PhoneField::Connections);
@@ -1021,6 +1027,7 @@ impl Properties {
                 }
                 let r = Row::new(no_colon(crate::i18n::t("Proxy:")))
                     .summary(&proxy)
+                    .icon(Ico::Shield)
                     .enabled(!running);
                 if kit::row(ui, rid("proxy"), &r).clicked() {
                     tap = PhoneTap::Edit(PhoneField::Proxy);
@@ -1173,7 +1180,7 @@ impl Properties {
         use crate::phonekit::{self as kit, DialogOut, FormOut};
         if let Some((f, d)) = &mut self.phone.dialog {
             let f = *f;
-            let mut out = kit::dialog(ctx, egui::Id::unique(("phone-properties-dialog", self.id)), d);
+            let mut out = kit::dialog(ctx, kit::on_top(ctx, egui::Id::unique(("phone-properties-dialog", self.id))), d);
             if out == DialogOut::Open && kit::back_pressed(ctx) {
                 out = DialogOut::Cancelled;
             }
@@ -1245,7 +1252,7 @@ impl Properties {
         }
         if let Some((f, form)) = &mut self.phone.form {
             let f = *f;
-            let out = kit::form_sheet(ctx, egui::Id::unique(("phone-properties-form", self.id)), form);
+            let out = kit::form_sheet(ctx, kit::on_top(ctx, egui::Id::unique(("phone-properties-form", self.id))), form);
             match (f, out) {
                 (_, FormOut::Open) => {}
                 (_, FormOut::Cancelled) => self.phone.form = None,
