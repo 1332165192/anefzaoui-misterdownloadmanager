@@ -29,6 +29,8 @@ pub(crate) enum MoreEdit {
     Account(usize),
     /// An allowed certificate's place in the list: removed once confirmed.
     Cert(usize),
+    /// A category (its place in `Category::all()`): its properties, or its deletion.
+    Category(usize),
 }
 
 /// What a form of these pages makes or changes.
@@ -679,6 +681,14 @@ impl App {
                     MoreEdit::FolderDepth => {
                         number(&folder_labels().0, u64::from(s.grabber_depth), None)
                     }
+                    MoreEdit::Category(k) => {
+                        let cat = Category::all().get(k).copied();
+                        let mut items = vec![crate::i18n::t("Properties").to_owned()];
+                        if cat.is_some_and(|c| c.editable()) {
+                            items.push(crate::i18n::t("Delete").to_owned());
+                        }
+                        Dialog::choice(&cat.map(|c| c.shown()).unwrap_or_default(), items, None)
+                    }
                     MoreEdit::Cert(i) => Dialog::confirm(
                         &s.allowed_certs
                             .get(i)
@@ -837,6 +847,7 @@ impl App {
     /// The open dialog or form over one of these pages, and its answer applied.
     pub(crate) fn more_dialogs(&mut self, p: &mut SettingsPage, ctx: &egui::Context) {
         let mut custom_dns = false;
+        let mut category_cmd: Option<Cmd> = None;
         if let Some(open) = &mut p.more_dialog {
             let (edit, d) = &mut **open;
             let edit = *edit;
@@ -884,6 +895,15 @@ impl App {
                             }
                         }
                         MoreEdit::Subfolder => new.extract_subfolder = k.min(2) as u8,
+                        MoreEdit::Category(c) => {
+                            if let Some(cat) = Category::all().get(c).copied() {
+                                category_cmd = Some(if k == 0 {
+                                    Cmd::CategoryProps(cat)
+                                } else {
+                                    Cmd::DeleteCategory(cat)
+                                });
+                            }
+                        }
                         MoreEdit::Account(i) if i < new.debrid_accounts.len() => {
                             let list = &mut new.debrid_accounts;
                             match k {
@@ -938,6 +958,9 @@ impl App {
             if done {
                 p.more_dialog = None;
             }
+        }
+        if let Some(cmd) = category_cmd {
+            self.run(cmd, None, ctx);
         }
         if custom_dns {
             let f = self.form_for(FormKind::DnsCustom);

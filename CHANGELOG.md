@@ -195,7 +195,10 @@ These changes come in version 0.6.0.
   which yt-dlp is built into the app). A video's page shared with MDM opens Download video, and
   Link grabber takes a page's address or pasted links.
   A download's **Properties** and connection settings, **Verify checksum**, **Move/Rename**, a
-  torrent's files and **Torrent settings** are pages and sheets of rows. The **Queues** tab
+  torrent's files and **Torrent settings** are pages and sheets of rows; a download's own page
+  lists its figures as rows with **Pause** and **Cancel** at its bottom; and the questions
+  (a duplicate link, a damaged archive, an archive's password, a folder to create, **Download
+  complete**) are sheets that **Back** closes. The **Queues** tab
   shows each queue as a card with its own page (its times with Android's time picker, its
   days, what happens when it's done), and **Download later** is a sheet.
 - **Android: deleting can be undone.** Removing downloads shows a snackbar with **Undo**, and
@@ -204,18 +207,23 @@ These changes come in version 0.6.0.
   running ones), the menu is a sheet of the phone's own commands, and sorting is a short list.
   The filters include **Downloading** and **Failed**, and a row's speed and time left wrap
   instead of being cut.
-- **Android: notifications that say what happened.** A failed download notifies, with
-  **Retry**; a finished one rings as Android's notifications do, and a damaged archive isn't
-  called complete; each download has one notification with **Pause** and **Resume**, gone when
-  the download is removed. MDM asks to send notifications at the first download, not over the
+- **Android: notifications that say what happened.** A failed download notifies (a tap opens
+  MDM, where its row has **Retry**); a finished one rings as Android's notifications do, and a
+  damaged archive isn't called complete; the downloads' notifications are one group, each with
+  **Pause** and then **Resume**, gone when the download is removed. MDM asks to send notifications at the first download, not over the
   first start, and when they're off a notice says what that means, with **Allow**.
 - **Android: the first start, the browser and the screen.** The first start is a Welcome page
   (the language is one row on it). The browser shows MDM's bottom bar (hidden while a page
   scrolls down), says where a caught download went with **View**, closes private tabs from its
   bar and refreshes by pulling down; **Back** from Download video opened in the browser goes
-  back to the page. The app turns with the phone, with a navigation rail in landscape. Offline,
-  a notice says so, errors are in plain words, and downloads that stopped for the network go on
-  when it is back.
+  back to the page. Turned on its side or on a tablet, the app keeps its phone screens, with a
+  navigation rail in landscape. Offline, a notice says so, errors are in plain words, downloads
+  that stopped for the network go on when it is back, and a download whose server can't resume
+  says so (**Retry** downloads it again from the start, after asking). **Resume all** comes back
+  when nothing runs, **Open folder** opens the download's own folder, and the first start offers
+  to open links with MDM. **Help** is a page of quick answers and the guide, **Tell a friend**
+  is Android's share sheet, **Check for updates** a page (on Google Play: updates come from
+  Google Play), and after a crash a page offers to send the report on GitHub.
 - **Android: the keyboard's Delete works in the phone's text boxes.** A held or repeated Delete
   deletes as it does in other apps, in an address that was pasted or filled in too; the keyboard
   no longer jumps while deleting.

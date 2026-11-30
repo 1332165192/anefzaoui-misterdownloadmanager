@@ -2,6 +2,11 @@
 # writes the rows marked '#, machine'; a native speaker deletes that line after checking.
 # context	source	translation (craft-i18n format, rows as in en.tsv)
 @id	language.name	සිංහල
+#. count in batchphone.rs
+#. the phone's Batch download: its button that adds the files the pattern makes; {n} how many
+#. {n} = a number (keep the braces as they are)
+#, machine
+@plural	Add {n} file|Add {n} files	{n} ගොනුව එක් කරන්න|{n} ගොනු එක් කරන්න
 #. count in a dialog box
 #. never shown for a single file
 #. {n} = a number (keep the braces as they are)
@@ -38,6 +43,11 @@
 #. {n} = a number (keep the braces as they are)
 #, machine
 @plural	DHT, {n} node: {peers}|DHT, {n} nodes: {peers}	DHT, {n} නෝඩය: {peers}|DHT, නෝඩ {n}: {peers}
+#. count in a dialog box; count in phonedl.rs
+#. the phone's delete sheet's title, several downloads
+#. {n} = a number (keep the braces as they are)
+#, machine
+@plural	Delete {n} download?|Delete {n} downloads?	{n} බාගැනීම මකන්නද?|{n} බාගැනීම් මකන්නද?
 #. count in extracting archives (a download's log, the Archive password window)
 #. in a download's log: {n} is a number of files, {folder} where they went
 #. {n} = a number (keep the braces as they are)
@@ -84,6 +94,11 @@
 #. {host} = a server name such as "example.com"; {n} = a number (keep the braces as they are)
 #, machine
 @plural	{host} allows {n} connection|{host} allows {n} connections	{host} සබැඳුම් {n}කට ඉඩ දෙයි|{host} සබැඳුම් {n}කට ඉඩ දෙයි
+#. count in phoneoptions.rs
+#. the phone's Settings → Connection: how many debrid service accounts are saved
+#. {n} = a number (keep the braces as they are)
+#, machine
+@plural	{n} account|{n} accounts	{n} ගිණුම|{n} ගිණුම්
 #. count in rssdlg.rs
 #. {n} = a number (keep the braces as they are)
 #, machine
@@ -92,12 +107,23 @@
 #. {n} = a number (keep the braces as they are)
 #, machine
 @plural	{n} byte|{n} bytes	{n} බයිටය|බයිට් {n}
+#. count in phoneoptions.rs
+#. the phone's Settings → Sites Logins: how many sites' own certificates were allowed
+#. {n} = a number (keep the braces as they are)
+#, machine
+@plural	{n} certificate|{n} certificates	{n} සහතිකය|{n} සහතික
 #. count in the Download video window
 #. the phone's Download video page: how many qualities and sounds the video offers
 #. {n} = a number (keep the braces as they are)
 #, machine
 @plural	{n} choice|{n} choices	{n} විකල්පය|{n} විකල්ප
-#. count in the main window; count in phone.rs
+#. count in phoneoptions.rs
+#. the phone's Site rules: the number of connections a rule allows
+#. {n} = a number (keep the braces as they are)
+#, machine
+@plural	{n} connection|{n} connections	{n} සම්බන්ධතාවය|{n} සම්බන්ධතා
+#. count in the main window; count in phone.rs; count in phonesystem.rs
+#. the phone's queue card: how many downloads the queue holds
 #. {n} = a number (keep the braces as they are)
 #, machine
 @plural	{n} download|{n} downloads	{n} බාගැනීම|බාගැනීම් {n}
@@ -114,7 +140,7 @@
 #. {n} = a number (keep the braces as they are)
 #, machine
 @plural	{n} download selected|{n} downloads selected	{n} බාගැනීමක් තෝරා ඇත|බාගැනීම් {n}ක් තෝරා ඇත
-#. count in the main window; count in phone.rs
+#. count in the main window; count in phone.rs; count in phonesystem.rs
 #. {n} = a number (keep the braces as they are)
 #, machine
 @plural	{n} downloading|{n} downloading	{n} බාගනිමින්|{n} බාගනිමින්
@@ -129,7 +155,7 @@
 #. {n} = a number (keep the braces as they are)
 #, machine
 @plural	{n} failed|{n} failed	{n}ක් අසාර්ථක විය|{n}ක් අසාර්ථක විය
-#. count in the main window; count in the Batch download window; count in a dialog box; count in the Link grabber window; count in the Add torrent window; count in torrentfiles.rs; count in zippreview.rs
+#. count in the main window; count in the Batch download window; count in batchphone.rs; count in a dialog box; count in the Link grabber window; count in the Add torrent window; count in torrentfiles.rs; count in torrentphone.rs; count in zipphone.rs; count in zippreview.rs
 #. how many files the pattern gives in all
 #. Link grabber: a package's row: {n} is its number of links
 #. {n} = a number (keep the braces as they are)
@@ -150,6 +176,11 @@
 #, machine
 @plural	{n} finished|{n} finished	{n}ක් අවසන් විය|{n}ක් අවසන් විය
 #. count in phoneoptions.rs
+#. the phone's Site rules: how many request headers a rule adds
+#. {n} = a number (keep the braces as they are)
+#, machine
+@plural	{n} header|{n} headers	{n} ශීර්ෂය|{n} ශීර්ෂ
+#. count in phoneoptions.rs
 #. {n} = a number (keep the braces as they are)
 #, machine
 @plural	{n} hour|{n} hours	{n} පැය|{n} පැය
@@ -168,6 +199,11 @@
 #. {n} = a number (keep the braces as they are)
 #, machine
 @plural	{n} peer|{n} peers	{n} සමපාර්ශ්විකයෙක්|සමපාර්ශ්විකයන් {n}
+#. count in phoneoptions.rs
+#. the phone's Settings → Connection: how many site rules there are
+#. {n} = a number (keep the braces as they are)
+#, machine
+@plural	{n} rule|{n} rules	{n} රීතිය|{n} රීති
 #. count in the Options window
 #. Options → Archives: beside the Archive passwords button: how many are saved
 #. {n} = a number (keep the braces as they are)
@@ -210,6 +246,11 @@
 #. {n} = a number (keep the braces as they are)
 #, machine
 @plural	{n} tracker: {peers}|{n} trackers: {peers}	ට්‍රැකර් {n}: {peers}|ට්‍රැකර් {n}: {peers}
+#. count in phonesystem.rs
+#. the phone's queue card: how many of its downloads wait for their turn
+#. {n} = a number (keep the braces as they are)
+#, machine
+@plural	{n} waiting|{n} waiting	{n}ක් රැඳී සිටී|{n}ක් රැඳී සිටී
 #. count in the main window
 #. the tip of MDM's notification area (tray) icon: {n} windows of MDM (Download complete...) wait while a full-screen game, app or presentation is on, and show when the user is back
 #. {n} = a number (keep the braces as they are)
@@ -276,10 +317,22 @@
 #. & marks the keyboard shortcut letter: keep one & before a letter of the translation
 #, machine
 	&New queue	&නව පෝලිම
+#. text in phonesystem.rs
+#. & marks the keyboard shortcut letter: keep one & before a letter of the translation
+#, machine
+	&Scheduler and queues	කාලසටහන සහ පෝලිම්(&S)
 #. text in the Scheduler window
 #. & marks the keyboard shortcut letter: keep one & before a letter of the translation
 #, machine
 	&Start now	දැන් &අරඹන්න
+#. text in phonesystem.rs
+#. & marks the keyboard shortcut letter: keep one & before a letter of the translation
+#, machine
+	&Tutorials	නිබන්ධන(&T)
+#. text in phonesystem.rs
+#. & marks the keyboard shortcut letter: keep one & before a letter of the translation
+#, machine
+	&Video downloads	වීඩියෝ බාගැනීම්(&V)
 #. text in a dialog box
 #. Certificate warning: appended to truncated SAN list; {n} = remaining names count
 #. {n} = a number (keep the braces as they are)
@@ -289,7 +342,7 @@
 #. under Download panels site exclusions list
 #, machine
 	(separate by spaces; * matches anything)	(හිස්තැන්වලින් වෙන් කරන්න; * ඕනෑම දෙයකට ගැළපේ)
-#. text in the Options window
+#. text in the Options window; text in phoneoptions.rs
 #, machine
 	(separate names by spaces)	(නම් හිස්තැන් මඟින් වෙන් කරන්න)
 #. text in rssdlg.rs
@@ -313,7 +366,7 @@
 #. {error} = an error message (keep the braces as they are)
 #, machine
 	7-Zip couldn't test it ({error})	7-Zipට එය පරීක්ෂා කිරීමට නොහැකි විය ({error})
-#. window title in extracting archives (a download's log, the Archive password window)
+#. window title in extracting archives (a download's log, the Archive password window); text in extracting archives (a download's log, the Archive password window)
 #. window title: 7-Zip (a program's name) must be installed
 #, machine
 	7-Zip needed	7-Zip අවශ්‍යයි
@@ -342,6 +395,10 @@
 #. Options → Accounts: what these accounts are, and the services' rule against sharing
 #, machine
 	A debrid service downloads a file host's link with your own paid account and gives MDM a direct link. Use only your own account: sharing an account or its links breaks the services' terms and can get it suspended. Downloads the browser already started stay as they are.	debrid සේවාවක් ඔබගේම ගෙවන ලද ගිණුම සමඟ ගොනු සත්කාරක සබැඳුමක් බාගත කර MDM වෙත සෘජු සබැඳුමක් ලබා දෙයි. ඔබගේම ගිණුම පමණක් භාවිත කරන්න: ගිණුමක් හෝ එහි සබැඳුම් බෙදා ගැනීම සේවාවේ කොන්දේසි උල්ලංඝනය කරන අතර එය අත්හිටුවීමට හේතු විය හැක. බ්‍රවුසරය දැනටමත් ආරම්භ කර ඇති බාගැනීම් එලෙසම පවතී.
+#. text in phoneforms.rs
+#. Move/Rename on a phone: a file name typed with a slash in it
+#, machine
+	A file name can't hold / or \\	ගොනු නමක / හෝ \\ අඩංගු විය නොහැක
 #. text in a download's progress window
 #. reason shown on the Rename box when the entered name ends with a period
 #, machine
@@ -368,7 +425,7 @@
 #. Options → DNS: the NextDNS configuration ID typed isn't one
 #, machine
 	A NextDNS configuration ID is six letters and digits (0-9, a-f).	NextDNS වින්‍යාස හැඳුනුම්පතක් අකුරු සහ ඉලක්කම් හයකින් සමන්විත වේ (0-9, a-f).
-#. text in the Download video window
+#. text in the Download video window; text in videophone.rs
 #. why "Embed chapters" (and the subtitles) are greyed in Download video: only a part of the video is downloaded, and its chapters and subtitles would be the whole video's
 #, machine
 	A part is saved without the video's chapters and subtitles	වීඩියෝවේ පරිච්ඡේද සහ උපසිරැසි නොමැතිව කොටසක් සුරැකේ
@@ -390,6 +447,10 @@
 #. the tooltip of where a download's server is, when a proxy carries the download
 #, machine
 	A proxy carries this download: the place and the time are the proxy's, not the server's.	ප්‍රොක්සියක් මෙම බාගැනීම සිදු කරයි: ස්ථානය සහ වේලාව ප්‍රොක්සියේ වේලාව වන අතර සේවාදායකයේ නොවේ.
+#. text in phonesystem.rs
+#. the phone's Queues tab, under the queues: what a queue is and how a download gets into one
+#, machine
+	A queue downloads its files a few at a time, now or on a schedule. Add a download to one with Download later.	පෝලිමක් එහි ගොනු එකවර කිහිපයක්, දැන් හෝ කාලසටහනකට අනුව බාගනී. පසුව බාගන්න සමඟ බාගැනීමක් එකකට එක් කරන්න.
 #. text in crashui.rs
 #. crash report window: what the report is and what Send does
 #, machine
@@ -415,6 +476,14 @@
 #. tooltip on the disabled Rename box for a single-file torrent
 #, machine
 	A single-file torrent keeps its name	තනි ගොනු ටොරන්ට් එකක් එහි නම රඳවා ගනී
+#. text in videophone.rs
+#. the phone's Download video page: why Subtitles can't be chosen: the quality chosen is the sound alone
+#, machine
+	A sound alone has no subtitles	ශබ්දයකට පමණක් උපසිරැසි නොමැත
+#. text in phonesystem.rs
+#. the phone's dialog: a time typed wrong; HH:MM is how to type it
+#, machine
+	A time as HH:MM	HH:MM ලෙස වේලාවක්
 #. text in the download list (sizes, speeds, status)
 #. why a torrent that isn't finished can't be moved or renamed: the torrent engine writes its pieces into the files where they are
 #, machine
@@ -439,7 +508,7 @@
 #. why a split archive (in several files, its volumes) isn't tested yet, in "{name} isn't complete ({why})": one of its files isn't downloaded yet
 #, machine
 	a volume of it isn't there yet	එහි එක් කොටසක් තවම නැත
-#. text in the Download video window
+#. text in the Download video window; text in videophone.rs
 #. why the thumbnail-as-cover checkbox is greyed in Download video: the choice is the site's sound in a WebM file, which can't hold a picture
 #, machine
 	A WebM file can't hold a cover: choose M4A, MP3, Opus or FLAC	WebM ගොනුවකට කවරයක් තබාගත නොහැක: M4A, MP3, Opus හෝ FLAC තෝරන්න
@@ -454,7 +523,7 @@
 #. a download's server's round trip: {ms} a number of milliseconds, {reach} near, medium or far
 #, machine
 	about {ms} ms ({reach})	{ms} ms පමණ ({reach})
-#. text in the Download video window
+#. text in the Download video window; text in videophone.rs
 #. in Download video beside the part's From and To: the part's size, estimated from the whole video's; {size} is "12.3 MB"
 #. a file size that is only an estimate, as a screen reader says it in the Download video window's list of qualities; {size} is "532 MB"
 #. {size} = a file size such as "4.2 MB" (keep the braces as they are)
@@ -469,7 +538,7 @@
 #. Options → Archives → Link grabber check box: Click'n'Load, a link site's button that sends its links to a program on this computer (port 9666, as JDownloader)
 #, machine
 	Accept Click'n'Load from web pages (port 9666)	වෙබ් පිටුවලින් Click'n'Load පිළිගන්න (port 9666)
-#. checkbox in the Add torrent window
+#. text in phonesettings.rs; checkbox in the Add torrent window
 #. Torrent settings: other peers may connect to this computer
 #, machine
 	Accept incoming connections	පැමිණෙන සම්බන්ධතා පිළිගන්න
@@ -477,7 +546,7 @@
 #. column title: the account's name at the service
 #, machine
 	Account	ගිණුම
-#. text in the Options window
+#. text in the Options window; text in phoneoptions.rs; text in phonesettings.rs
 #. tab title: the user's debrid service accounts (Real-Debrid…)
 #, machine
 	Accounts	ගිණුම්
@@ -489,25 +558,60 @@
 #. the phone's browser: the shield's sheet and the settings while no block list has ever loaded (no blocking yet)
 #, machine
 	Ad blocking starts once its lists have downloaded.	එහි ලැයිස්තු බාගත වූ පසු දැන්වීම් අවහිර කිරීම ආරම්භ වේ.
-#. text in remote.rs
+#. text in phonebrowser.rs
+#. the phone's browser: the shield before the block lists are there
+#, machine
+	Ad blocking starts soon	දැන්වීම් අවහිර කිරීම ඉක්මනින් ආරම්භ වේ
+#. text in batchphone.rs; text in phoneoptions.rs; text in remote.rs
+#. the phone's Batch download: its button while the pattern makes no file
+#. verb: a form's button that adds what it was filled with
 #. remote control page (on a phone): button: add the download
 #, machine
 	Add	එක් කරන්න
+#. text in phonedl.rs
+#. the phone's ⋮ menu
+#, machine
+	Add a batch download	කාණ්ඩ බාගැනීමක් එක් කරන්න
 #. what a keyboard shortcut does in the Help menu's windows (About, updates, shortcuts, Tell a friend)
 #, machine
 	Add a download (Add URL)	බාගැනීමක් එක් කරන්න (URL එක් කරන්න)
+#. text in a download's Properties window
+#. a download's Connection settings on a phone: the row that adds a request header
+#, machine
+	Add a header	ශීර්ෂයක් එක් කරන්න
 #. window title in a dialog box
 #, machine
 	Add a link	සබැඳුමක් එක් කරන්න
+#. text in phoneoptions.rs
+#, machine
+	Add a login	පිවිසුමක් එක් කරන්න
+#. text in phonedl.rs
+#. the phone's ⋮ menu
+#, machine
+	Add a magnet link	චුම්බක සබැඳුමක් එක් කරන්න
+#. text in batchphone.rs
+#. the phone's Batch download: what it does, over its address
+#, machine
+	Add a numbered series of files at once (img001.jpg, img002.jpg… img100.jpg): put an asterisk (*) where the number goes.	එකවර අංකිත ගොනු මාලාවක් එක් කරන්න (img001.jpg, img002.jpg… img100.jpg): අංකය යන තැන තරු ලකුණක් (*) දමන්න.
+#. text in phoneoptions.rs
+#, machine
+	Add a password	මුරපදයක් එක් කරන්න
+#. text in phoneoptions.rs
+#. the phone's Settings → Site rules: a row that adds a rule for a site
+#, machine
+	Add a rule	රීතියක් එක් කරන්න
 #. message or event log entry in the main window
 #. title of the file dialog of View → Theme → Add a theme file
 #. title of the message when View → Theme → Add a theme file fails
 #, machine
 	Add a theme file	තේමා ගොනුවක් එක් කරන්න
-#. window title in the Options window
+#. window title in the Options window; text in phoneoptions.rs; text in phonesettings.rs
 #. window title: adding a debrid service account (Real-Debrid…)
 #, machine
 	Add an account	ගිණුමක් එක් කරන්න
+#. text in phoneoptions.rs
+#, machine
+	Add an exception	ව්යතිරේකයක් එක් කරන්න
 #. text in the tray icon's menu
 #, machine
 	Add batch download	කාණ්ඩ බාගැනීමක් එක් කරන්න
@@ -522,6 +626,10 @@
 #. text in categories.rs; text in a dialog box
 #, machine
 	Add category	ප්‍රවර්ගයක් එක් කරන්න
+#. text in phonesystem.rs
+#. the phone's Help page: the answer to "How do I download at night?"
+#, machine
+	Add downloads with Download later, then in Queues open the queue and set its start time.	පසුව බාගන්න සමඟ බාගැනීම් එක් කරන්න, ඉන්පසු පෝලිම් වල පෝලිම විවෘත කර එහි ආරම්භක වේලාව සකසන්න.
 #. button in rssdlg.rs
 #. RSS feeds window: button that subscribes to the feed whose address is typed
 #, machine
@@ -530,7 +638,7 @@
 #. the phone's main button: add a download by its address (opens Add a link)
 #, machine
 	Add link	සබැඳුම එක් කරන්න
-#. text in playlistdlg.rs
+#. text in playlistdlg.rs; text in videophone.rs
 #. title of the question asked before a playlist adds many downloads
 #, machine
 	Add many downloads	බාගැනීම් කිහිපයක් එක් කරන්න
@@ -542,7 +650,7 @@
 #. link in the empty download list: opens Add URL
 #, machine
 	Add new download	නව බාගැනීමක් එක් කරන්න
-#. text in the Options window
+#. text in the Options window; text in phoneoptions.rs
 #. Options → Accounts: in the empty list of accounts, under its title
 #, machine
 	Add one to download file-host links through it.	ගොනු සත්කාරක සබැඳි එය හරහා බාගැනීමට ගිණුමක් එක් කරන්න.
@@ -572,6 +680,10 @@
 #. Torrent settings: add the trackers of a public tracker list (its address in the box below) to torrents that aren't private, so they find more peers
 #, machine
 	Add the trackers of this public list to public torrents:	මෙම පොදු ලැයිස්තුවේ ට්‍රැකර් පොදු ටොරන්ට් සඳහා එක් කරන්න:
+#. text in videophone.rs
+#. button of the question before a playlist adds many downloads: add them
+#, machine
+	Add them	ඒවා එක් කරන්න
 #. text in rssdlg.rs
 #. RSS feeds window, Download rules: add the torrents to the list without starting them
 #, machine
@@ -580,21 +692,26 @@
 #. the phone's browser's menu: hand the page's address to MDM's Add link
 #, machine
 	Add to MDM	MDM වෙත එක් කරන්න
-#. message or event log entry in the main window; text in the Link grabber window
+#. message or event log entry in the main window; text in a dialog box; text in the Link grabber window; text in grabberphone.rs
+#. the phone's Download later sheet: add the downloads to the queue chosen
 #. Link grabber button: add the ticked links to the download queue without starting them (IDM's OK)
 #, machine
 	Add to queue	පෝලිමට එක් කරන්න
 #. text in a dialog box
 #, machine
 	Add to queue:	පෝලිමට එක් කරන්න:
-#. message or event log entry in the main window; window title in the Add torrent window
+#. message or event log entry in the main window; window title in the Add torrent window; text in torrentphone.rs
 #, machine
 	Add torrent	torrent එක් කරන්න
 #. text in the Add torrent window
 #. Add trackers window title
 #, machine
 	Add trackers	ට්‍රැකර් එක් කරන්න
-#. text in playlistdlg.rs
+#. text in the Add torrent window
+#. the trailing ... means it is still going on: keep it
+#, machine
+	Add trackers...	ට්‍රැකර් එක් කරමින්...
+#. text in playlistdlg.rs; text in playlistphone.rs
 #. asked before a playlist adds many downloads at once; {n} is how many
 #. {n} = a number (keep the braces as they are)
 #, machine
@@ -624,7 +741,7 @@
 #. label in the preview pane: when the download was added to the list
 #, machine
 	Added:	එක් කළේ:
-#. text in the Batch download window; text in a dialog box; label in the Options window; text in the Options window; text in a download's progress window
+#. text in the Batch download window; text in batchphone.rs; text in a dialog box; label in the Options window; text in the Options window; text in phoneoptions.rs; text in a download's progress window
 #. noun: the web address (URL)
 #. column title: a paired device's network address
 #. column title: the web address (URL)
@@ -667,7 +784,7 @@
 #. a country's name (where a download's server is)
 #, machine
 	Afghanistan	ඇෆ්ගනිස්ථානය
-#. text in the Options window
+#. text in the Options window; text in phoneoptions.rs
 #. Options → Add an account: a note under the user name and password fields (Mega-Debrid bans the address for some minutes after a few wrong passwords)
 #, machine
 	After a few wrong passwords the service blocks this connection for some minutes.	වැරදි මුරපද කිහිපයක් ඇතුළත් කළ පසු, සේවාව මෙම සම්බන්ධතාව මිනිත්තු කිහිපයක් සඳහා අවහිර කරයි.
@@ -693,6 +810,14 @@
 #. message or event log entry in the main window; text in standard windows
 #, machine
 	All files	සියලුම ගොනු
+#. text in galleryphone.rs
+#. the phone's Download a gallery: no limit on how many files
+#, machine
+	All of them	ඒ සියල්ල
+#. text in grabberphone.rs
+#. the phone's Link grabber: a package's row that ticks all its links
+#, machine
+	All of this package	මෙම පැකේජයේ සියල්ල
 #. text in helpers.rs
 #, machine
 	All set: on a page with a video, use Tasks → Download video from a page.	සියල්ල සූදානම්: වීඩියෝවක් ඇති පිටුවක, කාර්යයන් → පිටුවකින් වීඩියෝවක් බාගන්න භාවිත කරන්න.
@@ -703,8 +828,9 @@
 #. text in helpers.rs
 #, machine
 	All three are open source. MDM gets them from their official releases with its own downloader and checks each file's signature before it runs. About 140 MB, once.	තුනම විවෘත මූලාශ්‍ර වේ. MDM ඒවා තමන්ගේම බාගැනීම් මෙවලමෙන් නිල නිකුතු වලින් ලබාගෙන, ක්‍රියාත්මක කිරීමට පෙර එක් එක් ගොනුවේ අත්සන පරීක්ෂා කරයි. දළ වශයෙන් 140 MB, එක් වරක්.
-#. text in cnl.rs
+#. text in cnl.rs; text in phonesystem.rs
 #. button in the Click'n'Load window: let this site send links (remembered)
+#. the phone's notice's button: turn MDM's notifications on in Android's settings
 #, machine
 	Allow	අවසර දෙන්න
 #. text in the Options window; text in phoneoptions.rs
@@ -716,7 +842,7 @@
 #. Click'n'Load window, under the question: nothing happens to the links before the user adds them in Link grabber
 #, machine
 	Allow only sites you use. Nothing is looked up or downloaded before you add it in Link grabber.	ඔබ භාවිත කරන වෙබ් අඩවිවලට පමණක් අවසර දෙන්න. ඔබ සබැඳි ග්‍රහකය වෙත එක් කරන තෙක් කිසිවක් සොයා බැලීමක් හෝ බාගැනීමක් සිදු නොවේ.
-#. text in the Options window; window title in the Options window
+#. text in the Options window; window title in the Options window; text in phoneoptions.rs; text in phonesettings.rs
 #. window title: HTTPS sites whose certificate the user chose to trust
 #, machine
 	Allowed certificates	අවසර ලත් සහතික
@@ -791,6 +917,9 @@
 #. why the phone could not be turned off after the queue (fills {error}, Android)
 #, machine
 	Android doesn't let apps turn the phone off	දුරකථනය ක්‍රියා විරහිත කිරීමට Android යෙදුම්වලට ඉඩ නොදෙයි
+#. text in phonesettings.rs
+#, machine
+	Android's notification settings	Android හි දැනුම්දීම් සැකසුම්
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -799,7 +928,7 @@
 #. a country's name (where a download's server is)
 #, machine
 	Anguilla	ඇන්ගුයිලාව
-#. text in the Options window
+#. text in the Options window; text in phoneoptions.rs
 #. Options → Connection → DNS: a DNS server the user types in
 #. the trailing ... means it is still going on: keep it
 #, machine
@@ -812,11 +941,20 @@
 #. said when a torrent would write a file another download in the list already uses; {file} is its path
 #, machine
 	Another download already claims {file}. Choose a different destination.	වෙනත් බාගැනීමක් දැනටමත් {file} ඉල්ලා සිටී. වෙනත් ගමනාන්තයක් තෝරන්න.
+#. text in batchphone.rs; text in videophone.rs
+#. the phone's Download video page, Save to: another folder, chosen in Android's folder picker
+#. the trailing ... means it is still going on: keep it
+#, machine
+	Another folder...	වෙනත් ෆෝල්ඩරයක්...
 #. text in unix.rs
 #. the Scheduler, under "Wake the computer to run this queue" (Linux): the computer's one wake alarm is already set by something else
 #, machine
 	Another program has set the computer's wake alarm	වෙනත් වැඩසටහනක් මඟින් පරිගණකය අවදි කිරීමේ එලාමය සකසා ඇත
-#. text in the Options window
+#. text in phonesystem.rs
+#. the phone's dialog: another queue has this name
+#, machine
+	Another queue has this name	වෙනත් පෝලිමකට මෙම නම ඇත
+#. text in the Options window; text in phoneoptions.rs
 #. Site rule: OK with a site another rule already has
 #, machine
 	Another rule is for this site already: change that one	මෙම වෙබ් අඩවිය සඳහා වෙනත් රීතියක් දැනටමත් ඇත: එය වෙනස් කරන්න
@@ -847,7 +985,7 @@
 #. text in the Scheduler window
 #, machine
 	April	අප්‍රේල්
-#. window title in extracting archives (a download's log, the Archive password window); text in extracting archives (a download's log, the Archive password window); text in the Link grabber window
+#. window title in extracting archives (a download's log, the Archive password window); text in extracting archives (a download's log, the Archive password window); text in the Link grabber window; text in grabberphone.rs
 #. what a screen reader calls the Archive password window's box
 #. what a screen reader calls Link grabber's password box
 #, machine
@@ -860,12 +998,12 @@
 #. the list of archive passwords in the system's keychain (Credential Manager, the keyring): its name there
 #, machine
 	archive passwords	සංරක්ෂිත මුරපද
-#. button in the Options window
+#. button in the Options window; text in phoneoptions.rs
 #. Options → Archives: button: edit the list of passwords tried on encrypted archives
 #. the trailing ... means it opens a window: keep it
 #, machine
 	Archive passwords...	සංරක්ෂිත මුරපද...
-#. group box title in the Options window; text in the Options window; text in phonesettings.rs
+#. group box title in the Options window; text in the Options window; text in phoneoptions.rs; text in phonesettings.rs
 #. Options → Archives: group box title
 #. tab title: extracting downloaded archives, and Link grabber
 #, machine
@@ -901,7 +1039,7 @@
 #. a download's Connection settings → Proxy: the proxy set in Options → Proxy / Socks
 #, machine
 	As in Options	විකල්ප වල මෙන්
-#. option (radio button) in the Options window
+#. option (radio button) in the Options window; text in phoneoptions.rs
 #, machine
 	As the system's region writes them	පද්ධතියේ කලාපය ලියන ආකාරයට
 #. text in the Options window
@@ -911,7 +1049,7 @@
 #. event log entry: the torrent's trackers were asked for peers again (Reannounce)
 #, machine
 	Asked the trackers for peers again	ට්‍රැකර්වලින් නැවත සමපාර්ශ්විකයන් ඉල්ලා සිටින ලදී
-#. text in the Options window
+#. text in the Options window; text in phoneoptions.rs
 #. Options → Add an account: the sign-in is starting or being checked
 #. the trailing ... means it is still going on: keep it
 #, machine
@@ -970,6 +1108,7 @@
 #, machine
 	Azerbaijan	අසර්බයිජානය
 #. text in phone.rs; text in phonebrowser.rs; text in phonekit.rs; button in setup.rs
+#. the phone's browser: the address bar's hint        "Search or type an address",
 #. the phone's browser: a button, back to the page before
 #. button of the first start's setup window: the step before
 #, machine
@@ -990,7 +1129,7 @@
 #. a country's name (where a download's server is)
 #, machine
 	Barbados	බාබඩෝස්
-#. window title in the Batch download window
+#. window title in the Batch download window; text in batchphone.rs
 #, machine
 	Batch download	කාණ්ඩ බාගැනීම
 #. text in countries.rs
@@ -1079,6 +1218,10 @@
 #. verb: choose a folder
 #, machine
 	Browse	පිරික්සන්න
+#. text in phonesystem.rs
+#. the phone's first start: a way to download
+#, machine
+	Browse with the built-in browser	සාදන ලද බ්‍රවුසරය සමඟ පිරික්සන්න
 #. button in categories.rs; button in the Options window
 #. the trailing ... means it opens a window: keep it
 #, machine
@@ -1148,11 +1291,15 @@
 #. Link grabber, a link's status: a server that can't send parts of a file, so the download can't resume; there is nothing to do here. The sentence is the cell's hover tip
 #, machine
 	Can't resume	නැවත ආරම්භ කළ නොහැක
+#. text in phone.rs
+#. the phone's row: the server can't resume this download, so a stop or a restart of the app starts it from the beginning
+#, machine
+	can't resume: a stop starts it over	නැවත ආරම්භ කළ නොහැක: නතර කළ විට මුල සිට ආරම්භ වේ
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
 	Canada	කැනඩාව
-#. button in the Batch download window; button in categories.rs; text in the Checksum window; button in a dialog box; text in a dialog box; button in extracting archives (a download's log, the Archive password window); button in the Find window; button in gallerydlg.rs; text in the Link grabber window; text in the Help menu's windows (About, updates, shortcuts, Tell a friend); button in langpick.rs; button in the Options window; text in phonebrowser.rs; text in phonekit.rs; button in a download's progress window; text in a download's progress window; text in remote.rs; button in the Scheduler window; button in softgl.rs; button in the Add torrent window; button in traypanel.rs; text in the Download video window; text in zippreview.rs
+#. button in the Batch download window; text in batchphone.rs; button in categories.rs; text in the Checksum window; button in a dialog box; text in a dialog box; button in extracting archives (a download's log, the Archive password window); text in extracting archives (a download's log, the Archive password window); button in the Find window; button in gallerydlg.rs; text in the Link grabber window; text in the Help menu's windows (About, updates, shortcuts, Tell a friend); button in langpick.rs; button in the Options window; text in phonebrowser.rs; text in phonedl.rs; text in phonekit.rs; button in a download's progress window; text in a download's progress window; text in remote.rs; button in the Scheduler window; button in softgl.rs; button in the Add torrent window; button in traypanel.rs; text in the Download video window; text in zipphone.rs; text in zippreview.rs
 #. button: stop downloading the update
 #. the phone's browser: a button, cancel
 #, machine
@@ -1246,7 +1393,7 @@
 #. RSS feeds window, at the bottom: "Check feeds every [30] minutes"
 #, machine
 	Check feeds every	ප්‍රවාහ පරීක්ෂා කරන්න සෑම
-#. window title in the Help menu's windows (About, updates, shortcuts, Tell a friend); text in helpers.rs
+#. window title in the Help menu's windows (About, updates, shortcuts, Tell a friend); text in helpers.rs; text in helpersphone.rs; text in phoneoptions.rs
 #. Helpers: button: look for newer versions of MDM's own helpers now, and install them
 #, machine
 	Check for updates	යාවත්කාලීන පරීක්ෂා කරන්න
@@ -1254,6 +1401,10 @@
 #. check box in the update window: look for a new version every time MDM starts
 #, machine
 	Check for updates at every start	සෑම ආරම්භයකදීම යාවත්කාලීන පරීක්ෂා කරන්න
+#. text in phonesystem.rs
+#. the trailing ... means it is still going on: keep it
+#, machine
+	Check for updates...	යාවත්කාලීන පරීක්ෂා කරමින්...
 #. text in errors.rs
 #. what to do when the proxy set in Options didn't let a helper's download connect; {proxy} = the Options tab Proxy / Socks; {name} = yt-dlp, ffmpeg or gallery-dl; {helpers} and {other} = the buttons Helpers and Use another program
 #. {name} = a file name (keep the braces as they are)
@@ -1287,12 +1438,12 @@
 #. event log entry: a torrent's files are being read and checked again (Recheck)
 #, machine
 	Checking every piece again	සෑම කොටසක්ම නැවත පරීක්ෂා කරමින් පවතී
-#. text in the Help menu's windows (About, updates, shortcuts, Tell a friend); text in helpers.rs
+#. text in the Help menu's windows (About, updates, shortcuts, Tell a friend); text in helpers.rs; text in phonesystem.rs
 #. Helpers: MDM is asking whether a newer version of a helper exists
 #. the trailing ... means it is still going on: keep it
 #, machine
 	Checking for updates...	යාවත්කාලීන පරීක්ෂා කරමින් පවතී...
-#. text in gallerydlg.rs
+#. text in gallerydlg.rs; text in galleryphone.rs
 #. in Download a gallery, while gallery-dl checks the address (offline)
 #. the trailing ... means it is still going on: keep it
 #, machine
@@ -1412,10 +1563,10 @@
 #. Link grabber: where the links came from: the clipboard (Tasks → Add batch download from clipboard)
 #, machine
 	Clipboard	ක්ලිප්බෝඩය
-#. text in the Options window
+#. text in the Options window; text in phoneoptions.rs
 #, machine
 	Clock:	ඔරලෝසුව:
-#. text in archtest.rs; text in the Checksum window; text in the main window (menus, toolbar, Categories pane); button in crashui.rs; button in a dialog box; button in extension.rs; button in the Help menu's windows (About, updates, shortcuts, Tell a friend); button in helpers.rs; button in the download list; button in the Options window; text in phone.rs; text in phonebrowser.rs; text in phonekit.rs; button in rssdlg.rs; button in setup.rs; button in torrentfiles.rs; text in traypanel.rs; text in standard windows
+#. text in archtest.rs; text in the Checksum window; text in the main window (menus, toolbar, Categories pane); button in crashui.rs; button in a dialog box; text in a dialog box; button in extension.rs; button in the Help menu's windows (About, updates, shortcuts, Tell a friend); button in helpers.rs; button in the download list; button in the Options window; text in phone.rs; text in phonebrowser.rs; text in phonekit.rs; button in rssdlg.rs; button in setup.rs; button in torrentfiles.rs; text in traypanel.rs; text in standard windows
 #. both verbs: Verify = check the file now; Close = close the window
 #. tooltip of the × that closes the Categories pane
 #. verb: closes this window
@@ -1433,9 +1584,17 @@
 #, machine
 	Close all	සියල්ල වසන්න
 #. text in phonebrowser.rs
+#. the phone's browser: a button over a private tab: close every private tab (their history and cookies go)
+#, machine
+	Close private tabs	පුද්ගලික ටැබ් වසන්න
+#. text in phonebrowser.rs
 #. the phone's browser: a button, close a tab
 #, machine
 	Close tab	ටැබය වසන්න
+#. text in phonesystem.rs
+#. the phone's queue page: when the queue is done, the app closes
+#, machine
+	Close the app	යෙදුම වසන්න
 #. text in a dialog box
 #. Certificate warning: the certificate's subject Common Name (CN)
 #, machine
@@ -1485,7 +1644,7 @@
 #. verb: button that saves the deferred rename in the progress window
 #, machine
 	Confirm	තහවුරු කරන්න
-#. text in the Options window
+#. text in the Options window; text in phonesettings.rs
 #, machine
 	Confirm before deleting downloads	බාගැනීම් මකා දැමීමට පෙර තහවුරු කරන්න
 #. window title in a dialog box
@@ -1495,6 +1654,13 @@
 #. a country's name (where a download's server is)
 #, machine
 	Congo	කොංගො - බ්‍රසාවිල්
+#. text in phoneoptions.rs
+#. the phone's Site rule: a switch: these sites are asked the way a browser connects, from the first request
+#, machine
+	Connect as a browser does	බ්‍රවුසරයක් මෙන් සම්බන්ධ වන්න
+#. text in phonesettings.rs
+#, machine
+	Connect over uTP too	uTP හරහාද සම්බන්ධ වන්න
 #. text in the Add torrent window
 #. Torrent settings: uTP, BitTorrent over UDP, which many peers use (more peers, often faster)
 #, machine
@@ -1526,7 +1692,7 @@
 #. window title: a download's own request settings (User-Agent, headers, connections, proxy), from File Properties → Connection...
 #, machine
 	Connection settings	සම්බන්ධතා සැකසුම්
-#. text in the Options window
+#. text in the Options window; text in phoneoptions.rs
 #. Options → Connection: beside the Site rules... button: what it sets (a User-Agent, request headers, a number of connections, a proxy, each for the sites a rule names)
 #, machine
 	Connection settings by site	අඩවිය අනුව සම්බන්ධතා සැකසුම්
@@ -1539,16 +1705,20 @@
 #. the trailing ... means it is still going on: keep it
 #, machine
 	Connection...	සම්බන්ධතාවය...
-#. text in the Options window; text in a download's progress window
+#. text in the Options window
 #. Site rules: column title: the number of connections (empty: the default)
 #, machine
 	Connections	සම්බන්ධතා
 #. page title in the Options window
 #, machine
 	Connections and Limits	සබැඳුම් සහ සීමාවන්
-#. text in phonekit.rs
+#. text in phonekit.rs; text in phoneoptions.rs; text in phonesettings.rs; text in a download's Properties window
 #, machine
 	Connections per download	බාගැනීමකට සම්බන්ධතා
+#. text in phoneoptions.rs
+#. the phone's form for a server's own number of connections
+#, machine
+	Connections to a server	සේවාදායකයකට සම්බන්ධතා
 #. text in the Options window
 #, machine
 	Connections:	සබැඳුම්:
@@ -1562,7 +1732,7 @@
 #. link (opens a web page) in the Help menu's windows (About, updates, shortcuts, Tell a friend)
 #, machine
 	Contributors	දායක වූවන්
-#. text in the Help menu's windows (About, updates, shortcuts, Tell a friend)
+#. text in the Help menu's windows (About, updates, shortcuts, Tell a friend); text in phoneoptions.rs
 #. About on Android: the link to the website's list of the people who contributed to MDM, in "{author} and {contributors}"
 #, machine
 	contributors	දායක වූවන්
@@ -1584,11 +1754,15 @@
 #. button in the Help menu's windows (About, updates, shortcuts, Tell a friend)
 #, machine
 	Copy	පිටපත් කරන්න
+#. text in phonesystem.rs
+#. the phone's first start: a way to download
+#, machine
+	Copy a link, tap Add link	සබැඳුමක් පිටපත් කර, සබැඳුම එක් කරන්න තට්ටු කරන්න
 #. text in phonebrowser.rs
 #. the phone's browser's menu: copy the page's address
 #, machine
 	Copy address	ලිපිනය පිටපත් කරන්න
-#. button in the Options window
+#. button in the Options window; text in phoneoptions.rs
 #. button: copy the sign-in code
 #, machine
 	Copy code	කේතය පිටපත් කරන්න
@@ -1605,6 +1779,7 @@
 #, machine
 	Copy secret	රහස පිටපත් කරන්න
 #. text in a download's progress window
+#. a button on the phone's download page: copies its address
 #, machine
 	Copy the address	ලිපිනය පිටපත් කරන්න
 #. text in countries.rs
@@ -1649,11 +1824,18 @@
 #. {name} = a file name (keep the braces as they are)
 #, machine
 	Couldn't test {name}: {why}	{name} පරීක්ෂා කිරීමට නොහැකි විය: {why}
-#. checkbox in the Add torrent window
+#. text in phonesystem.rs
+#. the phone's crash report page's title
+#, machine
+	Crash report	ක්‍රෑෂ් වාර්තාව
+#. text in a dialog box
+#, machine
+	Create	සාදන්න
+#. checkbox in the Add torrent window; text in torrentphone.rs
 #. Add torrent: keep a multi-file torrent inside its own outer folder; untick to use Save to directly
 #, machine
 	Create a folder for this torrent	මෙම ටොරන්ට් එක සඳහා ෆෝල්ඩරයක් සාදන්න
-#. window title in a dialog box
+#. window title in a dialog box; text in a dialog box
 #, machine
 	Create folder	ෆෝල්ඩරය සාදන්න
 #. text in countries.rs
@@ -1680,6 +1862,10 @@
 #. text in the Options window
 #, machine
 	Customize MDM menu items in context menu of browsers	බ්‍රවුසරවල සන්දර්භ මෙනුවේ MDM මෙනු අයිතම අභිරුචිකරණය කරන්න
+#. text in videophone.rs
+#. the phone's Download video page, Only a part: how the part is cut (quick or exact)
+#, machine
+	Cut	කපන්න
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -1700,7 +1886,7 @@
 #. a download's status: its archive's test (Options → Archives) found it damaged. One short word: the list's Status column is narrow
 #, machine
 	Damaged	හානි වී ඇත
-#. window title in archtest.rs
+#. window title in archtest.rs; text in archtest.rs
 #. window title: an archive (zip, 7z, rar) that was downloaded is damaged
 #, machine
 	Damaged archive	හානි වූ සංරක්ෂිතය
@@ -1712,7 +1898,7 @@
 #. the phone's Settings → Look: the dark theme
 #, machine
 	Dark	අඳුරු
-#. text in the Options window
+#. text in the Options window; text in phoneoptions.rs
 #, machine
 	Date order:	දින අනුපිළිවෙල:
 #. page title in the Options window
@@ -1722,7 +1908,7 @@
 #. a date's order: day first (30/10/2026)
 #, machine
 	Day, month, year	දිනය, මාසය, වර්ෂය
-#. page title in the Options window; text in the Options window
+#. page title in the Options window; text in the Options window; text in phoneoptions.rs
 #, machine
 	Debrid service accounts	Debrid සේවා ගිණුම්
 #. text in the Scheduler window
@@ -1746,30 +1932,37 @@
 #. text in the Options window
 #, machine
 	Default max. conn. number	පෙරනිමි උපරිම සබැඳුම් ගණන
-#. text in the main window's messages (deleting downloads' files); button in a dialog box; button in the Options window; text in phonekit.rs; button in rssdlg.rs; text in torrent downloads
+#. text in the main window's messages (deleting downloads' files); text in a dialog box; button in a dialog box; button in the Options window; text in phonedl.rs; text in phonekit.rs; text in phoneoptions.rs; text in phonesystem.rs; button in rssdlg.rs; text in torrent downloads
 #. button: deletes the category
 #. verb: delete the item
+#. the phone's dialog's button: delete (the queue)
 #, machine
 	Delete	මකා දමන්න
-#. checkbox in the Link grabber window
+#. text in phonedl.rs
+#. the phone's ⋮ menu: delete every finished download (asks about their files, then Undo)
+#, machine
+	Delete all completed	සම්පූර්ණ වූ සියල්ල මකන්න
+#. checkbox in the Link grabber window; text in grabberphone.rs
 #. Link grabber check box: after extracting, the archives go to the Recycle Bin
 #, machine
 	Delete archives after extracting	උපුටා ගැනීමෙන් පසු සංරක්ෂිත මකා දමන්න
-#. window title in a dialog box
+#. text in a dialog box; window title in a dialog box
 #, machine
 	Delete category	ප්‍රවර්ගය මකා දමන්න
-#. message or event log entry in the main window; text in the Scheduler window
+#. message or event log entry in the main window; text in phonesystem.rs; text in the Scheduler window
+#. the phone's queue page: delete this queue (its downloads stay)
 #, machine
 	Delete queue	පෝලිම මකා දමන්න
 #. text in a dialog box
 #. {category} = a category name such as "Music" (keep the braces as they are)
 #, machine
 	Delete the category "{category}"? Its files stay where they are.	"{category}" ප්‍රවර්ගය මකා දමන්නද? එහි ගොනු පවතින තැනම රැඳෙනු ඇත.
-#. text in remote.rs
+#. text in a dialog box; text in phonedl.rs; text in remote.rs
+#. the phone's delete sheet: a choice that deletes the downloaded file too
 #. remote control page (on a phone): checkbox when removing a download: delete its file from the computer too
 #, machine
 	Delete the file too	ගොනුව ද මකා දමන්න
-#. message or event log entry in the main window; text in the Scheduler window
+#. message or event log entry in the main window; text in phonesystem.rs; text in the Scheduler window
 #. asked before deleting a queue; its downloads stay in the list
 #. {queue} = a queue name such as "Main queue" (keep the braces as they are)
 #, machine
@@ -1780,6 +1973,15 @@
 #. what a keyboard shortcut does in the Help menu's windows (About, updates, shortcuts, Tell a friend)
 #, machine
 	Delete the selected downloads and their files (asks first)	තෝරාගත් බාගැනීම් සහ ඒවායේ ගොනු මකා දමන්න (පළමුව විමසයි)
+#. text in a dialog box; text in phonedl.rs
+#. the phone's delete sheet's title, one download
+#, machine
+	Delete this download?	මෙම බාගැනීම මකා දමන්නද?
+#. text in phonedl.rs
+#. the phone's message after a download and its file were deleted, with Undo
+#. {name} = a file name (keep the braces as they are)
+#, machine
+	Deleted "{name}" and its file	"{name}" සහ එහි ගොනුව මකා දමන ලදී
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -1813,6 +2015,9 @@
 #. {error} = an error message (keep the braces as they are)
 #, machine
 	disk error: {error}	තැටි දෝෂය: {error}
+#. text in phonekit.rs
+#, machine
+	Dismiss	ඉවත් කරන්න
 #. text in the Scheduler window
 #, machine
 	displayed in the list of queues	පෝලිම් ලැයිස්තුවේ පෙන්වනු ලැබේ
@@ -1824,6 +2029,9 @@
 #. a way of asking a DNS, in its name in messages: "Cloudflare (DNS over HTTPS)"
 #, machine
 	DNS over HTTPS	HTTPS හරහා DNS
+#. text in phoneoptions.rs
+#, machine
+	DNS over HTTPS address	HTTPS ලිපිනය හරහා DNS
 #. text in the settings
 #. a way of asking a DNS, in its name in messages: "Cloudflare (DNS over TLS)"
 #, machine
@@ -1832,10 +2040,10 @@
 #. window title: the settings of the DNS chosen in Options → Connection
 #, machine
 	DNS settings	DNS සැකසුම්
-#. text in the Options window
+#. text in the Options window; text in phoneoptions.rs
 #, machine
 	DNS:	DNS:
-#. checkbox in the Options window
+#. checkbox in the Options window; text in phonesettings.rs
 #, machine
 	Do not start downloading, only add files to the queue	බාගැනීම ආරම්භ නොකරන්න, ගොනු පෝලිමට පමණක් එක් කරන්න
 #. text in a dialog box
@@ -1857,6 +2065,9 @@
 #. button in the browser extension's window: stop offering it at each start
 #, machine
 	Don't ask again	නැවත විමසන්න එපා
+#. text in phonesystem.rs
+#, machine
+	Don't send	නොයවන්න
 #. option (radio button) in the Options window
 #, machine
 	Don't show	නොපෙන්වන්න
@@ -1864,6 +2075,9 @@
 #. checkbox, Options → Downloads: Download complete and MDM's other windows that open by themselves wait while a full-screen game, app or video, a presentation or the locked screen is on, and show when the user is back
 #, machine
 	Don't show pop-ups while a full-screen app or presentation is running	සම්පූර්ණ තිර යෙදුමක් හෝ ඉදිරිපත් කිරීමක් ක්‍රියාත්මක වන විට උත්පතන නොපෙන්වන්න
+#. text in a dialog box
+#, machine
+	Don't show this again	මෙය නැවත නොපෙන්වන්න
 #. checkbox in a dialog box
 #, machine
 	Don't show this dialog again	මෙම සංවාද කොටුව නැවත පෙන්වන්න එපා
@@ -1876,32 +2090,37 @@
 #. text in the Options window
 #, machine
 	Don't take files smaller than (KB, 0 = any size):	මීට වඩා කුඩා ගොනු ලබා නොගන්න (KB, 0 = ඕනෑම ප්‍රමාණයක්):
-#. text in the Options window; text in a download's progress window
+#. text in the Options window; text in phonesystem.rs; text in a download's progress window
 #. button: close the window (the device is paired)
+#. the phone's queue page: a download of the queue that is done
 #, machine
 	Done	නිමයි
 #. item in the Categories tree in phonetorrent.rs
 #, machine
 	done	සම්පූර්ණයි
-#. button in the Options window
+#. button in the Options window; text in phoneoptions.rs
 #. button (short): move the account down the list
 #, machine
 	Down	පහළට
 #. item in the Categories tree in phonetorrent.rs
 #, machine
 	down	බාගැනීම
-#. button in the Help menu's windows (About, updates, shortcuts, Tell a friend); text in phonebrowser.rs; button in softgl.rs; text in the Download video window
+#. button in the Help menu's windows (About, updates, shortcuts, Tell a friend); text in phonebrowser.rs; text in phonesystem.rs; button in softgl.rs; text in the Download video window
 #. the phone's browser: the download sheet: a button, download with MDM
+#. the phone's Updates page: open the new version's page to download it
 #, machine
 	Download	බාගන්න
 #. message or event log entry in the main window
 #. {name} = a file name (keep the braces as they are)
 #, machine
 	Download "{name}" again from the start? A finished file is replaced when the new download completes.	"{name}" මුල සිට නැවත බාගන්නද? නව බාගැනීම අවසන් වූ විට සම්පූර්ණ වූ ගොනුව ප්‍රතිස්ථාපනය වේ.
-#. window title in gallerydlg.rs
+#. window title in gallerydlg.rs; text in galleryphone.rs
 #. window title: download an image gallery's files (gallery-dl)
 #, machine
 	Download a gallery	ගැලරියක් බාගන්න
+#. text in phoneoptions.rs
+#, machine
+	Download at most	වැඩිම බාගැනීම්
 #. window title in a dialog box; text in a dialog box; text in the Options window
 #, machine
 	Download complete	බාගැනීම සම්පූර්ණයි
@@ -1928,7 +2147,7 @@
 #. the phone's browser: an image's long-press sheet: download it with MDM
 #, machine
 	Download image	රූපය බාගන්න
-#. text in the Add torrent window
+#. text in the Add torrent window; text in torrentphone.rs
 #. Add torrent, a checkbox: download the files from their start, to watch a video while it downloads
 #, machine
 	Download in order	පිළිවෙලට බාගන්න
@@ -1943,7 +2162,11 @@
 #. the phone's Add a link sheet: adds the download to the main queue without starting it
 #, machine
 	Download later	පසුව බාගන්න
-#. window title in a dialog box; text in the Options window; checkbox in the Options window; text in the Scheduler window
+#. text in phonesystem.rs
+#. the phone's first start: under "Plan with queues"
+#, machine
+	Download later, a few at a time, on a schedule.	පසුව, වරකට කිහිපයක්, කාලසටහනකට අනුව බාගන්න.
+#. window title in a dialog box; text in a dialog box; text in the Options window; checkbox in the Options window; text in phoneoptions.rs; text in the Scheduler window
 #. the Scheduler's page (and checkbox) that caps how much is downloaded in a time
 #, machine
 	Download limits	බාගැනීම් සීමා
@@ -1956,7 +2179,7 @@
 #. {mb} = a number of megabytes; {hours} = a number of hours (keep the braces as they are)
 #, machine
 	Download no more than {mb} MBytes\nevery {hours} hours	MBytes {mb}කට වඩා බාගත නොකරන්න\nසෑම පැය {hours}කට වරක්
-#. button in gallerydlg.rs; button in the Add torrent window; text in the Download video window
+#. button in gallerydlg.rs; text in galleryphone.rs; button in the Add torrent window; text in torrentphone.rs; text in the Download video window; text in videophone.rs
 #, machine
 	Download Now	දැන් බාගන්න
 #. window title in the Options window
@@ -1975,7 +2198,7 @@
 #. tab title: how the download is going
 #, machine
 	Download status	බාගැනීමේ තත්ත්වය
-#. checkbox in the Options window
+#. checkbox in the Options window; text in phoneoptions.rs
 #. Options → Accounts: checkbox: links of the file hosts these services support are downloaded through the accounts
 #, machine
 	Download supported file-host links through these accounts	සහාය දක්වන ගොනු සත්කාරක සබැඳුම් මෙම ගිණුම් හරහා බාගන්න
@@ -1986,7 +2209,7 @@
 #. Download File Info: a check box, ticked when the download goes through the user's debrid account; {service} the service and the account, "Real-Debrid (labuser)". Unticked: downloaded directly
 #, machine
 	Download through {service}	{service} හරහා බාගන්න
-#. window title in the Download video window
+#. text in phonedl.rs; window title in the Download video window; text in videophone.rs
 #, machine
 	Download video from a page	පිටුවකින් වීඩියෝවක් බාගන්න
 #. text in helpers.rs
@@ -2007,7 +2230,7 @@
 #. the trailing ... means it opens a window: keep it
 #, machine
 	Download...	බාගන්න...
-#. text in a download's progress window
+#. text in phonetorrent.rs; text in a download's progress window
 #. label before the amount received so far
 #. column title: bytes this connection received
 #, machine
@@ -2024,26 +2247,28 @@
 #. {algorithm} = a checksum algorithm such as "SHA-256" (keep the braces as they are)
 #, machine
 	Downloaded, but the server's {algorithm} checksum didn't match; the file may still be fine. Check it if it matters	බාගත කර ඇත, නමුත් සර්වරය සඳහන් කළ {algorithm} චෙක්සමය ගොනුව සමඟ නොගැළපුණි; ගොනුව තවමත් හොඳ තත්ත්වයේ තිබිය හැක. එය වැදගත් නම් චෙක්සමය පරීක්ෂා කරන්න
-#. item in the Categories tree in the download list; value in a column's filter list in the download list; text in remote.rs
+#. item in the Categories tree in the download list; value in a column's filter list in the download list; text in phone.rs; text in phonesystem.rs; text in remote.rs
 #. a download's status (state it is in, not a command)
+#. the phone's filter chip: the downloads running now
+#. the phone's queue page: the section of how the queue downloads
 #, machine
 	Downloading	බාගත වෙමින්
 #. message or event log entry in the main window
 #, machine
 	Downloading again from the start	මුල සිට නැවත බාගත වේ
-#. text in the Download video window
+#. text in the Download video window; text in videophone.rs
 #. the trailing ... means it is still going on: keep it
 #, machine
 	Downloading and verifying ffmpeg (about 80 MB)...	ffmpeg බාගත කර තහවුරු කරමින් (80 MB පමණ)...
-#. text in gallerydlg.rs
+#. text in gallerydlg.rs; text in galleryphone.rs
 #. the trailing ... means it is still going on: keep it
 #, machine
 	Downloading and verifying gallery-dl...	gallery-dl බාගත කර තහවුරු කරමින්...
-#. text in the Download video window
+#. text in the Download video window; text in videophone.rs
 #. the trailing ... means it is still going on: keep it
 #, machine
 	Downloading and verifying Node.js (40 to 60 MB)...	Node.js බාගනිමින් සහ තහවුරු කරමින් (40 සිට 60 MB)...
-#. text in the Download video window
+#. text in the Download video window; text in videophone.rs
 #. the trailing ... means it is still going on: keep it
 #, machine
 	Downloading and verifying yt-dlp...	yt-dlp බාගත කර තහවුරු කරමින්...
@@ -2079,6 +2304,10 @@
 #. {name} = a file name (keep the braces as they are)
 #, machine
 	Downloading {name}	{name} බාගනිමින්
+#. text in phonesystem.rs
+#. the phone's queue page: a download of the queue that runs now, "Downloading · 40%"
+#, machine
+	Downloading {percent}	බාගනිමින් {percent}
 #. text in the download list; text in the Options window; text in phone.rs; text in phonebrowser.rs; text in phonesettings.rs
 #. tab title: download settings
 #. the phone's browser's menu: back to MDM's downloads
@@ -2088,7 +2317,11 @@
 #. Scheduler → Files in the queue: in the empty list, under its title
 #, machine
 	Downloads added to this queue show here.	මෙම පෝලිමට එකතු කළ බාගැනීම් මෙහි පෙන්වයි.
-#. window title in a dialog box
+#. text in phonesystem.rs
+#. the phone's queue page: how many of its downloads run at the same time
+#, machine
+	Downloads at the same time	එකවර බාගැනීම්
+#. window title in a dialog box; text in a dialog box
 #. title of the window that sums up downloads added together (a playlist, a batch) once all are done
 #, machine
 	Downloads complete	බාගැනීම් සම්පූර්ණයි
@@ -2154,7 +2387,7 @@
 #. Options → Network adapter: what "Any" means
 #, machine
 	Each connection takes the system's route.	සෑම සම්බන්ධතාවක්ම පද්ධතියේ මාර්ගය ගනී.
-#. text in the Batch download window; text in the Link grabber window
+#. text in the Batch download window; text in batchphone.rs; text in the Link grabber window; text in grabberphone.rs
 #. Link grabber, in the empty "Save to" box: each file goes to its category's folder (Options → Save to)
 #, machine
 	Each file's category folder	සෑම ගොනුවකම ප්‍රවර්ග ෆෝල්ඩරය
@@ -2177,7 +2410,7 @@
 #. the trailing ... means it opens a window: keep it
 #, machine
 	Edit list ...	ලැයිස්තුව සංස්කරණය කරන්න ...
-#. text in the Options window
+#. text in the Options window; text in phoneoptions.rs
 #, machine
 	Edit login	පිවිසුම සංස්කරණය කරන්න
 #. text in the Options window
@@ -2200,7 +2433,7 @@
 #. button in the Help menu's windows (About, updates, shortcuts, Tell a friend)
 #, machine
 	Email	විද්‍යුත් තැපෑල
-#. checkbox in the Download video window; text in the Download video window
+#. text in phonesettings.rs; checkbox in the Download video window; text in the Download video window; text in videophone.rs
 #. checkbox in Download video: the chapters a video's page lists (YouTube's, for one) go into the video file, where players show them and skip between them
 #, machine
 	Embed chapters	පරිච්ඡේද කාවැද්දීම
@@ -2208,10 +2441,15 @@
 #. in Download a gallery, after the "Files at most" box
 #, machine
 	Empty: all of them. On most sites the newest come first.	හිස්ව තැබුවහොත්: සියල්ලම. බොහෝ අඩවි වල අලුත්ම ඒවා මුලින්ම පැමිණේ.
-#. text in requestedit.rs
+#. text in a download's Properties window; text in requestedit.rs
 #. Site rule / a download's Connection settings: the hint under the User-Agent box
 #, machine
 	Empty: the browser's, or the one set in Options	හිස් නම්: බ්‍රවුසරයේ එක, නැතිනම් විකල්පවල සකසා ඇති එක
+#. text in a download's Properties window
+#. a download's Connection settings on a phone, the connections dialog's label: left empty, Options' number applies
+#. {n} = a number (keep the braces as they are)
+#, machine
+	empty: {n}, as in Options	හිස්: විකල්ප වල මෙන් {n}
 #. text in crashui.rs
 #. crash report window button: end the frozen MDM and start it again
 #, machine
@@ -2248,7 +2486,7 @@
 #. a country's name (where a download's server is)
 #, machine
 	Eritrea	එරිත්‍රියාව
-#. text in a dialog box; item in the Categories tree in the download list; value in a column's filter list in the download list; text in the download list (sizes, speeds, status); text in a download's progress window; text in remote.rs
+#. text in a dialog box; item in the Categories tree in the download list; value in a column's filter list in the download list; text in the download list (sizes, speeds, status); text in phonetorrent.rs; text in a download's progress window; text in remote.rs
 #. in Download File Info, where the size goes: the address didn't answer
 #. a download's status (state it is in, not a command)
 #. a download's status (state it is in, not a command): it failed
@@ -2282,6 +2520,10 @@
 #. Options → Network adapter: every connection goes out through the chosen adapter, from this address (none goes another way); {ip} its address
 #, machine
 	Every connection goes through it, from {ip}.	සෑම සම්බන්ධතාවක්ම {ip} වෙතින් ඒ හරහා යයි.
+#. text in phonesystem.rs
+#. the phone's queue: the schedule runs on all seven days
+#, machine
+	Every day	සෑම දිනකම
 #. text in the Options window
 #. Options → Remote → Listen on: the default: each of the computer's private local network addresses (never one the internet reaches)
 #, machine
@@ -2289,7 +2531,7 @@
 #. what a keyboard shortcut does in the Help menu's windows (About, updates, shortcuts, Tell a friend)
 #, machine
 	Everything at its normal size (100%)	සියල්ල එහි සාමාන්‍ය ප්‍රමාණයෙන් (100%)
-#. text in the Download video window
+#. text in the Download video window; text in videophone.rs
 #. choice in Download video's Part: the part is encoded again so it starts and ends exactly at From and To (slower)
 #, machine
 	Exact cut, encoded again	නැවත කේතනය කරන ලද නිශ්චිත කැපීම
@@ -2297,11 +2539,11 @@
 #. Site rule: the hint under the site box; the examples stay as they are
 #, machine
 	example.com, or *.example.com for its subdomains	example.com, හෝ එහි උප-ඩොමේන් සඳහා *.example.com
-#. text in the Options window
+#. text in the Options window; text in phoneoptions.rs
 #. label before an example date and time written the chosen way
 #, machine
 	Example:	උදාහරණය:
-#. text in the Options window
+#. text in the Options window; text in phoneoptions.rs
 #, machine
 	Exceptions:	ව්‍යතිරේක:
 #. text in the tray icon's menu
@@ -2319,11 +2561,11 @@
 #. {algorithm} = a checksum algorithm such as "SHA-256" (keep the braces as they are)
 #, machine
 	Expected checksum set ({algorithm})	අපේක්ෂිත චෙක්සම් අගය සකසන ලදී ({algorithm})
-#. text in the Options window
+#. text in the Options window; text in phoneoptions.rs
 #. Options → Accounts: a note that the debrid services' support (Real-Debrid, AllDebrid, Premiumize) is new and not yet tried with real paid accounts
 #, machine
 	Experimental: built from the services' public API documentation, not yet confirmed with real accounts.	පර්යේෂණාත්මකයි: සේවාවන්හි පොදු API ලේඛන වලින් ගොඩනගා ඇති අතර, සැබෑ ගිණුම් සමඟ තවමත් තහවුරු කර නොමැත.
-#. text in the Options window
+#. text in the Options window; text in phoneoptions.rs
 #. Allowed certificates table: short reason label
 #, machine
 	Expired	කල් ඉකුත් වී ඇත
@@ -2340,11 +2582,11 @@
 #. text in categories.rs
 #, machine
 	Extensions separated by spaces, for example MP4 MKV R0*	හිස්තැන් මඟින් වෙන් කරන ලද දිගු, උදාහරණයක් ලෙස MP4 MKV R0*
-#. button in extracting archives (a download's log, the Archive password window)
+#. button in extracting archives (a download's log, the Archive password window); text in extracting archives (a download's log, the Archive password window)
 #. button: extract the archive with the password typed
 #, machine
 	Extract	උපුටා ගන්න
-#. checkbox in the Options window
+#. checkbox in the Options window; text in phoneoptions.rs
 #. Options → Archives check box (a Link grabber package has its own "Extract when done")
 #, machine
 	Extract archives when their download completes	බාගැනීම අවසන් වූ විට සංරක්ෂිත උපුටා ගන්න
@@ -2356,7 +2598,7 @@
 #. Options → Archives check box: HatchZip (a program's name) removes the archive while extracting it, so only the extracted files need disk space
 #, machine
 	Extract in place with HatchZip: only the files need room	HatchZip සමඟින් ස්ථානයේම උපුටා ගන්න: ගොනු සඳහා පමණක් ඉඩ අවශ්‍ය වේ
-#. text in the Link grabber window
+#. text in the Link grabber window; text in grabberphone.rs
 #. Link grabber check box: extract the package's archives once they are downloaded
 #, machine
 	Extract when done	අවසන් වූ විට උපුටා ගන්න
@@ -2369,6 +2611,10 @@
 #. the trailing ... means it is still going on: keep it
 #, machine
 	Extracting...	උපුටා ගනිමින්...
+#. text in phone.rs
+#. the phone's filter chip: the downloads that failed
+#, machine
+	Failed	අසාර්ථකයි
 #. text in a dialog box
 #. label over the list of the downloads of the group that failed
 #, machine
@@ -2385,10 +2631,18 @@
 #. a country's name (where a download's server is)
 #, machine
 	Faroe Islands	ෆැරෝ දූපත්
+#. text in phonesystem.rs
+#. the phone's first start, under its title
+#, machine
+	Fast downloads that keep going, from any app or the web.	ඕනෑම යෙදුමකින් හෝ වෙබයෙන් වේගවත්, අඛණ්ඩ බාගැනීම්.
 #. text in the Download video window
 #. tooltip of "Quick cut, at keyframes" in Download video: what it does
 #, machine
 	Fast: the streams are copied as they are, so the part may start a little before From	වේගවත්: ප්‍රවාහයන් ඒවා තිබෙන ආකාරයටම පිටපත් කරනු ලැබේ, එබැවින් කොටස From ට මඳක් කලින් ආරම්භ විය හැක
+#. text in phonedl.rs
+#. the phone's sort dialog: the fastest downloads at the top
+#, machine
+	Fastest first	වේගවත්ම ඒවා මුලින්ම
 #. text in the Scheduler window
 #, machine
 	February	පෙබරවාරි
@@ -2436,13 +2690,14 @@
 #. Zip preview's column: the file's name (its path inside the ZIP)
 #, machine
 	File Name	ගොනු නම
-#. text in the Download video window
+#. text in phoneforms.rs; text in the Download video window; text in videophone.rs
+#. Move/Rename on a phone: the label over the file's new name
 #, machine
 	File name	ගොනු නම
 #. checkbox in the Find window
 #, machine
 	File name or part of the name	ගොනු නම හෝ නමෙහි කොටසක්
-#. window title in a download's Properties window
+#. window title in a download's Properties window; text in a download's Properties window
 #, machine
 	File Properties	ගොනු ගුණාංග
 #. text in a download's progress window
@@ -2459,18 +2714,19 @@
 #. label in the preview pane: whether the downloaded file is still where it was saved
 #, machine
 	File:	ගොනුව:
-#. text in a download's progress window; text in the Add torrent window
+#. text in batchphone.rs; text in phonetorrent.rs; text in a download's progress window; text in the Add torrent window; text in torrentphone.rs
+#. the phone's Batch download: the heading over the files the pattern makes
 #. tab title: the torrent's files
 #, machine
 	Files	ගොනු
-#. window title in a dialog box
+#. window title in a dialog box; text in a dialog box
 #, machine
 	Files already there	දැනටමත් ඇති ගොනු
-#. text in gallerydlg.rs
+#. text in gallerydlg.rs; text in galleryphone.rs
 #. label before the box for how many of a gallery's files to download at most
 #, machine
 	Files at most	උපරිම ගොනු ගණන
-#. text in the Add torrent window
+#. text in the Add torrent window; text in torrentphone.rs
 #. {folder} = the folder the torrent's files are saved in
 #, machine
 	Files go to: {folder}	ගොනු සුරැකෙන ස්ථානය: {folder}
@@ -2505,15 +2761,15 @@
 #. the phone's browser: find in page's hint
 #, machine
 	Find in page	පිටුව තුළ සොයන්න
-#. button in the Options window
+#. button in the Options window; text in phoneoptions.rs
 #. button: open the service's page that shows the user's API token
 #, machine
 	Find my token	මගේ ටෝකනය සොයන්න
-#. checkbox in the Add torrent window
+#. text in phonesettings.rs; checkbox in the Add torrent window
 #. Torrent settings: local peer discovery
 #, machine
 	Find peers on the local network	ප්‍රාදේශීය ජාලයේ පියර්ස් සොයන්න
-#. text in the Add torrent window
+#. text in phonesettings.rs; text in the Add torrent window
 #. Torrent settings: the DHT, the network peers use to find each other
 #, machine
 	Find peers through the DHT	DHT හරහා පියර්ස් සොයන්න
@@ -2532,6 +2788,10 @@
 #. remote control page (on a phone): tab: downloads finished
 #, machine
 	Finished	අවසන් වූ
+#. text in phonedl.rs
+#. the phone's delete sheet, with unfinished downloads among those deleted: under "Remove from the list only"
+#, machine
+	Finished files stay; unfinished parts are deleted	සම්පූර්ණ වූ ගොනු පවතී; අසම්පූර්ණ කොටස් මකා දමනු ලැබේ
 #. text in preview.rs
 #. label in the preview pane: when the download finished
 #, machine
@@ -2546,16 +2806,20 @@
 #. a country's name (where a download's server is)
 #, machine
 	Finland	ෆින්ලන්තය
-#. text in the Options window
+#. text in the Options window; text in phoneoptions.rs
 #, machine
 	First day of the week:	සතියේ පළමු දිනය:
-#. text in the Batch download window
+#. text in the Batch download window; text in batchphone.rs
 #, machine
 	First file:	පළමු ගොනුව:
-#. text in the Download video window
+#. text in the Download video window; text in videophone.rs
 #. a note in Download video while FLAC is chosen: FLAC keeps the site's (already lossy) sound exactly, it can't make it better, the file is only bigger
 #, machine
 	FLAC keeps the sound exactly, but it can't add quality the site's sound doesn't have: the file is only bigger.	FLAC මඟින් ශබ්දය එලෙසම තබා ගනී, නමුත් වෙබ් අඩවියේ ශබ්දයේ නොමැති ගුණාත්මක බවක් එයට එක් කළ නොහැක: ගොනුව විශාල වීම පමණක් සිදුවේ.
+#. text in batchphone.rs; text in galleryphone.rs; text in phoneforms.rs; text in torrentphone.rs; text in videophone.rs
+#. Move/Rename on a phone: the row of the folder the file goes to (a tap picks another)
+#, machine
+	Folder	ෆෝල්ඩරය
 #. text in phoneoptions.rs
 #. the phone's Settings → Link grabber: how many levels of subfolders are read from an FTP folder or a web server's folder listing given to Link grabber (0: the folder's own files only)
 #, machine
@@ -2652,6 +2916,10 @@
 #. text in the Scheduler window
 #, machine
 	Friday	සිකුරාදා
+#. text in videophone.rs
+#. the phone's Download video page, Only a part: where the part starts
+#, machine
+	From	සිට
 #. message or event log entry in the main window
 #. where a download came from, in its log: an image gallery, by gallery-dl
 #, machine
@@ -2686,6 +2954,10 @@
 #. where a download came from (its Properties): a program that speaks aria2's RPC (AriaNg, a browser add-on, a script)
 #, machine
 	from an aria2 program	aria2 වැඩසටහනකින්
+#. text in phonesystem.rs
+#. the phone's first start: under "Share a link to it"
+#, machine
+	From any app, Share a link and choose Mister Download Manager.	ඕනෑම යෙදුමකින්, සබැඳුමක් බෙදාගෙන Mister Download Manager තෝරන්න.
 #. option (radio button) in the Options window
 #. Options → Sites Logins → Cookies for video sites: read the cookies of the browser chosen in the list after it
 #, machine
@@ -2704,11 +2976,11 @@
 #. in Download video after "Only a part": {from} and {to} are boxes where times are typed (1:30, 1:02:03), drawn where they stand in the translation
 #, machine
 	from {from} to {to}	{from} සිට {to} දක්වා
-#. text in phoneoptions.rs; text in phonesettings.rs
+#. text in phoneoptions.rs; text in phonesettings.rs; text in phonesystem.rs
 #. the phone's number dialogs: the numbers it takes, "1 to 32"
 #, machine
 	From {low} to {high}	{low} සිට {high} දක්වා
-#. text in the Batch download window
+#. text in the Batch download window; text in batchphone.rs
 #, machine
 	From:	සිට:
 #. checkbox in the Options window
@@ -2726,29 +2998,38 @@
 #. a country's name (where a download's server is)
 #, machine
 	Gabon	ගැබොන්
-#. text in gallerydlg.rs
+#. text in galleryphone.rs
+#. the phone's Download a gallery: gallery-dl has no copy for Android that MDM can install
+#, machine
+	Galleries need gallery-dl, which MDM can't install on a phone yet. Add the pictures as files instead (Add link).	ගැලරි සඳහා gallery-dl අවශ්‍ය වන අතර, එය MDM හට තවම දුරකථනයක ස්ථාපනය කළ නොහැක. ඒ වෙනුවට පින්තූර ගොනු ලෙස එක් කරන්න (සබැඳුම එක් කරන්න).
+#. text in gallerydlg.rs; text in galleryphone.rs
 #. in Download a gallery, before gallery-dl is installed
 #, machine
 	Galleries use gallery-dl (about 23 MB, checked against its signature).	ගැලරි සඳහා gallery-dl භාවිත වේ (23 MB පමණ, එහි අත්සනට අනුව පරීක්ෂා කර ඇත).
-#. text in gallerydlg.rs
+#. text in gallerydlg.rs; text in galleryphone.rs
 #. in Download a gallery, on macOS and Linux other than x86-64 (no build to install)
 #, machine
 	Galleries use gallery-dl: install it with your system's packages (Homebrew, pip), then choose it in Helpers.	ගැලරි සඳහා gallery-dl භාවිත වේ: ඔබගේ පද්ධතියේ පැකේජ (Homebrew, pip) සමඟ එය ස්ථාපනය කරන්න, ඉන්පසු එය සහායකයන් තුළ තෝරන්න.
-#. text in gallerydlg.rs
+#. text in gallerydlg.rs; text in galleryphone.rs
 #, machine
 	gallery-dl can download this gallery's files.	gallery-dl මඟින් මෙම ගැලරියේ ගොනු බාගත කළ හැක.
-#. text in gallerydlg.rs
+#. text in gallerydlg.rs; text in galleryphone.rs
 #, machine
 	gallery-dl can't read this address. Add it as a file instead (Add URL).	gallery-dl හට මෙම ලිපිනය කියවිය නොහැක. ඒ වෙනුවට එය ගොනුවක් ලෙස එක් කරන්න (URL එක් කරන්න).
 #. message or event log entry in the main window
 #. a gallery download's error: the helper program it needs is missing
 #, machine
 	gallery-dl is not installed (Add URL with a gallery's address installs it)	gallery-dl ස්ථාපනය කර නොමැත (ගැලරියක ලිපිනයක් සමඟ URL එක් කරන්න මඟින් එය ස්ථාපනය කෙරේ)
+#. text in galleryphone.rs
+#. the phone's Download a gallery (Google Play edition): which gallery-dl it uses; {version} its version
+#. {version} = a version number (keep the braces as they are)
+#, machine
+	gallery-dl {version}, built into the app	gallery-dl {version}, යෙදුම තුළ ගොඩනගා ඇත
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
 	Gambia	ගැම්බියාව
-#. message or event log entry in the main window; text in the download list (sizes, speeds, status); text in the Options window; text in phonesettings.rs; text in a download's progress window
+#. message or event log entry in the main window; text in the download list (sizes, speeds, status); text in the Options window; text in phonesettings.rs; text in phonetorrent.rs; text in a download's progress window
 #. category name: files of no particular kind
 #. tab title: general settings
 #. tab title: general information
@@ -2766,10 +3047,13 @@
 #. button: opens 7-Zip's website (7-Zip is a program's name)
 #, machine
 	Get 7-Zip	7-Zip ලබා ගන්න
+#. text in phonesystem.rs
+#, machine
+	Get started	ආරම්භ කරන්න
 #. button in the Options window
 #, machine
 	Get System	පද්ධතියෙන් ලබා ගන්න
-#. text in the Add torrent window
+#. text in the Add torrent window; text in torrentphone.rs
 #. still going on; {n} = the seconds it has taken so far ("s" = seconds)
 #. {n} = a number (keep the braces as they are)
 #, machine
@@ -2792,7 +3076,7 @@
 #. a country's name (where a download's server is)
 #, machine
 	Gibraltar	ජිබ්‍රෝල්ටාව
-#. text in helpers.rs
+#. text in helpers.rs; text in helpersphone.rs
 #. Helpers: button: use the previous version of a helper again (if the new one misbehaves); {version} = that version
 #. {version} = a version number (keep the braces as they are)
 #, machine
@@ -2854,6 +3138,10 @@
 #. a country's name (where a download's server is)
 #, machine
 	Guyana	ගයනාව
+#. text in phonesystem.rs
+#. & marks the keyboard shortcut letter: keep one & before a letter of the translation
+#, machine
+	H&elp contents	උ&දව් අන්තර්ගතය
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -2876,16 +3164,24 @@
 #. Site rules: column title: how many request headers the rule adds
 #, machine
 	Headers	ශීර්ෂ
+#. text in phoneoptions.rs
+#. the phone's Site rule: the request headers it adds, one "Name: value" a line
+#, machine
+	Headers (one "Name: value" a line)	ශීර්ෂ (එක් පේළියකට "නම: අගය")
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
 	Heard Island and McDonald Islands	හර්ඩ් දූපත සහ මැක්ඩොනල්ඩ් දූපත්
-#. button in the Options window
+#. button in the Options window; text in phonesystem.rs
 #. noun: button that opens the help
 #, machine
 	Help	උදවු
-#. window title in helpers.rs
+#. text in phoneoptions.rs
+#, machine
+	Help contents	උදව් අන්තර්ගතය
+#. text in galleryphone.rs; window title in helpers.rs; text in helpersphone.rs; text in videophone.rs
 #. window title: where MDM takes its helper programs (yt-dlp, ffmpeg, gallery-dl) from
+#. the phone's Download video page: the row that opens where MDM takes yt-dlp and ffmpeg from
 #, machine
 	Helpers	සහායකයන්
 #. text in errors.rs; button in gallerydlg.rs; text in the Download video window
@@ -2906,7 +3202,7 @@
 #. & marks the keyboard shortcut letter: keep one & before a letter of the translation
 #, machine
 	Hide &preview pane	පෙරදසුන් පැනලය සඟවන්න(&P)
-#. text in the Link grabber window
+#. text in the Link grabber window; text in grabberphone.rs
 #. Link grabber check box, ticked when it opens: the pictures shown on the browser's page (its images, not links to pictures), which "Download all links" sends with the links, are not shown
 #, machine
 	Hide images located on this web page	මෙම වෙබ් පිටුවේ ඇති පින්තූර සඟවන්න
@@ -2917,7 +3213,7 @@
 #. tooltip of a button in a download's progress window: hides the window to the notification area (system tray); the download goes on
 #, machine
 	Hide to the notification area	දැනුම්දීම් ප්‍රදේශයට සඟවන්න
-#. checkbox in the Link grabber window; text in the Link grabber window; checkbox in the Options window
+#. checkbox in the Link grabber window; text in the Link grabber window; text in grabberphone.rs; checkbox in the Options window; text in phoneoptions.rs
 #. Link grabber check box (IDM's "Hide HTML files"): links to web pages are not shown
 #, machine
 	Hide web pages	වෙබ් පිටු සඟවන්න
@@ -2932,7 +3228,7 @@
 #. the phone's browser: a button, the home page
 #, machine
 	Home	මුල් පිටුව
-#. link (opens a web page) in the Help menu's windows (About, updates, shortcuts, Tell a friend); text in phone.rs; text in phonebrowser.rs
+#. link (opens a web page) in the Help menu's windows (About, updates, shortcuts, Tell a friend); text in phone.rs; text in phonebrowser.rs; text in phoneoptions.rs
 #. the phone's Settings → Browser: the page a new tab opens
 #. the phone's browser's settings: the page new tabs open
 #, machine
@@ -2945,6 +3241,22 @@
 #. a country's name (where a download's server is)
 #, machine
 	Hong Kong	හොංකොං විශේෂ පරිපාලන කලාපය චීනය
+#. text in phoneoptions.rs
+#. a unit after a number of hours
+#, machine
+	hours	පැය
+#. text in phonesystem.rs
+#. the phone's Help page: a question
+#, machine
+	How do I download a video?	වීඩියෝවක් බාගන්නේ කෙසේද?
+#. text in phonesystem.rs
+#. the phone's Help page: a question
+#, machine
+	How do I download at night?	රාත්‍රියේ බාගන්නේ කෙසේද?
+#. text in phonesystem.rs
+#. the phone's Help page: a question
+#, machine
+	How do I download from another app?	වෙනත් යෙදුමකින් බාගන්නේ කෙසේද?
 #. text in extension.rs
 #. button in the browser extension's window, on Safari's row: open the steps that turn the extension on
 #, machine
@@ -2962,7 +3274,7 @@
 #. button in Test browser integration: open the help page's section for the problem
 #, machine
 	How to fix it	එය විසඳන්නේ කෙසේද
-#. text in the Download video window; text in videolookup.rs
+#. text in the Download video window; text in videolookup.rs; text in videophone.rs
 #. link after the note that YouTube needs a JavaScript runtime: opens the help page that says how to install Node.js or Deno
 #. link in the browser's video menu, after the note that YouTube needs a JavaScript runtime: opens the help page that says how to install Node.js or Deno
 #, machine
@@ -2984,7 +3296,7 @@
 #. a country's name (where a download's server is)
 #, machine
 	Iceland	අයිස්ලන්තය
-#. text in the Options window
+#. text in the Options window; text in phonesettings.rs
 #, machine
 	If a duplicate download link is added:	අනුපිටපත් බාගැනීම් සබැඳුමක් එක් කළහොත්:
 #. text in the Options window
@@ -3003,7 +3315,7 @@
 #. {name} = a file name (keep the braces as they are)
 #, machine
 	If you use a proxy, set it in Options → {proxy}. Or download {name} yourself and choose it in {helpers} → {other}.	ඔබ ප්‍රොක්සියක් භාවිත කරන්නේ නම්, එය Options → {proxy} හි සකසන්න. නැතහොත් {name} ඔබම බාගෙන එය {helpers} → {other} හි තෝරන්න.
-#. checkbox in the Options window
+#. checkbox in the Options window; text in phonesettings.rs
 #, machine
 	Ignore file modification time changes when resuming a download	බාගැනීමක් නැවත අරඹන විට ගොනු වෙනස් කිරීමේ වේලාවේ වෙනස්කම් නොසලකා හරින්න
 #. message or event log entry in the main window; text in the Options window
@@ -3016,6 +3328,13 @@
 #. value in a column's filter list in the download list
 #, machine
 	In a queue	පෝලිමක
+#. text in phonesystem.rs
+#. the phone's first start: under "Open links with Mister Download Manager"
+#, machine
+	In Android's settings: Open by default	Android සැකසුම් තුළ: පෙරනිමියෙන් විවෘත කරන්න
+#. text in phoneoptions.rs
+#, machine
+	In every	සෑම
 #. what a keyboard shortcut does in the Help menu's windows (About, updates, shortcuts, Tell a friend)
 #, machine
 	In the categories: the selected category's menu	ප්‍රවර්ග තුළ: තෝරාගත් ප්‍රවර්ගයේ මෙනුව
@@ -3032,6 +3351,11 @@
 #. what a keyboard shortcut does in the Help menu's windows (About, updates, shortcuts, Tell a friend)
 #, machine
 	In the toolbar: the previous / next button	මෙවලම් තීරුවේ: පෙර / ඊළඟ බොත්තම
+#. text in phonesystem.rs
+#. the phone's queue page: the section of the queue's downloads, "In this queue (3)"
+#. {n} = a number (keep the braces as they are)
+#, machine
+	In this queue ({n})	මෙම පෝලිමේ ({n})
 #. text in standard windows
 #. a spin box's arrow, for screen readers: one more
 #, machine
@@ -3048,10 +3372,14 @@
 #. column title: what the connection is doing
 #, machine
 	Info	තොරතුරු
-#. text in a download's progress window
+#. text in phonetorrent.rs; text in a download's progress window
 #. the torrent's identifier
 #, machine
 	Info hash	තොරතුරු හැෂ්
+#. text in the Download video window
+#. the phone's Download video page: Instagram gave nothing, which it does both when it wants the viewer signed in and when it limits requests for a while
+#, machine
+	Instagram didn't give this video: it may want you signed in, or it is limiting requests for a while. Sign in with MDM's browser, or look it up again later.	Instagram මෙම වීඩියෝව ලබා දුන්නේ නැත: එයට ඔබ පුරනය වී සිටීමට අවශ්‍ය විය හැක, නැතහොත් එය ටික වේලාවකට ඉල්ලීම් සීමා කරයි. MDM හි බ්‍රවුසරය සමඟ පුරනය වන්න, නැතහොත් පසුව නැවත සොයන්න.
 #. text in extracting archives (a download's log, the Archive password window)
 #. in the "7-Zip needed" window, under why
 #, machine
@@ -3060,7 +3388,7 @@
 #. button: download and install the ffmpeg program
 #, machine
 	Install ffmpeg	ffmpeg ස්ථාපනය කරන්න
-#. button in gallerydlg.rs; text in helpers.rs
+#. button in gallerydlg.rs; text in galleryphone.rs; text in helpers.rs
 #. button: download and install the gallery-dl program
 #, machine
 	Install gallery-dl	gallery-dl ස්ථාපනය කරන්න
@@ -3152,6 +3480,10 @@
 #. why an archive wasn't extracted (after "Couldn't extract {name}: ")
 #, machine
 	it is damaged, or not the archive its name says	එය හානි වී ඇත, නැතහොත් එහි නමට අදාළ සංරක්ෂිතය නොවේ
+#. text in a dialog box; text in phonedl.rs
+#. the phone's delete sheet: under "Delete the file too"
+#, machine
+	It is deleted from this phone	එය මෙම දුරකථනයෙන් මකා ඇත
 #. text in extracting archives (a download's log, the Archive password window)
 #. why an archive wasn't extracted (after "Couldn't extract {name}: ")
 #, machine
@@ -3211,6 +3543,10 @@
 #. Options → Remote → Send to devices: the device's certificate is not the one expected
 #, machine
 	Its certificate is not the one expected. Pair it again from its own code.	එහි සහතිකය අපේක්ෂිත එක නොවේ. එහිම කේතයෙන් නැවත යුගල කරන්න.
+#. text in phonesystem.rs
+#. the phone's first start: under "Browse with the built-in browser"
+#, machine
+	Its downloads and videos come straight here, with ads blocked.	එහි බාගැනීම් සහ වීඩියෝ දැන්වීම් අවහිර කරමින් කෙලින්ම මෙහි පැමිණේ.
 #. text in extracting archives (a download's log, the Archive password window)
 #. why an archive wasn't extracted in place (after "Couldn't extract {name}: "); HatchZip took its files out (the archive is gone), but moving them stopped: {to} holds those moved, {left} the others, {error} the system's reason
 #. {error} = an error message (keep the braces as they are)
@@ -3220,6 +3556,10 @@
 #. {error} = an error message (keep the braces as they are)
 #, machine
 	its files could not be written: {error}	එහි ගොනු ලිවීමට නොහැකි විය: {error}
+#. text in torrentphone.rs
+#. the phone's Add torrent: what "Download in order" does
+#, machine
+	Its files from their start, to watch a video while it downloads	එහි ගොනු ආරම්භයේ සිටම, බාගැනීමේදී වීඩියෝවක් නැරඹීමට
 #. text in preview.rs
 #. the preview pane: neither the file nor its folder can be found now (an unplugged drive, a network folder away)
 #, machine
@@ -3241,6 +3581,10 @@
 #. text in errors.rs
 #, machine
 	its release information is not as expected: {detail}	එහි නිකුත් කිරීමේ තොරතුරු අපේක්ෂා කළ පරිදි නොවේ: {detail}
+#. text in phonesystem.rs
+#. the phone's Help page: the answer to "Why did a download stop?"
+#, machine
+	Its row says why. Tap Resume to go on from where it stopped. Keep notifications on, so Android lets downloads run when you leave the app.	එහි පේළිය හේතුව කියයි. එය නැවතුණු තැනින් ඉදිරියට යාමට නැවත අරඹන්න තට්ටු කරන්න. දැනුම්දීම් ක්‍රියාත්මකව තබා ගන්න, එවිට ඔබ යෙදුමෙන් පිටවන විට Android බාගැනීම් ක්‍රියාත්මක වීමට ඉඩ දෙයි.
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -3277,7 +3621,7 @@
 #. a country's name (where a download's server is)
 #, machine
 	Kazakhstan	කසකස්තානය
-#. text in a dialog box; text in a download's progress window; text in the Add torrent window
+#. text in a dialog box; text in phonesettings.rs; text in a download's progress window; text in the Add torrent window
 #, machine
 	KBytes/sec	KB/තත්පර
 #. text in helpers.rs
@@ -3292,7 +3636,7 @@
 #. checkbox: closing keeps MDM running, in the notification area when available or else the taskbar, instead of quitting
 #, machine
 	Keep running when closing the window	කවුළුව වසන විට දිගටම ධාවනය කරන්න
-#. checkbox in the Add torrent window
+#. text in phonesettings.rs; checkbox in the Add torrent window
 #, machine
 	Keep sharing torrents after they finish	torrents අවසන් වූ පසුත් ඒවා දිගටම බෙදා ගන්න
 #. text in countries.rs
@@ -3334,7 +3678,7 @@
 #. a country's name (where a download's server is)
 #, machine
 	Kyrgyzstan	කිර්ගිස්තානය
-#. text in langpick.rs; text in phonekit.rs; text in phonesettings.rs; text in setup.rs
+#. text in langpick.rs; text in phonekit.rs; text in phonesettings.rs; text in phonesystem.rs; text in setup.rs
 #. window title (the interface language)
 #, machine
 	Language	භාෂාව
@@ -3346,7 +3690,11 @@
 #. RSS: a feed bigger than MDM reads (5 MB)
 #, machine
 	larger than a feed can be	ෆීඩ් එකක ප්‍රමාණයට වඩා විශාලයි
-#. text in the Batch download window
+#. text in phonedl.rs
+#. the phone's sort dialog: the biggest files at the top
+#, machine
+	Largest first	විශාලතම ඒවා මුලින්ම
+#. text in the Batch download window; text in batchphone.rs
 #, machine
 	Last file:	අවසන් ගොනුව:
 #. text in the Options window
@@ -3357,7 +3705,7 @@
 #. {last} = the date and time of the last attempt to download
 #, machine
 	Last try  {last}	අවසන් උත්සාහය  {last}
-#. button in gallerydlg.rs; text in the Help menu's windows (About, updates, shortcuts, Tell a friend); text in the Add torrent window; text in the Download video window
+#. button in gallerydlg.rs; text in galleryphone.rs; text in the Help menu's windows (About, updates, shortcuts, Tell a friend); text in the Add torrent window; text in torrentphone.rs; text in the Download video window; text in videophone.rs
 #. button: not now (download the update later)
 #. button: add it now, start downloading later
 #, machine
@@ -3389,7 +3737,7 @@
 #. Video helpers: what the JavaScript runtime is for, after its name (yt-dlp is a program's name)
 #, machine
 	lets yt-dlp list all of YouTube's qualities	yt-dlp හට YouTube හි සියලුම ගුණාංග ලැයිස්තුගත කිරීමට ඉඩ දෙයි
-#. option (radio button) in the Batch download window
+#. option (radio button) in the Batch download window; text in batchphone.rs
 #. the * in the address runs through letters
 #, machine
 	Letters	අකුරු
@@ -3401,7 +3749,7 @@
 #. a country's name (where a download's server is)
 #, machine
 	Libya	ලිබියාව
-#. link (opens a web page) in the Help menu's windows (About, updates, shortcuts, Tell a friend)
+#. link (opens a web page) in the Help menu's windows (About, updates, shortcuts, Tell a friend); text in phoneoptions.rs
 #, machine
 	Licenses and credits	බලපත්‍ර සහ ස්තූතිය
 #. text in countries.rs
@@ -3415,7 +3763,8 @@
 #. checkbox in a dialog box
 #, machine
 	Limit all downloads together to	සියලුම බාගැනීම් එකට සීමා කරන්න
-#. text in a download's progress window
+#. text in phonesettings.rs; text in a download's progress window
+#. the phone's Settings → Torrents: a switch; the upload limit is under it
 #. a torrent's progress window, Speed Limiter tab: a limit for what this torrent sends to others
 #, machine
 	Limit uploading	උඩුගත කිරීම සීමා කරන්න
@@ -3440,7 +3789,7 @@
 #. Site rule / a download's Connection settings: a line of request headers isn't "Name: value"; {line} is its number
 #, machine
 	Line {line}: write a header as Name: value	පේළිය {line}: ශීර්ෂයක් Name: value ලෙස ලියන්න
-#. message or event log entry in the main window; window title in the Link grabber window; group box title in the Options window
+#. message or event log entry in the main window; window title in the Link grabber window; text in grabberphone.rs; group box title in the Options window; text in phonedl.rs; text in phoneoptions.rs
 #. Options → Archives: group box title
 #, machine
 	Link grabber	සබැඳුම් ග්‍රහකය
@@ -3461,7 +3810,7 @@
 #. tooltip of Download File Info's Preview button for a ZIP (#1775): it lists the files inside, to download only some of them
 #, machine
 	List the files inside the ZIP and pick those to download	ZIP එක ඇතුළත ඇති ගොනු ලැයිස්තුගත කර බාගත කිරීමට ඒවා තෝරන්න
-#. text in playlistdlg.rs
+#. text in playlistdlg.rs; text in playlistphone.rs
 #. button in Download video: go on listing a playlist from where it stopped
 #, machine
 	List the rest	ඉතිරිය ලැයිස්තුගත කරන්න
@@ -3492,15 +3841,20 @@
 #. a country's name (where a download's server is)
 #, machine
 	Lithuania	ලිතුවේනියාව
-#. text in playlistdlg.rs
+#. text in playlistdlg.rs; text in playlistphone.rs
 #. button in Download video for a channel: list its next videos
 #, machine
 	Load more	තවත් පූරණය කරන්න
+#. text in phonebrowser.rs
+#. the phone's Settings → Browser: the block lists are loaded; {n} = how many rules
+#. {n} = a number (keep the braces as they are)
+#, machine
+	Loaded, {n} rules	පූරණය කර ඇත, {n} නීති
 #. text in the Add torrent window
 #. where a magnet's peers came from: computers on your own network; {peers} = "3 peers"
 #, machine
 	Local network: {peers}	ප්‍රාදේශීය ජාලය: {peers}
-#. text in the Batch download window; text in a dialog box; text in a download's Properties window
+#. text in the Batch download window; text in batchphone.rs; text in a dialog box; text in a download's Properties window
 #. noun: the user name for the server (an input box follows)
 #. noun: the user name and password section
 #, machine
@@ -3508,18 +3862,18 @@
 #. text in phonesettings.rs
 #, machine
 	Look	පෙනුම
-#. checkbox in the Options window
+#. checkbox in the Options window; text in phoneoptions.rs
 #. Options → Archives → Link grabber check box (IDM's Download all links looks every link up)
 #, machine
 	Look links up when they arrive (name, size, online)	සබැඳුම් පැමිණි විට ඒවා සොයා බලන්න (නම, ප්‍රමාණය, සබැඳිව ඇත්දැයි)
-#. text in the Add torrent window; text in the Download video window
+#. text in the Add torrent window; text in torrentphone.rs; text in the Download video window; text in videophone.rs
 #, machine
 	Look up	සොයා බලන්න
 #. text in the Options window
 #. Options → Proxy / Socks → Manual, SOCKS: the proxy turns the sites' names into addresses (socks5h), so this computer's DNS never sees them
 #, machine
 	Look up site names through the proxy	ප්‍රොක්සිය හරහා අඩවි නම් සොයන්න
-#. tooltip (why a control is greyed) in the Download video window
+#. tooltip (why a control is greyed) in the Download video window; text in videophone.rs
 #. why Download Now is greyed: the page address was changed after the look-up
 #, machine
 	Look up the new address first	පළමුව නව ලිපිනය සොයා බලන්න
@@ -3546,7 +3900,7 @@
 #. the trailing ... means it is still going on: keep it
 #, machine
 	Looking inside the ZIP...	ZIP එක ඇතුළත බලමින්...
-#. text in the Download video window
+#. text in the Download video window; text in videophone.rs
 #. the trailing ... means it is still going on: keep it
 #, machine
 	Looking the page up...	පිටුව සොයා බලමින්...
@@ -3628,7 +3982,7 @@
 #. Torrent settings: the hover text of "Connect over uTP too (UDP)"
 #, machine
 	Many peers take only uTP. Without it, MDM can't reach them.	බොහෝ සම වයසේ මිතුරන් uTP පමණක් ගනී. එය නොමැතිව, MDM හට ඔවුන් වෙත ළඟා විය නොහැක.
-#. checkbox in the Add torrent window
+#. text in phonesettings.rs; checkbox in the Add torrent window
 #. Torrent settings: ask the router (UPnP) to forward the port
 #, machine
 	Map the port on the router (UPnP)	රවුටරයේ තොට සිතියම්ගත කරන්න (UPnP)
@@ -3667,7 +4021,7 @@
 #. a window's title-bar button: makes the window fill the screen
 #, machine
 	Maximize	උපරිම කරන්න
-#. text in a dialog box
+#. text in a dialog box; text in phonesettings.rs
 #. {kb} is an input box (kilobytes per second), drawn where it stands in the translation
 #, machine
 	Maximum download speed for one file {kb} KBytes/sec	එක් ගොනුවක් සඳහා උපරිම බාගැනීම් වේගය {kb} KBytes/තත්
@@ -3715,6 +4069,10 @@
 #. the trailing ... means it is still going on: keep it
 #, machine
 	MDM does not answer. Trying again...	MDM ප්‍රතිචාර නොදක්වයි. නැවත උත්සාහ කරමින්...
+#. text in helpersphone.rs
+#. the phone's Helpers: what the page is about
+#, machine
+	MDM downloads its own copies of these programs, checked against their publishers' signatures, and keeps them up to date.	MDM මෙම වැඩසටහන් වල තමන්ගේම පිටපත් බාගත කරයි, ඒවායේ ප්‍රකාශකයන්ගේ අත්සන් වලට එරෙහිව පරීක්ෂා කර, ඒවා යාවත්කාලීනව තබා ගනී.
 #. text in helpers.rs
 #. Video helpers: MDM can't download this helper on this Windows (ffmpeg on 32-bit Windows); "Use another program" is the button below
 #, machine
@@ -3730,6 +4088,11 @@
 #. remote control page (on a phone): no pairing code is shown in MDM; "Pair a device" is MDM's button
 #, machine
 	MDM shows no code now. Click Pair a device there first.	MDM දැන් කේතයක් නොපෙන්වයි. පළමුව එහි ඇති උපාංගයක් යුගල කරන්න ක්ලික් කරන්න.
+#. text in videophone.rs
+#. the phone's Download video page: "Signed in, try again" found no sign-in for the site in MDM's browser; {site} the site
+#. {site} = a web site's name such as "example.com" (keep the braces as they are)
+#, machine
+	MDM's browser isn't signed in to {site} yet. Sign in there, then tap Signed in, try again.	MDM හි බ්‍රවුසරය තවමත් {site} වෙත පුරනය වී නැත. එහි පුරනය වන්න, ඉන්පසු පුරනය වී ඇත, නැවත උත්සාහ කරන්න තට්ටු කරන්න.
 #. text in errors.rs
 #. error installing ffmpeg: the list of builds MDM accepts couldn't be read; {detail} = the technical detail, in English
 #, machine
@@ -3772,6 +4135,10 @@
 #. error installing Mesa's software renderer: the list of builds MDM accepts doesn't carry MDM's own signature
 #, machine
 	MDM's list of checked software renderers isn't signed by MDM's key, so nothing was installed	MDM හි පරීක්ෂා කරන ලද මෘදුකාංග විදැහුම්කරණ ලැයිස්තුව MDM හි යතුරෙන් අත්සන් කර නොමැති බැවින් කිසිවක් ස්ථාපනය කර නොමැත
+#. text in phoneoptions.rs
+#. the phone's Settings → Connection: no User-Agent of the user's own is set (MDM's own is sent)
+#, machine
+	MDM's own	MDM හිම
 #. text in whereis.rs
 #. how far a download's server is, by its round trip (60 to 150 ms)
 #, machine
@@ -3821,7 +4188,7 @@
 #. text in the Options window
 #, machine
 	Minimized, the window waits on the taskbar and doesn't take the focus.	කුඩා කළ විට, කවුළුව කාර්ය තීරුවේ රැඳී සිටින අතර අවධානය යොමු නොකරයි.
-#. text in rssdlg.rs; text in the Add torrent window
+#. text in phonesettings.rs; text in rssdlg.rs; text in the Add torrent window
 #. RSS feeds window: the unit after the minutes box
 #. Torrent settings: the unit after the minutes box
 #, machine
@@ -3830,7 +4197,7 @@
 #. legend: pieces not downloaded yet
 #, machine
 	Missing	අස්ථානගත
-#. message or event log entry in the main window; window title in a dialog box; text in the Help menu's windows (About, updates, shortcuts, Tell a friend)
+#. message or event log entry in the main window; window title in a dialog box; text in the Help menu's windows (About, updates, shortcuts, Tell a friend); text in phoneoptions.rs
 #, machine
 	Mister Download Manager	Mister Download Manager
 #. text in unix.rs
@@ -3841,6 +4208,10 @@
 #. crash report window heading: MDM crashed and is gone
 #, machine
 	Mister Download Manager closed unexpectedly	Mister Download Manager අනපේක්ෂිත ලෙස වැසිණි
+#. text in phonesystem.rs
+#. the phone's crash report: what happened last time
+#, machine
+	Mister Download Manager closed unexpectedly last time. Sending the report helps fix it: it opens GitHub's form, filled in, and you send it there.	පසුගිය වතාවේ Mister Download Manager අනපේක්ෂිත ලෙස වසා දමන ලදී. වාර්තාව යැවීම එය නිවැරදි කිරීමට උපකාරී වේ: එය GitHub හි පෝරමය විවෘත කරයි, පුරවා ඇත, ඔබ එය එතැනට යවන්න.
 #. text in the Options window
 #. window title: the Options window
 #, machine
@@ -3876,7 +4247,7 @@
 #. \\n starts a new line: break lines where they fit the translation
 #, machine
 	Mister Download Manager writes every connection straight into the final\nfile (a sparse part file next to it), so no temporary directory and no\nassembling step are needed.	Mister Download Manager සෑම සම්බන්ධතාවක්ම අවසාන ගොනුවටම සෘජුව ලියයි\n(එය අසල ඇති විරල කොටස් ගොනුවක්), එබැවින් තාවකාලික බහලුමක් සහ\nඑකලස් කිරීමේ පියවරක් අවශ්‍ය නොවේ.
-#. text in the Help menu's windows (About, updates, shortcuts, Tell a friend)
+#. text in the Help menu's windows (About, updates, shortcuts, Tell a friend); text in phonesystem.rs
 #. {version} = a version number (keep the braces as they are)
 #, machine
 	Mister Download Manager {version} is available (released {date}).	Mister Download Manager {version} ලබා ගත හැක ({date} දින නිකුත් කරන ලදී).
@@ -3928,7 +4299,7 @@
 #. remote control page (on a phone): its menu's button
 #, machine
 	More	තවත්
-#. text in phone.rs
+#. text in phone.rs; text in phonedl.rs
 #, machine
 	More options	තවත් විකල්ප
 #. text in countries.rs
@@ -3943,7 +4314,7 @@
 #. a choice in the Download video window: the best H.264 video with AAC sound, an MP4 that every video editor, TV and phone plays; keep "(H.264 + AAC)" as it is; {height} is the resolution (1080p)
 #, machine
 	Most compatible (H.264 + AAC) · {height}	වඩාත්ම ගැළපෙන (H.264 + AAC) · {height}
-#. button in a download's Properties window
+#. text in phoneforms.rs; button in a download's Properties window
 #. verb: move the file to another folder
 #, machine
 	Move	ගෙන යන්න
@@ -3978,7 +4349,7 @@
 #. what a keyboard shortcut does in the Help menu's windows (About, updates, shortcuts, Tell a friend)
 #, machine
 	Move without changing the selection	තේරීම වෙනස් නොකර ගමන් කරන්න
-#. message or event log entry in the main window
+#. message or event log entry in the main window; text in phoneforms.rs
 #, machine
 	Move/Rename	ගෙන යන්න/නම වෙනස් කරන්න
 #. text in preview.rs
@@ -4006,7 +4377,7 @@
 #. a country's name (where a download's server is)
 #, machine
 	Mozambique	මොසැම්බික්
-#. text in the Download video window
+#. text in the Download video window; text in videophone.rs
 #. why "Embed chapters" is greyed in Download video: the choice is a sound converted to MP3, Opus or FLAC, which MDM saves without chapters
 #, machine
 	MP3, Opus and FLAC files are saved without chapters	MP3, Opus සහ FLAC ගොනු පරිච්ඡේද නොමැතිව සුරැකේ
@@ -4017,6 +4388,10 @@
 #. category name: audio files
 #, machine
 	Music	සංගීතය
+#. text in videophone.rs
+#. the phone's Download video page, Save to: the Music category's folder; {folder} where it is
+#, machine
+	Music: {folder}	සංගීතය: {folder}
 #. text in rssdlg.rs
 #. RSS feeds window, Download rules: words the article's title must contain
 #, machine
@@ -4036,10 +4411,20 @@
 #. column title: connection number (abbreviation of Number)
 #, machine
 	N.	අං.
-#. text in the Link grabber window; text in the Add torrent window
+#. text in the Link grabber window; text in phonesystem.rs; text in a download's Properties window; text in the Add torrent window
+#. the phone's dialog: a queue's name
+#. a request header's name (X-Token), in its form on a phone
 #. column title: file name
 #, machine
 	Name	නම
+#. text in phonedl.rs
+#. the phone's sort dialog: by file name, A to Z
+#, machine
+	Name (A to Z)	නම (A සිට Z දක්වා)
+#. text in phonedl.rs
+#. the phone's sort dialog: by file name, Z to A
+#, machine
+	Name (Z to A)	නම (Z සිට A දක්වා)
 #. text in categories.rs; text in the Link grabber window; text in rssdlg.rs
 #. Link grabber: the package's name (a label before its box)
 #. RSS feeds window, Download rules: the rule's name
@@ -4061,6 +4446,10 @@
 #. how far a download's server is, by its round trip (under 60 ms)
 #, machine
 	near	ආසන්න
+#. text in phoneoptions.rs
+#. the phone's forms: a field that must be filled in
+#, machine
+	Needed	අවශ්‍යයි
 #. text in the Link grabber window
 #. Link grabber, a link's status: the server wants a login (401, 403)
 #, machine
@@ -4114,13 +4503,16 @@
 #. text in the Options window
 #, machine
 	New exception	නව ව්‍යතිරේකය
-#. text in the Options window
+#. text in the Options window; text in phoneoptions.rs
 #, machine
 	New login	නව පිවිසුම
 #. text in phonebrowser.rs
 #. the phone's browser: a command, a new private tab (no history, its own cookies)
 #, machine
 	New private tab	නව පුද්ගලික ටැබය
+#. text in phonesystem.rs
+#, machine
+	New queue	නව පෝලිම
 #. text in rssdlg.rs
 #. RSS feeds window: the name a new download rule starts with
 #. RSS feeds window, Download rules: make a new rule
@@ -4143,6 +4535,9 @@
 #. a country's name (where a download's server is)
 #, machine
 	New Zealand	නවසීලන්තය
+#. text in phonedl.rs
+#, machine
+	Newest first	අලුත්ම ඒවා මුලින්ම
 #. text in phonebrowser.rs; text in setup.rs
 #. the phone's browser: a button, the next match
 #. button of the first start's setup window: the next step
@@ -4167,7 +4562,7 @@
 #. button in a dialog box; text in a dialog box; text in a download's progress window
 #, machine
 	No	නැත
-#. text in the Options window
+#. text in the Options window; text in phoneoptions.rs
 #. Options → Accounts: the title in the empty list of debrid service accounts
 #, machine
 	No accounts yet	තවම ගිණුම් නැත
@@ -4190,6 +4585,10 @@
 #. a check of Test browser integration: no browser's extension has reached MDM
 #, machine
 	No browser's extension has connected yet	කිසිදු බ්‍රවුසරයක දිගුවක් තවමත් සම්බන්ධ වී නොමැත
+#. text in phoneoptions.rs
+#. the phone's Settings → Allowed certificates: the list is empty
+#, machine
+	No certificates allowed	සහතික කිසිවක් අවසර නැත
 #. text in torrent downloads
 #. an error: the app has no folder for its own data
 #, machine
@@ -4198,6 +4597,10 @@
 #. an error: the app has no folder for its torrent data
 #, machine
 	no data folder for torrents	torrents සඳහා දත්ත ෆෝල්ඩරයක් නොමැත
+#. text in phonesystem.rs
+#. the phone's queue: no day is chosen, so the schedule never starts it
+#, machine
+	No day chosen	දවසක් තෝරාගෙන නැත
 #. text in the Scheduler window
 #. tooltip on the Scheduler's weekdays when none is ticked
 #, machine
@@ -4221,6 +4624,10 @@
 #. remote control page (on a phone): the list shown is empty
 #, machine
 	No downloads here.	මෙහි බාගැනීම් නොමැත.
+#. text in phonesystem.rs
+#. the phone's queue page: the queue holds no download
+#, machine
+	No downloads in this queue. In Add link, tap Download later and choose this queue.	මෙම පෝලිමේ බාගැනීම් නොමැත. සබැඳුම එක් කරන්න හි, පසුව බාගන්න තට්ටු කර මෙම පෝලිම තෝරන්න.
 #. message or event log entry in the main window
 #. title in the empty download list, when the column filters hide every download
 #, machine
@@ -4252,6 +4659,10 @@
 #. {size} = a file size such as "4.2 MB" (keep the braces as they are)
 #, machine
 	No graphics card here has a driver MDM can draw with, so Windows' software renderer (WARP) draws its windows and keeps the processor busy. Mesa's software renderer (llvmpipe) draws them with far less. Download it once ({size}, from Mesa's builds on GitHub)? MDM draws with it from its next start.	මෙහි කිසිදු ග්‍රැෆික් කාඩ්පතකට MDM සමඟ ඇඳීමට හැකි ධාවකයක් නොමැති බැවින්, Windows හි මෘදුකාංග විදැහුම්කරණය (WARP) එහි කවුළු අඳින අතර ප්‍රොසෙසරය කාර්යබහුලව තබයි. Mesa හි මෘදුකාංග විදැහුම්කරණය (llvmpipe) ඒවා බෙහෙවින් අඩු ප්‍රමාණයකින් අඳිනු ඇත. එය එක් වරක් බාගන්නද ({size}, GitHub හි Mesa හි ගොඩනැගීම් වලින්)? MDM එය එහි ඊළඟ ආරම්භයේ සිට එය සමඟ අඳිනු ඇත.
+#. text in phonesystem.rs
+#. why a download failed (phone): no network at all
+#, machine
+	No internet connection. It goes on when you're back online.	අන්තර්ජාල සම්බන්ධතාවයක් නොමැත. ඔබ නැවත සබැඳි වූ විට එය ඉදිරියට යයි.
 #. tooltip (why a control is greyed) in langpick.rs
 #. tooltip of the greyed OK button in the language picker
 #, machine
@@ -4290,6 +4701,9 @@
 #. text in errors.rs
 #, machine
 	no peer sent the torrent's file list in time	නියමිත වේලාවට කිසිදු සමපාර්ශ්විකයෙකු torrent හි ගොනු ලැයිස්තුව එවා නැත
+#. text in phonetorrent.rs
+#, machine
+	No peers yet	තවම පීර්ස් නැත
 #. text in the Add torrent window
 #. a magnet link's lookup, after 30 seconds without a peer
 #, machine
@@ -4301,6 +4715,9 @@
 #. text in the Options window; text in phoneoptions.rs
 #, machine
 	No proxy/socks	ප්‍රොක්සි/socks නැත
+#. text in phonesettings.rs
+#, machine
+	No setting has these words	කිසිදු සැකසුමක මෙම වචන නොමැත
 #. text in the Options window
 #. Site rules window: the title in the empty list of rules
 #, machine
@@ -4342,7 +4759,8 @@
 #. helper name and what it does (Node.js and YouTube are names)
 #, machine
 	Node.js: unlocks YouTube's qualities	Node.js: YouTube හි ගුණාත්මකභාවය අගුළු හරියි
-#. text in the Options window; text in the Download video window
+#. text in the Options window; text in the Add torrent window; text in the Download video window
+#. Torrent settings on a phone: no block list's address given
 #. in the Subtitles list of Download video: download no subtitles
 #, machine
 	None	කිසිවක් නැත
@@ -4354,7 +4772,7 @@
 #. RSS feeds window, Download rules: no feed ticked means the rule watches all of them
 #, machine
 	None ticked: every feed.	කිසිවක් තෝරා නොමැත: සෑම ෆීඩයක්ම.
-#. text in a download's progress window
+#. text in phonetorrent.rs; text in a download's progress window
 #, machine
 	None: peers come from the DHT and other peers	කිසිවක් නැත: සමපාර්ශ්විකයන් ලැබෙන්නේ DHT සහ අනෙකුත් සමපාර්ශ්විකයන්ගෙනි
 #. text in countries.rs
@@ -4389,6 +4807,10 @@
 #. Add trackers: a line that isn't a tracker's address (http, https or udp)
 #, machine
 	Not a tracker address: {line}	ට්‍රැකර් ලිපිනයක් නොවේ: {line}
+#. text in playlistphone.rs
+#. the phone's Download video page, a playlist's video that can't be downloaded (private, deleted)
+#, machine
+	Not available	ලබා ගත නොහැක
 #. text in phonebrowser.rs
 #. the phone's browser's settings: the lists were never downloaded
 #, machine
@@ -4407,6 +4829,10 @@
 #. value in a column's filter list in the download list
 #, machine
 	Not in a queue	පෝලිමක නොවේ
+#. text in helpersphone.rs
+#. the phone's Helpers: a helper isn't on the phone
+#, machine
+	Not installed	ස්ථාපනය කර නැත
 #. text in helpers.rs
 #, machine
 	Not installed yet	තවමත් ස්ථාපනය කර නොමැත
@@ -4428,6 +4854,14 @@
 #. text in a download's Properties window
 #, machine
 	not one server (peers, or a helper's)	තනි සේවාදායකයක් නොවේ (සමපාර්ශ්විකයන්, හෝ සහයකයෙකුගේ)
+#. text in phonesystem.rs
+#. the phone's queue page: the queue isn't running
+#, machine
+	Not running	ක්‍රියාත්මක නොවේ
+#. text in phonesystem.rs
+#. the phone's queue card: the queue has no start or stop time
+#, machine
+	Not scheduled	කාලසටහන්ගත කර නැත
 #. text in debrid.rs
 #. Options → Accounts: the service doesn't take this file host (shouldn't happen when signing in)
 #, machine
@@ -4441,14 +4875,14 @@
 #. in a download's log: an archive larger than Options → Archives' limit for its test wasn't tested; {limit} like "4.00 GB"; "Test archive" is the right-click command
 #, machine
 	Not tested: it is larger than {limit} (Options → Archives). Right-click → Test archive tests it	පරීක්ෂා කර නැත: එය {limit} ට වඩා විශාලයි (විකල්ප → සංරක්ෂිත). දකුණු-ක්ලික් කරන්න → සංරක්ෂිතය පරීක්ෂා කරන්න
-#. text in the Options window
+#. text in the Options window; text in phoneoptions.rs
 #. Allowed certificates table: short reason label
 #, machine
 	Not trusted	විශ්වාස කළ නොහැක
 #. text in the Options window
 #, machine
 	Not used: file parts are written next to the file	භාවිත නොවේ: ගොනු කොටස් ලියනු ලබන්නේ ගොනුව අසලමය
-#. text in the Options window
+#. text in the Options window; text in phoneoptions.rs
 #. Allowed certificates table: short reason label
 #, machine
 	Not yet valid	තවම වලංගු නැත
@@ -4459,6 +4893,10 @@
 #. text in the Options window
 #, machine
 	Note: These settings don't relate to queue processing	සටහන: මෙම සැකසුම් පෝලිම් සැකසීමට අදාළ නොවේ
+#. text in phonesystem.rs
+#. the phone's queue page: when the queue is done, nothing more happens
+#, machine
+	Nothing	කිසිවක් නැත
 #. text in the Options window
 #. Options → Remote → Send to devices: nothing answered at the address
 #, machine
@@ -4470,10 +4908,14 @@
 #. the phone's Settings: the page of the notifications' settings
 #, machine
 	Notifications	දැනුම්දීම්
+#. text in phonesystem.rs
+#. the phone's notice over the downloads when Android's notifications of MDM are off
+#, machine
+	Notifications are off. You won't see how downloads go, and Android may stop them when you leave the app.	දැනුම්දීම් ක්‍රියාවිරහිතයි. බාගැනීම් සිදුවන ආකාරය ඔබට නොපෙනේ, ඔබ යෙදුමෙන් පිටවන විට Android ඒවා නැවැත්විය හැක.
 #. text in the Scheduler window
 #, machine
 	November	නොවැම්බර්
-#. text in the Options window
+#. text in the Options window; text in phoneoptions.rs
 #, machine
 	Number	අංකය
 #. text in requestedit.rs
@@ -4483,7 +4925,7 @@
 #. checkbox in the Scheduler window
 #, machine
 	Number of retries for each file if downloading failed :	බාගැනීම අසාර්ථක වුවහොත් එක් එක් ගොනුව සඳහා නැවත උත්සාහ කිරීම් ගණන :
-#. option (radio button) in the Batch download window
+#. option (radio button) in the Batch download window; text in batchphone.rs
 #. the * in the address runs through numbers
 #, machine
 	Numbers	අංක
@@ -4512,14 +4954,18 @@
 #. RSS feeds window, Download rules: under the rule's feeds; the rule was turned off because every feed it watched was removed
 #, machine
 	Off: the feeds it watched were removed.	අක්‍රියයි: එය නිරීක්ෂණය කළ සංග්‍රහ ඉවත් කර ඇත.
-#. text in the Options window
+#. text in phonesettings.rs
+#. the phone's Settings → Notifications: they are off, and what that means
+#, machine
+	Off: you won't see how downloads go, and Android may stop them when you leave the app	ක්‍රියාවිරහිතයි: බාගැනීම් සිදුවන ආකාරය ඔබට නොපෙනේ, ඔබ යෙදුමෙන් පිටවන විට Android ඒවා නැවැත්විය හැක
+#. text in the Options window; text in phonesettings.rs
 #, machine
 	Offer to download links copied to the clipboard	පසුරු පුවරුවට පිටපත් කළ සබැඳි බාගැනීමට යෝජනා කරන්න
 #. text in the Link grabber window
 #. Link grabber, a link's status: the server hasn't the file; {status} is the HTTP code (404)
 #, machine
 	Offline ({status})	නොබැඳි ({status})
-#. button in the Batch download window; button in categories.rs; text in the Checksum window; button in a dialog box; text in a dialog box; text in extracting archives (a download's log, the Archive password window); text in the Help menu's windows (About, updates, shortcuts, Tell a friend); button in the Help menu's windows (About, updates, shortcuts, Tell a friend); button in langpick.rs; button in the Options window; text in phonebrowser.rs; text in phonekit.rs; button in a download's Properties window; button in the Scheduler window; button in softgl.rs; button in the Add torrent window; text in zippreview.rs
+#. button in the Batch download window; button in categories.rs; text in the Checksum window; button in a dialog box; text in a dialog box; text in extracting archives (a download's log, the Archive password window); text in the Help menu's windows (About, updates, shortcuts, Tell a friend); button in the Help menu's windows (About, updates, shortcuts, Tell a friend); button in langpick.rs; button in the Options window; text in phonebrowser.rs; text in phonekit.rs; button in a download's Properties window; button in the Scheduler window; button in softgl.rs; button in the Add torrent window; text in zipphone.rs; text in zippreview.rs
 #. the phone's browser: OK
 #, machine
 	OK	හරි
@@ -4538,10 +4984,16 @@
 #. text in a download's progress window
 #, machine
 	on download stop/resume	බාගැනීම නතර කිරීමේදී/නැවත ආරම්භ කිරීමේදී
+#. text in phonesystem.rs
+#, machine
+	On GitHub, with the app's version filled in.	GitHub හි, යෙදුමේ අනුවාදය පුරවා ඇත.
 #. text in the Scheduler window
 #. the Scheduler, under "Wake the computer to run this queue" (macOS): scheduling a wake needs an administrator's password
 #, machine
 	On macOS, only an administrator can schedule a wake	macOS හි, පරිගණකය අවදි කිරීමක් කාලසටහන්ගත කළ හැක්කේ පරිපාලකයෙකුට පමණි
+#. text in galleryphone.rs
+#, machine
+	On most sites the newest come first.	බොහෝ අඩවි වල අලුත්ම ඒවා මුලින්ම පැමිණේ.
 #. text in remote.rs
 #. remote control page (on a phone): how to pair; "Options", "Remote" and "Pair a device" are MDM's dialog, tab and button
 #, machine
@@ -4558,6 +5010,10 @@
 #. Options → Remote → Status: on; the address follows in a box below
 #, machine
 	On. On the phone, open this address:	සක්‍රියයි. දුරකථනයේ, මෙම ලිපිනය විවෘත කරන්න:
+#. text in phonesettings.rs
+#. the phone's Settings → Notifications: the downloads' notifications show
+#, machine
+	On: how downloads go, and when they finish or fail	ක්‍රියාත්මකයි: බාගැනීම් සිදුවන ආකාරය සහ ඒවා අවසන් වන විට හෝ අසාර්ථක වන විට
 #. text in the Scheduler window; option (radio button) in the Scheduler window
 #, machine
 	Once at	එක් වරක් මෙම වේලාවට
@@ -4582,7 +5038,7 @@
 #. Options → Archives → Link grabber: the hover tip of the types box in "Folders: {depth} levels deep, types: {types}": only a folder's files of these types go into Link grabber; written as the File types page writes them
 #, machine
 	Only a folder's files of these types, written as on the File types page (ISO ZIP R0*). Empty: every type.	ගොනු වර්ග පිටුවේ ලියා ඇති පරිදි මෙම වර්ගවල ෆෝල්ඩරයක ගොනු පමණි (ISO ZIP R0*). හිස්: සෑම වර්ගයක්ම.
-#. text in the Download video window
+#. text in the Download video window; text in videophone.rs
 #. checkbox in Download video: download only a part of the video or sound; the From and To boxes follow it
 #, machine
 	Only a part	කොටසක් පමණි
@@ -4590,11 +5046,11 @@
 #. the Scheduler, under "Wake the computer to run this queue" (Linux): the computer's wake alarm can be set by an administrator only
 #, machine
 	Only an administrator can allow this	මේ සඳහා ඉඩ දිය හැක්කේ පරිපාලකයෙකුට පමණි
-#. text in the Download video window
+#. text in the Download video window; text in videophone.rs
 #. why the thumbnail-as-cover checkbox is greyed in Download video: the choice is a video, which is saved as it is
 #, machine
 	Only an audio file gets a cover: a video is saved as it is	ශ්‍රව්‍ය ගොනුවකට පමණක් කවරයක් ලැබේ: වීඩියෝවක් එය තිබූ ආකාරයටම සුරැකේ
-#. tooltip (why a control is greyed) in the Download video window
+#. tooltip (why a control is greyed) in the Download video window; text in videophone.rs
 #. why "Put them into the video" is greyed: the chosen file type can't hold subtitles
 #, machine
 	Only MP4 and MKV videos can hold subtitles	උපසිරැසි අඩංගු විය හැක්කේ MP4 සහ MKV වීඩියෝවල පමණි
@@ -4602,7 +5058,7 @@
 #. Options → Remote, at the bottom of the page
 #, machine
 	Only paired devices see or change anything. The first time, the phone's browser warns about MDM's own certificate: its fingerprint is the one above.	කිසියම් දෙයක් බැලීමට හෝ වෙනස් කිරීමට හැක්කේ යුගල කළ උපාංගවලට පමණි. පළමු අවස්ථාවේදී, දුරකථනයේ බ්‍රවුසරය MDM හිම සහතිකය පිළිබඳව අනතුරු අඟවයි: එහි ඇඟිලි සලකුණ ඉහත දැක්වෙන්නේය.
-#. text in playlistdlg.rs
+#. text in playlistdlg.rs; text in playlistphone.rs
 #. in Download video, a list longer than MDM lists: only its first {n} videos are shown
 #. {n} = a number (keep the braces as they are)
 #, machine
@@ -4622,16 +5078,19 @@
 #. event log entry: the download is files picked inside a ZIP in Zip preview (#1775); {files} how many ("3 files")
 #, machine
 	Only {files} picked inside the ZIP	ZIP එක ඇතුළත තෝරාගත් {files} පමණි
-#. button in a dialog box; text in a dialog box; button in a download's Properties window; button in torrentfiles.rs
+#. button in a dialog box; text in a dialog box; text in phonedl.rs; button in a download's Properties window; text in a download's Properties window; button in torrentfiles.rs; text in torrentfiles.rs
 #. verb: opens the downloaded file
 #. title of the message when a downloaded file can't be opened
 #. verb: opens the file
 #, machine
 	Open	විවෘත කරන්න
-#. button in crashui.rs; button in a dialog box; text in a dialog box; text in a download's progress window; button in torrentfiles.rs
+#. text in phonedl.rs
+#. the phone's ⋮ menu
+#, machine
+	Open a torrent file	ටොරන්ට් ගොනුවක් විවෘත කරන්න
+#. button in crashui.rs; button in a dialog box; text in a dialog box; text in a download's progress window; button in torrentfiles.rs; text in torrentfiles.rs
 #. crash report window button: show the report's file in its folder
 #. title of the message when the folder of a downloaded file can't be shown
-#. button that opens the folder the download is saved in
 #. button that opens the torrent's containing folder in the file manager
 #, machine
 	Open folder	ෆෝල්ඩරය විවෘත කරන්න
@@ -4653,6 +5112,14 @@
 #. the phone's browser: a link's long-press sheet: open it in a new private tab
 #, machine
 	Open in private tab	පුද්ගලික ටැබයකින් විවෘත කරන්න
+#. text in phonesystem.rs
+#. the phone's Help page: the answer to "How do I download a video?"
+#, machine
+	Open its page in the Browser tab. When a video is found, tap Video found and choose its quality.	බ්‍රවුසර ටැබය තුළ එහි පිටුව විවෘත කරන්න. වීඩියෝවක් හමු වූ විට, වීඩියෝව හමු විය තට්ටු කර එහි ගුණාත්මකභාවය තෝරන්න.
+#. text in phonesystem.rs
+#. the phone's first start: a row that opens Android's "Open by default" settings of MDM
+#, machine
+	Open links with Mister Download Manager	Mister Download Manager සමඟ සබැඳි විවෘත කරන්න
 #. checkbox in the Add torrent window
 #, machine
 	Open magnet links and .torrent files with Mister Download Manager	magnet සබැඳි සහ .torrent ගොනු Mister Download Manager මඟින් විවෘත කරන්න
@@ -4669,6 +5136,14 @@
 #, machine
 	Open Safari.	Safari විවෘත කරන්න.
 #. text in phone.rs
+#. the phone's empty list: a button that opens the app's browser
+#, machine
+	Open the browser	බ්‍රවුසරය විවෘත කරන්න
+#. text in videophone.rs
+#. the phone's Download video page: opens the site in MDM's browser again, to sign in
+#, machine
+	Open the browser again	නැවත බ්‍රවුසරය විවෘත කරන්න
+#. text in phone.rs
 #. a finished download's own button in the phone's list; {name} its file's name
 #. {name} = a file name (keep the braces as they are)
 #, machine
@@ -4679,7 +5154,7 @@
 #. checkbox in the Scheduler window
 #, machine
 	Open the following file when done:	අවසන් වූ විට පහත ගොනුව විවෘත කරන්න:
-#. button in the Options window
+#. button in the Options window; text in phoneoptions.rs
 #. button: open the service's page where the code is typed
 #, machine
 	Open the page	පිටුව විවෘත කරන්න
@@ -4693,14 +5168,14 @@
 #. what a keyboard shortcut does in the Help menu's windows (About, updates, shortcuts, Tell a friend)
 #, machine
 	Open the selected download's menu	තෝරාගත් බාගැනීමේ මෙනුව විවෘත කරන්න
-#. message or event log entry in the main window; text in the Add torrent window
+#. message or event log entry in the main window; text in the Add torrent window; text in torrentphone.rs
 #, machine
 	Open torrent file	torrent ගොනුව විවෘත කරන්න
 #. button in a dialog box
 #. the trailing ... means it opens a window: keep it
 #, machine
 	Open with...	මඟින් විවෘත කරන්න...
-#. message or event log entry in the main window; text in the tray icon's menu
+#. message or event log entry in the main window; text in the tray icon's menu; text in videophone.rs
 #. plural noun: opens the Options window (settings)
 #, machine
 	Options	විකල්ප
@@ -4708,15 +5183,19 @@
 #. tab title: what happens when the download finishes
 #, machine
 	Options on completion	සම්පූර්ණ වූ පසු විකල්ප
-#. text in the Options window
+#. text in the Options window; text in phoneoptions.rs
 #. Options → Add an account: label before the field for an API key the user made at the service (Mega-Debrid: My Account → API Key; the other way to sign in)
 #, machine
 	Or paste an application's API key:	නැතහොත් යෙදුමක API යතුරක් අලවන්න:
-#. text in the Options window
+#. text in the Options window; text in phoneoptions.rs
 #. Options → Add an account: label before the field for the service's API token (the other way to sign in)
 #, machine
 	Or paste your API token:	නැතහොත් ඔබගේ API ටෝකනය අලවන්න:
-#. text in the Options window
+#. text in phonedl.rs
+#. the phone's sort dialog: the downloads in the order they were added
+#, machine
+	Order added	එකතු කළ අනුපිළිවෙල
+#. text in the Options window; text in phoneoptions.rs
 #, machine
 	Other	වෙනත්
 #. text in the Add torrent window
@@ -4728,7 +5207,7 @@
 #. the trailing ... means it opens a window: keep it
 #, machine
 	Own trackers...	තමන්ගේම ට්‍රැකර්...
-#. text in the Link grabber window
+#. text in the Link grabber window; text in grabberphone.rs
 #. Link grabber: the box that edits the selected package
 #, machine
 	Package	පැකේජය
@@ -4736,9 +5215,13 @@
 #. Zip preview's column: the file's size as packed (compressed) inside the ZIP
 #, machine
 	Packed	ඇසුරුම් කරන ලදී
-#. text in gallerydlg.rs; text in the Download video window
+#. text in gallerydlg.rs; text in galleryphone.rs; text in the Download video window; text in videophone.rs
 #, machine
 	Page address	පිටුවේ ලිපිනය
+#. text in grabberphone.rs
+#. the phone's Link grabber: the box for a page's address (its links are taken) or links
+#, machine
+	Page or link address	පිටුව හෝ සබැඳි ලිපිනය
 #. button in the Options window; text in remote.rs
 #. button: pair with the device whose address and code are typed
 #. remote control page (on a phone): button: pair this phone with MDM
@@ -4798,10 +5281,10 @@
 #. label in Download video before the choice to download only a part of the video or sound (from one time to another)
 #, machine
 	Part	කොටස
-#. text in the Batch download window; text in a dialog box; label in the Options window; text in the Options window; text in a download's Properties window
+#. text in the Batch download window; text in batchphone.rs; text in a dialog box; label in the Options window; text in the Options window; text in phoneoptions.rs; text in a download's Properties window
 #, machine
 	Password	මුරපදය
-#. text in the Link grabber window; text in the Options window; text in requestedit.rs
+#. text in the Link grabber window; text in the Options window; text in phoneoptions.rs; text in requestedit.rs
 #. Link grabber: the package's archives' password (a label before its box)
 #. Options → Add an account: label before the field for the password at the debrid service
 #. Site rule: label before the proxy's password, beside its user name
@@ -4815,6 +5298,10 @@
 #. "Look up" is the button that reads the torrent: use its translation
 #, machine
 	Paste a magnet link or choose a .torrent file, then Look up.	magnet සබැඳියක් අලවන්න හෝ .torrent ගොනුවක් තෝරන්න, ඉන්පසු සොයන්න.
+#. text in grabberphone.rs
+#. the phone's Link grabber: takes the links copied to the clipboard
+#, machine
+	Paste links	සබැඳි අලවන්න
 #. text in the Link grabber window
 #. Link grabber, while it is empty
 #, machine
@@ -4823,20 +5310,21 @@
 #. why Verify / OK is greyed in Verify checksum
 #, machine
 	Paste the checksum the download's page gives	බාගැනීම් පිටුවේ දක්වා ඇති චෙක්සම් එක අලවන්න
-#. text in the Options window
+#. text in the Options window; text in phoneoptions.rs
 #. Options → Add an account: label before the field for the service's API key (Premiumize: the only way to sign in; the key is on the service's Account page)
 #, machine
 	Paste your API key (from the service's Account page):	ඔබගේ API යතුර අලවන්න (සේවාවේ ගිණුම් පිටුවෙන්):
-#. text in the Link grabber window
+#. text in the Link grabber window; text in grabberphone.rs
 #. Link grabber: where links came from: the clipboard (pasted with Ctrl+V)
 #, machine
 	Pasted	අලවන ලදී
-#. text in a download's progress window; text in remote.rs
+#. text in phonedl.rs; text in a download's progress window; text in remote.rs
+#. the phone's selection bar: pause the picked downloads
 #. verb: pause the download
 #. remote control page (on a phone): button: pause a download
 #, machine
 	Pause	විරාම කරන්න
-#. text in phone.rs
+#. text in phone.rs; text in phonedl.rs
 #. the phone's summary card: a button that pauses every running download
 #, machine
 	Pause all	සියල්ල විරාම කරන්න
@@ -4844,7 +5332,7 @@
 #. tooltip of the greyed Move button in File Properties
 #, machine
 	Pause the download first	පළමුව බාගැනීම විරාම කරන්න
-#. tooltip (why a control is greyed) in a download's Properties window
+#. tooltip (why a control is greyed) in a download's Properties window; text in a download's Properties window
 #. tooltip of File Properties' greyed Connection... button while the download runs
 #, machine
 	Pause the download to change how it connects	සම්බන්ධ වන ආකාරය වෙනස් කිරීමට බාගැනීම විරාම කරන්න
@@ -4853,11 +5341,12 @@
 #. {name} = a file name (keep the braces as they are)
 #, machine
 	Pause {name}	{name} විරාම කරන්න
-#. text in a download's progress window
+#. text in phone.rs; text in a download's progress window
+#. the phone's row and notification: a download the user paused
 #. a download's status (state it is in, not a command): stopped for now
 #, machine
 	Paused	විරාම කර ඇත
-#. text in a download's progress window
+#. text in phonetorrent.rs; text in a download's progress window
 #. tab title: the other computers sharing the torrent
 #, machine
 	Peers	සමපාර්ශ්විකයන්
@@ -4891,6 +5380,10 @@
 #. a way of asking a DNS, in its name in messages: "Cloudflare (plain DNS)"
 #, machine
 	plain DNS	සාමාන්‍ය DNS
+#. text in phonesystem.rs
+#. the phone's first start: queues and their schedule
+#, machine
+	Plan with queues	පෝලිම් සමඟ සැලසුම් කරන්න
 #. button in the Options window
 #. verb: plays the sound
 #, machine
@@ -4910,7 +5403,7 @@
 #. Options → Remote → Status: another program uses the port; {port} = its number
 #, machine
 	Port {port} is used by another program: choose another.	{port} තොට වෙනත් වැඩසටහනක් මඟින් භාවිත කරයි: වෙනත් එකක් තෝරන්න.
-#. text in the Options window; text in the Add torrent window
+#. text in the Options window; text in phoneoptions.rs; text in phonesettings.rs; text in the Add torrent window
 #. Options → Remote: label before the port number box
 #. Torrent settings: the port to listen on (empty: any)
 #, machine
@@ -4943,7 +5436,7 @@
 #. the phone's browser: a button, the match before
 #, machine
 	Previous	පෙර
-#. link (opens a web page) in the Help menu's windows (About, updates, shortcuts, Tell a friend)
+#. link (opens a web page) in the Help menu's windows (About, updates, shortcuts, Tell a friend); text in phoneoptions.rs
 #, machine
 	Privacy policy	පෞද්ගලිකත්ව ප්‍රතිපත්තිය
 #. text in phonebrowser.rs
@@ -4954,6 +5447,10 @@
 #. the phone's browser: a private tab's empty page
 #, machine
 	Private tab: what you see here isn't kept in the history, and its cookies are forgotten when the last private tab closes.	පුද්ගලික ටැබය: ඔබ මෙහි දකින දේ ඉතිහාසයේ තබා නොගන්නා අතර, අවසාන පුද්ගලික ටැබය වැසූ විට එහි කුකීස් අමතක වේ.
+#. text in phonebrowser.rs
+#. the phone's browser: the snackbar after the private tabs closed
+#, machine
+	Private tabs closed	පුද්ගලික ටැබ් වසා ඇත
 #. message or event log entry in the main window
 #. title of the notice shown once, the first time a download comes from a browser's private (incognito) window
 #, machine
@@ -4984,13 +5481,17 @@
 #. Site rules: column title: the rule's proxy (empty: the one in Options → Proxy / Socks; "No proxy"; or its address)
 #, machine
 	Proxy	ප්‍රොක්සිය
-#. text in errors.rs; text in the Options window; text in phonesettings.rs
+#. text in errors.rs; text in the Options window; text in phoneoptions.rs; text in phonesettings.rs
 #. tab title
 #, machine
 	Proxy / Socks	ප්‍රොක්සි / Socks
 #. page title in the Options window
 #, machine
 	Proxy / socks configuration	ප්‍රොක්සි / socks වින්‍යාසය
+#. text in phoneoptions.rs
+#. the phone's Settings → Proxy / Socks: the manual proxy's address and port (and its login)
+#, machine
+	Proxy server	ප්‍රොක්සි සේවාදායකය
 #. text in the settings
 #. the proxy's password in the system's keychain (Credential Manager, the keyring): its name there, followed by the proxy's address
 #, machine
@@ -5002,10 +5503,14 @@
 #. Site rule: label before the proxy's user name (its login), under the proxy's address
 #, machine
 	Proxy user:	ප්‍රොක්සි පරිශීලක:
-#. text in requestedit.rs
+#. text in a download's Properties window; text in requestedit.rs
 #. Site rule / a download's Connection settings: label before the proxy choice
 #, machine
 	Proxy:	ප්‍රොක්සිය:
+#. text in the Add torrent window
+#. Torrent settings on a phone: the row of the public tracker list's address
+#, machine
+	Public tracker list	පොදු ට්‍රැකර් ලැයිස්තුව
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -5014,11 +5519,11 @@
 #. why Batch download's OK is greyed
 #, machine
 	Put a * in the address where the numbers or letters go	අංක හෝ අකුරු යෙදෙන ලිපිනයේ ස්ථානයට * ලකුණක් යොදන්න
-#. text in the Download video window
+#. text in phonesettings.rs; text in the Download video window; text in videophone.rs
 #. checkbox in Download video: the picture the site shows for the video (its thumbnail) goes into an audio-only download (MP3, M4A, Opus, FLAC) as its cover, which music players show
 #, machine
 	Put the video's thumbnail in the audio file as its cover	වීඩියෝවේ සිඟිති රූපය ශ්‍රව්‍ය ගොනුවට එහි කවරය ලෙස එක් කරන්න
-#. checkbox in the Download video window
+#. checkbox in the Download video window; text in videophone.rs
 #. checkbox in Download video: subtitles go inside the video file instead of a separate .srt file beside it
 #, machine
 	Put them into the video	ඒවා වීඩියෝවට ඇතුළත් කරන්න
@@ -5026,12 +5531,12 @@
 #. a country's name (where a download's server is)
 #, machine
 	Qatar	කටාර්
-#. text in the Download video window
+#. text in the Download video window; text in videophone.rs
 #. what a screen reader calls the list of a video's formats (1080p, 720p, audio only…)
 #. label before the quality chosen for all of a playlist's videos
 #, machine
 	Quality	ගුණත්වය
-#. text in the Scheduler window
+#. text in phonesystem.rs; text in the Scheduler window
 #. the name proposed for a new queue; {n} = its number
 #. {n} = a number (keep the braces as they are)
 #, machine
@@ -5050,7 +5555,11 @@
 #. plural noun: the download queues
 #, machine
 	Queues	පෝලිම්
-#. text in the Download video window
+#. text in phonesystem.rs
+#. the phone's Help page: the section of short answers
+#, machine
+	Quick answers	ඉක්මන් පිළිතුරු
+#. text in the Download video window; text in videophone.rs
 #. choice in Download video's Part: cut where the video has a keyframe, the streams copied as they are (fast; it may start a little before From)
 #, machine
 	Quick cut, at keyframes	ප්‍රධාන රාමු වලදී ඉක්මන් කැපීම
@@ -5066,11 +5575,11 @@
 #. the trailing ... means it is still going on: keep it
 #, machine
 	Reading the file list...	ගොනු ලැයිස්තුව කියවමින්...
-#. text in the Add torrent window
+#. text in the Add torrent window; text in torrentphone.rs
 #. the trailing ... means it is still going on: keep it
 #, machine
 	Reading the torrent...	torrent කියවමින්...
-#. text in zippreview.rs
+#. text in zipphone.rs; text in zippreview.rs
 #. Zip preview, while the ZIP's list of files is being read from its server
 #. the trailing ... means it is still going on: keep it
 #, machine
@@ -5168,12 +5677,20 @@
 #. Options page title: control MDM from a phone or another computer on the local network
 #, machine
 	Remote control	දුරස්ථ පාලනය
-#. button in the Options window; text in remote.rs; button in rssdlg.rs
+#. button in the Options window; text in phoneoptions.rs; text in remote.rs; button in rssdlg.rs
 #. verb: remove the item
 #. remote control page (on a phone): button: remove a download from the list
 #. RSS feeds window: unsubscribe from the selected feed
 #, machine
 	Remove	ඉවත් කරන්න
+#. text in phonesystem.rs
+#. the phone's dialog's button: take the download out of the queue
+#, machine
+	Remove from queue	පෝලිමෙන් ඉවත් කරන්න
+#. text in a dialog box; text in phonedl.rs
+#. the phone's delete sheet: a choice that keeps the downloaded file
+#, machine
+	Remove from the list only	ලැයිස්තුවෙන් පමණක් ඉවත් කරන්න
 #. text in the Scheduler window
 #, machine
 	Remove from the queue	පෝලිමෙන් ඉවත් කරන්න
@@ -5186,7 +5703,17 @@
 #. {name} = a file name (keep the braces as they are)
 #, machine
 	Remove {name} from the list?	{name} ලැයිස්තුවෙන් ඉවත් කරන්නද?
-#. text in a download's progress window; text in torrent_rename.rs
+#. text in phonedl.rs
+#. the phone's message after a download was removed from the list, with Undo
+#. {name} = a file name (keep the braces as they are)
+#, machine
+	Removed "{name}"	"{name}" ඉවත් කරන ලදී
+#. text in phonesystem.rs
+#. the phone's message after a download left a queue
+#, machine
+	Removed from the queue	පෝලිමෙන් ඉවත් කරන ලදී
+#. text in phonesystem.rs; text in a download's progress window; text in torrent_rename.rs
+#. the phone's queue page: the top bar's button that renames the queue
 #. noun: label before the deferred new file or folder name in the progress window
 #. noun: label before the new file or folder name in Add torrent
 #, machine
@@ -5195,10 +5722,22 @@
 #. a button on the phone's Add a link sheet: renames the file to download
 #, machine
 	Rename the file	ගොනුව නැවත නම් කරන්න
-#. text in the Batch download window
+#. text in the Batch download window; text in batchphone.rs
 #. group box title: what the * in the address is replaced with (numbers or letters)
 #, machine
 	Replace asterisk to	තරු ලකුණ (*) වෙනුවට ආදේශ කරන්න
+#. text in phoneoptions.rs; text in phonesystem.rs
+#. the phone's Help page: under Report a problem
+#, machine
+	Report a problem	ගැටලුවක් වාර්තා කරන්න
+#. text in a download's Properties window
+#. a download's Connection settings on a phone: the title of the form of one request header
+#, machine
+	Request header	ඉල්ලීම් ශීර්ෂය
+#. text in a download's Properties window
+#. a download's Connection settings on a phone: the heading over its request headers (each a row: name, value)
+#, machine
+	Request headers	ඉල්ලීම් ශීර්ෂ
 #. text in requestedit.rs
 #. Site rule / a download's Connection settings: label above the box of request headers, one a line ("X-Token: abc")
 #, machine
@@ -5223,10 +5762,14 @@
 #. {result} = how the last attempt ended (a status or an error message)
 #, machine
 	Result: {result}	ප්‍රතිඵලය: {result}
-#. text in a download's progress window
+#. text in phonedl.rs; text in a download's progress window
 #. verb: continue the download
 #, machine
 	Resume	නැවත අරඹන්න
+#. text in phone.rs
+#. the phone's summary card: a button that resumes every paused or failed download
+#, machine
+	Resume all	සියල්ල නැවත අරඹන්න
 #. text in a download's progress window
 #. label: whether the server lets a stopped download continue (Yes / No)
 #, machine
@@ -5236,6 +5779,10 @@
 #, machine
 	Resume now	දැන් නැවත අරඹන්න
 #. text in phone.rs
+#. the phone's row: a paused download whose server can't resume: Resume starts it from the beginning
+#, machine
+	Resume starts it over	නැවත අරඹන්න තේරූ විට එය මුල සිට ආරම්භ වේ
+#. text in phone.rs
 #. a download's own button in the phone's list; {name} its file's name
 #. {name} = a file name (keep the braces as they are)
 #, machine
@@ -5244,7 +5791,7 @@
 #. event log entry, past tense: the download resumed (just now)
 #, machine
 	Resumed	නැවත අරඹන ලදී
-#. button in the Help menu's windows (About, updates, shortcuts, Tell a friend)
+#. button in the Help menu's windows (About, updates, shortcuts, Tell a friend); text in phonesystem.rs
 #. button: check for updates again
 #, machine
 	Retry	නැවත උත්සාහ කරන්න
@@ -5265,6 +5812,15 @@
 #. window title in rssdlg.rs
 #, machine
 	RSS feeds	RSS සංග්‍රහ
+#. text in phonesystem.rs
+#. the phone's queue page: the queue runs, "Running · 2 downloading"
+#. {n} = a number (keep the braces as they are)
+#, machine
+	Running · {n}	ක්‍රියාත්මක වෙමින් · {n}
+#. text in batchphone.rs
+#. the phone's Batch download: the row choosing what the asterisk runs through (numbers or letters)
+#, machine
+	Runs through	හරහා ධාවනය වේ
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -5336,6 +5892,10 @@
 #. a country's name (where a download's server is)
 #, machine
 	Saudi Arabia	සෞදි අරාබිය
+#. text in categories.rs; text in phoneoptions.rs; text in a download's Properties window; text in the Add torrent window
+#. verb: a phone's form's main button: keep what was typed
+#, machine
+	Save	සුරකින්න
 #. text in a dialog box
 #, machine
 	Save As	ලෙස සුරකින්න
@@ -5343,12 +5903,12 @@
 #. label on the phone's download page: where the file is saved
 #, machine
 	Save as	ලෙස සුරකින්න
-#. text in the Options window
+#. text in the Options window; text in phonesettings.rs
 #. Options → Save to, a check box: new downloads of every category go to General's folder; {category} is General's name
 #. {category} = a category name such as "Music" (keep the braces as they are)
 #, machine
 	Save every download in "{category}" category's folder	"{category}" ප්‍රවර්ගයේ ෆෝල්ඩරයේ සෑම බාගැනීමක්ම සුරකින්න
-#. text in a dialog box; text in gallerydlg.rs; text in the Options window; text in the Add torrent window; text in the Download video window
+#. text in batchphone.rs; text in a dialog box; text in gallerydlg.rs; text in galleryphone.rs; text in grabberphone.rs; text in the Options window; text in phonesettings.rs; text in the Add torrent window; text in torrentphone.rs; text in the Download video window; text in videophone.rs
 #. the phone's Add a link sheet: where the file is saved
 #. tab title: where downloads are saved
 #, machine
@@ -5380,15 +5940,20 @@
 #. the trailing ... means it is still going on: keep it
 #, machine
 	Saving...	සුරකිමින්...
-#. tab in the Scheduler window
+#. text in phonesystem.rs; tab in the Scheduler window
+#. the phone's queue page: the section of when the queue runs by itself
 #. noun: tab title; when the queue starts and stops
 #, machine
 	Schedule	කාලසටහන
-#. window title in the Scheduler window; text in the tray icon's menu
+#. text in phonedl.rs; text in phonesettings.rs; window title in the Scheduler window; text in the tray icon's menu
 #. noun: the tool that starts and stops queues on time
 #. noun: opens the Scheduler (the tool that starts queues on time)
 #, machine
 	Scheduler	කාලසටහන
+#. text in phoneoptions.rs
+#. the phone's Settings → Proxy / Socks: the automatic configuration script's address
+#, machine
+	Script address	ස්ක්‍රිප්ට් ලිපිනය
 #. text in phone.rs
 #, machine
 	Search downloads	බාගැනීම් සොයන්න
@@ -5397,14 +5962,10 @@
 #. the phone's browser's settings: the search engine
 #, machine
 	Search engine	සෙවුම් යන්ත්‍රය
-#. text in phonebrowser.rs
-#. the phone's browser: the address bar's hint
-#, machine
-	Search or type an address	සොයන්න හෝ ලිපිනයක් ටයිප් කරන්න
 #. text in langpick.rs
 #, machine
 	Search:	සොයන්න:
-#. text in the Batch download window
+#. text in the Batch download window; text in batchphone.rs
 #, machine
 	Second file:	දෙවන ගොනුව:
 #. text in the Options window
@@ -5419,7 +5980,7 @@
 #. the preview pane when no download is selected, under its title
 #, machine
 	Select a download to see its picture and details here.	එහි පින්තූරය සහ විස්තර බැලීමට බාගැනීමක් තෝරන්න.
-#. text in phone.rs; button in playlistdlg.rs; button in the Add torrent window; text in torrentfiles.rs; text in zippreview.rs
+#. text in grabberphone.rs; text in phone.rs; button in playlistdlg.rs; text in playlistphone.rs; button in the Add torrent window; text in torrentfiles.rs; text in torrentphone.rs; text in zipphone.rs; text in zippreview.rs
 #. button in Download video for a playlist: tick every video
 #, machine
 	Select all	සියල්ල තෝරන්න
@@ -5451,7 +6012,7 @@
 #. what a keyboard shortcut does in the Help menu's windows (About, updates, shortcuts, Tell a friend)
 #, machine
 	Select the previous / next download	පෙර / ඊළඟ බාගැනීම තෝරන්න
-#. text in the Add torrent window
+#. text in the Add torrent window; text in torrentphone.rs
 #. the files chosen: {files} = "3 files", {size} = their total size
 #. {size} = a file size such as "4.2 MB" (keep the braces as they are)
 #, machine
@@ -5460,7 +6021,7 @@
 #. Options → Remote → Send to devices: what the window does; "Remote" and "Pair a device" are MDM's page and button on the other device
 #, machine
 	Send downloads to a phone or another computer with MDM on this network. On it, turn on Remote and click Pair a device, then type its code here.	මෙම ජාලයේ MDM සමඟ දුරකථනයකට හෝ වෙනත් පරිගණකයකට බාගැනීම් යවන්න. එහි, දුරස්ථ පාලනය ක්‍රියාත්මක කර උපාංගයක් යුගල කරන්න ක්ලික් කරන්න, ඉන්පසු එහි කේතය මෙහි ටයිප් කරන්න.
-#. text in crashui.rs
+#. text in crashui.rs; text in phonesystem.rs
 #. crash report window button: open GitHub's crash report form filled in
 #, machine
 	Send on GitHub	GitHub හරහා යවන්න
@@ -5485,7 +6046,7 @@
 #. the trailing ... means it opens a window: keep it
 #, machine
 	Send to devices...	උපාංග වෙත යවන්න...
-#. text in the Options window
+#. text in the Options window; text in phoneoptions.rs
 #. Options → Accounts: checkbox: magnet links and .torrent files go to the first account's service, which downloads them; MDM then downloads the files from it (no connections to peers)
 #, machine
 	Send torrents and magnet links to the first account instead of to peers	සහයකයන් (peers) වෙනුවට torrent සහ magnet සබැඳුම් පළමු ගිණුම වෙත යවන්න
@@ -5508,7 +6069,7 @@
 #. a country's name (where a download's server is)
 #, machine
 	Serbia	සර්බියාව
-#. text in a dialog box; text in the Options window; text in a download's progress window
+#. text in a dialog box; text in the Options window; text in phoneoptions.rs; text in a download's progress window
 #. label before where a download's server is (its country and round trip)
 #, machine
 	Server	සේවාදායකය
@@ -5523,9 +6084,13 @@
 #. column title: the debrid service (Real-Debrid…)
 #, machine
 	Service	සේවාව
-#. text in the Options window
+#. text in the Options window; text in phoneoptions.rs
 #, machine
 	Service:	සේවාව:
+#. text in phonekit.rs
+#. the phone's time picker (a part of a video): its button that sets the time picked
+#, machine
+	Set	සකසන්න
 #. tooltip (why a control is greyed) in the Add torrent window
 #. why "Use the proxy" is greyed in Torrent settings
 #, machine
@@ -5565,10 +6130,16 @@
 #. a country's name (where a download's server is)
 #, machine
 	Seychelles	සීශෙල්ස්
-#. text in phonebrowser.rs
+#. text in a dialog box; text in phonebrowser.rs; text in phonedl.rs
+#. the phone's Download complete: send the file to another app
 #. the phone's browser's menu: share the page's address
+#. the phone's selection bar: send the file to another app
 #, machine
 	Share	බෙදාගන්න
+#. text in phonesystem.rs
+#. the phone's first start: a way to download
+#, machine
+	Share a link to it	එයට සබැඳියක් බෙදා ගන්න
 #. text in phone.rs
 #. the phone's empty list, under "No downloads yet"
 #, machine
@@ -5577,10 +6148,15 @@
 #. the phone's browser: a link's long-press sheet: share its address
 #, machine
 	Share link	සබැඳුම බෙදාගන්න
-#. text in a download's progress window
+#. text in phonesettings.rs; text in a download's progress window
+#. the phone's Settings → Torrents: the share ratio sharing stops at (uploaded / downloaded)
 #. sent divided by received
 #, machine
 	Share ratio	බෙදාගැනීමේ අනුපාතය
+#. text in phonesystem.rs
+#. the phone's Help page: the answer to "How do I download from another app?"
+#, machine
+	Share the link (or the page) and choose Mister Download Manager. Or copy it, open the app and tap Add link.	සබැඳිය (හෝ පිටුව) බෙදාගෙන Mister Download Manager තෝරන්න. නැතහොත් එය පිටපත් කර, යෙදුම විවෘත කර සබැඳිය එක් කරන්න තට්ටු කරන්න.
 #. text in a download's progress window
 #. a torrent's General tab: how long it has been shared once finished, in all
 #, machine
@@ -5603,6 +6179,10 @@
 #. {error} = an error message (keep the braces as they are)
 #, machine
 	Sharing stopped: {error}	බෙදාගැනීම නතර විය: {error}
+#. text in phonesettings.rs
+#. the phone's Settings → Torrents: how long a finished torrent is shared
+#, machine
+	Sharing time	බෙදාගැනීමේ කාලය
 #. text in phonebrowser.rs
 #. the phone's browser: the shield for this site, off
 #, machine
@@ -5645,7 +6225,7 @@
 #. text in a download's progress window
 #, machine
 	Show details >>	විස්තර පෙන්වන්න >>
-#. checkbox in the Options window; checkbox in a download's progress window
+#. checkbox in the Options window; text in phonesettings.rs; checkbox in a download's progress window
 #, machine
 	Show download complete dialog	බාගැනීම සම්පූර්ණ වූ සංවාද කොටුව පෙන්වන්න
 #. text in the Options window
@@ -5655,7 +6235,7 @@
 #. checkbox: a click on MDM's icon in the notification area (system tray) shows a small panel over it with the downloads now running, their progress, Pause and Cancel; unticked, the click shows or hides the main window
 #, machine
 	Show downloads when the notification area icon is clicked	දැනුම්දීම් ප්‍රදේශයේ අයිකනය ක්ලික් කළ විට බාගැනීම් පෙන්වන්න
-#. button in a dialog box
+#. button in a dialog box; text in a dialog box
 #. button: shows these downloads in MDM's list, selected
 #, machine
 	Show in list	ලැයිස්තුවේ පෙන්වන්න
@@ -5671,6 +6251,11 @@
 #. option (radio button) in the Options window
 #, machine
 	Show minimized	කුඩා කර පෙන්වන්න
+#. text in grabberphone.rs; text in zipphone.rs
+#. the phone's Zip preview: shows the next files of the list; {n} how many are still hidden
+#. {n} = a number (keep the braces as they are)
+#, machine
+	Show more ({n})	තවත් පෙන්වන්න ({n})
 #. option (radio button) in the Options window
 #, machine
 	Show normally	සාමාන්‍යයෙන් පෙන්වන්න
@@ -5683,13 +6268,13 @@
 #. checkbox in the Options window
 #, machine
 	Show queue selection panel on pressing "Download Later" button	"Download Later" බොත්තම එබූ විට පෝලිම් තේරීම් පැනලය පෙන්වන්න
-#. checkbox in the Options window
+#. checkbox in the Options window; text in phonesettings.rs
 #, machine
 	Show start download dialog	බාගැනීම ආරම්භ කිරීමේ සංවාද කොටුව පෙන්වන්න
-#. checkbox in the Options window; checkbox in the Scheduler window
+#. checkbox in the Options window; text in phoneoptions.rs; checkbox in the Scheduler window
 #, machine
 	Show warning before stopping downloads	බාගැනීම් නතර කිරීමට පෙර අනතුරු ඇඟවීමක් පෙන්වන්න
-#. text in a download's progress window
+#. text in phonetorrent.rs; text in a download's progress window
 #, machine
 	Shown while the torrent is downloading.	torrent බාගත වන අතරතුර පෙන්වයි.
 #. text in the queues
@@ -5700,14 +6285,23 @@
 #. a country's name (where a download's server is)
 #, machine
 	Sierra Leone	සියරාලියෝන්
-#. button in the Options window
+#. button in the Options window; text in phoneoptions.rs
 #. button: sign in to the debrid service with the user name and password typed in
 #, machine
 	Sign in	පුරනය වන්න
-#. button in the Options window
+#. button in the Options window; text in phoneoptions.rs
 #. button: sign in to the debrid service in the browser, by typing a code there
 #, machine
 	Sign in in the browser	බ්‍රවුසරය තුළින් පුරනය වන්න
+#. text in videophone.rs
+#. the phone's Download video page while the user signs in to a site in MDM's browser; {site} the site (instagram.com). MDM never sees the password
+#. {site} = a web site's name such as "example.com" (keep the braces as they are)
+#, machine
+	Sign in to {site} in MDM's browser, then come back and tap Signed in, try again. MDM takes only that site's cookies, never your password.	MDM හි බ්‍රවුසරයෙන් {site} වෙත පුරනය වී, ආපසු පැමිණ “පුරනය වී ඇත, නැවත උත්සාහ කරන්න” තට්ටු කරන්න. MDM ලබා ගන්නේ එම වෙබ් අඩවියේ කුකීස් පමණයි; ඔබේ මුරපදය කිසිවිටෙක ලබාගන්නේ නැහැ.
+#. text in videophone.rs
+#. the phone's Download video page, under "this site lets only signed-in viewers have this video": opens the site in MDM's own browser to sign in there
+#, machine
+	Sign in with MDM's browser	MDM හි බ්‍රවුසරය සමඟ පුරනය වන්න
 #. text in the Options window
 #. Options → Accounts (Android): where the debrid accounts' sign-ins and the other passwords are kept (encrypted with a key held by Android's keystore)
 #, machine
@@ -5724,15 +6318,19 @@
 #. Options → Accounts: where the debrid accounts' sign-ins and the other passwords are kept (Windows' own Credential Manager, in Control Panel)
 #, machine
 	Sign-ins and passwords are kept in Windows Credential Manager.	පුරනයවීම් සහ මුරපද Windows Credential Manager හි තබා ඇත.
-#. text in the Options window
+#. text in the Options window; text in phoneoptions.rs
 #. Options → Add an account: signed in, the service gives no account name; {state} premium or not
 #, machine
 	Signed in ({state})	පුරනය වී ඇත ({state})
-#. text in the Options window
+#. text in the Options window; text in phoneoptions.rs
 #. Options → Add an account: signed in; {user} the account's name, {state} premium or not
 #, machine
 	Signed in as {user} ({state})	{user} ({state}) ලෙස පුරනය වී ඇත
-#. text in the Options window
+#. text in videophone.rs
+#. the phone's Download video page: the user signed in to the site in MDM's browser; the page is looked up again with that sign-in
+#, machine
+	Signed in, try again	පුරනය වී ඇත, නැවත උත්සාහ කරන්න
+#. text in the Options window; text in phoneoptions.rs
 #. Options → Accounts: the account's sign-in can't be read (signed out, or the settings came from another computer)
 #, machine
 	signed out: sign in again	ඉවත් වී ඇත: නැවත පුරනය වන්න
@@ -5768,7 +6366,7 @@
 #. a country's name (where a download's server is)
 #, machine
 	Sint Maarten	ශාන්ත මාර්ටෙන්
-#. text in the Options window
+#. text in the Options window; text in phoneoptions.rs
 #. Site rules: column title: the site pattern
 #. column title: site name and port
 #, machine
@@ -5776,17 +6374,21 @@
 #. checkbox in the Find window
 #, machine
 	Site name/Download link/Parent web page/Referer	අඩවි නම/බාගැනීම් සබැඳුම/මව් වෙබ් පිටුව/Referer
-#. window title in the Options window; text in the Options window
+#. text in phonesettings.rs
+#. the phone's page of one site rule (its site, User-Agent, headers, proxy)
+#, machine
+	Site rule	වෙබ් අඩවි රීතිය
+#. window title in the Options window; text in the Options window; text in phonesettings.rs
 #. window title: per-site settings (User-Agent, headers, connections, the browser-like connection) by site pattern
 #. Site rules window: the list's name for screen readers
 #, machine
 	Site rules	වෙබ් අඩවි රීති
-#. text in the Options window
+#. text in the Options window; text in phoneoptions.rs
 #. Options → Connection: button: opens the per-site settings (User-Agent, headers, connections)
 #. the trailing ... means it is still going on: keep it
 #, machine
 	Site rules...	වෙබ් අඩවි රීති...
-#. text in the Options window
+#. text in the Options window; text in phoneoptions.rs
 #. column title: the site (and path) a login is for
 #, machine
 	Site/path	අඩවිය/මාර්ගය
@@ -5802,7 +6404,7 @@
 #. {site} = a web site's name such as "example.com" (keep the braces as they are)
 #, machine
 	Site: {site}	අඩවිය: {site}
-#. text in the Options window; text in phonesettings.rs
+#. text in the Options window; text in phoneoptions.rs; text in phonesettings.rs
 #. tab title: user names and passwords for sites
 #, machine
 	Sites Logins	අඩවි පුරනයවීම්
@@ -5853,6 +6455,10 @@
 #. a country's name (where a download's server is)
 #, machine
 	Slovenia	ස්ලෝවේනියාව
+#. text in phonedl.rs
+#. the phone's sort dialog: the smallest files at the top
+#, machine
+	Smallest first	කුඩාම ඒවා මුලින්ම
 #. text in a dialog box
 #. button in the Download complete window: opens a menu of how long no Download complete window shows (30 minutes, 1 hour...)
 #, machine
@@ -5880,7 +6486,14 @@
 #. text in a dialog box
 #, machine
 	Some of the torrent's files are already in this folder:	torrent හි සමහර ගොනු දැනටමත් මෙම ෆෝල්ඩරයේ ඇත:
-#. text in the Download video window
+#. text in phonedl.rs
+#, machine
+	Sort	වර්ග කරන්න
+#. text in phonedl.rs
+#. the phone's sort dialog's title
+#, machine
+	Sort by	වර්ග කරන්න
+#. text in the Download video window; text in videophone.rs
 #. label in Download video before the list of the languages a video's sound comes in (its original and the dubbed ones)
 #, machine
 	Sound	ශබ්දය
@@ -5899,10 +6512,10 @@
 #. tab title: sound settings
 #, machine
 	Sounds	ශබ්ද
-#. link (opens a web page) in the Help menu's windows (About, updates, shortcuts, Tell a friend)
+#. link (opens a web page) in the Help menu's windows (About, updates, shortcuts, Tell a friend); text in phoneoptions.rs
 #, machine
 	Source code	ප්‍රභව කේතය
-#. text in the Link grabber window
+#. text in the Link grabber window; text in grabberphone.rs
 #. Link grabber: {source} is where the links came from ("Links from the browser", a file's name, "Pasted")
 #. {source} = how the download was added, e.g. "from the browser" (keep the braces as they are)
 #, machine
@@ -5931,6 +6544,9 @@
 #. tab title: the tool that limits the download speed
 #, machine
 	Speed Limiter	වේග සීමාකය
+#. text in phonesettings.rs
+#, machine
+	Speed limiter	වේග සීමාකාරකය
 #. window title in a dialog box
 #, machine
 	Speed Limiter settings	වේග සීමාක සැකසුම්
@@ -5958,7 +6574,7 @@
 #. tooltip on the disabled Rename box when the file is one part of a split archive (.part1.rar, .7z.001…)
 #, machine
 	Split archive volumes keep their names for extraction	බෙදුණු සංරක්ෂිත වෙළුම් නිස්සාරණය සඳහා ඒවායේ නම් තබා ගනී
-#. text in the Download video window
+#. text in phonesettings.rs; text in the Download video window; text in videophone.rs
 #. checkbox in Download video: split the video into one file per chapter (the whole video is kept too)
 #, machine
 	Split into chapters	පරිච්ඡේදවලට බෙදන්න
@@ -5966,11 +6582,16 @@
 #. a country's name (where a download's server is)
 #, machine
 	Sri Lanka	ශ්‍රී ලංකාව
-#. text in the Link grabber window; text in remote.rs
+#. text in the Link grabber window; text in grabberphone.rs; text in phonesystem.rs; text in remote.rs
 #. Link grabber button: download the ticked links now
+#. the phone's queue card: start the queue now
 #. remote control page (on a phone): button: start a download or a queue
 #, machine
 	Start	ආරම්භ කරන්න
+#. text in phonesystem.rs
+#. the phone's queue page: a switch: the queue starts by itself at a time
+#, machine
+	Start at a set time	නියමිත වේලාවට ආරම්භ කරන්න
 #. button in a dialog box
 #, machine
 	Start Download	බාගැනීම අරඹන්න
@@ -5984,7 +6605,7 @@
 #. checkbox in the Scheduler window
 #, machine
 	Start download on Mister Download Manager startup	Mister Download Manager ආරම්භයේදීම බාගැනීම අරඹන්න
-#. checkbox in the Options window
+#. checkbox in the Options window; text in phonesettings.rs
 #, machine
 	Start downloading immediately while displaying "Download File Info" dialog	"Download File Info" සංවාද කොටුව පෙන්වන අතරතුර වහාම බාගැනීම අරඹන්න
 #. text in a dialog box
@@ -5995,16 +6616,25 @@
 #. text in the tray icon's menu
 #, machine
 	Start main download queue	ප්‍රධාන බාගැනීම් පෝලිම අරඹන්න
-#. text in remote.rs
+#. text in phonesystem.rs; text in remote.rs
+#. the phone's queue page: start the queue at once
 #. remote control page (on a phone): "When" choice: start the download at once
 #, machine
 	Start now	දැන් අරඹන්න
 #. text in a download's progress window
 #, machine
 	Start positions and download progress by connections	සම්බන්ධතා අනුව ආරම්භක ස්ථාන සහ බාගැනීමේ ප්‍රගතිය
-#. checkbox in a dialog box
+#. checkbox in a dialog box; text in a dialog box
 #, machine
 	Start the queue now	පෝලිම දැන් අරඹන්න
+#. text in phonesystem.rs
+#. the phone's queue page: the time the queue starts
+#, machine
+	Start time	ආරම්භක වේලාව
+#. text in phonesystem.rs
+#. the phone's queue page: a switch: the queue starts when the app starts
+#, machine
+	Start when the app starts	යෙදුම ආරම්භ වන විට ආරම්භ කරන්න
 #. message or event log entry in the main window
 #. {queue} = a queue name such as "Main queue" (keep the braces as they are)
 #, machine
@@ -6039,11 +6669,21 @@
 #. tooltip of "Exact cut, encoded again" in Download video: what it does
 #, machine
 	Starts and ends exactly at From and To: ffmpeg encodes the part again, which takes longer	ආරම්භය සහ අවසානය From සහ To හි හරියටම: ffmpeg කොටස නැවත සංකේතනය කරයි, එයට වැඩි කාලයක් ගතවේ
+#. text in phonesystem.rs
+#. the phone's queue card: when the queue starts by itself, "Starts at 23:00, Every day"
+#. {time} = a time of day (keep the braces as they are)
+#, machine
+	Starts at {time}, {days}	{time}, {days} ට ආරම්භ වේ
+#. text in phonesystem.rs
+#. the phone's queue card: the queue starts when the app starts
+#, machine
+	starts with the app	යෙදුම සමඟ ආරම්භ වේ
 #. text in the Options window
 #. column title: the account's state (premium, days left)
 #, machine
 	State	තත්ත්වය
-#. text in the Link grabber window; group box title in the Options window; text in a download's progress window; text in the Scheduler window
+#. text in the Link grabber window; group box title in the Options window; text in phonedl.rs; text in a download's progress window; text in the Scheduler window
+#. the phone's sort dialog: grouped by status (downloading, paused, finished...)
 #. noun: label before the download's state
 #. column title: the download's state
 #, machine
@@ -6061,11 +6701,15 @@
 #. the preview pane: a finished download's file is still where it was saved
 #, machine
 	Still there	තවමත් එහි ඇත
-#. text in phonebrowser.rs; text in remote.rs; text in the Add torrent window
+#. text in phonebrowser.rs; text in phonesystem.rs; text in remote.rs; text in the Add torrent window; text in torrentphone.rs
 #. the phone's browser: a button, stop loading the page
 #. remote control page (on a phone): button: stop a queue
 #, machine
 	Stop	නතර කරන්න
+#. text in phonesettings.rs
+#. the phone's Settings → Torrents: a switch; the sharing time is under it
+#, machine
+	Stop after a sharing time	බෙදාගැනීමේ කාලයකට පසු නතර කරන්න
 #. text in a download's progress window
 #. button in the progress window of a download that never ends by itself (an internet radio, a camera feed: no size, can't be resumed): stop it and keep what has arrived as the finished file
 #, machine
@@ -6074,10 +6718,18 @@
 #. button in a live stream's progress window: stop recording it and keep what was recorded as a video file
 #, machine
 	Stop and save	නතර කර සුරකින්න
+#. text in phonesystem.rs
+#. the phone's queue page: a switch: the queue stops by itself at a time
+#, machine
+	Stop at a set time	නියමිත වේලාවට නතර කරන්න
+#. text in phonesettings.rs
+#. the phone's Settings → Torrents: a switch; the share ratio is under it
+#, machine
+	Stop at a share ratio	බෙදාගැනීමේ අනුපාතයට ළඟා වූ විට නතර කරන්න
 #. text in the Scheduler window; checkbox in the Scheduler window
 #, machine
 	Stop download at	බාගැනීම නතර කරන වේලාව
-#. text in playlistdlg.rs
+#. text in playlistdlg.rs; text in playlistphone.rs
 #. button in Download video: stop listing a playlist's videos (those listed stay)
 #, machine
 	Stop listing	ලැයිස්තුගත කිරීම නතර කරන්න
@@ -6092,10 +6744,18 @@
 #. Torrent settings, under "Keep sharing": stop sharing a finished torrent once its share ratio (sent ÷ received) reaches the number in the box after it
 #, machine
 	Stop sharing at a share ratio of	මෙම බෙදාගැනීමේ අනුපාතයේදී බෙදාගැනීම නතර කරන්න
-#. checkbox in the Add torrent window
+#. text in phonesettings.rs; checkbox in the Add torrent window
 #. Torrent settings: stop listening when nothing needs the torrent engine
 #, machine
 	Stop the torrent engine when no torrent is running	කිසිදු torrent එකක් ක්‍රියාත්මක නොවන විට torrent එන්ජිම නතර කරන්න
+#. text in phonesystem.rs
+#. the phone's queue page: the time the queue stops
+#, machine
+	Stop time	නැවැත්වීමේ වේලාව
+#. text in phonesystem.rs
+#. the phone's dialog: take a download out of the queue it waits in
+#, machine
+	Stop waiting in this queue?	මෙම පෝලිමේ රැඳී සිටීම නතර කරන්නද?
 #. message or event log entry in the main window
 #. {queue} = a queue name such as "Main queue" (keep the braces as they are)
 #, machine
@@ -6117,6 +6777,11 @@
 #. event log entry: the download stopped because the chosen network adapter (a VPN's, usually) went away; {adapter} its name
 #, machine
 	Stopped: {adapter} is not connected; it goes on when it is back	නතර විය: {adapter} සම්බන්ධ වී නැත; එය නැවත පැමිණි විට ඉදිරියට යයි
+#. text in phonesystem.rs
+#. the phone's queue card: when the queue stops by itself, "stops at 07:30"
+#. {time} = a time of day (keep the braces as they are)
+#, machine
+	stops at {time}	{time} ට නතර වේ
 #. text in a download's progress window
 #, machine
 	Stops when the download finishes	බාගැනීම අවසන් වූ විට නතර වේ
@@ -6128,7 +6793,7 @@
 #. Sunday, as short as a calendar's column head (two letters in English)
 #, machine
 	Su	ඉරි
-#. text in the Download video window
+#. text in the Download video window; text in videophone.rs
 #. label before the list of a video's subtitle languages
 #, machine
 	Subtitles	උපසිරැසි
@@ -6211,10 +6876,18 @@
 #. a country's name (where a download's server is)
 #, machine
 	Tajikistan	ටජිකිස්තානය
+#. text in grabberphone.rs
+#. the phone's Link grabber: takes the page or links typed in the box above
+#, machine
+	Take its links	එහි සබැඳුම් ලබා ගන්න
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
 	Tanzania	ටැන්සානියාව
+#. text in phoneoptions.rs
+#. & marks the keyboard shortcut letter: keep one & before a letter of the translation
+#, machine
+	Tell a &friend	මි&තුරෙකුට කියන්න
 #. window title in the Help menu's windows (About, updates, shortcuts, Tell a friend)
 #, machine
 	Tell a friend	මිතුරෙකුට කියන්න
@@ -6228,6 +6901,13 @@
 #. message or event log entry in the main window
 #, machine
 	Test archive	සංරක්ෂිතය පරීක්ෂා කරන්න
+#. text in phoneoptions.rs
+#, machine
+	Test archives up to	ලේඛනාගාර පරීක්ෂා කරන්න
+#. text in phoneoptions.rs
+#. the phone's Settings → Archives: a switch: each ZIP, 7z or RAR is read back whole and checked when its download completes (the largest tested is the row under it)
+#, machine
+	Test archives when their download completes	බාගැනීම අවසන් වූ විට ලේඛනාගාර පරීක්ෂා කරන්න
 #. text in the Options window
 #. Options → Archives check box with a number box in it: {gb} is the box (a size in gigabytes, 4 at first); the words before it are the check box's caption, those after it follow the box, on one line. A test reads the archive back whole and checks it before its download counts as done
 #, machine
@@ -6280,6 +6960,10 @@
 #. text in a download's Properties window
 #, machine
 	The address must be an http(s) or ftp(s) address	ලිපිනය http(s) හෝ ftp(s) ලිපිනයක් විය යුතුය
+#. text in phonesystem.rs
+#. the phone's first start: under "Copy a link, tap Add link"
+#, machine
+	The address you copied is filled in for you.	ඔබ පිටපත් කළ ලිපිනය ඔබ වෙනුවෙන් පුරවා ඇත.
 #. text in extracting archives (a download's log, the Archive password window)
 #, machine
 	The archive could not be moved to the Recycle Bin: it was kept	සංරක්ෂිතය Recycle Bin වෙත ගෙන යා නොහැකි විය: එය තබා ගන්නා ලදි
@@ -6322,7 +7006,7 @@
 #. the phone's browser's settings: the lists couldn't be downloaded
 #, machine
 	The block lists couldn't be downloaded. They are tried again later.	බ්ලොක් ලැයිස්තු බාගත කිරීමට නොහැකි විය. ඒවා පසුව නැවත උත්සාහ කරනු ලැබේ.
-#. text in phone.rs
+#. text in phone.rs; text in phonesettings.rs
 #. the phone's Browser page, until the app's own browser comes
 #, machine
 	The browser is coming soon	බ්‍රවුසරය ඉක්මනින් පැමිණේ
@@ -6393,11 +7077,19 @@
 #. text in errors.rs
 #, machine
 	the connection closed before the part was complete	කොටස සම්පූර්ණ වීමට පෙර සම්බන්ධතාව වැසිණි
+#. text in the Download video window
+#. the phone's Download video page: the connection to the site broke off while the page was read (a network filter, a weak connection)
+#, machine
+	The connection to the site broke off. Check the phone's internet connection, then look it up again.	අඩවියට සම්බන්ධතාවය බිඳී ගියේය. දුරකථනයේ අන්තර්ජාල සම්බන්ධතාවය පරීක්ෂා කර, නැවත සොයන්න.
 #. text in errors.rs
 #. a helper (yt-dlp, ffmpeg) couldn't be downloaded: the connection to its server ({host}) was cut as it opened
 #. {host} = a server name such as "example.com" (keep the braces as they are)
 #, machine
 	the connection to {host} was cut: a firewall, or a network that blocks it	{host} වෙත සම්බන්ධතාවය විසන්ධි විය: ෆයර්වෝලයක් හෝ එය අවහිර කරන ජාලයක්
+#. text in phonesystem.rs
+#. why a download failed (phone): the connection broke during the download
+#, machine
+	The connection was cut. Try again.	සම්බන්ධතාවය විසන්ධි විය. නැවත උත්සාහ කරන්න.
 #. text in errors.rs
 #, machine
 	the connection was lost while receiving data	දත්ත ලබමින් සිටියදී සම්බන්ධතාව බිඳ වැටිණි
@@ -6441,7 +7133,7 @@
 #. {error} = an error message (keep the braces as they are)
 #, machine
 	The download list could not be saved: {error}. Changes are kept while MDM runs.	බාගැනීම් ලැයිස්තුව සුරැකීමට නොහැකි විය: {error}. MDM ධාවනය වන අතරතුර වෙනස්කම් තබා ගැනේ.
-#. text in the Help menu's windows (About, updates, shortcuts, Tell a friend)
+#. text in the Help menu's windows (About, updates, shortcuts, Tell a friend); text in phoneoptions.rs
 #, machine
 	The download manager you already know, rebuilt to be faster. Free and open source under the GNU GPL, version 3 or later. Videos are found by yt-dlp; torrents run on librqbit.	ඔබ දැනටමත් දන්නා, වේගවත් වන ලෙස නැවත ගොඩනැඟූ බාගැනීම් කළමනාකරු. GNU GPL, අනුවාදය 3 හෝ ඊට පසු යටතේ නිදහස් සහ විවෘත මූලාශ්‍ර වේ. වීඩියෝ yt-dlp මඟින් සොයාගනු ලැබේ; torrent ධාවනය වන්නේ librqbit මත ය.
 #. text in a dialog box
@@ -6498,6 +7190,10 @@
 #. why a file taken out of a ZIP on its server failed (#1775): its bytes aren't what the ZIP's list of files says (its size or its CRC-32 checksum)
 #, machine
 	the file in the ZIP doesn't match the ZIP's list of files (its size or checksum): download the whole archive	ZIP එකේ ඇති ගොනුව ZIP හි ගොනු ලැයිස්තුවට (එහි ප්‍රමාණය හෝ චෙක්සම්) නොගැලපේ: සම්පූර්ණ සංරක්ෂිතය බාගන්න
+#. text in phonesystem.rs
+#. why a download failed (phone): the server says the file doesn't exist (404)
+#, machine
+	The file isn't on the server any more (404). Check the address.	ගොනුව තවදුරටත් සේවාදායකයේ නැත (404). ලිපිනය පරීක්ෂා කරන්න.
 #. text in the Checksum window
 #. {algorithm} = a checksum algorithm such as "SHA-256" (keep the braces as they are)
 #, machine
@@ -6513,6 +7209,10 @@
 #. text in a dialog box
 #, machine
 	The file saved as	ගොනුව සුරකින ලද්දේ
+#. text in a dialog box; text in phonedl.rs
+#. the phone's delete sheet: under "Remove from the list only"
+#, machine
+	The file stays in its folder	ගොනුව එහි ෆෝල්ඩරයේ පවතී
 #. text in the download list (sizes, speeds, status)
 #, machine
 	The file types that are not listed in any other category	වෙනත් කිසිදු ප්‍රවර්ගයක ලැයිස්තුගත කර නොමැති ගොනු වර්ග
@@ -6597,8 +7297,9 @@
 #. text in errors.rs
 #, machine
 	the release's checksum list is not signed by its publisher's key	නිකුතුවේ පිරික්සුම් අගය ලැයිස්තුව එහි ප්‍රකාශකයාගේ යතුරෙන් අත්සන් කර නොමැත
-#. text in crashui.rs
+#. text in crashui.rs; text in phonesystem.rs
 #. crash report window: label above the report's text
+#. the phone's crash report: the section of the report itself
 #, machine
 	The report	වාර්තාව
 #. text in crashui.rs
@@ -6649,9 +7350,25 @@
 #. text in errors.rs
 #, machine
 	the server did not send the requested part	සේවාදායකය ඉල්ලූ කොටස එව්වේ නැත
+#. text in phonesystem.rs
+#. why a download failed (phone): the server didn't answer
+#, machine
+	The server didn't answer in time. Try again later.	සේවාදායකය නියමිත වේලාවට පිළිතුරු දුන්නේ නැත. පසුව නැවත උත්සාහ කරන්න.
+#. text in phonesystem.rs
+#. why a download failed (phone): the server has a problem of its own (500, 503…)
+#, machine
+	The server has a problem. Try again later.	සේවාදායකයට ගැටලුවක් ඇත. පසුව නැවත උත්සාහ කරන්න.
 #. text in errors.rs
 #, machine
 	the server is busy ({status}); try again later	සේවාදායකය කාර්යබහුලයි ({status}); පසුව නැවත උත්සාහ කරන්න
+#. text in phonesystem.rs
+#. why a download failed (phone): the server refused access (403); the link may have expired
+#, machine
+	The server refused access. The link may have expired: get a new one.	සේවාදායකය ප්‍රවේශය ප්‍රතික්ෂේප කළේය. සබැඳුම කල් ඉකුත් වී තිබිය හැක: අලුත් එකක් ලබා ගන්න.
+#. text in phonesystem.rs
+#. why a download failed (phone): the server refused the connection
+#, machine
+	The server refused the connection. It may be down: try again later.	සේවාදායකය සම්බන්ධතාවය ප්‍රතික්ෂේප කළේය. එය ක්‍රියා විරහිත වී තිබිය හැක: පසුව නැවත උත්සාහ කරන්න.
 #. text in errors.rs
 #, machine
 	the server sent an unexpected part of the file ({detail})	සේවාදායකය ගොනුවේ අනපේක්ෂිත කොටසක් එවා ඇත ({detail})
@@ -6664,7 +7381,11 @@
 #. Options → Accounts: the service doesn't say whether the account is premium (Mega-Debrid, signed in with an API key); a free account's links are refused when downloading
 #, machine
 	the service doesn't say whether it is premium	එය වාරික සේවාවක්දැයි සේවාව නොකියයි
-#. tooltip (why a control is greyed) in the Download video window
+#. text in the Download video window
+#. the phone's Download video page: the site's name couldn't be looked up (no internet, or a mistyped address)
+#, machine
+	The site couldn't be reached: check the address and the phone's internet connection, then look it up again.	අඩවියට ළඟා විය නොහැක: ලිපිනය සහ දුරකථනයේ අන්තර්ජාල සම්බන්ධතාවය පරීක්ෂා කර, නැවත සොයන්න.
+#. tooltip (why a control is greyed) in the Download video window; text in videophone.rs
 #. why Part is greyed in Download video: the site doesn't say how long the video is (a live stream, for one)
 #, machine
 	The site doesn't say how long this video is	මෙම වීඩියෝව කොපමණ කාලයක් පවතින්නේදැයි වෙබ් අඩවිය නොකියයි
@@ -6684,6 +7405,10 @@
 #. the Download video window: the site asked for a sign-in although yt-dlp had the cookies of the browser chosen in Options; {browser} = its name
 #, machine
 	The site wants you signed in, even with {browser}'s cookies. Sign in to it in {browser}, then look the page up again.	{browser} හි කුකීස් තිබුණද අඩවියට ඔබ පුරනය වීම අවශ්‍ය වේ. {browser} හි එයට පුරනය වී නැවත පිටුව සොයන්න.
+#. text in phonesystem.rs
+#. why a download failed (phone): the site's name wasn't found
+#, machine
+	The site wasn't found. Check the address.	අඩවිය සොයා ගත්තේ නැත. ලිපිනය පරීක්ෂා කරන්න.
 #. text in the Download video window
 #. the Download video window: the site's bot check (Cloudflare) turned yt-dlp away though the browser's extension passed the page's cookies
 #, machine
@@ -6971,7 +7696,7 @@
 #. reason shown on the Rename box when the entered name is a reserved device name on Windows (CON, NUL, COM1…)
 #, machine
 	This name is reserved by Windows	මෙම නම Windows විසින් වෙන් කර ඇත
-#. tooltip (why a control is greyed) in the Download video window
+#. tooltip (why a control is greyed) in the Download video window; text in videophone.rs
 #. why "Embed chapters" is greyed: ffmpeg (a helper program) is not installed
 #. why "Split into chapters" is greyed: ffmpeg (a helper program) is not installed
 #. why Part is greyed in Download video: ffmpeg (a helper program) is not installed
@@ -6979,7 +7704,7 @@
 #. why "Put them into the video" is greyed: ffmpeg (a helper program) is not installed
 #, machine
 	This needs ffmpeg	මේ සඳහා ffmpeg අවශ්‍ය වේ
-#. text in the Add torrent window
+#. text in the Add torrent window; text in torrentphone.rs
 #. tooltip of the greyed "Create a folder for this torrent" checkbox: debrid downloads cannot use it
 #, machine
 	This option is available for direct BitTorrent downloads	මෙම විකල්පය සෘජු BitTorrent බාගැනීම් සඳහා ලබා ගත හැකිය
@@ -7005,6 +7730,10 @@
 #. a download's Connection settings → Proxy: the proxy typed in the box beside
 #, machine
 	This proxy:	මෙම ප්‍රොක්සිය:
+#. text in phonesystem.rs
+#. why a download failed (phone): the server can't resume it; Retry downloads it again from the start
+#, machine
+	This server can't resume a download. Tap Retry to download it again from the start.	මෙම සේවාදායකයට බාගැනීමක් නැවත අරඹන්න බැහැ. ආරම්භයේ සිටම එය නැවත බාගැනීමට නැවත උත්සාහ කරන්න තට්ටු කරන්න.
 #. text in the Options window
 #. Options → General: shown when the chosen global shortcut is already registered by another program (#558)
 #, machine
@@ -7014,9 +7743,9 @@
 #, machine
 	this site lets only browsers through; Alt+click the link	මෙම අඩවිය බ්‍රවුසරවලට පමණක් ඉඩ දෙයි; සබැඳුම Alt+ක්ලික් කරන්න
 #. text in the Download video window
-#. the Download video window on a phone: the site lets only signed-in viewers have this video, and MDM for Android can't use a browser's sign-in yet
+#. the Download video window on a phone: the site lets only signed-in viewers have this video; the button under it opens the site in MDM's browser to sign in
 #, machine
-	This site lets only signed-in viewers have this video, and MDM can't use your sign-in to it on a phone yet.	මෙම අඩවියට පුරනය වූ නරඹන්නන්ට පමණක් මෙම වීඩියෝව ලබා ගැනීමට ඉඩ සලසයි, තවද MDM හට දුරකථනයක ඔබගේ පුරනය භාවිතා කළ නොහැක.
+	This site lets only signed-in viewers have this video. Sign in to it with MDM's browser, then try again.	මෙම අඩවියට මෙම වීඩියෝව නැරඹීමට අවසර දෙන්නේ පුරනය වූ නරඹන්නන්ට පමණි. MDM හි බ්‍රවුසරය සමඟ එයට පුරනය වී, නැවත උත්සාහ කරන්න.
 #. text in phonebrowser.rs
 #. the phone's browser: the security indicator: a certificate error
 #, machine
@@ -7054,6 +7783,10 @@
 #. text in errors.rs
 #, machine
 	this version's helpers come with the app and are updated with it	මෙම අනුවාදයේ සහායකයන් යෙදුම සමඟ පැමිණෙන අතර එය සමඟ යාවත්කාලීන වේ
+#. text in videophone.rs
+#. the phone's Download video page: why Subtitles can't be chosen: the video has none
+#, machine
+	This video has no subtitles	මෙම වීඩියෝවට උපසිරැසි නොමැත
 #. text in the Download video window
 #. the Download video window: the page's video is copy-protected
 #, machine
@@ -7105,7 +7838,7 @@
 #. tooltip on the Scheduler's "Wake the computer to run this queue" while "Start download at" is off
 #, machine
 	Tick "Start download at" first: the computer is woken for the start time	පළමුව "බාගැනීම ආරම්භ කරන වේලාව" සලකුණු කරන්න: ආරම්භක වේලාව සඳහා පරිගණකය අවදි කරනු ලැබේ
-#. text in zippreview.rs
+#. text in zipphone.rs; text in zippreview.rs
 #. Zip preview, under the list: {files} how many files are ticked ("3 files"), {size} their size together ("12.4 MB")
 #. {size} = a file size such as "4.2 MB" (keep the braces as they are)
 #, machine
@@ -7117,6 +7850,10 @@
 #. a country's name (where a download's server is)
 #, machine
 	Timor-Leste	ටිමෝර් - ලෙස්ත්
+#. text in videophone.rs
+#. the phone's Download video page, Only a part: where the part ends
+#, machine
+	To	දක්වා
 #. text in unix.rs
 #. Linux, after a missing library's name: {command} = the terminal command that installs it ("sudo apt install libxkbcommon-x11-0"), left as it is
 #, machine
@@ -7129,7 +7866,7 @@
 #. why Download Now is greyed in Download video: Part's To time isn't after its From time
 #, machine
 	To must come after From	අවසන් වේලාව ආරම්භක වේලාවට පසුව විය යුතුය
-#. text in the Batch download window
+#. text in the Batch download window; text in batchphone.rs
 #, machine
 	To:	දක්වා:
 #. text in the Scheduler window
@@ -7151,7 +7888,7 @@
 #. text in errors.rs
 #, machine
 	too many redirects	ප්‍රතියොමු කිරීම් ප්‍රමාණය වැඩිය
-#. value in a column's filter list in the download list; text in the Add torrent window
+#. value in a column's filter list in the download list; text in the Add torrent window; text in torrentphone.rs
 #. where a download comes from: Web (web or FTP server) or Torrent (BitTorrent)
 #. noun: label before the torrent file or magnet link
 #, machine
@@ -7159,12 +7896,12 @@
 #. text in the download list (sizes, speeds, status)
 #, machine
 	Torrent downloads (magnet links and .torrent files)	Torrent බාගැනීම් (magnet සබැඳුම් සහ .torrent ගොනු)
-#. message or event log entry in the main window; text in the Add torrent window; window title in torrentfiles.rs
+#. message or event log entry in the main window; text in a download's Properties window; text in the Add torrent window; window title in torrentfiles.rs; text in torrentfiles.rs; text in torrentphone.rs
 #. the kind of file the Open dialog lists
 #. title of the separate window listing a torrent's files
 #, machine
 	Torrent files	Torrent ගොනු
-#. message or event log entry in the main window; window title in the Add torrent window
+#. message or event log entry in the main window; text in phonesettings.rs; window title in the Add torrent window; text in the Add torrent window
 #, machine
 	Torrent settings	Torrent සැකසීම්
 #. text in torrent downloads
@@ -7188,7 +7925,10 @@
 #. column title: a server that lists the peers
 #, machine
 	Tracker	ට්‍රැකර්
-#. text in a download's progress window
+#. text in the Add torrent window
+#, machine
+	Tracker address	ට්‍රැකර් ලිපිනය
+#. text in phonetorrent.rs; text in a download's progress window
 #. tab title: the servers that list the peers
 #, machine
 	Trackers	ට්‍රැකර්
@@ -7197,10 +7937,14 @@
 #. {name} = a file name (keep the braces as they are)
 #, machine
 	Trackers to add to {name}, one address a line:	{name} වෙත එක් කිරීමට ට්‍රැකර්, පේළියකට එක් ලිපිනයක් බැගින්:
-#. text in phone.rs; text in a download's progress window
+#. text in phone.rs; text in phonetorrent.rs; text in a download's progress window
 #. the phone's summary card: over the speed of every running download together
 #, machine
 	Transfer rate	හුවමාරු අනුපාතිකය
+#. text in phonesystem.rs
+#. the phone's queue page: how many times a failed download is tried again
+#, machine
+	Tries for a failed download	අසාර්ථක බාගැනීමක් සඳහා උත්සාහයන්
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -7294,7 +8038,7 @@
 #. text in helpers.rs
 #, machine
 	Two free helpers make it work. Get them now, and saving a video is one click away when you find one.	නොමිලේ ලබා දෙන සහයක වැඩසටහන් දෙකක් මඟින් මෙය ක්‍රියාත්මක වේ. ඒවා දැන් ලබා ගන්න, එවිට ඔබට වීඩියෝවක් හමු වූ විට එය එක් ක්ලික් කිරීමකින් සුරැකිය හැක.
-#. label in the Options window; text in the Options window
+#. label in the Options window; text in the Options window; text in phoneoptions.rs
 #. Options → Proxy / Socks → Manual: label before the kind of proxy (HTTP, HTTPS, SOCKS5, SOCKS4)
 #, machine
 	Type	වර්ගය
@@ -7306,11 +8050,15 @@
 #. why Batch download's OK is greyed
 #, machine
 	Type a letter in From and in To	"සිට" සහ "දක්වා" තුළට අකුරක් ටයිප් කරන්න
+#. text in phonesystem.rs
+#. the phone's dialog: a queue's name left empty
+#, machine
+	Type a name	නමක් ටයිප් කරන්න
 #. text in the Batch download window
 #. why Batch download's OK is greyed
 #, machine
 	Type a number in From and in To	"සිට" සහ "දක්වා" තුළට අංකයක් ටයිප් කරන්න
-#. text in the Options window
+#. text in the Options window; text in phoneoptions.rs
 #. Site rule: OK with no site, or one with a space in it
 #, machine
 	Type a site, such as example.com or *.example.com	example.com හෝ *.example.com වැනි අඩවියක් ඇතුළත් කරන්න
@@ -7321,10 +8069,14 @@
 #. Options → DNS: no server address was typed
 #, machine
 	Type at least one server address.	අවම වශයෙන් එක් සේවාදායක ලිපිනයක්වත් ටයිප් කරන්න.
-#. tooltip (why a control is greyed) in categories.rs
+#. tooltip (why a control is greyed) in categories.rs; text in categories.rs
 #. why OK is greyed in the category dialog
 #, machine
 	Type the category's name	ප්‍රවර්ගයේ නම ටයිප් කරන්න
+#. text in phoneforms.rs
+#. Move/Rename on a phone: the file name field is empty
+#, machine
+	Type the file's name	ගොනුවේ නම ටයිප් කරන්න
 #. text in a dialog box
 #. why Start Download is greyed in Download File Info
 #, machine
@@ -7349,7 +8101,7 @@
 #. why Download Now is greyed in Download video: a Part box holds something that isn't a time
 #, machine
 	Type the times as 1:30 or 1:02:03	වේලාවන් 1:30 හෝ 1:02:03 ලෙස ටයිප් කරන්න
-#. text in the Options window
+#. text in the Options window; text in phoneoptions.rs
 #. Options → Add an account: waiting while the user types the code at the service's page; {page} its address, {time} minutes:seconds left
 #. {time} = a time of day (keep the braces as they are)
 #, machine
@@ -7377,8 +8129,7 @@
 #. Link grabber button (IDM's): untick every link
 #, machine
 	Uncheck all	සියල්ලේ සලකුණු ඉවත් කරන්න
-#. text in phone.rs; text in phonekit.rs
-#. the phone's message's button that undoes what was just done
+#. text in phonedl.rs; text in phonekit.rs
 #, machine
 	Undo	අහෝසි කරන්න
 #. item in the Categories tree in the main window; text in remote.rs
@@ -7412,6 +8163,10 @@
 #. where a download's server is: an address the location table doesn't place
 #, machine
 	unknown	නොදන්නා
+#. text in phonesystem.rs
+#. the phone's queue page: a failed download is tried again with no limit
+#, machine
+	Until it works	එය ක්‍රියාත්මක වන තුරු
 #. text in finish.rs
 #. Snooze menu of the Download complete window: show no Download complete window until MDM is started again
 #, machine
@@ -7420,7 +8175,7 @@
 #. the phone's Browser page, under "The browser is coming soon"
 #, machine
 	Until then, share a link from any browser to Mister Download Manager, or copy it and tap Add link.	එතෙක්, ඕනෑම බ්‍රවුසරයකින් Mister Download Manager වෙත සබැඳුමක් බෙදා ගන්න, නැතහොත් එය පිටපත් කර සබැඳුම එක් කරන්න තට්ටු කරන්න.
-#. button in the Options window
+#. button in the Options window; text in phoneoptions.rs
 #. button (short): move the account up the list (accounts are asked in the list's order)
 #, machine
 	Up	ඉහළට
@@ -7443,8 +8198,9 @@
 #. the phone's browser's settings: a button, download the block lists again
 #, machine
 	Update block lists	බ්ලොක් ලැයිස්තු යාවත්කාලීන කරන්න
-#. button in the Help menu's windows (About, updates, shortcuts, Tell a friend); text in phonebrowser.rs
+#. button in the Help menu's windows (About, updates, shortcuts, Tell a friend); text in helpersphone.rs; text in phonebrowser.rs
 #. button: download and install the new version, then restart
+#. the phone's Helpers: look for a newer version of this helper and download it
 #. the phone's browser: a button, download the block lists now
 #, machine
 	Update now	දැන් යාවත්කාලීන කරන්න
@@ -7471,10 +8227,25 @@
 #. {n} = a number (keep the braces as they are)
 #, machine
 	Updated {when}, {n} rules	{when} යාවත්කාලීන කරන ලදී, {n} නීති
-#. text in the Help menu's windows (About, updates, shortcuts, Tell a friend)
+#. text in phoneoptions.rs; text in phonesystem.rs
+#. the phone's About: the Google Play edition is updated by Google Play
+#. the phone's Updates page (Google Play's edition): where updates come from
+#, machine
+	Updates come from Google Play	යාවත්කාලීන Google Play වෙතින් පැමිණේ
+#. text in the Help menu's windows (About, updates, shortcuts, Tell a friend); text in phonesystem.rs
 #. {error} = an error message (keep the braces as they are)
 #, machine
 	Updates could not be checked: {error}	යාවත්කාලීන පරීක්ෂා කිරීමට නොහැකි විය: {error}
+#. text in phonesettings.rs
+#. the phone's Settings → Torrents: the speed all torrents upload at, at most
+#, machine
+	Upload limit	උඩුගත කිරීමේ සීමාව
+#. text in phonetorrent.rs
+#, machine
+	Upload speed	උඩුගත කිරීමේ වේගය
+#. text in phonetorrent.rs
+#, machine
+	Uploaded	උඩුගත කළ ප්‍රමාණය
 #. text in a dialog box
 #, machine
 	URL	URL
@@ -7502,7 +8273,7 @@
 #. the trailing ... means it opens a window: keep it
 #, machine
 	Use another program...	වෙනත් වැඩසටහනක් භාවිත කරන්න...
-#. text in the Batch download window; checkbox in the Batch download window; text in a dialog box; checkbox in a dialog box
+#. text in the Batch download window; checkbox in the Batch download window; text in batchphone.rs; text in a dialog box; checkbox in a dialog box
 #, machine
 	Use authorization	අවසරය භාවිත කරන්න
 #. text in the Options window; text in phoneoptions.rs
@@ -7542,11 +8313,18 @@
 #. text in the Options window; text in phoneoptions.rs
 #, machine
 	Use system settings	පද්ධති සැකසීම් භාවිත කරන්න
+#. text in phoneoptions.rs
+#. the phone's Settings → Proxy / Socks: the in-app browser's own proxy for the downloads it hands to MDM, when they fail without it
+#, machine
+	Use the browser's proxy for the downloads it catches	එය අල්ලා ගන්නා බාගැනීම් සඳහා බ්‍රවුසරයේ ප්‍රොක්සිය භාවිතා කරන්න
+#. text in phonesettings.rs
+#, machine
+	Use the proxy	ප්‍රොක්සිය භාවිතා කරන්න
 #. checkbox in the Add torrent window
 #. Torrent settings: use the SOCKS5 proxy set in Options → Proxy / Socks
 #, machine
 	Use the proxy (Options → Proxy / Socks, SOCKS5)	ප්‍රොක්සිය භාවිත කරන්න (විකල්ප → Proxy / Socks, SOCKS5)
-#. button in the Options window
+#. button in the Options window; text in phoneoptions.rs
 #. button: sign in with the token typed in
 #, machine
 	Use the token	ටෝකනය භාවිත කරන්න
@@ -7560,25 +8338,29 @@
 #. text in the Options window
 #, machine
 	Used by the list of downloads and the Scheduler.	බාගැනීම් ලැයිස්තුව සහ කාලසටහන මඟින් භාවිත වේ.
-#. text in the Options window
+#. text in the Options window; text in phoneoptions.rs
 #. column title: the user name
 #, machine
 	User	පරිශීලක
-#. text in the Options window
+#. text in phonesystem.rs
+#. the phone's Help page: the section of the user guide's pages
+#, machine
+	User guide	පරිශීලක මාර්ගෝපදේශය
+#. text in the Options window; text in phoneoptions.rs
 #. Options → Add an account: label before the field for the user name at the debrid service
 #, machine
 	User name:	පරිශීලක නාමය:
-#. page title in the Options window; text in the Options window
+#. page title in the Options window; text in the Options window; text in phoneoptions.rs
 #, machine
 	User names and passwords for servers/sites	සේවාදායකයන්/අඩවි සඳහා පරිශීලක නම් සහ මුරපද
 #. text in the Options window
 #. Site rules: column title: the User-Agent the rule sends (the name a browser or program gives itself to sites)
 #, machine
 	User-Agent	පරිශීලක-නියෝජිත
-#. text in the Options window
+#. text in the Options window; text in phoneoptions.rs
 #, machine
 	User-Agent for manually added downloads:	හස්තීයව එක් කරන ලද බාගැනීම් සඳහා User-Agent:
-#. text in requestedit.rs
+#. text in a download's Properties window; text in requestedit.rs
 #. Site rule / a download's Connection settings: label before the User-Agent box (the name the browser or program gives itself to sites)
 #, machine
 	User-Agent:	පරිශීලක-නියෝජිත:
@@ -7608,7 +8390,8 @@
 #. Certificate warning: certificate validity date range; {from} and {to} are YYYY-MM-DD
 #, machine
 	Validity: {from} – {to}	වලංගුභාවය: {from} – {to}
-#. text in a download's progress window
+#. text in a download's progress window; text in a download's Properties window
+#. a request header's value, in its form on a phone
 #, machine
 	Value	අගය
 #. text in countries.rs
@@ -7647,7 +8430,7 @@
 #. {version} = a version number (keep the braces as they are)
 #, machine
 	Version {version}	අනුවාදය {version}
-#. text in the Help menu's windows (About, updates, shortcuts, Tell a friend)
+#. text in the Help menu's windows (About, updates, shortcuts, Tell a friend); text in phoneoptions.rs
 #. {version} = a version number (keep the braces as they are)
 #, machine
 	Version {version} ({commit})	අනුවාදය {version} ({commit})
@@ -7676,6 +8459,14 @@
 #. text in the Download video window
 #, machine
 	Video lookups use yt-dlp (about 23 MB, checked against its signature).	වීඩියෝ සෙවීම් සඳහා yt-dlp භාවිත කරයි (23 MB පමණ, එහි අත්සනට අනුව පරීක්ෂා කෙරේ).
+#. text in galleryphone.rs; text in videophone.rs
+#. the phone's Download video page (Google Play edition): the row's title over which yt-dlp the app has built in
+#, machine
+	Video tools	වීඩියෝ මෙවලම්
+#. text in videophone.rs
+#. the phone's Download video page, Save to: the Video category's folder; {folder} where it is
+#, machine
+	Video: {folder}	වීඩියෝ: {folder}
 #. text in phonesettings.rs; text in playlistdlg.rs
 #. what a screen reader calls the list of a playlist's videos
 #, machine
@@ -7688,6 +8479,10 @@
 #. a country's name (where a download's server is)
 #, machine
 	Vietnam	වියට්නාමය
+#. text in phonebrowser.rs
+#. the phone's browser: the snackbar's button after a download started: show it in MDM's Downloads
+#, machine
+	View	නරඹන්න
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -7714,7 +8509,7 @@
 #. remote control page (on a phone): codes were tried too fast
 #, machine
 	Wait a moment, then try again.	මොහොතක් රැඳී සිටින්න, ඉන්පසු නැවත උත්සාහ කරන්න.
-#. tooltip (why a control is greyed) in the Download video window
+#. tooltip (why a control is greyed) in the Download video window; text in videophone.rs
 #. why Download Now is greyed: a playlist's videos are still being listed
 #, machine
 	Wait for the list, or stop listing	ලැයිස්තුව ලැබෙන තුරු රැඳී සිටින්න, නැතහොත් ලැයිස්තුගත කිරීම නවත්වන්න
@@ -7733,16 +8528,29 @@
 #. event log: after Refresh download address, the download waits for the browser's next download of the same file, whose address it takes
 #, machine
 	Waiting for a new address from the browser	බ්‍රවුසරයෙන් නව ලිපිනයක් සඳහා රැඳී සිටීම
+#. text in phonesystem.rs
+#. the phone's queue page: a download that waits for its turn in the queue
+#, machine
+	Waiting for its turn	එහි වාරය එනතුරු රැඳී සිටීම
 #. text in the Options window
 #. Options → Remote → Pair a device: how long the code stays valid; {time} = minutes:seconds ("9:58")
 #. {time} = a time of day (keep the braces as they are)
 #, machine
 	Waiting for the device. The code works for {time}.	උපාංගය අපේක්ෂාවෙන්. කේතය {time} සඳහා වලංගු වේ.
+#. text in phonesystem.rs
+#. the phone's queue page: a download in a queue that isn't running
+#, machine
+	Waiting for the queue to start	පෝලිම ආරම්භ වන තෙක් රැඳී සිටීම
 #. text in phonekit.rs
 #. a download's stage on the phone while it waits for its queue
 #. the trailing ... means it is still going on: keep it
 #, machine
 	Waiting for the queue...	පෝලිම සඳහා රැඳී සිටිමින්...
+#. message or event log entry in the main window
+#. the phone's message after Download later: the queue the download waits in
+#. {queue} = a queue name such as "Main queue" (keep the braces as they are)
+#, machine
+	Waiting in {queue}	{queue} හි රැඳී සිටීම
 #. message or event log entry in the main window
 #, machine
 	Waiting: the download limit is reached (Scheduler)	පොරොත්තුවෙන්: බාගැනීම් සීමාවට ළඟා වී ඇත (කාලසටහන)
@@ -7769,7 +8577,15 @@
 #. text in the Scheduler window
 #, machine
 	Wednesday	බදාදා
-#. text in setup.rs
+#. text in phonesystem.rs
+#. the phone's queue: the schedule runs Monday to Friday
+#, machine
+	Weekdays	සතියේ දිනවල
+#. text in phonesystem.rs
+#. the phone's queue: the schedule runs on Saturday and Sunday
+#, machine
+	Weekends	සති අන්තවල
+#. text in phonesystem.rs; text in setup.rs
 #. title of the first start's setup window (the language, the video helpers, the browser extension)
 #, machine
 	Welcome to Mister Download Manager	Mister Download Manager වෙත ඔබව සාදරයෙන් පිළිගනිමු
@@ -7777,7 +8593,7 @@
 #. a country's name (where a download's server is)
 #, machine
 	Western Sahara	බටහිර සහරාව
-#. text in the Options window
+#. text in the Options window; text in phoneoptions.rs
 #. Options → Archives: a label before the list of where extracted files go
 #, machine
 	What an archive holds goes:	සංරක්ෂිතයක අඩංගු දෑ සුරකින ස්ථානය:
@@ -7785,6 +8601,10 @@
 #. crash report window: label of the box where the user describes what they did
 #, machine
 	What were you doing when it happened? (optional)	මෙය සිදු වන විට ඔබ කරමින් සිටියේ කුමක්ද? (විකල්ප)
+#. text in phonesystem.rs
+#. the phone's crash report: a box for what the person was doing when it closed
+#, machine
+	What were you doing? (optional)	ඔබ කළේ කුමක්ද? (විකල්ප)
 #. text in the Help menu's windows (About, updates, shortcuts, Tell a friend)
 #, machine
 	What's new:	අලුත් දෑ:
@@ -7795,7 +8615,15 @@
 #. text in the Options window
 #, machine
 	When it is off, downloads go on in the main window's list. Double-click one there to see its progress.	එය ක්‍රියා විරහිත වූ විට, බාගැනීම් ප්‍රධාන කවුළුවේ ලැයිස්තුවේ දිගටම පවතී. එහි ප්‍රගතිය බැලීමට එකක් දෙවරක් ක්ලික් කරන්න.
-#. text in the Batch download window
+#. text in phonesystem.rs
+#. the phone's queue page: what happens when every download of the queue is done
+#, machine
+	When the queue is done	පෝලිම අවසන් වූ විට
+#. text in phonesystem.rs
+#. the phone's Help page: a question
+#, machine
+	Why did a download stop?	බාගැනීමක් නතර වූයේ ඇයි?
+#. text in the Batch download window; text in batchphone.rs
 #, machine
 	Wildcard size	වයිල්ඩ්කාඩ් ප්‍රමාණය
 #. text in the Scheduler window
@@ -7841,7 +8669,8 @@
 #. RSS feeds window, Download rules: under the boxes; | separates alternatives, * and ? are wildcards, 1x2 is season 1 episode 2
 #, machine
 	Words: all of them; | between alternatives; * and ?. Episodes: 1x2;1x5-8;2x1-. Each episode once.	වචන: ඒවා සියල්ලම; විකල්ප අතර |; * සහ ?. කථාංග: 1x2;1x5-8;2x1-. එක් කථාංගයක් එක් වරක් පමණි.
-#. group box title in the Options window
+#. group box title in the Options window; text in phoneoptions.rs
+#. Options → Regional: group box title
 #, machine
 	Write dates and times	දිනයන් සහ වේලාවන් ලියන්න
 #. text in remote.rs
@@ -7854,7 +8683,7 @@
 #. {n} = a number (keep the braces as they are)
 #, machine
 	Wrong code. Tries left: {n}	වැරදි කේතයකි. ඉතිරිව ඇති උත්සාහයන් ගණන: {n}
-#. text in the Options window
+#. text in the Options window; text in phoneoptions.rs
 #. Allowed certificates table: short reason label
 #, machine
 	Wrong name	වැරදි නම
@@ -7881,7 +8710,7 @@
 #. the first start's helpers: download every missing helper (yt-dlp, ffmpeg, Node.js) at once (the recommended answer)
 #, machine
 	Yes, download them (recommended)	ඔව්, ඒවා බාගන්න (නිර්දේශිත)
-#. text in the Help menu's windows (About, updates, shortcuts, Tell a friend)
+#. text in the Help menu's windows (About, updates, shortcuts, Tell a friend); text in phonesystem.rs
 #. {version} = a version number (keep the braces as they are)
 #, machine
 	You have the latest version of Mister Download Manager ({version}).	ඔබ සතුව Mister Download Manager හි නවතම අනුවාදය ({version}) ඇත.
@@ -7890,10 +8719,14 @@
 #. {version} = a version number (keep the braces as they are)
 #, machine
 	You have version {version}, from your system's package manager: update it there.	ඔබ සතුව ඇත්තේ ඔබගේ පද්ධතියේ පැකේජ කළමනාකරු මඟින් ස්ථාපිත අනුවාදය {version} ය: එය එතැනින් යාවත්කාලීන කරන්න.
-#. text in the Help menu's windows (About, updates, shortcuts, Tell a friend)
+#. text in the Help menu's windows (About, updates, shortcuts, Tell a friend); text in phonesystem.rs
 #. {version} = a version number (keep the braces as they are)
 #, machine
 	You have version {version}.	ඔබ සතුව ඇත්තේ අනුවාදය {version} ය.
+#. text in phonesystem.rs
+#. the phone's notice over the downloads while the phone has no network
+#, machine
+	You're offline. Downloads wait, and go on by themselves when you're connected again.	ඔබ නොබැඳී සිටී. බාගැනීම් රැඳී සිටින අතර, ඔබ නැවත සම්බන්ධ වූ විට ඒවා තනිවම ඉදිරියට යයි.
 #. text in extension.rs
 #. a row of the browser extension's window when no browser was found by name
 #, machine
@@ -7986,6 +8819,11 @@
 #. Options → Sites Logins → Cookies for video sites: the tooltip of its choices
 #, machine
 	yt-dlp signs in to video sites with this browser's cookies, read from its files on this computer only. Used when the browser's extension didn't pass the page's own: a pasted address, a playlist.	yt-dlp මෙම පරිගණකයේ ඇති ගොනුවලින් පමණක් කියවනු ලබන මෙම බ්‍රවුසරයේ කුකීස් භාවිතයෙන් වීඩියෝ අඩවිවලට පුරනය වේ. බ්‍රවුසරයේ දිගුව මඟින් පිටුවේ කුකීස් ලබා නොදුන් විට (පිටපත් කර ඇලවූ ලිපිනයක්, ධාවන ලැයිස්තුවක්) මෙය භාවිත වේ.
+#. text in videophone.rs
+#. the phone's Download video page (Google Play edition): which yt-dlp it uses; {version} its version
+#. {version} = a version number (keep the braces as they are)
+#, machine
+	yt-dlp {version}, built into the app	yt-dlp {version}, යෙදුම තුළ ගොඩනගා ඇත
 #. text in helpers.rs
 #. helper name and what it does (yt-dlp is a program's name)
 #, machine
@@ -7998,7 +8836,7 @@
 #. a country's name (where a download's server is)
 #, machine
 	Zimbabwe	සිම්බාබ්වේ
-#. text in zippreview.rs
+#. text in zipphone.rs; text in zippreview.rs
 #. title of the window that lists the files inside a ZIP on its server, to tick those to download (#1775)
 #, machine
 	Zip preview	Zip පෙරදසුන
@@ -8022,7 +8860,7 @@
 #. {algorithm} = a checksum algorithm such as "SHA-256" (keep the braces as they are)
 #, machine
 	{algorithm}: checked when the download finishes	{algorithm}: බාගැනීම අවසන් වූ විට පරීක්ෂා කෙරේ
-#. text in the Help menu's windows (About, updates, shortcuts, Tell a friend)
+#. text in the Help menu's windows (About, updates, shortcuts, Tell a friend); text in phoneoptions.rs
 #. About on Android: who makes MDM; {author} is the maintainer's name and {contributors} the word "contributors", both shown as links (keep both placeholders)
 #, machine
 	{author} and {contributors}	{author} සහ {contributors}
@@ -8060,7 +8898,7 @@
 #. Options → Remote → Send to devices: paired; {device} = its name
 #, machine
 	{device} is paired. Right-click a download, then Send to.	{device} යුගල කර ඇත. බාගැනීමක් මත දකුණු-ක්ලික් කර, ඉන්පසු “වෙත යවන්න” තෝරන්න.
-#. text in phone.rs; text in remote.rs; text in traypanel.rs
+#. text in phone.rs; text in phonetorrent.rs; text in remote.rs; text in traypanel.rs
 #. how much of a download (or of several) is in: "5.6 GB of 10.7 GB"
 #. remote control page (on a phone): progress; {done} and {size} are sizes ("1.2 MB of 7.5 MB")
 #. {size} = a file size such as "4.2 MB" (keep the braces as they are)
@@ -8108,6 +8946,10 @@
 #. {size} = a file size such as "4.2 MB" (keep the braces as they are)
 #, machine
 	{file} is too large to be a list of addresses ({size}). Import reads text files, web pages and .ef2 exports of up to {limit}.	{file} ලිපින ලැයිස්තුවක් වීමට තරම් විශාලයි ({size}). ආනයනය මඟින් {limit} දක්වා වූ පෙළ ගොනු, වෙබ් පිටු සහ .ef2 අපනයන කියවයි.
+#. text in phonesystem.rs
+#. the phone's dialog: {file} leaves the queue but stays in the downloads
+#, machine
+	{file} leaves this queue. It stays in Downloads, where you can start it yourself.	{file} මෙම පෝලිමෙන් ඉවත් වේ. එය බාගැනීම් වල පවතී, එහිදී ඔබට එය ඔබම ආරම්භ කළ හැක.
 #. text in a dialog box
 #, machine
 	{file} was moved elsewhere by dragging it out of MDM, and MDM couldn't learn where. Look for it where you dropped it.	{file} MDM වෙතින් ඇදගෙන යාමෙන් වෙනත් තැනකට ගෙන යන ලදී, MDM හට එය කොහේදැයි දැන ගැනීමට නොහැකි විය. ඔබ එය දැමූ තැන සොයන්න.
@@ -8197,7 +9039,7 @@
 #. in Download video's Sound list and the browser's video menu: the video's own sound, the language it was made in (the others are dubbed); {language} is the language's name
 #, machine
 	{language}, original	{language}, මුල් ශබ්දය
-#. text in a download's progress window
+#. text in phonetorrent.rs; text in a download's progress window
 #. {live} = peers connected now; {known} = peers heard of
 #, machine
 	{live} connected, {known} known	{live}ක් සම්බන්ධයි, {known}ක් හඳුනාගෙන ඇත
@@ -8260,6 +9102,11 @@
 #, machine
 	{name} isn't offered as {how}.	{name} යන්න {how} ලෙස ලබා දී නොමැත.
 #. message or event log entry in the main window
+#. the phone's message after the app started again: a download whose server can't resume began again from zero
+#. {name} = a file name (keep the braces as they are)
+#, machine
+	{name} started over: its server can't resume a download	{name} නැවත ආරම්භ විය: එහි සේවාදායකයට බාගැනීමක් නැවත ආරම්භ කළ නොහැක
+#. message or event log entry in the main window
 #. Send to device: a download was sent; {name} = its file name or address, {device} = the paired phone's or computer's name
 #. {name} = a file name (keep the braces as they are)
 #, machine
@@ -8289,27 +9136,42 @@
 #. {n} = a number (keep the braces as they are)
 #, machine
 	{n} (auto)	{n} (ස්වයංක්‍රීය)
+#. text in phonebrowser.rs
+#. the phone's browser: the shield's count under it, "3 blocked"
+#. {n} = a number (keep the braces as they are)
+#, machine
+	{n} blocked	{n} අවහිර කර ඇත
 #. text in phonesettings.rs
 #. the phone's Settings, under Connection: how many connections a download opens, "8 connections"
 #. {n} = a number (keep the braces as they are)
 #, machine
 	{n} connections per download	බාගැනීමකට සම්බන්ධතා {n}ක්
-#. text in phone.rs
+#. text in phonedl.rs
+#. the phone's message after downloads and their files were deleted, with Undo
+#. {n} = a number (keep the braces as they are)
+#, machine
+	{n} download and its file deleted	{n} බාගැනීම් සහ ඒවායේ ගොනු මකා දමන ලදී
+#. text in phonedl.rs
 #. the phone's message after Pause all, with Undo
 #. {n} = a number (keep the braces as they are)
 #, machine
 	{n} download paused	{n} බාගැනීම විරාම කර ඇත
-#. text in zippreview.rs
+#. text in phonedl.rs
+#. the phone's message after downloads were removed from the list, with Undo
+#. {n} = a number (keep the braces as they are)
+#, machine
+	{n} download removed	{n} බාගැනීම් ඉවත් කරන ලදී
+#. text in zipphone.rs; text in zippreview.rs
 #. Zip preview, under the list: {n} files of the ZIP aren't listed because MDM can't take them out on their own: encrypted ones, ones packed in a way MDM can't unpack from the server, links, or names that would leave their folder; the whole archive still downloads
 #. {n} = a number (keep the braces as they are)
 #, machine
 	{n} more can't be taken out on their own (encrypted, packed another way, or links)	තවත් {n}ක් තනිවම ඉවත් කළ නොහැක (සංකේතනය කර ඇත, වෙනත් ආකාරයකින් ඇසුරුම් කර ඇත, හෝ සබැඳි)
-#. text in playlistdlg.rs
+#. text in playlistdlg.rs; text in playlistphone.rs
 #. in Download video for a playlist: how many videos are ticked, of how many
 #. {n} = a number (keep the braces as they are)
 #, machine
 	{n} of {total} chosen	{total}න් {n}ක් තෝරාගෙන ඇත
-#. text in the Link grabber window
+#. text in the Link grabber window; text in grabberphone.rs
 #. {n} = a number (keep the braces as they are)
 #, machine
 	{n} of {total} selected	{total}න් {n}ක් තෝරාගෙන ඇත
@@ -10312,7 +11174,7 @@ toolbar	Add Torrent	Torrent එක් කරන්න
 #. toolbar button in the main window
 #, machine
 toolbar	Add URL	URL එක් කරන්න
-#. toolbar button in the main window; toolbar button in phone.rs
+#. toolbar button in the main window
 #. verb: delete the selected downloads
 #, machine
 toolbar	Delete	මකා දමන්න
@@ -10327,7 +11189,7 @@ toolbar	Options	විකල්ප
 #. toolbar toggle button: shows or hides the preview pane (the selected download's picture and details)
 #, machine
 toolbar	Preview	පෙරදසුන
-#. toolbar button in the main window; toolbar button in phone.rs; toolbar button in phonetorrent.rs
+#. toolbar button in the main window; toolbar button in phonetorrent.rs
 #. verb: continue the selected downloads
 #, machine
 toolbar	Resume	නැවත අරඹන්න
@@ -10338,7 +11200,7 @@ toolbar	Scheduler	කාලසටහන
 #. toolbar button in the main window; toolbar button in phone.rs
 #, machine
 toolbar	Start Queue	පෝලිම අරඹන්න
-#. toolbar button in the main window; toolbar button in phone.rs; toolbar button in phonetorrent.rs
+#. toolbar button in the main window; toolbar button in phonetorrent.rs
 #. verb: stop the selected downloads
 #, machine
 toolbar	Stop	නතර කරන්න

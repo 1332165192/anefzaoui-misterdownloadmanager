@@ -485,7 +485,7 @@
 #. text in the Options window
 #. the trailing ... means it is still going on: keep it
 	Add browser...	Add browser...
-#. text in categories.rs; text in a dialog box
+#. text in categories.rs; text in a dialog box; text in phonesettings.rs
 	Add category	Add category
 #. text in phonesystem.rs
 #. the phone's Help page: the answer to "How do I download at night?"
@@ -991,6 +991,9 @@
 #. text in the Link grabber window
 #. Link grabber, a link's status: a server that can't send parts of a file, so the download can't resume; there is nothing to do here. The sentence is the cell's hover tip
 	Can't resume	Can't resume
+#. text in phone.rs
+#. the phone's row: the server can't resume this download, so a stop or a restart of the app starts it from the beginning
+	can't resume: a stop starts it over	can't resume: a stop starts it over
 #. text in countries.rs
 #. a country's name (where a download's server is)
 	Canada	Canada
@@ -1015,7 +1018,7 @@
 #. text in extension.rs
 #. the headline of the window that offers the browser extension
 	Catch downloads from your browser	Catch downloads from your browser
-#. text in the main window (menus, toolbar, Categories pane)
+#. text in the main window (menus, toolbar, Categories pane); text in phonesettings.rs
 #. title of the side pane that lists the categories
 	Categories	Categories
 #. page title in the Options window
@@ -2903,6 +2906,10 @@
 #. text in playlistdlg.rs; text in playlistphone.rs
 #. button in Download video for a channel: list its next videos
 	Load more	Load more
+#. text in phonebrowser.rs
+#. the phone's Settings → Browser: the block lists are loaded; {n} = how many rules
+#. {n} = a number (keep the braces as they are)
+	Loaded, {n} rules	Loaded, {n} rules
 #. text in the Add torrent window
 #. where a magnet's peers came from: computers on your own network; {peers} = "3 peers"
 	Local network: {peers}	Local network: {peers}
@@ -4115,6 +4122,8 @@
 #. text in the Options window
 #. Options → Remote → aria2 RPC: what it does; AriaNg and aria2 are programs' names
 	Programs made for aria2 (AriaNg, browser add-ons that send downloads to aria2, scripts) can send their downloads to MDM. Give them the address and the secret below.	Programs made for aria2 (AriaNg, browser add-ons that send downloads to aria2, scripts) can send their downloads to MDM. Give them the address and the secret below.
+#. text in phoneoptions.rs
+	Properties	Properties
 #. what a keyboard shortcut does in the Help menu's windows (About, updates, shortcuts, Tell a friend)
 	Properties of the selected download	Properties of the selected download
 #. text in a download's progress window
@@ -4346,6 +4355,9 @@
 #. text in the Options window
 #. link after "Download complete is snoozed until 14:30": ends the snooze now
 	Resume now	Resume now
+#. text in phone.rs
+#. the phone's row: a paused download whose server can't resume: Resume starts it from the beginning
+	Resume starts it over	Resume starts it over
 #. text in phone.rs
 #. a download's own button in the phone's list; {name} its file's name
 #. {name} = a file name (keep the braces as they are)
@@ -5803,6 +5815,9 @@
 #. text in requestedit.rs
 #. a download's Connection settings → Proxy: the proxy typed in the box beside
 	This proxy:	This proxy:
+#. text in phonesystem.rs
+#. why a download failed (phone): the server can't resume it; Retry downloads it again from the start
+	This server can't resume a download. Tap Retry to download it again from the start.	This server can't resume a download. Tap Retry to download it again from the start.
 #. text in the Options window
 #. Options → General: shown when the chosen global shortcut is already registered by another program (#558)
 	This shortcut is already in use	This shortcut is already in use
@@ -6850,6 +6865,10 @@
 #. Options → DNS: this service can't be asked this way; {how} is e.g. "plain DNS"
 #. {name} = a file name (keep the braces as they are)
 	{name} isn't offered as {how}.	{name} isn't offered as {how}.
+#. message or event log entry in the main window
+#. the phone's message after the app started again: a download whose server can't resume began again from zero
+#. {name} = a file name (keep the braces as they are)
+	{name} started over: its server can't resume a download	{name} started over: its server can't resume a download
 #. message or event log entry in the main window
 #. Send to device: a download was sent; {name} = its file name or address, {device} = the paired phone's or computer's name
 #. {name} = a file name (keep the braces as they are)
