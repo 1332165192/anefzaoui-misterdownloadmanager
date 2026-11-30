@@ -2502,7 +2502,8 @@ These ship in a later version, when they're ready.
   dialogs, a snackbar with Undo, and loaders that show only for a real wait; edge to edge
   behind the system bars; text that follows Android's font size; a launch screen in the app's
   own colours until its first frame; then Settings as pages of rows with a searchable language
-  list, then the Downloads screens); then its releases. With
+  list, choices as dialogs and menus as sheets, the colours following the theme; then the
+  Downloads screens); then its releases. With
   it, Send to device from and to the phone
   ([#2141](https://github.com/anefzaoui/misterdownloadmanager/issues/2141))
 
