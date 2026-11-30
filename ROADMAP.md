@@ -2532,11 +2532,15 @@ These ship in a later version, when they're ready.
   app's own colours until its first frame; then Settings as pages of rows with a searchable
   language list, choices as dialogs and menus as sheets, the colours following the theme; then
   the Downloads list with honest stages, failed rows with Retry, and a torrent's tabs); then
-  every window left on the phone rebuilt from those parts, none of the desktop's drawn there
-  (in progress: Download video's qualities as a sheet over its options, 1080p by default, with
-  the video's picture; flags in the language list; Connection's exceptions, download limits and
-  DNS, Proxy / Socks, Sites Logins, Archives and the dates and times as Settings pages; About's
-  credit); then its releases. With
+  every window left on the phone rebuilt from those parts, none of the desktop's drawn there,
+  with a check that fails the emulator's test if one is (in review: every setting as a phone
+  page, About, the language list's flags; Download video with all its options and its
+  qualities as a sheet, Add torrent, Batch, Link grabber, galleries, playlists and the
+  helpers, a video site's sign-in through MDM's browser; a download's Properties and
+  forms, deleting with Undo, the notifications, the rows, filters, selection and menus; the
+  queues as cards, the first start, updates, crash reports, the browser's bottom bar and Back,
+  the notification permission asked at the first download, the screen turning); then its
+  releases. With
   it, Send to device from and to the phone
   ([#2141](https://github.com/anefzaoui/misterdownloadmanager/issues/2141))
 
