@@ -1511,6 +1511,62 @@ impl App {
         let bw = kit::button_width(ui, label).min(inner_w);
         let figure_w = fig_g.size().x + 6.0 + unit_g.size().x;
         let side_by_side = figure_w + 16.0 + bw <= inner_w;
+        // A short screen (a phone turned on its side): the card is one compact row, the speed,
+        // its line and the button side by side, so the list keeps most of the height.
+        if ui.ctx().content_rect().height() < 480.0 {
+            let line_w = (inner_w - figure_w - 16.0 - bw - 16.0).max(60.0);
+            let line_g = kit::layout(
+                ui,
+                &line_text,
+                Type::BodySmall.font(),
+                t.on_surface_variant,
+                line_w,
+                2,
+            );
+            let (fh, lh) = (fig_g.size().y, line_g.size().y);
+            let h = fh.max(lh).max(40.0) + 16.0;
+            let card_r = winui::rect(egui::Rect::from_min_size(at.min, egui::vec2(at.width(), h)));
+            ui.painter().rect_filled(card_r, 16.0, t.container);
+            let cy = card_r.center().y;
+            let fig_w = fig_g.size().x;
+            let uh = unit_g.size().y;
+            kit::draw_from_start(ui, fig_g, kit::start_x(card_r, 16.0), cy - fh / 2.0);
+            kit::draw_from_start(
+                ui,
+                unit_g,
+                kit::start_x(card_r, 16.0 + fig_w + 6.0),
+                cy + fh / 2.0 - uh - 3.0,
+            );
+            kit::draw_from_start(
+                ui,
+                line_g,
+                kit::start_x(card_r, 16.0 + figure_w + 16.0),
+                cy - lh / 2.0,
+            );
+            let button_r = kit::from_end(kit::end_x(card_r, 16.0), cy - 20.0, bw, 40.0);
+            let pressed = kit::button(
+                ui,
+                button_r,
+                egui::Id::unique(("phone-summary-button", queues)),
+                label,
+                if go {
+                    kit::Style::Go
+                } else {
+                    kit::Style::Tonal
+                },
+                enabled,
+                false,
+            )
+            .clicked();
+            let speech = format!("{caption}: {rate}. {line_text}");
+            let r = ui.interact(
+                card_r,
+                egui::Id::unique("phone-summary"),
+                egui::Sense::hover(),
+            );
+            winui::expose(&r, egui::Role::Label, &speech, true, None);
+            return ((pressed && enabled).then_some(cmd), h);
+        }
         let line_g = kit::layout(
             ui,
             &line_text,
