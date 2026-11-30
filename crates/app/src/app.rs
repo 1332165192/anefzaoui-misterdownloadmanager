@@ -10162,6 +10162,12 @@ impl App {
                 }
                 self.dirty = true;
             }
+            // A phone: its own searchable language page (phonesettings.rs).
+            Cmd::ChooseLanguage if phone::active(ctx) => {
+                phone::set_tab(ctx, phone::Tab::Settings);
+                self.phone_pages
+                    .push(phone::PhonePage::Language(Default::default()));
+            }
             Cmd::ChooseLanguage => {
                 if self.lang_picker.is_none() {
                     self.lang_picker = Some(crate::langpick::Picker::new(
@@ -10385,6 +10391,15 @@ impl App {
                 self.apply_speed_limit();
                 self.dirty = true;
             }
+            // A phone: the speed limiter is a part of its Settings' Connection page.
+            Cmd::LimiterSettings if phone::active(ctx) => {
+                self.phone_pages
+                    .retain(|p| !matches!(p, phone::PhonePage::Settings(_)));
+                phone::set_tab(ctx, phone::Tab::Settings);
+                self.phone_pages.push(phone::PhonePage::Settings(
+                    phonesettings::SettingsPage::new(phonesettings::Section::Connection),
+                ));
+            }
             Cmd::LimiterSettings => {
                 self.speed_settings = Some(dialogs::SpeedSettings::new(&self.settings));
             }
@@ -10469,6 +10484,9 @@ impl App {
                         Some(crate::torrentdlg::TorrentSettings::new(&self.settings));
                 }
             }
+            // RSS feeds aren't offered on a phone yet (no phone menu has them; their window is
+            // the desktop's): nothing opens there, so no desktop window is drawn on a phone.
+            Cmd::RssFeeds(_) if phone::active(ctx) => {}
             Cmd::RssFeeds(rules) => {
                 if self.rss_dlg.is_none() {
                     self.rss_dlg = Some(crate::rssdlg::RssWindow::new(&self.rss, rules));
