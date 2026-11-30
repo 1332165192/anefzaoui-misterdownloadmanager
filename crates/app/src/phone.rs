@@ -1769,7 +1769,7 @@ impl App {
         // returns to it).
         let (mut off, sel_before): (f32, Option<f32>) = ctx
             .data(|d| d.get_temp::<(f32, Option<f32>)>(key))
-            .map_or((0.0, None), |(o, s)| (o, s));
+            .unwrap_or((0.0, None));
         let sel_now = chips
             .iter()
             .position(|(_, v)| *v == self.view)
