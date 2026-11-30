@@ -6017,6 +6017,10 @@ impl QueuePick {
     }
 
     pub fn show(&mut self, ctx: &egui::Context) -> Outcome<(usize, bool)> {
+        // A phone: a sheet of the queues as choices, Start the queue now, Add to queue.
+        if crate::app::phone::active(ctx) {
+            return self.phone(ctx);
+        }
         window(
             ctx,
             "queue-pick",
@@ -6077,6 +6081,72 @@ impl QueuePick {
                 }
             },
         )
+    }
+
+    /// [`QueuePick::show`] on a phone: phonekit's sheet.
+    fn phone(&mut self, ctx: &egui::Context) -> Outcome<(usize, bool)> {
+        use crate::app::phone::Ico;
+        use crate::phonekit::{self as kit, Row, Trailing};
+        let tr = crate::i18n::t;
+        let names = self.names.clone();
+        let (chosen, start) = (self.chosen, self.start);
+        let mut pick = None;
+        let mut flip = false;
+        let (_, go, dismissed) = kit::sheet_with_footer(
+            ctx,
+            egui::Id::unique("phone-queue-pick"),
+            Some(tr("Download later")),
+            |ui| {
+                ui.spacing_mut().item_spacing.y = 0.0;
+                kit::section_header(ui, tr("Add to queue:").trim_end_matches([':', '：', ' ']));
+                for (k, name) in names.iter().enumerate() {
+                    let shown = tr(name);
+                    let r = Row::new(shown)
+                        .icon(Ico::Queues)
+                        .trailing(Trailing::Radio(k == chosen));
+                    if kit::row(ui, egui::Id::unique(("phone-queue-pick-row", k)), &r).clicked() {
+                        pick = Some(k);
+                    }
+                }
+                let r = Row::new(tr("Start the queue now")).trailing(Trailing::Switch(start));
+                if kit::row(ui, egui::Id::unique("phone-queue-pick-start"), &r).clicked() {
+                    flip = true;
+                }
+            },
+            16.0 + 48.0 + 8.0,
+            |ui, r| {
+                let b = egui::Rect::from_min_max(
+                    egui::pos2(r.min.x + 24.0, r.min.y + 12.0),
+                    egui::pos2(r.max.x - 24.0, r.min.y + 12.0 + 48.0),
+                );
+                kit::button(
+                    ui,
+                    b,
+                    egui::Id::unique("phone-queue-pick-go"),
+                    // i18n: the phone's Download later sheet: add the downloads to the queue chosen
+                    tr("Add to queue"),
+                    kit::Style::Go,
+                    true,
+                    false,
+                )
+                .clicked()
+            },
+        );
+        if let Some(k) = pick {
+            kit::haptic();
+            self.chosen = k;
+        }
+        if flip {
+            kit::haptic();
+            self.start = !self.start;
+        }
+        if go {
+            Outcome::Done((self.chosen, self.start))
+        } else if dismissed {
+            Outcome::Closed
+        } else {
+            Outcome::Open
+        }
     }
 }
 

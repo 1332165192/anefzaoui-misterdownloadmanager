@@ -18,6 +18,8 @@
 use super::*;
 
 /// Narrower than this (in points), the main window takes the phone's layout.
+// Read by android.rs (the display's width decides the layout there).
+#[cfg_attr(not(target_os = "android"), allow(dead_code))]
 pub const PHONE_WIDTH: f32 = 600.0;
 /// The top bar's height (a page's title and its buttons): Material's small top app bar.
 const BAR_H: f32 = crate::phonekit::dp::APP_BAR;
@@ -482,7 +484,11 @@ pub(crate) fn sheet_back(ctx: &egui::Context) {
 
 /// Whether the main window takes the phone's layout now.
 pub fn active(ctx: &egui::Context) -> bool {
-    (cfg!(target_os = "android") && ctx.content_rect().width() < PHONE_WIDTH) || preview()
+    // On Android always, whatever the width: a phone turned on its side, a tablet, a foldable's
+    // inner screen take the phone's layout too (its pages fit any width; the desktop's windows
+    // take no touch).
+    let _ = ctx;
+    cfg!(target_os = "android") || preview()
 }
 
 /// `MDM_PHONE` is set (the phone's layout looked at on a desktop): read once, as it is asked
@@ -517,6 +523,8 @@ pub(crate) enum PhonePage {
     Language(super::phonesettings::LanguagePage),
     /// A torrent's tabs (phonetorrent.rs).
     Torrent(super::phonetorrent::TorrentPage),
+    /// The queues' pages, Welcome, Help, Updates (phonesystem.rs).
+    System(Box<super::phonesystem::SystemPage>),
 }
 
 impl PhonePage {
@@ -527,6 +535,7 @@ impl PhonePage {
             PhonePage::Settings(p) => format!("settings-{:?}", p.section),
             PhonePage::Language(_) => "language".to_owned(),
             PhonePage::Torrent(p) => format!("torrent-{}", p.id),
+            PhonePage::System(p) => p.key(),
         }
     }
 
@@ -535,6 +544,7 @@ impl PhonePage {
         match self {
             PhonePage::Parts(p) => p.back(),
             PhonePage::Settings(p) => p.back(),
+            PhonePage::System(p) => p.back(),
             PhonePage::Language(_) | PhonePage::Torrent(_) => false,
         }
     }
@@ -553,6 +563,7 @@ impl App {
             PhonePage::Settings(p) => self.phone_settings_page(ui, full, p),
             PhonePage::Language(p) => self.phone_language_page(ui, full, p),
             PhonePage::Torrent(p) => self.phone_torrent_page(ui, full, p),
+            PhonePage::System(p) => self.phone_system_page(ui, full, p),
         };
         if !close {
             self.phone_pages.insert(depth, top);
@@ -741,8 +752,31 @@ impl App {
             tones.container,
         );
         ui.painter().rect_filled(full, 0.0, colors().phone_window);
-        let nav = egui::Rect::from_min_max(pos2(full.min.x, full.max.y - NAV_H), full.max);
-        let page = egui::Rect::from_min_max(full.min, pos2(full.max.x, nav.min.y));
+        // Landscape (a phone on its side, a tablet): the four pages on a rail along the left,
+        // the page beside it at the screen's whole height (a bottom bar took a quarter of it).
+        // Right to left keeps the bottom bar: the pages' English layout mirrors the whole width.
+        let rail = full.width() > full.height() && full.width() >= 560.0 && !winui::rtl();
+        let (nav, page) = if rail {
+            let w = crate::phonekit::dp::NAV;
+            (
+                egui::Rect::from_min_max(full.min, pos2(full.min.x + w, full.max.y)),
+                egui::Rect::from_min_max(pos2(full.min.x + w, full.min.y), full.max),
+            )
+        } else {
+            let nav = egui::Rect::from_min_max(pos2(full.min.x, full.max.y - NAV_H), full.max);
+            (
+                nav,
+                egui::Rect::from_min_max(full.min, pos2(full.max.x, nav.min.y)),
+            )
+        };
+        // Selection mode's commands: across the page's bottom (the bottom bar's place, or over
+        // the page's end beside the rail).
+        let picks_at = if rail {
+            egui::Rect::from_min_max(pos2(page.min.x, page.max.y - NAV_H), page.max)
+        } else {
+            nav
+        };
+        self.phone_system_tick(&ctx);
         let tab = current_tab(&ctx);
         // Back, in order: what floats over a page of the stack (its dialog, its sheet), then the
         // page itself; a desktop window's page over everything takes its own Back (Esc).
@@ -778,8 +812,11 @@ impl App {
             _ => {}
         }
         let picking = match tab {
-            Tab::Downloads | Tab::Queues => {
-                self.phone_downloads(ui, page, tab == Tab::Queues, &mut chosen)
+            Tab::Downloads => self.phone_downloads(ui, page, false, &mut chosen),
+            // The queues as cards, each with its own page (phonesystem.rs).
+            Tab::Queues => {
+                self.phone_queues(ui, page);
+                false
             }
             Tab::Browser => {
                 browser_page(ui, page);
@@ -795,10 +832,10 @@ impl App {
         // picked.
         if picking {
             // What applies to the picked downloads, and only that (phonedl.rs).
-            if let Some(cmd) = self.phone_pick_bar(ui, winui::rect(nav)) {
+            if let Some(cmd) = self.phone_pick_bar(ui, winui::rect(picks_at)) {
                 chosen = Some((cmd, None));
             }
-        } else if let Some(t) = nav_bar(ui, nav, tab) {
+        } else if let Some(t) = nav_bar(ui, nav, tab, rail) {
             // Browser: the phone's browser when there is one, else its page.
             if t != Tab::Browser || !open_browser(None) {
                 set_tab(&ctx, t);
@@ -925,8 +962,20 @@ impl App {
             |ui, page| {
                 ui.painter()
                     .rect_filled(page, 0.0, crate::phonekit::tones().surface);
+                // The notices first (no network, notifications off).
+                let notices_h = if queues {
+                    0.0
+                } else {
+                    self.phone_notices(
+                        ui,
+                        egui::Rect::from_min_size(
+                            pos2(page.min.x + EDGE, page.min.y + 8.0),
+                            egui::vec2(page.width() - 2.0 * EDGE, 0.0),
+                        ),
+                    )
+                };
                 let summary_at = egui::Rect::from_min_size(
-                    pos2(page.min.x + EDGE, page.min.y + 8.0),
+                    pos2(page.min.x + EDGE, page.min.y + 8.0 + notices_h),
                     egui::vec2(page.width() - 2.0 * EDGE, 0.0),
                 );
                 let (summary_cmd, summary_h) = self.summary_card(ui, summary_at, queues);
@@ -1601,7 +1650,10 @@ impl App {
     /// over the list (Back closes it, or goes to Downloads).
     #[cfg_attr(not(target_os = "android"), allow(dead_code))]
     pub(crate) fn phone_overlay(&self, ctx: &egui::Context) -> bool {
-        self.phone_modal()
+        // A kit sheet, dialog or page over the app (phonekit::floating): Back closes it; and
+        // the app's own windows over the pages (phonedl.rs).
+        crate::phonekit::floating(ctx)
+            || self.phone_modal()
             || self.popup.is_some()
             || !self.phone_pages.is_empty()
             || current_tab(ctx) != Tab::Downloads
@@ -1667,7 +1719,7 @@ fn browser_page(ui: &mut Ui, page: egui::Rect) {
 
 /// The bottom bar in `at`, `tab` chosen: each page's icon over its name, the chosen one in the
 /// accent with a short line under it. The page a tap asks for.
-fn nav_bar(ui: &mut Ui, at: egui::Rect, tab: Tab) -> Option<Tab> {
+fn nav_bar(ui: &mut Ui, at: egui::Rect, tab: Tab, rail: bool) -> Option<Tab> {
     let dests: Vec<crate::phonekit::Dest> = Tab::ALL
         .iter()
         .map(|t| crate::phonekit::Dest {
@@ -1676,8 +1728,13 @@ fn nav_bar(ui: &mut Ui, at: egui::Rect, tab: Tab) -> Option<Tab> {
         })
         .collect();
     let chosen = Tab::ALL.iter().position(|t| *t == tab).unwrap_or(0);
-    crate::phonekit::nav_bar(ui, at, egui::Id::unique("phone-nav"), &dests, chosen)
-        .map(|k| Tab::ALL[k])
+    let id = egui::Id::unique("phone-nav");
+    if rail {
+        crate::phonekit::nav_rail(ui, at, id, &dests, chosen)
+    } else {
+        crate::phonekit::nav_bar(ui, at, id, &dests, chosen)
+    }
+    .map(|k| Tab::ALL[k])
 }
 
 /// A page's top bar in `at` (English): Material's small top app bar's surface (no line: the
@@ -1707,7 +1764,7 @@ fn bar_title(ui: &Ui, top: egui::Rect, x: f32, title: &str, width: f32) {
 }
 
 /// MDM's icon at English `at` (mirrored in a right-to-left interface).
-fn logo(ui: &Ui, at: egui::Rect) {
+pub(crate) fn logo(ui: &Ui, at: egui::Rect) {
     let screen = winui::rect(at);
     egui::Image::from_bytes(
         "bytes://mdm-48.png",
@@ -2315,8 +2372,9 @@ impl PhoneRow {
                 // The reason, in the download's own words (its last error), else the list's.
                 parts.push(
                     it.error
-                        .clone()
+                        .as_deref()
                         .filter(|e| !e.trim().is_empty())
+                        .map(super::phonesystem::plain_error)
                         .unwrap_or_else(|| row.cells[list::STATUS].clone()),
                 );
             }

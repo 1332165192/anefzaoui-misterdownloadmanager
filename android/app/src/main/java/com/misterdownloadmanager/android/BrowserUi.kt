@@ -44,6 +44,7 @@ class Tokens(val context: Context) {
     val accentText = c(R.color.mdm_primary_text)
     val onAccent = c(R.color.mdm_on_primary)
     val field = c(R.color.mdm_container)
+    val secondary = c(R.color.mdm_secondary_container)
     val go = c(R.color.mdm_go)
     val onGo = c(R.color.mdm_on_go)
     val warn = c(R.color.mdm_error)
@@ -121,7 +122,7 @@ class Glyph(private val kind: Kind, color: Int, private val size: Int) : Drawabl
     enum class Kind {
         BACK, FORWARD, RELOAD, STOP, HOME, TABS, MENU, LOCK, UNLOCKED, SHIELD, SHIELD_OFF, CLOSE,
         ADD, SHARE, FIND, DESKTOP, EXTERNAL, DOWNLOAD, HISTORY, SETTINGS, VIDEO, PRIVATE, GRID,
-        LIST, COPY, UP, DOWN, MDM, SEARCH, WARN,
+        LIST, COPY, UP, DOWN, MDM, SEARCH, WARN, GLOBE, QUEUES, SLIDERS,
     }
 
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -199,6 +200,16 @@ class Glyph(private val kind: Kind, color: Int, private val size: Int) : Drawabl
             Kind.COPY -> { p.addRoundRect(RectF(8.5f, 8.5f, 19.5f, 19.5f), 2f, 2f, Path.Direction.CW); p.moveTo(15.5f, 5f); p.lineTo(6.5f, 5f); p.quadTo(4.5f, 5f, 4.5f, 7f); p.lineTo(4.5f, 15.5f) }
             Kind.UP -> { p.moveTo(6f, 15f); p.lineTo(12f, 9f); p.lineTo(18f, 15f) }
             Kind.DOWN -> { p.moveTo(6f, 9f); p.lineTo(12f, 15f); p.lineTo(18f, 9f) }
+            // MDM's bottom bar's (phone.rs Ico::Globe, Queues, Sliders), drawn the same.
+            Kind.GLOBE -> {
+                canvas.drawCircle(12f, 12f, 9f, paint); p.moveTo(3f, 12f); p.lineTo(21f, 12f)
+                p.addOval(RectF(9.4f, 3f, 14.6f, 21f), Path.Direction.CW)
+            }
+            Kind.QUEUES -> { p.moveTo(4f, 6f); p.lineTo(20f, 6f); p.moveTo(4f, 12f); p.lineTo(20f, 12f); p.moveTo(4f, 18f); p.lineTo(14f, 18f) }
+            Kind.SLIDERS -> {
+                p.moveTo(4f, 7f); p.lineTo(14f, 7f); p.moveTo(18f, 7f); p.lineTo(20f, 7f); canvas.drawCircle(16f, 7f, 2f, paint)
+                p.moveTo(4f, 17f); p.lineTo(8f, 17f); p.moveTo(12f, 17f); p.lineTo(20f, 17f); canvas.drawCircle(10f, 17f, 2f, paint)
+            }
         }
         canvas.drawPath(p, paint)
         canvas.restore()
