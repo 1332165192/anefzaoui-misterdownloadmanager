@@ -1,8 +1,9 @@
 # The Android app (android/, crates/android): both editions' debug APKs built for the emulator's
 # processor (x86_64), then run in an Android 14 emulator at a Pixel 6's density
-# (tools/android/smoke.sh): the app starts, downloads from the lab server with the app in the
-# background while its notification moves, turns and takes a tablet's screen, finishes a queue in
-# the background, and the Play edition refuses YouTube addresses. Then the phone's screens
+# (tools/android/smoke.sh): the app starts, its first start freshly installed on the phone's own
+# language page (never the desktop's setup window), downloads from the lab server with the app in
+# the background while its notification moves, turns and takes a tablet's screen, finishes a queue
+# in the background, and the Play edition refuses YouTube addresses; neither edition crashes. Then the phone's screens
 # (tools/shots/android.sh): each in light and dark, in English, German and Arabic, and on a
 # tablet's screen. The smoke test runs again in an Android 16 emulator (API 36). The APKs, the
 # screenshots, the notifications and the logs are the run's artifacts. The release pipeline runs

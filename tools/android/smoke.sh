@@ -5,20 +5,37 @@
 # tablet's; a queue that goes on and finishes with the app in the background, each of its files
 # then in the Download folder under its own name; the Play edition refusing YouTube addresses by
 # each way a link comes in, and downloading into a folder it makes and one another app made.
-# Screenshots, the notifications and the app's log go to $OUT.
+# Each edition's first start, freshly installed, opens the phone's own Welcome page, never the
+# desktop's setup window; neither edition crashes. Screenshots, the notifications and the app's
+# log go to $OUT.
 #
-#   tools/android/smoke.sh <full.apk> <play.apk> <out folder>
+#   tools/android/smoke.sh [--release] <full.apk> <play.apk> <out folder>
+#
+# --release: the release build (.github/workflows/android-release.yml), with its own package
+# (com.misterdownloadmanager.android, not .debug) and none of a debug build's test extras: each
+# edition's first start, one download from the lab server handed over as a second launch of the
+# app hands one to the running copy, and no crash.
 #
 # Needs adb with one emulator, and the lab server (mdm-labserver's `labserver`) listening on the
-# host's 127.0.0.1:8090 (the emulator's 10.0.2.2).
+# host's 127.0.0.1:8090 (the emulator's 10.0.2.2). --release needs root on the emulator (a
+# google_apis image: `su`, else `adb root`) to read the app's storage: a release build isn't
+# debuggable (no `run-as`).
 set -euo pipefail
 
+RELEASE=0
+if [ "${1:-}" = "--release" ]; then
+  RELEASE=1
+  shift
+fi
 FULL_APK=$1
 PLAY_APK=$2
 OUT=$3
 mkdir -p "$OUT"
 
 PKG=com.misterdownloadmanager.android.debug
+[ "$RELEASE" = 1 ] && PKG=com.misterdownloadmanager.android
+# The app's own storage (getFilesDir()/mdm: the list, the settings, the logs, ipc.json).
+APPDATA=/data/user/0/$PKG/files/mdm
 ACTIVITY=com.misterdownloadmanager.android.MainActivity
 TEST=com.misterdownloadmanager.android.TEST_DOWNLOAD
 TEST_QUEUE=com.misterdownloadmanager.android.TEST_QUEUE
@@ -36,6 +53,26 @@ DL=/sdcard/Download/MisterDownloadManager
 shot() { adb exec-out screencap -p > "$OUT/$1.png"; }
 fail() { echo "FAIL: $*" >&2; exit 1; }
 
+# A command in the app's storage: as the app (`run-as`) for a debug build, as root for a release
+# build.
+ROOT=()
+if [ "$RELEASE" = 1 ]; then
+  if [ "$(adb shell su 0 id -u 2>/dev/null | tr -d '\r')" = 0 ]; then
+    ROOT=(su 0)
+  else
+    adb root > /dev/null
+    adb wait-for-device
+    [ "$(adb shell id -u | tr -d '\r')" = 0 ] || fail "no root on this emulator: the release build's storage can't be read"
+  fi
+fi
+as_app() {
+  if [ "$RELEASE" = 1 ]; then
+    adb shell "${ROOT[@]}" "$@"
+  else
+    adb shell run-as "$PKG" "$@"
+  fi
+}
+
 # Whatever step fails, what the system and the app said is kept (the logs below were only saved
 # at the end of each edition's part, so an early failure left none). Two failures seen in CI had
 # nothing to read: `adb uninstall` answering "Failure calling service package: Broken pipe (32)"
@@ -50,7 +87,7 @@ keep_evidence() {
   adb logcat -b all -d > "$OUT/failed-logcat.txt" 2>&1
   echo "-- the crash buffer:"
   adb logcat -b crash -d 2>&1 | tail -n 80
-  adb shell run-as "$PKG" cat files/mdm/logs/mdm.log > "$OUT/failed-app.log" 2>&1
+  as_app cat "$APPDATA/logs/mdm.log" > "$OUT/failed-app.log" 2>&1
   adb shell pidof "$PKG" > "$OUT/failed-state.txt" 2>&1
   {
     echo "-- boot completed / system_server pid"
@@ -107,7 +144,7 @@ in_downloads() {
 
 # The resume states the app keeps in its own storage (files/mdm/states), one per line: none is
 # left once its download is done.
-states() { adb shell run-as "$PKG" ls files/mdm/states 2>/dev/null | tr -d '\r' || true; }
+states() { as_app ls "$APPDATA/states" 2>/dev/null | tr -d '\r' || true; }
 
 # What a download keeps while it isn't done (its `.mdm.part`, a resume state, a save's staging
 # file) left in the Download folder, but for the names given (downloads still running).
@@ -145,9 +182,9 @@ queue_done() {
     END { n = 0; for (k in seen) n++; print n }'
 }
 
-# The app's log (files/mdm/logs/mdm.log, a debug build's, read as the app).
+# The app's log (files/mdm/logs/mdm.log).
 app_log() {
-  adb shell run-as "$PKG" cat files/mdm/logs/mdm.log 2>/dev/null || true
+  as_app cat "$APPDATA/logs/mdm.log" 2>/dev/null || true
 }
 
 queue_started() { notes | grep -q 'queue1\.bin'; }
@@ -168,6 +205,107 @@ wait_for() { # seconds, then a command that must succeed
   done
 }
 
+# A fresh install's first start (the edition's name): what it shows first is the phone's own
+# Welcome page (the language a row on it), never the desktop's setup window (a small list, Back and Finish), which a
+# fresh install on a phone once showed while every check here passed. The app logs which of the
+# two it opened (app.rs `first_start_setup`), from the branch that chooses: that is the check.
+# The screen is egui's drawing, one surface uiautomator can't read, so the screenshot is the
+# evidence, not the test.
+first_frame_drawn() { app_log | grep -q "first frame drawn"; }
+first_start_said() { app_log | grep -qE "first start: (the phone's Welcome page|the setup window)"; }
+first_start() {
+  wait_for 60 first_frame_drawn || fail "the $1 edition drew no first frame in 60 s"
+  wait_for 20 first_start_said \
+    || fail "the $1 edition's first start opened neither the phone's Welcome page nor the setup window"
+  # The page opened on that frame, drawn on the next ones.
+  sleep 2
+  shot "fresh-first-start-$1"
+  app_log | grep -E "first frame drawn|first start" > "$OUT/fresh-first-start-$1.txt" || true
+  cat "$OUT/fresh-first-start-$1.txt"
+  if grep -q "first start: the setup window" "$OUT/fresh-first-start-$1.txt"; then
+    fail "the $1 edition's first start showed the desktop's setup window, not the phone's Welcome page (fresh-first-start-$1.png)"
+  fi
+  grep -q "first start: the phone's Welcome page" "$OUT/fresh-first-start-$1.txt" \
+    || fail "the $1 edition's first start didn't open the phone's Welcome page"
+  echo "first start: the phone's Welcome page ($1 edition)"
+}
+
+# No crash of the app (the edition's name): none in the system's crash log (a Java exception's
+# `Process: <package>, PID`, a native crash's `>>> <package> <<<`), no crash.log of a Rust panic
+# in its storage, and its process still there.
+no_crash() {
+  local crashes
+  crashes=$(adb logcat -b crash -d 2>/dev/null | grep -F -e "Process: $PKG, " -e ">>> $PKG <<<" || true)
+  if [ -n "$crashes" ]; then
+    adb logcat -b crash -d > "$OUT/$1-crash-buffer.txt" 2>&1 || true
+    fail "the $1 edition crashed (see $1-crash-buffer.txt): $crashes"
+  fi
+  if as_app test -e "$APPDATA/crash.log"; then
+    as_app cat "$APPDATA/crash.log" > "$OUT/$1-crash.log" 2>&1 || true
+    fail "the $1 edition panicked (see $1-crash.log): $(head -n 1 "$OUT/$1-crash.log")"
+  fi
+  adb shell pidof "$PKG" > /dev/null || fail "the $1 edition's process ended"
+}
+
+# The release build takes no test extras: a download is handed over as a second launch of the
+# app hands one to the running copy (mdm_ipc: one JSON line with the token from the app's
+# ipc.json, to its loopback port, here through `adb forward`), with no Download File Info (`/n`).
+HAND_OVER='
+import json, socket, sys
+endpoint = json.load(sys.stdin)
+with socket.create_connection(("127.0.0.1", int(sys.argv[1])), timeout=10) as s:
+    line = {"token": endpoint["token"], "url": sys.argv[2], "silent": True}
+    s.sendall((json.dumps(line) + "\n").encode())
+    print(s.makefile().readline().strip())
+'
+hand_over() {
+  local endpoint port hostport reply
+  endpoint=$(as_app cat "$APPDATA/ipc.json" 2>/dev/null | tr -d '\r')
+  port=$(python3 -c 'import json, sys; print(json.load(sys.stdin)["port"])' <<< "$endpoint") \
+    || fail "the app's ipc.json can't be read"
+  hostport=$(adb forward tcp:0 "tcp:$port" | tr -d '\r')
+  reply=$(python3 -c "$HAND_OVER" "$hostport" "$1" <<< "$endpoint" 2>&1 || true)
+  adb forward --remove "tcp:$hostport" || true
+  [ "$reply" = ok ] || fail "the app didn't take the download handed over (it answered: $reply)"
+}
+
+# The release build's run for one edition (its name, its APK).
+release_edition() {
+  local name=$1 apk=$2 file="release-$1.bin" path size left
+  echo "== the $name edition's release build"
+  adb install -r "$apk"
+  adb shell pm grant "$PKG" android.permission.POST_NOTIFICATIONS || true
+  adb logcat -c
+  adb shell am start -W -n "$PKG/$ACTIVITY"
+  wait_for 60 sh -c "adb shell pidof $PKG >/dev/null" || fail "the $name edition didn't start"
+  first_start "$name"
+  # 8 MB at 1 MB/s a connection: a few seconds.
+  hand_over "http://10.0.2.2:8090/gen/8M/$file?rate=1M"
+  if ! wait_for 90 in_downloads "$file"; then
+    dl_files > "$OUT/release-$name-download-folder.txt"
+    fail "the $name edition's download didn't reach its name in 90 s (see release-$name-download-folder.txt)"
+  fi
+  path=$(dl_files | grep -F "/$file" | head -n 1)
+  size=$(adb shell stat -c %s "$path" | tr -d '\r')
+  [ "$size" = 8388608 ] || fail "$file is $size bytes, not 8388608"
+  left=$(leftovers)
+  [ -z "$left" ] || fail "the finished download left its files in the Download folder: $left"
+  echo "release: $path, $size bytes"
+  shot "release-$name-downloaded"
+  app_log > "$OUT/release-$name-app.log"
+  adb logcat -d > "$OUT/release-$name-logcat.txt" || true
+  no_crash "$name"
+  uninstall_app "$name"
+  adb shell rm -f "$path"
+}
+
+if [ "$RELEASE" = 1 ]; then
+  release_edition full "$FULL_APK"
+  release_edition play "$PLAY_APK"
+  echo "smoke test of the release build passed"
+  exit 0
+fi
+
 echo "== the full edition"
 adb install -r "$FULL_APK"
 adb shell pm grant "$PKG" android.permission.POST_NOTIFICATIONS || true
@@ -177,8 +315,11 @@ cat "$OUT/screen.txt"
 adb logcat -c
 adb shell am start -W -n "$PKG/$ACTIVITY"
 wait_for 60 sh -c "adb shell pidof $PKG >/dev/null" || fail "the app didn't start"
-# The first frames (fonts, the list) before the first picture.
-sleep 15
+started=$SECONDS
+first_start full
+# The first frames (fonts, the list) before the first picture, 15 s after the start as before.
+left=$((15 - (SECONDS - started)))
+[ "$left" -le 0 ] || sleep "$left"
 adb shell pidof "$PKG" >/dev/null || fail "the app ended after starting"
 shot 01-started
 
@@ -323,6 +464,7 @@ sleep 2
 
 app_log > "$OUT/full-app.log"
 adb logcat -d > "$OUT/full-logcat.txt" || true
+no_crash full
 # No desktop window may be drawn on the phone (phone.rs desktop_window): every screen the test
 # opened is built from the phone's own parts. The line is in the app's log, not logcat.
 app_log > "$OUT/full-guard.log"
@@ -336,7 +478,10 @@ adb install -r "$PLAY_APK"
 adb shell pm grant "$PKG" android.permission.POST_NOTIFICATIONS || true
 adb shell am start -W -n "$PKG/$ACTIVITY"
 wait_for 60 sh -c "adb shell pidof $PKG >/dev/null" || fail "the Play edition didn't start"
-sleep 15
+started=$SECONDS
+first_start play
+left=$((15 - (SECONDS - started)))
+[ "$left" -le 0 ] || sleep "$left"
 # The test extra, a Share of a text with the link, a link opened with MDM (with its type, as a
 # browser hands a download over): three refusals, each said, nothing downloaded.
 adb shell am start -n "$PKG/$ACTIVITY" --es "$TEST" "$(device_arg "https://www.youtube.com/watch?v=aqz-KE-bpKQ")"
@@ -381,5 +526,6 @@ if grep -F "desktop window on the phone:" "$OUT/play-app.log"; then
   fail "a desktop window was drawn on the phone (above)"
 fi
 adb shell pidof "$PKG" >/dev/null || fail "the Play edition ended"
+no_crash play
 uninstall_app play
 echo "smoke test passed"

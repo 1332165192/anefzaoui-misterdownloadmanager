@@ -2512,6 +2512,9 @@ These ship in a later version, when they're ready.
   maintainer); what the first closed test's start-check found (in review:
   the screen coming back after Android starts it again, Add link's sheet above the keyboard,
   MDM's folders made without asking, the downloads' progress kept in the app's storage, a
+  privacy policy link in the app, an emulator run on Android 16 in CI); the video tool started
+  once in the background after the app's start, so a first look-up doesn't pay its cold start
+  (in review); then its releases. With
   privacy policy link in the app, an emulator run on Android 16 in CI); the phone's interface
   rebuilt as a native Android app's, in three steps (in review: its shared parts first, as
   Material 3 measures them: full-width rows a thumb can hit, top and bottom bars, sheets,
@@ -2531,7 +2534,9 @@ These ship in a later version, when they're ready.
   to edge behind the system bars; text that follows Android's font size; a launch screen in the
   app's own colours until its first frame; then Settings as pages of rows with a searchable
   language list, choices as dialogs and menus as sheets, the colours following the theme; then
-  the Downloads list with honest stages, failed rows with Retry, and a torrent's tabs); then
+  the Downloads list with honest stages, failed rows with Retry, and a torrent's tabs); CI
+  checking what a fresh install shows first (the phone's own language page) and running the
+  release build itself in an emulator before it is signed (in review); then
   every window left on the phone rebuilt from those parts, none of the desktop's drawn there,
   with a check that fails the emulator's test if one is (in review: every setting as a phone
   page, About, the language list's flags; Download video with all its options and its

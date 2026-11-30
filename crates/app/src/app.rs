@@ -14816,6 +14816,9 @@ impl App {
                     // until changed) on a row of it; no system question over it (notifications are
                     // asked at the first download, phonesystem.rs).
                     if need.language {
+                        // The emulator's smoke test (tools/android/smoke.sh) looks for this line
+                        // in a fresh install's log.
+                        tracing::info!("first start: the phone's Welcome page");
                         self.phone_open(phone::PhonePage::System(Box::new(
                             phonesystem::SystemPage::Welcome,
                         )));
@@ -14828,6 +14831,10 @@ impl App {
                 self.extension_weighed = true;
                 if self.setup.is_none() {
                     self.setup_done();
+                } else {
+                    // On a phone, smoke.sh fails on this line: the desktop's window, not the
+                    // phone's page.
+                    tracing::info!("first start: the setup window");
                 }
             }
         }

@@ -3,7 +3,8 @@
 # then one job makes the Google Play edition's AAB and the full edition's APKs from them with the
 # same script a release built locally uses (tools/android/build-android.mjs release --unsigned
 # --native), checks them (tools/android/verify-release.mjs) and records their build provenance.
-# The maintainer then signs them on their own computer (tools/android/sign-release.mjs, which
+# Then both editions' x86_64 APKs of that release run in an emulator (the `smoke` job, signed
+# there with a throwaway key). The maintainer then signs them on their own computer (tools/android/sign-release.mjs, which
 # checks this run, the provenance and every file first): the signing key never comes here, no
 # secret holds it. android/RELEASING.md says how.
 name: Android release
@@ -255,4 +256,129 @@ jobs:
           name: android-release-unsigned
           path: ${{ runner.temp }}/release
           if-no-files-found: error
+          retention-days: 30
+
+  # The lab server the emulator's smoke test downloads from (below), built while libmdm.so is.
+  labserver:
+    name: Lab server
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      - name: Build
+        run: |
+          rustup show active-toolchain || rustup toolchain install
+          cargo build -p mdm-labserver --locked
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: labserver
+          path: target/debug/labserver
+          if-no-files-found: error
+          retention-days: 1
+
+  # The release build itself in an emulator (Android 14, x86_64), as android.yml runs the debug
+  # build: each edition's x86_64 APK (the Play edition's made from its AAB by bundletool, as Play
+  # makes one) installed fresh and started, its first start showing the phone's language page,
+  # one download from the lab server finishing, and no crash (tools/android/smoke.sh --release).
+  # The release is unsigned here and Android installs only a signed APK: they are signed in this
+  # job with a throwaway key made in this job, never the release key, and nothing of it is kept.
+  # A run whose smoke test failed isn't signed: sign-release.mjs takes only a successful run.
+  smoke:
+    name: Emulator smoke test (release, x86_64)
+    needs: [package, labserver]
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: android-release-unsigned
+          path: ${{ runner.temp }}/release
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: labserver
+          path: ${{ runner.temp }}/labserver
+
+      - name: Signed with a throwaway key
+        run: |
+          apks="$RUNNER_TEMP/smoke-apks"
+          mkdir -p "$apks"
+          ks="$RUNNER_TEMP/throwaway.p12"
+          keytool -genkeypair -keystore "$ks" -storetype PKCS12 -storepass android -keypass android \
+            -alias throwaway -keyalg RSA -keysize 2048 -validity 2 -dname "CN=MDM CI throwaway" -noprompt
+          tools=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -n 1)
+          echo "build-tools: $tools"
+          full=$(ls "$RUNNER_TEMP"/release/MisterDownloadManager-*-android-x86_64*.apk)
+          aab=$(ls "$RUNNER_TEMP"/release/MisterDownloadManager-*-android-play*.aab)
+          # The full edition's APK as it was built (aligned, 16 KB pages), signed. (Unsigned, the
+          # release's files are named ...-unsigned.apk and ...-unsigned.aab.)
+          if ! "$tools/zipalign" -c -P 16 4 "$full" > /dev/null; then
+            echo "::warning::$(basename "$full") isn't aligned for 16 KB pages: aligned here before signing"
+            "$tools/zipalign" -f -P 16 4 "$full" "$RUNNER_TEMP/full-aligned.apk"
+            full=$RUNNER_TEMP/full-aligned.apk
+          fi
+          "$tools/apksigner" sign --ks "$ks" --ks-pass pass:android --ks-key-alias throwaway \
+            --out "$apks/full.apk" "$full"
+          # The Play edition: the universal APK bundletool makes from the AAB, signed by it.
+          jar=$(node --input-type=module -e "import { resolveBundletool } from './tools/android/toolchain.mjs'; console.log('JAR=' + await resolveBundletool());" | sed -n 's/^JAR=//p')
+          java -jar "$jar" build-apks --bundle="$aab" --output="$RUNNER_TEMP/play.apks" --mode=universal \
+            --ks="$ks" --ks-pass=pass:android --ks-key-alias=throwaway --key-pass=pass:android
+          unzip -p "$RUNNER_TEMP/play.apks" universal.apk > "$apks/play.apk"
+          for apk in "$apks"/*.apk; do
+            "$tools/apksigner" verify "$apk"
+            ls -l "$apk"
+          done
+          rm -f "$ks" "$RUNNER_TEMP/play.apks" "$RUNNER_TEMP/full-aligned.apk"
+
+      - name: Lab server
+        run: |
+          chmod +x "$RUNNER_TEMP/labserver/labserver"
+          "$RUNNER_TEMP/labserver/labserver" --bind 127.0.0.1:8090 > "$RUNNER_TEMP/labserver.log" 2>&1 &
+          for i in $(seq 30); do curl -fs http://127.0.0.1:8090/ > /dev/null && exit 0; sleep 1; done
+          echo "the lab server didn't answer" >&2
+          cat "$RUNNER_TEMP/labserver.log" >&2
+          exit 1
+
+      # The emulator needs KVM: the runner's user may use it.
+      - name: KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Emulator smoke test
+        timeout-minutes: 30
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          profile: pixel_6
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: bash tools/android/smoke.sh --release "$RUNNER_TEMP/smoke-apks/full.apk" "$RUNNER_TEMP/smoke-apks/play.apk" "$RUNNER_TEMP/smoke"
+
+      - name: Lab server's log
+        if: always()
+        run: cp "$RUNNER_TEMP/labserver.log" "$RUNNER_TEMP/smoke/" 2>/dev/null || true
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: android-release-smoke
+          path: ${{ runner.temp }}/smoke
+          if-no-files-found: warn
           retention-days: 30
