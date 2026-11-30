@@ -1297,7 +1297,7 @@
 #. File Properties button: opens the download's own request settings (User-Agent, headers, connections, proxy)
 #. the trailing ... means it is still going on: keep it
 	Connection...	Connection...
-#. text in the Options window; text in a download's progress window
+#. text in the Options window
 #. Site rules: column title: the number of connections (empty: the default)
 	Connections	Connections
 #. page title in the Options window
@@ -1351,6 +1351,7 @@
 #. Options → Remote → aria2 RPC button: copy the secret
 	Copy secret	Copy secret
 #. text in a download's progress window
+#. a button on the phone's download page: copies its address
 	Copy the address	Copy the address
 #. text in countries.rs
 #. a country's name (where a download's server is)
@@ -3818,7 +3819,6 @@
 #. button in crashui.rs; button in a dialog box; text in a dialog box; text in a download's progress window; button in torrentfiles.rs; text in torrentfiles.rs
 #. crash report window button: show the report's file in its folder
 #. title of the message when the folder of a downloaded file can't be shown
-#. button that opens the folder the download is saved in
 #. button that opens the torrent's containing folder in the file manager
 	Open folder	Open folder
 #. text in phonebrowser.rs

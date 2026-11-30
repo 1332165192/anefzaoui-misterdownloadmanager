@@ -101,6 +101,8 @@ struct Shared {
     stops: Vec<u64>,
     /// The notifications' Resumes (a paused download's), for the window ([`take_resumes`]).
     resumes: Vec<u64>,
+    /// Finished archives found damaged: their notification says so, never "complete".
+    damaged: Vec<u64>,
     /// Why the window keeps the phone awake (its last [`super::keep_awake`]), and whether this
     /// thread let the service go meanwhile, nothing running.
     reason: Option<String>,
@@ -263,6 +265,7 @@ pub fn forget(ids: &[u64]) {
 /// A finished archive whose test found it damaged: its "Download complete" becomes a
 /// "Damaged" notification (it isn't a success).
 pub fn damaged(id: u64, name: &str) {
+    hub().lock().damaged.push(id);
     if let Some(h) = super::host() {
         h.downloads(
             &serde_json::json!({
@@ -393,7 +396,7 @@ impl Ticker {
                         path: String::new(),
                     });
                 }
-                if look.state == State::Done {
+                if look.state == State::Done && !s.damaged.contains(&e.watch.id) {
                     done.push(Notice {
                         id: e.watch.id,
                         name: e.watch.name.clone(),

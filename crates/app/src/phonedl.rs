@@ -441,7 +441,7 @@ impl App {
 
     /// Selection mode's bar at the bottom (`nav`, screen): what applies to the downloads picked,
     /// and only that: Open (one finished), Share (finished ones), Pause or Resume, Delete.
-    pub(crate) fn phone_pick_bar(&mut self, ui: &mut Ui, nav: egui::Rect) -> Option<Cmd> {
+    pub(super) fn phone_pick_bar(&mut self, ui: &mut Ui, nav: egui::Rect) -> Option<Cmd> {
         let picked = self.chosen(None);
         let done = picked.iter().filter(|i| i.status == Status::Complete).count();
         let running = picked.iter().any(|i| i.live.is_some());
@@ -512,7 +512,7 @@ impl App {
 /// The picked downloads' overflow on the phone: the desktop's right-click menu less what the
 /// contextual bar has (Open, Share, Pause, Resume, Delete) and less what can't be done now (it
 /// is hidden, not greyed); empty submenus and doubled separators go too.
-pub(crate) fn trim_overflow(entries: Vec<MenuEntry<Cmd>>) -> Vec<MenuEntry<Cmd>> {
+pub(super) fn trim_overflow(entries: Vec<MenuEntry<Cmd>>) -> Vec<MenuEntry<Cmd>> {
     let on_bar = |c: &Cmd| {
         matches!(
             c,
