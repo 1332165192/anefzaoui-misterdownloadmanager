@@ -878,6 +878,23 @@ pub fn button(
     resp
 }
 
+/// A folder as a person reads it on a phone: from the phone's storage, its parts parted by ›
+/// (Download › MisterDownloadManager), on the adding pages' Save to rows.
+pub fn shown_folder(path: &str) -> String {
+    let p = path.trim().trim_end_matches('/');
+    let rest = p
+        .strip_prefix("/storage/emulated/0/")
+        .or_else(|| p.strip_prefix("/sdcard/"))
+        .unwrap_or(p);
+    crate::i18n::ltr(
+        &rest
+            .split('/')
+            .filter(|s| !s.is_empty())
+            .collect::<Vec<_>>()
+            .join(" › "),
+    )
+}
+
 /// The height a [`button`] `width` wide needs for `label`: 40 dp, or more where the label
 /// wraps to two lines (a long language, a large font).
 pub fn button_h(ui: &Ui, label: &str, width: f32) -> f32 {

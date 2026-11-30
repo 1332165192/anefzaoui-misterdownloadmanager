@@ -582,6 +582,10 @@ pub fn texts_json() -> String {
         "Requests on this page: {n}",
         // i18n: the phone's browser: a chip over the page: a video was found
         "Video found",
+        // i18n: the phone's browser: Video found's sheet: download the page's video file itself, with MDM (no helper needed)
+        "Download this file",
+        // i18n: the phone's browser: Video found's sheet: open Download video for the page's qualities and formats (yt-dlp)
+        "More qualities and formats",
         // i18n: the phone's browser: the download sheet's title
         "Download file",
         // i18n: the phone's browser: the download sheet: the file's size is not known

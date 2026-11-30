@@ -246,6 +246,20 @@ fn rising_sheet<R>(
     // in it (a finger moves them, `dialogs::scroll`) so the buttons are reached.
     let fits = height + 62.0 + 20.0 <= room.height() - 24.0;
     let head = if fits { 62.0 } else { 24.0 };
+    // Going on from the sheet before it ([`sheet_continues`], a few frames ago at most): shown
+    // whole from its first frame.
+    let pass = ctx.cumulative_pass_nr();
+    let first = ctx
+        .data(|d| d.get_temp::<(f64, u64)>(id.with("entrance")))
+        .is_none_or(|(_, last)| last + 1 < pass);
+    if first
+        && ctx
+            .data_mut(|d| d.remove_temp::<u64>(sheet_continues_key()))
+            .is_some_and(|at| at + 10 >= pass)
+    {
+        let now = ctx.input(|i| i.time);
+        ctx.data_mut(|d| d.insert_temp(id.with("entrance"), (now - 10.0, pass)));
+    }
     let shown = entrance(ctx, id, 0.25);
     let total = (height + head + 20.0).min(room.height() - if fits { 24.0 } else { 4.0 });
     let top_y = room.max.y - total * shown;
@@ -331,6 +345,17 @@ fn rising_sheet<R>(
 /// How far the entrance of what `id` names has come, from 0 to 1, eased out (fast, then
 /// settling) over `secs`: counted from the first pass it is drawn in after one it wasn't, so it
 /// plays each time it opens. Asks for the frames it needs.
+fn sheet_continues_key() -> egui::Id {
+    egui::Id::unique("phone-sheet-continues")
+}
+
+/// The next sheet that rises ([`sheet_rise`]) goes on from the one closing now (Add a link's
+/// address, then its file): it is there at once, without rising again, so the two read as one.
+pub(crate) fn sheet_continues(ctx: &egui::Context) {
+    let pass = ctx.cumulative_pass_nr();
+    ctx.data_mut(|d| d.insert_temp(sheet_continues_key(), pass));
+}
+
 fn entrance(ctx: &egui::Context, id: egui::Id, secs: f64) -> f32 {
     let now = ctx.input(|i| i.time);
     let pass = ctx.cumulative_pass_nr();
@@ -1530,12 +1555,20 @@ impl App {
             let cy = card_r.center().y;
             let fig_w = fig_g.size().x;
             let uh = unit_g.size().y;
-            kit::draw_from_start(ui, fig_g, kit::start_x(card_r, 16.0), cy - fh / 2.0);
-            kit::draw_from_start(
-                ui,
+            // The figure and its unit from the reading's start, as the full card places them
+            // (their galleys aren't laid out from the start, as `kit::layout`'s are).
+            let x = kit::start_x(card_r, 16.0);
+            let (fx, ux) = if crate::i18n::rtl() {
+                (x - fig_w, x - fig_w - 6.0 - unit_g.size().x)
+            } else {
+                (x, x + fig_w + 6.0)
+            };
+            ui.painter()
+                .galley(pos2(fx, cy - fh / 2.0), fig_g, t.on_surface);
+            ui.painter().galley(
+                pos2(ux, cy + fh / 2.0 - uh - 3.0),
                 unit_g,
-                kit::start_x(card_r, 16.0 + fig_w + 6.0),
-                cy + fh / 2.0 - uh - 3.0,
+                t.on_surface_variant,
             );
             kit::draw_from_start(
                 ui,

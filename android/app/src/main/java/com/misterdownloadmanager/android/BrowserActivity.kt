@@ -1183,9 +1183,59 @@ class BrowserActivity : AppCompatActivity(), TabScreen {
         }
     }
 
-    /** The page's video to MDM's Download video window (its qualities), MDM in front. */
+    /**
+     * Video found: a page that plays a video file itself (an mp4, a webm... its address seen
+     * as the page loaded it) offers that file first, downloaded by MDM's engine at once (no
+     * helper to install); then, or alone on a site's page (a stream), Download video's
+     * qualities and formats (yt-dlp).
+     */
     private fun video() {
         val t = BrowserTabs.current ?: return
+        val files = t.media.filter { directFile(it) && offered(it) }.sorted().take(3)
+        if (files.isEmpty()) {
+            videoPage(t)
+            return
+        }
+        sheet { s ->
+            s.addView(k.label(tr("Video found"), 22f).apply { setPaddingRelative(k.dp(24), 0, k.dp(24), k.dp(8)) })
+            for (url in files) {
+                val name = BrowserTab.fileName(url, null, null)
+                s.addView(k.row(Glyph.Kind.DOWNLOAD, tr("Download this file"), name, null) {
+                    (s.tag as? Dialog)?.dismiss()
+                    downloadNow(t, url, name)
+                }, k.matchWrap())
+            }
+            s.addView(k.row(Glyph.Kind.VIDEO, tr("More qualities and formats"), null, null) {
+                (s.tag as? Dialog)?.dismiss()
+                videoPage(t)
+            }, k.matchWrap())
+        }
+    }
+
+    /** A video file's own address (not a stream's playlist: HLS, DASH), which MDM's engine downloads. */
+    private fun directFile(url: String): Boolean {
+        if (!url.startsWith("http://") && !url.startsWith("https://")) return false
+        val path = Uri.parse(url).path?.lowercase() ?: return false
+        return listOf(".mp4", ".webm", ".mov", ".m4v", ".mkv").any { path.endsWith(it) }
+    }
+
+    /** `url` handed to MDM's engine at once (the page's cookies and agent with it), then a snackbar. */
+    private fun downloadNow(tab: BrowserTab, url: String, name: String) {
+        val json = JSONObject()
+            .put("url", url)
+            .put("name", name)
+            .put("mime", JSONObject.NULL)
+            .put("size", -1L)
+            .put("page", tab.url)
+            .put("cookies", tab.cookies(url) ?: JSONObject.NULL)
+            .put("user_agent", tab.userAgent())
+            .put("private", tab.private)
+        val err = BrowserNative.nativeDownload(json.toString())
+        if (err != null) snackbar(err, null, null) else snackbar(tr("Downloading {name}", "name" to name), tr("View")) { toApp("downloads") }
+    }
+
+    /** The page's video to MDM's Download video window (its qualities), MDM in front. */
+    private fun videoPage(t: BrowserTab) {
         val json = JSONObject()
             .put("page", t.url)
             .put("title", t.title)
