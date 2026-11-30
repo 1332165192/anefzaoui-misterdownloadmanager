@@ -1039,7 +1039,11 @@ impl Progress {
                 }
                 // i18n: tab title: how the download is going
                 kit::section_header(ui, crate::i18n::t("Download status"));
-                for (label, value) in rows.iter().filter(|(l, _)| !explained || *l == "Status") {
+                // (A figure not known now, such as the speed of a paused download, isn't listed.)
+                for (label, value) in rows
+                    .iter()
+                    .filter(|(l, v)| (!explained || *l == "Status") && !v.trim().is_empty())
+                {
                     let label = crate::i18n::t(label);
                     kit::row(
                         ui,
