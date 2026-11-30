@@ -3033,7 +3033,11 @@ pub(crate) fn lookup_error(
     } else if lower.contains("drm") {
         // i18n: the Download video window: the page's video is copy-protected
         "This video is protected (DRM): no tool can save it."
-    } else if lower.contains("unsupported url") {
+    } else if lower.contains("unsupported url")
+        // A phone: the page sent yt-dlp to the site's sign-in page (its address says so), which
+        // has no video: it is the sign-in that is missing (MDM's browser signs in, videophone.rs).
+        && !(cfg!(target_os = "android") && asks_sign_in(&lower))
+    {
         // i18n: the Download video window: yt-dlp found no video on the page
         "No video found on this page. Play the video, then use the Download video button over it."
     } else if mdm_tools::proc::cut_short(e) {

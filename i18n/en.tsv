@@ -3684,6 +3684,9 @@
 	Packed	Packed
 #. text in gallerydlg.rs; text in galleryphone.rs; text in the Download video window; text in videophone.rs
 	Page address	Page address
+#. text in grabberphone.rs
+#. the phone's Link grabber: the box for a page's address (its links are taken) or links
+	Page or link address	Page or link address
 #. button in the Options window; text in remote.rs
 #. button: pair with the device whose address and code are typed
 #. remote control page (on a phone): button: pair this phone with MDM
@@ -3742,6 +3745,9 @@
 #. text in the Add torrent window
 #. "Look up" is the button that reads the torrent: use its translation
 	Paste a magnet link or choose a .torrent file, then Look up.	Paste a magnet link or choose a .torrent file, then Look up.
+#. text in grabberphone.rs
+#. the phone's Link grabber: takes the links copied to the clipboard
+	Paste links	Paste links
 #. text in the Link grabber window
 #. Link grabber, while it is empty
 	Paste links here (Ctrl+V), or send a page's links from the browser.	Paste links here (Ctrl+V), or send a page's links from the browser.
@@ -3751,7 +3757,7 @@
 #. text in the Options window; text in phoneoptions.rs
 #. Options → Add an account: label before the field for the service's API key (Premiumize: the only way to sign in; the key is on the service's Account page)
 	Paste your API key (from the service's Account page):	Paste your API key (from the service's Account page):
-#. text in the Link grabber window
+#. text in the Link grabber window; text in grabberphone.rs
 #. Link grabber: where links came from: the clipboard (pasted with Ctrl+V)
 	Pasted	Pasted
 #. text in a download's progress window; text in remote.rs
@@ -4833,6 +4839,9 @@
 #. text in countries.rs
 #. a country's name (where a download's server is)
 	Tajikistan	Tajikistan
+#. text in grabberphone.rs
+#. the phone's Link grabber: takes the page or links typed in the box above
+	Take its links	Take its links
 #. text in countries.rs
 #. a country's name (where a download's server is)
 	Tanzania	Tanzania

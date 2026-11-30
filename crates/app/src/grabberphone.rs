@@ -19,6 +19,10 @@ pub(super) struct PhoneUi {
     settings: Option<usize>,
     /// Links drawn (more on "Show more").
     shown: usize,
+    /// The address box: a page whose links are taken, or links typed (the desktop's Ctrl+V).
+    address: String,
+    /// Paste's read of the clipboard, until its answer comes.
+    clip: crate::clipboard::Prefill,
 }
 
 impl Grabber {
@@ -75,6 +79,58 @@ impl Grabber {
 
     fn phone_body(&mut self, ui: &mut Ui, id: egui::Id) {
         let t = kit::tones();
+        // Links come in as the desktop's Ctrl+V brings them: a page's address (read for its
+        // links once it is found to be a page, #705), links typed, or the clipboard's.
+        if let Some(text) = self.phone.clip.take() {
+            let found = crate::transfer::import(&text);
+            self.add(found, crate::i18n::t("Pasted").to_owned(), |_| false);
+        }
+        ui.add_space(8.0);
+        let out = kit::field(
+            ui,
+            id.with("address"),
+            // i18n: the phone's Link grabber: the box for a page's address (its links are taken) or links
+            crate::i18n::t("Page or link address"),
+            &mut self.phone.address,
+            Keyboard::Url,
+            false,
+            "https://",
+            None,
+        );
+        let typed = crate::transfer::import(&self.phone.address);
+        let add = kit::wide_button(
+            ui,
+            id.with("add"),
+            // i18n: the phone's Link grabber: takes the page or links typed in the box above
+            crate::i18n::t("Take its links"),
+            kit::Style::Tonal,
+            !typed.is_empty(),
+            false,
+        )
+        .clicked()
+            || (out.submitted && !typed.is_empty());
+        if add {
+            kit::haptic();
+            let source = std::mem::take(&mut self.phone.address);
+            self.add(typed, source.trim().to_owned(), |_| false);
+        }
+        if kit::wide_button(
+            ui,
+            id.with("paste"),
+            // i18n: the phone's Link grabber: takes the links copied to the clipboard
+            crate::i18n::t("Paste links"),
+            kit::Style::Text,
+            true,
+            false,
+        )
+        .clicked()
+        {
+            self.phone.clip = crate::clipboard::Prefill::ask();
+            ui.ctx().request_repaint();
+        }
+        if self.links.is_empty() {
+            return;
+        }
         let line = crate::i18n::fmt(
             crate::i18n::t("Source: {source}"),
             &[("source", &self.source)],

@@ -2154,6 +2154,11 @@ pub fn dialog(ctx: &egui::Context, id: Id, d: &mut Dialog) -> DialogOut {
                     if *number && edit.has_focus() {
                         want_keyboard(Keyboard::Number);
                     }
+                    // Given the keys by the dialog, not a tap: its text is told to the
+                    // keyboard from here (`report_text`), so Delete has something to delete.
+                    if edit.has_focus() {
+                        report_text(edit.id, text);
+                    }
                     if *number {
                         text.retain(|c| c.is_ascii_digit() || c == '.' || c == ',');
                     }
