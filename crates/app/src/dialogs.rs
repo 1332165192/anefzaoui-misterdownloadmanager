@@ -6049,7 +6049,9 @@ pub fn preview_download(file: &Path, link: bool) {
 /// "Preview" of a torrent: its video or sound file (`torrents::preview_file`, from the
 /// torrent's own list) opens with its program. Returns at once.
 pub fn preview_torrent(file: PathBuf) {
-    crate::launch::spawn("preview", move || open_download_now(&file, false));
+    crate::launch::spawn("preview", move || {
+        open_download_now(&file, false);
+    });
 }
 
 /// A second name for the part file, the finished file's own (`<folder>\.mdm-preview\<name>`): the
