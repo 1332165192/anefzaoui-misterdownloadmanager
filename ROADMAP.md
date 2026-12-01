@@ -571,6 +571,8 @@ Bug fixes from the first days of 0.5.0, a Safari extension, and more file types.
 
 Everything below ships together, in version 0.6.0, the next release.
 
+- ✅ Silence automatic 7-Zip reminders across restarts while keeping the explanation for manual extraction
+  ([#2152](https://github.com/anefzaoui/misterdownloadmanager/issues/2152))
 - ✅ **macOS: respect the system region** for date order, clock format and the first day of the week
   ([#2154](https://github.com/anefzaoui/misterdownloadmanager/issues/2154))
 - ✅ **aria2's RPC**: AriaNg, browser add-ons made for aria2, NAS tools and scripts send their
