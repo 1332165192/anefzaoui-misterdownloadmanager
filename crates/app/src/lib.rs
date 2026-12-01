@@ -708,9 +708,7 @@ fn app() -> eframe::Result {
         renderer::Known::read(),
     );
     #[cfg(target_os = "macos")]
-    let menu_bar_only = start == Start::Session
-        && loaded.settings.menu_bar.enabled
-        && loaded.settings.menu_bar.main_window;
+    let menu_bar_only = start == Start::Session;
     let options = || eframe::NativeOptions {
         viewport: viewport.clone(),
         // Linux: X11 (XWayland) over Wayland when both are there, so menus open where clicked.

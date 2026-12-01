@@ -572,7 +572,7 @@ Bug fixes from the first days of 0.5.0, a Safari extension, and more file types.
 Everything below ships together, in version 0.6.0, the next release.
 
 - ✅ macOS: choose a running download in the menu bar to open its progress window. The menu
-  shows the file name and percentage when available, above the configurable tray commands. The Dock icon
+  shows the file name and percentage when available, above the existing tray commands. The Dock icon
   stays visible by default and can be hidden when closing the main window while completion dialogs can still appear. Optional
   launch at login starts in the menu bar with the main window hidden
   ([#1732](https://github.com/anefzaoui/misterdownloadmanager/issues/1732)).

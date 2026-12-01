@@ -233,15 +233,8 @@ impl Tray {
     }
 
     #[cfg(target_os = "macos")]
-    pub fn configure_menu_bar(&self, settings: crate::settings::MenuBarSettings, panel: bool) {
-        let n = &self.native;
-        if n.mac_menu.configure(&n.tray, settings, panel) {
-            n.visible_checked.set(None);
-            if let Ok(mut ids) = n.download_ids.lock() {
-                ids.clear();
-                self.shown_downloads.borrow_mut().clear();
-            }
-        }
+    pub fn set_panel(&self, panel: bool) {
+        self.native.tray.set_show_menu_on_left_click(!panel);
     }
 
     /// The commands since the last call.
@@ -550,7 +543,7 @@ impl Native {
             }
         };
         #[cfg(target_os = "macos")]
-        let mac_menu = macos::StatusMenu::new(menu.clone(), &items, limiter_menu.id());
+        let mac_menu = macos::StatusMenu::new(menu.clone());
         let builder = TrayIconBuilder::new()
             .with_menu(Box::new(menu))
             .with_menu_on_left_click(false)

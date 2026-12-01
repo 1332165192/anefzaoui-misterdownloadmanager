@@ -473,23 +473,6 @@
 #, machine
 	A rule adds the new articles whose titles it matches, as they come.	یک قانون، مقاله‌های جدیدی را که عنوانشان با آن مطابقت دارد، به‌محض انتشار اضافه می‌کند.
 #. text in the Options window
-#, machine
-	Hide the Dock icon when closing the main window	پنهان کردن آیکون Dock هنگام بستن پنجرهٔ اصلی
-#. text in the Options window
-#, machine
-	Menu Bar	نوار منو
-#. text in the Options window
-#, machine
-	Open the downloads panel on left click	باز کردن پنل دانلودها با کلیک چپ
-#. text in the Options window
-#, machine
-	Show in the menu	نمایش در منو
-#. text in the Options window
-#, machine
-	Show the menu bar icon	نمایش آیکون در نوار منو
-#. text in the Options window
-#, machine
-	Start/stop main download queue	شروع یا توقف صف اصلی دانلود
 #. Site rules window: in the empty list of rules, under its title
 #, machine
 	A rule sets the connections, User-Agent, headers or proxy for one site.	یک قانون، اتصالات، User-Agent، سرآیندها یا پراکسی را برای یک سایت تنظیم می‌کند.
@@ -11481,3 +11464,7 @@ unit	{n} MB	{n} مگابایت
 #. unit after a number in the download list (sizes, speeds, status)
 #. {n} = a number (keep the braces as they are)
 unit	{n} MB/sec	{n} مگابایت/ثانیه
+
+#. General checkbox on macOS: closing the main window also hides its Dock icon; downloads continue in the menu bar
+#, machine
+	Hide the Dock icon when closing the main window	پنهان کردن آیکون Dock هنگام بستن پنجرهٔ اصلی

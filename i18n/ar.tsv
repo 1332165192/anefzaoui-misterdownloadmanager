@@ -431,23 +431,6 @@
 #. RSS feeds window, Download rules: shown when there are no rules yet
 	A rule adds the new articles whose titles it matches, as they come.	تضيف القاعدة المقالات الجديدة التي تطابق عناوينها، فور ورودها.
 #. text in the Options window
-#, machine
-	Hide the Dock icon when closing the main window	إخفاء أيقونة Dock عند إغلاق النافذة الرئيسية
-#. text in the Options window
-#, machine
-	Menu Bar	شريط القوائم
-#. text in the Options window
-#, machine
-	Open the downloads panel on left click	فتح لوحة التنزيلات بالنقر بزر الفأرة الأيسر
-#. text in the Options window
-#, machine
-	Show in the menu	إظهار في القائمة
-#. text in the Options window
-#, machine
-	Show the menu bar icon	إظهار الأيقونة في شريط القوائم
-#. text in the Options window
-#, machine
-	Start/stop main download queue	بدء قائمة انتظار التنزيل الرئيسية أو إيقافها
 #. Site rules window: in the empty list of rules, under its title
 #, machine
 	A rule sets the connections, User-Agent, headers or proxy for one site.	تحدد القاعدة الاتصالات أو User-Agent أو الرؤوس أو الوكيل لموقع واحد.
@@ -9976,3 +9959,7 @@ unit	{n} MB	{n} ميغابايت
 #. unit after a number in the download list (sizes, speeds, status)
 #. {n} = a number (keep the braces as they are)
 unit	{n} MB/sec	{n} ميغابايت/ثانية
+
+#. General checkbox on macOS: closing the main window also hides its Dock icon; downloads continue in the menu bar
+#, machine
+	Hide the Dock icon when closing the main window	إخفاء أيقونة Dock عند إغلاق النافذة الرئيسية

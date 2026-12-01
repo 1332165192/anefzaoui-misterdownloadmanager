@@ -486,9 +486,9 @@
 	Add an account	Add an account
 #. text in phoneoptions.rs
 	Add an exception	Add an exception
-#. text in the Options window; text in the tray icon's menu
+#. text in the tray icon's menu
 	Add batch download	Add batch download
-#. message or event log entry in the main window; text in the Options window; text in the tray icon's menu
+#. message or event log entry in the main window; text in the tray icon's menu
 #. title of the note when Tasks → Add batch download from clipboard finds nothing to download
 	Add batch download from clipboard	Add batch download from clipboard
 #. text in the Options window
@@ -517,7 +517,7 @@
 #. window title in extension.rs
 #. title of the window that offers the browser extension
 	Add Mister Download Manager to your browser	Add Mister Download Manager to your browser
-#. message or event log entry in the main window; text in the Options window; text in the tray icon's menu
+#. message or event log entry in the main window; text in the tray icon's menu
 #. link in the empty download list: opens Add URL
 	Add new download	Add new download
 #. text in phonesettings.rs
@@ -1831,7 +1831,7 @@
 #. text in the Options window
 #. Site rules window: how the rules apply; *.example.com stays as it is
 	Downloads from these sites get these settings. Each one comes from the first rule in the list that names the site and sets it; * stands for any text: *.example.com	Downloads from these sites get these settings. Each one comes from the first rule in the list that names the site and sets it; * stands for any text: *.example.com
-#. text in the Options window; text in the tray icon's menu; text in traypanel.rs
+#. text in the tray icon's menu; text in traypanel.rs
 #. tray menu: a submenu of the downloads now running; choosing one shows its progress window
 #. the notification-area icon's panel (#1365): its title, over the downloads now running (also the tray menu's submenu)
 	Downloads in progress	Downloads in progress
@@ -1989,7 +1989,7 @@
 	Example:	Example:
 #. text in the Options window; text in phoneoptions.rs
 	Exceptions:	Exceptions:
-#. text in the Options window; text in the tray icon's menu
+#. text in the tray icon's menu
 #. verb: quit the app
 	Exit	Exit
 #. checkbox in a download's progress window; checkbox in the Scheduler window
@@ -2490,6 +2490,7 @@
 #. button in a download's progress window
 	Hide tab	Hide tab
 #. text in the Options window
+#. General checkbox on macOS: closing the main window also hides its Dock icon; downloads continue in the menu bar
 	Hide the Dock icon when closing the main window	Hide the Dock icon when closing the main window
 #. text in a download's progress window; text in standard windows
 #. tooltip of a button in a download's progress window: hides the window to the notification area (system tray); the download goes on
@@ -3209,8 +3210,6 @@
 #. text in phonebrowser.rs
 #. the phone's browser: a button, its menu
 	Menu	Menu
-#. text in the Options window
-	Menu Bar	Menu Bar
 #. text in the download list (sizes, speeds, status)
 #. the list's Status column while a video's picture and sound are joined into one file (ffmpeg); {percent} how far, e.g. "45%". One short word: the column is narrow
 	Merging {percent}	Merging {percent}
@@ -3972,7 +3971,7 @@
 	Open links with Mister Download Manager	Open links with Mister Download Manager
 #. checkbox in the Add torrent window
 	Open magnet links and .torrent files with Mister Download Manager	Open magnet links and .torrent files with Mister Download Manager
-#. text in the Options window; text in the tray icon's menu; text in traypanel.rs
+#. text in the tray icon's menu; text in traypanel.rs
 #. the notification-area icon's panel (#1365): its button that opens the main window (also the tray menu's first item)
 	Open Mister Download Manager	Open Mister Download Manager
 #. text in extension.rs
@@ -3987,8 +3986,6 @@
 #. text in videophone.rs
 #. the phone's Download video page: opens the site in MDM's browser again, to sign in
 	Open the browser again	Open the browser again
-#. text in the Options window
-	Open the downloads panel on left click	Open the downloads panel on left click
 #. text in phone.rs
 #. a finished download's own button in the phone's list; {name} its file's name
 #. {name} = a file name (keep the braces as they are)
@@ -4018,7 +4015,7 @@
 #. text in a dialog box
 #. the phone's duplicate-link sheet: under "Use the one in the list"
 	Opens it if it's finished, resumes it if not	Opens it if it's finished, resumes it if not
-#. message or event log entry in the main window; text in the Options window; text in the tray icon's menu; text in videophone.rs
+#. message or event log entry in the main window; text in the tray icon's menu; text in videophone.rs
 #. plural noun: opens the Options window (settings)
 	Options	Options
 #. text in a download's progress window
@@ -4625,7 +4622,7 @@
 #. the phone's queue page: the section of when the queue runs by itself
 #. noun: tab title; when the queue starts and stops
 	Schedule	Schedule
-#. text in the Options window; text in phonedl.rs; text in phonesettings.rs; window title in the Scheduler window; text in the tray icon's menu
+#. text in phonedl.rs; text in phonesettings.rs; window title in the Scheduler window; text in the tray icon's menu
 #. noun: the tool that starts and stops queues on time
 #. noun: opens the Scheduler (the tool that starts queues on time)
 	Scheduler	Scheduler
@@ -4846,8 +4843,6 @@
 #. button in a dialog box; text in a dialog box
 #. button: shows these downloads in MDM's list, selected
 	Show in list	Show in list
-#. text in the Options window
-	Show in the menu	Show in the menu
 #. text in phonesettings.rs
 #. the phone's Settings → General: what "Ask before each download" does
 	Show its name, size and folder first	Show its name, size and folder first
@@ -4874,8 +4869,6 @@
 	Show queue selection panel on pressing "Download Later" button	Show queue selection panel on pressing "Download Later" button
 #. checkbox in the Options window
 	Show start download dialog	Show start download dialog
-#. text in the Options window
-	Show the menu bar icon	Show the menu bar icon
 #. checkbox in the Options window; text in phoneoptions.rs; checkbox in the Scheduler window
 	Show warning before stopping downloads	Show warning before stopping downloads
 #. text in phonetorrent.rs; text in a download's progress window
@@ -5083,7 +5076,7 @@
 #. text in countries.rs
 #. a country's name (where a download's server is)
 	Spain	Spain
-#. text in the Options window; text in a download's progress window; text in the tray icon's menu
+#. text in a download's progress window; text in the tray icon's menu
 #. tab title: the tool that limits the download speed
 	Speed Limiter	Speed Limiter
 #. text in phonesettings.rs
@@ -5159,8 +5152,6 @@
 #. message or event log entry in the main window
 #. {queue} = a queue name such as "Main queue" (keep the braces as they are)
 	Start {queue}	Start {queue}
-#. text in the Options window
-	Start/stop main download queue	Start/stop main download queue
 #. message or event log entry in the main window
 #. event log entry, past tense: the download started (just now)
 	Started	Started

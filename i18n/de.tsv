@@ -476,23 +476,6 @@
 #, machine
 	A rule adds the new articles whose titles it matches, as they come.	Eine Regel fügt neue Artikel, deren Titel sie abgleicht, hinzu, sobald sie erscheinen.
 #. text in the Options window
-#, machine
-	Hide the Dock icon when closing the main window	Dock-Symbol beim Schließen des Hauptfensters ausblenden
-#. text in the Options window
-#, machine
-	Menu Bar	Menüleiste
-#. text in the Options window
-#, machine
-	Open the downloads panel on left click	Downloadübersicht mit Linksklick öffnen
-#. text in the Options window
-#, machine
-	Show in the menu	Im Menü anzeigen
-#. text in the Options window
-#, machine
-	Show the menu bar icon	Symbol in der Menüleiste anzeigen
-#. text in the Options window
-#, machine
-	Start/stop main download queue	Hauptwarteschlange starten/anhalten
 #. Site rules window: in the empty list of rules, under its title
 #, machine
 	A rule sets the connections, User-Agent, headers or proxy for one site.	Eine Regel legt die Verbindungen, den User-Agent, die Header oder den Proxy für eine Website fest.
@@ -11569,3 +11552,7 @@ unit	{n} MB	{n} MB
 #. {n} = a number (keep the braces as they are)
 #, machine
 unit	{n} MB/sec	{n} MB/s
+
+#. General checkbox on macOS: closing the main window also hides its Dock icon; downloads continue in the menu bar
+#, machine
+	Hide the Dock icon when closing the main window	Dock-Symbol beim Schließen des Hauptfensters ausblenden
