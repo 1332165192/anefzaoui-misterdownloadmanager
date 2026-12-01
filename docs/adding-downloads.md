@@ -198,7 +198,7 @@ To save your own list, use **Tasks → Export → To text file** (one address pe
 
 ## When the address is already in the list
 
-By default MDM asks what to do when you add an address it already has. You can choose a fixed answer in **Options → Downloads → If a duplicate download link is added**:
+By default MDM asks what to do when you add an address it already has. When a browser captures two different file names from the same download address, MDM adds each file separately. Capturing the same name again follows your duplicate setting, even if you renamed its local copy. You can choose a fixed answer in **Options → Downloads → If a duplicate download link is added**:
 
 - **Show a dialog and ask what to do.**
 - **Add the duplicate with a numbered file name**
