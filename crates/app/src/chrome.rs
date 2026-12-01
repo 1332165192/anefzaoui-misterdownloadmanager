@@ -31,8 +31,7 @@ themed! {
     MENUBAR_HOT => menubar_hot;
     MENUBAR_LINE => menubar_line;
     POPUP_BG => menu;
-    // The native menu window's frame (Windows draws menus in their own window), and every
-    // in-window popup's (popup_surface).
+    // The Windows menu window's frame and every in-window popup's (popup_surface).
     POPUP_BORDER => menu_border;
     POPUP_SEP => menu_sep;
     /// Light: #f0f0f0, rounded, captured 2026-10-30.
@@ -1458,7 +1457,7 @@ fn has_icons<C>(entries: &[MenuEntry<C>], icon: &dyn Fn(&C) -> Option<winui::Ite
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub enum PopupLook {
     /// A menu: never activated (the main window keeps the focus), small rounded corners and
-    /// the menu's border, no open animation.
+    /// no open animation.
     Menu,
     /// A small floating window (the drop target): activated as any window, rounded corners.
     Floating,
@@ -1492,14 +1491,7 @@ pub fn style_popup(title: &str, look: PopupLook) -> bool {
     {
         use crate::win32::Popup;
         let kind = match look {
-            PopupLook::Menu => Popup::Menu {
-                border: u32::from_le_bytes([
-                    POPUP_BORDER().r(),
-                    POPUP_BORDER().g(),
-                    POPUP_BORDER().b(),
-                    0,
-                ]),
-            },
+            PopupLook::Menu => Popup::Menu,
             PopupLook::Floating => Popup::Floating,
         };
         crate::win32::popup_window(title, kind)
@@ -1789,7 +1781,7 @@ fn popup_level<C: Clone>(
         // arrow on the left pointing left.
         let _surface = winui::Surface::enter(o.x, o.x + w);
         let rtl = winui::rtl();
-        // Body; Windows 11 rounds the window and draws the border and shadow (style_popup).
+        // Body; Windows 11 rounds the window and draws the shadow (style_popup).
         fill(
             &painter,
             o.x,
@@ -2099,6 +2091,21 @@ fn popup_level<C: Clone>(
                 MenuEntry::Sep => {}
             }
             y += SLOT;
+        }
+        #[cfg(windows)]
+        if !phone {
+            // A plain popup has no DWM border on Windows 10. Draw it inside the menu window.
+            let radius = if crate::win32::windows_11() {
+                4.0 / ctx.zoom_factor()
+            } else {
+                0.0
+            };
+            painter.rect_stroke(
+                Rect::from_min_size(o, size),
+                radius,
+                Stroke::new(1.0, POPUP_BORDER()),
+                egui::StrokeKind::Inside,
+            );
         }
     };
     if phone {
