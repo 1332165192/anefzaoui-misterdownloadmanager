@@ -9,6 +9,7 @@ These changes come in version 0.6.0.
 
 ### Added
 
+- **A web browser in the Android app** ([#2211](https://github.com/anefzaoui/misterdownloadmanager/issues/2211), [docs](docs/android-browser.md)): the bottom bar's **Browser** opens MDM's own browser, with tabs (a grid or a list), private tabs, find in page, the desktop site, history, sharing and opening a page in another app, and it can be the phone's browser. What a page downloads goes straight to MDM's downloads with its real name and the page's cookies, and a page that plays a video shows **Video found**, which opens **Download video** for it. Ads and trackers are blocked from the start, with Brave's adblock-rust and the EasyList and EasyPrivacy lists (downloaded by the app and kept up to date), the hidden boxes they leave included; the shield beside the address shows how many were blocked on the page and turns blocking off for a site, and the browser's settings turn it off everywhere. DuckDuckGo is the search engine to begin with, with seven others to choose from. The Google Play edition offers no download or video button on YouTube.
 - **MDM speaks aria2's RPC** ([#2171](https://github.com/anefzaoui/misterdownloadmanager/issues/2171)): programs made to hand downloads to aria2 over its JSON-RPC, such as AriaNg and the other web front-ends, browser add-ons that send downloads to aria2, NAS dashboards, userscripts and scripts, now send them to MDM, with nothing changed on their side but the address and the secret. Turn it on in **Options → Remote → aria2 RPC...** (off by default): `http://127.0.0.1:6800/jsonrpc` (aria2's own port, changeable) over HTTP and WebSocket, with a secret MDM makes (shown, copied, made anew or typed). They add downloads, magnet links and `.torrent` files with aria2's options (the folder and file name, headers and cookies, Referer, User-Agent, connections, a proxy, a speed limit, a torrent's files, a checksum), see the list, pause, resume and remove, and change the speed limit and how many downloads run at once; over a WebSocket they are told when a download starts, pauses, finishes or fails. A download added this way is like any other of MDM's (its category, folder, queue, notices), and keeps its GID after a restart. Every call needs the secret, and a wrong one slows the caller down; it answers this computer only unless you allow your local network, and web pages of other sites can't use it unless you allow them, then only with the secret. Only a program on this computer may choose any folder; web pages, browser add-ons and the local network may only choose MDM's own download folders. The secret is kept in the system's keychain, as MDM's other passwords, and is full control of your downloads (see the docs). Nothing sent to it runs a command, and its answers never show a download's cookies or headers. On a server, `MDM_ARIA2=on` and the other `MDM_ARIA2_…` settings. See [Use MDM as an aria2 RPC server](docs/aria2-rpc.md).
 - **Send a download to a phone or another computer** ([#2141](https://github.com/anefzaoui/misterdownloadmanager/issues/2141)): right-click a download → **Send to ▸** and a paired device, or the **Send to** button in **Download File Info** and **Download video**, and it downloads there instead of here. Pair once in **Options → Remote → Send to devices...**: the MDMs on your network are listed there (found with DNS-SD, no address to type; finding one only lists it), and you type the code the other device shows, as a phone pairs with the remote control. A download that isn't finished goes as its address, with the page it came from, its cookies, User-Agent and file name, and starts there at once; a finished one goes as its file, in pieces that go on where they stopped and checked by its SHA-256 at the end, and joins the other list as finished, under a name of its own; a torrent goes as its magnet link; a video or a gallery is downloaded here first and its file sent. Pairing proves who's who: the code never crosses the network (both sides run SPAKE2 over it, bound to both certificates), so someone else on the network gets one guess per try and a device relaying between the two pairs nothing; the other device's certificate is then checked on every connection. Another MDM paired this way can only add downloads and hand over files; a phone's browser and the browser add-on keep exactly what they could do before. A file handed over is marked as coming from the internet, as every download is. Only local network addresses are paired with or sent to, never through a proxy. Either side can unpair, and the other learns it. The Google Play edition of the coming Android app never downloads from YouTube, whoever sends the address: MDM downloads such a download itself and hands over the file. See [Send downloads to a phone or another computer](docs/remote-control.md#send-downloads-to-a-phone-or-another-computer).
 - **A Download duration column in the download list** ([#2116](https://github.com/anefzaoui/misterdownloadmanager/issues/2116), from [discussion #2082](https://github.com/anefzaoui/misterdownloadmanager/discussions/2082); thanks to [@Negmfore](https://github.com/Negmfore)): shows how long each download was active (`MM:SS`, or `HH:MM:SS` from one hour up), leaving out paused, stopped, closed and torrent seeding time. It starts hidden so existing layouts stay unchanged. Tick **Download duration** in the column header's right-click menu or **Columns...** to show it, and click its title to sort (downloads without a recorded duration stay at the bottom in both directions).
@@ -135,9 +136,116 @@ These changes come in version 0.6.0.
 - An idle MDM no longer redraws its window twice a second to watch the clipboard for copied links (**Options → General → Offer to download links copied to the clipboard**, on by default): the clipboard is looked at from a thread of its own, on Windows only when it changed, and the window is woken only when a new text was copied. A graphics card hardly noticed those frames, but Windows' software renderer (WARP, which draws where a card can't) spent most of a processor core on them: idle, MDM drawing with WARP now uses about a sixth of what it did ([#847](https://github.com/anefzaoui/misterdownloadmanager/issues/847)).
 - Windows: on a graphics card without Direct3D 12 (Intel's HD Graphics 3000 to 5500, older AMD Radeon cards), MDM still draws with OpenGL, and once OpenGL fails there it draws with Direct3D 12 on Windows' own software renderer (WARP) from the next start. OpenGL fails when it can't start, is too old to draw MDM, its first window doesn't show within 10 seconds, or MDM freezes inside the graphics driver while OpenGL shows a frame, as the freeze reports from those cards showed: the crash report's window reads that from the freeze and remembers it. **View → Draw with** says what draws and why (**Direct3D 12 (WARP): this graphics card has no Direct3D 12 driver**, **OpenGL froze inside the graphics driver here**); choosing **OpenGL** there tries it again. WARP failing too goes back to OpenGL, and is remembered. WARP draws with the processor, so OpenGL comes first where it works ([#847](https://github.com/anefzaoui/misterdownloadmanager/issues/847)).
 - **Torrents never write over a file that isn't theirs, and deleting one removes only what MDM made:** before a torrent starts, MDM creates every one of its files itself, empty, ticked or not (an unticked file can hold part of a piece a ticked one needs). The torrent engine can only write into those files, opened by MDM, however the torrent starts: **Download Now**, **Resume**, the Files tab, **Recheck**, or when MDM opens. A file that is already there and that MDM did not make (saved later, or put in a stopped torrent's place) is asked about, an empty one too (a `.gitkeep`, or a file another program has just made and is about to write): **Yes** lets the torrent use it and write into it, **No** leaves it as it is and the torrent does not start. A stopped torrent whose file was replaced meanwhile is started again on the file that is there now. **Also delete the file from disk** then removes the files MDM made, each recognised by its file index and the time it was created, so a file that took the same name later is not taken for the torrent's. Files that were already there, files another download uses and files you agreed to use stay, and the folders MDM created go when they are empty. Where a filesystem gives no reliable creation time (FAT, exFAT, some network and Linux filesystems), MDM never deletes the files and asks before each start. A torrent added before this version with its own folder is deleted as before; an older one-file torrent is deleted by name, from its own folder; an older torrent saved without an outer folder keeps its files, and MDM says why. A torrent that has not started can still be moved: the empty files MDM made at the old place go. A **Save to** folder that does not exist yet (an RSS or Link grabber add, a drive not plugged in yet) is made when the torrent starts, with its parents. A torrent added before this version, with its own folder or one file, takes the files already there as its own once, so resuming it or sharing it again asks nothing about files MDM itself downloaded. When **Also delete the file from disk** leaves files on the disk, MDM lists them.
+- **Android: the interface is built from a phone's own parts.** Rows as wide as the screen and
+  at least as tall as a thumb, top and bottom bars and sheets, dialogs and a snackbar after
+  Material 3's measures, in MDM's colours; the app draws edge to edge behind the status and
+  navigation bars, and its text follows the font size set in Android's settings (rows grow
+  with it instead of the whole screen being zoomed). It opens on a launch screen in its own
+  colours, kept until its first frame, with nothing grey in between. **Pause all** says how many
+  downloads it paused, with **Undo**. A wait only shows a loader when it lasts (from 300 ms,
+  then for at least half a second), so quick answers don't flicker. Lists follow the finger
+  exactly and fling on when it lets go; the first swipe after a start used to do nothing, and
+  a quick one stopped short. One colour rule: a screen's main button is MDM's green, a
+  deletion's red, and the blue marks state and links only. On its side, the phone puts the
+  pages on a rail, on the right in a right-to-left language too, its labels whole at any font
+  size; at a large font the rows' icons grow with the text, and **Add link** folds to its icon
+  while the list is scrolled.
+- **Android: Settings as a phone's settings.** A list of categories with what each is set to,
+  each opening a page of rows: a switch for each on/off setting, a dialog for a number or a
+  choice, Android's own folder picker for each category's folder; **Torrents** has its sharing
+  limits, port and peers' settings there, **Look** three theme cards, **Browser** the browser's
+  own settings. The language is a full-screen list you can search, **System default** first,
+  each language in its own script. Everywhere on the phone, a drop-down list opens as a dialog
+  and a menu button as a sheet from the bottom, as Android's own do; the colours follow the
+  theme chosen. The language list's first row says **System default** on every system (it said
+  "Windows' language" on Linux and macOS too).
+- **Android: the Downloads list as a phone's list.** Each download's name on up to two lines,
+  a thin progress bar, what it is doing and a 48 dp button of its own: Pause, Resume, its folder,
+  or **Retry** with the reason when it failed (failed downloads aren't counted as paused any
+  more). While a download has nothing to measure yet, it says what it waits for
+  ("Connecting...", "Getting the video...", "Getting torrent info...", "Merging...") with a bar
+  that moves without a measure, never a size or "Downloading" before they're true. The filter
+  chips scroll sideways with a fade where more are, **Add link** floats without covering a row,
+  and an empty list says what to do. A torrent opens on its own page with **General**,
+  **Files**, **Peers** and **Trackers** tabs (its peers and trackers weren't shown on the phone,
+  [#2206](https://github.com/anefzaoui/misterdownloadmanager/issues/2206)).
+- **Android: Download video's qualities as a sheet.** Once a video is looked up, its qualities
+  rise as a sheet over the page instead of taking its place: the video's picture and name, one
+  row per quality (its resolution, container, codec and size), **Audio only** under them, and
+  **Download** always at the bottom, the list scrolling under it. A phone starts on the best of
+  1080p or less in H.264 when the site has it (an upright reel counts its width), not a 4K AV1
+  file most phones can't play smoothly. While the page is read, the sheet shows the shape of its
+  list with "Getting the video...". **Back** closes the sheet and leaves the page's options as
+  they were. The desktop is unchanged.
+- **Android: every setting as a phone page.** The desktop's Options window no longer opens on
+  a phone: **Options** opens the phone's Settings, which now has everything a phone uses, each
+  change applied at once. **Connection** has the more-than-32-connections switch, each
+  server's own number of connections, the download limits, the User-Agent and the DNS
+  (another DNS by its DNS over HTTPS address), and opens **Proxy / Socks**, **Sites Logins**
+  (with the allowed certificates), **Site rules** and **Accounts** (adding a debrid account by
+  code, password or token) as pages of their own; **Archives** covers extracting, testing, the
+  archive passwords and Link grabber; **General** the dates and times, and asks in a phone's
+  words (**Ask before each download**, **When a link is already in the list**); the desktop's
+  **Download complete** and **Download File Info** switches, which a phone has no use for, are
+  gone. What makes something (a
+  login, a server's exception, a category) is a sheet with its fields full width and one
+  button, the keyboard's action key going from field to field. Settings has a search. The
+  language list shows each language's flag (the phone's own language a globe). **About** is a
+  page with the version (a tap copies it), who makes MDM (its maintainer and its contributors,
+  each a link), and its links. What only a desktop has (the browser add-on's file types, the
+  Trash, choosing a 7-Zip, Click'n'Load) isn't shown on a phone.
+- **Android: every window is a phone screen.** Nothing on a phone is a desktop window drawn
+  smaller any more, and a check in the emulator's test fails if one comes back. **Download
+  video** is a page with every option (the address and Look up, the video's card, the quality,
+  Save to with Android's folder picker, the file name, the sound, subtitles, only a part from
+  one time to another, chapters, the cover) and **Download Now** and **Later** at its bottom;
+  **Add torrent**, **Batch download**, **Link grabber**, galleries, playlists, **Zip preview**
+  and **Helpers** are pages too (the Google Play edition has no Helpers: Download video says
+  which yt-dlp is built into the app). A video's page shared with MDM opens Download video, and
+  Link grabber takes a page's address or pasted links.
+  A download's **Properties** and connection settings, **Verify checksum**, **Move/Rename**, a
+  torrent's files and **Torrent settings** are pages and sheets of rows; a download's own page
+  lists its figures as rows with **Pause** and **Cancel** at its bottom; and the questions
+  (a duplicate link, a damaged archive, an archive's password, a folder to create, **Download
+  complete**) are sheets that **Back** closes. The **Queues** tab
+  shows each queue as a card with its own page (its times with Android's time picker, its
+  days, what happens when it's done), and **Download later** is a sheet.
+- **Android: deleting can be undone.** Removing downloads shows a snackbar with **Undo**, and
+  the sheet says plainly whether the file goes too (and remembers the choice). The selection
+  bar shows what applies to what is chosen (Share and Open for finished files, Pause for
+  running ones), the menu is a sheet of the phone's own commands, and sorting is a short list.
+  The filters include **Downloading** and **Failed**, and a row's speed and time left wrap
+  instead of being cut.
+- **Android: notifications that say what happened.** A failed download notifies (a tap opens
+  MDM, where its row has **Retry**); a finished one rings as Android's notifications do, and a
+  damaged archive isn't called complete; the downloads' notifications are one group, each with
+  **Pause** and then **Resume**, gone when the download is removed. MDM asks to send notifications at the first download, not over the
+  first start, and when they're off a notice says what that means, with **Allow**.
+- **Android: the first start, the browser and the screen.** The first start is a Welcome page
+  (the language is one row on it). The browser shows MDM's bottom bar (hidden while a page
+  scrolls down), says where a caught download went with **View**, closes private tabs from its
+  bar and refreshes by pulling down; **Back** from Download video opened in the browser goes
+  back to the page. Turned on its side or on a tablet, the app keeps its phone screens, with a
+  navigation rail in landscape. Offline, a notice says so, errors are in plain words, downloads
+  that stopped for the network go on when it is back, and a download whose server can't resume
+  says so (**Retry** downloads it again from the start, after asking). **Resume all** comes back
+  when nothing runs, **Open folder** opens the download's own folder, and the first start offers
+  to open links with MDM. **Help** is a page of quick answers and the guide, **Tell a friend**
+  is Android's share sheet, **Check for updates** a page (on Google Play: updates come from
+  Google Play), and after a crash a page offers to send the report on GitHub.
+- **Android: the keyboard's Delete works in the phone's text boxes.** A held or repeated Delete
+  deletes as it does in other apps, in an address that was pasted or filled in too; the keyboard
+  no longer jumps while deleting.
+- **Android: videos that need a sign-in.** When a site lets only signed-in viewers have a
+  video, **Sign in with MDM's browser** opens the site's page in MDM's browser; after signing in,
+  **Signed in, try again** looks the video up with that site's own cookies only, kept in the
+  app's own storage and removed with **Clear browsing data**.
 
 ### Fixed
 
+- **Android (the coming app): a first video look-up starts sooner** ([#2201](https://github.com/anefzaoui/misterdownloadmanager/issues/2201)): a moment after the app starts, it runs the video tool once in the background, so the first look-up doesn't also pay for its start (Python and yt-dlp read from the phone's storage for the first time).
+- **A video chosen in Download video starts at once** ([#2201](https://github.com/anefzaoui/misterdownloadmanager/issues/2201)): the download now starts from the look-up the window just made, as one chosen from the browser's Download video button already did, instead of having yt-dlp read the page a second time while its row sat at 0 bytes (about 9 seconds on a phone's emulator, more on a phone).
+- **The video tool's errors in plain words** ([#2205](https://github.com/anefzaoui/misterdownloadmanager/issues/2205)): a page that came cut short (Instagram's "IncompleteRead") is read once more, and if it fails again Download video says so plainly; a site that wants a sign-in (Vimeo's "Use --cookies...") is said as such; and yt-dlp's "please report this issue" and command-line advice are left out of what's shown.
 - **TikTok videos download again** ([#2204](https://github.com/anefzaoui/misterdownloadmanager/issues/2204)): they failed at 0 bytes with "server answered 403 Forbidden". yt-dlp hands MDM a video's cookies with some values in quotes, as Python writes them, and MDM sent those quotes to the site's video servers, which refused them. The cookies now go as the site set them.
 - **Download later, then Cancel in its queue panel, no longer stops a download** ([#2203](https://github.com/anefzaoui/misterdownloadmanager/issues/2203)): with **Start downloading immediately while displaying "Download File Info" dialog** on, a download that had started behind the dialog was stopped as soon as **Download later** was pressed, and stayed stopped when the queue selection panel was cancelled. It now stops only once a queue is picked; **Cancel** leaves it running as it was.
 - **Android (the coming app): downloads go on when the app is swiped away from Recents** ([#2200](https://github.com/anefzaoui/misterdownloadmanager/issues/2200)), with their notification, as they do after Home; the app ends by itself once nothing downloads, and opened again before that it comes back with them. And nothing downloads before **Start download** ([#2202](https://github.com/anefzaoui/misterdownloadmanager/issues/2202)): on a phone the **Start downloading immediately** setting is off, so **Add link** and a shared link only show the file's name and size until you choose.

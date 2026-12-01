@@ -163,6 +163,11 @@ egui-wgpu = { version = "0.37.0", default-features = false, features = ["macos-w
 # platform verifier.
 security-framework = "3.7.0"
 
+# The phone's Download video sheet shows the video's thumbnail (videodlg.rs): the sites' JPEG
+# and WebP pictures decoded; both decoders already in the tree for Linux's preview pane.
+[target.'cfg(target_os = "android")'.dependencies]
+image = { workspace = true, features = ["jpeg", "webp"] }
+
 # Crash reports on Linux and macOS: thread and process ids, signals (unix.rs).
 [target.'cfg(unix)'.dependencies]
 libc = "0.2.191"

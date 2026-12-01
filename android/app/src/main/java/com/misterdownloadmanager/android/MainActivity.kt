@@ -7,13 +7,22 @@ import android.content.res.Configuration
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.graphics.Color
 import android.os.Process
+import android.provider.Settings
+import android.text.Selection
 import android.util.Log
+import android.view.HapticFeedbackConstants
+import android.view.KeyEvent
 import android.view.View
+import android.view.ViewTreeObserver
+import android.view.WindowManager
 import androidx.activity.OnBackPressedCallback
 import androidx.core.content.IntentCompat
 import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import com.google.androidgamesdk.GameActivity
 import java.io.File
 
@@ -45,9 +54,16 @@ class MainActivity : GameActivity() {
             return
         }
         started = true
+        // The launch screen's theme (the manifest's, Theme.Mdm.Starting) gives way to the app's,
+        // whose window background is the app's own page colour too: no grey between the launch
+        // screen and the first frame.
+        setTheme(R.style.Theme_Mdm)
         super.onCreate(savedInstanceState)
+        keepLaunchScreen()
         // The keystore, alarms, locks and the downloads' service, for the app (libmdm.so).
         Platform.init(this)
+        // The phone's browser's settings, which the app reads (Settings → Browser).
+        Browser.init(this)
         // A process that ended (the app relaunched, or ended by Android) left its downloads'
         // notifications behind: this one shows its own.
         Notices.clearRunning(this)
@@ -55,29 +71,29 @@ class MainActivity : GameActivity() {
         display()
         // Started for a link (Share, or one opened with MDM): it goes to the app.
         links(intent)
-        // Android 13 and later show the downloads' notification only with this permission;
-        // Android 10 and older write to the Download folder only with storage's.
-        val wanted = when {
-            Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU -> Manifest.permission.POST_NOTIFICATIONS
-            Build.VERSION.SDK_INT <= Build.VERSION_CODES.Q -> Manifest.permission.WRITE_EXTERNAL_STORAGE
-            else -> null
+        // Android 10 and older write to the Download folder only with storage's permission.
+        // Notifications (Android 13 and later) are asked at the first download, where they mean
+        // something (askNotifications), never over the first start's page.
+        if (Build.VERSION.SDK_INT <= Build.VERSION_CODES.Q &&
+            checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED
+        ) {
+            requestPermissions(arrayOf(Manifest.permission.WRITE_EXTERNAL_STORAGE), 1)
         }
-        if (wanted != null && checkSelfPermission(wanted) != PackageManager.PERMISSION_GRANTED) {
-            requestPermissions(arrayOf(wanted), 1)
-        }
-        // The interface draws inside the status and navigation bars and the display's cutout, not
-        // under them: the content is padded by them, and the surface MDM draws on with it. The
-        // keyboard doesn't resize it (the pages laid out again during its animation and the text
-        // box lost it, so it went and came back without end): the app is told how much of the
-        // window it covers, and the phone's sheets and pages stand above it.
+        // Edge to edge: the interface draws behind the status and navigation bars and the
+        // display's cutout, in its own page colour, and keeps its content out of them (the app
+        // is told their insets). The keyboard doesn't resize the window (the pages laid out
+        // again during its animation and the text box lost it, so it went and came back without
+        // end): the app is told how much of the window it covers, and the phone's sheets and
+        // pages stand above it.
+        edgeToEdge()
         val content = findViewById<View>(android.R.id.content)
-        ViewCompat.setOnApplyWindowInsetsListener(content) { view, insets ->
+        ViewCompat.setOnApplyWindowInsetsListener(content) { _, insets ->
             val bars = insets.getInsets(
                 WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout(),
             )
             val ime = insets.getInsets(WindowInsetsCompat.Type.ime())
-            view.setPadding(bars.left, bars.top, bars.right, bars.bottom)
-            nativeKeyboard(maxOf(0, ime.bottom - bars.bottom))
+            nativeInsets(bars.top, bars.bottom, bars.left, bars.right)
+            nativeKeyboard(maxOf(0, ime.bottom))
             WindowInsetsCompat.CONSUMED
         }
         // Back (the gesture, the navigation bar's button) closes the window in front, as Esc
@@ -86,6 +102,54 @@ class MainActivity : GameActivity() {
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() = nativeBack()
         })
+    }
+
+    /**
+     * The soft keyboard's Delete, done on the text it edits as a keyboard's own delete is
+     * (`deleteSurroundingText`). Gboard sends it as a key event (each press, and each repeat
+     * while it is held); GameActivity's text input answers every key event by restarting the
+     * keyboard's input (`InputConnection.onKey` → `restartInput`), which ended a held Delete
+     * after one character and made the keyboard jump while the user deleted an address.
+     * The app's side hears the change as it hears typing (crates/app/src/android.rs).
+     */
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        if (event.keyCode == KeyEvent.KEYCODE_DEL &&
+            (event.flags and KeyEvent.FLAG_SOFT_KEYBOARD) != 0
+        ) {
+            val ic = mSurfaceView?.onCreateInputConnection(null)
+            if (ic != null) {
+                if (event.action == KeyEvent.ACTION_DOWN) {
+                    val text = ic.editable
+                    val a = Selection.getSelectionStart(text)
+                    val b = Selection.getSelectionEnd(text)
+                    ic.beginBatchEdit()
+                    ic.finishComposingText()
+                    if (a >= 0 && b >= 0 && a != b) {
+                        ic.commitText("", 1)
+                    } else {
+                        ic.deleteSurroundingTextInCodePoints(1, 0)
+                    }
+                    ic.endBatchEdit()
+                }
+                return true
+            }
+        }
+        return super.dispatchKeyEvent(event)
+    }
+
+    /**
+     * Android's question about the downloads' notifications (Android 13 and later), asked once:
+     * at the first download (the app asks, crates/app/src/phonesystem.rs). Refused, the app's
+     * notice over the downloads says what that means and opens Android's settings of them.
+     */
+    fun askNotifications() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
+        runOnUiThread {
+            if (Notify.state(this) == "ask") {
+                Notify.markAsked(this)
+                requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 2)
+            }
+        }
     }
 
     /** The soft keyboard's action key (Done, Go): Enter for the app's text box. */
@@ -134,6 +198,21 @@ class MainActivity : GameActivity() {
                 return
             }
         }
+        // The browser asked for before the app ran (BrowserActivity started first, after Android
+        // ended the process): it opens now.
+        if (intent?.getBooleanExtra(Browser.EXTRA_OPEN, false) == true) {
+            intent.removeExtra(Browser.EXTRA_OPEN)
+            Browser.open(this, intent.getStringExtra(Browser.EXTRA_URL))
+            return
+        }
+        // A web page's link tapped in another app, with MDM as the browser (no type: a file's
+        // link handed over with its type goes to Add link, below): it opens in MDM's browser.
+        if (intent?.action == Intent.ACTION_VIEW && intent.type == null &&
+            (intent.data?.scheme == "http" || intent.data?.scheme == "https")
+        ) {
+            Browser.open(this, intent.dataString)
+            return
+        }
         val file = when (intent?.action) {
             // A content: address only (the manifest takes no file: one, another app's path).
             Intent.ACTION_VIEW -> intent.data?.takeIf { it.scheme == "content" }
@@ -174,7 +253,75 @@ class MainActivity : GameActivity() {
      * own density (`DisplayMetrics`), and scales by the font size set in the system's settings.
      */
     private fun display() {
-        nativeDisplay(resources.displayMetrics.density, resources.configuration.fontScale)
+        // "Remove animations" sets the animator's scale to 0: the app's loaders keep still.
+        val animators = Settings.Global.getFloat(contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f)
+        nativeDisplay(resources.displayMetrics.density, resources.configuration.fontScale, animators)
+    }
+
+    /** The window drawn behind the system's bars, which are left transparent over it. */
+    @Suppress("DEPRECATION")
+    private fun edgeToEdge() {
+        WindowCompat.setDecorFitsSystemWindows(window, false)
+        window.statusBarColor = Color.TRANSPARENT
+        window.navigationBarColor = Color.TRANSPARENT
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            window.isStatusBarContrastEnforced = false
+            window.isNavigationBarContrastEnforced = false
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            window.attributes = window.attributes.apply {
+                layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
+            }
+        }
+    }
+
+    /**
+     * The launch screen (Android 12 and later: the system's, from Theme.Mdm.Starting; before:
+     * the window's background, the app's colour with its icon) stays until the app has drawn
+     * its first frame ([Platform]'s `ready`): the window's views don't draw until then. It then
+     * fades out.
+     */
+    private fun keepLaunchScreen() {
+        val content = findViewById<View>(android.R.id.content)
+        content.viewTreeObserver.addOnPreDrawListener(object : ViewTreeObserver.OnPreDrawListener {
+            override fun onPreDraw(): Boolean {
+                if (!ready) return false
+                content.viewTreeObserver.removeOnPreDrawListener(this)
+                return true
+            }
+        })
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            splashScreen.setOnExitAnimationListener { view ->
+                view.animate().alpha(0f).scaleX(1.04f).scaleY(1.04f).setDuration(220L)
+                    .withEndAction { view.remove() }.start()
+            }
+        }
+    }
+
+    /** The app's first frame is drawn ([Platform]'s `ready`): the launch screen goes. */
+    fun firstFrame() {
+        runOnUiThread {
+            if (!ready) {
+                ready = true
+                Log.i("mdm", "first frame: the launch screen goes")
+                findViewById<View>(android.R.id.content).invalidate()
+            }
+        }
+    }
+
+    /** The system bars' icons drawn for a dark page (light icons) or a light one (dark icons). */
+    fun barsFor(dark: Boolean) {
+        runOnUiThread {
+            WindowInsetsControllerCompat(window, window.decorView).apply {
+                isAppearanceLightStatusBars = !dark
+                isAppearanceLightNavigationBars = !dark
+            }
+        }
+    }
+
+    /** A light tick, as the phone's touch feedback setting allows. */
+    fun tick() {
+        runOnUiThread { window.decorView.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK) }
     }
 
     /** In front: the window draws, and does the app's work again. */
@@ -261,7 +408,10 @@ class MainActivity : GameActivity() {
 
     private external fun nativeTestQueue(urls: String)
 
-    private external fun nativeDisplay(density: Float, fontScale: Float)
+    private external fun nativeDisplay(density: Float, fontScale: Float, animatorScale: Float)
+
+    /** The system bars' and the cutout's insets over the window, in pixels. */
+    private external fun nativeInsets(top: Int, bottom: Int, left: Int, right: Int)
 
     /** The soft keyboard's height over the window, in pixels (0: none). */
     private external fun nativeKeyboard(px: Int)
@@ -273,6 +423,10 @@ class MainActivity : GameActivity() {
         /** An activity has started the native side in this process (once per process). */
         @Volatile
         private var started = false
+
+        /** The app has drawn its first frame: the launch screen may go. */
+        @Volatile
+        private var ready = false
 
         /**
          * The activity was destroyed while downloads ran and the app goes on without a screen

@@ -349,7 +349,13 @@ pub struct Grabber {
     origins: std::collections::HashMap<Origin, usize>,
     /// `model::categories_changed` when the links' categories were worked out.
     categories: u64,
+    /// On a phone (grabberphone.rs): the package sheet open, the links drawn.
+    phone: phonepage::PhoneUi,
 }
+
+// The phone's Link grabber page, built from phonekit's parts.
+#[path = "grabberphone.rs"]
+mod phonepage;
 
 impl Grabber {
     pub fn new(
@@ -373,6 +379,7 @@ impl Grabber {
             editing: false,
             origins: Default::default(),
             categories: crate::model::categories_changed(),
+            phone: Default::default(),
         }
     }
 
@@ -890,15 +897,19 @@ impl Grabber {
         if self.links.iter().any(|l| l.state == LinkState::Checking) {
             ctx.request_repaint_after(std::time::Duration::from_millis(250));
         }
-        let out = window(
-            ctx,
-            "grabber",
-            "Link grabber",
-            [width(ctx), BUTTONS_Y + 30.0 + phone_height(ctx)],
-            true,
-            LIGHT_BG(),
-            |ui, o| self.body(ui, o),
-        );
+        let out = if crate::app::phone::active(ctx) {
+            self.phone_page(ctx)
+        } else {
+            window(
+                ctx,
+                "grabber",
+                "Link grabber",
+                [width(ctx), BUTTONS_Y + 30.0 + phone_height(ctx)],
+                true,
+                LIGHT_BG(),
+                |ui, o| self.body(ui, o),
+            )
+        };
         match out {
             Outcome::Open => Outcome::Open,
             Outcome::Closed => Outcome::Closed,

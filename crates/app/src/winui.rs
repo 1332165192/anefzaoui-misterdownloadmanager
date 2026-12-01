@@ -7116,6 +7116,25 @@ pub fn combo_light_icons(
     chevron_light(&p, pos2(chevron_x, rc.top() + 8.0), enabled);
     // Over the face (drawn before it, the face hid it).
     show_focus(ui, &resp, rc.shrink(3.0));
+    // A phone: the choices in a modal dialog of radio rows, as Android's own choices are, never
+    // a list dropping from the box.
+    if open && crate::app::phone::active(ui.ctx()) {
+        let options: Vec<String> = items
+            .iter()
+            .map(|s| crate::chrome::plain(crate::i18n::t(s)).0)
+            .collect();
+        let mut d = crate::phonekit::Dialog::choice("", options, Some(selected));
+        match crate::phonekit::dialog(ui.ctx(), key.with("phone-choice"), &mut d) {
+            crate::phonekit::DialogOut::Chose(i) => {
+                open = false;
+                chosen = Some(i).filter(|i| *i != selected);
+            }
+            crate::phonekit::DialogOut::Open => {}
+            _ => open = false,
+        }
+        ui.data_mut(|d| d.insert_temp(key, open));
+        return chosen;
+    }
     if open {
         // The list: the shared popup (a window of its own, never clipped by the dialog, kept on
         // the screen; the keys, the pointer), the choice marked.
@@ -7206,6 +7225,28 @@ pub fn menu_button(ui: &mut Ui, rc: Rect, label: &str, items: &[&str], id: &str)
     chevron_light(&p, pos2(chevron_x, rc.top() + 8.0), true);
     show_focus(ui, &resp, rc.shrink(3.0));
     let mut chosen = None;
+    // A phone: the menu's items as rows of a bottom sheet, as Android's menus are.
+    if open && crate::app::phone::active(ui.ctx()) {
+        let ctx = ui.ctx().clone();
+        let (picked, closed) = crate::phonekit::sheet(&ctx, key.with("phone-sheet"), None, |ui| {
+            ui.spacing_mut().item_spacing.y = 0.0;
+            let mut picked = None;
+            for (i, s) in items.iter().enumerate() {
+                let text = crate::chrome::plain(crate::i18n::t(s)).0;
+                let row = crate::phonekit::Row::new(&text);
+                if crate::phonekit::row(ui, key.with(("phone-item", i)), &row).clicked() {
+                    picked = Some(i);
+                }
+            }
+            picked
+        });
+        if picked.is_some() || closed {
+            open = false;
+            chosen = picked;
+        }
+        ui.data_mut(|d| d.insert_temp(key, open));
+        return chosen;
+    }
     if open {
         use crate::chrome::{MenuEntry, PopupResult, label as menu_label};
         let entries: Vec<MenuEntry<usize>> = items

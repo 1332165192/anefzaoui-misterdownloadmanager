@@ -13,6 +13,7 @@ authors = ["Ahmed Nefzaoui"]
 publish = false
 
 [workspace.dependencies]
+mdm-adblock = { path = "crates/adblock" }
 mdm-aria2 = { path = "crates/aria2" }
 mdm-cli = { path = "crates/cli" }
 mdm-cnl = { path = "crates/cnl" }
@@ -230,6 +231,33 @@ opt-level = 3
 opt-level = 3
 # Unpacking them at each start (crates/app/src/i18n.rs), in debug builds too.
 [profile.dev.package.brotli-decompressor]
+opt-level = 3
+
+# The phone browser's ad blocker checks every request a page makes: unoptimised, a check took
+# 90 ms on the emulator (a page waited seconds); optimised, microseconds. In dev too.
+[profile.dev.package.adblock]
+opt-level = 3
+[profile.dev.package.mdm-adblock]
+opt-level = 3
+[profile.dev.package.regex]
+opt-level = 3
+[profile.dev.package.regex-automata]
+opt-level = 3
+[profile.dev.package.regex-syntax]
+opt-level = 3
+[profile.dev.package.aho-corasick]
+opt-level = 3
+[profile.dev.package.memchr]
+opt-level = 3
+[profile.dev.package.seahash]
+opt-level = 3
+[profile.dev.package.flatbuffers]
+opt-level = 3
+[profile.dev.package.addr]
+opt-level = 3
+[profile.dev.package.psl]
+opt-level = 3
+[profile.dev.package.idna]
 opt-level = 3
 
 # Dependencies' debug info: file:line only, so backtraces still name them, in debug symbols a

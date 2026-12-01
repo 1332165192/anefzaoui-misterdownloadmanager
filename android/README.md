@@ -18,7 +18,7 @@ The Gradle build has two flavors, and they differ in one place each: `editions` 
 |---|---|---|
 | Downloads from YouTube (youtube.com, youtu.be, music.youtube.com, m.youtube.com, youtube-nocookie.com, googlevideo.com) | yes | no: a shared, opened, copied or typed address there is refused with a short message, and a download from there in a list never starts |
 | Video pages (the APK's Python, ffmpeg and QuickJS) | yes, with the yt-dlp MDM installs and keeps up to date | yes, with the yt-dlp the APK carries (2026.10.26, pinned by its SHA-256), updated only with the app |
-| Updating itself or its helpers from outside its store | not yet (part 3 adds the full edition's updater) | never: no helper (yt-dlp, ffmpeg, gallery-dl, Node.js, Deno) is downloaded at all (`mdm_tools::freeze_helpers`), and Options has no Helpers |
+| Updating itself or its helpers from outside its store | not yet (part 3 adds the full edition's updater) | never: no helper (yt-dlp, ffmpeg, gallery-dl, Node.js) is downloaded at all (`mdm_tools::freeze_helpers`), and Options has no Helpers |
 
 Everything else is the same: files, torrents, queues, the Scheduler, the phone layout.
 
@@ -74,7 +74,8 @@ the minutes from 2026-01-01 to the commit's time ([RELEASING.md](RELEASING.md#th
 
 CI builds both editions' debug APKs and runs them in an Android 14 emulator at a Pixel 6's
 density, then in an Android 16 one (`.github/workflows/android.yml`, `tools/android/smoke.sh`):
-the app starts, comes back when Android starts its screen again, downloads a file from the lab
+the app starts, freshly installed, on the phone's own language page (never the desktop's setup
+window), comes back when Android starts its screen again, downloads a file from the lab
 server while it is in the background and its notification moves, turns and takes a tablet's
 screen without restarting, finishes a queue of five downloads with the app in the background,
 each then in the Download folder under its own name, and the Play edition refuses YouTube
@@ -83,7 +84,9 @@ made. Its screenshots, notifications and logs are the run's artifacts. A debug b
 test extras for this, `com.misterdownloadmanager.android.TEST_DOWNLOAD` (an address downloaded
 at once), `...TEST_QUEUE` (addresses added to the main queue, which starts) and
 `...TEST_RELAUNCH` (the screen started again, as Android does for a change it doesn't hand
-over); a release build ignores them.
+over); a release build ignores them. The release build runs in an emulator too, in the release
+workflow (`smoke.sh --release`, [RELEASING.md](RELEASING.md#built-by-github-signed-here)): its
+first start, a download handed over as a second launch of the app hands one, and no crash.
 
 ## Before a store submission
 
@@ -140,7 +143,7 @@ orientation or resizing, on every release ([RELEASING.md](RELEASING.md)).
 - The phone's own layout (`crates/app/src/phone.rs`), in MDM's colours as the theme gives them
   (`palette.rs`'s `phone.*` roles and its green `go`: Windows 11's light window, MDM's navy
   board in dark, following the phone's light or dark setting): a bottom bar of four pages,
-  Downloads, Browser (a placeholder until the phone's browser comes), Queues and Settings, the
+  Downloads, Browser (the phone's own browser, below), Queues and Settings, the
   chosen one underlined in the accent. Downloads: a card of how the downloads go (their speed,
   **Pause all**, a meter of them together, how many run and are paused, how far, how long),
   the categories as chips with their counts, then rows for a finger with the file type's tile,
@@ -196,6 +199,68 @@ orientation or resizing, on every release ([RELEASING.md](RELEASING.md)).
   there
 - Video downloads with the APK's Python, ffmpeg and QuickJS (and, in the Play edition, its own
   yt-dlp); 7z and RAR with its 7-Zip
+
+## The browser
+
+The bottom bar's **Browser** opens MDM's own web browser (`BrowserActivity.kt` and the files
+beside it; the app's side is `crates/app/src/phonebrowser.rs`, its native calls
+`crates/android/src/browser.rs`, the blocker `crates/adblock`). It can also be the phone's
+browser: Android offers MDM for web links (a link with no type; a file's link handed over with
+its type still goes to Add link). What it does for a user: [docs/android-browser.md](../docs/android-browser.md).
+
+- **Why an activity of its own:** Android's WebView in a second activity over the app's, in the
+  same task, with its chrome in Android's own views in MDM's colours (the phone's design tokens,
+  `@color/mdm_*`, as the rest of the phone's screens). A WebView laid over the
+  GameActivity's surface would fight it for input, the keyboard and the window's insets, and
+  egui can't draw inside a WebView. The tabs outlive the activity (`BrowserTabs`): when MDM's
+  own screen comes in front, or Android makes the screen again, the next one takes the same
+  pages. If Android ended the process while the browser was in front, the app starts first and
+  opens the browser again with its tabs.
+- **The screen:** the address bar (search or address, the security sign, the shield with the
+  page's blocked count) with its loading bar (WebView's real progress, shown after 300 ms and
+  for 500 ms at least), the page, then Back, Forward, Reload or Stop, the tabs and the menu at
+  the bottom. The tab switcher shows the tabs as a grid or a list, the private ones apart, with
+  New tab and Close all. The menu's sheet: New tab, New private tab, Home, Share, Find in page,
+  Desktop site, Open in another app, Copy address, Add to MDM, History, Downloads and Settings.
+  A long press on a link or a picture opens its sheet (new tab, private tab, copy, share,
+  download with MDM). Back closes what is over the page, then goes back in the tab, then leaves
+  the browser. Videos go full screen; file pickers, `intent:`, `mailto:` and store links open
+  where Android sends them.
+- **Downloads** a page starts (WebView's `DownloadListener`), and a link or picture chosen from
+  its sheet, open a sheet with the file's name (its Content-Disposition's, RFC 6266) and size,
+  then go to MDM's engine with the page's cookies, its user agent and the page as the Referer;
+  they show in Downloads under that name and keep running in the background. A private tab's
+  downloads aren't written to the saved list.
+- **Videos:** a page that plays one (a `<video>` in it, or a stream or file it loads) shows a
+  **Video found** chip, which opens MDM's Download video window for the page. The Google Play
+  edition shows no chip, no download and no Add to MDM on YouTube (`edition.rs`, asked for the
+  page and for each stream).
+- **Ad and tracker blocking**, on by default: Brave's
+  [adblock-rust](https://github.com/brave/adblock-rust) 0.13.6 (MPL-2.0) over
+  [EasyList and EasyPrivacy](https://easylist.to/) (GPL-3.0 or CC BY-SA 3.0). The lists are not
+  in the APK: the browser downloads them the first time it opens and every four days after, in
+  the background, and the blocker compiles them once and keeps the result (`engine.dat` in the
+  app's files), loaded in milliseconds at the next start. Every request a page makes is asked
+  about from WebView's own threads (`shouldInterceptRequest`); the time the checks take is in
+  the log (`mdm-browser`: `shield <site>: N of M requests blocked; check X µs on average, Y µs
+  at most`). A page's own hiding rules and the generic ones for the classes and ids it has are
+  injected as a style sheet when its document starts (cosmetic filtering). The shield beside the
+  address shows the page's count; its sheet turns blocking off for the site (remembered), and
+  the browser's settings turn it off everywhere.
+- **Privacy:** private tabs keep no history and, where the phone's WebView has profiles
+  (`MULTI_PROFILE`), their own cookies and storage, forgotten when the last private tab closes;
+  on an older WebView they share the usual tabs' cookies. Third-party cookies are refused, pages
+  get no location, camera or microphone, a certificate error is never passed (the page isn't
+  shown), and WebView's usage statistics are off. DuckDuckGo is the search engine to begin with
+  (Startpage, Brave Search, Mojeek, Qwant, Ecosia, Bing and Google to choose from); the home
+  page is the search engine's or an address.
+- **Settings:** the browser's own settings page (its menu) and the app's Settings → Browser read
+  and change the same settings (`phonebrowser::setting`, `set_setting`, `act`): blocking on or
+  off, the lists updated now, the search engine, the home page, clear the history, clear
+  cookies and site data.
+- **Memory:** four tabs at most keep their page loaded; the others keep their history and place
+  and load again when chosen. A page whose process ended loads again instead of taking the app
+  with it.
 
 ## Not yet
 

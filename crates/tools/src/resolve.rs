@@ -66,6 +66,9 @@ pub struct Format {
     pub id: String,
     pub ext: String,
     pub height: Option<u32>,
+    /// The picture's width, when the site says: with the height, whether the video stands
+    /// upright (a phone's reel, whose 1080 is its width).
+    pub width: Option<u32>,
     pub fps: Option<f64>,
     pub video: bool,
     pub audio: bool,
@@ -206,6 +209,8 @@ struct RawFormat {
     format_id: String,
     ext: Option<String>,
     height: Option<u32>,
+    #[serde(default)]
+    width: Option<u32>,
     fps: Option<f64>,
     vcodec: Option<String>,
     acodec: Option<String>,
@@ -379,6 +384,7 @@ pub fn parse(json: &[u8]) -> Option<Video> {
                 id: f.format_id,
                 ext: f.ext.unwrap_or_default(),
                 height: f.height,
+                width: f.width,
                 fps: f.fps.filter(|x| x.is_finite() && *x > 0.0),
                 approx: f.filesize.is_none(),
                 size: f.filesize.or(f.filesize_approx).or_else(|| estimate(f.tbr)),

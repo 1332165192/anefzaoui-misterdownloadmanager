@@ -43,6 +43,7 @@
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation|density|fontScale|uiMode|locale|layoutDirection|mcc|mnc|touchscreen|colorMode|grammaticalGender|fontWeightAdjustment|assetsPaths"
             android:exported="true"
             android:launchMode="singleTask"
+            android:theme="@style/Theme.Mdm.Starting"
             android:windowSoftInputMode="adjustResize">
             <meta-data
                 android:name="android.app.lib_name"
@@ -69,6 +70,16 @@
                 <data android:scheme="https" />
                 <data android:mimeType="*/*" />
             </intent-filter>
+            <!-- A web page's link (no type), with MDM picked as the browser or set as the default
+                 one: it opens in MDM's own browser (BrowserActivity, through MainActivity, so the
+                 app runs first). -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="http" />
+                <data android:scheme="https" />
+            </intent-filter>
             <!-- A .torrent file opened with MDM (a file manager's, a browser's downloads), as a
                  content: address only: never a file: one, another app's path. -->
             <intent-filter>
@@ -91,6 +102,20 @@
                 <data android:scheme="magnet" />
             </intent-filter>
         </activity>
+        <!-- The phone's browser (BrowserActivity.kt): WebView, over the app's screen, in its task.
+             Opened by the app only. It takes the configuration changes itself, so its pages are
+             not loaded again when the phone turns or goes dark. -->
+        <activity
+            android:name=".BrowserActivity"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation|density|fontScale|uiMode|locale|layoutDirection|colorMode"
+            android:exported="false"
+            android:launchMode="singleTop"
+            android:theme="@style/Theme.Mdm"
+            android:windowSoftInputMode="adjustResize" />
+        <!-- WebView sends Google no usage statistics from MDM's browser. -->
+        <meta-data
+            android:name="android.webkit.WebView.MetricsOptOut"
+            android:value="true" />
         <!-- Starts the app again in a new process when Android starts its screen again
              (MainActivity.onDestroy, Restart.kt): a moment in a process of its own, never seen. -->
         <activity

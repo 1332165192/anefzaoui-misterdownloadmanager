@@ -332,6 +332,9 @@ pub struct Progress {
     /// The speed limit holding the download back (set by the app each frame, #1191): its
     /// Transfer rate names it.
     pub limit: Option<crate::model::Limit>,
+    /// A phone: its download's Properties is open over this page (it is drawn alone then:
+    /// a page drawn after it would come over it).
+    pub phone_covered: bool,
     /// Options on completion, used when "Show download complete dialog" is off.
     hang_up: bool,
     exit: bool,
@@ -402,6 +405,7 @@ impl Progress {
     /// `show_complete`: Options' "Show download complete dialog", this file's first state.
     pub fn new(id: u64, show_complete: bool) -> Self {
         Progress {
+            phone_covered: false,
             id,
             #[cfg(windows)]
             taskbar: crate::win32::TaskbarProgress::new(),
@@ -622,27 +626,13 @@ impl Progress {
         let minimize_hides = self.tray && self.minimize_to_tray;
         // The window, once its frame is applied (Windows: its caption parts go to its hit test).
         let action = if phone {
-            // A phone: a page over the main window (phone.rs) in its own layout
-            // ([`Progress::phone_body`]), scrolled when the screen is short.
-            // Its top bar goes back to the list (the download goes on), as Back does.
-            crate::app::phone::sheet_back(ctx);
-            let (action, closed) =
-                crate::app::phone::sheet(ctx, key.with("sheet"), &title_now, winui::BG(), |ui| {
-                    crate::dialogs::keyboard_to_click(ui.ctx());
-                    let action = egui::ScrollArea::vertical()
-                        .show(ui, |ui| {
-                            let area = ui.max_rect();
-                            self.phone_body(ui, area, item, snap, frac, (bar, &drawn.segments))
-                        })
-                        .inner;
-                    // Back (Esc) hides the page; the download goes on.
-                    if matches!(action, Action::None) && winui::escape_pressed(ui) {
-                        Action::Close
-                    } else {
-                        action
-                    }
-                });
-            if closed { Action::Close } else { action }
+            // A phone: its own page of phonekit's parts ([`Progress::phone_page`]); Back goes
+            // back to the list (the download goes on). Its Properties over it is drawn alone.
+            if self.phone_covered {
+                return Action::None;
+            }
+            let _ = (&title_now, &drawn.segments);
+            self.phone_page(ctx, key, &title_now, item, snap, frac, bar)
         } else {
             ctx.show_viewport_immediate(vid, builder, |ui, _| {
                 crate::dialogs::keyboard_to_click(ui.ctx());
@@ -994,460 +984,176 @@ impl Progress {
         action
     }
 
-    /// The window as a phone's page, as the phone's design draws a download: a card of the
-    /// status page's figures (each label beside its value), a card of the connections' parts
-    /// (the classic segment bar) over the progress bar, Pause (or MDM's green Resume) and Cancel
-    /// big enough for a finger, a card of where it comes from (its address, copied by a tap) and
-    /// where it goes, then its Properties and folder and the connections' table. The rest of the
-    /// details (the speed limiter, what to do on completion) are the desktop's.
-    fn phone_body(
+    /// A download's page on a phone, built from phonekit's parts: its progress bar, its
+    /// figures as rows (label, value; long values wrap), the reason when it failed, where it
+    /// comes from (a tap copies it) and where it goes, Properties and its folder as rows; Pause
+    /// (or Resume) and Cancel stay at the bottom, always in reach. Back goes back to the list.
+    #[allow(clippy::too_many_arguments)]
+    fn phone_page(
         &mut self,
-        ui: &mut Ui,
-        area: egui::Rect,
+        ctx: &egui::Context,
+        key: egui::Id,
+        title: &str,
         item: &Item,
         snap: Option<&Snapshot>,
         frac: Option<f64>,
-        (fill, segments): (f64, &[(u64, f64)]),
+        bar: f64,
     ) -> Action {
-        use crate::app::phone::{Face, Ico, card, elide, font, font_bold, lead_text, phone_button};
-        const EDGE: f32 = 12.0;
-        const ROW: f32 = 40.0;
-        let pal = crate::theme::colors();
-        let p = ui.painter().clone();
-        let _surface = winui::Surface::enter(area.min.x, area.max.x);
-        let (left, right) = (area.min.x + EDGE, area.max.x - EDGE);
-        let width = right - left;
-        let o = area.min;
-        let mut y = o.y + EDGE;
-        // Each row a node of its own for a screen reader, as on the desktop's page (#1406).
-        let spoken = |ui: &Ui, label: &str, rect: egui::Rect, value: &str| {
-            let name = spoken_name(crate::i18n::t(label), value);
-            let resp = ui.interact(
-                winui::rect(rect),
-                egui::Id::unique(("status-row", item.id, label)),
-                egui::Sense::focusable_noninteractive(),
-            );
-            winui::expose(&resp, egui::Role::Label, &name, true, None);
-        };
-
-        // The status card: its title, then each figure beside its label.
+        use crate::app::phone::Ico;
+        use crate::phonekit::{self as kit, Row, Trailing};
         let (rows, explained) = self.figures(item, snap, frac);
-        let shown_rows: Vec<&(&str, String)> = rows
-            .iter()
-            .filter(|(label, _)| !explained || *label == "Status")
-            .collect();
-        let error_lines = if explained {
-            let text = crate::i18n::sentence_start(item.error.as_deref().unwrap_or_default());
-            let lines = winui::paragraph(
-                &ui.painter().with_clip_rect(egui::Rect::NOTHING),
-                left + 14.0,
-                0.0,
-                &text,
-                winui::TEXT(),
-                right - 14.0,
-                18.0,
-            );
-            Some((text, lines))
-        } else {
-            None
-        };
-        let seen = snap
-            .and_then(|s| s.server.as_ref())
-            .map(crate::whereis::Seen::from)
-            .or_else(|| item.server.clone());
-        let helper = item.video_helper();
-        let server_row = helper.is_none()
-            && item.torrent.is_none()
-            && item.gallery.is_none()
-            && (item.video.is_none() || seen.is_some());
-        let extra_rows = usize::from(helper.is_some() || server_row);
-        let card_h = 34.0
-            + ROW * (shown_rows.len() + extra_rows) as f32
-            + error_lines
-                .as_ref()
-                .map_or(0.0, |(_, n)| *n as f32 * 18.0 + 12.0);
-        let status_card = egui::Rect::from_min_size(egui::pos2(left, y), vec2(width, card_h));
-        card(&p, winui::rect(status_card));
-        // i18n: tab title: how the download is going
-        lead_text(
-            ui,
-            egui::pos2(left + 14.0, y + 18.0),
-            crate::i18n::t("Download status"),
-            font(13.0),
-            pal.phone_muted,
-        );
-        let half = (width - 28.0 - 8.0) / 2.0;
-        let vx = left + 14.0 + half + 8.0;
-        let mut ry = y + 34.0;
-        let line = |ry: f32| {
-            p.hline(
-                winui::rect(egui::Rect::from_min_max(
-                    egui::pos2(left + 1.0, ry),
-                    egui::pos2(right - 1.0, ry),
-                ))
-                .x_range(),
-                ry,
-                egui::Stroke::new(1.0, pal.phone_grid),
-            );
-        };
-        for (label, value) in &shown_rows {
-            line(ry);
-            let mid = ry + ROW / 2.0;
-            let shown_label = elide(ui, crate::i18n::t(label), font(14.0), half);
-            lead_text(
-                ui,
-                egui::pos2(left + 14.0, mid),
-                &shown_label,
-                font(14.0),
-                pal.phone_muted,
-            );
-            let color = if *label == "Resume capability" && value == crate::i18n::t("Yes") {
-                pal.phone_ok
-            } else if *label == "Status" && item.status == Status::Error {
-                pal.error
-            } else {
-                pal.phone_text
-            };
-            let shown_value = elide(ui, value, font_bold(15.0), right - 14.0 - vx);
-            lead_text(
-                ui,
-                egui::pos2(vx, mid),
-                &shown_value,
-                font_bold(15.0),
-                color,
-            );
-            let row = egui::Rect::from_min_max(egui::pos2(left, ry), egui::pos2(right, ry + ROW));
-            winui::copyable(ui, winui::rect(row), label, value, shown_value != *value);
-            spoken(ui, label, row, value);
-            ry += ROW;
-        }
-        if let Some((text, lines)) = &error_lines {
-            line(ry);
-            winui::paragraph(
-                &p,
-                left + 14.0,
-                ry + 20.0,
-                text,
-                pal.error,
-                right - 14.0,
-                18.0,
-            );
-            ry += *lines as f32 * 18.0 + 12.0;
-        }
-        // Where its server is (#140), or the helper a video waits for.
-        if let Some(why) = &helper {
-            line(ry);
-            let text = helper_line(why);
-            let shown = elide(ui, &text, font(14.0), width - 28.0);
-            lead_text(
-                ui,
-                egui::pos2(left + 14.0, ry + ROW / 2.0),
-                &shown,
-                font(14.0),
-                pal.phone_text,
-            );
-        } else if server_row {
-            line(ry);
-            let mid = ry + ROW / 2.0;
-            lead_text(
-                ui,
-                egui::pos2(left + 14.0, mid),
-                crate::i18n::t("Server"),
-                font(14.0),
-                pal.phone_muted,
-            );
-            let id = format!("progress-{}", item.id);
-            crate::whereis::line(ui, vx, mid + 5.0, right - 14.0, seen.as_ref(), &id);
-        }
-        y = status_card.max.y + EDGE;
-
-        // The parts card: the classic segment bar over the progress bar.
-        let split = item.torrent.is_none() && !segments.is_empty() && item.size.is_some();
-        let parts_h = if split {
-            14.0 + 16.0 + 8.0 + 22.0 + 8.0 + 10.0 + 12.0
-        } else {
-            12.0 + 10.0 + 12.0
-        };
-        let parts_card = egui::Rect::from_min_size(egui::pos2(left, y), vec2(width, parts_h));
-        card(&p, winui::rect(parts_card));
-        let mut py = y + 12.0;
-        if split {
-            let caption = elide(
-                ui,
-                crate::i18n::t("Start positions and download progress by connections"),
-                font(13.0),
-                width - 28.0,
-            );
-            lead_text(
-                ui,
-                egui::pos2(left + 14.0, py + 8.0),
-                &caption,
-                font(13.0),
-                pal.phone_muted,
-            );
-            py += 16.0 + 8.0;
-            phone_segments(
-                &p,
-                winui::rect(egui::Rect::from_min_size(
-                    egui::pos2(left + 14.0, py),
-                    vec2(width - 28.0, 22.0),
-                )),
-                item,
-                segments,
-            );
-            py += 22.0 + 8.0;
-        }
-        let bar = winui::rect(egui::Rect::from_min_size(
-            egui::pos2(left + 14.0, py),
-            vec2(width - 28.0, 10.0),
-        ));
-        let finishing = finishing_fraction(snap);
+        let error = explained
+            .then(|| crate::i18n::sentence_start(item.error.as_deref().unwrap_or_default()));
+        let address = crate::i18n::ltr(item.file_address().as_str());
+        let dest = crate::i18n::ltr(&crate::dialogs::display_path(&item.dest));
         let running = item.status == Status::Downloading;
-        let (shown, ink) = match finishing {
-            Some(f) => (f as f32, pal.phone_accent),
-            None => (
-                fill as f32,
-                if running {
-                    pal.phone_meter
-                } else {
-                    pal.phone_paused
-                },
-            ),
-        };
-        crate::app::phone::meter(&p, bar, shown, ink);
-        if let Some(f) = finishing.or(frac) {
-            winui::expose_progress(ui, bar, egui::Id::unique(("progress", item.id, "bar")), f);
-        }
-        y = parts_card.max.y + EDGE;
-
-        // The buttons: the site's page opened in the browser (#701), then Pause (or MDM's green
-        // Resume) and Cancel, side by side.
-        let mut action = Action::None;
-        let height = 50.0;
-        let half_b = (width - 10.0) / 2.0;
-        if item.got_web_page() {
-            let label = crate::i18n::mark("Open in browser");
-            if phone_button(
-                ui,
-                egui::Rect::from_min_size(egui::pos2(left, y), vec2(width, height)),
-                egui::Id::unique(("progress-phone-page", item.id)),
-                crate::i18n::t(label),
-                Face::Go,
-                true,
-                16.0,
-            )
-            .clicked()
-            {
-                crate::launch::open_page(item.url.as_str());
-            }
-            y += height + 10.0;
-        }
         let live = item.live_state();
         self.live_stream |=
             live.is_some() || matches!(item.video_helper(), Some(mdm_tools::streams::Helper::Live));
         self.endless |= item.endless();
-        let (label, kind) = pause_button(item.status, live, item.endless());
-        let resumes = label == "Resume";
-        if phone_button(
-            ui,
-            egui::Rect::from_min_size(egui::pos2(left, y), vec2(half_b, height)),
-            egui::Id::unique(("progress-phone-pause", item.id)),
-            crate::i18n::t(label),
-            if resumes { Face::Go } else { Face::Standard },
-            kind != ButtonKind::Disabled,
-            16.0,
-        )
-        .clicked()
-        {
-            action = pause_action(running, live, item.endless());
-        }
-        if phone_button(
-            ui,
-            egui::Rect::from_min_size(egui::pos2(right - half_b, y), vec2(half_b, height)),
-            egui::Id::unique(("progress-phone-cancel", item.id)),
-            crate::i18n::t("Cancel"),
-            Face::Standard,
-            true,
-            16.0,
-        )
-        .clicked()
-        {
-            action = Action::Cancel;
-        }
-        y += height + EDGE;
-
-        // Where it comes from and where it goes.
-        let about = egui::Rect::from_min_size(egui::pos2(left, y), vec2(width, 60.0 + 56.0));
-        card(&p, winui::rect(about));
-        let address = crate::i18n::ltr(item.file_address().as_str());
-        lead_text(
-            ui,
-            egui::pos2(left + 14.0, y + 20.0),
-            crate::i18n::t("Address"),
-            font(13.0),
-            pal.phone_muted,
-        );
-        let shown = elide(ui, &address, font(14.0), width - 14.0 - 56.0);
-        lead_text(
-            ui,
-            egui::pos2(left + 14.0, y + 40.0),
-            &shown,
-            font(14.0),
-            pal.phone_link,
-        );
-        let address_row = egui::Rect::from_min_size(egui::pos2(left, y), vec2(width - 52.0, 60.0));
-        winui::copyable(
-            ui,
-            winui::rect(address_row),
-            "url",
-            &address,
-            shown != address,
-        );
-        spoken(ui, "Address", address_row, &address);
-        let copy_at = winui::rect(egui::Rect::from_min_size(
-            egui::pos2(right - 4.0 - 48.0, y + 6.0),
-            vec2(48.0, 48.0),
-        ));
-        let copy = ui.interact(
-            copy_at,
-            egui::Id::unique(("progress-phone-copy", item.id)),
-            egui::Sense::click(),
-        );
-        if copy.is_pointer_button_down_on() {
-            p.rect_filled(copy_at.shrink(2.0), 6.0, pal.phone_grid);
-        }
-        crate::app::phone::icon(&p, copy_at.center(), 20.0, Ico::Copy, pal.phone_muted, 1.8);
-        // i18n: a button on the phone's download page: copies its address
-        winui::expose(
-            &copy,
-            egui::Role::Button,
-            crate::i18n::t("Copy the address"),
-            true,
-            None,
-        );
-        if copy.clicked() {
-            crate::copy_text(ui.ctx(), item.file_address().to_string());
-        }
-        line(y + 60.0);
-        let save_y = y + 60.0;
-        lead_text(
-            ui,
-            egui::pos2(left + 14.0, save_y + 18.0),
-            // i18n: label on the phone's download page: where the file is saved
-            crate::i18n::t("Save as"),
-            font(13.0),
-            pal.phone_muted,
-        );
-        let dest = crate::i18n::ltr(&crate::dialogs::display_path(&item.dest));
-        let shown = elide(ui, &dest, font(14.0), width - 28.0);
-        lead_text(
-            ui,
-            egui::pos2(left + 14.0, save_y + 37.0),
-            &shown,
-            font(14.0),
-            pal.phone_text,
-        );
-        let save_row = egui::Rect::from_min_size(egui::pos2(left, save_y), vec2(width, 56.0));
-        winui::copyable(ui, winui::rect(save_row), "save-as", &dest, shown != dest);
-        y = about.max.y + EDGE;
-
-        // Its Properties and its folder, as its menu has them on the desktop.
-        let props = crate::i18n::tc("menu", "Properties");
-        if phone_button(
-            ui,
-            egui::Rect::from_min_size(egui::pos2(left, y), vec2(half_b, 44.0)),
-            egui::Id::unique(("progress-phone-props", item.id)),
-            props,
-            Face::Standard,
-            true,
-            15.0,
-        )
-        .clicked()
-        {
-            action = Action::Properties;
-        }
-        // i18n: button that opens the folder the download is saved in
-        let folder = crate::i18n::t("Open folder");
-        if phone_button(
-            ui,
-            egui::Rect::from_min_size(egui::pos2(right - half_b, y), vec2(half_b, 44.0)),
-            egui::Id::unique(("progress-phone-folder", item.id)),
-            folder,
-            Face::Standard,
-            true,
-            15.0,
-        )
-        .clicked()
-        {
-            crate::dialogs::show_in_folder(&item.dest);
-        }
-        y += 44.0 + EDGE + 8.0;
-        // Its connections, each with what it got and what it is doing (the desktop's table).
-        let mut conns: Vec<_> = snap
-            .map(|s| s.connections.iter().collect())
-            .unwrap_or_default();
-        conns.sort_by_key(|c| c.id);
-        if split && !conns.is_empty() {
-            let rows_h = 26.0 * conns.len() as f32 + 16.0;
-            let table = egui::Rect::from_min_size(egui::pos2(left, y), vec2(width, rows_h + 30.0));
-            card(&p, winui::rect(table));
-            // i18n: the phone's download page: over the table of its connections
-            lead_text(
-                ui,
-                egui::pos2(left + 14.0, y + 18.0),
-                crate::i18n::t("Connections"),
-                font(13.0),
-                pal.phone_muted,
-            );
-            let mut cy = y + 30.0;
-            for c in conns {
-                line(cy);
-                let mid = cy + 13.0;
-                let n = (c.id + 1).to_string();
-                lead_text(
-                    ui,
-                    egui::pos2(left + 14.0, mid),
-                    &n,
-                    font(13.0),
-                    pal.phone_muted,
+        let (pause_label, kind) = pause_button(item.status, live, item.endless());
+        let resumes = pause_label == "Resume";
+        let page_id = key.with("phone-page");
+        let out = kit::page(
+            ctx,
+            page_id,
+            title,
+            false,
+            false,
+            |ui| {
+                ui.spacing_mut().item_spacing.y = 0.0;
+                let t = kit::tones();
+                let w = ui.available_width();
+                let mut action = Action::None;
+                // The bar: measured progress, or moving without a measure while nothing is.
+                let (r, _) = ui.allocate_exact_size(egui::vec2(w, 24.0), egui::Sense::hover());
+                let b = egui::Rect::from_min_size(
+                    egui::pos2(r.min.x + kit::dp::MARGIN, r.min.y + 10.0),
+                    egui::vec2(w - 2.0 * kit::dp::MARGIN, 4.0),
                 );
-                lead_text(
-                    ui,
-                    egui::pos2(left + 42.0, mid),
-                    &size3(c.downloaded),
-                    font(13.0),
-                    pal.phone_text,
-                );
-                let info = conn_info(&c.status);
-                let shown = elide(ui, &info, font(13.0), right - 14.0 - (left + 134.0));
-                lead_text(
-                    ui,
-                    egui::pos2(left + 134.0, mid),
-                    &shown,
-                    font(13.0),
-                    pal.phone_text,
-                );
-                if shown != info {
-                    winui::full_on_hover(
+                if frac.is_none() && running {
+                    kit::linear_busy(ui, b, t.primary, t.secondary_container);
+                } else {
+                    kit::progress(ui, b, bar as f32, t.primary, t.secondary_container);
+                }
+                if let Some(e) = &error {
+                    let g = kit::layout(ui, e, kit::Type::BodyMedium.font(), t.error, w - 32.0, 0);
+                    let (r, _) = ui.allocate_exact_size(
+                        egui::vec2(w, g.size().y + 16.0),
+                        egui::Sense::hover(),
+                    );
+                    kit::draw_from_start(ui, g, kit::start_x(r, kit::dp::MARGIN), r.min.y + 8.0);
+                }
+                // i18n: tab title: how the download is going
+                kit::section_header(ui, crate::i18n::t("Download status"));
+                // (A figure not known now, such as the speed of a paused download, isn't listed.)
+                for (label, value) in rows
+                    .iter()
+                    .filter(|(l, v)| (!explained || *l == "Status") && !v.trim().is_empty())
+                {
+                    let label = crate::i18n::t(label);
+                    kit::row(
                         ui,
-                        winui::rect(egui::Rect::from_min_size(
-                            egui::pos2(left, cy),
-                            vec2(width, 26.0),
-                        )),
-                        ("phone-conn", c.id),
-                        &info,
+                        egui::Id::unique(("progress-phone-row", item.id, label)),
+                        &Row::new(label).summary(value),
                     );
                 }
-                cy += 26.0;
-            }
-            y = table.max.y + EDGE;
-        }
-        // The scrolled height: what was laid out.
-        ui.allocate_rect(
-            egui::Rect::from_min_max(o, egui::pos2(area.max.x, y + 8.0)),
-            egui::Sense::hover(),
+                kit::section_header(ui, crate::i18n::t("Address"));
+                // A tap copies the address (it is long: wrapped whole).
+                if kit::row(
+                    ui,
+                    egui::Id::unique(("progress-phone-address", item.id)),
+                    &Row::new(&address)
+                        // i18n: a button on the phone's download page: copies its address
+                        .summary(crate::i18n::t("Copy the address"))
+                        .icon(Ico::Copy),
+                )
+                .clicked()
+                {
+                    kit::haptic();
+                    crate::copy_text(ui.ctx(), item.file_address().to_string());
+                }
+                // i18n: label on the phone's download page: where the file is saved
+                kit::section_header(ui, crate::i18n::t("Save as"));
+                if kit::row(
+                    ui,
+                    egui::Id::unique(("progress-phone-folder", item.id)),
+                    &Row::new(&dest)
+                        .summary(crate::i18n::t("Open folder"))
+                        .icon(Ico::Folder),
+                )
+                .clicked()
+                {
+                    crate::dialogs::show_in_folder(&item.dest);
+                }
+                if item.got_web_page()
+                    && kit::row(
+                        ui,
+                        egui::Id::unique(("progress-phone-web", item.id)),
+                        &Row::new(crate::i18n::t("Open in browser"))
+                            .icon(Ico::Globe)
+                            .trailing(Trailing::Chevron),
+                    )
+                    .clicked()
+                {
+                    crate::launch::open_page(item.url.as_str());
+                }
+                if kit::row(
+                    ui,
+                    egui::Id::unique(("progress-phone-props", item.id)),
+                    &Row::new(crate::i18n::tc("menu", "Properties"))
+                        .icon(Ico::Info)
+                        .trailing(Trailing::Chevron),
+                )
+                .clicked()
+                {
+                    action = Action::Properties;
+                }
+                action
+            },
+            16.0 + 48.0 + 16.0,
+            |ui, foot| {
+                let bw = (foot.width() - 32.0 - 8.0) / 2.0;
+                let x0 = kit::start_x(foot, 16.0);
+                let dir = if winui::rtl() { -1.0 } else { 1.0 };
+                let cancel = kit::button(
+                    ui,
+                    kit::from_start(x0, foot.min.y + 16.0, bw, 48.0),
+                    egui::Id::unique(("progress-phone-cancel", item.id)),
+                    crate::i18n::t("Cancel"),
+                    kit::Style::Outlined,
+                    true,
+                    false,
+                )
+                .clicked();
+                let pause = kit::button(
+                    ui,
+                    kit::from_start(x0 + dir * (bw + 8.0), foot.min.y + 16.0, bw, 48.0),
+                    egui::Id::unique(("progress-phone-pause", item.id)),
+                    crate::i18n::t(pause_label),
+                    if resumes {
+                        kit::Style::Go
+                    } else {
+                        kit::Style::Filled
+                    },
+                    kind != ButtonKind::Disabled,
+                    false,
+                )
+                .clicked();
+                (cancel, pause)
+            },
         );
-        action
+        let (cancel, pause) = out.footer;
+        if out.back {
+            Action::Close
+        } else if cancel {
+            Action::Cancel
+        } else if pause {
+            kit::haptic();
+            pause_action(running, live, item.endless())
+        } else {
+            out.body
+        }
     }
 
     /// Classic 3-D tabs over a raised page frame (spec "Tab strip"); with a tray, the "hide to
@@ -2956,68 +2662,6 @@ fn pause_action(running: bool, live: Option<mdm_tools::video::LiveState>, endles
     } else {
         Action::Pause
     }
-}
-
-/// The phone's segment bar at `at` (screen): IDM's classic bar, its 13 rows' gradients
-/// (`palette.rs`, the theme's `phone_segments`), each connection's part from where it started
-/// as far as it got, its start marked, in a thin frame.
-fn phone_segments(p: &egui::Painter, at: egui::Rect, item: &Item, segments: &[(u64, f64)]) {
-    let colors = crate::theme::colors();
-    let s = &colors.phone_segments;
-    let inner = at.shrink(1.0);
-    let band = |k: usize| {
-        let top = inner.min.y + inner.height() * k as f32 / 13.0;
-        let bottom = inner.min.y + inner.height() * (k + 1) as f32 / 13.0;
-        egui::Rangef::new(top, bottom)
-    };
-    let clip = p.with_clip_rect(inner.intersect(p.clip_rect()));
-    for (k, c) in s.missing.iter().enumerate() {
-        clip.rect_filled(
-            egui::Rect::from_x_y_ranges(inner.x_range(), band(k)),
-            0.0,
-            *c,
-        );
-    }
-    if let Some(total) = item.size.filter(|t| *t > 0) {
-        let w = f64::from(inner.width());
-        let x = |col: f32| {
-            let col = col.clamp(0.0, inner.width());
-            if winui::rtl() {
-                inner.max.x - col
-            } else {
-                inner.min.x + col
-            }
-        };
-        for &(first, got) in segments {
-            if let Some((a, b)) = segment_columns(first, got, total, w) {
-                let (l, r) = (x(a - 1.0), x(b + 1.0));
-                for (k, c) in s.done.iter().enumerate() {
-                    clip.rect_filled(
-                        egui::Rect::from_x_y_ranges(l.min(r)..=l.max(r), band(k)),
-                        0.0,
-                        *c,
-                    );
-                }
-            }
-            // Its start: a mark two points wide, kept inside the frame.
-            let col = (first as f64 / total as f64 * w) as f32;
-            let sx = x(col.max(0.0).min(inner.width() - 2.0));
-            let (l, r) = if winui::rtl() {
-                (sx - 2.0, sx)
-            } else {
-                (sx, sx + 2.0)
-            };
-            for (k, c) in s.start.iter().enumerate() {
-                clip.rect_filled(egui::Rect::from_x_y_ranges(l..=r, band(k)), 0.0, *c);
-            }
-        }
-    }
-    p.rect_stroke(
-        at,
-        0.0,
-        egui::Stroke::new(1.0, colors.phone_segment_edge),
-        egui::StrokeKind::Inside,
-    );
 }
 
 /// The Pause button's label and kind: a live stream being recorded is stopped and saved (still

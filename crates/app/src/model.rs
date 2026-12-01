@@ -1019,7 +1019,60 @@ fn tool_snapshot(p: mdm_tools::video::Progress, url: &Url) -> mdm_engine::Snapsh
     }
 }
 
+/// What a running download does now, for the line under it (#2201): the stages its figures
+/// alone don't tell. The phone's rows and the notifications name them ([`Stage::label`]).
+// Read by the phone's rows (phone.rs `stage_of`); not every stage is made by every job yet.
+#[allow(dead_code)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Stage {
+    /// The video tool (yt-dlp) is being downloaded and checked, on its first use
+    /// ("Installing the video tool…"): the Download video window's ([`crate::videodlg`]).
+    InstallingTool,
+    /// A video: yt-dlp reads its page and starts ("Getting the video…"); no byte yet. The
+    /// Download video window's Look up too.
+    GettingVideo,
+    /// The bytes come down (the figures say how it goes).
+    Downloading,
+    /// A video: its streams joined into one file ("Merging…").
+    Merging,
+    /// A video: every byte in, yt-dlp's last steps ("Finishing…").
+    Finishing,
+}
+
+#[allow(dead_code)]
+impl Stage {
+    /// What a status line says for it, translated; None for [`Stage::Downloading`] (the
+    /// figures say it).
+    pub fn label(self) -> Option<&'static str> {
+        match self {
+            // i18n: status while MDM downloads and checks the video tool (yt-dlp), once, on its first use
+            Stage::InstallingTool => Some(crate::i18n::t("Installing the video tool…")),
+            // i18n: a video download's status while the video tool reads its page, before any byte comes
+            Stage::GettingVideo => Some(crate::i18n::t("Getting the video…")),
+            Stage::Downloading => None,
+            // i18n: a video download's status while its picture and sound are joined into one file
+            Stage::Merging => Some(crate::i18n::t("Merging…")),
+            // i18n: a video download's status once every byte is in, during the video tool's last steps
+            Stage::Finishing => Some(crate::i18n::t("Finishing…")),
+        }
+    }
+}
+
 impl Job {
+    /// What it does now ([`Stage`]): a video's stage from yt-dlp's progress; any other download
+    /// downloads.
+    pub fn stage(&self) -> Stage {
+        match self {
+            Job::Video { job, .. } => match job.progress().stage() {
+                mdm_tools::video::Stage::GettingVideo => Stage::GettingVideo,
+                mdm_tools::video::Stage::Downloading => Stage::Downloading,
+                mdm_tools::video::Stage::Merging => Stage::Merging,
+                mdm_tools::video::Stage::Finishing => Stage::Finishing,
+            },
+            _ => Stage::Downloading,
+        }
+    }
+
     /// The engine's view, or one made from yt-dlp's progress (one segment, no connections).
     pub fn snapshot(&self) -> mdm_engine::Snapshot {
         match self {
@@ -1443,6 +1496,12 @@ impl PrivateMark {
 }
 
 impl Item {
+    /// What it does now while it runs ([`Stage`], #2201); None while it doesn't run. The phone's
+    /// rows name it (`phone::stage_of`).
+    pub fn stage(&self) -> Option<Stage> {
+        self.live.as_ref().map(|l| l.dl.stage())
+    }
+
     /// The folder the download is saved in, as the list's **Save To** column and the preview
     /// pane's **Save To:** show it: the folder that holds its file (or a torrent's or a
     /// gallery's own folder).
@@ -2538,6 +2597,26 @@ pub fn size3(b: u64) -> String {
         Measure::Mb => format!("{:.3} MB", v / (k * k)),     // not translated: English path
         Measure::Kb | Measure::Bytes => format!("{:.3} KB", v / k), // not translated: English path
     }
+}
+
+/// A speed as the phone writes it everywhere (rows, the card, notifications): `487 KB/s`,
+/// `1.4 MB/s`, no decimals under a megabyte and one above, in the interface language's digits
+/// and unit words ("/sec" shortened to "/s" where the words have it).
+pub fn phone_speed(bps: f64) -> String {
+    let bps = if bps > 0.0 { bps } else { 0.0 };
+    let mb = shown(bps, 1024.0, 0) >= 1024.0;
+    let text = if !english() {
+        if mb {
+            unit(bps / (1024.0 * 1024.0), 1, "{n} MB/sec")
+        } else {
+            unit(bps / 1024.0, 0, "{n} KB/sec")
+        }
+    } else if mb {
+        format!("{:.1} MB/sec", bps / (1024.0 * 1024.0)) // not translated: English path
+    } else {
+        format!("{:.0} KB/sec", bps / 1024.0) // not translated: English path
+    };
+    text.replace("/sec", "/s")
 }
 
 /// `11.623 MB/sec`, `512.000 KB/sec` (IDM's progress dialog uses three decimals). No speed

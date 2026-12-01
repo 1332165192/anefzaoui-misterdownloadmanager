@@ -197,7 +197,10 @@ help make them as solid as the Windows and Linux versions.
 ### On Android: a preview, built from source
 
 MDM runs on Android phones too, with its own interface laid out for a finger, downloads that go
-on in the background with their notifications, and links shared to it from other apps. It isn't
+on in the background with their notifications, and links shared to it from other apps. It has
+its own web browser, with tabs, private tabs and an ad and tracker blocker that is on to begin
+with (Brave's adblock-rust over EasyList and EasyPrivacy, a shield per site to turn it off),
+whose downloads and videos go straight to MDM ([docs/android-browser.md](docs/android-browser.md)). It isn't
 in the releases yet: to try it now, build it from source ([android/README.md](android/README.md)).
 
 ## 🌍 In your language

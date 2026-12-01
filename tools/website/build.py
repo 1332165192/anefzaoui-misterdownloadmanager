@@ -244,10 +244,13 @@ STATS: dict[str, str] = {}
 # section out, /contributors.html says so, and the News page thanks nobody (with a warning).
 CREW: list[dict] | None = None
 CREW_RELEASES: list[dict] | None = None
+# The maintainer, /contributors.html's first section (contributors.maintainer()); None: no figures.
+LEAD: dict | None = None
 
 
 def load_crew() -> None:
-    global CREW, CREW_RELEASES
+    global CREW, CREW_RELEASES, LEAD
+    LEAD = contributors.maintainer()
     CREW = contributors.everyone()
     CREW_RELEASES = contributors.releases() if CREW is not None else None
     if CREW is None:
@@ -1272,6 +1275,31 @@ def build_news() -> None:
 
 # ---- Contributors: tools/contributors.py ----------------------------------------------------------
 
+# The badge after the maintainer's name: a 12-point rosette (r = 10.7 + 0.95 cos 12a), 24x24.
+LEAD_BADGE = (
+    "M12.0 0.4L12.7 0.7L13.4 1.4L14.0 2.2L14.5 2.6L15.2 2.5L16.1 2.1L17.0 1.8L17.8 1.9L18.3 2.5"
+    "L18.5 3.5L18.6 4.5L18.9 5.1L19.5 5.4L20.5 5.5L21.5 5.7L22.1 6.2L22.2 7.0L21.9 7.9L21.5 8.8"
+    "L21.4 9.5L21.8 10.0L22.6 10.6L23.3 11.3L23.6 12.0L23.3 12.7L22.6 13.4L21.8 14.0L21.4 14.5L"
+    "21.5 15.2L21.9 16.1L22.2 17.0L22.1 17.8L21.5 18.3L20.5 18.5L19.5 18.6L18.9 18.9L18.6 19.5L"
+    "18.5 20.5L18.3 21.5L17.8 22.1L17.0 22.2L16.1 21.9L15.2 21.5L14.5 21.4L14.0 21.8L13.4 22.6L"
+    "12.7 23.3L12.0 23.6L11.3 23.3L10.6 22.6L10.0 21.8L9.5 21.4L8.8 21.5L7.9 21.9L7.0 22.2L6.2 "
+    "22.1L5.7 21.5L5.5 20.5L5.4 19.5L5.1 18.9L4.5 18.6L3.5 18.5L2.5 18.3L1.9 17.8L1.8 17.0L2.1 "
+    "16.1L2.5 15.2L2.6 14.5L2.2 14.0L1.4 13.4L0.7 12.7L0.4 12.0L0.7 11.3L1.4 10.6L2.2 10.0L2.6 "
+    "9.5L2.5 8.8L2.1 7.9L1.8 7.0L1.9 6.2L2.5 5.7L3.5 5.5L4.5 5.4L5.1 5.1L5.4 4.5L5.5 3.5L5.7 2."
+    "5L6.2 1.9L7.0 1.8L7.9 2.1L8.8 2.5L9.5 2.6L10.0 2.2L10.6 1.4L11.3 0.7Z"
+)
+
+
+# The maintainer's links' icons (Simple Icons, CC0; "website" a globe), 24x24 paths.
+SOCIAL_ICONS = {
+    "github": "M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12",
+    "twitter": "M18.901 1.153h3.68l-8.04 9.19L24 22.846h-7.406l-5.8-7.584-6.638 7.584H.474l8.6-9.83L0 1.154h7.594l5.243 6.932ZM17.61 20.644h2.039L6.486 3.24H4.298Z",
+    "linkedin": "M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433c-1.144 0-2.063-.926-2.063-2.065 0-1.138.92-2.063 2.063-2.063 1.14 0 2.064.925 2.064 2.063 0 1.139-.925 2.065-2.064 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z",
+    "facebook": "M9.101 23.691v-7.98H6.627v-3.667h2.474v-1.58c0-4.085 1.848-5.978 5.858-5.978.401 0 .955.042 1.468.103a8.68 8.68 0 0 1 1.141.195v3.325a8.623 8.623 0 0 0-.653-.036 26.805 26.805 0 0 0-.733-.009c-.707 0-1.259.096-1.675.309a1.686 1.686 0 0 0-.679.622c-.258.42-.374.995-.374 1.752v1.297h3.919l-.386 2.103-.287 1.564h-3.246v8.245C19.396 23.238 24 18.179 24 12.044c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.628 3.874 10.35 9.101 11.647Z",
+    "website": "M12 0a12 12 0 1 0 0 24 12 12 0 0 0 0-24Zm7.9 7h-3.3a17 17 0 0 0-1.5-4.5A10 10 0 0 1 19.9 7ZM12 2c.9 1.3 1.6 3 2 5h-4c.4-2 1.1-3.7 2-5ZM2.3 14a10 10 0 0 1 0-4h3.4a19 19 0 0 0 0 4H2.3Zm.8 3h3.3c.4 1.7.9 3.2 1.5 4.5A10 10 0 0 1 3.1 17ZM6.4 7H3.1a10 10 0 0 1 4.8-4.5C7.3 3.8 6.8 5.3 6.4 7ZM12 22c-.9-1.3-1.6-3-2-5h4c-.4 2-1.1 3.7-2 5Zm2.3-7H9.7a17 17 0 0 1 0-4h4.6a17 17 0 0 1 0 4Zm.8 6.5c.6-1.3 1.1-2.8 1.5-4.5h3.3a10 10 0 0 1-4.8 4.5ZM18.3 14a19 19 0 0 0 0-4h3.4a10 10 0 0 1 0 4h-3.4Z",
+}
+
+
 def build_contributors() -> None:
     """/contributors.html: everyone the home page thanks, in their groups, with what they did."""
     path = "/contributors.html"
@@ -1299,8 +1327,57 @@ def build_contributors() -> None:
         <h2 class="sheet-band" id="crew-{key}"><b>{name}</b><span>{people_count(len(people))}</span></h2>
         <ul class="roster" role="list">{"".join(rows)}</ul>
       </section>""")
+    # The maintainer first, alone and centred: the way people find his GitHub (the owner, 12-01).
+    lead = LEAD or {"login": contributors.MAINTAINER, "name": "Ahmed Nefzaoui", "avatar": "",
+                    "profile": f"https://github.com/{contributors.MAINTAINER}"}
+    mine = f"{REPO}/{{}}?q=" + "+".join(["is%3A{}", f"author%3A{contributors.MAINTAINER}"])
+    links = [("prs", "pull request", "pull requests", mine.format("pulls", "pr")),
+             ("issues", "issue", "issues", mine.format("issues", "issue")),
+             ("commits", "commit", "commits", f"{REPO}/commits?author={contributors.MAINTAINER}")]
+    stats = "".join(
+        f'<li><a href="{esc(url)}">'
+        + (f'<b translate="no">{num(lead[k])}</b> {one if lead[k] == 1 else many}' if lead.get(k) else many.capitalize())
+        + "</a></li>"
+        for k, one, many, url in links)
+    pic = (f'<a class="lead-pic" href="{esc(lead["profile"])}" tabindex="-1" aria-hidden="true"><img src="{esc(contributors.avatar(lead["avatar"], 224))}" '
+           f'width="112" height="112" alt="" decoding="async"></a>' if lead["avatar"] else "")
+    # His own words and links, as his GitHub profile has them (read at every build).
+    bio = (f'<p class="lead-bio" translate="no">{esc(lead["bio"])}</p>' if lead.get("bio") else "")
+    names = {"github": "GitHub", "twitter": "X", "linkedin": "LinkedIn", "facebook": "Facebook",
+             "instagram": "Instagram", "youtube": "YouTube", "mastodon": "Mastodon", "bluesky": "Bluesky",
+             "website": "Website"}
+    social_links = [("github", lead["profile"])] + list(lead.get("social") or [])
+    social = "".join(
+        f'<li><a href="{esc(url)}" rel="me noopener" title="{names.get(kind, kind.capitalize())}">'
+        f'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="{SOCIAL_ICONS.get(kind, SOCIAL_ICONS["website"])}"/></svg>'
+        f'<span class="sr-only">{esc(lead["name"])} on {names.get(kind, kind.capitalize())}</span></a></li>'
+        for kind, url in social_links)
+    social = f'<ul class="lead-social" role="list">{social}</ul>'
+    person = {"@context": "https://schema.org", "@type": "Person", "name": lead["name"],
+              "alternateName": lead["login"], "url": lead["profile"],
+              "jobTitle": f"Creator and maintainer of {NAME}",
+              "sameAs": [url for _, url in social_links]}
+    if lead.get("avatar"):
+        person["image"] = contributors.avatar(lead["avatar"], 460)
+    if lead.get("bio"):
+        person["description"] = lead["bio"]
+    # The roster's own sheet, alone and centred above the lists.
+    sheets.insert(0, f"""<section class="sheet sheet-labelled lead-sheet" aria-labelledby="crew-lead">
+        <p class="sheet-band"><b>Maintainer</b><span>From the first line</span></p>
+        <div class="lead">
+          {pic}
+          <h2 class="lead-name" id="crew-lead"><a href="{esc(lead["profile"])}" translate="no">{esc(lead["name"])}</a><svg class="lead-mark" viewBox="0 0 24 24" role="img" aria-label="Maintainer"><path d="{LEAD_BADGE}"/><path class="lead-tick" d="M7.6 12.2l3 3 5.8-6" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></h2>
+          <p class="lead-headline">Creator and maintainer of {NAME}</p>
+          {bio}
+          <ul class="lead-stats" role="list">{stats}</ul>
+          {social}
+          <p class="lead-go"><a class="btn lead-btn" href="{esc(lead["profile"])}"><svg aria-hidden="true"><use href="#i-github"/></svg><span><span translate="no">@{esc(lead["login"])}</span> on GitHub</span></a></p>
+        </div>
+      </section>""")
     if CREW is None:
-        body = f"""<div class="page-body prose">
+        sheets = sheets[:1]
+        body = sheets[0] + f"""
+      <div class="page-body prose">
         <p>The list couldn't be read from GitHub when this page was built. Everyone is on GitHub meanwhile, in the project's <a href="{REPO}/pulls?q=is%3Apr">pull requests</a> and <a href="{REPO}/issues?q=is%3Aissue">issues</a>.</p>
       </div>"""
     else:
@@ -1316,7 +1393,7 @@ def build_contributors() -> None:
     <div class="wrap crew-page">
       {body}
       <p class="crew-join"><a class="btn btn-line" href="/contributing.html">Join them: the contributing guide</a></p>
-    </div>""", jsonld=[crumbs_ld(trail)], priority="0.5")
+    </div>""", jsonld=[crumbs_ld(trail), person], priority="0.5")
 
 
 # ---- What others say: the stores' figures, quotes, /press.html ------------------------------------
