@@ -26,6 +26,9 @@ test-update = ["mdm-tools/test-update"]
 # The Android platform calls (src/android.rs) on this system too, for their tests:
 # `cargo test -p mdm-app --features android-core --lib android`.
 android-core = []
+# The Android app's Google Play edition (edition.rs): no YouTube, no yt-dlp, no self-updating.
+# Its Gradle build turns it on for the `play` flavor; every other build is the full edition.
+play = []
 
 [dependencies]
 base64.workspace = true
@@ -47,6 +50,8 @@ mdm-geo.workspace = true
 mdm-ipc.workspace = true
 # The remote control (#141): a paired phone adds and controls downloads over the local network.
 mdm-remote.workspace = true
+# The aria2-compatible RPC server (#2171): aria2's programs hand downloads to MDM.
+mdm-aria2.workspace = true
 mdm-tools.workspace = true
 mdm-torrent.workspace = true
 open.workspace = true
@@ -57,7 +62,7 @@ toml.workspace = true
 tokio.workspace = true
 url.workspace = true
 percent-encoding.workspace = true
-# rfd on desktops; on Android a stand-in whose dialogs answer "cancelled" (crates/filedialog).
+# rfd on desktops; on Android the Android app's pickers (crates/filedialog).
 rfd = { package = "mdm-filedialog", path = "../filedialog" }
 # Options → Remote → Pair a device's QR code of the address (#141; Nayuki's, no dependencies).
 qrcodegen = "1.8.0"
@@ -127,8 +132,8 @@ tray-icon = { version = "0.26.1", default-features = false, features = ["ksni"] 
 # tree through the tray (ksni) and AccessKit, with the same features.
 zbus = { version = "5.19.0", default-features = false, features = ["async-io", "blocking-api"] }
 # The settings daemon's theme name (XSETTINGS) when the portal can't say dark or light (unix.rs,
-# #156); already in the tree through winit. Its pure-Rust connection, no extension.
-x11rb = { version = "0.14.0", default-features = false }
+# #156); already in the tree through winit. Its pure-Rust connection; RandR supplies monitor bounds for menu placement.
+x11rb = { version = "0.14.0", default-features = false, features = ["randr"] }
 # Whether a Wayland screen is scaled, for the windows' system MDM chooses (unix.rs x11_fit,
 # #624); already in the tree through winit.
 wayland-client = "0.31.15"
@@ -158,6 +163,11 @@ egui-wgpu = { version = "0.37.0", default-features = false, features = ["macos-w
 # platform verifier.
 security-framework = "3.7.0"
 
+# The phone's Download video sheet shows the video's thumbnail (videodlg.rs): the sites' JPEG
+# and WebP pictures decoded; both decoders already in the tree for Linux's preview pane.
+[target.'cfg(target_os = "android")'.dependencies]
+image = { workspace = true, features = ["jpeg", "webp"] }
+
 # Crash reports on Linux and macOS: thread and process ids, signals (unix.rs).
 [target.'cfg(unix)'.dependencies]
 libc = "0.2.191"
@@ -171,11 +181,16 @@ brotli = "9.1.1"
 winresource = "0.1"
 
 [dev-dependencies]
+rcgen.workspace = true
 tempfile.workspace = true
 # secrets.rs's test that no secret reaches the log.
 tracing-subscriber.workspace = true
 # The command line's tests (tests/cli_*.rs) download from it.
 mdm-labserver.workspace = true
+# The aria2 RPC's test (tests/aria2_rpc.rs): JSON over HTTP, and a WebSocket client.
+futures.workspace = true
+reqwest = { workspace = true, features = ["json"] }
+tokio-tungstenite = "0.29"
 
 [lints]
 workspace = true

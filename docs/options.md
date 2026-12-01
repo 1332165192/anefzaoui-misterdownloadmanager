@@ -20,7 +20,7 @@ Some buttons are greyed. They belong to features that aren't built yet.
 - **Show downloads when the notification area icon is clicked** — a click on MDM's icon there shows a small panel over it with what is downloading, each download's progress, **Pause** and **Cancel**, and a button that opens the window; a double click opens the window (Windows). On in a new copy of MDM; one set up before it keeps its click, which shows or hides the window, until it is ticked. Greyed where no tray shows MDM's icon. See [The tray icon](getting-started.md#the-tray-icon).
 - **Minimize to the notification area** — Minimize hides the main window, and a download's progress window, in the notification area; downloads go on. On by default. Where the tray has no icon, the main window minimizes to the taskbar instead. The close setting above is separate; when it is on, closing hides there too (or minimizes to the taskbar if there is no icon at all). Greyed where no tray shows MDM's icon (some Linux desktops); in a Wayland session the main window stays minimized in the dock, since Wayland can't hide a window.
 - **Capture downloads from the following browsers** — untick a browser to leave its downloads alone.
-- **Customize MDM Download panels in browsers → Edit...** — the download button over videos on web pages: turn it off, choose its **Button size** (**Automatic**, as installed: only the logo, the arrow and ✕ in a feed and over a small player, its words over a big one; **Full**, its words wherever they fit; or **Compact**, only the logo, the arrow and ✕ on every video), or list the sites it never shows on (separate them by spaces; wildcards like `*.youtube.*`, `youtube.*` or `*.example.com` work). See [Browser integration](browser-integration.md#the-download-button-over-videos).
+- **Customize MDM Download panels in browsers → Edit...** — the download button over videos on web pages: turn it off, choose its **Button size** (**80%**, **100%** or **120%**, and **Automatic**, as installed: only the logo, the arrow and ✕ in a feed and over a small player, its words over a big one; **Full**, its words wherever they fit; or **Compact**, only the logo, the arrow and ✕ on every video), or list the sites it never shows on (separate them by spaces; wildcards like `*.youtube.*`, `youtube.*` or `*.example.com` work). See [Browser integration](browser-integration.md#the-download-button-over-videos).
 
 See [Browser integration](browser-integration.md).
 
@@ -46,9 +46,10 @@ To hide MDM from the Dock when closing its main window, enable **Hide the Dock i
 - **Category** — choose a category to see and change its settings below.
 - **New** — make your own category. **Edit...** changes the selected one: its name, file types and folder. The built-in categories (Compressed, Documents, Music, Programs, Video) can be renamed, given other file types and deleted like your own; a renamed one keeps its folder. General and Torrents change only their folder.
 - **Restore the built-in categories** — brings the built-in categories back as they came, after you renamed, retyped or deleted them.
-- **Automatically put in "…" category the following file types** — the file types that go to this category.
+- **Automatically put in "…" category the following file types** — the file types that go to this category. A built-in category whose list you never changed gains the types a new version adds; one you edited stays as it is.
 - **Default download directory for "…" category** — the category's folder. Type a path or click **Browse**.
 - **Change folder for "…" category on last selected** — when you pick another folder in **Download File Info**, it becomes the category's folder from then on. On by default. (It sets the first state of **Remember this path** in that window.)
+- **Save every download in "General" category's folder** — off by default. Ticked, every new download goes to General's folder, whatever its category: from the browser, **Add URL**, **Batch download**, Link grabber, queues, the command line, videos and torrents alike. The categories still sort the list. General's folder is the one to set (choose **General** above); the other categories keep their own folders for when it is off again, shown greyed meanwhile. A single download can still go elsewhere: change its folder in the window that starts it (**Remember this path** then changes General's folder). Downloads already in the list stay where they are.
 - **Set file creation date as provided by the server** — give finished files the date the server reports, not the date you downloaded them.
 - **Mark downloaded files as coming from the internet** — on by default. Every file MDM downloads (from the browser, a link you add, a video, a gallery, a torrent, and the files extracted from an archive) carries the mark a browser's downloads carry. On Windows that is the Mark of the Web: SmartScreen checks a program before it first runs, and Office opens a document in Protected View. On a Mac it is the quarantine attribute Gatekeeper checks; on Linux, where the file came from, which file managers show. Unticked, no download is marked. On Windows, MDM also follows the Group Policy **Do not preserve zone information in file attachments**, as browsers do: when it is on (for the computer or for you), no download is marked, whatever this box says.
 
@@ -59,7 +60,7 @@ MDM doesn't use a temporary folder: every connection writes straight into the fi
 ![Options on its Downloads page: the start download dialog, Download complete and duplicate links](images/help/options-downloads.webp)
 *Downloads: which windows show, and what a duplicate link does.*
 
-- **Customize "Download progress" dialog → Edit...** — **Show download progress dialog when a download starts**: on by default. Untick it and a download no longer opens its progress window when it starts, from the browser, a link you add, a video or a queue; it goes on in the main window's list, where a double-click opens its progress window. **Download complete** still shows when it finishes, as **Show download complete dialog** below says.
+- **Customize "Download progress" dialog → Edit...** — **Show download progress dialog when a download starts**: **Show normally**, on by default; **Show minimized**, which starts the download's progress window minimized on the taskbar, without taking the focus from the program you are in; or **Don't show**, where a download no longer opens its progress window when it starts, from the browser, a link you add, a video or a queue, and it goes on in the main window's list, where a double-click opens its progress window. **Download complete** still shows when it finishes, as **Show download complete dialog** below says.
 - **Show start download dialog** — show **Download File Info** for each new download. With it off, downloads start at once, or only join the queue if you tick **Do not start downloading, only add files to the queue**.
 - **Show download complete dialog** — show **Download complete** when a file finishes.
 - **Don't show pop-ups while a full-screen app or presentation is running** — on by default. While a full-screen game, app or video, a presentation or the locked screen is on, **Download complete** and the other windows MDM opens by itself wait, and show when you're back, one after the other in the order they came: **Downloads complete**, a new version found by the weekly check, the download limit's warning, an archive's test result, its password question or its call for 7-Zip, the browser extension's offer, a link copied to the clipboard, and the crash report. The downloads carry on as usual, and the tray icon's tip says how many windows wait. The windows you open yourself, links you click in the browser and the **Turn off computer** countdown (so you can still cancel it) show at once. On Windows MDM goes by the state Windows holds its own notifications by (games, presentation mode, full-screen apps and videos), by a frameless window that fills its whole screen in front (on any of your screens), and by the screen's lock; on Linux by the session's lock, and by a full-screen window under X11 or XWayland (on Wayland, a native program's full screen can't be seen). On macOS a full-screen app has a Space of its own, which MDM's windows never open over. Untick it and the windows show at once, as before.
@@ -78,6 +79,7 @@ MDM doesn't use a temporary folder: every connection writes straight into the fi
 - **Default max. conn. number** — how many connections each download may use, from 1 to 32 (8 by default). Type the number or use the arrows.
 - **Allow more than 32 connections** — raises the most to 128, for the number above and for the exceptions. Most servers allow far fewer from one address; MDM notices and asks those for fewer. Turned off again, any higher number comes back to 32.
 - **Exceptions** — a different number for some servers. **New** adds one (the server's name and the number of connections); **Edit** and **Delete** change or remove the selected one. Rows marked **(auto)** are limits MDM learned by itself from servers that refused more connections. They can't be edited and fade away by themselves.
+- **Site rules...** — a User-Agent, request headers, a number of connections, **Always connect the way a browser does** and a proxy (none, or one of its own with its login), by site. See [Site rules](connections-and-speed.md#site-rules).
 - **Download limits** — download no more than a set amount every few hours. The same setting is in the Scheduler; see [Queues and the Scheduler](queues-and-scheduler.md#download-limits).
 - **DNS** — which DNS turns the servers' names into addresses for MDM's downloads, its own downloads (helpers, updates) and FTP. **The system's DNS** is the default (on Windows 11 it can already be encrypted, in Windows' own network settings). Or pick **Cloudflare**, **Google**, **Quad9**, **AdGuard** or **NextDNS**, or **Another DNS...** to type your own; **Settings...** chooses how it's asked:
   - **DNS over HTTPS** (the default) or **DNS over TLS**: encrypted, so nobody on the way sees or changes the names you look up.
@@ -95,7 +97,7 @@ More in [Connections and speed](connections-and-speed.md).
 ![Options on its Proxy / Socks page](images/help/options-proxy.webp)
 *Proxy / Socks: no proxy, the system's, or your own.*
 
-- **No proxy/socks** — connect directly. This is the default.
+- **No proxy/socks** — connect directly. This is the default. Chosen here (clicked, or with **Use proxy/socks from a browser's request…** unticked while it's on), video pages and image galleries connect directly too: yt-dlp and gallery-dl are kept off Windows' proxy and the `HTTPS_PROXY` / `HTTP_PROXY` / `ALL_PROXY` variables. Left at the default, they still follow those, as they always did.
 - **Use system settings** — use the system's proxy: Windows' or macOS' settings, or on Linux the `https_proxy`, `http_proxy` and `all_proxy` variables of your session.
 - **Use automatic configuration script** — the proxy auto-config (PAC) script your network gives: type its address (`http://…/proxy.pac`, or a file). MDM fetches it and asks it which proxy each download goes through (`PROXY`, `HTTPS`, `SOCKS`, `SOCKS5`, `SOCKS4` or `DIRECT`), as browsers do. Through a `SOCKS` or `SOCKS5` answer, the proxy looks the site's name up, as in browsers. Until the script has been fetched, or if it can't be, MDM uses the system's settings.
 - **Manual proxy/socks configuration** — your own proxy:
@@ -134,7 +136,7 @@ More in [Connections and speed](connections-and-speed.md).
 ![Options on its Sites Logins page: a list of sites with their user names](images/help/options-logins.webp)
 *Sites Logins: a user name and password per site.*
 
-User names and passwords for sites that ask for them. **New** adds a row: the site (with a path if the login is only for part of it), the user name and the password. **Edit** and **Remove** change or delete the selected row. MDM uses the login for every download from that site. A login typed in **Add URL** (**Use authorization**) takes priority for that one download.
+User names and passwords for sites that ask for them. **New** adds a row: the site (with a path if the login is only for part of it), the user name and the password. **Edit** and **Remove** change or delete the selected row. MDM uses the login for every download from that site. A login typed in **Add URL** (**Use authorization**) takes priority for that one download. For `huggingface.co`, the password is your Hugging Face access token, for gated models and datasets: MDM sends it as a token, to Hugging Face only (the user name can be anything; see [Models, datasets and releases](link-grabber.md#models-datasets-and-releases)).
 
 The passwords (these, the proxy's and the debrid accounts') are kept in the system's keychain: Windows Credential Manager, the keyring on Linux (Secret Service: GNOME Keyring, KeePassXC and others) or the macOS keychain; MDM's settings keep only a reference. A locked keyring is never unlocked for MDM: without one, they stay in MDM's settings, sealed for your Windows account on Windows. **Options → Accounts** says where they are. A [portable copy](portable.md) keeps them in its own folder.
 
@@ -168,6 +170,8 @@ How dates and times are written in the list of downloads and the Scheduler.
 
 - **As the system's region writes them** (the default) — Windows' region settings (Settings → Time & language → Region); on macOS and Linux, your language's usual way. In English the list keeps IDM's own date text.
 - **My own way** — choose the **date order** (day, month, year; month, day, year; or year, month, day), a **12- or 24-hour clock**, and the **first day of the week** in the Scheduler's calendar. **Example** shows the result.
+
+**Videos' sound** — the language a video's sound comes in when the site has it in several (dubbed videos): **Each video's original** (the default), or a language, which every video looked up and every playlist downloads with when it has it. A video without it comes with its original sound, and **Download video** can choose another for one video ([The sound's language](video.md#sound-language)).
 
 ## Archives
 
@@ -203,6 +207,10 @@ Control MDM from your phone or another computer on the local network: see
   fingerprint.
 - **Paired devices** — **Pair a device...** shows a QR code and a code; **Remove** unpairs the
   device selected, at once.
+- **aria2 RPC...** — programs made for aria2 (AriaNg, browser add-ons, scripts) send their
+  downloads to MDM: on or off (off by default), its port (6800), whether the local network and
+  web pages may call it, and its secret. Beside the button, what it does now. See
+  [Use MDM as an aria2 RPC server](aria2-rpc.md).
 
 ## Elsewhere
 

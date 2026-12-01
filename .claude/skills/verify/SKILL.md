@@ -19,6 +19,13 @@ the PR. Check what the diff touches against [REVIEW.md](../../../REVIEW.md) as w
   own. Never run tests against an installed MDM, a real user's list, Downloads or clipboard.
 - Outside contributors' code runs only in CI or on the Linux test machine, never on a
   maintainer's own computer.
+- Tests and test copies listen on `127.0.0.1` only, never on `0.0.0.0`, `::` or a network
+  address: on Windows, a program listening there makes the firewall ask, in a window over the
+  user's work. A copy started with `MDM_OFFSCREEN=1` (or `MDM_LOOPBACK_ONLY=1`) keeps its
+  remote control and discovery to `127.0.0.1` by itself; a test calls
+  `mdm_remote::loopback_only(true)`, which fails it on any other bind. Real network binding
+  (the remote control on the local network, multicast DNS) is tested on the Linux test
+  machine.
 
 ## 1. Cheap checks (before any push)
 
@@ -46,7 +53,9 @@ Pick what the diff touches:
 | the browser add-on | `tools/extension/pack.ps1`, then `node tools/extension/e2e.mjs <browsers> --only=<cases>` (real headless browsers, their own profiles, free ports); add a case for the new behaviour. Beside another run: its own `E2E_WORK`, `E2E_HOST_NAME` and `CARGO_TARGET_DIR` |
 | Linux or macOS code, fonts, the desktop | the Linux test machine (`tools/lab/linux-vm/vm.ps1`, its guest scripts `build.sh`, `restart-lab.sh`, `shots.sh`); macOS on GitHub's macOS runners (below) |
 | videos, live streams | a local stream (ffmpeg to HLS, a local http server) through the real yt-dlp and ffmpeg |
+| the aria2 RPC (`crates/aria2`, the app's `aria2.rs`) | `cargo test -p mdm-aria2` and `cargo test -p mdm-app --test aria2_rpc` (a headless MDM driven over HTTP and WebSocket); then real clients against an off-screen copy with it on: AriaNg's release files served from `127.0.0.1` and an aria2 add-on (unpacked, `Extensions.loadUnpacked`) in headless Chrome with a profile of their own. Real local network binding on the Linux test machine |
 | the website | `python tools/website/build.py --serve`, checked at phone width and desktop |
+| anything the window runs (a frame, a window, a command it handles) | a debug build logs each file call the window thread makes after its first frame (`disk watch: the window thread made a file call`, Windows); `MDM_TEST_SLOW_DISK=1500 MDM_TEST_FRAME_STATS=1` in an off-screen copy makes every file call slow and logs the frames' times; `cargo test -p mdm-app --test disk_beside_window -- --ignored`. Linux: the app under `strace -f -ff -e trace=%file`, the main thread's file after the first frame |
 | the website's lightbox or dialogs (`website/vitrine/`) | they are Vitrine: change them upstream ([anefzaoui/vitrine](https://github.com/anefzaoui/vitrine), [anefzaoui/vitrine-modal](https://github.com/anefzaoui/vitrine-modal)), where `node test/e2e.mjs` runs them in Chromium and Firefox; then `python tools/website/vitrine.py fetch --lightbox=<sha> --modal=<sha>` and the built site in both browsers |
 
 Write down what you ran and what you saw: commands, numbers, log lines, before and after.

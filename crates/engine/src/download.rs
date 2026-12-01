@@ -159,7 +159,9 @@ pub struct Options {
     /// A limit shared by every download using the same limiter (a global speed cap), on top
     /// of the download's own.
     pub global: Option<Arc<Limiter>>,
-    /// The finished file must have this hash (else the server's announced one, if any).
+    /// The finished file must have this hash (the user's or a published one: `Hash::origin`);
+    /// without one, it is checked against the hash its server announces, if any, which only
+    /// warns (#2064).
     pub checksum: Option<crate::verify::Hash>,
     /// Reconnect a connection far slower than the others (see `SHED_*`). Beyond IDM's rule.
     pub shed_slow: bool,
@@ -230,6 +232,18 @@ pub struct Options {
     /// removing its file: an archive test that finds damage downloads those parts again from it,
     /// under the same validators (#1661, [`crate::repair`]). The state file still goes.
     pub keep_state: bool,
+    /// A site rule says so (#1778): the first request goes the way a browser connects (#668,
+    /// `crate::browserlike`) at once, not only once the site has refused MDM's own connection.
+    /// When that fails (a build without it, a site that refuses it too), MDM's own connection is
+    /// asked as usual. Never for a form's POST or through a service account.
+    pub browser_first: bool,
+    /// Certificates the user chose to trust for their `(host, port, sha256)` (#1964).
+    pub allowed_certs: Vec<crate::tls::AllowedCert>,
+    /// The download's cookies (#1540, `crate::cookies`): the browser's for each host it
+    /// belongs to (the address's, its redirects', where they ended), and the ones servers set on
+    /// the way. Shared by everything one download asks, its look included; none: a jar of its
+    /// own is made as it starts. Never two downloads' (each start makes or is given its own).
+    pub cookie_jar: Option<Arc<crate::cookies::CookieJar>>,
 }
 
 /// A callback given the path of a file the engine created (`Options::on_file_created`).
@@ -251,9 +265,13 @@ impl std::fmt::Debug for FileHook {
 /// Which proxy downloads go through (Options → Proxy / Socks).
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub enum Proxy {
-    /// "No proxy/socks" (IDM's default): direct connections.
+    /// "No proxy/socks" (IDM's default): direct connections. yt-dlp and gallery-dl are given no
+    /// proxy setting, so they keep the system's and the environment's (#1616).
     #[default]
     None,
+    /// "No proxy/socks" chosen on purpose (#1616): direct connections as [`Proxy::None`], and
+    /// yt-dlp and gallery-dl are kept off the system's and the environment's proxy too.
+    Direct,
     /// "Use system settings": Windows' proxy (and the environment's).
     System,
     /// "Manual proxy/socks configuration": `http://host:port` (or `socks5://…`), with an
@@ -316,6 +334,9 @@ impl Default for Options {
             request_cap: None,
             slow_disk: None,
             keep_state: false,
+            browser_first: false,
+            allowed_certs: Vec::new(),
+            cookie_jar: None,
         }
     }
 }
@@ -337,6 +358,24 @@ impl Options {
     /// `1..=MAX_CONNECTIONS_UNLOCKED` (a hand-edited setting can hold anything).
     pub fn connections(&self) -> u32 {
         self.max_connections.clamp(1, MAX_CONNECTIONS_UNLOCKED)
+    }
+
+    /// These options with a cookie jar: the one they have, else a new one (`cookie_jar`).
+    fn with_jar(&self) -> Options {
+        let mut o = self.clone();
+        if o.cookie_jar.is_none() {
+            o.cookie_jar = Some(Arc::new(crate::cookies::CookieJar::new()));
+        }
+        o
+    }
+
+    /// The same options without their cookie jar: for clients whose callers decide each
+    /// request's cookies themselves (`http_client`, `hop_client`).
+    fn without_jar(&self) -> Options {
+        Options {
+            cookie_jar: None,
+            ..self.clone()
+        }
     }
 
     /// `request_cap`, when it applies: some bytes, without a form's POST.
@@ -477,9 +516,9 @@ pub enum Error {
     #[error("{}", crate::tls::NO_ROOTS)]
     NoCertificates,
     /// The server's certificate was refused (expired, not trusted, for another name): what a
-    /// browser warns about. Retrying won't help, and there is no way around it (#762).
+    /// browser warns about. Retrying won't help unless the user allows it (#762, #1964).
     #[error("{0}")]
-    Certificate(crate::tls::CertProblem),
+    Certificate(crate::tls::CertRefusal),
 }
 
 /// What failed on the network (`Error::Net`).
@@ -636,6 +675,18 @@ pub(crate) fn strip_os_error_code(s: &str) -> String {
     s.trim().trim_end_matches('.').to_owned()
 }
 
+fn enrich_cert(err: Error, seen: &crate::server::ServerSeen) -> Error {
+    match err {
+        Error::Certificate(mut refusal) => {
+            if refusal.info.is_none() {
+                refusal.info = seen.take_refused_cert().map(Box::new);
+            }
+            Error::Certificate(refusal)
+        }
+        other => other,
+    }
+}
+
 impl From<io::Error> for Error {
     fn from(e: io::Error) -> Self {
         // NOT_READY, BAD_NETPATH, DEV_NOT_EXIST, NETNAME_DELETED, BAD_NET_NAME,
@@ -664,7 +715,7 @@ impl From<reqwest::Error> for Error {
             return Error::NoCertificates;
         }
         if let Some(problem) = crate::tls::certificate_problem(&e) {
-            return Error::Certificate(problem);
+            return Error::Certificate(problem.into());
         }
         Error::Http(Arc::new(e))
     }
@@ -778,8 +829,15 @@ pub(crate) fn build(
     post: Option<&Bytes>,
     headers: &HeaderMap,
     site_agent: bool,
+    jar: Option<&crate::cookies::CookieJar>,
 ) -> RequestBuilder {
     let mut headers = headers.clone();
+    // With the download's cookie jar (#1540), the Cookie these headers carry for `url` is given
+    // to it, and the jar's go instead (`client_with`: the client asks it): a cookie a server set
+    // since, on this request's host or on its redirects', goes too.
+    if let Some(jar) = jar {
+        jar.ready(&url, &mut headers, false);
+    }
     if let Some(site) = request_agent(site_agent, &url)
         && !headers.contains_key(header::USER_AGENT)
     {
@@ -912,6 +970,10 @@ pub struct Snapshot {
     /// validators, its final place), for [`crate::repair::reopen`]. None when it had none (a
     /// server without ranges).
     pub kept: Option<Arc<ResumeState>>,
+    /// Done, though the file doesn't match the checksum its server announced (#2064): the
+    /// hash's kind. The file is kept: a server's hash may be of the object as it stores it, not
+    /// of what it sent. A hash the user gave, or a published one, fails the download instead.
+    pub checksum_warning: Option<crate::verify::Algo>,
 }
 
 impl Snapshot {
@@ -966,6 +1028,8 @@ pub struct KeptAnswer {
     /// The address asked: only a download of the same address takes it.
     url: Url,
     client: Client,
+    /// The look's cookie jar, its client's (#1540): the download goes on with it.
+    jar: Option<Arc<crate::cookies::CookieJar>>,
     as_get: AsGet,
     head: Head,
     body: Body,
@@ -1022,6 +1086,8 @@ pub async fn probe_kept(
             None,
         ));
     }
+    // A cookie jar of its own (#1540), which the download takes on with the kept answer.
+    let opts = &opts.with_jar();
     let as_get = AsGet::default();
     // Through a service account (#44): its direct link is looked at instead, without the host's
     // cookies or logins.
@@ -1046,98 +1112,116 @@ pub async fn probe_kept(
     );
     // Where the look asked, and with what: asked again there if the site refuses (#668).
     let (asked_at, asked_with) = (target.clone(), headers.clone());
-    let (asked, by) = noting_refuser(get(
-        &client,
-        target.clone(),
-        headers.clone(),
-        opts.post.as_ref(),
-        first_opts.site_agent(),
-        expects,
-        &CancellationToken::new(),
-    ))
-    .await;
-    // #1660: a 403 that may be this IP family's is asked once over the other one, as the
-    // download's first request is (`FirstAsk::at`).
-    let look = Look {
-        url: &target,
-        headers: &headers,
-        as_get: &as_get,
-        seen: &seen,
-        expects,
+    // #1778: a site rule asks the way a browser connects from the first request.
+    let early = match unlocked.is_none() {
+        true => {
+            let cancel = CancellationToken::new();
+            browser_at_once(opts, &target, &headers, expects, |_| {}, &cancel).await?
+        }
+        false => None,
     };
     let mut family = None;
-    let (client, asked) = look
-        .over_other_family(first_opts, client, asked, by, &mut family)
-        .await?;
-    // A browser's User-Agent refused (#372): asked once more as MDM, and over the other family
-    // too when it is refused so again (a site that refuses both at once).
-    let (client, asked) = match asked {
-        Err(e) if agent_refused(&e) && first_opts.agent_fallback.is_some() => {
-            let mut plain = opts.clone();
-            plain.user_agent = opts.agent_fallback.clone().unwrap_or_default();
-            let client = self::client(&plain, &target, &as_get, &seen)?;
-            let (asked, by) = noting_refuser(get(
-                &client,
-                target.clone(),
-                headers.clone(),
-                opts.post.as_ref(),
-                plain.site_agent(),
-                expects,
-                &CancellationToken::new(),
-            ))
-            .await;
-            let _ = e;
-            look.over_other_family(&plain, client, asked, by, &mut family)
-                .await?
-        }
-        asked => (client, asked),
-    };
     let (mut client, mut own_agent) = (client, remembered);
-    let (head, body, browser, headers, took) = match asked {
-        Ok((resp, headers, took)) => (Head::of(&resp), Body::Http(resp), None, headers, took),
-        // #668: the site refused MDM's connection as a program's (`refused_as_a_program`):
-        // looked at once more the way a browser connects, its answer kept for the download
-        // (which then asks no more).
-        Err(e) if refused_as_a_program(&e) && unlocked.is_none() && opts.post.is_none() => {
-            if own_agent.take().is_some() {
-                // Remembered, but no longer let through: learnt again next time.
-                crate::agent::forget_own(&asked_at);
+    let (head, body, browser, headers, took) = if let Some((b, answer, switch)) = early {
+        family = switch;
+        let (head, body, headers, took) = answer;
+        (head, body, Some(b), headers, took)
+    } else {
+        let (asked, by) = noting_refuser(get(
+            &client,
+            target.clone(),
+            headers.clone(),
+            opts.post.as_ref(),
+            first_opts.site_agent(),
+            expects,
+            opts.cookie_jar.as_deref(),
+            &CancellationToken::new(),
+        ))
+        .await;
+        // #1660: a 403 that may be this IP family's is asked once over the other one, as the
+        // download's first request is (`FirstAsk::at`).
+        let look = Look {
+            url: &target,
+            headers: &headers,
+            as_get: &as_get,
+            seen: &seen,
+            expects,
+        };
+        let (looked, asked) = look
+            .over_other_family(first_opts, client.clone(), asked, by, &mut family)
+            .await?;
+        // A browser's User-Agent refused (#372): asked once more as MDM, and over the other family
+        // too when it is refused so again (a site that refuses both at once).
+        let (got, asked) = match asked {
+            Err(e) if agent_refused(&e) && first_opts.agent_fallback.is_some() => {
+                let mut plain = opts.clone();
+                plain.user_agent = opts.agent_fallback.clone().unwrap_or_default();
+                let client = self::client(&plain, &target, &as_get, &seen)?;
+                let (asked, by) = noting_refuser(get(
+                    &client,
+                    target.clone(),
+                    headers.clone(),
+                    opts.post.as_ref(),
+                    plain.site_agent(),
+                    expects,
+                    plain.cookie_jar.as_deref(),
+                    &CancellationToken::new(),
+                ))
+                .await;
+                let _ = e;
+                look.over_other_family(&plain, client, asked, by, &mut family)
+                    .await?
             }
-            let cancel = CancellationToken::new();
-            match browser_ask(opts, &asked_at, &asked_with, expects, &cancel).await {
-                Ok((b, (head, body, headers, took), switch)) => {
-                    family = switch;
-                    (head, body, Some(b), headers, took)
+            asked => (looked, asked),
+        };
+        client = got;
+        match asked {
+            Ok((resp, headers, took)) => (Head::of(&resp), Body::Http(resp), None, headers, took),
+            // #668: the site refused MDM's connection as a program's (`refused_as_a_program`):
+            // looked at once more the way a browser connects, its answer kept for the download
+            // (which then asks no more).
+            Err(e) if refused_as_a_program(&e) && unlocked.is_none() && opts.post.is_none() => {
+                if own_agent.take().is_some() {
+                    // Remembered, but no longer let through: learnt again next time.
+                    crate::agent::forget_own(&asked_at);
                 }
-                Err(other @ (Error::Cancelled | Error::Adapter(_))) => return Err(other),
-                // #1422: refused that way too; once more under MDM's own name, the last try.
-                Err(_) => match own.filter(|_| as_own.is_none()) {
-                    Some(own) => {
-                        let o = speaking_own(opts, own.clone());
-                        client = self::client(&o, &asked_at, &as_get, &seen)?;
-                        let (resp, headers, took) = get(
-                            &client,
-                            asked_at.clone(),
-                            asked_with,
-                            None,
-                            o.site_agent(),
-                            expects,
-                            &cancel,
-                        )
-                        .await
-                        .map_err(|other| match other {
-                            Error::Cancelled | Error::Adapter(_) => other,
-                            _ => e,
-                        })?;
-                        crate::agent::remember_own(&asked_at);
-                        own_agent = Some(own);
-                        (Head::of(&resp), Body::Http(resp), None, headers, took)
+                let cancel = CancellationToken::new();
+                match browser_ask(opts, &asked_at, &asked_with, expects, &cancel).await {
+                    Ok((b, (head, body, headers, took), switch)) => {
+                        family = switch;
+                        (head, body, Some(b), headers, took)
                     }
-                    None => return Err(e),
-                },
+                    Err(other @ (Error::Cancelled | Error::Adapter(_))) => return Err(other),
+                    // #1422: refused that way too; once more under MDM's own name, the last try.
+                    Err(_) => match own.filter(|_| as_own.is_none()) {
+                        Some(own) => {
+                            let o = speaking_own(opts, own.clone());
+                            client = self::client(&o, &asked_at, &as_get, &seen)?;
+                            let (resp, headers, took) = get(
+                                &client,
+                                asked_at.clone(),
+                                asked_with,
+                                None,
+                                o.site_agent(),
+                                expects,
+                                o.cookie_jar.as_deref(),
+                                &cancel,
+                            )
+                            .await
+                            .map_err(|other| match other {
+                                Error::Cancelled | Error::Adapter(_) => other,
+                                _ => e,
+                            })?;
+                            crate::agent::remember_own(&asked_at);
+                            own_agent = Some(own);
+                            (Head::of(&resp), Body::Http(resp), None, headers, took)
+                        }
+                        None => return Err(e),
+                    },
+                }
             }
+            Err(e) => return Err(enrich_cert(e, &seen)),
         }
-        Err(e) => return Err(e),
     };
     // Whichever connection it came through, the browser-like one too (#954).
     seen.answered(&head);
@@ -1183,6 +1267,7 @@ pub async fn probe_kept(
     let kept = from_zero.then(|| KeptAnswer {
         url,
         client,
+        jar: opts.cookie_jar.clone(),
         seen,
         family,
         as_get,
@@ -1201,7 +1286,12 @@ pub async fn probe_kept(
 /// A client for requests to `url`'s server that aren't downloads (a debrid service's API, #44):
 /// the same proxy, DNS and network adapter as `opts`' downloads.
 pub fn http_client(opts: &Options, url: &Url) -> Result<Client, Error> {
-    client(opts, url, &AsGet::default(), &Default::default())
+    client(
+        &opts.without_jar(),
+        url,
+        &AsGet::default(),
+        &Default::default(),
+    )
 }
 
 /// A client for one request to `url`'s server, as [`http_client`]'s, that follows no redirect
@@ -1210,7 +1300,13 @@ pub fn http_client(opts: &Options, url: &Url) -> Result<Client, Error> {
 /// headers go there (the browser's quality menu reading a stream's manifest, mdm-tools'
 /// `manifest`: the browser's cookie never reaches another server).
 pub fn hop_client(opts: &Options, url: &Url) -> Result<Client, Error> {
-    client_with(opts, url, &AsGet::default(), &Default::default(), false)
+    client_with(
+        &opts.without_jar(),
+        url,
+        &AsGet::default(),
+        &Default::default(),
+        false,
+    )
 }
 
 /// The file's name: the server's (Content-Disposition), else the service's (#44), else the
@@ -1312,6 +1408,9 @@ async fn unlock_noted(
 pub struct Outcome {
     pub path: PathBuf,
     pub size: u64,
+    /// The file doesn't match the checksum its server announced, and is kept all the same
+    /// (#2064, [`Snapshot::checksum_warning`]).
+    pub checksum_warning: Option<crate::verify::Algo>,
 }
 
 /// A running download.
@@ -1503,6 +1602,7 @@ impl Download {
                 at_service: None,
                 finishing: None,
                 kept: None,
+                checksum_warning: None,
             }),
             seen: Default::default(),
             planner: Mutex::new(None),
@@ -1977,6 +2077,7 @@ impl Ctx {
             &self.cancel,
             self.opts.unlocker.as_ref(),
             &self.shared,
+            self.opts.cookie_jar.as_deref(),
         )
         .await
         .filter(|(u, _)| *u != self.target.lock().unwrap().url) else {
@@ -2071,14 +2172,7 @@ fn client_with(
     // An IP address in the URL never reaches the resolver, which drops what the chosen adapter
     // can't reach (#35): check it here.
     net::check_url(route, url)?;
-    let mut builder = Client::builder();
-    if !opts.extra_roots.is_empty() {
-        builder = builder.tls_certs_merge(
-            opts.extra_roots
-                .iter()
-                .filter_map(|der| reqwest::Certificate::from_der(der).ok()),
-        );
-    }
+    let builder = Client::builder();
     // With an adapter chosen, the system's proxy is looked up now, so that it can be checked
     // (and a proxy on this computer recognised) like the others.
     let system = match (&opts.proxy, route.is_any()) {
@@ -2104,7 +2198,7 @@ fn client_with(
     // proxy's): known here for each kind of setting.
     let mut proxied = false;
     let builder = match (&opts.proxy, system) {
-        (Proxy::None, _) => builder.no_proxy(),
+        (Proxy::None | Proxy::Direct, _) => builder.no_proxy(),
         (Proxy::System, Some(Some(proxy))) => {
             check_proxy(&proxy, true)?;
             proxied = true;
@@ -2179,21 +2273,60 @@ fn client_with(
     let to_this_computer = through_local_proxy
         || (net::is_this_computer(url.host_str().unwrap_or_default())
             && !matches!(opts.proxy, Proxy::Manual { .. } | Proxy::Pac { .. }));
-    let builder = net::bind_client(builder, route, to_this_computer)?;
+    let ports = Arc::new(std::sync::Mutex::new(std::collections::HashMap::new()));
+    if let Some(h) = url.host_str() {
+        crate::tls::HostPort::record(&mut ports.lock().unwrap(), h, port);
+    }
+    let seen_cert = seen.clone();
+    let builder = crate::tls::configure_site(
+        builder,
+        &opts.extra_roots,
+        &opts.allowed_certs,
+        ports.clone(),
+        port,
+        Arc::new(move |info| seen_cert.record_refused_cert(info)),
+    );
+    let builder = net::bind_route(builder, route, to_this_computer)?;
     let inner = match opts.post {
         Some(_) => as_get.policy(),
         None => get_policy(),
+    };
+    // The download's cookie jar (#1540) answers every request that carries no Cookie of its
+    // own (each one `build` makes, each redirect) and keeps what each answer sets; it hears of
+    // every address a redirect left, for its rule that nothing goes from https down to http.
+    let (builder, inner) = match opts.cookie_jar.clone() {
+        Some(jar) => {
+            let builder = builder.cookie_provider(jar.clone());
+            let policy = reqwest::redirect::Policy::custom(move |attempt| {
+                for at in attempt.previous() {
+                    jar.note(at);
+                }
+                inner.redirect(attempt)
+            });
+            (builder, policy)
+        }
+        None => (builder, inner),
     };
     let builder = if !follow {
         builder
             .redirect(reqwest::redirect::Policy::none())
             .referer(false)
     } else if route.is_any() {
-        builder.redirect(inner)
+        builder.redirect(reqwest::redirect::Policy::custom(move |attempt| {
+            if let Some(h) = attempt.url().host_str() {
+                let p = attempt.url().port_or_known_default().unwrap_or(443);
+                crate::tls::HostPort::record(&mut ports.lock().unwrap(), h, p);
+            }
+            inner.redirect(attempt)
+        }))
     } else {
         let route = route.clone();
         let stay_here = to_this_computer && !through_local_proxy;
         builder.redirect(reqwest::redirect::Policy::custom(move |attempt| {
+            if let Some(h) = attempt.url().host_str() {
+                let p = attempt.url().port_or_known_default().unwrap_or(443);
+                crate::tls::HostPort::record(&mut ports.lock().unwrap(), h, p);
+            }
             let refused = net::check_url(&route, attempt.url()).err().or_else(|| {
                 (stay_here && !net::is_this_computer(attempt.url().host_str().unwrap_or(""))).then(
                     || net::NetError::Unbound {
@@ -2237,7 +2370,12 @@ async fn run(
     body: impl Future<Output = Result<Outcome, Error>>,
     shared: Arc<Shared>,
 ) -> Result<Outcome, Error> {
-    let result = body.await;
+    let result = body.await.map_err(|e| {
+        shared
+            .seen
+            .get()
+            .map_or(e.clone(), |seen| enrich_cert(e, seen))
+    });
     // Said as it stopped (`Shared::stopping`) when it was downloading.
     let said = shared.view.lock().unwrap().state == State::Stopping;
     match &result {
@@ -2310,7 +2448,14 @@ async fn run_fresh(
     cancel: CancellationToken,
     kept: Option<KeptAnswer>,
 ) -> Result<Outcome, Error> {
-    let mut opts = opts;
+    // The cookie jar of the look whose answer it goes on with (#1540), else its own.
+    let mut opts = match kept.as_ref().and_then(|k| k.jar.clone()) {
+        Some(jar) => Options {
+            cookie_jar: Some(jar),
+            ..opts
+        },
+        None => opts.with_jar(),
+    };
     // The first request had to give up the browser's User-Agent (#372).
     let mut asked_as_mdm = false;
     // It went under MDM's own name, the only one the site's bot check let through (#1422).
@@ -2357,7 +2502,7 @@ async fn run_fresh(
             }
             (k.as_get, k.client, (k.head, k.body), k.headers, k.took)
         }
-        None => {
+        None => 'first: {
             // Through a service account (#44): its direct link, without the host's cookies
             // or logins. The host's link stays the download's origin, asked again (through the
             // service) when the direct link dies.
@@ -2399,6 +2544,20 @@ async fn run_fresh(
                 shared,
                 cancel,
             };
+            // #1778: a site rule asks the way a browser connects from the first request.
+            if unlocked.is_none()
+                && let Some((b, answer, switch)) =
+                    browser_at_once(&opts, &target, &asked, expects, |e| shared.event(e), cancel)
+                        .await?
+            {
+                if let Some(switch) = switch {
+                    switch.keep(&mut opts);
+                }
+                browser = Some(b);
+                let (head, body, headers, ttfb) = answer;
+                let client0 = client(&opts, &target, &as_get, &seen)?;
+                break 'first (as_get, client0, (head, body), headers, ttfb);
+            }
             let (mut client0, mut first, as_mdm) = ask.at(&mut opts, &target, &asked).await?;
             asked_as_mdm = as_mdm;
             // #630: the link refused, where the browser's own download of it ended is asked
@@ -2467,10 +2626,10 @@ async fn run_fresh(
                             let head = Head::of(&resp);
                             (as_get, client1, (head, Body::Http(resp)), headers, ttfb)
                         }
-                        Err(e) => return Err(e),
+                        Err(e) => return Err(enrich_cert(e, &seen)),
                     }
                 }
-                Err(e) => return Err(e),
+                Err(e) => return Err(enrich_cert(e, &seen)),
             }
         }
     };
@@ -2537,7 +2696,8 @@ async fn run_fresh(
     // its ranges (or ignores them) leaves it on one connection (`request`).
     let wait_for_ranges = (post.is_some() || browser.is_some()) && ranges != RANGES_YES;
     let h = &head.headers;
-    // The expected hash: the user's, else what a full (200) answer announces for its content.
+    // The expected hash: the user's, else what a full (200) answer announces for its content
+    // (the server's, which only warns, and none when the answer says its body was transformed).
     let checksum = opts.checksum.clone().or_else(|| {
         (head.status == StatusCode::OK)
             .then(|| crate::verify::Hash::from_headers(h))
@@ -2678,6 +2838,7 @@ async fn run_fresh(
                             post.as_ref(),
                             agent,
                             expects,
+                            opts.cookie_jar.as_deref(),
                             cancel,
                         )
                         .await?;
@@ -2921,7 +3082,7 @@ async fn run_resume(
     shared: Arc<Shared>,
     cancel: CancellationToken,
 ) -> Result<Outcome, Error> {
-    let mut opts = opts;
+    let mut opts = opts.with_jar();
     if saved.asked_as_mdm
         && let Some(agent) = opts.agent_fallback.take()
     {
@@ -2971,6 +3132,7 @@ async fn run_resume(
         return Ok(Outcome {
             path: saved.dest.clone(),
             size: saved.size,
+            checksum_warning: None,
         });
     }
     // Signed links from a redirect expire: ask the original address again for today's target
@@ -2981,7 +3143,9 @@ async fn run_resume(
     // Only the browser-like connection got past the site's bot check (#668): it goes on with
     // it, at the address it had (MDM's own connection would be refused); its first connection
     // asks for its part before the others follow (`wait_for_ranges`).
-    let browser = match saved.browser_like && crate::browserlike::AVAILABLE {
+    // So does one whose site rule asks for it (#1778).
+    let browser_like = saved.browser_like || opts.browser_first && opts.post.is_none();
+    let browser = match browser_like && crate::browserlike::AVAILABLE {
         true => Some(Arc::new(crate::browserlike::Browser::new(
             &opts,
             &saved.final_url,
@@ -2990,7 +3154,11 @@ async fn run_resume(
         false => None,
     };
     if browser.is_some() {
-        shared.event("Going on the way a browser connects, as the site's bot check asked");
+        shared.event(if saved.browser_like {
+            "Going on the way a browser connects, as the site's bot check asked"
+        } else {
+            "Going on the way a browser connects, as its site rule says"
+        });
     }
     // Through a service account (#44), the service is asked for today's link even when the
     // state holds none of its links (the download went directly until now).
@@ -3008,6 +3176,7 @@ async fn run_resume(
                 &cancel,
                 opts.unlocker.as_ref(),
                 &shared,
+                opts.cookie_jar.as_deref(),
             )
             .await
         } else {
@@ -3053,7 +3222,7 @@ async fn run_resume(
             }
             // Not answering now: the connections retry, and each checks its overlap.
             Err(e) if e.transient() => {}
-            Err(e) => return Err(e),
+            Err(e) => return Err(enrich_cert(e, &seen)),
         }
         Some(site)
     } else {
@@ -3154,6 +3323,7 @@ async fn refresh_final_url(
     cancel: &CancellationToken,
     unlocker: Option<&Arc<dyn crate::unlock::Unlocker>>,
     shared: &Shared,
+    jar: Option<&crate::cookies::CookieJar>,
 ) -> Option<(Url, HeaderMap)> {
     // Through a service account (#44): the service gives today's direct link (the host's link
     // itself leads to its web page); the host's cookies and logins stay with the host.
@@ -3169,7 +3339,7 @@ async fn refresh_final_url(
         None => (origin.clone(), headers.clone()),
     };
     asked.insert(header::RANGE, HeaderValue::from_static("bytes=0-0"));
-    let (resp, mut headers, _) = get(client, target, asked, post, site_agent, false, cancel)
+    let (resp, mut headers, _) = get(client, target, asked, post, site_agent, false, jar, cancel)
         .await
         .ok()?;
     headers.remove(header::RANGE);
@@ -3195,7 +3365,9 @@ async fn refresh_final_url(
 }
 
 /// Check the finished part file against `hash` (at most two files at once: it reads them
-/// whole). No hash, nothing to do.
+/// whole). No hash, nothing to do. A file that doesn't match a hash the user gave or the site
+/// published fails ([`Error::ChecksumMismatch`]); one that doesn't match the server's own
+/// announcement goes on to complete, with a warning (#2064, [`Snapshot::checksum_warning`]).
 async fn verify_part(
     shared: &Shared,
     dest: &Path,
@@ -3215,7 +3387,7 @@ async fn verify_part(
     shared.set_state(State::Verifying);
     let _slot = SLOTS.acquire().await.map_err(|_| Error::Cancelled)?;
     let part = naming::part_path(dest);
-    let algo = hash.algo;
+    let (algo, binding) = (hash.algo, hash.binding());
     // Counted as it reads (#736): the progress window and the list show how far it is.
     let checked = shared.checked.clone();
     checked.store(0, Ordering::Relaxed);
@@ -3226,8 +3398,17 @@ async fn verify_part(
     if ok {
         shared.event(format!("Checksum verified ({})", algo.name()));
         Ok(())
-    } else {
+    } else if binding {
         Err(Error::ChecksumMismatch(algo.name()))
+    } else {
+        // The server's own: it may be of the object as stored (encoded, #2064), not of what it
+        // sent. IDM checks none; the file is kept, and the download says so.
+        shared.event(format!(
+            "Downloaded, but the server's {} checksum didn't match; the file may still be fine",
+            algo.name()
+        ));
+        shared.view.lock().unwrap().checksum_warning = Some(algo);
+        Ok(())
     }
 }
 
@@ -3326,7 +3507,12 @@ fn finish(
         shared.view.lock().unwrap().kept = Some(Arc::new(s));
     }
     let _ = std::fs::remove_file(state);
-    Ok(Outcome { path: dest, size })
+    let checksum_warning = shared.view.lock().unwrap().checksum_warning;
+    Ok(Outcome {
+        path: dest,
+        size,
+        checksum_warning,
+    })
 }
 
 /// Whether a new download to `dest` may replace the file at its place
@@ -3369,7 +3555,7 @@ async fn segmented(
     let dest = saved.dest.clone();
     let mut synced = Synced {
         at: std::time::Instant::now(),
-        bytes: 0,
+        bytes: saved.downloaded(),
         took: Duration::ZERO,
         covered: 0,
     };
@@ -3465,6 +3651,13 @@ async fn segmented(
 const SYNC_BYTES_MAX: u64 = 64 << 20;
 const SYNC_BYTES_MIN: u64 = 1 << 20;
 const SYNC_EVERY: Duration = Duration::from_secs(30);
+/// What the first progress flush is guessed to write per second before one has been measured: a
+/// hard disk's speed, fast enough that an on-time first tick (up to 2 s of a 1 Gbit/s link into
+/// `HOLD_MAX`) still runs and measures the real disk, and slow enough that — added to whatever
+/// time the start-up state's `fsync` already spent waiting for the disk — a late first flush on a
+/// busy disk (#1633, whether 660 MiB filled the cache or ~200 MiB on a slower link still left
+/// `HOLD_MAX` free) isn't taken to cost less than the ~5 s backlog still ahead of it.
+const FIRST_SYNC_RATE: u64 = 150 << 20;
 
 fn sync_bytes(size: u64) -> u64 {
     (size / 16).clamp(SYNC_BYTES_MIN, SYNC_BYTES_MAX)
@@ -3493,19 +3686,21 @@ impl Synced {
     /// does: it would stop them for as long as it takes.
     fn fits(&self, new: u64, elapsed: Duration, room: u64) -> bool {
         let lasts = room as f64 * elapsed.as_secs_f64() / new.max(1) as f64;
-        self.expected(new).as_secs_f64() <= lasts * 0.75
+        room > 0 && self.expected(new).as_secs_f64() <= lasts * 0.75
     }
 
     /// How long a flush of `new` bytes (written since the last one began) should take: as long
-    /// as that one took for each byte it caught up with. What waits in the cache is what came
-    /// since (above), by bytes, not by time: what the connections kept in memory while the last
-    /// flush held their writes reaches the cache all at once when it ends. Counted by the
-    /// seconds since, a flush right after a long one was expected to take a seventh of what it
-    /// did, and stopped the transfer for the rest (on GitHub's macOS runners: 3 s, 1.4 s of it
-    /// with the memory full).
+    /// as that one took for each byte it caught up with, or — before any progress flush has
+    /// measured the disk (`covered == 0` or `took` zero, #1633) — `new` at `FIRST_SYNC_RATE` plus
+    /// whatever time `took` recorded for the start-up state's `fsync` waiting on any work already
+    /// in the disk's queue. What waits in the cache is what came since (above), by bytes, not by
+    /// time: what the connections kept in memory while the last flush held their writes reaches the
+    /// cache all at once when it ends. Counted by the seconds since, a flush right after a long one
+    /// was expected to take a seventh of what it did, and stopped the transfer for the rest (on
+    /// GitHub's macOS runners: 3 s, 1.4 s of it with the memory full).
     fn expected(&self, new: u64) -> Duration {
-        if self.covered == 0 {
-            return self.took;
+        if self.took.is_zero() || self.covered == 0 {
+            return self.took + Duration::from_secs_f64(new as f64 / FIRST_SYNC_RATE as f64);
         }
         self.took.mul_f64(new as f64 / self.covered as f64)
     }
@@ -3533,6 +3728,7 @@ async fn save_state(
     let due = force || synced.due(bytes, ctx.size, synced.at.elapsed(), room);
     let file = ctx.file.clone();
     let path = path.to_owned();
+    let slow = ctx.opts.slow_disk.clone();
     if !due {
         // Between flushes only a new validator or address is written (with segments on disk).
         if meta_changed {
@@ -3540,9 +3736,12 @@ async fn save_state(
             saved.final_url = final_url;
             saved.final_get = final_get;
             let s = saved.clone();
-            tokio::task::spawn_blocking(move || s.write(&path))
-                .await
-                .expect("state writer panicked")?;
+            tokio::task::spawn_blocking(move || match slow {
+                Some(disk) => disk.sync(|| s.write(&path)),
+                None => s.write(&path),
+            })
+            .await
+            .expect("state writer panicked")?;
         }
         return Ok(());
     }
@@ -3564,14 +3763,20 @@ async fn save_state(
     // new download, a resume's new address (a signed link asked again) or validators. A flush
     // waits for all the disk still has to write, and a resume waited for it (#1328).
     if bytes <= saved.downloaded() {
+        let began = std::time::Instant::now();
         s.segments = segments;
-        *saved = tokio::task::spawn_blocking(move || s.write(&path).map(|()| s))
-            .await
-            .expect("state writer panicked")?;
+        *saved = tokio::task::spawn_blocking(move || match slow {
+            Some(disk) => disk.sync(|| s.write(&path).map(|()| s)),
+            None => s.write(&path).map(|()| s),
+        })
+        .await
+        .expect("state writer panicked")?;
+        if synced.covered == 0 {
+            synced.took = synced.took.max(began.elapsed());
+        }
         return Ok(());
     }
     // Tests' slow disk (its extra flush time not for the forced saves at the start and the end).
-    let slow = ctx.opts.slow_disk.clone();
     let began = std::time::Instant::now();
     let done = tokio::task::spawn_blocking(move || match slow {
         Some(disk) => disk.flush(!force, || s.save(&path, segments, &file).map(|()| s)),
@@ -3742,7 +3947,16 @@ async fn get_over_other_family(
             let (post, agent) = (kept.post.as_ref(), kept.site_agent());
             cancellable(
                 cancel,
-                get(&client, url, headers, post, agent, expects, cancel),
+                get(
+                    &client,
+                    url,
+                    headers,
+                    post,
+                    agent,
+                    expects,
+                    kept.cookie_jar.as_deref(),
+                    cancel,
+                ),
             )
             .await
             .map(|answer| (client, answer))
@@ -4025,6 +4239,49 @@ async fn browser_first(
     Ok((b, head, body, headers, took, switch))
 }
 
+/// A first request and its answer through the browser-like connection.
+type BrowserAnswer = (
+    Arc<crate::browserlike::Browser>,
+    (Head, Body, HeaderMap, Duration),
+    Option<FamilySwitch>,
+);
+
+/// #1778: the first request the way a browser connects at once, when a site rule asks for it
+/// (`Options::browser_first`), with its answer (the file's: `check_first`). None when it isn't
+/// asked for, can't be (a build without it, a form's POST) or didn't get the file: the request
+/// then goes on MDM's own connection as any other, the reason told to `event`.
+async fn browser_at_once(
+    opts: &Options,
+    url: &Url,
+    headers: &HeaderMap,
+    expects: bool,
+    event: impl Fn(String),
+    cancel: &CancellationToken,
+) -> Result<Option<BrowserAnswer>, Error> {
+    if !opts.browser_first || !crate::browserlike::AVAILABLE || opts.post.is_some() {
+        return Ok(None);
+    }
+    let host = url.host_str().unwrap_or("?");
+    match browser_ask(opts, url, headers, expects, cancel).await {
+        Ok(got) => {
+            event(format!(
+                "{host}: asked the way a browser connects from the start, as its site rule says"
+            ));
+            if let Some(switch) = &got.2 {
+                event(switch.said());
+            }
+            Ok(Some(got))
+        }
+        Err(e @ (Error::Cancelled | Error::Adapter(_))) => Err(e),
+        Err(e) => {
+            event(format!(
+                "{host}, asked the way a browser connects as its site rule says: {e}; asking on                  Mister Download Manager's own connection"
+            ));
+            Ok(None)
+        }
+    }
+}
+
 /// The browser-like connection for `url`, and its answer to the first request (`browser_first`,
 /// `probe_kept`): the file's, or why not.
 async fn browser_ask(
@@ -4095,6 +4352,7 @@ async fn get(
     post: Option<&Bytes>,
     site_agent: bool,
     expects: bool,
+    jar: Option<&crate::cookies::CookieJar>,
     cancel: &CancellationToken,
 ) -> Result<(Response, HeaderMap, Duration), Error> {
     let (mut url, mut headers) = (url, headers);
@@ -4132,9 +4390,16 @@ async fn get(
                     header::CONTENT_TYPE,
                     HeaderValue::from_static("application/x-www-form-urlencoded"),
                 );
-                build(client, url.clone(), Some(&body), &with_type, site_agent)
+                build(
+                    client,
+                    url.clone(),
+                    Some(&body),
+                    &with_type,
+                    site_agent,
+                    jar,
+                )
             }
-            None => build(client, url.clone(), post, &headers, site_agent),
+            None => build(client, url.clone(), post, &headers, site_agent, jar),
         };
         let asked = std::time::Instant::now();
         let resp = cancellable(cancel, async { Ok(req.send().await?) }).await?;
@@ -4365,6 +4630,7 @@ pub(crate) async fn web_page(
         None,
         opts.site_agent(),
         false,
+        None,
         &cancel,
     )
     .await?;
@@ -4507,6 +4773,7 @@ async fn first_get(
             opts.post.as_ref(),
             opts.site_agent(),
             expects,
+            opts.cookie_jar.as_deref(),
             cancel,
         )
     })
@@ -4985,6 +5252,7 @@ async fn request(ctx: &Ctx, target: &Target, from: u64, to: u64) -> Result<Body,
                 target.post.as_ref(),
                 &target.headers,
                 ctx.opts.site_agent(),
+                ctx.opts.cookie_jar.as_deref(),
             )
             .header(header::RANGE, range);
             if let Some(v) = &if_range {
@@ -6769,6 +7037,138 @@ mod tests {
         assert!(at(forced_gap(true, slow)).due(15 << 20, 24 << 20, tick, HOLD_MAX));
         // A save during the transfer does count: 0.5 s for 1 ms of data is a disk far behind.
         assert!(!at(forced_gap(false, slow)).due(15 << 20, 24 << 20, tick, HOLD_MAX));
+    }
+
+    /// #1633: before any progress flush has run, `Synced` guesses a hard disk's speed rather than
+    /// no time at all. An on-time first tick (up to 2 s of a 1 Gbit/s link) still flushes and
+    /// measures the real disk; a late one (the saver held up for seconds on a busy disk while
+    /// hundreds of megabytes piled up) does not flush the whole cache at once, nor does any tick
+    /// once the connections' memory is full.
+    #[test]
+    fn a_late_first_flush_does_not_hold_the_whole_cache() {
+        let (gb, mb) = (1u64 << 30, 1u64 << 20);
+        let s = Duration::from_secs;
+        let fresh = Synced {
+            at: std::time::Instant::now(),
+            bytes: 0,
+            took: Duration::ZERO,
+            covered: 0,
+        };
+        // On time: 64 MiB in 0.4 s at 160 MiB/s, or 2 s of a 1 Gbit/s link (230 MiB).
+        assert!(fresh.due(64 * mb, gb, Duration::from_millis(400), HOLD_MAX));
+        assert!(fresh.due(230 * mb, 45 * gb, s(2), HOLD_MAX));
+        // #1633: 8.6 s in (the start-up state's fsync waited on a busy disk), 660 MiB waiting.
+        assert!(!fresh.due(660 * mb, 45 * gb, Duration::from_millis(8600), HOLD_MAX));
+        // Also when the forced save at the start flushed a first batch (`forced_gap` leaves `took`
+        // at zero while `covered` is non-zero).
+        let after_forced = Synced {
+            covered: 256 << 10,
+            ..fresh
+        };
+        assert!(!after_forced.due(660 * mb, 45 * gb, Duration::from_millis(8600), HOLD_MAX));
+        // Once the download slows down enough for those 660 MiB to fit in memory, it flushes.
+        assert!(fresh.due(660 * mb, 45 * gb, s(66), HOLD_MAX));
+        // With the connections' memory full (a disk that already sets the pace), not even the
+        // first flush starts.
+        assert!(!fresh.due(64 * mb, 45 * gb, s(2), 0));
+        // When writing the initial state took 5 s on a busy disk, a first flush on a ~40 MiB/s
+        // link still has HOLD_MAX free (185–228 MiB in 5.1 s), so counting only new bytes at
+        // 150 MiB/s makes it look cheap (~1.2–1.5 s) even though the disk's ~5 s backlog runs
+        // before it. With the initial sync duration included, both skip, and flush once slower.
+        let busy_start = Synced {
+            took: s(5),
+            ..fresh
+        };
+        assert!(!busy_start.due(185 * mb, gb, Duration::from_millis(5100), HOLD_MAX));
+        assert!(!busy_start.due(228 * mb, gb, Duration::from_millis(5100), HOLD_MAX));
+        assert!(busy_start.due(185 * mb, gb, s(15), HOLD_MAX));
+        // A brief start-up state save (#518: 500 ms) adds only those 500 ms flat, not scaled
+        // by a tiny forced-save byte count, so a normal first tick still flushes.
+        let brief_start = Synced {
+            took: Duration::from_millis(500),
+            ..fresh
+        };
+        assert!(brief_start.due(15 * mb, 24 * mb, s(2), HOLD_MAX));
+    }
+
+    /// #1633, the busy start on a link no faster than the disk, timed on the test disk's own
+    /// clock: 240 MiB already queued on a 48 MiB/s disk, then the saver as `segmented` runs it
+    /// (the start-up state's sync, then a check every 100 ms) while the connections write at
+    /// `pace`. Whatever the pace and however long the download took to start, a flush during the
+    /// transfer starts only when the connections' memory covers it with room to spare: what the
+    /// rule lets through holds the writes for at most three quarters of what `HOLD_MAX` lasts.
+    ///
+    /// The end-to-end test (`a_busy_disk_at_the_start_does_not_stop_the_transfer`) once counted
+    /// the flushes for this, which held only at the pace and start it was written for: on
+    /// GitHub's macOS runner the link gave 30 MiB/s, the memory lasted 8.5 s, and a flush of
+    /// 2.4 s rightly ran in the middle (nothing stood still for more than 29 ms).
+    #[test]
+    fn a_busy_start_flushes_only_what_the_memory_covers() {
+        use crate::slowdisk::{Clock, SlowDisk};
+        let mib = 1u64 << 20;
+        let ms = Duration::from_millis;
+        let (size, tick) = (512 * mib, ms(100));
+        // How long the memory lasts at `pace`, and the bytes that come in `d` at it.
+        let lasts = |pace: u64| Duration::from_secs_f64(HOLD_MAX as f64 / pace as f64);
+        let bytes_in = |pace: u64, d: Duration| (pace as f64 * d.as_secs_f64()) as u64;
+        // The first flush during the transfer, if any: when (from the request), and how long it
+        // held the writes.
+        let first_flush = |pace: u64, start: Duration| -> Option<(Duration, Duration)> {
+            let now = std::time::Instant::now();
+            let clock = Clock::Manual(std::sync::Arc::new(std::sync::Mutex::new(now)));
+            let disk = SlowDisk::with_clock(48 * mib, 256 * mib, Duration::ZERO, clock.clone());
+            disk.write(240 * mib, || ());
+            // The request and the part file, before `segmented` starts; the disk writes on.
+            clock.sleep(start);
+            let began = clock.now();
+            disk.sync(|| ());
+            let took = clock.now() - began;
+            // The connections received meanwhile, queued behind what came before them.
+            let mut bytes = bytes_in(pace, took).min(size);
+            disk.write(bytes, || ());
+            let synced = Synced {
+                at: now,
+                bytes: 0,
+                took,
+                covered: 0,
+            };
+            let mut elapsed = took;
+            while bytes < size {
+                clock.sleep(tick);
+                elapsed += tick;
+                let got = bytes_in(pace, tick).min(size - bytes);
+                disk.write(got, || ());
+                bytes += got;
+                // A link no faster than the disk never fills the cache: no write waits, and the
+                // connections hold nothing in memory (`room` is all of it).
+                assert_eq!(disk.stats().writes_waited, 0);
+                if synced.due(bytes, size, elapsed, HOLD_MAX) {
+                    disk.flush(true, || ());
+                    return Some((start + elapsed, disk.stats().holds[0]));
+                }
+            }
+            None
+        };
+        for pace in [8, 16, 24, 30, 36, 40, 44, 46, 48].map(|p| p * mib) {
+            for start in [0, 250, 500, 1000, 1500, 2000, 3000, 5000].map(ms) {
+                if let Some((at, held)) = first_flush(pace, start) {
+                    assert!(
+                        held <= lasts(pace).mul_f64(0.75),
+                        "{} MiB/s, started after {start:?}: a flush at {at:?} held the writes \
+                         {held:?}, the memory lasts {:?}",
+                        pace / mib,
+                        lasts(pace)
+                    );
+                }
+            }
+        }
+        // At the end-to-end test's pace (8 connections of 6 MiB/s, as fast as the disk) and a
+        // prompt start, no flush during the transfer: the 5 s backlog ahead of it never fits.
+        assert_eq!(first_flush(48 * mib, Duration::ZERO), None);
+        assert_eq!(first_flush(46 * mib, ms(250)), None);
+        // At the 30 MiB/s macOS's runner gave, one does, and it fits.
+        let (_, held) = first_flush(30 * mib, ms(250)).expect("a flush during the transfer");
+        assert!(held < lasts(30 * mib) / 2, "{held:?}");
     }
 
     /// #782: what the slow check makes of connections that wait for the disk. A connection

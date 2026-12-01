@@ -11,8 +11,9 @@ How Mister Download Manager's pieces fit together.
 | `crates/cli` | `mdm-cli` | Headless downloads with progress (`get`, `resume`), videos, torrents and the automation API's commands: a library the app's program runs (`misterdownloadmanager --cli …`), and `misterdownloadmanager-cli`, a small launcher that starts it with the same arguments, terminal and exit code |
 | `crates/mcp` | `mdm-mcp` | The MCP server (`misterdownloadmanager-mcp`): AI assistants list, add and control the running app's downloads through the automation API |
 | `crates/remote` | `mdm-remote` | The remote control (#141): the HTTPS server a paired phone or computer on the local network uses (its page, pairing codes, device tokens, the self-signed certificate); every request becomes an automation API command the app answers |
+| `crates/aria2` | `mdm-aria2` | aria2's JSON-RPC (#2171): `/jsonrpc` over HTTP and WebSocket on 127.0.0.1 (and, when allowed, the remote control's local network addresses); each call checked (`token:` secret, `Host`, `Origin`) and asked of the app as an `mdm_ipc::aria2::Ask`; the notifications from what changed in the list |
 | `crates/nmhost` | `mdm-nmhost` | The browser's native messaging host: takes captured downloads from the extension and hands them to the app |
-| `crates/ipc` | `mdm-ipc` | The single-instance channel (a token-protected local socket), the data folder, and the capture rules shared by the app and the host |
+| `crates/ipc` | `mdm-ipc` | The single-instance channel (a token-protected local socket), the data folder, the capture rules shared by the app and the host, and the site rules (#1778: a User-Agent, headers, connections, the browser-like connection and, #1960, a proxy by site pattern) shared by the app and the command line |
 | `crates/debrid` | `mdm-debrid` | Debrid accounts (#44): the services' official APIs (Real-Debrid, AllDebrid, Premiumize, TorBox, Mega-Debrid) turn a file host's link into a direct one the engine downloads |
 | `crates/cnl` | `mdm-cnl` | Click'n'Load 2 (#37): the listener on 127.0.0.1:9666 that reads a link site's posts into packages for Link grabber, with limits on what it takes |
 | `crates/extract` | `mdm-extract` | Archive extraction (#37): zip, tar, gz and xz in process; 7z and RAR through an installed 7-Zip, run as its own program; in place through HatchZip when asked. Archive tests (`check.rs`, #1661): `7z t`, a ZIP in process without it, and a ZIP's damaged entries placed in the file |
@@ -63,7 +64,7 @@ the overlap check, the digest; a file that changed on the server fails as `FileC
 
 A download's first request (`get`) follows redirects and the pages that lead on to a file by
 themselves (a waiting page's refresh). Sites whose links aren't the file's address have a module
-in `sites/` (Google Drive: `sites/gdrive.rs`; MediaFire: `sites/mediafire.rs`; Rapidgator:
+in `sites/` (Google Drive: `sites/gdrive.rs`, its shared folders' pages read there and listed by `hub.rs`; MediaFire: `sites/mediafire.rs`; Rapidgator:
 `sites/rapidgator.rs`; LuluStream: `sites/lulustream.rs`): it turns the link into the file's
 address, reads the site's own pages (a confirmation form, a download button, an error page),
 names its refusals (`Error::Refused`) and,
@@ -92,6 +93,19 @@ followed. The depth asked (at most `MAX_DEPTH`), `MAX_FOLDERS`, `MAX_FILES` and 
 size bound it. The app makes each folder's files a package whose folder is the tree's under the
 download folder (`grabber.rs`); the lab server serves made-up trees, a hostile one and a huge one
 (`labserver/src/tree.rs`) over HTTP and FTP for the end-to-end tests.
+
+A Hugging Face model or dataset (or a folder of one, at a revision) and a GitHub release or tag
+given to Link grabber (#1772, `hub.rs`) are listed through the sites' public APIs: the revision is
+first made its commit, then the tree is read page by page (`Link: rel="next"`, the same API's
+only), each entry's path taken only when it is a relative path of plain names inside the folder
+asked (`hub::relative_path`: no `..`, absolute path, drive or device name), matched by its names;
+a file's address is built from the repository, the commit and those names, never taken from the
+answer. Each file keeps its size and the SHA-256 the site publishes (an LFS file's, a release
+asset's `digest`), which becomes the download's checksum. The app makes one package whose folder
+is the address's path under the download folder, each file in its own folders inside it
+(`Imported::within`), unticked; Sites Logins' password for `huggingface.co` goes as an access
+token (`Authorization: Bearer`) to Hugging Face's own hosts only. The lab server plays both APIs
+(`labserver/src/hub.rs`): pages, a gated repository, hostile paths, a wrong digest and rate limits.
 
 Files inside a ZIP on a server (#1775, `remotezip.rs`) are read from its table of contents, at
 its end: Download File Info's one look (`look`: the last `TAIL` bytes, which tell whether the
@@ -174,10 +188,19 @@ every system (`crates/app/src/renderer.rs`): when the chosen one can't start, th
 tried, so the windows always open. A watched start with the system's API leaves a marker until
 its first frame is drawn: a start that ends before it (a crash inside the driver), one whose
 first frame doesn't come within 10 seconds (MDM then starts again with OpenGL), or a graphics
-card lost twice in 10 minutes is remembered with its reason, which the menu shows. With OpenGL,
+card lost twice in 10 minutes is remembered with its reason, which the menu shows. A way that
+can't start within 10 minutes of a lost card isn't remembered: its driver may still be resetting
+(#1974: Direct3D 12 then finds only WARP), so the next start tries it again. With OpenGL,
 a window eframe can't paint (its context can't be made current on it, its frame can't be shown)
 is skipped and painted again 100 ms later; one whose paints keep failing for seconds is a lost
 device too (MDM starts again; twice in 10 minutes, OpenGL is remembered as failing on Windows).
+wgpu-core unwraps some of the driver's results instead of calling the device-lost callback
+(#2128: `PendingWrites::activate` on Direct3D 12's DXGI_ERROR_DEVICE_REMOVED): the panic hook
+(`crash.rs`) hands such a panic, from wgpu's own code, to the same loss handling
+(`renderer::lost_panic`), so it starts MDM again rather than end it with a report.
+On Windows, a freeze or a crash whose report shows the window's or the crashed thread inside
+OpenGL's driver is remembered too, by the crash report's window (`crashui.rs`), from the stack's
+modules (#847, #1659).
 The fork's eframe tells MDM through its viewport hooks (`gl_paint_failed`, #1448).
 
 View → Interface size (`scale.rs`, #262) is egui's zoom factor over the display's own scale:
@@ -268,6 +291,31 @@ is checked (`Host`, `Origin`, token), turned into an `mdm_ipc::Command` marked `
 no request line can set) and handed to the app through the same channel as the command line's;
 the app answers it on its next frame, as it answers the automation API. Its page is built in
 (`crates/remote/web`) and its texts come from the app's catalogs (`remote.rs`).
+
+## aria2 RPC
+
+```
+AriaNg, an add-on, a script ──JSON-RPC (token:<secret>)──► mdm-aria2 ──ipc::Sink──► app (aria2.rs)
+```
+
+Programs made for aria2 (#2171) call `/jsonrpc` as they call aria2 (its manual's RPC interface,
+not its code). `rpc.rs` reads a request or a batch, checks the secret on every call (each one in
+`system.multicall` too), reads each method's parameters and aria2's options (`options.rs`), and
+asks the app through the command channel: `Ask::List` (every download as aria2 sees it, a
+`Snapshot`), `Ask::Add`, `Ask::Act` and `Ask::Change` by GID. The app answers from its own list
+(`crates/app/src/aria2.rs`, a child module of `app`): an add goes through `push_item` and `start`
+as the remote control's does, with the request's own settings in `Item::own`; a torrent through
+the same look-up as a paired device's. A download's GID is saved with it (`Item::aria2`), or made
+from its id. The removed downloads' results and the torrents being looked up are kept in memory,
+as aria2 keeps its results.
+
+`http.rs` checks each request before reading it: the generation (a restart, a new secret, closes
+what was open), `Host` (the remote control's `host_allowed`, against DNS rebinding), who sends it
+(no `Origin`, an extension's or the server's own; another site's page only when the user lets
+pages in, and then with CORS for it), and a caller's pace after a wrong secret. The WebSocket
+answers calls the same way and carries the notifications: while one is open, the server asks for
+the list every second (at once after a change) and `notify.rs` says what moved. It is held to
+127.0.0.1 in tests and test copies, as the remote control is (`mdm_remote::may_bind`).
 
 ## Translations
 

@@ -93,17 +93,120 @@ async function native(message, ms = HOST_WAIT) {
 //  - "file": a download handed over (`handOff`: the browser's own, a link page.js held, the
 //    right-click menu's link, a file in the popup's media list);
 //  - "video": Download video asked for (the button's click, the right-click menu over a player
-//    or on a stream's manifest, a stream in the popup's media list).
-const REMOTE_ADD = new Set(["file", "video"]);
+//    or on a stream's manifest, a stream in the popup's media list);
+//  - "links": Download all links / Download selected links from a page's right-click menu.
+const REMOTE_ADD = new Set(["file", "video", "links"]);
+const REMOTE_LINKS_CAP = 100;
+
+function formatLinksNotice(r) {
+  if (r.why === "unreachable") return t("status_unreachable");
+  if (r.sent > 0 && r.refused === 0 && r.leftOut === 0) return t("status_links_sent", String(r.sent));
+  if (r.sent > 0 && r.refused === 0 && r.leftOut > 0) return t("status_links_cut", String(r.sent), String(r.leftOut));
+  if (r.sent > 0 && r.refused > 0 && r.leftOut > 0) return t("status_links_partial_cut", String(r.sent), String(r.refused), String(r.leftOut));
+  if (r.sent > 0 && r.refused > 0 && r.leftOut === 0) return t("status_links_partial", String(r.sent), String(r.refused));
+  if (r.sent === 0 && r.refused > 0) return t("status_links_refused", String(r.refused));
+  if (r.sent === 0 && r.leftOut > 0) return t("status_links_none", String(r.leftOut));
+  return "";
+}
+
+async function noteRemoteStatus(why) {
+  const now = await readStatus();
+  const remoteWhy = why === "unreachable" ? "unreachable" : null;
+  if ((now.remoteWhy || null) === remoteWhy) return;
+  status = { ...now, remoteWhy, at: Date.now() };
+  await ext.storage.local.set({ status });
+  await showStatus();
+}
+
+async function noteLinksNotice(result) {
+  const notice = formatLinksNotice(result);
+  result.notice = notice;
+  const now = await readStatus();
+  const failed = result.why === "unreachable" || (result.sent === 0 && result.refused > 0);
+  const remoteWhy = result.why === "unreachable" ? "unreachable" : (result.sent > 0 ? null : now.remoteWhy);
+  status = { ...now, remoteWhy, notice, at: Date.now() };
+  await ext.storage.local.set({ status });
+  try {
+    if (failed) {
+      await action.setBadgeBackgroundColor({ color: "#C42B1C" });
+      if (action.setBadgeTextColor) await action.setBadgeTextColor({ color: "#FFFFFF" }).catch(() => {});
+      await action.setBadgeText({ text: "!" });
+    } else {
+      await action.setBadgeText({ text: "" });
+    }
+    if (notice) await action.setTitle({ title: notice });
+    setTimeout(() => {
+      showStatus().catch(() => {});
+    }, 10000);
+  } catch {
+    // No toolbar button in this environment
+  }
+}
 
 // A download (`kind`, one of REMOTE_ADD) for MDM: to the other MDM when one is chosen, else to
 // this computer's. Never throws.
 async function download(kind, message) {
-  if (REMOTE_ADD.has(kind) && typeof message.url === "string" && message.url) {
-    const target = await remoteTarget();
-    if (target) return remoteSend(target, message);
+  const prev = await readStatus();
+  if (prev && prev.notice) {
+    status = { ...prev, notice: "" };
+    await ext.storage.local.set({ status });
   }
-  const reply = await native(message);
+  const isSingle = (kind === "file" || kind === "video") && typeof message.url === "string" && Boolean(message.url);
+  const isLinks = kind === "links" && Array.isArray(message.links) && message.links.length > 0;
+  if (isSingle || isLinks) {
+    const target = await remoteTarget();
+    if (target) {
+      let toSend = [];
+      let leftOut = 0;
+      if (isSingle) {
+        toSend = [message.url];
+      } else {
+        const r = (await currentRules()) || { types: DEFAULT_TYPES };
+        const patterns = typePatterns(r.types || DEFAULT_TYPES);
+        const isCapturable = (u) => {
+          if (typeof u !== "string" || !u) return false;
+          let ext = "";
+          try {
+            ext = extensionOf(new URL(u).pathname);
+          } catch {
+            ext = extensionOf(u.split(/[?#]/)[0]);
+          }
+          return Boolean(ext && patterns.some((p) => p.test(ext)));
+        };
+        const matching = message.links.filter(isCapturable);
+        toSend = matching.slice(0, REMOTE_LINKS_CAP);
+        leftOut = message.links.length - toSend.length;
+        if (!toSend.length) {
+          const result = { ok: false, sent: 0, refused: 0, leftOut, why: "file-type" };
+          await noteLinksNotice(result);
+          return result;
+        }
+      }
+      let sent = 0;
+      let refused = 0;
+      let unreachable = false;
+      for (const url of toSend) {
+        const res = await remoteSend(target, { ...message, url });
+        if (isSingle) return res;
+        if (res.ok) {
+          sent++;
+        } else if (res.why === "unreachable") {
+          unreachable = true;
+          break;
+        } else if (res.why === "refused" && !(await remoteTarget())) {
+          refused++;
+          break;
+        } else {
+          refused++;
+        }
+      }
+      const why = unreachable ? "unreachable" : (sent > 0 ? null : "refused");
+      const result = { ok: sent > 0, sent, refused, leftOut, why };
+      await noteLinksNotice(result);
+      return result;
+    }
+  }
+  const reply = kind === "links" ? await sendLinks(message) : await native(message);
   // A download handed over: the toolbar button counts it while it runs (#1496).
   if (reply.ok) watchRecent();
   return reply;
@@ -160,7 +263,10 @@ async function remoteCall(base, path, body, token) {
 // A download handed to the other MDM: its address only (a site's sign-in stays in this browser).
 async function remoteSend(target, message) {
   const r = await remoteCall(target.url, "api/add", { url: message.url, start: true }, target.token);
-  if (r.status === 200 && r.body && !r.body.error) return { ok: true };
+  if (r.status === 200 && r.body && !r.body.error) {
+    await noteRemoteStatus(null);
+    return { ok: true };
+  }
   if (r.status === 401) {
     const list = await readRemotes();
     const updated = list.filter((item) => !(item.url === target.url && item.token === target.token));
@@ -168,7 +274,9 @@ async function remoteSend(target, message) {
     const nextRemote = remote && remote.url === target.url && remote.token === target.token ? null : remote;
     await ext.storage.local.set({ remotes: updated, remote: nextRemote });
   }
-  return { ok: false, why: "refused" };
+  const why = r.status === 0 ? "unreachable" : "refused";
+  if (why === "unreachable") await noteRemoteStatus("unreachable");
+  return { ok: false, why };
 }
 
 // The file types the app takes by default (mdm_ipc::capture::DEFAULT_AUTO_TYPES; a test keeps
@@ -207,6 +315,11 @@ async function remoteSelect(url) {
   const list = await readRemotes();
   const target = list.find((item) => item.url === url);
   if (target) {
+    const s = await readStatus();
+    if (s.remoteWhy) {
+      status = { ...s, remoteWhy: null };
+      await ext.storage.local.set({ status });
+    }
     await ext.storage.local.set({ remote: target });
     await refreshRules();
     await showStatus();
@@ -231,6 +344,11 @@ async function remoteForget(url) {
 
 // Back to this computer: active remote set to null without forgetting paired remotes.
 async function remoteOff() {
+  const s = await readStatus();
+  if (s.remoteWhy) {
+    status = { ...s, remoteWhy: null };
+    await ext.storage.local.set({ status });
+  }
   await ext.storage.local.set({ remote: null });
   await refreshRules();
   await showStatus();
@@ -572,14 +690,23 @@ async function noteLookup(on) {
 // this computer's MDM (#1496), in MDM's blue.
 async function showStatus() {
   const remote = await remoteTarget();
-  const why = remote ? null : (await readStatus()).why;
+  const s = await readStatus();
+  const NOTICE_TTL_MS = 10000;
+  const isFreshNotice = Boolean(s.notice && s.at && Date.now() - s.at < NOTICE_TTL_MS);
+  if (s.notice && !isFreshNotice) {
+    status = { ...s, notice: "" };
+    await ext.storage.local.set({ status });
+    s.notice = "";
+  }
+  const why = remote ? (s.remoteWhy === "unreachable" ? "unreachable" : null) : s.why;
   const { paused } = await ext.storage.local.get({ paused: false });
   const running = !remote && !why && !paused && runningNow > 0 ? (runningNow > 99 ? "99+" : String(runningNow)) : "";
   try {
     await action.setBadgeBackgroundColor({ color: why ? "#C42B1C" : running ? "#0078D4" : "#6B6B6B" });
     if (action.setBadgeTextColor) await action.setBadgeTextColor({ color: "#FFFFFF" }).catch(() => {});
     await action.setBadgeText({ text: why && why !== "update-app" ? "!" : paused ? "II" : running });
-    const title = why ? t(`status_${why.replace(/-/g, "_")}`) : paused ? t("status_paused") : t("status_connected");
+    const notice = isFreshNotice ? s.notice : "";
+    const title = why ? t(`status_${why.replace(/-/g, "_")}`) : paused ? t("status_paused") : (notice || (remote ? t("status_remote", remote.url) : t("status_connected")));
     await action.setTitle({ title: running ? `${title}\n${t("status_running", running)}` : title });
   } catch {
     // No toolbar button (a browser without one): the popup and the help page still say it.
@@ -896,17 +1023,28 @@ function postOf(url) {
 
 // Where page loads' redirects started, by where they ended (two minutes): Firefox names a
 // download by its last address only, and the app keeps the first (an expired signed link is
-// renewed from it).
+// renewed from it). With the addresses in between (`hops`, the last HOPS_MAX), whose hosts'
+// cookies go to the app with the download (#1540, `fileCookies`).
 const redirected = new Map();
+const HOPS_MAX = 10;
 if (ext.webRequest && ext.webRequest.onBeforeRedirect) {
   ext.webRequest.onBeforeRedirect.addListener(
     (d) => {
       forget(redirected, 120000);
-      const first = (redirected.get(d.url) || {}).from || d.url;
-      redirected.set(d.redirectUrl, { from: first, at: Date.now() });
+      const before = redirected.get(d.url) || {};
+      const first = before.from || d.url;
+      const hops = before.from ? [...(before.hops || []), d.url].slice(-HOPS_MAX) : [];
+      redirected.set(d.redirectUrl, { from: first, hops, at: Date.now() });
     },
     { urls: ["<all_urls>"], types: PAGE_LOADS },
   );
+}
+
+// The addresses the browser's redirects went through to `final` (two minutes), between the
+// first and `final` (#1540).
+function hopsTo(final) {
+  const r = final && redirected.get(final);
+  return r && Date.now() - r.at < 120000 ? r.hops || [] : [];
 }
 
 // Pages the browser loaded in a tab or frame (two minutes), by address (the listener below).
@@ -1266,6 +1404,54 @@ if (ext.webRequest && ext.webRequest.onSendHeaders) {
     // A browser without extraHeaders: streams go with their page as the Referer, as before.
   }
 }
+// #1540: the Cookie header the browser sent with each page load and download request, by
+// address (two minutes, the last SENT_TO_MAX): a download's own request isn't linked to the
+// download (it has no request id), but its address is. What the browser sent the address a
+// download ended at goes to the app with it, cookies no store lists among them (a partition
+// `partitionedFor` doesn't pick). In memory only.
+const sentTo = new Map();
+const SENT_TO_MAX = 64;
+if (ext.webRequest && ext.webRequest.onSendHeaders) {
+  try {
+    ext.webRequest.onSendHeaders.addListener(
+      (d) => {
+        const h = (d.requestHeaders || []).find((x) => String(x.name).toLowerCase() === "cookie");
+        sentTo.delete(d.url);
+        if (!h || typeof h.value !== "string" || !h.value) return;
+        forget(sentTo, 120000);
+        sentTo.set(d.url, { cookie: h.value, at: Date.now() });
+        while (sentTo.size > SENT_TO_MAX) sentTo.delete(sentTo.keys().next().value);
+      },
+      { urls: ["<all_urls>"], types: ["main_frame", "sub_frame", "other"] },
+      FIREFOX ? ["requestHeaders"] : ["requestHeaders", "extraHeaders"],
+    );
+  } catch {
+    // A browser without extraHeaders: the stores' cookies only.
+  }
+}
+
+// The cookies the browser sent `url` itself (`sentTo`), as host-only cookies of its host, but
+// for the names in `known` (the store's own, with their domains and paths).
+function sentCookies(url, known) {
+  const sent = sentTo.get(url);
+  if (!sent || Date.now() - sent.at > 120000) return [];
+  let u;
+  try {
+    u = new URL(url);
+  } catch {
+    return [];
+  }
+  const out = [];
+  for (const pair of sent.cookie.split(/;\s*/)) {
+    const at = pair.indexOf("=");
+    const name = at > 0 ? pair.slice(0, at).trim() : "";
+    if (!name || known.has(name)) continue;
+    known.add(name);
+    out.push({ name, value: pair.slice(at + 1), domain: u.hostname, hostOnly: true, path: "/", secure: u.protocol === "https:" });
+  }
+  return out;
+}
+
 const takeSent = (requestId) => {
   const sent = sentWith.get(requestId);
   sentWith.delete(requestId);
@@ -1294,7 +1480,10 @@ if (ext.webRequest && ext.webRequest.onResponseStarted) {
     ["responseHeaders"],
   );
 }
-ext.tabs.onRemoved.addListener((id) => mediaBack.then(() => media.delete(id) && keepMedia()));
+ext.tabs.onRemoved.addListener((id) => {
+  tabFullscreen.delete(id);
+  mediaBack.then(() => media.delete(id) && keepMedia());
+});
 // Another page in the tab: what the last one loaded goes (not for a move within the page, #part).
 ext.tabs.onUpdated.addListener((id, change) => {
   if (!change.url) return;
@@ -1302,6 +1491,7 @@ ext.tabs.onUpdated.addListener((id, change) => {
     const page = change.url.split("#")[0];
     const tab = media.get(id);
     if (tab && tab.page === page) return;
+    tabFullscreen.delete(id);
     // #1092: the files a player fetched in ranges stay while the tab stays on the site: a feed
     // moves to another address as it shows its first video (Douyin's goes from /jingxuan to
     // /?recommend=1), after its player fetched it. Offered only for a video of their length.
@@ -2137,6 +2327,96 @@ function header(list) {
   return list.map((c) => `${c.name}=${c.value}`).join("; ");
 }
 
+// A cookie as the app keeps it (`mdm_ipc::BrowserCookie`): with its domain, path and flags, so
+// MDM sends it to the hosts it belongs to only.
+function jarCookie(c) {
+  return {
+    name: c.name,
+    value: c.value,
+    domain: c.domain,
+    hostOnly: Boolean(c.hostOnly),
+    path: c.path || "/",
+    secure: Boolean(c.secure),
+    ...(typeof c.expirationDate === "number" ? { expirationDate: c.expirationDate } : {}),
+  };
+}
+
+// `address` is on the site `site` ("https://example.com", a partition's `topLevelSite`): the
+// same scheme, and its host or one under it.
+function onSite(address, site) {
+  try {
+    const a = new URL(address);
+    const s = new URL(site);
+    const host = a.hostname.toLowerCase();
+    const top = s.hostname.toLowerCase();
+    return Boolean(top) && a.protocol === s.protocol && (host === top || host.endsWith(`.${top}`));
+  } catch {
+    return false;
+  }
+}
+
+// The partitioned cookies (CHIPS) of `url` the browser sends it from one of `pages` (the page the
+// download started on, or the address itself when the browser goes there): `cookies.getAll`
+// without a partition key lists none of them. All partitions are asked (`partitionKey: {}`),
+// and only those pages' kept: another site's partition is that site's. A browser that keeps no
+// partitioned cookies (Safari, Chromium before 119) refuses the key: none.
+async function partitionedFor(url, ctx, pages) {
+  const { incognito, storeId } = ctx;
+  const store = storeId ? { storeId } : incognito ? { storeId: "1" } : {};
+  let all;
+  try {
+    all = (await ext.cookies.getAll({ url, ...store, partitionKey: {} })) || [];
+  } catch {
+    return [];
+  }
+  return all.filter((c) => {
+    const site = c.partitionKey && c.partitionKey.topLevelSite;
+    return typeof site === "string" && site && pages.some((p) => onSite(p, site));
+  });
+}
+
+// Most cookies a download hands over (#1540), and most hosts asked for theirs: a long redirect
+// chain's stay well within a message.
+const JAR_MAX = 400;
+const JAR_HOSTS_MAX = 12;
+
+// A file's cookies (#1540): the header for its address (`cookies`, as before), and every cookie
+// of each host its download went through in the browser (`urls`: its address, the redirects,
+// where it ended), partitioned ones of its page included and those the browser sent each of
+// these addresses (`cookieJar`), each with its domain: the app sends each to the hosts it
+// belongs to, never one host's to another. Each cookie once.
+async function fileCookies(urls, ctx, pages) {
+  const web = [...new Set(urls.filter((u) => typeof u === "string" && /^https?:\/\//i.test(u)))];
+  const hosts = new Set();
+  const asked = web.filter((u) => {
+    let host = "";
+    try {
+      host = new URL(u).host;
+    } catch {
+      return false;
+    }
+    if (hosts.has(host) || hosts.size >= JAR_HOSTS_MAX) return false;
+    hosts.add(host);
+    return true;
+  });
+  const sites = pages.filter((p) => typeof p === "string" && /^https?:\/\//i.test(p));
+  const seen = new Set();
+  const cookieJar = [];
+  for (const url of asked) {
+    const listed = [...(await cookiesFor(url, ctx)), ...(await partitionedFor(url, ctx, [...sites, url]))];
+    // And what the browser sent this very address, which no store may list.
+    const found = [...listed, ...sentCookies(url, new Set(listed.map((c) => c.name)))];
+    for (const c of found) {
+      const key = `${c.name}\u0000${c.domain}\u0000${c.path}`;
+      if (seen.has(key) || cookieJar.length >= JAR_MAX) continue;
+      seen.add(key);
+      cookieJar.push(jarCookie(c));
+    }
+  }
+  const cookies = web.length ? await cookieHeader(web[0], ctx) : "";
+  return cookieJar.length ? { cookies, cookieJar } : { cookies };
+}
+
 async function cookieHeader(url, ctx) {
   return header(await cookiesFor(url, ctx));
 }
@@ -2482,7 +2762,8 @@ async function handOff(d) {
     finalUrl: d.finalUrl && d.finalUrl !== d.url ? d.finalUrl : "",
     referrer: d.referrer || "",
     ...(d.page && /^https?:\/\//i.test(d.page) && d.page.length <= URL_MAX ? { pageUrl: d.page } : {}),
-    cookies: await cookieHeader(d.url, d),
+    // Its address's cookies, and every host's its download went through (#1540).
+    ...(await fileCookies([d.url, ...(d.hops || []), d.finalUrl], d, [d.page, d.referrer])),
     filename: d.filename || "",
     // The browser's name is only its address's guess (#948, `addressNamed`): the host checks
     // Options' file types by it, and MDM names the file from the server's own answer.
@@ -2579,6 +2860,8 @@ async function offer(item, url, name, nameGuessed = false) {
   const reply = await handOff({
     url: first,
     finalUrl: url,
+    // The addresses the browser's redirects went through to it (#1540: their cookies go too).
+    hops: hopsTo(url),
     referrer: item.referrer,
     page: item.page || (await pageOf(item, [first, url, item.url].filter(Boolean))),
     filename: name,
@@ -2630,6 +2913,17 @@ async function link(url, referrer, incognito, name) {
     return { taken: false };
   }
   return { taken: await offer(item, url, c.name).catch(() => false) };
+}
+
+async function magnet(url, page, incognito) {
+  if (!/^magnet:\?/i.test(url)) return { taken: false };
+  const { paused } = await ext.storage.local.get({ paused: false });
+  if (paused) return { taken: false };
+  const r = await refreshRules();
+  if (!r || !r.capture || r.torrents === false) return { taken: false };
+  if (page && pageListed(r, page)) return { taken: false };
+  const reply = await download("file", { url, explicit: true, ...(incognito ? { private: true } : {}) });
+  return { taken: Boolean(reply.ok) };
 }
 
 // Tabs opened in the last seconds: one the download was opened in (a link opened in a new tab
@@ -3421,6 +3715,11 @@ async function menuClicked(info, tab) {
       if (!reply.ok && reply.why !== "options") explain(reply.why);
       return;
     }
+    if (url && /^magnet:\?/i.test(url)) {
+      const reply = await download("file", { url, explicit: true, ...(incognito ? { private: true } : {}) });
+      if (!reply.ok) explain(reply.why);
+      return;
+    }
     // ftp links too: browsers no longer download them, MDM does.
     if (!url || !/^(https?|ftps?|ftpes):/i.test(url)) return;
     const reply = await handOff({ url, referrer: info.pageUrl, page: info.pageUrl, incognito, storeId, explicit: true });
@@ -3457,9 +3756,10 @@ async function menuClicked(info, tab) {
     const found = await tabImages(tab.id, info.menuItemId === "mdm-selected" ? info.frameId || 0 : null);
     const images = found.images.filter((i) => !i.link && !listed.has(i.url)).map((i) => i.url);
     if (!links.length && !images.length) return;
-    const reply = await sendLinks({ links: [...links, ...images], ...(images.length ? { pageImages: images } : {}), referrer: info.pageUrl, cookies: await cookieHeader(info.pageUrl, { incognito, storeId }), private: incognito });
+    const cookies = (await remoteTarget()) ? "" : await cookieHeader(info.pageUrl, { incognito, storeId });
+    const reply = await download("links", { links: [...links, ...images], ...(images.length ? { pageImages: images } : {}), referrer: info.pageUrl, cookies, private: incognito });
     // Sent, but a link longer than a whole message was left out: the help page says so.
-    if (!reply.ok || reply.left) explain(reply.ok ? "too-large" : reply.why);
+    if (!reply.notice && (!reply.ok || reply.left)) explain(reply.ok ? "too-large" : reply.why);
   }
 }
 ext.contextMenus.onClicked.addListener(menuClicked);
@@ -3541,6 +3841,7 @@ async function injectOpenTabs() {
 // Automatic (video.js sizeMode).
 const PANEL_KEEP_MS = 5000;
 const panelCache = new Map();
+const tabFullscreen = new Set();
 async function panelOn(page, top) {
   // The host name without a port: as video.js names the site, and as the app matches sites.
   const site = new URL(page).hostname;
@@ -3549,13 +3850,26 @@ async function panelOn(page, top) {
   forget(panelCache, PANEL_KEEP_MS);
   if (panelCache.get(site)?.hidden) return { on: false, compact: false };
   const kept = panelCache.get(key);
-  if (kept) return { on: kept.on, compact: kept.compact, ...(kept.full ? { full: true } : {}) };
+  if (kept) {
+    return {
+      on: kept.on,
+      compact: kept.compact,
+      ...(kept.full ? { full: true } : {}),
+      ...(kept.scale ? { scale: kept.scale } : {}),
+    };
+  }
   // Always this computer's MDM's Options: a question, never a download (`download`). With another
   // MDM chosen and none here to ask, the button shows, as Options have it at first: the other
   // MDM's remote control adds and lists downloads, it has no Options to ask.
   let reply = await native({ panel: true, url: page, ...(key !== site ? { referrer: top } : {}) });
   if (!reply.ok && reply.why && (await remoteTarget())) reply = { ok: true };
-  const answer = { on: Boolean(reply.ok), compact: Boolean(reply.ok && reply.compact), ...(reply.ok && reply.full === true ? { full: true } : {}) };
+  const scale = reply.ok && (reply.scale === 80 || reply.scale === 120) ? reply.scale : 0;
+  const answer = {
+    on: Boolean(reply.ok),
+    compact: Boolean(reply.ok && reply.compact),
+    ...(reply.ok && reply.full === true ? { full: true } : {}),
+    ...(scale ? { scale } : {}),
+  };
   if (reply.ok || !reply.why) panelCache.set(key, { ...answer, at: Date.now() });
   return answer;
 }
@@ -3566,8 +3880,12 @@ async function panelOn(page, top) {
 // stays the address the document loaded at, in Firefox it lags a navigation behind, so the button
 // sent the video watched before this one.
 function senderPage(sender) {
-  const top = sender.frameId === 0 && sender.tab && sender.tab.url;
-  const u = top || sender.url || (sender.tab && sender.tab.url) || "";
+  const tab = (sender.tab && sender.tab.url) || "";
+  const top = sender.frameId === 0 && tab;
+  // A frame its page wrote itself (about:blank, about:srcdoc: a player put in such a frame) has
+  // no address of its own: it is its page's, the tab's.
+  const own = sender.url && !/^about:/i.test(sender.url) ? sender.url : "";
+  const u = top || own || tab;
   return /^https?:/i.test(u) ? u : null;
 }
 
@@ -3805,13 +4123,30 @@ async function pageMessage(m, sender) {
     }
     return { ok: false };
   }
+  if (m.type === "top-fullscreen") {
+    if (Number.isInteger(tab.id) && sender.frameId === 0) {
+      const on = Boolean(m.on);
+      if (on) tabFullscreen.add(tab.id);
+      else tabFullscreen.delete(tab.id);
+      ext.tabs.sendMessage(tab.id, { type: "top-fullscreen", on }).catch(() => {});
+      return { ok: true };
+    }
+    return { ok: false };
+  }
   if (m.type === "panel") {
     const top = tab.url && /^https?:/i.test(tab.url) ? tab.url : "";
-    return page ? await panelOn(page, top) : { on: false, compact: false };
+    const ans = page ? await panelOn(page, top) : { on: false, compact: false };
+    if (sender.frameId && Number.isInteger(tab.id) && tabFullscreen.has(tab.id)) {
+      return { ...ans, topFullscreen: true };
+    }
+    return ans;
   }
   if (m.type === "link" && typeof m.url === "string") {
     const name = typeof m.name === "string" ? m.name.split(/[\\/]/).pop().slice(0, 255) : "";
     return link(m.url, page || "", Boolean(tab.incognito), name);
+  }
+  if (m.type === "magnet" && typeof m.url === "string") {
+    return magnet(m.url, page || "", Boolean(tab.incognito));
   }
   // Safari's page.js, at each page: the rules it holds links by, refreshed when old (see `link`).
   if (m.type === "rules") {

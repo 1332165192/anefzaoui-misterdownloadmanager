@@ -511,16 +511,14 @@ fn unix_now() -> u64 {
         .map_or(0, |d| d.as_secs())
 }
 
-/// A torrent's kept bytes with the public list added (#1776): the one code for a torrent being
-/// added and one already in the list. None when it is private (BEP 27): it never gets them.
-/// Otherwise the bytes (as they were when the list adds nothing) and how many trackers were new.
-/// Each tracker goes through `trackers::allowed` and is added by `trackers::add`
-/// (`mdm_torrent::public_trackers::add_to`): the info dictionary stays byte for byte.
-pub fn with_public_list(torrent: &[u8], list: &[String]) -> Option<(Vec<u8>, usize)> {
+fn with_added(
+    torrent: &[u8],
+    add: impl FnOnce(&[u8]) -> Option<Vec<u8>>,
+) -> Option<(Vec<u8>, usize)> {
     if mdm_torrent::trackers::private(torrent) {
         return None;
     }
-    Some(match mdm_torrent::public_trackers::add_to(torrent, list) {
+    Some(match add(torrent) {
         Some(with) => {
             let added = mdm_torrent::trackers::listed(&with)
                 .len()
@@ -529,6 +527,22 @@ pub fn with_public_list(torrent: &[u8], list: &[String]) -> Option<(Vec<u8>, usi
         }
         None => (torrent.to_vec(), 0),
     })
+}
+
+/// A torrent's kept bytes with the public list added (#1776): the one code for a torrent being
+/// added and one already in the list. None when it is private (BEP 27): it never gets them.
+/// Otherwise the bytes (as they were when the list adds nothing) and how many trackers were new.
+/// Each tracker goes through `trackers::allowed` and is added by `trackers::add`
+/// (`mdm_torrent::public_trackers::add_to`): the info dictionary stays byte for byte.
+pub fn with_public_list(torrent: &[u8], list: &[String]) -> Option<(Vec<u8>, usize)> {
+    with_added(torrent, |t| mdm_torrent::public_trackers::add_to(t, list))
+}
+
+/// A torrent's kept bytes with the user's own trackers added (#1959): new public torrents only.
+/// None when it is private (BEP 27): it never gets them. Otherwise the bytes (as they were when
+/// nothing was new) and how many trackers were added.
+pub fn with_extra_trackers(torrent: &[u8], list: &[String]) -> Option<(Vec<u8>, usize)> {
+    with_added(torrent, |t| mdm_torrent::trackers::add_if_public(t, list))
 }
 
 impl PublicTrackers {
@@ -614,31 +628,13 @@ impl PublicTrackers {
 /// How the torrent session is held to the network adapter as it is (#35, #143): None without
 /// one chosen; else why torrents can't start (it isn't connected).
 pub fn route_bind(route: &mdm_engine::Route) -> Result<Option<mdm_torrent::Bind>, String> {
-    let down = |label: &str| {
+    mdm_torrent::Bind::for_route(route).map_err(|adapter| {
         crate::i18n::fmt(
             // i18n: an error: the network adapter chosen in Options (a VPN's, usually) is off or gone; {adapter} its name
             crate::i18n::t("the network adapter {adapter} is not connected"),
-            &[("adapter", label)],
+            &[("adapter", &adapter)],
         )
-    };
-    match route {
-        mdm_engine::Route::Any => Ok(None),
-        mdm_engine::Route::Down { label } => Err(down(label)),
-        // Windows: its address (strong host model, see mdm_engine::net); IPv4 when it has one.
-        #[cfg(windows)]
-        mdm_engine::Route::Bound(b) => {
-            b.v4.map(std::net::IpAddr::V4)
-                .or(b.v6.map(std::net::IpAddr::V6))
-                .map(|ip| Some(mdm_torrent::Bind::Address(ip)))
-                .ok_or_else(|| down(&b.label))
-        }
-        // Linux and macOS: its device.
-        #[cfg(not(windows))]
-        mdm_engine::Route::Bound(b) => Ok(Some(mdm_torrent::Bind::Device {
-            name: b.name.clone(),
-            v4_only: b.v6.is_none(),
-        })),
-    }
+    })
 }
 
 /// The app's one session, started on first use, as Torrent settings say (`set_config`); it
@@ -714,14 +710,15 @@ pub enum Done {
 }
 
 impl Host {
-    pub fn new() -> Self {
-        Host {
+    /// A host whose first session takes `wanted`: Torrent settings as the list was read
+    /// (`Settings::torrent_config`), never the engine's defaults. A magnet link Windows starts
+    /// MDM for is handled at the first frame, before the clock's first `set_config`: a session
+    /// started then took the defaults, the DHT, local discovery, UPnP and incoming connections
+    /// on whatever Torrent settings said, and kept them while it ran.
+    pub fn new(wanted: Option<Config>) -> Self {
+        let host = Host {
             cell: Arc::new(tokio::sync::Mutex::new(None)),
-            wanted: Arc::new(Mutex::new(state_dir().map(|dir| {
-                let mut cfg = Config::new(dir);
-                cfg.require_authorization = true;
-                cfg
-            }))),
+            wanted: Arc::new(Mutex::new(None)),
             running: Arc::new(Mutex::new(None)),
             cap: Arc::new(Mutex::new(None)),
             upload: Arc::new(Mutex::new(None)),
@@ -729,7 +726,9 @@ impl Host {
             outcomes: Arc::new(Mutex::new(Vec::new())),
             deleting: Arc::new(Mutex::new(HashMap::new())),
             initializing: Arc::new(Mutex::new(HashMap::new())),
-        }
+        };
+        host.set_config(wanted);
+        host
     }
 
     /// Do `act` on `spec`'s torrent, in the background; its outcome comes back through
@@ -805,9 +804,11 @@ impl Host {
                 if t.has(hash) {
                     t.readd(hash, &bytes, true).await.map_err(err)?;
                 } else {
-                    // Not in the session: added paused, which checks what is there. The engine
-                    // opens (and sizes) every file at its paths when it checks, so they are
-                    // checked and handed over first, as at Start.
+                    // Not in the session: drop any preserved piece map so Recheck hashes all pieces.
+                    t.clear_piece_map(hash).await;
+                    // Added paused, which checks what is there. The engine opens (and sizes) every
+                    // file at its paths when it checks, so they are checked and handed over first,
+                    // as at Start.
                     prepare_storage(self, spec, dest, protected).await?;
                     t.add(&bytes, &spec.folder, spec.files.clone(), Vec::new(), true)
                         .await
@@ -873,7 +874,7 @@ impl Host {
                     }
                     if pause {
                         if t.stats(hash).is_ok_and(|s| s.phase == Phase::Finished) {
-                            t.remove(hash, false).await.map_err(err)?;
+                            t.release(hash).await.map_err(err)?;
                         } else {
                             t.pause(hash).await.map_err(err)?;
                         }
@@ -1192,7 +1193,7 @@ impl Host {
             for job in jobs {
                 let h = job.spec.hash.clone();
                 if !on {
-                    let _ = t.remove(&h, false).await;
+                    let _ = t.release(&h).await;
                 } else if t.has(&h) {
                     let _ = t.resume(&h).await;
                 } else if host.hold(&h) {
@@ -1351,15 +1352,14 @@ async fn forget_torrent(
     protected: Vec<PathBuf>,
     data: PathBuf,
 ) -> Result<Vec<PathBuf>, String> {
-    if let Some(t) = session
-        && t.has(&spec.hash)
-    {
-        // Release Windows file handles before touching the files ourselves.
-        if let Err(e) = t.remove(&spec.hash, false).await
+    if let Some(t) = session {
+        if t.has(&spec.hash)
+            && let Err(e) = t.remove(&spec.hash, false).await
             && t.has(&spec.hash)
         {
             return Err(e.to_string());
         }
+        t.clear_piece_map(&spec.hash).await;
     }
     // Nothing of this torrent may be opened by the engine on an old grant from now on.
     revoke_grant(&spec.hash);
@@ -1419,10 +1419,15 @@ async fn forget_torrent(
             }
         }
         // The parts of the pieces its unticked files shared: MDM's own, gone with it.
-        if let Err(e) =
-            mdm_torrent::authorized_storage::remove_parts(&data.join("session"), &spec.hash)
-        {
+        let session_dir = data.join("session");
+        if let Err(e) = mdm_torrent::authorized_storage::remove_parts(&session_dir, &spec.hash) {
             tracing::warn!("torrent {}: its parts files stayed: {e}", spec.hash);
+        }
+        let map = mdm_torrent::piece_map_file(&session_dir, &spec.hash);
+        if let Err(e) = std::fs::remove_file(&map)
+            && e.kind() != std::io::ErrorKind::NotFound
+        {
+            tracing::warn!("torrent {}: its piece map stayed: {e}", spec.hash);
         }
         // Keep the metadata and rename mapping if deletion failed, for recovery.
         if let Some(file) = file {
@@ -1607,14 +1612,31 @@ async fn prepare_storage_as(
                     data.clone(),
                     spec.files.clone(),
                 );
-                let now = crate::torrent_ownership::identities(&prepared.files);
+                let now = crate::torrent_ownership::identities_of(&prepared);
                 let swapped = held()
                     .lock()
                     .unwrap()
                     .insert(spec.hash.clone(), now.clone())
                     .is_some_and(|was| crate::torrent_ownership::swapped(&was, &now));
                 let hash = spec.hash.clone();
-                mdm_torrent::authorized_storage::authorize_parted(
+                // A file the engine closed to stay within its budget of open files (or was
+                // handed closed) is given again as at Start, and only if it is the very object
+                // it was handed (`held`).
+                let open_one: mdm_torrent::authorized_storage::OpenOne = {
+                    let (owner, folder, dest, hash) = (
+                        owner.clone(),
+                        spec.folder.clone(),
+                        dest.to_owned(),
+                        spec.hash.clone(),
+                    );
+                    Arc::new(move |index| {
+                        let want = held().lock().unwrap().get(&hash).and_then(|ids| {
+                            ids.iter().find(|(i, _)| *i == index).map(|(_, id)| *id)
+                        });
+                        owner.open_one(&folder, &dest, index, want)
+                    })
+                };
+                mdm_torrent::authorized_storage::authorize_lazily(
                     &data.join("session"),
                     &spec.hash,
                     &spec.folder,
@@ -1632,10 +1654,11 @@ async fn prepare_storage_as(
                         )?;
                         held().lock().unwrap().insert(
                             hash.clone(),
-                            crate::torrent_ownership::identities(&prepared.files),
+                            crate::torrent_ownership::identities_of(&prepared),
                         );
                         Ok(prepared)
                     }),
+                    open_one,
                 );
                 return Ok(swapped);
             }
@@ -1717,6 +1740,7 @@ pub struct Run {
     /// checking, with the bytes last seen (`last`: done, total), not as gone or stopped.
     busy: Arc<Mutex<HashSet<String>>>,
     last: Mutex<(u64, Option<u64>)>,
+    releasing: Arc<std::sync::atomic::AtomicBool>,
 }
 
 /// The origin a torrent's files are marked with: not one website, and never the magnet link
@@ -1773,13 +1797,17 @@ impl Run {
             let res = async {
                 let swapped = prepare_storage(&host, &spec2, &dest, protected).await?;
                 let t = host.session(known).await?;
-                if swapped && t.has(&spec2.hash) {
-                    // A file was replaced while it was stopped: the engine still writes to
-                    // the old one. Take it out of the session, and add it again below on the
-                    // handles just checked.
-                    t.remove(&spec2.hash, false)
-                        .await
-                        .map_err(|e| crate::errors::torrent(&e))?;
+                if swapped {
+                    if t.has(&spec2.hash) {
+                        // A file was replaced while it was stopped: the engine still writes to
+                        // the old one. Take it out of the session, and add it again below on the
+                        // handles just checked.
+                        t.remove(&spec2.hash, false)
+                            .await
+                            .map_err(|e| crate::errors::torrent(&e))?;
+                    } else {
+                        t.clear_piece_map(&spec2.hash).await;
+                    }
                 }
                 if t.has(&spec2.hash) {
                     // Its order before it asks any peer for a piece.
@@ -1834,6 +1862,7 @@ impl Run {
             order,
             busy,
             last: Mutex::new((0, None)),
+            releasing: Arc::new(std::sync::atomic::AtomicBool::new(false)),
         }
     }
 
@@ -1885,6 +1914,7 @@ impl Run {
             at_service: None,
             finishing: None,
             kept: None,
+            checksum_warning: None,
         };
         if *self.stopped.lock().unwrap() {
             s.state = State::Cancelled;
@@ -1936,7 +1966,7 @@ impl Run {
         // Done: it stops sharing (a download manager finishes downloads; D-018), unless the
         // person chose to keep sharing.
         if s.state == State::Done && !self.keep_sharing {
-            self.remove_in_background(&t);
+            self.release_in_background(&t);
         }
         s
     }
@@ -1948,10 +1978,16 @@ impl Run {
         });
     }
 
-    fn remove_in_background(&self, t: &Arc<Torrents>) {
+    fn release_in_background(&self, t: &Arc<Torrents>) {
+        if self
+            .releasing
+            .swap(true, std::sync::atomic::Ordering::AcqRel)
+        {
+            return;
+        }
         let (t, hash) = (t.clone(), self.hash.clone());
         self.rt.spawn(async move {
-            let _ = t.remove(&hash, false).await;
+            let _ = t.release(&hash).await;
         });
     }
 
@@ -1962,7 +1998,7 @@ impl Run {
             if t.seen(&self.hash)
                 .is_some_and(|s| s.phase == Phase::Finished)
             {
-                self.remove_in_background(&t);
+                self.release_in_background(&t);
             } else {
                 self.pause_in_background(&t);
             }
@@ -2139,6 +2175,33 @@ pub fn remote_choice(
 mod tests {
     use super::*;
 
+    /// A session started before the clock's first `set_config` (a magnet link Windows started
+    /// MDM for, handled at the first frame) takes Torrent settings, not the engine's defaults:
+    /// the DHT switched off stays off, and so do local discovery, UPnP and incoming connections.
+    #[test]
+    fn the_first_session_takes_torrent_settings_not_the_engines_defaults() {
+        let mut s = crate::settings::Settings {
+            torrent_dht: false,
+            torrent_lsd: false,
+            torrent_upnp: false,
+            torrent_incoming: false,
+            ..Default::default()
+        };
+        let dir = tempfile::tempdir().unwrap();
+        let host = Host::new(s.torrent_config(dir.path().to_owned()));
+        let wanted = host.wanted.lock().unwrap().clone().unwrap();
+        assert_eq!(
+            (wanted.dht, wanted.lsd, wanted.upnp, wanted.listen),
+            (false, false, false, false)
+        );
+        assert!(wanted.require_authorization, "as set_config gives it");
+        // Torrent settings that can't be met (the proxy asked, none set): none, so no session
+        // starts around the proxy either.
+        s.torrent_proxy = true;
+        let host = Host::new(s.torrent_config(dir.path().to_owned()));
+        assert!(host.wanted.lock().unwrap().is_none());
+    }
+
     #[test]
     fn a_debrid_torrent_is_given_the_ticked_files_paths_and_size() {
         let file = |p: &str, size, padding| mdm_torrent::FileEntry {
@@ -2226,6 +2289,28 @@ mod tests {
         // Private: never.
         assert_eq!(with_public_list(&torrent(true), &list), None);
         assert_eq!(with_public_list(b"not a torrent", &list), None);
+        // User's own trackers (#1959): public only, ordered own -> extra -> public, deduped.
+        let extra = [
+            "https://own-extra.example/announce".to_owned(),
+            "https://tracker.example.org/announce".to_owned(),
+            "http://127.0.0.1:6969/announce".to_owned(),
+        ];
+        let (with_own, n_own) = with_extra_trackers(&public, &extra).unwrap();
+        assert_eq!(n_own, 2);
+        let (with_both, n_pub) = with_public_list(&with_own, &list).unwrap();
+        assert_eq!(n_pub, 1);
+        assert_eq!(
+            mdm_torrent::trackers::listed(&with_both),
+            [
+                "http://own.example/announce",
+                "https://own-extra.example/announce",
+                "https://tracker.example.org/announce",
+                "udp://tracker.opentrackr.org:1337/announce",
+            ]
+        );
+        assert_eq!(hash(&with_both), hash(&public));
+        assert_eq!(with_extra_trackers(&torrent(true), &extra), None);
+        assert_eq!(with_extra_trackers(b"not a torrent", &extra), None);
         // A spec saved before #1776 has no list yet.
         let mut saved = serde_json::to_value(a_spec()).unwrap();
         saved.as_object_mut().unwrap().remove("public_list");
@@ -2285,7 +2370,7 @@ mod tests {
     #[tokio::test]
     async fn direct_delete_reserves_hash_and_paths_until_old_metadata_cleanup_finishes() {
         let tmp = tempfile::tempdir().unwrap();
-        let host = Host::new();
+        let host = Host::new(state_dir().map(Config::new));
         let mut spec = a_spec();
         spec.folder = tmp.path().join("output");
         spec.ownership = Some(crate::torrent_ownership::Ownership {
@@ -2339,7 +2424,7 @@ mod tests {
         let tmp = tempfile::tempdir().unwrap();
         let file = tmp.path().join("keep.torrent");
         std::fs::write(&file, b"keep metadata").unwrap();
-        let host = Host::new();
+        let host = Host::new(state_dir().map(Config::new));
         let spec = a_spec();
         let name = format!("delete-error-{}", mdm_ipc::random_token());
         host.start_delete(
@@ -2535,6 +2620,35 @@ mod tests {
         assert!(!chosen_with_parts(Some(&session), &hash, &[0, 1]));
         assert!(!chosen_with_parts(Some(&session), &"cd".repeat(20), &[3]));
         assert!(!chosen_with_parts(None, &hash, &[3]));
+    }
+
+    #[tokio::test]
+    async fn forget_torrent_clears_preserved_piece_map_when_out_of_session() {
+        let tmp = tempfile::tempdir().unwrap();
+        let data = tmp.path().join("data");
+        let session_dir = data.join("session");
+        std::fs::create_dir_all(&session_dir).unwrap();
+        let hash = "ab".repeat(20);
+        let map = mdm_torrent::piece_map_file(&session_dir, &hash);
+        std::fs::write(&map, [0xff]).unwrap();
+        let mut spec = a_spec();
+        spec.hash = hash.clone();
+
+        forget_torrent(
+            None,
+            None,
+            spec,
+            tmp.path().join("dest"),
+            false,
+            Vec::new(),
+            data,
+        )
+        .await
+        .unwrap();
+        assert!(
+            !map.exists(),
+            "Delete removes preserved .bitv even when out of session"
+        );
     }
 
     /// #357: the ratio the list and the General tab share, and the seeding limit's.

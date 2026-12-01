@@ -90,6 +90,7 @@
     video_filter_type: "File type",
     video_filter_codec: "Codec",
     video_home: "Put the button back in its corner",
+    popup_video_hide_fullscreen: "Hide the download button in full screen",
   };
   // Sizes as the browser's language writes them.
   const lang = ext.i18n.getUILanguage?.() || undefined;
@@ -104,7 +105,17 @@
       return Promise.resolve({ ok: false, gone: true });
     }
   };
-  const host = location.hostname;
+  // The site: a frame its page wrote itself (about:blank, about:srcdoc) has no host name of its
+  // own, it is its page's (its origin's).
+  const host =
+    location.hostname ||
+    (() => {
+      try {
+        return new URL(globalThis.origin).hostname;
+      } catch {
+        return "";
+      }
+    })();
   // The address the app looks the video up by — the video's, not the page's. Most pages that play
   // a video are not the video's page: YouTube's home, a search, a channel or a playlist carries a
   // list in its address ("recommended", the results, the channel's videos), and yt-dlp reads such
@@ -873,6 +884,29 @@
         (/^\/(?:u\/\d+\/)?(?:uc|open)$/.test(u.pathname) && /^[\w-]{25,}$/.test(u.searchParams.get("id") || "")),
     },
   ];
+
+  // A short muted loop without controls (CLIP_S): a moving picture, an animated picture or a
+  // page's background, not something to save. Not where the page's site names the video: as the
+  // page's own (a reel on its own page: Instagram plays it muted at first and looping, often
+  // under CLIP_S, and its button was missing there), or as a post's (the post around it in a
+  // feed). Kept a moment per video: the pointer asks it every frame.
+  const namedSeen = new WeakMap();
+  function decorative(v) {
+    if (!v.muted || !v.loop || v.controls || v.duration > CLIP_S) return false;
+    const seen = namedSeen.get(v);
+    if (seen && seen.href === location.href && Date.now() - seen.t < 1000) return !seen.named;
+    let named = false;
+    try {
+      const url = new URL(location.href);
+      const name = siteName(url.hostname);
+      if (/^(?:youtube\.com|youtube-nocookie\.com|youtu\.be)$/.test(name)) named = !feedVideo(v);
+      else if (SITES.some((s) => s.hosts.test(name))) named = Boolean(ownAddress(v, url));
+    } catch {
+      named = false;
+    }
+    namedSeen.set(v, { href: location.href, t: Date.now(), named });
+    return !named;
+  }
   // ---- the video's own address: end.
 
   // ---- the button's words (its chip, its tip, the menu's rows): plain functions, run as they are
@@ -897,22 +931,28 @@
   // and its range (#755, #1465: "MP4 · VP9 · 60 fps · HDR", as the app's window says it), its
   // sound's bitrate. Both the type and the codec: every merged video is an MP4, whatever its
   // picture. An older app's choice (no height) says it all in its label: nothing more. `brief`:
-  // the type and the codec only.
+  // the type and the codec only. A video whose sound comes in several languages (#1961) says
+  // each row's, in the app's words ("Deutsch · German", "English, original").
   function qualityMeta(c, t, brief = false) {
     if (!c || typeof c !== "object") return "";
+    const language = !brief && typeof c.language === "string" ? c.language.trim().slice(0, 60) : "";
     // The sound's rows say what they are in their label; their bitrate when the app says it.
     // (fps, kbps, codecs and HDR are the same in every language.)
-    if (c.audio === true) return Number(c.kbps) > 0 ? `${Math.round(c.kbps)} kbps` : "";
+    if (c.audio === true) {
+      const kbps = Number(c.kbps) > 0 ? `${Math.round(c.kbps)} kbps` : "";
+      return [kbps, language].filter(Boolean).join(" · ");
+    }
     if (!c.height && !c.file) return "";
     // #1439: the H.264 picture with AAC sound, in an MP4 that plays everywhere, says so instead
     // (the app's whole name for it, "Most compatible (H.264 + AAC) · 1080p", is the line's tip).
-    if (c.compatible === true) return t("video_compatible");
+    if (c.compatible === true) return [t("video_compatible"), language].filter(Boolean).join(" · ");
     const word = (x) => (typeof x === "string" ? x.trim().slice(0, 24) : "");
     const codec = word(c.codec);
     const ext = String(c.ext || "").toUpperCase();
     const parts = [ext, codec];
     if (!brief && Number(c.fps) > 0) parts.push(`${Math.round(c.fps)} fps`);
     if (!brief) parts.push(word(c.range));
+    parts.push(language);
     return parts.filter(Boolean).join(" · ");
   }
 
@@ -991,6 +1031,24 @@
     if (r && r.full === true) return "full";
     return "auto";
   }
+  // Options → Download panels → Button size's scale (#1923), from the app's answer to `panel`:
+  // 80% (0.8), 100% (1, the default when not said) or 120% (1.2).
+  function scaleFactor(r) {
+    return r && r.scale === 80 ? 0.8 : r && r.scale === 120 ? 1.2 : 1;
+  }
+  // Whether this document or its embedding page is in DOM full screen (#670, #1923). Cross-origin
+  // player frames can't read `top.document`, so they follow the top frame's `top-fullscreen` relay
+  // (`parentFs`) instead of `window.fullScreen` (which is true in browser F11 too).
+  function pageFullscreen(doc, win, parentFs) {
+    if (Boolean(doc && (doc.fullscreenElement || doc.webkitFullscreenElement || doc.mozFullScreenElement))) return true;
+    try {
+      const topDoc = win && win.top && win.top !== win && win.top.document;
+      if (topDoc && (topDoc.fullscreenElement || topDoc.webkitFullscreenElement || topDoc.mozFullScreenElement)) return true;
+    } catch {
+      return Boolean(parentFs);
+    }
+    return Boolean(parentFs);
+  }
   // The round button (the logo, the arrow, the ✕) or the whole one (`mode`: sizeMode's): round
   // where its words don't fit, and always when Compact is chosen. Automatic keeps the words for a
   // big player only (a watch page's), and is round over a small one and in a feed (`feed`), where
@@ -1023,18 +1081,18 @@
   // or null (as it is). Grown with its filters (#1735) and its lines since, the menu no longer
   // fit below a feed's video in the middle of a window, and above it went past the window's
   // top: "Download best" and the pictures' lines out of reach.
-  function menuFit(top, h, listH, listFull, viewH) {
+  function menuFit(top, h, listH, listFull, viewH, gap = 36) {
     const MARGIN = 8;
     const MIN_LIST = 84;
     const natural = h - listH + listFull;
-    const below = viewH - (top + 36) - MARGIN;
+    const below = viewH - (top + gap) - MARGIN;
     const above = top - 6 - MARGIN;
-    if (natural <= below) return { top: 36, list: null };
+    if (natural <= below) return { top: gap, list: null };
     if (natural <= above) return { top: Math.round(-natural - 6), list: null };
     const down = below >= above;
     const list = Math.floor(Math.max(Math.min(MIN_LIST, listFull), listFull - (natural - Math.max(below, above))));
     const shown = natural - listFull + list;
-    return { top: down ? 36 : Math.round(Math.max(-shown - 6, MARGIN - top)), list };
+    return { top: down ? gap : Math.round(Math.max(-shown - 6, MARGIN - top)), list };
   }
 
   // ---- the menu's filters (#1735): plain functions, run as they are by tools/extension/test.mjs.
@@ -1129,21 +1187,39 @@
   // Options → Download panels → Button size (#1278; sizeMode): Automatic, Full or Compact. It comes
   // with the app's answer, so a change in Options reaches a page already open with it.
   let size = "auto";
+  let scale = 1;
+  let parentFullscreen = false;
+  const isSubframe = (() => {
+    try {
+      return typeof window !== "undefined" && Boolean(window.top) && window !== window.top;
+    } catch {
+      return true;
+    }
+  })();
+  const inFullscreen = () => pageFullscreen(document, typeof window !== "undefined" ? window : null, parentFullscreen);
   // A right-to-left language mirrors the button's corners as it mirrors its words: its own
-  // corner is the top's end (the top left), and the others follow from there.
+  // corner is the top's end (the top left), and the others follow from there. Its own place is
+  // outside the player, just above that corner, never over the picture (#2170): else just under
+  // the player's bottom end (no room above: a player at the top of the window); inside the corner
+  // only where neither fits or both are taken (full screen, a player filling the window, a
+  // thumbnail between rows of links). See spot.
   const rtl = (ext.i18n.getMessage("@@bidi_dir") || "ltr") === "rtl";
-  const HOME = { x: rtl ? 0 : 1, y: 0 };
-  // Hidden while the page is fullscreen, when chosen in the popup (off: it shows, as now).
+  const HOME = { x: rtl ? 0 : 1, y: 0, out: true, side: "top" };
+  const UNDER = { x: rtl ? 0 : 1, y: 1, out: true, side: "bottom" };
+  const INSIDE = { x: rtl ? 0 : 1, y: 0 };
+  // Hidden while the page is fullscreen, when chosen in the popup or menu (#670, #1923).
   let hideFullscreen = false;
   try {
     ext.storage.local.get({ hideVideoFullscreen: false }).then((v) => {
       hideFullscreen = Boolean(v.hideVideoFullscreen);
+      syncFullscreenItem();
     }).catch(() => {});
     ext.storage.onChanged.addListener((changes, area) => {
       if (area === "local" && changes.hideVideoFullscreen) {
         hideFullscreen = Boolean(changes.hideVideoFullscreen.newValue);
+        syncFullscreenItem();
         // Either way at once: a video already in full screen follows the box as it is ticked.
-        if (document.fullscreenElement && video) {
+        if (inFullscreen() && video) {
           if (hideFullscreen) hide(true);
           else show(video);
         }
@@ -1223,25 +1299,28 @@
   --go: #57cc5a; --go-hi: #47b94a; --go-ink: #08200b; --stamp: #1b7a26; --accent: #1b7a26;
   --ok: #1b7a26; --warn: #8a5300; --err: #c42b1c; --warn-dot: #F7B500;
   --bg: #fcfcfb; --bg2: #eef1f5; --bd: #c4ccd8; --tx: #111318; --tx2: #5f6676; --hov: rgba(87, 204, 90, .16);
+  /* The outer edge: 3:1 or more against the light page it sits on (white 3.9, #e8e8e8 3.2). */
+  --edge: #78818f;
   --sh: 0 1px 2px rgba(17, 19, 24, .18), 0 6px 14px rgba(17, 19, 24, .18);
   --font: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, Roboto, "Noto Sans", sans-serif;
 }
-/* Windows (the system) in dark mode, not the page: MDM's navy board; the green stays. */
-@media (prefers-color-scheme: dark) {
-  .pill, .menu, .tip, .guide {
-    --accent: #7fe07f; --ok: #7fe07f; --warn: #ffd36b; --err: #ff99a4;
-    --bg: #0c1a33; --bg2: #081226; --bd: #2a3d63; --tx: #f2f5fb; --tx2: #b7c3da; --hov: rgba(87, 204, 90, .18);
-    --sh: 0 2px 4px rgba(0, 0, 0, .45), 0 8px 16px rgba(0, 0, 0, .45);
-  }
+/* A dark page (or a dark system, when the page doesn't say: wearScheme): MDM's navy board; the
+   green stays. Its edge 3:1 or more against a dark page (black 5.2, #2b2b2b 3.5). */
+.pill.dark, .menu.dark, .tip.dark {
+  --accent: #7fe07f; --ok: #7fe07f; --warn: #ffd36b; --err: #ff99a4;
+  --bg: #0c1a33; --bg2: #081226; --bd: #2a3d63; --tx: #f2f5fb; --tx2: #b7c3da; --hov: rgba(87, 204, 90, .18);
+  --edge: #6b7fa8;
+  --sh: 0 2px 4px rgba(0, 0, 0, .45), 0 8px 16px rgba(0, 0, 0, .45);
 }
 [dir="rtl"] { --font: "Segoe UI", "Segoe UI Variable Text", system-ui, -apple-system, Roboto, "Noto Sans Arabic", "Noto Sans", sans-serif; }
 /* The tab: a light raised frame at the video's edge; the Download part in green, the arrow and
    the close (hide on this video) beside it, each its own square button. */
 .pill {
-  display: inline-flex; align-items: stretch; gap: 3px; height: 30px; padding: 2px;
-  background: linear-gradient(var(--bg), var(--bg2)); border: 1px solid var(--bd); border-radius: 5px;
+  --s: 1;
+  display: inline-flex; align-items: stretch; gap: calc(3px * var(--s)); height: calc(30px * var(--s)); padding: calc(2px * var(--s));
+  background: linear-gradient(var(--bg), var(--bg2)); border: 1px solid var(--edge); border-radius: calc(5px * var(--s));
   box-shadow: var(--sh); color: var(--tx);
-  font: 400 12px/1 var(--font); white-space: nowrap;
+  font: 400 calc(12px * var(--s))/1 var(--font); white-space: nowrap;
   opacity: 0; transform: translateY(-2px);
   transition: opacity .14s ease-out, transform .14s ease-out;
   user-select: none; -webkit-user-select: none; touch-action: none;
@@ -1257,14 +1336,14 @@ button {
   all: unset; box-sizing: border-box; display: inline-flex; align-items: center;
   color: inherit; cursor: pointer; font: inherit;
 }
-.go { gap: 6px; padding-inline: 5px 9px; border-radius: 3px; cursor: grab; }
+.go { gap: calc(6px * var(--s)); padding-inline: calc(5px * var(--s)) calc(9px * var(--s)); border-radius: calc(3px * var(--s)); cursor: grab; }
 .pill:not(.bare) .go { background: var(--go); color: var(--go-ink); box-shadow: inset 0 -1px 0 rgba(0, 0, 0, .14); }
 .pill:not(.bare) .go:hover { background: var(--go-hi); }
 .pill:not(.bare) .go .label { font-weight: 700; }
-.more, .x { width: 22px; justify-content: center; flex: none; color: var(--tx2);
-  border: 1px solid var(--bd); border-radius: 3px; background: var(--bg); }
+.more, .x { width: calc(22px * var(--s)); justify-content: center; flex: none; color: var(--tx2);
+  border: 1px solid var(--bd); border-radius: calc(3px * var(--s)); background: var(--bg); }
 .more:hover, .x:hover, .more[aria-expanded="true"] { background: var(--hov); color: var(--tx); }
-.more svg, .x svg { width: 10px; height: 10px; }
+.more svg, .x svg { width: calc(10px * var(--s)); height: calc(10px * var(--s)); }
 .more[aria-expanded="true"] svg { transform: rotate(180deg); }
 /* The keyboard's ring: a dark one, outside the frame. */
 .pill:has(button:focus-visible) { outline: 2px solid var(--tx); outline-offset: 2px; }
@@ -1272,24 +1351,24 @@ button:focus-visible { outline: none; }
 .more:focus-visible, .x:focus-visible, .act:focus-visible { box-shadow: 0 0 0 1px var(--tx) inset; }
 /* Its grip: there all along (the tab keeps its width: the arrow and ✕ never move from under the
    pointer), seen while the pointer is on it. */
-.grip { display: grid; visibility: hidden; grid-template-columns: repeat(2, 2px); gap: 2px; align-content: center; padding-inline-start: 1px; }
-.grip i { display: block; width: 2px; height: 2px; border-radius: 1px; background: currentColor; opacity: .55; }
+.grip { display: grid; visibility: hidden; grid-template-columns: repeat(2, calc(2px * var(--s))); gap: calc(2px * var(--s)); align-content: center; padding-inline-start: 1px; }
+.grip i { display: block; width: calc(2px * var(--s)); height: calc(2px * var(--s)); border-radius: 1px; background: currentColor; opacity: .55; }
 .pill:not(.bare):hover .grip, .pill.dragging .grip { visibility: visible; }
 .pill.bare .grip { display: none; }
-.icon { display: flex; align-items: center; justify-content: center; width: 18px; height: 18px; flex: none; }
+.icon { display: flex; align-items: center; justify-content: center; width: calc(18px * var(--s)); height: calc(18px * var(--s)); flex: none; }
 .icon > * { display: none; }
-.icon img { width: 18px; height: 18px; }
-.icon svg { width: 16px; height: 16px; }
+.icon img { width: calc(18px * var(--s)); height: calc(18px * var(--s)); }
+.icon svg { width: calc(16px * var(--s)); height: calc(16px * var(--s)); }
 .pill[data-state="ready"] .icon .logo, .pill[data-state="looking"] .icon .logo,
 .pill[data-state="sending"] .icon .spin, .pill[data-state="sent"] .icon .i-sent,
 .pill[data-state="warn"] .icon .i-warn, .pill[data-state="err"] .icon .i-err,
 .pill[data-state="off"] .icon .i-off, .pill[data-state="drm"] .icon .i-drm { display: block; }
-.spin { width: 14px !important; height: 14px !important; border-radius: 50%; border: 2px solid rgba(8, 32, 11, .25); border-top-color: var(--go-ink);
+.spin { width: calc(14px * var(--s)) !important; height: calc(14px * var(--s)) !important; border-radius: 50%; border: 2px solid rgba(8, 32, 11, .25); border-top-color: var(--go-ink);
   animation: spin .8s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
 @keyframes shimmer { from { background-position: 100% 0; } to { background-position: -100% 0; } }
-.chip { font: 700 10.5px/15px var(--font); color: var(--go-ink); background: rgba(255, 255, 255, .55); border-radius: 3px; padding: 0 4px; }
-.chip.skel { width: 30px; height: 15px; padding: 0; background-size: 200% 100%;
+.chip { font: 700 calc(10.5px * var(--s))/calc(15px * var(--s)) var(--font); color: var(--go-ink); background: rgba(255, 255, 255, .55); border-radius: 3px; padding: 0 calc(4px * var(--s)); }
+.chip.skel { width: calc(30px * var(--s)); height: calc(15px * var(--s)); padding: 0; background-size: 200% 100%;
   background-image: linear-gradient(90deg, rgba(255, 255, 255, .3), rgba(255, 255, 255, .8), rgba(255, 255, 255, .3));
   animation: shimmer 1.4s linear infinite; }
 .chip:empty:not(.skel), .sub:empty, .label:empty, .acts:empty { display: none; }
@@ -1303,24 +1382,24 @@ button:focus-visible { outline: none; }
 .pill[data-state="off"] .label, .pill[data-state="drm"] .label { color: var(--tx2); }
 .pill[data-state="sending"] .go { background: var(--go); color: var(--go-ink); }
 .pill[data-state="sending"] .label { font-weight: 700; }
-.acts { display: inline-flex; align-items: center; gap: 2px; padding-inline-end: 4px; }
-.act { font: 600 11.5px/1 var(--font); color: var(--accent); padding: 4px 6px; border-radius: 4px; }
+.acts { display: inline-flex; align-items: center; gap: 2px; padding-inline-end: calc(4px * var(--s)); }
+.act { font: 600 calc(11.5px * var(--s))/1 var(--font); color: var(--accent); padding: calc(4px * var(--s)) calc(6px * var(--s)); border-radius: calc(4px * var(--s)); }
 .act:hover { background: var(--hov); }
 .act.fill { background: var(--go); color: var(--go-ink); }
 .act.fill:hover { background: var(--go-hi); }
-.pill.bare .go { cursor: default; padding-inline-end: 4px; }
+.pill.bare .go { cursor: default; padding-inline-end: calc(4px * var(--s)); }
 .pill.bare .more { display: none; }
 /* Small video, or words that wouldn't fit: the logo in green, the arrow, the close; a state keeps
    its message and its main action. */
 .pill.compact .chip, .pill.compact .sub, .pill.compact .act:not(.fill) { display: none; }
 .pill.compact:not(.bare) .label { display: none; }
-.pill.compact:not(.bare) .go { padding-inline: 4px; }
+.pill.compact:not(.bare) .go { padding-inline: calc(4px * var(--s)); }
 .pill.dragging { cursor: grabbing; transition: none; transform: translateY(-1px);
   box-shadow: 0 4px 8px rgba(0, 0, 0, .25), 0 16px 32px rgba(0, 0, 0, .3); }
 .pill.dragging .go { cursor: grabbing; }
 /* The hover tip: exactly what one click gets, and how to move it. */
 .tip { position: absolute; top: 36px; left: 0; max-width: 320px; width: max-content; padding: 6px 9px; border-radius: 6px;
-  pointer-events: none; background: var(--bg); color: var(--tx); border: 1px solid var(--bd); box-shadow: var(--sh);
+  pointer-events: none; background: var(--bg); color: var(--tx); border: 1px solid var(--edge); box-shadow: var(--sh);
   font: 400 11.5px/1.45 var(--font); white-space: normal; display: none; }
 .tip.on { display: block; }
 .tip .what { display: block; font-weight: 600; }
@@ -1333,10 +1412,10 @@ button:focus-visible { outline: none; }
 .line.v { width: 0; border-inline-start: 1.5px dashed rgba(255, 255, 255, .75); }
 .snap { position: absolute; width: 10px; height: 10px; margin: -5px 0 0 -5px; border-radius: 50%;
   border: 2px solid #fff; background: var(--go); }
-/* The list: paper white (MDM's navy board in dark mode), one line per quality. */
+/* The list: paper white (MDM's navy board on a dark page), one line per quality. */
 .menu {
   position: absolute; width: 318px; max-width: calc(100vw - 16px); padding: 4px; border-radius: 6px;
-  background: var(--bg); color: var(--tx); border: 1px solid var(--bd); box-shadow: var(--sh);
+  background: var(--bg); color: var(--tx); border: 1px solid var(--edge); box-shadow: var(--sh);
   font: 400 12px/1.2 var(--font); display: none; white-space: nowrap;
 }
 .menu.open { display: block; }
@@ -1372,7 +1451,10 @@ button:focus-visible { outline: none; }
 .menu .q { width: 46px; font-weight: 600; flex: none; }
 .menu .f { color: var(--tx2); flex: 1; overflow: hidden; text-overflow: ellipsis; }
 .menu .z { color: var(--tx2); font-variant-numeric: tabular-nums; }
-.menu .k { margin-inline-start: auto; padding-inline-start: 12px; color: var(--tx2); font-size: 11px; }
+.menu .k { margin-inline-start: auto; padding-inline-start: 12px; color: var(--tx2); font-size: 11px; flex: none; }
+.menu .k:empty { display: none; }
+.menu [data-act="fullscreen"] > span:nth-child(2) { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.menu [data-act="fullscreen"] .k { color: var(--accent); font-weight: 700; }
 .menu .top .lead { color: var(--accent); font-weight: 600; }
 .menu .top .f { color: var(--tx); }
 .menu .best { font: 700 10px/13px var(--font); color: var(--accent); border: 1.5px solid var(--accent); border-radius: 3px; padding: 0 3px; margin-inline-start: 4px; }
@@ -1451,6 +1533,7 @@ button:focus-visible { outline: none; }
   <div class="hr"></div>
   <button role="menuitem" data-act="home" hidden><span class="mi"><svg viewBox="0 0 16 16" ${ICON} stroke-width="1.4"><rect x="2.5" y="2.5" width="11" height="11" rx="1.5"/><path d="M9 5.5h1.5v1.5"/></svg></span><span></span></button>
   <button role="menuitem" data-act="hide"><span class="mi"><svg viewBox="0 0 16 16" ${ICON} stroke-width="1.4"><circle cx="8" cy="8" r="5.5"/><path d="M4.2 11.8l7.6-7.6"/></svg></span><span></span><span class="k">Esc</span></button>
+  <button role="menuitemcheckbox" aria-checked="false" data-act="fullscreen"><span class="mi"><svg viewBox="0 0 16 16" ${ICON} stroke-width="1.4"><path d="M3 6V3h3M10 3h3v3M13 10v3h-3M6 13H3v-3"/></svg></span><span></span><span class="k"></span></button>
   <button role="menuitem" data-act="never"><span class="mi"><svg viewBox="0 0 16 16" ${ICON} stroke-width="1.4"><circle cx="8" cy="8" r="5.5"/><path d="M2.5 8h11M8 2.5c2 2 2 9 0 11M8 2.5c-2 2-2 9 0 11"/></svg></span><span></span></button>
   <button role="menuitem" data-act="settings"><span class="mi"><svg viewBox="0 0 16 16" ${ICON} stroke-width="1.4"><circle cx="8" cy="8" r="2"/><path d="M8 1.8v2M8 12.2v2M1.8 8h2M12.2 8h2M3.6 3.6l1.4 1.4M11 11l1.4 1.4M3.6 12.4 5 11M11 5l1.4-1.4"/></svg></span><span></span></button>
 </div>`;
@@ -1484,9 +1567,54 @@ button:focus-visible { outline: none; }
   item("part").lastElementChild.textContent = t("video_part");
   item("home").lastElementChild.textContent = t("video_home");
   item("hide").children[1].textContent = t("video_hide_here");
+  item("fullscreen").children[1].textContent = t("popup_video_hide_fullscreen");
+  function syncFullscreenItem() {
+    const el = item("fullscreen");
+    el.setAttribute("aria-checked", String(hideFullscreen));
+    el.lastElementChild.textContent = hideFullscreen ? "✓" : "";
+  }
+  syncFullscreenItem();
   item("never").lastElementChild.textContent = ext.i18n.getMessage("video_never_site", [host]) || `Never on ${host}`;
   item("settings").lastElementChild.textContent = t("video_settings");
   $(".tip .how").textContent = t("video_drag_dots");
+
+  // The look it wears (#2168, pageDark): read as it appears over a video, and again when the page
+  // changes its own (a site's theme switch: its root's class, style or theme attribute) or the
+  // system's does, while it's shown. Twice for a change: at once, and after a page's colour
+  // transition has ended.
+  const systemScheme = matchMedia("(prefers-color-scheme: dark)");
+  let dark = null;
+  function wearScheme(v) {
+    watchScheme();
+    const d = pageDark(document, v, systemScheme.matches);
+    if (d === dark) return;
+    dark = d;
+    for (const el of [pill, menu, tip]) el.classList.toggle("dark", d);
+  }
+  const SCHEME_ATTRS = ["class", "style", "dark", "theme", "data-theme", "data-color-scheme", "data-color-mode", "data-bs-theme", "data-mode"];
+  const schemeTimers = [];
+  const rescheme = () => {
+    if (schemeTimers.length) return;
+    for (const ms of [120, 600]) {
+      schemeTimers.push(
+        setTimeout(() => {
+          if (ms === 600) schemeTimers.length = 0;
+          if (video && pill.classList.contains("shown")) wearScheme(video);
+        }, ms),
+      );
+    }
+  };
+  const restyled = typeof MutationObserver === "function" ? new MutationObserver(rescheme) : null;
+  const watched = [];
+  // The page's root and body, once each, from the button's first showing on (none before).
+  function watchScheme() {
+    for (const el of [document.documentElement, document.body]) {
+      if (!restyled || !el || watched.includes(el)) continue;
+      watched.push(el);
+      restyled.observe(el, { attributes: true, attributeFilter: SCHEME_ATTRS });
+    }
+  }
+  systemScheme.addEventListener?.("change", rescheme);
 
   // ---- the look-ups (#703): each video's qualities, asked as its button shows ---------------
   // By what the button sends for it (its address and its own file): one look-up each, kept for
@@ -1812,6 +1940,13 @@ button:focus-visible { outline: none; }
     render();
   }
 
+  function measureFullWidth() {
+    const was = pill.classList.contains("compact");
+    pill.classList.remove("compact");
+    fullWidth = pill.offsetWidth;
+    if (was) pill.classList.add("compact");
+  }
+
   function render() {
     const c = video ? describeNow(video) : null;
     const look = lookOf(c);
@@ -1851,10 +1986,7 @@ button:focus-visible { outline: none; }
     go.setAttribute("aria-label", [text, small.replace(/^· /, ""), quality && quality.text].filter(Boolean).join(", "));
     $(".tip .what").textContent = bare ? [text, small].filter(Boolean).join(" ") : tipFor(look, t, lang);
     // Its width with its words: compact or not follows from it and the video's.
-    const was = pill.classList.contains("compact");
-    pill.classList.remove("compact");
-    fullWidth = pill.offsetWidth;
-    if (was) pill.classList.add("compact");
+    measureFullWidth();
     if (video) position();
   }
 
@@ -1869,10 +2001,21 @@ button:focus-visible { outline: none; }
   const onLoadStart = (e) => {
     if (e.target instanceof HTMLMediaElement) began.set(e.target, Date.now());
   };
-  addEventListener("loadstart", onLoadStart, true);
 
-  // Videos inside open shadow roots (players built as web components), looked for again every
-  // few seconds at most.
+  // An element's shadow root, closed ones too: a player built as a web component may close its
+  // own (the page's scripts can't reach its <video>; the extension can: Chromium's
+  // dom.openOrClosedShadowRoot, Firefox's openOrClosedShadowRoot for content scripts).
+  const shadowOf = (n) => {
+    try {
+      if (ext.dom && typeof ext.dom.openOrClosedShadowRoot === "function") return ext.dom.openOrClosedShadowRoot(n) || null;
+      return n.openOrClosedShadowRoot || null;
+    } catch {
+      return null;
+    }
+  };
+
+  // Videos inside shadow roots (players built as web components), looked for again every few
+  // seconds at most.
   let shadowed = [];
   let shadowedAt = 0;
   function shadowVideos() {
@@ -1883,9 +2026,12 @@ button:focus-visible { outline: none; }
       if (depth > 4) return;
       const w = document.createTreeWalker(root, NodeFilter.SHOW_ELEMENT);
       for (let n = w.nextNode(), seen = 0; n && seen < 20000; n = w.nextNode(), seen++) {
-        if (n.shadowRoot) {
-          found.push(...n.shadowRoot.querySelectorAll("video"));
-          walk(n.shadowRoot, depth + 1);
+        // A closed one asked of custom elements only (a name with a dash), the players built
+        // that way: asking every element of a big page every few seconds would cost too much.
+        const sr = n.shadowRoot || (n.localName.includes("-") ? shadowOf(n) : null);
+        if (sr) {
+          found.push(...sr.querySelectorAll("video"));
+          walk(sr, depth + 1);
         }
       }
     };
@@ -1894,17 +2040,141 @@ button:focus-visible { outline: none; }
     return found;
   }
 
+  // ---- ads: from here to its end mark, run as is by tools/extension/test.mjs. A pre-roll ad's
+  // player (Google's IMA ads, the ad servers' own files, an ad frame): not the video the page is
+  // about. Its button handed MDM the ad (a news site's video, while its ad played); the page's own
+  // video, under the ad or once it ended, gets the button instead. `page`: this frame's address.
+  const AD_HOSTS = /(^|\.)(?:2mdn\.net|doubleclick\.net|googlesyndication\.com|imasdk\.googleapis\.com)$/i;
+  function adVideo(v, page) {
+    try {
+      if (AD_HOSTS.test(new URL(page).hostname)) return true;
+      const src = String((v && (v.currentSrc || v.getAttribute?.("src"))) || "");
+      if (!/^https?:/i.test(src)) return false;
+      const u = new URL(src, page);
+      // Google's ads play from its redirector's /videoplayback (YouTube's own videos don't).
+      return AD_HOSTS.test(u.hostname) || (u.hostname === "redirector.gvt1.com" && u.pathname.startsWith("/videoplayback"));
+    } catch {
+      return false;
+    }
+  }
+  // ---- ads: end.
+
+  // ---- painted: from here to its end mark, run as is by tools/extension/test.mjs. A player
+  // that paints its video's picture on a canvas of its own over the <video>, kept transparent:
+  // TikTok's in Chromium (its frames drawn, sharpened, on a canvas beside the video, the video at
+  // opacity 0) showed no button over a video that plays. A transparent video counts as shown when a
+  // visible canvas in its own player covers the same box. `r`: the video's rectangle.
+  function paintedOver(v, r) {
+    const near = (a, b) => Math.abs(a - b) <= 4;
+    try {
+      const box = v.parentElement;
+      for (const c of box ? box.querySelectorAll("canvas") : []) {
+        const q = c.getBoundingClientRect();
+        if (!near(q.left, r.left) || !near(q.top, r.top) || !near(q.width, r.width) || !near(q.height, r.height)) continue;
+        const s = getComputedStyle(c);
+        if (s.visibility !== "hidden" && s.display !== "none" && Number(s.opacity) > 0.05) return true;
+      }
+    } catch {
+      // Nothing painted over it.
+    }
+    return false;
+  }
+  // ---- painted: end.
+
+  // ---- scheme: from here
+  // #2168: the button and its list wear the page's own look, dark or light, not only the system's
+  // (a dark site on a light system showed a white button, and the other way round). First what
+  // the page declares: `color-scheme` on its root naming one of them, or its color-scheme meta
+  // doing so; else the colour behind the video, the first opaque background from its player out
+  // to the page; else the system's setting, as before. Read as the button appears and when the
+  // page changes its look (wearScheme), never per frame.
+  // A computed colour's relative luminance (WCAG) and its alpha; null for one it can't read.
+  function colorOf(text) {
+    const s = String(text || "").trim().toLowerCase();
+    const m = /^([a-z-]+)\((.*)\)$/.exec(s);
+    if (!m) return null;
+    const p = m[2].split(/[\s,/]+/).filter(Boolean);
+    const num = (x, scale) => (x.endsWith("%") ? parseFloat(x) / 100 : parseFloat(x) / scale);
+    const a = p.length > (m[1] === "color" ? 4 : 3) ? num(p[p.length - 1], 1) : 1;
+    const lin = (c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
+    let y = NaN;
+    if (m[1] === "rgb" || m[1] === "rgba") {
+      const [r, g, b] = p.slice(0, 3).map((x) => num(x, 255));
+      y = 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
+    } else if (m[1] === "color" && (p[0] === "srgb" || p[0] === "display-p3")) {
+      const [r, g, b] = p.slice(1, 4).map((x) => num(x, 1));
+      y = 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
+    } else if (m[1] === "oklch" || m[1] === "oklab") {
+      y = num(p[0], 1) ** 3; // OKLab's lightness is the cube root of luminance
+    } else if (m[1] === "lab" || m[1] === "lch") {
+      const l = num(p[0], 1) * (p[0].endsWith("%") ? 100 : 1);
+      y = l > 8 ? ((l + 16) / 116) ** 3 : l / 903.3;
+    }
+    return Number.isFinite(y) && Number.isFinite(a) ? { y: Math.min(1, Math.max(0, y)), a } : null;
+  }
+  // "dark" or "light" alone (color-scheme: dark, only dark): true or false; null for both,
+  // neither or "normal".
+  function oneScheme(text) {
+    const s = String(text || "").toLowerCase();
+    const light = /(^|\s)light(\s|$)/.test(s);
+    const dark = /(^|\s)dark(\s|$)/.test(s);
+    return light === dark ? null : dark;
+  }
+  function declaredDark(doc) {
+    for (const el of [doc.documentElement, doc.body]) {
+      const d = el ? oneScheme(getComputedStyle(el).colorScheme) : null;
+      if (d !== null) return d;
+    }
+    const meta = doc.querySelector?.('meta[name="color-scheme"]');
+    return meta ? oneScheme(meta.getAttribute("content")) : null;
+  }
+  // The page behind the video: past the player's own box (as big as the video or within a few
+  // pixels of it: its black is the picture's frame, not the page), the first opaque background
+  // out to the page's root. None (a page drawn by an image or a gradient): light words on it say
+  // it's dark; anything else isn't known.
+  function backdropDark(doc, v) {
+    const r = v.getBoundingClientRect();
+    const page = [doc.documentElement, doc.body];
+    const up = (el) => el.parentElement || el.getRootNode?.()?.host || null;
+    let ink = null;
+    for (let el = up(v); el; el = up(el)) {
+      if (!page.includes(el)) {
+        const q = el.getBoundingClientRect();
+        if (q.width <= r.width + 24 && q.height <= r.height + 24) continue;
+      }
+      const s = getComputedStyle(el);
+      const c = colorOf(s.backgroundColor);
+      if (c && c.a >= 0.9) return c.y < 0.4;
+      if (!ink) ink = colorOf(s.color);
+    }
+    return ink && ink.a >= 0.9 && ink.y > 0.6 ? true : null;
+  }
+  // True: dark. `systemDark`: the system's setting, for a page that says nothing.
+  function pageDark(doc, v, systemDark) {
+    try {
+      const declared = declaredDark(doc);
+      if (declared !== null) return declared;
+      const behind = v && typeof v.getBoundingClientRect === "function" ? backdropDark(doc, v) : null;
+      if (behind !== null) return behind;
+    } catch {
+      // A page that can't be read: the system's.
+    }
+    return Boolean(systemDark);
+  }
+  // ---- scheme: end.
+
   function eligible(v) {
     if (!v.isConnected || isDismissed(v)) return false;
+    if (adVideo(v, location.href)) return false;
     const r = v.getBoundingClientRect();
     const audio = v instanceof HTMLAudioElement;
     if (audio ? !v.controls || r.width < MIN_W || r.height < MIN_AUDIO_H : r.width < MIN_W || r.height < MIN_H) {
       return false;
     }
-    // A short muted loop without controls: a moving picture, not something to save.
-    if (v.muted && v.loop && !v.controls && !(v.duration > CLIP_S)) return false;
+    // A short muted loop without controls, that its site doesn't name (decorative).
+    if (decorative(v)) return false;
     const s = getComputedStyle(v);
-    return s.visibility !== "hidden" && s.display !== "none" && Number(s.opacity) > 0.05;
+    return s.visibility !== "hidden" && s.display !== "none" && (Number(s.opacity) > 0.05 || paintedOver(v, r));
   }
 
   function siteVideos() {
@@ -1914,6 +2184,21 @@ button:focus-visible { outline: none; }
           "iframe.drive-viewer-video-iframe, iframe.drive-viewer-iframe, iframe.h3t5Od, iframe[src*='/viewer/main'], iframe[src*='youtube.googleapis.com'], iframe[src*='driveid='], iframe[src*='docid=']",
         ) || []
       );
+    }
+    // A YouTube player embedded in another site, before it plays: its <video> waits out of sight
+    // (above the player) while the player shows the video's picture, so nothing was under the
+    // pointer. The player itself takes the button then; its page (…/embed/<id>) names the video.
+    if (
+      typeof location !== "undefined" &&
+      /^(?:www\.)?youtube(?:-nocookie)?\.com$/.test(location.hostname) &&
+      location.pathname.startsWith("/embed/")
+    ) {
+      const player = document.querySelector?.("#movie_player");
+      const v = player && player.querySelector("video");
+      const p = player && player.getBoundingClientRect();
+      const r = v && v.getBoundingClientRect();
+      const apart = !r || r.bottom <= p.top || r.top >= p.bottom || r.right <= p.left || r.left >= p.right;
+      if (player && apart) return [player];
     }
     return [];
   }
@@ -1979,15 +2264,48 @@ button:focus-visible { outline: none; }
     return false;
   }
 
-  // Where it goes now: the place the user gave it, else the default corner, or the next corner
-  // free of the page's own controls (a thumbnail's watch-later button at the top right, #421).
-  // Over the same video it only ever goes on to the next corner, never back to one it left: a
-  // hover-to-play preview (YouTube's thumbnails, #560) shows its sound and captions buttons while
-  // the pointer is over the video and hides them as the pointer reaches the button, so going back
-  // when they hide, then away again when they show, kept the button jumping from under the pointer.
-  // From its own corner (HOME, the top's end) on around the others, mirrored for right to left.
+  // Outside the player, another video under this spot (the next post's, in a feed), or a bar the
+  // page keeps in place over its content (a site's header, fixed or sticky): the button would
+  // cover that picture, or sit on the page's own bar. `b`: a viewport rectangle.
+  function takenOutside(b) {
+    // By their boxes first: a page's player can keep its video where the page's own look-up of
+    // what is at a point doesn't see it (in a shadow root, under a layer that takes no pointer).
+    // Nor right next to another one (within NEAR_PX): between two posts' videos it would read as
+    // the next one's button.
+    const NEAR_PX = 12;
+    for (const v of [...videos, ...shadowVideos(), ...siteVideos()]) {
+      if (v === video) continue;
+      const q = v.getBoundingClientRect();
+      if (q.width > 0 && q.height > 0 && b.left - NEAR_PX < q.right && q.left < b.right + NEAR_PX && b.top - NEAR_PX < q.bottom && q.top < b.bottom + NEAR_PX) return true;
+    }
+    const judged = new Set();
+    for (const [x, y] of probes(b, 24)) {
+      for (const el of document.elementsFromPoint(x, y)) {
+        if (el === root) continue;
+        if (el === video || el.contains(video)) break;
+        if (el.localName === "video") return true;
+        for (let e = el; e && !e.contains(video) && !judged.has(e); e = e.parentElement) {
+          judged.add(e);
+          const p = getComputedStyle(e).position;
+          if (p === "fixed" || p === "sticky") return true;
+        }
+      }
+    }
+    return false;
+  }
+
+  // Where it goes now: the place the user gave it, else its own place outside the player (HOME,
+  // above the top's end; UNDER, below the bottom's end), else inside, the default corner or the
+  // next corner free of the page's own controls (a thumbnail's watch-later button at the top
+  // right, #421). A spot outside counts where it fits in the window (spotAt) and covers none of
+  // the page's controls, another video nor its header bar. Over the same video it only ever goes
+  // on to the next spot, never back to one it left: a hover-to-play preview (YouTube's thumbnails, #560) shows
+  // its sound and captions buttons while the pointer is over the video and hides them as the
+  // pointer reaches the button, so going back when they hide, then away again when they show,
+  // kept the button jumping from under the pointer. Mirrored for right to left.
   const CORNERS = rtl ? [{ x: 1, y: 0 }, { x: 1, y: 1 }, { x: 0, y: 1 }] : [{ x: 0, y: 0 }, { x: 0, y: 1 }, { x: 1, y: 1 }];
-  function spot(r, w, h, roomX, roomY) {
+  const ORDER = [HOME, UNDER, INSIDE, ...CORNERS];
+  function spot(r, w, h) {
     if (chosen) return place;
     // Still while its menu is open: the player's own controls come and go as the pointer moves
     // over the video, and the menu's rows would move away from under it.
@@ -1995,16 +2313,15 @@ button:focus-visible { outline: none; }
     const now = Date.now();
     const same = auto.v === video;
     if (same && now - auto.t < AUTO_MS) return auto.at;
-    const order = [place, ...CORNERS];
-    const from = same ? Math.max(0, order.indexOf(auto.at)) : 0;
-    let at = same ? auto.at : place;
-    for (const c of order.slice(from)) {
-      const left = r.left + INSET + c.x * roomX;
-      const top = r.top + INSET + c.y * roomY;
-      if (!onControl({ left, top, right: left + w, bottom: top + h }, video, r)) {
-        at = c;
-        break;
-      }
+    const from = same ? Math.max(0, ORDER.indexOf(auto.at)) : 0;
+    let at = same ? auto.at : INSIDE;
+    for (const c of ORDER.slice(from)) {
+      const p = spotAt(r, w, h, c, INSET, GAP, view());
+      if (c.out && !p.out) continue;
+      const b = { left: p.left, top: p.top, right: p.left + w, bottom: p.top + h };
+      if (onControl(b, video, r) || (c.out && takenOutside(b))) continue;
+      at = c;
+      break;
     }
     auto = { v: video, at, t: now };
     return at;
@@ -2019,7 +2336,7 @@ button:focus-visible { outline: none; }
     // Options: the round button and its menu only.
     const vr = held ? held.r : video.getBoundingClientRect();
     pill.classList.toggle("compact", compactFor(size, vr.width, vr.height, fullWidth, INSET, isFeed(video)));
-    const { r, w, roomX, roomY } = rects();
+    const { r, w } = rects();
     // The pointer on it (or its menu open): it stays where it is, whatever the video does
     // meanwhile. A preview that grows while the pointer is over it and shrinks back when the
     // pointer goes (#560) would otherwise take the button from under the pointer. Grown or
@@ -2038,7 +2355,7 @@ button:focus-visible { outline: none; }
     // Held for a video gone (#503): where it was, not a corner found anew over what the page
     // shows there now.
     const h = pill.offsetHeight || 30;
-    const at = dragging ? dragging.at : held && !chosen ? held.at : spot(r, w, h, roomX, roomY);
+    const at = dragging ? dragging.at : held && !chosen ? held.at : spot(r, w, h);
     const p = spotAt(r, w, h, at, INSET, GAP, view());
     const left = p.left;
     // Over the part of the video on screen: one scrolled half out keeps its button in view.
@@ -2066,8 +2383,9 @@ button:focus-visible { outline: none; }
   // window either way: where neither side has room for it whole, its list of qualities is made
   // shorter (it scrolls) on the side with more room (menuFit).
   function placeMenu(top, left, w) {
+    const gap = (pill.offsetHeight || 30) + 6;
     const full = Math.min(rows.scrollHeight, 300, innerHeight * 0.45);
-    const fit = menuFit(top, menu.offsetHeight, rows.offsetHeight, full, innerHeight);
+    const fit = menuFit(top, menu.offsetHeight, rows.offsetHeight, full, innerHeight, gap);
     const list = fit.list === null ? "" : `${fit.list}px`;
     if (rows.style.maxHeight !== list) rows.style.maxHeight = list;
     menu.style.top = `${fit.top}px`;
@@ -2075,13 +2393,27 @@ button:focus-visible { outline: none; }
   }
 
   function placeTip(left, w) {
-    if (tip.classList.contains("on")) tip.style.left = towardEnd(left, w) ? `${w - tip.offsetWidth}px` : "0";
+    if (tip.classList.contains("on")) {
+      tip.style.top = `${(pill.offsetHeight || 30) + 6}px`;
+      tip.style.left = towardEnd(left, w) ? `${w - tip.offsetWidth}px` : "0";
+    }
   }
 
   // While dragging: the track it slides along on its edge (over the player or outside it, through
   // the button's middle from one end of the edge to the other) and the spots it snaps to on it
   // (its ends and its middle), in the button's own coordinates (it sits at `left`, `top`).
   function drawGuide(r, w, h, left, top) {
+    const roomX = Math.max(0, r.width - w - 2 * INSET);
+    const roomY = Math.max(0, r.height - h - 2 * INSET);
+    if (
+      !dragging.at.out &&
+      roomX > 0 &&
+      roomY > 0 &&
+      Math.min(dragging.at.x * roomX, (1 - dragging.at.x) * roomX, dragging.at.y * roomY, (1 - dragging.at.y) * roomY) > 20
+    ) {
+      guide.classList.remove("on");
+      return;
+    }
     // On the edge it snaps to (over the player, a free spot is between them).
     const edge = edgeOf(dragging.at);
     const at = { ...dragging.at, ...(edge === "left" || edge === "right" ? { x: edge === "left" ? 0 : 1 } : { y: edge === "top" ? 0 : 1 }) };
@@ -2110,8 +2442,9 @@ button:focus-visible { outline: none; }
 
   // ---- where it sits: plain functions, run as they are by tools/extension/test.mjs. A spot (`at`)
   // is where on the video's edge: x and y from 0 to 1 of the room the video leaves around the
-  // button, one of them 0 or 1 (the edge it is on). Outside the player (#1735: a site that covers
-  // its player, or draws over where the button would be): `out`, against its `side`.
+  // button, one of them 0 or 1 (the edge it is on), or `free: true` inside the player (#1923).
+  // Outside the player (#1735: a site that covers its player, or draws over where the button would
+  // be): `out`, against its `side`.
 
   // The edge a spot is on (its side outside the player), else the nearest one.
   function edgeOf(at) {
@@ -2120,15 +2453,34 @@ button:focus-visible { outline: none; }
     return Object.keys(d).reduce((a, b) => (d[a] <= d[b] ? a : b));
   }
 
-  // Snap a free spot (after a drag, or as kept for the site) to its edge: into a corner, or the
-  // edge's middle, when close to one; else where it was dropped along it. Outside the player,
-  // along its side. Anything else kept (a value that isn't a number) counts as 0.
-  function snap(at) {
+  // Snap a free spot (after a drag, or as kept for the site) to its edge when close to one
+  // (within 20 px during a drag), else keep free interior placement anywhere over the player
+  // (#1923). Outside the player, snap along its side; along the edge, into its corner or middle
+  // only within SNAP_PX when the room is known (a drop), else within a share of it (a spot kept
+  // before these). A drop's spot is marked `exact`: read back (this tab's own write, a reload) it
+  // stays where it was dropped instead of being snapped again by the share. Anything else kept
+  // counts as 0.
+  function snap(at, roomX, roomY) {
     const n = (v) => Math.min(1, Math.max(0, Number.isFinite(Number(v)) ? Number(v) : 0));
     const free = { x: n(at && at.x), y: n(at && at.y), out: Boolean(at && at.out), side: at && at.side };
+    const hasRoom = Number.isFinite(roomX) && Number.isFinite(roomY) && roomX > 0 && roomY > 0;
+    const exact = hasRoom || Boolean(at && at.exact);
+    if (!free.out) {
+      const interior =
+        Boolean(at && at.free) ||
+        (hasRoom && Math.min(free.x * roomX, (1 - free.x) * roomX, free.y * roomY, (1 - free.y) * roomY) > 20);
+      if (interior) return { x: free.x, y: free.y, free: true };
+    }
     const edge = edgeOf(free);
-    const c = (v) => (v < 0.08 ? 0 : v > 0.92 ? 1 : Math.abs(v - 0.5) < 0.06 ? 0.5 : v);
-    const out = free.out && edge === free.side ? { out: true, side: edge } : {};
+    // Into the corner or the middle from this close, in pixels: a share of the player's width
+    // was over 100 px on a wide one, so a short drag along its edge went back where it started.
+    const SNAP_PX = 12;
+    const within = (room, share) => (Number.isFinite(room) && room > 0 ? Math.min(share, SNAP_PX / room) : share);
+    const along = edge === "left" || edge === "right" ? roomY : roomX;
+    const end = within(along, 0.08);
+    const mid = within(along, 0.06);
+    const c = (v) => (at && at.exact ? v : v < end ? 0 : v > 1 - end ? 1 : Math.abs(v - 0.5) < mid ? 0.5 : v);
+    const out = { ...(free.out && edge === free.side ? { out: true, side: edge } : {}), ...(exact ? { exact: true } : {}) };
     if (edge === "left") return { x: 0, y: c(free.y), ...out };
     if (edge === "right") return { x: 1, y: c(free.y), ...out };
     if (edge === "top") return { x: c(free.x), y: 0, ...out };
@@ -2181,19 +2533,81 @@ button:focus-visible { outline: none; }
   // ---- where it sits: end.
 
   // ---- showing and hiding ---------------------------------------------------------------------
+  // The page's top layer (full screen, a modal <dialog>, an open popover) is drawn over every
+  // z-index: a button under it was there, and covered (a lightbox player in a <dialog>). Over a
+  // video shown in it, the button goes into the top layer too, as a popover of its own (raised
+  // over the video's), inside the video's layer element (a modal dialog makes the rest of the
+  // page inert: unclickable).
   function attach() {
-    // Over the video in fullscreen: inside the fullscreen element (a fullscreen <video> itself
-    // can't hold it: then it hides).
     const fs = document.fullscreenElement;
-    const parent = fs && fs !== video && fs.contains(video) ? fs : document.documentElement;
-    if (root.parentNode !== parent) parent.appendChild(root);
-    return !(fs && (fs === video || !fs.contains(video)));
+    // Another element in full screen hides this video: so does the button. A <video> in full
+    // screen itself can't hold it, and Chrome and Firefox give it every click even under a
+    // popover drawn over it: no button there (its player's own full screen has one).
+    if (fs && (fs === video || !fs.contains(video))) {
+      lower();
+      return false;
+    }
+    const layer = layerOf(video, fs);
+    const parent = layer && layer !== video ? layer : document.documentElement;
+    if (root.parentNode !== parent) {
+      lower();
+      parent.appendChild(root);
+    }
+    if (layer) raise(layer);
+    else lower();
+    return true;
+  }
+
+  // ---- the top layer: from here to its end mark, run as is by tools/extension/test.mjs. The
+  // element of the top layer the video `v` is shown in: the full-screen element `fs` (the video
+  // itself, or the player holding it), else the nearest modal dialog or open popover around it
+  // (across shadow roots); null when it is in none.
+  function layerOf(v, fs) {
+    if (!v) return null;
+    if (fs && (fs === v || fs.contains(v))) return fs;
+    for (let n = v, i = 0; n && i < 64; n = upFrom(n), i += 1) {
+      try {
+        if ((n.localName === "dialog" && n.matches(":modal")) || n.matches(":popover-open")) return n;
+      } catch {
+        // A browser without these pseudo-classes has no such layer.
+      }
+    }
+    return null;
+  }
+  // ---- the top layer: end.
+
+  // In the top layer, over `layer` (shown after it: the last shown is drawn on top). Shown again
+  // when the layer changed (another dialog, full screen began), so it goes over the new one.
+  let raisedOver = null;
+  function raise(layer) {
+    if (typeof root.showPopover !== "function") return;
+    try {
+      const open = root.matches(":popover-open");
+      if (open && raisedOver === layer) return;
+      if (!root.hasAttribute("popover")) root.setAttribute("popover", "manual");
+      if (open) root.hidePopover();
+      root.showPopover();
+      raisedOver = layer;
+    } catch {
+      // Not in a document that can show it: it stays where it is.
+    }
+  }
+  function lower() {
+    raisedOver = null;
+    if (typeof root.hidePopover !== "function" || !root.hasAttribute("popover")) return;
+    try {
+      if (root.matches(":popover-open")) root.hidePopover();
+    } catch {
+      // Already closed.
+    }
+    root.removeAttribute("popover");
   }
 
   function show(v) {
     // Cut off from the extension (updated or removed) and still running (Firefox may leave such
     // a copy going in its own world beside the new one): it goes instead of showing (#336).
     if (!ext.runtime?.id) return teardown();
+    const appearing = video !== v || !pill.classList.contains("shown");
     if (video !== v) {
       video = v;
       held = null;
@@ -2203,12 +2617,13 @@ button:focus-visible { outline: none; }
       if (status && status.state !== "off") endStatus(true);
       current = null;
     }
-    if (hideFullscreen && document.fullscreenElement) return hide(true);
+    if (hideFullscreen && inFullscreen()) return hide(true);
     if (!attach()) return hide(true);
     lastOver = Date.now();
     pill.classList.remove("faint");
     clearTimeout(hideTimer);
     root.style.setProperty("display", "block", "important");
+    if (appearing) wearScheme(v);
     const c = describeNow(v);
     if (!PRIVATE && !usable(looks.get(c.key))) scheduleLook(v);
     if (pill.dataset.key !== String(c.key) || !fullWidth) {
@@ -2281,7 +2696,7 @@ button:focus-visible { outline: none; }
   function tick() {
     raf = 0;
     if (!video) return hide(true);
-    if (hideFullscreen && document.fullscreenElement) return hide(true);
+    if (hideFullscreen && inFullscreen()) return hide(true);
     const onButton = root.matches(":hover");
     if (!video.isConnected || !eligible(video)) {
       if (!held && lastRect && !isDismissed(video)) held = hold();
@@ -2351,10 +2766,18 @@ button:focus-visible { outline: none; }
     if (answered()) return Promise.resolve();
     asking = asking || send({ type: "panel" }).then(async (r) => {
       allowed = !never && Boolean(r && r.on);
+      if (isSubframe) parentFullscreen = Boolean(r && r.topFullscreen);
       askedAt = Date.now();
       const was = size;
+      const wasScale = scale;
       size = sizeMode(r);
-      if (allowed && size !== was && video) position();
+      scale = scaleFactor(r);
+      if (scale !== wasScale) {
+        pill.style.setProperty("--s", String(scale));
+        measureFullWidth();
+        pinned = null;
+      }
+      if (allowed && (size !== was || scale !== wasScale) && video) position();
       // Switched off meanwhile: gone now, unless the menu, a drag or its "Turn on" has it in hand.
       if (!allowed && video && !menuOpen && !dragging && !(status && status.state === "off")) {
         video = null;
@@ -2805,6 +3228,17 @@ button:focus-visible { outline: none; }
     if (act === "window") return download(null, true);
     // #1662: the app's window with Part ticked, From where the video is now.
     if (act === "part") return download(null, true, partFrom(video));
+    if (act === "fullscreen") {
+      hideFullscreen = !hideFullscreen;
+      syncFullscreenItem();
+      try {
+        ext.storage.local.set({ hideVideoFullscreen: hideFullscreen }).catch(() => {});
+      } catch {
+        // Without storage: kept for this page.
+      }
+      if (hideFullscreen && inFullscreen()) hide(true);
+      return;
+    }
     closeMenu();
     if (act === "hide") return hideHere();
     if (act === "home") {
@@ -2911,6 +3345,16 @@ button:focus-visible { outline: none; }
     go.setPointerCapture(e.pointerId);
     e.preventDefault();
   });
+  // The button under the pointer at `e` (where the pointer is, less where in the button it was
+  // taken).
+  const follow = (e) => {
+    const { r, w, h } = rects();
+    dragging.at = dragAt(r, w, h, e.clientX - dragging.dx, e.clientY - dragging.dy, INSET);
+    position();
+  };
+  // At most one move per frame, the pointer's last: a pointer sends more moves than frames, and
+  // each one measured the page again (slow on a page as big as YouTube's), so the button fell
+  // behind the pointer.
   go.addEventListener("pointermove", (e) => {
     if (!dragging || e.pointerId !== dragging.id) return;
     if (!dragging.moved && Math.hypot(e.clientX - dragging.startX, e.clientY - dragging.startY) < DRAG_PX) return;
@@ -2919,12 +3363,20 @@ button:focus-visible { outline: none; }
       closeMenu();
       pill.classList.add("dragging");
     }
-    const { r, w, h } = rects();
-    dragging.at = dragAt(r, w, h, e.clientX - dragging.dx, e.clientY - dragging.dy, INSET);
-    position();
+    dragging.last = { clientX: e.clientX, clientY: e.clientY };
+    if (!dragging.frame) {
+      dragging.frame = requestAnimationFrame(() => {
+        if (!dragging || !dragging.last) return;
+        dragging.frame = 0;
+        follow(dragging.last);
+      });
+    }
   });
   const endDrag = (e) => {
     if (!dragging || e.pointerId !== dragging.id) return;
+    if (dragging.frame) cancelAnimationFrame(dragging.frame);
+    // Dropped where the pointer let go, not where the last frame had it.
+    if (dragging.moved && e.type === "pointerup") follow(e);
     const d = dragging;
     dragging = null;
     pill.classList.remove("dragging");
@@ -2934,7 +3386,8 @@ button:focus-visible { outline: none; }
       if (e.type === "pointerup" && !pill.classList.contains("bare")) download();
       return;
     }
-    place = snap(d.at);
+    const { roomX, roomY } = rects();
+    place = snap(d.at, roomX, roomY);
     chosen = true;
     // It snaps to its spot although the pointer is still on it (#560's pin is for a video
     // that changes under a still pointer, not for the user's own move).
@@ -3011,6 +3464,29 @@ button:focus-visible { outline: none; }
     }
   }
 
+  const FULLSCREEN_EVENTS = ["fullscreenchange", "webkitfullscreenchange", "mozfullscreenchange"];
+  const onFullscreenChange = () => {
+    if (!isSubframe) {
+      send({
+        type: "top-fullscreen",
+        on: Boolean(document.fullscreenElement || document.webkitFullscreenElement || document.mozFullScreenElement),
+      });
+    }
+    if (!video) return;
+    // Entering full screen: out of the way at once, as the player's own controls are; the
+    // pointer's next move brings it back. Leaving it: shown again, as before.
+    if (inFullscreen()) hide(true);
+    else show(video);
+  };
+  function onTopFullscreen(m) {
+    if (m && m.type === "top-fullscreen") {
+      parentFullscreen = Boolean(m.on);
+      if (!video) return;
+      if (inFullscreen()) hide(true);
+      else show(video);
+    }
+  }
+
   // The extension updated or removed under this page: the button and its listeners go (a fresh
   // copy of this script comes with the new extension).
   function teardown() {
@@ -3019,31 +3495,39 @@ button:focus-visible { outline: none; }
     resting.leave();
     cancelAnimationFrame(raf);
     cancelAnimationFrame(scan);
+    rewritten.disconnect();
+    restyled?.disconnect();
+    systemScheme.removeEventListener?.("change", rescheme);
+    for (const id of schemeTimers) clearTimeout(id);
     removeEventListener("pointermove", onMove, true);
     if (isDriveFrame) removeEventListener("pointermove", onFrameMove, true);
     if (isDriveViewer) ext.runtime?.onMessage?.removeListener(onDriveFramePointer);
+    if (isSubframe) ext.runtime?.onMessage?.removeListener(onTopFullscreen);
+    for (const ev of FULLSCREEN_EVENTS) document.removeEventListener(ev, onFullscreenChange);
+    removeEventListener("pointerdown", onPointerDown, true);
+    removeEventListener("focusin", onFocusIn, true);
     removeEventListener("keydown", onTab, true);
     removeEventListener("loadstart", onLoadStart, true);
+    removeEventListener("blur", onBlur);
     root.remove();
     never = true;
     allowed = false;
     video = null;
   }
   globalThis.__mdmVideoButton = { alive: () => Boolean(ext.runtime?.id), teardown };
-  if (isDriveFrame) {
-    addEventListener("pointermove", onFrameMove, { capture: true, passive: true });
-  }
   if (isDriveViewer) {
     ext.runtime?.onMessage?.addListener(onDriveFramePointer);
   }
-  addEventListener("pointermove", onMove, { capture: true, passive: true });
-  addEventListener("pointerdown", (e) => {
+  if (isSubframe) {
+    ext.runtime?.onMessage?.addListener(onTopFullscreen);
+  }
+  function onPointerDown(e) {
     if (menuOpen && !e.composedPath().includes(root)) closeMenu();
-  }, { capture: true, passive: true });
+  }
   // A video with the keyboard's focus, or a player around one (its controls), gets the button
   // too, kept while the focus stays there; Tab goes from there to the button. Not the focus a
   // click gives (#741): a click that plays or pauses the video shows nothing.
-  addEventListener("focusin", (e) => {
+  function onFocusIn(e) {
     if (!(e.target instanceof Element) || e.composedPath().includes(root)) return;
     const t = e.target;
     if (!t.matches(":focus-visible")) return;
@@ -3056,7 +3540,7 @@ button:focus-visible { outline: none; }
       lastMove = Date.now();
       show(v);
     });
-  }, true);
+  }
   // Tab on the focused player moves into the button first; Tab from the button goes back to
   // the player and on from there (its own controls next), as if the button sat at its start.
   let tabOn = 0;
@@ -3072,19 +3556,39 @@ button:focus-visible { outline: none; }
       e.preventDefault();
     }
   }
-  addEventListener("keydown", onTab, true);
   go.addEventListener("keydown", (e) => {
     if (e.key === "Tab" && !e.shiftKey && focusedPlayer && focusedPlayer.isConnected) {
       tabOn = Date.now();
       focusedPlayer.focus();
     }
   });
-  document.addEventListener("fullscreenchange", () => {
-    if (!video) return;
-    // Entering full screen: out of the way at once, as the player's own controls are; the
-    // pointer's next move brings it back. Leaving it: shown again, as before.
-    if (document.fullscreenElement) hide(true);
-    else show(video);
-  });
-  addEventListener("blur", () => hide());
+  function onBlur() {
+    hide();
+  }
+
+  // The page's events, followed from the first moment (this script runs as the page starts): a
+  // player page's own listener that keeps the pointer's moves to itself (stopImmediatePropagation
+  // on the window, before any other script could listen) comes after ours, so the button still
+  // sees them. The same listener again is no new one: listen() may run again.
+  function listen() {
+    addEventListener("pointermove", onMove, { capture: true, passive: true });
+    if (isDriveFrame) addEventListener("pointermove", onFrameMove, { capture: true, passive: true });
+    addEventListener("pointerdown", onPointerDown, { capture: true, passive: true });
+    addEventListener("focusin", onFocusIn, true);
+    addEventListener("keydown", onTab, true);
+    addEventListener("loadstart", onLoadStart, true);
+    addEventListener("blur", onBlur);
+    for (const ev of FULLSCREEN_EVENTS) document.addEventListener(ev, onFullscreenChange);
+  }
+  listen();
+  // A page that writes a frame of its own anew (document.open, then write: an old embed's way)
+  // takes every listener off that frame's window and document, ours too: they are added again
+  // once its new page is in.
+  const rewritten =
+    typeof MutationObserver === "function"
+      ? new MutationObserver(() => {
+          if (!never) listen();
+        })
+      : { disconnect() {} };
+  rewritten.observe?.(document, { childList: true });
 })();

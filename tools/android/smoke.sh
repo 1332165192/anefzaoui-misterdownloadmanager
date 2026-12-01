@@ -1,0 +1,531 @@
+#!/usr/bin/env bash
+# The Android app's smoke test in an emulator (.github/workflows/android.yml): both editions'
+# debug APKs installed and started, a download from the lab server run with the app in the
+# background, and its notification read twice to see it move; the screen turned and grown to a
+# tablet's; a queue that goes on and finishes with the app in the background, each of its files
+# then in the Download folder under its own name; the Play edition refusing YouTube addresses by
+# each way a link comes in, and downloading into a folder it makes and one another app made.
+# Each edition's first start, freshly installed, opens the phone's own Welcome page, never the
+# desktop's setup window; neither edition crashes. Screenshots, the notifications and the app's
+# log go to $OUT.
+#
+#   tools/android/smoke.sh [--release] <full.apk> <play.apk> <out folder>
+#
+# --release: the release build (.github/workflows/android-release.yml), with its own package
+# (com.misterdownloadmanager.android, not .debug) and none of a debug build's test extras: each
+# edition's first start, one download from the lab server handed over as a second launch of the
+# app hands one to the running copy, and no crash.
+#
+# Needs adb with one emulator, and the lab server (mdm-labserver's `labserver`) listening on the
+# host's 127.0.0.1:8090 (the emulator's 10.0.2.2). --release needs root on the emulator (a
+# google_apis image: `su`, else `adb root`) to read the app's storage: a release build isn't
+# debuggable (no `run-as`).
+set -euo pipefail
+
+RELEASE=0
+if [ "${1:-}" = "--release" ]; then
+  RELEASE=1
+  shift
+fi
+FULL_APK=$1
+PLAY_APK=$2
+OUT=$3
+mkdir -p "$OUT"
+
+PKG=com.misterdownloadmanager.android.debug
+[ "$RELEASE" = 1 ] && PKG=com.misterdownloadmanager.android
+# The app's own storage (getFilesDir()/mdm: the list, the settings, the logs, ipc.json).
+APPDATA=/data/user/0/$PKG/files/mdm
+ACTIVITY=com.misterdownloadmanager.android.MainActivity
+TEST=com.misterdownloadmanager.android.TEST_DOWNLOAD
+TEST_QUEUE=com.misterdownloadmanager.android.TEST_QUEUE
+# 48 MB at 256 KB/s over one connection: still running for the whole test. The lab server's rate
+# is per connection, so without max_conns MDM's several connections finished it in ~20 s, before
+# the second look at the notification (CI run 46209215041). Its `&` must reach the device's shell
+# quoted (`device_arg`): unquoted, that shell ended the command there and the address lost
+# `max_conns=1` (CI run 46213153221: 16 MB in 8 s).
+FILE_URL="http://10.0.2.2:8090/gen/48M/smoke.bin?rate=256K&max_conns=1"
+# The queue's files: 4 MB at 64 KB/s a connection, several seconds each.
+QUEUE_FILES=5
+# Where the app saves (its category folders, made by the app as a download needs one).
+DL=/sdcard/Download/MisterDownloadManager
+
+shot() { adb exec-out screencap -p > "$OUT/$1.png"; }
+fail() { echo "FAIL: $*" >&2; exit 1; }
+
+# A command in the app's storage: as the app (`run-as`) for a debug build, as root for a release
+# build.
+ROOT=()
+if [ "$RELEASE" = 1 ]; then
+  if [ "$(adb shell su 0 id -u 2>/dev/null | tr -d '\r')" = 0 ]; then
+    ROOT=(su 0)
+  else
+    adb root > /dev/null
+    adb wait-for-device
+    [ "$(adb shell id -u | tr -d '\r')" = 0 ] || fail "no root on this emulator: the release build's storage can't be read"
+  fi
+fi
+as_app() {
+  if [ "$RELEASE" = 1 ]; then
+    adb shell "${ROOT[@]}" "$@"
+  else
+    adb shell run-as "$PKG" "$@"
+  fi
+}
+
+# Whatever step fails, what the system and the app said is kept (the logs below were only saved
+# at the end of each edition's part, so an early failure left none). Two failures seen in CI had
+# nothing to read: `adb uninstall` answering "Failure calling service package: Broken pipe (32)"
+# (Binder's DEAD_OBJECT, the package service gone in the middle of the call) after every check had
+# passed, and a black screen 15 s after the start, the download never asked for.
+keep_evidence() {
+  local status=$?
+  [ "$status" -eq 0 ] && return 0
+  set +e
+  echo "== the test failed (exit $status): keeping the evidence in $OUT/failed-*"
+  sleep 5
+  adb logcat -b all -d > "$OUT/failed-logcat.txt" 2>&1
+  echo "-- the crash buffer:"
+  adb logcat -b crash -d 2>&1 | tail -n 80
+  as_app cat "$APPDATA/logs/mdm.log" > "$OUT/failed-app.log" 2>&1
+  adb shell pidof "$PKG" > "$OUT/failed-state.txt" 2>&1
+  {
+    echo "-- boot completed / system_server pid"
+    adb shell getprop sys.boot_completed
+    adb shell pidof system_server
+    echo "-- activities"
+    adb shell dumpsys activity activities | grep -E 'mResumedActivity|topResumedActivity|mFocusedApp'
+    echo "-- the app's jobs"
+    adb shell dumpsys jobscheduler | grep -F -A 12 "$PKG"
+    echo "-- the app's frames"
+    adb shell dumpsys gfxinfo "$PKG" | head -40
+  } >> "$OUT/failed-state.txt" 2>&1
+  adb exec-out screencap -p > "$OUT/failed-screen.png" 2>/dev/null
+  echo "-- the end of the app's log:"
+  tail -n 40 "$OUT/failed-app.log"
+}
+trap keep_evidence EXIT
+
+# MDM's transfer job (a user-initiated data transfer job, TransferJob) stays for a few seconds
+# after its last download (IDLE_AFTER in crates/app/src/android/notices.rs) and then ends itself.
+# Uninstalling the app while it still runs crashed the emulator's system process (Android 14,
+# API 34): JobNotificationCoordinator.removeNotificationAssociation cancels the job's notification
+# for a package already gone ("SecurityException: Caller ... cannot post for pkg ..."), so
+# `adb uninstall` answered "Failure calling service package: Broken pipe (32)" (CI run
+# 46252670770). An Android bug, not MDM's; the test waits as a user would for the job to end, and
+# a job that never ends fails it. Only a registered job's own line counts (`JOB #u0a192/1: 3e8d627
+# <package>/<service>`): the same dump lists the job's history too, which names it long after it
+# ended (CI run 46255814918 failed on that).
+transfer_job() {
+  adb shell dumpsys jobscheduler "$PKG" \
+    | grep -qE "^ *JOB #[^ ]+: [0-9a-f]+ ${PKG//./\\.}/com\\.misterdownloadmanager\\.android\\.TransferJob"
+}
+no_transfer_job() { ! transfer_job; }
+uninstall_app() {
+  wait_for 30 no_transfer_job || {
+    adb shell dumpsys jobscheduler "$PKG" > "$OUT/$1-jobs-at-uninstall.txt" 2>&1 || true
+    fail "MDM's transfer job still runs 30 s after the $1 edition's last download (see $1-jobs-at-uninstall.txt)"
+  }
+  adb uninstall "$PKG" || fail "adb uninstall failed after the $1 edition's checks"
+}
+
+# Every file under the app's Download folder (paths), as the phone's shared storage has them.
+dl_files() { adb shell find "$DL" -type f 2>/dev/null | tr -d '\r' || true; }
+
+# Whether a file named `$1` is in the Download folder: the download reached its own name. (Read
+# whole first: `grep -q` ending the pipe early would fail it under pipefail.)
+in_downloads() {
+  local files name
+  files=$(dl_files)
+  # The name's dots and the like taken as they are, not as a pattern's.
+  name=$(printf '%s' "$1" | sed 's/[][\.*^$]/\\&/g')
+  grep -q "/$name\$" <<< "$files"
+}
+
+# The resume states the app keeps in its own storage (files/mdm/states), one per line: none is
+# left once its download is done.
+states() { as_app ls "$APPDATA/states" 2>/dev/null | tr -d '\r' || true; }
+
+# What a download keeps while it isn't done (its `.mdm.part`, a resume state, a save's staging
+# file) left in the Download folder, but for the names given (downloads still running).
+leftovers() {
+  local keep=${1:-'^$'}
+  dl_files | grep -E '\.mdm\.part$|\.mdm\.json$|\.craft_tmp$' | grep -Ev "$keep" || true
+}
+
+# `$1` as one argument of a command `adb shell` hands the device's shell: in single quotes.
+device_arg() { printf "'%s'" "$(printf '%s' "$1" | sed "s/'/'\\\\''/g")"; }
+
+# The app's own notifications, as the system holds them (text and progress).
+notes() {
+  adb shell dumpsys notification --noredact \
+    | awk -v pkg="$PKG" '/NotificationRecord/ { keep = index($0, "pkg=" pkg) > 0 } keep' \
+    | grep -E 'android\.(title|text|progress|subText)=' || true
+}
+
+# The progress figure of the download's own notification (its title is the file's name), never the
+# summary's or "Download complete"'s (both carry progress 0); 100 once that file's download is
+# complete, so a download that finished in the background counts as moving.
+progress() {
+  notes | awk '
+    /android\.title=/ { t = $0 }
+    /android\.text=/ && t ~ /Download complete/ && $0 ~ /smoke\.bin/ { done = 1 }
+    /android\.progress=/ && t ~ /smoke\.bin/ && p == "" { match($0, /[0-9]+/); p = substr($0, RSTART, RLENGTH) }
+    END { if (done) print 100; else if (p != "") print p }'
+}
+
+# How many of the queue's files have their "Download complete" notification.
+queue_done() {
+  notes | awk '
+    /android\.title=/ { t = $0 }
+    /android\.text=/ && t ~ /Download complete/ && match($0, /queue[0-9]+\.bin/) { seen[substr($0, RSTART, RLENGTH)] = 1 }
+    END { n = 0; for (k in seen) n++; print n }'
+}
+
+# The app's log (files/mdm/logs/mdm.log).
+app_log() {
+  as_app cat "$APPDATA/logs/mdm.log" 2>/dev/null || true
+}
+
+queue_started() { notes | grep -q 'queue1\.bin'; }
+queue_finished() { [ "$(queue_done)" -ge "$QUEUE_FILES" ]; }
+refusals() { app_log | grep -c "an address this edition doesn't download from" || true; }
+refused_all() { [ "$(refusals)" -ge 3 ]; }
+
+in_front() {
+  adb shell dumpsys activity activities | grep -E 'mResumedActivity|topResumedActivity' | grep -q "$PKG"
+}
+
+wait_for() { # seconds, then a command that must succeed
+  local left=$1; shift
+  until "$@"; do
+    left=$((left - 1))
+    [ "$left" -gt 0 ] || return 1
+    sleep 1
+  done
+}
+
+# A fresh install's first start (the edition's name): what it shows first is the phone's own
+# Welcome page (the language a row on it), never the desktop's setup window (a small list, Back and Finish), which a
+# fresh install on a phone once showed while every check here passed. The app logs which of the
+# two it opened (app.rs `first_start_setup`), from the branch that chooses: that is the check.
+# The screen is egui's drawing, one surface uiautomator can't read, so the screenshot is the
+# evidence, not the test.
+first_frame_drawn() { app_log | grep -q "first frame drawn"; }
+first_start_said() { app_log | grep -qE "first start: (the phone's Welcome page|the setup window)"; }
+first_start() {
+  wait_for 60 first_frame_drawn || fail "the $1 edition drew no first frame in 60 s"
+  wait_for 20 first_start_said \
+    || fail "the $1 edition's first start opened neither the phone's Welcome page nor the setup window"
+  # The page opened on that frame, drawn on the next ones.
+  sleep 2
+  shot "fresh-first-start-$1"
+  app_log | grep -E "first frame drawn|first start" > "$OUT/fresh-first-start-$1.txt" || true
+  cat "$OUT/fresh-first-start-$1.txt"
+  if grep -q "first start: the setup window" "$OUT/fresh-first-start-$1.txt"; then
+    fail "the $1 edition's first start showed the desktop's setup window, not the phone's Welcome page (fresh-first-start-$1.png)"
+  fi
+  grep -q "first start: the phone's Welcome page" "$OUT/fresh-first-start-$1.txt" \
+    || fail "the $1 edition's first start didn't open the phone's Welcome page"
+  echo "first start: the phone's Welcome page ($1 edition)"
+}
+
+# No crash of the app (the edition's name): none in the system's crash log (a Java exception's
+# `Process: <package>, PID`, a native crash's `>>> <package> <<<`), no crash.log of a Rust panic
+# in its storage, and its process still there.
+no_crash() {
+  local crashes
+  crashes=$(adb logcat -b crash -d 2>/dev/null | grep -F -e "Process: $PKG, " -e ">>> $PKG <<<" || true)
+  if [ -n "$crashes" ]; then
+    adb logcat -b crash -d > "$OUT/$1-crash-buffer.txt" 2>&1 || true
+    fail "the $1 edition crashed (see $1-crash-buffer.txt): $crashes"
+  fi
+  if as_app test -e "$APPDATA/crash.log"; then
+    as_app cat "$APPDATA/crash.log" > "$OUT/$1-crash.log" 2>&1 || true
+    fail "the $1 edition panicked (see $1-crash.log): $(head -n 1 "$OUT/$1-crash.log")"
+  fi
+  adb shell pidof "$PKG" > /dev/null || fail "the $1 edition's process ended"
+}
+
+# The release build takes no test extras: a download is handed over as a second launch of the
+# app hands one to the running copy (mdm_ipc: one JSON line with the token from the app's
+# ipc.json, to its loopback port, here through `adb forward`), with no Download File Info (`/n`).
+HAND_OVER='
+import json, socket, sys
+endpoint = json.load(sys.stdin)
+with socket.create_connection(("127.0.0.1", int(sys.argv[1])), timeout=10) as s:
+    line = {"token": endpoint["token"], "url": sys.argv[2], "silent": True}
+    s.sendall((json.dumps(line) + "\n").encode())
+    print(s.makefile().readline().strip())
+'
+hand_over() {
+  local endpoint port hostport reply
+  endpoint=$(as_app cat "$APPDATA/ipc.json" 2>/dev/null | tr -d '\r')
+  port=$(python3 -c 'import json, sys; print(json.load(sys.stdin)["port"])' <<< "$endpoint") \
+    || fail "the app's ipc.json can't be read"
+  hostport=$(adb forward tcp:0 "tcp:$port" | tr -d '\r')
+  reply=$(python3 -c "$HAND_OVER" "$hostport" "$1" <<< "$endpoint" 2>&1 || true)
+  adb forward --remove "tcp:$hostport" || true
+  [ "$reply" = ok ] || fail "the app didn't take the download handed over (it answered: $reply)"
+}
+
+# The release build's run for one edition (its name, its APK).
+release_edition() {
+  local name=$1 apk=$2 file="release-$1.bin" path size left
+  echo "== the $name edition's release build"
+  adb install -r "$apk"
+  adb shell pm grant "$PKG" android.permission.POST_NOTIFICATIONS || true
+  adb logcat -c
+  adb shell am start -W -n "$PKG/$ACTIVITY"
+  wait_for 60 sh -c "adb shell pidof $PKG >/dev/null" || fail "the $name edition didn't start"
+  first_start "$name"
+  # 8 MB at 1 MB/s a connection: a few seconds.
+  hand_over "http://10.0.2.2:8090/gen/8M/$file?rate=1M"
+  if ! wait_for 90 in_downloads "$file"; then
+    dl_files > "$OUT/release-$name-download-folder.txt"
+    fail "the $name edition's download didn't reach its name in 90 s (see release-$name-download-folder.txt)"
+  fi
+  path=$(dl_files | grep -F "/$file" | head -n 1)
+  size=$(adb shell stat -c %s "$path" | tr -d '\r')
+  [ "$size" = 8388608 ] || fail "$file is $size bytes, not 8388608"
+  left=$(leftovers)
+  [ -z "$left" ] || fail "the finished download left its files in the Download folder: $left"
+  echo "release: $path, $size bytes"
+  shot "release-$name-downloaded"
+  app_log > "$OUT/release-$name-app.log"
+  adb logcat -d > "$OUT/release-$name-logcat.txt" || true
+  no_crash "$name"
+  uninstall_app "$name"
+  adb shell rm -f "$path"
+}
+
+if [ "$RELEASE" = 1 ]; then
+  release_edition full "$FULL_APK"
+  release_edition play "$PLAY_APK"
+  echo "smoke test of the release build passed"
+  exit 0
+fi
+
+echo "== the full edition"
+adb install -r "$FULL_APK"
+adb shell pm grant "$PKG" android.permission.POST_NOTIFICATIONS || true
+adb shell wm size > "$OUT/screen.txt"
+adb shell wm density >> "$OUT/screen.txt"
+cat "$OUT/screen.txt"
+adb logcat -c
+adb shell am start -W -n "$PKG/$ACTIVITY"
+wait_for 60 sh -c "adb shell pidof $PKG >/dev/null" || fail "the app didn't start"
+started=$SECONDS
+first_start full
+# The first frames (fonts, the list) before the first picture, 15 s after the start as before.
+left=$((15 - (SECONDS - started)))
+[ "$left" -le 0 ] || sleep "$left"
+adb shell pidof "$PKG" >/dev/null || fail "the app ended after starting"
+shot 01-started
+
+echo "== relaunched by Android (a configuration change it doesn't hand over): the app comes back"
+# An emulator just booted relaunched the activity 3 s after its start (a resource overlay
+# installed: assetsPaths) and the app's thread, which can't run in a second activity, held the
+# old one's destruction: a black screen, then "isn't responding" (CI run 46255789092). The
+# debug build's TEST_RELAUNCH relaunches it as Android does (Activity.recreate).
+first_pid=$(adb shell pidof "$PKG" | tr -d '
+')
+adb shell am start -n "$PKG/$ACTIVITY" --ez com.misterdownloadmanager.android.TEST_RELAUNCH true
+relaunched() {
+  local now
+  now=$(adb shell pidof "$PKG" | tr -d '
+')
+  [ -n "$now" ] && [ "$now" != "$first_pid" ] && in_front
+}
+wait_for 60 relaunched || fail "the app didn't come back after Android relaunched its activity"
+sleep 10
+in_front || fail "the app isn't in front after its relaunch"
+# (Its process's: the events log keeps what came before the test.)
+adb logcat -d -b events | grep -F "am_anr" | grep -F "[0,$first_pid,$PKG,"   && fail "the app wasn't responding as Android relaunched it"
+shot 01b-relaunched
+
+echo "== a download, then the app in the background"
+adb shell am start -n "$PKG/$ACTIVITY" --es "$TEST" "$(device_arg "$FILE_URL")"
+wait_for 60 sh -c "[ -n \"\$(adb shell dumpsys notification --noredact | grep -F 'pkg=$PKG' | head -1)\" ]" \
+  || fail "no notification for the download"
+sleep 5
+shot 02-downloading
+adb shell input keyevent KEYCODE_HOME
+sleep 3
+adb shell dumpsys activity activities | grep -E 'mResumedActivity|topResumedActivity' > "$OUT/top-activity.txt" || true
+grep -q "$PKG" "$OUT/top-activity.txt" && fail "the app is still in front"
+first=$(progress)
+notes > "$OUT/notification-1.txt"
+sleep 8
+second=$(progress)
+notes > "$OUT/notification-2.txt"
+echo "progress in the background: $first% then $second%"
+[ -n "$first" ] && [ -n "$second" ] || fail "the notification shows no progress"
+[ "$first" -lt 100 ] || fail "the download was already complete before the test looked (the test's file is too fast)"
+[ "$second" -gt "$first" ] || fail "the notification didn't move while the app was in the background ($first -> $second)"
+adb shell cmd statusbar expand-notifications
+sleep 2
+shot 03-notification-in-background
+adb shell cmd statusbar collapse
+adb shell dumpsys jobscheduler | grep -F -A4 "$PKG" > "$OUT/jobs.txt" || true
+grep -qi "user-initiated\|USER_INITIATED\|ui=true\|isUserInitiated" "$OUT/jobs.txt" \
+  && echo "a user-initiated data transfer job runs" \
+  || echo "note: no user-initiated job line in dumpsys (see jobs.txt)"
+# Back to the app: its list goes on from where it was.
+adb shell am start -n "$PKG/$ACTIVITY"
+sleep 5
+shot 04-back-in-front
+
+echo "== turned, and on a tablet's screen: the same app goes on (no restart, no crash)"
+pid=$(adb shell pidof "$PKG" | tr -d '\r')
+adb shell settings put system accelerometer_rotation 0
+adb shell settings put system user_rotation 1
+sleep 5
+shot 05-landscape
+adb shell settings put system user_rotation 0
+# A 10-inch tablet's screen (800 x 1280 dp), as a large screen or an unfolded phone gives it.
+adb shell wm size 1600x2560
+adb shell wm density 320
+sleep 6
+shot 06-tablet
+adb shell settings put system user_rotation 1
+sleep 5
+shot 07-tablet-landscape
+adb shell settings put system user_rotation 0
+adb shell wm size reset
+adb shell wm density reset
+sleep 4
+now=$(adb shell pidof "$PKG" | tr -d '\r')
+[ -n "$now" ] || fail "the app ended when the screen turned or grew"
+[ "$now" = "$pid" ] || fail "the app was started again when the screen turned or grew ($pid -> $now)"
+# Back at the phone's own density: every letter drawn, at the display's density.
+sleep 3
+shot 08-phone-density
+
+echo "== a queue, finished with the app in the background"
+urls=""
+for n in $(seq "$QUEUE_FILES"); do
+  urls="$urls http://10.0.2.2:8090/gen/4M/queue$n.bin?rate=64K"
+done
+adb shell am start -n "$PKG/$ACTIVITY" --es "$TEST_QUEUE" "$(device_arg "$urls")"
+wait_for 60 queue_started || fail "the queue didn't start"
+adb shell input keyevent KEYCODE_HOME
+sleep 3
+in_front && fail "the app is still in front for the queue"
+started_bg=$(queue_done)
+echo "queue: $started_bg of $QUEUE_FILES complete when the app went to the background"
+[ "$started_bg" -lt "$QUEUE_FILES" ] || fail "the queue was over before the app went to the background (its files are too fast)"
+wait_for 300 queue_finished \
+  || fail "the queue didn't finish in the background ($(queue_done) of $QUEUE_FILES complete)"
+in_front && fail "the app came to the front during the queue"
+notes > "$OUT/queue-notifications.txt"
+echo "queue: all $QUEUE_FILES complete with the app in the background"
+# The files themselves, under their own names, in the folder the app made: a download whose last
+# step failed shows "Error · 100%" and keeps its `.mdm.part` (Android 16's MediaProvider refused
+# replacing its resume state beside it in the shared storage).
+dl_files > "$OUT/full-download-folder.txt"
+cat "$OUT/full-download-folder.txt"
+for n in $(seq "$QUEUE_FILES"); do
+  in_downloads "queue$n.bin" || fail "queue$n.bin isn't in the Download folder under its name"
+done
+left=$(leftovers 'smoke\.bin')
+[ -z "$left" ] || fail "a finished download left its files in the Download folder: $left"
+# Their resume states (in the app's own storage) went with them; the long download still runs.
+states > "$OUT/full-states.txt"
+left=$(grep -v '^smoke\.bin\.' "$OUT/full-states.txt" || true)
+[ -z "$left" ] || fail "a finished download left its resume state in the app's storage: $left"
+echo "queue: every file in $DL under its own name, nothing left beside them"
+adb shell cmd statusbar expand-notifications
+sleep 2
+shot 09-queue-done-in-background
+adb shell cmd statusbar collapse
+
+# The phone's browser (BrowserActivity): it opens, and its ad blocker downloads EasyList and
+# EasyPrivacy with MDM's engine and compiles them. Advisory: the lists come from easylist.to over
+# the runner's network, which a test shouldn't fail on; the result is in the log either way
+# (`the ad blocker: loaded in N ms (M rules compiled)`, or why the lists weren't downloaded).
+echo "== the browser: it opens, and its block lists download (advisory)"
+adb shell am start -n "$PKG/$ACTIVITY" --ez com.misterdownloadmanager.android.OPEN_BROWSER true
+lists=""
+for _ in $(seq 1 60); do
+  lists=$(adb logcat -d | grep -E "the ad blocker: loaded in .* \([1-9][0-9]* rules compiled\)" | tail -n 1 || true)
+  [ -n "$lists" ] && break
+  sleep 2
+done
+shot 10-browser
+adb logcat -d | grep -E "mdm-browser|the ad blocker" > "$OUT/browser-log.txt" || true
+if [ -n "$lists" ]; then
+  echo "browser: block lists downloaded and compiled: ${lists#*: }"
+else
+  echo "note: the block lists didn't load within 120 s (see browser-log.txt)"
+fi
+adb shell am start -n "$PKG/$ACTIVITY"
+sleep 2
+
+app_log > "$OUT/full-app.log"
+adb logcat -d > "$OUT/full-logcat.txt" || true
+no_crash full
+# No desktop window may be drawn on the phone (phone.rs desktop_window): every screen the test
+# opened is built from the phone's own parts. The line is in the app's log, not logcat.
+app_log > "$OUT/full-guard.log"
+if grep -F "desktop window on the phone:" "$OUT/full-guard.log"; then
+  fail "a desktop window was drawn on the phone (above)"
+fi
+uninstall_app full
+
+echo "== the Play edition: YouTube addresses refused, however they come in"
+adb install -r "$PLAY_APK"
+adb shell pm grant "$PKG" android.permission.POST_NOTIFICATIONS || true
+adb shell am start -W -n "$PKG/$ACTIVITY"
+wait_for 60 sh -c "adb shell pidof $PKG >/dev/null" || fail "the Play edition didn't start"
+started=$SECONDS
+first_start play
+left=$((15 - (SECONDS - started)))
+[ "$left" -le 0 ] || sleep "$left"
+# The test extra, a Share of a text with the link, a link opened with MDM (with its type, as a
+# browser hands a download over): three refusals, each said, nothing downloaded.
+adb shell am start -n "$PKG/$ACTIVITY" --es "$TEST" "$(device_arg "https://www.youtube.com/watch?v=aqz-KE-bpKQ")"
+adb shell am start -n "$PKG/$ACTIVITY" -a android.intent.action.SEND -t text/plain \
+  --es android.intent.extra.TEXT "$(device_arg "Look at this https://youtu.be/aqz-KE-bpKQ")"
+adb shell am start -n "$PKG/$ACTIVITY" -a android.intent.action.VIEW -t video/mp4 \
+  -d "$(device_arg "https://rr1---sn-test.googlevideo.com/videoplayback?id=1")"
+wait_for 30 refused_all \
+  || fail "the Play edition didn't refuse every YouTube address ($(refusals) of 3 refused)"
+sleep 2
+shot 10-play-refuses-youtube
+notes > "$OUT/play-notifications.txt"
+[ -s "$OUT/play-notifications.txt" ] && fail "the Play edition started a download for YouTube"
+
+echo "== the Play edition: downloads reach their names, in a folder it makes and one it found"
+# A folder another app made before (as a person's phone has them): the PDF goes into it. The
+# MP3's folder (Music) isn't there: the app makes it.
+adb shell rm -rf "$DL/Music" "$DL/Documents"
+adb shell mkdir -p "$DL/Documents"
+adb shell am start -n "$PKG/$ACTIVITY" --es "$TEST" "$(device_arg "http://10.0.2.2:8090/gen/6M/play-tune.mp3?rate=1M")"
+adb shell am start -n "$PKG/$ACTIVITY" --es "$TEST" "$(device_arg "http://10.0.2.2:8090/gen/3M/play-report.pdf?rate=1M")"
+play_done() { in_downloads play-tune.mp3 && in_downloads play-report.pdf; }
+if ! wait_for 120 play_done; then
+  dl_files > "$OUT/play-download-folder.txt"
+  fail "the Play edition's downloads didn't reach their names: $(tr '\n' ' ' < "$OUT/play-download-folder.txt")"
+fi
+dl_files > "$OUT/play-download-folder.txt"
+cat "$OUT/play-download-folder.txt"
+grep -q "^$DL/Music/play-tune\.mp3\$" "$OUT/play-download-folder.txt" \
+  || fail "the MP3 isn't in the Music folder the app made"
+grep -q "^$DL/Documents/play-report\.pdf\$" "$OUT/play-download-folder.txt" \
+  || fail "the PDF isn't in the Documents folder another app made"
+left=$(leftovers)
+[ -z "$left" ] || fail "a finished download left its files in the Download folder: $left"
+left=$(states)
+[ -z "$left" ] || fail "a finished download left its resume state in the app's storage: $left"
+echo "play: both downloads under their names, nothing left beside them or in the app's storage"
+shot 11-play-downloads-done
+app_log > "$OUT/play-app.log"
+adb logcat -d > "$OUT/play-logcat.txt" || true
+if grep -F "desktop window on the phone:" "$OUT/play-app.log"; then
+  fail "a desktop window was drawn on the phone (above)"
+fi
+adb shell pidof "$PKG" >/dev/null || fail "the Play edition ended"
+no_crash play
+uninstall_app play
+echo "smoke test passed"
