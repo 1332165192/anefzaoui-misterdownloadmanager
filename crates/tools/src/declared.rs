@@ -236,7 +236,7 @@ pub fn lookable(url: &Url) -> Url {
 
 /// An address on this computer or its local network: `localhost` and its names, or a loopback,
 /// private, link-local or unspecified IP address.
-fn local(url: &Url) -> bool {
+pub(crate) fn local(url: &Url) -> bool {
     let ip = match url.host() {
         Some(url::Host::Domain(d)) => {
             let d = d.trim_end_matches('.').to_ascii_lowercase();

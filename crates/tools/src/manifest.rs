@@ -1,8 +1,8 @@
-//! An HLS or static DASH stream's manifest read for the browser's quality menu (the app's
+//! An HLS stream's manifest read for the browser's quality menu (the app's
 //! `videolookup.rs`): the qualities, sizes and subtitles `yt-dlp -J` lists for the stream, sooner
-//! than yt-dlp's start alone. Only an optimisation: it takes only VOD manifests it can read
+//! than yt-dlp's start alone. Only an optimisation: it takes only VOD playlists it can read
 //! unambiguously, without DRM, and anything else, or any doubt, is None: yt-dlp looks the stream
-//! up as before. HLS parity is checked against yt-dlp's own answers for the same playlists
+//! up as before. The parity is checked against yt-dlp's own answers for the same playlists
 //! (`tests/fixtures/hls`, yt-dlp 2026.10.26).
 //!
 //! What yt-dlp does there (`_parse_m3u8_formats_and_subtitles`, then the generic extractor's
@@ -23,9 +23,9 @@
 //!   the address a redirect led to: yt-dlp looks that one up instead;
 //! - every format is an `mp4`, listed worst first, as yt-dlp sorts them.
 //!
-//! Reading HLS takes two requests ([`fetch`]), the master playlist and that first playlist;
-//! static DASH takes one. Both use the browser's context for the stream, within 5 s and 2 MB
-//! each. Neither a manifest nor its address is ever logged or written anywhere.
+//! Reading it takes two requests ([`fetch`]), the master playlist and that first playlist, with
+//! the browser's context for the stream, within 5 s and 2 MB each. Neither a playlist nor its
+//! address is ever logged or written anywhere.
 
 use std::cmp::Ordering;
 use std::collections::HashMap;
@@ -213,13 +213,17 @@ impl Master {
                 return None;
             }
         }
-        // Every picture has its height (no "MP4" line by type alone), and every playlist keeps the
+        // Every picture has its height (no "MP4" line by type alone), every playlist keeps the
         // master's scheme (accepting cross-CDN variants on the same scheme without scheme downgrade;
-        // `Hops::get` strips credentials cross-origin).
+        // `Hops::get` strips credentials cross-origin), and a public master cannot point to a
+        // local or private-network address.
         if formats.is_empty()
             || formats.len() > MAX_FORMATS
             || formats.iter().any(|f| f.video() && f.height.is_none())
             || formats.iter().any(|f| f.url.scheme() != url.scheme())
+            || formats
+                .iter()
+                .any(|f| crate::declared::local(&f.url) && !crate::declared::local(url))
         {
             return None;
         }
@@ -720,13 +724,10 @@ async fn fetch_within(
 async fn read(url: &str, from: &FromBrowser, opts: &mdm_engine::Options) -> Option<Video> {
     // An address yt-dlp and MDM can only read alike: a playlist's on the web, as written.
     let start = Url::parse(url).ok()?;
-    let path = start.path().to_ascii_lowercase();
-    let m3u8 = path.ends_with(".m3u8");
-    let mpd = path.ends_with(".mpd");
     if !matches!(start.scheme(), "http" | "https")
         || start.as_str() != url
         || !plain_address(url)
-        || (!m3u8 && !mpd)
+        || !start.path().to_ascii_lowercase().ends_with(".m3u8")
     {
         return None;
     }
@@ -741,312 +742,9 @@ async fn read(url: &str, from: &FromBrowser, opts: &mdm_engine::Options) -> Opti
         opts: &opts,
     };
     let (at, text) = hops.get(start).await?;
-    let trimmed = text.trim_start();
-    if at.path().to_ascii_lowercase().ends_with(".mpd")
-        || (mpd && (trimmed.starts_with("<?xml") || trimmed.starts_with("<MPD")))
-    {
-        return Dash::parse(&text, &at);
-    }
     let master = Master::parse(&text, &at)?;
     let (_, text) = hops.get(master.first().clone()).await?;
     master.video(&text)
-}
-
-/// Static non-DRM VOD DASH manifest reader (`.mpd`), returning a ready [`Video`] in a single hop.
-pub struct Dash;
-
-impl Dash {
-    /// Parse static VOD MPD XML into [`Video`]. Returns `None` for live/dynamic, DRM, or ambiguous
-    /// manifests so `yt-dlp` handles them as fallback.
-    pub fn parse(text: &str, url: &Url) -> Option<Video> {
-        let lower = text.to_ascii_lowercase();
-        let mpd_start = text.find("<MPD")?;
-        if text.contains("<title")
-            || text.contains("og:title")
-            || lower.contains("contentprotection")
-        {
-            return None;
-        }
-        let mpd_tag_end = mpd_start + text[mpd_start..].find('>')?;
-        let mpd_attrs = xml_attrs(&text[mpd_start..=mpd_tag_end]);
-        if mpd_attrs
-            .get("type")
-            .is_some_and(|t| !t.eq_ignore_ascii_case("static"))
-        {
-            return None;
-        }
-        let duration = mpd_attrs
-            .get("mediaPresentationDuration")
-            .and_then(|s| iso_duration(s))
-            .map(f64::trunc)
-            .filter(|d| *d >= 1.0 && d.is_finite())?;
-        let title = title_of(url)?;
-
-        let mut formats: Vec<(Fmt, String)> = Vec::new();
-        let mut subtitles: Vec<String> = Vec::new();
-        let mut pos = mpd_tag_end + 1;
-        while let Some(rel) = text[pos..].find("<AdaptationSet") {
-            let as_start = pos + rel;
-            let Some(tag_end) = text[as_start..].find('>') else {
-                break;
-            };
-            let self_closing = text.as_bytes().get(as_start + tag_end - 1) == Some(&b'/');
-            let (block, next_pos) = if self_closing {
-                (&text[as_start..=as_start + tag_end], as_start + tag_end + 1)
-            } else {
-                let Some(as_close) = text[as_start..].find("</AdaptationSet>") else {
-                    break;
-                };
-                (
-                    &text[as_start..as_start + as_close],
-                    as_start + as_close + "</AdaptationSet>".len(),
-                )
-            };
-            pos = next_pos;
-            let set_attrs = xml_attrs(&block[..=tag_end]);
-            let set_mime = set_attrs.get("mimeType").map(String::as_str).unwrap_or("");
-            let set_ctype = set_attrs
-                .get("contentType")
-                .map(String::as_str)
-                .or_else(|| content_component_type(block))
-                .unwrap_or("");
-            let set_codecs = set_attrs.get("codecs").map(String::as_str);
-            let is_text = set_ctype.eq_ignore_ascii_case("text")
-                || set_mime.starts_with("text/")
-                || set_mime.contains("vtt")
-                || set_mime.contains("ttml")
-                || matches!(set_codecs, Some("wvtt" | "stpp"));
-            if is_text {
-                let code = set_attrs
-                    .get("lang")
-                    .map(|l| l.trim())
-                    .filter(|l| !l.is_empty())
-                    .unwrap_or("und")
-                    .to_owned();
-                if !subtitles.contains(&code) {
-                    subtitles.push(code);
-                }
-                continue;
-            }
-            let mut rpos = tag_end + 1;
-            while let Some(rrel) = block[rpos..].find("<Representation") {
-                let rstart = rpos + rrel;
-                let Some(rend) = block[rstart..].find('>') else {
-                    break;
-                };
-                let rep_attrs = xml_attrs(&block[rstart..=rstart + rend]);
-                rpos = rstart + rend + 1;
-                let mime = rep_attrs
-                    .get("mimeType")
-                    .map(String::as_str)
-                    .unwrap_or(set_mime);
-                let bw = rep_attrs
-                    .get("bandwidth")
-                    .and_then(|b| py_float(b).ok().flatten())
-                    .map(|b| b / 1000.0)
-                    .filter(|t| t.is_finite() && *t > 0.0)?;
-                let width = rep_attrs
-                    .get("width")
-                    .or_else(|| set_attrs.get("width"))
-                    .and_then(|w| w.parse::<u32>().ok());
-                let height = rep_attrs
-                    .get("height")
-                    .or_else(|| set_attrs.get("height"))
-                    .and_then(|h| h.parse::<u32>().ok());
-                let fps = rep_attrs
-                    .get("frameRate")
-                    .or_else(|| set_attrs.get("frameRate"))
-                    .and_then(|f| dash_fps(f));
-                let codec_str = rep_attrs.get("codecs").map(String::as_str).or(set_codecs);
-                let parsed_codecs = codecs(codec_str).ok()?;
-                let (vcodec, acodec) = match parsed_codecs {
-                    Some((v, a)) => (Some(v), Some(a)),
-                    None if set_ctype.eq_ignore_ascii_case("audio")
-                        || mime.starts_with("audio/") =>
-                    {
-                        (Some("none".into()), None)
-                    }
-                    None if set_ctype.eq_ignore_ascii_case("video")
-                        || mime.starts_with("video/") =>
-                    {
-                        (None, Some("none".into()))
-                    }
-                    None => return None,
-                };
-                let id = rep_attrs.get("id").cloned().filter(|id| !id.is_empty())?;
-                if formats.iter().any(|(format, _)| format.id == id) {
-                    return None;
-                }
-                let ext = if mime.to_ascii_lowercase().contains("webm") {
-                    "webm"
-                } else {
-                    "mp4"
-                };
-                formats.push((
-                    Fmt {
-                        id,
-                        url: url.clone(),
-                        width,
-                        height,
-                        fps,
-                        vcodec,
-                        acodec,
-                        tbr: Some(bw),
-                    },
-                    ext.to_owned(),
-                ));
-                if formats.len() > MAX_FORMATS {
-                    return None;
-                }
-            }
-        }
-        if formats.is_empty()
-            || !formats.iter().any(|(f, _)| f.video() && f.height.is_some())
-            || formats.iter().any(|(f, _)| f.video() && f.height.is_none())
-        {
-            return None;
-        }
-        formats.sort_by(|a, b| worse_first(&a.0, &b.0));
-        let only_fmts: Vec<Fmt> = formats.iter().map(|(f, _)| f.clone()).collect();
-        let ids = unique_ids(&only_fmts);
-        let resolved: Vec<Format> = formats
-            .iter()
-            .zip(ids)
-            .map(|((f, ext), id)| Format {
-                id,
-                ext: ext.clone(),
-                height: f.height,
-                fps: f.fps,
-                video: f.video(),
-                audio: f.audio(),
-                size: f
-                    .tbr
-                    .filter(|t| t.is_finite() && *t > 0.0)
-                    .map(|t| crate::resolve::estimate(duration, t)),
-                approx: true,
-                tbr: f.tbr,
-                hls: false,
-                vcodec: f.vcodec.clone(),
-                acodec: f.acodec.clone(),
-                ..Default::default()
-            })
-            .collect();
-        if !ties_are_harmless(&resolved) {
-            return None;
-        }
-        Some(Video {
-            title,
-            duration: Some(duration),
-            formats: resolved,
-            subtitles: crate::resolve::unnamed_tracks(subtitles),
-            automatic: Vec::new(),
-            language: None,
-            direct: false,
-            needs_js_runtime: false,
-            page_titled: false,
-            picked: Vec::new(),
-        })
-    }
-}
-
-fn xml_attrs(tag: &str) -> HashMap<String, String> {
-    let mut out = HashMap::new();
-    let b = tag.as_bytes();
-    let mut i = 0;
-    while i < b.len() {
-        while i < b.len() && !(b[i].is_ascii_alphabetic() || b[i] == b'_' || b[i] == b':') {
-            i += 1;
-        }
-        let ks = i;
-        while i < b.len()
-            && (b[i].is_ascii_alphanumeric() || matches!(b[i], b'_' | b':' | b'-' | b'.'))
-        {
-            i += 1;
-        }
-        let ke = i;
-        while i < b.len() && b[i].is_ascii_whitespace() {
-            i += 1;
-        }
-        if b.get(i) != Some(&b'=') {
-            continue;
-        }
-        i += 1;
-        while i < b.len() && b[i].is_ascii_whitespace() {
-            i += 1;
-        }
-        let Some(&q) = b.get(i) else { break };
-        if q != b'"' && q != b'\'' {
-            continue;
-        }
-        i += 1;
-        let vs = i;
-        while i < b.len() && b[i] != q {
-            i += 1;
-        }
-        if i >= b.len() {
-            break;
-        }
-        if let (Ok(k), Ok(v)) = (
-            std::str::from_utf8(&b[ks..ke]),
-            std::str::from_utf8(&b[vs..i]),
-        ) {
-            out.insert(k.to_owned(), v.to_owned());
-        }
-        i += 1;
-    }
-    out
-}
-
-fn content_component_type(block: &str) -> Option<&str> {
-    let start = block.find("<ContentComponent")?;
-    let end = start + block[start..].find('>')?;
-    let tag = &block[start..=end];
-    let key = tag.find("contentType=")?;
-    let rest = &tag[key + "contentType=".len()..];
-    let q = rest.bytes().next()?;
-    if q != b'"' && q != b'\'' {
-        return None;
-    }
-    let inner = &rest[1..];
-    inner.find(q as char).map(|i| &inner[..i])
-}
-
-fn iso_duration(s: &str) -> Option<f64> {
-    let rest = s.trim().strip_prefix("PT")?;
-    let mut total = 0.0f64;
-    let mut num_start = 0usize;
-    let mut any = false;
-    for (i, c) in rest.char_indices() {
-        match c {
-            'H' | 'M' | 'S' => {
-                let n: f64 = rest[num_start..i].parse().ok()?;
-                if !n.is_finite() || n < 0.0 {
-                    return None;
-                }
-                total += match c {
-                    'H' => n * 3600.0,
-                    'M' => n * 60.0,
-                    _ => n,
-                };
-                num_start = i + 1;
-                any = true;
-            }
-            '0'..='9' | '.' => {}
-            _ => return None,
-        }
-    }
-    any.then_some(total)
-}
-
-fn dash_fps(s: &str) -> Option<f64> {
-    let s = s.trim();
-    if let Some((a, b)) = s.split_once('/') {
-        let num: f64 = a.parse().ok()?;
-        let den: f64 = b.parse().ok()?;
-        (num.is_finite() && den.is_finite() && den > 0.0 && num > 0.0).then_some(num / den)
-    } else {
-        py_float(s).ok().flatten().filter(|f| *f > 0.0)
-    }
 }
 
 /// The requests for one stream, each redirect followed by hand.
@@ -1989,75 +1687,6 @@ mod tests {
     }
 
     #[test]
-    fn dash_manifest_vod_and_guards() {
-        let mpd = r#"<?xml version="1.0" encoding="utf-8"?>
-<MPD xmlns="urn:mpeg:dash:schema:mpd:2011" type="static" mediaPresentationDuration="PT1M30S">
-  <Period>
-    <AdaptationSet mimeType="video/mp4" codecs="avc1.640028">
-      <Representation id="v1080" bandwidth="4000000" width="1920" height="1080" frameRate="30000/1001"/>
-      <Representation id="v480" bandwidth="900000" width="854" height="480" frameRate="30"/>
-    </AdaptationSet>
-    <AdaptationSet mimeType="audio/mp4" codecs="mp4a.40.2">
-      <Representation id="a128" bandwidth="128000"/>
-    </AdaptationSet>
-    <AdaptationSet contentType="text" mimeType="text/vtt" lang="tr"/>
-  </Period>
-</MPD>"#;
-        let url = Url::parse("https://cdn.test/streams/film.mpd").unwrap();
-        let v = Dash::parse(mpd, &url).unwrap();
-        assert_eq!(v.title, "film");
-        assert_eq!(v.duration, Some(90.0));
-        assert_eq!(v.formats.len(), 3);
-        assert!(v.formats.iter().any(|f| f.id == "v1080"));
-        assert_eq!(
-            v.subtitles
-                .iter()
-                .map(|s| s.code.as_str())
-                .collect::<Vec<_>>(),
-            ["tr"]
-        );
-        assert!(
-            crate::resolve::choices_by_language(&v, true, None)
-                .iter()
-                .any(|choice| choice.selector.split('/').next() == Some("v1080+a128")),
-            "fast DASH choices must retain yt-dlp's representation IDs"
-        );
-        assert!(
-            Dash::parse(&mpd.replace(" id=\"v480\"", ""), &url).is_none(),
-            "a missing representation ID falls back to yt-dlp"
-        );
-        assert!(
-            Dash::parse(&mpd.replace("id=\"v480\"", "id=\"v1080\""), &url).is_none(),
-            "duplicate representation IDs fall back to yt-dlp"
-        );
-
-        // Dynamic/live and DRM ContentProtection fall back to yt-dlp.
-        assert!(Dash::parse(&mpd.replace("type=\"static\"", "type=\"dynamic\""), &url).is_none());
-        assert!(
-            Dash::parse(
-                &mpd.replace(
-                    "<Period>",
-                    "<Period><ContentProtection schemeIdUri=\"urn:uuid:edef\"/>"
-                ),
-                &url
-            )
-            .is_none()
-        );
-
-        // Single-hop DASH fetch works over HTTP too.
-        let s = Server::start(Arc::new(move |path: &str| match path {
-            "/d/stream.mpd" => ok(mpd),
-            _ => Answer {
-                status: 404,
-                ..ok("")
-            },
-        }));
-        let fetched = fetch_now(&s.url("/d/stream.mpd"), BUDGET).unwrap();
-        assert_eq!(fetched.title, "stream");
-        assert_eq!(s.seen().len(), 1);
-    }
-
-    #[test]
     fn cross_cdn_hls_strips_cookies_and_credentials() {
         let cdn = Server::start(Arc::new(|path: &str| match path {
             "/v/first.m3u8" => ok(MEDIA),
@@ -2085,5 +1714,34 @@ mod tests {
         assert_eq!(cdn_seen[0].header("cookie"), None);
         assert_eq!(cdn_seen[0].header("referer"), None);
         assert_eq!(cdn_seen[0].header("origin"), None);
+    }
+
+    #[test]
+    fn cross_cdn_hls_rejects_local_variants_from_public_master() {
+        let public_master = Url::parse("https://videos.example/master.m3u8").unwrap();
+        let cross_cdn = "#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=2000000,RESOLUTION=1280x720,CODECS=\"avc1.4d401f,mp4a.40.2\"\nhttps://cdn.other.example/720.m3u8\n";
+        assert!(Master::parse(cross_cdn, &public_master).is_some());
+
+        for bad in [
+            "https://127.0.0.1:8080/v.m3u8",
+            "https://localhost/v.m3u8",
+            "https://192.168.1.5/v.m3u8",
+            "https://[::1]/v.m3u8",
+            "https://169.254.169.254/v.m3u8",
+            "https://0.0.0.0/v.m3u8",
+        ] {
+            let body = format!(
+                "#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=2000000,RESOLUTION=1280x720,CODECS=\"avc1.4d401f,mp4a.40.2\"\n{bad}\n"
+            );
+            assert!(
+                Master::parse(&body, &public_master).is_none(),
+                "public master must reject local variant {bad}"
+            );
+        }
+
+        // A local master playlist may still point to a local variant.
+        let local_master = Url::parse("http://127.0.0.1:8080/master.m3u8").unwrap();
+        let local_body = "#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=2000000,RESOLUTION=1280x720,CODECS=\"avc1.4d401f,mp4a.40.2\"\nhttp://localhost:9000/720.m3u8\n";
+        assert!(Master::parse(local_body, &local_master).is_some());
     }
 }
