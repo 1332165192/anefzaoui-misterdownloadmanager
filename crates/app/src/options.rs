@@ -8024,11 +8024,11 @@ mod tests {
         ctx
     }
 
-    /// #1407: the strip is one tab list holding the twelve tabs: the count is the strip's (UI
+    /// #1407: the strip holds every tab: the count is the strip's (UI
     /// Automation and AT-SPI read a tab's "of n" from its container, never from the tab), each
-    /// tab's place the pages' order on the strip (Remote closes the first row).
+    /// tab's place follows the pages' order on the strip.
     #[test]
-    fn the_strip_is_a_tab_list_of_twelve() {
+    fn the_strip_counts_and_orders_every_tab() {
         use egui::accesskit::Role;
         let ctx = context();
         ctx.enable_accesskit();
@@ -8050,36 +8050,39 @@ mod tests {
             .find(|(_, n)| n.role() == Role::TabList)
             .map(|(_, n)| n)
             .expect("the strip is a tab list");
-        assert_eq!(strip.size_of_set(), Some(12));
+
         let tabs: Vec<&egui::accesskit::Node> = u
             .nodes
             .iter()
             .filter(|(_, n)| n.role() == Role::Tab)
             .map(|(_, n)| n)
             .collect();
-        assert_eq!(tabs.len(), 12);
+
         for (id, _) in u.nodes.iter().filter(|(_, n)| n.role() == Role::Tab) {
             assert!(
                 strip.children().contains(id),
                 "every tab is the tab list's child"
             );
         }
-        // The pages' order on the strip, Remote closing the first row.
         let expected = [
-            ("General", 0),
-            ("File types", 1),
-            ("Save to", 2),
-            ("Downloads", 3),
-            ("Connection", 4),
-            ("Remote", 5),
-            ("Proxy / Socks", 6),
-            ("Sites Logins", 7),
-            ("Accounts", 8),
-            ("Sounds", 9),
-            ("Regional", 10),
-            ("Archives", 11),
+            "General",
+            "File types",
+            "Save to",
+            "Downloads",
+            "Connection",
+            "Remote",
+            #[cfg(target_os = "macos")]
+            "Menu Bar",
+            "Proxy / Socks",
+            "Sites Logins",
+            "Accounts",
+            "Sounds",
+            "Regional",
+            "Archives",
         ];
-        for (label, place) in expected {
+        assert_eq!(strip.size_of_set(), Some(expected.len()));
+        assert_eq!(tabs.len(), expected.len());
+        for (place, label) in expected.into_iter().enumerate() {
             let tab = tabs
                 .iter()
                 .find(|n| n.label() == Some(label))
