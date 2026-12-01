@@ -971,7 +971,7 @@ async function firefox(bin, profile, dl, page, ready, name = "Firefox") {
       const urlPatterns = hosts.flatMap((hostname) => ["http", "https"].map((protocol) => ({ type: "pattern", protocol, hostname })));
       await bidi.send("network.addIntercept", { phases: ["beforeRequestSent"], urlPatterns, contexts: [context] });
     };
-    return {
+    const session = {
       // Why the browser can't answer any more (it didn't answer in time, or went away), or null.
       gone: () => bidi.failure,
       // A BiDi command, and the tab's context (the survey case: its frames).
@@ -981,8 +981,20 @@ async function firefox(bin, profile, dl, page, ready, name = "Firefox") {
       serve,
       // Another add-on (the folder `dir`), temporary beside ours: its ID; and removed again.
       // `dir` a folder, or an extensionData (ours again, as an update brings it: firefoxExtension).
-      install: async (dir) =>
-        (await bidi.send("webExtension.install", { extensionData: typeof dir === "string" ? { type: "path", path: dir } : dir })).extension,
+      install: async (dir) => {
+        const id = (await bidi.send("webExtension.install", { extensionData: typeof dir === "string" ? { type: "path", path: dir } : dir })).extension;
+        if (id === FIREFOX_ID) {
+          const base = await inBrowser(`(() => {
+            const p = typeof WebExtensionPolicy !== "undefined" && WebExtensionPolicy.getByID(${JSON.stringify(id)});
+            if (p && p.mozExtensionHostname) return "moz-extension://" + p.mozExtensionHostname + "/";
+            const u = JSON.parse(Services.prefs.getStringPref("extensions.webextensions.uuids", "{}") || "{}")[${JSON.stringify(id)}];
+            return u ? "moz-extension://" + u + "/" : "";
+          })()`);
+          if (!base) throw new Error(`${name}'s add-on (${id}): no moz-extension UUID after install`);
+          session.base = base;
+        }
+        return id;
+      },
       uninstall: (id) => bidi.send("webExtension.uninstall", { extension: id }),
       inBrowser,
       base: `moz-extension://${FIREFOX_UUID}/`,
@@ -1015,6 +1027,7 @@ async function firefox(bin, profile, dl, page, ready, name = "Firefox") {
         stop();
       },
     };
+    return session;
   } catch (e) {
     stop();
     throw e;
@@ -1697,23 +1710,27 @@ async function videoButton(session, never) {
       return p && p.state === "off" ? p : null;
     });
   };
-  let off = await neverHere();
-  await until("the site in the app's list", 15000, listed);
-  // "Turn on": the site off the app's list again.
-  const on = off.acts.find((a) => a.act === "on");
-  if (!on) throw new Error(`no "Turn on": ${JSON.stringify(off)}`);
-  await session.mouse(on.x, on.y, "click");
-  await until("the site off the app's list", 15000, () => !listed());
-  b = await hover(session, v);
-  if (!b) throw new Error("no button after Turn on");
-  off = await neverHere();
-  await until("the site in the app's list", 15000, listed);
-  // Its state shown a moment, then gone once the pointer leaves.
-  await session.mouse(5, 5);
-  await until("the button gone", 10000, async () => !(await rect(session, "mdm-video-button")));
-  await session.navigate(page);
-  if (await hover(session, v)) throw new Error("the button still shows on a site it should never show on");
-  return "shown, clicked (its file downloaded, Show), its menu's window, dragged, kept, never on the site, turned on, never again";
+  try {
+    let off = await neverHere();
+    await until("the site in the app's list", 15000, listed);
+    // "Turn on": the site off the app's list again.
+    const on = off.acts.find((a) => a.act === "on");
+    if (!on) throw new Error(`no "Turn on": ${JSON.stringify(off)}`);
+    await session.mouse(on.x, on.y, "click");
+    await until("the site off the app's list", 15000, () => !listed());
+    b = await hover(session, v);
+    if (!b) throw new Error("no button after Turn on");
+    off = await neverHere();
+    await until("the site in the app's list", 15000, listed);
+    // Its state shown a moment, then gone once the pointer leaves.
+    await session.mouse(5, 5);
+    await until("the button gone", 10000, async () => !(await rect(session, "mdm-video-button")));
+    await session.navigate(page);
+    if (await hover(session, v)) throw new Error("the button still shows on a site it should never show on");
+    return "shown, clicked (its file downloaded, Show), its menu's window, dragged, kept, never on the site, turned on, never again";
+  } finally {
+    await labUnlisted();
+  }
 }
 
 // ---- the button kept out of the way (#1735, the feedback of 2026-11-23) -----------------------
@@ -6441,6 +6458,7 @@ body{margin:0;font:16px system-ui}
       await s.mouse(await mainPart(s, b), (b.t + b.b) / 2, "click");
     };
     const done = [];
+    await labUnlisted();
     await stopApp();
     try {
       fs.renameSync(nmhost, away);
