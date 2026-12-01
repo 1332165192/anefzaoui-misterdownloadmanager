@@ -571,6 +571,10 @@ Bug fixes from the first days of 0.5.0, a Safari extension, and more file types.
 
 Everything below ships together, in version 0.6.0, the next release.
 
+- ✅ **Preview while downloading**: right-click an unfinished video or sound file → **Preview**
+  plays it in its player while it downloads, in order from the start; a torrent's opens its
+  largest chosen video or sound file. What Preview makes to open it is removed once it is over
+  ([#1682](https://github.com/anefzaoui/misterdownloadmanager/pull/1682), asked in [#1378](https://github.com/anefzaoui/misterdownloadmanager/discussions/1378))
 - ✅ **aria2's RPC**: AriaNg, browser add-ons made for aria2, NAS tools and scripts send their
   downloads to MDM over aria2's JSON-RPC (HTTP and WebSocket, with its notifications), off by
   default, with a secret, this computer only unless the local network is allowed

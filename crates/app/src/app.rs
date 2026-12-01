@@ -1868,7 +1868,8 @@ pub struct App {
     /// Torrents Preview switched to Download in order: switched back once they finish.
     preview_order: Vec<u64>,
     /// What Preview made for downloads taken off the list (`Item::preview_made`), still to
-    /// remove: a player holds it open (Windows), so it is tried again every few seconds.
+    /// remove: a player holds it open (Windows), so it is tried again every few seconds. Kept
+    /// on the disk too ([`save_preview_leftovers`]): what MDM closed on goes at the next start.
     preview_leftovers: Vec<PathBuf>,
     preview_sweep_at: Instant,
     /// The yt-dlp or gallery-dl version each video or gallery last started with.
@@ -2723,7 +2724,7 @@ impl App {
             heal_retry: Default::default(),
             previews: Vec::new(),
             preview_order: Vec::new(),
-            preview_leftovers: Vec::new(),
+            preview_leftovers: load_preview_leftovers(),
             preview_sweep_at: Instant::now(),
             started_with: HashMap::new(),
             stopped_by_hand: Default::default(),
@@ -5648,8 +5649,11 @@ impl App {
             ));
         }
         // What Preview made for it still goes (#1682), the row gone.
-        if let Some(i) = self.items.iter_mut().find(|i| i.id == id) {
+        if let Some(i) = self.items.iter_mut().find(|i| i.id == id)
+            && !i.preview_made.is_empty()
+        {
             self.preview_leftovers.append(&mut i.preview_made);
+            save_preview_leftovers(&self.preview_leftovers);
         }
         self.items.retain(|i| i.id != id);
         for q in &mut self.queues {
@@ -7203,8 +7207,12 @@ impl App {
                     .retain(|f| dialogs::clear_preview_leftover(f));
                 self.dirty |= i.preview_made.len() != before;
             }
+            let before = self.preview_leftovers.len();
             self.preview_leftovers
                 .retain(|f| dialogs::clear_preview_leftover(f));
+            if self.preview_leftovers.len() != before {
+                save_preview_leftovers(&self.preview_leftovers);
+            }
         }
         let items = &self.items;
         let unfinished = |id: u64| {
@@ -10578,16 +10586,21 @@ impl App {
                 // (#39) brings the start (and the ends, a video's index) first.
                 let torrent = target.and_then(|id| {
                     let i = self.items.iter().find(|i| i.id == id)?;
-                    Some((id, i.dest.clone(), i.torrent.as_ref()?.in_order))
+                    let t = i.torrent.as_ref()?;
+                    Some((id, crate::torrents::preview_file(t), t.in_order))
                 });
-                if let Some((id, dest, in_order)) = torrent {
-                    if !in_order {
-                        self.toggle_torrent_order(id, true);
-                        self.preview_order.push(id);
+                if let Some((id, file, in_order)) = torrent {
+                    // Only its own video or sound file (#1682).
+                    if let Some(file) = file {
+                        if !in_order {
+                            self.toggle_torrent_order(id, true);
+                            self.preview_order.push(id);
+                        }
+                        dialogs::preview_torrent(file);
                     }
-                    dialogs::preview_torrent(&dest);
-                } else if let Some(i) =
-                    target.and_then(|id| self.items.iter_mut().find(|i| i.id == id))
+                } else if let Some(i) = target
+                    .and_then(|id| self.items.iter_mut().find(|i| i.id == id))
+                    .filter(|i| Category::playable(&i.file_name))
                 {
                     let file = preview_file(i);
                     if let Some(l) = &i.live {
@@ -12407,7 +12420,16 @@ impl App {
             .iter()
             .any(|i| crate::archtest::testable(i) && !i.testing && !self.extracts.extracting(i.id));
         let torrent = it.and_then(|i| i.torrent.as_ref().map(|t| (i, t)));
-        let previewable = it.is_some_and(|i| !done && i.video.is_none() && i.downloaded > 0);
+        // Only what a player shows before it is complete (#1682): a video or a sound file.
+        let previewable = it.is_some_and(|i| {
+            !done
+                && i.video.is_none()
+                && i.downloaded > 0
+                && match &i.torrent {
+                    Some(t) => crate::torrents::preview_file(t).is_some(),
+                    None => Category::playable(&i.file_name),
+                }
+        });
         let mut entries = vec![
             // i18n: verb: opens the downloaded file
             I("Open", Cmd::Open, done, false),
@@ -21905,6 +21927,37 @@ mod stop_and_keep_tests {
         assert!(kept > 0);
         assert_eq!(row.size, Some(kept));
     }
+}
+
+/// Where Preview's leftovers of downloads taken off the list are kept (#1682), beside the list.
+/// None in tests: they never read or write the user's.
+fn preview_leftovers_file() -> Option<PathBuf> {
+    #[cfg(test)]
+    return None;
+    #[cfg(not(test))]
+    mdm_ipc::data_dir().map(|d| d.join("preview-leftovers.json"))
+}
+
+/// Preview's leftovers MDM closed on, to remove at this start (#1682).
+fn load_preview_leftovers() -> Vec<PathBuf> {
+    preview_leftovers_file()
+        .and_then(|f| std::fs::read(f).ok())
+        .and_then(|b| serde_json::from_slice(&b).ok())
+        .unwrap_or_default()
+}
+
+/// Keep Preview's leftovers on the disk (none: the file goes).
+fn save_preview_leftovers(list: &[PathBuf]) {
+    let Some(f) = preview_leftovers_file() else {
+        return;
+    };
+    let _ = if list.is_empty() {
+        std::fs::remove_file(&f)
+    } else {
+        serde_json::to_vec(list)
+            .map_err(std::io::Error::other)
+            .and_then(|b| std::fs::write(&f, b))
+    };
 }
 
 /// The file a download's Preview opens: the engine's own name for it once it knows it (a

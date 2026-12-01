@@ -6046,32 +6046,10 @@ pub fn preview_download(file: &Path, link: bool) {
     });
 }
 
-/// "Preview" of a torrent: its file (a multi-file torrent's folder: its largest file, the
-/// video) opens with its program. Returns at once.
-pub fn preview_torrent(dest: &Path) {
-    fn largest(dir: &Path) -> Option<(u64, PathBuf)> {
-        std::fs::read_dir(dir)
-            .ok()?
-            .flatten()
-            .filter_map(|e| {
-                let p = e.path();
-                if p.is_dir() {
-                    largest(&p)
-                } else {
-                    Some((e.metadata().ok()?.len(), p))
-                }
-            })
-            .max()
-    }
-    let dest = dest.to_owned();
-    crate::launch::spawn("preview", move || {
-        let file = if dest.is_dir() {
-            largest(&dest).map_or(dest, |(_, p)| p)
-        } else {
-            dest
-        };
-        open_download_now(&file, false);
-    });
+/// "Preview" of a torrent: its video or sound file (`torrents::preview_file`, from the
+/// torrent's own list) opens with its program. Returns at once.
+pub fn preview_torrent(file: PathBuf) {
+    crate::launch::spawn("preview", move || open_download_now(&file, false));
 }
 
 /// A second name for the part file, the finished file's own (`<folder>\.mdm-preview\<name>`): the

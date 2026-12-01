@@ -373,6 +373,17 @@ impl Category {
         })
     }
 
+    /// Whether `file_name` is a video or a sound file, by the Video and Music categories' types
+    /// (#1682: Preview opens only what a player can show before it is complete).
+    pub fn playable(file_name: &str) -> bool {
+        let Some((_, ext)) = file_name.rsplit_once('.') else {
+            return false;
+        };
+        [Category::Video, Category::Music]
+            .into_iter()
+            .any(|c| c.extensions().iter().any(|p| type_matches(p, ext)))
+    }
+
     /// [`Self::of`] as it was before #1063 (every category's types listed again for each
     /// name), for the tests that show both give the same answers.
     #[cfg(test)]
@@ -3329,6 +3340,19 @@ mod tests {
         assert_eq!(Category::of("movie.part.r01"), Category::Compressed);
         assert_eq!(Category::of("setup.exe"), Category::Programs);
         assert_eq!(Category::of("song.mp3"), Category::Music);
+        // #1682: what Preview offers to open before it is complete.
+        for yes in ["film.MKV", "clip.mp4", "song.mp3", "book.m4b"] {
+            assert!(Category::playable(yes), "{yes}");
+        }
+        for no in [
+            "setup.exe",
+            "archive.zip",
+            "paper.pdf",
+            "README",
+            "film.mkv.torrent",
+        ] {
+            assert!(!Category::playable(no), "{no}");
+        }
         assert_eq!(Category::of("README"), Category::General);
         assert_eq!(Category::of("x.unknown"), Category::General);
     }
