@@ -467,7 +467,11 @@ pub(crate) fn merge_external_subs(v: &mut Video, subs: &[mdm_ipc::ExternalSub]) 
             }
             (Some(n), _) => format!("{n} ({ext})"),
             (None, Some(l)) => format!("{} ({ext})", l.to_ascii_uppercase()),
-            (None, None) => format!("Subtitle {} ({ext})", i + 1),
+            (None, None) => crate::i18n::fmt(
+                // i18n: fallback label in the video subtitle list when a captured track has no name or language ({n} = 1, 2…, {ext} = VTT, SRT…)
+                crate::i18n::t("Subtitle {n} ({ext})"),
+                &[("n", &(i + 1).to_string()), ("ext", &ext)],
+            ),
         };
         v.subtitles
             .push(mdm_tools::resolve::Track { code, name: label });
@@ -615,19 +619,27 @@ pub fn video_add(
         Some(m) if mdm_tools::resolve::is_audio(&p.choice) => (crate::model::Category::Music, m),
         _ => (crate::model::Category::Video, folder),
     };
+    let offered = menu_subtitles(&p.video, std::slice::from_ref(&p.choice), pref).0;
     let subs = match p.sub_lang.as_deref() {
         Some("") => Subs {
             embed: pref.embed,
             ..Default::default()
         },
-        Some(code) => crate::videodlg::subs_for_choice(
-            &p.choice,
-            &Subs {
-                langs: vec![code.to_owned()],
-                automatic: p.sub_auto.unwrap_or(false),
-                embed: pref.embed,
-            },
-        ),
+        Some(code) => offered
+            .iter()
+            .find(|s| s.code == code && p.sub_auto.is_none_or(|a| s.automatic == a))
+            .or_else(|| offered.iter().find(|s| s.code == code))
+            .map(|s| {
+                crate::videodlg::subs_for_choice(
+                    &p.choice,
+                    &Subs {
+                        langs: vec![s.code.clone()],
+                        automatic: s.automatic,
+                        embed: pref.embed,
+                    },
+                )
+            })
+            .unwrap_or_else(|| crate::videodlg::default_subs(&p.video, &p.choice, pref)),
         None => crate::videodlg::default_subs(&p.video, &p.choice, pref),
     };
     Some(VideoAdd {
@@ -1674,41 +1686,54 @@ mod tests {
             ext: Some("vtt".into()),
             ..Default::default()
         }];
-        let job = l.begin(&look(SRC, None, None), &cmd, false, now).unwrap();
-        let mut v = mdm_tools::resolve::parse(STREAM.as_bytes()).unwrap();
-        merge_external_subs(&mut v, &job.external_subs);
-        *lock(&job.found) = Found::of(Ok(Looked::Video(v)), false);
+        let mut pick_sub =
+            |sub_lang: Option<&str>, sub_auto: Option<bool>, pref: &Subs, idx: usize| {
+                let mut c = cmd.clone();
+                c.cookies = Some(format!("a={idx}"));
+                let job = l.begin(&look(SRC, None, None), &c, false, now).unwrap();
+                let mut v = mdm_tools::resolve::parse(STREAM.as_bytes()).unwrap();
+                merge_external_subs(&mut v, &job.external_subs);
+                *lock(&job.found) = Found::of(Ok(Looked::Video(v)), false);
 
-        let polled = l.poll(&job.token, now);
-        assert_eq!(polled.state, lookup::READY);
-        assert!(
-            polled.subtitles.iter().any(|s| s.code == "ext:0"),
-            "external sub exposed in answer: {:?}",
-            polled.subtitles
-        );
+                let polled = l.poll(&job.token, now);
+                assert_eq!(polled.state, lookup::READY);
+                assert!(
+                    polled.subtitles.iter().any(|s| s.code == "ext:0"),
+                    "external sub exposed in answer: {:?}",
+                    polled.subtitles
+                );
 
-        let picked = l
-            .pick(
-                &VideoPick {
-                    token: job.token.clone(),
-                    choice: 0,
-                    store_id: None,
-                    sub_lang: Some("ext:0".into()),
-                    sub_auto: Some(false),
-                },
-                false,
-                now,
-            )
-            .unwrap();
-        let add = video_add(
-            picked,
-            &PathBuf::from("Downloads"),
-            None,
-            true,
-            &Subs::default(),
-        )
-        .unwrap();
+                let picked = l
+                    .pick(
+                        &VideoPick {
+                            token: job.token,
+                            choice: 0,
+                            store_id: None,
+                            sub_lang: sub_lang.map(str::to_owned),
+                            sub_auto,
+                        },
+                        false,
+                        now,
+                    )
+                    .unwrap();
+                video_add(picked, &PathBuf::from("Downloads"), None, true, pref).unwrap()
+            };
+
+        let add = pick_sub(Some("ext:0"), Some(false), &Subs::default(), 1);
         assert_eq!(add.subs.langs, ["ext:0"]);
         assert_eq!(add.context.external_subs.len(), 1);
+
+        // An unoffered subtitle code is ignored and falls back to the default preference.
+        let pref_de = Subs {
+            langs: vec!["de".into()],
+            embed: true,
+            ..Default::default()
+        };
+        let bad_add = pick_sub(Some("not-offered"), Some(false), &pref_de, 2);
+        assert_eq!(bad_add.subs.langs, ["de"]);
+
+        // Explicit empty sub_lang chooses no subtitles even with a default preference.
+        let none_add = pick_sub(Some(""), None, &pref_de, 3);
+        assert!(none_add.subs.langs.is_empty());
     }
 }

@@ -244,9 +244,9 @@ struct SubIn {
     origin: Option<String>,
 }
 
-/// Validates and bounds browser-captured external subtitles (public `http(s)` URLs only, capped
-/// at 32 entries).
-fn clean_subs(subs: &[SubIn]) -> Vec<mdm_ipc::ExternalSub> {
+/// Validates and bounds browser-captured external subtitles (`http(s)` URLs only, keeping
+/// local/network addresses allowed only when the page itself is local, capped at 32 entries).
+fn clean_subs(subs: &[SubIn], page: &str) -> Vec<mdm_ipc::ExternalSub> {
     let field = |s: &Option<String>, max: usize| {
         s.as_deref()
             .map(str::trim)
@@ -256,6 +256,9 @@ fn clean_subs(subs: &[SubIn]) -> Vec<mdm_ipc::ExternalSub> {
     subs.iter()
         .filter_map(|s| {
             let url = web_header(Some(&s.url))?;
+            if !mdm_ipc::capture::web_target_allowed(url, page) {
+                return None;
+            }
             Some(mdm_ipc::ExternalSub {
                 url: url.to_owned(),
                 lang: field(&s.lang, 32),
@@ -737,7 +740,7 @@ fn video_command(
         cookie_jar: m.cookie_jar.clone(),
         user_agent: m.user_agent.clone(),
         private: m.private,
-        external_subs: clean_subs(&m.subs),
+        external_subs: clean_subs(&m.subs, &m.url),
         ..Default::default()
     })
 }
@@ -824,7 +827,7 @@ fn menu_command(
                 cookie_jar: m.cookie_jar.clone(),
                 user_agent: m.user_agent.clone(),
                 private: m.private,
-                external_subs: clean_subs(&m.subs),
+                external_subs: clean_subs(&m.subs, &l.page),
                 ..Default::default()
             }
         }
@@ -2610,7 +2613,13 @@ mod tests {
                 "subs": [
                     {"url": "https://cdn.test/tr.vtt", "lang": "tr", "name": "Türkçe", "ext": "VTT", "referer": "https://videos.test/"},
                     {"url": "javascript:alert(1)", "lang": "en"},
-                    {"url": "https://cdn.test/bad url.srt", "lang": "de"}
+                    {"url": "https://cdn.test/bad url.srt", "lang": "de"},
+                    {"url": "http://127.0.0.1:8080/secret.vtt", "lang": "en"},
+                    {"url": "http://localhost/local.vtt", "lang": "en"},
+                    {"url": "http://192.168.1.2/lan.vtt", "lang": "en"},
+                    {"url": "http://[::1]/loop.vtt", "lang": "en"},
+                    {"url": "http://169.254.169.254/latest.vtt", "lang": "en"},
+                    {"url": "http://0.0.0.0/any.vtt", "lang": "en"}
                 ]
             }"#,
         )
@@ -2620,6 +2629,21 @@ mod tests {
         assert_eq!(sub_cmd.external_subs[0].url, "https://cdn.test/tr.vtt");
         assert_eq!(sub_cmd.external_subs[0].lang.as_deref(), Some("tr"));
         assert_eq!(sub_cmd.external_subs[0].ext.as_deref(), Some("vtt"));
+        // A local page may capture local subtitles (e.g. the lab server).
+        let local_subs: Message = serde_json::from_str(
+            r#"{
+                "video": true,
+                "url": "http://127.0.0.1:8765/watch",
+                "subs": [{"url": "http://127.0.0.1:8765/tr.vtt", "lang": "tr"}]
+            }"#,
+        )
+        .unwrap();
+        let local_cmd = video_command(&local_subs, &rules, browser(&local_subs)).unwrap();
+        assert_eq!(local_cmd.external_subs.len(), 1);
+        assert_eq!(
+            local_cmd.external_subs[0].url,
+            "http://127.0.0.1:8765/tr.vtt"
+        );
         let mut many_subs = Vec::new();
         for i in 0..40 {
             many_subs.push(SubIn {

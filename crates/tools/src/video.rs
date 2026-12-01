@@ -282,6 +282,7 @@ fn subtitle_args(subs: &Subs, ffmpeg: bool) -> Vec<String> {
 
 #[derive(Clone)]
 struct ExternalSubsRun {
+    page: String,
     browser: proc::FromBrowser,
     subs: Subs,
     external: Vec<mdm_ipc::ExternalSub>,
@@ -389,22 +390,76 @@ fn sub_cookie_header(url: &reqwest::Url, browser: &proc::FromBrowser) -> Option<
     (!pairs.is_empty()).then(|| pairs.join("; "))
 }
 
-fn ff_sub_file(p: &Path) -> std::ffi::OsString {
-    let mut s = std::ffi::OsString::from("file:");
-    s.push(p);
-    s
+/// Scratch subtitle file in MDM's temporary folder, removed on drop if not moved out.
+struct SubScratch(PathBuf);
+
+impl SubScratch {
+    fn new(ext: &str) -> Self {
+        use std::sync::atomic::{AtomicU64, Ordering};
+        static N: AtomicU64 = AtomicU64::new(0);
+        Self(crate::workdir::temp_dir().join(format!(
+            "mdm-sub-{}-{}.{ext}",
+            std::process::id(),
+            N.fetch_add(1, Ordering::Relaxed)
+        )))
+    }
+}
+
+impl Drop for SubScratch {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_file(&self.0);
+    }
+}
+
+fn free_sub_path(dir: &Path, stem: &str, tag: &str, ext: &str, idx: usize) -> PathBuf {
+    (0..100u32)
+        .map(|n| {
+            if n == 0 {
+                dir.join(format!("{stem}.{tag}.{ext}"))
+            } else {
+                dir.join(format!("{stem}.{tag}-{n}.{ext}"))
+            }
+        })
+        .find(|p| !p.exists())
+        .unwrap_or_else(|| dir.join(format!("{stem}.{tag}-{idx}-{}.{ext}", std::process::id())))
+}
+
+fn move_scratch_to_free(src: &Path, dest: &Path) -> std::io::Result<()> {
+    if std::fs::rename(src, dest).is_ok() {
+        return Ok(());
+    }
+    let mut from = std::fs::File::open(src)?;
+    let mut to = std::fs::OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .open(dest)?;
+    if let Err(e) = std::io::copy(&mut from, &mut to) {
+        drop(to);
+        let _ = std::fs::remove_file(dest);
+        return Err(e);
+    }
+    drop(from);
+    let _ = std::fs::remove_file(src);
+    Ok(())
+}
+
+fn sub_url_allowed(sub_url: &str, page: &str) -> Option<reqwest::Url> {
+    let url = reqwest::Url::parse(sub_url).ok()?;
+    if !matches!(url.scheme(), "http" | "https") {
+        return None;
+    }
+    let page_url = reqwest::Url::parse(page).ok();
+    mdm_ipc::capture::local_allowed(&url, page_url.as_ref()).then_some(url)
 }
 
 async fn fetch_external_sub_bytes(
     sub: &mdm_ipc::ExternalSub,
+    page: &str,
     browser: &proc::FromBrowser,
     opts: &mdm_engine::Options,
 ) -> Option<Vec<u8>> {
     use reqwest::header::{COOKIE, ORIGIN, REFERER};
-    let url = reqwest::Url::parse(&sub.url).ok()?;
-    if !matches!(url.scheme(), "http" | "https") {
-        return None;
-    }
+    let url = sub_url_allowed(&sub.url, page)?;
     let mut o = opts.clone();
     if let Some(ua) = browser
         .user_agent
@@ -470,7 +525,14 @@ async fn fetch_external_sub_bytes(
     (!out.is_empty() && !is_sprite_or_html(&out)).then_some(out)
 }
 
-fn convert_sub_to_srt(raw_path: &Path, ffmpeg: Option<&Path>) -> PathBuf {
+fn convert_sub_to_srt(
+    raw_path: &Path,
+    dir: &Path,
+    stem: &str,
+    tag: &str,
+    idx: usize,
+    ffmpeg: Option<&Path>,
+) -> PathBuf {
     let ext = raw_path
         .extension()
         .map(|e| e.to_string_lossy().to_ascii_lowercase())
@@ -481,20 +543,44 @@ fn convert_sub_to_srt(raw_path: &Path, ffmpeg: Option<&Path>) -> PathBuf {
     let Some(ff) = ffmpeg else {
         return raw_path.to_path_buf();
     };
-    let srt_path = raw_path.with_extension("srt");
+    let scratch = SubScratch::new("srt");
     let mut cmd = crate::proc::program(ff);
     cmd.args(["-nostdin", "-y", "-v", "error", "-i"])
-        .arg(ff_sub_file(raw_path))
-        .arg(ff_sub_file(&srt_path));
+        .arg(ff_file(raw_path))
+        .arg(ff_file(&scratch.0));
     if crate::proc::output(cmd, "ffmpeg", Duration::from_secs(60)).is_ok()
-        && std::fs::metadata(&srt_path).is_ok_and(|m| m.len() > 0)
+        && std::fs::metadata(&scratch.0).is_ok_and(|m| m.len() > 0)
     {
-        let _ = std::fs::remove_file(raw_path);
-        srt_path
-    } else {
-        let _ = std::fs::remove_file(&srt_path);
-        raw_path.to_path_buf()
+        let srt_path = free_sub_path(dir, stem, tag, "srt", idx);
+        if move_scratch_to_free(&scratch.0, &srt_path).is_ok() {
+            let _ = std::fs::remove_file(raw_path);
+            return srt_path;
+        }
     }
+    raw_path.to_path_buf()
+}
+
+/// Number of subtitle streams already present in `file`, as ffprobe reports them.
+fn subtitle_streams(ffprobe: &Path, file: &Path) -> usize {
+    let mut cmd = crate::proc::program(ffprobe);
+    cmd.args([
+        "-v",
+        "error",
+        "-select_streams",
+        "s",
+        "-show_entries",
+        "stream=index",
+        "-of",
+        "json",
+    ])
+    .arg(ff_file(file));
+    let Ok(out) = proc::output(cmd, "ffprobe", Duration::from_secs(60)) else {
+        return 0;
+    };
+    serde_json::from_slice::<serde_json::Value>(&out)
+        .ok()
+        .and_then(|v| v["streams"].as_array().map(Vec::len))
+        .unwrap_or(0)
 }
 
 fn mux_sidecars(
@@ -516,6 +602,10 @@ fn mux_sidecars(
     let (Some(ff), Some(codec)) = (ffmpeg, sub_codec) else {
         return false;
     };
+    let Ok(in_len) = std::fs::metadata(f).map(|m| m.len()) else {
+        return false;
+    };
+    let existing_subs = ffprobe_of(ff).map_or(0, |probe| subtitle_streams(&probe, f));
     let dir = f.parent().unwrap_or_else(|| Path::new("."));
     let stem = f
         .file_stem()
@@ -524,9 +614,9 @@ fn mux_sidecars(
     let temp = dir.join(format!("{stem}.temp.{vext}"));
     let mut cmd = crate::proc::program(ff);
     cmd.args(["-nostdin", "-y", "-v", "error", "-i"])
-        .arg(ff_sub_file(f));
+        .arg(ff_file(f));
     for (p, _) in sidecars {
-        cmd.arg("-i").arg(ff_sub_file(p));
+        cmd.arg("-i").arg(ff_file(p));
     }
     cmd.args(["-map", "0"]);
     for i in 0..sidecars.len() {
@@ -536,27 +626,24 @@ fn mux_sidecars(
     for (i, (_, lang)) in sidecars.iter().enumerate() {
         if !lang.is_empty() {
             let l: String = lang.chars().take(16).collect();
-            cmd.args([&format!("-metadata:s:s:{i}"), &format!("language={l}")]);
+            let stream_idx = existing_subs + i;
+            cmd.args([
+                &format!("-metadata:s:s:{stream_idx}"),
+                &format!("language={l}"),
+            ]);
         }
     }
-    cmd.arg(ff_sub_file(&temp));
-    let ok = crate::proc::output(cmd, "ffmpeg", Duration::from_secs(120)).is_ok()
-        && std::fs::metadata(&temp).is_ok_and(|m| m.len() > 0);
-    if ok {
-        let replaced = {
-            #[cfg(windows)]
-            {
-                let _ = std::fs::remove_file(f);
-            }
-            std::fs::rename(&temp, f).is_ok()
-        };
-        if replaced {
-            for (p, _) in sidecars {
-                let _ = std::fs::remove_file(p);
-            }
-            note(progress, "Embedded subtitles into the video".into());
-            return true;
+    cmd.arg(ff_file(&temp));
+    // A copy runs at the disk's speed: a minute, and a second for every 2 MB (as cover::embed).
+    let timeout = Duration::from_secs(60 + in_len / (2 << 20));
+    let ok = crate::proc::output(cmd, "ffmpeg", timeout).is_ok()
+        && std::fs::metadata(&temp).is_ok_and(|m| m.len() > 0 && m.len() >= in_len);
+    if ok && crate::cover::replace(&temp, f).is_ok() {
+        for (p, _) in sidecars {
+            let _ = std::fs::remove_file(p);
         }
+        note(progress, "Embedded subtitles into the video".into());
+        return true;
     }
     let _ = std::fs::remove_file(&temp);
     false
@@ -586,6 +673,7 @@ fn finish_external_subs(
     for (idx, sub) in selected {
         let Some(bytes) = by.engine.handle.block_on(fetch_external_sub_bytes(
             sub,
+            &ext_subs.page,
             &ext_subs.browser,
             &by.engine.opts,
         )) else {
@@ -593,20 +681,11 @@ fn finish_external_subs(
         };
         let tag = sanitize_sub_tag(sub, idx);
         let ext = normalized_sub_ext(sub.ext.as_deref().unwrap_or(""));
-        let raw_path = (0..100u32)
-            .map(|n| {
-                if n == 0 {
-                    dir.join(format!("{stem}.{tag}.{ext}"))
-                } else {
-                    dir.join(format!("{stem}.{tag}-{n}.{ext}"))
-                }
-            })
-            .find(|p| !p.exists())
-            .unwrap_or_else(|| dir.join(format!("{stem}.{tag}-{idx}.{ext}")));
+        let raw_path = free_sub_path(dir, &stem, &tag, ext, idx);
         if std::fs::write(&raw_path, &bytes).is_err() {
             continue;
         }
-        let final_path = convert_sub_to_srt(&raw_path, ffmpeg);
+        let final_path = convert_sub_to_srt(&raw_path, dir, &stem, &tag, idx, ffmpeg);
         sidecars.push((
             final_path,
             sub.lang.as_deref().map(str::trim).unwrap_or("").to_owned(),
@@ -4455,6 +4534,7 @@ impl VideoJob {
                 .flatten(),
         );
         let ext_subs = ExternalSubsRun {
+            page: browser.referer.clone().unwrap_or_else(|| url.to_owned()),
             browser: browser.clone(),
             subs: subs.clone(),
             external: external_subs,
@@ -5411,17 +5491,62 @@ mod tests {
         let log = d.join("ffmpeg.log");
         let ffmpeg = write_stub_ffmpeg(d, &log);
 
-        // 1. Convert .vtt -> .srt using ffmpeg and remove raw .vtt.
+        // 1. Convert .vtt -> scratch .srt and preserve any pre-existing Talk.tr.srt.
+        let existing_srt = d.join("Talk.tr.srt");
+        std::fs::write(&existing_srt, b"KEEP_ME").unwrap();
         let raw_vtt = d.join("Talk.tr.vtt");
         std::fs::write(&raw_vtt, b"WEBVTT\n\n00:00:01.000 --> 00:00:02.000\nHi\n").unwrap();
-        let converted = convert_sub_to_srt(&raw_vtt, Some(&ffmpeg));
-        assert_eq!(converted, d.join("Talk.tr.srt"));
-        assert!(!raw_vtt.exists(), "raw .vtt replaced by .srt");
+        let converted = convert_sub_to_srt(&raw_vtt, d, "Talk", "tr", 0, Some(&ffmpeg));
+        assert_eq!(converted, d.join("Talk.tr-1.srt"));
+        assert_eq!(std::fs::read(&existing_srt).unwrap(), b"KEEP_ME");
+        assert!(!raw_vtt.exists(), "raw .vtt replaced by converted .srt");
         assert!(converted.is_file());
         let logged = std::fs::read_to_string(&log).unwrap();
-        assert!(logged.contains("Talk.tr.vtt") && logged.contains("Talk.tr.srt"));
+        assert!(logged.contains("Talk.tr.vtt") && logged.contains("mdm-sub-"));
 
-        // 2. Mux video + sidecar .srt into .mp4 with mov_text and remove sidecar on success.
+        // Failing ffmpeg leaves raw .vtt and existing .srt untouched.
+        let missing_ff = d.join("missing-ffmpeg");
+        let raw_keep = d.join("Talk.tr-2.vtt");
+        std::fs::write(
+            &raw_keep,
+            b"WEBVTT\n\n00:00:01.000 --> 00:00:02.000\nKeep\n",
+        )
+        .unwrap();
+        assert_eq!(
+            convert_sub_to_srt(&raw_keep, d, "Talk", "tr", 0, Some(&missing_ff)),
+            raw_keep
+        );
+        assert!(raw_keep.is_file());
+        assert_eq!(std::fs::read(&existing_srt).unwrap(), b"KEEP_ME");
+
+        // 2. Stub ffprobe with 2 pre-existing subtitle streams offsets -metadata:s:s:N to :2.
+        #[cfg(windows)]
+        let ffprobe = {
+            let p = d.join("fake-ffprobe.cmd");
+            std::fs::write(
+                &p,
+                "@echo off\r\necho {\"streams\":[{\"index\":2},{\"index\":3}]}\r\n",
+            )
+            .unwrap();
+            p
+        };
+        #[cfg(not(windows))]
+        let ffprobe = {
+            use std::os::unix::fs::PermissionsExt;
+            let p = d.join("fake-ffprobe");
+            std::fs::write(
+                &p,
+                "#!/bin/sh\nprintf '{\"streams\":[{\"index\":2},{\"index\":3}]}\\n'\n",
+            )
+            .unwrap();
+            let mut perms = std::fs::metadata(&p).unwrap().permissions();
+            perms.set_mode(0o755);
+            std::fs::set_permissions(&p, perms).unwrap();
+            p
+        };
+        let _ = ffprobe;
+
+        // 3. Mux video + sidecar .srt into .mp4 with mov_text, offset metadata, and cleanup.
         let _ = std::fs::remove_file(&log);
         let video = d.join("Talk.mp4");
         std::fs::write(&video, b"ORIGINAL_MP4").unwrap();
@@ -5443,7 +5568,7 @@ mod tests {
             "sidecar cleaned up after successful mux"
         );
         let mux_log = std::fs::read_to_string(&log).unwrap();
-        for flag in ["-map", "mov_text", "language=tr"] {
+        for flag in ["-map", "mov_text", "-metadata:s:s:2", "language=tr"] {
             assert!(mux_log.contains(flag), "missing {flag} in:\n{mux_log}");
         }
         assert!(
@@ -5455,6 +5580,39 @@ mod tests {
                 .any(|(_, n)| n.contains("Embedded subtitles")),
             "muxing note recorded"
         );
+
+        // 4. Reject output smaller than input and keep original video intact.
+        let big_video = d.join("Big.mp4");
+        let original = b"ORIGINAL_MP4_PAYLOAD_LARGER_THAN_THE_STUB_OUTPUT_FILE";
+        std::fs::write(&big_video, original).unwrap();
+        let extra_sub = d.join("Big.en.srt");
+        std::fs::write(&extra_sub, b"1\n00:00:01,000 --> 00:00:02,000\nHi\n").unwrap();
+        assert!(!mux_sidecars(
+            &big_video,
+            &[(extra_sub.clone(), "en".into())],
+            Some(&ffmpeg),
+            &progress
+        ));
+        assert_eq!(std::fs::read(&big_video).unwrap(), original);
+        assert!(extra_sub.is_file());
+
+        // 5. Local/LAN subtitle URLs are blocked for public pages, allowed for local pages.
+        assert!(sub_url_allowed("https://cdn.example/tr.vtt", "https://videos.test/w").is_some());
+        for local in [
+            "http://127.0.0.1:8080/tr.vtt",
+            "http://localhost/tr.vtt",
+            "http://192.168.1.2/tr.vtt",
+            "http://[::1]/tr.vtt",
+        ] {
+            assert!(
+                sub_url_allowed(local, "https://videos.test/w").is_none(),
+                "{local}"
+            );
+            assert!(
+                sub_url_allowed(local, "http://127.0.0.1:8765/w").is_some(),
+                "{local}"
+            );
+        }
     }
 
     /// Embed chapters (#827): `--embed-chapters` for a video or the sound as the site has it,

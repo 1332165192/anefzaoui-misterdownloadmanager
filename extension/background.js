@@ -1621,12 +1621,12 @@ function drmKey(a) {
   return method.startsWith("SAMPLE-AES") || (a.KEYFORMAT !== undefined && a.KEYFORMAT !== "identity");
 }
 
-// {heights, duration, drm, live, children, variants, subtitles}: `children`, the addresses (without their query) a
+// {heights, duration, drm, live, children}: `children`, the addresses (without their query) a
 // master playlist names: its variants and renditions, the same stream.
 function parseHls(text, base) {
   const lines = text.replace(/^﻿/, "").split(/\r?\n/).map((l) => l.trim());
   if (!lines[0].startsWith("#EXTM3U")) return null;
-  const info = { heights: [], duration: 0, drm: false, live: true, children: [], variants: [], subtitles: [] };
+  const info = { heights: [], duration: 0, drm: false, live: true, children: [] };
   const child = (uri) => {
     try {
       info.children.push(pathOf(new URL(uri, base).href));
@@ -1638,24 +1638,13 @@ function parseHls(text, base) {
     const l = lines[i];
     const value = l.slice(l.indexOf(":") + 1);
     if (l.startsWith("#EXT-X-STREAM-INF:")) {
-      const a = hlsAttrs(value);
-      const res = /(\d+)x(\d+)$/.exec(a.RESOLUTION || "") || [];
-      const w = Number(res[1]) || 0;
-      const h = Number(res[2]) || 0;
+      const h = Number((/x(\d+)$/.exec(hlsAttrs(value).RESOLUTION || "") || [])[1]);
       if (h) info.heights.push(h);
-      const bandwidth = Number(a["AVERAGE-BANDWIDTH"] || a.BANDWIDTH) || 0;
-      const fps = parseFloat(a["FRAME-RATE"]) || 0;
-      if (h || bandwidth) info.variants.push({ height: h, width: w, bandwidth, fps, codecs: a.CODECS || "" });
       const uri = lines.slice(i + 1).find((x) => x && !x.startsWith("#"));
       if (uri) child(uri);
     } else if (l.startsWith("#EXT-X-MEDIA:") || l.startsWith("#EXT-X-I-FRAME-STREAM-INF:")) {
       const a = hlsAttrs(value);
       if (a.URI) child(a.URI);
-      if (l.startsWith("#EXT-X-MEDIA:") && (a.TYPE || "").toUpperCase() === "SUBTITLES" && a.URI) {
-        const code = (a.LANGUAGE || "").trim() || "und";
-        const label = (a.NAME || "").trim() || code;
-        info.subtitles.push({ code, label });
-      }
     } else if (l.startsWith("#EXT-X-KEY:") || l.startsWith("#EXT-X-SESSION-KEY:")) {
       if (drmKey(hlsAttrs(value))) info.drm = true;
     } else if (l.startsWith("#EXTINF:")) {
@@ -1682,47 +1671,12 @@ function parseDash(text) {
   const attr = (tag, name) => (new RegExp(`\\s${name}\\s*=\\s*["']([^"']*)["']`).exec(tag) || [])[1];
   const mpd = (/<(?:\w+:)?MPD\b[^>]*>/.exec(text) || [""])[0];
   const heights = [];
-  const variants = [];
-  const subtitles = [];
-  for (const [block, openTag] of text.matchAll(/<(?:\w+:)?AdaptationSet\b([^>]*)>([\s\S]*?)<\/(?:\w+:)?AdaptationSet>/g)) {
-    const aTag = ` ${openTag}`;
-    const cType = (attr(aTag, "contentType") || "").toLowerCase();
-    const aMime = (attr(aTag, "mimeType") || "").toLowerCase();
-    const lang = (attr(aTag, "lang") || "").trim();
-    if (cType === "text" || /vtt|ttml|subrip|srt/.test(aMime)) {
-      const code = lang || "und";
-      const labelMatch = /<(?:\w+:)?Label\b[^>]*>([^<]+)<\/(?:\w+:)?Label>/i.exec(block);
-      const label = (labelMatch && labelMatch[1].trim()) || code;
-      if (!subtitles.some((s) => s.code === code && s.label === label)) subtitles.push({ code, label });
-      continue;
-    }
-    const aHeight = Number(attr(aTag, "height")) || 0;
-    const aCodecs = attr(aTag, "codecs") || "";
-    for (const [rTag] of block.matchAll(/<(?:\w+:)?Representation\b[^>]*>/g)) {
-      const h = Number(attr(rTag, "height")) || aHeight;
-      const bw = Number(attr(rTag, "bandwidth")) || 0;
-      const codecs = attr(rTag, "codecs") || aCodecs;
-      const rMime = (attr(rTag, "mimeType") || aMime).toLowerCase();
-      const fpsStr = attr(rTag, "frameRate") || attr(aTag, "frameRate") || "";
-      let fps = 0;
-      if (/^\d+(?:\.\d+)?$/.test(fpsStr)) fps = Number(fpsStr);
-      else if (/^(\d+)\/(\d+)$/.test(fpsStr)) {
-        const [, num, den] = /^(\d+)\/(\d+)$/.exec(fpsStr);
-        if (Number(den) > 0) fps = Number(num) / Number(den);
-      }
-      if (h && !rMime.startsWith("audio/") && cType !== "audio") {
-        variants.push({ height: h, width: Number(attr(rTag, "width")) || 0, bandwidth: bw, fps, codecs });
-      }
-    }
-  }
   for (const [tag] of text.matchAll(/<(?:\w+:)?(?:Representation|AdaptationSet)\b[^>]*>/g)) {
     const h = Number(attr(tag, "height"));
     if (h) heights.push(h);
   }
   return {
     heights,
-    variants,
-    subtitles,
     duration: isoSeconds(attr(mpd, "mediaPresentationDuration")),
     drm: /<(?:\w+:)?ContentProtection\b/.test(text),
     live: attr(mpd, "type") === "dynamic",

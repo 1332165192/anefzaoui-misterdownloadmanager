@@ -4584,6 +4584,10 @@
 #. text in the Scheduler window
 #. Sunday, as short as a calendar's column head (two letters in English)
 	Su	Su
+#. text in videolookup.rs
+#. fallback label in the video subtitle list when a captured track has no name or language ({n} = 1, 2…, {ext} = VTT, SRT…)
+#. {n} = a number (keep the braces as they are)
+	Subtitle {n} ({ext})	Subtitle {n} ({ext})
 #. text in the Download video window
 #. label before the list of a video's subtitle languages
 	Subtitles	Subtitles
