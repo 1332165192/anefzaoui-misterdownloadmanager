@@ -71,6 +71,15 @@ from a diff. Items that stop earning their place are removed.
         builds): what only the site uses lives under `tools/website/` or is in `ci.yml`'s
         `paths-ignore` and `pages.yml`'s `paths` (`tools/security/tests/test_ci_paths.py` checks
         the build's imports).
+- **Triggered by:** a diff where a crate reads a new file from outside its own folder
+  (`include_str!`, `include_bytes!`, `build.rs`, a test opening a file), adds a folder or a kind
+  of file, or changes `tools/ci/`.
+  - [ ] What CI runs is decided by `tools/ci/affected.py` (Chromium's `gn analyze` idea: changed
+        files, then the crates that own or read them, then every crate depending on those; a
+        file no rule knows runs everything). A new file a crate reads is mapped to that crate in
+        its `RULES`, a new folder is classified, and `tools/ci/tests` passes (it checks every
+        tracked file and every such read). A pull request is judged by `main`'s copy of the
+        analyzer; a change to it, a workflow or a root file runs everything.
 
 ## Supply chain
 

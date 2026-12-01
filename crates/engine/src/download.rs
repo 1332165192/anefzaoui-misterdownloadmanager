@@ -2320,9 +2320,7 @@ fn client_with(
         None => (builder, inner),
     };
     let builder = if !follow {
-        builder
-            .redirect(reqwest::redirect::Policy::none())
-            .referer(false)
+        builder.redirect(reqwest::redirect::Policy::none())
     } else if route.is_any() {
         builder.redirect(reqwest::redirect::Policy::custom(move |attempt| {
             if let Some(h) = attempt.url().host_str() {
@@ -2354,6 +2352,8 @@ fn client_with(
     };
     seen.set_proxied(proxied);
     Ok(builder
+        // Keep any Referer the download carries instead of replacing it with the redirecting URL (#2110).
+        .referer(false)
         // Each connection's opening timed (#140): the download's own, no extra probe.
         .connector_layer(crate::server::Timed(seen.clone()))
         .dns_resolver(Arc::new(
