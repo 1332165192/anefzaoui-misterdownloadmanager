@@ -3825,6 +3825,9 @@
 #. tooltip (why a control is greyed) in the Add torrent window
 #. why "Connect over uTP too" is greyed in Torrent settings: the proxy is on
 	Off with the proxy: uTP goes over UDP, which a SOCKS5 proxy doesn't carry	Off with the proxy: uTP goes over UDP, which a SOCKS5 proxy doesn't carry
+#. text in the Add torrent window
+#. Torrent settings, under "Save .torrent links as a normal download"
+	Off: a .torrent link opens Add torrent. Magnet links always open Add torrent.	Off: a .torrent link opens Add torrent. Magnet links always open Add torrent.
 #. text in phonesettings.rs
 #. the phone's Settings → General: what happens when "Resume even if the file changed on the server" is off
 	Off: a changed file downloads again from the start	Off: a changed file downloads again from the start
@@ -4580,6 +4583,9 @@
 #. text in categories.rs; text in phoneoptions.rs; text in a download's Properties window; text in the Add torrent window
 #. verb: a phone's form's main button: keep what was typed
 	Save	Save
+#. checkbox in the Add torrent window
+#. Torrent settings: download http/https .torrent links as normal files instead of opening Add torrent (#1958)
+	Save .torrent links as a normal download	Save .torrent links as a normal download
 #. text in a dialog box
 	Save As	Save As
 #. text in a download's progress window
