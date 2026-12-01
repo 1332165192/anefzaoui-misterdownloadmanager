@@ -147,6 +147,7 @@ image = { workspace = true, features = ["jpeg", "gif", "webp", "bmp"] }
 [target.'cfg(target_os = "macos")'.dependencies]
 # Finder's file icons (unix.rs file_icon); already in the tree through winit and rfd.
 objc2 = "0.6.5"
+objc2-core-foundation = { version = "0.3.2", default-features = false, features = ["std", "CFCalendar", "CFDateFormatter", "CFLocale", "CFString"] }
 # .torrent files and magnet links Finder hands over as Apple events (unix.rs open_events, #698).
 objc2-foundation = { version = "0.3.2", default-features = false, features = ["std", "NSString", "NSGeometry", "objc2-core-foundation", "NSAppleEventDescriptor", "NSAppleEventManager", "NSNotification", "NSURL", "NSArray"] }
 # The share sheet for a downloaded file from the browser popup's list (unix.rs share_file, #1496):
