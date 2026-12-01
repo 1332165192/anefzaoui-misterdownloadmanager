@@ -21,6 +21,8 @@ play = ["mdm-app/play"]
 [target.'cfg(target_os = "android")'.dependencies]
 mdm-app = { path = "../app" }
 mdm-ipc.workspace = true
+# The phone browser's ad blocker (browser.rs).
+mdm-adblock.workspace = true
 mdm-tools.workspace = true
 # The activity backend: GameActivity, for the soft keyboard's input and AccessKit.
 eframe = { workspace = true, features = ["android-game-activity"] }

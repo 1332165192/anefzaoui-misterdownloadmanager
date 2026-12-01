@@ -25,7 +25,7 @@ use egui::{Pos2, Rect, Ui, pos2, vec2};
 use url::Url;
 
 use crate::chrome::{MenuEntry, MenuKind, PopupResult};
-use crate::dialogs::{Outcome, window};
+use crate::dialogs::Outcome;
 use crate::model::Category;
 use crate::transfer::Imported;
 use crate::winui::{self, ButtonKind, LIGHT_BG, LIGHT_TEXT, fill_l as fill, r, text};
@@ -54,15 +54,6 @@ fn phone_extra(ctx: &egui::Context) -> f32 {
     }
 }
 
-/// How much taller the window is on a phone: its package's rows and its big buttons (Start on
-/// its own row, then Add to queue and Cancel).
-fn phone_height(ctx: &egui::Context) -> f32 {
-    if crate::app::phone::active(ctx) {
-        phone_extra(ctx) + 2.0 * crate::app::phone::BUTTON_H + 8.0 - 21.0
-    } else {
-        0.0
-    }
-}
 /// Links looked up at once, and at once from one host.
 const CHECKS: usize = 8;
 const CHECKS_PER_HOST: usize = 4;
@@ -358,7 +349,13 @@ pub struct Grabber {
     menu: Option<Pos2>,
     /// The window's client as the user sized it (#714): what it opens with next time.
     pub size: [f32; 2],
+    /// On a phone (grabberphone.rs): the package sheet open, the links drawn.
+    phone: phonepage::PhoneUi,
 }
+
+// The phone's Link grabber page, built from phonekit's parts.
+#[path = "grabberphone.rs"]
+mod phonepage;
 
 /// The window's least client on a desktop: the size it was laid out for (#714 lets it grow).
 pub const LEAST: [f32; 2] = [640.0, BUTTONS_Y + 30.0];
@@ -391,6 +388,7 @@ impl Grabber {
             editing: false,
             origins: Default::default(),
             categories: crate::model::categories_changed(),
+            phone: Default::default(),
         }
     }
 
@@ -909,16 +907,7 @@ impl Grabber {
             ctx.request_repaint_after(std::time::Duration::from_millis(250));
         }
         let out = if crate::app::phone::active(ctx) {
-            // A phone's page is as wide as the phone (phone.rs): nothing to resize.
-            window(
-                ctx,
-                "grabber",
-                "Link grabber",
-                [width(ctx), BUTTONS_Y + 30.0 + phone_height(ctx)],
-                true,
-                LIGHT_BG(),
-                |ui, o| self.body(ui, o, width(ui.ctx()), 0.0),
-            )
+            self.phone_page(ctx)
         } else {
             // Sized by the user (#714): the list takes what the window gains.
             let start = self.size;
@@ -947,7 +936,7 @@ impl Grabber {
         }
     }
 
-    /// The window's layout, `w` points wide (the phone's page, or as the user sized it, #714)
+    /// The window's layout, `w` points wide (as the user sized it, #714)
     /// and `dh` taller than its least: the list takes what it gains; the rows under it move down
     /// with the window's bottom, and their right ends with its right edge.
     fn body(&mut self, ui: &mut Ui, o: Pos2, w: f32, dh: f32) -> Outcome<bool> {

@@ -16,6 +16,9 @@ members = ["."]
 
 [dependencies]
 libfuzzer-sys = "0.4.12"
+# The aria2 RPC target: its protocol only, without the listener.
+mdm-aria2 = { path = "../crates/aria2", default-features = false }
+mdm-ipc = { path = "../crates/ipc" }
 mdm-cnl = { path = "../crates/cnl" }
 mdm-engine = { path = "../crates/engine", default-features = false }
 mdm-extract = { path = "../crates/extract" }
@@ -87,6 +90,13 @@ bench = false
 [[bin]]
 name = "signature"
 path = "fuzz_targets/signature.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "aria2_rpc"
+path = "fuzz_targets/aria2_rpc.rs"
 test = false
 doc = false
 bench = false

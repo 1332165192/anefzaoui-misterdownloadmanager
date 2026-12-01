@@ -87,6 +87,11 @@ enum Sub {
     Account(AccountEdit),
     /// Remote → Pair a device...: the code shown, until a device pairs or it is closed.
     Pair,
+    /// Remote → Send to devices... (#2141): the MDMs this one sends to, those on the network,
+    /// and a pairing with one.
+    SendTo(Box<SendToEdit>),
+    /// Remote → aria2 RPC... (#2171): the server aria2's programs hand downloads to.
+    Aria2,
     /// Archives → Archive passwords...: one password per line (#37).
     Passwords(String),
     /// Connection → Site rules... (#1778): the rules, and the one being edited.
@@ -98,9 +103,9 @@ enum Sub {
 /// One row of Site rules: a rule and its number of connections (the exception under its
 /// pattern, Options → Connection → Exceptions).
 #[derive(Clone, Debug, PartialEq, Eq)]
-struct RuleRow {
-    rule: mdm_ipc::siterules::SiteRule,
-    connections: Option<u32>,
+pub(crate) struct RuleRow {
+    pub(crate) rule: mdm_ipc::siterules::SiteRule,
+    pub(crate) connections: Option<u32>,
 }
 
 /// Site rules' window (#1778): its rows, their order the order they are tried in.
@@ -113,7 +118,7 @@ struct RulesEdit {
 
 /// The settings' site rules and exceptions as Site rules' rows: each rule with the exception
 /// under its pattern, then the exceptions no rule has, each list in its order.
-fn rule_rows(s: &Settings) -> Vec<RuleRow> {
+pub(crate) fn rule_rows(s: &Settings) -> Vec<RuleRow> {
     use mdm_ipc::siterules::same_pattern;
     let mut rows: Vec<RuleRow> = s
         .site_rules
@@ -143,7 +148,7 @@ fn rule_rows(s: &Settings) -> Vec<RuleRow> {
 
 /// Site rules' rows back into the settings, in their order: the rules that set more than a
 /// number of connections, and the numbers as exceptions (which older versions read too).
-fn set_rule_rows(s: &mut Settings, rows: &[RuleRow]) {
+pub(crate) fn set_rule_rows(s: &mut Settings, rows: &[RuleRow]) {
     s.site_rules = rows
         .iter()
         .filter(|r| r.rule.sets_anything())
@@ -194,7 +199,7 @@ const TEST_SENTENCE: &str =
     crate::i18n::mark("Test archives when their download completes, up to {gb} GB");
 
 /// The largest limit for the archive test that can be typed, in GB.
-const TEST_GB_MAX: u32 = 1024;
+pub(crate) const TEST_GB_MAX: u32 = 1024;
 
 /// Archives → Link grabber (#1774): how deep a folder given to Link grabber is read, and its
 /// files of which types, one line.
@@ -298,7 +303,12 @@ fn cookie_browser_at(s: &Settings) -> usize {
 }
 
 /// Connection → DNS's list: the system's, the services by name, the user's own.
-fn dns_names() -> Vec<String> {
+/// A label's colon taken off, for a phone's field or row title ("Name:" gives "Name").
+pub(crate) fn no_colon_text(s: &str) -> &str {
+    s.trim_end_matches([':', '\u{ff1a}', ' '])
+}
+
+pub(crate) fn dns_names() -> Vec<String> {
     let mut out = vec![
         // i18n: Options → Connection → DNS: the operating system's own DNS (the default)
         crate::i18n::t("The system's DNS").to_owned(),
@@ -309,7 +319,7 @@ fn dns_names() -> Vec<String> {
     out
 }
 
-fn dns_index(s: &Settings) -> usize {
+pub(crate) fn dns_index(s: &Settings) -> usize {
     if s.dns_mode == 0 {
         return 0;
     }
@@ -320,7 +330,7 @@ fn dns_index(s: &Settings) -> usize {
         .map_or(presets.len() + 1, |i| i + 1)
 }
 
-fn set_dns_index(s: &mut Settings, i: usize) {
+pub(crate) fn set_dns_index(s: &mut Settings, i: usize) {
     let presets = mdm_engine::dns::PRESETS;
     if i == 0 {
         s.dns_mode = 0;
@@ -403,6 +413,9 @@ pub struct OptionsDialog {
     /// port as typed, and the paired devices list's scroll and selection.
     remote: Option<mdm_remote::Remote>,
     port: String,
+    /// Remote → aria2 RPC... (#2171): the running server (its state) and its port as typed.
+    aria2: Option<mdm_aria2::Server>,
+    aria2_port: String,
     /// Archives → Test archives ... up to {gb} GB (#1661): the number as typed.
     test_gb: String,
     /// Archives → Link grabber → Folders: {depth} levels deep (#1774): the number as typed.
@@ -465,10 +478,33 @@ impl OptionsDialog {
         self
     }
 
+    /// With the app's aria2 RPC server (Remote → aria2 RPC...: its state).
+    pub fn with_aria2(mut self, server: Option<mdm_aria2::Server>) -> Self {
+        self.aria2 = server;
+        self
+    }
+
+    /// With Remote → aria2 RPC... open (`/show options:aria2`).
+    pub fn with_aria2_window(mut self) -> Self {
+        self.page = REMOTE_PAGE;
+        self.sub = Some(Sub::Aria2);
+        self
+    }
+
     /// With Remote → Pair a device... open (`/show options:pair`).
     pub fn with_pairing(mut self) -> Self {
         self.page = REMOTE_PAGE;
         self.pair();
+        self
+    }
+
+    /// With Remote → Send to devices... open (`/show options:sendto`, the list's Send to →
+    /// Pair a device..., #2141).
+    pub fn with_send_to(mut self) -> Self {
+        self.page = REMOTE_PAGE;
+        if !matches!(self.sub, Some(Sub::SendTo(_))) {
+            self.sub = Some(Sub::SendTo(Box::default()));
+        }
         self
     }
 
@@ -586,6 +622,8 @@ impl OptionsDialog {
             proxy_test: None,
             remote: None,
             port: settings.remote_port.to_string(),
+            aria2: None,
+            aria2_port: settings.aria2_port.to_string(),
             test_gb: settings.test_archives_gb.to_string(),
             folder_depth: settings.grabber_depth.to_string(),
             device_rows: Default::default(),
@@ -780,6 +818,8 @@ impl OptionsDialog {
                 s.capture_min_kb = self.min_kb.parse().unwrap_or(0);
                 s.limits_hours = self.hours.parse().unwrap_or(s.limits_hours).max(1);
                 s.remote_port = self.remote_port();
+                s.aria2_port = self.aria2_port();
+                s.aria2_token = self.aria2_secret();
                 s.test_archives_gb = self
                     .test_gb
                     .trim()
@@ -1613,6 +1653,9 @@ impl OptionsDialog {
             ButtonKind::Disabled,
             false,
         );
+        // Inside its group box (right border at 401): the note's room ends 9 px before it, as
+        // its text starts 9 px after the left one. The window's far edge (426) let a longer
+        // translation wrap past the group box and the page frame's border.
         winui::paragraph_until(
             ui,
             &p,
@@ -1622,7 +1665,7 @@ impl OptionsDialog {
                 "Mister Download Manager writes every connection straight into the final\nfile (a sparse part file next to it), so no temporary directory and no\nassembling step are needed.",
             ),
             LIGHT_TEXT(),
-            o.x + 426.0,
+            o.x + 392.0,
             o.y + 452.0,
             13.0,
         );
@@ -1764,12 +1807,18 @@ impl OptionsDialog {
             );
         }
         winui::etched_h(&p, o.x + 21.0, o.y + 217.0, 381.0);
+        // Android starts nothing behind the dialog (app.rs `EARLY_START`): shown off and greyed.
+        let mut never = false;
         winui::checkbox_light(
             ui,
             o + vec2(24.0, 231.0),
-            &mut s.start_immediately,
+            if crate::app::EARLY_START {
+                &mut s.start_immediately
+            } else {
+                &mut never
+            },
             "Start downloading immediately while displaying \"Download File Info\" dialog",
-            true,
+            crate::app::EARLY_START,
         );
         winui::checkbox_light(
             ui,
@@ -3909,6 +3958,39 @@ impl OptionsDialog {
             .unwrap_or(self.from.remote_port)
     }
 
+    /// aria2 RPC's port as typed, or the one saved when it isn't a port MDM takes.
+    fn aria2_port(&self) -> u16 {
+        self.aria2_port
+            .trim()
+            .parse::<u16>()
+            .ok()
+            .filter(|p| *p >= 1024)
+            .unwrap_or(self.from.aria2_port)
+    }
+
+    /// aria2 RPC's secret as typed; one too short to be safe keeps the saved one (a new one
+    /// when none was: the app makes it as the server starts).
+    fn aria2_secret(&self) -> String {
+        let typed = self.s.aria2_token.trim();
+        if typed.chars().count() >= crate::app::aria2::MIN_SECRET
+            && !typed.contains(char::is_whitespace)
+        {
+            typed.to_owned()
+        } else {
+            self.from.aria2_token.clone()
+        }
+    }
+
+    /// Whether this draft changes the aria2 RPC (what OK would restart it with): its own
+    /// settings, and Remote's Listen on while it takes the local network.
+    fn aria2_changed(&self) -> bool {
+        let (d, f) = (&self.s, &self.from);
+        (d.aria2_on, d.aria2_network, d.aria2_pages) != (f.aria2_on, f.aria2_network, f.aria2_pages)
+            || self.aria2_port() != f.aria2_port
+            || self.aria2_secret() != f.aria2_token
+            || (d.aria2_network && d.remote_listen != f.remote_listen)
+    }
+
     /// The remote control as this draft says (on, address, port).
     fn remote_config(&self) -> mdm_remote::Config {
         let mut s = self.s.clone();
@@ -4114,7 +4196,7 @@ impl OptionsDialog {
         let (_, del_key) = report(
             ui,
             o,
-            r(o, 16.0, 302.0, 392.0, 88.0),
+            r(o, 16.0, 302.0, 392.0, 64.0),
             &[
                 // i18n: column title: a paired phone's or computer's name
                 (crate::i18n::mark("Device"), 120.0),
@@ -4137,7 +4219,7 @@ impl OptionsDialog {
         let pair = winui::why_disabled(
             winui::button_light(
                 ui,
-                r(o, 16.0, 398.0, 130.0, 21.0),
+                r(o, 16.0, 374.0, 130.0, 21.0),
                 // i18n: Options → Remote button: shows a code (and a QR code) that pairs a phone
                 "Pair a device...",
                 pair_kind,
@@ -4155,13 +4237,57 @@ impl OptionsDialog {
         };
         let remove = winui::button_light(
             ui,
-            r(o, 154.0, 398.0, 90.0, 21.0),
+            r(o, 154.0, 374.0, 90.0, 21.0),
             "Remove",
             remove_kind,
             false,
         )
         .clicked()
             || del_key;
+        // Send to devices (#2141): the MDMs this one sends downloads to, which needs no
+        // remote control of its own.
+        let send_to = winui::button_light(
+            ui,
+            r(o, 252.0, 374.0, 156.0, 21.0),
+            // i18n: Options → Remote button: opens the window that pairs MDM with a phone or another computer it sends downloads to
+            "Send to devices...",
+            ButtonKind::Normal,
+            false,
+        )
+        .clicked();
+        if send_to {
+            self.sub = Some(Sub::SendTo(Box::default()));
+        }
+        // aria2 RPC (#2171): programs made for aria2 hand their downloads to MDM.
+        let aria2 = winui::button_light(
+            ui,
+            r(o, 16.0, 402.0, 130.0, 21.0),
+            // i18n: Options → Remote button: opens the settings of the aria2-compatible RPC server (AriaNg, browser add-ons made for aria2)
+            "aria2 RPC...",
+            ButtonKind::Normal,
+            false,
+        )
+        .clicked();
+        if aria2 {
+            self.sub = Some(Sub::Aria2);
+        }
+        let state = self.aria2_state_line();
+        let (rect, cut) = winui::label_into(
+            &p,
+            o.x + 154.0,
+            o.y + 406.0,
+            &state.0,
+            if state.1 {
+                LIGHT_TEXT()
+            } else {
+                crate::theme::colors().error_strong
+            },
+            o.x + 408.0,
+            o.x + 154.0,
+        );
+        if cut {
+            winui::full_on_hover(ui, rect, "opt-aria2-state", &state.0);
+        }
         if pair && on {
             self.pair();
         }
@@ -4187,6 +4313,481 @@ impl OptionsDialog {
             o.y + 474.0,
             13.0,
         );
+    }
+
+    /// What the aria2 RPC does now, and whether that is well (else it is drawn as an error): as
+    /// saved, or that OK changes it.
+    fn aria2_state_line(&self) -> (String, bool) {
+        use mdm_aria2::Status;
+        let changed = self.aria2_changed();
+        match self.aria2.as_ref().map(|a| a.status()) {
+            _ if changed => (
+                crate::i18n::t("The changes apply when you click OK.").to_owned(),
+                true,
+            ),
+            None | Some(Status::Off) => (
+                // i18n: Options → Remote → aria2 RPC: it is off (the default)
+                crate::i18n::t("Off: no program can send downloads this way.").to_owned(),
+                true,
+            ),
+            Some(Status::Listening(addrs)) => (
+                crate::i18n::fmt(
+                    // i18n: Options → Remote → aria2 RPC: on; {address} = the address programs are given (http://127.0.0.1:6800/jsonrpc)
+                    crate::i18n::t("On at {address}"),
+                    &[(
+                        "address",
+                        &crate::i18n::ltr(&format!(
+                            "http://127.0.0.1:{}/jsonrpc",
+                            addrs.first().map_or(0, |a| a.port())
+                        )),
+                    )],
+                ),
+                true,
+            ),
+            Some(Status::PortInUse(port)) => (
+                crate::i18n::fmt(
+                    crate::i18n::t("Port {port} is used by another program: choose another."),
+                    &[("port", &port.to_string())],
+                ),
+                false,
+            ),
+            Some(Status::NoSecret) => (
+                // i18n: Options → Remote → aria2 RPC: on, but it has no secret yet
+                crate::i18n::t("It needs a secret first.").to_owned(),
+                false,
+            ),
+            Some(Status::Failed(e)) => (
+                crate::i18n::fmt(
+                    crate::i18n::t("It could not start: {error}"),
+                    &[("error", &e)],
+                ),
+                false,
+            ),
+        }
+    }
+
+    /// Remote → aria2 RPC... (#2171): on or off, its port, the local network and web pages, and
+    /// the secret (shown, copied, made anew or typed). Changes apply with Options' OK. False
+    /// when it closes.
+    fn aria2_window(&mut self, ctx: &egui::Context) -> bool {
+        ctx.request_repaint_after(std::time::Duration::from_millis(500));
+        let out: Outcome<()> = window(
+            ctx,
+            "opt-aria2",
+            // i18n: window title: Options → Remote → aria2 RPC... (aria2 is a program's name: keep it)
+            "aria2 RPC",
+            [420.0, 412.0],
+            false,
+            LIGHT_BG(),
+            |ui, o| {
+                let p = ui.painter().clone();
+                winui::paragraph(
+                    &p,
+                    o.x + 14.0,
+                    o.y + 20.0,
+                    // i18n: Options → Remote → aria2 RPC: what it does; AriaNg and aria2 are programs' names
+                    crate::i18n::t(
+                        "Programs made for aria2 (AriaNg, browser add-ons that send downloads to aria2, scripts) can send their downloads to MDM. Give them the address and the secret below.",
+                    ),
+                    LIGHT_TEXT(),
+                    o.x + 406.0,
+                    14.0,
+                );
+                winui::checkbox_light(
+                    ui,
+                    o + vec2(14.0, 84.0),
+                    &mut self.s.aria2_on,
+                    // i18n: Options → Remote → aria2 RPC check box (off by default)
+                    "Answer aria2 RPC calls",
+                    true,
+                );
+                let on = self.s.aria2_on;
+                // Turned on without a secret yet: one is made at once, to copy before OK.
+                if on && self.s.aria2_token.trim().is_empty() {
+                    self.s.aria2_token = crate::app::aria2::new_secret();
+                }
+                let color = if on { LIGHT_TEXT() } else { LIGHT_DISABLED() };
+                text(&p, o.x + 14.0, o.y + 121.0, crate::i18n::t("Port:"), color);
+                winui::spin_box(
+                    ui,
+                    r(o, 130.0, 108.0, 80.0, 21.0),
+                    &mut self.aria2_port,
+                    1024,
+                    65535,
+                    on,
+                    "opt-aria2-port",
+                );
+                winui::checkbox_light(
+                    ui,
+                    o + vec2(14.0, 142.0),
+                    &mut self.s.aria2_network,
+                    // i18n: Options → Remote → aria2 RPC check box: also take calls from other devices, on the addresses chosen in Remote's "Listen on"
+                    "Also from the local network (Remote's Listen on)",
+                    on,
+                );
+                winui::checkbox_light(
+                    ui,
+                    o + vec2(14.0, 166.0),
+                    &mut self.s.aria2_pages,
+                    // i18n: Options → Remote → aria2 RPC check box: web pages of other sites may call it (AriaNg opened in a browser tab); they still need the secret
+                    "Let web pages use it (AriaNg in a browser tab)",
+                    on,
+                );
+                text(
+                    &p,
+                    o.x + 14.0,
+                    o.y + 203.0,
+                    // i18n: Options → Remote → aria2 RPC: label before the secret box (aria2's "RPC secret token")
+                    crate::i18n::t("Secret:"),
+                    color,
+                );
+                winui::edit_light(
+                    ui,
+                    r(o, 130.0, 190.0, 276.0, 21.0),
+                    &mut self.s.aria2_token,
+                    on,
+                    false,
+                );
+                let secret = self.aria2_secret();
+                let typed = self.s.aria2_token.trim().to_owned();
+                // i18n: Options → Remote → aria2 RPC button: copy the secret
+                if winui::button_light(
+                    ui,
+                    r(o, 130.0, 218.0, 134.0, 21.0),
+                    "Copy secret",
+                    if on && !secret.is_empty() {
+                        ButtonKind::Normal
+                    } else {
+                        ButtonKind::Disabled
+                    },
+                    false,
+                )
+                .clicked()
+                    && !secret.is_empty()
+                {
+                    crate::copy_text(ui.ctx(), secret.clone());
+                }
+                // i18n: Options → Remote → aria2 RPC button: make a new random secret (programs need the new one)
+                if winui::button_light(
+                    ui,
+                    r(o, 272.0, 218.0, 134.0, 21.0),
+                    "New secret",
+                    if on {
+                        ButtonKind::Normal
+                    } else {
+                        ButtonKind::Disabled
+                    },
+                    false,
+                )
+                .clicked()
+                {
+                    self.s.aria2_token = crate::app::aria2::new_secret();
+                }
+                text(
+                    &p,
+                    o.x + 14.0,
+                    o.y + 263.0,
+                    // i18n: Options → Remote → aria2 RPC: label before the address programs are given
+                    crate::i18n::t("Address:"),
+                    color,
+                );
+                let address = format!("http://127.0.0.1:{}/jsonrpc", self.aria2_port());
+                readonly_ltr(ui, r(o, 130.0, 250.0, 276.0, 21.0), &address);
+                let short = on && !typed.is_empty() && typed != secret;
+                let (line, ok) = if short {
+                    (
+                        crate::i18n::fmt(
+                            // i18n: Options → Remote → aria2 RPC: the secret typed is too short or has spaces; {n} = the least number of characters
+                            crate::i18n::t(
+                                "A secret needs at least {n} characters and no spaces: the one before stays.",
+                            ),
+                            &[("n", &crate::app::aria2::MIN_SECRET.to_string())],
+                        ),
+                        false,
+                    )
+                } else {
+                    self.aria2_state_line()
+                };
+                winui::paragraph(
+                    &p,
+                    o.x + 14.0,
+                    o.y + 290.0,
+                    &line,
+                    if ok {
+                        LIGHT_TEXT()
+                    } else {
+                        crate::theme::colors().error_strong
+                    },
+                    o.x + 406.0,
+                    14.0,
+                );
+                winui::paragraph(
+                    &p,
+                    o.x + 14.0,
+                    o.y + 322.0,
+                    // i18n: Options → Remote → aria2 RPC, at the bottom: what programs can and can't do
+                    crate::i18n::t(
+                        "Every call needs the secret. Programs can add, pause and remove downloads and see the list; they never run anything on this computer.",
+                    ),
+                    LIGHT_TEXT(),
+                    o.x + 406.0,
+                    14.0,
+                );
+                let close = winui::button_light(
+                    ui,
+                    r(o, 333.0, 379.0, 73.0, 21.0),
+                    "Close",
+                    ButtonKind::Normal,
+                    false,
+                )
+                .clicked();
+                if close || winui::escape_pressed(ui) {
+                    Outcome::Closed
+                } else {
+                    Outcome::Open
+                }
+            },
+        );
+        matches!(out, Outcome::Open)
+    }
+
+    /// Remote → Send to devices... (#2141): the paired MDMs this one sends to (Remove unpairs
+    /// on both sides), the MDMs found on the network (discovery only lists: a click fills the
+    /// address), and the address and code that pair one. False when it closes.
+    fn send_to_window(&mut self, ctx: &egui::Context, edit: &mut SendToEdit) -> bool {
+        let Some(remote) = self.remote.clone() else {
+            return false;
+        };
+        ctx.request_repaint_after(std::time::Duration::from_millis(500));
+        let got = edit
+            .pairing
+            .as_ref()
+            .and_then(|slot| slot.lock().unwrap().take());
+        if let Some(got) = got {
+            edit.pairing = None;
+            edit.said = Some(match got {
+                Ok(peer) => {
+                    edit.code.clear();
+                    edit.address.clear();
+                    (
+                        crate::i18n::fmt(
+                            // i18n: Options → Remote → Send to devices: paired; {device} = its name
+                            crate::i18n::t(
+                                "{device} is paired. Right-click a download, then Send to.",
+                            ),
+                            &[("device", &crate::i18n::isolate(&peer.name))],
+                        ),
+                        false,
+                    )
+                }
+                Err(e) => (pair_error(&e), true),
+            });
+        }
+        let out: Outcome<()> = window(
+            ctx,
+            "opt-send-to",
+            // i18n: window title: Options → Remote → Send to devices...
+            "Send to devices",
+            [420.0, 446.0],
+            false,
+            LIGHT_BG(),
+            |ui, o| {
+                let p = ui.painter().clone();
+                winui::paragraph(
+                    &p,
+                    o.x + 14.0,
+                    o.y + 24.0,
+                    // i18n: Options → Remote → Send to devices: what the window does; "Remote" and "Pair a device" are MDM's page and button on the other device
+                    crate::i18n::t(
+                        "Send downloads to a phone or another computer with MDM on this network. On it, turn on Remote and click Pair a device, then type its code here.",
+                    ),
+                    LIGHT_TEXT(),
+                    o.x + 406.0,
+                    14.0,
+                );
+                let peers = remote.peers();
+                let rows: Vec<Vec<String>> = peers
+                    .iter()
+                    .map(|d| {
+                        let host = d
+                            .url
+                            .trim_start_matches("https://")
+                            .trim_end_matches('/')
+                            .to_owned();
+                        vec![d.name.clone(), crate::i18n::ltr(&host)]
+                    })
+                    .collect();
+                text(
+                    &p,
+                    o.x + 14.0,
+                    o.y + 82.0,
+                    // i18n: Options → Remote → Send to devices: label above the list of devices this MDM sends to
+                    crate::i18n::t("Devices this MDM sends to:"),
+                    LIGHT_TEXT(),
+                );
+                edit.peers.name = crate::i18n::t("Devices this MDM sends to:");
+                let (_, del_key) = report(
+                    ui,
+                    o,
+                    r(o, 14.0, 88.0, 392.0, 92.0),
+                    &[
+                        (crate::i18n::mark("Device"), 200.0),
+                        // i18n: column title: a paired device's network address
+                        (crate::i18n::mark("Address"), 392.0),
+                    ],
+                    &rows,
+                    &mut edit.peers,
+                    false,
+                    "opt-send-to-peers",
+                );
+                let sel = edit.peers.selected.filter(|i| *i < rows.len());
+                let remove = winui::button_light(
+                    ui,
+                    r(o, 14.0, 186.0, 90.0, 21.0),
+                    "Remove",
+                    if sel.is_some() {
+                        ButtonKind::Normal
+                    } else {
+                        ButtonKind::Disabled
+                    },
+                    false,
+                )
+                .clicked()
+                    || del_key;
+                // Unpaired at once on both sides (when the other answers).
+                if remove
+                    && let Some(i) = sel
+                    && let Some(d) = peers.get(i)
+                {
+                    remote.forget_peer(&d.id);
+                    edit.peers.selected = None;
+                }
+                // The network's MDMs: found, never trusted for it (a click fills the address).
+                let found = remote.found();
+                text(
+                    &p,
+                    o.x + 14.0,
+                    o.y + 232.0,
+                    // i18n: Options → Remote → Send to devices: label above the list of MDMs found on the local network (not paired yet)
+                    crate::i18n::t("Found on this network:"),
+                    LIGHT_TEXT(),
+                );
+                let rows: Vec<Vec<String>> = found
+                    .iter()
+                    .map(|f| {
+                        let host = f
+                            .urls
+                            .first()
+                            .map(|u| u.trim_start_matches("https://").trim_end_matches('/'))
+                            .unwrap_or_default();
+                        vec![f.name.clone(), crate::i18n::ltr(host)]
+                    })
+                    .collect();
+                edit.found.name = crate::i18n::t("Found on this network:");
+                let before = edit.found.selected;
+                report(
+                    ui,
+                    o,
+                    r(o, 14.0, 238.0, 392.0, 76.0),
+                    &[
+                        (crate::i18n::mark("Device"), 200.0),
+                        (crate::i18n::mark("Address"), 392.0),
+                    ],
+                    &rows,
+                    &mut edit.found,
+                    false,
+                    "opt-send-to-found",
+                );
+                if edit.found.selected != before
+                    && let Some(f) = edit.found.selected.and_then(|i| found.get(i))
+                    && let Some(url) = f.urls.first()
+                {
+                    edit.address = url
+                        .trim_start_matches("https://")
+                        .trim_end_matches('/')
+                        .to_owned();
+                }
+                let busy = edit.pairing.is_some();
+                // i18n: Options → Remote → Send to devices: label before the other device's address box
+                winui::text_right(
+                    &p,
+                    o.x + 84.0,
+                    o.y + 341.0,
+                    crate::i18n::t("Address:"),
+                    LIGHT_TEXT(),
+                );
+                winui::edit_light(
+                    ui,
+                    r(o, 92.0, 327.0, 210.0, 23.0),
+                    &mut edit.address,
+                    !busy,
+                    false,
+                );
+                // i18n: Options → Remote → Send to devices: label before the pairing code box (8 digits the other device shows)
+                winui::text_right(
+                    &p,
+                    o.x + 84.0,
+                    o.y + 372.0,
+                    crate::i18n::t("Code:"),
+                    LIGHT_TEXT(),
+                );
+                winui::edit_light(
+                    ui,
+                    r(o, 92.0, 358.0, 110.0, 23.0),
+                    &mut edit.code,
+                    !busy,
+                    false,
+                );
+                let digits = edit.code.chars().filter(char::is_ascii_digit).count();
+                let ready = !busy && digits == 8 && !edit.address.trim().is_empty();
+                let pair = winui::button_light(
+                    ui,
+                    r(o, 210.0, 358.0, 92.0, 21.0),
+                    // i18n: button: pair with the device whose address and code are typed
+                    "Pair",
+                    if ready {
+                        ButtonKind::Default
+                    } else {
+                        ButtonKind::Disabled
+                    },
+                    false,
+                )
+                .clicked()
+                    || (ready && winui::enter_pressed(ui));
+                if pair {
+                    edit.said = None;
+                    edit.pairing = Some(remote.pair_with(&edit.address, &edit.code, None));
+                }
+                let line = match (&edit.said, busy) {
+                    // i18n: Options → Remote → Send to devices: pairing is going on
+                    (_, true) => Some((crate::i18n::t("Pairing...").to_owned(), false)),
+                    (Some(said), _) => Some(said.clone()),
+                    _ => None,
+                };
+                if let Some((line, bad)) = line {
+                    let ink = if bad {
+                        crate::theme::colors().error_strong
+                    } else {
+                        LIGHT_TEXT()
+                    };
+                    winui::paragraph(&p, o.x + 14.0, o.y + 400.0, &line, ink, o.x + 300.0, 14.0);
+                }
+                let close = winui::button_light(
+                    ui,
+                    r(o, 333.0, 413.0, 73.0, 21.0),
+                    "Close",
+                    ButtonKind::Normal,
+                    false,
+                )
+                .clicked();
+                if close || winui::escape_pressed(ui) {
+                    Outcome::Closed
+                } else {
+                    Outcome::Open
+                }
+            },
+        );
+        matches!(out, Outcome::Open)
     }
 
     /// Remote → Pair a device...: the address (and a QR code of it), the code, and the device
@@ -4275,7 +4876,7 @@ impl OptionsDialog {
                     14.0,
                 );
                 let link = match &shown {
-                    Some((code, _)) => format!("{url}#pair={code}"),
+                    Some((code, _)) => remote.pair_link(url, code),
                     None => url.clone(),
                 };
                 crate::remote::paint_qr(&p, r(o, 90.0, 56.0, 180.0, 180.0), &link);
@@ -4669,6 +5270,16 @@ impl OptionsDialog {
     fn sub_dialog(&mut self, ctx: &egui::Context) {
         let Some(sub) = self.sub.take() else { return };
         match sub {
+            Sub::SendTo(mut edit) => {
+                if self.send_to_window(ctx, &mut edit) {
+                    self.sub = Some(Sub::SendTo(edit));
+                }
+            }
+            Sub::Aria2 => {
+                if self.aria2_window(ctx) {
+                    self.sub = Some(Sub::Aria2);
+                }
+            }
             Sub::Pair => {
                 if self.pair_window(ctx) {
                     self.sub = Some(Sub::Pair);
@@ -5543,7 +6154,7 @@ impl OptionsDialog {
 /// with the keys), even while already on, or when the browser box changed while it is on; any
 /// other mode, chosen or brought by Get System, ends the choice. A page only looked at changes
 /// nothing, so the untouched default stays the default.
-fn note_proxy_choice(s: &mut Settings, mode_was: u8, box_was: bool, clicked: bool) {
+pub(crate) fn note_proxy_choice(s: &mut Settings, mode_was: u8, box_was: bool, clicked: bool) {
     if clicked || s.proxy_mode != mode_was || s.proxy_from_browser != box_was {
         s.proxy_none_chosen = s.proxy_mode == 0;
     }
@@ -5552,7 +6163,7 @@ fn note_proxy_choice(s: &mut Settings, mode_was: u8, box_was: bool, clicked: boo
 /// Proxy / Socks → Manual proxy/socks configuration with no protocol ticked uses the proxy for
 /// nothing, and the boxes start unticked (#1448: yt-dlp went straight to YouTube): chosen, or
 /// found so when Options opens, it is ticked for http and https, as Get System ticks it.
-fn tick_manual_protocols(s: &mut Settings) {
+pub(crate) fn tick_manual_protocols(s: &mut Settings) {
     if s.proxy_mode == 3 && !s.proxy_http && !s.proxy_https {
         s.proxy_http = true;
         s.proxy_https = true;
@@ -5626,7 +6237,7 @@ fn error_chain(e: &dyn std::error::Error) -> String {
 
 /// Proxy / Socks → Manual → Type chosen (#1558). An address typed with its scheme
 /// (`socks5://host`) loses it, so the address and Type never say two things.
-fn choose_proxy_kind(s: &mut Settings, kind: ProxyKind) {
+pub(crate) fn choose_proxy_kind(s: &mut Settings, kind: ProxyKind) {
     strip_proxy_scheme(s);
     s.proxy_kind = kind;
     tick_manual_protocols(s);
@@ -6823,6 +7434,51 @@ pub(crate) fn list_frame(p: &egui::Painter, rc: Rect) {
 
 /// Where a [`report`] in the screen rect `rc` has its rows: under its header, inside its
 /// frame (on screen; an empty list's block goes there).
+/// Remote → Send to devices... (#2141): what is typed, the pairing going on and what it said.
+#[derive(Default)]
+pub struct SendToEdit {
+    address: String,
+    code: String,
+    pairing: Option<mdm_remote::Pending<Result<mdm_remote::Peer, mdm_remote::client::Error>>>,
+    /// The last pairing's outcome: (what it said, whether it failed).
+    said: Option<(String, bool)>,
+    peers: winui::RowList,
+    found: winui::RowList,
+}
+
+/// Why a pairing didn't work, in the interface's language.
+fn pair_error(e: &mdm_remote::client::Error) -> String {
+    use mdm_remote::client::Error;
+    match e {
+        Error::WrongCode { left } => crate::i18n::fmt(
+            // i18n: Options → Remote → Send to devices: the code typed is wrong; {n} = how many more codes may be tried
+            crate::i18n::t("Wrong code. Tries left: {n}"),
+            &[("n", &left.to_string())],
+        ),
+        // i18n: Options → Remote → Send to devices: the other device shows no pairing code now
+        Error::NoCode => {
+            crate::i18n::t("It shows no code now. Click Pair a device there first.").to_owned()
+        }
+        // i18n: Options → Remote → Send to devices: codes were tried too fast
+        Error::TooSoon => crate::i18n::t("Wait a moment, then try again.").to_owned(),
+        // i18n: Options → Remote → Send to devices: the address typed is not on the local network (or this computer)
+        Error::NotLocal => {
+            crate::i18n::t("Type an address of the local network, such as 192.168.1.20.").to_owned()
+        }
+        // i18n: Options → Remote → Send to devices: nothing answered at the address
+        Error::Unreachable => crate::i18n::t(
+            "Nothing answers there. Check that its remote control is on, on the same network.",
+        )
+        .to_owned(),
+        // i18n: Options → Remote → Send to devices: the device's certificate is not the one expected
+        Error::CertChanged => crate::i18n::t(
+            "Its certificate is not the one expected. Pair it again from its own code.",
+        )
+        .to_owned(),
+        _ => crate::i18n::t("It could not be paired.").to_owned(),
+    }
+}
+
 fn report_body(rc: Rect) -> Rect {
     let rc = winui::rect(rc);
     winui::rect(Rect::from_min_max(

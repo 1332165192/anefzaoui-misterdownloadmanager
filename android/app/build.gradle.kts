@@ -229,6 +229,9 @@ dependencies {
     implementation("androidx.games:games-activity:4.4.0")
     implementation("androidx.appcompat:appcompat:1.7.1")
     implementation("androidx.core:core-ktx:1.17.0")
+    // The phone's browser (BrowserActivity): WebView's newer calls where the phone's WebView has
+    // them (private tabs' own profile, the cosmetic filter's document-start script, dark pages).
+    implementation("androidx.webkit:webkit:1.12.1")
     implementation("org.rustls:rustls-platform-verifier:$verifierVersion")
 }
 

@@ -21,37 +21,24 @@ pub const SELF_UPDATE: bool = !PLAY;
 /// comes with its release build, the Play edition never has one ([`SELF_UPDATE`]).
 pub const UPDATE_CHECK: bool = SELF_UPDATE && !cfg!(target_os = "android");
 
-/// The sites the Play edition doesn't download from, each with its subdomains.
-const PLAY_REFUSED: [&str; 6] = [
-    "youtube.com",
-    "youtu.be",
-    "music.youtube.com",
-    "m.youtube.com",
-    "youtube-nocookie.com",
-    "googlevideo.com",
-];
-
-/// Whether `host` is one of `sites` or under one (`www.youtube.com`), whatever its case or a
-/// trailing dot.
-fn host_in(host: &str, sites: &[&str]) -> bool {
-    let host = host.trim_end_matches('.').to_ascii_lowercase();
-    sites.iter().any(|site| {
-        host == *site
-            || host
-                .strip_suffix(site)
-                .is_some_and(|rest| rest.ends_with('.'))
-    })
-}
+/// This build's edition, as the remote control tells a paired MDM (#2141): a computer sending
+/// the Play edition a YouTube download hands over its file instead.
+pub const EDITION: mdm_remote::Edition = if PLAY {
+    mdm_remote::Edition::Play
+} else {
+    mdm_remote::Edition::Full
+};
 
 /// The site of `address` when this edition doesn't download from it: None for every address in
-/// the full edition.
+/// the full edition. The sites are listed once, in the protocol both sides of Send to device
+/// share (`mdm_remote::edition::PLAY_REFUSED`), so a sender's choice and this refusal agree.
 fn refused_site(address: &str, play: bool) -> Option<String> {
-    if !play {
-        return None;
-    }
-    let url = url::Url::parse(address.trim()).ok()?;
-    let host = url.host_str()?;
-    host_in(host, &PLAY_REFUSED).then(|| host.trim_start_matches("www.").to_owned())
+    let edition = if play {
+        mdm_remote::Edition::Play
+    } else {
+        mdm_remote::Edition::Full
+    };
+    edition.refuses(address)
 }
 
 /// Why this edition doesn't download `address`, in the interface's language, or None when it
