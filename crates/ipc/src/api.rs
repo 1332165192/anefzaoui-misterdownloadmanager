@@ -420,6 +420,31 @@ pub struct PairAnswer {
     pub qr: String,
 }
 
+/// Send to device (#2141, `{"send_to": …}`): the paired MDMs and those found on the network.
+#[derive(Clone, Debug, Default, Serialize, Deserialize, JsonSchema)]
+pub struct DevicesAnswer {
+    pub paired: Vec<DeviceInfo>,
+    /// Found on the local network, not paired (discovery only lists them).
+    pub found: Vec<DeviceInfo>,
+    /// The last pairing asked: `"pairing"` while it goes on, `"paired"`, or why it failed.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pairing: Option<String>,
+    /// Downloads being sent now.
+    #[serde(default)]
+    pub sending: usize,
+}
+
+/// One MDM of [`DevicesAnswer`].
+#[derive(Clone, Debug, Default, Serialize, Deserialize, JsonSchema)]
+pub struct DeviceInfo {
+    /// Its id here (paired) or its install's id (found).
+    pub id: String,
+    pub name: String,
+    pub url: String,
+    /// `full` or `play`.
+    pub edition: String,
+}
+
 /// `{"api": true}` / `{"api": false}`: the API's new state.
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
 pub struct ApiAnswer {
@@ -624,6 +649,7 @@ pub fn schema() -> serde_json::Value {
     let _ = generator.subschema_for::<ApiAnswer>();
     let _ = generator.subschema_for::<AddAnswer>();
     let _ = generator.subschema_for::<PairAnswer>();
+    let _ = generator.subschema_for::<DevicesAnswer>();
     let _ = generator.subschema_for::<ErrorAnswer>();
     let _ = generator.subschema_for::<VideoLookupAnswer>();
     let _ = generator.subschema_for::<RecentAnswer>();

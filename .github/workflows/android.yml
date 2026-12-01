@@ -1,12 +1,14 @@
 # The Android app (android/, crates/android): both editions' debug APKs built for the emulator's
 # processor (x86_64), then run in an Android 14 emulator at a Pixel 6's density
-# (tools/android/smoke.sh): the app starts, downloads from the lab server with the app in the
-# background while its notification moves, turns and takes a tablet's screen, finishes a queue in
-# the background, and the Play edition refuses YouTube addresses. Then the phone's screens
+# (tools/android/smoke.sh): the app starts, its first start freshly installed on the phone's own
+# language page (never the desktop's setup window), downloads from the lab server with the app in
+# the background while its notification moves, turns and takes a tablet's screen, finishes a queue
+# in the background, and the Play edition refuses YouTube addresses; neither edition crashes. Then the phone's screens
 # (tools/shots/android.sh): each in light and dark, in English, German and Arabic, and on a
-# tablet's screen. The APKs, the screenshots, the notifications and the logs are the run's
-# artifacts. The release pipeline runs too, unsigned (the `release` job; the maintainer signs
-# releases on their own computer, android/RELEASING.md).
+# tablet's screen. The smoke test runs again in an Android 16 emulator (API 36). The APKs, the
+# screenshots, the notifications and the logs are the run's artifacts. The release pipeline runs
+# too, unsigned (the `release` job; the maintainer signs releases on their own computer,
+# android/RELEASING.md).
 name: Android
 
 on:
@@ -226,6 +228,7 @@ jobs:
           sudo udevadm trigger --name-match=kvm
 
       - name: Emulator smoke test
+        timeout-minutes: 40
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
         with:
           api-level: 34
@@ -241,6 +244,21 @@ jobs:
             bash tools/android/smoke.sh android/app/build/outputs/apk/full/debug/app-full-debug.apk android/app/build/outputs/apk/play/debug/app-play-debug.apk "$RUNNER_TEMP/smoke"
             bash tools/shots/android.sh android/app/build/outputs/apk/full/debug/app-full-debug.apk "$RUNNER_TEMP/phone-shots"
 
+      # The smoke test again on Android 16 (API 36, what Google Play's new apps target): its
+      # MediaProvider and its relaunches differ from Android 14's, and a phone's first start of
+      # the app is often there (the debug APKs as above, the screens not taken again).
+      - name: Emulator smoke test, Android 16
+        timeout-minutes: 40
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        with:
+          api-level: 36
+          arch: x86_64
+          target: google_apis
+          profile: pixel_6
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: bash tools/android/smoke.sh android/app/build/outputs/apk/full/debug/app-full-debug.apk android/app/build/outputs/apk/play/debug/app-play-debug.apk "$RUNNER_TEMP/smoke-36"
+
       - name: Lab server's log
         if: always()
         run: cp "$RUNNER_TEMP/labserver.log" "$RUNNER_TEMP/smoke/" 2>/dev/null || true
@@ -250,6 +268,13 @@ jobs:
         with:
           name: android-emulator-smoke
           path: ${{ runner.temp }}/smoke
+          if-no-files-found: warn
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: android-emulator-smoke-36
+          path: ${{ runner.temp }}/smoke-36
           if-no-files-found: warn
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

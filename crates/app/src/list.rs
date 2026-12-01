@@ -47,10 +47,10 @@ themed! {
 /// "Added" (2026-10-30: when the download was added; sorts in order of addition), "Source"
 /// (D-014: a Web or Torrent chip, first by default), and a torrent's "Peers" and "Share ratio"
 /// (#357: how many peers it has connected and what it has given back). "Upload speed" (#357: what
-/// it sends) and "Save To" (#1827: the folder it's saved in) are the last slots: a saved layout
-/// is indexed by slot, so a new column must not take a slot an older build already meant
-/// something else by.
-pub const COLS: usize = 14;
+/// it sends), "Save To" (#1827: the folder it's saved in), and "Download duration" (#2116: active
+/// downloading time) are the last slots: a saved layout is indexed by slot, so a new column must
+/// not take a slot an older build already meant something else by.
+pub const COLS: usize = 15;
 pub const TITLES: [&str; COLS] = [
     "File Name",
     // i18n: column title: one letter for Queue (the column is narrow)
@@ -76,6 +76,8 @@ pub const TITLES: [&str; COLS] = [
     "Upload speed",
     // i18n: column title: the folder the download is saved in
     "Save To",
+    // i18n: column title: how long the download was active from start to finish
+    "Download duration",
 ];
 /// The "Status" column's data slot.
 pub const STATUS: usize = 3;
@@ -131,9 +133,12 @@ pub const RATIO: usize = 11;
 /// The "Upload speed" column's data slot (what a torrent sends; blank for anything else). The
 /// last slot, so a layout saved before it existed still means what it meant.
 pub const UPLOAD: usize = 12;
-/// The "Save To" column's data slot: the folder the download is saved in. Last slot, shown by
-/// default after Description.
+/// The "Save To" column's data slot: the folder the download is saved in. Shown by default after
+/// Description.
 pub const SAVE_TO: usize = 13;
+/// The "Download duration" column's data slot (#2116): active time spent downloading (`MM:SS` or
+/// `HH:MM:SS`). Last slot, hidden by default after Time left.
+pub const DURATION: usize = 14;
 
 /// IDM's default column widths (and ours for Added, room for a 12-hour clock's
 /// `Oct 28 9:05:01 AM 2026`, Source, Peers, Share ratio and Upload speed). Status is wider than
@@ -144,12 +149,16 @@ pub const SAVE_TO: usize = 13;
 /// ([`status_width`]). Linux draws with fontconfig's interface font, often DejaVu Sans, wider
 /// than Windows' Segoe UI.
 pub const DEFAULT_WIDTHS: [f32; COLS] = [
-    150.0, 20.0, 75.0, 148.0, 75.0, 95.0, 65.0, 200.0, 145.0, 62.0, 64.0, 92.0, 100.0, 220.0,
+    150.0, 20.0, 75.0, 148.0, 75.0, 95.0, 65.0, 200.0, 145.0, 62.0, 64.0, 92.0, 100.0, 220.0, 150.0,
 ];
-/// Default display order: Source first, then IDM's, a torrent's three columns after its rate, and
-/// Added after Last Try Date.
+/// Default display order: Source first, then IDM's (Download duration after Time left), a
+/// torrent's three columns after its rate, and Added after Last Try Date.
 const DEFAULT_ORDER: [usize; COLS] = [
-    SOURCE, 0, 1, 2, 3, 4, 5, UPLOAD, PEERS, RATIO, 6, ADDED, 7, SAVE_TO,
+    SOURCE, 0, 1, 2, 3, 4, DURATION, 5, UPLOAD, PEERS, RATIO, 6, ADDED, 7, SAVE_TO,
+];
+/// Default visibility by data slot: every column shown except Download duration (#2116).
+const DEFAULT_VISIBLE: [bool; COLS] = [
+    true, true, true, true, true, true, true, true, true, true, true, true, true, true, false,
 ];
 
 const MIN_WIDTH: f32 = 16.0;
@@ -262,7 +271,7 @@ impl Default for ListState {
         ListState {
             order: DEFAULT_ORDER.to_vec(),
             widths: DEFAULT_WIDTHS,
-            visible: [true; COLS],
+            visible: DEFAULT_VISIBLE,
             sort: None,
             scroll: 0.0,
             hscroll: 0.0,
@@ -309,7 +318,7 @@ impl ListState {
         self.focused = on;
     }
 
-    /// Columns as they first were: order, widths, every one shown.
+    /// Columns as they first were: default order, widths and visibility.
     pub fn reset_columns(&mut self) {
         let fresh = ListState::default();
         self.order = fresh.order;
@@ -375,6 +384,16 @@ impl ListState {
         if !l.order.contains(&SAVE_TO) {
             l.order.push(SAVE_TO);
         }
+        // A layout from before "Download duration" (#2116) gets it after Time left, hidden by
+        // default, at its default width without altering any saved column.
+        if !l.order.contains(&DURATION) {
+            let at = l
+                .order
+                .iter()
+                .position(|c| *c == 4)
+                .map_or(l.order.len(), |p| p + 1);
+            l.order.insert(at, DURATION);
+        }
         let mut seen = l.order.clone();
         seen.sort_unstable();
         if seen != (0..COLS).collect::<Vec<_>>() {
@@ -383,7 +402,7 @@ impl ListState {
         self.order = l.order;
         for (c, default) in DEFAULT_WIDTHS.iter().enumerate() {
             self.widths[c] = l.widths.get(c).copied().unwrap_or(*default).max(MIN_WIDTH);
-            self.visible[c] = l.visible.get(c).copied().unwrap_or(true);
+            self.visible[c] = l.visible.get(c).copied().unwrap_or(DEFAULT_VISIBLE[c]);
         }
         // Status at IDM's 65 px, as every list was saved before it widened (#736), was never
         // made wider or narrower: the new default, fitted to the font when the list is drawn. A
@@ -1510,9 +1529,8 @@ fn widen_cjk_headers(
 fn cell_text(col: usize, s: &str) -> String {
     match col {
         0 | 7 => crate::i18n::isolate(s),
-        // Dates, a peer count and a ratio read left to right.
-        // Dates, a rate, a peer count and a ratio read left to right.
-        6 | ADDED | UPLOAD | PEERS | RATIO => crate::i18n::ltr(s),
+        // Dates, rates, peer counts, ratios and compact durations (02:35) read left to right.
+        6 | ADDED | UPLOAD | PEERS | RATIO | DURATION => crate::i18n::ltr(s),
         _ => s.to_owned(),
     }
 }
@@ -1908,6 +1926,11 @@ mod tests {
             format!("{LRI}Oct 29 2026 20:00:00{PDI}")
         );
         assert_eq!(cell_text(6, "Oct 29"), format!("{LRI}Oct 29{PDI}"));
+        assert_eq!(cell_text(DURATION, "02:35"), format!("{LRI}02:35{PDI}"));
+        assert_eq!(
+            cell_text(DURATION, "01:12:35"),
+            format!("{LRI}01:12:35{PDI}")
+        );
         // Interface text (a status) is laid out in the interface's direction as it is.
         assert_eq!(cell_text(3, "Complete"), "Complete");
         // A cut keeps the "..." inside the isolate: the closing mark goes, the dots follow the
@@ -2035,6 +2058,7 @@ mod tests {
         assert_eq!(TITLES[SOURCE], "Source");
         assert_eq!(TITLES[UPLOAD], "Upload speed");
         assert_eq!(TITLES[SAVE_TO], "Save To");
+        assert_eq!(TITLES[DURATION], "Download duration");
         assert_eq!(TITLES[PEERS], "Peers");
         assert_eq!(TITLES[RATIO], "Share ratio");
     }
@@ -2069,15 +2093,62 @@ mod tests {
     fn a_layout_saved_before_save_to_gets_it_last_and_shown() {
         let mut st = ListState::default();
         st.apply(Layout {
-            order: DEFAULT_ORDER[..COLS - 1].to_vec(),
-            widths: DEFAULT_WIDTHS[..COLS - 1].to_vec(),
-            visible: vec![true; COLS - 1],
+            order: vec![SOURCE, 0, 1, 2, 3, 4, 5, UPLOAD, PEERS, RATIO, 6, ADDED, 7],
+            widths: DEFAULT_WIDTHS[..SAVE_TO].to_vec(),
+            visible: vec![true; SAVE_TO],
             sort: None,
             status_fits: None,
         });
         assert_eq!(st.order.last(), Some(&SAVE_TO));
         assert!(st.visible[SAVE_TO]);
         assert_eq!(st.widths[SAVE_TO], DEFAULT_WIDTHS[SAVE_TO]);
+        assert!(!st.visible[DURATION], "Download duration starts hidden");
+    }
+
+    #[test]
+    fn a_layout_saved_before_duration_preserves_user_config_and_hides_duration() {
+        let mut vis = vec![true; DURATION];
+        vis[PEERS] = false;
+        vis[SAVE_TO] = false;
+        let mut widths = DEFAULT_WIDTHS[..DURATION].to_vec();
+        widths[0] = 240.0;
+        widths[4] = 88.0;
+        let custom_order = vec![
+            0, SOURCE, 2, 1, 3, 5, 4, UPLOAD, PEERS, RATIO, 6, ADDED, 7, SAVE_TO,
+        ];
+        let mut st = ListState::default();
+        st.apply(Layout {
+            order: custom_order,
+            widths,
+            visible: vis,
+            sort: Some((2, false)),
+            status_fits: Some(false),
+        });
+        assert_eq!(
+            st.order,
+            [
+                0, SOURCE, 2, 1, 3, 5, 4, DURATION, UPLOAD, PEERS, RATIO, 6, ADDED, 7, SAVE_TO
+            ]
+        );
+        assert_eq!(st.widths[0], 240.0);
+        assert_eq!(st.widths[4], 88.0);
+        assert_eq!(st.widths[DURATION], DEFAULT_WIDTHS[DURATION]);
+        assert!(!st.visible[PEERS], "user's hidden columns stay hidden");
+        assert!(!st.visible[SAVE_TO], "user's hidden columns stay hidden");
+        assert!(
+            !st.visible[DURATION],
+            "Download duration is hidden by default"
+        );
+        assert_eq!(st.sort, Some((2, false)), "user's sort stays");
+
+        // Once the user turns Download duration on, saving and reloading keeps it shown.
+        st.visible[DURATION] = true;
+        let saved = st.layout();
+        let mut reloaded = ListState::default();
+        reloaded.apply(saved);
+        assert!(reloaded.visible[DURATION]);
+        reloaded.reset_columns();
+        assert!(!reloaded.visible[DURATION]);
     }
 
     #[test]
@@ -2091,17 +2162,19 @@ mod tests {
         };
         let mut st = ListState::default();
         st.apply(old);
-        // Source first, the three torrent columns after Transfer rate, Added after Last Try Date.
+        // Source first, Download duration after Time left, the three torrent columns after
+        // Transfer rate, Added after Last Try Date.
         assert_eq!(
             st.order,
             [
-                SOURCE, 0, 2, 1, 3, 4, 5, UPLOAD, PEERS, RATIO, 6, ADDED, 7, SAVE_TO
+                SOURCE, 0, 2, 1, 3, 4, DURATION, 5, UPLOAD, PEERS, RATIO, 6, ADDED, 7, SAVE_TO
             ]
         );
         assert_eq!(st.widths[0], 200.0, "the saved widths stay");
         assert_eq!(st.widths[ADDED], DEFAULT_WIDTHS[ADDED]);
         assert!(st.visible[ADDED]);
         assert!(st.visible[SOURCE]);
+        assert!(!st.visible[DURATION]);
         // A layout saved before they existed gets their defaults, shown.
         assert_eq!(st.widths[UPLOAD], DEFAULT_WIDTHS[UPLOAD]);
         assert_eq!(st.widths[PEERS], DEFAULT_WIDTHS[PEERS]);
@@ -2201,12 +2274,13 @@ mod tests {
         assert_eq!(
             st.order,
             [
-                SOURCE, 0, 1, 2, 3, 4, 5, UPLOAD, PEERS, RATIO, 6, ADDED, 7, SAVE_TO
+                SOURCE, 0, 1, 2, 3, 4, DURATION, 5, UPLOAD, PEERS, RATIO, 6, ADDED, 7, SAVE_TO
             ]
         );
         assert!(st.widths[UPLOAD] > 0.0 && st.widths[PEERS] > 0.0 && st.widths[RATIO] > 0.0);
         // None of the torrent columns were in that layout, so all three get their defaults.
         assert_eq!(st.widths[UPLOAD], DEFAULT_WIDTHS[UPLOAD]);
+        assert!(!st.visible[DURATION]);
         // A layout that names one column twice (and so misses another) is ignored whole.
         let bad = Layout {
             order: vec![SOURCE, 0, 1, 2, 3, 4, 5, 6, ADDED, 7, PEERS, PEERS],
@@ -2239,7 +2313,7 @@ mod tests {
         assert_eq!(
             st.order,
             [
-                SOURCE, 0, 1, 2, 3, 4, 5, UPLOAD, PEERS, RATIO, 6, ADDED, 7, SAVE_TO
+                SOURCE, 0, 1, 2, 3, 4, DURATION, 5, UPLOAD, PEERS, RATIO, 6, ADDED, 7, SAVE_TO
             ]
         );
         assert_eq!(

@@ -63,6 +63,15 @@ from a diff. Items that stop earning their place are removed.
   - [ ] It doesn't pass by luck: no fixed sleeps, a margin that holds on a slow CI runner, and it
         was run several times. A flaky test is fixed or removed with the reason, never retried.
 
+## CI scope
+
+- **Triggered by:** a diff that adds a file the website's build reads, or changes a workflow's
+  `paths` / `paths-ignore`.
+  - [ ] A website-only change still runs none of the app's CI (the Windows, Linux and macOS
+        builds): what only the site uses lives under `tools/website/` or is in `ci.yml`'s
+        `paths-ignore` and `pages.yml`'s `paths` (`tools/security/tests/test_ci_paths.py` checks
+        the build's imports).
+
 ## Supply chain
 
 - **Triggered by:** a diff that touches build or tool configs (`*.config.*`, `package.json`

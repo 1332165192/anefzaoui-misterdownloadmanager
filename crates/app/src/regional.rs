@@ -168,6 +168,11 @@ pub fn clock_time(h: u32, m: u32) -> String {
     clock_time_with(current().clock24, h, m)
 }
 
+/// [`clock_time`] on a 24-hour clock or not.
+pub fn clock_time_in(clock24: bool, h: u32, m: u32) -> String {
+    clock_time_with(clock24, h, m)
+}
+
 fn clock_time_with(clock24: bool, h: u32, m: u32) -> String {
     if clock24 {
         format!("{h:02}:{m:02}")

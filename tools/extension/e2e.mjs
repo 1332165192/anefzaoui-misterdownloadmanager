@@ -85,7 +85,14 @@
 // player by default, faint as the pointer rests or leaves, dragged outside the player and kept for
 // the site, back in its corner from its menu and from the popup's Reset; #1735 and the feedback
 // of 2026-11-23; E2E_SHOTS: <lang>-<scheme>-feed.png, -player.png, -faint.png, -outside.png,
-// -popup-reset.png).
+// -popup-reset.png), scheme (the button, its menu and its tip in the page's own look, dark or
+// light, on a light and a dark system, and following a site's theme switch and the system's;
+// #2168; E2E_SHOTS, Chromium and Firefox: <browser>-<lang>-<page>-page-<system>-system.png,
+// -dark-page-menu.png), outside (the button's own place outside the player, never over the
+// picture: above its top's end, under it with the page's tabs, its fixed header or the window's
+// top above, inside only over a player filling the window; the user's spot kept, its menu's Put
+// the button back in its corner; #2170; E2E_SHOTS: <browser>-<lang>-place-<page>.png,
+// E2E_OUTSIDE_BEFORE=1 for the add-on as it was).
 //
 // Screenshots for a pull request (Chromium only): E2E_LANG=de (or ar, ...) starts the browser in that
 // language, so the extension shows its _locales text of it; with E2E_SHOTS=<folder> the `qualities`
@@ -988,6 +995,16 @@ async function firefox(bin, profile, dl, page, ready, name = "Firefox") {
         const { data } = await bidi.send("browsingContext.captureScreenshot", { context });
         fs.writeFileSync(file, Buffer.from(data, "base64"));
       },
+      // A PNG of a page rectangle (CSS pixels), as Chromium's `shot`; only the cases that name it
+      // take Firefox's pictures (scheme).
+      boxShot: async (file, box) => {
+        const x = Math.max(0, Math.floor(box.l));
+        const y = Math.max(0, Math.floor(box.t));
+        const clip = { type: "box", x, y, width: Math.ceil(box.r) - x, height: Math.ceil(box.b) - y };
+        const { data } = await bidi.send("browsingContext.captureScreenshot", { context, origin: "viewport", clip });
+        fs.mkdirSync(path.dirname(file), { recursive: true });
+        fs.writeFileSync(file, Buffer.from(data, "base64"));
+      },
       navigate,
       key,
       pill,
@@ -1423,6 +1440,14 @@ const near = (a, b, what) => {
   if (Math.abs(a - b) > 6) throw new Error(`${what}: ${Math.round(a)} instead of ${Math.round(b)}`);
 };
 
+// The button in its own place (#2170): outside the player `v`, at its top's end (above it, or
+// under it where there's no room above), never over the picture.
+const outsideEnd = (b, v, rtl, what) => {
+  if (rtl) near(b.l, v.l, `${what}: at the player's left end`);
+  else near(b.r, v.r, `${what}: at the player's right end`);
+  if (Math.abs(b.b - (v.t - 6)) > 6 && Math.abs(b.t - (v.b + 6)) > 6) throw new Error(`${what}: ${JSON.stringify(b)}, not 6 px above or under the player ${JSON.stringify(v)}`);
+};
+
 // An element's rectangle (the button's only while shown).
 const rect = (session, sel) =>
   session.evaluate(`(() => { const e = document.querySelector(${JSON.stringify(sel)});
@@ -1530,12 +1555,16 @@ async function hover(session, v) {
 // user does, which opens the app's Download video window (#703: what the button's click did
 // before). Once the video's look-up ended (its rows came): then "All qualities…" stays where it
 // is. "menu" once the window opened.
-async function openInMdm(session, pid, b = null) {
+async function openInMdm(session, pid, b = null, v = null) {
   // The button again first, when it faded meanwhile (1.5 s after the pointer rests): the pointer
-  // moves over its video, just under it.
+  // moves over its video `v`, else just under the button, or just above it when it sits under
+  // the player (#2170: in turns, the side that is the video's; under a player in a feed is the
+  // next post's video, so a caller that knows the video names it).
+  let turn = 0;
   const more = await until("the button's arrow", 8000, async () => {
     const at = await session.pill(MORE_AT);
-    if (!at && b) await session.mouse((b.l + b.r) / 2 + (Date.now() % 2), b.b + 24);
+    if (!at && v) await session.mouse((v.l + v.r) / 2 + (turn++ % 2), (v.t + v.b) / 2);
+    else if (!at && b) await session.mouse((b.l + b.r) / 2 + (turn % 2), turn++ % 4 < 2 ? b.b + 24 : b.t - 24);
     return at;
   });
   await clickArrow(session);
@@ -1571,11 +1600,11 @@ const mainPart = async (session, b) => {
 // video window opens; the address it shows.
 // `shot`: a picture of that window first (PrintWindow: off the screens too), for a PR's body.
 // `open`: the window is left open (closed otherwise).
-async function clickButton(session, b, shot = "", open = false) {
+async function clickButton(session, b, shot = "", open = false, v = null) {
   const pid = appPid();
   appWindows(pid, VIDEO_WINDOW);
   await until("the Download video window closed", 5000, () => !appWindows(pid).includes(VIDEO_WINDOW));
-  await openInMdm(session, pid, b);
+  await openInMdm(session, pid, b, v);
   await until("the Download video window", 15000, () => appWindows(pid).includes(VIDEO_WINDOW));
   const address = await until("the Download video window's address", 10000, () => videoAddress(pid));
   if (shot) {
@@ -1586,9 +1615,9 @@ async function clickButton(session, b, shot = "", open = false) {
   return address;
 }
 
-// Point at a video, see the button at its top right, click it (its qualities' menu, then "Open
-// in…": the app's video window opens), drag it to the bottom left (it stays there after a
-// reload; a drag opens neither); `never`: its menu's "Never on this site" by keyboard, then it no
+// Point at a video, see the button outside its top right (#2170), click it (its qualities'
+// menu, then "Open in…": the app's video window opens), drag it to the bottom left (it stays there
+// after a reload; a drag opens neither); `never`: its menu's "Never on this site" by keyboard, then it no
 // longer shows and the app lists the site.
 async function videoButton(session, never) {
   const page = `${LAB}/page?video=${encodeURIComponent("/gen/1M/clip.mp4")}`;
@@ -1596,8 +1625,7 @@ async function videoButton(session, never) {
   const v = await rect(session, "#video");
   let b = await hover(session, v);
   if (!b) throw new Error("no button over the video");
-  near(b.r, v.r - 8, "button's right edge");
-  near(b.t, v.t + 8, "button's top");
+  outsideEnd(b, v, false, "its own place");
   // #703: a click on its main part downloads the video's own plain file at once (no look-up, no
   // window), then says so in green, with "Show" (MDM's window, the download selected). An earlier
   // browser's download of it off the list first: a duplicate would be asked about.
@@ -1622,15 +1650,18 @@ async function videoButton(session, never) {
   await sleep(300);
   b = await hover(session, v);
   // Its menu's "All qualities and subtitles…": the app's Download video window for the file.
-  const address = await clickButton(session, b);
+  const address = await clickButton(session, b, "", false, v);
   if (address !== `${LAB}/gen/1M/clip.mp4`) throw new Error(`the video window got ${address}`);
   // Drag it to the bottom left: it snaps to that corner. (Shown again first: it fades 1.5 s after
   // the pointer rests, #741, and the window's steps take longer.)
+  // Dropped with its corner where the corner spot is (8 px in): a drop stays where it lands, only
+  // within 12 px of a corner is it put in it (#1923).
   b = await hover(session, v);
   await session.mouse(b.l + 14, (b.t + b.b) / 2, "down");
   await session.mouse(b.l + 30, (b.t + b.b) / 2 + 20);
-  await session.mouse(v.l + 40, v.b - 30);
-  await session.mouse(v.l + 40, v.b - 30, "up");
+  const drop = { x: v.l + 8 + 14, y: v.b - 8 - (b.b - b.t) / 2 };
+  await session.mouse(drop.x, drop.y);
+  await session.mouse(drop.x, drop.y, "up");
   await sleep(300);
   b = await rect(session, "mdm-video-button");
   near(b.l, v.l + 8, "dragged: left edge");
@@ -1746,6 +1777,23 @@ const MENU_ITEM_AT = (act) => `function () {
 // The button's own direction (its language's): its corner is the top's end.
 const PILL_DIR = `function () { const p = this.querySelector(".pill"); return JSON.stringify(p ? p.dir : null); }`;
 
+// The video case's "Never on the site" (in the last browser) leaves the lab's site listed: taken
+// off the list again, for a case after it that needs the button there.
+async function labUnlisted() {
+  const listed = () => {
+    try {
+      const saved = JSON.parse(fs.readFileSync(path.join(data, "downloads.json"), "utf8").replace(/^﻿/, "")).settings;
+      return (saved.video_panel_sites || "").split(" ").includes("127.0.0.1");
+    } catch {
+      return false;
+    }
+  };
+  if (listed()) {
+    await panelSettings({ video_panel_sites: "" });
+    await sleep(PANEL_KEPT_MS);
+  }
+}
+
 async function calmButton(session) {
   const shots = process.env.E2E_SHOTS && session.shot ? path.resolve(process.env.E2E_SHOTS) : "";
   const tag = `${process.env.E2E_LANG || "en"}-${process.env.E2E_COLOR_SCHEME || "system"}`;
@@ -1795,19 +1843,7 @@ async function calmButton(session) {
     }
   };
   await forget();
-  // The video case's "Never on the site" (in the last browser) leaves the lab's site listed.
-  const listed = () => {
-    try {
-      const saved = JSON.parse(fs.readFileSync(path.join(data, "downloads.json"), "utf8").replace(/^﻿/, "")).settings;
-      return (saved.video_panel_sites || "").split(" ").includes("127.0.0.1");
-    } catch {
-      return false;
-    }
-  };
-  if (listed()) {
-    await panelSettings({ video_panel_sites: "" });
-    await sleep(PANEL_KEPT_MS);
-  }
+  await labUnlisted();
   try {
     // 1. A feed: a post's video gets the round button (Automatic, the default).
     await draw("feed");
@@ -1832,8 +1868,7 @@ async function calmButton(session) {
     });
     const rtl = (await session.pill(PILL_DIR)) === "rtl";
     // Its corner: the top's end (the top left, right to left).
-    if (rtl) near(b.l, fv.l + 8, "feed: the button's left edge (right to left)");
-    else near(b.r, fv.r - 8, "feed: the button's right edge");
+    outsideEnd(b, fv, rtl, "feed: its own place");
     await shoot("feed", { l: post.left - 16, t: post.top - 16, r: post.right + 16, b: post.bottom + 16 });
     done.push(`feed: round (${Math.round(b.r - b.l)} px)`);
 
@@ -1869,29 +1904,31 @@ async function calmButton(session) {
     await until("the whole button again, the pointer moving", 3000, () => whole(session));
     done.push(`faint ${faintMs} ms after the pointer rested (${faint.state}), gone ${goneMs} ms, whole again as it moved`);
 
-    // 4. Dragged outside the player, above its corner: it snaps there, and stays whole while the
-    // pointer goes to it across the gap.
+    // 4. Its own place is outside, above the player's end (#2170); dragged under the player's
+    // corner, it snaps there, and stays whole while the pointer goes to it across the gap.
     b = await hover(session, v);
+    outsideEnd(b, v, rtl, "the big player: its own place");
+    near(b.b, v.t - 6, "the big player: above it");
     const corner = rtl ? v.l + 20 : v.r - 20;
-    b = await drag(b, corner, v.t - 30);
+    b = await drag(b, corner, v.b + 30);
     if (!b) throw new Error("the button went with the drag");
-    near(b.b, v.t - 6, "outside: its bottom, 6 px above the player");
+    near(b.t, v.b + 6, "outside: its top, 6 px under the player");
     if (rtl) near(b.l, v.l, "outside: at the player's left end");
     else near(b.r, v.r, "outside: at the player's right end");
     if (await session.picks()) throw new Error("a drag opened the qualities' menu");
     await session.mouse((v.l + v.r) / 2, (v.t + v.b) / 2);
     await sleep(200);
-    await session.mouse((b.l + b.r) / 2, v.t + 2);
+    await session.mouse((b.l + b.r) / 2, v.b - 2);
     await session.mouse((b.l + b.r) / 2, (b.t + b.b) / 2);
     await sleep(700);
     if (!(await whole(session))) throw new Error("the button outside the player faded as the pointer went to it");
-    await shoot("outside", { l: v.l - 16, t: Math.max(0, b.t - 40), r: v.r + 16, b: Math.min(v.b, v.t + 200) });
-    done.push(`dragged outside: above the player's ${rtl ? "left" : "right"} end, whole as the pointer reached it`);
+    await shoot("outside", { l: v.l - 16, t: Math.max(0, v.b - 160), r: v.r + 16, b: b.b + 40 });
+    done.push(`dragged under the player: at its ${rtl ? "left" : "right"} end, whole as the pointer reached it`);
     // Kept for the site.
     await draw("watch");
     b = await hover(session, v);
     if (!b) throw new Error("no button after a reload");
-    near(b.b, v.t - 6, "after a reload: outside, above the player");
+    near(b.t, v.b + 6, "after a reload: outside, under the player");
     done.push("kept after a reload");
 
     // 5. Its menu's "Put the button back in its corner".
@@ -1900,9 +1937,8 @@ async function calmButton(session) {
     await session.mouse(home.x, home.y, "click");
     await sleep(300);
     b = await hover(session, v);
-    near(b.t, v.t + 8, "back in its corner: its top");
-    if (rtl) near(b.l, v.l + 8, "back in its corner: its left edge");
-    else near(b.r, v.r - 8, "back in its corner: its right edge");
+    near(b.b, v.t - 6, "back in its corner: above the player");
+    outsideEnd(b, v, rtl, "back in its corner");
     done.push("back in its corner from its menu");
 
     // 5b. #1923: dropped in the middle of the player, it stays there (a free spot, no edge it
@@ -1923,7 +1959,7 @@ async function calmButton(session) {
       await session.mouse(home2.x, home2.y, "click");
       await sleep(300);
       b = await hover(session, v);
-      near(b.t, v.t + 8, "back in its corner again: its top");
+      near(b.b, v.t - 6, "back in its corner again: above the player");
     }
     // 5c. #1923: the menu's "Hide the download button in full screen", the popup's same setting.
     {
@@ -1951,9 +1987,10 @@ async function calmButton(session) {
       b = await hover(session, v);
     }
 
-    // 6. Outside again, then the popup's Reset: back in its corner in the open tab, no reload.
-    b = await drag(b, corner, v.t - 30);
-    near(b.b, v.t - 6, "outside again");
+    // 6. Over the player's middle again, then the popup's Reset: back in its own place in the
+    // open tab, no reload.
+    b = await drag(b, (v.l + v.r) / 2 + (b.r - b.l) / 2 - 10, (v.t + v.b) / 2);
+    if (!b || b.t < v.t + 30 || b.b > v.b - 30) throw new Error(`dropped in the middle again, it went to ${JSON.stringify(b)}`);
     await session.mouse(5, 5);
     const popup = await session.tab(`${session.base}popup.html`);
     try {
@@ -1971,12 +2008,324 @@ async function calmButton(session) {
       await popup.close();
     }
     b = await hover(session, v);
-    near(b.t, v.t + 8, "after Reset: its top, in its corner");
+    near(b.b, v.t - 6, "after Reset: above the player, its own place");
     done.push("the popup's Reset: back in its corner in the open tab");
     return done.join("; ");
   } finally {
     await session.mouse(5, 5);
     if (before) await panelSettings({ video_panel_full: false });
+  }
+}
+
+// ---- the button in the page's own look (#2168) -------------------------------------------------
+
+// Our own watch pages, drawn into the lab's page: a bar, a player, its title. `look`: "dark" and
+// "light" (the page's own colours, nothing declared), "plain" (no colours of its own, nothing
+// declared: the system's), "declared" (color-scheme: dark only, the browser's dark canvas), "rtl"
+// (a dark page right to left). `html.light` / `html.dark` is the page's own theme switch, its
+// colours easing over .3 s as many sites' do.
+const THEME_CSS = `
+  html { --bg: #ffffff; --tx: #15181d; --tx2: #5d6470; --line: #dde1e6; --top: #ffffff; }
+  html.dark { --bg: #0f0f0f; --tx: #f1f1f1; --tx2: #aaaaaa; --line: #303030; --top: #181818; }
+  html.dark, html.light { background: var(--bg); color: var(--tx); }
+  html.declared { color-scheme: dark; }
+  body { margin: 0; font: 14px/1.4 "Segoe UI", system-ui, sans-serif; transition: background-color .3s, color .3s; }
+  html.dark body, html.light body { background: var(--bg); }
+  .top { height: 52px; display: flex; align-items: center; gap: 14px; padding: 0 20px; border-bottom: 1px solid var(--line); }
+  html.dark .top, html.light .top { background: var(--top); }
+  .mark { width: 30px; height: 30px; border-radius: 8px; background: linear-gradient(135deg, #4f7cff, #22b8a7); }
+  .watch { padding: 24px; }
+  .watch video { display: block; width: 720px; height: 405px; background: #000; border-radius: 12px; }
+  .watch h1 { font-size: 19px; margin: 12px 0 6px; }
+  .when { color: var(--tx2); font-size: 12px; }
+`;
+const themePage = (look, clip) => `(() => {
+  const look = ${JSON.stringify(look)};
+  const rtl = look === "rtl";
+  document.head.innerHTML = '<meta charset="utf-8"><title>Sample</title>';
+  const style = document.createElement("style");
+  style.textContent = ${JSON.stringify(THEME_CSS)};
+  document.head.append(style);
+  const html = document.documentElement;
+  html.className = look === "plain" ? "" : look === "declared" ? "declared" : look === "light" ? "light" : "dark";
+  html.dir = rtl ? "rtl" : "ltr";
+  html.lang = rtl ? "ar" : "en";
+  const title = rtl ? "مقطع تجريبي: دقيقة هادئة" : "Sample clip: a calm minute";
+  // A still of our own (a dusk sky over hills, drawn here): the clip has no picture of its own.
+  const POSTER = "data:image/svg+xml," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="720" height="405"><defs><linearGradient id="s" x2="0" y2="1"><stop offset="0" stop-color="#2b3a67"/><stop offset=".6" stop-color="#e07a5f"/><stop offset="1" stop-color="#f2cc8f"/></linearGradient></defs><rect width="720" height="405" fill="url(#s)"/><path d="M0 330 Q160 260 330 310 T720 290 V405 H0Z" fill="#3d405b"/><path d="M0 370 Q220 320 420 360 T720 350 V405 H0Z" fill="#283044"/></svg>');
+  const when = rtl ? "قناة تجريبية" : "Sample channel · 1,204 views";
+  document.body.innerHTML = '<div class="top"><i class="mark"></i><b>' + (rtl ? "موقع تجريبي" : "Sample site") + '</b></div>' +
+    '<div class="watch"><video id="player" controls preload="metadata" poster="' + POSTER + '" src="' + ${JSON.stringify(clip)} + '"></video><h1>' + title + '</h1><div class="when">' + when + '</div></div>';
+  return document.querySelectorAll("video").length;
+})()`;
+// The look the button, its menu and its tip wear, and the colours it then has.
+const PILL_SCHEME = `function () {
+  const p = this.querySelector(".pill");
+  if (!p) return JSON.stringify(null);
+  const s = getComputedStyle(p);
+  return JSON.stringify({
+    pill: p.classList.contains("dark"), menu: this.querySelector(".menu").classList.contains("dark"), tip: this.querySelector(".tip").classList.contains("dark"),
+    bg: s.getPropertyValue("--bg").trim(), edge: s.borderTopColor, open: this.querySelector(".menu").classList.contains("open"),
+  });
+}`;
+
+// ---- the button's own place, outside the player (#2170) --------------------------------------
+
+// Our own watch pages for where it goes: "plain" (a bar, room above the player), "tabs" (the
+// page's own row of tabs right above the player), "header" (a header bar fixed at the window's
+// top, over the room above the player), "top" (the player at the very top of the window), "full"
+// (a player filling the window).
+const PLACE_CSS = `
+  html, body { margin: 0; background: #fff; color: #15181d; font: 14px/1.4 "Segoe UI", system-ui, sans-serif; }
+  .top { height: 52px; display: flex; align-items: center; gap: 14px; padding: 0 20px; border-bottom: 1px solid #dde1e6; }
+  .mark { width: 30px; height: 30px; border-radius: 8px; background: linear-gradient(135deg, #4f7cff, #22b8a7); }
+  .watch { padding: 24px; }
+  .watch video { display: block; width: 720px; height: 405px; background: #000; }
+  .tabs { display: flex; gap: 4px; width: 720px; height: 36px; align-items: end; }
+  .tabs button { font: 600 13px "Segoe UI", system-ui, sans-serif; padding: 8px 14px; border: 1px solid #dde1e6; border-bottom: 0; border-radius: 6px 6px 0 0; background: #f3f4f6; }
+  .tabs .end { margin-inline-start: auto; }
+  .fixed { position: fixed; top: 0; left: 0; right: 0; height: 64px; z-index: 10; display: flex; align-items: center; gap: 14px; padding: 0 20px; background: #fff; box-shadow: 0 1px 4px rgba(0,0,0,.15); }
+  .fixed + .watch { padding-top: 70px; }
+  .flush .watch { padding: 0 24px; }
+  .full video { position: fixed; inset: 0; width: 100vw; height: 100vh; }
+  .watch h1 { font-size: 19px; margin: 12px 0 6px; }
+`;
+const placePage = (kind, clip) => `(() => {
+  const kind = ${JSON.stringify(kind)};
+  document.head.innerHTML = '<meta charset="utf-8"><title>Sample</title>';
+  const style = document.createElement("style");
+  style.textContent = ${JSON.stringify(PLACE_CSS)};
+  document.head.append(style);
+  document.body.className = kind === "top" ? "flush" : kind === "full" ? "full" : "";
+  const bar = '<div class="top"><i class="mark"></i><b>Sample site</b></div>';
+  const fixed = '<div class="fixed"><i class="mark"></i><b>Sample site</b></div>';
+  const tabs = '<div class="tabs" id="tabs"><button>Clip</button><button>Chapters</button><button class="end">Share</button><button>Save</button></div>';
+  const head = kind === "plain" || kind === "tabs" ? bar : kind === "header" ? fixed : "";
+  document.body.innerHTML = head + '<div class="watch">' + (kind === "tabs" ? tabs : "") +
+    '<video id="player" controls preload="metadata" src="' + ${JSON.stringify(clip)} + '"></video><h1>Sample clip: a calm minute</h1></div>';
+  return document.querySelectorAll("video").length;
+})()`;
+
+async function outsideButton(t) {
+  const s = t.session;
+  // E2E_OUTSIDE_BEFORE=1 (pictures for a pull request, with the add-on as it was): the same
+  // pages, nothing checked, the pictures named -before.
+  const before = process.env.E2E_OUTSIDE_BEFORE === "1";
+  const shots = process.env.E2E_SHOTS && (s.shot || s.boxShot) ? path.resolve(process.env.E2E_SHOTS) : "";
+  const lang = process.env.E2E_LANG || "en";
+  const shoot = async (name, box) => {
+    if (!shots) return;
+    await sleep(450);
+    await (s.shot || s.boxShot)(path.join(shots, `${t.name.toLowerCase()}-${lang}-place-${name}${before ? "-before" : ""}.png`), { l: Math.max(0, box.l), t: Math.max(0, box.t), r: box.r, b: box.b });
+  };
+  const clip = `${LAB}/gen/1M/clip.mp4`;
+  const draw = async (kind) => {
+    await s.mouse(5, 5);
+    await s.navigate(`${LAB}/page?link=none`);
+    await s.evaluate(placePage(kind, clip));
+    await sleep(400);
+  };
+  const placeOn = async (at) => {
+    const popup = await s.tab(`${s.base}popup.html`);
+    try {
+      const change = at ? `set({ positions: { "127.0.0.1": ${JSON.stringify(at)} } })` : "remove(['positions', 'videoFilters'])";
+      await until("the button's place kept", 10000, () => popup.evaluate(`(globalThis.browser ?? chrome).storage.local.${change}.then(() => true)`).catch(() => false));
+    } finally {
+      await popup.close();
+    }
+  };
+  const meets = (a, b) => a.l < b.r && b.l < a.r && a.t < b.b && b.t < a.b;
+  const check = (ok, what) => {
+    if (!before && !ok) throw new Error(what);
+  };
+  await labUnlisted();
+  await placeOn(null);
+  const done = [];
+  try {
+    let rtl = false;
+    for (const kind of ["plain", "tabs", "header", "top", "full"]) {
+      await draw(kind);
+      const v = await rect(s, "#player");
+      // The button over a player filling the window, as the pointer moves over its picture.
+      const b = await hover(s, v);
+      if (!b) throw new Error(`${kind}: no button`);
+      // Settled (it only ever goes on from a spot it leaves, AUTO_MS).
+      await sleep(600);
+      const at = (await rect(s, "mdm-video-button")) || b;
+      rtl = (await s.pill(PILL_DIR)) === "rtl";
+      const end = rtl ? Math.abs(at.l - v.l) <= 6 : Math.abs(at.r - v.r) <= 6;
+      const where = at.b <= v.t ? "above" : at.t >= v.b ? "under" : "inside";
+      const want = kind === "plain" ? "above" : kind === "full" ? "inside" : "under";
+      check(where === want, `${kind}: the button ${where} the player (${JSON.stringify(at)}; the player ${JSON.stringify(v)}), not ${want}`);
+      if (want === "above") check(Math.abs(at.b - (v.t - 6)) <= 6, `${kind}: its bottom at ${at.b}, not 6 px above the player (${v.t})`);
+      if (want === "under") check(Math.abs(at.t - (v.b + 6)) <= 6, `${kind}: its top at ${at.t}, not 6 px under the player (${v.b})`);
+      if (want !== "inside") check(end, `${kind}: not at the player's ${rtl ? "left" : "right"} end (${JSON.stringify(at)})`);
+      for (const sel of ["#tabs", ".fixed"]) {
+        const page = await rect(s, sel);
+        check(!page || !meets(at, page), `${kind}: the button over the page's ${sel} (${JSON.stringify(page)})`);
+      }
+      const box = kind === "full" ? { l: 0, t: 0, r: 1280, b: 260 } : want === "under" ? { l: v.l - 24, t: Math.max(0, v.t - 60), r: v.r + 24, b: v.b + 60 } : { l: v.l - 24, t: Math.max(0, v.t - 90), r: v.r + 24, b: v.t + 160 };
+      if (want === "under") box.t = Math.max(0, v.b - 140);
+      if (kind === "tabs" || kind === "header" || kind === "top") box.t = 0;
+      await shoot(kind, box);
+      done.push(`${kind}: ${where}`);
+    }
+    if (before) return done.join("; ");
+    // A spot the user gave it on this site stays theirs; its menu's "Put the button back in its
+    // corner" takes it outside again.
+    await placeOn({ x: rtl ? 1 : 0, y: 1, exact: true });
+    await draw("plain");
+    const v = await rect(s, "#player");
+    let b = await hover(s, v);
+    check(b && b.t > v.t && b.b < v.b + 1 && b.t > (v.t + v.b) / 2, `the user's spot (inside, at the bottom): ${JSON.stringify(b)}`);
+    await clickArrow(s);
+    const home = await until("Put the button back in its corner, in its menu", 5000, () => s.pill(MENU_ITEM_AT("home")));
+    await s.mouse(home.x, home.y, "click");
+    await sleep(400);
+    b = await hover(s, v);
+    await sleep(600);
+    b = (await rect(s, "mdm-video-button")) || b;
+    check(Math.abs(b.b - (v.t - 6)) <= 6, `back in its corner: ${JSON.stringify(b)}, not above the player (${v.t})`);
+    done.push("the user's spot kept; its menu's Put the button back in its corner: above the player again");
+    return done.join("; ");
+  } finally {
+    await s.mouse(5, 5);
+    await placeOn(null).catch(() => {});
+  }
+}
+
+async function schemeButton(t) {
+  const s = t.session;
+  // E2E_SCHEME_BEFORE=1 (pictures for a pull request, with the add-on as it was): the same pages,
+  // nothing checked, the pictures named -before.
+  const before = process.env.E2E_SCHEME_BEFORE === "1";
+  const shots = process.env.E2E_SHOTS && (s.shot || s.boxShot) ? path.resolve(process.env.E2E_SHOTS) : "";
+  const lang = process.env.E2E_LANG || "en";
+  const shoot = async (name, box) => {
+    if (!shots) return;
+    await sleep(450);
+    await (s.shot || s.boxShot)(path.join(shots, `${t.name.toLowerCase()}-${lang}-${name}${before ? "-before" : ""}.png`), { l: Math.max(0, box.l), t: Math.max(0, box.t), r: box.r, b: box.b });
+  };
+  // The system's setting, as the browser tells pages (prefers-color-scheme), switched while the
+  // tab is open: Chromium's DevTools emulation, Firefox's own preference. "": put back.
+  const system = async (scheme) => {
+    if (s.cdp) await s.cdp("Emulation.setEmulatedMedia", { features: [{ name: "prefers-color-scheme", value: scheme || "" }] });
+    else {
+      const pref = "layout.css.prefers-color-scheme.content-override";
+      await s.inBrowser(scheme ? `(Services.prefs.setIntPref("${pref}", ${scheme === "dark" ? 0 : 1}), 1)` : `(Services.prefs.clearUserPref("${pref}"), 1)`);
+    }
+    if (!scheme) return;
+    await until(`the page seeing a ${scheme} system`, 5000, () => s.evaluate(`matchMedia("(prefers-color-scheme: dark)").matches === ${scheme === "dark"}`).catch(() => false));
+  };
+  const clip = `${LAB}/gen/1M/clip.mp4`;
+  const draw = async (look) => {
+    await s.mouse(5, 5);
+    await s.navigate(`${LAB}/page?link=none`);
+    await s.evaluate(themePage(look, clip));
+    await sleep(400);
+  };
+  // The button's place on this site, as the add-on keeps it (the popup's own storage): `at`, or
+  // forgotten (where earlier cases put it too).
+  const placeOn = async (at) => {
+    const popup = await s.tab(`${s.base}popup.html`);
+    try {
+      const change = at ? `set({ positions: { "127.0.0.1": ${JSON.stringify(at)} } })` : "remove(['positions', 'videoFilters'])";
+      await until("the button's place kept", 10000, () => popup.evaluate(`(globalThis.browser ?? chrome).storage.local.${change}.then(() => true)`).catch(() => false));
+    } finally {
+      await popup.close();
+    }
+  };
+  await placeOn(null);
+  await labUnlisted();
+  const look = () => s.pill(PILL_SCHEME);
+  // Over the video `v` until the button shows, then its look.
+  const shown = async (v) => {
+    const b = await hover(s, v);
+    if (!b) throw new Error("no button over the player");
+    return { b, l: await until("the button's look", 5000, look) };
+  };
+  const want = (l, dark, what) => {
+    if (before) return;
+    if (!l || l.pill !== dark || l.menu !== dark || l.tip !== dark) throw new Error(`${what}: ${JSON.stringify(l)} (want ${dark ? "dark" : "light"} button, menu and tip)`);
+    const bg = dark ? "#0c1a33" : "#fcfcfb";
+    if (l.bg !== bg) throw new Error(`${what}: its board ${l.bg} (want ${bg})`);
+  };
+  const done = [];
+  try {
+    for (const sys of ["light", "dark"]) {
+      await system(sys);
+      for (const [page, dark] of [["dark", true], ["light", false], ["declared", true], ["plain", sys === "dark"], ["rtl", true]]) {
+        await draw(page);
+        const v = await rect(s, "#player");
+        const { b, l } = await shown(v);
+        want(l, dark, `a ${page} page, a ${sys} system`);
+        await shoot(`${page}-page-${sys}-system`, { l: v.l - 24, t: v.t - 76, r: v.r + 24, b: Math.min(v.b, b.b + 100) });
+        done.push(`${sys} system, ${page} page: ${l.bg === "#0c1a33" ? "dark" : l.bg === "#fcfcfb" ? "light" : l.bg}`);
+      }
+    }
+    // Moved outside the player (#1735): on the page itself, where its look shows most.
+    const rtl = (await s.pill(PILL_DIR)) === "rtl";
+    await placeOn({ x: rtl ? 0 : 1, y: 0, out: true, side: "top", exact: true });
+    try {
+      for (const sys of ["light", "dark"]) {
+        await system(sys);
+        for (const [page, dark] of [["dark", true], ["light", false]]) {
+          await draw(page);
+          const v = await rect(s, "#player");
+          const { b, l } = await shown(v);
+          if (b.b > v.t) throw new Error(`outside: the button at ${JSON.stringify(b)}, not above the player (${JSON.stringify(v)})`);
+          want(l, dark, `outside the player, a ${page} page, a ${sys} system`);
+          await shoot(`outside-${page}-page-${sys}-system`, { l: v.l - 24, t: v.t - 76, r: v.r + 24, b: v.t + 90 });
+        }
+      }
+      done.push("outside the player: the page's look on both systems");
+    } finally {
+      await placeOn(null);
+    }
+    if (before) return done.join("; ");
+    // The menu follows the button: open over the dark page, a light system.
+    await system("light");
+    await draw("dark");
+    let v = await rect(s, "#player");
+    await shown(v);
+    await clickArrow(s);
+    const open = await until("the button's menu open", 8000, async () => {
+      const l = await look();
+      return l && l.open ? l : null;
+    });
+    want(open, true, "the menu over a dark page, a light system");
+    const menuBox = await s.pill(`function () { const r = this.querySelector(".menu").getBoundingClientRect(); return JSON.stringify({ l: r.left, t: r.top, r: r.right, b: r.bottom }); }`);
+    await shoot("dark-page-menu", { l: Math.min(v.l, menuBox.l) - 24, t: v.t - 24, r: Math.max(v.r, menuBox.r) + 24, b: Math.max(menuBox.b, v.t + 200) + 24 });
+    await s.mouse(5, 5, "click");
+    done.push("its menu dark with it");
+    // The site's own theme switch while the button shows: it follows, once the page's colours
+    // eased (.3 s), and back again. The pointer keeps moving over the video meanwhile.
+    for (const [cls, dark] of [["light", false], ["dark", true]]) {
+      await shown(v);
+      await s.evaluate(`(document.documentElement.className = ${JSON.stringify(cls)}, 1)`);
+      const started = Date.now();
+      await until(`the button following the site's switch to ${cls}`, 4000, async () => {
+        await s.mouse((v.l + v.r) / 2 + (Date.now() % 2), (v.t + v.b) / 2);
+        const l = await look();
+        return l && l.pill === dark ? l : null;
+      });
+      done.push(`the site switching to ${cls}: followed in ${Date.now() - started} ms`);
+    }
+    // The system's switch while it shows, on a page that says nothing.
+    await draw("plain");
+    v = await rect(s, "#player");
+    want((await shown(v)).l, false, "a plain page, a light system");
+    await system("dark");
+    await until("the button following the system's switch to dark", 4000, async () => {
+      await s.mouse((v.l + v.r) / 2 + (Date.now() % 2), (v.t + v.b) / 2);
+      const l = await look();
+      return l && l.pill ? l : null;
+    });
+    done.push("the system switching to dark on a plain page: followed");
+    return done.join("; ");
+  } finally {
+    await s.mouse(5, 5);
+    await system(process.env.E2E_COLOR_SCHEME || "").catch(() => {});
   }
 }
 
@@ -2009,7 +2358,9 @@ async function buttonOver(session, v) {
   for (let i = 0; i < 40; i++) {
     await session.mouse((v.l + v.r) / 2 + (i % 2), (v.t + v.b) / 2);
     const b = await rect(session, "mdm-video-button");
-    if (b && b.t >= v.t - 1 && b.b <= v.b + 1 && b.l >= v.l - 1 && b.r <= v.r + 1) {
+    // Over it, or in its own place just above or under it (#2170), within its width.
+    const beside = b && ((b.t >= v.t - 1 && b.b <= v.b + 1) || (b.b <= v.t + 1 && b.b >= v.t - 20) || (b.t >= v.b - 1 && b.t <= v.b + 20));
+    if (beside && b.l >= v.l - 1 && b.r <= v.r + 1) {
       // Settled there (it fades in and follows the video).
       await sleep(400);
       const again = await rect(session, "mdm-video-button");
@@ -2084,7 +2435,7 @@ async function feedVideos(t) {
               await sleep(100);
             }
           })();
-          got = await clickButton(s, b, shot(f, i, "window")).catch(async (e) => {
+          got = await clickButton(s, b, shot(f, i, "window"), false, v).catch(async (e) => {
             await watching;
             if (attempt === 0 && said.size <= 1) return "";
             throw new Error(`${f}: video ${i + 1} (${want}): ${e.message} (the button said: ${[...said].join(" | ")})`);
@@ -3782,7 +4133,7 @@ const CASES = {
     const pill = await t.session.pill();
     if (!pill) throw new Error("the button's pill wasn't found");
     if (Math.abs(pill.h - 30) > 2 || !/linear-gradient/.test(pill.image)) throw new Error(`the tab isn't styled: ${JSON.stringify(pill)}`);
-    const address = await clickButton(t.session, b);
+    const address = await clickButton(t.session, b, "", false, v);
     const want = `${LAB}/gen/1M/clip.mp4?inline=1`;
     if (address !== want) throw new Error(`the video window got ${address}, not ${want}`);
     return `styled (${Math.round(pill.h)}px, ${pill.image.slice(0, 15)}...), sent ${address.replace(LAB, "")}`;
@@ -5784,7 +6135,9 @@ thumb.addEventListener("mouseleave", () => { preview.classList.add("off"); docum
         if (shown.b.covered) throw new Error(`${what}: the button is covered by <${shown.b.covered}>`);
         const after = Date.now() - hovered;
         const where = `${surveyWhere(shown.b, v)} after ${after} ms`;
-        if (!where.startsWith("inside top")) throw new Error(`${what}: the button is ${where}`);
+        // Its own place, outside above or under the player's top end (#2170), or in its top corner
+        // where there's no room outside (a frame as big as its player).
+        if (!/^(outside (top|bottom)|inside top) /.test(where)) throw new Error(`${what}: the button is ${where}`);
         if (noClick || keys) {
           done.push(`${what}: ${where}${keys ? " (by the keyboard, not clicked)" : ""}`);
           continue;
@@ -5888,7 +6241,8 @@ body{margin:0;font:16px system-ui}
       if (!shown) throw new Error(`a reel on its own page, ${step}: no button over it`);
       if (shown.b.covered) throw new Error(`a reel on its own page, ${step}: the button is covered by <${shown.b.covered}>`);
       const where = surveyWhere(shown.b, v);
-      if (!where.startsWith("inside")) throw new Error(`a reel on its own page, ${step}: the button is ${where}`);
+      // Beside the reel's top or bottom (its own place, #2170), or over it where there's no room.
+      if (!/^(inside|outside (top|bottom)) /.test(where)) throw new Error(`a reel on its own page, ${step}: the button is ${where}`);
       done.push(`a reel on its own page, ${step}: ${where} after ${shown.after} ms`);
     }
     await s.mouse(2, 2);
@@ -6040,6 +6394,22 @@ body{margin:0;font:16px system-ui}
   // pointer rests, dragged outside the player and kept, back from its menu and the popup's Reset.
   async calm(t) {
     return calmButton(t.session);
+  },
+
+  // #2168: the button, its menu and its tip in the page's own look (a dark page, a light one, one
+  // declaring dark, one saying nothing, right to left) on a light and a dark system, and
+  // following the site's theme switch and the system's while shown.
+  async scheme(t) {
+    return schemeButton(t);
+  },
+
+  // #2170: the button's own place outside the player, never over the picture: above its top's
+  // end on a plain page, under its bottom's end with the page's tabs or its fixed header right
+  // above, or with the player at the very top; inside only over a player filling the window; a
+  // spot the user dragged it to kept, and its menu's "Put the button back in its corner" back
+  // outside.
+  async outside(t) {
+    return outsideButton(t);
   },
 
   // #474: a tab opened while the browser can't reach MDM's host (MDM being installed or updated,

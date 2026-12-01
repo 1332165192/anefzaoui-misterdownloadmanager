@@ -82,6 +82,8 @@ Everything below ships together, in version 0.5.0.
 - ✅ Better translations in every language: each language has a style guide and the terms its
   reviewers settled, and every machine translation of the program and the website was reviewed
   again against them
+- ✅ The newest texts of the program and the website translated into every language (machine
+  translations, marked for review; a person's rows untouched)
 - ✅ Linux: browser integration reaches Brave Origin (and the Beta, Dev and Nightly versions of
   Brave, Chrome and Edge, and Vivaldi's snapshot); on macOS Brave is set up where it reads it,
   Chrome's folder. From the AppImage, the helper program the browsers start is copied out
@@ -569,6 +571,25 @@ Bug fixes from the first days of 0.5.0, a Safari extension, and more file types.
 
 Everything below ships together, in version 0.6.0, the next release.
 
+- ✅ **aria2's RPC**: AriaNg, browser add-ons made for aria2, NAS tools and scripts send their
+  downloads to MDM over aria2's JSON-RPC (HTTP and WebSocket, with its notifications), off by
+  default, with a secret, this computer only unless the local network is allowed
+  (**Options → Remote → aria2 RPC...**, `MDM_ARIA2=on` on a server)
+  ([#2171](https://github.com/anefzaoui/misterdownloadmanager/issues/2171))
+- ✅ **Send to device**: right-click a download → **Send to ▸** a paired phone or computer (and
+  **Send to** in Download File Info and Download video); devices on the network found with
+  DNS-SD, paired with the code they show; an unfinished download goes as its address with its
+  cookies, a finished one as its file (resumable, checked by its SHA-256); the Google Play
+  edition never takes a YouTube address, it gets the file
+  ([#2141](https://github.com/anefzaoui/misterdownloadmanager/issues/2141)). The phone's side
+  comes with the Android app
+- ✅ A **Download duration** column in the main download list showing active download time (`MM:SS`
+  or `HH:MM:SS`, excluding pauses, app downtime and torrent seeding), hidden by default and
+  sortable by clicking its header (unmeasured items always at the bottom)
+  ([#2116](https://github.com/anefzaoui/misterdownloadmanager/issues/2116), from
+  [discussion #2082](https://github.com/anefzaoui/misterdownloadmanager/discussions/2082))
+- ✅ Headless / Docker server: configure custom download categories via `MDM_CATEGORIES` or
+  `--categories` (comma-separated names, optional file extensions and folders)
 - ✅ Magnet links clicked in the browser reach MDM's **Add torrent** window while Torrent settings take torrents, even without OS protocol association; right-click **Download with Mister Download Manager** sends a magnet link regardless of that setting ([#2025](https://github.com/anefzaoui/misterdownloadmanager/issues/2025))
 - ✅ **Tasks → Torrent settings... → Own trackers...** opens a window for your own trackers (one address a line, `http`,
   `https`, or `udp`), added after a new public torrent's own trackers (never to private torrents,
@@ -758,7 +779,10 @@ Everything below ships together, in version 0.6.0, the next release.
   MDM again instead of closing it with a crash report; lost twice within 10 minutes, MDM draws
   with OpenGL from the next start ([#2128](https://github.com/anefzaoui/misterdownloadmanager/issues/2128))
 - ✅ Options: a longer translation's note stays inside its page, whole on hover; HatchZip's
-  check box ends inside its group box ([#1845](https://github.com/anefzaoui/misterdownloadmanager/issues/1845))
+  check box ends inside its group box ([#1845](https://github.com/anefzaoui/misterdownloadmanager/issues/1845));
+  the note under Temporary directory in Save to wraps inside its group box too, so its first line
+  no longer crosses the group box's and the page's borders in Chinese (part of
+  [#192](https://github.com/anefzaoui/misterdownloadmanager/issues/192))
 - ✅ Hugging Face models and datasets (a whole repository or a folder, at a branch, tag or commit)
   and GitHub releases and tags pasted in Add URL or Link grabber: every file listed with its size
   and folder, unticked, downloaded as one group with the folders kept, each checked against the
@@ -915,6 +939,9 @@ Everything below ships together, in version 0.6.0, the next release.
   ([#1773](https://github.com/anefzaoui/misterdownloadmanager/issues/1773))
 - ✅ CI and the release take NASM from nasm.us, checked against its pinned SHA256, and use
   Chocolatey's feed only when that download fails (its outage had stopped every Windows build)
+- ✅ CI keeps its build caches within GitHub's 10 GB: the Rust builds' caches are saved from
+  `main` only and without incremental files, so the Android jobs' Gradle cache stays and they no
+  longer fetch everything from Maven Central, which refused them at times (429)
 - ✅ Torrents: trackers are checked more carefully.
 - ✅ Download video: **Split into chapters** saves a video with chapters as one file per chapter
   too (numbered, titled, without encoding again), the whole video kept; `--split-chapters` on the
@@ -1591,7 +1618,8 @@ Everything below ships together, in version 0.6.0, the next release.
   another name) instead of a bare **Error** (follows [#762](https://github.com/anefzaoui/misterdownloadmanager/issues/762))
 - ✅ HTTPS servers with a self-signed, expired or untrusted certificate: when refused, MDM says why
   and offers **Continue once**, **Always for this site** (pinned to the certificate's SHA-256
-  fingerprint, site and port) or **Cancel**, with allowed sites listed in **Options → Sites
+  fingerprint, site and port) or **Cancel**, with the certificate's issuer, CN, SAN and validity
+  dates shown and the failing field in red, with allowed sites listed in **Options → Sites
   Logins → Certificates...** where they can be removed ([#1964](https://github.com/anefzaoui/misterdownloadmanager/issues/1964))
 - ✅ **Options → Downloads → Customize "Download progress" dialog → Edit...** works: it can turn
   off the progress window that opens when a download starts; the button was greyed and did
@@ -2425,6 +2453,21 @@ Everything below ships together, in version 0.6.0, the next release.
 - ✅ Tests: the check that a restart at the same place waits for its old files no longer fails
   now and then on a busy computer: it took a resume state gone for its download's files all
   gone, and looked before the part file after it was; it now waits for the deletes to finish
+- ✅ The browser add-on's Download video button and its menu in the page's own look: dark on a
+  dark site and light on a light one, whatever the system's setting, switching with the site's
+  own theme switch ([#2168](https://github.com/anefzaoui/misterdownloadmanager/issues/2168), from
+  [#949](https://github.com/anefzaoui/misterdownloadmanager/discussions/949))
+- ✅ The browser add-on's Download video button outside the player by default, never over the
+  picture: just above the video's top end corner, under its bottom end when there's no room above
+  or the page's own controls or header are there, inside only where neither fits (full screen); a
+  spot chosen for a site stays, and **Put the button back in its corner** returns it outside
+  ([#2170](https://github.com/anefzaoui/misterdownloadmanager/issues/2170))
+- ✅ TikTok videos downloading again: the cookies yt-dlp hands over sent as the site set them,
+  not in the quotes Python writes them with, which TikTok's video servers refused
+  ([#2204](https://github.com/anefzaoui/misterdownloadmanager/issues/2204))
+- ✅ Website: the [Contributors](https://misterdownloadmanager.com/contributors.html) page opens
+  with the maintainer, his pull requests, issues and commits, and his links, read from GitHub at
+  every build
 
 ## Being worked on
 
@@ -2458,10 +2501,56 @@ These ship in a later version, when they're ready.
   phone's own design in MDM's colours (in review: the Downloads page with its summary, chips
   and bottom bar, Settings, Add a link as a sheet, a download's page with the segment bar,
   Download video's choices as rows, touch-sized everywhere, light and dark as the phone is;
-  the Browser page waits for the phone's browser); its release
+  the Browser page waits for the phone's browser); the phone's own browser (in review: tabs
+  in a grid or a list, private tabs, find in page, desktop site, history, the page's downloads
+  and videos handed to MDM, never YouTube in the Google Play edition, and an ad and tracker
+  blocker on by default, adblock-rust over EasyList and EasyPrivacy, with a shield per site,
+  [#2211](https://github.com/anefzaoui/misterdownloadmanager/issues/2211));
+  its release
   build and signing (in review: the Google Play edition's app bundle and the full edition's
   APKs for each processor, signed, their version code from git, checked as the stores read
-  them, and built unsigned in CI); then its releases
+  them, and built unsigned in CI); faster Android builds (in review: a test build for a phone
+  in minutes, one edition and processor with no whole-program optimisation, and the release
+  built by GitHub's runners, each edition and processor in parallel, then signed by the
+  maintainer); what the first closed test's start-check found (in review:
+  the screen coming back after Android starts it again, Add link's sheet above the keyboard,
+  MDM's folders made without asking, the downloads' progress kept in the app's storage, a
+  privacy policy link in the app, an emulator run on Android 16 in CI); the video tool started
+  once in the background after the app's start, so a first look-up doesn't pay its cold start
+  (in review); then its releases. With
+  privacy policy link in the app, an emulator run on Android 16 in CI); the phone's interface
+  rebuilt as a native Android app's, in three steps (in review: its shared parts first, as
+  Material 3 measures them: full-width rows a thumb can hit, top and bottom bars, sheets,
+  dialogs, a snackbar with Undo, and loaders that show only for a real wait; edge to edge
+  behind the system bars; text that follows Android's font size; a launch screen in the app's
+  own colours until its first frame; then Settings as pages of rows with a searchable language
+  list, then the Downloads screens); then its releases. With
+  privacy policy link in the app, an emulator run on Android 16 in CI); a video chosen in
+  Download video starting from its look-up instead of reading the page again, its stages
+  (getting the video, merging, finishing) for the phone's rows to name, and the video tool's
+  errors in plain words (in review); what the 0.6.0 preview's test pass found (in review:
+  downloads going on when the app is swiped away from Recents, nothing downloading before Start
+  download, and Download later's queue panel cancelled leaving a download running as it was);
+  the phone's interface rebuilt as a native Android app's, in three steps (in review: its shared
+  parts first, as Material 3 measures them: full-width rows a thumb can hit, top and bottom
+  bars, sheets, dialogs, a snackbar with Undo, and loaders that show only for a real wait; edge
+  to edge behind the system bars; text that follows Android's font size; a launch screen in the
+  app's own colours until its first frame; then Settings as pages of rows with a searchable
+  language list, choices as dialogs and menus as sheets, the colours following the theme; then
+  the Downloads list with honest stages, failed rows with Retry, and a torrent's tabs); CI
+  checking what a fresh install shows first (the phone's own language page) and running the
+  release build itself in an emulator before it is signed (in review); then
+  every window left on the phone rebuilt from those parts, none of the desktop's drawn there,
+  with a check that fails the emulator's test if one is (in review: every setting as a phone
+  page, About, the language list's flags; Download video with all its options and its
+  qualities as a sheet, Add torrent, Batch, Link grabber, galleries, playlists and the
+  helpers, a video site's sign-in through MDM's browser; a download's Properties and
+  forms, deleting with Undo, the notifications, the rows, filters, selection and menus; the
+  queues as cards, the first start, updates, crash reports, the browser's bottom bar and Back,
+  the notification permission asked at the first download, the screen turning); then its
+  releases. With
+  it, Send to device from and to the phone
+  ([#2141](https://github.com/anefzaoui/misterdownloadmanager/issues/2141))
 
 ### Bugs being looked into
 

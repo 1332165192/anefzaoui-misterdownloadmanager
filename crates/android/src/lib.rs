@@ -10,6 +10,8 @@
 
 use std::path::PathBuf;
 
+mod browser;
+
 use egui_winit::winit::platform::android::activity::AndroidApp;
 use jni::objects::{JObject, JString, JValue};
 use jni::{Env, JavaVM, jni_sig, jni_str};
@@ -169,6 +171,16 @@ pub extern "system" fn Java_com_misterdownloadmanager_android_MainActivity_nativ
     mdm_app::android::activity_ending();
 }
 
+/// `MainActivity.nativeDetached()`: the activity is destroyed while downloads run, and the app
+/// goes on without a screen (`mdm_app::android::activity_detached`).
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_com_misterdownloadmanager_android_MainActivity_nativeDetached(
+    _env: *mut jni::sys::JNIEnv,
+    _this: jni::sys::jobject,
+) {
+    mdm_app::android::activity_detached();
+}
+
 /// `MainActivity.nativeHost(platform)`: Kotlin's `Platform` (the keystore, exact alarms, wake
 /// locks and the downloads' foreground service), given to the app as its host once per process.
 #[unsafe(no_mangle)]
@@ -298,6 +310,47 @@ impl mdm_app::android::Host for JavaHost {
         self.call("open", [Some(kind), Some(target), None, None])
             .map(|_| ())
     }
+
+    fn restart(&self) {
+        if let Err(e) = self.call("restart", [None; 4]) {
+            log::warn!("starting the app again: {e}");
+        }
+    }
+
+    fn browser(
+        &self,
+        op: &str,
+        a: Option<&str>,
+        b: Option<&str>,
+    ) -> Result<Option<String>, String> {
+        self.call("browser", [Some(op), a, b, None])
+    }
+
+    fn ui(&self, what: &str, arg: Option<&str>) {
+        if let Err(e) = self.call(what, [arg, None, None, None]) {
+            log::warn!("the activity's {what}: {e}");
+        }
+    }
+
+    fn query(&self, what: &str, arg: Option<&str>) -> Result<Option<String>, String> {
+        self.call(what, [arg, None, None, None])
+    }
+
+    fn exit(&self) {
+        if let Err(e) = self.call("exit", [None; 4]) {
+            log::warn!("ending the app: {e}");
+        }
+    }
+
+    fn version(&self) -> Option<String> {
+        match self.call("version", [None; 4]) {
+            Ok(v) => v,
+            Err(e) => {
+                log::warn!("the app's version: {e}");
+                None
+            }
+        }
+    }
 }
 
 /// `MainActivity.nativeEditorAction()`: the soft keyboard's action key (Done, Go), which the
@@ -334,6 +387,31 @@ pub extern "system" fn Java_com_misterdownloadmanager_android_StopReceiver_nativ
     _this: jni::sys::jobject,
 ) {
     mdm_app::android::notices::stop_all();
+}
+
+/// `StopReceiver.nativeResume(id)`: a paused download's notification's Resume (the window
+/// resumes it, `mdm_app::android::notices::take_resumes`).
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_com_misterdownloadmanager_android_StopReceiver_nativeResume(
+    _env: *mut jni::sys::JNIEnv,
+    _this: jni::sys::jobject,
+    id: jni::sys::jlong,
+) {
+    if let Ok(id) = u64::try_from(id) {
+        mdm_app::android::notices::resume(id);
+    }
+}
+
+/// `StopReceiver.nativeCancel(id)`: a download's notification's Cancel.
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_com_misterdownloadmanager_android_StopReceiver_nativeCancel(
+    _env: *mut jni::sys::JNIEnv,
+    _this: jni::sys::jobject,
+    id: jni::sys::jlong,
+) {
+    if let Ok(id) = u64::try_from(id) {
+        mdm_app::android::notices::cancel(id);
+    }
 }
 
 /// `StopReceiver.nativeStop(id)`: a download's own notification's Stop.
@@ -402,16 +480,43 @@ pub extern "system" fn Java_com_misterdownloadmanager_android_MainActivity_nativ
     .resolve::<jni::errors::ThrowRuntimeExAndDefault>()
 }
 
-/// `MainActivity.nativeDisplay(density, fontScale)`: the display's density and the user's font
-/// scale, at the start and at each configuration change ([`mdm_app::android::display_changed`]).
+/// `MainActivity.nativeDisplay(density, fontScale, animatorScale)`: the display's density, the
+/// user's font scale and the animations' scale (0: "Remove animations"), at the start and at
+/// each configuration change ([`mdm_app::android::display_changed`]).
 #[unsafe(no_mangle)]
 pub extern "system" fn Java_com_misterdownloadmanager_android_MainActivity_nativeDisplay(
     _env: *mut jni::sys::JNIEnv,
     _this: jni::sys::jobject,
     density: jni::sys::jfloat,
     font_scale: jni::sys::jfloat,
+    animator_scale: jni::sys::jfloat,
 ) {
-    mdm_app::android::display_changed(density, font_scale);
+    mdm_app::android::display_changed(density, font_scale, animator_scale);
+}
+
+/// `MainActivity.nativeInsets(top, bottom, left, right)`: the system bars' and the cutout's
+/// insets over the window, in pixels ([`mdm_app::android::insets_changed`]).
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_com_misterdownloadmanager_android_MainActivity_nativeInsets(
+    _env: *mut jni::sys::JNIEnv,
+    _this: jni::sys::jobject,
+    top: jni::sys::jint,
+    bottom: jni::sys::jint,
+    left: jni::sys::jint,
+    right: jni::sys::jint,
+) {
+    mdm_app::android::insets_changed(top, bottom, left, right);
+}
+
+/// `MainActivity.nativeKeyboard(px)`: the soft keyboard's height over the window
+/// ([`mdm_app::android::keyboard_changed`]).
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_com_misterdownloadmanager_android_MainActivity_nativeKeyboard(
+    _env: *mut jni::sys::JNIEnv,
+    _this: jni::sys::jobject,
+    px: jni::sys::jint,
+) {
+    mdm_app::android::keyboard_changed(px);
 }
 
 /// `MainActivity.nativeVisible(visible)`: `onStart` (true) and `onStop` (false)

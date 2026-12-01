@@ -93,6 +93,7 @@ cap = { version = "0.1.2", features = ["stats"] }
 sysinfo.workspace = true
 mdm-labserver.workspace = true
 proptest.workspace = true
+rcgen.workspace = true
 serde_json.workspace = true
 tempfile.workspace = true
 # The limiter's tests run on Tokio's paused clock (src/limiter.rs, #621).
