@@ -1388,17 +1388,25 @@ pub fn thin_frame_on(
 /// #802). Windows 11 colours the sizing frame's strip above its title bar ([`caption_colour`]);
 /// Windows 10 can't (DWMWA_CAPTION_COLOR is Windows 11's), so there the strip, 7 px at 100 %, keeps
 /// the system's title bar colour (white, the accent colour, or black in dark mode).
-pub(crate) fn windows_11() -> bool {
+fn windows_11() -> bool {
+    windows_build().is_some_and(|build| build >= 22000)
+}
+
+/// Windows 10 desktop builds, beginning with 1507 (10240).
+pub(crate) fn windows_10() -> bool {
+    windows_build().is_some_and(|build| (10240..22000).contains(&build))
+}
+
+fn windows_build() -> Option<u32> {
     use windows_sys::Win32::System::Registry::HKEY_LOCAL_MACHINE;
-    static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
-    *ON.get_or_init(|| {
+    static BUILD: std::sync::OnceLock<Option<u32>> = std::sync::OnceLock::new();
+    *BUILD.get_or_init(|| {
         reg_string_in(
             HKEY_LOCAL_MACHINE,
             r"SOFTWARE\Microsoft\Windows NT\CurrentVersion",
             "CurrentBuild",
         )
-        .and_then(|b| b.parse::<u32>().ok())
-        .is_some_and(|b| b >= 22000)
+        .and_then(|build| build.parse().ok())
     })
 }
 
@@ -3235,9 +3243,9 @@ pub fn foreground_is_another_program() -> bool {
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Popup {
     /// A menu (chrome.rs): never activated, so the main window keeps the focus and the
-    /// keyboard; Windows 11's small rounded corners and no window-open animation.
-    /// The menu paints its own border.
-    Menu,
+    /// keyboard; Windows 11's small rounded corners and a 1 px border in this colour
+    /// (0x00BBGGRR); no window-open animation (menus just appear).
+    Menu { border: u32 },
     /// A small floating window (the drop target, droptarget.rs): activated when clicked, as
     /// any window; Windows 11's rounded corners, border and shadow, as it had with its caption
     /// style.
@@ -3367,7 +3375,15 @@ mod popup_style_tests {
         use windows_sys::Win32::UI::WindowsAndMessaging::{
             CreateWindowExW, DestroyWindow, GetClientRect, GetWindowRect, WS_CAPTION,
         };
-        for (n, kind) in [Popup::Floating, Popup::Menu].into_iter().enumerate() {
+        for (n, kind) in [
+            Popup::Floating,
+            Popup::Menu {
+                border: 0x00ff_0000,
+            },
+        ]
+        .into_iter()
+        .enumerate()
+        {
             let title = format!("mdm popup test {n} {}", std::process::id());
             let wide: Vec<u16> = title.encode_utf16().chain(Some(0)).collect();
             let class: Vec<u16> = "STATIC\0".encode_utf16().collect();
@@ -3403,7 +3419,10 @@ mod popup_style_tests {
                 let ex = GetWindowLongPtrW(hwnd, GWL_EXSTYLE) as u32;
                 SetWindowLongPtrW(hwnd, GWL_EXSTYLE, 0x0000_0108);
                 assert_eq!(GetWindowLongPtrW(hwnd, GWL_EXSTYLE) as u32, ex);
-                assert_eq!(ex & WS_EX_NOACTIVATE != 0, matches!(kind, Popup::Menu));
+                assert_eq!(
+                    ex & WS_EX_NOACTIVATE != 0,
+                    matches!(kind, Popup::Menu { .. })
+                );
                 // Its size as the drop target's (a window with a caption style can't be made
                 // that narrow: a popup can), then its client is the whole window.
                 SetWindowPos(
@@ -3476,14 +3495,14 @@ unsafe extern "system" fn popup_proc(
 /// is created hidden and should be shown then.
 pub fn popup_window(title: &str, kind: Popup) -> bool {
     use windows_sys::Win32::Graphics::Dwm::{
-        DWMWA_BORDER_COLOR, DWMWA_COLOR_NONE, DWMWA_TRANSITIONS_FORCEDISABLED,
-        DWMWA_WINDOW_CORNER_PREFERENCE, DWMWCP_ROUND, DWMWCP_ROUNDSMALL, DwmSetWindowAttribute,
+        DWMWA_BORDER_COLOR, DWMWA_TRANSITIONS_FORCEDISABLED, DWMWA_WINDOW_CORNER_PREFERENCE,
+        DWMWCP_ROUND, DWMWCP_ROUNDSMALL, DwmSetWindowAttribute,
     };
     use windows_sys::Win32::UI::WindowsAndMessaging::{GetPropW, SWP_NOSIZE, SetPropW};
     let Some(hwnd) = find_own_window(title) else {
         return false;
     };
-    let no_activate = matches!(kind, Popup::Menu);
+    let no_activate = matches!(kind, Popup::Menu { .. });
     // SAFETY: our own window, on its thread; the subclass proc lives as long as the program;
     // the DWM attributes are read from locals during the calls.
     unsafe {
@@ -3493,7 +3512,7 @@ pub fn popup_window(title: &str, kind: Popup) -> bool {
             return false;
         }
         SetPropW(hwnd, done.as_ptr(), 1usize as _);
-        if no_activate {
+        if let Popup::Menu { .. } = kind {
             let off: i32 = 1;
             DwmSetWindowAttribute(
                 hwnd,
@@ -3521,7 +3540,7 @@ pub fn popup_window(title: &str, kind: Popup) -> bool {
         );
         // Windows 11 rounds a window with a caption style by itself, not a popup: asked for.
         let corner = match kind {
-            Popup::Menu => DWMWCP_ROUNDSMALL,
+            Popup::Menu { .. } => DWMWCP_ROUNDSMALL,
             Popup::Floating => DWMWCP_ROUND,
         };
         DwmSetWindowAttribute(
@@ -3530,8 +3549,7 @@ pub fn popup_window(title: &str, kind: Popup) -> bool {
             &corner as *const _ as *const c_void,
             size_of::<i32>() as u32,
         );
-        if no_activate {
-            let border = DWMWA_COLOR_NONE;
+        if let Popup::Menu { border } = kind {
             DwmSetWindowAttribute(
                 hwnd,
                 DWMWA_BORDER_COLOR as u32,
