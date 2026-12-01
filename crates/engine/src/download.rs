@@ -5721,7 +5721,7 @@ pub(crate) fn is_web_page(h: &HeaderMap) -> bool {
 
 /// Computes `Sec-Fetch-Site` (`same-origin`, `same-site`, `cross-site`, or `none`) by comparing
 /// the `Referer` / page URL against `target`.
-fn sec_fetch_site(origin: Option<&Url>, target: &Url) -> &'static str {
+pub fn sec_fetch_site(origin: Option<&Url>, target: &Url) -> &'static str {
     let Some(from) = origin else {
         return "none";
     };
