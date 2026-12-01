@@ -44,6 +44,7 @@ class Tokens(val context: Context) {
     val accentText = c(R.color.mdm_primary_text)
     val onAccent = c(R.color.mdm_on_primary)
     val field = c(R.color.mdm_container)
+    val secondary = c(R.color.mdm_secondary_container)
     val go = c(R.color.mdm_go)
     val onGo = c(R.color.mdm_on_go)
     val warn = c(R.color.mdm_error)
@@ -109,6 +110,50 @@ class Tokens(val context: Context) {
             if (end != null) addView(end)
         }
 
+    /**
+     * The app's switch (phonekit's `switch`, drawn the same): a 52 × 32 dp track, off in the
+     * high container with the outline and a small grey thumb, on in the accent with a large
+     * thumb carrying a check. Not tappable itself: its row is.
+     */
+    fun switchView(on: Boolean, enabled: Boolean = true): View = object : View(context) {
+        private val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
+        init {
+            isClickable = false
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+            alpha = if (enabled) 1f else 0.38f
+        }
+        override fun onMeasure(w: Int, h: Int) = setMeasuredDimension(dp(52) + dp(8), dp(32))
+        override fun onDraw(c: android.graphics.Canvas) {
+            val d = resources.displayMetrics.density
+            val l = 0f; val t = 0f; val r = 52 * d; val b = 32 * d
+            val rad = 16 * d
+            paint.style = android.graphics.Paint.Style.FILL
+            paint.color = if (on) accent else grid
+            c.drawRoundRect(l, t, r, b, rad, rad, paint)
+            if (!on) {
+                paint.style = android.graphics.Paint.Style.STROKE
+                paint.strokeWidth = 2 * d
+                paint.color = handle
+                c.drawRoundRect(l + d, t + d, r - d, b - d, rad - d, rad - d, paint)
+            }
+            val rtl = layoutDirection == View.LAYOUT_DIRECTION_RTL
+            val atEnd = on != rtl
+            val cx = if (atEnd) r - rad else l + rad
+            val cy = b / 2
+            paint.style = android.graphics.Paint.Style.FILL
+            paint.color = if (on) onAccent else handle
+            c.drawCircle(cx, cy, (if (on) 12 else 8) * d, paint)
+            if (on) {
+                paint.style = android.graphics.Paint.Style.STROKE
+                paint.strokeWidth = 2 * d
+                paint.strokeCap = android.graphics.Paint.Cap.ROUND
+                paint.color = accent
+                c.drawLine(cx - 4 * d, cy, cx - d, cy + 3 * d, paint)
+                c.drawLine(cx - d, cy + 3 * d, cx + 4.5f * d, cy - 3.5f * d, paint)
+            }
+        }
+    }
+
     fun matchWrap() = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
     fun frameMatch() = FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
 }
@@ -121,7 +166,7 @@ class Glyph(private val kind: Kind, color: Int, private val size: Int) : Drawabl
     enum class Kind {
         BACK, FORWARD, RELOAD, STOP, HOME, TABS, MENU, LOCK, UNLOCKED, SHIELD, SHIELD_OFF, CLOSE,
         ADD, SHARE, FIND, DESKTOP, EXTERNAL, DOWNLOAD, HISTORY, SETTINGS, VIDEO, PRIVATE, GRID,
-        LIST, COPY, UP, DOWN, MDM, SEARCH, WARN,
+        LIST, COPY, UP, DOWN, MDM, SEARCH, WARN, GLOBE, QUEUES, SLIDERS,
     }
 
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -199,6 +244,16 @@ class Glyph(private val kind: Kind, color: Int, private val size: Int) : Drawabl
             Kind.COPY -> { p.addRoundRect(RectF(8.5f, 8.5f, 19.5f, 19.5f), 2f, 2f, Path.Direction.CW); p.moveTo(15.5f, 5f); p.lineTo(6.5f, 5f); p.quadTo(4.5f, 5f, 4.5f, 7f); p.lineTo(4.5f, 15.5f) }
             Kind.UP -> { p.moveTo(6f, 15f); p.lineTo(12f, 9f); p.lineTo(18f, 15f) }
             Kind.DOWN -> { p.moveTo(6f, 9f); p.lineTo(12f, 15f); p.lineTo(18f, 9f) }
+            // MDM's bottom bar's (phone.rs Ico::Globe, Queues, Sliders), drawn the same.
+            Kind.GLOBE -> {
+                canvas.drawCircle(12f, 12f, 9f, paint); p.moveTo(3f, 12f); p.lineTo(21f, 12f)
+                p.addOval(RectF(9.4f, 3f, 14.6f, 21f), Path.Direction.CW)
+            }
+            Kind.QUEUES -> { p.moveTo(4f, 6f); p.lineTo(20f, 6f); p.moveTo(4f, 12f); p.lineTo(20f, 12f); p.moveTo(4f, 18f); p.lineTo(14f, 18f) }
+            Kind.SLIDERS -> {
+                p.moveTo(4f, 7f); p.lineTo(14f, 7f); p.moveTo(18f, 7f); p.lineTo(20f, 7f); canvas.drawCircle(16f, 7f, 2f, paint)
+                p.moveTo(4f, 17f); p.lineTo(8f, 17f); p.moveTo(12f, 17f); p.lineTo(20f, 17f); canvas.drawCircle(10f, 17f, 2f, paint)
+            }
         }
         canvas.drawPath(p, paint)
         canvas.restore()

@@ -2599,6 +2599,26 @@ pub fn size3(b: u64) -> String {
     }
 }
 
+/// A speed as the phone writes it everywhere (rows, the card, notifications): `487 KB/s`,
+/// `1.4 MB/s`, no decimals under a megabyte and one above, in the interface language's digits
+/// and unit words ("/sec" shortened to "/s" where the words have it).
+pub fn phone_speed(bps: f64) -> String {
+    let bps = if bps > 0.0 { bps } else { 0.0 };
+    let mb = shown(bps, 1024.0, 0) >= 1024.0;
+    let text = if !english() {
+        if mb {
+            unit(bps / (1024.0 * 1024.0), 1, "{n} MB/sec")
+        } else {
+            unit(bps / 1024.0, 0, "{n} KB/sec")
+        }
+    } else if mb {
+        format!("{:.1} MB/sec", bps / (1024.0 * 1024.0)) // not translated: English path
+    } else {
+        format!("{:.0} KB/sec", bps / 1024.0) // not translated: English path
+    };
+    text.replace("/sec", "/s")
+}
+
 /// `11.623 MB/sec`, `512.000 KB/sec` (IDM's progress dialog uses three decimals). No speed
 /// (negative zero, which an empty sum of speeds is, or not a number) is `0.000 KB/sec`.
 pub fn rate(bps: f64) -> String {

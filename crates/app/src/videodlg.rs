@@ -117,6 +117,10 @@ pub struct VideoDialog {
     /// Adding that many was answered Yes: Download Now (true) or Later goes ahead.
     confirmed: Option<bool>,
     install: Option<(Tool, Slot<mdm_tools::Installed>)>,
+    /// How far the helper installing has come (its bytes and its size), shown on the phone.
+    install_progress: Arc<mdm_tools::update::Progress>,
+    /// The helper whose install failed last: the phone's page offers Try again for it.
+    install_failed: Option<Tool>,
     /// The helpers found (read again when an install ends, not every frame: it reads files).
     tools: Option<Tools>,
     /// The address the choices were looked up for (an edited one needs Look up again).
@@ -171,7 +175,25 @@ pub struct VideoDialog {
     /// The file name MDM last gave (the choice's, with the part's words): File name follows the
     /// choice and the part while it still holds it.
     auto_name: String,
+    /// Drawn in a phone's layout (set each frame): the qualities are a sheet over the page.
+    phone: bool,
+    /// On a phone: the qualities' sheet is open ([`Self::quality_sheet`]), over the page's
+    /// options; opened by a look-up, closed by Back, back to the page as it was.
+    qualities: bool,
+    /// The sheet's list was brought to the choice made, once for each video.
+    sheet_scrolled: bool,
+    /// On a phone: the video's thumbnail, the look-up it was fetched for, and its fetch.
+    thumb: Option<egui::TextureHandle>,
+    thumb_for: String,
+    thumb_slot: Option<Slot<egui::ColorImage>>,
+    /// On a phone: the page built from phonekit's parts (videophone.rs), its dialogs and the
+    /// site being signed in to.
+    phone_ui: phonepage::PhoneUi,
 }
+
+// The phone's Download video page, built from phonekit's parts.
+#[path = "videophone.rs"]
+mod phonepage;
 
 /// How much lower than before Part (#1662) the rows under Subtitles are: its two lines.
 const PART_ROWS: f32 = 52.0;
@@ -264,6 +286,8 @@ impl VideoDialog {
             list: None,
             confirmed: None,
             install: None,
+            install_progress: Default::default(),
+            install_failed: None,
             tools: None,
             looked_up: String::new(),
             video: None,
@@ -292,6 +316,13 @@ impl VideoDialog {
             part_exact: false,
             part_at: None,
             auto_name: String::new(),
+            phone: false,
+            qualities: false,
+            sheet_scrolled: false,
+            thumb: None,
+            thumb_for: String::new(),
+            thumb_slot: None,
+            phone_ui: Default::default(),
         }
     }
 
@@ -393,8 +424,14 @@ impl VideoDialog {
         self.sound_pick = kept.or(preferred).unwrap_or(0);
         self.sound_langs = langs;
         let choices = mdm_tools::resolve::choices_in(&v, merge, self.sound_code());
-        // The best, as `video-get` takes it by default (#1240).
-        self.chosen = mdm_tools::resolve::pick(&choices, None).map_or(0, |p| p.index);
+        // The best, as `video-get` takes it by default (#1240); on a phone, 1080p or less in
+        // H.264 when there is one ([`phone_default`]).
+        self.chosen = if self.phone {
+            phone_default(&choices, &v.formats)
+        } else {
+            mdm_tools::resolve::pick(&choices, None).map_or(0, |p| p.index)
+        };
+        self.sheet_scrolled = false;
         self.rows = Default::default();
         self.error = choices
             .is_empty()
@@ -504,6 +541,23 @@ impl VideoDialog {
         }
     }
 
+    /// The phone's quality sheet open over the page (`/show video-qualities`, its screenshots):
+    /// over the sample video ([`Self::show_sample`]), or while a look-up that never answers
+    /// waits (`loading`: its skeleton), as a phone (`phone`) or the desktop's preview of one
+    /// lays it out.
+    pub fn show_qualities(&mut self, phone: bool, loading: bool) {
+        self.phone = phone;
+        if loading {
+            self.page = "https://video.example/talk".into();
+            self.looked_up = self.page.clone();
+            self.auto_look = false;
+            self.lookup = Some(Arc::new(Mutex::new(None)));
+        } else {
+            self.show_sample();
+        }
+        self.qualities = phone;
+    }
+
     /// A looked-up video whose sound comes in four languages (#1961: YouTube's dubbed tracks),
     /// without yt-dlp or the network (`/show video-dubbed`, its screenshots; `:<choice>` picks a
     /// choice as `/show video-subs:<choice>` does).
@@ -596,6 +650,7 @@ impl VideoDialog {
     }
 
     pub fn show(&mut self, ctx: &egui::Context, rt: &tokio::runtime::Handle) -> Outcome<VideoOut> {
+        self.phone = crate::app::phone::active(ctx);
         if let Some(clip) = self.clip.take() {
             self.fill_from_clipboard(&clip);
         }
@@ -604,6 +659,7 @@ impl VideoDialog {
         if let Some(res) = looked {
             self.lookup = None;
             self.declared = None;
+            self.phone_ui.sign_in_error = matches!(&res, Err(e) if asks_sign_in(e));
             match res {
                 Ok((Looked::Video(v), declared)) => {
                     self.declared = declared;
@@ -626,6 +682,8 @@ impl VideoDialog {
                         .map(|(_, b)| b)
                         .cloned()
                         .unwrap_or_default();
+                    // What yt-dlp said, as it said it: the line shown is in plain words.
+                    tracing::info!("video look-up failed: {}", plain_tool_error(&e));
                     self.error = Some(request_error(&e, &browser));
                 }
             }
@@ -639,6 +697,8 @@ impl VideoDialog {
             self.tools = None;
             match res {
                 Err(e) => {
+                    tracing::info!("{} install failed: {e}", tool.name());
+                    self.install_failed = Some(tool);
                     self.error = Some(crate::i18n::fmt(
                         // i18n: an error: {what} = a helper program (yt-dlp, ffmpeg), {error} = why
                         crate::i18n::t("{what} could not be installed: {error}"),
@@ -664,38 +724,27 @@ impl VideoDialog {
             self.confirmed = Some(now);
             ctx.request_repaint();
         }
-        // A phone with a video looked up: the phone design's page ([`Self::phone_body`]).
-        let phone_page =
-            crate::app::phone::active(ctx) && self.video.is_some() && self.list.is_none();
-        let height = if phone_page {
-            let audio = self
-                .video
-                .as_ref()
-                .is_some_and(|(_, c)| c.get(self.chosen).is_some_and(mdm_tools::resolve::is_audio));
-            phone_video_height(self.phone_choices(audio).len().max(1))
+        self.follow_thumbnail(ctx, rt);
+        let height = 422.0
+            + PART_ROWS
+            + self.split_row()
+            + self.sound_row()
+            + COVER_ROW
+            + phone_buttons_extra(ctx);
+        let out = if self.phone {
+            // A phone: a page of its own, built from phonekit's parts (videophone.rs).
+            self.phone_page(ctx, rt)
         } else {
-            422.0
-                + PART_ROWS
-                + self.split_row()
-                + self.sound_row()
-                + COVER_ROW
-                + phone_buttons_extra(ctx)
+            window(
+                ctx,
+                "video-page",
+                "Download video from a page",
+                [width(ctx), height],
+                false,
+                winui::BG(),
+                |ui, o| self.body(ui, o, rt),
+            )
         };
-        let out = window(
-            ctx,
-            "video-page",
-            "Download video from a page",
-            [width(ctx), height],
-            false,
-            winui::BG(),
-            |ui, o| {
-                if phone_page {
-                    self.phone_body(ui, o)
-                } else {
-                    self.body(ui, o, rt)
-                }
-            },
-        );
         // A playlist's quality chosen, a list or a video looked up: Save to follows (#611).
         self.follow_sound();
         // Helpers... open: on Close, the helpers are read again (another program, or MDM's own).
@@ -886,18 +935,34 @@ impl VideoDialog {
         let slot: Slot<mdm_tools::Installed> = Arc::new(Mutex::new(None));
         let (out, ctx) = (slot.clone(), ctx.clone());
         let net = crate::settings::own_net();
+        let progress: Arc<mdm_tools::update::Progress> = Arc::default();
+        self.install_progress = progress.clone();
         rt.spawn(async move {
+            let p = Some(progress.as_ref());
             let res = match tool {
-                Tool::YtDlp => mdm_tools::install_latest(&dir, &net, None).await,
-                Tool::Ffmpeg => mdm_tools::ffmpeg::install_latest(&dir, &net, None).await,
-                Tool::JsRuntime => mdm_tools::jsruntime::install_latest(&dir, &net, None).await,
+                Tool::YtDlp => mdm_tools::install_latest(&dir, &net, p).await,
+                Tool::Ffmpeg => mdm_tools::ffmpeg::install_latest(&dir, &net, p).await,
+                Tool::JsRuntime => mdm_tools::jsruntime::install_latest(&dir, &net, p).await,
             };
             let name = tool.name();
-            // What failed and what to do (#816): wrapped in the empty list below.
-            *out.lock().unwrap() = Some(res.map_err(|e| crate::errors::tools_and_advice(&e, name)));
+            // What failed and what to do (#816): wrapped in the empty list below. A phone has
+            // no Options or Helpers window: what failed, and to try again (its button).
+            let phone = crate::app::phone::active(&ctx);
+            *out.lock().unwrap() = Some(res.map_err(|e| {
+                if phone {
+                    crate::i18n::fmt(
+                        // i18n: the phone's Download video page: a helper's download failed; {problem} = why, in plain words
+                        crate::i18n::t("{problem}. Check the phone's connection, then try again."),
+                        &[("problem", &crate::errors::tools(&e))],
+                    )
+                } else {
+                    crate::errors::tools_and_advice(&e, name)
+                }
+            }));
             ctx.request_repaint();
         });
         self.install = Some((tool, slot));
+        self.install_failed = None;
         self.error = None;
     }
 
@@ -954,14 +1019,25 @@ impl VideoDialog {
             && can_look
             && let Some(tool) = &ytdlp
         {
-            // A typed or pasted address too (#359); the box shows what is looked up.
+            self.start_lookup(ui.ctx(), rt, tool.exe.clone());
+        }
+        self.status_rows(ui, o, rt, &dir, &ytdlp, &ffmpeg)
+    }
+
+    /// Looks the page's address up with yt-dlp (`exe`), in the background: a typed or pasted
+    /// address too (#359), the box then showing what is looked up.
+    fn start_lookup(&mut self, ctx: &egui::Context, rt: &tokio::runtime::Handle, exe: PathBuf) {
+        {
             self.page = mdm_tools::pages::video_address(self.page.trim());
+            // A phone: a site signed in to in MDM's browser lends its cookies (signin.rs).
+            #[cfg(target_os = "android")]
+            self.use_sign_in();
             let slot: Slot<(Looked, Option<Declared>)> = Arc::new(Mutex::new(None));
             let (out, exe, page, ctx, rt) = (
                 slot.clone(),
-                tool.exe.clone(),
+                exe,
                 self.page.trim().to_owned(),
-                ui.ctx().clone(),
+                ctx.clone(),
                 rt.clone(),
             );
             let browser = from_browser(&self.context());
@@ -976,76 +1052,39 @@ impl VideoDialog {
             self.lookup = Some(slot);
             self.looked_up = self.page.trim().to_owned();
             self.video = None;
+            // A phone: the qualities' sheet opens over the page, its skeleton while it waits.
+            self.qualities = self.phone;
+            self.thumb = None;
+            self.thumb_for.clear();
+            self.thumb_slot = None;
             // A list being listed stops (dropped).
             self.list = None;
             self.error = None;
         }
+    }
 
+    /// The window's rows under the address (its status line, the choices, the options and the
+    /// buttons), drawn from `o`.
+    fn status_rows(
+        &mut self,
+        ui: &mut Ui,
+        o: Pos2,
+        rt: &tokio::runtime::Handle,
+        dir: &Option<PathBuf>,
+        ytdlp: &Option<mdm_tools::Installed>,
+        ffmpeg: &Option<mdm_tools::Installed>,
+    ) -> Outcome<()> {
+        let p = ui.painter().clone();
+        let busy = self.lookup.is_some() || self.install.is_some();
+        let (dir, ytdlp, ffmpeg) = (dir.clone(), ytdlp.clone(), ffmpeg.clone());
         // The status line: a helper missing or installing / looking up / the title.
         let line_y = o.y + 70.0;
         let installing = self.install.as_ref().map(|(t, _)| *t);
         // #852: YouTube looked up without a JavaScript runtime lists only some of its qualities
         // (on some days only the sound): said on the title's line and the one under it, with
         // the help page's section on installing one.
-        let runtime_note =
-            self.error.is_none() && self.video.as_ref().is_some_and(|(v, _)| v.needs_js_runtime);
-        let offer = match (&ytdlp, &ffmpeg) {
-            (None, _) => Some((
-                Tool::YtDlp,
-                // i18n: button: download and install the yt-dlp program
-                crate::i18n::mark("Install yt-dlp"),
-                crate::i18n::t(
-                    "Video lookups use yt-dlp (about 23 MB, checked against its signature).",
-                ),
-            )),
-            // #1448, #1470, #1570: YouTube said yt-dlp had no JavaScript runtime, and MDM has a
-            // Node.js of its own to offer for this system (looked up again once it is installed).
-            // Before ffmpeg: the line says what's missing is the runtime, and without one YouTube
-            // may list nothing ffmpeg could join.
-            (Some(_), _)
-                if runtime_note
-                    && mdm_tools::jsruntime::available()
-                    && dir
-                        .as_deref()
-                        .and_then(mdm_tools::node::installed)
-                        .is_none() =>
-            {
-                Some((
-                    Tool::JsRuntime,
-                    // i18n: button in Download video: download and install Node.js, the JavaScript runtime YouTube needs (Node.js is a program's name)
-                    crate::i18n::mark("Install Node.js"),
-                    js_runtime_note(),
-                ))
-            }
-            // MDM installs ffmpeg on 64-bit Windows only (its builds are Windows ones, x64 and
-            // ARM64); elsewhere the system's package manager has it, and the note says so instead
-            // of a button.
-            (Some(_), None) if mdm_tools::ffmpeg::available() => Some((
-                Tool::Ffmpeg,
-                // i18n: button: download and install the ffmpeg program
-                crate::i18n::mark("Install ffmpeg"),
-                crate::i18n::t("The best qualities, MP3, Opus and FLAC need ffmpeg (about 80 MB)."),
-            )),
-            (Some(_), None) if cfg!(windows) => Some((
-                Tool::Ffmpeg,
-                "",
-                // i18n: in Download video, on 32-bit Windows (no button: no ffmpeg build MDM can check exists for it); Helpers... is the button below
-                crate::i18n::t(
-                    "The best qualities, MP3, Opus and FLAC need ffmpeg, which MDM has no copy of for 32-bit Windows: choose your own with Helpers...",
-                ),
-            )),
-            (Some(_), None) => Some((
-                Tool::Ffmpeg,
-                "",
-                // i18n: in Download video, on macOS and Linux (no button: the system installs it)
-                crate::i18n::t(
-                    "The best qualities, MP3, Opus and FLAC need ffmpeg: install it with your system's package manager (or Homebrew).",
-                ),
-            )),
-            _ => None,
-        };
-        // The Install button, as wide as its label in this language, and the status line up to
-        // 9 px before it (to the window's edge without one).
+        let runtime_note = self.runtime_note();
+        let offer = self.offer(&dir, &ytdlp, &ffmpeg);
         let install_at = offer
             .as_ref()
             .filter(|(_, label, _)| !label.is_empty() && installing.is_none())
@@ -1204,6 +1243,9 @@ impl VideoDialog {
         if let Some(list) = &mut self.list {
             // The status line stops short of an Install button beside it.
             list.middle(ui, o, installing.is_none().then_some(status_right));
+        } else if self.phone {
+            // A phone: the qualities are a sheet over this page; here, the one chosen.
+            self.phone_quality_button(ui, o, busy, error_in_list);
         } else {
             // The choices: the shared row list.
             let list = r(o, 11.0, 94.0, width(ui.ctx()) - 22.0, 150.0);
@@ -1539,98 +1581,396 @@ impl VideoDialog {
     }
 }
 
-/// The phone's Download video page ([`VideoDialog::phone_body`]): its height for `rows` choices
-/// on the tab shown.
-fn phone_video_height(rows: usize) -> f32 {
-    PHONE_LIST_Y + rows as f32 * PHONE_ROW + 12.0 + 48.0 + 8.0 + 54.0 + 20.0
+/// The phone's quality sheet ([`VideoDialog::quality_sheet`]): its footer, Download's button
+/// with its margins.
+const SHEET_FOOTER: f32 = 16.0 + 48.0 + 16.0;
+/// The video's still in the sheet's card: 16:9.
+const THUMB_W: f32 = 112.0;
+const THUMB_H: f32 = 63.0;
+
+/// The choice a phone starts on: the best of 1080p or less (the picture's short side: an upright
+/// reel's 1080 is its width) that is an MP4 in H.264 when the page has one, else the best of
+/// 1080p or less, else the one nearest it; the sound alone only on a page with nothing else.
+/// 4K in AV1 is a big download most phones can't play smoothly (the desktop starts on the best).
+pub(crate) fn phone_default(choices: &[Choice], formats: &[mdm_tools::resolve::Format]) -> usize {
+    // The largest picture the page has, by its width and height: upright, the cap is as much
+    // taller as the picture is.
+    let cap = formats
+        .iter()
+        .filter(|f| f.video)
+        .filter_map(|f| Some((f.width?, f.height?)))
+        .filter(|(w, h)| *w > 0 && *h > 0)
+        .max_by_key(|(w, h)| u64::from(*w) * u64::from(*h))
+        .map_or(1080, |(w, h)| {
+            if w < h {
+                (1080 * u64::from(h)).div_ceil(u64::from(w)) as u32
+            } else {
+                1080
+            }
+        });
+    let fits = |c: &Choice| !mdm_tools::resolve::is_audio(c) && c.height.is_some_and(|h| h <= cap);
+    let h264 =
+        |c: &Choice| c.ext.eq_ignore_ascii_case("mp4") && c.codec.as_deref() == Some("H.264");
+    // The highest that fits, the first listed of its height (the list comes best first).
+    let best = |want: &dyn Fn(&Choice) -> bool| {
+        choices
+            .iter()
+            .enumerate()
+            .filter(|(_, c)| fits(c) && want(c))
+            .max_by(|a, b| a.1.height.cmp(&b.1.height).then(b.0.cmp(&a.0)))
+            .map(|(i, _)| i)
+    };
+    best(&h264)
+        .or_else(|| best(&|_| true))
+        .or_else(|| mdm_tools::resolve::pick(choices, Some(cap)).map(|p| p.index))
+        .unwrap_or(0)
 }
 
-/// Where the phone page's list of choices starts, under the video's card and the tabs.
-const PHONE_LIST_Y: f32 = 96.0 + 46.0 + 10.0;
-/// A choice's row on the phone: two lines and a finger's room.
-const PHONE_ROW: f32 = 62.0;
-
-impl VideoDialog {
-    /// The choices on the phone's tab shown: the sound alone (`audio`) or the videos, as their
-    /// indexes in the video's choices.
-    fn phone_choices(&self, audio: bool) -> Vec<usize> {
-        self.video.as_ref().map_or_else(Vec::new, |(_, c)| {
-            c.iter()
-                .enumerate()
-                .filter(|(_, c)| mdm_tools::resolve::is_audio(c) == audio)
-                .map(|(i, _)| i)
-                .collect()
-        })
-    }
-
-    /// A video looked up, on a phone: the phone design's page. The video's card (its title, the
-    /// site and how many choices it has), Video / Audio only, the choices of that tab as rows a
-    /// finger picks (each its quality, what it is and its size), Subtitles under a video or the
-    /// thumbnail as the cover under a sound alone, then MDM's green Download with the choice
-    /// and its size. The rest of the desktop's window (Save to, the file's name, Part, the
-    /// chapters, Later, Helpers) keeps the settings it has.
-    fn phone_body(&mut self, ui: &mut Ui, o: Pos2) -> Outcome<()> {
-        use crate::app::phone::{Face, Ico, elide, font, font_bold, lead_text, phone_button};
-        let pal = crate::theme::colors();
-        let w = width(ui.ctx());
-        let pad = 16.0;
-        let inner = w - 2.0 * pad;
-        let at = |x: f32, y: f32, ww: f32, h: f32| {
-            egui::Rect::from_min_size(o + egui::vec2(x, y), egui::vec2(ww, h))
-        };
-        let Some((video, choices)) = self.video.clone() else {
-            return Outcome::Open;
-        };
-        let ffmpeg = self.tools.get_or_insert_with(tools).2.is_some();
-        let p = ui.painter().clone();
-
-        // The video's card: a still for its picture with its length, its title, its site.
-        let thumb = winui::rect(at(pad, 8.0, 128.0, 72.0));
-        p.rect_filled(thumb, 6.0, pal.phone_tile);
-        p.rect_stroke(
-            thumb,
-            6.0,
-            egui::Stroke::new(1.0, pal.phone_line),
-            egui::StrokeKind::Inside,
+/// The choices a phone lists (by their place in `choices`): the videos, then the sound alone,
+/// each kind once (a line just like one before it is left out); `chosen` always.
+fn phone_rows(choices: &[Choice], chosen: usize) -> (Vec<usize>, Vec<usize>) {
+    let mut seen = std::collections::HashSet::new();
+    let (mut videos, mut sounds) = (Vec::new(), Vec::new());
+    for (i, c) in choices.iter().enumerate() {
+        let key = (
+            mdm_tools::resolve::is_audio(c),
+            mdm_tools::resolve::is_compatible(c),
+            c.height,
+            c.codec.clone(),
+            c.range.clone(),
+            c.fps,
+            c.ext.to_ascii_lowercase(),
+            c.kbps,
+            c.language.clone(),
+            c.label.clone(),
         );
-        crate::app::phone::icon(&p, thumb.center(), 26.0, Ico::Play, pal.phone_muted, 1.8);
-        if let Some(secs) = whole_seconds(video.duration) {
-            let (h, m, sec) = (secs / 3600, secs / 60 % 60, secs % 60);
-            let length = if h > 0 {
-                format!("{h}:{m:02}:{sec:02}")
-            } else {
-                format!("{m}:{sec:02}")
-            };
-            let g = p.layout_no_wrap(length, font_bold(11.0), egui::Color32::WHITE);
-            let chip = egui::Rect::from_min_size(
-                thumb.max - egui::vec2(g.size().x + 10.0 + 5.0, 16.0 + 5.0),
-                egui::vec2(g.size().x + 10.0, 16.0),
-            );
-            p.rect_filled(chip, 3.0, egui::Color32::from_black_alpha(190));
-            p.galley(
-                chip.min + egui::vec2(5.0, (16.0 - g.size().y) / 2.0),
-                g,
-                egui::Color32::WHITE,
+        if !seen.insert(key) && i != chosen {
+            continue;
+        }
+        if mdm_tools::resolve::is_audio(c) {
+            sounds.push(i);
+        } else {
+            videos.push(i);
+        }
+    }
+    (videos, sounds)
+}
+
+/// A choice's quality on its own, as a phone's row names it ("1080p", "2160p · HDR"); the most
+/// compatible and the sound alone by their own names.
+fn phone_quality(c: &Choice) -> String {
+    match c.height {
+        Some(h) if !mdm_tools::resolve::is_compatible(c) => match &c.range {
+            Some(range) => format!("{h}p · {range}"),
+            None => format!("{h}p"),
+        },
+        _ => choice_label(&c.label),
+    }
+}
+
+/// A choice's row in the phone's quality sheet: its resolution ("1080p"); under the "Audio
+/// only" header a sound by its kind alone ("MP3", "Original M4A"), the header saying the rest;
+/// a file with no resolution known (a page's own video file) "Original quality", its container
+/// under it, never "MP4" over "MP4".
+fn phone_choice_title(c: &Choice) -> String {
+    if mdm_tools::resolve::is_audio(c) {
+        if let Some(kind) = c.label.strip_prefix(mdm_tools::resolve::AUDIO_ORIGINAL) {
+            return crate::i18n::fmt(
+                // i18n: the phone's quality sheet, under its "Audio only" header: the site's own sound file as it is; {type} is WEBM, M4A…
+                crate::i18n::t("Original {type}"),
+                &[("type", &crate::i18n::ltr(kind.trim()))],
             );
         }
-        let tx = pad + 128.0 + 12.0;
-        let tw = w - pad - tx;
-        let mut job = egui::text::LayoutJob::simple(
-            crate::i18n::isolate(&video.title),
-            font_bold(16.0),
-            pal.phone_text,
-            tw,
-        );
-        job.wrap.max_rows = 2;
-        job.wrap.overflow_character = Some('…');
-        let title = p.layout_job(job);
-        let title_h = title.size().y;
-        let title_x = if winui::rtl() {
-            winui::mx(o.x + tx) - title.size().x
-        } else {
-            o.x + tx
+        if let Some(kind) = c.label.strip_prefix(mdm_tools::resolve::AUDIO_ONLY) {
+            return kind.trim().to_owned();
+        }
+    }
+    let plain = c.label.trim();
+    if c.height.is_none() && (plain.is_empty() || plain.eq_ignore_ascii_case(&c.ext)) {
+        // i18n: the phone's quality sheet: a video file whose resolution the site doesn't say, as the page has it
+        return crate::i18n::t("Original quality").to_owned();
+    }
+    phone_quality(c)
+}
+
+/// What a choice is, under its quality: its container, codec, frames a second (a sound's
+/// bitrate), and its size when it is known.
+fn phone_detail(c: &Choice) -> String {
+    let mut detail: Vec<String> = vec![c.ext.to_uppercase()];
+    detail.extend(c.codec.clone());
+    if let Some(fps) = c.fps {
+        detail.push(crate::i18n::fmt(
+            // i18n: frames a second of a video's choice, "24 fps"
+            crate::i18n::t("{fps} fps"),
+            &[("fps", &fps.to_string())],
+        ));
+    }
+    if c.height.is_none()
+        && let Some(kbps) = c.kbps
+    {
+        detail.push(format!("{kbps} kbps"));
+    }
+    if c.size.is_some() {
+        detail.push(choice_size(c).0);
+    }
+    crate::i18n::ltr(&detail.join(" · "))
+}
+
+/// A site's thumbnail made small enough for the sheet's card (a few hundred pixels: it is drawn
+/// 112 dp wide), for egui.
+fn decode_thumbnail(bytes: &[u8]) -> Result<egui::ColorImage, String> {
+    let img = image::load_from_memory(bytes).map_err(|e| e.to_string())?;
+    let small = img.thumbnail(480, 480).to_rgba8();
+    let size = [small.width() as usize, small.height() as usize];
+    Ok(egui::ColorImage::from_rgba_unmultiplied(
+        size,
+        small.as_raw(),
+    ))
+}
+
+impl VideoDialog {
+    /// The looked-up video's thumbnail, on a phone (its quality sheet's card): fetched once per
+    /// look-up from the pictures yt-dlp's answer names (as a sound's cover is, #1962), through
+    /// MDM's own network settings; none until it comes, and none if it doesn't (a plain tile).
+    fn follow_thumbnail(&mut self, ctx: &egui::Context, rt: &tokio::runtime::Handle) {
+        let done = self
+            .thumb_slot
+            .as_ref()
+            .and_then(|s| s.lock().unwrap().take());
+        if let Some(res) = done {
+            self.thumb_slot = None;
+            match res {
+                Ok(img) => {
+                    self.thumb = Some(ctx.load_texture(
+                        "video-thumbnail",
+                        img,
+                        egui::TextureOptions::LINEAR,
+                    ));
+                }
+                Err(e) => tracing::debug!("the video's thumbnail didn't come: {e}"),
+            }
+        }
+        if !self.phone
+            || self.video.is_none()
+            || self.thumb_slot.is_some()
+            || self.thumb_for == self.looked_up
+        {
+            return;
+        }
+        let Some(json) = self.info.as_ref().and_then(InfoSlot::json) else {
+            return;
         };
-        p.galley(egui::pos2(title_x, o.y + 10.0), title, pal.phone_text);
+        self.thumb_for = self.looked_up.clone();
+        let urls = serde_json::from_slice::<serde_json::Value>(&json)
+            .map(|v| mdm_tools::cover::candidates(&v))
+            .unwrap_or_default();
+        if urls.is_empty() {
+            return;
+        }
+        let slot: Slot<egui::ColorImage> = Arc::new(Mutex::new(None));
+        let (out, ctx) = (slot.clone(), ctx.clone());
+        let net = crate::settings::own_net();
+        rt.spawn(async move {
+            let res = match mdm_tools::cover::fetch(&urls, &net).await {
+                Ok(bytes) => tokio::task::spawn_blocking(move || decode_thumbnail(&bytes))
+                    .await
+                    .map_err(|e| e.to_string())
+                    .and_then(|r| r),
+                Err(e) => Err(e),
+            };
+            *out.lock().unwrap() = Some(res);
+            ctx.request_repaint();
+        });
+        self.thumb_slot = Some(slot);
+    }
+
+    /// On a phone's page, where the desktop lists the qualities: the one chosen, as a button
+    /// that opens them ([`Self::quality_sheet`]); or the look-up's error, when it is too long
+    /// for its line.
+    fn phone_quality_button(&mut self, ui: &mut Ui, o: Pos2, busy: bool, error_in_list: bool) {
+        let w = width(ui.ctx());
+        let list = r(o, 11.0, 94.0, w - 22.0, 150.0);
+        if let Some(e) = self.error.as_ref().filter(|_| error_in_list) {
+            let clipped = ui.painter().with_clip_rect(list);
+            let x = winui::note_mark(
+                ui,
+                &clipped,
+                list.left() + 8.0,
+                list.top() + 18.0,
+                Some(crate::icons::Mark::Fail),
+            );
+            winui::paragraph(
+                &clipped,
+                x,
+                list.top() + 18.0,
+                e,
+                winui::ERROR(),
+                list.right() - 8.0,
+                16.0,
+            );
+            return;
+        }
+        let chosen = self.video.as_ref().and_then(|(_, c)| c.get(self.chosen));
+        let label = match chosen {
+            Some(c) => {
+                let mut line = format!(
+                    "{} · {}",
+                    crate::i18n::t("Quality"),
+                    crate::i18n::ltr(&phone_quality(c))
+                );
+                if c.size.is_some() {
+                    line = format!("{line} · {}", choice_size(c).0);
+                }
+                line
+            }
+            None if busy => crate::phonekit::Stage::GettingVideo.label().to_owned(),
+            None => crate::i18n::t("Quality").to_owned(),
+        };
+        if crate::app::phone::phone_button(
+            ui,
+            r(o, 11.0, 94.0, w - 22.0, 48.0),
+            egui::Id::unique("video-phone-quality"),
+            &label,
+            crate::app::phone::Face::Standard,
+            busy || chosen.is_some(),
+            16.0,
+        )
+        .clicked()
+        {
+            self.qualities = true;
+        }
+    }
+
+    /// What the status line offers to install (yt-dlp, Node.js for YouTube, ffmpeg), its
+    /// button's label (empty: no button, the system installs it) and its words.
+    fn offer(
+        &self,
+        dir: &Option<PathBuf>,
+        ytdlp: &Option<mdm_tools::Installed>,
+        ffmpeg: &Option<mdm_tools::Installed>,
+    ) -> Option<(Tool, &'static str, &'static str)> {
+        let runtime_note = self.runtime_note();
+        match (ytdlp, ffmpeg) {
+            (None, _) => Some((
+                Tool::YtDlp,
+                // i18n: button: download and install the yt-dlp program
+                crate::i18n::mark("Install yt-dlp"),
+                // A phone downloads yt-dlp's Python zipapp (about 3 MB, run by the APK's Python);
+                // a computer its whole program.
+                if cfg!(target_os = "android") {
+                    // i18n: the phone's Download video: yt-dlp is not installed yet; its size on a phone
+                    crate::i18n::t(
+                        "Video lookups use yt-dlp (about 3 MB, checked against its signature).",
+                    )
+                } else {
+                    crate::i18n::t(
+                        "Video lookups use yt-dlp (about 23 MB, checked against its signature).",
+                    )
+                },
+            )),
+            // #1448, #1470, #1570: YouTube said yt-dlp had no JavaScript runtime, and MDM has a
+            // Node.js of its own to offer for this system (looked up again once it is installed).
+            // Before ffmpeg: the line says what's missing is the runtime, and without one YouTube
+            // may list nothing ffmpeg could join.
+            (Some(_), _)
+                if runtime_note
+                    && mdm_tools::jsruntime::available()
+                    && dir
+                        .as_deref()
+                        .and_then(mdm_tools::node::installed)
+                        .is_none() =>
+            {
+                Some((
+                    Tool::JsRuntime,
+                    // i18n: button in Download video: download and install Node.js, the JavaScript runtime YouTube needs (Node.js is a program's name)
+                    crate::i18n::mark("Install Node.js"),
+                    js_runtime_note(),
+                ))
+            }
+            // MDM installs ffmpeg on 64-bit Windows only (its builds are Windows ones, x64 and
+            // ARM64); elsewhere the system's package manager has it, and the note says so instead
+            // of a button.
+            (Some(_), None) if mdm_tools::ffmpeg::available() => Some((
+                Tool::Ffmpeg,
+                // i18n: button: download and install the ffmpeg program
+                crate::i18n::mark("Install ffmpeg"),
+                crate::i18n::t("The best qualities, MP3, Opus and FLAC need ffmpeg (about 80 MB)."),
+            )),
+            (Some(_), None) if cfg!(windows) => Some((
+                Tool::Ffmpeg,
+                "",
+                // i18n: in Download video, on 32-bit Windows (no button: no ffmpeg build MDM can check exists for it); Helpers... is the button below
+                crate::i18n::t(
+                    "The best qualities, MP3, Opus and FLAC need ffmpeg, which MDM has no copy of for 32-bit Windows: choose your own with Helpers...",
+                ),
+            )),
+            (Some(_), None) => Some((
+                Tool::Ffmpeg,
+                "",
+                // i18n: in Download video, on macOS and Linux (no button: the system installs it)
+                crate::i18n::t(
+                    "The best qualities, MP3, Opus and FLAC need ffmpeg: install it with your system's package manager (or Homebrew).",
+                ),
+            )),
+            _ => None,
+        }
+    }
+
+    /// #852: YouTube looked up without a JavaScript runtime lists only some of its qualities.
+    fn runtime_note(&self) -> bool {
+        self.error.is_none() && self.video.as_ref().is_some_and(|(v, _)| v.needs_js_runtime)
+    }
+
+    /// Download Now's conditions, as the page's button has them: a choice and a name, nothing
+    /// being looked up or installed, the choices those of the address shown, a part that can be.
+    fn ready(&self) -> bool {
+        let busy = self.lookup.is_some() || self.install.is_some();
+        let stale = self.video.is_some() && self.page.trim() != self.looked_up;
+        self.list.is_none()
+            && self.video.as_ref().is_some_and(|(_, c)| !c.is_empty())
+            && !self.name.trim().is_empty()
+            && !busy
+            && !stale
+            && self.part().is_ok()
+    }
+
+    /// On a phone, the qualities as a bottom sheet over the page (its options stay under it,
+    /// as they were): the video's card (its still, its name, its site), while it is looked up
+    /// the stage and skeleton rows (after 300 ms, then kept at least 500 ms: `phonekit::gate`),
+    /// then a row for each choice, the videos then the sound alone, the phone's default chosen
+    /// ([`phone_default`]); Download stays at its bottom, the list scrolling under it. Back, a
+    /// tap above it or dragging it down closes it, back to the page. Done once Download is
+    /// tapped.
+    fn quality_sheet(&mut self, ctx: &egui::Context) -> Option<Outcome<()>> {
+        use crate::phonekit::{self as kit, Row, Stage, Trailing, Type};
+        let id = egui::Id::unique("video-quality-sheet");
+        let busy = self.lookup.is_some() || self.install.is_some();
+        let loading = kit::gate(ctx, id.with("loading"), busy && self.qualities);
+        if !self.qualities {
+            return None;
+        }
+        // A playlist has its own page; a look-up that failed says why on the page.
+        if self.list.is_some() || (!busy && self.video.is_none()) {
+            self.qualities = false;
+            return None;
+        }
+        let have = self.video.is_some() && !busy;
+        if !loading && !have {
+            // Under 300 ms: nothing yet (a quick answer flashes no loader).
+            return None;
+        }
+        let skeleton = loading || !have;
+        let stage = if self.install.is_some() {
+            Stage::InstallingTools
+        } else {
+            Stage::GettingVideo
+        };
+        let (video, choices) = self
+            .video
+            .clone()
+            .map_or((None, Vec::new()), |(v, c)| (Some(v), c));
+        let chosen = self.chosen;
+        let (videos, sounds) = phone_rows(&choices, chosen);
         let site = url::Url::parse(self.looked_up.trim())
             .ok()
             .and_then(|u| {
@@ -1638,321 +1978,249 @@ impl VideoDialog {
                     .map(|h| h.trim_start_matches("www.").to_owned())
             })
             .unwrap_or_default();
-        let count = crate::i18n::tn(
-            choices.len() as u64,
-            // i18n: the phone's Download video page: how many qualities and sounds the video offers
-            "{n} choice",
-            "{n} choices",
-        );
-        let line = if site.is_empty() {
-            count
+        let thumb = self.thumb.clone();
+        let mut scrolled = self.sheet_scrolled;
+        let title = crate::i18n::t("Quality");
+        let ready = !skeleton && self.ready();
+        let cta = if skeleton {
+            stage.label().to_owned()
         } else {
-            format!("{} · {count}", crate::i18n::ltr(&site))
-        };
-        let line = elide(ui, &line, font(13.0), tw);
-        lead_text(
-            ui,
-            o + egui::vec2(tx, 10.0 + title_h + 12.0),
-            &line,
-            font(13.0),
-            pal.phone_muted,
-        );
-
-        // Video / Audio only.
-        let audio = choices
-            .get(self.chosen)
-            .is_some_and(mdm_tools::resolve::is_audio);
-        let seg = at(pad, 96.0, inner, 46.0);
-        let ss = winui::rect(seg);
-        p.rect_filled(ss, 6.0, pal.phone_track);
-        p.rect_stroke(
-            ss,
-            6.0,
-            egui::Stroke::new(1.0, pal.phone_line),
-            egui::StrokeKind::Inside,
-        );
-        let half = (inner - 6.0) / 2.0;
-        let mut tab_to = None;
-        for (k, (label, sound)) in [
-            (crate::i18n::t("Video"), false),
-            // i18n: the phone's Download video page: the tab of the choices that are the sound alone
-            (crate::i18n::t("Audio only"), true),
-        ]
-        .into_iter()
-        .enumerate()
-        {
-            let cell = winui::rect(at(pad + 3.0 + k as f32 * half, 99.0, half, 40.0));
-            let on = sound == audio;
-            let r = ui.interact(
-                cell,
-                egui::Id::unique(("video-phone-tab", k)),
-                egui::Sense::click(),
-            );
-            if on {
-                p.rect_filled(cell, 4.0, pal.phone_surface);
-                p.rect_stroke(
-                    cell,
-                    4.0,
-                    egui::Stroke::new(1.0, pal.phone_line),
-                    egui::StrokeKind::Inside,
-                );
-            }
-            p.text(
-                cell.center(),
-                egui::Align2::CENTER_CENTER,
-                label,
-                if on { font_bold(14.0) } else { font(14.0) },
-                if on { pal.phone_text } else { pal.phone_muted },
-            );
-            winui::expose(&r, egui::Role::Tab, label, true, Some(on));
-            if r.clicked() && !on {
-                tab_to = Some(sound);
-            }
-        }
-        if let Some(sound) = tab_to {
-            // The tab's best: what the picker would choose among them, else its first.
-            let shown = self.phone_choices(sound);
-            let subset: Vec<mdm_tools::resolve::Choice> =
-                shown.iter().map(|i| choices[*i].clone()).collect();
-            let best = mdm_tools::resolve::pick(&subset, None).map_or(0, |p| p.index);
-            if let Some(i) = shown.get(best).or(shown.first()) {
-                self.chosen = *i;
-                self.name_from_choice();
-            }
-        }
-        let audio = choices
-            .get(self.chosen)
-            .is_some_and(mdm_tools::resolve::is_audio);
-
-        // The choices of the tab, one row each.
-        let shown = self.phone_choices(audio);
-        let list = at(
-            pad,
-            PHONE_LIST_Y,
-            inner,
-            shown.len().max(1) as f32 * PHONE_ROW,
-        );
-        crate::app::phone::card(&p, winui::rect(list));
-        for (k, i) in shown.iter().enumerate() {
-            let c = &choices[*i];
-            let row = at(pad, PHONE_LIST_Y + k as f32 * PHONE_ROW, inner, PHONE_ROW);
-            let rs = winui::rect(row).shrink(1.0);
-            let on = *i == self.chosen;
-            let r = ui.interact(
-                rs,
-                egui::Id::unique(("video-phone-choice", *i)),
-                egui::Sense::click(),
-            );
-            if on {
-                p.rect_filled(rs, 0.0, pal.phone_picked);
-            } else if r.is_pointer_button_down_on() {
-                p.rect_filled(rs, 0.0, pal.phone_grid);
-            }
-            if k > 0 {
-                p.hline(
-                    rs.x_range(),
-                    rs.min.y,
-                    egui::Stroke::new(1.0, pal.phone_grid),
-                );
-            }
-            // The radio: the accent ring round its dot when chosen.
-            let dot = winui::rect(at(pad + 12.0, row.min.y - o.y + 21.0, 20.0, 20.0)).center();
-            if on {
-                p.circle_filled(dot, 10.0, pal.phone_accent);
-                p.circle_filled(dot, 4.0, pal.phone_on_accent);
-            } else {
-                p.circle_stroke(dot, 9.5, egui::Stroke::new(1.0, pal.phone_paused));
-            }
-            let (size, said) = choice_size(c);
-            let size_w = p
-                .layout_no_wrap(size.clone(), font(14.0), pal.phone_muted)
-                .size()
-                .x;
-            let lx = pad + 12.0 + 20.0 + 12.0;
-            let room = inner - (lx - pad) - size_w - 24.0;
-            // Its quality on its own ("1080p", "2160p · HDR"), what it is on the line under it;
-            // the most compatible and the sound alone by their own names.
-            let label = match c.height {
-                Some(h) if !c.label.starts_with(mdm_tools::resolve::COMPATIBLE) => match &c.range {
-                    Some(range) => format!("{h}p · {range}"),
-                    None => format!("{h}p"),
+            choices.get(chosen).map_or_else(
+                || crate::i18n::t("Download").to_owned(),
+                |c| match c.size {
+                    Some(_) => crate::i18n::fmt(
+                        // i18n: the phone's Download video page: its go button; {choice} the quality ("1080p") or the sound's kind, {size} its size
+                        crate::i18n::t("Download {choice} · {size}"),
+                        &[
+                            (
+                                "choice",
+                                &crate::i18n::ltr(
+                                    &c.height
+                                        .map_or_else(|| phone_quality(c), |h| format!("{h}p")),
+                                ),
+                            ),
+                            ("size", &choice_size(c).0),
+                        ],
+                    ),
+                    None => crate::i18n::t("Download").to_owned(),
                 },
-                _ => choice_label(&c.label),
-            };
-            let shown_label = elide(ui, &label, font_bold(16.0), room);
-            let y0 = row.min.y - o.y;
-            lead_text(
-                ui,
-                o + egui::vec2(lx, y0 + 21.0),
-                &shown_label,
-                font_bold(16.0),
-                pal.phone_text,
-            );
-            let mut detail: Vec<String> = vec![c.ext.to_uppercase()];
-            detail.extend(c.codec.clone());
-            if let Some(fps) = c.fps {
-                detail.push(crate::i18n::fmt(
-                    // i18n: frames a second of a video's choice, "24 fps"
-                    crate::i18n::t("{fps} fps"),
-                    &[("fps", &fps.to_string())],
-                ));
-            }
-            if c.height.is_none()
-                && let Some(kbps) = c.kbps
-            {
-                detail.push(format!("{kbps} kbps"));
-            }
-            let detail = elide(ui, &detail.join(" · "), font(13.0), room);
-            lead_text(
-                ui,
-                o + egui::vec2(lx, y0 + 42.0),
-                &detail,
-                font(13.0),
-                pal.phone_muted,
-            );
-            let sx = winui::rect(at(pad + inner - 12.0, y0 + 31.0, 0.0, 0.0)).min;
-            p.text(
-                sx,
-                if winui::rtl() {
-                    egui::Align2::LEFT_CENTER
-                } else {
-                    egui::Align2::RIGHT_CENTER
-                },
-                &size,
-                font(14.0),
-                pal.phone_muted,
-            );
-            winui::expose(
-                &r,
-                egui::Role::RadioButton,
-                &format!("{label}, {said}"),
-                true,
-                Some(on),
-            );
-            if r.clicked() && !on {
-                self.chosen = *i;
-                self.name_from_choice();
-            }
-        }
-
-        // Under a video its subtitles, under a sound alone its cover.
-        let mut y = list.max.y - o.y + 12.0;
-        let check = |ui: &mut Ui, y: f32, on: &mut bool, caption: &str, enabled: bool, id: &str| {
-            let rowr = winui::rect(at(pad, y, inner, 48.0));
-            let r = ui.interact(
-                rowr,
-                egui::Id::unique(("video-phone-check", id.to_owned())),
-                if enabled {
-                    egui::Sense::click()
-                } else {
-                    egui::Sense::hover()
-                },
-            );
-            let bx = winui::rect(at(pad + 2.0, y + 14.0, 20.0, 20.0));
-            let p = ui.painter();
-            if *on {
-                p.rect_filled(bx, 4.0, pal.phone_accent);
-                let c = bx.center();
-                let tick = [
-                    c + egui::vec2(-5.0, 0.0),
-                    c + egui::vec2(-1.5, 3.5),
-                    c + egui::vec2(5.0, -4.0),
-                ];
-                p.line_segment(
-                    [tick[0], tick[1]],
-                    egui::Stroke::new(2.0, pal.phone_on_accent),
-                );
-                p.line_segment(
-                    [tick[1], tick[2]],
-                    egui::Stroke::new(2.0, pal.phone_on_accent),
-                );
-            } else {
-                p.rect_stroke(
-                    bx,
-                    4.0,
-                    egui::Stroke::new(1.0, pal.phone_switch_off),
-                    egui::StrokeKind::Inside,
-                );
-            }
-            let shown = elide(ui, caption, font(15.0), inner - 34.0);
-            lead_text(
-                ui,
-                o + egui::vec2(pad + 34.0, y + 24.0),
-                &shown,
-                font(15.0),
-                if enabled {
-                    pal.phone_text
-                } else {
-                    pal.text_disabled
-                },
-            );
-            winui::expose(&r, egui::Role::CheckBox, caption, enabled, Some(*on));
-            if enabled && r.clicked() {
-                *on = !*on;
-            }
-        };
-        if audio {
-            let holds = choices
-                .get(self.chosen)
-                .is_some_and(|c| mdm_tools::cover::holds_cover(&c.ext));
-            let mut on = self.cover && ffmpeg && holds;
-            check(
-                ui,
-                y,
-                &mut on,
-                crate::i18n::t("Put the video's thumbnail in the audio file as its cover"),
-                ffmpeg && holds,
-                "cover",
-            );
-            if ffmpeg && holds {
-                self.cover = on;
-            }
-        } else if !self.subs.is_empty() && !self.part_on {
-            let items = sub_items(&self.subs, true);
-            let pick = if self.sub_pick > 0 {
-                self.sub_pick
-            } else {
-                pick_for(&self.subs, &self.pref).max(1)
-            };
-            let name = items.get(pick).map_or("", |s| crate::i18n::t(s)).to_owned();
-            let caption = format!("{} · {name}", crate::i18n::t("Subtitles"));
-            let mut on = self.sub_pick > 0;
-            check(ui, y, &mut on, &caption, true, "subs");
-            self.sub_pick = if on { pick } else { 0 };
-        }
-        y += 48.0 + 8.0;
-
-        // Download: the choice and its size.
-        let ready = self.lookup.is_none() && self.install.is_none() && !shown.is_empty();
-        let cta = choices.get(self.chosen).map_or_else(String::new, |c| {
-            let (size, _) = choice_size(c);
-            let quality = c
-                .height
-                .map_or_else(|| choice_label(&c.label), |h| format!("{h}p"));
-            crate::i18n::fmt(
-                // i18n: the phone's Download video page: its go button; {choice} the quality ("1080p") or the sound's kind, {size} its size
-                crate::i18n::t("Download {choice} · {size}"),
-                &[("choice", &quality), ("size", &size)],
             )
-        });
-        let go = at(pad, y, inner, 54.0);
-        let r = phone_button(
-            ui,
-            go,
-            egui::Id::unique("video-phone-download"),
-            &cta,
-            Face::Go,
-            ready,
-            16.0,
+        };
+        let (picked, go, closed) = kit::sheet_with_footer(
+            ctx,
+            id,
+            Some(title),
+            |ui| {
+                let t = kit::tones();
+                ui.spacing_mut().item_spacing.y = 0.0;
+                // The video's card: its still (or a plain tile), its name and its site.
+                let w = ui.available_width();
+                let text_x = kit::dp::MARGIN + THUMB_W + 16.0;
+                let text_w = (w - text_x - kit::dp::MARGIN).max(40.0);
+                let name = video
+                    .as_ref()
+                    .map(|v| crate::i18n::isolate(&v.title))
+                    .unwrap_or_default();
+                let name_g =
+                    kit::layout(ui, &name, Type::TitleMedium.font(), t.on_surface, text_w, 2);
+                let count = crate::i18n::tn(
+                    choices.len() as u64,
+                    // i18n: the phone's Download video page: how many qualities and sounds the video offers
+                    "{n} choice",
+                    "{n} choices",
+                );
+                let line = match (site.is_empty(), skeleton) {
+                    (_, true) => crate::i18n::ltr(&site),
+                    (true, false) => count,
+                    (false, false) => format!("{} · {count}", crate::i18n::ltr(&site)),
+                };
+                let line_g = kit::layout(
+                    ui,
+                    &line,
+                    Type::BodyMedium.font(),
+                    t.on_surface_variant,
+                    text_w,
+                    1,
+                );
+                let text_h = if skeleton {
+                    Type::TitleMedium.line() * 2.0 + Type::BodyMedium.line()
+                } else {
+                    name_g.size().y + 4.0 + line_g.size().y
+                };
+                let card_h = THUMB_H.max(text_h) + 8.0;
+                let (card, _) = ui.allocate_exact_size(egui::vec2(w, card_h), egui::Sense::hover());
+                let tile = kit::from_start(
+                    kit::start_x(card, kit::dp::MARGIN),
+                    card.min.y,
+                    THUMB_W,
+                    THUMB_H,
+                );
+                match (&thumb, skeleton) {
+                    (_, true) => kit::skeleton(ui, tile, 8.0),
+                    (Some(tex), false) => {
+                        // Filling the tile, cut to it at its middle (a reel stands upright).
+                        let [iw, ih] = tex.size().map(|v| v.max(1) as f32);
+                        let (a, b) = (iw / ih, THUMB_W / THUMB_H);
+                        let uv = if a > b {
+                            let k = b / a;
+                            egui::Rect::from_min_max(
+                                egui::pos2((1.0 - k) / 2.0, 0.0),
+                                egui::pos2((1.0 + k) / 2.0, 1.0),
+                            )
+                        } else {
+                            let k = a / b;
+                            egui::Rect::from_min_max(
+                                egui::pos2(0.0, (1.0 - k) / 2.0),
+                                egui::pos2(1.0, (1.0 + k) / 2.0),
+                            )
+                        };
+                        egui::Image::new(egui::load::SizedTexture::from_handle(tex))
+                            .uv(uv)
+                            .corner_radius(8.0)
+                            .paint_at(ui, tile);
+                    }
+                    (None, false) => {
+                        ui.painter().rect_filled(tile, 8.0, t.container_high);
+                        crate::app::phone::icon(
+                            ui.painter(),
+                            tile.center(),
+                            28.0,
+                            crate::app::phone::Ico::Play,
+                            t.on_surface_variant,
+                            1.8,
+                        );
+                    }
+                }
+                // Its length on the still's corner.
+                if let Some(secs) = video.as_ref().and_then(|v| whole_seconds(v.duration))
+                    && !skeleton
+                {
+                    let (h, m, s) = (secs / 3600, secs / 60 % 60, secs % 60);
+                    let length = if h > 0 {
+                        format!("{h}:{m:02}:{s:02}")
+                    } else {
+                        format!("{m}:{s:02}")
+                    };
+                    let g = kit::label_galley(
+                        ui,
+                        &length,
+                        Type::LabelSmall.font_capped(1.3),
+                        egui::Color32::WHITE,
+                        THUMB_W,
+                    );
+                    let gs = g.size();
+                    let chip = egui::Rect::from_min_size(
+                        tile.max - egui::vec2(gs.x + 8.0 + 4.0, gs.y + 2.0 + 4.0),
+                        egui::vec2(gs.x + 8.0, gs.y + 2.0),
+                    );
+                    ui.painter()
+                        .rect_filled(chip, 4.0, egui::Color32::from_black_alpha(190));
+                    ui.painter()
+                        .galley(chip.min + egui::vec2(4.0, 1.0), g, egui::Color32::WHITE);
+                }
+                let tx = kit::start_x(card, text_x);
+                if skeleton {
+                    let l1 = Type::TitleMedium.line();
+                    kit::skeleton(
+                        ui,
+                        kit::from_start(tx, card.min.y + l1 * 0.2, text_w * 0.9, l1 * 0.6),
+                        4.0,
+                    );
+                    kit::skeleton(
+                        ui,
+                        kit::from_start(tx, card.min.y + l1 * 1.2, text_w * 0.6, l1 * 0.6),
+                        4.0,
+                    );
+                } else {
+                    let nh = name_g.size().y;
+                    kit::draw_from_start(ui, name_g, tx, card.min.y);
+                    kit::draw_from_start(ui, line_g, tx, card.min.y + nh + 4.0);
+                }
+                ui.add_space(8.0);
+                let mut picked = None;
+                if skeleton {
+                    // What it waits for, then the shape of the list to come.
+                    let g = kit::layout(
+                        ui,
+                        stage.label(),
+                        Type::BodyMedium.font(),
+                        t.on_surface_variant,
+                        w - 2.0 * kit::dp::MARGIN,
+                        0,
+                    );
+                    let (r, resp) = ui.allocate_exact_size(
+                        egui::vec2(w, g.size().y + 16.0),
+                        egui::Sense::hover(),
+                    );
+                    crate::winui::expose(&resp, egui::Role::Label, stage.label(), true, None);
+                    kit::draw_from_start(ui, g, kit::start_x(r, kit::dp::MARGIN), r.min.y + 8.0);
+                    for _ in 0..5 {
+                        kit::skeleton_row(ui, false);
+                    }
+                    return picked;
+                }
+                let mut rows = |ui: &mut Ui, header: &str, list: &[usize]| {
+                    if list.is_empty() {
+                        return;
+                    }
+                    kit::section_header(ui, header);
+                    for i in list {
+                        let c = &choices[*i];
+                        let title = crate::i18n::ltr(&phone_choice_title(c));
+                        let detail = phone_detail(c);
+                        let on = *i == chosen;
+                        let row = Row::new(&title)
+                            .summary(&detail)
+                            .trailing(Trailing::Radio(on));
+                        let resp = kit::row(ui, egui::Id::unique(("video-phone-choice", *i)), &row);
+                        // The choice made is in sight as the sheet opens (the list comes best
+                        // first, 1080p a few rows down): it isn't scrolled to, so the video's
+                        // card stays at the top.
+                        scrolled |= on;
+                        if resp.clicked() && !on {
+                            picked = Some(*i);
+                        }
+                    }
+                };
+                rows(ui, crate::i18n::t("Video"), &videos);
+                // i18n: the phone's Download video page: the choices that are the sound alone
+                rows(ui, crate::i18n::t("Audio only"), &sounds);
+                picked
+            },
+            SHEET_FOOTER,
+            |ui, foot| {
+                let b = egui::Rect::from_min_size(
+                    foot.min + egui::vec2(kit::dp::MARGIN, 16.0),
+                    egui::vec2(foot.width() - 2.0 * kit::dp::MARGIN, 48.0),
+                );
+                kit::button(
+                    ui,
+                    b,
+                    egui::Id::unique("video-phone-download"),
+                    &cta,
+                    kit::Style::Go,
+                    ready,
+                    skeleton,
+                )
+                .clicked()
+            },
         );
-        if winui::escape_pressed(ui) {
-            return Outcome::Closed;
+        self.sheet_scrolled = scrolled;
+        if let Some(i) = picked {
+            self.chosen = i;
+            self.name_from_choice();
         }
-        if ready && r.clicked() {
+        if closed {
+            self.qualities = false;
+            return None;
+        }
+        if go && self.ready() {
+            kit::haptic();
+            self.qualities = false;
             self.start_now = Some(true);
-            return Outcome::Done(());
+            return Some(Outcome::Done(()));
         }
-        Outcome::Open
+        None
     }
 }
 
@@ -2825,20 +3093,46 @@ pub(crate) fn lookup_error(
     } else if lower.contains("drm") {
         // i18n: the Download video window: the page's video is copy-protected
         "This video is protected (DRM): no tool can save it."
-    } else if lower.contains("unsupported url") {
+    } else if lower.contains("unsupported url")
+        // A phone: the page sent yt-dlp to the site's sign-in page (its address says so), which
+        // has no video: it is the sign-in that is missing (MDM's browser signs in, videophone.rs).
+        && !(cfg!(target_os = "android") && asks_sign_in(&lower))
+    {
         // i18n: the Download video window: yt-dlp found no video on the page
         "No video found on this page. Play the video, then use the Download video button over it."
     } else if mdm_tools::proc::cut_short(e) {
         // i18n: the Download video window: the site's page came cut short or the connection dropped while yt-dlp read it (asked twice already)
         "The site stopped sending the page partway through. Check the connection and look the page up again in a moment."
-    } else if lower.contains("sign in")
-        || lower.contains("login")
-        || lower.contains("logged in")
-        || lower.contains("log in")
-        || lower.contains("--cookies")
-        || lower.contains("--username")
-        || lower.contains("private video")
+    } else if cfg!(target_os = "android")
+        && [
+            "no address associated with hostname",
+            "name or service not known",
+            "temporary failure in name resolution",
+            "nodename nor servname",
+        ]
+        .iter()
+        .any(|k| lower.contains(k))
     {
+        // i18n: the phone's Download video page: the site's name couldn't be looked up (no internet, or a mistyped address)
+        "The site couldn't be reached: check the address and the phone's internet connection, then look it up again."
+    } else if cfg!(target_os = "android")
+        && [
+            "record layer failure",
+            "eof occurred in violation of protocol",
+            "connection aborted",
+            "network is unreachable",
+            "timed out",
+        ]
+        .iter()
+        .any(|k| lower.contains(k))
+    {
+        // i18n: the phone's Download video page: the connection to the site broke off while the page was read (a network filter, a weak connection)
+        "The connection to the site broke off. Check the phone's internet connection, then look it up again."
+    } else if cfg!(target_os = "android") && lower.contains("rate-limit reached or login required")
+    {
+        // i18n: the phone's Download video page: Instagram gave nothing, which it does both when it wants the viewer signed in and when it limits requests for a while
+        "Instagram didn't give this video: it may want you signed in, or it is limiting requests for a while. Sign in with MDM's browser, or look it up again later."
+    } else if asks_sign_in(&lower) {
         if store.is_some() {
             // i18n: the Download video window: the site asked for a sign-in although yt-dlp had the cookies of the browser chosen in Options; {browser} = its name
             return named(
@@ -2849,8 +3143,8 @@ pub(crate) fn lookup_error(
             // i18n: the Download video window: the site asked for a sign-in although the browser's extension passed the page's cookies
             "The site wants you signed in, even with your browser's cookies for this page. Sign in to it in your browser, then try again."
         } else if cfg!(target_os = "android") {
-            // i18n: the Download video window on a phone: the site lets only signed-in viewers have this video, and MDM for Android can't use a browser's sign-in yet
-            "This site lets only signed-in viewers have this video, and MDM can't use your sign-in to it on a phone yet."
+            // i18n: the Download video window on a phone: the site lets only signed-in viewers have this video; the button under it opens the site in MDM's browser to sign in
+            "This site lets only signed-in viewers have this video. Sign in to it with MDM's browser, then try again."
         } else {
             // i18n: the Download video window: the video needs the user to be signed in
             "This video needs you to be signed in. Use the Download video button over it in your browser, which passes your sign-in on, or choose your browser in Options → Sites Logins → Cookies for video sites."
@@ -2859,6 +3153,18 @@ pub(crate) fn lookup_error(
         return plain_tool_error(e);
     };
     crate::i18n::t(plain).to_owned()
+}
+
+/// A look-up's error that asks for the viewer to be signed in (yt-dlp's words, any case).
+pub(crate) fn asks_sign_in(e: &str) -> bool {
+    let lower = e.to_ascii_lowercase();
+    lower.contains("sign in")
+        || lower.contains("login")
+        || lower.contains("logged in")
+        || lower.contains("log in")
+        || lower.contains("--cookies")
+        || lower.contains("--username")
+        || lower.contains("private video")
 }
 
 /// yt-dlp's own words without what only a command line can act on (#2205): its "please report
@@ -3946,5 +4252,118 @@ mod tests {
         d.show_sample();
         assert!(d.sound_langs.is_empty());
         assert_eq!(d.sound_row(), 0.0);
+    }
+
+    fn choice(height: Option<u32>, codec: Option<&str>, ext: &str, selector: &str) -> Choice {
+        Choice {
+            label: match height {
+                Some(h) => format!("{h}p {}", ext.to_uppercase()),
+                None => format!("Audio only {}", ext.to_uppercase()),
+            },
+            selector: selector.into(),
+            ext: ext.into(),
+            height,
+            codec: codec.map(str::to_owned),
+            ..Default::default()
+        }
+    }
+
+    /// The phone starts on 1080p or less, in H.264 when there is one: not YouTube's 4K in AV1
+    /// (689 MB, which most phones can't play smoothly), as the desktop does.
+    #[test]
+    fn a_phone_starts_on_1080p_in_h264() {
+        let list = vec![
+            choice(Some(2160), Some("AV1"), "mp4", "401+251"),
+            choice(Some(2160), Some("VP9"), "mp4", "315+251"),
+            choice(Some(1080), Some("AV1"), "mp4", "399+251"),
+            choice(Some(1080), Some("VP9"), "mp4", "248+251"),
+            choice(Some(1080), Some("H.264"), "mp4", "137+140"),
+            choice(Some(720), Some("H.264"), "mp4", "136+140"),
+            choice(None, None, "m4a", "140/ba"),
+        ];
+        assert_eq!(phone_default(&list, &[]), 4);
+        // No H.264: the best of 1080p or less.
+        let no_h264: Vec<Choice> = list
+            .iter()
+            .filter(|c| c.codec.as_deref() != Some("H.264"))
+            .cloned()
+            .collect();
+        assert_eq!(phone_default(&no_h264, &[]), 2);
+        // Only bigger ones: the nearest.
+        assert_eq!(phone_default(&list[..2], &[]), 0);
+        // Only the sound: it.
+        assert_eq!(phone_default(&list[6..], &[]), 0);
+        // The desktop's own default stays the best (#1240).
+        assert_eq!(
+            mdm_tools::resolve::pick(&list, None).map(|p| p.index),
+            Some(0)
+        );
+    }
+
+    /// An upright reel's 1080p is its width: its 1920-high picture is the phone's default, not
+    /// a smaller one.
+    #[test]
+    fn an_upright_reels_1080p_is_its_width() {
+        let list = vec![
+            choice(Some(1920), Some("H.264"), "mp4", "a"),
+            choice(Some(1280), Some("H.264"), "mp4", "b"),
+            choice(Some(640), Some("H.264"), "mp4", "c"),
+        ];
+        let upright = mdm_tools::resolve::Format {
+            video: true,
+            width: Some(1080),
+            height: Some(1920),
+            ..Default::default()
+        };
+        assert_eq!(phone_default(&list, std::slice::from_ref(&upright)), 0);
+        let wide = mdm_tools::resolve::Format {
+            width: Some(1920),
+            height: Some(1080),
+            ..upright
+        };
+        // Lying down, 1080 is its height: the 1280 and 1920 lines are past it.
+        assert_eq!(phone_default(&list, &[wide]), 2);
+    }
+
+    /// The phone's list: the videos, then the sound alone, a line just like another once, the
+    /// chosen one always.
+    #[test]
+    fn the_phone_lists_each_kind_once() {
+        let list = vec![
+            choice(Some(1080), Some("H.264"), "mp4", "137+140"),
+            choice(Some(1080), Some("H.264"), "mp4", "137+140/b"),
+            choice(Some(720), Some("H.264"), "mp4", "136+140"),
+            choice(None, None, "m4a", "140/ba"),
+            choice(None, None, "mp3", "ba/mp3"),
+        ];
+        assert_eq!(phone_rows(&list, 0), (vec![0, 2], vec![3, 4]));
+        assert_eq!(phone_rows(&list, 1), (vec![0, 1, 2], vec![3, 4]));
+    }
+
+    /// On a phone the qualities open as a sheet over the page, and closing it leaves the page's
+    /// options as they were: the choice, the name, the folder.
+    #[test]
+    fn the_phones_sheet_keeps_the_pages_options() {
+        let mut d = VideoDialog::blank(PathBuf::from("."));
+        let ffmpeg = mdm_tools::Installed {
+            version: "test".into(),
+            exe: PathBuf::from("ffmpeg"),
+        };
+        d.tools = Some((None, None, Some(ffmpeg)));
+        d.show_qualities(true, false);
+        assert!(d.qualities);
+        let (_, choices) = d.video.as_ref().unwrap();
+        // The sample's 1080p H.264, not its 4K.
+        assert_eq!(choices[d.chosen].height, Some(1080));
+        assert_eq!(choices[d.chosen].codec.as_deref(), Some("H.264"));
+        let (name, folder) = (d.name.clone(), d.folder.clone());
+        d.qualities = false;
+        assert_eq!((d.name.clone(), d.folder.clone()), (name, folder));
+        assert!(d.ready());
+        // The desktop's: its best, as before.
+        let mut desk = VideoDialog::blank(PathBuf::from("."));
+        desk.show_qualities(false, false);
+        assert!(!desk.qualities);
+        assert_eq!(desk.chosen, 0);
     }
 }
