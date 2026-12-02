@@ -1171,7 +1171,6 @@
 #, machine
 	Azerbaijan	Azerbaiyán
 #. text in phone.rs; text in phonebrowser.rs; text in phonekit.rs; button in setup.rs
-#. the phone's browser: the address bar's hint        "Search or type an address",
 #. the phone's browser: a button, back to the page before
 #. button of the first start's setup window: the step before
 #, machine
@@ -6186,6 +6185,10 @@
 #. the phone's browser's settings: the search engine
 #, machine
 	Search engine	Maskana motor
+#. text in phonebrowser.rs
+#. the phone's browser: the address bar's hint
+#, machine
+	Search or type an address	Maskay utaq huk direccionta qillqay
 #. text in langpick.rs
 #, machine
 	Search:	Maskay:

@@ -1021,7 +1021,6 @@
 #. a country's name (where a download's server is)
 	Azerbaijan	阿塞拜疆
 #. text in phone.rs; text in phonebrowser.rs; text in phonekit.rs; button in setup.rs
-#. the phone's browser: the address bar's hint        "Search or type an address",
 #. the phone's browser: a button, back to the page before
 #. button of the first start's setup window: the step before
 #, machine
@@ -5817,6 +5816,10 @@
 #. the phone's browser's settings: the search engine
 #, machine
 	Search engine	搜索引擎
+#. text in phonebrowser.rs
+#. the phone's browser: the address bar's hint
+#, machine
+	Search or type an address	搜索或输入地址
 #. text in langpick.rs
 #, machine
 	Search:	搜索：
