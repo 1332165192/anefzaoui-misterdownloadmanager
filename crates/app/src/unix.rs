@@ -3271,14 +3271,21 @@ pub fn cra_icon(px: u32) -> Option<Vec<u8>> {
     objc2::rc::autoreleasepool(|_| {
         let icon = NSWorkspace::sharedWorkspace().iconForFile(&NSString::from_str(app.to_str()?));
         let mut rgba = ns_image_rgba(&icon, side)?;
-        if rgba.chunks_exact(4).filter(|pixel| pixel[3] > 128).count() < 2 * side {
+        if rgba
+            .as_chunks::<4>()
+            .0
+            .iter()
+            .filter(|pixel| pixel[3] > 128)
+            .count()
+            < 2 * side
+        {
             return None;
         }
-        for pixel in rgba.chunks_exact_mut(4) {
+        for pixel in rgba.as_chunks_mut::<4>().0 {
             let alpha = u16::from(pixel[3]);
-            if alpha > 0 {
-                for channel in &mut pixel[..3] {
-                    *channel = ((u16::from(*channel) * 255 + alpha / 2) / alpha).min(255) as u8;
+            for channel in &mut pixel[..3] {
+                if let Some(value) = (u16::from(*channel) * 255 + alpha / 2).checked_div(alpha) {
+                    *channel = value.min(255) as u8;
                 }
             }
         }
