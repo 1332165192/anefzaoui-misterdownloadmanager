@@ -10613,8 +10613,12 @@ impl App {
             }
             Cmd::TorrentFiles => {
                 if let Some(item) = target.and_then(|id| self.items.iter().find(|i| i.id == id)) {
-                    self.torrent_files =
-                        crate::torrentfiles::TorrentFiles::new(item, &self.torrent_host);
+                    self.torrent_files = crate::torrentfiles::TorrentFiles::new(
+                        item,
+                        &self.torrent_host,
+                        &self.rt,
+                        ctx,
+                    );
                 }
             }
             Cmd::SendTo(id) => {
@@ -15519,7 +15523,7 @@ impl App {
         for id in files_requested {
             if let Some(item) = self.items.iter().find(|i| i.id == id) {
                 self.torrent_files =
-                    crate::torrentfiles::TorrentFiles::new(item, &self.torrent_host);
+                    crate::torrentfiles::TorrentFiles::new(item, &self.torrent_host, &self.rt, ctx);
             }
         }
         let mut hashes = Vec::new();
