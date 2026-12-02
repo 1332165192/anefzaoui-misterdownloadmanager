@@ -3012,7 +3012,7 @@ function samplePage(html) {
 
 // #670: video.js's button against a fake DOM — whether it shows over a video while the page is
 // in full screen, with the popup's option off (as installed) or on.
-function videoButton({ stored = {}, location, iframes, videos, audios = [], subframe = false, fullscreenMedia = false, topFullscreen = false, fullScreenWindow = false, panelScale, systemDark = false, pageStyle = null } = {}) {
+function videoButton({ stored = {}, location, iframes, videos, audios = [], answer = null, subframe = false, fullscreenMedia = false, topFullscreen = false, fullScreenWindow = false, panelScale, systemDark = false, pageStyle = null } = {}) {
   const source = readText("../../extension/video.js");
   const handlers = {};
   // #2168: the shadow tree's parts by selector (the first asked for each: the script's own),
@@ -3142,15 +3142,17 @@ function videoButton({ stored = {}, location, iframes, videos, audios = [], subf
   // The storage and runtime listeners the script keeps, so changes can be fired at them.
   const storageListeners = [];
   const runtimeListeners = [];
+  const asked = [];
   let currentScale = panelScale;
   const api = {
     i18n: { getMessage: () => "" },
     runtime: {
       id: "ours",
+      // #2324: what the script asked besides `panel`, answered by `answer` when given.
       sendMessage: async (m) =>
         m.type === "panel"
           ? { on: true, ...(topFullscreen ? { topFullscreen: true } : {}), ...(currentScale ? { scale: currentScale } : {}) }
-          : { ok: false },
+          : (asked.push(m), answer ? answer(m) : { ok: false }),
       onMessage: {
         addListener: (f) => runtimeListeners.push(f),
         removeListener: (f) => {
@@ -3228,6 +3230,7 @@ function videoButton({ stored = {}, location, iframes, videos, audios = [], subf
   };
   return {
     display: () => root.style.getPropertyValue("display"),
+    asked,
     move,
     setFullscreen: (on) => {
       doc.fullscreenElement = on ? fs : null;
@@ -3514,6 +3517,34 @@ function videoButton({ stored = {}, location, iframes, videos, audios = [], subf
   await none.move();
   assert.notEqual(none.display(), "block", "a hidden sound in a box that is no player: no button");
   ok("#2324: the button shows over a page's own sound player, not over a page holding a hidden sound");
+
+  // Its <audio> plays a blob: (the page fetched the sound and plays it from memory, no controls,
+  // in a player bar): its look-up asks what the tab played for a sound first, which needs no
+  // look-up from the app (MDM 0.5.2 has none: its window got the page, which yt-dlp can't read);
+  // the page only when the tab played nothing that fits.
+  const R = "https://calls.test/api/recording/42";
+  const fetched = { ...audio, currentSrc: "blob:https://calls.test/0b6f", controls: false, played: { length: 1 }, duration: 115 };
+  const bar = { ...player, querySelectorAll: (sel) => (sel === "audio, video" ? [fetched] : []), contains: (n) => n === bar || n === fetched };
+  fetched.parentElement = bar;
+  const lookAfterRest = async (b) => {
+    await b.move();
+    await b.frames();
+    await new Promise((r) => setTimeout(r, 700));
+    await settle();
+  };
+  const found = videoButton({
+    videos: [],
+    audios: [fetched],
+    answer: (m) => (m.type === "video-played" ? { played: { url: R, stream: false, ext: "wav", size: 132344, height: 0, duration: 0 } } : { fallback: true }),
+  });
+  await lookAfterRest(found);
+  assert.equal(found.display(), "block", "a player bar playing a blob: gets the button");
+  assert.deepEqual(found.asked.map((m) => m.type), ["video-played"], "what the tab played, asked first; the page not looked up");
+  assert.deepEqual([found.asked[0].audio, found.asked[0].duration, found.asked[0].alone], [true, 115, true], "asked as the page's one sound player, of its length");
+  const nothing = videoButton({ videos: [], audios: [fetched], answer: (m) => (m.type === "video-played" ? {} : { fallback: true }) });
+  await lookAfterRest(nothing);
+  assert.deepEqual(nothing.asked.map((m) => m.type), ["video-played", "video-lookup"], "nothing that fits: the page, as before");
+  ok("#2324: a sound player playing a blob: asks what the tab played first, then the page");
 }
 
 // The qualities' menu (video.js; its plain functions run here): the questions' pace and their

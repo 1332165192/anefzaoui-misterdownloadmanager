@@ -1787,13 +1787,19 @@ button:focus-visible { outline: none; }
       return { r, s };
     };
     l.done = (async () => {
-      const { r, s: found } = await lookUp({}, l.at + LOOKUP_MS);
+      // #2324: a page's own sound player playing a blob: (a sound its page fetched, or streams):
+      // what the tab loaded for it first, then the page. Such a page is rarely one yt-dlp reads
+      // (a site's own player, often behind a sign-in), and this asks the app nothing: an MDM
+      // that can't look up opened its window with the page, which found no sound in it.
+      const sound = c.d.blob && soundIn(c.v) ? await playedLook(c.v, lookUp, alive) : null;
+      if (sound && sound.show) l.show = sound.show;
+      const { r, s: found } = sound ? { r: null, s: sound } : await lookUp({}, l.at + LOOKUP_MS);
       if (r && r.show) l.show = String(r.show);
       if (r && r.post) l.post = String(r.post);
       let s = found;
       // #1092: the page found nothing (a feed, a post yt-dlp can't read, a site it doesn't
       // know): what the tab played for this video, when something fits it.
-      if (playedWanted(s) && alive()) {
+      if (!sound && playedWanted(s) && alive()) {
         // Nothing played yet: the stream its page wrote for it, within the same minute (the
         // look-up ends then, whatever it found).
         const p =
