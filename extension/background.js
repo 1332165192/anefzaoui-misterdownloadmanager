@@ -1215,6 +1215,12 @@ function mediaKind(d) {
     // a video's tracks alone. The button offers it when its page can't be looked up and the
     // file's own header says it is the video under it (`playedChoice`).
     if (total && size >= SOUND_MIN && !sliced) return { kind: audio ? "audio" : "video", mime, size, ranged: true };
+    // #2324: a whole sound a page's script fetched to play from memory (its player's <audio>
+    // plays a blob:, as a site's player behind a sign-in may), smaller than a listed file: its
+    // server's whole answer, typed as a sound, SOUND_MIN or more. Kept apart as well, never
+    // listed: the button over that page's own sound player offers it when its page can't be
+    // looked up (`playedChoice`, a sound player's: a sound alone).
+    if (d.statusCode === 200 && !range && !sliced && size >= SOUND_MIN && mime.startsWith("audio/")) return { kind: "audio", mime, size, ranged: true };
     return null;
   }
   return { kind: audio ? "audio" : "video", mime, size };

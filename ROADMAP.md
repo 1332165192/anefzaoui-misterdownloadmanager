@@ -2483,7 +2483,8 @@ Everything below ships together, in version 0.6.0, the next release.
 - ✅ Website: the home page names its maker above the contributors' photos, and every photo
   there opens the Contributors page
 - ✅ The browser add-on's button over a sound player a page draws itself (its `<audio>` kept out of
-  sight, as Freesound's players do): the player gets the button, which downloads the sound's file
+  sight, as Freesound's players do): the player gets the button, which downloads the sound's file,
+  or the sound the tab loaded when the page fetched it and plays it from memory
   ([#2324](https://github.com/anefzaoui/misterdownloadmanager/issues/2324))
 
 ## Being worked on

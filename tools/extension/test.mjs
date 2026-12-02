@@ -2212,8 +2212,10 @@ const videoPageOn = (() => {
 // A page's own sound player (video.js soundBox, #2324): an <audio> the page keeps out of sight
 // while its own waveform and buttons play it (Freesound's: display: none, 0 x 0, in a 785 x 330
 // player on a sound's page, 212 x 115 ones in a list) gets the button over that player; the box
-// must be the size of a sound player and hold no other player. A shown <audio> keeps its own
-// button; a page's hidden sounds elsewhere, or one with no file of its own, get none.
+// must be the size of a sound player and hold no other player. A sound the page fetched or
+// streams itself (blob:, no controls, in a player bar across the page) gets it once played. A
+// shown <audio> keeps its own button; a page's hidden sounds elsewhere, or one with nothing to
+// play, get none.
 {
   const source = readText("../../extension/video.js");
   const start = source.indexOf("  // ---- a page's own sound player: from here");
@@ -2252,7 +2254,11 @@ const videoPageOn = (() => {
   assert.equal(soundBox(sound(box(40, 40, wrap))), player, "the nearest box the size of a player, a few levels up");
   assert.equal(soundBox(sound(player, { getBoundingClientRect: () => ({ width: 300, height: 54 }) })), null, "shown with its own controls: its own button");
   assert.equal(soundBox(sound(player, { currentSrc: "" })), null, "nothing to play yet");
-  assert.equal(soundBox(sound(player, { currentSrc: "blob:https://site.test/1" })), null, "a stream its page feeds it: no file of its own");
+  const bar = box(1349, 70, column);
+  const fetched = { currentSrc: "blob:https://site.test/0b6f", controls: false };
+  assert.equal(soundBox(sound(bar, { ...fetched, played: { length: 1 } })), bar, "a sound the page fetched or streams (blob:), played: its player bar");
+  assert.equal(soundBox(sound(bar, fetched)), null, "the same, never played: nothing says it is a player's");
+  assert.equal(soundBox(sound(player, { currentSrc: "data:audio/wav;base64,UklGRg==" })), null, "a data: address: nothing to send");
   assert.equal(soundBox(sound(player, { isConnected: false })), null, "no longer on the page");
   assert.equal(soundBox(sound(player, { controls: false })), null, "no controls, never played: a page's sound, not a player's");
   assert.equal(soundBox(sound(player, { controls: false, played: { length: 1 } })), player, "played from the page's own buttons");
@@ -6324,6 +6330,42 @@ const MP4 = (() => {
   await settle();
   assert.deepEqual(await message({ type: "video-played", duration: 10.167, height: 720 }), {}, "another site: its files gone");
   ok("#1092: a feed's file of the video's length goes as its own (kept while the tab stays on its site), its stream to the look-up; ranged files never listed");
+}
+
+// #2324: a page's own sound player whose <audio> plays a blob: (the page's script fetched the
+// sound, here from an address with no extension, and plays it from memory). The fetch, smaller
+// than a listed file, is kept apart (never in the media list); the button over that player asks
+// what the tab played for a sound, and gets it; never for a video. A page's chime, a sound sent
+// untyped, a failed answer: nothing.
+{
+  const R = "https://calls.test/api/recording/42";
+  const page = "https://calls.test/recordings";
+  const tabs = { 6: { id: 6, url: page, title: "Recordings", incognito: false } };
+  const { api, calls, listeners } = fakeApi({ firefox: false, tabs });
+  load(api, false);
+  listeners.tabUpdated(6, { url: page });
+  await settle();
+  const at = (url, headers, more = {}) => res(url, "xmlhttprequest", headers, { tabId: 6, ...more });
+  for (const d of [
+    at(R, H("audio/wav", { "Content-Length": "132344" })),
+    at("https://calls.test/static/chime.mp3", H("audio/mpeg", { "Content-Length": "6000" })),
+    at("https://calls.test/api/recording/44", H("application/octet-stream", { "Content-Length": "500000" })),
+    at("https://calls.test/api/recording/45", H("audio/mpeg", { "Content-Length": "500000" }), { statusCode: 404 }),
+  ]) {
+    listeners.responseStarted(d);
+  }
+  await settle();
+  assert.deepEqual((await popupAsk(listeners, { type: "media", tab: 6 })).media, [], "never in the media list");
+  const message = (m) => new Promise((r) => listeners.message(m, { id: "ours", url: page, frameId: 0, tab: tabs[6] }, (x) => r(JSON.parse(JSON.stringify(x)))));
+  assert.deepEqual(await message({ type: "video-played", duration: 3, height: 0, audio: true, began: 0, nextBegan: 0, alone: true }), {
+    played: { url: R, stream: false, ext: "wav", size: 132344, height: 0, duration: 0 },
+  });
+  assert.deepEqual(await message({ type: "video-played", duration: 3, height: 720, audio: false, alone: true }), {}, "a video: never a sound alone");
+  // The click: the sound as the player's own file, with the type its server said.
+  assert.equal((await message({ type: "video", url: page, src: R, played: R, direct: true, title: "Recordings" })).ok, true);
+  const sent = natives(calls).filter((x) => x.video).at(-1);
+  assert.deepEqual([sent.src, sent.direct, sent.mime], [R, true, "audio/wav"]);
+  ok("#2324: a sound the page fetched and plays from memory goes as its sound player's own file, never listed");
 }
 
 // #1092: Douyin names its posts (a slide's data-e2e-vid, ?modal_id=), and the button asks what the

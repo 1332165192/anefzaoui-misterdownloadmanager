@@ -2170,14 +2170,16 @@ button:focus-visible { outline: none; }
   // waveform and buttons, as Freesound's players do (#2324), so none of them had a button. The
   // box around that <audio> the size of a sound player takes the button for it: the nearest box
   // at most SOUND_UP levels up, holding no other player, no taller than a player (MAX_SOUND_H).
-  // Only an <audio> with a file of its own (http or https: sent as that file) that is a player's
-  // (its controls on, under the page's own, or it played). An <audio> shown with its controls
-  // has a button of its own; a page's hidden sounds in another kind of box (a column, a header,
-  // the page) get none.
+  // Only an <audio> with something to play that is a player's (its controls on, under the page's
+  // own, or it played): a file of its own (http or https: sent as that file), or a blob: (a
+  // stream the page feeds it, or a file the page fetched itself and plays from memory, as a
+  // site's player behind a sign-in may: looked up as a video's blob: is, then what the tab loaded
+  // for it, #1092). An <audio> shown with its controls has a button of its own; a page's hidden
+  // sounds in another kind of box (a column, a header, the page) get none.
   const SOUND_UP = 4;
   const MAX_SOUND_H = 480;
   function soundBox(a) {
-    if (!a || !a.isConnected || !/^https?:/i.test(a.currentSrc || "")) return null;
+    if (!a || !a.isConnected || !/^(?:https?|blob):/i.test(a.currentSrc || "")) return null;
     if (!a.controls && a.paused && !(a.played && a.played.length)) return null;
     const own = a.getBoundingClientRect();
     if (own.width >= MIN_W && own.height >= MIN_AUDIO_H) return null;
