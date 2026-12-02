@@ -1,12 +1,18 @@
 # The Android app (android/, crates/android): both editions' debug APKs built for the emulator's
 # processor (x86_64), then run in an Android 14 emulator at a Pixel 6's density
-# (tools/android/smoke.sh): the app starts, downloads from the lab server with the app in the
-# background while its notification moves, turns and takes a tablet's screen, finishes a queue in
-# the background, and the Play edition refuses YouTube addresses. Then the phone's screens
+# (tools/android/smoke.sh): the app starts, its first start freshly installed on the phone's own
+# language page (never the desktop's setup window), downloads from the lab server with the app in
+# the background while its notification moves, turns and takes a tablet's screen, finishes a queue
+# in the background, and the Play edition refuses YouTube addresses; neither edition crashes. Then the phone's screens
 # (tools/shots/android.sh): each in light and dark, in English, German and Arabic, and on a
-# tablet's screen. The APKs, the screenshots, the notifications and the logs are the run's
-# artifacts. The release pipeline runs too, unsigned (the `release` job; the maintainer signs
-# releases on their own computer, android/RELEASING.md).
+# tablet's screen. The smoke test runs again in an Android 16 emulator (API 36). The APKs, the
+# screenshots, the notifications and the logs are the run's artifacts. The release pipeline runs
+# too, unsigned (the `release` job; the maintainer signs releases on their own computer,
+# android/RELEASING.md).
+#
+# A pull request runs it only when the Android app is affected (the `plan` job,
+# tools/ci/affected.py: mdm-android or a crate it builds with, android/, its tools); main and
+# manual runs always do.
 name: Android
 
 on:
@@ -21,16 +27,9 @@ on:
       - "tools/android/**"
       - "tools/shots/android.sh"
       - ".github/workflows/android.yml"
+  # Every pull request: the plan job decides (a workflow-level paths list can't follow the crate
+  # graph).
   pull_request:
-    paths:
-      - "android/**"
-      - "crates/**"
-      - "Cargo.toml"
-      - "Cargo.lock"
-      - "i18n/*.tsv"
-      - "tools/android/**"
-      - "tools/shots/android.sh"
-      - ".github/workflows/android.yml"
   workflow_dispatch:
 
 concurrency:
@@ -48,6 +47,23 @@ env:
   GRADLE_VERSION: "8.14.3"
 
 jobs:
+  # Whether this run needs the Android app (.github/actions/affected, tools/ci/affected.py): on
+  # a pull request, when it is affected; on anything else, always.
+  plan:
+    name: what to run
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      android: ${{ steps.affected.outputs.android }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+          # A pull request's merge commit and its first parent, the base it is compared with.
+          fetch-depth: 2
+      - id: affected
+        uses: ./.github/actions/affected
+
   # The release manifests as AGP merges them (both editions), checked for what large screens
   # need (no locked orientation, no resizeableActivity="false"), then app-store-compliance's
   # release audit (https://github.com/mjmirza/app-store-compliance) over a copy of android/ and
@@ -57,6 +73,8 @@ jobs:
   # its report is an artifact, its verdict doesn't fail the run.
   compliance:
     name: Store compliance (advisory)
+    needs: plan
+    if: needs.plan.outputs.android == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
@@ -131,6 +149,8 @@ jobs:
 
   apk:
     name: APKs and emulator
+    needs: plan
+    if: needs.plan.outputs.android == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 150
     steps:
@@ -226,6 +246,7 @@ jobs:
           sudo udevadm trigger --name-match=kvm
 
       - name: Emulator smoke test
+        timeout-minutes: 40
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
         with:
           api-level: 34
@@ -241,6 +262,21 @@ jobs:
             bash tools/android/smoke.sh android/app/build/outputs/apk/full/debug/app-full-debug.apk android/app/build/outputs/apk/play/debug/app-play-debug.apk "$RUNNER_TEMP/smoke"
             bash tools/shots/android.sh android/app/build/outputs/apk/full/debug/app-full-debug.apk "$RUNNER_TEMP/phone-shots"
 
+      # The smoke test again on Android 16 (API 36, what Google Play's new apps target): its
+      # MediaProvider and its relaunches differ from Android 14's, and a phone's first start of
+      # the app is often there (the debug APKs as above, the screens not taken again).
+      - name: Emulator smoke test, Android 16
+        timeout-minutes: 40
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        with:
+          api-level: 36
+          arch: x86_64
+          target: google_apis
+          profile: pixel_6
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: bash tools/android/smoke.sh android/app/build/outputs/apk/full/debug/app-full-debug.apk android/app/build/outputs/apk/play/debug/app-play-debug.apk "$RUNNER_TEMP/smoke-36"
+
       - name: Lab server's log
         if: always()
         run: cp "$RUNNER_TEMP/labserver.log" "$RUNNER_TEMP/smoke/" 2>/dev/null || true
@@ -250,6 +286,13 @@ jobs:
         with:
           name: android-emulator-smoke
           path: ${{ runner.temp }}/smoke
+          if-no-files-found: warn
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: android-emulator-smoke-36
+          path: ${{ runner.temp }}/smoke-36
           if-no-files-found: warn
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -275,6 +318,8 @@ jobs:
   # maintainer's signed build.
   release:
     name: Release build (unsigned)
+    needs: plan
+    if: needs.plan.outputs.android == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 180
     env:

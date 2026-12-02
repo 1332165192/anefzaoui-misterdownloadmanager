@@ -25,6 +25,7 @@ branches and the category or queue you were looking at.
 | **Size** | The file's size, when the server told it. |
 | **Status** | How far it is, or **Complete**, **Error** and so on. |
 | **Time left** | While it downloads. |
+| **Download duration** | How long the download was active (`MM:SS` or `HH:MM:SS`, paused time and torrent seeding excluded). Hidden by default; enable it from the column header menu or **Columns...**. |
 | **Transfer rate** | The current speed. |
 | **Upload speed** | A torrent: what it sends to peers, while it runs. |
 | **Peers** | A torrent's connected peers while it runs, seeders and leechers alike. |
@@ -47,7 +48,8 @@ branches and the category or queue you were looking at.
   **Alt+Up** and **Alt+Down** move it, **Enter** is **OK**. **File Name** always shows.
 
 MDM remembers the columns, their widths and the sort order. A list from an earlier version gets
-**Save To** at its end; untick it there if you don't want it.
+**Save To** at its end (shown) and **Download duration** after **Time left** (hidden by default);
+right-click any column title or open **Columns...** to show or hide them.
 
 ## Filters
 

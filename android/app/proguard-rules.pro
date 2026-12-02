@@ -9,3 +9,9 @@
 -keep class com.misterdownloadmanager.android.Platform {
     public java.lang.String call(java.lang.String, java.lang.String, java.lang.String, java.lang.String, java.lang.String);
 }
+# The browser's calls into libmdm.so (BrowserNative) and the page's calls into the browser's
+# cosmetic filter (BrowserTab's Shield, a JavaScript interface), both by name.
+-keep class com.misterdownloadmanager.android.BrowserNative { *; }
+-keepclassmembers class * {
+    @android.webkit.JavascriptInterface <methods>;
+}

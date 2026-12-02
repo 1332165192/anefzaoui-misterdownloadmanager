@@ -5011,6 +5011,27 @@ pub fn idle_seconds() -> u64 {
     u64::from(now.wrapping_sub(info.dwTime) / 1000)
 }
 
+/// Monotonic awake time in microseconds that excludes system sleep, hibernation, and Modern
+/// Standby (`QueryUnbiasedInterruptTime`, 100 ns ticks -> us). Used for active download duration
+/// (#2116) because `std::time::Instant` (QPC) can keep advancing while Windows sleeps.
+pub fn awake_us() -> u64 {
+    #[link(name = "kernel32")]
+    unsafe extern "system" {
+        fn QueryUnbiasedInterruptTime(unbiased_time: *mut u64) -> i32;
+    }
+    let mut ticks = 0u64;
+    // SAFETY: `ticks` is a valid, aligned out-pointer for QueryUnbiasedInterruptTime.
+    if unsafe { QueryUnbiasedInterruptTime(&mut ticks) } != 0 {
+        ticks / 10
+    } else {
+        static EPOCH: std::sync::OnceLock<std::time::Instant> = std::sync::OnceLock::new();
+        EPOCH
+            .get_or_init(std::time::Instant::now)
+            .elapsed()
+            .as_micros() as u64
+    }
+}
+
 // ---- pop-ups that wait (#1773, hold.rs) ---------------------------------------------------
 
 /// The session is locked, as its lock and unlock were last heard ([`watch_session_lock`]).

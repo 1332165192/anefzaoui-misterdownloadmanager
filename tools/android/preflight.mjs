@@ -38,7 +38,8 @@ import {
 const WIN = process.platform === "win32";
 
 /** Runs the checks; returns { ok, jdk, sdk, gradle } and prints each line. */
-export async function preflight({ release = false, fix = false, abis = Object.keys(ABIS) } = {}) {
+/** rust: false when libmdm.so comes prebuilt (build-android.mjs release --native): no Rust checks. */
+export async function preflight({ release = false, fix = false, abis = Object.keys(ABIS), rust = true } = {}) {
   const fails = [];
   const ok = (m) => console.log(`  ok    ${m}`);
   const warn = (m) => console.log(`  warn  ${m}`);
@@ -103,16 +104,20 @@ export async function preflight({ release = false, fix = false, abis = Object.ke
   if (gradle) ok(`Gradle ${GRADLE.version} (${gradle.source})`);
   else bad(`no Gradle ${GRADLE.version}`, `Gradle ${GRADLE.version} on PATH or MDM_GRADLE (or --fix downloads it, checked by its SHA-256)`);
 
-  const targets = rustTargets();
-  if (!targets) {
+  const targets = rust ? rustTargets() : [];
+  if (!rust) {
+    ok("Rust: not needed (libmdm.so prebuilt)");
+  } else if (!targets) {
     bad("no rustup", "Rust through rustup (https://rustup.rs)");
   } else {
     const missing = abis.map((a) => ABIS[a]).filter((t) => t && !targets.includes(t));
     if (missing.length) bad(`Rust targets missing: ${missing.join(" ")}`, `rustup target add ${missing.join(" ")}`);
     else ok(`Rust targets: ${abis.map((a) => ABIS[a]).join(" ")}`);
   }
-  const ndkTool = cargoNdkVersion();
-  if (ndkTool?.major === CARGO_NDK_MAJOR) ok(`cargo-ndk ${ndkTool.text}`);
+  const ndkTool = rust ? cargoNdkVersion() : null;
+  if (!rust) {
+    // nothing: cargo-ndk builds libmdm.so, which came prebuilt
+  } else if (ndkTool?.major === CARGO_NDK_MAJOR) ok(`cargo-ndk ${ndkTool.text}`);
   else bad(ndkTool ? `cargo-ndk ${ndkTool.text}, not ${CARGO_NDK_MAJOR}.x` : "no cargo-ndk", "cargo install cargo-ndk --version 4.1.2 --locked");
 
   const code = gitVersionCode();

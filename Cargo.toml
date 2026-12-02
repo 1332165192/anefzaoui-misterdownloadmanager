@@ -13,6 +13,8 @@ authors = ["Ahmed Nefzaoui"]
 publish = false
 
 [workspace.dependencies]
+mdm-adblock = { path = "crates/adblock" }
+mdm-aria2 = { path = "crates/aria2" }
 mdm-cli = { path = "crates/cli" }
 mdm-cnl = { path = "crates/cnl" }
 mdm-crash = { path = "crates/crash", default-features = false }
@@ -161,6 +163,12 @@ tokio = { version = "1.54.1", features = ["full"] }
 tokio-util = "0.7.20"
 percent-encoding = "2.3.2"
 url = { version = "2.5.8", features = ["serde"] }
+# Finding the other MDMs on the local network (#2200, crates/remote discovery.rs): DNS-SD over
+# multicast DNS, pure Rust, its own thread; without its async and log features.
+mdns-sd = { version = "0.21.6", default-features = false }
+# Pairing two MDMs over the code one shows (#2141, crates/remote pake.rs): SPAKE2 (RustCrypto),
+# so the code never crosses the network and a relay between the two can't be paired.
+spake2 = "0.4.0"
 tracing = "0.1.44"
 tracing-subscriber = { version = "0.3.23", features = ["env-filter"] }
 
@@ -196,6 +204,14 @@ codegen-units = 16
 debug = false
 strip = true
 
+# A test build of the Android app for a phone (`node tools/android/build-android.mjs dev`): the
+# CI build's optimisation, built incrementally in many small units, so that after a change only
+# what changed is compiled again (android/RELEASING.md has the times).
+[profile.android-dev]
+inherits = "android-ci"
+incremental = true
+codegen-units = 256
+
 # Hashing is unusably slow unoptimised (a 3 MiB SHA-256 took seconds in debug tests): build
 # the checksum crates optimised in dev too.
 [profile.dev.package.sha2]
@@ -215,6 +231,33 @@ opt-level = 3
 opt-level = 3
 # Unpacking them at each start (crates/app/src/i18n.rs), in debug builds too.
 [profile.dev.package.brotli-decompressor]
+opt-level = 3
+
+# The phone browser's ad blocker checks every request a page makes: unoptimised, a check took
+# 90 ms on the emulator (a page waited seconds); optimised, microseconds. In dev too.
+[profile.dev.package.adblock]
+opt-level = 3
+[profile.dev.package.mdm-adblock]
+opt-level = 3
+[profile.dev.package.regex]
+opt-level = 3
+[profile.dev.package.regex-automata]
+opt-level = 3
+[profile.dev.package.regex-syntax]
+opt-level = 3
+[profile.dev.package.aho-corasick]
+opt-level = 3
+[profile.dev.package.memchr]
+opt-level = 3
+[profile.dev.package.seahash]
+opt-level = 3
+[profile.dev.package.flatbuffers]
+opt-level = 3
+[profile.dev.package.addr]
+opt-level = 3
+[profile.dev.package.psl]
+opt-level = 3
+[profile.dev.package.idna]
 opt-level = 3
 
 # Dependencies' debug info: file:line only, so backtraces still name them, in debug symbols a

@@ -26,7 +26,8 @@ object Picker {
     @Volatile
     private var answer: ArrayBlockingQueue<String>? = null
 
-    fun pick(activity: Activity, kind: String): String? {
+    fun pick(activity: Activity, kind: String, start: String? = null): String? {
+        if (kind == "time") return time(activity, start)
         val queue = ArrayBlockingQueue<String>(1)
         answer = queue
         activity.runOnUiThread {
@@ -48,6 +49,29 @@ object Picker {
         if (picked.isEmpty()) return null
         val uri = Uri.parse(picked)
         return if (kind == "folder") folderPath(uri) else copied(activity, uri)
+    }
+
+    /**
+     * Android's time picker (its clock face, in the phone's 12 or 24 hours) from `start`
+     * ("HH:MM"): "HH:MM" chosen, null when cancelled. The Scheduler's start and stop times.
+     */
+    private fun time(activity: Activity, start: String?): String? {
+        val queue = ArrayBlockingQueue<String>(1)
+        val h = start?.substringBefore(':')?.toIntOrNull() ?: 23
+        val m = start?.substringAfter(':', "")?.toIntOrNull() ?: 0
+        activity.runOnUiThread {
+            // In 24 hours, as the queue's rows show times.
+            val d = android.app.TimePickerDialog(
+                activity,
+                R.style.Theme_Mdm_TimePicker,
+                { _, hour, minute -> queue.offer("%02d:%02d".format(hour, minute)) },
+                h, m, true,
+            )
+            d.setOnDismissListener { queue.offer("") }
+            d.show()
+        }
+        val picked = queue.poll(30, TimeUnit.MINUTES).orEmpty()
+        return picked.ifEmpty { null }
     }
 
     /** The activity's result: true when it was the picker's. */
