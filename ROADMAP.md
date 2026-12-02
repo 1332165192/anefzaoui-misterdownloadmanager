@@ -573,6 +573,8 @@ Everything below ships together, in version 0.6.0, the next release.
 
 - ✅ Retry a video look-up without cookies when the configured browser's store cannot be read
   ([#2254](https://github.com/anefzaoui/misterdownloadmanager/issues/2254)).
+- ✅ **macOS: respect the system region** for date order, clock format and the first day of the week
+  ([#2154](https://github.com/anefzaoui/misterdownloadmanager/issues/2154))
 - ✅ **aria2's RPC**: AriaNg, browser add-ons made for aria2, NAS tools and scripts send their
   downloads to MDM over aria2's JSON-RPC (HTTP and WebSocket, with its notifications), off by
   default, with a secret, this computer only unless the local network is allowed
@@ -2467,6 +2469,21 @@ Everything below ships together, in version 0.6.0, the next release.
 - ✅ TikTok videos downloading again: the cookies yt-dlp hands over sent as the site set them,
   not in the quotes Python writes them with, which TikTok's video servers refused
   ([#2204](https://github.com/anefzaoui/misterdownloadmanager/issues/2204))
+- ✅ Downloads: a custom or browser-supplied `Referer` stays intact across HTTP redirects instead of
+  being overwritten with the redirecting URL
+  ([#2110](https://github.com/anefzaoui/misterdownloadmanager/issues/2110))
+- ✅ Website: the [Contributors](https://misterdownloadmanager.com/contributors.html) page opens
+  with the maintainer, his pull requests, issues and commits, and his links, read from GitHub at
+  every build
+- ✅ CI runs what a pull request affects: `tools/ci/affected.py` maps its files to the crates
+  that own or read them and to every crate that depends on those, builds and tests them on Linux,
+  adds Windows for the app's own files and Windows-only code and macOS for unix-only code, and
+  runs Android, CodeQL, fuzzing, the extension and the translations check only when their inputs
+  change; a file it doesn't know runs everything. Main, a new nightly run (every system and
+  processor; a failure opens an issue) and manual runs still run everything, and one `CI passed`
+  job gives the run's result
+- ✅ Website: the home page names its maker above the contributors' photos, and every photo
+  there opens the Contributors page
 
 ## Being worked on
 
@@ -2538,7 +2555,15 @@ These ship in a later version, when they're ready.
   language list, choices as dialogs and menus as sheets, the colours following the theme; then
   the Downloads list with honest stages, failed rows with Retry, and a torrent's tabs); CI
   checking what a fresh install shows first (the phone's own language page) and running the
-  release build itself in an emulator before it is signed (in review); then its
+  release build itself in an emulator before it is signed (in review); then
+  every window left on the phone rebuilt from those parts, none of the desktop's drawn there,
+  with a check that fails the emulator's test if one is (in review: every setting as a phone
+  page, About, the language list's flags; Download video with all its options and its
+  qualities as a sheet, Add torrent, Batch, Link grabber, galleries, playlists and the
+  helpers, a video site's sign-in through MDM's browser; a download's Properties and
+  forms, deleting with Undo, the notifications, the rows, filters, selection and menus; the
+  queues as cards, the first start, updates, crash reports, the browser's bottom bar and Back,
+  the notification permission asked at the first download, the screen turning); then its
   releases. With
   it, Send to device from and to the phone
   ([#2141](https://github.com/anefzaoui/misterdownloadmanager/issues/2141))

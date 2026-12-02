@@ -17,7 +17,6 @@ import android.net.Uri
 import android.os.Bundle
 import android.text.InputType
 import android.text.format.DateUtils
-import android.text.format.Formatter
 import android.util.Log
 import android.util.TypedValue
 import android.view.Gravity
@@ -39,7 +38,6 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ProgressBar
 import android.widget.ScrollView
-import android.widget.Switch
 import android.widget.TextView
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
@@ -87,6 +85,18 @@ class BrowserActivity : AppCompatActivity(), TabScreen {
     private lateinit var tabsButton: TextView
     private lateinit var privateBadge: View
 
+    /** The browser's own bar and MDM's bottom bar under it: hidden while the page scrolls down. */
+    private lateinit var bars: LinearLayout
+    private lateinit var nav: LinearLayout
+    private var barsHidden = false
+
+    /** Over a private tab: what it is, and Close private tabs. */
+    private lateinit var privateBar: LinearLayout
+
+    /** Pull to refresh: its spinner, and where the finger went down at the page's top. */
+    private lateinit var pull: FrameLayout
+    private var pullFrom = -1f
+    private var pullArmed = false
     /** What's over the page (the tab switcher, the history, the settings), the top one last. */
     private val overlays = ArrayList<View>()
     private var fullView: View? = null
@@ -119,6 +129,13 @@ class BrowserActivity : AppCompatActivity(), TabScreen {
         Browser.Lists.start()
         k = Tokens(this)
         WindowCompat.setDecorFitsSystemWindows(window, false)
+        // The bars transparent over the browser's own colours (MDM's bottom bar reaches under the
+        // gesture area, as the app's does).
+        @Suppress("DEPRECATION")
+        window.statusBarColor = android.graphics.Color.TRANSPARENT
+        @Suppress("DEPRECATION")
+        window.navigationBarColor = android.graphics.Color.TRANSPARENT
+        if (android.os.Build.VERSION.SDK_INT >= 29) window.isNavigationBarContrastEnforced = false
         WindowInsetsControllerCompat(window, window.decorView).apply {
             isAppearanceLightStatusBars = !k.dark
             isAppearanceLightNavigationBars = !k.dark
@@ -171,6 +188,10 @@ class BrowserActivity : AppCompatActivity(), TabScreen {
     override fun onResume() {
         super.onResume()
         BrowserTabs.current?.web?.onResume()
+        // Back from Download video (opened here): what it added, with View.
+        if (::snack.isInitialized) {
+            BrowserNative.nativeNotice()?.let { snackbar(it, tr("View")) { toApp("downloads") } }
+        }
     }
 
     override fun onPause() {
@@ -205,6 +226,7 @@ class BrowserActivity : AppCompatActivity(), TabScreen {
     // ---- the screen ----
 
     private fun build() {
+        barsHidden = false
         root = FrameLayout(this)
         root.layoutDirection = if (Browser.rtl) View.LAYOUT_DIRECTION_RTL else View.LAYOUT_DIRECTION_LTR
         root.setBackgroundColor(k.window)
@@ -270,6 +292,23 @@ class BrowserActivity : AppCompatActivity(), TabScreen {
         progressGate = LoaderGate(progress)
         column.addView(progress, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, k.dp(4)))
 
+        // A private tab: said, with Close private tabs in reach of a glance.
+        privateBar = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setBackgroundColor(k.secondary)
+            setPaddingRelative(k.dp(16), k.dp(4), k.dp(8), k.dp(4))
+            visibility = View.GONE
+            addView(ImageView(context).apply { setImageDrawable(Glyph(Glyph.Kind.PRIVATE, k.text, k.dp(20))) })
+            addView(k.label(tr("Private"), 14f, k.text, bold = true).apply { setPaddingRelative(k.dp(8), 0, 0, 0) },
+                LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+            addView(pillButton(tr("Close private tabs"), k.surface, k.text) { closePrivate() }.apply {
+                setCompoundDrawablesRelativeWithIntrinsicBounds(Glyph(Glyph.Kind.CLOSE, k.text, k.dp(18)), null, null, null)
+                compoundDrawablePadding = k.dp(6)
+                setPaddingRelative(k.dp(12), k.dp(8), k.dp(16), k.dp(8))
+            })
+        }
+        column.addView(privateBar, k.matchWrap())
         // Find in page.
         findBar = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -322,6 +361,15 @@ class BrowserActivity : AppCompatActivity(), TabScreen {
             })
         }
         content.addView(errorView, k.frameMatch())
+        // Pull to refresh's spinner, over the page's top while the finger pulls it down.
+        pull = FrameLayout(this).apply {
+            background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(k.sheet) }
+            elevation = k.dp(6).toFloat()
+            visibility = View.GONE
+            addView(ProgressBar(context).apply { indeterminateTintList = ColorStateList.valueOf(k.accent) },
+                FrameLayout.LayoutParams(k.dp(28), k.dp(28), Gravity.CENTER))
+        }
+        content.addView(pull, FrameLayout.LayoutParams(k.dp(44), k.dp(44), Gravity.TOP or Gravity.CENTER_HORIZONTAL).apply { topMargin = k.dp(8) })
         chip = TextView(this).apply {
             text = tr("Video found")
             setTextColor(k.onGo)
@@ -378,7 +426,7 @@ class BrowserActivity : AppCompatActivity(), TabScreen {
                 android.graphics.drawable.InsetDrawable(g, k.dp(12))
             }, GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(-1) })
             contentDescription = tr("Tabs")
-            setOnClickListener { tabSwitcher(BrowserTabs.current?.private ?: false) }
+            setOnClickListener { withPicture { tabSwitcher(BrowserTabs.current?.private ?: false) } }
         }
         tabsCell.addView(tabsButton, FrameLayout.LayoutParams(k.dp(48), k.dp(48), Gravity.CENTER))
         privateBadge = View(this).apply {
@@ -390,20 +438,143 @@ class BrowserActivity : AppCompatActivity(), TabScreen {
         })
         cell(backButton); cell(forwardButton); cell(reloadButton); cell(tabsCell)
         cell(k.iconButton(Glyph.Kind.MENU, tr("Menu")) { menuSheet() })
-        column.addView(bottom, k.matchWrap())
-
+        // MDM's own bottom bar under the browser's, as the app has it, Browser chosen: the other
+        // pages bring MDM's screen to the front there, the tabs kept as they are.
+        bars = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setBackgroundColor(k.surface) }
+        bars.addView(bottom, k.matchWrap())
+        nav = navBar()
+        bars.addView(nav, k.matchWrap())
+        column.addView(bars, k.matchWrap())
         // Edge to edge: the bars stand clear of the status and navigation bars and the keyboard.
         ViewCompat.setOnApplyWindowInsetsListener(root) { v, insets ->
             val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
             val ime = insets.getInsets(WindowInsetsCompat.Type.ime())
             if (fullView == null) {
-                v.setPadding(bars.left, bars.top, bars.right, maxOf(bars.bottom, ime.bottom))
+                // MDM's bar reaches under the gesture area, as the app's does; the keyboard
+                // covers it (it goes while one is up).
+                val typing = ime.bottom > bars.bottom
+                v.setPadding(bars.left, bars.top, bars.right, if (typing) ime.bottom else 0)
+                nav.visibility = if (typing) View.GONE else View.VISIBLE
+                nav.setPadding(0, 0, 0, bars.bottom)
                 top.setBackgroundColor(k.surface)
             }
             WindowInsetsCompat.CONSUMED
         }
         root.setBackgroundColor(k.surface)
         setContentView(root)
+    }
+
+    /** MDM's bottom bar (phone.rs's nav_bar, its look): Downloads, Browser (chosen), Queues, Settings. */
+    private fun navBar(): LinearLayout = LinearLayout(this).apply {
+        orientation = LinearLayout.HORIZONTAL
+        setBackgroundColor(k.sheet)
+        minimumHeight = k.dp(80)
+        val dests = listOf(
+            Triple(Glyph.Kind.DOWNLOAD, tr("Downloads"), "downloads"),
+            Triple(Glyph.Kind.GLOBE, tr("Browser"), null),
+            Triple(Glyph.Kind.QUEUES, tr("Queues"), "queues"),
+            Triple(Glyph.Kind.SLIDERS, tr("Settings"), "settings"),
+        )
+        for ((glyph, label, tab) in dests) {
+            val on = tab == null
+            val ink = if (on) k.text else k.muted
+            val cell = LinearLayout(context).apply {
+                orientation = LinearLayout.VERTICAL
+                gravity = Gravity.CENTER_HORIZONTAL
+                setPadding(0, k.dp(12), 0, k.dp(12))
+                contentDescription = label
+                isSelected = on
+                if (!on) {
+                    background = k.ripple(null)
+                    setOnClickListener { toApp(tab!!) }
+                }
+            }
+            cell.addView(ImageView(context).apply {
+                setImageDrawable(Glyph(glyph, ink, k.dp(24)))
+                scaleType = ImageView.ScaleType.CENTER
+                if (on) background = k.round(k.secondary, 16f)
+                importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+            }, LinearLayout.LayoutParams(k.dp(64), k.dp(32)))
+            cell.addView(k.label(label, 12f, ink, bold = true).apply {
+                gravity = Gravity.CENTER
+                textAlignment = View.TEXT_ALIGNMENT_CENTER
+                setSingleLine()
+                ellipsize = android.text.TextUtils.TruncateAt.END
+                setPadding(k.dp(2), k.dp(4), k.dp(2), 0)
+                importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+            }, k.matchWrap())
+            addView(cell, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        }
+    }
+
+    /** MDM's page `tab` in front (its screen comes to the front there); the tabs stay as they are. */
+    private fun toApp(tab: String) {
+        BrowserNative.nativeShowTab(tab)
+        toMdm()
+    }
+
+    /** Every private tab closed (their history and cookies with them), back to a usual tab. */
+    private fun closePrivate() {
+        BrowserTabs.removeAll(true)
+        val next = BrowserTabs.of(false).lastOrNull() ?: openTab(Browser.home, false, null)
+        show(next)
+        snackbar(tr("Private tabs closed"), null, null)
+        refresh()
+    }
+
+    /** The page scrolled by `dy` to `y`: the bars go on the way down, come back on the way up. */
+    private fun pageScrolled(dy: Int, y: Int) {
+        if (dy > k.dp(6) && !barsHidden && y > k.dp(64)) barsShown(false)
+        else if ((dy < -k.dp(6) || y <= 0) && barsHidden) barsShown(true)
+    }
+
+    private fun barsShown(on: Boolean, animate: Boolean = true) {
+        barsHidden = !on
+        bars.animate().cancel()
+        if (!animate) {
+            bars.translationY = 0f
+            bars.visibility = if (on) View.VISIBLE else View.GONE
+            return
+        }
+        if (on) {
+            bars.visibility = View.VISIBLE
+            bars.translationY = bars.height.toFloat()
+            bars.animate().translationY(0f).setDuration(180).start()
+        } else {
+            bars.animate().translationY(bars.height.toFloat()).setDuration(180)
+                .withEndAction { if (barsHidden) bars.visibility = View.GONE }.start()
+        }
+    }
+
+    /** Pull to refresh: a pull down from the page's very top, far enough, loads it again. */
+    @SuppressLint("ClickableViewAccessibility")
+    private fun pulled(w: WebView, e: android.view.MotionEvent) {
+        when (e.actionMasked) {
+            android.view.MotionEvent.ACTION_DOWN -> {
+                pullFrom = if (!w.canScrollVertically(-1)) e.rawY else -1f
+                pullArmed = false
+            }
+            android.view.MotionEvent.ACTION_MOVE -> if (pullFrom >= 0) {
+                val d = e.rawY - pullFrom
+                if (w.canScrollVertically(-1) || d < 0) {
+                    pullFrom = -1f
+                    pull.visibility = View.GONE
+                } else if (d > k.dp(24)) {
+                    pull.visibility = View.VISIBLE
+                    pull.translationY = minOf(d / 2f, k.dp(96).toFloat())
+                    pullArmed = d > k.dp(150)
+                    pull.alpha = if (pullArmed) 1f else 0.5f
+                }
+            }
+            android.view.MotionEvent.ACTION_UP, android.view.MotionEvent.ACTION_CANCEL -> {
+                if (pullArmed && e.actionMasked == android.view.MotionEvent.ACTION_UP) {
+                    BrowserTabs.current?.let { t -> t.error = null; t.web?.reload() }
+                }
+                pullFrom = -1f
+                pullArmed = false
+                pull.animate().alpha(0f).setDuration(150).withEndAction { pull.visibility = View.GONE; pull.alpha = 1f }.start()
+            }
+        }
     }
 
     private fun pillButton(label: String, fill: Int, ink: Int, onClick: () -> Unit): TextView = TextView(this).apply {
@@ -459,10 +630,13 @@ class BrowserActivity : AppCompatActivity(), TabScreen {
     }
 
     /** `t` shown: its page in the holder (loaded again if it was let go), the bars for it. */
+    @SuppressLint("ClickableViewAccessibility")
     fun show(t: BrowserTab) {
         BrowserTabs.current?.let { old ->
             if (old !== t) {
-                old.thumb = snapshot(old)
+                // Its picture from when it was last shown (the screen's own, withPicture); drawn
+                // again only when it has none.
+                if (old.thumb == null) old.thumb = snapshot(old)
                 old.web?.onPause()
             }
         }
@@ -472,6 +646,9 @@ class BrowserActivity : AppCompatActivity(), TabScreen {
         val w = t.view(this)
         (w.parent as? ViewGroup)?.removeView(w)
         pageHolder.addView(w, k.frameMatch())
+        w.setOnScrollChangeListener { _, _, y, _, oldY -> pageScrolled(y - oldY, y) }
+        w.setOnTouchListener { v, e -> pulled(v as WebView, e); false }
+        if (barsHidden) barsShown(true, animate = false)
         w.onResume()
         if (t.url.isEmpty() && t.private) privateIntro()
         tabChanged(t)
@@ -479,6 +656,40 @@ class BrowserActivity : AppCompatActivity(), TabScreen {
 
     private fun privateIntro() {
         snackbar(tr("Private tab: what you see here isn't kept in the history, and its cookies are forgotten when the last private tab closes."), null, null)
+    }
+
+    /**
+     * The current tab's picture taken from the screen itself (PixelCopy: what WebView shows,
+     * which drawing it into a canvas leaves blank with hardware drawing), then `then`. Its tab
+     * card shows it; without one (Android 7, a copy refused) the card shows its site instead.
+     */
+    private fun withPicture(then: () -> Unit) {
+        val t = BrowserTabs.current
+        val w = t?.web
+        if (t == null || w == null || w.width == 0 || w.height == 0 || android.os.Build.VERSION.SDK_INT < 26) {
+            then()
+            return
+        }
+        try {
+            val at = IntArray(2)
+            w.getLocationInWindow(at)
+            val full = Bitmap.createBitmap(w.width, w.height, Bitmap.Config.ARGB_8888)
+            android.view.PixelCopy.request(
+                window,
+                android.graphics.Rect(at[0], at[1], at[0] + w.width, at[1] + w.height),
+                full,
+                { result ->
+                    if (result == android.view.PixelCopy.SUCCESS) {
+                        t.thumb = Bitmap.createScaledBitmap(full, maxOf(1, (w.width * 0.35f).toInt()), maxOf(1, (w.height * 0.35f).toInt()), true)
+                    }
+                    full.recycle()
+                    then()
+                },
+                android.os.Handler(mainLooper),
+            )
+        } catch (e: Exception) {
+            then()
+        }
     }
 
     private fun snapshot(t: BrowserTab): Bitmap? {
@@ -540,17 +751,21 @@ class BrowserActivity : AppCompatActivity(), TabScreen {
         val count = BrowserTabs.of(tab.private).size
         tabsButton.text = if (count > 99) "99+" else count.toString()
         privateBadge.visibility = if (tab.private) View.VISIBLE else View.GONE
+        privateBar.visibility = if (tab.private) View.VISIBLE else View.GONE
         // The shield: its count while blocking, struck out when down for this site.
         val host = Browser.host(tab.url)
-        val up = Browser.adBlock && Browser.shieldUp(host) && Browser.Lists.ready
+        // Struck out only when blocking is off (in Settings, or for this site); while its lists
+        // download it is the shield, quiet, and says so to a reader.
+        val on = Browser.adBlock && Browser.shieldUp(host)
+        val up = on && Browser.Lists.ready
         shield.setCompoundDrawablesRelativeWithIntrinsicBounds(
-            null, Glyph(if (up) Glyph.Kind.SHIELD else Glyph.Kind.SHIELD_OFF, if (up) k.accent else k.muted, k.dp(24)), null, null,
+            null, Glyph(if (on) Glyph.Kind.SHIELD else Glyph.Kind.SHIELD_OFF, if (up) k.accent else k.muted, k.dp(24)), null, null,
         )
         val n = tab.blocked.get()
-        shield.text = if (up && n > 0) n.toString() else ""
+        shield.text = if (up && n > 0) tr("{n} blocked", "n" to n) else ""
         // The icon alone sits in the middle of its 48 dp; with its count, both do.
         shield.setPadding(0, if (shield.text.isEmpty()) k.dp(12) else k.dp(3), 0, 0)
-        shield.contentDescription = if (up) tr("Shield up: {n} blocked on this page", "n" to n) else tr("Shield down for this site")
+        shield.contentDescription = if (up) tr("Shield up: {n} blocked on this page", "n" to n) else if (on) tr("Ad blocking starts soon") else tr("Shield down for this site")
         // A page that failed: what happened, and Try again.
         errorView.visibility = if (tab.error != null) View.VISIBLE else View.GONE
         errorText.text = tab.error.orEmpty()
@@ -615,7 +830,8 @@ class BrowserActivity : AppCompatActivity(), TabScreen {
         }
         bar.addView(k.iconButton(Glyph.Kind.BACK, tr("Back")) { closeOverlay() })
         bar.addView(k.label(title, 22f).apply { setSingleLine() }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { marginStart = k.dp(8) })
-        actions.forEach { bar.addView(it) }
+        // Each action apart from the next and from the screen's edge.
+        actions.forEach { bar.addView(it, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { marginEnd = k.dp(8) }) }
         addView(bar, k.matchWrap())
         addView(ScrollView(context).apply { isFillViewport = true; addView(body) }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
     }
@@ -653,11 +869,13 @@ class BrowserActivity : AppCompatActivity(), TabScreen {
         segment.addView(seg(tr("Tabs"), !private, Glyph.Kind.TABS, false))
         segment.addView(seg(tr("Private"), private, Glyph.Kind.PRIVATE, true), LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { marginStart = k.dp(8) })
         val actions = listOf<View>(
-            k.iconButton(if (grid) Glyph.Kind.LIST else Glyph.Kind.GRID, if (grid) tr("List") else tr("Grid")) {
+            // Said in words, as Close all is (an icon alone read as a menu).
+            pillButton(if (grid) tr("List") else tr("Grid"), k.grid, k.text) {
                 Browser.tabLayoutGrid = !grid
                 closeOverlay(); tabSwitcher(private)
             },
-            k.iconButton(Glyph.Kind.CLOSE, tr("Close all")) {
+            // Said in words, not a bare ×: what it closes.
+            pillButton(if (private) tr("Close private tabs") else tr("Close all"), k.grid, k.text) {
                 BrowserTabs.removeAll(private)
                 closeOverlay(); tabSwitcher(private)
                 refresh()
@@ -703,15 +921,33 @@ class BrowserActivity : AppCompatActivity(), TabScreen {
         head.addView(k.label(t.title.ifBlank { Browser.host(t.url) ?: tr("New tab") }, 13f).apply { setSingleLine(); ellipsize = android.text.TextUtils.TruncateAt.END }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         head.addView(k.iconButton(Glyph.Kind.CLOSE, tr("Close tab")) { closeTab(t); closeOverlay(); tabSwitcher(t.private) })
         addView(head, k.matchWrap())
-        // The page as it was last seen; a quiet placeholder of the same size until there is one.
-        val thumb = ImageView(context).apply {
-            scaleType = ImageView.ScaleType.CENTER_CROP
-            val b = if (t === BrowserTabs.current) snapshot(t) else t.thumb
-            if (b != null) setImageBitmap(b) else setImageDrawable(ColorDrawable(k.grid))
-            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+        // The page as it was last seen; until there is a picture of it, its site's globe and
+        // name (never an empty box).
+        val b = t.thumb ?: if (t === BrowserTabs.current) snapshot(t) else null
+        val host = Browser.host(t.url)
+        if (b != null) {
+            addView(ImageView(context).apply {
+                scaleType = ImageView.ScaleType.CENTER_CROP
+                setImageBitmap(b)
+                importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+            }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, k.dp(140)))
+        } else {
+            addView(LinearLayout(context).apply {
+                orientation = LinearLayout.VERTICAL
+                gravity = Gravity.CENTER
+                setBackgroundColor(k.grid)
+                importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+                addView(ImageView(context).apply { setImageDrawable(Glyph(if (t.private) Glyph.Kind.PRIVATE else Glyph.Kind.GLOBE, k.muted, k.dp(40))) })
+                addView(k.label(host ?: tr("New tab"), 13f, k.muted).apply { gravity = Gravity.CENTER; setSingleLine(); ellipsize = android.text.TextUtils.TruncateAt.END; setPadding(k.dp(8), k.dp(8), k.dp(8), 0); textDirection = View.TEXT_DIRECTION_LTR })
+            }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, k.dp(140)))
         }
-        addView(thumb, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, k.dp(160)))
-        contentDescription = t.title
+        // Its address under it.
+        addView(k.label(t.url.removePrefix("https://").removePrefix("http://").ifBlank { tr("New tab") }, 12f, k.muted).apply {
+            setSingleLine(); ellipsize = android.text.TextUtils.TruncateAt.END
+            setPaddingRelative(k.dp(10), k.dp(6), k.dp(10), k.dp(8))
+            textDirection = View.TEXT_DIRECTION_LTR
+        }, k.matchWrap())
+        contentDescription = t.title.ifBlank { host ?: "" }
     }
 
     private fun tabRow(t: BrowserTab): View = k.row(
@@ -743,11 +979,8 @@ class BrowserActivity : AppCompatActivity(), TabScreen {
     private fun settingsPage() {
         val body = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(0, k.dp(8), 0, k.dp(24)) }
         fun header(s: String) = body.addView(k.label(s, 14f, k.accentText, bold = true).apply { setPaddingRelative(k.dp(16), k.dp(24), k.dp(16), k.dp(8)) }, k.matchWrap())
-        val sw = Switch(this).apply {
-            isChecked = Browser.adBlock
-            isClickable = false
-            thumbTintList = ColorStateList.valueOf(if (isChecked) k.accent else k.muted)
-        }
+        // The app's own switch (phonekit's look).
+        val sw = k.switchView(Browser.adBlock)
         body.addView(k.row(Glyph.Kind.SHIELD, tr("Block ads and trackers"), tr("With the EasyList and EasyPrivacy lists. Each site's shield turns it off for that site."), sw) {
             Browser.set("adblock", if (Browser.adBlock) "0" else "1")
         }, k.matchWrap())
@@ -891,7 +1124,7 @@ class BrowserActivity : AppCompatActivity(), TabScreen {
             if (web) {
                 sheetRow(s, Glyph.Kind.SHARE, tr("Share")) { share(url, t?.title) }
                 sheetRow(s, Glyph.Kind.FIND, tr("Find in page")) { openFind() }
-                val sw = Switch(this).apply { isChecked = t?.desktop == true; isClickable = false }
+                val sw = k.switchView(t?.desktop == true)
                 sheetRow(s, Glyph.Kind.DESKTOP, tr("Desktop site"), sw) { t?.let { it.useDesktop(!it.desktop) } }
                 sheetRow(s, Glyph.Kind.EXTERNAL, tr("Open in another app")) { openElsewhere(url) }
                 sheetRow(s, Glyph.Kind.COPY, tr("Copy address")) { copy(url) }
@@ -902,7 +1135,7 @@ class BrowserActivity : AppCompatActivity(), TabScreen {
                 }
             }
             sheetRow(s, Glyph.Kind.HISTORY, tr("History")) { historyPage() }
-            sheetRow(s, Glyph.Kind.DOWNLOAD, tr("Downloads")) { toMdm() }
+            // MDM's Downloads: its bottom bar's first page (no second way in the menu, N10).
             sheetRow(s, Glyph.Kind.SETTINGS, tr("Settings")) { settingsPage() }
         }
     }
@@ -917,19 +1150,22 @@ class BrowserActivity : AppCompatActivity(), TabScreen {
                 !Browser.Lists.ready -> {
                     // Blocking waits for its lists: said plainly, with Update now.
                     val why = if (Browser.Lists.updating) tr("Updating…") else if (Browser.Lists.failed) tr("The block lists couldn't be downloaded. They are tried again later.") else null
-                    s.addView(k.label(tr("Ad blocking starts once its lists have downloaded.") + (why?.let { " $it" } ?: ""), 14f, k.warn).apply { setPaddingRelative(k.dp(24), 0, k.dp(24), k.dp(8)) })
+                    // Red only for a failure; updating is news, in the secondary colour.
+                    s.addView(k.label(tr("Ad blocking starts once its lists have downloaded.") + (why?.let { " $it" } ?: ""), 14f, if (Browser.Lists.failed && !Browser.Lists.updating) k.warn else k.muted).apply { setPaddingRelative(k.dp(24), 0, k.dp(24), k.dp(8)) })
                     if (!Browser.Lists.updating) sheetRow(s, Glyph.Kind.RELOAD, tr("Update now")) { Browser.Lists.update(force = true) }
                 }
             }
             val up = Browser.shieldUp(host)
-            val sw = Switch(this).apply { isChecked = up && Browser.adBlock; isClickable = false; isEnabled = Browser.adBlock }
+            val sw = k.switchView(up && Browser.adBlock, Browser.adBlock)
             s.addView(k.row(if (up) Glyph.Kind.SHIELD else Glyph.Kind.SHIELD_OFF, tr("Block ads and trackers on this site"), null, sw) {
                 if (!Browser.adBlock) { (s.tag as? Dialog)?.dismiss(); settingsPage(); return@row }
                 Browser.setShield(host, !up)
                 (s.tag as? Dialog)?.dismiss()
                 t.web?.reload()
             }, k.matchWrap())
-            s.addView(k.label(tr("Ads and trackers blocked: {ads}", "ads" to t.blocked.get()), 16f).apply { setPaddingRelative(k.dp(24), k.dp(8), k.dp(24), 0) })
+            // No count before the lists are there: it would read as nothing to block.
+            val blockedLine = if (Browser.adBlock && !Browser.Lists.ready) tr("Lists not downloaded yet") else tr("Ads and trackers blocked: {ads}", "ads" to t.blocked.get())
+            s.addView(k.label(blockedLine, 16f).apply { setPaddingRelative(k.dp(24), k.dp(8), k.dp(24), 0) })
             s.addView(k.label(tr("Requests on this page: {n}", "n" to t.requests.get()), 14f, k.muted).apply { setPaddingRelative(k.dp(24), k.dp(4), k.dp(24), 0) })
         }
     }
@@ -963,7 +1199,11 @@ class BrowserActivity : AppCompatActivity(), TabScreen {
         }
     }
 
-    /** A download the page started (or a link chosen): its name and size, then to MDM's engine. */
+    /**
+     * A download the page started (or a link or an image chosen): to MDM's own Add a link
+     * sheet (its name, size in the app's units, Save to, Start download / Download later), as
+     * a link added in the app is, with the page's cookies and agent; MDM comes to the front.
+     */
     override fun download(tab: BrowserTab, url: String, userAgent: String?, disposition: String?, mime: String?, length: Long) {
         val why = BrowserNative.nativeRefused(url) ?: BrowserNative.nativeRefused(tab.url)
         if (why != null) {
@@ -971,32 +1211,73 @@ class BrowserActivity : AppCompatActivity(), TabScreen {
             return
         }
         val name = BrowserTab.fileName(url, disposition, mime)
+        val json = JSONObject()
+            .put("url", url)
+            .put("name", name)
+            .put("mime", mime ?: JSONObject.NULL)
+            .put("size", length)
+            .put("page", tab.url)
+            .put("cookies", tab.cookies(url) ?: JSONObject.NULL)
+            .put("user_agent", userAgent ?: tab.userAgent())
+            .put("private", tab.private)
+            .put("ask", true)
+        val err = BrowserNative.nativeDownload(json.toString())
+        if (err != null) snackbar(err, null, null) else toMdm()
+    }
+
+    /**
+     * Video found: a page that plays a video file itself (an mp4, a webm... its address seen
+     * as the page loaded it) offers that file first, downloaded by MDM's engine at once (no
+     * helper to install); then, or alone on a site's page (a stream), Download video's
+     * qualities and formats (yt-dlp).
+     */
+    private fun video() {
+        val t = BrowserTabs.current ?: return
+        val files = t.media.filter { directFile(it) && offered(it) }.sorted().take(3)
+        if (files.isEmpty()) {
+            videoPage(t)
+            return
+        }
         sheet { s ->
-            s.addView(k.label(tr("Download file"), 22f).apply { setPaddingRelative(k.dp(24), 0, k.dp(24), k.dp(16)) })
-            s.addView(k.row(Glyph.Kind.DOWNLOAD, name, if (length > 0) Formatter.formatFileSize(this, length) else tr("Size unknown"), null, null), k.matchWrap())
-            val buttons = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.END; setPaddingRelative(k.dp(24), k.dp(16), k.dp(24), 0) }
-            buttons.addView(pillButton(tr("Cancel"), k.grid, k.text) { (s.tag as? Dialog)?.dismiss() })
-            buttons.addView(pillButton(tr("Download"), k.go, k.onGo) {
+            s.addView(k.label(tr("Video found"), 22f).apply { setPaddingRelative(k.dp(24), 0, k.dp(24), k.dp(8)) })
+            for (url in files) {
+                val name = BrowserTab.fileName(url, null, null)
+                s.addView(k.row(Glyph.Kind.DOWNLOAD, tr("Download this file"), name, null) {
+                    (s.tag as? Dialog)?.dismiss()
+                    downloadNow(t, url, name)
+                }, k.matchWrap())
+            }
+            s.addView(k.row(Glyph.Kind.VIDEO, tr("More qualities and formats"), null, null) {
                 (s.tag as? Dialog)?.dismiss()
-                val json = JSONObject()
-                    .put("url", url)
-                    .put("name", name)
-                    .put("mime", mime ?: JSONObject.NULL)
-                    .put("size", length)
-                    .put("page", tab.url)
-                    .put("cookies", tab.cookies(url) ?: JSONObject.NULL)
-                    .put("user_agent", userAgent ?: tab.userAgent())
-                    .put("private", tab.private)
-                val err = BrowserNative.nativeDownload(json.toString())
-                if (err != null) snackbar(err, null, null) else snackbar(tr("Downloading {name}", "name" to name), tr("Show")) { toMdm() }
-            }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { marginStart = k.dp(8) })
-            s.addView(buttons, k.matchWrap())
+                videoPage(t)
+            }, k.matchWrap())
         }
     }
 
+    /** A video file's own address (not a stream's playlist: HLS, DASH), which MDM's engine downloads. */
+    private fun directFile(url: String): Boolean {
+        if (!url.startsWith("http://") && !url.startsWith("https://")) return false
+        val path = Uri.parse(url).path?.lowercase() ?: return false
+        return listOf(".mp4", ".webm", ".mov", ".m4v", ".mkv").any { path.endsWith(it) }
+    }
+
+    /** `url` handed to MDM's engine at once (the page's cookies and agent with it), then a snackbar. */
+    private fun downloadNow(tab: BrowserTab, url: String, name: String) {
+        val json = JSONObject()
+            .put("url", url)
+            .put("name", name)
+            .put("mime", JSONObject.NULL)
+            .put("size", -1L)
+            .put("page", tab.url)
+            .put("cookies", tab.cookies(url) ?: JSONObject.NULL)
+            .put("user_agent", tab.userAgent())
+            .put("private", tab.private)
+        val err = BrowserNative.nativeDownload(json.toString())
+        if (err != null) snackbar(err, null, null) else snackbar(tr("Downloading {name}", "name" to name), tr("View")) { toApp("downloads") }
+    }
+
     /** The page's video to MDM's Download video window (its qualities), MDM in front. */
-    private fun video() {
-        val t = BrowserTabs.current ?: return
+    private fun videoPage(t: BrowserTab) {
         val json = JSONObject()
             .put("page", t.url)
             .put("title", t.title)

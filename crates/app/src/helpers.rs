@@ -742,7 +742,13 @@ pub struct Programs {
     beside: bool,
     /// That read, on its way: the rows show what was read before until it is in.
     reading: Option<std::sync::mpsc::Receiver<ProgramsRead>>,
+    /// On a phone (helpersphone.rs): a row's dialog.
+    phone: phonepage::PhoneUi,
 }
+
+// The phone's Helpers page, built from phonekit's parts.
+#[path = "helpersphone.rs"]
+mod phonepage;
 
 /// What the Helpers window reads from the disk ([`Programs::look`]).
 struct ProgramsRead {
@@ -947,6 +953,7 @@ impl Programs {
             probe: RuntimeProbe::default(),
             beside,
             reading: None,
+            phone: Default::default(),
         };
         p.look();
         p
@@ -1203,6 +1210,9 @@ impl Programs {
                 self.checking = Some((h, slot));
                 self.error = None;
             }
+        }
+        if crate::app::phone::active(ctx) {
+            return self.phone_page(ctx, rt);
         }
         window(
             ctx,

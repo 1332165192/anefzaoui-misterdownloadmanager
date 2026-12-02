@@ -332,6 +332,10 @@ impl mdm_app::android::Host for JavaHost {
         }
     }
 
+    fn query(&self, what: &str, arg: Option<&str>) -> Result<Option<String>, String> {
+        self.call(what, [arg, None, None, None])
+    }
+
     fn exit(&self) {
         if let Err(e) = self.call("exit", [None; 4]) {
             log::warn!("ending the app: {e}");
@@ -383,6 +387,31 @@ pub extern "system" fn Java_com_misterdownloadmanager_android_StopReceiver_nativ
     _this: jni::sys::jobject,
 ) {
     mdm_app::android::notices::stop_all();
+}
+
+/// `StopReceiver.nativeResume(id)`: a paused download's notification's Resume (the window
+/// resumes it, `mdm_app::android::notices::take_resumes`).
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_com_misterdownloadmanager_android_StopReceiver_nativeResume(
+    _env: *mut jni::sys::JNIEnv,
+    _this: jni::sys::jobject,
+    id: jni::sys::jlong,
+) {
+    if let Ok(id) = u64::try_from(id) {
+        mdm_app::android::notices::resume(id);
+    }
+}
+
+/// `StopReceiver.nativeCancel(id)`: a download's notification's Cancel.
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_com_misterdownloadmanager_android_StopReceiver_nativeCancel(
+    _env: *mut jni::sys::JNIEnv,
+    _this: jni::sys::jobject,
+    id: jni::sys::jlong,
+) {
+    if let Ok(id) = u64::try_from(id) {
+        mdm_app::android::notices::cancel(id);
+    }
 }
 
 /// `StopReceiver.nativeStop(id)`: a download's own notification's Stop.

@@ -13,4 +13,12 @@
     <style name="Theme.Mdm.Starting" parent="Theme.Mdm">
         <item name="android:windowBackground">@drawable/launch</item>
     </style>
+
+    <!-- Android's time picker (a queue's start and stop times) in the app's own colours. -->
+    <style name="Theme.Mdm.TimePicker" parent="android:Theme.Material.Light.Dialog">
+        <item name="android:colorAccent">@color/mdm_primary</item>
+        <item name="android:colorPrimary">@color/mdm_primary</item>
+        <item name="android:colorControlActivated">@color/mdm_primary</item>
+        <item name="android:windowBackground">@drawable/picker_back</item>
+    </style>
 </resources>

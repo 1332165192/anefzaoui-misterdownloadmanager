@@ -39,7 +39,13 @@ pub struct GalleryDialog {
     helpers: Option<crate::helpers::Programs>,
     /// The helper as found (read again after an install or Helpers, not every frame).
     tool: Option<Option<mdm_tools::Installed>>,
+    /// On a phone (galleryphone.rs): the dialog for how many files at most.
+    phone_limit: Option<crate::phonekit::Dialog>,
 }
+
+// The phone's Download a gallery page, built from phonekit's parts.
+#[path = "galleryphone.rs"]
+mod phonepage;
 
 fn tool() -> Option<mdm_tools::Installed> {
     mdm_tools::tools_dir()
@@ -61,6 +67,7 @@ impl GalleryDialog {
             asking: Default::default(),
             helpers: None,
             tool: None,
+            phone_limit: None,
         }
     }
 
@@ -88,19 +95,23 @@ impl GalleryDialog {
                 Err(e) => self.error = Some(e),
             }
         }
-        let out = window(
-            ctx,
-            "gallery-page",
-            // i18n: window title: download an image gallery's files (gallery-dl)
-            "Download a gallery",
-            [
-                500.0,
-                214.0 + crate::app::phone::phone_buttons_extra(ctx, 3),
-            ],
-            false,
-            winui::BG(),
-            |ui, o| self.body(ui, o, rt),
-        );
+        let out = if crate::app::phone::active(ctx) {
+            self.phone_page(ctx, rt)
+        } else {
+            window(
+                ctx,
+                "gallery-page",
+                // i18n: window title: download an image gallery's files (gallery-dl)
+                "Download a gallery",
+                [
+                    500.0,
+                    214.0 + crate::app::phone::phone_buttons_extra(ctx, 3),
+                ],
+                false,
+                winui::BG(),
+                |ui, o| self.body(ui, o, rt),
+            )
+        };
         if let Some(h) = &mut self.helpers
             && !matches!(h.show(ctx, rt), Outcome::Open)
         {

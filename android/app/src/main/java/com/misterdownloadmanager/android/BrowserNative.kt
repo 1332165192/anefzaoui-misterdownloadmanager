@@ -16,6 +16,9 @@ object BrowserNative {
     /** Why this edition doesn't offer `url` (the Play edition: YouTube), or null when it does. */
     external fun nativeRefused(url: String): String?
 
+    /** What to say as the browser comes to the front (a video Download video added), once; null: nothing. */
+    external fun nativeNotice(): String?
+
     /** A caught download (JSON) to MDM's engine: null when added, else why not. */
     external fun nativeDownload(json: String): String?
 
@@ -24,6 +27,10 @@ object BrowserNative {
 
     /** A page's address to MDM's Add link. */
     external fun nativeAddLink(url: String)
+
+    /** MDM's page 
+ame (downloads, queues, settings) shown when MDM's screen comes to the front. */
+    external fun nativeShowTab(name: String)
 
     /** A block list downloaded with MDM's engine into `path`: null when there, else why not. */
     external fun nativeFetchList(url: String, path: String): String?
