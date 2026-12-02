@@ -314,6 +314,7 @@ pub const BROWSERS: &[Browser] = &[
         &["thorium"],
     ),
     chromium("Arc", &["Arc.app"], &[], &["Arc/User Data"], &[]),
+    chromium("Dia", &["Dia.app"], &[], &["Dia/User Data"], &[]),
     gecko(
         "Mozilla Firefox",
         &["Firefox.app"],
@@ -377,6 +378,7 @@ pub const WINDOWS_PROGRAMS: &[(&str, Option<&str>, &str)] = &[
     ("vivaldi.exe", None, "Vivaldi"),
     ("opera.exe", None, "Opera"),
     ("thorium.exe", None, "Thorium"),
+    ("dia.exe", None, "Dia"),
     ("firefox.exe", None, "Mozilla Firefox"),
     ("zen.exe", None, "Zen Browser"),
     ("librewolf.exe", None, "LibreWolf"),
@@ -1153,6 +1155,12 @@ mod tests {
             named(r"C:\Program Files\Zen Browser\ZEN.EXE"),
             Some("Zen Browser")
         );
+        assert_eq!(
+            named(
+                r"C:\Program Files\WindowsApps\TheBrowserCompany.Dia_1.7.4.2_x64__ttt1ap7aakyb4\Dia.exe"
+            ),
+            Some("Dia")
+        );
         assert_eq!(named(r"C:\x\unknown.exe"), None);
         for (_, _, name) in WINDOWS_PROGRAMS {
             assert!(super::named(name).is_some(), "{name} is in the table");
@@ -1195,6 +1203,19 @@ mod tests {
             assert_eq!(named(b.name).map(|x| x.name), Some(b.name));
         }
         assert!(named("Netscape").is_none());
+    }
+
+    #[test]
+    fn dia_host_dir_on_macos() {
+        let dir = tempfile::tempdir().unwrap();
+        let home = dir.path();
+        let dia_data = home.join("Library/Application Support/Dia/User Data");
+        std::fs::create_dir_all(&dia_data).unwrap();
+        let got = host_dirs_in(home, home, home, true, false, None);
+        assert_eq!(
+            got,
+            vec![(dia_data.join("NativeMessagingHosts"), Family::Chromium)]
+        );
     }
 
     /// #253: Brave Origin keeps its own folder on Linux (`Brave-Origin`, beside Brave's

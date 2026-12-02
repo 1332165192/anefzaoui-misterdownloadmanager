@@ -305,10 +305,10 @@ mod tests {
 
     #[test]
     fn every_browser_mdm_names_has_its_logo() {
-        // The extension window's rows (Arc excepted: no artwork to show, the globe).
+        // The extension window's rows (Arc and Dia excepted: no artwork to show, the globe).
         for b in mdm_ipc::browsers::BROWSERS {
             let got = Browser::named(b.name);
-            if b.name == "Arc" {
+            if b.name == "Arc" || b.name == "Dia" {
                 assert_eq!(got, Browser::Other);
             } else {
                 assert_ne!(got, Browser::Other, "{}", b.name);
@@ -341,6 +341,7 @@ mod tests {
             "",
             "Your browser",
             "Arc",
+            "Dia",
             "Google Chrome Beta",
             "Google Chrome Canary",
             "Microsoft Edge Dev",
