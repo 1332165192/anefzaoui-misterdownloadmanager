@@ -2828,6 +2828,7 @@ async function candidate(item, url, clicked = false) {
   if (paused) return null;
   const first = firstUrl(item);
   if (altClicked(item, url, first, clicked) || postOf(first) === null) return null; // Alt; a form not to post again
+  if (DRIVE_PRINT_PDF.test(first) || DRIVE_PRINT_PDF.test(url)) return null;
   if (colabRuntimeProxy(first, url)) return null;
   if (telegramWebStream(first, url)) return null;
   const r = await currentRules();
@@ -3073,7 +3074,11 @@ const OPENED = {
   AVI: ["video/x-msvideo", "video/avi"],
   MKV: ["video/x-matroska"],
 };
+// Drive opens an inline PDF here for its Print command. Keep the response in the viewer
+// before Chromium can turn it into an attachment, and through the normal capture callbacks.
+const DRIVE_PRINT_PDF = /^https?:\/\/doc-[a-z0-9-]+[.-]apps-viewer\.googleusercontent\.com(:[0-9]+)?\/viewer\/secure\/pdf\//i;
 const OPENED_RULE = 1;
+const DRIVE_PRINT_RULE = 2;
 let openedTypes = [];
 
 // Options' excluded sites as the rule needs them, read as the app reads them: `example.com` and
@@ -3130,7 +3135,12 @@ async function syncOpenedRule() {
     const old = (await dnr.getSessionRules()).map((r) => r.id);
     await dnr.updateSessionRules({
       removeRuleIds: old.filter((id) => id >= OPENED_RULE),
-      addRules: openedTypes.length ? [rule] : [],
+      addRules: openedTypes.length ? [rule, {
+        id: DRIVE_PRINT_RULE,
+        priority: rule.priority + 1,
+        action: { type: "allow" },
+        condition: { resourceTypes: PAGE_LOADS, regexFilter: DRIVE_PRINT_PDF.source },
+      }] : [],
     });
   } catch {
     // A browser without header conditions (Chrome before 128): it opens them as before.

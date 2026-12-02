@@ -808,7 +808,10 @@ const ok = (what) => {
   load(ex.api, false);
   await settle();
   const added = ex.calls.filter((c) => c[0] === "dnr").pop()[1].addRules;
-  assert.equal(added.length, 1, "one rule: no allow rules of their own");
+  assert.equal(added.length, 2, "user exclusions share one header rule; Drive's print path has its own exception");
+  const preview = added.find((rule) => rule.action.type === "allow");
+  assert.ok(preview.priority > added[0].priority);
+  assert.deepEqual(preview.condition.resourceTypes, added[0].condition.resourceTypes);
   assert.deepEqual(added[0].condition.excludedRequestDomains, ["docs.test", "files.test"]);
   assert.deepEqual(added[0].condition.excludedInitiatorDomains, ["docs.test", "files.test"]);
   const off = fakeApi({ firefox: false, rules: { opened: false } });
@@ -5170,6 +5173,31 @@ for (const [id, url] of [
   assert.equal(natives(calls).length, 0, "nothing offered to MDM");
 }
 ok("#1345 Chromium: Telegram Web's service-worker downloads stay in the browser");
+// #2322: Drive's Print tab needs its PDF response, even when MDM normally takes PDFs.
+{
+  const viewer = "https://doc-0a-1b.apps-viewer.googleusercontent.com/viewer/secure/pdf/page/print.pdf";
+  const shard = viewer.replace(".apps-viewer.", "-apps-viewer.");
+  const ordinary = viewer.replace("/viewer/secure/pdf/", "/download/");
+  const chromium = fakeApi({ firefox: false, types: "PDF" });
+  load(chromium.api, false);
+  await settle();
+  for (const url of [viewer, shard, ordinary]) {
+    chromium.listeners.determining({ id: 92, url, finalUrl: url, filename: "print.pdf", mime: "application/pdf" }, () => {});
+    await settle();
+  }
+  assert.deepEqual(natives(chromium.calls).map((m) => m.url), [ordinary]);
+
+  const firefox = fakeApi({ firefox: true, types: "PDF" });
+  load(firefox.api, true);
+  await settle();
+  const headers = { "Content-Type": "application/pdf", "Content-Disposition": 'inline; filename="print.pdf"' };
+  for (const type of ["main_frame", "sub_frame", "object"]) {
+    assert.deepEqual(await held(firefox.listeners, answer(viewer, headers, { type })), {});
+  }
+  assert.equal(natives(firefox.calls).length, 0);
+  assert.deepEqual(await held(firefox.listeners, answer(ordinary, headers)), { cancel: true });
+  ok("#2322: Drive print previews stay in the tab while ordinary PDFs are captured");
+}
 // #603: only a tokenized Colab runtime-proxy transfer stays with the browser. A normal
 // download linked from a Colab notebook is still offered to MDM.
 {
