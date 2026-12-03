@@ -136,6 +136,15 @@ Right-click the list's blank space for **Add new download**, **Select all**, **A
 - **Double-click** or press **Enter** on an unfinished download to see its progress window.
 - On a finished download, double-click shows its **Properties**. To open the file instead, right-click any download and choose **On Double click → Open**.
 - **Alt+Enter** always opens **Properties**.
+- **Preview** (right-click an unfinished video or sound file) opens it in its player while it
+  downloads ([#2369](https://github.com/anefzaoui/misterdownloadmanager/issues/2369)). MDM then downloads it in order from the start, so the part you watch
+  first is there first; a torrent's Preview opens its largest chosen video or sound file and
+  switches on **Download in order** until it finishes. It needs some of the file already
+  downloaded, and stays greyed for other files, which can't be opened before they're complete.
+  To open it under its own name, Preview makes a second name for the unfinished file in a
+  `.mdm-preview` folder beside it; MDM removes that, and only that, once the preview is over
+  (after a crash, at the next start). On Linux and macOS, Preview needs a drive that can give a
+  file a second name (not FAT32 or exFAT).
 
 ## Dragging files out of the list
 
@@ -146,7 +155,7 @@ same drive gets them moved and another drive gets copies (hold **Shift** to move
 to copy them, **Alt** for shortcuts). A download follows its moved file: the list and **Open**
 find it in its new place. On macOS and Linux, use **Open folder** and drag the file from there.
 
-The right-click menu has everything you can do with a download: **Open**, **Open with...**, **Open folder**, **Move/Rename**, **Redownload**, **Resume Download**, **Stop Download**, **Refresh download address**, **Verify checksum...**, **Remove**, **Add to queue** and **Properties**.
+The right-click menu has everything you can do with a download: **Open**, **Open with...**, **Preview**, **Open folder**, **Move/Rename**, **Redownload**, **Resume Download**, **Stop Download**, **Refresh download address**, **Verify checksum...**, **Remove**, **Add to queue** and **Properties**.
 
 ## Properties
 
@@ -195,12 +204,12 @@ Typing the start of a name while the list has the focus jumps to the first downl
 
 Select one or more downloads and press **Delete**, click **Delete** on the toolbar, or choose **File → Remove**. MDM asks first:
 
-- **Also delete the file from disk** — unticked every time the question opens. Tick it to delete the files too. For an unfinished download, this deletes the part downloaded so far. When finished downloads are among the ones you delete, the question says how many finished files go with them. Leave it unticked to take the downloads off the list and keep the files.
+- **Also delete the file from disk** — for a selection of unfinished downloads, the question remembers the last choice confirmed with **Yes**. Ticking it deletes the part downloaded so far. A selection with any finished downloads starts unticked. When finished downloads are among the ones you delete, the question says how many finished files go with them. Leave it unticked to take the downloads off the list and keep the files.
 - **Don't show this dialog again** — MDM stops asking: **Delete** then only takes downloads off the list and keeps their files. To be asked again, tick **Options → General → Confirm before deleting downloads**.
 
 Click **Yes** to delete, or **No** to keep everything.
 
-**Shift+Delete** (or **Remove with files**) opens the same question with **Also delete the file from disk** already ticked, for that time only. It always asks, even after **Don't show this dialog again**: MDM never deletes a file from the disk without asking. The box is never remembered: the next **Delete** starts unticked again.
+**Shift+Delete** (or **Remove with files**) opens the same question with **Also delete the file from disk** already ticked, for that time only. It always asks, even after **Don't show this dialog again**: MDM never deletes a file from the disk without asking. The shortcut leaves the ordinary **Delete** preference for unfinished downloads alone.
 
 After deleting, the next download in the list is selected, so you can press **Delete** again.
 

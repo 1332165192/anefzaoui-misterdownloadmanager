@@ -315,6 +315,7 @@ pub const BROWSERS: &[Browser] = &[
     ),
     chromium("Arc", &["Arc.app"], &[], &["Arc/User Data"], &[]),
     chromium("Dia", &["Dia.app"], &[], &["Dia/User Data"], &[]),
+    chromium("Cra", &["Cra.app"], &[], &["Cra/Chromium"], &[]),
     gecko(
         "Mozilla Firefox",
         &["Firefox.app"],
@@ -1252,6 +1253,20 @@ mod tests {
                 "{folder}"
             );
         }
+    }
+
+    #[test]
+    fn cra_on_macos_gets_its_chromium_folder() {
+        let home = tempfile::tempdir().unwrap();
+        let support = home.path().join("Library/Application Support");
+        std::fs::create_dir_all(support.join("Cra/Chromium")).unwrap();
+        assert_eq!(
+            user(home.path(), true),
+            vec![(
+                support.join("Cra/Chromium/NativeMessagingHosts"),
+                Family::Chromium
+            )]
+        );
     }
 
     /// Every folder the table lists, alone in a home folder, gets the manifest where that

@@ -20,6 +20,9 @@
 //!   look-up's addresses expire together, however late the download starts)
 //! - `GET /hop?to=URL&how=meta|header[&wait=S][&cookie=N=V]` — a page that sends the browser on to
 //!   `URL` itself (`<meta http-equiv="refresh">` or a `Refresh` header), as download sites' waiting pages do
+//! - `GET /dl/{token}?to=URL[&spent=STATUS]` — a one-time download link (an ebook site's, #2358): its
+//!   first request is a redirect (302) to `URL`, every later one a small page with `STATUS`
+//!   (410 unless it says; that site's is 517); logged
 //! - `GET /jump?to=URL&set=SET-COOKIE` — a redirect (302) that sets cookies on the way (#1540), as
 //!   a file host's sign-in step does before its CDN; logged with the Cookie it was sent
 //! - `GET /page`, `/formpage`, `/cookie`, `/assets/*` — web pages for the browser tests (`pages`)
@@ -460,6 +463,7 @@ impl LabServer {
             .route("/formpage", get(pages::formpage))
             .route("/cookie", get(pages::cookie))
             .route("/jump", get(jump))
+            .route("/dl/{token}", get(spent_once))
             .route("/assets/{file}", get(pages::asset))
             .route("/hls/master.m3u8", get(streams::hls_master))
             .route("/hls/broken-audio.m3u8", get(streams::hls_broken_master))
@@ -896,6 +900,9 @@ GET /stream.php, /remote_control.php?id=N|file=NAME&size=1M&type=MIME|none&magic
     a generated file a server's program sends (#695, #800): no Content-Disposition, Content-Type
     video/mp4 (type= another, none for none at all), magic= its first bytes a media type's
 GET /redirect?to=URL[&ttl_ms=N][&uses=N][&code=3xx]   302 (or code) to URL (not logged); ttl_ms: a signed link expiring after N ms; uses: a new link each time, expiring after N requests
+GET /dl/{token}?to=URL[&spent=STATUS]   a one-time download link (an ebook site's, #2358): the first
+    request for the token is a 302 to URL, every later one a page answered STATUS (default 410;
+    that site's 517); logged
 GET /jump?to=URL&set=SET-COOKIE   (set repeatable, %-encoded) 302 to URL with each as a Set-Cookie
     header (`gate=1; Domain=cdn.test; Path=/`), logged with the Cookie it was sent (#1540)
 /rd/rest/1.0/{user,hosts/domains,unrestrict/link,disable_access_token}, /rd/oauth/v2/{device/code,device/credentials,token}
@@ -1134,6 +1141,47 @@ async fn redirect(RawQuery(q): RawQuery) -> Response {
         .filter(StatusCode::is_redirection)
         .unwrap_or(StatusCode::FOUND);
     (code, [(header::LOCATION, to)]).into_response()
+}
+
+/// `/dl/{token}?to=URL[&spent=STATUS]`: a one-time download link, as an ebook site's `/dl/` links are
+/// (#2358): the first request for `token` is a redirect (302) to `URL`, where the file is; every
+/// later one gets a small web page with `STATUS` (4xx or 5xx, 410 unless it says; that site
+/// answers its own 517). A browser's download spends it before any extension knows it is one.
+async fn spent_once(
+    State(shared): State<Arc<Shared>>,
+    Path(token): Path<String>,
+    RawQuery(q): RawQuery,
+) -> Response {
+    let m = q
+        .and_then(|q| serde_urlencoded::from_str::<HashMap<String, String>>(&q).ok())
+        .unwrap_or_default();
+    let Some(to) = m.get("to") else {
+        return (
+            StatusCode::BAD_REQUEST,
+            "/dl/{token}?to=URL[&spent=STATUS]
+",
+        )
+            .into_response();
+    };
+    let spent = m
+        .get("spent")
+        .and_then(|c| c.parse::<u16>().ok())
+        .and_then(|c| StatusCode::from_u16(c).ok())
+        .filter(|c| c.is_client_error() || c.is_server_error())
+        .unwrap_or(StatusCode::GONE);
+    if shared
+        .used_once
+        .lock()
+        .unwrap()
+        .insert(format!("/dl/{token}"))
+    {
+        return (StatusCode::FOUND, [(header::LOCATION, to.clone())]).into_response();
+    }
+    (
+        spent,
+        Html("<!doctype html><title>Redirection</title><p>This link was already used.</p>"),
+    )
+        .into_response()
 }
 
 /// `/jump?to=URL&set=SET-COOKIE` (`set` repeatable): a redirect (302) to `URL` that sets each

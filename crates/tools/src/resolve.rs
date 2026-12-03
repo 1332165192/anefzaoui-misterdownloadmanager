@@ -43,6 +43,25 @@ impl Video {
         self.direct && self.formats.iter().all(|f| f.size.is_none())
     }
 
+    /// The formats whose size nobody said, each a plain file at an address its server can be
+    /// asked about (#2199): their index, address and headers.
+    pub fn sizes_to_ask(&self) -> Vec<(usize, String, Headers)> {
+        self.formats
+            .iter()
+            .enumerate()
+            .filter(|(_, f)| f.size.is_none())
+            .filter_map(|(i, f)| f.address.clone().map(|(a, h)| (i, a, h)))
+            .collect()
+    }
+
+    /// The size the server of format `index` said: exact.
+    pub fn set_format_size(&mut self, index: usize, size: u64) {
+        if let Some(f) = self.formats.get_mut(index) {
+            f.size = Some(size);
+            f.approx = false;
+        }
+    }
+
     /// The size the file's server said.
     pub fn set_size(&mut self, size: u64) {
         for f in &mut self.formats {
@@ -60,6 +79,9 @@ pub struct Track {
     /// The site's name for it, else the code.
     pub name: String,
 }
+
+/// The HTTP headers yt-dlp sends for a format (name, value).
+pub type Headers = Vec<(String, String)>;
 
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Format {
@@ -98,6 +120,11 @@ pub struct Format {
     /// dubbed tracks are each their own format. None for one a selector can't name
     /// ([`language_code`]).
     pub language: Option<String>,
+    /// Where a plain file of a format whose size yt-dlp didn't say is (#2199: Instagram's), and
+    /// the headers yt-dlp would send for it: its server is asked the size
+    /// ([`Video::sizes_to_ask`]). None for a stream (HLS, DASH) or one whose size is known or
+    /// estimated.
+    pub address: Option<(String, Headers)>,
 }
 
 /// One line of the choice list: what to show and what to ask yt-dlp for.
@@ -229,6 +256,10 @@ struct RawFormat {
     /// yt-dlp leaves out DRM formats when it chooses (unless asked to allow them).
     #[serde(default)]
     has_drm: Option<serde_json::Value>,
+    #[serde(default)]
+    url: Option<String>,
+    #[serde(default)]
+    http_headers: Option<std::collections::BTreeMap<String, String>>,
 }
 
 /// A size as yt-dlp gives it: a count of bytes, or nothing known. Wikimedia Commons' transcodes
@@ -270,7 +301,7 @@ pub fn typed_scripts(json: Vec<u8>) -> Vec<u8> {
         return json;
     };
     let mut changed = retype(&mut v);
-    for list in ["formats", "requested_formats"] {
+    for list in ["formats", "requested_formats", "requested_downloads"] {
         if let Some(fs) = v.get_mut(list).and_then(serde_json::Value::as_array_mut) {
             for f in fs {
                 changed |= retype(f);
@@ -307,7 +338,9 @@ fn retype(f: &mut serde_json::Value) -> bool {
     // A plain file's format id is its type's subtype, as is or after an `f` (yt-dlp 2026.10:
     // `fmp4` for video/mp4; `webm`, `mpeg`): sound first when it has no picture.
     let id = text("format_id").to_ascii_lowercase();
-    let families = match text("vcodec") {
+    let vcodec = text("vcodec").to_ascii_lowercase();
+    let acodec = text("acodec").to_ascii_lowercase();
+    let families = match vcodec.as_str() {
         "none" => ["audio", "video"],
         _ => ["video", "audio"],
     };
@@ -322,13 +355,80 @@ fn retype(f: &mut serde_json::Value) -> bool {
             })
             .map(str::to_owned)
     };
-    match from_address.or_else(from_type) {
+    let from_declared_ext = || {
+        let keys = match vcodec.as_str() {
+            "none" => ["audio_ext", "video_ext"],
+            _ => ["video_ext", "audio_ext"],
+        };
+        keys.iter().find_map(|k| {
+            let e = text(k).trim();
+            (!e.is_empty() && !e.eq_ignore_ascii_case("none") && naming::is_typed_extension(e))
+                .then(|| e.to_ascii_lowercase())
+        })
+    };
+    let from_protocol = || {
+        text("protocol")
+            .to_ascii_lowercase()
+            .contains("m3u8")
+            .then(|| "mp4".to_owned())
+    };
+    let from_codec = || codec_extension(&vcodec, &acodec).map(str::to_owned);
+    let from_media_shape = || {
+        let has_dim = |k: &str| {
+            f.get(k)
+                .and_then(serde_json::Value::as_u64)
+                .is_some_and(|n| n > 0)
+        };
+        (has_dim("height") || has_dim("width")).then(|| "mp4".to_owned())
+    };
+    match from_address
+        .or_else(from_type)
+        .or_else(from_declared_ext)
+        .or_else(from_protocol)
+        .or_else(from_codec)
+        .or_else(from_media_shape)
+    {
         Some(e) => {
             f["ext"] = serde_json::Value::String(e);
             true
         }
         None => false,
     }
+}
+
+/// Container extension inferred from yt-dlp's `vcodec`/`acodec` when `ext` was a script name.
+fn codec_extension(vcodec: &str, acodec: &str) -> Option<&'static str> {
+    let known = |c: &str| !c.is_empty() && c != "none" && c != "unknown";
+    if known(vcodec) {
+        if vcodec.starts_with("vp8") || vcodec.starts_with("vp9") || vcodec.starts_with("vp09") {
+            return Some("webm");
+        }
+        if vcodec.starts_with("avc")
+            || vcodec.starts_with("h264")
+            || vcodec.starts_with("hev")
+            || vcodec.starts_with("hvc")
+            || vcodec.starts_with("hevc")
+            || vcodec.starts_with("mp4v")
+            || vcodec.starts_with("av01")
+            || vcodec.starts_with("av1")
+        {
+            return Some("mp4");
+        }
+    } else if vcodec == "none" && known(acodec) {
+        if acodec.starts_with("mp4a") || acodec.starts_with("aac") {
+            return Some("m4a");
+        }
+        if acodec.starts_with("mp3") {
+            return Some("mp3");
+        }
+        if acodec.starts_with("opus") || acodec.starts_with("vorbis") {
+            return Some("ogg");
+        }
+        if acodec.starts_with("flac") {
+            return Some("flac");
+        }
+    }
+    None
 }
 
 /// yt-dlp's readers that know a video only from the page it is on, so its title is the page's
@@ -378,27 +478,42 @@ pub fn parse(json: &[u8]) -> Option<Video> {
             .into_iter()
             // yt-dlp never chooses a DRM format (`has_drm` true; "maybe" it still tries).
             .filter(|f| f.has_drm.as_ref().and_then(serde_json::Value::as_bool) != Some(true))
-            .map(|f| Format {
-                video: has(&f.vcodec),
-                audio: has(&f.acodec),
-                id: f.format_id,
-                ext: f.ext.unwrap_or_default(),
-                height: f.height,
-                width: f.width,
-                fps: f.fps.filter(|x| x.is_finite() && *x > 0.0),
-                approx: f.filesize.is_none(),
-                size: f.filesize.or(f.filesize_approx).or_else(|| estimate(f.tbr)),
-                tbr: f.tbr,
-                hls: f.protocol.as_deref().is_some_and(|p| p.contains("m3u8")),
-                vcodec: f.vcodec,
-                acodec: f.acodec,
-                // SDR is none: what a stream's own playlist (`crate::manifest`) says too.
-                range: f.dynamic_range.filter(|r| !r.eq_ignore_ascii_case("SDR")),
-                language_preference: f.language_preference,
-                quality: f.quality,
-                channels: f.audio_channels,
-                preference: f.preference,
-                language: f.language.as_deref().and_then(language_code),
+            .map(|f| {
+                let size = f.filesize.or(f.filesize_approx).or_else(|| estimate(f.tbr));
+                // A plain file yt-dlp gave no size for: its server can say (#2199).
+                let plain = matches!(f.protocol.as_deref(), None | Some("http" | "https"));
+                let address = f
+                    .url
+                    .filter(|u| {
+                        size.is_none()
+                            && plain
+                            && url::Url::parse(u)
+                                .is_ok_and(|u| matches!(u.scheme(), "http" | "https"))
+                    })
+                    .map(|u| (u, f.http_headers.unwrap_or_default().into_iter().collect()));
+                Format {
+                    video: has(&f.vcodec),
+                    audio: has(&f.acodec),
+                    id: f.format_id,
+                    ext: f.ext.unwrap_or_default(),
+                    height: f.height,
+                    width: f.width,
+                    fps: f.fps.filter(|x| x.is_finite() && *x > 0.0),
+                    approx: f.filesize.is_none(),
+                    size,
+                    address,
+                    tbr: f.tbr,
+                    hls: f.protocol.as_deref().is_some_and(|p| p.contains("m3u8")),
+                    vcodec: f.vcodec,
+                    acodec: f.acodec,
+                    // SDR is none: what a stream's own playlist (`crate::manifest`) says too.
+                    range: f.dynamic_range.filter(|r| !r.eq_ignore_ascii_case("SDR")),
+                    language_preference: f.language_preference,
+                    quality: f.quality,
+                    channels: f.audio_channels,
+                    preference: f.preference,
+                    language: f.language.as_deref().and_then(language_code),
+                }
             })
             .collect(),
         subtitles: tracks(raw.subtitles),
@@ -534,7 +649,24 @@ pub fn look_up_kept(
     // Kept until yt-dlp has answered.
     let (theirs, _cookies) = browser.args(url)?;
     args.extend(theirs);
-    let out = proc::look_up(exe, &args, url, LOOK_UP_TIMEOUT)?;
+    let out = match proc::look_up(exe, &args, url, LOOK_UP_TIMEOUT) {
+        Ok(out) => out,
+        Err(ProcError::Failed { message, .. })
+            if is_forbidden_lookup(&message) && browser.referer.is_some() =>
+        {
+            let mut with_fetch = args;
+            if let Some(extra) = sec_fetch_args(url, browser.referer.as_deref()) {
+                with_fetch.extend(extra);
+                proc::look_up(exe, &with_fetch, url, LOOK_UP_TIMEOUT)?
+            } else {
+                return Err(ProcError::Failed {
+                    tool: "yt-dlp".into(),
+                    message,
+                });
+            }
+        }
+        Err(e) => return Err(e),
+    };
     let mut looked = parse_looked(&out.json).ok_or_else(|| ProcError::Failed {
         tool: "yt-dlp".into(),
         message: "it gave no video information".into(),
@@ -543,6 +675,26 @@ pub fn look_up_kept(
         v.needs_js_runtime = proc::missing_js_runtime(&out.warnings, proc::js_runtime_here(exe));
     }
     Ok((looked, out))
+}
+
+/// yt-dlp's own words for a refusal ("HTTP Error 403: Forbidden"), not any "403" in a message
+/// (a video's id or title can hold one).
+fn is_forbidden_lookup(message: &str) -> bool {
+    message.contains("HTTP Error 403")
+}
+
+fn sec_fetch_args(url: &str, referer: Option<&str>) -> Option<Vec<String>> {
+    let target = url::Url::parse(url).ok()?;
+    let ref_url = referer.and_then(|r| url::Url::parse(r).ok());
+    let site = mdm_engine::download::sec_fetch_site(ref_url.as_ref(), &target);
+    Some(vec![
+        "--add-header".to_owned(),
+        format!("Sec-Fetch-Site:{site}"),
+        "--add-header".to_owned(),
+        "Sec-Fetch-Mode:no-cors".to_owned(),
+        "--add-header".to_owned(),
+        "Sec-Fetch-Dest:video".to_owned(),
+    ])
 }
 
 /// Look `url` up as one video (a list is an error here).
@@ -2151,6 +2303,44 @@ mod tests {
         assert_eq!(typed_scripts(program.clone()), program);
     }
 
+    #[test]
+    fn a_scripts_video_with_non_mime_format_id_gets_its_real_type() {
+        let with_video_ext = br#"{
+            "title": "clip",
+            "ext": "php",
+            "format_id": "720p",
+            "video_ext": "mp4",
+            "url": "https://u.test/remote_control.php?id=3",
+            "formats": [{"format_id": "720p", "ext": "php", "video_ext": "mp4", "url": "https://u.test/remote_control.php?id=3"}],
+            "requested_downloads": [{"format_id": "720p", "ext": "php", "video_ext": "mp4", "url": "https://u.test/remote_control.php?id=3"}]
+        }"#;
+        let fixed: serde_json::Value =
+            serde_json::from_slice(&typed_scripts(with_video_ext.to_vec())).unwrap();
+        assert_eq!(fixed["ext"], "mp4");
+        assert_eq!(fixed["formats"][0]["ext"], "mp4");
+        assert_eq!(fixed["requested_downloads"][0]["ext"], "mp4");
+
+        let with_hls = br#"{"title": "live", "ext": "php", "format_id": "0", "protocol": "m3u8_native", "url": "https://u.test/play.php?id=1"}"#;
+        let fixed: serde_json::Value =
+            serde_json::from_slice(&typed_scripts(with_hls.to_vec())).unwrap();
+        assert_eq!(fixed["ext"], "mp4");
+
+        let with_vp9 = br#"{"title": "v", "ext": "php", "format_id": "hd", "vcodec": "vp9", "url": "https://u.test/play.php"}"#;
+        let fixed: serde_json::Value =
+            serde_json::from_slice(&typed_scripts(with_vp9.to_vec())).unwrap();
+        assert_eq!(fixed["ext"], "webm");
+
+        let audio_only = br#"{"title": "a", "ext": "php", "format_id": "0", "vcodec": "none", "acodec": "mp4a.40.2", "url": "https://u.test/play.php"}"#;
+        let fixed: serde_json::Value =
+            serde_json::from_slice(&typed_scripts(audio_only.to_vec())).unwrap();
+        assert_eq!(fixed["ext"], "m4a");
+
+        let with_height = br#"{"title": "v", "ext": "php", "format_id": "720p", "height": 720, "url": "https://u.test/play.php"}"#;
+        let fixed: serde_json::Value =
+            serde_json::from_slice(&typed_scripts(with_height.to_vec())).unwrap();
+        assert_eq!(fixed["ext"], "mp4");
+    }
+
     /// #320: yt-dlp's answer for a plain file (real output, 2026.10.26) says `direct` and no size.
     #[test]
     fn a_direct_file_takes_the_size_the_server_said() {
@@ -2169,6 +2359,35 @@ mod tests {
         let sized =
             r#"{"title": "t", "direct": true, "formats": [{"format_id": "mp4", "filesize": 9}]}"#;
         assert!(!parse(sized.as_bytes()).unwrap().needs_size());
+    }
+
+    /// #2199: an Instagram reel's formats (yt-dlp's shape, addresses made up): plain files with
+    /// no size, whose servers are asked, with the headers yt-dlp sends; a stream's and a sized
+    /// one's are not.
+    #[test]
+    fn plain_files_without_a_size_are_asked_of_their_servers() {
+        let json = r#"{"title": "reel", "duration": 12.5, "formats": [
+            {"format_id": "8", "ext": "mp4", "height": 1280, "width": 720, "vcodec": "avc1",
+             "acodec": "mp4a", "protocol": "https", "url": "https://cdn.test/v/8.mp4?sig=1",
+             "http_headers": {"User-Agent": "Mozilla/5.0", "Referer": "https://site.test/"}},
+            {"format_id": "hls-1", "ext": "mp4", "height": 720, "vcodec": "avc1",
+             "acodec": "mp4a", "protocol": "m3u8_native", "url": "https://cdn.test/v.m3u8"},
+            {"format_id": "9", "ext": "mp4", "height": 640, "vcodec": "avc1", "acodec": "mp4a",
+             "protocol": "https", "url": "https://cdn.test/v/9.mp4", "filesize": 1000},
+            {"format_id": "10", "ext": "mp4", "height": 480, "vcodec": "avc1",
+             "acodec": "mp4a", "url": "ftp://cdn.test/v/10.mp4"}]}"#;
+        let mut v = parse(json.as_bytes()).unwrap();
+        let asks = v.sizes_to_ask();
+        assert_eq!(asks.len(), 1, "{asks:?}");
+        let (index, address, headers) = &asks[0];
+        assert_eq!(v.formats[*index].id, "8");
+        assert_eq!(address, "https://cdn.test/v/8.mp4?sig=1");
+        assert!(headers.contains(&("Referer".into(), "https://site.test/".into())));
+        assert_eq!(v.formats[*index].size, None);
+        v.set_format_size(*index, 2_345_678);
+        assert!(v.sizes_to_ask().is_empty());
+        let f = &v.formats[*index];
+        assert_eq!((f.size, f.approx), (Some(2_345_678), false));
     }
 
     /// #1458: yt-dlp's answer for a plain file whose server sends it as
@@ -2859,5 +3078,28 @@ mod tests {
         assert_eq!(with_language("bv*+ba", "[height=1]"), "bv*+ba");
         assert!(sound_only(&with_language("ba", &de), ""));
         assert!(sound_only(&with_language("flac:", &de), ""));
+    }
+
+    #[test]
+    fn sec_fetch_args_computes_site_from_referer() {
+        let args = sec_fetch_args(
+            "https://video.cizgivedizi.net/abc",
+            Some("https://cizgivedizi.net/dizi/bluey"),
+        )
+        .unwrap();
+        assert_eq!(
+            args,
+            vec![
+                "--add-header",
+                "Sec-Fetch-Site:same-site",
+                "--add-header",
+                "Sec-Fetch-Mode:no-cors",
+                "--add-header",
+                "Sec-Fetch-Dest:video",
+            ]
+        );
+        assert!(is_forbidden_lookup("HTTP Error 403: Forbidden"));
+        assert!(!is_forbidden_lookup("HTTP Error 404: Not Found"));
+        assert!(!is_forbidden_lookup("[youtube] a403b: Video unavailable"));
     }
 }
