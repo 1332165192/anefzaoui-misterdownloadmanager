@@ -2486,6 +2486,9 @@ Everything below ships together, in version 0.6.0, the next release.
 - ✅ Website: the home page names its maker above the contributors' photos, and every photo
   there opens the Contributors page
 - ✅ Android, Google Play edition: yt-dlp 2026.11.23 built in (the other editions update their own)
+- ✅ Download File Info shows the free space where the file goes, red when it won't fit, and
+  Start Download says so instead of starting a download that would be refused
+  ([#2190](https://github.com/anefzaoui/misterdownloadmanager/issues/2190))
 
 ## Being worked on
 

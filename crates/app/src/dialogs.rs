@@ -1974,9 +1974,9 @@ pub struct FileInfo {
     /// The free space in Save As's folder (its volume's, through the nearest folder above it
     /// that is there), looked up off the window's thread: a network share can be slow to answer.
     free: crate::launch::Asked<PathBuf, Option<u64>>,
-    /// Start or Later held while the "not enough free space" question is up: the button pressed
-    /// and the question's text.
-    space_ask: Option<(Start, String)>,
+    /// The "not enough free space" notice's text while it is up (Start Download pressed for a
+    /// download that won't fit where it goes).
+    space_ask: Option<String>,
 }
 
 /// How `FileInfo`'s background probe failed (#1964).
@@ -2414,49 +2414,45 @@ impl FileInfo {
         }
     }
 
-    /// The download won't fit in Save As's folder: (its size, the free space there). None when
-    /// it fits, or either isn't known. A download already running behind the dialog (#597) was
-    /// checked as it started, and its file already takes some of the space: not asked again.
+    /// The download won't fit in Save As's folder: (the bytes the download's own check needs
+    /// there, the file and the room kept free beyond it; the free space there). None when it
+    /// fits, or either isn't known. A download already running behind the dialog (#597) was
+    /// checked as it started, and its file already takes some of the space; one sent to another
+    /// device (Send to) isn't saved here: neither is warned about.
     fn wont_fit(&self, ctx: &egui::Context) -> Option<(u64, u64)> {
-        if self.early.is_some() {
+        if self.early.is_some() || self.send_to.is_some() {
             return None;
         }
         let (size, free) = (self.start_size()?, self.free_space(ctx)?);
-        wont_fit(size, free).then_some((size, free))
+        wont_fit(size, free).then_some((needed_space(size), free))
     }
 
-    /// Start or Later (`out`) for a download that won't fit in Save As's folder: held while the
-    /// question says so. Yes: as pressed; No (or the question's ×): back to the dialog, to pick
-    /// another folder.
+    /// Start Download (`out`) for a download that won't fit in Save As's folder: the download's
+    /// own check would refuse it as it starts, so it isn't started; a notice says why, and OK
+    /// goes back to the dialog, to pick another folder (or Download Later, to start it once
+    /// there is room). Download Later isn't held: the space is checked when it starts.
     fn ask_space(&mut self, ctx: &egui::Context, out: Outcome<Start>) -> Outcome<Start> {
         if matches!(out, Outcome::Closed) {
             self.space_ask = None;
             return out;
         }
-        // A Start pressed again while the question is up waits for its answer.
-        if let Outcome::Done(start) = out
+        if let Outcome::Done(Start::Now) = out
             && self.space_ask.is_none()
         {
-            let Some((size, free)) = self.wont_fit(ctx) else {
-                return Outcome::Done(start);
+            let Some((needed, free)) = self.wont_fit(ctx) else {
+                return out;
             };
-            self.space_ask = Some((start, not_enough_space_text(size, free)));
+            self.space_ask = Some(not_enough_space_text(needed, free));
+        } else if self.space_ask.is_none() {
+            return out;
         }
-        let Some((start, text)) = self.space_ask.take() else {
+        let Some(text) = self.space_ask.take() else {
             return Outcome::Open;
         };
-        match not_enough_space(ctx, &text, self.nth) {
-            Outcome::Done(true) => Outcome::Done(start),
-            Outcome::Done(false) | Outcome::Closed => {
-                // Send to's pick is undone with it: Start then adds it here.
-                self.send_to = None;
-                Outcome::Open
-            }
-            Outcome::Open => {
-                self.space_ask = Some((start, text));
-                Outcome::Open
-            }
+        if let Outcome::Open = not_enough_space(ctx, &text, self.nth) {
+            self.space_ask = Some(text);
         }
+        Outcome::Open
     }
 
     /// The place the download this dialog started early already has (#597): Save As's look
@@ -3679,30 +3675,35 @@ fn free_space_at(folder: &Path) -> Option<u64> {
     mdm_engine::disk::volume_of(folder).map(|v| v.free)
 }
 
-/// A download of `size` bytes won't fit in `free`: the rule the download's own check uses as it
-/// starts ([`mdm_engine::disk::check`]), which keeps [`mdm_engine::disk::MARGIN`] free beyond
-/// the file.
-fn wont_fit(size: u64, free: u64) -> bool {
-    size.saturating_add(mdm_engine::disk::MARGIN) > free
+/// The bytes a download of `size` bytes needs where it goes, as the download's own check counts
+/// them as it starts ([`mdm_engine::disk::check`]): the file and [`mdm_engine::disk::MARGIN`]
+/// kept free beyond it.
+fn needed_space(size: u64) -> u64 {
+    size.saturating_add(mdm_engine::disk::MARGIN)
 }
 
-/// The question's text for a download of `size` bytes where `free` bytes are free.
-fn not_enough_space_text(size: u64, free: u64) -> String {
+/// A download of `size` bytes won't fit in `free`: the download's own check would refuse it.
+fn wont_fit(size: u64, free: u64) -> bool {
+    needed_space(size) > free
+}
+
+/// The notice's text where `needed` bytes are needed ([`needed_space`]) and `free` are free.
+fn not_enough_space_text(needed: u64, free: u64) -> String {
     crate::i18n::fmt(
-        // i18n: Download File Info's question as Start Download or Download Later is pressed, when the file won't fit in the folder it is saved to; {needed} the file's size and {free} the free space there, sizes ("1.2 GB"). Yes starts it anyway; No goes back to pick another folder
+        // i18n: Download File Info's notice as Start Download is pressed, when the file won't fit in the folder it is saved to; {needed} the space the download needs there (the file and some room kept free) and {free} the free space there, sizes ("1.2 GB"). OK goes back to the dialog
         crate::i18n::t(
-            "There isn't enough free space there: {needed} needed, {free} free. Continue anyway?",
+            "There isn't enough free space there: {needed} needed, {free} free. Choose another folder, or use Download Later and start it once there is room.",
         ),
         &[
-            ("needed", &crate::i18n::ltr(&dialog_size(size))),
+            ("needed", &crate::i18n::ltr(&dialog_size(needed))),
             ("free", &crate::i18n::ltr(&dialog_size(free))),
         ],
     )
 }
 
-/// Start or Later in Download File Info for a download that won't fit where it goes: `Done(true)`
-/// continues as pressed; `Done(false)` goes back to the dialog.
-fn not_enough_space(ctx: &egui::Context, text: &str, nth: Nth) -> Outcome<bool> {
+/// Download File Info's notice for a download that won't fit where it goes: `Done` (OK, Enter,
+/// Escape or ×) goes back to the dialog.
+fn not_enough_space(ctx: &egui::Context, text: &str, nth: Nth) -> Outcome<()> {
     // Its growth kept for its own window (#1741: each Download File Info may ask).
     let grow = nth.id("not-enough-space");
     let extra = grow_extra(ctx, &grow);
@@ -3727,29 +3728,17 @@ fn not_enough_space(ctx: &egui::Context, text: &str, nth: Nth) -> Outcome<bool> 
             );
             grow_to(ui.ctx(), &grow, lines, 2);
             let o = o + vec2(0.0, extra);
-            let yes = winui::button(
+            let ok = winui::button(
                 ui,
-                r(o, 94.0, 63.0, 73.0, 21.0),
-                "Yes",
-                ButtonKind::Normal,
-                false,
-                None,
-            )
-            .clicked();
-            // No is the default: Enter goes back to the dialog, to pick another folder.
-            let no = winui::button(
-                ui,
-                r(o, 207.0, 63.0, 73.0, 21.0),
-                "No",
+                r(o, 150.0, 63.0, 73.0, 21.0),
+                "OK",
                 ButtonKind::Default,
                 false,
                 None,
             )
             .clicked();
-            if yes {
-                Outcome::Done(true)
-            } else if no || winui::escape_pressed(ui) || winui::enter_pressed(ui) {
-                Outcome::Done(false)
+            if ok || winui::escape_pressed(ui) || winui::enter_pressed(ui) {
+                Outcome::Done(())
             } else {
                 Outcome::Open
             }
@@ -7749,12 +7738,20 @@ mod tests {
         }
     }
 
-    /// The question gives the file's size and the free space as the dialog shows sizes.
+    /// The notice says the space the download's own check needs (the file and the margin), not
+    /// the file's size alone, and the free space, as the dialog shows sizes.
     #[test]
-    fn the_not_enough_space_question_says_both_sizes() {
-        let text = not_enough_space_text(4 << 30, 1 << 30);
-        assert!(text.contains(&dialog_size(4 << 30)), "{text}");
+    fn the_not_enough_space_notice_says_what_the_check_needs() {
+        let size = 4u64 << 30;
+        let needed = needed_space(size);
+        assert_eq!(needed, size + mdm_engine::disk::MARGIN);
+        let text = not_enough_space_text(needed, 1 << 30);
+        assert!(text.contains(&dialog_size(needed)), "{text}");
         assert!(text.contains(&dialog_size(1 << 30)), "{text}");
+        // Just over the file but under the margin: refused, and the notice's number is more
+        // than what's free.
+        let free = size + mdm_engine::disk::MARGIN / 2;
+        assert!(wont_fit(size, free) && needed_space(size) > free);
     }
 
     /// #1964: certificate detail lines sanitize bidi override characters, C0/C1 controls,
