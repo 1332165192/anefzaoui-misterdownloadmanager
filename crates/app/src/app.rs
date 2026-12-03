@@ -36,6 +36,9 @@ pub(crate) enum View {
     Finished(Option<Category>),
     /// A queue (index into `App::queues`).
     Queue(usize),
+    /// The phone's filters (phone.rs): what is downloading now, and what failed.
+    Active,
+    Failed,
 }
 
 /// What was being added when its address turned out to be in the list already.
@@ -487,6 +490,8 @@ enum Cmd {
     RemoveWithFiles,
     Resume,
     StopAll,
+    /// The phone's summary card: every paused or failed download goes on (Pause all's other side).
+    ResumeAll,
     DeleteCompleted,
     /// Start / stop a queue (index into `App::queues`).
     StartQueue(usize),
@@ -1229,15 +1234,21 @@ enum Popup {
     DropTarget,
     /// Categories right-click: the node's view (None: the "Queues" root).
     Node(Option<View>),
-    /// The phone layout's "more" button: the commands its bars don't show (phone.rs).
-    PhoneMore,
 }
 
 // The main window in a phone's layout (Android).
 #[path = "phone.rs"]
 pub(crate) mod phone;
+#[path = "phonedl.rs"]
+pub(crate) mod phonedl;
+#[path = "phoneforms.rs"]
+pub(crate) mod phoneforms;
+#[path = "phoneoptions.rs"]
+pub(crate) mod phoneoptions;
 #[path = "phonesettings.rs"]
 pub(crate) mod phonesettings;
+#[path = "phonesystem.rs"]
+pub(crate) mod phonesystem;
 #[path = "phonetorrent.rs"]
 pub(crate) mod phonetorrent;
 
@@ -1407,6 +1418,8 @@ pub struct App {
     list_view: View,
     /// The download Move/Rename's dialog is for (winui::start_pick answers later).
     move_rename_for: Option<u64>,
+    /// A phone's Move/Rename sheet while it is open (phoneforms.rs).
+    phone_move: Option<phoneforms::MoveSheet>,
     /// The downloads Move/Rename's folder dialog is for, several selected (#333).
     move_many_for: Vec<u64>,
     /// The Categories tree has the keys (else the list or the toolbar; Tab moves between them).
@@ -1603,6 +1616,23 @@ pub struct App {
     phone_pages: Vec<phone::PhonePage>,
     /// The phone's snackbar (Pause all's, with Undo), while it shows.
     phone_snack: Option<crate::phonekit::Snack>,
+    /// What the phone's snackbar's action undoes (phonedl.rs).
+    phone_snack_undo: phonedl::Undo,
+    /// Downloads deleted on the phone, hidden while their Undo is offered (phonedl.rs).
+    phone_trash: Option<phonedl::Trash>,
+    /// The phone's delete sheet, its more-options sheet and its sort dialog (phonedl.rs).
+    phone_delete: Option<phonedl::DeleteAsk>,
+    phone_more: bool,
+    /// Selection mode's ⋮ sheet, for the first download picked, and the submenu shown as a
+    /// choice dialog (its commands) (phonedl.rs).
+    phone_pick_more: Option<u64>,
+    phone_pick_sub: Option<(crate::phonekit::Dialog, Vec<Cmd>, Option<u64>)>,
+    phone_sort: Option<crate::phonekit::Dialog>,
+    /// Create folder, opened by `/show create-folder` (its check and screenshots).
+    phone_folder_ask: Option<dialogs::CreateFolder>,
+    /// Add to queue → Create new queue on a phone: its name's dialog, and the downloads the new
+    /// queue takes once named.
+    phone_new_queue: Option<(crate::phonekit::Dialog, Vec<u64>)>,
     /// Right-click → Torrent → Add trackers… (#39).
     add_trackers: Option<crate::torrentdlg::AddTrackers>,
     torrent_files: Option<crate::torrentfiles::TorrentFiles>,
@@ -2430,6 +2460,7 @@ impl App {
             Some(View::Queue(q)) if q < queues.len() => View::Queue(q),
             Some(v @ View::Cat(c)) if known(Some(c)) => v,
             Some(v @ (View::Unfinished(c) | View::Finished(c))) if known(c) => v,
+            Some(v @ (View::Active | View::Failed)) => v,
             _ => View::All,
         };
         let show_categories = settings.show_categories;
@@ -2463,6 +2494,7 @@ impl App {
             menubar_at: 0,
             toolbar_at: 0,
             move_rename_for: None,
+            phone_move: None,
             move_many_for: Vec::new(),
             list_view: view,
             add_url: None,
@@ -2554,6 +2586,15 @@ impl App {
             torrent_settings: None,
             phone_pages: Vec::new(),
             phone_snack: None,
+            phone_snack_undo: Default::default(),
+            phone_trash: None,
+            phone_delete: None,
+            phone_more: false,
+            phone_pick_more: None,
+            phone_pick_sub: None,
+            phone_sort: None,
+            phone_folder_ask: None,
+            phone_new_queue: None,
             add_trackers: None,
             torrent_files: None,
             rss: Default::default(),
@@ -2722,6 +2763,47 @@ impl App {
                 "Clear all filters",
                 Cmd::ClearFilters,
             )
+        } else if !self.items.is_empty()
+            && phone::active(&self.ui_ctx)
+            && matches!(
+                self.view,
+                View::Active | View::Failed | View::Unfinished(None) | View::Finished(None)
+            )
+        {
+            match self.view {
+                View::Active => (
+                    // i18n: the phone's empty Downloading filter: its title
+                    crate::i18n::mark("Nothing is downloading"),
+                    // i18n: the phone's empty Downloading filter: under its title
+                    crate::i18n::mark("Downloads show here while they run."),
+                    "Show all downloads",
+                    Cmd::ShowAll,
+                ),
+                View::Failed => (
+                    // i18n: the phone's empty Failed filter: its title
+                    crate::i18n::mark("No failed downloads"),
+                    // i18n: the phone's empty Failed filter: under its title
+                    crate::i18n::mark("A download that fails shows here, with Retry."),
+                    "Show all downloads",
+                    Cmd::ShowAll,
+                ),
+                View::Unfinished(_) => (
+                    // i18n: the phone's empty Unfinished filter: its title
+                    crate::i18n::mark("Nothing unfinished"),
+                    // i18n: the phone's empty Unfinished filter: under its title
+                    crate::i18n::mark("Paused and waiting downloads show here."),
+                    "Show all downloads",
+                    Cmd::ShowAll,
+                ),
+                _ => (
+                    // i18n: the phone's empty Finished filter: its title
+                    crate::i18n::mark("Nothing finished yet"),
+                    // i18n: the phone's empty Finished filter: under its title
+                    crate::i18n::mark("Finished downloads show here."),
+                    "Show all downloads",
+                    Cmd::ShowAll,
+                ),
+            }
         } else if !self.items.is_empty() {
             (
                 // i18n: title in the empty download list (this category or queue has no downloads)
@@ -3030,10 +3112,26 @@ impl App {
     /// Does `view` (a node of the Categories tree) hold this download?
     fn in_view(&self, view: View, i: &Item) -> bool {
         let in_cat = |c: Option<Category>| c.is_none_or(|c| i.category == c);
+        // Deleted on the phone a moment ago: hidden while its Undo is offered (phonedl.rs).
+        if self.phone_trash.is_some() && self.in_trash(i.id) {
+            return false;
+        }
         match view {
             View::All => true,
             View::Cat(c) => i.category == c,
+            // The phone has its own Failed filter: a failed download isn't "unfinished" there.
+            View::Unfinished(c) if phone::active(&self.ui_ctx) => {
+                !matches!(i.status, Status::Complete | Status::Error) && in_cat(c)
+            }
             View::Unfinished(c) => i.status != Status::Complete && in_cat(c),
+            View::Active => i.live.is_some(),
+            // A finished archive whose test found it damaged is a failure too (not a success).
+            View::Failed => {
+                i.status == Status::Error || (i.status == Status::Complete && i.damaged)
+            }
+            View::Finished(c) if phone::active(&self.ui_ctx) => {
+                i.status == Status::Complete && !i.damaged && in_cat(c)
+            }
             View::Finished(c) => i.status == Status::Complete && in_cat(c),
             View::Queue(q) => self.queues.get(q).is_some_and(|q| q.items.contains(&i.id)),
         }
@@ -3299,6 +3397,9 @@ impl App {
         if ids.is_empty() {
             return;
         }
+        // A phone with queues of the person's own: which one is asked (a sheet), as the queue
+        // a download waits in is the point of Download later there.
+        let ask = ask || (cfg!(target_os = "android") && self.queues.len() > 2);
         if ask && self.queue_pick.is_none() {
             let queues = self
                 .queues
@@ -3308,6 +3409,21 @@ impl App {
             self.queue_pick = Some((ids, dialogs::QueuePick::new(queues)));
         } else {
             self.queues[0].items.extend(ids);
+            // The phone says where it went (the Queues tab has it).
+            if cfg!(target_os = "android") {
+                self.phone_snack = Some(crate::phonekit::Snack::new(
+                    crate::i18n::fmt(
+                        // i18n: the phone's message after Download later: the queue the download waits in
+                        crate::i18n::t("Waiting in {queue}"),
+                        &[(
+                            "queue",
+                            &crate::i18n::isolate(crate::i18n::t(&self.queues[0].name)),
+                        )],
+                    ),
+                    None,
+                    Vec::new(),
+                ));
+            }
         }
         self.dirty = true;
     }
@@ -3885,6 +4001,13 @@ impl App {
             "renderer-lost" if crate::offscreen() => crate::renderer::test_device_lost(),
             // The first start's setup, at its first step or at the one named (setup:helpers);
             // `helpers` is its helpers' step (the window that offered them before #1839).
+            // The phone: its own first start, the Welcome page (setup.rs's window is the desktop's).
+            "setup" | "helpers" | "welcome" if phone::active(ctx) => {
+                self.phone_open(phone::PhonePage::System(Box::new(
+                    phonesystem::SystemPage::Welcome,
+                )));
+                self.setup_weighed = true;
+            }
             "setup" | "helpers" => {
                 let step = if window == "helpers" { "helpers" } else { tab };
                 self.setup = crate::setup::Setup::new(crate::setup::Need::ALL).map(|s| {
@@ -3910,7 +4033,25 @@ impl App {
             }
             // Off-screen test copies: Downloads complete's summary of the list's finished and
             // failed downloads, as a batch's group shows it (#2008's shots of its failed lines).
-            "group-done" if crate::offscreen() => {
+            // A download's windows on the phone (agent B's screenshots and checks).
+            "limit-notice" => {
+                self.limit_notice =
+                    Some(dialogs::LimitNotice::new(100, 3, Duration::from_secs(3600)))
+            }
+            "complete" => {
+                if let Some(i) = self.items.iter().find(|i| i.status == Status::Complete) {
+                    self.complete.push(Complete::of(i));
+                }
+            }
+            "create-folder" => {
+                self.phone_folder_ask = Some(dialogs::CreateFolder::new(
+                    self.downloads.join("New folder"),
+                ));
+            }
+            "needs-7zip" => {
+                self.extracts.needs_7zip = Some(crate::extractq::ToolDialog::named("archive.7z"));
+            }
+            "group-done" if crate::offscreen() || phone::active(ctx) => {
                 let of = |s: Status| -> Vec<u64> {
                     self.items
                         .iter()
@@ -3923,7 +4064,14 @@ impl App {
                     .push(dialogs::GroupDone::new(0, &finished, &failed, &self.items));
             }
             "torrent-settings" => {
-                self.run(Cmd::TorrentSettings, None, ctx);
+                // A phone: the page Settings → Torrents' row opens, at once.
+                if phone::active(ctx) {
+                    self.torrent_settings.get_or_insert_with(|| {
+                        crate::torrentdlg::TorrentSettings::new(&self.settings)
+                    });
+                } else {
+                    self.run(Cmd::TorrentSettings, None, ctx);
+                }
                 if tab == "trackers"
                     && let Some(t) = &mut self.torrent_settings
                 {
@@ -4063,6 +4211,14 @@ impl App {
                     v.show_sample_adaptive(tab == "runtime");
                 }
             }
+            // The phone's quality sheet over Download video's page: the sample video's
+            // qualities, `video-qualities:loading` while the look-up waits (its skeleton).
+            "video-qualities" => {
+                self.run(Cmd::VideoPage, None, ctx);
+                if let Some(v) = &mut self.video_dlg {
+                    v.show_qualities(crate::app::phone::active(ctx), tab == "loading");
+                }
+            }
             // A sample playlist (#69), its quality by its place in the list: `video-playlist:8`.
             "video-playlist" => {
                 self.run(Cmd::VideoPage, None, ctx);
@@ -4096,7 +4252,9 @@ impl App {
             "move-rename" => {
                 self.popup = None;
                 self.open_menu = None;
-                self.run(Cmd::MoveRename, None, ctx);
+                // A phone keeps no selection out of selection mode: the first download's.
+                let target = if phone::active(ctx) { first } else { None };
+                self.run(Cmd::MoveRename, target, ctx);
             }
             "shortcuts" => self.run(Cmd::Shortcuts, None, ctx),
             // The Help menu's windows and Download a gallery, for screenshots (#192). updates
@@ -4531,6 +4689,19 @@ impl App {
                 ..Default::default()
             };
             self.grab_package(found, ctx);
+            return;
+        }
+        // A phone: a video's page shared or opened with MDM (YouTube, Instagram…) goes to the
+        // Download video page, as Add link's OK takes it there; it was added as a file named
+        // after its address ("watch"). A browser's caught download names its file (`name`).
+        if !cmd.silent
+            && cmd.name.is_none()
+            && cmd.post.is_none()
+            && crate::app::phone::active(ctx)
+            && mdm_tools::pages::is_video_page(&url)
+        {
+            self.show_for_dialog(ctx);
+            self.video_dlg = Some(self.video_dialog(Some((url.as_str(), cmd))));
             return;
         }
         // A fresh address for a download waiting for one (its link expired): that download goes
@@ -5256,7 +5427,7 @@ impl App {
 
     /// A download's Cancel, in its progress window or the tray icon's panel (#1365): stopped
     /// (a live recording killed, not saved: `stop`), and its progress window closed.
-    fn cancel_download(&mut self, id: u64) {
+    pub(crate) fn cancel_download(&mut self, id: u64) {
         self.stop(id);
         self.progress.retain(|p| p.id != id);
     }
@@ -5477,6 +5648,10 @@ impl App {
     /// Delete only takes the downloads off the list, never their files; Shift+Delete still asks,
     /// as nothing leaves the disk unasked (#1563). Running downloads are left alone.
     fn ask_delete(&mut self, ids: Vec<u64>, files: bool) {
+        // A phone: a sheet with the choice about the files, then Undo (phonedl.rs).
+        if phone::active(&self.ui_ctx) {
+            return self.phone_ask_delete(ids);
+        }
         let gone: Vec<&Item> = ids
             .iter()
             .filter_map(|id| self.items.iter().find(|i| i.id == *id && i.live.is_none()))
@@ -6162,6 +6337,72 @@ impl App {
             };
             self.handle_command(cmd, ctx);
         }
+    }
+
+    /// Torrent settings' choice taken: the network for the next session, the upload limit and
+    /// the seeding limits at once, sharing, and (`assoc_too`: the desktop's window) the
+    /// file associations.
+    fn apply_torrent_choice(&mut self, choice: crate::torrentdlg::TorrentChoice, assoc_too: bool) {
+        let crate::torrentdlg::TorrentChoice {
+            share,
+            assoc,
+            net,
+            upload,
+            seeding,
+        } = choice;
+        // The network: the next torrent session takes it (torrent_tick).
+        net.apply(&mut self.settings);
+        // The upload limit: at once (torrent_tick sets it on the session).
+        (
+            self.settings.torrent_upload_on,
+            self.settings.torrent_upload_kb,
+        ) = upload;
+        // Seeding limits: the tick stops those over them; raised, the finished
+        // torrents now under them are shared again (when sharing stays on).
+        let s = &mut self.settings;
+        let before = s.sharing_limits();
+        s.torrent_stop_ratio_on = seeding.ratio_on;
+        s.torrent_stop_ratio = seeding.ratio;
+        s.torrent_stop_minutes_on = seeding.minutes_on;
+        s.torrent_stop_minutes = seeding.minutes;
+        if share
+            && share == self.settings.torrent_keep_sharing
+            && before != self.settings.sharing_limits()
+        {
+            self.torrent_host.set_sharing(
+                &self.rt,
+                self.session_hashes(),
+                self.complete_torrents(),
+                true,
+            );
+        }
+        if share != self.settings.torrent_keep_sharing {
+            self.settings.torrent_keep_sharing = share;
+            self.torrent_host.set_sharing(
+                &self.rt,
+                self.session_hashes(),
+                self.complete_torrents(),
+                share,
+            );
+        }
+        if assoc_too && Some(assoc) != self.settings.torrent_associations {
+            self.settings.torrent_associations = Some(assoc);
+            // Not from an instance off the screens (a test's), as at start.
+            if !crate::offscreen() {
+                #[cfg(windows)]
+                crate::win32::set_torrent_handlers(assoc);
+                #[cfg(unix)]
+                crate::unix::set_torrent_handlers(assoc);
+            }
+            // Windows: a choice recorded in Default apps for another program stays
+            // first, and only the user can change it (#1091): MDM says so and opens
+            // its page there. Linux and macOS: the switch made MDM the default.
+            #[cfg(windows)]
+            if assoc {
+                self.tell_torrent_defaults();
+            }
+        }
+        self.dirty = true;
     }
 
     /// Open (or bring back) the File Properties of a download.
@@ -7049,6 +7290,22 @@ impl App {
             VideoGoes::Start => self.start(id, true),
             VideoGoes::AskQueue => self.queue_later(vec![id], true),
             VideoGoes::MainQueue => self.queue_later(vec![id], false),
+        }
+        // On a phone, a word that it went (Download video's page closes on it).
+        if phone::active(&self.ui_ctx) {
+            self.phone_empty_trash();
+            self.phone_snack_undo = phonedl::Undo::Resume;
+            let shown = crate::i18n::isolate(&name);
+            let text = if goes == VideoGoes::Start {
+                crate::i18n::fmt(crate::i18n::t("Downloading {name}"), &[("name", &shown)])
+            } else {
+                crate::i18n::fmt(
+                    // i18n: the phone's message after a video was added for later; {name} = its file name
+                    crate::i18n::t("{name} is waiting in the queue"),
+                    &[("name", &shown)],
+                )
+            };
+            self.phone_snack = Some(crate::phonekit::Snack::new(text, None, Vec::new()));
         }
         self.dirty = true;
     }
@@ -9936,6 +10193,17 @@ impl App {
                 }
             }
             Cmd::StopAll => self.stop_all(),
+            Cmd::ResumeAll => {
+                let ids: Vec<u64> = self
+                    .items
+                    .iter()
+                    .filter(|i| i.live.is_none() && i.status != Status::Complete && i.can_start())
+                    .map(|i| i.id)
+                    .collect();
+                for id in ids {
+                    self.run(Cmd::Resume, Some(id), ctx);
+                }
+            }
             Cmd::DeleteCompleted => self.delete_completed(),
             Cmd::StartQueue(q) => self.start_queue(q),
             Cmd::StopQueue(q) => self.stop_queue(q),
@@ -9991,6 +10259,12 @@ impl App {
                     self.give_keys(Pane::List);
                 }
                 self.dirty = true;
+            }
+            // A phone: its own searchable language page (phonesettings.rs).
+            Cmd::ChooseLanguage if phone::active(ctx) => {
+                phone::set_tab(ctx, phone::Tab::Settings);
+                self.phone_pages
+                    .push(phone::PhonePage::Language(Default::default()));
             }
             Cmd::ChooseLanguage => {
                 if self.lang_picker.is_none() {
@@ -10215,6 +10489,15 @@ impl App {
                 self.apply_speed_limit();
                 self.dirty = true;
             }
+            // A phone: the speed limiter is a part of its Settings' Connection page.
+            Cmd::LimiterSettings if phone::active(ctx) => {
+                self.phone_pages
+                    .retain(|p| !matches!(p, phone::PhonePage::Settings(_)));
+                phone::set_tab(ctx, phone::Tab::Settings);
+                self.phone_pages.push(phone::PhonePage::Settings(
+                    phonesettings::SettingsPage::new(phonesettings::Section::Connection),
+                ));
+            }
             Cmd::LimiterSettings => {
                 self.speed_settings = Some(dialogs::SpeedSettings::new(&self.settings));
             }
@@ -10235,9 +10518,21 @@ impl App {
                 }
             }
             Cmd::AddMagnet => self.open_torrent_dialog(None, ctx),
+            // The phone: Help's own page (quick answers, then the guide's pages in MDM's browser).
+            Cmd::HelpPage("README.md") if phone::active(ctx) => {
+                self.phone_open(phone::PhonePage::System(Box::new(
+                    phonesystem::SystemPage::Help,
+                )));
+            }
             Cmd::HelpPage(page) => crate::help::open_page(page),
             Cmd::Shortcuts => self.shortcuts = Some(crate::help::Shortcuts),
             Cmd::ReportProblem => crate::help::report_problem(),
+            // The phone: its own Updates page (Google Play's edition: where updates come from).
+            Cmd::CheckUpdates if phone::active(ctx) => {
+                self.phone_open(phone::PhonePage::System(Box::new(
+                    phonesystem::SystemPage::Updates(phonesystem::UpdatesPage::new()),
+                )));
+            }
             Cmd::CheckUpdates => {
                 if self.updates.is_none() {
                     self.updates = Some(crate::help::Updates::check(&self.rt, ctx));
@@ -10245,12 +10540,37 @@ impl App {
                 // The automatic check's, waiting (#1773): asked for now, it shows at once.
                 self.updates_auto = false;
             }
+            // A phone: About is a page of its Settings (phoneoptions.rs about_rows).
+            Cmd::About if phone::active(ctx) => {
+                self.phone_pages
+                    .retain(|p| !matches!(p, phone::PhonePage::Settings(_)));
+                phone::set_tab(ctx, phone::Tab::Settings);
+                self.phone_pages.push(phone::PhonePage::Settings(
+                    phonesettings::SettingsPage::new(phonesettings::Section::About),
+                ));
+            }
             Cmd::About => self.about = Some(crate::help::About),
             Cmd::Support => crate::help::support(),
+            // The phone: Android's share sheet with the message.
+            #[cfg(target_os = "android")]
+            Cmd::TellFriend if phone::active(ctx) => {
+                let _ =
+                    crate::android::query("shareText", Some(&crate::help::TellFriend::message()));
+            }
             Cmd::TellFriend => {
                 if self.tell_friend.is_none() {
                     self.tell_friend = Some(crate::help::TellFriend::new());
                 }
+            }
+            // A phone: sharing, the connection and the speed are Settings → Torrents' rows; its
+            // Torrent settings row opens the rest (phonesettings.rs, torrentdlg.rs).
+            Cmd::TorrentSettings
+                if phone::active(ctx)
+                    && !phonesettings::acting(ctx, phonesettings::Section::Torrents) =>
+            {
+                self.phone_pages.push(phone::PhonePage::Settings(
+                    phonesettings::SettingsPage::new(phonesettings::Section::Torrents),
+                ));
             }
             Cmd::TorrentSettings => {
                 if self.torrent_settings.is_none() {
@@ -10258,6 +10578,9 @@ impl App {
                         Some(crate::torrentdlg::TorrentSettings::new(&self.settings));
                 }
             }
+            // RSS feeds aren't offered on a phone yet (no phone menu has them; their window is
+            // the desktop's): nothing opens there, so no desktop window is drawn on a phone.
+            Cmd::RssFeeds(_) if phone::active(ctx) => {}
             Cmd::RssFeeds(rules) => {
                 if self.rss_dlg.is_none() {
                     self.rss_dlg = Some(crate::rssdlg::RssWindow::new(&self.rss, rules));
@@ -10340,6 +10663,12 @@ impl App {
             // Read now, off the window's thread; what it holds opens a window when it comes
             // (`batch_from_clipboard`).
             Cmd::BatchClipboard => self.batch_clip = Some(crate::clipboard::Prefill::ask()),
+            // A phone: its own Settings (phonesettings.rs), never the desktop's Options window.
+            Cmd::Options if phone::active(ctx) => {
+                self.phone_pages
+                    .retain(|p| !matches!(p, phone::PhonePage::Settings(_)));
+                phone::set_tab(ctx, phone::Tab::Settings);
+            }
             Cmd::Options => {
                 if self.options.is_none() {
                     self.options = Some(
@@ -10354,6 +10683,38 @@ impl App {
                 } else {
                     dialogs::raise(ctx, dialogs::dialog_viewport("options"));
                 }
+            }
+            // The phone: the Scheduler is the Queues tab, each queue's schedule on its own page.
+            Cmd::Scheduler if phone::active(ctx) => {
+                self.phone_pages.clear();
+                phone::set_tab(ctx, phone::Tab::Queues);
+            }
+            Cmd::EditQueue(q) | Cmd::ScheduleQueue(q)
+                if phone::active(ctx) && q < self.queues.len() =>
+            {
+                let name = self.queues[q].name.clone();
+                self.phone_open(phone::PhonePage::System(Box::new(
+                    phonesystem::SystemPage::Queue(phonesystem::QueuePage::new(&name)),
+                )));
+            }
+            // On a phone, for downloads (Add to queue → Create new queue): the new queue's name,
+            // then it takes them, where the person is (no jump to the Queues tab).
+            Cmd::NewQueue if phone::active(ctx) && !self.targets(target).is_empty() => {
+                let name = self.free_queue_name();
+                self.phone_new_queue = Some((
+                    crate::phonekit::Dialog::text(
+                        crate::i18n::t("New queue"),
+                        crate::i18n::t("Name"),
+                        &name,
+                        false,
+                        None,
+                    ),
+                    self.targets(target),
+                ));
+            }
+            Cmd::NewQueue if phone::active(ctx) => {
+                self.phone_pages.clear();
+                phone::set_tab(ctx, phone::Tab::Queues);
             }
             Cmd::Scheduler => {
                 if self.scheduler.is_none() {
@@ -11793,6 +12154,10 @@ impl App {
                 (e, None)
             }
             Popup::Item(None) => (self.blank_entries(), None),
+            // A phone's overflow lists only what applies and isn't on its bar (phonedl.rs).
+            Popup::Item(id) if phone::active(&self.ui_ctx) => {
+                (phonedl::trim_overflow(self.item_entries(id)), id)
+            }
             Popup::Item(id) => (self.item_entries(id), id),
             Popup::QueueDrop(start) => (self.queue_drop(start), None),
             Popup::TorrentDrop => (
@@ -11806,7 +12171,6 @@ impl App {
                 None,
             ),
             Popup::Node(node) => (self.node_entries(node), None),
-            Popup::PhoneMore => (self.phone_more_entries(), None),
             Popup::DropTarget => (
                 vec![
                     MenuEntry::Item("Show Mister Download Manager", Cmd::ShowMain, true, false),
@@ -11817,46 +12181,6 @@ impl App {
                 None,
             ),
         }
-    }
-
-    /// The phone layout's "more" menu: the menu bar's commands its bars leave out, in the menus'
-    /// own words.
-    fn phone_more_entries(&self) -> Vec<MenuEntry<Cmd>> {
-        use MenuEntry::{Item as I, Sep, Sub};
-        let can_stop_all = self.can_stop_all();
-        vec![
-            // First: the top bar's sort button opens it (phone.rs).
-            self.arrange_menu(),
-            Sep,
-            I("Open &torrent file...", Cmd::OpenTorrentFile, true, false),
-            I("Add &magnet link...", Cmd::AddMagnet, true, false),
-            I("Add &batch download", Cmd::Batch, true, false),
-            I(
-                "Download &video from a page...",
-                Cmd::VideoPage,
-                true,
-                false,
-            ),
-            I("&Link grabber...", Cmd::LinkGrabber, true, false),
-            Sep,
-            I("&Stop All", Cmd::StopAll, can_stop_all, false),
-            I(
-                "&Delete All Completed",
-                Cmd::DeleteCompleted,
-                self.items.iter().any(|i| i.status == Status::Complete),
-                false,
-            ),
-            Sep,
-            Sub("Start &queue", true, self.queue_drop(true)),
-            Sub("S&top queue", true, self.queue_drop(false)),
-            I("S&cheduler", Cmd::Scheduler, true, false),
-            I("&Options", Cmd::Options, true, false),
-            I("&Language...", Cmd::ChooseLanguage, true, false),
-            Sep,
-            I("H&elp contents", Cmd::HelpPage("README.md"), true, false),
-            I("&About Mister Download Manager", Cmd::About, true, false),
-            I("&Exit", Cmd::Exit, true, false),
-        ]
     }
 
     /// Right-click on the list's blank space: what applies to the whole list (IDM greys the
@@ -14394,6 +14718,11 @@ impl App {
             .unwrap_or(std::path::Path::new("."))
             .to_path_buf();
         let name = item.file_name.clone();
+        // A phone: a sheet with the name and the folder (Android's picker gives a folder only).
+        if phone::active(&self.ui_ctx) {
+            self.phone_move = Some(phoneforms::MoveSheet::new(vec![id], Some(name), from));
+            return;
+        }
         self.move_rename_for = Some(id);
         winui::start_pick(&self.ui_ctx, "app-move-rename", move || {
             // Off-screen test runs have no Save As box to answer: that folder, the same name.
@@ -14426,6 +14755,11 @@ impl App {
             .parent()
             .unwrap_or(std::path::Path::new("."))
             .to_path_buf();
+        // A phone: the sheet with their folder only (phoneforms.rs).
+        if phone::active(&self.ui_ctx) {
+            self.phone_move = Some(phoneforms::MoveSheet::new(ids, None, from));
+            return;
+        }
         self.move_many_for = ids;
         winui::start_pick(&self.ui_ctx, "app-move-many", move || {
             // Off-screen test runs have no folder dialog to answer.
@@ -14563,13 +14897,16 @@ impl App {
                 // Finish, "View → Language"): the first start opens the phone's own language
                 // page instead (System default first, searchable), and that is the setup.
                 if phone::active(ctx) {
+                    // The first start's Welcome: what MDM does, and its language (the phone's own
+                    // until changed) on a row of it; no system question over it (notifications are
+                    // asked at the first download, phonesystem.rs).
                     if need.language {
                         // The emulator's smoke test (tools/android/smoke.sh) looks for this line
                         // in a fresh install's log.
-                        tracing::info!("first start: the phone's language page");
-                        self.phone_open(phone::PhonePage::Language(
-                            phonesettings::LanguagePage::default(),
-                        ));
+                        tracing::info!("first start: the phone's Welcome page");
+                        self.phone_open(phone::PhonePage::System(Box::new(
+                            phonesystem::SystemPage::Welcome,
+                        )));
                     }
                     self.extension_weighed = true;
                     self.setup_done();
@@ -14585,6 +14922,15 @@ impl App {
                     tracing::info!("first start: the setup window");
                 }
             }
+        }
+        // Whatever made the desktop's setup on a phone: the phone's Welcome page instead.
+        if self.setup.is_some() && phone::active(ctx) {
+            self.setup = None;
+            self.phone_open(phone::PhonePage::System(Box::new(
+                phonesystem::SystemPage::Welcome,
+            )));
+            self.setup_done();
+            return;
         }
         let Some(setup) = &mut self.setup else {
             return;
@@ -14769,6 +15115,7 @@ impl App {
     }
 
     fn dialogs(&mut self, ctx: &egui::Context) {
+        self.phone_dialogs(ctx);
         // The windows that come up by themselves wait while a full-screen app, a presentation or
         // the locked screen is on (#1773): the system asked, each such window below asks whether
         // it may show, and those no longer asked for leave the line at the end.
@@ -14821,6 +15168,22 @@ impl App {
                 Outcome::Open => {}
                 // Cancel: the downloads stay in the list, in no queue; one that started behind
                 // Download File Info runs on (#2203).
+                // A phone: Back (or a tap beside the sheet) cancels the add altogether: the
+                // downloads it was asked for go, with what one that started behind it received
+                // (recheck M4: a row was left waiting in no queue).
+                Outcome::Closed if phone::active(ctx) => {
+                    for id in std::mem::take(&mut self.queue_pick_stops) {
+                        self.stop(id);
+                    }
+                    if let Some((ids, _)) = self.queue_pick.take() {
+                        let idle: Vec<u64> = ids
+                            .into_iter()
+                            .filter(|id| self.items.iter().any(|i| i.id == *id && i.live.is_none()))
+                            .collect();
+                        self.remove_downloads(&idle, true);
+                        self.dirty = true;
+                    }
+                }
                 Outcome::Closed => {
                     self.queue_pick = None;
                     self.queue_pick_stops.clear();
@@ -14841,6 +15204,19 @@ impl App {
                         }
                         if start {
                             self.start_queue(q);
+                        }
+                        if phone::active(ctx) {
+                            self.phone_snack = Some(crate::phonekit::Snack::new(
+                                crate::i18n::fmt(
+                                    crate::i18n::t("Waiting in {queue}"),
+                                    &[(
+                                        "queue",
+                                        &crate::i18n::isolate(crate::i18n::t(&self.queues[q].name)),
+                                    )],
+                                ),
+                                None,
+                                Vec::new(),
+                            ));
                         }
                         self.dirty = true;
                     }
@@ -15102,6 +15478,7 @@ impl App {
                 }
             }
         }
+        self.phone_move_sheet(ctx);
         let mut changes = Vec::new();
         let mut files_requested = Vec::new();
         let items = &self.items;
@@ -15113,6 +15490,10 @@ impl App {
             };
             match pr.show(ctx, icons, item) {
                 Outcome::Open => {
+                    // A phone's page applies each change at once (properties.rs).
+                    if let Some(c) = pr.take_applied() {
+                        changes.push(c);
+                    }
                     if pr.take_files_requested() {
                         files_requested.push(pr.id);
                     }
@@ -15245,71 +15626,19 @@ impl App {
             }
         }
         if let Some(t) = &mut self.torrent_settings {
-            match t.show(ctx) {
+            let out = t.show(ctx);
+            // A phone's page applies each change at once (torrentdlg.rs).
+            let applied = t.take_applied();
+            match out {
                 Outcome::Open => {}
                 Outcome::Closed => self.torrent_settings = None,
-                Outcome::Done(crate::torrentdlg::TorrentChoice {
-                    share,
-                    assoc,
-                    net,
-                    upload,
-                    seeding,
-                }) => {
+                Outcome::Done(choice) => {
                     self.torrent_settings = None;
-                    // The network: the next torrent session takes it (torrent_tick).
-                    net.apply(&mut self.settings);
-                    // The upload limit: at once (torrent_tick sets it on the session).
-                    (
-                        self.settings.torrent_upload_on,
-                        self.settings.torrent_upload_kb,
-                    ) = upload;
-                    // Seeding limits: the tick stops those over them; raised, the finished
-                    // torrents now under them are shared again (when sharing stays on).
-                    let s = &mut self.settings;
-                    let before = s.sharing_limits();
-                    s.torrent_stop_ratio_on = seeding.ratio_on;
-                    s.torrent_stop_ratio = seeding.ratio;
-                    s.torrent_stop_minutes_on = seeding.minutes_on;
-                    s.torrent_stop_minutes = seeding.minutes;
-                    if share
-                        && share == self.settings.torrent_keep_sharing
-                        && before != self.settings.sharing_limits()
-                    {
-                        self.torrent_host.set_sharing(
-                            &self.rt,
-                            self.session_hashes(),
-                            self.complete_torrents(),
-                            true,
-                        );
-                    }
-                    if share != self.settings.torrent_keep_sharing {
-                        self.settings.torrent_keep_sharing = share;
-                        self.torrent_host.set_sharing(
-                            &self.rt,
-                            self.session_hashes(),
-                            self.complete_torrents(),
-                            share,
-                        );
-                    }
-                    if Some(assoc) != self.settings.torrent_associations {
-                        self.settings.torrent_associations = Some(assoc);
-                        // Not from an instance off the screens (a test's), as at start.
-                        if !crate::offscreen() {
-                            #[cfg(windows)]
-                            crate::win32::set_torrent_handlers(assoc);
-                            #[cfg(unix)]
-                            crate::unix::set_torrent_handlers(assoc);
-                        }
-                        // Windows: a choice recorded in Default apps for another program stays
-                        // first, and only the user can change it (#1091): MDM says so and opens
-                        // its page there. Linux and macOS: the switch made MDM the default.
-                        #[cfg(windows)]
-                        if assoc {
-                            self.tell_torrent_defaults();
-                        }
-                    }
-                    self.dirty = true;
+                    self.apply_torrent_choice(choice, true);
                 }
+            }
+            if let Some(choice) = applied {
+                self.apply_torrent_choice(choice, false);
             }
         }
         if let Some(w) = &mut self.rss_dlg {
@@ -15737,7 +16066,14 @@ impl App {
                 Some((p.id, self.limit_of(it, running)?))
             })
             .collect();
+        // A phone: a download's page with its Properties open over it gives way to them.
+        let covered: Vec<u64> = if phone::active(ctx) {
+            self.properties.iter().map(|p| p.id).collect()
+        } else {
+            Vec::new()
+        };
         for p in &mut self.progress {
+            p.phone_covered = covered.contains(&p.id);
             p.limit = limits.get(&p.id).copied();
             p.keep_sharing = self.settings.torrent_keep_sharing;
             if p.host.is_none() {
@@ -16561,11 +16897,27 @@ impl App {
     /// `take_interrupted`) start again (a start reads its own resume state, as Resume's does).
     #[cfg(target_os = "android")]
     pub(crate) fn resume_interrupted(&mut self, ids: &[u64]) {
+        let mut over = Vec::new();
         for &id in ids {
-            if self.items.iter().any(|i| i.id == id && i.can_start()) {
+            if let Some(it) = self.items.iter().find(|i| i.id == id && i.can_start()) {
+                // A server that can't resume: it starts from the beginning, and is said (M17).
+                if it.resumable == Some(false) && it.downloaded > 0 {
+                    over.push(crate::i18n::isolate(&it.file_name));
+                }
                 tracing::info!("download {id}: running when the app last ended, resumed");
                 self.start(id, true);
             }
+        }
+        if let Some(first) = over.first() {
+            self.phone_snack = Some(crate::phonekit::Snack::new(
+                crate::i18n::fmt(
+                    // i18n: the phone's message after the app started again: a download whose server can't resume began again from zero
+                    crate::i18n::t("{name} started over: its server can't resume a download"),
+                    &[("name", first)],
+                ),
+                None,
+                Vec::new(),
+            ));
         }
     }
 

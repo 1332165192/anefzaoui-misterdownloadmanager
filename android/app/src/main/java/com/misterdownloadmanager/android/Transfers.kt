@@ -16,6 +16,7 @@ import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.os.Build
 import android.os.IBinder
+import android.os.SystemClock
 import android.util.Log
 import androidx.annotation.RequiresApi
 import androidx.core.app.NotificationCompat
@@ -39,6 +40,9 @@ import org.json.JSONObject
 object Transfers {
     const val CHANNEL = "downloads"
 
+    /** Finished and failed downloads: heard (the default importance), unlike the progress. */
+    const val CHANNEL_DONE = "finished"
+
     /** The ongoing notification's id; the downloads' own are above it ([Notices]). */
     const val ONGOING_ID = 1
 
@@ -58,8 +62,12 @@ object Transfers {
 
     fun channels(context: Context) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
-        context.getSystemService(NotificationManager::class.java).createNotificationChannel(
+        val manager = context.getSystemService(NotificationManager::class.java)
+        manager.createNotificationChannel(
             NotificationChannel(CHANNEL, context.getString(R.string.app_name), NotificationManager.IMPORTANCE_LOW),
+        )
+        manager.createNotificationChannel(
+            NotificationChannel(CHANNEL_DONE, context.getString(R.string.channel_done), NotificationManager.IMPORTANCE_DEFAULT),
         )
     }
 
@@ -123,6 +131,9 @@ object Transfers {
             .setOngoing(true)
             .setOnlyAlertOnce(true)
             .setSilent(true)
+            // The downloads' own notifications are its group: one entry in the shade.
+            .setGroup(Notices.GROUP)
+            .setGroupSummary(true)
             .setContentIntent(Notices.openApp(context))
         stopLabel?.let { builder.addAction(0, it, StopReceiver.stopAll(context)) }
         return builder.build()
@@ -194,6 +205,8 @@ class StopReceiver : BroadcastReceiver() {
             when (intent.action) {
                 ACTION_STOP_ALL -> nativeStopAll()
                 ACTION_STOP -> intent.getLongExtra(EXTRA_ID, -1).takeIf { it >= 0 }?.let { nativeStop(it) }
+                ACTION_RESUME -> intent.getLongExtra(EXTRA_ID, -1).takeIf { it >= 0 }?.let { nativeResume(it) }
+                ACTION_CANCEL -> intent.getLongExtra(EXTRA_ID, -1).takeIf { it >= 0 }?.let { nativeCancel(it) }
             }
         } catch (e: UnsatisfiedLinkError) {
             // A notification left from a process that has ended (libmdm.so isn't loaded in
@@ -206,9 +219,15 @@ class StopReceiver : BroadcastReceiver() {
 
     private external fun nativeStop(id: Long)
 
+    private external fun nativeResume(id: Long)
+
+    private external fun nativeCancel(id: Long)
+
     companion object {
         private const val ACTION_STOP_ALL = "com.misterdownloadmanager.android.STOP_ALL"
         private const val ACTION_STOP = "com.misterdownloadmanager.android.STOP"
+        private const val ACTION_RESUME = "com.misterdownloadmanager.android.RESUME"
+        private const val ACTION_CANCEL = "com.misterdownloadmanager.android.CANCEL"
         private const val EXTRA_ID = "id"
 
         fun stopAll(context: Context): PendingIntent = PendingIntent.getBroadcast(
@@ -220,6 +239,18 @@ class StopReceiver : BroadcastReceiver() {
         fun stop(context: Context, id: Long, code: Int): PendingIntent = PendingIntent.getBroadcast(
             context, code,
             Intent(context, StopReceiver::class.java).setAction(ACTION_STOP).putExtra(EXTRA_ID, id),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+
+        fun cancel(context: Context, id: Long, code: Int): PendingIntent = PendingIntent.getBroadcast(
+            context, code + 500_000,
+            Intent(context, StopReceiver::class.java).setAction(ACTION_CANCEL).putExtra(EXTRA_ID, id),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+
+        fun resume(context: Context, id: Long, code: Int): PendingIntent = PendingIntent.getBroadcast(
+            context, code,
+            Intent(context, StopReceiver::class.java).setAction(ACTION_RESUME).putExtra(EXTRA_ID, id),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
     }
@@ -235,10 +266,29 @@ object Notices {
     /** Notification ids: the downloads' ids above the ongoing one's. */
     private const val BASE = 1000
 
-    private const val GROUP = "com.misterdownloadmanager.android.DOWNLOADS"
+    /**
+     * A finished, failed or damaged download's own id, apart from its running one: Android drops
+     * an app's notification *updates* past about five a second ("Shedding" in logcat), and with
+     * several downloads running their progress alone reaches that, so a "Download complete" posted
+     * as an update of the running notification could be lost (a queue's file finished with no
+     * notice). A new notification isn't shed.
+     */
+    private const val END_BASE = 2_000_000
+
+    /** A running download's progress is posted again at most this often (the same limit). */
+    private const val PROGRESS_EVERY_MS = 1_500L
+
+    private fun runId(download: Long) = BASE + (download % 1_000_000).toInt()
+
+    private fun endId(download: Long) = END_BASE + (download % 1_000_000).toInt()
+
+    const val GROUP = "com.misterdownloadmanager.android.DOWNLOADS"
 
     /** The running downloads shown now, to take away those that stop. */
     private val shown = mutableSetOf<Int>()
+
+    /** When each running download's notification was last posted. */
+    private val posted = mutableMapOf<Int, Long>()
 
     fun openApp(context: Context): PendingIntent = PendingIntent.getActivity(
         context, 0,
@@ -266,6 +316,7 @@ object Notices {
             Log.w("mdm", "the downloads' notifications", e)
         }
         shown.clear()
+        posted.clear()
     }
 
     @Synchronized
@@ -273,13 +324,45 @@ object Notices {
         val words = JSONObject(json)
         val manager = context.getSystemService(NotificationManager::class.java) ?: return
         val open = openApp(context)
-        val running = words.getJSONArray("running")
+        // Downloads taken off the list: their notifications go.
+        words.optJSONArray("gone")?.let { gone ->
+            for (i in 0 until gone.length()) {
+                manager.cancel(runId(gone.getLong(i)))
+                manager.cancel(endId(gone.getLong(i)))
+            }
+        }
+        // A finished archive found damaged: its "complete" says so instead.
+        words.optJSONArray("damaged")?.let { damaged ->
+            for (i in 0 until damaged.length()) {
+                val d = damaged.getJSONObject(i)
+                val run = runId(d.getLong("id"))
+                // No longer a running one: the next update mustn't take it away as one.
+                shown.remove(run)
+                posted.remove(run)
+                manager.cancel(run)
+                manager.notify(
+                    endId(d.getLong("id")),
+                    NotificationCompat.Builder(context, Transfers.CHANNEL_DONE)
+                        .setSmallIcon(R.drawable.ic_stat_download)
+                        .setContentTitle(words.getString("damaged_title"))
+                        .setContentText(d.getString("name"))
+                        .setAutoCancel(true)
+                        .setContentIntent(open)
+                        .build(),
+                )
+            }
+        }
+        val running = words.optJSONArray("running") ?: return
         val now = mutableSetOf<Int>()
         for (i in 0 until running.length()) {
             val d = running.getJSONObject(i)
             val download = d.getLong("id")
-            val id = BASE + (download % 1_000_000).toInt()
+            val id = runId(download)
             now += id
+            val at = SystemClock.elapsedRealtime()
+            val last = posted[id]
+            if (id in shown && last != null && at - last < PROGRESS_EVERY_MS) continue
+            posted[id] = at
             val percent = if (d.isNull("percent")) -1 else d.getInt("percent")
             val builder = NotificationCompat.Builder(context, Transfers.CHANNEL)
                 .setSmallIcon(R.drawable.ic_stat_download)
@@ -292,16 +375,21 @@ object Notices {
                 .setContentIntent(open)
                 .setProgress(100, percent.coerceAtLeast(0), percent < 0)
                 .addAction(0, words.getString("stop"), StopReceiver.stop(context, download, id))
+                .addAction(0, words.getString("cancel"), StopReceiver.cancel(context, download, id))
             manager.notify(id, builder.build())
         }
-        for (gone in shown - now) manager.cancel(gone)
+        for (gone in shown - now) {
+            manager.cancel(gone)
+            posted.remove(gone)
+        }
         shown.clear()
         shown += now
         val done = words.getJSONArray("done")
         for (i in 0 until done.length()) {
             val d = done.getJSONObject(i)
-            val id = BASE + (d.getLong("id") % 1_000_000).toInt()
-            val builder = NotificationCompat.Builder(context, Transfers.CHANNEL)
+            val id = endId(d.getLong("id"))
+            manager.cancel(runId(d.getLong("id")))
+            val builder = NotificationCompat.Builder(context, Transfers.CHANNEL_DONE)
                 .setSmallIcon(R.drawable.ic_stat_download)
                 .setContentTitle(words.getString("complete"))
                 .setContentText(d.getString("name"))
@@ -318,6 +406,44 @@ object Notices {
                 )
             }
             manager.notify(id, builder.build())
+        }
+        // Failed: said, heard; a tap opens the app (Retry is on its row).
+        words.optJSONArray("failed")?.let { failed ->
+            for (i in 0 until failed.length()) {
+                val d = failed.getJSONObject(i)
+                val id = endId(d.getLong("id"))
+                manager.cancel(runId(d.getLong("id")))
+                manager.notify(
+                    id,
+                    NotificationCompat.Builder(context, Transfers.CHANNEL_DONE)
+                        .setSmallIcon(R.drawable.ic_stat_download)
+                        .setContentTitle(words.getString("failed_title"))
+                        .setContentText(d.getString("name"))
+                        .setSubText(words.getString("retry_hint"))
+                        .setAutoCancel(true)
+                        .setContentIntent(open)
+                        .build(),
+                )
+            }
+        }
+        // Paused: the same notification stays, quiet, with Resume.
+        words.optJSONArray("paused")?.let { paused ->
+            for (i in 0 until paused.length()) {
+                val d = paused.getJSONObject(i)
+                val download = d.getLong("id")
+                val id = runId(download)
+                val percent = if (d.isNull("percent")) -1 else d.getInt("percent")
+                val builder = NotificationCompat.Builder(context, Transfers.CHANNEL)
+                    .setSmallIcon(R.drawable.ic_stat_download)
+                    .setContentTitle(d.getString("name"))
+                    .setContentText(listOf(words.getString("paused_title"), d.getString("line")).filter { it.isNotEmpty() }.joinToString("  ·  "))
+                    .setSilent(true)
+                    .setGroup(GROUP)
+                    .setContentIntent(open)
+                    .addAction(0, words.getString("resume"), StopReceiver.resume(context, download, id))
+                if (percent >= 0) builder.setProgress(100, percent, false)
+                manager.notify(id, builder.build())
+            }
         }
     }
 }

@@ -99,6 +99,14 @@ struct Shared {
     /// The notifications' Stop All and Stops, for the window ([`take_stops`]).
     stop_all: bool,
     stops: Vec<u64>,
+    /// The notifications' Resumes (a paused download's), for the window ([`take_resumes`]).
+    resumes: Vec<u64>,
+    /// The notifications' Cancels, for the window ([`take_cancels`]).
+    cancels: Vec<u64>,
+    /// Downloads cancelled from their notification: it goes (no Paused one with Resume).
+    dismissed: Vec<u64>,
+    /// Finished archives found damaged: their notification says so, never "complete".
+    damaged: Vec<u64>,
     /// Why the window keeps the phone awake (its last [`super::keep_awake`]), and whether this
     /// thread let the service go meanwhile, nothing running.
     reason: Option<String>,
@@ -185,6 +193,11 @@ impl Hub {
         s.stop_all = true;
     }
 
+    fn resume(&self, id: u64) {
+        self.lock().resumes.push(id);
+        self.wake.notify_all();
+    }
+
     fn take_stops(&self) -> (bool, Vec<u64>) {
         let mut s = self.lock();
         (
@@ -226,6 +239,67 @@ pub fn stop_all() {
 /// The notifications' stops since the last call: Stop All, and each download's Stop.
 pub fn take_stops() -> (bool, Vec<u64>) {
     hub().take_stops()
+}
+
+/// A paused download's notification's Resume: the window resumes it ([`take_resumes`]).
+pub fn resume(id: u64) {
+    hub().resume(id);
+}
+
+/// A download's notification's Cancel: it stops now, and the window cancels it (its partial
+/// data goes, as the download page's Cancel does).
+pub fn cancel(id: u64) {
+    let hub = hub();
+    let mut s = hub.lock();
+    for e in s.entries.iter().filter(|e| e.watch.id == id) {
+        e.watch.job.stop();
+    }
+    s.cancels.push(id);
+    s.dismissed.push(id);
+    drop(s);
+    hub.wake.notify_all();
+}
+
+/// The notifications' Cancels since the last call.
+pub fn take_cancels() -> Vec<u64> {
+    std::mem::take(&mut hub().lock().cancels)
+}
+
+/// Whether a notification's Resume waits for the window.
+pub fn resumes_waiting() -> bool {
+    let s = hub().lock();
+    !s.resumes.is_empty() || !s.cancels.is_empty()
+}
+
+/// The notifications' Resumes since the last call.
+pub fn take_resumes() -> Vec<u64> {
+    std::mem::take(&mut hub().lock().resumes)
+}
+
+/// Downloads taken off the list: their notifications (a finished one's, a paused one's) go too.
+pub fn forget(ids: &[u64]) {
+    if ids.is_empty() {
+        return;
+    }
+    if let Some(h) = super::host() {
+        h.downloads(&serde_json::json!({ "gone": ids }).to_string());
+    }
+}
+
+/// A finished archive whose test found it damaged: its "Download complete" becomes a
+/// "Damaged" notification (it isn't a success).
+pub fn damaged(id: u64, name: &str) {
+    hub().lock().damaged.push(id);
+    if let Some(h) = super::host() {
+        h.downloads(
+            &serde_json::json!({
+                "damaged": [{ "id": id, "name": name }],
+                // i18n: a notification's title: a finished archive whose test found damaged files
+                "damaged_title": crate::i18n::t("Damaged download"),
+            })
+            .to_string(),
+        );
+    }
 }
 
 /// Start the thread (once): it tells `teller` until the process ends, asleep while nothing
@@ -306,6 +380,8 @@ impl Ticker {
         let mut s = hub.lock();
         let mut running = Vec::new();
         let mut done = Vec::new();
+        let mut failed = Vec::new();
+        let mut paused = Vec::new();
         let mut total = 0.0;
         let mut keep = Vec::with_capacity(s.entries.len());
         for mut e in std::mem::take(&mut s.entries) {
@@ -319,12 +395,39 @@ impl Ticker {
                 continue;
             };
             if ended(look.state) {
-                if look.state == State::Done {
+                // Failed: said (a failure is never silent), with what the download is.
+                if look.state == State::Failed {
+                    failed.push(Notice {
+                        id: e.watch.id,
+                        name: e.watch.name.clone(),
+                        percent: None,
+                        line: String::new(),
+                        path: String::new(),
+                    });
+                }
+                // Paused (by its notification, the app or a queue): its notification stays,
+                // with Resume, as one notification per download.
+                if look.state == State::Cancelled && s.dismissed.contains(&e.watch.id) {
+                    s.dismissed.retain(|d| *d != e.watch.id);
+                } else if look.state == State::Cancelled {
+                    let frac = look
+                        .size
+                        .filter(|t| *t > 0)
+                        .map(|t| (look.downloaded as f64 / t as f64).clamp(0.0, 1.0));
+                    paused.push(Notice {
+                        id: e.watch.id,
+                        name: e.watch.name.clone(),
+                        percent: frac.map(|f| (f * 100.0).floor() as u8),
+                        line: frac.map(|f| crate::i18n::percent(f, 0)).unwrap_or_default(),
+                        path: String::new(),
+                    });
+                }
+                if look.state == State::Done && !s.damaged.contains(&e.watch.id) {
                     done.push(Notice {
                         id: e.watch.id,
                         name: e.watch.name.clone(),
                         percent: Some(100),
-                        line: crate::model::size3(look.size.unwrap_or(look.downloaded)),
+                        line: crate::model::size(look.size.unwrap_or(look.downloaded)),
                         path: look
                             .file
                             .clone()
@@ -378,15 +481,15 @@ impl Ticker {
         if let Some(l) = &line
             && self.line.as_ref() != Some(l)
         {
-            teller.status(l, crate::i18n::tc("toolbar", "Stop All"));
+            teller.status(l, crate::i18n::t("Pause all"));
         }
         self.line = line;
-        let json = notices_json(&running, &done);
+        let json = notices_json(&running, &done, &failed, &paused);
         if self.json.as_ref() != Some(&json) {
             teller.downloads(&json);
             self.json = Some(json);
         }
-        self.quiet = quiet && done.is_empty();
+        self.quiet = quiet && done.is_empty() && failed.is_empty() && paused.is_empty();
     }
 }
 
@@ -425,7 +528,7 @@ fn running_notice(w: &Watch, look: &Seen, speed: f64) -> Notice {
         parts.push(crate::i18n::percent(f, 0));
     }
     if speed > 0.5 {
-        parts.push(crate::model::rate(speed));
+        parts.push(crate::app::phone::phone_rate(speed));
         if let Some(left) = look
             .size
             .map(|t| t.saturating_sub(look.downloaded) as f64 / speed)
@@ -437,7 +540,7 @@ fn running_notice(w: &Watch, look: &Seen, speed: f64) -> Notice {
         id: w.id,
         name: w.name.clone(),
         percent: frac.map(|f| (f * 100.0).floor() as u8),
-        line: parts.join("  ·  "),
+        line: parts.join(" · "),
         path: w.dest.display().to_string(),
     }
 }
@@ -452,20 +555,35 @@ fn status_line(count: usize, speed: f64) -> String {
                 "count",
                 &crate::i18n::tn(count as u64, "{n} downloading", "{n} downloading"),
             ),
-            ("speed", &crate::model::rate(speed)),
+            ("speed", &crate::app::phone::phone_rate(speed)),
         ],
     )
 }
 
 /// What `Platform.call("downloads")` takes (android/…/Notices.kt): the running downloads, those
 /// just completed, and the words their notifications need, in the app's language.
-pub fn notices_json(running: &[Notice], done: &[Notice]) -> String {
+pub fn notices_json(
+    running: &[Notice],
+    done: &[Notice],
+    failed: &[Notice],
+    paused: &[Notice],
+) -> String {
     serde_json::json!({
         "running": running,
         "done": done,
+        "failed": failed,
+        "paused": paused,
         "complete": crate::i18n::t("Download complete"),
         "open": crate::i18n::t("Open"),
-        "stop": crate::i18n::tc("toolbar", "Stop"),
+        // The app's own words: Pause (what comes stays, to resume), as its rows say it.
+        "stop": crate::i18n::t("Pause"),
+        "resume": crate::i18n::t("Resume"),
+        "cancel": crate::i18n::t("Cancel"),
+        "paused_title": crate::i18n::t("Paused"),
+        // i18n: a notification's title: a download that failed (its name under it)
+        "failed_title": crate::i18n::t("Download failed"),
+        // i18n: a failed download's notification: a tap opens the app, where Retry is
+        "retry_hint": crate::i18n::t("Tap to open it and try again"),
     })
     .to_string()
 }

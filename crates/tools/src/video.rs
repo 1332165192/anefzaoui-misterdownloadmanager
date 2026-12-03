@@ -632,6 +632,15 @@ impl InfoSlot {
         matches!(*self.info(), Info::Pending)
     }
 
+    /// yt-dlp's answer, when it is there (none while pending, failed or let go): what else the
+    /// window shows of the video (its thumbnail) is read from it, without waiting.
+    pub fn json(&self) -> Option<Arc<Vec<u8>>> {
+        match &*self.info() {
+            Info::Ready(json, _) => Some(json.clone()),
+            _ => None,
+        }
+    }
+
     /// How many hold this look-up (the menu's, the download chosen from it): a check that a
     /// choice let go of it.
     pub fn holders(&self) -> usize {

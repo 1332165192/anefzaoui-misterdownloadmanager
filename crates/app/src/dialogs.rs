@@ -667,6 +667,9 @@ fn dialog_window<T>(
     if crate::app::phone::active(ctx) {
         // A phone: a page over the main window (phone.rs), its layout scrolled in it.
         crate::crash::window(id);
+        if !crate::app::phone::next_sheet_native(ctx) {
+            crate::app::phone::desktop_window(ctx, id);
+        }
         let (out, closed) = crate::app::phone::sheet(ctx, key.with("sheet"), title, bg, |ui| {
             keyboard_to_click(ui.ctx());
             // Laid out wider than the phone: drawn smaller to fit (phone.rs).
@@ -1006,8 +1009,12 @@ pub fn resolve_path(s: &str) -> PathBuf {
     }
 }
 
-/// IDM's dialog size text, e.g. `60.00  MB` (two spaces, as measured).
+/// IDM's dialog size text, e.g. `60.00  MB` (two spaces, as measured). A phone's screens,
+/// which share it, write it as everywhere else on the phone: one space (`60.00 MB`).
 pub fn dialog_size(b: u64) -> String {
+    if cfg!(target_os = "android") {
+        return model::size(b);
+    }
     model::size(b).replacen(' ', "  ", 1)
 }
 
@@ -1333,10 +1340,11 @@ impl AddUrl {
     /// On a phone, the in-app Add link: the phone's "Add a link" sheet rising from the bottom,
     /// its address box with Paste first (the keys in it, so the keyboard comes up, and the
     /// sheet over it), "Use authorization" with Login and Password under it once ticked, then
-    /// Cancel and MDM's green OK. A link pasted goes straight on, as one copied before does;
-    /// OK (or the keyboard's Go) takes a typed one on: a file's to the same sheet with its
-    /// name, size and Save to (Download File Info), a torrent's, a video page's... to theirs. A
-    /// tap above the sheet or Back cancels.
+    /// where the file will show. No OK or Cancel: a link pasted goes straight on, as one copied
+    /// before does; a typed one when the keyboard's Go is pressed or typing stops on a whole
+    /// address: a file's to the same sheet, going on without rising again, with its name, size
+    /// and Save to (Download File Info), a torrent's, a video page's... to theirs. A tap above
+    /// the sheet or Back cancels.
     fn phone(&mut self, ctx: &egui::Context) -> Outcome<NewUrl> {
         use crate::phonekit::{self as kit, Type};
         // The screen's own width: these sheets are built from the phone's parts (not zoomed).
@@ -1345,8 +1353,9 @@ impl AddUrl {
         let error_h = if self.error.is_some() { 26.0 } else { 0.0 };
         let check_y = 88.0 + error_h;
         let row_h = (Type::BodyLarge.line() + 24.0).max(kit::dp::ROW_ONE);
-        let buttons_y = check_y + row_h + if self.auth { 140.0 } else { 8.0 };
-        let height = buttons_y + 48.0 + 12.0 + 48.0 + 16.0;
+        let file_y = check_y + row_h + if self.auth { 140.0 } else { 8.0 };
+        let file_h = kit::dp::ROW_TWO.max(Type::BodyLarge.line() + Type::BodyMedium.line() + 24.0);
+        let height = file_y + file_h + 16.0;
         crate::app::phone::sheet_rise(ctx, height);
         // Built from the phone's parts, whose text follows the font size itself.
         crate::app::phone::sheet_native(ctx);
@@ -1382,6 +1391,7 @@ impl AddUrl {
                     && crate::edition::refused(url.as_str()).is_none()
                     && (mdm_engine::supported(&url) || url.scheme() == "magnet")
                 {
+                    crate::app::phone::sheet_continues(ui.ctx());
                     return self.go_on();
                 }
                 if let Some(e) = &self.error {
@@ -1426,32 +1436,78 @@ impl AddUrl {
                         y += 62.0;
                     }
                 }
-                // OK (go on), then Cancel: full width, a thumb's reach.
-                let ok = kit::button(
+                // Where the file will show: its row's skeleton, and what to do, until the
+                // address is in. No OK or Cancel: a link pasted goes on at once, a typed one
+                // when the keyboard's Go is pressed or typing stops on a whole address; the
+                // sheet then goes on as the file's (its name, size, Save to, Start / Later).
+                // Back, or a tap above the sheet, closes it.
+                let file_r = winui::rect(at(0.0, file_y, width, file_h));
+                let tile_c = egui::pos2(kit::start_x(file_r, pad + 20.0), file_r.center().y);
+                kit::skeleton(
                     ui,
-                    winui::rect(at(pad, buttons_y, w, 48.0)),
-                    egui::Id::unique(("add-url", "phone-ok")),
-                    crate::i18n::t("OK"),
-                    kit::Style::Go,
-                    !self.address.trim().is_empty(),
-                    false,
-                )
-                .clicked();
-                let cancel = kit::button(
+                    egui::Rect::from_center_size(tile_c, vec2(40.0, 40.0)),
+                    10.0,
+                );
+                let text_x = pad + 40.0 + 16.0;
+                let text_w = width - text_x - pad;
+                // i18n: the phone's Add a link sheet, under the address until a link is in it
+                let hint = crate::i18n::t("Paste or type a link: its file shows here");
+                let g = kit::layout(
                     ui,
-                    winui::rect(at(pad, buttons_y + 60.0, w, 48.0)),
-                    egui::Id::unique(("add-url", "phone-cancel")),
-                    crate::i18n::t("Cancel"),
-                    kit::Style::Outlined,
-                    true,
-                    false,
-                )
-                .clicked();
-                if cancel || winui::escape_pressed(ui) {
+                    hint,
+                    Type::BodyMedium.font(),
+                    t.on_surface_variant,
+                    text_w,
+                    2,
+                );
+                let gh = g.size().y;
+                kit::draw_from_start(
+                    ui,
+                    g,
+                    kit::start_x(file_r, text_x),
+                    file_r.center().y - gh / 2.0,
+                );
+                if winui::escape_pressed(ui) {
                     return Outcome::Closed;
                 }
-                if ok || winui::enter_pressed(ui) {
-                    return self.go_on();
+                if winui::enter_pressed(ui) {
+                    let out = self.go_on();
+                    if matches!(out, Outcome::Done(_)) {
+                        crate::app::phone::sheet_continues(ui.ctx());
+                    }
+                    return out;
+                }
+                // Typing stopped a second ago on a whole address (a host with a dot, or this
+                // computer's): it goes on.
+                let typed_key = egui::Id::unique(("add-url", "phone-typed-at"));
+                let now = ui.ctx().input(|i| i.time);
+                if edited.changed && !edited.pasted {
+                    ui.ctx().data_mut(|d| d.insert_temp(typed_key, now));
+                }
+                if let Some(at_t) = ui.ctx().data(|d| d.get_temp::<f64>(typed_key)) {
+                    let whole = crate::model::parse_address(&self.address).is_ok_and(|u| {
+                        u.scheme() == "magnet"
+                            || u.host_str().is_some_and(|h| {
+                                h.contains('.')
+                                    || h == "localhost"
+                                    || h.parse::<std::net::IpAddr>().is_ok()
+                            })
+                    });
+                    if !whole || self.error.is_some() {
+                        ui.ctx().data_mut(|d| d.remove_temp::<f64>(typed_key));
+                    } else if now - at_t >= 1.0 {
+                        ui.ctx().data_mut(|d| d.remove_temp::<f64>(typed_key));
+                        let out = self.go_on();
+                        if matches!(out, Outcome::Done(_)) {
+                            crate::app::phone::sheet_continues(ui.ctx());
+                        }
+                        return out;
+                    } else {
+                        ui.ctx()
+                            .request_repaint_after(std::time::Duration::from_secs_f64(
+                                1.0 - (now - at_t),
+                            ));
+                    }
                 }
                 Outcome::Open
             },
@@ -3095,8 +3151,10 @@ impl FileInfo {
                         Some(e.text().to_owned()),
                     ),
                 };
+                // A failed look-up in the rows' own plain words ("The file isn't on the server any
+                // more (404). Check the address."), not the engine's.
                 let line = match &failed {
-                    Some(why) => format!("{size} · {why}"),
+                    Some(why) => crate::app::phonesystem::plain_error(why),
                     None => format!("{} · {}", size, self.category.shown()),
                 };
                 let line_g = kit::layout(
@@ -3199,7 +3257,7 @@ impl FileInfo {
 
                 // Save to: a row; a tap opens the categories as a dialog of radio rows.
                 let folder = self.dest().parent().map(display_path).unwrap_or_default();
-                let folder = crate::i18n::ltr(&folder);
+                let folder = crate::phonekit::shown_folder(&folder);
                 // i18n: the phone's Add a link sheet: where the file is saved
                 let save_to = crate::i18n::t("Save to");
                 let summary = format!("{} · {}", self.category.shown(), folder);
@@ -3279,6 +3337,27 @@ impl FileInfo {
                     );
                     y += gh + 8.0;
                 }
+                // A look-up that failed (a 404, no such server): Try again is the primary, and
+                // Start download, still there for a server that only refuses the look-up, is
+                // outlined under it.
+                let retry = if self.info.as_ref().is_some_and(|i| i.is_err()) {
+                    let r = winui::rect(at(pad, y, w, 48.0));
+                    let tapped = kit::button(
+                        ui,
+                        r,
+                        egui::Id::unique((own("file-info-retry"), "phone")),
+                        // i18n: the phone's Add a link sheet: looks at the address again after it failed
+                        crate::i18n::t("Try again"),
+                        kit::Style::Go,
+                        true,
+                        false,
+                    )
+                    .clicked();
+                    y += 48.0 + 12.0;
+                    Some(tapped)
+                } else {
+                    None
+                };
                 // Start download, then Download later: full width, a thumb's reach.
                 let start_r = winui::rect(at(pad, y, w, 48.0));
                 let start = kit::button(
@@ -3287,10 +3366,17 @@ impl FileInfo {
                     egui::Id::unique((own("file-info-start"), "phone")),
                     // i18n: the phone's Add a link sheet: its go button
                     crate::i18n::t("Start download"),
-                    kit::Style::Go,
+                    if retry.is_some() {
+                        kit::Style::Outlined
+                    } else {
+                        kit::Style::Go
+                    },
                     blocked.is_none(),
                     false,
                 );
+                if retry == Some(true) {
+                    self.look_again(ui.ctx());
+                }
                 let later_r = winui::rect(at(pad, y + 48.0 + 12.0, w, 48.0));
                 let later = kit::button(
                     ui,
@@ -3840,6 +3926,9 @@ impl Complete {
     }
 
     pub fn show(&mut self, ctx: &egui::Context) -> Outcome<()> {
+        if crate::app::phone::active(ctx) {
+            return self.phone(ctx);
+        }
         let id = format!("complete-{}", self.id);
         self.seen |= notice_seen(ctx, &id);
         // A phone (phone.rs): the page's width, the buttons two by two and finger-sized.
@@ -4207,6 +4296,9 @@ impl GroupDone {
     }
 
     pub fn show(&mut self, ctx: &egui::Context) -> Outcome<GroupAction> {
+        if crate::app::phone::active(ctx) {
+            return self.phone(ctx);
+        }
         let id = format!("group-done-{}", self.group);
         self.seen |= notice_seen(ctx, &id);
         let client = self.client();
@@ -4576,6 +4668,52 @@ pub fn grow_to(ctx: &egui::Context, key: &str, lines: usize, planned: usize) {
 /// A notice with OK, sized to its text (crate::i18n::t("Cannot find …")): one line when it
 /// fits, wrapped and taller when it doesn't (a long path or reason is never cut off).
 pub fn message(ctx: &egui::Context, id: &str, title: &str, text: &str) -> Outcome<()> {
+    // A phone: a sheet with the text whole and OK; Back closes it too. A file no app opens:
+    // Share and Open folder are offered instead (minor 24).
+    if crate::app::phone::active(ctx) {
+        use crate::app::phone::Ico;
+        use crate::phonekit::{self as kit, AskOut, Row};
+        let t = kit::tones();
+        let failed = (title == "Open")
+            .then(|| {
+                OPEN_FAILED
+                    .lock()
+                    .unwrap_or_else(|e| e.into_inner())
+                    .clone()
+            })
+            .flatten();
+        let rows: Vec<Row> = if failed.is_some() {
+            vec![
+                // i18n: the phone's message when no app opens a file: send it to another app instead
+                Row::new(crate::i18n::t("Share")).icon(Ico::Share),
+                Row::new(crate::i18n::t("Open folder")).icon(Ico::Folder),
+            ]
+        } else {
+            Vec::new()
+        };
+        let out = kit::ask_sheet(
+            ctx,
+            egui::Id::unique(("message-phone", id)),
+            crate::i18n::t(title),
+            &[(text, t.on_surface)],
+            &rows,
+            &[(crate::i18n::t("OK"), kit::Style::Filled, true)],
+        );
+        if let (AskOut::Row(k), Some(p)) = (out, &failed) {
+            if k == 0 {
+                share_download(p, false);
+            } else {
+                show_download_in_folder(p, false);
+            }
+        }
+        return match out {
+            AskOut::Open => Outcome::Open,
+            _ => {
+                *OPEN_FAILED.lock().unwrap_or_else(|e| e.into_inner()) = None;
+                Outcome::Closed
+            }
+        };
+    }
     // Tahoma −11 averages about 5.5 px a character; the box is kept between 260 and 480 px.
     let width = (text.chars().count() as f32 * 5.6 + 40.0).clamp(260.0, 480.0);
     let extra = grow_extra(ctx, id);
@@ -4657,6 +4795,9 @@ impl LimitNotice {
     }
 
     pub fn show(&mut self, ctx: &egui::Context) -> Outcome<()> {
+        if crate::app::phone::active(ctx) {
+            return self.phone(ctx);
+        }
         window(
             ctx,
             "limit-notice",
@@ -4901,6 +5042,9 @@ impl ConfirmDelete {
     }
 
     pub fn show(&mut self, ctx: &egui::Context) -> Outcome<(bool, bool)> {
+        if crate::app::phone::active(ctx) {
+            return self.phone(ctx);
+        }
         let n = self.ids.len() as u64;
         let extra = grow_extra(ctx, "confirm-delete");
         // The finished files' line under the box, while it is ticked (#1563).
@@ -5704,6 +5848,9 @@ fn moved_away_text(path: &Path) -> String {
 /// why not: moved or deleted since (`moved_away`: dragged out to a place MDM couldn't learn,
 /// #869), or `hand`'s error. True when it was handed over. Waits for `hand`, so it runs on a
 /// thread other than the window's.
+/// The file no app could open, last (the phone's "Open" message offers Share and Open folder).
+static OPEN_FAILED: Mutex<Option<PathBuf>> = Mutex::new(None);
+
 fn hand_over(
     path: &Path,
     moved_away: bool,
@@ -5720,6 +5867,8 @@ fn hand_over(
             &[("file", &name)],
         )
     } else if let Err(e) = hand(path) {
+        // The phone's message offers Share and Open folder for it instead (minor 24).
+        *OPEN_FAILED.lock().unwrap_or_else(|e| e.into_inner()) = Some(path.to_owned());
         crate::i18n::fmt(
             crate::i18n::t("{file} could not be opened: {error}"),
             &[("file", &name), ("error", &e)],
@@ -5883,6 +6032,9 @@ impl Duplicate {
     }
 
     pub fn show(&mut self, ctx: &egui::Context) -> Outcome<usize> {
+        if crate::app::phone::active(ctx) {
+            return self.phone(ctx);
+        }
         // A file has two answers (an address's third, open or resume the one in the list, has
         // no download to open): the window is a row shorter.
         let (id, title, said, answers) = if self.file {
@@ -5999,6 +6151,10 @@ impl QueuePick {
     }
 
     pub fn show(&mut self, ctx: &egui::Context) -> Outcome<(usize, bool)> {
+        // A phone: a sheet of the queues as choices, Start the queue now, Add to queue.
+        if crate::app::phone::active(ctx) {
+            return self.phone(ctx);
+        }
         window(
             ctx,
             "queue-pick",
@@ -6060,6 +6216,75 @@ impl QueuePick {
             },
         )
     }
+
+    /// [`QueuePick::show`] on a phone: phonekit's sheet.
+    fn phone(&mut self, ctx: &egui::Context) -> Outcome<(usize, bool)> {
+        use crate::app::phone::Ico;
+        use crate::phonekit::{self as kit, Row, Trailing};
+        let names = self.names.clone();
+        let (chosen, start) = (self.chosen, self.start);
+        let mut pick = None;
+        let mut flip = false;
+        let (_, go, dismissed) = kit::sheet_with_footer(
+            ctx,
+            egui::Id::unique("phone-queue-pick"),
+            Some(crate::i18n::t("Download later")),
+            |ui| {
+                ui.spacing_mut().item_spacing.y = 0.0;
+                kit::section_header(
+                    ui,
+                    crate::i18n::t("Add to queue:").trim_end_matches([':', '：', ' ']),
+                );
+                for (k, name) in names.iter().enumerate() {
+                    let shown = crate::i18n::t(name);
+                    let r = Row::new(shown)
+                        .icon(Ico::Queues)
+                        .trailing(Trailing::Radio(k == chosen));
+                    if kit::row(ui, egui::Id::unique(("phone-queue-pick-row", k)), &r).clicked() {
+                        pick = Some(k);
+                    }
+                }
+                let r = Row::new(crate::i18n::t("Start the queue now"))
+                    .trailing(Trailing::Switch(start));
+                if kit::row(ui, egui::Id::unique("phone-queue-pick-start"), &r).clicked() {
+                    flip = true;
+                }
+            },
+            16.0 + 48.0 + 8.0,
+            |ui, r| {
+                let b = egui::Rect::from_min_max(
+                    egui::pos2(r.min.x + 24.0, r.min.y + 12.0),
+                    egui::pos2(r.max.x - 24.0, r.min.y + 12.0 + 48.0),
+                );
+                kit::button(
+                    ui,
+                    b,
+                    egui::Id::unique("phone-queue-pick-go"),
+                    // i18n: the phone's Download later sheet: add the downloads to the queue chosen
+                    crate::i18n::t("Add to queue"),
+                    kit::Style::Go,
+                    true,
+                    false,
+                )
+                .clicked()
+            },
+        );
+        if let Some(k) = pick {
+            kit::haptic();
+            self.chosen = k;
+        }
+        if flip {
+            kit::haptic();
+            self.start = !self.start;
+        }
+        if go {
+            Outcome::Done((self.chosen, self.start))
+        } else if dismissed {
+            Outcome::Closed
+        } else {
+            Outcome::Open
+        }
+    }
 }
 
 /// A question with Yes / No (deleting a queue…). `Done` on Yes.
@@ -6074,6 +6299,24 @@ impl Confirm {
     }
 
     pub fn show(&mut self, ctx: &egui::Context) -> Outcome<()> {
+        // A phone: phonekit's question (Back cancels it), not a desktop window.
+        if crate::app::phone::active(ctx) {
+            let mut d = crate::phonekit::Dialog::confirm(
+                &crate::i18n::t(self.title).replace('&', ""),
+                &self.text,
+                crate::i18n::t("Yes"),
+                false,
+            );
+            return match crate::phonekit::dialog(
+                ctx,
+                egui::Id::unique(("phone-confirm", self.title)),
+                &mut d,
+            ) {
+                crate::phonekit::DialogOut::Confirmed => Outcome::Done(()),
+                crate::phonekit::DialogOut::Cancelled => Outcome::Closed,
+                _ => Outcome::Open,
+            };
+        }
         let text = self.text.clone();
         let key = format!("confirm-{}", self.title);
         let extra = grow_extra(ctx, &key);
@@ -6124,6 +6367,77 @@ impl Confirm {
     }
 }
 
+impl DeleteCategory {
+    /// On a phone: a sheet with the question, its two choices as radio rows (moving the
+    /// downloads to General chosen to begin with) and Delete in the error colour's place at its
+    /// bottom; Back or a tap above it cancels.
+    fn phone(&mut self, ctx: &egui::Context, text: &str) -> Outcome<bool> {
+        use crate::phonekit::{self as kit, Row, Trailing};
+        let to_general = crate::i18n::t("Move its downloads to General");
+        let off_list =
+            crate::i18n::t("Remove its downloads from the list (running ones move to General)");
+        let remove = self.remove;
+        let (picked, delete, closed) = kit::sheet_with_footer(
+            ctx,
+            egui::Id::unique("delete-category-phone"),
+            Some(crate::i18n::t("Delete category")),
+            |ui| {
+                ui.spacing_mut().item_spacing.y = 0.0;
+                let t = kit::tones();
+                let w = ui.available_width();
+                let g = kit::layout(
+                    ui,
+                    text,
+                    kit::Type::BodyMedium.font(),
+                    t.on_surface_variant,
+                    w - 2.0 * kit::dp::MARGIN,
+                    0,
+                );
+                let (r, _) =
+                    ui.allocate_exact_size(egui::vec2(w, g.size().y + 16.0), egui::Sense::hover());
+                kit::draw_from_start(ui, g, kit::start_x(r, kit::dp::MARGIN), r.min.y + 8.0);
+                let mut picked = None;
+                for (k, label) in [to_general, off_list].into_iter().enumerate() {
+                    let row = Row::new(label).trailing(Trailing::Radio(remove == (k == 1)));
+                    if kit::row(ui, egui::Id::unique(("delete-category-choice", k)), &row).clicked()
+                    {
+                        picked = Some(k == 1);
+                    }
+                }
+                picked
+            },
+            16.0 + 48.0 + 16.0,
+            |ui, foot| {
+                let b = egui::Rect::from_min_size(
+                    foot.min + egui::vec2(kit::dp::MARGIN, 16.0),
+                    egui::vec2(foot.width() - 2.0 * kit::dp::MARGIN, 48.0),
+                );
+                kit::button(
+                    ui,
+                    b,
+                    egui::Id::unique("delete-category-go"),
+                    crate::i18n::t("Delete"),
+                    kit::Style::Filled,
+                    true,
+                    false,
+                )
+                .clicked()
+            },
+        );
+        if let Some(r) = picked {
+            self.remove = r;
+        }
+        if closed {
+            return Outcome::Closed;
+        }
+        if delete {
+            kit::haptic();
+            return Outcome::Done(self.remove);
+        }
+        Outcome::Open
+    }
+}
+
 /// Delete category (#93): what happens to its downloads is asked each time. Moving them to
 /// General is the default; or they leave the list (a running one can't, so it moves). Files on
 /// disk stay either way.
@@ -6155,6 +6469,9 @@ impl DeleteCategory {
             crate::i18n::t("Delete the category \"{category}\"? Its files stay where they are."),
             &[("category", &crate::i18n::isolate(&self.category.shown()))],
         );
+        if crate::app::phone::active(ctx) {
+            return self.phone(ctx, &text);
+        }
         question(
             ctx,
             key,
@@ -6359,81 +6676,6 @@ impl CreateFolder {
             Outcome::Open
         }
     }
-
-    /// The question on a phone: a sheet rising from the bottom, as the phone's Add a link, its
-    /// lines wrapped to the screen's width (the folder's path whole), No and MDM's green Yes
-    /// across it, a finger's size. A tap above it, or Back, is No.
-    fn phone(&mut self, ctx: &egui::Context) -> Outcome<()> {
-        use crate::app::phone::{Face, phone_button};
-        const LINE: f32 = 20.0;
-        let width = crate::app::phone::sheet_width(ctx);
-        let (pad, right) = (16.0, width - 16.0);
-        let folder = crate::i18n::ltr(&self.folder.display().to_string());
-        // The lines the texts took at this width in the last pass, for the sheet's height.
-        let lines_key = egui::Id::unique(("create-folder-phone-lines", self.nth.0));
-        let lines = ctx.data(|d| d.get_temp::<usize>(lines_key)).unwrap_or(4);
-        let height = 16.0 + lines as f32 * LINE + 16.0 + 50.0 + 16.0;
-        crate::app::phone::sheet_rise(ctx, height);
-        let pal = crate::theme::colors();
-        question_nth(
-            ctx,
-            "create-folder",
-            "Create folder",
-            [width, height],
-            false,
-            winui::BG(),
-            self.nth,
-            |ui, o| {
-                let p = ui.painter().clone();
-                let wrap = |text: &str, line: usize, color: egui::Color32| {
-                    let baseline = o.y + 16.0 + 15.0 + line as f32 * LINE;
-                    winui::paragraph(&p, o.x + pad, baseline, text, color, o.x + right, LINE)
-                };
-                let mut n = wrap(
-                    crate::i18n::t("This folder does not exist:"),
-                    0,
-                    pal.phone_text,
-                );
-                n += wrap(&folder, n, pal.phone_muted);
-                n += wrap(
-                    crate::i18n::t("Do you want to create it?"),
-                    n,
-                    pal.phone_text,
-                );
-                if let Some(e) = &self.error {
-                    n += wrap(e, n, pal.error);
-                }
-                if n != lines {
-                    ui.ctx().data_mut(|d| d.insert_temp(lines_key, n));
-                    ui.ctx().request_repaint();
-                }
-                let top = 16.0 + n as f32 * LINE + 16.0;
-                let half = (right - pad - 10.0) / 2.0;
-                let at = |x: f32| egui::Rect::from_min_size(o + vec2(x, top), vec2(half, 50.0));
-                let no = phone_button(
-                    ui,
-                    at(pad),
-                    egui::Id::unique(("create-folder-phone-no", self.nth.0)),
-                    crate::i18n::t("No"),
-                    Face::Standard,
-                    true,
-                    16.0,
-                )
-                .clicked();
-                let yes = phone_button(
-                    ui,
-                    at(pad + half + 10.0),
-                    egui::Id::unique(("create-folder-phone-yes", self.nth.0)),
-                    crate::i18n::t("Yes"),
-                    Face::Go,
-                    self.making.is_none(),
-                    16.0,
-                )
-                .clicked();
-                self.answer(ui, yes || winui::enter_pressed(ui), no)
-            },
-        )
-    }
 }
 
 /// "Some of the torrent's files are already in this folder … Use them?" — asked before a torrent
@@ -6459,6 +6701,9 @@ impl ExistingFiles {
 
     /// `Done` on Yes; `Closed` on No, Escape or the close box.
     pub fn show(&mut self, ctx: &egui::Context) -> Outcome<()> {
+        if crate::app::phone::active(ctx) {
+            return self.phone(ctx);
+        }
         let first = crate::i18n::ltr(&self.first);
         // On its own line under the path, so a long path never cuts it off.
         let more = (self.count > 1).then(|| {
@@ -6858,6 +7103,417 @@ pub fn ensure_replace_asked<T>(
         show,
     )
     .map(|(v, answer)| (v, answer == Some(DUPLICATE_OVERWRITE)))
+}
+
+// ---- the phone's own questions (agent B) ---------------------------------------------------------
+//
+// Each window above, on a phone: a bottom sheet of phonekit's parts (its lines wrapped, never
+// cut; its answers as rows or full-width buttons a finger hits), the same answer handed back.
+// Back, a tap above it or dragging it down is the window's Cancel / No / Close.
+
+/// The duplicate sheet's line under the name, in the phone's words.
+fn said_plain(file: bool) -> &'static str {
+    if file {
+        // i18n: the phone's "file already exists" sheet, under the file's path
+        crate::i18n::t("A file with this name is already in this folder.")
+    } else {
+        // i18n: the phone's duplicate-link sheet, under the file's name
+        crate::i18n::t("This address is already in your downloads. What should happen?")
+    }
+}
+
+/// The lines' colours: the text, the secondary text, an error.
+fn phone_inks() -> (egui::Color32, egui::Color32, egui::Color32) {
+    let t = crate::phonekit::tones();
+    (t.on_surface, t.on_surface_variant, t.error)
+}
+
+impl ConfirmDelete {
+    /// The phone's delete question (the phone's list asks its own, phonedl.rs; this one is for
+    /// what still asks this window): Remove from the list only / Delete the files too, Delete.
+    fn phone(&mut self, ctx: &egui::Context) -> Outcome<(bool, bool)> {
+        use crate::phonekit::{self as kit, AskOut, Row, Trailing};
+        let n = self.ids.len() as u64;
+        let (ink, _, _) = phone_inks();
+        let name = crate::i18n::isolate(&self.name);
+        let lines: Vec<(&str, egui::Color32)> = if n == 1 {
+            vec![(name.as_str(), ink)]
+        } else {
+            Vec::new()
+        };
+        let title = if n == 1 {
+            crate::i18n::t("Delete this download?").to_owned()
+        } else {
+            crate::i18n::fmt(
+                &crate::i18n::tn(n, "Delete {n} download?", "Delete {n} downloads?"),
+                &[("n", &crate::i18n::integer(n))],
+            )
+        };
+        let rows = [
+            Row::new(crate::i18n::t("Remove from the list only"))
+                .summary(crate::i18n::t("The file stays in its folder"))
+                .trailing(Trailing::Radio(!self.files)),
+            Row::new(crate::i18n::t("Delete the file too"))
+                .summary(crate::i18n::t("It is deleted from this phone"))
+                .trailing(Trailing::Radio(self.files)),
+        ];
+        match kit::ask_sheet(
+            ctx,
+            egui::Id::unique("confirm-delete-phone"),
+            &title,
+            &lines,
+            &rows,
+            &[
+                (crate::i18n::t("Cancel"), kit::Style::Outlined, true),
+                (crate::i18n::t("Delete"), kit::Style::Danger, true),
+            ],
+        ) {
+            AskOut::Row(k) => {
+                self.files = k == 1;
+                Outcome::Open
+            }
+            AskOut::Button(1) => Outcome::Done((self.files, false)),
+            AskOut::Button(_) | AskOut::Closed => Outcome::Closed,
+            AskOut::Open => Outcome::Open,
+        }
+    }
+}
+
+impl Duplicate {
+    /// The phone's "already in your list": the address (or the file), then each answer as a
+    /// row; a tap answers.
+    fn phone(&mut self, ctx: &egui::Context) -> Outcome<usize> {
+        use crate::phonekit::{self as kit, AskOut, Row};
+        let (ink, muted, _) = phone_inks();
+        let (title, said, answers) = if self.file {
+            (
+                crate::i18n::t("File already exists"),
+                crate::i18n::t("A file with this name is already there:"),
+                2,
+            )
+        } else {
+            (
+                crate::i18n::t("Duplicate download link"),
+                crate::i18n::t("This address is already in the list of downloads:"),
+                3,
+            )
+        };
+        let name = if self.file {
+            crate::i18n::ltr(&self.name)
+        } else {
+            crate::i18n::isolate(&self.name)
+        };
+        use crate::app::phone::Ico;
+        use crate::phonekit::Trailing;
+        // The desktop's three answers (options.rs DUPLICATE 1 to 3), in the phone's plain words.
+        let answers_shown = [
+            (
+                Ico::Plus,
+                // i18n: the phone's duplicate-link sheet: add it again, its file named "name (1).ext"
+                crate::i18n::t("Download it again with a new name"),
+                // i18n: the phone's duplicate-link sheet: under "Download it again with a new name"
+                crate::i18n::t("The new file gets a number: name (1)"),
+            ),
+            (
+                Ico::Retry,
+                // i18n: the phone's duplicate-link sheet: add it again over the file already there
+                crate::i18n::t("Download it again over the file"),
+                // i18n: the phone's duplicate-link sheet: under "Download it again over the file"
+                crate::i18n::t("The file that's there is replaced"),
+            ),
+            (
+                Ico::File,
+                // i18n: the phone's duplicate-link sheet: use the download already in the list
+                crate::i18n::t("Use the one in the list"),
+                // i18n: the phone's duplicate-link sheet: under "Use the one in the list"
+                crate::i18n::t("Opens it if it's finished, resumes it if not"),
+            ),
+        ];
+        let rows: Vec<Row> = answers_shown
+            .iter()
+            .take(answers)
+            .map(|(ico, title, summary)| {
+                Row::new(title)
+                    .summary(summary)
+                    .icon(*ico)
+                    .trailing(Trailing::Chevron)
+            })
+            .collect();
+        let title = if self.file {
+            title
+        } else {
+            // i18n: the phone's duplicate-link sheet's title: an address added is in the list already
+            crate::i18n::t("Already in your list")
+        };
+        let _ = said;
+        match kit::ask_sheet(
+            ctx,
+            egui::Id::unique(("duplicate-phone", self.nth.0)),
+            title,
+            &[(name.as_str(), ink), (said_plain(self.file), muted)],
+            &rows,
+            &[(crate::i18n::t("Cancel"), kit::Style::Outlined, true)],
+        ) {
+            AskOut::Row(k) => {
+                self.choice = k + 1;
+                kit::haptic();
+                Outcome::Done(self.choice)
+            }
+            AskOut::Button(_) | AskOut::Closed => Outcome::Closed,
+            _ => Outcome::Open,
+        }
+    }
+}
+
+impl ExistingFiles {
+    /// The phone's "files already there": the first path whole, how many others, No and Yes.
+    fn phone(&mut self, ctx: &egui::Context) -> Outcome<()> {
+        use crate::phonekit::{self as kit, AskOut};
+        let (ink, muted, _) = phone_inks();
+        let first = crate::i18n::ltr(&self.first);
+        let more = (self.count > 1).then(|| {
+            crate::i18n::tn(
+                (self.count - 1) as u64,
+                "and {n} other file",
+                "and {n} other files",
+            )
+        });
+        let mut lines = vec![
+            (
+                crate::i18n::t("Some of the torrent's files are already in this folder:"),
+                ink,
+            ),
+            (first.as_str(), muted),
+        ];
+        if let Some(m) = &more {
+            lines.push((m.as_str(), muted));
+        }
+        lines.push((
+            crate::i18n::t(
+                "Use them for this torrent? What matches it is kept, the rest replaced.",
+            ),
+            ink,
+        ));
+        lines.push((
+            crate::i18n::t("No goes back, to choose another folder."),
+            muted,
+        ));
+        match kit::ask_sheet(
+            ctx,
+            egui::Id::unique("existing-files-phone"),
+            crate::i18n::t("Files already there"),
+            &lines,
+            &[],
+            &[
+                (crate::i18n::t("No"), kit::Style::Outlined, true),
+                (crate::i18n::t("Yes"), kit::Style::Filled, true),
+            ],
+        ) {
+            AskOut::Button(1) => Outcome::Done(()),
+            AskOut::Button(_) | AskOut::Closed => Outcome::Closed,
+            _ => Outcome::Open,
+        }
+    }
+}
+
+impl CreateFolder {
+    /// The phone's "create folder": the folder's path whole, No and Create (busy while it is
+    /// being made); an error stays under the path.
+    fn phone(&mut self, ctx: &egui::Context) -> Outcome<()> {
+        use crate::phonekit::{self as kit, AskOut};
+        let (ink, muted, error) = phone_inks();
+        let folder = crate::i18n::ltr(&self.folder.display().to_string());
+        let mut lines = vec![
+            (crate::i18n::t("This folder does not exist:"), ink),
+            (folder.as_str(), muted),
+            (crate::i18n::t("Do you want to create it?"), ink),
+        ];
+        let err = self.error.clone().unwrap_or_default();
+        if !err.is_empty() {
+            lines.push((err.as_str(), error));
+        }
+        let out = kit::ask_sheet(
+            ctx,
+            egui::Id::unique(("create-folder-phone", self.nth.0)),
+            crate::i18n::t("Create folder"),
+            &lines,
+            &[],
+            &[
+                (crate::i18n::t("No"), kit::Style::Outlined, true),
+                // i18n: the phone's Create folder question: the button that makes the folder
+                (
+                    crate::i18n::t("Create"),
+                    kit::Style::Filled,
+                    self.making.is_none(),
+                ),
+            ],
+        );
+        let (yes, no) = match out {
+            AskOut::Button(1) => (true, false),
+            AskOut::Button(_) | AskOut::Closed => (false, true),
+            _ => (false, false),
+        };
+        let made = self.making.as_ref().and_then(|m| m.answer(&self.folder));
+        if made.is_some() {
+            self.making = None;
+        }
+        if let Some(Err(e)) = &made {
+            self.error = Some(crate::i18n::fmt(
+                crate::i18n::t("The folder could not be created: {error}"),
+                &[("error", e)],
+            ));
+        }
+        if no {
+            Outcome::Closed
+        } else if made == Some(Ok(())) {
+            Outcome::Done(())
+        } else {
+            if yes && self.making.is_none() {
+                let making = crate::launch::Asked::default();
+                let _ = making.get(
+                    &self.folder,
+                    std::time::Duration::MAX,
+                    std::time::Duration::ZERO,
+                    Some(ctx),
+                    |f| std::fs::create_dir_all(f).map_err(|e| e.to_string()),
+                );
+                self.making = Some(making);
+            }
+            Outcome::Open
+        }
+    }
+}
+
+impl LimitNotice {
+    /// The phone's download-limit notice: its two lines and OK.
+    fn phone(&mut self, ctx: &egui::Context) -> Outcome<()> {
+        use crate::phonekit::{self as kit, AskOut};
+        let (ink, muted, _) = phone_inks();
+        match kit::ask_sheet(
+            ctx,
+            egui::Id::unique("limit-notice-phone"),
+            crate::i18n::t("Download limits"),
+            &[
+                (self.lines[0].as_str(), ink),
+                (self.lines[1].as_str(), muted),
+            ],
+            &[],
+            &[(crate::i18n::t("OK"), kit::Style::Filled, true)],
+        ) {
+            AskOut::Button(_) | AskOut::Closed => Outcome::Closed,
+            _ => Outcome::Open,
+        }
+    }
+}
+
+impl Complete {
+    /// The phone's "Download complete": the file's name, size and folder (a warning or a note
+    /// when it has one), then Open, Share and Open folder as rows, and Close.
+    fn phone(&mut self, ctx: &egui::Context) -> Outcome<()> {
+        use crate::app::phone::Ico;
+        use crate::phonekit::{self as kit, AskOut, Row, Trailing};
+        let (ink, muted, error) = phone_inks();
+        let name = self
+            .path
+            .file_name()
+            .map(|n| crate::i18n::isolate(&n.to_string_lossy()))
+            .unwrap_or_default();
+        let folder = self
+            .path
+            .parent()
+            .map(|d| crate::i18n::ltr(&display_path(d)))
+            .unwrap_or_default();
+        let size = crate::i18n::ltr(&model::size(self.size));
+        let warning = self.warning.clone().unwrap_or_default();
+        let notes = self.notices.join(" ");
+        let mut lines = vec![
+            (name.as_str(), ink),
+            (size.as_str(), muted),
+            (folder.as_str(), muted),
+        ];
+        if !warning.is_empty() {
+            lines.push((warning.as_str(), error));
+        } else if !notes.is_empty() {
+            lines.push((notes.as_str(), muted));
+        }
+        let rows = [
+            Row::new(crate::i18n::t("Open")).icon(Ico::File),
+            // i18n: the phone's Download complete: send the file to another app
+            Row::new(crate::i18n::t("Share")).icon(Ico::Share),
+            Row::new(crate::i18n::t("Open folder")).icon(Ico::Folder),
+            Row::new(crate::i18n::t("Don't show this again"))
+                .trailing(Trailing::Switch(self.dont_show)),
+        ];
+        match kit::ask_sheet(
+            ctx,
+            egui::Id::unique(("complete-phone", self.id)),
+            crate::i18n::t("Download complete"),
+            &lines,
+            &rows,
+            &[(crate::i18n::t("Close"), kit::Style::Tonal, true)],
+        ) {
+            AskOut::Row(0) => {
+                open_download(&self.path, self.moved_away);
+                Outcome::Done(())
+            }
+            AskOut::Row(1) => {
+                share_download(&self.path, self.moved_away);
+                Outcome::Done(())
+            }
+            AskOut::Row(2) => {
+                show_download_in_folder(&self.path, self.moved_away);
+                Outcome::Done(())
+            }
+            AskOut::Row(_) => {
+                self.dont_show = !self.dont_show;
+                Outcome::Open
+            }
+            AskOut::Button(_) | AskOut::Closed => Outcome::Done(()),
+            AskOut::Open => Outcome::Open,
+        }
+    }
+}
+
+impl GroupDone {
+    /// The phone's "Downloads complete": how many finished and failed (the failed ones named),
+    /// then Open folder and Show in list as rows, and Close.
+    fn phone(&mut self, ctx: &egui::Context) -> Outcome<GroupAction> {
+        use crate::app::phone::Ico;
+        use crate::phonekit::{self as kit, AskOut, Row};
+        let (ink, _, error) = phone_inks();
+        let (done, failed) = self.counts();
+        let failed = failed.unwrap_or_default();
+        let named: Vec<String> = self
+            .failed
+            .iter()
+            .take(FAILED_SHOWN)
+            .map(|f| format!("{}: {}", crate::i18n::isolate(&f.name), f.error))
+            .collect();
+        let mut lines = vec![(done.as_str(), ink), (failed.as_str(), error)];
+        for n in &named {
+            lines.push((n.as_str(), error));
+        }
+        let rows = [
+            Row::new(crate::i18n::t("Open folder")).icon(Ico::Folder),
+            Row::new(crate::i18n::t("Show in list")).icon(Ico::Download),
+        ];
+        match kit::ask_sheet(
+            ctx,
+            egui::Id::unique(("group-done-phone", self.group)),
+            crate::i18n::t("Downloads complete"),
+            &lines,
+            &rows,
+            &[(crate::i18n::t("Close"), kit::Style::Tonal, true)],
+        ) {
+            AskOut::Row(0) => {
+                show_in_folder(&self.file);
+                Outcome::Done(GroupAction::Close)
+            }
+            AskOut::Row(_) => Outcome::Done(GroupAction::ShowInList),
+            AskOut::Button(_) | AskOut::Closed => Outcome::Done(GroupAction::Close),
+            AskOut::Open => Outcome::Open,
+        }
+    }
 }
 
 #[cfg(test)]

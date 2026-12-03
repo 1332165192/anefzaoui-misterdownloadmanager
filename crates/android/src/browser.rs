@@ -30,6 +30,17 @@ pub extern "system" fn Java_com_misterdownloadmanager_android_BrowserNative_nati
         .resolve::<jni::errors::ThrowRuntimeExAndDefault>()
 }
 
+/// `BrowserNative.nativeNotice()`: what the browser says as it comes to the front (Download
+/// video, opened from it, added the video), once; null when nothing.
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_com_misterdownloadmanager_android_BrowserNative_nativeNotice<'local>(
+    mut env: jni::EnvUnowned<'local>,
+    _this: JObject<'local>,
+) -> JString<'local> {
+    env.with_env(|env| java(env, mdm_app::phonebrowser::take_notice()))
+        .resolve::<jni::errors::ThrowRuntimeExAndDefault>()
+}
+
 /// `BrowserNative.nativeEngines()`: the search engines to choose from (JSON).
 #[unsafe(no_mangle)]
 pub extern "system" fn Java_com_misterdownloadmanager_android_BrowserNative_nativeEngines<
@@ -102,6 +113,24 @@ pub extern "system" fn Java_com_misterdownloadmanager_android_BrowserNative_nati
     env.with_env(|env| -> jni::errors::Result<()> {
         let url = text(env, &url)?;
         mdm_app::phonebrowser::add_link(&url);
+        Ok(())
+    })
+    .resolve::<jni::errors::ThrowRuntimeExAndDefault>()
+}
+
+/// `BrowserNative.nativeShowTab(name)`: the browser's bottom bar asked for another of MDM's
+/// pages (`downloads`, `queues`, `settings`): MDM's screen shows it when it comes to the front.
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_com_misterdownloadmanager_android_BrowserNative_nativeShowTab<
+    'local,
+>(
+    mut env: jni::EnvUnowned<'local>,
+    _this: JObject<'local>,
+    name: JString<'local>,
+) {
+    env.with_env(|env| -> jni::errors::Result<()> {
+        let name = text(env, &name)?;
+        mdm_app::phonebrowser::show_tab(&name);
         Ok(())
     })
     .resolve::<jni::errors::ThrowRuntimeExAndDefault>()
