@@ -618,9 +618,12 @@ mod tests {
             assert!(!too_long_for(&item, "Short name"), "{name}");
             assert!(too_long_for(&item, &"x".repeat(250)), "{name}");
         }
-        // A video: fits as a file, not with yt-dlp's files beside it.
+        // A video: fits as a file, not with yt-dlp's files beside it. One past the longest stem
+        // the folder leaves a video, so the test holds wherever the system's temp folder is (a
+        // fixed 200 was too long as a file too under a deep temp folder on Windows' 260 limit).
         let mut video = Item::new(1, url, dir.join("a.mp4"), crate::model::Category::Video);
-        let name = "x".repeat(200);
+        let room = mdm_engine::naming::stem_room(&dir).expect("the temp folder leaves room");
+        let name = "x".repeat(room + 1);
         assert!(!too_long_for(&video, &name));
         video.video = Some(crate::model::VideoSpec {
             selector: "best".into(),
