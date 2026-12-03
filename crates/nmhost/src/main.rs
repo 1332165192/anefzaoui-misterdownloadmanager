@@ -100,6 +100,8 @@ struct Message {
     /// video's, or a file's for every host its download went through (#1540); an older
     /// extension sends none.
     cookie_jar: Vec<mdm_ipc::BrowserCookie>,
+    /// The Google account the tab's YouTube page used (`mdm_ipc::Command::google_account`).
+    google_account: Option<mdm_ipc::GoogleAccount>,
     user_agent: Option<String>,
     /// `navigator.userAgentData` brands: Brave and Opera name themselves there, not in the
     /// User-Agent; Firefox's forks add the name `runtime.getBrowserInfo` gives ("Zen").
@@ -693,6 +695,7 @@ fn video_command(
         origin,
         cookies: m.cookies.clone().filter(|c| !c.is_empty()),
         cookie_jar: m.cookie_jar.clone(),
+        google_account: google_account(&m.google_account),
         user_agent: m.user_agent.clone(),
         private: m.private,
         ..Default::default()
@@ -779,6 +782,7 @@ fn menu_command(
                 origin,
                 cookies: m.cookies.clone().filter(|c| !c.is_empty()),
                 cookie_jar: m.cookie_jar.clone(),
+                google_account: google_account(&m.google_account),
                 user_agent: m.user_agent.clone(),
                 private: m.private,
                 ..Default::default()
@@ -1129,6 +1133,29 @@ fn write_message(w: &mut impl Write, json: &[u8]) -> io::Result<()> {
     w.write_all(&(json.len() as u32).to_le_bytes())?;
     w.write_all(json)?;
     w.flush()
+}
+
+/// The Google account a YouTube tab used, kept only when yt-dlp wouldn't pick it by itself
+/// (not the first one's own channel) and its page id can't break the header it goes in.
+fn google_account(a: &Option<mdm_ipc::GoogleAccount>) -> Option<mdm_ipc::GoogleAccount> {
+    let a = a.as_ref()?;
+    let page_id = a
+        .page_id
+        .as_deref()
+        .map(str::trim)
+        .filter(|p| !p.is_empty())
+        .map(str::to_owned);
+    if page_id
+        .as_deref()
+        .is_some_and(|p| p.len() > 64 || !p.bytes().all(|b| b.is_ascii_alphanumeric()))
+    {
+        return None;
+    }
+    let a = mdm_ipc::GoogleAccount {
+        auth_user: a.auth_user,
+        page_id,
+    };
+    (a.chosen() && a.auth_user < 100).then_some(a)
 }
 
 fn to_command(m: Message) -> mdm_ipc::Command {
@@ -2454,6 +2481,50 @@ mod tests {
         ] {
             assert_eq!(cmd.referer.as_deref(), Some("https://search.test/"));
             assert_eq!(cmd.origin, None);
+        }
+    }
+
+    /// The Google account a YouTube tab used (the extension's `googleAccount`) goes with the
+    /// menu's look-up and the window's click alike: another signed-in account than the first, or
+    /// a brand channel, which yt-dlp would never pick by itself. The first account's own channel
+    /// adds nothing; a page id that could break the header it goes in drops the whole account.
+    #[test]
+    fn a_youtube_tabs_google_account_goes_with_its_video() {
+        let rules = mdm_ipc::capture::CaptureRules::default();
+        let page = "https://www.youtube.com/watch?v=2s8ryZpSkwc";
+        let lookup = |extra: &str| -> mdm_ipc::Command {
+            let m: Message =
+                serde_json::from_str(&format!(r#"{{"videoLookup":{{"page":"{page}"}}{extra}}}"#))
+                    .unwrap();
+            menu_command(MenuAsk::Lookup, &m, &rules, "").unwrap()
+        };
+        let click = |extra: &str| -> mdm_ipc::Command {
+            let m: Message =
+                serde_json::from_str(&format!(r#"{{"video":true,"url":"{page}"{extra}}}"#))
+                    .unwrap();
+            video_command(&m, &rules, "").unwrap()
+        };
+        let account = |auth_user, page_id: Option<&str>| {
+            Some(mdm_ipc::GoogleAccount {
+                auth_user,
+                page_id: page_id.map(str::to_owned),
+            })
+        };
+        for (extra, want) in [
+            (r#","googleAccount":{"authUser":3}"#, account(3, None)),
+            (
+                r#","googleAccount":{"authUser":0,"pageId":"113456789012345678901"}"#,
+                account(0, Some("113456789012345678901")),
+            ),
+            (r#","googleAccount":{"authUser":0}"#, None),
+            (
+                r#","googleAccount":{"authUser":1,"pageId":"1\r\nX-Evil: 1"}"#,
+                None,
+            ),
+            ("", None),
+        ] {
+            assert_eq!(lookup(extra).google_account, want, "{extra}");
+            assert_eq!(click(extra).google_account, want, "{extra}");
         }
     }
 
