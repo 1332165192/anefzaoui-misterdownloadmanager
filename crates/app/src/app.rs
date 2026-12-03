@@ -7362,7 +7362,9 @@ impl App {
         };
         // Leave an already-open dialog (and any edits in it) alone. Do this before taking the
         // browser's one-use lookup so it can retry once the dialog is closed.
-        if self.settings.show_start_dialog && self.video_dlg.is_some() {
+        // A silent hand-over (`/n`, as every other command takes it) never waits for the window.
+        let confirm = self.settings.show_start_dialog && !cmd.silent;
+        if confirm && self.video_dlg.is_some() {
             dialogs::raise(ctx, dialogs::dialog_viewport("video-page"));
             return VideoLookupAnswer::of(lookup::BUSY);
         }
@@ -7386,7 +7388,7 @@ impl App {
         let Some((add, video)) = add else {
             return VideoLookupAnswer::of(lookup::USE_WINDOW);
         };
-        if self.settings.show_start_dialog {
+        if confirm {
             let dialog = self.video_dialog(None).with_lookup(add, video);
             let Some(dialog) = dialog else {
                 return VideoLookupAnswer::of(lookup::USE_WINDOW);
@@ -18354,6 +18356,36 @@ mod add_batch_tests {
         assert_eq!(retry.state, ipc::api::lookup::READY);
         assert_eq!(app.items.len(), before);
         assert!(!root.exists());
+    }
+
+    #[test]
+    fn a_silent_pick_skips_the_window_even_when_it_is_on() {
+        let mut app = app();
+        let root = tempfile::tempdir().unwrap();
+        app.downloads = root.path().to_path_buf();
+        app.settings.category_dirs = vec![(
+            Category::Video.key().into_owned(),
+            root.path().join("video").display().to_string(),
+        )];
+        app.settings.show_start_dialog = true;
+        app.settings.only_add_to_queue = true;
+        app.queues = vec![Queue::new("Main download queue", false)];
+        let (token, choice, _) = seed_video_lookup(&mut app);
+        let answer = app.quality_menu(
+            &ipc::Command {
+                video_pick: Some(ipc::VideoPick {
+                    token,
+                    choice,
+                    store_id: None,
+                }),
+                silent: true,
+                ..Default::default()
+            },
+            &egui::Context::default(),
+        );
+        assert_eq!(answer.state, ipc::api::lookup::QUEUED);
+        assert!(app.video_dlg.is_none(), "`/n` opens no window");
+        assert_eq!(app.items.len(), 1);
     }
 
     #[test]
