@@ -7573,6 +7573,9 @@
 #. \\n starts a new line: break lines where they fit the translation
 #, machine
 	The selected download is not complete. Are you sure you want to delete\nit from Mister Download Manager list of downloads?	ಆಯ್ಕೆಮಾಡಿದ ಡೌನ್‌ಲೋಡ್ ಪೂರ್ಣಗೊಂಡಿಲ್ಲ. ಅದನ್ನು Mister Download Manager ಡೌನ್‌ಲೋಡ್‌ಗಳ ಪಟ್ಟಿಯಿಂದ\nಅಳಿಸಬೇಕೇ?
+#. text in the Download video window
+#, machine
+	The selected quality is no longer available. Choose another quality.	ಆಯ್ಕೆಮಾಡಿದ ಗುಣಮಟ್ಟ ಇನ್ನು ಮುಂದೆ ಲಭ್ಯವಿಲ್ಲ. ಬೇರೆ ಗುಣಮಟ್ಟವನ್ನು ಆಯ್ಕೆಮಾಡಿ.
 #. text in errors.rs
 #, machine
 	the server answered {status}	ಸರ್ವರ್ {status} ಎಂದು ಉತ್ತರಿಸಿದೆ
@@ -10534,6 +10537,10 @@ extension	These are the downloads of the Mister Download Manager at {server}. Op
 #. why a download stayed with the browser: the app's Options don't capture downloads from this browser (its box is unticked in the list of browsers)
 #, machine
 extension	This browser isn't ticked in Options → General.	ಈ ಬ್ರೌಸರ್ ಅನ್ನು ಆಯ್ಕೆಗಳು → ಸಾಮಾನ್ಯದಲ್ಲಿ ಗುರುತಿಸಲಾಗಿಲ್ಲ.
+#. text in the browser extension
+#. browser video download could not use the confirmed lookup; ask the user to select again instead of silently changing the format
+#, machine
+extension	This choice expired. Choose a quality again.	ಈ ಆಯ್ಕೆಯು ಅವಧಿ ಮೀರಿದೆ. ಗುಣಮಟ್ಟವನ್ನು ಮತ್ತೆ ಆಯ್ಕೆಮಾಡಿ.
 #. text in the browser extension
 #. choice under Send downloads to: the Mister Download Manager on this computer
 #, machine
