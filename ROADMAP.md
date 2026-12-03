@@ -2492,6 +2492,10 @@ Everything below ships together, in version 0.6.0, the next release.
   accounts signed in to the browser, the Download video button and its menu look the video up as
   the account (or brand channel) the YouTube tab uses, not the browser's first account, which
   yt-dlp always picked and which YouTube answered "Join this channel"
+- ✅ The browser add-on's button over a sound player a page draws itself (its `<audio>` kept out of
+  sight, as Freesound's players do): the player gets the button, which downloads the sound's file,
+  or the sound the tab loaded when the page fetched it and plays it from memory
+  ([#2324](https://github.com/anefzaoui/misterdownloadmanager/issues/2324))
 - ✅ Android, Google Play edition: yt-dlp 2026.11.23 built in (the other editions update their own)
 
 ## Being worked on
