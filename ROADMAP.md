@@ -2486,6 +2486,10 @@ Everything below ships together, in version 0.6.0, the next release.
 - ✅ Website: the home page names its maker above the contributors' photos, and every photo
   there opens the Contributors page
 - ✅ Android, Google Play edition: yt-dlp 2026.11.23 built in (the other editions update their own)
+- ✅ One-time download links handed over by the browser (a link the browser's own request
+  already used, answering its site's own error code after): MDM goes on from where the browser's
+  download ended, and Download File Info shows the file's own name
+  ([#2358](https://github.com/anefzaoui/misterdownloadmanager/issues/2358))
 
 ## Being worked on
 
