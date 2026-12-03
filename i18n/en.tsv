@@ -1771,7 +1771,7 @@
 	Downloading again from the start	Downloading again from the start
 #. text in the Download video window; text in videophone.rs
 #. the trailing ... means it is still going on: keep it
-	Downloading and verifying ffmpeg (about 80 MB)...	Downloading and verifying ffmpeg (about 80 MB)...
+	Downloading and verifying ffmpeg (about 7 MB)...	Downloading and verifying ffmpeg (about 7 MB)...
 #. text in gallerydlg.rs; text in galleryphone.rs
 #. the trailing ... means it is still going on: keep it
 	Downloading and verifying gallery-dl...	Downloading and verifying gallery-dl...
@@ -5410,7 +5410,7 @@
 #. in a download's log (Linux and macOS): the downloaded archive, after it was extracted
 	The archive was moved to the Trash	The archive was moved to the Trash
 #. text in the Download video window
-	The best qualities, MP3, Opus and FLAC need ffmpeg (about 80 MB).	The best qualities, MP3, Opus and FLAC need ffmpeg (about 80 MB).
+	The best qualities, MP3, Opus and FLAC need ffmpeg (about 7 MB).	The best qualities, MP3, Opus and FLAC need ffmpeg (about 7 MB).
 #. text in the Download video window
 #. in Download video, on 32-bit Windows (no button: no ffmpeg build MDM can check exists for it); Helpers... is the button below
 #. the trailing ... means it is still going on: keep it
