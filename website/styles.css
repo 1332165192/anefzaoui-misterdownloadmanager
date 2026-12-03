@@ -594,6 +594,16 @@ tbody th { font-weight: 650; }
    follows the width (build.py PILE_TIERS: 7, 11 from 561px, 15 from 1200px). */
 .parcel-crew { grid-area: 2 / 1; align-self: start; min-width: 0; margin-top: 28px; margin-inline-start: calc(max(340px, 35.6% + 2px) + clamp(40px, 5vw, 72px)); color: var(--on-board); }
 [dir="rtl"] .parcel-crew { margin-inline-start: calc(max(340px, 31.2% + 2px) + clamp(40px, 5vw, 72px)); }
+/* The maker, above the thanks: photo, name, GitHub; on the board's blue. */
+.lead-mini { display: flex; align-items: center; gap: 12px; margin-bottom: 22px; }
+.lead-mini-pic { flex: none; display: block; width: 48px; height: 48px; border-radius: 50%; }
+.lead-mini-pic img { display: block; width: 48px; height: 48px; border-radius: 50%; object-fit: cover; background: var(--board-deep); box-shadow: 0 0 0 2.5px var(--on-board); }
+.lead-mini p { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 10px; margin: 0; font-size: clamp(21px, 2vw, 24px); font-weight: 600; font-stretch: 80%; letter-spacing: -.005em; line-height: 1.15; color: var(--on-board-2); }
+.lead-mini-name { color: var(--on-board); font-weight: 800; text-decoration: none; }
+.lead-mini-name:hover { text-decoration: underline; text-underline-offset: 3px; }
+.lead-mini-gh { display: inline-grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; color: var(--on-board); }
+.lead-mini-gh svg { width: 21px; height: 21px; fill: currentColor; }
+.lead-mini-gh:hover { background: color-mix(in srgb, var(--on-board) 14%, transparent); }
 .crew-title { font-size: clamp(22px, 2.2vw, 28px); font-weight: 800; font-stretch: 78%; line-height: 1.1; letter-spacing: -.01em; text-wrap: balance; }
 .pile { flex-wrap: nowrap; gap: 0; margin-top: 16px; }
 .pile > li + li { margin-inline-start: -8px; }

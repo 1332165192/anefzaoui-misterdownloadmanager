@@ -258,10 +258,11 @@ def load_crew() -> None:
               "them (set GITHUB_TOKEN if the rate limit ran out)", file=sys.stderr)
 
 
-def face(p: dict, size: int) -> str:
-    """One contributor's round photo, linked to their GitHub profile; the login is the link's
-    name, shown over the photo on hover and focus (never translated)."""
-    return (f'<li translate="no"><a class="face" href="{esc(p["profile"])}"><img src="{esc(contributors.avatar(p["avatar"], size * 2))}" '
+def face(p: dict, size: int, href: str = "") -> str:
+    """One contributor's round photo, linked to their GitHub profile (or `href`: the home page's
+    row opens /contributors.html); the login is the link's name, shown over the photo on hover
+    and focus (never translated)."""
+    return (f'<li translate="no"><a class="face" href="{esc(href or p["profile"])}"><img src="{esc(contributors.avatar(p["avatar"], size * 2))}" '
             f'width="{size}" height="{size}" alt="" loading="lazy" decoding="async">'
             f'<span class="face-name">{esc(p["login"])}</span></a></li>')
 
@@ -281,13 +282,27 @@ def people_count(n: int) -> str:
 PILE_TIERS = [(0, 7), (561, 11), (1200, 15)]
 
 
+def crew_lead() -> str:
+    """The home page's maker, above the thanks: his photo and name (real text, for search
+    engines too), both opening /contributors.html's first section, and his GitHub."""
+    lead = LEAD or {"login": contributors.MAINTAINER, "name": "Ahmed Nefzaoui", "avatar": "",
+                    "profile": f"https://github.com/{contributors.MAINTAINER}"}
+    pic = (f'<a class="lead-mini-pic" href="/contributors.html#crew-lead" tabindex="-1" aria-hidden="true">'
+           f'<img src="{esc(contributors.avatar(lead["avatar"], 96))}" width="48" height="48" alt="" loading="lazy" decoding="async"></a>'
+           if lead["avatar"] else "")
+    return (f'<div class="lead-mini">{pic}<p>Created and maintained by '
+            f'<a class="lead-mini-name" href="/contributors.html#crew-lead" translate="no">{esc(lead["name"])}</a>'
+            f'<a class="lead-mini-gh" href="{esc(lead["profile"])}" rel="me noopener" title="GitHub">'
+            f'<svg aria-hidden="true"><use href="#i-github"/></svg><span class="sr-only">{esc(lead["name"])} on GitHub</span></a></p></div>')
+
+
 def crew_pile() -> str:
     """The home page's thanks, on the board beside the hero's label (under the window; after the
     label on a phone): "Made possible by these amazing humans", a row of round photos, overlapping,
     and "+N" for the ones the row has no room for; then the tallies (what they made)."""
     if not CREW:
         board = tallies_board()
-        return f'<div class="parcel-crew">\n          {board}\n        </div>' if board else ""
+        return f'<div class="parcel-crew">\n          {crew_lead()}\n          {board}\n        </div>'
     n = len(CREW)
     shown = max(cap for _, cap in PILE_TIERS)
     # "+N" for each width where the row is full: its count there, and only there.
@@ -296,8 +311,9 @@ def crew_pile() -> str:
                f'<span class="sr-only">Everyone who helped</span></a></li>' if more else "")
     full = " ".join(f"pile-full-{cap}" for _, cap in PILE_TIERS if n > cap)
     return f"""<div class="parcel-crew">
+          {crew_lead()}
           <p class="crew-title" id="crew-title">Made possible by these amazing humans</p>
-          <ul class="faces pile {full}" style="--face: 44px" role="list" aria-labelledby="crew-title">{"".join(face(p, 44) for p in CREW[:shown])}{more_li}</ul>
+          <ul class="faces pile {full}" style="--face: 44px" role="list" aria-labelledby="crew-title">{"".join(face(p, 44, "/contributors.html") for p in CREW[:shown])}{more_li}</ul>
           <p class="crew-fine">{people_count(n)} who sent a pull request, reported a problem or joined a conversation on GitHub. <a href="/contributors.html">Meet them all</a></p>
           {tallies_board()}
         </div>"""
@@ -1905,6 +1921,14 @@ def fill(text: str) -> str:
     text = text.replace("<!--@cws-->", store_pick("chrome")).replace("<!--@stores-asof-->", stores_asof())
     # Our own rating in the structured data only where the page shows it (rate_sheet).
     software_ld = dict(SOFTWARE_LD)
+    # The author with his photo and every profile (sameAs), as /contributors.html has him.
+    if LEAD:
+        software_ld["author"] = {
+            "@type": "Person", "name": LEAD["name"], "alternateName": LEAD["login"], "url": LEAD["profile"],
+            "jobTitle": f"Creator and maintainer of {NAME}",
+            "sameAs": [LEAD["profile"]] + [url for _, url in LEAD.get("social") or []],
+            **({"image": contributors.avatar(LEAD["avatar"], 460)} if LEAD.get("avatar") else {}),
+        }
     if "<!--@rate-->" in text and rating_ld():
         software_ld["aggregateRating"] = rating_ld()
     text = text.replace("<!--@rate-->", rate_sheet())
