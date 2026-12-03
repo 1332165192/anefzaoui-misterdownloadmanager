@@ -926,5 +926,11 @@
   },
   "status_unreachable": {
     "message": "സെർവറിൽ എത്തിച്ചേരാനായില്ല"
+  },
+  "video_subs": {
+    "message": "സബ്‌ടൈറ്റിലുകൾ"
+  },
+  "video_sub_none": {
+    "message": "ഒന്നുമില്ല"
   }
 }

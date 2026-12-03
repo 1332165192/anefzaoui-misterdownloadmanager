@@ -926,5 +926,11 @@
   },
   "status_unreachable": {
     "message": "ไม่สามารถเข้าถึงเซิร์ฟเวอร์ได้"
+  },
+  "video_subs": {
+    "message": "คำบรรยาย"
+  },
+  "video_sub_none": {
+    "message": "ไม่มี"
   }
 }

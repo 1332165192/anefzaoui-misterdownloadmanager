@@ -926,5 +926,11 @@
   },
   "status_unreachable": {
     "message": "Pelayan tidak dapat dicapai"
+  },
+  "video_subs": {
+    "message": "Sari kata"
+  },
+  "video_sub_none": {
+    "message": "Tiada"
   }
 }

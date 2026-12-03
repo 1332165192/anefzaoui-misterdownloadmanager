@@ -8857,6 +8857,10 @@ extension	No video or sound found on this page yet. Play it, then open this agai
 #, machine
 extension	No video to download here	لا يوجد فيديو للتنزيل هنا
 #. text in the browser extension
+#. video overlay menu chip to download video without subtitles
+#, machine
+extension	None	لا شيء
+#. text in the browser extension
 #. under the extension's name in the toolbar button's popup: the browser can't reach the app (why is said below it); short
 #, machine
 extension	Not connected	غير متصل
@@ -9081,6 +9085,10 @@ extension	Start Mister Download Manager	تشغيل Mister Download Manager
 #. the trailing ... means it is still going on: keep it
 #, machine
 extension	Starting...	قيد البدء...
+#. text in the browser extension
+#. video overlay menu filter label for subtitle track selection
+#, machine
+extension	Subtitles	الترجمات
 #. text in the browser extension
 #. link at the foot of the toolbar button's popup to the creator's GitHub Sponsors page (MDM is free; this is an optional donation)
 extension	Support MDM	ادعم MDM

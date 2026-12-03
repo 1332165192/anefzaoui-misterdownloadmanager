@@ -5287,6 +5287,10 @@
 #. text in the Scheduler window
 #. Sunday, as short as a calendar's column head (two letters in English)
 	Su	Su
+#. text in videolookup.rs
+#. fallback label in the video subtitle list when a captured track has no name or language ({n} = 1, 2…, {ext} = VTT, SRT…)
+#. {n} = a number (keep the braces as they are)
+	Subtitle {n} ({ext})	Subtitle {n} ({ext})
 #. text in the Download video window; text in videophone.rs
 #. label before the list of a video's subtitle languages
 	Subtitles	Subtitles
@@ -7736,6 +7740,9 @@ extension	No video or sound found on this page yet. Play it, then open this agai
 #. in the menu under the download button over a video: the app found no quality of the video it could download
 extension	No video to download here	No video to download here
 #. text in the browser extension
+#. video overlay menu chip to download video without subtitles
+extension	None	None
+#. text in the browser extension
 #. under the extension's name in the toolbar button's popup: the browser can't reach the app (why is said below it); short
 extension	Not connected	Not connected
 #. text in the browser extension
@@ -7911,6 +7918,9 @@ extension	Start Mister Download Manager	Start Mister Download Manager
 #. a download's line in the Downloads tab of the toolbar button's popup (the list of Mister Download Manager's newest downloads) when it has just started and nothing has come yet
 #. the trailing ... means it is still going on: keep it
 extension	Starting...	Starting...
+#. text in the browser extension
+#. video overlay menu filter label for subtitle track selection
+extension	Subtitles	Subtitles
 #. text in the browser extension
 #. link at the foot of the toolbar button's popup to the creator's GitHub Sponsors page (MDM is free; this is an optional donation)
 extension	Support MDM	Support MDM

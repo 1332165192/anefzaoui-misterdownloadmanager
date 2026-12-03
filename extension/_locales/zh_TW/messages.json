@@ -926,5 +926,11 @@
   },
   "status_unreachable": {
     "message": "無法連線至伺服器"
+  },
+  "video_subs": {
+    "message": "字幕"
+  },
+  "video_sub_none": {
+    "message": "無"
   }
 }

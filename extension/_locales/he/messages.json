@@ -926,5 +926,11 @@
   },
   "status_unreachable": {
     "message": "השרת לא נגיש"
+  },
+  "video_subs": {
+    "message": "כתוביות"
+  },
+  "video_sub_none": {
+    "message": "ללא"
   }
 }

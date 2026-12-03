@@ -926,5 +926,11 @@
   },
   "status_unreachable": {
     "message": "Poslužitelj nije dostupan"
+  },
+  "video_subs": {
+    "message": "Podnaslovi"
+  },
+  "video_sub_none": {
+    "message": "Ništa"
   }
 }
