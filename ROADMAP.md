@@ -2493,6 +2493,9 @@ Everything below ships together, in version 0.6.0, the next release.
 - ✅ Torrents: a file unticked while it downloads gets nothing more of its own pieces, only the
   parts of those it shares with a ticked file next to it
   ([#2247](https://github.com/anefzaoui/misterdownloadmanager/issues/2247))
+- ✅ Android: a settings change in the first instant after the app opens no longer ends it (the
+  window library waits for its window instead)
+  ([#2179](https://github.com/anefzaoui/misterdownloadmanager/issues/2179))
 
 ## Being worked on
 

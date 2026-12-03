@@ -616,11 +616,12 @@ pub fn run(
     );
     links_channel(None);
     tracing::info!("the activity ended");
-    // Neither Exit nor the activity's end: the window's loop ended by itself. eframe ends it
-    // when a window event comes before its window exists, as winit sends one for a
+    // Neither Exit nor the activity's end: the window's loop ended by itself. eframe ended it
+    // when a window event came before its window existed, as winit sends one for a
     // configuration change taken in place (a SIM registering, an overlay installed) in the
-    // first instants after the start: the app would be gone. It starts again instead, in a new
-    // process (one window event loop per process).
+    // first instants after the start; our eframe now waits for the window then (#2179). Should
+    // the loop still end unasked, the app starts again instead of being gone, in a new process
+    // (one window event loop per process).
     let asked = QUIT_ASKED.load(std::sync::atomic::Ordering::SeqCst)
         || ENDING.load(std::sync::atomic::Ordering::SeqCst);
     if !asked {
