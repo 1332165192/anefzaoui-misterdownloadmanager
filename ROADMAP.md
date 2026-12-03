@@ -1865,6 +1865,8 @@ Everything below ships together, in version 0.6.0, the next release.
   attachments", as browsers' do; **Options → Save to → Mark downloaded files as coming from
   the internet** (on by default) turns the mark off for MDM alone, on every system
   ([#813](https://github.com/anefzaoui/misterdownloadmanager/issues/813))
+- ✅ **Tasks → Import** reads link lists saved with a UTF-16 byte-order mark
+  ([#2296](https://github.com/anefzaoui/misterdownloadmanager/issues/2296))
 - ✅ No freeze of the window on **Tasks → Import** of a large file, or of one that isn't a list
   (a video, an archive, another program's backup): it is read beside the window, the status strip
   says "Reading …", a file over 64 MB is refused with a message, and Link grabber takes 10,000
