@@ -748,6 +748,11 @@ Everything below ships together, in version 0.6.0, the next release.
   open where clicked, drawn in the window and kept inside it, instead of wherever the compositor
   put a new window (from [#2328](https://github.com/anefzaoui/misterdownloadmanager/pull/2328),
   part of [#1509](https://github.com/anefzaoui/misterdownloadmanager/issues/1509))
+- ✅ X11 and XWayland: a menu left open no longer stays on the screen when another program's
+  window is clicked: the window manager's active window is asked, whether or not the X input
+  focus still reports MDM's (XWayland can leave it there), and every window of MDM's counts as
+  ours by its `_NET_WM_PID` (from
+  [#2231](https://github.com/anefzaoui/misterdownloadmanager/pull/2231))
 - 📋 Icons where they help recognition, the rest of
   [#2008](https://github.com/anefzaoui/misterdownloadmanager/issues/2008): icons in combo boxes
   (categories, queues, the cookies' browser), message lines, empty lists and the smaller touches
