@@ -5566,6 +5566,10 @@
 #. text in the Checksum window
 #. {algorithm} = a checksum algorithm such as "SHA-256" (keep the braces as they are)
 	The file matches ({algorithm})	The file matches ({algorithm})
+#. text in the Download video window
+#. why Download Now is greyed in Download video (and the File name box is red): the name, with the temporary files saved beside it while it downloads, is longer than the system allows in this folder; {count} = how many characters to remove
+#. {count} = a number (keep the braces as they are)
+	The file name is too long for this folder: shorten it by {count} characters	The file name is too long for this folder: shorten it by {count} characters
 #. text in errors.rs
 #. why a download failed on Linux or macOS (#1102): the file name is longer than the system allows ({limit} bytes, 255; a letter can take several bytes), counting the temporary files saved beside the file while it downloads. {path} = the path
 	the file name is too long: at most {limit} bytes with the files saved while it downloads. Choose a shorter name ({path})	the file name is too long: at most {limit} bytes with the files saved while it downloads. Choose a shorter name ({path})

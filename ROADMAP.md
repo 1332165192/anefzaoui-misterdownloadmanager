@@ -2489,6 +2489,11 @@ These ship in a later version, when they're ready.
 
 ### Being built
 
+- 🔄 **Download video from a page**: a file name typed too long for its folder (with the files
+  saved beside it while it downloads) is caught as it is typed: File name goes red, says how many
+  characters to remove, and Download Now waits, instead of the download failing at 0% with "the
+  file name is too long" ([#1102](https://github.com/anefzaoui/misterdownloadmanager/issues/1102)):
+  in review
 - 🔄 A site whose bot check refused a download rests, not just that file: no other download of
   that site starts, and none is retried, for 2 minutes, then 5, 15 and 30 after each refusal in a
   row; a queue no longer runs through a site's files as fast as they are refused
