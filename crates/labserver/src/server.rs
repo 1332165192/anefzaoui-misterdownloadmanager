@@ -2,7 +2,7 @@
 //!
 //! Routes (every parameter is listed by `GET /`, [`HELP`]):
 //! - `GET|HEAD /gen/{size}[/{name}]?seed=N&<file params>&<faults>` — deterministic content (see
-//!   `content`); the file params shape its headers (`cd`, `cdstar`, `inline`)
+//!   `content`); the file params shape its headers (`cd`, `cdstar`, `cdraw`, `inline`)
 //! - `POST /form/{size}[/{name}]?need=FIELD=VALUE[&see_other=1]&<as /gen>` — the same file, only
 //!   for a form post that carries `FIELD=VALUE`
 //! - `GET /files/{name}` — a real file from `--files DIR` (Range too; 404 without it): archives
@@ -15,8 +15,16 @@
 //!   to `URL` (cross-host redirects, credential scoping); with `ttl_ms` the target gets
 //!   `expires=<unix ms>` and answers 403 after it (signed CDN links); with `uses` it is a link of
 //!   its own that answers 403 after N requests (a link that expires however slow the machine)
+//! - `GET /gen/…?lasts_ms=N&link=ID` — a signed link timed from its first request: every address
+//!   with this `link` answers 403 once N ms have passed since the first of them was asked (a
+//!   look-up's addresses expire together, however late the download starts)
 //! - `GET /hop?to=URL&how=meta|header[&wait=S][&cookie=N=V]` — a page that sends the browser on to
 //!   `URL` itself (`<meta http-equiv="refresh">` or a `Refresh` header), as download sites' waiting pages do
+//! - `GET /dl/{token}?to=URL[&spent=STATUS]` — a one-time download link (an ebook site's, #2358): its
+//!   first request is a redirect (302) to `URL`, every later one a small page with `STATUS`
+//!   (410 unless it says; that site's is 517); logged
+//! - `GET /jump?to=URL&set=SET-COOKIE` — a redirect (302) that sets cookies on the way (#1540), as
+//!   a file host's sign-in step does before its CDN; logged with the Cookie it was sent
 //! - `GET /page`, `/formpage`, `/cookie`, `/assets/*` — web pages for the browser tests (`pages`)
 //! - `GET /declared` — a page that declares its video and hides another (#1076, `pages`)
 //! - `GET /hls/*`, `/dash/*` — adaptive streams (`streams`); `/hls2/*`, `/dash2/*` the same with
@@ -55,8 +63,8 @@ use tokio::sync::Notify;
 use tokio::task::JoinHandle;
 
 use crate::content;
-use crate::faults::{Faults, every, has_cookie, parse_flag};
-use crate::{debrid, drive, mediafire, pages, rapidgator, streams};
+use crate::faults::{CLEARANCE, Faults, challenge_page, every, has_cookie, parse_flag};
+use crate::{debrid, drive, lulustream, mediafire, pages, rapidgator, streams};
 
 const CHUNK: u64 = 64 * 1024;
 
@@ -99,6 +107,10 @@ pub struct LogEntry {
     /// The `Accept-Encoding` header.
     #[serde(default)]
     pub accept_encoding: Option<String>,
+    /// The request's own `X-…` headers (name in lower case, value), in the order sent: what a
+    /// site rule or a download's own headers added (#1778).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub x_headers: Vec<(String, String)>,
     /// Over HTTPS (`Config::tls`): whether the connection's TLS ClientHello was a browser's as
     /// `browser_only` tells it, with GREASE values among its cipher suites (as Chrome's and
     /// every Chromium browser's are; programs' TLS libraries send none). None over plain HTTP.
@@ -187,6 +199,9 @@ pub type LogSink = Arc<dyn Fn(&LogEntry) + Send + Sync>;
 
 pub struct Config {
     pub bind: SocketAddr,
+    /// Listen on the loopback address of the other IP family too, at the same port (#1660: a
+    /// host name with an IPv4 and an IPv6 address, `refuse_family`).
+    pub both_families: bool,
     pub faults: Faults,
     /// Called for every finished request (e.g. print JSON lines).
     pub on_log: Option<LogSink>,
@@ -238,6 +253,7 @@ impl Default for Config {
     fn default() -> Self {
         Config {
             bind: SocketAddr::from(([127, 0, 0, 1], 0)),
+            both_families: false,
             faults: Faults::default(),
             on_log: None,
             files: None,
@@ -267,6 +283,8 @@ pub(crate) struct Shared {
     used_once: Mutex<HashSet<String>>,
     /// Requests each signed link with `uses` has served (path and query).
     link_uses: Mutex<HashMap<String, u64>>,
+    /// The first request of each link with `lasts_ms` (its `link`, else path and query), unix ms.
+    link_first: Mutex<HashMap<String, u64>>,
     conn_reqs: Mutex<HashMap<SocketAddr, u64>>,
     /// Each client's `max_conns` slots in use.
     active: Mutex<HashMap<IpAddr, Vec<Arc<SlotUse>>>>,
@@ -274,6 +292,8 @@ pub(crate) struct Shared {
     on_log: Option<LogSink>,
     /// The fake Drive's virus-scan pages' `uuid`s handed out (`drive`).
     pub(crate) drive_uuids: Mutex<HashSet<String>>,
+    /// The fake LuluStream's form posts, per video code (`lulustream`).
+    pub(crate) lulu_posts: Mutex<HashMap<String, u32>>,
     files: Option<std::path::PathBuf>,
     /// Over HTTPS: each connection's ClientHello, browser-like or not (`LogEntry::browser_tls`),
     /// by the client's address.
@@ -352,6 +372,16 @@ impl Shared {
             origin: header_str(headers, header::ORIGIN),
             sec_fetch_mode: header_str(headers, header::HeaderName::from_static("sec-fetch-mode")),
             accept_encoding: header_str(headers, header::ACCEPT_ENCODING),
+            x_headers: headers
+                .iter()
+                .filter(|(n, _)| n.as_str().starts_with("x-"))
+                .map(|(n, v)| {
+                    (
+                        n.as_str().to_owned(),
+                        String::from_utf8_lossy(v.as_bytes()).into_owned(),
+                    )
+                })
+                .collect(),
             browser_tls: self.browser_tls.lock().unwrap().get(&peer).copied(),
             req_content_type: header_str(headers, header::CONTENT_TYPE),
             req_body_len: has_body.then_some(body.len() as u64),
@@ -395,7 +425,7 @@ pub struct LabServer {
 
 impl LabServer {
     pub async fn start(cfg: Config) -> io::Result<Self> {
-        let listener = TcpListener::bind(cfg.bind).await?;
+        let (listener, other) = listeners(cfg.bind, cfg.both_families).await?;
         let addr = listener.local_addr()?;
         let http2 = cfg.http2;
         let shared = Arc::new(Shared {
@@ -408,11 +438,13 @@ impl LabServer {
             seq: AtomicU64::new(0),
             used_once: Mutex::default(),
             link_uses: Mutex::default(),
+            link_first: Mutex::default(),
             conn_reqs: Mutex::default(),
             active: Mutex::default(),
             log: Mutex::default(),
             on_log: cfg.on_log,
             drive_uuids: Mutex::default(),
+            lulu_posts: Mutex::default(),
             files: cfg.files,
             browser_tls: Mutex::default(),
             link_free: Mutex::new(Instant::now()),
@@ -430,6 +462,8 @@ impl LabServer {
             .route("/declared", get(pages::declared))
             .route("/formpage", get(pages::formpage))
             .route("/cookie", get(pages::cookie))
+            .route("/jump", get(jump))
+            .route("/dl/{token}", get(spent_once))
             .route("/assets/{file}", get(pages::asset))
             .route("/hls/master.m3u8", get(streams::hls_master))
             .route("/hls/broken-audio.m3u8", get(streams::hls_broken_master))
@@ -455,6 +489,10 @@ impl LabServer {
             .route("/form/{size}", any(form))
             .route("/form/{size}/{*name}", any(form))
             .route("/files/{*name}", get(files))
+            // Folders as web servers list them (#1774, `tree`).
+            .route("/idx/{style}/{*rest}", get(index))
+            // ZIPs whose files are taken out one by one (#1775, `zip`).
+            .route("/zip/{name}", get(zipped))
             // A fake GitHub: its API rate limited, its release pages (#1337, `github`).
             .route("/gh/api/{*rest}", get(crate::github::api))
             .route(
@@ -467,6 +505,10 @@ impl LabServer {
             )
             .route("/gh/assets/{*name}", get(crate::github::asset))
             .route("/gh/raw/{*name}", get(crate::github::raw))
+            // A fake Hugging Face and GitHub API, their repositories and releases (#1772, `hub`).
+            .route("/hub/hf/{*rest}", get(crate::hub::hf))
+            .route("/hub/ghapi/{*rest}", get(crate::hub::gh_api))
+            .route("/hub/gh/{*rest}", get(crate::hub::gh_file))
             // A file a server's program sends (#695, #800).
             .route("/stream.php", get(script))
             .route("/remote_control.php", get(script))
@@ -584,6 +626,10 @@ impl LabServer {
                 post(crate::debrid_torrents::tb_control),
             )
             .route("/_debrid/torrents", get(crate::debrid_torrents::held))
+            .route(
+                "/_debrid/rd-selected/{id}",
+                get(crate::debrid_torrents::rd_selected),
+            )
             // RSS feeds for the app's RSS tests (#39, `feeds`).
             .route("/rss/shows.xml", get(crate::feeds::shows))
             .route("/rss/dir.xml", get(crate::feeds::dir))
@@ -595,16 +641,39 @@ impl LabServer {
         let ca = tls.as_ref().map(|(_, ca)| ca.clone());
         let task = match tls {
             None => tokio::spawn(async move {
-                let svc = app.into_make_service_with_connect_info::<SocketAddr>();
-                if let Err(e) = axum::serve(listener, svc).await {
-                    eprintln!("labserver: {e}");
+                let serve = |listener: TcpListener| {
+                    let svc = app
+                        .clone()
+                        .into_make_service_with_connect_info::<SocketAddr>();
+                    async move {
+                        if let Err(e) = axum::serve(listener, svc).await {
+                            eprintln!("labserver: {e}");
+                        }
+                    }
+                };
+                match other {
+                    Some(other) => {
+                        tokio::join!(serve(listener), serve(other));
+                    }
+                    None => serve(listener).await,
                 }
             }),
             Some((mut config, _)) => {
                 if http2 {
                     config.alpn_protocols = vec![b"h2".to_vec(), b"http/1.1".to_vec()];
                 }
-                tokio::spawn(serve_tls(listener, app, Arc::new(config), shared.clone()))
+                let (config, shared) = (Arc::new(config), shared.clone());
+                tokio::spawn(async move {
+                    match other {
+                        Some(other) => {
+                            tokio::join!(
+                                serve_tls(listener, app.clone(), config.clone(), shared.clone()),
+                                serve_tls(other, app, config, shared),
+                            );
+                        }
+                        None => serve_tls(listener, app, config, shared).await,
+                    }
+                })
             }
         };
         Ok(LabServer {
@@ -694,13 +763,15 @@ impl Drop for LabServer {
 
 /// Every address the routes don't have, by its Host header: MediaFire's host names go to the fake
 /// MediaFire (`mediafire`), Rapidgator's to the fake Rapidgator (`rapidgator`), the rest to the
-/// fake Google Drive (`drive`, which answers 404 for any host but Google's).
+/// fake Google Drive (`drive`, which answers 404 for any host but Google's). LuluStream's go to
+/// the fake LuluStream (`lulustream`), with the request's body (its form's POST).
 async fn by_host(
     State(shared): State<Arc<Shared>>,
     ConnectInfo(peer): ConnectInfo<SocketAddr>,
     method: Method,
     uri: Uri,
     headers: HeaderMap,
+    body: Bytes,
 ) -> Response {
     let host = header_str(&headers, header::HOST)
         .unwrap_or_default()
@@ -714,6 +785,10 @@ async fn by_host(
         let (name, port) = (name.to_owned(), port.to_owned());
         return rapidgator::handle(shared, peer, method, uri, headers, &name, &port).await;
     }
+    if lulustream::HOSTS.contains(&name) {
+        let (name, port) = (name.to_owned(), port.to_owned());
+        return lulustream::handle(shared, peer, method, uri, headers, &body, &name, &port).await;
+    }
     drive::handle(State(shared), ConnectInfo(peer), method, uri, headers).await
 }
 
@@ -726,6 +801,8 @@ GET|HEAD /gen/{size}[/{name}]?seed=N&<file params>&<faults>   size: 12345, 64K, 
     cd=NAME        Content-Disposition: attachment; filename="NAME" (whatever the path's name;
                    UTF-8 is sent raw, as many servers do)
     cdstar=NAME    attachment; filename="fallback-name.zip"; filename*=UTF-8''<NAME %-encoded>
+    cdraw=VALUE    Content-Disposition: VALUE, exactly as given (a name the way a server wrote
+                   it: only filename*, %-encoded or RFC 2047 in filename=, #1427)
     inline=1       Content-Disposition: inline (filename: cdstar, cd or the path's name) and the
                    name's real Content-Type (.pdf application/pdf, .mp3 audio/mpeg, .mp4
                    video/mp4, ...): a browser displays or plays it
@@ -733,12 +810,25 @@ GET|HEAD /gen/{size}[/{name}]?seed=N&<file params>&<faults>   size: 12345, 64K, 
     type=MIME      that Content-Type instead (none: no Content-Type at all)
     Expires= Signature= Key-Pair-Id= Policy=   ignored: a CloudFront signed address's own keys
     expires=UNIXMS 403 after that time (what /redirect?ttl_ms= adds)
+    from=UNIXMS    403 before that time (a YouTube stream before the ad played ahead of its
+                   video would end: yt-dlp's available_at, #1655)
     uses=N         403 once this path and query has served N requests (what /redirect?uses= adds,
                    with a link= of its own)
+    lasts_ms=N     403 once N ms have passed since this link's first request: every address with
+                   the same link=ID expires together (a look-up's), timed from the first of them
+                   asked, however late (without link=: this path and query's own)
     movie=MS       the file starts as an MP4 movie of MS ms does (an ftyp, a moov saying its
                    length and tracks, a mdat's header over the rest), for a reader of its header
                    (#1092); with tracks=av|v|a (default av: a picture and a sound) and height=PX
                    (the picture's, default 360). Nothing a player could decode
+    endless=1      a stream that never ends (an internet radio, a camera feed, #1780): 200,
+                   chunked, no Content-Length, Accept-Ranges, ETag or Last-Modified, a Range
+                   ignored, the path's size too; it sends until the client stops reading (pace
+                   it with rate=, start it as one with magic=mp3)
+    image=WxH      the file starts as a W x H picture's header (an uncompressed one-bit BMP whose
+                   pixels are the generated bytes) and is sent as image/bmp (unless type=): a
+                   browser shows it at that size, whatever its name says, when SIZE is at least
+                   62 + ceil(W/32)*4*H bytes (#1781, the add-on's Find images)
   faults (also server-wide with --faults; per-URL values override):
     rate=SIZE slow_every=N slow_rate=SIZE max_conns=N drop_after=SIZE drop_every=N
     fail_every=N fail_first=N no_range=1 no_range_every=N html=1 etag_change_every=N
@@ -748,7 +838,18 @@ GET|HEAD /gen/{size}[/{name}]?seed=N&<file params>&<faults>   size: 12345, 64K, 
     html_after=N   the first N requests for this path and query get the file, every later one
                    the page (as html=1 with html_type and html_cd): a link that leads to a
                    waiting page once the download is resumed; vary seed= for a fresh link
-    node=N         another server's copy of the same file: its own ETag and date
+    html_body=challenge|json|text  with html=1 or html_after=N: a bot check's script page
+                   (text/html), a JSON error (application/json) or a line of text (text/plain)
+                   instead of the waiting page: a one-time link asked a second time (#1460)
+    html_chunked=1 with html=1 or html_after=N: the page chunked, without a Content-Length
+    node=N        another server's copy of the same file: its own ETag and date
+    nodes=N        a CDN in front of N copies (as node=): request n gets copy (n-1) mod N
+    digest=1       x-oss-hash-crc64ecma on every answer: the file's version, the same on every
+                   copy (a stand-in value, not the bytes' CRC; etag_change_every changes it)
+    content_md5=wrong|BASE64  a whole file's answer (200) carries that Content-MD5: wrong is the
+                   MD5 of other bytes (a server announcing the object as it stores it, #2064)
+    oss_encode=1   x-oss-meta-encode: 1 on every answer (an OSS object stored encoded, decoded as
+                   it is served: PikPak's)
     etag=weak|per-request|none latency_ms=N range_latency_ms=N (only requests with a Range)
     range_rate=SIZE  the rate of answers to requests with a Range (instead of rate)
     burst=SIZE     with a rate, a link: a response the client stopped reading catches up with
@@ -757,15 +858,27 @@ GET|HEAD /gen/{size}[/{name}]?seed=N&<file params>&<faults>   size: 12345, 64K, 
                    connection alone takes all of it, n connections a share each
     stall_at=SIZE  never send the file's byte at that offset: a response stops there and waits
                    (until the server's faults change, from a test; a URL's own value stays)
-    require_cookie=NAME=VALUE|NAME   403 unless the Cookie header has it
+    garble=SIZE    /files only: the first answer for a path that carries the byte at that
+                   offset sends 64 bytes from there inverted (a proxy that mangled a range);
+                   later answers send them right
+    require_cookie=NAME=VALUE|NAME[,...]   403 unless the Cookie header has it (each of them)
     require_referer=PREFIX           403 unless the Referer starts with PREFIX (%-encode ? & =)
     refuse_agent=TEXT                403 when the User-Agent contains TEXT
+    refuse_family=4|6                403 when the request came over that IP family (a link signed
+                                     for the page's address of the other one; --both-families)
     refuse=STATUS  every request answered with that 4xx or 5xx status, before any byte (a site
                    that turns away whatever isn't a browser: FileHippo's 412, #630)
     browser_only=1 a bot check: 403 with cf-mitigated: challenge and a challenge page unless the
                    request carries a browser's Sec-Fetch-Mode header and, over HTTPS (--tls),
                    came on a TLS handshake with GREASE, as Chrome's has (#668)
     refuse_programs=STATUS  the same check answering STATUS, empty (FileHippo's 412, #630)
+    refuse_browsers=1  a bot check that refuses whatever claims to be a browser (a User-Agent with
+                   Mozilla/) on any connection, the browser-like one too, and lets programs that
+                   say what they are through: 403 with cf-mitigated: challenge (SourceForge's, #1422)
+    js_challenge=MS  a bot check passed by running its script (Cloudflare's "Just a moment...",
+                   #1494): 403 with cf-mitigated: challenge and a page whose script, after MS ms,
+                   sets the cookie mdm_lab_clearance=1 and loads the address again; with that
+                   cookie, the file
     refuse_ranges=STATUS    every request with a Range answered with STATUS (the whole file
                    still served): with browser_only=1, a site that lets the browser-like
                    connection download a file only whole (#668)
@@ -776,7 +889,8 @@ POST /form/{size}[/{name}]?need=FIELD=VALUE&see_other=1&<as /gen>
     the file, only for a POST whose form (urlencoded, multipart or text/plain) has FIELD=VALUE
     (default need=token=abc): 405 to other methods, 403 to a form without it;
     see_other=1: 303 to /gen/{size}/{name}?<the rest of the query> instead
-GET /files/{name}   a real file from --files DIR (Range too; 404 without --files)
+GET /files/{name}[?garble=SIZE]   a real file from --files DIR (Range too, its date as
+                    Last-Modified and If-Range; 404 without --files)
 GET /gh/api/*       a fake GitHub API, always refusing: 403, x-ratelimit-remaining: 0 (#1337)
 GET /gh/web/OWNER/REPO/releases/latest   302 to .../releases/tag/TAG (TAG: --files DIR/gh/OWNER/REPO/LATEST)
 GET /gh/web/OWNER/REPO/releases/download/TAG/FILE   302 to /gh/assets/OWNER/REPO/TAG/FILE (--files
@@ -786,8 +900,13 @@ GET /stream.php, /remote_control.php?id=N|file=NAME&size=1M&type=MIME|none&magic
     a generated file a server's program sends (#695, #800): no Content-Disposition, Content-Type
     video/mp4 (type= another, none for none at all), magic= its first bytes a media type's
 GET /redirect?to=URL[&ttl_ms=N][&uses=N][&code=3xx]   302 (or code) to URL (not logged); ttl_ms: a signed link expiring after N ms; uses: a new link each time, expiring after N requests
+GET /dl/{token}?to=URL[&spent=STATUS]   a one-time download link (an ebook site's, #2358): the first
+    request for the token is a 302 to URL, every later one a page answered STATUS (default 410;
+    that site's 517); logged
+GET /jump?to=URL&set=SET-COOKIE   (set repeatable, %-encoded) 302 to URL with each as a Set-Cookie
+    header (`gate=1; Domain=cdn.test; Path=/`), logged with the Cookie it was sent (#1540)
 /rd/rest/1.0/{user,hosts/domains,unrestrict/link,disable_access_token}, /rd/oauth/v2/{device/code,device/credentials,token}
-                                              a fake Real-Debrid (#44): tokens good (premium), free; links http://hoster.test/file/SIZE/NAME[?gone=1&down=1&chunks=N&ttl_ms=N&rate=SIZE]
+                                              a fake Real-Debrid (#44): tokens good (premium), free; links http://hoster.test/file/SIZE/NAME[?gone=1&down=1&chunks=N&ttl_ms=N&rate=SIZE&busy=N]
 /ad/v4/{user,hosts/domains,link/unlock,link/delayed,pin/check}, /ad/v4.1/pin/get      a fake AllDebrid: the same tokens and links, plus delayed=N
 /pm/api/{account/info,services/list,transfer/directdl}      a fake Premiumize: the same tokens and links
 /tb/v1/api/{user/me,user/auth/device/{start,token},webdl/hosters,webdl/createwebdownload,torrents/createtorrent,*/mylist,*/requestdl,*/control*}
@@ -801,6 +920,23 @@ GET /rss/shows.xml?upto=N&atom=1&torrent=URL   "Open Show" S01E01..N (default 3)
                    (a .torrent to download); atom=1: an Atom feed
 GET /rss/dir.xml   the .torrent files in --rss-dir, newest first, linked to /rss/files/NAME
 
+FOLDERS  made-up folders for Link grabber's folder tests (#1774, src/tree.rs)
+GET /idx/{apache,nginx,iis}/TREE/[PATH/]   the folder as that web server lists it ("Index of");
+                   a folder without its / is redirected; a file is generated bytes (ranges)
+    tree           a.bin, notes.txt, docs/ (four deep), "my files/"
+    hostile        ok.bin and sub/inner.bin, and links out of the folder: ../, absolute paths,
+                   other sites, %2e%2e, a%2fb
+    huge           25,000 files in one folder
+  over FTP (--ftp) at /TREE/[PATH/]: MLSD and LIST (hostile: ../, /etc/passwd, a/b, a link)
+
+ZIPS  made-up archives for taking files out of a ZIP on its server (#1775, src/zip.rs)
+GET /zip/NAME[?no_range=1]   the archive, whole or one range (no_range=1: whole only)
+    files.zip      stored and Deflate files, a folder, an empty file, a data descriptor, an
+                   encrypted one and a BZIP2 one (refused), 1 MiB of generated bytes
+    zip64.zip      the same files in ZIP64 records
+    hostile.zip    names that leave the folder (../, /etc/passwd, C:/, a stream, a link), a bad
+                   CRC-32, a header naming another file, a size the table overstates
+    overlap.zip    two entries over the same bytes;  bigdir.zip  a table larger than allowed
 PAGES  for the browser extension's tests (tools/extension/e2e.mjs); styles and scripts are files
 GET /page?<any of>
     link=PATH      <a id=link href=PATH>download</a>; again for more (#link2, #link3...)
@@ -810,6 +946,14 @@ GET /page?<any of>
                    clipK.mp4, docK.pdf
     pathlen=L      with files: /gen/1K/<folder>/fileK.zip?seed=K instead, each path L characters
                    long, its folder's name made that long
+    images=1       a gallery for the add-on's Find images (#1781), pictures made by image=WxH:
+                   #icon 48x48; #photo1 (srcset 400w, 1600w); a <picture> with a WebP source
+                   (600w, 1200w); photo1 again and linked; #thumb3 linking to photo3.png; #photo4
+                   (1x, 2x); #photo5's data-src under a data: placeholder; a data: picture, a PDF link;
+                   CSS backgrounds, never sent: #bg1 over a gradient, #bg2 an image-set (1x,
+                   2x), #bg3 a gradient, #bg4 photo1 again, #bg5 a data: picture, #bg6 under
+                   display: none;
+                   with seed=N, every picture's address has seed=N (the same pictures at new addresses)
     video=PATH|1   <video id=video controls> 640x360 (1: /gen/1M/clip.mp4?inline=1, also shown
                    when nothing else is asked for, or with muted_loop, iframe or shadow)
     w=PX h=PX      the videos' size
@@ -885,6 +1029,10 @@ GOOGLE DRIVE  a fake one for the engine's tests, on Google's host names (resolve
     noaccess 403   rk 404 unless resourcekey=0-lab   gone 404
   drive.google.com          /file/d/ID/view (a 150 KB viewer page), /uc?id= (303 to the file
                             host), /open?id= (307 to the viewer, or a doc's editor)
+                            /drive/folders/FOLDER: a folder's page, its items in _DRIVE_ivd;
+                            FOLDER folder-0-NAME padded: root (files, a doc, a form, sub, a
+                            loop, hostile names and IDs), sub, empty, full (the 50 a page lists),
+                            private (302 to the sign-in unless SID=lab), busy 429
   drive.usercontent.google.com  /download?id=&export=download[&confirm=&uuid=]   /uc (303)
   docs.google.com           /document|spreadsheets|presentation/d/ID/edit, .../export?format=
                             (307 to doc-0.docs.googleusercontent.com/export/tok/ID: chunked, no
@@ -908,6 +1056,16 @@ RAPIDGATOR  a fake one for the engine's tests, on Rapidgator's host names (resol
                             302 to it; without, a free account's page (no link)
   s118.rapidgator.net       /download/<expiry unix ms>-<n>-ID (file params and faults as /gen):
                             the file until then, 404 Not Found after
+
+LULUSTREAM  a fake one for the engine's tests, on LuluStream's host names (resolve lplaygo.com,
+    lulustream.com and s1.lulu-files.test to this server); hand-made pages (src/lulustream.rs)
+  codes: <lab|fla|exp|cap|bad><size>t<TTL s> padded with z to 12, e.g. lab2mt600zzz (fla: its
+    form is taken on its third post only; exp: only its first post's link lasts TTL s; cap:
+    it wants a captcha; bad: it never takes the post)
+  lplaygo.com, lulustream.com  /CODE, /e/CODE: a player; /d/CODE: links to /d/CODE_n and
+                            /d/CODE_h on lulustream.com; /d/CODE_MODE: a form (op, id, mode, hash)
+                            which, posted back, answers with the file's link lasting TTL s
+  s1.lulu-files.test        /v/01/CODE_MODE/NAME?t=<expiry unix ms>: the file until then, 403 after
 
 HTTPS  --tls serves all of it over HTTPS as localhost, its certificate from a test CA made at start
   (written next to the log, or printed); --tls-cert picks a faulty one (a connection's fault,
@@ -983,6 +1141,72 @@ async fn redirect(RawQuery(q): RawQuery) -> Response {
         .filter(StatusCode::is_redirection)
         .unwrap_or(StatusCode::FOUND);
     (code, [(header::LOCATION, to)]).into_response()
+}
+
+/// `/dl/{token}?to=URL[&spent=STATUS]`: a one-time download link, as an ebook site's `/dl/` links are
+/// (#2358): the first request for `token` is a redirect (302) to `URL`, where the file is; every
+/// later one gets a small web page with `STATUS` (4xx or 5xx, 410 unless it says; that site
+/// answers its own 517). A browser's download spends it before any extension knows it is one.
+async fn spent_once(
+    State(shared): State<Arc<Shared>>,
+    Path(token): Path<String>,
+    RawQuery(q): RawQuery,
+) -> Response {
+    let m = q
+        .and_then(|q| serde_urlencoded::from_str::<HashMap<String, String>>(&q).ok())
+        .unwrap_or_default();
+    let Some(to) = m.get("to") else {
+        return (
+            StatusCode::BAD_REQUEST,
+            "/dl/{token}?to=URL[&spent=STATUS]
+",
+        )
+            .into_response();
+    };
+    let spent = m
+        .get("spent")
+        .and_then(|c| c.parse::<u16>().ok())
+        .and_then(|c| StatusCode::from_u16(c).ok())
+        .filter(|c| c.is_client_error() || c.is_server_error())
+        .unwrap_or(StatusCode::GONE);
+    if shared
+        .used_once
+        .lock()
+        .unwrap()
+        .insert(format!("/dl/{token}"))
+    {
+        return (StatusCode::FOUND, [(header::LOCATION, to.clone())]).into_response();
+    }
+    (
+        spent,
+        Html("<!doctype html><title>Redirection</title><p>This link was already used.</p>"),
+    )
+        .into_response()
+}
+
+/// `/jump?to=URL&set=SET-COOKIE` (`set` repeatable): a redirect (302) to `URL` that sets each
+/// `set` as a `Set-Cookie` header of its own, whole (`gate=1; Domain=cdn.test; Path=/`), as a file
+/// host's sign-in step sets its session for the CDN it sends the download to (#1540). Logged
+/// (`log_simple`), with the Cookie header it was sent: what each hop of a chain got.
+async fn jump(RawQuery(q): RawQuery) -> Response {
+    let m: Vec<(String, String)> = q
+        .and_then(|q| serde_urlencoded::from_str(&q).ok())
+        .unwrap_or_default();
+    let Some(to) = m.iter().find(|(k, _)| k == "to").map(|(_, v)| v.clone()) else {
+        return (StatusCode::BAD_REQUEST, "/jump?to=URL&set=SET-COOKIE\n").into_response();
+    };
+    let mut resp = (StatusCode::FOUND, [(header::LOCATION, to)]).into_response();
+    for (_, v) in m.iter().filter(|(k, _)| k == "set") {
+        match v.parse() {
+            Ok(cookie) => {
+                resp.headers_mut().append(header::SET_COOKIE, cookie);
+            }
+            Err(_) => {
+                return (StatusCode::BAD_REQUEST, format!("bad cookie `{v}`\n")).into_response();
+            }
+        }
+    }
+    resp
 }
 
 /// `/hop?to=URL&how=meta|header[&wait=S][&cookie=NAME=VALUE]`: a web page (200) that sends the
@@ -1164,11 +1388,153 @@ async fn files(
     ConnectInfo(peer): ConnectInfo<SocketAddr>,
     method: Method,
     Path(name): Path<String>,
+    RawQuery(query): RawQuery,
     headers: HeaderMap,
 ) -> Response {
     let path = shared.file_path(&name);
     let logged = format!("/files/{name}");
-    serve_file(&shared, peer, &method, &headers, logged, path, false).await
+    // Its own faults: `garble` only (#1661). Dated as a file server dates its files: a resume
+    // asks with `If-Range`, and a file changed since is sent whole.
+    let asked = Faults::parse(query.as_deref().unwrap_or("")).unwrap_or_default();
+    let garble = shared.faults().overridden_by(&asked).garble;
+    serve_file(&shared, peer, &method, &headers, logged, path, true, garble).await
+}
+
+/// `GET /idx/{style}/{tree}/{path}` (#1774, `tree`): a folder of a made-up tree as the web server
+/// `style` lists it (`apache`, `nginx`, `iis`), a folder without its `/` redirected to it, a file
+/// the generator's bytes (ranges and the file params as `/gen`'s).
+async fn index(
+    State(shared): State<Arc<Shared>>,
+    ConnectInfo(peer): ConnectInfo<SocketAddr>,
+    method: Method,
+    Path((style, rest)): Path<(String, String)>,
+    RawQuery(query): RawQuery,
+    headers: HeaderMap,
+) -> Response {
+    let logged = format!("/idx/{style}/{rest}");
+    let entry = shared.begin(peer, &method, logged.clone(), query.clone(), &headers, &[]);
+    let (tree, path) = rest.split_once('/').unwrap_or((rest.as_str(), ""));
+    let known_style = matches!(style.as_str(), "apache" | "nginx" | "iis");
+    let is_root = !rest.contains('/');
+    if known_style
+        && (is_root || crate::tree::is_dir_without_slash(tree, path))
+        && crate::tree::node(tree, "").is_some()
+    {
+        shared.record(entry, 301, "complete");
+        let to = format!("/idx/{style}/{}/", url_path(&rest));
+        return (StatusCode::MOVED_PERMANENTLY, [(header::LOCATION, to)]).into_response();
+    }
+    match crate::tree::node(tree, path).filter(|_| known_style) {
+        Some(crate::tree::Node::Dir(items)) => {
+            let base = format!("/idx/{style}/{tree}/{path}");
+            let page = crate::tree::page(&style, tree, &base, &items);
+            let mut entry = entry;
+            entry.body_len = page.len() as u64;
+            entry.bytes_sent = page.len() as u64;
+            shared.record(entry, 200, "complete");
+            ([(header::CONTENT_TYPE, "text/html; charset=utf-8")], page).into_response()
+        }
+        Some(crate::tree::Node::File { seed, size }) => {
+            let name = path.rsplit('/').next().unwrap_or(path);
+            let query = match query.as_deref().filter(|q| !q.is_empty()) {
+                Some(q) => format!("seed={seed}&{q}"),
+                None => format!("seed={seed}"),
+            };
+            serve(
+                shared,
+                entry,
+                &method,
+                &size.to_string(),
+                Some(name),
+                &query,
+            )
+            .await
+        }
+        None => {
+            shared.record(entry, 404, "error");
+            (StatusCode::NOT_FOUND, "no such folder or file\n").into_response()
+        }
+    }
+}
+
+/// `GET /zip/{name}` (#1775, `zip`): a made-up ZIP, whole or one range of it, with an ETag as a
+/// file server sends one; a range asked with an `If-Range` that isn't it is answered whole. With
+/// `no_range=1` (or the server's fault) every answer is the whole archive.
+async fn zipped(
+    State(shared): State<Arc<Shared>>,
+    ConnectInfo(peer): ConnectInfo<SocketAddr>,
+    method: Method,
+    Path(name): Path<String>,
+    RawQuery(query): RawQuery,
+    headers: HeaderMap,
+) -> Response {
+    let entry = shared.begin(
+        peer,
+        &method,
+        format!("/zip/{name}"),
+        query.clone(),
+        &headers,
+        &[],
+    );
+    let Some(data) = crate::zip::zip(&name) else {
+        shared.record(entry, 404, "error");
+        return (StatusCode::NOT_FOUND, "no such ZIP\n").into_response();
+    };
+    let asked = Faults::parse(query.as_deref().unwrap_or("")).unwrap_or_default();
+    let ranges = shared.faults().overridden_by(&asked).no_range != Some(true);
+    let size = data.len() as u64;
+    let etag = format!("\"zip-{size:x}\"");
+    let same = entry.if_range.as_ref().is_none_or(|v| *v == etag);
+    let range = entry
+        .range
+        .as_deref()
+        .filter(|_| ranges && same)
+        .and_then(|r| http_range_header::parse_range_header(r).ok())
+        .and_then(|r| r.validate(size).ok())
+        .filter(|v| v.len() == 1)
+        .map(|v| (*v[0].start(), *v[0].end() + 1));
+    let (start, end, status) = match range {
+        Some((s, e)) => (s, e, StatusCode::PARTIAL_CONTENT),
+        None => (0, size, StatusCode::OK),
+    };
+    let mut builder = Response::builder()
+        .status(status)
+        .header(header::CONTENT_TYPE, "application/zip")
+        .header(header::CONTENT_LENGTH, end - start)
+        .header(header::ETAG, &etag);
+    if ranges {
+        builder = builder.header(header::ACCEPT_RANGES, "bytes");
+    }
+    if status == StatusCode::PARTIAL_CONTENT {
+        builder = builder.header(
+            header::CONTENT_RANGE,
+            format!("bytes {start}-{}/{size}", end - 1),
+        );
+    }
+    let mut entry = entry;
+    entry.body_start = start;
+    entry.body_len = end - start;
+    entry.bytes_sent = if method == Method::HEAD {
+        0
+    } else {
+        end - start
+    };
+    shared.record(entry, status.as_u16(), "zip");
+    if method == Method::HEAD {
+        return builder.body(Body::empty()).unwrap();
+    }
+    builder
+        .body(Body::from(data[start as usize..end as usize].to_vec()))
+        .unwrap()
+}
+/// `path` (decoded, `/`-separated) as an address's path, each segment encoded.
+fn url_path(path: &str) -> String {
+    path.split('/')
+        .map(|s| {
+            percent_encoding::utf8_percent_encode(s, percent_encoding::NON_ALPHANUMERIC).to_string()
+        })
+        .collect::<Vec<_>>()
+        .join("/")
 }
 
 impl Shared {
@@ -1183,7 +1549,12 @@ impl Shared {
 }
 
 /// The file at `path` (None: 404), whole or one range of it, logged as `logged`; with
-/// `last_modified`, its modification time in a `Last-Modified` header (as a file host sends it).
+/// `last_modified`, its modification time in a `Last-Modified` header (as a file host sends it),
+/// and a range asked with an `If-Range` that isn't that date answered with the whole file (RFC
+/// 9110 §13.1.5: the file changed since).
+/// `garble` (`Faults::garble`): the first answer that carries that byte sends
+/// [`crate::faults::GARBLED`] bytes from there inverted.
+#[allow(clippy::too_many_arguments)]
 pub(crate) async fn serve_file(
     shared: &Shared,
     peer: SocketAddr,
@@ -1192,7 +1563,9 @@ pub(crate) async fn serve_file(
     logged: String,
     path: Option<std::path::PathBuf>,
     last_modified: bool,
+    garble: Option<u64>,
 ) -> Response {
+    let garbled = format!("garble:{logged}");
     let entry = shared.begin(peer, method, logged, None, headers, &[]);
     let data = match &path {
         Some(path) => tokio::fs::read(path).await.ok(),
@@ -1211,9 +1584,13 @@ pub(crate) async fn serve_file(
         _ => None,
     };
     let size = data.len() as u64;
+    let changed = modified
+        .as_ref()
+        .is_some_and(|m| entry.if_range.as_ref().is_some_and(|i| i != m));
     let range = entry
         .range
         .as_deref()
+        .filter(|_| !changed)
         .and_then(|r| http_range_header::parse_range_header(r).ok())
         .and_then(|r| r.validate(size).ok())
         .filter(|v| v.len() == 1)
@@ -1240,9 +1617,23 @@ pub(crate) async fn serve_file(
     if *method == Method::HEAD {
         return builder.body(Body::empty()).unwrap();
     }
-    builder
-        .body(Body::from(data[start as usize..end as usize].to_vec()))
-        .unwrap()
+    let mut body = data[start as usize..end as usize].to_vec();
+    if let Some(at) = garble.filter(|at| (start..end).contains(at)) {
+        let key = format!("{garbled}@{at}");
+        let first = {
+            let mut served = shared.link_uses.lock().unwrap();
+            let n = served.entry(key).or_insert(0);
+            *n += 1;
+            *n == 1
+        };
+        if first {
+            let to = (at + crate::faults::GARBLED).min(end);
+            for b in &mut body[(at - start) as usize..(to - start) as usize] {
+                *b = !*b;
+            }
+        }
+    }
+    builder.body(Body::from(body)).unwrap()
 }
 
 /// `POST /form/{size}[/{name}]?need=FIELD=VALUE&see_other=1&<as /gen>`: the file, only for a
@@ -1373,10 +1764,18 @@ struct FileQuery {
     seed: u64,
     /// A signed link's end, unix ms.
     expires: Option<u64>,
+    /// When a link starts being served, unix ms: 403 before it (#1655).
+    from: Option<u64>,
     /// The requests a signed link serves (`link` tells the links apart).
     uses: Option<u64>,
+    /// How long a signed link lasts from its first request, ms (`link` makes its addresses one).
+    lasts_ms: Option<u64>,
+    /// `link`: which signed link this address is part of.
+    link: Option<String>,
     cd: Option<String>,
     cdstar: Option<String>,
+    /// `cdraw`: the whole `Content-Disposition` value, sent as given (#1427).
+    cd_raw: Option<String>,
     disposition: Disposition,
     /// `type`: the Content-Type sent instead of the name's (`none`: none at all).
     content_type: Option<String>,
@@ -1385,7 +1784,34 @@ struct FileQuery {
     /// `movie=MS`, `tracks=av|v|a`, `height=PX` (#1092): it starts as an MP4 movie of that
     /// length does ([`content::movie_head`], made once the file's size is known).
     movie: Option<(u32, bool, bool, u32)>,
+    /// `endless=1` (#1780): a stream that never ends (an internet radio, a camera feed): no
+    /// Content-Length, no ranges, the path's size ignored.
+    endless: bool,
     faults: Faults,
+}
+
+/// The server's listener at `bind`, and with `both` one on the loopback address of the other IP
+/// family at the same port. A port the system picked (port 0) that is taken in the other family
+/// is left for another one, a few times.
+async fn listeners(bind: SocketAddr, both: bool) -> io::Result<(TcpListener, Option<TcpListener>)> {
+    let mut tries = 0;
+    loop {
+        let listener = TcpListener::bind(bind).await?;
+        if !both {
+            return Ok((listener, None));
+        }
+        let ip: IpAddr = match bind {
+            SocketAddr::V4(_) => std::net::Ipv6Addr::LOCALHOST.into(),
+            SocketAddr::V6(_) => std::net::Ipv4Addr::LOCALHOST.into(),
+        };
+        match TcpListener::bind((ip, listener.local_addr()?.port())).await {
+            Ok(other) => return Ok((listener, Some(other))),
+            Err(e) if e.kind() == io::ErrorKind::AddrInUse && bind.port() == 0 && tries < 8 => {
+                tries += 1;
+            }
+            Err(e) => return Err(e),
+        }
+    }
 }
 
 /// The lab server over HTTPS (`Config::tls`): each connection's ClientHello is read first, and
@@ -1467,9 +1893,24 @@ pub(crate) async fn serve(
         *n += 1;
         *n > uses
     });
-    if used_up || q.expires.is_some_and(|t| unix_ms() > t) {
+    // Timed from the link's first request, not from when it was made: a download's first request
+    // may come late on a busy computer, and a link that is dead before it is asked tests nothing.
+    let lapsed = q.lasts_ms.is_some_and(|lasts| {
+        let key = match &q.link {
+            Some(link) => format!("link:{link}"),
+            None => format!("{}?{query}", entry.path),
+        };
+        let mut first = shared.link_first.lock().unwrap();
+        let at = *first.entry(key).or_insert_with(unix_ms);
+        unix_ms() > at + lasts
+    });
+    if used_up || lapsed || q.expires.is_some_and(|t| unix_ms() > t) {
         shared.record(entry, 403, "expired");
         return (StatusCode::FORBIDDEN, "link expired\n").into_response();
+    }
+    if q.from.is_some_and(|t| unix_ms() < t) {
+        shared.record(entry, 403, "too early");
+        return StatusCode::FORBIDDEN.into_response();
     }
     let f = shared.faults().overridden_by(&q.faults);
 
@@ -1483,15 +1924,45 @@ pub(crate) async fn serve(
         shared.record(entry, status.as_u16(), "fault:refuse_programs");
         return (status, [(header::RETRY_AFTER, "0")]).into_response();
     }
-    if f.browser_only == Some(true) && a_program {
-        shared.record(entry, 403, "fault:browser_only");
-        return (
+    let challenge = || {
+        (
             StatusCode::FORBIDDEN,
             [
                 ("cf-mitigated", "challenge"),
                 ("content-type", "text/html; charset=UTF-8"),
             ],
             "<!DOCTYPE html><title>Just a moment...</title>\n",
+        )
+            .into_response()
+    };
+    if f.browser_only == Some(true) && a_program {
+        shared.record(entry, 403, "fault:browser_only");
+        return challenge();
+    }
+    // SourceForge's (#1422): a browser's name on whatever connection, refused.
+    if f.refuse_browsers == Some(true)
+        && entry
+            .user_agent
+            .as_deref()
+            .is_some_and(|ua| ua.contains("Mozilla/"))
+    {
+        shared.record(entry, 403, "fault:refuse_browsers");
+        return challenge();
+    }
+    // A challenge a browser passes by running its script (#1494), whatever the connection: a
+    // program that runs none never gets the cookie it sets.
+    if let Some(wait) = f.js_challenge
+        && !has_cookie(entry.cookie.as_deref(), CLEARANCE)
+    {
+        shared.record(entry, 403, "fault:js_challenge");
+        return (
+            StatusCode::FORBIDDEN,
+            [
+                ("cf-mitigated", "challenge"),
+                ("content-type", "text/html; charset=UTF-8"),
+                ("cache-control", "no-store"),
+            ],
+            challenge_page(wait),
         )
             .into_response();
     }
@@ -1518,6 +1989,12 @@ pub(crate) async fn serve(
     {
         shared.record(entry, 403, "fault:refuse_agent");
         return (StatusCode::FORBIDDEN, format!("agent {want} refused\n")).into_response();
+    }
+    if let Some(family) = f.refuse_family
+        && family == if entry.peer.is_ipv4() { 4 } else { 6 }
+    {
+        shared.record(entry, 403, "fault:refuse_family");
+        return (StatusCode::FORBIDDEN, format!("IPv{family} refused\n")).into_response();
     }
     if let Some(status) = f
         .refuse
@@ -1587,8 +2064,12 @@ pub(crate) async fn serve(
         Some("none") => None,
         _ => Some(format!("\"{seed:x}-{size:x}-{generation}\"")),
     };
-    // Another server's copy (`node`): its own ETag and date.
-    let node = f.node.unwrap_or(0);
+    // Another server's copy (`node`): its own ETag and date. Behind a CDN of several copies
+    // (`nodes`), the copy is the node's this request landed on.
+    let node = match f.nodes.filter(|k| *k > 1) {
+        Some(k) => (n - 1) % k,
+        None => f.node.unwrap_or(0),
+    };
     let etag = etag.map(|e| match node {
         0 => e,
         n => format!("{}-n{n}\"", e.trim_end_matches('"')),
@@ -1605,6 +2086,7 @@ pub(crate) async fn serve(
     let mut range = None;
     // A syntactically invalid Range is ignored (RFC 9110 §14.2), as is a multi-range request.
     if f.no_range != Some(true)
+        && !q.endless
         && !every(n, f.no_range_every)
         && if_range_ok
         && let Some(r) = entry.range.as_deref()
@@ -1627,6 +2109,8 @@ pub(crate) async fn serve(
     }
     let (start, end, status) = match range {
         Some((s, e)) => (s, e, StatusCode::PARTIAL_CONTENT),
+        // An endless stream (#1780) goes on until the client stops reading.
+        None if q.endless => (0, u64::MAX, StatusCode::OK),
         None => (0, size, StatusCode::OK),
     };
     entry.body_start = start;
@@ -1643,14 +2127,42 @@ pub(crate) async fn serve(
     if let Some(t) = content_type {
         builder = builder.header(header::CONTENT_TYPE, t);
     }
-    let mut builder = builder
-        .header(header::CONTENT_LENGTH, end - start)
-        .header(header::LAST_MODIFIED, &last_modified);
-    if f.no_range != Some(true) {
+    // An endless stream (#1780) says no length, takes no ranges and has no version: chunked, as
+    // an internet radio's server sends it.
+    let mut builder = builder;
+    if !q.endless {
+        builder = builder
+            .header(header::CONTENT_LENGTH, end - start)
+            .header(header::LAST_MODIFIED, &last_modified);
+    }
+    if f.no_range != Some(true) && !q.endless {
         builder = builder.header(header::ACCEPT_RANGES, "bytes");
     }
-    if let Some(etag) = &etag {
+    if let Some(etag) = etag.as_ref().filter(|_| !q.endless) {
         builder = builder.header(header::ETAG, etag);
+    }
+    // The whole file's digest, whatever the range and the copy: the file's version (a stand-in
+    // for its CRC-64), not a hash of the bytes.
+    if f.digest == Some(true) {
+        let crc = seed.rotate_left(17) ^ size.wrapping_mul(0x9E37_79B9_7F4A_7C15) ^ generation;
+        builder = builder.header("x-oss-hash-crc64ecma", crc.to_string());
+    }
+    // A hash the server announces for the whole file (#2064): `wrong` is the MD5 of other
+    // bytes (the object as stored, encoded), else the value given.
+    if status == StatusCode::OK
+        && let Some(md5) = f.content_md5.as_deref()
+    {
+        let value = match md5 {
+            // A fixed MD5 (base64), of no file the generator makes.
+            "wrong" => "d4Mu0ofvrrT4+mPzWSq1Ow==",
+            given => given,
+        };
+        if let Ok(v) = HeaderValue::from_str(value) {
+            builder = builder.header("content-md5", v);
+        }
+    }
+    if f.oss_encode == Some(true) {
+        builder = builder.header("x-oss-meta-encode", "1");
     }
     if status == StatusCode::PARTIAL_CONTENT {
         builder = builder.header(
@@ -1715,18 +2227,37 @@ pub(crate) async fn serve(
 /// `html=1`'s page: a sign-in wall, or (with `html_type` or `html_cd`) a file host's waiting page
 /// as it comes, its blank lines first (#701).
 fn web_page(f: &Faults, name: Option<&str>, size: u64) -> Response {
-    if f.html_type.is_none() && f.html_cd != Some(true) {
-        return (
-            [(header::CONTENT_TYPE, "text/html; charset=utf-8")],
-            "<!doctype html><title>Sign in</title><form>Please sign in</form>\n",
-        )
-            .into_response();
+    // #1460: a one-time link's host's answer to a second request, instead of a page.
+    let other = match f.html_body.as_deref() {
+        Some("challenge") => Some((
+            "text/html; charset=utf-8",
+            "<html><script>var arg1='5C95CC7557DB4053192CC0CE9891F2B874A9E345';\
+             document.cookie='acw_sc__v2='+arg1;location.reload();</script></html>",
+        )),
+        Some("json") => Some((
+            "application/json",
+            "{\"zt\":0,\"info\":\"\\u94fe\\u63a5\\u5df2\\u5931\\u6548\"}",
+        )),
+        Some("text") => Some(("text/plain; charset=utf-8", "Access denied\n")),
+        _ => None,
+    };
+    if other.is_none() && f.html_type.is_none() && f.html_cd != Some(true) {
+        return page_body(
+            Response::builder()
+                .status(StatusCode::OK)
+                .header(header::CONTENT_TYPE, "text/html; charset=utf-8"),
+            "<!doctype html><title>Sign in</title><form>Please sign in</form>\n".to_owned(),
+            f,
+        );
     }
     let mut builder = Response::builder().status(StatusCode::OK);
     match f.html_type.as_deref() {
         Some("none") => {}
         Some(t) => builder = builder.header(header::CONTENT_TYPE, t),
-        None => builder = builder.header(header::CONTENT_TYPE, "text/html; charset=utf-8"),
+        None => {
+            let t = other.map_or("text/html; charset=utf-8", |(t, _)| t);
+            builder = builder.header(header::CONTENT_TYPE, t);
+        }
     }
     if f.html_cd == Some(true) {
         let name = name.unwrap_or("file.zip").replace(['"', '\\'], "_");
@@ -1734,6 +2265,9 @@ fn web_page(f: &Faults, name: Option<&str>, size: u64) -> Response {
             header::CONTENT_DISPOSITION,
             format!("attachment; filename=\"{name}\""),
         );
+    }
+    if let Some((_, body)) = other {
+        return page_body(builder, body.to_owned(), f);
     }
     let mut page = String::from(
         "\r\n\r\n<!DOCTYPE html>\n<html><head><title>Your file is almost ready</title></head>\
@@ -1747,6 +2281,16 @@ fn web_page(f: &Faults, name: Option<&str>, size: u64) -> Response {
         page.push_str("<!--");
         page.push_str(&" ".repeat(want - page.len() - 8));
         page.push_str("-->\n");
+    }
+    page_body(builder, page, f)
+}
+
+/// `web_page`'s answer with `page` as its body: with its length, or chunked without one
+/// (`html_chunked`).
+fn page_body(builder: axum::http::response::Builder, page: String, f: &Faults) -> Response {
+    if f.html_chunked == Some(true) {
+        let chunks = futures::stream::iter([Ok::<_, std::io::Error>(bytes::Bytes::from(page))]);
+        return builder.body(Body::from_stream(chunks)).unwrap();
     }
     builder.body(Body::from(page)).unwrap()
 }
@@ -1768,6 +2312,9 @@ const ATTR_CHAR: &AsciiSet = &NON_ALPHANUMERIC
 
 /// The `Content-Disposition` of a generated file; `path_name` is the name in its path.
 fn content_disposition(q: &FileQuery, path_name: Option<&str>) -> Option<String> {
+    if let Some(raw) = &q.cd_raw {
+        return Some(raw.clone());
+    }
     let kind = match q.disposition {
         Disposition::Attachment => "attachment",
         Disposition::Inline => "inline",
@@ -1824,13 +2371,18 @@ fn split_query(q: &str) -> Result<FileQuery, String> {
     let mut out = FileQuery {
         seed: 0,
         expires: None,
+        from: None,
         uses: None,
+        lasts_ms: None,
+        link: None,
         cd: None,
         cdstar: None,
+        cd_raw: None,
         disposition: Disposition::Attachment,
         content_type: None,
         magic: None,
         movie: None,
+        endless: false,
         faults: Faults::default(),
     };
     let name = |k: &str, v: String| {
@@ -1841,15 +2393,21 @@ fn split_query(q: &str) -> Result<FileQuery, String> {
         }
     };
     let mut rest = Vec::new();
+    let mut image = false;
     for (k, v) in pairs {
         match k.as_str() {
             "seed" => out.seed = v.parse().map_err(|_| format!("invalid seed `{v}`\n"))?,
             "expires" => {
                 out.expires = Some(v.parse().map_err(|_| format!("invalid expires `{v}`\n"))?)
             }
+            "from" => out.from = Some(v.parse().map_err(|_| format!("invalid from `{v}`\n"))?),
             "uses" => out.uses = Some(v.parse().map_err(|_| format!("invalid uses `{v}`\n"))?),
+            "lasts_ms" => {
+                out.lasts_ms = Some(v.parse().map_err(|_| format!("invalid lasts_ms `{v}`\n"))?)
+            }
+            "link" => out.link = Some(v),
             // A page's own keys for a server's program (`script`): they change nothing here.
-            "link" | "id" | "file" | "filename" | "token" => {}
+            "id" | "file" | "filename" | "token" => {}
             // A CloudFront signed address's own keys (#1087): they change nothing here.
             "Expires" | "Signature" | "Key-Pair-Id" | "Policy" => {}
             "type" => out.content_type = name(&k, v)?,
@@ -1857,6 +2415,16 @@ fn split_query(q: &str) -> Result<FileQuery, String> {
                 out.magic = Some(Arc::from(
                     content::media_head(&v).ok_or_else(|| format!("invalid magic `{v}`\n"))?,
                 ))
+            }
+            // #1781: a picture of that size (a BMP's header), image/bmp unless `type` says.
+            "image" => {
+                let (w, h) = v
+                    .split_once('x')
+                    .and_then(|(w, h)| Some((w.parse::<u32>().ok()?, h.parse::<u32>().ok()?)))
+                    .filter(|&(w, h)| (1..=20_000).contains(&w) && (1..=20_000).contains(&h))
+                    .ok_or_else(|| format!("invalid image `{v}` (WxH, 1 to 20000 each)\n"))?;
+                out.magic = Some(Arc::from(content::bmp_head(w, h)));
+                image = true;
             }
             // #1092: an MP4 movie's header (its length in ms, its tracks, its picture's height).
             "movie" | "tracks" | "height" => {
@@ -1877,8 +2445,12 @@ fn split_query(q: &str) -> Result<FileQuery, String> {
                 }
                 out.movie = Some((ms, video, audio, height));
             }
+            "endless" => {
+                out.endless = parse_flag(&v).ok_or_else(|| format!("invalid endless `{v}`\n"))?
+            }
             "cd" => out.cd = name(&k, v)?,
             "cdstar" => out.cdstar = name(&k, v)?,
+            "cdraw" => out.cd_raw = name(&k, v)?,
             "inline" => {
                 out.disposition = match (v.as_str(), parse_flag(&v)) {
                     ("bare" | "none", _) => Disposition::Bare,
@@ -1889,6 +2461,9 @@ fn split_query(q: &str) -> Result<FileQuery, String> {
             }
             _ => rest.push((k, v)),
         }
+    }
+    if image && out.content_type.is_none() {
+        out.content_type = Some("image/bmp".to_owned());
     }
     let rest = serde_urlencoded::to_string(rest).map_err(|e| e.to_string())?;
     out.faults = Faults::parse(&rest).map_err(|e| format!("{e}\n"))?;
@@ -2051,6 +2626,20 @@ mod tests {
         assert!(content_disposition(&split_query("inline=bare").unwrap(), Some("a.pdf")).is_none());
         assert!(split_query("inline=maybe").is_err());
         assert!(split_query("cd=a%0Ab").is_err());
+        // #1780: an endless stream is a file param, not a fault.
+        let q = split_query("endless=1&rate=64K").unwrap();
+        assert!(q.endless);
+        assert_eq!(q.faults.rate, Some(64 << 10));
+        assert!(!split_query("").unwrap().endless);
+        assert!(split_query("endless=maybe").is_err());
+        // #1427: a value as a server wrote it, sent as given.
+        let raw = "attachment; filename=\"My%20Report.pdf\"";
+        let q = split_query(&format!(
+            "cdraw={}",
+            utf8_percent_encode(raw, NON_ALPHANUMERIC)
+        ))
+        .unwrap();
+        assert_eq!(content_disposition(&q, Some("x.bin")).unwrap(), raw);
         // A CloudFront signed address's keys (#1087) change nothing; a type is sent as asked.
         let q = split_query(
             "inline=bare&type=binary/octet-stream&Expires=1&Signature=a~b&Key-Pair-Id=K",

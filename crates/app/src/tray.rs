@@ -1,6 +1,8 @@
 //! The notification-area icon (IDM: "IDM menu pops up when you right click on IDM icon"
-//! [IDM-doc]). Left click shows the window again, or hides it there while it shows; right click
-//! shows the menu. The menu's
+//! [IDM-doc]). Left click shows the downloads panel (traypanel.rs, #1365), or, with Options →
+//! General's "Show downloads when the notification area icon is clicked" unticked, shows the
+//! window again or hides it there while it shows; a double click (Windows) opens the window;
+//! right click shows the menu. The menu's
 //! contents are ours ([unknown] IDM's exact items, lab). Windows, macOS (menu bar) and Linux
 //! (StatusNotifierItem over D-Bus: KDE, GNOME with its AppIndicator extension).
 
@@ -8,6 +10,8 @@ use std::sync::mpsc::{Receiver, Sender, channel};
 use std::sync::{Arc, Mutex};
 
 mod beside;
+#[cfg(target_os = "macos")]
+mod macos;
 mod picture;
 mod watch;
 
@@ -25,9 +29,13 @@ use tray_icon::{MouseButton, MouseButtonState, TrayIcon, TrayIconBuilder, TrayIc
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum TrayCmd {
     Show,
-    /// Left click on the icon: the window back when hidden or behind other
+    /// Left click on the icon, where it was (screen pixels; None where the tray doesn't say,
+    /// [`click_at`]): the downloads panel there (#1365), or with Options' "Show downloads when the
+    /// notification area icon is clicked" unticked the window back when hidden or behind other
     /// windows, hidden there when frontmost.
-    Toggle,
+    Click(Option<(i32, i32)>),
+    /// Left double click on the icon (Windows only: the other trays send none): the window.
+    DoubleClick,
     AddUrl,
     Batch,
     /// Add batch download from clipboard (#709).
@@ -104,6 +112,23 @@ pub fn on_close(
     }
 }
 
+/// A left click this soon after a double click is the double click's last release: the
+/// system's double-click time (Windows; the other trays send no double click).
+fn double_click() -> std::time::Duration {
+    #[cfg(windows)]
+    return crate::win32::double_click_time();
+    #[cfg(not(windows))]
+    std::time::Duration::from_millis(500)
+}
+
+/// A click's place as the tray gave it (screen pixels), or None where it gave none: a
+/// StatusNotifierItem host may send 0, 0 for "unknown" (GNOME's AppIndicator extension can),
+/// which is no place on any screen's taskbar.
+fn click_at(x: f64, y: f64) -> Option<(i32, i32)> {
+    let (x, y) = (x.round() as i32, y.round() as i32);
+    (x != 0 || y != 0).then_some((x, y))
+}
+
 /// The longest download name in the tray menu, in characters (the rest ends in "…").
 const MENU_NAME_MAX: usize = 48;
 
@@ -122,6 +147,8 @@ pub struct Tray {
 
 /// The icon and its menu, as the system's tray library makes them.
 struct Native {
+    #[cfg(target_os = "macos")]
+    mac_menu: macos::StatusMenu,
     limiter_on: CheckMenuItem,
     limiter_off: CheckMenuItem,
     /// Start and Stop main download queue: one of them enabled, as the queue runs.
@@ -132,6 +159,7 @@ struct Native {
     #[cfg_attr(windows, allow(dead_code))]
     tray: TrayIcon,
     /// "Downloads in progress": one entry per running download, rebuilt when they change.
+    #[cfg(not(target_os = "macos"))]
     downloads: Submenu,
     download_ids: Arc<Mutex<Vec<(MenuId, u64)>>>,
     /// Every entry with its English text, to translate again when the language changes.
@@ -202,6 +230,11 @@ impl Tray {
     #[cfg(windows)]
     pub fn rescue(&self) -> bool {
         self.native.rescue()
+    }
+
+    #[cfg(target_os = "macos")]
+    pub fn set_panel(&self, panel: bool) {
+        self.native.tray.set_show_menu_on_left_click(!panel);
     }
 
     /// The commands since the last call.
@@ -463,6 +496,7 @@ impl Native {
         // i18n: tray menu: a submenu of the downloads now running; choosing one shows its progress window
         let downloads_label = mark("Downloads in progress");
         let downloads = Submenu::new(crate::i18n::t(downloads_label), false);
+        #[cfg(not(target_os = "macos"))]
         menu.append(&downloads).ok();
         menu.append(&PredefinedMenuItem::separator()).ok();
         let limiter_label = mark("Speed Limiter");
@@ -508,6 +542,8 @@ impl Native {
                 return None;
             }
         };
+        #[cfg(target_os = "macos")]
+        let mac_menu = macos::StatusMenu::new(menu.clone());
         let builder = TrayIconBuilder::new()
             .with_menu(Box::new(menu))
             .with_menu_on_left_click(false)
@@ -546,19 +582,39 @@ impl Native {
 
         let wake = |tx: &Sender<TrayCmd>, ctx: &egui::Context| (tx.clone(), ctx.clone());
         let (icon_tx, icon_ctx) = wake(&tx, ctx);
+        // Windows sends a double click as down, up, double click, up: the last up is part of the
+        // double click, not a click of its own (it would open the panel again over the window).
+        let doubled: Mutex<Option<std::time::Instant>> = Mutex::new(None);
         TrayIconEvent::set_event_handler(Some(move |e: TrayIconEvent| {
-            if let TrayIconEvent::Click {
-                button: MouseButton::Left,
-                button_state: MouseButtonState::Up,
-                ..
-            } = e
-            {
-                // The window is asked for: a stall from now on is felt (crash.rs, #1126). Seen
-                // during one where the icon's events come on a thread of their own (Linux).
-                crate::crash::asked();
-                let _ = icon_tx.send(TrayCmd::Toggle);
-                icon_ctx.request_repaint();
-            }
+            let cmd = match e {
+                TrayIconEvent::Click {
+                    button: MouseButton::Left,
+                    button_state: MouseButtonState::Up,
+                    position,
+                    ..
+                } => {
+                    let last = doubled.lock().ok().and_then(|mut d| d.take());
+                    if last.is_some_and(|t| t.elapsed() < double_click()) {
+                        return;
+                    }
+                    TrayCmd::Click(click_at(position.x, position.y))
+                }
+                TrayIconEvent::DoubleClick {
+                    button: MouseButton::Left,
+                    ..
+                } => {
+                    if let Ok(mut d) = doubled.lock() {
+                        *d = Some(std::time::Instant::now());
+                    }
+                    TrayCmd::DoubleClick
+                }
+                _ => return,
+            };
+            // The window is asked for: a stall from now on is felt (crash.rs, #1126). Seen
+            // during one where the icon's events come on a thread of their own (Linux).
+            crate::crash::asked();
+            let _ = icon_tx.send(cmd);
+            icon_ctx.request_repaint();
         }));
         let (menu_tx, menu_ctx) = wake(&tx, ctx);
         let download_ids: Arc<Mutex<Vec<(MenuId, u64)>>> = Arc::default();
@@ -591,6 +647,9 @@ impl Native {
             limiter_off,
             start_queue,
             stop_queue,
+            #[cfg(target_os = "macos")]
+            mac_menu,
+            #[cfg(not(target_os = "macos"))]
             downloads,
             download_ids,
             labels,
@@ -640,6 +699,7 @@ impl Native {
     }
 
     /// "Downloads in progress": the running downloads (id, name); greyed when none runs.
+    #[cfg(not(target_os = "macos"))]
     fn set_downloads(&self, running: &[(u64, String)]) {
         for _ in 0..self.downloads.items().len() {
             let _ = self.downloads.remove_at(0);
@@ -654,6 +714,13 @@ impl Native {
             *d = ids;
         }
         self.downloads.set_enabled(!running.is_empty());
+    }
+
+    #[cfg(target_os = "macos")]
+    fn set_downloads(&self, running: &[(u64, String)]) {
+        if let Ok(mut ids) = self.download_ids.lock() {
+            self.mac_menu.update_downloads(running, &mut ids);
+        }
     }
 
     /// The Speed Limiter checks.
@@ -747,7 +814,7 @@ impl watch::Port for WindowsShell {
 
 /// A download's name as the tray menu shows it: at most MENU_NAME_MAX characters, the rest "…";
 /// "&" doubled, which menus would read as a shortcut mark.
-fn short(name: &str) -> String {
+pub(super) fn short(name: &str) -> String {
     let mut s: String = name.chars().take(MENU_NAME_MAX).collect();
     if name.chars().count() > MENU_NAME_MAX {
         s.push('…');
@@ -885,6 +952,14 @@ mod tests {
             on_close(false, true, true, Icon::There, true, false),
             OnClose::Hide
         );
+    }
+
+    /// #1365: 0, 0 is a tray that didn't say where the click was, not the screen's corner.
+    #[test]
+    fn a_click_at_0_0_has_no_place() {
+        assert_eq!(click_at(0.0, 0.0), None);
+        assert_eq!(click_at(1834.4, 1062.6), Some((1834, 1063)));
+        assert_eq!(click_at(0.0, 12.0), Some((0, 12)));
     }
 
     #[test]

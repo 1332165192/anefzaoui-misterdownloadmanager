@@ -55,11 +55,15 @@ pub enum Found {
 
 impl Found {
     /// What yt-dlp's look-up found, with the choices the Download video window offers for it
-    /// (merged qualities when `merge`: ffmpeg is there).
+    /// (merged qualities when `merge`: ffmpeg is there): in Options' sound language when the
+    /// video's sound comes in several, else its original, then each other language's sound
+    /// (#1961).
     pub fn of(res: Result<Looked, String>, merge: bool) -> Found {
         match res {
             Ok(Looked::Video(v)) => {
-                let choices = mdm_tools::resolve::choices(&v, merge);
+                let preferred = crate::settings::sound_language();
+                let choices =
+                    mdm_tools::resolve::choices_by_language(&v, merge, preferred.as_deref());
                 Found::Video(v, choices)
             }
             Ok(Looked::List(_)) => Found::List,
@@ -258,6 +262,40 @@ impl Lookups {
         Some(token)
     }
 
+    /// Reuses a recent browser lookup for the Download video dialog when its request context
+    /// matches. A failure or a playlist is left for the dialog's own lookup.
+    pub fn for_dialog(
+        &self,
+        page: &str,
+        cmd: &mdm_ipc::Command,
+        merge: bool,
+        now: Instant,
+    ) -> Option<(Shared, InfoSlot)> {
+        let address = mdm_tools::pages::video_address(page);
+        let referer = if address == page {
+            cmd.referer.as_ref()
+        } else {
+            None
+        };
+        let recent = self.recent.iter().rev().find(|r| {
+            let age = now.saturating_duration_since(r.started);
+            r.key.address == address
+                && r.key.private == cmd.private
+                && r.key.cookies == cmd.cookies
+                && r.key.jar == cmd.cookie_jar
+                && r.key.referer.as_ref() == referer
+                && r.key.origin == cmd.origin
+                && r.key.user_agent == cmd.user_agent
+                && r.key.merge == merge
+                && match &*lock(&r.found) {
+                    Found::Looking => age < LOOKUP_WAIT,
+                    Found::Video(..) => age < TTL,
+                    Found::List | Found::Failed(_) => false,
+                }
+        })?;
+        Some((recent.found.clone(), recent.info.clone()))
+    }
+
     /// A new look-up of `ask` with the browser's context of `cmd` (`merge`: offering merged
     /// qualities), for the caller to run ([`run`]); none (`busy`) while [`RUNNING`] run already.
     pub fn begin(
@@ -430,10 +468,19 @@ fn title_of<'a>(v: &'a Video, address: &str, context: &'a mdm_ipc::Command) -> &
     crate::videodlg::page_title(context, v, address).unwrap_or(&v.title)
 }
 
-/// Choice `c` as the browser's quality menu shows it: its label in MDM's language, and what the
-/// menu's line says beside it (#755: height, codec, frame rate, range; #801: an about size).
-fn menu_choice(c: &Choice) -> VideoChoice {
+/// Choice `c` of video `v` as the browser's quality menu shows it: its label in MDM's language,
+/// and what the menu's line says beside it (#755: height, codec, frame rate, range; #801: an
+/// about size; #1439: the most compatible one; #1961: its sound's language, the original
+/// marked, when the video's comes in several).
+fn menu_choice(v: &Video, c: &Choice) -> VideoChoice {
+    let language = c.language.as_deref().map(|code| {
+        let original = mdm_tools::resolve::sound_languages(v)
+            .iter()
+            .any(|l| l.original && l.code == code);
+        crate::videodlg::sound_language_name(code, original)
+    });
     VideoChoice {
+        language,
         label: crate::videodlg::choice_label(&c.label),
         ext: c.ext.clone(),
         size: c.size,
@@ -445,6 +492,7 @@ fn menu_choice(c: &Choice) -> VideoChoice {
         codec: c.codec.clone(),
         range: c.range.clone(),
         approx: c.approx && c.size.is_some(),
+        compatible: mdm_tools::resolve::is_compatible(c),
     }
 }
 
@@ -471,7 +519,11 @@ fn answer(token: &str, s: &Search) -> VideoLookupAnswer {
         Found::Video(v, choices) => VideoLookupAnswer {
             token: Some(token.to_owned()),
             title: Some(cut(title_of(v, &s.address, &s.context), TITLE_MAX)),
-            choices: choices.iter().take(CHOICES).map(menu_choice).collect(),
+            choices: choices
+                .iter()
+                .take(CHOICES)
+                .map(|c| menu_choice(v, c))
+                .collect(),
             notice: notice(v),
             ..VideoLookupAnswer::of(lookup::READY)
         },
@@ -525,6 +577,7 @@ pub fn video_add(
         // The page's title, shortened to fit (#1102).
         named: false,
         duration: crate::videodlg::whole_seconds(p.video.duration),
+        part: None,
     })
 }
 
@@ -616,11 +669,19 @@ pub fn run(job: Job, exe: PathBuf, rt: tokio::runtime::Handle) -> std::io::Resul
                 found: found.clone(),
                 info: info.clone(),
             };
-            // A stream's playlist MDM reads exactly as yt-dlp would (as Options' proxy and the
-            // browser's request for it); none for anything else.
+            // A stream's playlist MDM reads exactly as yt-dlp would (as Options' proxy, or a
+            // site rule's for its address, #1960, and the browser's request for it); none for
+            // anything else.
             let fast = {
                 let (address, browser) = (address.clone(), browser.clone());
-                let opts = crate::settings::own_net();
+                let mut opts = crate::settings::own_net();
+                if let Some(proxy) = url::Url::parse(&address)
+                    .ok()
+                    .as_ref()
+                    .and_then(mdm_tools::proc::site_proxy)
+                {
+                    opts.proxy = proxy;
+                }
                 async move { mdm_tools::manifest::fetch(&address, &browser, &opts).await }
             };
             // yt-dlp's look-up all the same (the click asked for the video): kept for the
@@ -749,7 +810,10 @@ mod tests {
         assert_eq!(p.context.user_agent.as_deref(), Some("UA"));
         assert_eq!(p.context.video_title.as_deref(), Some("A talk: in Lisbon"));
         assert!(!p.context.private && !p.context.startup);
-        assert_eq!(p.choice.selector, "hls-800/b[height=360]");
+        assert_eq!(
+            p.choice.selector,
+            "hls-800/b[height=360][vcodec^=avc1]/b[height=360]"
+        );
         // Once.
         assert!(
             l.pick(&pick(&a.token, 1, Some("firefox-container-1")), false, now)
@@ -860,6 +924,36 @@ mod tests {
                 .is_some()
         );
         drop(other);
+    }
+
+    #[test]
+    fn a_video_dialog_reuses_only_a_recent_lookup_with_the_same_context() {
+        let mut l = Lookups::default();
+        let now = Instant::now();
+        let cmd = sent(false, "a=1");
+        let job = l.begin(&look(SRC, None, None), &cmd, false, now).unwrap();
+
+        let (shared, info) = l
+            .for_dialog(SRC, &cmd, false, now)
+            .expect("an in-flight lookup can be reused");
+        assert!(Arc::ptr_eq(&shared, &job.found));
+        assert!(info.pending());
+        assert!(
+            l.for_dialog(SRC, &sent(false, "other=1"), false, now)
+                .is_none(),
+            "a different cookie context must not share"
+        );
+        let mut other_referer = cmd.clone();
+        other_referer.referer = Some("https://videos.test/other".into());
+        assert!(l.for_dialog(SRC, &other_referer, false, now).is_none());
+
+        answered(&job, STREAM);
+        let (shared, _) = l
+            .for_dialog(SRC, &cmd, false, now + Duration::from_secs(30))
+            .expect("a completed lookup can be reused");
+        assert!(Arc::ptr_eq(&shared, &job.found));
+        assert!(l.for_dialog(SRC, &cmd, true, now).is_none());
+        assert!(l.for_dialog(SRC, &cmd, false, now + TTL).is_none());
     }
 
     /// The context a second click must share exactly, one part of it changed.
@@ -1322,7 +1416,7 @@ mod tests {
         let add = video_add(p, &folder, None, true, &de).unwrap();
         assert_eq!(add.page.as_str(), SRC);
         assert_eq!(
-            add.selector, "hls-2500/b[height=720]",
+            add.selector, "hls-2500/b[height=720][vcodec^=avc1]/b[height=720]",
             "MDM's own, never the browser's"
         );
         assert_eq!(add.dest, folder.join("A talk_ in Lisbon.mp4"));
@@ -1339,7 +1433,11 @@ mod tests {
         let pre = add.preloaded.as_ref().unwrap();
         assert_eq!(
             (pre.selector.as_str(), pre.label.as_str(), pre.merge),
-            ("hls-2500/b[height=720]", "720p · H.264", false)
+            (
+                "hls-2500/b[height=720][vcodec^=avc1]/b[height=720]",
+                "720p MP4 · H.264",
+                false
+            )
         );
         // No page title (a page yt-dlp names itself), Options' "only add to the queue", a
         // language this page doesn't have.
@@ -1355,7 +1453,10 @@ mod tests {
         };
         let add = video_add(p, &folder, None, false, &ja).unwrap();
         assert_eq!(add.dest, folder.join("master.mp4"));
-        assert_eq!(add.selector, "hls-800/b[height=360]");
+        assert_eq!(
+            add.selector,
+            "hls-800/b[height=360][vcodec^=avc1]/b[height=360]"
+        );
         assert!(!add.start_now);
         assert!(add.subs.langs.is_empty());
         // A video yt-dlp titled itself keeps its title, whatever the page's (#345).
@@ -1391,7 +1492,8 @@ mod tests {
     }
 
     /// What the browser's menu is told of each choice (#755, #801): the height, frame rate,
-    /// codec and range of a video's, the sound's bitrate, whether its size is about.
+    /// codec and range of a video's, the sound's bitrate, whether its size is about, which one is
+    /// the most compatible (#1439).
     #[test]
     fn the_buttons_details_of_each_choice() {
         const V: &str = r#"{"title": "A talk", "duration": 60, "formats": [
@@ -1402,7 +1504,7 @@ mod tests {
         let v = mdm_tools::resolve::parse(V.as_bytes()).unwrap();
         let a: Vec<VideoChoice> = mdm_tools::resolve::choices(&v, true)
             .iter()
-            .map(menu_choice)
+            .map(|c| menu_choice(&v, c))
             .collect();
         let of = |i: usize| {
             let c = &a[i];
@@ -1426,8 +1528,15 @@ mod tests {
                 false
             )
         );
+        // #1439: the most compatible, H.264 with AAC, right after the best, said to be.
         assert_eq!(
             of(1),
+            (Some(1080), Some(60), Some("H.264"), None, Some(8900), false)
+        );
+        assert!(a[1].compatible);
+        assert_eq!(a.iter().filter(|c| c.compatible).count(), 1);
+        assert_eq!(
+            of(2),
             (
                 Some(1080),
                 Some(60),
@@ -1438,11 +1547,11 @@ mod tests {
             )
         );
         assert_eq!(
-            of(2),
+            of(3),
             (Some(720), Some(30), Some("H.264"), None, Some(7900), true),
             "a size the site only guessed"
         );
-        let sound = &a[3];
+        let sound = &a[4];
         assert!(sound.original && sound.audio);
         assert_eq!(
             (sound.kbps, sound.size, sound.approx),

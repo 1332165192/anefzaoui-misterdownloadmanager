@@ -21,6 +21,19 @@ const LATEST: &str = "https://api.github.com/repos/anefzaoui/misterdownloadmanag
 /// rate limit (#1337).
 const REPO_PATH: &str = "anefzaoui/misterdownloadmanager";
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
+
+/// The version About shows: [`VERSION`], or on Android the package's own `versionName`, which a
+/// build ahead of the workspace's version names (`0.6.0-pre`, android/RELEASING.md).
+#[cfg(target_os = "android")]
+pub fn shown_version() -> &'static str {
+    crate::android::version()
+}
+
+/// The version About shows: [`VERSION`] (Android's is the package's own).
+#[cfg(not(target_os = "android"))]
+pub fn shown_version() -> &'static str {
+    VERSION
+}
 pub const COMMIT: &str = env!("MDM_COMMIT");
 /// While MDM runs, the automatic check comes again this often (it also checks at every start).
 pub const CHECK_EVERY: i64 = 24 * 3600;
@@ -72,9 +85,25 @@ pub fn page_url(doc: &str, lang: &str) -> String {
 /// The website's page that thanks everyone who sent a pull request, opened an issue or joined a
 /// conversation (About's **Contributors**), in the language `lang` when the site has it. Not a
 /// guide page: [`page_url`] would map it under `/help/`.
-fn contributors_page(lang: &str) -> String {
+pub(crate) fn contributors_page(lang: &str) -> String {
     let folder = site_lang(lang).map(|l| format!("/{l}")).unwrap_or_default();
     format!("{SITE}{folder}/contributors.html")
+}
+
+/// The website's privacy policy (what MDM sends and keeps), in the language `lang` when the site
+/// has it: About's **Privacy policy** and the phone's Settings → Help. Google Play asks for it
+/// inside the app, not only on the store's listing.
+pub fn privacy_page(lang: &str) -> String {
+    let folder = site_lang(lang).map(|l| format!("/{l}")).unwrap_or_default();
+    format!("{SITE}{folder}/privacy.html")
+}
+
+/// [`privacy_page`] in the browser, in the interface language. Never in an off-screen test run
+/// (MDM_OFFSCREEN), whose clicks come from scripts.
+pub fn open_privacy() {
+    if !crate::offscreen() {
+        crate::launch::open(privacy_page(crate::i18n::code()));
+    }
 }
 
 /// Open a page of the user guide on the website, in the interface language when the site has
@@ -226,25 +255,26 @@ async fn latest() -> Result<Found, String> {
         web: var("MDM_UPDATE_WEB", mdm_tools::github::WEB),
         raw: var("MDM_UPDATE_RAW", mdm_tools::github::RAW),
     };
-    let net = crate::settings::own_net();
-    // The chosen DNS and network adapter, as downloads have them (#36, #35).
-    let builder = |url: &str| {
-        mdm_engine::net::client_builder(&net.dns, &net.route, url)
-            .map(|b| {
-                b.user_agent(concat!("MisterDownloadManager/", env!("CARGO_PKG_VERSION")))
-                    .timeout(Duration::from_secs(20))
-            })
-            .map_err(|e| e.to_string())
+    // Options' proxy, DNS and network adapter, as MDM's own downloads have them (#36, #35,
+    // #1558: a SOCKS proxy too), within 20 s a step.
+    let net = mdm_engine::Options {
+        connect_timeout: Duration::from_secs(20),
+        read_timeout: Duration::from_secs(20),
+        ..crate::settings::own_net()
     };
-    let client = builder(&sources.feed)?.build().map_err(|e| e.to_string())?;
+    let client_for = |url: &str, follow: bool| -> Result<reqwest::Client, String> {
+        let url = url::Url::parse(url).map_err(|e| e.to_string())?;
+        if follow {
+            mdm_engine::http_client(&net, &url)
+        } else {
+            mdm_engine::hop_client(&net, &url)
+        }
+        .map_err(|e| e.to_string())
+    };
+    let client = client_for(&sources.feed, true)?;
     // GitHub's pages are read without following their redirects: where `releases/latest` sends
     // MDM is the answer (mdm_tools::github::latest_tag).
-    let pages = |url: &str| {
-        builder(url)?
-            .redirect(reqwest::redirect::Policy::none())
-            .build()
-            .map_err(|e| e.to_string())
-    };
+    let pages = |url: &str| client_for(url, false);
     let install = mdm_tools::update::Install::detect();
     fetch(&client, &pages, &sources, VERSION, install).await
 }
@@ -532,6 +562,12 @@ impl Updates {
                             crate::i18n::t("Checking for updates..."),
                             ink,
                         );
+                        spoken_line(
+                            ui,
+                            r(o, 11.0, 10.0, 418.0, 20.0),
+                            "update-line",
+                            crate::i18n::t("Checking for updates..."),
+                        );
                     }
                     Some(Ok(Found::Latest)) => {
                         let line = crate::i18n::fmt(
@@ -541,6 +577,7 @@ impl Updates {
                             &[("version", VERSION)],
                         );
                         winui::paragraph(&p, o.x + 11.0, o.y + 24.0, &line, ink, right, 13.0);
+                        spoken_line(ui, r(o, 11.0, 10.0, 418.0, 22.0), "update-line", &line);
                     }
                     Some(Err(e)) => {
                         let line = crate::i18n::fmt(
@@ -552,6 +589,7 @@ impl Updates {
                         if cut {
                             winui::full_on_hover(ui, rect, "update-error", &line);
                         }
+                        spoken_line(ui, r(o, 11.0, 10.0, 418.0, 22.0), "update-line", &line);
                     }
                     Some(Ok(Found::Newer(rel))) => {
                         let line = crate::i18n::fmt(
@@ -570,6 +608,7 @@ impl Updates {
                             right,
                             "update-line",
                         );
+                        spoken_line(ui, r(o, 11.0, 10.0, 418.0, 22.0), "update-line", &line);
                         // A package of another package manager (pacman, …): that one updates it.
                         let have = if install == mdm_tools::update::Install::System {
                             crate::i18n::fmt(
@@ -595,12 +634,19 @@ impl Updates {
                             right,
                             "update-have",
                         );
+                        spoken_line(ui, r(o, 11.0, 32.0, 418.0, 18.0), "update-have", &have);
                         winui::text(
                             &p,
                             o.x + 11.0,
                             o.y + 66.0,
                             crate::i18n::t("What's new:"),
                             ink,
+                        );
+                        spoken_line(
+                            ui,
+                            r(o, 11.0, 54.0, 418.0, 18.0),
+                            "update-whatsnew",
+                            crate::i18n::t("What's new:"),
                         );
                         let notes = egui::Rect::from_min_max(
                             pos2(o.x + 11.0, o.y + 74.0),
@@ -618,6 +664,14 @@ impl Updates {
                             ink,
                             13.0,
                             true,
+                        );
+                        // The notes as a read-only text of its own: a reader walks them line by
+                        // line instead of hearing one very long name (#1190).
+                        spoken_text(
+                            ui,
+                            winui::rect(notes),
+                            "update-notes",
+                            &plain_notes(&rel.notes),
                         );
                         download = Some(rel.clone());
                     }
@@ -869,6 +923,40 @@ fn link_texts(line: &str) -> String {
 // ---------------------------------------------------------------------------------------------
 // About
 
+/// MDM's maintainer and his GitHub profile: About's credit line on Android. A name: never
+/// translated.
+pub(crate) const AUTHOR: (&str, &str) = ("Ahmed Nefzaoui", "https://github.com/anefzaoui");
+
+/// A template's text and its `{name}` placeholders, in its order: `("Made by ", None)`,
+/// `("author", Some(..))`... (a translation may put them the other way round).
+pub(crate) fn template_parts<'a>(template: &'a str, names: &[&str]) -> Vec<(&'a str, bool)> {
+    let mut out = Vec::new();
+    let mut rest = template;
+    while !rest.is_empty() {
+        let next = names
+            .iter()
+            .filter_map(|n| {
+                let tag = format!("{{{n}}}");
+                rest.find(&tag).map(|i| (i, tag.len()))
+            })
+            .min();
+        match next {
+            Some((i, len)) => {
+                if i > 0 {
+                    out.push((&rest[..i], false));
+                }
+                out.push((&rest[i + 1..i + len - 1], true));
+                rest = &rest[i + len..];
+            }
+            None => {
+                out.push((rest, false));
+                break;
+            }
+        }
+    }
+    out
+}
+
 pub struct About;
 
 impl About {
@@ -879,7 +967,10 @@ impl About {
             ctx,
             "about",
             "About Mister Download Manager",
-            [420.0, 236.0 + extra],
+            [
+                420.0,
+                236.0 + extra + crate::app::phone::phone_buttons_extra(ctx, 1),
+            ],
             false,
             winui::BG(),
             |ui, o| {
@@ -897,27 +988,74 @@ impl About {
                     crate::i18n::t("Mister Download Manager"),
                     ink,
                 );
+                spoken_line(
+                    ui,
+                    r(o, 80.0, 14.0, 324.0, 18.0),
+                    "about-name",
+                    crate::i18n::t("Mister Download Manager"),
+                );
                 let version = crate::i18n::fmt(
                     crate::i18n::t("Version {version} ({commit})"),
-                    &[("version", VERSION), ("commit", COMMIT)],
+                    &[("version", shown_version()), ("commit", COMMIT)],
                 );
                 // Copyable: bug reports ask for it.
                 let rect = winui::text(&p, o.x + 80.0, o.y + 46.0, &version, winui::MUTED());
                 winui::copyable(ui, rect, "about-version", &version, false);
-                let lines = winui::paragraph(
-                    &p,
-                    o.x + 80.0,
-                    o.y + 72.0,
-                    crate::i18n::t(
-                        "The download manager you already know, rebuilt to be faster. Free and open source under the GNU GPL, version 3 or later. Videos are found by yt-dlp; torrents run on librqbit.",
-                    ),
-                    ink,
-                    o.x + 404.0,
-                    13.0,
+                spoken_line(
+                    ui,
+                    r(o, 80.0, 32.0, 324.0, 18.0),
+                    "about-version-line",
+                    &version,
                 );
+                let about = crate::i18n::t(
+                    "The download manager you already know, rebuilt to be faster. Free and open source under the GNU GPL, version 3 or later. Videos are found by yt-dlp; torrents run on librqbit.",
+                );
+                let lines =
+                    winui::paragraph(&p, o.x + 80.0, o.y + 72.0, about, ink, o.x + 404.0, 13.0);
+                spoken_line(
+                    ui,
+                    r(o, 80.0, 60.0, 324.0, 13.0 * lines as f32 + 4.0),
+                    "about-text",
+                    about,
+                );
+                let mut below = o.y + 72.0 + 13.0 * lines as f32;
+                // Who makes it: the maintainer and the contributors, each a link (his GitHub
+                // profile; the website's contributors page in this language). On Android (and in
+                // the phone's preview on a desktop, MDM_PHONE).
+                if cfg!(target_os = "android") || crate::app::phone::active(ui.ctx()) {
+                    // i18n: About on Android: who makes MDM; {author} is the maintainer's name and {contributors} the word "contributors", both shown as links (keep both placeholders)
+                    let template = crate::i18n::t("{author} and {contributors}");
+                    // i18n: About on Android: the link to the website's list of the people who contributed to MDM, in "{author} and {contributors}"
+                    let contributors = crate::i18n::mark("contributors");
+                    let base = below + 6.0;
+                    let mut x = o.x + 80.0;
+                    for (part, tag) in template_parts(template, &["author", "contributors"]) {
+                        match (tag, part) {
+                            (true, "author") => {
+                                if winui::link(ui, &p, x, base, AUTHOR.0, "android-author") {
+                                    crate::launch::open(AUTHOR.1);
+                                }
+                                x += winui::text_width(&p, AUTHOR.0);
+                            }
+                            (true, _) => {
+                                if winui::link(ui, &p, x, base, contributors, "android-people")
+                                    && !crate::offscreen()
+                                {
+                                    crate::launch::open(contributors_page(crate::i18n::code()));
+                                }
+                                x += winui::text_width(&p, crate::i18n::t(contributors));
+                            }
+                            (false, text) => {
+                                winui::text(&p, x, base, text, winui::MUTED());
+                                x += winui::text_width(&p, text);
+                            }
+                        }
+                    }
+                    below += 6.0 + 13.0;
+                }
                 // The links in a row, 18 px apart; one that would pass the paragraph's right
                 // edge (a long translation) starts the next row.
-                let (mut x, mut y) = (o.x + 80.0, o.y + 72.0 + 13.0 * lines as f32 + 14.0);
+                let (mut x, mut y) = (o.x + 80.0, below + 14.0);
                 let mut place = |label: &str| {
                     let w = winui::text_width(&p, crate::i18n::t(label));
                     if x > o.x + 80.0 && x + w > o.x + 404.0 {
@@ -927,11 +1065,13 @@ impl About {
                     x += w + 18.0;
                     at
                 };
-                let (home, source, people, credits) = (
+                let (home, source, people, credits, privacy) = (
                     place("Home page"),
                     place("Source code"),
                     place("Contributors"),
                     place("Licenses and credits"),
+                    // i18n: About's link: the website's privacy policy (what MDM sends and keeps)
+                    place("Privacy policy"),
                 );
                 if winui::link(ui, &p, home.0, home.1, "Home page", "home") {
                     open_page("");
@@ -956,6 +1096,9 @@ impl About {
                 ) {
                     crate::launch::open(format!("{REPO}/blob/main/ATTRIBUTION.md"));
                 }
+                if winui::link(ui, &p, privacy.0, privacy.1, "Privacy policy", "privacy") {
+                    open_privacy();
+                }
                 // Its own row under them: the creator's Sponsors page (Help → Support MDM).
                 y += 22.0;
                 if winui::link(
@@ -970,15 +1113,12 @@ impl About {
                 }
                 // The last row ends above OK (at 204 when it fits as planned).
                 crate::dialogs::grow_px(ui.ctx(), "about", y + 12.0 - (o.y + 194.0));
-                let ok = winui::button(
-                    ui,
-                    r(o, 336.0, 204.0 + extra, 73.0, 21.0),
-                    "OK",
-                    ButtonKind::Default,
-                    false,
-                    None,
-                )
-                .clicked();
+                let ok_at = if crate::app::phone::active(ui.ctx()) {
+                    crate::app::phone::button_rects(o, 204.0 + extra, 420.0, 1, true).0[0]
+                } else {
+                    r(o, 336.0, 204.0 + extra, 73.0, 21.0)
+                };
+                let ok = winui::button(ui, ok_at, "OK", ButtonKind::Default, false, None).clicked();
                 if ok || winui::escape_pressed(ui) || winui::enter_pressed(ui) {
                     Outcome::Closed
                 } else {
@@ -993,7 +1133,7 @@ impl About {
 // Keyboard shortcuts
 
 /// Every shortcut the main window answers (keep in step with `app.rs` and `list.rs`).
-const SHORTCUTS: [(&str, &str); 29] = [
+const SHORTCUTS: [(&str, &str); 30] = [
     ("Ctrl+N", "Add a download (Add URL)"),
     (
         "Ctrl+B",
@@ -1003,6 +1143,8 @@ const SHORTCUTS: [(&str, &str); 29] = [
     ("F3", "Find the next match"),
     ("Enter", "Open the selected download"),
     ("Alt+Enter", "Properties of the selected download"),
+    // #1368, as Explorer's (where no menu bar title of the language takes P).
+    ("Alt+P", "Show or hide the preview pane"),
     ("Ctrl+M / F2", "Move or rename the selected download"),
     ("Delete", "Delete the selected downloads (asks first)"),
     (
@@ -1051,6 +1193,50 @@ const SHORTCUTS: [(&str, &str); 29] = [
     ("Ctrl+0", "Everything at its normal size (100%)"),
 ];
 
+/// A block of a help window for a screen reader: painted text is invisible to one on its own,
+/// and a reader reads what has the focus, so each block becomes a focusable label of its own —
+/// as the static text of a native dialog is (#1190).
+fn spoken_line(
+    ui: &egui::Ui,
+    rect: egui::Rect,
+    id: impl std::hash::Hash + std::fmt::Debug,
+    text: &str,
+) -> egui::Response {
+    let resp = ui.interact(
+        rect,
+        egui::Id::unique(id),
+        egui::Sense::focusable_noninteractive(),
+    );
+    winui::expose(&resp, egui::Role::Label, text, true, None);
+    // The first block of a window takes the focus when nothing else has it, so a reader hears
+    // what the window says as soon as it opens (later blocks leave the focus alone).
+    if resp.ctx.memory(|m| m.focused()).is_none() {
+        resp.request_focus();
+    }
+    resp
+}
+
+/// A long text shown in a scrolling box, for a screen reader: a read-only text it can walk line
+/// by line, rather than one very long name read out in a single breath.
+fn spoken_text(
+    ui: &egui::Ui,
+    rect: egui::Rect,
+    id: impl std::hash::Hash + std::fmt::Debug,
+    text: &str,
+) -> egui::Response {
+    let resp = ui.interact(
+        rect,
+        egui::Id::unique(id),
+        egui::Sense::focusable_noninteractive(),
+    );
+    winui::expose(&resp, egui::Role::MultilineTextInput, "", true, None);
+    resp.ctx.accesskit_node_builder(resp.id, |n| {
+        n.set_value(text);
+        n.set_read_only();
+    });
+    resp
+}
+
 pub struct Shortcuts;
 
 impl Shortcuts {
@@ -1091,6 +1277,15 @@ impl Shortcuts {
                         o.x + 504.0,
                         ("what", y as i32),
                     );
+                    // The line for a screen reader: drawn text is invisible to one on its own and
+                    // a reader reads what has the focus, so each line is a focusable label of its
+                    // own, and Tab walks them (#1190).
+                    spoken_line(
+                        ui,
+                        r(o, 8.0, y - 15.0, 504.0, 17.0),
+                        ("shortcut", i),
+                        &format!("{keys}, {what}"),
+                    );
                 }
                 let y = 24.0 + 18.0 * rows + 6.0;
                 let ok = winui::button(
@@ -1129,7 +1324,7 @@ impl TellFriend {
         TellFriend { said: None }
     }
 
-    fn message() -> String {
+    pub(crate) fn message() -> String {
         crate::i18n::fmt(
             crate::i18n::t(
                 "I download with Mister Download Manager: fast, free, and it looks like the download manager you already know. {link}",
@@ -1159,6 +1354,12 @@ impl TellFriend {
                     crate::i18n::t("Send this to a friend:"),
                     ink,
                 );
+                spoken_line(
+                    ui,
+                    r(o, 11.0, 8.0, 398.0, 18.0),
+                    "tell-first",
+                    crate::i18n::t("Send this to a friend:"),
+                );
                 let rect = egui::Rect::from_min_max(
                     pos2(o.x + 11.0, o.y + 30.0),
                     pos2(o.x + 409.0, o.y + 106.0 + extra),
@@ -1166,6 +1367,7 @@ impl TellFriend {
                 // English, as the paragraph is laid out; made where it is on screen.
                 // Read-only text: the read-only field's look (it drew a square box of its own).
                 winui::field_frame(&p, winui::rect(rect), winui::FieldLook::ReadOnly);
+                spoken_line(ui, winui::rect(rect), "tell-message", &message);
                 let lines = winui::paragraph(
                     &p,
                     rect.left() + 6.0,
@@ -1692,6 +1894,25 @@ mod tests {
             .filter_map(|l| l.trim().strip_prefix("(\"")?.split('"').next())
             .collect();
         assert_eq!(codes, SITE_LANGS);
+    }
+
+    #[test]
+    fn a_templates_links_in_its_own_order() {
+        let names = ["author", "contributors"];
+        assert_eq!(
+            template_parts("{author} and {contributors}", &names),
+            vec![("author", true), (" and ", false), ("contributors", true)]
+        );
+        assert_eq!(
+            template_parts("{contributors} y {author}.", &names),
+            vec![
+                ("contributors", true),
+                (" y ", false),
+                ("author", true),
+                (".", false)
+            ]
+        );
+        assert_eq!(template_parts("no tags", &names), vec![("no tags", false)]);
     }
 
     #[test]
