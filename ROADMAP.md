@@ -744,6 +744,10 @@ Everything below ships together, in version 0.6.0, the next release.
   the menu bar's menus and their submenus close with the window, hidden to the notification area
   or minimized, instead of staying over other programs (from
   [#2016](https://github.com/anefzaoui/misterdownloadmanager/pull/2016))
+- ✅ Native Wayland (**View → Window system → Wayland**): menus, submenus and drop-down lists
+  open where clicked, drawn in the window and kept inside it, instead of wherever the compositor
+  put a new window (from [#2328](https://github.com/anefzaoui/misterdownloadmanager/pull/2328),
+  part of [#1509](https://github.com/anefzaoui/misterdownloadmanager/issues/1509))
 - 📋 Icons where they help recognition, the rest of
   [#2008](https://github.com/anefzaoui/misterdownloadmanager/issues/2008): icons in combo boxes
   (categories, queues, the cookies' browser), message lines, empty lists and the smaller touches
