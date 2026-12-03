@@ -4,7 +4,10 @@
 # background, and its notification read twice to see it move; the screen turned and grown to a
 # tablet's; a queue that goes on and finishes with the app in the background, each of its files
 # then in the Download folder under its own name; the Play edition refusing YouTube addresses by
-# each way a link comes in, and downloading into a folder it makes and one another app made.
+# each way a link comes in, and downloading into a folder it makes and one another app made; and
+# its yt-dlp downloading a video from the lab server's HLS, its picture and sound merged into an
+# MP4 and its sound made an MP3 by the APK's own ffmpeg (tools/ffmpeg/build.sh, #2349), checked
+# with the host's ffprobe.
 # Each edition's first start, freshly installed, opens the phone's own Welcome page, never the
 # desktop's setup window; neither edition crashes. Screenshots, the notifications and the app's
 # log go to $OUT.
@@ -16,8 +19,8 @@
 # edition's first start, one download from the lab server handed over as a second launch of the
 # app hands one to the running copy, and no crash.
 #
-# Needs adb with one emulator, and the lab server (mdm-labserver's `labserver`) listening on the
-# host's 127.0.0.1:8090 (the emulator's 10.0.2.2). --release needs root on the emulator (a
+# Needs adb with one emulator, the lab server (mdm-labserver's `labserver`) listening on the
+# host's 127.0.0.1:8090 (the emulator's 10.0.2.2), and ffprobe on the host. --release needs root on the emulator (a
 # google_apis image: `su`, else `adb root`) to read the app's storage: a release build isn't
 # debuggable (no `run-as`).
 set -euo pipefail
@@ -258,6 +261,72 @@ with socket.create_connection(("127.0.0.1", int(sys.argv[1])), timeout=10) as s:
     s.sendall((json.dumps(line) + "\n").encode())
     print(s.makefile().readline().strip())
 '
+# A question to the app, as the browser's native host asks it (the quality menu over a video):
+# one JSON command line with the token from the app's ipc.json, one JSON answer line back.
+IPC_ASK='
+import json, socket, sys
+endpoint = json.load(sys.stdin)
+cmd = dict(json.loads(sys.argv[2]), token=endpoint["token"])
+with socket.create_connection(("127.0.0.1", int(sys.argv[1])), timeout=30) as s:
+    s.sendall((json.dumps(cmd) + "\n").encode())
+    print(s.makefile().readline().strip())
+'
+ipc_ask() {
+  local endpoint port hostport reply
+  endpoint=$(as_app cat "$APPDATA/ipc.json" 2>/dev/null | tr -d '\r')
+  port=$(python3 -c 'import json, sys; print(json.load(sys.stdin)["port"])' <<< "$endpoint") \
+    || fail "the app's ipc.json can't be read"
+  hostport=$(adb forward tcp:0 "tcp:$port" | tr -d '\r')
+  reply=$(python3 -c "$IPC_ASK" "$hostport" "$1" <<< "$endpoint" 2>&1 || true)
+  adb forward --remove "tcp:$hostport" || true
+  printf '%s' "$reply"
+}
+# A field of a JSON answer (`state`, `token`), or the place of the first choice that is a sound
+# or not (`audio:true`, `audio:false`) with that file type (`audio:true:mp3`).
+json_get() {
+  python3 -c '
+import json, sys
+a = json.loads(sys.argv[1]); want = sys.argv[2]
+if want.startswith("audio:"):
+    _, audio, *ext = want.split(":")
+    print(next((i for i, c in enumerate(a.get("choices", []))
+                if c.get("audio") == (audio == "true") and (not ext or c.get("ext") == ext[0])), ""))
+else:
+    print(a.get(want, ""))' "$1" "$2" 2>/dev/null || true
+}
+
+# The browser's quality menu over the lab server's HLS video: looked up by the app's yt-dlp, then
+# the first choice of the kind given (json_get's `audio:...`) downloaded. Its answers go to
+# $OUT/video-<label>-*.json.
+VIDEO_URL=http://10.0.2.2:8090/hls/master.m3u8
+video_pick() {
+  local label=$1 want=$2 answer token state place
+  answer=$(ipc_ask "{\"video_lookup\":{\"address\":\"$VIDEO_URL\",\"title\":\"smoke video $label\"}}")
+  token=$(json_get "$answer" token)
+  [ -n "$token" ] || fail "the video's look-up didn't start: $answer"
+  for _ in $(seq 1 90); do
+    answer=$(ipc_ask "{\"video_poll\":\"$token\"}")
+    state=$(json_get "$answer" state)
+    [ "$state" = pending ] || break
+    sleep 1
+  done
+  printf '%s\n' "$answer" > "$OUT/video-$label-lookup.json"
+  [ "$state" = ready ] || fail "the video's look-up ended $state, not ready (video-$label-lookup.json)"
+  place=$(json_get "$answer" "$want")
+  [ -n "$place" ] || fail "the look-up offered no $want choice (video-$label-lookup.json)"
+  answer=$(ipc_ask "{\"video_pick\":{\"token\":\"$token\",\"choice\":$place}}")
+  printf '%s\n' "$answer" > "$OUT/video-$label-pick.json"
+  [ "$(json_get "$answer" state)" = started ] || fail "the video's choice wasn't started: $answer"
+}
+# The first file in the Download folder named `<$1>...<.$2>` (`smoke video merge.mp4`).
+dl_named() { dl_files | grep -F "/$1" | grep -E "\.$2\$" | head -n 1 || true; }
+merged_there() { [ -n "$(dl_named "smoke video merge" mp4)" ]; }
+mp3_there() { [ -n "$(dl_named "smoke video mp3" mp3)" ]; }
+# The codecs of a file pulled from the phone, by the host's ffprobe: `h264,aac`.
+codecs_of() {
+  ffprobe -v error -show_entries stream=codec_name -of csv=p=0 "$1" | tr -d '\r' | paste -sd, -
+}
+
 hand_over() {
   local endpoint port hostport reply
   endpoint=$(as_app cat "$APPDATA/ipc.json" 2>/dev/null | tr -d '\r')
@@ -520,6 +589,33 @@ left=$(states)
 [ -z "$left" ] || fail "a finished download left its resume state in the app's storage: $left"
 echo "play: both downloads under their names, nothing left beside them or in the app's storage"
 shot 11-play-downloads-done
+
+echo "== the Play edition: a video, merged and made an MP3 by the APK's own ffmpeg"
+# Its yt-dlp (the APK's) looks the HLS stream up; MDM downloads its picture and its sound; the
+# APK's ffmpeg merges them into an MP4 (as on the desktop: yt-dlp's merger), then makes the sound
+# of a second download an MP3 (yt-dlp's ExtractAudio: decoding AAC, encoding with LAME).
+adb shell am start -n "$PKG/$ACTIVITY"
+sleep 2
+video_pick merge audio:false
+wait_for 180 merged_there \
+  || { dl_files > "$OUT/video-download-folder.txt"; fail "the merged video didn't reach the Download folder in 180 s (video-download-folder.txt)"; }
+sleep 3
+merged=$(dl_named "smoke video merge" mp4)
+adb pull "$merged" "$OUT/video-merged.mp4" > /dev/null
+got=$(codecs_of "$OUT/video-merged.mp4")
+echo "video: $merged: $got"
+[ "$got" = "h264,aac" ] || fail "the merged video holds $got, not h264,aac"
+video_pick mp3 audio:true:mp3
+wait_for 180 mp3_there \
+  || { dl_files > "$OUT/video-download-folder.txt"; fail "the MP3 didn't reach the Download folder in 180 s (video-download-folder.txt)"; }
+sleep 3
+mp3=$(dl_named "smoke video mp3" mp3)
+adb pull "$mp3" "$OUT/video-sound.mp3" > /dev/null
+got=$(codecs_of "$OUT/video-sound.mp3")
+echo "video: $mp3: $got"
+[ "$got" = "mp3" ] || fail "the sound holds $got, not mp3"
+app_log | grep -iE "ffmpeg|merg" > "$OUT/video-ffmpeg-log.txt" || true
+shot 12-play-video-done
 app_log > "$OUT/play-app.log"
 adb logcat -d > "$OUT/play-logcat.txt" || true
 if grep -F "desktop window on the phone:" "$OUT/play-app.log"; then
