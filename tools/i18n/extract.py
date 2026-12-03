@@ -122,6 +122,7 @@ PLACES = {
     "help.rs": "the Help menu's windows (About, updates, shortcuts, Tell a friend)",
     "list.rs": "the download list",
     "model.rs": "the download list (sizes, speeds, status)",
+    "mover.rs": "moving downloads to another folder",
     "options.rs": "the Options window",
     "progress.rs": "a download's progress window",
     "properties.rs": "a download's Properties window",
