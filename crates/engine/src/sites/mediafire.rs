@@ -168,11 +168,14 @@ pub(crate) fn read_info(answer: &[u8]) -> Option<Result<(String, Option<u64>), (
             if name.is_empty() || name.contains(['/', '\\']) {
                 return None;
             }
+            // The site's word for a name made a plain file name, as a server's is (a device
+            // name, characters a folder can't hold).
+            let name = crate::naming::single_file_name(name)?;
             let size = i.get("size").and_then(|s| {
                 s.as_u64()
                     .or_else(|| s.as_str().and_then(|s| s.parse().ok()))
             });
-            Some(Ok((name.to_owned(), size)))
+            Some(Ok((name, size)))
         }
         // "Unknown or invalid QuickKey" (error 110), or success with nothing for the key.
         None if r.get("error").and_then(|e| e.as_u64()) == Some(110)
@@ -343,6 +346,8 @@ mod tests {
         assert_eq!(read_info(list), Some(Ok(("b.rar".into(), Some(12)))));
         let gone = br#"{"response":{"action":"file/get_info","message":"Unknown or invalid QuickKey","error":110,"result":"Error"}}"#;
         assert_eq!(read_info(gone), Some(Err(())));
+        let device = br#"{"response":{"file_info":{"filename":"CON","size":"1"},"result":"Success"}}"#;
+        assert!(matches!(read_info(device), Some(Ok((n, _))) if n != "CON"));
         for odd in [
             &b"<html>"[..],
             br#"{"response":{"result":"Error","error":1}}"#,
