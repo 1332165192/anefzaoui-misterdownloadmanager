@@ -338,7 +338,7 @@ impl VideoDialog {
         if let Some(tool) = installing {
             let msg = match tool {
                 Tool::YtDlp => crate::i18n::t("Downloading and verifying yt-dlp..."),
-                Tool::Ffmpeg => crate::i18n::t("Downloading and verifying ffmpeg (about 80 MB)..."),
+                Tool::Ffmpeg => crate::i18n::t("Downloading and verifying ffmpeg (about 7 MB)..."),
                 Tool::JsRuntime => {
                     crate::i18n::t("Downloading and verifying Node.js (40 to 60 MB)...")
                 }
