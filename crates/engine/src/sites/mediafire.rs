@@ -346,7 +346,8 @@ mod tests {
         assert_eq!(read_info(list), Some(Ok(("b.rar".into(), Some(12)))));
         let gone = br#"{"response":{"action":"file/get_info","message":"Unknown or invalid QuickKey","error":110,"result":"Error"}}"#;
         assert_eq!(read_info(gone), Some(Err(())));
-        let device = br#"{"response":{"file_info":{"filename":"CON","size":"1"},"result":"Success"}}"#;
+        let device =
+            br#"{"response":{"file_info":{"filename":"CON","size":"1"},"result":"Success"}}"#;
         assert!(matches!(read_info(device), Some(Ok((n, _))) if n != "CON"));
         for odd in [
             &b"<html>"[..],
