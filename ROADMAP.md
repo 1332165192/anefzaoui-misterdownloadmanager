@@ -918,6 +918,8 @@ Everything below ships together, in version 0.6.0, the next release.
 - ✅ Sites Logins: saved passwords are shown more discreetly
 - ✅ Sizes: a size that rounds up to the next unit is shown in it; 1 Byte in the singular
 - ✅ Tray panel: it stays on the screen its icon is on
+- ✅ Drag files into running order in the Scheduler, including a selection or a move across a long queue
+  ([#1934](https://github.com/anefzaoui/misterdownloadmanager/issues/1934))
 - ✅ Scheduler: a queue's Once at date is kept while its start time is off
 - ✅ Download limits: an empty box keeps the limit in force
 - ✅ Scheduler: a clock that goes back no longer runs every schedule time at once
