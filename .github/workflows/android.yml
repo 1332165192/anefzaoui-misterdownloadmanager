@@ -3,7 +3,8 @@
 # (tools/android/smoke.sh): the app starts, its first start freshly installed on the phone's own
 # language page (never the desktop's setup window), downloads from the lab server with the app in
 # the background while its notification moves, turns and takes a tablet's screen, finishes a queue
-# in the background, and the Play edition refuses YouTube addresses; neither edition crashes. Then the phone's screens
+# in the background, and the Play edition refuses YouTube addresses and downloads a video (its
+# pieces merged and its sound made an MP3 by the APK's own ffmpeg); neither edition crashes. Then the phone's screens
 # (tools/shots/android.sh): each in light and dark, in English, German and Arabic, and on a
 # tablet's screen. The smoke test runs again in an Android 16 emulator (API 36). The APKs, the
 # screenshots, the notifications and the logs are the run's artifacts. The release pipeline runs
@@ -178,15 +179,21 @@ jobs:
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "ndk;$NDK_VERSION" > /dev/null
           echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/$NDK_VERSION" >> "$GITHUB_ENV"
 
+      # MDM's own ffmpeg for the emulator's ABI (cached by its recipe; built when it changed).
+      - uses: ./.github/actions/ffmpeg-android
+        with:
+          abis: x86_64
+
       # The host's libraries for the desktop build of mdm-app (its tests, below) and CMake and
-      # libclang for BoringSSL, built from source for Android too.
+      # libclang for BoringSSL, built from source for Android too; ffprobe for the smoke test's
+      # look at the video it downloads.
       - name: Linux libraries
         timeout-minutes: 20
         run: |
           echo 'Acquire::Retries "3"; Acquire::http::Timeout "30"; Acquire::https::Timeout "30";' | sudo tee /etc/apt/apt.conf.d/80-mdm-ci >/dev/null
           sudo apt-get update
           sudo apt-get install -y libgtk-3-dev libxkbcommon-dev libwayland-dev libgl1-mesa-dev \
-            libxcb-render0-dev libxcb-shape0-dev libxcb-xfixes0-dev cmake libclang-dev
+            libxcb-render0-dev libxcb-shape0-dev libxcb-xfixes0-dev cmake libclang-dev ffmpeg
 
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -214,14 +221,23 @@ jobs:
             ls -l "$apk"
             unzip -l "$apk" | grep -E 'lib/|AndroidManifest' | sort -k4
           done
-          # Both carry the helpers; only the Play edition carries its frozen yt-dlp.
+          # Both carry the helpers, MDM's own ffmpeg among them (no zip of it, nor its licences
+          # missing); only the Play edition carries its frozen yt-dlp.
           play=android/app/build/outputs/apk/play/debug/app-play-debug.apk
           full=android/app/build/outputs/apk/full/debug/app-full-debug.apk
           for apk in "$play" "$full"; do
             unzip -l "$apk" | grep -q "/libmdm.so" || { echo "$apk lacks libmdm.so" >&2; exit 1; }
-            for lib in libpython.so libffmpeg.so libqjs.so lib7zz.so; do
+            for lib in libpython.so libqjs.so lib7zz.so; do
               unzip -l "$apk" | grep -q "/$lib" || echo "::warning::$apk lacks $lib"
             done
+            for f in lib/x86_64/libffmpeg.so lib/x86_64/libffprobe.so lib/x86_64/libavcodec.so \
+                     lib/x86_64/libavformat.so assets/licenses/ffmpeg/LICENSE-ffmpeg.txt; do
+              unzip -l "$apk" | grep -q " $f\$" || { echo "$apk lacks $f" >&2; exit 1; }
+            done
+            if unzip -l "$apk" | grep -q "libffmpeg.zip.so"; then
+              echo "$apk carries the old zip of ffmpeg's libraries" >&2
+              exit 1
+            fi
           done
           unzip -l "$play" | grep -q "/libytdlp.zip.so" || { echo "the Play edition lacks its yt-dlp" >&2; exit 1; }
           if unzip -l "$full" | grep -q "/libytdlp.zip.so"; then
@@ -356,6 +372,11 @@ jobs:
           echo 'Acquire::Retries "3"; Acquire::http::Timeout "30"; Acquire::https::Timeout "30";' | sudo tee /etc/apt/apt.conf.d/80-mdm-ci >/dev/null
           sudo apt-get update
           sudo apt-get install -y cmake libclang-dev
+
+      # MDM's own ffmpeg for each ABI built (cached by its recipe; built when it changed).
+      - uses: ./.github/actions/ffmpeg-android
+        with:
+          abis: ${{ env.ABIS }}
 
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:

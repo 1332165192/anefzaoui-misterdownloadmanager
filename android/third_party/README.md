@@ -12,9 +12,12 @@ official source and is checked against the checksum its source publishes.
   `gradle/verification-metadata.xml` (the SHA-1 the project publishes beside the file, and the
   file's SHA-256). Its version must be the one `Cargo.lock` gives
   `rustls-platform-verifier-android` (the Gradle build checks).
-- **The helper programs** (Python, ffmpeg, QuickJS), in both editions: from
-  youtubedl-android's AARs on Maven Central, at build time, checked against
-  `gradle/verification-metadata.xml`.
+- **The helper programs** (Python, QuickJS), in both editions: from youtubedl-android's AAR on
+  Maven Central, at build time, checked against `gradle/verification-metadata.xml`.
+- **ffmpeg** 9.1, in both editions: MDM's own build (`tools/ffmpeg/build.sh android-<abi>`), made
+  from ffmpeg's source and its libraries' (LAME, Opus, libvpx, OpenH264, dav1d, OpenSSL), each
+  pinned by its SHA-256, with the NDK the app builds with; LGPL 3 or later (OpenSSL is Apache
+  2.0), its licences in the APK's `assets/licenses/ffmpeg`.
 - **yt-dlp** 2026.11.23, the Play edition's only: its release's zipapp from the project's GitHub,
   pinned by the SHA-256 its `SHA2-256SUMS` gives (`app/build.gradle.kts`), carried as
   `libytdlp.zip.so` and updated only with the app.
