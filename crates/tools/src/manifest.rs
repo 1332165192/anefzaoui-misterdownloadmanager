@@ -1,9 +1,10 @@
-//! An HLS stream's manifest read for the browser's quality menu (the app's
-//! `videolookup.rs`): the qualities, sizes and subtitles `yt-dlp -J` lists for the stream, sooner
-//! than yt-dlp's start alone. Only an optimisation: it takes only VOD playlists it can read
-//! unambiguously, without DRM, and anything else, or any doubt, is None: yt-dlp looks the stream
-//! up as before. The parity is checked against yt-dlp's own answers for the same playlists
-//! (`tests/fixtures/hls`, yt-dlp 2026.10.26).
+//! An HLS stream's master playlist read the way yt-dlp's generic extractor reads it, for the
+//! browser's quality menu (the app's `videolookup.rs`): the qualities, sizes and subtitles
+//! `yt-dlp -J` lists for the stream, a second and more sooner (yt-dlp's start alone takes one).
+//! Only an optimisation: it takes only what it reads exactly as yt-dlp does, a master playlist of
+//! a whole video (VOD) whose every video variant says its resolution, without DRM, and anything
+//! else, or any doubt, is None: yt-dlp looks the stream up as before. The parity is checked
+//! against yt-dlp's own answers for the same playlists (`tests/fixtures/hls`, yt-dlp 2026.10.26).
 //!
 //! What yt-dlp does there (`_parse_m3u8_formats_and_subtitles`, then the generic extractor's
 //! "Checking m3u8 live status"), mirrored here:
@@ -737,6 +738,7 @@ async fn read(url: &str, from: &FromBrowser, opts: &mdm_engine::Options) -> Opti
     }
     let mut hops = Hops {
         origin: origin(&start),
+        public: !crate::declared::local(&start),
         credentials: true,
         from,
         opts: &opts,
@@ -751,6 +753,9 @@ async fn read(url: &str, from: &FromBrowser, opts: &mdm_engine::Options) -> Opti
 struct Hops<'a> {
     /// The stream's scheme, host and port.
     origin: (String, Option<String>, Option<u16>),
+    /// The stream is on the web: each request keeps to the rule for the addresses a page names
+    /// (`declared::local`).
+    public: bool,
     /// The browser's cookie, referrer and origin still go: every hop so far was to the stream's
     /// origin. Once one wasn't, never again, for this request or the next.
     credentials: bool,
@@ -769,7 +774,9 @@ impl Hops<'_> {
                 .map(str::to_owned)
         };
         for _ in 0..=MAX_REDIRECTS {
-            if !matches!(url.scheme(), "http" | "https") {
+            if !matches!(url.scheme(), "http" | "https")
+                || (self.public && crate::declared::local(&url))
+            {
                 return None;
             }
             if origin(&url) != self.origin {
@@ -1462,7 +1469,8 @@ mod tests {
             assert_eq!(r.header("origin"), Some("https://videos.test"));
             assert_eq!(r.header("user-agent"), Some("UA/1"));
         }
-        // Not a manifest's address: not even asked.
+        // Not a playlist's address: not even asked.
+        assert!(fetch_now(&s.url("/v/master.mpd"), BUDGET).is_none());
         assert!(fetch_now(&s.url("/v/video.mp4"), BUDGET).is_none());
         assert_eq!(s.seen().len(), 2);
     }
@@ -1714,6 +1722,35 @@ mod tests {
         assert_eq!(cdn_seen[0].header("cookie"), None);
         assert_eq!(cdn_seen[0].header("referer"), None);
         assert_eq!(cdn_seen[0].header("origin"), None);
+    }
+
+    /// Every request of a stream keeps to the addresses a page may name (`declared::local`).
+    #[test]
+    fn every_request_keeps_to_the_page_rule() {
+        let s = Server::start(Arc::new(|_: &str| ok(MEDIA)));
+        let local = Url::parse(&s.url("/v/v720.m3u8")).unwrap();
+        let rt = tokio::runtime::Runtime::new().unwrap();
+        let opts = crate::net(mdm_engine::Proxy::None);
+        let from = browser();
+        let mut hops = Hops {
+            origin: origin(&Url::parse("https://videos.example/master.m3u8").unwrap()),
+            public: true,
+            credentials: true,
+            from: &from,
+            opts: &opts,
+        };
+        assert!(rt.block_on(hops.get(local.clone())).is_none());
+        assert!(s.seen().is_empty(), "not asked");
+        // A stream on this computer may go on to it.
+        let mut hops = Hops {
+            origin: origin(&local),
+            public: false,
+            credentials: true,
+            from: &from,
+            opts: &opts,
+        };
+        assert!(rt.block_on(hops.get(local)).is_some());
+        assert_eq!(s.seen().len(), 1);
     }
 
     #[test]
