@@ -9,6 +9,60 @@
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 
+#[cfg(target_os = "macos")]
+pub(crate) fn region_formats() -> Option<crate::regional::Regional> {
+    use crate::regional::{DateOrder, Regional};
+    use objc2_core_foundation::{CFCalendar, CFDateFormatter, CFDateFormatterStyle, CFLocale};
+
+    let locale = CFLocale::current()?;
+    // SAFETY: None selects the default allocator and the retained locale is valid for the call.
+    #[allow(unsafe_code)]
+    let formatter = unsafe {
+        CFDateFormatter::new(
+            None,
+            Some(&locale),
+            CFDateFormatterStyle::ShortStyle,
+            CFDateFormatterStyle::ShortStyle,
+        )
+    }?;
+    let pattern = formatter.format()?.to_string();
+
+    // Date format patterns put literal text in single quotes.
+    let mut fields = pattern.split('\'').step_by(2).flat_map(str::chars);
+    let year = fields
+        .clone()
+        .position(|field| matches!(field, 'y' | 'u'))?;
+    let month = fields
+        .clone()
+        .position(|field| matches!(field, 'M' | 'L'))?;
+    let day = fields.clone().position(|field| field == 'd')?;
+    let order = if year < month && month < day {
+        DateOrder::Ymd
+    } else if month < day && day < year {
+        DateOrder::Mdy
+    } else if day < month && month < year {
+        DateOrder::Dmy
+    } else {
+        return None;
+    };
+    let clock24 = fields.find_map(|field| match field {
+        'H' | 'k' => Some(true),
+        'h' | 'K' => Some(false),
+        _ => None,
+    })?;
+
+    let first_weekday = CFCalendar::current()?.first_weekday();
+    if !(1..=7).contains(&first_weekday) {
+        return None;
+    }
+    Some(Regional {
+        custom: false,
+        order,
+        clock24,
+        week_start: u8::try_from(first_weekday - 1).ok()?,
+    })
+}
+
 /// Inode and birth time: a freed inode is soon given to another file, so the inode alone can
 /// name a file the person saved later. The device is left out on purpose: its number depends on
 /// the order disks were plugged in and changes across a reboot or a replug, which would make
@@ -755,6 +809,11 @@ const REGISTER_LIMIT: std::time::Duration = std::time::Duration::from_secs(20);
 /// copied to the data folder with the AppImage's path beside it (`app-path`: the host starts
 /// that when MDM isn't running), and registered from there (#253).
 pub fn register_browsers() {
+    // Android: a phone's browsers take no add-on's native messaging host; links come to MDM
+    // through Share and Open with instead (the Android app's manifest).
+    if cfg!(target_os = "android") {
+        return;
+    }
     let started = std::thread::Builder::new()
         .name("register-browsers".into())
         .spawn(|| register_browsers_now(REGISTER_LIMIT, "--repair"));
@@ -1169,6 +1228,15 @@ const SHOW_ITEMS_LIMIT: std::time::Duration = std::time::Duration::from_secs(5);
 /// at the limit by crate::launch (zbus's blocking calls have no time limit of their own, and a
 /// connection to the session bus would be made for this one call).
 pub fn show_in_folder(path: &Path) {
+    // Android has no folder view to give a file to: its Downloads, where MDM's folder is.
+    #[cfg(target_os = "android")]
+    {
+        if let Err(e) = crate::android::open_with_system("folder", &path.to_string_lossy()) {
+            tracing::warn!("show in folder: {e}");
+        }
+        return;
+    }
+    #[cfg_attr(target_os = "android", allow(unreachable_code))]
     let dir = path.parent().map(Path::to_path_buf);
     if !path.exists() {
         if let Some(dir) = dir.filter(|d| d.is_dir()) {
@@ -2384,6 +2452,125 @@ fn withdraw(window: u32) -> Result<(), Box<dyn std::error::Error>> {
     // A round trip: both requests reached the server before the connection closes.
     conn.get_input_focus()?.reply()?;
     Ok(())
+}
+
+/// Linux, X11 and XWayland: MDM's window titled `title` made a dialog of the main window
+/// (`dialogs::window_of_main`, #1839): its WM_TRANSIENT_FOR the main window and its type a
+/// dialog's (EWMH), so the window manager keeps it over the main window, centred on it, and out
+/// of the taskbar and the window switcher, as Windows does with the windows the main window owns.
+/// winit sets neither (it has no parent for a top-level window), and KDE Plasma showed each first
+/// start window as a program of its own. Said while the window is still hidden, before the window
+/// manager first maps it, or as soon as the main window is shown (the window managers read them
+/// again when they change: the first passes come before the main window is mapped). Some(true)
+/// once said; Some(false) when it can't be (Wayland, which lets a program say nothing of the kind
+/// through winit; an X11 error); None while the window isn't there yet or the main window isn't
+/// shown (minimized, in the notification area: a dialog of a hidden window would hide with it):
+/// the caller asks again on a later pass, for a while.
+#[cfg(target_os = "linux")]
+pub fn belong_to_main(title: &str) -> Option<bool> {
+    let main = MAIN_X11_WINDOW.load(std::sync::atomic::Ordering::Relaxed);
+    if main == 0 || on_wayland() {
+        return Some(false);
+    }
+    match make_transient(main, &crate::i18n::os_text(title)) {
+        Ok(Some(window)) => {
+            tracing::info!("window {title:?} (0x{window:x}): a dialog of the main window");
+            Some(true)
+        }
+        Ok(None) | Err(Transient::MainHidden) => None,
+        Err(Transient::X11(e)) => {
+            tracing::warn!("window {title:?} couldn't be made a dialog of the main window: {e}");
+            Some(false)
+        }
+    }
+}
+
+/// Why [`make_transient`] didn't.
+#[cfg(target_os = "linux")]
+enum Transient {
+    /// The main window isn't shown.
+    MainHidden,
+    X11(String),
+}
+
+#[cfg(target_os = "linux")]
+impl<E: std::error::Error> From<E> for Transient {
+    fn from(e: E) -> Self {
+        Transient::X11(e.to_string())
+    }
+}
+
+/// [`belong_to_main`]'s work, on a connection of MDM's own: this process's top-level window
+/// named `title` (the root window's child while the window manager hasn't framed it yet, in its
+/// list of windows, `_NET_CLIENT_LIST`, once it has), made the transient of `main`. The window's
+/// id once done; None when there is no such window yet.
+#[cfg(target_os = "linux")]
+fn make_transient(main: u32, title: &str) -> Result<Option<u32>, Transient> {
+    use x11rb::connection::Connection;
+    use x11rb::protocol::xproto::{AtomEnum, ConnectionExt, MapState, PropMode};
+    use x11rb::wrapper::ConnectionExt as _;
+    let (conn, screen) = x11rb::rust_connection::RustConnection::connect(None)?;
+    let root = match conn.setup().roots.get(screen) {
+        Some(s) => s.root,
+        None => return Err(Transient::X11("no such screen".to_owned())),
+    };
+    if conn.get_window_attributes(main)?.reply()?.map_state != MapState::VIEWABLE {
+        return Err(Transient::MainHidden);
+    }
+    let atom = |name: &[u8]| -> Result<u32, Transient> {
+        Ok(conn.intern_atom(false, name)?.reply()?.atom)
+    };
+    let (pid_atom, name_atom, utf8) = (
+        atom(b"_NET_WM_PID")?,
+        atom(b"_NET_WM_NAME")?,
+        atom(b"UTF8_STRING")?,
+    );
+    let me = std::process::id();
+    let mut windows = conn.query_tree(root)?.reply()?.children;
+    let managed = conn
+        .get_property(
+            false,
+            root,
+            atom(b"_NET_CLIENT_LIST")?,
+            AtomEnum::WINDOW,
+            0,
+            4096,
+        )?
+        .reply()?;
+    windows.extend(managed.value32().into_iter().flatten());
+    for window in windows {
+        if window == main {
+            continue;
+        }
+        let pid = conn
+            .get_property(false, window, pid_atom, AtomEnum::CARDINAL, 0, 1)?
+            .reply()?;
+        if pid.value32().and_then(|mut v| v.next()) != Some(me) {
+            continue;
+        }
+        let name = conn
+            .get_property(false, window, name_atom, utf8, 0, 1024)?
+            .reply()?;
+        if name.value != title.as_bytes() {
+            continue;
+        }
+        conn.change_property32(
+            PropMode::REPLACE,
+            window,
+            AtomEnum::WM_TRANSIENT_FOR,
+            AtomEnum::WINDOW,
+            &[main],
+        )?;
+        let (kind, dialog) = (
+            atom(b"_NET_WM_WINDOW_TYPE")?,
+            atom(b"_NET_WM_WINDOW_TYPE_DIALOG")?,
+        );
+        conn.change_property32(PropMode::REPLACE, window, kind, AtomEnum::ATOM, &[dialog])?;
+        // A round trip: both reached the server before the connection closes.
+        conn.get_input_focus()?.reply()?;
+        return Ok(Some(window));
+    }
+    Ok(None)
 }
 
 /// Linux, XWayland only: a window of MDM's was clicked while it hasn't the keyboard (winit
@@ -4388,6 +4575,125 @@ unsafe fn activate_nsapp(app: *mut objc2::runtime::AnyObject, all_windows: bool)
     }
 }
 
+/// SAFETY: called on the main UI thread with valid `NSApplication` and `NSWindow` pointers.
+///
+/// macOS: MDM activated for `window` alone. Activating an app brings its other windows forward
+/// with it, so the main window came up in front of the browser too, behind the Download File Info
+/// the browser asked for. MDM's other windows that were behind another program's window before
+/// are put back behind it once MDM is active; `window` stays in front and takes the keyboard.
+#[cfg(target_os = "macos")]
+#[allow(unsafe_code)]
+unsafe fn activate_for_window(
+    app: *mut objc2::runtime::AnyObject,
+    window: *mut objc2::runtime::AnyObject,
+) {
+    use objc2::msg_send;
+    use objc2::runtime::{AnyClass, AnyObject};
+    // SAFETY: main UI thread; `window` is one of `[NSApp windows]`; the window numbers are
+    // AppKit's own, read and passed back to it.
+    unsafe {
+        let mine = |n: isize| -> *mut AnyObject { msg_send![app, windowWithWindowNumber: n] };
+        // Every application's windows on screen, front to back (NSWindowNumberListAllApplications).
+        let numbers = |cls: &AnyClass| -> Vec<isize> {
+            let list: *mut AnyObject = msg_send![cls, windowNumbersWithOptions: 1usize];
+            if list.is_null() {
+                return Vec::new();
+            }
+            let count: usize = msg_send![list, count];
+            (0..count)
+                .map(|i| {
+                    let n: *mut AnyObject = msg_send![list, objectAtIndex: i];
+                    if n.is_null() {
+                        0
+                    } else {
+                        msg_send![n, integerValue]
+                    }
+                })
+                .collect()
+        };
+        // Only normal windows (level 0) take part: the list holds every level, menu bar items
+        // (another program's, and MDM's own) among them.
+        let levels = window_levels();
+        let normal = |n: isize| levels.get(&n).copied() == Some(0);
+        let behind = AnyClass::get(c"NSWindow").map(|cls| {
+            let order = numbers(cls);
+            // The other program's frontmost normal window (the browser's).
+            let front = order.iter().position(|&n| mine(n).is_null() && normal(n));
+            let keep: Vec<isize> = match front {
+                Some(f) => order[f + 1..]
+                    .iter()
+                    .copied()
+                    .filter(|&n| {
+                        let w = mine(n);
+                        if w.is_null() || w == window {
+                            return false;
+                        }
+                        let level: isize = msg_send![w, level];
+                        level == 0
+                    })
+                    .collect(),
+                None => Vec::new(),
+            };
+            (front.map(|f| order[f]), keep)
+        });
+        activate_nsapp(app, false);
+        let null_obj: *mut AnyObject = std::ptr::null_mut();
+        let _: () = msg_send![window, makeKeyAndOrderFront: null_obj];
+        let _: () = msg_send![window, orderFrontRegardless];
+        if let Some((Some(other), keep)) = behind {
+            // NSWindowBelow (-1), front to back: each one under the other program's window.
+            for n in keep.into_iter().rev() {
+                let w = mine(n);
+                if !w.is_null() {
+                    let _: () = msg_send![w, orderWindow: -1isize, relativeTo: other];
+                }
+            }
+        }
+    }
+}
+
+/// macOS: every window on screen and its level (`kCGWindowLayer`: 0 for normal windows), by
+/// window number, from the window server (AppKit tells the level of MDM's own windows only).
+#[cfg(target_os = "macos")]
+#[allow(unsafe_code)]
+fn window_levels() -> std::collections::HashMap<isize, isize> {
+    use objc2::msg_send;
+    use objc2::runtime::AnyObject;
+    #[link(name = "CoreGraphics", kind = "framework")]
+    unsafe extern "C" {
+        fn CGWindowListCopyWindowInfo(option: u32, relative_to: u32) -> *mut AnyObject;
+    }
+    let mut out = std::collections::HashMap::new();
+    let number = objc2_foundation::NSString::from_str("kCGWindowNumber");
+    let layer = objc2_foundation::NSString::from_str("kCGWindowLayer");
+    // SAFETY: kCGWindowListOptionOnScreenOnly (1) with no relative window; the CFArray of
+    // CFDictionary it returns is toll-free bridged to NSArray / NSDictionary, read here and then
+    // released (the caller owns a Copy function's result).
+    unsafe {
+        let list = CGWindowListCopyWindowInfo(1, 0);
+        if list.is_null() {
+            return out;
+        }
+        let count: usize = msg_send![list, count];
+        for i in 0..count {
+            let info: *mut AnyObject = msg_send![list, objectAtIndex: i];
+            if info.is_null() {
+                continue;
+            }
+            let n: *mut AnyObject = msg_send![info, objectForKey: &*number];
+            let l: *mut AnyObject = msg_send![info, objectForKey: &*layer];
+            if n.is_null() || l.is_null() {
+                continue;
+            }
+            let n: isize = msg_send![n, integerValue];
+            let l: isize = msg_send![l, integerValue];
+            out.insert(n, l);
+        }
+        let _: () = msg_send![list, release];
+    }
+    out
+}
+
 /// macOS: activates MDM without pulling up minimized or tray-hidden windows (for `dialogs::raise`).
 #[cfg(target_os = "macos")]
 #[allow(unsafe_code)]
@@ -4454,10 +4760,7 @@ pub fn macos_bring_window_forward(title: &str) -> Option<bool> {
         let key: Bool = msg_send![target, isKeyWindow];
         let lift = macos_window_needs_lift(active.as_bool(), hidden.as_bool(), key.as_bool());
         if lift {
-            let null_obj: *mut AnyObject = std::ptr::null_mut();
-            activate_nsapp(app, false);
-            let _: () = msg_send![target, makeKeyAndOrderFront: null_obj];
-            let _: () = msg_send![target, orderFrontRegardless];
+            activate_for_window(app, target);
         }
         Some(lift)
     }

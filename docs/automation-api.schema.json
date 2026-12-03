@@ -114,6 +114,69 @@
       ],
       "type": "object"
     },
+    "DeviceInfo": {
+      "description": "One MDM of [`DevicesAnswer`].",
+      "properties": {
+        "edition": {
+          "description": "`full` or `play`.",
+          "type": "string"
+        },
+        "id": {
+          "description": "Its id here (paired) or its install's id (found).",
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "url": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "url",
+        "edition"
+      ],
+      "type": "object"
+    },
+    "DevicesAnswer": {
+      "description": "Send to device (#2141, `{\"send_to\": …}`): the paired MDMs and those found on the network.",
+      "properties": {
+        "found": {
+          "description": "Found on the local network, not paired (discovery only lists them).",
+          "items": {
+            "$ref": "#/$defs/DeviceInfo"
+          },
+          "type": "array"
+        },
+        "paired": {
+          "items": {
+            "$ref": "#/$defs/DeviceInfo"
+          },
+          "type": "array"
+        },
+        "pairing": {
+          "description": "The last pairing asked: `\"pairing\"` while it goes on, `\"paired\"`, or why it failed.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "sending": {
+          "default": 0,
+          "description": "Downloads being sent now.",
+          "format": "uint",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "paired",
+        "found"
+      ],
+      "type": "object"
+    },
     "DownloadInfo": {
       "description": "One download of the list.",
       "properties": {
@@ -575,7 +638,7 @@
           ]
         },
         "cookie_jar": {
-          "description": "From the browser: the same cookies, each with the domain, path and flags the browser\nkeeps for it, for yt-dlp's cookie file. yt-dlp may ask another host than the page's (a\nYouTube Music page is looked up on www.youtube.com), and a cookie of `.youtube.com` goes\nthere too. An older extension sends `cookies` only.",
+          "description": "From the browser: its cookies, each with the domain, path and flags the browser keeps\nfor it. For a video, yt-dlp's cookie file: yt-dlp may ask another host than the page's (a\nYouTube Music page is looked up on www.youtube.com), and a cookie of `.youtube.com` goes\nthere too. For a file (#1540), those of every host its download went through in the\nbrowser (its address, its redirects, `final_url`), partitioned (CHIPS) ones of its page\nincluded: the download's cookie jar sends each to the hosts it belongs to, never to\nanother. An older extension sends `cookies` only.",
           "items": {
             "$ref": "#/$defs/BrowserCookie"
           },
@@ -811,6 +874,17 @@
             "null"
           ]
         },
+        "send_to": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/SendTo"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Send to device (#2141, `misterdownloadmanager-cli devices`, `pair-with`, `send`,\n`unpair`; automation API): the MDMs this one sends to, pairing with one, sending\ndownloads to one, unpairing ([`api::DevicesAnswer`])."
+        },
         "show": {
           "default": null,
           "description": "`/show <window>` (beyond IDM): the running app opens one of its windows by name, for\nscreenshots and scripted checks (tools/lab/docs-shots.ps1): `addurl`, `batch`, `find`,\n`scheduler`, `about`, `language`, `shortcuts`, `speedlimit`, `properties`, `delete`,\n`progress`, `existing-files`, `video-page`, `video-helpers`, `video-subs`,\n`torrent-settings`, `add-trackers`, `menu` (the first download's right-click menu),\n`options[:general|types|saveto|downloads|connection|proxy|logins|sounds|regional|panels]`.",
@@ -939,6 +1013,95 @@
       ],
       "type": "object"
     },
+    "SendTo": {
+      "description": "Send to device's commands (#2141), each answered with [`api::DevicesAnswer`].",
+      "oneOf": [
+        {
+          "description": "The paired MDMs, those found on the network, and the last pairing's outcome.",
+          "properties": {
+            "do": {
+              "const": "devices",
+              "type": "string"
+            }
+          },
+          "required": [
+            "do"
+          ],
+          "type": "object"
+        },
+        {
+          "description": "Pair with the MDM at `address` (`192.168.1.20`, `https://…:8463/`) with the code it\nshows; done in the background: `Devices` says how it went.",
+          "properties": {
+            "address": {
+              "type": "string"
+            },
+            "code": {
+              "type": "string"
+            },
+            "do": {
+              "const": "pair",
+              "type": "string"
+            }
+          },
+          "required": [
+            "do",
+            "address",
+            "code"
+          ],
+          "type": "object"
+        },
+        {
+          "description": "Send the downloads `ids`, or the address `url`, to the paired MDM `device` (its id or\nname): in the background, as the list's Send to does.",
+          "properties": {
+            "device": {
+              "type": "string"
+            },
+            "do": {
+              "const": "send",
+              "type": "string"
+            },
+            "ids": {
+              "default": [],
+              "items": {
+                "format": "uint64",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "type": "array"
+            },
+            "url": {
+              "default": null,
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          "required": [
+            "do",
+            "device"
+          ],
+          "type": "object"
+        },
+        {
+          "description": "Unpair from `device`, on both sides.",
+          "properties": {
+            "device": {
+              "type": "string"
+            },
+            "do": {
+              "const": "forget",
+              "type": "string"
+            }
+          },
+          "required": [
+            "do",
+            "device"
+          ],
+          "type": "object"
+        }
+      ]
+    },
     "Skipped": {
       "properties": {
         "id": {
@@ -1016,6 +1179,13 @@
           "default": "",
           "description": "What the menu shows (\"720p mp4\"), in MDM's language.",
           "type": "string"
+        },
+        "language": {
+          "description": "The language of its sound, in MDM's words (#1961: \"Deutsch · German\", \"English,\noriginal\"), when the video's sound comes in several; none for one language, and from an\napp older than the field.",
+          "type": [
+            "string",
+            "null"
+          ]
         },
         "original": {
           "description": "The sound as the site sends it (not converted): the button's list says \"original\".",

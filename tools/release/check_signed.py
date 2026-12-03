@@ -3,12 +3,13 @@
     python3 tools/release/check_signed.py <dist folder>
 
 release.yml runs it in `publish` when the Windows files were signed through SignPath: every
-MisterDownloadManager-*.exe in the folder, and every .exe inside its .zip files, must have an
-Authenticode signature (a PKCS#7 entry in the PE file's certificate table). SignPath's jobs
+MisterDownloadManager-*.exe in the folder, and every .exe inside its MisterDownloadManager-*.zip
+files, must have an Authenticode signature (a PKCS#7 entry in the PE file's certificate table). SignPath's jobs
 check the signatures themselves on Windows (.github/actions/signpath); this is the last check on
 the files that are actually published, so an unsigned file that got there by any other way
 (a stale or leftover artifact) stops the release. Whether the signature is valid is not checked
-here (no Windows on this runner); a file without one fails.
+here (no Windows on this runner); a file without one fails. MDM's own ffmpeg builds
+(mdm-ffmpeg-*.zip, ffmpeg.yml) aren't MDM's programs and aren't sent to SignPath: not checked.
 """
 
 import pathlib
@@ -45,7 +46,7 @@ def main() -> int:
             checked += 1
             if not signed(path.read_bytes()):
                 unsigned.append(path.name)
-        elif path.suffix.lower() == ".zip":
+        elif path.suffix.lower() == ".zip" and path.name.startswith("MisterDownloadManager-"):
             with zipfile.ZipFile(path) as z:
                 for entry in z.namelist():
                     if entry.lower().endswith(".exe"):

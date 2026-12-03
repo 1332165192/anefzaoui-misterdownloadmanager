@@ -26,13 +26,17 @@ use crate::winui::{self, ButtonKind, r};
 const W: f32 = 520.0;
 const BANNER: f32 = 84.0;
 const ROW: f32 = 34.0;
+/// A browser's logo before its name: 16 points, the size of a list's icons.
+const ICON: f32 = 16.0;
 /// Safari's row (macOS), as Options and the native host name it.
 const SAFARI: &str = "Apple Safari";
 
 /// Whether to offer the extension at this start: browser integration on and registered (not a
 /// portable copy, which registers nothing), no browser's extension seen yet, not refused.
 pub fn worth_asking(settings: &crate::settings::Settings) -> bool {
-    !settings.extension_never_ask
+    // Android: a phone's browsers take no add-on (links come through Share and Open with).
+    !cfg!(target_os = "android")
+        && !settings.extension_never_ask
         && settings.advanced_integration
         && mdm_ipc::portable_dir().is_none()
         && !mdm_ipc::extension::seen()
@@ -50,7 +54,14 @@ pub struct Extension {
     read: fn() -> Status,
     /// The steps that add Safari's extension, while that window is open.
     steps: Option<SafariSteps>,
+    /// The browsers installed, looked for beside the window's thread (#1292: each is a program
+    /// on the disk), when they didn't come within [`FIRST_WAIT`]: one row for the system's
+    /// browser until then.
+    finding: Option<std::sync::mpsc::Receiver<Browsers>>,
 }
+
+/// The browsers installed: name and program (none for Safari, which comes with macOS).
+type Browsers = Vec<(String, Option<PathBuf>)>;
 
 /// How often the window reads where it stands again: the host marks the extension seen when a
 /// browser starts it.
@@ -112,11 +123,47 @@ fn is_gecko(row: &str) -> bool {
 
 impl Extension {
     pub fn new() -> Self {
+        let (tx, rx) = std::sync::mpsc::channel();
+        crate::launch::spawn("browsers", move || {
+            let _ = tx.send(Self::installed());
+        });
+        match rx.recv_timeout(FIRST_WAIT) {
+            Ok(browsers) => Self::with_reader(browsers, Status::read),
+            Err(_) => {
+                let mut window = Self::with_reader(vec![(String::new(), None)], Status::read);
+                window.finding = Some(rx);
+                window
+            }
+        }
+    }
+
+    /// The browsers looked for beside the window's thread, once they are in ([`Extension::new`]).
+    fn found(&mut self, repaint: Option<&egui::Context>) {
+        use std::sync::mpsc::TryRecvError;
+        match self.finding.as_ref().map(|rx| rx.try_recv()) {
+            Some(Ok(browsers)) => {
+                self.finding = None;
+                self.browsers = browsers;
+            }
+            Some(Err(TryRecvError::Disconnected)) => self.finding = None,
+            Some(Err(TryRecvError::Empty)) => {
+                if let Some(ctx) = repaint {
+                    ctx.request_repaint_after(Duration::from_millis(50));
+                }
+            }
+            None => {}
+        }
+    }
+
+    /// The browsers installed, name and program, in the table's order: each one's program is
+    /// looked for on the disk.
+    fn installed() -> Browsers {
         #[cfg(windows)]
         let found = crate::win32::browsers();
         #[cfg(unix)]
         let found = crate::unix::browsers();
         let mut browsers: Vec<_> = found.into_iter().map(|(n, p)| (n, Some(p))).collect();
+
         // The table's order (Chrome first, its button the accent one), others after.
         browsers.sort_by_key(|(n, _)| {
             mdm_ipc::browsers::BROWSERS
@@ -131,7 +178,7 @@ impl Extension {
         if browsers.is_empty() {
             browsers.push((String::new(), None));
         }
-        Self::with_reader(browsers, Status::read)
+        browsers
     }
 
     /// The window for `browsers`, where it stands read by `read`.
@@ -142,6 +189,7 @@ impl Extension {
             shown: None,
             read,
             steps: None,
+            finding: None,
         }
     }
 
@@ -149,6 +197,7 @@ impl Extension {
     /// [`FIRST_WAIT`]): the last read's answer while the next is under way, one at a time, and
     /// None before the first. `repaint` is woken when an answer that differs comes.
     fn follow(&mut self, repaint: Option<&egui::Context>) -> Option<&Status> {
+        self.found(repaint);
         let read = self.read;
         if let Some(status) =
             self.status
@@ -221,22 +270,98 @@ impl Extension {
         open_steps: &mut bool,
     ) {
         let p = ui.painter().clone();
-        let (ink, muted) = (winui::TEXT(), winui::MUTED());
         // The banner: the logo, what the extension does, in one line, and how.
-        let extra = winui::banner(
-            ui,
-            &p,
-            o,
-            W,
-            "extension-banner",
-            // i18n: the headline of the window that offers the browser extension
-            crate::i18n::t("Catch downloads from your browser"),
-            crate::i18n::t(
-                "Add the free extension: files you download in your browser come here, and videos get a Download button.",
-            ),
-        );
+        let extra = winui::banner(ui, &p, o, W, "extension-banner", headline(), subline());
         // Everything below it moves down with a taller banner.
         let o = o + egui::vec2(0.0, extra);
+        let (connected, lines) = self.content(ui, o, W, BANNER + 16.0, open_steps);
+        crate::dialogs::grow_px(
+            ui.ctx(),
+            "extension-status",
+            14.0 * lines.saturating_sub(3) as f32,
+        );
+        winui::etched_h(&p, o.x + 16.0, o.y + h - 46.0, W - 32.0);
+        let y = h - 36.0;
+        // The fallback, when a store can't be used (a managed browser, a store turned off): the
+        // tutorial, which adds it by hand.
+        by_hand(ui, &p, o.x + 18.0, o.y + y + 17.0);
+        // As wide as their labels in this language (#192), Don't ask again only while no
+        // extension has reached MDM.
+        let row: Vec<(&str, f32)> = if connected {
+            vec![("Close", 90.0)]
+        } else {
+            vec![("Don't ask again", 130.0), ("Close", 90.0)]
+        };
+        let placed = winui::buttons_to_right(&p, W - 18.0, 8.0, &row, 200.0);
+        let close_at = placed[placed.len() - 1];
+        let close = winui::button(
+            ui,
+            r(o, close_at.0, y, close_at.1, 25.0),
+            "Close",
+            ButtonKind::Default,
+            false,
+            None,
+        );
+        if close.clicked() || winui::enter_pressed(ui) {
+            *answer = Some(false);
+        }
+        if !connected {
+            // i18n: button in the browser extension's window: stop offering it at each start
+            let never = winui::button(
+                ui,
+                r(o, placed[0].0, y, placed[0].1, 25.0),
+                "Don't ask again",
+                ButtonKind::Normal,
+                false,
+                None,
+            );
+            if never.clicked() {
+                *answer = Some(true);
+            }
+        }
+    }
+
+    /// The first start's setup page (setup.rs): the browsers' rows and where it stands, as in
+    /// this window, `w` wide under English origin `o`, and the tutorial's link. Its height. Safari's
+    /// steps open in their own window ([`Extension::steps_window`]).
+    pub fn page(&mut self, ui: &mut Ui, o: Pos2, w: f32) -> f32 {
+        // Where it stands, read again now and then beside the window (as `show` does).
+        self.follow(Some(ui.ctx()));
+        ui.ctx().request_repaint_after(LOOK_EVERY);
+        let mut open_steps = false;
+        let (_, lines) = self.content(ui, o, w, PAGE_TOP, &mut open_steps);
+        if open_steps && self.steps.is_none() {
+            self.steps = Some(SafariSteps);
+        }
+        let p = ui.painter().clone();
+        let y = PAGE_TOP + self.browsers.len() as f32 * ROW + 20.0 + 14.0 * lines.max(1) as f32;
+        by_hand(ui, &p, o.x + 18.0, o.y + y + 14.0);
+        y + 24.0
+    }
+
+    /// Safari's steps, in their own window while asked for from the setup's page.
+    pub fn steps_window(&mut self, ctx: &egui::Context) {
+        if let Some(steps) = &mut self.steps
+            && !matches!(steps.show(ctx), Outcome::Open)
+        {
+            self.steps = None;
+        }
+    }
+
+    /// A row per browser with the button that adds the extension to it, from English `top`, and
+    /// where it stands under them, `w` wide from English origin `o`: this window's, or the first
+    /// start's setup (setup.rs). Whether a browser's extension has reached MDM, and how many lines
+    /// the paragraph of where it stands took (three are planned).
+    fn content(
+        &mut self,
+        ui: &mut Ui,
+        o: Pos2,
+        w: f32,
+        top: f32,
+        open_steps: &mut bool,
+    ) -> (bool, usize) {
+        let p = ui.painter().clone();
+        let (ink, muted) = (winui::TEXT(), winui::MUTED());
         // What was read last (beside the window); before the first answer, nothing said wrong.
         let status = self.shown.clone();
         let known = status.is_some();
@@ -255,7 +380,7 @@ impl Extension {
         // while STORE_ID is a placeholder, as in a build of its own).
         let store = mdm_ipc::extension::store_page();
         for (k, (name, program)) in self.browsers.iter().enumerate() {
-            let y = BANNER + 16.0 + k as f32 * ROW;
+            let y = top + k as f32 * ROW;
             let page = if is_gecko(name) {
                 Some(mdm_ipc::extension::FIREFOX_PAGE.to_owned())
             } else {
@@ -267,10 +392,23 @@ impl Extension {
             } else {
                 name.as_str()
             };
+            // Its logo before its name, beside the name's line (a globe for one MDM has no logo
+            // for, and for "Your browser").
+            winui::browser_icon(
+                ui,
+                &p,
+                name,
+                program.as_deref(),
+                egui::Rect::from_min_size(
+                    egui::pos2(o.x + 22.0, o.y + y + 4.0),
+                    egui::vec2(ICON, ICON),
+                ),
+                muted,
+            );
             let name_rc = winui::text_font(
                 &p,
                 winui::tahoma_bold(),
-                o.x + 22.0,
+                o.x + 22.0 + ICON + 7.0,
                 o.y + y + 16.0,
                 shown_name,
                 ink,
@@ -290,22 +428,22 @@ impl Extension {
             };
             // As wide as its label in this language (#192).
             let (add_x, add_w) =
-                winui::buttons_to_right(&p, W - 18.0, 8.0, &[(label, 150.0)], 220.0)[0];
+                winui::buttons_to_right(&p, w - 18.0, 8.0, &[(label, 150.0)], 220.0)[0];
             // This browser's extension is there already: said, before its button.
             if is_seen(&seen, name) {
-                let conn = format!(
-                    "\u{2714} {}",
-                    // i18n: in the browser extension's window, beside a browser whose extension reached MDM
-                    crate::i18n::t("Connected")
-                );
-                let (conn_rc, _) = winui::text_right(
+                // i18n: in the browser extension's window, beside a browser whose extension reached MDM
+                let conn = crate::i18n::t("Connected");
+                // A drawn check before it (#2008), the same on every system.
+                let conn_rc = winui::marked_text_right(
+                    ui,
                     &p,
                     o.x + add_x - 10.0,
                     o.y + y + 16.0,
-                    &conn,
+                    crate::icons::Mark::Ok,
+                    conn,
                     winui::SUCCESS(),
                 );
-                winui::readable(ui, conn_rc, ("extension", "connected", k), &conn);
+                winui::readable(ui, conn_rc, ("extension", "connected", k), conn);
             }
             let add = winui::button(
                 ui,
@@ -368,13 +506,12 @@ impl Extension {
         // extension could reach the app, so that comes first, with the fix.
         // A paragraph longer than the three lines planned grows the window (its height counts
         // this already): it starts as high as before.
-        let grown = crate::dialogs::grow_extra(ui.ctx(), "extension-status");
-        let y = h - 84.0 - grown;
+        let y = top + self.browsers.len() as f32 * ROW + 20.0;
         let mut lines = 0;
         if !registered {
             // As wide as its label in this language (#192); the paragraph ends 10 px before it.
             let (fix_x, fix_w) =
-                winui::buttons_to_right(&p, W - 18.0, 8.0, &[("Set it up", 110.0)], 180.0)[0];
+                winui::buttons_to_right(&p, w - 18.0, 8.0, &[("Set it up", 110.0)], 180.0)[0];
             // macOS kept MDM out of a browser's folder (#1218, #1173): what to allow, and where.
             let why = match &refused {
                 Some(refused) => format!("{} {}", refused_line(refused), refused_how()),
@@ -434,67 +571,46 @@ impl Extension {
                 o.y + y,
                 &line,
                 color,
-                o.x + W - 18.0,
+                o.x + w - 18.0,
                 14.0,
                 ("extension", "status"),
             );
         }
-        crate::dialogs::grow_px(
-            ui.ctx(),
-            "extension-status",
-            14.0 * lines.saturating_sub(3) as f32,
-        );
-        winui::etched_h(&p, o.x + 16.0, o.y + h - 46.0, W - 32.0);
-        let y = h - 36.0;
-        // The fallback, when a store can't be used (a managed browser, a store turned off): the
-        // tutorial, which adds it by hand.
-        if store.is_some()
-            && winui::link(
-                ui,
-                &p,
-                o.x + 18.0,
-                o.y + y + 17.0,
-                // i18n: link in the browser extension's window: the tutorial that adds it without the browser's store
-                "Install it by hand",
-                "by-hand",
-            )
-        {
-            crate::help::open_page(mdm_ipc::extension::GUIDE_DOC);
-        }
-        // As wide as their labels in this language (#192), Don't ask again only while no
-        // extension has reached MDM.
-        let row: Vec<(&str, f32)> = if connected {
-            vec![("Close", 90.0)]
-        } else {
-            vec![("Don't ask again", 130.0), ("Close", 90.0)]
-        };
-        let placed = winui::buttons_to_right(&p, W - 18.0, 8.0, &row, 200.0);
-        let close_at = placed[placed.len() - 1];
-        let close = winui::button(
+        (connected, lines)
+    }
+}
+
+/// The window's headline (and the setup page's, setup.rs).
+pub fn headline() -> &'static str {
+    // i18n: the headline of the window that offers the browser extension
+    crate::i18n::t("Catch downloads from your browser")
+}
+
+/// The window's subline under its headline.
+pub fn subline() -> &'static str {
+    crate::i18n::t(
+        "Add the free extension: files you download in your browser come here, and videos get a Download button.",
+    )
+}
+
+/// The browsers' rows on the setup's page start this far below its top.
+const PAGE_TOP: f32 = 12.0;
+
+/// The fallback, when a store can't be used (a managed browser, a store turned off): the link to
+/// the tutorial that adds it by hand, at English `x` and `baseline`.
+fn by_hand(ui: &Ui, p: &egui::Painter, x: f32, baseline: f32) {
+    if mdm_ipc::extension::store_page().is_some()
+        && winui::link(
             ui,
-            r(o, close_at.0, y, close_at.1, 25.0),
-            "Close",
-            ButtonKind::Default,
-            false,
-            None,
-        );
-        if close.clicked() || winui::enter_pressed(ui) {
-            *answer = Some(false);
-        }
-        if !connected {
-            // i18n: button in the browser extension's window: stop offering it at each start
-            let never = winui::button(
-                ui,
-                r(o, placed[0].0, y, placed[0].1, 25.0),
-                "Don't ask again",
-                ButtonKind::Normal,
-                false,
-                None,
-            );
-            if never.clicked() {
-                *answer = Some(true);
-            }
-        }
+            p,
+            x,
+            baseline,
+            // i18n: link in the browser extension's window: the tutorial that adds it without the browser's store
+            "Install it by hand",
+            "by-hand",
+        )
+    {
+        crate::help::open_page(mdm_ipc::extension::GUIDE_DOC);
     }
 }
 
@@ -670,6 +786,11 @@ pub enum Registration {
     /// that wrote it: one run from inside a zip, whose temporary folder was deleted (#818).
     #[cfg_attr(unix, allow(dead_code))]
     Gone(PathBuf),
+    /// Windows (#1688): the computer's entry in the registry's 32-bit view (this key, under
+    /// WOW6432Node), which the browsers read before the 64-bit one, leads nowhere or elsewhere
+    /// than it (what it leads to): the right entry is never read.
+    #[cfg_attr(unix, allow(dead_code))]
+    InTheWay(String, mdm_ipc::browsers::Holder),
     /// macOS refused to let MDM read this browser folder ("Operation not permitted", #1218):
     /// its protection of other apps' data. Other systems never say it (their folders don't
     /// refuse that way); an off-screen test copy can, for its screenshots (MDM_TEST_REFUSED).
@@ -879,7 +1000,11 @@ pub fn temporary_copy() -> bool {
 /// (#818). Linux and macOS, which have no installer step, also register with a browser that has
 /// none yet.
 pub fn repair_at_start() {
-    if mdm_ipc::portable_dir().is_some() || crate::offscreen() {
+    // An off-screen test copy repairs nothing, unless a test registry stands in for the real
+    // one (#1688, `mdm_ipc::browsers::test_registry`: Windows only).
+    let test_copy =
+        crate::offscreen() && !(cfg!(windows) && mdm_ipc::browsers::test_registry().is_some());
+    if mdm_ipc::portable_dir().is_some() || test_copy {
         return;
     }
     if temporary_copy() {
@@ -958,6 +1083,9 @@ pub struct Check {
     pub detail: Option<String>,
     /// What to do about it, a paragraph under it (macOS's refusal, #1218).
     pub how: Option<String>,
+    /// The browser whose extension connected, as it named itself: its logo before the line
+    /// (#2008). None for the other checks, and for an extension that gave no name.
+    pub browser: Option<String>,
 }
 
 /// Test browser integration's checks, read beside the window (#1218): the browsers' folders can
@@ -1004,6 +1132,7 @@ pub fn checks(advanced: bool) -> Vec<Check> {
         why: (!ok).then_some(why).flatten(),
         detail: None,
         how: None,
+        browser: None,
     };
     let mut out = vec![
         check(
@@ -1060,6 +1189,27 @@ pub fn checks(advanced: bool) -> Vec<Check> {
                 why: Some("not-installed"),
                 detail: Some(folder.display().to_string()),
                 how: None,
+                browser: None,
+            }
+        }
+        Registration::InTheWay(entry, read) => {
+            use mdm_ipc::browsers::Holder;
+            let (Holder::Alive(leads) | Holder::ManifestGone(leads) | Holder::ProgramGone(leads)) =
+                read;
+            Check {
+                ok: false,
+                // i18n: a check of Test browser integration (Windows), one short line: an older registry entry for MDM's helper is in the way of the right one; the entry and where it leads show on the line under it
+                text: crate::i18n::t("An older registry entry is in the way:").to_owned(),
+                why: Some("not-installed"),
+                detail: Some(format!("{entry} → {}", leads.display())),
+                how: Some(
+                    // i18n: under "An older registry entry is in the way" (Test browser integration, Windows): the entry is in the part of the registry 32-bit programs use, which the browsers read before the right entry; it leads to another copy of MDM or to one that was deleted; then what the Set it up button does about it
+                    crate::i18n::t(
+                        "The browsers read it before the right one, and it leads to another copy of Mister Download Manager or to one that is gone. Set it up gives your account an entry of its own, which the browsers read first.",
+                    )
+                    .to_owned(),
+                ),
+                browser: None,
             }
         }
         Registration::Refused(folder) => {
@@ -1093,6 +1243,7 @@ pub fn checks(advanced: bool) -> Vec<Check> {
             why: Some("not-installed"),
             detail: None,
             how: None,
+            browser: None,
         });
     }
     let seen = mdm_ipc::extension::seen_browsers();
@@ -1105,6 +1256,9 @@ pub fn checks(advanced: bool) -> Vec<Check> {
         ));
     }
     for (browser, version) in seen {
+        // Its logo before the line (a globe for one that gave no name, or one MDM has no logo
+        // for).
+        let logo = Some(browser.clone());
         let name = if browser.is_empty() {
             crate::i18n::t("Your browser").to_owned()
         } else {
@@ -1129,6 +1283,7 @@ pub fn checks(advanced: bool) -> Vec<Check> {
             why: None,
             detail: None,
             how: None,
+            browser: logo,
         });
     }
     out
@@ -1143,6 +1298,7 @@ fn refused_check(refused: &Refused) -> Check {
         why: Some("not-installed"),
         detail: Some(refused.folder.display().to_string()),
         how: Some(refused_how().to_owned()),
+        browser: None,
     }
 }
 
@@ -1256,6 +1412,7 @@ mod tests {
             why: None,
             detail: None,
             how: None,
+            browser: None,
         }]
     }
 

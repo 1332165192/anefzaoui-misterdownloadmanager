@@ -118,7 +118,13 @@ impl ShellIcons {
             16.0
         };
         let rc = winui::rect(Rect::from_min_size(min, vec2(side, side)));
-        match &key {
+        Self::paint_rect(ui, painter, &key, rc);
+    }
+
+    /// `paint_in` filling the screen rect `rc` (a combo's face, a drop list's row: places laid
+    /// out on screen already).
+    pub fn paint_rect(ui: &Ui, painter: &egui::Painter, key: &IconKey, rc: Rect) {
+        match key {
             IconKey::Silk(name) => {
                 if let Some(src) = silk(name) {
                     paint_image(ui, painter, src, rc);
@@ -423,7 +429,7 @@ pub fn menu_letter(label: &str) -> String {
         .unwrap_or_default()
 }
 
-fn plain(label: &str) -> (String, Option<usize>) {
+pub(crate) fn plain(label: &str) -> (String, Option<usize>) {
     let mut out = String::new();
     let mut mnemonic = None;
     let mut chars = label.chars().peekable();
@@ -480,8 +486,8 @@ pub fn key_label(spec: &'static str) -> String {
 }
 
 /// A menu label without the shortcut IDM writes into some labels ("Find (Ctrl-F)"), when the
-/// menu shows the shortcut in its own column.
-fn without_shortcut(text: &str) -> &str {
+/// menu shows the shortcut in its own column, or on a phone (phone.rs), which has no keys for it.
+pub(crate) fn without_shortcut(text: &str) -> &str {
     let t = text.trim_end();
     if let Some(open) = t.rfind(" (")
         && t.ends_with(')')
@@ -520,6 +526,7 @@ fn mirror_for_screen_readers<C>(
     entries: &[MenuEntry<C>],
     sub_key: egui::Id,
     hint: &dyn Fn(&C) -> Option<&'static str>,
+    icon: &dyn Fn(&C) -> Option<winui::ItemIcon>,
 ) {
     let Some((Some(hl0), hl1)) =
         ctx.data(|d| d.get_temp::<(Option<usize>, Option<usize>)>(sub_key.with("kb")))
@@ -529,7 +536,7 @@ fn mirror_for_screen_readers<C>(
     if hl0 == usize::MAX {
         return;
     }
-    let size = menu_size(ctx, entries, hint, &|_| None);
+    let size = menu_size(ctx, entries, hint, &|_| None, icon);
     let screen = Rect::from_min_size(place_menu(ctx, at, size, None), size);
     let open_sub = ctx.data(|d| d.get_temp::<usize>(sub_key));
     let sub_screen = ctx.data(|d| d.get_temp::<Rect>(sub_key.with("sub-rect")));
@@ -685,7 +692,13 @@ pub fn cues_shown(ctx: &egui::Context) -> bool {
 }
 
 /// Whether access letters are underlined: always in dark mode, after [`show_cues`] in light.
+/// Never on a phone (phone.rs): it has no Alt key, and the keys that turn them on elsewhere
+/// (a menu opened from the keyboard, Tab) come from its keyboard's Enter and Back too. Alt+letter
+/// still works with a keyboard.
 pub fn cues(ctx: &egui::Context) -> bool {
+    if crate::app::phone::active(ctx) {
+        return false;
+    }
     crate::theme::colors().access_keys_always || cues_shown(ctx)
 }
 
@@ -1047,6 +1060,21 @@ pub fn popup<C: Clone>(
     popup_with(ctx, kind, id, pos, entries, hint, &|_| None)
 }
 
+/// Like [`popup`] for a drop-down list whose choices start with a 16-point icon (#2008:
+/// categories, queues, browsers): `icon` gives an entry's, `None` for one without. The icons go
+/// in a column of their own after the check column (the chosen item's bullet stays), the labels
+/// after them.
+pub fn popup_icons<C: Clone>(
+    ctx: &egui::Context,
+    kind: MenuKind,
+    id: &str,
+    pos: Pos2,
+    entries: &[MenuEntry<C>],
+    icon: &dyn Fn(&C) -> Option<winui::ItemIcon>,
+) -> PopupResult<C> {
+    popup_all(ctx, kind, id, pos, entries, &|_| None, &|_| None, icon)
+}
+
 /// Like [`popup`], with `font` choosing the font an entry's label is drawn and measured in
 /// (`None`: the menu's own font). View → Font's "System font" is drawn in the computer's own
 /// font even while another one is chosen, so it can always be read and clicked (#1489).
@@ -1059,7 +1087,27 @@ pub fn popup_with<C: Clone>(
     hint: &dyn Fn(&C) -> Option<&'static str>,
     font: &dyn Fn(&C) -> Option<egui::FontId>,
 ) -> PopupResult<C> {
+    popup_all(ctx, kind, id, pos, entries, hint, font, &|_| None)
+}
+
+/// [`popup_with`] and [`popup_icons`] in one: a shortcut hint, a font and an icon per entry.
+#[allow(clippy::too_many_arguments)]
+fn popup_all<C: Clone>(
+    ctx: &egui::Context,
+    kind: MenuKind,
+    id: &str,
+    pos: Pos2,
+    entries: &[MenuEntry<C>],
+    hint: &dyn Fn(&C) -> Option<&'static str>,
+    font: &dyn Fn(&C) -> Option<egui::FontId>,
+    icon: &dyn Fn(&C) -> Option<winui::ItemIcon>,
+) -> PopupResult<C> {
+    // On a phone, from a page drawn smaller to fit (phone::fitted): where that is on the screen.
+    let pos = crate::app::phone::to_screen(ctx, pos);
     let sub_key = egui::Id::unique(("popup-sub", id));
+    // The menu windows drawn this pass, kept fresh each pass for [`hide_menu_windows`]: only
+    // windows that are still there are ever hidden by it.
+    ctx.data_mut(|d| d.remove::<Vec<egui::ViewportId>>(menu_windows_key()));
     // The control that has the keys while the menu is open (a drop-down list, a text box): the
     // menu's windows never take them, so Escape reached its window, and egui let them go there
     // (Escape drops the focus). Escape closing the menu gives them back.
@@ -1108,6 +1156,7 @@ pub fn popup_with<C: Clone>(
         0,
         hint,
         font,
+        icon,
     );
     mirror_for_screen_readers(
         ctx,
@@ -1117,6 +1166,7 @@ pub fn popup_with<C: Clone>(
         entries,
         sub_key,
         hint,
+        icon,
     );
     if let Some(c) = result {
         ctx.data_mut(|d| {
@@ -1161,10 +1211,21 @@ pub fn popup_with<C: Clone>(
         ctx.request_repaint_after(std::time::Duration::from_secs_f64(wait));
     }
     let lost_focus = verdict == FocusVerdict::Left;
-    if !first
-        && (lost_focus
-            || ctx.input(|i| i.key_pressed(egui::Key::Escape) || i.pointer.any_pressed()))
-    {
+    // A phone (phone.rs): the menus are drawn in the window, so a press there is one away from
+    // them only outside them (the levels drawn this pass).
+    let on_menu = |p: Pos2| {
+        (0..4).any(|depth| {
+            ctx.data(|d| d.get_temp::<(Rect, u64)>(sub_key.with(("level-rect", depth))))
+                .is_some_and(|(r, drawn)| drawn == pass && r.contains(p))
+        })
+    };
+    let press = ctx.input(|i| i.pointer.any_pressed().then(|| i.pointer.press_origin()));
+    let pressed_away = match press {
+        None => false,
+        Some(Some(p)) if crate::app::phone::active(ctx) => !on_menu(p),
+        Some(_) => true,
+    };
+    if !first && (lost_focus || ctx.input(|i| i.key_pressed(egui::Key::Escape)) || pressed_away) {
         // Closed by a press: where it was, so the control that opened it doesn't take that
         // press's click (on release) as opening it again (winui::opener_click). Read before
         // the data lock (asking the context inside it deadlocks).
@@ -1324,6 +1385,7 @@ fn menu_size<C>(
     entries: &[MenuEntry<C>],
     hint: &dyn Fn(&C) -> Option<&'static str>,
     font: &dyn Fn(&C) -> Option<egui::FontId>,
+    icon: &dyn Fn(&C) -> Option<winui::ItemIcon>,
 ) -> egui::Vec2 {
     let painter = ctx.layer_painter(egui::LayerId::background());
     let widest = entries
@@ -1369,7 +1431,27 @@ fn menu_size<C>(
         })
         .sum();
     let has_sub = entries.iter().any(|e| matches!(e, MenuEntry::Sub(..)));
-    vec2(38.0 + widest + if has_sub { 48.0 } else { 30.0 }, h + 6.0)
+    let icons = if has_icons(entries, icon) {
+        ICON_COLUMN
+    } else {
+        0.0
+    };
+    vec2(
+        38.0 + icons + widest + if has_sub { 48.0 } else { 30.0 },
+        h + 6.0,
+    )
+}
+
+/// The room a drop-down list's icons take before its labels (#2008): the 16-point icon and a gap
+/// of 6, as a list row's file-type icon has before its name.
+const ICON_COLUMN: f32 = 22.0;
+
+/// Whether any of `entries` (one level) has an icon.
+fn has_icons<C>(entries: &[MenuEntry<C>], icon: &dyn Fn(&C) -> Option<winui::ItemIcon>) -> bool {
+    entries.iter().any(|e| match e {
+        MenuEntry::Item(_, c, ..) | MenuEntry::Radio(_, c, ..) => icon(c).is_some(),
+        _ => false,
+    })
 }
 
 /// How a borderless window of ours looks and takes the pointer ([`style_popup`]).
@@ -1456,6 +1538,24 @@ pub fn show_popup(ctx: &egui::Context, vid: egui::ViewportId) {
     // hidden (#113).
     ctx.request_repaint_of(vid);
     ctx.request_repaint();
+}
+
+/// The menu windows drawn in the last pass ([`popup_level`]), for [`hide_menu_windows`].
+fn menu_windows_key() -> egui::Id {
+    egui::Id::unique("menu-windows-drawn")
+}
+
+/// Hide every open menu's window now, without a pass: the main window hid or minimized (app.rs),
+/// so no pass will draw a menu again and its windows would stay on the screen (always on top,
+/// windows of their own). The caller clears the menus' state; the windows are closed for good by
+/// the first frame that no longer draws them. Shown again by [`show_popup`] when a menu opens.
+pub fn hide_menu_windows(ctx: &egui::Context) {
+    let windows = ctx
+        .data_mut(|d| d.remove_temp::<Vec<egui::ViewportId>>(menu_windows_key()))
+        .unwrap_or_default();
+    for vid in windows {
+        ctx.send_viewport_cmd_to(vid, egui::ViewportCommand::Visible(false));
+    }
 }
 
 /// Place a menu of `size` at screen point `at`, flipped to stay inside the monitor's work area:
@@ -1595,15 +1695,26 @@ fn popup_level<C: Clone>(
     depth: usize,
     hint: &dyn Fn(&C) -> Option<&'static str>,
     font: &dyn Fn(&C) -> Option<egui::FontId>,
+    icon: &dyn Fn(&C) -> Option<winui::ItemIcon>,
 ) {
     // A system dialog waits for this window to close (winui::start_pick, #615).
     winui::menu_drawn(ctx);
-    let size = menu_size(ctx, entries, hint, font);
+    // A list whose choices have icons: a column for them after the check column (#2008).
+    let label_x = if has_icons(entries, icon) {
+        38.0 + ICON_COLUMN
+    } else {
+        38.0
+    };
+    let size = menu_size(ctx, entries, hint, font, icon);
     let kb_key = sub_key.with("kb");
     let kb: Option<usize> = ctx
         .data(|d| d.get_temp::<(Option<usize>, Option<usize>)>(kb_key))
         .and_then(|(a, b)| if depth == 0 { a } else { b });
     let screen = Rect::from_min_size(place_menu(ctx, at, size, parent), size);
+    // Where this level is, this pass: on a phone the menus are in the window, and a press on
+    // them isn't one away from them (`popup`).
+    let pass = ctx.cumulative_pass_nr();
+    ctx.data_mut(|d| d.insert_temp(sub_key.with(("level-rect", depth)), (screen, pass)));
     if depth == 1 {
         // Where the submenu is, for its menu's next pass (`heading_into`, #579).
         ctx.data_mut(|d| d.insert_temp(sub_key.with("sub-rect"), screen));
@@ -1625,14 +1736,28 @@ fn popup_level<C: Clone>(
     let mut sub_at: Option<(usize, f32)> = None;
     let vid = menu_viewport(kind, id, depth, bar_shares_window());
     let parent_vid = ctx.viewport_id();
+    // Remembered for hide_menu_windows: the window this level is drawn in, this pass.
+    ctx.data_mut(|d| {
+        let list = d.get_temp_mut_or_default::<Vec<egui::ViewportId>>(menu_windows_key());
+        if !list.contains(&vid) {
+            list.push(vid);
+        }
+    });
     // Set when this pass made the new (hidden) window a menu window: shown below. (Elsewhere a
     // menu's window is created visible.)
     let mut styled = false;
-    ctx.show_viewport_immediate(vid, builder, |ui, _| {
+    // A phone (phone.rs): the menu in the window, over everything, where it was placed (egui
+    // places a window of its own itself, and frames it); not a window of the system's.
+    let phone = crate::app::phone::active(ctx);
+    let mut draw = |ui: &mut Ui| {
         // Made a menu window in its own pass, before anything is drawn in it (style_popup).
-        styled = style_popup(&title, PopupLook::Menu);
+        if !phone {
+            styled = style_popup(&title, PopupLook::Menu);
+        }
         // The window's name is the menu's, not the window's internal id (#1407).
-        if let Some(name) = menu_frame_name(kind, id) {
+        if let Some(name) = menu_frame_name(kind, id)
+            && !phone
+        {
             crate::winui::name_window(ui, &name);
         }
         // What happens in this window, for popup() and keyboard(), which run in the parent's
@@ -1845,10 +1970,21 @@ fn popup_level<C: Clone>(
                 _ => None,
             }
             .unwrap_or_else(winui::segoe);
+            // Its icon, when the list has them: 16 points at the icon column, centred in the
+            // slot (#2008); greyed with its label.
+            if let MenuEntry::Item(_, c, ..) | MenuEntry::Radio(_, c, ..) = e
+                && let Some(ic) = icon(c)
+            {
+                let rc = winui::rect(Rect::from_min_size(
+                    pos2(o.x + 38.0, y + 3.0),
+                    vec2(winui::MARK, winui::MARK),
+                ));
+                winui::item_icon(ui, &painter, &ic, rc, color, enabled);
+            }
             let drawn = text_font(
                 &painter,
                 label_font.clone(),
-                o.x + 38.0,
+                o.x + label_x,
                 y + 14.0,
                 t_visual,
                 color,
@@ -1964,7 +2100,19 @@ fn popup_level<C: Clone>(
             }
             y += SLOT;
         }
-    });
+    };
+    if phone {
+        egui::Area::new(egui::Id::unique(vid))
+            .order(egui::Order::Tooltip)
+            .fixed_pos(screen.min)
+            .constrain(false)
+            .show(ctx, |ui| {
+                ui.set_min_size(size);
+                draw(ui);
+            });
+    } else {
+        ctx.show_viewport_immediate(vid, builder, |ui, _| draw(ui));
+    }
     if styled {
         show_popup(ctx, vid);
     }
@@ -1991,6 +2139,7 @@ fn popup_level<C: Clone>(
             depth + 1,
             hint,
             font,
+            icon,
         );
     }
 }
@@ -2990,7 +3139,7 @@ fn chevron(p: &egui::Painter, ox: f32, top: f32, open: bool, bright: bool) {
 mod tests {
     use super::{
         FOCUS_GRACE, FocusVerdict, MenuBarEvent, MenuEntry, MenuFocus, MenuKind, heading_into,
-        item_at, menu_viewport, menubar_next,
+        item_at, menu_viewport, menu_windows_key, menubar_next,
     };
     #[cfg(target_os = "linux")]
     use egui::vec2;
@@ -3057,6 +3206,49 @@ mod tests {
                 egui::ViewportId::from_hash_of(("menu", "popup-1", 0usize))
             );
         }
+    }
+
+    /// The windows a pass drew the menus in are known and [`hide_menu_windows`] hides and
+    /// forgets them: with the main window hidden or minimized, the menus must not stay on the
+    /// screen (windows of their own, always on top). From #2016.
+    #[test]
+    fn the_drawn_menu_windows_are_known_and_hidden() {
+        let ctx = egui::Context::default();
+        // Not texts to translate: bound first, so tools/i18n/extract.py sees no literal label.
+        let [one, two, sub] = ["one", "two", "sub"];
+        let entries: Vec<MenuEntry<u8>> = vec![
+            MenuEntry::Item(one, 0, true, false),
+            MenuEntry::Sub(sub, true, vec![MenuEntry::Item(two, 1, true, false)]),
+        ];
+        super::open_sub_at(&ctx, "t-hide", 1); // the submenu open: both windows drawn
+        let mut out = ctx.run_ui(egui::RawInput::default(), |ui| {
+            super::popup(
+                ui.ctx(),
+                MenuKind::Bar,
+                "t-hide",
+                pos2(10.0, 10.0),
+                &entries,
+                &|_| None,
+            );
+        });
+        out.textures_delta.clear();
+        let drawn = ctx
+            .data(|d| d.get_temp::<Vec<egui::ViewportId>>(menu_windows_key()))
+            .expect("the pass recorded the menu's windows");
+        assert_eq!(drawn.len(), 2, "the menu and its submenu");
+        super::hide_menu_windows(&ctx);
+        assert!(
+            ctx.data(|d| d.get_temp::<Vec<egui::ViewportId>>(menu_windows_key()))
+                .is_none(),
+            "hidden windows are forgotten"
+        );
+        // The next pass draws no menu: nothing is recorded, so nothing is hidden by mistake.
+        let mut out = ctx.run_ui(egui::RawInput::default(), |_| {});
+        out.textures_delta.clear();
+        assert!(
+            ctx.data(|d| d.get_temp::<Vec<egui::ViewportId>>(menu_windows_key()))
+                .is_none()
+        );
     }
 
     /// Runs `events` from no menu open; the open menu after each.
@@ -3346,6 +3538,7 @@ mod tests {
                     0,
                     &|_| None,
                     &|_| None,
+                    &|_| None,
                 );
             });
             out.textures_delta.clear();
@@ -3379,6 +3572,37 @@ mod tests {
         let x = o.x + (right - o.x) * 0.9 - o.x;
         frame(at(x, 80.0));
         assert_eq!(open(&ctx), Some(3), "kept on the way into it");
+    }
+
+    /// #2008: a drop-down list whose choices have icons is a column wider, for them; one whose
+    /// choices have none keeps its size, and the separators and submenus never ask for one.
+    #[test]
+    fn a_list_with_icons_has_a_column_for_them() {
+        let [a, b] = ["a", "b"]; // not texts to translate (tools/i18n/extract.py)
+        let entries: Vec<MenuEntry<usize>> = vec![
+            MenuEntry::Radio(a, 0, true, true),
+            MenuEntry::Sep,
+            MenuEntry::Radio(b, 1, true, false),
+        ];
+        let ctx = egui::Context::default();
+        let mut sizes = None;
+        let mut out = ctx.run_ui(egui::RawInput::default(), |ui| {
+            let icon = |i: &usize| {
+                (*i == 1).then_some(crate::winui::ItemIcon::Shell(super::IconKey::Silk(
+                    "folder",
+                )))
+            };
+            assert!(super::has_icons(&entries, &icon));
+            assert!(!super::has_icons(&entries, &|_| None));
+            sizes = Some((
+                super::menu_size(ui.ctx(), &entries, &|_| None, &|_| None, &|_| None),
+                super::menu_size(ui.ctx(), &entries, &|_| None, &|_| None, &icon),
+            ));
+        });
+        out.textures_delta.clear();
+        let (plain, with) = sizes.expect("measured");
+        assert_eq!(with.x, plain.x + super::ICON_COLUMN);
+        assert_eq!(with.y, plain.y);
     }
 
     /// #733: a tap on a touch screen chooses the item under the finger. egui-winit makes the
@@ -3423,6 +3647,7 @@ mod tests {
                         sub_key,
                         &mut result,
                         0,
+                        &|_| None,
                         &|_| None,
                         &|_| None,
                     );
@@ -3508,6 +3733,7 @@ mod tests {
                         sub_key,
                         &mut result,
                         0,
+                        &|_| None,
                         &|_| None,
                         &|_| None,
                     );

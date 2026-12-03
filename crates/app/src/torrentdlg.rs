@@ -95,7 +95,13 @@ pub struct TorrentDialog {
     rename: crate::torrent_rename::TorrentRenamePlugin,
     /// The clipboard's magnet link, read off the window's thread (#661).
     clip: crate::clipboard::Prefill,
+    /// On a phone: the page built from phonekit's parts (torrentphone.rs), its dialog.
+    phone: phonepage::PhoneUi,
 }
+
+// The phone's Add torrent page, built from phonekit's parts.
+#[path = "torrentphone.rs"]
+mod phonepage;
 
 #[derive(Default)]
 struct DestinationScan {
@@ -288,6 +294,7 @@ impl TorrentDialog {
             remote,
             rename: Default::default(),
             clip,
+            phone: Default::default(),
         };
         if !d.source.is_empty() {
             d.look_up(rt, ctx);
@@ -428,15 +435,32 @@ impl TorrentDialog {
                 Err(e) => self.error = Some(e),
             }
         }
-        let out = window(
-            ctx,
-            "add-torrent",
-            "Add torrent",
-            [600.0, 512.0],
-            false,
-            winui::BG(),
-            |ui, o| self.body(ui, o, rt, allow_subfolder_choice),
-        );
+        let out = if crate::app::phone::active(ctx) {
+            self.phone_page(ctx, rt, allow_subfolder_choice)
+        } else {
+            window(
+                ctx,
+                "add-torrent",
+                "Add torrent",
+                // A phone's page width (phone.rs), the desktop's 600 pt window.
+                [
+                    if crate::app::phone::active(ctx) {
+                        crate::app::phone::sheet_width(ctx)
+                    } else {
+                        600.0
+                    },
+                    // A phone: Download in order on its own row, the buttons big under it.
+                    if crate::app::phone::active(ctx) {
+                        512.0 + 26.0 + 2.0 * crate::app::phone::BUTTON_H + 8.0 - 21.0 + 8.0
+                    } else {
+                        512.0
+                    },
+                ],
+                false,
+                winui::BG(),
+                |ui, o| self.body(ui, o, rt, allow_subfolder_choice),
+            )
+        };
         let folder = crate::dialogs::resolve_path(&self.folder);
         let out = crate::dialogs::ensure_folder(ctx, &mut self.asking, out, &folder);
         // Then: files of the torrent's names already there would be written into (#40).
@@ -547,6 +571,12 @@ impl TorrentDialog {
         allow_subfolder_choice: bool,
     ) -> Outcome<()> {
         let p = ui.painter().clone();
+        // The right edge: the desktop's 600 pt window less its margin; a phone's page (phone.rs).
+        let right = if crate::app::phone::active(ui.ctx()) {
+            crate::app::phone::sheet_width(ui.ctx()) - 11.0
+        } else {
+            589.0
+        };
         let busy = self.lookup.is_some();
         let kind = |on: bool, default: bool| match (on, default) {
             (false, _) => ButtonKind::Disabled,
@@ -564,18 +594,21 @@ impl TorrentDialog {
         text(&p, o.x + 11.0, o.y + 23.0, source_label, winui::TEXT());
         let edit = winui::edit(
             ui,
-            r(o, fx, 9.0, 480.0 - fx, 21.0),
+            r(o, fx, 9.0, right - 109.0 - fx, 21.0),
             &mut self.source,
             !busy,
             false,
         );
+        // The keys in the source box, not on a phone (its keyboard would cover the page).
         if !self.focused {
-            edit.request_focus();
+            if !crate::app::phone::active(ui.ctx()) {
+                edit.request_focus();
+            }
             self.focused = true;
         }
         let browse = winui::button(
             ui,
-            r(o, 486.0, 9.0, 22.0, 21.0),
+            r(o, right - 103.0, 9.0, 22.0, 21.0),
             "...",
             kind(!busy, false),
             false,
@@ -600,7 +633,7 @@ impl TorrentDialog {
         // While it looks up, the button stops it (a magnet with no peers took up to 3 minutes).
         let look = winui::button(
             ui,
-            r(o, 514.0, 9.0, 75.0, 21.0),
+            r(o, right - 75.0, 9.0, 75.0, 21.0),
             // i18n: button: stop looking the torrent up
             if busy {
                 crate::i18n::mark("Stop")
@@ -648,7 +681,8 @@ impl TorrentDialog {
             };
             text(&p, o.x + 31.0, line, &msg, winui::TEXT());
         } else if let Some(e) = shown_err {
-            let (rect, cut) = winui::text_fit(&p, o.x + 11.0, line, e, winui::ERROR(), o.x + 589.0);
+            let x = winui::note_mark(ui, &p, o.x + 11.0, line, Some(crate::icons::Mark::Fail));
+            let (rect, cut) = winui::text_fit(&p, x, line, e, winui::ERROR(), o.x + right);
             if cut {
                 winui::full_on_hover(ui, rect, "torrent-error", e);
             }
@@ -673,13 +707,13 @@ impl TorrentDialog {
             };
             crate::fileicons::paint_at(ui, &p, kind, egui::pos2(o.x + 11.0, line - 12.0), 16.0);
             let x = o.x + 11.0 + crate::fileicons::INDENT;
-            let (rect, cut) = winui::text_fit(&p, x, line, &summary, winui::TEXT(), o.x + 589.0);
+            let (rect, cut) = winui::text_fit(&p, x, line, &summary, winui::TEXT(), o.x + right);
             if cut {
                 winui::full_on_hover(ui, rect, "torrent-name", &summary);
             }
         }
 
-        self.file_list(ui, r(o, 11.0, 58.0, 578.0, 262.0));
+        self.file_list(ui, r(o, 11.0, 58.0, right - 11.0, 262.0));
 
         // Select all / none, each as wide as its label in this language (#192), and what is chosen.
         let has = self.meta.is_some();
@@ -721,7 +755,7 @@ impl TorrentDialog {
         if has {
             winui::text_right(
                 &p,
-                o.x + 589.0,
+                o.x + right,
                 o.y + 343.0,
                 &crate::i18n::fmt(
                     // i18n: the files chosen: {files} = "3 files", {size} = their total size
@@ -742,7 +776,7 @@ impl TorrentDialog {
         text(&p, o.x + 11.0, o.y + 375.0, folder_label, winui::TEXT());
         if winui::edit(
             ui,
-            r(o, fx, 361.0, 561.0 - fx, 21.0),
+            r(o, fx, 361.0, right - 28.0 - fx, 21.0),
             &mut self.folder,
             true,
             false,
@@ -753,7 +787,7 @@ impl TorrentDialog {
         }
         if winui::button(
             ui,
-            r(o, 567.0, 361.0, 22.0, 21.0),
+            r(o, right - 22.0, 361.0, 22.0, 21.0),
             "...",
             ButtonKind::Normal,
             false,
@@ -778,7 +812,7 @@ impl TorrentDialog {
             // i18n: Add torrent: keep a multi-file torrent inside its own outer folder; untick to use Save to directly
             "Create a folder for this torrent",
             has && self.rename.is_dir && !busy && allow_subfolder_choice,
-            Some(o.x + 589.0),
+            Some(o.x + right),
         );
         let create = winui::why_disabled(
             create,
@@ -798,6 +832,7 @@ impl TorrentDialog {
             &p,
             o,
             fx,
+            right,
             417.0,
             has && can_rename,
             busy,
@@ -819,7 +854,7 @@ impl TorrentDialog {
                 &[("folder", &crate::i18n::ltr(&goes.display().to_string()))],
             );
             let (rect, cut) =
-                winui::text_fit(&p, o.x + fx, o.y + 454.0, &s, winui::MUTED(), o.x + 589.0);
+                winui::text_fit(&p, o.x + fx, o.y + 454.0, &s, winui::MUTED(), o.x + right);
             if cut {
                 winui::full_on_hover(ui, rect, "torrent-goes", &s);
             }
@@ -828,7 +863,7 @@ impl TorrentDialog {
         // The bottom row, each button as wide as its label in this language (#192).
         let [now_at, later_at, cancel_at] = winui::buttons_to_right(
             &p,
-            589.0,
+            right,
             6.0,
             &[("Download Now", 105.0), ("Later", 91.0), ("Cancel", 91.0)],
             160.0,
@@ -837,6 +872,7 @@ impl TorrentDialog {
         };
         // #39: its files' start first, to watch a video while it downloads (also later, from
         // its right-click menu). Its caption stops before the buttons.
+        let phone = crate::app::phone::active(ui.ctx());
         winui::checkbox_until(
             ui,
             pos2(o.x + 14.0, o.y + 484.0),
@@ -844,26 +880,30 @@ impl TorrentDialog {
             // i18n: Add torrent, a checkbox: download the files from their start, to watch a video while it downloads
             "Download in order",
             has,
-            Some(o.x + now_at.0),
+            Some(o.x + if phone { right } else { now_at.0 }),
         );
+        // A phone: big buttons across the page under it, Download Now first.
+        let (now_r, later_r, cancel_r) = if phone {
+            let (b, _) = crate::app::phone::button_rects(o, 510.0, right + 11.0, 3, true);
+            (b[0], b[1], b[2])
+        } else {
+            (
+                r(o, now_at.0, 480.0, now_at.1, 21.0),
+                r(o, later_at.0, 480.0, later_at.1, 21.0),
+                r(o, cancel_at.0, 480.0, cancel_at.1, 21.0),
+            )
+        };
         let ready = has
             && count > 0
             && !self.folder.trim().is_empty()
             && !busy
             && (!self.can_rename() || self.rename.candidate_error().is_none());
-        let now = winui::button(
-            ui,
-            r(o, now_at.0, 480.0, now_at.1, 21.0),
-            "Download Now",
-            kind(ready, true),
-            false,
-            None,
-        )
-        .clicked()
+        let now = winui::button(ui, now_r, "Download Now", kind(ready, true), false, None)
+            .clicked()
             || (ready && winui::enter_pressed(ui));
         let later = winui::button(
             ui,
-            r(o, later_at.0, 480.0, later_at.1, 21.0),
+            later_r,
             // i18n: button: add it now, start downloading later
             "Later",
             kind(ready, false),
@@ -871,15 +911,8 @@ impl TorrentDialog {
             None,
         )
         .clicked();
-        let cancel = winui::button(
-            ui,
-            r(o, cancel_at.0, 480.0, cancel_at.1, 21.0),
-            "Cancel",
-            ButtonKind::Normal,
-            false,
-            None,
-        )
-        .clicked();
+        let cancel =
+            winui::button(ui, cancel_r, "Cancel", ButtonKind::Normal, false, None).clicked();
         if cancel || winui::escape_pressed(ui) {
             return Outcome::Closed;
         }
@@ -977,15 +1010,17 @@ impl TorrentDialog {
         }
         if self.meta.is_none() {
             // i18n: "Look up" is the button that reads the torrent: use its translation
-            let note =
-                crate::i18n::t("Paste a magnet link or choose a .torrent file, then Look up.");
-            let w = winui::text_width(&p, note);
-            text(
+            winui::empty_state(
+                ui,
                 &p,
-                body.center().x - w / 2.0,
-                body.center().y + 4.0,
-                note,
-                winui::MUTED(),
+                winui::rect(body),
+                crate::icons::EmptyIcon::Torrent,
+                // i18n: Add torrent: the title in the empty list of files, before a torrent is read
+                crate::i18n::mark("No torrent yet"),
+                // i18n: "Look up" is the button that reads the torrent: use its translation
+                crate::i18n::mark("Paste a magnet link or choose a .torrent file, then Look up."),
+                None,
+                "torrent-empty",
             );
             return;
         }
@@ -1134,6 +1169,20 @@ pub struct TorrentSettings {
     stop_ratio: String,
     stop_min_on: bool,
     stop_min: String,
+    /// The open Own trackers sub-window (#1959), when the user clicks Own trackers...
+    own_trackers: Option<TrackerBox>,
+    /// A phone's page (phone.rs): the dialog or form over it, and the settings it changed
+    /// (applied at once).
+    phone_dialog: Option<(PhoneEdit, crate::phonekit::Dialog)>,
+    phone_form: Option<(Option<usize>, crate::phonekit::Form)>,
+    applied: Option<TorrentChoice>,
+}
+
+/// What a phone's Torrent settings page edits in a dialog.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum PhoneEdit {
+    Blocklist,
+    PublicList,
 }
 
 /// Torrent settings' seeding limits as OK gives them (`Settings::torrent_stop_*`).
@@ -1169,6 +1218,8 @@ pub struct Net {
     /// given).
     pub public_trackers: bool,
     pub public_list: String,
+    /// User's own trackers (#1959), added to every new public torrent.
+    pub extra_trackers: Vec<String>,
 }
 
 impl Net {
@@ -1185,6 +1236,7 @@ impl Net {
             stop_idle: s.torrent_stop_idle,
             public_trackers: s.torrent_public_trackers,
             public_list: s.public_trackers_list().to_owned(),
+            extra_trackers: s.torrent_extra_trackers.clone(),
         }
     }
 
@@ -1206,6 +1258,7 @@ impl Net {
         } else {
             list.to_owned()
         };
+        s.torrent_extra_trackers = self.extra_trackers;
     }
 }
 
@@ -1229,6 +1282,10 @@ impl TorrentSettings {
             } else {
                 net.port.to_string()
             },
+            own_trackers: None,
+            phone_dialog: None,
+            phone_form: None,
+            applied: None,
             net,
             socks: s.socks5_proxy().is_some(),
             upload_on: s.torrent_upload_on,
@@ -1240,12 +1297,52 @@ impl TorrentSettings {
         }
     }
 
+    pub fn open_own_trackers(&mut self) {
+        if self.own_trackers.is_none() {
+            self.own_trackers = Some(TrackerBox::new(self.net.extra_trackers.join("\n")));
+        }
+    }
+
+    /// What OK gives: the settings as the window has them.
+    fn choice(&self) -> TorrentChoice {
+        let mut net = self.net.clone();
+        net.port = self.port.parse().unwrap_or(0);
+        TorrentChoice {
+            share: self.share,
+            assoc: self.assoc,
+            net,
+            upload: (self.upload_on, self.upload_kb.parse().unwrap_or(0).max(1)),
+            seeding: Seeding {
+                ratio_on: self.stop_ratio_on,
+                // Not a number: the default, 2.00.
+                ratio: ratio_hundredths(&self.stop_ratio).unwrap_or(200),
+                minutes_on: self.stop_min_on,
+                minutes: self.stop_min.parse().unwrap_or(0).max(1),
+            },
+        }
+    }
+
+    /// The settings a phone's page changed since the last frame (applied at once; it stays open).
+    pub fn take_applied(&mut self) -> Option<TorrentChoice> {
+        self.applied.take()
+    }
+
     pub fn show(&mut self, ctx: &egui::Context) -> Outcome<TorrentChoice> {
-        window(
+        // A phone: a page of rows, each change applied at once (phone.rs). Sharing, the
+        // connection and the speed are Settings → Torrents' own rows; this page has the rest.
+        if crate::app::phone::active(ctx) {
+            return self.phone_show(ctx);
+        }
+        let mut open_own = false;
+        let modal = self.own_trackers.is_some();
+        let out = window(
             ctx,
             "torrent-settings",
             "Torrent settings",
-            [470.0, 610.0],
+            [
+                470.0,
+                610.0 + crate::app::phone::phone_buttons_extra(ctx, 2),
+            ],
             false,
             winui::BG(),
             |ui, o| {
@@ -1583,42 +1680,483 @@ impl TorrentSettings {
                     o.x + 456.0,
                     ("torrent-settings", 10),
                 );
-                let ok = winui::button(
+                // Leave at least an 8 px gap before OK at x = 298. A phone: the three big
+                // across the page, OK and Cancel first.
+                let phone = crate::app::phone::active(ui.ctx());
+                let (ok_at, cancel_at, own_at) = if phone {
+                    let (b, _) = crate::app::phone::button_rects(o, 578.0, 470.0, 3, false);
+                    (b[0], b[1], b[2])
+                } else {
+                    let own_w = winui::button_fit_width(&p, "Own trackers...", 105.0, 276.0);
+                    (
+                        r(o, 298.0, 578.0, 77.0, 21.0),
+                        r(o, 381.0, 578.0, 77.0, 21.0),
+                        r(o, 14.0, 578.0, own_w, 21.0),
+                    )
+                };
+                let own_btn = winui::button(
                     ui,
-                    r(o, 298.0, 578.0, 77.0, 21.0),
-                    "OK",
-                    ButtonKind::Default,
-                    false,
-                    None,
-                )
-                .clicked();
-                let cancel = winui::button(
-                    ui,
-                    r(o, 381.0, 578.0, 77.0, 21.0),
-                    "Cancel",
+                    own_at,
+                    // i18n: Torrent settings: button opening the Own trackers window
+                    "Own trackers...",
                     ButtonKind::Normal,
-                    false,
+                    modal,
                     None,
                 )
                 .clicked();
-                if cancel || winui::escape_pressed(ui) {
+                if own_btn && !modal {
+                    open_own = true;
+                }
+                let ok = winui::button(ui, ok_at, "OK", ButtonKind::Default, modal, None).clicked();
+                let cancel =
+                    winui::button(ui, cancel_at, "Cancel", ButtonKind::Normal, modal, None)
+                        .clicked();
+                if modal {
+                    Outcome::Open
+                } else if cancel || winui::escape_pressed(ui) {
                     Outcome::Closed
                 } else if ok || winui::enter_pressed(ui) {
-                    let mut net = self.net.clone();
-                    net.port = self.port.parse().unwrap_or(0);
-                    Outcome::Done(TorrentChoice {
-                        share: self.share,
-                        assoc: self.assoc,
-                        net,
-                        upload: (self.upload_on, self.upload_kb.parse().unwrap_or(0).max(1)),
-                        seeding: Seeding {
-                            ratio_on: self.stop_ratio_on,
-                            // Not a number: the default, 2.00.
-                            ratio: ratio_hundredths(&self.stop_ratio).unwrap_or(200),
-                            minutes_on: self.stop_min_on,
-                            minutes: self.stop_min.parse().unwrap_or(0).max(1),
-                        },
-                    })
+                    Outcome::Done(self.choice())
+                } else {
+                    Outcome::Open
+                }
+            },
+        );
+        if open_own {
+            self.open_own_trackers();
+        }
+        if let Some(box_) = &mut self.own_trackers {
+            match box_.show(
+                ctx,
+                "own-trackers",
+                // i18n: Own trackers window title
+                crate::i18n::t("Own trackers"),
+                // i18n: Own trackers: above the multi-line box
+                crate::i18n::t("Your own trackers for new public torrents, one address a line:"),
+                // i18n: Own trackers: under the box
+                crate::i18n::t(
+                    "Never added to private torrents. Existing torrents stay as they are.",
+                ),
+                "torrent-extra-trackers",
+                true,
+            ) {
+                Outcome::Open => {}
+                Outcome::Closed => self.own_trackers = None,
+                Outcome::Done(list) => {
+                    self.net.extra_trackers = list;
+                    self.own_trackers = None;
+                }
+            }
+        }
+        out
+    }
+}
+
+impl TorrentSettings {
+    /// The phone's Torrent settings, under Settings → Torrents (which has sharing, the
+    /// connection and the speed as rows of its own): the block list's address, the public
+    /// tracker list (a switch and its address) and the user's own trackers, a row each with Add.
+    /// Each change applies at once; Back closes it. Windows' file associations aren't a phone's
+    /// (Android opens .torrent files and magnets with MDM itself).
+    fn phone_show(&mut self, ctx: &egui::Context) -> Outcome<TorrentChoice> {
+        use crate::app::phone::Ico;
+        use crate::phonekit::{
+            self as kit, Dialog, DialogOut, Form, FormField, FormOut, Keyboard, Row, Trailing,
+            no_colon,
+        };
+        crate::crash::window("torrent-settings");
+        let rid = |s: String| egui::Id::unique(("phone-torrent-settings", s));
+        let floating = self.phone_dialog.is_some() || self.phone_form.is_some();
+        enum Tap {
+            None,
+            Edit(PhoneEdit),
+            Public,
+            Tracker(Option<usize>),
+        }
+        let (tap, back) = kit::page_plain(
+            ctx,
+            egui::Id::unique("phone-torrent-settings-page"),
+            crate::i18n::t("Torrent settings"),
+            floating,
+            |ui| {
+                let mut tap = Tap::None;
+                let n = &self.net;
+                let note = crate::i18n::t(
+                    "Fetched again every 7 days. Changes apply when no torrent is running.",
+                );
+                let list = if n.blocklist.trim().is_empty() {
+                    // i18n: Torrent settings on a phone: no block list's address given
+                    crate::i18n::t("None").to_owned()
+                } else {
+                    crate::i18n::ltr(n.blocklist.trim())
+                };
+                let summary = format!("{list}\n{note}");
+                let r = Row::new(no_colon(crate::i18n::t(
+                    "Block the addresses in this list (P2P or eMule format):",
+                )))
+                .summary(&summary)
+                .icon(Ico::Shield);
+                if kit::row(ui, rid("blocklist".into()), &r).clicked() {
+                    tap = Tap::Edit(PhoneEdit::Blocklist);
+                }
+                kit::divider(ui, 0.0);
+                let r = Row::new(no_colon(crate::i18n::t(
+                    "Add the trackers of this public list to public torrents:",
+                )))
+                .summary(crate::i18n::t(
+                    "Turned off, the trackers already added stay.",
+                ))
+                .trailing(Trailing::Switch(n.public_trackers));
+                if kit::row(ui, rid("public".into()), &r).clicked() {
+                    tap = Tap::Public;
+                }
+                let address = format!(
+                    "{}\n{}",
+                    crate::i18n::ltr(n.public_list.trim()),
+                    crate::i18n::t("Fetched once a day. Never added to private torrents.")
+                );
+                // i18n: Torrent settings on a phone: the row of the public tracker list's address
+                let r = Row::new(crate::i18n::t("Public tracker list"))
+                    .summary(&address)
+                    .icon(Ico::Link)
+                    .enabled(n.public_trackers);
+                if kit::row(ui, rid("public-list".into()), &r).clicked() {
+                    tap = Tap::Edit(PhoneEdit::PublicList);
+                }
+                kit::info_row(
+                    ui,
+                    crate::i18n::t("Own trackers"),
+                    crate::i18n::t(
+                        "Never added to private torrents. Existing torrents stay as they are.",
+                    ),
+                    None,
+                );
+                for (k, t) in n.extra_trackers.iter().enumerate() {
+                    let shown = crate::i18n::ltr(t);
+                    let r = Row::new(&shown).icon(Ico::Link).trailing(Trailing::Chevron);
+                    if kit::row(ui, rid(format!("tracker-{k}")), &r).clicked() {
+                        tap = Tap::Tracker(Some(k));
+                    }
+                }
+                let add = crate::i18n::t("Add trackers...")
+                    .trim_end_matches(['.', '…'])
+                    .to_owned();
+                let r = Row::new(&add).icon(Ico::Plus);
+                if kit::row(ui, rid("tracker-add".into()), &r).clicked() {
+                    tap = Tap::Tracker(None);
+                }
+                tap
+            },
+        );
+        match tap {
+            Tap::None => {}
+            Tap::Edit(e) => {
+                let (title, text) = match e {
+                    PhoneEdit::Blocklist => (
+                        no_colon(crate::i18n::t(
+                            "Block the addresses in this list (P2P or eMule format):",
+                        )),
+                        self.net.blocklist.clone(),
+                    ),
+                    PhoneEdit::PublicList => (
+                        crate::i18n::t("Public tracker list"),
+                        self.net.public_list.clone(),
+                    ),
+                };
+                self.phone_dialog = Some((e, Dialog::text(title, title, &text, false, None)));
+            }
+            Tap::Public => {
+                kit::haptic();
+                self.net.public_trackers = !self.net.public_trackers;
+                self.applied = Some(self.choice());
+            }
+            Tap::Tracker(at) => {
+                let text = at
+                    .and_then(|k| self.net.extra_trackers.get(k).cloned())
+                    .unwrap_or_default();
+                let mut f = Form::new(
+                    crate::i18n::t("Own trackers"),
+                    // i18n: a tracker's address, in its form on a phone (Torrent settings → Own trackers)
+                    vec![
+                        FormField::new(crate::i18n::t("Tracker address"), &text, Keyboard::Url)
+                            .hint("udp://"),
+                    ],
+                    crate::i18n::t("Save"),
+                );
+                if at.is_some() {
+                    f = f.deletable();
+                }
+                self.phone_form = Some((at, f));
+            }
+        }
+        if let Some((e, d)) = &mut self.phone_dialog {
+            let e = *e;
+            let mut out = kit::dialog(
+                ctx,
+                kit::on_top(ctx, egui::Id::unique("phone-torrent-settings-dialog")),
+                d,
+            );
+            if out == DialogOut::Open && kit::back_pressed(ctx) {
+                out = DialogOut::Cancelled;
+            }
+            match out {
+                DialogOut::Text(s) => {
+                    match e {
+                        PhoneEdit::Blocklist => self.net.blocklist = s.trim().to_owned(),
+                        PhoneEdit::PublicList => self.net.public_list = s.trim().to_owned(),
+                    }
+                    self.phone_dialog = None;
+                    self.applied = Some(self.choice());
+                }
+                DialogOut::Cancelled => self.phone_dialog = None,
+                _ => {}
+            }
+        }
+        if let Some((at, f)) = &mut self.phone_form {
+            let at = *at;
+            match kit::form_sheet(
+                ctx,
+                kit::on_top(ctx, egui::Id::unique("phone-torrent-settings-form")),
+                f,
+            ) {
+                FormOut::Open => {}
+                FormOut::Cancelled => self.phone_form = None,
+                FormOut::Delete => {
+                    if let Some(k) = at.filter(|k| *k < self.net.extra_trackers.len()) {
+                        self.net.extra_trackers.remove(k);
+                    }
+                    self.phone_form = None;
+                    self.applied = Some(self.choice());
+                }
+                FormOut::Done(v) => {
+                    let typed = v.first().cloned().unwrap_or_default();
+                    match parse_tracker_lines(&typed) {
+                        Ok(list) if !list.is_empty() => {
+                            let mut trackers = self.net.extra_trackers.clone();
+                            match at {
+                                Some(k) if k < trackers.len() => {
+                                    trackers.splice(k..=k, list);
+                                }
+                                _ => trackers.extend(list),
+                            }
+                            let mut seen = HashSet::new();
+                            trackers.retain(|t| seen.insert(t.clone()));
+                            self.net.extra_trackers = trackers;
+                            self.phone_form = None;
+                            self.applied = Some(self.choice());
+                        }
+                        Ok(_) => f.set_error(
+                            0,
+                            crate::i18n::t("Enter a tracker's address, one a line").to_owned(),
+                        ),
+                        Err(why) => f.set_error(0, why),
+                    }
+                }
+            }
+        }
+        if back { Outcome::Closed } else { Outcome::Open }
+    }
+}
+
+impl AddTrackers {
+    /// The phone's Add trackers: a form with the tracker's address and Add; Back closes it.
+    fn phone_show(&mut self, ctx: &egui::Context) -> Outcome<Vec<String>> {
+        use crate::phonekit::{self as kit, Form, FormField, FormOut, Keyboard};
+        crate::crash::window(&format!("add-trackers-{}", self.id));
+        let id = egui::Id::unique(("phone-add-trackers", self.id));
+        let key = id.with("form");
+        let mut form = ctx
+            .data_mut(|d| d.get_temp::<Form>(key))
+            .unwrap_or_else(|| {
+                Form::new(
+                    kit::no_colon(&crate::i18n::fmt(
+                        crate::i18n::t("Trackers to add to {name}, one address a line:"),
+                        &[("name", &crate::i18n::isolate(&self.name))],
+                    )),
+                    vec![
+                        FormField::new(crate::i18n::t("Tracker address"), "", Keyboard::Url)
+                            .hint("udp://"),
+                    ],
+                    crate::i18n::t("Add trackers...").trim_end_matches(['.', '…']),
+                )
+            });
+        let out = match kit::form_sheet(ctx, id, &mut form) {
+            FormOut::Open | FormOut::Delete => Outcome::Open,
+            FormOut::Cancelled => Outcome::Closed,
+            FormOut::Done(v) => match parse_tracker_lines(&v.concat()) {
+                Ok(list) if !list.is_empty() => Outcome::Done(list),
+                Ok(_) => {
+                    form.set_error(
+                        0,
+                        crate::i18n::t("Enter a tracker's address, one a line").to_owned(),
+                    );
+                    Outcome::Open
+                }
+                Err(why) => {
+                    form.set_error(0, why);
+                    Outcome::Open
+                }
+            },
+        };
+        if matches!(out, Outcome::Open) {
+            ctx.data_mut(|d| d.insert_temp(key, form));
+        } else {
+            ctx.data_mut(|d| d.remove::<Form>(key));
+        }
+        out
+    }
+}
+
+/// Tracker addresses typed one a line (`http`, `https` or `udp`), deduplicated, checked with
+/// `mdm_torrent::trackers::allowed` (#39, #40, #1959). Blank lines are skipped; empty returns `Ok(vec![])`.
+fn parse_tracker_lines(text: &str) -> Result<Vec<String>, String> {
+    let mut out: Vec<String> = Vec::new();
+    for line in text.lines().map(str::trim).filter(|l| !l.is_empty()) {
+        let tracker = url::Url::parse(line)
+            .ok()
+            .filter(|u| matches!(u.scheme(), "http" | "https" | "udp") && u.host().is_some());
+        if tracker.is_none() {
+            return Err(crate::i18n::fmt(
+                // i18n: Add trackers: a line that isn't a tracker's address (http, https or udp)
+                crate::i18n::t("Not a tracker address: {line}"),
+                &[("line", &crate::i18n::ltr(line))],
+            ));
+        }
+        // The rule every torrent's trackers follow (#40), told here rather than dropped
+        // out of sight.
+        if !mdm_torrent::trackers::allowed(line, false) {
+            return Err(crate::i18n::fmt(
+                // i18n: Add trackers: MDM never contacts a tracker on this computer or the local network
+                crate::i18n::t(
+                    "A tracker on this computer or the local network is never contacted: {line}",
+                ),
+                &[("line", &crate::i18n::ltr(line))],
+            ));
+        }
+        if !out.iter().any(|o| o == line) {
+            out.push(line.to_owned());
+        }
+    }
+    Ok(out)
+}
+
+/// Multi-line tracker list editor shared by **Add trackers…** (#39) and **Own trackers…** (#1959).
+struct TrackerBox {
+    text: String,
+    error: Option<String>,
+    /// The box has had the focus (it takes it once, when the window opens).
+    focused: bool,
+}
+
+impl TrackerBox {
+    fn new(text: String) -> Self {
+        TrackerBox {
+            text,
+            error: None,
+            focused: false,
+        }
+    }
+
+    /// The addresses typed, each once, or why one can't be added.
+    fn addresses(&self, allow_empty: bool) -> Result<Vec<String>, String> {
+        let out = parse_tracker_lines(&self.text)?;
+        if !allow_empty && out.is_empty() {
+            // i18n: Add trackers: OK with an empty box
+            return Err(crate::i18n::t("Enter a tracker's address, one a line").to_owned());
+        }
+        Ok(out)
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn show(
+        &mut self,
+        ctx: &egui::Context,
+        window_id: &str,
+        title: &str,
+        prompt: &str,
+        hint: &str,
+        field_id: &str,
+        allow_empty: bool,
+    ) -> Outcome<Vec<String>> {
+        window(
+            ctx,
+            window_id,
+            title,
+            [
+                crate::app::phone::layout_width(ctx, 460.0),
+                250.0 + crate::app::phone::phone_buttons_extra(ctx, 1),
+            ],
+            false,
+            winui::BG(),
+            |ui, o| {
+                let p = ui.painter().clone();
+                winui::fit(
+                    ui,
+                    &p,
+                    o.x + 14.0,
+                    o.y + 24.0,
+                    prompt,
+                    winui::TEXT(),
+                    o.x + crate::app::phone::layout_width(ui.ctx(), 460.0) - 14.0,
+                    (window_id, 1),
+                );
+                let before = self.text.clone();
+                let field = winui::multiline_light(
+                    ui,
+                    r(
+                        o,
+                        14.0,
+                        32.0,
+                        crate::app::phone::layout_width(ui.ctx(), 460.0) - 28.0,
+                        140.0,
+                    ),
+                    &mut self.text,
+                    field_id,
+                    true,
+                );
+                // Not on a phone: the keyboard it opens would cover the page.
+                if !std::mem::replace(&mut self.focused, true)
+                    && !crate::app::phone::active(ui.ctx())
+                {
+                    field.request_focus();
+                }
+                if self.text != before {
+                    self.error = None;
+                }
+                let (line, color) = match &self.error {
+                    Some(e) => (e.clone(), winui::ERROR()),
+                    None => (hint.to_owned(), winui::MUTED()),
+                };
+                // Two lines' room: a translated reason is long.
+                let w = crate::app::phone::layout_width(ui.ctx(), 460.0);
+                let mark = crate::icons::Mark::of_ink(color);
+                let x = winui::note_mark(ui, &p, o.x + 14.0, o.y + 190.0, mark);
+                winui::paragraph(&p, x, o.y + 190.0, &line, color, o.x + w - 14.0, 14.0);
+                // A phone: OK and Cancel big across the page.
+                let (ok_at, cancel_at) = if crate::app::phone::active(ui.ctx()) {
+                    let (b, _) = crate::app::phone::button_rects(o, 226.0, w, 2, false);
+                    (b[0], b[1])
+                } else {
+                    (
+                        r(o, 288.0, 218.0, 77.0, 21.0),
+                        r(o, 371.0, 218.0, 77.0, 21.0),
+                    )
+                };
+                let ok = winui::button(ui, ok_at, "OK", ButtonKind::Default, false, None).clicked();
+                let cancel =
+                    winui::button(ui, cancel_at, "Cancel", ButtonKind::Normal, false, None)
+                        .clicked();
+                // Enter is a new line in the box: only OK adds them.
+                if cancel || winui::escape_pressed(ui) {
+                    Outcome::Closed
+                } else if ok {
+                    match self.addresses(allow_empty) {
+                        Ok(list) => Outcome::Done(list),
+                        Err(e) => {
+                            self.error = Some(e);
+                            Outcome::Open
+                        }
+                    }
                 } else {
                     Outcome::Open
                 }
@@ -1632,10 +2170,7 @@ impl TorrentSettings {
 pub struct AddTrackers {
     pub id: u64,
     name: String,
-    text: String,
-    error: Option<String>,
-    /// The box has had the focus (it takes it once, when the window opens).
-    focused: bool,
+    box_: TrackerBox,
 }
 
 impl AddTrackers {
@@ -1643,130 +2178,36 @@ impl AddTrackers {
         AddTrackers {
             id,
             name: name.to_owned(),
-            text: String::new(),
-            error: None,
-            focused: false,
+            box_: TrackerBox::new(String::new()),
         }
     }
 
     /// The addresses typed, each once, or why one can't be added.
+    #[cfg(test)]
     fn addresses(&self) -> Result<Vec<String>, String> {
-        let mut out: Vec<String> = Vec::new();
-        for line in self.text.lines().map(str::trim).filter(|l| !l.is_empty()) {
-            let tracker = url::Url::parse(line)
-                .ok()
-                .filter(|u| matches!(u.scheme(), "http" | "https" | "udp") && u.host().is_some());
-            if tracker.is_none() {
-                return Err(crate::i18n::fmt(
-                    // i18n: Add trackers: a line that isn't a tracker's address (http, https or udp)
-                    crate::i18n::t("Not a tracker address: {line}"),
-                    &[("line", &crate::i18n::ltr(line))],
-                ));
-            }
-            // The rule every torrent's trackers follow (#40), told here rather than dropped
-            // out of sight.
-            if !mdm_torrent::trackers::allowed(line, false) {
-                return Err(crate::i18n::fmt(
-                    // i18n: Add trackers: MDM never contacts a tracker on this computer or the local network
-                    crate::i18n::t(
-                        "A tracker on this computer or the local network is never contacted: {line}",
-                    ),
-                    &[("line", &crate::i18n::ltr(line))],
-                ));
-            }
-            if !out.iter().any(|o| o == line) {
-                out.push(line.to_owned());
-            }
-        }
-        if out.is_empty() {
-            // i18n: Add trackers: OK with an empty box
-            return Err(crate::i18n::t("Enter a tracker's address, one a line").to_owned());
-        }
-        Ok(out)
+        self.box_.addresses(false)
     }
 
     pub fn show(&mut self, ctx: &egui::Context) -> Outcome<Vec<String>> {
-        window(
+        // A phone: a form with one address (phone.rs).
+        if crate::app::phone::active(ctx) {
+            return self.phone_show(ctx);
+        }
+        let prompt = crate::i18n::fmt(
+            // i18n: Add trackers: above the box; {name} is the torrent's name
+            crate::i18n::t("Trackers to add to {name}, one address a line:"),
+            &[("name", &crate::i18n::isolate(&self.name))],
+        );
+        self.box_.show(
             ctx,
             "add-trackers",
-            "Add trackers",
-            [460.0, 250.0],
+            // i18n: Add trackers window title
+            crate::i18n::t("Add trackers"),
+            &prompt,
+            // i18n: Add trackers: under the box
+            crate::i18n::t("Kept with the torrent, after the trackers it has."),
+            "add-trackers",
             false,
-            winui::BG(),
-            |ui, o| {
-                let p = ui.painter().clone();
-                winui::fit(
-                    ui,
-                    &p,
-                    o.x + 14.0,
-                    o.y + 24.0,
-                    &crate::i18n::fmt(
-                        // i18n: Add trackers: above the box; {name} is the torrent's name
-                        crate::i18n::t("Trackers to add to {name}, one address a line:"),
-                        &[("name", &crate::i18n::isolate(&self.name))],
-                    ),
-                    winui::TEXT(),
-                    o.x + 446.0,
-                    ("add-trackers", 1),
-                );
-                let before = self.text.clone();
-                let field = winui::multiline_light(
-                    ui,
-                    r(o, 14.0, 32.0, 432.0, 140.0),
-                    &mut self.text,
-                    "add-trackers",
-                    true,
-                );
-                if !std::mem::replace(&mut self.focused, true) {
-                    field.request_focus();
-                }
-                if self.text != before {
-                    self.error = None;
-                }
-                let (line, color) = match &self.error {
-                    Some(e) => (e.clone(), winui::ERROR()),
-                    None => (
-                        // i18n: Add trackers: under the box
-                        crate::i18n::t("Kept with the torrent, after the trackers it has.")
-                            .to_owned(),
-                        winui::MUTED(),
-                    ),
-                };
-                // Two lines' room: a translated reason is long.
-                winui::paragraph(&p, o.x + 14.0, o.y + 190.0, &line, color, o.x + 446.0, 14.0);
-                let ok = winui::button(
-                    ui,
-                    r(o, 288.0, 218.0, 77.0, 21.0),
-                    "OK",
-                    ButtonKind::Default,
-                    false,
-                    None,
-                )
-                .clicked();
-                let cancel = winui::button(
-                    ui,
-                    r(o, 371.0, 218.0, 77.0, 21.0),
-                    "Cancel",
-                    ButtonKind::Normal,
-                    false,
-                    None,
-                )
-                .clicked();
-                // Enter is a new line in the box: only OK adds them.
-                if cancel || winui::escape_pressed(ui) {
-                    Outcome::Closed
-                } else if ok {
-                    match self.addresses() {
-                        Ok(list) => Outcome::Done(list),
-                        Err(e) => {
-                            self.error = Some(e);
-                            Outcome::Open
-                        }
-                    }
-                } else {
-                    Outcome::Open
-                }
-            },
         )
     }
 }
@@ -1961,12 +2402,32 @@ mod tests {
         assert_eq!(hint, None, "it is getting there");
     }
 
-    /// Add trackers (#39): one address a line, each once; anything else, or a tracker on this
-    /// computer or the local network, is refused.
+    /// Add trackers (#39) and Torrent settings' own trackers (#1959): one address a line, each
+    /// once; anything else, or a tracker on this computer or the local network, is refused.
     #[test]
     fn typed_tracker_addresses() {
+        assert_eq!(parse_tracker_lines(" \n\n ").unwrap(), Vec::<String>::new());
+        assert_eq!(
+            parse_tracker_lines(
+                " http://t.example/announce \n\nudp://t.example:1337\nhttp://t.example/announce"
+            )
+            .unwrap(),
+            ["http://t.example/announce", "udp://t.example:1337"]
+        );
+        for bad in [
+            "udp://",
+            "wss://t.example/a",
+            "not a url",
+            "http://192.168.1.1/a",
+            "http://10.0.0.1/a",
+            "http://127.0.0.1/a",
+            "http://[::1]/a",
+            "http://localhost/a",
+        ] {
+            assert!(parse_tracker_lines(bad).is_err(), "{bad:?}");
+        }
         let mut d = AddTrackers::new(1, "x");
-        d.text =
+        d.box_.text =
             " http://t.example/announce \n\nudp://t.example:1337\nhttp://t.example/announce".into();
         assert_eq!(
             d.addresses().unwrap(),
@@ -1980,9 +2441,15 @@ mod tests {
             "http://localhost/a",
             " ",
         ] {
-            d.text = bad.into();
+            d.box_.text = bad.into();
             assert!(d.addresses().is_err(), "{bad:?}");
         }
+        // Own trackers can be cleared back to empty, unlike Add trackers.
+        let mut own = TrackerBox::new(" \n".into());
+        assert!(own.addresses(true).unwrap().is_empty());
+        assert!(own.addresses(false).is_err());
+        own.text = "http://127.0.0.1/announce".into();
+        assert!(own.addresses(true).is_err());
     }
 
     /// Torrent settings' share ratio box: a comma or a point, kept in hundredths.
@@ -2046,7 +2513,7 @@ mod tests {
         let mut dialog = TorrentDialog::new(
             Some(String::new()),
             None,
-            Host::new(),
+            Host::new(crate::torrents::state_dir().map(mdm_torrent::Config::new)),
             HashSet::new(),
             std::env::temp_dir(),
             Vec::new(),
