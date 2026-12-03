@@ -3227,19 +3227,33 @@ async function syncOpenedRule() {
 // What Firefox shows or plays itself: a download only when its answer says "attachment".
 const SHOWN = /^(text\/|image\/|video\/|audio\/|multipart\/|application\/(pdf|xhtml\+xml|xml|json|javascript|x-javascript|ecmascript|ogg|x-xpinstall|[\w.+-]+\+(xml|json))$)/;
 
-// The file name a Content-Disposition gives (filename*=UTF-8''…, else filename="…"), or "".
+// The server's extended filename takes precedence when its declared charset can be read,
+// as in the engine's naming::disposition_name. A quoted parameter can itself contain ";".
 function dispositionName(cd) {
-  const star = /filename\*\s*=\s*([\w-]+)'[^']*'([^;]+)/i.exec(cd);
-  if (star) {
-    try {
-      return decodeURIComponent(escapedSeparators(star[2].trim().replace(/^"|"$/g, "")));
-    } catch {
-      // Not percent-encoded as it says: the plain name below.
+  const params = /(?:^|;)\s*([^=;\s]+)\s*=\s*(?:"((?:[^"\\]|\\.)*)"|([^;]*))/g;
+  let plain = "";
+  for (const [, key, quoted, raw] of cd.matchAll(params)) {
+    const value = (quoted === undefined ? raw : quoted.replace(/\\(.)/g, "$1")).trim();
+    if (key.toLowerCase() === "filename" && !plain) plain = value;
+    if (key.toLowerCase() !== "filename*") continue;
+    const extended = /^([^']+)'[^']*'(.+)$/.exec(value);
+    if (!extended) continue;
+    const [, charset, encoded] = extended;
+    const name = escapedSeparators(encoded);
+    if (/%(?![0-9a-f]{2})/i.test(name)) continue;
+    let decoded;
+    if (/^utf-?8$/i.test(charset)) {
+      try {
+        decoded = decodeURIComponent(name);
+      } catch {
+        continue;
+      }
+    } else if (/^(iso[-_]8859-1|latin1|us-ascii)$/i.test(charset)) {
+      decoded = name.replace(/%([0-9a-f]{2})/gi, (_, hex) => String.fromCharCode(parseInt(hex, 16)));
     }
+    if (decoded?.trim()) return decoded;
   }
-  const plain = /(?:^|;)\s*filename\s*=\s*("((?:[^"\\]|\\.)*)"|[^;]+)/i.exec(cd);
-  if (!plain) return "";
-  return decodedPlain((plain[2] !== undefined ? plain[2].replace(/\\(.)/g, "$1") : plain[1]).trim());
+  return decodedPlain(plain);
 }
 
 // A plain `filename` as Chrome and Firefox read it (#1427), and the app (naming.rs
