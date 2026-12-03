@@ -112,6 +112,7 @@ These changes come in version 0.6.0.
 
 ### Changed
 
+- **Russian:** about 960 of the app's machine-translated texts were read and corrected by a native speaker (thanks to [@solovyov-jenya2004](https://github.com/solovyov-jenya2004), [#2048](https://github.com/anefzaoui/misterdownloadmanager/pull/2048)).
 - Android, Google Play edition: its built-in yt-dlp is 2026.11.23 (a YouTube workaround, Facebook and X fixes); the other editions update their own.
 - **MDM's own ffmpeg is about a tenth of the size** ([discussion #2316](https://github.com/anefzaoui/misterdownloadmanager/discussions/2316); thanks to [@amymor](https://github.com/amymor)): on Windows, the ffmpeg MDM installs for videos is now a build of its own, made from ffmpeg's source with only what MDM uses (joining a video and its sound, changing containers, MP3, Opus and FLAC, exact parts, subtitles, chapters and covers). It downloads as about 7 MB instead of 77, and takes about 18 MB on disk instead of 175. It comes for 32-bit Windows too, which had none before. Every way MDM and yt-dlp use ffmpeg is tested against it on each processor before a release. MDM moves to it by itself at its next weekly check; a copy of ffmpeg you chose in **Helpers** stays yours.
 - **A link to the privacy policy in the app:** **Help → About** has **Privacy policy** beside its other links, and on Android **Settings → Help** has it under **About Mister Download Manager**; it opens the website's policy (in your language when the site has it) in the browser. Google Play asks for it inside the app.
