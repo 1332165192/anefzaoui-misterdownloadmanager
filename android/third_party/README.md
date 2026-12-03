@@ -15,7 +15,7 @@ official source and is checked against the checksum its source publishes.
 - **The helper programs** (Python, ffmpeg, QuickJS), in both editions: from
   youtubedl-android's AARs on Maven Central, at build time, checked against
   `gradle/verification-metadata.xml`.
-- **yt-dlp** 2026.10.26, the Play edition's only: its release's zipapp from the project's GitHub,
+- **yt-dlp** 2026.11.23, the Play edition's only: its release's zipapp from the project's GitHub,
   pinned by the SHA-256 its `SHA2-256SUMS` gives (`app/build.gradle.kts`), carried as
   `libytdlp.zip.so` and updated only with the app.
 - **7-Zip** 26.06: built from its source, the release on its author's GitHub (`ip7z/7zip`),
