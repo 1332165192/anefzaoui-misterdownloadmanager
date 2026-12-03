@@ -3696,6 +3696,7 @@ function videoButton({ stored = {}, location, iframes, videos, audios = [], answ
       landedAt: "https://video.test/watch",
       document: { title: "A video", querySelector: () => null },
       closeMenu() {}, tipOff() {}, render() {},
+      mediaOf: (v) => v,
       lookKey: () => "video-key",
       lookOf: () => activeLook,
       usable: (l) => Boolean(l),
