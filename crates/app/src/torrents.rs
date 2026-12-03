@@ -1953,6 +1953,7 @@ impl Run {
             finishing: None,
             kept: None,
             checksum_warning: None,
+            mirrors: Vec::new(),
         };
         if *self.stopped.lock().unwrap() {
             s.state = State::Cancelled;

@@ -667,8 +667,6 @@ impl RemoteTorrent {
                         start: 0,
                         cursor: downloaded.min(t),
                         end: t,
-                        mirror_host: None,
-                        retries: 0,
                     }]
                 })
                 .unwrap_or_default(),
@@ -687,6 +685,7 @@ impl RemoteTorrent {
             finishing: None,
             kept: None,
             checksum_warning: None,
+            mirrors: Vec::new(),
         }
     }
 }

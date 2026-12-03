@@ -14,8 +14,6 @@ Everything below ships together, in version 0.5.0.
 
 ### Done
 
-- ✅ Per-task multi-mirror sources: primary URL and persisted mirrors, Range/size checks,
-  bounded failover, segment source/retry views, and per-mirror status in File Properties.
 - ✅ Menus on compositors that animate windows (Hyprland): no border and no slide-in, and going from
   title to title moves one window, so nothing fades; the reporter confirmed it
   ([#277](https://github.com/anefzaoui/misterdownloadmanager/issues/277))
@@ -2602,6 +2600,12 @@ Everything below ships together, in version 0.6.0, the next release.
 - ✅ macOS: a window brought forward again (the browser's same address while its Download File
   Info is open, a progress window, an update notice) comes up alone; MDM's main window stays
   behind the browser ([#1825](https://github.com/anefzaoui/misterdownloadmanager/issues/1825))
+- ✅ Mirrors for one download: other addresses of the same file in its Connection settings (and
+  `get --mirror`), parts fetched from all of them at once, each used only once its size and
+  its bytes at a few places match the download's own, none of the site's cookies, login or
+  Referer sent to it, and one that fails or differs dropped while the download goes on (part
+  of [#2066](https://github.com/anefzaoui/misterdownloadmanager/issues/2066); started by
+  [@msnfull](https://github.com/msnfull))
 
 ## Being worked on
 
@@ -2732,6 +2736,12 @@ These ship in a later version, when they're ready.
   a freeze; what it waits on is to be seen in a test build's log
 
 ## Planned
+
+### Downloads
+
+- 📋 Mirrors found by themselves: Metalink files (`.meta4`, `.metalink`) and the mirrors and
+  checksums a server announces (RFC 6249), each piece checked as it comes
+  ([#2066](https://github.com/anefzaoui/misterdownloadmanager/issues/2066))
 
 ### Look and performance
 

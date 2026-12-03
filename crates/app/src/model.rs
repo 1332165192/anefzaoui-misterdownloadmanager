@@ -543,6 +543,10 @@ pub struct OwnRequest {
     /// Its number of connections instead of the site's exception or Options' default.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub connections: Option<u32>,
+    /// Other addresses of the same file (#1693): parts come from them too, each once it proved
+    /// to be the same file (`mdm_engine::mirrors`).
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub mirrors: Vec<Url>,
 }
 
 impl OwnRequest {
@@ -996,8 +1000,7 @@ fn tool_snapshot(p: mdm_tools::video::Progress, url: &Url) -> mdm_engine::Snapsh
             ConnStatus::Connecting
         },
         speed: p.speed as u64,
-        mirror_host: None,
-        mirror_limit: 0,
+        mirror: None,
     });
     let engine = p.engine.unwrap_or_default();
     let segments = if engine.segments.is_empty() {
@@ -1006,8 +1009,6 @@ fn tool_snapshot(p: mdm_tools::video::Progress, url: &Url) -> mdm_engine::Snapsh
                 start: 0,
                 cursor: downloaded.min(t),
                 end: t,
-                mirror_host: None,
-                retries: 0,
             }]
         })
         .unwrap_or_default()
@@ -1044,6 +1045,7 @@ fn tool_snapshot(p: mdm_tools::video::Progress, url: &Url) -> mdm_engine::Snapsh
         finishing: p.merging.flatten(),
         kept: None,
         checksum_warning: None,
+        mirrors: Vec::new(),
     }
 }
 
@@ -3678,8 +3680,7 @@ mod helper_connection_tests {
             downloaded: 100,
             status: ConnStatus::Receiving,
             speed: 10,
-            mirror_host: None,
-            mirror_limit: 0,
+            mirror: None,
         };
         p.helper = None;
         p.engine = Some(mdm_tools::streams::View {

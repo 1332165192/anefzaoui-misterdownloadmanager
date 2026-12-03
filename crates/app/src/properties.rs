@@ -74,10 +74,6 @@ impl Properties {
     pub fn new(item: &Item, route: crate::debrid::Route) -> Self {
         let (login, password) = item.login.clone().unwrap_or_default();
         let stream = *item.file_address() != item.url;
-        let state = mdm_engine::state::state_path(&item.dest);
-        let mirrors = mdm_engine::state::ResumeState::load(&state)
-            .map(|s| s.mirrors)
-            .unwrap_or_default();
         Properties {
             id: item.id,
             address: item.file_address().to_string(),
@@ -169,7 +165,8 @@ impl Properties {
                 &format!("properties-request-{}", self.id),
                 // i18n: window title: a download's own request settings (User-Agent, headers, connections, proxy), from File Properties → Connection...
                 "Connection settings",
-                [460.0, 284.0],
+                // With the Mirrors box (#1693) under the proxy.
+                [460.0, 284.0 + 26.0 + crate::requestedit::MIRRORS_H],
                 false,
                 LIGHT_BG(),
                 |ui, o| {
@@ -187,6 +184,7 @@ impl Properties {
                             headers: e.headers,
                             proxy: e.proxy,
                             connections: e.connections,
+                            mirrors: e.mirrors,
                         };
                         self.request = None;
                     }
@@ -244,8 +242,8 @@ impl Properties {
         let w = width(ui.ctx());
         let complete = item.status == Status::Complete;
         let running = item.live.is_some();
-        let editable = !complete && !running;
         // The address can be replaced while the download isn't finished or running.
+        let editable = !complete && !running;
         // A running video's stream changes (the next one, a new address): followed.
         if self.stream || item.video.is_some() && running {
             let now = item.file_address();
@@ -593,59 +591,6 @@ impl Properties {
                 winui::full_on_hover(ui, rect, "props-result", &result);
             }
         }
-        text(
-            &p,
-            o.x + 11.0,
-            o.y + 445.0,
-            crate::i18n::t("Mirrors:"),
-            LIGHT_TEXT(),
-        );
-        winui::edit_light(
-            ui,
-            r(o, col, 430.0, 467.0 - col - 88.0, 23.0),
-            &mut self.mirror_edit,
-            true,
-            false,
-        );
-        if winui::button_light(
-            ui,
-            r(o, 467.0 - 82.0, 430.0, 82.0, 23.0),
-            "Add",
-            ButtonKind::Normal,
-            false,
-        )
-        .clicked()
-            && let Ok(url) = url::Url::parse(self.mirror_edit.trim())
-        {
-            let mut mirror = mdm_engine::Mirror::new(url);
-            mirror.status = mdm_engine::MirrorStatus::Untested;
-            if !self.mirrors.iter().any(|m| m.url == mirror.url) {
-                self.mirrors.push(mirror);
-            }
-            self.mirror_edit.clear();
-        }
-        if let Some((i, mirror)) = self.mirrors.iter().enumerate().find(|(_, m)| m.enabled) {
-            let host = mirror.url.host_str().unwrap_or("?");
-            let status = match mirror.status {
-                mdm_engine::MirrorStatus::Untested => "untested",
-                mdm_engine::MirrorStatus::Ok => "ok",
-                mdm_engine::MirrorStatus::Failed => "failed",
-                mdm_engine::MirrorStatus::SizeMismatch => "size-mismatch",
-                mdm_engine::MirrorStatus::NoRange => "no Range",
-                mdm_engine::MirrorStatus::Disabled => "disabled",
-            };
-            fit(ui, 11.0, 465.0, &format!("{host}: {status}"));
-            let remove = winui::button_light(
-                ui,
-                r(o, 467.0 - 82.0, 463.0, 82.0, 21.0),
-                "Remove",
-                ButtonKind::Normal,
-                false,
-            );
-            if remove.clicked() {
-                self.mirrors.remove(i);
-            }
-        }
         // As wide as its label in this language (#192), into the room before OK.
         let (open_x, open_w) = winui::button_row_from_left(
             &ui.painter().clone(),
@@ -762,6 +707,8 @@ enum PhoneField {
     Connections,
     Proxy,
     ProxyAddress,
+    /// Its mirrors (#1693), separated by spaces.
+    Mirrors,
 }
 
 /// What a phone's page edits in a form (a sheet of fields).
@@ -1092,6 +1039,21 @@ impl Properties {
                 if kit::row(ui, rid("proxy"), &r).clicked() {
                     tap = PhoneTap::Edit(PhoneField::Proxy);
                 }
+                // Its mirrors (#1693): their hosts, or none.
+                let mirrors = crate::requestedit::parse_mirrors(&edit.mirrors)
+                    .unwrap_or_default()
+                    .iter()
+                    .map(|u| crate::i18n::ltr(u.host_str().unwrap_or("?")))
+                    .collect::<Vec<_>>()
+                    .join(", ");
+                // i18n: a download's Connection settings on a phone: the row of its mirrors, other addresses of the same file that parts of it come from
+                let r = Row::new(crate::i18n::t("Mirrors"))
+                    .summary(&mirrors)
+                    .icon(Ico::Globe)
+                    .enabled(!running);
+                if kit::row(ui, rid("mirrors"), &r).clicked() {
+                    tap = PhoneTap::Edit(PhoneField::Mirrors);
+                }
                 // i18n: a download's Connection settings on a phone: the heading over its request headers (each a row: name, value)
                 kit::section_header(ui, crate::i18n::t("Request headers"));
                 let headers = mdm_ipc::siterules::parse_headers(&edit.headers).unwrap_or_default();
@@ -1182,6 +1144,16 @@ impl Properties {
                     PhoneField::ProxyAddress => text(
                         crate::i18n::t("Proxy:"),
                         &edit.map(|e| e.proxy_addr).unwrap_or_default(),
+                    ),
+                    PhoneField::Mirrors => Dialog::text(
+                        crate::i18n::t("Mirrors"),
+                        // i18n: a download's Connection settings on a phone: the label of the box of its mirrors, other addresses of the same file
+                        crate::i18n::t("Other addresses of the same file, separated by spaces"),
+                        &edit
+                            .map(|e| e.mirrors.split_whitespace().collect::<Vec<_>>().join(" "))
+                            .unwrap_or_default(),
+                        false,
+                        None,
                     ),
                 };
                 self.phone.dialog = Some((f, d));
@@ -1307,6 +1279,7 @@ impl Properties {
                                 e.proxy_addr = s.trim().to_owned();
                             })
                             .flatten(),
+                        PhoneField::Mirrors => self.request_with(|e| e.mirrors = s).flatten(),
                         PhoneField::Proxy => None,
                     };
                     match error {
@@ -1402,6 +1375,7 @@ impl Properties {
                     headers: e.headers,
                     proxy: e.proxy,
                     connections: e.connections,
+                    mirrors: e.mirrors,
                 };
                 None
             }
