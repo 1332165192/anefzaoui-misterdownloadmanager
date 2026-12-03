@@ -5991,6 +5991,94 @@ fn watch_session_lock() {
     });
 }
 
+/// Whether the X server's active window (EWMH `_NET_ACTIVE_WINDOW`) belongs to another program:
+/// the window in front, as the window manager says, whoever it gave the keyboard to. An open menu
+/// asks while it is open (chrome.rs): XWayland can leave the X input focus with MDM's window
+/// while the user is in another program, so the focus alone can't tell (#859's counterpart for
+/// X11). Every window of MDM's counts as ours by its `_NET_WM_PID`: the main window, a dialog, a
+/// progress window. A window of no known program (a Wayland window has no X window: GNOME's
+/// Mutter leaves a bare placeholder there) is another program's. Unknown, and so left to the
+/// focus and FOCUS_GRACE (#250): no window at all (the desktop, and what Mutter reports in
+/// between), a window manager that says nothing (no EWMH), and no X server.
+#[cfg(target_os = "linux")]
+pub fn active_window_is_another_program() -> bool {
+    use x11rb::connection::Connection;
+    use x11rb::protocol::xproto::{AtomEnum, ConnectionExt};
+    /// The X server's connection for this question, and the atoms it asks with.
+    struct ActiveLook {
+        conn: x11rb::rust_connection::RustConnection,
+        root: u32,
+        active: u32,
+        pid: u32,
+    }
+    // Not tried yet: None; no X server: Some(None).
+    static X11: std::sync::Mutex<Option<Option<ActiveLook>>> = std::sync::Mutex::new(None);
+    if std::env::var_os("DISPLAY").is_none_or(|d| d.is_empty()) {
+        return false;
+    }
+    let Ok(mut x11) = X11.lock() else {
+        return false;
+    };
+    let connect = || -> Result<ActiveLook, Box<dyn std::error::Error>> {
+        let (conn, screen) = x11rb::rust_connection::RustConnection::connect(None)?;
+        let atom = |name: &[u8]| -> Result<u32, Box<dyn std::error::Error>> {
+            Ok(conn.intern_atom(false, name)?.reply()?.atom)
+        };
+        let (active, pid) = (atom(b"_NET_ACTIVE_WINDOW")?, atom(b"_NET_WM_PID")?);
+        Ok(ActiveLook {
+            root: conn.setup().roots[screen].root,
+            conn,
+            active,
+            pid,
+        })
+    };
+    let look = x11.get_or_insert_with(|| connect().ok());
+    let Some(x) = look.as_ref() else {
+        return false;
+    };
+    let ask = || -> Result<bool, Box<dyn std::error::Error>> {
+        let front = x
+            .conn
+            .get_property(false, x.root, x.active, AtomEnum::WINDOW, 0, 1)?
+            .reply()?;
+        // No value: the window manager doesn't say (_NET_ACTIVE_WINDOW is missing, an X11 window
+        // manager without EWMH). Unknown, as before.
+        let Some(window) = front.value32().and_then(|mut v| v.next()) else {
+            return Ok(false);
+        };
+        // No window at all: the desktop, and what Mutter reports between two of MDM's own windows
+        // (0x0). Unknown, as #250 asks: the focus and FOCUS_GRACE decide, so a menu moving between
+        // our windows isn't shut by a gap.
+        if window == x11rb::NONE {
+            return Ok(false);
+        }
+        // A window the window manager names but that is gone before it answers: not MDM's.
+        let pid = match x
+            .conn
+            .get_property(false, window, x.pid, AtomEnum::CARDINAL, 0, 1)
+        {
+            Ok(cookie) => match cookie.reply() {
+                Ok(reply) => reply.value32().and_then(|mut v| v.next()),
+                Err(_) => return Ok(true),
+            },
+            Err(_) => return Ok(true),
+        };
+        // A window with no process id is no window of MDM's (the windows of its own are made by
+        // the window library, which sets one): Mutter's bare placeholder for a Wayland window, or
+        // another program that sets none. Ours, and only then, false.
+        Ok(pid.is_none_or(|pid| pid != std::process::id()))
+    };
+    match ask() {
+        Ok(elsewhere) => elsewhere,
+        Err(_) => {
+            // The window gone between the two questions, or the connection lost: asked again
+            // next time, over a new connection.
+            *x11 = None;
+            false
+        }
+    }
+}
+
 /// The X server's connection for [`active_window_full_screen`], and the atoms it asks with.
 #[cfg(target_os = "linux")]
 struct FullScreenLook {

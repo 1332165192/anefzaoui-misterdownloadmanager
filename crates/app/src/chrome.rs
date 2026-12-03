@@ -1185,7 +1185,13 @@ fn popup_all<C: Clone>(
     // gives that window the focus, and must not count as clicking away.
     let focused = ctx.input(|i| i.viewport().focused) == Some(true)
         || ctx.data(|d| d.get_temp::<bool>(window_focus).unwrap_or(false));
-    // Away from our windows, the system may say who has it now: another program (#859).
+    // Away from our windows, the system may say who has it now: another program (#859). On
+    // Linux's X11 windows a menu never takes the focus, and XWayland can leave the input focus
+    // with the main window while the user is in another program, so there the window manager's
+    // active window says, whatever the focus reports. Elsewhere only a lost focus counts.
+    #[cfg(target_os = "linux")]
+    let elsewhere = !crate::unix::on_wayland() && crate::unix::active_window_is_another_program();
+    #[cfg(not(target_os = "linux"))]
     let elsewhere = !focused && another_program_in_front();
     // (first pass, last pass, the focus): focus is only *lost* if it was had, and then at once
     // when another program has it, else when no window of ours gets it back within FOCUS_GRACE
@@ -1263,14 +1269,16 @@ const FOCUS_GRACE: f64 = 0.4;
 /// focus away landed outside MDM (the desktop, the taskbar, another program's window), and an
 /// open menu closes on this pass, as Win32's own menus do. Waiting FOCUS_GRACE for it kept a
 /// menu on the screen 0.4 s after such a click (#859): a menu's window never takes the focus on
-/// Windows (WS_EX_NOACTIVATE), so there the grace only ever delayed the close.
+/// Windows (WS_EX_NOACTIVATE), so there the grace only ever delayed the close. On Linux the
+/// window manager's active window is asked in popup() itself, whether or not the focus still
+/// says ours (XWayland can leave it with MDM); on macOS nothing knows whose window has it, so
+/// FOCUS_GRACE decides there, as before. On Windows: the foreground window.
+#[cfg(not(target_os = "linux"))]
 fn another_program_in_front() -> bool {
     #[cfg(windows)]
     {
         crate::win32::foreground_is_another_program()
     }
-    // Linux and macOS: a program isn't told whose window has the focus (Wayland never says; X11
-    // and macOS would, through calls MDM doesn't make), so FOCUS_GRACE decides there, as before.
     #[cfg(not(windows))]
     {
         false
@@ -1300,6 +1308,13 @@ impl MenuFocus {
     /// After a pass at `now`: `focused` is whether one of our windows had the focus in it, and
     /// `elsewhere` whether the system said another program has it.
     fn pass(&mut self, focused: bool, elsewhere: bool, now: f64) -> FocusVerdict {
+        // Another program's window is in front: no window of ours is about to take the focus
+        // back (#859). Asked before `focused`, which an X11 window can keep saying while the
+        // user is in another program (XWayland leaves the input focus with it); a menu opened
+        // while another program was in front is left alone.
+        if elsewhere && self.had {
+            return FocusVerdict::Left;
+        }
         if focused {
             self.had = true;
             self.away_since = None;
@@ -1307,10 +1322,6 @@ impl MenuFocus {
         }
         if !self.had {
             return FocusVerdict::Here;
-        }
-        // Another program has it: no window of ours is about to take it back (#859).
-        if elsewhere {
-            return FocusVerdict::Left;
         }
         let since = *self.away_since.get_or_insert(now);
         let away = now - since;
@@ -3353,6 +3364,11 @@ mod tests {
         assert_eq!(f.pass(true, false, 0.0), FocusVerdict::Here);
         assert_eq!(f.pass(true, false, 0.5), FocusVerdict::Here);
         assert_eq!(f.pass(false, true, 1.0), FocusVerdict::Left);
+        // XWayland can leave the input focus with MDM's window while the window manager's active
+        // window is another program's: asked before the focus, so the menu still closes.
+        let mut f = MenuFocus::default();
+        assert_eq!(f.pass(true, false, 0.0), FocusVerdict::Here);
+        assert_eq!(f.pass(true, true, 0.5), FocusVerdict::Left);
         // Away from our windows without another program in front (focus passing between our
         // own windows): the grace, as on Linux.
         let mut f = MenuFocus::default();
