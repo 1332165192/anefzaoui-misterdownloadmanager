@@ -103,6 +103,8 @@ pub struct VideoDialog {
     sound: bool,
     name: String,
     lookup: Option<Slot<(Looked, Option<Declared>)>>,
+    /// A browser hover lookup reused when this dialog opens.
+    shared: Option<crate::videolookup::Shared>,
     /// yt-dlp's answer to the last Look up, as it gave it, for the download chosen from it
     /// (#2201): its first run starts from it instead of reading the page again
     /// (`mdm_tools::video::Preloaded`, as the browser's quality menu does).
@@ -280,6 +282,7 @@ impl VideoDialog {
             folder,
             name: String::new(),
             lookup: None,
+            shared: None,
             info: None,
             declared: None,
             looking: None,
@@ -380,13 +383,54 @@ impl VideoDialog {
         }
     }
 
+    /// Shares a recent browser lookup for this page and request context.
+    pub fn with_shared_lookup(
+        mut self,
+        shared: Option<(crate::videolookup::Shared, InfoSlot)>,
+    ) -> Self {
+        let Some((found, info)) = shared else {
+            return self;
+        };
+        enum State {
+            Looking,
+            Video(Video),
+            Retry,
+        }
+        let state = {
+            let found = found.lock().unwrap_or_else(|e| e.into_inner());
+            match &*found {
+                crate::videolookup::Found::Looking => State::Looking,
+                crate::videolookup::Found::Video(video, _) => State::Video(video.clone()),
+                crate::videolookup::Found::List | crate::videolookup::Found::Failed(_) => {
+                    State::Retry
+                }
+            }
+        };
+        match state {
+            State::Looking => {
+                self.info = Some(info);
+                self.auto_look = false;
+                self.looked_up = self.page.clone();
+                self.shared = Some(found);
+            }
+            State::Video(video) => {
+                self.info = Some(info);
+                self.auto_look = false;
+                self.looked_up = self.page.clone();
+                self.set_video(video);
+            }
+            State::Retry => {}
+        }
+        self
+    }
+
     /// What the window is busy with, for a status line (#2201): the video tool installed on
     /// its first use, or the page being looked up; None when it waits for the user.
     #[allow(dead_code)]
     pub fn stage(&self) -> Option<crate::model::Stage> {
         if self.install.is_some() {
             Some(crate::model::Stage::InstallingTool)
-        } else if self.lookup.is_some() {
+        } else if self.lookup.is_some() || self.shared.is_some() {
             Some(crate::model::Stage::GettingVideo)
         } else {
             None
@@ -654,6 +698,31 @@ impl VideoDialog {
         if let Some(clip) = self.clip.take() {
             self.fill_from_clipboard(&clip);
         }
+        if let Some(shared) = &self.shared {
+            enum Action {
+                Wait,
+                Video(Video),
+                Retry,
+            }
+            let action = match &*shared.lock().unwrap_or_else(|e| e.into_inner()) {
+                crate::videolookup::Found::Looking => Action::Wait,
+                crate::videolookup::Found::Video(video, _) => Action::Video(video.clone()),
+                crate::videolookup::Found::List | crate::videolookup::Found::Failed(_) => {
+                    Action::Retry
+                }
+            };
+            match action {
+                Action::Wait => ctx.request_repaint_after(std::time::Duration::from_millis(50)),
+                Action::Video(video) => {
+                    self.shared = None;
+                    self.set_video(video);
+                }
+                Action::Retry => {
+                    self.shared = None;
+                    self.auto_look = true;
+                }
+            }
+        }
         // Results from the background work.
         let looked = self.lookup.as_ref().and_then(|s| s.lock().unwrap().take());
         if let Some(res) = looked {
@@ -894,6 +963,50 @@ impl VideoDialog {
         crate::dialogs::resolve_path(&self.folder)
     }
 
+    /// Why File name can't be downloaded as typed, checked as it is typed: its stem, with the
+    /// files saved beside it while it downloads, is past the folder's limit (#1102). None for a
+    /// playlist (its names are fitted) or a name that fits.
+    fn name_problem(&self) -> Option<String> {
+        if self.list.is_some() || self.name.trim().is_empty() {
+            return None;
+        }
+        let name = mdm_engine::naming::sanitize(self.name.trim());
+        // The name MDM gave (the page's title) is shortened to fit when it is added; a typed
+        // one is kept as typed, so it is the one checked.
+        if let Some((v, choices)) = &self.video
+            && let Some(c) = choices.get(self.chosen)
+        {
+            let given = file_name(&v.title, c);
+            let given = match self.part() {
+                Ok(Some(p)) => mdm_tools::part::named(&given, &p),
+                _ => given,
+            };
+            if name == mdm_engine::naming::sanitize(given.trim()) {
+                return None;
+            }
+        }
+        let stem = std::path::Path::new(&name)
+            .file_stem()
+            .map(|s| s.to_string_lossy().into_owned())
+            .unwrap_or_default();
+        let dir = self.save_folder();
+        if mdm_engine::naming::stem_fits(&dir, &stem) {
+            return None;
+        }
+        let limits = mdm_engine::naming::Limits::here();
+        let over = match mdm_engine::naming::stem_room(&dir) {
+            Some(room) => limits.len(&stem).saturating_sub(room).max(1),
+            None => limits.len(&stem),
+        };
+        Some(crate::i18n::fmt(
+            // i18n: why Download Now is greyed in Download video (and the File name box is red): the name, with the temporary files saved beside it while it downloads, is longer than the system allows in this folder; {count} = how many characters to remove
+            crate::i18n::t(
+                "The file name is too long for this folder: shorten it by {count} characters",
+            ),
+            &[("count", &over.to_string())],
+        ))
+    }
+
     /// The file name, and Save to (#611), follow the choice, and the part's words its times
     /// (#1662).
     fn name_from_choice(&mut self) {
@@ -992,7 +1105,7 @@ impl VideoDialog {
             edit.request_focus();
             self.focused = true;
         }
-        let busy = self.lookup.is_some() || self.install.is_some();
+        let busy = self.lookup.is_some() || self.shared.is_some() || self.install.is_some();
         let page_ok =
             url::Url::parse(self.page.trim()).is_ok_and(|u| matches!(u.scheme(), "http" | "https"));
         let can_look = page_ok && !busy && ytdlp.is_some();
@@ -1105,7 +1218,7 @@ impl VideoDialog {
             crate::torrentdlg::spinner(ui, pos2(o.x + 18.0, line_y - 4.0), 6.0);
             let msg = match t {
                 Tool::YtDlp => crate::i18n::t("Downloading and verifying yt-dlp..."),
-                Tool::Ffmpeg => crate::i18n::t("Downloading and verifying ffmpeg (about 80 MB)..."),
+                Tool::Ffmpeg => crate::i18n::t("Downloading and verifying ffmpeg (about 7 MB)..."),
                 // i18n: in Download video: MDM downloads Node.js (a program's name) and checks it against its signed checksums
                 Tool::JsRuntime => {
                     crate::i18n::t("Downloading and verifying Node.js (40 to 60 MB)...")
@@ -1393,13 +1506,13 @@ impl VideoDialog {
                 ffmpeg.is_some(),
             );
         } else {
-            winui::edit(
-                ui,
-                r(o, bx, 284.0, (width(ui.ctx()) - 11.0) - bx, 21.0),
-                &mut self.name,
-                true,
-                false,
-            );
+            let name_rc = r(o, bx, 284.0, (width(ui.ctx()) - 11.0) - bx, 21.0);
+            let name_resp = winui::edit(ui, name_rc, &mut self.name, true, false);
+            // Checked as it is typed: a name too long is red and says why, before Download Now.
+            if let Some(problem) = self.name_problem() {
+                winui::error_frame(ui.painter(), name_rc);
+                name_resp.on_hover_text(problem);
+            }
             // The Sound row (#1961), for a video whose sound comes in several languages; the
             // rows under it go lower.
             if self.sound_row() > 0.0 {
@@ -1442,7 +1555,8 @@ impl VideoDialog {
         let buttons_y = BUTTONS_Y + self.split_row() + dy + COVER_ROW;
         // A part whose times can't be (#1662): said on Download Now.
         let part_problem = self.part().err();
-        let ready = chosen && !busy && !stale && part_problem.is_none();
+        let name_problem = self.name_problem();
+        let ready = chosen && !busy && !stale && part_problem.is_none() && name_problem.is_none();
         let kind = |default: bool| match (ready, default) {
             (false, _) => ButtonKind::Disabled,
             (true, true) => ButtonKind::Default,
@@ -1538,6 +1652,10 @@ impl VideoDialog {
             Some(problem) if chosen && !busy && !stale => {
                 winui::why_disabled(now, true, part_problem_text(problem))
             }
+            _ => now,
+        };
+        let now = match &name_problem {
+            Some(problem) if chosen && !busy && !stale => now.on_hover_text(problem),
             _ => now,
         };
         let now = now.clicked() || (ready && winui::enter_pressed(ui));
@@ -1887,14 +2005,14 @@ impl VideoDialog {
                     js_runtime_note(),
                 ))
             }
-            // MDM installs ffmpeg on 64-bit Windows only (its builds are Windows ones, x64 and
-            // ARM64); elsewhere the system's package manager has it, and the note says so instead
-            // of a button.
+            // MDM installs ffmpeg on Windows only (its own build, #2316: x64, ARM64 and 32-bit);
+            // elsewhere the system's package manager has it, and the note says so instead of a
+            // button. The second note is for a Windows processor MDM has no build for.
             (Some(_), None) if mdm_tools::ffmpeg::available() => Some((
                 Tool::Ffmpeg,
                 // i18n: button: download and install the ffmpeg program
                 crate::i18n::mark("Install ffmpeg"),
-                crate::i18n::t("The best qualities, MP3, Opus and FLAC need ffmpeg (about 80 MB)."),
+                crate::i18n::t("The best qualities, MP3, Opus and FLAC need ffmpeg (about 7 MB)."),
             )),
             (Some(_), None) if cfg!(windows) => Some((
                 Tool::Ffmpeg,
@@ -1932,6 +2050,7 @@ impl VideoDialog {
             && !busy
             && !stale
             && self.part().is_ok()
+            && self.name_problem().is_none()
     }
 
     /// On a phone, the qualities as a bottom sheet over the page (its options stay under it,
@@ -2886,6 +3005,9 @@ pub(crate) fn look_up(
             v.set_size(size);
         }
     }
+    if let Looked::Video(v) = &mut looked {
+        server_sizes(rt, v);
+    }
     Ok((looked, declared))
 }
 
@@ -2921,6 +3043,9 @@ pub(crate) fn look_up_kept(
     {
         v.set_size(size);
     }
+    if let Ok(Looked::Video(v)) = &mut res {
+        server_sizes(rt, v);
+    }
     (res, kept)
 }
 
@@ -2933,6 +3058,7 @@ pub fn from_browser(c: &mdm_ipc::Command) -> mdm_tools::proc::FromBrowser {
         user_agent: c.user_agent.clone(),
         cookies: c.cookies.clone(),
         jar: c.cookie_jar.clone(),
+        google: c.google_account.clone(),
     }
 }
 
@@ -3007,6 +3133,62 @@ fn direct_size(
     rt.block_on(mdm_engine::probe(url, headers, &opts))
         .ok()?
         .size
+}
+
+/// How long the servers of a page's unsized formats are waited for, all together (#2199).
+const SIZES_WAIT: std::time::Duration = std::time::Duration::from_secs(6);
+/// The most formats asked about: a page with many is a stream's, whose sizes come otherwise.
+const SIZES_MAX: usize = 16;
+
+/// The sizes yt-dlp didn't say of a page's plain-file formats (#2199: Instagram's), asked of
+/// their servers with the headers yt-dlp would send, all at once and within [`SIZES_WAIT`]:
+/// the qualities then show their size instead of "size unknown". One that doesn't answer in
+/// time, or doesn't say, stays without.
+fn server_sizes(rt: &tokio::runtime::Handle, v: &mut mdm_tools::resolve::Video) {
+    use reqwest::header::{HeaderMap, HeaderName, HeaderValue};
+    let asks = v.sizes_to_ask();
+    if asks.is_empty() {
+        return;
+    }
+    let opts = crate::settings::own_net();
+    let found: Vec<(usize, u64)> = rt.block_on(async {
+        let mut set = tokio::task::JoinSet::new();
+        for (index, address, sent) in asks.into_iter().take(SIZES_MAX) {
+            let Ok(url) = url::Url::parse(&address) else {
+                continue;
+            };
+            let mut headers = HeaderMap::new();
+            let mut opts = opts.clone();
+            for (name, value) in sent {
+                if name.eq_ignore_ascii_case("user-agent") {
+                    opts.speak_as(value);
+                } else if let (Ok(n), Ok(v)) = (
+                    HeaderName::from_bytes(name.as_bytes()),
+                    HeaderValue::from_str(&value),
+                ) {
+                    headers.insert(n, v);
+                }
+            }
+            set.spawn(async move {
+                let size = mdm_engine::probe(url, headers, &opts).await.ok()?.size?;
+                Some((index, size))
+            });
+        }
+        let mut found = Vec::new();
+        let _ = tokio::time::timeout(SIZES_WAIT, async {
+            while let Some(done) = set.join_next().await {
+                if let Ok(Some(f)) = done {
+                    found.push(f);
+                }
+            }
+        })
+        .await;
+        set.abort_all();
+        found
+    });
+    for (index, size) in found {
+        v.set_format_size(index, size);
+    }
 }
 
 /// A browser's name as people know it, from yt-dlp's (`chrome`: Chrome).
@@ -4365,5 +4547,22 @@ mod tests {
         desk.show_qualities(false, false);
         assert!(!desk.qualities);
         assert_eq!(desk.chosen, 0);
+    }
+
+    /// #1102: a typed name too long for its folder (with the files saved beside it while it
+    /// downloads) holds Download Now as it is typed, not failing once started; shortened, it goes.
+    #[test]
+    fn a_typed_name_too_long_holds_download_now() {
+        let mut d = looked_up(false);
+        let (_, video) = rows(&d);
+        choose(&mut d, video);
+        assert!(d.name_problem().is_none());
+        assert!(d.ready());
+        d.name = format!("{}.mp4", "x".repeat(240));
+        assert!(d.name_problem().is_some());
+        assert!(!d.ready());
+        d.name = format!("{}.mp4", "x".repeat(100));
+        assert!(d.name_problem().is_none());
+        assert!(d.ready());
     }
 }

@@ -1028,7 +1028,6 @@
 #. a country's name (where a download's server is)
 	Azerbaijan	أذربيجان
 #. text in phone.rs; text in phonebrowser.rs; text in phonekit.rs; button in setup.rs
-#. the phone's browser: the address bar's hint        "Search or type an address",
 #. the phone's browser: a button, back to the page before
 #. button of the first start's setup window: the step before
 #, machine
@@ -2016,7 +2015,8 @@
 	Downloading again from the start	قيد التنزيل مرة أخرى من البداية
 #. text in the Download video window; text in videophone.rs
 #. the trailing ... means it is still going on: keep it
-	Downloading and verifying ffmpeg (about 80 MB)...	قيد تنزيل ffmpeg والتحقق منه (حوالي 80 ميغابايت)...
+#, machine
+	Downloading and verifying ffmpeg (about 7 MB)...	قيد تنزيل ffmpeg والتحقق منه (حوالي 7 ميغابايت)...
 #. text in gallerydlg.rs; text in galleryphone.rs
 #. the trailing ... means it is still going on: keep it
 	Downloading and verifying gallery-dl...	قيد تنزيل gallery-dl والتحقق منه...
@@ -5282,6 +5282,10 @@
 #. the phone's browser's settings: the search engine
 #, machine
 	Search engine	محرك البحث
+#. text in phonebrowser.rs
+#. the phone's browser: the address bar's hint
+#, machine
+	Search or type an address	ابحث أو اكتب عنوانا
 #. text in langpick.rs
 	Search:	بحث:
 #. text in the Batch download window; text in batchphone.rs
@@ -6171,7 +6175,8 @@
 #. in a download's log (Linux and macOS): the downloaded archive, after it was extracted
 	The archive was moved to the Trash	تم نقل الأرشيف إلى سلة المهملات
 #. text in the Download video window
-	The best qualities, MP3, Opus and FLAC need ffmpeg (about 80 MB).	أفضل الجودات، MP3 وOpus وFLAC تحتاج إلى ffmpeg (حوالي 80 ميغابايت).
+#, machine
+	The best qualities, MP3, Opus and FLAC need ffmpeg (about 7 MB).	أفضل الجودات، MP3 وOpus وFLAC تحتاج إلى ffmpeg (حوالي 7 ميغابايت).
 #. text in the Download video window
 #. in Download video, on 32-bit Windows (no button: no ffmpeg build MDM can check exists for it); Helpers... is the button below
 #. the trailing ... means it is still going on: keep it
@@ -9959,3 +9964,7 @@ unit	{n} MB	{n} ميغابايت
 #. unit after a number in the download list (sizes, speeds, status)
 #. {n} = a number (keep the braces as they are)
 unit	{n} MB/sec	{n} ميغابايت/ثانية
+
+#. General checkbox on macOS: closing the main window also hides its Dock icon; downloads continue in the menu bar
+#, machine
+	Hide the Dock icon when closing the main window	إخفاء أيقونة Dock عند إغلاق النافذة الرئيسية

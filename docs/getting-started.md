@@ -22,7 +22,7 @@ version 0.6.0, each comes for two more kinds of PC too, with the processor in it
 | Files | For |
 |---|---|
 | `...-setup-arm64.exe`, `...-portable-arm64.zip`, `...-arm64.zip` | **Windows on ARM** (PCs with a Snapdragon or another ARM processor). On Windows 11 the x64 files run there too, translated by Windows, more slowly. The ARM64 setup installed over the x64 one replaces it; your list and settings stay, as they are kept in your profile, not with the program. |
-| `...-setup-x86.exe`, `...-portable-x86.zip`, `...-x86.zip` | **32-bit Windows 10.** Not sure which you have? **Settings → System → About → System type** says it. MDM can't download ffmpeg for you there (none is built for 32-bit Windows that MDM can check): to get the best video qualities, choose an ffmpeg of your own in **Helpers...** ([Video](video.md#yt-dlp-and-ffmpeg)). |
+| `...-setup-x86.exe`, `...-portable-x86.zip`, `...-x86.zip` | **32-bit Windows 10.** Not sure which you have? **Settings → System → About → System type** says it. MDM downloads its own ffmpeg there too, as on 64-bit Windows ([Video](video.md#yt-dlp-and-ffmpeg)). |
 
 **Help → Check for updates** updates each copy to the files for its own processor.
 
@@ -281,7 +281,11 @@ used, and how to make and share one.
 
 ## The tray icon
 
-Closing the main window doesn't quit MDM. It hides in the notification area, and downloads, queues and schedules carry on. To make closing quit (a portable copy's folder can then be deleted), untick **Options → General → Keep running when closing the window**. If there is no icon for MDM at all — not in the notification area, nor behind the ^ hidden icons — the window minimizes to the taskbar instead, so downloads continue and there is a way back. An icon behind ^ can be clicked to bring the window back, and starting MDM again always does. On macOS the window closes into the Dock, as Mac apps' windows do: click MDM's icon in the Dock (or in the menu bar) to bring it back, and quit with **Cmd+Q** or **Mister Download Manager → Quit**.
+Closing the main window doesn't quit MDM. It hides in the notification area, and downloads, queues and schedules carry on. To make closing quit (a portable copy's folder can then be deleted), untick **Options → General → Keep running when closing the window**. If there is no icon for MDM at all — not in the notification area, nor behind the ^ hidden icons — the window minimizes to the taskbar instead, so downloads continue and there is a way back. An icon behind ^ can be clicked to bring the window back, and starting MDM again always does. On macOS the Dock icon stays visible by default. To hide it as well, enable **Options → General → Hide the Dock icon when closing the main window**. Reopening the main window restores the Dock icon. If macOS cannot place the menu bar icon, the Dock provides a way back. **Cmd+Q** quits MDM.
+
+On macOS, **Options → General → Launch Mister Download Manager on startup** starts MDM in the menu bar when you sign in, with its main window hidden. Turn the option off to skip the login launch.
+
+On macOS, right-click the menu bar icon and choose **Open Mister Download Manager** or a running download. Each download shows its file name and, when the total size is known, its percentage. Choosing a download opens its progress window and keeps the main window hidden if you closed it. Download complete can appear there too, according to your completion dialog and snooze settings.
 
 On Linux this needs a tray, which most desktops have (KDE Plasma, Xfce, Cinnamon, Ubuntu's GNOME or GNOME with the AppIndicator extension, waybar's tray). On a desktop without one (some tiling window managers), closing the window quits MDM, since there would be nowhere to bring it back from.
 
@@ -291,7 +295,7 @@ On Linux this needs a tray, which most desktops have (KDE Plasma, Xfce, Cinnamon
 - Click the tray icon to see what is downloading: a small panel over the icon lists each running download with its progress bar, how much has come of how much, its speed and the time left, and the progress window's **Pause** (then **Resume**; **Stop and save** for a live stream being recorded) and **Cancel** beside it. **Open Mister Download Manager** at its bottom brings the window back. Its **×**, **Esc**, a click elsewhere or another click on the icon closes it.
 - Double-click the tray icon to bring the window back straight away (Windows).
 - Right-click it for **Add new download**, **Add batch download**, **Downloads in progress**, **Speed Limiter**, **Scheduler**, the main download queue, **Options** and **Exit**.
-- **Downloads in progress** lists the running downloads. Choose one to see its progress window.
+- On Windows and Linux, **Downloads in progress** lists the running downloads. On macOS they are at the top of the menu. Choose one to see its progress window.
 - **Options → General → Show downloads when the notification area icon is clicked** is ticked in a new copy of MDM. Untick it and a click on the icon brings the window back (or hides it there while it is in front), as it did before the panel. An MDM that was set up before the panel keeps that click: tick it to have the panel.
 - On Linux the panel depends on the desktop's tray. KDE Plasma and Xfce send MDM the click, so the panel opens beside the icon. GNOME's AppIndicator extension may open the icon's menu on a left click instead, or send no place for the click: the panel then opens at the top right of the screen, under GNOME's top bar. In a native Wayland session the compositor decides where the panel goes and may not give it the focus, so a click elsewhere doesn't close it there: use its **×** or click the icon again. If the panel doesn't suit your desktop, untick the option above.
 
@@ -301,9 +305,9 @@ A download's progress window can go there as well, with its Minimize or with its
 
 On Windows that button is in the window's title bar, left of Minimize, and in the title bar's menu (Alt+Space). On Linux and macOS it's at the end of the tab row.
 
-To bring the window back, choose it in **Downloads in progress**, or double-click the download in the list.
+To bring the window back, double-click the download in the list, choose its name in the macOS menu bar, or choose it under **Downloads in progress** on Windows and Linux.
 
-To quit, choose **Tasks → Exit** or **Exit** in the tray menu.
+To quit, choose **Tasks → Exit**, press **Cmd+Q** on macOS, or choose **Exit** in the tray menu.
 
 ## Where MDM keeps its data
 

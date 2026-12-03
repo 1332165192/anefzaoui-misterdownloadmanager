@@ -1030,7 +1030,6 @@
 #. a country's name (where a download's server is)
 	Azerbaijan	Azerbaigian
 #. text in phone.rs; text in phonebrowser.rs; text in phonekit.rs; button in setup.rs
-#. the phone's browser: the address bar's hint        "Search or type an address",
 #. the phone's browser: a button, back to the page before
 #. button of the first start's setup window: the step before
 #, machine
@@ -2020,7 +2019,8 @@
 	Downloading again from the start	Nuovo download dall'inizio
 #. text in the Download video window; text in videophone.rs
 #. the trailing ... means it is still going on: keep it
-	Downloading and verifying ffmpeg (about 80 MB)...	Download e verifica di ffmpeg (circa 80 MB)...
+#, machine
+	Downloading and verifying ffmpeg (about 7 MB)...	Download e verifica di ffmpeg (circa 7 MB)...
 #. text in gallerydlg.rs; text in galleryphone.rs
 #. the trailing ... means it is still going on: keep it
 	Downloading and verifying gallery-dl...	Download e verifica di gallery-dl...
@@ -5246,6 +5246,10 @@
 #. the phone's browser's settings: the search engine
 #, machine
 	Search engine	Motore di ricerca
+#. text in phonebrowser.rs
+#. the phone's browser: the address bar's hint
+#, machine
+	Search or type an address	Cerca o digita un indirizzo
 #. text in langpick.rs
 	Search:	Cerca:
 #. text in the Batch download window; text in batchphone.rs
@@ -6134,7 +6138,8 @@
 #. in a download's log (Linux and macOS): the downloaded archive, after it was extracted
 	The archive was moved to the Trash	L'archivio è stato spostato nel Cestino
 #. text in the Download video window
-	The best qualities, MP3, Opus and FLAC need ffmpeg (about 80 MB).	Le qualità migliori, MP3, Opus e FLAC richiedono ffmpeg (circa 80 MB).
+#, machine
+	The best qualities, MP3, Opus and FLAC need ffmpeg (about 7 MB).	Le qualità migliori, MP3, Opus e FLAC richiedono ffmpeg (circa 7 MB).
 #. text in the Download video window
 #. in Download video, on 32-bit Windows (no button: no ffmpeg build MDM can check exists for it); Helpers... is the button below
 #. the trailing ... means it is still going on: keep it

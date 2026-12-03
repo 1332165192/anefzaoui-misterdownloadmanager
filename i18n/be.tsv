@@ -1162,7 +1162,6 @@
 #, machine
 	Azerbaijan	Азербайджан
 #. text in phone.rs; text in phonebrowser.rs; text in phonekit.rs; button in setup.rs
-#. the phone's browser: the address bar's hint        "Search or type an address",
 #. the phone's browser: a button, back to the page before
 #. button of the first start's setup window: the step before
 #, machine
@@ -2338,7 +2337,7 @@
 #. text in the Download video window; text in videophone.rs
 #. the trailing ... means it is still going on: keep it
 #, machine
-	Downloading and verifying ffmpeg (about 80 MB)...	Спампоўка і праверка ffmpeg (каля 80 МБ)...
+	Downloading and verifying ffmpeg (about 7 MB)...	Спампоўка і праверка ffmpeg (каля 7 МБ)...
 #. text in gallerydlg.rs; text in galleryphone.rs
 #. the trailing ... means it is still going on: keep it
 #, machine
@@ -6168,6 +6167,10 @@
 #. the phone's browser's settings: the search engine
 #, machine
 	Search engine	Пошукавая сістэма
+#. text in phonebrowser.rs
+#. the phone's browser: the address bar's hint
+#, machine
+	Search or type an address	Пошук або ўвод адраса
 #. text in langpick.rs
 #, machine
 	Search:	Пошук:
@@ -7211,7 +7214,7 @@
 	The archive was moved to the Trash	Архіў быў перамешчаны ў Сметніцу
 #. text in the Download video window
 #, machine
-	The best qualities, MP3, Opus and FLAC need ffmpeg (about 80 MB).	Для найлепшай якасці, MP3, Opus і FLAC патрэбен ffmpeg (каля 80 МБ).
+	The best qualities, MP3, Opus and FLAC need ffmpeg (about 7 MB).	Для найлепшай якасці, MP3, Opus і FLAC патрэбен ffmpeg (каля 7 МБ).
 #. text in the Download video window
 #. in Download video, on 32-bit Windows (no button: no ffmpeg build MDM can check exists for it); Helpers... is the button below
 #. the trailing ... means it is still going on: keep it

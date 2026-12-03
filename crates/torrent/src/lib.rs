@@ -4354,6 +4354,144 @@ mod tests {
         leecher.stop().await;
     }
 
+    /// #2247: a file unticked while it downloads gets nothing more written to it but the parts
+    /// of the pieces it shares with a ticked neighbour (its first and its last): the pieces in
+    /// flight for it at the untick are dropped, their chunks let go. Before, the piece being
+    /// fetched for it (here a whole one in its middle, slowed to 64 KiB/s) still went in.
+    #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+    async fn a_file_unticked_while_it_downloads_gets_no_more_of_its_own_pieces() {
+        let tmp = tempfile::tempdir().unwrap();
+        let src = tmp.path().join("seed").join("set");
+        std::fs::create_dir_all(&src).unwrap();
+        let a: Vec<u8> = (0..300_001u32).map(|i| (i % 251) as u8 | 1).collect();
+        let b: Vec<u8> = (0..400_003u32).map(|i| (i % 13) as u8 + 1).collect();
+        let c: Vec<u8> = (0..300_007u32).map(|i| (i % 7) as u8 + 1).collect();
+        for (name, bytes) in [("a.bin", &a), ("b.bin", &b), ("c.bin", &c)] {
+            std::fs::write(src.join(name), bytes).unwrap();
+        }
+        let torrent = make_torrent(&src).await;
+        let seeder = Torrents::start(offline(&tmp.path().join("s1")))
+            .await
+            .unwrap();
+        let meta = seeder
+            .metadata(
+                &Source::File(torrent.clone()),
+                Duration::from_secs(10),
+                None,
+            )
+            .await
+            .unwrap();
+        let hash = seeder
+            .add(&torrent, &src, None, Vec::new(), false)
+            .await
+            .unwrap();
+        let deadline = std::time::Instant::now() + Duration::from_secs(20);
+        while seeder.stats(&hash).unwrap().phase != Phase::Finished {
+            assert!(std::time::Instant::now() < deadline);
+            tokio::time::sleep(Duration::from_millis(100)).await;
+        }
+        let addr = seeder.listen_addr().unwrap();
+        let index = |name: &str| {
+            meta.files
+                .iter()
+                .position(|f| f.path.ends_with(name))
+                .unwrap()
+        };
+        let (ia, ib, ic) = (index("a.bin"), index("b.bin"), index("c.bin"));
+        let mut offsets = Vec::new();
+        let mut at = 0u64;
+        for f in &meta.files {
+            offsets.push(at);
+            at += f.size;
+        }
+        let mut config = offline(&tmp.path().join("s2"));
+        config.require_authorization = true;
+        let session = config.state_dir.join("session");
+        let leecher = Torrents::start(config).await.unwrap();
+        let out = meta.folder_in(&tmp.path().join("got"));
+        std::fs::create_dir_all(&out).unwrap();
+        let make = |i: usize| {
+            let path = out.join(&meta.files[i].path);
+            authorized_storage::PreparedFile {
+                index: i,
+                file: std::fs::OpenOptions::new()
+                    .read(true)
+                    .write(true)
+                    .create(true)
+                    .truncate(false)
+                    .open(&path)
+                    .unwrap(),
+                path,
+            }
+        };
+        authorized_storage::authorize_parted(
+            &session,
+            &meta.info_hash,
+            &out,
+            authorized_storage::Prepared {
+                files: vec![make(ia), make(ib), make(ic)],
+                ..Default::default()
+            },
+            Arc::new(|| Err(std::io::ErrorKind::PermissionDenied.into())),
+        );
+        // Slow enough that a piece of b.bin is in flight when it is unticked.
+        leecher.set_download_limit(Some(64 * 1024));
+        let h2 = leecher
+            .add(&torrent, &out, Some(vec![ia, ib, ic]), vec![addr], false)
+            .await
+            .unwrap();
+        let bpath = out.join(&meta.files[ib].path);
+        // Unticked a little into b.bin (a.bin has 300 001 bytes).
+        let deadline = std::time::Instant::now() + Duration::from_secs(60);
+        loop {
+            let s = leecher.stats(&h2).unwrap();
+            // Downloading: while it checks the files it was given, `done` counts that check.
+            if s.phase == Phase::Downloading && s.done >= 400_000 {
+                break;
+            }
+            assert!(std::time::Instant::now() < deadline, "{s:?}");
+            tokio::time::sleep(Duration::from_millis(20)).await;
+        }
+        leecher
+            .choose(&h2, &[ia, ic].into_iter().collect())
+            .await
+            .unwrap();
+        let before = std::fs::read(&bpath).unwrap();
+        leecher.set_download_limit(None);
+        let deadline = std::time::Instant::now() + Duration::from_secs(60);
+        while leecher.stats(&h2).unwrap().phase != Phase::Finished {
+            assert!(std::time::Instant::now() < deadline);
+            tokio::time::sleep(Duration::from_millis(100)).await;
+        }
+        // c.bin is whole: the ticked files lost nothing.
+        assert_eq!(std::fs::read(out.join(&meta.files[ic].path)).unwrap(), c);
+        let after = std::fs::read(&bpath).unwrap();
+        let piece = 16 * 1024u64;
+        let base = offsets[ib];
+        let mut changed = std::collections::BTreeSet::new();
+        for (i, (x, y)) in before
+            .iter()
+            .chain(std::iter::repeat(&0u8))
+            .zip(after.iter())
+            .enumerate()
+        {
+            if x != y {
+                changed.insert((base + i as u64) / piece);
+            }
+        }
+        // Only b.bin's first and last pieces are shared (with a.bin and c.bin).
+        let (first, last) = (base / piece, (base + b.len() as u64 - 1) / piece);
+        assert!(!base.is_multiple_of(piece) && !(base + b.len() as u64).is_multiple_of(piece));
+        assert!(
+            changed.iter().all(|p| *p == first || *p == last),
+            "pieces of b.bin written after its untick: {changed:?} (shared: {first}, {last})"
+        );
+        leecher.remove(&h2, false).await.unwrap();
+        authorized_storage::forget(&session, &h2);
+        seeder.stop().await;
+        leecher.stop().await;
+    }
+
     /// #1623: added again while it downloads (a file ticked), it keeps every piece it had, not
     /// only those of librqbit's last saved piece map (written every 16 MiB, so here never):
     /// none is fetched twice, and the file comes whole.

@@ -1162,7 +1162,6 @@
 #, machine
 	Azerbaijan	അസർബൈജാൻ
 #. text in phone.rs; text in phonebrowser.rs; text in phonekit.rs; button in setup.rs
-#. the phone's browser: the address bar's hint        "Search or type an address",
 #. the phone's browser: a button, back to the page before
 #. button of the first start's setup window: the step before
 #, machine
@@ -2338,7 +2337,7 @@
 #. text in the Download video window; text in videophone.rs
 #. the trailing ... means it is still going on: keep it
 #, machine
-	Downloading and verifying ffmpeg (about 80 MB)...	ffmpeg ഡൗൺലോഡ് ചെയ്യുകയും പരിശോധിക്കുകയും ചെയ്യുന്നു (ഏകദേശം 80 MB)...
+	Downloading and verifying ffmpeg (about 7 MB)...	ffmpeg ഡൗൺലോഡ് ചെയ്യുകയും പരിശോധിക്കുകയും ചെയ്യുന്നു (ഏകദേശം 7 MB)...
 #. text in gallerydlg.rs; text in galleryphone.rs
 #. the trailing ... means it is still going on: keep it
 #, machine
@@ -6168,6 +6167,10 @@
 #. the phone's browser's settings: the search engine
 #, machine
 	Search engine	തിരയൽ എഞ്ചിൻ
+#. text in phonebrowser.rs
+#. the phone's browser: the address bar's hint
+#, machine
+	Search or type an address	തിരയുക അല്ലെങ്കിൽ ഒരു വിലാസം ടൈപ്പ് ചെയ്യുക
 #. text in langpick.rs
 #, machine
 	Search:	തിരയുക:
@@ -7211,7 +7214,7 @@
 	The archive was moved to the Trash	ആർക്കൈവ് ട്രാഷിലേക്ക് മാറ്റി
 #. text in the Download video window
 #, machine
-	The best qualities, MP3, Opus and FLAC need ffmpeg (about 80 MB).	മികച്ച ഗുണമേന്മകളായ MP3, Opus, FLAC എന്നിവയ്ക്ക് ffmpeg (ഏകദേശം 80 MB) ആവശ്യമാണ്.
+	The best qualities, MP3, Opus and FLAC need ffmpeg (about 7 MB).	മികച്ച ഗുണമേന്മകളായ MP3, Opus, FLAC എന്നിവയ്ക്ക് ffmpeg (ഏകദേശം 7 MB) ആവശ്യമാണ്.
 #. text in the Download video window
 #. in Download video, on 32-bit Windows (no button: no ffmpeg build MDM can check exists for it); Helpers... is the button below
 #. the trailing ... means it is still going on: keep it

@@ -1162,7 +1162,6 @@
 #, machine
 	Azerbaijan	อาเซอร์ไบจาน
 #. text in phone.rs; text in phonebrowser.rs; text in phonekit.rs; button in setup.rs
-#. the phone's browser: the address bar's hint        "Search or type an address",
 #. the phone's browser: a button, back to the page before
 #. button of the first start's setup window: the step before
 #, machine
@@ -2338,7 +2337,7 @@
 #. text in the Download video window; text in videophone.rs
 #. the trailing ... means it is still going on: keep it
 #, machine
-	Downloading and verifying ffmpeg (about 80 MB)...	กำลังดาวน์โหลดและยืนยัน ffmpeg (ประมาณ 80 MB)...
+	Downloading and verifying ffmpeg (about 7 MB)...	กำลังดาวน์โหลดและยืนยัน ffmpeg (ประมาณ 7 MB)...
 #. text in gallerydlg.rs; text in galleryphone.rs
 #. the trailing ... means it is still going on: keep it
 #, machine
@@ -6152,6 +6151,10 @@
 #. the phone's browser's settings: the search engine
 #, machine
 	Search engine	เครื่องมือค้นหา
+#. text in phonebrowser.rs
+#. the phone's browser: the address bar's hint
+#, machine
+	Search or type an address	ค้นหาหรือพิมพ์ที่อยู่
 #. text in langpick.rs
 #, machine
 	Search:	ค้นหา:
@@ -7195,7 +7198,7 @@
 	The archive was moved to the Trash	ย้ายไฟล์เก็บถาวรไปยังถังขยะแล้ว
 #. text in the Download video window
 #, machine
-	The best qualities, MP3, Opus and FLAC need ffmpeg (about 80 MB).	คุณภาพที่ดีที่สุด, MP3, Opus และ FLAC ต้องใช้ ffmpeg (ประมาณ 80 MB)
+	The best qualities, MP3, Opus and FLAC need ffmpeg (about 7 MB).	คุณภาพที่ดีที่สุด, MP3, Opus และ FLAC ต้องใช้ ffmpeg (ประมาณ 7 MB)
 #. text in the Download video window
 #. in Download video, on 32-bit Windows (no button: no ffmpeg build MDM can check exists for it); Helpers... is the button below
 #. the trailing ... means it is still going on: keep it

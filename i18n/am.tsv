@@ -1162,7 +1162,6 @@
 #, machine
 	Azerbaijan	አዘርባይጃን
 #. text in phone.rs; text in phonebrowser.rs; text in phonekit.rs; button in setup.rs
-#. the phone's browser: the address bar's hint        "Search or type an address",
 #. the phone's browser: a button, back to the page before
 #. button of the first start's setup window: the step before
 #, machine
@@ -2343,7 +2342,7 @@
 #. text in the Download video window; text in videophone.rs
 #. the trailing ... means it is still going on: keep it
 #, machine
-	Downloading and verifying ffmpeg (about 80 MB)...	ffmpeg (80 ሜባ ገደማ) በመውረድ ላይ እና በመረጋገጥ ላይ ነው...
+	Downloading and verifying ffmpeg (about 7 MB)...	ffmpeg (7 ሜባ ገደማ) በመውረድ ላይ እና በመረጋገጥ ላይ ነው...
 #. text in gallerydlg.rs; text in galleryphone.rs
 #. the trailing ... means it is still going on: keep it
 #, machine
@@ -6173,6 +6172,10 @@
 #. the phone's browser's settings: the search engine
 #, machine
 	Search engine	የፍለጋ ፕሮግራም
+#. text in phonebrowser.rs
+#. the phone's browser: the address bar's hint
+#, machine
+	Search or type an address	ይፈልጉ ወይም አድራሻ ያስገቡ
 #. text in langpick.rs
 #, machine
 	Search:	ፈልጉ፦
@@ -7216,7 +7219,7 @@
 	The archive was moved to the Trash	ማህደሩ ወደ መጣያ ተወስዷል
 #. text in the Download video window
 #, machine
-	The best qualities, MP3, Opus and FLAC need ffmpeg (about 80 MB).	ምርጥ ጥራቶች፣ MP3፣ Opus እና FLAC ffmpeg (80 ሜባ ገደማ) ያስፈልጋቸዋል።
+	The best qualities, MP3, Opus and FLAC need ffmpeg (about 7 MB).	ምርጥ ጥራቶች፣ MP3፣ Opus እና FLAC ffmpeg (7 ሜባ ገደማ) ያስፈልጋቸዋል።
 #. text in the Download video window
 #. in Download video, on macOS and Linux (no button: the system installs it)
 #, machine

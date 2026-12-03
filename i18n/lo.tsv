@@ -1162,7 +1162,6 @@
 #, machine
 	Azerbaijan	ອາແຊກບາຍຊານ
 #. text in phone.rs; text in phonebrowser.rs; text in phonekit.rs; button in setup.rs
-#. the phone's browser: the address bar's hint        "Search or type an address",
 #. the phone's browser: a button, back to the page before
 #. button of the first start's setup window: the step before
 #, machine
@@ -2338,7 +2337,7 @@
 #. text in the Download video window; text in videophone.rs
 #. the trailing ... means it is still going on: keep it
 #, machine
-	Downloading and verifying ffmpeg (about 80 MB)...	ກຳລັງດາວໂຫຼດ ແລະກວດສອບ ffmpeg (ປະມານ 80 MB)...
+	Downloading and verifying ffmpeg (about 7 MB)...	ກຳລັງດາວໂຫຼດ ແລະກວດສອບ ffmpeg (ປະມານ 7 MB)...
 #. text in gallerydlg.rs; text in galleryphone.rs
 #. the trailing ... means it is still going on: keep it
 #, machine
@@ -6152,6 +6151,10 @@
 #. the phone's browser's settings: the search engine
 #, machine
 	Search engine	ເຄື່ອງຈັກຊອກຫາ
+#. text in phonebrowser.rs
+#. the phone's browser: the address bar's hint
+#, machine
+	Search or type an address	ຊອກຫາ ຫຼື ພິມທີ່ຢູ່
 #. text in langpick.rs
 #, machine
 	Search:	ຊອກຫາ:
@@ -7195,7 +7198,7 @@
 	The archive was moved to the Trash	ໄຟລ໌ເກັບມ້ຽນຖືກຍ້າຍໄປທີ່ຖັງຂີ້ເຫຍື້ອ
 #. text in the Download video window
 #, machine
-	The best qualities, MP3, Opus and FLAC need ffmpeg (about 80 MB).	ຄຸນນະພາບດີທີ່ສຸດ, MP3, Opus ແລະ FLAC ຕ້ອງການ ffmpeg (ປະມານ 80 MB).
+	The best qualities, MP3, Opus and FLAC need ffmpeg (about 7 MB).	ຄຸນນະພາບດີທີ່ສຸດ, MP3, Opus ແລະ FLAC ຕ້ອງການ ffmpeg (ປະມານ 7 MB).
 #. text in the Download video window
 #. in Download video, on 32-bit Windows (no button: no ffmpeg build MDM can check exists for it); Helpers... is the button below
 #. the trailing ... means it is still going on: keep it
