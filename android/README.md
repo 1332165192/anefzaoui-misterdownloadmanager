@@ -17,7 +17,7 @@ The Gradle build has two flavors, and they differ in one place each: `editions` 
 | | `full` (GitHub, F-Droid) | `play` (Google Play) |
 |---|---|---|
 | Downloads from YouTube (youtube.com, youtu.be, music.youtube.com, m.youtube.com, youtube-nocookie.com, googlevideo.com) | yes | no: a shared, opened, copied or typed address there is refused with a short message, and a download from there in a list never starts |
-| Video pages (the APK's Python, ffmpeg and QuickJS) | yes, with the yt-dlp MDM installs and keeps up to date | yes, with the yt-dlp the APK carries (2026.10.26, pinned by its SHA-256), updated only with the app |
+| Video pages (the APK's Python, ffmpeg and QuickJS) | yes, with the yt-dlp MDM installs and keeps up to date | yes, with the yt-dlp the APK carries (2026.11.23, pinned by its SHA-256), updated only with the app |
 | Updating itself or its helpers from outside its store | not yet (part 3 adds the full edition's updater) | never: no helper (yt-dlp, ffmpeg, gallery-dl, Node.js) is downloaded at all (`mdm_tools::freeze_helpers`), and Options has no Helpers |
 
 Everything else is the same: files, torrents, queues, the Scheduler, the phone layout.

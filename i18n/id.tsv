@@ -1995,7 +1995,8 @@
 	Downloading again from the start	Mengunduh lagi dari awal
 #. text in the Download video window; text in videophone.rs
 #. the trailing ... means it is still going on: keep it
-	Downloading and verifying ffmpeg (about 80 MB)...	Mengunduh dan memverifikasi ffmpeg (sekitar 80 MB)...
+#, machine
+	Downloading and verifying ffmpeg (about 7 MB)...	Mengunduh dan memverifikasi ffmpeg (sekitar 7 MB)...
 #. text in gallerydlg.rs; text in galleryphone.rs
 #. the trailing ... means it is still going on: keep it
 	Downloading and verifying gallery-dl...	Mengunduh dan memverifikasi gallery-dl...
@@ -6080,7 +6081,8 @@
 #. in a download's log (Linux and macOS): the downloaded archive, after it was extracted
 	The archive was moved to the Trash	Arsip dipindahkan ke Sampah
 #. text in the Download video window
-	The best qualities, MP3, Opus and FLAC need ffmpeg (about 80 MB).	Kualitas terbaik, MP3, Opus, dan FLAC memerlukan ffmpeg (sekitar 80 MB).
+#, machine
+	The best qualities, MP3, Opus and FLAC need ffmpeg (about 7 MB).	Kualitas terbaik, MP3, Opus, dan FLAC memerlukan ffmpeg (sekitar 7 MB).
 #. text in the Download video window
 #. in Download video, on 32-bit Windows (no button: no ffmpeg build MDM can check exists for it); Helpers... is the button below
 #. the trailing ... means it is still going on: keep it

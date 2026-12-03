@@ -1105,7 +1105,7 @@ impl VideoDialog {
             crate::torrentdlg::spinner(ui, pos2(o.x + 18.0, line_y - 4.0), 6.0);
             let msg = match t {
                 Tool::YtDlp => crate::i18n::t("Downloading and verifying yt-dlp..."),
-                Tool::Ffmpeg => crate::i18n::t("Downloading and verifying ffmpeg (about 80 MB)..."),
+                Tool::Ffmpeg => crate::i18n::t("Downloading and verifying ffmpeg (about 7 MB)..."),
                 // i18n: in Download video: MDM downloads Node.js (a program's name) and checks it against its signed checksums
                 Tool::JsRuntime => {
                     crate::i18n::t("Downloading and verifying Node.js (40 to 60 MB)...")
@@ -1887,14 +1887,14 @@ impl VideoDialog {
                     js_runtime_note(),
                 ))
             }
-            // MDM installs ffmpeg on 64-bit Windows only (its builds are Windows ones, x64 and
-            // ARM64); elsewhere the system's package manager has it, and the note says so instead
-            // of a button.
+            // MDM installs ffmpeg on Windows only (its own build, #2316: x64, ARM64 and 32-bit);
+            // elsewhere the system's package manager has it, and the note says so instead of a
+            // button. The second note is for a Windows processor MDM has no build for.
             (Some(_), None) if mdm_tools::ffmpeg::available() => Some((
                 Tool::Ffmpeg,
                 // i18n: button: download and install the ffmpeg program
                 crate::i18n::mark("Install ffmpeg"),
-                crate::i18n::t("The best qualities, MP3, Opus and FLAC need ffmpeg (about 80 MB)."),
+                crate::i18n::t("The best qualities, MP3, Opus and FLAC need ffmpeg (about 7 MB)."),
             )),
             (Some(_), None) if cfg!(windows) => Some((
                 Tool::Ffmpeg,

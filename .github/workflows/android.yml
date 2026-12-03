@@ -9,6 +9,10 @@
 # screenshots, the notifications and the logs are the run's artifacts. The release pipeline runs
 # too, unsigned (the `release` job; the maintainer signs releases on their own computer,
 # android/RELEASING.md).
+#
+# A pull request runs it only when the Android app is affected (the `plan` job,
+# tools/ci/affected.py: mdm-android or a crate it builds with, android/, its tools); main and
+# manual runs always do.
 name: Android
 
 on:
@@ -23,16 +27,9 @@ on:
       - "tools/android/**"
       - "tools/shots/android.sh"
       - ".github/workflows/android.yml"
+  # Every pull request: the plan job decides (a workflow-level paths list can't follow the crate
+  # graph).
   pull_request:
-    paths:
-      - "android/**"
-      - "crates/**"
-      - "Cargo.toml"
-      - "Cargo.lock"
-      - "i18n/*.tsv"
-      - "tools/android/**"
-      - "tools/shots/android.sh"
-      - ".github/workflows/android.yml"
   workflow_dispatch:
 
 concurrency:
@@ -50,6 +47,23 @@ env:
   GRADLE_VERSION: "8.14.3"
 
 jobs:
+  # Whether this run needs the Android app (.github/actions/affected, tools/ci/affected.py): on
+  # a pull request, when it is affected; on anything else, always.
+  plan:
+    name: what to run
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      android: ${{ steps.affected.outputs.android }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+          # A pull request's merge commit and its first parent, the base it is compared with.
+          fetch-depth: 2
+      - id: affected
+        uses: ./.github/actions/affected
+
   # The release manifests as AGP merges them (both editions), checked for what large screens
   # need (no locked orientation, no resizeableActivity="false"), then app-store-compliance's
   # release audit (https://github.com/mjmirza/app-store-compliance) over a copy of android/ and
@@ -59,6 +73,8 @@ jobs:
   # its report is an artifact, its verdict doesn't fail the run.
   compliance:
     name: Store compliance (advisory)
+    needs: plan
+    if: needs.plan.outputs.android == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
@@ -133,6 +149,8 @@ jobs:
 
   apk:
     name: APKs and emulator
+    needs: plan
+    if: needs.plan.outputs.android == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 150
     steps:
@@ -300,6 +318,8 @@ jobs:
   # maintainer's signed build.
   release:
     name: Release build (unsigned)
+    needs: plan
+    if: needs.plan.outputs.android == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 180
     env:
