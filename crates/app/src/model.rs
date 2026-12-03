@@ -571,6 +571,10 @@ pub struct Item {
     pub id: u64,
     pub url: Url,
     pub file_name: String,
+    /// The browser's name for the response, kept apart from the possibly renamed local file.
+    /// One download endpoint can serve different files with the very same URL (#2244).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub browser_file_name: Option<String>,
     pub dest: PathBuf,
     pub size: Option<u64>,
     pub downloaded: u64,
@@ -1654,6 +1658,7 @@ impl Item {
             gallery: None,
             zip: None,
             log: Vec::new(),
+            browser_file_name: None,
             name_from_url: false,
             number_at_start: false,
             replace_file: None,

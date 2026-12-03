@@ -85,6 +85,14 @@ struct GoneLook {
 /// How a finished file is looked at for [`GoneLook`] (`model::finished_file_gone`; a test's).
 type GoneCheck = std::sync::Arc<dyn Fn(&std::path::Path) -> bool + Send + Sync>;
 
+/// Only the browser's intercepted file name identifies a response. A command-line /f is the
+/// user's choice of where to save it and does not change a download's identity.
+fn captured_name(cmd: &ipc::Command) -> Option<&str> {
+    cmd.name
+        .as_deref()
+        .filter(|name| cmd.browser_handoff && !name.is_empty())
+}
+
 /// [`DupStep`] for Options' `action` when `found` is the download already there and whether its
 /// finished file is gone (#342).
 fn duplicate_step(action: u8, found: Option<(u64, bool)>) -> DupStep {
@@ -3562,6 +3570,7 @@ impl App {
         item.referer = context.referer.clone().filter(|r| !r.is_empty());
         // The page it was started from (#607), whole: Refresh download address opens it.
         item.page = context.page_url.clone().filter(|p| !p.is_empty());
+        item.browser_file_name = captured_name(&context).map(str::to_owned);
         item.private_window = context.private;
         let private = context.private;
         item.context = context;
@@ -4799,7 +4808,9 @@ impl App {
         if self.take_fresh_address(&url, &cmd) {
             return;
         }
-        if !self.duplicate_gate(&url, || Pending::Command(Box::new(cmd.clone()))) {
+        if !self.duplicate_gate(&url, captured_name(&cmd), || {
+            Pending::Command(Box::new(cmd.clone()))
+        }) {
             return;
         }
         // Options → Downloads → "Show start download dialog" off: start (or only queue) at once.
@@ -6719,6 +6730,9 @@ impl App {
         ));
         // The browser's request for the new address goes with it from now on, as a new
         // download's does (`push_item`).
+        if let Some(name) = captured_name(cmd) {
+            item.browser_file_name = Some(name.to_owned());
+        }
         item.context = cmd.clone();
         item.set_referer(cmd.referer.clone());
         if let Some(page) = page {
@@ -13971,8 +13985,23 @@ impl App {
     /// Options → Downloads → "If a duplicate download link is added": true when adding `url`
     /// goes on now. 0 asks (`pending` waits), 1 adds it with a numbered name, 2 replaces the
     /// download already there, 3 opens that one (finished) or resumes it.
-    fn duplicate_gate(&mut self, url: &url::Url, pending: impl FnOnce() -> Pending) -> bool {
-        match self.duplicate_of(|i| i.url == *url, false) {
+    fn duplicate_gate(
+        &mut self,
+        url: &url::Url,
+        name: Option<&str>,
+        pending: impl FnOnce() -> Pending,
+    ) -> bool {
+        let same = |i: &Item| {
+            i.url == *url
+                && match (name, i.browser_file_name.as_deref()) {
+                    (Some(new), Some(old)) => new == old,
+                    // A list saved before #2244 has only the local name. A positively identified
+                    // browser download with a different name should not overwrite that older file.
+                    (Some(new), None) if i.direct && i.page.is_some() => new == i.file_name,
+                    _ => true,
+                }
+        };
+        match self.duplicate_of(same, false) {
             DupStep::Add | DupStep::Replace(..) => true,
             DupStep::Existing(_) => false,
             DupStep::Ask(dup) => {
@@ -14070,7 +14099,7 @@ impl App {
         match pending {
             Pending::Command(cmd) => self.handle_command(*cmd, ctx),
             Pending::Url(new) => {
-                if self.duplicate_gate(&new.url, || {
+                if self.duplicate_gate(&new.url, None, || {
                     Pending::Url(dialogs::NewUrl {
                         url: new.url.clone(),
                         login: new.login.clone(),
@@ -15742,7 +15771,7 @@ impl App {
                 Outcome::Done(new) => {
                     self.add_url = None;
                     let url = new.url.clone();
-                    if self.duplicate_gate(&url, || {
+                    if self.duplicate_gate(&url, None, || {
                         Pending::Url(dialogs::NewUrl {
                             url: new.url.clone(),
                             login: new.login.clone(),
@@ -20454,6 +20483,41 @@ mod start_disk_tests {
             );
             app.stop(id);
         }
+    }
+
+    #[test]
+    fn browser_captures_distinguish_the_files_served_by_one_address() {
+        let folder = tempfile::tempdir().unwrap();
+        let mut app = app_with(vec![]);
+        app.settings.duplicate_action = 0;
+        let ctx = egui::Context::default();
+        let capture = |name: &str| ipc::Command {
+            url: Some(address("download").to_string()),
+            name: Some(name.to_owned()),
+            dir: Some(folder.path().to_string_lossy().into_owned()),
+            later: true,
+            silent: true,
+            browser_handoff: true,
+            page_url: Some(address("files").to_string()),
+            mime: Some("application/zip".into()),
+            ..Default::default()
+        };
+        app.handle_command(capture("first.zip"), &ctx);
+        app.handle_command(capture("second.zip"), &ctx);
+        assert!(app.duplicate.is_none());
+        assert_eq!(app.items.len(), 2);
+        let second = app.items[1].id;
+        // A new local name and a restart both leave the browser's source name intact.
+        app.items[1].file_name = "renamed.zip".into();
+        app.items[1] =
+            serde_json::from_value(serde_json::to_value(&app.items[1]).unwrap()).unwrap();
+        app.handle_command(capture("second.zip"), &ctx);
+        assert_eq!(app.duplicate.take().unwrap().0, second);
+        // A manually named download still follows the address-only rule.
+        let mut manual = capture("third.zip");
+        manual.browser_handoff = false;
+        app.handle_command(manual, &ctx);
+        assert_eq!(app.duplicate.take().unwrap().0, app.items[0].id);
     }
 
     /// Adding an address already in the list as a finished download doesn't look at its file on

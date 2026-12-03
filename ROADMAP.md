@@ -2255,6 +2255,8 @@ Everything below ships together, in version 0.6.0, the next release.
 - ✅ Windows: a dialog that opens while you are in another program (the duplicate download
   question the browser asks, Download File Info) no longer brings the main window up behind it;
   it has its own taskbar button
+- ✅ Different files captured by the browser at one download address get their own rows
+  ([#2244](https://github.com/anefzaoui/misterdownloadmanager/issues/2244))
 - ✅ The same video picked from the quality menu in a second tab of its page is a duplicate, even
   when its stream's address is signed for each load (it was downloaded again without a word)
 - ✅ **Refresh download address** opens the file page a file host's Download button was on (a
