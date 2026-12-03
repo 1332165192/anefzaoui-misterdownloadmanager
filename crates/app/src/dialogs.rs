@@ -5028,15 +5028,16 @@ impl TurnOffCountdown {
 
 /// "Confirm deletion of downloads": Delete / Remove / Delete All Completed. Asks whether the
 /// files go too (user, 2026-10-29: IDM's checkbox; for an unfinished download its data so far),
-/// for one download or several. `Done((files, dont_show_again))` on Yes. The box is never
-/// remembered (#1563): unticked, or ticked by Shift+Delete for this once; ticked, the window
-/// says how many finished files go with it.
+/// for one download or several. `Done((files, dont_show_again))` on Yes. A selection containing
+/// finished downloads starts unticked unless opened with Shift+Delete (#1563).
 pub struct ConfirmDelete {
     pub ids: Vec<u64>,
     /// The file name when there is one download.
     name: String,
-    /// One download, not complete (IDM's wording).
+    /// All selected downloads were unfinished when the question opened.
     unfinished: bool,
+    /// An ordinary Delete of only unfinished downloads can remember the answer.
+    pub remember_unfinished: bool,
     /// "Also delete the files from disk".
     pub files: bool,
     /// How many of the downloads are finished: their files go too when `files` is ticked.
@@ -5045,13 +5046,19 @@ pub struct ConfirmDelete {
 }
 
 impl ConfirmDelete {
-    /// `files`: the checkbox's first state (ticked only by Shift+Delete / Remove with files).
-    pub fn new(ids: Vec<u64>, name: String, unfinished: bool, files: bool, finished: u64) -> Self {
+    pub fn new(
+        ids: Vec<u64>,
+        name: String,
+        unfinished_choice: Option<bool>,
+        with_files: bool,
+        finished: u64,
+    ) -> Self {
         ConfirmDelete {
             ids,
             name,
-            unfinished,
-            files,
+            unfinished: unfinished_choice.is_some(),
+            remember_unfinished: unfinished_choice.is_some() && !with_files,
+            files: with_files || unfinished_choice.unwrap_or(false),
             finished,
             dont_show: false,
         }

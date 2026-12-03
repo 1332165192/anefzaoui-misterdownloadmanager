@@ -1136,8 +1136,10 @@ Everything below ships together, in version 0.6.0, the next release.
   it off; the command line has `update-helpers`
   ([#1544](https://github.com/anefzaoui/misterdownloadmanager/issues/1544))
 - ✅ Deleting a download keeps its file unless **Also delete the files from disk** is ticked in
-  that very question: the box starts unticked every time (only **Shift+Delete** and **Remove
-  with files** tick it, once), it says how many finished files go with it, a question turned
+  that question. Only a selection of unfinished downloads recalls its last choice
+  ([#2045](https://github.com/anefzaoui/misterdownloadmanager/issues/2045)). A selection with
+  finished downloads starts unticked except for **Shift+Delete** or **Remove with files**.
+  The question says how many finished files go with it, a question turned
   off only takes downloads off the list, and deleting files always asks
   ([#1563](https://github.com/anefzaoui/misterdownloadmanager/issues/1563))
 - ✅ The command line's downloads, look-ups, helper installs and torrents go through Options →
