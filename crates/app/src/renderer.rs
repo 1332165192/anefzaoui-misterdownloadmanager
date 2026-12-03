@@ -1855,6 +1855,9 @@ fn gl_paint_failed(main: bool, error: &str, in_a_row: u32, failing_for: std::tim
 /// an update), and draws as the failure markers now say.
 fn start_again(why: &str) {
     tracing::warn!("{why}: starting MDM again");
+    // The downloads aren't the window's: those running go on in the next copy (#2278). Each
+    // resumes from its last saved state; the list said them stopped at the next start before.
+    crate::interrupted::note_running();
     // The AppImage file itself on Linux (this program sits in its temporary mount).
     #[cfg(windows)]
     let program = std::env::current_exe().ok();

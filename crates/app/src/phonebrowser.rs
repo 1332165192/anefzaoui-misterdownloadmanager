@@ -511,7 +511,8 @@ pub fn texts_json() -> String {
         "Lists not downloaded yet",
         // i18n: the phone's browser: the shield before the block lists are there
         "Ad blocking starts soon",
-        // i18n: the phone's browser: the address bar's hint        "Search or type an address",
+        // i18n: the phone's browser: the address bar's hint
+        "Search or type an address",
         // i18n: the phone's browser: a button, back to the page before
         "Back",
         // i18n: the phone's browser: a button, forward to the next page
