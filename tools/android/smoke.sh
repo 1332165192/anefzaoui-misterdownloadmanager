@@ -5,7 +5,7 @@
 # tablet's; a queue that goes on and finishes with the app in the background, each of its files
 # then in the Download folder under its own name; the Play edition refusing YouTube addresses by
 # each way a link comes in, and downloading into a folder it makes and one another app made.
-# Each edition's first start, freshly installed, opens the phone's own language page, never the
+# Each edition's first start, freshly installed, opens the phone's own Welcome page, never the
 # desktop's setup window; neither edition crashes. Screenshots, the notifications and the app's
 # log go to $OUT.
 #
@@ -206,28 +206,28 @@ wait_for() { # seconds, then a command that must succeed
 }
 
 # A fresh install's first start (the edition's name): what it shows first is the phone's own
-# language page, never the desktop's setup window (a small list, Back and Finish), which a
+# Welcome page (the language a row on it), never the desktop's setup window (a small list, Back and Finish), which a
 # fresh install on a phone once showed while every check here passed. The app logs which of the
 # two it opened (app.rs `first_start_setup`), from the branch that chooses: that is the check.
 # The screen is egui's drawing, one surface uiautomator can't read, so the screenshot is the
 # evidence, not the test.
 first_frame_drawn() { app_log | grep -q "first frame drawn"; }
-first_start_said() { app_log | grep -qE "first start: (the phone's language page|the setup window)"; }
+first_start_said() { app_log | grep -qE "first start: (the phone's Welcome page|the setup window)"; }
 first_start() {
   wait_for 60 first_frame_drawn || fail "the $1 edition drew no first frame in 60 s"
   wait_for 20 first_start_said \
-    || fail "the $1 edition's first start opened neither the phone's language page nor the setup window"
+    || fail "the $1 edition's first start opened neither the phone's Welcome page nor the setup window"
   # The page opened on that frame, drawn on the next ones.
   sleep 2
   shot "fresh-first-start-$1"
   app_log | grep -E "first frame drawn|first start" > "$OUT/fresh-first-start-$1.txt" || true
   cat "$OUT/fresh-first-start-$1.txt"
   if grep -q "first start: the setup window" "$OUT/fresh-first-start-$1.txt"; then
-    fail "the $1 edition's first start showed the desktop's setup window, not the phone's language page (fresh-first-start-$1.png)"
+    fail "the $1 edition's first start showed the desktop's setup window, not the phone's Welcome page (fresh-first-start-$1.png)"
   fi
-  grep -q "first start: the phone's language page" "$OUT/fresh-first-start-$1.txt" \
-    || fail "the $1 edition's first start didn't open the phone's language page"
-  echo "first start: the phone's language page ($1 edition)"
+  grep -q "first start: the phone's Welcome page" "$OUT/fresh-first-start-$1.txt" \
+    || fail "the $1 edition's first start didn't open the phone's Welcome page"
+  echo "first start: the phone's Welcome page ($1 edition)"
 }
 
 # No crash of the app (the edition's name): none in the system's crash log (a Java exception's
@@ -465,6 +465,12 @@ sleep 2
 app_log > "$OUT/full-app.log"
 adb logcat -d > "$OUT/full-logcat.txt" || true
 no_crash full
+# No desktop window may be drawn on the phone (phone.rs desktop_window): every screen the test
+# opened is built from the phone's own parts. The line is in the app's log, not logcat.
+app_log > "$OUT/full-guard.log"
+if grep -F "desktop window on the phone:" "$OUT/full-guard.log"; then
+  fail "a desktop window was drawn on the phone (above)"
+fi
 uninstall_app full
 
 echo "== the Play edition: YouTube addresses refused, however they come in"
@@ -516,6 +522,9 @@ echo "play: both downloads under their names, nothing left beside them or in the
 shot 11-play-downloads-done
 app_log > "$OUT/play-app.log"
 adb logcat -d > "$OUT/play-logcat.txt" || true
+if grep -F "desktop window on the phone:" "$OUT/play-app.log"; then
+  fail "a desktop window was drawn on the phone (above)"
+fi
 adb shell pidof "$PKG" >/dev/null || fail "the Play edition ended"
 no_crash play
 uninstall_app play

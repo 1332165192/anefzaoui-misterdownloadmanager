@@ -189,6 +189,9 @@ object Browser {
             History.clear()
             "ok:"
         }
+        // Download video's "Signed in, try again" (crates/app/src/signin.rs): the cookies the
+        // browser's normal tabs (never the private ones) send to `a`, that address's site only.
+        "cookies" -> CookieManager.getInstance().getCookie(a.orEmpty())?.takeIf { it.isNotBlank() }?.let { "ok:$it" } ?: "none"
         else -> "err:unknown browser call $op"
     }
 
@@ -212,6 +215,10 @@ object Browser {
             destroy()
         }
         History.clear()
+        // Download video's sign-ins (crates/app/src/signin.rs, in the app's data folder, which
+        // crates/android makes filesDir/mdm): each site's cookies kept for yt-dlp go with the
+        // browser's.
+        File(app.filesDir, "mdm/video-sign-ins").deleteRecursively()
         changed()
     }
 

@@ -85,7 +85,7 @@ pub fn page_url(doc: &str, lang: &str) -> String {
 /// The website's page that thanks everyone who sent a pull request, opened an issue or joined a
 /// conversation (About's **Contributors**), in the language `lang` when the site has it. Not a
 /// guide page: [`page_url`] would map it under `/help/`.
-fn contributors_page(lang: &str) -> String {
+pub(crate) fn contributors_page(lang: &str) -> String {
     let folder = site_lang(lang).map(|l| format!("/{l}")).unwrap_or_default();
     format!("{SITE}{folder}/contributors.html")
 }
@@ -923,8 +923,39 @@ fn link_texts(line: &str) -> String {
 // ---------------------------------------------------------------------------------------------
 // About
 
-/// Who made the Android app, and their GitHub profile: About's credit line there.
-const ANDROID_AUTHOR: (&str, &str) = ("Pavan Kalyan Neerukonda", "https://github.com/pavan-98");
+/// MDM's maintainer and his GitHub profile: About's credit line on Android. A name: never
+/// translated.
+pub(crate) const AUTHOR: (&str, &str) = ("Ahmed Nefzaoui", "https://github.com/anefzaoui");
+
+/// A template's text and its `{name}` placeholders, in its order: `("Made by ", None)`,
+/// `("author", Some(..))`... (a translation may put them the other way round).
+pub(crate) fn template_parts<'a>(template: &'a str, names: &[&str]) -> Vec<(&'a str, bool)> {
+    let mut out = Vec::new();
+    let mut rest = template;
+    while !rest.is_empty() {
+        let next = names
+            .iter()
+            .filter_map(|n| {
+                let tag = format!("{{{n}}}");
+                rest.find(&tag).map(|i| (i, tag.len()))
+            })
+            .min();
+        match next {
+            Some((i, len)) => {
+                if i > 0 {
+                    out.push((&rest[..i], false));
+                }
+                out.push((&rest[i + 1..i + len - 1], true));
+                rest = &rest[i + len..];
+            }
+            None => {
+                out.push((rest, false));
+                break;
+            }
+        }
+    }
+    out
+}
 
 pub struct About;
 
@@ -988,23 +1019,38 @@ impl About {
                     about,
                 );
                 let mut below = o.y + 72.0 + 13.0 * lines as f32;
-                // The Android app's author, in the app it credits (the maintainer's offer), their
-                // name a link to their GitHub profile. On Android (and in the phone's preview on a
-                // desktop, MDM_PHONE).
+                // Who makes it: the maintainer and the contributors, each a link (his GitHub
+                // profile; the website's contributors page in this language). On Android (and in
+                // the phone's preview on a desktop, MDM_PHONE).
                 if cfg!(target_os = "android") || crate::app::phone::active(ui.ctx()) {
-                    // i18n: {author}: the name of the person who made the Android app (shown as a link)
-                    let template = crate::i18n::t("The Android app: {author}");
-                    let (before, after) = template.split_once("{author}").unwrap_or((template, ""));
+                    // i18n: About on Android: who makes MDM; {author} is the maintainer's name and {contributors} the word "contributors", both shown as links (keep both placeholders)
+                    let template = crate::i18n::t("{author} and {contributors}");
+                    // i18n: About on Android: the link to the website's list of the people who contributed to MDM, in "{author} and {contributors}"
+                    let contributors = crate::i18n::mark("contributors");
                     let base = below + 6.0;
                     let mut x = o.x + 80.0;
-                    winui::text(&p, x, base, before, winui::MUTED());
-                    x += winui::text_width(&p, before);
-                    let name = ANDROID_AUTHOR.0;
-                    if winui::link(ui, &p, x, base, name, "android-author") {
-                        crate::launch::open(ANDROID_AUTHOR.1);
+                    for (part, tag) in template_parts(template, &["author", "contributors"]) {
+                        match (tag, part) {
+                            (true, "author") => {
+                                if winui::link(ui, &p, x, base, AUTHOR.0, "android-author") {
+                                    crate::launch::open(AUTHOR.1);
+                                }
+                                x += winui::text_width(&p, AUTHOR.0);
+                            }
+                            (true, _) => {
+                                if winui::link(ui, &p, x, base, contributors, "android-people")
+                                    && !crate::offscreen()
+                                {
+                                    crate::launch::open(contributors_page(crate::i18n::code()));
+                                }
+                                x += winui::text_width(&p, crate::i18n::t(contributors));
+                            }
+                            (false, text) => {
+                                winui::text(&p, x, base, text, winui::MUTED());
+                                x += winui::text_width(&p, text);
+                            }
+                        }
                     }
-                    x += winui::text_width(&p, name);
-                    winui::text(&p, x, base, after, winui::MUTED());
                     below += 6.0 + 13.0;
                 }
                 // The links in a row, 18 px apart; one that would pass the paragraph's right
@@ -1278,7 +1324,7 @@ impl TellFriend {
         TellFriend { said: None }
     }
 
-    fn message() -> String {
+    pub(crate) fn message() -> String {
         crate::i18n::fmt(
             crate::i18n::t(
                 "I download with Mister Download Manager: fast, free, and it looks like the download manager you already know. {link}",
@@ -1848,6 +1894,25 @@ mod tests {
             .filter_map(|l| l.trim().strip_prefix("(\"")?.split('"').next())
             .collect();
         assert_eq!(codes, SITE_LANGS);
+    }
+
+    #[test]
+    fn a_templates_links_in_its_own_order() {
+        let names = ["author", "contributors"];
+        assert_eq!(
+            template_parts("{author} and {contributors}", &names),
+            vec![("author", true), (" and ", false), ("contributors", true)]
+        );
+        assert_eq!(
+            template_parts("{contributors} y {author}.", &names),
+            vec![
+                ("contributors", true),
+                (" y ", false),
+                ("author", true),
+                (".", false)
+            ]
+        );
+        assert_eq!(template_parts("no tags", &names), vec![("no tags", false)]);
     }
 
     #[test]
