@@ -247,6 +247,21 @@ fn phone_buttons_extra(ctx: &egui::Context) -> f32 {
     }
 }
 
+/// The desktop's bottom row at the right: Download Now's, Later's and Cancel's (x, width), each
+/// as wide as its label in this language (#172), at [`VideoDialog::buttons_y`].
+fn bottom_buttons(p: &egui::Painter, ctx: &egui::Context) -> [(f32, f32); 3] {
+    let [now, later, cancel] = winui::buttons_to_right(
+        p,
+        width(ctx) - 11.0,
+        8.0,
+        &[("Download Now", 105.0), ("Later", 73.0), ("Cancel", 73.0)],
+        160.0,
+    )[..] else {
+        unreachable!("three buttons")
+    };
+    [now, later, cancel]
+}
+
 /// The row Split into chapters takes under Embed chapters when the two captions don't fit
 /// side by side in the interface's language: the window grows by it.
 const SPLIT_ROW: f32 = 19.0;
@@ -1606,8 +1621,7 @@ impl VideoDialog {
                     && !self.name.trim().is_empty()
             }
         };
-        // Under Embed chapters, and under Split into chapters when it has a row of its own.
-        let buttons_y = BUTTONS_Y + self.split_row() + dy + COVER_ROW;
+        let buttons_y = self.buttons_y();
         // A part whose times can't be (#1662): said on Download Now.
         let part_problem = self.part().err();
         let ready = chosen && !busy && !stale && part_problem.is_none();
@@ -1616,17 +1630,8 @@ impl VideoDialog {
             (true, true) => ButtonKind::Default,
             (true, false) => ButtonKind::Normal,
         };
-        // The bottom row, each button as wide as its label in this language (#172): Helpers at the
-        // left, as wide as the room before Download Now allows.
-        let [now_at, later_at, cancel_at] = winui::buttons_to_right(
-            &p,
-            width(ui.ctx()) - 11.0,
-            8.0,
-            &[("Download Now", 105.0), ("Later", 73.0), ("Cancel", 73.0)],
-            160.0,
-        )[..] else {
-            unreachable!("three buttons")
-        };
+        // The bottom row: Helpers at the left, as wide as the room before Download Now allows.
+        let [now_at, later_at, cancel_at] = bottom_buttons(&p, ui.ctx());
         let helpers_at = winui::buttons_from_left(
             &p,
             11.0,
@@ -2485,6 +2490,12 @@ impl VideoDialog {
     /// as last drawn; a new window is hidden until its second frame, so it opens at its size).
     fn split_row(&self) -> f32 {
         if self.split_wraps { SPLIT_ROW } else { 0.0 }
+    }
+
+    /// The top of the bottom row of buttons as drawn: under Embed chapters and the cover's row,
+    /// lower by Split into chapters' row and the Sound row when they are shown.
+    fn buttons_y(&self) -> f32 {
+        BUTTONS_Y + self.split_row() + self.sound_row() + COVER_ROW
     }
 
     /// Part (#1662), under Subtitles: only from one time to another of the video or the sound.
@@ -4465,89 +4476,78 @@ mod tests {
         outcome
     }
 
+    /// The window's size in these frames: the whole dialog, its bottom row of buttons included.
+    fn frame_input(events: Vec<egui::Event>) -> egui::RawInput {
+        egui::RawInput {
+            screen_rect: Some(egui::Rect::from_min_size(
+                Pos2::ZERO,
+                egui::vec2(600.0, BUTTONS_Y + 120.0),
+            )),
+            events,
+            ..Default::default()
+        }
+    }
+
+    /// A context drawing as the app does (its fonts), and the dialog's first frame drawn.
+    fn first_frame(d: &mut VideoDialog, rt: &tokio::runtime::Handle) -> egui::Context {
+        let ctx = egui::Context::default();
+        let mut fonts = egui::FontDefinitions::default();
+        winui::install_fonts(&mut fonts, None);
+        ctx.set_fonts(fonts);
+        body_frame(&ctx, d, rt, frame_input(Vec::new()));
+        ctx
+    }
+
+    /// Press and release the bottom row's button `i` (0 Download Now, 1 Later, 2 Cancel) at its
+    /// middle, where the body lays it out: what the release frame returns.
+    fn click_bottom_button(
+        ctx: &egui::Context,
+        d: &mut VideoDialog,
+        rt: &tokio::runtime::Handle,
+        i: usize,
+    ) -> Outcome<()> {
+        let (x, w) = bottom_buttons(&ctx.layer_painter(egui::LayerId::background()), ctx)[i];
+        let at = pos2(x + w / 2.0, d.buttons_y() + 10.5);
+        let button = |pressed| egui::Event::PointerButton {
+            pos: at,
+            button: egui::PointerButton::Primary,
+            pressed,
+            modifiers: egui::Modifiers::default(),
+        };
+        let press = vec![egui::Event::PointerMoved(at), button(true)];
+        assert!(matches!(
+            body_frame(ctx, d, rt, frame_input(press)),
+            Outcome::Open
+        ));
+        body_frame(ctx, d, rt, frame_input(vec![button(false)]))
+    }
+
     /// Cancel and Escape close a real looked-up dialog through its body action path.
     #[test]
     fn browser_dialog_cancel_and_escape_close_the_video_dialog_body() {
         let rt = tokio::runtime::Builder::new_current_thread()
             .build()
             .unwrap();
-        for escape in [false, true] {
-            let ctx = egui::Context::default();
-            let mut fonts = egui::FontDefinitions::default();
-            winui::install_fonts(&mut fonts, None);
-            ctx.set_fonts(fonts);
-            let mut d = looked_up(false);
-            body_frame(
-                &ctx,
-                &mut d,
-                rt.handle(),
-                egui::RawInput {
-                    screen_rect: Some(egui::Rect::from_min_size(
-                        Pos2::ZERO,
-                        egui::vec2(600.0, BUTTONS_Y + 60.0),
-                    )),
-                    ..Default::default()
-                },
-            );
-            let input = if escape {
-                egui::RawInput {
-                    screen_rect: Some(egui::Rect::from_min_size(
-                        Pos2::ZERO,
-                        egui::vec2(600.0, BUTTONS_Y + 60.0),
-                    )),
-                    events: vec![egui::Event::Key {
-                        key: egui::Key::Escape,
-                        physical_key: None,
-                        pressed: true,
-                        repeat: false,
-                        modifiers: egui::Modifiers::default(),
-                    }],
-                    ..Default::default()
-                }
-            } else {
-                egui::RawInput::default()
-            };
-            let open = body_frame(&ctx, &mut d, rt.handle(), input);
-            if escape {
-                assert!(matches!(open, Outcome::Closed));
-            } else {
-                // Cancel occupies the rightmost button at x=416..489, at BUTTONS_Y.
-                let press = egui::RawInput {
-                    screen_rect: Some(egui::Rect::from_min_size(
-                        Pos2::ZERO,
-                        egui::vec2(600.0, BUTTONS_Y + 60.0),
-                    )),
-                    events: vec![
-                        egui::Event::PointerMoved(egui::pos2(450.0, BUTTONS_Y + 10.0)),
-                        egui::Event::PointerButton {
-                            pos: egui::pos2(450.0, BUTTONS_Y + 10.0),
-                            button: egui::PointerButton::Primary,
-                            pressed: true,
-                            modifiers: egui::Modifiers::default(),
-                        },
-                    ],
-                    ..Default::default()
-                };
-                body_frame(&ctx, &mut d, rt.handle(), press);
-                let release = egui::RawInput {
-                    screen_rect: Some(egui::Rect::from_min_size(
-                        Pos2::ZERO,
-                        egui::vec2(600.0, BUTTONS_Y + 60.0),
-                    )),
-                    events: vec![egui::Event::PointerButton {
-                        pos: egui::pos2(450.0, BUTTONS_Y + 10.0),
-                        button: egui::PointerButton::Primary,
-                        pressed: false,
-                        modifiers: egui::Modifiers::default(),
-                    }],
-                    ..Default::default()
-                };
-                assert!(matches!(
-                    body_frame(&ctx, &mut d, rt.handle(), release),
-                    Outcome::Closed
-                ));
-            }
-        }
+        let mut d = looked_up(false);
+        let ctx = first_frame(&mut d, rt.handle());
+        let escape = egui::Event::Key {
+            key: egui::Key::Escape,
+            physical_key: None,
+            pressed: true,
+            repeat: false,
+            modifiers: egui::Modifiers::default(),
+        };
+        assert!(matches!(
+            body_frame(&ctx, &mut d, rt.handle(), frame_input(vec![escape])),
+            Outcome::Closed
+        ));
+        let mut d = looked_up(false);
+        let ctx = first_frame(&mut d, rt.handle());
+        assert!(matches!(
+            click_bottom_button(&ctx, &mut d, rt.handle(), 2),
+            Outcome::Closed
+        ));
+        assert_eq!(d.start_now, None, "Cancel adds nothing");
     }
 
     /// Later follows the button path and preserves the chosen quality and edited destination.
@@ -4556,74 +4556,24 @@ mod tests {
         let rt = tokio::runtime::Builder::new_current_thread()
             .build()
             .unwrap();
-        let ctx = egui::Context::default();
-        let mut fonts = egui::FontDefinitions::default();
-        winui::install_fonts(&mut fonts, None);
-        ctx.set_fonts(fonts);
         let mut d = looked_up(false);
         let (_, video) = rows(&d);
         choose(&mut d, video);
         d.name = "edited title".into();
-        d.folder = std::env::temp_dir()
+        let folder = std::env::temp_dir()
             .join("video-dialog-later")
             .display()
             .to_string();
+        d.folder = folder.clone();
         let selector = d.video.as_ref().unwrap().1[d.chosen].selector.clone();
-        body_frame(
-            &ctx,
-            &mut d,
-            rt.handle(),
-            egui::RawInput {
-                screen_rect: Some(egui::Rect::from_min_size(
-                    Pos2::ZERO,
-                    egui::vec2(600.0, BUTTONS_Y + 60.0),
-                )),
-                ..Default::default()
-            },
-        );
-        let press = egui::RawInput {
-            screen_rect: Some(egui::Rect::from_min_size(
-                Pos2::ZERO,
-                egui::vec2(600.0, BUTTONS_Y + 60.0),
-            )),
-            events: vec![
-                egui::Event::PointerMoved(egui::pos2(370.0, BUTTONS_Y + 10.0)),
-                egui::Event::PointerButton {
-                    pos: egui::pos2(370.0, BUTTONS_Y + 10.0),
-                    button: egui::PointerButton::Primary,
-                    pressed: true,
-                    modifiers: egui::Modifiers::default(),
-                },
-            ],
-            ..Default::default()
-        };
-        body_frame(&ctx, &mut d, rt.handle(), press);
-        let release = egui::RawInput {
-            screen_rect: Some(egui::Rect::from_min_size(
-                Pos2::ZERO,
-                egui::vec2(600.0, BUTTONS_Y + 60.0),
-            )),
-            events: vec![egui::Event::PointerButton {
-                pos: egui::pos2(370.0, BUTTONS_Y + 10.0),
-                button: egui::PointerButton::Primary,
-                pressed: false,
-                modifiers: egui::Modifiers::default(),
-            }],
-            ..Default::default()
-        };
+        let ctx = first_frame(&mut d, rt.handle());
         assert!(matches!(
-            body_frame(&ctx, &mut d, rt.handle(), release),
+            click_bottom_button(&ctx, &mut d, rt.handle(), 1),
             Outcome::Done(())
         ));
         assert_eq!(d.video.as_ref().unwrap().1[d.chosen].selector, selector);
         assert_eq!(d.name, "edited title");
-        assert_eq!(
-            d.folder,
-            std::env::temp_dir()
-                .join("video-dialog-later")
-                .display()
-                .to_string()
-        );
+        assert_eq!(d.folder, folder);
         assert_eq!(d.start_now, Some(false));
     }
 
