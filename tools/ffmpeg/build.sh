@@ -225,6 +225,8 @@ fi
 # from the toolchain's static archives instead (below), so no DLL of theirs is needed (Android
 # has no libpthread at all: bionic's libc has it).
 sed -i -E 's/ -l(stdc\+\+|c\+\+|pthread)\b//g' "$PREFIX"/lib/pkgconfig/*.pc
+# (Android: also where such a name ends its line, which \b doesn't see after a +.)
+if [ -n "$ANDROID" ]; then sed -i -E 's/ -l(stdc\+\+|c\+\+|pthread)( |$)/\2/g' "$PREFIX"/lib/pkgconfig/*.pc; fi
 
 # ffmpeg: everything off, then the components MDM uses.
 enable=()
@@ -234,10 +236,11 @@ while read -r kind name _; do
 done <"$HERE/components.txt"
 
 if [ -n "$ANDROID" ]; then
-  # 16 KB pages, libc++ linked in (OpenH264 is C++), the static libraries' symbols kept inside.
+  # 16 KB pages, libc++ linked in (OpenH264 is C++; its .pc names no libm, which it needs), the
+  # static libraries' symbols kept inside.
   system=(--target-os=android --arch=$ARCH --cross-prefix= --cc="$CC" --cxx="$CXX"
     --extra-ldflags="-L$PREFIX/lib -Wl,-z,max-page-size=16384 -Wl,-z,common-page-size=16384 -Wl,--exclude-libs,ALL"
-    --extra-libs="$SYSROOT/libc++_static.a $SYSROOT/libc++abi.a"
+    --extra-libs="$SYSROOT/libc++_static.a $SYSROOT/libc++abi.a -lm"
     --enable-pic --enable-pthreads --enable-version3 --enable-openssl)
   [ "$ARCH" = arm ] && system+=(--cpu=armv7-a --enable-neon)
 else
