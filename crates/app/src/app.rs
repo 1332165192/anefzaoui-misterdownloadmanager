@@ -18802,6 +18802,8 @@ mod add_batch_tests {
             token: token.clone(),
             choice,
             store_id: None,
+            sub_lang: None,
+            sub_auto: None,
         };
         let first = app.quality_menu(
             &ipc::Command {
@@ -18835,6 +18837,8 @@ mod add_batch_tests {
                     token: retry_token.clone(),
                     choice: retry_choice,
                     store_id: None,
+                    sub_lang: None,
+                    sub_auto: None,
                 }),
                 ..Default::default()
             },
@@ -18879,6 +18883,8 @@ mod add_batch_tests {
                     token,
                     choice,
                     store_id: None,
+                    sub_lang: None,
+                    sub_auto: None,
                 }),
                 ..Default::default()
             },
