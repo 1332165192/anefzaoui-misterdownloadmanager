@@ -2487,7 +2487,7 @@ Everything below ships together, in version 0.6.0, the next release.
   there opens the Contributors page
 - ✅ Android, Google Play edition: yt-dlp 2026.11.23 built in (the other editions update their own)
 - ✅ **Android: MDM's own slim ffmpeg in the app**, built from the same recipe as Windows' for each
-  phone processor, in place of a general-purpose one: the app is about @SAVED@ smaller on a
+  phone processor, in place of a general-purpose one: the app is about 40 % smaller on a
   phone, and its ffmpeg is no longer unpacked a second time after an install; every video
   feature tested against it in an Android emulator
   ([#2349](https://github.com/anefzaoui/misterdownloadmanager/issues/2349))
