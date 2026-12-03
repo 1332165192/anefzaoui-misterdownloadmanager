@@ -21272,7 +21272,12 @@ mod killed_tests {
         running.downloaded = saved.downloaded();
         running.size = Some(SIZE);
         running.status = Status::Stopped;
-        let mut stopped = Item::new(2, url.clone(), dir.path().join("other.bin"), Category::General);
+        let mut stopped = Item::new(
+            2,
+            url.clone(),
+            dir.path().join("other.bin"),
+            Category::General,
+        );
         stopped.status = Status::Stopped;
         let mut app = app_with(rt, vec![running, stopped]);
         s.clear_log();
@@ -21280,14 +21285,22 @@ mod killed_tests {
         app.resume_at_start(vec![1, 7]);
         app.resume_pending();
         assert_eq!(get(&app, 1).status, Status::Downloading);
-        assert_eq!(get(&app, 2).status, Status::Stopped, "not running before: stays");
+        assert_eq!(
+            get(&app, 2).status,
+            Status::Stopped,
+            "not running before: stays"
+        );
         finish(&mut app, 1);
         assert_eq!(std::fs::metadata(&dest).unwrap().len(), SIZE);
         // Carried on: of what was on disk only each part's few bytes of check are asked again.
         settled(rt, &s);
         let overlap = Options::default().verify_overlap;
         for e in &s.log() {
-            assert!(on_disk(e.range.as_deref(), &saved) <= overlap, "{:?}", e.range);
+            assert!(
+                on_disk(e.range.as_deref(), &saved) <= overlap,
+                "{:?}",
+                e.range
+            );
         }
         // Once: a later tick starts nothing again.
         app.resume_pending();

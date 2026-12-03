@@ -28,8 +28,26 @@ pub fn share_running(ids: impl Iterator<Item = u64>) {
 /// the next ([`take`]).
 pub fn note_running() {
     let ids = RUNNING.lock().unwrap_or_else(|e| e.into_inner()).clone();
-    note(&ids);
+    if ids.is_empty() {
+        return;
+    }
+    // Written beside the window's thread (#1292, diskwatch.rs), which may be the caller: a disk
+    // that holds the write holds the start again a moment at most, and those downloads stay
+    // stopped then, as before.
+    let (done, wait) = std::sync::mpsc::channel();
+    let writer = std::thread::Builder::new()
+        .name("resume-note".into())
+        .spawn(move || {
+            note(&ids);
+            let _ = done.send(());
+        });
+    if writer.is_ok() && wait.recv_timeout(NOTE_WAIT).is_err() {
+        tracing::warn!("the running downloads weren't noted in time: they stay stopped");
+    }
 }
+
+/// How long a copy that ends to start again waits for [`note_running`]'s write.
+const NOTE_WAIT: std::time::Duration = std::time::Duration::from_secs(2);
 
 /// Downloads `ids` go on at the next start (added to those already noted).
 pub fn note(ids: &[u64]) {
