@@ -1898,6 +1898,9 @@ pub struct App {
     theme_files_seen: u64,
     /// When `logic`'s every-2-seconds work last ran (crash state, torrents, #174).
     ticked: Option<Instant>,
+    /// The downloads the last copy ran when it started this one again after its graphics device
+    /// was lost (#2278, `crate::interrupted`): they go on at the first tick.
+    interrupted: Vec<u64>,
     /// The main window's caption matches the mode.
     caption_set: bool,
     /// Windows: whether the main window's title bar is ours (a style theme's, #45), as applied
@@ -2774,6 +2777,7 @@ impl App {
             theme_list: crate::themefile::list_in(None, None),
             theme_files_seen: 0,
             ticked: None,
+            interrupted: Vec::new(),
             caption_set: false,
             // The system's title bar is the frame's own: nothing to apply for it.
             drawn_frame: Some(false),
@@ -16780,6 +16784,16 @@ impl App {
         self.limit_restart_tick();
         self.debrid_tick();
         crate::crash::step(crate::crash::Step::Downloads);
+        // What the last copy ran when its graphics device was lost goes on (#2278).
+        self.resume_pending();
+        // What runs now, for a copy that ends to start again (renderer.rs `start_again`): the
+        // downloads aren't the window's, and go on in the next copy.
+        crate::interrupted::share_running(
+            self.items
+                .iter()
+                .filter(|i| i.status == Status::Downloading)
+                .map(|i| i.id),
+        );
         // What was read and looked at beside the window: resume states, videos' places.
         self.apply_state_reads();
         self.apply_video_places();
@@ -17124,7 +17138,7 @@ impl App {
         // Android ends the app itself (the activity closed, the app swiped away): what was
         // downloading goes on at the next start.
         #[cfg(target_os = "android")]
-        crate::android::note_interrupted(&stopping);
+        crate::interrupted::note(&stopping);
         // yt-dlp, gallery-dl and all they started end, and none starts any more (#1301: on
         // Linux and macOS nothing else ends them with MDM).
         mdm_tools::proc::end_all();
@@ -17206,9 +17220,23 @@ impl App {
         }
     }
 
-    /// Android: the downloads that were running when the app last ended (android.rs
-    /// `take_interrupted`) start again (a start reads its own resume state, as Resume's does).
-    #[cfg(target_os = "android")]
+    /// The downloads the last copy ran as it started this one again (lib.rs, after a lost
+    /// graphics device: `crate::interrupted`), to resume at the first tick.
+    pub fn resume_at_start(&mut self, ids: Vec<u64>) {
+        self.interrupted = ids;
+    }
+
+    /// [`App::resume_at_start`]'s downloads start again, once.
+    fn resume_pending(&mut self) {
+        if !self.interrupted.is_empty() {
+            let ids = std::mem::take(&mut self.interrupted);
+            self.resume_interrupted(&ids);
+        }
+    }
+
+    /// The downloads that were running when MDM last ended without stopping them
+    /// (`crate::interrupted`: Android's ends, a lost graphics device's start again) start again
+    /// (a start reads its own resume state, as Resume's does).
     pub(crate) fn resume_interrupted(&mut self, ids: &[u64]) {
         let mut over = Vec::new();
         for &id in ids {
@@ -17218,7 +17246,9 @@ impl App {
                     over.push(crate::i18n::isolate(&it.file_name));
                 }
                 tracing::info!("download {id}: running when the app last ended, resumed");
-                self.start(id, true);
+                // As it ran: a desktop's progress windows aren't opened again (a start nobody
+                // asked for); the phone's start shows nothing more.
+                self.start(id, cfg!(target_os = "android"));
             }
         }
         if let Some(first) = over.first() {
@@ -21676,6 +21706,55 @@ mod killed_tests {
         assert_eq!(std::fs::metadata(&get(&app, 1).dest).unwrap().len(), SIZE);
         let untouched = mdm_engine::state::ResumeState::load(&state_path(&dest)).unwrap();
         assert_eq!(untouched, saved, "the first row's state is as it was");
+    }
+
+    /// #2278: a copy that ended to start again after its graphics device was lost (a driver
+    /// reset) left its running download as the list saved it, stopped at the next start; the new
+    /// copy carries it on from where it was, and leaves the others as they were.
+    #[test]
+    fn downloads_running_before_a_lost_device_go_on_in_the_new_copy() {
+        let rt = runtime();
+        let (s, url) = server(rt);
+        let dir = tempfile::tempdir().unwrap();
+        let dest = dir.path().join("data.bin");
+        let saved = cut_off(rt, &s, &url, &dest);
+        let mut running = Item::new(1, url.clone(), dest.clone(), Category::General);
+        running.downloaded = saved.downloaded();
+        running.size = Some(SIZE);
+        running.status = Status::Stopped;
+        let mut stopped = Item::new(
+            2,
+            url.clone(),
+            dir.path().join("other.bin"),
+            Category::General,
+        );
+        stopped.status = Status::Stopped;
+        let mut app = app_with(rt, vec![running, stopped]);
+        s.clear_log();
+        // 1 ran in the last copy; 7 is no row of this list.
+        app.resume_at_start(vec![1, 7]);
+        app.resume_pending();
+        assert_eq!(get(&app, 1).status, Status::Downloading);
+        assert_eq!(
+            get(&app, 2).status,
+            Status::Stopped,
+            "not running before: stays"
+        );
+        finish(&mut app, 1);
+        assert_eq!(std::fs::metadata(&dest).unwrap().len(), SIZE);
+        // Carried on: of what was on disk only each part's few bytes of check are asked again.
+        settled(rt, &s);
+        let overlap = Options::default().verify_overlap;
+        for e in &s.log() {
+            assert!(
+                on_disk(e.range.as_deref(), &saved) <= overlap,
+                "{:?}",
+                e.range
+            );
+        }
+        // Once: a later tick starts nothing again.
+        app.resume_pending();
+        assert_eq!(get(&app, 2).status, Status::Stopped);
     }
 }
 

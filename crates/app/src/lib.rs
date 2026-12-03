@@ -40,6 +40,7 @@ mod hold;
 mod hotkey;
 mod i18n;
 mod icons;
+mod interrupted;
 mod langpick;
 mod launch;
 mod linkparts;
@@ -736,6 +737,13 @@ fn app() -> eframe::Result {
             loaded,
             start,
         )));
+        // MDM started itself again after its graphics device was lost (renderer.rs
+        // `start_again`, #2278): the downloads the last copy ran go on.
+        // Shared as running until the first tick starts them: a copy that ends before then
+        // hands them on again.
+        let interrupted = interrupted::take();
+        interrupted::share_running(interrupted.iter().copied());
+        app.borrow_mut().resume_at_start(interrupted);
         // The session's end saves as an Exit saves, and MDM ends. Windows (shut down, restart,
         // sign out, an installer's Restart Manager): before Windows is answered. Linux (logout,
         // shutdown): logind's SIGTERM at the next frame (`Shared::logic`, heard since the start:

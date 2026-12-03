@@ -2541,6 +2541,9 @@ Everything below ships together, in version 0.6.0, the next release.
 - ✅ Options: a translated page title too long for the room beside its icon takes two lines
   instead of running over the icon
   ([#2250](https://github.com/anefzaoui/misterdownloadmanager/issues/2250))
+- ✅ Downloads go on by themselves after a graphics driver reset (Windows' TDR) or a lost graphics
+  card: MDM starts again and carries on the downloads that were running
+  ([#2278](https://github.com/anefzaoui/misterdownloadmanager/issues/2278))
 
 ## Being worked on
 
