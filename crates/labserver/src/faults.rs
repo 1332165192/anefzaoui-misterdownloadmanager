@@ -153,6 +153,13 @@ pub struct Faults {
     /// and its damaged part downloaded again comes whole.
     #[serde(deserialize_with = "size_opt")]
     pub garble: Option<u64>,
+    /// Every Nth request goes silent for `hang_ms` once it has sent `hang_after` body bytes
+    /// (default 0: before its first byte), then goes on: a path that stalls for a while (Wi-Fi,
+    /// a congested route, a CDN waiting on its origin), not a dead one.
+    pub hang_every: Option<u64>,
+    #[serde(deserialize_with = "size_opt")]
+    pub hang_after: Option<u64>,
+    pub hang_ms: Option<u64>,
 }
 
 /// How many bytes `garble` inverts.
@@ -210,6 +217,9 @@ impl Faults {
             once: over.once.or(self.once),
             stall_at: over.stall_at.or(self.stall_at),
             garble: over.garble.or(self.garble),
+            hang_every: over.hang_every.or(self.hang_every),
+            hang_after: over.hang_after.or(self.hang_after),
+            hang_ms: over.hang_ms.or(self.hang_ms),
         }
     }
 }

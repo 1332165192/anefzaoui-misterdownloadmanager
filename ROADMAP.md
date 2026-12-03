@@ -573,6 +573,10 @@ Everything below ships together, in version 0.6.0, the next release.
 
 - ✅ **External subtitles captured from web players**: the browser add-on captures `<track>` elements and subtitle network requests beside the video (skipping sprite/thumbnail tracks), offers them under **Subtitles** in the **Download video** button's menu and in **Download video**, converts them to `.srt`, and embeds the chosen track with ffmpeg when **Embed** is on
   ([#2284](https://github.com/anefzaoui/misterdownloadmanager/issues/2284))
+- ✅ **Many connections ask only for what they need**: each starts with its own equal share (also
+  on a resume with more connections), the last seconds send no tiny extra requests, and a
+  connection that goes quiet no longer holds the end of a download
+  ([#2334](https://github.com/anefzaoui/misterdownloadmanager/issues/2334))
 - ✅ macOS: choose a running download in the menu bar to open its progress window. The menu
   shows the file name and percentage when available, above the existing tray commands. The Dock icon
   stays visible by default and can be hidden when closing the main window while completion dialogs can still appear. Optional
