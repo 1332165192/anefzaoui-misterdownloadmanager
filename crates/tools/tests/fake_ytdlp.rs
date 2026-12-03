@@ -201,6 +201,10 @@ fn fake_ytdlp() -> ExitCode {
     // #686: YouTube's bot check refusing a signed-in look-up, and a channel members' video,
     // refused with the cookies and without them; in yt-dlp's real words.
     let video = args.last().map(String::as_str).unwrap_or_default();
+    if has("-J") && has("--cookies-from-browser") && video.ends_with("/store-unreadable") {
+        eprintln!("ERROR: could not find chrome cookies database");
+        return ExitCode::FAILURE;
+    }
     if has("-J") && video.ends_with("v=botcheck000") && has("--cookies") {
         eprint!(
             "{}",
@@ -1517,7 +1521,25 @@ fn private_cookie_checks(me: &Path) {
     let log = std::fs::read_to_string(tools.path().join("cookie-args.jsonl")).unwrap();
     assert_eq!(log.lines().count(), 1, "no cookie retry: {log}");
     assert!(!log.contains("\"--cookies-from-browser\""), "{log}");
+
+    // An unreadable configured store must not stop a public video's look-up (#2254).
+    let tools = tempfile::tempdir().unwrap();
+    let exe = fake_in(me, tools.path());
+    std::fs::write(tools.path().join("record-cookie-args"), "").unwrap();
+    set_browser_cookies(BrowserCookies::new("chrome", "unreadable"));
+    let found = mdm_tools::proc::look_up(
+        &exe,
+        &["-J".to_owned()],
+        "https://video.example/store-unreadable",
+        Duration::from_secs(30),
+    );
     set_browser_cookies(None);
+    assert!(found.unwrap().without_cookies);
+    let log = std::fs::read_to_string(tools.path().join("cookie-args.jsonl")).unwrap();
+    let runs: Vec<_> = log.lines().collect();
+    assert_eq!(runs.len(), 2, "{log}");
+    assert!(runs[0].contains("\"--cookies-from-browser\""), "{log}");
+    assert!(runs[1].contains("\"--no-cookies-from-browser\""), "{log}");
 }
 
 /// #1448: Options' automatic configuration script reaches every run of yt-dlp for a video, the

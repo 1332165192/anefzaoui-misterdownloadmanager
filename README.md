@@ -338,6 +338,8 @@ right-to-left window.
   that expired doesn't stop it either: **Refresh download address** waits for the new one from
   your browser or the clipboard, checks it is the same file first, and goes on
   ([how](docs/guide-resume-broken-download.md#when-the-link-has-expired)).
+- **Plays a video or song while it downloads**: right-click it → **Preview**, and MDM fetches it
+  from the start first ([how](docs/download-list.md#opening-a-download)).
 - **Site rules**: a User-Agent, extra request headers, a number of connections, "connect the
   way a browser does" and a proxy (none, or one of its own) for every download from a site
   (`*.example.com`): only the sites that need a proxy go through one. A stopped download's
