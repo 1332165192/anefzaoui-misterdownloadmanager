@@ -2528,6 +2528,10 @@ Everything below ships together, in version 0.6.0, the next release.
   isolated left to right when drawn, so names such as `_CON.txt` stay `_CON.txt` instead of
   showing as `CON.txt_`
   ([#2197](https://github.com/anefzaoui/misterdownloadmanager/issues/2197))
+- ✅ Members-only YouTube videos of another signed-in Google account: with several Google
+  accounts signed in to the browser, the Download video button and its menu look the video up as
+  the account (or brand channel) the YouTube tab uses, not the browser's first account, which
+  yt-dlp always picked and which YouTube answered "Join this channel"
 - ✅ Android, Google Play edition: yt-dlp 2026.11.23 built in (the other editions update their own)
 - ✅ Torrents: a file unticked while it downloads gets nothing more of its own pieces, only the
   parts of those it shares with a ticked file next to it

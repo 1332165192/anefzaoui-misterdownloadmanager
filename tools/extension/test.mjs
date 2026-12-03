@@ -1883,6 +1883,74 @@ const MPD = (protect) => `<?xml version="1.0"?>
   ok("a stream goes with the Referer, Origin and cookies its player sent (#900)");
 }
 {
+  // A YouTube tab signed in as another of the browser's Google accounts than the first: its
+  // page's requests to YouTube's API name the account (X-Goog-AuthUser, its place among the
+  // signed-in ones; X-Goog-PageId, a brand channel's), and the last one goes with the button's
+  // click and the quality menu's look-up, so yt-dlp asks as that account (a members-only video).
+  // The first account's own channel, a request naming none, or another site's add nothing. Kept
+  // in the session's storage while the service worker sleeps; forgotten with the tab.
+  const ask = (listeners, m, sender) => new Promise((r) => listeners.message(m, sender, (x) => r(JSON.parse(JSON.stringify(x)))));
+  for (const firefox of [false, true]) {
+    const watch = "https://www.youtube.com/watch?v=2s8ryZpSkwc";
+    const tabs = { 9: { id: 9, url: watch, title: "A members' video - YouTube" } };
+    const session = {};
+    const opts = { firefox, tabs, session, rules: { videoLookup: true }, lookup: () => ({ ok: true, lookup: { state: "pending", token: "t1" } }) };
+    const { api, calls, listeners } = fakeApi(opts);
+    load(api, firefox);
+    await settle();
+    let n = 0;
+    const sent = (l, url, user, page) =>
+      l.sendHeaders({
+        requestId: String(++n),
+        tabId: 9,
+        frameId: 0,
+        url,
+        requestHeaders: [{ name: "Accept", value: "*/*" }, ...(user === undefined ? [] : [{ name: "X-Goog-AuthUser", value: user }]), ...(page ? [{ name: "X-Goog-PageId", value: page }] : [])],
+      });
+    const player = "https://www.youtube.com/youtubei/v1/player?prettyPrint=false";
+    const sender = { id: "ours", url: watch, frameId: 0, tab: { id: 9, url: watch, incognito: false } };
+    const click = async (l, c) => {
+      await ask(l, { type: "video", url: watch }, sender);
+      return natives(c).filter((m) => m.video).at(-1);
+    };
+    // The watch page loads as the first account's, then its player asks as the chosen one's.
+    sent(listeners, player, "0");
+    sent(listeners, player, "3");
+    sent(listeners, "https://www.youtube.com/youtubei/v1/log_event?alt=json");
+    await settle();
+    assert.deepEqual((await click(listeners, calls)).googleAccount, { authUser: 3 });
+    assert.deepEqual(session.googleAccounts, { 9: { authUser: 3 } }, "kept while the worker sleeps");
+    await ask(listeners, { type: "video-lookup", url: watch, src: "blob:https://www.youtube.com/1", title: "" }, sender);
+    assert.deepEqual(natives(calls).find((x) => x.videoLookup).googleAccount, { authUser: 3 }, "the quality menu's look-up too");
+    // A brand channel of the first account: its page id.
+    sent(listeners, player, "0", "113456789012345678901");
+    await settle();
+    assert.deepEqual((await click(listeners, calls)).googleAccount, { authUser: 0, pageId: "113456789012345678901" });
+    // Another site naming an account, or a value that isn't one: nothing changes.
+    sent(listeners, "https://www.youtube.com.evil.test/youtubei/v1/player", "5");
+    sent(listeners, player, "1; x");
+    sent(listeners, player, "2", "1\r\nX-Evil: 1");
+    await settle();
+    assert.deepEqual((await click(listeners, calls)).googleAccount, { authUser: 2 }, "the page id that could break a header left out");
+    // Back to the first account's own channel: nothing goes, yt-dlp picks it anyway.
+    sent(listeners, player, "0");
+    await settle();
+    assert.equal((await click(listeners, calls)).googleAccount, undefined);
+    assert.deepEqual(session.googleAccounts, {});
+    // The worker stopped and started again: the account the tab used is still known.
+    sent(listeners, player, "3");
+    await settle();
+    const again = fakeApi(opts);
+    load(again.api, firefox);
+    await settle();
+    assert.deepEqual((await click(again.listeners, again.calls)).googleAccount, { authUser: 3 }, "after the worker's restart");
+    again.listeners.tabRemoved(9);
+    await settle();
+    assert.deepEqual(session.googleAccounts, {}, "forgotten with the tab");
+  }
+  ok("a YouTube tab's Google account goes with its video, for a members-only video of another account");
+}
+{
   // The browser stopped the script and started it again: what the tab loaded is read back.
   const session = {};
   const first = fakeApi({ firefox: false, session });

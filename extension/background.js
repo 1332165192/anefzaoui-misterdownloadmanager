@@ -1384,6 +1384,7 @@ if (ext.webRequest && ext.webRequest.onSendHeaders) {
     ext.webRequest.onSendHeaders.addListener(
       (d) => {
         if (d.tabId < 0) return;
+        noteGoogleAccount(d);
         const sent = {};
         for (const h of d.requestHeaders || []) {
           const name = String(h.name).toLowerCase();
@@ -1482,6 +1483,7 @@ if (ext.webRequest && ext.webRequest.onResponseStarted) {
 }
 ext.tabs.onRemoved.addListener((id) => {
   tabFullscreen.delete(id);
+  googleBack.then(() => googleAccounts.delete(id) && keepGoogleAccounts());
   mediaBack.then(() => media.delete(id) && keepMedia());
 });
 // Another page in the tab: what the last one loaded goes (not for a move within the page, #part).
@@ -2475,7 +2477,65 @@ async function streamContext(tabId, url, ctx) {
     // The header the browser sent for this very address.
     c.cookies = sent.cookie;
   }
-  return Object.keys(fetchedWith).length ? { ...c, fetchedWith } : c;
+  await googleBack;
+  const googleAccount = youtubeAddress(url) && googleAccounts.get(tabId);
+  return {
+    ...c,
+    ...(Object.keys(fetchedWith).length ? { fetchedWith } : {}),
+    ...(googleAccount ? { googleAccount } : {}),
+  };
+}
+
+// The Google account each tab's YouTube page uses, as its own requests to YouTube's API name it:
+// the cookies sign every account the browser has in at once, and the page picks one by its place
+// among them (`X-Goog-AuthUser`) and a brand channel by its page id (`X-Goog-PageId`). Its watch
+// page first loads as the first account's, then the player asks again as the chosen one's: the
+// last request's names the account the video plays for. The app has yt-dlp ask as that account
+// too (a members-only video of another account than the first). Kept only when it isn't the
+// first account's own channel, which yt-dlp picks anyway; in memory only, as long as the tab
+// (the session's storage keeps it while the service worker sleeps).
+const googleAccounts = new Map();
+const googleBack = (async () => {
+  try {
+    const { googleAccounts: kept } = ext.storage.session ? await ext.storage.session.get({ googleAccounts: {} }) : {};
+    for (const [id, a] of Object.entries(kept || {})) if (!googleAccounts.has(Number(id))) googleAccounts.set(Number(id), a);
+  } catch {
+    // No session storage: what this worker heard only.
+  }
+})();
+function keepGoogleAccounts() {
+  if (ext.storage.session) ext.storage.session.set({ googleAccounts: Object.fromEntries(googleAccounts) }).catch(() => {});
+}
+// A request a tab sent (`onSendHeaders`'s, for the requests `sentWith` notes): one to YouTube's
+// API names the account its page uses. A request that names none (a log, an image) says nothing.
+function noteGoogleAccount(d) {
+  if (d.tabId < 0 || !/^https:\/\/(www|m|music)\.youtube\.com\/youtubei\//.test(d.url || "")) return;
+  let user = null;
+  let pageId = "";
+  for (const h of d.requestHeaders || []) {
+    const name = String(h.name).toLowerCase();
+    if (name === "x-goog-authuser") user = String(h.value || "");
+    else if (name === "x-goog-pageid") pageId = String(h.value || "");
+  }
+  if (user === null || !/^\d{1,2}$/.test(user)) return;
+  const authUser = Number(user);
+  const page = /^[0-9A-Za-z]{1,64}$/.test(pageId) ? pageId : "";
+  googleBack.then(() => {
+    const was = JSON.stringify(googleAccounts.get(d.tabId) || null);
+    if (authUser === 0 && !page) googleAccounts.delete(d.tabId);
+    else googleAccounts.set(d.tabId, { authUser, ...(page ? { pageId: page } : {}) });
+    if (JSON.stringify(googleAccounts.get(d.tabId) || null) !== was) keepGoogleAccounts();
+  });
+}
+
+// Is `url` one of YouTube's (www, m., music., youtu.be)?
+function youtubeAddress(url) {
+  try {
+    const host = new URL(url).hostname.toLowerCase();
+    return ["youtube.com", "youtu.be"].some((d) => host === d || host.endsWith(`.${d}`));
+  } catch {
+    return false;
+  }
 }
 
 // Has the user left this extension the site? With access limited ("On click", some sites), its
@@ -4063,6 +4123,7 @@ async function videoLookup(m, page, sender) {
     cookies: v.cookies,
     cookieJar: v.cookieJar,
     ...(v.fetchedWith ? { fetchedWith: v.fetchedWith } : {}),
+    ...(v.googleAccount ? { googleAccount: v.googleAccount } : {}),
     private: Boolean(tab.incognito),
   });
   // `show`: the address MDM lists a download of it under (the button's "Show"); `post`: the
@@ -4195,6 +4256,7 @@ async function pageMessage(m, sender) {
       cookies: v.cookies,
       cookieJar: v.cookieJar,
       ...(v.fetchedWith ? { fetchedWith: v.fetchedWith } : {}),
+      ...(v.googleAccount ? { googleAccount: v.googleAccount } : {}),
       ...(tab.incognito ? { private: true } : {}),
       // #1662: "Download a part from here...": the window with Part ticked, From at this second.
       ...(!direct && Number.isInteger(m.part) && m.part >= 0 ? { part: m.part } : {}),
