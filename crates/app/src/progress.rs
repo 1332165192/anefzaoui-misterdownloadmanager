@@ -2451,6 +2451,17 @@ fn table(
     table_sized(ui, p, o, id, heads, seps, rows, icons, checks, 6)
 }
 
+/// A table cell's display text: file names and paths in column 0 are isolated as left-to-right
+/// runs so leading or trailing punctuation such as `_CON.txt` isn't reordered in right-to-left
+/// layouts (#2197).
+fn table_cell_text(icons: bool, col: usize, cell: &str) -> std::borrow::Cow<'_, str> {
+    if icons && col == 0 {
+        std::borrow::Cow::Owned(crate::i18n::ltr(cell))
+    } else {
+        std::borrow::Cow::Borrowed(cell)
+    }
+}
+
 /// [`table`] showing `shown` rows: it grows down from the same top.
 #[allow(clippy::too_many_arguments)]
 fn table_sized(
@@ -2525,8 +2536,9 @@ fn table_sized(
                 );
                 x += crate::fileicons::INDENT - 4.0;
             }
+            let shown = table_cell_text(icons, c, cell);
             let (rect, cut) =
-                winui::text_fit(&clip, x, top + 12.0, cell, winui::TEXT(), right_of(c));
+                winui::text_fit(&clip, x, top + 12.0, &shown, winui::TEXT(), right_of(c));
             // Cells hold info hashes, folders, trackers, peers: copyable (whole on hover).
             winui::copyable(ui, rect.intersect(body), (id, first + k, c), cell, cut);
         }
@@ -3199,6 +3211,54 @@ mod tests {
         assert_eq!(p.status_drop(), RENAME_DROP);
         p.tab = Tab::Completion;
         assert_eq!(p.status_drop(), RENAME_DROP);
+    }
+
+    #[test]
+    fn file_table_cells_keep_left_to_right_order_in_rtl() {
+        fn shown_rtl(text: &str) -> String {
+            use unicode_bidi::{BidiInfo, Level};
+            let info = BidiInfo::new(text, Some(Level::rtl()));
+            let para = &info.paragraphs[0];
+            info.reorder_line(para, para.range.clone())
+                .chars()
+                .filter(|c| !matches!(*c, '\u{2066}'..='\u{2069}'))
+                .collect()
+        }
+
+        assert_eq!(shown_rtl("_CON.txt"), "CON.txt_");
+
+        let isolated = table_cell_text(true, 0, "_CON.txt");
+        assert_eq!(isolated.as_ref(), "\u{2066}_CON.txt\u{2069}");
+        assert_eq!(shown_rtl(&isolated), "_CON.txt");
+
+        for case in [
+            "_file_.bin",
+            "What_ Why_.txt",
+            r"Season 1\x_y\f.bin",
+            "123_456.txt",
+            "(1) name.mkv",
+        ] {
+            let shown = table_cell_text(true, 0, case);
+            assert_eq!(shown_rtl(&shown), case, "{case:?}");
+        }
+
+        let arabic = shown_rtl(&table_cell_text(true, 0, "_ملف.txt"));
+        assert!(
+            arabic.starts_with('_') && arabic.ends_with(".txt"),
+            "{arabic:?}"
+        );
+
+        let cut = table_cell_text(true, 0, "_CON_long.txt")
+            .chars()
+            .take(5)
+            .collect::<String>()
+            + "...";
+        assert_eq!(shown_rtl(&cut), "_CON...");
+
+        let size_cell = table_cell_text(true, 1, "1.2 MB");
+        assert!(matches!(size_cell, std::borrow::Cow::Borrowed("1.2 MB")));
+        let plain_cell = table_cell_text(false, 0, "_CON.txt");
+        assert!(matches!(plain_cell, std::borrow::Cow::Borrowed("_CON.txt")));
     }
 }
 

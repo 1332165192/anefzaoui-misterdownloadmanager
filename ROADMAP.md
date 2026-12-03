@@ -2524,6 +2524,10 @@ Everything below ships together, in version 0.6.0, the next release.
   job gives the run's result
 - ✅ Website: the home page names its maker above the contributors' photos, and every photo
   there opens the Contributors page
+- ✅ Torrent files in right-to-left languages: file names and paths in the file tables are
+  isolated left to right when drawn, so names such as `_CON.txt` stay `_CON.txt` instead of
+  showing as `CON.txt_`
+  ([#2197](https://github.com/anefzaoui/misterdownloadmanager/issues/2197))
 - ✅ Android, Google Play edition: yt-dlp 2026.11.23 built in (the other editions update their own)
 - ✅ Torrents: a file unticked while it downloads gets nothing more of its own pieces, only the
   parts of those it shares with a ticked file next to it
