@@ -1,6 +1,8 @@
 [workspace]
 resolver = "3"
 members = ["crates/*"]
+# The fuzz targets are a workspace of their own (nightly, libFuzzer): see fuzz/Cargo.toml.
+exclude = ["fuzz"]
 
 [workspace.package]
 version = "0.5.2"
@@ -11,6 +13,8 @@ authors = ["Ahmed Nefzaoui"]
 publish = false
 
 [workspace.dependencies]
+mdm-adblock = { path = "crates/adblock" }
+mdm-aria2 = { path = "crates/aria2" }
 mdm-cli = { path = "crates/cli" }
 mdm-cnl = { path = "crates/cnl" }
 mdm-crash = { path = "crates/crash", default-features = false }
@@ -27,8 +31,8 @@ mdm-tools = { path = "crates/tools" }
 mdm-torrent = { path = "crates/torrent" }
 
 # storytold craft-libs (D-003), pinned by commit.
-craft-atomic = { git = "https://github.com/storytold/craft-libs", rev = "1a11a4897865f7410c40d25ca6e452ce399a1a2c" }
-craft-i18n = { git = "https://github.com/storytold/craft-libs", rev = "1a11a4897865f7410c40d25ca6e452ce399a1a2c" }
+craft-atomic = { git = "https://github.com/storytold/craft-libs", rev = "3eb5b528b08211844bc5c95c5a4fd169894d52ff" }
+craft-i18n = { git = "https://github.com/storytold/craft-libs", rev = "3eb5b528b08211844bc5c95c5a4fd169894d52ff" }
 
 # UI: egui 0.37 on storytold's egui/winit forks, the same commits craft-libs uses (see [patch]).
 # "clipboard": text boxes cut, copy and paste with the system clipboard (without it egui keeps
@@ -44,7 +48,7 @@ skrifa = { version = "0.44.0", default-features = false, features = ["std"] }
 # A font from the system for a script MDM's own font lists don't name (theme.rs, #1125): the
 # system's own choice (DirectWrite, CoreText) through fontique, in the same egui fork; the font
 # files are mapped, not read into memory.
-egui_system_font_provider = { git = "https://github.com/anefzaoui/egui.git", rev = "268d8e55dae56a536b672bdb75987021931dfcb2" }
+egui_system_font_provider = { git = "https://github.com/anefzaoui/egui.git", rev = "249819b7e9b37c515f1d13e15a92f1961ed7d886" }
 image = { version = "0.25.10", default-features = false, features = ["png"] }
 dirs = "7.0.0"
 # Gzipped IP blocklists, read to convert them for librqbit (crates/torrent blocklist.rs).
@@ -57,6 +61,7 @@ windows-sys = { version = "0.61.2", features = [
     "Win32_Media_Audio",
     "Win32_NetworkManagement_IpHelper",
     "Win32_NetworkManagement_Ndis",
+    "Win32_Networking_WinHttp",
     "Win32_Networking_WinSock",
     "Win32_Security_Credentials",
     "Win32_Security_Cryptography",
@@ -68,9 +73,11 @@ windows-sys = { version = "0.61.2", features = [
     "Win32_System_IO",
     "Win32_System_Ioctl",
     "Win32_System_LibraryLoader",
+    "Win32_System_Memory",
     "Win32_System_Power",
     "Win32_System_ProcessStatus",
     "Win32_System_Registry",
+    "Win32_System_RemoteDesktop",
     "Win32_System_SystemInformation",
     "Win32_System_Threading",
     "Win32_UI_Accessibility",
@@ -105,15 +112,23 @@ proptest = "1.12.0"
 # handshake, HTTP/2 settings and header order), on BoringSSL. Builds BoringSSL from source:
 # CMake, a C/C++ compiler, libclang and, on Windows, NASM.
 wreq = { version = "=0.16.3", default-features = false, features = ["webpki-roots", "tokio-rt", "socks", "stream", "gzip", "brotli", "zstd", "deflate"] }
-wreq-util = { version = "=0.2.1", default-features = false, features = ["emulation"] }
+# emulation-compression: the profile's own Accept-Encoding, in Chrome's place and words (#1494).
+wreq-util = { version = "=0.2.1", default-features = false, features = ["emulation", "emulation-compression"] }
 # Its trusted certificates: Mozilla's (as wreq's own default) and the system's, which MDM's own
 # connection trusts too (an antivirus's or a company's HTTPS inspection adds its own there).
 rustls-native-certs = "0.8.5"
 webpki-root-certs = "1.0.11"
-reqwest = { version = "0.13.5", default-features = false, features = ["rustls", "stream", "system-proxy", "socks"] }
+webpki-roots = "1.0.12"
+# cookies: a download's own cookie jar (crates/engine/src/cookies.rs, #1540), asked on every redirect.
+reqwest = { version = "0.13.5", default-features = false, features = ["rustls", "stream", "system-proxy", "socks", "cookies"] }
+# Cookies kept by their Domain, Path, Secure and expiry rules (RFC 6265), as reqwest's own jar
+# does (already in the tree through reqwest's "cookies").
+cookie_store = { version = "0.22.1", default-features = false }
 # FTP and FTPS (crates/engine/src/ftp.rs), with TLS through the rustls and platform verifier
 # reqwest uses. "deprecated" is what enables implicit FTPS (ftps://, port 990).
 suppaftp = { version = "12.2.1", default-features = false, features = ["tokio-rustls-aws-lc-rs", "deprecated"] }
+# FTP through a SOCKS proxy (#1558); already in the tree through librqbit and wreq.
+tokio-socks = "0.5.3"
 rustls = { version = "0.23.46", default-features = false, features = ["aws-lc-rs", "std", "tls12", "logging"] }
 rustls-platform-verifier = "0.7.1"
 # Custom DNS (#36): plain DNS, DNS over TLS and over HTTPS, with aws-lc-rs (no ring) and the
@@ -130,7 +145,7 @@ hyper-util = { version = "0.1.21", default-features = false, features = ["client
 # library rustls brings anyway, with the same features.
 aws-lc-rs = { version = "1.19.0", default-features = false, features = ["aws-lc-sys", "prebuilt-nasm"] }
 # The MCP server (crates/mcp): the official Rust SDK, stdio only.
-rmcp = { version = "3.8.0", default-features = false, features = ["server", "macros", "transport-io"] }
+rmcp = { version = "3.9.0", default-features = false, features = ["server", "macros", "transport-io"] }
 schemars = "1.2.3"
 tokio-rustls = { version = "0.26.6", default-features = false, features = ["aws-lc-rs", "tls12", "logging"] }
 # The lab FTP server's test certificates.
@@ -148,6 +163,12 @@ tokio = { version = "1.54.1", features = ["full"] }
 tokio-util = "0.7.20"
 percent-encoding = "2.3.2"
 url = { version = "2.5.8", features = ["serde"] }
+# Finding the other MDMs on the local network (#2200, crates/remote discovery.rs): DNS-SD over
+# multicast DNS, pure Rust, its own thread; without its async and log features.
+mdns-sd = { version = "0.21.6", default-features = false }
+# Pairing two MDMs over the code one shows (#2141, crates/remote pake.rs): SPAKE2 (RustCrypto),
+# so the code never crosses the network and a relay between the two can't be paired.
+spake2 = "0.4.0"
 tracing = "0.1.44"
 tracing-subscriber = { version = "0.3.23", features = ["env-filter"] }
 
@@ -174,6 +195,23 @@ debug = "line-tables-only"
 # runs' spread; the time is the disk's). "s" keeps loops vectorised ("z" doesn't).
 opt-level = "s"
 
+# The Android app's CI build (.github/workflows/android.yml): optimised as a release is, without
+# its whole-program optimisation and debug info, so the emulator's test has its APKs in minutes.
+[profile.android-ci]
+inherits = "release"
+lto = false
+codegen-units = 16
+debug = false
+strip = true
+
+# A test build of the Android app for a phone (`node tools/android/build-android.mjs dev`): the
+# CI build's optimisation, built incrementally in many small units, so that after a change only
+# what changed is compiled again (android/RELEASING.md has the times).
+[profile.android-dev]
+inherits = "android-ci"
+incremental = true
+codegen-units = 256
+
 # Hashing is unusably slow unoptimised (a 3 MiB SHA-256 took seconds in debug tests): build
 # the checksum crates optimised in dev too.
 [profile.dev.package.sha2]
@@ -195,31 +233,74 @@ opt-level = 3
 [profile.dev.package.brotli-decompressor]
 opt-level = 3
 
+# The phone browser's ad blocker checks every request a page makes: unoptimised, a check took
+# 90 ms on the emulator (a page waited seconds); optimised, microseconds. In dev too.
+[profile.dev.package.adblock]
+opt-level = 3
+[profile.dev.package.mdm-adblock]
+opt-level = 3
+[profile.dev.package.regex]
+opt-level = 3
+[profile.dev.package.regex-automata]
+opt-level = 3
+[profile.dev.package.regex-syntax]
+opt-level = 3
+[profile.dev.package.aho-corasick]
+opt-level = 3
+[profile.dev.package.memchr]
+opt-level = 3
+[profile.dev.package.seahash]
+opt-level = 3
+[profile.dev.package.flatbuffers]
+opt-level = 3
+[profile.dev.package.addr]
+opt-level = 3
+[profile.dev.package.psl]
+opt-level = 3
+[profile.dev.package.idna]
+opt-level = 3
+
 # Dependencies' debug info: file:line only, so backtraces still name them, in debug symbols a
 # fraction of the size (every test program links them all). MDM's own crates keep full debug
 # info, for stepping through them in a debugger.
 [profile.dev.package."*"]
 debug = "line-tables-only"
 
-# storytold's egui fork (as storytold/craft-libs, D-003) plus MDM's commits on anefzaoui/egui
-# (branch mdm-start-hidden, on mdm-wgpu, on mdm-accesskit-windows): every window created hidden
-# gets an AccessKit adapter, with OpenGL (glow) and with Direct3D (wgpu, #89), so screen readers
-# read the dialogs and menus; a dialog opened while the main window is minimized no longer panics
-# (emilk/egui#8470); and a window's first accessibility request is answered with its last tree
-# (#131); Direct3D keeps only the graphics adapter in use (a laptop's other GPU sleeps) and, on
-# Intel Iris Xe, uploads no all-zero texel blocks (gfx-rs/wgpu#10651, #89); a hidden viewport
-# can ask for a pass (Context::request_ui_pass: a dialog opened while minimized, #162); OpenGL
-# without a usable configuration is an error, not a panic, so the next renderer is tried; a main
-# window built hidden stays hidden after its first frame (a start with the session waits in the
-# notification area, #226); a monitor that has just gone away has no size instead of a panic (#335); the clipboard used
-# by one thread at a time, egui's copy and paste and MDM's own reads (`egui_winit::clipboard::
-# lock_system_clipboard`, #629); a dialog that changes its size is drawn at the window's new size
-# (its size applied before the pass, the Direct3D surface matched to the window before painting,
-# #471, by aniyow07); an OpenGL window's swap interval is chosen per window, before each swap
-# (`ViewportHooks::swap_waits_for_vsync`, branch mdm-swap-interval: Linux, renderer.rs, #347);
+# The crash monitor's stack walker (rust-minidump's, through framehop) works out a frozen
+# thread's frames from the registers the dump caught, which can be anything mid-instruction: it
+# adds to them as a release build does, wrapping, and a frame that leads nowhere ends the walk.
+# Debug builds check that arithmetic and panicked instead ("attempt to add with overflow" in
+# pe-unwind-info), so a freeze test's report was never written (the busy minimized window's,
+# #1481). Release builds never checked it.
+[profile.dev.package.pe-unwind-info]
+overflow-checks = false
+[profile.dev.package.framehop]
+overflow-checks = false
+
+# storytold's egui fork at the commit craft-libs pins (storytold/egui `next`, 932a73b2, D-003)
+# plus MDM's commits on anefzaoui/egui (branch mdm/next-2026-11-27; the earlier stack on 6d518fc7,
+# branches mdm-accesskit-windows to mdm-shared-texture-deltas, stays as it was). storytold's own
+# now give every window its AccessKit adapter before it is first shown, so screen readers read
+# the dialogs and menus (#89), and keep every window's texture changes in one queue for whichever
+# window paints first (#1639); MDM's: a dialog opened while the main window is minimized no
+# longer panics (emilk/egui#8470); a window's first accessibility request is answered with its
+# last tree (#131); Direct3D keeps only the graphics adapter in use (a laptop's other GPU sleeps)
+# and, on Intel Iris Xe, uploads no all-zero texel blocks (gfx-rs/wgpu#10651, #89); a hidden
+# viewport can ask for a pass (Context::request_ui_pass: a dialog opened while minimized, #162);
+# OpenGL without a usable configuration is an error, not a panic, so the next renderer is tried;
+# a main window built hidden stays hidden after its first frame (a start with the session waits
+# in the notification area, #226); a monitor that has just gone away has no size instead of a
+# panic (#335); the clipboard used by one thread at a time, egui's copy and paste and MDM's own
+# reads (`egui_winit::clipboard::lock_system_clipboard`, #629); a dialog that changes its size is
+# drawn at the window's new size (its size applied before the pass, the Direct3D surface matched
+# to the window before painting, #471, by aniyow07); an OpenGL window's swap interval is chosen
+# per window, before each swap (`ViewportHooks::swap_waits_for_vsync`: Linux, renderer.rs, #347);
 # an OpenGL window's context is made current again when it is no longer the thread's own (macOS),
-# and a texture OpenGL can't create is kept for a later frame instead of a panic (branch
-# mdm/glow-texture-no-panic, #1173).
+# and a texture OpenGL can't create is kept for a later frame instead of a panic (#1173); a
+# window OpenGL can't paint for a moment (its context can't be made current on it, a frame that
+# can't be shown) is painted again 100 ms later instead of a panic, the context kept, and the app
+# is told (`ViewportHooks::gl_paint_failed`, #1448); and a texture let go during a frame is freed
+# after the frame's last paint, not at a dialog's paint inside it (#1639).
 # craft-libs can take the same commits to share one egui again.
 [patch.crates-io]
 # librqbit 9.1.0 with per-torrent rate limits that change while a torrent runs (#39), and a
@@ -228,29 +309,43 @@ debug = "line-tables-only"
 # a system without CA certificates), and a DHT that stops asking a bootstrap node that never
 # answers once another one has, and loads its saved IPv6 nodes (#650), and a piece whose hash
 # check a pause cuts short queued again instead of lost (#706), and the peers that others name
-# asked of MDM before they are used (`peer_filter`), until upstream has them
-# (ikatson/rqbit); every crate of that repository from the same commit.
-librqbit = { git = "https://github.com/anefzaoui/rqbit.git", rev = "fab046042915709ab160626ebc59cce08de4d779" }
-librqbit-bencode = { git = "https://github.com/anefzaoui/rqbit.git", rev = "fab046042915709ab160626ebc59cce08de4d779" }
-librqbit-buffers = { git = "https://github.com/anefzaoui/rqbit.git", rev = "fab046042915709ab160626ebc59cce08de4d779" }
-librqbit-clone-to-owned = { git = "https://github.com/anefzaoui/rqbit.git", rev = "fab046042915709ab160626ebc59cce08de4d779" }
-librqbit-core = { git = "https://github.com/anefzaoui/rqbit.git", rev = "fab046042915709ab160626ebc59cce08de4d779" }
-librqbit-dht = { git = "https://github.com/anefzaoui/rqbit.git", rev = "fab046042915709ab160626ebc59cce08de4d779" }
-librqbit-lsd = { git = "https://github.com/anefzaoui/rqbit.git", rev = "fab046042915709ab160626ebc59cce08de4d779" }
-librqbit-peer-protocol = { git = "https://github.com/anefzaoui/rqbit.git", rev = "fab046042915709ab160626ebc59cce08de4d779" }
-librqbit-sha1-wrapper = { git = "https://github.com/anefzaoui/rqbit.git", rev = "fab046042915709ab160626ebc59cce08de4d779" }
-librqbit-tracker-comms = { git = "https://github.com/anefzaoui/rqbit.git", rev = "fab046042915709ab160626ebc59cce08de4d779" }
-librqbit-upnp = { git = "https://github.com/anefzaoui/rqbit.git", rev = "fab046042915709ab160626ebc59cce08de4d779" }
-ecolor = { git = "https://github.com/anefzaoui/egui.git", rev = "268d8e55dae56a536b672bdb75987021931dfcb2" }
-emath = { git = "https://github.com/anefzaoui/egui.git", rev = "268d8e55dae56a536b672bdb75987021931dfcb2" }
-epaint = { git = "https://github.com/anefzaoui/egui.git", rev = "268d8e55dae56a536b672bdb75987021931dfcb2" }
-epaint_default_fonts = { git = "https://github.com/anefzaoui/egui.git", rev = "268d8e55dae56a536b672bdb75987021931dfcb2" }
-egui = { git = "https://github.com/anefzaoui/egui.git", rev = "268d8e55dae56a536b672bdb75987021931dfcb2" }
-egui-winit = { git = "https://github.com/anefzaoui/egui.git", rev = "268d8e55dae56a536b672bdb75987021931dfcb2" }
-egui_glow = { git = "https://github.com/anefzaoui/egui.git", rev = "268d8e55dae56a536b672bdb75987021931dfcb2" }
-egui-wgpu = { git = "https://github.com/anefzaoui/egui.git", rev = "268d8e55dae56a536b672bdb75987021931dfcb2" }
-egui_extras = { git = "https://github.com/anefzaoui/egui.git", rev = "268d8e55dae56a536b672bdb75987021931dfcb2" }
-eframe = { git = "https://github.com/anefzaoui/egui.git", rev = "268d8e55dae56a536b672bdb75987021931dfcb2" }
+# asked of MDM before they are used (`peer_filter`), and a torrent made from a folder listing its
+# files by name, until upstream has them (ikatson/rqbit); and upstream's own fixes not released
+# yet, from its main branch and its open pull requests (branch mdm/upstream-picks: a HAVE for
+# every finished piece, HTTP trackers' `interval`, the piece map saved on pause, UTF-8 names,
+# torrent ids handed out one at a time and more; their authors in ATTRIBUTION.md); and, on
+# top (branch mdm/net-resume-2), peers called again at once when the network comes back
+# (`Session::network_changed`, its watcher) and a pause's piece map on disk before it returns;
+# and (branch mdm/release-files) a paused torrent's files closed and a finished one's held
+# read-only on Windows (`TorrentStorage::close_files`, `on_file_completed`, ikatson/rqbit#369).
+# And (branch mdm/names-sanitize) each name of a torrent made a plain name for this system as it
+# is read, instead of a torrent refused for a `/` or `\` inside one name (#2077).
+# Every crate of that repository from the same commit.
+librqbit = { git = "https://github.com/anefzaoui/rqbit.git", rev = "3a84fb8d0abf3c5ee936a0833b88073bc5509a29" }
+librqbit-bencode = { git = "https://github.com/anefzaoui/rqbit.git", rev = "3a84fb8d0abf3c5ee936a0833b88073bc5509a29" }
+librqbit-buffers = { git = "https://github.com/anefzaoui/rqbit.git", rev = "3a84fb8d0abf3c5ee936a0833b88073bc5509a29" }
+librqbit-clone-to-owned = { git = "https://github.com/anefzaoui/rqbit.git", rev = "3a84fb8d0abf3c5ee936a0833b88073bc5509a29" }
+librqbit-core = { git = "https://github.com/anefzaoui/rqbit.git", rev = "3a84fb8d0abf3c5ee936a0833b88073bc5509a29" }
+librqbit-dht = { git = "https://github.com/anefzaoui/rqbit.git", rev = "3a84fb8d0abf3c5ee936a0833b88073bc5509a29" }
+librqbit-lsd = { git = "https://github.com/anefzaoui/rqbit.git", rev = "3a84fb8d0abf3c5ee936a0833b88073bc5509a29" }
+librqbit-peer-protocol = { git = "https://github.com/anefzaoui/rqbit.git", rev = "3a84fb8d0abf3c5ee936a0833b88073bc5509a29" }
+librqbit-sha1-wrapper = { git = "https://github.com/anefzaoui/rqbit.git", rev = "3a84fb8d0abf3c5ee936a0833b88073bc5509a29" }
+librqbit-tracker-comms = { git = "https://github.com/anefzaoui/rqbit.git", rev = "3a84fb8d0abf3c5ee936a0833b88073bc5509a29" }
+librqbit-upnp = { git = "https://github.com/anefzaoui/rqbit.git", rev = "3a84fb8d0abf3c5ee936a0833b88073bc5509a29" }
+# librqbit's uTP (#1384) as merged upstream after 0.7.0, until a release has it
+# (ikatson/librqbit-utp#3, #4): on Windows, one packet sent to a closed port (or one oversized
+# datagram) no longer stops uTP for the whole session, and ringbuf 0.5.
+librqbit-utp = { git = "https://github.com/ikatson/librqbit-utp.git", rev = "06e1c53c8df6edb2830d6aab64a6d4bed8479908" }
+ecolor = { git = "https://github.com/anefzaoui/egui.git", rev = "249819b7e9b37c515f1d13e15a92f1961ed7d886" }
+emath = { git = "https://github.com/anefzaoui/egui.git", rev = "249819b7e9b37c515f1d13e15a92f1961ed7d886" }
+epaint = { git = "https://github.com/anefzaoui/egui.git", rev = "249819b7e9b37c515f1d13e15a92f1961ed7d886" }
+epaint_default_fonts = { git = "https://github.com/anefzaoui/egui.git", rev = "249819b7e9b37c515f1d13e15a92f1961ed7d886" }
+egui = { git = "https://github.com/anefzaoui/egui.git", rev = "249819b7e9b37c515f1d13e15a92f1961ed7d886" }
+egui-winit = { git = "https://github.com/anefzaoui/egui.git", rev = "249819b7e9b37c515f1d13e15a92f1961ed7d886" }
+egui_glow = { git = "https://github.com/anefzaoui/egui.git", rev = "249819b7e9b37c515f1d13e15a92f1961ed7d886" }
+egui-wgpu = { git = "https://github.com/anefzaoui/egui.git", rev = "249819b7e9b37c515f1d13e15a92f1961ed7d886" }
+egui_extras = { git = "https://github.com/anefzaoui/egui.git", rev = "249819b7e9b37c515f1d13e15a92f1961ed7d886" }
+eframe = { git = "https://github.com/anefzaoui/egui.git", rev = "249819b7e9b37c515f1d13e15a92f1961ed7d886" }
 winit = { git = "https://github.com/storytold/winit.git", rev = "a517b3846ee8457d84ee4975110bfda6797c44dc" }
 # wgpu-hal 30.0.1 (the v30.0.1 release commit) with one change: a window's Direct3D 12 swap chain
 # is made with DXGI_SCALING_NONE instead of STRETCH, so while a dialog resizes, Windows shows the

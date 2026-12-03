@@ -13,7 +13,16 @@ computer on your network), the browser extension pointed at it, or its command l
 
 ## With Docker
 
-Build the image from MDM's source (a published image comes later):
+From version 0.6.0, pull the published image from GitHub Container Registry (x86-64
+only for now):
+
+```sh
+docker pull ghcr.io/anefzaoui/misterdownloadmanager:<version>
+# or the latest release:
+docker pull ghcr.io/anefzaoui/misterdownloadmanager:latest
+```
+
+Or build the image yourself from MDM's source:
 
 ```sh
 git clone https://github.com/anefzaoui/misterdownloadmanager
@@ -36,8 +45,11 @@ docker run -d --name mdm --restart unless-stopped \
   -v /srv/mdm-config:/config \
   -v /srv/downloads:/downloads \
   --user "$(id -u):$(id -g)" \
-  misterdownloadmanager
+  ghcr.io/anefzaoui/misterdownloadmanager:<version>
 ```
+
+(Replace `ghcr.io/anefzaoui/misterdownloadmanager:<version>` with `misterdownloadmanager` if
+you built the image yourself.)
 
 - `/config` keeps the list, the settings, the certificate and the paired devices.
 - `/downloads` is where files land: each category has its folder inside (`Music`, `Video`,
@@ -97,6 +109,15 @@ misterdownloadmanager --headless --data ~/mdm-server --downloads /srv/downloads
 | `--listen <address>` | `MDM_REMOTE_LISTEN` | where it listens: every local network address unless given |
 | `--hosts <names>` | `MDM_REMOTE_HOSTS` | names besides its addresses the page may be opened by |
 | | `MDM_REMOTE_URL` | the page's address as you open it, shown with the pairing code |
+| `--categories <list>` | `MDM_CATEGORIES` | comma-separated custom categories (`Name`, `Name:EXT1 EXT2`, or `Name:EXT1:/dir`) |
+| `--aria2 on` | `MDM_ARIA2` | aria2's RPC for AriaNg and aria2's other programs: `on` (off by default, [how](aria2-rpc.md)) |
+| `--aria2-port <number>` | `MDM_ARIA2_PORT` | its port (6800) |
+| | `MDM_ARIA2_SECRET` | its secret (at least 16 characters); without it, MDM makes one and keeps it in `aria2-secret` in the data folder, readable by that user only (never printed) |
+| `--aria2-network on` | `MDM_ARIA2_NETWORK` | it answers the local network too (in Docker: publish `-p 6800:6800` and set this) |
+| `--aria2-pages on` | `MDM_ARIA2_PAGES` | web pages of other sites may call it (AriaNg in a browser tab), with the secret |
+
+`Name::/dir` gives a folder with no file types. A category taken out of the list stays, because
+it is saved with the settings.
 
 The remote control is on in this mode (`MDM_REMOTE=off` turns it off). It stops cleanly, saving
 its list, when the system stops it (`docker stop`, systemd, Ctrl+C). It works on Windows and
@@ -108,11 +129,25 @@ an address: `misterdownloadmanager /d https://example.com/file.zip`.
 
 ## Send downloads from your browser
 
-In the browser extension's menu, **Send downloads to → Another Mister Download Manager (a server)**: type the server's address,
-open it once in that browser to accept its certificate, then enter a pairing code (`pair`
-above). Downloads the extension catches, and **Download with Mister Download Manager** on a link,
-then go to the server instead of this computer. The browser's cookies are not sent to the server:
-a download that needs you to be signed in to a site stays with this computer.
+In the browser extension's menu, under **Send downloads to**:
+
+- Select **Another Mister Download Manager (a server)**: type the server's address,
+  open it once in that browser to accept its certificate, then enter a pairing code (`pair`
+  above).
+- The extension remembers paired servers: switch between any paired server and **This computer**
+  with a single click without having to re-pair. Switching back leaves the browser paired; click
+  **×** next to a server to unpair and forget it on both sides.
+- Downloads the extension catches, **Download with Mister Download Manager** on a link, and
+  **Download all links** / **Download selected links**, then go to the server instead of this
+  computer. On the server, links are added and started right away (rather than opened in Link
+  grabber). Only links matching the file types MDM catches (or its default types) are sent,
+  capped at 100 links per batch; links beyond the cap or of other types are left out, and the
+  toolbar button's badge and status notice report how many links were sent, refused, or left out.
+  The browser's cookies are not sent to the server: a download that needs you to be signed in
+  to a site stays with this computer.
+- The **Download video** button over videos sends the server the video's page when you click it,
+  and nothing before: whether it shows is up to this computer's MDM (its Options), and when
+  there's no MDM on this computer, it shows on every site.
 
 ## What a server doesn't do
 

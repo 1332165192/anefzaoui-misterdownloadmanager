@@ -52,7 +52,7 @@ impl Pick {
 /// The heights offered, as "Up to …p": each video at that height, or the best below it.
 const HEIGHTS: [u32; 6] = [2160, 1440, 1080, 720, 480, 360];
 /// The one chosen at first: Up to 1080p.
-const DEFAULT_PICK: usize = 3;
+const DEFAULT_PICK: usize = 4;
 
 fn picks(merge: bool) -> Vec<Pick> {
     let mut out = vec![Pick {
@@ -61,6 +61,14 @@ fn picks(merge: bool) -> Vec<Pick> {
         selector: if merge { "bv*+ba/b" } else { "b" }.into(),
         ext: "mp4",
     }];
+    // #1439: each video's best H.264 picture with AAC sound, picked as they are (never
+    // converted), as a single video's Most compatible line.
+    out.push(Pick {
+        // i18n: a quality in Download video for a whole playlist: each video's best H.264 video with AAC sound, an MP4 that every video editor, TV and phone plays; keep "(H.264 + AAC)" as it is
+        label: crate::i18n::t("Most compatible (H.264 + AAC)").to_owned(),
+        selector: mdm_tools::resolve::compatible_selector(merge, None),
+        ext: "mp4",
+    });
     for h in HEIGHTS {
         out.push(Pick {
             label: crate::i18n::fmt(
@@ -141,6 +149,10 @@ pub struct PlaylistView {
     confirm: Option<(Confirm, bool)>,
 }
 
+// The phone's rows for a playlist (Download video's page, videophone.rs).
+#[path = "playlistphone.rs"]
+mod phone;
+
 impl PlaylistView {
     pub fn start(
         exe: &Path,
@@ -176,7 +188,7 @@ impl PlaylistView {
     /// A listed playlist without yt-dlp or the network (`/show video-playlist`: the window's
     /// check in every language, its screenshots), its quality the one at position `pick` in the
     /// list (the same in every language; not a number: the default). Without ffmpeg the list
-    /// ends at "Audio only, original" (7).
+    /// ends at "Audio only, original" (8).
     pub fn sample(pick: &str) -> Self {
         let titles = [
             ("Segmented downloads, explained", Some(754.0), false),
@@ -304,6 +316,11 @@ impl PlaylistView {
         self.sound
     }
 
+    /// The file type the quality chosen is named with (`m4a`, `mp3`; yt-dlp may save another).
+    pub fn sound_ext(&self) -> &'static str {
+        self.ext
+    }
+
     /// The quality chosen converts the sound (MP3, Opus, FLAC), which keeps no chapters (#827).
     pub fn converts(&self) -> bool {
         let picks = picks(true);
@@ -338,9 +355,29 @@ impl PlaylistView {
     fn status_line(&self, ui: &mut Ui, o: Pos2, right: f32) {
         let p = ui.painter().clone();
         let line_y = o.y + 70.0;
-        let n = self.entries.len();
-        let status = if self.listing.is_some() {
+        if self.listing.is_some() {
             crate::torrentdlg::spinner(ui, pos2(o.x + 18.0, line_y - 4.0), 6.0);
+        }
+        let status = self.status_text();
+        let x = if self.listing.is_some() { 31.0 } else { 11.0 };
+        let rc = winui::fit(
+            ui,
+            &p,
+            o.x + x,
+            line_y,
+            &status,
+            winui::TEXT(),
+            o.x + right,
+            "playlist-status",
+        );
+        // How far the listing is, or where it stopped, is read out too.
+        winui::readable(ui, rc, "playlist-status", &status);
+    }
+
+    /// The status line's words: listing (how far) or listed (the title, how many).
+    fn status_text(&self) -> String {
+        let n = self.entries.len();
+        if self.listing.is_some() {
             match self.total {
                 Some(t) => crate::i18n::fmt(
                     // i18n: in Download video, while a playlist is listed: {n} videos listed so far, {total} in all
@@ -387,20 +424,7 @@ impl PlaylistView {
                     ("count", &crate::i18n::integer(n as u64)),
                 ],
             )
-        };
-        let x = if self.listing.is_some() { 31.0 } else { 11.0 };
-        let rc = winui::fit(
-            ui,
-            &p,
-            o.x + x,
-            line_y,
-            &status,
-            winui::TEXT(),
-            o.x + right,
-            "playlist-status",
-        );
-        // How far the listing is, or where it stopped, is read out too.
-        winui::readable(ui, rc, "playlist-status", &status);
+        }
     }
 
     /// Why nothing is listed, or that the list was cut at the most MDM lists.
@@ -671,9 +695,16 @@ impl PlaylistView {
             .filter(|(_, on)| **on)
             .filter_map(|(e, _)| Some((url::Url::parse(&e.url).ok()?, e.title.clone())))
             .collect();
+        // Every video's sound in Options' language when it has it, else its original (#1961).
+        let selector = crate::settings::sound_language()
+            .and_then(|l| mdm_tools::resolve::language_filter(&l, true))
+            .map_or_else(
+                || pick.selector.clone(),
+                |f| mdm_tools::resolve::with_language(&pick.selector, &f),
+            );
         PlaylistAdd {
             entries,
-            selector: pick.selector.clone(),
+            selector,
             ext: pick.ext,
             folder: folder.join(mdm_engine::naming::sanitize(&self.title)),
             category,
@@ -701,6 +732,12 @@ mod tests {
     fn qualities_for_a_list() {
         let m = picks(true);
         assert_eq!(m[0].selector, "bv*+ba/b");
+        // #1439: the most compatible, right after the best.
+        assert_eq!(
+            m[1].selector,
+            "bv[vcodec^=avc]+ba[acodec^=mp4a]/b[vcodec^=avc][acodec^=mp4a]"
+        );
+        assert_eq!(picks(false)[1].selector, "b[vcodec^=avc][acodec^=mp4a]");
         assert_eq!(
             m[DEFAULT_PICK].selector,
             "bv*[height<=1080]+ba/b[height<=1080]"

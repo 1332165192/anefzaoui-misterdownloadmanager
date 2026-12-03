@@ -37,6 +37,7 @@ impl Declared {
     /// not the page's own Cookie header nor a stream's Origin, which are the page's site's.
     pub fn browser(&self, from: &FromBrowser) -> FromBrowser {
         FromBrowser {
+            private: from.private,
             referer: Some(self.page.clone()),
             origin: None,
             user_agent: from.user_agent.clone(),
@@ -121,6 +122,21 @@ pub fn look_up(
     if !read_generically(&first) {
         return first.map(|(l, o)| (l, o, None));
     }
+    // The page is read through a site rule's proxy for it (#1960), as yt-dlp's look-up was.
+    let ruled;
+    let reader = match crate::proc::site_proxy(&url) {
+        Some(proxy) => {
+            ruled = crate::streams::Engine {
+                handle: reader.handle.clone(),
+                opts: mdm_engine::Options {
+                    proxy,
+                    ..reader.opts.clone()
+                },
+            };
+            &ruled
+        }
+        None => reader,
+    };
     let Some(declared) = read(&url, browser, reader) else {
         return first.map(|(l, o)| (l, o, None));
     };
@@ -147,6 +163,7 @@ fn settle(
         Ok((Looked::Video(mut v), out)) => {
             if let Some(name) = &declared.name {
                 v.title = name.clone();
+                v.page_titled = true;
             }
             Ok((Looked::Video(v), out, Some(declared)))
         }
@@ -419,6 +436,7 @@ mod tests {
         assert_eq!(d.page, page.as_str());
         assert_eq!(d.name.as_deref(), Some("Before The - Short Film"));
         let browser = FromBrowser {
+            private: true,
             referer: Some("https://search.example/".into()),
             origin: Some("https://www.shortverse.com".into()),
             user_agent: Some("UA".into()),
@@ -426,6 +444,14 @@ mod tests {
             jar: Vec::new(),
         };
         let asked = d.browser(&browser);
+        assert!(asked.private);
+        assert!(
+            asked
+                .args(&d.address)
+                .unwrap()
+                .0
+                .contains(&"--no-cookies-from-browser".into())
+        );
         assert_eq!(asked.referer.as_deref(), Some(page.as_str()));
         assert_eq!(asked.user_agent.as_deref(), Some("UA"));
         assert!(asked.cookies.is_none() && asked.origin.is_none());

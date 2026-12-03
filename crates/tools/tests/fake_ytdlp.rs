@@ -10,7 +10,7 @@
 //!   without touching its own environment.
 //!
 //! #769: with `page.json` beside it, the fake's page is that one (its formats' addresses on a lab
-//! server, `{EXPIRES}` replaced by a time a little ahead each look-up); asked for its choice
+//! server, `{LINK}` replaced by a name of its own each look-up); asked for its choice
 //! (`-O "MDMJ %()j"`) it answers as yt-dlp does after choosing; and asked to download a choice
 //! whose streams are already there (MDM's engine downloaded them), it merges them as yt-dlp
 //! does ("has already been downloaded"), downloading only what isn't there.
@@ -31,16 +31,28 @@ fn main() -> ExitCode {
     if name.as_deref() == Some("fake-ytdlp") {
         return fake_ytdlp();
     }
+    if name.as_deref() == Some("fake-ffmpeg") {
+        return fake_ffmpeg();
+    }
+    if name.as_deref() == Some("fake-ffprobe") {
+        return fake_ffprobe();
+    }
     if std::env::var_os("MDM_SUBS_RETRY_SECS").is_some() {
+        private_cookie_checks(&me);
+        proxy_checks(&me);
+        held_output_checks(&me);
         checks(&me);
         job_checks(&me);
         merge_checks(&me);
         list_checks(&me);
         preloaded_checks(&me);
         engine_checks(&me);
+        recording_checks(&me);
+        live_ends_checks(&me);
         long_name_checks(&me);
         saved_checks(&me);
         live_checks(&me);
+        part_checks(&me);
         println!("fake_ytdlp: ok");
         return ExitCode::SUCCESS;
     }
@@ -62,10 +74,11 @@ fn mode(dir: &Path) -> String {
 }
 
 /// A process the fake leaves behind (as yt-dlp's launcher leaves its child, and ffmpeg): it
-/// writes to `file` every 100 ms for 30 s, unless ended.
-fn linger(file: &Path) -> ExitCode {
+/// writes to `file` every 100 ms for `secs` (30 s unless said), unless ended.
+fn linger(file: &Path, secs: Option<&str>) -> ExitCode {
     use std::io::Write;
-    let end = Instant::now() + Duration::from_secs(30);
+    let secs = secs.and_then(|s| s.parse().ok()).unwrap_or(30);
+    let end = Instant::now() + Duration::from_secs(secs);
     while Instant::now() < end {
         if let Ok(mut f) = std::fs::OpenOptions::new()
             .create(true)
@@ -77,6 +90,16 @@ fn linger(file: &Path) -> ExitCode {
         std::thread::sleep(Duration::from_millis(100));
     }
     ExitCode::SUCCESS
+}
+
+/// #1521: a process the fake leaves behind holding its stdout and stderr open for 90 s
+/// ([`linger`], writing to `file`), as an ffmpeg yt-dlp started and shares its output with can.
+fn holder(file: &Path) {
+    let me = std::env::current_exe().unwrap();
+    let _ = Command::new(me)
+        .args(["--linger", &file.to_string_lossy(), "90"])
+        .stdin(std::process::Stdio::null())
+        .spawn();
 }
 
 /// Raw bytes on stdout (a line in another code page than UTF-8, #79).
@@ -95,7 +118,14 @@ const PAGE: &str = r#"{"title": "Talk", "language": "ru", "formats": [
 fn fake_ytdlp() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
     if args.first().map(String::as_str) == Some("--linger") {
-        return linger(Path::new(&args[1]));
+        return linger(Path::new(&args[1]), args.get(2).map(String::as_str));
+    }
+    // `--version` as yt-dlp answers it, and nothing else: MDM asks a yt-dlp it didn't install
+    // whether it has `--js-runtimes` (2025.11.12, #1448) before telling it of this computer's
+    // JavaScript runtime. Not a run of its own (not in the logs below).
+    if args == ["--version"] {
+        println!("2026.10.26");
+        return ExitCode::SUCCESS;
     }
     let after = |flag: &str| {
         args.iter()
@@ -104,6 +134,19 @@ fn fake_ytdlp() -> ExitCode {
             .cloned()
     };
     let has = |flag: &str| args.iter().any(|a| a == flag);
+    // Every `--fixup` given (the last counts): told both to fix up and not to is a mistake of
+    // MDM's, and fails the run.
+    let fixups: Vec<&str> = args
+        .iter()
+        .enumerate()
+        .filter(|(_, a)| *a == "--fixup")
+        .filter_map(|(i, _)| args.get(i + 1).map(String::as_str))
+        .collect();
+    if fixups.contains(&"force") && fixups.contains(&"never") {
+        eprintln!("ERROR: told --fixup force and --fixup never: {fixups:?}");
+        return ExitCode::FAILURE;
+    }
+    let fixup = fixups.last().copied().unwrap_or("detect_or_warn");
     // #69: `https://list.example/playlist/<n>` (its size said) or `.../channel/<n>` (not).
     if let Some(list) = args
         .last()
@@ -126,6 +169,15 @@ fn fake_ytdlp() -> ExitCode {
         .ok()
         .and_then(|e| e.parent().map(Path::to_owned))
         .expect("the fake's folder");
+    if home.join("record-cookie-args").exists() {
+        use std::io::Write;
+        let mut log = std::fs::OpenOptions::new()
+            .create(true)
+            .append(true)
+            .open(home.join("cookie-args.jsonl"))
+            .unwrap();
+        writeln!(log, "{}", serde_json::to_string(&args).unwrap()).unwrap();
+    }
     // #686: every run beside the fake, in order, with the browser's cookies or without them:
     // `J` a look-up, `O` a choice of formats, `D` a download.
     {
@@ -168,6 +220,14 @@ fn fake_ytdlp() -> ExitCode {
             .and_then(|t| t.trim().parse::<u32>().ok())
             .unwrap_or(0);
         let _ = std::fs::write(&file, (n + 1).to_string());
+        // Every look-up after the first slow (3 s), when asked: a moment to act in between runs.
+        if n >= 1 && home.join("slow-second-look-up").exists() {
+            std::thread::sleep(Duration::from_secs(3));
+        }
+        // #1521: a process left behind holding the output open, when asked.
+        if home.join("hold-output").exists() {
+            holder(&home.join("linger.log"));
+        }
         // #852: YouTube looked up without a JavaScript runtime, as yt-dlp says it.
         if args
             .last()
@@ -178,11 +238,17 @@ fn fake_ytdlp() -> ExitCode {
                 include_str!("fixtures/ytdlp-js-runtime/no-runtime.stderr")
             );
         }
-        // #769: a page of the test's, its links signed for a little while from now; #686: the
-        // signed-in viewer's (`page-signed-in.json`) when the look-up has the browser's cookies.
+        // #769: a page of the test's, its links signed anew (`link=` a name of this look-up's own,
+        // which the lab times from its first request); #686: the signed-in viewer's
+        // (`page-signed-in.json`) when the look-up has the browser's cookies.
         let signed_in = home.join("page-signed-in.json");
+        // `page-later.json`: the page every look-up after the first gets (a live stream that
+        // ended, a video now).
+        let later = home.join("page-later.json");
         let page = if has("--cookies") && signed_in.is_file() {
             signed_in
+        } else if n >= 1 && later.is_file() {
+            later
         } else {
             home.join("page.json")
         };
@@ -191,8 +257,9 @@ fn fake_ytdlp() -> ExitCode {
                 let ms = std::time::SystemTime::now()
                     .duration_since(std::time::UNIX_EPOCH)
                     .unwrap()
-                    .as_millis() as u64;
-                println!("{}", page.replace("{EXPIRES}", &(ms + 1500).to_string()));
+                    .as_millis();
+                let link = format!("{}-{ms}", std::process::id());
+                println!("{}", page.replace("{LINK}", &link));
             }
             Err(_) => println!("{PAGE}"),
         }
@@ -214,6 +281,22 @@ fn fake_ytdlp() -> ExitCode {
             return ExitCode::FAILURE;
         }
         let chosen = choice(&info, &selector, &template);
+        // #1655: streams served only from a few seconds after the choice, as YouTube's after the
+        // ad it plays ahead of the video (yt-dlp's `available_at`): `"available_at": "soon"` and
+        // `from=SOON` in their addresses become that time, counted from now, however long the
+        // look-up took.
+        let soon = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_secs()
+            + 5;
+        let chosen = chosen
+            .to_string()
+            .replace(
+                "\"available_at\":\"soon\"",
+                &format!("\"available_at\":{soon}"),
+            )
+            .replace("from=SOON", &format!("from={}", soon * 1000));
         println!("MDMJ {chosen}");
         return ExitCode::SUCCESS;
     }
@@ -231,6 +314,192 @@ fn fake_ytdlp() -> ExitCode {
         .unwrap_or(0);
     std::fs::write(&tries, (tried + 1).to_string()).unwrap();
     let format = after("-f").unwrap_or_default();
+    // #1662: a part, as yt-dlp's ffmpeg downloads one.
+    if let Some(sections) = after("--download-sections") {
+        return fake_part(&args, &sections, &dir, &template, &format, &mode);
+    }
+    // A live stream, recorded as yt-dlp's ffmpeg records one: into `<stem>.mp4.part` (written
+    // over, `-y`), MPEG-TS (`live`; `live-raw`: not), growing, saying nothing of its progress,
+    // never ending by itself (a minute at most). `live-dns-once`: its first run fails a while
+    // in, a media server no longer found. `live-ends`: the stream ends 3 s in, and yt-dlp
+    // finishes the file itself (`live-ends-held`: then waits for `held.txt` before it ends).
+    // `live-renamed-fails`: the stream ends, yt-dlp renames the recording, then its first run
+    // fails (a media server no longer found); a run after it downloads the video as any other.
+    // `live-ends-slow`: it says the file is finished, then waits for `go.txt` (30 s at most) to
+    // end. `live-ends-gate`: it waits for `go.txt` before it says so. With `-x`, the
+    // recording made an MP3 (`ID3 …`) as yt-dlp's ffmpeg extracts the sound, the recording kept
+    // only with `-k`. `live-split`: the picture and the sound recorded apart; `live-split-ends`:
+    // so, then the stream ends (30 blocks in) and yt-dlp merges them into `<stem>.mp4` as its ffmpeg
+    // does (`FAKEMP4 `, the picture's then the sound's), keeping them only with `-k`.
+    // `live-late`: as ffmpeg opens its file late and writes its first block later still: after
+    // `MDMQ` it waits (30 s at most) for `open.txt` in the folder, creates the `.part` empty, then
+    // waits (30 s at most) for `go.txt` before it writes as `live` does.
+    if mode.starts_with("live") && !(mode == "live-renamed-fails" && tried > 0) {
+        use std::io::Write;
+        println!("MDMQ 96 1280x720");
+        let part = format!(
+            "{}.part",
+            template.replace("%(ext)s", "mp4").replace("%%", "%")
+        );
+        let mut packet = [0u8; 188];
+        if mode != "live-raw" {
+            packet[0] = 0x47;
+        }
+        let chunk = packet.repeat(348);
+        // `live-split`: the picture and the sound apart, each a stream's own part (the sound's
+        // a third as big).
+        if mode == "live-split" || mode == "live-split-ends" {
+            let stream = |id: &str, ext: &str| {
+                template
+                    .replace("%(ext)s", &format!("f{id}.{ext}"))
+                    .replace("%%", "%")
+            };
+            // Named as a WebM picture once the stream ends: not taken for an MP4 by the fake
+            // ffprobe.
+            let video_ext = if mode == "live-split" { "mp4" } else { "webm" };
+            let (v, a) = (stream("1", video_ext), stream("2", "m4a"));
+            let mut video = std::fs::File::create(format!("{v}.part")).unwrap();
+            let mut audio = std::fs::File::create(format!("{a}.part")).unwrap();
+            let end = Instant::now() + Duration::from_secs(60);
+            let mut blocks = 0;
+            while Instant::now() < end {
+                video.write_all(&chunk).unwrap();
+                audio.write_all(&chunk[..116 * 188]).unwrap();
+                blocks += 1;
+                // Over once 30 blocks are in (about 3 s), never by the clock: on a slow machine
+                // a few blocks would be within the second an MP4 may lose and still count as
+                // whole, and the `short` check would see the streams removed.
+                if mode == "live-split-ends" && blocks >= 30 {
+                    drop((video, audio));
+                    std::fs::rename(format!("{v}.part"), &v).unwrap();
+                    std::fs::rename(format!("{a}.part"), &a).unwrap();
+                    println!("MDMQ 1+2 1280x720");
+                    let output = template.replace("%(ext)s", "mp4").replace("%%", "%");
+                    let mut merged = b"FAKEMP4 ".to_vec();
+                    merged.extend(std::fs::read(&v).unwrap());
+                    merged.extend(std::fs::read(&a).unwrap());
+                    std::fs::write(&output, merged).unwrap();
+                    if !has("-k") {
+                        std::fs::remove_file(&v).unwrap();
+                        std::fs::remove_file(&a).unwrap();
+                    }
+                    println!("MDMF {output}");
+                    return ExitCode::SUCCESS;
+                }
+                std::thread::sleep(Duration::from_millis(100));
+            }
+            eprintln!("ERROR: the fake live stream went on too long");
+            return ExitCode::FAILURE;
+        }
+        // `live-late`: a file that isn't there until the test says (`open.txt`) and holds nothing
+        // until it says again (`go.txt`).
+        let wait_for = |name: &str| {
+            let until = Instant::now() + Duration::from_secs(30);
+            while !dir.join(name).exists() {
+                if Instant::now() >= until {
+                    eprintln!("ERROR: the fake live stream waited too long for {name}");
+                    return false;
+                }
+                std::thread::sleep(Duration::from_millis(10));
+            }
+            true
+        };
+        if mode == "live-late" && !wait_for("open.txt") {
+            return ExitCode::FAILURE;
+        }
+        let mut file = std::fs::File::create(&part).unwrap();
+        if mode == "live-late" && !wait_for("go.txt") {
+            return ExitCode::FAILURE;
+        }
+        let end = Instant::now() + Duration::from_secs(60);
+        let mut written = 0;
+        while Instant::now() < end {
+            file.write_all(&chunk).unwrap();
+            file.flush().unwrap();
+            written += chunk.len();
+            if mode == "live-dns-once" && tried == 0 && written >= 256 << 10 {
+                eprintln!(
+                    "ERROR: [download] Got error: HTTPSConnection(host='rr1---sn-dead.googlevideo.com', port=443): Failed to resolve 'rr1---sn-dead.googlevideo.com' ([Errno 11004] getaddrinfo failed). Giving up after 10 retries"
+                );
+                return ExitCode::FAILURE;
+            }
+            // The stream ends (3 s in): as yt-dlp says it once its ffmpeg is done, all of it
+            // in, then the file named (the recording, kept beside the fake as `recorded.bin` for
+            // the checks) and fixed up unless told not to (`FixupM3u8`: an MP4 now, in place of
+            // the recording, unchecked; `fixed-by-ytdlp.txt` says so), and said.
+            let ends = matches!(
+                mode.as_str(),
+                "live-ends"
+                    | "live-ends-held"
+                    | "live-ends-slow"
+                    | "live-ends-gate"
+                    | "live-renamed-fails"
+            );
+            if ends && written >= 30 * chunk.len() {
+                drop(file);
+                println!("MDMP {written} {written} NA 650000 96");
+                let video = template.replace("%(ext)s", "mp4").replace("%%", "%");
+                std::fs::rename(&part, &video).unwrap();
+                // Copied under another name, then renamed: `recorded.bin` is there only whole
+                // and closed. The checks wait for it while the fake still runs, and stop the job
+                // then (`live-ends-gate`); a copy in progress is already there, held by
+                // Windows' CopyFile (no reader may open it, os error 32) and only partly
+                // written.
+                let kept = home.join("recorded.bin.copying");
+                std::fs::copy(&video, &kept).unwrap();
+                std::fs::rename(&kept, home.join("recorded.bin")).unwrap();
+                if mode == "live-renamed-fails" {
+                    eprintln!(
+                        "ERROR: [download] Got error: HTTPSConnection(host='rr1---sn-dead.googlevideo.com', port=443): Failed to resolve 'rr1---sn-dead.googlevideo.com' ([Errno 11004] getaddrinfo failed). Giving up after 10 retries"
+                    );
+                    return ExitCode::FAILURE;
+                }
+                if args.iter().any(|a| a.starts_with("post_process:MDMM")) {
+                    println!("MDMM {video}");
+                }
+                if fixup != "never" {
+                    let mut fixed = b"FAKEMP4 ".to_vec();
+                    fixed.extend(std::fs::read(&video).unwrap());
+                    std::fs::write(&video, fixed).unwrap();
+                    std::fs::write(dir.join("fixed-by-ytdlp.txt"), &video).unwrap();
+                }
+                if mode == "live-ends-held" {
+                    let until = Instant::now() + Duration::from_secs(30);
+                    while !dir.join("held.txt").exists() && Instant::now() < until {
+                        std::thread::sleep(Duration::from_millis(10));
+                    }
+                }
+                // `-x`: the sound extracted into its own file; the recording goes unless `-k`.
+                if has("-x") {
+                    let format = after("--audio-format").unwrap_or("mp3".into());
+                    let sound = template.replace("%(ext)s", &format).replace("%%", "%");
+                    std::fs::write(&sound, b"ID3 the sound").unwrap();
+                    if !has("-k") {
+                        std::fs::remove_file(&video).unwrap();
+                    }
+                    println!("MDMF {sound}");
+                    return ExitCode::SUCCESS;
+                }
+                let go = || {
+                    let until = Instant::now() + Duration::from_secs(30);
+                    while !dir.join("go.txt").exists() && Instant::now() < until {
+                        std::thread::sleep(Duration::from_millis(10));
+                    }
+                };
+                if mode == "live-ends-gate" {
+                    go();
+                }
+                println!("MDMF {video}");
+                if mode == "live-ends-slow" {
+                    go();
+                }
+                return ExitCode::SUCCESS;
+            }
+            std::thread::sleep(Duration::from_millis(100));
+        }
+        eprintln!("ERROR: the fake live stream went on too long");
+        return ExitCode::FAILURE;
+    }
     // #94: the chosen height isn't offered (the reroute left it out); a fallback is.
     if mode == "unavailable" && format.contains("[height=") {
         eprintln!(
@@ -311,6 +580,15 @@ fn fake_ytdlp() -> ExitCode {
         eprintln!("ERROR: unable to download video data: HTTP Error 500");
         return ExitCode::FAILURE;
     }
+    // #1521: it ends (well, or falling over) leaving behind a process that still holds its
+    // output open, as an ffmpeg yt-dlp started and shares its output with can.
+    if mode == "held" || mode == "held-crash" {
+        holder(&dir.join("linger.log"));
+        if mode == "held-crash" {
+            eprintln!("ERROR: unable to download video data: HTTP Error 500");
+            return ExitCode::FAILURE;
+        }
+    }
     // #79: lines that aren't UTF-8, before and as the final path (a legacy code page).
     if mode == "odd-lines" {
         out_bytes(b"\xff\xfe [download] Destination: \xde\xfd.mp4\n");
@@ -387,6 +665,18 @@ fn fake_ytdlp() -> ExitCode {
         for s in streams.iter().filter(|s| **s != output) {
             let _ = std::fs::remove_file(s);
         }
+        // `emulate-fixup` beside the fake: `--fixup force` makes MPEG-TS under an MP4's name an
+        // MP4 in its place (`FixupM3u8`, unchecked), as yt-dlp does; `fixed-by-ytdlp.txt` says so.
+        if fixup == "force"
+            && home.join("emulate-fixup").exists()
+            && merged.len() > 376
+            && [0, 188, 376].iter().all(|&i| merged[i] == 0x47)
+        {
+            let mut fixed = b"FAKEMP4 ".to_vec();
+            fixed.extend(&merged);
+            merged = fixed;
+            std::fs::write(dir.join("fixed-by-ytdlp.txt"), &output).unwrap();
+        }
         // #736: several streams are merged as yt-dlp's ffmpeg does, said first when asked
         // (`post_process:` print), into `<stem>.temp.mp4`, growing for a while, then renamed.
         if streams.len() > 1 && args.iter().any(|a| a.starts_with("post_process:MDMM")) {
@@ -435,6 +725,444 @@ fn fake_ytdlp() -> ExitCode {
         }
     }
     ExitCode::SUCCESS
+}
+
+/// #1662: a part (`--download-sections "*<from>-<to>"`), downloaded as yt-dlp's ffmpeg downloads
+/// one: each chosen stream read from its address (MDM's server's, with the engine; the lab's
+/// otherwise) from where the part starts, by its share of the stream (the page's `duration`),
+/// over one open-ended request as ffmpeg asks (`Range: bytes=<start>-`), until it has the part's
+/// share; joined into `<output>.part`, then the file, said. `part-gate` (mode): half-way through
+/// the first stream it waits (90 s at most) for `go.txt` in the folder, so a check sees the run
+/// under way however fast it reads. Kept for the checks beside the output: its arguments
+/// (`part-args.txt`, a line each), what each stream's server answered (`part-status.txt`), the
+/// addresses it read (`part-urls.txt`) and its `no_proxy` (`part-env.txt`).
+fn fake_part(
+    args: &[String],
+    sections: &str,
+    dir: &Path,
+    template: &str,
+    format: &str,
+    mode: &str,
+) -> ExitCode {
+    use std::io::{Read, Write};
+    std::fs::write(dir.join("part-args.txt"), args.join("\n")).unwrap();
+    std::fs::write(
+        dir.join("part-env.txt"),
+        std::env::var("no_proxy").unwrap_or_default(),
+    )
+    .unwrap();
+    let (from, to) = sections
+        .trim_start_matches('*')
+        .split_once('-')
+        .map(|(a, b)| (a.parse::<f64>().unwrap(), b.parse::<f64>().unwrap()))
+        .expect("*<from>-<to>");
+    let at = |flag: &str| {
+        args.iter()
+            .position(|a| a == flag)
+            .and_then(|i| args.get(i + 1))
+            .cloned()
+    };
+    let info: serde_json::Value = serde_json::from_str(
+        &std::fs::read_to_string(at("--load-info-json").expect("a page")).unwrap(),
+    )
+    .unwrap();
+    let chosen = choice(&info, format, &template.replace("%%", "%"));
+    let duration = info["duration"].as_f64().unwrap_or(100.0);
+    println!(
+        "MDMQ {} 1280x720",
+        chosen["format_id"].as_str().unwrap_or("NA")
+    );
+    let output = chosen["filename"].as_str().unwrap().to_owned();
+    let part = format!("{output}.part");
+    let mut file = std::fs::File::create(&part).unwrap();
+    let formats = chosen["requested_formats"]
+        .as_array()
+        .cloned()
+        .unwrap_or_else(|| vec![chosen.clone()]);
+    let (mut statuses, mut urls) = (Vec::new(), Vec::new());
+    let mut held = mode != "part-gate";
+    for f in formats {
+        let url = url::Url::parse(f["url"].as_str().unwrap()).unwrap();
+        urls.push(url.to_string());
+        let size = f["filesize"].as_u64().unwrap();
+        let start = (size as f64 * from / duration) as u64;
+        let len = (size as f64 * (to - from) / duration) as u64;
+        let mut s =
+            std::net::TcpStream::connect((url.host_str().unwrap(), url.port().unwrap())).unwrap();
+        let path = match url.query() {
+            Some(q) => format!("{}?{q}", url.path()),
+            None => url.path().to_owned(),
+        };
+        write!(
+            s,
+            "GET {path} HTTP/1.1\r\nHost: {}\r\nUser-Agent: Lavf/61.7.100\r\nRange: bytes={start}-\r\nConnection: close\r\n\r\n",
+            url.host_str().unwrap()
+        )
+        .unwrap();
+        let mut head = Vec::new();
+        let mut byte = [0u8; 1];
+        while !head.ends_with(b"\r\n\r\n") {
+            if s.read(&mut byte).unwrap() == 0 {
+                break;
+            }
+            head.push(byte[0]);
+        }
+        let head = String::from_utf8_lossy(&head).into_owned();
+        statuses.push(head.lines().next().unwrap_or("").to_owned());
+        let mut left = len;
+        let mut buf = vec![0u8; 64 * 1024];
+        while left > 0 {
+            let want = buf.len().min(left as usize);
+            let n = s.read(&mut buf[..want]).unwrap_or(0);
+            if n == 0 {
+                eprintln!("ERROR: [ffmpeg] the stream ended early");
+                return ExitCode::FAILURE;
+            }
+            file.write_all(&buf[..n]).unwrap();
+            left -= n as u64;
+            if !held && left <= len / 2 {
+                held = true;
+                let until = Instant::now() + Duration::from_secs(90);
+                while !dir.join("go.txt").exists() {
+                    if Instant::now() >= until {
+                        eprintln!("ERROR: [ffmpeg] the fake part waited too long for go.txt");
+                        return ExitCode::FAILURE;
+                    }
+                    std::thread::sleep(Duration::from_millis(10));
+                }
+            }
+        }
+    }
+    std::fs::write(dir.join("part-status.txt"), statuses.join("\n")).unwrap();
+    std::fs::write(dir.join("part-urls.txt"), urls.join("\n")).unwrap();
+    drop(file);
+    std::fs::rename(&part, &output).unwrap();
+    println!("MDMF {output}");
+    ExitCode::SUCCESS
+}
+
+/// #1662: a part of a video, its streams read through MDM's server (`partserve`) at MDM's pace,
+/// only from where the part starts, in requests of a few MB; without the engine yt-dlp's ffmpeg
+/// reads them itself. A quick cut asks yt-dlp for nothing more; an exact one for its keyframes
+/// at the cuts and the encoders the ffmpeg has. No subtitles, no chapters. Stopped, it starts
+/// again and ends whole; under a speed limit it takes as long as the limit makes it.
+fn part_checks(me: &Path) {
+    use mdm_labserver::{Config, LabServer, content};
+    use mdm_tools::part::Part;
+    let rt = tokio::runtime::Runtime::new().unwrap();
+    let lab = rt.block_on(LabServer::start(Config::default())).unwrap();
+    let engine = |limit: Option<u64>| mdm_tools::streams::Engine {
+        handle: rt.handle().clone(),
+        opts: mdm_engine::Options {
+            max_connections: 4,
+            retry_delay: Duration::from_millis(50),
+            speed_limit: limit,
+            ..Default::default()
+        },
+    };
+    const V: u64 = 4 << 20;
+    const A: u64 = 1 << 20;
+    let page = format!(
+        r#"{{"id": "talk", "title": "Talk", "ext": "mp4", "duration": 100, "formats": [
+        {{"format_id": "137", "ext": "mp4", "protocol": "https", "filesize": {V},
+          "vcodec": "avc1", "acodec": "none", "vbr": 1500, "url": "{}",
+          "http_headers": {{"User-Agent": "FakeTube/1"}}}},
+        {{"format_id": "140", "ext": "m4a", "protocol": "https", "filesize": {A},
+          "vcodec": "none", "acodec": "mp4a", "abr": 128, "url": "{}"}}]}}"#,
+        lab.url("/gen/4M/v.mp4?seed=1"),
+        lab.url("/gen/1M/a.m4a?seed=2")
+    );
+    // The part's bytes of each stream, as the fake reads them: from 30 s to 60 s of 100.
+    let expected = || {
+        let share = |size: u64, seed: u64| {
+            let (start, len) = (size * 30 / 100, size * 30 / 100);
+            let mut v = vec![0; len as usize];
+            content::fill(seed, start, &mut v);
+            v
+        };
+        let mut v = share(V, 1);
+        v.extend(share(A, 2));
+        v
+    };
+    let part = Part {
+        from: 30,
+        to: 60,
+        exact: false,
+    };
+    let start = |tools: &Path,
+                 out: &Path,
+                 engine: Option<mdm_tools::streams::Engine>,
+                 part: Part,
+                 ffmpeg: Option<&Path>| {
+        // Started again in the same folder: the fake there already (a stopped one's program may
+        // still be held a moment by the system).
+        let own = tools.join(format!("fake-ytdlp{}", std::env::consts::EXE_SUFFIX));
+        let exe = if own.is_file() {
+            own
+        } else {
+            fake_in(me, tools)
+        };
+        std::fs::write(tools.join("page.json"), &page).unwrap();
+        VideoJob::start_with(
+            &exe,
+            "https://video.example/talk",
+            "bv*+ba/b",
+            out,
+            "Talk",
+            None,
+            ffmpeg,
+            None,
+            &Default::default(),
+            &Subs {
+                langs: vec!["en".into()],
+                automatic: false,
+                embed: false,
+            },
+            None,
+            engine,
+            None,
+            Some(part),
+        )
+        .expect("started")
+    };
+    let wait = |job: &VideoJob| {
+        let end = Instant::now() + Duration::from_secs(120);
+        let mut seen = Vec::new();
+        loop {
+            let p = job.progress();
+            if p.state == State::Running && p.downloaded > 0 {
+                seen.push((p.downloaded, p.total));
+            }
+            if p.state != State::Running {
+                return (p, seen);
+            }
+            assert!(Instant::now() < end, "still running: {:?}", log_of(&p));
+            std::thread::sleep(Duration::from_millis(20));
+        }
+    };
+    // A run held half-way (`part-gate`) until its progress shows bytes brought in: what it
+    // showed. Never ended meanwhile: the fake can't end before `go.txt`.
+    let under_way = |job: &VideoJob| {
+        let end = Instant::now() + Duration::from_secs(60);
+        loop {
+            let p = job.progress();
+            assert_eq!(p.state, State::Running, "{:?}", log_of(&p));
+            if p.downloaded > 0 {
+                return (p.downloaded, p.total);
+            }
+            assert!(Instant::now() < end, "no progress: {:?}", log_of(&p));
+            std::thread::sleep(Duration::from_millis(10));
+        }
+    };
+    let read = |dir: &Path, name: &str| std::fs::read_to_string(dir.join(name)).unwrap_or_default();
+
+    // A quick cut through MDM's server, held half-way until its progress is seen (a fast
+    // machine reads the whole part between two looks).
+    let (tools, out) = (tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap());
+    std::fs::write(out.path().join("mode.txt"), "part-gate").unwrap();
+    let job = start(tools.path(), out.path(), Some(engine(None)), part, None);
+    let held = under_way(&job);
+    std::fs::write(out.path().join("go.txt"), "").unwrap();
+    let (p, mut seen) = wait(&job);
+    seen.insert(0, held);
+    let log = log_of(&p);
+    assert!(matches!(p.state, State::Done(_)), "{:?}: {log:?}", p.state);
+    assert!(
+        p.helper.is_none(),
+        "MDM's connections, not yt-dlp's own: {:?}",
+        p.helper
+    );
+    let saved = out.path().join("Talk.mp4");
+    assert!(
+        std::fs::read(&saved).unwrap() == expected(),
+        "the part's bytes, in order"
+    );
+    let args = read(out.path(), "part-args.txt");
+    let args: Vec<&str> = args.lines().collect();
+    let at = args
+        .iter()
+        .position(|a| *a == "--download-sections")
+        .expect("sections");
+    assert_eq!(args[at + 1], "*30-60");
+    for gone in [
+        "--force-keyframes-at-cuts",
+        "--embed-chapters",
+        "--sub-langs",
+        "--write-subs",
+        "--fixup",
+    ] {
+        assert!(!args.contains(&gone), "{gone} in {args:?}");
+    }
+    let urls = read(out.path(), "part-urls.txt");
+    let lab_at = lab.url("/");
+    assert!(
+        urls.lines().count() == 2
+            && urls
+                .lines()
+                .all(|u| u.starts_with("http://127.0.0.1:") && !u.starts_with(lab_at.as_str())),
+        "read through MDM's server: {urls}"
+    );
+    assert!(
+        read(out.path(), "part-status.txt")
+            .lines()
+            .all(|s| s.starts_with("HTTP/1.1 206")),
+        "{}",
+        read(out.path(), "part-status.txt")
+    );
+    assert!(read(out.path(), "part-env.txt").contains("127.0.0.1"));
+    assert!(
+        log.iter()
+            .any(|l| l == "Only the part from 0:30 to 1:00: a quick cut, at the keyframes"),
+        "{log:?}"
+    );
+    assert!(
+        log.iter()
+            .any(|l| l == "ffmpeg reads the part through MDM's connections"),
+        "{log:?}"
+    );
+    // Its progress: the bytes brought in, against the part's share of the streams (1.5 MB); some
+    // of it while it ran (the first, held half-way), short of the whole.
+    assert!(seen[0].1.is_some_and(|t| seen[0].0 < t), "{seen:?}");
+    assert!(
+        seen.iter().all(|(_, t)| t.is_some_and(|t| t >= 1_500_000)),
+        "{seen:?}"
+    );
+    rt.block_on(lab.settled());
+    let asked: Vec<(u64, u64)> = lab
+        .log()
+        .into_iter()
+        .filter(|e| e.path.starts_with("/gen/4M/v.mp4"))
+        .filter_map(|e| {
+            let r = e.range?;
+            let (a, b) = r.trim_start_matches("bytes=").split_once('-')?;
+            Some((a.parse().ok()?, b.parse().ok()?))
+        })
+        .collect();
+    assert!(!asked.is_empty());
+    // Nothing before the part, nothing open-ended, a few MB at most each, and far from the
+    // whole stream in all.
+    assert!(
+        asked
+            .iter()
+            .all(|(a, b)| *a >= V * 30 / 100 && b - a < 2 << 20),
+        "{asked:?}"
+    );
+    let total: u64 = asked.iter().map(|(a, b)| b - a + 1).sum();
+    assert!(total < V * 3 / 4, "{total} of {V}");
+    assert!(
+        lab.log()
+            .iter()
+            .any(|e| e.user_agent.as_deref() == Some("FakeTube/1")),
+        "yt-dlp's headers for the stream go with MDM's requests"
+    );
+
+    // An exact cut: keyframes at the cuts, and the encoders the ffmpeg has (MDM's own build's).
+    let (tools, out) = (tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap());
+    let ffmpeg = tools
+        .path()
+        .join(format!("fake-ffmpeg{}", std::env::consts::EXE_SUFFIX));
+    std::fs::copy(me, &ffmpeg).unwrap();
+    let job = start(
+        tools.path(),
+        out.path(),
+        Some(engine(None)),
+        Part {
+            exact: true,
+            ..part
+        },
+        Some(&ffmpeg),
+    );
+    let (p, _) = wait(&job);
+    assert!(
+        matches!(p.state, State::Done(_)),
+        "{:?}: {:?}",
+        p.state,
+        log_of(&p)
+    );
+    let args = read(out.path(), "part-args.txt");
+    let args: Vec<&str> = args.lines().collect();
+    assert!(args.contains(&"--force-keyframes-at-cuts"), "{args:?}");
+    let at = args
+        .iter()
+        .position(|a| *a == "--downloader-args")
+        .expect("the encoders");
+    assert_eq!(
+        args[at + 1],
+        "ffmpeg_o:-c:v libopenh264 -pix_fmt yuv420p -b:v 3000k -maxrate 6000k -bufsize 6000k -c:a aac -b:a 192k"
+    );
+    assert!(
+        log_of(&p)
+            .iter()
+            .any(|l| l.ends_with("an exact cut, encoded again"))
+    );
+
+    // Stopped while under way (held half-way, it can't end first), started again: the part comes
+    // whole (ffmpeg can't go on from where it was; the part is read again).
+    let (tools, out) = (tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap());
+    std::fs::write(out.path().join("mode.txt"), "part-gate").unwrap();
+    let job = start(tools.path(), out.path(), Some(engine(None)), part, None);
+    under_way(&job);
+    job.stop();
+    let end = Instant::now() + Duration::from_secs(30);
+    while job.progress().state == State::Running {
+        assert!(Instant::now() < end);
+        std::thread::sleep(Duration::from_millis(20));
+    }
+    assert_eq!(job.progress().state, State::Stopped);
+    assert!(!out.path().join("Talk.mp4").exists());
+    std::fs::write(out.path().join("go.txt"), "").unwrap();
+    let job = start(tools.path(), out.path(), Some(engine(None)), part, None);
+    let (p, _) = wait(&job);
+    assert!(
+        matches!(p.state, State::Done(_)),
+        "{:?}: {:?}",
+        p.state,
+        log_of(&p)
+    );
+    assert!(std::fs::read(out.path().join("Talk.mp4")).unwrap() == expected());
+
+    // Under a speed limit: 1.5 MB at 400 KB/s takes about 4 s (a second's burst allowed).
+    let (tools, out) = (tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap());
+    let began = Instant::now();
+    let job = start(
+        tools.path(),
+        out.path(),
+        Some(engine(Some(400_000))),
+        part,
+        None,
+    );
+    let (p, _) = wait(&job);
+    assert!(
+        matches!(p.state, State::Done(_)),
+        "{:?}: {:?}",
+        p.state,
+        log_of(&p)
+    );
+    let took = began.elapsed();
+    assert!(
+        took >= Duration::from_millis(2000),
+        "the limit held: {took:?}"
+    );
+
+    // Without MDM's engine, yt-dlp's ffmpeg reads the streams itself: the same part.
+    let (tools, out) = (tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap());
+    let job = start(tools.path(), out.path(), None, part, None);
+    let (p, _) = wait(&job);
+    assert!(
+        matches!(p.state, State::Done(_)),
+        "{:?}: {:?}",
+        p.state,
+        log_of(&p)
+    );
+    assert!(std::fs::read(out.path().join("Talk.mp4")).unwrap() == expected());
+    assert!(
+        read(out.path(), "part-urls.txt")
+            .lines()
+            .all(|u| u.starts_with(lab_at.as_str())),
+        "{}",
+        read(out.path(), "part-urls.txt")
+    );
+    assert_eq!(read(out.path(), "part-env.txt"), "");
 }
 
 /// Write `path` as yt-dlp's Python does on a new install (#1102): on Windows, with long paths
@@ -557,11 +1285,345 @@ fn fake_list(list: &str, whole: bool, items: Option<String>) -> ExitCode {
     ExitCode::SUCCESS
 }
 
+/// What the fake MP4s start with (not MPEG-TS): not counted as what they play.
+const MARK: &[u8] = b"FAKEMP4 ";
+
+/// How fast the fake recordings play: what ffprobe (the fake) says of their length.
+const BYTES_PER_SECOND: f64 = 100_000.0;
+
+/// MDM's ffprobe asked how long a file plays (its last argument, `file:<path>`), as JSON: its
+/// bytes (after [`MARK`]) at [`BYTES_PER_SECOND`], the file's and each stream's (an MP4: a picture
+/// and a sound; a recording's part: one). `ffprobe-mode.txt` beside it: `short` (an MP4 plays
+/// half as long), `short-sound` (an MP4's sound does), `estimate` (said estimated from the
+/// bitrate) or `fail` (it can't tell).
+fn fake_ffprobe() -> ExitCode {
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    let last = args.last().expect("a file");
+    let path = PathBuf::from(last.strip_prefix("file:").unwrap_or(last));
+    let mode = std::fs::read_to_string(path.with_file_name("ffprobe-mode.txt")).unwrap_or_default();
+    let Ok(bytes) = std::fs::read(&path) else {
+        eprintln!("{}: No such file or directory", path.display());
+        return ExitCode::FAILURE;
+    };
+    if mode.trim() == "fail" {
+        eprintln!(
+            "{}: Invalid data found when processing input",
+            path.display()
+        );
+        return ExitCode::FAILURE;
+    }
+    if mode.trim() == "estimate" {
+        eprintln!("[mpegts @ 0000] Estimating duration from bitrate, this may be inaccurate");
+    }
+    let plays = bytes.strip_prefix(MARK).unwrap_or(&bytes).len() as f64 / BYTES_PER_SECOND;
+    let mp4 = path.extension().is_some_and(|e| e == "mp4");
+    let half = |short: bool| if short && mp4 { plays / 2.0 } else { plays };
+    let (file, sound) = (half(mode.trim() == "short"), half(mode.trim() != ""));
+    let stream =
+        |kind: &str, d: f64| format!(r#"{{"codec_type": "{kind}", "duration": "{d:.6}"}}"#);
+    let mut streams = vec![stream("video", file)];
+    if mp4 {
+        let sound = if mode.trim() == "short-sound" {
+            sound
+        } else {
+            file
+        };
+        streams.push(stream("audio", sound));
+    }
+    println!(
+        r#"{{"streams": [{}], "format": {{"duration": "{file:.6}"}}}}"#,
+        streams.join(", ")
+    );
+    ExitCode::SUCCESS
+}
+
+/// MDM's ffmpeg making a live stream's recording an MP4 (`-i file:<.part> [-i file:<.part>…] …
+/// file:<out>`): the recordings copied one after the other after [`MARK`], taking a second. Its
+/// runs counted in `ffmpeg-runs.txt` beside the (first) recording; `ffmpeg-mode.txt` there:
+/// `fail` (half written, then an error), `tiny` (a few bytes, no error), `short` (four fifths, no
+/// error) or `linger` (its file there 2 s before it ends).
+fn fake_ffmpeg() -> ExitCode {
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    // #1662: its encoders, as MDM's own Windows build (LGPL: no x264) lists them.
+    if args.iter().any(|a| a == "-encoders") {
+        println!(
+            "Encoders:\n V..... = Video\n A..... = Audio\n ------\n V....D libopenh264          OpenH264 H.264\n V.S..D mpeg4                MPEG-4 part 2\n V....D libvpx-vp9           libvpx VP9\n A....D aac                  AAC (Advanced Audio Coding)\n A....D libopus              libopus Opus"
+        );
+        return ExitCode::SUCCESS;
+    }
+    let file = |a: &str| PathBuf::from(a.strip_prefix("file:").unwrap_or(a));
+    let inputs: Vec<PathBuf> = args
+        .iter()
+        .enumerate()
+        .filter(|(_, a)| *a == "-i")
+        .filter_map(|(i, _)| args.get(i + 1))
+        .map(|a| file(a))
+        .collect();
+    let input = inputs.first().expect("-i").clone();
+    let output = file(args.last().expect("an output"));
+    let dir = input.parent().expect("a folder").to_owned();
+    let runs = dir.join("ffmpeg-runs.txt");
+    let n = std::fs::read_to_string(&runs)
+        .ok()
+        .and_then(|t| t.trim().parse::<u32>().ok())
+        .unwrap_or(0);
+    std::fs::write(&runs, (n + 1).to_string()).unwrap();
+    let mode = std::fs::read_to_string(dir.join("ffmpeg-mode.txt")).unwrap_or_default();
+    let recorded: Vec<u8> = inputs
+        .iter()
+        .flat_map(|i| std::fs::read(i).expect("the recording"))
+        .collect();
+    std::thread::sleep(Duration::from_secs(1));
+    match mode.trim() {
+        "fail" => {
+            std::fs::write(&output, &recorded[..recorded.len() / 2]).unwrap();
+            eprintln!("[mp4 @ 0000] Could not write header: Invalid argument");
+            ExitCode::FAILURE
+        }
+        "tiny" => {
+            std::fs::write(&output, MARK).unwrap();
+            ExitCode::SUCCESS
+        }
+        "short" => {
+            let mut made = MARK.to_vec();
+            made.extend(&recorded[..recorded.len() * 4 / 5]);
+            std::fs::write(&output, made).unwrap();
+            ExitCode::SUCCESS
+        }
+        mode => {
+            let mut made = MARK.to_vec();
+            made.extend(recorded);
+            std::fs::write(&output, made).unwrap();
+            // Its file there a while before it ends (`linger`): long enough for another program
+            // to open it.
+            if mode == "linger" {
+                std::thread::sleep(Duration::from_secs(2));
+            }
+            ExitCode::SUCCESS
+        }
+    }
+}
+
 /// The fake, as a copy of this program named `fake-ytdlp` in `dir`.
 fn fake_in(me: &Path, dir: &Path) -> PathBuf {
     let exe = dir.join(format!("fake-ytdlp{}", std::env::consts::EXE_SUFFIX));
     std::fs::copy(me, &exe).expect("copy the fake");
     exe
+}
+
+/// Options' browser store is on: inspect arguments received by an actual child process for
+/// look-ups and downloads, both private (empty, own header, own jar) and ordinary requests.
+fn private_cookie_checks(me: &Path) {
+    use mdm_tools::proc::{BrowserCookies, FromBrowser, set_browser_cookies};
+    set_browser_cookies(BrowserCookies::new("firefox", "normal-profile"));
+    let private = FromBrowser {
+        private: true,
+        ..Default::default()
+    };
+    let header = FromBrowser {
+        cookies: Some("sid=private".into()),
+        ..private.clone()
+    };
+    let jar = FromBrowser {
+        jar: vec![mdm_ipc::BrowserCookie {
+            name: "sid".into(),
+            value: "private".into(),
+            domain: "video.example".into(),
+            path: "/".into(),
+            ..Default::default()
+        }],
+        ..private.clone()
+    };
+    for browser in [private.clone(), header, jar, FromBrowser::default()] {
+        let tools = tempfile::tempdir().unwrap();
+        let out = tempfile::tempdir().unwrap();
+        let exe = fake_in(me, tools.path());
+        std::fs::write(tools.path().join("record-cookie-args"), "").unwrap();
+        let url = "https://video.example/talk";
+        mdm_tools::resolve::look_up(&exe, url, &browser).unwrap();
+        let job = VideoJob::start(
+            &exe,
+            url,
+            "b",
+            out.path(),
+            "Talk",
+            None,
+            None,
+            None,
+            &browser,
+            &Subs::default(),
+            None,
+        )
+        .unwrap();
+        let until = Instant::now() + Duration::from_secs(30);
+        let progress = loop {
+            let progress = job.progress();
+            if progress.state != State::Running {
+                break progress;
+            }
+            assert!(Instant::now() < until, "still running: {progress:?}");
+            std::thread::sleep(Duration::from_millis(20));
+        };
+        assert!(matches!(progress.state, State::Done(_)), "{progress:?}");
+        let runs: Vec<Vec<String>> =
+            std::fs::read_to_string(tools.path().join("cookie-args.jsonl"))
+                .unwrap()
+                .lines()
+                .map(|s| serde_json::from_str(s).unwrap())
+                .collect();
+        assert!(
+            runs.iter().any(|args| args.iter().any(|a| a == "-J")),
+            "look-up ran"
+        );
+        assert!(
+            runs.iter()
+                .any(|args| args.iter().any(|a| a == "--load-info-json")),
+            "download ran"
+        );
+        let own = browser.cookies.is_some() || !browser.jar.is_empty();
+        for args in runs {
+            assert_eq!(
+                args.iter().any(|a| a == "--cookies-from-browser"),
+                !browser.private,
+                "{args:?}"
+            );
+            assert_eq!(args.iter().any(|a| a == "--cookies"), own, "{args:?}");
+            assert_eq!(
+                args.iter().any(|a| a == "--no-cookies-from-browser"),
+                browser.private && !own,
+                "{args:?}"
+            );
+        }
+        assert_eq!(
+            progress
+                .events
+                .iter()
+                .any(|(_, e)| e.contains("Cookies read from firefox")),
+            !browser.private
+        );
+    }
+    // A private members-only video fails once with the original authentication refusal;
+    // retrying must never borrow the normal profile to make it succeed.
+    let tools = tempfile::tempdir().unwrap();
+    let exe = fake_in(me, tools.path());
+    std::fs::write(tools.path().join("record-cookie-args"), "").unwrap();
+    let error = mdm_tools::resolve::look_up(
+        &exe,
+        "https://www.youtube.com/watch?v=members0000",
+        &private,
+    )
+    .unwrap_err();
+    assert!(error.to_string().contains("members-only"), "{error}");
+    let log = std::fs::read_to_string(tools.path().join("cookie-args.jsonl")).unwrap();
+    assert_eq!(log.lines().count(), 1, "no cookie retry: {log}");
+    assert!(!log.contains("\"--cookies-from-browser\""), "{log}");
+    set_browser_cookies(None);
+}
+
+/// #1448: Options' automatic configuration script reaches every run of yt-dlp for a video, the
+/// look-up and the download from its looked-up page alike: each is asked about the page. The
+/// download's run went straight to the site, the script asked about no address.
+fn proxy_checks(me: &Path) {
+    let tools = tempfile::tempdir().unwrap();
+    let out = tempfile::tempdir().unwrap();
+    let exe = fake_in(me, tools.path());
+    std::fs::write(tools.path().join("record-cookie-args"), "").unwrap();
+    mdm_tools::proc::set_proxy(mdm_engine::Proxy::Pac {
+        script: std::sync::Arc::from(
+            "function FindProxyForURL(u,h){return h=='video.example'?'PROXY 127.0.0.1:3128':'DIRECT';}",
+        ),
+    });
+    let job = VideoJob::start(
+        &exe,
+        "https://video.example/talk",
+        "b",
+        out.path(),
+        "Talk",
+        None,
+        None,
+        None,
+        &Default::default(),
+        &Subs::default(),
+        None,
+    )
+    .unwrap();
+    let until = Instant::now() + Duration::from_secs(60);
+    let progress = loop {
+        let progress = job.progress();
+        if progress.state != State::Running {
+            break progress;
+        }
+        assert!(Instant::now() < until, "still running: {progress:?}");
+        std::thread::sleep(Duration::from_millis(20));
+    };
+    mdm_tools::proc::set_proxy(mdm_engine::Proxy::None);
+    assert!(matches!(progress.state, State::Done(_)), "{progress:?}");
+    let runs: Vec<Vec<String>> = std::fs::read_to_string(tools.path().join("cookie-args.jsonl"))
+        .unwrap()
+        .lines()
+        .map(|s| serde_json::from_str(s).unwrap())
+        .collect();
+    assert!(
+        runs.iter()
+            .any(|args| args.iter().any(|a| a == "--load-info-json")),
+        "download ran: {runs:?}"
+    );
+    for args in &runs {
+        let at = args.iter().position(|a| a == "--proxy");
+        assert_eq!(
+            at.and_then(|i| args.get(i + 1)).map(String::as_str),
+            Some("http://127.0.0.1:3128"),
+            "{args:?}"
+        );
+    }
+}
+
+/// #1521: yt-dlp ended, but a process it started still holds its output open (an ffmpeg that
+/// shares it; here for 90 s): the look-up and the download end with yt-dlp, not with that
+/// process, and it is ended with them.
+fn held_output_checks(me: &Path) {
+    // Far below the holder's 90 s, far above the 2 s the output is read after yt-dlp's end.
+    let soon = Duration::from_secs(30);
+    // The holder writes to its file every 100 ms until it is ended.
+    let ended = |file: &Path, what: &str| {
+        let size = || std::fs::metadata(file).map_or(0, |m| m.len());
+        std::thread::sleep(Duration::from_millis(800));
+        let after = size();
+        std::thread::sleep(Duration::from_millis(1500));
+        assert_eq!(size(), after, "{what}: what yt-dlp left was ended with it");
+    };
+    // A look-up: yt-dlp's `-J` output read to its end.
+    let tools = tempfile::tempdir().unwrap();
+    let exe = fake_in(me, tools.path());
+    std::fs::write(tools.path().join("hold-output"), "").unwrap();
+    let started = Instant::now();
+    let looked =
+        mdm_tools::resolve::look_up(&exe, "https://video.example/talk", &Default::default());
+    let took = started.elapsed();
+    assert!(looked.is_ok(), "look-up: {:?}", looked.err());
+    assert!(
+        took < soon,
+        "the look-up waited {took:?} for what yt-dlp left"
+    );
+    ended(&tools.path().join("linger.log"), "look-up");
+    // A download that ends well, and one that falls over.
+    for mode in ["held", "held-crash"] {
+        let started = Instant::now();
+        let (p, files, out) = download_as(me, mode, &Subs::default(), "b", "Talk");
+        let took = started.elapsed();
+        assert!(
+            took < soon,
+            "{mode}: the download waited {took:?} for what yt-dlp left"
+        );
+        match &p.state {
+            State::Done(_) if mode == "held" => assert_eq!(files, ["Talk.mp4"]),
+            State::Failed(e) if mode == "held-crash" => {
+                assert!(e.contains("HTTP Error 500"), "{e}");
+            }
+            other => panic!("{mode}: {other:?}"),
+        }
+        ended(&out.path().join("linger.log"), mode);
+    }
 }
 
 /// Download with `subs` while the fake behaves as `mode`; the end state, its log and folder.
@@ -647,6 +1709,7 @@ fn saved_checks(me: &Path) {
         None,
         None,
         Some(hook),
+        None,
     )
     .expect("started");
     let end = Instant::now() + Duration::from_secs(120);
@@ -864,7 +1927,7 @@ fn preloaded_checks(me: &Path) {
         let job = VideoJob::start_with(
             &exe,
             "https://video.example/talk",
-            "18/b[height=360]",
+            "18/b[height=360][vcodec^=avc1]/b[height=360]",
             out.path(),
             "Talk",
             None,
@@ -873,6 +1936,7 @@ fn preloaded_checks(me: &Path) {
             &Default::default(),
             &Subs::default(),
             preloaded,
+            None,
             None,
             None,
         )
@@ -901,7 +1965,7 @@ fn preloaded_checks(me: &Path) {
         }
         Some(Preloaded {
             slot,
-            selector: "18/b[height=360]".into(),
+            selector: "18/b[height=360][vcodec^=avc1]/b[height=360]".into(),
             label: label.into(),
             merge: false,
         })
@@ -909,7 +1973,7 @@ fn preloaded_checks(me: &Path) {
     let menu = |label: &str, without_cookies: Option<bool>| menu_of(PAGE, label, without_cookies);
     let note = "The site refused the look-up with the browser's cookies, or offered no format with them; looked the page up without them";
 
-    let (p, looked, _) = run("", menu("360p · H.264", Some(true)));
+    let (p, looked, _) = run("", menu("360p MP4 · H.264", Some(true)));
     assert!(matches!(p.state, State::Done(_)), "{:?}", p.state);
     assert_eq!(looked, 0, "the menu's look-up, not another");
     assert!(log_of(&p).iter().any(|t| t == note), "{:?}", log_of(&p));
@@ -921,8 +1985,8 @@ fn preloaded_checks(me: &Path) {
 
     // The menu's look-up doesn't offer that choice under that label, or failed: afresh.
     for menu in [
-        menu("720p · H.264", Some(false)),
-        menu("360p · H.264", None),
+        menu("720p MP4 · H.264", Some(false)),
+        menu("360p MP4 · H.264", None),
     ] {
         let (p, looked, _) = run("", menu);
         assert!(matches!(p.state, State::Done(_)), "{:?}", p.state);
@@ -930,7 +1994,7 @@ fn preloaded_checks(me: &Path) {
     }
 
     // The first run fails (a server stopped resolving): the second reads the page afresh.
-    let (p, looked, _) = run("dns-once", menu("360p · H.264", Some(false)));
+    let (p, looked, _) = run("dns-once", menu("360p MP4 · H.264", Some(false)));
     assert!(matches!(p.state, State::Done(_)), "{:?}", p.state);
     assert_eq!(looked, 1, "the retry's");
 
@@ -948,7 +2012,7 @@ fn preloaded_checks(me: &Path) {
         &format!(r#""acodec": "mp4a", "protocol": "https", "url": "{dead}"}}"#),
     );
     assert!(page.contains(dead));
-    let (p, looked, loaded) = run("", menu_of(&page, "360p · H.264", Some(false)));
+    let (p, looked, loaded) = run("", menu_of(&page, "360p MP4 · H.264", Some(false)));
     assert!(matches!(p.state, State::Done(_)), "{:?}", p.state);
     assert_eq!(looked, 0, "the menu's look-up, moved");
     assert!(
@@ -1251,6 +2315,48 @@ fn engine_checks(me: &Path) {
         "no part file or state left"
     );
 
+    // #1655: YouTube's streams are refused (403) until the ad played ahead of the video would
+    // end, yt-dlp's `available_at`: the engine waits for it before its first request, says so,
+    // and the download comes down (it failed at once before). The fake's choice makes "soon"
+    // 5 s after it.
+    let (tools, out) = (tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap());
+    let mut early: serde_json::Value = serde_json::from_str(&page(
+        "/gen/3M/v.mp4?seed=1&from=SOON",
+        "/gen/1M/a.m4a?seed=2&from=SOON",
+        "https",
+    ))
+    .unwrap();
+    for f in early["formats"].as_array_mut().unwrap() {
+        f["available_at"] = "soon".into();
+    }
+    std::fs::write(tools.path().join("page.json"), early.to_string()).unwrap();
+    let job = start(tools.path(), out.path(), 4);
+    let (p, _) = wait(&job);
+    let log = log_of(&p);
+    assert!(matches!(p.state, State::Done(_)), "{:?}: {log:?}", p.state);
+    assert!(
+        std::fs::read(out.path().join("Talk.mp4")).unwrap() == expected(),
+        "the streams merged"
+    );
+    assert!(
+        log.iter()
+            .any(|t| t.starts_with("Waiting ") && t.contains("as the site requires")),
+        "the wait said: {log:?}"
+    );
+    rt.block_on(lab.settled());
+    let streams: Vec<_> = lab
+        .log()
+        .into_iter()
+        .filter(|e| e.query.as_deref().is_some_and(|q| q.contains("from=")))
+        .collect();
+    assert!(!streams.is_empty());
+    // The lab answers 403 before `from`: none means none was asked for before its time.
+    assert!(
+        streams.iter().all(|e| e.status != 403),
+        "a stream asked for before its time: {:?}",
+        streams.iter().map(|e| e.status).collect::<Vec<_>>()
+    );
+
     // #1240: the chosen height isn't offered (a reroute left it out): the engine downloads the
     // nearest below too, not the one asked for again.
     let (tools, out) = (tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap());
@@ -1328,13 +2434,15 @@ fn engine_checks(me: &Path) {
     );
     assert!(log.iter().any(|t| t.starts_with("Resuming: ")), "{log:?}");
 
-    // Addresses that expire after 1.5 s, on connections dropped every 512 KB at 512 KB/s:
-    // yt-dlp is asked for today's, and the stream goes on.
+    // Addresses that expire 1.5 s after their first request, on connections dropped every 512 KB
+    // at 512 KB/s (3 MB over two connections, 3 s at least): yt-dlp is asked for today's, and
+    // the stream goes on. Timed from the first request, not the look-up, so a busy computer's
+    // slow start can't kill a link before the engine has used it.
     let (tools, out) = (tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap());
     std::fs::write(
         tools.path().join("page.json"),
         page(
-            "/gen/3M/v.mp4?seed=1&rate=512K&drop_after=512K&expires={EXPIRES}",
+            "/gen/3M/v.mp4?seed=1&rate=512K&drop_after=512K&lasts_ms=1500&link={LINK}",
             "/gen/1M/a.m4a?seed=2",
             "https",
         ),
@@ -1377,6 +2485,1526 @@ fn engine_checks(me: &Path) {
     signed_in_checks(me, &lab, &engine);
     pieces_checks(me, &rt, &lab, &engine, &expected_audio());
     println!("fake_ytdlp: the engine's checks ok");
+}
+
+/// A live stream's recording, stopped and saved (`VideoJob::save`): yt-dlp (the fake, `live`
+/// modes) records `Talk.mp4.part` as MPEG-TS through MDM's engine's look-up path (the page says
+/// `is_live`), MDM's ffmpeg (the fake, as `fake-ffmpeg`) makes it an MP4. What it records shows
+/// as it grows; saved, it is a video and nothing else is left; whatever fails, nothing recorded
+/// is lost, and yt-dlp never starts again once saving.
+fn recording_checks(me: &Path) {
+    use mdm_tools::video::LiveState;
+    let rt = tokio::runtime::Runtime::new().unwrap();
+    let engine = || mdm_tools::streams::Engine {
+        handle: rt.handle().clone(),
+        opts: mdm_engine::Options::default(),
+    };
+    const LIVE: &str = r#"{"id": "live", "title": "Live", "is_live": true, "ext": "mp4",
+        "formats": [{"format_id": "96", "ext": "mp4", "protocol": "m3u8"}]}"#;
+    // A folder for the fakes and one for the download, the fake recording as `mode`, MDM's
+    // ffmpeg as `ffmpeg_mode`, its ffprobe beside it.
+    let folders = |mode: &str, ffmpeg_mode: &str| {
+        let (tools, out) = (tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap());
+        std::fs::write(tools.path().join("page.json"), LIVE).unwrap();
+        std::fs::write(out.path().join("mode.txt"), mode).unwrap();
+        std::fs::write(out.path().join("ffmpeg-mode.txt"), ffmpeg_mode).unwrap();
+        let exe = fake_in(me, tools.path());
+        let ffmpeg = tools
+            .path()
+            .join(format!("fake-ffmpeg{}", std::env::consts::EXE_SUFFIX));
+        std::fs::copy(me, &ffmpeg).unwrap();
+        let ffprobe = tools
+            .path()
+            .join(format!("fake-ffprobe{}", std::env::consts::EXE_SUFFIX));
+        std::fs::copy(me, &ffprobe).unwrap();
+        (tools, out, exe, ffmpeg)
+    };
+    let start = |exe: &Path, out: &Path, ffmpeg: Option<&Path>, by_engine: bool| {
+        VideoJob::start(
+            exe,
+            "https://video.example/live",
+            "b",
+            out,
+            "Talk",
+            None,
+            ffmpeg,
+            None,
+            &Default::default(),
+            &Subs::default(),
+            by_engine.then(engine),
+        )
+        .expect("started")
+    };
+    let until = |job: &VideoJob, what: &str, ok: &dyn Fn(&VideoJob) -> bool| {
+        let end = Instant::now() + Duration::from_secs(60);
+        while !ok(job) {
+            let p = job.progress();
+            assert!(
+                Instant::now() < end && p.state == State::Running,
+                "{what}: {:?} {:?}",
+                p.state,
+                log_of(&p)
+            );
+            std::thread::sleep(Duration::from_millis(50));
+        }
+    };
+    // Recording with something in: what the tests that save and expect an MP4 wait for (a
+    // recording is shown from the moment the recorder opens its file, its first block later).
+    let recording = |job: &VideoJob| {
+        job.live_state() == Some(LiveState::Recording) && job.progress().recorded > 0
+    };
+    // Recording, and enough of it that what a check tells apart doesn't hang on how much was in
+    // when it saved (the watcher reads the size once a second while the fake writes a block of
+    // 65,424 bytes every tenth: anything from one block to ten). The fake ffprobe's `short` modes
+    // say the MP4 (or its sound) plays half as long as the recording, and MDM takes an MP4 up to
+    // a second shorter as whole (`SLACK` in video.rs): up to 2 s recorded (three blocks), the
+    // missing half is within that second and the MP4 counts as whole. 3 s of the fake's playback
+    // (five blocks) is past it, as past the 64 KiB `tiny` checks (two blocks) and the two rounds
+    // `live-split` checks. What is recorded only grows until yt-dlp is stopped.
+    let enough =
+        |job: &VideoJob| recording(job) && job.progress().recorded as f64 >= 3.0 * BYTES_PER_SECOND;
+    // Recording, whatever has been written.
+    let opened = |job: &VideoJob| job.live_state() == Some(LiveState::Recording);
+    // For a while (twice the watcher's second) nothing says it records: it isn't, while the
+    // fake holds its file back. Not a wait for anything, the fake's files are what synchronize.
+    let not_recording = |job: &VideoJob, what: &str| {
+        let end = Instant::now() + Duration::from_millis(2500);
+        while Instant::now() < end {
+            let p = job.progress();
+            assert_eq!(p.state, State::Running, "{what}: {:?}", log_of(&p));
+            assert!(!p.recording, "{what}");
+            assert_eq!(job.live_state(), None, "{what}");
+            std::thread::sleep(Duration::from_millis(50));
+        }
+    };
+    let ended = |job: &VideoJob| {
+        let end = Instant::now() + Duration::from_secs(120);
+        loop {
+            let p = job.progress();
+            if p.state != State::Running {
+                return p;
+            }
+            assert!(Instant::now() < end, "still running: {:?}", log_of(&p));
+            std::thread::sleep(Duration::from_millis(50));
+        }
+    };
+    let count = |file: PathBuf| {
+        std::fs::read_to_string(file)
+            .ok()
+            .and_then(|t| t.trim().parse::<u32>().ok())
+            .unwrap_or(0)
+    };
+    let names = |out: &Path| {
+        let mut n: Vec<String> = std::fs::read_dir(out)
+            .unwrap()
+            .filter_map(Result::ok)
+            .map(|e| e.file_name().to_string_lossy().into_owned())
+            .filter(|n| !n.ends_with(".txt") && !n.ends_with(".log"))
+            .collect();
+        n.sort();
+        n
+    };
+    let ts = |len: usize| {
+        let mut packet = [0u8; 188];
+        packet[0] = 0x47;
+        packet.repeat(len.div_ceil(188))
+    };
+
+    // Saved: an MP4, nothing else left. What it records shows, growing, and is gone once over;
+    // saved twice and stopped while saving, it is saved once, and yt-dlp ran once.
+    let (_tools, out, exe, ffmpeg) = folders("live", "");
+    let job = start(&exe, out.path(), Some(&ffmpeg), true);
+    until(&job, "recording", &recording);
+    let first = job.progress().recorded;
+    until(&job, "grows", &|j: &VideoJob| j.progress().recorded > first);
+    assert_eq!(job.helper(), Some(mdm_tools::streams::Helper::Live));
+    job.save();
+    assert_eq!(job.live_state(), Some(LiveState::Saving));
+    assert_eq!(job.progress().state, State::Running, "saving: not over yet");
+    job.save();
+    job.stop();
+    assert_eq!(
+        job.live_state(),
+        Some(LiveState::Saving),
+        "a Stop changes nothing"
+    );
+    let p = ended(&job);
+    let log = log_of(&p);
+    assert_eq!(p.state, State::Done(out.path().join("Talk.mp4")), "{log:?}");
+    assert_eq!(names(out.path()), ["Talk.mp4"], "no .part, no temp");
+    let mp4 = std::fs::read(out.path().join("Talk.mp4")).unwrap();
+    assert!(
+        mp4.starts_with(b"FAKEMP4 ") && mp4[8] == 0x47,
+        "made by ffmpeg"
+    );
+    assert!(mp4.len() as u64 > first, "all of it");
+    assert_eq!(p.downloaded, mp4.len() as u64);
+    assert_eq!(p.recorded, 0, "no longer recording");
+    assert_eq!(job.live_state(), None);
+    assert_eq!(count(out.path().join("tries.txt")), 1, "yt-dlp ran once");
+    assert_eq!(count(out.path().join("ffmpeg-runs.txt")), 1, "saved once");
+    job.stop();
+    assert_eq!(job.progress().state, p.state, "done stays done");
+    println!(
+        "recording_checks: saved {} bytes as Talk.mp4 ({first} recorded at first)",
+        mp4.len()
+    );
+
+    // `Talk.mp4` there already: the recording beside it, out of MDM's numbering.
+    let (_tools, out, exe, ffmpeg) = folders("live", "");
+    std::fs::write(out.path().join("Talk.mp4"), b"another").unwrap();
+    let job = start(&exe, out.path(), Some(&ffmpeg), true);
+    until(&job, "recording", &recording);
+    job.save();
+    let p = ended(&job);
+    assert_eq!(
+        p.state,
+        State::Done(out.path().join("Talk (recording 1).mp4")),
+        "{:?}",
+        log_of(&p)
+    );
+    assert_eq!(
+        std::fs::read(out.path().join("Talk.mp4")).unwrap(),
+        b"another"
+    );
+    assert_eq!(names(out.path()), ["Talk (recording 1).mp4", "Talk.mp4"]);
+
+    // ffmpeg fails: kept as the MPEG-TS it is, its half-made MP4 gone.
+    let (_tools, out, exe, ffmpeg) = folders("live", "fail");
+    let job = start(&exe, out.path(), Some(&ffmpeg), true);
+    until(&job, "recording", &recording);
+    job.save();
+    let p = ended(&job);
+    let log = log_of(&p);
+    assert_eq!(p.state, State::Done(out.path().join("Talk.ts")), "{log:?}");
+    assert_eq!(names(out.path()), ["Talk.ts"]);
+    assert!(
+        log.iter()
+            .any(|t| t.starts_with("The recording couldn't be made an MP4 (")),
+        "{log:?}"
+    );
+
+    // ffmpeg's file far smaller than the recording: not taken, the recording kept whole.
+    let (_tools, out, exe, ffmpeg) = folders("live", "tiny");
+    let job = start(&exe, out.path(), Some(&ffmpeg), true);
+    until(&job, "enough recorded", &enough);
+    job.save();
+    let p = ended(&job);
+    assert_eq!(p.state, State::Done(out.path().join("Talk.ts")));
+    assert_eq!(names(out.path()), ["Talk.ts"]);
+    let kept = std::fs::read(out.path().join("Talk.ts")).unwrap();
+    assert!(kept.len() >= 64 << 10 && kept[0] == 0x47, "{}", kept.len());
+
+    // Not MPEG-TS, and ffmpeg failed: never a file that isn't one; the recording stays as it
+    // is, and the error says where.
+    let (_tools, out, exe, ffmpeg) = folders("live-raw", "fail");
+    let job = start(&exe, out.path(), Some(&ffmpeg), true);
+    until(&job, "recording", &recording);
+    job.save();
+    let p = ended(&job);
+    let State::Failed(e) = &p.state else {
+        panic!("{:?}", p.state)
+    };
+    assert!(
+        e.contains("Talk.mp4.part") && e.contains("isn't MPEG-TS"),
+        "{e}"
+    );
+    assert_eq!(names(out.path()), ["Talk.mp4.part"]);
+    assert!(
+        std::fs::metadata(out.path().join("Talk.mp4.part"))
+            .unwrap()
+            .len()
+            > 0
+    );
+
+    // Saved before anything is recorded: a Stop.
+    let (_tools, out, exe, ffmpeg) = folders("live", "");
+    let job = start(&exe, out.path(), Some(&ffmpeg), true);
+    job.save();
+    assert_eq!(ended(&job).state, State::Stopped);
+    assert_eq!(count(out.path().join("ffmpeg-runs.txt")), 0);
+
+    // The recorder connects first and opens its file later (`live-late`, the test says when with
+    // `open.txt`, then `go.txt` for its first block): nothing is recording while there is no
+    // file. A 0-byte `.part` an earlier run left (a stop in its first seconds) is removed before
+    // yt-dlp starts, so the new recording shows once its file is made, though empty (and not
+    // later, once it has grown).
+    let (_tools, out, exe, ffmpeg) = folders("live-late", "");
+    let part = out.path().join("Talk.mp4.part");
+    std::fs::write(&part, b"").unwrap();
+    let job = start(&exe, out.path(), Some(&ffmpeg), true);
+    until(&job, "started", &|_: &VideoJob| {
+        count(out.path().join("tries.txt")) > 0
+    });
+    not_recording(&job, "an earlier empty .part, before open.txt");
+    assert!(!part.exists(), "the earlier empty file is removed");
+    assert!(
+        log_of(&job.progress()).contains(
+            &"Removed the empty unfinished file Talk.mp4.part left by an earlier run".to_owned()
+        ),
+        "{:?}",
+        log_of(&job.progress())
+    );
+    std::fs::write(out.path().join("open.txt"), "").unwrap();
+    until(&job, "opened", &opened);
+    let p = job.progress();
+    assert_eq!((p.recorded, p.recording), (0, true));
+    assert_eq!(std::fs::metadata(&part).unwrap().len(), 0);
+    std::fs::write(out.path().join("go.txt"), "").unwrap();
+    until(&job, "recording", &recording);
+    job.stop();
+    assert_eq!(ended(&job).state, State::Stopped);
+
+    // No file yet, then an empty one: recording at 0 bytes. Stop and save keeps nothing, leaves
+    // the download stopped (to resume), the empty file as it is, no MP4, and ffmpeg unused.
+    let (_tools, out, exe, ffmpeg) = folders("live-late", "");
+    let job = start(&exe, out.path(), Some(&ffmpeg), true);
+    until(&job, "started", &|_: &VideoJob| {
+        count(out.path().join("tries.txt")) > 0
+    });
+    not_recording(&job, "no file yet");
+    assert!(!out.path().join("Talk.mp4.part").exists());
+    std::fs::write(out.path().join("open.txt"), "").unwrap();
+    until(&job, "opened", &opened);
+    let p = job.progress();
+    assert_eq!((p.recorded, p.recording), (0, true));
+    assert_eq!(
+        std::fs::metadata(out.path().join("Talk.mp4.part"))
+            .unwrap()
+            .len(),
+        0
+    );
+    job.save();
+    assert_eq!(
+        job.live_state(),
+        Some(LiveState::Saving),
+        "saved, not just stopped"
+    );
+    let p = ended(&job);
+    assert_eq!(p.state, State::Stopped, "{:?}", log_of(&p));
+    assert_eq!(
+        names(out.path()),
+        ["Talk.mp4.part"],
+        "no MP4, nothing deleted"
+    );
+    assert_eq!(
+        std::fs::metadata(out.path().join("Talk.mp4.part"))
+            .unwrap()
+            .len(),
+        0
+    );
+    assert_eq!(
+        count(out.path().join("ffmpeg-runs.txt")),
+        0,
+        "ffmpeg not run"
+    );
+    assert_eq!(count(out.path().join("tries.txt")), 1, "yt-dlp ran once");
+    assert_eq!((p.recorded, p.recording), (0, false));
+    assert_eq!(job.live_state(), None);
+
+    // Another one: the file opened, then its first block: what is recorded shows, and Stop and
+    // save makes the MP4 as for any recording.
+    let (_tools, out, exe, ffmpeg) = folders("live-late", "");
+    let job = start(&exe, out.path(), Some(&ffmpeg), true);
+    std::fs::write(out.path().join("open.txt"), "").unwrap();
+    until(&job, "opened", &opened);
+    std::fs::write(out.path().join("go.txt"), "").unwrap();
+    until(&job, "recorded", &recording);
+    assert!(job.progress().recorded > 0);
+    job.save();
+    let p = ended(&job);
+    assert_eq!(
+        p.state,
+        State::Done(out.path().join("Talk.mp4")),
+        "{:?}",
+        log_of(&p)
+    );
+    assert_eq!(names(out.path()), ["Talk.mp4"]);
+    assert_eq!(count(out.path().join("ffmpeg-runs.txt")), 1);
+    assert_eq!((p.recorded, p.recording), (0, false));
+
+    // Without MDM's engine nothing says it's live: Save is a Stop, the recording stays.
+    let (_tools, out, exe, ffmpeg) = folders("live", "");
+    let job = start(&exe, out.path(), Some(&ffmpeg), false);
+    until(&job, "recorded", &|_: &VideoJob| {
+        std::fs::metadata(out.path().join("Talk.mp4.part")).is_ok_and(|m| m.len() > 0)
+    });
+    std::thread::sleep(Duration::from_millis(1500));
+    assert_eq!(job.helper(), None);
+    assert_eq!(job.live_state(), None);
+    assert_eq!(job.progress().recorded, 0);
+    job.save();
+    assert_eq!(ended(&job).state, State::Stopped);
+    assert_eq!(names(out.path()), ["Talk.mp4.part"]);
+    assert_eq!(count(out.path().join("ffmpeg-runs.txt")), 0);
+
+    // Saved while the page is looked up again between two runs (the first failed): a Stop,
+    // and yt-dlp doesn't start again.
+    let (tools, out, exe, ffmpeg) = folders("live-dns-once", "");
+    std::fs::write(tools.path().join("slow-second-look-up"), "").unwrap();
+    let job = start(&exe, out.path(), Some(&ffmpeg), true);
+    until(&job, "looking up again", &|j: &VideoJob| {
+        log_of(&j.progress())
+            .iter()
+            .any(|t| t.ends_with("couldn't be reached; looking the page up again without it"))
+    });
+    assert_eq!(job.live_state(), None, "between runs: not recording");
+    job.save();
+    let p = ended(&job);
+    assert_eq!(p.state, State::Stopped, "{:?}", log_of(&p));
+    std::thread::sleep(Duration::from_secs(4));
+    assert_eq!(
+        count(out.path().join("tries.txt")),
+        1,
+        "yt-dlp didn't start again"
+    );
+    assert_eq!(names(out.path()), ["Talk.mp4.part"]);
+
+    // An earlier recording left there (Cancel, then Resume): kept aside before yt-dlp records
+    // over it, each time under a name of its own, never written over.
+    let (_tools, out, exe, ffmpeg) = folders("live", "");
+    let earlier = ts(100_000);
+    std::fs::write(out.path().join("Talk.mp4.part"), &earlier).unwrap();
+    let job = start(&exe, out.path(), Some(&ffmpeg), true);
+    until(&job, "recording", &recording);
+    let log = log_of(&job.progress());
+    assert!(
+        log.iter()
+            .any(|t| t == "The earlier recording was kept as Talk (recording 1).ts"),
+        "{log:?}"
+    );
+    job.stop();
+    assert_eq!(ended(&job).state, State::Stopped);
+    let second = std::fs::read(out.path().join("Talk.mp4.part")).unwrap();
+    let job = start(&exe, out.path(), Some(&ffmpeg), true);
+    until(&job, "recording", &recording);
+    job.stop();
+    assert_eq!(ended(&job).state, State::Stopped);
+    let read = |n: &str| std::fs::read(out.path().join(n)).unwrap();
+    assert_eq!(read("Talk (recording 1).ts"), earlier);
+    assert_eq!(read("Talk (recording 2).ts"), second);
+    assert_eq!(count(out.path().join("tries.txt")), 2);
+    // Another download of the same name, numbered by MDM (`Talk (2)`), in the same folder:
+    // none of these are its files, nor this download's own.
+    std::fs::write(out.path().join("Talk (2).mp4"), b"another").unwrap();
+    let theirs = mdm_tools::video::own_files(out.path(), "Talk (2)", true);
+    assert_eq!(theirs, [out.path().join("Talk (2).mp4")]);
+    let ours = mdm_tools::video::own_files(out.path(), "Talk", true);
+    assert!(
+        ours.iter()
+            .all(|f| !f.to_string_lossy().contains("(recording")),
+        "{ours:?}"
+    );
+
+    // The MP4 plays shorter than the recording (ffprobe says so): saved all the same, and the
+    // recording kept beside it as MPEG-TS, byte for byte, the log saying why.
+    let (_tools, out, exe, ffmpeg) = folders("live", "");
+    std::fs::write(out.path().join("ffprobe-mode.txt"), "short").unwrap();
+    let job = start(&exe, out.path(), Some(&ffmpeg), true);
+    until(&job, "enough recorded", &enough);
+    job.save();
+    let p = ended(&job);
+    let log = log_of(&p);
+    assert_eq!(p.state, State::Done(out.path().join("Talk.mp4")), "{log:?}");
+    // Out of the download's own names: Replace would take `Talk.ts` with it.
+    let kept = out.path().join("Talk (recording 1).ts");
+    assert_eq!(names(out.path()), ["Talk (recording 1).ts", "Talk.mp4"]);
+    let mp4 = std::fs::read(out.path().join("Talk.mp4")).unwrap();
+    assert_eq!(std::fs::read(&kept).unwrap(), mp4[8..]);
+    assert!(
+        log.iter().any(|t| t
+            == "The MP4 doesn't hold all of the recording (it plays shorter, or one of its streams starts later or ends sooner), so the recording is kept beside it too: Talk (recording 1).ts"),
+        "{log:?}"
+    );
+    assert!(!mdm_tools::video::own_files(out.path(), "Talk", true).contains(&kept));
+
+    // The MP4 plays to the end but its sound doesn't: not all of it.
+    // No ffprobe (or one that can't tell, or only estimated): whole when the MP4 is nine tenths
+    // of the recording's size at least; four fifths isn't, and the recording stays beside it.
+    for (ffprobe, ffmpeg_mode, whole) in [
+        ("short-sound", "", false),
+        ("none", "", true),
+        ("none", "short", false),
+        ("fail", "", true),
+        ("fail", "short", false),
+        ("estimate", "", true),
+        ("estimate", "short", false),
+    ] {
+        let (tools, out, exe, ffmpeg) = folders("live", ffmpeg_mode);
+        match ffprobe {
+            "none" => std::fs::remove_file(
+                tools
+                    .path()
+                    .join(format!("fake-ffprobe{}", std::env::consts::EXE_SUFFIX)),
+            )
+            .unwrap(),
+            mode => std::fs::write(out.path().join("ffprobe-mode.txt"), mode).unwrap(),
+        }
+        let job = start(&exe, out.path(), Some(&ffmpeg), true);
+        until(&job, "enough recorded", &enough);
+        job.save();
+        let p = ended(&job);
+        let log = log_of(&p);
+        assert_eq!(p.state, State::Done(out.path().join("Talk.mp4")), "{log:?}");
+        let mp4 = std::fs::read(out.path().join("Talk.mp4")).unwrap();
+        if whole {
+            assert_eq!(names(out.path()), ["Talk.mp4"], "{ffprobe} {ffmpeg_mode}");
+        } else {
+            assert_eq!(
+                names(out.path()),
+                ["Talk (recording 1).ts", "Talk.mp4"],
+                "{ffprobe}"
+            );
+            let kept = std::fs::read(out.path().join("Talk (recording 1).ts")).unwrap();
+            let shown = if ffmpeg_mode == "short" {
+                kept.len() * 4 / 5
+            } else {
+                kept.len()
+            };
+            assert_eq!(mp4[8..], kept[..shown], "{ffprobe}");
+            assert!(
+                log.iter()
+                    .any(|t| t.starts_with("The MP4 doesn't hold all of the recording (it plays shorter, or one of its streams starts later or ends sooner)")),
+                "{log:?}"
+            );
+        }
+    }
+
+    // The picture and the sound recorded apart (each a stream's own part): one MP4 of both,
+    // the parts gone, the log naming them.
+    let (_tools, out, exe, ffmpeg) = folders("live-split", "");
+    let job = start(&exe, out.path(), Some(&ffmpeg), true);
+    until(&job, "enough recorded", &enough);
+    let (video, audio) = (
+        out.path().join("Talk.f1.mp4.part"),
+        out.path().join("Talk.f2.m4a.part"),
+    );
+    let mut own = mdm_tools::video::own_files(out.path(), "Talk", false);
+    own.sort();
+    assert_eq!(own, [video.clone(), audio.clone()], "yt-dlp's own files");
+    job.save();
+    let p = ended(&job);
+    let log = log_of(&p);
+    assert_eq!(p.state, State::Done(out.path().join("Talk.mp4")), "{log:?}");
+    assert_eq!(names(out.path()), ["Talk.mp4"]);
+    let mp4 = std::fs::read(out.path().join("Talk.mp4")).unwrap();
+    // The picture's then the sound's (a third of it), each in whole writes of the fake's.
+    let (v, a) = (348 * 188, 116 * 188);
+    assert!(
+        [0, v].contains(&((mp4.len() - 8) % (v + a))) && mp4.len() > 8 + v + a,
+        "both in: {}",
+        mp4.len()
+    );
+    assert!(
+        log.iter()
+            .any(|t| t == "The recording came in 2 parts: Talk.f1.mp4.part, Talk.f2.m4a.part"),
+        "{log:?}"
+    );
+
+    // Recorded apart, and ffmpeg fails: nothing renamed, both kept as they are, named.
+    let (_tools, out, exe, ffmpeg) = folders("live-split", "fail");
+    let job = start(&exe, out.path(), Some(&ffmpeg), true);
+    until(&job, "recording", &recording);
+    job.save();
+    let p = ended(&job);
+    let State::Failed(e) = &p.state else {
+        panic!("{:?}", p.state)
+    };
+    assert!(
+        e.starts_with("The recording's 2 parts couldn't be joined into an MP4 (")
+            && e.contains("Talk.f1.mp4.part")
+            && e.contains("Talk.f2.m4a.part"),
+        "{e}"
+    );
+    assert_eq!(names(out.path()), ["Talk.f1.mp4.part", "Talk.f2.m4a.part"]);
+    let kept: Vec<Vec<u8>> = ["Talk.f1.mp4.part", "Talk.f2.m4a.part"]
+        .iter()
+        .map(|part| std::fs::read(out.path().join(part)).unwrap())
+        .collect();
+    assert!(kept.iter().all(|b| !b.is_empty() && b[0] == 0x47));
+    // Resumed once the stream had ended (a video now, not live, yt-dlp downloading it as any
+    // other): both parts kept aside before anything runs, byte for byte.
+    std::fs::write(out.path().join("mode.txt"), "").unwrap();
+    let tools = tempfile::tempdir().unwrap();
+    let job = VideoJob::start(
+        &fake_in(me, tools.path()),
+        "https://video.example/talk",
+        "b",
+        out.path(),
+        "Talk",
+        None,
+        Some(&ffmpeg),
+        None,
+        &Default::default(),
+        &Subs::default(),
+        None,
+    )
+    .expect("started");
+    let p = ended(&job);
+    assert_eq!(
+        p.state,
+        State::Done(out.path().join("Talk.mp4")),
+        "{:?}",
+        log_of(&p)
+    );
+    assert_eq!(
+        names(out.path()),
+        ["Talk (recording 1).ts", "Talk (recording 2).ts", "Talk.mp4"]
+    );
+    assert_eq!(
+        std::fs::read(out.path().join("Talk (recording 1).ts")).unwrap(),
+        kept[0]
+    );
+    assert_eq!(
+        std::fs::read(out.path().join("Talk (recording 2).ts")).unwrap(),
+        kept[1]
+    );
+
+    // Recorded apart before (Cancel, then Resume): each part kept aside on its own.
+    let (_tools, out, exe, ffmpeg) = folders("live-split", "");
+    let (earlier_video, earlier_audio) = (ts(90_000), ts(30_000));
+    std::fs::write(out.path().join("Talk.f1.mp4.part"), &earlier_video).unwrap();
+    std::fs::write(out.path().join("Talk.f2.m4a.part"), &earlier_audio).unwrap();
+    let job = start(&exe, out.path(), Some(&ffmpeg), true);
+    until(&job, "recording", &recording);
+    job.stop();
+    assert_eq!(ended(&job).state, State::Stopped);
+    let read = |n: &str| std::fs::read(out.path().join(n)).unwrap();
+    assert_eq!(read("Talk (recording 1).ts"), earlier_video);
+    assert_eq!(read("Talk (recording 2).ts"), earlier_audio);
+
+    // Resumed once the stream had ended (a video now, downloaded as any other): its earlier
+    // recording, a `.part` with no resume state of yt-dlp's, is kept aside, never downloaded on
+    // to; with that state beside it, it is a download to go on with, left alone.
+    for resumable in [false, true] {
+        let (tools, out) = (tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap());
+        std::fs::write(out.path().join("mode.txt"), "").unwrap();
+        let exe = fake_in(me, tools.path());
+        let earlier = ts(50_000);
+        let part = out.path().join("Talk.mp4.part");
+        std::fs::write(&part, &earlier).unwrap();
+        if resumable {
+            std::fs::write(out.path().join("Talk.mp4.ytdl"), b"{}").unwrap();
+        }
+        let job = VideoJob::start(
+            &exe,
+            "https://video.example/talk",
+            "b",
+            out.path(),
+            "Talk",
+            None,
+            None,
+            None,
+            &Default::default(),
+            &Subs::default(),
+            None,
+        )
+        .expect("started");
+        let p = ended(&job);
+        let log = log_of(&p);
+        assert_eq!(p.state, State::Done(out.path().join("Talk.mp4")), "{log:?}");
+        if resumable {
+            assert_eq!(std::fs::read(&part).unwrap(), earlier, "left alone");
+            assert_eq!(
+                names(out.path()),
+                ["Talk.mp4", "Talk.mp4.part", "Talk.mp4.ytdl"]
+            );
+        } else {
+            assert_eq!(
+                std::fs::read(out.path().join("Talk (recording 1).ts")).unwrap(),
+                earlier
+            );
+            assert_eq!(names(out.path()), ["Talk (recording 1).ts", "Talk.mp4"]);
+            assert!(
+                log.iter()
+                    .any(|t| t == "The earlier recording was kept as Talk (recording 1).ts"),
+                "{log:?}"
+            );
+        }
+    }
+
+    // The live stream ends by itself while recorded: yt-dlp renames its recording and changes
+    // nothing in it (`--fixup never`), and MDM's ffmpeg makes the MP4 of it, as Stop and save
+    // does, the recording gone once the MP4 holds all of it. The size shown (the larger of what
+    // came and what is recorded) never falls back to nothing on the way from the recording to
+    // the end.
+    let (tools, out, exe, ffmpeg) = folders("live-ends", "");
+    let job = start(&exe, out.path(), Some(&ffmpeg), true);
+    let end = Instant::now() + Duration::from_secs(60);
+    let (mut seen, mut dips, mut polls) = (false, 0, 0);
+    let p = loop {
+        let p = job.progress();
+        if p.state != State::Running {
+            break p;
+        }
+        if p.downloaded.max(p.recorded) > 0 {
+            seen = true;
+        } else if seen {
+            dips += 1;
+        }
+        polls += 1;
+        assert!(Instant::now() < end, "still running: {:?}", log_of(&p));
+        std::thread::sleep(Duration::from_millis(2));
+    };
+    assert!(seen, "the recording was shown");
+    assert_eq!(
+        dips, 0,
+        "the size shown fell to 0 in {dips} of {polls} looks"
+    );
+    assert_eq!(
+        p.state,
+        State::Done(out.path().join("Talk.mp4")),
+        "{:?}",
+        log_of(&p)
+    );
+    let mp4 = std::fs::read(out.path().join("Talk.mp4")).unwrap();
+    let recorded = std::fs::read(tools.path().join("recorded.bin")).unwrap();
+    assert!(recorded.len() > 376 && recorded[0] == 0x47);
+    assert_eq!(mp4[..8], *b"FAKEMP4 ", "an MP4");
+    assert_eq!(
+        mp4[8..],
+        recorded,
+        "made by MDM's ffmpeg of all of the recording"
+    );
+    assert!(
+        !out.path().join("fixed-by-ytdlp.txt").exists(),
+        "yt-dlp changed nothing"
+    );
+    assert_eq!((p.downloaded, p.recorded), (mp4.len() as u64, 0));
+    assert_eq!(names(out.path()), ["Talk.mp4"]);
+    assert_eq!(
+        count(out.path().join("ffmpeg-runs.txt")),
+        1,
+        "MDM's ffmpeg made the MP4"
+    );
+    assert_eq!(count(out.path().join("tries.txt")), 1);
+    println!("recording_checks: a live stream that ended by itself, {polls} looks, no dip");
+
+    // Windows: an earlier recording another program holds (it can't be renamed): yt-dlp isn't
+    // started, the error names it, and it stays as it is.
+    #[cfg(windows)]
+    {
+        use std::os::windows::fs::OpenOptionsExt;
+        let (_tools, out, exe, ffmpeg) = folders("live", "");
+        let part = out.path().join("Talk.mp4.part");
+        std::fs::write(&part, &earlier).unwrap();
+        // Shared for reading and writing, not for deleting (or renaming).
+        let held = std::fs::OpenOptions::new()
+            .read(true)
+            .share_mode(0x1 | 0x2)
+            .open(&part)
+            .unwrap();
+        let job = start(&exe, out.path(), Some(&ffmpeg), true);
+        let p = ended(&job);
+        drop(held);
+        let State::Failed(e) = &p.state else {
+            panic!("{:?}", p.state)
+        };
+        assert!(e.contains("Talk.mp4.part"), "{e}");
+        assert_eq!(count(out.path().join("tries.txt")), 0, "yt-dlp not started");
+        assert_eq!(std::fs::read(&part).unwrap(), earlier);
+        assert_eq!(names(out.path()), ["Talk.mp4.part"]);
+    }
+
+    // Windows: another program holds the MP4 ffmpeg made (it can't be renamed, nor removed):
+    // the recording is kept as the MPEG-TS it is, byte for byte, and the leftover stays. Held
+    // by this program, not a child of ffmpeg's: ffmpeg runs in a job that ends all it started.
+    #[cfg(windows)]
+    {
+        use std::io::Read;
+        use std::os::windows::fs::OpenOptionsExt;
+        let (_tools, out, exe, ffmpeg) = folders("live", "linger");
+        let job = start(&exe, out.path(), Some(&ffmpeg), true);
+        until(&job, "recording", &recording);
+        job.save();
+        let temp = out.path().join("Talk.temp.mp4");
+        let end = Instant::now() + Duration::from_secs(60);
+        let mut held = loop {
+            if std::fs::metadata(&temp).is_ok_and(|m| m.len() > 8) {
+                break std::fs::OpenOptions::new()
+                    .read(true)
+                    .share_mode(0x1 | 0x2)
+                    .open(&temp)
+                    .unwrap();
+            }
+            assert!(Instant::now() < end, "no MP4 made");
+            assert_eq!(
+                job.progress().state,
+                State::Running,
+                "ended before it was held"
+            );
+            std::thread::sleep(Duration::from_millis(5));
+        };
+        let p = ended(&job);
+        let log = log_of(&p);
+        let mut made = Vec::new();
+        held.read_to_end(&mut made).unwrap();
+        drop(held);
+        assert_eq!(p.state, State::Done(out.path().join("Talk.ts")), "{log:?}");
+        assert_eq!(
+            std::fs::read(out.path().join("Talk.ts")).unwrap(),
+            made[8..],
+            "the recording as ffmpeg read it"
+        );
+        assert_eq!(names(out.path()), ["Talk.temp.mp4", "Talk.ts"]);
+        assert!(
+            log.iter()
+                .any(|t| t.starts_with("The recording couldn't be made an MP4 (")
+                    && t.contains("Talk.temp.mp4 couldn't be renamed")),
+            "{log:?}"
+        );
+    }
+
+    // Windows: another program holds the recording once its MP4 is made (it can't be
+    // removed): saved all the same, the log says what is left.
+    #[cfg(windows)]
+    {
+        use std::os::windows::fs::OpenOptionsExt;
+        let (_tools, out, exe, ffmpeg) = folders("live", "");
+        let job = start(&exe, out.path(), Some(&ffmpeg), true);
+        until(&job, "recording", &recording);
+        let part = out.path().join("Talk.mp4.part");
+        let held = std::fs::OpenOptions::new()
+            .read(true)
+            .share_mode(0x1 | 0x2)
+            .open(&part)
+            .unwrap();
+        job.save();
+        let p = ended(&job);
+        drop(held);
+        let log = log_of(&p);
+        assert_eq!(p.state, State::Done(out.path().join("Talk.mp4")), "{log:?}");
+        assert!(
+            log.iter().any(
+                |t| t.starts_with("The recording is saved, but its unfinished file")
+                    && t.contains("Talk.mp4.part couldn't be removed")
+            ),
+            "{log:?}"
+        );
+        let mp4 = std::fs::read(out.path().join("Talk.mp4")).unwrap();
+        assert_eq!(
+            mp4[8..],
+            std::fs::read(&part).unwrap(),
+            "all of it in the MP4"
+        );
+        assert_eq!(names(out.path()), ["Talk.mp4", "Talk.mp4.part"]);
+    }
+    // Windows: the MP4 is shorter than the recording, and another program holds the recording
+    // (it can't be renamed aside): saved all the same, the recording left as it is, never
+    // removed, and the log says it couldn't be renamed.
+    #[cfg(windows)]
+    {
+        use std::os::windows::fs::OpenOptionsExt;
+        let (_tools, out, exe, ffmpeg) = folders("live", "");
+        std::fs::write(out.path().join("ffprobe-mode.txt"), "short").unwrap();
+        let job = start(&exe, out.path(), Some(&ffmpeg), true);
+        until(&job, "enough recorded", &enough);
+        let part = out.path().join("Talk.mp4.part");
+        let held = std::fs::OpenOptions::new()
+            .read(true)
+            .share_mode(0x1 | 0x2)
+            .open(&part)
+            .unwrap();
+        job.save();
+        let p = ended(&job);
+        drop(held);
+        let log = log_of(&p);
+        assert_eq!(p.state, State::Done(out.path().join("Talk.mp4")), "{log:?}");
+        assert!(
+            log.iter().any(|t| t
+                .starts_with("The MP4 doesn't hold all of the recording (it plays shorter, or one of its streams starts later or ends sooner), and the recording ")
+                && t.contains("Talk.mp4.part couldn't be renamed (")
+                && t.ends_with("it stays as Talk.mp4.part")),
+            "{log:?}"
+        );
+        assert!(
+            !log.iter().any(|t| t.contains("kept beside it too")),
+            "{log:?}"
+        );
+        let mp4 = std::fs::read(out.path().join("Talk.mp4")).unwrap();
+        assert_eq!(
+            std::fs::read(&part).unwrap(),
+            mp4[8..],
+            "the recording as it was"
+        );
+        assert_eq!(names(out.path()), ["Talk.mp4", "Talk.mp4.part"]);
+    }
+    println!("fake_ytdlp: the recordings' checks ok");
+}
+
+/// A live stream that ends by itself while yt-dlp records it: yt-dlp is told to change nothing
+/// in its recording (`--fixup never`, `-k`, nothing put into the file), and MDM makes the MP4 of
+/// it with Stop and save's check; nothing of the recording is lost however that goes. A run that
+/// isn't a live stream's is as before (`--fixup force` after MDM's engine), and a file of ours
+/// left as MPEG-TS under an MP4's name is made an MP4 with that check before any run, never
+/// fixed up in its place by yt-dlp (the fake does it as yt-dlp would, and says so).
+fn live_ends_checks(me: &Path) {
+    use mdm_tools::video::LiveState;
+    let rt = tokio::runtime::Runtime::new().unwrap();
+    let engine = || mdm_tools::streams::Engine {
+        handle: rt.handle().clone(),
+        opts: mdm_engine::Options::default(),
+    };
+    const LIVE: &str = r#"{"id": "live", "title": "Live", "is_live": true, "ext": "mp4",
+        "formats": [{"format_id": "96", "ext": "mp4", "protocol": "m3u8"}]}"#;
+    // The same page once the stream is over: a video, its one format's file in place already
+    // (MDM's engine takes it as whole), as yt-dlp lists one.
+    const VOD: &str = r#"{"id": "live", "title": "Live", "ext": "mp4",
+        "formats": [{"format_id": "96", "ext": "mp4", "protocol": "https",
+        "url": "https://video.example/live.mp4"}]}"#;
+    // The fakes (recording their arguments, fixing up as yt-dlp does) and the download's folder.
+    let folders = |page: &str, mode: &str, ffmpeg_mode: &str, ffprobe_mode: &str| {
+        let (tools, out) = (tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap());
+        std::fs::write(tools.path().join("page.json"), page).unwrap();
+        std::fs::write(tools.path().join("record-cookie-args"), "").unwrap();
+        std::fs::write(tools.path().join("emulate-fixup"), "").unwrap();
+        std::fs::write(out.path().join("mode.txt"), mode).unwrap();
+        std::fs::write(out.path().join("ffmpeg-mode.txt"), ffmpeg_mode).unwrap();
+        std::fs::write(out.path().join("ffprobe-mode.txt"), ffprobe_mode).unwrap();
+        let exe = fake_in(me, tools.path());
+        let exe_named = |name: &str| {
+            let to = tools
+                .path()
+                .join(format!("{name}{}", std::env::consts::EXE_SUFFIX));
+            std::fs::copy(me, &to).unwrap();
+            to
+        };
+        let ffmpeg = exe_named("fake-ffmpeg");
+        exe_named("fake-ffprobe");
+        (tools, out, exe, ffmpeg)
+    };
+    let start = |exe: &Path, out: &Path, ffmpeg: Option<&Path>, subs: &Subs, by_engine: bool| {
+        VideoJob::start(
+            exe,
+            "https://video.example/live",
+            "b",
+            out,
+            "Talk",
+            None,
+            ffmpeg,
+            None,
+            &Default::default(),
+            subs,
+            by_engine.then(engine),
+        )
+        .expect("started")
+    };
+    let ended = |job: &VideoJob| {
+        let end = Instant::now() + Duration::from_secs(120);
+        loop {
+            let p = job.progress();
+            if p.state != State::Running {
+                return p;
+            }
+            assert!(Instant::now() < end, "still running: {:?}", log_of(&p));
+            std::thread::sleep(Duration::from_millis(20));
+        }
+    };
+    let names = |out: &Path| {
+        let mut n: Vec<String> = std::fs::read_dir(out)
+            .unwrap()
+            .filter_map(Result::ok)
+            .map(|e| e.file_name().to_string_lossy().into_owned())
+            .filter(|n| !n.ends_with(".txt") && !n.ends_with(".log"))
+            .collect();
+        n.sort();
+        n
+    };
+    let count = |file: PathBuf| {
+        std::fs::read_to_string(file)
+            .ok()
+            .and_then(|t| t.trim().parse::<u32>().ok())
+            .unwrap_or(0)
+    };
+    let read = |p: PathBuf| std::fs::read(&p).unwrap_or_else(|e| panic!("{}: {e}", p.display()));
+    // yt-dlp's downloading runs (not its look-ups nor its choices), in order.
+    let downloads = |tools: &Path| -> Vec<Vec<String>> {
+        std::fs::read_to_string(tools.join("cookie-args.jsonl"))
+            .unwrap()
+            .lines()
+            .map(|l| serde_json::from_str::<Vec<String>>(l).unwrap())
+            .filter(|a| a.iter().any(|x| x == "--load-info-json") && !a.iter().any(|x| x == "-O"))
+            .collect()
+    };
+    let has = |args: &[String], a: &str| args.iter().any(|x| x == a);
+    // The last `--fixup` (the one yt-dlp follows), and how many there are.
+    let fixup = |args: &[String]| {
+        let all: Vec<&str> = args
+            .iter()
+            .enumerate()
+            .filter(|(_, a)| *a == "--fixup")
+            .map(|(i, _)| args[i + 1].as_str())
+            .collect();
+        (all.last().map(|s| s.to_string()), all.len())
+    };
+    let ts = |len: usize| {
+        let mut packet = [0u8; 188];
+        packet[0] = 0x47;
+        packet.repeat(len.div_ceil(188))
+    };
+    let not_whole = "The MP4 doesn't hold all of the recording (it plays shorter, or one of its streams starts later or ends sooner)";
+    let embedded = Subs {
+        langs: vec!["en".into()],
+        automatic: false,
+        embed: true,
+    };
+
+    // The MP4 holds all of it: the MP4 alone, made by MDM's ffmpeg of every byte recorded. yt-dlp
+    // was told to fix nothing up and keep what it starts from, nothing put into the file: the
+    // subtitles asked into it are saved beside it, and the log says so.
+    let (tools, out, exe, ffmpeg) = folders(LIVE, "live-ends", "", "");
+    let job = start(&exe, out.path(), Some(&ffmpeg), &embedded, true);
+    let p = ended(&job);
+    let log = log_of(&p);
+    assert_eq!(p.state, State::Done(out.path().join("Talk.mp4")), "{log:?}");
+    let recorded = read(tools.path().join("recorded.bin"));
+    let mp4 = read(out.path().join("Talk.mp4"));
+    assert_eq!(mp4[..8], *b"FAKEMP4 ");
+    assert_eq!(mp4[8..], recorded[..]);
+    assert_eq!(names(out.path()), ["Talk.mp4"]);
+    assert!(!out.path().join("fixed-by-ytdlp.txt").exists());
+    assert_eq!(count(out.path().join("ffmpeg-runs.txt")), 1);
+    assert_eq!(job.live_state(), None);
+    let runs = downloads(tools.path());
+    assert_eq!(runs.len(), 1, "{runs:?}");
+    let args = &runs[0];
+    assert_eq!(fixup(args), (Some("never".into()), 1), "{args:?}");
+    assert!(has(args, "-k"), "{args:?}");
+    for gone in ["--embed-subs", "--embed-chapters", "force"] {
+        assert!(!has(args, gone), "{gone}: {args:?}");
+    }
+    assert!(
+        has(args, "--write-subs") && has(args, "--sub-langs"),
+        "{args:?}"
+    );
+    // What the person's own config could put into the file is off, read or not.
+    for off in [
+        "--no-embed-subs",
+        "--no-embed-chapters",
+        "--no-embed-metadata",
+        "--no-embed-thumbnail",
+        "--no-embed-info-json",
+        "--no-sponsorblock",
+        "--no-remove-chapters",
+    ] {
+        assert!(has(args, off), "{off}: {args:?}");
+    }
+    assert!(
+        log.iter().any(|t| t
+            == "A live stream's recording isn't changed once it is recorded: its subtitles are saved beside it, not in it"),
+        "{log:?}"
+    );
+    println!(
+        "live_ends_checks: ended by itself, made an MP4 of all {} bytes",
+        recorded.len()
+    );
+
+    // The person's own yt-dlp config read: what it could put into the file is turned off too,
+    // and MDM's `--fixup never` comes after the config's own.
+    mdm_tools::proc::set_user_config(true);
+    let (tools, out, exe, ffmpeg) = folders(LIVE, "live-ends", "", "");
+    let job = start(&exe, out.path(), Some(&ffmpeg), &Subs::default(), true);
+    let p = ended(&job);
+    mdm_tools::proc::set_user_config(false);
+    assert_eq!(
+        p.state,
+        State::Done(out.path().join("Talk.mp4")),
+        "{:?}",
+        log_of(&p)
+    );
+    let runs = downloads(tools.path());
+    let args = &runs[0];
+    assert_eq!(fixup(args), (Some("never".into()), 2), "{args:?}");
+    for off in [
+        "--no-embed-subs",
+        "--no-embed-chapters",
+        "--no-embed-metadata",
+        "--no-embed-thumbnail",
+        "--no-embed-info-json",
+        "--no-sponsorblock",
+        "--no-remove-chapters",
+        "-k",
+    ] {
+        assert!(has(args, off), "{off}: {args:?}");
+    }
+
+    // The MP4 plays shorter (ffprobe says so): the recording kept beside it, byte for byte, out
+    // of the download's own names; the log says why.
+    let (tools, out, exe, ffmpeg) = folders(LIVE, "live-ends", "", "short");
+    let job = start(&exe, out.path(), Some(&ffmpeg), &Subs::default(), true);
+    let p = ended(&job);
+    let log = log_of(&p);
+    assert_eq!(p.state, State::Done(out.path().join("Talk.mp4")), "{log:?}");
+    assert_eq!(names(out.path()), ["Talk (recording 1).ts", "Talk.mp4"]);
+    let recorded = read(tools.path().join("recorded.bin"));
+    assert_eq!(read(out.path().join("Talk (recording 1).ts")), recorded);
+    assert_eq!(read(out.path().join("Talk.mp4"))[8..], recorded[..]);
+    assert!(
+        log.iter().any(|t| *t
+            == format!(
+                "{not_whole}, so the recording is kept beside it too: Talk (recording 1).ts"
+            )),
+        "{log:?}"
+    );
+
+    // MDM's ffmpeg fails: the recording as the MPEG-TS it is, the download's `Talk.ts`.
+    let (tools, out, exe, ffmpeg) = folders(LIVE, "live-ends", "fail", "");
+    let job = start(&exe, out.path(), Some(&ffmpeg), &Subs::default(), true);
+    let p = ended(&job);
+    let log = log_of(&p);
+    assert_eq!(p.state, State::Done(out.path().join("Talk.ts")), "{log:?}");
+    assert_eq!(names(out.path()), ["Talk.ts"]);
+    assert_eq!(
+        read(out.path().join("Talk.ts")),
+        read(tools.path().join("recorded.bin"))
+    );
+    assert!(
+        log.iter()
+            .any(|t| t.starts_with("The recording couldn't be made an MP4 (")),
+        "{log:?}"
+    );
+
+    // No ffmpeg of MDM's: named for what it holds, as before (#569).
+    let (tools, out, exe, _ffmpeg) = folders(LIVE, "live-ends", "", "");
+    let job = start(&exe, out.path(), None, &Subs::default(), true);
+    let p = ended(&job);
+    assert_eq!(
+        p.state,
+        State::Done(out.path().join("Talk.ts")),
+        "{:?}",
+        log_of(&p)
+    );
+    assert_eq!(
+        read(out.path().join("Talk.ts")),
+        read(tools.path().join("recorded.bin"))
+    );
+    assert_eq!(count(out.path().join("ffmpeg-runs.txt")), 0);
+    assert_eq!(
+        fixup(&downloads(tools.path())[0]).0.as_deref(),
+        Some("never")
+    );
+
+    // A Stop, a Save while MDM makes the MP4: nothing; the job says it is being saved until it is
+    // done, and nothing starts again.
+    let (tools, out, exe, ffmpeg) = folders(LIVE, "live-ends", "linger", "");
+    let job = start(&exe, out.path(), Some(&ffmpeg), &Subs::default(), true);
+    let end = Instant::now() + Duration::from_secs(60);
+    while job.live_state() != Some(LiveState::Saving) {
+        let p = job.progress();
+        assert!(
+            Instant::now() < end && p.state == State::Running,
+            "never saving: {:?} {:?}",
+            p.state,
+            log_of(&p)
+        );
+        std::thread::sleep(Duration::from_millis(5));
+    }
+    job.stop();
+    job.save();
+    assert_eq!(
+        job.live_state(),
+        Some(LiveState::Saving),
+        "a Stop changes nothing"
+    );
+    assert_eq!(job.progress().state, State::Running);
+    let p = ended(&job);
+    assert_eq!(
+        p.state,
+        State::Done(out.path().join("Talk.mp4")),
+        "{:?}",
+        log_of(&p)
+    );
+    assert_eq!(names(out.path()), ["Talk.mp4"]);
+    assert_eq!(
+        read(out.path().join("Talk.mp4"))[8..],
+        read(tools.path().join("recorded.bin"))[..]
+    );
+    std::thread::sleep(Duration::from_secs(1));
+    assert_eq!(count(out.path().join("tries.txt")), 1, "yt-dlp ran once");
+    assert_eq!(count(out.path().join("ffmpeg-runs.txt")), 1);
+    job.stop();
+    assert_eq!(job.progress().state, p.state, "done stays done");
+
+    // A live run fails once yt-dlp renamed its recording; the next run finds a video (the
+    // stream is over), for MDM's engine and `--fixup force` as any video: the recording was made
+    // an MP4 with the check before it, never fixed up by yt-dlp in its place.
+    let (tools, out, exe, ffmpeg) = folders(LIVE, "live-renamed-fails", "", "");
+    std::fs::write(tools.path().join("page-later.json"), VOD).unwrap();
+    let job = start(&exe, out.path(), Some(&ffmpeg), &Subs::default(), true);
+    let p = ended(&job);
+    let log = log_of(&p);
+    assert_eq!(p.state, State::Done(out.path().join("Talk.mp4")), "{log:?}");
+    assert_eq!(names(out.path()), ["Talk.mp4"]);
+    let mp4 = read(out.path().join("Talk.mp4"));
+    assert_eq!(mp4[..8], *b"FAKEMP4 ");
+    assert_eq!(mp4[8..], read(tools.path().join("recorded.bin"))[..]);
+    assert!(!out.path().join("fixed-by-ytdlp.txt").exists(), "{log:?}");
+    assert_eq!(count(out.path().join("ffmpeg-runs.txt")), 1);
+    assert_eq!(count(out.path().join("tries.txt")), 2);
+    assert!(
+        log.iter()
+            .any(|t| t == "The earlier recording was made an MP4: Talk.mp4"),
+        "{log:?}"
+    );
+    let runs = downloads(tools.path());
+    assert_eq!(runs.len(), 2, "{runs:?}");
+    assert_eq!(fixup(&runs[0]), (Some("never".into()), 1), "{:?}", runs[0]);
+    assert!(has(&runs[0], "-k"));
+    // Not a live stream's run: as before.
+    assert_eq!(fixup(&runs[1]), (Some("force".into()), 1), "{:?}", runs[1]);
+    assert!(!has(&runs[1], "-k"), "{:?}", runs[1]);
+    assert!(has(&runs[1], "--embed-chapters"), "{:?}", runs[1]);
+
+    // A later start finds MPEG-TS under the MP4's name, which MDM's engine would take as whole:
+    // made an MP4 with the check before that, all of it in it.
+    let (_tools, out, exe, ffmpeg) = folders(VOD, "", "", "");
+    let earlier = ts(200_000);
+    std::fs::write(out.path().join("Talk.mp4"), &earlier).unwrap();
+    let job = start(&exe, out.path(), Some(&ffmpeg), &Subs::default(), true);
+    let p = ended(&job);
+    assert_eq!(
+        p.state,
+        State::Done(out.path().join("Talk.mp4")),
+        "{:?}",
+        log_of(&p)
+    );
+    let mp4 = read(out.path().join("Talk.mp4"));
+    assert_eq!(mp4[..8], *b"FAKEMP4 ");
+    assert_eq!(mp4[8..], earlier[..]);
+    assert_eq!(names(out.path()), ["Talk.mp4"]);
+    assert!(!out.path().join("fixed-by-ytdlp.txt").exists());
+    assert_eq!(count(out.path().join("ffmpeg-runs.txt")), 1);
+    // Without MDM's ffmpeg (an ffmpeg yt-dlp finds would change it unchecked): kept aside as it
+    // is, byte for byte, and the download starts over; never fixed up by yt-dlp.
+    let (_tools, out, exe, _ffmpeg) = folders(VOD, "", "", "");
+    std::fs::write(out.path().join("Talk.mp4"), &earlier).unwrap();
+    let job = start(&exe, out.path(), None, &Subs::default(), false);
+    let p = ended(&job);
+    let log = log_of(&p);
+    assert_eq!(p.state, State::Done(out.path().join("Talk.mp4")), "{log:?}");
+    assert_eq!(names(out.path()), ["Talk (recording 1).ts", "Talk.mp4"]);
+    assert_eq!(read(out.path().join("Talk (recording 1).ts")), earlier);
+    assert_eq!(read(out.path().join("Talk.mp4")), b"downloaded by yt-dlp");
+    assert!(!out.path().join("fixed-by-ytdlp.txt").exists());
+    assert_eq!(count(out.path().join("ffmpeg-runs.txt")), 0);
+    assert!(
+        log.iter().any(|t| t
+            == "The earlier recording was kept as Talk (recording 1).ts, and the download starts over"),
+        "{log:?}"
+    );
+
+    // The MP4 made of it before a run may not hold all of it: the recording kept aside, byte for
+    // byte, the MP4 made of it removed (a copy of what is kept), and the download starts over.
+    let (_tools, out, exe, ffmpeg) = folders(VOD, "", "", "short");
+    std::fs::write(out.path().join("Talk.mp4"), &earlier).unwrap();
+    let job = start(&exe, out.path(), Some(&ffmpeg), &Subs::default(), false);
+    let p = ended(&job);
+    let log = log_of(&p);
+    assert_eq!(p.state, State::Done(out.path().join("Talk.mp4")), "{log:?}");
+    assert_eq!(names(out.path()), ["Talk (recording 1).ts", "Talk.mp4"]);
+    assert_eq!(read(out.path().join("Talk (recording 1).ts")), earlier);
+    assert_eq!(count(out.path().join("ffmpeg-runs.txt")), 1);
+    assert_eq!(
+        read(out.path().join("Talk.mp4")),
+        b"downloaded by yt-dlp",
+        "downloaded again"
+    );
+    assert!(
+        log.iter().any(|t| *t
+            == format!(
+                "{not_whole}, so the recording is kept as Talk (recording 1).ts, the MP4 made of it removed, and the download starts over"
+            )),
+        "{log:?}"
+    );
+
+    // A video's own `.ts` is no MP4 to make: left as it is.
+    let (_tools, out, exe, ffmpeg) = folders(VOD, "", "", "");
+    std::fs::write(out.path().join("Talk.ts"), &earlier).unwrap();
+    let job = start(&exe, out.path(), Some(&ffmpeg), &Subs::default(), false);
+    let p = ended(&job);
+    assert_eq!(
+        p.state,
+        State::Done(out.path().join("Talk.mp4")),
+        "{:?}",
+        log_of(&p)
+    );
+    assert_eq!(read(out.path().join("Talk.ts")), earlier);
+    assert_eq!(count(out.path().join("ffmpeg-runs.txt")), 0);
+
+    // An `.m4a` of ours, MPEG-TS, before a run: made an MP4 under that name, with the check.
+    let (_tools, out, exe, ffmpeg) = folders(VOD, "", "", "");
+    std::fs::write(out.path().join("Talk.m4a"), &earlier).unwrap();
+    let job = start(&exe, out.path(), Some(&ffmpeg), &Subs::default(), false);
+    let p = ended(&job);
+    assert_eq!(
+        p.state,
+        State::Done(out.path().join("Talk.mp4")),
+        "{:?}",
+        log_of(&p)
+    );
+    let m4a = read(out.path().join("Talk.m4a"));
+    assert_eq!(m4a[..8], *b"FAKEMP4 ");
+    assert_eq!(m4a[8..], earlier[..]);
+    assert_eq!(names(out.path()), ["Talk.m4a", "Talk.mp4"]);
+
+    // No name left to keep it aside under: nothing starts, the error names it, and it stays as
+    // it is.
+    let (_tools, out, exe, ffmpeg) = folders(VOD, "", "", "");
+    std::fs::write(out.path().join("Talk.mp4"), &earlier).unwrap();
+    for n in 1..1000 {
+        std::fs::write(out.path().join(format!("Talk (recording {n}).ts")), b"").unwrap();
+    }
+    let job = start(&exe, out.path(), Some(&ffmpeg), &Subs::default(), true);
+    let p = ended(&job);
+    let State::Failed(e) = &p.state else {
+        panic!("{:?}", p.state)
+    };
+    assert!(
+        e.contains("Talk.mp4") && e.contains("couldn't be kept aside"),
+        "{e}"
+    );
+    assert_eq!(read(out.path().join("Talk.mp4")), earlier);
+    assert_eq!(count(out.path().join("tries.txt")), 0, "yt-dlp not started");
+    assert_eq!(count(out.path().join("ffmpeg-runs.txt")), 0);
+
+    // MP3 asked of a live stream (`-x`): the sound as asked, and the recording yt-dlp made it of
+    // kept beside it, byte for byte (`-k`), out of the download's own names.
+    let (tools, out, exe, ffmpeg) = folders(LIVE, "live-ends", "", "");
+    let job = VideoJob::start(
+        &exe,
+        "https://video.example/live",
+        "mp3:320",
+        out.path(),
+        "Talk",
+        None,
+        Some(&ffmpeg),
+        None,
+        &Default::default(),
+        &Subs::default(),
+        Some(engine()),
+    )
+    .expect("started");
+    let p = ended(&job);
+    let log = log_of(&p);
+    assert_eq!(p.state, State::Done(out.path().join("Talk.mp3")), "{log:?}");
+    assert_eq!(names(out.path()), ["Talk (recording 1).ts", "Talk.mp3"]);
+    assert_eq!(
+        read(out.path().join("Talk (recording 1).ts")),
+        read(tools.path().join("recorded.bin"))
+    );
+    assert_eq!(read(out.path().join("Talk.mp3")), b"ID3 the sound");
+    assert!(
+        log.iter()
+            .any(|t| t == "The recording as it was made is kept as Talk (recording 1).ts"),
+        "{log:?}"
+    );
+    assert!(has(&downloads(tools.path())[0], "-x"));
+
+    // The picture and the sound recorded apart, the stream over by itself, merged by yt-dlp:
+    // the streams go once ffprobe says the merged file holds them, and stay beside it when it
+    // plays shorter.
+    for (ffprobe, whole) in [("", true), ("short", false)] {
+        let (_tools, out, exe, ffmpeg) = folders(LIVE, "live-split-ends", "", ffprobe);
+        let job = start(&exe, out.path(), Some(&ffmpeg), &Subs::default(), true);
+        let p = ended(&job);
+        let log = log_of(&p);
+        assert_eq!(p.state, State::Done(out.path().join("Talk.mp4")), "{log:?}");
+        let merged = read(out.path().join("Talk.mp4"));
+        assert_eq!(merged[..8], *b"FAKEMP4 ");
+        if whole {
+            assert_eq!(names(out.path()), ["Talk.mp4"], "{log:?}");
+        } else {
+            assert_eq!(
+                names(out.path()),
+                ["Talk.f1.webm", "Talk.f2.m4a", "Talk.mp4"],
+                "{log:?}"
+            );
+            let mut both = read(out.path().join("Talk.f1.webm"));
+            both.extend(read(out.path().join("Talk.f2.m4a")));
+            assert_eq!(merged[8..], both[..]);
+            assert!(
+                log.iter().any(|t| t
+                    == "The video may not hold all of its streams, so they are kept beside it: Talk.f1.webm, Talk.f2.m4a"),
+                "{log:?}"
+            );
+        }
+        assert_eq!(count(out.path().join("ffmpeg-runs.txt")), 0);
+    }
+
+    // A Stop once yt-dlp said it finished the recording, before it ended: never shown while the
+    // MP4 is made (nothing could start on its files meanwhile), and the download ends done.
+    let (tools, out, exe, ffmpeg) = folders(LIVE, "live-ends-slow", "", "");
+    let job = start(&exe, out.path(), Some(&ffmpeg), &Subs::default(), true);
+    let video = out.path().join("Talk.mp4");
+    let end = Instant::now() + Duration::from_secs(60);
+    while !(video.is_file() && tools.path().join("recorded.bin").is_file()) {
+        assert!(
+            Instant::now() < end,
+            "never finished: {:?}",
+            log_of(&job.progress())
+        );
+        std::thread::sleep(Duration::from_millis(5));
+    }
+    // yt-dlp said it finished it: shown as being saved (MDM's own stops spare it).
+    let end = Instant::now() + Duration::from_secs(60);
+    while job.live_state() != Some(LiveState::Saving) {
+        assert!(
+            Instant::now() < end && job.progress().state == State::Running,
+            "never saving: {:?}",
+            log_of(&job.progress())
+        );
+        std::thread::sleep(Duration::from_millis(5));
+    }
+    job.stop();
+    std::fs::write(out.path().join("go.txt"), "").unwrap();
+    let end = Instant::now() + Duration::from_secs(60);
+    let p = loop {
+        let p = job.progress();
+        if p.state != State::Running {
+            break p;
+        }
+        assert!(Instant::now() < end, "still running: {:?}", log_of(&p));
+        std::thread::sleep(Duration::from_millis(2));
+    };
+    let log = log_of(&p);
+    assert_eq!(
+        p.state,
+        State::Done(video.clone()),
+        "never Stopped: {log:?}"
+    );
+    assert_eq!(
+        read(video)[8..],
+        read(tools.path().join("recorded.bin"))[..]
+    );
+    assert_eq!(names(out.path()), ["Talk.mp4"]);
+    assert_eq!(count(out.path().join("ffmpeg-runs.txt")), 1);
+    std::thread::sleep(Duration::from_secs(1));
+    assert_eq!(count(out.path().join("tries.txt")), 1, "yt-dlp ran once");
+
+    // A Stop while an earlier recording is made an MP4 before a run: shown as merging until that
+    // is done, then stopped, nothing looked up nor run; Resume then downloads on as any video.
+    let (tools, out, exe, ffmpeg) = folders(VOD, "", "linger", "");
+    std::fs::write(out.path().join("Talk.mp4"), &earlier).unwrap();
+    let job = start(&exe, out.path(), Some(&ffmpeg), &Subs::default(), false);
+    let end = Instant::now() + Duration::from_secs(60);
+    while job.progress().merging.is_none() {
+        let p = job.progress();
+        assert!(
+            Instant::now() < end && p.state == State::Running,
+            "never merging: {:?} {:?}",
+            p.state,
+            log_of(&p)
+        );
+        std::thread::sleep(Duration::from_millis(5));
+    }
+    job.stop();
+    assert_eq!(
+        job.progress().state,
+        State::Running,
+        "until the MP4 is made"
+    );
+    assert_eq!(job.live_state(), None, "no live stream's save");
+    let p = ended(&job);
+    assert_eq!(p.state, State::Stopped, "{:?}", log_of(&p));
+    assert_eq!(count(out.path().join("tries.txt")), 0, "yt-dlp not started");
+    assert_eq!(
+        count(tools.path().join("looked.txt")),
+        0,
+        "nothing looked up"
+    );
+    let mp4 = read(out.path().join("Talk.mp4"));
+    assert_eq!(mp4[..8], *b"FAKEMP4 ");
+    assert_eq!(mp4[8..], earlier[..]);
+    assert_eq!(names(out.path()), ["Talk.mp4"]);
+    let job = start(&exe, out.path(), Some(&ffmpeg), &Subs::default(), false);
+    let p = ended(&job);
+    assert_eq!(
+        p.state,
+        State::Done(out.path().join("Talk.mp4")),
+        "{:?}",
+        log_of(&p)
+    );
+    assert_eq!(
+        read(out.path().join("Talk.mp4")),
+        mp4,
+        "Resume: as it was made"
+    );
+    assert_eq!(count(out.path().join("tries.txt")), 1);
+    assert_eq!(count(out.path().join("ffmpeg-runs.txt")), 1);
+
+    // A Stop before yt-dlp said it finished the recording (it had renamed it): stopped, the
+    // recording left as yt-dlp left it; Resume (the stream over by then) makes it an MP4 with the
+    // check before anything else, all of it in it.
+    let (tools, out, exe, ffmpeg) = folders(LIVE, "live-ends-gate", "", "");
+    std::fs::write(tools.path().join("page-later.json"), VOD).unwrap();
+    let job = start(&exe, out.path(), Some(&ffmpeg), &Subs::default(), true);
+    let video = out.path().join("Talk.mp4");
+    let end = Instant::now() + Duration::from_secs(60);
+    while !(video.is_file() && tools.path().join("recorded.bin").is_file()) {
+        assert!(
+            Instant::now() < end,
+            "never renamed: {:?}",
+            log_of(&job.progress())
+        );
+        std::thread::sleep(Duration::from_millis(5));
+    }
+    job.stop();
+    let p = ended(&job);
+    assert_eq!(p.state, State::Stopped, "{:?}", log_of(&p));
+    let recorded = read(tools.path().join("recorded.bin"));
+    assert_eq!(read(video.clone()), recorded, "left as yt-dlp left it");
+    assert_eq!(count(out.path().join("ffmpeg-runs.txt")), 0);
+    std::fs::write(out.path().join("mode.txt"), "").unwrap();
+    let job = start(&exe, out.path(), Some(&ffmpeg), &Subs::default(), true);
+    let p = ended(&job);
+    let log = log_of(&p);
+    assert_eq!(p.state, State::Done(video.clone()), "{log:?}");
+    let mp4 = read(video);
+    assert_eq!(mp4[..8], *b"FAKEMP4 ");
+    assert_eq!(mp4[8..], recorded[..]);
+    assert_eq!(names(out.path()), ["Talk.mp4"]);
+    assert!(!out.path().join("fixed-by-ytdlp.txt").exists(), "{log:?}");
+    assert_eq!(count(out.path().join("ffmpeg-runs.txt")), 1);
+
+    // Windows: another program holds the recording yt-dlp finished (it can't be renamed out of
+    // the way): nothing changed, nothing lost, the download is that file, the log says why.
+    #[cfg(windows)]
+    {
+        use std::os::windows::fs::OpenOptionsExt;
+        let (tools, out, exe, ffmpeg) = folders(LIVE, "live-ends-held", "", "");
+        let job = start(&exe, out.path(), Some(&ffmpeg), &Subs::default(), true);
+        let video = out.path().join("Talk.mp4");
+        let end = Instant::now() + Duration::from_secs(60);
+        while !(video.is_file() && tools.path().join("recorded.bin").is_file()) {
+            assert!(
+                Instant::now() < end,
+                "never finished: {:?}",
+                log_of(&job.progress())
+            );
+            std::thread::sleep(Duration::from_millis(5));
+        }
+        // Shared for reading and writing, not for deleting (or renaming).
+        let held = std::fs::OpenOptions::new()
+            .read(true)
+            .share_mode(0x1 | 0x2)
+            .open(&video)
+            .unwrap();
+        std::fs::write(out.path().join("held.txt"), "").unwrap();
+        let p = ended(&job);
+        drop(held);
+        let log = log_of(&p);
+        assert_eq!(p.state, State::Done(video.clone()), "{log:?}");
+        assert_eq!(read(video), read(tools.path().join("recorded.bin")));
+        assert_eq!(names(out.path()), ["Talk.mp4"]);
+        assert_eq!(count(out.path().join("ffmpeg-runs.txt")), 0);
+        assert!(
+            log.iter().any(|t| t
+                .starts_with("The recording Talk.mp4 couldn't be renamed to be made an MP4 (")
+                && t.ends_with("it is kept as it is")),
+            "{log:?}"
+        );
+    }
+    println!("fake_ytdlp: a live stream that ends by itself: checks ok");
 }
 
 /// #1102: an X post with a long text, as the report's: its video saved in a deep folder (here,
@@ -1712,14 +4340,15 @@ fn pieces_checks(
     let (saved, _, _) = run(dash, 4);
     assert!(saved == want, "DASH pieces joined in order");
 
-    // Pieces whose addresses expire 1.5 s after each look-up, one at a time at 256 KB/s: yt-dlp
-    // is asked for the list again, and the pieces go on from the new one.
+    // Pieces whose addresses expire together, 1.5 s after the first piece of each look-up's list
+    // is asked, one at a time at 256 KB/s (a second each): yt-dlp is asked for the list again,
+    // and the pieces go on from the new one. Timed from the first request, as above.
     let pieces: Vec<String> = (1..=4)
         .map(|i| {
             format!(
                 r#"{{"url": "{}"}}"#,
                 lab.url(&format!(
-                    "/gen/256K/p{i}?seed={}&rate=256K&expires={{EXPIRES}}",
+                    "/gen/256K/p{i}?seed={}&rate=256K&lasts_ms=1500&link={{LINK}}",
                     20 + i
                 ))
             )

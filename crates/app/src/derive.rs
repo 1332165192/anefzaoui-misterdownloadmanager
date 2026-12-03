@@ -8,7 +8,7 @@
 
 use egui::Color32;
 
-use crate::palette::{Palette, Segments};
+use crate::palette::{CLASSIC, Palette, Segments};
 
 /// The colours a derived palette starts from.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -116,6 +116,16 @@ pub fn shade(c: Color32, dl: f32) -> Color32 {
     rgb_of(x)
 }
 
+/// [`shade`], and its colourfulness (OKLab chroma) times `k`: Windows XP's title bar is more
+/// vivid where it is lighter.
+pub fn shade_chroma(c: Color32, dl: f32, k: f32) -> Color32 {
+    let mut x = lab(c);
+    x.l = (x.l + dl).clamp(0.0, 1.0);
+    x.a *= k;
+    x.b *= k;
+    rgb_of(x)
+}
+
 fn with_alpha(c: Color32, a: u8) -> Color32 {
     Color32::from_rgba_unmultiplied(c.r(), c.g(), c.b(), a)
 }
@@ -197,12 +207,16 @@ pub fn derive(s: &Seeds) -> Palette {
     }
     let scroll_track = mix(bg, surface, 0.5);
     let thumb = readable(toward(scroll_track, 0.45), scroll_track, 3.0);
+    // A file type's colour on the phone's tiles: the classic hue, readable on this surface.
+    let kind = |c: Color32| readable(c, mix(surface, bg, 0.5), 4.5);
     Palette {
         dark,
         focus_line_straight: false,
         access_keys_always: false,
         tree_chevrons: dark,
         segments,
+        // The phone's bar: the same rows (they were made from this surface already).
+        phone_segments: segments,
         window: bg,
         text,
         text_disabled: disabled,
@@ -308,6 +322,8 @@ pub fn derive(s: &Seeds) -> Palette {
         scroll_thumb: thumb,
         scroll_thumb_hot: toward(thumb, 0.2),
         scroll_thumb_pressed: toward(thumb, 0.4),
+        scroll_edge: toward(thumb, 0.25),
+        scroll_glyph: text,
         menubar: s.header,
         menubar_bottom: s.header,
         menubar_line: toward(s.header, 0.08),
@@ -339,6 +355,7 @@ pub fn derive(s: &Seeds) -> Palette {
         tree_lines: toward(surface, 0.35),
         tree_frame: toward(bg, 0.16),
         status_value: text,
+        connections: Color32::TRANSPARENT,
         progress_label_disabled: disabled,
         segment_border: toward(surface, 0.4),
         segment_corner: toward(surface, 0.25),
@@ -354,6 +371,51 @@ pub fn derive(s: &Seeds) -> Palette {
         caption_close: Color32::from_rgb(0xc4, 0x2b, 0x1c),
         caption_close_text: Color32::WHITE,
         caption_inactive: Color32::TRANSPARENT,
+        caption_button_inactive: Color32::TRANSPARENT,
+        caption_close_inactive: Color32::TRANSPARENT,
+        caption_glyph_inactive: Color32::TRANSPARENT,
+        caption_edge_inactive: Color32::TRANSPARENT,
+        // MDM's green stays MDM's whatever the theme: its go actions read as the same button.
+        go: CLASSIC.light.go,
+        go_edge: CLASSIC.light.go_edge,
+        go_ink: CLASSIC.light.go_ink,
+        // The phone's layout from the same seeds: its window, cards on the surface, the theme's
+        // accent, the success colour's meter.
+        phone_window: bg,
+        phone_sheet: mix(bg, surface, 0.3),
+        phone_surface: surface,
+        phone_line: border,
+        phone_grid: toward(surface, 0.07),
+        phone_text: text,
+        phone_muted: muted,
+        phone_accent: accent,
+        phone_accent_text: readable(accent, surface, 4.5),
+        phone_on_accent: accent_text,
+        phone_meter: readable(s.success, surface, 3.0),
+        phone_track: mix(bg, surface, 0.6),
+        phone_track_edge: border,
+        phone_paused: disabled,
+        phone_tile: mix(surface, bg, 0.5),
+        phone_button: button,
+        phone_button_border: toward(button, 0.16),
+        phone_button_bottom: toward(button, 0.24),
+        phone_chip: button,
+        phone_link: readable(accent, surface, 4.5),
+        phone_ok: readable(s.success, surface, 4.5),
+        phone_handle: toward(surface, 0.3),
+        phone_field: surface,
+        phone_field_border: border,
+        phone_picked: with_alpha(CLASSIC.light.go, 0x29),
+        phone_switch_off: edge,
+        phone_segment_edge: toward(surface, 0.4),
+        phone_folder: CLASSIC.light.phone_folder,
+        phone_folder_edge: CLASSIC.light.phone_folder_edge,
+        phone_kind_video: kind(CLASSIC.light.phone_kind_video),
+        phone_kind_program: kind(CLASSIC.light.phone_kind_program),
+        phone_kind_torrent: kind(CLASSIC.light.phone_kind_torrent),
+        phone_kind_compressed: kind(CLASSIC.light.phone_kind_compressed),
+        phone_kind_music: kind(CLASSIC.light.phone_kind_music),
+        phone_kind_document: kind(CLASSIC.light.phone_kind_document),
         drop_edge: toward(bg, 0.4),
         egui_panel: bg,
         egui_window: surface,
@@ -393,6 +455,12 @@ pub fn strengthen(p: &mut Palette) {
         &mut p.toolbar_line,
         &mut p.menubar_line,
         &mut p.egui_window_border,
+        &mut p.phone_line,
+        &mut p.phone_button_border,
+        &mut p.phone_field_border,
+        &mut p.phone_track_edge,
+        &mut p.phone_segment_edge,
+        &mut p.phone_switch_off,
     ] {
         *c = edge;
     }
@@ -402,6 +470,7 @@ pub fn strengthen(p: &mut Palette) {
         &mut p.list_grid,
         &mut p.table_line,
         &mut p.tree_lines,
+        &mut p.phone_grid,
     ] {
         *c = mix(p.window, p.text, 0.45);
     }
@@ -411,6 +480,8 @@ pub fn strengthen(p: &mut Palette) {
     p.button_bottom = p.accent;
     p.button_default_border = p.accent;
     p.muted = readable(p.muted, p.window, 7.0);
+    p.phone_muted = readable(p.phone_muted, p.phone_surface, 7.0);
+    p.phone_button_bottom = p.accent;
     p.chevron = p.text;
     p.combo_chevron = p.text;
     p.sort_arrow = p.text;
