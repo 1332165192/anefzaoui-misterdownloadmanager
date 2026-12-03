@@ -1751,6 +1751,9 @@ Everything below ships together, in version 0.6.0, the next release.
 - ✅ macOS: .torrent files open in MDM from Finder (double-click, Open With, the Dock's icon) and
   magnet links from the browser, and Torrent settings can make MDM their default app there
   ([#698](https://github.com/anefzaoui/misterdownloadmanager/issues/698))
+- ✅ Windows 10: menus and submenus have a visible border (drawn by MDM in the theme's menu
+  border colour; Windows 11 keeps its own)
+  ([#2368](https://github.com/anefzaoui/misterdownloadmanager/issues/2368))
 - ✅ Windows: a menu closes at once when you click outside MDM, instead of 0.4 seconds later
   ([#859](https://github.com/anefzaoui/misterdownloadmanager/issues/859))
 - ✅ Windows: programs MDM starts (an update's installer, a browser, the power options) start

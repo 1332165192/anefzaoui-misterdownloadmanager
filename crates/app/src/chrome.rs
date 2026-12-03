@@ -2100,6 +2100,17 @@ fn popup_level<C: Clone>(
             }
             y += SLOT;
         }
+        #[cfg(windows)]
+        if !phone && !crate::win32::windows_11() {
+            // Before Windows 11 the system draws no border around this popup (DWMWA_BORDER_COLOR
+            // is Windows 11's, which keeps its own with its rounding and shadow).
+            painter.rect_stroke(
+                Rect::from_min_size(o, size),
+                0.0,
+                Stroke::new(1.0, POPUP_BORDER()),
+                egui::StrokeKind::Inside,
+            );
+        }
     };
     if phone {
         egui::Area::new(egui::Id::unique(vid))
