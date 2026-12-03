@@ -332,6 +332,9 @@ pub struct Progress {
     /// The speed limit holding the download back (set by the app each frame, #1191): its
     /// Transfer rate names it.
     pub limit: Option<crate::model::Limit>,
+    /// A phone: its download's Properties is open over this page (it is drawn alone then:
+    /// a page drawn after it would come over it).
+    pub phone_covered: bool,
     /// Options on completion, used when "Show download complete dialog" is off.
     hang_up: bool,
     exit: bool,
@@ -376,6 +379,8 @@ pub enum Action {
     Resume,
     /// Stop the download and close the dialog.
     Cancel,
+    /// Its Properties (a phone's page: the desktop's are in its menu).
+    Properties,
     /// Set this download's speed limit (bytes/s, None = off).
     /// This download's limit (None: unlimited); `true`: remember it for the file.
     Limit(Option<u64>, bool),
@@ -400,6 +405,7 @@ impl Progress {
     /// `show_complete`: Options' "Show download complete dialog", this file's first state.
     pub fn new(id: u64, show_complete: bool) -> Self {
         Progress {
+            phone_covered: false,
             id,
             #[cfg(windows)]
             taskbar: crate::win32::TaskbarProgress::new(),
@@ -612,72 +618,86 @@ impl Progress {
             .with_resizable(cfg!(windows))
             .with_icon(crate::app_icon())
             .with_maximize_button(false);
+        let phone = crate::app::phone::active(ctx);
         if let Some(p) = crate::dialogs::place(ctx, key, [548.0, 412.0 + drop]) {
             builder = builder.with_position(p);
         }
         // Minimize hides it in the notification area when asked (and a tray can bring it back).
         let minimize_hides = self.tray && self.minimize_to_tray;
         // The window, once its frame is applied (Windows: its caption parts go to its hit test).
-        let action = ctx.show_viewport_immediate(vid, builder, |ui, _| {
-            crate::dialogs::keyboard_to_click(ui.ctx());
-            winui::name_window(ui, &title_now);
-            // Painted in the pass that closes it too (see dialogs::close_requested).
-            let close = crate::dialogs::close_requested(ui);
-            if !close
-                && !self.minimized
-                && minimize_hides
-                && ui.ctx().input(|i| i.viewport().minimized == Some(true))
-            {
-                return Action::Hide;
+        let action = if phone {
+            // A phone: its own page of phonekit's parts ([`Progress::phone_page`]); Back goes
+            // back to the list (the download goes on). Its Properties over it is drawn alone.
+            if self.phone_covered {
+                return Action::None;
             }
-            let action = egui::CentralPanel::no_frame()
-                .frame(egui::Frame::new().fill(winui::BG()))
-                .show(ui, |ui| {
-                    let o = ui.max_rect().min;
-                    // The window's width, laid out from the right in a right-to-left
-                    // interface (the title bar; the layout under it has its own).
-                    let _surface = winui::Surface::enter(o.x, o.x + shown[0]);
-                    let caption = draw_caption(ui, o, shown[0], &title_now, &buttons, hwnd);
-                    // The layout under the title bar, scrolled when the window is smaller.
-                    let below = egui::Rect::from_min_max(o + vec2(0.0, TITLE_H), ui.max_rect().max);
-                    let mut rest = ui.new_child(egui::UiBuilder::new().max_rect(below));
-                    let action = crate::dialogs::scroll(&mut rest, key, body, |ui, o| {
-                        let _surface = winui::Surface::enter(o.x, o.x + body[0]);
-                        self.body(ui, o, item, snap, frac, (bar, &drawn.segments))
-                    });
-                    // The system menu's "Hide to the notification area" (Alt+Space).
-                    #[cfg(windows)]
-                    if let Some(h) = hwnd
-                        && crate::win32::take_hide_asked(h)
-                    {
-                        return Action::Hide;
-                    }
-                    match caption {
-                        Some(CaptionButton::Close) => Action::Close,
-                        Some(CaptionButton::ToTray) => Action::Hide,
-                        Some(CaptionButton::Minimize) if minimize_hides => Action::Hide,
-                        Some(CaptionButton::Minimize) => {
-                            crate::dialogs::minimize(ui.ctx(), hwnd);
-                            action
+            let _ = (&title_now, &drawn.segments);
+            self.phone_page(ctx, key, &title_now, item, snap, frac, bar)
+        } else {
+            ctx.show_viewport_immediate(vid, builder, |ui, _| {
+                crate::dialogs::keyboard_to_click(ui.ctx());
+                winui::name_window(ui, &title_now);
+                // Painted in the pass that closes it too (see dialogs::close_requested).
+                let close = crate::dialogs::close_requested(ui);
+                if !close
+                    && !self.minimized
+                    && minimize_hides
+                    && ui.ctx().input(|i| i.viewport().minimized == Some(true))
+                {
+                    return Action::Hide;
+                }
+                let action = egui::CentralPanel::no_frame()
+                    .frame(egui::Frame::new().fill(winui::BG()))
+                    .show(ui, |ui| {
+                        let o = ui.max_rect().min;
+                        // The window's width, laid out from the right in a right-to-left
+                        // interface (the title bar; the layout under it has its own).
+                        let _surface = winui::Surface::enter(o.x, o.x + shown[0]);
+                        let caption = draw_caption(ui, o, shown[0], &title_now, &buttons, hwnd);
+                        // The layout under the title bar, scrolled when the window is smaller.
+                        let below =
+                            egui::Rect::from_min_max(o + vec2(0.0, TITLE_H), ui.max_rect().max);
+                        let mut rest = ui.new_child(egui::UiBuilder::new().max_rect(below));
+                        let action = crate::dialogs::scroll(&mut rest, key, body, |ui, o| {
+                            let _surface = winui::Surface::enter(o.x, o.x + body[0]);
+                            self.body(ui, o, item, snap, frac, (bar, &drawn.segments))
+                        });
+                        // The system menu's "Hide to the notification area" (Alt+Space).
+                        #[cfg(windows)]
+                        if let Some(h) = hwnd
+                            && crate::win32::take_hide_asked(h)
+                        {
+                            return Action::Hide;
                         }
-                        _ => action,
-                    }
-                })
-                .inner;
-            // Its menu opened from the keyboard, said to screen readers (#328).
-            crate::chrome::tell_screen_readers(ui.ctx());
-            if close {
-                return Action::Close;
-            }
-            // Escape hides the window (the download goes on), as the × does.
-            if matches!(action, Action::None) && winui::escape_pressed(ui) {
-                Action::Close
-            } else {
-                action
-            }
-        });
+                        match caption {
+                            Some(CaptionButton::Close) => Action::Close,
+                            Some(CaptionButton::ToTray) => Action::Hide,
+                            Some(CaptionButton::Minimize) if minimize_hides => Action::Hide,
+                            Some(CaptionButton::Minimize) => {
+                                crate::dialogs::minimize(ui.ctx(), hwnd);
+                                action
+                            }
+                            _ => action,
+                        }
+                    })
+                    .inner;
+                // Its menu opened from the keyboard, said to screen readers (#328).
+                crate::chrome::tell_screen_readers(ui.ctx());
+                if close {
+                    return Action::Close;
+                }
+                // Escape hides the window (the download goes on), as the × does.
+                if matches!(action, Action::None) && winui::escape_pressed(ui) {
+                    Action::Close
+                } else {
+                    action
+                }
+            })
+        };
         // Elsewhere the window manager is asked for its size at a new interface size (#262).
-        crate::dialogs::follow_scale(ctx, vid, key, shown);
+        if !phone {
+            crate::dialogs::follow_scale(ctx, vid, key, shown);
+        }
         // The glide's frames: while the download runs, its figures move and the window can be
         // seen (minimized, or hidden in the tray where it isn't drawn at all, it waits).
         let minimized = ctx.input_for(vid, |i| i.viewport().minimized) == Some(true);
@@ -720,30 +740,32 @@ impl Progress {
         if closing {
             self.taskbar.set_window(0);
         }
-        crate::dialogs::keep_theme(
-            ctx,
-            vid,
-            key,
-            &title_now,
-            crate::theme::dark_surface(),
-            !closing,
-            !self.minimized,
-        );
-        if self.minimized && !self.minimized_sent {
-            // Asked for after the reveal, in the same frame: showing a hidden minimized window
-            // puts it back on the screen, so the minimize must have the last word.
-            let shown = ctx.data(|d| d.get_temp::<bool>(key.with("shown")).unwrap_or(false));
-            if shown {
-                ctx.send_viewport_cmd_to(vid, egui::ViewportCommand::Minimized(true));
-                self.minimized_sent = true;
-                ctx.request_repaint();
+        if !phone {
+            crate::dialogs::keep_theme(
+                ctx,
+                vid,
+                key,
+                &title_now,
+                crate::theme::dark_surface(),
+                !closing,
+                !self.minimized,
+            );
+            if self.minimized && !self.minimized_sent {
+                // Asked for after the reveal, in the same frame: showing a hidden minimized window
+                // puts it back on the screen, so the minimize must have the last word.
+                let shown = ctx.data(|d| d.get_temp::<bool>(key.with("shown")).unwrap_or(false));
+                if shown {
+                    ctx.send_viewport_cmd_to(vid, egui::ViewportCommand::Minimized(true));
+                    self.minimized_sent = true;
+                    ctx.request_repaint();
+                }
+            } else if self.minimized_sent
+                && ctx.input_for(vid, |i| i.viewport().minimized) == Some(false)
+            {
+                // Opened again: from now on, Minimize follows "Minimize to the notification area".
+                self.minimized = false;
+                self.minimized_sent = false;
             }
-        } else if self.minimized_sent
-            && ctx.input_for(vid, |i| i.viewport().minimized) == Some(false)
-        {
-            // Opened again: from now on, Minimize follows "Minimize to the notification area".
-            self.minimized = false;
-            self.minimized_sent = false;
         }
         let action = match (action, self.pending_limit.take()) {
             (Action::None, Some((limit, remember))) => Action::Limit(limit, remember),
@@ -960,6 +982,178 @@ impl Progress {
             connections(ui, &p, lower, snap);
         }
         action
+    }
+
+    /// A download's page on a phone, built from phonekit's parts: its progress bar, its
+    /// figures as rows (label, value; long values wrap), the reason when it failed, where it
+    /// comes from (a tap copies it) and where it goes, Properties and its folder as rows; Pause
+    /// (or Resume) and Cancel stay at the bottom, always in reach. Back goes back to the list.
+    #[allow(clippy::too_many_arguments)]
+    fn phone_page(
+        &mut self,
+        ctx: &egui::Context,
+        key: egui::Id,
+        title: &str,
+        item: &Item,
+        snap: Option<&Snapshot>,
+        frac: Option<f64>,
+        bar: f64,
+    ) -> Action {
+        use crate::app::phone::Ico;
+        use crate::phonekit::{self as kit, Row, Trailing};
+        let (rows, explained) = self.figures(item, snap, frac);
+        let error = explained
+            .then(|| crate::i18n::sentence_start(item.error.as_deref().unwrap_or_default()));
+        let address = crate::i18n::ltr(item.file_address().as_str());
+        let dest = crate::i18n::ltr(&crate::dialogs::display_path(&item.dest));
+        let running = item.status == Status::Downloading;
+        let live = item.live_state();
+        self.live_stream |=
+            live.is_some() || matches!(item.video_helper(), Some(mdm_tools::streams::Helper::Live));
+        self.endless |= item.endless();
+        let (pause_label, kind) = pause_button(item.status, live, item.endless());
+        let resumes = pause_label == "Resume";
+        let page_id = key.with("phone-page");
+        let out = kit::page(
+            ctx,
+            page_id,
+            title,
+            false,
+            false,
+            |ui| {
+                ui.spacing_mut().item_spacing.y = 0.0;
+                let t = kit::tones();
+                let w = ui.available_width();
+                let mut action = Action::None;
+                // The bar: measured progress, or moving without a measure while nothing is.
+                let (r, _) = ui.allocate_exact_size(egui::vec2(w, 24.0), egui::Sense::hover());
+                let b = egui::Rect::from_min_size(
+                    egui::pos2(r.min.x + kit::dp::MARGIN, r.min.y + 10.0),
+                    egui::vec2(w - 2.0 * kit::dp::MARGIN, 4.0),
+                );
+                if frac.is_none() && running {
+                    kit::linear_busy(ui, b, t.primary, t.secondary_container);
+                } else {
+                    kit::progress(ui, b, bar as f32, t.primary, t.secondary_container);
+                }
+                if let Some(e) = &error {
+                    let g = kit::layout(ui, e, kit::Type::BodyMedium.font(), t.error, w - 32.0, 0);
+                    let (r, _) = ui.allocate_exact_size(
+                        egui::vec2(w, g.size().y + 16.0),
+                        egui::Sense::hover(),
+                    );
+                    kit::draw_from_start(ui, g, kit::start_x(r, kit::dp::MARGIN), r.min.y + 8.0);
+                }
+                // i18n: tab title: how the download is going
+                kit::section_header(ui, crate::i18n::t("Download status"));
+                // (A figure not known now, such as the speed of a paused download, isn't listed.)
+                for (label, value) in rows
+                    .iter()
+                    .filter(|(l, v)| (!explained || *l == "Status") && !v.trim().is_empty())
+                {
+                    let label = crate::i18n::t(label);
+                    kit::row(
+                        ui,
+                        egui::Id::unique(("progress-phone-row", item.id, label)),
+                        &Row::new(label).summary(value),
+                    );
+                }
+                kit::section_header(ui, crate::i18n::t("Address"));
+                // A tap copies the address (it is long: wrapped whole).
+                if kit::row(
+                    ui,
+                    egui::Id::unique(("progress-phone-address", item.id)),
+                    &Row::new(&address)
+                        // i18n: a button on the phone's download page: copies its address
+                        .summary(crate::i18n::t("Copy the address"))
+                        .icon(Ico::Copy),
+                )
+                .clicked()
+                {
+                    kit::haptic();
+                    crate::copy_text(ui.ctx(), item.file_address().to_string());
+                }
+                // i18n: label on the phone's download page: where the file is saved
+                kit::section_header(ui, crate::i18n::t("Save as"));
+                if kit::row(
+                    ui,
+                    egui::Id::unique(("progress-phone-folder", item.id)),
+                    &Row::new(&dest)
+                        .summary(crate::i18n::t("Open folder"))
+                        .icon(Ico::Folder),
+                )
+                .clicked()
+                {
+                    crate::dialogs::show_in_folder(&item.dest);
+                }
+                if item.got_web_page()
+                    && kit::row(
+                        ui,
+                        egui::Id::unique(("progress-phone-web", item.id)),
+                        &Row::new(crate::i18n::t("Open in browser"))
+                            .icon(Ico::Globe)
+                            .trailing(Trailing::Chevron),
+                    )
+                    .clicked()
+                {
+                    crate::launch::open_page(item.url.as_str());
+                }
+                if kit::row(
+                    ui,
+                    egui::Id::unique(("progress-phone-props", item.id)),
+                    &Row::new(crate::i18n::tc("menu", "Properties"))
+                        .icon(Ico::Info)
+                        .trailing(Trailing::Chevron),
+                )
+                .clicked()
+                {
+                    action = Action::Properties;
+                }
+                action
+            },
+            16.0 + 48.0 + 16.0,
+            |ui, foot| {
+                let bw = (foot.width() - 32.0 - 8.0) / 2.0;
+                let x0 = kit::start_x(foot, 16.0);
+                let dir = if winui::rtl() { -1.0 } else { 1.0 };
+                let cancel = kit::button(
+                    ui,
+                    kit::from_start(x0, foot.min.y + 16.0, bw, 48.0),
+                    egui::Id::unique(("progress-phone-cancel", item.id)),
+                    crate::i18n::t("Cancel"),
+                    kit::Style::Outlined,
+                    true,
+                    false,
+                )
+                .clicked();
+                let pause = kit::button(
+                    ui,
+                    kit::from_start(x0 + dir * (bw + 8.0), foot.min.y + 16.0, bw, 48.0),
+                    egui::Id::unique(("progress-phone-pause", item.id)),
+                    crate::i18n::t(pause_label),
+                    if resumes {
+                        kit::Style::Go
+                    } else {
+                        kit::Style::Filled
+                    },
+                    kind != ButtonKind::Disabled,
+                    false,
+                )
+                .clicked();
+                (cancel, pause)
+            },
+        );
+        let (cancel, pause) = out.footer;
+        if out.back {
+            Action::Close
+        } else if cancel {
+            Action::Cancel
+        } else if pause {
+            kit::haptic();
+            pause_action(running, live, item.endless())
+        } else {
+            out.body
+        }
     }
 
     /// Classic 3-D tabs over a raised page frame (spec "Tab strip"); with a tray, the "hide to
@@ -1444,70 +1638,6 @@ impl Progress {
             );
             winui::expose(&resp, egui::Role::Label, &name, true, None);
         };
-        let web_page = item.got_web_page();
-        // A failure that takes a paragraph to explain: the reason under "Error", in the rows of
-        // the sizes and times, which say nothing then (a site's page, #701; an answer far smaller
-        // than the browser's file, #1460; a video's failed merge, what stays for Resume).
-        let explained = web_page || item.got_other_answer() || item.merge_failed();
-        let status = match item.status {
-            // A live stream being recorded or saved shows no progress of its own: said first.
-            _ if let Some(live) = live_status(item.live_state()) => live.to_owned(),
-            // A torrent reading and checking its files says so, not "Receiving data" (#39).
-            _ if let Some(checking) = item.torrent_checking() => checking,
-            // After the last byte: the file checked, a video's streams joined (#736), as the
-            // list says, not "Connecting...".
-            _ if let Some(finishing) = item.finishing(false) => finishing,
-            // A torrent its debrid service is downloading (#44).
-            Status::Downloading if item.at_service().is_some() => {
-                item.at_service().unwrap_or_default()
-            }
-            Status::Downloading => {
-                // A video (yt-dlp) has no engine connections: data arriving is the sign.
-                let receiving = snap.is_some_and(|s| {
-                    s.connections
-                        .iter()
-                        .any(|c| matches!(c.status, ConnStatus::Receiving))
-                }) || ((item.video.is_some() || item.torrent.is_some())
-                    && item.rate() > 0.0);
-                // Every byte in and none on its way (#736): the last of it written out, the
-                // file named; nothing is connecting.
-                let completing = item.torrent.is_none()
-                    && snap.is_some_and(|s| {
-                        s.state == mdm_engine::download::State::Completing
-                            || (s.size.is_some_and(|t| t > 0 && s.downloaded >= t)
-                                && !s
-                                    .connections
-                                    .iter()
-                                    .any(|c| matches!(c.status, ConnStatus::Connecting)))
-                    });
-                if completing {
-                    // i18n: a download's status: every byte is in, the file is being written out and given its name
-                    crate::i18n::t("Finishing...")
-                } else if receiving {
-                    crate::i18n::t("Receiving data...")
-                } else {
-                    crate::i18n::t("Connecting...")
-                }
-                .to_owned()
-            }
-            // i18n: a download's status (state it is in, not a command): finished
-            Status::Complete => crate::i18n::t("Complete").to_owned(),
-            // i18n: a download's status (state it is in, not a command): stopped for now
-            Status::Stopped => crate::i18n::t("Paused").to_owned(),
-            // i18n: a download's status (state it is in, not a command): waiting in a queue
-            Status::Queued => crate::i18n::t("Waiting").to_owned(),
-            // The site's page instead of the file (#701): why, and what to do, under it.
-            Status::Error if explained => crate::i18n::t("Error").to_owned(),
-            Status::Error => crate::i18n::fmt(
-                // i18n: a download's status: it failed, with the reason
-                crate::i18n::t("Error: {error}"),
-                &[(
-                    "error",
-                    // i18n: the reason a download failed is not known
-                    item.error.as_deref().unwrap_or(crate::i18n::t("unknown")),
-                )],
-            ),
-        };
         fit(
             ui,
             "url",
@@ -1523,68 +1653,21 @@ impl Progress {
             44.0,
             &crate::i18n::ltr(item.file_address().as_str()),
         );
-        let rows: [(&str, f32, f32, String); 6] = [
-            // i18n: noun: label before the download's state
-            (crate::i18n::mark("Status"), 61.0, 102.0, status),
-            (
-                crate::i18n::mark("File size"),
-                80.0,
-                135.0,
-                item.size.map_or(String::new(), size3),
-            ),
-            (
-                // i18n: label before the amount received so far
-                crate::i18n::mark("Downloaded"),
-                96.0,
-                135.0,
-                match frac {
-                    // No size: only how much has come, no 0 % that never moves.
-                    None => size3(item.downloaded),
-                    Some(frac) if crate::i18n::code() == "en" => {
-                        format!("{} ( {:.2} % )", size3(item.downloaded), frac * 100.0) // not translated: English path (IDM's spacing)
-                    }
-                    Some(frac) => format!(
-                        "{} ( {} )",
-                        size3(item.downloaded),
-                        crate::i18n::percent(frac, 2)
-                    ),
-                },
-            ),
-            (
-                crate::i18n::mark("Transfer rate"),
-                112.0,
-                135.0,
-                // Every byte in (#736): nothing comes in while the file is checked or joined.
-                if item.status == Status::Downloading && !item.past_last_byte() {
-                    // The limit holding it back beside the speed (#1191).
-                    let rate = model::rate(item.rate());
-                    match self.limit {
-                        Some(limit) => limit.after(&rate),
-                        None => rate,
-                    }
-                } else {
-                    String::new()
-                },
-            ),
-            (
-                crate::i18n::mark("Time left"),
-                128.0,
-                135.0,
-                item.time_left(),
-            ),
-            (
-                // i18n: label: whether the server lets a stopped download continue (Yes / No)
-                crate::i18n::mark("Resume capability"),
-                145.0,
-                135.0,
-                match item.resumable {
-                    Some(true) => crate::i18n::t("Yes"),
-                    Some(false) => crate::i18n::t("No"),
-                    None => "",
-                }
-                .to_owned(),
-            ),
+        let (figures, explained) = self.figures(item, snap, frac);
+        // Where each row sits on the page: its baseline and its value's column.
+        const AT: [(f32, f32); 6] = [
+            (61.0, 102.0),
+            (80.0, 135.0),
+            (96.0, 135.0),
+            (112.0, 135.0),
+            (128.0, 135.0),
+            (145.0, 135.0),
         ];
+        let rows: Vec<(&str, f32, f32, String)> = figures
+            .into_iter()
+            .zip(AT)
+            .map(|((label, value), (base, vx))| (label, base, vx, value))
+            .collect();
         // A value starts 6 px after its label at the least (a long translation); the rows that share
         // the column at 135 (all but Status) keep sharing one.
         let after = |label: &str| 33.0 + winui::text_width(p, crate::i18n::t(label)).ceil() + 6.0;
@@ -1658,6 +1741,131 @@ impl Progress {
             );
         }
         self.rename_row(ui, p, o, column, item);
+    }
+
+    /// The status page's figures (its Status, File size, Downloaded, Transfer rate, Time left and
+    /// Resume capability rows: label and value), for the desktop's page and the phone's sheet;
+    /// and whether a failure's explanation takes the place of all but Status.
+    fn figures(
+        &self,
+        item: &Item,
+        snap: Option<&Snapshot>,
+        frac: Option<f64>,
+    ) -> (Vec<(&'static str, String)>, bool) {
+        let web_page = item.got_web_page();
+        // A failure that takes a paragraph to explain: the reason under "Error", in the rows of
+        // the sizes and times, which say nothing then (a site's page, #701; an answer far smaller
+        // than the browser's file, #1460; a video's failed merge, what stays for Resume).
+        let explained = web_page || item.got_other_answer() || item.merge_failed();
+        let status = match item.status {
+            // A live stream being recorded or saved shows no progress of its own: said first.
+            _ if let Some(live) = live_status(item.live_state()) => live.to_owned(),
+            // A torrent reading and checking its files says so, not "Receiving data" (#39).
+            _ if let Some(checking) = item.torrent_checking() => checking,
+            // After the last byte: the file checked, a video's streams joined (#736), as the
+            // list says, not "Connecting...".
+            _ if let Some(finishing) = item.finishing(false) => finishing,
+            // A torrent its debrid service is downloading (#44).
+            Status::Downloading if item.at_service().is_some() => {
+                item.at_service().unwrap_or_default()
+            }
+            Status::Downloading => {
+                // A video (yt-dlp) has no engine connections: data arriving is the sign.
+                let receiving = snap.is_some_and(|s| {
+                    s.connections
+                        .iter()
+                        .any(|c| matches!(c.status, ConnStatus::Receiving))
+                }) || ((item.video.is_some() || item.torrent.is_some())
+                    && item.rate() > 0.0);
+                // Every byte in and none on its way (#736): the last of it written out, the
+                // file named; nothing is connecting.
+                let completing = item.torrent.is_none()
+                    && snap.is_some_and(|s| {
+                        s.state == mdm_engine::download::State::Completing
+                            || (s.size.is_some_and(|t| t > 0 && s.downloaded >= t)
+                                && !s
+                                    .connections
+                                    .iter()
+                                    .any(|c| matches!(c.status, ConnStatus::Connecting)))
+                    });
+                if completing {
+                    // i18n: a download's status: every byte is in, the file is being written out and given its name
+                    crate::i18n::t("Finishing...")
+                } else if receiving {
+                    crate::i18n::t("Receiving data...")
+                } else {
+                    crate::i18n::t("Connecting...")
+                }
+                .to_owned()
+            }
+            // i18n: a download's status (state it is in, not a command): finished
+            Status::Complete => crate::i18n::t("Complete").to_owned(),
+            // i18n: a download's status (state it is in, not a command): stopped for now
+            Status::Stopped => crate::i18n::t("Paused").to_owned(),
+            // i18n: a download's status (state it is in, not a command): waiting in a queue
+            Status::Queued => crate::i18n::t("Waiting").to_owned(),
+            // The site's page instead of the file (#701): why, and what to do, under it.
+            Status::Error if explained => crate::i18n::t("Error").to_owned(),
+            Status::Error => crate::i18n::fmt(
+                // i18n: a download's status: it failed, with the reason
+                crate::i18n::t("Error: {error}"),
+                &[(
+                    "error",
+                    // i18n: the reason a download failed is not known
+                    item.error.as_deref().unwrap_or(crate::i18n::t("unknown")),
+                )],
+            ),
+        };
+        let rows = vec![
+            // i18n: noun: label before the download's state
+            (crate::i18n::mark("Status"), status),
+            (
+                crate::i18n::mark("File size"),
+                item.size.map_or(String::new(), size3),
+            ),
+            (
+                // i18n: label before the amount received so far
+                crate::i18n::mark("Downloaded"),
+                match frac {
+                    // No size: only how much has come, no 0 % that never moves.
+                    None => size3(item.downloaded),
+                    Some(frac) if crate::i18n::code() == "en" => {
+                        format!("{} ( {:.2} % )", size3(item.downloaded), frac * 100.0) // not translated: English path (IDM's spacing)
+                    }
+                    Some(frac) => format!(
+                        "{} ( {} )",
+                        size3(item.downloaded),
+                        crate::i18n::percent(frac, 2)
+                    ),
+                },
+            ),
+            (
+                crate::i18n::mark("Transfer rate"),
+                // Every byte in (#736): nothing comes in while the file is checked or joined.
+                if item.status == Status::Downloading && !item.past_last_byte() {
+                    // The limit holding it back beside the speed (#1191).
+                    let rate = model::rate(item.rate());
+                    match self.limit {
+                        Some(limit) => limit.after(&rate),
+                        None => rate,
+                    }
+                } else {
+                    String::new()
+                },
+            ),
+            (crate::i18n::mark("Time left"), item.time_left()),
+            (
+                // i18n: label: whether the server lets a stopped download continue (Yes / No)
+                crate::i18n::mark("Resume capability"),
+                match item.resumable {
+                    Some(true) => crate::i18n::t("Yes"),
+                    Some(false) => crate::i18n::t("No"),
+                    None => "",
+                }
+                .to_owned(),
+            ),
+        ];
+        (rows, explained)
     }
 
     fn rename_row(&mut self, ui: &mut Ui, p: &egui::Painter, o: Pos2, column: f32, item: &Item) {
@@ -1789,11 +1997,8 @@ impl Progress {
     /// A torrent's details: a tab strip where the connections caption is, the piece map in
     /// the segment bar, and the tab's table below.
     fn torrent_details(&mut self, ui: &mut Ui, p: &egui::Painter, o: Pos2, item: &Item) {
-        let d = match &item.live {
-            Some(crate::model::Live {
-                dl: crate::model::Job::Torrent(run),
-                ..
-            }) => Some(run.details()),
+        let d = match item.live.as_ref().map(|l| &*l.dl) {
+            Some(crate::model::Job::Torrent(run)) => Some(run.details()),
             // Finished and still shared (no Run): the session has it all the same, so the
             // tabs stay, the General tab's share ratio included.
             _ => self
@@ -2541,6 +2746,33 @@ fn connections_bg() -> Color32 {
     if own.a() > 0 { own } else { winui::FIELD() }
 }
 
+/// What a connection is doing, in words: the connections table's Info.
+fn conn_info(status: &ConnStatus) -> String {
+    match status {
+        ConnStatus::Connecting => crate::i18n::t("Connecting...").to_owned(),
+        ConnStatus::Receiving => crate::i18n::t("Receiving data...").to_owned(),
+        ConnStatus::Retrying(e) => crate::i18n::fmt(
+            // i18n: a connection's state: it failed and tries again, with the reason
+            crate::i18n::t("Retrying: {error}"),
+            &[("error", &crate::errors::describe(e))],
+        ),
+        ConnStatus::Finished => String::new(),
+        ConnStatus::Failed(e) => crate::i18n::fmt(
+            crate::i18n::t("Error: {error}"),
+            &[("error", &crate::errors::describe(e))],
+        ),
+        ConnStatus::Retired { host, cap } => crate::i18n::fmt(
+            // i18n: a connection closed because the server allows only that many
+            &crate::i18n::tn(
+                u64::from(*cap),
+                "{host} allows {n} connection",
+                "{host} allows {n} connections",
+            ),
+            &[("host", &crate::i18n::ltr(host))],
+        ),
+    }
+}
+
 /// The connections table (spec "Connections table"): N. · Downloaded · Info.
 fn connections(ui: &mut Ui, p: &egui::Painter, o: Pos2, snap: Option<&Snapshot>) {
     let outer = r(o, 17.0, 273.0, 513.0, 128.0);
@@ -2627,29 +2859,7 @@ fn connections(ui: &mut Ui, p: &egui::Painter, o: Pos2, snap: Option<&Snapshot>)
             &size3(c.downloaded),
             winui::TEXT(),
         );
-        let info = match &c.status {
-            ConnStatus::Connecting => crate::i18n::t("Connecting...").to_owned(),
-            ConnStatus::Receiving => crate::i18n::t("Receiving data...").to_owned(),
-            ConnStatus::Retrying(e) => crate::i18n::fmt(
-                // i18n: a connection's state: it failed and tries again, with the reason
-                crate::i18n::t("Retrying: {error}"),
-                &[("error", &crate::errors::describe(e))],
-            ),
-            ConnStatus::Finished => String::new(),
-            ConnStatus::Failed(e) => crate::i18n::fmt(
-                crate::i18n::t("Error: {error}"),
-                &[("error", &crate::errors::describe(e))],
-            ),
-            ConnStatus::Retired { host, cap } => crate::i18n::fmt(
-                // i18n: a connection closed because the server allows only that many
-                &crate::i18n::tn(
-                    u64::from(*cap),
-                    "{host} allows {n} connection",
-                    "{host} allows {n} connections",
-                ),
-                &[("host", &crate::i18n::ltr(host))],
-            ),
-        };
+        let info = conn_info(&c.status);
         // The Info column ends at the scrollbar.
         let (rect, cut) = winui::text_fit(
             &clip,

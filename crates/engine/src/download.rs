@@ -159,7 +159,9 @@ pub struct Options {
     /// A limit shared by every download using the same limiter (a global speed cap), on top
     /// of the download's own.
     pub global: Option<Arc<Limiter>>,
-    /// The finished file must have this hash (else the server's announced one, if any).
+    /// The finished file must have this hash (the user's or a published one: `Hash::origin`);
+    /// without one, it is checked against the hash its server announces, if any, which only
+    /// warns (#2064).
     pub checksum: Option<crate::verify::Hash>,
     /// Reconnect a connection far slower than the others (see `SHED_*`). Beyond IDM's rule.
     pub shed_slow: bool,
@@ -235,6 +237,13 @@ pub struct Options {
     /// When that fails (a build without it, a site that refuses it too), MDM's own connection is
     /// asked as usual. Never for a form's POST or through a service account.
     pub browser_first: bool,
+    /// Certificates the user chose to trust for their `(host, port, sha256)` (#1964).
+    pub allowed_certs: Vec<crate::tls::AllowedCert>,
+    /// The download's cookies (#1540, `crate::cookies`): the browser's for each host it
+    /// belongs to (the address's, its redirects', where they ended), and the ones servers set on
+    /// the way. Shared by everything one download asks, its look included; none: a jar of its
+    /// own is made as it starts. Never two downloads' (each start makes or is given its own).
+    pub cookie_jar: Option<Arc<crate::cookies::CookieJar>>,
 }
 
 /// A callback given the path of a file the engine created (`Options::on_file_created`).
@@ -256,9 +265,13 @@ impl std::fmt::Debug for FileHook {
 /// Which proxy downloads go through (Options → Proxy / Socks).
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub enum Proxy {
-    /// "No proxy/socks" (IDM's default): direct connections.
+    /// "No proxy/socks" (IDM's default): direct connections. yt-dlp and gallery-dl are given no
+    /// proxy setting, so they keep the system's and the environment's (#1616).
     #[default]
     None,
+    /// "No proxy/socks" chosen on purpose (#1616): direct connections as [`Proxy::None`], and
+    /// yt-dlp and gallery-dl are kept off the system's and the environment's proxy too.
+    Direct,
     /// "Use system settings": Windows' proxy (and the environment's).
     System,
     /// "Manual proxy/socks configuration": `http://host:port` (or `socks5://…`), with an
@@ -322,6 +335,8 @@ impl Default for Options {
             slow_disk: None,
             keep_state: false,
             browser_first: false,
+            allowed_certs: Vec::new(),
+            cookie_jar: None,
         }
     }
 }
@@ -343,6 +358,24 @@ impl Options {
     /// `1..=MAX_CONNECTIONS_UNLOCKED` (a hand-edited setting can hold anything).
     pub fn connections(&self) -> u32 {
         self.max_connections.clamp(1, MAX_CONNECTIONS_UNLOCKED)
+    }
+
+    /// These options with a cookie jar: the one they have, else a new one (`cookie_jar`).
+    fn with_jar(&self) -> Options {
+        let mut o = self.clone();
+        if o.cookie_jar.is_none() {
+            o.cookie_jar = Some(Arc::new(crate::cookies::CookieJar::new()));
+        }
+        o
+    }
+
+    /// The same options without their cookie jar: for clients whose callers decide each
+    /// request's cookies themselves (`http_client`, `hop_client`).
+    fn without_jar(&self) -> Options {
+        Options {
+            cookie_jar: None,
+            ..self.clone()
+        }
     }
 
     /// `request_cap`, when it applies: some bytes, without a form's POST.
@@ -483,9 +516,9 @@ pub enum Error {
     #[error("{}", crate::tls::NO_ROOTS)]
     NoCertificates,
     /// The server's certificate was refused (expired, not trusted, for another name): what a
-    /// browser warns about. Retrying won't help, and there is no way around it (#762).
+    /// browser warns about. Retrying won't help unless the user allows it (#762, #1964).
     #[error("{0}")]
-    Certificate(crate::tls::CertProblem),
+    Certificate(crate::tls::CertRefusal),
 }
 
 /// What failed on the network (`Error::Net`).
@@ -642,6 +675,18 @@ pub(crate) fn strip_os_error_code(s: &str) -> String {
     s.trim().trim_end_matches('.').to_owned()
 }
 
+fn enrich_cert(err: Error, seen: &crate::server::ServerSeen) -> Error {
+    match err {
+        Error::Certificate(mut refusal) => {
+            if refusal.info.is_none() {
+                refusal.info = seen.take_refused_cert().map(Box::new);
+            }
+            Error::Certificate(refusal)
+        }
+        other => other,
+    }
+}
+
 impl From<io::Error> for Error {
     fn from(e: io::Error) -> Self {
         // NOT_READY, BAD_NETPATH, DEV_NOT_EXIST, NETNAME_DELETED, BAD_NET_NAME,
@@ -670,7 +715,7 @@ impl From<reqwest::Error> for Error {
             return Error::NoCertificates;
         }
         if let Some(problem) = crate::tls::certificate_problem(&e) {
-            return Error::Certificate(problem);
+            return Error::Certificate(problem.into());
         }
         Error::Http(Arc::new(e))
     }
@@ -784,8 +829,15 @@ pub(crate) fn build(
     post: Option<&Bytes>,
     headers: &HeaderMap,
     site_agent: bool,
+    jar: Option<&crate::cookies::CookieJar>,
 ) -> RequestBuilder {
     let mut headers = headers.clone();
+    // With the download's cookie jar (#1540), the Cookie these headers carry for `url` is given
+    // to it, and the jar's go instead (`client_with`: the client asks it): a cookie a server set
+    // since, on this request's host or on its redirects', goes too.
+    if let Some(jar) = jar {
+        jar.ready(&url, &mut headers, false);
+    }
     if let Some(site) = request_agent(site_agent, &url)
         && !headers.contains_key(header::USER_AGENT)
     {
@@ -918,6 +970,10 @@ pub struct Snapshot {
     /// validators, its final place), for [`crate::repair::reopen`]. None when it had none (a
     /// server without ranges).
     pub kept: Option<Arc<ResumeState>>,
+    /// Done, though the file doesn't match the checksum its server announced (#2064): the
+    /// hash's kind. The file is kept: a server's hash may be of the object as it stores it, not
+    /// of what it sent. A hash the user gave, or a published one, fails the download instead.
+    pub checksum_warning: Option<crate::verify::Algo>,
 }
 
 impl Snapshot {
@@ -991,6 +1047,8 @@ pub struct KeptAnswer {
     /// The address asked: only a download of the same address takes it.
     url: Url,
     client: Client,
+    /// The look's cookie jar, its client's (#1540): the download goes on with it.
+    jar: Option<Arc<crate::cookies::CookieJar>>,
     as_get: AsGet,
     head: Head,
     body: Body,
@@ -1047,6 +1105,8 @@ pub async fn probe_kept(
             None,
         ));
     }
+    // A cookie jar of its own (#1540), which the download takes on with the kept answer.
+    let opts = &opts.with_jar();
     let as_get = AsGet::default();
     // Through a service account (#44): its direct link is looked at instead, without the host's
     // cookies or logins.
@@ -1115,6 +1175,7 @@ pub async fn probe_kept(
             opts.post.as_ref(),
             first_opts.site_agent(),
             expects,
+            opts.cookie_jar.as_deref(),
             &CancellationToken::new(),
         ))
         .await;
@@ -1144,6 +1205,7 @@ pub async fn probe_kept(
                     opts.post.as_ref(),
                     plain.site_agent(),
                     expects,
+                    plain.cookie_jar.as_deref(),
                     &CancellationToken::new(),
                 ))
                 .await;
@@ -1183,6 +1245,7 @@ pub async fn probe_kept(
                                 None,
                                 o.site_agent(),
                                 expects,
+                                o.cookie_jar.as_deref(),
                                 &cancel,
                             )
                             .await
@@ -1198,7 +1261,7 @@ pub async fn probe_kept(
                     },
                 }
             }
-            Err(e) => return Err(e),
+            Err(e) => return Err(enrich_cert(e, &seen)),
         }
     };
     // Whichever connection it came through, the browser-like one too (#954).
@@ -1245,6 +1308,7 @@ pub async fn probe_kept(
     let kept = from_zero.then(|| KeptAnswer {
         url,
         client,
+        jar: opts.cookie_jar.clone(),
         seen,
         family,
         as_get,
@@ -1263,7 +1327,12 @@ pub async fn probe_kept(
 /// A client for requests to `url`'s server that aren't downloads (a debrid service's API, #44):
 /// the same proxy, DNS and network adapter as `opts`' downloads.
 pub fn http_client(opts: &Options, url: &Url) -> Result<Client, Error> {
-    client(opts, url, &AsGet::default(), &Default::default())
+    client(
+        &opts.without_jar(),
+        url,
+        &AsGet::default(),
+        &Default::default(),
+    )
 }
 
 /// A client for one request to `url`'s server, as [`http_client`]'s, that follows no redirect
@@ -1272,7 +1341,13 @@ pub fn http_client(opts: &Options, url: &Url) -> Result<Client, Error> {
 /// headers go there (the browser's quality menu reading a stream's manifest, mdm-tools'
 /// `manifest`: the browser's cookie never reaches another server).
 pub fn hop_client(opts: &Options, url: &Url) -> Result<Client, Error> {
-    client_with(opts, url, &AsGet::default(), &Default::default(), false)
+    client_with(
+        &opts.without_jar(),
+        url,
+        &AsGet::default(),
+        &Default::default(),
+        false,
+    )
 }
 
 /// The file's name: the server's (Content-Disposition), else the service's (#44), else the
@@ -1374,6 +1449,9 @@ async fn unlock_noted(
 pub struct Outcome {
     pub path: PathBuf,
     pub size: u64,
+    /// The file doesn't match the checksum its server announced, and is kept all the same
+    /// (#2064, [`Snapshot::checksum_warning`]).
+    pub checksum_warning: Option<crate::verify::Algo>,
 }
 
 /// A running download.
@@ -1565,6 +1643,7 @@ impl Download {
                 at_service: None,
                 finishing: None,
                 kept: None,
+                checksum_warning: None,
             }),
             seen: Default::default(),
             planner: Mutex::new(None),
@@ -2039,6 +2118,7 @@ impl Ctx {
             &self.cancel,
             self.opts.unlocker.as_ref(),
             &self.shared,
+            self.opts.cookie_jar.as_deref(),
         )
         .await
         .filter(|(u, _)| *u != self.target.lock().unwrap().url) else {
@@ -2133,14 +2213,7 @@ fn client_with(
     // An IP address in the URL never reaches the resolver, which drops what the chosen adapter
     // can't reach (#35): check it here.
     net::check_url(route, url)?;
-    let mut builder = Client::builder();
-    if !opts.extra_roots.is_empty() {
-        builder = builder.tls_certs_merge(
-            opts.extra_roots
-                .iter()
-                .filter_map(|der| reqwest::Certificate::from_der(der).ok()),
-        );
-    }
+    let builder = Client::builder();
     // With an adapter chosen, the system's proxy is looked up now, so that it can be checked
     // (and a proxy on this computer recognised) like the others.
     let system = match (&opts.proxy, route.is_any()) {
@@ -2166,7 +2239,7 @@ fn client_with(
     // proxy's): known here for each kind of setting.
     let mut proxied = false;
     let builder = match (&opts.proxy, system) {
-        (Proxy::None, _) => builder.no_proxy(),
+        (Proxy::None | Proxy::Direct, _) => builder.no_proxy(),
         (Proxy::System, Some(Some(proxy))) => {
             check_proxy(&proxy, true)?;
             proxied = true;
@@ -2241,21 +2314,58 @@ fn client_with(
     let to_this_computer = through_local_proxy
         || (net::is_this_computer(url.host_str().unwrap_or_default())
             && !matches!(opts.proxy, Proxy::Manual { .. } | Proxy::Pac { .. }));
-    let builder = net::bind_client(builder, route, to_this_computer)?;
+    let ports = Arc::new(std::sync::Mutex::new(std::collections::HashMap::new()));
+    if let Some(h) = url.host_str() {
+        crate::tls::HostPort::record(&mut ports.lock().unwrap(), h, port);
+    }
+    let seen_cert = seen.clone();
+    let builder = crate::tls::configure_site(
+        builder,
+        &opts.extra_roots,
+        &opts.allowed_certs,
+        ports.clone(),
+        port,
+        Arc::new(move |info| seen_cert.record_refused_cert(info)),
+    );
+    let builder = net::bind_route(builder, route, to_this_computer)?;
     let inner = match opts.post {
         Some(_) => as_get.policy(),
         None => get_policy(),
     };
+    // The download's cookie jar (#1540) answers every request that carries no Cookie of its
+    // own (each one `build` makes, each redirect) and keeps what each answer sets; it hears of
+    // every address a redirect left, for its rule that nothing goes from https down to http.
+    let (builder, inner) = match opts.cookie_jar.clone() {
+        Some(jar) => {
+            let builder = builder.cookie_provider(jar.clone());
+            let policy = reqwest::redirect::Policy::custom(move |attempt| {
+                for at in attempt.previous() {
+                    jar.note(at);
+                }
+                inner.redirect(attempt)
+            });
+            (builder, policy)
+        }
+        None => (builder, inner),
+    };
     let builder = if !follow {
-        builder
-            .redirect(reqwest::redirect::Policy::none())
-            .referer(false)
+        builder.redirect(reqwest::redirect::Policy::none())
     } else if route.is_any() {
-        builder.redirect(inner)
+        builder.redirect(reqwest::redirect::Policy::custom(move |attempt| {
+            if let Some(h) = attempt.url().host_str() {
+                let p = attempt.url().port_or_known_default().unwrap_or(443);
+                crate::tls::HostPort::record(&mut ports.lock().unwrap(), h, p);
+            }
+            inner.redirect(attempt)
+        }))
     } else {
         let route = route.clone();
         let stay_here = to_this_computer && !through_local_proxy;
         builder.redirect(reqwest::redirect::Policy::custom(move |attempt| {
+            if let Some(h) = attempt.url().host_str() {
+                let p = attempt.url().port_or_known_default().unwrap_or(443);
+                crate::tls::HostPort::record(&mut ports.lock().unwrap(), h, p);
+            }
             let refused = net::check_url(&route, attempt.url()).err().or_else(|| {
                 (stay_here && !net::is_this_computer(attempt.url().host_str().unwrap_or(""))).then(
                     || net::NetError::Unbound {
@@ -2271,6 +2381,8 @@ fn client_with(
     };
     seen.set_proxied(proxied);
     Ok(builder
+        // Keep any Referer the download carries instead of replacing it with the redirecting URL (#2110).
+        .referer(false)
         // Each connection's opening timed (#140): the download's own, no extra probe.
         .connector_layer(crate::server::Timed(seen.clone()))
         .dns_resolver(Arc::new(
@@ -2299,7 +2411,12 @@ async fn run(
     body: impl Future<Output = Result<Outcome, Error>>,
     shared: Arc<Shared>,
 ) -> Result<Outcome, Error> {
-    let result = body.await;
+    let result = body.await.map_err(|e| {
+        shared
+            .seen
+            .get()
+            .map_or(e.clone(), |seen| enrich_cert(e, seen))
+    });
     // Said as it stopped (`Shared::stopping`) when it was downloading.
     let said = shared.view.lock().unwrap().state == State::Stopping;
     match &result {
@@ -2372,7 +2489,14 @@ async fn run_fresh(
     cancel: CancellationToken,
     kept: Option<KeptAnswer>,
 ) -> Result<Outcome, Error> {
-    let mut opts = opts;
+    // The cookie jar of the look whose answer it goes on with (#1540), else its own.
+    let mut opts = match kept.as_ref().and_then(|k| k.jar.clone()) {
+        Some(jar) => Options {
+            cookie_jar: Some(jar),
+            ..opts
+        },
+        None => opts.with_jar(),
+    };
     // The first request had to give up the browser's User-Agent (#372).
     let mut asked_as_mdm = false;
     // It went under MDM's own name, the only one the site's bot check let through (#1422).
@@ -2543,10 +2667,10 @@ async fn run_fresh(
                             let head = Head::of(&resp);
                             (as_get, client1, (head, Body::Http(resp)), headers, ttfb)
                         }
-                        Err(e) => return Err(e),
+                        Err(e) => return Err(enrich_cert(e, &seen)),
                     }
                 }
-                Err(e) => return Err(e),
+                Err(e) => return Err(enrich_cert(e, &seen)),
             }
         }
     };
@@ -2613,7 +2737,8 @@ async fn run_fresh(
     // its ranges (or ignores them) leaves it on one connection (`request`).
     let wait_for_ranges = (post.is_some() || browser.is_some()) && ranges != RANGES_YES;
     let h = &head.headers;
-    // The expected hash: the user's, else what a full (200) answer announces for its content.
+    // The expected hash: the user's, else what a full (200) answer announces for its content
+    // (the server's, which only warns, and none when the answer says its body was transformed).
     let checksum = opts.checksum.clone().or_else(|| {
         (head.status == StatusCode::OK)
             .then(|| crate::verify::Hash::from_headers(h))
@@ -2754,6 +2879,7 @@ async fn run_fresh(
                             post.as_ref(),
                             agent,
                             expects,
+                            opts.cookie_jar.as_deref(),
                             cancel,
                         )
                         .await?;
@@ -2997,7 +3123,7 @@ async fn run_resume(
     shared: Arc<Shared>,
     cancel: CancellationToken,
 ) -> Result<Outcome, Error> {
-    let mut opts = opts;
+    let mut opts = opts.with_jar();
     if saved.asked_as_mdm
         && let Some(agent) = opts.agent_fallback.take()
     {
@@ -3047,6 +3173,7 @@ async fn run_resume(
         return Ok(Outcome {
             path: saved.dest.clone(),
             size: saved.size,
+            checksum_warning: None,
         });
     }
     // Signed links from a redirect expire: ask the original address again for today's target
@@ -3090,6 +3217,7 @@ async fn run_resume(
                 &cancel,
                 opts.unlocker.as_ref(),
                 &shared,
+                opts.cookie_jar.as_deref(),
             )
             .await
         } else {
@@ -3135,7 +3263,7 @@ async fn run_resume(
             }
             // Not answering now: the connections retry, and each checks its overlap.
             Err(e) if e.transient() => {}
-            Err(e) => return Err(e),
+            Err(e) => return Err(enrich_cert(e, &seen)),
         }
         Some(site)
     } else {
@@ -3236,6 +3364,7 @@ async fn refresh_final_url(
     cancel: &CancellationToken,
     unlocker: Option<&Arc<dyn crate::unlock::Unlocker>>,
     shared: &Shared,
+    jar: Option<&crate::cookies::CookieJar>,
 ) -> Option<(Url, HeaderMap)> {
     // Through a service account (#44): the service gives today's direct link (the host's link
     // itself leads to its web page); the host's cookies and logins stay with the host.
@@ -3251,7 +3380,7 @@ async fn refresh_final_url(
         None => (origin.clone(), headers.clone()),
     };
     asked.insert(header::RANGE, HeaderValue::from_static("bytes=0-0"));
-    let (resp, mut headers, _) = get(client, target, asked, post, site_agent, false, cancel)
+    let (resp, mut headers, _) = get(client, target, asked, post, site_agent, false, jar, cancel)
         .await
         .ok()?;
     headers.remove(header::RANGE);
@@ -3277,7 +3406,9 @@ async fn refresh_final_url(
 }
 
 /// Check the finished part file against `hash` (at most two files at once: it reads them
-/// whole). No hash, nothing to do.
+/// whole). No hash, nothing to do. A file that doesn't match a hash the user gave or the site
+/// published fails ([`Error::ChecksumMismatch`]); one that doesn't match the server's own
+/// announcement goes on to complete, with a warning (#2064, [`Snapshot::checksum_warning`]).
 async fn verify_part(
     shared: &Shared,
     dest: &Path,
@@ -3297,7 +3428,7 @@ async fn verify_part(
     shared.set_state(State::Verifying);
     let _slot = SLOTS.acquire().await.map_err(|_| Error::Cancelled)?;
     let part = naming::part_path(dest);
-    let algo = hash.algo;
+    let (algo, binding) = (hash.algo, hash.binding());
     // Counted as it reads (#736): the progress window and the list show how far it is.
     let checked = shared.checked.clone();
     checked.store(0, Ordering::Relaxed);
@@ -3308,8 +3439,17 @@ async fn verify_part(
     if ok {
         shared.event(format!("Checksum verified ({})", algo.name()));
         Ok(())
-    } else {
+    } else if binding {
         Err(Error::ChecksumMismatch(algo.name()))
+    } else {
+        // The server's own: it may be of the object as stored (encoded, #2064), not of what it
+        // sent. IDM checks none; the file is kept, and the download says so.
+        shared.event(format!(
+            "Downloaded, but the server's {} checksum didn't match; the file may still be fine",
+            algo.name()
+        ));
+        shared.view.lock().unwrap().checksum_warning = Some(algo);
+        Ok(())
     }
 }
 
@@ -3408,7 +3548,12 @@ fn finish(
         shared.view.lock().unwrap().kept = Some(Arc::new(s));
     }
     let _ = std::fs::remove_file(state);
-    Ok(Outcome { path: dest, size })
+    let checksum_warning = shared.view.lock().unwrap().checksum_warning;
+    Ok(Outcome {
+        path: dest,
+        size,
+        checksum_warning,
+    })
 }
 
 /// Whether a new download to `dest` may replace the file at its place
@@ -3843,7 +3988,16 @@ async fn get_over_other_family(
             let (post, agent) = (kept.post.as_ref(), kept.site_agent());
             cancellable(
                 cancel,
-                get(&client, url, headers, post, agent, expects, cancel),
+                get(
+                    &client,
+                    url,
+                    headers,
+                    post,
+                    agent,
+                    expects,
+                    kept.cookie_jar.as_deref(),
+                    cancel,
+                ),
             )
             .await
             .map(|answer| (client, answer))
@@ -4239,6 +4393,7 @@ async fn get(
     post: Option<&Bytes>,
     site_agent: bool,
     expects: bool,
+    jar: Option<&crate::cookies::CookieJar>,
     cancel: &CancellationToken,
 ) -> Result<(Response, HeaderMap, Duration), Error> {
     let (mut url, mut headers) = (url, headers);
@@ -4276,9 +4431,16 @@ async fn get(
                     header::CONTENT_TYPE,
                     HeaderValue::from_static("application/x-www-form-urlencoded"),
                 );
-                build(client, url.clone(), Some(&body), &with_type, site_agent)
+                build(
+                    client,
+                    url.clone(),
+                    Some(&body),
+                    &with_type,
+                    site_agent,
+                    jar,
+                )
             }
-            None => build(client, url.clone(), post, &headers, site_agent),
+            None => build(client, url.clone(), post, &headers, site_agent, jar),
         };
         let asked = std::time::Instant::now();
         let resp = cancellable(cancel, async { Ok(req.send().await?) }).await?;
@@ -4509,6 +4671,7 @@ pub(crate) async fn web_page(
         None,
         opts.site_agent(),
         false,
+        None,
         &cancel,
     )
     .await?;
@@ -4651,6 +4814,7 @@ async fn first_get(
             opts.post.as_ref(),
             opts.site_agent(),
             expects,
+            opts.cookie_jar.as_deref(),
             cancel,
         )
     })
@@ -5129,6 +5293,7 @@ async fn request(ctx: &Ctx, target: &Target, from: u64, to: u64) -> Result<Body,
                 target.post.as_ref(),
                 &target.headers,
                 ctx.opts.site_agent(),
+                ctx.opts.cookie_jar.as_deref(),
             )
             .header(header::RANGE, range);
             if let Some(v) = &if_range {
