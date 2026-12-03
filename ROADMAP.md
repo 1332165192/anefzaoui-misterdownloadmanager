@@ -787,6 +787,10 @@ Everything below ships together, in version 0.6.0, the next release.
   the menu bar's menus and their submenus close with the window, hidden to the notification area
   or minimized, instead of staying over other programs (from
   [#2016](https://github.com/anefzaoui/misterdownloadmanager/pull/2016))
+- ✅ Native Wayland (**View → Window system → Wayland**): menus, submenus and drop-down lists
+  open where clicked, drawn in the window and kept inside it, instead of wherever the compositor
+  put a new window (from [#2328](https://github.com/anefzaoui/misterdownloadmanager/pull/2328),
+  part of [#1509](https://github.com/anefzaoui/misterdownloadmanager/issues/1509))
 - ✅ Linux (X11 and XWayland): a window brought back from the taskbar or the tray no longer
   hides itself again with Minimize to the notification area on: a Minimize is confirmed a
   moment later, and a stale "minimized" reading after a restore is ignored
@@ -944,6 +948,8 @@ Everything below ships together, in version 0.6.0, the next release.
 - ✅ Sites Logins: saved passwords are shown more discreetly
 - ✅ Sizes: a size that rounds up to the next unit is shown in it; 1 Byte in the singular
 - ✅ Tray panel: it stays on the screen its icon is on
+- ✅ Drag files into running order in the Scheduler, including a selection or a move across a long queue
+  ([#1934](https://github.com/anefzaoui/misterdownloadmanager/issues/1934))
 - ✅ Scheduler: a queue's Once at date is kept while its start time is off
 - ✅ Download limits: an empty box keeps the limit in force
 - ✅ Scheduler: a clock that goes back no longer runs every schedule time at once
@@ -2625,18 +2631,16 @@ These ship in a later version, when they're ready.
   that site starts, and none is retried, for 2 minutes, then 5, 15 and 30 after each refusal in a
   row; a queue no longer runs through a site's files as fast as they are refused
   ([#2024](https://github.com/anefzaoui/misterdownloadmanager/issues/2024)): in review
-- 🔄 MediaFire: a file is looked up through MediaFire's public API (its name and size) instead of
-  its page, which the site's bot check watches; a file the API doesn't know shows as not found,
-  and a MediaFire link's row is named after its file, not `file`
-  ([#2029](https://github.com/anefzaoui/misterdownloadmanager/issues/2029)): in review
+- ✅ MediaFire: a file is looked up through MediaFire's public API (its name and size, always over
+  https) instead of its page, which the site's bot check watches; a file the API doesn't know
+  shows as not found, and a MediaFire link's row is named after its file, not `file`
+  ([#2029](https://github.com/anefzaoui/misterdownloadmanager/issues/2029))
 - 🔄 **The tray icon's downloads panel**: a click on the icon shows what is downloading, with the progress window's Pause/Resume (Stop and save for a recording) and Cancel for each download and a button for the main window; a double click opens the window; **Options → General → Show downloads when the notification area icon is clicked** (ticked in a new copy, unticked in one set up before it) ([#1365](https://github.com/anefzaoui/misterdownloadmanager/issues/1365)): draft, in review
 - 🔄 **Add torrent**: choose whether a multi-file torrent gets an outer folder, with shared-destination ownership and deletion safeguards ([discussion #965](https://github.com/anefzaoui/misterdownloadmanager/discussions/965), [PR #1121](https://github.com/anefzaoui/misterdownloadmanager/pull/1121)): in review
 - 🔄 **Add torrent**: a **Rename** row (main name and extension) to rename a single-file torrent or a multi-file torrent's folder before the download starts ([#517](https://github.com/anefzaoui/misterdownloadmanager/issues/517)): in review
 - 🔄 Linux, what's left ([#164](https://github.com/anefzaoui/misterdownloadmanager/issues/164)):
   screen readers (Orca) reading MDM's windows; browsers installed as a Flatpak (Firefox from
-  Flathub may reach MDM through the desktop, as the Snap does: to check); native Wayland windows
-  placing their menus, which needs popup windows the window library doesn't have yet, so
-  XWayland stays the default unless X11's windows would be scaled up (#624); Vulkan as the
+  Flathub may reach MDM through the desktop, as the Snap does: to check); Vulkan as the
   default renderer (below)
 - 🔄 The Safari extension (in 0.5.2): still to check in Safari itself, signed with a Developer ID
 - 🔄 **An Android app** on MDM's own engine and interface, landing in three parts

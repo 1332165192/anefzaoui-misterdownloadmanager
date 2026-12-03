@@ -2669,9 +2669,10 @@ pub fn gl_vendor(gl: &eframe::glow::Context) -> String {
 /// Hyprland gives it no border and doesn't slide or pop it in as it does a new window (it only
 /// fades it, as any X11 menu), where a managed one came down from the top of the screen (#277).
 /// Its type says which menu it is (`menu_window_type`), for the compositors that style each.
-/// Never activated either way: the main window keeps the keyboard, and the menu's keys reach it
-/// (chrome::popup). Native Wayland (`MDM_WAYLAND=1`) ignores both: winit 0.30 has no popup
-/// windows (xdg_popup) there, so a menu is a window the compositor places and animates as any.
+/// Never activated either way: the main window keeps the keyboard. Native Wayland
+/// (`MDM_WAYLAND=1`) ignores both, and draws its menus in the window (chrome::wayland_menus):
+/// winit 0.30 has no popup windows (xdg_popup) there, so a window of its own would come up
+/// wherever the compositor put it.
 #[cfg(target_os = "linux")]
 pub fn menu_window(
     builder: egui::ViewportBuilder,
