@@ -245,6 +245,7 @@ These changes come in version 0.6.0.
 
 ### Fixed
 
+- **Android (the coming app): a settings change in the first instant after the app opens no longer closes it** ([#2179](https://github.com/anefzaoui/misterdownloadmanager/issues/2179)): a change Android hands the app as it starts (an overlay turned on, a SIM registering, a display change) came before the app's window existed and ended it. It had been started again in a new process, and closed instead when that happened twice within ten seconds. The app now waits for its window and goes on.
 - **macOS dates and times follow the system region** ([#2154](https://github.com/anefzaoui/misterdownloadmanager/issues/2154)): **Options → Regional** uses the Mac’s date order, clock format and first day of the week when set to follow the system.
 - **Android (the coming app): a first video look-up starts sooner** ([#2201](https://github.com/anefzaoui/misterdownloadmanager/issues/2201)): a moment after the app starts, it runs the video tool once in the background, so the first look-up doesn't also pay for its start (Python and yt-dlp read from the phone's storage for the first time).
 - **A video chosen in Download video starts at once** ([#2201](https://github.com/anefzaoui/misterdownloadmanager/issues/2201)): the download now starts from the look-up the window just made, as one chosen from the browser's Download video button already did, instead of having yt-dlp read the page a second time while its row sat at 0 bytes (about 9 seconds on a phone's emulator, more on a phone).
