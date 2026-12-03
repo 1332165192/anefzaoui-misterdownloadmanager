@@ -572,6 +572,7 @@ Bug fixes from the first days of 0.5.0, a Safari extension, and more file types.
 Everything below ships together, in version 0.6.0, the next release.
 
 - ✅ **External subtitles captured from web players**: the browser add-on captures `<track>` elements and subtitle network requests beside the video (skipping sprite/thumbnail tracks), offers them under **Subtitles** in the **Download video** button's menu and in **Download video**, converts them to `.srt`, and embeds the chosen track with ffmpeg when **Embed** is on
+  ([#2284](https://github.com/anefzaoui/misterdownloadmanager/issues/2284))
 - ✅ **A slim ffmpeg of MDM's own** on Windows (x64, ARM64 and now 32-bit): only what MDM uses,
   about 7 MB to download instead of 77, every video feature tested against it on each processor
   ([discussion #2316](https://github.com/anefzaoui/misterdownloadmanager/discussions/2316))

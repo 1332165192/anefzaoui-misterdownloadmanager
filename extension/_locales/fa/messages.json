@@ -923,5 +923,11 @@
   },
   "status_unreachable": {
     "message": "سرور در دسترس نیست"
+  },
+  "video_subs": {
+    "message": "زیرنویس‌ها"
+  },
+  "video_sub_none": {
+    "message": "هیچ‌کدام"
   }
 }

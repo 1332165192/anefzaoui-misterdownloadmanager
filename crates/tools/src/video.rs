@@ -611,7 +611,20 @@ fn mux_sidecars(
         .file_stem()
         .map(|s| s.to_string_lossy().into_owned())
         .unwrap_or_else(|| "video".into());
-    let temp = dir.join(format!("{stem}.temp.{vext}"));
+    // A name nothing in the folder has: ffmpeg's `-y` and the clean-up below only ever touch a
+    // file this run made, never one of the person's own (a `Talk.temp.mp4` of theirs).
+    let Some(temp) = (0..100u32)
+        .map(|n| {
+            dir.join(if n == 0 {
+                format!("{stem}.subs-temp.{vext}")
+            } else {
+                format!("{stem}.subs-temp-{n}.{vext}")
+            })
+        })
+        .find(|p| !p.exists())
+    else {
+        return false;
+    };
     let mut cmd = crate::proc::program(ff);
     cmd.args(["-nostdin", "-y", "-v", "error", "-i"])
         .arg(ff_file(f));
@@ -5559,6 +5572,9 @@ mod tests {
         let _ = std::fs::remove_file(&log);
         let video = d.join("Talk.mp4");
         std::fs::write(&video, b"ORIGINAL_MP4").unwrap();
+        // A file of the person's own under the name ffmpeg's output would first take: kept.
+        let theirs = d.join("Talk.subs-temp.mp4");
+        std::fs::write(&theirs, b"THEIRS").unwrap();
         let progress = Mutex::new(Progress::default());
         assert!(mux_sidecars(
             &video,
@@ -5576,6 +5592,7 @@ mod tests {
             !converted.exists(),
             "sidecar cleaned up after successful mux"
         );
+        assert_eq!(std::fs::read(&theirs).unwrap(), b"THEIRS");
         let mux_log = std::fs::read_to_string(&log).unwrap();
         for flag in ["-map", "mov_text", "-metadata:s:s:2", "language=tr"] {
             assert!(mux_log.contains(flag), "missing {flag} in:\n{mux_log}");
