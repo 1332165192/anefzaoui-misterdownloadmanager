@@ -606,7 +606,7 @@ pub fn run(
                 app,
                 typed: String::new(),
                 typing: false,
-                interrupted: take_interrupted(),
+                interrupted: crate::interrupted::take(),
                 applied: 1.0,
                 frames: 0,
                 keyboard: None,
@@ -616,11 +616,12 @@ pub fn run(
     );
     links_channel(None);
     tracing::info!("the activity ended");
-    // Neither Exit nor the activity's end: the window's loop ended by itself. eframe ends it
-    // when a window event comes before its window exists, as winit sends one for a
+    // Neither Exit nor the activity's end: the window's loop ended by itself. eframe ended it
+    // when a window event came before its window existed, as winit sends one for a
     // configuration change taken in place (a SIM registering, an overlay installed) in the
-    // first instants after the start: the app would be gone. It starts again instead, in a new
-    // process (one window event loop per process).
+    // first instants after the start; our eframe now waits for the window then (#2179). Should
+    // the loop still end unasked, the app starts again instead of being gone, in a new process
+    // (one window event loop per process).
     let asked = QUIT_ASKED.load(std::sync::atomic::Ordering::SeqCst)
         || ENDING.load(std::sync::atomic::Ordering::SeqCst);
     if !asked {
@@ -682,49 +683,6 @@ static CONTEXT: OnceLock<egui::Context> = OnceLock::new();
 /// Back gestures and Back presses Java has seen since the last frame ([`back_pressed`]).
 #[cfg(target_os = "android")]
 static BACKS: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
-
-/// The downloads that were running when the app ended, saved beside the list (`resume.json`):
-/// Android ends the app itself (the activity closed, the app swiped away, the process killed),
-/// and what was downloading goes on at the next start ([`take_interrupted`]).
-#[cfg(target_os = "android")]
-pub fn note_interrupted(ids: &[u64]) {
-    if ids.is_empty() {
-        return;
-    }
-    let Some(path) = mdm_ipc::data_dir().map(|d| d.join("resume.json")) else {
-        return;
-    };
-    let mut all = read_interrupted(&path);
-    for id in ids {
-        if !all.contains(id) {
-            all.push(*id);
-        }
-    }
-    if let Ok(text) = serde_json::to_string(&all)
-        && let Err(e) = std::fs::write(&path, text)
-    {
-        tracing::warn!("{}: {e}", path.display());
-    }
-}
-
-#[cfg(target_os = "android")]
-fn read_interrupted(path: &std::path::Path) -> Vec<u64> {
-    std::fs::read_to_string(path)
-        .ok()
-        .and_then(|t| serde_json::from_str(&t).ok())
-        .unwrap_or_default()
-}
-
-/// [`note_interrupted`]'s downloads, once: the file goes.
-#[cfg(target_os = "android")]
-fn take_interrupted() -> Vec<u64> {
-    let Some(path) = mdm_ipc::data_dir().map(|d| d.join("resume.json")) else {
-        return Vec::new();
-    };
-    let ids = read_interrupted(&path);
-    let _ = std::fs::remove_file(&path);
-    ids
-}
 
 /// The display's density (Android's `DisplayMetrics.density`: 1 at 160 dpi) and the user's font
 /// scale (`Configuration.fontScale`), as `MainActivity` last gave them; (0, 1) before it has.
@@ -1125,7 +1083,7 @@ struct OnAndroid {
     typed: String,
     /// Whether a text box had the keys at the last frame (the keyboard shown for it).
     typing: bool,
-    /// The downloads running when the app last ended, to resume ([`take_interrupted`]).
+    /// The downloads running when the app last ended, to resume (`crate::interrupted::take`).
     interrupted: Vec<u64>,
     /// The display's factor in the window's zoom now ([`device_zoom`]).
     applied: f32,
@@ -1562,12 +1520,13 @@ pub fn typed_change(old: &str, new: &str) -> (usize, String) {
 }
 
 /// One of Android's font families (/system/etc/fonts.xml): its name (`sans-serif`…) or the
-/// languages it is for (`und-Arab`, `zh-Hans`, `ja`…), and its regular font's file.
+/// languages it is for (`und-Arab`, `zh-Hans`, `ja`…), and its regular font's file and face index.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct FontFamily {
     pub name: Option<String>,
     pub langs: Vec<String>,
     pub file: std::path::PathBuf,
+    pub index: u32,
 }
 
 /// Android's font families, in the order the system falls back through them (fonts.xml's own),
@@ -1614,6 +1573,10 @@ pub fn parse_fonts_xml(xml: &str, dir: &std::path::Path) -> Vec<FontFamily> {
                     .map(str::to_owned)
                     .collect(),
                 file: dir.join(file),
+                index: font
+                    .attribute("index")
+                    .and_then(|index| index.parse().ok())
+                    .unwrap_or_default(),
             })
         })
         .collect()
@@ -1980,6 +1943,10 @@ mod tests {
         );
         assert_eq!(got[0].name.as_deref(), Some("sans-serif"));
         assert_eq!(got[1].langs, ["und-Arab"]);
+        assert_eq!(
+            got.iter().map(|family| family.index).collect::<Vec<_>>(),
+            [0, 0, 2, 0]
+        );
         assert_eq!(got[3].langs, ["und-Zsye", "und-Zsym"]);
         assert!(parse_fonts_xml("not xml", dir).is_empty());
     }

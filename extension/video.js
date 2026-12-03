@@ -1787,13 +1787,19 @@ button:focus-visible { outline: none; }
       return { r, s };
     };
     l.done = (async () => {
-      const { r, s: found } = await lookUp({}, l.at + LOOKUP_MS);
+      // #2324: a page's own sound player playing a blob: (a sound its page fetched, or streams):
+      // what the tab loaded for it first, then the page. Such a page is rarely one yt-dlp reads
+      // (a site's own player, often behind a sign-in), and this asks the app nothing: an MDM
+      // that can't look up opened its window with the page, which found no sound in it.
+      const sound = c.d.blob && soundIn(c.v) ? await playedLook(c.v, lookUp, alive) : null;
+      if (sound && sound.show) l.show = sound.show;
+      const { r, s: found } = sound ? { r: null, s: sound } : await lookUp({}, l.at + LOOKUP_MS);
       if (r && r.show) l.show = String(r.show);
       if (r && r.post) l.post = String(r.post);
       let s = found;
       // #1092: the page found nothing (a feed, a post yt-dlp can't read, a site it doesn't
       // know): what the tab played for this video, when something fits it.
-      if (playedWanted(s) && alive()) {
+      if (!sound && playedWanted(s) && alive()) {
         // Nothing played yet: the stream its page wrote for it, within the same minute (the
         // look-up ends then, whatever it found).
         const p =
@@ -1819,8 +1825,9 @@ button:focus-visible { outline: none; }
   // What a player is, for the background's choice of what the tab played for it (#1092): its
   // length (live or not), its picture's height, a sound player or not, when it began to load
   // what it plays, when the next player of the page began to (a feed's next video), and whether
-  // it is the page's only one playing something.
-  function playedFacts(v) {
+  // it is the page's only one playing something. A page's own sound player: its <audio>'s.
+  function playedFacts(p) {
+    const v = mediaOf(p);
     const others = [...videos, ...audios].filter((o) => o !== v && (o.currentSrc || o.src));
     const at = began.get(v) || 0;
     const next = at ? others.map((o) => began.get(o) || 0).filter((x) => x > at) : [];
@@ -2163,12 +2170,62 @@ button:focus-visible { outline: none; }
   }
   // ---- scheme: end.
 
+  // ---- a page's own sound player: from here to its end mark, run as is by
+  // tools/extension/test.mjs. A sound its page plays with a player the page draws itself: the
+  // page keeps the <audio> out of sight (display: none, no size) and plays it from its own
+  // waveform and buttons, as Freesound's players do (#2324), so none of them had a button. The
+  // box around that <audio> the size of a sound player takes the button for it: the nearest box
+  // at most SOUND_UP levels up, holding no other player, no taller than a player (MAX_SOUND_H).
+  // Only an <audio> with something to play that is a player's (its controls on, under the page's
+  // own, or it played): a file of its own (http or https: sent as that file), or a blob: (a
+  // stream the page feeds it, or a file the page fetched itself and plays from memory, as a
+  // site's player behind a sign-in may: looked up as a video's blob: is, then what the tab loaded
+  // for it, #1092). An <audio> shown with its controls has a button of its own; a page's hidden
+  // sounds in another kind of box (a column, a header, the page) get none.
+  const SOUND_UP = 4;
+  const MAX_SOUND_H = 480;
+  function soundBox(a) {
+    if (!a || !a.isConnected || !/^(?:https?|blob):/i.test(a.currentSrc || "")) return null;
+    if (!a.controls && a.paused && !(a.played && a.played.length)) return null;
+    const own = a.getBoundingClientRect();
+    if (own.width >= MIN_W && own.height >= MIN_AUDIO_H) return null;
+    for (let n = a.parentElement, i = 0; n && i < SOUND_UP; n = n.parentElement, i += 1) {
+      if (n === document.body || n === document.documentElement) return null;
+      const r = n.getBoundingClientRect();
+      if (r.width < MIN_W || r.height < MIN_AUDIO_H) continue;
+      return r.height <= MAX_SOUND_H && n.querySelectorAll("audio, video").length === 1 ? n : null;
+    }
+    return null;
+  }
+  // ---- a page's own sound player: end.
+
+  // The page's own sound players (soundBox) now, each kept with its <audio> (soundOf).
+  const soundOf = new WeakMap();
+  function soundPlayers() {
+    const found = [];
+    for (const a of [...audios].slice(0, 200)) {
+      const box = soundBox(a);
+      if (!box) continue;
+      soundOf.set(box, a);
+      found.push(box);
+    }
+    return found;
+  }
+  // The <audio> the page's own player `v` plays, while it is still that player's; else null.
+  function soundIn(v) {
+    const a = soundOf.get(v);
+    return a && soundBox(a) === v ? a : null;
+  }
+  // What plays for the button's `v`: a page's own sound player's <audio>, else `v` itself.
+  const mediaOf = (v) => (v && soundIn(v)) || v;
+
   function eligible(v) {
     if (!v.isConnected || isDismissed(v)) return false;
-    if (adVideo(v, location.href)) return false;
+    const sound = soundIn(v);
+    if (adVideo(sound || v, location.href)) return false;
     const r = v.getBoundingClientRect();
-    const audio = v instanceof HTMLAudioElement;
-    if (audio ? !v.controls || r.width < MIN_W || r.height < MIN_AUDIO_H : r.width < MIN_W || r.height < MIN_H) {
+    const audio = Boolean(sound) || v instanceof HTMLAudioElement;
+    if (audio ? !(sound || v.controls) || r.width < MIN_W || r.height < MIN_AUDIO_H : r.width < MIN_W || r.height < MIN_H) {
       return false;
     }
     // A short muted loop without controls, that its site doesn't name (decorative).
@@ -2207,7 +2264,7 @@ button:focus-visible { outline: none; }
   // video itself rarely gets the pointer's events.
   function videoAt(x, y) {
     let best = null;
-    for (const v of [...videos, ...audios, ...shadowVideos(), ...siteVideos()]) {
+    for (const v of [...videos, ...audios, ...shadowVideos(), ...siteVideos(), ...soundPlayers()]) {
       const r = v.getBoundingClientRect();
       if (x < r.left || x > r.right || y < r.top || y > r.bottom || !eligible(v)) continue;
       if (!best || r.width * r.height < best.r.width * best.r.height) best = { v, r };
@@ -2273,7 +2330,7 @@ button:focus-visible { outline: none; }
     // Nor right next to another one (within NEAR_PX): between two posts' videos it would read as
     // the next one's button.
     const NEAR_PX = 12;
-    for (const v of [...videos, ...shadowVideos(), ...siteVideos()]) {
+    for (const v of [...videos, ...shadowVideos(), ...siteVideos(), ...soundPlayers()]) {
       if (v === video) continue;
       const q = v.getBoundingClientRect();
       if (q.width > 0 && q.height > 0 && b.left - NEAR_PX < q.right && q.left < b.right + NEAR_PX && b.top - NEAR_PX < q.bottom && q.top < b.bottom + NEAR_PX) return true;
@@ -2665,18 +2722,20 @@ button:focus-visible { outline: none; }
   // What the button sends for `v` (its rectangle `r`): see `download`.
   function describe(v, r) {
     const url = videoPage(v);
+    // What plays: a page's own sound player's <audio> for its box (soundIn).
+    const m = mediaOf(v);
     // Its own plain file (not a stream the page assembles, blob:). Not beside a post a big site's
     // reader knows (#689): the app would take the file over the post, its title and qualities.
-    const file = /^https?:/i.test(v.currentSrc || "") ? v.currentSrc : "";
+    const file = /^https?:/i.test(m.currentSrc || "") ? m.currentSrc : "";
     const post = Boolean(url) && url !== location.href && SITES.some((s) => s.hosts.test(siteName(host)));
     return {
-      drm: Boolean(v.mediaKeys),
+      drm: Boolean(m.mediaKeys),
       src: post ? "" : file,
       // What a player fed by the page plays (a MediaSource's blob:): one per video it plays.
-      blob: /^blob:/i.test(v.currentSrc || "") ? v.currentSrc : "",
+      blob: /^blob:/i.test(m.currentSrc || "") ? m.currentSrc : "",
       // Before it plays (no file, no blob:): the stream its page wrote for it is looked for as
       // its look-up starts (pageStream), not here: this runs as the button follows the pointer.
-      page: !file && !/^blob:/i.test(v.currentSrc || ""),
+      page: !file && !/^blob:/i.test(m.currentSrc || ""),
       url,
       // The middle of the video: where the background asks the page's own player what it plays.
       at: { x: r.left + r.width / 2, y: r.top + r.height / 2 },
@@ -2863,7 +2922,7 @@ button:focus-visible { outline: none; }
       const og = location.href === landedAt ? document.querySelector('meta[property="og:title"]')?.content : "";
       const title = (og || document.title || "").trim();
       const asked = { src: d.src, title, url: d.url, at: d.at, ...(part === null ? {} : { part }) };
-      const j = { video, src: video.currentSrc || "", href: location.href, asked, row, toWindow };
+      const j = { video, src: mediaOf(video).currentSrc || "", href: location.href, asked, row, toWindow };
       const c = { v: video, d, key: lookKey(d) };
       let l = lookOf(c);
       setStatus({ state: "sending", text: t("video_sending") });
@@ -2988,7 +3047,7 @@ button:focus-visible { outline: none; }
     const look = lookOf(c);
     const site = host.replace(/^www\./, "");
     $(".mh .t").textContent = String((look && look.title) || document.title || "").slice(0, 200);
-    $(".mh .s").textContent = headerLine("", video && video.duration, site);
+    $(".mh .s").textContent = headerLine("", video && mediaOf(video).duration, site);
     rows.replaceChildren();
     filters.replaceChildren();
     filters.hidden = true;
@@ -3227,7 +3286,7 @@ button:focus-visible { outline: none; }
   async function run(act) {
     if (act === "window") return download(null, true);
     // #1662: the app's window with Part ticked, From where the video is now.
-    if (act === "part") return download(null, true, partFrom(video));
+    if (act === "part") return download(null, true, partFrom(mediaOf(video)));
     if (act === "fullscreen") {
       hideFullscreen = !hideFullscreen;
       syncFullscreenItem();
@@ -3532,7 +3591,9 @@ button:focus-visible { outline: none; }
     const t = e.target;
     if (!t.matches(":focus-visible")) return;
     const v =
-      t instanceof HTMLMediaElement ? t : [...t.querySelectorAll("video, audio")].find(eligible) || null;
+      t instanceof HTMLMediaElement
+        ? t
+        : [...t.querySelectorAll("video, audio")].find(eligible) || soundPlayers().find((b) => t.contains(b)) || null;
     if (!v || !eligible(v)) return;
     focusedPlayer = t;
     ask().then(() => {

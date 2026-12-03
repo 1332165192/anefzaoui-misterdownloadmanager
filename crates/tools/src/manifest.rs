@@ -214,13 +214,17 @@ impl Master {
                 return None;
             }
         }
-        // Every picture has its height (no "MP4" line by type alone), and every playlist is on
-        // the master's own server: one request more, to the same place.
-        let home = origin(url);
+        // Every picture has its height (no "MP4" line by type alone), every playlist keeps the
+        // master's scheme (accepting cross-CDN variants on the same scheme without scheme downgrade;
+        // `Hops::get` strips credentials cross-origin), and a public master cannot point to a
+        // local or private-network address.
         if formats.is_empty()
             || formats.len() > MAX_FORMATS
             || formats.iter().any(|f| f.video() && f.height.is_none())
-            || formats.iter().any(|f| origin(&f.url) != home)
+            || formats.iter().any(|f| f.url.scheme() != url.scheme())
+            || formats
+                .iter()
+                .any(|f| crate::declared::local(&f.url) && !crate::declared::local(url))
         {
             return None;
         }
@@ -725,7 +729,7 @@ async fn read(url: &str, from: &FromBrowser, opts: &mdm_engine::Options) -> Opti
     if !matches!(start.scheme(), "http" | "https")
         || start.as_str() != url
         || !plain_address(url)
-        || !start.path().ends_with(".m3u8")
+        || !start.path().to_ascii_lowercase().ends_with(".m3u8")
     {
         return None;
     }
@@ -735,6 +739,7 @@ async fn read(url: &str, from: &FromBrowser, opts: &mdm_engine::Options) -> Opti
     }
     let mut hops = Hops {
         origin: origin(&start),
+        public: !crate::declared::local(&start),
         credentials: true,
         from,
         opts: &opts,
@@ -749,6 +754,9 @@ async fn read(url: &str, from: &FromBrowser, opts: &mdm_engine::Options) -> Opti
 struct Hops<'a> {
     /// The stream's scheme, host and port.
     origin: (String, Option<String>, Option<u16>),
+    /// The stream is on the web: each request keeps to the rule for the addresses a page names
+    /// (`declared::local`).
+    public: bool,
     /// The browser's cookie, referrer and origin still go: every hop so far was to the stream's
     /// origin. Once one wasn't, never again, for this request or the next.
     credentials: bool,
@@ -767,7 +775,9 @@ impl Hops<'_> {
                 .map(str::to_owned)
         };
         for _ in 0..=MAX_REDIRECTS {
-            if !matches!(url.scheme(), "http" | "https") {
+            if !matches!(url.scheme(), "http" | "https")
+                || (self.public && crate::declared::local(&url))
+            {
                 return None;
             }
             if origin(&url) != self.origin {
@@ -1037,24 +1047,26 @@ mod tests {
             "CODECS=\"mp4a.40.2\"",
         );
         assert!(read(&sound, MEDIA).is_some());
-        // A variant on another server, scheme or port.
-        for other in [
-            "https://other.test/v/v360.m3u8",
-            "http://cdn.test/v/v360.m3u8",
-            "https://cdn.test:8443/v/v360.m3u8",
-        ] {
-            assert!(
-                read(&MASTER.replace("v360.m3u8", other), MEDIA).is_none(),
-                "{other}"
-            );
-        }
+        // A variant downgrading from https to http is rejected; cross-CDN same-scheme variants are
+        // allowed (`Hops::get` strips credentials cross-origin).
         assert!(
             read(
-                &MASTER.replace("v360.m3u8", "https://cdn.test/w/v360.m3u8"),
+                &MASTER.replace("v360.m3u8", "http://cdn.test/v/v360.m3u8"),
                 MEDIA
             )
-            .is_some()
+            .is_none(),
+            "http downgrade"
         );
+        for ok_cross in [
+            "https://other.test/v/v360.m3u8",
+            "https://cdn.test:8443/v/v360.m3u8",
+            "https://cdn.test/w/v360.m3u8",
+        ] {
+            assert!(
+                read(&MASTER.replace("v360.m3u8", ok_cross), MEDIA).is_some(),
+                "{ok_cross}"
+            );
+        }
         // Another camera's picture.
         assert!(
             read(
@@ -1434,6 +1446,7 @@ mod tests {
                 domain: "127.0.0.1".into(),
                 ..Default::default()
             }],
+            google: None,
         }
     }
 
@@ -1471,6 +1484,7 @@ mod tests {
         }
         // Not a playlist's address: not even asked.
         assert!(fetch_now(&s.url("/v/master.mpd"), BUDGET).is_none());
+        assert!(fetch_now(&s.url("/v/video.mp4"), BUDGET).is_none());
         assert_eq!(s.seen().len(), 2);
     }
 
@@ -1691,5 +1705,93 @@ mod tests {
         assert!(got.is_none());
         assert!(took >= BUDGET, "{took:?}");
         assert!(took < FIRST + BUDGET, "a budget for each request: {took:?}");
+    }
+
+    #[test]
+    fn cross_cdn_hls_strips_cookies_and_credentials() {
+        let cdn = Server::start(Arc::new(|path: &str| match path {
+            "/v/first.m3u8" => ok(MEDIA),
+            _ => Answer {
+                status: 404,
+                ..ok("")
+            },
+        }));
+        let variant_url = cdn.url("/v/first.m3u8");
+        let master_body = format!(
+            "#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=2000000,RESOLUTION=1280x720,CODECS=\"avc1.4d401f,mp4a.40.2\"\n{variant_url}\n"
+        );
+        let origin_srv = Server::start(Arc::new(move |path: &str| match path {
+            "/master.m3u8" => ok(&master_body),
+            _ => Answer {
+                status: 404,
+                ..ok("")
+            },
+        }));
+        let v = fetch_now(&origin_srv.url("/master.m3u8"), BUDGET).unwrap();
+        assert_eq!(v.duration, Some(20.0));
+        assert_eq!(origin_srv.seen()[0].header("cookie"), Some("sid=secret"));
+        let cdn_seen = cdn.seen();
+        assert_eq!(cdn_seen.len(), 1);
+        assert_eq!(cdn_seen[0].header("cookie"), None);
+        assert_eq!(cdn_seen[0].header("referer"), None);
+        assert_eq!(cdn_seen[0].header("origin"), None);
+    }
+
+    /// Every request of a stream keeps to the addresses a page may name (`declared::local`).
+    #[test]
+    fn every_request_keeps_to_the_page_rule() {
+        let s = Server::start(Arc::new(|_: &str| ok(MEDIA)));
+        let local = Url::parse(&s.url("/v/v720.m3u8")).unwrap();
+        let rt = tokio::runtime::Runtime::new().unwrap();
+        let opts = crate::net(mdm_engine::Proxy::None);
+        let from = browser();
+        let mut hops = Hops {
+            origin: origin(&Url::parse("https://videos.example/master.m3u8").unwrap()),
+            public: true,
+            credentials: true,
+            from: &from,
+            opts: &opts,
+        };
+        assert!(rt.block_on(hops.get(local.clone())).is_none());
+        assert!(s.seen().is_empty(), "not asked");
+        // A stream on this computer may go on to it.
+        let mut hops = Hops {
+            origin: origin(&local),
+            public: false,
+            credentials: true,
+            from: &from,
+            opts: &opts,
+        };
+        assert!(rt.block_on(hops.get(local)).is_some());
+        assert_eq!(s.seen().len(), 1);
+    }
+
+    #[test]
+    fn cross_cdn_hls_rejects_local_variants_from_public_master() {
+        let public_master = Url::parse("https://videos.example/master.m3u8").unwrap();
+        let cross_cdn = "#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=2000000,RESOLUTION=1280x720,CODECS=\"avc1.4d401f,mp4a.40.2\"\nhttps://cdn.other.example/720.m3u8\n";
+        assert!(Master::parse(cross_cdn, &public_master).is_some());
+
+        for bad in [
+            "https://127.0.0.1:8080/v.m3u8",
+            "https://localhost/v.m3u8",
+            "https://192.168.1.5/v.m3u8",
+            "https://[::1]/v.m3u8",
+            "https://169.254.169.254/v.m3u8",
+            "https://0.0.0.0/v.m3u8",
+        ] {
+            let body = format!(
+                "#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=2000000,RESOLUTION=1280x720,CODECS=\"avc1.4d401f,mp4a.40.2\"\n{bad}\n"
+            );
+            assert!(
+                Master::parse(&body, &public_master).is_none(),
+                "public master must reject local variant {bad}"
+            );
+        }
+
+        // A local master playlist may still point to a local variant.
+        let local_master = Url::parse("http://127.0.0.1:8080/master.m3u8").unwrap();
+        let local_body = "#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=2000000,RESOLUTION=1280x720,CODECS=\"avc1.4d401f,mp4a.40.2\"\nhttp://localhost:9000/720.m3u8\n";
+        assert!(Master::parse(local_body, &local_master).is_some());
     }
 }
