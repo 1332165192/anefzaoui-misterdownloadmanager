@@ -703,6 +703,9 @@ Everything below ships together, in version 0.6.0, the next release.
   hidden at the end of long lines, scripts that run on install or when a folder opens, files that
   aren't what their name says and known indicators; main's whole history once a week
   (`tools/security/scan_suspicious.py`)
+- ✅ macOS: browser integration recognizes Cra and registers the native messaging host in its
+  Chromium profile without relying on a manifest imported from another browser
+  ([#2090](https://github.com/anefzaoui/misterdownloadmanager/pull/2090))
 - ✅ More file types in the built-in categories: apps and installers (APK, IPA, AppImage, DEB,
   RPM, Flatpak, Snap, MSIX, DMG, PKG…) in Programs, disc and disk images (ISO, IMG, VHD, VMDK…)
   and more archives in Compressed, e-books, OpenDocument files and spreadsheets in Documents,
