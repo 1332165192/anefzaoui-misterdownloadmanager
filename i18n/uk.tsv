@@ -2338,7 +2338,7 @@
 #. text in the Download video window; text in videophone.rs
 #. the trailing ... means it is still going on: keep it
 #, machine
-	Downloading and verifying ffmpeg (about 80 MB)...	Завантаження та перевірка ffmpeg (приблизно 80 МБ)...
+	Downloading and verifying ffmpeg (about 7 MB)...	Завантаження та перевірка ffmpeg (приблизно 7 МБ)...
 #. text in gallerydlg.rs; text in galleryphone.rs
 #. the trailing ... means it is still going on: keep it
 #, machine
@@ -7211,7 +7211,7 @@
 	The archive was moved to the Trash	Архів переміщено до Смітника
 #. text in the Download video window
 #, machine
-	The best qualities, MP3, Opus and FLAC need ffmpeg (about 80 MB).	Найкращі якості, MP3, Opus і FLAC, потребують ffmpeg (близько 80 МБ).
+	The best qualities, MP3, Opus and FLAC need ffmpeg (about 7 MB).	Найкращі якості, MP3, Opus і FLAC, потребують ffmpeg (близько 7 МБ).
 #. text in the Download video window
 #. in Download video, on 32-bit Windows (no button: no ffmpeg build MDM can check exists for it); Helpers... is the button below
 #. the trailing ... means it is still going on: keep it
