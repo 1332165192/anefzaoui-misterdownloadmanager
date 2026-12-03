@@ -304,6 +304,16 @@ fn cert_args(system: bool) -> &'static [&'static str] {
     }
 }
 
+/// [`cert_args`] on `cmd`; with the system's, also the system's roots in a file where yt-dlp's
+/// Python can't read the system's store itself: on macOS it never reads the Keychain, and on
+/// Linux its own OpenSSL looks in the folder it was built with ([`crate::roots`], #2330).
+fn certs(cmd: &mut Command, system: bool) {
+    cmd.args(cert_args(system));
+    if system {
+        crate::roots::give_system_roots(cmd);
+    }
+}
+
 /// Did yt-dlp fail for a certificate it doesn't trust (Python's `ssl` words, in yt-dlp's
 /// message)? An expired or another site's certificate says so in other words.
 pub fn untrusted_certificate(message: &str) -> bool {
@@ -1412,7 +1422,7 @@ pub fn ytdlp(
     }
     cmd.args(["--no-exec", "--no-update"]);
     cmd.args(js_runtime_args(exe));
-    cmd.args(cert_args(SYSTEM_CERTS.load(Ordering::Relaxed)));
+    certs(&mut cmd, SYSTEM_CERTS.load(Ordering::Relaxed));
     cmd.args(UTF8);
     cmd.args(route);
     cmd.arg("--");
@@ -1441,7 +1451,7 @@ pub fn ytdlp_info(
     }
     cmd.args(["--no-exec", "--no-update"]);
     cmd.args(js_runtime_args(exe));
-    cmd.args(cert_args(SYSTEM_CERTS.load(Ordering::Relaxed)));
+    certs(&mut cmd, SYSTEM_CERTS.load(Ordering::Relaxed));
     cmd.args(UTF8);
     cmd.args(route);
     cmd.arg("--load-info-json");
