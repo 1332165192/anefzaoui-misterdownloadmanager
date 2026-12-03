@@ -114,6 +114,9 @@ RULES = [
     Rule("android/**", flags=("android",), why="the Android project", unless=("**/*.md",)),
     Rule("tools/android/**", flags=("android",), why="the Android build tools"),
     Rule("tools/shots/android.sh", flags=("android",), why="the phone's screenshots"),
+    # MDM's own ffmpeg: its recipe builds the APK's (android/app/build.gradle.kts, slimFfmpeg);
+    # Windows' is built and tested by its own workflow (ffmpeg.yml).
+    Rule("tools/ffmpeg/**", flags=("android",), why="the APK's ffmpeg is built from it"),
     # The browser extension and its tools.
     Rule("extension/**", flags=("extension",), why="the browser extension"),
     Rule("tools/extension/**", flags=("extension",), why="the extension's tools"),
@@ -124,8 +127,7 @@ RULES = [
 
 # Read by nothing the pull request CI builds or tests (the website and its workflows, the docs
 # already matched above, notes, the lab and screenshot scripts run by hand, the release-only
-# scripts, MDM's own ffmpeg's recipe and its tests (their own workflow, ffmpeg.yml), the
-# supply-chain scan with its own workflow on every pull request).
+# scripts, the supply-chain scan with its own workflow on every pull request).
 INERT = [
     "**/*.md",
     "website/**",
@@ -147,7 +149,6 @@ INERT = [
     "LICENSE",
     "tools/bench/**",
     "tools/dev/**",
-    "tools/ffmpeg/**",
     "tools/geo/**",
     "tools/icon/**",
     "tools/lab/**",
