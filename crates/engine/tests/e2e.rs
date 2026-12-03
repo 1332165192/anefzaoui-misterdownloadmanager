@@ -106,6 +106,46 @@ async fn segmented_download_uses_many_connections() {
     assert!(max_concurrent(&log) >= 4, "connections ran in parallel");
 }
 
+/// How far into the file data lies once `at_least` bytes have arrived, the order on or off.
+async fn furthest_data(sequential: bool, at_least: u64) -> u64 {
+    let s = server("rate=2M").await;
+    let dir = tempfile::tempdir().unwrap();
+    let req = Request {
+        url: s.url("/gen/128M/v.bin?seed=7").parse().unwrap(),
+        headers: Default::default(),
+        dest: Destination::Dir(dir.path().to_owned()),
+    };
+    let dl = Download::start(req, fast_opts());
+    // Before the planner exists: the order must still reach it.
+    dl.set_sequential(sequential);
+    loop {
+        let snap = dl.snapshot();
+        if snap.downloaded >= at_least {
+            dl.cancel();
+            return snap
+                .segments
+                .iter()
+                .filter(|g| g.cursor > g.start)
+                .map(|g| g.cursor)
+                .max()
+                .unwrap_or(0);
+        }
+        assert!(snap.error.is_none(), "{:?}", snap.error);
+        tokio::time::sleep(std::time::Duration::from_millis(20)).await;
+    }
+}
+
+#[tokio::test]
+async fn preview_order_downloads_from_the_start() {
+    const MB: u64 = 1 << 20;
+    // Usual order: the connections spread over the whole file.
+    let spread = furthest_data(false, 16 * MB).await;
+    assert!(spread > 64 * MB, "usual order reached only {spread}");
+    // Sequential: everything is in the front, within the connections' 4 MB chunks.
+    let front = furthest_data(true, 16 * MB).await;
+    assert!(front <= 56 * MB, "sequential order reached {front}");
+}
+
 #[tokio::test]
 async fn connections_skip_a_dead_address() {
     let s = server("").await;
@@ -3750,6 +3790,111 @@ async fn a_spent_link_goes_on_where_the_browser_download_ended() {
     assert!(
         matches!(refused, Err(mdm_engine::Error::Status(s)) if s.as_u16() == 410),
         "{refused:?}"
+    );
+}
+
+/// #2358: a one-time link that only redirects to its file (an ebook site's `/dl/`), spent by the
+/// browser's own download, answers a status of its own (517) and a page. The download goes on
+/// where the browser's ended; so does the file's information window's look, which names it by
+/// the file's own answer (not "redirection.pdf", the address's) and keeps that answer for the
+/// download: the link is never asked by the download, and the file once by MDM. Without the
+/// browser's address, the 517 is the end of it (what 0.5.2 did).
+#[tokio::test]
+async fn a_spent_one_time_redirect_goes_on_where_the_browser_download_ended() {
+    let s = server("").await;
+    let file = |seed: u64| {
+        s.url(&format!(
+            "/gen/1M/redirection?seed={seed}&cd=Book%20{seed}.pdf&type=application%2Fpdf"
+        ))
+    };
+    let link = |seed: u64| {
+        let to: String = url::form_urlencoded::byte_serialize(file(seed).as_bytes()).collect();
+        s.url(&format!("/dl/tok{seed}?spent=517&to={to}"))
+    };
+    // The browser's own download spends each link (and reads its file).
+    let spend = |seed: u64| {
+        let link = link(seed);
+        async move {
+            let got = reqwest::get(&link).await.unwrap();
+            assert_eq!(got.status(), 200);
+            drop(got.bytes().await);
+        }
+    };
+    let check = |path: &std::path::Path, seed: u64, name: &str| {
+        let mut want = vec![0; 1 << 20];
+        content::fill(seed, 0, &mut want);
+        assert!(std::fs::read(path).unwrap() == want, "content mismatch");
+        assert_eq!(path.file_name().unwrap(), name);
+    };
+    let dir = tempfile::tempdir().unwrap();
+    // The download alone (the browser named the file: no look).
+    spend(2358).await;
+    let refused = handed_over(link(2358), None, dir.path()).await;
+    assert!(
+        matches!(refused, Err(mdm_engine::Error::Status(s)) if s.as_u16() == 517),
+        "{refused:?}"
+    );
+    let out = handed_over(link(2358), Some(&file(2358)), dir.path())
+        .await
+        .expect("the download goes on where the browser's ended");
+    check(&out.path, 2358, "Book 2358.pdf");
+    // The look first (Download File Info, the browser's name only the address's).
+    spend(2359).await;
+    let at: url::Url = link(2359).parse().unwrap();
+    let alone = mdm_engine::probe_kept(at.clone(), Default::default(), &fast_opts()).await;
+    assert!(
+        matches!(alone, Err(mdm_engine::Error::Status(s)) if s.as_u16() == 517),
+        "{alone:?}"
+    );
+    let opts = Options {
+        browser_final: Some(file(2359).parse().unwrap()),
+        max_connections: 1,
+        ..fast_opts()
+    };
+    let (info, kept) = mdm_engine::probe_kept(at.clone(), Default::default(), &opts)
+        .await
+        .expect("looked at where the browser's download ended");
+    assert_eq!(
+        (info.file_name.as_str(), info.size),
+        ("Book 2359.pdf", Some(1 << 20))
+    );
+    assert!(kept.is_some(), "its answer is kept for the download");
+    tokio::time::timeout(SETTLE, s.settled())
+        .await
+        .expect("every request ends");
+    let asked = |path: &str, seed: &str| {
+        s.log()
+            .iter()
+            .filter(|e| e.path == path && e.query.as_deref().is_some_and(|q| q.contains(seed)))
+            .count()
+    };
+    let before = (
+        asked("/dl/tok2359", ""),
+        asked("/gen/1M/redirection", "seed=2359"),
+    );
+    let req = Request {
+        url: at,
+        headers: Default::default(),
+        dest: Destination::Dir(dir.path().to_owned()),
+    };
+    let out = Download::start_with(req, opts, kept)
+        .wait()
+        .await
+        .expect("the download reads the look's answer");
+    check(&out.path, 2359, "Book 2359.pdf");
+    tokio::time::timeout(SETTLE, s.settled())
+        .await
+        .expect("every request ends");
+    // The browser's and the look's; the download asked neither again.
+    assert_eq!(before, (3, 2), "{:?}", s.log());
+    assert_eq!(
+        (
+            asked("/dl/tok2359", ""),
+            asked("/gen/1M/redirection", "seed=2359")
+        ),
+        before,
+        "{:?}",
+        s.log()
     );
 }
 
