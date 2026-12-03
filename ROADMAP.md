@@ -2482,6 +2482,8 @@ Everything below ships together, in version 0.6.0, the next release.
   job gives the run's result
 - ✅ Website: the home page names its maker above the contributors' photos, and every photo
   there opens the Contributors page
+- ✅ **Dia** found on macOS and Windows, with its browser link set up in its own folder on the Mac
+  ([#2344](https://github.com/anefzaoui/misterdownloadmanager/issues/2344))
 
 ## Being worked on
 

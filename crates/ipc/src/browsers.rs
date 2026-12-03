@@ -305,7 +305,7 @@ pub const BROWSERS: &[Browser] = &[
     .linux_system_in(&[ETC_CHROMIUM, ETC_CHROME])
     .user_external(true, true)
     .store_update_url(crate::extension::HELIUM_STORE_UPDATE_URL),
-    // Thorium's and Arc's folders: unverified.
+    // Thorium's, Arc's and Dia's folders: unverified.
     chromium(
         "Thorium",
         &["Thorium.app"],
