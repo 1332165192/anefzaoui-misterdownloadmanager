@@ -582,6 +582,8 @@ Everything below ships together, in version 0.6.0, the next release.
   plays it in its player while it downloads, in order from the start; a torrent's opens its
   largest chosen video or sound file. What Preview makes to open it is removed once it is over
   ([#2369](https://github.com/anefzaoui/misterdownloadmanager/issues/2369), asked in [#1378](https://github.com/anefzaoui/misterdownloadmanager/discussions/1378))
+- ✅ Chinese (Simplified): Windows punctuation, one word per feature and about 90 sentences
+  reworded ([#2052](https://github.com/anefzaoui/misterdownloadmanager/pull/2052))
 - ✅ **A slim ffmpeg of MDM's own** on Windows (x64, ARM64 and now 32-bit): only what MDM uses,
   about 7 MB to download instead of 77, every video feature tested against it on each processor
   ([discussion #2316](https://github.com/anefzaoui/misterdownloadmanager/discussions/2316))
