@@ -22454,6 +22454,13 @@ mod move_unfinished_tests {
     use mdm_engine::state::{ResumeState, state_path};
     use std::path::Path;
 
+    /// Held by each test whose moves save the list in [`data_dir`], or that reads it back: they
+    /// share its one `downloads.json`, so one's save never lands in another's reading of it.
+    fn saving() -> std::sync::MutexGuard<'static, ()> {
+        static SAVES: std::sync::Mutex<()> = std::sync::Mutex::new(());
+        SAVES.lock().unwrap_or_else(|e| e.into_inner())
+    }
+
     /// The tests' own data folder (the list a move saves goes there, never a real one's).
     fn data_dir() -> PathBuf {
         static DIR: std::sync::OnceLock<PathBuf> = std::sync::OnceLock::new();
@@ -22558,6 +22565,7 @@ mod move_unfinished_tests {
     /// name.
     #[test]
     fn moving_downloads_to_a_folder_never_waits_on_the_window_thread() {
+        let _saves = saving();
         let _ = data_dir();
         let root = tempfile::tempdir().unwrap();
         let src: Vec<PathBuf> = (1..=5).map(|n| root.path().join(format!("s{n}"))).collect();
@@ -22685,6 +22693,7 @@ mod move_unfinished_tests {
 
     #[test]
     fn a_stopped_download_moves_with_its_part_and_state_saved_first() {
+        let _saves = saving();
         let data = data_dir();
         let dir = tempfile::tempdir().unwrap();
         let old = dir.path().join("a").join("a.bin");
