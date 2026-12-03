@@ -99,10 +99,18 @@ pub fn set_builtin(list: &[BuiltinEdit]) {
 /// thousands, and listing every category's types again for each name held the window (#1063).
 type Rules = Vec<(Category, Vec<String>)>;
 
+/// The categories as the settings hold them, for code that only has a `Category` (its label,
+/// its file types). The app has one, [`CATEGORY_REGISTRY`]; a test can take one of its own
+/// ([`isolate_categories`]), so parallel tests never see each other's categories (#2389).
 struct CategoryRegistry {
+    /// The user's categories; set at start and whenever they change (`set_custom`).
     custom: std::sync::RwLock<Vec<CustomCategory>>,
+    /// The built-in categories' edits; set at start and whenever they change (`set_builtin`).
     builtin: std::sync::RwLock<Vec<BuiltinEdit>>,
+    /// See [`Rules`].
     rules: std::sync::RwLock<Option<Rules>>,
+    /// How many times the categories changed (`set_custom`, `set_builtin`): what was worked
+    /// out from them (a link's category) is worked out again when this moves.
     changes: std::sync::atomic::AtomicU64,
 }
 
@@ -121,9 +129,11 @@ static CATEGORY_REGISTRY: CategoryRegistry = CategoryRegistry::new();
 
 #[cfg(test)]
 thread_local! {
+    /// A test's own registry, while its [`IsolatedCategories`] lives.
     static TEST_REGISTRY: std::cell::RefCell<Option<CategoryRegistry>> = const { std::cell::RefCell::new(None) };
 }
 
+/// `f` with the categories: the app's, or in a test that took one, that test's own.
 #[inline]
 fn with_registry<R>(f: impl FnOnce(&CategoryRegistry) -> R) -> R {
     #[cfg(test)]
@@ -139,6 +149,7 @@ fn with_registry<R>(f: impl FnOnce(&CategoryRegistry) -> R) -> R {
     }
 }
 
+/// A test's own, empty categories until this is dropped (on this thread only: not `Send`).
 #[cfg(test)]
 pub(crate) struct IsolatedCategories(std::marker::PhantomData<std::rc::Rc<()>>);
 
@@ -161,7 +172,7 @@ impl Drop for IsolatedCategories {
     }
 }
 
-/// How often category settings have changed.
+/// How many times the categories changed: see [`CategoryRegistry::changes`].
 pub fn categories_changed() -> u64 {
     with_registry(|registry| registry.changes.load(std::sync::atomic::Ordering::Relaxed))
 }
