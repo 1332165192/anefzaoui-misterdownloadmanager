@@ -2343,7 +2343,7 @@
 #. text in the Download video window; text in videophone.rs
 #. the trailing ... means it is still going on: keep it
 #, machine
-	Downloading and verifying ffmpeg (about 80 MB)...	ffmpeg(약 80MB) 다운로드 및 확인 중...
+	Downloading and verifying ffmpeg (about 7 MB)...	ffmpeg(약 7MB) 다운로드 및 확인 중...
 #. text in gallerydlg.rs; text in galleryphone.rs
 #. the trailing ... means it is still going on: keep it
 #, machine
@@ -7216,7 +7216,7 @@
 	The archive was moved to the Trash	압축 파일이 휴지통으로 이동되었습니다.
 #. text in the Download video window
 #, machine
-	The best qualities, MP3, Opus and FLAC need ffmpeg (about 80 MB).	최고 품질인 MP3, Opus, FLAC을 사용하려면 ffmpeg(약 80MB)가 필요합니다.
+	The best qualities, MP3, Opus and FLAC need ffmpeg (about 7 MB).	최고 품질인 MP3, Opus, FLAC을 사용하려면 ffmpeg(약 7MB)가 필요합니다.
 #. text in the Download video window
 #. in Download video, on 32-bit Windows (no button: no ffmpeg build MDM can check exists for it); Helpers... is the button below
 #. the trailing ... means it is still going on: keep it
