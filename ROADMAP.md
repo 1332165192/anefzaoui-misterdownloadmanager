@@ -2580,6 +2580,9 @@ Everything below ships together, in version 0.6.0, the next release.
   or the sound the tab loaded when the page fetched it and plays it from memory
   ([#2324](https://github.com/anefzaoui/misterdownloadmanager/issues/2324))
 - ✅ Android, Google Play edition: yt-dlp 2026.11.23 built in (the other editions update their own)
+- ✅ Download File Info shows the free space where the file goes, red when it won't fit, and
+  Start Download says so instead of starting a download that would be refused
+  ([#2190](https://github.com/anefzaoui/misterdownloadmanager/issues/2190))
 - ✅ One-time download links handed over by the browser (a link the browser's own request
   already used, answering its site's own error code after): MDM goes on from where the browser's
   download ended, and Download File Info shows the file's own name
