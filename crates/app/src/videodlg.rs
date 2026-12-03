@@ -103,6 +103,8 @@ pub struct VideoDialog {
     sound: bool,
     name: String,
     lookup: Option<Slot<(Looked, Option<Declared>)>>,
+    /// A browser hover lookup reused when this dialog opens.
+    shared: Option<crate::videolookup::Shared>,
     /// yt-dlp's answer to the last Look up, as it gave it, for the download chosen from it
     /// (#2201): its first run starts from it instead of reading the page again
     /// (`mdm_tools::video::Preloaded`, as the browser's quality menu does).
@@ -280,6 +282,7 @@ impl VideoDialog {
             folder,
             name: String::new(),
             lookup: None,
+            shared: None,
             info: None,
             declared: None,
             looking: None,
@@ -380,13 +383,54 @@ impl VideoDialog {
         }
     }
 
+    /// Shares a recent browser lookup for this page and request context.
+    pub fn with_shared_lookup(
+        mut self,
+        shared: Option<(crate::videolookup::Shared, InfoSlot)>,
+    ) -> Self {
+        let Some((found, info)) = shared else {
+            return self;
+        };
+        enum State {
+            Looking,
+            Video(Video),
+            Retry,
+        }
+        let state = {
+            let found = found.lock().unwrap_or_else(|e| e.into_inner());
+            match &*found {
+                crate::videolookup::Found::Looking => State::Looking,
+                crate::videolookup::Found::Video(video, _) => State::Video(video.clone()),
+                crate::videolookup::Found::List | crate::videolookup::Found::Failed(_) => {
+                    State::Retry
+                }
+            }
+        };
+        match state {
+            State::Looking => {
+                self.info = Some(info);
+                self.auto_look = false;
+                self.looked_up = self.page.clone();
+                self.shared = Some(found);
+            }
+            State::Video(video) => {
+                self.info = Some(info);
+                self.auto_look = false;
+                self.looked_up = self.page.clone();
+                self.set_video(video);
+            }
+            State::Retry => {}
+        }
+        self
+    }
+
     /// What the window is busy with, for a status line (#2201): the video tool installed on
     /// its first use, or the page being looked up; None when it waits for the user.
     #[allow(dead_code)]
     pub fn stage(&self) -> Option<crate::model::Stage> {
         if self.install.is_some() {
             Some(crate::model::Stage::InstallingTool)
-        } else if self.lookup.is_some() {
+        } else if self.lookup.is_some() || self.shared.is_some() {
             Some(crate::model::Stage::GettingVideo)
         } else {
             None
@@ -653,6 +697,31 @@ impl VideoDialog {
         self.phone = crate::app::phone::active(ctx);
         if let Some(clip) = self.clip.take() {
             self.fill_from_clipboard(&clip);
+        }
+        if let Some(shared) = &self.shared {
+            enum Action {
+                Wait,
+                Video(Video),
+                Retry,
+            }
+            let action = match &*shared.lock().unwrap_or_else(|e| e.into_inner()) {
+                crate::videolookup::Found::Looking => Action::Wait,
+                crate::videolookup::Found::Video(video, _) => Action::Video(video.clone()),
+                crate::videolookup::Found::List | crate::videolookup::Found::Failed(_) => {
+                    Action::Retry
+                }
+            };
+            match action {
+                Action::Wait => ctx.request_repaint_after(std::time::Duration::from_millis(50)),
+                Action::Video(video) => {
+                    self.shared = None;
+                    self.set_video(video);
+                }
+                Action::Retry => {
+                    self.shared = None;
+                    self.auto_look = true;
+                }
+            }
         }
         // Results from the background work.
         let looked = self.lookup.as_ref().and_then(|s| s.lock().unwrap().take());
@@ -1036,7 +1105,7 @@ impl VideoDialog {
             edit.request_focus();
             self.focused = true;
         }
-        let busy = self.lookup.is_some() || self.install.is_some();
+        let busy = self.lookup.is_some() || self.shared.is_some() || self.install.is_some();
         let page_ok =
             url::Url::parse(self.page.trim()).is_ok_and(|u| matches!(u.scheme(), "http" | "https"));
         let can_look = page_ok && !busy && ytdlp.is_some();

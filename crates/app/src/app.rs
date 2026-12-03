@@ -7564,15 +7564,25 @@ impl App {
         let dir = self.settings.save_dir(Category::Video, &self.downloads);
         let music = (!Category::Music.deleted())
             .then(|| self.settings.save_dir(Category::Music, &self.downloads));
-        match page {
-            Some((page, cmd)) => crate::videodlg::VideoDialog::for_page(dir, page, cmd),
-            None => crate::videodlg::VideoDialog::new(dir),
-        }
-        .with_subs(self.settings.video_subs.clone())
-        .with_chapters(self.settings.video_chapters)
-        .with_split_chapters(self.settings.video_split_chapters)
-        .with_cover(self.settings.video_cover)
-        .with_music_folder(music)
+        let merge = mdm_tools::tools_dir()
+            .as_deref()
+            .and_then(mdm_tools::ffmpeg::installed)
+            .is_some();
+        let (dialog, shared) = match page {
+            Some((page, cmd)) => (
+                crate::videodlg::VideoDialog::for_page(dir, page, cmd.clone()),
+                self.lookups
+                    .for_dialog(page, &cmd, merge, std::time::Instant::now()),
+            ),
+            None => (crate::videodlg::VideoDialog::new(dir), None),
+        };
+        dialog
+            .with_subs(self.settings.video_subs.clone())
+            .with_chapters(self.settings.video_chapters)
+            .with_split_chapters(self.settings.video_split_chapters)
+            .with_cover(self.settings.video_cover)
+            .with_music_folder(music)
+            .with_shared_lookup(shared)
     }
 
     /// Download video from a page → Download Now / Later; or the browser's quality menu's
