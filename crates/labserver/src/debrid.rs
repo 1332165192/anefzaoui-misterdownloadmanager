@@ -9,7 +9,9 @@
 //! - The fake file host: `http://hoster.test/file/<size>/<name>[?flags]`. Its direct link is the
 //!   lab's own `/gen/<size>/<name>`, the same bytes on every unlock of the same link. Flags:
 //!   `gone=1` (the file is unavailable, 24), `down=1` (the host is down, 19), `chunks=N` (the
-//!   connection cap), `ttl_ms=N` (the direct link expires), `rate=SIZE` (it is that slow).
+//!   connection cap), `ttl_ms=N` (the direct link expires), `rate=SIZE` (it is that slow),
+//!   `busy=N` (Real-Debrid: the first N unrestricts of that link get a bare 503, as while the
+//!   service is down for maintenance: no error code).
 //!   Any other host is unsupported (16). A free account gets 20 (premium only).
 //! - Device flow: the code is allowed after `approve_after` polls (default 2) of
 //!   `device/credentials`.
@@ -29,6 +31,8 @@ use crate::server::unix_ms;
 pub const HOSTER: &str = "hoster.test";
 
 static DEVICE_POLLS: Mutex<Option<HashMap<String, u32>>> = Mutex::new(None);
+/// `busy=N`: how many times each link was unrestricted.
+static BUSY_ASKS: Mutex<Option<HashMap<String, u32>>> = Mutex::new(None);
 
 fn error(status: StatusCode, error: &str, code: i64) -> Response {
     (
@@ -97,6 +101,17 @@ pub async fn unrestrict(headers: HeaderMap, body: Bytes) -> Response {
         return error(StatusCode::FORBIDDEN, "hoster_not_free", 20);
     }
     let flags: HashMap<String, String> = link.query_pairs().into_owned().collect();
+    if let Some(busy) = flags.get("busy").and_then(|n| n.parse::<u32>().ok()) {
+        let mut asks = BUSY_ASKS.lock().unwrap();
+        let n = asks
+            .get_or_insert_with(HashMap::new)
+            .entry(link.to_string())
+            .or_insert(0);
+        *n += 1;
+        if *n <= busy {
+            return (StatusCode::SERVICE_UNAVAILABLE, "Service Unavailable").into_response();
+        }
+    }
     if flags.contains_key("gone") {
         return error(StatusCode::SERVICE_UNAVAILABLE, "unavailable_file", 24);
     }
@@ -252,7 +267,10 @@ fn bearer(headers: &HeaderMap) -> Option<bool> {
 
 /// The fake host's direct link on this lab for `link` (its size, name, address), or why not:
 /// "unsupported", "gone", "down".
-fn direct_for(headers: &HeaderMap, link: &url::Url) -> Result<(u64, String, String), &'static str> {
+pub(crate) fn direct_for(
+    headers: &HeaderMap,
+    link: &url::Url,
+) -> Result<(u64, String, String), &'static str> {
     if link.host_str() != Some(HOSTER) {
         return Err("unsupported");
     }
@@ -452,5 +470,107 @@ pub async fn pm_directdl(headers: HeaderMap, body: Bytes) -> Response {
         Err("unsupported") => pm_error("service_unsupported"),
         Err("down") => pm_error("service_down"),
         Err(_) => pm_error("not_found"),
+    }
+}
+
+// ---- Mega-Debrid, as https://www.mega-debrid.eu/index.php?page=api documents it -------------
+//
+// One address, `POST /md/api.php?action=NAME`, the parameters (the token, user name and
+// password too) in the form, as MDM sends them. Every answer has `response_code`: "ok", or the
+// error's code and `response_text`, with HTTP 200. Keys `good` (or `good-…`, premium) and `free`;
+// the user `labuser` (premium) or `freeuser` signs in with the password `labpass`, and each
+// sign-in replaces the user's last token ("valid until the next connection attempt").
+
+static MD_TOKENS: Mutex<Option<HashMap<String, String>>> = Mutex::new(None);
+static MD_SIGNINS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+
+fn md_error(code: &str, text: &str) -> Response {
+    axum::Json(json!({"response_code": code, "response_text": text})).into_response()
+}
+
+/// Some(premium?) for a token: a key, or a sign-in's token that no newer sign-in replaced.
+fn md_token(form: &HashMap<String, String>) -> Option<bool> {
+    let t = form.get("token")?;
+    if t == "good" || (t.starts_with("good-") && !t.starts_with("good-md-")) {
+        return Some(true);
+    }
+    if t == "free" {
+        return Some(false);
+    }
+    let tokens = MD_TOKENS.lock().unwrap();
+    let user = tokens
+        .as_ref()?
+        .iter()
+        .find(|(_, current)| *current == t)?
+        .0;
+    Some(user == "labuser")
+}
+
+/// `POST /md/api.php?action=…`.
+pub async fn md_api(
+    Query(q): Query<HashMap<String, String>>,
+    headers: HeaderMap,
+    body: Bytes,
+) -> Response {
+    let form: HashMap<String, String> = serde_urlencoded::from_bytes(&body).unwrap_or_default();
+    let action = q.get("action").map(String::as_str).unwrap_or("");
+    let token_error = || md_error("TOKEN_ERROR", "Token error, please log-in");
+    match action {
+        "connectUser" => {
+            let user = form.get("login").cloned().unwrap_or_default();
+            if !matches!(user.as_str(), "labuser" | "freeuser")
+                || form.get("password").map(String::as_str) != Some("labpass")
+            {
+                return md_error("UNKNOWN_USER", "User and password doesn't match");
+            }
+            let n = MD_SIGNINS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+            let token = format!("good-md-{n}");
+            MD_TOKENS
+                .lock()
+                .unwrap()
+                .get_or_insert_default()
+                .insert(user.clone(), token.clone());
+            let now = unix_ms() as i64 / 1000;
+            let vip_end = if user == "labuser" {
+                now + 30 * 86400
+            } else {
+                now - 86400
+            };
+            axum::Json(
+                json!({"response_code": "ok", "response_text": "User logged",
+                "token": token, "vip_end": vip_end.to_string(),
+                "email": format!("{user}@lab.test")}),
+            )
+            .into_response()
+        }
+        "getUserHistory" => match md_token(&form) {
+            Some(_) => axum::Json(json!({"response_code": "ok", "history": []})).into_response(),
+            None => token_error(),
+        },
+        "getHostersList" => axum::Json(json!({"response_code": "ok", "response_text": "",
+            "hosters": [{"name": "hostertest", "url": "Hostertest", "img": "",
+                "domains": [HOSTER], "status": "up", "regexps": [], "type": "file"}]}))
+        .into_response(),
+        "getLink" => {
+            let Some(premium) = md_token(&form) else {
+                return token_error();
+            };
+            if !premium {
+                return md_error("VIP_END", "lab: premium only");
+            }
+            let Some(link) = form.get("link").and_then(|l| url::Url::parse(l).ok()) else {
+                return md_error("PARAMETER_MISSING", "Parameter link is missing");
+            };
+            match direct_for(&headers, &link) {
+                // Quoted, as some of its answers are.
+                Ok((_, _, direct)) => axum::Json(json!({"response_code": "ok",
+                    "response_text": "", "debridLink": format!("\"{direct}\"")}))
+                .into_response(),
+                Err("unsupported") => md_error("UNKNOWN_HOSTER", "lab: unsupported hoster"),
+                Err("down") => md_error("HOSTER_DOWN", "lab: hoster down"),
+                Err(_) => md_error("FILE_NOT_FOUND", "lab: file not found"),
+            }
+        }
+        _ => md_error("UNKNOWN_ACTION", "This action is unknown"),
     }
 }

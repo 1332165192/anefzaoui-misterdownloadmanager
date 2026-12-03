@@ -32,8 +32,10 @@ an arrow down to the corner. On Windows it sits in the title bar, left of Minimi
 title bar's menu (Alt+Space). On Linux and macOS it is at the end of the tab row. The download
 carries on.
 
-To see it again, right-click the tray icon and choose it under **Downloads in progress**, which
-lists every running download. Double-clicking the download in the list brings its window back
+On macOS, right-click the menu bar icon and choose the file name to open its progress window. Each
+running download shows its percentage when available. **Open Mister Download Manager** opens the
+main window. On Windows and Linux, right-click the tray icon and choose the download under
+**Downloads in progress**. Double-clicking the download in the list brings its window back
 too.
 
 ## Minimize sends windows to the tray as well
@@ -41,10 +43,20 @@ too.
 With **Minimize to the notification area** on in **Options → General** (it is on by default),
 Minimize hides the main window, and a progress window, in the notification area instead of
 leaving them on the taskbar. Closing the main window does the same: MDM keeps running until you
-choose **Tasks → Exit** or **Exit** in the tray menu.
+choose **Tasks → Exit**, press **Cmd+Q** on macOS, or choose **Exit** in the tray menu.
 
-The tray menu also has **Add new download**, **Add batch download**, the **Speed Limiter**, the
+The tray menu also has **Add new download**, **Add batch download**, **Add batch download from
+clipboard**, the **Speed Limiter**, the
 **Scheduler**, the main download queue and **Options**.
+
+## Never over your game or your slides
+
+While a full-screen game, a film or a presentation is on, or the screen is locked,
+**Download complete** and MDM's other windows that come up by themselves wait. The download
+finishes as usual; its window shows when you're back, and several show one after the other, in
+the order they came. The tray icon's tip says how many wait. A link you click in the browser
+still opens at once. To have them show at once anyway, untick **Don't show pop-ups while a
+full-screen app or presentation is running** in **Options → Downloads**.
 
 ## Light while it waits
 

@@ -20,9 +20,21 @@ Right-click a page in the browser for **Download all links with Mister Download 
 select part of it for **Download selected links with Mister Download Manager**. The page's referrer and cookies go with each
 link. You can also import a text file or an `.ef2` export with **Tasks → Import**, drop a list on
 the download list, or open **Tasks → Link grabber...** and paste any text with **Ctrl+V**: every
-web address in it is added.
+web address in it is added. Copied a list of links, or a forum post with links in it?
+**Tasks → Add batch download from clipboard** (Ctrl+B) opens Link grabber with every http, ftp and
+magnet link in the text, each once, ticked. A `thunder://`, `flashget://` or `qqdl://` link is
+unwrapped to the address inside it.
 
 A link that is already in your download list goes under **Already in the list**, unticked.
+
+## Models, datasets and releases
+
+Paste the address of a **Hugging Face** model or dataset, or of a folder in one, or of a **GitHub
+release**, and Link grabber lists every file in it with its size and folder, unticked. Tick what
+you need: it downloads as one group into a folder named after the address, with the repository's
+folders kept, and each file is checked against the SHA-256 the site publishes. Gated models work
+with your Hugging Face access token, saved in **Options → Sites Logins**. See
+[Models, datasets and releases](/help/link-grabber.html#models-datasets-and-releases).
 
 ## Sorted into packages
 

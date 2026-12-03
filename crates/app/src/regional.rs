@@ -75,10 +75,15 @@ pub fn effective(r: &Regional) -> Formats {
     }
 }
 
-/// The system's region formats: Windows' settings; elsewhere the language's convention
+/// The system's region formats: native settings on Windows and macOS, or the locale environment
 /// (`LC_ALL`, `LC_TIME`, `LANG`): the United States and a few others month first and 12-hour,
 /// East Asia and Hungary year first, the rest day first and 24-hour.
 pub fn system() -> Regional {
+    #[cfg(target_os = "macos")]
+    if let Some(region) = crate::unix::region_formats() {
+        return region;
+    }
+
     #[cfg(windows)]
     if let Some((order, clock24, week_start)) = crate::win32::region_formats() {
         return Regional {
@@ -162,9 +167,42 @@ pub fn time_text(h: u32, m: u32, s: u32, clock24: bool) -> String {
     }
 }
 
+/// A time of day to the minute, in the current formats: `14:30`, or `2:30 PM` (a snooze's end,
+/// #741).
+pub fn clock_time(h: u32, m: u32) -> String {
+    clock_time_with(current().clock24, h, m)
+}
+
+/// [`clock_time`] on a 24-hour clock or not.
+pub fn clock_time_in(clock24: bool, h: u32, m: u32) -> String {
+    clock_time_with(clock24, h, m)
+}
+
+fn clock_time_with(clock24: bool, h: u32, m: u32) -> String {
+    if clock24 {
+        format!("{h:02}:{m:02}")
+    } else {
+        let h12 = if h.is_multiple_of(12) { 12 } else { h % 12 };
+        let mark = if h < 12 {
+            crate::i18n::t("AM")
+        } else {
+            crate::i18n::t("PM")
+        };
+        format!("{h12}:{m:02} {mark}")
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_clock_time_to_the_minute() {
+        assert_eq!(clock_time_with(true, 14, 30), "14:30");
+        assert_eq!(clock_time_with(true, 7, 5), "07:05");
+        assert_eq!(clock_time_with(false, 14, 30), "2:30 PM");
+        assert_eq!(clock_time_with(false, 0, 0), "12:00 AM");
+    }
 
     #[test]
     fn custom_formats_win_over_the_system() {

@@ -26,14 +26,25 @@ start and progress, and a table with what every connection is doing right now.
 
 ## Measured, not claimed
 
-On the same PC and the same test server, MDM fetched a 1 GiB file in 1.0 s against IDM 6.42's
-5.5 s, and a 256 KiB file in 0.03 s against 3.1 s: the medians of alternating runs. The
+On the same PC, downloading from a test server on that PC, MDM fetched a 1 GiB file in 1.0 s
+against IDM 6.42's 5.5 s, and a 256 KiB file in 0.03 s against 3.1 s: the medians of alternating
+runs. It is a loopback test: it times the programs, not an internet connection. The
 [benchmark page](/benchmark.html) has every run, the method and the raw data.
 
 More connections help only where a server sends each one at a limited speed. Most servers allow
 a few connections per address, and MDM notices when one says no: it stops asking that server
 for more and lists what it learned under **Exceptions** in **Options → Connection**. You can set
 a number for a server yourself there too.
+
+## Rules by site
+
+<!--@coming 0.6.0-->
+
+**Options → Connection → Site rules...** gives every download from a site (`*.example.com`) its
+own User-Agent, extra request headers, number of connections, a browser's way of connecting
+from the first request, or a proxy: none, or one of its own, so only the sites that need a proxy
+go through one. A stopped download's **Properties → Connection...** changes its own
+headers, proxy and connections, and MDM still checks the file is the same one before it goes on.
 
 ## More than 32, if you want them
 

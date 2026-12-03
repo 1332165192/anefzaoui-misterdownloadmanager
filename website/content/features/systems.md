@@ -1,9 +1,9 @@
 ---
 name: Windows, Mac and Linux
-title: Download manager for Windows, with macOS and Linux builds
-headline: Made for Windows. On a Mac and Linux too.
-line: Stable on Windows 10 and 11, installed or portable; builds for Linux and macOS with every release.
-lede: MDM is built for 64-bit Windows 10 and 11, as an installer, a portable copy or a plain zip. Builds for Linux and macOS come with every release.
+title: Download manager for Windows and Linux, with macOS builds
+headline: Made for Windows and Linux. On a Mac too.
+line: Stable on Windows 10 and 11, installed or portable, and on Linux; macOS builds to try with every release.
+lede: MDM is built for 64-bit Windows 10 and 11, as an installer, a portable copy or a plain zip, and for Linux, checked on four desktops. Experimental builds for macOS come with every release too.
 description: Mister Download Manager runs on Windows 10 and 11, installed or portable, with Linux (AppImage, .deb, .rpm, .tar.gz) and macOS (.dmg) builds.
 group: app
 order: 340
@@ -28,6 +28,17 @@ page](/download.html) offers three files:
 **Help → Check for updates → Update now** downloads a new version, checks its signature, puts it
 in place and restarts, for the setup and both zips.
 
+## Windows on ARM and 32-bit Windows
+
+From version 0.6.0, the three files come for two more kinds of PC, with the processor
+in their names: **Windows on ARM** (`setup-arm64.exe`, `portable-arm64.zip`, `arm64.zip`), for
+PCs with a Snapdragon or another ARM processor, which then run MDM without Windows translating it;
+and **32-bit Windows 10** (`setup-x86.exe`, `portable-x86.zip`, `x86.zip`). **Update now** keeps
+each copy on its own processor's files. MDM downloads yt-dlp's own build for each, and ffmpeg's
+for Windows on ARM; no ffmpeg is built for 32-bit Windows that MDM can check, so there you choose
+your own in **Helpers...** for the best video qualities. Linux gets its four files for 64-bit
+ARM computers too (`linux-arm64`).
+
 ## Portable: everything in one folder
 
 Unzip the portable copy anywhere, a USB stick included. The download list, the settings, the
@@ -36,16 +47,18 @@ written to the registry. Two things need the installer instead: starting with Wi
 taking downloads from the browser, since both go through the registry. [Carry MDM on a USB
 stick](guide-usb-stick.md) shows the set-up.
 
-## Mac and Linux: what you get today
+## Mac and Linux: what you get
 
-Today's files marked `-experimental` are for macOS 11 and later, on Apple Silicon or Intel, and
-for Linux on x86-64: an AppImage for most distributions, a `.deb` for Ubuntu, Debian, Mint and
-Pop!_OS, an `.rpm` for Fedora, openSUSE and RHEL, and a `.tar.gz` of the plain programs. Please
-[tell us how it went](https://github.com/anefzaoui/misterdownloadmanager/issues/new/choose), good
+For Linux on x86-64 (and ARM64 from version 0.6.0): an AppImage for most
+distributions, a `.deb` for Ubuntu, Debian, Mint and Pop!_OS, an `.rpm` for Fedora, openSUSE and
+RHEL, and a `.tar.gz` of the plain programs. For macOS 11 and later, on Apple Silicon or Intel,
+`.dmg` files still marked `-experimental`. Please [tell us how it went](https://github.com/anefzaoui/misterdownloadmanager/issues/new/choose), good
 or bad.
 
 There, MDM connects itself to your browsers at each start, has its tray icon, follows the
-system's light or dark look and uses the system's fonts and ffmpeg. The Mac app isn't notarized
+system's light or dark look and uses the system's fonts and ffmpeg. Running downloads show their
+progress on MDM's icon, as on the Windows taskbar: in the macOS Dock, and in Linux docks that
+can show it (Ubuntu Dock, Dash to Dock, KDE Plasma's task manager). The Mac app isn't notarized
 by Apple yet, so macOS asks before its first start: right-click it and choose **Open** (on
 macOS 15 and later, **System Settings → Privacy & Security → Open Anyway**). A `.deb` or `.rpm`
 update opens in the system's installer. A few parts work only on Windows, and the help says so
@@ -53,10 +66,8 @@ where it matters.
 
 ## Linux, checked on four desktops
 
-<!--@coming 0.5-->
-
-Linux won't be experimental any more: every change is now checked on a Linux desktop as well as
-on Windows. GNOME, KDE Plasma, Xfce and Cinnamon were checked window by window: the tray icon and
+Linux isn't experimental any more, since version 0.5.0: every change is checked on a Linux
+desktop as well as on Windows. GNOME, KDE Plasma, Xfce and Cinnamon were checked window by window: the tray icon and
 its menu, **Minimize to the notification area**, Dark Mode support following the desktop, and the
 browsers handing downloads over (Ubuntu's Snap Firefox, Google Chrome and Brave). A Wayland
 session runs MDM through XWayland, so menus open under their titles, on tiling compositors such

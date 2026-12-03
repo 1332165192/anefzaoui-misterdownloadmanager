@@ -8,8 +8,9 @@
 use serde::Deserialize;
 
 /// Options → File types defaults: IDM 6.42's; TORRENT (a .torrent the browser hands over opens
-/// Add torrent, #39); and today's installers, packages and archives (macOS DMG and PKG, Linux
-/// DEB, RPM and AppImage, Windows MSIX, APPX and CAB, Java's JAR, XZ, Zstandard and their tarballs)
+/// Add torrent, #39; only while Torrent settings open torrents with MDM, else the browser keeps it
+/// for the user's own torrent client, #1058: `CaptureRules::takes_torrents`); and today's
+/// installers, packages and archives (macOS DMG and PKG, Linux DEB, RPM and AppImage, Windows MSIX, APPX and CAB, Java's JAR, XZ, Zstandard and their tarballs)
 /// and open audio and video formats (WEBM, FLAC, OPUS; #208); and what people fetch by the
 /// gigabyte today (#382): AI models and datasets, 3D and CAD, camera RAW and design files, books
 /// and Office files, disk images and split archives. Never what a browser saves as part of
@@ -56,12 +57,38 @@ pub struct CaptureRules {
     pub video_panel: bool,
     /// The sites it stays off (space-separated, `*.example.com` takes subdomains too).
     pub video_panel_sites: String,
+    /// Its size (#1278): Compact, the round form over every video; Full (`video_panel_full`),
+    /// its words wherever they fit; neither, Automatic: the round form in a feed and over a small
+    /// player, the words over a big one. Told with the answer to `panel`.
+    pub video_panel_compact: bool,
+    pub video_panel_full: bool,
+    /// Its scale (#1923), percent: one of [`VIDEO_PANEL_SCALES`] (80, 100 or 120; anything else
+    /// reads as 100). Told with the answer to `panel`.
+    pub video_panel_scale: u16,
     /// Options → General: also take the listed types the browser would open itself (a PDF in
     /// its viewer, an MP3 in its player), not only what it downloads.
     pub capture_opened: bool,
     /// Options → File types: files smaller than this (KB) stay with the browser (a receipt, an
     /// icon); 0 takes any size. Only when the browser knows the size.
     pub capture_min_kb: u64,
+    /// Torrent settings → "Open magnet links and .torrent files with Mister Download Manager"
+    /// as the app settled it (`Settings::torrent_associations`, saved under this name). Off, a
+    /// .torrent the browser downloads stays with the browser too, which opens it in the user's
+    /// own torrent client (#1058), though TORRENT is in File types. None (not decided yet: an
+    /// app that hasn't started since its update): taken, as before (`takes_torrents`).
+    pub torrent_handler: Option<bool>,
+}
+
+/// Options → Download panels → Button size's scale steps (#1923), in percent.
+pub const VIDEO_PANEL_SCALES: [u16; 3] = [80, 100, 120];
+
+/// `scale` when it is one of [`VIDEO_PANEL_SCALES`], else `100`.
+pub fn clean_video_panel_scale(scale: u16) -> u16 {
+    if VIDEO_PANEL_SCALES.contains(&scale) {
+        scale
+    } else {
+        100
+    }
 }
 
 impl Default for CaptureRules {
@@ -74,8 +101,12 @@ impl Default for CaptureRules {
             excluded_addresses: Vec::new(),
             video_panel: true,
             video_panel_sites: String::new(),
+            video_panel_compact: false,
+            video_panel_full: false,
+            video_panel_scale: 100,
             capture_opened: true,
             capture_min_kb: 0,
+            torrent_handler: None,
         }
     }
 }
@@ -89,16 +120,18 @@ pub enum Declined {
     Site,
     Address,
     Small,
+    Torrents,
 }
 
 impl Declined {
-    pub const ALL: [Declined; 6] = [
+    pub const ALL: [Declined; 7] = [
         Declined::IntegrationOff,
         Declined::Browser,
         Declined::FileType,
         Declined::Site,
         Declined::Address,
         Declined::Small,
+        Declined::Torrents,
     ];
 
     /// Its name between the native host and the extension: the host's reply (`declined`), and
@@ -112,6 +145,7 @@ impl Declined {
             Declined::Site => "site",
             Declined::Address => "address",
             Declined::Small => "small",
+            Declined::Torrents => "torrents",
         }
     }
 
@@ -130,13 +164,16 @@ impl Declined {
             }
             Declined::FileType => "its type isn't in Options > File types",
             Declined::Site => {
-                "its site is in Options > File types > Don't start downloading automatically from the following sites"
+                "its site, or the page it came from, is in Options > File types > Don't start downloading automatically from the following sites"
             }
             Declined::Address => {
                 "its address is in Options > File types > Edit list (addresses left to the browser)"
             }
             Declined::Small => {
                 "it is smaller than Options > File types > Don't take files smaller than"
+            }
+            Declined::Torrents => {
+                "it is a .torrent and Tasks > Torrent settings > Open magnet links and .torrent files with Mister Download Manager is off"
             }
         }
     }
@@ -166,6 +203,11 @@ impl CaptureRules {
         self
     }
 
+    /// Does the browser hand a .torrent over (Torrent settings' switch on, or not decided yet)?
+    pub fn takes_torrents(&self) -> bool {
+        self.torrent_handler != Some(false)
+    }
+
     /// Is a file of `size` bytes (the browser's figure, when it has one) too small to take?
     pub fn too_small(&self, size: Option<u64>) -> bool {
         size.is_some_and(|s| s > 0 && s < self.capture_min_kb.saturating_mul(1024))
@@ -192,20 +234,27 @@ impl CaptureRules {
         }
     }
 
-    /// May `browser` hand `url` (saved as `file_name`) over?
-    pub fn accepts(&self, url: &str, file_name: &str, browser: &str) -> Result<(), Declined> {
+    /// May `browser` hand `url` (saved as `file_name`) over? `page`: the page the download came
+    /// from (its referrer), when known. A site of Options → File types' list leaves both its own
+    /// files and those its pages link to on another host (a CDN, a mirror it redirects to) to the
+    /// browser (#1049); with no page known, the file's own host decides.
+    pub fn accepts(
+        &self,
+        url: &str,
+        file_name: &str,
+        browser: &str,
+        page: Option<&str>,
+    ) -> Result<(), Declined> {
         if let Some(off) = self.capture_off(browser) {
             return Err(off);
         }
         if !self.auto_type(file_name) {
             return Err(Declined::FileType);
         }
-        let host = host_of(url);
-        if self
-            .excluded_sites
-            .split_whitespace()
-            .any(|p| host_matches(&host, p))
-        {
+        if !self.takes_torrents() && is_torrent(url, file_name, None) {
+            return Err(Declined::Torrents);
+        }
+        if self.site_excluded(url) || page.is_some_and(|p| is_web(p) && self.site_excluded(p)) {
             return Err(Declined::Site);
         }
         if self
@@ -217,6 +266,31 @@ impl CaptureRules {
         }
         Ok(())
     }
+
+    /// Is `address` on a site of Options → File types' list ("Don't start downloading
+    /// automatically from the following sites")? Read as the Download panels' list is
+    /// ([`site_listed`]; #1049: `example.com` listed, its files from www.example.com were still
+    /// taken).
+    pub fn site_excluded(&self, address: &str) -> bool {
+        let host = host_of(address);
+        !host.is_empty() && site_listed(&self.excluded_sites, &host)
+    }
+}
+
+/// Is `host` on a site of `sites` (space-separated: Options → File types' excluded sites, the
+/// Download panels' list)? A name without `*` takes its subdomains too (#532, #1049), and `*`
+/// matches anything ([`panel_site_matches`], #759).
+pub fn site_listed(sites: &str, host: &str) -> bool {
+    sites.split_whitespace().any(|p| {
+        panel_site_matches(host, p)
+            || (!p.starts_with('*') && panel_site_matches(host, &format!("*.{p}")))
+    })
+}
+
+/// An http(s) address (a referrer may be empty, or a page of the browser's own).
+fn is_web(address: &str) -> bool {
+    let lower = address.trim_start().to_ascii_lowercase();
+    lower.starts_with("http://") || lower.starts_with("https://")
 }
 
 impl CaptureRules {
@@ -233,11 +307,9 @@ impl CaptureRules {
 
     /// Is `page` (an address) on a site the button stays off? A name without `*.` takes its
     /// subdomains too (#532: `youtube.com` listed, the button still showed on www.youtube.com).
+    /// Supports wildcards (`*`) like `*.youtube.*` or `youtube.*` (#759).
     pub fn panel_hidden_on(&self, page: &str) -> bool {
-        let host = host_of(page);
-        self.video_panel_sites
-            .split_whitespace()
-            .any(|p| host_matches(&host, p) || host_matches(&host, &format!("*.{p}")))
+        site_listed(&self.video_panel_sites, &host_of(page))
     }
 }
 
@@ -258,6 +330,30 @@ pub fn add_site(sites: &str, host: &str) -> String {
     }
     out.push_str(&host);
     out
+}
+
+/// `sites` without the names that stand for `host` alone (the video button's "Turn on", undoing
+/// its "Never on <site>"): a pattern for more sites (`*.example.com`) stays, as the user wrote it
+/// for all of them.
+pub fn remove_site(sites: &str, host: &str) -> String {
+    let host = host.trim().to_ascii_lowercase();
+    sites
+        .split_whitespace()
+        .filter(|p| p.contains('*') || !host_matches(&host, p))
+        .collect::<Vec<_>>()
+        .join(" ")
+}
+
+/// `sites` without `host` listed by its own name (the browser popup's Undo of "Never take
+/// downloads from <site>", #404, which listed it so): any other pattern stays, one that covers
+/// it too, as the user wrote it.
+pub fn unlist_site(sites: &str, host: &str) -> String {
+    let host = host.trim();
+    sites
+        .split_whitespace()
+        .filter(|p| !p.eq_ignore_ascii_case(host))
+        .collect::<Vec<_>>()
+        .join(" ")
 }
 
 /// The sites a list holds (space-separated), as a file: one a line (Options → Download panels,
@@ -287,6 +383,24 @@ pub fn merge_sites(sites: &str, text: &str) -> (String, usize) {
         }
     }
     (out.join(" "), added)
+}
+
+/// Is it a .torrent, as the app's Add torrent tells one (crates/app/src/torrents.rs
+/// `is_torrent_url`): its name or its address's path ends in `.torrent`, or its type (the
+/// browser's, when it has one) is `application/x-bittorrent`. The extension tells one the same
+/// way (extension/background.js `isTorrent`).
+pub fn is_torrent(url: &str, name: &str, mime: Option<&str>) -> bool {
+    let ends = |s: &str| s.to_ascii_lowercase().ends_with(".torrent");
+    let rest = url.split_once("://").map_or(url, |(_, r)| r);
+    let path = rest.split(['?', '#']).next().unwrap_or("");
+    let path = path.split_once('/').map_or("", |(_, p)| p);
+    ends(name)
+        || ends(path)
+        || mime.is_some_and(|m| {
+            m.split(';')
+                .next()
+                .is_some_and(|m| m.trim().eq_ignore_ascii_case("application/x-bittorrent"))
+        })
 }
 
 /// Does `name`'s extension appear in `types` (Options → File types: `EXE ZIP R0*`)?
@@ -356,7 +470,9 @@ pub fn host_of(url: &str) -> String {
     } else {
         host.split(':').next().unwrap_or(host)
     };
-    host.to_ascii_lowercase()
+    // `example.com.` is the same host as `example.com` (the root's dot): a site listed by one
+    // spelling is listed for both.
+    host.trim_end_matches('.').to_ascii_lowercase()
 }
 
 /// `host` is `pattern` (case-insensitive) or, for `*.example.com`, one of its subdomains.
@@ -369,6 +485,25 @@ pub fn host_matches(host: &str, pattern: &str) -> bool {
     match pattern.strip_prefix("*.") {
         Some(base) => host == base || host.ends_with(&format!(".{base}")),
         None => !pattern.is_empty() && host == pattern,
+    }
+}
+
+/// `host` matches download panel site `pattern` (case-insensitive), supporting wildcards (`*`)
+/// like `*.youtube.*`, `youtube.*` or `*dailymotion*` (#759) and, for `*.example.com`,
+/// matching both the domain and its subdomains.
+pub fn panel_site_matches(host: &str, pattern: &str) -> bool {
+    let pattern = pattern.trim().to_ascii_lowercase();
+    let pattern = pattern
+        .split_once("://")
+        .map_or(pattern.as_str(), |(_, r)| r);
+    let pattern = pattern.split('/').next().unwrap_or("");
+    let pattern = pattern.trim_end_matches('.');
+    if pattern.is_empty() {
+        return false;
+    }
+    match pattern.strip_prefix("*.") {
+        Some(base) => wildcard(base, host) || wildcard(pattern, host),
+        None => wildcard(pattern, host),
     }
 }
 
@@ -529,9 +664,138 @@ mod tests {
             CHROME
         ));
         assert!(r.panel_on("https://videos.site/embed/1", Some(""), CHROME));
+        // #759: wildcard support in download panel blacklist.
+        r.video_panel = true;
+        r.video_panel_sites = "*.youtube.* www.vimeo.co* *dailymotion*".into();
+        assert!(!r.panel_on("https://www.youtube.com/watch?v=1", None, CHROME));
+        assert!(!r.panel_on("https://youtube.com/watch?v=1", None, CHROME));
+        assert!(!r.panel_on("https://m.youtube.co.uk/watch?v=1", None, CHROME));
+        assert!(!r.panel_on("https://www.vimeo.com/123", None, CHROME));
+        assert!(!r.panel_on("https://www.vimeo.co/123", None, CHROME));
+        assert!(r.panel_on("https://www.vimeo.org/123", None, CHROME));
+        assert!(!r.panel_on("https://www.dailymotion.com/video/x", None, CHROME));
+        assert!(!r.panel_on("https://sub.dailymotion.fr/video/x", None, CHROME));
+        assert!(r.panel_on("https://other-site.com/video", None, CHROME));
         r.video_panel = true;
         r.advanced_integration = false;
         assert!(!r.panel_on("https://videos.site/", None, CHROME));
+    }
+
+    #[test]
+    fn a_listed_site_takes_its_subdomains_and_the_files_its_pages_link_to() {
+        let r = CaptureRules {
+            excluded_sites: "example.com *.wide.test".into(),
+            ..CaptureRules::default()
+        };
+        // #1049: a plain name takes its subdomains, as the Download panels' list does.
+        for url in [
+            "https://example.com/a.zip",
+            "https://www.example.com/a.zip",
+            "https://dl.files.example.com:8443/a.zip",
+            "https://WWW.Example.com/a.zip",
+            "https://wide.test/a.zip",
+            "https://cdn.wide.test/a.zip",
+        ] {
+            assert_eq!(
+                r.accepts(url, "a.zip", CHROME, None),
+                Err(Declined::Site),
+                "{url}"
+            );
+        }
+        for url in [
+            "https://badexample.com/a.zip",
+            "https://example.com.evil.test/a.zip",
+        ] {
+            assert_eq!(r.accepts(url, "a.zip", CHROME, None), Ok(()), "{url}");
+        }
+        // A file the site serves from another host (a CDN, a mirror): its page decides.
+        let cdn = "https://cdn.files.test/build/a.zip";
+        for page in [
+            "https://www.example.com/downloads/app",
+            "https://example.com/",
+            "https://mirror.wide.test/get?id=1",
+        ] {
+            assert_eq!(
+                r.accepts(cdn, "a.zip", CHROME, Some(page)),
+                Err(Declined::Site),
+                "{page}"
+            );
+        }
+        assert_eq!(
+            r.accepts(cdn, "a.zip", CHROME, Some("https://other.test/page")),
+            Ok(()),
+            "a page of a site not listed"
+        );
+        // A listed file host is left to the browser whatever page links to it.
+        assert_eq!(
+            r.accepts(
+                "https://www.example.com/a.zip",
+                "a.zip",
+                CHROME,
+                Some("https://other.test/")
+            ),
+            Err(Declined::Site)
+        );
+        // No page known (none sent, an empty referrer, a page of the browser's own): the file's
+        // own host decides, as before.
+        for page in [None, Some(""), Some("about:blank"), Some("example.com")] {
+            assert_eq!(r.accepts(cdn, "a.zip", CHROME, page), Ok(()), "{page:?}");
+            assert_eq!(
+                r.accepts("https://example.com/a.zip", "a.zip", CHROME, page),
+                Err(Declined::Site),
+                "{page:?}"
+            );
+        }
+        // Wildcards, as in the Download panels' list (#759).
+        let wild = CaptureRules {
+            excluded_sites: "*.mirror.* *myfiles*".into(),
+            ..CaptureRules::default()
+        };
+        for url in [
+            "https://dl.mirror.org/a.zip",
+            "https://mirror.net/a.zip",
+            "https://cdn.myfiles.test/a.zip",
+        ] {
+            assert_eq!(
+                wild.accepts(url, "a.zip", CHROME, None),
+                Err(Declined::Site),
+                "{url}"
+            );
+        }
+        assert_eq!(
+            wild.accepts(cdn, "a.zip", CHROME, Some("https://www.mirror.io/get")),
+            Err(Declined::Site)
+        );
+        assert_eq!(
+            wild.accepts("https://other.test/a.zip", "a.zip", CHROME, None),
+            Ok(())
+        );
+        // host_matches itself stays exact for its other users (debrid, servers' logins).
+        assert!(!host_matches("www.example.com", "example.com"));
+    }
+
+    /// `example.com.` (the root's dot) is `example.com`: a listed site is not stepped around
+    /// by writing the same host absolutely.
+    #[test]
+    fn a_listed_site_is_listed_written_with_the_root_dot() {
+        let r = CaptureRules {
+            excluded_sites: "example.com".into(),
+            ..CaptureRules::default()
+        };
+        assert_eq!(
+            r.accepts("https://example.com./a.zip", "a.zip", CHROME, None),
+            Err(Declined::Site)
+        );
+        assert_eq!(host_of("https://EXAMPLE.com.:8443/x"), "example.com");
+        assert_eq!(
+            r.accepts(
+                "https://example.com./a.zip",
+                "a.zip",
+                CHROME,
+                Some("https://example.com./")
+            ),
+            Err(Declined::Site)
+        );
     }
 
     #[test]
@@ -555,54 +819,194 @@ mod tests {
         assert_eq!(add_site("a.test", " "), "a.test");
         assert_eq!(add_site("a.test", "b.test *"), "a.test", "one host only");
         assert_eq!(add_site("a.test", "*"), "a.test");
+        assert_eq!(
+            remove_site("a.test Video.Site b.test", "video.site"),
+            "a.test b.test"
+        );
+        assert_eq!(
+            remove_site("*.b.test", "www.b.test"),
+            "*.b.test",
+            "a pattern stays"
+        );
+        assert_eq!(remove_site("a.test", "c.test"), "a.test");
+        // The popup's Undo (#404): the host as "Never take downloads from" listed it, only.
+        let listed = add_site("*.update.microsoft.com a.test", "Files.Test");
+        assert_eq!(listed, "*.update.microsoft.com a.test files.test");
+        assert_eq!(
+            unlist_site(&listed, "files.test"),
+            "*.update.microsoft.com a.test"
+        );
+        assert_eq!(
+            unlist_site("*.b.test b.test", "www.b.test"),
+            "*.b.test b.test",
+            "patterns and other names that cover it stay"
+        );
+        assert_eq!(unlist_site("A.Test", "a.test"), "");
     }
 
     #[test]
     fn the_defaults_take_listed_types_from_any_browser() {
         let r = CaptureRules::default();
         assert_eq!(
-            r.accepts("https://example.com/a/setup.exe", "setup.exe", CHROME),
+            r.accepts("https://example.com/a/setup.exe", "setup.exe", CHROME, None),
             Ok(())
         );
         assert_eq!(
             r.accepts(
                 "https://example.com/movie.part.r01",
                 "movie.part.r01",
-                FIREFOX
+                FIREFOX,
+                None
             ),
             Ok(())
         );
         assert_eq!(
-            r.accepts("https://example.com/page.html", "page.html", CHROME),
+            r.accepts("https://example.com/page.html", "page.html", CHROME, None),
             Err(Declined::FileType)
         );
-        // #39: a .torrent, by default (Add torrent shows what it holds); a list saved before keeps
-        // what it had.
+        // #39: a .torrent, by default (Add torrent shows what it holds; Torrent settings' switch
+        // not decided yet counts as on, #1058); a list saved before keeps what it had.
         assert_eq!(
-            r.accepts("https://example.com/dl/set.torrent", "set.torrent", CHROME),
+            r.accepts(
+                "https://example.com/dl/set.torrent",
+                "set.torrent",
+                CHROME,
+                None
+            ),
             Ok(())
         );
         let saved: CaptureRules = serde_json::from_str(r#"{"auto_types":"ZIP EXE"}"#).unwrap();
         assert_eq!(
-            saved.accepts("https://example.com/dl/set.torrent", "set.torrent", CHROME),
+            saved.accepts(
+                "https://example.com/dl/set.torrent",
+                "set.torrent",
+                CHROME,
+                None
+            ),
             Err(Declined::FileType)
         );
+    }
+
+    #[test]
+    fn a_torrent_goes_to_mdm_only_while_torrent_settings_open_torrents_with_it() {
+        // #1058: a tracker's `download.php?id=…` serving a .torrent (its name from
+        // Content-Disposition), and a plain .torrent link.
+        let off = CaptureRules {
+            torrent_handler: Some(false),
+            ..CaptureRules::default()
+        };
+        let on = CaptureRules {
+            torrent_handler: Some(true),
+            ..CaptureRules::default()
+        };
+        // Not decided yet (an app that hasn't started since its update): as before, taken.
+        let undecided = CaptureRules::default();
+        for (url, name) in [
+            (
+                "https://tracker.test/download.php?id=42",
+                "Some.Show.S01.torrent",
+            ),
+            ("https://tracker.test/dl/set.TORRENT", "set.TORRENT"),
+        ] {
+            assert_eq!(
+                off.accepts(url, name, CHROME, None),
+                Err(Declined::Torrents),
+                "{url}"
+            );
+            assert_eq!(on.accepts(url, name, FIREFOX, None), Ok(()), "{url}");
+            assert_eq!(undecided.accepts(url, name, CHROME, None), Ok(()), "{url}");
+        }
+        // Every other type as before, either way.
+        for r in [&off, &on] {
+            for name in ["setup.exe", "a.zip", "movie.mkv", "movie.part.r01"] {
+                assert_eq!(
+                    r.accepts(&format!("https://tracker.test/{name}"), name, CHROME, None),
+                    Ok(()),
+                    "{name}"
+                );
+            }
+            assert_eq!(
+                r.accepts("https://tracker.test/page.html", "page.html", CHROME, None),
+                Err(Declined::FileType)
+            );
+        }
+        // The other rules still say first why it stays (integration off, the type not listed).
+        let unlisted = CaptureRules {
+            auto_types: "ZIP".into(),
+            ..off.clone()
+        };
+        assert_eq!(
+            unlisted.accepts("https://x.test/a.torrent", "a.torrent", CHROME, None),
+            Err(Declined::FileType)
+        );
+        let integration_off = CaptureRules {
+            advanced_integration: false,
+            ..off.clone()
+        };
+        assert_eq!(
+            integration_off.accepts("https://x.test/a.torrent", "a.torrent", CHROME, None),
+            Err(Declined::IntegrationOff)
+        );
+        // Read from the app's saved settings under the app's name. A list saved before #1058
+        // (its `torrent_associations: false` says nothing: unticked or never looked at) is
+        // undecided until the app settles it: taken.
+        let saved: CaptureRules = serde_json::from_str(r#"{"torrent_handler":false}"#).unwrap();
+        assert!(!saved.takes_torrents());
+        let saved: CaptureRules = serde_json::from_str(r#"{"torrent_handler":true}"#).unwrap();
+        assert!(saved.takes_torrents());
+        let before: CaptureRules =
+            serde_json::from_str(r#"{"auto_types":"TORRENT","torrent_associations":false}"#)
+                .unwrap();
+        assert_eq!(before.torrent_handler, None);
+        assert!(before.takes_torrents());
+        assert!(Declined::Torrents.reason().contains("Torrent settings"));
+    }
+
+    #[test]
+    fn a_torrent_is_told_by_its_name_its_path_or_its_type() {
+        assert!(is_torrent(
+            "https://t.test/download.php?id=1",
+            "x.torrent",
+            None
+        ));
+        assert!(is_torrent("https://t.test/f/x.Torrent?k=1#a", "", None));
+        assert!(is_torrent(
+            "https://t.test/download.php?id=1",
+            "download.php",
+            Some("application/x-bittorrent; charset=binary")
+        ));
+        assert!(!is_torrent(
+            "https://t.test/download.php?name=x.torrent",
+            "x.zip",
+            Some("application/zip")
+        ));
+        assert!(!is_torrent("https://x.torrent/", "a.zip", None));
+        assert!(!is_torrent(
+            "https://t.test/a.torrent.zip",
+            "a.torrent.zip",
+            None
+        ));
     }
 
     #[test]
     fn excluded_sites_addresses_and_browsers_are_left_to_the_browser() {
         let mut r = CaptureRules::default();
         assert_eq!(
-            r.accepts("https://dl.update.microsoft.com/x.exe", "x.exe", CHROME),
+            r.accepts(
+                "https://dl.update.microsoft.com/x.exe",
+                "x.exe",
+                CHROME,
+                None
+            ),
             Err(Declined::Site)
         );
         r.excluded_addresses = vec!["https://example.com/private/*".into()];
         assert_eq!(
-            r.accepts("https://example.com/private/a.zip", "a.zip", CHROME),
+            r.accepts("https://example.com/private/a.zip", "a.zip", CHROME, None),
             Err(Declined::Address)
         );
         assert_eq!(
-            r.accepts("https://example.com/public/a.zip", "a.zip", CHROME),
+            r.accepts("https://example.com/public/a.zip", "a.zip", CHROME, None),
             Ok(())
         );
         r.browsers = vec![
@@ -610,16 +1014,16 @@ mod tests {
             ("Google Chrome".into(), true),
         ];
         assert_eq!(
-            r.accepts("https://example.com/a.zip", "a.zip", EDGE),
+            r.accepts("https://example.com/a.zip", "a.zip", EDGE, None),
             Err(Declined::Browser)
         );
         assert_eq!(
-            r.accepts("https://example.com/a.zip", "a.zip", CHROME),
+            r.accepts("https://example.com/a.zip", "a.zip", CHROME, None),
             Ok(())
         );
         r.advanced_integration = false;
         assert_eq!(
-            r.accepts("https://example.com/a.zip", "a.zip", CHROME),
+            r.accepts("https://example.com/a.zip", "a.zip", CHROME, None),
             Err(Declined::IntegrationOff)
         );
     }
@@ -634,6 +1038,23 @@ mod tests {
         assert!(host_matches("a.b.example.com", "*.example.com"));
         assert!(host_matches("example.com", "*.example.com"));
         assert!(!host_matches("badexample.com", "*.example.com"));
+        assert!(
+            !host_matches("othermysite.com", "*mysite.com"),
+            "host_matches treats * literally"
+        );
+        // Wildcard patterns for download panel (#759)
+        assert!(panel_site_matches("www.youtube.com", "*.youtube.*"));
+        assert!(panel_site_matches("youtube.com", "*.youtube.*"));
+        assert!(panel_site_matches("youtube.co", "youtube.*"));
+        assert!(panel_site_matches("youtube.com", "youtube.*"));
+        assert!(!panel_site_matches("vimeo.com", "youtube.*"));
+        assert!(panel_site_matches("www.youtube.com", "www.youtube.co*"));
+        assert!(panel_site_matches("www.youtube.co", "www.youtube.co*"));
+        assert!(panel_site_matches("www.youtube.co.uk", "www.youtube.co*"));
+        assert!(!panel_site_matches("www.youtube.es", "www.youtube.co*"));
+        assert!(panel_site_matches("www.youtube.com", "*youtube*"));
+        assert!(panel_site_matches("youtube.com", "*youtube*"));
+        assert!(!panel_site_matches("vimeo.com", "*youtube*"));
         assert!(wildcard("*/files/*.zip", "https://x.org/files/a.zip"));
         assert!(address_matches(
             "example.com/private/*",
@@ -755,7 +1176,10 @@ mod tests {
             ..CaptureRules::default()
         };
         for name in ["model.gguf", "photo.jpg", "anything.xyz123"] {
-            assert_eq!(r.accepts("https://x.test/f", name, "Google Chrome"), Ok(()));
+            assert_eq!(
+                r.accepts("https://x.test/f", name, "Google Chrome", None),
+                Ok(())
+            );
         }
         assert!(!r.auto_type("no_extension"));
     }
@@ -794,7 +1218,10 @@ mod tests {
     fn each_refusal_has_a_name_and_a_reason() {
         for d in Declined::ALL {
             assert_eq!(Declined::from_code(d.code()), Some(d));
-            assert!(d.reason().contains("Options >"), "{d:?}");
+            assert!(
+                d.reason().contains("Options >") || d.reason().contains("Torrent settings >"),
+                "{d:?}"
+            );
         }
         assert_eq!(Declined::from_code("FileType"), None);
         let mut r = CaptureRules {

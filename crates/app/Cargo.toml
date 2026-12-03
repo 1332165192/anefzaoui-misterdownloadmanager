@@ -13,21 +13,33 @@ name = "misterdownloadmanager"
 path = "src/main.rs"
 
 [features]
+default = ["browser-connection"]
+# The engine's browser-like connection (#668), for sites that refuse MDM's own as a program's.
+# Built from BoringSSL's C sources: tools/dev/check-cross.ps1, which can't cross-compile those,
+# checks the workspace without it.
+browser-connection = ["mdm-engine/browser-connection"]
 # Update now's end-to-end tests only, never in a release (see mdm-tools): a test key for a fake
 # release (MDM_TEST_UPDATE_KEY), `/show update-now` (Update now in the window `/show updates`
 # opens), and MDM_TEST_UPDATE_HOLD (seconds the update waits before it's put in place, to see and
 # close the window meanwhile). tools/lab/update runs them.
 test-update = ["mdm-tools/test-update"]
+# The Android platform calls (src/android.rs) on this system too, for their tests:
+# `cargo test -p mdm-app --features android-core --lib android`.
+android-core = []
+# The Android app's Google Play edition (edition.rs): no YouTube, no yt-dlp, no self-updating.
+# Its Gradle build turns it on for the `play` flavor; every other build is the full edition.
+play = []
 
 [dependencies]
-arboard.workspace = true
 base64.workspace = true
 chrono.workspace = true
 craft-atomic.workspace = true
 dirs.workspace = true
 eframe.workspace = true
 egui.workspace = true
+egui-winit.workspace = true
 egui_extras.workspace = true
+skrifa.workspace = true
 image.workspace = true
 craft-i18n.workspace = true
 # misterdownloadmanager-cli's commands: its launcher runs this program for them (main.rs).
@@ -38,6 +50,8 @@ mdm-geo.workspace = true
 mdm-ipc.workspace = true
 # The remote control (#141): a paired phone adds and controls downloads over the local network.
 mdm-remote.workspace = true
+# The aria2-compatible RPC server (#2171): aria2's programs hand downloads to MDM.
+mdm-aria2.workspace = true
 mdm-tools.workspace = true
 mdm-torrent.workspace = true
 open.workspace = true
@@ -48,12 +62,16 @@ toml.workspace = true
 tokio.workspace = true
 url.workspace = true
 percent-encoding.workspace = true
-rfd = "0.17.2"
+# rfd on desktops; on Android the Android app's pickers (crates/filedialog).
+rfd = { package = "mdm-filedialog", path = "../filedialog" }
 # Options → Remote → Pair a device's QR code of the address (#141; Nayuki's, no dependencies).
 qrcodegen = "1.8.0"
 # Line breaks between characters keep a letter and its marks together (Thai, Khmer, Indic).
 unicode-segmentation = "1.13.3"
+# The text MDM hands to the system: isolates made into marks by each letter's direction (#919).
+unicode-bidi = "0.3.18"
 # Crash and freeze reports: the monitor, minidumps, symbolicated stacks, release logs.
+mdm-cnl.workspace = true
 mdm-crash.workspace = true
 mdm-debrid.workspace = true
 tracing.workspace = true
@@ -64,6 +82,13 @@ brotli-decompressor = "6.2.0"
 # in the tree (resvg's SVG, the engine's dependencies).
 roxmltree = "0.20.0"
 regex = "1.13.1"
+# The preview pane's thumbnails on Linux (#1368): the freedesktop cache names them by their
+# file's address's MD5 (preview.rs); the engine's checksums already build it.
+md-5.workspace = true
+
+# The system clipboard: on Android only the app in front may read it, through Java (lib.rs).
+[target.'cfg(not(target_os = "android"))'.dependencies]
+arboard.workspace = true
 
 [target.'cfg(windows)'.dependencies]
 windows-sys.workspace = true
@@ -73,17 +98,24 @@ eframe = { workspace = true, features = ["wgpu_no_default_features"] }
 # Cargo.lock keeps gpu-allocator (wgpu-hal's) on wgpu-hal's windows 0.62: its range allows 0.61 too,
 # which win32job uses, and wgpu-hal doesn't build with that one.
 wgpu = { version = "30.0", default-features = false, features = ["dx12", "wgsl"] }
-# Drag the downloaded file out of Download complete (OLE drag and drop).
-drag = "2.1.1"
 raw-window-handle = "0.6"
 # Latin, Greek and Cyrillic text drawn by DirectWrite as Windows' classic controls draw it
 # (win32.rs `text_rasterizer`): its COM interfaces, which windows-sys doesn't have. The windows
-# 0.62 wgpu-hal already builds.
-windows = { version = "0.62", default-features = false, features = ["Win32_Graphics_DirectWrite"] }
+# 0.62 wgpu-hal already builds. DXGI: the graphics drivers' versions, read before Direct3D 12 starts
+# (win32.rs `graphics_drivers`, #1205; wgpu-hal builds it too).
+# The share sheet for a downloaded file from the browser popup's list (win32.rs `share_file`,
+# #1496): DataTransferManager through its desktop interop, a StorageFile for the path; with its
+# companions for WinRT's collections and asynchronous calls (already in the tree through it).
+windows = { version = "0.62", default-features = false, features = ["std", "Win32_Graphics_DirectWrite", "Win32_Graphics_Dxgi", "Win32_Foundation", "Win32_UI_Shell", "Foundation", "Foundation_Collections", "ApplicationModel_DataTransfer", "Storage", "Storage_Streams"] }
+windows-collections = { version = "0.3.2", default-features = false, features = ["std"] }
+windows-future = { version = "0.3.2", default-features = false, features = ["std"] }
 
-# The notification-area icon and its menu (tray.rs).
-[target.'cfg(not(target_os = "linux"))'.dependencies]
+# The notification-area icon and its menu (tray.rs); Android has none (tray/none.rs).
+[target.'cfg(not(any(target_os = "linux", target_os = "android")))'.dependencies]
 tray-icon = "0.26.1"
+# Windows and macOS: the system's font for a script MDM's font lists don't name (theme.rs,
+# #1125). Linux asks fontconfig for any script already (`fc-match :charset=`).
+egui_system_font_provider.workspace = true
 
 # Linux: windows on Wayland and X11; the tray over D-Bus (StatusNotifierItem:
 # KDE, and GNOME with its AppIndicator extension), no GTK.
@@ -100,14 +132,30 @@ tray-icon = { version = "0.26.1", default-features = false, features = ["ksni"] 
 # tree through the tray (ksni) and AccessKit, with the same features.
 zbus = { version = "5.19.0", default-features = false, features = ["async-io", "blocking-api"] }
 # The settings daemon's theme name (XSETTINGS) when the portal can't say dark or light (unix.rs,
-# #156); already in the tree through winit. Its pure-Rust connection, no extension.
-x11rb = { version = "0.13.2", default-features = false }
+# #156); already in the tree through winit. Its pure-Rust connection; RandR supplies monitor bounds for menu placement.
+x11rb = { version = "0.14.0", default-features = false, features = ["randr"] }
+# Whether a Wayland screen is scaled, for the windows' system MDM chooses (unix.rs x11_fit,
+# #624); already in the tree through winit.
+wayland-client = "0.31.15"
+# The Xlib display winit opened, for Xlib to return from a lost connection (unix.rs
+# on_display_lost); already in the tree through winit.
+raw-window-handle = "0.6"
+# The preview pane's pictures where the desktop's thumbnail cache has none (#1368, unix.rs
+# thumbnail): photos decoded and scaled down here, as the file managers' thumbnailers do.
+image = { workspace = true, features = ["jpeg", "gif", "webp", "bmp"] }
 
 [target.'cfg(target_os = "macos")'.dependencies]
 # Finder's file icons (unix.rs file_icon); already in the tree through winit and rfd.
 objc2 = "0.6.5"
-objc2-foundation = { version = "0.3.2", default-features = false, features = ["std", "NSString", "NSGeometry", "objc2-core-foundation"] }
-objc2-app-kit = { version = "0.3.2", default-features = false, features = ["std", "NSWorkspace", "NSImage", "NSImageRep", "NSBitmapImageRep", "NSGraphicsContext", "NSGraphics", "objc2-core-foundation"] }
+# CFRunLoop: the window thread's waits in its run loop, told to the freeze watchdog (unix.rs
+# watch_run_loop, #1314).
+objc2-core-foundation = { version = "0.3.2", default-features = false, features = ["std", "CFCalendar", "CFDateFormatter", "CFLocale", "CFRunLoop", "CFString"] }
+# .torrent files and magnet links Finder hands over as Apple events (unix.rs open_events, #698).
+objc2-foundation = { version = "0.3.2", default-features = false, features = ["std", "NSString", "NSGeometry", "objc2-core-foundation", "NSAppleEventDescriptor", "NSAppleEventManager", "NSNotification", "NSURL", "NSArray"] }
+# The share sheet for a downloaded file from the browser popup's list (unix.rs share_file, #1496):
+# the sharing service picker, from a window of MDM's own at the pointer. The downloads' progress
+# on MDM's Dock icon (unix.rs dock_progress, #1777): the Dock tile, the icon and a bar on it.
+objc2-app-kit = { version = "0.3.2", default-features = false, features = ["std", "NSWorkspace", "NSImage", "NSImageRep", "NSBitmapImageRep", "NSGraphicsContext", "NSGraphics", "objc2-core-foundation", "NSSharingService", "NSWindow", "NSView", "NSResponder", "NSEvent", "NSColor", "NSApplication", "NSDockTile", "NSControl", "NSImageView", "NSProgressIndicator"] }
 # View → Draw with → Metal (#206, renderer.rs): eframe's wgpu renderer with wgpu's Metal backend
 # only; OpenGL stays eframe's glow, and the default. egui-wgpu's fix for windows that jitter while
 # they are resized (Core Animation presenting with the resize), as upstream egui turns it on.
@@ -117,6 +165,11 @@ egui-wgpu = { version = "0.37.0", default-features = false, features = ["macos-w
 # Sign-in secrets in the login keychain (unix.rs, #44); already in the tree through rustls's
 # platform verifier.
 security-framework = "3.7.0"
+
+# The phone's Download video sheet shows the video's thumbnail (videodlg.rs): the sites' JPEG
+# and WebP pictures decoded; both decoders already in the tree for Linux's preview pane.
+[target.'cfg(target_os = "android")'.dependencies]
+image = { workspace = true, features = ["jpeg", "webp"] }
 
 # Crash reports on Linux and macOS: thread and process ids, signals (unix.rs).
 [target.'cfg(unix)'.dependencies]
@@ -131,11 +184,16 @@ brotli = "9.1.1"
 winresource = "0.1"
 
 [dev-dependencies]
+rcgen.workspace = true
 tempfile.workspace = true
 # secrets.rs's test that no secret reaches the log.
 tracing-subscriber.workspace = true
 # The command line's tests (tests/cli_*.rs) download from it.
 mdm-labserver.workspace = true
+# The aria2 RPC's test (tests/aria2_rpc.rs): JSON over HTTP, and a WebSocket client.
+futures.workspace = true
+reqwest = { workspace = true, features = ["json"] }
+tokio-tungstenite = "0.29"
 
 [lints]
 workspace = true

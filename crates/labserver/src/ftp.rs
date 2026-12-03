@@ -1,6 +1,7 @@
 //! A small FTP server for tests: the same deterministic files as HTTP's `/gen`, at
-//! `/gen/{size}[/{name}]` (seed 0, or `/gen/{size}/s{seed}/{name}`), with `SIZE`, `MDTM`,
-//! `REST`, `RETR`, passive (`PASV`, `EPSV`) and active (`PORT`, `EPRT`) data connections, an
+//! `/gen/{size}[/{name}]` (seed 0, or `/gen/{size}/s{seed}/{name}`), and the folders of
+//! `tree.rs` (`/tree/`, `/hostile/`, `/huge/`, listed by `MLSD` and `LIST`, #1774), with `SIZE`,
+//! `MDTM`, `REST`, `RETR`, passive (`PASV`, `EPSV`) and active (`PORT`, `EPRT`) data connections, an
 //! optional login, and FTPS: explicit (`AUTH TLS`, then required before logging in) or implicit
 //! (TLS from the first byte), with protected data connections, under a certificate from its own
 //! test CA (`FtpServer::ca_der`). It counts how many files it sends at once (tests check a
@@ -47,6 +48,8 @@ pub struct FtpConfig {
     pub max_sessions: Option<usize>,
     /// `REST` works (and `FEAT` says so).
     pub rest: bool,
+    /// `MLSD` works (and `FEAT` says so); else only `LIST` lists a folder.
+    pub mlsd: bool,
 }
 
 impl Default for FtpConfig {
@@ -60,6 +63,7 @@ impl Default for FtpConfig {
             cut: None,
             max_sessions: None,
             rest: true,
+            mlsd: true,
         }
     }
 }
@@ -84,6 +88,8 @@ struct Shared {
     transfers: AtomicUsize,
     open: AtomicUsize,
     refused: AtomicUsize,
+    /// The paths asked of `MLSD`, `LIST`, `SIZE` and `RETR`, as `VERB path`, in order.
+    asked: Mutex<Vec<String>>,
 }
 
 impl FtpServer {
@@ -92,7 +98,10 @@ impl FtpServer {
         let addr = listener.local_addr()?;
         let tls = match config.tls {
             FtpTls::None => None,
-            _ => Some(certificate().map_err(io::Error::other)?),
+            _ => {
+                let (config, ca) = certificate().map_err(io::Error::other)?;
+                Some((TlsAcceptor::from(Arc::new(config)), ca))
+            }
         };
         let shared = Arc::new(Shared {
             config,
@@ -104,10 +113,17 @@ impl FtpServer {
             transfers: AtomicUsize::new(0),
             open: AtomicUsize::new(0),
             refused: AtomicUsize::new(0),
+            asked: Mutex::default(),
         });
         let sh = shared.clone();
         let task = tokio::spawn(async move {
-            while let Ok((sock, _)) = listener.accept().await {
+            loop {
+                // A connection dropped before it was taken (an error on Windows) mustn't end
+                // the server (#1558's tests met it through the SOCKS proxy).
+                let Ok((sock, _)) = listener.accept().await else {
+                    tokio::time::sleep(Duration::from_millis(5)).await;
+                    continue;
+                };
                 let n = sh.sessions.fetch_add(1, Ordering::SeqCst) + 1;
                 let slow = sh
                     .config
@@ -164,6 +180,11 @@ impl FtpServer {
     pub fn refused(&self) -> usize {
         self.shared.refused.load(Ordering::SeqCst)
     }
+
+    /// What was asked of `MLSD`, `LIST`, `SIZE` and `RETR` so far, as `VERB path`.
+    pub fn asked(&self) -> Vec<String> {
+        self.shared.asked.lock().unwrap().clone()
+    }
 }
 
 impl Drop for FtpServer {
@@ -172,14 +193,30 @@ impl Drop for FtpServer {
     }
 }
 
-/// A test CA and a `localhost` certificate it signed: the acceptor, and the CA's DER.
-fn certificate() -> Result<(TlsAcceptor, Vec<u8>), String> {
+/// A test CA and a `localhost` certificate it signed: the server's configuration, and the CA's
+/// DER (FTPS here, HTTPS for `Config::tls`).
+pub(crate) fn certificate() -> Result<(rustls::ServerConfig, Vec<u8>), String> {
+    certificate_of(crate::server::Cert::TestCa)
+}
+
+/// The server's configuration with the certificate `cert` asks for, and the test CA's DER: a
+/// client trusting that CA still refuses an expired certificate, one for another name, and a
+/// self-signed one (which no CA signed).
+pub(crate) fn certificate_of(
+    cert: crate::server::Cert,
+) -> Result<(rustls::ServerConfig, Vec<u8>), String> {
+    use crate::server::Cert;
     use rcgen::{
-        BasicConstraints, CertificateParams, CertifiedIssuer, DnType, IsCa, KeyPair,
-        KeyUsagePurpose,
+        BasicConstraints, CertificateParams, CertifiedIssuer, DnType, ExtendedKeyUsagePurpose,
+        IsCa, KeyPair, KeyUsagePurpose,
     };
     let e = |e: rcgen::Error| e.to_string();
+    // Dates as a real certificate has them: macOS refuses a server's certificate valid for
+    // more than 825 days, before it looks at anything else.
+    let now = time::OffsetDateTime::now_utc();
     let mut ca = CertificateParams::new(Vec::<String>::new()).map_err(e)?;
+    ca.not_before = now - time::Duration::days(1);
+    ca.not_after = now + time::Duration::days(365);
     ca.is_ca = IsCa::Ca(BasicConstraints::Unconstrained);
     ca.distinguished_name
         .push(DnType::CommonName, "MDM lab test CA");
@@ -190,26 +227,55 @@ fn certificate() -> Result<(TlsAcceptor, Vec<u8>), String> {
     ];
     let ca = CertifiedIssuer::self_signed(ca, KeyPair::generate().map_err(e)?).map_err(e)?;
     let key = KeyPair::generate().map_err(e)?;
-    let mut leaf = CertificateParams::new(vec!["localhost".to_owned()]).map_err(e)?;
-    leaf.distinguished_name
-        .push(DnType::CommonName, "localhost");
-    let leaf = leaf.signed_by(&key, &ca).map_err(e)?;
+    let name = match cert {
+        Cert::WrongName => "another-site.invalid",
+        _ => "localhost",
+    };
+    // A website's certificate, as a real one is made: its name among the subject's alternative
+    // names, for TLS servers only (the extended key usage every system's verifier requires;
+    // macOS's checks it before the dates), its key for signing the handshake, not a CA.
+    let mut leaf = CertificateParams::new(vec![name.to_owned()]).map_err(e)?;
+    leaf.distinguished_name.push(DnType::CommonName, name);
+    leaf.is_ca = IsCa::ExplicitNoCa;
+    leaf.key_usages = vec![KeyUsagePurpose::DigitalSignature];
+    leaf.extended_key_usages = vec![ExtendedKeyUsagePurpose::ServerAuth];
+    leaf.use_authority_key_identifier_extension = cert != Cert::SelfSigned;
+    leaf.not_before = now - time::Duration::days(1);
+    leaf.not_after = now + time::Duration::days(90);
+    if cert == Cert::Expired {
+        leaf.not_before = rcgen::date_time_ymd(2020, 1, 1);
+        leaf.not_after = rcgen::date_time_ymd(2021, 1, 1);
+    }
+    let chain = match cert {
+        Cert::SelfSigned => vec![leaf.self_signed(&key).map_err(e)?.der().clone()],
+        _ => vec![
+            leaf.signed_by(&key, &ca).map_err(e)?.der().clone(),
+            ca.der().clone(),
+        ],
+    };
     let provider = Arc::new(rustls::crypto::aws_lc_rs::default_provider());
     let config = rustls::ServerConfig::builder_with_provider(provider)
         .with_safe_default_protocol_versions()
         .map_err(|e| e.to_string())?
         .with_no_client_auth()
         .with_single_cert(
-            vec![leaf.der().clone(), ca.der().clone()],
+            chain,
             rustls::pki_types::PrivateKeyDer::Pkcs8(key.serialize_der().into()),
         )
         .map_err(|e| e.to_string())?;
-    Ok((TlsAcceptor::from(Arc::new(config)), ca.der().to_vec()))
+    Ok((config, ca.der().to_vec()))
 }
 
-/// `/gen/{size}[/s{seed}][/{name}]` → (seed, size).
+/// `/gen/{size}[/s{seed}][/{name}]`, or a file of `tree.rs`'s folders (`/tree/docs/guide.pdf`)
+/// → (seed, size).
 fn file_of(path: &str) -> Option<(u64, u64)> {
-    let mut parts = path.trim_start_matches('/').split('/');
+    let trimmed = path.trim_start_matches('/');
+    if let Some((tree, rest)) = trimmed.split_once('/')
+        && let Some(crate::tree::Node::File { seed, size }) = crate::tree::node(tree, rest)
+    {
+        return Some((seed, size));
+    }
+    let mut parts = trimmed.split('/');
     if parts.next()? != "gen" {
         return None;
     }
@@ -220,6 +286,22 @@ fn file_of(path: &str) -> Option<(u64, u64)> {
         .and_then(|s| s.parse().ok())
         .unwrap_or(0);
     Some((seed, size))
+}
+
+/// The folder of `tree.rs` at `path` (`tree/docs/`, with or without its `/`): its tree and what
+/// it holds.
+fn folder_of(path: &str) -> Option<(String, Vec<crate::tree::Item>)> {
+    let trimmed = path.trim_start_matches('/');
+    let (tree, rest) = trimmed.split_once('/').unwrap_or((trimmed, ""));
+    let rest = if rest.is_empty() || rest.ends_with('/') {
+        rest.to_owned()
+    } else {
+        format!("{rest}/")
+    };
+    match crate::tree::node(tree, &rest)? {
+        crate::tree::Node::Dir(items) => Some((tree.to_owned(), items)),
+        crate::tree::Node::File { .. } => None,
+    }
 }
 
 /// Where the next transfer's data connection comes from.
@@ -360,8 +442,13 @@ where
                 },
                 "SYST" => reply(215, "UNIX Type: L8"),
                 "FEAT" => format!(
-                    "211-Features:\r\n SIZE\r\n MDTM\r\n{} EPSV\r\n{}211 End\r\n",
+                    "211-Features:\r\n SIZE\r\n MDTM\r\n{}{} EPSV\r\n{}211 End\r\n",
                     if config.rest { " REST STREAM\r\n" } else { "" },
+                    if config.mlsd {
+                        " MLST type*;size*;modify*;\r\n"
+                    } else {
+                        ""
+                    },
                     if sh.tls.is_some() {
                         " AUTH TLS\r\n PBSZ\r\n PROT\r\n"
                     } else {
@@ -371,10 +458,59 @@ where
                 "TYPE" | "OPTS" | "NOOP" | "MODE" | "STRU" => reply(200, "OK"),
                 "PWD" => reply(257, "\"/\""),
                 "CWD" => reply(250, "OK"),
-                "SIZE" => match file_of(&arg) {
-                    Some((_, size)) => reply(213, &size.to_string()),
-                    None => reply(550, "No such file"),
-                },
+                "MLSD" if !config.mlsd => reply(500, "MLSD not understood"),
+                "MLSD" | "LIST" => {
+                    sh.asked.lock().unwrap().push(format!("{verb} {arg}"));
+                    let Some((tree, items)) = folder_of(&arg) else {
+                        let _ = write
+                            .write_all(reply(550, "No such folder").as_bytes())
+                            .await;
+                        continue;
+                    };
+                    let text = crate::tree::ftp_lines(&tree, &items, verb == "MLSD");
+                    let conn = match std::mem::replace(&mut s.data, Data::None) {
+                        Data::Passive(l) => l.accept().await.map(|(c, _)| c),
+                        Data::Active(a) => TcpStream::connect(a).await,
+                        Data::None => Err(io::Error::other("no data connection")),
+                    };
+                    let Ok(mut conn) = conn else {
+                        let _ = write
+                            .write_all(reply(425, "Can't open data connection").as_bytes())
+                            .await;
+                        continue;
+                    };
+                    if write
+                        .write_all(reply(150, "Here comes the listing").as_bytes())
+                        .await
+                        .is_err()
+                    {
+                        return None;
+                    }
+                    let sent = match (&sh.tls, s.protect) {
+                        (Some((acceptor, _)), true) => match acceptor.accept(conn).await {
+                            Ok(mut tls) => match tls.write_all(text.as_bytes()).await {
+                                Ok(()) => tls.shutdown().await,
+                                Err(e) => Err(e),
+                            },
+                            Err(e) => Err(e),
+                        },
+                        _ => match conn.write_all(text.as_bytes()).await {
+                            Ok(()) => conn.shutdown().await,
+                            Err(e) => Err(e),
+                        },
+                    };
+                    match sent {
+                        Ok(()) => reply(226, "Directory send OK"),
+                        Err(_) => reply(426, "Connection closed; transfer aborted"),
+                    }
+                }
+                "SIZE" => {
+                    sh.asked.lock().unwrap().push(format!("SIZE {arg}"));
+                    match file_of(&arg) {
+                        Some((_, size)) => reply(213, &size.to_string()),
+                        None => reply(550, "No such file"),
+                    }
+                }
                 "MDTM" => match file_of(&arg) {
                     Some(_) => reply(213, &sh.modified.lock().unwrap().clone()),
                     None => reply(550, "No such file"),
@@ -434,6 +570,7 @@ where
                     }
                 }
                 "RETR" => {
+                    sh.asked.lock().unwrap().push(format!("RETR {arg}"));
                     let Some((seed, size)) = file_of(&arg) else {
                         let _ = write.write_all(reply(550, "No such file").as_bytes()).await;
                         continue;
@@ -533,5 +670,9 @@ mod tests {
     #[test]
     fn makes_a_certificate() {
         assert!(certificate().is_ok());
+        use crate::server::Cert;
+        for cert in [Cert::Expired, Cert::SelfSigned, Cert::WrongName] {
+            assert!(certificate_of(cert).is_ok(), "{cert:?}");
+        }
     }
 }

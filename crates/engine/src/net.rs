@@ -116,7 +116,7 @@ impl Binding {
     }
 
     /// The one address a Windows client binds: IPv4 when the adapter has one.
-    fn windows_local(&self) -> Option<IpAddr> {
+    pub(crate) fn windows_local(&self) -> Option<IpAddr> {
         self.v4.map(IpAddr::V4).or(self.v6.map(IpAddr::V6))
     }
 
@@ -215,6 +215,15 @@ pub fn bind_client(
     to_this_computer: bool,
 ) -> Result<reqwest::ClientBuilder, NetError> {
     let builder = crate::tls::configure(builder);
+    bind_route(builder, route, to_this_computer)
+}
+
+/// Bind `builder` to `route` without altering its TLS configuration.
+pub(crate) fn bind_route(
+    builder: reqwest::ClientBuilder,
+    route: &Route,
+    to_this_computer: bool,
+) -> Result<reqwest::ClientBuilder, NetError> {
     match route {
         Route::Any => Ok(builder),
         Route::Down { label } => Err(NetError::Down {
