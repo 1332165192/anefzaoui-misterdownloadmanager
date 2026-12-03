@@ -6318,14 +6318,16 @@ impl App {
         // Hidden, the window gets no paint messages: keep the clock (queues, scheduler,
         // download limits) running.
         if self.hidden {
+            // macOS, hidden: the Dock icon shows (#1125) unless the user asked to hide it and the
+            // menu bar shows MDM's icon, the way back. A start at login begins without it (no
+            // Dock tile bouncing as the session opens) and gets it here once the menu bar answered.
             #[cfg(target_os = "macos")]
-            if self.tray_wait.is_none()
-                && self
+            if self.tray_wait.is_none() {
+                let icon_there = self
                     .tray
                     .as_ref()
-                    .is_some_and(|t| t.icon() == crate::tray::Icon::Gone)
-            {
-                crate::unix::macos_show_in_dock(true);
+                    .is_some_and(|t| t.icon() == crate::tray::Icon::There);
+                crate::unix::macos_show_in_dock(!(self.settings.hide_dock_on_close && icon_there));
             }
             ctx.request_repaint_after(Duration::from_secs(1));
             if self.trim_when_hidden.is_some_and(|t| Instant::now() >= t) {

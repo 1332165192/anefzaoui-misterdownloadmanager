@@ -334,6 +334,9 @@ pub struct Settings {
     /// closing quits). On by default, for existing lists too, in every copy. Only where a tray
     /// shows MDM's icon.
     pub close_to_tray: bool,
+    /// General (macOS): "Hide the Dock icon when closing the main window": hidden to the menu
+    /// bar, MDM leaves the Dock too, while the menu bar shows its icon. Off by default (#1125:
+    /// the Dock icon is the way back when the menu bar's icon is hidden or off).
     pub hide_dock_on_close: bool,
     /// General: "Show downloads when the notification area icon is clicked" (#1365): a click on
     /// the icon shows the downloads panel (traypanel.rs), a double click the window; unticked,

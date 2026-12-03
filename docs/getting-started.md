@@ -307,7 +307,7 @@ On Windows that button is in the window's title bar, left of Minimize, and in th
 
 To bring the window back, double-click the download in the list, choose its name in the macOS menu bar, or choose it under **Downloads in progress** on Windows and Linux.
 
-To quit, choose **Tasks → Exit**, press **Cmd+Q** on macOS, or choose **Exit** in the Windows or Linux tray menu.
+To quit, choose **Tasks → Exit**, press **Cmd+Q** on macOS, or choose **Exit** in the tray menu.
 
 ## Where MDM keeps its data
 

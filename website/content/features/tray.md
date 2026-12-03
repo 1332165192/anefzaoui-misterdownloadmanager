@@ -43,9 +43,9 @@ too.
 With **Minimize to the notification area** on in **Options → General** (it is on by default),
 Minimize hides the main window, and a progress window, in the notification area instead of
 leaving them on the taskbar. Closing the main window does the same: MDM keeps running until you
-choose **Tasks → Exit**, press **Cmd+Q** on macOS, or choose **Exit** in the Windows or Linux tray menu.
+choose **Tasks → Exit**, press **Cmd+Q** on macOS, or choose **Exit** in the tray menu.
 
-On Windows and Linux the tray menu also has **Add new download**, **Add batch download**, **Add batch download from
+The tray menu also has **Add new download**, **Add batch download**, **Add batch download from
 clipboard**, the **Speed Limiter**, the
 **Scheduler**, the main download queue and **Options**.
 
