@@ -9,6 +9,60 @@
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 
+#[cfg(target_os = "macos")]
+pub(crate) fn region_formats() -> Option<crate::regional::Regional> {
+    use crate::regional::{DateOrder, Regional};
+    use objc2_core_foundation::{CFCalendar, CFDateFormatter, CFDateFormatterStyle, CFLocale};
+
+    let locale = CFLocale::current()?;
+    // SAFETY: None selects the default allocator and the retained locale is valid for the call.
+    #[allow(unsafe_code)]
+    let formatter = unsafe {
+        CFDateFormatter::new(
+            None,
+            Some(&locale),
+            CFDateFormatterStyle::ShortStyle,
+            CFDateFormatterStyle::ShortStyle,
+        )
+    }?;
+    let pattern = formatter.format()?.to_string();
+
+    // Date format patterns put literal text in single quotes.
+    let mut fields = pattern.split('\'').step_by(2).flat_map(str::chars);
+    let year = fields
+        .clone()
+        .position(|field| matches!(field, 'y' | 'u'))?;
+    let month = fields
+        .clone()
+        .position(|field| matches!(field, 'M' | 'L'))?;
+    let day = fields.clone().position(|field| field == 'd')?;
+    let order = if year < month && month < day {
+        DateOrder::Ymd
+    } else if month < day && day < year {
+        DateOrder::Mdy
+    } else if day < month && month < year {
+        DateOrder::Dmy
+    } else {
+        return None;
+    };
+    let clock24 = fields.find_map(|field| match field {
+        'H' | 'k' => Some(true),
+        'h' | 'K' => Some(false),
+        _ => None,
+    })?;
+
+    let first_weekday = CFCalendar::current()?.first_weekday();
+    if !(1..=7).contains(&first_weekday) {
+        return None;
+    }
+    Some(Regional {
+        custom: false,
+        order,
+        clock24,
+        week_start: u8::try_from(first_weekday - 1).ok()?,
+    })
+}
+
 /// Inode and birth time: a freed inode is soon given to another file, so the inode alone can
 /// name a file the person saved later. The device is left out on purpose: its number depends on
 /// the order disks were plugged in and changes across a reboot or a replug, which would make

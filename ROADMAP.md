@@ -576,6 +576,11 @@ Everything below ships together, in version 0.6.0, the next release.
   several rows, which Space or the right-click menu's **Check** / **Uncheck** tick or untick
   together ([#973](https://github.com/anefzaoui/misterdownloadmanager/discussions/973),
   [#972](https://github.com/anefzaoui/misterdownloadmanager/discussions/972))
+- ✅ **A slim ffmpeg of MDM's own** on Windows (x64, ARM64 and now 32-bit): only what MDM uses,
+  about 7 MB to download instead of 77, every video feature tested against it on each processor
+  ([discussion #2316](https://github.com/anefzaoui/misterdownloadmanager/discussions/2316))
+- ✅ **macOS: respect the system region** for date order, clock format and the first day of the week
+  ([#2154](https://github.com/anefzaoui/misterdownloadmanager/issues/2154))
 - ✅ **aria2's RPC**: AriaNg, browser add-ons made for aria2, NAS tools and scripts send their
   downloads to MDM over aria2's JSON-RPC (HTTP and WebSocket, with its notifications), off by
   default, with a secret, this computer only unless the local network is allowed
@@ -2470,9 +2475,22 @@ Everything below ships together, in version 0.6.0, the next release.
 - ✅ TikTok videos downloading again: the cookies yt-dlp hands over sent as the site set them,
   not in the quotes Python writes them with, which TikTok's video servers refused
   ([#2204](https://github.com/anefzaoui/misterdownloadmanager/issues/2204))
+- ✅ Downloads: a custom or browser-supplied `Referer` stays intact across HTTP redirects instead of
+  being overwritten with the redirecting URL
+  ([#2110](https://github.com/anefzaoui/misterdownloadmanager/issues/2110))
 - ✅ Website: the [Contributors](https://misterdownloadmanager.com/contributors.html) page opens
   with the maintainer, his pull requests, issues and commits, and his links, read from GitHub at
   every build
+- ✅ CI runs what a pull request affects: `tools/ci/affected.py` maps its files to the crates
+  that own or read them and to every crate that depends on those, builds and tests them on Linux,
+  adds Windows for the app's own files and Windows-only code and macOS for unix-only code, and
+  runs Android, CodeQL, fuzzing, the extension and the translations check only when their inputs
+  change; a file it doesn't know runs everything. Main, a new nightly run (every system and
+  processor; a failure opens an issue) and manual runs still run everything, and one `CI passed`
+  job gives the run's result
+- ✅ Website: the home page names its maker above the contributors' photos, and every photo
+  there opens the Contributors page
+- ✅ Android, Google Play edition: yt-dlp 2026.11.23 built in (the other editions update their own)
 
 ## Being worked on
 
