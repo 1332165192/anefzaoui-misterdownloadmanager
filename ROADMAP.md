@@ -573,6 +573,9 @@ Everything below ships together, in version 0.6.0, the next release.
 
 - ✅ Android: Chinese, Japanese and Korean each drawn with the face the phone names for them
   ([#2308](https://github.com/anefzaoui/misterdownloadmanager/issues/2308))
+- ✅ **A slim ffmpeg of MDM's own** on Windows (x64, ARM64 and now 32-bit): only what MDM uses,
+  about 7 MB to download instead of 77, every video feature tested against it on each processor
+  ([discussion #2316](https://github.com/anefzaoui/misterdownloadmanager/discussions/2316))
 - ✅ **macOS: respect the system region** for date order, clock format and the first day of the week
   ([#2154](https://github.com/anefzaoui/misterdownloadmanager/issues/2154))
 - ✅ **aria2's RPC**: AriaNg, browser add-ons made for aria2, NAS tools and scripts send their
@@ -2484,6 +2487,7 @@ Everything below ships together, in version 0.6.0, the next release.
   job gives the run's result
 - ✅ Website: the home page names its maker above the contributors' photos, and every photo
   there opens the Contributors page
+- ✅ Android, Google Play edition: yt-dlp 2026.11.23 built in (the other editions update their own)
 
 ## Being worked on
 
