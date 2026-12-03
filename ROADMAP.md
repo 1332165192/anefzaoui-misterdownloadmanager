@@ -761,6 +761,10 @@ Everything below ships together, in version 0.6.0, the next release.
   hides itself again with Minimize to the notification area on: a Minimize is confirmed a
   moment later, and a stale "minimized" reading after a restore is ignored
   ([#1405](https://github.com/anefzaoui/misterdownloadmanager/issues/1405))
+- ✅ Native Wayland (**View → Window system → Wayland**): menus, submenus and drop-down lists
+  open where clicked, drawn in the window and kept inside it, instead of wherever the compositor
+  put a new window (from [#2328](https://github.com/anefzaoui/misterdownloadmanager/pull/2328),
+  part of [#1509](https://github.com/anefzaoui/misterdownloadmanager/issues/1509))
 - ✅ X11 and XWayland: a menu left open no longer stays on the screen when another program's
   window is clicked: the window manager's active window is asked, whether or not the X input
   focus still reports MDM's (XWayland can leave it there), and every window of MDM's counts as
@@ -2556,9 +2560,7 @@ These ship in a later version, when they're ready.
 - 🔄 **Add torrent**: a **Rename** row (main name and extension) to rename a single-file torrent or a multi-file torrent's folder before the download starts ([#517](https://github.com/anefzaoui/misterdownloadmanager/issues/517)): in review
 - 🔄 Linux, what's left ([#164](https://github.com/anefzaoui/misterdownloadmanager/issues/164)):
   screen readers (Orca) reading MDM's windows; browsers installed as a Flatpak (Firefox from
-  Flathub may reach MDM through the desktop, as the Snap does: to check); native Wayland windows
-  placing their menus, which needs popup windows the window library doesn't have yet, so
-  XWayland stays the default unless X11's windows would be scaled up (#624); Vulkan as the
+  Flathub may reach MDM through the desktop, as the Snap does: to check); Vulkan as the
   default renderer (below)
 - 🔄 The Safari extension (in 0.5.2): still to check in Safari itself, signed with a Developer ID
 - 🔄 **An Android app** on MDM's own engine and interface, landing in three parts
