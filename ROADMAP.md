@@ -2595,6 +2595,9 @@ Everything below ships together, in version 0.6.0, the next release.
   ([#2294](https://github.com/anefzaoui/misterdownloadmanager/pull/2294))
 - ✅ Russian: the app's machine translations reviewed by a native speaker
   ([#2048](https://github.com/anefzaoui/misterdownloadmanager/pull/2048))
+- ✅ Videos served by a site's program (`.php`) with a quality not named by its type get their real
+  type from yt-dlp's other fields (extension, HLS, codecs, picture size) instead of failing as
+  "unusual" (more of [#695](https://github.com/anefzaoui/misterdownloadmanager/issues/695))
 
 ## Being worked on
 
