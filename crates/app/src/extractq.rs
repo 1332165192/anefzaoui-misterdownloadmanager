@@ -459,8 +459,18 @@ pub fn seven_zip_for(chosen: &str) -> Option<PathBuf> {
         Some(v) => Some(PathBuf::from(v)),
         None => Some(PathBuf::from(chosen))
             .filter(|p| !chosen.is_empty() && p.is_file())
-            .or_else(mdm_extract::find_7zip),
+            .or_else(found_7zip),
     }
+}
+
+/// The 7-Zip found here: on Android the APK's own (mdm-tools), elsewhere one installed
+/// ([`mdm_extract::find_7zip`]).
+fn found_7zip() -> Option<PathBuf> {
+    #[cfg(target_os = "android")]
+    if let Some(exe) = mdm_tools::android::seven_zip() {
+        return Some(exe);
+    }
+    mdm_extract::find_7zip()
 }
 
 /// Whether `exe` answers as 7-Zip's command line (#1525: a program chosen in Options →
@@ -670,6 +680,9 @@ pub struct ToolDialog {
 impl ToolDialog {
     /// `Done(())` or Closed: the window goes.
     pub fn show(&mut self, ctx: &egui::Context) -> Outcome<()> {
+        if crate::app::phone::active(ctx) {
+            return self.phone(ctx);
+        }
         window(
             ctx,
             "needs-7zip",
@@ -769,6 +782,9 @@ impl PasswordDialog {
     /// `Done(Some((password, remember)))`: extract with it; `Done(None)` or Closed: leave the
     /// archive.
     pub fn show(&mut self, ctx: &egui::Context) -> Outcome<Option<(String, bool)>> {
+        if crate::app::phone::active(ctx) {
+            return self.phone(ctx);
+        }
         let name = self
             .job
             .archive
@@ -874,6 +890,155 @@ impl PasswordDialog {
                 }
             },
         )
+    }
+}
+
+impl ToolDialog {
+    /// The window for archive `name` (`/show needs-7zip`).
+    pub(crate) fn named(name: &str) -> Self {
+        ToolDialog {
+            name: name.to_owned(),
+        }
+    }
+
+    /// The phone's "7-Zip needed": why, and OK. Android has no 7-Zip to install: the line about
+    /// installing it and Get 7-Zip are the desktop's only.
+    fn phone(&mut self, ctx: &egui::Context) -> Outcome<()> {
+        use crate::phonekit::{self as kit, AskOut};
+        let t = kit::tones();
+        let line = crate::i18n::fmt(
+            crate::i18n::t(
+                "{name} is a 7z or RAR archive. MDM extracts those with 7-Zip, which isn't installed.",
+            ),
+            &[("name", &crate::i18n::isolate(&self.name))],
+        );
+        // (cfg: a desktop's MDM_PHONE preview keeps Get 7-Zip, which opens its site.)
+        let desktop = !cfg!(target_os = "android");
+        let mut buttons = Vec::new();
+        if desktop {
+            buttons.push((crate::i18n::t("Get 7-Zip"), kit::Style::Outlined, true));
+        }
+        buttons.push((crate::i18n::t("OK"), kit::Style::Filled, true));
+        let ok = buttons.len() - 1;
+        match kit::ask_sheet(
+            ctx,
+            egui::Id::unique("needs-7zip-phone"),
+            crate::i18n::t("7-Zip needed"),
+            &[(line.as_str(), t.on_surface)],
+            &[],
+            &buttons,
+        ) {
+            AskOut::Button(k) if k == ok => Outcome::Done(()),
+            AskOut::Button(_) => {
+                crate::launch::open("https://www.7-zip.org/");
+                Outcome::Open
+            }
+            AskOut::Closed => Outcome::Done(()),
+            _ => Outcome::Open,
+        }
+    }
+}
+
+impl PasswordDialog {
+    /// The phone's "Archive password": why, a full-width password field (label above), the
+    /// "remember it" switch row, Cancel and Extract (only with a password typed).
+    fn phone(&mut self, ctx: &egui::Context) -> Outcome<Option<(String, bool)>> {
+        use crate::phonekit::{self as kit, Row, Trailing};
+        let name = self
+            .job
+            .archive
+            .file_name()
+            .map(|n| n.to_string_lossy().into_owned())
+            .unwrap_or_default();
+        let t = kit::tones();
+        let line = crate::i18n::fmt(
+            if self.wrong {
+                crate::i18n::t("Wrong password for {name}. Type it again:")
+            } else {
+                crate::i18n::t("{name} is protected by a password:")
+            },
+            &[("name", &crate::i18n::isolate(&name))],
+        );
+        let ink = if self.wrong { t.error } else { t.on_surface };
+        let has = !self.password.is_empty();
+        let id = egui::Id::unique("archive-password-phone");
+        let (submitted, foot, closed) = kit::sheet_with_footer(
+            ctx,
+            id,
+            Some(crate::i18n::t("Archive password")),
+            |ui| {
+                ui.spacing_mut().item_spacing.y = 0.0;
+                let w = ui.available_width();
+                let g = kit::layout(ui, &line, kit::Type::BodyMedium.font(), ink, w - 48.0, 0);
+                let (r, _) =
+                    ui.allocate_exact_size(egui::vec2(w, g.size().y + 12.0), egui::Sense::hover());
+                kit::draw_from_start(ui, g, kit::start_x(r, 24.0), r.min.y);
+                let mut field = ui.new_child(
+                    egui::UiBuilder::new().max_rect(
+                        ui.available_rect_before_wrap()
+                            .shrink2(egui::vec2(24.0, 0.0)),
+                    ),
+                );
+                let out = kit::field(
+                    &mut field,
+                    id.with("field"),
+                    crate::i18n::t("Archive password"),
+                    &mut self.password,
+                    kit::Keyboard::Text,
+                    true,
+                    "",
+                    None,
+                );
+                if !self.focused {
+                    out.response.request_focus();
+                    self.focused = true;
+                }
+                let used = field.min_rect().height();
+                ui.allocate_exact_size(egui::vec2(w, used + 8.0), egui::Sense::hover());
+                let row = Row::new(crate::i18n::t("Remember it for other archives"))
+                    .trailing(Trailing::Switch(self.remember));
+                if kit::row(ui, id.with("remember"), &row).clicked() {
+                    self.remember = !self.remember;
+                }
+                out.submitted
+            },
+            16.0 + 48.0 + 16.0,
+            |ui, foot| {
+                let bw = (foot.width() - 32.0 - 8.0) / 2.0;
+                let x0 = kit::start_x(foot, 16.0);
+                let dir = if crate::winui::rtl() { -1.0 } else { 1.0 };
+                let cancel = kit::button(
+                    ui,
+                    kit::from_start(x0, foot.min.y + 16.0, bw, 48.0),
+                    id.with("cancel"),
+                    crate::i18n::t("Cancel"),
+                    kit::Style::Outlined,
+                    true,
+                    false,
+                )
+                .clicked();
+                let go = kit::button(
+                    ui,
+                    kit::from_start(x0 + dir * (bw + 8.0), foot.min.y + 16.0, bw, 48.0),
+                    id.with("go"),
+                    crate::i18n::t("Extract"),
+                    kit::Style::Filled,
+                    has,
+                    false,
+                )
+                .clicked();
+                (cancel, go)
+            },
+        );
+        let (cancel, go) = foot;
+        if cancel || closed {
+            Outcome::Done(None)
+        } else if (go || submitted) && has {
+            kit::haptic();
+            Outcome::Done(Some((self.password.clone(), self.remember)))
+        } else {
+            Outcome::Open
+        }
     }
 }
 

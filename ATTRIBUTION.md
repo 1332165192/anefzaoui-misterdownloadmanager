@@ -33,13 +33,37 @@ The libraries Link grabber's archive extraction is built on (all compatible with
 | Library | Licence | For |
 |---|---|---|
 | [zip](https://crates.io/crates/zip) 9.1 | MIT | .zip, with [deflate64](https://crates.io/crates/deflate64) (MIT) and WinZip AES ([RustCrypto](https://github.com/RustCrypto) aes, hmac, pbkdf2: MIT OR Apache-2.0) |
-| [lzma-rust2](https://crates.io/crates/lzma-rust2) 0.23 | Apache-2.0 | .xz |
+| [lzma-rust2](https://crates.io/crates/lzma-rust2) 0.26 | Apache-2.0 | .xz |
 | [tar](https://crates.io/crates/tar) 0.4 | MIT OR Apache-2.0 | .tar |
 
 7z and RAR archives are extracted by [7-Zip](https://www.7-zip.org/) (GNU LGPL, with the
 unRAR restriction for its RAR code), run as a separate program when the user has it installed.
-It is neither bundled nor linked: UnRAR's licence doesn't allow its code in a GPL program, and a
-built-in 7z decoder made MDM about 1 MB larger.
+On the desktop it is neither bundled nor linked (the Android app carries it as its own
+program, below): UnRAR's licence doesn't allow its code in a GPL program, and a
+built-in 7z decoder with all of 7z's methods made MDM about 1 MB larger. (The one 7z archive MDM
+reads itself is Mesa's software renderer's, below, with only the methods it uses.)
+
+## Mesa's software renderer (Windows, downloaded on request)
+
+Where no graphics card draws MDM's windows on Windows, MDM offers to download Mesa's software
+OpenGL, llvmpipe (#476). It is **not** shipped with MDM: it is downloaded only when you press
+**Download**, from the Windows builds of [pal1000/mesa-dist-win](https://github.com/pal1000/mesa-dist-win)
+(MIT), checked against MDM's signed list, and kept in MDM's data folder (`tools\mesa`).
+
+| Software | Author | Licence | For |
+|---|---|---|---|
+| [Mesa](https://mesa3d.org) (its `opengl32.dll` and `libgallium_wgl.dll`, with llvmpipe) | The Mesa 3D authors, <https://gitlab.freedesktop.org/mesa/mesa> | MIT, <https://docs.mesa3d.org/license.html> | drawing MDM's windows on the processor |
+| [LLVM](https://llvm.org), built into Mesa's `libgallium_wgl.dll` (llvmpipe's code generator) | The LLVM project | Apache-2.0 WITH LLVM-exception | the same |
+| mesa-dist-win, the Windows build of the two above | pal1000 and contributors | MIT, <https://github.com/pal1000/mesa-dist-win/blob/master/LICENSE> | the same |
+| [sevenz-rust2](https://crates.io/crates/sevenz-rust2) 0.27, built into MDM | its authors, <https://github.com/hasenbanck/sevenz-rust2> (a fork of sevenz-rust) | Apache-2.0 | unpacking that build's `.7z` archive (its LZMA, LZMA2 and BCJ2 only) |
+
+## Send to device (mdm-remote)
+
+Finding the other MDMs on the local network (DNS-SD over multicast DNS) uses
+[mdns-sd](https://crates.io/crates/mdns-sd) 0.21 by Han Xu and its contributors (Apache-2.0 OR
+MIT), with [if-addrs](https://crates.io/crates/if-addrs) (MIT OR BSD-3-Clause),
+[socket-pktinfo](https://crates.io/crates/socket-pktinfo) (MIT) and
+[flume](https://crates.io/crates/flume) (Apache-2.0 OR MIT).
 
 ## Torrents (mdm-torrent)
 
@@ -65,3 +89,19 @@ Arial) and each system's own file-type icons (the Windows shell's, macOS Finder'
 desktop's icon theme).
 
 MDM contains no artwork, text or code from Internet Download Manager (see the README).
+
+## The Android app (android/)
+
+What the APK carries besides MDM's own code, each fetched by the build from its source (see
+`android/third_party/README.md`):
+
+| Component | Licence | For |
+|---|---|---|
+| [GameActivity](https://developer.android.com/games/agdk/game-activity) 4.4, AndroidX AppCompat 1.7 and Core 1.17 | Apache-2.0 | the activity MDM's interface is drawn in |
+| [rustls-platform-verifier](https://github.com/rustls/rustls-platform-verifier)'s Android component | MIT OR Apache-2.0 | checking servers' certificates with Android's own trust store |
+| [AndroidX WebKit](https://developer.android.com/jetpack/androidx/releases/webkit) 1.12 | Apache-2.0 | the phone's browser: private tabs' own profile, the cosmetic filter's script, dark pages, where the phone's WebView has them |
+| [adblock-rust](https://github.com/brave/adblock-rust) 0.13.6 (Brave Software), with its dependencies (`addr`, `psl`, `flatbuffers`, `seahash`, MIT or Apache-2.0) | MPL-2.0 (GPL-compatible: section 3.3; its source is the published crate, unchanged) | the phone browser's ad and tracker blocker (`crates/adblock`) |
+| [EasyList and EasyPrivacy](https://easylist.to/) (The EasyList authors) | GPL-3.0 or CC BY-SA 3.0, their choice | the block lists: not in the APK, downloaded by the app from easylist.to, unchanged, and brought up to date every four days |
+| [youtubedl-android](https://github.com/JunkFood02/youtubedl-android) 0.18.1's native files: Python, ffmpeg and ffprobe, QuickJS (not its Java code) | GPL-3.0 (the project); Python: PSF License; ffmpeg: LGPL-2.1-or-later or GPL, as the project builds it; QuickJS: MIT | video downloads (yt-dlp), in both editions |
+| [yt-dlp](https://github.com/yt-dlp/yt-dlp) 2026.11.23 (its release's zipapp) | Unlicense | the Google Play edition's video downloads, frozen in the APK (the full edition installs and updates its own) |
+| [7-Zip](https://www.7-zip.org/) 26.06's `7zz`, built from its source with the NDK | GNU LGPL-2.1, with the unRAR restriction for its RAR code; its `License.txt` is in the APK | 7z and RAR archives, run as its own program as on the desktop; `-Pmdm.sevenZipRar=false` builds it without the RAR code |

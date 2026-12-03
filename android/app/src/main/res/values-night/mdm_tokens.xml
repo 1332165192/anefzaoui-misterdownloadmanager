@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Written by tools/android/phone-tokens.py from phonekit.rs and palette.rs: the phone's
+     design tokens for Android's own views. Don't edit by hand. -->
+<resources>
+    <color name="mdm_surface">#0C1A33</color>
+    <color name="mdm_container">#1B2941</color>
+    <color name="mdm_container_high">#2B3850</color>
+    <color name="mdm_on_surface">#F2F5FB</color>
+    <color name="mdm_on_surface_variant">#B7C3DA</color>
+    <color name="mdm_outline">#B7C3DA</color>
+    <color name="mdm_outline_variant">#2A3D63</color>
+    <color name="mdm_primary">#60CDFF</color>
+    <color name="mdm_on_primary">#000000</color>
+    <color name="mdm_primary_text">#7DD5FF</color>
+    <color name="mdm_secondary_container">#234A6A</color>
+    <color name="mdm_error">#FF9999</color>
+    <color name="mdm_go">#57CC5A</color>
+    <color name="mdm_on_go">#08200B</color>
+</resources>
