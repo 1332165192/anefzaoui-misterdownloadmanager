@@ -22,7 +22,8 @@
 // (Content-Disposition), torrents (a tracker's .torrent stays with the browser
 // while Torrent settings leave torrents alone, #1058), magnet (magnet:? links clicked in a page
 // follow Torrent settings, and right-click always sends them, #2025), redirect, redirectNames (a link that only redirects to its file, named by
-// the file's own answer: filename*, a percent-encoded filename, relative and two redirects, #1427), leadon (a page going to the file by script, #374), form (POST, 303), alt (Alt+click leaves it
+// the file's own answer: filename*, a percent-encoded filename, relative and two redirects, #1427), onetime (a one-time
+// link the browser's own request spent, answering 517 after: MDM goes on where the browser's download ended, #2358), leadon (a page going to the file by script, #374), form (POST, 303), alt (Alt+click leaves it
 // to the browser: a link, a redirect, a page's script, a bot check's page that runs its script first,
 // #1494; Firefox's own default too, #332), sites (a listed
 // site's page linking to a file on another host leaves it to the browser, #1049), manylinks
@@ -3776,6 +3777,48 @@ const CASES = {
       done.push(label);
     }
     return `named by the file's own answer: ${done.join(", ")}`;
+  },
+
+  // #2358: a one-time link that only redirects to its file (an ebook site's /dl/): the browser's own
+  // request spends it before any extension knows it is a download, and asked again it answers
+  // its site's own status (517) and a page. MDM goes on where the browser's download ended: a
+  // .zip (named by the browser), and a PDF and an MP3 sent inline under their own names, which the
+  // browser names after the address ("redirection.pdf", #948's rule) and MDM by the file's own answer.
+  async onetime(t) {
+    const enc = encodeURIComponent;
+    const cases = [
+      ["zip", `e2e-once-${t.name}.zip`, (f) => `/gen/1M/${f}`, "Compressed"],
+      ["pdf inline", `e2e Book once ${t.name}.pdf`, (f) => `/gen/1M/redirection?inline=1&cd=${enc(f)}&type=application%2Fpdf`, "Documents"],
+      // The same way for a type IDM, when it runs, leaves to the browser.
+      ["mp3 inline", `e2e Talk once ${t.name}.mp3`, (f) => `/gen/1M/redirection?inline=1&cd=${enc(f)}&type=audio%2Fmpeg`, "Music"],
+    ];
+    const done = [];
+    for (const [label, file, target, sub] of cases) {
+      // As in `opened`: IDM, when it runs, takes a PDF the browser would show.
+      const idmTakes = idmRunning && label.startsWith("pdf");
+      if (label.includes("inline") && (idmTakes || (t.kind === "chromium" && t.session.major < 128))) {
+        done.push(`${label} (left out: ${idmTakes ? "IDM runs and takes it" : "needs Chromium 128"})`);
+        continue;
+      }
+      const token = `${t.name}-${label}-${Date.now()}`.replace(/\W/g, "");
+      const link = `/dl/${token}?spent=517&to=${enc(target(file))}`;
+      await clickLink(t, link);
+      try {
+        await arrived(file, 1 << 20, sub);
+      } catch (e) {
+        const log = (await requests(`/dl/${token}`)).map(brief).join("; ");
+        e.message = `${label}: ${e.message} [the link's requests: ${log || "none"}; the browser's folder: ${fs.readdirSync(t.dl).join(", ") || "empty"}]`;
+        throw e;
+      }
+      await keptNothing(t.dl);
+      const asked = await requests(`/dl/${token}`);
+      if (asked[0].status !== 302) throw new Error(`${label}: the browser's request for the link got ${brief(asked[0])}`);
+      if (asked.slice(1).some((e) => e.status !== 517)) throw new Error(`${label}: the spent link answered ${asked.map(brief).join("; ")}`);
+      const wrong = fs.readdirSync(path.join(downloads, sub)).filter((f) => /^redirection/.test(f));
+      if (wrong.length) throw new Error(`${label}: saved under the address's name: ${wrong.join(", ")}`);
+      done.push(`${label} (the spent link asked ${asked.length - 1} more time(s), answered 517)`);
+    }
+    return `from where the browser's download ended: ${done.join(", ")}`;
   },
 
   // A page that goes to the file by script (#374): MDM gets the file's address, not the page's.

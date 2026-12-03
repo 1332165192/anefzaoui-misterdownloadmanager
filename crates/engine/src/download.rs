@@ -125,10 +125,11 @@ pub struct Options {
     pub own_agent: Option<String>,
     /// From the browser: the address its own download of this file ended at, its redirects
     /// followed. When the address asked for is refused before any byte (`link_refused`: a
-    /// one-time link the browser already spent, a token bound to its session, a site that
-    /// turns away whatever isn't that browser, or answers with its page, #701), the download
-    /// asks there once instead (#630),
-    /// the address's cookies and logins going only if it is the same site (`scoped_headers`).
+    /// one-time link the browser already spent, whatever status it then answers, #2358; a token
+    /// bound to its session, a site that turns away whatever isn't that browser, or answers
+    /// with its page, #701), the download and its look (`probe_kept`) ask there once instead
+    /// (#630), the address's cookies and logins going only if it is the same site
+    /// (`scoped_headers`).
     /// Never for a form's POST (its body goes where it was given) or through a service account.
     pub browser_final: Option<Url>,
     /// How often resume state is saved (IDM: "several times per minute").
@@ -1086,7 +1087,45 @@ const KEEP_ANSWER_FOR: Duration = Duration::from_secs(15 * 60);
 
 /// `probe`, keeping its answer open when its body is the file from byte 0 (200, or 206 from
 /// 0), for `Download::start_with`. Not for FTP, whose look is a separate command.
+///
+/// A link the browser handed over that is refused (`link_refused`: a one-time link its own
+/// download spent, an ebook site's `/dl/`, #2358) is looked at where the browser's download ended
+/// (`Options::browser_final`), once, as the download's first request is (#630): the file's own
+/// name and size, and its answer kept for the download, which then asks nothing again. When
+/// that is refused too, the link's own refusal is the one told.
 pub async fn probe_kept(
+    url: Url,
+    headers: HeaderMap,
+    opts: &Options,
+) -> Result<(ProbeInfo, Option<KeptAnswer>), Error> {
+    let e = match look_at(url.clone(), headers.clone(), opts).await {
+        Err(e) if link_refused(&e) => e,
+        looked => return looked,
+    };
+    let other = opts
+        .browser_final
+        .clone()
+        .filter(|o| *o != url && supported(o) && !crate::ftp::is_ftp(o));
+    let Some(other) = other.filter(|_| opts.post.is_none() && opts.unlocker.is_none()) else {
+        return Err(e);
+    };
+    // As the download asks it: the link's cookies and logins only if it is the same site; the
+    // browser's cookies for its host from the jar (#1540).
+    let headers = scoped_headers(&headers, &url, &other);
+    let once = Options {
+        browser_final: None,
+        ..opts.clone()
+    };
+    match look_at(other, headers, &once).await {
+        // The download of the link reads it (`run_fresh` takes an answer kept for its address).
+        Ok((info, kept)) => Ok((info, kept.map(|k| KeptAnswer { url, ..k }))),
+        Err(other @ (Error::Cancelled | Error::Adapter(_))) => Err(other),
+        Err(_) => Err(e),
+    }
+}
+
+/// One look at `url` (`probe_kept`), without asking where the browser's download ended.
+async fn look_at(
     url: Url,
     headers: HeaderMap,
     opts: &Options,
@@ -3919,12 +3958,15 @@ fn forced_gap(force: bool, took: Duration) -> Duration {
     if force { Duration::ZERO } else { took }
 }
 
-/// A refusal of the address asked for that the browser's own download got past (#630): 401
-/// and 403 (a token bound to the browser's session), 404 and 410 (a one-time link the browser
-/// already spent, which some servers then forget, others call gone), 412 (FileHippo's answer
-/// to whatever isn't a browser). A site's bot check stays the site's call (#376).
+/// A refusal of the address asked for that the browser's own download got past (#630): any
+/// status but the file's. A one-time link the browser already spent answers whatever its site
+/// chose: 404 or 410 (forgotten, gone), 401 or 403 (a token bound to the browser's session),
+/// 412 (FileHippo's answer to whatever isn't a browser), 400, 500, a status of its own
+/// (an ebook site's 517, #2358), or "busy" (429, 503) forever. Where the browser's download ended
+/// is asked once then; when that is refused too, the link's own answer stands. A site's bot
+/// check stays the site's call (#376).
 fn link_refused(e: &Error) -> bool {
-    matches!(e, Error::Status(s) if matches!(s.as_u16(), 401 | 403 | 404 | 410 | 412))
+    matches!(e, Error::Status(_) | Error::Throttled(..))
         // The site's page where the browser got the file (#701): its link spent, or bound to
         // the browser's visit. So is an answer far smaller than the browser's file (#1460).
         || matches!(e, Error::GotWebPage | Error::NotTheFile { .. })

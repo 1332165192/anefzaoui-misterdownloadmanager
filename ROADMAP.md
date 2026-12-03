@@ -2600,6 +2600,10 @@ Everything below ships together, in version 0.6.0, the next release.
 - ✅ Videos served by a site's program (`.php`) with a quality not named by its type get their real
   type from yt-dlp's other fields (extension, HLS, codecs, picture size) instead of failing as
   "unusual" (more of [#695](https://github.com/anefzaoui/misterdownloadmanager/issues/695))
+- ✅ One-time download links handed over by the browser (a link the browser's own request
+  already used, answering its site's own error code after): MDM goes on from where the browser's
+  download ended, and Download File Info shows the file's own name
+  ([#2358](https://github.com/anefzaoui/misterdownloadmanager/issues/2358))
 
 ## Being worked on
 
