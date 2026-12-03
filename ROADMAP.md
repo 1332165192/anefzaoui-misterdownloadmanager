@@ -697,6 +697,8 @@ Everything below ships together, in version 0.6.0, the next release.
   [@abdul-karim-mia](https://github.com/abdul-karim-mia))
 - ✅ macOS: a download from the browser brings up its Download File Info window alone, not the
   main window with it
+- ✅ macOS: a dialog MDM brought up over another app hands the keyboard back to that app when it
+  closes, instead of MDM’s main window coming up in its place
 - ✅ The video button follows the pointer smoothly while dragged and stays where it is dropped
   (it snapped back to its corner or middle from up to 100 px away on a wide player)
 - ✅ Every pull request and every change to main is scanned for signs of a tampered commit: code

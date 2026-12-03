@@ -16804,6 +16804,12 @@ impl eframe::App for App {
         // The windows asked to the front that show now (dialogs::focus).
         #[cfg(windows)]
         crate::dialogs::focus_pending(ctx);
+        // A window lifted over another app that closed: that app gets the keyboard back
+        // (macOS). Here, not in `ui`, which doesn't run while the main window is minimized.
+        #[cfg(target_os = "macos")]
+        if !crate::offscreen() {
+            crate::unix::macos_step_back_if_lifted();
+        }
         crate::renderer::own_work_end();
     }
 
