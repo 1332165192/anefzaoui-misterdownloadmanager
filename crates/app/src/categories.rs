@@ -34,6 +34,8 @@ pub struct CategoryDialog {
     folder: String,
     /// Name has been given the focus (once, when the dialog opens).
     focused: bool,
+    /// On a phone: the form it is, as a sheet over the page (phonekit's).
+    phone_form: Option<crate::phonekit::Form>,
 }
 
 impl CategoryDialog {
@@ -44,6 +46,7 @@ impl CategoryDialog {
             types: String::new(),
             folder: String::new(),
             focused: false,
+            phone_form: None,
         }
     }
 
@@ -62,6 +65,7 @@ impl CategoryDialog {
             },
             folder: folder.display().to_string(),
             focused: false,
+            phone_form: None,
         }
     }
 
@@ -77,6 +81,9 @@ impl CategoryDialog {
             Target::Edit(c) => c.shown(),
             Target::New => String::new(),
         };
+        if crate::app::phone::active(ctx) {
+            return self.phone(ctx, names, built_in, title, &own);
+        }
         let out = window(
             ctx,
             "category-edit",
@@ -230,6 +237,98 @@ impl CategoryDialog {
                 types: normalize_types(&self.types),
                 folder: self.folder.trim().to_owned(),
             }),
+        }
+    }
+}
+
+impl CategoryDialog {
+    /// On a phone: a sheet with Name, File types (their hint under it) and Folder, full width,
+    /// and its one action; a built-in category (General, Torrents) has its folder only. Back
+    /// cancels it.
+    fn phone(
+        &mut self,
+        ctx: &egui::Context,
+        names: &[String],
+        built_in: bool,
+        title: &str,
+        own: &str,
+    ) -> Outcome<CategoryEdit> {
+        use crate::phonekit::{self as kit, FormField, FormOut, Keyboard};
+        let bare = crate::options::no_colon_text;
+        let f = self.phone_form.get_or_insert_with(|| {
+            let mut fields = Vec::new();
+            if !built_in {
+                fields.push(FormField::new(
+                    bare(crate::i18n::t("Name:")),
+                    &self.name,
+                    Keyboard::Text,
+                ));
+                fields.push(
+                    FormField::new(
+                        bare(crate::i18n::t("File types:")),
+                        &self.types,
+                        Keyboard::Text,
+                    )
+                    .hint("MP4 MKV R0*"),
+                );
+            }
+            fields.push(FormField::new(
+                bare(crate::i18n::t("Folder:")),
+                &self.folder,
+                Keyboard::Url,
+            ));
+            let form = kit::Form::new(crate::i18n::t(title), fields, crate::i18n::t("Save"));
+            if built_in {
+                form
+            } else {
+                form.note(crate::i18n::t(
+                    "Extensions separated by spaces, for example MP4 MKV R0*",
+                ))
+            }
+        });
+        match kit::form_sheet(ctx, egui::Id::unique("category-edit-phone"), f) {
+            FormOut::Open => Outcome::Open,
+            FormOut::Cancelled | FormOut::Delete => Outcome::Closed,
+            FormOut::Done(v) => {
+                let (name, types, folder) = if built_in {
+                    (
+                        self.name.clone(),
+                        self.types.clone(),
+                        v.first().cloned().unwrap_or_default(),
+                    )
+                } else {
+                    (
+                        v.first().cloned().unwrap_or_default(),
+                        v.get(1).cloned().unwrap_or_default(),
+                        v.get(2).cloned().unwrap_or_default(),
+                    )
+                };
+                let name = name.trim().to_owned();
+                let same = |a: &str, b: &str| a.to_lowercase() == b.to_lowercase();
+                let taken = !built_in
+                    && names.iter().any(|n| {
+                        (same(n, &name) || same(crate::i18n::t(n), &name))
+                            && !same(n, own)
+                            && !same(crate::i18n::t(n), own)
+                    });
+                if !built_in && name.is_empty() {
+                    f.set_error(0, crate::i18n::t("Type the category's name").to_owned());
+                    return Outcome::Open;
+                }
+                if taken {
+                    f.set_error(
+                        0,
+                        crate::i18n::t("There is already a category with this name").to_owned(),
+                    );
+                    return Outcome::Open;
+                }
+                Outcome::Done(CategoryEdit {
+                    target: self.target,
+                    name,
+                    types: normalize_types(&types),
+                    folder: folder.trim().to_owned(),
+                })
+            }
         }
     }
 }

@@ -147,6 +147,7 @@ image = { workspace = true, features = ["jpeg", "gif", "webp", "bmp"] }
 [target.'cfg(target_os = "macos")'.dependencies]
 # Finder's file icons (unix.rs file_icon); already in the tree through winit and rfd.
 objc2 = "0.6.5"
+objc2-core-foundation = { version = "0.3.2", default-features = false, features = ["std", "CFCalendar", "CFDateFormatter", "CFLocale", "CFString"] }
 # .torrent files and magnet links Finder hands over as Apple events (unix.rs open_events, #698).
 objc2-foundation = { version = "0.3.2", default-features = false, features = ["std", "NSString", "NSGeometry", "objc2-core-foundation", "NSAppleEventDescriptor", "NSAppleEventManager", "NSNotification", "NSURL", "NSArray"] }
 # The share sheet for a downloaded file from the browser popup's list (unix.rs share_file, #1496):
@@ -162,6 +163,11 @@ egui-wgpu = { version = "0.37.0", default-features = false, features = ["macos-w
 # Sign-in secrets in the login keychain (unix.rs, #44); already in the tree through rustls's
 # platform verifier.
 security-framework = "3.7.0"
+
+# The phone's Download video sheet shows the video's thumbnail (videodlg.rs): the sites' JPEG
+# and WebP pictures decoded; both decoders already in the tree for Linux's preview pane.
+[target.'cfg(target_os = "android")'.dependencies]
+image = { workspace = true, features = ["jpeg", "webp"] }
 
 # Crash reports on Linux and macOS: thread and process ids, signals (unix.rs).
 [target.'cfg(unix)'.dependencies]

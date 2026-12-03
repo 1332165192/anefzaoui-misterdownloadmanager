@@ -106,6 +106,9 @@ pub mod android;
 #[cfg(any(target_os = "android", feature = "android-core"))]
 #[cfg_attr(not(target_os = "android"), allow(dead_code))]
 pub mod phonebrowser;
+// Download video's sign-in through the phone's browser (its cookies for one site, for yt-dlp).
+#[cfg_attr(not(target_os = "android"), allow(dead_code))]
+mod signin;
 #[cfg(unix)]
 mod unix;
 mod update;

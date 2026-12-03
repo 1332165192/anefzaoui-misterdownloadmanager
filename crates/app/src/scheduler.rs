@@ -1893,7 +1893,7 @@ const WEEKDAYS: [&str; 7] = [
     crate::i18n::mark("Friday"),
     crate::i18n::mark("Saturday"),
 ];
-const MONTHS: [&str; 12] = [
+pub(crate) const MONTHS: [&str; 12] = [
     crate::i18n::mark("January"),
     crate::i18n::mark("February"),
     crate::i18n::mark("March"),
@@ -1909,7 +1909,7 @@ const MONTHS: [&str; 12] = [
     crate::i18n::mark("December"),
 ];
 /// The calendar's column heads, Sunday first.
-const SHORT_DAYS: [&str; 7] = [
+pub(crate) const SHORT_DAYS: [&str; 7] = [
     // i18n: Sunday, as short as a calendar's column head (two letters in English)
     crate::i18n::mark("Su"),
     // i18n: Monday, as short as a calendar's column head (two letters in English)

@@ -9,7 +9,8 @@
 //! [`run`] is the app on Android: the desktop's start-up (lib.rs `app`) without what a phone has
 //! no use for, and eframe's window on the Android app's activity.
 
-use std::sync::{Arc, OnceLock};
+use std::sync::{Arc, Mutex, OnceLock};
+use std::time::Duration;
 
 pub mod notices;
 
@@ -104,7 +105,7 @@ mod background {
                     return;
                 }
             }
-            if busy {
+            if busy || super::notices::resumes_waiting() {
                 super::take_stops(&mut app);
                 let mut out = ctx.run_pass(egui::RawInput::default(), |ctx| {
                     for cmd in std::mem::take(&mut quiet) {
@@ -205,6 +206,12 @@ pub trait Host: Send + Sync + 'static {
     /// or `light` (the status and navigation bars' icons drawn for a dark or a light page), and
     /// `ready` (the first frame is drawn: the launch screen goes).
     fn ui(&self, _what: &str, _arg: Option<&str>) {}
+    /// A question to the activity that answers (`Platform.call`): `notifyState` (`on`, `ask`:
+    /// never asked yet, or `off`), `notifyAsk` (Android's question, once), `online` (`1` or
+    /// `0`), `shareText` (Android's share sheet with `arg`).
+    fn query(&self, _what: &str, _arg: Option<&str>) -> Result<Option<String>, String> {
+        Err("not answered here".into())
+    }
     /// End the app's process: it has no screen and nothing runs any more (`background`); the
     /// running downloads' notifications go with it.
     fn exit(&self) {}
@@ -213,6 +220,94 @@ pub trait Host: Send + Sync + 'static {
 /// [`Host::browser`], for [`crate::phonebrowser`].
 pub fn browser_call(op: &str, a: Option<&str>, b: Option<&str>) -> Result<Option<String>, String> {
     host().ok_or("no host")?.browser(op, a, b)
+}
+
+/// [`Host::query`]: the activity's answer (None: none, or no activity).
+pub fn query(what: &str, arg: Option<&str>) -> Option<String> {
+    match host()?.query(what, arg) {
+        Ok(v) => v,
+        Err(e) => {
+            tracing::debug!("the activity's {what}: {e}");
+            None
+        }
+    }
+}
+
+/// Whether the downloads' notifications can show: `on`, `ask` (Android hasn't asked yet: the
+/// app asks at the first download) or `off` (refused, or turned off in Android's settings).
+/// Read again at most every 2 s (the person may come back from Android's settings).
+pub fn notifications() -> &'static str {
+    static LAST: Mutex<Option<(std::time::Instant, &'static str)>> = Mutex::new(None);
+    let mut last = LAST
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    if let Some((at, v)) = *last
+        && at.elapsed() < Duration::from_secs(2)
+    {
+        return v;
+    }
+    let v = match query("notifyState", None).as_deref() {
+        Some("off") => "off",
+        Some("ask") => "ask",
+        _ => "on",
+    };
+    *last = Some((std::time::Instant::now(), v));
+    v
+}
+
+/// Android's question about notifications, at a moment that explains it (the first download);
+/// asked once (the activity keeps whether it was).
+pub fn ask_notifications() {
+    if notifications() == "ask" {
+        let _ = query("notifyAsk", None);
+    }
+}
+
+/// Whether the phone has a network that reaches the internet (Android's view of it), read
+/// again at most every 2 s. True when it can't be told.
+pub fn online() -> bool {
+    static LAST: Mutex<Option<(std::time::Instant, bool)>> = Mutex::new(None);
+    let mut last = LAST
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    if let Some((at, v)) = *last
+        && at.elapsed() < Duration::from_secs(2)
+    {
+        return v;
+    }
+    let v = query("online", None).as_deref() != Some("0");
+    *last = Some((std::time::Instant::now(), v));
+    v
+}
+
+/// Android's time picker (its clock face, the phone's 12 or 24 hours), waiting for the person:
+/// the time chosen, None when cancelled. From a thread of the app's own ([`crate::winui::start_pick`]).
+pub fn pick_time(h: u8, m: u8) -> Option<(u8, u8)> {
+    let answer = host()?.pick("time", Some(&format!("{h:02}:{m:02}")))?;
+    let (h, m) = answer.split_once(':')?;
+    Some((h.parse().ok()?, m.parse().ok()?))
+}
+
+/// The browser's bottom bar asked for another of MDM's pages, taken by the next frame.
+static SHOW_TAB: Mutex<Option<String>> = Mutex::new(None);
+
+/// MDM's page `name` (`downloads`, `queues`, `settings`) shown when its screen comes to the front.
+pub fn show_tab(name: &str) {
+    *SHOW_TAB
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner) = Some(name.to_owned());
+    #[cfg(target_os = "android")]
+    if let Some(ctx) = CONTEXT.get() {
+        ctx.request_repaint();
+    }
+}
+
+/// The page the browser asked for, once.
+pub fn take_tab() -> Option<String> {
+    SHOW_TAB
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
+        .take()
 }
 
 /// A light haptic tick (a switch, a long press, a primary action), as the phone's settings allow.
@@ -306,6 +401,23 @@ pub fn open_with_system(kind: &str, target: &str) -> Result<(), String> {
     host()
         .ok_or_else(|| "no Android host".to_owned())?
         .open(kind, target)
+        // Java's reasons for the person, in the interface's language (they were shown in
+        // English inside a German sentence).
+        .map_err(|e| match e.as_str() {
+            // i18n: why a file couldn't be opened on the phone: no app installed handles its type
+            "no app on this phone opens it" => {
+                crate::i18n::t("no app on this phone opens it").to_owned()
+            }
+            // i18n: why a web page couldn't be opened on the phone: the address isn't a web page
+            "not a web page" => crate::i18n::t("not a web page").to_owned(),
+            _ => e,
+        })
+}
+
+/// The package's versionCode (Play's build number), as About shows it beside the version.
+pub fn version_code() -> Option<&'static str> {
+    static CODE: OnceLock<Option<String>> = OnceLock::new();
+    CODE.get_or_init(|| query("versionCode", None)).as_deref()
 }
 
 /// Back on the main screen: the app goes to the background ([`Host::to_back`]).
@@ -498,6 +610,7 @@ pub fn run(
                 applied: 1.0,
                 frames: 0,
                 keyboard: None,
+                field: None,
             }))
         }),
     );
@@ -1020,6 +1133,9 @@ struct OnAndroid {
     frames: u32,
     /// The soft keyboard's kind last told to the activity (phonekit's `Keyboard`).
     keyboard: Option<crate::phonekit::Keyboard>,
+    /// The text box with the keys as the keyboard was last told it ([`sync_field`]): its id,
+    /// its text and its cursor (characters).
+    field: Option<(egui::Id, String, (usize, usize))>,
 }
 
 /// The app, waited for if the background runner is ticking it.
@@ -1056,6 +1172,16 @@ fn take_stops(app: &mut crate::app::App) {
     for id in ids {
         tracing::info!("the notification's Stop for download {id}");
         app.stop_by_hand(id);
+    }
+    // A download's notification's Cancel.
+    for id in notices::take_cancels() {
+        tracing::info!("the notification's Cancel for download {id}");
+        app.cancel_download(id);
+    }
+    // A paused download's notification's Resume.
+    for id in notices::take_resumes() {
+        tracing::info!("the notification's Resume for download {id}");
+        app.resume_from_notice(id);
     }
 }
 
@@ -1094,6 +1220,7 @@ impl eframe::App for OnAndroid {
         let closes = crate::crash::other_windows() || app.phone_overlay(ui.ctx());
         BACK_CLOSES.store(closes, std::sync::atomic::Ordering::Relaxed);
         drop(app);
+        self.sync_field(ui.ctx());
         // The bars' icons follow the page's light or dark; the launch screen stays until the
         // second frame is drawn (the first lays the fonts out).
         bars(crate::theme::colors().dark);
@@ -1172,14 +1299,13 @@ impl OnAndroid {
             .input(|i| i.viewport().native_pixels_per_point)
             .unwrap_or(1.0);
         let (density, font_scale) = display();
-        // On a phone's screen (narrower than the phone layout's limit, in dp) the font size set
-        // in Android's settings scales the text only, as Android's own apps do: rows grow with
-        // their text (phonekit). The desktop's layout (a tablet, a phone turned) is zoomed by
-        // it as a whole, as before.
-        let px_wide = ctx.viewport_rect().width() * ctx.pixels_per_point();
-        let phone = density > 0.0 && px_wide / density < crate::app::phone::PHONE_WIDTH;
-        crate::phonekit::set_text_scale(if phone { font_scale } else { 1.0 });
-        let want = device_zoom(density, if phone { 1.0 } else { font_scale }, native);
+        // Every screen on Android is the phone's (`phone::active`, in either orientation), built
+        // in dp from phonekit's parts: the font size set in Android's settings scales the text
+        // only, as Android's own apps do (rows grow with their text). Zooming everything by it
+        // where the screen is wide (a phone on its side) halved the width at 200 %, which then
+        // took the bottom bar, the bars and all drawn twice as large over the list.
+        crate::phonekit::set_text_scale(font_scale);
+        let want = device_zoom(density, 1.0, native);
         if (want - self.applied).abs() < 0.001 {
             return;
         }
@@ -1206,6 +1332,7 @@ impl OnAndroid {
                 activity.hide_soft_input(false);
             }
             self.keyboard = None;
+            self.field = None;
             if !self.typed.is_empty() {
                 self.typed.clear();
                 activity.set_text_input_state(TextInputState {
@@ -1218,8 +1345,13 @@ impl OnAndroid {
         }
         self.typing = true;
         // The keyboard the box wants (phonekit): numbers, an address, or text; told to the
-        // activity when it changes.
-        let kind = crate::phonekit::take_keyboard();
+        // activity when it changes. A frame that didn't say (the box not drawn in it: a sheet's
+        // sizing pass, a page's first frame) keeps the box's keyboard: telling the activity
+        // restarts the keyboard, which then jumps between its layouts while the user types.
+        let kind = match crate::phonekit::take_keyboard() {
+            Some(k) => k,
+            None => self.keyboard.unwrap_or_default(),
+        };
         if self.keyboard != Some(kind) {
             use egui_winit::winit::platform::android::activity::input::{
                 ImeOptions, InputType, TextInputAction,
@@ -1233,11 +1365,43 @@ impl OnAndroid {
                 }
                 crate::phonekit::Keyboard::Text => InputType::TYPE_CLASS_TEXT,
             };
-            activity.set_ime_editor_info(input, TextInputAction::Done, ImeOptions::empty());
+            // Never Android's full-screen keyboard (extract mode, a phone on its side): the box
+            // and its sheet stay in sight above the keys. (The crate spells it IMG_.)
+            activity.set_ime_editor_info(
+                input,
+                TextInputAction::Done,
+                ImeOptions::IMG_FLAG_NO_EXTRACT_UI | ImeOptions::IME_FLAG_NO_FULLSCREEN,
+            );
             self.keyboard = Some(kind);
+            // The keyboard starts again: it is told the box's text and cursor again.
+            if let Some((_, text, sel)) = &self.field {
+                activity.set_text_input_state(ime_state(text, *sel));
+            }
         }
-        let now = activity.text_input_state().text;
+        let state = activity.text_input_state();
+        let now = state.text;
         if now == self.typed {
+            // The keyboard moved the cursor itself (Gboard's swipe along the space bar): the box's
+            // cursor follows, a tap on the box no longer placing it (phonekit's `field`).
+            if let Some((id, text, sel)) = &mut self.field
+                && *text == now
+            {
+                let (a, b) = (state.selection.start, state.selection.end);
+                let ime_sel = (a.min(b), a.max(b));
+                if ime_sel != utf16_span(text, *sel)
+                    && let Some(mut edit) = egui::text_edit::TextEditState::load(ctx, *id)
+                {
+                    let at = |u: usize| chars_at_utf16(text, u);
+                    let range = egui::text::CCursorRange::two(
+                        egui::text::CCursor::new(at(ime_sel.0)),
+                        egui::text::CCursor::new(at(ime_sel.1)),
+                    );
+                    edit.cursor.set_char_range(Some(range));
+                    edit.store(ctx, *id);
+                    *sel = (at(ime_sel.0), at(ime_sel.1));
+                    ctx.request_repaint();
+                }
+            }
             return;
         }
         let (gone, came) = typed_change(&self.typed, &now);
@@ -1270,6 +1434,119 @@ impl OnAndroid {
         }
         self.typed = now;
     }
+
+    /// After the frame: the keyboard is told the text box's own text and cursor whenever they
+    /// aren't what it holds. A box that gets the keys while it already holds text (an address
+    /// filled in from the clipboard, a share, the browser) starts the keyboard with that text,
+    /// so its Backspace (one, held, or a word at a time) has something to delete; text the app
+    /// changed itself (Paste, Clear, a look-up's address) and a cursor moved by a tap reach the
+    /// keyboard too. Every egui text box says its text in its output events (the accessibility
+    /// ones): no box has to report itself.
+    fn sync_field(&mut self, ctx: &egui::Context) {
+        let Some(activity) = ACTIVITY.get() else {
+            return;
+        };
+        if !ctx.egui_wants_keyboard_input() {
+            return;
+        }
+        let Some(id) = ctx.memory(|m| m.focused()) else {
+            return;
+        };
+        let said = ctx.output(|o| {
+            o.events.iter().rev().find_map(|e| {
+                let w = e.widget_info();
+                (w.role == egui::Role::TextInput)
+                    .then(|| w.current_text_value.clone())
+                    .flatten()
+            })
+        });
+        // A kit field says its own text each frame it has the keys (phonekit's `field`): the
+        // events say nothing for one given the keys by a tap on its box.
+        let kit = crate::phonekit::take_field_text()
+            .filter(|(k, _)| *k == id)
+            .map(|(_, t)| t);
+        let said = kit.or(said);
+        let known = match (&self.field, said) {
+            (_, Some(text)) => text,
+            (Some((was, text, _)), None) if *was == id => text.clone(),
+            // A box that has the keys but said nothing yet: its first frame comes next.
+            _ => return,
+        };
+        // A password box says bullets, not its text: the keyboard isn't told those.
+        if !known.is_empty()
+            && known
+                .chars()
+                .all(|c| c == egui::epaint::text::PASSWORD_REPLACEMENT_CHAR || c == '\u{34F}')
+        {
+            return;
+        }
+        let chars = known.chars().count();
+        let sel = egui::text_edit::TextEditState::load(ctx, id)
+            .and_then(|s| s.cursor.char_range())
+            .map_or((chars, chars), |r| {
+                let (a, b) = (r.primary.index.0, r.secondary.index.0);
+                (a.min(b).min(chars), a.max(b).min(chars))
+            });
+        let same_box = self.field.as_ref().is_some_and(|(was, _, _)| *was == id);
+        let ime = activity.text_input_state();
+        // The keyboard typed since this frame's input was read: its text comes as the next
+        // frame's events first (else that typing would be lost).
+        if same_box && ime.text != self.typed {
+            ctx.request_repaint();
+            return;
+        }
+        // The keyboard holds the box's text and cursor already (it typed them): left alone, so
+        // the word it is composing (its suggestions, its autocorrection) goes on undisturbed.
+        let want = utf16_span(&known, sel);
+        let (a, b) = (ime.selection.start, ime.selection.end);
+        if same_box && ime.text == known && (a.min(b), a.max(b)) == want {
+            self.typed = known.clone();
+            self.field = Some((id, known, sel));
+            return;
+        }
+        tracing::debug!(
+            "keyboard told the box's text ({} chars, cursor {:?})",
+            chars,
+            sel
+        );
+        activity.set_text_input_state(ime_state(&known, sel));
+        self.typed = known.clone();
+        self.field = Some((id, known, sel));
+    }
+}
+
+/// The keyboard's state for a text box: its text, its cursor or selection (`sel`, characters;
+/// the activity counts UTF-16 units, as Java does) and nothing being composed.
+#[cfg(target_os = "android")]
+fn ime_state(
+    text: &str,
+    sel: (usize, usize),
+) -> egui_winit::winit::platform::android::activity::input::TextInputState {
+    use egui_winit::winit::platform::android::activity::input::{TextInputState, TextSpan};
+    let (start, end) = utf16_span(text, sel);
+    TextInputState {
+        text: text.to_owned(),
+        selection: TextSpan { start, end },
+        compose_region: None,
+    }
+}
+
+/// `sel` (character offsets in `text`) as UTF-16 offsets, the units Android's text uses.
+pub fn utf16_span(text: &str, sel: (usize, usize)) -> (usize, usize) {
+    let at = |n: usize| text.chars().take(n).map(char::len_utf16).sum::<usize>();
+    (at(sel.0), at(sel.1))
+}
+
+/// The character offset in `text` at UTF-16 offset `u` (Android's), [`utf16_span`]'s inverse.
+pub fn chars_at_utf16(text: &str, u: usize) -> usize {
+    let mut units = 0;
+    for (k, c) in text.chars().enumerate() {
+        if units >= u {
+            return k;
+        }
+        units += c.len_utf16();
+    }
+    text.chars().count()
 }
 
 /// What changed from `old` to `new` (a soft keyboard's text, [`OnAndroid::typed_events`]): how
@@ -1705,5 +1982,21 @@ mod tests {
         assert_eq!(got[1].langs, ["und-Arab"]);
         assert_eq!(got[3].langs, ["und-Zsye", "und-Zsym"]);
         assert!(parse_fonts_xml("not xml", dir).is_empty());
+    }
+
+    /// The keyboard is told a box's cursor in UTF-16 units: an emoji counts two, an accent one.
+    #[test]
+    fn cursor_in_utf16_units() {
+        assert_eq!(utf16_span("https://a.b/c", (13, 13)), (13, 13));
+        assert_eq!(utf16_span("", (0, 0)), (0, 0));
+        assert_eq!(utf16_span("é😀x", (2, 3)), (3, 4));
+        assert_eq!(chars_at_utf16("é😀x", 3), 2);
+        assert_eq!(chars_at_utf16("abc", 9), 3);
+        // What the keyboard deleted from the end of the box's own text: one Backspace each.
+        assert_eq!(
+            typed_change("https://a.b/c", "https://a.b/"),
+            (1, String::new())
+        );
+        assert_eq!(typed_change("https://a.b/c", ""), (13, String::new()));
     }
 }

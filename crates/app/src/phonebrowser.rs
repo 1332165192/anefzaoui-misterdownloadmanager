@@ -162,6 +162,25 @@ pub fn act(what: Action) -> Result<(), String> {
     crate::android::browser_call(op, None, None).map(|_| ())
 }
 
+/// The browser's bottom bar chose another of MDM's pages (`downloads`, `queues`, `settings`):
+/// MDM's screen shows it as it comes to the front, the browser's tabs kept as they are.
+pub fn show_tab(name: &str) {
+    crate::android::show_tab(name);
+}
+
+/// A video page went from the browser to Download video: when that closes, the browser comes
+/// back (Back from it returns to the page, not to MDM's last page).
+pub static FROM_BROWSER: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// What the browser says when it is in front again ([`take_notice`]): Download video, opened
+/// from it, added the video ("Downloading Talk.mp4"); the app goes back to the page then.
+pub static NOTICE: std::sync::Mutex<Option<String>> = std::sync::Mutex::new(None);
+
+/// The browser's notice ([`NOTICE`]), once.
+pub fn take_notice() -> Option<String> {
+    NOTICE.lock().ok()?.take()
+}
+
 /// The browser on screen, at `url` in a new tab (None: as it was left, or its home page).
 pub fn open(url: Option<&str>) {
     if let Err(e) = crate::android::browser_call("open", url, None) {
@@ -194,11 +213,15 @@ pub struct Caught {
     pub user_agent: Option<String>,
     /// From a private tab: not written to the saved list (as a private window's download).
     pub private: bool,
+    /// Asked first in MDM's own Add a link sheet (its name, size, Save to, Start / Later), as
+    /// a link added in the app is: a download the page started, a link or an image chosen.
+    /// Without it, added and started at once (Video found's "Download this file").
+    pub ask: bool,
 }
 
 impl Caught {
-    /// The command the app's command channel takes for it: added and started at once (the
-    /// browser asked first, in its own sheet), as the extension's download is.
+    /// The command the app's command channel takes for it: added and started at once, as the
+    /// extension's download is, or shown first in the Add a link sheet ([`Caught::ask`]).
     fn command(self) -> mdm_ipc::Command {
         let blank = |s: Option<String>| s.filter(|v| !v.trim().is_empty());
         let page = blank(self.page);
@@ -217,7 +240,7 @@ impl Caught {
             cookies: blank(self.cookies),
             user_agent: blank(self.user_agent),
             private: self.private,
-            silent: true,
+            silent: !self.ask,
             ..Default::default()
         }
     }
@@ -257,6 +280,11 @@ pub fn download(json: &str) -> Result<(), String> {
     if let Some(why) = refused(&caught.url).or_else(|| caught.page.as_deref().and_then(refused)) {
         return Err(why);
     }
+    // Asked in MDM's sheet: once it is answered (Start, Later, Cancel, a duplicate's question),
+    // the app goes back to the page, as from Download video (phonesystem.rs).
+    if caught.ask {
+        FROM_BROWSER.store(true, std::sync::atomic::Ordering::Relaxed);
+    }
     crate::android::hand_command(caught.command());
     Ok(())
 }
@@ -284,6 +312,7 @@ pub fn video(json: &str) -> Result<(), String> {
         return Err(why);
     }
     let blank = |s: Option<String>| s.filter(|v| !v.trim().is_empty());
+    FROM_BROWSER.store(true, std::sync::atomic::Ordering::Relaxed);
     crate::android::hand_command(mdm_ipc::Command {
         video_page: Some(v.page.clone()),
         video_title: blank(v.title),
@@ -347,22 +376,31 @@ impl SettingsRows {
                         &[
                             (
                                 "when",
-                                &crate::model::when_text(
+                                &crate::app::phone::phone_when(
                                     at.with_timezone(&chrono::Local).naive_local(),
                                 ),
                             ),
                             ("n", &crate::i18n::ltr(&rules)),
                         ],
                     ),
-                    None => t("With the EasyList and EasyPrivacy lists. Each site's shield turns it off for that site.").to_owned(),
+                    // Loaded, with no update time (lists put there by hand, an older build): its
+                    // own state, not the switch's sentence again (N8).
+                    None => crate::i18n::fmt(
+                        // i18n: the phone's Settings → Browser: the block lists are loaded; {n} = how many rules
+                        t("Loaded, {n} rules"),
+                        &[("n", &crate::i18n::ltr(&rules))],
+                    ),
                 }
             }
-            "updating" => format!("{waiting} {}", t("Updating…")),
-            "failed" => format!(
-                "{waiting} {}",
-                t("The block lists couldn't be downloaded. They are tried again later.")
-            ),
-            _ => waiting.to_owned(),
+            // The lists' own state only (the switch above says what it means for blocking).
+            "updating" => t("Updating…").to_owned(),
+            "failed" => {
+                t("The block lists couldn't be downloaded. They are tried again later.").to_owned()
+            }
+            _ => {
+                let _ = waiting;
+                t("Not downloaded yet").to_owned()
+            }
         }
     }
 }
@@ -382,7 +420,7 @@ impl crate::app::phone::BrowserSettings for SettingsRows {
                     on: Some(on),
                     // Until the lists load, blocking waits for them: said under the switch.
                     summary: Some(if on && !ready {
-                        Self::lists_line()
+                        t("Ad blocking starts once its lists have downloaded.").to_owned()
                     } else {
                         t("With the EasyList and EasyPrivacy lists. Each site's shield turns it off for that site.").to_owned()
                     }),
@@ -456,8 +494,24 @@ pub fn add_link(url: &str) {
 pub fn texts_json() -> String {
     // Each one is translated where it is shown: here, for the browser.
     const TEXTS: &[&str] = &[
-        // i18n: the phone's browser: the address bar's hint
-        "Search or type an address",
+        // The app's bottom bar, drawn in the browser too (phone.rs Tab::label).
+        "Downloads",
+        "Browser",
+        "Queues",
+        "Settings",
+        // i18n: the phone's browser: the snackbar's button after a download started: show it in MDM's Downloads
+        "View",
+        // i18n: the phone's browser: a button over a private tab: close every private tab (their history and cookies go)
+        "Close private tabs",
+        // i18n: the phone's browser: the snackbar after the private tabs closed
+        "Private tabs closed",
+        // i18n: the phone's browser: the shield's count under it, "3 blocked"
+        "{n} blocked",
+        // i18n: the phone's browser's shield sheet: no count yet, the block lists aren't there
+        "Lists not downloaded yet",
+        // i18n: the phone's browser: the shield before the block lists are there
+        "Ad blocking starts soon",
+        // i18n: the phone's browser: the address bar's hint        "Search or type an address",
         // i18n: the phone's browser: a button, back to the page before
         "Back",
         // i18n: the phone's browser: a button, forward to the next page
@@ -548,10 +602,17 @@ pub fn texts_json() -> String {
         "Requests on this page: {n}",
         // i18n: the phone's browser: a chip over the page: a video was found
         "Video found",
+        // i18n: the phone's browser: Video found's sheet: download the page's video file itself, with MDM (no helper needed)
+        "Download this file",
+        // i18n: the phone's browser: Video found's sheet: open Download video for the page's qualities and formats (yt-dlp)
+        "More qualities and formats",
         // i18n: the phone's browser: the download sheet's title
         "Download file",
         // i18n: the phone's browser: the download sheet: the file's size is not known
         "Size unknown",
+        "{n} KB",
+        "{n} MB",
+        "{n} GB",
         // i18n: the phone's browser: the download sheet: a button, download with MDM
         "Download",
         // i18n: the phone's browser: a button, cancel

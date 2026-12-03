@@ -48,7 +48,6 @@ impl App {
         p: &mut TorrentPage,
     ) -> bool {
         let t = kit::tones();
-        let tr = crate::i18n::t;
         let Some(item) = self.items.iter().find(|i| i.id == p.id) else {
             return true;
         };
@@ -70,10 +69,13 @@ impl App {
             egui::Sense::drag(),
         );
         let mut act: Option<Cmd> = None;
-        egui::ScrollArea::vertical()
-            .id_salt(("phone-torrent", p.id, p.tab))
-            .auto_shrink([false, false])
-            .show(&mut body, |ui| {
+        crate::phonekit::scroll(
+            &mut body,
+            egui::Id::unique(("phone-torrent", p.id, p.tab)),
+            egui::ScrollArea::vertical()
+                .id_salt(("phone-torrent", p.id, p.tab))
+                .auto_shrink([false, false]),
+            |ui| {
                 ui.spacing_mut().item_spacing.y = 0.0;
                 let row = |ui: &mut Ui, k: &str, title: &str, summary: &str, value: &str| {
                     let r = Row::new(title)
@@ -93,7 +95,7 @@ impl App {
                         r,
                         Ico::Magnet,
                         &name,
-                        tr("Shown while the torrent is downloading."),
+                        crate::i18n::t("Shown while the torrent is downloading."),
                         None,
                     );
                     return;
@@ -131,45 +133,48 @@ impl App {
                         );
                         kit::progress(ui, b, frac, t.primary, t.secondary_container);
                         let of = crate::i18n::fmt(
-                            tr("{done} of {size}"),
+                            crate::i18n::t("{done} of {size}"),
                             &[
                                 ("done", &crate::i18n::ltr(&model::size(done))),
                                 ("size", &crate::i18n::ltr(&model::size(total))),
                             ],
                         );
-                        row(ui, "done", tr("Downloaded"), "", &of);
+                        row(ui, "done", crate::i18n::t("Downloaded"), "", &of);
                         if let Some(s) = st {
                             row(
                                 ui,
                                 "down",
-                                tr("Transfer rate"),
+                                crate::i18n::t("Transfer rate"),
                                 "",
                                 &crate::i18n::ltr(&model::rate(s.down_speed)),
                             );
                             row(
                                 ui,
                                 "up",
-                                tr("Upload speed"),
+                                crate::i18n::t("Upload speed"),
                                 "",
                                 &crate::i18n::ltr(&model::rate(s.up_speed)),
                             );
                             let peers = crate::i18n::fmt(
-                                tr("{live} connected, {known} known"),
+                                crate::i18n::t("{live} connected, {known} known"),
                                 &[
                                     ("live", &crate::i18n::integer(s.peers_live as u64)),
                                     ("known", &crate::i18n::integer(s.peers_seen as u64)),
                                 ],
                             );
-                            row(ui, "peers", tr("Peers"), &peers, "");
+                            row(ui, "peers", crate::i18n::t("Peers"), &peers, "");
                             row(
                                 ui,
                                 "sent",
-                                tr("Uploaded"),
+                                crate::i18n::t("Uploaded"),
                                 "",
                                 &crate::i18n::ltr(&model::size(s.uploaded)),
                             );
                             if let Some(e) = &s.error {
-                                let r = Row::new(tr("Error")).summary(e).icon(Ico::Error).danger();
+                                let r = Row::new(crate::i18n::t("Error"))
+                                    .summary(e)
+                                    .icon(Ico::Error)
+                                    .danger();
                                 let _ = kit::row(ui, egui::Id::unique("phone-torrent-error"), &r);
                             }
                         }
@@ -178,7 +183,13 @@ impl App {
                             .as_ref()
                             .map(|t| t.hash.clone())
                             .unwrap_or_default();
-                        row(ui, "hash", tr("Info hash"), &crate::i18n::ltr(&hash), "");
+                        row(
+                            ui,
+                            "hash",
+                            crate::i18n::t("Info hash"),
+                            &crate::i18n::ltr(&hash),
+                            "",
+                        );
                         // Its own commands, the list's: Pause or Resume, Recheck.
                         let running = item.live.is_some();
                         let (label, cmd) = if running {
@@ -255,8 +266,8 @@ impl App {
                                 ui,
                                 r,
                                 Ico::Globe,
-                                tr("Peers"),
-                                tr("No peers yet"),
+                                crate::i18n::t("Peers"),
+                                crate::i18n::t("No peers yet"),
                                 None,
                             );
                         }
@@ -277,7 +288,7 @@ impl App {
                             row(
                                 ui,
                                 "no-trackers",
-                                tr("None: peers come from the DHT and other peers"),
+                                crate::i18n::t("None: peers come from the DHT and other peers"),
                                 "",
                                 "",
                             );
@@ -291,8 +302,14 @@ impl App {
                     }
                 }
                 ui.add_space(24.0);
-            });
-        let labels = [tr("General"), tr("Files"), tr("Peers"), tr("Trackers")];
+            },
+        );
+        let labels = [
+            crate::i18n::t("General"),
+            crate::i18n::t("Files"),
+            crate::i18n::t("Peers"),
+            crate::i18n::t("Trackers"),
+        ];
         if let Some(k) = kit::tabs(
             ui,
             tabs_at,

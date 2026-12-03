@@ -98,7 +98,23 @@ object Platform {
                 Notices.update(app, a.orEmpty())
                 "ok:"
             }
-            "pick" -> activity.get()?.let { Picker.pick(it, a.orEmpty()) }?.let { "ok:$it" } ?: "none"
+            "pick" -> activity.get()?.let { Picker.pick(it, a.orEmpty(), b) }?.let { "ok:$it" } ?: "none"
+            // The downloads' notifications: on, never asked (Android 13+), or off.
+            "notifyState" -> "ok:" + Notify.state(app)
+            // Android's question, once, at the first download (MainActivity asks it).
+            "notifyAsk" -> (activity.get() as? MainActivity)?.let {
+                it.askNotifications()
+                "ok:"
+            } ?: "err:no activity"
+            // A network that reaches the internet: 1, else 0.
+            "online" -> "ok:" + if (Notify.online(app)) "1" else "0"
+            // Android's share sheet with a text (Tell a friend).
+            "shareText" -> {
+                val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, a.orEmpty())
+                val chooser = Intent.createChooser(send, null).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                (activity.get() ?: app).startActivity(chooser)
+                "ok:"
+            }
             "status" -> {
                 Transfers.status(app, a.orEmpty(), b.orEmpty())
                 "ok:"
@@ -109,6 +125,8 @@ object Platform {
             }
             // The package's versionName, as the system and the store show it (About shows it).
             "version" -> app.packageManager.getPackageInfo(app.packageName, 0).versionName?.let { "ok:$it" } ?: "none"
+            // Its versionCode (the store's build number), for About.
+            "versionCode" -> "ok:" + androidx.core.content.pm.PackageInfoCompat.getLongVersionCode(app.packageManager.getPackageInfo(app.packageName, 0))
             // The app's window ended by itself: the app starts again in a new process (Restart).
             "restart" -> {
                 Notices.clearRunning(app)
@@ -308,8 +326,15 @@ object Opener {
             "url" -> Uri.parse(target).takeIf { it.scheme == "http" || it.scheme == "https" }
                 ?.let { Intent(Intent.ACTION_VIEW, it).addCategory(Intent.CATEGORY_BROWSABLE) }
                 ?: throw IllegalArgumentException("not a web page")
-            "folder" -> Intent(DownloadManager.ACTION_VIEW_DOWNLOADS)
+            // The download's own folder in Files (M15), else Android's Downloads.
+            "folder" -> folderIntent(target) ?: Intent(DownloadManager.ACTION_VIEW_DOWNLOADS)
             // Settings → Notifications: Android's own settings of the app's notifications.
+            // Android's "Open by default" for MDM (its links: web pages, magnets), M13.
+            "open-by-default" -> if (Build.VERSION.SDK_INT >= 31) {
+                Intent(android.provider.Settings.ACTION_APP_OPEN_BY_DEFAULT_SETTINGS, Uri.parse("package:${context.packageName}"))
+            } else {
+                Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${context.packageName}"))
+            }
             "notifications" -> Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS)
                 .putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, context.packageName)
             "view", "chooser" -> {
@@ -332,9 +357,53 @@ object Opener {
         if (context !is Activity) intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         try {
             context.startActivity(intent)
-        } catch (e: ActivityNotFoundException) {
+        } catch (e: Exception) {
+            if (e !is ActivityNotFoundException && e !is SecurityException) throw e
+            if (kind == "folder" && intent.action == Intent.ACTION_VIEW) {
+                val downloads = Intent(DownloadManager.ACTION_VIEW_DOWNLOADS)
+                if (context !is Activity) downloads.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                context.startActivity(downloads)
+                return
+            }
             throw IllegalStateException("no app on this phone opens it")
         }
     }
+
+    /** A folder on the phone's own storage as Files opens it (its documents provider's address). */
+    @Suppress("DEPRECATION")
+    private fun folderIntent(path: String): Intent? {
+        val root = android.os.Environment.getExternalStorageDirectory().path
+        if (path.isEmpty() || !path.startsWith(root)) return null
+        val inside = path.removePrefix(root).trim('/')
+        val uri = android.provider.DocumentsContract.buildDocumentUri(
+            "com.android.externalstorage.documents", "primary:$inside",
+        )
+        return Intent(Intent.ACTION_VIEW)
+            .setDataAndType(uri, android.provider.DocumentsContract.Document.MIME_TYPE_DIR)
+    }
 }
 
+/** The downloads' notifications and the network, as the app asks about them. */
+object Notify {
+    private const val PREFS = "notify"
+
+    /** `on`; `ask` while Android 13+ hasn't asked yet; `off` (refused, or turned off). */
+    fun state(context: Context): String {
+        val enabled = androidx.core.app.NotificationManagerCompat.from(context).areNotificationsEnabled()
+        if (enabled) return "on"
+        val asked = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean("asked", false)
+        return if (Build.VERSION.SDK_INT >= 33 && !asked) "ask" else "off"
+    }
+
+    fun markAsked(context: Context) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean("asked", true).apply()
+    }
+
+    fun online(context: Context): Boolean = try {
+        val cm = context.getSystemService(android.net.ConnectivityManager::class.java)
+        val caps = cm?.getNetworkCapabilities(cm.activeNetwork)
+        caps?.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_INTERNET) == true
+    } catch (e: Exception) {
+        true
+    }
+}

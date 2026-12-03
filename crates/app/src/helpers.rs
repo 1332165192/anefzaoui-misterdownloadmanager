@@ -742,7 +742,13 @@ pub struct Programs {
     beside: bool,
     /// That read, on its way: the rows show what was read before until it is in.
     reading: Option<std::sync::mpsc::Receiver<ProgramsRead>>,
+    /// On a phone (helpersphone.rs): a row's dialog.
+    phone: phonepage::PhoneUi,
 }
+
+// The phone's Helpers page, built from phonekit's parts.
+#[path = "helpersphone.rs"]
+mod phonepage;
 
 /// What the Helpers window reads from the disk ([`Programs::look`]).
 struct ProgramsRead {
@@ -947,6 +953,7 @@ impl Programs {
             probe: RuntimeProbe::default(),
             beside,
             reading: None,
+            phone: Default::default(),
         };
         p.look();
         p
@@ -1204,6 +1211,9 @@ impl Programs {
                 self.error = None;
             }
         }
+        if crate::app::phone::active(ctx) {
+            return self.phone_page(ctx, rt);
+        }
         window(
             ctx,
             "video-helpers",
@@ -1305,8 +1315,8 @@ impl Programs {
             let checking = self.checking.as_ref().is_some_and(|(c, _)| *c == h);
             let downloading = self.installing.as_ref().is_some_and(|(i, _)| *i == h);
             // Whether MDM downloads a copy of its own on this system and processor: yt-dlp
-            // almost everywhere, gallery-dl not on macOS nor Linux on ARM, ffmpeg on 64-bit
-            // Windows only (BtbN builds none for 32-bit Windows).
+            // almost everywhere, gallery-dl not on macOS nor Linux on ARM, ffmpeg on Windows
+            // only (MDM's own build, #2316, for x64, ARM64 and 32-bit).
             let has_own = match h {
                 Helper::YtDlp => mdm_tools::ytdlp_asset().is_some(),
                 Helper::GalleryDl => mdm_tools::gallery::asset().is_some(),

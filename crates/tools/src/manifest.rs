@@ -270,6 +270,7 @@ impl Master {
                 id,
                 ext: "mp4".into(),
                 height: f.height,
+                width: f.width,
                 fps: f.fps,
                 video: f.video(),
                 audio: f.audio(),
@@ -832,6 +833,15 @@ impl Hops<'_> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// `v` without its pictures' widths: the yt-dlp answers kept here were cut down to what
+    /// these tests compared before widths were read (`resolve::Format::width`).
+    fn widthless(mut v: Video) -> Video {
+        for f in &mut v.formats {
+            f.width = None;
+        }
+        v
+    }
     use crate::resolve::{choices, sub_choices};
     use std::io::{BufRead, BufReader, Read, Write};
     use std::path::PathBuf;
@@ -926,9 +936,11 @@ mod tests {
                 first,
                 "{case}: the length's playlist"
             );
-            let ours = master
-                .video(&fixture(case, "media.m3u8"))
-                .unwrap_or_else(|| panic!("{case}: no video"));
+            let ours = widthless(
+                master
+                    .video(&fixture(case, "media.m3u8"))
+                    .unwrap_or_else(|| panic!("{case}: no video")),
+            );
             let theirs = crate::resolve::parse(fixture(case, "ytdlp.json").as_bytes()).unwrap();
             let ids = |v: &Video| v.formats.iter().map(|f| f.id.clone()).collect::<Vec<_>>();
             assert_eq!(ids(&ours), ids(&theirs), "{case}: order");
@@ -1484,7 +1496,7 @@ mod tests {
                 ..ok("")
             },
         }));
-        let v = fetch_now(&first.url("/r/start.m3u8"), BUDGET).unwrap();
+        let v = widthless(fetch_now(&first.url("/r/start.m3u8"), BUDGET).unwrap());
         let theirs = crate::resolve::parse(fixture("redirect", "ytdlp.json").as_bytes()).unwrap();
         assert_eq!(
             v,
