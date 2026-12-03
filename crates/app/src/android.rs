@@ -1562,12 +1562,13 @@ pub fn typed_change(old: &str, new: &str) -> (usize, String) {
 }
 
 /// One of Android's font families (/system/etc/fonts.xml): its name (`sans-serif`…) or the
-/// languages it is for (`und-Arab`, `zh-Hans`, `ja`…), and its regular font's file.
+/// languages it is for (`und-Arab`, `zh-Hans`, `ja`…), and its regular font's file and face index.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct FontFamily {
     pub name: Option<String>,
     pub langs: Vec<String>,
     pub file: std::path::PathBuf,
+    pub index: u32,
 }
 
 /// Android's font families, in the order the system falls back through them (fonts.xml's own),
@@ -1614,6 +1615,10 @@ pub fn parse_fonts_xml(xml: &str, dir: &std::path::Path) -> Vec<FontFamily> {
                     .map(str::to_owned)
                     .collect(),
                 file: dir.join(file),
+                index: font
+                    .attribute("index")
+                    .and_then(|index| index.parse().ok())
+                    .unwrap_or_default(),
             })
         })
         .collect()
@@ -1980,6 +1985,10 @@ mod tests {
         );
         assert_eq!(got[0].name.as_deref(), Some("sans-serif"));
         assert_eq!(got[1].langs, ["und-Arab"]);
+        assert_eq!(
+            got.iter().map(|family| family.index).collect::<Vec<_>>(),
+            [0, 0, 2, 0]
+        );
         assert_eq!(got[3].langs, ["und-Zsye", "und-Zsym"]);
         assert!(parse_fonts_xml("not xml", dir).is_empty());
     }
