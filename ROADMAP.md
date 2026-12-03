@@ -586,6 +586,11 @@ Everything below ships together, in version 0.6.0, the next release.
   reworded ([#2052](https://github.com/anefzaoui/misterdownloadmanager/pull/2052))
 - ✅ Silence automatic 7-Zip reminders across restarts while keeping the explanation for manual extraction
   ([#2152](https://github.com/anefzaoui/misterdownloadmanager/issues/2152))
+- ✅ Link grabber's window can be resized and maximized: the list takes the room it gains, and it
+  opens at the size it was left at; Ctrl-click, Shift-click (and Shift with the arrows) and Ctrl+A highlight
+  several rows, which Space or the right-click menu's **Check** / **Uncheck** tick or untick
+  together ([#973](https://github.com/anefzaoui/misterdownloadmanager/discussions/973),
+  [#972](https://github.com/anefzaoui/misterdownloadmanager/discussions/972))
 - ✅ **A slim ffmpeg of MDM's own** on Windows (x64, ARM64 and now 32-bit): only what MDM uses,
   about 7 MB to download instead of 77, every video feature tested against it on each processor
   ([discussion #2316](https://github.com/anefzaoui/misterdownloadmanager/discussions/2316))
