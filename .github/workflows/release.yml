@@ -1,9 +1,12 @@
 # Builds the downloads: Windows (tools/installer/build.ps1: installer, portable zip, plain zip)
-# for x64, ARM64 and 32-bit (x86), the browser extensions (tools/extension/pack.ps1: Chromium zip,
-# Firefox .xpi), Linux for x86-64 and ARM64 (build-linux.sh: AppImage, tar.gz, .deb, .rpm) and,
-# experimental and not yet tested by us, macOS (build-macos.sh: a .dmg for Apple Silicon, one for
-# Intel; named "-experimental"). Each build's programs are tried on the machine that built them
-# first (tools/installer/smoke.py): the processor they are for, and a download.
+# for x64, ARM64 and 32-bit (x86), the browser extension (tools/extension/pack.ps1: the Chromium
+# zip; Firefox's add-on goes to addons.mozilla.org only), Linux for x86-64 and ARM64
+# (build-linux.sh: AppImage, tar.gz, .deb, .rpm) and, experimental and not yet tested by us,
+# macOS (build-macos.sh: a .dmg for Apple Silicon, one for Intel; named "-experimental"). Each
+# build's programs are tried on the machine that built them first (tools/installer/smoke.py): the
+# processor they are for, and a download.
+# MDM's own ffmpeg for Windows (ffmpeg.yml: built from source with only what MDM uses, tested on
+# each processor's Windows) is published with them and named in the signed ffmpeg-builds.txt.
 # - A pushed tag vX.Y.Z (matching Cargo.toml's version) publishes a GitHub release with them and
 #   SHA256SUMS.txt, its notes from CHANGELOG.md (Help -> Check for updates sees it at once). The
 #   release waits for x64 Windows and the extensions: a failed build of another processor or
@@ -70,7 +73,7 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: geo-data
           path: crates/geo/data
@@ -116,10 +119,8 @@ jobs:
       # libclang already.
       - name: NASM
         if: runner.arch != 'ARM64'
-        shell: pwsh
-        run: |
-          choco install nasm --version 2.16.3 --no-progress -y
-          "C:\Program Files\NASM" >> $env:GITHUB_PATH
+        # nasm.us at a pinned SHA256, Chocolatey's feed only if that download fails.
+        uses: ./.github/actions/nasm
 
       # Windows on ARM: LLVM (clang and libclang) for their assembly and bindings there.
       - name: LLVM
@@ -186,8 +187,10 @@ jobs:
           path: target/dist/*
 
   extension:
-    # Every browser's extension as its own download: Chrome, Edge, Brave, Opera and Vivaldi
-    # (unzip, then load the folder unpacked) and Firefox (.xpi).
+    # The extension as its own download for the Chromium browsers that can't use the Chrome Web
+    # Store (unzip, then load the folder unpacked). Firefox's isn't one (#1613): an unsigned .xpi
+    # lasts in Firefox only until it restarts, so Firefox gets it from addons.mozilla.org, and the
+    # app's own extension folder keeps a copy for developers (about:debugging).
     runs-on: ubuntu-latest
     # The store steps below run only for a pushed tag, and only when their key is there: a run by
     # hand never sends anything to a store. Each key is in the environment of its own step only.
@@ -212,7 +215,7 @@ jobs:
       - name: Tests
         run: node tools/extension/test.mjs
 
-      - name: Chromium zip, Firefox .xpi and the Chrome Web Store's zip
+      - name: Chromium zip and the Chrome Web Store's zip
         shell: pwsh
         run: |
           ./tools/extension/pack.ps1
@@ -220,7 +223,6 @@ jobs:
           $v = [regex]::Match((Get-Content Cargo.toml -Raw), '(?m)^version\s*=\s*"([^"]+)"').Groups[1].Value
           New-Item -ItemType Directory -Force target/dist | Out-Null
           Copy-Item target/extension/mdm-chromium.zip "target/dist/MisterDownloadManager-$v-extension-chromium.zip"
-          Copy-Item target/extension/mdm-firefox.xpi "target/dist/MisterDownloadManager-$v-extension-firefox.xpi"
           # For the Chrome Web Store (the next step, or its dashboard by hand): kept with the
           # build, not the release.
           New-Item -ItemType Directory -Force target/store | Out-Null
@@ -233,8 +235,8 @@ jobs:
         run: npm ci --ignore-scripts --no-audit --no-fund
 
       # The Firefox add-on is listed on addons.mozilla.org: each release's version is sent there
-      # for review (not waited for); Firefox installs and updates it from its listing. The .xpi
-      # in the release stays the unsigned one (for about:debugging).
+      # for review (not waited for); Firefox installs and updates it from its listing. The release
+      # has no .xpi (the unsigned one is gone at Firefox's next restart, #1613).
       - name: Send the Firefox add-on to addons.mozilla.org
         if: ${{ startsWith(github.ref, 'refs/tags/') && steps.keys.outputs.amo == 'true' }}
         env:
@@ -300,7 +302,7 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: geo-data
           path: crates/geo/data
@@ -368,7 +370,7 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: geo-data
           path: crates/geo/data
@@ -395,6 +397,11 @@ jobs:
           name: macos
           path: target/dist/*
 
+  ffmpeg:
+    # MDM's own ffmpeg (#2316): x64, ARM64 and 32-bit Windows' zips, each tested on its own
+    # Windows. A failed build or test leaves them out, and the list names BtbN's builds only.
+    uses: ./.github/workflows/ffmpeg.yml
+
   publish:
     permissions:
       contents: write # the release
@@ -408,14 +415,14 @@ jobs:
     if: >-
       always() && startsWith(github.ref, 'refs/tags/') && needs.windows.result != 'cancelled' &&
       needs.extension.result == 'success'
-    needs: [windows, extension, linux, macos]
+    needs: [windows, extension, linux, macos, ffmpeg]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           persist-credentials: false
 
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           path: dist
           merge-multiple: true
@@ -432,12 +439,20 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           MDM_RELEASE_KEY: ${{ secrets.MDM_RELEASE_KEY }}
+          FFMPEG_RESULT: ${{ needs.ffmpeg.result }}
         shell: pwsh
         run: |
           # The release waits for x64 Windows (the names every copy before had): its files or none.
           $v = "${{ github.ref_name }}".TrimStart("v")
           foreach ($f in "setup.exe", "portable.zip", "x64.zip") {
             if (-not (Test-Path "dist/MisterDownloadManager-$v-$f")) { throw "x64 Windows' $f isn't there: no release" }
+          }
+          # MDM's own ffmpeg (ffmpeg.yml): its test media is no release file, and its zips are only
+          # when every one of them was built and passed its tests.
+          Remove-Item dist/ffmpeg-test-media.tar -ErrorAction SilentlyContinue
+          if ($env:FFMPEG_RESULT -ne "success") {
+            Write-Warning "MDM's own ffmpeg wasn't built or tested ($env:FFMPEG_RESULT): the list names BtbN's builds only."
+            Remove-Item dist/mdm-ffmpeg-*.zip -ErrorAction SilentlyContinue
           }
           # One SHA256SUMS.txt for every file (each build wrote its own).
           Remove-Item dist/SHA256SUMS*.txt -ErrorAction SilentlyContinue
@@ -457,16 +472,38 @@ jobs:
             if ($LASTEXITCODE) { throw "signing SHA256SUMS.txt failed" }
             gpg --batch --verify dist/SHA256SUMS.txt.sig dist/SHA256SUMS.txt
             if ($LASTEXITCODE) { throw "the signature of SHA256SUMS.txt doesn't verify" }
+            # The ffmpeg builds MDM installs (tools/release/ffmpeg-builds.txt, made by
+            # tools/release/ffmpeg_list.py), signed with the same key: MDM fetches this list from
+            # its latest release and installs only a build it names (crates/tools/src/ffmpeg.rs).
+            # Beside SHA256SUMS.txt, not in it: a newer list signed between releases replaces it.
+            Copy-Item tools/release/ffmpeg-builds.txt dist/ffmpeg-builds.txt
+            # MDM's own builds, published with this release, named first (`own` lines; an MDM from
+            # before them keeps taking BtbN's `build` lines).
+            if (Test-Path dist/mdm-ffmpeg-*.zip) {
+              python3 tools/release/ffmpeg_list.py own --dist dist --tag "${{ github.ref_name }}" `
+                --repo "${{ github.repository }}" --list dist/ffmpeg-builds.txt
+              if ($LASTEXITCODE) { throw "naming MDM's own ffmpeg in ffmpeg-builds.txt failed" }
+            }
+            gpg --batch --yes --detach-sign --local-user 5826D399249DE856EA087D802E293C28E8A69D74 `
+              --output dist/ffmpeg-builds.txt.sig dist/ffmpeg-builds.txt
+            if ($LASTEXITCODE) { throw "signing ffmpeg-builds.txt failed" }
+            gpg --batch --verify dist/ffmpeg-builds.txt.sig dist/ffmpeg-builds.txt
+            if ($LASTEXITCODE) { throw "the signature of ffmpeg-builds.txt doesn't verify" }
           } else {
-            Write-Warning "MDM_RELEASE_KEY isn't set: this release is unsigned, and MDM won't update to it by itself."
+            Write-Warning "MDM_RELEASE_KEY isn't set: this release is unsigned, MDM won't update to it by itself, and MDM can't install ffmpeg until a signed ffmpeg-builds.txt is added to it (tools/release/ffmpeg_list.py)."
           }
           # Notes: the version's section of CHANGELOG.md ("## [X.Y.Z]" up to the next "## "),
-          # else GitHub's list of changes since the last tag; first, the invitation to try the
-          # macOS builds when they are there (Linux's files are no longer "-experimental").
+          # else GitHub's list of changes since the last tag. First, the browser add-on's stores
+          # (#1613: the release has no file for Firefox, and the stores' copies update themselves),
+          # then the invitation to try the macOS builds when they are there (Linux's files are no
+          # longer "-experimental").
           $v = "${{ github.ref_name }}".TrimStart("v")
           $log = Get-Content CHANGELOG.md -Raw -ErrorAction SilentlyContinue
           $m = [regex]::Match("$log", "(?ms)^## \[$([regex]::Escape($v))\][^\n]*\n(.*?)(?=^## |\z)")
           $title = "Mister Download Manager ${{ github.ref_name }}"
+          $stores = "**The browser add-on:** [Add to Firefox](https://addons.mozilla.org/firefox/addon/mister-download-manager/) " +
+            "(Zen, LibreWolf too) · [Add to Chrome, Edge, Brave, Opera, Vivaldi](https://chromewebstore.google.com/detail/mister-download-manager/ejoleppdfgjdndddcjoehopknmlglojp). " +
+            "The stores' copy updates itself; ``-extension-chromium.zip`` is only for a Chromium browser that can't use its store.`n`n"
           $invite = ""
           if ($files.Name -like "*-experimental*") {
             $invite = "**On a Mac?** The ``-experimental`` files are fresh builds for Mac " +
@@ -490,10 +527,10 @@ jobs:
             # Links into the repository (docs/x.md) would resolve against the release's page:
             # point them at the tagged files.
             $notes = $m.Groups[1].Value.Trim() -replace '\]\((?![a-z]+:|#)([^)\s]+)\)', '](https://github.com/${{ github.repository }}/blob/${{ github.ref_name }}/$1)'
-            Set-Content -Encoding utf8 notes.md ($invite + $notes + $thanks)
+            Set-Content -Encoding utf8 notes.md ($stores + $invite + $notes + $thanks)
             gh release create "${{ github.ref_name }}" --latest --title $title --notes-file notes.md $all
           } else {
-            Set-Content -Encoding utf8 notes.md ($invite + $thanks.Trim())
+            Set-Content -Encoding utf8 notes.md ($stores + $invite + $thanks.Trim())
             gh release create "${{ github.ref_name }}" --latest --title $title --notes-file notes.md --generate-notes $all
           }
           # The website links to the latest published release: rebuild it now that the files are
@@ -525,7 +562,7 @@ jobs:
         uses: docker/setup-buildx-action@b5ca514318bd6ebac0fb2aedd5d36ec1b5c232a2 # v3.10.0
 
       - name: Log in to GitHub Container Registry
-        uses: docker/login-action@9780b0c442fbb1117ed29e0efdff1e18412f7567 # v3.3.0
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         with:
           registry: ghcr.io
           username: ${{ github.actor }}

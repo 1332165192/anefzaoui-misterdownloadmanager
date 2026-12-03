@@ -34,14 +34,18 @@ impl TorrentFiles {
                 .unwrap_or_default();
             Some((files, chosen, file_done))
         });
-        let (files, chosen, session_done) = if let Some((files, chosen, file_done)) = session {
+        let (files, chosen, known_done) = if let Some((files, chosen, file_done)) = session {
             (files, chosen, Some(file_done))
         } else {
             let bytes = std::fs::read(crate::torrents::torrent_file(&spec.hash)?).ok()?;
+            // Out of the session, what its pieces say: a file ticked later is made at its full
+            // length at once, so its length on disk says nothing of what came.
+            let map = crate::torrents::state_dir()
+                .map(|d| mdm_torrent::piece_map_file(&d.join("session"), &spec.hash));
             (
                 mdm_torrent::files_from_bytes(&bytes).ok()?,
                 spec.files.clone(),
-                None,
+                map_done(&bytes, map.as_deref()),
             )
         };
         // `folder` already holds a torrent of several files' own folder (Meta::folder_in).
@@ -55,9 +59,11 @@ impl TorrentFiles {
                 let chosen = chosen.as_ref().is_none_or(|v| v.contains(&i));
                 let done = if complete {
                     f.size
-                } else if let Some(file_done) = &session_done {
+                } else if let Some(file_done) = &known_done {
                     file_done.get(i).copied().unwrap_or(0).min(f.size)
                 } else {
+                    // No piece map: the session never checked it, or it left the session
+                    // finished (librqbit removes its map with it), when its files were whole.
                     std::fs::metadata(root.join(&f.path))
                         .map(|m| m.len().min(f.size))
                         .unwrap_or(0)
@@ -90,13 +96,20 @@ impl TorrentFiles {
     }
 
     pub fn show(&mut self, ctx: &egui::Context) -> Outcome<Option<(Vec<usize>, bool, u64)>> {
+        // A phone: a page of rows, a switch each (phone.rs).
+        if crate::app::phone::active(ctx) {
+            return self.phone_show(ctx);
+        }
         let mut changed = None;
         let outcome = dialogs::window(
             ctx,
             &format!("torrent-files-{}", self.id),
             // i18n: title of the separate window listing a torrent's files
             "Torrent files",
-            [548.0, 430.0],
+            [
+                548.0,
+                430.0 + crate::app::phone::phone_buttons_extra(ctx, 2),
+            ],
             false,
             LIGHT_BG(),
             |ui, o| {
@@ -201,10 +214,21 @@ impl TorrentFiles {
                         dialogs::open_file(&self.base.join(&file.path));
                     }
                 }
-                let (open_at, folder_at, close_at) = (18.0, 380.0, 458.0);
+                // A phone: big buttons across the page (drawn to fit, as the table is).
+                let (open_r, folder_r, close_r) = if crate::app::phone::active(ui.ctx()) {
+                    let (b, _) = crate::app::phone::button_rects(o, 407.0, 548.0, 3, false);
+                    (b[0], b[1], b[2])
+                } else {
+                    let (open_at, folder_at, close_at) = (18.0, 380.0, 458.0);
+                    (
+                        r(o, open_at, 407.0, 75.0, 22.0),
+                        r(o, folder_at, 407.0, 75.0, 22.0),
+                        r(o, close_at, 407.0, 72.0, 22.0),
+                    )
+                };
                 let open = winui::button(
                     ui,
-                    r(o, open_at, 407.0, 75.0, 22.0),
+                    open_r,
                     "Open",
                     // Nothing says which of several files: those open by a double click.
                     if self.complete && self.rows.len() == 1 {
@@ -225,7 +249,7 @@ impl TorrentFiles {
                 }
                 if winui::button(
                     ui,
-                    r(o, folder_at, 407.0, 75.0, 22.0),
+                    folder_r,
                     // i18n: button that opens the torrent's containing folder in the file manager
                     "Open folder",
                     ButtonKind::Normal,
@@ -238,7 +262,7 @@ impl TorrentFiles {
                 }
                 let close = winui::button(
                     ui,
-                    r(o, close_at, 407.0, 72.0, 22.0),
+                    close_r,
                     // i18n: button that closes the torrent file list window
                     "Close",
                     ButtonKind::Normal,
@@ -270,5 +294,168 @@ impl TorrentFiles {
             Outcome::Closed => Outcome::Closed,
             Outcome::Done(()) => Outcome::Done(None),
         }
+    }
+}
+
+impl TorrentFiles {
+    /// The phone's Torrent files: a page with the torrent's name and size, Open folder (and Open
+    /// for a finished one-file torrent), Select all, then a row per file (its path wrapped whole,
+    /// its size and how far it is, or Skipped) whose switch says whether it is downloaded; a
+    /// change applies at once (one file always stays). Back closes it.
+    fn phone_show(&mut self, ctx: &egui::Context) -> Outcome<Option<(Vec<usize>, bool, u64)>> {
+        use crate::app::phone::Ico;
+        use crate::phonekit::{self as kit, Row, Trailing};
+        let key = format!("torrent-files-{}", self.id);
+        crate::crash::window(&key);
+        let rid = |s: String| egui::Id::unique(("phone-torrent-files", self.id, s));
+        let before: Vec<bool> = self.rows.iter().map(|r| r.2).collect();
+        let (mut toggled, back) = kit::page_plain(
+            ctx,
+            egui::Id::unique(("phone-torrent-files-page", self.id)),
+            crate::i18n::t("Torrent files"),
+            false,
+            |ui| {
+                let mut toggled: Option<Option<usize>> = None;
+                kit::info_row(ui, crate::i18n::t("Torrent files"), &self.heading, None);
+                if self.complete && self.rows.len() == 1 {
+                    let r = Row::new(crate::i18n::t("Open")).icon(Ico::File);
+                    if kit::row(ui, rid("open".into()), &r).clicked()
+                        && let Some((_, f, _, _)) = self.rows.first()
+                    {
+                        dialogs::open_file(&self.base.join(&f.path));
+                    }
+                }
+                let r = Row::new(crate::i18n::t("Open folder")).icon(Ico::Folder);
+                if kit::row(ui, rid("folder".into()), &r).clicked() {
+                    dialogs::show_in_folder(&self.base);
+                }
+                kit::divider(ui, 0.0);
+                let all = self.rows.iter().all(|r| r.2);
+                let r = Row::new(crate::i18n::t("Select all")).trailing(Trailing::Switch(all));
+                if kit::row(ui, rid("all".into()), &r).clicked() {
+                    toggled = Some(None);
+                }
+                for (k, (_, f, on, done)) in self.rows.iter().enumerate() {
+                    let state = if !on {
+                        crate::i18n::t("Skipped").to_owned()
+                    } else {
+                        crate::i18n::percent(
+                            if f.size == 0 {
+                                1.0
+                            } else {
+                                *done as f64 / f.size as f64
+                            },
+                            1,
+                        )
+                    };
+                    let name = crate::i18n::isolate(&f.path.display().to_string());
+                    let summary = format!(
+                        "{} · {}",
+                        crate::i18n::ltr(&crate::model::size(f.size)),
+                        state
+                    );
+                    let r = Row::new(&name)
+                        .summary(&summary)
+                        .icon(Ico::File)
+                        .trailing(Trailing::Switch(*on));
+                    if kit::row(ui, rid(format!("file-{k}")), &r).clicked() {
+                        toggled = Some(Some(k));
+                    }
+                }
+                toggled
+            },
+        );
+        match toggled.take() {
+            Some(None) => {
+                kit::haptic();
+                let all = !self.rows.iter().all(|r| r.2);
+                for row in &mut self.rows {
+                    row.2 = all;
+                }
+                if !all && let Some(last) = self.rows.last_mut() {
+                    last.2 = true;
+                }
+            }
+            Some(Some(k)) => {
+                kit::haptic();
+                self.rows[k].2 = !self.rows[k].2;
+                if !self.rows.iter().any(|row| row.2) {
+                    self.rows[k].2 = true;
+                }
+            }
+            None => {}
+        }
+        if self.rows.iter().map(|r| r.2).ne(before) {
+            let chosen = self.rows.iter().filter(|r| r.2);
+            let files = chosen.clone().map(|r| r.0).collect::<Vec<_>>();
+            let all = files.len() == self.rows.len();
+            let size = chosen.map(|r| r.1.size).sum();
+            self.pending = Some((files, all, size));
+        }
+        if back { Outcome::Closed } else { Outcome::Open }
+    }
+}
+
+/// What each file has, from the torrent's saved piece map at `map` (`mdm_torrent::piece_map_file`):
+/// None without a map, or with one that isn't this torrent's.
+fn map_done(torrent: &[u8], map: Option<&std::path::Path>) -> Option<Vec<u64>> {
+    mdm_torrent::file_done_from_map(torrent, &std::fs::read(map?).ok()?)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A .torrent of `files` (name, length) in pieces of `piece` bytes, bencoded by hand.
+    fn torrent_of(files: &[(&str, u64)], piece: u64) -> Vec<u8> {
+        let total: u64 = files.iter().map(|f| f.1).sum();
+        let mut list = Vec::new();
+        for (name, len) in files {
+            list.extend(format!("d6:lengthi{len}e4:pathl{}:{name}ee", name.len()).bytes());
+        }
+        let mut out = b"d4:infod5:filesl".to_vec();
+        out.extend(list);
+        out.extend(format!("e4:name3:set12:piece lengthi{piece}e6:pieces").bytes());
+        let hashes = total.div_ceil(piece) * 20;
+        out.extend(format!("{hashes}:").bytes());
+        out.extend(std::iter::repeat_n(0u8, hashes as usize));
+        out.extend(b"ee");
+        out
+    }
+
+    /// #1624: a file ticked later is made at its full length at once; out of the session, its
+    /// pieces say what came, not its length.
+    #[test]
+    fn a_torrent_file_made_at_full_length_shows_only_its_pieces() {
+        let piece = 16 * 1024;
+        let torrent = torrent_of(&[("a.bin", 64 * 1024), ("b.bin", 1024 * 1024)], piece);
+        let tmp = tempfile::tempdir().unwrap();
+        // The sparse b.bin at its full length, as the engine makes it.
+        let b = std::fs::File::create(tmp.path().join("b.bin")).unwrap();
+        b.set_len(1024 * 1024).unwrap();
+        assert_eq!(
+            std::fs::metadata(tmp.path().join("b.bin")).unwrap().len(),
+            1024 * 1024
+        );
+        // 68 pieces: a's four (0-3) and one of b's (34).
+        let mut bits = vec![0u8; 9];
+        bits[0] = 0xf0;
+        bits[4] = 0x20;
+        let map = tmp.path().join("hash.bitv");
+        std::fs::write(&map, &bits).unwrap();
+        assert_eq!(map_done(&torrent, Some(&map)), Some(vec![64 * 1024, piece]));
+    }
+
+    /// No map (or one not of this torrent): nothing from it; the window falls back to what is on
+    /// the disk.
+    #[test]
+    fn a_torrent_without_its_piece_map_says_nothing() {
+        let torrent = torrent_of(&[("a.bin", 64 * 1024)], 16 * 1024);
+        let tmp = tempfile::tempdir().unwrap();
+        let map = tmp.path().join("hash.bitv");
+        assert_eq!(map_done(&torrent, Some(&map)), None);
+        assert_eq!(map_done(&torrent, None), None);
+        std::fs::write(&map, []).unwrap();
+        assert_eq!(map_done(&torrent, Some(&map)), None);
     }
 }

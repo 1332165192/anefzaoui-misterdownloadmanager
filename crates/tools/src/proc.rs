@@ -222,11 +222,19 @@ pub fn look_up(
     timeout: Duration,
 ) -> Result<LookedUp, ProcError> {
     // A plain file a server's program sends gets its real type (#695).
-    let run = |args: &[String]| {
+    let once = |args: &[String]| {
         quick_first(args, |args| {
             output_warned(ytdlp(exe, &[], args, url)?, "yt-dlp", timeout)
                 .map(|(json, warnings)| (crate::resolve::typed_scripts(json), warnings))
         })
+    };
+    // A page cut short on its way (Instagram's `IncompleteRead`, #2205) is read once more.
+    let run = |args: &[String]| match once(args) {
+        Err(e) if cut_short(&e.to_string()) => {
+            tracing::info!("yt-dlp's look-up was cut short ({e}): once more");
+            once(args)
+        }
+        done => done,
     };
     match with_system_certs(&SYSTEM_CERTS, || run(ours)) {
         Ok((json, warnings)) => Ok(LookedUp {
@@ -259,6 +267,21 @@ pub fn look_up(
         }
         Err(e) => Err(e),
     }
+}
+
+/// yt-dlp's error says the page came cut short or the connection dropped while it read it
+/// (Python's `IncompleteRead`, a reset): worth one more try (#2205).
+pub fn cut_short(error: &str) -> bool {
+    let lower = error.to_ascii_lowercase();
+    [
+        "incompleteread",
+        "incomplete read",
+        "remote end closed connection",
+        "connection reset by peer",
+        "connectionreseterror",
+    ]
+    .iter()
+    .any(|k| lower.contains(k))
 }
 
 /// yt-dlp checks the sites' certificates with the system's (`--compat-options no-certifi`)
@@ -371,7 +394,7 @@ pub(crate) fn network_failure(message: &str) -> bool {
 }
 
 /// Did yt-dlp's look-up say YouTube's qualities went missing for want of a JavaScript runtime
-/// (#852)? yt-dlp needs Deno, Node.js or Bun to solve YouTube's challenges; without one it asks
+/// (#852)? yt-dlp needs Deno, Node.js, QuickJS or Bun to solve YouTube's challenges; without one it asks
 /// only the players that need none, and their list is short (on some days only the sound and a
 /// low quality). Its own words, `warnings` as [`Spawned::warnings`] gives them:
 /// - "No supported JavaScript runtime could be found. [...] some formats may be missing" (when
@@ -426,6 +449,50 @@ pub fn set_proxy(proxy: mdm_engine::Proxy) {
     }
 }
 
+/// The site rules that set a proxy (#1960, Options → Connection → Site rules): a helper's run for
+/// a page they name goes through the rule's proxy (or straight to the site) instead of
+/// [`PROXY`], as that page's downloads do.
+static SITE_PROXIES: std::sync::RwLock<Vec<mdm_ipc::siterules::SiteRule>> =
+    std::sync::RwLock::new(Vec::new());
+
+/// Keep the helpers on the site rules' proxies (cheap when they didn't change). The command
+/// line gives none when its own `--proxy` was given: that one for everything then.
+pub fn set_site_rules(rules: &[mdm_ipc::siterules::SiteRule]) {
+    let wanted: Vec<_> = rules
+        .iter()
+        .filter(|r| r.proxy.is_some())
+        .cloned()
+        .collect();
+    if *SITE_PROXIES.read().unwrap() != wanted {
+        *SITE_PROXIES.write().unwrap() = wanted;
+    }
+}
+
+/// A site rule's proxy for the engine (#1960): straight to the server, or through its proxy for
+/// every scheme (a download's own proxy is given the same way), with its login.
+pub fn rule_proxy(proxy: &mdm_ipc::siterules::SiteProxy) -> mdm_engine::Proxy {
+    use mdm_ipc::siterules::SiteProxy;
+    match proxy {
+        SiteProxy::Direct => mdm_engine::Proxy::None,
+        SiteProxy::Through { url, login } => mdm_engine::Proxy::Manual {
+            url: url.clone(),
+            login: login.clone(),
+            http: true,
+            https: true,
+        },
+    }
+}
+
+/// The proxy the site rules give `url` (the first that names it and sets one), as the helpers
+/// have them ([`set_site_rules`]); None: Options'.
+pub fn site_proxy(url: &url::Url) -> Option<mdm_engine::Proxy> {
+    let rules = SITE_PROXIES.read().unwrap();
+    mdm_ipc::siterules::for_url(&rules, &[], url)
+        .proxy
+        .as_ref()
+        .map(rule_proxy)
+}
+
 /// How the proxy for a helper's run is given to it. A login is never put on the command line,
 /// where other programs can read it (the cookies neither): only in the environment.
 #[derive(Debug, PartialEq, Eq)]
@@ -436,11 +503,16 @@ enum ProxyGiven {
     Argument(String),
     /// `HTTP_PROXY` and the like: the address with its login.
     Environment(String),
+    /// Straight to the site, whatever the system or the environment says (a site rule's "No
+    /// proxy", #1960; "No proxy/socks" chosen on purpose, #1616): yt-dlp's `--proxy ""`,
+    /// gallery-dl's `proxy-env` off, and no proxy in the environment for anything.
+    Direct,
 }
 
 /// The proxy for `url` under `proxy`, as a helper takes it. `None` proxy and an address the
 /// setting doesn't cover (Manual with its scheme unticked; a script that says DIRECT): nothing,
-/// so the helper does what it did before. A script that gives no usable answer leaves it to the
+/// so the helper does what it did before. `Direct` ("No proxy/socks" chosen on purpose, #1616):
+/// direct, around the system's proxy too. A script that gives no usable answer leaves it to the
 /// system's settings, as for a download.
 fn proxy_given(proxy: &mdm_engine::Proxy, url: Option<&url::Url>) -> ProxyGiven {
     use mdm_engine::{Proxy, pac};
@@ -452,6 +524,7 @@ fn proxy_given(proxy: &mdm_engine::Proxy, url: Option<&url::Url>) -> ProxyGiven 
     let plain = |p: Option<String>| p.map_or(ProxyGiven::Nothing, ProxyGiven::Argument);
     match proxy {
         Proxy::None => ProxyGiven::Nothing,
+        Proxy::Direct => ProxyGiven::Direct,
         Proxy::System => plain(system(url)),
         Proxy::Pac { script } => {
             let first = url.and_then(|u| {
@@ -512,9 +585,17 @@ fn manual_skips(proxy: &mdm_engine::Proxy, url: Option<&url::Url>) -> Option<&'s
     (!ticked && !address.trim().is_empty()).then_some(if https_page { "https" } else { "http" })
 }
 
-/// Give `helper` the proxy for `url`: returns the arguments to pass (before `--`).
-fn through_proxy(cmd: &mut Command, url: Option<&str>) -> Vec<String> {
+/// Give `helper` the proxy for `url`: returns the arguments to pass (before `--`). A site rule
+/// that names the page gives its own (#1960).
+fn through_proxy(cmd: &mut Command, helper: Helper, url: Option<&str>) -> Vec<String> {
     let page = url.and_then(|u| url::Url::parse(u).ok());
+    if let Some(proxy) = page.as_ref().and_then(site_proxy) {
+        let given = match proxy {
+            mdm_engine::Proxy::None => ProxyGiven::Direct,
+            _ => proxy_given(&proxy, page.as_ref()),
+        };
+        return give_proxy(cmd, helper, given);
+    }
     let proxy = PROXY.read().unwrap().clone();
     // Said in MDM's log once for each setting (#1448: it went straight to YouTube unsaid).
     if let Some(scheme) = manual_skips(&proxy, page.as_ref()) {
@@ -529,22 +610,47 @@ fn through_proxy(cmd: &mut Command, url: Option<&str>) -> Vec<String> {
             *said = Some(proxy.clone());
         }
     }
-    match proxy_given(&proxy, page.as_ref()) {
+    give_proxy(cmd, helper, proxy_given(&proxy, page.as_ref()))
+}
+
+/// The environment variables a helper (and what it starts) reads a proxy from.
+const PROXY_VARS: [&str; 6] = [
+    "HTTP_PROXY",
+    "HTTPS_PROXY",
+    "ALL_PROXY",
+    "http_proxy",
+    "https_proxy",
+    "all_proxy",
+];
+
+/// `given` on `cmd`: the arguments to pass (before `--`), the environment set.
+fn give_proxy(cmd: &mut Command, helper: Helper, given: ProxyGiven) -> Vec<String> {
+    match given {
         ProxyGiven::Nothing => Vec::new(),
         ProxyGiven::Argument(p) => vec!["--proxy".into(), p],
         ProxyGiven::Environment(p) => {
-            for var in [
-                "HTTP_PROXY",
-                "HTTPS_PROXY",
-                "ALL_PROXY",
-                "http_proxy",
-                "https_proxy",
-                "all_proxy",
-            ] {
+            for var in PROXY_VARS {
                 cmd.env(var, &p);
             }
             cmd.env_remove("NO_PROXY").env_remove("no_proxy");
             Vec::new()
+        }
+        // No proxy variable gets through, and `NO_PROXY=*` takes every host around a proxy still
+        // found: the system's, which Python reads from Windows' settings when the variables are
+        // empty (gallery-dl's requests; one older than 1.28.0 has no `proxy-env`), and the
+        // variables of what yt-dlp starts (ffmpeg, curl, aria2c).
+        ProxyGiven::Direct => {
+            for var in PROXY_VARS {
+                cmd.env_remove(var);
+            }
+            cmd.env("NO_PROXY", "*").env("no_proxy", "*");
+            match helper {
+                // yt-dlp's documented "direct connection" ("Pass in an empty string").
+                Helper::YtDlp => vec!["--proxy".into(), String::new()],
+                // Its `--proxy ""` sets nothing: the system's proxy is read unless `proxy-env`
+                // is off (#1616; 1.28.0, an older one leaves the option unread).
+                Helper::GalleryDl => vec!["-o".into(), "proxy-env=false".into()],
+            }
         }
     }
 }
@@ -590,18 +696,11 @@ fn through_adapter(
 ) -> Result<Vec<String>, ProcError> {
     match route() {
         // No adapter: Options -> Proxy / Socks (#363).
-        mdm_engine::Route::Any => Ok(through_proxy(cmd, url)),
+        mdm_engine::Route::Any => Ok(through_proxy(cmd, helper, url)),
         mdm_engine::Route::Down { label } => Err(mdm_engine::NetError::Down { label }.into()),
         mdm_engine::Route::Bound(_) => {
             let url = relay()?.url();
-            for var in [
-                "HTTP_PROXY",
-                "HTTPS_PROXY",
-                "ALL_PROXY",
-                "http_proxy",
-                "https_proxy",
-                "all_proxy",
-            ] {
+            for var in PROXY_VARS {
                 cmd.env(var, &url);
             }
             cmd.env_remove("NO_PROXY").env_remove("no_proxy");
@@ -870,12 +969,33 @@ const UTF8: [&str; 2] = ["--encoding", "utf-8"];
 /// `C:\Windows\System32` when Windows starts it with the session (#1216). On Windows yt-dlp
 /// makes the small file it tries a format with (a YouTube video put online in the last two
 /// days, a stream marked as protected) in its working folder: its `get_output_path('temp')` is
-/// `.` there when MDM gives no `-P temp:`. [`spawn`] gives the same to any other program.
+/// `.` there when MDM gives no `-P temp:`. [`spawn`] gives the same to any other program. On Android
+/// the program is run as [`program`] runs it (yt-dlp through the bundled Python).
 fn helper_command(exe: &Path) -> Command {
-    let mut cmd = Command::new(exe);
+    let mut cmd = program(exe);
     cmd.env("PYTHONIOENCODING", "utf-8");
     crate::workdir::apply(&mut cmd, crate::workdir::folders());
     cmd
+}
+
+/// yt-dlp started once and let go (`--version`, its output dropped, nothing asked of the
+/// network), so the first look-up after the app's start doesn't pay its cold start: on a phone,
+/// Python and the zipapp read from storage for the first time (#2201). How long it took, None
+/// if it couldn't run.
+pub fn warm_up(exe: &Path) -> Option<Duration> {
+    let started = std::time::Instant::now();
+    let mut cmd = helper_command(exe);
+    cmd.args(["--ignore-config", "--no-update", "--version"])
+        .stdin(std::process::Stdio::null())
+        .stdout(std::process::Stdio::null())
+        .stderr(std::process::Stdio::null());
+    match cmd.status() {
+        Ok(_) => Some(started.elapsed()),
+        Err(e) => {
+            tracing::info!("yt-dlp not warmed up: {e}");
+            None
+        }
+    }
 }
 
 /// The user's extras and ours, then the chosen browser's cookies when the run has none
@@ -920,10 +1040,10 @@ fn file_in(dirs: &[PathBuf], file: &str) -> Option<PathBuf> {
         .find(|p| p.is_file())
 }
 
-/// Node.js from nvm, the newest version first: a program started from the desktop doesn't have
-/// nvm's folders on its PATH (#360). Unix nvm keeps them in `~/.nvm/versions/node/<v>/bin`;
+/// Node.js from nvm, every version, the newest first: a program started from the desktop doesn't
+/// have nvm's folders on its PATH (#360). Unix nvm keeps them in `~/.nvm/versions/node/<v>/bin`;
 /// nvm-windows in `%APPDATA%\nvm\<v>`.
-fn nvm_node(home: &Path) -> Option<PathBuf> {
+fn nvm_nodes(home: &Path) -> Vec<PathBuf> {
     let mut versions: Vec<PathBuf> = std::fs::read_dir(home.join(".nvm/versions/node"))
         .map(|entries| entries.flatten().map(|e| e.path().join("bin")).collect())
         .unwrap_or_default();
@@ -933,48 +1053,64 @@ fn nvm_node(home: &Path) -> Option<PathBuf> {
     {
         versions.extend(entries.flatten().map(|e| e.path()));
     }
-    versions.sort();
-    versions.reverse();
-    program_in(&versions, "node")
+    // By their numbers (`v9` before `v22`), from the folder named after the version.
+    let numbers = |p: &PathBuf| -> Vec<u64> {
+        let folder = if p.ends_with("bin") {
+            p.parent()
+        } else {
+            Some(p.as_path())
+        };
+        folder
+            .and_then(|f| f.file_name())
+            .map(|n| n.to_string_lossy().trim_start_matches('v').to_owned())
+            .unwrap_or_default()
+            .split('.')
+            .filter_map(|n| n.parse().ok())
+            .collect()
+    };
+    versions.sort_by_key(|p| std::cmp::Reverse(numbers(p)));
+    versions
+        .iter()
+        .filter_map(|v| program_in(std::slice::from_ref(v), "node"))
+        .collect()
 }
 
-/// What yt-dlp should be told about JavaScript (#360, #352, #351): YouTube's formats need a
-/// runtime, and per yt-dlp's EJS guide (https://github.com/yt-dlp/yt-dlp/wiki/EJS) only Deno is
-/// enabled by default — every other runtime is passed as `--js-runtimes name:path`. Deno on the
-/// PATH (`dirs`): nothing to say. Else Deno where its own installer puts it (`~/.deno/bin`,
-/// #852: no PATH of a program started from the desktop has it), or in `more` (folders a runtime
-/// installed after MDM started is in, [`runtime_dirs`], which on Windows also carries
-/// `~/.deno/bin` and `~/.bun/bin`); else Node.js (≥ 22) on the PATH, under nvm, or in `more`;
-/// else QuickJS (`qjs`, the executable must be named so); else Bun — deprecated in yt-dlp and
-/// unsupported past 1.3.14, so only a last resort.
-fn js_runtime(
+/// The JavaScript runtimes on this computer yt-dlp could use (#360, #352, #351, #852, #1570), in
+/// yt-dlp's order of priority (its README: deno, node, quickjs, bun), each kind where it is
+/// looked for in turn: Deno on the PATH (`dirs`), where its own installer puts it
+/// (`~/.deno/bin`: no PATH of a program started from the desktop has it), or in `more` (folders a
+/// runtime installed after MDM started is in, [`runtime_dirs`], which on Windows also carries
+/// `~/.deno/bin` and `~/.bun/bin`); Node.js on the PATH, under nvm (newest first), or in `more`;
+/// QuickJS (`qjs`, the executable must be named so); Bun, which yt-dlp deprecated, last.
+/// Whether each is a version yt-dlp can use is `jsruntime`'s to ask.
+fn js_runtimes_in(
     dirs: &[PathBuf],
     more: &[PathBuf],
     home: Option<&Path>,
-) -> Option<(&'static str, PathBuf)> {
-    if program_in(dirs, "deno").is_some() {
-        return None;
-    }
+) -> Vec<(crate::jsruntime::Kind, PathBuf)> {
+    use crate::jsruntime::Kind;
     let own_deno = home.map(|h| h.join(".deno").join("bin"));
-    program_in(own_deno.as_slice(), "deno")
-        .or_else(|| program_in(more, "deno"))
-        .map(|p| ("deno", p))
-        .or_else(|| {
-            program_in(dirs, "node")
-                .or_else(|| home.and_then(nvm_node))
-                .or_else(|| program_in(more, "node"))
-                .map(|p| ("node", p))
-        })
-        .or_else(|| {
-            program_in(dirs, "qjs")
-                .or_else(|| program_in(more, "qjs"))
-                .map(|p| ("quickjs", p))
-        })
-        .or_else(|| {
-            program_in(dirs, "bun")
-                .or_else(|| program_in(more, "bun"))
-                .map(|p| ("bun", p))
-        })
+    let mut found: Vec<(Kind, PathBuf)> = Vec::new();
+    let mut add = |kind: Kind, path: Option<PathBuf>| {
+        if let Some(path) = path
+            && !found.iter().any(|(_, p)| *p == path)
+        {
+            found.push((kind, path));
+        }
+    };
+    add(Kind::Deno, program_in(dirs, "deno"));
+    add(Kind::Deno, program_in(own_deno.as_slice(), "deno"));
+    add(Kind::Deno, program_in(more, "deno"));
+    add(Kind::Node, program_in(dirs, "node"));
+    for node in home.map(nvm_nodes).unwrap_or_default() {
+        add(Kind::Node, Some(node));
+    }
+    add(Kind::Node, program_in(more, "node"));
+    add(Kind::QuickJs, program_in(dirs, "qjs"));
+    add(Kind::QuickJs, program_in(more, "qjs"));
+    add(Kind::Bun, program_in(dirs, "bun"));
+    add(Kind::Bun, program_in(more, "bun"));
+    found
 }
 
 /// Where installers put a JavaScript runtime (#852): winget's links (Deno, Node.js) and Node.js's
@@ -1103,58 +1239,40 @@ fn home_dir() -> Option<PathBuf> {
         .map(PathBuf::from)
 }
 
-/// `--js-runtimes name:path`.
-fn runtime_args(name: &str, path: &Path) -> Vec<String> {
-    vec![
-        "--js-runtimes".to_owned(),
-        format!("{name}:{}", path.display()),
-    ]
-}
-
-/// This computer's own JavaScript runtime for yt-dlp, MDM's aside (#1448): Deno on the PATH, else
-/// the one [`js_runtime`] finds (Deno where its installer puts it, Node.js, QuickJS, Bun). What
-/// Helpers shows, so that nothing is downloaded that is already here. Looked for afresh.
-pub fn system_js_runtime() -> Option<PathBuf> {
-    let dirs = path_dirs();
-    program_in(&dirs, "deno")
-        .or_else(|| js_runtime(&dirs, &runtime_dirs(), home_dir().as_deref()).map(|(_, path)| path))
-}
-
-/// This computer's JavaScript runtime for yt-dlp: MDM's own Deno first (Helpers, #1448, #1470),
-/// named to yt-dlp; else [`js_runtime`]: `Some` with the arguments that tell yt-dlp of it (none
-/// for Deno where yt-dlp finds it itself), in the PATH folders a helper gets ([`path_dirs`]) and
-/// in MDM's own tools folder (per the EJS guide, a runtime beside `yt-dlp.exe` counts too; only
-/// MDM's, never a folder a chosen program sits in, where a node.exe nobody meant could land and
-/// be run, cached for the session). Kept once found; while there is none it is looked for again
-/// at each run, so one installed meanwhile counts at the next look-up (#852). MDM's own Deno is
-/// read at each run, so the one Helpers just installed is used from the next look-up on.
-fn js_runtime_found(exe: &Path) -> Option<Vec<String>> {
-    if let Some(own) = crate::tools_dir()
-        .as_deref()
-        .and_then(crate::deno::installed)
+/// The JavaScript runtimes on this computer for the yt-dlp at `ytdlp`, MDM's own aside
+/// ([`js_runtimes_in`]): in the PATH folders a helper gets ([`path_dirs`]), and beside MDM's own
+/// yt-dlp (per the EJS guide, a runtime beside `yt-dlp.exe` counts too; only MDM's, never a
+/// folder a chosen program sits in, where a node.exe nobody meant could land and be run).
+/// Looked for afresh, so one installed meanwhile counts at the next look-up (#852).
+pub fn system_js_runtimes(ytdlp: Option<&Path>) -> Vec<(crate::jsruntime::Kind, PathBuf)> {
+    let mut dirs = path_dirs();
+    if let (Some(tools), Some(exe)) = (crate::tools_dir(), ytdlp)
+        && exe.starts_with(&tools)
+        && let Some(beside) = exe.parent()
     {
-        return Some(runtime_args("deno", &own.exe));
+        dirs.push(beside.to_path_buf());
     }
-    static FOUND: Mutex<Option<Vec<String>>> = Mutex::new(None);
-    let mut found = FOUND
-        .lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner);
-    if found.is_none() {
-        let mut dirs = path_dirs();
-        if let Some(tools) = crate::tools_dir()
-            && exe.starts_with(&tools)
-            && let Some(beside) = exe.parent()
-        {
-            dirs.push(beside.to_path_buf());
-        }
-        *found = if program_in(&dirs, "deno").is_some() {
-            Some(Vec::new())
-        } else {
-            js_runtime(&dirs, &runtime_dirs(), home_dir().as_deref())
-                .map(|(name, path)| runtime_args(name, &path))
-        };
+    js_runtimes_in(&dirs, &runtime_dirs(), home_dir().as_deref())
+}
+
+/// The arguments that tell the yt-dlp at `exe` of its JavaScript runtime (`jsruntime::current`:
+/// the person's choice, the computer's own, MDM's own), when there is one. Read at each run, so
+/// the one Helpers just installed or chose is used from the next look-up on.
+fn js_runtime_found(exe: &Path) -> Option<Vec<std::ffi::OsString>> {
+    // Android: the APK's QuickJS (android.rs).
+    #[cfg(target_os = "android")]
+    if let Some(args) = crate::android::js_runtime_args() {
+        return Some(args.into_iter().map(Into::into).collect());
     }
-    found.clone()
+    let dir = crate::tools_dir();
+    // This crate's tests build yt-dlp's commands by the hundred, in parallel: they don't run
+    // the test computer's own Node.js or Deno for it (what they'd find depends on that
+    // computer; `jsruntime`'s own tests check the choice), only what is known without asking.
+    #[cfg(test)]
+    let found = crate::jsruntime::current_now(dir.as_deref(), Some(exe)).flatten();
+    #[cfg(not(test))]
+    let found = crate::jsruntime::current(dir.as_deref(), Some(exe));
+    found.map(|r| r.args())
 }
 
 /// The first yt-dlp that has `--js-runtimes` (2025.11.12, when YouTube came to need a
@@ -1210,19 +1328,29 @@ fn takes_js_runtimes(exe: &Path) -> bool {
     takes
 }
 
+/// The command that runs a helper `exe`: itself, or on Android the APK's Python with it when it
+/// is a Python program (yt-dlp's zipapp), with the environment the helpers need there.
+pub fn program(exe: &Path) -> Command {
+    #[cfg(target_os = "android")]
+    return crate::android::command(exe);
+    #[cfg(not(target_os = "android"))]
+    Command::new(exe)
+}
+
 /// `--js-runtimes` for this computer's runtime, when yt-dlp must be told of it and knows how to
 /// hear it ([`takes_js_runtimes`]). Said in MDM's log each time it changes.
-fn js_runtime_args(exe: &Path) -> Vec<String> {
+fn js_runtime_args(exe: &Path) -> Vec<std::ffi::OsString> {
     let args = js_runtime_found(exe).unwrap_or_default();
     if args.is_empty() || !takes_js_runtimes(exe) {
         return Vec::new();
     }
-    static SAID: Mutex<Vec<String>> = Mutex::new(Vec::new());
+    static SAID: Mutex<Vec<std::ffi::OsString>> = Mutex::new(Vec::new());
     let mut said = SAID
         .lock()
         .unwrap_or_else(std::sync::PoisonError::into_inner);
     if *said != args {
-        tracing::info!("yt-dlp's JavaScript runtime: {}", args.join(" "));
+        let shown: Vec<_> = args.iter().map(|a| a.to_string_lossy()).collect();
+        tracing::info!("yt-dlp's JavaScript runtime: {}", shown.join(" "));
         said.clone_from(&args);
     }
     args
@@ -2127,6 +2255,13 @@ mod tests {
             proxy_given(&Proxy::None, Some(&youtube)),
             ProxyGiven::Nothing
         );
+        // #1616: chosen on purpose, it's direct, around the system's proxy too.
+        assert_eq!(
+            proxy_given(&Proxy::Direct, Some(&youtube)),
+            ProxyGiven::Direct
+        );
+        assert_eq!(proxy_given(&Proxy::Direct, None), ProxyGiven::Direct);
+        assert_eq!(manual_skips(&Proxy::Direct, Some(&youtube)), None);
         assert_eq!(
             proxy_given(&manual(None, true, true), Some(&youtube)),
             ProxyGiven::Argument("http://127.0.0.1:10808".into())
@@ -2175,9 +2310,17 @@ mod tests {
         );
     }
 
+    /// Held by the tests that set the settings' proxy, or build commands assuming there is none:
+    /// it is one setting for the whole program, and the tests run at the same time.
+    static GLOBAL_PROXY: Mutex<()> = Mutex::new(());
+
     /// #363, the wiring: the setting reaches a real command line.
     #[test]
     fn yt_dlp_runs_through_the_settings_proxy() {
+        // The settings' proxy is global (`set_proxy`): one test sets it, others assume none.
+        let _proxy = GLOBAL_PROXY
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
         use mdm_engine::Proxy;
         let url = "https://www.youtube.com/watch?v=x";
         let exe = std::path::Path::new("yt-dlp");
@@ -2224,6 +2367,172 @@ mod tests {
         set_proxy(Proxy::None);
         let none = args_of(&ytdlp(exe, &[], &["-J".into()], url).unwrap());
         assert!(!none.iter().any(|a| a == "--proxy"));
+    }
+
+    /// #1616: "No proxy/socks" chosen on purpose (`Proxy::Direct`) keeps both helpers off the
+    /// system's and the environment's proxy: yt-dlp's `--proxy ""` (after the person's own
+    /// arguments, so it wins), gallery-dl's `proxy-env` off, every proxy variable taken away and
+    /// `NO_PROXY=*`. The untouched default (`Proxy::None`) still adds nothing.
+    #[test]
+    fn no_proxy_chosen_keeps_the_helpers_off_the_systems_proxy() {
+        let _proxy = GLOBAL_PROXY
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        use mdm_engine::Proxy;
+        let url = "https://www.youtube.com/watch?v=x";
+        let exe = std::path::Path::new("yt-dlp");
+        let tool = crate::Installed {
+            version: "1.32.0".into(),
+            exe: "gallery-dl".into(),
+        };
+        // A variable's name: any case on Windows, where `http_proxy` is `HTTP_PROXY`.
+        let env = |cmd: &Command, var: &str| {
+            cmd.get_envs()
+                .find(|(k, _)| {
+                    let k = k.to_string_lossy();
+                    if cfg!(windows) {
+                        k.eq_ignore_ascii_case(var)
+                    } else {
+                        k == var
+                    }
+                })
+                .map(|(_, v)| v.map(|v| v.to_string_lossy().into_owned()))
+        };
+        // Back to none however this ends: the other tests assume it.
+        struct NoneAgain;
+        impl Drop for NoneAgain {
+            fn drop(&mut self) {
+                set_proxy(mdm_engine::Proxy::None);
+            }
+        }
+        let _none_again = NoneAgain;
+        set_proxy(Proxy::Direct);
+        let yt = ytdlp(
+            exe,
+            &["--proxy".into(), "http://10.0.0.1:1".into()],
+            &[],
+            url,
+        )
+        .unwrap();
+        let gallery = gallery_dl(&tool, &[], "https://x.test/g").unwrap();
+        for cmd in [&yt, &gallery] {
+            for var in PROXY_VARS {
+                assert_eq!(env(cmd, var), Some(None), "{var} taken away");
+            }
+            assert_eq!(env(cmd, "NO_PROXY"), Some(Some("*".into())));
+        }
+        let args = args_of(&yt);
+        let at = args.iter().rposition(|a| a == "--proxy").expect("--proxy");
+        assert_eq!(args[at + 1], "", "an empty --proxy: direct");
+        let theirs = args.iter().position(|a| a == "--proxy").unwrap();
+        assert!(
+            theirs < at,
+            "after the person's own --proxy, which it outweighs"
+        );
+        assert!(at < args.iter().position(|a| a == "--").unwrap());
+        let args = args_of(&gallery);
+        let at = args
+            .iter()
+            .position(|a| a == "proxy-env=false")
+            .expect("proxy-env");
+        assert_eq!(args[at - 1], "-o");
+        assert!(at < args.iter().position(|a| a == "--").unwrap());
+        assert!(!args.iter().any(|a| a == "--proxy"));
+        set_proxy(Proxy::None);
+        for cmd in [
+            ytdlp(exe, &[], &[], url).unwrap(),
+            gallery_dl(&tool, &[], "https://x.test/g").unwrap(),
+        ] {
+            let args = args_of(&cmd);
+            assert!(
+                !args
+                    .iter()
+                    .any(|a| a == "--proxy" || a == "proxy-env=false")
+            );
+            assert_eq!(
+                env(&cmd, "NO_PROXY"),
+                None,
+                "the environment's own, untouched"
+            );
+            assert_eq!(env(&cmd, "HTTPS_PROXY"), None);
+        }
+    }
+
+    /// #1960: a site rule's proxy reaches the helpers for the pages it names, above Options':
+    /// its own proxy (its login in the environment only), or straight to the site ("No proxy":
+    /// yt-dlp's `--proxy ""`, no proxy in the environment); other pages keep Options'.
+    #[test]
+    fn a_site_rules_proxy_reaches_the_helpers() {
+        let _proxy = GLOBAL_PROXY
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        use mdm_engine::Proxy;
+        use mdm_ipc::siterules::SiteRule;
+        let exe = std::path::Path::new("yt-dlp");
+        let options = "http://127.0.0.1:10808";
+        set_proxy(Proxy::Manual {
+            url: options.into(),
+            login: None,
+            http: true,
+            https: true,
+        });
+        set_site_rules(&[
+            SiteRule {
+                site: "direct.rule.test".into(),
+                proxy: Some(String::new()),
+                ..SiteRule::default()
+            },
+            SiteRule {
+                site: "*.rule.test".into(),
+                proxy: Some("socks5h://127.0.0.1:1080".into()),
+                proxy_user: "ann".into(),
+                proxy_pass: "s3cret".into(),
+                ..SiteRule::default()
+            },
+            SiteRule {
+                site: "agent.only.test".into(),
+                user_agent: "A/1".into(),
+                ..SiteRule::default()
+            },
+        ]);
+        let value_of = |args: &[String]| {
+            let at = args.iter().position(|a| a == "--proxy")?;
+            Some(args[at + 1].clone())
+        };
+        // Its own proxy, the login in the environment only.
+        let cmd = ytdlp(exe, &[], &["-J".into()], "https://v.rule.test/watch").unwrap();
+        assert!(!args_of(&cmd).iter().any(|a| a.contains("s3cret")));
+        assert_eq!(value_of(&args_of(&cmd)), None);
+        assert_eq!(
+            proxied(&cmd).as_deref(),
+            Some("socks5h://ann:s3cret@127.0.0.1:1080")
+        );
+        // Straight to the site.
+        let cmd = ytdlp(exe, &[], &["-J".into()], "https://direct.rule.test/watch").unwrap();
+        assert_eq!(value_of(&args_of(&cmd)).as_deref(), Some(""));
+        let env = |cmd: &Command, var: &str| {
+            cmd.get_envs()
+                .find(|(k, _)| k.to_string_lossy() == var)
+                .map(|(_, v)| v.map(|v| v.to_string_lossy().into_owned()))
+        };
+        assert_eq!(env(&cmd, "HTTPS_PROXY"), Some(None), "taken away");
+        assert_eq!(env(&cmd, "NO_PROXY"), Some(Some("*".into())));
+        let tool = crate::Installed {
+            version: "1.32.0".into(),
+            exe: "gallery-dl".into(),
+        };
+        let g = gallery_dl(&tool, &[], "https://direct.rule.test/g").unwrap();
+        assert!(!args_of(&g).iter().any(|a| a == "--proxy"));
+        assert_eq!(env(&g, "NO_PROXY"), Some(Some("*".into())));
+        // A rule that sets no proxy, and a page no rule names: Options'.
+        for page in ["https://agent.only.test/v", "https://other.test/v"] {
+            let args = args_of(&ytdlp(exe, &[], &["-J".into()], page).unwrap());
+            assert_eq!(value_of(&args).as_deref(), Some(options), "{page}");
+        }
+        set_site_rules(&[]);
+        let args = args_of(&ytdlp(exe, &[], &["-J".into()], "https://v.rule.test/w").unwrap());
+        assert_eq!(value_of(&args).as_deref(), Some(options));
+        set_proxy(Proxy::None);
     }
 
     fn yt(chosen: Option<&BrowserCookies>, ours: &[&str]) -> Vec<String> {
@@ -2329,9 +2638,12 @@ mod tests {
         );
     }
 
-    /// #360: yt-dlp is told of Node.js or Bun, from the PATH or nvm, and left alone with Deno.
+    /// #360, #852, #1570: the computer's runtimes in yt-dlp's order (Deno, Node.js, QuickJS,
+    /// Bun), each from the PATH, its installer's folder, nvm (newest first) or the folders a
+    /// runtime installed later is in; none twice.
     #[test]
-    fn the_javascript_runtime_yt_dlp_is_told_of() {
+    fn the_computers_javascript_runtimes_in_yt_dlps_order() {
+        use crate::jsruntime::Kind;
         let touch = |dir: &Path, name: &str| {
             std::fs::create_dir_all(dir).unwrap();
             std::fs::write(
@@ -2340,79 +2652,69 @@ mod tests {
             )
             .unwrap();
         };
+        let exe =
+            |dir: &Path, name: &str| dir.join(format!("{name}{}", std::env::consts::EXE_SUFFIX));
+        let kinds = |found: &[(Kind, PathBuf)]| found.iter().map(|(k, _)| *k).collect::<Vec<_>>();
         let root = tempfile::tempdir().unwrap();
         let (path, home) = (root.path().join("bin"), root.path().join("home"));
         let dirs = vec![path.clone()];
         std::fs::create_dir_all(&path).unwrap();
-        assert_eq!(js_runtime(&dirs, &[], Some(&home)), None);
-        for v in ["v20.1.0", "v22.3.0"] {
+        assert!(js_runtimes_in(&dirs, &[], Some(&home)).is_empty());
+        // nvm: by their numbers, v22 before v9 (an old v20 is there too).
+        for v in ["v9.11.2", "v20.1.0", "v22.3.0"] {
             touch(&home.join(".nvm/versions/node").join(v).join("bin"), "node");
         }
-        let (name, found) = js_runtime(&dirs, &[], Some(&home)).unwrap();
-        assert_eq!(name, "node");
-        assert!(found.to_string_lossy().contains("v22.3.0"));
+        let found = js_runtimes_in(&dirs, &[], Some(&home));
+        assert_eq!(kinds(&found), [Kind::Node; 3]);
+        assert!(found[0].1.to_string_lossy().contains("v22.3.0"));
+        assert!(found[1].1.to_string_lossy().contains("v20.1.0"));
+        assert!(found[2].1.to_string_lossy().contains("v9.11.2"));
         touch(&path, "bun");
-        assert_eq!(js_runtime(&dirs, &[], None).unwrap().0, "bun");
-        // QuickJS (`qjs`) is a supported runtime too, and preferred over Bun, which yt-dlp
-        // deprecated (https://github.com/yt-dlp/yt-dlp/wiki/EJS).
+        assert_eq!(kinds(&js_runtimes_in(&dirs, &[], None)), [Kind::Bun]);
+        // QuickJS (`qjs`) before Bun, which yt-dlp deprecated.
         let qjs_bin = root.path().join("qjs-bin");
         touch(&qjs_bin, "qjs");
         touch(&qjs_bin, "bun");
         assert_eq!(
-            js_runtime(std::slice::from_ref(&qjs_bin), &[], None)
-                .unwrap()
-                .0,
-            "quickjs"
+            kinds(&js_runtimes_in(std::slice::from_ref(&qjs_bin), &[], None)),
+            [Kind::QuickJs, Kind::Bun]
         );
         touch(&path, "node");
-        assert_eq!(
-            js_runtime(&dirs, &[], None).unwrap().1,
-            path.join(format!("node{}", std::env::consts::EXE_SUFFIX))
-        );
-        // #852: Deno from its own installer (`~/.deno/bin`), or one in a folder a runtime
-        // installed after MDM started is in (Windows: winget's links), named to yt-dlp; Node.js
-        // there when there is nothing else.
+        let found = js_runtimes_in(&dirs, &[], None);
+        assert_eq!(found[0], (Kind::Node, exe(&path, "node")));
+        // Deno from its own installer (`~/.deno/bin`), or one in a folder a runtime installed
+        // after MDM started is in (Windows: winget's links), before Node.js.
         let more = root.path().join("winget-links");
-        let exe =
-            |dir: &Path, name: &str| dir.join(format!("{name}{}", std::env::consts::EXE_SUFFIX));
         touch(&more, "node");
         assert_eq!(
-            js_runtime(&[], std::slice::from_ref(&more), None),
-            Some(("node", exe(&more, "node")))
+            js_runtimes_in(&[], std::slice::from_ref(&more), None),
+            [(Kind::Node, exe(&more, "node"))]
         );
         touch(&more, "deno");
         assert_eq!(
-            js_runtime(&dirs, std::slice::from_ref(&more), None),
-            Some(("deno", exe(&more, "deno")))
+            js_runtimes_in(&dirs, std::slice::from_ref(&more), None)[0],
+            (Kind::Deno, exe(&more, "deno"))
         );
         touch(&home.join(".deno/bin"), "deno");
         assert_eq!(
-            js_runtime(&dirs, &[], Some(&home)),
-            Some(("deno", exe(&home.join(".deno/bin"), "deno")))
+            js_runtimes_in(&dirs, &[], Some(&home))[0],
+            (Kind::Deno, exe(&home.join(".deno/bin"), "deno"))
         );
-        // Deno on the PATH: yt-dlp finds it itself.
+        // Deno on the PATH first of all; the same program found twice is listed once.
         touch(&path, "deno");
-        assert_eq!(js_runtime(&dirs, &[], Some(&home)), None);
-    }
-
-    /// #1448: MDM's own Deno is named to yt-dlp by its path, as one argument after the option
-    /// (a Windows path's `C:` stays whole: yt-dlp splits at the first colon only).
-    #[test]
-    fn mdms_own_deno_is_named_to_yt_dlp() {
-        let deno = Path::new(
-            r"C:\Users\A B\AppData\Roaming\misterdownloadmanager\tools\deno\2.9.8\deno.exe",
-        );
+        let found = js_runtimes_in(&[path.clone(), path.clone()], &[], Some(&home));
+        assert_eq!(found[0], (Kind::Deno, exe(&path, "deno")));
         assert_eq!(
-            runtime_args("deno", deno),
+            kinds(&found),
             [
-                "--js-runtimes".to_owned(),
-                format!("deno:{}", deno.display())
+                Kind::Deno,
+                Kind::Deno,
+                Kind::Node,
+                Kind::Node,
+                Kind::Node,
+                Kind::Node,
+                Kind::Bun
             ]
-        );
-        let deno = Path::new("/home/a/.local/share/misterdownloadmanager/tools/deno/2.9.8/deno");
-        assert_eq!(
-            runtime_args("deno", deno)[1],
-            "deno:/home/a/.local/share/misterdownloadmanager/tools/deno/2.9.8/deno"
         );
     }
 
@@ -2851,6 +3153,10 @@ foreach ($d in $env:PATH.Split(';')) {
 
     #[test]
     fn fixed_arguments_come_last_and_the_url_after_the_separator() {
+        // The settings' proxy is global (`set_proxy`): one test sets it, others assume none.
+        let _proxy = GLOBAL_PROXY
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
         let cmd = ytdlp(
             Path::new("yt-dlp"),
             &["--user".into()],
@@ -2862,9 +3168,10 @@ foreach ($d in $env:PATH.Split(';')) {
             .get_args()
             .map(|a| a.to_string_lossy().into_owned())
             .collect();
-        // This computer's Node.js or Bun, if it has one (#360); tested on its own below.
-        if let Some(i) = args.iter().position(|a| a == "--js-runtimes") {
-            args.drain(i..=i + 1);
+        // This computer's JavaScript runtime, if it has one (#360, #1570); tested in jsruntime.
+        if let Some(i) = args.iter().position(|a| a == "--no-js-runtimes") {
+            assert_eq!(args[i + 1], "--js-runtimes");
+            args.drain(i..=i + 2);
         }
         assert_eq!(
             args,
@@ -2941,6 +3248,10 @@ foreach ($d in $env:PATH.Split(';')) {
     /// it tries a format with there, and Windows refused it.
     #[test]
     fn the_helpers_commands_start_in_the_helpers_folder() {
+        // The settings' proxy is global (`set_proxy`): one test sets it, others assume none.
+        let _proxy = GLOBAL_PROXY
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
         let dir = crate::workdir::folders()
             .dir
             .clone()

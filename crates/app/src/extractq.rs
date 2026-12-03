@@ -108,7 +108,7 @@ pub fn archive_name(name: &str) -> bool {
 /// The volumes of the archive `item` is part of, among `items`: the downloads in its folder (and
 /// its package, if it has one) whose names are volumes of the same set, in volume order. One
 /// item for an archive in one file.
-fn volume_set<'a>(item: &'a Item, items: &'a [Item]) -> Vec<(u32, &'a Item)> {
+pub(crate) fn volume_set<'a>(item: &'a Item, items: &'a [Item]) -> Vec<(u32, &'a Item)> {
     let Some(v) = volume_key(&item.file_name) else {
         return vec![(1, item)];
     };
@@ -139,7 +139,8 @@ impl Extracts {
             Some(p) => p.extract,
             None => settings.extract_auto,
         };
-        if wanted {
+        // Its test found it damaged (#1661): left as it is (Extract still tries it).
+        if wanted && !item.damaged {
             self.offer(item, items, settings, false);
         }
     }
@@ -225,10 +226,15 @@ impl Extracts {
             .retain(|j| !j.ids.iter().any(|i| ids.contains(i)));
     }
 
-    /// Closing: the archive being extracted stops (its staging folder goes).
+    /// Closing: the archive being extracted stops (its staging folder goes). A moment is given
+    /// for that: 7-Zip or HatchZip, ended by the extraction's thread, doesn't end with MDM.
     pub fn stop(&mut self) {
         if let Some(r) = &self.running {
             r.cancel.store(true, Ordering::Relaxed);
+            let until = std::time::Instant::now() + std::time::Duration::from_secs(3);
+            while r.result.lock().unwrap().is_none() && std::time::Instant::now() < until {
+                std::thread::sleep(std::time::Duration::from_millis(20));
+            }
         }
         self.queue.clear();
     }
@@ -340,11 +346,11 @@ impl Extracts {
         if !report.skipped.is_empty() {
             note(
                 items,
-                // i18n: in a download's log, after extracting: entries of the archive not written (links, names that would leave the folder)
+                // i18n: in a download's log, after extracting: entries of the archive not written (links, names that would leave the folder, entries under a file of the archive where a folder should be)
                 crate::i18n::tn(
                     report.skipped.len() as u64,
-                    "{n} entry was left out (a link, or a name leading outside the folder)",
-                    "{n} entries were left out (links, or names leading outside the folder)",
+                    "{n} entry was left out (a link, a name leading outside the folder, or a file in its way)",
+                    "{n} entries were left out (links, names leading outside the folder, or files in their way)",
                 ),
             );
             for (entry, why) in &report.skipped {
@@ -453,8 +459,18 @@ pub fn seven_zip_for(chosen: &str) -> Option<PathBuf> {
         Some(v) => Some(PathBuf::from(v)),
         None => Some(PathBuf::from(chosen))
             .filter(|p| !chosen.is_empty() && p.is_file())
-            .or_else(mdm_extract::find_7zip),
+            .or_else(found_7zip),
     }
+}
+
+/// The 7-Zip found here: on Android the APK's own (mdm-tools), elsewhere one installed
+/// ([`mdm_extract::find_7zip`]).
+fn found_7zip() -> Option<PathBuf> {
+    #[cfg(target_os = "android")]
+    if let Some(exe) = mdm_tools::android::seven_zip() {
+        return Some(exe);
+    }
+    mdm_extract::find_7zip()
 }
 
 /// Whether `exe` answers as 7-Zip's command line (#1525: a program chosen in Options →
@@ -509,7 +525,20 @@ fn to_trash(files: &[PathBuf]) -> bool {
 
 /// Why `name` wasn't extracted, for its download's log.
 fn failed(name: &str, e: &Error) -> String {
-    let why = match e {
+    crate::i18n::fmt(
+        // i18n: in a download's log: {name} is the archive's file name, {why} the reason
+        crate::i18n::t("Couldn't extract {name}: {why}"),
+        &[
+            ("name", &crate::i18n::isolate(name)),
+            ("why", &reason(name, e)),
+        ],
+    )
+}
+
+/// Why archive `name` wasn't extracted (or tested, archtest.rs), the words after "Couldn't
+/// extract {name}: ".
+pub(crate) fn reason(name: &str, e: &Error) -> String {
+    match e {
         // i18n: why an archive wasn't extracted (after "Couldn't extract {name}: ")
         Error::NeedsPassword => crate::i18n::t("it needs a password").to_owned(),
         // i18n: why an archive wasn't extracted (after "Couldn't extract {name}: ")
@@ -574,12 +603,7 @@ fn failed(name: &str, e: &Error) -> String {
         Error::Io(e) => crate::errors::describe(&mdm_engine::Error::Io(Arc::new(
             std::io::Error::new(e.kind(), e.to_string()),
         ))),
-    };
-    crate::i18n::fmt(
-        // i18n: in a download's log: {name} is the archive's file name, {why} the reason
-        crate::i18n::t("Couldn't extract {name}: {why}"),
-        &[("name", &crate::i18n::isolate(name)), ("why", &why)],
-    )
+    }
 }
 
 fn start(job: Job, ctx: &egui::Context) -> Running {
@@ -656,6 +680,9 @@ pub struct ToolDialog {
 impl ToolDialog {
     /// `Done(())` or Closed: the window goes.
     pub fn show(&mut self, ctx: &egui::Context) -> Outcome<()> {
+        if crate::app::phone::active(ctx) {
+            return self.phone(ctx);
+        }
         window(
             ctx,
             "needs-7zip",
@@ -755,6 +782,9 @@ impl PasswordDialog {
     /// `Done(Some((password, remember)))`: extract with it; `Done(None)` or Closed: leave the
     /// archive.
     pub fn show(&mut self, ctx: &egui::Context) -> Outcome<Option<(String, bool)>> {
+        if crate::app::phone::active(ctx) {
+            return self.phone(ctx);
+        }
         let name = self
             .job
             .archive
@@ -860,6 +890,155 @@ impl PasswordDialog {
                 }
             },
         )
+    }
+}
+
+impl ToolDialog {
+    /// The window for archive `name` (`/show needs-7zip`).
+    pub(crate) fn named(name: &str) -> Self {
+        ToolDialog {
+            name: name.to_owned(),
+        }
+    }
+
+    /// The phone's "7-Zip needed": why, and OK. Android has no 7-Zip to install: the line about
+    /// installing it and Get 7-Zip are the desktop's only.
+    fn phone(&mut self, ctx: &egui::Context) -> Outcome<()> {
+        use crate::phonekit::{self as kit, AskOut};
+        let t = kit::tones();
+        let line = crate::i18n::fmt(
+            crate::i18n::t(
+                "{name} is a 7z or RAR archive. MDM extracts those with 7-Zip, which isn't installed.",
+            ),
+            &[("name", &crate::i18n::isolate(&self.name))],
+        );
+        // (cfg: a desktop's MDM_PHONE preview keeps Get 7-Zip, which opens its site.)
+        let desktop = !cfg!(target_os = "android");
+        let mut buttons = Vec::new();
+        if desktop {
+            buttons.push((crate::i18n::t("Get 7-Zip"), kit::Style::Outlined, true));
+        }
+        buttons.push((crate::i18n::t("OK"), kit::Style::Filled, true));
+        let ok = buttons.len() - 1;
+        match kit::ask_sheet(
+            ctx,
+            egui::Id::unique("needs-7zip-phone"),
+            crate::i18n::t("7-Zip needed"),
+            &[(line.as_str(), t.on_surface)],
+            &[],
+            &buttons,
+        ) {
+            AskOut::Button(k) if k == ok => Outcome::Done(()),
+            AskOut::Button(_) => {
+                crate::launch::open("https://www.7-zip.org/");
+                Outcome::Open
+            }
+            AskOut::Closed => Outcome::Done(()),
+            _ => Outcome::Open,
+        }
+    }
+}
+
+impl PasswordDialog {
+    /// The phone's "Archive password": why, a full-width password field (label above), the
+    /// "remember it" switch row, Cancel and Extract (only with a password typed).
+    fn phone(&mut self, ctx: &egui::Context) -> Outcome<Option<(String, bool)>> {
+        use crate::phonekit::{self as kit, Row, Trailing};
+        let name = self
+            .job
+            .archive
+            .file_name()
+            .map(|n| n.to_string_lossy().into_owned())
+            .unwrap_or_default();
+        let t = kit::tones();
+        let line = crate::i18n::fmt(
+            if self.wrong {
+                crate::i18n::t("Wrong password for {name}. Type it again:")
+            } else {
+                crate::i18n::t("{name} is protected by a password:")
+            },
+            &[("name", &crate::i18n::isolate(&name))],
+        );
+        let ink = if self.wrong { t.error } else { t.on_surface };
+        let has = !self.password.is_empty();
+        let id = egui::Id::unique("archive-password-phone");
+        let (submitted, foot, closed) = kit::sheet_with_footer(
+            ctx,
+            id,
+            Some(crate::i18n::t("Archive password")),
+            |ui| {
+                ui.spacing_mut().item_spacing.y = 0.0;
+                let w = ui.available_width();
+                let g = kit::layout(ui, &line, kit::Type::BodyMedium.font(), ink, w - 48.0, 0);
+                let (r, _) =
+                    ui.allocate_exact_size(egui::vec2(w, g.size().y + 12.0), egui::Sense::hover());
+                kit::draw_from_start(ui, g, kit::start_x(r, 24.0), r.min.y);
+                let mut field = ui.new_child(
+                    egui::UiBuilder::new().max_rect(
+                        ui.available_rect_before_wrap()
+                            .shrink2(egui::vec2(24.0, 0.0)),
+                    ),
+                );
+                let out = kit::field(
+                    &mut field,
+                    id.with("field"),
+                    crate::i18n::t("Archive password"),
+                    &mut self.password,
+                    kit::Keyboard::Text,
+                    true,
+                    "",
+                    None,
+                );
+                if !self.focused {
+                    out.response.request_focus();
+                    self.focused = true;
+                }
+                let used = field.min_rect().height();
+                ui.allocate_exact_size(egui::vec2(w, used + 8.0), egui::Sense::hover());
+                let row = Row::new(crate::i18n::t("Remember it for other archives"))
+                    .trailing(Trailing::Switch(self.remember));
+                if kit::row(ui, id.with("remember"), &row).clicked() {
+                    self.remember = !self.remember;
+                }
+                out.submitted
+            },
+            16.0 + 48.0 + 16.0,
+            |ui, foot| {
+                let bw = (foot.width() - 32.0 - 8.0) / 2.0;
+                let x0 = kit::start_x(foot, 16.0);
+                let dir = if crate::winui::rtl() { -1.0 } else { 1.0 };
+                let cancel = kit::button(
+                    ui,
+                    kit::from_start(x0, foot.min.y + 16.0, bw, 48.0),
+                    id.with("cancel"),
+                    crate::i18n::t("Cancel"),
+                    kit::Style::Outlined,
+                    true,
+                    false,
+                )
+                .clicked();
+                let go = kit::button(
+                    ui,
+                    kit::from_start(x0 + dir * (bw + 8.0), foot.min.y + 16.0, bw, 48.0),
+                    id.with("go"),
+                    crate::i18n::t("Extract"),
+                    kit::Style::Filled,
+                    has,
+                    false,
+                )
+                .clicked();
+                (cancel, go)
+            },
+        );
+        let (cancel, go) = foot;
+        if cancel || closed {
+            Outcome::Done(None)
+        } else if (go || submitted) && has {
+            kit::haptic();
+            Outcome::Done(Some((self.password.clone(), self.remember)))
+        } else {
+            Outcome::Open
+        }
     }
 }
 
@@ -1050,6 +1229,76 @@ mod tests {
         job = q.queue.pop_front().unwrap();
         q.finish(job, Ok(Report::default()), None, &mut items);
         assert!(q.take_vault().is_empty());
+    }
+
+    /// What is extracted from a download is marked as it is (its address without its login), a
+    /// torrent's delivered through a debrid account (its address is the magnet link) as the
+    /// internet.
+    #[test]
+    fn extracted_files_are_marked_as_their_archive() {
+        // A ZIP holding one empty file, setup.exe, stored (an empty file's CRC is 0).
+        let name = b"setup.exe";
+        let le16 = |v: usize| (v as u16).to_le_bytes();
+        let le32 = |v: usize| (v as u32).to_le_bytes();
+        // Version 2.0, no flags, stored, 00:00 on 1980-01-01, CRC and both sizes 0.
+        let common = [&le16(20)[..], &[0; 4], &[0, 0, 0x21, 0], &[0; 12]].concat();
+        let local = [
+            &b"PK\x03\x04"[..],
+            &common,
+            &le16(name.len()),
+            &le16(0),
+            name,
+        ]
+        .concat();
+        let central = [
+            &b"PK\x01\x02"[..],
+            &le16(20),
+            &common,
+            &le16(name.len()),
+            &[0; 12],
+            &le32(0),
+            name,
+        ]
+        .concat();
+        let end = [
+            &b"PK\x05\x06"[..],
+            &[0; 4],
+            &le16(1),
+            &le16(1),
+            &le32(central.len()),
+            &le32(local.len()),
+            &le16(0),
+        ]
+        .concat();
+        let zip = [local, central, end].concat();
+        let t = tempfile::tempdir().unwrap();
+        for (k, (url, named)) in [
+            (
+                "magnet:?xt=urn:btih:0123456789abcdef0123456789abcdef01234567&dn=tools",
+                crate::webmark::INTERNET,
+            ),
+            (
+                "ftp://user:pw@files.test/tools.zip",
+                "ftp://files.test/tools.zip",
+            ),
+        ]
+        .into_iter()
+        .enumerate()
+        {
+            let dir = t.path().join(k.to_string());
+            std::fs::create_dir(&dir).unwrap();
+            let archive = dir.join("tools.zip");
+            std::fs::write(&archive, &zip).unwrap();
+            let mut i = item(1, "tools.zip", Status::Complete, None);
+            i.url = url.parse().unwrap();
+            i.dest = archive.clone();
+            let mut q = Extracts::default();
+            q.offer(&i, std::slice::from_ref(&i), &Settings::default(), true);
+            let job = q.queue.pop_front().expect("queued");
+            let report = run(&job, &AtomicBool::new(false)).unwrap();
+            assert_eq!(report.files, 1, "{url}");
+            crate::webmark::assert_marked(&report.folder.join("setup.exe"), named, None);
+        }
     }
 
     #[test]
