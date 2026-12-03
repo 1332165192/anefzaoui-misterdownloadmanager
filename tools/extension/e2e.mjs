@@ -3764,19 +3764,22 @@ const CASES = {
   // #2358: a one-time link that only redirects to its file (an ebook site's /dl/): the browser's own
   // request spends it before any extension knows it is a download, and asked again it answers
   // its site's own status (517) and a page. MDM goes on where the browser's download ended: a
-  // .zip (named by the browser), and a PDF sent inline under its own name, which the browser
-  // names after its address ("redirection.pdf", #948's rule) and MDM by the file's own answer.
+  // .zip (named by the browser), and a PDF and an MP3 sent inline under their own names, which the
+  // browser names after the address ("redirection.pdf", #948's rule) and MDM by the file's own answer.
   async onetime(t) {
     const enc = encodeURIComponent;
     const cases = [
       ["zip", `e2e-once-${t.name}.zip`, (f) => `/gen/1M/${f}`, "Compressed"],
       ["pdf inline", `e2e Book once ${t.name}.pdf`, (f) => `/gen/1M/redirection?inline=1&cd=${enc(f)}&type=application%2Fpdf`, "Documents"],
+      // The same way for a type IDM, when it runs, leaves to the browser.
+      ["mp3 inline", `e2e Talk once ${t.name}.mp3`, (f) => `/gen/1M/redirection?inline=1&cd=${enc(f)}&type=audio%2Fmpeg`, "Music"],
     ];
     const done = [];
     for (const [label, file, target, sub] of cases) {
       // As in `opened`: IDM, when it runs, takes a PDF the browser would show.
-      if (label.includes("inline") && (idmRunning || (t.kind === "chromium" && t.session.major < 128))) {
-        done.push(`${label} (left out: ${idmRunning ? "IDM runs and takes it" : "needs Chromium 128"})`);
+      const idmTakes = idmRunning && label.startsWith("pdf");
+      if (label.includes("inline") && (idmTakes || (t.kind === "chromium" && t.session.major < 128))) {
+        done.push(`${label} (left out: ${idmTakes ? "IDM runs and takes it" : "needs Chromium 128"})`);
         continue;
       }
       const token = `${t.name}-${label}-${Date.now()}`.replace(/\W/g, "");
