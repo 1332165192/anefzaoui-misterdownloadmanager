@@ -3838,9 +3838,6 @@
 #. tooltip (why a control is greyed) in the Add torrent window
 #. why "Connect over uTP too" is greyed in Torrent settings: the proxy is on
 	Off with the proxy: uTP goes over UDP, which a SOCKS5 proxy doesn't carry	Off with the proxy: uTP goes over UDP, which a SOCKS5 proxy doesn't carry
-#. text in the Add torrent window
-#. Torrent settings, under "Save .torrent links as a normal download"
-	Off: a .torrent link opens Add torrent. Magnet links always open Add torrent.	Off: a .torrent link opens Add torrent. Magnet links always open Add torrent.
 #. text in phonesettings.rs
 #. the phone's Settings → General: what happens when "Resume even if the file changed on the server" is off
 	Off: a changed file downloads again from the start	Off: a changed file downloads again from the start
@@ -3934,6 +3931,9 @@
 #. text in the Options window
 #. Options → Remote, at the bottom of the page
 	Only paired devices see or change anything. The first time, the phone's browser warns about MDM's own certificate: its fingerprint is the one above.	Only paired devices see or change anything. The first time, the phone's browser warns about MDM's own certificate: its fingerprint is the one above.
+#. text in the Add torrent window
+#. Torrent settings: the hover text of "Save .torrent links as a normal download"
+	Only the .torrent file is downloaded, like any file. Magnet links and .torrent files on this computer are not affected.	Only the .torrent file is downloaded, like any file. Magnet links and .torrent files on this computer are not affected.
 #. text in playlistdlg.rs; text in playlistphone.rs
 #. in Download video, a list longer than MDM lists: only its first {n} videos are shown
 #. {n} = a number (keep the braces as they are)

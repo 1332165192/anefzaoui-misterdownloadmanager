@@ -2220,6 +2220,8 @@ mod tests {
         assert_eq!(r.torrent_handler, Some(false));
         assert!(r.torrent_save_file);
         assert!(r.takes_torrents());
+        // Magnet links stay with the user's own torrent program (#1958).
+        assert!(!r.takes_magnets());
     }
 
     /// #1616: "No proxy/socks" chosen on purpose is told apart from the untouched default: only

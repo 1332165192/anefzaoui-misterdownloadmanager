@@ -214,6 +214,14 @@ impl CaptureRules {
         self.torrent_handler != Some(false) || self.torrent_save_file
     }
 
+    /// Does the add-on hold a plain click on a `magnet:` link for MDM (#2025)? Only the switch
+    /// that opens magnet links with MDM says so: "Save .torrent links as a normal download"
+    /// concerns `.torrent` files, and a magnet link isn't one (#1958), so with the switch off it
+    /// stays with the user's own torrent program.
+    pub fn takes_magnets(&self) -> bool {
+        self.torrent_handler != Some(false)
+    }
+
     /// Is a file of `size` bytes (the browser's figure, when it has one) too small to take?
     pub fn too_small(&self, size: Option<u64>) -> bool {
         size.is_some_and(|s| s > 0 && s < self.capture_min_kb.saturating_mul(1024))
@@ -965,13 +973,15 @@ mod tests {
             save_file.accepts("https://x.test/a.torrent", "a.torrent", CHROME, None),
             Ok(())
         );
+        // #1958: saving .torrent links never takes magnet links from the user's own program.
+        assert!(!save_file.takes_magnets() && !saved.takes_magnets());
         let saved: CaptureRules = serde_json::from_str(r#"{"torrent_handler":true}"#).unwrap();
-        assert!(saved.takes_torrents());
+        assert!(saved.takes_torrents() && saved.takes_magnets());
         let before: CaptureRules =
             serde_json::from_str(r#"{"auto_types":"TORRENT","torrent_associations":false}"#)
                 .unwrap();
         assert_eq!(before.torrent_handler, None);
-        assert!(before.takes_torrents());
+        assert!(before.takes_torrents() && before.takes_magnets());
         assert!(Declined::Torrents.reason().contains("Torrent settings"));
     }
 

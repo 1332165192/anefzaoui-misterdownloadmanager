@@ -22948,10 +22948,13 @@ mod torrent_save_file_tests {
         ))
     }
 
-    fn test_app(rt: &tokio::runtime::Runtime, settings: Settings) -> std::mem::ManuallyDrop<App> {
-        let dir = tempfile::tempdir().unwrap();
+    /// An app whose Downloads folder is `dir` (kept by the caller, removed when it ends).
+    fn test_app(
+        rt: &tokio::runtime::Runtime,
+        settings: Settings,
+        dir: &tempfile::TempDir,
+    ) -> std::mem::ManuallyDrop<App> {
         let downloads = dir.path().to_path_buf();
-        std::mem::forget(dir);
         let loaded = store::Loaded {
             next_id: 100,
             items: Vec::new(),
@@ -22988,10 +22991,11 @@ mod torrent_save_file_tests {
     fn default_still_opens_add_torrent_for_torrent_links() {
         let rt = runtime();
         let ctx = egui::Context::default();
-        let mut app = test_app(rt, Settings::default());
+        let dir = tempfile::tempdir().unwrap();
+        let mut app = test_app(rt, Settings::default(), &dir);
         assert!(!app.settings.torrent_save_file);
         app.handle_command(
-            torrent_cmd("https://example.test/distro.torrent", false),
+            torrent_cmd("http://127.0.0.1:9/distro.torrent", false),
             &ctx,
         );
         assert!(app.torrent_dlg.is_some());
@@ -23006,6 +23010,7 @@ mod torrent_save_file_tests {
         let ctx = egui::Context::default();
 
         // Show start download dialog ON -> opens Download File Info, not Add torrent.
+        let dir = tempfile::tempdir().unwrap();
         let mut app = test_app(
             rt,
             Settings {
@@ -23013,9 +23018,10 @@ mod torrent_save_file_tests {
                 show_start_dialog: true,
                 ..Settings::default()
             },
+            &dir,
         );
         app.handle_command(
-            torrent_cmd("https://example.test/distro.torrent", false),
+            torrent_cmd("http://127.0.0.1:9/distro.torrent", false),
             &ctx,
         );
         assert!(app.torrent_dlg.is_none());
@@ -23025,6 +23031,7 @@ mod torrent_save_file_tests {
 
         // Show start download dialog OFF -> goes straight to its category folder; a second copy
         // triggers the duplicate prompt when duplicate_action asks (0).
+        let dir = tempfile::tempdir().unwrap();
         let mut app = test_app(
             rt,
             Settings {
@@ -23033,9 +23040,10 @@ mod torrent_save_file_tests {
                 duplicate_action: 0,
                 ..Settings::default()
             },
+            &dir,
         );
         app.handle_command(
-            torrent_cmd("https://example.test/distro.torrent", true),
+            torrent_cmd("http://127.0.0.1:9/distro.torrent", true),
             &ctx,
         );
         assert!(app.torrent_dlg.is_none());
@@ -23047,7 +23055,7 @@ mod torrent_save_file_tests {
         assert_eq!(row.dest, expected_dir.join("distro.torrent"));
 
         app.handle_command(
-            torrent_cmd("https://example.test/distro.torrent", true),
+            torrent_cmd("http://127.0.0.1:9/distro.torrent", true),
             &ctx,
         );
         assert!(app.duplicate.is_some());
@@ -23058,12 +23066,14 @@ mod torrent_save_file_tests {
     fn save_torrent_file_keeps_magnets_and_local_torrent_files_in_add_torrent() {
         let rt = runtime();
         let ctx = egui::Context::default();
+        let downloads = tempfile::tempdir().unwrap();
         let mut app = test_app(
             rt,
             Settings {
                 torrent_save_file: true,
                 ..Settings::default()
             },
+            &downloads,
         );
 
         app.handle_command(
