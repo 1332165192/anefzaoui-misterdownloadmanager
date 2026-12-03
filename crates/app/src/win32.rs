@@ -1116,7 +1116,6 @@ fn client_px(client: [f32; 2], scale: f32) -> [i32; 2] {
 /// # Safety
 /// `hwnd` is a window of this thread.
 unsafe fn size_to_client(hwnd: HWND, style: u32, ex: u32, client: [i32; 2]) {
-    use windows_sys::Win32::UI::HiDpi::{AdjustWindowRectExForDpi, GetDpiForWindow};
     use windows_sys::Win32::UI::WindowsAndMessaging::{
         GetClientRect, GetWindowRect, IsIconic, IsZoomed,
     };
@@ -1129,7 +1128,7 @@ unsafe fn size_to_client(hwnd: HWND, style: u32, ex: u32, client: [i32; 2]) {
             right: client[0],
             bottom: client[1],
         };
-        AdjustWindowRectExForDpi(&mut rc, style, 0, ex, GetDpiForWindow(hwnd).max(96));
+        adjust_window_rect_for_window(hwnd, &mut rc, style, ex);
         SetWindowPos(
             hwnd,
             std::ptr::null_mut(),
@@ -1737,13 +1736,12 @@ unsafe fn dwm_frame_off(hwnd: HWND, caption: bool) {
 /// # Safety
 /// `hwnd` is a window of this thread.
 unsafe fn drawn_frame_edges(hwnd: HWND, kind: Drawn) -> [i32; 4] {
-    use windows_sys::Win32::UI::HiDpi::{AdjustWindowRectExForDpi, GetDpiForWindow};
     // SAFETY: (the caller's) our own window; the rectangle is a local.
     unsafe {
         let style = drawn_style(GetWindowLongPtrW(hwnd, GWL_STYLE) as u32, kind);
         let ex = GetWindowLongPtrW(hwnd, GWL_EXSTYLE) as u32;
         let mut f: RECT = zeroed();
-        AdjustWindowRectExForDpi(&mut f, style, 0, ex, GetDpiForWindow(hwnd).max(96));
+        adjust_window_rect_for_window(hwnd, &mut f, style, ex);
         [-f.left, -f.top, f.right, f.bottom]
     }
 }
@@ -3106,6 +3104,152 @@ pub fn tray_icon_tip(hwnd: isize, id: u32, tip: &str) -> bool {
     unsafe { Shell_NotifyIconW(NIM_MODIFY, &nid) != 0 }
 }
 
+/// Windows 10 1607+ HiDPI functions resolved from `user32.dll` at run time so builds start on
+/// older Windows versions (such as Windows 10 1507 / build 10240) without static import errors.
+#[derive(Clone, Copy)]
+struct DpiFns {
+    get_dpi_for_window: Option<unsafe extern "system" fn(HWND) -> u32>,
+    get_dpi_for_system: Option<unsafe extern "system" fn() -> u32>,
+    adjust_window_rect_ex_for_dpi: Option<
+        unsafe extern "system" fn(
+            *mut RECT,
+            u32,
+            windows_sys::core::BOOL,
+            u32,
+            u32,
+        ) -> windows_sys::core::BOOL,
+    >,
+    get_system_metrics_for_dpi: Option<unsafe extern "system" fn(i32, u32) -> i32>,
+}
+
+fn dpi_fns() -> DpiFns {
+    use windows_sys::Win32::System::LibraryLoader::{
+        GetProcAddress, LOAD_LIBRARY_SEARCH_SYSTEM32, LoadLibraryExW,
+    };
+    static FNS: std::sync::OnceLock<DpiFns> = std::sync::OnceLock::new();
+    *FNS.get_or_init(|| {
+        let name: Vec<u16> = "user32.dll\0".encode_utf16().collect();
+        // SAFETY: NUL-terminated System32 DLL name; module stays loaded for the process lifetime,
+        // so retrieved function pointers remain valid and match user32's Win10 1607+ ABI.
+        unsafe {
+            let module = LoadLibraryExW(
+                name.as_ptr(),
+                std::ptr::null_mut(),
+                LOAD_LIBRARY_SEARCH_SYSTEM32,
+            );
+            if module.is_null() {
+                return DpiFns {
+                    get_dpi_for_window: None,
+                    get_dpi_for_system: None,
+                    adjust_window_rect_ex_for_dpi: None,
+                    get_system_metrics_for_dpi: None,
+                };
+            }
+            macro_rules! proc {
+                ($sym:literal, $ty:ty) => {
+                    GetProcAddress(module, $sym.as_ptr()).map(|p| {
+                        std::mem::transmute::<unsafe extern "system" fn() -> isize, $ty>(p)
+                    })
+                };
+            }
+            DpiFns {
+                get_dpi_for_window: proc!(
+                    b"GetDpiForWindow\0",
+                    unsafe extern "system" fn(HWND) -> u32
+                ),
+                get_dpi_for_system: proc!(b"GetDpiForSystem\0", unsafe extern "system" fn() -> u32),
+                adjust_window_rect_ex_for_dpi: proc!(
+                    b"AdjustWindowRectExForDpi\0",
+                    unsafe extern "system" fn(
+                        *mut RECT,
+                        u32,
+                        windows_sys::core::BOOL,
+                        u32,
+                        u32,
+                    ) -> windows_sys::core::BOOL
+                ),
+                get_system_metrics_for_dpi: proc!(
+                    b"GetSystemMetricsForDpi\0",
+                    unsafe extern "system" fn(i32, u32) -> i32
+                ),
+            }
+        }
+    })
+}
+
+fn system_dpi_with(f: Option<unsafe extern "system" fn() -> u32>) -> u32 {
+    use windows_sys::Win32::Graphics::Gdi::{GetDC, GetDeviceCaps, LOGPIXELSX, ReleaseDC};
+    if let Some(get_dpi_for_system) = f {
+        // SAFETY: no arguments; reads the system's DPI.
+        let dpi = unsafe { get_dpi_for_system() };
+        if dpi > 0 {
+            return dpi;
+        }
+    }
+    // SAFETY: desktop DC is released on the same thread after reading LOGPIXELSX.
+    unsafe {
+        let dc = GetDC(std::ptr::null_mut());
+        if dc.is_null() {
+            return 96;
+        }
+        let dpi = GetDeviceCaps(dc, LOGPIXELSX as i32);
+        ReleaseDC(std::ptr::null_mut(), dc);
+        u32::try_from(dpi).unwrap_or(96).max(96)
+    }
+}
+
+/// Adjusts `rect` for `hwnd`'s window styles using `AdjustWindowRectExForDpi` when present,
+/// falling back to `AdjustWindowRectEx` on Windows releases prior to Windows 10 1607.
+///
+/// # Safety
+/// `hwnd` is a valid window on this thread and `rect` is writable.
+unsafe fn adjust_window_rect_for_window(hwnd: HWND, rect: &mut RECT, style: u32, ex: u32) {
+    let fns = dpi_fns();
+    // SAFETY: `hwnd` is valid per caller; `GetDpiForWindow` returns 0 on failure.
+    let window_dpi = fns
+        .get_dpi_for_window
+        .map(|f| unsafe { f(hwnd) })
+        .filter(|&dpi| dpi > 0)
+        .unwrap_or_else(|| system_dpi_with(fns.get_dpi_for_system))
+        .max(96);
+    // SAFETY: `rect` is a valid mutable local RECT.
+    unsafe {
+        adjust_window_rect_with(
+            fns.adjust_window_rect_ex_for_dpi,
+            rect,
+            style,
+            ex,
+            window_dpi,
+        );
+    }
+}
+
+unsafe fn adjust_window_rect_with(
+    f: Option<
+        unsafe extern "system" fn(
+            *mut RECT,
+            u32,
+            windows_sys::core::BOOL,
+            u32,
+            u32,
+        ) -> windows_sys::core::BOOL,
+    >,
+    rect: &mut RECT,
+    style: u32,
+    ex: u32,
+    dpi: u32,
+) {
+    use windows_sys::Win32::UI::WindowsAndMessaging::AdjustWindowRectEx;
+    // SAFETY: `rect` points to a valid RECT.
+    unsafe {
+        if let Some(adjust) = f {
+            adjust(rect, style, 0, ex, dpi);
+        } else {
+            AdjustWindowRectEx(rect, style, 0, ex);
+        }
+    }
+}
+
 /// The size the notification area draws MDM's icon at, in px, and the taskbar it draws it in (its
 /// window, 0 if none): Windows' small icon size (`SM_CXSMICON`) at the taskbar's DPI (#1161). The
 /// taskbar window's own DPI, not the system's: the system DPI is the main display's scale as it
@@ -3113,20 +3257,21 @@ pub fn tray_icon_tip(hwnd: isize, id: u32, tip: &str) -> bool {
 /// display's scale as soon as it changes. With no taskbar (Explorer isn't running), the system
 /// DPI. Never waits: Explorer is sent no message.
 pub fn tray_icon_px() -> (isize, u32) {
-    use windows_sys::Win32::UI::HiDpi::{GetDpiForSystem, GetDpiForWindow};
     use windows_sys::Win32::UI::WindowsAndMessaging::FindWindowW;
+    let fns = dpi_fns();
     let class: Vec<u16> = "Shell_TrayWnd\0".encode_utf16().collect();
     // SAFETY: a NUL-ended class name and no title: no window is sent a message.
     let taskbar = unsafe { FindWindowW(class.as_ptr(), std::ptr::null()) };
     let mut dpi = 0;
-    if !taskbar.is_null() {
+    if !taskbar.is_null()
+        && let Some(get_dpi_for_window) = fns.get_dpi_for_window
+    {
         // SAFETY: reads a window's DPI, as its own awareness of DPI has it (Explorer's: its
         // display's); 0 for a window gone since.
-        dpi = unsafe { GetDpiForWindow(taskbar) };
+        dpi = unsafe { get_dpi_for_window(taskbar) };
     }
     if dpi == 0 {
-        // SAFETY: no arguments; reads the system's DPI.
-        dpi = unsafe { GetDpiForSystem() };
+        dpi = system_dpi_with(fns.get_dpi_for_system);
     }
     let px = small_icon_px_for_dpi(dpi)
         .unwrap_or_else(|| crate::tray::small_icon_px(dpi))
@@ -3134,13 +3279,132 @@ pub fn tray_icon_px() -> (isize, u32) {
     (taskbar as isize, px)
 }
 
+fn small_icon_px_with(
+    f: Option<unsafe extern "system" fn(i32, u32) -> i32>,
+    dpi: u32,
+) -> Option<u32> {
+    use windows_sys::Win32::UI::WindowsAndMessaging::SM_CXSMICON;
+    let get_metrics = f?;
+    // SAFETY: a plain query.
+    let px = unsafe { get_metrics(SM_CXSMICON, dpi) };
+    u32::try_from(px).ok().filter(|&px| px > 0)
+}
+
 /// Windows' small icon size at `dpi` (`GetSystemMetricsForDpi(SM_CXSMICON)`), if it says.
 pub fn small_icon_px_for_dpi(dpi: u32) -> Option<u32> {
-    use windows_sys::Win32::UI::HiDpi::GetSystemMetricsForDpi;
-    use windows_sys::Win32::UI::WindowsAndMessaging::SM_CXSMICON;
-    // SAFETY: a plain query.
-    let px = unsafe { GetSystemMetricsForDpi(SM_CXSMICON, dpi) };
-    u32::try_from(px).ok().filter(|&px| px > 0)
+    small_icon_px_with(dpi_fns().get_system_metrics_for_dpi, dpi)
+}
+
+#[cfg(test)]
+mod dpi_import_tests {
+    /// Checks whether `symbol` appears in the current executable's PE import table.
+    fn current_exe_imports_symbol(target: &[u8]) -> bool {
+        use windows_sys::Win32::System::LibraryLoader::GetModuleHandleW;
+        // SAFETY: reads this module's PE headers and import directory within `SizeOfImage` bounds.
+        unsafe {
+            let base = GetModuleHandleW(std::ptr::null()) as *const u8;
+            if base.is_null() {
+                return false;
+            }
+            let u16_at = |off: usize| std::ptr::read_unaligned(base.add(off) as *const u16);
+            let u32_at = |off: usize| std::ptr::read_unaligned(base.add(off) as *const u32);
+            if u16_at(0) != 0x5A4D {
+                return false;
+            }
+            let nt = u32_at(0x3C) as usize;
+            if nt + 24 > 0x1000 || u32_at(nt) != 0x4550 {
+                return false;
+            }
+            let optional = nt + 4 + 20;
+            let size_of_image = u32_at(optional + 56) as usize;
+            let dirs = match u16_at(optional) {
+                0x10B => optional + 96,
+                0x20B => optional + 112,
+                _ => return false,
+            };
+            let imports = u32_at(dirs + 8) as usize;
+            if imports == 0 || imports >= size_of_image {
+                return false;
+            }
+            let ptr = std::mem::size_of::<usize>();
+            let ordinal_flag: usize = 1 << (ptr * 8 - 1);
+            let mut d = imports;
+            while d + 20 <= size_of_image {
+                let (ilt, dll, iat) = (u32_at(d) as usize, u32_at(d + 12), u32_at(d + 16));
+                if dll == 0 && iat == 0 {
+                    break;
+                }
+                d += 20;
+                let table = if ilt != 0 { ilt } else { iat as usize };
+                if table == 0 {
+                    continue;
+                }
+                let mut i = 0;
+                while table + i * ptr + ptr <= size_of_image {
+                    let entry = std::ptr::read_unaligned(base.add(table + i * ptr) as *const usize);
+                    i += 1;
+                    if entry == 0 {
+                        break;
+                    }
+                    if entry & ordinal_flag != 0 || entry + 2 >= size_of_image {
+                        continue;
+                    }
+                    let name = std::ffi::CStr::from_ptr(base.add(entry + 2).cast());
+                    if name.to_bytes() == target {
+                        return true;
+                    }
+                }
+            }
+            false
+        }
+    }
+
+    #[test]
+    fn no_static_win10_1607_dpi_imports() {
+        for sym in [
+            b"GetDpiForWindow".as_slice(),
+            b"GetDpiForSystem".as_slice(),
+            b"AdjustWindowRectExForDpi".as_slice(),
+            b"GetSystemMetricsForDpi".as_slice(),
+        ] {
+            assert!(
+                !current_exe_imports_symbol(sym),
+                "unexpected static import of {} (breaks Windows 10 1507)",
+                String::from_utf8_lossy(sym)
+            );
+        }
+    }
+
+    #[test]
+    fn runtime_dpi_fallbacks_behave_without_1607_apis() {
+        use super::*;
+        use windows_sys::Win32::UI::WindowsAndMessaging::{
+            AdjustWindowRectEx, WS_OVERLAPPEDWINDOW,
+        };
+        assert!(system_dpi_with(None) >= 96);
+        assert_eq!(small_icon_px_with(None, 96), None);
+
+        let mut actual = RECT {
+            left: 0,
+            top: 0,
+            right: 200,
+            bottom: 100,
+        };
+        let mut expected = actual;
+        // SAFETY: local writable RECT structs.
+        unsafe {
+            adjust_window_rect_with(None, &mut actual, WS_OVERLAPPEDWINDOW, 0, 96);
+            AdjustWindowRectEx(&mut expected, WS_OVERLAPPEDWINDOW, 0, 0);
+        }
+        assert_eq!(
+            [actual.left, actual.top, actual.right, actual.bottom],
+            [expected.left, expected.top, expected.right, expected.bottom]
+        );
+
+        // Runtime lookup resolves cleanly and matches GDI/AdjustWindowRectEx on supported hosts.
+        let fns = dpi_fns();
+        assert!(system_dpi_with(fns.get_dpi_for_system) >= 96);
+    }
 }
 
 /// A picture handed to the shell as the notification-area icon ([`tray_icon_picture`]), kept for

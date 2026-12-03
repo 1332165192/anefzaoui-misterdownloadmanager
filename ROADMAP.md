@@ -575,6 +575,9 @@ Everything below ships together, in version 0.6.0, the next release.
   ([#2198](https://github.com/anefzaoui/misterdownloadmanager/issues/2198)).
 - ✅ Android: Chinese, Japanese and Korean each drawn with the face the phone names for them
   ([#2308](https://github.com/anefzaoui/misterdownloadmanager/issues/2308))
+- ✅ Windows 10 1507 (build 10240): MDM starts; the display-scaling functions of 1607 and
+  later are looked up as it starts instead of linked
+  ([#2277](https://github.com/anefzaoui/misterdownloadmanager/issues/2277))
 - ✅ **A slim ffmpeg of MDM's own** on Windows (x64, ARM64 and now 32-bit): only what MDM uses,
   about 7 MB to download instead of 77, every video feature tested against it on each processor
   ([discussion #2316](https://github.com/anefzaoui/misterdownloadmanager/discussions/2316))
