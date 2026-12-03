@@ -2,6 +2,7 @@ import java.io.File
 import java.net.URI
 import java.security.MessageDigest
 import java.util.Properties
+import java.util.zip.ZipFile
 
 plugins {
     id("com.android.application")
@@ -345,7 +346,7 @@ val slimFfmpeg by tasks.registering {
     inputs.property("zips", ffmpegZips?.path ?: "")
     doLast {
         /** The zip's recipe.sha256, or null when it has none. */
-        fun recipeOf(zip: File): String? = java.util.zip.ZipFile(zip).use { z ->
+        fun recipeOf(zip: File): String? = ZipFile(zip).use { z ->
             z.entries().asSequence().firstOrNull { it.name.endsWith("/recipe.sha256") }
                 ?.let { z.getInputStream(it).bufferedReader().readText().trim() }
         }
@@ -394,7 +395,7 @@ val slimFfmpeg by tasks.registering {
                 }
             }
             logger.lifecycle("ffmpeg for $abi: ${zip.name} (${zip.length()} bytes)")
-            java.util.zip.ZipFile(zip).use { z ->
+            ZipFile(zip).use { z ->
                 z.entries().asSequence().filter { !it.isDirectory }.forEach { e ->
                     val parts = e.name.split('/')
                     val into = when {
