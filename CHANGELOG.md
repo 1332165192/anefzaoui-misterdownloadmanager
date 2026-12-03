@@ -245,6 +245,7 @@ These changes come in version 0.6.0.
 
 ### Fixed
 
+- **Android (the coming app): Chinese, Japanese and Korean in their own letter shapes** ([#2308](https://github.com/anefzaoui/misterdownloadmanager/issues/2308)): a phone keeps those languages' fonts in one file, a face for each, and the app passed over the face the phone names for each language, so Simplified Chinese was drawn with the Japanese face and some characters looked narrower and thinner than the text around them. It now takes the face the phone names. Found and fixed by [@zhangkom](https://github.com/zhangkom), reported by [@TkzcM](https://github.com/TkzcM).
 - **macOS dates and times follow the system region** ([#2154](https://github.com/anefzaoui/misterdownloadmanager/issues/2154)): **Options → Regional** uses the Mac’s date order, clock format and first day of the week when set to follow the system.
 - **Torrent files opens without freezing the window** ([#2198](https://github.com/anefzaoui/misterdownloadmanager/issues/2198)). The file list shows a loading message while MDM reads saved file and progress information. You can close it while it loads.
 - **Android (the coming app): a first video look-up starts sooner** ([#2201](https://github.com/anefzaoui/misterdownloadmanager/issues/2201)): a moment after the app starts, it runs the video tool once in the background, so the first look-up doesn't also pay for its start (Python and yt-dlp read from the phone's storage for the first time).
