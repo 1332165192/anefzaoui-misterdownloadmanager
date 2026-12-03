@@ -23042,10 +23042,7 @@ mod torrent_save_file_tests {
             },
             &dir,
         );
-        app.handle_command(
-            torrent_cmd("http://127.0.0.1:9/distro.torrent", true),
-            &ctx,
-        );
+        app.handle_command(torrent_cmd("http://127.0.0.1:9/distro.torrent", true), &ctx);
         assert!(app.torrent_dlg.is_none());
         assert_eq!(app.items.len(), 1);
         let row = &app.items[0];
@@ -23054,10 +23051,7 @@ mod torrent_save_file_tests {
         let expected_dir = app.settings.save_dir(Category::General, &app.downloads);
         assert_eq!(row.dest, expected_dir.join("distro.torrent"));
 
-        app.handle_command(
-            torrent_cmd("http://127.0.0.1:9/distro.torrent", true),
-            &ctx,
-        );
+        app.handle_command(torrent_cmd("http://127.0.0.1:9/distro.torrent", true), &ctx);
         assert!(app.duplicate.is_some());
         assert_eq!(app.items.len(), 1);
     }
