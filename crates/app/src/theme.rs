@@ -1698,10 +1698,130 @@ impl egui::FontProvider for SystemFallback {
     }
 }
 
-/// The fonts for text outside the interface language, in the order they are asked: MDM's lists
-/// ([`ScriptFallback`]), then the system's choice ([`SystemFallback`]).
+/// Colour emoji (#2240): a cluster shown as an emoji (😀, 🎵, a flag, 👍🏽, ❤️) that the fonts
+/// loaded up front don't have gets the system's colour emoji font, asked before the scripts'
+/// lists and the system's cascade, so it is neither a box nor another font's black-and-white
+/// shape picked for its block (Linux's fontconfig answers by block, [`fallback_font`]). egui
+/// draws colour glyphs of every kind: Segoe UI Emoji's layers (`COLR`) on Windows, Apple Color
+/// Emoji's bitmaps (`sbix`) on macOS, Noto Color Emoji's (`CBDT`) on Linux and Android. An emoji
+/// the symbol fonts loaded up front have keeps their shape (Segoe UI Symbol has most on
+/// Windows): egui picks a font by the character, not by how it is presented, and those fonts
+/// draw MDM's own marks (✔, ↩), which are colour pictures in the emoji fonts.
+#[derive(Default)]
+struct EmojiFallback {
+    reading: Reading,
+}
+
+impl egui::FontProvider for EmojiFallback {
+    fn font_for(&self, request: &egui::FallbackRequest<'_>) -> Option<egui::FontInsert> {
+        if !egui::epaint::text::has_emoji_presentation(request.cluster) {
+            return None;
+        }
+        // macOS: Apple Color Emoji, as the system's cascade names it for an emoji; its file
+        // (some 180 MB) is mapped there, not read.
+        #[cfg(target_os = "macos")]
+        return SystemFallback {
+            reading: self.reading,
+        }
+        .font_for(request);
+        #[cfg(not(target_os = "macos"))]
+        {
+            let c = request.cluster.chars().next()?;
+            match emoji_font(c, !self.reading.later()) {
+                Ok(found) => {
+                    let (key, data) = found?;
+                    Some(egui::FontInsert::new(&key, data, Vec::new()))
+                }
+                // Read beside the window's thread; egui asks again once it is in.
+                Err(Later) => {
+                    beside::run("emoji".to_owned(), || {
+                        let _ = emoji_font('\u{1F600}', true);
+                    });
+                    None
+                }
+            }
+        }
+    }
+}
+
+/// Whether `bytes`' face `index` has colour glyphs egui draws as they are (`COLR`, `sbix`,
+/// `CBDT`): an emoji font, not a black-and-white one with emoji shapes.
+#[cfg_attr(target_os = "macos", allow(dead_code))]
+fn colour_font(bytes: &[u8], index: u32) -> bool {
+    use skrifa::raw::TableProvider as _;
+    skrifa::FontRef::from_index(bytes, index)
+        .is_ok_and(|font| font.colr().is_ok() || font.sbix().is_ok() || font.cbdt().is_ok())
+}
+
+/// The system's colour emoji font when it has `c` ([`EmojiFallback`]): found and read once, the
+/// first time an emoji needs it (`read`; else [`Later`] until it is in).
+#[cfg(not(target_os = "macos"))]
+fn emoji_font(c: char, read: bool) -> Result<Option<(String, egui::FontData)>, Later> {
+    type Found = Option<(String, egui::FontData)>;
+    static FOUND: std::sync::Mutex<Option<Found>> = std::sync::Mutex::new(None);
+    // The lock is never held while the file is read: the window's thread takes it to look.
+    let known = FOUND.lock().unwrap_or_else(|e| e.into_inner()).clone();
+    let found = match known {
+        Some(found) => found,
+        None if !read => return Err(Later),
+        None => {
+            let found = colour_emoji_file().and_then(|(file, bytes)| {
+                tracing::info!("fonts: {} loaded for colour emoji", file.display());
+                let name = file.file_name()?.to_string_lossy().into_owned();
+                Some((
+                    format!("emoji:{name}"),
+                    font_data(bytes).tweak(on_demand_tweak()),
+                ))
+            });
+            if found.is_none() {
+                tracing::info!("fonts: no colour emoji font on this system");
+            }
+            FOUND
+                .lock()
+                .unwrap_or_else(|e| e.into_inner())
+                .get_or_insert(found)
+                .clone()
+        }
+    };
+    let text = c.to_string();
+    Ok(found.filter(|(_, data)| covers(data.bytes(), data.index, &text)))
+}
+
+/// The colour emoji font's file and bytes: [`colour_emoji_files`]' first that is one.
+#[cfg(not(target_os = "macos"))]
+fn colour_emoji_file() -> Option<(std::path::PathBuf, Vec<u8>)> {
+    colour_emoji_files().into_iter().find_map(|file| {
+        let bytes = read_font(&file)?;
+        colour_font(&bytes, text_face(&bytes)).then_some((file, bytes))
+    })
+}
+
+/// Windows' colour emoji font: Segoe UI Emoji, in the system's fonts folder.
+#[cfg(windows)]
+fn colour_emoji_files() -> Vec<std::path::PathBuf> {
+    vec![font_path(&font_dir(), "seguiemj.ttf")]
+}
+
+/// Linux and Android: the fonts fontconfig (Android's fonts.xml) names for an emoji, a colour
+/// one first where it ranks them (Noto Color Emoji where it is installed).
+#[cfg(not(any(windows, target_os = "macos")))]
+fn colour_emoji_files() -> Vec<std::path::PathBuf> {
+    // Android's look-up reads a character alone.
+    let pattern = if cfg!(target_os = "android") {
+        ":charset=1f600"
+    } else {
+        ":charset=1f600:color=true"
+    };
+    // The emoji fonts are single-face files: the path alone names them.
+    fc_lookup(pattern).into_iter().map(|f| f.path).collect()
+}
+
+/// The fonts for text outside the interface language, in the order they are asked: the colour
+/// emoji font for an emoji ([`EmojiFallback`]), MDM's lists ([`ScriptFallback`]), then the
+/// system's choice ([`SystemFallback`]).
 fn on_demand_fonts(reading: Reading) -> Vec<std::sync::Arc<dyn egui::FontProvider>> {
     vec![
+        std::sync::Arc::new(EmojiFallback { reading }),
         std::sync::Arc::new(ScriptFallback {
             reading,
             ..Default::default()
@@ -3369,6 +3489,60 @@ mod glyph_tests {
         // Hindi again, and Bangla (the same list's font): nothing new is looked for.
         assert!(fonts.has_glyphs(&id, "\u{0915}\u{09AC}"));
         assert_eq!(found(&fonts).len(), 2);
+    }
+
+    /// #2240: emoji in a name (a video's title) are drawn with the system's colour emoji font,
+    /// one for them all, never boxes: Segoe UI Emoji on Windows, Apple Color Emoji on macOS,
+    /// fontconfig's colour font on Linux (where one is installed). egui's own fonts have none.
+    #[test]
+    fn emoji_are_drawn_with_the_systems_colour_emoji_font() {
+        use egui::epaint::text::{Fonts, TextOptions};
+        use egui::{FontFamily, FontId};
+        #[cfg(not(any(windows, target_os = "macos")))]
+        if super::colour_emoji_file().is_none() {
+            eprintln!("no colour emoji font on this system: nothing to check");
+            return;
+        }
+        let mut fonts = Fonts::new(TextOptions::default(), egui::FontDefinitions::default())
+            .with_font_providers(super::on_demand_fonts(super::Reading::Here));
+        for family in [FontFamily::Proportional, FontFamily::Monospace] {
+            let id = FontId::new(13.0, family);
+            // A face, a note, fire, a rocket, a thumb with its skin tone.
+            let text = "\u{1F600}\u{1F3B5}\u{1F525}\u{1F680}\u{1F44D}\u{1F3FD}";
+            assert!(fonts.has_glyphs(&id, text), "no font for {text}");
+        }
+        // Each family found it (the same font).
+        let found = fonts.discovered_fonts();
+        let names: Vec<&str> = found.iter().map(|f| f.name.as_str()).collect();
+        assert!(names.iter().all(|n| *n == names[0]), "{names:?}");
+        let font = &found[0];
+        assert!(
+            super::colour_font(font.data.bytes(), font.data.index),
+            "not a colour font: {names:?}"
+        );
+        #[cfg(windows)]
+        assert_eq!(font.name, "emoji:seguiemj.ttf");
+        #[cfg(target_os = "macos")]
+        assert!(font.name.contains("Apple Color Emoji"), "{names:?}");
+    }
+
+    /// The emoji font answers emoji only: a mark in its text form (MDM's own check mark, an
+    /// arrow) is left to the other fonts, which draw it in the text's colour; the same mark
+    /// asked for as an emoji (U+FE0F) is one.
+    #[test]
+    fn the_emoji_font_answers_emoji_only() {
+        use egui::FontProvider as _;
+        let emoji = super::EmojiFallback::default();
+        for mark in ["\u{2714}", "\u{21A9}", "\u{2192}", "a", "\u{0915}"] {
+            let request = egui::FallbackRequest {
+                cluster: mark,
+                family: &egui::FontFamily::Proportional,
+            };
+            assert!(emoji.font_for(&request).is_none(), "{mark}");
+        }
+        assert!(egui::epaint::text::has_emoji_presentation(
+            "\u{2714}\u{FE0F}"
+        ));
     }
 
     /// macOS (#1125): what Arial Unicode, the list's font for its blocks, lacks comes from the
