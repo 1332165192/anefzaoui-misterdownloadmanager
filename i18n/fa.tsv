@@ -2315,7 +2315,7 @@
 #. text in the Download video window; text in videophone.rs
 #. the trailing ... means it is still going on: keep it
 #, machine
-	Downloading and verifying ffmpeg (about 80 MB)...	در حال بارگیری و تأیید ffmpeg (حدود 80 مگابایت)...
+	Downloading and verifying ffmpeg (about 7 MB)...	در حال بارگیری و تأیید ffmpeg (حدود 7 مگابایت)...
 #. text in gallerydlg.rs; text in galleryphone.rs
 #. the trailing ... means it is still going on: keep it
 #, machine
@@ -7188,7 +7188,7 @@
 	The archive was moved to the Trash	بایگانی به زباله‌دان منتقل شد
 #. text in the Download video window
 #, machine
-	The best qualities, MP3, Opus and FLAC need ffmpeg (about 80 MB).	بهترین کیفیت‌ها، MP3، Opus و FLAC به ffmpeg (حدود 80 مگابایت) نیاز دارند.
+	The best qualities, MP3, Opus and FLAC need ffmpeg (about 7 MB).	بهترین کیفیت‌ها، MP3، Opus و FLAC به ffmpeg (حدود 7 مگابایت) نیاز دارند.
 #. text in the Download video window
 #. in Download video, on macOS and Linux (no button: the system installs it)
 #, machine
