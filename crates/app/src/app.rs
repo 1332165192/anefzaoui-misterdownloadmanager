@@ -4828,7 +4828,7 @@ impl App {
                 .category
                 .as_deref()
                 .and_then(|k| Category::all().into_iter().find(|c| c.key() == k))
-                .unwrap_or_else(|| Category::of_site(&name, url.as_str()));
+                .unwrap_or_else(|| Category::of_download(&name, url.as_str(), &cmd));
             let queue = cmd
                 .queue
                 .as_deref()
@@ -9124,7 +9124,8 @@ impl App {
         let mut ids = Vec::new();
         for url in added.urls {
             let name = mdm_engine::naming::file_name(None, &url);
-            let category = Category::of(&name);
+            let host = crate::model::site_host(None, None, url.as_str());
+            let category = Category::of_site(&name, host.as_deref());
             let dir = match &added.folder {
                 Some(folder) => folder.clone(),
                 None => self.settings.save_dir(category, &self.downloads),
@@ -9575,7 +9576,7 @@ impl App {
             }
         }
         let name = mdm_engine::naming::sanitize(&mdm_engine::naming::file_name(None, &url));
-        let category = category.unwrap_or_else(|| Category::of(&name));
+        let category = category.unwrap_or_else(|| Category::of_download(&name, url.as_str(), &cmd));
         let dir = self.settings.save_dir(category, &self.downloads);
         // Numbered on as it starts if the name is taken then (#743): no disk here.
         let dest = mdm_engine::naming::guess(&dir, &name);
@@ -14826,7 +14827,8 @@ impl App {
                 let Ok(url) = url::Url::parse(&d.url) else {
                     continue;
                 };
-                let category = Category::of_site(&name, url.as_str());
+                let host = crate::model::site_host(None, d.referer.as_deref(), url.as_str());
+                let category = Category::of_site(&name, host.as_deref());
                 let dir = if pk.folder.as_os_str().is_empty() {
                     self.settings.save_dir(category, &self.downloads)
                 } else {
@@ -17176,7 +17178,7 @@ impl App {
                 .clone()
                 .unwrap_or_else(|| crate::model::browser_guess(&url, &context));
             let name = mdm_engine::naming::sanitize(&name);
-            let category = Category::of(&name);
+            let category = Category::of_download(&name, url.as_str(), &context);
             let dir = self.settings.save_dir(category, &self.downloads);
             // Numbered on as it starts if the name is taken then (#743): no disk here.
             let dest = mdm_engine::naming::guess(&dir, &name);

@@ -806,6 +806,10 @@
 #. window title: the addresses whose downloads stay with the browser
 #, machine
 	Addresses left to the browser	బ్రౌజర్‌కు వదిలివేయబడిన చిరునామాలు
+#. text in categories.rs
+#. hint under the category window's Sites box; keep a.com *.a.com as they are
+#, machine
+	Addresses separated by spaces, for example a.com *.a.com; empty takes files from every site	స్పేస్‌లతో వేరుచేసిన చిరునామాలు, ఉదాహరణకు a.com *.a.com; ఖాళీగా ఉంచితే ప్రతి సైట్ నుండి ఫైళ్లను తీసుకుంటుంది
 #. text in phonebrowser.rs
 #. the phone's browser: the shield's sheet: the counts; {ads} = ads and trackers blocked on this page
 #, machine
@@ -6645,6 +6649,10 @@
 #. Allowed certificates window: explanation
 #, machine
 	Sites whose security certificate you chose to trust. Each entry is pinned to that certificate's SHA-256 fingerprint.	మీరు విశ్వసించాలని ఎంచుకున్న భద్రతా సర్టిఫికేట్ ఉన్న సైట్‌లు. ప్రతి ఎంట్రీ ఆ సర్టిఫికేట్ యొక్క SHA-256 ఫింగర్‌ప్రింట్‌కు పిన్ చేయబడింది.
+#. text in categories.rs
+#. label in the category window: the web sites a category takes files from
+#, machine
+	Sites:	సైట్లు:
 #. text in the Link grabber window; text in a download's progress window; text in the Scheduler window; text in the Add torrent window
 #. column title: the file's size
 #. column title: file size

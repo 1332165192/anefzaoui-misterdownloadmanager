@@ -778,6 +778,10 @@
 #. window title: the addresses whose downloads stay with the browser
 #, machine
 	Addresses left to the browser	ব্রাউজারে রেখে দেওয়া ঠিকানা
+#. text in categories.rs
+#. hint under the category window's Sites box; keep a.com *.a.com as they are
+#, machine
+	Addresses separated by spaces, for example a.com *.a.com; empty takes files from every site	স্পেস দিয়ে পৃথক করা ঠিকানাগুলি, উদাহরণস্বরূপ a.com *.a.com; ফাঁকা হলে সব সাইট থেকে ফাইল নেওয়া হবে
 #. text in phonebrowser.rs
 #. the phone's browser: the shield's sheet: the counts; {ads} = ads and trackers blocked on this page
 #, machine
@@ -6354,6 +6358,10 @@
 #. Allowed certificates window: explanation
 #, machine
 	Sites whose security certificate you chose to trust. Each entry is pinned to that certificate's SHA-256 fingerprint.	যেসব সাইটের নিরাপত্তা শংসাপত্র আপনি বিশ্বাস করতে বেছে নিয়েছেন। প্রতিটি এন্ট্রি সেই শংসাপত্রের SHA-256 ফিঙ্গারপ্রিন্টের সাথে পিন করা আছে।
+#. text in categories.rs
+#. label in the category window: the web sites a category takes files from
+#, machine
+	Sites:	সাইট:
 #. text in the Link grabber window; text in a download's progress window; text in the Scheduler window; text in the Add torrent window
 #. column title: the file's size
 #. column title: file size

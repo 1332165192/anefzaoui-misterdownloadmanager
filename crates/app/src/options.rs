@@ -1549,7 +1549,7 @@ impl OptionsDialog {
         let dir_line = with_category(crate::i18n::t(
             "Default download directory for \"{category}\" category",
         ));
-        winui::text_in_window(ui, &p, o.x + 30.0, o.y + 268.0, &dir_line, LIGHT_TEXT());
+        winui::text_in_window(ui, &p, o.x + 30.0, o.y + 230.0, &dir_line, LIGHT_TEXT());
         // Browse as wide as its label in this language (#192); the box ends 7 px before it.
         let (browse_x, browse_w) =
             winui::buttons_to_right(&p, 392.0, 0.0, &[("Browse", 73.0)], 160.0)[0];
@@ -1562,7 +1562,7 @@ impl OptionsDialog {
         }
         if winui::button_light(
             ui,
-            r(o, browse_x, 278.0, browse_w, 21.0),
+            r(o, browse_x, 240.0, browse_w, 21.0),
             // i18n: verb: choose a folder
             "Browse",
             if locked {
@@ -1599,7 +1599,7 @@ impl OptionsDialog {
         };
         winui::checkbox_light(
             ui,
-            o + vec2(33.0, 311.0),
+            o + vec2(33.0, 271.0),
             &mut self.s.change_folder_on_last,
             &line,
             true,
@@ -1685,7 +1685,7 @@ impl OptionsDialog {
         // #93: the built-in categories by file type as shipped again (beside OK, on this page).
         if winui::button_light(
             ui,
-            r(o, 21.0, 519.0, 232.0, 21.0),
+            r(o, 21.0, 477.0, 232.0, 21.0),
             "Restore the built-in categories",
             ButtonKind::Normal,
             false,
