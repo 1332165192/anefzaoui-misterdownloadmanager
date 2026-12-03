@@ -11555,3 +11555,7 @@ unit	{n} MB	{n} MB
 #. {n} = a number (keep the braces as they are)
 #, machine
 unit	{n} MB/sec	{n} MB/s
+
+#. General checkbox on macOS: closing the main window also hides its Dock icon; downloads continue in the menu bar
+#, machine
+	Hide the Dock icon when closing the main window	Dock-Symbol beim Schließen des Hauptfensters ausblenden

@@ -591,6 +591,11 @@ Everything below ships together, in version 0.6.0, the next release.
   several rows, which Space or the right-click menu's **Check** / **Uncheck** tick or untick
   together ([#973](https://github.com/anefzaoui/misterdownloadmanager/discussions/973),
   [#972](https://github.com/anefzaoui/misterdownloadmanager/discussions/972))
+- ✅ macOS: choose a running download in the menu bar to open its progress window. The menu
+  shows the file name and percentage when available, above the existing tray commands. The Dock icon
+  stays visible by default and can be hidden when closing the main window while completion dialogs can still appear. Optional
+  launch at login starts in the menu bar with the main window hidden
+  ([#1732](https://github.com/anefzaoui/misterdownloadmanager/issues/1732)).
 - ✅ **A slim ffmpeg of MDM's own** on Windows (x64, ARM64 and now 32-bit): only what MDM uses,
   about 7 MB to download instead of 77, every video feature tested against it on each processor
   ([discussion #2316](https://github.com/anefzaoui/misterdownloadmanager/discussions/2316))

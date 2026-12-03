@@ -880,7 +880,9 @@ impl OptionsDialog {
         if portable {
             s.launch_on_startup = false;
         }
-        let checks: [(f32, &mut bool, &str); 9] = [
+        #[cfg(target_os = "macos")]
+        let can_hide_dock = s.close_to_tray;
+        let checks = [
             (
                 94.0,
                 &mut s.launch_on_startup,
@@ -941,6 +943,13 @@ impl OptionsDialog {
                 // i18n: checkbox: a click on MDM's icon in the notification area (system tray) shows a small panel over it with the downloads now running, their progress, Pause and Cancel; unticked, the click shows or hides the main window
                 crate::i18n::mark("Show downloads when the notification area icon is clicked"),
             ),
+            #[cfg(target_os = "macos")]
+            (
+                256.0,
+                &mut s.hide_dock_on_close,
+                // i18n: General checkbox on macOS: closing the main window also hides its Dock icon; downloads continue in the menu bar
+                crate::i18n::mark("Hide the Dock icon when closing the main window"),
+            ),
         ];
         // Greyed where no tray shows MDM's icon (some Linux desktops): nothing could bring the
         // window back from there.
@@ -950,6 +959,10 @@ impl OptionsDialog {
             // extensions: an IDM-era Chrome policy with no meaning for MDM's extension (MV3):
             // shown as IDM has it, greyed (D-021).
             let enabled = !(portable && i == 0) && i != 2 && (i < 6 || tray);
+            #[cfg(target_os = "macos")]
+            let enabled = enabled && (i != 9 || can_hide_dock);
+            #[cfg(target_os = "macos")]
+            let y = y - i as f32 * 2.0;
             let check = winui::checkbox_light(ui, o + vec2(30.0, y), v, label, enabled);
             // Where a start with the session leaves the window (#226).
             if i == 0 && enabled && check.hovered() {
@@ -8009,6 +8022,24 @@ mod tests {
                 .unwrap_or_else(|| panic!("{label} is a tab"));
             assert_eq!(tab.position_in_set(), Some(place), "{label}");
         }
+    }
+
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn general_keeps_panel_and_dock_settings_separate() {
+        let ctx = context();
+        let settings = Settings::default();
+        let mut dlg = OptionsDialog::new(&settings, std::path::Path::new("."), Vec::new());
+        frame(&ctx, Vec::new(), |ui| dlg.general(ui, Pos2::ZERO));
+        click(&ctx, pos2(36.0, 244.0), |ui| dlg.general(ui, Pos2::ZERO));
+        assert!(dlg.s.hide_dock_on_close);
+        assert!(dlg.s.tray_panel);
+        click(&ctx, pos2(36.0, 228.0), |ui| dlg.general(ui, Pos2::ZERO));
+        assert!(!dlg.s.tray_panel);
+        assert!(dlg.s.hide_dock_on_close);
+        dlg.s.close_to_tray = false;
+        click(&ctx, pos2(36.0, 244.0), |ui| dlg.general(ui, Pos2::ZERO));
+        assert!(dlg.s.hide_dock_on_close, "disabled while closing quits");
     }
 
     /// #1041: Downloads → Customize "Download progress" dialog → Edit... opens its dialog, with
