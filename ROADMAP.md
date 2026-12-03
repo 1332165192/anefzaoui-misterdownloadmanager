@@ -84,6 +84,8 @@ Everything below ships together, in version 0.5.0.
   again against them
 - ✅ The newest texts of the program and the website translated into every language (machine
   translations, marked for review; a person's rows untouched)
+- ✅ The translation tool moved to a current model after its old one was retired, so new texts keep
+  reaching every language
 - ✅ Linux: browser integration reaches Brave Origin (and the Beta, Dev and Nightly versions of
   Brave, Chrome and Edge, and Vivaldi's snapshot); on macOS Brave is set up where it reads it,
   Chrome's folder. From the AppImage, the helper program the browsers start is copied out
