@@ -36,7 +36,9 @@ pub struct Answer<'a> {
 /// The file's name from all that is known of it (#695, #800), safe as one path component:
 ///
 /// 1. the server's `Content-Disposition` name, as it gives it: it wins over everything;
-/// 2. else the address's name ([`address_name`]: a script's `file=` value, else its last part);
+/// 2. else the address's name ([`address_name`]: the name a site's link carries elsewhere in
+///    its path, MediaFire's `/file/<key>/<name>/file`, made a plain file name (#2029); else a
+///    script's `file=` value, else its last part);
 /// 3. a name whose extension doesn't say its type (a script's, `stream.php`; a page's; none, a
 ///    bare id) takes the type's: the server's `Content-Type`, else its bytes' (`sniffed`). Only
 ///    the media, picture, document and archive types of [`TYPES`], never one that runs;

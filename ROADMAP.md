@@ -578,7 +578,8 @@ Everything below ships together, in version 0.6.0, the next release.
 - ✅ MediaFire: a file is looked up through MediaFire's public API (its name and size) instead of
   its page, which the site's bot check watches; a file the API doesn't know shows as not found,
   and a MediaFire link's row is named after its file, not `file`
-  ([#2029](https://github.com/anefzaoui/misterdownloadmanager/issues/2029))
+  ([#2029](https://github.com/anefzaoui/misterdownloadmanager/issues/2029); thanks to
+  [@aKazm1](https://github.com/aKazm1))
 - ✅ macOS: choose a running download in the menu bar to open its progress window. The menu
   shows the file name and percentage when available, above the existing tray commands. The Dock icon
   stays visible by default and can be hidden when closing the main window while completion dialogs can still appear. Optional
