@@ -112,6 +112,12 @@ Turn the look-ups off in **Options → Archives → Look links up when they arri
 
 **Hide images located on this web page** leaves out the pictures the browser found shown on the page (its images, at the largest size the page lists for each), so the list holds the page's links. It is ticked again each time a page's links come with such pictures, and not remembered: untick it to see the pictures and tick the ones you want; while it is ticked they are neither shown nor downloaded. A link to a picture (a thumbnail linking to its full size) is a link like any other and always shows, even when the same picture is also shown on the page.
 
+## A long list
+
+With hundreds of links, make the window bigger: it resizes from any edge or corner and maximizes, the list takes all the room it gains, and it opens at the size you left it at next time.
+
+To tick or untick many rows at once, pick them as in the download list: Ctrl-click adds or drops a row, Shift-click (or Shift with the arrows) picks a run, Ctrl+A picks them all. Then press Space, or right-click them and choose **Check** or **Uncheck**.
+
 ## The package box
 
 The box under the list edits the package you selected:
