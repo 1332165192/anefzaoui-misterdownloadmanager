@@ -183,6 +183,26 @@ pub fn build_renamed_file_name(current_name: &str, desired_stem: &str, is_dir: b
     format!("{base}{real_ext}")
 }
 
+/// Whether `desired` (the Rename box's name, `validate_name`d) is too long for `item`'s folder
+/// once its extension is added back (#1102): with the part and state files saved beside it, or
+/// for a video every `<stem>.*` file yt-dlp and the engine write. Any file type; a download that
+/// stands for a folder (a torrent's, a gallery's) isn't checked here.
+pub fn too_long_for(item: &Item, desired: &str) -> bool {
+    if item.torrent.is_some() || item.gallery.is_some() || item.zip.is_some() {
+        return false;
+    }
+    let Some(dir) = item.dest.parent() else {
+        return false;
+    };
+    let name = build_renamed_file_name(&item.file_name, desired, false);
+    if item.video.is_some() {
+        let (stem, _) = split_stem_and_ext(&name);
+        !mdm_engine::naming::stem_fits(dir, stem)
+    } else {
+        !mdm_engine::naming::path_fits(&dir.join(name))
+    }
+}
+
 /// Whether `item`'s destination stands for a folder (multi-file torrent, gallery, multi-file
 /// debrid transfer, files picked out of a ZIP) rather than a single file.
 pub fn is_folder_target(item: &Item) -> bool {
@@ -577,6 +597,38 @@ pub fn rename_video_side_files(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// #1102: a Rename too long for its folder is caught for every file type, its extension
+    /// counted; a video's counts the files yt-dlp writes beside it.
+    #[test]
+    fn a_rename_too_long_for_its_folder_is_caught_for_any_file() {
+        let dir = std::env::temp_dir().join("mdm-rename-long");
+        let url = url::Url::parse("https://files.example/a").unwrap();
+        for name in ["a.zip", "a.pdf", "a.exe", "a.tar.gz", "a.mkv"] {
+            let item = Item::new(
+                1,
+                url.clone(),
+                dir.join(name),
+                crate::model::Category::General,
+            );
+            assert!(!too_long_for(&item, "Short name"), "{name}");
+            assert!(too_long_for(&item, &"x".repeat(250)), "{name}");
+        }
+        // A video: fits as a file, not with yt-dlp's files beside it.
+        let mut video = Item::new(1, url, dir.join("a.mp4"), crate::model::Category::Video);
+        let name = "x".repeat(200);
+        assert!(!too_long_for(&video, &name));
+        video.video = Some(crate::model::VideoSpec {
+            selector: "best".into(),
+            subs: Default::default(),
+            parts: Vec::new(),
+            named: true,
+            chapter_files: Vec::new(),
+            duration: None,
+            part: None,
+        });
+        assert!(too_long_for(&video, &name));
+    }
 
     #[test]
     fn validates_safe_and_unsafe_names() {
