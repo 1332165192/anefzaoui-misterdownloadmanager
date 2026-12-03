@@ -3104,12 +3104,6 @@ pub fn tray_icon_tip(hwnd: isize, id: u32, tip: &str) -> bool {
     unsafe { Shell_NotifyIconW(NIM_MODIFY, &nid) != 0 }
 }
 
-/// The size the notification area draws MDM's icon at, in px, and the taskbar it draws it in (its
-/// window, 0 if none): Windows' small icon size (`SM_CXSMICON`) at the taskbar's DPI (#1161). The
-/// taskbar window's own DPI, not the system's: the system DPI is the main display's scale as it
-/// was when the user signed in, kept until they sign out, while Explorer draws the taskbar at its
-/// display's scale as soon as it changes. With no taskbar (Explorer isn't running), the system
-/// DPI. Never waits: Explorer is sent no message.
 /// Windows 10 1607+ HiDPI functions resolved from `user32.dll` at run time so builds start on
 /// older Windows versions (such as Windows 10 1507 / build 10240) without static import errors.
 #[derive(Clone, Copy)]
@@ -3256,6 +3250,12 @@ unsafe fn adjust_window_rect_with(
     }
 }
 
+/// The size the notification area draws MDM's icon at, in px, and the taskbar it draws it in (its
+/// window, 0 if none): Windows' small icon size (`SM_CXSMICON`) at the taskbar's DPI (#1161). The
+/// taskbar window's own DPI, not the system's: the system DPI is the main display's scale as it
+/// was when the user signed in, kept until they sign out, while Explorer draws the taskbar at its
+/// display's scale as soon as it changes. With no taskbar (Explorer isn't running), the system
+/// DPI. Never waits: Explorer is sent no message.
 pub fn tray_icon_px() -> (isize, u32) {
     use windows_sys::Win32::UI::WindowsAndMessaging::FindWindowW;
     let fns = dpi_fns();
