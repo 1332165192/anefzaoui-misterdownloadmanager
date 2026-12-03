@@ -2338,7 +2338,7 @@
 #. text in the Download video window; text in videophone.rs
 #. the trailing ... means it is still going on: keep it
 #, machine
-	Downloading and verifying ffmpeg (about 80 MB)...	ffmpeg тикшерелә һәм йөкләнә (якынча 80 МБ)...
+	Downloading and verifying ffmpeg (about 7 MB)...	ffmpeg тикшерелә һәм йөкләнә (якынча 7 МБ)...
 #. text in gallerydlg.rs; text in galleryphone.rs
 #. the trailing ... means it is still going on: keep it
 #, machine
@@ -7211,7 +7211,7 @@
 	The archive was moved to the Trash	Архив Чүп савытына күчерелде
 #. text in the Download video window
 #, machine
-	The best qualities, MP3, Opus and FLAC need ffmpeg (about 80 MB).	Иң яхшы сыйфатлар, MP3, Opus һәм FLAC өчен ffmpeg (якынча 80 МБ) кирәк.
+	The best qualities, MP3, Opus and FLAC need ffmpeg (about 7 MB).	Иң яхшы сыйфатлар, MP3, Opus һәм FLAC өчен ffmpeg (якынча 7 МБ) кирәк.
 #. text in the Download video window
 #. in Download video, on 32-bit Windows (no button: no ffmpeg build MDM can check exists for it); Helpers... is the button below
 #. the trailing ... means it is still going on: keep it
