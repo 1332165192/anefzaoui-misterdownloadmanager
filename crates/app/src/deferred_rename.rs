@@ -26,7 +26,11 @@ const COMPOUND_EXTS: &[&str] = &[
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum RenameError {
     TrailingDot,
+    /// Past the Rename box's own cap (200 UTF-16 units), wherever the file is.
     TooLong,
+    /// Fits the cap but not its folder, with the files saved beside it while it downloads
+    /// ([`too_long_for`], #1102).
+    TooLongForFolder,
     InvalidChar,
     ReservedDevice,
 }

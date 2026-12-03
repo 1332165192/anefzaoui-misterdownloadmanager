@@ -1906,7 +1906,7 @@ impl Progress {
         let validated =
             crate::deferred_rename::validate_name(&self.rename_text).and_then(|n| match &n {
                 Some(name) if crate::deferred_rename::too_long_for(item, name) => {
-                    Err(crate::deferred_rename::RenameError::TooLong)
+                    Err(crate::deferred_rename::RenameError::TooLongForFolder)
                 }
                 _ => Ok(n),
             });
@@ -1986,8 +1986,10 @@ fn rename_error_message(err: crate::deferred_rename::RenameError) -> &'static st
     match err {
         // i18n: reason shown on the Rename box when the entered name ends with a period
         RenameError::TrailingDot => crate::i18n::mark("A file name cannot end with a dot"),
-        // i18n: reason shown on the Rename box when the entered name exceeds the length limit (the system's, counting the temporary files saved beside the file while it downloads)
-        RenameError::TooLong => crate::i18n::mark("The name is too long for this folder"),
+        // i18n: reason shown on the Rename box when the entered name exceeds the length limit
+        RenameError::TooLong => crate::i18n::mark("The name is too long"),
+        // i18n: reason shown on the Rename box when the entered name is too long for the download's folder (the system's limit, counting the temporary files saved beside the file while it downloads)
+        RenameError::TooLongForFolder => crate::i18n::mark("The name is too long for this folder"),
         // i18n: reason shown on the Rename box when the entered name has a forbidden character
         RenameError::InvalidChar => {
             crate::i18n::mark("This character is not allowed in a file name")
