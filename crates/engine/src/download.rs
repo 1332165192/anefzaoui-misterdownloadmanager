@@ -2586,7 +2586,7 @@ async fn run_fresh(
                     target.host_str().unwrap_or("?"),
                     other.host_str().unwrap_or("?"),
                 ));
-                let mut again = as_given;
+                let mut again = as_given.clone();
                 let headers = scoped_headers(&asked, &target, &other);
                 match ask.at(&mut again, &other, &headers).await {
                     Ok((client1, Ok(answer), as_mdm)) => {
@@ -2597,6 +2597,46 @@ async fn run_fresh(
                     }
                     Ok((_, Err(e), _)) | Err(e) => {
                         shared.event(format!("{}: {e}", other.host_str().unwrap_or("?")));
+                    }
+                }
+            }
+            // A media/subresource server (e.g. a video CDN) may refuse a request with 403 when
+            // browser `Sec-Fetch-*` headers are absent; retry once with `Sec-Fetch-Site` derived
+            // from the page/Referer and `Sec-Fetch-Mode: no-cors` / `Sec-Fetch-Dest: video`.
+            if matches!(first, Err(Error::Status(StatusCode::FORBIDDEN)))
+                && unlocked.is_none()
+                && opts.post.is_none()
+                && !asked.contains_key("sec-fetch-dest")
+                && (asked.contains_key(header::REFERER) || opts.page.is_some())
+            {
+                let with_fetch = with_media_sec_fetch(&asked, opts.page.as_ref(), &target);
+                let mut again = as_given.clone();
+                match ask.at(&mut again, &target, &with_fetch).await {
+                    Ok((client1, Ok(answer), as_mdm)) => {
+                        (opts, client0, first, asked_as_mdm) = (again, client1, Ok(answer), as_mdm);
+                    }
+                    Ok((_, Err(Error::Cancelled), _)) | Err(Error::Cancelled) => {
+                        return Err(Error::Cancelled);
+                    }
+                    Ok((_, Err(_), _)) | Err(_) => {
+                        if crate::browserlike::AVAILABLE {
+                            let mut b_opts = as_given.clone();
+                            match browser_ask(&b_opts, &target, &with_fetch, expects, cancel).await
+                            {
+                                Ok((b, (head, body, headers, ttfb), switch)) => {
+                                    if let Some(switch) = switch {
+                                        switch.keep(&mut b_opts);
+                                    }
+                                    opts = b_opts;
+                                    browser = Some(b);
+                                    let client0 = client(&opts, &target, &as_get, &seen)?;
+                                    break 'first (as_get, client0, (head, body), headers, ttfb);
+                                }
+                                Err(Error::Cancelled) => return Err(Error::Cancelled),
+                                Err(e @ Error::Adapter(_)) => return Err(e),
+                                Err(_) => {}
+                            }
+                        }
                     }
                 }
             }
@@ -5679,12 +5719,116 @@ mod bot_check_tests {
         ));
         assert!(!is_bot_check(forbidden, &HeaderMap::new()));
     }
+
+    #[test]
+    fn sec_fetch_site_classifies_origin_site_and_cross() {
+        let target = Url::parse("https://video.cizgivedizi.net/abc").unwrap();
+        let same_site = Url::parse("https://cizgivedizi.net/dizi/bluey").unwrap();
+        let same_origin = Url::parse("https://video.cizgivedizi.net/player").unwrap();
+        let cross_site = Url::parse("https://example.com/watch").unwrap();
+
+        assert_eq!(sec_fetch_site(Some(&same_origin), &target), "same-origin");
+        assert_eq!(sec_fetch_site(Some(&same_site), &target), "same-site");
+        assert_eq!(sec_fetch_site(Some(&cross_site), &target), "cross-site");
+        assert_eq!(sec_fetch_site(None, &target), "none");
+    }
+
+    #[test]
+    fn with_media_sec_fetch_sets_browser_media_headers() {
+        let target = Url::parse("https://video.cizgivedizi.net/abc").unwrap();
+        let mut h = HeaderMap::new();
+        h.insert(
+            header::REFERER,
+            HeaderValue::from_static("https://cizgivedizi.net/dizi/bluey"),
+        );
+        let out = with_media_sec_fetch(&h, None, &target);
+        assert_eq!(out.get("sec-fetch-site").unwrap(), "same-site");
+        assert_eq!(out.get("sec-fetch-mode").unwrap(), "no-cors");
+        assert_eq!(out.get("sec-fetch-dest").unwrap(), "video");
+    }
 }
 
 pub(crate) fn is_web_page(h: &HeaderMap) -> bool {
     h.get(header::CONTENT_TYPE)
         .and_then(|v| v.to_str().ok())
         .is_some_and(is_web_page_type)
+}
+
+/// Computes `Sec-Fetch-Site` (`same-origin`, `same-site`, `cross-site`, or `none`) by comparing
+/// the `Referer` / page URL against `target`.
+pub fn sec_fetch_site(origin: Option<&Url>, target: &Url) -> &'static str {
+    let Some(from) = origin else {
+        return "none";
+    };
+    let (Some(fh), Some(th)) = (from.host_str(), target.host_str()) else {
+        return "cross-site";
+    };
+    let fh = fh.to_ascii_lowercase();
+    let th = th.to_ascii_lowercase();
+    if from.scheme() == target.scheme()
+        && fh == th
+        && from.port_or_known_default() == target.port_or_known_default()
+    {
+        return "same-origin";
+    }
+    if matches!(from.scheme(), "http" | "https")
+        && from.scheme() == target.scheme()
+        && registrable_domain(&fh) == registrable_domain(&th)
+    {
+        return "same-site";
+    }
+    "cross-site"
+}
+
+/// Best-effort registrable domain (`eTLD+1`) for `Sec-Fetch-Site` comparison.
+fn registrable_domain(host: &str) -> &str {
+    let host = host.trim_end_matches('.');
+    let mut parts = host.rsplit('.');
+    let Some(tld) = parts.next() else {
+        return host;
+    };
+    let Some(sld) = parts.next() else {
+        return host;
+    };
+    let two_part_tld =
+        tld.len() == 2 && matches!(sld, "co" | "com" | "org" | "net" | "edu" | "gov" | "ac");
+    let keep = if two_part_tld { 3 } else { 2 };
+    let mut dots = 0;
+    for (idx, b) in host.bytes().enumerate().rev() {
+        if b == b'.' {
+            dots += 1;
+            if dots == keep {
+                return &host[idx + 1..];
+            }
+        }
+    }
+    host
+}
+
+/// Clones `headers` and adds browser `Sec-Fetch-*` headers for a media/subresource request.
+fn with_media_sec_fetch(headers: &HeaderMap, page: Option<&Url>, target: &Url) -> HeaderMap {
+    let mut out = headers.clone();
+    let referer = header_str(headers, header::REFERER).and_then(|r| Url::parse(r).ok());
+    let site = sec_fetch_site(referer.as_ref().or(page), target);
+    if !out.contains_key("sec-fetch-site") {
+        out.insert(
+            header::HeaderName::from_static("sec-fetch-site"),
+            HeaderValue::from_static(site),
+        );
+    }
+    if !out.contains_key("sec-fetch-mode") {
+        out.insert(
+            header::HeaderName::from_static("sec-fetch-mode"),
+            HeaderValue::from_static("no-cors"),
+        );
+    }
+    if !out.contains_key("sec-fetch-dest") {
+        out.insert(
+            header::HeaderName::from_static("sec-fetch-dest"),
+            HeaderValue::from_static("video"),
+        );
+    }
+    out
 }
 
 fn is_web_page_type(content_type: &str) -> bool {

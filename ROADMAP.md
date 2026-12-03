@@ -2554,6 +2554,9 @@ Everything below ships together, in version 0.6.0, the next release.
 - ✅ Downloads go on by themselves after a graphics driver reset (Windows' TDR) or a lost graphics
   card: MDM starts again and carries on the downloads that were running
   ([#2278](https://github.com/anefzaoui/misterdownloadmanager/issues/2278))
+- ✅ A download or video look-up refused with 403 is asked once more with a browser's
+  `Sec-Fetch-*` headers when its page or referrer is known
+  ([#2294](https://github.com/anefzaoui/misterdownloadmanager/pull/2294))
 
 ## Being worked on
 

@@ -580,7 +580,24 @@ pub fn look_up_kept(
     // Kept until yt-dlp has answered.
     let (theirs, _cookies) = browser.args(url)?;
     args.extend(theirs);
-    let out = proc::look_up(exe, &args, url, LOOK_UP_TIMEOUT)?;
+    let out = match proc::look_up(exe, &args, url, LOOK_UP_TIMEOUT) {
+        Ok(out) => out,
+        Err(ProcError::Failed { message, .. })
+            if is_forbidden_lookup(&message) && browser.referer.is_some() =>
+        {
+            let mut with_fetch = args;
+            if let Some(extra) = sec_fetch_args(url, browser.referer.as_deref()) {
+                with_fetch.extend(extra);
+                proc::look_up(exe, &with_fetch, url, LOOK_UP_TIMEOUT)?
+            } else {
+                return Err(ProcError::Failed {
+                    tool: "yt-dlp".into(),
+                    message,
+                });
+            }
+        }
+        Err(e) => return Err(e),
+    };
     let mut looked = parse_looked(&out.json).ok_or_else(|| ProcError::Failed {
         tool: "yt-dlp".into(),
         message: "it gave no video information".into(),
@@ -589,6 +606,26 @@ pub fn look_up_kept(
         v.needs_js_runtime = proc::missing_js_runtime(&out.warnings, proc::js_runtime_here(exe));
     }
     Ok((looked, out))
+}
+
+/// yt-dlp's own words for a refusal ("HTTP Error 403: Forbidden"), not any "403" in a message
+/// (a video's id or title can hold one).
+fn is_forbidden_lookup(message: &str) -> bool {
+    message.contains("HTTP Error 403")
+}
+
+fn sec_fetch_args(url: &str, referer: Option<&str>) -> Option<Vec<String>> {
+    let target = url::Url::parse(url).ok()?;
+    let ref_url = referer.and_then(|r| url::Url::parse(r).ok());
+    let site = mdm_engine::download::sec_fetch_site(ref_url.as_ref(), &target);
+    Some(vec![
+        "--add-header".to_owned(),
+        format!("Sec-Fetch-Site:{site}"),
+        "--add-header".to_owned(),
+        "Sec-Fetch-Mode:no-cors".to_owned(),
+        "--add-header".to_owned(),
+        "Sec-Fetch-Dest:video".to_owned(),
+    ])
 }
 
 /// Look `url` up as one video (a list is an error here).
@@ -2934,5 +2971,28 @@ mod tests {
         assert_eq!(with_language("bv*+ba", "[height=1]"), "bv*+ba");
         assert!(sound_only(&with_language("ba", &de), ""));
         assert!(sound_only(&with_language("flac:", &de), ""));
+    }
+
+    #[test]
+    fn sec_fetch_args_computes_site_from_referer() {
+        let args = sec_fetch_args(
+            "https://video.cizgivedizi.net/abc",
+            Some("https://cizgivedizi.net/dizi/bluey"),
+        )
+        .unwrap();
+        assert_eq!(
+            args,
+            vec![
+                "--add-header",
+                "Sec-Fetch-Site:same-site",
+                "--add-header",
+                "Sec-Fetch-Mode:no-cors",
+                "--add-header",
+                "Sec-Fetch-Dest:video",
+            ]
+        );
+        assert!(is_forbidden_lookup("HTTP Error 403: Forbidden"));
+        assert!(!is_forbidden_lookup("HTTP Error 404: Not Found"));
+        assert!(!is_forbidden_lookup("[youtube] a403b: Video unavailable"));
     }
 }
