@@ -2563,6 +2563,8 @@ Everything below ships together, in version 0.6.0, the next release.
 - ✅ A download or video look-up refused with 403 is asked once more with a browser's
   `Sec-Fetch-*` headers when its page or referrer is known
   ([#2294](https://github.com/anefzaoui/misterdownloadmanager/pull/2294))
+- ✅ Russian: the app's machine translations reviewed by a native speaker
+  ([#2048](https://github.com/anefzaoui/misterdownloadmanager/pull/2048))
 
 ## Being worked on
 
