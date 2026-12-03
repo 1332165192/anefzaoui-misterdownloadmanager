@@ -315,8 +315,8 @@ val unpackHelpers by tasks.registering(Sync::class) {
 // Python), pinned by the SHA-256 its release's SHA2-256SUMS gives, carried as libytdlp.zip.so in
 // each ABI's libraries so that the system installs it read-only with them. MDM never updates it
 // (mdm_tools::freeze_helpers): a new version comes with an app update, by changing these two.
-val ytDlpVersion = "2026.10.26"
-val ytDlpSha256 = "e51e69e89489f199530f13d32a4342da3ddb2cf34842f364603a066db05afbf3"
+val ytDlpVersion = "2026.11.23"
+val ytDlpSha256 = "e8665ed64d6b9172773e812f891fb707a0cb1ee8d9ef4fc1acb00cabee4c5256"
 val bundleYtDlp by tasks.registering {
     description = "Puts yt-dlp $ytDlpVersion, checked against its pinned SHA-256, in the Play edition's libraries"
     val out = layout.buildDirectory.dir("generated/ytdlpJniLibs")

@@ -571,6 +571,9 @@ Bug fixes from the first days of 0.5.0, a Safari extension, and more file types.
 
 Everything below ships together, in version 0.6.0, the next release.
 
+- ✅ **A slim ffmpeg of MDM's own** on Windows (x64, ARM64 and now 32-bit): only what MDM uses,
+  about 7 MB to download instead of 77, every video feature tested against it on each processor
+  ([discussion #2316](https://github.com/anefzaoui/misterdownloadmanager/discussions/2316))
 - ✅ **macOS: respect the system region** for date order, clock format and the first day of the week
   ([#2154](https://github.com/anefzaoui/misterdownloadmanager/issues/2154))
 - ✅ **aria2's RPC**: AriaNg, browser add-ons made for aria2, NAS tools and scripts send their
@@ -2486,6 +2489,7 @@ Everything below ships together, in version 0.6.0, the next release.
   sight, as Freesound's players do): the player gets the button, which downloads the sound's file,
   or the sound the tab loaded when the page fetched it and plays it from memory
   ([#2324](https://github.com/anefzaoui/misterdownloadmanager/issues/2324))
+- ✅ Android, Google Play edition: yt-dlp 2026.11.23 built in (the other editions update their own)
 
 ## Being worked on
 
