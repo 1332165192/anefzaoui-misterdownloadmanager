@@ -2212,7 +2212,7 @@ fn popup_level_in<C: Clone>(
             y += SLOT;
         }
         #[cfg(windows)]
-        if !phone && !crate::win32::windows_11() {
+        if !in_window && !crate::win32::windows_11() {
             // Before Windows 11 the system draws no border around this popup (DWMWA_BORDER_COLOR
             // is Windows 11's, which keeps its own with its rounding and shadow).
             painter.rect_stroke(
@@ -3267,7 +3267,6 @@ mod tests {
         FOCUS_GRACE, FocusVerdict, MenuBarEvent, MenuEntry, MenuFocus, MenuKind, heading_into,
         item_at, menu_viewport, menu_windows_key, menubar_next,
     };
-    #[cfg(target_os = "linux")]
     use egui::vec2;
     use egui::{Rect, pos2};
 
