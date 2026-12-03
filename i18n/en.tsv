@@ -1622,7 +1622,7 @@
 	Don't show pop-ups while a full-screen app or presentation is running	Don't show pop-ups while a full-screen app or presentation is running
 #. text in a dialog box
 	Don't show this again	Don't show this again
-#. checkbox in a dialog box
+#. checkbox in a dialog box; checkbox in extracting archives (a download's log, the Archive password window); text in extracting archives (a download's log, the Archive password window)
 	Don't show this dialog again	Don't show this dialog again
 #. text in the Options window
 	Don't start downloading automatically from the following addresses:	Don't start downloading automatically from the following addresses:

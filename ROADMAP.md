@@ -584,6 +584,8 @@ Everything below ships together, in version 0.6.0, the next release.
   ([#2369](https://github.com/anefzaoui/misterdownloadmanager/issues/2369), asked in [#1378](https://github.com/anefzaoui/misterdownloadmanager/discussions/1378))
 - ✅ Chinese (Simplified): Windows punctuation, one word per feature and about 90 sentences
   reworded ([#2052](https://github.com/anefzaoui/misterdownloadmanager/pull/2052))
+- ✅ Silence automatic 7-Zip reminders across restarts while keeping the explanation for manual extraction
+  ([#2152](https://github.com/anefzaoui/misterdownloadmanager/issues/2152))
 - ✅ **A slim ffmpeg of MDM's own** on Windows (x64, ARM64 and now 32-bit): only what MDM uses,
   about 7 MB to download instead of 77, every video feature tested against it on each processor
   ([discussion #2316](https://github.com/anefzaoui/misterdownloadmanager/discussions/2316))

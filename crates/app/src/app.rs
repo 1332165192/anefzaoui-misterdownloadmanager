@@ -2503,6 +2503,7 @@ impl App {
         start: crate::Start,
     ) -> Self {
         let settings = loaded.settings;
+        let extracts = crate::extractq::Extracts::new(settings.hide_auto_7zip_notice);
         // Torrent settings from the start: a command at the first frame (a magnet link Windows
         // started MDM for) may start the session before the clock's first `torrent_tick`.
         let torrent_host = crate::torrents::Host::new(
@@ -2643,7 +2644,7 @@ impl App {
             grabber: None,
             link_parts: Default::default(),
             assistive_checked: None,
-            extracts: Default::default(),
+            extracts,
             tests: Default::default(),
             tests_resumed: false,
             refetching: Vec::new(),
@@ -15604,9 +15605,18 @@ impl App {
         if self.extracts.needs_7zip.is_some()
             && self.hold.lets(crate::hold::PopUp::SevenZip, now)
             && let Some(d) = &mut self.extracts.needs_7zip
-            && !matches!(d.show(ctx), Outcome::Open)
         {
-            self.extracts.needs_7zip = None;
+            match d.show(ctx) {
+                Outcome::Open => {}
+                Outcome::Done(mute) => {
+                    if mute {
+                        self.settings.hide_auto_7zip_notice = true;
+                        self.dirty = true;
+                    }
+                    self.extracts.needs_7zip = None;
+                }
+                Outcome::Closed => self.extracts.needs_7zip = None,
+            }
         }
         // A damaged archive (#1661): Redownload downloads it (every volume) again.
         if self.tests.damaged.is_some()

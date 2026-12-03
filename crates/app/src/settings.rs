@@ -624,6 +624,8 @@ pub struct Settings {
     /// Options → Archives (#37): extract an archive when its download completes (a Link grabber
     /// package says so itself). Off, as a browser leaves archives alone.
     pub extract_auto: bool,
+    /// Skip the missing 7-Zip reminder after automatic extraction. Manual Extract still explains the failure.
+    pub hide_auto_7zip_notice: bool,
     /// Then move the archive (every volume of it) to the Recycle Bin (the Trash). Off.
     pub extract_delete: bool,
     /// Extract in place with HatchZip when it is installed: the archive is removed while its
@@ -852,6 +854,7 @@ impl Default for Settings {
             video_cookies_profile: String::new(),
             ytdlp_config: false,
             extract_auto: false,
+            hide_auto_7zip_notice: false,
             extract_delete: false,
             extract_in_place: false,
             seven_zip_path: String::new(),

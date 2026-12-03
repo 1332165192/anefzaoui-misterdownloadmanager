@@ -129,6 +129,13 @@ pub(crate) fn volume_set<'a>(item: &'a Item, items: &'a [Item]) -> Vec<(u32, &'a
 }
 
 impl Extracts {
+    pub fn new(hide_auto_7zip_notice: bool) -> Self {
+        Self {
+            told_7zip: hide_auto_7zip_notice,
+            ..Default::default()
+        }
+    }
+
     /// Download `id` just finished: queue its archive when it is to be extracted and its last
     /// volume is there.
     pub fn finished(&mut self, id: u64, items: &[Item], settings: &Settings) {
@@ -320,7 +327,10 @@ impl Extracts {
                 note(items, failed(&name, &e));
                 if matches!(e, Error::NoTool) && (job.by_hand || !self.told_7zip) {
                     self.told_7zip = true;
-                    self.needs_7zip = Some(ToolDialog { name });
+                    self.needs_7zip = Some(ToolDialog {
+                        name,
+                        dont_show: (!job.by_hand).then_some(false),
+                    });
                 }
                 return;
             }
@@ -675,11 +685,13 @@ fn run(job: &Job, cancel: &AtomicBool) -> Result<Report, Error> {
 /// "7-Zip needed": a 7z or RAR archive, and 7-Zip isn't installed. Get 7-Zip opens its site.
 pub struct ToolDialog {
     name: String,
+    /// Offered only for a reminder raised by automatic extraction.
+    dont_show: Option<bool>,
 }
 
 impl ToolDialog {
-    /// `Done(())` or Closed: the window goes.
-    pub fn show(&mut self, ctx: &egui::Context) -> Outcome<()> {
+    /// OK returns whether future automatic reminders should be suppressed.
+    pub fn show(&mut self, ctx: &egui::Context) -> Outcome<bool> {
         if crate::app::phone::active(ctx) {
             return self.phone(ctx);
         }
@@ -688,7 +700,14 @@ impl ToolDialog {
             "needs-7zip",
             // i18n: window title: 7-Zip (a program's name) must be installed
             "7-Zip needed",
-            [400.0, 118.0],
+            [
+                400.0,
+                if self.dont_show.is_some() {
+                    146.0
+                } else {
+                    118.0
+                },
+            ],
             false,
             LIGHT_BG(),
             |ui, o| {
@@ -728,11 +747,23 @@ impl ToolDialog {
                     o.x + 389.0,
                     14.0,
                 );
+                let buttons_y = if let Some(mute) = &mut self.dont_show {
+                    winui::checkbox_light(
+                        ui,
+                        o + egui::vec2(12.0, 85.0),
+                        mute,
+                        "Don't show this dialog again",
+                        true,
+                    );
+                    114.0
+                } else {
+                    86.0
+                };
                 let row = winui::buttons_light_right(
                     ui,
                     o,
                     389.0,
-                    86.0,
+                    buttons_y,
                     &[
                         // i18n: button: opens 7-Zip's website (7-Zip is a program's name)
                         (crate::i18n::mark("Get 7-Zip"), ButtonKind::Normal),
@@ -742,8 +773,10 @@ impl ToolDialog {
                 if row[0].clicked() {
                     crate::launch::open("https://www.7-zip.org/");
                 }
-                if row[1].clicked() || winui::escape_pressed(ui) || winui::enter_pressed(ui) {
-                    Outcome::Done(())
+                if winui::escape_pressed(ui) {
+                    Outcome::Closed
+                } else if row[1].clicked() || winui::enter_pressed(ui) {
+                    Outcome::Done(self.dont_show.unwrap_or(false))
                 } else {
                     Outcome::Open
                 }
@@ -898,12 +931,13 @@ impl ToolDialog {
     pub(crate) fn named(name: &str) -> Self {
         ToolDialog {
             name: name.to_owned(),
+            dont_show: Some(false),
         }
     }
 
     /// The phone's "7-Zip needed": why, and OK. Android has no 7-Zip to install: the line about
     /// installing it and Get 7-Zip are the desktop's only.
-    fn phone(&mut self, ctx: &egui::Context) -> Outcome<()> {
+    fn phone(&mut self, ctx: &egui::Context) -> Outcome<bool> {
         use crate::phonekit::{self as kit, AskOut};
         let t = kit::tones();
         let line = crate::i18n::fmt(
@@ -920,21 +954,31 @@ impl ToolDialog {
         }
         buttons.push((crate::i18n::t("OK"), kit::Style::Filled, true));
         let ok = buttons.len() - 1;
+        let mute = self.dont_show.map(|checked| {
+            kit::Row::new(crate::i18n::t("Don't show this dialog again"))
+                .trailing(kit::Trailing::Switch(checked))
+        });
         match kit::ask_sheet(
             ctx,
             egui::Id::unique("needs-7zip-phone"),
             crate::i18n::t("7-Zip needed"),
             &[(line.as_str(), t.on_surface)],
-            &[],
+            mute.as_slice(),
             &buttons,
         ) {
-            AskOut::Button(k) if k == ok => Outcome::Done(()),
+            AskOut::Row(_) => {
+                if let Some(checked) = &mut self.dont_show {
+                    *checked = !*checked;
+                }
+                Outcome::Open
+            }
+            AskOut::Button(k) if k == ok => Outcome::Done(self.dont_show.unwrap_or(false)),
             AskOut::Button(_) => {
                 crate::launch::open("https://www.7-zip.org/");
                 Outcome::Open
             }
-            AskOut::Closed => Outcome::Done(()),
-            _ => Outcome::Open,
+            AskOut::Closed => Outcome::Closed,
+            AskOut::Open => Outcome::Open,
         }
     }
 }
@@ -1118,6 +1162,25 @@ mod tests {
         for n in ["a.exe", "zip", ".zip", "notes.txt", "movie.mkv"] {
             assert!(!archive_name(n), "{n}");
         }
+    }
+
+    #[test]
+    fn a_muted_automatic_7zip_reminder_still_explains_a_manual_extract() {
+        let mut q = Extracts::new(true);
+        let settings = Settings {
+            extract_auto: true,
+            ..Default::default()
+        };
+        let mut items = vec![item(1, "sample.rar", Status::Complete, None)];
+        q.finished(1, &items, &settings);
+        let automatic = q.queue.pop_front().unwrap();
+        q.finish(automatic, Err(Error::NoTool), None, &mut items);
+        assert!(q.needs_7zip.is_none());
+        assert!(!items[0].log.is_empty());
+        q.offer(&items[0], &items, &settings, true);
+        let manual = q.queue.pop_front().unwrap();
+        q.finish(manual, Err(Error::NoTool), None, &mut items);
+        assert!(q.needs_7zip.unwrap().dont_show.is_none());
     }
 
     #[test]
