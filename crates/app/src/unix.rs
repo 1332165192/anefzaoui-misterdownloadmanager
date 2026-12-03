@@ -4705,11 +4705,32 @@ pub fn macos_bring_window_forward(title: &str) -> Option<bool> {
         let hidden: Bool = msg_send![app, isHidden];
         let key: Bool = msg_send![target, isKeyWindow];
         let lift = macos_window_needs_lift(active.as_bool(), hidden.as_bool(), key.as_bool());
+        // Another app was in front (or MDM hidden): the window is lifted over it, and
+        // remembered, so that when it closes while still in front that app gets the keyboard
+        // back instead of MDM's main window coming up. A window MDM lifts while it is already
+        // the active app (opened from its own main window, not yet key) is not: closing it
+        // stays in MDM.
+        let over_other_app = !active.as_bool() || hidden.as_bool();
         if lift {
             activate_for_window(app, target);
-            // Remembered: when this window closes while it is still the one in front, the other
-            // app gets the keyboard back instead of MDM's main window coming up.
-            LIFTED.store(target as usize, std::sync::atomic::Ordering::Relaxed);
+            if over_other_app {
+                // MDM's other windows open now: one opened after this (the progress window
+                // Start opens) taking the keyboard as this one closes means the user went on
+                // in MDM.
+                let windows: *mut AnyObject = msg_send![app, windows];
+                let mut before = Vec::new();
+                if !windows.is_null() {
+                    let count: usize = msg_send![windows, count];
+                    for i in 0..count {
+                        let w: *mut AnyObject = msg_send![windows, objectAtIndex: i];
+                        if !w.is_null() && w != target {
+                            before.push(w as usize);
+                        }
+                    }
+                }
+                *LIFTED_BEFORE.lock().unwrap_or_else(|e| e.into_inner()) = before;
+                LIFTED.store(target as usize, std::sync::atomic::Ordering::Relaxed);
+            }
         }
         Some(lift)
     }
@@ -4719,6 +4740,10 @@ pub fn macos_bring_window_forward(title: &str) -> Option<bool> {
 /// compared, never used); 0 when there is none to watch.
 #[cfg(target_os = "macos")]
 static LIFTED: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+
+/// MDM's other windows (their addresses, only compared) open when [`LIFTED`] was lifted.
+#[cfg(target_os = "macos")]
+static LIFTED_BEFORE: std::sync::Mutex<Vec<usize>> = std::sync::Mutex::new(Vec::new());
 
 /// What [`macos_step_back_if_lifted`] does with a window MDM lifted over another app.
 #[cfg(any(target_os = "macos", test))]
@@ -4733,13 +4758,17 @@ enum LiftedWatch {
 }
 
 /// `app_active`: MDM is the active app; `open`: the lifted window is still one of MDM's;
-/// `other_key`: another of MDM's windows is the key window.
+/// `other_key`: another of MDM's windows is the key window; `new_key`: that window was opened
+/// after the lift (the progress window Start Download opens).
 #[cfg(any(target_os = "macos", test))]
-fn lifted_watch(app_active: bool, open: bool, other_key: bool) -> LiftedWatch {
+fn lifted_watch(app_active: bool, open: bool, other_key: bool, new_key: bool) -> LiftedWatch {
     if !app_active || (open && other_key) {
         LiftedWatch::Forget
     } else if open {
         LiftedWatch::Keep
+    } else if other_key && new_key {
+        // The window closed into one it opened: the user goes on in MDM.
+        LiftedWatch::Forget
     } else {
         LiftedWatch::StepBack
     }
@@ -4776,7 +4805,12 @@ pub fn macos_step_back_if_lifted() {
         };
         let key: *mut AnyObject = msg_send![app, keyWindow];
         let other_key = !key.is_null() && key as usize != lifted;
-        match lifted_watch(active.as_bool(), open, other_key) {
+        let new_key = other_key
+            && !LIFTED_BEFORE
+                .lock()
+                .unwrap_or_else(|e| e.into_inner())
+                .contains(&(key as usize));
+        match lifted_watch(active.as_bool(), open, other_key, new_key) {
             LiftedWatch::Keep => {}
             LiftedWatch::Forget => LIFTED.store(0, Ordering::Relaxed),
             LiftedWatch::StepBack => {
@@ -5146,16 +5180,29 @@ mod macos_focus_tests {
     fn a_lifted_window_closing_in_front_steps_back() {
         use super::{LiftedWatch, lifted_watch};
         // Open and in front (key, or no key window at all): watched on.
-        assert_eq!(lifted_watch(true, true, false), LiftedWatch::Keep);
-        // Closed while MDM is active, whatever window AppKit made key in its place.
-        assert_eq!(lifted_watch(true, false, false), LiftedWatch::StepBack);
-        assert_eq!(lifted_watch(true, false, true), LiftedWatch::StepBack);
+        assert_eq!(lifted_watch(true, true, false, false), LiftedWatch::Keep);
+        // Closed while MDM is active, into no key window or one open before it was lifted
+        // (the main window AppKit makes key in its place).
+        assert_eq!(
+            lifted_watch(true, false, false, false),
+            LiftedWatch::StepBack
+        );
+        assert_eq!(
+            lifted_watch(true, false, true, false),
+            LiftedWatch::StepBack
+        );
+        // Closed into a window it opened (Start Download's progress window): stays in MDM.
+        assert_eq!(lifted_watch(true, false, true, true), LiftedWatch::Forget);
         // The user picked another of MDM's windows while it was open.
-        assert_eq!(lifted_watch(true, true, true), LiftedWatch::Forget);
+        assert_eq!(lifted_watch(true, true, true, false), LiftedWatch::Forget);
+        assert_eq!(lifted_watch(true, true, true, true), LiftedWatch::Forget);
         // The user went to another app: nothing to hand back, open or closed.
-        assert_eq!(lifted_watch(false, true, false), LiftedWatch::Forget);
-        assert_eq!(lifted_watch(false, false, false), LiftedWatch::Forget);
-        assert_eq!(lifted_watch(false, true, true), LiftedWatch::Forget);
+        assert_eq!(lifted_watch(false, true, false, false), LiftedWatch::Forget);
+        assert_eq!(
+            lifted_watch(false, false, false, false),
+            LiftedWatch::Forget
+        );
+        assert_eq!(lifted_watch(false, true, true, false), LiftedWatch::Forget);
     }
 
     /// AppKit off the main thread does nothing (`ns_app`): Download File Info's same address
