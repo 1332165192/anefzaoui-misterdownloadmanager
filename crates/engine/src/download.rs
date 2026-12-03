@@ -1355,6 +1355,8 @@ async fn probe_kept_with(
                     web_page: false,
                 },
                 None,
+                // The site's API gives no validators: the resume's own checks stand.
+                Validators::default(),
             )),
             // No such file, as the site says it: the look's 404, not a page named `file`.
             Err(()) => Err(Error::Status(StatusCode::NOT_FOUND)),

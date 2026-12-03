@@ -6587,7 +6587,16 @@ impl App {
                 })
                 .or_else(|| self.refresh_addrs.last())
                 .map(|d| d.id);
-            if let Some(id) = target_id {
+            // Only a link that may well be the same file is caught by itself: from the same
+            // site as the download or its page, or under its name. Any other copied link is
+            // left to the clipboard's usual handling; **Paste link** takes any.
+            if let Some(id) = target_id
+                && self
+                    .items
+                    .iter()
+                    .find(|i| i.id == id)
+                    .is_some_and(|i| maybe_same_file(i, &url))
+            {
                 tracing::info!("clipboard: a newly copied link, checked for refresh on {id}");
                 self.start_refresh_check(id, url, crate::refreshdlg::Source::Clipboard, ctx);
                 return;
@@ -6893,18 +6902,26 @@ impl App {
                 let mut c = item.context.clone();
                 c.final_url = None;
                 c.post = None;
-                if crate::freshlink::site(&url) != crate::freshlink::site(&item.url) {
+                if !same_site(&url, &item.url) {
                     c.cookies = None;
                 }
                 (c, item.direct)
             }
         };
+        // The download's sign-in and its own headers go only to its own site: a link from
+        // another site is asked as it is (its site's rules and Sites Logins still apply).
+        let ours = same_site(&url, &item.url);
+        let login = item.login.as_ref().filter(|_| ours);
+        let mut own = item.own.clone();
+        if !ours {
+            own.headers.clear();
+        }
         let RequestParts {
             mut headers,
             mut opts,
-        } = self.request_parts(&url, item.login.as_ref(), &context, direct);
+        } = self.request_parts(&url, login, &context, direct);
         let limit = self.settings.connection_limit();
-        crate::requestedit::apply_own(&item.own, &mut headers, &mut opts, limit);
+        crate::requestedit::apply_own(&own, &mut headers, &mut opts, limit);
         let state_file = Some(mdm_engine::state::state_path(&item.dest));
         let expected_type = item.context.mime.clone();
         let rt = self.rt.clone();
@@ -6969,8 +6986,10 @@ impl App {
                 ));
                 item.context.final_url = None;
                 item.context.post = None;
-                if crate::freshlink::site(&url) != crate::freshlink::site(&item.url) {
+                if !same_site(&url, &item.url) {
+                    // Its cookies and sign-in were the old site's.
                     item.context.cookies = None;
+                    item.login = None;
                 }
             }
         }
@@ -17751,6 +17770,70 @@ fn share(cap: u64, other: f64) -> u64 {
         cap.saturating_sub(other as u64)
     };
     rest.max(half).max(1024)
+}
+
+/// `a` and `b` are of the same site (`freshlink::site`): a download's sign-in, cookies and own
+/// headers go to its own site only.
+fn same_site(a: &url::Url, b: &url::Url) -> bool {
+    let site = crate::freshlink::site(a);
+    site.is_some() && site == crate::freshlink::site(b)
+}
+
+/// A copied `url` may well be waiting download `item`'s new link (Refresh download address,
+/// #1744): from the download's site or its page's, or under its file name.
+fn maybe_same_file(item: &Item, url: &url::Url) -> bool {
+    let page = item.web_page().and_then(|p| url::Url::parse(p).ok());
+    same_site(url, &item.url)
+        || page.is_some_and(|p| same_site(url, &p))
+        || mdm_engine::naming::file_name(None, url) == item.file_name
+}
+
+#[cfg(test)]
+mod refresh_link_tests {
+    use super::*;
+
+    fn url(s: &str) -> url::Url {
+        url::Url::parse(s).unwrap()
+    }
+
+    /// A download's sign-in goes to its own site only; a copied link is caught by itself only
+    /// when it may well be the same file.
+    #[test]
+    fn a_copied_link_is_caught_only_when_it_may_be_the_same_file() {
+        let mut item = Item::new(
+            1,
+            url("https://s1.files.example/dl/pack.zip?sig=old"),
+            PathBuf::from("pack.zip"),
+            Category::Compressed,
+        );
+        item.page = Some("https://www.example.org/get/pack".into());
+        assert!(same_site(
+            &url("https://s9.files.example/x"),
+            &url("https://files.example/y")
+        ));
+        assert!(!same_site(
+            &url("https://files.example.evil.test/x"),
+            &url("https://files.example/y")
+        ));
+        // Same site as the download, as its page, or its name.
+        assert!(maybe_same_file(
+            &item,
+            &url("https://s2.files.example/dl/x?sig=new")
+        ));
+        assert!(maybe_same_file(
+            &item,
+            &url("https://cdn.example.org/a/b?t=1")
+        ));
+        assert!(maybe_same_file(
+            &item,
+            &url("https://cdn.other.test/pack.zip")
+        ));
+        // Anything else copied meanwhile is left alone.
+        assert!(!maybe_same_file(
+            &item,
+            &url("https://news.other.test/story.html")
+        ));
+    }
 }
 
 /// The address a newly copied text is, for the clipboard watch: the text itself, or the address
