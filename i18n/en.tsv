@@ -5621,7 +5621,10 @@
 #. text in whereis.rs
 	the local network	the local network
 #. text in a download's progress window
-#. reason shown on the Rename box when the entered name exceeds the length limit (the system's, counting the temporary files saved beside the file while it downloads)
+#. reason shown on the Rename box when the entered name exceeds the length limit
+	The name is too long	The name is too long
+#. text in a download's progress window
+#. reason shown on the Rename box when the entered name is too long for the download's folder (the system's limit, counting the temporary files saved beside the file while it downloads)
 	The name is too long for this folder	The name is too long for this folder
 #. text in errors.rs; text in torrent downloads
 #. an error: the network adapter chosen in Options (a VPN's, usually) is off or gone; {adapter} its name
