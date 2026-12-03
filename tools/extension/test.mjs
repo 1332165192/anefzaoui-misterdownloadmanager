@@ -6600,6 +6600,37 @@ const until = async (what, ms, check) => {
   }
   ok("the e2e's tabs are handed out once their page loaded (calm's Reset in Chrome)");
 }
+// #2182: Firefox's `install` refreshes `session.base` after the add-on updates (as `fullscreen`
+// does, so later cases opening its pages don't use the uninstalled copy's UUID), and `videoButton`
+// unlists the lab site in `finally` (with `calmButton`, `outsideButton`, `schemeButton` and
+// `reconnect` keeping their own `labUnlisted` guard).
+{
+  const e2e = readText("./e2e.mjs");
+  const firefoxBlock = /\nasync function firefox\([\s\S]*?\n\}\n/.exec(e2e);
+  assert.ok(firefoxBlock, "e2e.mjs has firefox()");
+  const installMatch = /install:\s*async\s*\(dir\)\s*=>\s*\{([\s\S]*?)\n {6}\},/.exec(firefoxBlock[0]);
+  assert.ok(installMatch, "firefox() defines install(dir)");
+  const installBody = installMatch[1];
+  assert.ok(installBody.includes("id === FIREFOX_ID"), "install checks for our Firefox add-on ID");
+  assert.ok(installBody.includes("WebExtensionPolicy") && installBody.includes("extensions.webextensions.uuids"), "install resolves the new moz-extension UUID via inBrowser");
+  assert.ok(/if\s*\(!base\)\s*throw\b/.test(installBody), "install throws if no UUID is found");
+  assert.ok(installBody.includes("session.base = base"), "install updates session.base");
+
+  const videoBlock = /\nasync function videoButton\([\s\S]*?\n\}\n/.exec(e2e);
+  assert.ok(videoBlock, "e2e.mjs has videoButton()");
+  assert.ok(/try\s*\{[\s\S]*?await neverHere\(\);[\s\S]*?\}\s*finally\s*\{\s*await labUnlisted\(\);\s*\}/.test(videoBlock[0]), "videoButton unlists the lab site in finally");
+
+  for (const [label, fnPattern] of [
+    ["calmButton", /\nasync function calmButton\([\s\S]*?\n\}\n/],
+    ["outsideButton", /\nasync function outsideButton\([\s\S]*?\n\}\n/],
+    ["schemeButton", /\nasync function schemeButton\([\s\S]*?\n\}\n/],
+    ["reconnect", /\n  async reconnect\(t\)\s*\{[\s\S]*?\n  \},\n/],
+  ]) {
+    const fn = fnPattern.exec(e2e);
+    assert.ok(fn && fn[0].includes("await labUnlisted();"), `${label} retains await labUnlisted()`);
+  }
+  ok("#2182: Firefox reinstall refreshes session.base and videoButton unlists the lab site in finally");
+}
 // #1781: the popup's Find images. pageImages, in a page (a fake DOM here; e2e.mjs `images` runs it
 // in real browsers): each picture at the largest size its srcset and <picture> list, a lazy
 // loader's apart, links straight to pictures; each address once, absolute, no data:; the sizes
