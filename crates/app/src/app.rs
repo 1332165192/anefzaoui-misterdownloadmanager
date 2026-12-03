@@ -1270,6 +1270,76 @@ fn next_trim(done: u32) -> Duration {
     }
 }
 
+/// Minimize to the notification area off Windows (#63): how long a change to minimized must
+/// still read minimized before the window goes there. Brought back from the taskbar or the tray,
+/// the window may read minimized for a frame or two (KDE, X11 and XWayland, #1405).
+#[cfg_attr(windows, allow(dead_code))]
+const MINIMIZED_FOR: Duration = Duration::from_millis(400);
+
+/// Minimize to the notification area off Windows (#63), from the frames the app runs: Windows
+/// catches the minimize command itself (`win32::main_minimize_to_tray`). A change to minimized
+/// hides the window once it still reads minimized [`MINIMIZED_FOR`] later. A stale reading, as
+/// when the window comes back from the taskbar or the tray (#1405: the window showed and vanished
+/// again), is gone by then. Kept in the window's temporary data ([`minimize_watch`]).
+#[derive(Clone, Copy, Debug, Default)]
+#[cfg_attr(windows, allow(dead_code))]
+struct MinimizeWatch {
+    /// The last frame read minimized.
+    was: bool,
+    /// When a change to minimized was read, while it still reads minimized (None: no change
+    /// waiting, or the window already hidden for it).
+    since: Option<Instant>,
+}
+
+/// What a frame does about Minimize to the notification area ([`MinimizeWatch::frame`]).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[cfg_attr(windows, allow(dead_code))]
+enum MinimizeStep {
+    Nothing,
+    /// Into the notification area now.
+    Hide,
+    /// Read it again this long from now (a frame must run then, even with nothing to draw).
+    Recheck(Duration),
+}
+
+#[cfg_attr(windows, allow(dead_code))]
+impl MinimizeWatch {
+    /// One frame: `minimized` as the window reads now, `wanted` whether Minimize goes to the
+    /// notification area now (the option on, a tray icon to come back from).
+    fn frame(&mut self, wanted: bool, minimized: bool, now: Instant) -> MinimizeStep {
+        let was = std::mem::replace(&mut self.was, minimized);
+        if !minimized || !wanted {
+            self.since = None;
+            return MinimizeStep::Nothing;
+        }
+        if !was {
+            self.since = Some(now);
+        }
+        match self.since {
+            Some(at) if now.duration_since(at) >= MINIMIZED_FOR => {
+                self.since = None;
+                MinimizeStep::Hide
+            }
+            Some(at) => MinimizeStep::Recheck(MINIMIZED_FOR - now.duration_since(at)),
+            None => MinimizeStep::Nothing,
+        }
+    }
+
+    /// The window shown again ([`App::show_window`]): a reading of minimized that is left over
+    /// from before is no change to it (AntoMay's idea in #1405). Once a frame reads it shown, a
+    /// new Minimize goes to the notification area again.
+    fn shown(&mut self) {
+        self.was = true;
+        self.since = None;
+    }
+}
+
+/// Where the main window keeps its [`MinimizeWatch`].
+#[cfg_attr(windows, allow(dead_code))]
+fn minimize_watch() -> egui::Id {
+    egui::Id::unique("main-was-minimized")
+}
+
 /// Started with the session (#226), the window waits hidden until the notification area is
 /// known: MDM's own tray icon created and a tray there to show it. A desktop's tray can come
 /// after MDM (GNOME's AppIndicator extension at sign-in answered 11.5 s after MDM's icon, on
@@ -5941,6 +6011,12 @@ impl App {
         self.hidden = false;
         // The freeze watchdog: from here a stall is seen (no longer the computer's, #1126).
         crate::crash::hidden(false);
+        // The first frames may still read it minimized: no change to minimized (#1405).
+        #[cfg(not(windows))]
+        ctx.data_mut(|d| {
+            d.get_temp_mut_or_default::<MinimizeWatch>(minimize_watch())
+                .shown();
+        });
         ctx.send_viewport_cmd(egui::ViewportCommand::Visible(true));
         ctx.send_viewport_cmd(egui::ViewportCommand::Minimized(false));
         crate::dialogs::focus(ctx, egui::ViewportId::ROOT);
@@ -6329,13 +6405,19 @@ impl App {
         // Elsewhere: on the change to minimized (brought back, the window may still read
         // minimized for a frame or two). It is seen at the next frame the app runs; macOS doesn't
         // report it at all while running (egui#3494), so there Minimize stays in the Dock.
+        // A change to minimized is confirmed a moment later (`MinimizeWatch`): read just as the
+        // window came back, it was stale, and hid the window again at once (#1405).
         #[cfg(not(windows))]
         let minimize = {
             let minimized = ctx.input(|i| i.viewport().minimized == Some(true));
-            let was = egui::Id::unique("main-was-minimized");
-            let was_minimized = ctx.data(|d| d.get_temp::<bool>(was)).unwrap_or(false);
-            ctx.data_mut(|d| d.insert_temp(was, minimized));
-            wanted && minimized && !was_minimized
+            let step = ctx.data_mut(|d| {
+                d.get_temp_mut_or_default::<MinimizeWatch>(minimize_watch())
+                    .frame(wanted, minimized, Instant::now())
+            });
+            if let MinimizeStep::Recheck(after) = step {
+                ctx.request_repaint_after(after);
+            }
+            step == MinimizeStep::Hide
         };
         if minimize && !self.hidden {
             tracing::info!("minimized to the notification area");
@@ -18670,6 +18752,110 @@ mod trim_tests {
             })
             .collect();
         assert_eq!(times, [2, 120, 720, 1320]);
+    }
+}
+
+#[cfg(test)]
+mod minimize_watch_tests {
+    use super::{MINIMIZED_FOR, MinimizeStep, MinimizeWatch};
+    use std::time::{Duration, Instant};
+
+    const STEP: Duration = Duration::from_millis(16);
+
+    /// A Minimize goes to the notification area once it still reads minimized a moment later,
+    /// and only once: the frames that follow leave the hidden window alone.
+    #[test]
+    fn a_minimize_hides_once_it_lasts() {
+        let mut w = MinimizeWatch::default();
+        let t = Instant::now();
+        assert_eq!(w.frame(true, false, t), MinimizeStep::Nothing);
+        assert_eq!(
+            w.frame(true, true, t + STEP),
+            MinimizeStep::Recheck(MINIMIZED_FOR)
+        );
+        assert_eq!(
+            w.frame(true, true, t + STEP + MINIMIZED_FOR),
+            MinimizeStep::Hide
+        );
+        assert_eq!(
+            w.frame(true, true, t + STEP * 2 + MINIMIZED_FOR),
+            MinimizeStep::Nothing
+        );
+    }
+
+    /// #1405: brought back from the taskbar, the first frame read minimized (stale) and the
+    /// window vanished again. A reading of minimized that is gone by the next frame hides nothing,
+    /// and a real Minimize after it still does.
+    #[test]
+    fn a_stale_minimized_after_a_restore_hides_nothing() {
+        let mut w = MinimizeWatch::default();
+        let t = Instant::now();
+        // Minimized with no frame run meanwhile: the first frame is the one after the restore.
+        assert!(matches!(w.frame(true, true, t), MinimizeStep::Recheck(_)));
+        assert_eq!(w.frame(true, false, t + STEP), MinimizeStep::Nothing);
+        assert_eq!(
+            w.frame(true, false, t + MINIMIZED_FOR * 2),
+            MinimizeStep::Nothing
+        );
+        let later = t + Duration::from_secs(5);
+        assert!(matches!(
+            w.frame(true, true, later),
+            MinimizeStep::Recheck(_)
+        ));
+        assert_eq!(
+            w.frame(true, true, later + MINIMIZED_FOR),
+            MinimizeStep::Hide
+        );
+    }
+
+    /// #1405 (AntoMay's idea): shown again from the tray, the window's first frames may still
+    /// read minimized; that is no new Minimize. Once it reads shown, the next Minimize hides it.
+    #[test]
+    fn shown_from_the_tray_is_no_new_minimize() {
+        let mut w = MinimizeWatch::default();
+        let t = Instant::now();
+        w.frame(true, true, t);
+        assert_eq!(w.frame(true, true, t + MINIMIZED_FOR), MinimizeStep::Hide);
+        // Hidden: withdrawn, it reads not minimized.
+        assert_eq!(
+            w.frame(true, false, t + Duration::from_secs(1)),
+            MinimizeStep::Nothing
+        );
+        w.shown();
+        let back = t + Duration::from_secs(2);
+        for i in 0..40 {
+            assert_eq!(w.frame(true, true, back + STEP * i), MinimizeStep::Nothing);
+        }
+        assert_eq!(
+            w.frame(true, false, back + STEP * 40),
+            MinimizeStep::Nothing
+        );
+        let again = back + Duration::from_secs(3);
+        assert!(matches!(
+            w.frame(true, true, again),
+            MinimizeStep::Recheck(_)
+        ));
+        assert_eq!(
+            w.frame(true, true, again + MINIMIZED_FOR),
+            MinimizeStep::Hide
+        );
+    }
+
+    /// Off (the option unticked, or no tray icon): a Minimize stays in the taskbar, and turning
+    /// it on while minimized hides nothing (only a change to minimized does).
+    #[test]
+    fn off_or_turned_on_while_minimized_hides_nothing() {
+        let mut w = MinimizeWatch::default();
+        let t = Instant::now();
+        assert_eq!(w.frame(false, true, t), MinimizeStep::Nothing);
+        assert_eq!(
+            w.frame(false, true, t + MINIMIZED_FOR),
+            MinimizeStep::Nothing
+        );
+        assert_eq!(
+            w.frame(true, true, t + MINIMIZED_FOR * 3),
+            MinimizeStep::Nothing
+        );
     }
 }
 
