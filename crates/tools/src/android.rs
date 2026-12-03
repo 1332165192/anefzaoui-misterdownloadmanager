@@ -159,23 +159,20 @@ pub fn init(lib: &Path, data: &Path, cache: &Path) {
     }
 }
 
+/// Python's zip in the APK.
+const PYTHON_ZIP: &str = "libpython.zip.so";
+
 /// The stamp of what is unpacked: the zip's size and date, so an updated APK unpacks again. (An
 /// APK from before MDM's own ffmpeg also unpacked `libffmpeg.zip.so`: its stamp named both, so
 /// such an install unpacks again, without that one, and its old folder goes.)
 fn stamp(lib: &Path) -> String {
-    ["libpython.zip.so"]
-        .iter()
-        .map(|n| {
-            let m = std::fs::metadata(lib.join(n)).ok();
-            let len = m.as_ref().map_or(0, std::fs::Metadata::len);
-            let at = m
-                .and_then(|m| m.modified().ok())
-                .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
-                .map_or(0, |d| d.as_secs());
-            format!("{n}:{len}:{at}")
-        })
-        .collect::<Vec<_>>()
-        .join(";")
+    let m = std::fs::metadata(lib.join(PYTHON_ZIP)).ok();
+    let len = m.as_ref().map_or(0, std::fs::Metadata::len);
+    let at = m
+        .and_then(|m| m.modified().ok())
+        .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
+        .map_or(0, |d| d.as_secs());
+    format!("{PYTHON_ZIP}:{len}:{at}")
 }
 
 fn unpack(lib: &Path, root: &Path) -> Result<(), String> {
@@ -186,21 +183,18 @@ fn unpack(lib: &Path, root: &Path) -> Result<(), String> {
     if !fresh {
         let _ = std::fs::remove_dir_all(root);
         std::fs::create_dir_all(root).map_err(|e| e.to_string())?;
-        for (zip, into) in [("libpython.zip.so", "python")] {
-            let path = lib.join(zip);
-            if !path.is_file() {
-                continue;
-            }
-            let file = std::fs::File::open(&path).map_err(|e| format!("{zip}: {e}"))?;
-            let mut archive = zip::ZipArchive::new(file).map_err(|e| format!("{zip}: {e}"))?;
-            archive
-                .extract(root.join(into))
-                .map_err(|e| format!("{zip}: {e}"))?;
+        let path = lib.join(PYTHON_ZIP);
+        if path.is_file() {
+            let into = root.join("python");
+            let failed = |e: &dyn std::fmt::Display| format!("{PYTHON_ZIP}: {e}");
+            let file = std::fs::File::open(&path).map_err(|e| failed(&e))?;
+            let mut archive = zip::ZipArchive::new(file).map_err(|e| failed(&e))?;
+            archive.extract(&into).map_err(|e| failed(&e))?;
             // Read-only once unpacked: Python loads its extension modules (.so) from here, and
             // Android wants every native library an app loads from its own files read-only
             // (its dynamic code loading rule). Nothing writes them again but a new unpack,
             // which removes the folder first (a read-only file in a writable folder goes).
-            read_only(&root.join(into)).map_err(|e| format!("{zip}: {e}"))?;
+            read_only(&into).map_err(|e| failed(&e))?;
         }
         std::fs::write(&stamp_file, &want).map_err(|e| e.to_string())?;
     }
