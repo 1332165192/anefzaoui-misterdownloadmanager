@@ -2496,6 +2496,9 @@ Everything below ships together, in version 0.6.0, the next release.
 - ✅ Android: a settings change in the first instant after the app opens no longer ends it (the
   window library waits for its window instead)
   ([#2179](https://github.com/anefzaoui/misterdownloadmanager/issues/2179))
+- ✅ Download video: the size of a video whose site doesn't say it (Instagram's) asked of its
+  server, so its qualities show a size instead of "size unknown"
+  ([#2199](https://github.com/anefzaoui/misterdownloadmanager/issues/2199))
 
 ## Being worked on
 

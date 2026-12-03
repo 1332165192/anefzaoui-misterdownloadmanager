@@ -2936,6 +2936,9 @@ pub(crate) fn look_up(
             v.set_size(size);
         }
     }
+    if let Looked::Video(v) = &mut looked {
+        server_sizes(rt, v);
+    }
     Ok((looked, declared))
 }
 
@@ -2970,6 +2973,9 @@ pub(crate) fn look_up_kept(
         && let Some(size) = direct_size(rt, page, browser)
     {
         v.set_size(size);
+    }
+    if let Ok(Looked::Video(v)) = &mut res {
+        server_sizes(rt, v);
     }
     (res, kept)
 }
@@ -3057,6 +3063,62 @@ fn direct_size(
     rt.block_on(mdm_engine::probe(url, headers, &opts))
         .ok()?
         .size
+}
+
+/// How long the servers of a page's unsized formats are waited for, all together (#2199).
+const SIZES_WAIT: std::time::Duration = std::time::Duration::from_secs(6);
+/// The most formats asked about: a page with many is a stream's, whose sizes come otherwise.
+const SIZES_MAX: usize = 16;
+
+/// The sizes yt-dlp didn't say of a page's plain-file formats (#2199: Instagram's), asked of
+/// their servers with the headers yt-dlp would send, all at once and within [`SIZES_WAIT`]:
+/// the qualities then show their size instead of "size unknown". One that doesn't answer in
+/// time, or doesn't say, stays without.
+fn server_sizes(rt: &tokio::runtime::Handle, v: &mut mdm_tools::resolve::Video) {
+    use reqwest::header::{HeaderMap, HeaderName, HeaderValue};
+    let asks = v.sizes_to_ask();
+    if asks.is_empty() {
+        return;
+    }
+    let opts = crate::settings::own_net();
+    let found: Vec<(usize, u64)> = rt.block_on(async {
+        let mut set = tokio::task::JoinSet::new();
+        for (index, address, sent) in asks.into_iter().take(SIZES_MAX) {
+            let Ok(url) = url::Url::parse(&address) else {
+                continue;
+            };
+            let mut headers = HeaderMap::new();
+            let mut opts = opts.clone();
+            for (name, value) in sent {
+                if name.eq_ignore_ascii_case("user-agent") {
+                    opts.speak_as(value);
+                } else if let (Ok(n), Ok(v)) = (
+                    HeaderName::from_bytes(name.as_bytes()),
+                    HeaderValue::from_str(&value),
+                ) {
+                    headers.insert(n, v);
+                }
+            }
+            set.spawn(async move {
+                let size = mdm_engine::probe(url, headers, &opts).await.ok()?.size?;
+                Some((index, size))
+            });
+        }
+        let mut found = Vec::new();
+        let _ = tokio::time::timeout(SIZES_WAIT, async {
+            while let Some(done) = set.join_next().await {
+                if let Ok(Some(f)) = done {
+                    found.push(f);
+                }
+            }
+        })
+        .await;
+        set.abort_all();
+        found
+    });
+    for (index, size) in found {
+        v.set_format_size(index, size);
+    }
 }
 
 /// A browser's name as people know it, from yt-dlp's (`chrome`: Chrome).
