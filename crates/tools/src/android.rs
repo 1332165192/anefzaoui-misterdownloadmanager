@@ -1,13 +1,15 @@
 //! The helpers on Android. Android 10 and later run no program from a file the app wrote itself, only
 //! those its APK installs (`nativeLibraryDir`), so the programs ship in the APK as `lib*.so`
-//! files (the Android app's build takes them from youtubedl-android, GPL-3.0):
+//! files:
 //!
-//! - `libpython.so`, Python 3.12, with its standard library and libraries in `libpython.zip.so`;
-//! - `libffmpeg.so` and `libffprobe.so`, their libraries in `libffmpeg.zip.so`;
-//! - `libqjs.so`, QuickJS, the JavaScript runtime YouTube's pages need (#852).
+//! - `libpython.so`, Python 3.12, with its standard library and libraries in `libpython.zip.so`
+//!   (from youtubedl-android, GPL-3.0);
+//! - `libqjs.so`, QuickJS, the JavaScript runtime YouTube's pages need (#852; youtubedl-android's);
+//! - `libffmpeg.so` and `libffprobe.so`, MDM's own ffmpeg (tools/ffmpeg/build.sh, #2349), with
+//!   its libraries (`libavcodec.so`...) beside them, installed by the system as they are.
 //!
-//! The zips are unpacked once per APK into `<data>/helpers` (libraries are loaded from there; only
-//! running a program from there is refused). yt-dlp itself is a Python zipapp, data rather than a
+//! Python's zip is unpacked once per APK into `<data>/helpers` (libraries are loaded from there;
+//! only running a program from there is refused). yt-dlp itself is a Python zipapp, data rather than a
 //! program: MDM installs and updates it as on Linux, checked against yt-dlp's signature, and runs
 //! it with the bundled Python ([`command`]). `<data>/helpers/bin` holds `ffmpeg`, `ffprobe` and
 //! `qjs`: links to the APK's programs under the names yt-dlp looks for.
@@ -52,12 +54,9 @@ impl Helpers {
     pub fn seven_zip(&self) -> PathBuf {
         self.lib.join("lib7zz.so")
     }
+    /// Python's libraries, then the APK's own (ffmpeg's among them).
     fn library_path(&self) -> String {
-        let mut dirs = vec![
-            self.python_home().join("lib"),
-            self.root.join("ffmpeg/usr/lib"),
-            self.lib.clone(),
-        ];
+        let mut dirs = vec![self.python_home().join("lib"), self.lib.clone()];
         if let Some(old) = std::env::var_os("LD_LIBRARY_PATH") {
             dirs.extend(std::env::split_paths(&old));
         }
@@ -68,7 +67,7 @@ impl Helpers {
 }
 
 /// Unpack the helpers (a thread of its own: tens of megabytes the first time after an install
-/// or an update). `lib` is `nativeLibraryDir`, `data` the app's data folder, `cache` its cache.
+/// or an update: Python's). `lib` is `nativeLibraryDir`, `data` the app's data folder, `cache` its cache.
 /// [`helpers`] waits for it.
 pub fn start(lib: &Path, data: &Path, cache: &Path) {
     let (lib, root, cache) = (lib.to_owned(), data.join("helpers"), cache.to_owned());
@@ -160,21 +159,20 @@ pub fn init(lib: &Path, data: &Path, cache: &Path) {
     }
 }
 
-/// The stamp of what is unpacked: the zips' sizes and dates, so an updated APK unpacks again.
+/// Python's zip in the APK.
+const PYTHON_ZIP: &str = "libpython.zip.so";
+
+/// The stamp of what is unpacked: the zip's size and date, so an updated APK unpacks again. (An
+/// APK from before MDM's own ffmpeg also unpacked `libffmpeg.zip.so`: its stamp named both, so
+/// such an install unpacks again, without that one, and its old folder goes.)
 fn stamp(lib: &Path) -> String {
-    ["libpython.zip.so", "libffmpeg.zip.so"]
-        .iter()
-        .map(|n| {
-            let m = std::fs::metadata(lib.join(n)).ok();
-            let len = m.as_ref().map_or(0, std::fs::Metadata::len);
-            let at = m
-                .and_then(|m| m.modified().ok())
-                .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
-                .map_or(0, |d| d.as_secs());
-            format!("{n}:{len}:{at}")
-        })
-        .collect::<Vec<_>>()
-        .join(";")
+    let m = std::fs::metadata(lib.join(PYTHON_ZIP)).ok();
+    let len = m.as_ref().map_or(0, std::fs::Metadata::len);
+    let at = m
+        .and_then(|m| m.modified().ok())
+        .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
+        .map_or(0, |d| d.as_secs());
+    format!("{PYTHON_ZIP}:{len}:{at}")
 }
 
 fn unpack(lib: &Path, root: &Path) -> Result<(), String> {
@@ -185,24 +183,18 @@ fn unpack(lib: &Path, root: &Path) -> Result<(), String> {
     if !fresh {
         let _ = std::fs::remove_dir_all(root);
         std::fs::create_dir_all(root).map_err(|e| e.to_string())?;
-        for (zip, into) in [
-            ("libpython.zip.so", "python"),
-            ("libffmpeg.zip.so", "ffmpeg"),
-        ] {
-            let path = lib.join(zip);
-            if !path.is_file() {
-                continue;
-            }
-            let file = std::fs::File::open(&path).map_err(|e| format!("{zip}: {e}"))?;
-            let mut archive = zip::ZipArchive::new(file).map_err(|e| format!("{zip}: {e}"))?;
-            archive
-                .extract(root.join(into))
-                .map_err(|e| format!("{zip}: {e}"))?;
+        let path = lib.join(PYTHON_ZIP);
+        if path.is_file() {
+            let into = root.join("python");
+            let failed = |e: &dyn std::fmt::Display| format!("{PYTHON_ZIP}: {e}");
+            let file = std::fs::File::open(&path).map_err(|e| failed(&e))?;
+            let mut archive = zip::ZipArchive::new(file).map_err(|e| failed(&e))?;
+            archive.extract(&into).map_err(|e| failed(&e))?;
             // Read-only once unpacked: Python loads its extension modules (.so) from here, and
             // Android wants every native library an app loads from its own files read-only
             // (its dynamic code loading rule). Nothing writes them again but a new unpack,
             // which removes the folder first (a read-only file in a writable folder goes).
-            read_only(&root.join(into)).map_err(|e| format!("{zip}: {e}"))?;
+            read_only(&into).map_err(|e| failed(&e))?;
         }
         std::fs::write(&stamp_file, &want).map_err(|e| e.to_string())?;
     }
@@ -291,6 +283,8 @@ pub fn command(exe: &Path) -> Command {
     dirs.extend(std::env::split_paths(&path));
     cmd.env("LD_LIBRARY_PATH", h.library_path())
         .env("PYTHONHOME", h.python_home())
+        // Python's certificates, which ffmpeg's OpenSSL trusts as well (a live stream's HLS
+        // over HTTPS: tools/ffmpeg/build.sh).
         .env("SSL_CERT_FILE", h.python_home().join("etc/tls/cert.pem"))
         .env("HOME", &h.root)
         .env("TMPDIR", &h.cache)

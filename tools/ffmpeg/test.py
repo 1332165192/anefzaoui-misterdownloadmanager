@@ -6,11 +6,18 @@ checks. A component missing from tools/ffmpeg/components.txt fails one of them.
 
     python3 tools/ffmpeg/test.py media <a full ffmpeg> <dir>   # the test media (any full build)
     python3 tools/ffmpeg/test.py run <the build's bin dir> <media dir> [--work DIR]
+    python3 tools/ffmpeg/test.py run <lib/<abi> dir, or one on the device> <media dir> --adb SERIAL
 
 `media` makes a few seconds of each kind of file a site sends (H.264, HEVC, AV1, VP9, AAC, Opus,
 MP3, Vorbis, MPEG-TS, an encrypted HLS stream, pictures, subtitles, chapters) and a certificate
 for the HTTPS server. `run` serves them on 127.0.0.1 only, runs each case with the build's
 ffmpeg and checks what it made with the build's ffprobe. Standard library only.
+
+`--adb`: Android's build (libffmpeg.so, libffprobe.so and their libraries), run on the phone or
+emulator adb names, from a folder on it (an installed app's native-library folder) or from a
+local folder pushed to it first. The media is pushed too, the servers stay on this computer's
+127.0.0.1 and the device reaches them at its own 127.0.0.1 (`adb reverse`). HTTPS is checked as
+MDM runs it there: the certificates SSL_CERT_FILE names (crates/tools/src/android.rs).
 """
 
 import argparse
@@ -18,6 +25,7 @@ import base64
 import http.server
 import json
 import os
+import shlex
 import shutil
 import ssl
 import struct
@@ -26,7 +34,7 @@ import sys
 import tempfile
 import threading
 import time
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 
 SECONDS = 4
 
@@ -156,8 +164,9 @@ COVER = ["-c", "copy", "-disposition:v:0", "attached_pic", "-metadata:s:v:0", "t
          "-metadata:s:v:0", "comment=Cover (front)"]
 
 
-def cases(m, http_url, https_url):
-    """(name, ffmpeg's arguments, the output, the codecs it must hold, extra check)."""
+def cases(m, http_url, https_url, tls):
+    """(name, ffmpeg's arguments, the output, the codecs it must hold, extra check[, environment]).
+    `tls`: the build's TLS, `schannel` (Windows') or `openssl` (Android's)."""
     f = lambda p: f"file:{p}"  # noqa: E731  MDM and yt-dlp name files so
     copy = ["-map", "0", "-dn", "-ignore_unknown", "-c", "copy"]
     merge = ["-c", "copy", "-map", "0:v:0", "-map", "1:a:0"]
@@ -174,11 +183,16 @@ def cases(m, http_url, https_url):
     yield "fix-up: timestamps (setts)", ["-i", "@merged.mp4"] + copy + ["-bsf", "setts=ts=TS-STARTPTS"] + fast, "setts.mp4", ["h264", "aac"], None
     yield "live: MDM's remux of two recordings", ["-nostdin", "-i", f(m / "av.ts"), "-i", f(m / "av.ts"), "-map", "0", "-map", "1", "-dn", "-ignore_unknown", "-c", "copy", "-f", "mp4"], "recording.mp4", ["h264", "aac", "h264", "aac"], None
     yield "live: encrypted HLS over HTTP into MPEG-TS", ["-protocol_whitelist", WHITELIST, "-i", f"{http_url}/hls/index.m3u8", "-c", "copy", "-f", "mpegts"], "live.ts", ["h264", "aac"], ("duration", SECONDS)
-    # HTTPS through Windows' own Schannel. ffmpeg checks a site's certificate against Windows'
-    # trusted ones; the test server's is self-signed, so that one check is off here (an HLS
-    # stream's pieces wouldn't pass it on: a file then).
+    # HTTPS through Windows' own Schannel, or Android's OpenSSL. ffmpeg checks a site's
+    # certificate against the trusted ones; the test server's is self-signed, so that one check
+    # is off here (an HLS stream's pieces wouldn't pass it on: a file then).
     yield "part: quick cut over HTTPS (MP4)", ["-protocol_whitelist", WHITELIST, "-tls_verify", "0", "-ss", "1", "-t", "2", "-i", f"{https_url}/h264.mp4", "-c", "copy", "-map", "0", "-f", "mp4"], "quick-https.mp4", ["h264"], None
-    yield "part: a certificate Windows doesn't trust is refused", ["-protocol_whitelist", WHITELIST, "-i", f"{https_url}/h264.mp4", "-c", "copy", "-f", "mp4"], "refused.mp4", "refused", None
+    yield "part: a certificate the system doesn't trust is refused", ["-protocol_whitelist", WHITELIST, "-i", f"{https_url}/h264.mp4", "-c", "copy", "-f", "mp4"], "refused.mp4", "refused", None
+    if tls == "openssl":
+        # Android: the certificates MDM names in SSL_CERT_FILE are trusted (here the test
+        # server's own), and a live stream's HLS over HTTPS plays with every check on.
+        trust = {"SSL_CERT_FILE": str(m / "cert.pem")}
+        yield "live: encrypted HLS over HTTPS, its certificate trusted (SSL_CERT_FILE)", ["-protocol_whitelist", WHITELIST, "-i", f"{https_url}/hls/index.m3u8", "-c", "copy", "-f", "mpegts"], "live-https.ts", ["h264", "aac"], ("duration", SECONDS), trust
     yield "part: quick cut over HTTP (MP4)", ["-protocol_whitelist", WHITELIST, "-ss", "1", "-t", "2", "-i", f"{http_url}/h264.mp4", "-c", "copy", "-map", "0", "-f", "mp4"] + fast, "quick.mp4", ["h264"], None
     yield "part: quick cut over HTTP (WebM)", ["-protocol_whitelist", WHITELIST, "-ss", "1", "-t", "2", "-i", f"{http_url}/vp9.webm", "-c", "copy", "-map", "0", "-f", "webm"], "quick.webm", ["vp9"], None
     yield "part: exact cut, H.264 + AAC into MP4", ["-ss", "1", "-to", "3", "-i", "@merged.mp4"] + h264_cut, "exact.mp4", ["h264", "aac"], ("duration", 2)
@@ -220,27 +234,121 @@ def opus_picture(jpeg):
     return ";FFMETADATA1\nMETADATA_BLOCK_PICTURE=" + base64.b64encode(block).decode() + "\n"
 
 
-def probe(ffprobe, path):
-    p = run([ffprobe, "-v", "error", "-show_entries",
-             "format=duration:stream=codec_type,codec_name,duration",
-             "-show_chapters", "-of", "json", f"file:{path}"])
+def probe(dev, path):
+    p = dev.run([dev.ffprobe, "-v", "error", "-show_entries",
+                 "format=duration:stream=codec_type,codec_name,duration",
+                 "-show_chapters", "-of", "json", f"file:{path}"])
     if p.returncode:
         raise AssertionError(f"ffprobe: {p.stderr.strip()}")
     return json.loads(p.stdout)
 
 
+class Here:
+    """The build on this computer: its programs, the media and the work folder as they are."""
+
+    def __init__(self, args):
+        bindir = Path(args.bin).resolve()
+        exe = ".exe" if os.name == "nt" else ""
+        self.ffmpeg, self.ffprobe = bindir / f"ffmpeg{exe}", bindir / f"ffprobe{exe}"
+        self.media = Path(args.media).resolve()
+        self.keep = bool(args.work)
+        self.work = Path(args.work or tempfile.mkdtemp(prefix="mdm-ffmpeg-test-")).resolve()
+        self.work.mkdir(parents=True, exist_ok=True)
+
+    def serving(self, port):
+        pass
+
+    def run(self, cmd, env=None):
+        return run(cmd, env={**os.environ, **env} if env else None)
+
+    def put(self, name, text):
+        (self.work / name).write_text(text, encoding="ascii")
+
+    def size(self, path):
+        return path.stat().st_size if path.is_file() else 0
+
+    def text(self, path):
+        return path.read_text(encoding="utf-8")
+
+    def close(self):
+        if not self.keep:
+            shutil.rmtree(self.work, ignore_errors=True)
+
+
+class Device(Here):
+    """Android's build on the device adb names: run there with its libraries beside it, the
+    media and the work folder there, the servers here reached through `adb reverse`."""
+
+    ROOT = PurePosixPath("/data/local/tmp/mdm-ffmpeg-test")
+
+    def __init__(self, args):
+        self.adb = ["adb", "-s", args.adb]
+        self.ports = []
+        self.adb_run(["shell", f"rm -rf {self.ROOT} && mkdir -p {self.ROOT}/work"], check=True)
+        if Path(args.bin).is_dir():
+            # A local folder (the zip's lib/<abi>): pushed, and made runnable.
+            self.bin = self.ROOT / "bin"
+            self.adb_run(["push", str(Path(args.bin)) + "/.", str(self.bin)], check=True)
+            self.adb_run(["shell", f"chmod 755 {self.bin}/*.so"], check=True)
+        else:
+            self.bin = PurePosixPath(args.bin)
+        self.ffmpeg, self.ffprobe = self.bin / "libffmpeg.so", self.bin / "libffprobe.so"
+        self.local_media = Path(args.media).resolve()
+        self.media = self.ROOT / "media"
+        self.adb_run(["push", str(self.local_media) + "/.", str(self.media)], check=True)
+        self.work = PurePosixPath(args.work) if args.work else self.ROOT / "work"
+        self.keep = bool(args.work)
+        self.adb_run(["shell", f"mkdir -p {shlex.quote(str(self.work))}"], check=True)
+
+    def adb_run(self, args, check=False):
+        p = subprocess.run(self.adb + args, capture_output=True, text=True, timeout=300)
+        if check and p.returncode:
+            sys.exit(f"adb {' '.join(args[:2])}: {p.stderr.strip() or p.stdout.strip()}")
+        return p
+
+    def serving(self, port):
+        self.adb_run(["reverse", f"tcp:{port}", f"tcp:{port}"], check=True)
+        self.ports.append(port)
+
+    def run(self, cmd, env=None):
+        env = {"LD_LIBRARY_PATH": str(self.bin), **(env or {})}
+        line = " ".join(f"{k}={shlex.quote(v)}" for k, v in env.items())
+        line += " " + " ".join(shlex.quote(str(c)) for c in cmd)
+        return subprocess.run(self.adb + ["shell", line], capture_output=True, text=True, timeout=300)
+
+    def put(self, name, text):
+        with tempfile.TemporaryDirectory() as tmp:
+            local = Path(tmp) / name
+            local.write_text(text, encoding="ascii")
+            self.adb_run(["push", str(local), str(self.work / name)], check=True)
+
+    def size(self, path):
+        p = self.adb_run(["shell", f"stat -c %s {shlex.quote(str(path))}"])
+        return int(p.stdout.strip()) if p.returncode == 0 and p.stdout.strip().isdigit() else 0
+
+    def text(self, path):
+        return self.adb_run(["shell", f"cat {shlex.quote(str(path))}"]).stdout
+
+    def close(self):
+        for port in self.ports:
+            self.adb_run(["reverse", "--remove", f"tcp:{port}"])
+        self.adb_run(["shell", f"rm -rf {self.ROOT}"])
+
+
 def run_cases(args):
-    bindir = Path(args.bin).resolve()
-    exe = ".exe" if os.name == "nt" else ""
-    ffmpeg, ffprobe = bindir / f"ffmpeg{exe}", bindir / f"ffprobe{exe}"
-    m = Path(args.media).resolve()
-    work = Path(args.work or tempfile.mkdtemp(prefix="mdm-ffmpeg-test-")).resolve()
-    work.mkdir(parents=True, exist_ok=True)
-    (work / "cover-opus.txt").write_text(opus_picture((m / "cover.jpg").read_bytes()), encoding="ascii")
-    plain = serve(m)
-    tls = serve(m, (m / "cert.pem", m / "key.pem"))
+    dev = Device(args) if args.adb else Here(args)
+    m, work = dev.media, dev.work
+    host_media = getattr(dev, "local_media", m)
+    dev.put("cover-opus.txt", opus_picture((host_media / "cover.jpg").read_bytes()))
+    plain = serve(host_media)
+    tls_server = serve(host_media, (host_media / "cert.pem", host_media / "key.pem"))
+    for server in (plain, tls_server):
+        dev.serving(server.server_address[1])
     http_url = f"http://127.0.0.1:{plain.server_address[1]}"
-    https_url = f"https://127.0.0.1:{tls.server_address[1]}"
+    https_url = f"https://127.0.0.1:{tls_server.server_address[1]}"
+    built = dev.run([dev.ffmpeg, "-hide_banner", "-buildconf"]).stdout
+    tls = "openssl" if "--enable-openssl" in built else "schannel"
+    print(f"ffmpeg: {dev.ffmpeg} (TLS: {tls})")
     failed = []
     # What MDM and yt-dlp look for in the build.
     lists = {
@@ -250,36 +358,38 @@ def run_cases(args):
         "-bsfs": ["aac_adtstoasc", "setts"],
     }
     for flag, names in lists.items():
-        out = run([ffmpeg, "-hide_banner", flag]).stdout
+        out = dev.run([dev.ffmpeg, "-hide_banner", flag]).stdout
         words = {w for line in out.splitlines() for w in line.split()}
         missing = [n for n in names if n not in words]
         print(f"{'ok  ' if not missing else 'FAIL'} ffmpeg {flag}" + (f": no {', '.join(missing)}" if missing else ""))
         if missing:
             failed.append(flag)
-    for name, ffargs, output, codecs, extra in cases(m, http_url, https_url):
+    # The refusal of a certificate, in the TLS library's own words, not a missing protocol.
+    refusal = "security context" if tls == "schannel" else "certificate verify failed"
+    for name, ffargs, output, codecs, extra, *env in cases(m, http_url, https_url, tls):
         dest = work / output
         ffargs = [f"file:{work / a[1:]}" if a.startswith("@") else a for a in ffargs]
         started = time.monotonic()
-        p = run([ffmpeg, "-hide_banner", "-loglevel", "error", "-y"] + ffargs + [f"file:{dest}"])
+        p = dev.run([dev.ffmpeg, "-hide_banner", "-loglevel", "error", "-y"] + ffargs + [f"file:{dest}"],
+                    env=env[0] if env else None)
         took = time.monotonic() - started
         why = None
         try:
             if codecs == "refused":
-                # Schannel's own refusal, not a missing protocol.
-                if p.returncode == 0 or "security context" not in p.stderr:
+                if p.returncode == 0 or refusal not in p.stderr:
                     raise AssertionError(f"not refused for its certificate: {p.stderr.strip()[-300:]}")
                 extra = ("refused",)
             elif p.returncode:
                 raise AssertionError(f"ffmpeg ended with {p.returncode}: {p.stderr.strip()[-600:]}")
             if extra == ("refused",):
                 pass
-            elif not dest.is_file() or dest.stat().st_size == 0:
+            elif dev.size(dest) == 0:
                 raise AssertionError("no file")
             elif extra and extra[0] == "text":
-                if extra[1] not in dest.read_text(encoding="utf-8"):
+                if extra[1] not in dev.text(dest):
                     raise AssertionError(f"no {extra[1]!r} in it")
             else:
-                info = probe(ffprobe, dest)
+                info = probe(dev, dest)
                 got = [s.get("codec_name") for s in info.get("streams", [])]
                 if codecs is not None and got != codecs:
                     raise AssertionError(f"streams {got}, wanted {codecs}")
@@ -295,16 +405,15 @@ def run_cases(args):
         if why:
             failed.append(name)
     # MDM's recording check (video.rs `probed`): durations as JSON.
-    p = run([ffprobe, "-v", "warning", "-show_entries", "format=duration:stream=codec_type,duration",
-             "-of", "json", f"file:{work / 'recording.mp4'}"])
+    p = dev.run([dev.ffprobe, "-v", "warning", "-show_entries", "format=duration:stream=codec_type,duration",
+                 "-of", "json", f"file:{work / 'recording.mp4'}"])
     plays = json.loads(p.stdout or "{}").get("format", {}).get("duration") if p.returncode == 0 else None
     print(f"{'ok  ' if plays else 'FAIL'} ffprobe: a recording's length ({plays} s)")
     if not plays:
         failed.append("ffprobe")
     plain.shutdown()
-    tls.shutdown()
-    if not args.work:
-        shutil.rmtree(work, ignore_errors=True)
+    tls_server.shutdown()
+    dev.close()
     if failed:
         sys.exit(f"{len(failed)} failed: {', '.join(failed)}")
     print("all passed")
@@ -321,6 +430,7 @@ def main():
     r.add_argument("bin")
     r.add_argument("media")
     r.add_argument("--work")
+    r.add_argument("--adb", metavar="SERIAL", help="run Android's build on this adb device")
     r.set_defaults(go=run_cases)
     args = p.parse_args()
     args.go(args)

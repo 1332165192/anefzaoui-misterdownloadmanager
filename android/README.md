@@ -34,9 +34,17 @@ Everything else is the same: files, torrents, queues, the Scheduler, the phone l
   services.gradle.org beside it). The tree keeps no Gradle wrapper (no binaries in it); to make
   one for yourself: `gradle wrapper --gradle-version 8.14.3 --gradle-distribution-sha256-sum bd71102213493060956ec229d946beee57158dbd89d0e62b91bca0fa2c5f3531`
   (git ignores it)
-- Nothing else: 7-Zip is built from its source with the NDK, Python, ffmpeg and QuickJS come
-  from Maven Central at build time, and the Play edition's yt-dlp from its GitHub release (see
-  [third_party/README.md](third_party/README.md))
+- Nothing else: 7-Zip is built from its source with the NDK, Python and QuickJS come from
+  Maven Central at build time, and the Play edition's yt-dlp from its GitHub release (see
+  [third_party/README.md](third_party/README.md)); ffmpeg is MDM's own (below)
+- MDM's own ffmpeg ([tools/ffmpeg](../tools/ffmpeg/build.sh), the Windows recipe built with the
+  NDK): on Linux and macOS the build makes it itself the first time (with `nasm`, `meson`,
+  `ninja`, `pkg-config`, `perl` and `zip`; some 20 minutes per ABI, then kept in
+  `app/build/ffmpeg`); on Windows, or to skip that, give it CI's zips:
+  `-Pmdm.ffmpeg=<folder>` (or `MDM_ANDROID_FFMPEG`) with the `ffmpeg-android-<abi>` artifacts of
+  the *ffmpeg for Android* workflow's run for your commit
+  (`gh run download <run> -p 'ffmpeg-android-*' -D <folder>`). A zip from another recipe than the
+  checkout's is refused (its `recipe.sha256`)
 - On Windows also the SDK's CMake (`sdkmanager "cmake;3.31.6"`, with Ninja: BoringSSL is built
   with them) and Git for Windows (its `sh` runs 7-Zip's makefile)
 
@@ -79,8 +87,12 @@ window), comes back when Android starts its screen again, downloads a file from 
 server while it is in the background and its notification moves, turns and takes a tablet's
 screen without restarting, finishes a queue of five downloads with the app in the background,
 each then in the Download folder under its own name, and the Play edition refuses YouTube
-addresses shared, opened and handed over and saves into a folder it makes and one another app
-made. Its screenshots, notifications and logs are the run's artifacts. A debug build takes three
+addresses shared, opened and handed over, saves into a folder it makes and one another app
+made, and downloads a video from the lab server's HLS through the quality menu's questions (as
+the browser add-on asks them): its picture and sound merged into an MP4 and its sound made an
+MP3 by the APK's own ffmpeg, each checked with ffprobe. Every command line MDM and yt-dlp run
+with that ffmpeg is tested in the emulator too, whenever its recipe changes
+(`.github/workflows/ffmpeg-android.yml`, `tools/ffmpeg/test.py --adb`). Its screenshots, notifications and logs are the run's artifacts. A debug build takes three
 test extras for this, `com.misterdownloadmanager.android.TEST_DOWNLOAD` (an address downloaded
 at once), `...TEST_QUEUE` (addresses added to the main queue, which starts) and
 `...TEST_RELAUNCH` (the screen started again, as Android does for a change it doesn't hand
@@ -124,9 +136,9 @@ orientation or resizing, on every release ([RELEASING.md](RELEASING.md)).
       playback or a user-initiated transfer, and it lasts as long as the user keeps sharing."*
 - [ ] **Native libraries read-only** (Android 17, API 37, for what an app loads itself):
       `libmdm.so`, the helpers' programs and the Play edition's yt-dlp are installed by the
-      system from the APK (`nativeLibraryDir`, read-only); what MDM unpacks itself (Python's
-      standard library and its extension modules, ffmpeg's libraries) is made read-only once
-      unpacked (`crates/tools/src/android.rs`). The APK keeps `extractNativeLibs`
+      system from the APK (`nativeLibraryDir`, read-only), ffmpeg's libraries with them; what MDM
+      unpacks itself (Python's standard library and its extension modules) is made read-only
+      once unpacked (`crates/tools/src/android.rs`). The APK keeps `extractNativeLibs`
       (`useLegacyPackaging`): the helper programs must be files to run.
 - [ ] **Large screens** (Play, from April 2027): no `screenOrientation` lock and no
       `resizeableActivity="false"` in the merged release manifests (CI checks both editions');
@@ -197,8 +209,8 @@ orientation or resizing, on every release ([RELEASING.md](RELEASING.md)).
 - The **...** buttons through Android's pickers: a folder on the phone's storage (or a card), a
   file to open copied into the app's cache (16 MB at most), a file to save in a folder picked
   there
-- Video downloads with the APK's Python, ffmpeg and QuickJS (and, in the Play edition, its own
-  yt-dlp); 7z and RAR with its 7-Zip
+- Video downloads with the APK's Python, QuickJS and MDM's own ffmpeg (and, in the Play
+  edition, its own yt-dlp); 7z and RAR with its 7-Zip
 
 ## The browser
 

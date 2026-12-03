@@ -187,7 +187,8 @@ class OtherJobs(unittest.TestCase):
         self.assertEqual(run("crates/engine/src/lib.rs").outputs()["extension"], "false")
 
     def test_android(self):
-        for f in ("android/app/build.gradle.kts", "tools/android/smoke.sh", "crates/adblock/src/lib.rs"):
+        for f in ("android/app/build.gradle.kts", "tools/android/smoke.sh", "crates/adblock/src/lib.rs",
+                  "tools/ffmpeg/build.sh", "tools/ffmpeg/components.txt"):
             self.assertEqual(run(f).outputs()["android"], "true", f)
         self.assertEqual(run("crates/nmhost/src/main.rs").outputs()["android"], "false")
 
