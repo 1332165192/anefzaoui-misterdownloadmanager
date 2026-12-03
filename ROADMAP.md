@@ -2486,6 +2486,9 @@ Everything below ships together, in version 0.6.0, the next release.
 - ✅ Website: the home page names its maker above the contributors' photos, and every photo
   there opens the Contributors page
 - ✅ Android, Google Play edition: yt-dlp 2026.11.23 built in (the other editions update their own)
+- ✅ macOS: a window brought forward again (the browser's same address while its Download File
+  Info is open, a progress window, an update notice) comes up alone; MDM's main window stays
+  behind the browser ([#1825](https://github.com/anefzaoui/misterdownloadmanager/issues/1825))
 
 ## Being worked on
 
