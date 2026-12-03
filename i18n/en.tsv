@@ -892,7 +892,6 @@
 #. a country's name (where a download's server is)
 	Azerbaijan	Azerbaijan
 #. text in phone.rs; text in phonebrowser.rs; text in phonekit.rs; button in setup.rs
-#. the phone's browser: the address bar's hint        "Search or type an address",
 #. the phone's browser: a button, back to the page before
 #. button of the first start's setup window: the step before
 	Back	Back
@@ -4633,6 +4632,9 @@
 #. the phone's Settings → Browser: the site that searches what is typed in the address bar
 #. the phone's browser's settings: the search engine
 	Search engine	Search engine
+#. text in phonebrowser.rs
+#. the phone's browser: the address bar's hint
+	Search or type an address	Search or type an address
 #. text in langpick.rs
 	Search:	Search:
 #. text in the Batch download window; text in batchphone.rs
