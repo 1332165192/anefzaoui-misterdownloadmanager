@@ -154,13 +154,16 @@ fn browser_cookie_args(args: &[String], chosen: Option<&BrowserCookies>) -> Vec<
 /// yt-dlp's "no cookies from any browser": a run told this gets none of the chosen browser's.
 const NO_COOKIES: &str = "--no-cookies-from-browser";
 
-/// `ours` for a run without cookies (#352, #686): the cookie file taken out, the browser's store
-/// refused.
+/// `ours` for a run without cookies (#352, #686): the cookie file taken out, with the Google
+/// account it signed in as ([`google_account_args`]), the browser's store refused.
 pub fn without_cookies(ours: &[String]) -> Vec<String> {
     let mut out = Vec::with_capacity(ours.len() + 1);
-    let mut args = ours.iter();
+    let mut args = ours.iter().peekable();
     while let Some(a) = args.next() {
-        if a == "--cookies" || a == "--cookies-from-browser" {
+        if a == "--cookies"
+            || a == "--cookies-from-browser"
+            || args.peek().is_some_and(|v| is_google_account_arg(a, v))
+        {
             args.next();
         } else if a != NO_COOKIES {
             out.push(a.clone());
@@ -209,7 +212,8 @@ pub struct LookedUp {
 /// (it looks for Deno alone) every video is dropped: "Requested format is not available". The
 /// same page without the cookies lists its qualities, so a look-up that fails this way and had
 /// cookies is made once more without them, as is a YouTube look-up refused for its signed-in
-/// viewer (#686: the bot check, a 403, a PO token; [`refused_with_cookies`]); if that fails too,
+/// viewer (#686: the bot check, a 403, a PO token; [`refused_with_cookies`]). An unreadable
+/// configured browser store also gets one try without cookies (#2254). If the try fails,
 /// the first error is the one told.
 /// A look-up whose secure connection failed for a certificate yt-dlp doesn't trust is made once
 /// more with the system's certificates ([`with_system_certs`], #955).
@@ -222,11 +226,27 @@ pub fn look_up(
     timeout: Duration,
 ) -> Result<LookedUp, ProcError> {
     // A plain file a server's program sends gets its real type (#695).
-    let run = |args: &[String]| {
+    let once = |args: &[String]| {
         quick_first(args, |args| {
             output_warned(ytdlp(exe, &[], args, url)?, "yt-dlp", timeout)
                 .map(|(json, warnings)| (crate::resolve::typed_scripts(json), warnings))
         })
+    };
+    // A page cut short on its way (Instagram's `IncompleteRead`, #2205) is read once more.
+    let run = |args: &[String]| match once(args) {
+        Err(e) if cut_short(&e.to_string()) => {
+            tracing::info!("yt-dlp's look-up was cut short ({e}): once more");
+            once(args)
+        }
+        done => done,
+    };
+    let retry_without_cookies = |error: &ProcError| {
+        let chosen = browser_cookies();
+        let message = error.to_string();
+        with_cookies(ours, chosen.as_ref())
+            && (refused_with_cookies(url, &message)
+                || (!browser_cookie_args(ours, chosen.as_ref()).is_empty()
+                    && cookie_trouble(&message)))
     };
     match with_system_certs(&SYSTEM_CERTS, || run(ours)) {
         Ok((json, warnings)) => Ok(LookedUp {
@@ -234,31 +254,41 @@ pub fn look_up(
             without_cookies: false,
             warnings,
         }),
-        Err(first)
-            if with_cookies(ours, browser_cookies().as_ref())
-                && refused_with_cookies(url, &first.to_string()) =>
-        {
-            match run(&without_cookies(ours)) {
-                Ok((json, warnings)) => {
-                    tracing::info!(
-                        "yt-dlp's look-up failed with the browser's cookies ({first}); without them, it worked"
-                    );
-                    Ok(LookedUp {
-                        json,
-                        without_cookies: true,
-                        warnings,
-                    })
-                }
-                Err(e) => {
-                    tracing::info!(
-                        "yt-dlp's look-up failed with the browser's cookies ({first}), and without them ({e})"
-                    );
-                    Err(first)
-                }
+        Err(first) if retry_without_cookies(&first) => match run(&without_cookies(ours)) {
+            Ok((json, warnings)) => {
+                tracing::info!(
+                    "yt-dlp's look-up failed with the browser's cookies ({first}); without them, it worked"
+                );
+                Ok(LookedUp {
+                    json,
+                    without_cookies: true,
+                    warnings,
+                })
             }
-        }
+            Err(e) => {
+                tracing::info!(
+                    "yt-dlp's look-up failed with the browser's cookies ({first}), and without them ({e})"
+                );
+                Err(first)
+            }
+        },
         Err(e) => Err(e),
     }
+}
+
+/// yt-dlp's error says the page came cut short or the connection dropped while it read it
+/// (Python's `IncompleteRead`, a reset): worth one more try (#2205).
+pub fn cut_short(error: &str) -> bool {
+    let lower = error.to_ascii_lowercase();
+    [
+        "incompleteread",
+        "incomplete read",
+        "remote end closed connection",
+        "connection reset by peer",
+        "connectionreseterror",
+    ]
+    .iter()
+    .any(|k| lower.contains(k))
 }
 
 /// yt-dlp checks the sites' certificates with the system's (`--compat-options no-certifi`)
@@ -278,6 +308,16 @@ fn cert_args(system: bool) -> &'static [&'static str] {
         &["--compat-options", "no-certifi"]
     } else {
         &[]
+    }
+}
+
+/// [`cert_args`] on `cmd`; with the system's, also the system's roots in a file where yt-dlp's
+/// Python can't read the system's store itself: on macOS it never reads the Keychain, and on
+/// Linux its own OpenSSL looks in the folder it was built with ([`crate::roots`], #2330).
+fn certs(cmd: &mut Command, system: bool) {
+    cmd.args(cert_args(system));
+    if system {
+        crate::roots::give_system_roots(cmd);
     }
 }
 
@@ -426,6 +466,50 @@ pub fn set_proxy(proxy: mdm_engine::Proxy) {
     }
 }
 
+/// The site rules that set a proxy (#1960, Options → Connection → Site rules): a helper's run for
+/// a page they name goes through the rule's proxy (or straight to the site) instead of
+/// [`PROXY`], as that page's downloads do.
+static SITE_PROXIES: std::sync::RwLock<Vec<mdm_ipc::siterules::SiteRule>> =
+    std::sync::RwLock::new(Vec::new());
+
+/// Keep the helpers on the site rules' proxies (cheap when they didn't change). The command
+/// line gives none when its own `--proxy` was given: that one for everything then.
+pub fn set_site_rules(rules: &[mdm_ipc::siterules::SiteRule]) {
+    let wanted: Vec<_> = rules
+        .iter()
+        .filter(|r| r.proxy.is_some())
+        .cloned()
+        .collect();
+    if *SITE_PROXIES.read().unwrap() != wanted {
+        *SITE_PROXIES.write().unwrap() = wanted;
+    }
+}
+
+/// A site rule's proxy for the engine (#1960): straight to the server, or through its proxy for
+/// every scheme (a download's own proxy is given the same way), with its login.
+pub fn rule_proxy(proxy: &mdm_ipc::siterules::SiteProxy) -> mdm_engine::Proxy {
+    use mdm_ipc::siterules::SiteProxy;
+    match proxy {
+        SiteProxy::Direct => mdm_engine::Proxy::None,
+        SiteProxy::Through { url, login } => mdm_engine::Proxy::Manual {
+            url: url.clone(),
+            login: login.clone(),
+            http: true,
+            https: true,
+        },
+    }
+}
+
+/// The proxy the site rules give `url` (the first that names it and sets one), as the helpers
+/// have them ([`set_site_rules`]); None: Options'.
+pub fn site_proxy(url: &url::Url) -> Option<mdm_engine::Proxy> {
+    let rules = SITE_PROXIES.read().unwrap();
+    mdm_ipc::siterules::for_url(&rules, &[], url)
+        .proxy
+        .as_ref()
+        .map(rule_proxy)
+}
+
 /// How the proxy for a helper's run is given to it. A login is never put on the command line,
 /// where other programs can read it (the cookies neither): only in the environment.
 #[derive(Debug, PartialEq, Eq)]
@@ -436,11 +520,16 @@ enum ProxyGiven {
     Argument(String),
     /// `HTTP_PROXY` and the like: the address with its login.
     Environment(String),
+    /// Straight to the site, whatever the system or the environment says (a site rule's "No
+    /// proxy", #1960; "No proxy/socks" chosen on purpose, #1616): yt-dlp's `--proxy ""`,
+    /// gallery-dl's `proxy-env` off, and no proxy in the environment for anything.
+    Direct,
 }
 
 /// The proxy for `url` under `proxy`, as a helper takes it. `None` proxy and an address the
 /// setting doesn't cover (Manual with its scheme unticked; a script that says DIRECT): nothing,
-/// so the helper does what it did before. A script that gives no usable answer leaves it to the
+/// so the helper does what it did before. `Direct` ("No proxy/socks" chosen on purpose, #1616):
+/// direct, around the system's proxy too. A script that gives no usable answer leaves it to the
 /// system's settings, as for a download.
 fn proxy_given(proxy: &mdm_engine::Proxy, url: Option<&url::Url>) -> ProxyGiven {
     use mdm_engine::{Proxy, pac};
@@ -452,6 +541,7 @@ fn proxy_given(proxy: &mdm_engine::Proxy, url: Option<&url::Url>) -> ProxyGiven 
     let plain = |p: Option<String>| p.map_or(ProxyGiven::Nothing, ProxyGiven::Argument);
     match proxy {
         Proxy::None => ProxyGiven::Nothing,
+        Proxy::Direct => ProxyGiven::Direct,
         Proxy::System => plain(system(url)),
         Proxy::Pac { script } => {
             let first = url.and_then(|u| {
@@ -512,9 +602,17 @@ fn manual_skips(proxy: &mdm_engine::Proxy, url: Option<&url::Url>) -> Option<&'s
     (!ticked && !address.trim().is_empty()).then_some(if https_page { "https" } else { "http" })
 }
 
-/// Give `helper` the proxy for `url`: returns the arguments to pass (before `--`).
-fn through_proxy(cmd: &mut Command, url: Option<&str>) -> Vec<String> {
+/// Give `helper` the proxy for `url`: returns the arguments to pass (before `--`). A site rule
+/// that names the page gives its own (#1960).
+fn through_proxy(cmd: &mut Command, helper: Helper, url: Option<&str>) -> Vec<String> {
     let page = url.and_then(|u| url::Url::parse(u).ok());
+    if let Some(proxy) = page.as_ref().and_then(site_proxy) {
+        let given = match proxy {
+            mdm_engine::Proxy::None => ProxyGiven::Direct,
+            _ => proxy_given(&proxy, page.as_ref()),
+        };
+        return give_proxy(cmd, helper, given);
+    }
     let proxy = PROXY.read().unwrap().clone();
     // Said in MDM's log once for each setting (#1448: it went straight to YouTube unsaid).
     if let Some(scheme) = manual_skips(&proxy, page.as_ref()) {
@@ -529,22 +627,47 @@ fn through_proxy(cmd: &mut Command, url: Option<&str>) -> Vec<String> {
             *said = Some(proxy.clone());
         }
     }
-    match proxy_given(&proxy, page.as_ref()) {
+    give_proxy(cmd, helper, proxy_given(&proxy, page.as_ref()))
+}
+
+/// The environment variables a helper (and what it starts) reads a proxy from.
+const PROXY_VARS: [&str; 6] = [
+    "HTTP_PROXY",
+    "HTTPS_PROXY",
+    "ALL_PROXY",
+    "http_proxy",
+    "https_proxy",
+    "all_proxy",
+];
+
+/// `given` on `cmd`: the arguments to pass (before `--`), the environment set.
+fn give_proxy(cmd: &mut Command, helper: Helper, given: ProxyGiven) -> Vec<String> {
+    match given {
         ProxyGiven::Nothing => Vec::new(),
         ProxyGiven::Argument(p) => vec!["--proxy".into(), p],
         ProxyGiven::Environment(p) => {
-            for var in [
-                "HTTP_PROXY",
-                "HTTPS_PROXY",
-                "ALL_PROXY",
-                "http_proxy",
-                "https_proxy",
-                "all_proxy",
-            ] {
+            for var in PROXY_VARS {
                 cmd.env(var, &p);
             }
             cmd.env_remove("NO_PROXY").env_remove("no_proxy");
             Vec::new()
+        }
+        // No proxy variable gets through, and `NO_PROXY=*` takes every host around a proxy still
+        // found: the system's, which Python reads from Windows' settings when the variables are
+        // empty (gallery-dl's requests; one older than 1.28.0 has no `proxy-env`), and the
+        // variables of what yt-dlp starts (ffmpeg, curl, aria2c).
+        ProxyGiven::Direct => {
+            for var in PROXY_VARS {
+                cmd.env_remove(var);
+            }
+            cmd.env("NO_PROXY", "*").env("no_proxy", "*");
+            match helper {
+                // yt-dlp's documented "direct connection" ("Pass in an empty string").
+                Helper::YtDlp => vec!["--proxy".into(), String::new()],
+                // Its `--proxy ""` sets nothing: the system's proxy is read unless `proxy-env`
+                // is off (#1616; 1.28.0, an older one leaves the option unread).
+                Helper::GalleryDl => vec!["-o".into(), "proxy-env=false".into()],
+            }
         }
     }
 }
@@ -590,18 +713,11 @@ fn through_adapter(
 ) -> Result<Vec<String>, ProcError> {
     match route() {
         // No adapter: Options -> Proxy / Socks (#363).
-        mdm_engine::Route::Any => Ok(through_proxy(cmd, url)),
+        mdm_engine::Route::Any => Ok(through_proxy(cmd, helper, url)),
         mdm_engine::Route::Down { label } => Err(mdm_engine::NetError::Down { label }.into()),
         mdm_engine::Route::Bound(_) => {
             let url = relay()?.url();
-            for var in [
-                "HTTP_PROXY",
-                "HTTPS_PROXY",
-                "ALL_PROXY",
-                "http_proxy",
-                "https_proxy",
-                "all_proxy",
-            ] {
+            for var in PROXY_VARS {
                 cmd.env(var, &url);
             }
             cmd.env_remove("NO_PROXY").env_remove("no_proxy");
@@ -684,6 +800,9 @@ pub struct FromBrowser {
     pub user_agent: Option<String>,
     pub cookies: Option<String>,
     pub jar: Vec<mdm_ipc::BrowserCookie>,
+    /// The signed-in Google account a YouTube page used, when not the browser's first one
+    /// ([`google_account_args`]).
+    pub google: Option<mdm_ipc::GoogleAccount>,
 }
 
 /// A private cookie file in the Netscape format yt-dlp's `--cookies` reads, removed when
@@ -733,6 +852,11 @@ impl FromBrowser {
                     "--cookies".to_owned(),
                     file.0.to_string_lossy().into_owned(),
                 ]);
+                if let Some(account) = &self.google
+                    && crate::youtube::is_youtube(url)
+                {
+                    args.extend(google_account_args(account)?);
+                }
                 Some(file)
             }
             _ => {
@@ -744,6 +868,49 @@ impl FromBrowser {
         };
         Ok((args, file))
     }
+}
+
+/// yt-dlp's arguments for a YouTube page signed in as `account`: another of the browser's
+/// signed-in Google accounts than the first, or a brand channel. Their cookies are one jar
+/// for all, and YouTube serves the account the request names (`X-Goog-AuthUser`, its place
+/// among them; `X-Goog-PageId`, a brand channel's), which a page's own script asks with (the
+/// watch page first loads as the first account's, then the player asks again as the chosen
+/// one's). yt-dlp reads the account from the watch page it loads itself, without the browser's
+/// choice: always the first, whose own header would replace ours. Its watch page is skipped
+/// (`player_skip=webpage`), so ours is the one its player requests send: a members-only video
+/// the chosen account may watch is served, as in the browser. None for the first account's
+/// own channel, which yt-dlp picks anyway.
+fn google_account_args(account: &mdm_ipc::GoogleAccount) -> Result<Vec<String>, ProcError> {
+    if !account.chosen() {
+        return Ok(Vec::new());
+    }
+    let mut args = vec![
+        "--add-header".to_owned(),
+        format!("{AUTH_USER}{}", account.auth_user),
+    ];
+    if let Some(page) = account
+        .page_id
+        .as_deref()
+        .map(str::trim)
+        .filter(|p| !p.is_empty())
+    {
+        args.extend([
+            "--add-header".to_owned(),
+            format!("{PAGE_ID}{}", safe(page)?),
+        ]);
+    }
+    args.extend(["--extractor-args".to_owned(), SKIP_WATCH_PAGE.to_owned()]);
+    Ok(args)
+}
+
+const AUTH_USER: &str = "X-Goog-AuthUser:";
+const PAGE_ID: &str = "X-Goog-PageId:";
+const SKIP_WATCH_PAGE: &str = "youtube:player_skip=webpage";
+
+/// Is `pair` (an option and its value) one of [`google_account_args`]'?
+fn is_google_account_arg(option: &str, value: &str) -> bool {
+    (option == "--add-header" && (value.starts_with(AUTH_USER) || value.starts_with(PAGE_ID)))
+        || (option == "--extractor-args" && value == SKIP_WATCH_PAGE)
 }
 
 /// The first line of a cookie file in the Netscape format (yt-dlp's `--cookies`). Each cookie is
@@ -870,12 +1037,33 @@ const UTF8: [&str; 2] = ["--encoding", "utf-8"];
 /// `C:\Windows\System32` when Windows starts it with the session (#1216). On Windows yt-dlp
 /// makes the small file it tries a format with (a YouTube video put online in the last two
 /// days, a stream marked as protected) in its working folder: its `get_output_path('temp')` is
-/// `.` there when MDM gives no `-P temp:`. [`spawn`] gives the same to any other program.
+/// `.` there when MDM gives no `-P temp:`. [`spawn`] gives the same to any other program. On Android
+/// the program is run as [`program`] runs it (yt-dlp through the bundled Python).
 fn helper_command(exe: &Path) -> Command {
-    let mut cmd = Command::new(exe);
+    let mut cmd = program(exe);
     cmd.env("PYTHONIOENCODING", "utf-8");
     crate::workdir::apply(&mut cmd, crate::workdir::folders());
     cmd
+}
+
+/// yt-dlp started once and let go (`--version`, its output dropped, nothing asked of the
+/// network), so the first look-up after the app's start doesn't pay its cold start: on a phone,
+/// Python and the zipapp read from storage for the first time (#2201). How long it took, None
+/// if it couldn't run.
+pub fn warm_up(exe: &Path) -> Option<Duration> {
+    let started = std::time::Instant::now();
+    let mut cmd = helper_command(exe);
+    cmd.args(["--ignore-config", "--no-update", "--version"])
+        .stdin(std::process::Stdio::null())
+        .stdout(std::process::Stdio::null())
+        .stderr(std::process::Stdio::null());
+    match cmd.status() {
+        Ok(_) => Some(started.elapsed()),
+        Err(e) => {
+            tracing::info!("yt-dlp not warmed up: {e}");
+            None
+        }
+    }
 }
 
 /// The user's extras and ours, then the chosen browser's cookies when the run has none
@@ -1139,6 +1327,11 @@ pub fn system_js_runtimes(ytdlp: Option<&Path>) -> Vec<(crate::jsruntime::Kind, 
 /// the person's choice, the computer's own, MDM's own), when there is one. Read at each run, so
 /// the one Helpers just installed or chose is used from the next look-up on.
 fn js_runtime_found(exe: &Path) -> Option<Vec<std::ffi::OsString>> {
+    // Android: the APK's QuickJS (android.rs).
+    #[cfg(target_os = "android")]
+    if let Some(args) = crate::android::js_runtime_args() {
+        return Some(args.into_iter().map(Into::into).collect());
+    }
     let dir = crate::tools_dir();
     // This crate's tests build yt-dlp's commands by the hundred, in parallel: they don't run
     // the test computer's own Node.js or Deno for it (what they'd find depends on that
@@ -1201,6 +1394,15 @@ fn takes_js_runtimes(exe: &Path) -> bool {
         .unwrap_or_else(std::sync::PoisonError::into_inner)
         .push((exe.to_owned(), takes));
     takes
+}
+
+/// The command that runs a helper `exe`: itself, or on Android the APK's Python with it when it
+/// is a Python program (yt-dlp's zipapp), with the environment the helpers need there.
+pub fn program(exe: &Path) -> Command {
+    #[cfg(target_os = "android")]
+    return crate::android::command(exe);
+    #[cfg(not(target_os = "android"))]
+    Command::new(exe)
 }
 
 /// `--js-runtimes` for this computer's runtime, when yt-dlp must be told of it and knows how to
@@ -1278,7 +1480,7 @@ pub fn ytdlp(
     }
     cmd.args(["--no-exec", "--no-update"]);
     cmd.args(js_runtime_args(exe));
-    cmd.args(cert_args(SYSTEM_CERTS.load(Ordering::Relaxed)));
+    certs(&mut cmd, SYSTEM_CERTS.load(Ordering::Relaxed));
     cmd.args(UTF8);
     cmd.args(route);
     cmd.arg("--");
@@ -1307,7 +1509,7 @@ pub fn ytdlp_info(
     }
     cmd.args(["--no-exec", "--no-update"]);
     cmd.args(js_runtime_args(exe));
-    cmd.args(cert_args(SYSTEM_CERTS.load(Ordering::Relaxed)));
+    certs(&mut cmd, SYSTEM_CERTS.load(Ordering::Relaxed));
     cmd.args(UTF8);
     cmd.args(route);
     cmd.arg("--load-info-json");
@@ -1955,6 +2157,70 @@ mod tests {
         ));
     }
 
+    /// A YouTube page signed in as another of the browser's Google accounts than the first (or
+    /// a brand channel) is looked up as that account: its index and page id in the headers
+    /// yt-dlp's player requests send, its own watch page skipped (it would name the first
+    /// account). Only with the cookies that sign it in, and only on YouTube; the first
+    /// account's own channel adds nothing; a run made again without cookies drops it all.
+    #[test]
+    fn a_youtube_page_is_looked_up_as_the_google_account_it_used() {
+        let jar = vec![mdm_ipc::BrowserCookie {
+            name: "SID".into(),
+            value: "s".into(),
+            domain: ".youtube.com".into(),
+            path: "/".into(),
+            ..Default::default()
+        }];
+        let watch = "https://www.youtube.com/watch?v=2s8ryZpSkwc";
+        let as_account = |auth_user, page_id: Option<&str>| FromBrowser {
+            jar: jar.clone(),
+            google: Some(mdm_ipc::GoogleAccount {
+                auth_user,
+                page_id: page_id.map(str::to_owned),
+            }),
+            ..Default::default()
+        };
+        let (args, _file) = as_account(3, None).args(watch).unwrap();
+        assert_eq!(
+            &args[2..],
+            [
+                "--add-header",
+                "X-Goog-AuthUser:3",
+                "--extractor-args",
+                "youtube:player_skip=webpage"
+            ]
+        );
+        let (args, _file) = as_account(0, Some("113456789012345678901"))
+            .args(watch)
+            .unwrap();
+        assert_eq!(
+            &args[2..6],
+            [
+                "--add-header",
+                "X-Goog-AuthUser:0",
+                "--add-header",
+                "X-Goog-PageId:113456789012345678901"
+            ]
+        );
+        let without = without_cookies(&args);
+        assert_eq!(without, [NO_COOKIES], "nothing of the account left");
+        // The first account's own channel, another site, or no cookies: nothing.
+        let (args, _file) = as_account(0, None).args(watch).unwrap();
+        assert_eq!(args.len(), 2, "{args:?}");
+        let (args, _file) = as_account(3, None).args("https://vimeo.com/1").unwrap();
+        assert_eq!(args.len(), 2, "{args:?}");
+        let bare = FromBrowser {
+            google: as_account(3, None).google,
+            ..Default::default()
+        };
+        assert!(bare.args(watch).unwrap().0.is_empty());
+        // A page id that would break the command line is refused.
+        assert!(matches!(
+            as_account(1, Some("1\r\nX-Evil: 1")).args(watch),
+            Err(ProcError::BadArgument)
+        ));
+    }
+
     /// #229: the button over a YouTube video sends the watch page (its player plays a blob:, and
     /// a video's own requests aren't a manifest) with the cookies the browser has for that page:
     /// youtube.com's sign-in, `__Secure-` ones included. An older extension sends them as a
@@ -2121,6 +2387,13 @@ mod tests {
             proxy_given(&Proxy::None, Some(&youtube)),
             ProxyGiven::Nothing
         );
+        // #1616: chosen on purpose, it's direct, around the system's proxy too.
+        assert_eq!(
+            proxy_given(&Proxy::Direct, Some(&youtube)),
+            ProxyGiven::Direct
+        );
+        assert_eq!(proxy_given(&Proxy::Direct, None), ProxyGiven::Direct);
+        assert_eq!(manual_skips(&Proxy::Direct, Some(&youtube)), None);
         assert_eq!(
             proxy_given(&manual(None, true, true), Some(&youtube)),
             ProxyGiven::Argument("http://127.0.0.1:10808".into())
@@ -2226,6 +2499,172 @@ mod tests {
         set_proxy(Proxy::None);
         let none = args_of(&ytdlp(exe, &[], &["-J".into()], url).unwrap());
         assert!(!none.iter().any(|a| a == "--proxy"));
+    }
+
+    /// #1616: "No proxy/socks" chosen on purpose (`Proxy::Direct`) keeps both helpers off the
+    /// system's and the environment's proxy: yt-dlp's `--proxy ""` (after the person's own
+    /// arguments, so it wins), gallery-dl's `proxy-env` off, every proxy variable taken away and
+    /// `NO_PROXY=*`. The untouched default (`Proxy::None`) still adds nothing.
+    #[test]
+    fn no_proxy_chosen_keeps_the_helpers_off_the_systems_proxy() {
+        let _proxy = GLOBAL_PROXY
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        use mdm_engine::Proxy;
+        let url = "https://www.youtube.com/watch?v=x";
+        let exe = std::path::Path::new("yt-dlp");
+        let tool = crate::Installed {
+            version: "1.32.0".into(),
+            exe: "gallery-dl".into(),
+        };
+        // A variable's name: any case on Windows, where `http_proxy` is `HTTP_PROXY`.
+        let env = |cmd: &Command, var: &str| {
+            cmd.get_envs()
+                .find(|(k, _)| {
+                    let k = k.to_string_lossy();
+                    if cfg!(windows) {
+                        k.eq_ignore_ascii_case(var)
+                    } else {
+                        k == var
+                    }
+                })
+                .map(|(_, v)| v.map(|v| v.to_string_lossy().into_owned()))
+        };
+        // Back to none however this ends: the other tests assume it.
+        struct NoneAgain;
+        impl Drop for NoneAgain {
+            fn drop(&mut self) {
+                set_proxy(mdm_engine::Proxy::None);
+            }
+        }
+        let _none_again = NoneAgain;
+        set_proxy(Proxy::Direct);
+        let yt = ytdlp(
+            exe,
+            &["--proxy".into(), "http://10.0.0.1:1".into()],
+            &[],
+            url,
+        )
+        .unwrap();
+        let gallery = gallery_dl(&tool, &[], "https://x.test/g").unwrap();
+        for cmd in [&yt, &gallery] {
+            for var in PROXY_VARS {
+                assert_eq!(env(cmd, var), Some(None), "{var} taken away");
+            }
+            assert_eq!(env(cmd, "NO_PROXY"), Some(Some("*".into())));
+        }
+        let args = args_of(&yt);
+        let at = args.iter().rposition(|a| a == "--proxy").expect("--proxy");
+        assert_eq!(args[at + 1], "", "an empty --proxy: direct");
+        let theirs = args.iter().position(|a| a == "--proxy").unwrap();
+        assert!(
+            theirs < at,
+            "after the person's own --proxy, which it outweighs"
+        );
+        assert!(at < args.iter().position(|a| a == "--").unwrap());
+        let args = args_of(&gallery);
+        let at = args
+            .iter()
+            .position(|a| a == "proxy-env=false")
+            .expect("proxy-env");
+        assert_eq!(args[at - 1], "-o");
+        assert!(at < args.iter().position(|a| a == "--").unwrap());
+        assert!(!args.iter().any(|a| a == "--proxy"));
+        set_proxy(Proxy::None);
+        for cmd in [
+            ytdlp(exe, &[], &[], url).unwrap(),
+            gallery_dl(&tool, &[], "https://x.test/g").unwrap(),
+        ] {
+            let args = args_of(&cmd);
+            assert!(
+                !args
+                    .iter()
+                    .any(|a| a == "--proxy" || a == "proxy-env=false")
+            );
+            assert_eq!(
+                env(&cmd, "NO_PROXY"),
+                None,
+                "the environment's own, untouched"
+            );
+            assert_eq!(env(&cmd, "HTTPS_PROXY"), None);
+        }
+    }
+
+    /// #1960: a site rule's proxy reaches the helpers for the pages it names, above Options':
+    /// its own proxy (its login in the environment only), or straight to the site ("No proxy":
+    /// yt-dlp's `--proxy ""`, no proxy in the environment); other pages keep Options'.
+    #[test]
+    fn a_site_rules_proxy_reaches_the_helpers() {
+        let _proxy = GLOBAL_PROXY
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        use mdm_engine::Proxy;
+        use mdm_ipc::siterules::SiteRule;
+        let exe = std::path::Path::new("yt-dlp");
+        let options = "http://127.0.0.1:10808";
+        set_proxy(Proxy::Manual {
+            url: options.into(),
+            login: None,
+            http: true,
+            https: true,
+        });
+        set_site_rules(&[
+            SiteRule {
+                site: "direct.rule.test".into(),
+                proxy: Some(String::new()),
+                ..SiteRule::default()
+            },
+            SiteRule {
+                site: "*.rule.test".into(),
+                proxy: Some("socks5h://127.0.0.1:1080".into()),
+                proxy_user: "ann".into(),
+                proxy_pass: "s3cret".into(),
+                ..SiteRule::default()
+            },
+            SiteRule {
+                site: "agent.only.test".into(),
+                user_agent: "A/1".into(),
+                ..SiteRule::default()
+            },
+        ]);
+        let value_of = |args: &[String]| {
+            let at = args.iter().position(|a| a == "--proxy")?;
+            Some(args[at + 1].clone())
+        };
+        // Its own proxy, the login in the environment only.
+        let cmd = ytdlp(exe, &[], &["-J".into()], "https://v.rule.test/watch").unwrap();
+        assert!(!args_of(&cmd).iter().any(|a| a.contains("s3cret")));
+        assert_eq!(value_of(&args_of(&cmd)), None);
+        assert_eq!(
+            proxied(&cmd).as_deref(),
+            Some("socks5h://ann:s3cret@127.0.0.1:1080")
+        );
+        // Straight to the site.
+        let cmd = ytdlp(exe, &[], &["-J".into()], "https://direct.rule.test/watch").unwrap();
+        assert_eq!(value_of(&args_of(&cmd)).as_deref(), Some(""));
+        let env = |cmd: &Command, var: &str| {
+            cmd.get_envs()
+                .find(|(k, _)| k.to_string_lossy() == var)
+                .map(|(_, v)| v.map(|v| v.to_string_lossy().into_owned()))
+        };
+        assert_eq!(env(&cmd, "HTTPS_PROXY"), Some(None), "taken away");
+        assert_eq!(env(&cmd, "NO_PROXY"), Some(Some("*".into())));
+        let tool = crate::Installed {
+            version: "1.32.0".into(),
+            exe: "gallery-dl".into(),
+        };
+        let g = gallery_dl(&tool, &[], "https://direct.rule.test/g").unwrap();
+        assert!(!args_of(&g).iter().any(|a| a == "--proxy"));
+        assert_eq!(env(&g, "NO_PROXY"), Some(Some("*".into())));
+        // A rule that sets no proxy, and a page no rule names: Options'.
+        for page in ["https://agent.only.test/v", "https://other.test/v"] {
+            let args = args_of(&ytdlp(exe, &[], &["-J".into()], page).unwrap());
+            assert_eq!(value_of(&args).as_deref(), Some(options), "{page}");
+        }
+        set_site_rules(&[]);
+        let args = args_of(&ytdlp(exe, &[], &["-J".into()], "https://v.rule.test/w").unwrap());
+        assert_eq!(value_of(&args).as_deref(), Some(options));
+        set_proxy(Proxy::None);
     }
 
     fn yt(chosen: Option<&BrowserCookies>, ours: &[&str]) -> Vec<String> {

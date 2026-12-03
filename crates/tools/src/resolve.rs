@@ -31,12 +31,35 @@ pub struct Video {
     /// the page's own, the frame's for a player embedded in another site's page (#1351), not one
     /// a site's reader knows the video by.
     pub page_titled: bool,
+    /// The formats yt-dlp itself picks for the page by default (its `format_id` beside them:
+    /// `401+251-7`), when it says: whose sound is the one a page that doesn't say which
+    /// language is its original comes with (#1961).
+    pub picked: Vec<String>,
 }
 
 impl Video {
     /// A plain file whose size nobody has said yet.
     pub fn needs_size(&self) -> bool {
         self.direct && self.formats.iter().all(|f| f.size.is_none())
+    }
+
+    /// The formats whose size nobody said, each a plain file at an address its server can be
+    /// asked about (#2199): their index, address and headers.
+    pub fn sizes_to_ask(&self) -> Vec<(usize, String, Headers)> {
+        self.formats
+            .iter()
+            .enumerate()
+            .filter(|(_, f)| f.size.is_none())
+            .filter_map(|(i, f)| f.address.clone().map(|(a, h)| (i, a, h)))
+            .collect()
+    }
+
+    /// The size the server of format `index` said: exact.
+    pub fn set_format_size(&mut self, index: usize, size: u64) {
+        if let Some(f) = self.formats.get_mut(index) {
+            f.size = Some(size);
+            f.approx = false;
+        }
     }
 
     /// The size the file's server said.
@@ -57,11 +80,17 @@ pub struct Track {
     pub name: String,
 }
 
+/// The HTTP headers yt-dlp sends for a format (name, value).
+pub type Headers = Vec<(String, String)>;
+
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Format {
     pub id: String,
     pub ext: String,
     pub height: Option<u32>,
+    /// The picture's width, when the site says: with the height, whether the video stands
+    /// upright (a phone's reel, whose 1080 is its width).
+    pub width: Option<u32>,
     pub fps: Option<f64>,
     pub video: bool,
     pub audio: bool,
@@ -87,6 +116,15 @@ pub struct Format {
     pub channels: Option<f64>,
     /// yt-dlp's `preference`: the site's own ranking, weighed before anything else.
     pub preference: Option<f64>,
+    /// The language its sound is in, when the site says (`en`, `de`, `pt-BR`; #1961): YouTube's
+    /// dubbed tracks are each their own format. None for one a selector can't name
+    /// ([`language_code`]).
+    pub language: Option<String>,
+    /// Where a plain file of a format whose size yt-dlp didn't say is (#2199: Instagram's), and
+    /// the headers yt-dlp would send for it: its server is asked the size
+    /// ([`Video::sizes_to_ask`]). None for a stream (HLS, DASH) or one whose size is known or
+    /// estimated.
+    pub address: Option<(String, Headers)>,
 }
 
 /// One line of the choice list: what to show and what to ask yt-dlp for.
@@ -114,6 +152,9 @@ pub struct Choice {
     pub range: Option<String>,
     /// The sound's bitrate in kbit/s (the sound as the site has it, an MP3 at a constant one).
     pub kbps: Option<u32>,
+    /// The language of the sound it downloads (#1961), when the page has several
+    /// ([`sound_languages`]); none for a page with one.
+    pub language: Option<String>,
 }
 
 #[derive(Deserialize)]
@@ -132,6 +173,9 @@ struct RawVideo {
     #[serde(default)]
     automatic_captions: Option<std::collections::BTreeMap<String, Vec<RawSub>>>,
     language: Option<String>,
+    /// The formats yt-dlp picked by default (`401+251-7`).
+    #[serde(default)]
+    format_id: Option<String>,
     /// `null` from some extractors (Wikimedia Commons'): not a plain file.
     #[serde(default)]
     direct: Option<bool>,
@@ -192,6 +236,8 @@ struct RawFormat {
     format_id: String,
     ext: Option<String>,
     height: Option<u32>,
+    #[serde(default)]
+    width: Option<u32>,
     fps: Option<f64>,
     vcodec: Option<String>,
     acodec: Option<String>,
@@ -206,9 +252,14 @@ struct RawFormat {
     quality: Option<f64>,
     audio_channels: Option<f64>,
     preference: Option<f64>,
+    language: Option<String>,
     /// yt-dlp leaves out DRM formats when it chooses (unless asked to allow them).
     #[serde(default)]
     has_drm: Option<serde_json::Value>,
+    #[serde(default)]
+    url: Option<String>,
+    #[serde(default)]
+    http_headers: Option<std::collections::BTreeMap<String, String>>,
 }
 
 /// A size as yt-dlp gives it: a count of bytes, or nothing known. Wikimedia Commons' transcodes
@@ -250,7 +301,7 @@ pub fn typed_scripts(json: Vec<u8>) -> Vec<u8> {
         return json;
     };
     let mut changed = retype(&mut v);
-    for list in ["formats", "requested_formats"] {
+    for list in ["formats", "requested_formats", "requested_downloads"] {
         if let Some(fs) = v.get_mut(list).and_then(serde_json::Value::as_array_mut) {
             for f in fs {
                 changed |= retype(f);
@@ -287,7 +338,9 @@ fn retype(f: &mut serde_json::Value) -> bool {
     // A plain file's format id is its type's subtype, as is or after an `f` (yt-dlp 2026.10:
     // `fmp4` for video/mp4; `webm`, `mpeg`): sound first when it has no picture.
     let id = text("format_id").to_ascii_lowercase();
-    let families = match text("vcodec") {
+    let vcodec = text("vcodec").to_ascii_lowercase();
+    let acodec = text("acodec").to_ascii_lowercase();
+    let families = match vcodec.as_str() {
         "none" => ["audio", "video"],
         _ => ["video", "audio"],
     };
@@ -302,13 +355,80 @@ fn retype(f: &mut serde_json::Value) -> bool {
             })
             .map(str::to_owned)
     };
-    match from_address.or_else(from_type) {
+    let from_declared_ext = || {
+        let keys = match vcodec.as_str() {
+            "none" => ["audio_ext", "video_ext"],
+            _ => ["video_ext", "audio_ext"],
+        };
+        keys.iter().find_map(|k| {
+            let e = text(k).trim();
+            (!e.is_empty() && !e.eq_ignore_ascii_case("none") && naming::is_typed_extension(e))
+                .then(|| e.to_ascii_lowercase())
+        })
+    };
+    let from_protocol = || {
+        text("protocol")
+            .to_ascii_lowercase()
+            .contains("m3u8")
+            .then(|| "mp4".to_owned())
+    };
+    let from_codec = || codec_extension(&vcodec, &acodec).map(str::to_owned);
+    let from_media_shape = || {
+        let has_dim = |k: &str| {
+            f.get(k)
+                .and_then(serde_json::Value::as_u64)
+                .is_some_and(|n| n > 0)
+        };
+        (has_dim("height") || has_dim("width")).then(|| "mp4".to_owned())
+    };
+    match from_address
+        .or_else(from_type)
+        .or_else(from_declared_ext)
+        .or_else(from_protocol)
+        .or_else(from_codec)
+        .or_else(from_media_shape)
+    {
         Some(e) => {
             f["ext"] = serde_json::Value::String(e);
             true
         }
         None => false,
     }
+}
+
+/// Container extension inferred from yt-dlp's `vcodec`/`acodec` when `ext` was a script name.
+fn codec_extension(vcodec: &str, acodec: &str) -> Option<&'static str> {
+    let known = |c: &str| !c.is_empty() && c != "none" && c != "unknown";
+    if known(vcodec) {
+        if vcodec.starts_with("vp8") || vcodec.starts_with("vp9") || vcodec.starts_with("vp09") {
+            return Some("webm");
+        }
+        if vcodec.starts_with("avc")
+            || vcodec.starts_with("h264")
+            || vcodec.starts_with("hev")
+            || vcodec.starts_with("hvc")
+            || vcodec.starts_with("hevc")
+            || vcodec.starts_with("mp4v")
+            || vcodec.starts_with("av01")
+            || vcodec.starts_with("av1")
+        {
+            return Some("mp4");
+        }
+    } else if vcodec == "none" && known(acodec) {
+        if acodec.starts_with("mp4a") || acodec.starts_with("aac") {
+            return Some("m4a");
+        }
+        if acodec.starts_with("mp3") {
+            return Some("mp3");
+        }
+        if acodec.starts_with("opus") || acodec.starts_with("vorbis") {
+            return Some("ogg");
+        }
+        if acodec.starts_with("flac") {
+            return Some("flac");
+        }
+    }
+    None
 }
 
 /// yt-dlp's readers that know a video only from the page it is on, so its title is the page's
@@ -358,25 +478,42 @@ pub fn parse(json: &[u8]) -> Option<Video> {
             .into_iter()
             // yt-dlp never chooses a DRM format (`has_drm` true; "maybe" it still tries).
             .filter(|f| f.has_drm.as_ref().and_then(serde_json::Value::as_bool) != Some(true))
-            .map(|f| Format {
-                video: has(&f.vcodec),
-                audio: has(&f.acodec),
-                id: f.format_id,
-                ext: f.ext.unwrap_or_default(),
-                height: f.height,
-                fps: f.fps.filter(|x| x.is_finite() && *x > 0.0),
-                approx: f.filesize.is_none(),
-                size: f.filesize.or(f.filesize_approx).or_else(|| estimate(f.tbr)),
-                tbr: f.tbr,
-                hls: f.protocol.as_deref().is_some_and(|p| p.contains("m3u8")),
-                vcodec: f.vcodec,
-                acodec: f.acodec,
-                // SDR is none: what a stream's own playlist (`crate::manifest`) says too.
-                range: f.dynamic_range.filter(|r| !r.eq_ignore_ascii_case("SDR")),
-                language_preference: f.language_preference,
-                quality: f.quality,
-                channels: f.audio_channels,
-                preference: f.preference,
+            .map(|f| {
+                let size = f.filesize.or(f.filesize_approx).or_else(|| estimate(f.tbr));
+                // A plain file yt-dlp gave no size for: its server can say (#2199).
+                let plain = matches!(f.protocol.as_deref(), None | Some("http" | "https"));
+                let address = f
+                    .url
+                    .filter(|u| {
+                        size.is_none()
+                            && plain
+                            && url::Url::parse(u)
+                                .is_ok_and(|u| matches!(u.scheme(), "http" | "https"))
+                    })
+                    .map(|u| (u, f.http_headers.unwrap_or_default().into_iter().collect()));
+                Format {
+                    video: has(&f.vcodec),
+                    audio: has(&f.acodec),
+                    id: f.format_id,
+                    ext: f.ext.unwrap_or_default(),
+                    height: f.height,
+                    width: f.width,
+                    fps: f.fps.filter(|x| x.is_finite() && *x > 0.0),
+                    approx: f.filesize.is_none(),
+                    size,
+                    address,
+                    tbr: f.tbr,
+                    hls: f.protocol.as_deref().is_some_and(|p| p.contains("m3u8")),
+                    vcodec: f.vcodec,
+                    acodec: f.acodec,
+                    // SDR is none: what a stream's own playlist (`crate::manifest`) says too.
+                    range: f.dynamic_range.filter(|r| !r.eq_ignore_ascii_case("SDR")),
+                    language_preference: f.language_preference,
+                    quality: f.quality,
+                    channels: f.audio_channels,
+                    preference: f.preference,
+                    language: f.language.as_deref().and_then(language_code),
+                }
             })
             .collect(),
         subtitles: tracks(raw.subtitles),
@@ -385,6 +522,11 @@ pub fn parse(json: &[u8]) -> Option<Video> {
         direct: raw.direct == Some(true),
         needs_js_runtime: false,
         page_titled: raw.extractor_key.as_deref().is_some_and(page_reader),
+        picked: raw
+            .format_id
+            .as_deref()
+            .map(|ids| ids.split('+').map(|i| i.trim().to_owned()).collect())
+            .unwrap_or_default(),
     })
 }
 
@@ -507,7 +649,24 @@ pub fn look_up_kept(
     // Kept until yt-dlp has answered.
     let (theirs, _cookies) = browser.args(url)?;
     args.extend(theirs);
-    let out = proc::look_up(exe, &args, url, LOOK_UP_TIMEOUT)?;
+    let out = match proc::look_up(exe, &args, url, LOOK_UP_TIMEOUT) {
+        Ok(out) => out,
+        Err(ProcError::Failed { message, .. })
+            if is_forbidden_lookup(&message) && browser.referer.is_some() =>
+        {
+            let mut with_fetch = args;
+            if let Some(extra) = sec_fetch_args(url, browser.referer.as_deref()) {
+                with_fetch.extend(extra);
+                proc::look_up(exe, &with_fetch, url, LOOK_UP_TIMEOUT)?
+            } else {
+                return Err(ProcError::Failed {
+                    tool: "yt-dlp".into(),
+                    message,
+                });
+            }
+        }
+        Err(e) => return Err(e),
+    };
     let mut looked = parse_looked(&out.json).ok_or_else(|| ProcError::Failed {
         tool: "yt-dlp".into(),
         message: "it gave no video information".into(),
@@ -516,6 +675,26 @@ pub fn look_up_kept(
         v.needs_js_runtime = proc::missing_js_runtime(&out.warnings, proc::js_runtime_here(exe));
     }
     Ok((looked, out))
+}
+
+/// yt-dlp's own words for a refusal ("HTTP Error 403: Forbidden"), not any "403" in a message
+/// (a video's id or title can hold one).
+fn is_forbidden_lookup(message: &str) -> bool {
+    message.contains("HTTP Error 403")
+}
+
+fn sec_fetch_args(url: &str, referer: Option<&str>) -> Option<Vec<String>> {
+    let target = url::Url::parse(url).ok()?;
+    let ref_url = referer.and_then(|r| url::Url::parse(r).ok());
+    let site = mdm_engine::download::sec_fetch_site(ref_url.as_ref(), &target);
+    Some(vec![
+        "--add-header".to_owned(),
+        format!("Sec-Fetch-Site:{site}"),
+        "--add-header".to_owned(),
+        "Sec-Fetch-Mode:no-cors".to_owned(),
+        "--add-header".to_owned(),
+        "Sec-Fetch-Dest:video".to_owned(),
+    ])
 }
 
 /// Look `url` up as one video (a list is an error here).
@@ -539,33 +718,142 @@ pub const AUDIO_ORIGINAL: &str = "Audio only original";
 pub const OPUS: &str = "opus:";
 pub const FLAC: &str = "flac:";
 
-/// What an audio choice converts to: the file type and yt-dlp's `--audio-quality`, if any.
+/// What an audio choice converts to: the file type, yt-dlp's `--audio-quality` if any, and the
+/// sound it is made from (yt-dlp's `-f`: the best, or the best in a language, #1961).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct AudioOut {
     pub format: &'static str,
     pub quality: Option<String>,
+    /// `ba/b`, or `ba[language=de]/ba/b`: that language's best sound, else the best (the
+    /// original's).
+    pub sound: String,
 }
 
-/// The conversion an audio choice's selector asks for (MP3 #32, Opus and FLAC #70); none for a
-/// video or the original sound.
+/// The conversion an audio choice's selector asks for (MP3 #32, Opus and FLAC #70), its sound's
+/// language after it when the page has several (`mp3:320[language=de]`, #1961); none for a video
+/// or the original sound.
 pub fn audio_conversion(selector: &str) -> Option<AudioOut> {
-    if let Some(q) = mp3_quality(selector) {
+    let (base, language) = conversion_parts(selector)?;
+    let sound = match language {
+        Some(filter) => format!("ba{filter}/ba/b"),
+        None => "ba/b".to_owned(),
+    };
+    if let Some(q) = mp3_quality(base) {
         return Some(AudioOut {
             format: "mp3",
             quality: Some(q),
+            sound,
         });
     }
-    match selector {
-        OPUS => Some(AudioOut {
-            format: "opus",
-            quality: None,
-        }),
-        FLAC => Some(AudioOut {
-            format: "flac",
-            quality: None,
-        }),
-        _ => None,
+    let format = match base {
+        OPUS => "opus",
+        FLAC => "flac",
+        _ => return None,
+    };
+    Some(AudioOut {
+        format,
+        quality: None,
+        sound,
+    })
+}
+
+/// A conversion's selector cut into its own (`mp3:320`, `opus:`) and its language's filter
+/// (`[language=de]`, `[language^=de]`), when that is the only thing after it. None for a selector
+/// that is neither.
+fn conversion_parts(selector: &str) -> Option<(&str, Option<&str>)> {
+    let (base, filter) = match selector.find('[') {
+        Some(i) => (&selector[..i], Some(&selector[i..])),
+        None => (selector, None),
+    };
+    if !(base.starts_with(MP3) || base == OPUS || base == FLAC) {
+        return None;
     }
+    match filter {
+        None => Some((base, None)),
+        Some(f) if filter_language(f).is_some() => Some((base, Some(f))),
+        Some(_) => None,
+    }
+}
+
+/// The language a filter names: `[language=de]` (that very track) or `[language^=de]` (any of
+/// that language, `de-DE` too); none for anything else.
+fn filter_language(filter: &str) -> Option<&str> {
+    let code = filter
+        .strip_prefix("[language^=")
+        .or_else(|| filter.strip_prefix("[language="))?
+        .strip_suffix(']')?;
+    language_code(code).map(|_| code)
+}
+
+/// A sound's language as a format selector can name it (#1961): letters, digits and `-`, as
+/// yt-dlp's codes are (`en`, `pt-BR`, `en-desc`); none for anything else (`und`, an empty one,
+/// one with selector syntax in it).
+pub fn language_code(code: &str) -> Option<String> {
+    let code = code.trim();
+    (!code.is_empty()
+        && code.len() <= 24
+        && !code.eq_ignore_ascii_case("und")
+        && !code.eq_ignore_ascii_case("none")
+        && code.starts_with(|c: char| c.is_ascii_alphabetic())
+        && code
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_'))
+    .then(|| code.to_owned())
+}
+
+/// The filter that picks a sound in `code` (#1961): that very track (`[language=pt-BR]`), or,
+/// `loose`, any of its language (`[language^=pt]`: a preference in Options, `pt-BR` and `pt-PT`
+/// alike). None when `code` is no language ([`language_code`]).
+pub fn language_filter(code: &str, loose: bool) -> Option<String> {
+    let code = language_code(code)?;
+    Some(match loose {
+        true => format!("[language^={}]", base_language(&code)),
+        false => format!("[language={code}]"),
+    })
+}
+
+/// A language's code without its region or script (`pt` of `pt-BR`), lower case.
+pub fn base_language(code: &str) -> String {
+    code.split(['-', '_'])
+        .next()
+        .unwrap_or(code)
+        .to_ascii_lowercase()
+}
+
+/// `selector` taking its sound in the language `filter` names first (#1961), as it was
+/// otherwise: each alternative that takes the best sound (`bv*+ba`, `ba`) is tried with the
+/// filter first (`bv*+ba[language=de]/bv*+ba`), and a conversion gets it after it
+/// (`mp3:320[language=de]`). A page without that language comes with the sound it had before,
+/// the original's. Formats named by their ID, and the best files of both, are left as they are.
+pub fn with_language(selector: &str, filter: &str) -> String {
+    if filter_language(filter).is_none() {
+        return selector.to_owned();
+    }
+    if let Some((base, _)) = conversion_parts(selector) {
+        return format!("{base}{filter}");
+    }
+    let mut out: Vec<String> = Vec::new();
+    for alt in selector.split('/') {
+        let filtered = alt
+            .split('+')
+            .map(|part| {
+                let (base, rest) = part.find('[').map_or((part, ""), |i| part.split_at(i));
+                let best_sound = matches!(base.trim(), "ba" | "ba*" | "bestaudio" | "bestaudio*");
+                if best_sound && !rest.contains("[language") {
+                    format!("{base}{filter}{rest}")
+                } else {
+                    part.to_owned()
+                }
+            })
+            .collect::<Vec<_>>()
+            .join("+");
+        for a in [filtered, alt.to_owned()] {
+            if !out.contains(&a) {
+                out.push(a);
+            }
+        }
+    }
+    out.join("/")
 }
 
 /// An MP3 choice's selector: `mp3:<kbps>`, the best sound converted to MP3 by ffmpeg at that
@@ -989,6 +1277,7 @@ fn videos(v: &Video, can_merge: bool, audio: Option<&Format>) -> Vec<Choice> {
                 codec: l.codec.map(str::to_owned),
                 range: range.map(str::to_owned),
                 kbps: None,
+                language: None,
             }
         })
         .collect()
@@ -1105,6 +1394,7 @@ fn compatible(v: &Video, can_merge: bool, sounds: &[&Format]) -> Option<Choice> 
         codec: Some("H.264".into()),
         range: None,
         kbps: None,
+        language: None,
     })
 }
 
@@ -1232,6 +1522,164 @@ pub fn choices(v: &Video, can_merge: bool) -> Vec<Choice> {
             ..Default::default()
         });
     }
+    out
+}
+
+/// One of the languages a video's sound comes in (#1961).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct SoundLanguage {
+    /// yt-dlp's code (`en`, `de`, `pt-BR`, `en-desc` for an audio description).
+    pub code: String,
+    /// The video's own sound, the one it was made with; the others are dubbed.
+    pub original: bool,
+}
+
+/// The languages video `v`'s sound comes in, the original first, then the others by code; none
+/// when the page names fewer than two (a video in one language looks as before). The original is
+/// the language the page says the video is in, when one of its sounds is; else the one a site
+/// ranks above the others (`language_preference`: YouTube's original above its dubs); else the
+/// sound yt-dlp picks by default (an HLS stream's `DEFAULT=YES`). A page that tells none of these
+/// has no original marked, and comes with its first.
+pub fn sound_languages(v: &Video) -> Vec<SoundLanguage> {
+    let mut codes: Vec<&str> = Vec::new();
+    let ranked = sounds(v, true);
+    let with_picture = v.formats.iter().filter(|f| f.audio && f.video);
+    for f in ranked.iter().copied().chain(with_picture) {
+        if let Some(code) = f.language.as_deref()
+            && !codes.contains(&code)
+        {
+            codes.push(code);
+        }
+    }
+    if codes.len() < 2 {
+        return Vec::new();
+    }
+    let spoken = v.language.as_deref();
+    let with_sound = |f: &&Format| f.audio && f.language.is_some();
+    // The one sound a site ranks above every other language's.
+    let ranked_first = || {
+        let top = v
+            .formats
+            .iter()
+            .filter(with_sound)
+            .filter_map(|f| f.language_preference)
+            .fold(None, |m: Option<f64>, p| Some(m.map_or(p, |m| m.max(p))))?;
+        let mut langs = v
+            .formats
+            .iter()
+            .filter(with_sound)
+            .filter(|f| f.language_preference == Some(top))
+            .filter_map(|f| f.language.as_deref());
+        let first = langs.next()?;
+        let others =
+            v.formats.iter().filter(with_sound).any(|f| {
+                f.language.as_deref() != Some(first) && f.language_preference != Some(top)
+            });
+        (langs.all(|l| l == first) && others).then_some(first)
+    };
+    // The sound of yt-dlp's own pick.
+    let picked = || {
+        v.formats
+            .iter()
+            .filter(with_sound)
+            .find(|f| v.picked.contains(&f.id))
+            .and_then(|f| f.language.as_deref())
+    };
+    let original = spoken
+        .and_then(|s| codes.iter().copied().find(|c| c.eq_ignore_ascii_case(s)))
+        .or_else(|| {
+            let s = base_language(spoken?);
+            codes.iter().copied().find(|c| base_language(c) == s)
+        })
+        .or_else(ranked_first)
+        .or_else(picked)
+        .map(str::to_owned);
+    let mut out: Vec<SoundLanguage> = codes
+        .into_iter()
+        .map(|code| SoundLanguage {
+            original: original.as_deref() == Some(code),
+            code: code.to_owned(),
+        })
+        .collect();
+    out.sort_by(|a, b| b.original.cmp(&a.original).then(a.code.cmp(&b.code)));
+    out
+}
+
+/// The language among `languages` that `wanted` asks for (#1961: Options' preferred one): that
+/// very code, else one of its language (`pt` for `pt-BR`, `pt-BR` for `pt`), the first listed.
+pub fn pick_language<'a>(
+    languages: &'a [SoundLanguage],
+    wanted: &str,
+) -> Option<&'a SoundLanguage> {
+    let wanted = wanted.trim();
+    if wanted.is_empty() {
+        return None;
+    }
+    languages
+        .iter()
+        .find(|l| l.code.eq_ignore_ascii_case(wanted))
+        .or_else(|| {
+            let base = base_language(wanted);
+            languages.iter().find(|l| base_language(&l.code) == base)
+        })
+}
+
+/// [`choices`] with the sound in `language` (#1961), one of [`sound_languages`] (the original
+/// when none, or one the page doesn't have): each line sized with that language's sound and
+/// downloading it, merged with the picture; a video carrying a sound of another language is left
+/// out. Each says its language ([`Choice::language`]). A page with one language: its [`choices`].
+pub fn choices_in(v: &Video, can_merge: bool, language: Option<&str>) -> Vec<Choice> {
+    let languages = sound_languages(v);
+    let Some(lang) = language
+        .and_then(|l| languages.iter().find(|s| s.code == l))
+        .or_else(|| languages.first())
+        .map(|l| l.code.clone())
+    else {
+        return choices(v, can_merge);
+    };
+    let Some(filter) = language_filter(&lang, false) else {
+        return choices(v, can_merge);
+    };
+    let mut only = v.clone();
+    only.formats
+        .retain(|f| !f.audio || f.language.as_deref() == Some(lang.as_str()));
+    choices(&only, can_merge)
+        .into_iter()
+        .map(|mut c| {
+            c.selector = with_language(&c.selector, &filter);
+            c.language = Some(lang.clone());
+            c
+        })
+        .collect()
+}
+
+/// The choices of one list for every language (#1961: the browser's quality menu): those in
+/// `preferred` when the page has it (Options' sound language, [`pick_language`]), else the
+/// original's; then, after that language's sounds as the site has them, each other language's
+/// best such sound. A page with one language: its [`choices`].
+pub fn choices_by_language(v: &Video, can_merge: bool, preferred: Option<&str>) -> Vec<Choice> {
+    let languages = sound_languages(v);
+    let Some(first) = preferred
+        .and_then(|p| pick_language(&languages, p))
+        .or_else(|| languages.first())
+    else {
+        return choices(v, can_merge);
+    };
+    let mut out = choices_in(v, can_merge, Some(&first.code));
+    let after = out
+        .iter()
+        .rposition(|c| original_sound(&c.selector))
+        .map_or(out.len(), |i| i + 1);
+    let others: Vec<Choice> = languages
+        .iter()
+        .filter(|l| l.code != first.code)
+        .filter_map(|l| {
+            choices_in(v, can_merge, Some(&l.code))
+                .into_iter()
+                .find(|c| original_sound(&c.selector))
+        })
+        .collect();
+    out.splice(after..after, others);
     out
 }
 
@@ -1627,6 +2075,7 @@ mod tests {
             direct: false,
             needs_js_runtime: false,
             page_titled: false,
+            picked: Vec::new(),
         };
         let labels: Vec<String> = choices(&v, true)
             .into_iter()
@@ -1854,6 +2303,44 @@ mod tests {
         assert_eq!(typed_scripts(program.clone()), program);
     }
 
+    #[test]
+    fn a_scripts_video_with_non_mime_format_id_gets_its_real_type() {
+        let with_video_ext = br#"{
+            "title": "clip",
+            "ext": "php",
+            "format_id": "720p",
+            "video_ext": "mp4",
+            "url": "https://u.test/remote_control.php?id=3",
+            "formats": [{"format_id": "720p", "ext": "php", "video_ext": "mp4", "url": "https://u.test/remote_control.php?id=3"}],
+            "requested_downloads": [{"format_id": "720p", "ext": "php", "video_ext": "mp4", "url": "https://u.test/remote_control.php?id=3"}]
+        }"#;
+        let fixed: serde_json::Value =
+            serde_json::from_slice(&typed_scripts(with_video_ext.to_vec())).unwrap();
+        assert_eq!(fixed["ext"], "mp4");
+        assert_eq!(fixed["formats"][0]["ext"], "mp4");
+        assert_eq!(fixed["requested_downloads"][0]["ext"], "mp4");
+
+        let with_hls = br#"{"title": "live", "ext": "php", "format_id": "0", "protocol": "m3u8_native", "url": "https://u.test/play.php?id=1"}"#;
+        let fixed: serde_json::Value =
+            serde_json::from_slice(&typed_scripts(with_hls.to_vec())).unwrap();
+        assert_eq!(fixed["ext"], "mp4");
+
+        let with_vp9 = br#"{"title": "v", "ext": "php", "format_id": "hd", "vcodec": "vp9", "url": "https://u.test/play.php"}"#;
+        let fixed: serde_json::Value =
+            serde_json::from_slice(&typed_scripts(with_vp9.to_vec())).unwrap();
+        assert_eq!(fixed["ext"], "webm");
+
+        let audio_only = br#"{"title": "a", "ext": "php", "format_id": "0", "vcodec": "none", "acodec": "mp4a.40.2", "url": "https://u.test/play.php"}"#;
+        let fixed: serde_json::Value =
+            serde_json::from_slice(&typed_scripts(audio_only.to_vec())).unwrap();
+        assert_eq!(fixed["ext"], "m4a");
+
+        let with_height = br#"{"title": "v", "ext": "php", "format_id": "720p", "height": 720, "url": "https://u.test/play.php"}"#;
+        let fixed: serde_json::Value =
+            serde_json::from_slice(&typed_scripts(with_height.to_vec())).unwrap();
+        assert_eq!(fixed["ext"], "mp4");
+    }
+
     /// #320: yt-dlp's answer for a plain file (real output, 2026.10.26) says `direct` and no size.
     #[test]
     fn a_direct_file_takes_the_size_the_server_said() {
@@ -1872,6 +2359,35 @@ mod tests {
         let sized =
             r#"{"title": "t", "direct": true, "formats": [{"format_id": "mp4", "filesize": 9}]}"#;
         assert!(!parse(sized.as_bytes()).unwrap().needs_size());
+    }
+
+    /// #2199: an Instagram reel's formats (yt-dlp's shape, addresses made up): plain files with
+    /// no size, whose servers are asked, with the headers yt-dlp sends; a stream's and a sized
+    /// one's are not.
+    #[test]
+    fn plain_files_without_a_size_are_asked_of_their_servers() {
+        let json = r#"{"title": "reel", "duration": 12.5, "formats": [
+            {"format_id": "8", "ext": "mp4", "height": 1280, "width": 720, "vcodec": "avc1",
+             "acodec": "mp4a", "protocol": "https", "url": "https://cdn.test/v/8.mp4?sig=1",
+             "http_headers": {"User-Agent": "Mozilla/5.0", "Referer": "https://site.test/"}},
+            {"format_id": "hls-1", "ext": "mp4", "height": 720, "vcodec": "avc1",
+             "acodec": "mp4a", "protocol": "m3u8_native", "url": "https://cdn.test/v.m3u8"},
+            {"format_id": "9", "ext": "mp4", "height": 640, "vcodec": "avc1", "acodec": "mp4a",
+             "protocol": "https", "url": "https://cdn.test/v/9.mp4", "filesize": 1000},
+            {"format_id": "10", "ext": "mp4", "height": 480, "vcodec": "avc1",
+             "acodec": "mp4a", "url": "ftp://cdn.test/v/10.mp4"}]}"#;
+        let mut v = parse(json.as_bytes()).unwrap();
+        let asks = v.sizes_to_ask();
+        assert_eq!(asks.len(), 1, "{asks:?}");
+        let (index, address, headers) = &asks[0];
+        assert_eq!(v.formats[*index].id, "8");
+        assert_eq!(address, "https://cdn.test/v/8.mp4?sig=1");
+        assert!(headers.contains(&("Referer".into(), "https://site.test/".into())));
+        assert_eq!(v.formats[*index].size, None);
+        v.set_format_size(*index, 2_345_678);
+        assert!(v.sizes_to_ask().is_empty());
+        let f = &v.formats[*index];
+        assert_eq!((f.size, f.approx), (Some(2_345_678), false));
     }
 
     /// #1458: yt-dlp's answer for a plain file whose server sends it as
@@ -2355,5 +2871,235 @@ mod tests {
         );
         // A choice that names no exact height isn't moved to another one (video.rs, #94).
         assert!(!compatible_selector(true, Some(1080)).contains("[height="));
+    }
+    /// #1961: a YouTube video with dubbed tracks (yt-dlp 2026.08: each sound format once per
+    /// language, `251-0`…, the original's `language_preference` 10), cut down.
+    const DUBBED: &str = r#"{"title": "T", "duration": 272, "language": "en", "formats": [
+        {"format_id": "251-0", "ext": "webm", "vcodec": "none", "acodec": "opus", "language": "fr", "language_preference": -1, "filesize": 4537616, "tbr": 133},
+        {"format_id": "251-1", "ext": "webm", "vcodec": "none", "acodec": "opus", "language": "de", "language_preference": -1, "filesize": 4674698, "tbr": 137},
+        {"format_id": "251-7", "ext": "webm", "vcodec": "none", "acodec": "opus", "language": "en", "language_preference": 10, "filesize": 4235275, "tbr": 124},
+        {"format_id": "140-0", "ext": "m4a", "vcodec": "none", "acodec": "mp4a.40.2", "language": "de", "language_preference": -1, "filesize": 4406590},
+        {"format_id": "140-2", "ext": "m4a", "vcodec": "none", "acodec": "mp4a.40.2", "language": "fr", "language_preference": -1, "filesize": 4406590},
+        {"format_id": "140-7", "ext": "m4a", "vcodec": "none", "acodec": "mp4a.40.2", "language": "en", "language_preference": 10, "filesize": 4406215},
+        {"format_id": "233-1", "ext": "mp4", "vcodec": "none", "acodec": null, "language": "de\"]/b", "protocol": "m3u8_native"},
+        {"format_id": "18", "ext": "mp4", "height": 360, "vcodec": "avc1.42001E", "acodec": "mp4a.40.2", "language": "en", "filesize": 9000000},
+        {"format_id": "399", "ext": "mp4", "height": 1080, "fps": 30, "vcodec": "av01.0.08M.08", "acodec": "none", "filesize": 40000000},
+        {"format_id": "137", "ext": "mp4", "height": 1080, "fps": 30, "vcodec": "avc1.640028", "acodec": "none", "filesize": 60000000}]}"#;
+
+    #[test]
+    fn a_videos_sound_languages_the_original_first() {
+        let v = parse(DUBBED.as_bytes()).unwrap();
+        let langs = sound_languages(&v);
+        let codes: Vec<(&str, bool)> = langs
+            .iter()
+            .map(|l| (l.code.as_str(), l.original))
+            .collect();
+        // A language a selector can't name is none (the HLS one's here).
+        assert_eq!(codes, [("en", true), ("de", false), ("fr", false)]);
+        assert_eq!(pick_language(&langs, "DE").map(|l| &*l.code), Some("de"));
+        assert_eq!(pick_language(&langs, "fr-CA").map(|l| &*l.code), Some("fr"));
+        assert_eq!(pick_language(&langs, "ja"), None);
+        // One language: nothing to choose, the choices as before.
+        let one = parse(PORTRAIT.as_bytes()).unwrap();
+        assert!(sound_languages(&one).is_empty());
+        assert_eq!(choices_in(&one, true, Some("de")), choices(&one, true));
+        assert!(choices(&one, true).iter().all(|c| c.language.is_none()));
+    }
+
+    /// #1961: a page that doesn't say its language (an HLS stream's sounds, as yt-dlp's generic
+    /// reader lists them): the original is the one yt-dlp picks by default (`DEFAULT=YES`).
+    #[test]
+    fn the_original_of_a_stream_is_yt_dlps_pick() {
+        let page = |picked: &str| {
+            format!(
+                r#"{{"title": "T", "duration": 20, "format_id": "{picked}", "formats": [
+                {{"format_id": "hls-group_aud-audio_2", "ext": "mp4", "vcodec": "none", "language": "de", "protocol": "m3u8_native"}},
+                {{"format_id": "hls-group_aud-audio_1", "ext": "mp4", "vcodec": "none", "language": "en", "protocol": "m3u8_native"}},
+                {{"format_id": "hls-764", "ext": "mp4", "height": 360, "vcodec": "avc1.64001e", "acodec": "none", "protocol": "m3u8_native"}}]}}"#
+            )
+        };
+        let langs = |picked: &str| -> Vec<(String, bool)> {
+            sound_languages(&parse(page(picked).as_bytes()).unwrap())
+                .into_iter()
+                .map(|l| (l.code, l.original))
+                .collect()
+        };
+        assert_eq!(
+            langs("hls-764+hls-group_aud-audio_1"),
+            [("en".to_owned(), true), ("de".to_owned(), false)]
+        );
+        assert_eq!(
+            langs("hls-764+hls-group_aud-audio_2"),
+            [("de".to_owned(), true), ("en".to_owned(), false)]
+        );
+        // Nothing says which: none marked, by code.
+        assert_eq!(
+            langs("hls-764"),
+            [("de".to_owned(), false), ("en".to_owned(), false)]
+        );
+    }
+
+    #[test]
+    fn the_choices_in_a_dubbed_language_take_its_sound() {
+        let v = parse(DUBBED.as_bytes()).unwrap();
+        let de = choices_in(&v, true, Some("de"));
+        assert!(de.iter().all(|c| c.language.as_deref() == Some("de")));
+        let by = |label: &str| {
+            de.iter()
+                .find(|c| c.label == label)
+                .unwrap_or_else(|| panic!("{label}"))
+        };
+        // The picture with that language's best sound, sized with it; should the page no longer
+        // offer them, the nearest in that language, else the original's.
+        let av1 = by("1080p MP4 · AV1 · 30 fps");
+        assert_eq!(
+            av1.selector,
+            "399+251-1/bv*[height=1080][vcodec^=av01]+ba[language=de]/bv*[height=1080][vcodec^=av01]+ba/bv*[height=1080]+ba[language=de]/bv*[height=1080]+ba/b[height=1080]"
+        );
+        assert_eq!(av1.size, Some(40000000 + 4674698));
+        // The 360p that carries the English sound isn't a German line.
+        assert!(!de.iter().any(|c| c.height == Some(360)));
+        let compatible = de.iter().find(|c| is_compatible(c)).unwrap();
+        assert!(
+            compatible.selector.starts_with(
+                "137+140-0/bv[vcodec^=avc][height<=1080]+ba[language=de][acodec^=mp4a]/"
+            ),
+            "{}",
+            compatible.selector
+        );
+        assert_eq!(
+            by("Audio only original WEBM").selector,
+            "251-1/ba[language=de]/ba"
+        );
+        assert_eq!(
+            by("Audio only original M4A").selector,
+            "140-0/ba[language=de]/ba"
+        );
+        let mp3 = by("Audio only MP3 320 kbps");
+        assert_eq!(mp3.selector, "mp3:320[language=de]");
+        assert!(original_sound(&by("Audio only original M4A").selector));
+        // Converted from that language's sound, else the original's.
+        assert_eq!(
+            audio_conversion(&mp3.selector),
+            Some(AudioOut {
+                format: "mp3",
+                quality: Some("320K".into()),
+                sound: "ba[language=de]/ba/b".into(),
+            })
+        );
+        assert_eq!(
+            audio_conversion("opus:[language^=pt]").map(|a| a.sound),
+            Some("ba[language^=pt]/ba/b".into())
+        );
+        // Without a language, as before; anything else after it isn't a conversion.
+        assert_eq!(
+            audio_conversion("flac:").map(|a| a.sound),
+            Some("ba/b".into())
+        );
+        assert_eq!(audio_conversion("mp3:320[height=1]"), None);
+        assert_eq!(audio_conversion("mp3:320[language=de]/b"), None);
+        // The original is the default, and a language the page doesn't have is it too.
+        assert_eq!(choices_in(&v, true, None), choices_in(&v, true, Some("en")));
+        assert_eq!(
+            choices_in(&v, true, Some("ja")),
+            choices_in(&v, true, Some("en"))
+        );
+        let en = choices_in(&v, true, None);
+        assert!(en.iter().any(|c| c.height == Some(360)));
+    }
+
+    #[test]
+    fn one_list_for_every_language() {
+        let v = parse(DUBBED.as_bytes()).unwrap();
+        let all = choices_by_language(&v, true, Some("de"));
+        let sounds: Vec<(&str, &str)> = all
+            .iter()
+            .filter(|c| original_sound(&c.selector))
+            .map(|c| (c.selector.as_str(), c.language.as_deref().unwrap()))
+            .collect();
+        // Options' language's first, then each other's best sound as the site has it.
+        assert_eq!(
+            sounds,
+            [
+                ("251-1/ba[language=de]/ba", "de"),
+                ("140-0/ba[language=de]/ba", "de"),
+                ("251-7/ba[language=en]/ba", "en"),
+                ("251-0/ba[language=fr]/ba", "fr"),
+            ]
+        );
+        assert!(all[0].selector.starts_with("399+251-1/"));
+        // The conversions after them, in Options' language.
+        assert_eq!(all.last().unwrap().selector, "flac:[language=de]");
+        // No language in Options (or one the video doesn't have): the original's first.
+        assert!(
+            choices_by_language(&v, true, None)[0]
+                .selector
+                .starts_with("399+251-7/")
+        );
+        assert!(
+            choices_by_language(&v, true, Some("ja"))[0]
+                .selector
+                .starts_with("399+251-7/")
+        );
+    }
+
+    #[test]
+    fn a_selector_prefers_a_language_its_sound_falls_back_from() {
+        let de = language_filter("de", true).unwrap();
+        assert_eq!(de, "[language^=de]");
+        assert_eq!(language_filter("pt-BR", false).unwrap(), "[language=pt-BR]");
+        assert_eq!(language_filter("pt-BR", true).unwrap(), "[language^=pt]");
+        for bad in ["", "und", "de]/b", "de\"", "-x", "a b"] {
+            assert_eq!(language_filter(bad, true), None, "{bad}");
+        }
+        // A playlist's qualities (#69): each takes the best sound in that language, else the
+        // one it took before.
+        assert_eq!(
+            with_language("bv*+ba/b", &de),
+            "bv*+ba[language^=de]/bv*+ba/b"
+        );
+        assert_eq!(
+            with_language("bv*[height<=1080]+ba/b[height<=1080]", &de),
+            "bv*[height<=1080]+ba[language^=de]/bv*[height<=1080]+ba/b[height<=1080]"
+        );
+        assert_eq!(
+            with_language(&compatible_selector(true, None), &de),
+            "bv[vcodec^=avc]+ba[language^=de][acodec^=mp4a]/bv[vcodec^=avc]+ba[acodec^=mp4a]/b[vcodec^=avc][acodec^=mp4a]"
+        );
+        assert_eq!(with_language("ba", &de), "ba[language^=de]/ba");
+        assert_eq!(with_language("b", &de), "b");
+        assert_eq!(with_language("mp3:320", &de), "mp3:320[language^=de]");
+        assert_eq!(with_language("opus:", &de), "opus:[language^=de]");
+        // Once only, and never with a filter that isn't a language's.
+        assert_eq!(
+            with_language("ba[language^=de]/ba", &de),
+            "ba[language^=de]/ba"
+        );
+        assert_eq!(with_language("bv*+ba", "[height=1]"), "bv*+ba");
+        assert!(sound_only(&with_language("ba", &de), ""));
+        assert!(sound_only(&with_language("flac:", &de), ""));
+    }
+
+    #[test]
+    fn sec_fetch_args_computes_site_from_referer() {
+        let args = sec_fetch_args(
+            "https://video.cizgivedizi.net/abc",
+            Some("https://cizgivedizi.net/dizi/bluey"),
+        )
+        .unwrap();
+        assert_eq!(
+            args,
+            vec![
+                "--add-header",
+                "Sec-Fetch-Site:same-site",
+                "--add-header",
+                "Sec-Fetch-Mode:no-cors",
+                "--add-header",
+                "Sec-Fetch-Dest:video",
+            ]
+        );
+        assert!(is_forbidden_lookup("HTTP Error 403: Forbidden"));
+        assert!(!is_forbidden_lookup("HTTP Error 404: Not Found"));
+        assert!(!is_forbidden_lookup("[youtube] a403b: Video unavailable"));
     }
 }

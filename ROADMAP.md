@@ -1,8 +1,8 @@
 # Roadmap
 
-What's done for version 0.5.2, what's being built, and what's planned. Each item links to its
-issue, where the details and the discussion are. Released changes are in
-[CHANGELOG.md](CHANGELOG.md). Bug reports are welcome in
+What's in version 0.5.2, what's done for version 0.6.0, what's being built, and what's
+planned. Each item links to its issue, where the details and the discussion are. Released
+changes are in [CHANGELOG.md](CHANGELOG.md). Bug reports are welcome in
 [Issues](https://github.com/anefzaoui/misterdownloadmanager/issues), ideas in
 [Discussions](https://github.com/anefzaoui/misterdownloadmanager/discussions/categories/ideas).
 
@@ -84,6 +84,8 @@ Everything below ships together, in version 0.5.0.
 - ✅ Better translations in every language: each language has a style guide and the terms its
   reviewers settled, and every machine translation of the program and the website was reviewed
   again against them
+- ✅ The newest texts of the program and the website translated into every language (machine
+  translations, marked for review; a person's rows untouched)
 - ✅ Linux: browser integration reaches Brave Origin (and the Beta, Dev and Nightly versions of
   Brave, Chrome and Edge, and Vivaldi's snapshot); on macOS Brave is set up where it reads it,
   Chrome's folder. From the AppImage, the helper program the browsers start is copied out
@@ -567,10 +569,540 @@ Bug fixes from the first days of 0.5.0, a Safari extension, and more file types.
   ([#311](https://github.com/anefzaoui/misterdownloadmanager/issues/311))
 - ✅ The Download video button on YouTube in Chrome, Edge, Brave, Opera and Vivaldi
 
-## Done since 0.5.2
+## Version 0.6.0
 
-These ship in the next version.
+Everything below ships together, in version 0.6.0, the next release.
 
+- ✅ macOS: choose a running download in the menu bar to open its progress window. The menu
+  shows the file name and percentage when available, above the existing tray commands. The Dock icon
+  stays visible by default and can be hidden when closing the main window while completion dialogs can still appear. Optional
+  launch at login starts in the menu bar with the main window hidden
+  ([#1732](https://github.com/anefzaoui/misterdownloadmanager/issues/1732)).
+- ✅ Link grabber's window can be resized and maximized: the list takes the room it gains, and it
+  opens at the size it was left at; Ctrl-click, Shift-click (and Shift with the arrows) and Ctrl+A highlight
+  several rows, which Space or the right-click menu's **Check** / **Uncheck** tick or untick
+  together ([#973](https://github.com/anefzaoui/misterdownloadmanager/discussions/973),
+  [#972](https://github.com/anefzaoui/misterdownloadmanager/discussions/972))
+- ✅ Silence automatic 7-Zip reminders across restarts while keeping the explanation for manual extraction
+  ([#2152](https://github.com/anefzaoui/misterdownloadmanager/issues/2152))
+- ✅ Android: Chinese, Japanese and Korean each drawn with the face the phone names for them
+  ([#2308](https://github.com/anefzaoui/misterdownloadmanager/issues/2308))
+- ✅ Chinese (Simplified): Windows punctuation, one word per feature and about 90 sentences
+  reworded ([#2052](https://github.com/anefzaoui/misterdownloadmanager/pull/2052))
+- ✅ **Preview while downloading**: right-click an unfinished video or sound file → **Preview**
+  plays it in its player while it downloads, in order from the start; a torrent's opens its
+  largest chosen video or sound file. What Preview makes to open it is removed once it is over
+  ([#2369](https://github.com/anefzaoui/misterdownloadmanager/issues/2369), asked in [#1378](https://github.com/anefzaoui/misterdownloadmanager/discussions/1378))
+- ✅ Windows 10 1507 (build 10240): MDM starts; the display-scaling functions of 1607 and
+  later are looked up as it starts instead of linked
+  ([#2277](https://github.com/anefzaoui/misterdownloadmanager/issues/2277))
+- ✅ Android: Chinese, Japanese and Korean each drawn with the face the phone names for them
+  ([#2308](https://github.com/anefzaoui/misterdownloadmanager/issues/2308))
+- ✅ Open the torrent file list while the saved file and progress map load in the background
+  ([#2198](https://github.com/anefzaoui/misterdownloadmanager/issues/2198)).
+- ✅ **A slim ffmpeg of MDM's own** on Windows (x64, ARM64 and now 32-bit): only what MDM uses,
+  about 7 MB to download instead of 77, every video feature tested against it on each processor
+  ([discussion #2316](https://github.com/anefzaoui/misterdownloadmanager/discussions/2316))
+- ✅ A video look-up that can't read the cookies of the browser chosen in **Options → Sites
+  Logins** is tried once without them, so a public video still lists its qualities (part of
+  [#2254](https://github.com/anefzaoui/misterdownloadmanager/issues/2254))
+- ✅ **macOS: respect the system region** for date order, clock format and the first day of the week
+  ([#2154](https://github.com/anefzaoui/misterdownloadmanager/issues/2154))
+- ✅ **aria2's RPC**: AriaNg, browser add-ons made for aria2, NAS tools and scripts send their
+  downloads to MDM over aria2's JSON-RPC (HTTP and WebSocket, with its notifications), off by
+  default, with a secret, this computer only unless the local network is allowed
+  (**Options → Remote → aria2 RPC...**, `MDM_ARIA2=on` on a server)
+  ([#2171](https://github.com/anefzaoui/misterdownloadmanager/issues/2171))
+- ✅ **Send to device**: right-click a download → **Send to ▸** a paired phone or computer (and
+  **Send to** in Download File Info and Download video); devices on the network found with
+  DNS-SD, paired with the code they show; an unfinished download goes as its address with its
+  cookies, a finished one as its file (resumable, checked by its SHA-256); the Google Play
+  edition never takes a YouTube address, it gets the file
+  ([#2141](https://github.com/anefzaoui/misterdownloadmanager/issues/2141)). The phone's side
+  comes with the Android app
+- ✅ A **Download duration** column in the main download list showing active download time (`MM:SS`
+  or `HH:MM:SS`, excluding pauses, app downtime and torrent seeding), hidden by default and
+  sortable by clicking its header (unmeasured items always at the bottom)
+  ([#2116](https://github.com/anefzaoui/misterdownloadmanager/issues/2116), from
+  [discussion #2082](https://github.com/anefzaoui/misterdownloadmanager/discussions/2082))
+- ✅ Headless / Docker server: configure custom download categories via `MDM_CATEGORIES` or
+  `--categories` (comma-separated names, optional file extensions and folders)
+- ✅ Magnet links clicked in the browser reach MDM's **Add torrent** window while Torrent settings take torrents, even without OS protocol association; right-click **Download with Mister Download Manager** sends a magnet link regardless of that setting ([#2025](https://github.com/anefzaoui/misterdownloadmanager/issues/2025))
+- ✅ **Tasks → Torrent settings... → Own trackers...** opens a window for your own trackers (one address a line, `http`,
+  `https`, or `udp`), added after a new public torrent's own trackers (never to private torrents,
+  and local-network trackers are refused). Existing torrents keep their trackers, it works beside
+  the public tracker list without duplicates, and `misterdownloadmanager-cli torrent-get` follows it
+  ([#1959](https://github.com/anefzaoui/misterdownloadmanager/issues/1959), from
+  [#1507](https://github.com/anefzaoui/misterdownloadmanager/discussions/1507))
+- ✅ Torrents: ticking another file on a finished torrent no longer re-checks every piece already on
+  disk: MDM keeps the piece map when a finished torrent leaves the session (when sharing is off or
+  a seeding limit is reached) and removes it on delete, Recheck, or file replacement
+  ([#2079](https://github.com/anefzaoui/misterdownloadmanager/issues/2079))
+- ✅ The browser add-on's Download video button over TikTok's videos in Chromium browsers (a player
+  that paints its picture on a canvas over a transparent video), checked logged out on a video's own
+  page and its feed at Facebook, X, LinkedIn, Reddit, TikTok and Dailymotion
+- ✅ Torrents: names a disk can't hold as they are (a `/` or `\` inside a name, control characters,
+  Windows' reserved characters and device names) are downloaded under plain names instead of
+  refusing the torrent ([#2077](https://github.com/anefzaoui/misterdownloadmanager/issues/2077))
+- ✅ Torrents: with files unticked, the list counts the ticked files only (downloaded and size),
+  as Properties does ([#2080](https://github.com/anefzaoui/misterdownloadmanager/issues/2080))
+- ✅ Torrents: a torrent of many files stays within its budget of open files when a file is
+  opened again and at a pause (a follow-up to #2060)
+- ✅ The browser add-on's Download video button checked on about 30 video sites and player types in
+  Chrome and Firefox, and shown where it was missing: YouTube embedded in other sites before it plays,
+  a player in a lightbox (a modal dialog or a popover), a player with a closed shadow root, one written
+  into a frame of the page's own, a page that keeps the pointer's moves, and an Instagram reel on its
+  own page (muted and looping at first); a pre-roll ad's player no longer gets the button
+- ✅ Downloads that redirect through other sites keep the cookies each site needs: the browser
+  add-on hands over the cookies of every address the download went through (partitioned ones
+  included), MDM keeps those a server sets along the way, and each site gets only its own
+  ([#1540](https://github.com/anefzaoui/misterdownloadmanager/issues/1540); thanks to
+  [@solovyov-jenya2004](https://github.com/solovyov-jenya2004))
+- ✅ Large videos with chapters: after the streams are in, the MP4's index is moved to the front
+  of the file by the last of yt-dlp's passes only, not by each one (a full rewrite of the file
+  each time); the finished file is the same, byte for byte, and a 3 GB video with chapters writes
+  about a quarter less after its download (a third less with its subtitles in the file)
+  ([#2098](https://github.com/anefzaoui/misterdownloadmanager/issues/2098))
+- ✅ Download video: choose the language of a video's sound when it comes in several (YouTube's
+  dubbed tracks), the original first and marked; every quality, Audio only and MP3, Opus and
+  FLAC take that language's sound, and the button over a video says each line's language.
+  Options → Regional chooses one for every video and playlist, the original when a video lacks
+  it ([#1961](https://github.com/anefzaoui/misterdownloadmanager/issues/1961); thanks to
+  [@toji2002](https://github.com/toji2002), [@Hanif-afzal](https://github.com/Hanif-afzal) and
+  [@twistedwolfyt00](https://github.com/twistedwolfyt00))
+- ✅ Audio only downloads: the video's thumbnail as the cover of an MP3, M4A, Opus or FLAC file,
+  put in by ffmpeg without encoding the sound again; a box in Download video, kept as you leave
+  it ([#1962](https://github.com/anefzaoui/misterdownloadmanager/issues/1962); thanks to
+  [@twistedwolfyt00](https://github.com/twistedwolfyt00))
+- ✅ MDM's window toolkit (egui) on the same copy as the Craft suite's libraries (storytold's
+  `next`), MDM's own fixes rebased on it: every window, menus included, connected to screen
+  readers before it first shows, and accessibility stays on while any window is read
+- ✅ The shared Craft libraries for saving files and for translations brought up to date: the
+  temporary files a save cut short by a crash leaves in the data folder are removed at the next
+  start, and a file saved over keeps more of the original (its attributes, its group)
+- ✅ The shared Craft libraries for saving files and for translations brought up to date: the
+  temporary files a save cut short by a crash leaves in the data folder are removed at the next
+  start, and a file saved over keeps more of the original (its attributes, its group)
+- ✅ Google Drive shared folders: a folder's link in Add URL, Link grabber or the browser's
+  right-click command opens its files and its subfolders' in Link grabber, ticked, named and
+  sized as Drive lists them, downloaded into the same folders on disk; Docs, Sheets and Slides
+  as Office files; a folder shared with your account only, with the browser's sign-in; Drive's
+  refusals said per file as for single files, and a folder of more than 50 items said as listed
+  in part ([#2032](https://github.com/anefzaoui/misterdownloadmanager/issues/2032))
+- ✅ **No proxy/socks** chosen in Options → Proxy / Socks keeps yt-dlp and gallery-dl direct too, off Windows'
+  proxy and the proxy variables; the untouched default still follows them, and so does a list saved before
+  ([#1616](https://github.com/anefzaoui/misterdownloadmanager/issues/1616))
+- ✅ The window no longer freezes while an antivirus scans a file MDM opens
+  ([#1292](https://github.com/anefzaoui/misterdownloadmanager/issues/1292); thanks to
+  [@seifmoustafa](https://github.com/seifmoustafa) and
+  [@fernandopeguero](https://github.com/fernandopeguero)): fonts, archive tests, Options' look
+  for 7-Zip, theme files and sounds are read beside the window, and test builds log any file
+  the window's thread opens
+- ✅ The command line's `torrent-info` and `torrent-get` hold their torrent session to the network
+  adapter chosen in Options → Connection, and don't start while it isn't connected
+  ([#2050](https://github.com/anefzaoui/misterdownloadmanager/issues/2050); thanks to
+  [@abdul-karim-mia](https://github.com/abdul-karim-mia))
+- ✅ macOS: a download from the browser brings up its Download File Info window alone, not the
+  main window with it
+- ✅ macOS: a dialog MDM brought up over another app hands the keyboard back to that app when it
+  closes, instead of MDM’s main window coming up in its place
+- ✅ The video button follows the pointer smoothly while dragged and stays where it is dropped
+  (it snapped back to its corner or middle from up to 100 px away on a wide player)
+- ✅ Every pull request and every change to main is scanned for signs of a tampered commit: code
+  hidden at the end of long lines, scripts that run on install or when a folder opens, files that
+  aren't what their name says and known indicators; main's whole history once a week
+  (`tools/security/scan_suspicious.py`)
+- ✅ macOS: browser integration recognizes Cra and registers the native messaging host in its
+  Chromium profile without relying on a manifest imported from another browser
+  ([#2090](https://github.com/anefzaoui/misterdownloadmanager/pull/2090))
+- ✅ More file types in the built-in categories: apps and installers (APK, IPA, AppImage, DEB,
+  RPM, Flatpak, Snap, MSIX, DMG, PKG…) in Programs, disc and disk images (ISO, IMG, VHD, VMDK…)
+  and more archives in Compressed, e-books, OpenDocument files and spreadsheets in Documents,
+  OPUS, FLAC, M4B and AIFF in Music, M2TS and MTS in Video; a list you edited stays yours
+  ([#1725](https://github.com/anefzaoui/misterdownloadmanager/issues/1725); thanks to
+  [@twistedwolfyt00](https://github.com/twistedwolfyt00))
+- ✅ Website: live counters under the home page's contributors, the downloads from GitHub (every
+  file of every release) and the browser add-on's users (the Chrome Web Store and Firefox Add-ons), on
+  split-flap tiles that flip up from zero when the page opens; read at most every 15 minutes, the
+  build's figures when they can't be; the site's download figure is now GitHub's real count of every
+  file of every release, read at every build
+- ✅ Windows without a graphics card's driver (Windows Server, a virtual machine, Remote Desktop):
+  MDM offers once to download Mesa's software renderer (llvmpipe), with its size, and from
+  **View → Draw with**; nothing downloads without a click. Checked against MDM's signed list, it
+  draws from the next start before Windows' own software renderer (WARP), which keeps the
+  processor far busier; one that can't draw there is remembered, and WARP draws again
+  ([#476](https://github.com/anefzaoui/misterdownloadmanager/issues/476))
+- ✅ Browser integration on Windows reads the registry as the browsers do, its 32-bit part first: an older entry
+  there that leads nowhere no longer hides MDM's from Edge, Test browser integration says when one is in the way,
+  and MDM's start and its setup for everyone fix it
+  ([#1688](https://github.com/anefzaoui/misterdownloadmanager/issues/1688); thanks to
+  [@Priest6969](https://github.com/Priest6969))
+- ✅ A checksum the server announces that doesn't match no longer fails the download: the file is
+  kept, with a warning in the list, its log, Properties and Download complete; a checksum you
+  enter, or one the site publishes, still must match. A `Content-MD5` beside a body the server
+  says it transformed (PikPak's storage, a compressed answer) isn't checked
+  ([#2064](https://github.com/anefzaoui/misterdownloadmanager/issues/2064); thanks to
+  [@asasass](https://github.com/asasass))
+- ✅ Website FAQ: why installing yt-dlp or another helper times out where GitHub can't be reached, and what to do
+  (a proxy in Options → Proxy / Socks, or Helpers → Use another program)
+  ([#1926](https://github.com/anefzaoui/misterdownloadmanager/issues/1926); thanks to
+  [@HandSome507](https://github.com/HandSome507))
+- ✅ Site rules give a site a proxy: **No proxy** (straight to the site) or one of its own
+  (`host:port`, `socks5://…`) with its login, kept with MDM's other passwords; a download's own
+  proxy first, then the first rule that names the site and sets one, then Options. Video and
+  gallery look-ups for that site go through it too, and the network adapter still holds every
+  connection ([#1960](https://github.com/anefzaoui/misterdownloadmanager/issues/1960), from
+  [#1619](https://github.com/anefzaoui/misterdownloadmanager/discussions/1619); thanks to
+  [@MoeHero](https://github.com/MoeHero))
+- ✅ A download's progress window can start minimized: **Options → Downloads → Customize
+  "Download progress" dialog → Edit...** offers **Show normally**, **Show minimized** and
+  **Don't show** ([#1966](https://github.com/anefzaoui/misterdownloadmanager/issues/1966); thanks to
+  [@Raghav2012Code](https://github.com/Raghav2012Code))
+- ✅ Import: an `.ef2` list's `filename:` lines name its downloads (only a file name: folder parts
+  are left out), shown in Link grabber before they are added
+  ([#1963](https://github.com/anefzaoui/misterdownloadmanager/issues/1963); thanks to
+  [@abdul-karim-mia](https://github.com/abdul-karim-mia))
+- ✅ Each browser's logo before its name in the browser extension's window, the first start's
+  browser step and Options → General's browser list, sharp at every display scale; a globe for a
+  browser without one
+- ✅ Icons where they help recognition, second part
+  ([#2008](https://github.com/anefzaoui/misterdownloadmanager/issues/2008)): drop-down lists with
+  icons (the categories' in Download File Info and Options → Save to, the queues' in Download
+  later, the browsers' logos in Sites Logins' cookies list); a drawn mark before error and warning
+  lines; one empty-list block (icon, title, what goes there) for RSS feeds, Accounts, Site rules,
+  the Scheduler's files, Add torrent and Link grabber
+- ✅ Icons where they help recognition, first part
+  ([#2008](https://github.com/anefzaoui/misterdownloadmanager/issues/2008)): a status icon before
+  each download's status in the list and the tray panel, in every theme (a theme's own, else
+  MDM's); drawn check and cross marks in Test browser integration and beside "Installed" and
+  "Connected", with the browser's logo on its line; file-type icons in the tray panel; the
+  helpers' role icons in the Helpers window, a new one for gallery-dl
+- ✅ A menu left open no longer stays on the screen when the main window hides or minimizes:
+  the menu bar's menus and their submenus close with the window, hidden to the notification area
+  or minimized, instead of staying over other programs (from
+  [#2016](https://github.com/anefzaoui/misterdownloadmanager/pull/2016))
+- ✅ Linux (X11 and XWayland): a window brought back from the taskbar or the tray no longer
+  hides itself again with Minimize to the notification area on: a Minimize is confirmed a
+  moment later, and a stale "minimized" reading after a restore is ignored
+  ([#1405](https://github.com/anefzaoui/misterdownloadmanager/issues/1405))
+- ✅ X11 and XWayland: a menu left open no longer stays on the screen when another program's
+  window is clicked: the window manager's active window is asked, whether or not the X input
+  focus still reports MDM's (XWayland can leave it there), and every window of MDM's counts as
+  ours by its `_NET_WM_PID` (from
+  [#2231](https://github.com/anefzaoui/misterdownloadmanager/pull/2231))
+- 📋 Icons where they help recognition, the rest of
+  [#2008](https://github.com/anefzaoui/misterdownloadmanager/issues/2008): icons in combo boxes
+  (categories, queues, the cookies' browser), message lines, empty lists and the smaller touches
+- ✅ The browser add-on's **Download video** button can be scaled (**80%**, **100%**, **120%**) beside **Button size** in **Options → General → Download panels**, keeps free interior positions when dragged anywhere over the player, offers **Hide the download button in full screen** directly in its menu, and respects DOM full-screen hiding inside embedded frames
+  ([#1923](https://github.com/anefzaoui/misterdownloadmanager/issues/1923))
+- ✅ The first start's setup in one window: the language, the video helpers (each with its own
+  Install button and progress) and the browser extension as steps with Back and Next; the
+  language switches the window at once, steps not needed are left out, any can be passed, and it
+  doesn't come back once done. On Linux under X11 the window belongs to the main window
+  ([#1839](https://github.com/anefzaoui/misterdownloadmanager/issues/1839))
+- ✅ CodeQL no longer reads the windows' control names as salts or passwords: the shared drawing
+  helpers call a control's name `id` and a box that hides its text `masked`; nothing changes on
+  screen
+- ✅ Windows: the tiny window MDM's window toolkit keeps for its own messages is made far off the
+  screens, not at the top left of the main screen. It was never drawn, but programs that list
+  windows saw it there, and MDM's off-screen test runs left it on the screen
+- ✅ Windows: a graphics driver reset no longer keeps MDM off Direct3D 12 for a month: a start
+  just after it that finds no graphics card yet isn't remembered, and the next start draws on the
+  card again ([#1974](https://github.com/anefzaoui/misterdownloadmanager/issues/1974))
+- ✅ Sinhala: about a hundred texts reworded and the missing ones translated (thanks to [@ShammiSandaruwan](https://github.com/ShammiSandaruwan))
+- ✅ **Browser add-on:** send all and selected links to the paired server when another MDM is chosen ([#1596](https://github.com/anefzaoui/misterdownloadmanager/issues/1596), [PR #1602](https://github.com/anefzaoui/misterdownloadmanager/pull/1602))
+- ✅ Windows: closing a dialog of the main window's with **OK**, after bringing it back with
+  MDM's taskbar button, leaves the main window in front with the keyboard instead of the
+  taskbar ([#1852](https://github.com/anefzaoui/misterdownloadmanager/issues/1852); thanks to
+  [@wmwlwmwl](https://github.com/wmwlwmwl))
+- ✅ Fast downloads started while the disk is already busy no longer freeze on their first
+  progress save: when writing the download's initial resume state takes seconds and hundreds of
+  megabytes have piled up meanwhile, that first save counts both how long the initial state wait
+  took and the buffered bytes at a hard disk's speed instead of no time at all, and is skipped when
+  it wouldn't fit in memory
+  ([#1633](https://github.com/anefzaoui/misterdownloadmanager/issues/1633))
+- ✅ Windows: a crash inside the graphics driver while OpenGL draws (Intel's and AMD's OpenGL
+  drivers, NVIDIA's Direct3D 11 thread on laptops with two graphics chips) moves MDM off OpenGL
+  from the next start, as a freeze there does: Direct3D 12, on WARP when the card can't, and
+  View → Draw with says why; tried again after a driver update or a month
+  ([#1659](https://github.com/anefzaoui/misterdownloadmanager/issues/1659))
+- ✅ Windows: a Direct3D 12 device lost while MDM draws (older Radeon drivers resetting) starts
+  MDM again instead of closing it with a crash report; lost twice within 10 minutes, MDM draws
+  with OpenGL from the next start ([#2128](https://github.com/anefzaoui/misterdownloadmanager/issues/2128))
+- ✅ Options: a longer translation's note stays inside its page, whole on hover; HatchZip's
+  check box ends inside its group box ([#1845](https://github.com/anefzaoui/misterdownloadmanager/issues/1845));
+  the note under Temporary directory in Save to wraps inside its group box too, so its first line
+  no longer crosses the group box's and the page's borders in Chinese (part of
+  [#192](https://github.com/anefzaoui/misterdownloadmanager/issues/192))
+- ✅ Hugging Face models and datasets (a whole repository or a folder, at a branch, tag or commit)
+  and GitHub releases and tags pasted in Add URL or Link grabber: every file listed with its size
+  and folder, unticked, downloaded as one group with the folders kept, each checked against the
+  SHA-256 the site publishes; gated models with the Hugging Face token saved in Sites Logins
+  ([#1772](https://github.com/anefzaoui/misterdownloadmanager/issues/1772))
+- ✅ Site rules: a User-Agent, extra request headers, a number of connections and "connect the
+  way a browser does" from the first request, for every download from a site pattern
+  (`*.example.com`, the first rule that names a site and sets a setting giving it, as for the
+  per-server exceptions); a stopped download's Properties → Connection... changes its own
+  User-Agent, headers, proxy and connections, and its resume still checks it is the same file
+  (size, ETag, date) before writing anything
+  ([#1778](https://github.com/anefzaoui/misterdownloadmanager/issues/1778))
+- ✅ Only some files from inside a ZIP on a server: Download File Info's Preview lists the files in
+  a `.zip` (from its end, with range requests) to tick those to download, each fetched alone and
+  checked against its CRC-32 ([#1775](https://github.com/anefzaoui/misterdownloadmanager/issues/1775))
+- ✅ The browser add-on's scrollbars in its own look: the video button's list of qualities and
+  the popup's lists scroll with a thin bar in their own colours, light and dark, not the browser's
+  stock grey one
+- ✅ Folder downloads: an FTP folder or a web server's "Index of" page given to Link grabber lists
+  every file in it and its subfolders (a depth and file types you choose), and the folder tree is
+  kept under the download folder; never above the folder or onto another site
+  ([#1774](https://github.com/anefzaoui/misterdownloadmanager/issues/1774))
+- ✅ **Stop and keep** for a download that never ends (an internet radio, a camera feed: no size,
+  no resume): the progress window's pause button ends it and keeps what arrived as the finished
+  file; Stop, Stop All, a queue's stop, the tray panel, the phone page's pause and Cancel keep
+  nothing (the button is the only way), and every other download pauses as before
+  ([#1780](https://github.com/anefzaoui/misterdownloadmanager/issues/1780))
+- ✅ The browser add-on finds all the images on a page when asked (**This page → Find images**),
+  at the largest size listed, filtered by size and type, and sends them to Link grabber;
+  **Download all links** and **Download selected links** send the page's pictures too, which
+  Link grabber hides under **Hide images located on this web page** until you untick it
+  ([#1781](https://github.com/anefzaoui/misterdownloadmanager/issues/1781))
+- ✅ Extension: Sinhala (සිංහල), from the translation the catalogs already held (the one text
+  they lacked is translated too): the add-on's locale folder was never written. It ships in
+  Firefox's package; Chrome and Safari have no Sinhala, and the stores check a package's locales
+  ([#1903](https://github.com/anefzaoui/misterdownloadmanager/issues/1903))
+- ✅ The browser add-on's video button before the video plays: on a site yt-dlp doesn't read, it
+  looks up the stream address the page wrote for its player (master playlist first, else the best
+  quality named), only addresses the page names, on a page with one video
+  ([#1826](https://github.com/anefzaoui/misterdownloadmanager/issues/1826))
+- ✅ Galleries: file paths are checked more carefully
+- ✅ Helpers: ffmpeg's download is checked more carefully
+- ✅ Torrents: a torrent made from a folder lists its files by name, the same on every computer
+- ✅ Tests: the check that the torrent session asks trackers through MDM's own client no longer
+  fails now and then on a busy machine (seen on the Linux test machine): its test tracker noted
+  each request after answering it, so the redirected request could be noted first; it now notes
+  each one before answering
+- ✅ Torrents: the engine's upstream fixes brought in ahead of its release: pieces announced as
+  they finish, trackers asked at the interval they ask for, one failing tracker no longer stops
+  the others, a paused torrent keeps every finished piece, UTF-8 file names (`name.utf-8`,
+  `path.utf-8`), the command line's torrents on Windows past a file another program has open,
+  a file's progress past an empty file, and several torrents added at once without waiting for
+  each other
+- ✅ Torrents: downloads pick up within seconds when the network comes back (Wi-Fi, sleep, VPN),
+  instead of staying stalled: the peers that dropped with it are called again once, at once, and
+  the trackers and the DHT asked again
+- ✅ Torrents: a paused torrent no longer keeps its files locked, and a finished one lets other
+  programs open, move or rename them (on Windows, held read-only while it is shared)
+- ✅ Torrents: files you didn't tick are no longer created on disk; big torrents keep fewer
+  files open (a budget for the whole of MDM, the least recently used file closed first)
+- ✅ Tests: the check that a torrent picks up when the network comes back no longer fails now and
+  then (seen on a Windows runner): it took the torrent's first check of its files for the
+  download, as both count up the same number, and cut the network before the peer was ever
+  reached; each stage now waits for the session's own word (downloading, the peer given up, its
+  retry refused) instead of the time that should have passed
+- ✅ Torrents: a paused torrent's finished pieces are saved before MDM quits
+- ✅ Torrents: a torrent added again with its pieces kept keeps its progress also when its numbers
+  were being read as it left the session
+  ([#1648](https://github.com/anefzaoui/misterdownloadmanager/issues/1648))
+- ✅ Torrents: the engine checks what it's sent more carefully
+- ✅ Extracting: 7z and RAR archives are checked more carefully
+- ✅ Archive test: archives are checked more carefully
+- ✅ Downloaded files are marked as coming from the internet more carefully
+- ✅ Command line: a playlist range from 0 or of 0 entries is refused
+- ✅ Command line: a resumed download's speed starts right
+- ✅ Command line: `video-info` sizes in the same unit as the rest
+- ✅ Automation: a busy MDM is no longer taken for one that isn't running
+- ✅ MCP: a busy or too large request is an error, not a success
+- ✅ Logs: writing resumes after the disk refused the log file
+- ✅ Crash reports: `mdm-symbolicate` takes a `.ZIP` and refuses a wrong path
+- ✅ Extracting: a damaged AES zip says it is damaged, not that the password is wrong
+- ✅ Extracting: one entry in the way no longer stops a whole archive
+- ✅ Video pieces: a server's announced size is handled more carefully
+- ✅ Download video: a piece that can't be saved fails with the reason
+- ✅ Video playlists: enormous entry numbers no longer break the listing
+- ✅ Download video: absurd announced sizes no longer overflow the total
+- ✅ Galleries: a relative download folder no longer leaves the files to gallery-dl
+- ✅ README and website: SourceForge's badges (its download button, the downloads count and its
+  *Users Love Us* award); the website serves the award's picture itself, so showing it asks
+  SourceForge for nothing
+- ✅ Sinhala, the 87th language: the app, its setup and uninstaller, Sri Lanka's flag,
+  Windows' Nirmala UI for its script (machine translated, open to a native speaker's review)
+- ✅ A drive too full for a download says the space needed and the space free right
+- ✅ FTP: the 32-bit build never resumes a file over 4 GB at the wrong place
+- ✅ A file from a server without ranges is no longer failed as cut short when it starts over on one connection
+- ✅ Replacing a file never takes a paused download's name
+- ✅ Debrid torrents: a "ready" torrent with no files listed yet is asked again
+- ✅ Real-Debrid: a download waits out the service's maintenance for up to an hour
+- ✅ Premiumize: large torrents with many folders come down
+- ✅ Find: Sites searches the parent web page too
+- ✅ Sites Logins: a saved login is matched more carefully
+- ✅ Sites Logins: saved passwords are shown more discreetly
+- ✅ Sizes: a size that rounds up to the next unit is shown in it; 1 Byte in the singular
+- ✅ Tray panel: it stays on the screen its icon is on
+- ✅ Scheduler: a queue's Once at date is kept while its start time is off
+- ✅ Download limits: an empty box keeps the limit in force
+- ✅ Scheduler: a clock that goes back no longer runs every schedule time at once
+- ✅ Browser add-on: each Alt+click on the same link leaves its download to the browser
+- ✅ Browser add-on: a media row whose page changed says it is gone
+- ✅ Browser add-on: Hide on this video follows the video in a reused feed player
+- ✅ Browser add-on: a full list of streams keeps each frame's first one
+- ✅ Browser add-on: the toolbar count stays while MDM is busy for a moment
+- ✅ Click'n'Load is checked more carefully
+- ✅ Browser detection copes with letters that grow when lowercased in a browser's program name
+- ✅ Linux and macOS: the running downloads' progress on MDM's icon in the dock (Ubuntu Dock,
+  Dash to Dock, KDE Plasma's task manager and others) and in the macOS Dock, as on the Windows
+  taskbar ([#1777](https://github.com/anefzaoui/misterdownloadmanager/issues/1777))
+- ✅ Tests: the check that one download's IP family never changes another download of the same
+  host no longer fails now and then (seen on a Windows runner): it took for granted that the
+  first download, slowed down, was still running when the second one ended; the test server now
+  holds the first one's part until the second one has ended, then lets it finish
+- ✅ Tests: the check that a stream's two playlist requests share one time budget no longer fails
+  now and then on a busy machine (seen on the Linux test machine): it timed the fetch on the
+  wall clock, which a busy CPU stretches; it now runs on Tokio's paused clock, where only the
+  time the test server takes passes
+- ✅ Torrents: an optional public tracker list (ngosang/trackerslist's best, or an address you
+  give) added to public torrents, those already in the list and those added, fetched once a day
+  (an hour after a failed fetch) through MDM's own downloader, its last good copy kept; never
+  added to private torrents; the command line's `torrent-get` follows it; **Tasks → Torrent
+  settings**, off by default
+  ([#1776](https://github.com/anefzaoui/misterdownloadmanager/issues/1776))
+- ✅ A link signed for the page's IPv4 address no longer fails with 403 over IPv6 (#1660): a
+  first request refused with 403 by a host that has addresses of both IP families is asked once
+  (one request, no retries) over the other one: the download's, the file's information
+  window's look, and the browser-like connection's, after the User-Agent fallback too. When
+  that works the log says so and that download keeps the family, in its resume state as well;
+  the choice is the download's own, never another download's of the same host. A 403 over both
+  stands, no other error is asked again this way, never through a proxy; an adapter that can't
+  reach the other family is named in the log. The lab server listens on both families
+  (`--both-families`) with a `refuse_family` fault.
+- ✅ LuluStream ([#1593](https://github.com/anefzaoui/misterdownloadmanager/issues/1593)): when
+  the site answers its download form with the form again, MDM waits before sending it back (half
+  a second, then one, two and four seconds) instead of sending its five tries within three
+  seconds, which may be what the site refused
+- ✅ `thunder://`, `flashget://` and `qqdl://` links (#1782): the ordinary address wrapped in
+  each (base64) is unwrapped and downloaded, in **Add URL**, in a link copied to the clipboard and
+  wherever links are found in text (Add batch download from clipboard, Link grabber, an imported
+  list); kept under its real address, so a wrapped and a plain link to one file are one
+  download. Only http, https, ftp and magnet addresses are taken; anything else inside is not
+  supported. Registering MDM for these link types is not done yet.
+- ✅ Pop-ups wait while a full-screen game, app or video, a presentation or the locked screen is
+  on, and show when you're back, in the order they came; links from the browser and windows you
+  open still show at once; **Options → Downloads** turns it off
+  ([#1773](https://github.com/anefzaoui/misterdownloadmanager/issues/1773))
+- ✅ CI and the release take NASM from nasm.us, checked against its pinned SHA256, and use
+  Chocolatey's feed only when that download fails (its outage had stopped every Windows build)
+- ✅ CI keeps its build caches within GitHub's 10 GB: the Rust builds' caches are saved from
+  `main` only and without incremental files, so the Android jobs' Gradle cache stays and they no
+  longer fetch everything from Maven Central, which refused them at times (429)
+- ✅ Torrents: trackers are checked more carefully.
+- ✅ Download video: **Split into chapters** saves a video with chapters as one file per chapter
+  too (numbered, titled, without encoding again), the whole video kept; `--split-chapters` on the
+  command line; Delete with files removes exactly those files
+  ([#1830](https://github.com/anefzaoui/misterdownloadmanager/issues/1830))
+- ✅ A **Columns** window for the download list (the header's **Columns...**, **View → Customize
+  URL List...**): which columns show and their order, from the keyboard too
+  ([#1566](https://github.com/anefzaoui/misterdownloadmanager/issues/1566))
+- ✅ A **Save To** column in the download list (the folder each download is in), sorted by a click
+  on its title or **View → Arrange files → By Save Path**
+  ([#1827](https://github.com/anefzaoui/misterdownloadmanager/issues/1827))
+- ✅ The download list's downloaded bytes and % move on a steady clock, four times a second,
+  whether the mouse moves or not, and the list redraws as it ticks
+  ([#1441](https://github.com/anefzaoui/misterdownloadmanager/pull/1441))
+- ✅ A quick Ctrl- or Shift-click on a row of the download list or the Scheduler's Files list
+  keeps its key on a busy computer: a click has the keys held as its button went down
+  ([#1734](https://github.com/anefzaoui/misterdownloadmanager/issues/1734))
+- ✅ Helpers installs a helper that isn't there yet (gallery-dl before the first gallery, or
+  any other): **Install** in its row downloads MDM's own copy, checked as always, with its
+  progress, then shows its version and **Update**, and automatic updates cover it; greyed, with
+  the reason, where MDM has no copy for the system
+  ([#1801](https://github.com/anefzaoui/misterdownloadmanager/issues/1801))
+- ✅ Torrents: filtering a torrent's trackers never adds one it didn't list (a torrent that
+  repeats its tracker list counts the first only)
+  ([#1805](https://github.com/anefzaoui/misterdownloadmanager/issues/1805))
+- ✅ A preview pane beside the download list (View, the toolbar, Alt+P): the selected download's
+  picture (the system's thumbnail, else its type's icon) and details, whether its file is still
+  there, resizable, on the left in right-to-left languages
+  ([discussion #1368](https://github.com/anefzaoui/misterdownloadmanager/discussions/1368))
+- ✅ The browser add-on's video button on Facebook's feed sends the video it is over, by the id
+  Facebook gives its player (as its /reel/ address), else the video's links in its post, the post's
+  permalink last; a comment's link to another video is never taken
+  ([#643](https://github.com/anefzaoui/misterdownloadmanager/issues/643))
+- ✅ Website: the browser stores' ratings and users under their buttons on the home and download
+  pages, read again at every build; visitors rate MDM from one to five stars on the site (change
+  or remove their rating, keyboard and screen readers too), served by a small Cloudflare Worker
+  that keeps no IP address; only these ratings go into the structured data
+  ([#1784](https://github.com/anefzaoui/misterdownloadmanager/issues/1784))
+- ✅ Website for AI tools and agents: every page in Markdown at its `.md` address, Content Signals in
+  robots.txt (search, AI input and AI training allowed), an API catalog, a server card for MDM's
+  local MCP server, and a page that explains them
+  ([#1785](https://github.com/anefzaoui/misterdownloadmanager/issues/1785),
+  [#1786](https://github.com/anefzaoui/misterdownloadmanager/issues/1786),
+  [#1788](https://github.com/anefzaoui/misterdownloadmanager/issues/1788),
+  [#1789](https://github.com/anefzaoui/misterdownloadmanager/issues/1789))
+- ✅ Website: `Link` headers on the home page for the API catalog, the sitemap and its Markdown
+  ([#1787](https://github.com/anefzaoui/misterdownloadmanager/issues/1787))
+- 🔄 Website: a page asked for with `Accept: text/markdown` answered in Markdown (the Worker is
+  written, not switched on)
+- ✅ Website: a star rating shows as given the moment it's picked (thanks and numbers included),
+  then follows the ratings service's answer, or goes back and says why if it couldn't be sent;
+  the check that a person is rating starts as the visitor reaches for the stars, and the service
+  answers in fewer steps
+- ✅ Tests: the check that a finished file's damaged part is downloaded again no longer fails now
+  and then (seen on a Linux runner): the test server damages only the first answer that carries
+  those bytes, and the first download, on several connections, could split that answer off
+  before it got there, so the file came out whole; the first download now takes one connection
+- ✅ Move a paused or stopped download to another folder: **Move/Rename** and File Properties'
+  **Move** take a download stopped part-way too, its part file and resume state along (copied
+  then deleted on another drive, after a free space check), and it resumes there from where it
+  stopped; a move cut short by MDM closing is settled at the next start. Videos, galleries and
+  torrents still move once they're finished, and say so
+  ([#1739](https://github.com/anefzaoui/misterdownloadmanager/issues/1739))
+- ✅ Several Download File Info windows at once, one for each link, side by side: each opens a
+  step from the one before and comes to the front, its title numbered from the second on; up to
+  six, more links waiting their turn
+  ([#1741](https://github.com/anefzaoui/misterdownloadmanager/issues/1741))
+- ✅ The browser add-on's Download video button out of the way: **Automatic** size, the new
+  default (round in a feed and over a small player, whole over a big one), faint as the pointer
+  rests or leaves before it goes, movable outside the player and kept for each site, with
+  **Put the button back in its corner** in its menu and **Reset** in the add-on's popup; its
+  menu filters what it lists (all, video, audio only; the file type or the codec where they
+  differ), kept for each site ([#1735](https://github.com/anefzaoui/misterdownloadmanager/issues/1735))
+- ✅ Tests: the browser add-on's real-browser tests no longer hang on a browser that stops
+  answering: each command has a deadline, past which that browser is stopped and its test fails
+  with the command's name; stopping a run (Ctrl+C) or an error in the test tool still cleans up
+  what it started. Each run takes free ports of its own (`E2E_PORT` fixes them from one base), so
+  two runs on one computer no longer meet
+- ✅ `/exit` from a second launch quits MDM every time, with a dialog open or the main window
+  minimized too, and a link handed over by one is added once, never twice
+  ([#1651](https://github.com/anefzaoui/misterdownloadmanager/issues/1651))
+- ✅ Redownload replaces the finished file under its name once the new copy is complete, as its
+  question says, instead of saving `name (1)` beside it; one that fails or is stopped keeps the
+  file, and one whose file another program holds keeps both and says so
+  ([#1698](https://github.com/anefzaoui/misterdownloadmanager/issues/1698))
+- ✅ Tests: the check of a video part's progress no longer fails now and then on a fast machine
+  (seen on macOS): the test tool held nothing back, so the whole part could come in between two
+  looks at the progress; it now waits half-way until the test has seen the progress, and the
+  stop-and-start-again check stops it there for certain too
+- ✅ Resume after a crash or a kill continues the download instead of starting it over as
+  "name (1)" (#1705): a row whose name was still to be numbered at start resumes the resume
+  state at that name when it is its own (the same address, no other row at the name), looked at
+  on the download's task; the list is saved as soon as a run's file is named.
+- ✅ Website and help: what to do when an antivirus flags MDM (why it happens, how to check your
+  copy against the release's checksums, where to report the false alarm), linked from the README
+- ✅ Website: the home page shows MDM's one-minute film under its first view; YouTube's player
+  loads only when the visitor presses play, and the privacy policy says so
+- ✅ The README opens with MDM's film: its picture, under the download buttons, plays it on
+  YouTube; and Trendshift's badge beside the star button
+- ✅ Download only a part of a video or a sound, from one time to another, cut quickly at the
+  keyframes or exactly (encoded again), from the Download video window and the browser add-on's
+  menu over a video ([#1662](https://github.com/anefzaoui/misterdownloadmanager/issues/1662))
+- ✅ A file that changes on the server during a download's very first requests is reported as a
+  changed file, by the whole file's checksum the server sends, instead of the download quietly
+  going on with one connection ([#1646](https://github.com/anefzaoui/misterdownloadmanager/issues/1646))
+- ✅ macOS checked for real on GitHub's Macs (Apple Silicon and Intel): a workflow builds MDM there,
+  runs a download to its end and checks the file, the automation API, the command line, the
+  windows and quitting, takes pictures of every window in light, dark and the style themes and a
+  screen recording, and installs the release's .dmg files as a person does and checks them, so a
+  change can be verified on macOS before it's merged
 - ✅ Tests: the checks of a DNS that never answers ask one on this computer, not an address
   nobody has: on a network that answers every DNS question itself (a transparent DNS proxy) that
   address answered, and one check failed while another passed for the wrong reason
@@ -583,9 +1115,18 @@ These ship in the next version.
   pieces they share with ticked files are kept in a parts file of MDM's own, and a file ticked
   later, while the torrent downloads or once it has finished, is made then and gets them from
   there ([#1567](https://github.com/anefzaoui/misterdownloadmanager/pull/1567))
+- ✅ Torrents through a debrid account: only the files ticked in Add torrent are downloaded
+  (Real-Debrid's `selectFiles` gets their ids; every service's files are matched by path), the
+  choice kept in the list, the download's size theirs; a ticked file the service doesn't list
+  stops the download with its name rather than taking every file
+  ([#1640](https://github.com/anefzaoui/misterdownloadmanager/issues/1640))
 - ✅ Torrents: a torrent added again while it downloads (a file ticked, trackers added, its
   folder moved) keeps every piece it has, not only those of librqbit's last saved piece map
   ([#1623](https://github.com/anefzaoui/misterdownloadmanager/issues/1623))
+- ✅ Torrents: while a torrent is added again with its pieces kept (a file ticked, trackers
+  added), its progress stays what it had, not 0.00 % while the session checks a sample of
+  them; the log says when its piece map can't be written back
+  ([#1648](https://github.com/anefzaoui/misterdownloadmanager/issues/1648))
 - ✅ Downloads from servers that keep several copies of a file, each with its own version tag
   and date (ModelScope's), go on with all their connections when the copies carry the same
   checksum of the whole file, checked on every part, instead of stopping with "the file changed
@@ -637,8 +1178,10 @@ These ship in the next version.
   it off; the command line has `update-helpers`
   ([#1544](https://github.com/anefzaoui/misterdownloadmanager/issues/1544))
 - ✅ Deleting a download keeps its file unless **Also delete the files from disk** is ticked in
-  that very question: the box starts unticked every time (only **Shift+Delete** and **Remove
-  with files** tick it, once), it says how many finished files go with it, a question turned
+  that question. Only a selection of unfinished downloads recalls its last choice
+  ([#2045](https://github.com/anefzaoui/misterdownloadmanager/issues/2045)). A selection with
+  finished downloads starts unticked except for **Shift+Delete** or **Remove with files**.
+  The question says how many finished files go with it, a question turned
   off only takes downloads off the list, and deleting files always asks
   ([#1563](https://github.com/anefzaoui/misterdownloadmanager/issues/1563))
 - ✅ The command line's downloads, look-ups, helper installs and torrents go through Options →
@@ -655,6 +1198,10 @@ These ship in the next version.
   another program...** takes any other 7-Zip command line program (a portable copy), checked
   before it is used
   ([#1525](https://github.com/anefzaoui/misterdownloadmanager/issues/1525))
+- ✅ Archives tested when their download completes (ZIP, 7z, RAR, split ones too, up to a size in
+  **Options → Archives**; right-click → **Test archive** for any): a damaged one says so and is
+  offered for Redownload, and a ZIP's damaged files are downloaded again from the same version of
+  the file ([#1661](https://github.com/anefzaoui/misterdownloadmanager/issues/1661))
 - ✅ The proxy reaches yt-dlp: Options' automatic configuration script is asked about the
   video's page for every yt-dlp run, "Use system settings" follows Windows' setup script (a
   proxy program's PAC mode), and a manual proxy chosen with no protocol ticked gets http and
@@ -689,6 +1236,12 @@ These ship in the next version.
   their buttons ([#1495](https://github.com/anefzaoui/misterdownloadmanager/issues/1495))
 - ✅ Chinese text from a font collection (macOS's Songti) is drawn with its regular face, not its
   first one, Songti SC Black ([#1483](https://github.com/anefzaoui/misterdownloadmanager/issues/1483))
+- ✅ **View → Font** draws every window's text in a font file of your own and at its own size,
+  apart from **View → Interface size**: the file is checked before use and read beside the
+  window, **System font** stays drawn in the computer's own font even when a chosen file is
+  damaged, so the way back is always readable, and the file in use is named and checked in the
+  menu
+  ([#1489](https://github.com/anefzaoui/misterdownloadmanager/issues/1489))
 - ✅ The browser extension remembers paired servers and switches between them and this computer
   with a click without re-pairing (thanks to [@kngkatak](https://github.com/kngkatak))
 - ✅ Helpers downloads Deno, the JavaScript runtime YouTube now needs yt-dlp to have (without one a
@@ -717,6 +1270,12 @@ These ship in the next version.
   record over it; a new speed limit no longer restarts a recording. Closing MDM while it records
   and the command line still don't save it
   ([#1450](https://github.com/anefzaoui/misterdownloadmanager/pull/1450))
+- ✅ A live stream that ends by itself while it records is made an MP4 by MDM with Stop and save's
+  check, never by yt-dlp in place of the recording unchecked: the recording goes only once the
+  MP4 holds all of it, else it is kept beside it (or as the download's `.ts`); an MP3, Opus or
+  FLAC of a live stream keeps the recording beside it; one left as MPEG-TS when a try failed or
+  MDM closed is made an MP4 the same way before the download starts again, else kept as
+  `<name> (recording 1).ts` and the download starts over (found while testing [#1450](https://github.com/anefzaoui/misterdownloadmanager/pull/1450))
 - ✅ A live stream being recorded says **Recording...** (and its connection Receiving) as soon as
   the recorder has opened its file, a few seconds in, instead of "Connecting..." with 0 KB until
   its first 256 KB block was written (some 15 s at 128 kbit/s, longer at lower bitrates); Stop and
@@ -755,6 +1314,8 @@ These ship in the next version.
   `My Report.pdf`, as in Chrome and Firefox (it stayed encoded), and RFC 2047's encoded words are
   read too; checked behind one and two redirects, relative ones included
   ([#1427](https://github.com/anefzaoui/misterdownloadmanager/issues/1427))
+- ✅ Firefox reads UTF-8 and Latin-1 attachment names the same way as the download engine
+  ([#2295](https://github.com/anefzaoui/misterdownloadmanager/issues/2295))
 - ✅ Video qualities: **Most compatible (H.264 + AAC)**, the best H.264 picture with AAC sound in an
   MP4 that editors, older TVs and phones open as it is, in the Download video window, the menu over
   a video, a playlist's quality and `video-get -q compatible`; picked, never converted
@@ -933,6 +1494,12 @@ These ship in the next version.
 - ✅ macOS: no more **The window stopped responding** report while a file dialog is open: the
   time its window thread spends in a system Open or Save dialog isn't counted
   ([#1192](https://github.com/anefzaoui/misterdownloadmanager/issues/1192))
+- ✅ macOS: no more **The window stopped responding** report while the window's thread is in
+  macOS's own event loop (waiting, drawing a hidden window, a menu, a window drag): only the time
+  it spends in MDM's code counts
+  ([#1314](https://github.com/anefzaoui/misterdownloadmanager/issues/1314),
+  [#1349](https://github.com/anefzaoui/misterdownloadmanager/issues/1349),
+  [#1369](https://github.com/anefzaoui/misterdownloadmanager/issues/1369))
 - ✅ The speed limit shows where the speed does: the progress window's Transfer rate names the
   limit holding the download back (its own, the Speed Limiter's, or the one for all downloads),
   the list's Transfer rate says it in its tip, and the status bar and the tray's tip say while the
@@ -1110,6 +1677,11 @@ These ship in the next version.
   ([#948](https://github.com/anefzaoui/misterdownloadmanager/issues/948))
 - ✅ A download refused for its site's security certificate says why (expired, not trusted, for
   another name) instead of a bare **Error** (follows [#762](https://github.com/anefzaoui/misterdownloadmanager/issues/762))
+- ✅ HTTPS servers with a self-signed, expired or untrusted certificate: when refused, MDM says why
+  and offers **Continue once**, **Always for this site** (pinned to the certificate's SHA-256
+  fingerprint, site and port) or **Cancel**, with the certificate's issuer, CN, SAN and validity
+  dates shown and the failing field in red, with allowed sites listed in **Options → Sites
+  Logins → Certificates...** where they can be removed ([#1964](https://github.com/anefzaoui/misterdownloadmanager/issues/1964))
 - ✅ **Options → Downloads → Customize "Download progress" dialog → Edit...** works: it can turn
   off the progress window that opens when a download starts; the button was greyed and did
   nothing ([#1041](https://github.com/anefzaoui/misterdownloadmanager/issues/1041))
@@ -1226,6 +1798,9 @@ These ship in the next version.
 - ✅ macOS: .torrent files open in MDM from Finder (double-click, Open With, the Dock's icon) and
   magnet links from the browser, and Torrent settings can make MDM their default app there
   ([#698](https://github.com/anefzaoui/misterdownloadmanager/issues/698))
+- ✅ Windows 10: menus and submenus have a visible border (drawn by MDM in the theme's menu
+  border colour; Windows 11 keeps its own)
+  ([#2368](https://github.com/anefzaoui/misterdownloadmanager/issues/2368))
 - ✅ Windows: a menu closes at once when you click outside MDM, instead of 0.4 seconds later
   ([#859](https://github.com/anefzaoui/misterdownloadmanager/issues/859))
 - ✅ Windows: programs MDM starts (an update's installer, a browser, the power options) start
@@ -1345,6 +1920,8 @@ These ship in the next version.
   attachments", as browsers' do; **Options → Save to → Mark downloaded files as coming from
   the internet** (on by default) turns the mark off for MDM alone, on every system
   ([#813](https://github.com/anefzaoui/misterdownloadmanager/issues/813))
+- ✅ **Tasks → Import** reads link lists saved with a UTF-16 byte-order mark
+  ([#2296](https://github.com/anefzaoui/misterdownloadmanager/issues/2296))
 - ✅ No freeze of the window on **Tasks → Import** of a large file, or of one that isn't a list
   (a video, an archive, another program's backup): it is read beside the window, the status strip
   says "Reading …", a file over 64 MB is refused with a message, and Link grabber takes 10,000
@@ -1393,10 +1970,18 @@ These ship in the next version.
   speed limits (a change applies at once), pause and resume like a file, after a restart too,
   and a fresh address from yt-dlp when one expires (part of
   [#769](https://github.com/anefzaoui/misterdownloadmanager/issues/769))
+- ✅ Videos in pieces (HLS) tested stopped and continued, after a restart, with expiring and failing
+  pieces, AES-128, byte ranges, discontinuities and several sounds and pictures (AC-3, MP2, HEVC,
+  MPEG-2), each checked for its length and a clean decode: the pieces on disk count only for the same
+  stream and list, a sound an MP4 can't hold (LATM) is saved as MPEG-TS instead of failing, parts of
+  one file a server sends whole are cut from it, a piece cut off without a length is asked again
 - ✅ Videos sent in pieces (HLS, DASH) through MDM's own downloader too, several pieces at once
   (as many as a file's connections), AES-128 pieces decrypted, expired pieces' addresses asked of
   yt-dlp again ([#531](https://github.com/anefzaoui/misterdownloadmanager/issues/531), part of
   [#769](https://github.com/anefzaoui/misterdownloadmanager/issues/769))
+- ✅ YouTube videos with an ad before them come down through MDM's own downloader: it waits, as
+  yt-dlp does, until YouTube serves their streams (403 before then)
+  ([#1655](https://github.com/anefzaoui/misterdownloadmanager/issues/1655))
 - ✅ Image galleries through MDM's own downloader: gallery-dl lists the pictures, MDM brings
   them in 4 at a time under the speed limits, gallery-dl fetches only what is left
   ([#769](https://github.com/anefzaoui/misterdownloadmanager/issues/769))
@@ -1473,8 +2058,10 @@ These ship in the next version.
 - ✅ The Download video button lists the video's qualities, with their sizes, in a menu on the page,
   video and audio in their own tabs: the one picked downloads at once with only its progress window,
   MDM's main window staying where it is; "Open in Mister Download Manager…" keeps the Download video
-  window. A stream the page plays (HLS) is listed at once, the same video asked again within 10
-  minutes opens at once, and the pick starts without looking the video up a second time
+  window. A stream the page plays (HLS, including safe same-scheme variants on another CDN) is
+  listed at once; opening Download video reuses a recent lookup only for a matching browser request
+  context, and direct `.m3u8` or `.mpd` links skip the page scrape. The pick starts without looking
+  the video up a second time
   ([#449](https://github.com/anefzaoui/misterdownloadmanager/pull/449))
 - ✅ Picking a video quality already in the list (the menu over a video, the Download video window)
   follows Options' duplicate setting instead of downloading it again
@@ -1698,6 +2285,8 @@ These ship in the next version.
 - ✅ Windows: a dialog that opens while you are in another program (the duplicate download
   question the browser asks, Download File Info) no longer brings the main window up behind it;
   it has its own taskbar button
+- ✅ Different files captured by the browser at one download address get their own rows
+  ([#2244](https://github.com/anefzaoui/misterdownloadmanager/issues/2244))
 - ✅ The same video picked from the quality menu in a second tab of its page is a duplicate, even
   when its stream's address is signed for each load (it was downloaded again without a word)
 - ✅ **Refresh download address** opens the file page a file host's Download button was on (a
@@ -1720,8 +2309,13 @@ These ship in the next version.
 - ✅ Linux: started without a Wayland display in a Wayland session (an XWayland-only start),
   MDM knows its windows are XWayland's; Download File Info and Download complete answered a click
   a second or two late while the main window was out of sight (on another workspace)
+- ✅ Google Drive’s print-preview PDF stays in its tab with browser capture enabled
+  ([#2322](https://github.com/anefzaoui/misterdownloadmanager/issues/2322))
 - ✅ Telegram Web's downloads stay with the browser, which makes them in the page
   ([#1345](https://github.com/anefzaoui/misterdownloadmanager/issues/1345))
+- ✅ The download button over a video in a tab left open for hours no longer says it can't tell which
+  video it is: its player's new load of the same stream counts as the same video
+  ([#1828](https://github.com/anefzaoui/misterdownloadmanager/issues/1828))
 - ✅ A video in another site's player embedded in a page is named by the page's title, not the
   player's own ("Watch file.mp4 - VOE")
   ([#1351](https://github.com/anefzaoui/misterdownloadmanager/issues/1351))
@@ -1800,6 +2394,31 @@ These ship in the next version.
   (recommended)**, instead of on the frame, and **Close** takes it when Yes goes away
   ([#1407](https://github.com/anefzaoui/misterdownloadmanager/issues/1407); thanks to
   [@Seyamalam](https://github.com/Seyamalam))
+- ✅ Screen readers name every window's frame: the tree showed "[frame] ''" where a reader
+  looks for the window's title, so the main window, every dialog, the menus, the progress
+  window and the drop target all said nothing; each frame now carries the window's own
+  title
+  ([#1407](https://github.com/anefzaoui/misterdownloadmanager/issues/1407); thanks to
+  [@Seyamalam](https://github.com/Seyamalam))
+- ✅ Screen readers read the **Helpers** window: each row's name and status line were
+  painted text a reader never saw, and the buttons that repeat on every row all said the
+  same thing; every **Use another program...**, **Use MDM's own copy**, **Update** and
+  **Go back to ...** now says which helper it is for, and a row's name and status are
+  there to read
+  ([#1407](https://github.com/anefzaoui/misterdownloadmanager/issues/1407); thanks to
+  [@Seyamalam](https://github.com/Seyamalam))
+- ✅ Screen readers read the **Add Mister Download Manager to your browser** window: each
+  browser's name, its **Connected** mark and where the window stands were painted text a
+  reader never saw, and every browser's button said the same **Add the extension**; each
+  button now says its browser ("Add the extension to Firefox"), and the steps for Safari
+  read their numbered list
+  ([#1407](https://github.com/anefzaoui/misterdownloadmanager/issues/1407); thanks to
+  [@Seyamalam](https://github.com/Seyamalam))
+- ✅ Screen readers speak the **Get ready for video downloads** failure as it comes: the
+  status line is a polite live region while it holds a failure, so a reader says it without
+  the focus; the running percentages aren't one, or they would interrupt endlessly
+  ([#1407](https://github.com/anefzaoui/misterdownloadmanager/issues/1407); thanks to
+  [@Seyamalam](https://github.com/Seyamalam))
 - ✅ Tests: the video checks of an address that expires while downloading (a stream's, and DASH
   pieces') no longer fail now and then on a busy computer: the test server times such a link from
   its first request, not from the look-up that gave it, so a slow start can't kill it before the
@@ -1832,6 +2451,157 @@ These ship in the next version.
   no sliver of the face outside them; Luna's active bar has XP's brighter light band and rows,
   and its buttons a pure white edge
   ([#1612](https://github.com/anefzaoui/misterdownloadmanager/issues/1612))
+- ✅ Dialogs show their file icons while the main window is minimized, and the log no longer
+  fills with `Failed to find texture` / `Missing texture` lines, with OpenGL and Direct3D
+  ([#1639](https://github.com/anefzaoui/misterdownloadmanager/issues/1639))
+- ✅ Screen readers read a download's progress window: its **Download status** page painted its
+  address and its six rows (status, file size, downloaded with the percentage, transfer rate, time
+  left and resume capability), so only the buttons and the tabs were in the tree; each row is a
+  label named by its caption and carrying its whole value now (never the "..." the page cuts it
+  to), and the page's own progress bar is a value within a range (0–100) that a reader follows
+  without anyone moving the focus
+  ([#1406](https://github.com/anefzaoui/misterdownloadmanager/issues/1406); thanks to
+  [@YairDies](https://github.com/YairDies))
+- ✅ Screen readers and voice control press MDM's round radio buttons at once: **Quick cut** /
+  **Exact cut** in **Download video**, the **Duplicate download link** choices, and every other
+  radio group published the old choice in the frame that answered UI Automation's
+  `SelectionItem.Select` (or AT-SPI's `click`), so the selection and the dot stayed where they
+  were; choosing one now redraws and publishes the group's new checked states in that same frame,
+  and the arrow keys move between **Quick cut** / **Exact cut** and **Delete category**'s choices
+  too ([#1692](https://github.com/anefzaoui/misterdownloadmanager/issues/1692))
+- ✅ Tests: the check of a live stream stopped after its recording was renamed no longer fails now
+  and then on Windows: the fake yt-dlp's copy of the recording is there only once it is whole and
+  closed, so the check never reads it while the copy still holds it
+- ✅ The Download video button's menu stays inside the browser's window: grown with its filters
+  and its new lines, it was taller than the room below a video in the middle of the window,
+  opened above it and went past the window's top, "Download best" and the first qualities out of
+  reach; where neither side has room for it whole, its list of qualities is shorter and scrolls.
+  Tests: the feed case of the add-on's real-browser tests checks that the menu is inside the
+  window, and waits for the button over the video it points at, not the last one's, still fading
+- ✅ Torrents: magnet links, torrent files and trackers are checked more carefully.
+- ✅ A screen reader says a tab's place on its strip — "Connection 5 of 12" in Options, "2 of 2"
+  in Download progress — where before the tab's position and count weren't published
+  ([#1407](https://github.com/anefzaoui/misterdownloadmanager/issues/1407); thanks to
+  [@Seyamalam](https://github.com/Seyamalam))
+- ✅ One folder for every download: **Options → Save to → Save every download in "General"
+  category's folder** sends every new download there, whatever its category, from every place a
+  download comes from; the categories still sort the list, and a single download can still go
+  elsewhere ([#1973](https://github.com/anefzaoui/misterdownloadmanager/issues/1973), asked in
+  [#716](https://github.com/anefzaoui/misterdownloadmanager/issues/716))
+- ✅ Linux: menus opened near a screen's bottom or right edge stay on the screen (X11 and
+  XWayland: the monitor's work area, read from RandR and the desktop's work area), submenus and
+  larger interface sizes too (thanks to [@madratzz](https://github.com/madratzz))
+- ✅ Torrents: a magnet link with its hash in lower-case Base32 (32 characters) opens; the
+  torrent engine took only upper-case Base32 (thanks to
+  [@jamaica1000](https://github.com/jamaica1000))
+- ✅ Tests: the check of a download that starts while the disk is busy no longer fails now and
+  then on a slower computer: whether a save may run during the transfer depends on how fast the
+  computer receives, so the download's own check keeps to what the user sees (no stall, no
+  connection dropped), and the save rule is checked at every speed on the test disk's own clock
+  ([#1633](https://github.com/anefzaoui/misterdownloadmanager/issues/1633))
+- ✅ Tests: the download checks on 32-bit Windows no longer stop halfway now and then: the
+  largest test downloads (up to 1 GiB) are compared with what they should hold a piece at a
+  time, instead of both whole in memory at once, which a 32-bit test program couldn't always fit
+- ✅ Torrents: turning DHT off in Torrent settings now really keeps it off, also when MDM is
+  started for a magnet link or a .torrent file, and for the command line's `torrent-info` and
+  `torrent-get`; the other Torrent settings switches and the network adapter apply from the
+  first moment too
+- ✅ A screen reader says a download's size with one space before the unit ("1.00 MB"): the
+  Size column's padding for its looks ("1.00  MB", as IDM writes it) was read aloud, extra
+  space and all, both in the size cell and in the status of a download with no known total
+  ([#1407](https://github.com/anefzaoui/misterdownloadmanager/issues/1407); thanks to
+  [@Seyamalam](https://github.com/Seyamalam))
+- ✅ Tests: the check that a torrent added again keeps showing what it had no longer fails now
+  and then on a slow computer: it counted how often it had looked, which the computer's pace
+  decides; it now holds the re-add half-way, the torrent out of the session, until its numbers
+  were read there, which a fast computer hardly ever did
+  ([#2002](https://github.com/anefzaoui/misterdownloadmanager/issues/2002))
+- ✅ GOVERNANCE.md says how MDM is run (who decides, how changes are reviewed and released, AI-assisted
+  development, what happens if the maintainer can't continue), and CODE_OF_CONDUCT.md adopts the
+  Contributor Covenant 2.1
+- ✅ All of MDM's Trendshift placements, not just the first: #1 Rust repository of the day and
+  of the week, #3 repository of the week and #4 of the day among all languages; four badges in the
+  README, and on the website's proof of delivery and press page, with the site's own stamp
+- ✅ Tests: the check that a restart at the same place waits for its old files no longer fails
+  now and then on a busy computer: it took a resume state gone for its download's files all
+  gone, and looked before the part file after it was; it now waits for the deletes to finish
+- ✅ The browser add-on's Download video button and its menu in the page's own look: dark on a
+  dark site and light on a light one, whatever the system's setting, switching with the site's
+  own theme switch ([#2168](https://github.com/anefzaoui/misterdownloadmanager/issues/2168), from
+  [#949](https://github.com/anefzaoui/misterdownloadmanager/discussions/949))
+- ✅ The browser add-on's Download video button outside the player by default, never over the
+  picture: just above the video's top end corner, under its bottom end when there's no room above
+  or the page's own controls or header are there, inside only where neither fits (full screen); a
+  spot chosen for a site stays, and **Put the button back in its corner** returns it outside
+  ([#2170](https://github.com/anefzaoui/misterdownloadmanager/issues/2170))
+- ✅ TikTok videos downloading again: the cookies yt-dlp hands over sent as the site set them,
+  not in the quotes Python writes them with, which TikTok's video servers refused
+  ([#2204](https://github.com/anefzaoui/misterdownloadmanager/issues/2204))
+- ✅ Downloads: a custom or browser-supplied `Referer` stays intact across HTTP redirects instead of
+  being overwritten with the redirecting URL
+  ([#2110](https://github.com/anefzaoui/misterdownloadmanager/issues/2110))
+- ✅ Website: the [Contributors](https://misterdownloadmanager.com/contributors.html) page opens
+  with the maintainer, his pull requests, issues and commits, and his links, read from GitHub at
+  every build
+- ✅ CI runs what a pull request affects: `tools/ci/affected.py` maps its files to the crates
+  that own or read them and to every crate that depends on those, builds and tests them on Linux,
+  adds Windows for the app's own files and Windows-only code and macOS for unix-only code, and
+  runs Android, CodeQL, fuzzing, the extension and the translations check only when their inputs
+  change; a file it doesn't know runs everything. Main, a new nightly run (every system and
+  processor; a failure opens an issue) and manual runs still run everything, and one `CI passed`
+  job gives the run's result
+- ✅ Website: the home page names its maker above the contributors' photos, and every photo
+  there opens the Contributors page
+- ✅ The browser add-on's button over a sound player a page draws itself (its `<audio>` kept out of
+  sight, as Freesound's players do): the player gets the button, which downloads the sound's file,
+  or the sound the tab loaded when the page fetched it and plays it from memory
+  ([#2324](https://github.com/anefzaoui/misterdownloadmanager/issues/2324))
+- ✅ Members-only YouTube videos of another signed-in Google account: with several Google
+  accounts signed in to the browser, the Download video button and its menu look the video up as
+  the account (or brand channel) the YouTube tab uses, not the browser's first account, which
+  yt-dlp always picked and which YouTube answered "Join this channel"
+- ✅ Torrent files in right-to-left languages: file names and paths in the file tables are
+  isolated left to right when drawn, so names such as `_CON.txt` stay `_CON.txt` instead of
+  showing as `CON.txt_`
+  ([#2197](https://github.com/anefzaoui/misterdownloadmanager/issues/2197))
+- ✅ Android, Google Play edition: yt-dlp 2026.11.23 built in (the other editions update their own)
+- ✅ One-time download links handed over by the browser (a link the browser's own request
+  already used, answering its site's own error code after): MDM goes on from where the browser's
+  download ended, and Download File Info shows the file's own name
+  ([#2358](https://github.com/anefzaoui/misterdownloadmanager/issues/2358))
+- ✅ Videos served by a site's program (`.php`) with a quality not named by its type get their real
+  type from yt-dlp's other fields (extension, HLS, codecs, picture size) instead of failing as
+  "unusual" (more of [#695](https://github.com/anefzaoui/misterdownloadmanager/issues/695))
+- ✅ Russian: the app's machine translations reviewed by a native speaker
+  ([#2048](https://github.com/anefzaoui/misterdownloadmanager/pull/2048))
+- ✅ A download or video look-up refused with 403 is asked once more with a browser's
+  `Sec-Fetch-*` headers when its page or referrer is known
+  ([#2294](https://github.com/anefzaoui/misterdownloadmanager/pull/2294))
+- ✅ Downloads go on by themselves after a graphics driver reset (Windows' TDR) or a lost graphics
+  card: MDM starts again and carries on the downloads that were running
+  ([#2278](https://github.com/anefzaoui/misterdownloadmanager/issues/2278))
+- ✅ Options: a translated page title too long for the room beside its icon takes two lines
+  instead of running over the icon
+  ([#2250](https://github.com/anefzaoui/misterdownloadmanager/issues/2250))
+- ✅ Emoji in names (a video's title) drawn in colour with the system's emoji font, Apple Color
+  Emoji on macOS, Segoe UI Emoji on Windows, Noto Color Emoji on Linux, instead of boxes
+  ([#2240](https://github.com/anefzaoui/misterdownloadmanager/issues/2240))
+- ✅ macOS and Linux: Download video trusts the certificates the computer trusts (a company's,
+  an antivirus's) when yt-dlp is asked again with the system's: MDM gives yt-dlp the system's
+  trusted roots in a file of its own, which macOS's Keychain reaches yt-dlp through
+  ([#2330](https://github.com/anefzaoui/misterdownloadmanager/issues/2330))
+- ✅ Download video: the size of a video whose site doesn't say it (Instagram's) asked of its
+  server, so its qualities show a size instead of "size unknown"
+  ([#2199](https://github.com/anefzaoui/misterdownloadmanager/issues/2199))
+- ✅ Android: a settings change in the first instant after the app opens no longer ends it (the
+  window library waits for its window instead)
+  ([#2179](https://github.com/anefzaoui/misterdownloadmanager/issues/2179))
+- ✅ Torrents: a file unticked while it downloads gets nothing more of its own pieces, only the
+  parts of those it shares with a ticked file next to it
+  ([#2247](https://github.com/anefzaoui/misterdownloadmanager/issues/2247))
+- ✅ macOS: a window brought forward again (the browser's same address while its Download File
+  Info is open, a progress window, an update notice) comes up alone; MDM's main window stays
+  behind the browser ([#1825](https://github.com/anefzaoui/misterdownloadmanager/issues/1825))
 
 ## Being worked on
 
@@ -1839,6 +2609,20 @@ These ship in a later version, when they're ready.
 
 ### Being built
 
+- 🔄 A file name typed too long for its folder (with the files saved beside it while it
+  downloads), of any file type, is caught as it is typed, instead of the download failing at 0%
+  with "the file name is too long": **Download video from a page**'s File name and **Download
+  File Info**'s Save As go red and hold the download, the progress window's Rename too; and a
+  download that failed so takes its Rename as it is resumed
+  ([#1102](https://github.com/anefzaoui/misterdownloadmanager/issues/1102)): in review
+- 🔄 A site whose bot check refused a download rests, not just that file: no other download of
+  that site starts, and none is retried, for 2 minutes, then 5, 15 and 30 after each refusal in a
+  row; a queue no longer runs through a site's files as fast as they are refused
+  ([#2024](https://github.com/anefzaoui/misterdownloadmanager/issues/2024)): in review
+- 🔄 MediaFire: a file is looked up through MediaFire's public API (its name and size) instead of
+  its page, which the site's bot check watches; a file the API doesn't know shows as not found,
+  and a MediaFire link's row is named after its file, not `file`
+  ([#2029](https://github.com/anefzaoui/misterdownloadmanager/issues/2029)): in review
 - 🔄 **The tray icon's downloads panel**: a click on the icon shows what is downloading, with the progress window's Pause/Resume (Stop and save for a recording) and Cancel for each download and a button for the main window; a double click opens the window; **Options → General → Show downloads when the notification area icon is clicked** (ticked in a new copy, unticked in one set up before it) ([#1365](https://github.com/anefzaoui/misterdownloadmanager/issues/1365)): draft, in review
 - 🔄 **Add torrent**: choose whether a multi-file torrent gets an outer folder, with shared-destination ownership and deletion safeguards ([discussion #965](https://github.com/anefzaoui/misterdownloadmanager/discussions/965), [PR #1121](https://github.com/anefzaoui/misterdownloadmanager/pull/1121)): in review
 - 🔄 **Add torrent**: a **Rename** row (main name and extension) to rename a single-file torrent or a multi-file torrent's folder before the download starts ([#517](https://github.com/anefzaoui/misterdownloadmanager/issues/517)): in review
@@ -1849,9 +2633,74 @@ These ship in a later version, when they're ready.
   XWayland stays the default unless X11's windows would be scaled up (#624); Vulkan as the
   default renderer (below)
 - 🔄 The Safari extension (in 0.5.2): still to check in Safari itself, signed with a Developer ID
+- 🔄 **An Android app** on MDM's own engine and interface, landing in three parts
+  ([PR #1259](https://github.com/anefzaoui/misterdownloadmanager/pull/1259)): the shared crates
+  building for Android, the desktop unchanged (done,
+  [#1765](https://github.com/anefzaoui/misterdownloadmanager/pull/1765)); the app itself, MDM's
+  interface in a phone layout with its downloads kept running in the background (in review,
+  from [@pavan-98](https://github.com/pavan-98)'s work: the download list with selection, search
+  and sort, every window as a page laid out for a phone, the notifications kept up to date with
+  the app in the background, links and `.torrent` files shared to MDM, Open / Open with / Share
+  through Android's apps, Android's pickers, a full edition and a Google Play one); the
+  phone's own design in MDM's colours (in review: the Downloads page with its summary, chips
+  and bottom bar, Settings, Add a link as a sheet, a download's page with the segment bar,
+  Download video's choices as rows, touch-sized everywhere, light and dark as the phone is;
+  the Browser page waits for the phone's browser); the phone's own browser (in review: tabs
+  in a grid or a list, private tabs, find in page, desktop site, history, the page's downloads
+  and videos handed to MDM, never YouTube in the Google Play edition, and an ad and tracker
+  blocker on by default, adblock-rust over EasyList and EasyPrivacy, with a shield per site,
+  [#2211](https://github.com/anefzaoui/misterdownloadmanager/issues/2211));
+  its release
+  build and signing (in review: the Google Play edition's app bundle and the full edition's
+  APKs for each processor, signed, their version code from git, checked as the stores read
+  them, and built unsigned in CI); faster Android builds (in review: a test build for a phone
+  in minutes, one edition and processor with no whole-program optimisation, and the release
+  built by GitHub's runners, each edition and processor in parallel, then signed by the
+  maintainer); what the first closed test's start-check found (in review:
+  the screen coming back after Android starts it again, Add link's sheet above the keyboard,
+  MDM's folders made without asking, the downloads' progress kept in the app's storage, a
+  privacy policy link in the app, an emulator run on Android 16 in CI); the video tool started
+  once in the background after the app's start, so a first look-up doesn't pay its cold start
+  (in review); then its releases. With
+  privacy policy link in the app, an emulator run on Android 16 in CI); the phone's interface
+  rebuilt as a native Android app's, in three steps (in review: its shared parts first, as
+  Material 3 measures them: full-width rows a thumb can hit, top and bottom bars, sheets,
+  dialogs, a snackbar with Undo, and loaders that show only for a real wait; edge to edge
+  behind the system bars; text that follows Android's font size; a launch screen in the app's
+  own colours until its first frame; then Settings as pages of rows with a searchable language
+  list, then the Downloads screens); then its releases. With
+  privacy policy link in the app, an emulator run on Android 16 in CI); a video chosen in
+  Download video starting from its look-up instead of reading the page again, its stages
+  (getting the video, merging, finishing) for the phone's rows to name, and the video tool's
+  errors in plain words (in review); what the 0.6.0 preview's test pass found (in review:
+  downloads going on when the app is swiped away from Recents, nothing downloading before Start
+  download, and Download later's queue panel cancelled leaving a download running as it was);
+  the phone's interface rebuilt as a native Android app's, in three steps (in review: its shared
+  parts first, as Material 3 measures them: full-width rows a thumb can hit, top and bottom
+  bars, sheets, dialogs, a snackbar with Undo, and loaders that show only for a real wait; edge
+  to edge behind the system bars; text that follows Android's font size; a launch screen in the
+  app's own colours until its first frame; then Settings as pages of rows with a searchable
+  language list, choices as dialogs and menus as sheets, the colours following the theme; then
+  the Downloads list with honest stages, failed rows with Retry, and a torrent's tabs); CI
+  checking what a fresh install shows first (the phone's own language page) and running the
+  release build itself in an emulator before it is signed (in review); then
+  every window left on the phone rebuilt from those parts, none of the desktop's drawn there,
+  with a check that fails the emulator's test if one is (in review: every setting as a phone
+  page, About, the language list's flags; Download video with all its options and its
+  qualities as a sheet, Add torrent, Batch, Link grabber, galleries, playlists and the
+  helpers, a video site's sign-in through MDM's browser; a download's Properties and
+  forms, deleting with Undo, the notifications, the rows, filters, selection and menus; the
+  queues as cards, the first start, updates, crash reports, the browser's bottom bar and Back,
+  the notification permission asked at the first download, the screen turning); then its
+  releases. With
+  it, Send to device from and to the phone
+  ([#2141](https://github.com/anefzaoui/misterdownloadmanager/issues/2141))
 
 ### Bugs being looked into
 
+- 🔍 Options: page icons that came out crumpled at 125 % and 150 % in 0.5.2, and tab names cut
+  with "..." in long languages such as Russian
+  ([#2250](https://github.com/anefzaoui/misterdownloadmanager/issues/2250))
 - 🔍 The system's automatic proxy settings beyond Windows' setup script: Windows'
   "Automatically detect settings" (WPAD), and the automatic configuration scripts of Linux
   desktops and macOS, aren't read yet

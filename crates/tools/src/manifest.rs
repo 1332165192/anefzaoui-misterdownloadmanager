@@ -214,13 +214,17 @@ impl Master {
                 return None;
             }
         }
-        // Every picture has its height (no "MP4" line by type alone), and every playlist is on
-        // the master's own server: one request more, to the same place.
-        let home = origin(url);
+        // Every picture has its height (no "MP4" line by type alone), every playlist keeps the
+        // master's scheme (accepting cross-CDN variants on the same scheme without scheme downgrade;
+        // `Hops::get` strips credentials cross-origin), and a public master cannot point to a
+        // local or private-network address.
         if formats.is_empty()
             || formats.len() > MAX_FORMATS
             || formats.iter().any(|f| f.video() && f.height.is_none())
-            || formats.iter().any(|f| origin(&f.url) != home)
+            || formats.iter().any(|f| f.url.scheme() != url.scheme())
+            || formats
+                .iter()
+                .any(|f| crate::declared::local(&f.url) && !crate::declared::local(url))
         {
             return None;
         }
@@ -270,6 +274,7 @@ impl Master {
                 id,
                 ext: "mp4".into(),
                 height: f.height,
+                width: f.width,
                 fps: f.fps,
                 video: f.video(),
                 audio: f.audio(),
@@ -302,6 +307,7 @@ impl Master {
             direct: false,
             needs_js_runtime: false,
             page_titled: false,
+            picked: Vec::new(),
         })
     }
 }
@@ -723,7 +729,7 @@ async fn read(url: &str, from: &FromBrowser, opts: &mdm_engine::Options) -> Opti
     if !matches!(start.scheme(), "http" | "https")
         || start.as_str() != url
         || !plain_address(url)
-        || !start.path().ends_with(".m3u8")
+        || !start.path().to_ascii_lowercase().ends_with(".m3u8")
     {
         return None;
     }
@@ -733,6 +739,7 @@ async fn read(url: &str, from: &FromBrowser, opts: &mdm_engine::Options) -> Opti
     }
     let mut hops = Hops {
         origin: origin(&start),
+        public: !crate::declared::local(&start),
         credentials: true,
         from,
         opts: &opts,
@@ -747,6 +754,9 @@ async fn read(url: &str, from: &FromBrowser, opts: &mdm_engine::Options) -> Opti
 struct Hops<'a> {
     /// The stream's scheme, host and port.
     origin: (String, Option<String>, Option<u16>),
+    /// The stream is on the web: each request keeps to the rule for the addresses a page names
+    /// (`declared::local`).
+    public: bool,
     /// The browser's cookie, referrer and origin still go: every hop so far was to the stream's
     /// origin. Once one wasn't, never again, for this request or the next.
     credentials: bool,
@@ -765,7 +775,9 @@ impl Hops<'_> {
                 .map(str::to_owned)
         };
         for _ in 0..=MAX_REDIRECTS {
-            if !matches!(url.scheme(), "http" | "https") {
+            if !matches!(url.scheme(), "http" | "https")
+                || (self.public && crate::declared::local(&url))
+            {
                 return None;
             }
             if origin(&url) != self.origin {
@@ -831,6 +843,15 @@ impl Hops<'_> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// `v` without its pictures' widths: the yt-dlp answers kept here were cut down to what
+    /// these tests compared before widths were read (`resolve::Format::width`).
+    fn widthless(mut v: Video) -> Video {
+        for f in &mut v.formats {
+            f.width = None;
+        }
+        v
+    }
     use crate::resolve::{choices, sub_choices};
     use std::io::{BufRead, BufReader, Read, Write};
     use std::path::PathBuf;
@@ -925,9 +946,11 @@ mod tests {
                 first,
                 "{case}: the length's playlist"
             );
-            let ours = master
-                .video(&fixture(case, "media.m3u8"))
-                .unwrap_or_else(|| panic!("{case}: no video"));
+            let ours = widthless(
+                master
+                    .video(&fixture(case, "media.m3u8"))
+                    .unwrap_or_else(|| panic!("{case}: no video")),
+            );
             let theirs = crate::resolve::parse(fixture(case, "ytdlp.json").as_bytes()).unwrap();
             let ids = |v: &Video| v.formats.iter().map(|f| f.id.clone()).collect::<Vec<_>>();
             assert_eq!(ids(&ours), ids(&theirs), "{case}: order");
@@ -1024,24 +1047,26 @@ mod tests {
             "CODECS=\"mp4a.40.2\"",
         );
         assert!(read(&sound, MEDIA).is_some());
-        // A variant on another server, scheme or port.
-        for other in [
-            "https://other.test/v/v360.m3u8",
-            "http://cdn.test/v/v360.m3u8",
-            "https://cdn.test:8443/v/v360.m3u8",
-        ] {
-            assert!(
-                read(&MASTER.replace("v360.m3u8", other), MEDIA).is_none(),
-                "{other}"
-            );
-        }
+        // A variant downgrading from https to http is rejected; cross-CDN same-scheme variants are
+        // allowed (`Hops::get` strips credentials cross-origin).
         assert!(
             read(
-                &MASTER.replace("v360.m3u8", "https://cdn.test/w/v360.m3u8"),
+                &MASTER.replace("v360.m3u8", "http://cdn.test/v/v360.m3u8"),
                 MEDIA
             )
-            .is_some()
+            .is_none(),
+            "http downgrade"
         );
+        for ok_cross in [
+            "https://other.test/v/v360.m3u8",
+            "https://cdn.test:8443/v/v360.m3u8",
+            "https://cdn.test/w/v360.m3u8",
+        ] {
+            assert!(
+                read(&MASTER.replace("v360.m3u8", ok_cross), MEDIA).is_some(),
+                "{ok_cross}"
+            );
+        }
         // Another camera's picture.
         assert!(
             read(
@@ -1289,14 +1314,13 @@ mod tests {
         }
     }
 
-    /// An answer: status, headers, body, sent after `wait`; `length`: with a Content-Length
-    /// (else the body ends with the connection). `held`: never sent while the client waits
-    /// for it: the request is held until the client hangs up (or [`HELD`]).
+    /// An answer: status, headers, body; `length`: with a Content-Length (else the body ends
+    /// with the connection). `held`: never sent while the client waits for it: the request is
+    /// held until the client hangs up (or [`HELD`]).
     struct Answer {
         status: u16,
         headers: Vec<(&'static str, String)>,
         body: Vec<u8>,
-        wait: Duration,
         length: bool,
         held: bool,
     }
@@ -1311,7 +1335,6 @@ mod tests {
             status: 200,
             headers: vec![("Content-Type", "application/vnd.apple.mpegurl".into())],
             body: body.as_bytes().to_vec(),
-            wait: Duration::ZERO,
             length: true,
             held: false,
         }
@@ -1322,7 +1345,6 @@ mod tests {
             status: 302,
             headers: vec![("Location", to.to_owned())],
             body: Vec::new(),
-            wait: Duration::ZERO,
             length: true,
             held: false,
         }
@@ -1372,7 +1394,6 @@ mod tests {
                             headers,
                         });
                         let a = route(&path);
-                        std::thread::sleep(a.wait);
                         if a.held {
                             // Until the client hangs up: it reads nothing more of this.
                             let _ = stream.set_read_timeout(Some(HELD));
@@ -1425,6 +1446,7 @@ mod tests {
                 domain: "127.0.0.1".into(),
                 ..Default::default()
             }],
+            google: None,
         }
     }
 
@@ -1462,6 +1484,7 @@ mod tests {
         }
         // Not a playlist's address: not even asked.
         assert!(fetch_now(&s.url("/v/master.mpd"), BUDGET).is_none());
+        assert!(fetch_now(&s.url("/v/video.mp4"), BUDGET).is_none());
         assert_eq!(s.seen().len(), 2);
     }
 
@@ -1487,7 +1510,7 @@ mod tests {
                 ..ok("")
             },
         }));
-        let v = fetch_now(&first.url("/r/start.m3u8"), BUDGET).unwrap();
+        let v = widthless(fetch_now(&first.url("/r/start.m3u8"), BUDGET).unwrap());
         let theirs = crate::resolve::parse(fixture("redirect", "ytdlp.json").as_bytes()).unwrap();
         assert_eq!(
             v,
@@ -1552,15 +1575,95 @@ mod tests {
         assert_eq!(looping.seen().len(), 6);
     }
 
-    /// How long the held stream's first request waits for its answer: well within the budget
-    /// it is given (its second request is held).
+    /// How long the stream's first request takes to be answered in [`fetch_paused`]: well
+    /// within the budget.
     const FIRST: Duration = Duration::from_millis(1500);
+
+    /// [`fetch`] (within [`BUDGET`]) on Tokio's paused clock, where only the time the test gives
+    /// passes, however fast or busy the machine is: building each request's client, reading its
+    /// answer and waiting for a CPU take none of it. The stream's first request is answered
+    /// after `first` of that clock, its second after `second` (`None`: held by the server until
+    /// the client hangs up). What the fetch read, and how much of that clock it took.
+    fn fetch_paused(first: Duration, second: Option<Duration>) -> (Option<Video>, Duration) {
+        use std::sync::mpsc;
+        let (arrived, arrivals) = mpsc::channel::<String>();
+        let (go, gate) = mpsc::channel::<()>();
+        let gate = Mutex::new(gate);
+        let held = second.is_none();
+        let s = Server::start(Arc::new(move |path: &str| {
+            let _ = arrived.send(path.to_owned());
+            // Each answer waits for the test to let it go (or HELD, a deadlock breaker).
+            let answer = |a: Answer| {
+                let _ = gate.lock().unwrap().recv_timeout(HELD);
+                a
+            };
+            match path {
+                "/master.m3u8" => answer(ok(MASTER)),
+                "/v720.m3u8" if held => Answer {
+                    held: true,
+                    ..ok(MEDIA)
+                },
+                "/v720.m3u8" => answer(ok(MEDIA)),
+                _ => Answer {
+                    status: 404,
+                    ..ok("")
+                },
+            }
+        }));
+        // The test waits for the server's next request on a thread of its own: while it does,
+        // the paused clock stays where it is (Tokio moves it on to the next timer only when
+        // nothing is left to run and no such thread runs).
+        async fn next(arrivals: mpsc::Receiver<String>) -> (mpsc::Receiver<String>, String) {
+            tokio::task::spawn_blocking(move || {
+                let path = arrivals
+                    .recv_timeout(HELD)
+                    .expect("the stream's next request");
+                (arrivals, path)
+            })
+            .await
+            .unwrap()
+        }
+        let rt = tokio::runtime::Builder::new_current_thread()
+            .enable_all()
+            .start_paused(true)
+            .build()
+            .unwrap();
+        let opts = crate::net(mdm_engine::Proxy::None);
+        let url = s.url("/master.m3u8");
+        rt.block_on(async {
+            let start = tokio::time::Instant::now();
+            let (done, ended) = mpsc::channel::<()>();
+            let reading = async {
+                let got = fetch(&url, &browser(), &opts).await;
+                let _ = done.send(());
+                got
+            };
+            let server = async {
+                let (arrivals, path) = next(arrivals).await;
+                assert_eq!(path, "/master.m3u8");
+                tokio::time::advance(first).await;
+                go.send(()).unwrap();
+                let (_, path) = next(arrivals).await;
+                assert_eq!(path, "/v720.m3u8");
+                if let Some(second) = second {
+                    tokio::time::advance(second).await;
+                    go.send(()).unwrap();
+                    // No more time passes until the fetch has read the answer.
+                    tokio::task::spawn_blocking(move || ended.recv_timeout(HELD))
+                        .await
+                        .unwrap()
+                        .unwrap();
+                }
+            };
+            let (got, ()) = tokio::join!(reading, server);
+            (got, start.elapsed())
+        })
+    }
 
     /// More than 2 MB, counted as it comes (with no Content-Length to go by), and 5 s for both
     /// requests together, are too much: nothing then.
     #[test]
     fn too_big_or_too_slow_is_nothing() {
-        use std::time::Instant;
         let padded = |size: usize| {
             let mut text = MASTER.to_owned();
             while text.len() < size {
@@ -1580,22 +1683,6 @@ mod tests {
                 ..ok(&padded(MAX_BYTES + 1))
             },
             "/v720.m3u8" => ok(MEDIA),
-            "/slow/master.m3u8" => Answer {
-                wait: Duration::from_millis(250),
-                ..ok(MASTER)
-            },
-            "/slow/v720.m3u8" => Answer {
-                wait: Duration::from_millis(250),
-                ..ok(MEDIA)
-            },
-            "/held/master.m3u8" => Answer {
-                wait: FIRST,
-                ..ok(MASTER)
-            },
-            "/held/v720.m3u8" => Answer {
-                held: true,
-                ..ok(MEDIA)
-            },
             _ => Answer {
                 status: 404,
                 ..ok("")
@@ -1607,23 +1694,104 @@ mod tests {
             "under 2 MB"
         );
         assert!(fetch_now(&s.url("/big.m3u8"), HELD).is_none(), "over 2 MB");
-        // Slow requests within the budget: the stream.
-        assert!(fetch_now(&s.url("/slow/master.m3u8"), BUDGET).is_some());
+        // The times, on the paused clock: the budget as the fetch applies it, never the
+        // machine's speed. Slow requests within the budget, to its last millisecond: the stream.
+        let (got, took) = fetch_paused(FIRST, Some(BUDGET - FIRST - Duration::from_millis(1)));
+        assert!(got.is_some(), "{took:?}");
         // The budget counts both requests together: the second, held by the server until the
         // client hangs up, is given what the first left of it, not a budget of its own. Given
-        // its own, the fetch would take at least the first's time and a whole budget more.
-        // Only the fetch is timed: the runtime's threads start before and end after it (a busy
-        // machine took its time for those too).
-        let budget = Duration::from_secs(2);
+        // its own, the fetch would take the first's time and a whole budget more.
+        let (got, took) = fetch_paused(FIRST, None);
+        assert!(got.is_none());
+        assert!(took >= BUDGET, "{took:?}");
+        assert!(took < FIRST + BUDGET, "a budget for each request: {took:?}");
+    }
+
+    #[test]
+    fn cross_cdn_hls_strips_cookies_and_credentials() {
+        let cdn = Server::start(Arc::new(|path: &str| match path {
+            "/v/first.m3u8" => ok(MEDIA),
+            _ => Answer {
+                status: 404,
+                ..ok("")
+            },
+        }));
+        let variant_url = cdn.url("/v/first.m3u8");
+        let master_body = format!(
+            "#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=2000000,RESOLUTION=1280x720,CODECS=\"avc1.4d401f,mp4a.40.2\"\n{variant_url}\n"
+        );
+        let origin_srv = Server::start(Arc::new(move |path: &str| match path {
+            "/master.m3u8" => ok(&master_body),
+            _ => Answer {
+                status: 404,
+                ..ok("")
+            },
+        }));
+        let v = fetch_now(&origin_srv.url("/master.m3u8"), BUDGET).unwrap();
+        assert_eq!(v.duration, Some(20.0));
+        assert_eq!(origin_srv.seen()[0].header("cookie"), Some("sid=secret"));
+        let cdn_seen = cdn.seen();
+        assert_eq!(cdn_seen.len(), 1);
+        assert_eq!(cdn_seen[0].header("cookie"), None);
+        assert_eq!(cdn_seen[0].header("referer"), None);
+        assert_eq!(cdn_seen[0].header("origin"), None);
+    }
+
+    /// Every request of a stream keeps to the addresses a page may name (`declared::local`).
+    #[test]
+    fn every_request_keeps_to_the_page_rule() {
+        let s = Server::start(Arc::new(|_: &str| ok(MEDIA)));
+        let local = Url::parse(&s.url("/v/v720.m3u8")).unwrap();
         let rt = tokio::runtime::Runtime::new().unwrap();
         let opts = crate::net(mdm_engine::Proxy::None);
-        let url = s.url("/held/master.m3u8");
-        let at = Instant::now();
-        let got = rt.block_on(fetch_within(&url, &browser(), &opts, budget));
-        let took = at.elapsed();
-        drop(rt);
-        assert!(got.is_none());
-        assert!(took >= budget, "{took:?}");
-        assert!(took < FIRST + budget, "a budget for each request: {took:?}");
+        let from = browser();
+        let mut hops = Hops {
+            origin: origin(&Url::parse("https://videos.example/master.m3u8").unwrap()),
+            public: true,
+            credentials: true,
+            from: &from,
+            opts: &opts,
+        };
+        assert!(rt.block_on(hops.get(local.clone())).is_none());
+        assert!(s.seen().is_empty(), "not asked");
+        // A stream on this computer may go on to it.
+        let mut hops = Hops {
+            origin: origin(&local),
+            public: false,
+            credentials: true,
+            from: &from,
+            opts: &opts,
+        };
+        assert!(rt.block_on(hops.get(local)).is_some());
+        assert_eq!(s.seen().len(), 1);
+    }
+
+    #[test]
+    fn cross_cdn_hls_rejects_local_variants_from_public_master() {
+        let public_master = Url::parse("https://videos.example/master.m3u8").unwrap();
+        let cross_cdn = "#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=2000000,RESOLUTION=1280x720,CODECS=\"avc1.4d401f,mp4a.40.2\"\nhttps://cdn.other.example/720.m3u8\n";
+        assert!(Master::parse(cross_cdn, &public_master).is_some());
+
+        for bad in [
+            "https://127.0.0.1:8080/v.m3u8",
+            "https://localhost/v.m3u8",
+            "https://192.168.1.5/v.m3u8",
+            "https://[::1]/v.m3u8",
+            "https://169.254.169.254/v.m3u8",
+            "https://0.0.0.0/v.m3u8",
+        ] {
+            let body = format!(
+                "#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=2000000,RESOLUTION=1280x720,CODECS=\"avc1.4d401f,mp4a.40.2\"\n{bad}\n"
+            );
+            assert!(
+                Master::parse(&body, &public_master).is_none(),
+                "public master must reject local variant {bad}"
+            );
+        }
+
+        // A local master playlist may still point to a local variant.
+        let local_master = Url::parse("http://127.0.0.1:8080/master.m3u8").unwrap();
+        let local_body = "#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=2000000,RESOLUTION=1280x720,CODECS=\"avc1.4d401f,mp4a.40.2\"\nhttp://localhost:9000/720.m3u8\n";
+        assert!(Master::parse(local_body, &local_master).is_some());
     }
 }

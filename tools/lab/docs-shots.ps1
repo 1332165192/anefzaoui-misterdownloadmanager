@@ -214,6 +214,7 @@ try {
   $windows = [ordered]@{
     "add-url" = "addurl"; "speed-limiter" = "speedlimit"; "scheduler" = "scheduler"
     "options-connection" = "options:connection"; "options-remote" = "options:remote"; "grabber" = "grabber"
+    "options-aria2" = "options:aria2"
     "language-picker" = "language"; "progress" = "progress"
   }
   if ($Torrent -and (Want "add-torrent")) {
@@ -234,7 +235,7 @@ try {
     try { $t = New-Window $app.Id $before } catch { Write-Warning "${name}: no window"; continue }
     # Options with a dialog over it: the dialog is the shot (the second new window).
     $also = @()
-    if ($name -eq "options-panels") {
+    if ($name -in @("options-panels", "options-aria2")) {
       for ($i = 0; $i -lt 50; $i++) {
         $new = @(Titles $app.Id | Where-Object { $before -notcontains $_ })
         if ($new.Count -ge 2) { break }
@@ -257,8 +258,18 @@ try {
     # "theme:metro+@main": /show theme:metro first (no window of its own), then the shot.
     $parts = @($what -split "\+")
     $what = $parts[-1]
+    # "@download:zip/files.zip+zip-preview:3": a window opened first and shot over (its
+    # Download File Info, for Zip preview, #1775), closed with the shot.
+    $first = @()
     foreach ($p in $parts[0..($parts.Count - 2)]) {
       if ($parts.Count -lt 2) { break }
+      if ($p -like "@download:*") {
+        $was = @(Titles $app.Id)
+        & $Exe /d "$base/$($p.Substring(10))"
+        try { $first += New-Window $app.Id $was } catch { Write-Warning "${name}: no window for $p" }
+        Start-Sleep -Milliseconds 2500
+        continue
+      }
       & $Exe /show $p
       Start-Sleep -Milliseconds 1500
     }
@@ -304,9 +315,10 @@ try {
       & $Exe /show $what
     }
     try { $t = New-Window $app.Id $before } catch { Write-Warning "${name}: no window"; continue }
-    # Options → Download panels opens a dialog over Options: that dialog is the shot.
-    $also = @()
-    if ($what -eq "options:panels") {
+    # Options → Download panels and Remote → aria2 RPC open a dialog over Options: that dialog
+    # is the shot.
+    $also = @($first)
+    if ($what -in @("options:panels", "options:aria2")) {
       for ($i = 0; $i -lt 50; $i++) {
         $new = @(Titles $app.Id | Where-Object { $before -notcontains $_ })
         if ($new.Count -ge 2) { break }
