@@ -35,23 +35,31 @@ pub struct CustomCategory {
     pub folder: Option<String>,
 }
 
-/// The user's categories as the settings hold them, for code that only has a `Category` (its
-/// label, its file types). Set at start and whenever they change (`set_custom`).
-static CUSTOM: std::sync::RwLock<Vec<CustomCategory>> = std::sync::RwLock::new(Vec::new());
-
 pub fn set_custom(list: &[CustomCategory]) {
     // The rules' lock first, as `rules` takes it: nobody matches a name against half a change.
-    let mut rules = RULES.write().unwrap();
-    let mut custom = CUSTOM.write().unwrap();
-    if *custom != list {
-        *custom = list.to_vec();
-        *rules = None;
-        CHANGES.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-    }
+    with_registry(|registry| {
+        let mut rules = registry.rules.write().unwrap();
+        let mut custom = registry.custom.write().unwrap();
+        if *custom != list {
+            *custom = list.to_vec();
+            *rules = None;
+            registry
+                .changes
+                .fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        }
+    });
 }
 
 pub fn custom(id: u32) -> Option<CustomCategory> {
-    CUSTOM.read().unwrap().iter().find(|c| c.id == id).cloned()
+    with_registry(|registry| {
+        registry
+            .custom
+            .read()
+            .unwrap()
+            .iter()
+            .find(|c| c.id == id)
+            .cloned()
+    })
 }
 
 /// A built-in category the user changed (#93): another name, other file types, or deleted.
@@ -71,65 +79,128 @@ pub struct BuiltinEdit {
     pub deleted: bool,
 }
 
-/// The built-in categories' edits as the settings hold them; set at start and whenever they
-/// change (`set_builtin`), like `CUSTOM`.
-static BUILTIN: std::sync::RwLock<Vec<BuiltinEdit>> = std::sync::RwLock::new(Vec::new());
-
 pub fn set_builtin(list: &[BuiltinEdit]) {
-    let mut rules = RULES.write().unwrap();
-    let mut builtin = BUILTIN.write().unwrap();
-    if *builtin != list {
-        *builtin = list.to_vec();
-        *rules = None;
-        CHANGES.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-    }
+    with_registry(|registry| {
+        let mut rules = registry.rules.write().unwrap();
+        let mut builtin = registry.builtin.write().unwrap();
+        if *builtin != list {
+            *builtin = list.to_vec();
+            *rules = None;
+            registry
+                .changes
+                .fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        }
+    });
 }
 
 /// The file types each category takes, in the order [`Category::of`] tries them: the user's
-/// categories, then the built-in ones not deleted. Worked out from `CUSTOM` and `BUILTIN` once,
+/// categories, then the built-in ones not deleted. Worked out from the category settings once,
 /// and again after they change (`None` until then): `of` runs for each link of a list of
 /// thousands, and listing every category's types again for each name held the window (#1063).
 type Rules = Vec<(Category, Vec<String>)>;
-static RULES: std::sync::RwLock<Option<Rules>> = std::sync::RwLock::new(None);
 
-/// How many times the categories changed (`set_custom`, `set_builtin`): what was worked out
-/// from them (a link's category) is worked out again when this moves.
-static CHANGES: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+struct CategoryRegistry {
+    custom: std::sync::RwLock<Vec<CustomCategory>>,
+    builtin: std::sync::RwLock<Vec<BuiltinEdit>>,
+    rules: std::sync::RwLock<Option<Rules>>,
+    changes: std::sync::atomic::AtomicU64,
+}
 
-/// See [`CHANGES`].
+impl CategoryRegistry {
+    const fn new() -> Self {
+        Self {
+            custom: std::sync::RwLock::new(Vec::new()),
+            builtin: std::sync::RwLock::new(Vec::new()),
+            rules: std::sync::RwLock::new(None),
+            changes: std::sync::atomic::AtomicU64::new(0),
+        }
+    }
+}
+
+static CATEGORY_REGISTRY: CategoryRegistry = CategoryRegistry::new();
+
+#[cfg(test)]
+thread_local! {
+    static TEST_REGISTRY: std::cell::RefCell<Option<CategoryRegistry>> = const { std::cell::RefCell::new(None) };
+}
+
+#[inline]
+fn with_registry<R>(f: impl FnOnce(&CategoryRegistry) -> R) -> R {
+    #[cfg(test)]
+    {
+        TEST_REGISTRY.with(|slot| match &*slot.borrow() {
+            Some(registry) => f(registry),
+            None => f(&CATEGORY_REGISTRY),
+        })
+    }
+    #[cfg(not(test))]
+    {
+        f(&CATEGORY_REGISTRY)
+    }
+}
+
+#[cfg(test)]
+pub(crate) struct IsolatedCategories(std::marker::PhantomData<std::rc::Rc<()>>);
+
+#[cfg(test)]
+pub(crate) fn isolate_categories() -> IsolatedCategories {
+    TEST_REGISTRY.with(|slot| {
+        assert!(
+            slot.borrow().is_none(),
+            "category registry is already isolated"
+        );
+        *slot.borrow_mut() = Some(CategoryRegistry::new());
+    });
+    IsolatedCategories(std::marker::PhantomData)
+}
+
+#[cfg(test)]
+impl Drop for IsolatedCategories {
+    fn drop(&mut self) {
+        TEST_REGISTRY.with(|slot| *slot.borrow_mut() = None);
+    }
+}
+
+/// How often category settings have changed.
 pub fn categories_changed() -> u64 {
-    CHANGES.load(std::sync::atomic::Ordering::Relaxed)
+    with_registry(|registry| registry.changes.load(std::sync::atomic::Ordering::Relaxed))
 }
 
 /// `f` with the rules, worked out first if the categories changed since.
 fn rules<R>(f: impl FnOnce(&Rules) -> R) -> R {
-    if let Some(rules) = RULES.read().unwrap().as_ref() {
-        return f(rules);
-    }
-    let mut rules = RULES.write().unwrap();
-    f(rules.get_or_insert_with(|| {
-        let custom: Vec<Category> = CUSTOM
-            .read()
-            .unwrap()
-            .iter()
-            .map(|c| Category::Custom(c.id))
-            .collect();
-        // A deleted built-in takes no file: its types go to another category, or to General.
-        custom
-            .into_iter()
-            .chain(Category::BUILT_IN.into_iter().filter(|c| !c.deleted()))
-            .map(|c| (c, c.extensions()))
-            .collect()
-    }))
+    with_registry(|registry| {
+        if let Some(rules) = registry.rules.read().unwrap().as_ref() {
+            return f(rules);
+        }
+        let mut rules = registry.rules.write().unwrap();
+        f(rules.get_or_insert_with(|| {
+            let custom: Vec<Category> = registry
+                .custom
+                .read()
+                .unwrap()
+                .iter()
+                .map(|c| Category::Custom(c.id))
+                .collect();
+            // A deleted built-in takes no file: its types go to another category, or to General.
+            custom
+                .into_iter()
+                .chain(Category::BUILT_IN.into_iter().filter(|c| !c.deleted()))
+                .map(|c| (c, c.extensions()))
+                .collect()
+        }))
+    })
 }
 
 fn builtin(cat: Category) -> Option<BuiltinEdit> {
-    BUILTIN
-        .read()
-        .unwrap()
-        .iter()
-        .find(|e| e.category == cat)
-        .cloned()
+    with_registry(|registry| {
+        registry
+            .builtin
+            .read()
+            .unwrap()
+            .iter()
+            .find(|e| e.category == cat)
+            .cloned()
+    })
 }
 
 /// `types` (`MP3 *.flac, R0*`) as a list of lower-case patterns.
@@ -166,12 +237,14 @@ impl Category {
     /// The named categories: the built-in ones not deleted, then the user's (as in the
     /// Categories tree).
     pub fn named() -> Vec<Category> {
-        let custom = CUSTOM.read().unwrap();
-        Category::BUILT_IN
-            .into_iter()
-            .filter(|c| !c.deleted())
-            .chain(custom.iter().map(|c| Category::Custom(c.id)))
-            .collect()
+        with_registry(|registry| {
+            let custom = registry.custom.read().unwrap();
+            Category::BUILT_IN
+                .into_iter()
+                .filter(|c| !c.deleted())
+                .chain(custom.iter().map(|c| Category::Custom(c.id)))
+                .collect()
+        })
     }
 
     /// A built-in category the user deleted (#93).
@@ -360,7 +433,7 @@ impl Category {
     /// The category a file name falls into: the user's categories first (that is why they made
     /// one), then IDM's; Torrents only by source, never by name.
     /// Nothing is listed or copied for a name: the categories' types are worked out once
-    /// ([`RULES`], #1063).
+    /// (cached category rules, #1063).
     pub fn of(file_name: &str) -> Category {
         let Some((_, ext)) = file_name.rsplit_once('.') else {
             return Category::General;
@@ -388,12 +461,15 @@ impl Category {
                 None => ext == pattern,
             }
         };
-        let custom: Vec<Category> = CUSTOM
-            .read()
-            .unwrap()
-            .iter()
-            .map(|c| Category::Custom(c.id))
-            .collect();
+        let custom: Vec<Category> = with_registry(|registry| {
+            registry
+                .custom
+                .read()
+                .unwrap()
+                .iter()
+                .map(|c| Category::Custom(c.id))
+                .collect()
+        });
         custom
             .into_iter()
             .chain(Category::BUILT_IN.into_iter().filter(|c| !c.deleted()))

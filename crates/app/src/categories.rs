@@ -502,11 +502,36 @@ mod tests {
 
     use super::*;
 
-    /// The category registry is the process's: its tests take turns.
-    static REGISTRY: std::sync::Mutex<()> = std::sync::Mutex::new(());
+    /// Each category test starts with its own registry.
+    fn registry() -> crate::model::IsolatedCategories {
+        crate::model::isolate_categories()
+    }
 
-    fn registry() -> std::sync::MutexGuard<'static, ()> {
-        REGISTRY.lock().unwrap_or_else(|e| e.into_inner())
+    #[test]
+    fn category_tests_do_not_observe_another_threads_registry() {
+        let _turn = registry();
+        let barrier = std::sync::Arc::new(std::sync::Barrier::new(2));
+        let other = barrier.clone();
+        let worker = std::thread::spawn(move || {
+            let _other_registry = crate::model::isolate_categories();
+            crate::model::set_builtin(&[BuiltinEdit {
+                category: Category::Video,
+                name: None,
+                types: None,
+                deleted: true,
+            }]);
+            other.wait();
+            other.wait();
+            crate::model::set_builtin(&[]);
+        });
+        barrier.wait();
+        let video_was_deleted = Category::Video.deleted();
+        barrier.wait();
+        worker.join().unwrap();
+        assert!(
+            !video_was_deleted,
+            "another test's registry changed this one"
+        );
     }
 
     fn edit(cat: Category, name: &str, types: &str, folder: &str) -> CategoryEdit {

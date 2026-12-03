@@ -456,6 +456,7 @@ mod tests {
 
     #[test]
     fn categories_from_spec() {
+        let _registry = crate::model::isolate_categories();
         let mut s = crate::settings::Settings::default();
         apply_categories(
             &mut s,
