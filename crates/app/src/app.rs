@@ -571,6 +571,8 @@ enum Cmd {
     ChooseLanguage,
     Open,
     OpenWith,
+    /// Play an unfinished file: its download goes on in order, and its part file opens.
+    Preview,
     /// Android's share sheet for a finished download's file (only offered there: the desktop's
     /// systems have no such sheet MDM can call the same way).
     ShareFile,
@@ -1860,6 +1862,16 @@ pub struct App {
     healing: HashMap<u64, Healing>,
     /// The downloads started again after that: a second such failure stands.
     heal_retry: std::collections::HashSet<u64>,
+    /// Preview (#1682): each download whose preview link is out, under the file name it was
+    /// made for; the link goes once the download finishes, is renamed, moved or removed.
+    previews: Vec<(u64, PathBuf)>,
+    /// Torrents Preview switched to Download in order: switched back once they finish.
+    preview_order: Vec<u64>,
+    /// What Preview made for downloads taken off the list (`Item::preview_made`), still to
+    /// remove: a player holds it open (Windows), so it is tried again every few seconds. Kept
+    /// on the disk too ([`save_preview_leftovers`]): what MDM closed on goes at the next start.
+    preview_leftovers: Vec<PathBuf>,
+    preview_sweep_at: Instant,
     /// The yt-dlp or gallery-dl version each video or gallery last started with.
     started_with: HashMap<u64, String>,
     /// Stopped by hand while they could have run: a running queue leaves them alone until
@@ -2710,6 +2722,10 @@ impl App {
             keeper: Default::default(),
             healing: HashMap::new(),
             heal_retry: Default::default(),
+            previews: Vec::new(),
+            preview_order: Vec::new(),
+            preview_leftovers: load_preview_leftovers(),
+            preview_sweep_at: Instant::now(),
             started_with: HashMap::new(),
             stopped_by_hand: Default::default(),
             saved_by_hand: Default::default(),
@@ -5675,6 +5691,13 @@ impl App {
                 later,
             ));
         }
+        // What Preview made for it still goes (#1682), the row gone.
+        if let Some(i) = self.items.iter_mut().find(|i| i.id == id)
+            && !i.preview_made.is_empty()
+        {
+            self.preview_leftovers.append(&mut i.preview_made);
+            save_preview_leftovers(&self.preview_leftovers);
+        }
         self.items.retain(|i| i.id != id);
         for q in &mut self.queues {
             q.items.retain(|i| *i != id);
@@ -7195,6 +7218,92 @@ impl App {
     }
 
     /// Retry queued deferred torrent renames once `torrent_host` is free, and apply finished ones.
+    /// Preview's leftovers (#1682): a download's preview link goes once it finishes, is renamed
+    /// or moved (its file is no longer the one previewed) or is removed, so a removed download's
+    /// data isn't kept on the disk by the link; a torrent's Download in order, that Preview
+    /// switched on, is switched off again once it finishes.
+    fn poll_previews(&mut self) {
+        if self.previews.is_empty()
+            && self.preview_order.is_empty()
+            && self.preview_leftovers.is_empty()
+            && self.items.iter().all(|i| i.preview_made.is_empty())
+        {
+            return;
+        }
+        let ended: Vec<(u64, PathBuf)> = self
+            .previews
+            .iter()
+            .filter(|(id, file)| {
+                !self.items.iter().any(|i| {
+                    i.id == *id && i.status != Status::Complete && preview_file(i) == *file
+                })
+            })
+            .cloned()
+            .collect();
+        self.previews.retain(|p| !ended.contains(p));
+        for (id, file) in ended {
+            // Finished while a player held its part file: the engine couldn't rename it, and
+            // left the file a second name of it (or a copy); that part is Preview's too, and
+            // goes once the player lets go.
+            let part = mdm_engine::naming::part_path(&file);
+            if let Some(i) = self.items.iter_mut().find(|i| i.id == id)
+                && i.status == Status::Complete
+                && !i.preview_made.contains(&part)
+                && part.exists()
+            {
+                i.preview_made.push(part);
+                self.dirty = true;
+            }
+        }
+        // What Preview made for a download whose preview is over (after a start: what a crash
+        // left) goes, by its exact name; what a player still holds open (Windows) goes once it
+        // lets go.
+        if Instant::now() >= self.preview_sweep_at {
+            self.preview_sweep_at = Instant::now() + Duration::from_secs(5);
+            let active = &self.previews;
+            for i in &mut self.items {
+                if i.preview_made.is_empty() || active.iter().any(|(id, _)| *id == i.id) {
+                    continue;
+                }
+                let before = i.preview_made.len();
+                i.preview_made
+                    .retain(|f| dialogs::clear_preview_leftover(f));
+                self.dirty |= i.preview_made.len() != before;
+            }
+            let before = self.preview_leftovers.len();
+            self.preview_leftovers
+                .retain(|f| dialogs::clear_preview_leftover(f));
+            if self.preview_leftovers.len() != before {
+                save_preview_leftovers(&self.preview_leftovers);
+            }
+        }
+        let items = &self.items;
+        let unfinished = |id: u64| {
+            items
+                .iter()
+                .find(|i| i.id == id)
+                .filter(|i| i.status != Status::Complete)
+        };
+        let mut finished = Vec::new();
+        self.preview_order.retain(|id| {
+            if unfinished(*id).is_some() {
+                return true;
+            }
+            finished.push(*id);
+            false
+        });
+        for id in finished {
+            let in_order = self
+                .items
+                .iter()
+                .find(|i| i.id == id)
+                .and_then(|i| Some(i.torrent.as_ref()?.in_order));
+            if in_order == Some(true) {
+                self.toggle_torrent_order(id, true);
+            }
+        }
+    }
+
     fn poll_deferred_torrent_renames(&mut self) {
         if !self.deferred_torrent_queue.is_empty() {
             let queued = std::mem::take(&mut self.deferred_torrent_queue);
@@ -10535,6 +10644,50 @@ impl App {
                     dialogs::open_download_with(&d, moved_away);
                 }
             }
+            Cmd::Preview => {
+                // A torrent: its files are on the disk under their own names; Download in order
+                // (#39) brings the start (and the ends, a video's index) first.
+                let torrent = target.and_then(|id| {
+                    let i = self.items.iter().find(|i| i.id == id)?;
+                    let t = i.torrent.as_ref()?;
+                    Some((id, crate::torrents::preview_file(t), t.in_order))
+                });
+                if let Some((id, file, in_order)) = torrent {
+                    // Only its own video or sound file (#1682).
+                    if let Some(file) = file {
+                        if !in_order {
+                            self.toggle_torrent_order(id, true);
+                            self.preview_order.push(id);
+                        }
+                        dialogs::preview_torrent(file);
+                    }
+                } else if let Some((i, file)) = target
+                    .and_then(|id| self.items.iter_mut().find(|i| i.id == id))
+                    .and_then(|i| previewable_file(i).map(|f| (i, f)))
+                {
+                    if let Some(l) = &i.live {
+                        l.dl.set_sequential();
+                    }
+                    // The link's name is Preview's only when it made it before or it is free:
+                    // what it makes is recorded with the download, and only that is removed.
+                    let link = dialogs::preview_link_of(&file)
+                        .filter(|l| i.preview_made.contains(l) || !l.exists());
+                    if let Some(l) = &link
+                        && !i.preview_made.contains(l)
+                    {
+                        i.preview_made.push(l.clone());
+                        self.dirty = true;
+                    }
+                    if !self
+                        .previews
+                        .iter()
+                        .any(|(id, f)| *id == i.id && *f == file)
+                    {
+                        self.previews.push((i.id, file.clone()));
+                    }
+                    dialogs::preview_download(&file, link.is_some());
+                }
+            }
             Cmd::ShareFile => {
                 if let Some(d) = dest {
                     dialogs::share_download(&d, moved_away);
@@ -10889,6 +11042,7 @@ impl App {
         self.poll_part_moves();
         self.poll_dragged_out();
         self.poll_deferred_torrent_renames();
+        self.poll_previews();
         if !self.moving.is_empty()
             || !self.moving_parts.is_empty()
             || !self.renaming.is_empty()
@@ -12332,10 +12486,22 @@ impl App {
             .iter()
             .any(|i| crate::archtest::testable(i) && !i.testing && !self.extracts.extracting(i.id));
         let torrent = it.and_then(|i| i.torrent.as_ref().map(|t| (i, t)));
+        // Only what a player shows before it is complete (#1682): a video or a sound file.
+        let previewable = it.is_some_and(|i| {
+            !done
+                && i.video.is_none()
+                && i.downloaded > 0
+                && match &i.torrent {
+                    Some(t) => crate::torrents::preview_file(t).is_some(),
+                    None => previewable_file(i).is_some(),
+                }
+        });
         let mut entries = vec![
             // i18n: verb: opens the downloaded file
             I("Open", Cmd::Open, done, false),
             I("Open with...", Cmd::OpenWith, done, false),
+            // i18n: verb: plays a file that is still downloading (it then downloads in order)
+            I("Preview", Cmd::Preview, previewable, false),
             // A torrent's folder is there while it downloads (#354).
             I(
                 "Open folder",
@@ -21903,6 +22069,63 @@ mod stop_and_keep_tests {
         assert!(kept > 0);
         assert_eq!(row.size, Some(kept));
     }
+}
+
+/// Where Preview's leftovers of downloads taken off the list are kept (#1682), beside the list.
+/// None in tests: they never read or write the user's.
+fn preview_leftovers_file() -> Option<PathBuf> {
+    #[cfg(test)]
+    return None;
+    #[cfg(not(test))]
+    mdm_ipc::data_dir().map(|d| d.join("preview-leftovers.json"))
+}
+
+/// Preview's leftovers MDM closed on, to remove at this start (#1682).
+fn load_preview_leftovers() -> Vec<PathBuf> {
+    preview_leftovers_file()
+        .and_then(|f| std::fs::read(f).ok())
+        .and_then(|b| serde_json::from_slice(&b).ok())
+        .unwrap_or_default()
+}
+
+/// Keep Preview's leftovers on the disk (none: the file goes).
+fn save_preview_leftovers(list: &[PathBuf]) {
+    let Some(f) = preview_leftovers_file() else {
+        return;
+    };
+    let _ = if list.is_empty() {
+        std::fs::remove_file(&f)
+    } else {
+        serde_json::to_vec(list)
+            .map_err(std::io::Error::other)
+            .and_then(|b| std::fs::write(&f, b))
+    };
+}
+
+/// The file a download's Preview opens: the engine's own name for it once it knows it (a
+/// server-named one), else where it is to be saved.
+fn preview_file(i: &Item) -> PathBuf {
+    i.live
+        .as_ref()
+        .and_then(|l| l.dl.snapshot().file)
+        .unwrap_or_else(|| i.dest.clone())
+}
+
+/// The file Preview may open for a download that isn't a torrent: an unfinished file of this
+/// computer with data in it, a video or a sound file both by its name in the list and by the
+/// name it is saved under ([`preview_file`], which a server may have chosen), #1682.
+fn previewable_file(i: &Item) -> Option<PathBuf> {
+    if i.status == Status::Complete
+        || i.video.is_some()
+        || i.torrent.is_some()
+        || i.remote.is_some()
+        || i.downloaded == 0
+        || !Category::playable(&i.file_name)
+    {
+        return None;
+    }
+    let file = preview_file(i);
+    Category::playable(file.file_name()?.to_str()?).then_some(file)
 }
 
 #[cfg(test)]

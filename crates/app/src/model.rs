@@ -373,6 +373,21 @@ impl Category {
         })
     }
 
+    /// Whether `file_name` is a video or a sound file (#1682: Preview opens only what a player
+    /// can show before it is complete; other types shouldn't be opened unfinished). A fixed list
+    /// of media types, never the categories' lists, which the user can widen with patterns.
+    pub fn playable(file_name: &str) -> bool {
+        const MEDIA: &[&str] = &[
+            "avi", "mpg", "mpe", "mpeg", "asf", "wmv", "mov", "qt", "rm", "mp4", "flv", "m4v",
+            "webm", "ogv", "ogg", "mkv", "ts", "m2ts", "mts", "mp3", "wav", "wma", "mpa", "ra",
+            "aac", "aif", "aiff", "m4a", "flac", "opus", "m4b",
+        ];
+        let Some((_, ext)) = file_name.rsplit_once('.') else {
+            return false;
+        };
+        MEDIA.iter().any(|m| ext.eq_ignore_ascii_case(m))
+    }
+
     /// [`Self::of`] as it was before #1063 (every category's types listed again for each
     /// name), for the tests that show both give the same answers.
     #[cfg(test)]
@@ -652,6 +667,11 @@ pub struct Item {
     /// download reaches `Status::Complete`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub rename_on_complete: Option<String>,
+    /// What Preview made for it (#1682), by exact path: its preview link, and a part file a
+    /// player kept from being renamed as it finished. Kept with the list, so what a crash left
+    /// is removed at the next start; nothing else is ever removed for Preview.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub preview_made: Vec<PathBuf>,
     /// True when a folder download's destination already held files before MDM added it, so
     /// folder-level deferred rename refuses to sweep untracked files along.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
@@ -1153,6 +1173,14 @@ impl Job {
         }
     }
 
+    /// Preview: a file's download goes on from its start onward. Only the engine's own file
+    /// downloads take it (a torrent, a video's helper or a remote job go on as they were).
+    pub fn set_sequential(&self) {
+        if let Job::File(d) = self {
+            d.set_sequential(true);
+        }
+    }
+
     pub fn speed_limit(&self) -> Option<u64> {
         match self {
             Job::File(d) => d.speed_limit(),
@@ -1636,6 +1664,7 @@ impl Item {
             direct: false,
             remote: None,
             rename_on_complete: None,
+            preview_made: Vec::new(),
             preexisting_folder: false,
             moved_away: false,
             referer: None,
@@ -3315,6 +3344,25 @@ mod tests {
         assert_eq!(Category::of("movie.part.r01"), Category::Compressed);
         assert_eq!(Category::of("setup.exe"), Category::Programs);
         assert_eq!(Category::of("song.mp3"), Category::Music);
+        // #1682: what Preview offers to open before it is complete.
+        for yes in ["film.MKV", "clip.mp4", "song.mp3", "book.m4b"] {
+            assert!(Category::playable(yes), "{yes}");
+        }
+        for no in [
+            "setup.exe",
+            "archive.zip",
+            "paper.pdf",
+            "README",
+            "film.mkv.torrent",
+            "film.mp4.exe",
+            "list.m3u",
+            "clip.ram",
+            "table.tsv",
+            "run.bat",
+            "page.hta",
+        ] {
+            assert!(!Category::playable(no), "{no}");
+        }
         assert_eq!(Category::of("README"), Category::General);
         assert_eq!(Category::of("x.unknown"), Category::General);
     }

@@ -136,6 +136,15 @@ Right-click the list's blank space for **Add new download**, **Select all**, **A
 - **Double-click** or press **Enter** on an unfinished download to see its progress window.
 - On a finished download, double-click shows its **Properties**. To open the file instead, right-click any download and choose **On Double click → Open**.
 - **Alt+Enter** always opens **Properties**.
+- **Preview** (right-click an unfinished video or sound file) opens it in its player while it
+  downloads ([#2369](https://github.com/anefzaoui/misterdownloadmanager/issues/2369)). MDM then downloads it in order from the start, so the part you watch
+  first is there first; a torrent's Preview opens its largest chosen video or sound file and
+  switches on **Download in order** until it finishes. It needs some of the file already
+  downloaded, and stays greyed for other files, which can't be opened before they're complete.
+  To open it under its own name, Preview makes a second name for the unfinished file in a
+  `.mdm-preview` folder beside it; MDM removes that, and only that, once the preview is over
+  (after a crash, at the next start). On Linux and macOS, Preview needs a drive that can give a
+  file a second name (not FAT32 or exFAT).
 
 ## Dragging files out of the list
 
@@ -146,7 +155,7 @@ same drive gets them moved and another drive gets copies (hold **Shift** to move
 to copy them, **Alt** for shortcuts). A download follows its moved file: the list and **Open**
 find it in its new place. On macOS and Linux, use **Open folder** and drag the file from there.
 
-The right-click menu has everything you can do with a download: **Open**, **Open with...**, **Open folder**, **Move/Rename**, **Redownload**, **Resume Download**, **Stop Download**, **Refresh download address**, **Verify checksum...**, **Remove**, **Add to queue** and **Properties**.
+The right-click menu has everything you can do with a download: **Open**, **Open with...**, **Preview**, **Open folder**, **Move/Rename**, **Redownload**, **Resume Download**, **Stop Download**, **Refresh download address**, **Verify checksum...**, **Remove**, **Add to queue** and **Properties**.
 
 ## Properties
 

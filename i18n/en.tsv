@@ -4216,6 +4216,7 @@
 #. the trailing ... means it is still going on: keep it
 	Press keys...	Press keys...
 #. button in a dialog box; text in a dialog box
+#. title of the message when an unfinished download can't be previewed
 	Preview	Preview
 #. text in a dialog box
 #. tooltip of the greyed Preview button in Download File Info
@@ -6917,6 +6918,9 @@
 #. text in a download's Properties window
 #. a kind of file, by its extension: {ext} = "ZIP", "PDF"…
 	{ext} File	{ext} File
+#. text in a dialog box
+#. Preview of an unfinished download on a drive (FAT32, exFAT) where it can't be opened under its own name
+	{file} can't be previewed on this drive.	{file} can't be previewed on this drive.
 #. text in the main window's messages (deleting downloads' files); text in torrent downloads
 #. a message: a deleted download's file stayed on the disk; {file} = its name
 #. error dialog when a torrent's files could not be deleted; {file} is the download's name, {error} why
@@ -6939,6 +6943,9 @@
 #. Import refused a file; {size} = its size and {limit} = the largest Import reads, like "4.50 GB" and "64.00 MB"
 #. {size} = a file size such as "4.2 MB" (keep the braces as they are)
 	{file} is too large to be a list of addresses ({size}). Import reads text files, web pages and .ef2 exports of up to {limit}.	{file} is too large to be a list of addresses ({size}). Import reads text files, web pages and .ef2 exports of up to {limit}.
+#. text in a dialog box
+#. Preview of a download with no data on the disk yet (or already finished)
+	{file} isn't there: nothing of it is on the disk yet.	{file} isn't there: nothing of it is on the disk yet.
 #. text in phonesystem.rs
 #. the phone's dialog: {file} leaves the queue but stays in the downloads
 	{file} leaves this queue. It stays in Downloads, where you can start it yourself.	{file} leaves this queue. It stays in Downloads, where you can start it yourself.
@@ -8493,6 +8500,9 @@ menu	OpenGL's last start ended before its first frame	OpenGL's last start ended 
 #. right-click → Send to: opens the window that pairs MDM with a phone or another computer to send downloads to
 #. the trailing ... means it opens a window: keep it
 menu	Pair a device...	Pair a device...
+#. menu command in the main window
+#. verb: plays a file that is still downloading (it then downloads in order)
+menu	Preview	Preview
 #. menu command in the main window; menu command in phonedl.rs; menu command in a download's progress window
 #. what double-clicking a download does — noun: show its properties
 #. noun: opens the download's Properties window
