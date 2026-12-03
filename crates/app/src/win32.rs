@@ -1388,13 +1388,8 @@ pub fn thin_frame_on(
 /// #802). Windows 11 colours the sizing frame's strip above its title bar ([`caption_colour`]);
 /// Windows 10 can't (DWMWA_CAPTION_COLOR is Windows 11's), so there the strip, 7 px at 100 %, keeps
 /// the system's title bar colour (white, the accent colour, or black in dark mode).
-fn windows_11() -> bool {
+pub(crate) fn windows_11() -> bool {
     windows_build().is_some_and(|build| build >= 22000)
-}
-
-/// Windows 10 desktop builds, beginning with 1507 (10240).
-pub(crate) fn windows_10() -> bool {
-    windows_build().is_some_and(|build| (10240..22000).contains(&build))
 }
 
 fn windows_build() -> Option<u32> {

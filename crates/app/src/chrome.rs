@@ -2101,8 +2101,9 @@ fn popup_level<C: Clone>(
             y += SLOT;
         }
         #[cfg(windows)]
-        if !phone && crate::win32::windows_10() {
-            // Windows 10 does not draw a DWM border around this popup.
+        if !phone && !crate::win32::windows_11() {
+            // Before Windows 11 the system draws no border around this popup (DWMWA_BORDER_COLOR
+            // is Windows 11's, which keeps its own with its rounding and shadow).
             painter.rect_stroke(
                 Rect::from_min_size(o, size),
                 0.0,
