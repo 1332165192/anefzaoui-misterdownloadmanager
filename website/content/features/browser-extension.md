@@ -34,13 +34,15 @@ Right-click a link, a picture, a video or a sound and choose **Download with Mis
 Manager**: MDM downloads it whatever its type.
 
 ![The Download video button over a YouTube video in Chrome](images/help/video-button.webp)
-*The button over a video. Drag it along the edge; it stays where you put it.*
+*The button beside a video. Drag it anywhere along the player; it stays where you put it.*
 
-Point at a video and a small **Download video** button appears at its edge. It opens MDM's
+Point at a video and a small **Download video** button appears just above it (or under it,
+when the page has no room above), so it never covers the picture. It opens MDM's
 **Download video from a page** window with the qualities on offer (see
 [video downloads](/features/video.html)). On many pages it finds the video before it plays,
-from the stream address the page wrote for its player. You can hide it on one video or one
-site, or turn it off in **Options**.
+from the stream address the page wrote for its player. It wears the page's own look, dark on a
+dark site and light on a light one, and switches when the site does. You can hide it on one
+video or one site, or turn it off in **Options**.
 
 ## All the images on a page
 

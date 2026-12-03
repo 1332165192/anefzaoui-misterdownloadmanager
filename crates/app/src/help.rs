@@ -21,6 +21,19 @@ const LATEST: &str = "https://api.github.com/repos/anefzaoui/misterdownloadmanag
 /// rate limit (#1337).
 const REPO_PATH: &str = "anefzaoui/misterdownloadmanager";
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
+
+/// The version About shows: [`VERSION`], or on Android the package's own `versionName`, which a
+/// build ahead of the workspace's version names (`0.6.0-pre`, android/RELEASING.md).
+#[cfg(target_os = "android")]
+pub fn shown_version() -> &'static str {
+    crate::android::version()
+}
+
+/// The version About shows: [`VERSION`] (Android's is the package's own).
+#[cfg(not(target_os = "android"))]
+pub fn shown_version() -> &'static str {
+    VERSION
+}
 pub const COMMIT: &str = env!("MDM_COMMIT");
 /// While MDM runs, the automatic check comes again this often (it also checks at every start).
 pub const CHECK_EVERY: i64 = 24 * 3600;
@@ -72,9 +85,25 @@ pub fn page_url(doc: &str, lang: &str) -> String {
 /// The website's page that thanks everyone who sent a pull request, opened an issue or joined a
 /// conversation (About's **Contributors**), in the language `lang` when the site has it. Not a
 /// guide page: [`page_url`] would map it under `/help/`.
-fn contributors_page(lang: &str) -> String {
+pub(crate) fn contributors_page(lang: &str) -> String {
     let folder = site_lang(lang).map(|l| format!("/{l}")).unwrap_or_default();
     format!("{SITE}{folder}/contributors.html")
+}
+
+/// The website's privacy policy (what MDM sends and keeps), in the language `lang` when the site
+/// has it: About's **Privacy policy** and the phone's Settings → Help. Google Play asks for it
+/// inside the app, not only on the store's listing.
+pub fn privacy_page(lang: &str) -> String {
+    let folder = site_lang(lang).map(|l| format!("/{l}")).unwrap_or_default();
+    format!("{SITE}{folder}/privacy.html")
+}
+
+/// [`privacy_page`] in the browser, in the interface language. Never in an off-screen test run
+/// (MDM_OFFSCREEN), whose clicks come from scripts.
+pub fn open_privacy() {
+    if !crate::offscreen() {
+        crate::launch::open(privacy_page(crate::i18n::code()));
+    }
 }
 
 /// Open a page of the user guide on the website, in the interface language when the site has
@@ -894,6 +923,40 @@ fn link_texts(line: &str) -> String {
 // ---------------------------------------------------------------------------------------------
 // About
 
+/// MDM's maintainer and his GitHub profile: About's credit line on Android. A name: never
+/// translated.
+pub(crate) const AUTHOR: (&str, &str) = ("Ahmed Nefzaoui", "https://github.com/anefzaoui");
+
+/// A template's text and its `{name}` placeholders, in its order: `("Made by ", None)`,
+/// `("author", Some(..))`... (a translation may put them the other way round).
+pub(crate) fn template_parts<'a>(template: &'a str, names: &[&str]) -> Vec<(&'a str, bool)> {
+    let mut out = Vec::new();
+    let mut rest = template;
+    while !rest.is_empty() {
+        let next = names
+            .iter()
+            .filter_map(|n| {
+                let tag = format!("{{{n}}}");
+                rest.find(&tag).map(|i| (i, tag.len()))
+            })
+            .min();
+        match next {
+            Some((i, len)) => {
+                if i > 0 {
+                    out.push((&rest[..i], false));
+                }
+                out.push((&rest[i + 1..i + len - 1], true));
+                rest = &rest[i + len..];
+            }
+            None => {
+                out.push((rest, false));
+                break;
+            }
+        }
+    }
+    out
+}
+
 pub struct About;
 
 impl About {
@@ -904,7 +967,10 @@ impl About {
             ctx,
             "about",
             "About Mister Download Manager",
-            [420.0, 236.0 + extra],
+            [
+                420.0,
+                236.0 + extra + crate::app::phone::phone_buttons_extra(ctx, 1),
+            ],
             false,
             winui::BG(),
             |ui, o| {
@@ -930,7 +996,7 @@ impl About {
                 );
                 let version = crate::i18n::fmt(
                     crate::i18n::t("Version {version} ({commit})"),
-                    &[("version", VERSION), ("commit", COMMIT)],
+                    &[("version", shown_version()), ("commit", COMMIT)],
                 );
                 // Copyable: bug reports ask for it.
                 let rect = winui::text(&p, o.x + 80.0, o.y + 46.0, &version, winui::MUTED());
@@ -952,9 +1018,44 @@ impl About {
                     "about-text",
                     about,
                 );
+                let mut below = o.y + 72.0 + 13.0 * lines as f32;
+                // Who makes it: the maintainer and the contributors, each a link (his GitHub
+                // profile; the website's contributors page in this language). On Android (and in
+                // the phone's preview on a desktop, MDM_PHONE).
+                if cfg!(target_os = "android") || crate::app::phone::active(ui.ctx()) {
+                    // i18n: About on Android: who makes MDM; {author} is the maintainer's name and {contributors} the word "contributors", both shown as links (keep both placeholders)
+                    let template = crate::i18n::t("{author} and {contributors}");
+                    // i18n: About on Android: the link to the website's list of the people who contributed to MDM, in "{author} and {contributors}"
+                    let contributors = crate::i18n::mark("contributors");
+                    let base = below + 6.0;
+                    let mut x = o.x + 80.0;
+                    for (part, tag) in template_parts(template, &["author", "contributors"]) {
+                        match (tag, part) {
+                            (true, "author") => {
+                                if winui::link(ui, &p, x, base, AUTHOR.0, "android-author") {
+                                    crate::launch::open(AUTHOR.1);
+                                }
+                                x += winui::text_width(&p, AUTHOR.0);
+                            }
+                            (true, _) => {
+                                if winui::link(ui, &p, x, base, contributors, "android-people")
+                                    && !crate::offscreen()
+                                {
+                                    crate::launch::open(contributors_page(crate::i18n::code()));
+                                }
+                                x += winui::text_width(&p, crate::i18n::t(contributors));
+                            }
+                            (false, text) => {
+                                winui::text(&p, x, base, text, winui::MUTED());
+                                x += winui::text_width(&p, text);
+                            }
+                        }
+                    }
+                    below += 6.0 + 13.0;
+                }
                 // The links in a row, 18 px apart; one that would pass the paragraph's right
                 // edge (a long translation) starts the next row.
-                let (mut x, mut y) = (o.x + 80.0, o.y + 72.0 + 13.0 * lines as f32 + 14.0);
+                let (mut x, mut y) = (o.x + 80.0, below + 14.0);
                 let mut place = |label: &str| {
                     let w = winui::text_width(&p, crate::i18n::t(label));
                     if x > o.x + 80.0 && x + w > o.x + 404.0 {
@@ -964,11 +1065,13 @@ impl About {
                     x += w + 18.0;
                     at
                 };
-                let (home, source, people, credits) = (
+                let (home, source, people, credits, privacy) = (
                     place("Home page"),
                     place("Source code"),
                     place("Contributors"),
                     place("Licenses and credits"),
+                    // i18n: About's link: the website's privacy policy (what MDM sends and keeps)
+                    place("Privacy policy"),
                 );
                 if winui::link(ui, &p, home.0, home.1, "Home page", "home") {
                     open_page("");
@@ -993,6 +1096,9 @@ impl About {
                 ) {
                     crate::launch::open(format!("{REPO}/blob/main/ATTRIBUTION.md"));
                 }
+                if winui::link(ui, &p, privacy.0, privacy.1, "Privacy policy", "privacy") {
+                    open_privacy();
+                }
                 // Its own row under them: the creator's Sponsors page (Help → Support MDM).
                 y += 22.0;
                 if winui::link(
@@ -1007,15 +1113,12 @@ impl About {
                 }
                 // The last row ends above OK (at 204 when it fits as planned).
                 crate::dialogs::grow_px(ui.ctx(), "about", y + 12.0 - (o.y + 194.0));
-                let ok = winui::button(
-                    ui,
-                    r(o, 336.0, 204.0 + extra, 73.0, 21.0),
-                    "OK",
-                    ButtonKind::Default,
-                    false,
-                    None,
-                )
-                .clicked();
+                let ok_at = if crate::app::phone::active(ui.ctx()) {
+                    crate::app::phone::button_rects(o, 204.0 + extra, 420.0, 1, true).0[0]
+                } else {
+                    r(o, 336.0, 204.0 + extra, 73.0, 21.0)
+                };
+                let ok = winui::button(ui, ok_at, "OK", ButtonKind::Default, false, None).clicked();
                 if ok || winui::escape_pressed(ui) || winui::enter_pressed(ui) {
                     Outcome::Closed
                 } else {
@@ -1221,7 +1324,7 @@ impl TellFriend {
         TellFriend { said: None }
     }
 
-    fn message() -> String {
+    pub(crate) fn message() -> String {
         crate::i18n::fmt(
             crate::i18n::t(
                 "I download with Mister Download Manager: fast, free, and it looks like the download manager you already know. {link}",
@@ -1791,6 +1894,25 @@ mod tests {
             .filter_map(|l| l.trim().strip_prefix("(\"")?.split('"').next())
             .collect();
         assert_eq!(codes, SITE_LANGS);
+    }
+
+    #[test]
+    fn a_templates_links_in_its_own_order() {
+        let names = ["author", "contributors"];
+        assert_eq!(
+            template_parts("{author} and {contributors}", &names),
+            vec![("author", true), (" and ", false), ("contributors", true)]
+        );
+        assert_eq!(
+            template_parts("{contributors} y {author}.", &names),
+            vec![
+                ("contributors", true),
+                (" y ", false),
+                ("author", true),
+                (".", false)
+            ]
+        );
+        assert_eq!(template_parts("no tags", &names), vec![("no tags", false)]);
     }
 
     #[test]

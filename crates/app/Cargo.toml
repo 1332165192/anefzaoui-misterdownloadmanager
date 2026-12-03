@@ -26,6 +26,9 @@ test-update = ["mdm-tools/test-update"]
 # The Android platform calls (src/android.rs) on this system too, for their tests:
 # `cargo test -p mdm-app --features android-core --lib android`.
 android-core = []
+# The Android app's Google Play edition (edition.rs): no YouTube, no yt-dlp, no self-updating.
+# Its Gradle build turns it on for the `play` flavor; every other build is the full edition.
+play = []
 
 [dependencies]
 base64.workspace = true
@@ -47,6 +50,8 @@ mdm-geo.workspace = true
 mdm-ipc.workspace = true
 # The remote control (#141): a paired phone adds and controls downloads over the local network.
 mdm-remote.workspace = true
+# The aria2-compatible RPC server (#2171): aria2's programs hand downloads to MDM.
+mdm-aria2.workspace = true
 mdm-tools.workspace = true
 mdm-torrent.workspace = true
 open.workspace = true
@@ -57,7 +62,7 @@ toml.workspace = true
 tokio.workspace = true
 url.workspace = true
 percent-encoding.workspace = true
-# rfd on desktops; on Android a stand-in whose dialogs answer "cancelled" (crates/filedialog).
+# rfd on desktops; on Android the Android app's pickers (crates/filedialog).
 rfd = { package = "mdm-filedialog", path = "../filedialog" }
 # Options → Remote → Pair a device's QR code of the address (#141; Nayuki's, no dependencies).
 qrcodegen = "1.8.0"
@@ -142,6 +147,7 @@ image = { workspace = true, features = ["jpeg", "gif", "webp", "bmp"] }
 [target.'cfg(target_os = "macos")'.dependencies]
 # Finder's file icons (unix.rs file_icon); already in the tree through winit and rfd.
 objc2 = "0.6.5"
+objc2-core-foundation = { version = "0.3.2", default-features = false, features = ["std", "CFCalendar", "CFDateFormatter", "CFLocale", "CFString"] }
 # .torrent files and magnet links Finder hands over as Apple events (unix.rs open_events, #698).
 objc2-foundation = { version = "0.3.2", default-features = false, features = ["std", "NSString", "NSGeometry", "objc2-core-foundation", "NSAppleEventDescriptor", "NSAppleEventManager", "NSNotification", "NSURL", "NSArray"] }
 # The share sheet for a downloaded file from the browser popup's list (unix.rs share_file, #1496):
@@ -158,6 +164,11 @@ egui-wgpu = { version = "0.37.0", default-features = false, features = ["macos-w
 # platform verifier.
 security-framework = "3.7.0"
 
+# The phone's Download video sheet shows the video's thumbnail (videodlg.rs): the sites' JPEG
+# and WebP pictures decoded; both decoders already in the tree for Linux's preview pane.
+[target.'cfg(target_os = "android")'.dependencies]
+image = { workspace = true, features = ["jpeg", "webp"] }
+
 # Crash reports on Linux and macOS: thread and process ids, signals (unix.rs).
 [target.'cfg(unix)'.dependencies]
 libc = "0.2.191"
@@ -171,11 +182,16 @@ brotli = "9.1.1"
 winresource = "0.1"
 
 [dev-dependencies]
+rcgen.workspace = true
 tempfile.workspace = true
 # secrets.rs's test that no secret reaches the log.
 tracing-subscriber.workspace = true
 # The command line's tests (tests/cli_*.rs) download from it.
 mdm-labserver.workspace = true
+# The aria2 RPC's test (tests/aria2_rpc.rs): JSON over HTTP, and a WebSocket client.
+futures.workspace = true
+reqwest = { workspace = true, features = ["json"] }
+tokio-tungstenite = "0.29"
 
 [lints]
 workspace = true

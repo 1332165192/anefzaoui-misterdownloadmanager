@@ -344,11 +344,17 @@ fn note_gl_failure(made: &Made) -> bool {
     let stall =
         crate::offscreen() && std::env::var_os("MDM_TEST_GL_STALL").is_some_and(|v| v == "1");
     let crash = crate::renderer::gl_crash_testing();
+    // A session drawn with Mesa's llvmpipe (#476): its failure, not Windows' OpenGL's.
+    let llvmpipe = made
+        .notes
+        .session
+        .as_ref()
+        .is_some_and(|s| crate::renderer::drew_with_llvmpipe(&s.renderer));
     match gl_failure(made, stall, crash) {
         Some(GlFailure::Froze(module, seconds)) => {
-            crate::renderer::remember_gl_froze(&module, seconds)
+            crate::renderer::remember_gl_froze(&module, seconds, llvmpipe)
         }
-        Some(GlFailure::Crashed(module)) => crate::renderer::remember_gl_crashed(&module),
+        Some(GlFailure::Crashed(module)) => crate::renderer::remember_gl_crashed(&module, llvmpipe),
         None => return false,
     }
     true
@@ -690,12 +696,19 @@ impl ReportWindow {
             None,
         )
         .clicked();
+        // Once the report is read: a freeze or a crash inside OpenGL's driver is noted then
+        // (`note_gl_failure`), so the start this asks for draws another way, not into the same
+        // crash (an old computer reads a dump for seconds).
         let restart = (!alive || frozen)
             && winui::button(
                 ui,
                 r(o, restart_at.0, y, restart_at.1, 25.0),
                 restart_label,
-                ButtonKind::Normal,
+                if made.is_some() {
+                    ButtonKind::Normal
+                } else {
+                    ButtonKind::Disabled
+                },
                 false,
                 None,
             )

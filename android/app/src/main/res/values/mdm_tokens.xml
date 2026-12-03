@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Written by tools/android/phone-tokens.py from phonekit.rs and palette.rs: the phone's
+     design tokens for Android's own views. Don't edit by hand. -->
+<resources>
+    <color name="mdm_surface">#FFFFFF</color>
+    <color name="mdm_container">#F5F5F5</color>
+    <color name="mdm_container_high">#E5E5E5</color>
+    <color name="mdm_on_surface">#1A1A1A</color>
+    <color name="mdm_on_surface_variant">#5F5F5F</color>
+    <color name="mdm_outline">#868686</color>
+    <color name="mdm_outline_variant">#DCDCDC</color>
+    <color name="mdm_primary">#0078D4</color>
+    <color name="mdm_on_primary">#FFFFFF</color>
+    <color name="mdm_primary_text">#0078D4</color>
+    <color name="mdm_secondary_container">#DCEAFA</color>
+    <color name="mdm_error">#C42B1C</color>
+    <color name="mdm_go">#57CC5A</color>
+    <color name="mdm_on_go">#08200B</color>
+    <dimen name="mdm_touch">48dp</dimen>
+    <dimen name="mdm_margin">16dp</dimen>
+    <dimen name="mdm_row_one">56dp</dimen>
+    <dimen name="mdm_row_two">72dp</dimen>
+    <dimen name="mdm_app_bar">64dp</dimen>
+    <dimen name="mdm_nav">80dp</dimen>
+    <dimen name="mdm_icon">24dp</dimen>
+    <dimen name="mdm_switch_w">52dp</dimen>
+    <dimen name="mdm_switch_h">32dp</dimen>
+    <dimen name="mdm_corner_sheet">28dp</dimen>
+    <dimen name="mdm_corner_card">16dp</dimen>
+    <dimen name="mdm_corner_chip">8dp</dimen>
+    <dimen name="mdm_button_h">40dp</dimen>
+    <dimen name="mdm_snackbar">48dp</dimen>
+    <dimen name="mdm_type_headline_small">24sp</dimen>
+    <dimen name="mdm_type_title_large">22sp</dimen>
+    <dimen name="mdm_type_title_medium">16sp</dimen>
+    <dimen name="mdm_type_title_small">14sp</dimen>
+    <dimen name="mdm_type_body_large">16sp</dimen>
+    <dimen name="mdm_type_body_medium">14sp</dimen>
+    <dimen name="mdm_type_body_small">12sp</dimen>
+    <dimen name="mdm_type_label_large">14sp</dimen>
+    <dimen name="mdm_type_label_medium">12sp</dimen>
+    <dimen name="mdm_type_label_small">11sp</dimen>
+</resources>

@@ -20,7 +20,9 @@ mod deferred_rename;
 mod deleter;
 mod derive;
 mod dialogs;
+mod diskwatch;
 mod droptarget;
+mod edition;
 mod errors;
 mod extension;
 mod extractq;
@@ -49,6 +51,7 @@ mod netwatch;
 mod options;
 mod pacfetch;
 mod palette;
+mod phonekit;
 mod playlistdlg;
 mod preview;
 mod progress;
@@ -71,7 +74,12 @@ mod scrollbar;
 mod secrets;
 mod selection;
 mod settings;
+// The offer of Mesa's software renderer (#476): Windows only, where WARP draws without a card;
+// Linux and macOS have their own software OpenGL.
 mod setup;
+mod sitewait;
+#[cfg(windows)]
+mod softgl;
 mod store;
 mod sysprogress;
 mod theme;
@@ -94,6 +102,13 @@ mod traypanel;
 #[cfg(any(target_os = "android", feature = "android-core"))]
 #[cfg_attr(not(target_os = "android"), allow(dead_code))]
 pub mod android;
+// The phone's browser (Android), what its screens ask of the app; built here for its tests.
+#[cfg(any(target_os = "android", feature = "android-core"))]
+#[cfg_attr(not(target_os = "android"), allow(dead_code))]
+pub mod phonebrowser;
+// Download video's sign-in through the phone's browser (its cookies for one site, for yt-dlp).
+#[cfg_attr(not(target_os = "android"), allow(dead_code))]
+mod signin;
 #[cfg(unix)]
 mod unix;
 mod update;
@@ -214,10 +229,10 @@ fn system_clipboard_text() -> clipboard::Read {
 }
 
 /// Android: arboard has no clipboard there; only the app in front may read it, through Java
-/// (the Android app's part).
+/// (the Android app's part, android.rs `Host::clipboard`).
 #[cfg(target_os = "android")]
 fn system_clipboard_text() -> clipboard::Read {
-    clipboard::Read::NoText
+    android::clipboard_read()
 }
 
 /// A number that changes whenever the clipboard does, so the watch for copied links
@@ -234,9 +249,13 @@ pub fn clipboard_changes() -> Option<u64> {
     }
     #[cfg(windows)]
     return Some(u64::from(win32::clipboard_sequence()));
+    // Android: one its clipboard's listener counts (each read there shows the person a notice,
+    // so the watch must not read once a second).
+    #[cfg(target_os = "android")]
+    return android::clipboard_changes();
     // Linux and macOS: no such number without the clipboard's own protocol (X11's XFixes,
     // macOS's changeCount): the watch reads the text each time, off the window's thread.
-    #[cfg(not(windows))]
+    #[cfg(not(any(windows, target_os = "android")))]
     None
 }
 
@@ -272,6 +291,13 @@ fn read_clipboard(off: bool, read: impl FnOnce() -> clipboard::Read) -> clipboar
 /// Put `text` on the clipboard (egui hands it to the system after the frame). An off-screen
 /// run leaves the clipboard alone and logs what it would have copied, for a check to read.
 pub fn copy_text(ctx: &egui::Context, text: String) {
+    // Android: egui's copy goes nowhere there; the Android app's clipboard takes it.
+    #[cfg(target_os = "android")]
+    {
+        let _ = ctx;
+        let _ = set_clipboard(&text);
+    }
+    #[cfg(not(target_os = "android"))]
     if let Some(text) = write_clipboard(offscreen(), text) {
         ctx.copy_text(text);
     }
@@ -289,7 +315,7 @@ pub fn set_clipboard(text: &str) -> bool {
         }),
         // Android: arboard has no clipboard there (the Android app's part, through Java).
         #[cfg(target_os = "android")]
-        Some(_) => false,
+        Some(text) => android::clipboard_write(&text),
         None => true,
     }
 }
@@ -382,20 +408,33 @@ pub fn main() -> std::process::ExitCode {
     // misterdownloadmanager-cli's commands (crates/cli): its launcher starts this program for
     // them. Nothing of the app's runs: no window, instance, crash monitor or crash log.
     if let Some(cli) = mdm_cli::launched(std::env::args_os().collect()) {
-        // The default browser's User-Agent (#668): a command's download starts at once, so it
-        // waits for it a moment (Windows reads it from the registry; Linux and macOS may ask the
-        // browser its version). Only `get` and `resume` download with it: the others don't wait.
-        let found = defaultbrowser::start();
-        if mdm_cli::downloads(&cli.args) {
-            defaultbrowser::wait(&found, std::time::Duration::from_secs(3));
-        }
-        // A windowed program has no console: the launcher's, unless the output goes to a file
-        // or a pipe. On Linux and macOS the launcher became this process, terminal and all.
-        #[cfg(windows)]
-        win32::cli_console(cli.launcher);
-        // Downloads go through the debrid accounts of Options → Accounts (#44), and Options'
-        // proxy, DNS and network adapter (#1556).
-        return mdm_cli::main_with(cli.args, Some(&debrid::CliAccounts), settings::cli_net());
+        // On a thread with room for the command line's parser: its many commands (clap's
+        // derive) take more than the main thread's 1 MB on Windows in a debug build.
+        let run = move || {
+            // The default browser's User-Agent (#668): a command's download starts at once, so
+            // it waits for it a moment (Windows reads it from the registry; Linux and macOS may
+            // ask the browser its version). Only `get` and `resume` download with it: the others
+            // don't wait.
+            let found = defaultbrowser::start();
+            if mdm_cli::downloads(&cli.args) {
+                defaultbrowser::wait(&found, std::time::Duration::from_secs(3));
+            }
+            // A windowed program has no console: the launcher's, unless the output goes to a
+            // file or a pipe. On Linux and macOS the launcher became this process, terminal and
+            // all.
+            #[cfg(windows)]
+            win32::cli_console(cli.launcher);
+            // Downloads go through the debrid accounts of Options → Accounts (#44), and
+            // Options' proxy, DNS and network adapter (#1556).
+            mdm_cli::main_with(cli.args, Some(&debrid::CliAccounts), settings::cli_net())
+        };
+        return std::thread::Builder::new()
+            .name("cli".into())
+            .stack_size(16 << 20)
+            .spawn(run)
+            .ok()
+            .and_then(|t| t.join().ok())
+            .unwrap_or(std::process::ExitCode::FAILURE);
     }
     // The Windows uninstaller, when the user chose to remove the data too: MDM's sign-ins leave
     // the system's keychain with it (#44).
@@ -552,6 +591,15 @@ fn app() -> eframe::Result {
             help::VERSION,
             help::COMMIT
         );
+        // A save cut short by a crash or a power cut leaves its staging file beside the file
+        // it was writing (craft-atomic's `.<name>.<pid>-<n>.craft_tmp`); the file itself is
+        // whole. Those in the data folder go once they are an hour old: no save into it takes
+        // that long, this instance's or a command line's, so one still being written stays.
+        match craft_atomic::sweep_temp_files(&data, std::time::Duration::from_secs(3600)) {
+            Ok(0) => {}
+            Ok(n) => tracing::info!("removed {n} staging file(s) an interrupted save left"),
+            Err(e) => tracing::warn!("staging files not swept: {e}"),
+        }
     }
     // View → Font (#1489): the interface's own font and text size, apart from that zoom.
     theme::init_smooth_text(loaded.settings.smooth_text);
@@ -570,6 +618,9 @@ fn app() -> eframe::Result {
             at_login,
         );
     }
+    // This thread is the window's: from its first frame on, it makes no file call (#1292,
+    // diskwatch.rs; debug builds log any it makes).
+    diskwatch::start();
     // Linux: the session's end (logind's SIGTERM at logout or shutdown) is heard from now on,
     // and run at the window's next frame (`Shared::logic`).
     #[cfg(target_os = "linux")]
@@ -610,11 +661,24 @@ fn app() -> eframe::Result {
         .filter(|_| scale::test_zoom().is_none() && !offscreen())
         .filter(|[x, y, w, h]| *w >= 600 && *h >= 300 && on_a_screen(x + 40, y + 10));
     let size = saved.map_or([930.0 * z, 470.0 * z], |[_, _, w, h]| [w as f32, h as f32]);
+    // MDM_PHONE=1 (phone.rs): a phone's screen (a Pixel's 412 × 892 points), to look at the
+    // phone's layout on a desktop; MDM_PHONE=360, a phone that many points wide.
+    let phone_var = std::env::var("MDM_PHONE").ok();
+    let phone = phone_var.is_some();
+    let phone_w = phone_var
+        .and_then(|v| v.parse::<f32>().ok())
+        .filter(|w| (320.0..600.0).contains(w))
+        .unwrap_or(412.0);
+    let (size, min) = if phone {
+        ([phone_w * z, 892.0 * z], [320.0 * z, 480.0 * z])
+    } else {
+        (size, [600.0 * z, 300.0 * z])
+    };
     let mut viewport = quiet(
         window_builder()
             .with_title(MAIN_TITLE)
             .with_inner_size(size)
-            .with_min_inner_size([600.0 * z, 300.0 * z])
+            .with_min_inner_size(min)
             .with_maximized(loaded.settings.window_maximized && !offscreen())
             .with_icon(app_icon()),
     );
@@ -656,6 +720,11 @@ fn app() -> eframe::Result {
         #[cfg(target_os = "linux")]
         unix::set_main_window(cc);
         scale::start(&cc.egui_ctx, z);
+        // The phone's layout looked at on a desktop (MDM_PHONE): its dialogs in the window, as
+        // Android has them (one window), not windows of their own.
+        if phone {
+            cc.egui_ctx.set_embed_viewports(true);
+        }
         let _ = window.set(cc.egui_ctx.clone());
         clipboard::wake(&cc.egui_ctx);
         renderer::test_slow_start();

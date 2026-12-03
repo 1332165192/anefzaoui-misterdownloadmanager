@@ -618,6 +618,8 @@ impl<'a> Server<'a> {
                 None,
                 &asked,
                 self.opts.site_agent(),
+                // `http_client`'s: no download's cookie jar, the headers' own cookies.
+                None,
             )
             .send()
             .await?)
@@ -892,6 +894,7 @@ impl Fetch {
             server: None,
             finishing: None,
             kept: None,
+            checksum_warning: None,
         }));
         let cancel = CancellationToken::new();
         let limiter = Arc::new(Limiter::new(opts.speed_limit));
