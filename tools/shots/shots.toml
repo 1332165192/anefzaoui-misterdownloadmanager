@@ -3,7 +3,8 @@
 # in step. See tools/shots/README.md.
 #
 #   id       the file: docs/images/help/<id>.webp (light) and <id>-dark.webp
-#   page     the docs page it is on, and `under` the heading it sits under
+#   page     the docs page it is on, and `under` the heading it sits under; or a website file
+#            (website/...) that lists it for the site's own pages
 #   take     what to open, as tools/lab/docs-shots.ps1 -Show takes it: a /show argument
 #            ("options:connection"), "@main", "@menu:<show argument>" (a menu, over the main
 #            window), "@download:<lab server path>" (Download File Info, as a browser hands a
@@ -32,18 +33,18 @@
 id = "first-language"
 page = "getting-started.md"
 under = "First start and the language"
-take = "language"
-alt = "The language list on first start: every language with its flag, its own name and its English name"
+take = "setup"
+alt = "The first start's setup at its Language step: every language with its flag, its own name and its English name"
 caption = "Pick your language. View → Language changes it later."
 
 [[shot]]
 id = "first-helpers"
 page = "getting-started.md"
 under = "The video helpers"
-take = "helpers"
+take = "setup:helpers"
 ring = ["Yes, download them (recommended)"]
-alt = "MDM offers yt-dlp and ffmpeg on its first start, with Yes, download them (recommended) and Not now"
-caption = "Yes downloads both helpers in the background, once."
+alt = "The setup's Video helpers step: yt-dlp and ffmpeg, each with its Install button, and Yes, download them (recommended)"
+caption = "Install one, or download them all at once; Next leaves them for later."
 
 [[shot]]
 id = "main-window"
@@ -61,7 +62,7 @@ id = "view-dark-mode"
 page = "getting-started.md"
 under = "Dark mode"
 take = "@menu:menu:3"
-crop = [145, 28, 230, 280]
+crop = [145, 28, 230, 300]
 marks = [{ at = "Dark Mode support", side = "right" }, { at = "Always dark", side = "right" }]
 alt = "The View menu open, with Dark Mode support and Always dark"
 caption = "1 Dark Mode support follows the system; 2 Always dark keeps MDM dark."
@@ -71,8 +72,8 @@ id = "view-theme"
 page = "getting-started.md"
 under = "Themes"
 take = "@menu:menu:3:theme"
-crop = [145, 28, 366, 356]
-alt = "View → Theme open: Classic, Native, High contrast, Metro, Adwaita and Breeze"
+crop = [145, 28, 366, 424]
+alt = "View → Theme open: Classic, Native, High contrast, Metro, Adwaita, Breeze, Luna, Aero, Aqua and Emerald, and Open themes folder"
 caption = "View → Theme switches at once, keeping the layout."
 
 [[shot]]
@@ -133,11 +134,21 @@ alt = "Download File Info for a ZIP file: its address, the Compressed category, 
 caption = "1 the category, 2 where the file goes, 3 start now, 4 or put it in a queue."
 
 [[shot]]
+id = "zip-preview"
+page = "adding-downloads.md"
+under = "Only some files from inside a ZIP"
+# Download File Info for a ZIP on the lab server, then its Preview (#1775), three files ticked.
+take = "@download:zip/files.zip+zip-preview:3"
+marks = [{ at = "Select all", side = "corner" }, { at = "OK", side = "corner" }]
+alt = "Zip preview listing the files inside a ZIP on its server, with their file name, packed size, size and date, the first three ticked, and OK and Cancel buttons"
+caption = "1 tick every file at once, 2 download the files ticked."
+
+[[shot]]
 id = "batch"
 page = "adding-downloads.md"
 under = "Batch download: many numbered files"
 take = "batch"
-alt = "Batch download: an address with an asterisk, what replaces it, and the first, second and last file"
+alt = "Batch download: an address with an asterisk, what replaces it, the first, second and last file, and the folder they go to"
 caption = "One asterisk in the address, then numbers or letters from–to."
 
 [[shot]]
@@ -198,7 +209,7 @@ caption = "1 must be on, and 2 your browser ticked."
 id = "video-button"
 page = "browser-integration.md"
 under = "The download button over videos"
-from = "docs/images/video-button-youtube.png"
+from = "docs/images/video-button-youtube.webp"
 crop = [400, 0, 720, 405]
 lossy = 90
 alt = "The Download video button over a YouTube video in Chrome"
@@ -209,8 +220,8 @@ id = "download-panels"
 page = "browser-integration.md"
 under = "The download button over videos"
 take = "options:panels"
-alt = "The Download panels settings: the button on or off, and the sites it never shows on"
-caption = "Options → General → Edit...: turn the button off, or list sites it never shows on."
+alt = "The Download panels settings: the button on or off, its size, and the sites it never shows on"
+caption = "Options → General → Edit...: turn the button off, choose its size, or list sites it never shows on."
 
 # ---- Video --------------------------------------------------------------------------------------
 
@@ -233,10 +244,20 @@ alt = "The video window after Look up: the qualities with their sizes, Save to, 
 caption = "Pick a quality, then Download Now."
 
 [[shot]]
+id = "video-part"
+page = "video.md"
+under = "Download only a part {#part}"
+take = "video-part"
+# Subtitles greyed, Part's two lines and Embed chapters.
+crop = [0, 330, 0, 120]
+alt = "The Part row of the video window: Only a part ticked, from 1:30 to 4:10, a quick cut, the part's size beside it"
+caption = "Only from 1:30 to 4:10, cut quickly; a part has no subtitles or chapters."
+
+[[shot]]
 id = "video-progress"
 page = "video.md"
 under = "Start a video download"
-from = "docs/images/progress-video.png"
+from = "docs/images/progress-video.webp"
 alt = "A video's progress window while yt-dlp brings it in"
 caption = "It downloads like any other file, in its own row and window."
 
@@ -263,7 +284,7 @@ caption = "Choose the subtitles; tick Put them into the video to keep them insid
 id = "video-playlist"
 page = "video.md"
 under = "Playlists and channels"
-take = "video-playlist:7"
+take = "video-playlist:8"
 alt = "The video window listing a playlist's videos, each with its length and a box to tick, and one quality for all"
 caption = "A playlist: every video ticked, one quality for all."
 
@@ -282,7 +303,7 @@ caption = "Untick what you don't want, then Download Now."
 id = "torrent-files"
 page = "torrents.md"
 under = "Add a torrent"
-from = "docs/images/progress-torrent.png"
+from = "docs/images/progress-torrent.webp"
 alt = "A torrent's progress window on its Files tab"
 caption = "Its progress window: each file and how much of it is here."
 
@@ -290,7 +311,7 @@ caption = "Its progress window: each file and how much of it is here."
 id = "torrent-pieces"
 page = "torrents.md"
 under = "Add a torrent"
-from = "docs/images/progress-torrent-pieces.png"
+from = "docs/images/progress-torrent-pieces.webp"
 alt = "The Pieces tab: a square for each piece, filled once it's here"
 caption = "Pieces: the torrent's map, filling in."
 
@@ -382,7 +403,7 @@ page = "troubleshooting.md"
 under = "The window freezes or draws wrongly"
 take = "@menu:menu:3:draw"
 # Down to Font: a computer without Direct3D (GitHub's runner) adds why under the choices.
-crop = [145, 28, 306, 246]
+crop = [145, 28, 306, 274]
 alt = "View → Draw with open: OpenGL and Direct3D"
 caption = "View → Draw with: the other way of drawing."
 
@@ -608,7 +629,7 @@ caption = "MDM lists the qualities: pick one."
 id = "vfp-progress"
 page = "guide-video-from-page.md"
 under = "Steps"
-from = "docs/images/progress-video.png"
+from = "docs/images/progress-video.webp"
 alt = "A video's progress window"
 caption = "It downloads like any other file."
 
@@ -621,3 +642,104 @@ crop = [18, 172, 380, 208]
 ring = ["Test browser integration..."]
 alt = "Options, General with Test browser integration..."
 caption = "Test browser integration... says whether the browser reaches MDM."
+
+# ---- The website (misterdownloadmanager.com) ------------------------------------------------------
+# Pictures the site's own pages show (tools/website/build.py), not a help page: `page` names the
+# website file that lists them, where `make.py check` looks for "images/help/<id>.webp".
+
+[[shot]]
+id = "site-theme-classic"
+page = "website/content/themes.toml"
+take = "theme:classic+@main"
+# The title bar, the menus, the toolbar, the categories and the list's rows: the theme's look.
+crop = [0, 0, 930, 300]
+alt = "The main window in the Classic theme"
+caption = "Classic"
+
+[[shot]]
+id = "site-theme-native"
+page = "website/content/themes.toml"
+take = "theme:native+@main"
+# The title bar, the menus, the toolbar, the categories and the list's rows: the theme's look.
+crop = [0, 0, 930, 300]
+alt = "The main window in the Native theme"
+caption = "Native"
+
+[[shot]]
+id = "site-theme-high-contrast"
+page = "website/content/themes.toml"
+take = "theme:high-contrast+@main"
+# The title bar, the menus, the toolbar, the categories and the list's rows: the theme's look.
+crop = [0, 0, 930, 300]
+alt = "The main window in the High contrast theme"
+caption = "High contrast"
+
+[[shot]]
+id = "site-theme-metro"
+page = "website/content/themes.toml"
+take = "theme:metro+@main"
+# The title bar, the menus, the toolbar, the categories and the list's rows: the theme's look.
+crop = [0, 0, 930, 300]
+alt = "The main window in the Metro theme"
+caption = "Metro"
+
+[[shot]]
+id = "site-theme-adwaita"
+page = "website/content/themes.toml"
+take = "theme:adwaita+@main"
+# The title bar, the menus, the toolbar, the categories and the list's rows: the theme's look.
+crop = [0, 0, 930, 300]
+alt = "The main window in the Adwaita theme"
+caption = "Adwaita"
+
+[[shot]]
+id = "site-theme-breeze"
+page = "website/content/themes.toml"
+take = "theme:breeze+@main"
+# The title bar, the menus, the toolbar, the categories and the list's rows: the theme's look.
+crop = [0, 0, 930, 300]
+alt = "The main window in the Breeze theme"
+caption = "Breeze"
+
+[[shot]]
+id = "site-theme-luna"
+page = "website/content/themes.toml"
+take = "theme:luna+@main"
+# The title bar, the menus, the toolbar, the categories and the list's rows: the theme's look.
+crop = [0, 0, 930, 300]
+alt = "The main window in the Luna theme"
+caption = "Luna"
+
+[[shot]]
+id = "site-theme-aero"
+page = "website/content/themes.toml"
+take = "theme:aero+@main"
+# The title bar, the menus, the toolbar, the categories and the list's rows: the theme's look.
+crop = [0, 0, 930, 300]
+alt = "The main window in the Aero theme"
+caption = "Aero"
+
+[[shot]]
+id = "site-theme-aqua"
+page = "website/content/themes.toml"
+take = "theme:aqua+@main"
+# The title bar, the menus, the toolbar, the categories and the list's rows: the theme's look.
+crop = [0, 0, 930, 300]
+alt = "The main window in the Aqua theme"
+caption = "Aqua"
+
+[[shot]]
+id = "site-theme-emerald"
+page = "website/content/themes.toml"
+take = "theme:emerald+@main"
+# The title bar, the menus, the toolbar, the categories and the list's rows: the theme's look.
+crop = [0, 0, 930, 300]
+alt = "The main window in the Emerald theme"
+caption = "Emerald"
+
+[[shot]]
+id = "site-gallery"
+page = "website/content/features/galleries.md"
+take = "gallery"
+alt = "Download a gallery: a gallery's address, gallery-dl offered for install, the folder its files go to and how many at most"
+caption = "Download a gallery"

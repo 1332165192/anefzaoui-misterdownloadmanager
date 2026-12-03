@@ -8,12 +8,16 @@
 //! (`mdm_engine::Options::unlocker`). Secrets (tokens) are kept by the app, in the system's
 //! keychain; here they are only in memory, and never written to a log.
 //!
-//! The services: Real-Debrid (`realdebrid`), AllDebrid (`alldebrid`) and Premiumize
-//! (`premiumize`), each from its own public API documentation, on one interface (`ServiceKind`).
+//! The services: Real-Debrid (`realdebrid`), AllDebrid (`alldebrid`), Premiumize (`premiumize`)
+//! TorBox (`torbox`) and Mega-Debrid (`megadebrid`), each from its own public API
+//! documentation, on one interface
+//! (`ServiceKind`).
 
 pub mod alldebrid;
+pub mod megadebrid;
 pub mod premiumize;
 pub mod realdebrid;
+pub mod torbox;
 pub mod torrents;
 
 use std::collections::HashMap;
@@ -33,14 +37,19 @@ pub enum ServiceKind {
     RealDebrid,
     AllDebrid,
     Premiumize,
+    TorBox,
+    MegaDebrid,
 }
 
 impl ServiceKind {
-    /// Every service, in the order Options lists them.
-    pub const ALL: [ServiceKind; 3] = [
+    /// Every service, in the order Options lists them: the most asked for first. Add an account
+    /// starts on the first.
+    pub const ALL: [ServiceKind; 5] = [
+        ServiceKind::TorBox,
         ServiceKind::RealDebrid,
         ServiceKind::AllDebrid,
         ServiceKind::Premiumize,
+        ServiceKind::MegaDebrid,
     ];
 
     /// The service's name, as it writes it (not translated).
@@ -49,6 +58,8 @@ impl ServiceKind {
             ServiceKind::RealDebrid => "Real-Debrid",
             ServiceKind::AllDebrid => "AllDebrid",
             ServiceKind::Premiumize => "Premiumize",
+            ServiceKind::TorBox => "TorBox",
+            ServiceKind::MegaDebrid => "Mega-Debrid",
         }
     }
 
@@ -58,22 +69,43 @@ impl ServiceKind {
             ServiceKind::RealDebrid => "https://real-debrid.com/apitoken",
             ServiceKind::AllDebrid => "https://alldebrid.com/apikeys",
             ServiceKind::Premiumize => "https://www.premiumize.me/account",
+            ServiceKind::TorBox => "https://torbox.app/settings",
+            // Its "API Key" section, where an application (and its key) is made.
+            ServiceKind::MegaDebrid => "https://www.mega-debrid.eu/index.php?page=profil",
         }
     }
 
-    /// Whether it signs in by code in the browser (Real-Debrid's device flow, AllDebrid's PIN).
-    /// Premiumize's needs a client registered by MDM's maintainer: its API key is pasted.
+    /// Whether it signs in by code in the browser (Real-Debrid's device flow, AllDebrid's PIN,
+    /// TorBox's device code). Premiumize's needs a client registered by MDM's maintainer: its API
+    /// key is pasted. Mega-Debrid has none: its user name and password, or its API key.
     pub fn signs_in_by_code(self) -> bool {
-        !matches!(self, ServiceKind::Premiumize)
+        !matches!(self, ServiceKind::Premiumize | ServiceKind::MegaDebrid)
+    }
+
+    /// Whether it signs in with the user name and password (Mega-Debrid's `connectUser`), the
+    /// other way to its pasted API key.
+    pub fn signs_in_with_password(self) -> bool {
+        matches!(self, ServiceKind::MegaDebrid)
+    }
+
+    /// Whether it downloads torrents for MDM (`torrents`). Mega-Debrid's torrent calls don't
+    /// document the states a torrent goes through, nor its files' links: not yet.
+    pub fn takes_magnets(self) -> bool {
+        !matches!(self, ServiceKind::MegaDebrid)
     }
 
     /// The requests a minute MDM allows itself (each service's published limit, halved or more:
-    /// Real-Debrid 250 a minute, AllDebrid 600; Premiumize publishes none).
+    /// Real-Debrid 250 a minute, AllDebrid 600, Mega-Debrid 50 a second; Premiumize publishes
+    /// none). TorBox: 300 a minute
+    /// for each endpoint, per API key, and 60 new web downloads (or uncached torrents) an hour
+    /// (https://support.torbox.app/en/articles/13726368-api-rate-limits); a refused request
+    /// pauses it as any "too many requests" does.
     fn per_minute(self) -> usize {
         match self {
             ServiceKind::RealDebrid => 120,
             ServiceKind::AllDebrid => 300,
-            ServiceKind::Premiumize => 60,
+            ServiceKind::Premiumize | ServiceKind::MegaDebrid => 60,
+            ServiceKind::TorBox => 120,
         }
     }
 }
@@ -84,6 +116,8 @@ pub struct Services {
     pub rd: realdebrid::Endpoints,
     pub ad: Url,
     pub pm: Url,
+    pub tb: Url,
+    pub md: Url,
 }
 
 impl Default for Services {
@@ -92,6 +126,8 @@ impl Default for Services {
             rd: realdebrid::Endpoints::default(),
             ad: Url::parse(alldebrid::BASE).expect("constant"),
             pm: Url::parse(premiumize::BASE).expect("constant"),
+            tb: Url::parse(torbox::BASE).expect("constant"),
+            md: Url::parse(megadebrid::BASE).expect("constant"),
         }
     }
 }
@@ -103,6 +139,8 @@ impl Services {
             rd: realdebrid::Endpoints::at(base),
             ad: base.join("ad/").expect("relative"),
             pm: base.join("pm/api/").expect("relative"),
+            tb: base.join("tb/v1/api/").expect("relative"),
+            md: base.join("md/api.php").expect("relative"),
         }
     }
 }
@@ -119,6 +157,11 @@ pub enum Credential {
         client_secret: String,
         refresh_token: String,
     },
+    /// The user name and password the service signs in with (Mega-Debrid's `connectUser`). The
+    /// password itself is kept (sealed, in the keychain), to sign in again when the token the
+    /// sign-in gave is refused; only that token stays in memory. An application's key
+    /// ([`Credential::Token`]) keeps no password.
+    Login { user: String, password: String },
 }
 
 /// Never print a secret, even in a debug dump.
@@ -127,6 +170,7 @@ impl std::fmt::Debug for Credential {
         match self {
             Credential::Token { .. } => f.write_str("Token(…)"),
             Credential::Oauth { .. } => f.write_str("Oauth(…)"),
+            Credential::Login { .. } => f.write_str("Login(…)"),
         }
     }
 }
@@ -143,7 +187,8 @@ pub struct Account {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct AccountInfo {
     pub user: String,
-    pub premium: bool,
+    /// None: the service doesn't say (Mega-Debrid, for an application's key).
+    pub premium: Option<bool>,
     /// Premium time left.
     pub premium_left: Option<Duration>,
 }
@@ -266,6 +311,14 @@ impl Http {
         Err(f)
     }
 
+    fn post_json(&self, url: &Url, body: &serde_json::Value) -> reqwest::RequestBuilder {
+        self.client
+            .post(url.clone())
+            .header(reqwest::header::USER_AGENT, USER_AGENT)
+            .header(reqwest::header::CONTENT_TYPE, "application/json")
+            .body(body.to_string())
+    }
+
     fn post_form(&self, url: &Url, form: &[(&str, &str)]) -> reqwest::RequestBuilder {
         let body = url::form_urlencoded::Serializer::new(String::new())
             .extend_pairs(form)
@@ -318,7 +371,16 @@ impl Http {
         req: reqwest::RequestBuilder,
         fault: fn(u16, &[u8], Option<u64>) -> Fault,
     ) -> Result<T, Fault> {
-        let (status, body, retry_after) = self.send(ServiceKind::RealDebrid, req).await?;
+        let answer = self.send(ServiceKind::RealDebrid, req).await?;
+        self.read_json(answer, fault)
+    }
+
+    /// Real-Debrid: an answer `send` brought, read as JSON; an error answer through `fault`.
+    fn read_json<T: serde::de::DeserializeOwned>(
+        &self,
+        (status, body, retry_after): (u16, bytes::Bytes, Option<u64>),
+        fault: fn(u16, &[u8], Option<u64>) -> Fault,
+    ) -> Result<T, Fault> {
         if (200..300).contains(&status) {
             return serde_json::from_slice(&body).map_err(|_| {
                 Fault::Service(ServiceFault::Other("an answer MDM can't read".into()))
@@ -333,19 +395,37 @@ impl Http {
 const USER_AGENT: &str = concat!("MisterDownloadManager/", env!("CARGO_PKG_VERSION"));
 
 /// One account, signed in: its access token in memory (Real-Debrid's device flow gives tokens
-/// that expire; a pasted token doesn't).
+/// that expire; Mega-Debrid's sign-in one that lasts until the next sign-in; a pasted token
+/// doesn't).
 struct Session {
     account: Account,
     http: Arc<Http>,
     access: tokio::sync::Mutex<Option<(String, Instant)>>,
+    /// Mega-Debrid: what the sign-in behind `access` said (premium's end, Unix time; the
+    /// account's e-mail), so checking the account doesn't sign in again.
+    signed_in: std::sync::Mutex<Option<(i64, String)>>,
 }
 
 impl Session {
-    /// A token to call with: the pasted one, or the device flow's access token, refreshed five
-    /// minutes before it expires (or when `stale`, after a sign-in error).
-    async fn token(&self, stale: bool) -> Result<String, Fault> {
+    /// A token to call with: the pasted one, the device flow's access token, refreshed five
+    /// minutes before it expires, or the sign-in's. `refused`: the one a call just had refused;
+    /// a new one is made only if no other call made one since (on Mega-Debrid each sign-in ends
+    /// the token before it, so two downloads signing in at once would end each other's).
+    async fn token(&self, refused: Option<&str>) -> Result<String, Fault> {
         match &self.account.credential {
             Credential::Token { token } => Ok(token.clone()),
+            Credential::Login { user, password } => {
+                let mut access = self.access.lock().await;
+                if let Some((t, _)) = access.as_ref()
+                    && Some(t.as_str()) != refused
+                {
+                    return Ok(t.clone());
+                }
+                let c = megadebrid::connect(&self.http, user, password).await?;
+                *access = Some((c.token.clone(), Instant::now()));
+                *self.signed_in.lock().unwrap() = Some((c.vip_end, c.email));
+                Ok(c.token)
+            }
             Credential::Oauth {
                 client_id,
                 client_secret,
@@ -353,7 +433,7 @@ impl Session {
             } => {
                 let mut access = self.access.lock().await;
                 if let Some((t, until)) = access.as_ref()
-                    && !stale
+                    && Some(t.as_str()) != refused
                     && *until > Instant::now()
                 {
                     return Ok(t.clone());
@@ -368,17 +448,22 @@ impl Session {
         }
     }
 
-    /// `call` with a token; once more with a fresh one after a sign-in error.
+    /// `call` with a token; once more with a fresh one after a sign-in error (another sign-in
+    /// to the same Mega-Debrid account replaces its token).
     async fn with_token<T, F, Fut>(&self, call: F) -> Result<T, Fault>
     where
         F: Fn(String) -> Fut,
         Fut: std::future::Future<Output = Result<T, Fault>>,
     {
-        match call(self.token(false).await?).await {
+        let token = self.token(None).await?;
+        match call(token.clone()).await {
             Err(Fault::Service(ServiceFault::SignIn))
-                if matches!(self.account.credential, Credential::Oauth { .. }) =>
+                if matches!(
+                    self.account.credential,
+                    Credential::Oauth { .. } | Credential::Login { .. }
+                ) =>
             {
-                call(self.token(true).await?).await
+                call(self.token(Some(&token)).await?).await
             }
             r => r,
         }
@@ -387,7 +472,7 @@ impl Session {
     async fn unlock(
         &self,
         link: &Url,
-        note: &(dyn Fn(String) + Send + Sync),
+        note: &(dyn Fn(String, Option<f32>) + Send + Sync),
         cancel: &CancellationToken,
     ) -> Result<Option<Unlocked>, Fault> {
         let not_a_file = || {
@@ -397,7 +482,7 @@ impl Session {
         };
         match self.account.service {
             ServiceKind::AllDebrid => {
-                let key = self.token(false).await?;
+                let key = self.token(None).await?;
                 let u = match alldebrid::unlock(&self.http, &key, link).await {
                     Ok(u) => u,
                     Err(Fault::Unsupported) => return Ok(None),
@@ -421,10 +506,13 @@ impl Session {
                         if Instant::now() >= until {
                             return Err(Fault::Service(ServiceFault::ServiceDown));
                         }
-                        note(format!(
-                            "AllDebrid is preparing the link (about {} s)",
-                            d.time_left.max(0)
-                        ));
+                        note(
+                            format!(
+                                "AllDebrid is preparing the link (about {} s)",
+                                d.time_left.max(0)
+                            ),
+                            None,
+                        );
                         let wait = Duration::from_secs((d.time_left.max(0) as u64 / 4).max(5));
                         tokio::select! {
                             _ = tokio::time::sleep(wait) => {}
@@ -440,10 +528,11 @@ impl Session {
                     file_name: u.filename.filter(|n| !n.trim().is_empty()),
                     size: (u.filesize > 0).then_some(u.filesize as u64),
                     max_connections: None,
+                    headers: Default::default(),
                 }))
             }
             ServiceKind::Premiumize => {
-                let key = self.token(false).await?;
+                let key = self.token(None).await?;
                 let d = match premiumize::direct(&self.http, &key, link).await {
                     Ok(d) => d,
                     Err(Fault::Unsupported) => return Ok(None),
@@ -460,13 +549,92 @@ impl Session {
                     file_name: Some(name).filter(|n| !n.trim().is_empty()),
                     size: (entry.size > 0).then_some(entry.size as u64),
                     max_connections: None,
+                    headers: Default::default(),
+                }))
+            }
+            ServiceKind::TorBox => {
+                use torbox::Kind;
+                let key = self.token(None).await?;
+                let id = match torbox::create(&self.http, &key, Kind::Web, "link", link.as_str())
+                    .await
+                {
+                    Ok(id) => id,
+                    Err(Fault::Unsupported) => return Ok(None),
+                    Err(e) => return Err(e),
+                };
+                // TorBox fetches the file to its servers first (at once when it has it already):
+                // asked every 5 s, up to an hour, said in the event log, stopped with the download.
+                let until = Instant::now() + Duration::from_secs(3600);
+                let mut said = String::new();
+                let item = loop {
+                    let i = torbox::item(&self.http, &key, Kind::Web, id).await?;
+                    match torbox::state(&i) {
+                        None => break i,
+                        Some(torrents::Status::Failed(f)) => return Err(Fault::Service(f)),
+                        Some(torrents::Status::Working { progress, what }) => {
+                            let line = format!(
+                                "TorBox is fetching the file: {what}, {}%",
+                                (progress.unwrap_or(0.0) * 100.0) as u32 / 10 * 10
+                            );
+                            if line != said {
+                                note(line.clone(), progress);
+                                said = line;
+                            }
+                        }
+                        Some(torrents::Status::Ready { .. }) => unreachable!("state() never says"),
+                    }
+                    if Instant::now() >= until {
+                        return Err(Fault::Service(ServiceFault::ServiceDown));
+                    }
+                    tokio::select! {
+                        _ = tokio::time::sleep(Duration::from_secs(5)) => {}
+                        _ = cancel.cancelled() => {
+                            return Err(Fault::Service(ServiceFault::Other("cancelled".into())));
+                        }
+                    }
+                };
+                // One file per host link; several are a folder (as Premiumize: not a file).
+                let [file] = item.files.as_slice() else {
+                    return Err(not_a_file());
+                };
+                let url = torbox::link(&self.http, &key, Kind::Web, id, file.id).await?;
+                let name = if file.short_name.trim().is_empty() {
+                    file.name.rsplit('/').next().unwrap_or("").to_owned()
+                } else {
+                    file.short_name.clone()
+                };
+                Ok(Some(Unlocked {
+                    url,
+                    file_name: Some(name).filter(|n| !n.trim().is_empty()),
+                    size: (file.size > 0).then_some(file.size),
+                    max_connections: None,
+                    headers: Default::default(),
+                }))
+            }
+            ServiceKind::MegaDebrid => {
+                let l = match self
+                    .with_token(|t| async move { megadebrid::unlock(&self.http, &t, link).await })
+                    .await
+                {
+                    Ok(l) => l,
+                    Err(Fault::Unsupported) => return Ok(None),
+                    Err(e) => return Err(e),
+                };
+                // Its answer has the link only: the name and size come from the download.
+                let url = Url::parse(l.url()).map_err(|_| not_a_file())?;
+                Ok(Some(Unlocked {
+                    url,
+                    file_name: None,
+                    size: None,
+                    max_connections: None,
+                    headers: Default::default(),
                 }))
             }
             ServiceKind::RealDebrid => {
                 let u = match self
-                    .with_token(
-                        |t| async move { realdebrid::unrestrict(&self.http, &t, link).await },
-                    )
+                    .with_token(|t| async move {
+                        realdebrid::unrestrict(&self.http, &t, link, note, cancel).await
+                    })
                     .await
                 {
                     Ok(u) => u,
@@ -484,6 +652,7 @@ impl Session {
                     file_name: u.filename.filter(|n| !n.trim().is_empty()),
                     size: (u.filesize > 0).then_some(u.filesize as u64),
                     max_connections: (u.chunks >= 1).then_some(u.chunks as u32),
+                    headers: Default::default(),
                 }))
             }
         }
@@ -555,6 +724,7 @@ impl Debrid {
                             account,
                             http: http.clone(),
                             access: tokio::sync::Mutex::new(None),
+                            signed_in: std::sync::Mutex::new(None),
                         })
                     })
             })
@@ -578,10 +748,12 @@ impl Debrid {
                 ServiceKind::RealDebrid => realdebrid::domains(&s.http).await,
                 ServiceKind::AllDebrid => alldebrid::domains(&s.http).await,
                 // Premiumize lists its services to signed-in accounts.
-                ServiceKind::Premiumize => match s.token(false).await {
+                ServiceKind::Premiumize => match s.token(None).await {
                     Ok(t) => premiumize::domains(&s.http, &t).await,
                     Err(e) => Err(e),
                 },
+                ServiceKind::TorBox => torbox::domains(&s.http).await,
+                ServiceKind::MegaDebrid => megadebrid::domains(&s.http).await,
             };
             match list {
                 Ok(list) => {
@@ -632,6 +804,19 @@ impl Debrid {
         Some(Arc::new(AccountUnlocker { session }))
     }
 
+    /// A download of `url` through an account ended (done, or taken off MDM's list): on TorBox,
+    /// its web downloads leave the account's list, as a torrent does once downloaded. The other
+    /// services keep no list of unlocked links.
+    pub async fn release(&self, url: &Url) -> Result<(), Fault> {
+        let Some((id, ServiceKind::TorBox)) = self.account_for(url) else {
+            return Ok(());
+        };
+        let Some(s) = self.session(id) else {
+            return Ok(());
+        };
+        torbox::release(&s.http, &s.token(None).await?, url).await
+    }
+
     /// Ask the service about account `id` (Options, after signing in).
     pub async fn account_info(&self, id: u64) -> Result<AccountInfo, Fault> {
         let s = self
@@ -653,25 +838,25 @@ async fn account_info(s: &Session) -> Result<AccountInfo, Fault> {
                 .with_token(|t| async move { realdebrid::user(&s.http, &t).await })
                 .await?;
             Ok(AccountInfo {
-                premium: u.kind == "premium" && u.premium > 0,
+                premium: Some(u.kind == "premium" && u.premium > 0),
                 premium_left: (u.premium > 0).then(|| Duration::from_secs(u.premium as u64)),
                 user: u.username,
             })
         }
         ServiceKind::AllDebrid => {
-            let u = alldebrid::user(&s.http, &s.token(false).await?).await?;
+            let u = alldebrid::user(&s.http, &s.token(None).await?).await?;
             let left = u.premium_until - now_unix();
             Ok(AccountInfo {
-                premium: u.is_premium,
+                premium: Some(u.is_premium),
                 premium_left: (u.is_premium && left > 0).then(|| Duration::from_secs(left as u64)),
                 user: u.username,
             })
         }
         ServiceKind::Premiumize => {
-            let a = premiumize::account(&s.http, &s.token(false).await?).await?;
+            let a = premiumize::account(&s.http, &s.token(None).await?).await?;
             let left = a.premium_until.map(|t| t - now_unix()).filter(|l| *l > 0);
             Ok(AccountInfo {
-                premium: left.is_some(),
+                premium: Some(left.is_some()),
                 premium_left: left.map(|l| Duration::from_secs(l as u64)),
                 // Premiumize gives no user name: its customer ID stands for it.
                 user: match a.customer_id {
@@ -681,6 +866,70 @@ async fn account_info(s: &Session) -> Result<AccountInfo, Fault> {
                 },
             })
         }
+        ServiceKind::TorBox => {
+            let u = torbox::user(&s.http, &s.token(None).await?).await?;
+            let left = u
+                .premium_expires_at
+                .as_deref()
+                .and_then(torbox::unix_of)
+                .map(|t| t - now_unix())
+                .filter(|l| *l > 0);
+            Ok(AccountInfo {
+                // Plan 0 is the free one.
+                premium: Some(u.plan > 0 && left.is_some()),
+                premium_left: left.map(|l| Duration::from_secs(l as u64)),
+                // TorBox gives no user name: the account's email stands for it.
+                user: u.email,
+            })
+        }
+        ServiceKind::MegaDebrid => match &s.account.credential {
+            // Signing in says when premium ends; the account's e-mail stands for its name. The
+            // token the last sign-in gave is checked first: signing in again would end it, and
+            // the downloads using it with it.
+            Credential::Login { user, .. } => {
+                let held = s.access.lock().await.as_ref().map(|(t, _)| t.clone());
+                match held.filter(|_| s.signed_in.lock().unwrap().is_some()) {
+                    Some(t) => match megadebrid::token_works(&s.http, &t).await {
+                        Ok(()) => {}
+                        Err(Fault::Service(ServiceFault::SignIn)) => {
+                            s.token(Some(&t)).await?;
+                        }
+                        Err(e) => return Err(e),
+                    },
+                    // Not signed in yet: this signs in.
+                    None => {
+                        s.token(None).await?;
+                    }
+                }
+                let (vip_end, email) = s
+                    .signed_in
+                    .lock()
+                    .unwrap()
+                    .clone()
+                    .ok_or(Fault::Service(ServiceFault::SignIn))?;
+                let left = vip_end - now_unix();
+                Ok(AccountInfo {
+                    premium: Some(left > 0),
+                    premium_left: (left > 0).then(|| Duration::from_secs(left as u64)),
+                    user: if email.is_empty() {
+                        user.clone()
+                    } else {
+                        email
+                    },
+                })
+            }
+            // An application's key: the API has no call that says whether its account is
+            // premium (read 2026-11-11), so MDM checks that the key works and says no more. A
+            // free account's links are refused, with the service's reason, when downloading.
+            _ => {
+                megadebrid::token_works(&s.http, &s.token(None).await?).await?;
+                Ok(AccountInfo {
+                    premium: None,
+                    premium_left: None,
+                    user: String::new(),
+                })
+            }
+        },
     }
 }
 
@@ -708,6 +957,7 @@ pub async fn check(
             budgets: Mutex::default(),
         }),
         access: tokio::sync::Mutex::new(None),
+        signed_in: std::sync::Mutex::new(None),
     };
     account_info(&s).await
 }
@@ -736,7 +986,7 @@ impl mdm_engine::Unlocker for AccountUnlocker {
     fn unlock<'a>(
         &'a self,
         url: &'a Url,
-        note: &'a (dyn Fn(String) + Send + Sync),
+        note: &'a (dyn Fn(String, Option<f32>) + Send + Sync),
         cancel: &'a CancellationToken,
     ) -> BoxFuture<'a, Result<Option<Unlocked>, ServiceFault>> {
         Box::pin(async move {
@@ -748,8 +998,8 @@ impl mdm_engine::Unlocker for AccountUnlocker {
     }
 }
 
-/// Sign-in by code: Real-Debrid's device flow, AllDebrid's PIN. The code to show and the page to
-/// type it at, then a poll until the user allowed MDM there.
+/// Sign-in by code: Real-Debrid's device flow, AllDebrid's PIN, TorBox's device code. The code to
+/// show and the page to type it at, then a poll until the user allowed MDM there.
 pub mod signin {
     use super::*;
 
@@ -770,6 +1020,7 @@ pub mod signin {
     enum Inner {
         Rd(realdebrid::DeviceCode),
         Ad(alldebrid::Pin),
+        Tb(torbox::DeviceCode),
     }
 
     /// Step 1: a code from `service` (one that signs in by code).
@@ -777,6 +1028,7 @@ pub mod signin {
         match service {
             ServiceKind::RealDebrid => {
                 let c = realdebrid::device_code(http).await?;
+                own_page(service, &c.verification_url)?;
                 Ok(Code {
                     shown: c.user_code.clone(),
                     page: c.verification_url.clone(),
@@ -787,6 +1039,7 @@ pub mod signin {
             }
             ServiceKind::AllDebrid => {
                 let p = alldebrid::pin(http).await?;
+                own_page(service, &p.user_url)?;
                 Ok(Code {
                     shown: p.pin.clone(),
                     page: p.user_url.clone(),
@@ -796,9 +1049,53 @@ pub mod signin {
                     inner: Inner::Ad(p),
                 })
             }
-            ServiceKind::Premiumize => Err(Fault::Service(ServiceFault::Other(
-                "Premiumize signs in with its API key".into(),
-            ))),
+            ServiceKind::TorBox => {
+                let c = torbox::device_start(http).await?;
+                let left = c
+                    .expires_at
+                    .as_deref()
+                    .and_then(torbox::unix_of)
+                    .map(|t| t - now_unix())
+                    .filter(|l| *l > 0);
+                own_page(service, &c.verification_url)?;
+                Ok(Code {
+                    shown: c.code.clone(),
+                    page: c.verification_url.clone(),
+                    // The docs: ask every `interval` seconds; 5 or more, as the others.
+                    interval: c.interval.max(5),
+                    expires_in: left.map_or(600, |l| l as u64),
+                    inner: Inner::Tb(c),
+                })
+            }
+            ServiceKind::Premiumize | ServiceKind::MegaDebrid => Err(Fault::Service(
+                ServiceFault::Other(format!("{} signs in with its API key", service.name())),
+            )),
+        }
+    }
+
+    /// The page MDM opens in the browser for the user to type the code at comes from the
+    /// service's answer: it is opened only on the service's own site, over https. Anything else
+    /// is a service that isn't answering as it should.
+    fn own_page(service: ServiceKind, page: &str) -> Result<(), Fault> {
+        let site = match service {
+            ServiceKind::RealDebrid => "real-debrid.com",
+            ServiceKind::AllDebrid => "alldebrid.com",
+            ServiceKind::Premiumize => "premiumize.me",
+            ServiceKind::TorBox => "torbox.app",
+            ServiceKind::MegaDebrid => "mega-debrid.eu",
+        };
+        let ok = url::Url::parse(page).is_ok_and(|u| {
+            u.scheme() == "https"
+                && u.username().is_empty()
+                && u.password().is_none()
+                && u.port().is_none()
+                && u.host_str()
+                    .is_some_and(|h| h == site || h.ends_with(&format!(".{site}")))
+        });
+        if ok {
+            Ok(())
+        } else {
+            Err(ServiceFault::ServiceDown.into())
         }
     }
 
@@ -820,6 +1117,47 @@ pub mod signin {
             Inner::Ad(p) => Ok(alldebrid::pin_check(http, p)
                 .await?
                 .map(|token| Credential::Token { token })),
+            Inner::Tb(c) => Ok(torbox::device_token(http, &c.device_code)
+                .await?
+                .map(|token| Credential::Token { token })),
+        }
+    }
+
+    #[cfg(test)]
+    mod page_tests {
+        use super::{ServiceKind, own_page};
+
+        #[test]
+        fn only_the_services_own_site_over_https() {
+            let rd = ServiceKind::RealDebrid;
+            let ad = ServiceKind::AllDebrid;
+            assert!(own_page(rd, "https://real-debrid.com/device").is_ok());
+            assert!(own_page(rd, "https://www.real-debrid.com/device").is_ok());
+            assert!(own_page(ad, "https://alldebrid.com/pin/?pin=ABCD").is_ok());
+            for bad in [
+                "http://real-debrid.com/device",
+                "https://real-debrid.com.example.net/device",
+                "https://notreal-debrid.com/device",
+                "https://example.com/real-debrid.com",
+                "https://user@real-debrid.com/device",
+                "https://real-debrid.com:8443/device",
+                "file:///C:/Windows/system32/calc.exe",
+                "javascript:alert(1)",
+                "real-debrid.com/device",
+                "",
+            ] {
+                assert!(own_page(rd, bad).is_err(), "{bad}");
+            }
+            assert!(own_page(ad, "https://real-debrid.com/device").is_err());
+            let tb = ServiceKind::TorBox;
+            assert!(
+                own_page(
+                    tb,
+                    "https://torbox.app/oauth/device?app=MisterDownloadManager"
+                )
+                .is_ok()
+            );
+            assert!(own_page(tb, "https://real-debrid.com/device").is_err());
         }
     }
 }
@@ -827,6 +1165,29 @@ pub mod signin {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_services_with_a_browser_sign_in_keep_it() {
+        // Options' "Sign in in the browser" button: Real-Debrid, AllDebrid and TorBox.
+        let by_code: Vec<_> = ServiceKind::ALL
+            .into_iter()
+            .filter(|s| s.signs_in_by_code())
+            .collect();
+        assert_eq!(
+            by_code,
+            [
+                ServiceKind::TorBox,
+                ServiceKind::RealDebrid,
+                ServiceKind::AllDebrid
+            ]
+        );
+        // Mega-Debrid alone by user name and password; every service also by a pasted key.
+        let by_password: Vec<_> = ServiceKind::ALL
+            .into_iter()
+            .filter(|s| s.signs_in_with_password())
+            .collect();
+        assert_eq!(by_password, [ServiceKind::MegaDebrid]);
+    }
 
     #[test]
     fn hosts_match_their_domains_and_subdomains_only() {
@@ -858,14 +1219,18 @@ mod tests {
             refresh_token: "REFRESH".into(),
         };
         let shown = format!(
-            "{c:?} {:?}",
+            "{c:?} {:?} {:?}",
             Credential::Token {
                 token: "TOKEN".into()
+            },
+            Credential::Login {
+                user: "USER".into(),
+                password: "PASSWORD".into()
             }
         );
-        assert!(
-            !shown.contains("SECRET") && !shown.contains("REFRESH") && !shown.contains("TOKEN")
-        );
+        for secret in ["SECRET", "REFRESH", "TOKEN", "USER", "PASSWORD"] {
+            assert!(!shown.contains(secret), "{secret}");
+        }
         let json = serde_json::to_string(&c).unwrap();
         assert!(json.contains(r#""kind":"oauth""#));
         assert_eq!(serde_json::from_str::<Credential>(&json).unwrap(), c);

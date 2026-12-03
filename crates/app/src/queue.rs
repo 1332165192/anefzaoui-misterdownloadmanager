@@ -139,6 +139,8 @@ impl Queue {
 pub enum Member {
     /// Not started, or stopped: can start now.
     Waiting,
+    /// Stopped by hand while the queue runs: left alone until started again (#341).
+    Held,
     Running,
     Complete,
     /// Failed `tries` times, last at `at`.
@@ -168,7 +170,7 @@ pub fn to_start(q: &Queue, member: impl Fn(u64) -> Member, now: Instant) -> Vec<
                 q.schedule.retries.is_none_or(|max| tries < max)
                     && now.duration_since(at) >= RETRY_DELAY
             }
-            Member::Running | Member::Complete => false,
+            Member::Running | Member::Complete | Member::Held => false,
         };
         if ready {
             out.push(*id);
@@ -184,7 +186,7 @@ pub fn finished(q: &Queue, member: impl Fn(u64) -> Member) -> bool {
     q.items.iter().all(|id| match member(*id) {
         Member::Complete => true,
         Member::Failed { tries, .. } => q.schedule.retries.is_some_and(|max| tries >= max),
-        Member::Waiting | Member::Running => false,
+        Member::Waiting | Member::Held | Member::Running => false,
     })
 }
 
@@ -196,13 +198,18 @@ pub fn requeue_failed(q: &mut Queue, id: u64) {
     }
 }
 
-/// Did the clock pass `t` (h, m, s) between `prev` and `now` (seconds since midnight)?
-pub fn crossed(t: (u8, u8, u8), prev: u32, now: u32) -> bool {
+/// Did the clock pass `t` (h, m, s) between `prev` and `now` (seconds since midnight)? `day`:
+/// today's date against the date at `prev`. Only a date that moved forward crosses midnight; a
+/// clock that went back (summer time's fall-back, an NTP step, the user setting it) passed
+/// nothing, on the same date or back to an earlier one.
+pub fn crossed(t: (u8, u8, u8), prev: u32, now: u32, day: std::cmp::Ordering) -> bool {
+    use std::cmp::Ordering;
     let s = t.0 as u32 * 3600 + t.1 as u32 * 60 + t.2 as u32;
-    if prev <= now {
-        prev < s && s <= now
-    } else {
-        s > prev || s <= now
+    match day {
+        Ordering::Less => false,
+        _ if prev <= now => prev < s && s <= now,
+        Ordering::Greater => s > prev || s <= now,
+        Ordering::Equal => false,
     }
 }
 
@@ -231,6 +238,22 @@ mod tests {
         assert_eq!(to_start(&q(2, &[1, 2, 3]), st, now), vec![2]);
         assert_eq!(to_start(&q(3, &[1, 2, 3]), st, now), vec![2, 3]);
         assert!(to_start(&q(1, &[1, 2, 3]), st, now).is_empty());
+    }
+
+    /// #341: Stop in a running queue is left alone, and the queue isn't over because of it.
+    #[test]
+    fn a_download_stopped_by_hand_is_not_started_again() {
+        let st = |id| {
+            if id == 1 {
+                Member::Held
+            } else {
+                Member::Waiting
+            }
+        };
+        let now = Instant::now();
+        assert_eq!(to_start(&q(2, &[1, 2]), st, now), vec![2]);
+        assert!(to_start(&q(2, &[1]), st, now).is_empty());
+        assert!(!finished(&q(1, &[1]), st));
     }
 
     #[test]
@@ -272,9 +295,19 @@ mod tests {
 
     #[test]
     fn schedule_time_crossing() {
+        use std::cmp::Ordering::{Equal, Greater, Less};
         let eleven_pm = (23, 0, 0);
-        assert!(crossed(eleven_pm, 82_799, 82_800));
-        assert!(!crossed(eleven_pm, 82_800, 82_801));
-        assert!(crossed((0, 0, 5), 86_398, 6), "across midnight");
+        assert!(crossed(eleven_pm, 82_799, 82_800, Equal));
+        assert!(!crossed(eleven_pm, 82_800, 82_801, Equal));
+        assert!(crossed((0, 0, 5), 86_398, 6, Greater), "across midnight");
+        // A clock that went back (summer time's fall-back, an NTP step) crossed nothing.
+        assert!(
+            !crossed(eleven_pm, 10_799, 7_200, Equal),
+            "3:00 back to 2:00 is not midnight"
+        );
+        assert!(
+            !crossed(eleven_pm, 1_800, 84_600, Less),
+            "0:30 back to 23:30 the day before passed nothing"
+        );
     }
 }

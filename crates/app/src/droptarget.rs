@@ -96,6 +96,16 @@ impl DropTarget {
         }
     }
 
+    /// The interface size changed (#262; `ratio`: the old zoom over the new): kept where it is
+    /// on the screen, its place being in points, and made its size at the new one.
+    pub fn rescale(&mut self, ctx: &egui::Context, ratio: f32) {
+        self.pos = (self.pos.to_vec2() * ratio).round().to_pos2();
+        ctx.send_viewport_cmd_to(
+            ViewportId::from_hash_of("drop-target"),
+            ViewportCommand::InnerSize(vec2(SIZE, SIZE)),
+        );
+    }
+
     pub fn show(&mut self, ctx: &egui::Context, icon: &egui::ImageSource<'static>) -> Vec<Event> {
         let mut events: Vec<Event> = self
             .drops
@@ -128,25 +138,11 @@ impl DropTarget {
         ctx.show_viewport_immediate(vid, builder, |ui, _| {
             // Styled in its own pass, before anything is drawn in it.
             styled = crate::chrome::style_popup(TITLE, crate::chrome::PopupLook::Floating);
+            crate::winui::name_window(ui, TITLE);
             let rect = ui.max_rect();
             let p = ui.painter();
-            let (fill, edge) = if over {
-                (
-                    // Something dragged over it: the shared highlight and accent, in the mode.
-                    crate::winui::highlight_fill(crate::winui::State::Hot, crate::theme::colors())
-                        .unwrap_or(crate::winui::BG()),
-                    crate::winui::accent(),
-                )
-            } else {
-                (crate::winui::BG(), crate::theme::colors().drop_edge)
-            };
-            p.rect_filled(rect, 0.0, fill);
-            p.rect_stroke(
-                rect,
-                0.0,
-                egui::Stroke::new(1.0, edge),
-                egui::StrokeKind::Inside,
-            );
+            // Something dragged over it: the shared highlight and accent, in the mode.
+            crate::chrome::floating_frame(p, rect, over);
             egui::Image::new(icon.clone()).paint_at(
                 ui,
                 egui::Rect::from_center_size(rect.center(), vec2(40.0, 40.0)),

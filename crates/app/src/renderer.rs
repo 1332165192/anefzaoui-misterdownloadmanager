@@ -6,20 +6,66 @@
 //! Direct3D had before it became Windows' default.
 //!
 //! The windows always open: when the chosen way can't start (no driver for it, a virtual
-//! machine, Remote Desktop), the other is tried, and the reason is logged. A start with the
+//! machine, Remote Desktop), the next is tried, and the reason is logged. A start with the
 //! system's API that ends before its first frame (a crash or a kill inside the driver) is
 //! remembered, and so is one whose first frame doesn't come within [`FIRST_FRAME_WITHIN`] (MDM
-//! starts again, with OpenGL): the next starts draw with OpenGL until that API is chosen again,
-//! and View → Draw with says why. A graphics card lost while MDM runs (a driver update or reset)
-//! starts MDM again; a second loss soon after counts as the API failing. The same code does all
-//! of this on every system: only [`GPU`] and the backend in `gpu::options` differ.
+//! starts again, the next way): the next starts pass over it, and View → Draw with says why,
+//! since when and when MDM tries it again. A graphics card lost while MDM runs (a driver update
+//! or reset) starts MDM again; a second loss soon after counts as the API failing. OpenGL's too:
+//! a paint that fails (eframe couldn't make the context current on a window, #1448) is skipped
+//! and tried again, and a window whose paints keep failing is a lost device ([`gl_lost`]). A way
+//! that can't start just after a loss isn't remembered ([`after_loss`]): the driver may still be
+//! resetting (#1974: Direct3D 12 found only WARP, not the card, and passed the card over for a
+//! month). The same code does all of this on every system: only [`GPU`] and the backend in
+//! `gpu::options` differ.
+//!
+//! A failure isn't remembered for good (#1205: one slow start just after Windows started kept a
+//! laptop on OpenGL from then on). Its file keeps when it happened, on which adapter and driver,
+//! and this computer's graphics drivers then ([`drivers`]); the way is tried again after a driver
+//! update or another card (the usual fix), after a while that depends on the reason ([`wait`]),
+//! or when chosen again in View → Draw with. A try again that fails is remembered again, and
+//! waits twice as long, so a way that fails every time (#847's cards) costs a bad start rarely. A
+//! first frame late in the first minutes of a start with the session is the busy login's more
+//! likely than the API's: it is tried again at the next start ([`verdict`]).
+//!
+//! Windows: a card without Direct3D 12 draws with OpenGL, and with Direct3D 12 on Microsoft's
+//! software renderer (WARP) once OpenGL fails here (#847), remembered (`opengl-unfit.txt`, tried
+//! again as above): it can't start, it is too old to draw MDM ([`gl_unfit`], #835), its
+//! first frame doesn't come within [`FIRST_FRAME_WITHIN`], its last start ended before its first
+//! frame, or the window froze or MDM crashed inside its driver ([`gl_driver_frame`],
+//! [`gl_crash_frame`]: the crash report's window reads that from the freeze's or the crash's
+//! stack; the cards of #847 froze or crashed there while showing a frame, #1659's crashed).
+//! WARP draws right on those cards, but keeps the processor busier, so OpenGL comes
+//! first. WARP failing too is remembered apart (`direct3d-software-failed.txt`), and OpenGL draws.
+//!
+//! Windows without a graphics card's driver (#476: Windows Server, a virtual machine, Remote
+//! Desktop): WARP draws, and costs many times the processor Mesa's software OpenGL (llvmpipe)
+//! does for the same windows. MDM offers to download llvmpipe then (never by itself:
+//! `mdm_tools::mesa`, the offer in `softgl.rs`); once it is in the data folder, it draws before WARP
+//! ([`Attempt::Llvmpipe`]: Mesa's `opengl32.dll` loaded in place of Windows' own, win32.rs
+//! `load_mesa`), wherever Windows' own OpenGL hasn't started first in that start (it can't be
+//! replaced once loaded). Its starts are watched like the others, and its failure is remembered
+//! (`llvmpipe-failed.txt`, tried again when another Mesa is installed or as [`wait`] says): a
+//! llvmpipe that can't draw here leaves WARP to draw.
+//! Linux and macOS remember no OpenGL failure ([`WATCH_GL`]): their OpenGL is their default, and
+//! their way out is Vulkan or Metal, chosen in View → Draw with.
 //!
 //! Testing overrides, in this order: `/renderer <name>` on the command line, then
-//! `MDM_RENDERER=<name>`. Names: `opengl` (`gl`); `direct3d` (`d3d`) on Windows, `vulkan` (`vk`)
+//! `MDM_RENDERER=<name>`. Names: `opengl` (`gl`); `llvmpipe` (`mesa`, Windows, once it is
+//! downloaded: then WARP, then OpenGL); `direct3d` (`d3d`) on Windows, `vulkan` (`vk`)
 //! on Linux, `metal` on macOS, or `gpu` for whichever this system has; `warp` (Windows),
 //! `vulkan-software` (`lavapipe`, Linux) or `software`: the system's API drawn by a software
 //! renderer (Microsoft's WARP, Mesa's lavapipe), as on a computer without a graphics driver.
-//! Another system's name is ignored.
+//! Another system's name is ignored. Off-screen test copies also take `MDM_TEST_GL_VERSION=2.1`:
+//! the version OpenGL says it is, as an old card's driver does; `MDM_TEST_NO_HARDWARE=1` (no
+//! card's driver; debug builds only, `after-loss`: none in a start just after a lost card, as
+//! while its driver resets: [`reset_testing`]), `MDM_TEST_NO_SOFTWARE=1` (no software renderer
+//! either),
+//! `MDM_TEST_NO_FIRST_FRAME=opengl` (only OpenGL's first frame never comes; `llvmpipe`: only
+//! Mesa's llvmpipe's; `direct3d`, `vulkan`, `metal`: only that API's, on any adapter) and
+//! `MDM_TEST_GL_STALL=1` (the window stalls once while OpenGL draws, as in a driver's present);
+//! debug builds only, `MDM_TEST_GL_CRASH=1` (MDM crashes once while OpenGL draws, as inside its
+//! driver: [`gl_crash_testing`]).
 
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -77,7 +123,10 @@ pub const GPU: Option<Api> = if !cfg!(gpu) {
 
 /// What draws when the user chose nothing (the settings' `renderer: None`): Direct3D on Windows
 /// (#89), OpenGL elsewhere (#206: Vulkan and Metal are choices until real cards have tried them).
-pub const DEFAULT: Api = if cfg!(windows) {
+/// 32-bit Windows draws with OpenGL too: there wgpu's Direct3D 12 can't make egui's pipeline
+/// ("The parameter is incorrect", tried on an NVIDIA card), and the windows MDM opened after
+/// falling back stayed blank.
+pub const DEFAULT: Api = if cfg!(all(windows, not(target_arch = "x86"))) {
     Api::Direct3D
 } else {
     Api::OpenGl
@@ -91,8 +140,15 @@ pub fn chosen(setting: Option<Api>) -> Api {
         .unwrap_or(DEFAULT)
 }
 
+/// OpenGL's starts are watched and its failures remembered, so the next starts draw with the
+/// system's API on its software renderer instead: Windows only (#847: WARP, part of every
+/// Windows 10 and 11, draws MDM right on the cards whose OpenGL froze, crashed or drew garbage).
+/// Linux and macOS keep their plans: OpenGL is their default (#206), Mesa's software Vulkan is
+/// no better a way out than its OpenGL, and macOS has no software Metal.
+pub const WATCH_GL: bool = cfg!(windows);
+
 /// How long a watched start with the system's API may take to its first frame before MDM starts
-/// again with OpenGL (a driver stuck in its first present, a window that never shows). Generous:
+/// again the next way (a driver stuck in its first present, a window that never shows). Generous:
 /// a slow computer just after it starts (#57) can take seconds.
 #[cfg(gpu)]
 const FIRST_FRAME_WITHIN: std::time::Duration = std::time::Duration::from_secs(10);
@@ -117,18 +173,36 @@ pub enum Attempt {
     OpenGl,
     /// The system's API ([`GPU`]).
     Gpu(Adapters),
+    /// OpenGL through Mesa's software renderer, llvmpipe, downloaded into the data folder (#476,
+    /// Windows): loaded before OpenGL starts, in place of Windows' own.
+    Llvmpipe,
 }
+
+/// [`Attempt::Llvmpipe`]'s name in the log and the crash reports, which the crash report's window
+/// reads back ([`drew_with_llvmpipe`]).
+pub const LLVMPIPE_NAME: &str = "OpenGL (Mesa's llvmpipe)";
+
+/// Was a session drawn with Mesa's llvmpipe, by what its crash report says drew it (`renderer`:
+/// its first words, as [`started`] gives them to the crash reports)?
+pub fn drew_with_llvmpipe(renderer: &str) -> bool {
+    renderer.starts_with(LLVMPIPE_NAME)
+}
+
+/// Where Mesa's llvmpipe can draw: Windows (Linux and macOS have their own software OpenGL, and
+/// their OpenGL is their default).
+pub const LLVMPIPE_HERE: bool = cfg!(windows);
 
 impl Attempt {
     pub fn api(self) -> Api {
         match self {
-            Attempt::OpenGl => Api::OpenGl,
+            Attempt::OpenGl | Attempt::Llvmpipe => Api::OpenGl,
             Attempt::Gpu(_) => GPU.unwrap_or(Api::OpenGl),
         }
     }
 
     fn name(self) -> &'static str {
         match (self, GPU) {
+            (Attempt::Llvmpipe, _) => LLVMPIPE_NAME,
             (Attempt::OpenGl, _) | (_, None) => "OpenGL",
             (Attempt::Gpu(Adapters::Software), Some(Api::Direct3D)) => "Direct3D 12 (WARP)",
             (Attempt::Gpu(Adapters::Software), Some(Api::Vulkan)) => "Vulkan (software)",
@@ -150,6 +224,7 @@ fn parse(name: &str) -> Option<Attempt> {
     }
     let (api, adapters) = match name.as_str() {
         "opengl" | "gl" | "glow" => return Some(Attempt::OpenGl),
+        "llvmpipe" | "mesa" => return LLVMPIPE_HERE.then_some(Attempt::Llvmpipe),
         "direct3d" | "d3d" | "d3d12" | "dx12" => (Some(Api::Direct3D), Adapters::Hardware),
         "warp" => (Some(Api::Direct3D), Adapters::Software),
         "vulkan" | "vk" => (Some(Api::Vulkan), Adapters::Hardware),
@@ -162,19 +237,137 @@ fn parse(name: &str) -> Option<Attempt> {
     (api.is_some() && api == GPU).then_some(Attempt::Gpu(adapters))
 }
 
-/// The ways to try, in order, and whether the first is the user's choice of the system's API
-/// (whose start is watched: see [`run`]).
+/// What the data folder remembers about this computer, read as MDM starts.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Known {
+    /// The system's API failed here on the graphics card (`direct3d-failed.txt`).
+    pub card_failed: bool,
+    /// ... and on its software renderer (`direct3d-software-failed.txt`: WARP).
+    pub software_failed: bool,
+    /// OpenGL can't draw MDM here (`opengl-unfit.txt`): it failed to start, is too old
+    /// ([`gl_unfit`]), drew no first frame, or froze inside its driver (Windows, #835, #847).
+    pub gl_failed: bool,
+    /// Mesa's llvmpipe is in the data folder (#476, Windows: `tools/mesa/`).
+    pub llvmpipe: bool,
+    /// ... and failed here (`llvmpipe-failed.txt`).
+    pub llvmpipe_failed: bool,
+}
+
+impl Known {
+    /// Read as the app starts: a start that left its marker behind ended before its first frame,
+    /// and is remembered as that; a failure whose time to be passed over is up, or from before a
+    /// driver update, isn't counted: that way is tried again ([`verdict`], #1205).
+    pub fn read() -> Known {
+        let llvmpipe = mesa_dll().is_some();
+        Known {
+            card_failed: failed_before(Way::Card),
+            software_failed: failed_before(Way::Software),
+            gl_failed: failed_before(Way::OpenGl),
+            llvmpipe,
+            llvmpipe_failed: llvmpipe && failed_before(Way::Llvmpipe),
+        }
+    }
+
+    /// Only looked at (the crash report's window: its report may be about a start not yet
+    /// drawn, which counts as failed).
+    pub fn suspect() -> Known {
+        let any = |w: Way| {
+            w.files()
+                .is_some_and(|(starting, failed)| starting.exists() || failed.exists())
+        };
+        Known {
+            card_failed: any(Way::Card),
+            software_failed: any(Way::Software),
+            gl_failed: any(Way::OpenGl),
+            llvmpipe: mesa_dll().is_some(),
+            llvmpipe_failed: any(Way::Llvmpipe),
+        }
+    }
+}
+
+/// The ways to try, in order, and which of them are watched (see [`run`]).
 #[derive(Debug, PartialEq, Eq)]
 pub struct Plan {
     pub attempts: Vec<Attempt>,
-    pub watched: bool,
+    /// The starts watched: each one's start is marked until its first frame, which must come in
+    /// time, and its failure is remembered, so the next start goes on to the next way. The app's
+    /// own plan's only (not an override's, nor the crash report's window's).
+    pub watch: Vec<Attempt>,
+    /// Why the first way is the one tried first, for the log and the crash reports.
+    pub because: Because,
+    /// An OpenGL that can't draw MDM ([`gl_unfit`]) ends this start, is remembered, and MDM
+    /// starts again without it: the app's own starts (not an override's, nor the crash report's,
+    /// which only passes over one already remembered).
+    pub gl_checked: bool,
 }
 
-/// What to try: the override if any, else the setting (or [`DEFAULT`]) unless the system's API
-/// failed here before; then the other way. A graphics card's API falls back to OpenGL, then to
-/// the API on a software renderer (Remote Desktop, a virtual machine: no card's driver, and
-/// Windows' own OpenGL 1.1 can't draw MDM). Only OpenGL where wgpu isn't built.
-pub fn plan(setting: Option<Api>, overridden: Option<&str>, failed_before: bool) -> Plan {
+#[cfg(test)]
+impl Plan {
+    /// Is any of its starts watched?
+    pub fn watched(&self) -> bool {
+        !self.watch.is_empty()
+    }
+}
+
+/// Why a plan's first way is tried first (#280: a report drawn with OpenGL where Direct3D is the
+/// default must say why).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Because {
+    /// Chosen in View → Draw with.
+    Chosen,
+    /// Nothing chosen (or another system's API): this system's default.
+    Default,
+    /// `/renderer` or `MDM_RENDERER`.
+    Override,
+    /// The system's API is the choice, but it failed here before on the card: OpenGL until it is
+    /// chosen again.
+    FailedBefore,
+    /// OpenGL can't draw MDM here (remembered): the system's API, on a software renderer if it
+    /// failed on the card, until OpenGL is chosen again.
+    OpenGlUnfit,
+}
+
+impl Because {
+    /// Its words after "Drawing with: …" (`api`: the system's API's name): a failure's say when,
+    /// and when it is tried again (#1205).
+    fn words(self, api: &str) -> String {
+        let said = |w: Way| {
+            w.record()
+                .lock()
+                .ok()
+                .and_then(|r| r.as_ref().map(|f| f.said(unix_now())))
+                .unwrap_or_default()
+        };
+        match self {
+            Because::Chosen => "chosen in View → Draw with".into(),
+            Because::Default => "the default here".into(),
+            Because::Override => "the testing override (/renderer, MDM_RENDERER)".into(),
+            Because::OpenGlUnfit => format!("OpenGL can't draw MDM here: {}", said(Way::OpenGl)),
+            Because::FailedBefore => format!("{api} failed here before: {}", said(Way::Card)),
+        }
+    }
+}
+
+/// What to try: the override if any (then the other way), else the setting (or [`DEFAULT`]).
+/// Only OpenGL where wgpu isn't built.
+///
+/// The system's API chosen: on the card, unless it failed there before; then OpenGL, and the
+/// system's API on a software renderer last (Remote Desktop, a virtual machine: no card's
+/// driver, and Windows' own OpenGL 1.1 can't draw MDM). OpenGL chosen: OpenGL, the system's API
+/// (card, else software) only if OpenGL can't start.
+///
+/// `known.gl_failed`: this computer's OpenGL can't draw MDM (remembered, Windows: #835, #847). It
+/// becomes the last way, after the system's API on the card (unless that failed here before) and
+/// on its software renderer (unless that failed too: then OpenGL first, nothing else drew),
+/// whatever the setting; an override still gets it. A card without Direct3D 12 on Windows:
+/// `[OpenGL, any]`, then `[WARP, OpenGL]` once OpenGL failed there.
+///
+/// `known.llvmpipe` (Mesa's llvmpipe downloaded here, Windows, #476): it comes just before the
+/// system's API on its software renderer (WARP), unless OpenGL comes before that (Windows' own
+/// OpenGL, once started, can't be replaced in that start) or llvmpipe failed here. On a computer
+/// without a graphics card's driver, once OpenGL is known not to draw MDM: `[llvmpipe, WARP,
+/// OpenGL]`.
+pub fn plan(setting: Option<Api>, overridden: Option<&str>, known: Known) -> Plan {
     let forced = overridden.and_then(|o| {
         let a = parse(o);
         if a.is_none() {
@@ -186,25 +379,120 @@ pub fn plan(setting: Option<Api>, overridden: Option<&str>, failed_before: bool)
         }
         a
     });
-    let first = match forced {
-        Some(a) => a,
-        None if Some(chosen(setting)) == GPU && !failed_before => Attempt::Gpu(Adapters::Hardware),
-        None => Attempt::OpenGl,
+    let Known {
+        card_failed,
+        software_failed,
+        gl_failed,
+        ..
+    } = known;
+    let (card, soft, gl, any) = (
+        Attempt::Gpu(Adapters::Hardware),
+        Attempt::Gpu(Adapters::Software),
+        Attempt::OpenGl,
+        Attempt::Gpu(Adapters::Any),
+    );
+    let wants_gpu = Some(chosen(setting)) == GPU;
+    // OpenGL passed over: it can't draw MDM here, and the software renderer is left to try.
+    let skip_gl = gl_failed && GPU.is_some() && !software_failed;
+    // Only this system's own choices count as chosen (chosen()).
+    let as_set = if setting.is_some_and(|s| s == chosen(setting)) {
+        Because::Chosen
+    } else {
+        Because::Default
     };
-    let then: &[Attempt] = match first {
-        Attempt::OpenGl => &[Attempt::Gpu(Adapters::Any)],
-        Attempt::Gpu(Adapters::Hardware) if forced.is_none() => {
-            &[Attempt::OpenGl, Attempt::Gpu(Adapters::Software)]
+    let (mut attempts, because) = match forced {
+        // OpenGL last, even one that can't draw MDM: the windows always open.
+        Some(a @ Attempt::Gpu(_)) => (vec![a, gl], Because::Override),
+        // llvmpipe, then what draws where it can't: WARP, OpenGL.
+        Some(Attempt::Llvmpipe) => (vec![Attempt::Llvmpipe, soft, gl], Because::Override),
+        Some(_) => (vec![gl, any], Because::Override),
+        None if wants_gpu => {
+            let mut ways = Vec::new();
+            if !card_failed {
+                ways.push(card);
+            }
+            if skip_gl {
+                // OpenGL can't draw MDM here: the software renderer (what drew #835's card
+                // right), OpenGL only if that can't start.
+                ways.extend([soft, gl]);
+            } else if card_failed {
+                // Nothing left before OpenGL: then whatever adapter there is.
+                ways.extend([gl, any]);
+            } else {
+                ways.extend([gl, soft]);
+            }
+            let because = match (card_failed, skip_gl) {
+                (false, _) => as_set,
+                (true, true) => Because::OpenGlUnfit,
+                (true, false) => Because::FailedBefore,
+            };
+            (ways, because)
         }
-        Attempt::Gpu(_) => &[Attempt::OpenGl],
+        // OpenGL would have drawn first, but can't draw MDM: the system's API instead, on a
+        // software renderer when it failed on the card here, else on the card if any.
+        None if skip_gl => (
+            vec![if card_failed { soft } else { any }, gl],
+            Because::OpenGlUnfit,
+        ),
+        None => (vec![gl, any], as_set),
     };
-    let attempts: Vec<Attempt> = std::iter::once(first)
-        .chain(then.iter().copied())
+    // Mesa's llvmpipe before WARP, where no OpenGL starts before it (see above).
+    if forced.is_none()
+        && LLVMPIPE_HERE
+        && known.llvmpipe
+        && !known.llvmpipe_failed
+        && let Some(i) = attempts.iter().position(|&a| a == soft)
+        && !attempts[..i].contains(&gl)
+    {
+        attempts.insert(i, Attempt::Llvmpipe);
+    }
+    let attempts: Vec<Attempt> = attempts
+        .into_iter()
         .filter(|a| GPU.is_some() || *a == Attempt::OpenGl)
         .collect();
+    let watch = match forced {
+        Some(_) => Vec::new(),
+        None => attempts
+            .iter()
+            .copied()
+            .filter(|&a| watchable(&attempts, a, known))
+            .collect(),
+    };
     Plan {
-        watched: forced.is_none() && attempts.first() == Some(&Attempt::Gpu(Adapters::Hardware)),
+        watch,
         attempts,
+        because,
+        gl_checked: forced.is_none(),
+    }
+}
+
+/// Is this way's start watched (in the app's own plan)? Only where remembering its failure
+/// changes the next start's plan (else a way that never draws would start MDM again and again):
+///
+/// - the system's API on the card or on its software renderer, before OpenGL;
+/// - OpenGL (Windows, [`WATCH_GL`]), not known to fail here, with the system's API on a software
+///   renderer, or any adapter, after it (#847).
+///
+/// Never "any adapter" nor a way after OpenGL: OpenGL would come first again.
+fn watchable(attempts: &[Attempt], a: Attempt, known: Known) -> bool {
+    let at = |w: Attempt| attempts.iter().position(|&x| x == w);
+    // Mesa's llvmpipe, with WARP after it: its failure leaves WARP to draw.
+    if a == Attempt::Llvmpipe {
+        return at(a).is_some_and(|i| attempts[i..].contains(&Attempt::Gpu(Adapters::Software)));
+    }
+    let Some((i, gl)) = at(a).zip(at(Attempt::OpenGl)) else {
+        return false;
+    };
+    match a {
+        Attempt::Gpu(Adapters::Hardware | Adapters::Software) => i < gl,
+        Attempt::OpenGl => {
+            WATCH_GL
+                && !known.gl_failed
+                && attempts[gl..]
+                    .iter()
+                    .any(|w| matches!(w, Attempt::Gpu(Adapters::Software | Adapters::Any)))
+        }
+        _ => false,
     }
 }
 
@@ -221,14 +509,93 @@ pub fn overridden(args: &[String]) -> Option<String> {
         .filter(|s| !s.trim().is_empty())
 }
 
-// ---- Remembering a start that never drew --------------------------------------------------
+// ---- Remembering a way that failed ----------------------------------------------------------
 
-/// Written before a watched start with the system's API, removed once its first frame is drawn.
+/// Written before a watched start with the system's API on the card, removed once its first
+/// frame is drawn.
 const STARTING: &str = "starting";
-/// Why the system's API couldn't draw here; while it is there, OpenGL draws.
+/// Why the system's API couldn't draw here on the card; while it is there, the card isn't tried.
 const FAILED: &str = "failed.txt";
+/// The same two for its software renderer (WARP: `direct3d-software-failed.txt`).
+const SOFTWARE_STARTING: &str = "software-starting";
+const SOFTWARE_FAILED: &str = "software-failed.txt";
+/// The same two for OpenGL (Windows): why it can't draw MDM here; while it is there, OpenGL is
+/// the last way (#835, #847).
+const GL_STARTING: &str = "opengl-starting";
+const GL_FAILED: &str = "opengl-unfit.txt";
+/// The same two for Mesa's llvmpipe (#476): why it can't draw here.
+const LLVMPIPE_STARTING: &str = "llvmpipe-starting";
+const LLVMPIPE_FAILED: &str = "llvmpipe-failed.txt";
 
-/// Why the system's API couldn't draw here, for View → Draw with's note.
+/// A way whose failure is remembered in the data folder.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Way {
+    /// The system's API on the graphics card.
+    Card,
+    /// The system's API on its software renderer (WARP, lavapipe).
+    Software,
+    /// OpenGL.
+    OpenGl,
+    /// OpenGL through Mesa's llvmpipe (#476).
+    Llvmpipe,
+}
+
+impl Way {
+    /// The way a start is, when its start is one that can be watched.
+    fn of(a: Attempt) -> Option<Way> {
+        match a {
+            Attempt::Gpu(Adapters::Hardware) => Some(Way::Card),
+            Attempt::Gpu(Adapters::Software) => Some(Way::Software),
+            Attempt::OpenGl => Some(Way::OpenGl),
+            Attempt::Llvmpipe => Some(Way::Llvmpipe),
+            Attempt::Gpu(Adapters::Any | Adapters::Nothing) => None,
+        }
+    }
+
+    /// Its files in the data folder: (starting, failed). None where there is no data folder, or
+    /// no system's API for the card's and the software renderer's.
+    fn files(self) -> Option<(PathBuf, PathBuf)> {
+        match self {
+            Way::Card => file(STARTING).zip(file(FAILED)),
+            Way::Software => file(SOFTWARE_STARTING).zip(file(SOFTWARE_FAILED)),
+            Way::OpenGl => mdm_ipc::data_dir().map(|d| (d.join(GL_STARTING), d.join(GL_FAILED))),
+            Way::Llvmpipe => {
+                mdm_ipc::data_dir().map(|d| (d.join(LLVMPIPE_STARTING), d.join(LLVMPIPE_FAILED)))
+            }
+        }
+    }
+
+    /// As the log names it.
+    fn name(self) -> &'static str {
+        match self {
+            Way::Card => Attempt::Gpu(Adapters::Hardware).name(),
+            Way::Software => Attempt::Gpu(Adapters::Software).name(),
+            Way::OpenGl => "OpenGL",
+            Way::Llvmpipe => LLVMPIPE_NAME,
+        }
+    }
+
+    /// Its failure, as known in this process (remembered, or found in this start).
+    fn record(self) -> &'static Mutex<Option<Failure>> {
+        match self {
+            Way::Card => &CARD_RECORD,
+            Way::Software => &SOFTWARE_RECORD,
+            Way::OpenGl => &GL_RECORD,
+            Way::Llvmpipe => &LLVMPIPE_RECORD,
+        }
+    }
+
+    fn index(self) -> usize {
+        match self {
+            Way::Card => 0,
+            Way::Software => 1,
+            Way::OpenGl => 2,
+            Way::Llvmpipe => 3,
+        }
+    }
+}
+
+/// Why a way couldn't draw here, for View → Draw with's notes.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Why {
     /// No adapter for it (no driver; only a software renderer when a card was wanted), or no
@@ -240,16 +607,25 @@ pub enum Why {
     EndedEarly,
     /// The graphics card was lost twice within 10 minutes.
     LostTwice,
+    /// OpenGL older than MDM can draw with ([`gl_unfit`], #835).
+    TooOld,
+    /// The window froze inside OpenGL's driver ([`gl_driver_frame`], #847).
+    FrozeInDriver,
+    /// MDM crashed inside OpenGL's driver ([`gl_crash_frame`], #1659).
+    CrashedInDriver,
     /// Anything else (the log has eframe's error).
     Other,
 }
 
 impl Why {
-    const ALL: [Why; 5] = [
+    const ALL: [Why; 8] = [
         Why::NoAdapter,
         Why::NoFirstFrame,
         Why::EndedEarly,
         Why::LostTwice,
+        Why::TooOld,
+        Why::FrozeInDriver,
+        Why::CrashedInDriver,
         Why::Other,
     ];
 
@@ -260,28 +636,64 @@ impl Why {
             Why::NoFirstFrame => "no-first-frame",
             Why::EndedEarly => "ended-early",
             Why::LostTwice => "lost-twice",
+            Why::TooOld => "too-old",
+            Why::FrozeInDriver => "froze-in-driver",
+            Why::CrashedInDriver => "crashed-in-driver",
             Why::Other => "other",
         }
     }
 
-    /// A failure file's text: its reason's key, then the details on the next line. An older
-    /// one (one line of details, from MDM 0.3 on Windows) is `Other`.
-    fn read(text: &str) -> (Why, &str) {
+    /// A failure file's text: its reason's key, then the details on the next line. An older one
+    /// (one line of details) is `older`: `Other` from test builds before 0.5.0 (Direct3D's),
+    /// `TooOld` from #835's (OpenGL's, which only knew that one).
+    fn read(text: &str, older: Why) -> (Why, &str) {
         let (first, rest) = text.trim().split_once('\n').unwrap_or((text.trim(), ""));
         match Why::ALL.into_iter().find(|w| w.key() == first.trim()) {
             Some(w) => (w, rest.trim()),
-            None => (Why::Other, text.trim()),
+            None => (older, text.trim()),
         }
     }
 }
 
 /// The system's API failed here (before this start, or in it) and wasn't chosen again since:
-/// why.
+/// why (the first failure: the card's, when it was tried).
 static GPU_FAILED: Mutex<Option<Why>> = Mutex::new(None);
+/// OpenGL can't draw MDM here (remembered, or found in this start) and wasn't chosen again since:
+/// why.
+static GL_FAILED_WHY: Mutex<Option<Why>> = Mutex::new(None);
+/// Mesa's llvmpipe can't draw here (remembered, or found in this start): why.
+static LLVMPIPE_FAILED_WHY: Mutex<Option<Why>> = Mutex::new(None);
 
-fn set_failed(why: Option<Why>) {
-    if let Ok(mut f) = GPU_FAILED.lock() {
-        *f = why;
+/// Each way's failure, as its file has it (for the log, the crash reports and View → Draw with).
+static CARD_RECORD: Mutex<Option<Failure>> = Mutex::new(None);
+static SOFTWARE_RECORD: Mutex<Option<Failure>> = Mutex::new(None);
+static GL_RECORD: Mutex<Option<Failure>> = Mutex::new(None);
+static LLVMPIPE_RECORD: Mutex<Option<Failure>> = Mutex::new(None);
+
+/// A way's failure, known in this process: the system API's first one is kept (the card's, the
+/// one View → Draw with explains), OpenGL's as it comes.
+fn set_failed(way: Option<Way>, why: Why, record: Option<Failure>) {
+    match way {
+        Some(Way::OpenGl) => {
+            if let Ok(mut f) = GL_FAILED_WHY.lock() {
+                *f = Some(why);
+            }
+        }
+        Some(Way::Llvmpipe) => {
+            if let Ok(mut f) = LLVMPIPE_FAILED_WHY.lock() {
+                *f = Some(why);
+            }
+        }
+        _ => {
+            if let Ok(mut f) = GPU_FAILED.lock() {
+                f.get_or_insert(why);
+            }
+        }
+    }
+    if let (Some(way), Some(record)) = (way, record)
+        && let Ok(mut r) = way.record().lock()
+    {
+        *r = Some(record);
     }
 }
 
@@ -291,6 +703,37 @@ pub fn gpu_failed() -> Option<Why> {
     GPU_FAILED.lock().ok().and_then(|f| *f)
 }
 
+/// For View → Draw with's note: why OpenGL can't draw MDM here, if it can't.
+#[cfg(gpu)]
+pub fn gl_failed() -> Option<Why> {
+    GL_FAILED_WHY.lock().ok().and_then(|f| *f)
+}
+
+/// For View → Draw with's note: why Mesa's llvmpipe can't draw here, if it can't (#476; Windows,
+/// where it draws).
+#[cfg(windows)]
+pub fn llvmpipe_failed() -> Option<Why> {
+    LLVMPIPE_FAILED_WHY.lock().ok().and_then(|f| *f)
+}
+
+/// Mesa's `opengl32.dll` in the data folder, once downloaded (`mdm_tools::mesa`, #476): None
+/// elsewhere than Windows, and before.
+pub fn mesa_dll() -> Option<PathBuf> {
+    if !LLVMPIPE_HERE {
+        return None;
+    }
+    mdm_tools::tools_dir()
+        .and_then(|d| mdm_tools::mesa::installed(&d))
+        .map(|i| i.exe)
+}
+
+/// The installed Mesa's version, for its failure's "drivers" (another Mesa installed tries it
+/// again, as a driver update does a card's way).
+fn mesa_version() -> Option<String> {
+    let dir = mdm_tools::tools_dir()?;
+    mdm_tools::mesa::installed(&dir).map(|i| format!("Mesa {}", i.version))
+}
+
 /// The system's API's file `name` in the data folder (`direct3d-failed.txt`,
 /// `vulkan-starting`…). None where there is no such API.
 fn file(name: &str) -> Option<PathBuf> {
@@ -298,49 +741,853 @@ fn file(name: &str) -> Option<PathBuf> {
     mdm_ipc::data_dir().map(|d| d.join(format!("{key}-{name}")))
 }
 
-/// Why the system's API failed here before, if it did. A start that left its marker behind
-/// ended before its first frame: that becomes the reason.
-pub fn failed_before() -> Option<String> {
-    let (starting, failed) = (file(STARTING)?, file(FAILED)?);
-    let api = GPU?.name();
+/// Is this way passed over this start? It failed here before, and isn't tried again yet
+/// ([`verdict`]). A start that left its marker behind ended before its first frame: that becomes
+/// its failure.
+fn failed_before(way: Way) -> bool {
+    let Some((starting, failed)) = way.files() else {
+        return false;
+    };
+    let name = way.name();
     if starting.exists() {
-        let why = format!("the last start with {api} ended before its first frame");
-        tracing::warn!("{api}: {why}; drawing with OpenGL until it is chosen again");
-        remember_failure(Why::EndedEarly, &why);
+        let why = format!("the last start with {name} ended before its first frame");
+        tracing::warn!("{name}: {why}; passed over");
+        // What the marker knew of that start: when, on which adapter and driver.
+        let mut f = Failure::new(Why::EndedEarly, &why);
+        f.adapter = None;
+        f.driver = None;
+        f.when = modified(&starting).unwrap_or(f.when);
+        f.at_login = false;
+        if let Ok(text) = std::fs::read_to_string(&starting) {
+            f.fields(&text);
+        }
+        remember(way, f);
         let _ = std::fs::remove_file(&starting);
     }
-    let text = std::fs::read_to_string(&failed).ok()?;
-    let (why, details) = Why::read(&text);
-    tracing::info!("{api} failed here before ({why:?}: {details})");
-    set_failed(Some(why));
-    Some(details.to_owned())
-}
-
-/// Has the system's API failed here, or is a start with it not yet drawn? Only looks (the crash
-/// monitor: its report may be about that start).
-pub fn suspect() -> bool {
-    [STARTING, FAILED]
-        .into_iter()
-        .filter_map(file)
-        .any(|f| f.exists())
-}
-
-/// The system's API could not start: remembered with its reason.
-fn remember_failure(why: Why, details: &str) {
-    if let Some(f) = file(FAILED) {
-        let _ = std::fs::write(f, format!("{}\n{details}", why.key()));
+    let Some(f) = read_failure(way, &failed) else {
+        return false;
+    };
+    // A start that couldn't start just after a lost card (an older MDM remembered it: #1974):
+    // the driver resetting, not this way failing here. Forgotten, so its count starts afresh.
+    if after_loss(f.why, f.when, &losses()) {
+        tracing::info!(
+            "{name} failed here before ({:?}: {}), tried again: it failed just after the graphics card was lost (its driver resetting)",
+            f.why,
+            f.details
+        );
+        forget(&[way]);
+        return false;
     }
-}
-
-/// The system's API chosen again (View → Draw with): its next start is tried.
-#[cfg(gpu)]
-pub fn forget_failure() {
-    set_failed(None);
-    for name in [FAILED, STARTING] {
-        if let Some(f) = file(name) {
-            let _ = std::fs::remove_file(f);
+    let now = unix_now();
+    // Tried again, drew, and failed no more for a month: forgotten.
+    if f.drew.is_some_and(|d| now.saturating_sub(d) >= FINE_FOR) {
+        tracing::info!("{name} drew without failing for 30 days: its failure is forgotten");
+        forget(&[way]);
+        return false;
+    }
+    let drivers = f.drivers.as_ref().and(drivers(way));
+    let said = f.said(now);
+    match verdict(&f, now, drivers.as_deref()) {
+        Verdict::Pass(_) => {
+            tracing::info!("{name} failed here before ({:?}: {said})", f.why);
+            set_failed(Some(way), f.why, Some(f));
+            true
+        }
+        Verdict::Retry(again) => {
+            let because = match again {
+                Retry::Drivers => format!(
+                    "the graphics drivers changed: {} then, {} now",
+                    f.drivers.as_deref().unwrap_or("?"),
+                    drivers.as_deref().unwrap_or("?")
+                ),
+                Retry::Time => "its time to be passed over is up".into(),
+                Retry::Login => "that start was a busy login's".into(),
+                Retry::Drawing => "it drew when tried again".into(),
+            };
+            tracing::info!(
+                "{name} failed here before ({:?}: {}), tried again: {because}",
+                f.why,
+                f.details
+            );
+            if let Ok(mut r) = RETRIED.lock() {
+                r[way.index()] = true;
+            }
+            false
         }
     }
+}
+
+/// When a file was last written (seconds since 1970).
+fn modified(path: &std::path::Path) -> Option<u64> {
+    let t = std::fs::metadata(path).ok()?.modified().ok()?;
+    t.duration_since(std::time::UNIX_EPOCH)
+        .ok()
+        .map(|d| d.as_secs())
+}
+
+/// The clock, in seconds since 1970.
+fn unix_now() -> u64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |d| d.as_secs())
+}
+
+/// This way's failure file, read (an older file's time is when it was written).
+fn read_failure(way: Way, failed: &std::path::Path) -> Option<Failure> {
+    let text = std::fs::read_to_string(failed).ok()?;
+    let older = if way == Way::OpenGl {
+        Why::TooOld
+    } else {
+        Why::Other
+    };
+    Some(Failure::read(
+        &text,
+        older,
+        modified(failed).unwrap_or_else(unix_now),
+    ))
+}
+
+/// This way couldn't draw here: remembered with its reason, in the data folder and in this
+/// process (View → Draw with's notes).
+fn remember_failure(way: Way, why: Why, details: &str) {
+    remember(way, Failure::new(why, details));
+}
+
+/// A failure remembered: a way tried again that failed again counts one more time in a row
+/// (and waits twice as long), unless the drivers changed since (a new start of the count).
+fn remember(way: Way, mut f: Failure) {
+    let before = way
+        .files()
+        .and_then(|(_, failed)| read_failure(way, &failed));
+    if f.drivers.is_none() {
+        f.drivers = drivers(way);
+    }
+    f.tries = match &before {
+        Some(b) if b.drivers.is_some() && f.drivers.is_some() && b.drivers != f.drivers => 1,
+        Some(b) => b.tries.saturating_add(1),
+        None => 1,
+    };
+    if let Some((_, file)) = way.files() {
+        let _ = std::fs::write(file, f.text());
+    }
+    if matches!(way, Way::OpenGl | Way::Llvmpipe) {
+        set_failed(Some(way), f.why, Some(f));
+    } else if let Ok(mut r) = way.record().lock() {
+        *r = Some(f);
+    }
+}
+
+/// The system's API chosen again (View → Draw with): its next start is tried, on the card and
+/// on its software renderer.
+#[cfg(gpu)]
+pub fn forget_failure() {
+    if let Ok(mut f) = GPU_FAILED.lock() {
+        *f = None;
+    }
+    forget(&[Way::Card, Way::Software]);
+}
+
+fn forget(ways: &[Way]) {
+    for &way in ways {
+        if let Some((starting, failed)) = way.files() {
+            let _ = std::fs::remove_file(starting);
+            let _ = std::fs::remove_file(failed);
+        }
+        if let Ok(mut r) = way.record().lock() {
+            *r = None;
+        }
+    }
+}
+
+/// The ways tried again this start though they failed here before ([`failed_before`]), by
+/// [`Way::index`]: one that draws its first frame is forgotten ([`frame_done`]).
+static RETRIED: Mutex<[bool; 4]> = Mutex::new([false; 4]);
+
+/// The watched way this try draws with (see [`run`]), for its marker and its first frame.
+static TRYING: Mutex<Option<Way>> = Mutex::new(None);
+
+/// The adapter this start draws on, and its driver, once known ([`started`]): a failure in this
+/// start is remembered with them.
+static ADAPTER: Mutex<Option<(String, Option<String>)>> = Mutex::new(None);
+
+/// MDM started with the session (#226): set by main before the plan.
+static AT_LOGIN: AtomicBool = AtomicBool::new(false);
+
+/// MDM was started with the session (its startup entry): the first minutes of such a start are
+/// the computer's ([`crate::crash::LOGIN_GRACE`], #1126, #1154).
+pub fn started_with_session(at_login: bool) {
+    AT_LOGIN.store(at_login, Ordering::Relaxed);
+}
+
+/// This start is one with the session, in its first minutes: a busy computer's (#1205).
+fn in_login_rush() -> bool {
+    AT_LOGIN.load(Ordering::Relaxed) && since_start() < crate::crash::LOGIN_GRACE.as_millis()
+}
+
+/// The way that drew its first frame: tried again after it failed here, it is forgotten; one
+/// whose failure comes after the first frame (a freeze or a crash inside OpenGL's driver, the card
+/// lost twice) is kept as drawing again until it has drawn for [`FINE_FOR`] without failing.
+fn drew_again() {
+    let Some(way) = TRYING.lock().ok().and_then(|t| *t) else {
+        return;
+    };
+    let retried = RETRIED.lock().is_ok_and(|r| r[way.index()]);
+    let Some((_, failed)) = way.files().filter(|_| retried) else {
+        return;
+    };
+    let Some(mut f) = read_failure(way, &failed) else {
+        return;
+    };
+    let name = way.name();
+    if matches!(
+        f.why,
+        Why::FrozeInDriver | Why::CrashedInDriver | Why::LostTwice
+    ) {
+        if f.drew.is_none() {
+            f.drew = Some(unix_now());
+            let _ = std::fs::write(&failed, f.text());
+            tracing::info!(
+                "{name} drew its first frame again: its failure ({:?}) is forgotten after 30 days without another",
+                f.why
+            );
+        }
+    } else {
+        tracing::info!(
+            "{name} drew its first frame again: its failure ({:?}) is forgotten",
+            f.why
+        );
+        forget(&[way]);
+    }
+}
+
+/// A watched start's marker learns this start's adapter and driver, and whether the session
+/// started it, so a start that ends before its first frame is remembered with them.
+fn mark_adapter(adapter: &str, driver: Option<&str>) {
+    if let Ok(mut a) = ADAPTER.lock() {
+        *a = Some((adapter.to_owned(), driver.map(str::to_owned)));
+    }
+    let Some(way) = TRYING.lock().ok().and_then(|t| *t) else {
+        return;
+    };
+    let Some((starting, _)) = way.files().filter(|(s, _)| s.exists()) else {
+        return;
+    };
+    let mut f = Failure::new(Why::EndedEarly, "");
+    f.drivers = DRIVERS.get().and_then(|_| drivers(way));
+    let text = f.text();
+    // Only its fields (the marker's own time is when the start began).
+    let fields = text.lines().skip(2).filter(|l| !l.starts_with("when="));
+    let _ = std::fs::write(starting, fields.collect::<Vec<_>>().join("\n"));
+}
+
+// ---- When a way that failed is tried again (#1205) ------------------------------------------
+
+/// A day, in seconds.
+const DAY: u64 = 86_400;
+
+/// A way tried again that drew, and failed no more for this long, is forgotten (for a failure
+/// after the first frame: a freeze or a crash inside OpenGL's driver, the card lost twice).
+const FINE_FOR: u64 = 30 * DAY;
+
+/// A way's failure, as its file remembers it: its reason's key, its details, then a field a
+/// line (`when=`, `tries=`, `login=1`, `adapter=`, `driver=`, `drivers=`, `drew=`). An older
+/// file has the first two only (or one line of details); its time is when it was written.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Failure {
+    pub why: Why,
+    /// For the log and the crash reports.
+    pub details: String,
+    /// When (seconds since 1970).
+    pub when: u64,
+    /// How many starts in a row it failed: each try again that fails adds one.
+    pub tries: u32,
+    /// It came in the first minutes of a start with the session (a busy login, #1154).
+    pub at_login: bool,
+    /// The adapter it failed on, and its driver, when known ("NVIDIA GeForce RTX 4060 Laptop
+    /// GPU", "32.0.15.6224"; OpenGL's GL_RENDERER and GL_VERSION).
+    pub adapter: Option<String>,
+    pub driver: Option<String>,
+    /// This computer's graphics drivers then ([`drivers`]): another list now is a driver update
+    /// or another card, and the way is tried again.
+    pub drivers: Option<String>,
+    /// Tried again, it drew its first frame then (a failure that comes after it: see
+    /// [`drew_again`]).
+    pub drew: Option<u64>,
+}
+
+impl Failure {
+    /// A failure now, in this start.
+    fn new(why: Why, details: &str) -> Failure {
+        let (adapter, driver) = ADAPTER
+            .lock()
+            .ok()
+            .and_then(|a| a.clone())
+            .map_or((None, None), |(a, d)| (Some(a), d));
+        Failure {
+            why,
+            details: details.to_owned(),
+            when: unix_now(),
+            tries: 1,
+            at_login: in_login_rush(),
+            adapter,
+            driver,
+            drivers: None,
+            drew: None,
+        }
+    }
+
+    /// A failure file's text; `older`: the reason of a file from before reasons were written,
+    /// `modified`: when it was written.
+    fn read(text: &str, older: Why, modified: u64) -> Failure {
+        let (why, rest) = Why::read(text, older);
+        let mut f = Failure {
+            why,
+            details: String::new(),
+            when: modified,
+            tries: 1,
+            at_login: false,
+            adapter: None,
+            driver: None,
+            drivers: None,
+            drew: None,
+        };
+        f.details = f.fields(rest).join(" ");
+        f
+    }
+
+    /// Takes the fields of `text`'s lines; the other lines are returned (the details).
+    fn fields<'a>(&mut self, text: &'a str) -> Vec<&'a str> {
+        let mut rest = Vec::new();
+        for line in text.lines().map(str::trim).filter(|l| !l.is_empty()) {
+            let value = |v: &str| Some(v.trim().to_owned()).filter(|v| !v.is_empty());
+            match line.split_once('=') {
+                Some(("when", v)) => self.when = v.trim().parse().unwrap_or(self.when),
+                Some(("tries", v)) => self.tries = v.trim().parse().unwrap_or(1).max(1),
+                Some(("login", v)) => self.at_login = v.trim() == "1",
+                Some(("adapter", v)) => self.adapter = value(v),
+                Some(("driver", v)) => self.driver = value(v),
+                Some(("drivers", v)) => self.drivers = value(v),
+                Some(("drew", v)) => self.drew = v.trim().parse().ok(),
+                _ => rest.push(line),
+            }
+        }
+        rest
+    }
+
+    /// Its file's text (an older MDM reads its first two lines as before).
+    fn text(&self) -> String {
+        let one_line = |s: &str| s.replace(['\r', '\n'], " ");
+        let mut s = format!(
+            "{}\n{}\nwhen={}\ntries={}",
+            self.why.key(),
+            one_line(&self.details),
+            self.when,
+            self.tries
+        );
+        if self.at_login {
+            s.push_str("\nlogin=1");
+        }
+        for (key, value) in [
+            ("adapter", &self.adapter),
+            ("driver", &self.driver),
+            ("drivers", &self.drivers),
+        ] {
+            if let Some(v) = value {
+                s.push_str(&format!("\n{key}={}", one_line(v)));
+            }
+        }
+        if let Some(d) = self.drew {
+            s.push_str(&format!("\ndrew={d}"));
+        }
+        s
+    }
+
+    /// Its words for the log and the crash reports: the details, when, on what, and when it is
+    /// tried again ("… (on 2026-11-13, NVIDIA GeForce RTX 4060 Laptop GPU, driver 32.0.15.6224;
+    /// tried again from 2026-11-20, or after a driver update)").
+    fn said(&self, now: u64) -> String {
+        let mut on = vec![format!("on {}", day(self.when))];
+        if let Some(a) = &self.adapter {
+            on.push(match &self.driver {
+                Some(d) => format!("{a}, driver {d}"),
+                None => a.clone(),
+            });
+        }
+        if self.at_login {
+            on.push("just after the session started".into());
+        }
+        if self.tries > 1 {
+            on.push(format!("{} starts in a row", self.tries));
+        }
+        let again = match verdict(self, now, None) {
+            Verdict::Pass(a) if a.next_start => "tried again at the next start".into(),
+            Verdict::Pass(Again {
+                at: Some(at),
+                on_update,
+                ..
+            }) => format!(
+                "tried again from {}{}",
+                day(at),
+                if on_update {
+                    ", or after a driver update"
+                } else {
+                    ""
+                }
+            ),
+            Verdict::Pass(Again {
+                on_update: true, ..
+            }) => "tried again after a driver update".into(),
+            Verdict::Pass(_) => "tried again when chosen in View → Draw with".into(),
+            Verdict::Retry(_) => "tried again at the next start".into(),
+        };
+        format!("{} ({}; {again})", self.details, on.join(", "))
+    }
+}
+
+/// A date for the log and the crash reports (UTC): `2026-11-13`.
+fn day(secs: u64) -> String {
+    chrono::DateTime::from_timestamp(secs.min(i64::MAX as u64) as i64, 0)
+        .map_or_else(|| secs.to_string(), |d| d.format("%Y-%m-%d").to_string())
+}
+
+/// How long a way that failed for this reason is passed over, at its `tries`th failure in a row:
+/// twice as long at each try again that fails, up to a limit. None: until a driver update (or
+/// another card), or until it is chosen again.
+///
+/// - No first frame in time, a start that ended before it, the card lost twice: a week, up to
+///   three months. These can be passing (a busy computer, #1205; a shutdown or a kill while MDM
+///   started; a driver reset), and a try again costs one slow or failed start: once a week at
+///   most, then rarer.
+/// - Can't start (no adapter, another error) and a freeze or a crash inside OpenGL's driver: a
+///   month, up to half a year. A start that can't start costs nothing (the next way starts at
+///   once, in the same start), but its cause rarely goes without a driver change; a freeze or a
+///   crash inside the driver (#847's cards, #1659's) costs a frozen or lost window and its report
+///   each time.
+/// - Too old (OpenGL older than 3.0, #835): never by time. The version a driver says doesn't
+///   change without a driver change, which tries it again.
+pub fn wait(why: Why, tries: u32) -> Option<u64> {
+    let (first, most) = match why {
+        Why::NoFirstFrame | Why::EndedEarly | Why::LostTwice => (7 * DAY, 90 * DAY),
+        Why::NoAdapter | Why::Other | Why::FrozeInDriver | Why::CrashedInDriver => {
+            (30 * DAY, 180 * DAY)
+        }
+        Why::TooOld => return None,
+    };
+    let doubled = first.saturating_mul(1u64 << tries.saturating_sub(1).min(16));
+    Some(doubled.min(most))
+}
+
+/// When a way passed over is tried again (View → Draw with's note, the crash reports).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Again {
+    /// Remembered since (seconds since 1970).
+    pub since: u64,
+    /// Tried again from then (seconds since 1970); None: not by time ([`wait`]).
+    pub at: Option<u64>,
+    /// ... or after a driver update (the drivers then are known).
+    pub on_update: bool,
+    /// At the next start (a busy login's first frame, or its time is up).
+    pub next_start: bool,
+}
+
+/// Why a way that failed here is tried again.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Retry {
+    /// The graphics drivers changed since (an update, another card).
+    Drivers,
+    /// Its time to be passed over is up ([`wait`]).
+    Time,
+    /// Its first frame was late in the first minutes of a start with the session, once: the busy
+    /// login's, more likely than the API's.
+    Login,
+    /// Tried again, it drew its first frame; its failure comes after that ([`drew_again`]).
+    Drawing,
+}
+
+/// What a start does with a way that failed here.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Verdict {
+    /// Passed over, until then.
+    Pass(Again),
+    /// Tried again.
+    Retry(Retry),
+}
+
+/// What a start does with failure `f` at `now` (seconds since 1970), with this computer's
+/// graphics drivers `drivers` ([`drivers`], None when unknown): tried again after a driver
+/// update or another card, once it has waited ([`wait`]), or, for a first frame late in the
+/// first minutes of a start with the session, at the next start a few minutes later (the
+/// start again that follows at once still passes over it). A failure remembered more than a day
+/// ahead of the clock (the clock was wrong then, or was set back since) has waited.
+pub fn verdict(f: &Failure, now: u64, drivers: Option<&str>) -> Verdict {
+    if f.drew.is_some() {
+        return Verdict::Retry(Retry::Drawing);
+    }
+    if let (Some(then), Some(now_drivers)) = (f.drivers.as_deref(), drivers)
+        && then != now_drivers
+    {
+        return Verdict::Retry(Retry::Drivers);
+    }
+    let login = f.why == Why::NoFirstFrame && f.at_login && f.tries <= 1;
+    let at = if login {
+        Some(f.when.saturating_add(crate::crash::LOGIN_GRACE.as_secs()))
+    } else {
+        wait(f.why, f.tries).map(|w| f.when.saturating_add(w))
+    };
+    if let Some(at) = at
+        && (now >= at || f.when > now.saturating_add(DAY))
+    {
+        return Verdict::Retry(if login { Retry::Login } else { Retry::Time });
+    }
+    Verdict::Pass(Again {
+        since: f.when,
+        at,
+        on_update: f.drivers.is_some(),
+        next_start: login,
+    })
+}
+
+/// For View → Draw with's note: when the system's API's failure (the card's, else its software
+/// renderer's) is tried again.
+#[cfg(gpu)]
+pub fn gpu_again() -> Option<Again> {
+    again(Way::Card).or_else(|| again(Way::Software))
+}
+
+/// For View → Draw with's note: when OpenGL's failure is tried again.
+#[cfg(gpu)]
+pub fn gl_again() -> Option<Again> {
+    again(Way::OpenGl)
+}
+
+#[cfg(gpu)]
+fn again(way: Way) -> Option<Again> {
+    let f = way.record().lock().ok()?.clone()?;
+    Some(match verdict(&f, unix_now(), None) {
+        Verdict::Pass(a) => a,
+        // Its time came while MDM runs.
+        Verdict::Retry(_) => Again {
+            since: f.when,
+            at: None,
+            on_update: f.drivers.is_some(),
+            next_start: true,
+        },
+    })
+}
+
+// ---- This computer's graphics drivers ---------------------------------------------------------
+
+/// The graphics drivers (name, version, software), read once on a thread of its own.
+static DRIVERS: OnceLock<Option<Vec<(String, String, bool)>>> = OnceLock::new();
+static PROBING: AtomicBool = AtomicBool::new(false);
+
+/// This computer's graphics drivers are read on a thread of their own, for a failure to be
+/// remembered with (a watched start's, [`run`]).
+fn read_drivers_soon() {
+    if PROBING.swap(true, Ordering::Relaxed) {
+        return;
+    }
+    let spawned = std::thread::Builder::new()
+        .name("graphics drivers".into())
+        .spawn(|| {
+            let _ = DRIVERS.set(system_drivers());
+        });
+    if spawned.is_err() {
+        let _ = DRIVERS.set(None);
+    }
+}
+
+/// This computer's graphics drivers for `way`, as one line ("NVIDIA GeForce RTX 4060 Laptop GPU
+/// 32.0.15.6224; Intel(R) UHD Graphics 32.0.101.6078"): the cards' for the card and for OpenGL
+/// (a card's driver brings its OpenGL), the software renderers' for the software renderer. Waits
+/// 2 s at most for them (a driver stuck elsewhere doesn't hold MDM here); None when unknown.
+fn drivers(way: Way) -> Option<String> {
+    // Mesa's llvmpipe draws with no driver of the computer's: its own version stands for one.
+    if way == Way::Llvmpipe {
+        return mesa_version();
+    }
+    read_drivers_soon();
+    let until = std::time::Instant::now() + std::time::Duration::from_secs(2);
+    let all = loop {
+        if let Some(d) = DRIVERS.get() {
+            break d.as_ref()?;
+        }
+        if std::time::Instant::now() >= until {
+            return None;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(10));
+    };
+    let software = way == Way::Software;
+    let mut list: Vec<String> = all
+        .iter()
+        .filter(|(_, _, s)| *s == software)
+        .map(|(name, version, _)| format!("{name} {version}").trim().to_owned())
+        .collect();
+    list.sort();
+    list.dedup();
+    (!list.is_empty()).then(|| list.join("; "))
+}
+
+/// The system's graphics drivers: Windows' adapters and their drivers' versions (DXGI, as
+/// Direct3D 12 sees them); Linux's Vulkan drivers (their manifests, which a driver's update
+/// writes anew) and NVIDIA's version; macOS's own build (Metal's drivers come with macOS).
+fn system_drivers() -> Option<Vec<(String, String, bool)>> {
+    #[cfg(windows)]
+    {
+        crate::win32::graphics_drivers()
+    }
+    #[cfg(unix)]
+    {
+        crate::unix::graphics_drivers()
+    }
+    #[cfg(not(any(windows, unix)))]
+    {
+        None
+    }
+}
+
+// ---- An OpenGL that can't draw MDM (#835, #847) ----------------------------------------------
+
+/// What an OpenGL driver says it is (glow's `version()`, read from `GL_VERSION`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct GlVersion {
+    pub major: u32,
+    pub minor: u32,
+    /// OpenGL ES.
+    pub embedded: bool,
+}
+
+/// Why this OpenGL can't draw MDM, if it can't: one rule per line, so the policy can widen
+/// (`windows`: on Windows, given apart so each system's rules are tested everywhere).
+///
+/// - Windows, OpenGL older than 3.0 (#835: Intel's first HD Graphics, OpenGL 2.1, drew the
+///   windows as garbage, and Direct3D 12 on WARP drew them right). Linux and macOS keep it:
+///   no report there, and their old drivers (Mesa's) aren't the same code.
+pub fn gl_unfit(v: GlVersion, windows: bool) -> Option<String> {
+    let name = if v.embedded { "OpenGL ES" } else { "OpenGL" };
+    if windows && (v.major, v.minor) < (3, 0) {
+        return Some(format!("{name} {}.{} is older than 3.0", v.major, v.minor));
+    }
+    None
+}
+
+/// OpenGL chosen again (View → Draw with): its next start is tried, and checked again; Mesa's
+/// llvmpipe too (it is OpenGL).
+#[cfg(gpu)]
+pub fn forget_gl_failure() {
+    for why in [&GL_FAILED_WHY, &LLVMPIPE_FAILED_WHY] {
+        if let Ok(mut f) = why.lock() {
+            *f = None;
+        }
+    }
+    forget(&[Way::OpenGl, Way::Llvmpipe]);
+}
+
+/// Mesa's llvmpipe was just installed (#476; Windows, where it draws): a failure of another
+/// one's is forgotten, and the next start tries it.
+#[cfg(windows)]
+pub fn forget_llvmpipe_failure() {
+    if let Ok(mut f) = LLVMPIPE_FAILED_WHY.lock() {
+        *f = None;
+    }
+    forget(&[Way::Llvmpipe]);
+}
+
+/// Where a frozen window thread's stack (its frames' modules, top first) shows it stuck inside
+/// OpenGL's driver, as the freeze reports of #847 show it: above the program's own code, Windows'
+/// OpenGL (`opengl32.dll`, whose `wglSwapBuffers` shows a frame) or a card maker's OpenGL driver
+/// (Intel's `ig*icd*.dll`, NVIDIA's `nvoglv*.dll`, AMD's `atio6axx.dll` / `atioglxx.dll`). Its
+/// module's name, if so. Below the program's code, `opengl32.dll` is in every OpenGL window's
+/// message handling: a freeze in MDM's own code isn't one. `testing` (`MDM_TEST_GL_STALL` or
+/// `MDM_TEST_GL_CRASH` in a test copy, its name): the program's own code counts, its stall or
+/// crash standing for a driver's, and the test's name for the driver's.
+pub fn gl_driver_frame<'a>(
+    modules: impl IntoIterator<Item = Option<&'a str>>,
+    testing: Option<&str>,
+) -> Option<String> {
+    let driver = |m: &str| {
+        let m = m.to_ascii_lowercase();
+        m == "opengl32.dll"
+            // Mesa's (#476: llvmpipe; pal1000's build keeps its drivers here).
+            || m == "libgallium_wgl.dll"
+            || (m.starts_with("ig") && m.contains("icd") && m.ends_with(".dll"))
+            || m.starts_with("nvoglv")
+            || m.starts_with("atio6axx")
+            || m.starts_with("atioglxx")
+    };
+    for m in modules.into_iter().flatten() {
+        if driver(m) {
+            return Some(m.to_owned());
+        }
+        // The program's own code (its .exe): what is below it isn't where the window is stuck.
+        if m.to_ascii_lowercase().ends_with(".exe") {
+            return testing.map(str::to_owned);
+        }
+    }
+    None
+}
+
+/// Where a crashed thread's stack (its frames' modules, top first; a frame of no known module
+/// skipped) shows MDM crashed inside OpenGL's driver, in a session that drew with OpenGL (#1659):
+/// as a frozen window's ([`gl_driver_frame`]: #1658's thread all in Intel's `ig9icd64.dll`,
+/// #1759's in AMD's `atio6axx.dll`), or on a thread of Direct3D 11's own with nothing of the
+/// program's on it. A laptop with two graphics chips shows OpenGL's frames on the other chip
+/// through Direct3D 11, and NVIDIA's driver crashed there (#1205, #1939: `d3d11.dll` the thread's
+/// only known frame); MDM itself never draws with Direct3D 11, so a `d3d11.dll` thread under
+/// OpenGL is the driver's. One with the program's code (its .exe) anywhere on it is the
+/// program's: not counted. Its module's name, if so; `testing` as for [`gl_driver_frame`].
+pub fn gl_crash_frame<'a>(
+    modules: impl IntoIterator<Item = Option<&'a str>>,
+    testing: Option<&str>,
+) -> Option<String> {
+    let known: Vec<&str> = modules.into_iter().flatten().collect();
+    let exe = |m: &&str| m.to_ascii_lowercase().ends_with(".exe");
+    if let Some(&first) = known.first()
+        && first.eq_ignore_ascii_case("d3d11.dll")
+        && !known.iter().any(exe)
+    {
+        return Some(first.to_owned());
+    }
+    gl_driver_frame(known.into_iter().map(Some), testing)
+}
+
+/// MDM crashed inside OpenGL's driver (the crash report's window read it from the crash's stack,
+/// [`gl_crash_frame`]): remembered, so the next starts draw with the system's API on its software
+/// renderer when the card has none (#1659). Windows only ([`WATCH_GL`]). `llvmpipe`: the session
+/// drew with Mesa's llvmpipe ([`drew_with_llvmpipe`]), whose failure is remembered instead (WARP
+/// draws next, #476).
+pub fn remember_gl_crashed(module: &str, llvmpipe: bool) {
+    if !WATCH_GL {
+        return;
+    }
+    let (way, name) = gl_way(llvmpipe);
+    let details = format!("MDM crashed inside {module} as {name} drew");
+    tracing::warn!("{name} can't draw MDM here: {details}; passed over from the next start");
+    remember_failure(way, Why::CrashedInDriver, &details);
+}
+
+/// The window froze inside OpenGL's driver (the crash report's window read it from the freeze's
+/// stack, [`gl_driver_frame`]): remembered, so the next starts draw with the system's API on its
+/// software renderer when the card has none (#847). Windows only ([`WATCH_GL`]). `llvmpipe` as
+/// for [`remember_gl_crashed`].
+pub fn remember_gl_froze(module: &str, seconds: u64, llvmpipe: bool) {
+    if !WATCH_GL {
+        return;
+    }
+    let (way, name) = gl_way(llvmpipe);
+    let details = format!("the window froze for {seconds} s inside {module} as {name} drew");
+    tracing::warn!("{name} can't draw MDM here: {details}; passed over from the next start");
+    remember_failure(way, Why::FrozeInDriver, &details);
+}
+
+/// The way an OpenGL session's failure is remembered for, and its name.
+fn gl_way(llvmpipe: bool) -> (Way, &'static str) {
+    if llvmpipe {
+        (Way::Llvmpipe, LLVMPIPE_NAME)
+    } else {
+        (Way::OpenGl, "OpenGL")
+    }
+}
+
+/// `MDM_TEST_GL_STALL=1` (off-screen test copies): once, a few seconds after the first frame
+/// drawn with OpenGL, the window stalls past the freeze watchdog's limit, as in a driver's
+/// present (#847's freezes), and the crash report's window takes it for one.
+fn stall_test() {
+    static DONE: AtomicBool = AtomicBool::new(false);
+    if !testing("MDM_TEST_GL_STALL")
+        || ACTIVE.get() != Some(&Api::OpenGl)
+        || !DRAWN.load(Ordering::Relaxed)
+        || since_start() < 5000
+        || DONE.swap(true, Ordering::Relaxed)
+    {
+        return;
+    }
+    tracing::info!("testing: the window stalls 12 s while OpenGL draws");
+    std::thread::sleep(std::time::Duration::from_secs(12));
+}
+
+/// `MDM_TEST_GL_CRASH=1` in an off-screen test copy of a debug build: MDM crashes once while
+/// OpenGL draws ([`crash_test`]), and the crash report's window takes that crash for one inside
+/// OpenGL's driver ([`gl_crash_frame`], #1659). Never in a release build, whatever the
+/// environment says.
+pub fn gl_crash_testing() -> bool {
+    cfg!(debug_assertions) && testing("MDM_TEST_GL_CRASH")
+}
+
+/// [`gl_crash_testing`]: a few seconds after the first frame drawn with OpenGL, MDM crashes with
+/// an access violation, as #1658's driver did. Windows only: elsewhere OpenGL's failures aren't
+/// remembered ([`WATCH_GL`]), so there is nothing for it to test.
+fn crash_test() {
+    static DONE: AtomicBool = AtomicBool::new(false);
+    if !WATCH_GL
+        || !gl_crash_testing()
+        || ACTIVE.get() != Some(&Api::OpenGl)
+        || !DRAWN.load(Ordering::Relaxed)
+        || since_start() < 5000
+        || DONE.swap(true, Ordering::Relaxed)
+    {
+        return;
+    }
+    tracing::warn!("testing: MDM crashes while OpenGL draws");
+    // WATCH_GL is Windows' only (above): no other system gets here.
+    #[cfg(windows)]
+    crate::win32::crash_now();
+}
+
+/// The version OpenGL says it is; `MDM_TEST_GL_VERSION=2.1` in off-screen test copies, as an old
+/// card's driver says.
+fn gl_version(gl: &eframe::glow::Context) -> GlVersion {
+    use eframe::glow::HasContext as _;
+    let v = gl.version();
+    let real = GlVersion {
+        major: v.major,
+        minor: v.minor,
+        embedded: v.is_embedded,
+    };
+    let test = std::env::var("MDM_TEST_GL_VERSION")
+        .ok()
+        .filter(|_| crate::offscreen())
+        .and_then(|t| {
+            let (major, minor) = t.trim().split_once('.')?;
+            Some(GlVersion {
+                major: major.parse().ok()?,
+                minor: minor.parse().ok()?,
+                embedded: false,
+            })
+        });
+    if let Some(t) = test {
+        tracing::info!(
+            "testing: OpenGL {}.{} says it is {}.{}",
+            real.major,
+            real.minor,
+            t.major,
+            t.minor
+        );
+    }
+    test.unwrap_or(real)
+}
+
+/// A start with OpenGL: when it can't draw MDM ([`gl_unfit`]) and that wasn't known yet, it is
+/// remembered and MDM starts again without it (as after a start that drew nothing: the next
+/// start's plan passes over it). Known already, OpenGL draws as the last way, the others having
+/// failed, and goes on: the windows always open. `checked`: the plan's `gl_checked`.
+fn check_gl(gl: &eframe::glow::Context, checked: bool, driver: &str) {
+    let Some(why) = gl_unfit(gl_version(gl), cfg!(windows)) else {
+        return;
+    };
+    let known = GL_FAILED_WHY.lock().is_ok_and(|u| u.is_some());
+    if known || !checked || GPU.is_none() {
+        tracing::warn!("{why}: it may draw MDM wrong, but nothing else could start");
+        return;
+    }
+    let details = format!("{why} ({driver})");
+    remember_failure(Way::OpenGl, Why::TooOld, &details);
+    // Remembered as this reason, not as a start that ended before its first frame.
+    if let Some((starting, _)) = Way::OpenGl.files() {
+        let _ = std::fs::remove_file(starting);
+    }
+    #[cfg(gpu)]
+    start_again(&format!("OpenGL can't draw MDM here: {details}"));
 }
 
 /// A test's failure asked for (`name`=1), honoured only by off-screen test copies.
@@ -348,10 +1595,352 @@ fn testing(name: &str) -> bool {
     crate::offscreen() && std::env::var_os(name).is_some_and(|v| v == "1")
 }
 
+/// MDM_TEST_SLOW_START=<ms> (off-screen test copies): making the app takes that much longer, as
+/// on a slow computer just after it starts (#280, the first frame's clock).
+pub fn test_slow_start() {
+    let ms = std::env::var("MDM_TEST_SLOW_START")
+        .ok()
+        .and_then(|v| v.trim().parse::<u64>().ok())
+        .filter(|_| crate::offscreen());
+    if let Some(ms) = ms {
+        tracing::info!("testing: making the app {ms} ms slower");
+        std::thread::sleep(std::time::Duration::from_millis(ms));
+    }
+}
+
 /// The start of every main-window pass: the system's API's device checked (see `gpu::poll`).
-pub fn frame_begin() {
+/// The pass itself is MDM's own work, not the API's (see [`FirstFrameClock`]).
+pub fn frame_begin(ctx: &egui::Context) {
+    pace(ctx);
+    own_work_begin();
     #[cfg(gpu)]
     gpu::poll();
+    stall_test();
+    crash_test();
+}
+
+/// wgpu presents without waiting for the refresh, and MDM paces its frames (see [`Swaps`]).
+static PACED: AtomicBool = AtomicBool::new(false);
+
+/// OpenGL's windows swap as [`swap_waits`] says, through [`GlHooks`] (see [`Swaps`]).
+static GL_HOOKED: AtomicBool = AtomicBool::new(false);
+
+/// wgpu presents without waiting for the refresh once MDM paces the frames: its surface takes
+/// the present mode from the app's frame, which the first pass has (none while the app is made).
+pub fn present_unpaced(frame: &mut eframe::Frame) {
+    #[cfg(gpu)]
+    if PACED.load(Ordering::Relaxed)
+        && let Some(mut config) = frame.wgpu_surface_config()
+        && config.present_mode != eframe::wgpu::PresentMode::AutoNoVsync
+    {
+        config.present_mode = eframe::wgpu::PresentMode::AutoNoVsync;
+        frame.set_wgpu_surface_config(config);
+    }
+    #[cfg(not(gpu))]
+    let _ = frame;
+}
+
+/// The shortest time between two frames when MDM paces them: 60 a second, as the screen would.
+const FRAME_PACE: std::time::Duration = std::time::Duration::from_micros(16_667);
+
+/// Which of MDM's windows wait for the screen's refresh when they swap (vsync).
+///
+/// Every window of MDM (the main window, its dialogs, progress windows, menus) draws in one pass
+/// of the main window, each ending with its own swap. Linux on X11 and XWayland, with Mesa
+/// (Intel, AMD, llvmpipe, VMware) as with NVIDIA: with vsync on every window, each swap could
+/// wait for a refresh of its own, so a pass with a dialog and a menu open could take three
+/// refreshes, and a swap to a window the compositor wasn't showing (minimized, covered, behind a
+/// dialog) waited for the compositor's slow timer instead, about a second under XWayland. Under
+/// XWayland with NVIDIA a key typed showed 1 to 2 seconds later (#1025); with Mesa the main
+/// window lagged as it was moved and the download dialog didn't answer clicks, and Mesa's
+/// `vblank_mode=0` (no window waits) made it rare (#347).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Swaps {
+    /// The graphics API's own choice: Windows, macOS, and Wayland (where winit paces the frames
+    /// by the compositor's frame callbacks and eframe never waits in a swap).
+    Own,
+    /// X11 (Xorg): only the main window waits, while it is shown (it doesn't tear, and a pass
+    /// waits one refresh at most); every other window swaps at once. MDM paces the frames
+    /// itself while the main window doesn't wait ([`pace`]).
+    MainOnly,
+    /// XWayland: no window waits, since the compositor may not be showing any one of them (MDM
+    /// can't tell a covered window there), and MDM paces the frames itself. The compositor draws
+    /// every window there, so they don't tear.
+    NoneWait,
+}
+
+/// How MDM's windows swap on this system (see [`Swaps`]).
+fn swaps() -> Swaps {
+    // Linux: X11 and XWayland. Wayland, Windows and macOS keep the graphics API's own choice.
+    #[cfg(target_os = "linux")]
+    if !crate::unix::on_wayland() {
+        return if crate::unix::on_xwayland() {
+            Swaps::NoneWait
+        } else {
+            Swaps::MainOnly
+        };
+    }
+    Swaps::Own
+}
+
+/// Whether a window's next swap waits for the screen's refresh (OpenGL: eframe asks before each
+/// swap, [`GlHooks`]). `main`: the main window; `shown`: neither minimized nor covered, as far
+/// as the system says; `vsync`: what eframe gave every window.
+fn swap_waits(swaps: Swaps, main: bool, shown: bool, vsync: bool) -> bool {
+    match swaps {
+        Swaps::Own => vsync,
+        Swaps::MainOnly => vsync && main && shown,
+        Swaps::NoneWait => false,
+    }
+}
+
+/// A window is shown unless the system says it's minimized or covered.
+fn shown(info: &egui::ViewportInfo) -> bool {
+    info.visible() != Some(false)
+}
+
+/// OpenGL's hooks in eframe: each window's swap interval, chosen before each of its swaps
+/// ([`swap_waits`]), and the paints that failed ([`gl_paint_failed`]).
+struct GlHooks(Swaps);
+
+impl eframe::ViewportHooks for GlHooks {
+    fn swap_waits_for_vsync(
+        &self,
+        viewport: egui::ViewportId,
+        info: &egui::ViewportInfo,
+        vsync: bool,
+    ) -> bool {
+        swap_waits(
+            self.0,
+            viewport == egui::ViewportId::ROOT,
+            shown(info),
+            vsync,
+        )
+    }
+
+    fn gl_paint_failed(
+        &self,
+        viewport: egui::ViewportId,
+        error: &str,
+        in_a_row: u32,
+        failing_for: std::time::Duration,
+    ) {
+        gl_paint_failed(
+            viewport == egui::ViewportId::ROOT,
+            error,
+            in_a_row,
+            failing_for,
+        );
+    }
+}
+
+// ---- An OpenGL that stops drawing (#1448) ---------------------------------------------------
+
+/// When a graphics device (Direct3D's, Vulkan's, Metal's; OpenGL's context) is lost twice this
+/// close together, its way counts as failing.
+const LOST_AGAIN_WITHIN: std::time::Duration = std::time::Duration::from_secs(600);
+
+/// Is a loss now (`now`, seconds since 1970) the second within [`LOST_AGAIN_WITHIN`], the last one
+/// at `last`?
+fn lost_again(last: Option<u64>, now: u64) -> bool {
+    last.is_some_and(|t| now.saturating_sub(t) < LOST_AGAIN_WITHIN.as_secs())
+}
+
+/// When OpenGL last stopped drawing (its time inside), in the data folder.
+const GL_LOST: &str = "opengl-lost";
+
+/// When the system's API's device was last lost (its time inside): `direct3d-lost`...
+const GPU_LOST: &str = "lost";
+
+/// When the graphics card was last lost here (seconds since 1970), as the system's API and
+/// OpenGL each noted it (the first of two close together).
+fn losses() -> [Option<u64>; 2] {
+    let read = |f: Option<PathBuf>| {
+        f.and_then(|f| std::fs::read_to_string(f).ok())
+            .and_then(|t| t.trim().parse::<u64>().ok())
+    };
+    [
+        read(file(GPU_LOST)),
+        read(mdm_ipc::data_dir().map(|d| d.join(GL_LOST))),
+    ]
+}
+
+/// Did a way fail for `why` at `at` (seconds since 1970) just after the graphics card was lost
+/// (`losses`: when, [`losses`])? Within [`LOST_AGAIN_WITHIN`] of a loss, a way that can't start
+/// (no adapter, another error starting) is the driver still resetting or being updated, not this
+/// way failing here: MDM starts again at once after a loss, and #1974's Direct3D 12 found only
+/// WARP then, its Radeon not yet, and OpenGL only Windows' own 1.1. Such a failure isn't
+/// remembered (the next start tries it again), and an older MDM's is forgotten. Every other
+/// reason keeps its rules: a crash or a freeze inside a driver (#1659), a first frame that
+/// doesn't come, a start that ends before it, the card lost twice, an OpenGL too old (these
+/// start MDM again, which a passing reset would keep doing).
+fn after_loss(why: Why, at: u64, losses: &[Option<u64>]) -> bool {
+    matches!(why, Why::NoAdapter | Why::Other)
+        && losses
+            .iter()
+            .flatten()
+            .any(|&t| t <= at && at - t < LOST_AGAIN_WITHIN.as_secs())
+}
+
+/// `MDM_TEST_NO_HARDWARE=after-loss` in an off-screen test copy of a debug build: no card's
+/// driver in a start just after a lost card (`/show renderer-lost`), as while its driver resets
+/// (#1974); the starts after drawing on the card again.
+#[cfg(gpu)]
+fn reset_testing() -> bool {
+    cfg!(debug_assertions)
+        && crate::offscreen()
+        && std::env::var_os("MDM_TEST_NO_HARDWARE").is_some_and(|v| v == "after-loss")
+        && after_loss(Why::NoAdapter, unix_now(), &losses())
+}
+
+/// Has a window's OpenGL stopped drawing for good? A paint that fails now and then is passing
+/// (#1448's Intel driver failed `wglMakeCurrent` as a window closed: eframe skips that paint and
+/// paints again 100 ms later); one that keeps failing is a lost device (a driver reset or update),
+/// which OpenGL doesn't come back from. The main window sooner (nothing of MDM draws without
+/// it), a dialog later (one being closed or hidden can fail a few times).
+fn gl_lost(main: bool, in_a_row: u32, failing_for: std::time::Duration) -> bool {
+    let (times, secs) = if main { (5, 2) } else { (10, 5) };
+    in_a_row >= times && failing_for >= std::time::Duration::from_secs(secs)
+}
+
+/// eframe couldn't paint a window with OpenGL (its context couldn't be made current on it, it
+/// has no surface, or its frame couldn't be shown): logged by eframe; once it is lost
+/// ([`gl_lost`]), MDM starts again, as after a lost graphics card; a second loss within 10
+/// minutes is remembered (Windows, [`WATCH_GL`]: the next starts draw with Direct3D 12 on the
+/// card or on WARP), and elsewhere, or where OpenGL already draws as the last way, MDM goes on as
+/// it can rather than start again and again.
+fn gl_paint_failed(main: bool, error: &str, in_a_row: u32, failing_for: std::time::Duration) {
+    static LOST: AtomicBool = AtomicBool::new(false);
+    if !gl_lost(main, in_a_row, failing_for) || LOST.swap(true, Ordering::Relaxed) {
+        return;
+    }
+    let window = if main { "the main window" } else { "a window" };
+    let why = format!(
+        "OpenGL couldn't draw {window} for {} s ({in_a_row} paints in a row: {error})",
+        failing_for.as_secs()
+    );
+    let now = unix_now();
+    let file = mdm_ipc::data_dir().map(|d| d.join(GL_LOST));
+    let last = file
+        .as_ref()
+        .and_then(|f| std::fs::read_to_string(f).ok())
+        .and_then(|t| t.trim().parse::<u64>().ok());
+    if lost_again(last, now) {
+        let details = format!("{why}, twice within 10 minutes");
+        // Elsewhere OpenGL stays the next start's way; and OpenGL that already draws as the last
+        // way (known to fail here, nothing else started) would draw again: no start again.
+        let known = GL_FAILED_WHY.lock().is_ok_and(|u| u.is_some());
+        // Mesa's llvmpipe drew (#476): its own failure, and WARP draws next.
+        if llvmpipe() {
+            tracing::warn!(
+                "{LLVMPIPE_NAME} can't draw MDM here: {details}; passed over from the next start"
+            );
+            remember_failure(Way::Llvmpipe, Why::LostTwice, &details);
+            start_again(&why);
+            return;
+        }
+        if !WATCH_GL || known {
+            tracing::error!("{details}: not started again (it would draw with OpenGL again)");
+            return;
+        }
+        tracing::warn!("OpenGL can't draw MDM here: {details}; passed over from the next start");
+        remember_failure(Way::OpenGl, Why::LostTwice, &details);
+    } else if let Some(f) = &file {
+        let _ = std::fs::write(f, now.to_string());
+    }
+    start_again(&why);
+}
+
+/// End this copy and start MDM again: the new one waits for this one to be gone (as after
+/// an update), and draws as the failure markers now say.
+fn start_again(why: &str) {
+    tracing::warn!("{why}: starting MDM again");
+    // The AppImage file itself on Linux (this program sits in its temporary mount).
+    #[cfg(windows)]
+    let program = std::env::current_exe().ok();
+    #[cfg(unix)]
+    let program = crate::unix::program();
+    let started = program.and_then(|exe| {
+        std::process::Command::new(exe)
+            .arg(crate::update::UPDATED)
+            // An override would bring the same failure back.
+            .env_remove("MDM_RENDERER")
+            .spawn()
+            .ok()
+    });
+    if started.is_none() {
+        tracing::error!("MDM couldn't start again");
+    }
+    crate::crash::clean_exit();
+    // The window thread may be stuck in the driver: end at once, without unwinding.
+    #[cfg(windows)]
+    crate::win32::end_process(std::process::id());
+    #[cfg(unix)]
+    crate::unix::end_process(std::process::id());
+    std::process::exit(1);
+}
+
+/// Once the app is made and its driver is known: whether MDM paces the frames, and the log says
+/// so. OpenGL's windows swap through [`GlHooks`] (installed by [`configure`]); wgpu's present
+/// mode is one for every window, so none waits on X11 and XWayland, from the first pass
+/// ([`present_unpaced`]).
+fn pacing_known(cc: &eframe::CreationContext<'_>) {
+    let swaps = swaps();
+    if swaps == Swaps::Own {
+        return;
+    }
+    #[cfg(target_os = "linux")]
+    let gl_vendor = cc.gl.as_deref().map(crate::unix::gl_vendor);
+    #[cfg(not(target_os = "linux"))]
+    let gl_vendor: Option<String> = None;
+    #[cfg(gpu)]
+    let gpu_vendor = cc
+        .wgpu_render_state
+        .as_ref()
+        .map(|rs| gpu::vendor_name(&rs.adapter.get_info()));
+    #[cfg(not(gpu))]
+    let gpu_vendor: Option<String> = None;
+    let vendor = gl_vendor.or(gpu_vendor).unwrap_or_default();
+    let gl = cc.gl.is_some();
+    PACED.store(!gl, Ordering::Relaxed);
+    let at_most = (1.0 / FRAME_PACE.as_secs_f64()).round();
+    let system = if swaps == Swaps::NoneWait {
+        "XWayland"
+    } else {
+        "X11"
+    };
+    if gl && swaps == Swaps::MainOnly {
+        tracing::info!(
+            "frame pacing ({vendor}, {system}): only the main window waits for the screen's refresh, while it's shown; while it isn't, MDM spaces the frames itself, {at_most} a second at most"
+        );
+    } else {
+        tracing::info!(
+            "frame pacing ({vendor}, {system}): frames don't wait for the screen's refresh; MDM spaces them itself, {at_most} a second at most"
+        );
+    }
+}
+
+/// While MDM paces the frames: the next waits until [`FRAME_PACE`] has passed since the last
+/// began (a pass only runs when there is something to draw: an idle window waits as before).
+/// With OpenGL, that is while the main window's swap doesn't wait for the refresh.
+fn pace(ctx: &egui::Context) {
+    use std::cell::Cell;
+    use std::time::Instant;
+    thread_local! {
+        static LAST: Cell<Option<Instant>> = const { Cell::new(None) };
+    }
+    let paced = PACED.load(Ordering::Relaxed)
+        || GL_HOOKED.load(Ordering::Relaxed)
+            && !swap_waits(swaps(), true, ctx.input(|i| shown(i.viewport())), true);
+    if !paced {
+        return;
+    }
+    LAST.with(|last| {
+        if let Some(wait) = last.get().and_then(|t| FRAME_PACE.checked_sub(t.elapsed())) {
+            std::thread::sleep(wait);
+        }
+        last.set(Some(Instant::now()));
+    });
 }
 
 /// The first frame was drawn (presented).
@@ -361,19 +1950,116 @@ static DRAWN: AtomicBool = AtomicBool::new(false);
 /// frame count, not its passes: a first frame can run two), the first was drawn: a watched
 /// start made it.
 pub fn frame_done(ctx: &egui::Context) {
+    own_work_end();
     if DRAWN.load(Ordering::Relaxed) || ctx.cumulative_frame_nr() == 0 {
         return;
     }
     // MDM_TEST_NO_FIRST_FRAME=1 (off-screen test copies): a first frame that never comes (the
-    // watchdog's check).
-    if testing("MDM_TEST_NO_FIRST_FRAME") {
+    // watchdog's check); `opengl`, `direct3d`, `vulkan`, `metal`: only when that API draws.
+    let never = std::env::var("MDM_TEST_NO_FIRST_FRAME")
+        .ok()
+        .filter(|_| crate::offscreen());
+    let drawing = |n: &str| match n.trim() {
+        "llvmpipe" => llvmpipe(),
+        n => !llvmpipe() && ACTIVE.get().is_some_and(|a| a.key() == n),
+    };
+    if never.as_deref() == Some("1") || never.as_deref().is_some_and(drawing) {
         return;
     }
     DRAWN.store(true, Ordering::Relaxed);
-    tracing::info!("first frame drawn, {} ms after start", since_start());
-    if let Some(f) = file(STARTING) {
-        let _ = std::fs::remove_file(f);
+    // From now on the window's thread reads no file (#1292): fonts are read beside it.
+    crate::diskwatch::first_frame();
+    crate::theme::beside::start(ctx);
+    let api = clock_counted().map_or(String::new(), |d| {
+        format!(" ({} ms of it counted for the API)", d.as_millis())
+    });
+    tracing::info!("first frame drawn, {} ms after start{api}", since_start());
+    // The start's markers, and the failure of a way tried again that drew (#1205): files,
+    // written beside the window's thread (#1292).
+    crate::launch::spawn("renderer files", || {
+        for (starting, _) in [Way::Card, Way::Software, Way::OpenGl, Way::Llvmpipe]
+            .into_iter()
+            .filter_map(Way::files)
+        {
+            let _ = std::fs::remove_file(starting);
+        }
+        drew_again();
+    });
+}
+
+// ---- The first frame's clock ----------------------------------------------------------------
+
+/// How long a watched start has been the graphics API's to bring its first frame: the time from
+/// the start of [`run`] to the first frame, less MDM's own work meanwhile (making the app:
+/// loading the list, the fonts, the icons; and its passes' logic and layout), which isn't the
+/// API's. A slow computer just after it starts can spend more than [`FIRST_FRAME_WITHIN`] there
+/// alone, and that was counted as Direct3D drawing no first frame: MDM started again with OpenGL
+/// and kept it (#280).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+struct FirstFrameClock {
+    /// Counted before the stretch now running.
+    counted: std::time::Duration,
+    /// Since when it runs; None while MDM's own work pauses it.
+    since: Option<std::time::Instant>,
+}
+
+impl FirstFrameClock {
+    // Only wgpu's ways are watched (none on Android, which draws with OpenGL ES alone).
+    #[cfg(any(gpu, test))]
+    fn started(now: std::time::Instant) -> Self {
+        FirstFrameClock {
+            counted: std::time::Duration::ZERO,
+            since: Some(now),
+        }
     }
+
+    /// MDM's own work begins: not counted.
+    fn pause(&mut self, now: std::time::Instant) {
+        if let Some(since) = self.since.take() {
+            self.counted += now.saturating_duration_since(since);
+        }
+    }
+
+    /// MDM's own work is done: the API's turn again.
+    fn resume(&mut self, now: std::time::Instant) {
+        self.since.get_or_insert(now);
+    }
+
+    fn counted(&self, now: std::time::Instant) -> std::time::Duration {
+        self.counted
+            + self.since.map_or(std::time::Duration::ZERO, |s| {
+                now.saturating_duration_since(s)
+            })
+    }
+}
+
+/// The watched start's clock (None when no start is watched).
+static CLOCK: Mutex<Option<FirstFrameClock>> = Mutex::new(None);
+
+fn with_clock<R>(f: impl FnOnce(&mut FirstFrameClock, std::time::Instant) -> R) -> Option<R> {
+    let mut c = CLOCK.lock().ok()?;
+    let now = std::time::Instant::now();
+    c.as_mut().map(|c| f(c, now))
+}
+
+/// MDM's own work begins (the app being made, a pass's logic and layout): the first-frame clock
+/// stops until [`own_work_end`].
+pub fn own_work_begin() {
+    if !DRAWN.load(Ordering::Relaxed) {
+        with_clock(|c, now| c.pause(now));
+    }
+}
+
+/// MDM's own work is done: the first-frame clock runs again.
+pub fn own_work_end() {
+    if !DRAWN.load(Ordering::Relaxed) {
+        with_clock(|c, now| c.resume(now));
+    }
+}
+
+/// The time counted for the API so far (a watched start only).
+fn clock_counted() -> Option<std::time::Duration> {
+    with_clock(|c, now| c.counted(now))
 }
 
 // ---- What draws now ---------------------------------------------------------------------------
@@ -417,6 +2103,22 @@ fn why_failed(e: &eframe::Error) -> Why {
     Why::Other
 }
 
+/// What draws now is a software renderer (WARP, lavapipe), for View → Draw with.
+#[cfg(gpu)]
+static SOFTWARE: AtomicBool = AtomicBool::new(false);
+
+#[cfg(gpu)]
+pub fn software() -> bool {
+    SOFTWARE.load(Ordering::Relaxed)
+}
+
+/// Mesa's llvmpipe draws now (#476), for View → Draw with.
+static LLVMPIPE: AtomicBool = AtomicBool::new(false);
+
+pub fn llvmpipe() -> bool {
+    LLVMPIPE.load(Ordering::Relaxed)
+}
+
 /// Run eframe's window with each way of the plan until one starts. `options` makes the window's
 /// options (each try needs its own); `creator` makes the app, once (a try that fails before
 /// that leaves it for the next). Returns the last try's result.
@@ -426,35 +2128,75 @@ pub fn run<A: eframe::App + 'static>(
     options: impl Fn() -> eframe::NativeOptions,
     creator: impl FnOnce(&eframe::CreationContext<'_>) -> A,
 ) -> eframe::Result {
+    // Windows: the window winit makes with the event loop (eframe's, made on this thread at the
+    // first try) is made off the screens, not at the main screen's top left (win32.rs).
+    #[cfg(windows)]
+    let _off_screen = crate::win32::EventTargetOffScreen::install();
     let creator = std::rc::Rc::new(std::cell::RefCell::new(Some(creator)));
     let mut result = Ok(());
     let mut instead: Option<String> = None;
-    for (n, &attempt) in plan.attempts.iter().enumerate() {
-        if n == 0
-            && plan.watched
-            && let Some(f) = file(STARTING)
+    for &attempt in &plan.attempts {
+        // A watched start (see `watchable`): marked until its first frame (one that ends before
+        // is remembered at the next start), which must come in time, or MDM starts again the
+        // next way.
+        let watched = Way::of(attempt).filter(|_| plan.watch.contains(&attempt));
+        if let Some((starting, _)) = watched.and_then(Way::files) {
+            let _ = std::fs::write(starting, "");
+            // Its failure would be remembered with this computer's drivers (#1205).
+            read_drivers_soon();
+        }
+        if let Ok(mut t) = TRYING.lock() {
+            *t = watched;
+        }
+        #[cfg(gpu)]
         {
-            let _ = std::fs::write(f, "");
+            let this_try = gpu::next_try();
+            // Its own clock (none for a way not watched: a failed one's isn't carried over).
+            if let Ok(mut c) = CLOCK.lock() {
+                *c = watched.map(|_| FirstFrameClock::started(std::time::Instant::now()));
+            }
+            if let Some(way) = watched {
+                gpu::watch_first_frame(way, this_try);
+            }
         }
-        // A watched start must show its first frame in time, or MDM starts again.
-        #[cfg(gpu)]
-        if n == 0 && plan.watched {
-            gpu::watch_first_frame();
+        // Mesa's llvmpipe: its OpenGL loaded in place of Windows' own, before eframe looks for
+        // one; one that can't be is this way's failure, and the next way draws (#476).
+        if attempt == Attempt::Llvmpipe
+            && let Err(e) = load_llvmpipe()
+        {
+            let why = format!("{} didn't start: {e}", attempt.name());
+            tracing::warn!("{why}");
+            if let Some(way) = watched {
+                remember_failure(way, Why::NoAdapter, &e);
+                if let Some((starting, _)) = way.files() {
+                    let _ = std::fs::remove_file(starting);
+                }
+            }
+            instead = Some(why);
+            continue;
         }
-        #[cfg(gpu)]
-        gpu::TRYING.store(attempt != Attempt::OpenGl, Ordering::Relaxed);
         let mut opts = options();
         configure(&mut opts, attempt);
         tracing::info!("drawing with {}", attempt.name());
         let make = creator.clone();
-        let why_not = instead.clone();
+        let gl_checked = plan.gl_checked;
+        // Why this way: the plan's reason for its first, the last one's failure for another.
+        let why_not = match &instead {
+            Some(w) => w.clone(),
+            None => plan.because.words(GPU.map_or("", |g| g.name())),
+        };
         result = eframe::run_native(
             name,
             opts,
             Box::new(move |cc| {
                 let make = make.borrow_mut().take().ok_or("the app was already made")?;
-                started(cc, attempt, why_not);
-                Ok(Box::new(make(cc)))
+                started(cc, attempt, why_not, gl_checked);
+                pacing_known(cc);
+                // Making the app is MDM's own work, not the API's: off the first frame's clock.
+                own_work_begin();
+                let app = make(cc);
+                own_work_end();
+                Ok(Box::new(app))
             }),
         );
         // A failure after the app was made is the app's own (or a later one): no retry.
@@ -464,14 +2206,24 @@ pub fn run<A: eframe::App + 'static>(
         }
         let why = format!("{} didn't start: {e}", attempt.name());
         tracing::warn!("{why}");
-        if attempt != Attempt::OpenGl {
-            let reason = why_failed(e);
-            set_failed(Some(reason));
-            if n == 0 && plan.watched {
-                remember_failure(reason, &format!("{e}"));
-                if let Some(f) = file(STARTING) {
-                    let _ = std::fs::remove_file(f);
-                }
+        let reason = why_failed(e);
+        // Just after a lost card (#1974): the driver resetting, not this way failing here.
+        let passing = after_loss(reason, unix_now(), &losses());
+        if passing && watched.is_some() {
+            tracing::warn!(
+                "{} didn't start just after the graphics card was lost (its driver may still be resetting): not remembered, tried again at the next start",
+                attempt.name()
+            );
+        }
+        if matches!(attempt, Attempt::Gpu(_)) && !passing {
+            set_failed(None, reason, None);
+        }
+        if let Some(way) = watched {
+            if !passing {
+                remember_failure(way, reason, &format!("{e}"));
+            }
+            if let Some((starting, _)) = way.files() {
+                let _ = std::fs::remove_file(starting);
             }
         }
         instead = Some(why);
@@ -479,15 +2231,36 @@ pub fn run<A: eframe::App + 'static>(
     result
 }
 
+/// Mesa's llvmpipe loaded (#476): Windows only, where [`plan`] asks for it.
+fn load_llvmpipe() -> Result<(), String> {
+    let dll = mesa_dll().ok_or("Mesa's llvmpipe isn't in the data folder")?;
+    #[cfg(windows)]
+    {
+        crate::win32::load_mesa(&dll)?;
+        tracing::info!("Mesa's OpenGL loaded from {}", dll.display());
+        Ok(())
+    }
+    // LLVMPIPE_HERE is Windows' only: mesa_dll() is None elsewhere.
+    #[cfg(not(windows))]
+    {
+        let _ = dll;
+        Err("Mesa's llvmpipe is Windows' only".into())
+    }
+}
+
 /// The window's options for one way of drawing.
 fn configure(opts: &mut eframe::NativeOptions, attempt: Attempt) {
     match attempt {
+        // Mesa's OpenGL is loaded already (`run`); the test copies' OpenGL that fails is Windows'
+        // own, not this one.
+        Attempt::Llvmpipe => opts.renderer = eframe::Renderer::Glow,
         Attempt::OpenGl => {
             opts.renderer = eframe::Renderer::Glow;
             // MDM_TEST_NO_OPENGL=1 (off-screen test copies): a pixel format no OpenGL has, as on
-            // a computer whose only OpenGL is Windows' own 1.1 (Remote Desktop, a VM).
+            // a computer whose only OpenGL is Windows' own 1.1 (Remote Desktop, a VM). A power of
+            // two of samples: glutin asserts it in debug builds (255 panicked there).
             if testing("MDM_TEST_NO_OPENGL") {
-                opts.multisampling = 255;
+                opts.multisampling = 128;
                 opts.depth_buffer = 255;
                 opts.stencil_buffer = 255;
             }
@@ -501,30 +2274,74 @@ fn configure(opts: &mut eframe::NativeOptions, attempt: Attempt) {
         #[cfg(not(gpu))]
         Attempt::Gpu(_) => opts.renderer = eframe::Renderer::Glow,
     }
+    PACED.store(false, Ordering::Relaxed);
+    let swaps = swaps();
+    let gl = matches!(attempt, Attempt::OpenGl | Attempt::Llvmpipe);
+    let hooked = gl && swaps != Swaps::Own;
+    GL_HOOKED.store(hooked, Ordering::Relaxed);
+    // Every OpenGL start: its paints that fail are watched (#1448); with Swaps::Own, the swaps
+    // are eframe's own (swap_waits gives back what eframe gives).
+    if gl {
+        opts.viewport_hooks = Some(std::sync::Arc::new(GlHooks(swaps)));
+    }
 }
 
 /// The app is being made: what draws is known.
-fn started(cc: &eframe::CreationContext<'_>, attempt: Attempt, instead: Option<String>) {
+/// `why`: why this way (the plan's reason, or why the way before it didn't start).
+/// `gl_checked`: the plan's (an OpenGL that can't draw MDM starts MDM again without it).
+fn started(cc: &eframe::CreationContext<'_>, attempt: Attempt, why: String, gl_checked: bool) {
     #[cfg(gpu)]
-    let detail = match &cc.wgpu_render_state {
-        Some(rs) => gpu::describe(&rs.adapter.get_info()),
-        None => attempt.name().to_owned(),
-    };
+    let gpu = cc.wgpu_render_state.as_ref().map(|rs| {
+        let info = rs.adapter.get_info();
+        let driver = [&info.driver, &info.driver_info]
+            .into_iter()
+            .filter(|d| !d.is_empty())
+            .map(String::as_str)
+            .collect::<Vec<_>>()
+            .join(", ");
+        mark_adapter(&info.name, Some(driver.as_str()).filter(|d| !d.is_empty()));
+        gpu::describe(&info)
+    });
     #[cfg(not(gpu))]
-    let detail = {
-        let _ = cc;
-        attempt.name().to_owned()
-    };
+    let gpu: Option<String> = None;
+    // OpenGL names its card and driver too (#280: a freeze inside Intel's OpenGL driver came
+    // with "OpenGL" alone).
+    #[cfg(unix)]
+    use crate::unix::gl_driver;
+    #[cfg(windows)]
+    use crate::win32::gl_driver;
+    let detail = gpu
+        .or_else(|| {
+            cc.gl.as_ref().map(|gl| {
+                // "NVIDIA GeForce RTX 4060 Laptop GPU/PCIe/SSE2 (3.3.0 NVIDIA 621.24)": its
+                // GL_RENDERER and its GL_VERSION.
+                let driver = gl_driver(gl);
+                match driver.strip_suffix(')').and_then(|d| d.rsplit_once(" (")) {
+                    Some((renderer, version)) => mark_adapter(renderer, Some(version)),
+                    None => mark_adapter(&driver, None),
+                }
+                format!("{} on {driver}", attempt.name())
+            })
+        })
+        .unwrap_or_else(|| attempt.name().to_owned());
     tracing::info!(
-        "drawing with {detail}, {} ms after start{}",
-        since_start(),
-        instead
-            .as_deref()
-            .map(|w| format!(" ({w})"))
-            .unwrap_or_default()
+        "drawing with {detail}, {} ms after start ({why})",
+        since_start()
     );
-    // The crash reports say it ("Direct3D 12 on Intel(R) UHD Graphics 620 (driver …)").
-    crate::crash::renderer(&detail);
+    // An OpenGL that can't draw MDM: MDM starts again without it (#835).
+    if let Some(gl) = &cc.gl {
+        check_gl(gl, gl_checked, &gl_driver(gl));
+    }
+    // A software renderer (WARP, lavapipe), chosen or the only adapter: View → Draw with says so.
+    #[cfg(gpu)]
+    if let Some(rs) = &cc.wgpu_render_state {
+        let cpu = rs.adapter.get_info().device_type == eframe::wgpu::DeviceType::Cpu;
+        SOFTWARE.store(cpu, Ordering::Relaxed);
+    }
+    LLVMPIPE.store(attempt == Attempt::Llvmpipe, Ordering::Relaxed);
+    // The crash reports say it, and why ("OpenGL on Intel(R) UHD Graphics 620 (4.6.0 - Build …)
+    // — Direct3D 12 failed here before: …").
+    crate::crash::renderer(&format!("{detail} — {why}"));
     // Errors are logged, not panics, and a lost graphics card starts MDM again.
     #[cfg(gpu)]
     if let Some(rs) = &cc.wgpu_render_state {
@@ -540,64 +2357,108 @@ pub fn test_device_lost() {
     gpu::lose_device();
 }
 
+/// Is a panic (`message` at `location`) wgpu's own on a lost device? wgpu-core unwraps some of
+/// the driver's results rather than tell the device-lost callback ([`gpu::watch_device`]):
+/// #2128's Radeon lost its Direct3D 12 device (`CreateCommandList` failed with
+/// DXGI_ERROR_DEVICE_REMOVED) as egui uploaded a texture, and `PendingWrites::activate`
+/// panicked with "called `Result::unwrap()` on an `Err` value: Lost" at
+/// `wgpu-core-30.0.1\src\device\queue.rs`. Only from wgpu's own code; `testing`
+/// (`/show crash-test:wgpu-lost`): MDM's own test panic with that message counts too.
+pub fn wgpu_lost_panic(message: &str, location: &str, testing: bool) -> bool {
+    // `DeviceError::Lost` debug-printed by an `unwrap`, or shown ("Parent device is lost",
+    // wgpu-hal's "Device is lost") by an `expect` or a panic of its own.
+    let lost = message.ends_with("`Err` value: Lost")
+        || message.to_ascii_lowercase().contains("device is lost");
+    let in_wgpu = location
+        .split(['/', '\\'])
+        .any(|part| part.starts_with("wgpu-core") || part.starts_with("wgpu-hal"));
+    lost && (in_wgpu || testing)
+}
+
+/// A panic is wgpu's own on a lost device ([`wgpu_lost_panic`]), in a session drawn with the
+/// system's API: handled as the device-lost callback handles a loss (noted; the second within 10
+/// minutes remembered as the card failing, so the next start draws with OpenGL), and MDM starts
+/// again instead of a crash report: this copy ends here. Otherwise it returns, and the panic is
+/// reported as any other.
+pub fn lost_panic(message: &str, location: &str) {
+    #[cfg(gpu)]
+    {
+        let testing = crate::offscreen() && crate::crash::testing();
+        let drew_gpu = ACTIVE.get().is_some_and(|&a| Some(a) == GPU);
+        if drew_gpu && wgpu_lost_panic(message, location, testing) {
+            gpu::lost(&format!(
+                "the graphics card was lost: wgpu panicked ({message} at {location})"
+            ));
+        }
+    }
+    let _ = (message, location);
+}
+
 /// eframe's wgpu set up for the system's API only: Direct3D 12, Vulkan or Metal.
 #[cfg(gpu)]
 mod gpu {
-    use super::{Adapters, DRAWN, FIRST_FRAME_WITHIN, GPU, Why, file, remember_failure, testing};
+    use super::{
+        Adapters, DRAWN, FIRST_FRAME_WITHIN, GPU, GPU_LOST, Way, Why, clock_counted, file,
+        remember_failure, start_again, testing,
+    };
     use eframe::egui_wgpu::{WgpuConfiguration, WgpuSetup, WgpuSetupCreateNew};
     use eframe::wgpu;
     use std::sync::Arc;
-    use std::sync::atomic::{AtomicBool, Ordering};
-    use std::time::{Duration, Instant, SystemTime};
+    use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+    use std::time::{Duration, SystemTime};
 
     /// The API's name in the log and the crash reports.
     fn api() -> &'static str {
         GPU.map_or("wgpu", |g| g.name())
     }
 
-    /// The try under way is the system's API's (a failed one goes on to OpenGL in the same
-    /// process).
-    pub static TRYING: AtomicBool = AtomicBool::new(false);
+    /// The number of the try under way (a failed one goes on to the next way in the same
+    /// process): a try's watch ends when the next begins.
+    static TRY: AtomicUsize = AtomicUsize::new(0);
 
-    /// The first frame of this start must come within [`FIRST_FRAME_WITHIN`]; if it doesn't (a
-    /// driver stuck in its first present, a window left black), the API is remembered as failed
-    /// and MDM starts again, drawing with OpenGL.
-    pub fn watch_first_frame() {
+    /// A try begins: its number.
+    pub fn next_try() -> usize {
+        TRY.fetch_add(1, Ordering::Relaxed) + 1
+    }
+
+    /// The first frame of this try (`way`) must come within [`FIRST_FRAME_WITHIN`]; if it doesn't
+    /// (a driver stuck in its first present, a window left black), that way is remembered as
+    /// failed and MDM starts again, drawing the next way.
+    pub fn watch_first_frame(way: Way, this_try: usize) {
         let _ = std::thread::Builder::new()
             .name("first frame watch".into())
-            .spawn(|| {
-                let until = Instant::now() + FIRST_FRAME_WITHIN;
-                while Instant::now() < until {
-                    if DRAWN.load(Ordering::Relaxed) || !TRYING.load(Ordering::Relaxed) {
+            .spawn(move || {
+                let done =
+                    || DRAWN.load(Ordering::Relaxed) || TRY.load(Ordering::Relaxed) != this_try;
+                // The API's time only: MDM's own work meanwhile isn't counted (#280).
+                let over = || clock_counted().is_some_and(|d| d >= FIRST_FRAME_WITHIN);
+                while !over() {
+                    if done() {
                         return;
                     }
                     std::thread::sleep(Duration::from_millis(100));
                 }
-                if DRAWN.load(Ordering::Relaxed) || !TRYING.load(Ordering::Relaxed) {
+                if done() {
                     return;
                 }
                 let why = format!(
-                    "{} drew no first frame within {} s",
-                    api(),
-                    FIRST_FRAME_WITHIN.as_secs()
+                    "{} drew no first frame within {} s ({} s after start)",
+                    way.name(),
+                    FIRST_FRAME_WITHIN.as_secs(),
+                    super::since_start() / 1000
                 );
-                remember_failure(Why::NoFirstFrame, &why);
+                remember_failure(way, Why::NoFirstFrame, &why);
                 // Remembered as this reason, not as a start that ended before its first frame.
-                if let Some(f) = file(super::STARTING) {
-                    let _ = std::fs::remove_file(f);
+                if let Some((starting, _)) = way.files() {
+                    let _ = std::fs::remove_file(starting);
                 }
                 start_again(&why);
             });
     }
 
-    /// When the graphics card is lost twice this close together, the API counts as failing.
-    const LOST_AGAIN_WITHIN: Duration = Duration::from_secs(600);
-    /// When the card was last lost (its time inside).
-    const LOST: &str = "lost";
-
     /// wgpu's errors go to the log instead of ending MDM (its default handler panics), and a
     /// device lost while MDM runs (a driver update or reset: none of the three APIs recovers
-    /// by itself) starts MDM again, with the same API, or with OpenGL after a second loss
+    /// by itself) starts MDM again, with the same API, or the next way after a second loss
     /// within 10 minutes.
     pub fn watch_device(device: &wgpu::Device) {
         device.on_uncaptured_error(Arc::new(|e| {
@@ -608,21 +2469,34 @@ mod gpu {
             if reason != wgpu::DeviceLostReason::Unknown && !testing {
                 return;
             }
-            let why = format!("the graphics card was lost ({reason:?}: {message})");
-            let now = SystemTime::now()
-                .duration_since(SystemTime::UNIX_EPOCH)
-                .map_or(0, |d| d.as_secs());
-            let last = file(LOST)
-                .and_then(|f| std::fs::read_to_string(f).ok())
-                .and_then(|t| t.trim().parse::<u64>().ok());
-            if last.is_some_and(|t| now.saturating_sub(t) < LOST_AGAIN_WITHIN.as_secs()) {
-                remember_failure(Why::LostTwice, &format!("{why}, twice within 10 minutes"));
-            } else if let Some(f) = file(LOST) {
-                let _ = std::fs::write(f, now.to_string());
-            }
-            start_again(&why);
+            lost(&format!(
+                "the graphics card was lost ({reason:?}: {message})"
+            ));
         });
         let _ = DEVICE.set(device.clone());
+    }
+
+    /// The device is lost (`why`, for the log): noted, or, the second time within 10 minutes,
+    /// remembered as the card (or its software renderer) failing here; then MDM starts again
+    /// (this copy ends), drawing as the markers now say.
+    pub fn lost(why: &str) {
+        let now = SystemTime::now()
+            .duration_since(SystemTime::UNIX_EPOCH)
+            .map_or(0, |d| d.as_secs());
+        let last = super::losses()[0];
+        if super::lost_again(last, now) {
+            // The card's, or its software renderer's when that is what drew.
+            let way = if super::software() {
+                Way::Software
+            } else {
+                Way::Card
+            };
+            let details = format!("{why}, twice within 10 minutes");
+            remember_failure(way, Why::LostTwice, &details);
+        } else if let Some(f) = file(GPU_LOST) {
+            let _ = std::fs::write(f, now.to_string());
+        }
+        start_again(why);
     }
 
     static DEVICE: std::sync::OnceLock<wgpu::Device> = std::sync::OnceLock::new();
@@ -643,35 +2517,6 @@ mod gpu {
             d.destroy();
             poll();
         }
-    }
-
-    /// End this copy and start MDM again: the new one waits for this one to be gone (as after
-    /// an update), and draws as the failure markers now say.
-    fn start_again(why: &str) {
-        tracing::warn!("{why}: starting MDM again");
-        // The AppImage file itself on Linux (this program sits in its temporary mount).
-        #[cfg(windows)]
-        let program = std::env::current_exe().ok();
-        #[cfg(unix)]
-        let program = crate::unix::program();
-        let started = program.and_then(|exe| {
-            std::process::Command::new(exe)
-                .arg(crate::update::UPDATED)
-                // An override would bring the same failure back.
-                .env_remove("MDM_RENDERER")
-                .spawn()
-                .ok()
-        });
-        if started.is_none() {
-            tracing::error!("MDM couldn't start again");
-        }
-        crate::crash::clean_exit();
-        // The window thread may be stuck in the driver: end at once, without unwinding.
-        #[cfg(windows)]
-        crate::win32::end_process(std::process::id());
-        #[cfg(unix)]
-        crate::unix::end_process(std::process::id());
-        std::process::exit(1);
     }
 
     pub fn options(adapters: Adapters) -> WgpuConfiguration {
@@ -756,6 +2601,18 @@ mod gpu {
         }
     }
 
+    /// The adapter's vendor and driver as words ("NVIDIA", "radv", "Intel open-source Mesa
+    /// driver"), for the log ([`super::pacing_known`]): NVIDIA's PCI vendor id said by name too.
+    pub fn vendor_name(info: &wgpu::AdapterInfo) -> String {
+        const NVIDIA: u32 = 0x10de;
+        let said = format!("{} {}", info.driver, info.driver_info);
+        if info.vendor == NVIDIA && !said.to_ascii_lowercase().contains("nvidia") {
+            format!("NVIDIA {said}")
+        } else {
+            said
+        }
+    }
+
     pub fn describe(info: &wgpu::AdapterInfo) -> String {
         let mut s = format!("{} on {}", api(), info.name);
         let driver = [&info.driver, &info.driver_info]
@@ -790,12 +2647,15 @@ fn choose(
     // MDM_TEST_NO_HARDWARE=1 (off-screen test copies): no graphics card's driver, only a
     // software renderer, as over Remote Desktop. MDM_TEST_SOFTWARE_CARD=1: the other way, a
     // software renderer taken for a card (lavapipe in the lab's virtual machines, which have no
-    // graphics card, to check what a card's start does).
-    let no_card = testing("MDM_TEST_NO_HARDWARE");
+    // graphics card, to check what a card's start does). MDM_TEST_NO_SOFTWARE=1: no software
+    // renderer either (WARP failing, #847: the way on to OpenGL). `after-loss`: no card just
+    // after a lost one ([`reset_testing`], #1974).
+    let no_card = testing("MDM_TEST_NO_HARDWARE") || reset_testing();
     let soft_card = testing("MDM_TEST_SOFTWARE_CARD");
+    let no_soft = testing("MDM_TEST_NO_SOFTWARE");
     let hardware = |t: DeviceType| (t != DeviceType::Cpu || soft_card) && !no_card;
     let integrated = |t: DeviceType| t == DeviceType::IntegratedGpu && !no_card;
-    let software = |t: DeviceType| t == DeviceType::Cpu;
+    let software = |t: DeviceType| t == DeviceType::Cpu && !no_soft;
     let first =
         |want: &dyn Fn(DeviceType) -> bool| list.iter().position(|&(t, fits)| fits && want(t));
     let card = || {
@@ -815,6 +2675,152 @@ fn choose(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::time::Duration;
+
+    /// X11: only the main window waits for the refresh, and only while it's shown; XWayland:
+    /// none (#347, #1025); elsewhere every window keeps what eframe gave it.
+    #[test]
+    fn one_window_at_most_waits_for_the_refresh() {
+        for (main, shown, waits) in [
+            (true, true, true),
+            (true, false, false),
+            (false, true, false),
+            (false, false, false),
+        ] {
+            assert_eq!(swap_waits(Swaps::MainOnly, main, shown, true), waits);
+            assert!(!swap_waits(Swaps::MainOnly, main, shown, false));
+            assert!(!swap_waits(Swaps::NoneWait, main, shown, true));
+            assert!(swap_waits(Swaps::Own, main, shown, true));
+            assert!(!swap_waits(Swaps::Own, main, shown, false));
+        }
+    }
+
+    /// A window is shown unless the system says it's minimized or covered.
+    #[test]
+    fn a_window_is_shown_unless_minimized_or_covered() {
+        let info = |minimized, occluded| egui::ViewportInfo {
+            minimized,
+            occluded,
+            ..Default::default()
+        };
+        assert!(shown(&info(None, None)));
+        assert!(shown(&info(Some(false), None)));
+        assert!(shown(&info(Some(false), Some(false))));
+        assert!(!shown(&info(Some(true), None)));
+        assert!(!shown(&info(None, Some(true))));
+        assert!(!shown(&info(Some(false), Some(true))));
+    }
+
+    /// The hooks eframe asks: the main window is the root viewport.
+    #[test]
+    fn the_hooks_ask_for_the_main_window_by_its_viewport() {
+        use eframe::ViewportHooks as _;
+        let hooks = GlHooks(Swaps::MainOnly);
+        let info = egui::ViewportInfo::default();
+        assert!(hooks.swap_waits_for_vsync(egui::ViewportId::ROOT, &info, true));
+        let dialog = egui::ViewportId::from_hash_of("dialog");
+        assert!(!hooks.swap_waits_for_vsync(dialog, &info, true));
+        let minimized = egui::ViewportInfo {
+            minimized: Some(true),
+            ..Default::default()
+        };
+        assert!(!hooks.swap_waits_for_vsync(egui::ViewportId::ROOT, &minimized, true));
+    }
+
+    /// Every OpenGL start has the hooks (the paints that fail are watched, #1448), and they
+    /// leave the swaps as eframe gives them where the system's own choice is kept.
+    #[test]
+    fn every_opengl_start_has_the_hooks() {
+        use eframe::ViewportHooks as _;
+        let mut opts = eframe::NativeOptions::default();
+        configure(&mut opts, Attempt::OpenGl);
+        assert!(opts.viewport_hooks.is_some());
+        let hooks = GlHooks(Swaps::Own);
+        let info = egui::ViewportInfo::default();
+        let dialog = egui::ViewportId::from_hash_of("dialog");
+        for vsync in [true, false] {
+            assert_eq!(hooks.swap_waits_for_vsync(dialog, &info, vsync), vsync);
+        }
+        // A failure eframe tells of, short of a lost device, is only logged (no start again:
+        // this test would end).
+        hooks.gl_paint_failed(egui::ViewportId::ROOT, "test", 1, Duration::ZERO);
+        hooks.gl_paint_failed(dialog, "test", 9, Duration::from_secs(60));
+        #[cfg(gpu)]
+        {
+            let mut opts = eframe::NativeOptions::default();
+            configure(&mut opts, Attempt::Gpu(Adapters::Hardware));
+            assert!(opts.viewport_hooks.is_none());
+        }
+    }
+
+    /// A paint that fails now and then is passing; one that keeps failing is OpenGL lost, the
+    /// main window's sooner than a dialog's (#1448: Intel's wglMakeCurrent as a dialog closed).
+    #[test]
+    fn opengl_is_lost_when_its_paints_keep_failing() {
+        let s = Duration::from_secs;
+        // Once, or a few times quickly (a dialog closing): passing.
+        assert!(!gl_lost(true, 1, Duration::ZERO));
+        assert!(!gl_lost(false, 3, Duration::from_millis(300)));
+        // Many times, but not for long: passing still.
+        assert!(!gl_lost(true, 20, Duration::from_millis(1900)));
+        // For long, but only a few paints (the window is painted rarely): not yet.
+        assert!(!gl_lost(true, 4, s(60)));
+        // The main window: 5 paints over 2 s; another: 10 over 5 s.
+        assert!(gl_lost(true, 5, s(2)));
+        assert!(!gl_lost(false, 5, s(2)));
+        assert!(!gl_lost(false, 10, s(4)));
+        assert!(gl_lost(false, 10, s(5)));
+    }
+
+    /// A device lost twice within 10 minutes (Direct3D's, or OpenGL's context): its way fails.
+    #[test]
+    fn a_second_loss_within_ten_minutes_counts() {
+        let now = 1_800_000_000;
+        assert!(!lost_again(None, now));
+        assert!(lost_again(Some(now - 60), now));
+        assert!(lost_again(Some(now - 599), now));
+        assert!(!lost_again(Some(now - 600), now));
+        assert!(!lost_again(Some(now - 86_400), now));
+        // A clock set back since: as just now.
+        assert!(lost_again(Some(now + 30), now));
+    }
+
+    /// #2128: wgpu's own panic on a lost Direct3D 12 device is a lost card; a panic elsewhere,
+    /// or another of wgpu's, isn't.
+    #[test]
+    fn wgpus_panic_on_a_lost_device_is_a_lost_card() {
+        let unwrapped = "called `Result::unwrap()` on an `Err` value: Lost";
+        // As #2128's report has it (Windows), and as a Linux or macOS build's path would.
+        let windows = r"cargo\registry\src\index.crates.io-1949cf8c6b5b557f\wgpu-core-30.0.1\src\device\queue.rs:503:22";
+        let unix = "/home/me/.cargo/registry/src/index.crates.io-x/wgpu-hal-30.0.1/src/vulkan/device.rs:10:5";
+        assert!(wgpu_lost_panic(unwrapped, windows, false));
+        assert!(wgpu_lost_panic(unwrapped, unix, false));
+        assert!(wgpu_lost_panic("Parent device is lost", windows, false));
+        assert!(wgpu_lost_panic("Validation: Device is lost", unix, false));
+        // Another of wgpu's panics: a crash as any other.
+        let oom = "called `Result::unwrap()` on an `Err` value: OutOfMemory";
+        assert!(!wgpu_lost_panic(oom, windows, false));
+        // The same words from MDM's or egui's code: not wgpu's loss (unless testing).
+        let own = r"crates\app\src\crash.rs:900:21";
+        assert!(!wgpu_lost_panic(unwrapped, own, false));
+        assert!(!wgpu_lost_panic(
+            unwrapped,
+            "crates/egui-wgpu/src/winit.rs:914:9",
+            false
+        ));
+        assert!(wgpu_lost_panic(unwrapped, own, true));
+        assert!(!wgpu_lost_panic(
+            "crash test: a panic on purpose",
+            own,
+            true
+        ));
+        // A crate merely named like wgpu's isn't it.
+        assert!(!wgpu_lost_panic(
+            unwrapped,
+            "src/my-wgpu-core/lib.rs:1:1",
+            false
+        ));
+    }
 
     #[test]
     fn the_setting_or_an_override_then_the_other_way() {
@@ -824,63 +2830,78 @@ mod tests {
         let Some(api) = GPU else {
             // No wgpu here: OpenGL whatever was asked.
             for p in [
-                plan(None, None, false),
-                plan(Some(Api::Vulkan), None, false),
-                plan(None, Some("gpu"), false),
+                plan(None, None, NONE),
+                plan(Some(Api::Vulkan), None, NONE),
+                plan(None, Some("gpu"), NONE),
             ] {
                 assert_eq!(p.attempts, [Attempt::OpenGl]);
-                assert!(!p.watched);
+                assert!(!p.watched());
             }
             return;
         };
         // The system's API chosen: it, watched; OpenGL behind it, then a software renderer.
-        let p = plan(Some(api), None, false);
+        let p = plan(Some(api), None, NONE);
         assert_eq!(p.attempts, [gpu, Attempt::OpenGl, soft]);
-        assert!(p.watched);
-        // ... unless it failed here before.
-        let p = plan(Some(api), None, true);
+        assert!(p.watched());
+        // ... unless it failed here before: OpenGL, watched on Windows (#847: its failure sends
+        // the next start to the software renderer).
+        let p = plan(Some(api), None, k(true, false, false));
         assert_eq!(p.attempts, [Attempt::OpenGl, any]);
-        assert!(!p.watched);
-        // Nothing chosen: Direct3D on Windows (#89), OpenGL on Linux and macOS (#206).
-        let p = plan(None, None, false);
-        if cfg!(windows) {
+        assert_eq!(p.watched(), WATCH_GL);
+        // Nothing chosen: Direct3D on Windows (#89), OpenGL on Linux, macOS (#206) and 32-bit
+        // Windows.
+        let p = plan(None, None, NONE);
+        if DEFAULT == Api::Direct3D {
             assert_eq!(p.attempts, [gpu, Attempt::OpenGl, soft]);
-            assert!(p.watched);
-            assert_eq!(plan(None, None, true).attempts, [Attempt::OpenGl, any]);
+            assert!(p.watched());
+            assert_eq!(
+                plan(None, None, k(true, false, false)).attempts,
+                [Attempt::OpenGl, any]
+            );
         } else {
             assert_eq!(p.attempts, [Attempt::OpenGl, any]);
-            assert!(!p.watched);
+            // Watched on Windows (32-bit), as OpenGL chosen is.
+            assert_eq!(p.watched(), WATCH_GL);
         }
+        // The card's start is watched, and OpenGL's where its failure would send the next start
+        // to the software renderer (Windows).
+        let p = plan(Some(api), None, NONE);
+        let gl_watched = if WATCH_GL {
+            vec![gpu, Attempt::OpenGl]
+        } else {
+            vec![gpu]
+        };
+        assert_eq!(p.watch, gl_watched);
         // OpenGL chosen: kept, the system's API only if OpenGL can't start.
-        let p = plan(Some(Api::OpenGl), None, false);
+        let p = plan(Some(Api::OpenGl), None, NONE);
         assert_eq!(p.attempts, [Attempt::OpenGl, any]);
-        assert!(!p.watched);
+        assert_eq!(p.watched(), WATCH_GL);
         // Another system's API chosen (a settings file from another computer): the default.
         for other in [Api::Direct3D, Api::Vulkan, Api::Metal]
             .into_iter()
             .filter(|&a| a != api)
         {
-            assert_eq!(plan(Some(other), None, false), plan(None, None, false));
+            assert_eq!(plan(Some(other), None, NONE), plan(None, None, NONE));
             assert_eq!(chosen(Some(other)), DEFAULT);
         }
         // Overrides win, failure or not, and aren't watched: by the API's own name or `gpu`.
         for name in [api.key(), "gpu", "GPU"] {
-            let p = plan(Some(Api::OpenGl), Some(name), true);
+            let p = plan(Some(Api::OpenGl), Some(name), k(true, false, false));
             assert_eq!(p.attempts, [gpu, Attempt::OpenGl]);
-            assert!(!p.watched);
+            assert!(!p.watched());
         }
-        let p = plan(Some(api), Some("gl"), false);
+        let p = plan(Some(api), Some("gl"), NONE);
         assert_eq!(p.attempts, [Attempt::OpenGl, any]);
-        let p = plan(None, Some("software"), false);
+        let p = plan(None, Some("software"), NONE);
         assert_eq!(p.attempts, [soft, Attempt::OpenGl]);
         // An unknown name, or another system's API, is ignored.
-        let default = plan(None, None, false).attempts[0];
-        assert_eq!(plan(None, Some("glide"), false).attempts[0], default);
+        let default = plan(None, None, NONE).attempts[0];
+        assert_eq!(plan(None, Some("glide"), NONE).attempts[0], default);
         for other in ["direct3d", "vulkan", "metal"]
             .into_iter()
             .filter(|&n| n != api.key())
         {
-            assert_eq!(plan(None, Some(other), false).attempts[0], default);
+            assert_eq!(plan(None, Some(other), NONE).attempts[0], default);
         }
         // Each system's own names.
         let names: &[(&str, Attempt)] = match api {
@@ -889,8 +2910,349 @@ mod tests {
             _ => &[("metal", gpu)],
         };
         for &(name, want) in names {
-            assert_eq!(plan(None, Some(name), false).attempts[0], want, "{name}");
+            assert_eq!(plan(None, Some(name), NONE).attempts[0], want, "{name}");
         }
+    }
+
+    /// Nothing remembered.
+    const NONE: Known = Known {
+        card_failed: false,
+        software_failed: false,
+        gl_failed: false,
+        llvmpipe: false,
+        llvmpipe_failed: false,
+    };
+
+    /// What the data folder remembers: the card failed, its software renderer failed, OpenGL
+    /// can't draw MDM.
+    fn k(card_failed: bool, software_failed: bool, gl_failed: bool) -> Known {
+        Known {
+            card_failed,
+            software_failed,
+            gl_failed,
+            ..NONE
+        }
+    }
+
+    /// Windows, a card without Direct3D 12 (#847): OpenGL, watched; once it failed there (no
+    /// start, too old, no first frame, a freeze inside its driver), Direct3D 12 on WARP, watched;
+    /// WARP failing too, OpenGL again, no longer watched.
+    #[cfg(windows)]
+    #[test]
+    fn windows_draws_with_warp_once_opengl_failed() {
+        let (d3d, warp, gl, any) = (
+            Attempt::Gpu(Adapters::Hardware),
+            Attempt::Gpu(Adapters::Software),
+            Attempt::OpenGl,
+            Attempt::Gpu(Adapters::Any),
+        );
+        // Nothing chosen means Direct3D where it is the default (not on 32-bit Windows).
+        for setting in [Some(Api::Direct3D)]
+            .into_iter()
+            .chain((DEFAULT == Api::Direct3D).then_some(None))
+        {
+            // A card with Direct3D 12: as before; OpenGL's start after it is watched too.
+            let p = plan(setting, None, NONE);
+            assert_eq!(p.attempts, [d3d, gl, warp]);
+            assert_eq!(p.watch, [d3d, gl]);
+            // No Direct3D 12 on the card (also an older MDM's direct3d-failed.txt): OpenGL.
+            let p = plan(setting, None, k(true, false, false));
+            assert_eq!(p.attempts, [gl, any]);
+            assert_eq!(p.watch, [gl]);
+            assert_eq!(p.because, Because::FailedBefore);
+            // ... and OpenGL failed there: WARP, watched, OpenGL only if it can't start.
+            let p = plan(setting, None, k(true, false, true));
+            assert_eq!(p.attempts, [warp, gl]);
+            assert_eq!(p.watch, [warp]);
+            assert_eq!(p.because, Because::OpenGlUnfit);
+            // ... and WARP too: OpenGL, nothing else drew, watched no more.
+            let p = plan(setting, None, k(true, true, true));
+            assert_eq!(p.attempts, [gl, any]);
+            assert!(!p.watched());
+            // WARP failed, OpenGL not (yet): OpenGL, watched; its failure then changes nothing.
+            let p = plan(setting, None, k(true, true, false));
+            assert_eq!(p.attempts, [gl, any]);
+            assert_eq!(p.watch, [gl]);
+        }
+        // OpenGL chosen: kept and watched; once it failed here, the card, else WARP.
+        let p = plan(Some(Api::OpenGl), None, NONE);
+        assert_eq!((p.attempts, p.watch), (vec![gl, any], vec![gl]));
+        assert_eq!(p.because, Because::Chosen);
+        let p = plan(Some(Api::OpenGl), None, k(false, false, true));
+        assert_eq!(p.attempts, [any, gl]);
+        assert_eq!(p.because, Because::OpenGlUnfit);
+        let p = plan(Some(Api::OpenGl), None, k(true, false, true));
+        assert_eq!((p.attempts, p.watch), (vec![warp, gl], vec![warp]));
+        // Overrides: as asked, never watched.
+        for (name, first) in [("gl", gl), ("d3d", d3d), ("warp", warp)] {
+            let p = plan(None, Some(name), k(true, true, true));
+            assert_eq!(p.attempts[0], first);
+            assert!(!p.watched());
+        }
+        // The files' names (an older MDM's direct3d-failed.txt and #835's opengl-unfit.txt count).
+        if let Some((starting, failed)) = Way::Card.files() {
+            assert!(starting.ends_with("direct3d-starting"));
+            assert!(failed.ends_with("direct3d-failed.txt"));
+        }
+        if let Some((_, failed)) = Way::Software.files() {
+            assert!(failed.ends_with("direct3d-software-failed.txt"));
+        }
+        if let Some((starting, failed)) = Way::OpenGl.files() {
+            assert!(starting.ends_with("opengl-starting"));
+            assert!(failed.ends_with("opengl-unfit.txt"));
+        }
+        assert_eq!(warp.name(), "Direct3D 12 (WARP)");
+    }
+
+    /// Windows, Mesa's llvmpipe downloaded (#476): it draws before WARP, watched, wherever
+    /// Windows' own OpenGL doesn't start before it in the same start; once it failed here, WARP
+    /// draws as before. Overrides as asked.
+    #[cfg(all(gpu, windows))]
+    #[test]
+    fn windows_draws_with_llvmpipe_before_warp() {
+        let (d3d, warp, gl, any, mesa) = (
+            Attempt::Gpu(Adapters::Hardware),
+            Attempt::Gpu(Adapters::Software),
+            Attempt::OpenGl,
+            Attempt::Gpu(Adapters::Any),
+            Attempt::Llvmpipe,
+        );
+        let with = |card, soft, opengl| Known {
+            llvmpipe: true,
+            ..k(card, soft, opengl)
+        };
+        // No graphics card's driver, OpenGL known not to draw MDM (Windows' own 1.1): llvmpipe,
+        // watched, then WARP, then OpenGL.
+        let p = plan(Some(Api::Direct3D), None, with(true, false, true));
+        assert_eq!(p.attempts, [mesa, warp, gl]);
+        assert_eq!(p.watch, [mesa, warp]);
+        // OpenGL chosen, the same computer: the same.
+        let p = plan(Some(Api::OpenGl), None, with(true, false, true));
+        assert_eq!(p.attempts, [mesa, warp, gl]);
+        // A card with Direct3D 12 whose OpenGL can't draw MDM: the card first, still.
+        let p = plan(Some(Api::Direct3D), None, with(false, false, true));
+        assert_eq!(p.attempts, [d3d, mesa, warp, gl]);
+        // Windows' own OpenGL tried before WARP (nothing known yet, or after its time to be passed
+        // over): not llvmpipe, which can't take its place in that start.
+        for known in [with(false, false, false), with(true, false, false)] {
+            let p = plan(Some(Api::Direct3D), None, known);
+            assert!(!p.attempts.contains(&mesa), "{:?}", p.attempts);
+        }
+        // llvmpipe failed here: WARP as before.
+        let failed = Known {
+            llvmpipe_failed: true,
+            ..with(true, false, true)
+        };
+        let p = plan(Some(Api::Direct3D), None, failed);
+        assert_eq!(p.attempts, [warp, gl]);
+        // Not downloaded: as before.
+        assert_eq!(
+            plan(Some(Api::Direct3D), None, k(true, false, true)).attempts,
+            [warp, gl]
+        );
+        // The override: llvmpipe, then WARP and OpenGL, never watched; another one leaves it out.
+        let p = plan(None, Some("llvmpipe"), with(true, false, true));
+        assert_eq!(p.attempts, [mesa, warp, gl]);
+        assert!(!p.watched());
+        assert_eq!(
+            plan(None, Some("warp"), with(true, false, true)).attempts,
+            [warp, gl]
+        );
+        assert_eq!(
+            plan(None, Some("gl"), with(true, false, true)).attempts,
+            [gl, any]
+        );
+        // Its name, its files, and what the crash report's window reads back.
+        assert_eq!(mesa.name(), LLVMPIPE_NAME);
+        assert_eq!(mesa.api(), Api::OpenGl);
+        assert!(drew_with_llvmpipe(&format!(
+            "{LLVMPIPE_NAME} on llvmpipe (LLVM 23.1.6, 256 bits) (4.6 Mesa 26.3.1) — the default here"
+        )));
+        assert!(!drew_with_llvmpipe(
+            "OpenGL on NVIDIA GeForce RTX 4060/PCIe/SSE2 (4.6.0)"
+        ));
+        if let Some((starting, failed)) = Way::Llvmpipe.files() {
+            assert!(starting.ends_with("llvmpipe-starting"));
+            assert!(failed.ends_with("llvmpipe-failed.txt"));
+        }
+        // Mesa's own DLLs count as OpenGL's driver in a freeze's or a crash's stack.
+        let stack = [
+            Some("libgallium_wgl.dll"),
+            Some("misterdownloadmanager.exe"),
+        ];
+        assert_eq!(
+            gl_driver_frame(stack, None).as_deref(),
+            Some("libgallium_wgl.dll")
+        );
+    }
+
+    /// Linux and macOS: no OpenGL start watched, no OpenGL failure remembered (#847 is Windows').
+    #[cfg(all(gpu, not(windows)))]
+    #[test]
+    fn linux_and_macos_watch_no_opengl() {
+        let api = GPU.unwrap_or(Api::OpenGl);
+        let card = Attempt::Gpu(Adapters::Hardware);
+        assert_eq!(plan(Some(api), None, NONE).watch, [card]);
+        assert!(!plan(Some(Api::OpenGl), None, NONE).watched());
+        assert!(!plan(Some(api), None, k(true, false, false)).watched());
+    }
+
+    /// A freeze's window thread inside OpenGL's driver, as #847's reports show it, and not
+    /// anywhere else.
+    #[test]
+    fn a_freeze_inside_an_opengl_driver() {
+        let at = |modules: &[&'static str]| modules.iter().map(|m| Some(*m)).collect::<Vec<_>>();
+        let mdm = "misterdownloadmanager.exe";
+        // Intel HD 5500 (#871), AMD (#860), Windows' own OpenGL showing a frame, NVIDIA: above
+        // MDM's own code.
+        for (stack, driver) in [
+            (
+                at(&["win32u.dll", "ig8icd64.dll", "opengl32.dll", mdm]),
+                "ig8icd64.dll",
+            ),
+            (
+                at(&["ntdll.dll", "atio6axx.dll", "opengl32.dll", mdm]),
+                "atio6axx.dll",
+            ),
+            (
+                at(&["ntdll.dll", "opengl32.dll", "gdi32full.dll", mdm]),
+                "opengl32.dll",
+            ),
+            (at(&["ntdll.dll", "nvoglv64.dll", mdm]), "nvoglv64.dll"),
+            (at(&["kernelbase.dll", "IG9ICD64.DLL", mdm]), "IG9ICD64.DLL"),
+        ] {
+            assert_eq!(gl_driver_frame(stack, None).as_deref(), Some(driver));
+        }
+        // MDM's own code stuck (opengl32.dll lower down, handling the window's messages, as in
+        // every OpenGL window), Direct3D's drivers, unknown frames: not OpenGL's.
+        for stack in [
+            at(&[
+                "ntdll.dll",
+                "kernelbase.dll",
+                mdm,
+                "user32.dll",
+                "opengl32.dll",
+                mdm,
+            ]),
+            at(&["ntdll.dll", "nvwgf2umx.dll", "d3d12core.dll", mdm]),
+            vec![None, None],
+            // Direct3D 11 counts for a crash only (gl_crash_frame), never for a freeze.
+            vec![Some("d3d11.dll"), None],
+        ] {
+            assert_eq!(gl_driver_frame(stack, None), None);
+        }
+        // A test copy's stall (MDM_TEST_GL_STALL): MDM's own code counts.
+        let stall = at(&["ntdll.dll", "kernelbase.dll", mdm, "opengl32.dll"]);
+        assert_eq!(
+            gl_driver_frame(stall, Some("MDM_TEST_GL_STALL")).as_deref(),
+            Some("MDM_TEST_GL_STALL")
+        );
+    }
+
+    /// A crashed thread inside OpenGL's driver, as the crash reports of #1659 show it (their
+    /// stacks' modules as the reports list them, `?` a frame of no known module), and not
+    /// anywhere else.
+    #[test]
+    fn a_crash_inside_an_opengl_driver() {
+        let mdm = "misterdownloadmanager.exe";
+        let at = |modules: &[&'static str]| {
+            modules
+                .iter()
+                .map(|m| (*m != "?").then_some(*m))
+                .collect::<Vec<_>>()
+        };
+        // #1205 (RTX 4060 Laptop) and #1939 (RTX 5060 Laptop), NVIDIA 621.24: a thread of
+        // Direct3D 11's, which shows OpenGL's frames on a laptop with two graphics chips.
+        let d3d11 = at(&["d3d11.dll", "?"]);
+        // #1658: Intel UHD Graphics 600, a driver thread jumping to 0x150.
+        let intel = at(&[
+            "?",
+            "ig9icd64.dll",
+            "KERNELBASE.dll",
+            "ig9icd64.dll",
+            "kernel32.dll",
+            "ntdll.dll",
+            "KERNELBASE.dll",
+        ]);
+        // #1759: AMD Radeon, the window thread inside atio6axx.dll from a window message.
+        let amd = at(&[
+            "atio6axx.dll",
+            "atio6axx.dll",
+            "atio6axx.dll",
+            "atio6axx.dll",
+            "atio6axx.dll",
+            "user32.dll",
+            "user32.dll",
+            "user32.dll",
+            "user32.dll",
+            "user32.dll",
+            "ntdll.dll",
+            "atio6axx.dll",
+            "user32.dll",
+            "win32u.dll",
+            "ntdll.dll",
+            "win32u.dll",
+            "ntdll.dll",
+            "atio6axx.dll",
+            "ntdll.dll",
+            "uxtheme.dll",
+            "uxtheme.dll",
+            "uxtheme.dll",
+            "uxtheme.dll",
+        ]);
+        // #2117: ATI Radeon HD 4600 (no Direct3D 12), an access violation inside atio6axx.dll
+        // as the frame was shown; the stack scan finds MDM's own frames below the driver's.
+        let radeon_hd = at(&[
+            "atio6axx.dll",
+            "?",
+            "atio6axx.dll",
+            "ntdll.dll",
+            "apphelp.dll",
+            "atio6axx.dll",
+            "KERNELBASE.dll",
+            "gdi32full.dll",
+            "opengl32.dll",
+            "atio6axx.dll",
+            mdm,
+            "atio6axx.dll",
+            "opengl32.dll",
+            "d3d11.dll",
+            "gdi32full.dll",
+            mdm,
+        ]);
+        for (stack, driver) in [
+            (d3d11.clone(), "d3d11.dll"),
+            (at(&["D3D11.DLL"]), "D3D11.DLL"),
+            (intel, "ig9icd64.dll"),
+            (amd, "atio6axx.dll"),
+            (radeon_hd, "atio6axx.dll"),
+            (at(&["nvoglv64.dll", "opengl32.dll", mdm]), "nvoglv64.dll"),
+        ] {
+            assert_eq!(gl_crash_frame(stack, None).as_deref(), Some(driver));
+        }
+        for stack in [
+            // Direct3D 11 called by MDM's own code (its .exe below or above it): MDM's.
+            at(&["d3d11.dll", mdm]),
+            at(&["d3d11.dll", "?", "user32.dll", mdm]),
+            at(&[mdm, "d3d11.dll"]),
+            // Direct3D 11 under another module first: not the driver's thread of its own.
+            at(&["ntdll.dll", "d3d11.dll", "?"]),
+            // MDM's own crash, Direct3D 12's driver, nothing known.
+            at(&[mdm, "opengl32.dll"]),
+            at(&["nvwgf2umx.dll", "d3d12core.dll", mdm]),
+            at(&["?", "?"]),
+        ] {
+            assert_eq!(gl_crash_frame(stack, None), None);
+        }
+        // A test copy's crash (MDM_TEST_GL_CRASH): MDM's own code counts, named by the test.
+        assert_eq!(
+            gl_crash_frame(at(&[mdm, "user32.dll"]), Some("MDM_TEST_GL_CRASH")).as_deref(),
+            Some("MDM_TEST_GL_CRASH")
+        );
+        assert_eq!(
+            gl_crash_frame(d3d11, Some("MDM_TEST_GL_CRASH")).as_deref(),
+            Some("d3d11.dll")
+        );
     }
 
     /// Windows' plans are what they were before Vulkan and Metal (#206): the same attempts for
@@ -902,17 +3264,26 @@ mod tests {
         let any = Attempt::Gpu(Adapters::Any);
         let warp = Attempt::Gpu(Adapters::Software);
         let gl = Attempt::OpenGl;
-        for setting in [None, Some(Api::Direct3D)] {
-            assert_eq!(plan(setting, None, false).attempts, [d3d, gl, warp]);
-            assert_eq!(plan(setting, None, true).attempts, [gl, any]);
+        // Nothing chosen means Direct3D where it is the default (not on 32-bit Windows).
+        for setting in [Some(Api::Direct3D)]
+            .into_iter()
+            .chain((DEFAULT == Api::Direct3D).then_some(None))
+        {
+            assert_eq!(plan(setting, None, NONE).attempts, [d3d, gl, warp]);
+            assert_eq!(
+                plan(setting, None, k(true, false, false)).attempts,
+                [gl, any]
+            );
         }
-        assert_eq!(plan(Some(Api::OpenGl), None, false).attempts, [gl, any]);
+        assert_eq!(plan(Some(Api::OpenGl), None, NONE).attempts, [gl, any]);
         assert_eq!(
-            plan(Some(Api::OpenGl), Some("D3D"), true).attempts,
+            plan(Some(Api::OpenGl), Some("D3D"), k(true, false, false)).attempts,
             [d3d, gl]
         );
-        assert_eq!(plan(None, Some("warp"), false).attempts, [warp, gl]);
-        assert_eq!(plan(None, Some("vulkan"), false).attempts[0], d3d);
+        assert_eq!(plan(None, Some("warp"), NONE).attempts, [warp, gl]);
+        // Another system's API asked for: the default (OpenGL on 32-bit Windows).
+        let default = if DEFAULT == Api::Direct3D { d3d } else { gl };
+        assert_eq!(plan(None, Some("vulkan"), NONE).attempts[0], default);
         // Its files keep their names.
         if let Some(f) = file(FAILED) {
             assert!(f.ends_with("direct3d-failed.txt"));
@@ -921,6 +3292,86 @@ mod tests {
             Attempt::Gpu(Adapters::Software).name(),
             "Direct3D 12 (WARP)"
         );
+    }
+
+    /// An OpenGL that can't draw MDM (#835) is the last way, after the system's API on the card
+    /// and on a software renderer; the order for any other card is unchanged (above).
+    #[test]
+    fn an_opengl_that_cant_draw_mdm_comes_last() {
+        let gl = Attempt::OpenGl;
+        let Some(api) = GPU else {
+            // Nothing else to draw with: OpenGL, as before.
+            assert_eq!(plan(None, None, k(true, false, true)).attempts, [gl]);
+            return;
+        };
+        let card = Attempt::Gpu(Adapters::Hardware);
+        let any = Attempt::Gpu(Adapters::Any);
+        let soft = Attempt::Gpu(Adapters::Software);
+        // The system's API chosen, never failed: the card, watched, then its software renderer
+        // before OpenGL.
+        let p = plan(Some(api), None, k(false, false, true));
+        assert_eq!(p.attempts, [card, soft, gl]);
+        assert!(p.watched() && p.gl_checked);
+        assert_eq!(p.because, Because::Chosen);
+        // ... failed on the card here (#835: no Direct3D 12 driver): the software renderer
+        // (WARP) first, watched, OpenGL only if that can't start.
+        let p = plan(Some(api), None, k(true, false, true));
+        assert_eq!(p.attempts, [soft, gl]);
+        assert_eq!(p.watch, [soft]);
+        assert_eq!(p.because, Because::OpenGlUnfit);
+        // ... and on the software renderer too: OpenGL first, nothing else drew; not watched
+        // again (its failure is known: no start again and again).
+        let p = plan(Some(api), None, k(true, true, true));
+        assert_eq!(p.attempts, [gl, any]);
+        assert!(!p.watched());
+        // OpenGL chosen: the system's API instead, on the card if there is one.
+        let p = plan(Some(Api::OpenGl), None, k(false, false, true));
+        assert_eq!(p.attempts, [any, gl]);
+        assert_eq!(p.because, Because::OpenGlUnfit);
+        assert_eq!(
+            plan(Some(Api::OpenGl), None, k(true, false, true)).attempts,
+            [soft, gl]
+        );
+        // Nothing chosen: as the default's own choice.
+        assert_eq!(plan(None, None, k(true, false, true)).attempts, [soft, gl]);
+        let fresh = if DEFAULT == api {
+            vec![card, soft, gl]
+        } else {
+            vec![any, gl]
+        };
+        assert_eq!(plan(None, None, k(false, false, true)).attempts, fresh);
+        // An override still has it, and isn't checked.
+        let p = plan(None, Some("gl"), k(true, false, true));
+        assert_eq!(p.attempts, [gl, any]);
+        assert!(!p.gl_checked);
+        assert!(plan(None, None, NONE).gl_checked);
+        // Not known: the plans above, unchanged for every other card.
+        assert_eq!(
+            plan(Some(api), None, k(true, false, false)).attempts,
+            [gl, any]
+        );
+    }
+
+    /// The rule: on Windows, OpenGL older than 3.0 can't draw MDM (#835: 2.1 drew garbage);
+    /// elsewhere every version is kept.
+    #[test]
+    fn opengl_older_than_3_cant_draw_mdm_on_windows() {
+        let v = |major, minor| GlVersion {
+            major,
+            minor,
+            embedded: false,
+        };
+        assert_eq!(
+            gl_unfit(v(2, 1), true).as_deref(),
+            Some("OpenGL 2.1 is older than 3.0")
+        );
+        assert!(gl_unfit(v(1, 1), true).is_some(), "Windows' own OpenGL 1.1");
+        for ok in [v(3, 0), v(3, 3), v(4, 6)] {
+            assert_eq!(gl_unfit(ok, true), None);
+        }
+        for any in [v(1, 1), v(2, 1), v(4, 6)] {
+            assert_eq!(gl_unfit(any, false), None);
+        }
     }
 
     #[test]
@@ -951,12 +3402,335 @@ mod tests {
     fn failure_reasons_in_their_file() {
         for why in Why::ALL {
             let text = format!("{}\nsome details", why.key());
-            assert_eq!(Why::read(&text), (why, "some details"));
+            assert_eq!(Why::read(&text, Why::Other), (why, "some details"));
         }
-        // MDM 0.3's files on Windows: one line of details.
+        // The files of test builds before 0.5.0 on Windows: one line of details.
         let old = "Direct3D drew no first frame within 10 s";
-        assert_eq!(Why::read(old), (Why::Other, old));
-        assert_eq!(Why::read("  \n"), (Why::Other, ""));
+        assert_eq!(Why::read(old, Why::Other), (Why::Other, old));
+        assert_eq!(Why::read("  \n", Why::Other), (Why::Other, ""));
+        // #835's opengl-unfit.txt: one line, the only reason it knew.
+        let unfit = "OpenGL 2.1 is older than 3.0 (Intel HD Graphics)";
+        assert_eq!(Why::read(unfit, Why::TooOld), (Why::TooOld, unfit));
+    }
+
+    /// A failure file, as this version writes it and as older ones did (#1205).
+    #[test]
+    fn failure_files_old_and_new() {
+        // 0.5.2's, the reporter's (#1205): a reason, one line of details; its time is the file's.
+        let old = "no-first-frame\nDirect3D 12 drew no first frame within 10 s (11 s after start)";
+        let f = Failure::read(old, Why::Other, 1_000);
+        assert_eq!(f.why, Why::NoFirstFrame);
+        assert_eq!(
+            f.details,
+            "Direct3D 12 drew no first frame within 10 s (11 s after start)"
+        );
+        assert_eq!((f.when, f.tries, f.at_login), (1_000, 1, false));
+        assert_eq!((f.adapter, f.drivers, f.drew), (None, None, None));
+        // Test builds before 0.5.0 and #835's: one line, the older reason.
+        let unfit = Failure::read("OpenGL 2.1 is older than 3.0 (Intel)", Why::TooOld, 5);
+        assert_eq!(unfit.why, Why::TooOld);
+        assert_eq!(unfit.details, "OpenGL 2.1 is older than 3.0 (Intel)");
+        // This version's: every field, read back as written.
+        let f = Failure {
+            why: Why::NoFirstFrame,
+            details: "Direct3D 12 drew no first frame\nwithin 10 s".into(),
+            when: 1_763_000_000,
+            tries: 3,
+            at_login: true,
+            adapter: Some("NVIDIA GeForce RTX 4060 Laptop GPU".into()),
+            driver: Some("32.0.15.6224".into()),
+            drivers: Some("NVIDIA GeForce RTX 4060 Laptop GPU 32.0.15.6224".into()),
+            drew: Some(1_763_000_100),
+        };
+        let text = f.text();
+        // An older MDM reads its first two lines as before.
+        assert_eq!(Why::read(&text, Why::Other).0, Why::NoFirstFrame, "{text}");
+        assert!(text.lines().nth(1).unwrap().starts_with("Direct3D 12 drew"));
+        let back = Failure::read(&text, Why::Other, 0);
+        assert_eq!(
+            back,
+            Failure {
+                details: "Direct3D 12 drew no first frame within 10 s".into(),
+                ..f
+            }
+        );
+        // Fields it doesn't know, or can't read, are details or left as they were.
+        let odd = Failure::read("ended-early\nsome=thing\ntries=x\nwhen=", Why::Other, 7);
+        assert_eq!(
+            (odd.details.as_str(), odd.tries, odd.when),
+            ("some=thing", 1, 7)
+        );
+    }
+
+    /// A failure's file, made for the rules' tests.
+    fn failed(why: Why, when: u64, tries: u32) -> Failure {
+        Failure {
+            why,
+            details: String::new(),
+            when,
+            tries,
+            at_login: false,
+            adapter: None,
+            driver: None,
+            drivers: Some("Card 1.0".into()),
+            drew: None,
+        }
+    }
+
+    /// When a way that failed here is tried again (#1205): after a driver update, after a while
+    /// that depends on the reason (twice as long at each try again that failed), at the next
+    /// start for a busy login's late first frame; never by time for an OpenGL too old.
+    #[test]
+    fn a_failure_is_tried_again_after_a_driver_update_or_a_while() {
+        let t0 = 1_763_000_000;
+        let pass = |v: Verdict| matches!(v, Verdict::Pass(_));
+        // A driver update (or another card) tries it again at once, whatever the reason.
+        for why in Why::ALL {
+            let f = failed(why, t0, 1);
+            assert!(pass(verdict(&f, t0 + 60, Some("Card 1.0"))), "{why:?}");
+            assert_eq!(
+                verdict(&f, t0 + 60, Some("Card 1.1")),
+                Verdict::Retry(Retry::Drivers),
+                "{why:?}"
+            );
+            // Drivers unknown, now or then: no change seen.
+            assert!(pass(verdict(&f, t0 + 60, None)));
+            let older = Failure {
+                drivers: None,
+                ..f.clone()
+            };
+            assert!(pass(verdict(&older, t0 + 60, Some("Card 1.1"))));
+        }
+        // By time: a week for what can pass, a month for what rarely does, never for too old.
+        let week = 7 * DAY;
+        for (why, first) in [
+            (Why::NoFirstFrame, Some(week)),
+            (Why::EndedEarly, Some(week)),
+            (Why::LostTwice, Some(week)),
+            (Why::NoAdapter, Some(30 * DAY)),
+            (Why::Other, Some(30 * DAY)),
+            (Why::FrozeInDriver, Some(30 * DAY)),
+            (Why::CrashedInDriver, Some(30 * DAY)),
+            (Why::TooOld, None),
+        ] {
+            assert_eq!(wait(why, 1), first, "{why:?}");
+            let f = failed(why, t0, 1);
+            match first {
+                Some(w) => {
+                    assert_eq!(
+                        verdict(&f, t0 + w - 1, None),
+                        Verdict::Pass(Again {
+                            since: t0,
+                            at: Some(t0 + w),
+                            on_update: true,
+                            next_start: false
+                        })
+                    );
+                    assert_eq!(verdict(&f, t0 + w, None), Verdict::Retry(Retry::Time));
+                }
+                None => assert!(pass(verdict(&f, t0 + 3650 * DAY, None))),
+            }
+        }
+        // A try again that failed again waits twice as long, up to a limit: a way that fails
+        // every time (#847) costs a bad start once a week, then two, four... three months.
+        let waits: Vec<u64> = (1..=8)
+            .map(|n| wait(Why::EndedEarly, n).unwrap() / DAY)
+            .collect();
+        assert_eq!(waits, [7, 14, 28, 56, 90, 90, 90, 90]);
+        assert_eq!(wait(Why::FrozeInDriver, 3), Some(120 * DAY));
+        assert_eq!(wait(Why::FrozeInDriver, 9), Some(180 * DAY));
+        assert_eq!(wait(Why::CrashedInDriver, 3), Some(120 * DAY));
+        assert_eq!(wait(Why::CrashedInDriver, 9), Some(180 * DAY));
+        assert_eq!(wait(Why::NoFirstFrame, u32::MAX), Some(90 * DAY));
+        let twice = failed(Why::NoFirstFrame, t0, 2);
+        assert!(pass(verdict(&twice, t0 + 13 * DAY, None)));
+        assert_eq!(
+            verdict(&twice, t0 + 14 * DAY, None),
+            Verdict::Retry(Retry::Time)
+        );
+        // The clock: set back, still passed over; a failure remembered more than a day ahead of
+        // it (the clock was wrong then) has waited.
+        let f = failed(Why::NoFirstFrame, t0, 1);
+        assert!(pass(verdict(&f, t0 - 3600, None)));
+        assert_eq!(verdict(&f, t0 - 2 * DAY, None), Verdict::Retry(Retry::Time));
+        // ... but an OpenGL too old waits for a driver update still.
+        assert!(pass(verdict(
+            &failed(Why::TooOld, t0, 1),
+            t0 - 2 * DAY,
+            None
+        )));
+        // Tried again, it drew (its failure comes later): tried again until it fails again.
+        let drew = Failure {
+            drew: Some(t0 + DAY),
+            ..failed(Why::FrozeInDriver, t0, 1)
+        };
+        assert_eq!(
+            verdict(&drew, t0 + DAY, None),
+            Verdict::Retry(Retry::Drawing)
+        );
+    }
+
+    /// #1974: the graphics card lost (a driver reset), MDM started again at once, and Direct3D 12
+    /// found only WARP (OpenGL only Windows' own 1.1): that start's failures aren't remembered,
+    /// nor an older MDM's from then counted. A failure on a normal start keeps its month, and
+    /// every reason other than a start that can't start keeps its rules (#1659's crash inside
+    /// the driver among them), right after a loss as well.
+    #[test]
+    fn a_failure_just_after_a_lost_card_is_not_remembered() {
+        let lost = 1_795_000_000;
+        // The card's loss (direct3d-lost), or OpenGL's (opengl-lost).
+        let card = [Some(lost), None];
+        let gl = [None, Some(lost)];
+        // #1974: no hardware adapter in the same second, and OpenGL's 1.1 failing too.
+        assert!(after_loss(Why::NoAdapter, lost, &card));
+        assert!(after_loss(Why::Other, lost, &card));
+        assert!(after_loss(Why::NoAdapter, lost + 1, &gl));
+        // Up to 10 minutes on (a driver update can take that long).
+        let within = LOST_AGAIN_WITHIN.as_secs();
+        assert!(after_loss(Why::NoAdapter, lost + within - 1, &card));
+        assert!(!after_loss(Why::NoAdapter, lost + within, &card));
+        // A normal start: no loss, one long before, or one after the failure (a later loss
+        // doesn't make an older failure the reset's).
+        assert!(!after_loss(Why::NoAdapter, lost, &[None, None]));
+        assert!(!after_loss(Why::NoAdapter, lost + DAY, &card));
+        assert!(!after_loss(Why::NoAdapter, lost - 1, &card));
+        assert!(!after_loss(Why::Other, lost - 1, &gl));
+        // ... remembered, and passed over for its month, as before.
+        let f = failed(Why::NoAdapter, lost + DAY, 1);
+        assert_eq!(
+            verdict(&f, lost + 2 * DAY, None),
+            Verdict::Pass(Again {
+                since: lost + DAY,
+                at: Some(lost + 31 * DAY),
+                on_update: true,
+                next_start: false
+            })
+        );
+        // Every other reason keeps its rules just after a loss: these start MDM again (a reset
+        // that went on would start it again and again) or come after the first frame.
+        for why in [
+            Why::CrashedInDriver,
+            Why::FrozeInDriver,
+            Why::LostTwice,
+            Why::NoFirstFrame,
+            Why::EndedEarly,
+            Why::TooOld,
+        ] {
+            assert!(!after_loss(why, lost, &[Some(lost), Some(lost)]), "{why:?}");
+            assert!(!after_loss(why, lost + 1, &card), "{why:?}");
+        }
+        // #1659's crash inside OpenGL's driver: still a month, then two.
+        assert_eq!(wait(Why::CrashedInDriver, 1), Some(30 * DAY));
+        assert_eq!(wait(Why::CrashedInDriver, 2), Some(60 * DAY));
+    }
+
+    /// #1205: Direct3D 12's first frame late in the first minutes of a start with the session.
+    /// MDM starts again at once with OpenGL (which still passes it over), and tries Direct3D 12
+    /// again at the next start a few minutes on; late there again, it counts as any failure.
+    #[test]
+    fn a_busy_login_is_tried_again_at_the_next_start() {
+        let t0 = 1_763_000_000;
+        let grace = crate::crash::LOGIN_GRACE.as_secs();
+        let login = Failure {
+            at_login: true,
+            ..failed(Why::NoFirstFrame, t0, 1)
+        };
+        assert_eq!(
+            verdict(&login, t0 + 5, None),
+            Verdict::Pass(Again {
+                since: t0,
+                at: Some(t0 + grace),
+                on_update: true,
+                next_start: true
+            })
+        );
+        assert_eq!(
+            verdict(&login, t0 + grace, None),
+            Verdict::Retry(Retry::Login)
+        );
+        // Twice in a row: a week, as any late first frame.
+        let again = Failure {
+            tries: 2,
+            ..login.clone()
+        };
+        assert!(matches!(
+            verdict(&again, t0 + grace, None),
+            Verdict::Pass(_)
+        ));
+        assert_eq!(
+            verdict(&again, t0 + 14 * DAY, None),
+            Verdict::Retry(Retry::Time)
+        );
+        // Only a late first frame: a start that ended before it, at login too, waits a week.
+        let ended = Failure {
+            at_login: true,
+            ..failed(Why::EndedEarly, t0, 1)
+        };
+        assert!(matches!(
+            verdict(&ended, t0 + grace, None),
+            Verdict::Pass(_)
+        ));
+        // The plans: the start again passes Direct3D 12 over; the next one tries it first.
+        let Some(api) = GPU else {
+            return;
+        };
+        let known = |now| {
+            k(
+                matches!(verdict(&login, now, None), Verdict::Pass(_)),
+                false,
+                false,
+            )
+        };
+        assert_eq!(
+            plan(Some(api), None, known(t0 + 5)).attempts,
+            [Attempt::OpenGl, Attempt::Gpu(Adapters::Any)]
+        );
+        assert_eq!(
+            plan(Some(api), None, known(t0 + grace)).attempts,
+            [
+                Attempt::Gpu(Adapters::Hardware),
+                Attempt::OpenGl,
+                Attempt::Gpu(Adapters::Software)
+            ]
+        );
+    }
+
+    /// The crash report's words for a failure: when, on what, and when it is tried again.
+    #[test]
+    fn a_failure_says_when_and_when_again() {
+        // 2025-11-14 00:00 UTC.
+        let t0 = 1_763_078_400;
+        let f = Failure {
+            details: "Direct3D 12 drew no first frame within 10 s (11 s after start)".into(),
+            adapter: Some("NVIDIA GeForce RTX 4060 Laptop GPU".into()),
+            driver: Some("32.0.15.6224".into()),
+            ..failed(Why::NoFirstFrame, t0, 1)
+        };
+        assert_eq!(
+            f.said(t0 + 60),
+            "Direct3D 12 drew no first frame within 10 s (11 s after start) (on 2025-11-14, \
+             NVIDIA GeForce RTX 4060 Laptop GPU, driver 32.0.15.6224; tried again from \
+             2025-11-21, or after a driver update)"
+        );
+        let login = Failure {
+            at_login: true,
+            drivers: None,
+            adapter: None,
+            ..f.clone()
+        };
+        assert!(login.said(t0 + 60).ends_with(
+            "(on 2025-11-14, just after the session started; tried again at the next start)"
+        ));
+        let old = Failure {
+            why: Why::TooOld,
+            drivers: None,
+            adapter: None,
+            tries: 2,
+            ..f
+        };
+        assert!(old.said(t0).ends_with(
+            "(on 2025-11-14, 2 starts in a row; tried again when chosen in View → Draw with)"
+        ));
     }
 
     #[cfg(gpu)]
@@ -980,5 +3754,76 @@ mod tests {
         assert_eq!(choose(&mac, Adapters::Hardware, false), Some(0));
         assert_eq!(choose(&l, Adapters::Hardware, true), Some(1));
         assert_eq!(choose(&[(VirtualGpu, true)], Adapters::Any, true), Some(0));
+    }
+
+    /// The first frame's clock counts the API's time only: MDM's own work (making the app, its
+    /// passes) is left out, so a slow start of MDM's isn't taken for Direct3D failing (#280: 10.7
+    /// s from OpenGL's context to the first frame on the reporter's computer, at the 10 s limit).
+    #[test]
+    fn the_first_frame_clock_leaves_out_mdms_own_work() {
+        use std::time::{Duration, Instant};
+        let s = |n: u64| Duration::from_secs(n);
+        let t0 = Instant::now();
+        let mut c = FirstFrameClock::started(t0);
+        // The window and the device: 2 s, the API's.
+        assert_eq!(c.counted(t0 + s(2)), s(2));
+        // The app made in 12 s: not counted, however long.
+        c.pause(t0 + s(2));
+        assert_eq!(c.counted(t0 + s(14)), s(2));
+        c.resume(t0 + s(14));
+        // Its first pass, 3 s of MDM's, then 1 s of painting and presenting.
+        c.pause(t0 + s(14));
+        c.resume(t0 + s(17));
+        assert_eq!(c.counted(t0 + s(18)), s(3));
+        assert!(c.counted(t0 + s(18)) < FIRST_FRAME_WITHIN);
+        // A driver stuck in its first present is still caught: only its time runs.
+        assert!(c.counted(t0 + s(25)) >= FIRST_FRAME_WITHIN);
+        // Pausing twice, or resuming a running clock, changes nothing.
+        let mut d = FirstFrameClock::started(t0);
+        d.pause(t0 + s(1));
+        d.pause(t0 + s(5));
+        d.resume(t0 + s(6));
+        d.resume(t0 + s(8));
+        assert_eq!(d.counted(t0 + s(9)), s(4));
+    }
+
+    /// Why the first way is tried, for the log and the crash reports (#280).
+    #[test]
+    fn a_plan_says_why() {
+        let Some(api) = GPU else {
+            assert_eq!(plan(Some(Api::OpenGl), None, NONE).because, Because::Chosen);
+            return;
+        };
+        assert_eq!(plan(None, None, NONE).because, Because::Default);
+        assert_eq!(plan(Some(api), None, NONE).because, Because::Chosen);
+        assert_eq!(plan(Some(Api::OpenGl), None, NONE).because, Because::Chosen);
+        assert_eq!(
+            plan(Some(Api::OpenGl), None, k(true, false, false)).because,
+            Because::Chosen
+        );
+        assert_eq!(
+            plan(Some(api), None, k(true, false, false)).because,
+            Because::FailedBefore
+        );
+        assert_eq!(
+            plan(Some(api), Some("opengl"), k(true, false, false)).because,
+            Because::Override
+        );
+        // The default fails like a choice where the default is the system's API (Windows).
+        let failed_default = plan(None, None, k(true, false, false)).because;
+        if DEFAULT == api {
+            assert_eq!(failed_default, Because::FailedBefore);
+        } else {
+            assert_eq!(failed_default, Because::Default);
+        }
+        assert_eq!(
+            Because::Chosen.words("Direct3D 12"),
+            "chosen in View → Draw with"
+        );
+        assert!(
+            Because::FailedBefore
+                .words("Direct3D 12")
+                .starts_with("Direct3D 12 failed here before: ")
+        );
     }
 }

@@ -17,6 +17,9 @@ pub mod kind {
     pub const CLEAN: u32 = 5;
     /// [`super::AppState`]: what is open and running, sent when it changes.
     pub const STATE: u32 = 6;
+    /// The last lines the app logged (a JSON list of them), kept in its memory: sent with a
+    /// panic or a freeze, for a report made while the disk holds the log file's end (#1354).
+    pub const LOG: u32 = 7;
 }
 
 /// The app and the system it runs on, sent when the session starts.
@@ -64,9 +67,14 @@ pub struct Freeze {
     pub main: bool,
     pub seconds: u64,
     /// How much the window thread ran while the frame went on (None: not measured, by an older
-    /// MDM or on macOS). It tells a loop from a wait from a computer too busy to run MDM.
+    /// MDM). It tells a loop from a wait from a computer too busy to run MDM.
     #[serde(default)]
     pub busy: Option<Busy>,
+    /// What the frame was doing when the watchdog saw it stop ("the tray icon"; empty: not
+    /// known). It names the wait even when the dump comes too late to show it, as on a computer
+    /// slow to wake (#574).
+    #[serde(default)]
+    pub step: String,
 }
 
 /// The window thread's use of the processor over a stretch of a frozen frame.
@@ -76,10 +84,14 @@ pub struct Busy {
     pub wall_ms: u64,
     /// The processor time the window thread got in it (user + kernel), in ms.
     pub cpu_ms: u64,
-    /// Page faults in it (Windows: the whole process's, soft ones included; Linux: the window
-    /// thread's from disk). None where unknown.
+    /// Page faults in it (Windows and macOS: the whole process's, soft ones included; Linux: the
+    /// window thread's from disk). None where unknown.
     #[serde(default)]
     pub faults: Option<u64>,
+    /// Page-ins in it: pages of the whole process read from disk, its code or its memory (macOS;
+    /// None elsewhere, or by an older MDM). Many mean the window waited for the disk (#1515).
+    #[serde(default)]
+    pub pageins: Option<u64>,
 }
 
 /// What MDM had open and running (counts only: no addresses or file names).
@@ -128,6 +140,13 @@ pub struct Notes {
     pub state: Option<AppState>,
     pub recovered: bool,
     pub clean: bool,
+    /// A freeze was announced and its dump hasn't arrived yet: every freeze is followed by its
+    /// own dump, however long the window took to answer meanwhile (#420).
+    pub freeze_dump_due: bool,
+    /// The last lines the app logged, as it sent them with its panic or freeze (empty when it
+    /// sent none; the log file stands for them then).
+    #[serde(default)]
+    pub log: Vec<String>,
 }
 
 impl Notes {
@@ -140,30 +159,50 @@ impl Notes {
             kind::FREEZE => {
                 self.freeze = serde_json::from_slice(body).ok();
                 self.recovered = false;
+                self.freeze_dump_due = true;
             }
             kind::RECOVERED => self.recovered = true,
             kind::CLEAN => self.clean = true,
             kind::STATE => self.state = serde_json::from_slice(body).ok(),
+            kind::LOG => self.log = serde_json::from_slice(body).unwrap_or_default(),
             _ => {}
         }
     }
 
-    /// The kind of a dump that just arrived: a panic or a freeze said so first; else a native
-    /// crash.
+    /// The kind of a dump that just arrived: a panic or a freeze said so first (a freeze's dump
+    /// is the freeze's even when the window recovered before the dump was taken, #420: it was
+    /// reported as a crash in the watchdog then); else a native crash.
     pub fn dump_kind(&self) -> Kind {
         if self.panic.is_some() {
             Kind::Panic
-        } else if self.freeze.is_some() && !self.recovered {
+        } else if self.freeze_dump_due || (self.freeze.is_some() && !self.recovered) {
             Kind::Freeze
         } else {
             Kind::Crash
         }
+    }
+
+    /// A dump was written, or failed: a freeze's dump isn't owed any more.
+    pub fn dump_done(&mut self) {
+        self.freeze_dump_due = false;
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// #420: a freeze's dump is the freeze's even if the window recovered before the dump was
+    /// taken; only a later dump counts as a crash.
+    #[test]
+    fn a_freeze_dump_taken_after_recovery_is_still_the_freeze() {
+        let mut n = Notes::default();
+        n.take(kind::FREEZE, br#"{"ui_thread":7,"seconds":8}"#);
+        n.take(kind::RECOVERED, b"");
+        assert_eq!(n.dump_kind(), Kind::Freeze);
+        n.dump_done();
+        assert_eq!(n.dump_kind(), Kind::Crash, "a later dump is a real crash");
+    }
 
     #[test]
     fn notes_follow_the_messages() {
@@ -177,12 +216,17 @@ mod tests {
         n.take(kind::FREEZE, br#"{"ui_thread":7,"seconds":9}"#);
         assert_eq!(n.dump_kind(), Kind::Freeze);
         n.take(kind::RECOVERED, b"");
+        // Its dump is still due: it's the freeze's (see the test below).
+        assert_eq!(n.dump_kind(), Kind::Freeze);
+        n.dump_done();
         assert_eq!(n.dump_kind(), Kind::Crash);
         n.take(
             kind::PANIC,
             br#"{"message":"boom","location":"a.rs:1:2","thread":"main","backtrace":""}"#,
         );
         assert_eq!(n.dump_kind(), Kind::Panic);
+        n.take(kind::LOG, br#"["a line","the last line"]"#);
+        assert_eq!(n.log, ["a line", "the last line"]);
         // Unknown kinds and broken bodies change nothing.
         n.take(99, b"{}");
         n.take(kind::SESSION, b"not json");

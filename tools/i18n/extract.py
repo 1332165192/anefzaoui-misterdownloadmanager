@@ -50,6 +50,8 @@ SINKS = {
     "button": (2, ""), "button_light": (2, ""), "checkbox": (3, ""), "checkbox_until": (3, ""),
     "checkbox_light": (3, ""), "checkbox_light_until": (3, ""), "radio_light_until": (3, ""),
     "radio_light": (3, ""), "window": (2, ""), "question": (2, ""), "notice": (2, ""), "row": (1, ""), "t": (0, ""), "tc": (1, None),
+    # Several windows of a kind open at once (dialogs.rs, #1741): the title as window and question.
+    "window_nth": (2, ""), "question_nth": (2, ""),
     "tn": (1, "@plural"), "mark": (0, ""), "branch": (0, ""),
     "Item": (0, "menu"), "I": (0, "menu"), "Radio": (0, "menu"), "Sub": (0, "menu"),
     "off": (0, "menu"), "by": (0, "menu"), "link": (4, ""),
@@ -59,9 +61,9 @@ SINKS = {
     "why_disabled": (2, ""),
     # A button's width measured for its label (winui::button_fit_width): the label of a button.
     "button_fit_width": (1, ""),
-    # Where a checkbox's caption ends (winui::checkbox_caption_end); a page title's width and the
-    # title ending before a control (options.rs).
-    "checkbox_caption_end": (2, ""), "page_title_width": (2, ""), "page_title_ending": (4, ""),
+    # Where a checkbox's caption ends (winui::checkbox_caption_end); a page title's lines before a
+    # control (options.rs).
+    "checkbox_caption_end": (2, ""), "page_title_lines": (2, ""),
 }
 SINK_CALL = re.compile(
     r"\b(?:winui::|MenuEntry::|crate::i18n::|i18n::)?(" + "|".join(SINKS) + r")\s*\(")
@@ -91,13 +93,13 @@ ROLES = {
     "checkbox_light": "checkbox", "checkbox_light_until": "checkbox", "checkbox_until": "checkbox",
     "radio_light": "option (radio button)", "radio_light_until": "option (radio button)",
     "window": "window title", "question": "window title", "notice": "window title", "row": "item in the Categories tree",
+    "window_nth": "window title", "question_nth": "window title",
     "branch": "item in the Categories tree", "Item": "menu command", "I": "menu command",
     "Radio": "menu choice", "Sub": "submenu", "off": "menu command", "by": "menu choice",
     "tn": "count", "link": "link (opens a web page)", "header": "page title",
     "group": "group box title", "disabled_label": "label", "page_title": "page title",
     "why_disabled": "tooltip (why a control is greyed)", "button_fit_width": "button",
-    "checkbox_caption_end": "checkbox", "page_title_width": "page title",
-    "page_title_ending": "page title",
+    "checkbox_caption_end": "checkbox", "page_title_lines": "page title",
 }
 CONTEXT_ROLES = {
     "menu": "menu command", "toolbar": "toolbar button", "column": "column title",
@@ -108,6 +110,7 @@ PLACES = {
     "app.rs": "the main window",
     "batch.rs": "the Batch download window",
     "checksum.rs": "the Checksum window",
+    "deleter.rs": "the main window's messages (deleting downloads' files)",
     "chrome.rs": "the main window (menus, toolbar, Categories pane)",
     "dialogs.rs": "a dialog box",
     "extractq.rs": "extracting archives (a download's log, the Archive password window)",

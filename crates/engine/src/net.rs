@@ -116,7 +116,7 @@ impl Binding {
     }
 
     /// The one address a Windows client binds: IPv4 when the adapter has one.
-    fn windows_local(&self) -> Option<IpAddr> {
+    pub(crate) fn windows_local(&self) -> Option<IpAddr> {
         self.v4.map(IpAddr::V4).or(self.v6.map(IpAddr::V6))
     }
 
@@ -207,8 +207,19 @@ pub fn system_proxy(url: &url::Url) -> Option<String> {
 
 /// `builder` with its connections held to `route`: a reqwest client anywhere in MDM goes through
 /// this. `Route::Down` refuses to build one. `to_this_computer`: every connection the client
-/// makes goes to this computer (a local server, or a proxy on it), which isn't bound.
+/// makes goes to this computer (a local server, or a proxy on it), which isn't bound. On a
+/// system without certificates, its secure connections fail saying so (crate::tls, #264).
 pub fn bind_client(
+    builder: reqwest::ClientBuilder,
+    route: &Route,
+    to_this_computer: bool,
+) -> Result<reqwest::ClientBuilder, NetError> {
+    let builder = crate::tls::configure(builder);
+    bind_route(builder, route, to_this_computer)
+}
+
+/// Bind `builder` to `route` without altering its TLS configuration.
+pub(crate) fn bind_route(
     builder: reqwest::ClientBuilder,
     route: &Route,
     to_this_computer: bool,

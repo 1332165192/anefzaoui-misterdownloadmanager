@@ -32,12 +32,6 @@
   "video_sent": {
     "message": "Отправлено в Mister Download Manager"
   },
-  "video_failed": {
-    "message": "Mister Download Manager не установлен или не запустился"
-  },
-  "video_drag": {
-    "message": "Перетащите, чтобы переместить по краю видео"
-  },
   "menu_selected": {
     "message": "Загрузить выбранные ссылки с Mister Download Manager"
   },
@@ -86,6 +80,9 @@
   "popup_proxy_title": {
     "message": "Mister Download Manager загружает файлы через тот же прокси-сервер, что и этот браузер. Браузер один раз запросит у вас разрешение; отключение этой функции отменяет это разрешение."
   },
+  "popup_proxy_title_chromium": {
+    "message": "Mister Download Manager будет загружать файлы через тот же прокси-сервер, что и этот браузер. Если этот параметр отключен, расширение не будет считывать прокси-сервер браузера."
+  },
   "popup_exclude_site": {
     "message": "Никогда не загружать с $site$",
     "placeholders": {
@@ -119,6 +116,54 @@
   "popup_fix": {
     "message": "Как исправить"
   },
+  "popup_by_hand": {
+    "message": "Эта копия была загружена вручную и не будет обновляться автоматически."
+  },
+  "popup_by_hand_firefox": {
+    "message": "Эта копия была загружена вручную: она не будет обновляться автоматически, и браузер удалит ее при перезапуске."
+  },
+  "popup_store_chrome": {
+    "message": "Добавить из Chrome Web Store"
+  },
+  "popup_store_firefox": {
+    "message": "Добавить с addons.mozilla.org"
+  },
+  "popup_declined": {
+    "message": "Оставлено браузеру: $name$",
+    "placeholders": {
+      "name": {
+        "content": "$1",
+        "example": "setup.png"
+      }
+    }
+  },
+  "popup_declined_unnamed": {
+    "message": "Последняя загрузка была оставлена браузеру."
+  },
+  "declined_file_type": {
+    "message": "Тип файла отсутствует в меню «Параметры» → «Типы файлов»."
+  },
+  "declined_site": {
+    "message": "Сайт находится в меню «Параметры» → «Типы файлов», сайты, оставленные браузеру."
+  },
+  "declined_address": {
+    "message": "Адрес находится в меню «Параметры» → «Типы файлов», адреса, оставленные браузеру."
+  },
+  "declined_small": {
+    "message": "Размер меньше минимального в меню «Параметры» → «Типы файлов»."
+  },
+  "declined_browser": {
+    "message": "Этот браузер не отмечен в меню «Параметры» → «Общие»."
+  },
+  "declined_integration_off": {
+    "message": "Параметр «Использовать расширенную интеграцию с браузером» отключен в меню «Параметры» → «Общие»."
+  },
+  "declined_torrents": {
+    "message": "Это торрент, а параметр «Открывать magnet-ссылки и файлы .torrent с помощью Mister Download Manager» в настройках торрентов отключён."
+  },
+  "declined_site_access": {
+    "message": "Расширению не разрешено читать этот сайт (доступ расширения к сайту в браузере)."
+  },
   "popup_alt": {
     "message": "Удерживайте Alt при нажатии на ссылку, чтобы браузер загрузил ее."
   },
@@ -127,6 +172,12 @@
   },
   "popup_media_none": {
     "message": "На этой странице пока не найдено видео или аудио. Воспроизведите его, затем откройте это снова."
+  },
+  "popup_media_streamed": {
+    "message": "Плеер этой страницы передаёт видео частями, поэтому показать в списке нечего. Наведите указатель на видео и нажмите его кнопку «Скачать видео»."
+  },
+  "popup_media_store": {
+    "message": "Правила Интернет-магазина Chrome не позволяют этой копии дополнения работать с видео на этом сайте. Что можно сделать, описано в разделе «Справка»."
   },
   "popup_media_download": {
     "message": "Скачать"
@@ -138,9 +189,739 @@
     "message": "Прямой эфир"
   },
   "video_off": {
-    "message": "Кнопка загрузки отключена на этом сайте"
+    "message": "Отключено на этом сайте"
   },
   "video_drm": {
-    "message": "Защищенное видео: его нельзя сохранить"
+    "message": "Защищенное видео"
+  },
+  "video_unnamed": {
+    "message": "Не удалось определить, что это за видео: откройте его страницу и попробуйте там"
+  },
+  "video_looking": {
+    "message": "Поиск доступных качеств…"
+  },
+  "video_no_choices": {
+    "message": "Здесь нет видео для скачивания"
+  },
+  "video_playlist": {
+    "message": "Список видео: выберите их в Mister Download Manager"
+  },
+  "video_no_ytdlp": {
+    "message": "Для этого видео Mister Download Manager нужен yt-dlp"
+  },
+  "video_too_long": {
+    "message": "Поиск занял слишком много времени"
+  },
+  "video_busy": {
+    "message": "Mister Download Manager занят другими видео"
+  },
+  "video_queued": {
+    "message": "Добавлено в очередь"
+  },
+  "video_failed_lookup": {
+    "message": "Не удалось выполнить поиск"
+  },
+  "video_tab_video": {
+    "message": "Видео"
+  },
+  "video_tab_audio": {
+    "message": "Аудио"
+  },
+  "video_open_post": {
+    "message": "Откройте запись, чтобы скачать"
+  },
+  "popup_send_to": {
+    "message": "Отправлять загрузки в"
+  },
+  "popup_send_here": {
+    "message": "Этот компьютер"
+  },
+  "popup_send_remote": {
+    "message": "Другой Mister Download Manager (сервер)"
+  },
+  "popup_remote_code": {
+    "message": "Код сопряжения"
+  },
+  "popup_remote_open": {
+    "message": "Открыть"
+  },
+  "popup_remote_pair": {
+    "message": "Сопрячь"
+  },
+  "popup_remote_help": {
+    "message": "Откройте его адрес один раз и примите его сертификат, затем введите код из его «Параметров», «Удаленного доступа», «Сопрячь устройство» (или misterdownloadmanager-cli pair)."
+  },
+  "status_remote": {
+    "message": "Загрузки отправляются на $address$",
+    "placeholders": {
+      "address": {
+        "content": "$1",
+        "example": "https://192.168.1.10:8463/"
+      }
+    }
+  },
+  "remote_address": {
+    "message": "Введите его адрес https://."
+  },
+  "remote_unreachable": {
+    "message": "Недоступно. Откройте его адрес один раз в этом браузере и примите его сертификат, затем повторите попытку."
+  },
+  "remote_wrong_code": {
+    "message": "Неверный код."
+  },
+  "remote_no_code": {
+    "message": "Сейчас код не отображается: сначала нажмите «Сопрячь устройство» там."
+  },
+  "remote_too_soon": {
+    "message": "Подождите немного, затем повторите попытку."
+  },
+  "remote_failed": {
+    "message": "Не удалось. Повторите попытку."
+  },
+  "remote_device_name": {
+    "message": "Расширение браузера"
+  },
+  "popup_media_title_name": {
+    "message": "Добавлять заголовок страницы перед именами медиафайлов"
+  },
+  "popup_images": {
+    "message": "Изображения на этой странице"
+  },
+  "popup_images_text": {
+    "message": "Найти изображения этой страницы в максимально возможном размере, затем отправить нужные в Link grabber."
+  },
+  "popup_images_find": {
+    "message": "Найти изображения"
+  },
+  "popup_images_min": {
+    "message": "Минимальный размер в пикселях"
+  },
+  "popup_images_width": {
+    "message": "Минимальная ширина в пикселях"
+  },
+  "popup_images_height": {
+    "message": "Минимальная высота в пикселях"
+  },
+  "popup_images_types": {
+    "message": "Типы изображений"
+  },
+  "popup_images_other": {
+    "message": "Другие"
+  },
+  "popup_images_count": {
+    "message": "Выбрано $shown$ из $total$",
+    "placeholders": {
+      "shown": {
+        "content": "$1",
+        "example": "12"
+      },
+      "total": {
+        "content": "$2",
+        "example": "40"
+      }
+    }
+  },
+  "popup_images_unsized": {
+    "message": "Размер не указан, сохранено: $n$",
+    "placeholders": {
+      "n": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
+  "popup_images_send": {
+    "message": "Отправить в Link grabber"
+  },
+  "popup_images_sent": {
+    "message": "Отправлено в Link grabber: отметьте те, которые нужно загрузить."
+  },
+  "popup_images_none": {
+    "message": "Изображения на этой странице не найдены."
+  },
+  "popup_images_unreadable": {
+    "message": "Браузер не позволяет дополнениям читать эту страницу."
+  },
+  "video_cant_save": {
+    "message": "невозможно сохранить"
+  },
+  "video_open_post_button": {
+    "message": "Открыть запись"
+  },
+  "video_drag_dots": {
+    "message": "Перетащите точки, чтобы переместить ее в другой угол или за пределы видео"
+  },
+  "video_tip": {
+    "message": "Скачать $what$",
+    "placeholders": {
+      "what": {
+        "content": "$1",
+        "example": "1080p MP4 · 412 MB"
+      }
+    }
+  },
+  "video_tip_best": {
+    "message": "Скачать в лучшем качестве"
+  },
+  "video_sending": {
+    "message": "Отправка в MDM..."
+  },
+  "video_added": {
+    "message": "Добавлено в MDM"
+  },
+  "video_show": {
+    "message": "Показать"
+  },
+  "video_no_answer": {
+    "message": "MDM не отвечает"
+  },
+  "video_get_mdm": {
+    "message": "Получить MDM"
+  },
+  "video_retry": {
+    "message": "Повторить"
+  },
+  "video_turn_on": {
+    "message": "Включить"
+  },
+  "video_best": {
+    "message": "лучшее"
+  },
+  "video_all_qualities": {
+    "message": "Все качества и субтитры..."
+  },
+  "video_part": {
+    "message": "Загрузить часть отсюда..."
+  },
+  "video_failed": {
+    "message": "Mister Download Manager не установлен или не запустился"
+  },
+  "video_download_best": {
+    "message": "Скачать лучшее"
+  },
+  "video_original": {
+    "message": "оригинал"
+  },
+  "video_compatible": {
+    "message": "Наиболее совместимый"
+  },
+  "popup_video_hide_fullscreen": {
+    "message": "Скрывать кнопку загрузки в полноэкранном режиме"
+  },
+  "popup_video_hide_fullscreen_title": {
+    "message": "Пока страница находится в полноэкранном режиме, её видео не показывают кнопку «Загрузить видео»"
+  },
+  "popup_remote_forget": {
+    "message": "Забыть"
+  },
+  "popup_gear": {
+    "message": "Параметры в Mister Download Manager"
+  },
+  "popup_tabs": {
+    "message": "Разделы всплывающего окна"
+  },
+  "popup_tab_downloads": {
+    "message": "Загрузки"
+  },
+  "popup_tab_page": {
+    "message": "Эта страница"
+  },
+  "popup_tab_settings": {
+    "message": "Параметры"
+  },
+  "popup_conn": {
+    "message": "Подключено · $version$",
+    "placeholders": {
+      "version": {
+        "content": "$1",
+        "example": "0.5.2"
+      }
+    }
+  },
+  "popup_conn_plain": {
+    "message": "Подключено"
+  },
+  "popup_conn_off": {
+    "message": "Нет подключения"
+  },
+  "popup_conn_paused": {
+    "message": "Приостановлено"
+  },
+  "popup_conn_update": {
+    "message": "Обновить Mister Download Manager"
+  },
+  "popup_conn_remote": {
+    "message": "Отправка на $server$",
+    "placeholders": {
+      "server": {
+        "content": "$1",
+        "example": "192.168.1.10:8463"
+      }
+    }
+  },
+  "popup_cancel": {
+    "message": "Отмена"
+  },
+  "popup_page_none": {
+    "message": "Это не веб-страница: здесь нечего делать."
+  },
+  "popup_exclude_by_rule": {
+    "message": "Оставлено браузеру по правилу в параметрах"
+  },
+  "popup_dl_search": {
+    "message": "Поиск загрузок"
+  },
+  "popup_dl_filters": {
+    "message": "Показать"
+  },
+  "popup_dl_all": {
+    "message": "Все"
+  },
+  "popup_dl_running": {
+    "message": "Выполняется"
+  },
+  "popup_dl_done_filter": {
+    "message": "Готово"
+  },
+  "popup_dl_failed_filter": {
+    "message": "Сбой"
+  },
+  "popup_dl_clear": {
+    "message": "Очистить завершенные"
+  },
+  "popup_dl_running_count": {
+    "message": "Загружается: $count$",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "2"
+      }
+    }
+  },
+  "popup_dl_remote": {
+    "message": "Это загрузки Mister Download Manager на $server$. Откройте их файлы там.",
+    "placeholders": {
+      "server": {
+        "content": "$1",
+        "example": "192.168.1.10:8463"
+      }
+    }
+  },
+  "popup_dl_more": {
+    "message": "Показаны $shown$ из $total$ новейших. Mister Download Manager перечисляет их все.",
+    "placeholders": {
+      "shown": {
+        "content": "$1",
+        "example": "60"
+      },
+      "total": {
+        "content": "$2",
+        "example": "245"
+      }
+    }
+  },
+  "popup_dl_of": {
+    "message": "$done$ из $size$",
+    "placeholders": {
+      "done": {
+        "content": "$1",
+        "example": "12.3 MB"
+      },
+      "size": {
+        "content": "$2",
+        "example": "48.7 MB"
+      }
+    }
+  },
+  "popup_dl_left": {
+    "message": "Осталось $time$",
+    "placeholders": {
+      "time": {
+        "content": "$1",
+        "example": "0:42"
+      }
+    }
+  },
+  "popup_dl_starting": {
+    "message": "Запуск..."
+  },
+  "popup_dl_paused": {
+    "message": "Приостановлено"
+  },
+  "popup_dl_waiting": {
+    "message": "Ожидание"
+  },
+  "popup_dl_done": {
+    "message": "Готово"
+  },
+  "popup_dl_just_now": {
+    "message": "только что"
+  },
+  "popup_dl_failed": {
+    "message": "Сбой"
+  },
+  "popup_dl_failed_why": {
+    "message": "Сбой: $why$",
+    "placeholders": {
+      "why": {
+        "content": "$1",
+        "example": "the server refused the connection"
+      }
+    }
+  },
+  "popup_dl_gone": {
+    "message": "Файл удален или перемещен"
+  },
+  "popup_dl_loading": {
+    "message": "Поиск загрузок..."
+  },
+  "popup_dl_none": {
+    "message": "Загрузок пока нет"
+  },
+  "popup_dl_none_text": {
+    "message": "То, что вы загружаете с помощью Mister Download Manager, отображается здесь."
+  },
+  "popup_dl_no_match": {
+    "message": "Ничего не найдено"
+  },
+  "popup_dl_no_match_text": {
+    "message": "Имя или адрес загрузки не содержит «$words$».",
+    "placeholders": {
+      "words": {
+        "content": "$1",
+        "example": "report"
+      }
+    }
+  },
+  "popup_dl_show_all": {
+    "message": "Показать все загрузки"
+  },
+  "popup_list_off": {
+    "message": "Mister Download Manager не запущен"
+  },
+  "popup_list_off_text": {
+    "message": "Запустите, чтобы увидеть здесь свои загрузки."
+  },
+  "popup_list_start": {
+    "message": "Запустить Mister Download Manager"
+  },
+  "popup_list_old": {
+    "message": "Обновить Mister Download Manager"
+  },
+  "popup_list_old_text": {
+    "message": "Эта версия пока не может отображать здесь свои загрузки."
+  },
+  "popup_list_busy": {
+    "message": "Mister Download Manager занят. Повторная попытка..."
+  },
+  "popup_list_unreached": {
+    "message": "Не удаётся подключиться к Mister Download Manager"
+  },
+  "popup_list_remote_unreachable": {
+    "message": "Не удаётся подключиться к Mister Download Manager на сервере $server$",
+    "placeholders": {
+      "server": {
+        "content": "$1",
+        "example": "192.168.1.10:8463"
+      }
+    }
+  },
+  "popup_list_remote_unreachable_text": {
+    "message": "Убедитесь, что он запущен и что этот браузер принимает его сертификат («Параметры» → «Отправлять загрузки в» → «Открыть его»).",
+    "placeholders": {
+      "server": {
+        "content": "$1",
+        "example": "192.168.1.10:8463"
+      }
+    }
+  },
+  "popup_act_open": {
+    "message": "Открыть"
+  },
+  "popup_act_open_named": {
+    "message": "Открыть $file$",
+    "placeholders": {
+      "file": {
+        "content": "$1",
+        "example": "report.pdf"
+      }
+    }
+  },
+  "popup_act_folder": {
+    "message": "Показать в папке"
+  },
+  "popup_act_folder_named": {
+    "message": "Показать $file$ в папке",
+    "placeholders": {
+      "file": {
+        "content": "$1",
+        "example": "report.pdf"
+      }
+    }
+  },
+  "popup_act_copy_file": {
+    "message": "Копировать файл"
+  },
+  "popup_act_share": {
+    "message": "Поделиться..."
+  },
+  "popup_act_copy_link": {
+    "message": "Копировать ссылку"
+  },
+  "popup_act_pause": {
+    "message": "Приостановить"
+  },
+  "popup_act_pause_named": {
+    "message": "Приостановить $file$",
+    "placeholders": {
+      "file": {
+        "content": "$1",
+        "example": "report.pdf"
+      }
+    }
+  },
+  "popup_act_resume": {
+    "message": "Возобновить"
+  },
+  "popup_act_resume_named": {
+    "message": "Возобновить $file$",
+    "placeholders": {
+      "file": {
+        "content": "$1",
+        "example": "report.pdf"
+      }
+    }
+  },
+  "popup_act_again": {
+    "message": "Скачать снова"
+  },
+  "popup_act_remove": {
+    "message": "Удалить из списка"
+  },
+  "popup_act_delete": {
+    "message": "Удалить файл..."
+  },
+  "popup_act_more": {
+    "message": "Дополнительные действия"
+  },
+  "popup_act_more_named": {
+    "message": "Дополнительные действия для $file$",
+    "placeholders": {
+      "file": {
+        "content": "$1",
+        "example": "report.pdf"
+      }
+    }
+  },
+  "popup_ask_delete_title": {
+    "message": "Удалить файл?"
+  },
+  "popup_ask_delete": {
+    "message": "$file$ будет удален с вашего компьютера, а загрузка — из списка. Это действие невозможно отменить.",
+    "placeholders": {
+      "file": {
+        "content": "$1",
+        "example": "report.pdf"
+      }
+    }
+  },
+  "popup_ask_delete_ok": {
+    "message": "Удалить"
+  },
+  "popup_ask_clear_title": {
+    "message": "Очистить завершенные загрузки?"
+  },
+  "popup_ask_clear": {
+    "message": "$count$ завершенных загрузок будут удалены из списка. Их файлы останутся на месте.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "8"
+      }
+    }
+  },
+  "popup_ask_clear_ok": {
+    "message": "Очистить"
+  },
+  "popup_said_file": {
+    "message": "Скопировано $file$. Вставьте его в папку, чат или сообщение.",
+    "placeholders": {
+      "file": {
+        "content": "$1",
+        "example": "report.pdf"
+      }
+    }
+  },
+  "popup_said_link": {
+    "message": "Ссылка скопирована"
+  },
+  "popup_said_removed": {
+    "message": "$file$ удален из списка",
+    "placeholders": {
+      "file": {
+        "content": "$1",
+        "example": "report.pdf"
+      }
+    }
+  },
+  "popup_said_deleted": {
+    "message": "$file$ удален",
+    "placeholders": {
+      "file": {
+        "content": "$1",
+        "example": "report.pdf"
+      }
+    }
+  },
+  "popup_said_again": {
+    "message": "Повторная загрузка $file$",
+    "placeholders": {
+      "file": {
+        "content": "$1",
+        "example": "report.pdf"
+      }
+    }
+  },
+  "popup_said_cleared": {
+    "message": "Завершенные загрузки очищены"
+  },
+  "popup_act_gone": {
+    "message": "Эта загрузка больше не в списке."
+  },
+  "popup_act_missing": {
+    "message": "Его файл больше не находится там, где он был сохранен (перемещен или удален)."
+  },
+  "popup_act_running": {
+    "message": "Сначала приостановите."
+  },
+  "popup_act_cant": {
+    "message": "Это действие сейчас невозможно выполнить для этой загрузки."
+  },
+  "popup_act_unsupported": {
+    "message": "Эта система не может этого сделать."
+  },
+  "popup_act_off": {
+    "message": "Mister Download Manager не запущен."
+  },
+  "popup_act_busy": {
+    "message": "Mister Download Manager не ответил вовремя. Повторите попытку."
+  },
+  "popup_act_failed": {
+    "message": "Не удалось. Повторите попытку."
+  },
+  "status_running": {
+    "message": "Загружается: $count$",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "2"
+      }
+    }
+  },
+  "popup_dl_open_remote": {
+    "message": "Открыть его страницу"
+  },
+  "video_home": {
+    "message": "Вернуть кнопку на место"
+  },
+  "video_filter_all": {
+    "message": "Все"
+  },
+  "video_filter_audio": {
+    "message": "Только аудио"
+  },
+  "video_filter_kind": {
+    "message": "Показать"
+  },
+  "video_filter_type": {
+    "message": "Тип файла"
+  },
+  "video_filter_codec": {
+    "message": "Кодек"
+  },
+  "popup_video_reset_text": {
+    "message": "Кнопка загрузки над видео"
+  },
+  "popup_video_reset_sub": {
+    "message": "Место, куда вы ее переместили, и фильтры ее меню на каждом сайте"
+  },
+  "popup_video_reset": {
+    "message": "Сбросить"
+  },
+  "popup_video_reset_done": {
+    "message": "Кнопка вернулась на место, в меню отображаются все параметры на каждом сайте"
+  },
+  "status_links_sent": {
+    "message": "Ссылки отправлены: $count$",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "10"
+      }
+    }
+  },
+  "status_links_cut": {
+    "message": "Ссылки отправлены: $sent$, $left$ пропущено",
+    "placeholders": {
+      "sent": {
+        "content": "$1",
+        "example": "100"
+      },
+      "left": {
+        "content": "$2",
+        "example": "20"
+      }
+    }
+  },
+  "status_links_partial": {
+    "message": "Ссылки отправлены: $sent$, отклонены: $refused$",
+    "placeholders": {
+      "sent": {
+        "content": "$1",
+        "example": "5"
+      },
+      "refused": {
+        "content": "$2",
+        "example": "2"
+      }
+    }
+  },
+  "status_links_partial_cut": {
+    "message": "Ссылки отправлены: $sent$, отклонены: $refused$, $left$ пропущено",
+    "placeholders": {
+      "sent": {
+        "content": "$1",
+        "example": "5"
+      },
+      "refused": {
+        "content": "$2",
+        "example": "2"
+      },
+      "left": {
+        "content": "$3",
+        "example": "1"
+      }
+    }
+  },
+  "status_links_refused": {
+    "message": "Ссылки отклонены: $count$",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
+  "status_links_none": {
+    "message": "Нет ссылок для захвата ($left$ пропущено)",
+    "placeholders": {
+      "left": {
+        "content": "$1",
+        "example": "5"
+      }
+    }
+  },
+  "status_unreachable": {
+    "message": "Сервер недоступен"
   }
 }

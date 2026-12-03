@@ -15,10 +15,10 @@
     "message": "Diğer seçenekler"
   },
   "video_hide_here": {
-    "message": "Bu videoda gizle"
+    "message": "Yalnızca bu videoda gizle"
   },
   "video_never_site": {
-    "message": "$site$ üzerinde asla gösterme",
+    "message": "$site$ sitesinde bir daha gösterme",
     "placeholders": {
       "site": {
         "content": "$1",
@@ -31,12 +31,6 @@
   },
   "video_sent": {
     "message": "Mister Download Manager uygulamasına gönderildi"
-  },
-  "video_failed": {
-    "message": "Mister Download Manager yüklü değil veya başlamadı"
-  },
-  "video_drag": {
-    "message": "Videonun kenarı boyunca taşımak için sürükleyin"
   },
   "menu_selected": {
     "message": "Seçili bağlantıları Mister Download Manager ile indir"
@@ -66,28 +60,31 @@
     "message": "Mister Download Manager uzantının bu kopyasını kabul etmiyor"
   },
   "status_not_running": {
-    "message": "Mister Download Manager zamanında başlamadı"
+    "message": "Mister Download Manager zamanında başlatılamadı"
   },
   "status_host_failed": {
-    "message": "Mister Download Manager bağlantısı başarısız oldu"
+    "message": "Mister Download Manager ile bağlantı kurulamadı"
   },
   "status_too_large": {
-    "message": "Bu indirmenin ayrıntıları devredilemeyecek kadar büyüktü"
+    "message": "Bu indirmenin ayrıntıları aktarılamayacak kadar büyüktü"
   },
   "status_update_app": {
-    "message": "Bu uzantının sunduğu her şeyi kullanmak için Mister Download Manager uygulamasını güncelleyin"
+    "message": "Bu uzantının sunduğu tüm özellikleri kullanmak için Mister Download Manager uygulamasını güncelle"
   },
   "popup_take": {
-    "message": "Bu tarayıcıdan indirmeleri al"
+    "message": "İndirmeleri bu tarayıcıdan al"
   },
   "popup_proxy": {
     "message": "İndirmeleri bu tarayıcının proxy veya VPN uzantısı üzerinden gönder"
   },
   "popup_proxy_title": {
-    "message": "Mister Download Manager daha sonra bu tarayıcıyla aynı proxy üzerinden indirir. Tarayıcı sizden bir kez izin vermenizi ister; bunu kapatmak bu izni geri alır."
+    "message": "Mister Download Manager daha sonra bu tarayıcıyla aynı proxy üzerinden indirme yapar. Tarayıcı bir kez izin vermenizi ister; bu seçeneği kapatmak verilen izni geri alır."
+  },
+  "popup_proxy_title_chromium": {
+    "message": "Bu özellik açıkken Mister Download Manager, bu tarayıcıyla aynı proxy üzerinden indirme yapar. Kapalıyken uzantı, tarayıcının proxy ayarlarını okumaz."
   },
   "popup_exclude_site": {
-    "message": "$site$ adresinden indirmeleri asla alma",
+    "message": "$site$ sitesindeki indirmeleri artık alma",
     "placeholders": {
       "site": {
         "content": "$1",
@@ -96,7 +93,7 @@
     }
   },
   "popup_excluded": {
-    "message": "$site$ adresinden indirmeler tarayıcıda kalır",
+    "message": "$site$ adresinden yapılan indirmeler tarayıcıda kalır",
     "placeholders": {
       "site": {
         "content": "$1",
@@ -119,14 +116,68 @@
   "popup_fix": {
     "message": "Nasıl düzeltilir"
   },
+  "popup_by_hand": {
+    "message": "Bu kopya elle yüklendi ve kendini güncellemeyecek."
+  },
+  "popup_by_hand_firefox": {
+    "message": "Bu kopya elle yüklendi: kendini güncellemez ve tarayıcı yeniden başlatıldığında kaldırılır."
+  },
+  "popup_store_chrome": {
+    "message": "Chrome Web Mağazası'ndan ekle"
+  },
+  "popup_store_firefox": {
+    "message": "addons.mozilla.org adresinden ekle"
+  },
+  "popup_declined": {
+    "message": "Tarayıcıya bırakıldı: $name$",
+    "placeholders": {
+      "name": {
+        "content": "$1",
+        "example": "setup.png"
+      }
+    }
+  },
+  "popup_declined_unnamed": {
+    "message": "Son indirme tarayıcıya bırakıldı."
+  },
+  "declined_file_type": {
+    "message": "Türü, Seçenekler → Dosya türleri bölümünde değil."
+  },
+  "declined_site": {
+    "message": "Sitesi, Seçenekler → Dosya türleri, tarayıcıya bırakılan siteler bölümünde."
+  },
+  "declined_address": {
+    "message": "Adresi, Seçenekler → Dosya türleri, tarayıcıya bırakılan adresler bölümünde."
+  },
+  "declined_small": {
+    "message": "Seçenekler → Dosya türleri bölümündeki minimum boyuttan küçük."
+  },
+  "declined_browser": {
+    "message": "Bu tarayıcı, Seçenekler → Genel bölümünde işaretli değil."
+  },
+  "declined_integration_off": {
+    "message": "Gelişmiş tarayıcı entegrasyonunu kullan seçeneği, Seçenekler → Genel bölümünde kapalı."
+  },
+  "declined_torrents": {
+    "message": "Bu bir torrent ve Torrent ayarlarında Mister Download Manager ile mıknatıs bağlantılarını ve .torrent dosyalarını aç seçeneği kapalı."
+  },
+  "declined_site_access": {
+    "message": "Uzantının bu siteyi okumasına izin verilmiyor (tarayıcının site erişimi)."
+  },
   "popup_alt": {
-    "message": "Bir bağlantıya tıklarken Alt tuşunu basılı tutarak tarayıcının indirmesini sağlayın."
+    "message": "Tarayıcının bir bağlantıyı indirmesini sağlamak için tıklarken Alt tuşunu basılı tutun."
   },
   "popup_media": {
     "message": "Bu sayfadaki medya"
   },
   "popup_media_none": {
-    "message": "Bu sayfada henüz video veya ses bulunamadı. Oynatın, ardından bunu tekrar açın."
+    "message": "Bu sayfada henüz video veya ses bulunamadı. Oynatıp tekrar açın."
+  },
+  "popup_media_streamed": {
+    "message": "Bu sayfanın oynatıcısı videoyu parçalar hâlinde akışla aktarıyor, bu yüzden listelenecek bir dosya yok. Videonun üzerine gelin ve Videoyu indir düğmesini kullanın."
+  },
+  "popup_media_store": {
+    "message": "Chrome Web Mağazası kuralları, eklentinin bu kopyasını bu sitenin videolarından uzak tutuyor. Neler yapabileceğinizi Yardım'da bulabilirsiniz."
   },
   "popup_media_download": {
     "message": "İndir"
@@ -138,9 +189,739 @@
     "message": "Canlı"
   },
   "video_off": {
-    "message": "Bu sitede indirme düğmesi kapalı"
+    "message": "Bu sitede kapalı"
   },
   "video_drm": {
-    "message": "Korumalı video: kaydedilemez"
+    "message": "Korumalı video"
+  },
+  "video_unnamed": {
+    "message": "Bunun hangi video olduğu anlaşılamıyor: videonun kendi sayfasını açıp orada deneyin"
+  },
+  "video_looking": {
+    "message": "Kaliteler aranıyor…"
+  },
+  "video_no_choices": {
+    "message": "Burada indirilecek video yok"
+  },
+  "video_playlist": {
+    "message": "Bir video listesi: videoları Mister Download Manager uygulamasında seçin"
+  },
+  "video_no_ytdlp": {
+    "message": "Mister Download Manager uygulamasının bu video için yt-dlp'ye ihtiyacı var"
+  },
+  "video_too_long": {
+    "message": "Arama çok uzun sürdü"
+  },
+  "video_busy": {
+    "message": "Mister Download Manager diğer videolarla meşgul"
+  },
+  "video_queued": {
+    "message": "Sıraya eklendi"
+  },
+  "video_failed_lookup": {
+    "message": "Aranamadı"
+  },
+  "video_tab_video": {
+    "message": "Video"
+  },
+  "video_tab_audio": {
+    "message": "Ses"
+  },
+  "video_open_post": {
+    "message": "İndirmek için gönderiyi açın"
+  },
+  "popup_send_to": {
+    "message": "İndirmeleri şuraya gönder"
+  },
+  "popup_send_here": {
+    "message": "Bu bilgisayar"
+  },
+  "popup_send_remote": {
+    "message": "Başka bir Mister Download Manager (bir sunucu)"
+  },
+  "popup_remote_code": {
+    "message": "Eşleme kodu"
+  },
+  "popup_remote_open": {
+    "message": "Aç"
+  },
+  "popup_remote_pair": {
+    "message": "Eşle"
+  },
+  "popup_remote_help": {
+    "message": "Adresini bir kez açın ve sertifikasını kabul edin, sonra Seçenekler, Uzak, Bir cihazı eşle'den (veya misterdownloadmanager-cli pair) bir kod girin."
+  },
+  "status_remote": {
+    "message": "İndirmeler $address$ adresine gidiyor",
+    "placeholders": {
+      "address": {
+        "content": "$1",
+        "example": "https://192.168.1.10:8463/"
+      }
+    }
+  },
+  "remote_address": {
+    "message": "https:// adresini girin."
+  },
+  "remote_unreachable": {
+    "message": "Ulaşılamadı. Bu tarayıcıda adresini bir kez açın ve sertifikasını kabul edin, sonra tekrar deneyin."
+  },
+  "remote_wrong_code": {
+    "message": "Yanlış kod."
+  },
+  "remote_no_code": {
+    "message": "Şu anda kod göstermiyor: önce oradaki Bir cihazı eşle'ye tıklayın."
+  },
+  "remote_too_soon": {
+    "message": "Biraz bekleyin, sonra tekrar deneyin."
+  },
+  "remote_failed": {
+    "message": "İşe yaramadı. Tekrar deneyin."
+  },
+  "remote_device_name": {
+    "message": "Tarayıcı uzantısı"
+  },
+  "popup_media_title_name": {
+    "message": "Medya dosyası adlarının önüne sayfa başlığını ekle"
+  },
+  "popup_images": {
+    "message": "Bu sayfadaki görseller"
+  },
+  "popup_images_text": {
+    "message": "Bu sayfadaki resimleri listelediği en büyük boyutta bul, ardından istediklerini Bağlantı yakalayıcıya gönder."
+  },
+  "popup_images_find": {
+    "message": "Görselleri bul"
+  },
+  "popup_images_min": {
+    "message": "Piksel cinsinden en küçük boyut"
+  },
+  "popup_images_width": {
+    "message": "En küçük genişlik, piksel olarak"
+  },
+  "popup_images_height": {
+    "message": "En küçük yükseklik, piksel olarak"
+  },
+  "popup_images_types": {
+    "message": "Görsel türleri"
+  },
+  "popup_images_other": {
+    "message": "Diğer"
+  },
+  "popup_images_count": {
+    "message": "$total$ taneden $shown$ tanesi seçildi",
+    "placeholders": {
+      "shown": {
+        "content": "$1",
+        "example": "12"
+      },
+      "total": {
+        "content": "$2",
+        "example": "40"
+      }
+    }
+  },
+  "popup_images_unsized": {
+    "message": "Boyutu belirtilmemiş, tutuldu: $n$",
+    "placeholders": {
+      "n": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
+  "popup_images_send": {
+    "message": "Bağlantı yakalayıcıya gönder"
+  },
+  "popup_images_sent": {
+    "message": "Bağlantı yakalayıcıya gönderildi: indirmek istediklerinizi orada işaretleyin."
+  },
+  "popup_images_none": {
+    "message": "Bu sayfada görsel bulunamadı."
+  },
+  "popup_images_unreadable": {
+    "message": "Tarayıcı, eklentilerin bu sayfayı okumasına izin vermiyor."
+  },
+  "video_cant_save": {
+    "message": "kaydedilemez"
+  },
+  "video_open_post_button": {
+    "message": "Gönderiyi aç"
+  },
+  "video_drag_dots": {
+    "message": "Başka bir köşeye veya videonun dışına taşımak için noktaları sürükleyin"
+  },
+  "video_tip": {
+    "message": "$what$ indir",
+    "placeholders": {
+      "what": {
+        "content": "$1",
+        "example": "1080p MP4 · 412 MB"
+      }
+    }
+  },
+  "video_tip_best": {
+    "message": "En iyi kaliteyi indir"
+  },
+  "video_sending": {
+    "message": "MDM'ye gönderiliyor..."
+  },
+  "video_added": {
+    "message": "MDM'ye eklendi"
+  },
+  "video_show": {
+    "message": "Göster"
+  },
+  "video_no_answer": {
+    "message": "MDM yanıt vermedi"
+  },
+  "video_get_mdm": {
+    "message": "MDM'yi yükle"
+  },
+  "video_retry": {
+    "message": "Tekrar dene"
+  },
+  "video_turn_on": {
+    "message": "Aç"
+  },
+  "video_best": {
+    "message": "en iyi"
+  },
+  "video_all_qualities": {
+    "message": "Tüm kaliteler ve altyazılar..."
+  },
+  "video_part": {
+    "message": "Buradan bir bölüm indir..."
+  },
+  "video_failed": {
+    "message": "Mister Download Manager yüklü değil veya başlatılamadı"
+  },
+  "video_download_best": {
+    "message": "En iyi kaliteyi indir"
+  },
+  "video_original": {
+    "message": "orijinal"
+  },
+  "video_compatible": {
+    "message": "En uyumlu"
+  },
+  "popup_video_hide_fullscreen": {
+    "message": "Tam ekrandayken indirme düğmesini gizle"
+  },
+  "popup_video_hide_fullscreen_title": {
+    "message": "Sayfa tam ekrandayken videolarda “Video indir” düğmesi görünmez"
+  },
+  "popup_remote_forget": {
+    "message": "Unut"
+  },
+  "popup_gear": {
+    "message": "Mister Download Manager Seçenekleri"
+  },
+  "popup_tabs": {
+    "message": "Açılır pencere bölümleri"
+  },
+  "popup_tab_downloads": {
+    "message": "İndirilenler"
+  },
+  "popup_tab_page": {
+    "message": "Bu sayfa"
+  },
+  "popup_tab_settings": {
+    "message": "Ayarlar"
+  },
+  "popup_conn": {
+    "message": "Bağlandı · $version$",
+    "placeholders": {
+      "version": {
+        "content": "$1",
+        "example": "0.5.2"
+      }
+    }
+  },
+  "popup_conn_plain": {
+    "message": "Bağlandı"
+  },
+  "popup_conn_off": {
+    "message": "Bağlı değil"
+  },
+  "popup_conn_paused": {
+    "message": "Duraklatıldı"
+  },
+  "popup_conn_update": {
+    "message": "Mister Download Manager uygulamasını güncelle"
+  },
+  "popup_conn_remote": {
+    "message": "$server$ adresine gönderiliyor",
+    "placeholders": {
+      "server": {
+        "content": "$1",
+        "example": "192.168.1.10:8463"
+      }
+    }
+  },
+  "popup_cancel": {
+    "message": "İptal"
+  },
+  "popup_page_none": {
+    "message": "Bu bir web sayfası değil: burada yapılacak bir şey yok."
+  },
+  "popup_exclude_by_rule": {
+    "message": "Seçenekler'deki bir kural nedeniyle tarayıcıya bırakıldı"
+  },
+  "popup_dl_search": {
+    "message": "İndirmeleri ara"
+  },
+  "popup_dl_filters": {
+    "message": "Göster"
+  },
+  "popup_dl_all": {
+    "message": "Tümü"
+  },
+  "popup_dl_running": {
+    "message": "Çalışıyor"
+  },
+  "popup_dl_done_filter": {
+    "message": "Tamamlandı"
+  },
+  "popup_dl_failed_filter": {
+    "message": "Başarısız"
+  },
+  "popup_dl_clear": {
+    "message": "Tamamlananları temizle"
+  },
+  "popup_dl_running_count": {
+    "message": "$count$ indirme şu anda indiriliyor",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "2"
+      }
+    }
+  },
+  "popup_dl_remote": {
+    "message": "Bunlar, $server$ adresindeki Mister Download Manager indirmeleridir. Dosyalarını orada açın.",
+    "placeholders": {
+      "server": {
+        "content": "$1",
+        "example": "192.168.1.10:8463"
+      }
+    }
+  },
+  "popup_dl_more": {
+    "message": "En yeni $shown$ indirme, toplam $total$ indirme arasından gösteriliyor. Mister Download Manager hepsini listeler.",
+    "placeholders": {
+      "shown": {
+        "content": "$1",
+        "example": "60"
+      },
+      "total": {
+        "content": "$2",
+        "example": "245"
+      }
+    }
+  },
+  "popup_dl_of": {
+    "message": "$size$ boyutunun $done$ kadarı",
+    "placeholders": {
+      "done": {
+        "content": "$1",
+        "example": "12.3 MB"
+      },
+      "size": {
+        "content": "$2",
+        "example": "48.7 MB"
+      }
+    }
+  },
+  "popup_dl_left": {
+    "message": "$time$ kaldı",
+    "placeholders": {
+      "time": {
+        "content": "$1",
+        "example": "0:42"
+      }
+    }
+  },
+  "popup_dl_starting": {
+    "message": "Başlatılıyor..."
+  },
+  "popup_dl_paused": {
+    "message": "Duraklatıldı"
+  },
+  "popup_dl_waiting": {
+    "message": "Bekliyor"
+  },
+  "popup_dl_done": {
+    "message": "Tamamlandı"
+  },
+  "popup_dl_just_now": {
+    "message": "şimdi"
+  },
+  "popup_dl_failed": {
+    "message": "Başarısız"
+  },
+  "popup_dl_failed_why": {
+    "message": "Başarısız: $why$",
+    "placeholders": {
+      "why": {
+        "content": "$1",
+        "example": "the server refused the connection"
+      }
+    }
+  },
+  "popup_dl_gone": {
+    "message": "Dosya silindi veya taşındı"
+  },
+  "popup_dl_loading": {
+    "message": "İndirmeler aranıyor..."
+  },
+  "popup_dl_none": {
+    "message": "Henüz indirme yok"
+  },
+  "popup_dl_none_text": {
+    "message": "Mister Download Manager ile indirdiğiniz her şey burada görünür."
+  },
+  "popup_dl_no_match": {
+    "message": "Hiçbir şey eşleşmiyor"
+  },
+  "popup_dl_no_match_text": {
+    "message": "Hiçbir indirmenin adında veya adresinde “$words$” yok.",
+    "placeholders": {
+      "words": {
+        "content": "$1",
+        "example": "report"
+      }
+    }
+  },
+  "popup_dl_show_all": {
+    "message": "Tüm indirmeleri göster"
+  },
+  "popup_list_off": {
+    "message": "Mister Download Manager çalışmıyor"
+  },
+  "popup_list_off_text": {
+    "message": "İndirmelerinizi burada görmek için başlatın."
+  },
+  "popup_list_start": {
+    "message": "Mister Download Manager uygulamasını başlat"
+  },
+  "popup_list_old": {
+    "message": "Mister Download Manager uygulamasını güncelle"
+  },
+  "popup_list_old_text": {
+    "message": "Bu sürümün indirmeleri henüz burada listelenemiyor."
+  },
+  "popup_list_busy": {
+    "message": "Mister Download Manager meşgul. Tekrar deneniyor..."
+  },
+  "popup_list_unreached": {
+    "message": "Mister Download Manager uygulamasına ulaşılamıyor"
+  },
+  "popup_list_remote_unreachable": {
+    "message": "Mister Download Manager uygulamasına $server$ adresinde ulaşılamıyor",
+    "placeholders": {
+      "server": {
+        "content": "$1",
+        "example": "192.168.1.10:8463"
+      }
+    }
+  },
+  "popup_list_remote_unreachable_text": {
+    "message": "Çalıştığını ve bu tarayıcının sertifikasını kabul ettiğini doğrulayın (Ayarlar → İndirmeleri şuraya gönder → Aç).",
+    "placeholders": {
+      "server": {
+        "content": "$1",
+        "example": "192.168.1.10:8463"
+      }
+    }
+  },
+  "popup_act_open": {
+    "message": "Aç"
+  },
+  "popup_act_open_named": {
+    "message": "$file$ dosyasını aç",
+    "placeholders": {
+      "file": {
+        "content": "$1",
+        "example": "report.pdf"
+      }
+    }
+  },
+  "popup_act_folder": {
+    "message": "Klasörde göster"
+  },
+  "popup_act_folder_named": {
+    "message": "$file$ dosyasını klasörde göster",
+    "placeholders": {
+      "file": {
+        "content": "$1",
+        "example": "report.pdf"
+      }
+    }
+  },
+  "popup_act_copy_file": {
+    "message": "Dosyayı kopyala"
+  },
+  "popup_act_share": {
+    "message": "Paylaş..."
+  },
+  "popup_act_copy_link": {
+    "message": "Bağlantıyı kopyala"
+  },
+  "popup_act_pause": {
+    "message": "Duraklat"
+  },
+  "popup_act_pause_named": {
+    "message": "$file$ dosyasını duraklat",
+    "placeholders": {
+      "file": {
+        "content": "$1",
+        "example": "report.pdf"
+      }
+    }
+  },
+  "popup_act_resume": {
+    "message": "Sürdür"
+  },
+  "popup_act_resume_named": {
+    "message": "$file$ dosyasını sürdür",
+    "placeholders": {
+      "file": {
+        "content": "$1",
+        "example": "report.pdf"
+      }
+    }
+  },
+  "popup_act_again": {
+    "message": "Tekrar indir"
+  },
+  "popup_act_remove": {
+    "message": "Listeden kaldır"
+  },
+  "popup_act_delete": {
+    "message": "Dosyayı sil..."
+  },
+  "popup_act_more": {
+    "message": "Diğer eylemler"
+  },
+  "popup_act_more_named": {
+    "message": "$file$ için diğer eylemler",
+    "placeholders": {
+      "file": {
+        "content": "$1",
+        "example": "report.pdf"
+      }
+    }
+  },
+  "popup_ask_delete_title": {
+    "message": "Dosya silinsin mi?"
+  },
+  "popup_ask_delete": {
+    "message": "$file$ bilgisayarınızdan silinecek ve indirme listeden kaldırılacak. Bu işlem geri alınamaz.",
+    "placeholders": {
+      "file": {
+        "content": "$1",
+        "example": "report.pdf"
+      }
+    }
+  },
+  "popup_ask_delete_ok": {
+    "message": "Sil"
+  },
+  "popup_ask_clear_title": {
+    "message": "Tamamlanan indirmeler temizlensin mi?"
+  },
+  "popup_ask_clear": {
+    "message": "Tamamlanan $count$ indirme listeden kaldırılacak. Dosyaları yerinde kalacak.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "8"
+      }
+    }
+  },
+  "popup_ask_clear_ok": {
+    "message": "Temizle"
+  },
+  "popup_said_file": {
+    "message": "$file$ kopyalandı. Bir klasöre, sohbete veya mesaja yapıştırın.",
+    "placeholders": {
+      "file": {
+        "content": "$1",
+        "example": "report.pdf"
+      }
+    }
+  },
+  "popup_said_link": {
+    "message": "Bağlantı kopyalandı"
+  },
+  "popup_said_removed": {
+    "message": "$file$ listeden kaldırıldı",
+    "placeholders": {
+      "file": {
+        "content": "$1",
+        "example": "report.pdf"
+      }
+    }
+  },
+  "popup_said_deleted": {
+    "message": "$file$ silindi",
+    "placeholders": {
+      "file": {
+        "content": "$1",
+        "example": "report.pdf"
+      }
+    }
+  },
+  "popup_said_again": {
+    "message": "$file$ tekrar indiriliyor",
+    "placeholders": {
+      "file": {
+        "content": "$1",
+        "example": "report.pdf"
+      }
+    }
+  },
+  "popup_said_cleared": {
+    "message": "Tamamlanan indirmeler temizlendi"
+  },
+  "popup_act_gone": {
+    "message": "Bu indirme artık listede değil."
+  },
+  "popup_act_missing": {
+    "message": "Dosyası kaydedildiği yerde değil (taşındı veya silindi)."
+  },
+  "popup_act_running": {
+    "message": "Önce duraklatın."
+  },
+  "popup_act_cant": {
+    "message": "Bu indirme üzerinde şu anda işlem yapılamaz."
+  },
+  "popup_act_unsupported": {
+    "message": "Bu sistem bunu yapamaz."
+  },
+  "popup_act_off": {
+    "message": "Mister Download Manager çalışmıyor."
+  },
+  "popup_act_busy": {
+    "message": "Mister Download Manager zamanında yanıt vermedi. Tekrar deneyin."
+  },
+  "popup_act_failed": {
+    "message": "İşlem başarısız oldu. Yeniden deneyin."
+  },
+  "status_running": {
+    "message": "İndiriliyor: $count$",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "2"
+      }
+    }
+  },
+  "popup_dl_open_remote": {
+    "message": "Sayfasını aç"
+  },
+  "video_home": {
+    "message": "Düğmeyi köşesine geri koy"
+  },
+  "video_filter_all": {
+    "message": "Tümü"
+  },
+  "video_filter_audio": {
+    "message": "Yalnızca ses"
+  },
+  "video_filter_kind": {
+    "message": "Göster"
+  },
+  "video_filter_type": {
+    "message": "Dosya türü"
+  },
+  "video_filter_codec": {
+    "message": "Kodek"
+  },
+  "popup_video_reset_text": {
+    "message": "Videoların üzerindeki indirme düğmesi"
+  },
+  "popup_video_reset_sub": {
+    "message": "Taşıdığınız yer ve menüsünün filtreleri, her sitede"
+  },
+  "popup_video_reset": {
+    "message": "Sıfırla"
+  },
+  "popup_video_reset_done": {
+    "message": "Köşesine geri döndü, menüsü her sitede her şeyi gösteriyor"
+  },
+  "status_links_sent": {
+    "message": "Bağlantılar gönderildi: $count$",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "10"
+      }
+    }
+  },
+  "status_links_cut": {
+    "message": "Bağlantılar gönderildi: $sent$, $left$ dışarıda bırakıldı",
+    "placeholders": {
+      "sent": {
+        "content": "$1",
+        "example": "100"
+      },
+      "left": {
+        "content": "$2",
+        "example": "20"
+      }
+    }
+  },
+  "status_links_partial": {
+    "message": "Bağlantılar gönderildi: $sent$, reddedildi: $refused$",
+    "placeholders": {
+      "sent": {
+        "content": "$1",
+        "example": "5"
+      },
+      "refused": {
+        "content": "$2",
+        "example": "2"
+      }
+    }
+  },
+  "status_links_partial_cut": {
+    "message": "Bağlantılar gönderildi: $sent$, reddedildi: $refused$, $left$ dışarıda bırakıldı",
+    "placeholders": {
+      "sent": {
+        "content": "$1",
+        "example": "5"
+      },
+      "refused": {
+        "content": "$2",
+        "example": "2"
+      },
+      "left": {
+        "content": "$3",
+        "example": "1"
+      }
+    }
+  },
+  "status_links_refused": {
+    "message": "Bağlantılar reddedildi: $count$",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
+  "status_links_none": {
+    "message": "Yakalanabilir bağlantı yok ($left$ dışarıda bırakıldı)",
+    "placeholders": {
+      "left": {
+        "content": "$1",
+        "example": "5"
+      }
+    }
+  },
+  "status_unreachable": {
+    "message": "Sunucuya ulaşılamadı"
   }
 }

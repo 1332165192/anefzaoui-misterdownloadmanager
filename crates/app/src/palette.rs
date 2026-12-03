@@ -82,6 +82,30 @@ const fn classic_segments(dark: bool) -> Segments {
     s
 }
 
+/// The segment bar on the phone's download page: the classic rows; in dark mode the "not here
+/// yet" rows are the same gradient laid faintly over the phone's navy surface.
+const fn phone_segments(dark: bool) -> Segments {
+    let mut s = classic_segments(false);
+    if dark {
+        // The phone's dark surface (`phone.surface`), and how much of each row shows on it.
+        const NAVY: (u32, u32, u32) = (0x0c, 0x1a, 0x33);
+        const fn over(navy: u32, x: u8) -> u8 {
+            (navy + (x as u32 - navy) * 14 / 100) as u8
+        }
+        let mut i = 0;
+        while i < 13 {
+            let m = s.missing[i];
+            s.missing[i] = rgb(
+                over(NAVY.0, m.r()),
+                over(NAVY.1, m.g()),
+                over(NAVY.2, m.b()),
+            );
+            i += 1;
+        }
+    }
+    s
+}
+
 /// Declares [`Palette`]: one `Color32` field per role, its theme-file key and what it colours,
 /// with the classic dark and light values.
 macro_rules! palette {
@@ -102,6 +126,8 @@ macro_rules! palette {
             pub tree_chevrons: bool,
             /// The progress window's segment bar.
             pub segments: Segments,
+            /// The segment bar on the phone's download page ([`phone_segments`]).
+            pub phone_segments: Segments,
             $(#[doc = $doc] pub $field: Color32,)*
         }
 
@@ -136,6 +162,7 @@ macro_rules! palette {
                     access_keys_always: dark,
                     tree_chevrons: dark,
                     segments: classic_segments(dark),
+                    phone_segments: phone_segments(dark),
                     $($field: if dark { $dark } else { $light },)*
                 }
             }
@@ -213,6 +240,8 @@ palette! {
     button_accent_bottom: "button.accent.bottom", "An accent button's bottom edge" = rgb(0x4f, 0xb5, 0xe4), rgb(0x00, 0x5a, 0x9e);
     button_accent_text: "button.accent.text", "An accent button's text" = grey(0x00), grey(0xff);
     button_accent_text_pressed: "button.accent.text.pressed", "An accent button's text pressed" = grey(0x1a), rgb(0xe6, 0xf0, 0xfa);
+    button_glow: "button.glow", "The glow inside a button under the pointer, where the style draws one (Luna; transparent: none)" = Color32::TRANSPARENT, Color32::TRANSPARENT;
+    gloss: "gloss", "The shine glossy parts blend toward at their top: buttons, boxes, bars and title bars (Luna, Aero, Aqua)" = grey(0xff), grey(0xff);
     // ---- check boxes and radios ----
     check: "check", "An unchecked box's or radio's inside" = grey(0x2b), grey(0xf3);
     check_hot: "check.hot", "Its inside under the pointer" = grey(0x3a), grey(0xea);
@@ -256,10 +285,12 @@ palette! {
     scroll_thumb: "scroll.thumb", "A scroll bar's thumb and arrows" = grey(0x95), grey(0x85);
     scroll_thumb_hot: "scroll.thumb.hot", "The thumb or an arrow under the pointer" = grey(0xb0), grey(0x70);
     scroll_thumb_pressed: "scroll.thumb.pressed", "The thumb or an arrow pressed or dragged" = grey(0xc8), grey(0x5c);
+    scroll_edge: "scroll.edge", "The edge of a scroll bar's arrow buttons and thumb, where the style draws them as buttons (Luna)" = grey(0x95), grey(0x85);
+    scroll_glyph: "scroll.glyph", "The arrows on a scroll bar's buttons and the thumb's grip, where the style draws buttons (Luna)" = grey(0xff), grey(0x00);
     // ---- menu bar and menus ----
     menubar: "menubar", "The menu bar" = grey(0x20), grey(0xff);
     menubar_bottom: "menubar.bottom", "The menu bar's last row" = grey(0x20), grey(0xf2);
-    menubar_line: "menubar.line", "The line under the menu bar" = grey(0xf0), grey(0xf0);
+    menubar_line: "menubar.line", "The line under the menu bar" = grey(0x20), grey(0xf0);
     menubar_hot: "menubar.hot", "A menu title under the pointer" = grey(0x50), grey(0xf5);
     menubar_open: "menubar.open", "The open menu's title" = grey(0x50), grey(0xf9);
     menu: "menu", "A menu's background" = grey(0x2b), grey(0xf9);
@@ -271,8 +302,8 @@ palette! {
     menu_glyph: "menu.glyph", "Bullets, ticks and submenu arrows" = grey(0xff), grey(0x1a);
     menu_text_disabled: "menu.text.disabled", "A greyed menu item" = grey(0x6d), grey(0x9f);
     // ---- toolbar ----
-    toolbar_line: "toolbar.line", "The toolbar's top line" = grey(0xa0), grey(0xa0);
-    toolbar_line_light: "toolbar.line.light", "The highlight under it" = grey(0xff), grey(0xff);
+    toolbar_line: "toolbar.line", "The toolbar's top line" = grey(0x4a), grey(0xa0);
+    toolbar_line_light: "toolbar.line.light", "The highlight under it" = grey(0x39), grey(0xff);
     toolbar_hot: "toolbar.hot", "A toolbar button under the pointer" = rgb(0x33, 0x41, 0x4d), rgb(0xe5, 0xf3, 0xff);
     toolbar_hot_faint: "toolbar.hot.faint", "A split button's other part while one is under the pointer" = rgb(0x37, 0x3b, 0x3f), rgb(0xf3, 0xf9, 0xff);
     toolbar_pressed: "toolbar.pressed", "A toolbar button pressed" = rgb(0x2a, 0x36, 0x40), rgb(0xcc, 0xe8, 0xff);
@@ -291,6 +322,7 @@ palette! {
     tree_frame: "tree.frame", "The categories pane's frame" = grey(0xdc), grey(0xdc);
     // ---- progress window ----
     status_value: "progress.status", "The progress window's Status value" = grey(0xff), rgb(0x00, 0x00, 0xff);
+    connections: "progress.connections", "The progress window's connections table's background (transparent: a list's, the field's)" = Color32::TRANSPARENT, Color32::TRANSPARENT;
     progress_label_disabled: "progress.label.disabled", "A greyed label in the progress window" = grey(0x80), grey(0x80);
     segment_border: "segments.border", "The segment bar's frame" = rgb(0x65, 0x6b, 0x7b), rgb(0x65, 0x6b, 0x7b);
     segment_corner: "segments.corner", "The segment bar's corner pixels" = rgb(0xa2, 0xa5, 0xaf), rgb(0xa2, 0xa5, 0xaf);
@@ -306,6 +338,51 @@ palette! {
     caption_button: "caption.button", "A caption button at rest, where the style shows one (a tint over the bar; transparent: none)" = Color32::TRANSPARENT, Color32::TRANSPARENT;
     caption_close: "caption.close", "Close under the pointer" = rgb(0xc4, 0x2b, 0x1c), rgb(0xc4, 0x2b, 0x1c);
     caption_close_text: "caption.close.text", "Close's glyph under the pointer" = grey(0xff), grey(0xff);
+    caption_inactive: "caption.inactive", "A title bar MDM draws, while its window isn't the active one (transparent: as when active)" = Color32::TRANSPARENT, Color32::TRANSPARENT;
+    caption_button_inactive: "caption.button.inactive", "A caption button at rest while the window isn't the active one, where the style shows one (transparent: the button's own, faded into the bar)" = Color32::TRANSPARENT, Color32::TRANSPARENT;
+    caption_close_inactive: "caption.close.inactive", "Close at rest while the window isn't the active one, where the style shows its face (transparent: its own, faded into the bar)" = Color32::TRANSPARENT, Color32::TRANSPARENT;
+    caption_glyph_inactive: "caption.glyph.inactive", "The caption buttons' symbols while the window isn't the active one, where the style shows a face (transparent: their own, faded)" = Color32::TRANSPARENT, Color32::TRANSPARENT;
+    caption_edge_inactive: "caption.edge.inactive", "The caption buttons' edge while the window isn't the active one, where the style draws one (transparent: as when active)" = Color32::TRANSPARENT, Color32::TRANSPARENT;
+    // ---- MDM's green: the "go" actions (Start download, Add link) ----
+    go: "go", "A go action's face (Start download, Add link): MDM's green" = rgb(0x57, 0xcc, 0x5a), rgb(0x57, 0xcc, 0x5a);
+    go_edge: "go.edge", "A go action's bottom edge" = rgb(0x3e, 0x9e, 0x41), rgb(0x3e, 0x9e, 0x41);
+    go_ink: "go.ink", "Text and glyphs on a go action" = rgb(0x08, 0x20, 0x0b), rgb(0x08, 0x20, 0x0b);
+    // ---- the phone's layout (Android): Windows 11's light window, MDM's navy board in dark ----
+    phone_window: "phone.window", "The phone's pages' background" = rgb(0x08, 0x12, 0x26), grey(0xf0);
+    phone_sheet: "phone.sheet", "A sheet rising from the bottom of the phone's screen (Add a link)" = rgb(0x0c, 0x1a, 0x33), grey(0xf3);
+    phone_surface: "phone.surface", "The phone's bars, cards and lists" = rgb(0x0c, 0x1a, 0x33), grey(0xff);
+    phone_line: "phone.line", "The edges of the phone's bars and cards" = rgb(0x2a, 0x3d, 0x63), grey(0xdc);
+    phone_grid: "phone.grid", "The lines between the rows of a card or a list on the phone" = rgb(0x16, 0x26, 0x4a), grey(0xed);
+    phone_text: "phone.text", "The phone's text" = rgb(0xf2, 0xf5, 0xfb), grey(0x1a);
+    phone_muted: "phone.muted", "The phone's secondary text: sizes, times, labels" = rgb(0xb7, 0xc3, 0xda), grey(0x5f);
+    phone_accent: "phone.accent", "The phone's accent: the chosen tab's bar, a chosen chip, a switch that is on" = rgb(0x60, 0xcd, 0xff), rgb(0x00, 0x78, 0xd4);
+    phone_accent_text: "phone.accent.text", "Text in the accent: the chosen tab, a row's Pause and Resume" = rgb(0x60, 0xcd, 0xff), rgb(0x00, 0x67, 0xc0);
+    phone_on_accent: "phone.accent.ink", "Text on the accent (a chosen chip)" = grey(0x00), grey(0xff);
+    phone_meter: "phone.meter", "The phone's progress bars' fill" = rgb(0x57, 0xcc, 0x5a), rgb(0x0f, 0x7b, 0x0f);
+    phone_track: "phone.meter.track", "The phone's progress bars' track" = rgb(0x13, 0x25, 0x4a), grey(0xe6);
+    phone_track_edge: "phone.meter.edge", "The phone's progress bars' edge" = rgb(0x2a, 0x3d, 0x63), grey(0xbc);
+    phone_paused: "phone.meter.paused", "A paused download's bar on the phone" = rgb(0x7d, 0x8a, 0xa5), grey(0x8a);
+    phone_tile: "phone.tile", "The tile a file's type is written on in the phone's list" = rgb(0x13, 0x25, 0x4a), grey(0xf7);
+    phone_button: "phone.button", "A button's face on the phone" = rgb(0x13, 0x25, 0x4a), grey(0xfd);
+    phone_button_border: "phone.button.border", "A button's border on the phone" = rgb(0x2a, 0x3d, 0x63), grey(0xd0);
+    phone_button_bottom: "phone.button.bottom", "A button's bottom edge on the phone" = rgb(0x06, 0x10, 0x1f), grey(0xba);
+    phone_chip: "phone.chip", "A category chip that isn't chosen" = rgb(0x0c, 0x1a, 0x33), grey(0xfd);
+    phone_link: "phone.link", "An address on the phone" = rgb(0x99, 0xc8, 0xff), rgb(0x00, 0x66, 0xcc);
+    phone_ok: "phone.ok", "A good answer on the phone (Resume capability: Yes)" = rgb(0x7f, 0xe0, 0x7f), rgb(0x0f, 0x7b, 0x0f);
+    phone_handle: "phone.handle", "A sheet's handle" = rgb(0x3a, 0x4e, 0x78), grey(0xbd);
+    phone_field: "phone.field", "A text box's inside on the phone" = rgb(0x08, 0x12, 0x26), grey(0xff);
+    phone_field_border: "phone.field.border", "A text box's border on the phone" = rgb(0x2a, 0x3d, 0x63), grey(0xe0);
+    phone_picked: "phone.picked", "A chosen row on the phone (a video's quality)" = rgba(0x57, 0xcc, 0x5a, 0x29), rgba(0x57, 0xcc, 0x5a, 0x29);
+    phone_switch_off: "phone.switch.off", "A switch's edge while it is off" = rgb(0xb7, 0xc3, 0xda), grey(0x86);
+    phone_segment_edge: "phone.segments.edge", "The segment bar's edge on the phone" = rgb(0x2a, 0x3d, 0x63), grey(0xa0);
+    phone_kind_video: "phone.kind.video", "A video's type on its tile" = rgb(0xc3, 0xa8, 0xff), rgb(0x6a, 0x3f, 0xc8);
+    phone_kind_program: "phone.kind.program", "A program's type on its tile" = rgb(0x7f, 0xc8, 0xff), rgb(0x00, 0x67, 0xc0);
+    phone_kind_torrent: "phone.kind.torrent", "A torrent's tile" = rgb(0xc3, 0xa8, 0xff), rgb(0x7e, 0x4f, 0xd0);
+    phone_kind_compressed: "phone.kind.compressed", "An archive's type on its tile" = rgb(0xf2, 0xc4, 0x6b), rgb(0x8a, 0x5a, 0x00);
+    phone_kind_music: "phone.kind.music", "Music's type on its tile" = rgb(0xff, 0x9f, 0xc3), rgb(0xb0, 0x24, 0x5a);
+    phone_folder: "phone.folder", "A folder's icon on the phone" = rgb(0xe8, 0xb2, 0x3a), rgb(0xe8, 0xb2, 0x3a);
+    phone_folder_edge: "phone.folder.edge", "A folder icon's edge on the phone" = rgb(0xb8, 0x86, 0x0b), rgb(0xb8, 0x86, 0x0b);
+    phone_kind_document: "phone.kind.document", "A document's type on its tile" = rgb(0x86, 0xdc, 0xa0), rgb(0x1e, 0x7a, 0x3b);
     // ---- other ----
     drop_edge: "drop-target.edge", "The drop target's edge at rest" = grey(0x8d), grey(0x8d);
     // ---- egui's own widgets (tooltips, multi-line boxes' scroll bars) ----
@@ -359,6 +436,7 @@ macro_rules! metrics {
 
 metrics! {
     control_radius: "radius", "Corner radius of buttons, text boxes and drop-downs" = 3.0;
+    button_radius: "radius.button", "Corner radius of a glossy push button (Luna, Aero; Aqua's are round at the ends)" = 3.0;
     part_radius: "radius.part", "Corner radius of a tinted part (an arrow zone, a spin button)" = 2.0;
     check_radius: "radius.check", "Corner radius of a check box" = 2.0;
     flyout_radius: "radius.flyout", "Corner radius of a popup in a window (a calendar, a filter box)" = 6.0;
@@ -370,10 +448,11 @@ metrics! {
     chevron_width: "chevron.width", "Stroke width of a drop-down's chevron" = 1.2;
     font_dialog: "font.dialog", "Dialog text (Tahoma in IDM's dialogs)" = 11.0;
     font_dialog_bold: "font.dialog.bold", "Options pages' titles" = 13.0;
+    font_cjk: "font.cjk", "The smallest text in a Chinese, Japanese or Korean interface (their glyphs are denser than Latin's)" = 12.0;
     font_title: "font.title", "A window's headline (Tahoma Bold): the browser extension's, the helpers'" = 16.0;
     font_code: "font.code", "A sign-in code to type at a service's page" = 22.0;
     font_ui: "font.ui", "Menus and the main window's text (Segoe UI)" = 12.0;
-    font_ui_bold: "font.ui.bold", "Bold headings in the main window" = 13.0;
+    font_ui_bold: "font.ui.bold", "Bold headings in the main window, and the title bar's title in Luna" = 13.0;
     font_small: "font.small", "egui's small text" = 11.0;
     font_body: "font.body", "egui's body text: tooltips, multi-line boxes" = 12.0;
     font_heading: "font.heading", "egui's headings" = 16.0;
@@ -431,6 +510,11 @@ pub struct Controls {
     /// A push button: Windows 11's, or KDE's (the edge in the accent under the pointer, the face
     /// tinted with it pressed).
     pub button: ButtonLook,
+    /// Column headers: flat, or Windows XP's (a shaded bottom edge, inset dividers).
+    pub header: HeaderLook,
+    /// The menus' and the menu bar's font: the system's interface font (Segoe UI on Windows),
+    /// or Tahoma, as Windows XP's menus were.
+    pub ui_font: UiFont,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -450,6 +534,14 @@ pub enum CheckLook {
     /// KDE: the edge in the accent under the pointer; checked, the accent's edge, its inside
     /// tinted with it, a tick in the text's colour.
     Breeze,
+    /// Windows XP: a box shaded from its top, a glow inside under the pointer, a thick tick in
+    /// the checked colour; round radios with a shaded dot.
+    Luna,
+    /// Windows 7: a quiet box with a shaded square inside, its edge in the accent under the
+    /// pointer, the tick in the check mark's colour.
+    Aero,
+    /// Mac OS X: a glossy box with round corners, filled with the accent's gel when checked.
+    Aqua,
 }
 
 /// How a push button shows the pointer and a press.
@@ -459,18 +551,52 @@ pub enum ButtonLook {
     Fluent,
     /// KDE: its edge in the accent under the pointer and pressed, its face tinted pressed.
     Breeze,
+    /// Windows XP: a face shaded from white at its top, a dark edge, a glow inside under the
+    /// pointer (`button.glow`) and on the default button (its border's colour).
+    Luna,
+    /// Windows 7: a glossy face, its top half lighter than the bottom, the edge in the accent
+    /// under the pointer and pressed.
+    Aero,
+    /// Mac OS X: a gel face, round at the ends, the default button in the accent's gel.
+    Aqua,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ScrollLook {
     Overlay,
     Classic,
+    /// Windows XP: the arrows and the thumb on buttons of their own (`scroll.thumb`, edged in
+    /// `scroll.edge`), the arrows and the thumb's grip in `scroll.glyph`.
+    Luna,
+}
+
+/// How a list's or a table's column headers are drawn.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum HeaderLook {
+    /// One colour, a divider the header's height between columns.
+    Flat,
+    /// Windows XP: three rows along the bottom shading toward `header.sep` (the button glow's
+    /// orange under the pointer), dividers inset from both ends with a light line beside them.
+    Luna,
+}
+
+/// The font of the menus and the menu bar.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum UiFont {
+    /// The system's interface font (Segoe UI on Windows).
+    System,
+    /// Tahoma (Windows XP's menus), where Windows has it; the interface font elsewhere.
+    Tahoma,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ProgressLook {
     Line,
     Bar,
+    /// Windows XP: blocks in the bar's colour, shaded across, on a bordered track.
+    Blocks,
+    /// Windows 7 and Mac OS X: a glossy fill on a shaded, bordered track.
+    Gloss,
 }
 
 /// A drawn title bar's look: its buttons and where the title sits.
@@ -485,6 +611,16 @@ pub enum CaptionLook {
     /// KDE's title bar: the icon, the title centred, round buttons that fill with the title's
     /// colour under the pointer (Close red), their glyph then the bar's.
     Breeze,
+    /// Windows XP: a shaded bar, the title in bold with a shadow, square buttons with a light
+    /// edge and XP's own symbols (Close always red; while the window isn't the active one,
+    /// `caption.button.inactive` and the other inactive roles where the theme sets them).
+    Luna,
+    /// Windows 7: a glassy bar, the title on a soft glow, glossy buttons hung from the bar's
+    /// top (Close wider and red).
+    Aero,
+    /// Mac OS X: a shaded grey bar, the title centred, small round gel buttons whose glyphs
+    /// show under the pointer.
+    Aqua,
 }
 
 /// How the keyboard focus is drawn around a control.
@@ -507,6 +643,8 @@ impl Controls {
         caption: CaptionLook::System,
         focus: FocusLook::Dotted,
         button: ButtonLook::Fluent,
+        header: HeaderLook::Flat,
+        ui_font: UiFont::System,
     };
 
     /// Sets the control with this key to the style named `value`; false when either is unknown.
@@ -519,16 +657,32 @@ impl Controls {
             ("check", "square") => self.check = CheckLook::Square,
             ("check", "adwaita") => self.check = CheckLook::Adwaita,
             ("check", "breeze") => self.check = CheckLook::Breeze,
+            ("check", "luna") => self.check = CheckLook::Luna,
+            ("check", "aero") => self.check = CheckLook::Aero,
+            ("check", "aqua") => self.check = CheckLook::Aqua,
             ("button", "fluent") => self.button = ButtonLook::Fluent,
             ("button", "breeze") => self.button = ButtonLook::Breeze,
+            ("button", "luna") => self.button = ButtonLook::Luna,
+            ("button", "aero") => self.button = ButtonLook::Aero,
+            ("button", "aqua") => self.button = ButtonLook::Aqua,
             ("progress", "line") => self.progress = ProgressLook::Line,
             ("progress", "bar") => self.progress = ProgressLook::Bar,
+            ("progress", "blocks") => self.progress = ProgressLook::Blocks,
+            ("progress", "gloss") => self.progress = ProgressLook::Gloss,
             ("scroll", "overlay") => self.scroll = ScrollLook::Overlay,
             ("scroll", "classic") => self.scroll = ScrollLook::Classic,
+            ("scroll", "luna") => self.scroll = ScrollLook::Luna,
+            ("header", "flat") => self.header = HeaderLook::Flat,
+            ("header", "luna") => self.header = HeaderLook::Luna,
+            ("ui-font", "system") => self.ui_font = UiFont::System,
+            ("ui-font", "tahoma") => self.ui_font = UiFont::Tahoma,
             ("caption", "system") => self.caption = CaptionLook::System,
             ("caption", "metro") => self.caption = CaptionLook::Metro,
             ("caption", "adwaita") => self.caption = CaptionLook::Adwaita,
             ("caption", "breeze") => self.caption = CaptionLook::Breeze,
+            ("caption", "luna") => self.caption = CaptionLook::Luna,
+            ("caption", "aero") => self.caption = CaptionLook::Aero,
+            ("caption", "aqua") => self.caption = CaptionLook::Aqua,
             ("focus", "dotted") => self.focus = FocusLook::Dotted,
             ("focus", "ring") => self.focus = FocusLook::Ring,
             ("focus", "frame") => self.focus = FocusLook::Frame,
@@ -578,7 +732,7 @@ pub static CLASSIC: Theme = Theme {
 /// (written out above), then the ones shipped as theme files (`assets/themes/`, in the format
 /// users write, so they double as examples). Native follows the system and is made when chosen
 /// (`crate::native`).
-pub fn builtins() -> [&'static Theme; 5] {
+pub fn builtins() -> [&'static Theme; 9] {
     static HIGH_CONTRAST: std::sync::LazyLock<Theme> = std::sync::LazyLock::new(|| {
         crate::themefile::builtin(
             "high-contrast",
@@ -595,7 +749,29 @@ pub fn builtins() -> [&'static Theme; 5] {
     static BREEZE: std::sync::LazyLock<Theme> = std::sync::LazyLock::new(|| {
         crate::themefile::builtin("breeze", include_str!("../assets/themes/breeze.toml"))
     });
-    [&CLASSIC, &HIGH_CONTRAST, &METRO, &ADWAITA, &BREEZE]
+    static LUNA: std::sync::LazyLock<Theme> = std::sync::LazyLock::new(|| {
+        crate::themefile::builtin("luna", include_str!("../assets/themes/luna.toml"))
+    });
+    static AERO: std::sync::LazyLock<Theme> = std::sync::LazyLock::new(|| {
+        crate::themefile::builtin("aero", include_str!("../assets/themes/aero.toml"))
+    });
+    static AQUA: std::sync::LazyLock<Theme> = std::sync::LazyLock::new(|| {
+        crate::themefile::builtin("aqua", include_str!("../assets/themes/aqua.toml"))
+    });
+    static EMERALD: std::sync::LazyLock<Theme> = std::sync::LazyLock::new(|| {
+        crate::themefile::builtin("emerald", include_str!("../assets/themes/emerald.toml"))
+    });
+    [
+        &CLASSIC,
+        &HIGH_CONTRAST,
+        &METRO,
+        &ADWAITA,
+        &BREEZE,
+        &LUNA,
+        &AERO,
+        &AQUA,
+        &EMERALD,
+    ]
 }
 
 /// `#rrggbb` or `#rrggbbaa` (the `#` optional, as Base16 writes them) as a colour.
@@ -731,6 +907,11 @@ mod tests {
                     }
                     assert!(r >= min, "{} {}: {what} {r:.2}", t.id, p.dark);
                 }
+                // A theme's own connections table reads as its lists do.
+                if p.connections.a() > 0 {
+                    let r = contrast(p.text, p.connections);
+                    assert!(r >= min, "{} {}: text / connections {r:.2}", t.id, p.dark);
+                }
                 let r = contrast(p.link, p.window);
                 assert!(r >= 4.5, "{} {}: link {r:.2}", t.id, p.dark);
                 let r = contrast(p.accent, p.window);
@@ -794,6 +975,14 @@ mod tests {
                 "Breeze",
                 include_str!("../assets/themes/breeze.toml"),
             ),
+            ("luna", "Luna", include_str!("../assets/themes/luna.toml")),
+            ("aero", "Aero", include_str!("../assets/themes/aero.toml")),
+            ("aqua", "Aqua", include_str!("../assets/themes/aqua.toml")),
+            (
+                "emerald",
+                "Emerald",
+                include_str!("../assets/themes/emerald.toml"),
+            ),
         ] {
             let v: serde_json::Value = toml::from_str(text).unwrap();
             let l = crate::themefile::parse(id, &v, |_| {
@@ -824,6 +1013,104 @@ mod tests {
         assert_eq!(breeze.controls.check, CheckLook::Breeze);
         assert_eq!(breeze.controls.button, ButtonLook::Breeze);
         assert_eq!(breeze.controls.field_focus, FieldFocus::Border);
+        // The era themes: their own buttons, boxes, bars and title bars, and icon sets.
+        for (i, id, button, check, progress, caption) in [
+            (
+                5,
+                "luna",
+                ButtonLook::Luna,
+                CheckLook::Luna,
+                ProgressLook::Blocks,
+                CaptionLook::Luna,
+            ),
+            (
+                6,
+                "aero",
+                ButtonLook::Aero,
+                CheckLook::Aero,
+                ProgressLook::Gloss,
+                CaptionLook::Aero,
+            ),
+            (
+                7,
+                "aqua",
+                ButtonLook::Aqua,
+                CheckLook::Aqua,
+                ProgressLook::Gloss,
+                CaptionLook::Aqua,
+            ),
+        ] {
+            let t = builtins()[i];
+            assert_eq!(t.id, id);
+            assert_eq!(t.icon_set.as_deref(), Some(id));
+            assert_eq!(t.controls.button, button, "{id}");
+            assert_eq!(t.controls.check, check, "{id}");
+            assert_eq!(t.controls.progress, progress, "{id}");
+            assert_eq!(t.controls.caption, caption, "{id}");
+            // Their buttons shine: the gloss isn't the face.
+            for p in [&t.light, &t.dark] {
+                assert_ne!(p.gloss, p.button, "{id} {}", p.dark);
+            }
+        }
+        // Aqua's keyboard focus is a ring, as Mac OS X draws it; Luna's and Aero's Windows'
+        // dotted rectangle.
+        assert_eq!(builtins()[7].controls.focus, FocusLook::Ring);
+        assert_eq!(builtins()[5].controls.focus, FocusLook::Dotted);
+        assert_eq!(builtins()[6].controls.focus, FocusLook::Dotted);
+        // Luna alone takes Windows XP's scroll bars, column headers and Tahoma menus, and its
+        // light side the connections table's own background; the others keep theirs.
+        let luna = builtins()[5];
+        assert_eq!(luna.controls.scroll, ScrollLook::Luna);
+        assert_eq!(luna.controls.header, HeaderLook::Luna);
+        assert_eq!(luna.controls.ui_font, UiFont::Tahoma);
+        assert!(luna.light.connections.a() > 0);
+        // Its title bar's buttons while the window isn't the active one: XP's own faces, edge
+        // and solid glyphs, the glyphs seen on both faces (3:1, WCAG's non-text contrast).
+        for p in [&luna.light, &luna.dark] {
+            assert_eq!(p.caption_glyph_inactive.a(), 255, "{}", p.dark);
+            assert_eq!(p.caption_edge_inactive.a(), 255, "{}", p.dark);
+            for face in [p.caption_button_inactive, p.caption_close_inactive] {
+                assert_eq!(face.a(), 255, "{}", p.dark);
+                let r = contrast(p.caption_glyph_inactive, face);
+                assert!(r >= 3.0, "luna {}: inactive glyph {r:.2}", p.dark);
+            }
+        }
+        for t in builtins() {
+            if t.id != "luna" {
+                // The other themes' inactive buttons keep their own, faded into the bar.
+                for p in [&t.light, &t.dark] {
+                    for c in [
+                        p.caption_button_inactive,
+                        p.caption_close_inactive,
+                        p.caption_glyph_inactive,
+                        p.caption_edge_inactive,
+                    ] {
+                        assert_eq!(c, Color32::TRANSPARENT, "{} {}", t.id, p.dark);
+                    }
+                }
+                assert_eq!(t.controls.header, HeaderLook::Flat, "{}", t.id);
+                assert_eq!(t.controls.ui_font, UiFont::System, "{}", t.id);
+                assert_ne!(t.controls.scroll, ScrollLook::Luna, "{}", t.id);
+                assert_eq!(t.light.connections, Color32::TRANSPARENT, "{}", t.id);
+                assert_eq!(t.dark.connections, Color32::TRANSPARENT, "{}", t.id);
+            }
+        }
+        // Emerald: flat 6-point corners, ring focus, and its chips inked rather than lettered
+        // in white — the soft fill carries the near-black text in both variants.
+        let emerald = builtins()[8];
+        assert_eq!(emerald.metrics.control_radius, 6.0);
+        assert_eq!(emerald.controls.field_focus, FieldFocus::Ring);
+        assert_eq!(emerald.controls.focus, FocusLook::Ring);
+        assert_eq!(emerald.controls.button, ButtonLook::Fluent);
+        assert_eq!(emerald.controls.check, CheckLook::Fluent);
+        assert_eq!(emerald.controls.progress, ProgressLook::Bar);
+        assert_eq!(emerald.controls.scroll, ScrollLook::Overlay);
+        use crate::derive::contrast;
+        for p in [&emerald.light, &emerald.dark] {
+            assert!(contrast(p.chip_text, p.chip_web) >= 4.5);
+            assert!(contrast(p.chip_text, p.chip_torrent) >= 4.5);
+            assert!(contrast(p.text, p.window) >= 4.5);
+        }
     }
 
     /// The classic look's dark secondary and error texts read on every dark surface they sit on
@@ -849,6 +1136,46 @@ mod tests {
         for fg in [d.muted, d.error, d.error_strong] {
             for bg in [d.window, d.tab_page, d.field] {
                 assert!(ratio(fg, bg) >= 4.5, "{fg:?} on {bg:?}: {}", ratio(fg, bg));
+            }
+        }
+    }
+
+    /// The rows between a dark variant's menu bar and its toolbar (#379): none of them stands out
+    /// against the surfaces around them. The classic dark palette's were near-white (the dark
+    /// look of IDM's era retired on 2026-11-01): a bright band across the window, under the menu
+    /// bar. High contrast's lines are meant to stand out.
+    #[test]
+    fn dark_variants_draw_no_bright_line_under_the_menu_bar() {
+        let lum = |c: Color32| {
+            let f = |v: u8| {
+                let v = v as f32 / 255.0;
+                if v <= 0.04045 {
+                    v / 12.92
+                } else {
+                    ((v + 0.055) / 1.055).powf(2.4)
+                }
+            };
+            0.2126 * f(c.r()) + 0.7152 * f(c.g()) + 0.0722 * f(c.b())
+        };
+        let ratio = |a: Color32, b: Color32| {
+            let (x, y) = (lum(a), lum(b));
+            (x.max(y) + 0.05) / (x.min(y) + 0.05)
+        };
+        for theme in builtins().iter().filter(|t| t.id != "high-contrast") {
+            let d = &theme.dark;
+            for (what, line) in [
+                ("menubar.line", d.menubar_line),
+                ("toolbar.line", d.toolbar_line),
+                ("toolbar.line.light", d.toolbar_line_light),
+            ] {
+                for bg in [d.menubar, d.window] {
+                    assert!(
+                        ratio(line, bg) <= 2.5,
+                        "{}: {what} {line:?} on {bg:?}: {}",
+                        theme.id,
+                        ratio(line, bg)
+                    );
+                }
             }
         }
     }

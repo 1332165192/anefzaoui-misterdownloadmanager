@@ -15,10 +15,10 @@
     "message": "વધુ વિકલ્પો"
   },
   "video_hide_here": {
-    "message": "આ વીડિયો પર છુપાવો"
+    "message": "આ વિડિયો માટે છુપાવો"
   },
   "video_never_site": {
-    "message": "$site$ પર ક્યારેય નહીં",
+    "message": "$site$ પર ક્યારેય બતાવશો નહીં",
     "placeholders": {
       "site": {
         "content": "$1",
@@ -31,12 +31,6 @@
   },
   "video_sent": {
     "message": "Mister Download Manager પર મોકલવામાં આવ્યું"
-  },
-  "video_failed": {
-    "message": "Mister Download Manager ઇન્સ્ટોલ કરેલ નથી અથવા શરૂ થયું નથી"
-  },
-  "video_drag": {
-    "message": "વીડિયોની કિનારી પર ખસેડવા માટે ખેંચો"
   },
   "menu_selected": {
     "message": "Mister Download Manager સાથે પસંદ કરેલી લિંક્સ ડાઉનલોડ કરો"
@@ -60,7 +54,7 @@
     "message": "થોભાવેલ: ડાઉનલોડ્સ બ્રાઉઝર સાથે રહે છે"
   },
   "status_not_installed": {
-    "message": "Mister Download Manager ઇન્સ્ટોલ કરેલ નથી, અથવા તેનું બ્રાઉઝર ઇન્ટિગ્રેશન સેટ કરેલ નથી"
+    "message": "Mister Download Manager ઇન્સ્ટોલ કરેલ નથી, અથવા તેનું બ્રાઉઝર ઇન્ટિગ્રેશન સેટ અપ કરેલું નથી"
   },
   "status_forbidden": {
     "message": "Mister Download Manager એક્સટેન્શનની આ કૉપિ સ્વીકારતું નથી"
@@ -72,10 +66,10 @@
     "message": "Mister Download Manager સાથેનું કનેક્શન નિષ્ફળ થયું"
   },
   "status_too_large": {
-    "message": "આ ડાઉનલોડની વિગતો આપવા માટે ખૂબ મોટી હતી"
+    "message": "આ ડાઉનલોડની વિગતો સોંપવા માટે ખૂબ મોટી હતી"
   },
   "status_update_app": {
-    "message": "આ એક્સ્ટેંશન જે બધું પ્રદાન કરે છે તેનો ઉપયોગ કરવા માટે Mister Download Manager અપડેટ કરો"
+    "message": "આ એક્સ્ટેંશન જે કંઈ આપે છે તેનો ઉપયોગ કરવા માટે Mister Download Manager અપડેટ કરો"
   },
   "popup_take": {
     "message": "આ બ્રાઉઝરમાંથી ડાઉનલોડ્સ લો"
@@ -84,10 +78,13 @@
     "message": "આ બ્રાઉઝરના પ્રોક્સી અથવા VPN એક્સ્ટેંશન દ્વારા ડાઉનલોડ્સ મોકલો"
   },
   "popup_proxy_title": {
-    "message": "Mister Download Manager પછી આ બ્રાઉઝર જેવા જ પ્રોક્સી દ્વારા ડાઉનલોડ કરે છે. બ્રાઉઝર તમને એકવાર તેને મંજૂરી આપવા માટે પૂછે છે; આને બંધ કરવાથી તે પાછું ખેંચાઈ જાય છે."
+    "message": "Mister Download Manager પછી આ બ્રાઉઝર જેવા જ પ્રોક્સી દ્વારા ડાઉનલોડ કરે છે. બ્રાઉઝર તમને એક વાર તેને મંજૂરી આપવા માટે પૂછે છે; આ બંધ કરવાથી તે મંજૂરી પાછી ખેંચાઈ જાય છે."
+  },
+  "popup_proxy_title_chromium": {
+    "message": "Mister Download Manager પછી આ બ્રાઉઝર જેવા જ પ્રોક્સી દ્વારા ડાઉનલોડ કરે છે. જ્યારે આ બંધ હોય, ત્યારે એક્સ્ટેંશન બ્રાઉઝરના પ્રોક્સીને વાંચતું નથી."
   },
   "popup_exclude_site": {
-    "message": "$site$ માંથી ક્યારેય ડાઉનલોડ્સ ન લો",
+    "message": "હવેથી $site$ માંથી ડાઉનલોડ્સ ક્યારેય ન લો",
     "placeholders": {
       "site": {
         "content": "$1",
@@ -119,6 +116,54 @@
   "popup_fix": {
     "message": "તેને કેવી રીતે ઠીક કરવું"
   },
+  "popup_by_hand": {
+    "message": "આ કોપી હાથથી લોડ કરવામાં આવી હતી અને તે જાતે અપડેટ થશે નહીં."
+  },
+  "popup_by_hand_firefox": {
+    "message": "આ કૉપિ હાથથી લોડ કરવામાં આવી હતી: તે પોતે અપડેટ થશે નહીં, અને બ્રાઉઝર ફરી શરૂ થાય ત્યારે તેને દૂર કરી દેશે."
+  },
+  "popup_store_chrome": {
+    "message": "તેને Chrome Web Store પરથી ઉમેરો"
+  },
+  "popup_store_firefox": {
+    "message": "તેને addons.mozilla.org પરથી ઉમેરો"
+  },
+  "popup_declined": {
+    "message": "બ્રાઉઝર પર છોડ્યું: $name$",
+    "placeholders": {
+      "name": {
+        "content": "$1",
+        "example": "setup.png"
+      }
+    }
+  },
+  "popup_declined_unnamed": {
+    "message": "છેલ્લું ડાઉનલોડ બ્રાઉઝર પર છોડી દેવામાં આવ્યું હતું."
+  },
+  "declined_file_type": {
+    "message": "તેનો પ્રકાર વિકલ્પો → ફાઇલ પ્રકારોમાં નથી."
+  },
+  "declined_site": {
+    "message": "તેની સાઇટ વિકલ્પો → ફાઇલ પ્રકારો, બ્રાઉઝર પર છોડેલી સાઇટ્સમાં છે."
+  },
+  "declined_address": {
+    "message": "તેનું સરનામું વિકલ્પો → ફાઇલ પ્રકારો, બ્રાઉઝર પર છોડેલા સરનામાંઓમાં છે."
+  },
+  "declined_small": {
+    "message": "તે વિકલ્પો → ફાઇલ પ્રકારોમાં ન્યૂનતમ કદ કરતાં નાનું છે."
+  },
+  "declined_browser": {
+    "message": "આ બ્રાઉઝર વિકલ્પો → સામાન્યમાં ટિક કરેલું નથી."
+  },
+  "declined_integration_off": {
+    "message": "વિકલ્પો → સામાન્યમાં અદ્યતન બ્રાઉઝર એકીકરણનો ઉપયોગ કરો બંધ છે."
+  },
+  "declined_torrents": {
+    "message": "તે એક ટોરેન્ટ છે, અને ટોરેન્ટ સેટિંગ્સમાં Mister Download Manager સાથે મેગ્નેટ લિંક્સ અને .torrent ફાઇલો ખોલો બંધ છે."
+  },
+  "declined_site_access": {
+    "message": "એક્સ્ટેંશનને આ સાઇટ વાંચવાની મંજૂરી નથી (બ્રાઉઝરની સાઇટ ઍક્સેસ)."
+  },
   "popup_alt": {
     "message": "બ્રાઉઝરને ડાઉનલોડ કરવા દેવા માટે લિંક પર ક્લિક કરતી વખતે Alt દબાવી રાખો."
   },
@@ -126,7 +171,13 @@
     "message": "આ પૃષ્ઠ પર મીડિયા"
   },
   "popup_media_none": {
-    "message": "આ પૃષ્ઠ પર હજુ સુધી કોઈ વિડિઓ અથવા ધ્વનિ મળ્યા નથી. તેને ચલાવો, પછી આ ફરીથી ખોલો."
+    "message": "આ પૃષ્ઠ પર હજી સુધી કોઈ વિડિયો કે ધ્વનિ મળ્યાં નથી. તેને ચલાવો, પછી આ ફરીથી ખોલો."
+  },
+  "popup_media_streamed": {
+    "message": "આ પેજનું પ્લેયર વીડિયોને ટુકડાઓમાં સ્ટ્રીમ કરે છે, તેથી યાદીમાં બતાવવા કોઈ ફાઇલ નથી. વીડિયો પર પોઇન્ટર લઈ જઈ તેનું «વીડિયો ડાઉનલોડ કરો» બટન વાપરો."
+  },
+  "popup_media_store": {
+    "message": "Chrome Web Store ના નિયમો એડ-ઓનની આ નકલને આ સાઇટના વીડિયોથી દૂર રાખે છે. તમે શું કરી શકો તે «મદદ»માં જણાવેલું છે."
   },
   "popup_media_download": {
     "message": "ડાઉનલોડ કરો"
@@ -138,9 +189,739 @@
     "message": "લાઇવ"
   },
   "video_off": {
-    "message": "આ સાઇટ પર ડાઉનલોડ બટન બંધ છે"
+    "message": "આ સાઇટ પર બંધ છે"
   },
   "video_drm": {
-    "message": "સુરક્ષિત વિડિઓ: તેને સાચવી શકાતો નથી"
+    "message": "સુરક્ષિત વિડિઓ"
+  },
+  "video_unnamed": {
+    "message": "આ કયો વીડિયો છે તે જાણી શકાતું નથી: તેનું પોતાનું પેજ ખોલીને ત્યાં પ્રયાસ કરો"
+  },
+  "video_looking": {
+    "message": "ગુણવત્તાઓ શોધી રહ્યા છીએ…"
+  },
+  "video_no_choices": {
+    "message": "અહીં ડાઉનલોડ કરવા માટે કોઈ વીડિયો નથી"
+  },
+  "video_playlist": {
+    "message": "વીડિયોની સૂચિ: તેમને Mister Download Managerમાં પસંદ કરો"
+  },
+  "video_no_ytdlp": {
+    "message": "આ વીડિયો માટે Mister Download Managerને yt-dlp ની જરૂર છે"
+  },
+  "video_too_long": {
+    "message": "શોધવામાં ખૂબ સમય લાગ્યો"
+  },
+  "video_busy": {
+    "message": "Mister Download Manager અન્ય વીડિયોમાં વ્યસ્ત છે"
+  },
+  "video_queued": {
+    "message": "કતારમાં ઉમેર્યું"
+  },
+  "video_failed_lookup": {
+    "message": "શોધી શકાયું નથી"
+  },
+  "video_tab_video": {
+    "message": "વિડિઓ"
+  },
+  "video_tab_audio": {
+    "message": "ઑડિઓ"
+  },
+  "video_open_post": {
+    "message": "ડાઉનલોડ કરવા માટે પોસ્ટ ખોલો"
+  },
+  "popup_send_to": {
+    "message": "ડાઉનલોડ્સ અહીં મોકલો"
+  },
+  "popup_send_here": {
+    "message": "આ કમ્પ્યુટર"
+  },
+  "popup_send_remote": {
+    "message": "બીજું Mister Download Manager (એક સર્વર)"
+  },
+  "popup_remote_code": {
+    "message": "જોડી બનાવવાનો કોડ"
+  },
+  "popup_remote_open": {
+    "message": "તે ખોલો"
+  },
+  "popup_remote_pair": {
+    "message": "જોડી બનાવો"
+  },
+  "popup_remote_help": {
+    "message": "તેનું સરનામું એકવાર ખોલો અને તેનું પ્રમાણપત્ર સ્વીકારો, પછી તેના Options, Remote, Pair a device (અથવા misterdownloadmanager-cli pair) માંથી કોડ દાખલ કરો."
+  },
+  "status_remote": {
+    "message": "ડાઉનલોડ્સ $address$ પર જાય છે",
+    "placeholders": {
+      "address": {
+        "content": "$1",
+        "example": "https://192.168.1.10:8463/"
+      }
+    }
+  },
+  "remote_address": {
+    "message": "તેનું https:// સરનામું દાખલ કરો."
+  },
+  "remote_unreachable": {
+    "message": "પહોંચી શકાયું નથી. આ બ્રાઉઝરમાં તેનું સરનામું એકવાર ખોલો અને તેનું પ્રમાણપત્ર સ્વીકારો, પછી ફરી પ્રયાસ કરો."
+  },
+  "remote_wrong_code": {
+    "message": "ખોટો કોડ."
+  },
+  "remote_no_code": {
+    "message": "તે હવે કોઈ કોડ બતાવતું નથી: પહેલા ત્યાં Pair a device પર ક્લિક કરો."
+  },
+  "remote_too_soon": {
+    "message": "થોડીવાર રાહ જુઓ, પછી ફરી પ્રયાસ કરો."
+  },
+  "remote_failed": {
+    "message": "તે કામ ન કર્યું. ફરી પ્રયાસ કરો."
+  },
+  "remote_device_name": {
+    "message": "બ્રાઉઝર એક્સ્ટેંશન"
+  },
+  "popup_media_title_name": {
+    "message": "મીડિયા ફાઇલોનાં નામો પહેલાં પૃષ્ઠનું શીર્ષક ઉમેરો"
+  },
+  "popup_images": {
+    "message": "આ પૃષ્ઠ પરની છબીઓ"
+  },
+  "popup_images_text": {
+    "message": "આ પૃષ્ઠની છબીઓને તે સૂચિબદ્ધ કરેલા સૌથી મોટા કદમાં શોધો, પછી તમને જોઈતી છબીઓને લિંક ગ્રેબરમાં મોકલો."
+  },
+  "popup_images_find": {
+    "message": "છબીઓ શોધો"
+  },
+  "popup_images_min": {
+    "message": "પિક્સેલ્સમાં સૌથી નાનું કદ"
+  },
+  "popup_images_width": {
+    "message": "સૌથી ઓછી પહોળાઈ, પિક્સેલમાં"
+  },
+  "popup_images_height": {
+    "message": "સૌથી ઓછી ઊંચાઈ, પિક્સેલમાં"
+  },
+  "popup_images_types": {
+    "message": "છબીના પ્રકારો"
+  },
+  "popup_images_other": {
+    "message": "અન્ય"
+  },
+  "popup_images_count": {
+    "message": "$total$ માંથી $shown$ પસંદ કરેલી",
+    "placeholders": {
+      "shown": {
+        "content": "$1",
+        "example": "12"
+      },
+      "total": {
+        "content": "$2",
+        "example": "40"
+      }
+    }
+  },
+  "popup_images_unsized": {
+    "message": "કદ આપેલ નથી, રાખેલ છે: $n$",
+    "placeholders": {
+      "n": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
+  "popup_images_send": {
+    "message": "લિંક ગ્રેબરમાં મોકલો"
+  },
+  "popup_images_sent": {
+    "message": "લિંક ગ્રેબરમાં મોકલ્યાં: ત્યાં ડાઉનલોડ કરવા માટેની છબીઓને ટિક કરો."
+  },
+  "popup_images_none": {
+    "message": "આ પૃષ્ઠ પર કોઈ છબીઓ મળી નથી."
+  },
+  "popup_images_unreadable": {
+    "message": "બ્રાઉઝર એડ-ઓન્સને આ પૃષ્ઠ વાંચવા દેતું નથી."
+  },
+  "video_cant_save": {
+    "message": "સાચવી શકાતું નથી"
+  },
+  "video_open_post_button": {
+    "message": "પોસ્ટ ખોલો"
+  },
+  "video_drag_dots": {
+    "message": "બિંદુઓને ખેંચીને તેને બીજા ખૂણે અથવા વીડિયોની બહાર ખસેડો"
+  },
+  "video_tip": {
+    "message": "$what$ ડાઉનલોડ કરો",
+    "placeholders": {
+      "what": {
+        "content": "$1",
+        "example": "1080p MP4 · 412 MB"
+      }
+    }
+  },
+  "video_tip_best": {
+    "message": "શ્રેષ્ઠ ગુણવત્તા ડાઉનલોડ કરો"
+  },
+  "video_sending": {
+    "message": "MDM પર મોકલી રહ્યું છે..."
+  },
+  "video_added": {
+    "message": "MDM માં ઉમેર્યું"
+  },
+  "video_show": {
+    "message": "બતાવો"
+  },
+  "video_no_answer": {
+    "message": "MDM એ જવાબ આપ્યો નથી"
+  },
+  "video_get_mdm": {
+    "message": "MDM મેળવો"
+  },
+  "video_retry": {
+    "message": "ફરી પ્રયાસ કરો"
+  },
+  "video_turn_on": {
+    "message": "ચાલુ કરો"
+  },
+  "video_best": {
+    "message": "શ્રેષ્ઠ"
+  },
+  "video_all_qualities": {
+    "message": "બધી ગુણવત્તા અને સબટાઈટલ..."
+  },
+  "video_part": {
+    "message": "અહીંથી એક ભાગ ડાઉનલોડ કરો..."
+  },
+  "video_failed": {
+    "message": "Mister Download Manager ઇન્સ્ટોલ કરેલ નથી અથવા શરૂ થયું નથી"
+  },
+  "video_download_best": {
+    "message": "શ્રેષ્ઠ ડાઉનલોડ કરો"
+  },
+  "video_original": {
+    "message": "મૂળ"
+  },
+  "video_compatible": {
+    "message": "સૌથી સુસંગત"
+  },
+  "popup_video_hide_fullscreen": {
+    "message": "પૂર્ણ સ્ક્રીનમાં ડાઉનલોડ બટન છુપાવો"
+  },
+  "popup_video_hide_fullscreen_title": {
+    "message": "જ્યારે પૃષ્ઠ પૂર્ણ સ્ક્રીનમાં હોય, ત્યારે તેના વીડિયો પર કોઈ “વીડિયો ડાઉનલોડ કરો” બટન દેખાશે નહીં"
+  },
+  "popup_remote_forget": {
+    "message": "ભૂલી જાઓ"
+  },
+  "popup_gear": {
+    "message": "Mister Download Manager ના વિકલ્પો"
+  },
+  "popup_tabs": {
+    "message": "પોપઅપ વિભાગો"
+  },
+  "popup_tab_downloads": {
+    "message": "ડાઉનલોડ્સ"
+  },
+  "popup_tab_page": {
+    "message": "આ પેજ"
+  },
+  "popup_tab_settings": {
+    "message": "સેટિંગ્સ"
+  },
+  "popup_conn": {
+    "message": "કનેક્ટ થયેલ · $version$",
+    "placeholders": {
+      "version": {
+        "content": "$1",
+        "example": "0.5.2"
+      }
+    }
+  },
+  "popup_conn_plain": {
+    "message": "કનેક્ટ થયેલ"
+  },
+  "popup_conn_off": {
+    "message": "કનેક્ટ થયેલ નથી"
+  },
+  "popup_conn_paused": {
+    "message": "વિરામ આપેલ"
+  },
+  "popup_conn_update": {
+    "message": "Mister Download Manager અપડેટ કરો"
+  },
+  "popup_conn_remote": {
+    "message": "$server$ પર મોકલી રહ્યું છે",
+    "placeholders": {
+      "server": {
+        "content": "$1",
+        "example": "192.168.1.10:8463"
+      }
+    }
+  },
+  "popup_cancel": {
+    "message": "રદ કરો"
+  },
+  "popup_page_none": {
+    "message": "આ વેબ પેજ નથી: અહીં કંઈ કરવાનું નથી."
+  },
+  "popup_exclude_by_rule": {
+    "message": "વિકલ્પોમાંના નિયમ દ્વારા બ્રાઉઝર પર છોડી દેવાયું"
+  },
+  "popup_dl_search": {
+    "message": "ડાઉનલોડ્સ શોધો"
+  },
+  "popup_dl_filters": {
+    "message": "બતાવો"
+  },
+  "popup_dl_all": {
+    "message": "બધા"
+  },
+  "popup_dl_running": {
+    "message": "ચાલી રહ્યું છે"
+  },
+  "popup_dl_done_filter": {
+    "message": "પૂર્ણ"
+  },
+  "popup_dl_failed_filter": {
+    "message": "નિષ્ફળ"
+  },
+  "popup_dl_clear": {
+    "message": "પૂર્ણ થયેલા સાફ કરો"
+  },
+  "popup_dl_running_count": {
+    "message": "$count$ અત્યારે ડાઉનલોડ થઈ રહ્યા છે",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "2"
+      }
+    }
+  },
+  "popup_dl_remote": {
+    "message": "આ $server$ પરના Mister Download Manager ના ડાઉનલોડ્સ છે. તેમની ફાઇલો ત્યાં ખોલો.",
+    "placeholders": {
+      "server": {
+        "content": "$1",
+        "example": "192.168.1.10:8463"
+      }
+    }
+  },
+  "popup_dl_more": {
+    "message": "$total$ માંથી સૌથી નવા $shown$. Mister Download Manager તે બધાને સૂચિબદ્ધ કરે છે.",
+    "placeholders": {
+      "shown": {
+        "content": "$1",
+        "example": "60"
+      },
+      "total": {
+        "content": "$2",
+        "example": "245"
+      }
+    }
+  },
+  "popup_dl_of": {
+    "message": "$size$ માંથી $done$",
+    "placeholders": {
+      "done": {
+        "content": "$1",
+        "example": "12.3 MB"
+      },
+      "size": {
+        "content": "$2",
+        "example": "48.7 MB"
+      }
+    }
+  },
+  "popup_dl_left": {
+    "message": "$time$ બાકી",
+    "placeholders": {
+      "time": {
+        "content": "$1",
+        "example": "0:42"
+      }
+    }
+  },
+  "popup_dl_starting": {
+    "message": "શરૂ કરી રહ્યું છે..."
+  },
+  "popup_dl_paused": {
+    "message": "વિરામ આપેલ"
+  },
+  "popup_dl_waiting": {
+    "message": "પ્રતીક્ષામાં"
+  },
+  "popup_dl_done": {
+    "message": "પૂર્ણ"
+  },
+  "popup_dl_just_now": {
+    "message": "હમણાં જ"
+  },
+  "popup_dl_failed": {
+    "message": "નિષ્ફળ"
+  },
+  "popup_dl_failed_why": {
+    "message": "નિષ્ફળ: $why$",
+    "placeholders": {
+      "why": {
+        "content": "$1",
+        "example": "the server refused the connection"
+      }
+    }
+  },
+  "popup_dl_gone": {
+    "message": "ફાઇલ કાઢી નાખી અથવા ખસેડી"
+  },
+  "popup_dl_loading": {
+    "message": "ડાઉનલોડ્સ શોધી રહ્યું છે..."
+  },
+  "popup_dl_none": {
+    "message": "હજુ કોઈ ડાઉનલોડ નથી"
+  },
+  "popup_dl_none_text": {
+    "message": "Mister Download Manager વડે તમે જે ડાઉનલોડ કરો છો તે અહીં દેખાય છે."
+  },
+  "popup_dl_no_match": {
+    "message": "કંઈપણ મળતું નથી"
+  },
+  "popup_dl_no_match_text": {
+    "message": "કોઈ ડાઉનલોડના નામ કે સરનામામાં “$words$” નથી.",
+    "placeholders": {
+      "words": {
+        "content": "$1",
+        "example": "report"
+      }
+    }
+  },
+  "popup_dl_show_all": {
+    "message": "બધા ડાઉનલોડ્સ બતાવો"
+  },
+  "popup_list_off": {
+    "message": "Mister Download Manager ચાલી રહ્યું નથી"
+  },
+  "popup_list_off_text": {
+    "message": "તમારા ડાઉનલોડ્સ અહીં જોવા માટે તેને શરૂ કરો."
+  },
+  "popup_list_start": {
+    "message": "Mister Download Manager શરૂ કરો"
+  },
+  "popup_list_old": {
+    "message": "Mister Download Manager અપડેટ કરો"
+  },
+  "popup_list_old_text": {
+    "message": "આ સંસ્કરણ તેના ડાઉનલોડ્સ અહીં હજુ સુધી સૂચિબદ્ધ કરી શકતું નથી."
+  },
+  "popup_list_busy": {
+    "message": "Mister Download Manager વ્યસ્ત છે. ફરી પ્રયાસ કરી રહ્યું છે..."
+  },
+  "popup_list_unreached": {
+    "message": "Mister Download Manager સુધી પહોંચી શકાતું નથી"
+  },
+  "popup_list_remote_unreachable": {
+    "message": "$server$ પરના Mister Download Manager સુધી પહોંચી શકાતું નથી",
+    "placeholders": {
+      "server": {
+        "content": "$1",
+        "example": "192.168.1.10:8463"
+      }
+    }
+  },
+  "popup_list_remote_unreachable_text": {
+    "message": "ચકાસો કે તે ચાલુ છે અને આ બ્રાઉઝર તેનું પ્રમાણપત્ર સ્વીકારે છે (સેટિંગ્સ → ડાઉનલોડ્સ અહીં મોકલો → તેને ખોલો).",
+    "placeholders": {
+      "server": {
+        "content": "$1",
+        "example": "192.168.1.10:8463"
+      }
+    }
+  },
+  "popup_act_open": {
+    "message": "ખોલો"
+  },
+  "popup_act_open_named": {
+    "message": "$file$ ખોલો",
+    "placeholders": {
+      "file": {
+        "content": "$1",
+        "example": "report.pdf"
+      }
+    }
+  },
+  "popup_act_folder": {
+    "message": "ફોલ્ડરમાં બતાવો"
+  },
+  "popup_act_folder_named": {
+    "message": "$file$ ફોલ્ડરમાં બતાવો",
+    "placeholders": {
+      "file": {
+        "content": "$1",
+        "example": "report.pdf"
+      }
+    }
+  },
+  "popup_act_copy_file": {
+    "message": "ફાઇલ કૉપિ કરો"
+  },
+  "popup_act_share": {
+    "message": "શેર કરો..."
+  },
+  "popup_act_copy_link": {
+    "message": "લિંક કૉપિ કરો"
+  },
+  "popup_act_pause": {
+    "message": "વિરામ આપો"
+  },
+  "popup_act_pause_named": {
+    "message": "$file$ ને વિરામ આપો",
+    "placeholders": {
+      "file": {
+        "content": "$1",
+        "example": "report.pdf"
+      }
+    }
+  },
+  "popup_act_resume": {
+    "message": "ફરી શરૂ કરો"
+  },
+  "popup_act_resume_named": {
+    "message": "$file$ ફરી શરૂ કરો",
+    "placeholders": {
+      "file": {
+        "content": "$1",
+        "example": "report.pdf"
+      }
+    }
+  },
+  "popup_act_again": {
+    "message": "ફરીથી ડાઉનલોડ કરો"
+  },
+  "popup_act_remove": {
+    "message": "સૂચિમાંથી દૂર કરો"
+  },
+  "popup_act_delete": {
+    "message": "ફાઇલ કાઢી નાખો..."
+  },
+  "popup_act_more": {
+    "message": "વધુ ક્રિયાઓ"
+  },
+  "popup_act_more_named": {
+    "message": "$file$ માટે વધુ ક્રિયાઓ",
+    "placeholders": {
+      "file": {
+        "content": "$1",
+        "example": "report.pdf"
+      }
+    }
+  },
+  "popup_ask_delete_title": {
+    "message": "શું તમે ફાઇલ કાઢી નાખવા માંગો છો?"
+  },
+  "popup_ask_delete": {
+    "message": "$file$ તમારા કમ્પ્યુટરમાંથી કાઢી નાખવામાં આવશે, અને ડાઉનલોડ સૂચિમાંથી દૂર કરવામાં આવશે. આને પૂર્વવત્ કરી શકાતું નથી.",
+    "placeholders": {
+      "file": {
+        "content": "$1",
+        "example": "report.pdf"
+      }
+    }
+  },
+  "popup_ask_delete_ok": {
+    "message": "કાઢી નાખો"
+  },
+  "popup_ask_clear_title": {
+    "message": "શું તમે પૂર્ણ થયેલા ડાઉનલોડ્સ સાફ કરવા માંગો છો?"
+  },
+  "popup_ask_clear": {
+    "message": "$count$ પૂર્ણ થયેલા ડાઉનલોડ્સ સૂચિમાંથી દૂર થાય છે. તેમની ફાઇલો જ્યાં છે ત્યાં જ રહે છે.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "8"
+      }
+    }
+  },
+  "popup_ask_clear_ok": {
+    "message": "સાફ કરો"
+  },
+  "popup_said_file": {
+    "message": "$file$ કૉપિ થઈ. તેને ફોલ્ડર, ચેટ અથવા મેસેજમાં પેસ્ટ કરો.",
+    "placeholders": {
+      "file": {
+        "content": "$1",
+        "example": "report.pdf"
+      }
+    }
+  },
+  "popup_said_link": {
+    "message": "લિંક કૉપિ થઈ"
+  },
+  "popup_said_removed": {
+    "message": "$file$ સૂચિમાંથી દૂર કરવામાં આવ્યું",
+    "placeholders": {
+      "file": {
+        "content": "$1",
+        "example": "report.pdf"
+      }
+    }
+  },
+  "popup_said_deleted": {
+    "message": "$file$ કાઢી નાખવામાં આવ્યું",
+    "placeholders": {
+      "file": {
+        "content": "$1",
+        "example": "report.pdf"
+      }
+    }
+  },
+  "popup_said_again": {
+    "message": "$file$ ફરીથી ડાઉનલોડ કરી રહ્યું છે",
+    "placeholders": {
+      "file": {
+        "content": "$1",
+        "example": "report.pdf"
+      }
+    }
+  },
+  "popup_said_cleared": {
+    "message": "પૂર્ણ થયેલા ડાઉનલોડ્સ સાફ થયા"
+  },
+  "popup_act_gone": {
+    "message": "તે ડાઉનલોડ હવે સૂચિમાં નથી."
+  },
+  "popup_act_missing": {
+    "message": "તેની ફાઇલ હવે જ્યાં સાચવી હતી ત્યાં નથી (ખસેડવામાં આવી છે અથવા કાઢી નાખવામાં આવી છે)."
+  },
+  "popup_act_running": {
+    "message": "પહેલા તેને વિરામ આપો."
+  },
+  "popup_act_cant": {
+    "message": "આ ડાઉનલોડ પર અત્યારે તે કરી શકાતું નથી."
+  },
+  "popup_act_unsupported": {
+    "message": "આ સિસ્ટમ તે કરી શકતી નથી."
+  },
+  "popup_act_off": {
+    "message": "Mister Download Manager ચાલી રહ્યું નથી."
+  },
+  "popup_act_busy": {
+    "message": "Mister Download Manager સમયસર જવાબ આપી શક્યું નથી. ફરી પ્રયાસ કરો."
+  },
+  "popup_act_failed": {
+    "message": "તે કામ ન કર્યું. ફરી પ્રયાસ કરો."
+  },
+  "status_running": {
+    "message": "ડાઉનલોડ થઈ રહ્યું છે: $count$",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "2"
+      }
+    }
+  },
+  "popup_dl_open_remote": {
+    "message": "તેનું પૃષ્ઠ ખોલો"
+  },
+  "video_home": {
+    "message": "બટનને તેના ખૂણામાં પાછું મૂકો"
+  },
+  "video_filter_all": {
+    "message": "બધા"
+  },
+  "video_filter_audio": {
+    "message": "ફક્ત ઑડિયો"
+  },
+  "video_filter_kind": {
+    "message": "બતાવો"
+  },
+  "video_filter_type": {
+    "message": "ફાઇલ પ્રકાર"
+  },
+  "video_filter_codec": {
+    "message": "કોડેક"
+  },
+  "popup_video_reset_text": {
+    "message": "વીડિયો પર ડાઉનલોડ બટન"
+  },
+  "popup_video_reset_sub": {
+    "message": "દરેક સાઇટ પર તમે બટન જ્યાં ખસેડ્યું હોય તે સ્થાન અને તેના મેનૂના ફિલ્ટર્સ"
+  },
+  "popup_video_reset": {
+    "message": "રીસેટ કરો"
+  },
+  "popup_video_reset_done": {
+    "message": "દરેક સાઇટ પર બટન તેના ખૂણામાં પાછું આવ્યું છે અને મેનૂમાં બધું દેખાય છે"
+  },
+  "status_links_sent": {
+    "message": "મોકલાયેલી લિંક્સ: $count$",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "10"
+      }
+    }
+  },
+  "status_links_cut": {
+    "message": "મોકલાયેલી લિંક્સ: $sent$, બાકાત રાખેલી: $left$",
+    "placeholders": {
+      "sent": {
+        "content": "$1",
+        "example": "100"
+      },
+      "left": {
+        "content": "$2",
+        "example": "20"
+      }
+    }
+  },
+  "status_links_partial": {
+    "message": "મોકલાયેલી લિંક્સ: $sent$, નકારાયેલી: $refused$",
+    "placeholders": {
+      "sent": {
+        "content": "$1",
+        "example": "5"
+      },
+      "refused": {
+        "content": "$2",
+        "example": "2"
+      }
+    }
+  },
+  "status_links_partial_cut": {
+    "message": "મોકલાયેલી લિંક્સ: $sent$, નકારાયેલી: $refused$, બાકાત રાખેલી: $left$",
+    "placeholders": {
+      "sent": {
+        "content": "$1",
+        "example": "5"
+      },
+      "refused": {
+        "content": "$2",
+        "example": "2"
+      },
+      "left": {
+        "content": "$3",
+        "example": "1"
+      }
+    }
+  },
+  "status_links_refused": {
+    "message": "નકારાયેલી લિંક્સ: $count$",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
+  "status_links_none": {
+    "message": "કેપ્ચર કરી શકાય તેવી કોઈ લિંક નથી ($left$ બાકાત)",
+    "placeholders": {
+      "left": {
+        "content": "$1",
+        "example": "5"
+      }
+    }
+  },
+  "status_unreachable": {
+    "message": "સર્વર પહોંચી શકાયું નથી"
   }
 }

@@ -15,7 +15,7 @@
     "message": "കൂടുതൽ ഓപ്ഷനുകൾ"
   },
   "video_hide_here": {
-    "message": "ഈ വീഡിയോയിൽ മറയ്ക്കുക"
+    "message": "ഈ വീഡിയോയിൽ മാത്രം മറയ്ക്കുക"
   },
   "video_never_site": {
     "message": "$site$ എന്നതിൽ ഒരിക്കലും വേണ്ട",
@@ -30,13 +30,7 @@
     "message": "ബട്ടൺ ക്രമീകരണങ്ങൾ..."
   },
   "video_sent": {
-    "message": "Mister Download Manager എന്നതിലേക്ക് അയച്ചു"
-  },
-  "video_failed": {
-    "message": "Mister Download Manager ഇൻസ്റ്റാൾ ചെയ്തിട്ടില്ല അല്ലെങ്കിൽ ആരംഭിച്ചില്ല"
-  },
-  "video_drag": {
-    "message": "വീഡിയോയുടെ അരികിലൂടെ നീക്കാൻ വലിച്ചിടുക"
+    "message": "Mister Download Manager ലേക്ക് അയച്ചു"
   },
   "menu_selected": {
     "message": "Mister Download Manager ഉപയോഗിച്ച് തിരഞ്ഞെടുത്ത ലിങ്കുകൾ ഡൗൺലോഡ് ചെയ്യുക"
@@ -66,7 +60,7 @@
     "message": "Mister Download Manager ഈ എക്സ്റ്റൻഷൻ കോപ്പി സ്വീകരിക്കുന്നില്ല"
   },
   "status_not_running": {
-    "message": "Mister Download Manager സമയത്തിന് ആരംഭിച്ചില്ല"
+    "message": "Mister Download Manager കൃത്യസമയത്ത് ആരംഭിച്ചില്ല"
   },
   "status_host_failed": {
     "message": "Mister Download Manager ലേക്കുള്ള കണക്ഷൻ പരാജയപ്പെട്ടു"
@@ -75,7 +69,7 @@
     "message": "ഈ ഡൗൺലോഡിന്റെ വിശദാംശങ്ങൾ കൈമാറാൻ കഴിയാത്തത്ര വലുതായിരുന്നു"
   },
   "status_update_app": {
-    "message": "ഈ എക്സ്റ്റൻഷൻ നൽകുന്ന എല്ലാം ഉപയോഗിക്കാൻ Mister Download Manager അപ്ഡേറ്റ് ചെയ്യുക"
+    "message": "ഈ എക്സ്റ്റൻഷന്റെ എല്ലാ സവിശേഷതകളും ഉപയോഗിക്കാൻ Mister Download Manager അപ്‌ഡേറ്റ് ചെയ്യുക"
   },
   "popup_take": {
     "message": "ഈ ബ്രൗസറിൽ നിന്ന് ഡൗൺലോഡുകൾ എടുക്കുക"
@@ -84,10 +78,13 @@
     "message": "ഈ ബ്രൗസറിൻ്റെ പ്രോക്സി അല്ലെങ്കിൽ VPN എക്സ്റ്റൻഷൻ വഴി ഡൗൺലോഡുകൾ അയയ്ക്കുക"
   },
   "popup_proxy_title": {
-    "message": "Mister Download Manager ഈ ബ്രൗസറിൻ്റെ അതേ പ്രോക്സി വഴി ഡൗൺലോഡ് ചെയ്യുന്നു. ഇത് അനുവദിക്കാൻ ബ്രൗസർ നിങ്ങളോട് ഒരു തവണ ചോദിക്കും; ഇത് ഓഫാക്കുന്നത് ആ അനുമതി റദ്ദാക്കും."
+    "message": "Mister Download Manager ഈ ബ്രൗസറിന്റെ അതേ പ്രോക്സി വഴി ഡൗൺലോഡ് ചെയ്യുന്നു. ഇത് അനുവദിക്കാൻ ബ്രൗസർ ഒരിക്കൽ ചോദിക്കും; ഇത് ഓഫാക്കുന്നത് ആ അനുമതി പിൻവലിക്കും."
+  },
+  "popup_proxy_title_chromium": {
+    "message": "Mister Download Manager ഈ ബ്രൗസറിന്റെ അതേ പ്രോക്സി വഴി ഡൗൺലോഡ് ചെയ്യുന്നു. ഇത് ഓഫായിരിക്കുമ്പോൾ, എക്സ്റ്റൻഷൻ ബ്രൗസറിന്റെ പ്രോക്സി വായിക്കില്ല."
   },
   "popup_exclude_site": {
-    "message": "$site$ എന്നതിൽ നിന്ന് ഡൗൺലോഡുകൾ ഒരിക്കലും എടുക്കരുത്",
+    "message": "$site$ ൽ നിന്നുള്ള ഡൗൺലോഡുകൾ ഇനി എടുക്കരുത്",
     "placeholders": {
       "site": {
         "content": "$1",
@@ -117,7 +114,55 @@
     "message": "MDM-നെ പിന്തുണയ്ക്കുക"
   },
   "popup_fix": {
-    "message": "ഇത് എങ്ങനെ ശരിയാക്കാം"
+    "message": "ഇത് എങ്ങനെ പരിഹരിക്കാം"
+  },
+  "popup_by_hand": {
+    "message": "ഈ കോപ്പി സ്വമേധയാ ലോഡ് ചെയ്തതാണ്, ഇത് സ്വയം അപ്‌ഡേറ്റ് ചെയ്യില്ല."
+  },
+  "popup_by_hand_firefox": {
+    "message": "ഈ കോപ്പി സ്വമേധയാ ലോഡ് ചെയ്തതാണ്: ഇത് സ്വയം അപ്‌ഡേറ്റ് ചെയ്യില്ല, ബ്രൗസർ റീസ്റ്റാർട്ട് ചെയ്യുമ്പോൾ ഇത് നീക്കം ചെയ്യപ്പെടും."
+  },
+  "popup_store_chrome": {
+    "message": "Chrome Web Store-ൽ നിന്ന് ചേർക്കുക"
+  },
+  "popup_store_firefox": {
+    "message": "addons.mozilla.org-ൽ നിന്ന് ചേർക്കുക"
+  },
+  "popup_declined": {
+    "message": "ബ്രൗസറിനായി വിട്ടു: $name$",
+    "placeholders": {
+      "name": {
+        "content": "$1",
+        "example": "setup.png"
+      }
+    }
+  },
+  "popup_declined_unnamed": {
+    "message": "അവസാനത്തെ ഡൗൺലോഡ് ബ്രൗസറിനായി വിട്ടു."
+  },
+  "declined_file_type": {
+    "message": "ഓപ്ഷനുകൾ → ഫയൽ തരങ്ങൾ എന്നതിൽ ഇതിന്റെ തരം ഇല്ല."
+  },
+  "declined_site": {
+    "message": "ഓപ്ഷനുകൾ → ഫയൽ തരങ്ങൾ, ബ്രൗസറിനായി വിട്ട സൈറ്റുകൾ എന്നിവയിൽ ഇതിന്റെ സൈറ്റുണ്ട്."
+  },
+  "declined_address": {
+    "message": "ഓപ്ഷനുകൾ → ഫയൽ തരങ്ങൾ, ബ്രൗസറിനായി വിട്ട വിലാസങ്ങൾ എന്നിവയിൽ ഇതിന്റെ വിലാസമുണ്ട്."
+  },
+  "declined_small": {
+    "message": "ഓപ്ഷനുകൾ → ഫയൽ തരങ്ങൾ എന്നതിലെ ഏറ്റവും കുറഞ്ഞ വലുപ്പത്തേക്കാൾ ചെറുതാണിത്."
+  },
+  "declined_browser": {
+    "message": "ഓപ്ഷനുകൾ → പൊതുവായത് എന്നതിൽ ഈ ബ്രൗസർ ടിക്ക് ചെയ്തിട്ടില്ല."
+  },
+  "declined_integration_off": {
+    "message": "ഓപ്ഷനുകൾ → പൊതുവായത് എന്നതിൽ വിപുലമായ ബ്രൗസർ സംയോജനം ഉപയോഗിക്കുക എന്നത് ഓഫാണ്."
+  },
+  "declined_torrents": {
+    "message": "ഇതൊരു ടോറന്റാണ്, കൂടാതെ ടോറന്റ് ക്രമീകരണങ്ങളിൽ Mister Download Manager ഉപയോഗിച്ച് മാഗ്നറ്റ് ലിങ്കുകളും .torrent ഫയലുകളും തുറക്കുക എന്നത് ഓഫാണ്."
+  },
+  "declined_site_access": {
+    "message": "ഈ സൈറ്റ് വായിക്കാൻ വിപുലീകരണത്തിന് അനുവാദമില്ല (ബ്രൗസറിന്റെ സൈറ്റ് ആക്സസ്)."
   },
   "popup_alt": {
     "message": "ബ്രൗസറിനെക്കൊണ്ട് ഡൗൺലോഡ് ചെയ്യാൻ, ഒരു ലിങ്കിൽ ക്ലിക്ക് ചെയ്യുമ്പോൾ Alt അമർത്തിപ്പിടിക്കുക."
@@ -126,21 +171,757 @@
     "message": "ഈ പേജിലെ മീഡിയ"
   },
   "popup_media_none": {
-    "message": "ഈ പേജിൽ ഇതുവരെ വീഡിയോയോ ശബ്ദമോ കണ്ടെത്തിയിട്ടില്ല. ഇത് പ്ലേ ചെയ്യുക, തുടർന്ന് ഇത് വീണ്ടും തുറക്കുക."
+    "message": "ഈ പേജിൽ ഇതുവരെ വീഡിയോയോ ശബ്ദമോ കണ്ടെത്തിയിട്ടില്ല. ഇത് പ്ലേ ചെയ്ത ശേഷം വീണ്ടും തുറക്കുക."
+  },
+  "popup_media_streamed": {
+    "message": "ഈ പേജിലെ പ്ലെയർ വീഡിയോ കഷണങ്ങളായി സ്ട്രീം ചെയ്യുന്നു, അതിനാൽ പട്ടികയിൽ കാണിക്കാൻ ഫയൽ ഒന്നുമില്ല. വീഡിയോയിലേക്ക് പോയിന്റ് ചെയ്ത് അതിന്റെ «വീഡിയോ ഡൗൺലോഡ് ചെയ്യുക» ബട്ടൺ ഉപയോഗിക്കുക."
+  },
+  "popup_media_store": {
+    "message": "Chrome Web Store-ന്റെ നിയമങ്ങൾ ആഡ്-ഓണിന്റെ ഈ പകർപ്പിനെ ഈ സൈറ്റിലെ വീഡിയോകളിൽ നിന്ന് അകറ്റി നിർത്തുന്നു. എന്തു ചെയ്യാമെന്ന് «സഹായം» പറയുന്നു."
   },
   "popup_media_download": {
     "message": "ഡൗൺലോഡ് ചെയ്യുക"
   },
   "popup_media_protected": {
-    "message": "പരിരക്ഷിച്ചിരിക്കുന്നു"
+    "message": "പരിരക്ഷിതം"
   },
   "popup_media_live": {
     "message": "തത്സമയം"
   },
   "video_off": {
-    "message": "ഈ സൈറ്റിൽ ഡൗൺലോഡ് ബട്ടൺ ഓഫാണ്"
+    "message": "ഈ സൈറ്റിൽ ഓഫ് ആണ്"
   },
   "video_drm": {
-    "message": "സംരക്ഷിത വീഡിയോ: ഇത് സംരക്ഷിക്കാൻ കഴിയില്ല"
+    "message": "സംരക്ഷിത വീഡിയോ"
+  },
+  "video_unnamed": {
+    "message": "ഇത് ഏത് വീഡിയോ ആണെന്ന് അറിയാൻ കഴിയുന്നില്ല: അതിന്റെ സ്വന്തം പേജ് തുറന്ന് അവിടെ ശ്രമിക്കുക"
+  },
+  "video_looking": {
+    "message": "ക്വാളിറ്റികൾ തിരയുന്നു…"
+  },
+  "video_no_choices": {
+    "message": "ഇവിടെ ഡൗൺലോഡ് ചെയ്യാൻ വീഡിയോ ഒന്നുമില്ല"
+  },
+  "video_playlist": {
+    "message": "വീഡിയോകളുടെ ഒരു പട്ടിക: അവ Mister Download Manager-ൽ തിരഞ്ഞെടുക്കുക"
+  },
+  "video_no_ytdlp": {
+    "message": "ഈ വീഡിയോയ്ക്ക് Mister Download Manager-ന് yt-dlp ആവശ്യമാണ്"
+  },
+  "video_too_long": {
+    "message": "തിരയാൻ വളരെയധികം സമയമെടുത്തു"
+  },
+  "video_busy": {
+    "message": "Mister Download Manager മറ്റ് വീഡിയോകളിൽ തിരക്കിലാണ്"
+  },
+  "video_queued": {
+    "message": "ക്യൂവിലേക്ക് ചേർത്തു"
+  },
+  "video_failed_lookup": {
+    "message": "തിരയാൻ കഴിഞ്ഞില്ല"
+  },
+  "video_tab_video": {
+    "message": "വീഡിയോ"
+  },
+  "video_tab_audio": {
+    "message": "ഓഡിയോ"
+  },
+  "video_open_post": {
+    "message": "ഡൗൺലോഡ് ചെയ്യാൻ പോസ്റ്റ് തുറക്കുക"
+  },
+  "popup_send_to": {
+    "message": "ഡൗൺലോഡുകൾ ഇതിലേക്ക് അയയ്ക്കുക"
+  },
+  "popup_send_here": {
+    "message": "ഈ കമ്പ്യൂട്ടർ"
+  },
+  "popup_send_remote": {
+    "message": "മറ്റൊരു Mister Download Manager (ഒരു സെർവർ)"
+  },
+  "popup_remote_code": {
+    "message": "ജോടിയാക്കൽ കോഡ്"
+  },
+  "popup_remote_open": {
+    "message": "തുറക്കുക"
+  },
+  "popup_remote_pair": {
+    "message": "ജോടിയാക്കുക"
+  },
+  "popup_remote_help": {
+    "message": "അതിൻ്റെ വിലാസം ഒരിക്കൽ തുറന്ന് അതിൻ്റെ സർട്ടിഫിക്കറ്റ് സ്വീകരിക്കുക, തുടർന്ന് അതിൻ്റെ ഓപ്ഷനുകൾ, റിമോട്ട്, ഒരു ഉപകരണം ജോടിയാക്കുക (അല്ലെങ്കിൽ misterdownloadmanager-cli pair) എന്നിവയിൽ നിന്ന് ഒരു കോഡ് നൽകുക."
+  },
+  "status_remote": {
+    "message": "ഡൗൺലോഡുകൾ $address$ എന്നതിലേക്ക് പോകുന്നു",
+    "placeholders": {
+      "address": {
+        "content": "$1",
+        "example": "https://192.168.1.10:8463/"
+      }
+    }
+  },
+  "remote_address": {
+    "message": "അതിൻ്റെ https:// വിലാസം നൽകുക."
+  },
+  "remote_unreachable": {
+    "message": "എത്തിച്ചേർന്നില്ല. ഈ ബ്രൗസറിൽ അതിൻ്റെ വിലാസം ഒരിക്കൽ തുറന്ന് അതിൻ്റെ സർട്ടിഫിക്കറ്റ് സ്വീകരിക്കുക, തുടർന്ന് വീണ്ടും ശ്രമിക്കുക."
+  },
+  "remote_wrong_code": {
+    "message": "തെറ്റായ കോഡ്."
+  },
+  "remote_no_code": {
+    "message": "ഇത് ഇപ്പോൾ കോഡ് കാണിക്കുന്നില്ല: ആദ്യം അവിടെയുള്ള ഒരു ഉപകരണം ജോടിയാക്കുക എന്നതിൽ ക്ലിക്ക് ചെയ്യുക."
+  },
+  "remote_too_soon": {
+    "message": "ഒരു നിമിഷം കാത്തിരിക്കുക, തുടർന്ന് വീണ്ടും ശ്രമിക്കുക."
+  },
+  "remote_failed": {
+    "message": "ഇത് പ്രവർത്തിച്ചില്ല. വീണ്ടും ശ്രമിക്കുക."
+  },
+  "remote_device_name": {
+    "message": "ബ്രൗസർ എക്സ്റ്റൻഷൻ"
+  },
+  "popup_media_title_name": {
+    "message": "മീഡിയ ഫയലുകളുടെ പേരുകൾക്ക് മുന്നിൽ പേജിന്റെ ശീർഷകം ചേർക്കുക"
+  },
+  "popup_images": {
+    "message": "ഈ പേജിലെ ചിത്രങ്ങൾ"
+  },
+  "popup_images_text": {
+    "message": "ഈ പേജിലെ ചിത്രങ്ങൾ ലിസ്റ്റ് ചെയ്തിട്ടുള്ളതിൽ ഏറ്റവും വലിയ വലുപ്പത്തിൽ കണ്ടെത്തുക, തുടർന്ന് നിങ്ങൾക്ക് ആവശ്യമുള്ളവ ലിങ്ക് ഗ്രാബറിലേക്ക് അയയ്ക്കുക."
+  },
+  "popup_images_find": {
+    "message": "ചിത്രങ്ങൾ കണ്ടെത്തുക"
+  },
+  "popup_images_min": {
+    "message": "പിക്സലുകളിലെ ഏറ്റവും ചെറിയ വലുപ്പം"
+  },
+  "popup_images_width": {
+    "message": "ഏറ്റവും കുറഞ്ഞ വീതി, പിക്സലുകളിൽ"
+  },
+  "popup_images_height": {
+    "message": "ഏറ്റവും കുറഞ്ഞ ഉയരം, പിക്സലുകളിൽ"
+  },
+  "popup_images_types": {
+    "message": "ചിത്രങ്ങളുടെ തരം"
+  },
+  "popup_images_other": {
+    "message": "മറ്റുള്ളവ"
+  },
+  "popup_images_count": {
+    "message": "തിരഞ്ഞെടുത്തവയിൽ $total$ എണ്ണത്തിൽ $shown$",
+    "placeholders": {
+      "shown": {
+        "content": "$1",
+        "example": "12"
+      },
+      "total": {
+        "content": "$2",
+        "example": "40"
+      }
+    }
+  },
+  "popup_images_unsized": {
+    "message": "വലുപ്പം നൽകിയിട്ടില്ലാത്തവ സൂക്ഷിച്ചു: $n$",
+    "placeholders": {
+      "n": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
+  "popup_images_send": {
+    "message": "ലിങ്ക് ഗ്രാബറിലേക്ക് അയയ്ക്കുക"
+  },
+  "popup_images_sent": {
+    "message": "ലിങ്ക് ഗ്രാബറിലേക്ക് അയച്ചു: അവിടെ ഡൗൺലോഡ് ചെയ്യേണ്ടവ തിരഞ്ഞെടുക്കുക."
+  },
+  "popup_images_none": {
+    "message": "ഈ പേജിൽ ചിത്രങ്ങളൊന്നും കണ്ടെത്തിയില്ല."
+  },
+  "popup_images_unreadable": {
+    "message": "ഈ പേജ് വായിക്കാൻ ആഡ്-ഓണുകളെ ബ്രൗസർ അനുവദിക്കുന്നില്ല."
+  },
+  "video_cant_save": {
+    "message": "സംരക്ഷിക്കാൻ കഴിയില്ല"
+  },
+  "video_open_post_button": {
+    "message": "പോസ്റ്റ് തുറക്കുക"
+  },
+  "video_drag_dots": {
+    "message": "മറ്റൊരു കോണിലേക്കോ വീഡിയോയ്ക്ക് പുറത്തേക്കോ മാറ്റാൻ പുള്ളികളുള്ള പിടിയിൽ വലിച്ചിടുക"
+  },
+  "video_tip": {
+    "message": "$what$ ഡൗൺലോഡ് ചെയ്യുക",
+    "placeholders": {
+      "what": {
+        "content": "$1",
+        "example": "1080p MP4 · 412 MB"
+      }
+    }
+  },
+  "video_tip_best": {
+    "message": "മികച്ച ഗുണനിലവാരം ഡൗൺലോഡ് ചെയ്യുക"
+  },
+  "video_sending": {
+    "message": "MDM-ലേക്ക് അയക്കുന്നു..."
+  },
+  "video_added": {
+    "message": "MDM-ലേക്ക് ചേർത്തു"
+  },
+  "video_show": {
+    "message": "കാണിക്കുക"
+  },
+  "video_no_answer": {
+    "message": "MDM പ്രതികരിച്ചില്ല"
+  },
+  "video_get_mdm": {
+    "message": "MDM നേടുക"
+  },
+  "video_retry": {
+    "message": "വീണ്ടും ശ്രമിക്കുക"
+  },
+  "video_turn_on": {
+    "message": "ഓൺ ചെയ്യുക"
+  },
+  "video_best": {
+    "message": "മികച്ചത്"
+  },
+  "video_all_qualities": {
+    "message": "എല്ലാ ഗുണനിലവാരങ്ങളും സബ്ടൈറ്റിലുകളും..."
+  },
+  "video_part": {
+    "message": "ഇവിടെ നിന്ന് ഒരു ഭാഗം ഡൗൺലോഡ് ചെയ്യുക..."
+  },
+  "video_failed": {
+    "message": "Mister Download Manager ഇൻസ്റ്റാൾ ചെയ്തിട്ടില്ല അല്ലെങ്കിൽ ആരംഭിച്ചില്ല"
+  },
+  "video_download_best": {
+    "message": "മികച്ചത് ഡൗൺലോഡ് ചെയ്യുക"
+  },
+  "video_original": {
+    "message": "ഒറിജിനൽ"
+  },
+  "video_compatible": {
+    "message": "ഏറ്റവും അനുയോജ്യം"
+  },
+  "popup_video_hide_fullscreen": {
+    "message": "ഫുൾ സ്ക്രീനിൽ ഡൗൺലോഡ് ബട്ടൺ മറയ്ക്കുക"
+  },
+  "popup_video_hide_fullscreen_title": {
+    "message": "പേജ് ഫുൾ സ്ക്രീനിൽ ആയിരിക്കുമ്പോൾ, അതിലെ വീഡിയോകളിൽ ഡൗൺലോഡ് വീഡിയോ ബട്ടൺ കാണിക്കില്ല"
+  },
+  "popup_remote_forget": {
+    "message": "മറക്കുക"
+  },
+  "popup_gear": {
+    "message": "Mister Download Manager ഓപ്ഷനുകൾ"
+  },
+  "popup_tabs": {
+    "message": "പോപ്പ്അപ്പ് വിഭാഗങ്ങൾ"
+  },
+  "popup_tab_downloads": {
+    "message": "ഡൗൺലോഡുകൾ"
+  },
+  "popup_tab_page": {
+    "message": "ഈ പേജ്"
+  },
+  "popup_tab_settings": {
+    "message": "ക്രമീകരണങ്ങൾ"
+  },
+  "popup_conn": {
+    "message": "ബന്ധിപ്പിച്ചു · $version$",
+    "placeholders": {
+      "version": {
+        "content": "$1",
+        "example": "0.5.2"
+      }
+    }
+  },
+  "popup_conn_plain": {
+    "message": "ബന്ധിപ്പിച്ചു"
+  },
+  "popup_conn_off": {
+    "message": "ബന്ധിപ്പിച്ചിട്ടില്ല"
+  },
+  "popup_conn_paused": {
+    "message": "താൽക്കാലികമായി നിർത്തി"
+  },
+  "popup_conn_update": {
+    "message": "Mister Download Manager അപ്ഡേറ്റ് ചെയ്യുക"
+  },
+  "popup_conn_remote": {
+    "message": "$server$-ലേക്ക് അയയ്ക്കുന്നു",
+    "placeholders": {
+      "server": {
+        "content": "$1",
+        "example": "192.168.1.10:8463"
+      }
+    }
+  },
+  "popup_cancel": {
+    "message": "റദ്ദാക്കുക"
+  },
+  "popup_page_none": {
+    "message": "ഇതൊരു വെബ് പേജല്ല: ഇവിടെ ഒന്നും ചെയ്യാനില്ല."
+  },
+  "popup_exclude_by_rule": {
+    "message": "ഓപ്ഷനുകളിലെ ഒരു നിയമം കാരണം ബ്രൗസറിന് വിട്ടുനൽകി"
+  },
+  "popup_dl_search": {
+    "message": "ഡൗൺലോഡുകൾ തിരയുക"
+  },
+  "popup_dl_filters": {
+    "message": "കാണിക്കുക"
+  },
+  "popup_dl_all": {
+    "message": "എല്ലാം"
+  },
+  "popup_dl_running": {
+    "message": "പ്രവർത്തിക്കുന്നു"
+  },
+  "popup_dl_done_filter": {
+    "message": "പൂർത്തിയായി"
+  },
+  "popup_dl_failed_filter": {
+    "message": "പരാജയപ്പെട്ടു"
+  },
+  "popup_dl_clear": {
+    "message": "പൂർത്തിയായവ മായ്ക്കുക"
+  },
+  "popup_dl_running_count": {
+    "message": "ഇപ്പോൾ $count$ ഡൗൺലോഡ് ചെയ്യുന്നു",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "2"
+      }
+    }
+  },
+  "popup_dl_remote": {
+    "message": "ഇവ $server$-ലെ Mister Download Manager-ന്റെ ഡൗൺലോഡുകളാണ്. അവിടെ അവയുടെ ഫയലുകൾ തുറക്കുക.",
+    "placeholders": {
+      "server": {
+        "content": "$1",
+        "example": "192.168.1.10:8463"
+      }
+    }
+  },
+  "popup_dl_more": {
+    "message": "$total$-ൽ $shown$ എണ്ണം പുതിയത്. Mister Download Manager അവയെല്ലാം ലിസ്റ്റ് ചെയ്യുന്നു.",
+    "placeholders": {
+      "shown": {
+        "content": "$1",
+        "example": "60"
+      },
+      "total": {
+        "content": "$2",
+        "example": "245"
+      }
+    }
+  },
+  "popup_dl_of": {
+    "message": "$size$-ൽ $done$",
+    "placeholders": {
+      "done": {
+        "content": "$1",
+        "example": "12.3 MB"
+      },
+      "size": {
+        "content": "$2",
+        "example": "48.7 MB"
+      }
+    }
+  },
+  "popup_dl_left": {
+    "message": "$time$ ശേഷിക്കുന്നു",
+    "placeholders": {
+      "time": {
+        "content": "$1",
+        "example": "0:42"
+      }
+    }
+  },
+  "popup_dl_starting": {
+    "message": "ആരംഭിക്കുന്നു..."
+  },
+  "popup_dl_paused": {
+    "message": "താൽക്കാലികമായി നിർത്തി"
+  },
+  "popup_dl_waiting": {
+    "message": "കാത്തിരിക്കുന്നു"
+  },
+  "popup_dl_done": {
+    "message": "പൂർത്തിയായി"
+  },
+  "popup_dl_just_now": {
+    "message": "ഇപ്പോൾ"
+  },
+  "popup_dl_failed": {
+    "message": "പരാജയപ്പെട്ടു"
+  },
+  "popup_dl_failed_why": {
+    "message": "പരാജയപ്പെട്ടു: $why$",
+    "placeholders": {
+      "why": {
+        "content": "$1",
+        "example": "the server refused the connection"
+      }
+    }
+  },
+  "popup_dl_gone": {
+    "message": "ഫയൽ ഇല്ലാതാക്കുകയോ നീക്കുകയോ ചെയ്തു"
+  },
+  "popup_dl_loading": {
+    "message": "ഡൗൺലോഡുകൾക്കായി തിരയുന്നു..."
+  },
+  "popup_dl_none": {
+    "message": "ഇതുവരെ ഡൗൺലോഡുകളൊന്നും ഇല്ല"
+  },
+  "popup_dl_none_text": {
+    "message": "Mister Download Manager ഉപയോഗിച്ച് നിങ്ങൾ ഡൗൺലോഡ് ചെയ്യുന്നത് ഇവിടെ കാണിക്കും."
+  },
+  "popup_dl_no_match": {
+    "message": "ഒന്നും പൊരുത്തപ്പെടുന്നില്ല"
+  },
+  "popup_dl_no_match_text": {
+    "message": "ഒരു ഡൗൺലോഡിന്റെ പേരിനോ വിലാസത്തിനോ “$words$” ഇല്ല.",
+    "placeholders": {
+      "words": {
+        "content": "$1",
+        "example": "report"
+      }
+    }
+  },
+  "popup_dl_show_all": {
+    "message": "എല്ലാ ഡൗൺലോഡുകളും കാണിക്കുക"
+  },
+  "popup_list_off": {
+    "message": "Mister Download Manager പ്രവർത്തിക്കുന്നില്ല"
+  },
+  "popup_list_off_text": {
+    "message": "നിങ്ങളുടെ ഡൗൺലോഡുകൾ ഇവിടെ കാണാൻ ഇത് ആരംഭിക്കുക."
+  },
+  "popup_list_start": {
+    "message": "Mister Download Manager ആരംഭിക്കുക"
+  },
+  "popup_list_old": {
+    "message": "Mister Download Manager അപ്ഡേറ്റ് ചെയ്യുക"
+  },
+  "popup_list_old_text": {
+    "message": "ഈ പതിപ്പിന് അതിൻ്റെ ഡൗൺലോഡുകൾ ഇവിടെ ലിസ്റ്റ് ചെയ്യാൻ ഇതുവരെ കഴിഞ്ഞിട്ടില്ല."
+  },
+  "popup_list_busy": {
+    "message": "Mister Download Manager തിരക്കിലാണ്. വീണ്ടും ശ്രമിക്കുന്നു..."
+  },
+  "popup_list_unreached": {
+    "message": "Mister Download Manager എത്തിച്ചേരാനാകുന്നില്ല"
+  },
+  "popup_list_remote_unreachable": {
+    "message": "Mister Download Manager നെ $server$ എന്നതിൽ ബന്ധപ്പെടാനായില്ല",
+    "placeholders": {
+      "server": {
+        "content": "$1",
+        "example": "192.168.1.10:8463"
+      }
+    }
+  },
+  "popup_list_remote_unreachable_text": {
+    "message": "ഇത് പ്രവർത്തിക്കുന്നുണ്ടെന്നും ഈ ബ്രൗസർ അതിന്റെ സർട്ടിഫിക്കറ്റ് സ്വീകരിക്കുന്നുണ്ടെന്നും ഉറപ്പാക്കുക (ക്രമീകരണങ്ങൾ → ഡൗൺലോഡുകൾ ഇതിലേക്ക് അയയ്ക്കുക → ഇത് തുറക്കുക).",
+    "placeholders": {
+      "server": {
+        "content": "$1",
+        "example": "192.168.1.10:8463"
+      }
+    }
+  },
+  "popup_act_open": {
+    "message": "തുറക്കുക"
+  },
+  "popup_act_open_named": {
+    "message": "$file$ തുറക്കുക",
+    "placeholders": {
+      "file": {
+        "content": "$1",
+        "example": "report.pdf"
+      }
+    }
+  },
+  "popup_act_folder": {
+    "message": "ഫോൾഡറിൽ കാണിക്കുക"
+  },
+  "popup_act_folder_named": {
+    "message": "$file$ ഫോൾഡറിൽ കാണിക്കുക",
+    "placeholders": {
+      "file": {
+        "content": "$1",
+        "example": "report.pdf"
+      }
+    }
+  },
+  "popup_act_copy_file": {
+    "message": "ഫയൽ പകർത്തുക"
+  },
+  "popup_act_share": {
+    "message": "പങ്കിടുക..."
+  },
+  "popup_act_copy_link": {
+    "message": "ലിങ്ക് പകർത്തുക"
+  },
+  "popup_act_pause": {
+    "message": "താൽക്കാലികമായി നിർത്തുക"
+  },
+  "popup_act_pause_named": {
+    "message": "$file$ താൽക്കാലികമായി നിർത്തുക",
+    "placeholders": {
+      "file": {
+        "content": "$1",
+        "example": "report.pdf"
+      }
+    }
+  },
+  "popup_act_resume": {
+    "message": "പുനരാരംഭിക്കുക"
+  },
+  "popup_act_resume_named": {
+    "message": "$file$ പുനരാരംഭിക്കുക",
+    "placeholders": {
+      "file": {
+        "content": "$1",
+        "example": "report.pdf"
+      }
+    }
+  },
+  "popup_act_again": {
+    "message": "വീണ്ടും ഡൗൺലോഡ് ചെയ്യുക"
+  },
+  "popup_act_remove": {
+    "message": "ലിസ്റ്റിൽ നിന്ന് നീക്കം ചെയ്യുക"
+  },
+  "popup_act_delete": {
+    "message": "ഫയൽ ഇല്ലാതാക്കുക..."
+  },
+  "popup_act_more": {
+    "message": "കൂടുതൽ പ്രവർത്തനങ്ങൾ"
+  },
+  "popup_act_more_named": {
+    "message": "$file$ എന്നതിനായുള്ള കൂടുതൽ പ്രവർത്തനങ്ങൾ",
+    "placeholders": {
+      "file": {
+        "content": "$1",
+        "example": "report.pdf"
+      }
+    }
+  },
+  "popup_ask_delete_title": {
+    "message": "ഫയൽ ഇല്ലാതാക്കണോ?"
+  },
+  "popup_ask_delete": {
+    "message": "$file$ നിങ്ങളുടെ കമ്പ്യൂട്ടറിൽ നിന്ന് ഇല്ലാതാക്കുകയും ഡൗൺലോഡ് ലിസ്റ്റിൽ നിന്ന് നീക്കം ചെയ്യുകയും ചെയ്യും. ഇത് പഴയപടിയാക്കാൻ കഴിയില്ല.",
+    "placeholders": {
+      "file": {
+        "content": "$1",
+        "example": "report.pdf"
+      }
+    }
+  },
+  "popup_ask_delete_ok": {
+    "message": "ഇല്ലാതാക്കുക"
+  },
+  "popup_ask_clear_title": {
+    "message": "പൂർത്തിയായ ഡൗൺലോഡുകൾ നീക്കം ചെയ്യണോ?"
+  },
+  "popup_ask_clear": {
+    "message": "$count$ പൂർത്തിയായ ഡൗൺലോഡുകൾ ലിസ്റ്റിൽ നിന്ന് നീക്കം ചെയ്യും. അവയുടെ ഫയലുകൾ അവയുടെ സ്ഥാനത്ത് തന്നെ തുടരും.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "8"
+      }
+    }
+  },
+  "popup_ask_clear_ok": {
+    "message": "മായ്ക്കുക"
+  },
+  "popup_said_file": {
+    "message": "$file$ പകർത്തി. ഒരു ഫോൾഡറിലോ ചാറ്റിലോ സന്ദേശത്തിലോ ഒട്ടിക്കുക.",
+    "placeholders": {
+      "file": {
+        "content": "$1",
+        "example": "report.pdf"
+      }
+    }
+  },
+  "popup_said_link": {
+    "message": "ലിങ്ക് പകർത്തി"
+  },
+  "popup_said_removed": {
+    "message": "$file$ ലിസ്റ്റിൽ നിന്ന് നീക്കം ചെയ്തു",
+    "placeholders": {
+      "file": {
+        "content": "$1",
+        "example": "report.pdf"
+      }
+    }
+  },
+  "popup_said_deleted": {
+    "message": "$file$ ഇല്ലാതാക്കി",
+    "placeholders": {
+      "file": {
+        "content": "$1",
+        "example": "report.pdf"
+      }
+    }
+  },
+  "popup_said_again": {
+    "message": "$file$ വീണ്ടും ഡൗൺലോഡ് ചെയ്യുന്നു",
+    "placeholders": {
+      "file": {
+        "content": "$1",
+        "example": "report.pdf"
+      }
+    }
+  },
+  "popup_said_cleared": {
+    "message": "പൂർത്തിയായ ഡൗൺലോഡുകൾ മായ്ച്ചു"
+  },
+  "popup_act_gone": {
+    "message": "ആ ഡൗൺലോഡ് ഇനി ലിസ്റ്റിലില്ല."
+  },
+  "popup_act_missing": {
+    "message": "അതിന്റെ ഫയൽ സംരക്ഷിച്ച സ്ഥലത്ത് ഇപ്പോൾ ഇല്ല (നീക്കുകയോ ഇല്ലാതാക്കുകയോ ചെയ്തു)."
+  },
+  "popup_act_running": {
+    "message": "ആദ്യം താൽക്കാലികമായി നിർത്തുക."
+  },
+  "popup_act_cant": {
+    "message": "ഈ ഡൗൺലോഡിൽ ഇപ്പോൾ അത് ചെയ്യാൻ കഴിയില്ല."
+  },
+  "popup_act_unsupported": {
+    "message": "ഈ സിസ്റ്റത്തിന് അത് ചെയ്യാൻ കഴിയില്ല."
+  },
+  "popup_act_off": {
+    "message": "Mister Download Manager പ്രവർത്തിക്കുന്നില്ല."
+  },
+  "popup_act_busy": {
+    "message": "Mister Download Manager സമയത്തിന് മറുപടി നൽകിയില്ല. വീണ്ടും ശ്രമിക്കുക."
+  },
+  "popup_act_failed": {
+    "message": "അത് പ്രവർത്തിച്ചില്ല. വീണ്ടും ശ്രമിക്കുക."
+  },
+  "status_running": {
+    "message": "ഡൗൺലോഡ് ചെയ്യുന്നു: $count$",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "2"
+      }
+    }
+  },
+  "popup_dl_open_remote": {
+    "message": "അതിൻ്റെ പേജ് തുറക്കുക"
+  },
+  "video_home": {
+    "message": "ബട്ടൺ അതിൻ്റെ കോണിൽ തിരികെ വയ്ക്കുക"
+  },
+  "video_filter_all": {
+    "message": "എല്ലാം"
+  },
+  "video_filter_audio": {
+    "message": "ഓഡിയോ മാത്രം"
+  },
+  "video_filter_kind": {
+    "message": "കാണിക്കുക"
+  },
+  "video_filter_type": {
+    "message": "ഫയൽ തരം"
+  },
+  "video_filter_codec": {
+    "message": "കോഡെക്"
+  },
+  "popup_video_reset_text": {
+    "message": "വീഡിയോകളിലെ ഡൗൺലോഡ് ബട്ടൺ"
+  },
+  "popup_video_reset_sub": {
+    "message": "നിങ്ങൾ അത് മാറ്റിവച്ച സ്ഥലവും, ഓരോ സൈറ്റിലെയും അതിൻ്റെ മെനുവിലെ ഫിൽട്ടറുകളും"
+  },
+  "popup_video_reset": {
+    "message": "പുനഃസജ്ജമാക്കുക"
+  },
+  "popup_video_reset_done": {
+    "message": "അതിൻ്റെ കോണിൽ തിരിച്ചെത്തി, എല്ലാ സൈറ്റുകളിലും അതിൻ്റെ മെനു എല്ലാം കാണിക്കുന്നു"
+  },
+  "status_links_sent": {
+    "message": "ലിങ്കുകൾ അയച്ചു: $count$",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "10"
+      }
+    }
+  },
+  "status_links_cut": {
+    "message": "ലിങ്കുകൾ അയച്ചു: $sent$, $left$ ഒഴിവാക്കി",
+    "placeholders": {
+      "sent": {
+        "content": "$1",
+        "example": "100"
+      },
+      "left": {
+        "content": "$2",
+        "example": "20"
+      }
+    }
+  },
+  "status_links_partial": {
+    "message": "ലിങ്കുകൾ അയച്ചു: $sent$, നിരസിച്ചു: $refused$",
+    "placeholders": {
+      "sent": {
+        "content": "$1",
+        "example": "5"
+      },
+      "refused": {
+        "content": "$2",
+        "example": "2"
+      }
+    }
+  },
+  "status_links_partial_cut": {
+    "message": "ലിങ്കുകൾ അയച്ചു: $sent$, നിരസിച്ചു: $refused$, $left$ ഒഴിവാക്കി",
+    "placeholders": {
+      "sent": {
+        "content": "$1",
+        "example": "5"
+      },
+      "refused": {
+        "content": "$2",
+        "example": "2"
+      },
+      "left": {
+        "content": "$3",
+        "example": "1"
+      }
+    }
+  },
+  "status_links_refused": {
+    "message": "ലിങ്കുകൾ നിരസിച്ചു: $count$",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
+  "status_links_none": {
+    "message": "പിടിച്ചെടുക്കാവുന്ന ലിങ്കുകളില്ല ($left$ ഒഴിവാക്കി)",
+    "placeholders": {
+      "left": {
+        "content": "$1",
+        "example": "5"
+      }
+    }
+  },
+  "status_unreachable": {
+    "message": "സെർവറിൽ എത്തിച്ചേരാനായില്ല"
   }
 }

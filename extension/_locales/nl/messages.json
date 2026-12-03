@@ -32,12 +32,6 @@
   "video_sent": {
     "message": "Verzonden naar Mister Download Manager"
   },
-  "video_failed": {
-    "message": "Mister Download Manager is niet geïnstalleerd of is niet gestart"
-  },
-  "video_drag": {
-    "message": "Slepen om te verplaatsen langs de rand van de video"
-  },
   "menu_selected": {
     "message": "Geselecteerde koppelingen downloaden met Mister Download Manager"
   },
@@ -84,7 +78,10 @@
     "message": "Downloads verzenden via de proxy- of VPN-extensie van deze browser"
   },
   "popup_proxy_title": {
-    "message": "Mister Download Manager downloadt dan via dezelfde proxy als deze browser. De browser vraagt u eenmalig om dit toe te staan; als u dit uitschakelt, wordt dat ongedaan gemaakt."
+    "message": "Mister Download Manager downloadt dan via dezelfde proxy als deze browser. De browser vraagt u eenmalig om dit toe te staan; als u dit uitschakelt, wordt die toestemming ingetrokken."
+  },
+  "popup_proxy_title_chromium": {
+    "message": "Mister Download Manager downloadt dan via dezelfde proxy als deze browser. Als dit is uitgeschakeld, leest de extensie de proxy van de browser niet."
   },
   "popup_exclude_site": {
     "message": "Nooit downloads van $site$ overnemen",
@@ -119,6 +116,54 @@
   "popup_fix": {
     "message": "Oplossen"
   },
+  "popup_by_hand": {
+    "message": "Deze kopie is handmatig geladen en wordt niet automatisch bijgewerkt."
+  },
+  "popup_by_hand_firefox": {
+    "message": "Deze kopie is handmatig geladen: deze wordt niet automatisch bijgewerkt en de browser verwijdert deze bij het opnieuw opstarten."
+  },
+  "popup_store_chrome": {
+    "message": "Toevoegen via de Chrome Web Store"
+  },
+  "popup_store_firefox": {
+    "message": "Toevoegen via addons.mozilla.org"
+  },
+  "popup_declined": {
+    "message": "Aan de browser overgelaten: $name$",
+    "placeholders": {
+      "name": {
+        "content": "$1",
+        "example": "setup.png"
+      }
+    }
+  },
+  "popup_declined_unnamed": {
+    "message": "De laatste download is aan de browser overgelaten."
+  },
+  "declined_file_type": {
+    "message": "Het type staat niet in Opties → Bestandstypen."
+  },
+  "declined_site": {
+    "message": "De site staat in Opties → Bestandstypen, sites die aan de browser zijn overgelaten."
+  },
+  "declined_address": {
+    "message": "Het adres staat in Opties → Bestandstypen, adressen die aan de browser zijn overgelaten."
+  },
+  "declined_small": {
+    "message": "Het is kleiner dan de minimumgrootte in Opties → Bestandstypen."
+  },
+  "declined_browser": {
+    "message": "Deze browser is niet aangevinkt in Opties → Algemeen."
+  },
+  "declined_integration_off": {
+    "message": "Geavanceerde browserintegratie gebruiken is uitgeschakeld in Opties → Algemeen."
+  },
+  "declined_torrents": {
+    "message": "Het is een torrent, en 'Magnetlinks en .torrent-bestanden openen met Mister Download Manager' is uitgeschakeld in de Torrent-instellingen."
+  },
+  "declined_site_access": {
+    "message": "De extensie mag deze site niet lezen (site-toegang van de browser)."
+  },
   "popup_alt": {
     "message": "Houd Alt ingedrukt terwijl u op een koppeling klikt om de browser deze te laten downloaden."
   },
@@ -127,6 +172,12 @@
   },
   "popup_media_none": {
     "message": "Nog geen video of geluid gevonden op deze pagina. Speel het af en open dit dan opnieuw."
+  },
+  "popup_media_streamed": {
+    "message": "De speler van deze pagina streamt de video in stukjes, dus er is geen bestand om te tonen. Wijs de video aan en gebruik de knop Video downloaden."
+  },
+  "popup_media_store": {
+    "message": "De regels van de Chrome Web Store houden deze kopie van de add-on weg van de video's op deze site. Onder Help staat wat u kunt doen."
   },
   "popup_media_download": {
     "message": "Downloaden"
@@ -138,9 +189,739 @@
     "message": "Live"
   },
   "video_off": {
-    "message": "De downloadknop is uitgeschakeld op deze site"
+    "message": "Uitgeschakeld op deze site"
   },
   "video_drm": {
-    "message": "Beveiligde video: kan niet worden opgeslagen"
+    "message": "Beveiligde video"
+  },
+  "video_unnamed": {
+    "message": "Niet duidelijk welke video dit is: open de eigen pagina van de video en probeer het daar"
+  },
+  "video_looking": {
+    "message": "Kwaliteiten opzoeken…"
+  },
+  "video_no_choices": {
+    "message": "Geen video om hier te downloaden"
+  },
+  "video_playlist": {
+    "message": "Een lijst met video's: kies ze in Mister Download Manager"
+  },
+  "video_no_ytdlp": {
+    "message": "Mister Download Manager heeft yt-dlp nodig voor deze video"
+  },
+  "video_too_long": {
+    "message": "Opzoeken duurde te lang"
+  },
+  "video_busy": {
+    "message": "Mister Download Manager is bezig met andere video's"
+  },
+  "video_queued": {
+    "message": "Toegevoegd aan de wachtrij"
+  },
+  "video_failed_lookup": {
+    "message": "Kon het niet opzoeken"
+  },
+  "video_tab_video": {
+    "message": "Video"
+  },
+  "video_tab_audio": {
+    "message": "Audio"
+  },
+  "video_open_post": {
+    "message": "Open het bericht om de video te downloaden"
+  },
+  "popup_send_to": {
+    "message": "Downloads verzenden naar"
+  },
+  "popup_send_here": {
+    "message": "Deze computer"
+  },
+  "popup_send_remote": {
+    "message": "Een andere Mister Download Manager (een server)"
+  },
+  "popup_remote_code": {
+    "message": "Koppelingscode"
+  },
+  "popup_remote_open": {
+    "message": "Openen"
+  },
+  "popup_remote_pair": {
+    "message": "Koppelen"
+  },
+  "popup_remote_help": {
+    "message": "Open het adres eenmaal en accepteer het certificaat, voer daarna een code in via de Opties, Extern, Een apparaat koppelen (of misterdownloadmanager-cli pair)."
+  },
+  "status_remote": {
+    "message": "Downloads gaan naar $address$",
+    "placeholders": {
+      "address": {
+        "content": "$1",
+        "example": "https://192.168.1.10:8463/"
+      }
+    }
+  },
+  "remote_address": {
+    "message": "Voer het https://-adres in."
+  },
+  "remote_unreachable": {
+    "message": "Niet bereikt. Open het adres eenmaal in deze browser en accepteer het certificaat, probeer het daarna opnieuw."
+  },
+  "remote_wrong_code": {
+    "message": "Onjuiste code."
+  },
+  "remote_no_code": {
+    "message": "Er wordt nu geen code weergegeven: klik daar eerst op Een apparaat koppelen."
+  },
+  "remote_too_soon": {
+    "message": "Wacht even en probeer het daarna opnieuw."
+  },
+  "remote_failed": {
+    "message": "Het is niet gelukt. Probeer het opnieuw."
+  },
+  "remote_device_name": {
+    "message": "Browserextensie"
+  },
+  "popup_media_title_name": {
+    "message": "Voeg de paginatitel toe vóór de namen van mediabestanden"
+  },
+  "popup_images": {
+    "message": "Afbeeldingen op deze pagina"
+  },
+  "popup_images_text": {
+    "message": "Zoek de afbeeldingen van deze pagina op de grootste vermelde grootte en stuur de gewenste afbeeldingen naar Linkgrabber."
+  },
+  "popup_images_find": {
+    "message": "Afbeeldingen zoeken"
+  },
+  "popup_images_min": {
+    "message": "Kleinste grootte, in pixels"
+  },
+  "popup_images_width": {
+    "message": "Kleinste breedte, in pixels"
+  },
+  "popup_images_height": {
+    "message": "Kleinste hoogte, in pixels"
+  },
+  "popup_images_types": {
+    "message": "Afbeeldingstypen"
+  },
+  "popup_images_other": {
+    "message": "Overige"
+  },
+  "popup_images_count": {
+    "message": "$shown$ van $total$ geselecteerd",
+    "placeholders": {
+      "shown": {
+        "content": "$1",
+        "example": "12"
+      },
+      "total": {
+        "content": "$2",
+        "example": "40"
+      }
+    }
+  },
+  "popup_images_unsized": {
+    "message": "Grootte niet opgegeven, behouden: $n$",
+    "placeholders": {
+      "n": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
+  "popup_images_send": {
+    "message": "Verzenden naar Linkgrabber"
+  },
+  "popup_images_sent": {
+    "message": "Verzonden naar Linkgrabber: vink daar de te downloaden afbeeldingen aan."
+  },
+  "popup_images_none": {
+    "message": "Geen afbeeldingen gevonden op deze pagina."
+  },
+  "popup_images_unreadable": {
+    "message": "De browser staat add-ons niet toe deze pagina te lezen."
+  },
+  "video_cant_save": {
+    "message": "kan niet worden opgeslagen"
+  },
+  "video_open_post_button": {
+    "message": "Bericht openen"
+  },
+  "video_drag_dots": {
+    "message": "Sleep de stippen om de knop naar een andere hoek of buiten de video te verplaatsen"
+  },
+  "video_tip": {
+    "message": "$what$ downloaden",
+    "placeholders": {
+      "what": {
+        "content": "$1",
+        "example": "1080p MP4 · 412 MB"
+      }
+    }
+  },
+  "video_tip_best": {
+    "message": "De beste kwaliteit downloaden"
+  },
+  "video_sending": {
+    "message": "Verzenden naar MDM..."
+  },
+  "video_added": {
+    "message": "Toegevoegd aan MDM"
+  },
+  "video_show": {
+    "message": "Weergeven"
+  },
+  "video_no_answer": {
+    "message": "MDM reageerde niet"
+  },
+  "video_get_mdm": {
+    "message": "MDM ophalen"
+  },
+  "video_retry": {
+    "message": "Opnieuw proberen"
+  },
+  "video_turn_on": {
+    "message": "Inschakelen"
+  },
+  "video_best": {
+    "message": "beste"
+  },
+  "video_all_qualities": {
+    "message": "Alle kwaliteiten en ondertitels..."
+  },
+  "video_part": {
+    "message": "Een deel vanaf hier downloaden..."
+  },
+  "video_failed": {
+    "message": "Mister Download Manager is niet geïnstalleerd of is niet gestart"
+  },
+  "video_download_best": {
+    "message": "Beste downloaden"
+  },
+  "video_original": {
+    "message": "origineel"
+  },
+  "video_compatible": {
+    "message": "Meest compatibel"
+  },
+  "popup_video_hide_fullscreen": {
+    "message": "Downloadknop verbergen in volledig scherm"
+  },
+  "popup_video_hide_fullscreen_title": {
+    "message": "Terwijl de pagina in volledig scherm is, tonen de video's geen downloadknop"
+  },
+  "popup_remote_forget": {
+    "message": "Vergeten"
+  },
+  "popup_gear": {
+    "message": "Opties in Mister Download Manager"
+  },
+  "popup_tabs": {
+    "message": "Pop-upsecties"
+  },
+  "popup_tab_downloads": {
+    "message": "Downloads"
+  },
+  "popup_tab_page": {
+    "message": "Deze pagina"
+  },
+  "popup_tab_settings": {
+    "message": "Instellingen"
+  },
+  "popup_conn": {
+    "message": "Verbonden · $version$",
+    "placeholders": {
+      "version": {
+        "content": "$1",
+        "example": "0.5.2"
+      }
+    }
+  },
+  "popup_conn_plain": {
+    "message": "Verbonden"
+  },
+  "popup_conn_off": {
+    "message": "Niet verbonden"
+  },
+  "popup_conn_paused": {
+    "message": "Gepauzeerd"
+  },
+  "popup_conn_update": {
+    "message": "Update Mister Download Manager"
+  },
+  "popup_conn_remote": {
+    "message": "Verzenden naar $server$",
+    "placeholders": {
+      "server": {
+        "content": "$1",
+        "example": "192.168.1.10:8463"
+      }
+    }
+  },
+  "popup_cancel": {
+    "message": "Annuleren"
+  },
+  "popup_page_none": {
+    "message": "Dit is geen webpagina: hier is niets te doen."
+  },
+  "popup_exclude_by_rule": {
+    "message": "Overgelaten aan de browser door een regel in Opties"
+  },
+  "popup_dl_search": {
+    "message": "Downloads zoeken"
+  },
+  "popup_dl_filters": {
+    "message": "Weergeven"
+  },
+  "popup_dl_all": {
+    "message": "Alles"
+  },
+  "popup_dl_running": {
+    "message": "Actief"
+  },
+  "popup_dl_done_filter": {
+    "message": "Voltooid"
+  },
+  "popup_dl_failed_filter": {
+    "message": "Mislukt"
+  },
+  "popup_dl_clear": {
+    "message": "Voltooide wissen"
+  },
+  "popup_dl_running_count": {
+    "message": "$count$ downloads nu bezig",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "2"
+      }
+    }
+  },
+  "popup_dl_remote": {
+    "message": "Dit zijn de downloads van de Mister Download Manager op $server$. Open de bestanden daar.",
+    "placeholders": {
+      "server": {
+        "content": "$1",
+        "example": "192.168.1.10:8463"
+      }
+    }
+  },
+  "popup_dl_more": {
+    "message": "De nieuwste $shown$ van $total$. Mister Download Manager toont ze allemaal.",
+    "placeholders": {
+      "shown": {
+        "content": "$1",
+        "example": "60"
+      },
+      "total": {
+        "content": "$2",
+        "example": "245"
+      }
+    }
+  },
+  "popup_dl_of": {
+    "message": "$done$ van $size$",
+    "placeholders": {
+      "done": {
+        "content": "$1",
+        "example": "12.3 MB"
+      },
+      "size": {
+        "content": "$2",
+        "example": "48.7 MB"
+      }
+    }
+  },
+  "popup_dl_left": {
+    "message": "Nog $time$",
+    "placeholders": {
+      "time": {
+        "content": "$1",
+        "example": "0:42"
+      }
+    }
+  },
+  "popup_dl_starting": {
+    "message": "Starten..."
+  },
+  "popup_dl_paused": {
+    "message": "Gepauzeerd"
+  },
+  "popup_dl_waiting": {
+    "message": "Wachten"
+  },
+  "popup_dl_done": {
+    "message": "Voltooid"
+  },
+  "popup_dl_just_now": {
+    "message": "zojuist"
+  },
+  "popup_dl_failed": {
+    "message": "Mislukt"
+  },
+  "popup_dl_failed_why": {
+    "message": "Mislukt: $why$",
+    "placeholders": {
+      "why": {
+        "content": "$1",
+        "example": "the server refused the connection"
+      }
+    }
+  },
+  "popup_dl_gone": {
+    "message": "Bestand verwijderd of verplaatst"
+  },
+  "popup_dl_loading": {
+    "message": "Downloads zoeken..."
+  },
+  "popup_dl_none": {
+    "message": "Nog geen downloads"
+  },
+  "popup_dl_none_text": {
+    "message": "Wat u downloadt met Mister Download Manager wordt hier weergegeven."
+  },
+  "popup_dl_no_match": {
+    "message": "Niets komt overeen"
+  },
+  "popup_dl_no_match_text": {
+    "message": "Geen downloadnaam of -adres bevat ‘$words$’.",
+    "placeholders": {
+      "words": {
+        "content": "$1",
+        "example": "report"
+      }
+    }
+  },
+  "popup_dl_show_all": {
+    "message": "Alle downloads weergeven"
+  },
+  "popup_list_off": {
+    "message": "Mister Download Manager is niet actief"
+  },
+  "popup_list_off_text": {
+    "message": "Start de app om hier uw downloads te zien."
+  },
+  "popup_list_start": {
+    "message": "Start Mister Download Manager"
+  },
+  "popup_list_old": {
+    "message": "Update Mister Download Manager"
+  },
+  "popup_list_old_text": {
+    "message": "Deze versie kan de downloads hier nog niet weergeven."
+  },
+  "popup_list_busy": {
+    "message": "Mister Download Manager is bezig. Opnieuw proberen..."
+  },
+  "popup_list_unreached": {
+    "message": "Kan Mister Download Manager niet bereiken"
+  },
+  "popup_list_remote_unreachable": {
+    "message": "Kan de Mister Download Manager op $server$ niet bereiken",
+    "placeholders": {
+      "server": {
+        "content": "$1",
+        "example": "192.168.1.10:8463"
+      }
+    }
+  },
+  "popup_list_remote_unreachable_text": {
+    "message": "Controleer of het actief is en of deze browser het certificaat accepteert (Instellingen → Downloads verzenden naar → Openen).",
+    "placeholders": {
+      "server": {
+        "content": "$1",
+        "example": "192.168.1.10:8463"
+      }
+    }
+  },
+  "popup_act_open": {
+    "message": "Openen"
+  },
+  "popup_act_open_named": {
+    "message": "$file$ openen",
+    "placeholders": {
+      "file": {
+        "content": "$1",
+        "example": "report.pdf"
+      }
+    }
+  },
+  "popup_act_folder": {
+    "message": "Weergeven in map"
+  },
+  "popup_act_folder_named": {
+    "message": "Toon $file$ in map",
+    "placeholders": {
+      "file": {
+        "content": "$1",
+        "example": "report.pdf"
+      }
+    }
+  },
+  "popup_act_copy_file": {
+    "message": "Bestand kopiëren"
+  },
+  "popup_act_share": {
+    "message": "Delen..."
+  },
+  "popup_act_copy_link": {
+    "message": "Koppeling kopiëren"
+  },
+  "popup_act_pause": {
+    "message": "Pauzeren"
+  },
+  "popup_act_pause_named": {
+    "message": "Pauzeer $file$",
+    "placeholders": {
+      "file": {
+        "content": "$1",
+        "example": "report.pdf"
+      }
+    }
+  },
+  "popup_act_resume": {
+    "message": "Hervatten"
+  },
+  "popup_act_resume_named": {
+    "message": "Hervat $file$",
+    "placeholders": {
+      "file": {
+        "content": "$1",
+        "example": "report.pdf"
+      }
+    }
+  },
+  "popup_act_again": {
+    "message": "Opnieuw downloaden"
+  },
+  "popup_act_remove": {
+    "message": "Verwijderen uit lijst"
+  },
+  "popup_act_delete": {
+    "message": "Bestand verwijderen..."
+  },
+  "popup_act_more": {
+    "message": "Meer acties"
+  },
+  "popup_act_more_named": {
+    "message": "Meer acties voor $file$",
+    "placeholders": {
+      "file": {
+        "content": "$1",
+        "example": "report.pdf"
+      }
+    }
+  },
+  "popup_ask_delete_title": {
+    "message": "Bestand verwijderen?"
+  },
+  "popup_ask_delete": {
+    "message": "$file$ wordt van uw computer verwijderd en de download uit de lijst gehaald. Dit kan niet ongedaan worden gemaakt.",
+    "placeholders": {
+      "file": {
+        "content": "$1",
+        "example": "report.pdf"
+      }
+    }
+  },
+  "popup_ask_delete_ok": {
+    "message": "Verwijderen"
+  },
+  "popup_ask_clear_title": {
+    "message": "Voltooide downloads wissen?"
+  },
+  "popup_ask_clear": {
+    "message": "De $count$ voltooide downloads worden uit de lijst verwijderd. De bestanden blijven staan.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "8"
+      }
+    }
+  },
+  "popup_ask_clear_ok": {
+    "message": "Wissen"
+  },
+  "popup_said_file": {
+    "message": "$file$ gekopieerd. Plak het in een map, chat of bericht.",
+    "placeholders": {
+      "file": {
+        "content": "$1",
+        "example": "report.pdf"
+      }
+    }
+  },
+  "popup_said_link": {
+    "message": "Koppeling gekopieerd"
+  },
+  "popup_said_removed": {
+    "message": "$file$ verwijderd uit de lijst",
+    "placeholders": {
+      "file": {
+        "content": "$1",
+        "example": "report.pdf"
+      }
+    }
+  },
+  "popup_said_deleted": {
+    "message": "$file$ verwijderd",
+    "placeholders": {
+      "file": {
+        "content": "$1",
+        "example": "report.pdf"
+      }
+    }
+  },
+  "popup_said_again": {
+    "message": "$file$ opnieuw downloaden",
+    "placeholders": {
+      "file": {
+        "content": "$1",
+        "example": "report.pdf"
+      }
+    }
+  },
+  "popup_said_cleared": {
+    "message": "Voltooide downloads gewist"
+  },
+  "popup_act_gone": {
+    "message": "Die download staat niet meer in de lijst."
+  },
+  "popup_act_missing": {
+    "message": "Het bestand bevindt zich niet meer op de opgeslagen locatie (verplaatst of verwijderd)."
+  },
+  "popup_act_running": {
+    "message": "Eerst pauzeren."
+  },
+  "popup_act_cant": {
+    "message": "Dit kan nu niet met deze download worden gedaan."
+  },
+  "popup_act_unsupported": {
+    "message": "Dit systeem kan dat niet doen."
+  },
+  "popup_act_off": {
+    "message": "Mister Download Manager is niet actief."
+  },
+  "popup_act_busy": {
+    "message": "Mister Download Manager heeft niet op tijd geantwoord. Probeer het opnieuw."
+  },
+  "popup_act_failed": {
+    "message": "Dat is mislukt. Probeer het opnieuw."
+  },
+  "status_running": {
+    "message": "Downloaden: $count$",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "2"
+      }
+    }
+  },
+  "popup_dl_open_remote": {
+    "message": "De pagina openen"
+  },
+  "video_home": {
+    "message": "Knop terug op zijn plek zetten"
+  },
+  "video_filter_all": {
+    "message": "Alles"
+  },
+  "video_filter_audio": {
+    "message": "Alleen audio"
+  },
+  "video_filter_kind": {
+    "message": "Weergeven"
+  },
+  "video_filter_type": {
+    "message": "Bestandstype"
+  },
+  "video_filter_codec": {
+    "message": "Codec"
+  },
+  "popup_video_reset_text": {
+    "message": "Downloadknop boven video's"
+  },
+  "popup_video_reset_sub": {
+    "message": "Waar u de knop hebt verplaatst en de filters van het menu, per site"
+  },
+  "popup_video_reset": {
+    "message": "Opnieuw instellen"
+  },
+  "popup_video_reset_done": {
+    "message": "Terug op zijn plek, met alles in het menu, op elke site"
+  },
+  "status_links_sent": {
+    "message": "Koppelingen verzonden: $count$",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "10"
+      }
+    }
+  },
+  "status_links_cut": {
+    "message": "Koppelingen verzonden: $sent$, $left$ overgeslagen",
+    "placeholders": {
+      "sent": {
+        "content": "$1",
+        "example": "100"
+      },
+      "left": {
+        "content": "$2",
+        "example": "20"
+      }
+    }
+  },
+  "status_links_partial": {
+    "message": "Koppelingen verzonden: $sent$, geweigerd: $refused$",
+    "placeholders": {
+      "sent": {
+        "content": "$1",
+        "example": "5"
+      },
+      "refused": {
+        "content": "$2",
+        "example": "2"
+      }
+    }
+  },
+  "status_links_partial_cut": {
+    "message": "Koppelingen verzonden: $sent$, geweigerd: $refused$, $left$ overgeslagen",
+    "placeholders": {
+      "sent": {
+        "content": "$1",
+        "example": "5"
+      },
+      "refused": {
+        "content": "$2",
+        "example": "2"
+      },
+      "left": {
+        "content": "$3",
+        "example": "1"
+      }
+    }
+  },
+  "status_links_refused": {
+    "message": "Koppelingen geweigerd: $count$",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
+  "status_links_none": {
+    "message": "Geen vastlegbare koppelingen ($left$ overgeslagen)",
+    "placeholders": {
+      "left": {
+        "content": "$1",
+        "example": "5"
+      }
+    }
+  },
+  "status_unreachable": {
+    "message": "Server niet bereikt"
   }
 }

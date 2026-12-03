@@ -1,20 +1,192 @@
-//! Linux and macOS counterparts of what `win32` does through Windows (experimental builds):
+//! Linux and macOS counterparts of what `win32` does through Windows (macOS's build experimental):
 //! starting with the session, the browsers' host registration, sounds, showing a file in its
 //! folder, and the torrent link handler. Each runs the system's own tool, so nothing here needs
 //! a library; the exceptions are the desktop's dark mode on Linux (D-Bus through zbus, the
-//! settings daemon's XSETTINGS through x11rb) and the
+//! settings daemon's XSETTINGS through x11rb), the dock's progress (zbus; AppKit on macOS) and the
 //! crash reports (at the end): signals and Mach exceptions through crash-handler, thread and
 //! process ids through libc.
 
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 
+#[cfg(target_os = "macos")]
+pub(crate) fn region_formats() -> Option<crate::regional::Regional> {
+    use crate::regional::{DateOrder, Regional};
+    use objc2_core_foundation::{CFCalendar, CFDateFormatter, CFDateFormatterStyle, CFLocale};
+
+    let locale = CFLocale::current()?;
+    // SAFETY: None selects the default allocator and the retained locale is valid for the call.
+    #[allow(unsafe_code)]
+    let formatter = unsafe {
+        CFDateFormatter::new(
+            None,
+            Some(&locale),
+            CFDateFormatterStyle::ShortStyle,
+            CFDateFormatterStyle::ShortStyle,
+        )
+    }?;
+    let pattern = formatter.format()?.to_string();
+
+    // Date format patterns put literal text in single quotes.
+    let mut fields = pattern.split('\'').step_by(2).flat_map(str::chars);
+    let year = fields
+        .clone()
+        .position(|field| matches!(field, 'y' | 'u'))?;
+    let month = fields
+        .clone()
+        .position(|field| matches!(field, 'M' | 'L'))?;
+    let day = fields.clone().position(|field| field == 'd')?;
+    let order = if year < month && month < day {
+        DateOrder::Ymd
+    } else if month < day && day < year {
+        DateOrder::Mdy
+    } else if day < month && month < year {
+        DateOrder::Dmy
+    } else {
+        return None;
+    };
+    let clock24 = fields.find_map(|field| match field {
+        'H' | 'k' => Some(true),
+        'h' | 'K' => Some(false),
+        _ => None,
+    })?;
+
+    let first_weekday = CFCalendar::current()?.first_weekday();
+    if !(1..=7).contains(&first_weekday) {
+        return None;
+    }
+    Some(Regional {
+        custom: false,
+        order,
+        clock24,
+        week_start: u8::try_from(first_weekday - 1).ok()?,
+    })
+}
+
+/// Inode and birth time: a freed inode is soon given to another file, so the inode alone can
+/// name a file the person saved later. The device is left out on purpose: its number depends on
+/// the order disks were plugged in and changes across a reboot or a replug, which would make
+/// MDM's own files look like strangers. A filesystem that keeps no birth time gives no
+/// identity, and such files are never deleted by MDM; a start asks before writing to them.
+pub fn torrent_file_identity(file: &std::fs::File) -> std::io::Result<[u64; 5]> {
+    use std::os::unix::fs::MetadataExt;
+    let metadata = file.metadata()?;
+    let born = metadata
+        .created()?
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_err(std::io::Error::other)?;
+    if born.is_zero() {
+        return Err(std::io::ErrorKind::Unsupported.into());
+    }
+    Ok([
+        0,
+        metadata.ino(),
+        0,
+        born.as_secs(),
+        u64::from(born.subsec_nanos()),
+    ])
+}
+
+/// The identity of the plain file or folder at `path` (the folders MDM made for a torrent are
+/// recorded too). Anything else there (a pipe, a device, a link) has none and is not opened:
+/// opening a FIFO with nobody writing to it waits for ever, and the torrent would stay busy
+/// until MDM was restarted.
+pub fn torrent_file_identity_at(path: &Path) -> std::io::Result<[u64; 5]> {
+    use std::os::unix::fs::OpenOptionsExt;
+    let kind = std::fs::symlink_metadata(path)?.file_type();
+    if !kind.is_file() && !kind.is_dir() {
+        return Err(std::io::ErrorKind::InvalidInput.into());
+    }
+    // Not through a link or a pipe that took the name since the check above.
+    let file = std::fs::OpenOptions::new()
+        .read(true)
+        .custom_flags(libc::O_NOFOLLOW | libc::O_NONBLOCK)
+        .open(path)?;
+    let kind = file.metadata()?.file_type();
+    if !kind.is_file() && !kind.is_dir() {
+        return Err(std::io::ErrorKind::InvalidInput.into());
+    }
+    torrent_file_identity(&file)
+}
+
+/// Open (or, with `create`, make with `create_new`) the file at `path` for the torrent engine
+/// without following a link at its end (`O_NOFOLLOW`), and without waiting on a pipe
+/// (`O_NONBLOCK`). What was opened must be a plain file.
+pub fn open_torrent_file(path: &Path, create: bool) -> std::io::Result<std::fs::File> {
+    use std::os::unix::fs::OpenOptionsExt;
+    let mut options = std::fs::OpenOptions::new();
+    options
+        .read(true)
+        .write(true)
+        .custom_flags(libc::O_NOFOLLOW | libc::O_NONBLOCK);
+    if create {
+        options.create_new(true);
+    }
+    let file = options.open(path)?;
+    if !file.metadata()?.file_type().is_file() {
+        return Err(std::io::ErrorKind::InvalidInput.into());
+    }
+    Ok(file)
+}
+
+/// Where the opened object really is, links resolved: `/proc/self/fd` on Linux, `F_GETPATH` on
+/// macOS. A system that can't say gives `Unsupported`.
+#[allow(unsafe_code)]
+pub fn torrent_file_path(file: &std::fs::File) -> std::io::Result<PathBuf> {
+    #[cfg(target_os = "linux")]
+    {
+        use std::os::fd::AsRawFd;
+        std::fs::read_link(format!("/proc/self/fd/{}", file.as_raw_fd()))
+    }
+    #[cfg(target_os = "macos")]
+    {
+        use std::os::{fd::AsRawFd, unix::ffi::OsStringExt};
+        let mut buffer = vec![0u8; libc::PATH_MAX as usize];
+        // SAFETY: F_GETPATH fills the buffer, which is PATH_MAX bytes, with a NUL-ended path.
+        let r = unsafe { libc::fcntl(file.as_raw_fd(), libc::F_GETPATH, buffer.as_mut_ptr()) };
+        if r == -1 {
+            return Err(std::io::Error::last_os_error());
+        }
+        let end = buffer.iter().position(|b| *b == 0).unwrap_or(buffer.len());
+        buffer.truncate(end);
+        Ok(PathBuf::from(std::ffi::OsString::from_vec(buffer)))
+    }
+    #[cfg(not(any(target_os = "linux", target_os = "macos")))]
+    {
+        let _ = file;
+        Err(std::io::ErrorKind::Unsupported.into())
+    }
+}
+
+/// Delete `path` when it is still the object whose identity is `expected`. POSIX can't delete
+/// through a handle: the identity is checked, then the file is removed by name, so a rename in
+/// that gap by another program can still make this remove the wrong file. (Windows deletes
+/// through the verified handle.)
+pub fn remove_owned_torrent_file(path: &Path, expected: [u64; 5]) -> std::io::Result<bool> {
+    // Without following a link or waiting on a pipe: the identity read of the path does both.
+    if torrent_file_identity_at(path)? != expected {
+        return Ok(false);
+    }
+    std::fs::remove_file(path)?;
+    Ok(true)
+}
+
 /// The program to start again later: the AppImage file itself when running from one (its
 /// programs sit in a temporary mount), else this executable.
 pub fn program() -> Option<PathBuf> {
     std::env::var_os("APPIMAGE")
         .map(PathBuf::from)
-        .or_else(|| std::env::current_exe().ok())
+        .or_else(|| std::env::current_exe().ok().map(present))
+}
+
+/// A running program's path as it is on disk now: Linux says `<path> (deleted)` once an upgrade
+/// replaced the file while it ran (dpkg, rpm and pacman write the new one in its place), and an
+/// entry or a registration naming that would start nothing (#1484).
+fn present(exe: PathBuf) -> PathBuf {
+    match exe.to_str().and_then(|s| s.strip_suffix(DELETED)) {
+        Some(was) if !exe.exists() => PathBuf::from(was),
+        _ => exe,
+    }
 }
 
 /// Run a tool quietly, without waiting for it.
@@ -41,10 +213,474 @@ fn startup_file() -> Option<PathBuf> {
     }
 }
 
-pub fn run_at_startup() -> bool {
-    startup_file().is_some_and(|f| f.is_file())
+/// A headless run (#157) is asked to stop: SIGTERM (`docker stop`, systemd) or SIGINT (Ctrl+C).
+pub async fn terminated() {
+    use tokio::signal::unix::{SignalKind, signal};
+    match (
+        signal(SignalKind::terminate()),
+        signal(SignalKind::interrupt()),
+    ) {
+        (Ok(mut term), Ok(mut int)) => {
+            tokio::select! {
+                _ = term.recv() => {}
+                _ = int.recv() => {}
+            }
+        }
+        _ => {
+            let _ = tokio::signal::ctrl_c().await;
+        }
+    }
 }
 
+// ---- The session's end (Linux: logging out, shutting down; a `kill`; the display going away) ---
+
+/// Linux: why MDM's session ends, as the system says it (Windows: `win32::SessionEnd`; macOS's
+/// logout quits the app through AppKit, which `App`'s drop saves, lib.rs).
+#[cfg(target_os = "linux")]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum SessionEnd {
+    /// SIGTERM: logind ending the session's programs at logout or shutdown (systemd stops their
+    /// scopes; SIGKILL follows 90 s later by default, sooner on some desktops), or a `kill`.
+    Terminated,
+    /// SIGHUP: the terminal MDM was started from closed.
+    HungUp,
+    /// SIGINT: Ctrl+C in the terminal MDM was started from.
+    Interrupted,
+    /// The display went away: the X server's connection is lost (GNOME's X server ends at logout
+    /// before logind's SIGTERM comes).
+    DisplayLost,
+}
+
+#[cfg(target_os = "linux")]
+impl SessionEnd {
+    const ALL: [SessionEnd; 4] = [
+        SessionEnd::Terminated,
+        SessionEnd::HungUp,
+        SessionEnd::Interrupted,
+        SessionEnd::DisplayLost,
+    ];
+
+    /// The signal that says it; None for the display going away.
+    fn signal(self) -> Option<libc::c_int> {
+        match self {
+            SessionEnd::Terminated => Some(libc::SIGTERM),
+            SessionEnd::HungUp => Some(libc::SIGHUP),
+            SessionEnd::Interrupted => Some(libc::SIGINT),
+            SessionEnd::DisplayLost => None,
+        }
+    }
+
+    /// Kept in [`END_ASKED`]: 0 is none.
+    fn code(self) -> u8 {
+        Self::ALL
+            .iter()
+            .position(|&e| e == self)
+            .map_or(0, |i| i as u8 + 1)
+    }
+
+    fn of_code(code: u8) -> Option<SessionEnd> {
+        Self::ALL.get(usize::from(code).checked_sub(1)?).copied()
+    }
+}
+
+/// The end asked for and not yet run ([`SessionEnd::code`]; 0: none).
+#[cfg(target_os = "linux")]
+static END_ASKED: std::sync::atomic::AtomicU8 = std::sync::atomic::AtomicU8::new(0);
+
+/// The end is asked for: true the first time (the window's thread is to run it), false when it
+/// already was.
+#[cfg(target_os = "linux")]
+fn ask_end(why: SessionEnd) -> bool {
+    use std::sync::atomic::Ordering;
+    END_ASKED
+        .compare_exchange(0, why.code(), Ordering::AcqRel, Ordering::Acquire)
+        .is_ok()
+}
+
+/// Linux: the session's end that was asked for ([`on_session_end`]), for the window's thread to
+/// run at its next frame (lib.rs).
+#[cfg(target_os = "linux")]
+pub fn session_ending() -> Option<SessionEnd> {
+    SessionEnd::of_code(END_ASKED.load(std::sync::atomic::Ordering::Acquire))
+}
+
+/// How long the window's thread has, once the end is asked for, before MDM ends without it: a
+/// frame that never comes (the window's thread held up) must not hold the session's end until
+/// logind's SIGKILL. The end itself takes at most `App::end_session`'s 4 s and the log's 2 s.
+#[cfg(target_os = "linux")]
+const END_GRACE: std::time::Duration = std::time::Duration::from_secs(10);
+
+/// Linux: the session's end reaches MDM as a signal: logind's SIGTERM at logout and shutdown (and
+/// a `kill`), SIGHUP and SIGINT from the terminal it was started from. Each is run as Windows'
+/// session end is: `wake` brings the window's next frame, which saves as an Exit saves and ends
+/// MDM (lib.rs). A signal ignored when MDM started (`nohup`'s SIGHUP, a background job's SIGINT)
+/// stays ignored. Ctrl+C once more ends MDM at once, and so does a window that hasn't ended
+/// within [`END_GRACE`]: then each download resumes from its last save, as before. Heard on
+/// `rt`, a signal handler itself only wakes it (tokio's).
+#[cfg(target_os = "linux")]
+pub fn on_session_end(rt: &tokio::runtime::Handle, wake: std::sync::Arc<dyn Fn() + Send + Sync>) {
+    hear_signals(rt, wake, Some(END_GRACE));
+}
+
+/// [`on_session_end`]'s signals, the window given `grace` (None: as long as it takes, the tests).
+#[cfg(target_os = "linux")]
+fn hear_signals(
+    rt: &tokio::runtime::Handle,
+    wake: std::sync::Arc<dyn Fn() + Send + Sync>,
+    grace: Option<std::time::Duration>,
+) {
+    use tokio::signal::unix::{SignalKind, signal};
+    let _ = WAKE.set(wake.clone());
+    for why in SessionEnd::ALL {
+        let Some(sig) = why.signal() else { continue };
+        if ignored(sig) {
+            tracing::info!("{why:?}: its signal is ignored, as when MDM was started");
+            continue;
+        }
+        let wake = wake.clone();
+        rt.spawn(async move {
+            let mut heard = match signal(SignalKind::from_raw(sig)) {
+                Ok(s) => s,
+                Err(e) => {
+                    tracing::warn!("{why:?}: its signal isn't heard ({e})");
+                    return;
+                }
+            };
+            while heard.recv().await.is_some() {
+                end_asked(why, &*wake, grace);
+            }
+        });
+    }
+}
+
+/// A signal asks for the end ([`on_session_end`]).
+#[cfg(target_os = "linux")]
+fn end_asked(why: SessionEnd, wake: &dyn Fn(), grace: Option<std::time::Duration>) {
+    if !ask_end(why) {
+        if again_ends_now(why) {
+            tracing::warn!("asked again to end ({why:?}): MDM ends now");
+            end_now();
+        }
+        tracing::info!("asked again to end ({why:?}): the end is under way");
+        return;
+    }
+    tracing::info!("asked to end ({why:?}): the window saves and ends");
+    wait_for_the_window(wake, grace);
+}
+
+/// Whether `why`, once the end is under way, cuts it short: Ctrl+C once more does. Nothing else:
+/// systemd sends a session's programs SIGHUP right after its SIGTERM at shutdown (logind's
+/// session scopes, SendSIGHUP), which must not undo the end it asked for.
+#[cfg(target_os = "linux")]
+fn again_ends_now(why: SessionEnd) -> bool {
+    why == SessionEnd::Interrupted
+}
+
+/// The end is asked of the window's thread: `wake` brings its next frame, which runs it; one
+/// that hasn't come within `grace` ends MDM without it.
+#[cfg(target_os = "linux")]
+fn wait_for_the_window(wake: &dyn Fn(), grace: Option<std::time::Duration>) {
+    wake();
+    let Some(grace) = grace else { return };
+    let _ = std::thread::Builder::new()
+        .name("session end".into())
+        .spawn(move || {
+            std::thread::sleep(grace);
+            tracing::warn!("the window didn't end within {grace:?}: MDM ends without it");
+            end_now();
+        });
+}
+
+/// What wakes the window's thread ([`on_session_end`]'s), for the display's end too.
+#[cfg(target_os = "linux")]
+static WAKE: std::sync::OnceLock<std::sync::Arc<dyn Fn() + Send + Sync>> =
+    std::sync::OnceLock::new();
+
+/// Linux: the process ends now, once the session's end has saved (lib.rs), without the
+/// libraries' exit handlers: with the display gone they would only touch it again, which runs
+/// Xlib's handler (and so the end) once more.
+#[cfg(target_os = "linux")]
+#[allow(unsafe_code)]
+pub fn exit_now(code: i32) -> ! {
+    // SAFETY: ends the process; the log was flushed by the caller.
+    unsafe { libc::_exit(code) }
+}
+
+/// MDM ends at once, the list and the downloads as last saved: the session's end, not a crash.
+#[cfg(target_os = "linux")]
+fn end_now() -> ! {
+    // yt-dlp and gallery-dl end with it (#1301).
+    mdm_tools::proc::end_all();
+    crate::crash::clean_exit();
+    std::process::exit(1);
+}
+
+/// Whether the signal `sig` is ignored (SIG_IGN), as MDM was started.
+#[cfg(target_os = "linux")]
+#[allow(unsafe_code)]
+fn ignored(sig: libc::c_int) -> bool {
+    // SAFETY: zeroed is a valid `sigaction` (plain integers and a mask) for the call to fill.
+    let mut old: libc::sigaction = unsafe { std::mem::zeroed() };
+    // SAFETY: a null new action only reads the current one into `old`.
+    let read = unsafe { libc::sigaction(sig, std::ptr::null(), &mut old) } == 0;
+    read && old.sa_sigaction == libc::SIG_IGN
+}
+
+/// What the display going away runs ([`on_display_lost`]): the end now, true; false when the app
+/// is busy in a frame of its own (the window's thread is in it), and nothing was done.
+#[cfg(target_os = "linux")]
+type OnDisplayLost = Box<dyn Fn() -> bool>;
+
+#[cfg(target_os = "linux")]
+thread_local! {
+    /// Run when the display goes away, on the window's thread.
+    static DISPLAY_LOST: std::cell::RefCell<Option<OnDisplayLost>> =
+        const { std::cell::RefCell::new(None) };
+}
+
+/// Xlib returns from its I/O error handler to the call that failed, instead of ending the
+/// program ([`on_display_lost`]: XSetIOErrorExitHandler, Xlib 1.7 and later).
+#[cfg(target_os = "linux")]
+static XLIB_RETURNS: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// Linux, X11 (XWayland too): when the X server of `display` (eframe's creation context) goes
+/// away (GNOME's at logout, before logind's SIGTERM comes), MDM saves as an Exit does and ends:
+/// `end` runs on the window's thread between two frames, or, when the display's end is found in
+/// the middle of one, the end waits for the next frame (`session_ending`), as a SIGTERM's does.
+/// Call it on the window's thread once the window is open. It is found two ways, whichever comes
+/// first: winit's own calls on the lost connection fail and panic on the window's thread
+/// (`inner_size`'s unwrap: crash.rs asks [`display_lost_panic`]); or Xlib sees it and calls its
+/// I/O error handler, whose default ends the program (`exit(1)`). Either way MDM ended unsaved,
+/// or with a crash report. Wayland's windows: winit's event loop ends on its own when the
+/// connection is lost, and eframe drops the app, which saves as an Exit does.
+#[cfg(target_os = "linux")]
+#[allow(unsafe_code)]
+pub fn on_display_lost(
+    display: &impl raw_window_handle::HasDisplayHandle,
+    end: impl Fn() -> bool + 'static,
+) {
+    if on_wayland() {
+        return;
+    }
+    DISPLAY_LOST.with(|d| *d.borrow_mut() = Some(Box::new(end)));
+    type IoErrorHandler = unsafe extern "C" fn(*mut std::ffi::c_void) -> libc::c_int;
+    type SetIoErrorHandler = unsafe extern "C" fn(Option<IoErrorHandler>) -> Option<IoErrorHandler>;
+    type ExitHandler = unsafe extern "C" fn(*mut std::ffi::c_void, *mut std::ffi::c_void);
+    type SetExitHandler =
+        unsafe extern "C" fn(*mut std::ffi::c_void, Option<ExitHandler>, *mut std::ffi::c_void);
+    // SAFETY: a NUL-terminated name; RTLD_NOLOAD only finds the library winit already loaded
+    // (and keeps it loaded, which it is for the program's life anyway).
+    let lib = unsafe {
+        libc::dlopen(
+            c"libX11.so.6".as_ptr(),
+            libc::RTLD_LAZY | libc::RTLD_LOCAL | libc::RTLD_NOLOAD,
+        )
+    };
+    if lib.is_null() {
+        tracing::warn!("Xlib's end of the display isn't heard: Xlib isn't loaded");
+        return;
+    }
+    // SAFETY: the handle dlopen just gave; NUL-terminated names.
+    let (set, set_exit) = unsafe {
+        (
+            libc::dlsym(lib, c"XSetIOErrorHandler".as_ptr()),
+            libc::dlsym(lib, c"XSetIOErrorExitHandler".as_ptr()),
+        )
+    };
+    if set.is_null() {
+        tracing::warn!("Xlib's end of the display isn't heard: no XSetIOErrorHandler");
+        return;
+    }
+    // The display winit opened, for Xlib to return to it once its I/O error handler has.
+    let xlib_display = match display.display_handle().map(|h| h.as_raw()) {
+        Ok(raw_window_handle::RawDisplayHandle::Xlib(h)) => h.display,
+        _ => None,
+    };
+    if let Some(dpy) = xlib_display
+        && !set_exit.is_null()
+    {
+        // SAFETY: the symbol is Xlib's XSetIOErrorExitHandler, of this signature (Xlib.h).
+        let set_exit =
+            unsafe { std::mem::transmute::<*mut std::ffi::c_void, SetExitHandler>(set_exit) };
+        // SAFETY: winit's display, open for the program's life; the handler a function of the
+        // signature Xlib calls, for the program's life.
+        unsafe { set_exit(dpy.as_ptr(), Some(xlib_returns), std::ptr::null_mut()) };
+        XLIB_RETURNS.store(true, std::sync::atomic::Ordering::Release);
+    }
+    // SAFETY: the symbol is Xlib's XSetIOErrorHandler, of this signature (Xlib.h).
+    let set = unsafe { std::mem::transmute::<*mut std::ffi::c_void, SetIoErrorHandler>(set) };
+    // SAFETY: the handler is a function of the signature Xlib calls, for the program's life.
+    unsafe { set(Some(xlib_lost_display)) };
+}
+
+/// Xlib's I/O error handler ([`on_display_lost`]): the X server's connection is lost.
+#[cfg(target_os = "linux")]
+#[allow(unsafe_code)]
+unsafe extern "C" fn xlib_lost_display(_display: *mut std::ffi::c_void) -> libc::c_int {
+    tracing::warn!("the display went away (Xlib: the X server's connection is lost)");
+    display_lost();
+    if !XLIB_RETURNS.load(std::sync::atomic::Ordering::Acquire) {
+        // An older Xlib ends the program once this returns: before it, as it is.
+        tracing::warn!("in the middle of a frame: nothing more is saved");
+        crate::crash::clean_exit();
+        mdm_crash::logs::flush(std::time::Duration::from_secs(1));
+        // SAFETY: ends the process, as Xlib's own handler would (with exit).
+        unsafe { libc::_exit(1) }
+    }
+    0
+}
+
+/// Xlib's exit handler ([`on_display_lost`]): returning lets the call that failed return.
+#[cfg(target_os = "linux")]
+extern "C" fn xlib_returns(_display: *mut std::ffi::c_void, _data: *mut std::ffi::c_void) {}
+
+/// Linux: whether a panic on `thread` is winit's on a lost display ([`on_display_lost`]): on the
+/// window's thread, with MDM's windows on X11 and its X server gone (a new connection to it is
+/// refused). Then it's the session's end, not a crash: [`display_lost`] instead of a report.
+#[cfg(target_os = "linux")]
+pub fn display_lost_panic(thread: &str) -> bool {
+    thread == "main"
+        && DISPLAY_LOST.with(|d| d.try_borrow().is_ok_and(|d| d.is_some()))
+        && x11rb::rust_connection::RustConnection::connect(None).is_err()
+}
+
+/// The display went away. Between two frames: the end now ([`on_display_lost`]'s), and MDM ends
+/// at once, without the libraries' exit handlers, which would only touch the lost display again.
+/// In the middle of a frame (the app busy in it): the end is asked of the next frame, as a
+/// SIGTERM's is, and this returns; a panic of winit's then unwinds, which drops the app, and its
+/// drop saves as an Exit does.
+#[cfg(target_os = "linux")]
+#[allow(unsafe_code)]
+pub fn display_lost() {
+    let ended = DISPLAY_LOST.with(|d| {
+        d.try_borrow()
+            .ok()
+            .and_then(|d| d.as_ref().map(|end| end()))
+    });
+    if ended == Some(true) {
+        // SAFETY: ends the process, as Xlib's own handler would (with exit).
+        unsafe { libc::_exit(0) }
+    }
+    if ask_end(SessionEnd::DisplayLost) {
+        tracing::info!("the display went away during a frame: the next one saves and ends");
+        crate::crash::clean_exit();
+        let wake = WAKE.get().cloned();
+        wait_for_the_window(&|| wake.as_ref().map_or((), |w| w()), Some(END_GRACE));
+    }
+}
+
+/// Whether MDM starts with the session: its startup entry is there, on, and starts this very
+/// program (#1484). An entry turned off in the desktop's own startup settings (Cinnamon's,
+/// GNOME's, KDE's), one naming a program that is gone (a copy replaced by an upgrade while it
+/// ran, an AppImage moved) or another copy of MDM's isn't this one starting: Options says off,
+/// and ticking it writes the entry for this program.
+pub fn run_at_startup() -> bool {
+    let (Some(file), Some(exe)) = (startup_file(), program()) else {
+        return false;
+    };
+    let Ok(text) = std::fs::read_to_string(&file) else {
+        return false;
+    };
+    matches!(
+        startup_state(&text, &exe, cfg!(target_os = "macos"), resolve_program),
+        StartupState::Ours | StartupState::Outdated
+    )
+}
+
+/// What a startup entry does for this program ([`startup_state`]).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum StartupState {
+    /// It starts this program in the notification area (`/startup`).
+    Ours,
+    /// It starts this program, but was written before #226, without `/startup`.
+    Outdated,
+    /// Turned off in the desktop's own startup settings: `Hidden=true`, or
+    /// `X-GNOME-Autostart-enabled=false` (and the other desktops' `X-…-Autostart-enabled`).
+    Off,
+    /// It names no program, or one that isn't there any more: this program's path as it was
+    /// before an upgrade replaced it while it ran (`… (deleted)`), an AppImage since moved or
+    /// deleted. Nothing starts.
+    Stale,
+    /// Another copy of MDM that is still there (an AppImage elsewhere): not this one's to rewrite.
+    Other,
+}
+
+/// What the startup entry `text` does for the program `exe` (`resolve`: a program's path as
+/// the system finds it, links followed; None when there is none).
+fn startup_state(
+    text: &str,
+    exe: &Path,
+    macos: bool,
+    resolve: impl Fn(&str) -> Option<PathBuf>,
+) -> StartupState {
+    if !macos && autostart_off(text) {
+        return StartupState::Off;
+    }
+    let Some(program) = entry_program(text, macos) else {
+        return StartupState::Stale;
+    };
+    if program.ends_with(DELETED) {
+        return StartupState::Stale;
+    }
+    let Some(found) = resolve(&program) else {
+        return StartupState::Stale;
+    };
+    let this = resolve(&exe.to_string_lossy()).unwrap_or_else(|| exe.to_path_buf());
+    if found != this {
+        StartupState::Other
+    } else if text.contains(mdm_ipc::STARTUP) {
+        StartupState::Ours
+    } else {
+        StartupState::Outdated
+    }
+}
+
+/// Whether an XDG autostart entry is turned off: `Hidden=true` (the specification's "deleted"),
+/// or an `X-<desktop>-Autostart-enabled=false`, which GNOME's, Cinnamon's and MATE's startup
+/// settings write when its switch is turned off. Only the `[Desktop Entry]` group counts.
+fn autostart_off(text: &str) -> bool {
+    let mut group = "";
+    for line in text.lines().map(str::trim) {
+        if let Some(name) = line.strip_prefix('[').and_then(|l| l.strip_suffix(']')) {
+            group = name;
+            continue;
+        }
+        if group != "Desktop Entry" {
+            continue;
+        }
+        let Some((key, value)) = line.split_once('=') else {
+            continue;
+        };
+        let (key, value) = (key.trim(), value.trim());
+        let enabled_key = key.starts_with("X-") && key.ends_with("-Autostart-enabled");
+        if (key == "Hidden" && value.eq_ignore_ascii_case("true"))
+            || (enabled_key && value.eq_ignore_ascii_case("false"))
+        {
+            return true;
+        }
+    }
+    false
+}
+
+/// What Linux adds to a running program's path once the file was replaced or removed (an
+/// upgrade by the package manager while MDM ran): `/proc/self/exe` then reads `<path> (deleted)`.
+const DELETED: &str = " (deleted)";
+
+/// A startup entry's program as the system finds it: an absolute path with its links followed,
+/// or a bare name looked up in `PATH`. None: there is no such program.
+fn resolve_program(program: &str) -> Option<PathBuf> {
+    let path = Path::new(program);
+    if path.is_absolute() {
+        return std::fs::canonicalize(path).ok().filter(|p| p.is_file());
+    }
+    if program.contains('/') || program.is_empty() {
+        return None;
+    }
+    std::env::split_paths(&std::env::var_os("PATH")?)
+        .map(|dir| dir.join(program))
+        .find(|p| p.is_file())
+        .and_then(|p| std::fs::canonicalize(p).ok())
+}
 /// The startup entry for the program `exe`: started with the session, MDM waits in the
 /// notification area (`/startup`, #226). A LaunchAgent on macOS, an XDG autostart entry on
 /// Linux.
@@ -82,13 +718,6 @@ fn startup_entry(exe: &Path, macos: bool) -> String {
              X-GNOME-Autostart-enabled=true\n"
         )
     }
-}
-
-/// A startup entry written before #226 for the program `exe`: it names that program but passes
-/// no `/startup`. Another copy's entry (an AppImage elsewhere) is not this one's to rewrite.
-fn startup_outdated(text: &str, exe: &Path, macos: bool) -> bool {
-    !text.contains(mdm_ipc::STARTUP)
-        && entry_program(text, macos).is_some_and(|p| Path::new(&p) == exe)
 }
 
 /// The program a startup entry starts: a LaunchAgent's first argument, an autostart entry's
@@ -135,8 +764,11 @@ pub fn set_run_at_startup(on: bool) {
     let _ = std::fs::write(&file, text);
 }
 
-/// The startup entry written again with its argument when it was written without (by 0.3.0 or
-/// earlier) for this very program (#226).
+/// The startup entry written again for this program, at each start: one written without its
+/// argument (by versions before 0.5.0) for this very program (#226), and one that names a
+/// program no longer there, which starts nothing (#1484): the path this program had before an
+/// upgrade replaced it while it ran, an AppImage moved since. One turned off in the desktop's
+/// startup settings stays off, and another copy's that is still there stays that copy's.
 pub fn update_run_at_startup() {
     let (Some(file), Some(exe)) = (startup_file(), program()) else {
         return;
@@ -144,72 +776,215 @@ pub fn update_run_at_startup() {
     let Ok(text) = std::fs::read_to_string(&file) else {
         return;
     };
-    if startup_outdated(&text, &exe, cfg!(target_os = "macos")) {
-        tracing::info!("startup entry written again, to start in the notification area");
-        set_run_at_startup(true);
+    match startup_state(&text, &exe, cfg!(target_os = "macos"), resolve_program) {
+        StartupState::Outdated => {
+            tracing::info!("startup entry written again, to start in the notification area");
+            set_run_at_startup(true);
+        }
+        StartupState::Stale => {
+            tracing::info!(
+                "startup entry written again: it named a program that is no longer there ({})",
+                entry_program(&text, cfg!(target_os = "macos")).unwrap_or_default()
+            );
+            set_run_at_startup(true);
+        }
+        StartupState::Off => tracing::info!("startup entry turned off in the desktop's settings"),
+        StartupState::Ours | StartupState::Other => {}
     }
 }
+/// The browsers' helper program (crates/nmhost), beside this one.
+const HOST: &str = "misterdownloadmanager-nmhost";
+/// The manifest it writes in each browser's folder.
+const MANIFEST: &str = "com.misterdownloadmanager.host.json";
+/// How long the helper's `--repair` has at a start (it writes a few small files).
+const REGISTER_LIMIT: std::time::Duration = std::time::Duration::from_secs(20);
 
 /// Browser integration: the host's manifests in every installed browser's folder. There is no
-/// installer step on Linux and macOS, so this runs at each start (a moved app, or a browser
-/// installed since, is picked up).
+/// installer step on Linux and macOS, so this runs at each start, on a thread of its own: a
+/// moved app, a browser installed since, or a helper copy that went missing is repaired. A
+/// manifest that works naming another copy of MDM is left alone (the helper's `--repair`, #818):
+/// Set it up takes it.
 ///
 /// From an AppImage, whose programs sit in a mount that is gone once it quits, the host is first
 /// copied to the data folder with the AppImage's path beside it (`app-path`: the host starts
-/// that when MDM isn't running), and registered from there.
+/// that when MDM isn't running), and registered from there (#253).
 pub fn register_browsers() {
-    if let Some(mut cmd) = register_command() {
-        spawn(&mut cmd);
+    // Android: a phone's browsers take no add-on's native messaging host; links come to MDM
+    // through Share and Open with instead (the Android app's manifest).
+    if cfg!(target_os = "android") {
+        return;
+    }
+    let started = std::thread::Builder::new()
+        .name("register-browsers".into())
+        .spawn(|| register_browsers_now(REGISTER_LIMIT, "--repair"));
+    if let Err(e) = started {
+        tracing::warn!("browser integration: not set up, no thread for it: {e}");
     }
 }
 
-/// `register_browsers`, waiting for it to finish, up to `limit` (Test browser integration's Set
-/// it up, on a thread of its own: extension::set_up).
-pub fn register_browsers_now(limit: std::time::Duration) {
-    if let Some(mut cmd) = register_command() {
-        crate::launch::run_within(&mut cmd, limit);
+/// `register_browsers` with the helper's `arg` (`--register`: Set it up, which takes the
+/// browsers from any other copy), waiting for it to finish, up to `limit` (on a thread of its
+/// own: extension::set_up). Every failure is logged and kept for Test browser integration.
+pub fn register_browsers_now(limit: std::time::Duration, arg: &str) {
+    let result = host_program().and_then(|host| crate::extension::run_host(&host, arg, limit));
+    crate::extension::registered_as(&result);
+}
+
+/// The helper to register: beside this program, or from an AppImage its copy in the data folder
+/// (made or repaired first).
+fn host_program() -> Result<PathBuf, String> {
+    let exe = std::env::current_exe().map_err(|e| format!("this program's path: {e}"))?;
+    let host = exe.with_file_name(HOST);
+    let Some(image) = std::env::var_os("APPIMAGE").filter(|i| !i.is_empty()) else {
+        return if host.is_file() {
+            Ok(host)
+        } else {
+            Err(format!("{}: not found", host.display()))
+        };
+    };
+    let data = mdm_ipc::data_dir().ok_or("no data folder to copy the helper to")?;
+    install_host_copy(&host, &data.join("browser-host"), Path::new(&image))
+}
+
+/// The AppImage's helper `from` copied into `dir`, with the AppImage's path (`image`) beside it
+/// in `app-path`; each written only when it differs. A copy is written under a temporary name,
+/// made executable, then renamed over the old one: a browser still running the old copy keeps it
+/// (writing over a running program fails with "Text file busy"), and the manifest never names a
+/// half-written file.
+fn install_host_copy(from: &Path, dir: &Path, image: &Path) -> Result<PathBuf, String> {
+    let failed = |what: &Path, e: std::io::Error| format!("{}: {e}", what.display());
+    std::fs::create_dir_all(dir).map_err(|e| failed(dir, e))?;
+    let copy = dir.join(HOST);
+    let program = std::fs::read(from).map_err(|e| failed(from, e))?;
+    if !(runs(&copy) && std::fs::read(&copy).is_ok_and(|old| old == program)) {
+        replace(&copy, &program, 0o755).map_err(|e| failed(&copy, e))?;
+        tracing::info!("browser integration: helper copied to {}", copy.display());
     }
+    let app_path = dir.join("app-path");
+    let image = image.as_os_str().as_encoded_bytes();
+    if std::fs::read(&app_path).ok().as_deref() != Some(image) {
+        replace(&app_path, image, 0o644).map_err(|e| failed(&app_path, e))?;
+    }
+    Ok(copy)
 }
 
-/// The host's `--register`, from a copy outside an AppImage's mount when it runs from one.
-fn register_command() -> Option<Command> {
-    let Ok(exe) = std::env::current_exe() else {
-        return None;
-    };
-    let host = exe.with_file_name("misterdownloadmanager-nmhost");
-    let host = match (std::env::var_os("APPIMAGE"), mdm_ipc::data_dir()) {
-        (Some(image), Some(data)) => {
-            let dir = data.join("browser-host");
-            let copy = dir.join("misterdownloadmanager-nmhost");
-            let made = std::fs::create_dir_all(&dir)
-                .and_then(|()| std::fs::copy(&host, &copy).map(|_| ()))
-                .and_then(|()| std::fs::write(dir.join("app-path"), image.as_encoded_bytes()));
-            if made.is_err() {
-                return None;
-            }
-            copy
-        }
-        _ => host,
-    };
-    let mut cmd = Command::new(host);
-    cmd.arg("--register");
-    Some(cmd)
+/// `path` written as `bytes` with `mode`, through a temporary file renamed over it.
+fn replace(path: &Path, bytes: &[u8], mode: u32) -> std::io::Result<()> {
+    use std::io::Write;
+    use std::os::unix::fs::{OpenOptionsExt, PermissionsExt};
+    let name = path.file_name().unwrap_or_default().to_string_lossy();
+    let tmp = path.with_file_name(format!(".{name}.{}.tmp", std::process::id()));
+    let written = std::fs::OpenOptions::new()
+        .write(true)
+        .create(true)
+        .truncate(true)
+        .mode(mode)
+        .open(&tmp)
+        .and_then(|mut f| {
+            f.write_all(bytes)?;
+            // The mode asked for, whatever the umask took away.
+            f.set_permissions(std::fs::Permissions::from_mode(mode))?;
+            f.sync_all()
+        })
+        .and_then(|()| std::fs::rename(&tmp, path));
+    if written.is_err() {
+        let _ = std::fs::remove_file(&tmp);
+    }
+    written
 }
 
-/// Browser integration is registered: a host manifest in one of the browsers' folders, for this
-/// user or for everyone (Options → General → Test browser integration).
-pub fn host_registered() -> bool {
+/// A program file that can be run.
+fn runs(path: &Path) -> bool {
+    use std::os::unix::fs::PermissionsExt;
+    std::fs::metadata(path).is_ok_and(|m| m.is_file() && m.permissions().mode() & 0o111 != 0)
+}
+
+/// Where browser integration stands (Options → General → Test browser integration): the
+/// manifests in the folders the browsers here read (mdm_ipc::browsers), for this user, or for
+/// everyone when no browser is there for this user, and the helper each names. A browser that
+/// reads the package's manifest for everyone naming this helper (#266) needs none of its own.
+pub fn host_registration() -> crate::extension::Registration {
     let home = PathBuf::from(std::env::var_os("HOME").unwrap_or_default());
     let config = std::env::var_os("XDG_CONFIG_HOME")
         .map(PathBuf::from)
         .filter(|p| p.is_absolute())
         .unwrap_or_else(|| home.join(".config"));
     let mac = cfg!(target_os = "macos");
-    // The folders the native host writes (mdm_ipc::browsers), for this user and for everyone.
-    [false, true]
-        .into_iter()
-        .flat_map(|all| mdm_ipc::browsers::host_dirs(&home, &config, mac, all))
-        .any(|(d, _)| d.join("com.misterdownloadmanager.host.json").is_file())
+    let host = registered_host();
+    let user = mdm_ipc::browsers::host_dirs(&home, &config, mac, false, host.as_deref());
+    if user.is_empty() {
+        registration_in(
+            mdm_ipc::browsers::host_dirs(&home, &config, mac, true, None),
+            true,
+        )
+    } else {
+        registration_in(user, false)
+    }
+}
+
+/// The helper `register_browsers` registers, without copying anything: beside this program, or
+/// from an AppImage its copy in the data folder.
+fn registered_host() -> Option<PathBuf> {
+    if std::env::var_os("APPIMAGE").is_some_and(|i| !i.is_empty()) {
+        return mdm_ipc::data_dir().map(|d| d.join("browser-host").join(HOST));
+    }
+    std::env::current_exe().ok().map(|e| e.with_file_name(HOST))
+}
+
+/// `host_registration` for the host folders `dirs`, everyone's (`all_users`) or one user's.
+fn registration_in(
+    dirs: Vec<(PathBuf, mdm_ipc::browsers::Family)>,
+    all_users: bool,
+) -> crate::extension::Registration {
+    registration_with(dirs, all_users, &|dir| {
+        cfg!(target_os = "macos") && refused(dir)
+    })
+}
+
+/// macOS refused to let MDM into the browser folder `dir` (#1218): its manifest, or the folder
+/// itself, can't be read, "Operation not permitted" (EPERM). macOS's protection of other apps'
+/// data says so; a folder that is simply not there, or not MDM's to read, says other errors.
+fn refused(dir: &Path) -> bool {
+    let eperm = |e: std::io::Error| e.raw_os_error() == Some(libc::EPERM);
+    std::fs::File::open(dir.join(MANIFEST))
+        .err()
+        .is_some_and(eperm)
+        || std::fs::read_dir(dir).err().is_some_and(eperm)
+}
+
+/// `registration_in`, with `refuses` telling a folder whose manifest is missing because the
+/// system refused it.
+fn registration_with(
+    dirs: Vec<(PathBuf, mdm_ipc::browsers::Family)>,
+    all_users: bool,
+    refuses: &dyn Fn(&Path) -> bool,
+) -> crate::extension::Registration {
+    use crate::extension::Registration;
+    if dirs.is_empty() {
+        return Registration::NoBrowser;
+    }
+    // A browser reads its user folder's manifest first: each must be there and name a helper
+    // that runs. Everyone's folders: one that works is enough.
+    let (mut ready, mut missing, mut broken, mut refused) = (0, 0, None, None);
+    for (dir, _) in dirs {
+        match mdm_ipc::browsers::Holder::of(&dir.join(MANIFEST)) {
+            mdm_ipc::browsers::Holder::Alive(_) => ready += 1,
+            mdm_ipc::browsers::Holder::ProgramGone(p) => broken = broken.or(Some(p)),
+            mdm_ipc::browsers::Holder::ManifestGone(_) => {
+                missing += 1;
+                if refused.is_none() && refuses(&dir) {
+                    refused = Some(dir);
+                }
+            }
+        }
+    }
+    match (broken, refused) {
+        (Some(p), _) if !(all_users && ready > 0) => Registration::HelperMissing(p),
+        _ if ready > 0 && (all_users || missing == 0) => Registration::Ready,
+        // Missing because the system refused it: said, with what to do (extension::Refused).
+        (_, Some(dir)) => Registration::Refused(dir),
+        _ => Registration::Missing,
+    }
 }
 
 /// Options → Sounds: play a sound file (macOS: afplay; Linux: PulseAudio / PipeWire's paplay,
@@ -255,6 +1030,190 @@ pub fn os_version() -> String {
         .unwrap_or_else(|| "Linux".into())
 }
 
+/// What `cmd` prints, trimmed, when it succeeds within `secs` seconds (`launch::output_within`).
+#[cfg(any(target_os = "linux", target_os = "macos"))]
+fn printed_within(cmd: &mut Command, secs: u64) -> Option<String> {
+    crate::launch::output_within(cmd, std::time::Duration::from_secs(secs))
+        .filter(|o| o.status.success())
+        .map(|o| String::from_utf8_lossy(&o.stdout).trim().to_owned())
+        .filter(|s| !s.is_empty())
+}
+
+/// The default browser (#668): the desktop's choice for web links (`xdg-settings`, else
+/// `mimeapps.list`), the program its `.desktop` file runs, and that program's version (Firefox's
+/// `application.ini` beside it, else its `--version`, on this thread, bounded in time). None when
+/// it isn't a browser MDM knows (MDM then speaks as Chrome).
+#[cfg(target_os = "linux")]
+pub fn default_browser() -> Option<mdm_engine::agent::Found> {
+    use crate::defaultbrowser::{exec_program, mimeapps_https, version_in};
+    use crate::xdgicons::{Dirs, ini_value};
+    use mdm_engine::agent::{Browser, Found};
+    let var = |n: &str| std::env::var(n).ok().filter(|v| !v.is_empty());
+    let home = var("HOME");
+    let desktop = printed_within(
+        Command::new("xdg-settings").args(["get", "default-web-browser"]),
+        5,
+    )
+    .filter(|d| d.ends_with(".desktop"))
+    .or_else(|| {
+        let config =
+            var("XDG_CONFIG_HOME").or_else(|| home.as_ref().map(|h| format!("{h}/.config")));
+        let lists = config
+            .iter()
+            .map(|c| format!("{c}/mimeapps.list"))
+            .chain(["/etc/xdg/mimeapps.list".to_owned()]);
+        lists
+            .filter_map(|l| std::fs::read_to_string(l).ok())
+            .find_map(|t| mimeapps_https(&t))
+    })?;
+    let dirs = Dirs::new(
+        home.as_deref(),
+        var("XDG_DATA_HOME").as_deref(),
+        var("XDG_DATA_DIRS").as_deref(),
+    );
+    // Snaps' and Flatpaks' launchers, also when the session's XDG_DATA_DIRS doesn't list them.
+    let entry = dirs
+        .data
+        .iter()
+        .map(|d| d.join("applications"))
+        .chain(
+            [
+                "/var/lib/snapd/desktop/applications",
+                "/var/lib/flatpak/exports/share/applications",
+            ]
+            .map(PathBuf::from),
+        )
+        .find_map(|d| std::fs::read_to_string(d.join(&desktop)).ok());
+    let program = entry
+        .as_deref()
+        .and_then(|e| ini_value(e, "Desktop Entry", "Exec"))
+        .and_then(|e| exec_program(&e));
+    let base = program
+        .as_deref()
+        .and_then(|p| Path::new(p).file_name())
+        .map(|b| b.to_string_lossy().into_owned());
+    let browser = Browser::named(&desktop).or_else(|| base.as_deref().and_then(Browser::named))?;
+    let firefox = matches!(browser, Browser::Firefox | Browser::FirefoxFork);
+    // A Flatpak's launcher would start its sandbox, and its files are inside it: its version
+    // stays unknown (MDM's estimate of today's).
+    let program = program.filter(|_| base.as_deref() != Some("flatpak"));
+    let install = program
+        .as_deref()
+        .filter(|_| firefox)
+        .and_then(|p| firefox_install(p, browser == Browser::Firefox));
+    let version = install
+        .as_ref()
+        .and_then(|d| std::fs::read_to_string(d.join("application.ini")).ok())
+        .and_then(|t| ini_value(&t, "App", "Version"))
+        .or_else(|| {
+            let program = program.as_deref()?;
+            version_in(&printed_within(Command::new(program).arg("--version"), 10)?)
+        });
+    // Ubuntu's own Firefox (its snap) says so in its User-Agent, and its distribution file
+    // names Ubuntu as its partner.
+    let ubuntu = install
+        .and_then(|d| std::fs::read_to_string(d.join("distribution/distribution.ini")).ok())
+        .is_some_and(|t| t.contains("partner.id=\"ubuntu\""));
+    Some(Found {
+        browser,
+        version,
+        ubuntu,
+    })
+}
+
+/// The folder a Firefox `program` runs from (the one holding its `application.ini`): a snap's
+/// (`/snap/bin/firefox` → `/snap/firefox/current/usr/lib/firefox`), the program's own folder
+/// with its links followed, else (`plain`: Firefox itself, not a fork) the distributions' usual
+/// places, for a `/usr/bin/firefox` that is a script.
+#[cfg(target_os = "linux")]
+fn firefox_install(program: &str, plain: bool) -> Option<PathBuf> {
+    let path = if program.contains('/') {
+        PathBuf::from(program)
+    } else {
+        std::env::split_paths(&std::env::var_os("PATH")?)
+            .map(|d| d.join(program))
+            .find(|p| p.is_file())?
+    };
+    let snap = path
+        .strip_prefix("/snap/bin")
+        .ok()
+        .and_then(|n| n.to_str())
+        .map(|n| PathBuf::from(format!("/snap/{n}/current/usr/lib/{n}")));
+    let own = std::fs::canonicalize(&path)
+        .ok()
+        .and_then(|p| p.parent().map(Path::to_path_buf));
+    let usual = ["/usr/lib/firefox", "/usr/lib64/firefox", "/opt/firefox"]
+        .map(PathBuf::from)
+        .into_iter()
+        .filter(|_| plain);
+    snap.into_iter()
+        .chain(own)
+        .chain(usual)
+        .find(|d| d.join("application.ini").is_file())
+}
+
+/// The default browser (#668): the app macOS opens https links with (LaunchServices' handlers;
+/// none set is Safari), and its version (its Info.plist's). None when it isn't a browser MDM
+/// knows (MDM then speaks as Chrome).
+#[cfg(target_os = "macos")]
+pub fn default_browser() -> Option<mdm_engine::agent::Found> {
+    use mdm_engine::agent::{Browser, Found};
+    let handlers = printed_within(
+        Command::new("defaults").args([
+            "read",
+            "com.apple.LaunchServices/com.apple.launchservices.secure",
+            "LSHandlers",
+        ]),
+        5,
+    );
+    let id = handlers
+        .as_deref()
+        .and_then(|h| crate::defaultbrowser::ls_handler(h, "https"))
+        .unwrap_or_else(|| "com.apple.safari".to_owned());
+    let browser = Browser::named(&id)?;
+    // Where the app is: Spotlight's answer, else where browsers install themselves.
+    let safe_id: String = id
+        .chars()
+        .filter(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '-' | '_'))
+        .collect();
+    let found = printed_within(
+        Command::new("mdfind").arg(format!("kMDItemCFBundleIdentifier == '{safe_id}'c")),
+        5,
+    )
+    .and_then(|o| o.lines().find(|l| l.ends_with(".app")).map(PathBuf::from));
+    let app = found.or_else(|| {
+        let name = match browser {
+            Browser::Chrome => "Google Chrome",
+            Browser::Edge => "Microsoft Edge",
+            Browser::Brave => "Brave Browser",
+            other => other.name(),
+        };
+        let home = std::env::var_os("HOME").map(PathBuf::from);
+        [
+            Some(PathBuf::from("/Applications")),
+            home.map(|h| h.join("Applications")),
+        ]
+        .into_iter()
+        .flatten()
+        .map(|d| d.join(format!("{name}.app")))
+        .find(|a| a.is_dir())
+    });
+    let version = app.and_then(|a| {
+        printed_within(
+            Command::new("defaults")
+                .arg("read")
+                .arg(a.join("Contents/Info"))
+                .arg("CFBundleShortVersionString"),
+            5,
+        )
+    });
+    Some(Found {
+        browser,
+        version,
+        ubuntu: false,
+    })
+}
+
 /// How long the file manager has to answer ShowItems before its folder is opened instead: one
 /// started for it (D-Bus activation) answers in a second or two.
 const SHOW_ITEMS_LIMIT: std::time::Duration = std::time::Duration::from_secs(5);
@@ -269,6 +1228,15 @@ const SHOW_ITEMS_LIMIT: std::time::Duration = std::time::Duration::from_secs(5);
 /// at the limit by crate::launch (zbus's blocking calls have no time limit of their own, and a
 /// connection to the session bus would be made for this one call).
 pub fn show_in_folder(path: &Path) {
+    // Android has no folder view to give a file to: its Downloads, where MDM's folder is.
+    #[cfg(target_os = "android")]
+    {
+        if let Err(e) = crate::android::open_with_system("folder", &path.to_string_lossy()) {
+            tracing::warn!("show in folder: {e}");
+        }
+        return;
+    }
+    #[cfg_attr(target_os = "android", allow(unreachable_code))]
     let dir = path.parent().map(Path::to_path_buf);
     if !path.exists() {
         if let Some(dir) = dir.filter(|d| d.is_dir()) {
@@ -303,19 +1271,39 @@ pub fn show_in_folder(path: &Path) {
     });
 }
 
-/// Options → Downloads → open magnet links and .torrent files with Mister Download Manager:
-/// Linux records it with xdg-mime for the desktop entry the packages install (turning it off
-/// leaves the choice to the desktop's settings). Not on macOS yet: it hands links to an app as
-/// open-URL events, which the app doesn't receive.
+/// Torrent settings → open magnet links and .torrent files with Mister Download Manager: Linux
+/// records it with xdg-mime for the desktop entry the packages install, macOS with Launch
+/// Services for the app (`open_events::make_default`, #698). Turning it off leaves the choice to
+/// the desktop's settings (macOS: Finder's Get Info → Open with).
 pub fn set_torrent_handlers(on: bool) {
-    if on && !cfg!(target_os = "macos") {
-        spawn(Command::new("xdg-mime").args([
-            "default",
-            "misterdownloadmanager.desktop",
-            "x-scheme-handler/magnet",
-            "application/x-bittorrent",
-        ]));
+    if !on {
+        return;
     }
+    #[cfg(target_os = "macos")]
+    open_events::make_default();
+    #[cfg(not(target_os = "macos"))]
+    spawn(Command::new("xdg-mime").args([
+        "default",
+        "misterdownloadmanager.desktop",
+        "x-scheme-handler/magnet",
+        "application/x-bittorrent",
+    ]));
+}
+
+/// `win32::torrent_handler_is_ours`: is MDM what the desktop opens .torrent files with? Linux:
+/// xdg-mime's default app for them is the packages' desktop entry; macOS: Launch Services'
+/// default for the type is this app (`open_events::is_default`). Asked once, to settle Torrent
+/// settings' switch (#1058).
+pub fn torrent_handler_is_ours() -> bool {
+    #[cfg(target_os = "macos")]
+    return open_events::is_default();
+    #[cfg(not(target_os = "macos"))]
+    Command::new("xdg-mime")
+        .args(["query", "default", "application/x-bittorrent"])
+        .stdin(Stdio::null())
+        .stderr(Stdio::null())
+        .output()
+        .is_ok_and(|o| String::from_utf8_lossy(&o.stdout).trim() == "misterdownloadmanager.desktop")
 }
 
 /// `win32::assistive_technology_listening`: Linux's AT-SPI adapter answers a screen reader with
@@ -442,11 +1430,16 @@ static XSETTINGS_THEME: std::sync::Mutex<Option<String>> = std::sync::Mutex::new
 ///   program (xfsettingsd, mate-, cinnamon- and gnome-settings-daemon, LXDE's, Budgie's);
 /// - the desktop's own setting: XFCE's `xfconf` xsettings channel, MATE's and Cinnamon's
 ///   `gtk-theme`, GNOME's (Wayland without XWayland's daemon);
-/// - GTK's `settings.ini` (window managers with no settings daemon).
+/// - GTK's `settings.ini` (window managers with no settings daemon);
+/// - on a window manager's session (`window_manager_session`), GNOME's `gtk-theme` when it names
+///   a dark theme: Hyprland's, sway's and the others' guides set it with `gsettings`, and a light
+///   value there is only the key's default.
 ///
 /// A theme is dark when a word of its name is "dark" (Adwaita-dark, Yaru-dark, Mint-Y-Dark-Aqua,
 /// Greybird-dark, Breeze-Dark); not "Arc-Darker", whose views are light. Another desktop's
-/// leftover settings are not read: GNOME's dconf keys stay after a switch to XFCE.
+/// leftover settings are not read: GNOME's dconf keys stay after a switch to XFCE. A window
+/// manager's session has no theme setting of its own, so GNOME's `color-scheme` and `gtk-theme`
+/// are the ones its users set for GTK programs (#324).
 #[cfg(target_os = "linux")]
 fn theme_settings_dark() -> Option<(bool, &'static str)> {
     let desktop = std::env::var("XDG_CURRENT_DESKTOP")
@@ -461,7 +1454,8 @@ fn theme_settings_dark() -> Option<(bool, &'static str)> {
         "pantheon",
         "gnome-classic",
     ]);
-    if gnome
+    let window_manager = window_manager_session(&desktop);
+    if (gnome || window_manager)
         && let Some(dark) =
             gsetting("org.gnome.desktop.interface", "color-scheme").and_then(|s| scheme_word(&s))
     {
@@ -496,11 +1490,52 @@ fn theme_settings_dark() -> Option<(bool, &'static str)> {
     let config = std::env::var_os("XDG_CONFIG_HOME")
         .map(PathBuf::from)
         .filter(|p| p.is_absolute())
-        .or_else(|| std::env::var_os("HOME").map(|h| PathBuf::from(h).join(".config")))?;
-    ["gtk-4.0/settings.ini", "gtk-3.0/settings.ini"]
-        .iter()
-        .find_map(|f| gtk_settings_dark(&std::fs::read_to_string(config.join(f)).ok()?))
-        .map(|dark| (dark, "GTK's settings.ini"))
+        .or_else(|| std::env::var_os("HOME").map(|h| PathBuf::from(h).join(".config")));
+    let settings_ini = config.and_then(|config| {
+        ["gtk-4.0/settings.ini", "gtk-3.0/settings.ini"]
+            .iter()
+            .find_map(|f| gtk_settings_dark(&std::fs::read_to_string(config.join(f)).ok()?))
+    });
+    if let Some(dark) = settings_ini {
+        return Some((dark, "GTK's settings.ini"));
+    }
+    // After settings.ini: a key's default ('Adwaita') says nothing here, only a dark name does.
+    if window_manager
+        && gsetting("org.gnome.desktop.interface", "gtk-theme").is_some_and(|t| theme_name_dark(&t))
+    {
+        return Some((true, "GNOME's gtk-theme"));
+    }
+    None
+}
+
+/// Is `desktop` (`XDG_CURRENT_DESKTOP`, lower case) a window manager's session rather than a
+/// desktop with theme settings of its own (Hyprland, sway, i3, niri, an unset value)? There the
+/// freedesktop portal is often missing its Settings part (no `xdg-desktop-portal-gtk`), so what
+/// its users set for GTK programs, `gsettings set org.gnome.desktop.interface color-scheme`, is
+/// the only theme setting there is (#324).
+#[cfg(target_os = "linux")]
+fn window_manager_session(desktop: &str) -> bool {
+    const DESKTOPS: &[&str] = &[
+        "gnome",
+        "gnome-classic",
+        "unity",
+        "ubuntu",
+        "budgie",
+        "pantheon",
+        "xfce",
+        "mate",
+        "x-cinnamon",
+        "cinnamon",
+        "kde",
+        "plasma",
+        "lxqt",
+        "lxde",
+        "cosmic",
+        "deepin",
+        "dde",
+        "ukui",
+    ];
+    !desktop.split(':').any(|d| DESKTOPS.contains(&d))
 }
 
 /// One GSettings key's value, unquoted (`gsettings get`); None without gsettings or the schema.
@@ -923,31 +1958,838 @@ fn color_scheme(v: &zbus::zvariant::Value) -> Option<u32> {
     }
 }
 
-/// Linux: the windows run through X11 (XWayland, in a Wayland session) when there is one, unless
-/// `MDM_WAYLAND=1` (#50). Wayland lets no program place its own windows, and MDM's menus and drop
-/// lists are windows it places under what was clicked: Wayland put them in the middle of the
-/// screen. The hook for `NativeOptions::event_loop_builder`; None: winit's own choice.
+/// Linux: a library winit loads when the window opens (not linked: the program starts without
+/// it, and the window then can't open), with its package in each family of distributions.
 #[cfg(target_os = "linux")]
-pub fn prefer_x11() -> Option<eframe::EventLoopBuilderHook> {
-    let set = |name: &str| std::env::var_os(name).is_some_and(|v| !v.is_empty());
-    let keep = std::env::var_os("MDM_WAYLAND").is_some_and(|v| v == "1");
-    let x11 = set("WAYLAND_DISPLAY") && set("DISPLAY") && !keep;
-    let _ = ON_WAYLAND.set(set("WAYLAND_DISPLAY") && !x11);
-    x11.then(|| -> eframe::EventLoopBuilderHook {
-        Box::new(|b| {
-            use winit::platform::x11::EventLoopBuilderExtX11;
-            b.with_x11();
-        })
-    })
+#[derive(Debug, PartialEq, Eq)]
+pub struct WindowLib {
+    /// The names winit's loaders try, the usual one first.
+    pub names: &'static [&'static str],
+    /// Its package on Debian and Ubuntu, Fedora (and RHEL), openSUSE, Arch, Alpine.
+    packages: [&'static str; 5],
 }
 
 #[cfg(target_os = "linux")]
-static ON_WAYLAND: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+const XKBCOMMON: WindowLib = WindowLib {
+    names: &["libxkbcommon.so.0", "libxkbcommon.so"],
+    packages: [
+        "libxkbcommon0",
+        "libxkbcommon",
+        "libxkbcommon0",
+        "libxkbcommon",
+        "libxkbcommon",
+    ],
+};
 
-/// Linux: MDM's windows are Wayland's (not X11's or XWayland's), as `prefer_x11` decided.
+/// What an X11 window (or XWayland's) needs: the keyboard (xkbcommon-dl) and Xlib's parts
+/// (x11-dl), as winit opens them.
+#[cfg(target_os = "linux")]
+const X11_LIBS: &[WindowLib] = &[
+    WindowLib {
+        names: &["libxkbcommon-x11.so.0", "libxkbcommon-x11.so"],
+        packages: [
+            "libxkbcommon-x11-0",
+            "libxkbcommon-x11",
+            "libxkbcommon-x11-0",
+            "libxkbcommon-x11",
+            "libxkbcommon",
+        ],
+    },
+    XKBCOMMON,
+    WindowLib {
+        names: &["libX11.so.6", "libX11.so"],
+        packages: ["libx11-6", "libX11", "libX11-6", "libx11", "libx11"],
+    },
+    WindowLib {
+        names: &["libX11-xcb.so.1", "libX11-xcb.so"],
+        packages: [
+            "libx11-xcb1",
+            "libX11-xcb",
+            "libX11-xcb1",
+            "libx11",
+            "libx11",
+        ],
+    },
+    WindowLib {
+        names: &["libXcursor.so.1", "libXcursor.so"],
+        packages: [
+            "libxcursor1",
+            "libXcursor",
+            "libXcursor1",
+            "libxcursor",
+            "libxcursor",
+        ],
+    },
+    WindowLib {
+        names: &["libXi.so.6", "libXi.so"],
+        packages: ["libxi6", "libXi", "libXi6", "libxi", "libxi"],
+    },
+];
+
+/// What a Wayland window needs: the keyboard, and Wayland's client library (winit loads it).
+#[cfg(target_os = "linux")]
+const WAYLAND_LIBS: &[WindowLib] = &[
+    XKBCOMMON,
+    WindowLib {
+        names: &["libwayland-client.so.0", "libwayland-client.so"],
+        packages: [
+            "libwayland-client0",
+            "libwayland-client",
+            "libwayland-client0",
+            "wayland",
+            "wayland-libs-client",
+        ],
+    },
+];
+
+/// Linux: the display system MDM's windows use, decided once (`window_system`), and what the
+/// system lacks for it.
+#[cfg(target_os = "linux")]
+#[derive(Debug, Default, PartialEq, Eq)]
+pub struct WindowSystem {
+    /// Wayland's windows, not X11's (or XWayland's).
+    pub wayland: bool,
+    /// X11's windows in a Wayland session (XWayland): chosen there (winit is told so), or the only
+    /// display MDM was given, whose server is XWayland (`on_xwayland_server`).
+    x11_over_wayland: bool,
+    /// X11 was MDM's choice, but these are missing: Wayland's windows instead.
+    pub x11_missing: Vec<&'static WindowLib>,
+    /// The chosen system lacks these: no window can open (#265).
+    pub missing: Vec<&'static WindowLib>,
+    /// A Wayland session that runs XWayland too: View → Window system offers the choice (#624).
+    pub both: bool,
+    /// What decided it, for the log.
+    pub why: &'static str,
+}
+
+/// Who chose the window system for this start, strongest first (#624): `MDM_WAYLAND=1` or `0`,
+/// else View → Window system (saved, so every way MDM starts agrees: its menu entry, the
+/// browser's helper, the session's autostart), else MDM itself (`Pick::Auto`).
+#[cfg(target_os = "linux")]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Pick {
+    Wayland(&'static str),
+    X11(&'static str),
+    Auto,
+}
+
+#[cfg(target_os = "linux")]
+impl Pick {
+    /// From `MDM_WAYLAND`'s value and the saved choice.
+    pub fn of(
+        env: Option<&std::ffi::OsStr>,
+        saved: Option<crate::settings::WindowSystemPick>,
+    ) -> Pick {
+        use crate::settings::WindowSystemPick as Saved;
+        match env.and_then(|v| v.to_str()).map(str::trim) {
+            Some("1") => return Pick::Wayland("MDM_WAYLAND=1"),
+            Some("0") => return Pick::X11("MDM_WAYLAND=0"),
+            _ => {}
+        }
+        match saved {
+            Some(Saved::Wayland) => Pick::Wayland("View → Window system"),
+            Some(Saved::X11) => Pick::X11("View → Window system"),
+            None => Pick::Auto,
+        }
+    }
+}
+
+/// How X11's windows would look in this Wayland session, for MDM's own choice (#624).
+#[cfg(target_os = "linux")]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum X11Fit {
+    /// The desktop looks after X11 programs: a settings daemon tells them its scale and fonts
+    /// (GNOME, KDE Plasma: XSETTINGS).
+    CaredFor,
+    /// Nothing does, but no screen is scaled: X11's windows are drawn as they are.
+    Unscaled,
+    /// Nothing does, and a screen is scaled: the compositor scales X11's windows up (blurry), or
+    /// leaves them at a fraction of the size (Hyprland's `force_zero_scaling`).
+    Scaled,
+}
+
+/// The windows' system. In a Wayland session that runs XWayland too, `pick` decides; MDM's own
+/// choice (`Pick::Auto`) is X11 unless X11's windows would be scaled (`x11_fit`, #624):
+///
+/// - X11 (XWayland) lets MDM place its menus and drop lists, windows of their own, under what
+///   was clicked (#50; override-redirect: exactly there on tiling compositors too, #267), and
+///   hide its window in the notification area. Wayland lets no program place or hide its
+///   windows, and winit 0.30 has no popup windows (xdg_popup) there: a menu opens where the
+///   compositor puts new windows (labwc and sway: the middle of the screen).
+/// - An X11 program is drawn at the screen's scale only when the desktop tells it that scale:
+///   GNOME and KDE Plasma run a settings daemon for XWayland (XSETTINGS). wlroots compositors
+///   (labwc, Hyprland, sway, …) run none: on a scaled screen they scale X11's windows up,
+///   blurry (Hyprland, #624), and Wayland's own windows are right. At scale 1 X11's are right
+///   too, and keep their menus in place.
+///
+/// Without the libraries X11's windows need, Wayland's when there is one (#265). `loads`:
+/// whether a library can be loaded. `x11_fit` is only asked when it decides.
+#[cfg(target_os = "linux")]
+fn choose_window_system(
+    wayland_session: bool,
+    x11_session: bool,
+    pick: Pick,
+    x11_fit: impl FnOnce() -> X11Fit,
+    loads: impl Fn(&WindowLib) -> bool,
+) -> WindowSystem {
+    let lacking = |libs: &'static [WindowLib]| libs.iter().filter(|l| !loads(l)).collect();
+    let mut ws = WindowSystem {
+        both: wayland_session && x11_session,
+        ..Default::default()
+    };
+    let (keep_wayland, why) = match pick {
+        _ if !ws.both => (wayland_session, "the session's only one"),
+        Pick::Wayland(why) => (true, why),
+        Pick::X11(why) => (false, why),
+        Pick::Auto => match x11_fit() {
+            X11Fit::CaredFor => (false, "automatic: the desktop looks after X11 programs"),
+            X11Fit::Unscaled => (false, "automatic: no screen is scaled"),
+            X11Fit::Scaled => (
+                true,
+                "automatic: a screen is scaled and nothing tells X11 programs (no XSETTINGS)",
+            ),
+        },
+    };
+    ws.why = why;
+    if x11_session && !(wayland_session && keep_wayland) {
+        ws.missing = lacking(X11_LIBS);
+        if ws.missing.is_empty() {
+            ws.x11_over_wayland = wayland_session;
+            return ws;
+        }
+        if !wayland_session {
+            return ws;
+        }
+        ws.x11_missing = std::mem::take(&mut ws.missing);
+        ws.why = "X11's libraries are missing";
+    }
+    if wayland_session {
+        ws.wayland = true;
+        ws.missing = lacking(WAYLAND_LIBS);
+    }
+    ws
+}
+
+/// `ws`, an X11 session's, as XWayland's when its X server is XWayland (`xwayland`, asked only
+/// then): a program started without `WAYLAND_DISPLAY` in a Wayland session (Hyprland's apps
+/// started from an environment that lacks it) sees an X11 session only. Its windows are
+/// XWayland's all the same, and are paced as such (renderer.rs `Swaps::NoneWait`): taken for
+/// Xorg's, the main window's swaps waited for the screen's refresh, which XWayland gives a window
+/// the compositor isn't showing (on another workspace, in a special one) only by a timer about a
+/// second long; and every dialog is drawn in the main window's pass, so a click in Download File
+/// Info or Download complete showed its effect one to two seconds later.
+#[cfg(target_os = "linux")]
+fn on_xwayland_server(mut ws: WindowSystem, xwayland: impl FnOnce() -> bool) -> WindowSystem {
+    if !ws.wayland && !ws.x11_over_wayland && ws.missing.is_empty() && !ws.both && xwayland() {
+        ws.x11_over_wayland = true;
+        ws.why = "the session's only one, on XWayland: no Wayland display given";
+    }
+    ws
+}
+
+/// Whether the X server is XWayland: it has the XWAYLAND extension (XWayland 23.1 and later;
+/// an older one is taken for Xorg, as before).
+#[cfg(target_os = "linux")]
+fn xwayland_server() -> Result<bool, Box<dyn std::error::Error>> {
+    use x11rb::protocol::xproto::ConnectionExt;
+    let (conn, _) = x11rb::rust_connection::RustConnection::connect(None)?;
+    Ok(conn.query_extension(b"XWAYLAND")?.reply()?.present)
+}
+
+/// View → Window system's saved choice, given before the first window opens.
+#[cfg(target_os = "linux")]
+static SAVED_PICK: std::sync::OnceLock<Option<crate::settings::WindowSystemPick>> =
+    std::sync::OnceLock::new();
+
+/// Linux: View → Window system's saved choice (#624), for [`window_system`]: lib.rs gives it
+/// once the settings are read, before the first window opens.
+#[cfg(target_os = "linux")]
+pub fn set_window_system_pick(saved: Option<crate::settings::WindowSystemPick>) {
+    let _ = SAVED_PICK.set(saved);
+}
+
+/// Linux: the display system MDM's windows use (see `choose_window_system`), decided at the
+/// first question, and said in the log.
+#[cfg(target_os = "linux")]
+pub fn window_system() -> &'static WindowSystem {
+    static CHOSEN: std::sync::OnceLock<WindowSystem> = std::sync::OnceLock::new();
+    CHOSEN.get_or_init(|| {
+        let set = |name: &str| std::env::var_os(name).is_some_and(|v| !v.is_empty());
+        if SAVED_PICK.get().is_none() {
+            tracing::warn!("windows: chosen before the settings were read (View → Window system)");
+        }
+        let pick = Pick::of(
+            std::env::var_os("MDM_WAYLAND").as_deref(),
+            SAVED_PICK.get().copied().flatten(),
+        );
+        let ws = on_xwayland_server(
+            choose_window_system(
+                set("WAYLAND_DISPLAY"),
+                set("DISPLAY"),
+                pick,
+                x11_fit,
+                |lib| lib.names.iter().any(|n| loads(n)),
+            ),
+            || xwayland_server().unwrap_or(false),
+        );
+        let system = match (ws.wayland, ws.x11_over_wayland) {
+            (true, _) => "Wayland",
+            (false, true) => "X11 (XWayland)",
+            (false, false) => "X11",
+        };
+        tracing::info!("windows: {system} ({})", ws.why);
+        ws
+    })
+}
+
+/// How X11's windows would look here (#624): looked after by the desktop (a settings daemon owns
+/// XSETTINGS on the X server, or the desktop is one that starts one with XWayland,
+/// `desktop_looks_after_x11`), else scaled when a Wayland screen has a scale above 1
+/// (`wayland_scaled`; unknown: as at scale 1, MDM's choice until now).
+#[cfg(target_os = "linux")]
+fn x11_fit() -> X11Fit {
+    let desktop = std::env::var("XDG_CURRENT_DESKTOP").unwrap_or_default();
+    if desktop_looks_after_x11(&desktop) || xsettings_owned().unwrap_or(false) {
+        return X11Fit::CaredFor;
+    }
+    match wayland_scaled() {
+        Ok(true) => X11Fit::Scaled,
+        Ok(false) => X11Fit::Unscaled,
+        Err(e) => {
+            tracing::info!("windows: the screens' scale is unknown ({e})");
+            X11Fit::Unscaled
+        }
+    }
+}
+
+/// Whether a screen of the Wayland session has a scale above 1, as the compositor tells its
+/// programs (`wl_output`'s scale: a fractional scale such as 1.25 is told rounded up, 2).
+#[cfg(target_os = "linux")]
+fn wayland_scaled() -> Result<bool, Box<dyn std::error::Error>> {
+    use wayland_client::protocol::{wl_output, wl_registry};
+    use wayland_client::{Connection, Dispatch, QueueHandle};
+    #[derive(Default)]
+    struct Outputs {
+        scales: Vec<i32>,
+    }
+    impl Dispatch<wl_registry::WlRegistry, ()> for Outputs {
+        fn event(
+            _: &mut Self,
+            registry: &wl_registry::WlRegistry,
+            event: wl_registry::Event,
+            _: &(),
+            _: &Connection,
+            qh: &QueueHandle<Self>,
+        ) {
+            if let wl_registry::Event::Global {
+                name,
+                interface,
+                version,
+            } = event
+                && interface == "wl_output"
+                && version >= 2
+            {
+                registry.bind::<wl_output::WlOutput, _, _>(name, 2, qh, ());
+            }
+        }
+    }
+    impl Dispatch<wl_output::WlOutput, ()> for Outputs {
+        fn event(
+            state: &mut Self,
+            _: &wl_output::WlOutput,
+            event: wl_output::Event,
+            _: &(),
+            _: &Connection,
+            _: &QueueHandle<Self>,
+        ) {
+            if let wl_output::Event::Scale { factor } = event {
+                state.scales.push(factor);
+            }
+        }
+    }
+    let conn = Connection::connect_to_env()?;
+    let mut queue = conn.new_event_queue();
+    let qh = queue.handle();
+    conn.display().get_registry(&qh, ());
+    let mut outputs = Outputs::default();
+    // The globals, then each screen's own events.
+    queue.roundtrip(&mut outputs)?;
+    queue.roundtrip(&mut outputs)?;
+    Ok(outputs.scales.iter().any(|s| *s > 1))
+}
+
+/// The desktops (`XDG_CURRENT_DESKTOP`, a `:`-separated list) whose Wayland session starts a
+/// settings daemon for XWayland's programs: GNOME (Ubuntu's too: `ubuntu:GNOME`) starts
+/// gsd-xsettings with XWayland, which it starts at the first X11 program (so its XSETTINGS may
+/// come a moment after that program asks), KDE Plasma xsettingsd.
+#[cfg(target_os = "linux")]
+fn desktop_looks_after_x11(desktop: &str) -> bool {
+    desktop.split(':').any(|d| {
+        ["GNOME", "KDE"]
+            .iter()
+            .any(|known| d.trim().eq_ignore_ascii_case(known))
+    })
+}
+
+/// Whether a settings daemon owns the X server's XSETTINGS.
+#[cfg(target_os = "linux")]
+fn xsettings_owned() -> Result<bool, Box<dyn std::error::Error>> {
+    use x11rb::protocol::xproto::ConnectionExt;
+    let (conn, screen) = x11rb::rust_connection::RustConnection::connect(None)?;
+    let name = format!("_XSETTINGS_S{screen}");
+    let atom = conn.intern_atom(false, name.as_bytes())?.reply()?.atom;
+    Ok(conn.get_selection_owner(atom)?.reply()?.owner != x11rb::NONE)
+}
+
+/// Whether the library `name` can be loaded, as winit's loaders would load it (and unloaded
+/// again at once).
+#[cfg(target_os = "linux")]
+#[allow(unsafe_code)]
+fn loads(name: &str) -> bool {
+    let Ok(name) = std::ffi::CString::new(name) else {
+        return false;
+    };
+    // SAFETY: a NUL-terminated name; the handle, when there is one, is closed right after and
+    // nothing of the library is used.
+    let handle = unsafe { libc::dlopen(name.as_ptr(), libc::RTLD_LAZY | libc::RTLD_LOCAL) };
+    if handle.is_null() {
+        return false;
+    }
+    // SAFETY: the handle dlopen just gave.
+    unsafe { libc::dlclose(handle) };
+    true
+}
+
+/// The hook for `NativeOptions::event_loop_builder` that opens the windows where
+/// `window_system` chose; None: winit's own choice (the same).
+#[cfg(target_os = "linux")]
+pub fn event_loop_hook() -> Option<eframe::EventLoopBuilderHook> {
+    let ws = window_system();
+    if ws.x11_over_wayland {
+        Some(Box::new(|b| {
+            use winit::platform::x11::EventLoopBuilderExtX11;
+            b.with_x11();
+        }))
+    } else if ws.wayland {
+        Some(Box::new(|b| {
+            use winit::platform::wayland::EventLoopBuilderExtWayland;
+            b.with_wayland();
+        }))
+    } else {
+        None
+    }
+}
+
+/// Linux: MDM's windows are Wayland's (not X11's or XWayland's), as `window_system` decided.
 #[cfg(target_os = "linux")]
 pub fn on_wayland() -> bool {
-    *ON_WAYLAND.get_or_init(|| std::env::var_os("WAYLAND_DISPLAY").is_some_and(|v| !v.is_empty()))
+    window_system().wayland
+}
+
+/// Linux: MDM's windows are X11's in a Wayland session (XWayland), its default there.
+#[cfg(target_os = "linux")]
+pub fn on_xwayland() -> bool {
+    window_system().x11_over_wayland
+}
+
+/// Linux, X11 and XWayland: the main window's X11 id, for [`withdraw_main_window`]; 0 until it is
+/// known, and on Wayland.
+#[cfg(target_os = "linux")]
+static MAIN_X11_WINDOW: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
+
+/// Linux: the main window, as eframe made it (`win32::set_main_window`'s counterpart).
+#[cfg(target_os = "linux")]
+pub fn set_main_window(cc: &eframe::CreationContext<'_>) {
+    use raw_window_handle::{HasWindowHandle, RawWindowHandle};
+    let id = match cc.window_handle().map(|h| h.as_raw()) {
+        Ok(RawWindowHandle::Xlib(h)) => u32::try_from(h.window).unwrap_or(0),
+        Ok(RawWindowHandle::Xcb(h)) => h.window.get(),
+        _ => 0,
+    };
+    MAIN_X11_WINDOW.store(id, std::sync::atomic::Ordering::Relaxed);
+}
+
+/// Linux, X11 and XWayland: the main window out of the taskbar and the window list, hidden in the
+/// notification area (#1255). winit hides a window by unmapping it, which takes a shown window
+/// out of the window manager's hands, but does nothing to a minimized one: the window manager
+/// already unmapped it, and keeps it, minimized, in its list (XFCE's window buttons showed it
+/// beside the tray icon). ICCCM (4.1.4) asks for both to withdraw a window: the unmap, and a
+/// synthetic UnmapNotify sent to the root window, which Xlib's XWithdrawWindow does and winit
+/// doesn't. Both here, on a connection of MDM's own, in that order; winit's own unmap after them
+/// finds the window unmapped already, and showing it maps it again, as a new window.
+#[cfg(target_os = "linux")]
+pub fn withdraw_main_window() {
+    let window = MAIN_X11_WINDOW.load(std::sync::atomic::Ordering::Relaxed);
+    if window == 0 || on_wayland() {
+        return;
+    }
+    if let Err(e) = withdraw(window) {
+        tracing::warn!("the window couldn't be taken out of the window list: {e}");
+    }
+}
+
+/// ICCCM's withdrawal of X11 window `window` ([`withdraw_main_window`]).
+#[cfg(target_os = "linux")]
+fn withdraw(window: u32) -> Result<(), Box<dyn std::error::Error>> {
+    use x11rb::connection::Connection;
+    use x11rb::protocol::xproto::{ConnectionExt, EventMask, UNMAP_NOTIFY_EVENT, UnmapNotifyEvent};
+    let (conn, screen) = x11rb::rust_connection::RustConnection::connect(None)?;
+    let root = conn.setup().roots.get(screen).ok_or("no such screen")?.root;
+    conn.unmap_window(window)?;
+    let unmapped = UnmapNotifyEvent {
+        response_type: UNMAP_NOTIFY_EVENT,
+        sequence: 0,
+        event: root,
+        window,
+        from_configure: false,
+    };
+    conn.send_event(
+        false,
+        root,
+        EventMask::SUBSTRUCTURE_REDIRECT | EventMask::SUBSTRUCTURE_NOTIFY,
+        unmapped,
+    )?;
+    // A round trip: both requests reached the server before the connection closes.
+    conn.get_input_focus()?.reply()?;
+    Ok(())
+}
+
+/// Linux, X11 and XWayland: MDM's window titled `title` made a dialog of the main window
+/// (`dialogs::window_of_main`, #1839): its WM_TRANSIENT_FOR the main window and its type a
+/// dialog's (EWMH), so the window manager keeps it over the main window, centred on it, and out
+/// of the taskbar and the window switcher, as Windows does with the windows the main window owns.
+/// winit sets neither (it has no parent for a top-level window), and KDE Plasma showed each first
+/// start window as a program of its own. Said while the window is still hidden, before the window
+/// manager first maps it, or as soon as the main window is shown (the window managers read them
+/// again when they change: the first passes come before the main window is mapped). Some(true)
+/// once said; Some(false) when it can't be (Wayland, which lets a program say nothing of the kind
+/// through winit; an X11 error); None while the window isn't there yet or the main window isn't
+/// shown (minimized, in the notification area: a dialog of a hidden window would hide with it):
+/// the caller asks again on a later pass, for a while.
+#[cfg(target_os = "linux")]
+pub fn belong_to_main(title: &str) -> Option<bool> {
+    let main = MAIN_X11_WINDOW.load(std::sync::atomic::Ordering::Relaxed);
+    if main == 0 || on_wayland() {
+        return Some(false);
+    }
+    match make_transient(main, &crate::i18n::os_text(title)) {
+        Ok(Some(window)) => {
+            tracing::info!("window {title:?} (0x{window:x}): a dialog of the main window");
+            Some(true)
+        }
+        Ok(None) | Err(Transient::MainHidden) => None,
+        Err(Transient::X11(e)) => {
+            tracing::warn!("window {title:?} couldn't be made a dialog of the main window: {e}");
+            Some(false)
+        }
+    }
+}
+
+/// Why [`make_transient`] didn't.
+#[cfg(target_os = "linux")]
+enum Transient {
+    /// The main window isn't shown.
+    MainHidden,
+    X11(String),
+}
+
+#[cfg(target_os = "linux")]
+impl<E: std::error::Error> From<E> for Transient {
+    fn from(e: E) -> Self {
+        Transient::X11(e.to_string())
+    }
+}
+
+/// [`belong_to_main`]'s work, on a connection of MDM's own: this process's top-level window
+/// named `title` (the root window's child while the window manager hasn't framed it yet, in its
+/// list of windows, `_NET_CLIENT_LIST`, once it has), made the transient of `main`. The window's
+/// id once done; None when there is no such window yet.
+#[cfg(target_os = "linux")]
+fn make_transient(main: u32, title: &str) -> Result<Option<u32>, Transient> {
+    use x11rb::connection::Connection;
+    use x11rb::protocol::xproto::{AtomEnum, ConnectionExt, MapState, PropMode};
+    use x11rb::wrapper::ConnectionExt as _;
+    let (conn, screen) = x11rb::rust_connection::RustConnection::connect(None)?;
+    let root = match conn.setup().roots.get(screen) {
+        Some(s) => s.root,
+        None => return Err(Transient::X11("no such screen".to_owned())),
+    };
+    if conn.get_window_attributes(main)?.reply()?.map_state != MapState::VIEWABLE {
+        return Err(Transient::MainHidden);
+    }
+    let atom = |name: &[u8]| -> Result<u32, Transient> {
+        Ok(conn.intern_atom(false, name)?.reply()?.atom)
+    };
+    let (pid_atom, name_atom, utf8) = (
+        atom(b"_NET_WM_PID")?,
+        atom(b"_NET_WM_NAME")?,
+        atom(b"UTF8_STRING")?,
+    );
+    let me = std::process::id();
+    let mut windows = conn.query_tree(root)?.reply()?.children;
+    let managed = conn
+        .get_property(
+            false,
+            root,
+            atom(b"_NET_CLIENT_LIST")?,
+            AtomEnum::WINDOW,
+            0,
+            4096,
+        )?
+        .reply()?;
+    windows.extend(managed.value32().into_iter().flatten());
+    for window in windows {
+        if window == main {
+            continue;
+        }
+        let pid = conn
+            .get_property(false, window, pid_atom, AtomEnum::CARDINAL, 0, 1)?
+            .reply()?;
+        if pid.value32().and_then(|mut v| v.next()) != Some(me) {
+            continue;
+        }
+        let name = conn
+            .get_property(false, window, name_atom, utf8, 0, 1024)?
+            .reply()?;
+        if name.value != title.as_bytes() {
+            continue;
+        }
+        conn.change_property32(
+            PropMode::REPLACE,
+            window,
+            AtomEnum::WM_TRANSIENT_FOR,
+            AtomEnum::WINDOW,
+            &[main],
+        )?;
+        let (kind, dialog) = (
+            atom(b"_NET_WM_WINDOW_TYPE")?,
+            atom(b"_NET_WM_WINDOW_TYPE_DIALOG")?,
+        );
+        conn.change_property32(PropMode::REPLACE, window, kind, AtomEnum::ATOM, &[dialog])?;
+        // A round trip: both reached the server before the connection closes.
+        conn.get_input_focus()?.reply()?;
+        return Ok(Some(window));
+    }
+    Ok(None)
+}
+
+/// Linux, XWayland only: a window of MDM's was clicked while it hasn't the keyboard (winit
+/// saw it lose the X input focus, or never get it), so the X server's input focus goes to it:
+/// to the window under the pointer, when it is MDM's and the focus is elsewhere. A window manager
+/// gives a clicked window the focus; Hyprland's (0.56) can leave the focus with another X11
+/// window than the one it shows active, and never sets it again since it takes that one for
+/// focused already: after another X11 program's window took the focus itself (Hyprland's revert
+/// then does nothing), or after MDM's main window was hidden in the notification area and shown
+/// again (the focus went with the window, and came back to none). Clicks kept working, keys went
+/// elsewhere: File Properties' boxes took the caret, but no typing and no Ctrl+V. Keys reach
+/// an X11 window only while the compositor gives XWayland the keyboard, so this never takes it
+/// from another program. Native Wayland: the compositor alone decides, nothing to do. Plain
+/// Xorg: the window manager's own focus rules stand (some keep the keyboard on a dialog while
+/// the main window behind it is clicked), nothing to do either.
+#[cfg(target_os = "linux")]
+pub fn take_keyboard_on_click() {
+    if !takes_keyboard_on_click(window_system()) || crate::offscreen() {
+        return;
+    }
+    match keyboard_to_window_under_pointer() {
+        Ok(Some(window)) => {
+            tracing::info!("a window clicked without the keyboard (X11): given it (0x{window:x})");
+        }
+        Ok(None) => {}
+        Err(e) => tracing::warn!("the clicked window couldn't be given the keyboard: {e}"),
+    }
+}
+
+/// Whether [`take_keyboard_on_click`] acts under `ws`: only in XWayland, X11 windows in a
+/// Wayland session (not native Wayland, not plain Xorg).
+#[cfg(target_os = "linux")]
+fn takes_keyboard_on_click(ws: &WindowSystem) -> bool {
+    ws.x11_over_wayland && !ws.wayland
+}
+
+/// [`take_keyboard_on_click`]'s work, on a connection of MDM's own: the X input focus to this
+/// process's window under the pointer, unless it has it. Some(window) when it was given.
+#[cfg(target_os = "linux")]
+fn keyboard_to_window_under_pointer() -> Result<Option<u32>, Box<dyn std::error::Error>> {
+    use x11rb::connection::Connection;
+    use x11rb::protocol::xproto::{AtomEnum, ConnectionExt, InputFocus};
+    let (conn, screen) = x11rb::rust_connection::RustConnection::connect(None)?;
+    let root = conn.setup().roots.get(screen).ok_or("no such screen")?.root;
+    let pid_atom = conn.intern_atom(false, b"_NET_WM_PID")?.reply()?.atom;
+    // Down from the root to the program's window under the pointer: XWayland's root holds it,
+    // an X11 window manager's frame may (reparenting). The first with a process id is the one.
+    let mut window = root;
+    let mut ours = None;
+    for _ in 0..8 {
+        let child = conn.query_pointer(window)?.reply()?.child;
+        if child == x11rb::NONE {
+            break;
+        }
+        window = child;
+        let pid = conn
+            .get_property(false, window, pid_atom, AtomEnum::CARDINAL, 0, 1)?
+            .reply()?
+            .value32()
+            .and_then(|mut v| v.next());
+        if let Some(pid) = pid {
+            ours = (pid == std::process::id()).then_some(window);
+            break;
+        }
+    }
+    let Some(window) = ours else {
+        return Ok(None);
+    };
+    if conn.get_input_focus()?.reply()?.focus == window {
+        return Ok(None);
+    }
+    // The time of now: the click that asks for it has just happened.
+    conn.set_input_focus(InputFocus::PARENT, window, x11rb::CURRENT_TIME)?;
+    // A round trip: the request reached the server before the connection closes.
+    conn.get_input_focus()?.reply()?;
+    Ok(Some(window))
+}
+
+/// Linux: the vendor OpenGL says it is (`GL_VENDOR`), with eframe's context current.
+#[cfg(target_os = "linux")]
+#[allow(unsafe_code)]
+pub fn gl_vendor(gl: &eframe::glow::Context) -> String {
+    use eframe::glow::{self, HasContext as _};
+    // SAFETY: called while eframe makes the app, with its context current on this thread;
+    // glGetString only reads the driver's strings.
+    unsafe { gl.get_parameter_string(glow::VENDOR) }
+}
+
+/// Linux, X11 and XWayland (MDM's default): a menu's window as X11 menus are (GTK's, Qt's).
+/// Override-redirect: no window manager manages it, so it opens exactly where it's placed (a
+/// tiling compositor, sway, centred a managed one, #267), and compositors treat it as a menu:
+/// Hyprland gives it no border and doesn't slide or pop it in as it does a new window (it only
+/// fades it, as any X11 menu), where a managed one came down from the top of the screen (#277).
+/// Its type says which menu it is (`menu_window_type`), for the compositors that style each.
+/// Never activated either way: the main window keeps the keyboard, and the menu's keys reach it
+/// (chrome::popup). Native Wayland (`MDM_WAYLAND=1`) ignores both: winit 0.30 has no popup
+/// windows (xdg_popup) there, so a menu is a window the compositor places and animates as any.
+#[cfg(target_os = "linux")]
+pub fn menu_window(
+    builder: egui::ViewportBuilder,
+    kind: crate::chrome::MenuKind,
+) -> egui::ViewportBuilder {
+    builder
+        .with_override_redirect(true)
+        .with_window_type(menu_window_type(kind))
+}
+
+/// The X11 window type (`_NET_WM_WINDOW_TYPE`) of a menu's window: the menu bar's are drop-down
+/// menus, context menus popup menus, a drop-down list's choices a combo's.
+#[cfg(target_os = "linux")]
+fn menu_window_type(kind: crate::chrome::MenuKind) -> egui::X11WindowType {
+    use crate::chrome::MenuKind;
+    match kind {
+        MenuKind::Bar => egui::X11WindowType::DropdownMenu,
+        MenuKind::Context => egui::X11WindowType::PopupMenu,
+        MenuKind::List => egui::X11WindowType::Combo,
+    }
+}
+
+/// The family of distributions /etc/os-release (`os_release`) names: the index of its packages
+/// in `WindowLib::packages`, and how it installs one.
+#[cfg(target_os = "linux")]
+fn installer(os_release: &str) -> Option<(usize, &'static str)> {
+    let field = |key: &str| {
+        os_release
+            .lines()
+            .find_map(|l| l.strip_prefix(key)?.strip_prefix('='))
+            .map(|v| v.trim().trim_matches(['"', '\'']).to_lowercase())
+            .unwrap_or_default()
+    };
+    let ids = format!("{} {}", field("ID"), field("ID_LIKE"));
+    let is = |name: &str| ids.split_whitespace().any(|id| id == name);
+    if is("debian") || is("ubuntu") {
+        Some((0, "sudo apt install"))
+    } else if is("suse") || is("opensuse") || ids.contains("opensuse") {
+        Some((2, "sudo zypper install"))
+    } else if is("fedora") || is("rhel") || is("centos") {
+        Some((1, "sudo dnf install"))
+    } else if is("arch") {
+        Some((3, "sudo pacman -S"))
+    } else if is("alpine") {
+        Some((4, "sudo apk add"))
+    } else {
+        None
+    }
+}
+
+/// The command that installs `libs` on the distribution /etc/os-release (`os_release`) names;
+/// None for one MDM doesn't know.
+#[cfg(target_os = "linux")]
+fn install_command(libs: &[&WindowLib], os_release: &str) -> Option<String> {
+    let (family, command) = installer(os_release)?;
+    let mut packages: Vec<&str> = Vec::new();
+    for lib in libs {
+        if !packages.contains(&lib.packages[family]) {
+            packages.push(lib.packages[family]);
+        }
+    }
+    Some(format!("{command} {}", packages.join(" ")))
+}
+
+/// What the system lacks for the windows, and how to install it, in the interface language
+/// (#265): `opening` says the window can't open, else that X11's windows fell back to Wayland's.
+#[cfg(target_os = "linux")]
+pub fn missing_text(libs: &[&WindowLib], opening: bool) -> String {
+    use crate::i18n::{fmt, ltr, t};
+    let names: Vec<&str> = libs.iter().map(|l| l.names[0]).collect();
+    let names = ltr(&names.join(", "));
+    let what = if opening {
+        // i18n: Linux, at start, on the terminal and in a message box: a library the window needs isn't installed; {libraries} = its file names (libxkbcommon-x11.so.0…), left as they are
+        t("Mister Download Manager can't open its window: this system lacks {libraries}.")
+    } else {
+        // i18n: Linux, at start, on the terminal: the libraries an X11 window needs aren't installed, so the window opens through Wayland instead, where menus can't be placed under what was clicked; {libraries} = their file names, left as they are
+        t(
+            "Mister Download Manager's X11 window needs {libraries}, which this system lacks: it opens on Wayland instead, where its menus may open away from their titles.",
+        )
+    };
+    let what = fmt(what, &[("libraries", &names)]);
+    let release = std::fs::read_to_string("/etc/os-release").unwrap_or_default();
+    let how = match install_command(libs, &release) {
+        Some(command) => fmt(
+            // i18n: Linux, after a missing library's name: {command} = the terminal command that installs it ("sudo apt install libxkbcommon-x11-0"), left as it is
+            t("To install what's missing: {command}"),
+            &[("command", &ltr(&command))],
+        ),
+        // i18n: Linux, after a missing library's name, on a distribution MDM doesn't know
+        None => t("Install what's missing from your distribution's packages.").to_owned(),
+    };
+    format!("{what}\n{how}")
+}
+
+/// Says `text` on the terminal, in the log and, when a display is there, in a message box
+/// (zenity or kdialog, the first there): MDM's own window can't open.
+#[cfg(target_os = "linux")]
+pub fn tell_window_failed(text: &str) {
+    eprintln!("{text}");
+    tracing::error!("{text}");
+    let title = "Mister Download Manager";
+    // A program of the desktop's draws it: without isolates (#919).
+    let text = &crate::i18n::os_text(text);
+    let boxes: [(&str, Vec<&str>); 2] = [
+        (
+            "zenity",
+            vec!["--error", "--no-markup", "--title", title, "--text", text],
+        ),
+        ("kdialog", vec!["--title", title, "--error", text]),
+    ];
+    for (tool, args) in boxes {
+        let shown = Command::new(tool)
+            .args(args)
+            .stdin(Stdio::null())
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .status();
+        // Not there, or it couldn't show (no display): the next one.
+        if shown.is_ok_and(|s| s.code().is_some_and(|c| c != 255 && c != 127)) {
+            return;
+        }
+    }
 }
 
 /// Linux: a tray host is there to show MDM's icon (a StatusNotifierWatcher on the session bus:
@@ -980,9 +2822,267 @@ pub fn tray_host() -> bool {
         .unwrap_or(false)
 }
 
+/// The X11/XWayland monitor nearest `at`, in physical screen pixels, intersected with the
+/// desktop's work area when available. Native Wayland cannot position these windows.
+#[cfg(target_os = "linux")]
+pub fn work_area(at: egui::Pos2) -> Option<egui::Rect> {
+    if on_wayland() {
+        return None;
+    }
+    // Dialogs can ask every frame. Refresh after a second so monitor/panel changes are picked
+    // up without opening an X connection for every frame.
+    type Areas = (std::time::Instant, Vec<egui::Rect>);
+    static AREAS: std::sync::Mutex<Option<Areas>> = std::sync::Mutex::new(None);
+    let mut cache = AREAS.lock().ok()?;
+    if cache
+        .as_ref()
+        .is_none_or(|(when, _)| when.elapsed() >= std::time::Duration::from_secs(1))
+    {
+        *cache = Some((
+            std::time::Instant::now(),
+            x11_work_areas().unwrap_or_default(),
+        ));
+    }
+    cache.as_ref()?.1.iter().copied().min_by(|a, b| {
+        a.distance_sq_to_pos(at)
+            .total_cmp(&b.distance_sq_to_pos(at))
+    })
+}
+
+#[cfg(target_os = "linux")]
+fn x11_work_areas() -> Result<Vec<egui::Rect>, Box<dyn std::error::Error>> {
+    use x11rb::connection::Connection;
+    use x11rb::protocol::{
+        randr,
+        xproto::{AtomEnum, ConnectionExt},
+    };
+    let (conn, screen) = x11rb::rust_connection::RustConnection::connect(None)?;
+    let screen = &conn.setup().roots[screen];
+    let rect = |x: f32, y: f32, w: f32, h: f32| {
+        egui::Rect::from_min_size(egui::pos2(x, y), egui::vec2(w, h))
+    };
+    let mut areas: Vec<_> = randr::get_monitors(&conn, screen.root, true)
+        .ok()
+        .and_then(|c| c.reply().ok())
+        .map(|reply| {
+            reply
+                .monitors
+                .into_iter()
+                .filter(|m| m.width > 0 && m.height > 0)
+                .map(|m| rect(m.x as f32, m.y as f32, m.width as f32, m.height as f32))
+                .collect()
+        })
+        .unwrap_or_default();
+    if areas.is_empty() {
+        areas.push(rect(
+            0.0,
+            0.0,
+            screen.width_in_pixels as f32,
+            screen.height_in_pixels as f32,
+        ));
+    }
+    let property = |name: &[u8]| -> Result<Vec<u32>, Box<dyn std::error::Error>> {
+        let atom = conn.intern_atom(true, name)?.reply()?.atom;
+        if atom == x11rb::NONE {
+            return Ok(Vec::new());
+        }
+        let reply = conn
+            .get_property(false, screen.root, atom, AtomEnum::CARDINAL, 0, 4096)?
+            .reply()?;
+        Ok(reply.value32().map(|v| v.collect()).unwrap_or_default())
+    };
+    // Some compositors (including Hyprland) publish one work area without a desktop index.
+    let desktop = property(b"_NET_CURRENT_DESKTOP")?
+        .first()
+        .copied()
+        .unwrap_or(0) as usize;
+    let work = property(b"_NET_WORKAREA")?;
+    if let Some(v) = desktop.checked_mul(4).and_then(|i| work.get(i..i + 4)) {
+        let work = rect(
+            v[0] as i32 as f32,
+            v[1] as i32 as f32,
+            v[2] as f32,
+            v[3] as f32,
+        );
+        for area in &mut areas {
+            let clipped = area.intersect(work);
+            if clipped.is_positive() {
+                *area = clipped;
+            }
+        }
+    }
+    Ok(areas)
+}
+
 /// `win32::on_a_screen`: winit has no monitor list before the window exists, so a saved
 /// position is trusted (the window manager keeps windows on screen on Linux and macOS).
 pub fn on_a_screen(_x: i32, _y: i32) -> bool {
+    true
+}
+
+// ---- Dock progress (sysprogress.rs, #1777) ----------------------------------------------------
+
+/// `win32::taskbar_progress` on Linux and macOS: the running downloads' progress on MDM's icon
+/// in the dock, cleared with `None`. Linux docks that read the launcher interface show it (Ubuntu
+/// Dock and Dash to Dock, KDE Plasma's task manager, Latte, Plank); others show nothing, as
+/// before. macOS draws it on MDM's Dock icon. Called every tick; only changes reach the system.
+pub fn dock_progress(progress: Option<f64>) {
+    thread_local! {
+        static SHOWN: std::cell::RefCell<crate::sysprogress::Shown> =
+            const { std::cell::RefCell::new(crate::sysprogress::Shown::new()) };
+    }
+    // During the thread's exit the cache may already be gone: nothing left to show then.
+    let _ = SHOWN.try_with(|shown| shown.borrow_mut().update(progress, show_dock_progress));
+}
+
+#[cfg(not(any(target_os = "linux", target_os = "macos")))]
+fn show_dock_progress(_value: Option<u32>) -> bool {
+    true
+}
+
+/// Linux: Unity's launcher interface (`com.canonical.Unity.LauncherEntry`), which the docks
+/// read: an `Update` signal naming MDM's desktop entry, with `progress` (0 to 1) and
+/// `progress-visible`. Sent from a thread of its own, since a stalled bus must not hold up the
+/// window; it sends only the latest value, and sends a shown one again every few seconds for a
+/// dock that started (or restarted) after it. When MDM ends, its bus name goes away and the docks
+/// drop its progress themselves.
+#[cfg(target_os = "linux")]
+fn show_dock_progress(value: Option<u32>) -> bool {
+    use std::sync::mpsc;
+    static SENDER: std::sync::OnceLock<mpsc::Sender<Option<u32>>> = std::sync::OnceLock::new();
+    let sender = SENDER.get_or_init(|| {
+        let (tx, rx) = mpsc::channel::<Option<u32>>();
+        let _ = std::thread::Builder::new()
+            .name("dock-progress".into())
+            .spawn(move || {
+                if let Err(e) = launcher_entry_loop(&rx) {
+                    tracing::info!("dock progress: stopped ({e})");
+                }
+            });
+        tx
+    });
+    // A thread that found no bus has ended: this fails, and the next tick tries again (cheaply).
+    sender.send(value).is_ok()
+}
+
+#[cfg(target_os = "linux")]
+fn launcher_entry_loop(rx: &std::sync::mpsc::Receiver<Option<u32>>) -> zbus::Result<()> {
+    use std::sync::mpsc::RecvTimeoutError;
+    use zbus::zvariant::Value;
+    const AGAIN: std::time::Duration = std::time::Duration::from_secs(5);
+    let conn = zbus::blocking::Connection::session()?;
+    let uri = format!("application://{}", desktop_entry_id());
+    let mut last: Option<u32> = None;
+    loop {
+        let mut value = match rx.recv_timeout(AGAIN) {
+            Ok(value) => value,
+            // Nothing new: a shown bar again, for a dock that wasn't listening.
+            Err(RecvTimeoutError::Timeout) if last.is_some() => last,
+            Err(RecvTimeoutError::Timeout) => continue,
+            Err(RecvTimeoutError::Disconnected) => return Ok(()),
+        };
+        // Only the latest value matters.
+        while let Ok(newer) = rx.try_recv() {
+            value = newer;
+        }
+        let fraction = f64::from(value.unwrap_or(0)) / f64::from(crate::sysprogress::STEPS);
+        let properties: std::collections::HashMap<&str, Value> = [
+            ("progress", Value::from(fraction)),
+            ("progress-visible", Value::from(value.is_some())),
+        ]
+        .into_iter()
+        .collect();
+        conn.emit_signal(
+            None::<&str>,
+            "/com/canonical/unity/launcherentry/misterdownloadmanager",
+            "com.canonical.Unity.LauncherEntry",
+            "Update",
+            &(uri.as_str(), properties),
+        )?;
+        last = value;
+    }
+}
+
+/// The desktop entry the docks know MDM by: `misterdownloadmanager.desktop`, the one the packages
+/// install (tools/installer/build-linux.sh), unless the launcher that started this very process
+/// named another (GLib's launchers, GNOME's among them, say which entry they started: an AppImage
+/// manager's renamed copy, for one). Only for this process: a terminal opened from the dock passes
+/// its own entry on to whatever runs in it.
+#[cfg(target_os = "linux")]
+fn desktop_entry_id() -> String {
+    launched_entry(
+        std::env::var_os("GIO_LAUNCHED_DESKTOP_FILE").as_deref(),
+        std::env::var("GIO_LAUNCHED_DESKTOP_FILE_PID")
+            .ok()
+            .as_deref(),
+        std::process::id(),
+    )
+    .unwrap_or_else(|| format!("{}.desktop", crate::APP_ID))
+}
+
+#[cfg(any(target_os = "linux", test))]
+fn launched_entry(file: Option<&std::ffi::OsStr>, pid: Option<&str>, ours: u32) -> Option<String> {
+    if pid?.trim().parse::<u32>().ok()? != ours {
+        return None;
+    }
+    let name = Path::new(file?).file_name()?.to_str()?;
+    (name.len() > ".desktop".len() && name.ends_with(".desktop")).then(|| name.to_owned())
+}
+
+/// macOS: MDM's Dock icon with a bar along its bottom (the tile's content view, drawn by
+/// `display`); `None` gives the tile back its plain icon. AppKit on the main thread only, as
+/// [`ns_app`] says: elsewhere there is nothing to draw.
+#[cfg(target_os = "macos")]
+fn show_dock_progress(value: Option<u32>) -> bool {
+    use objc2::MainThreadOnly as _;
+    use objc2::rc::Retained;
+    use objc2_app_kit::{
+        NSApplication, NSImageView, NSProgressIndicator, NSProgressIndicatorStyle, NSView,
+    };
+    use objc2_foundation::{NSPoint, NSRect, NSSize};
+    type Views = Option<(Retained<NSImageView>, Retained<NSProgressIndicator>)>;
+    thread_local! {
+        static VIEWS: std::cell::RefCell<Views> = const { std::cell::RefCell::new(None) };
+    }
+    let Some(mtm) = objc2::MainThreadMarker::new() else {
+        return true;
+    };
+    let app = NSApplication::sharedApplication(mtm);
+    let tile = app.dockTile();
+    let Some(value) = value else {
+        tile.setContentView(None);
+        tile.display();
+        return true;
+    };
+    VIEWS.with_borrow_mut(|views| {
+        if views.is_none() {
+            let Some(icon) = app.applicationIconImage() else {
+                return;
+            };
+            let size = tile.size();
+            let view = NSImageView::imageViewWithImage(&icon, mtm);
+            view.setFrame(NSRect::new(NSPoint::new(0.0, 0.0), size));
+            // Along the bottom (AppKit's views count up from there), inside the icon's margin.
+            let bar_frame = NSRect::new(
+                NSPoint::new(size.width * 0.1, size.height * 0.06),
+                NSSize::new(size.width * 0.8, size.height * 0.14),
+            );
+            let bar =
+                NSProgressIndicator::initWithFrame(NSProgressIndicator::alloc(mtm), bar_frame);
+            bar.setStyle(NSProgressIndicatorStyle::Bar);
+            bar.setIndeterminate(false);
+            bar.setMinValue(0.0);
+            bar.setMaxValue(f64::from(crate::sysprogress::STEPS));
+            view.addSubview(&bar);
+            *views = Some((view, bar));
+        }
+        if let Some((view, bar)) = views.as_ref() {
+            bar.setDoubleValue(f64::from(value));
+            let view: &NSView = view;
+            tile.setContentView(Some(view));
+            tile.display();
+        }
+    });
     true
 }
 
@@ -1083,9 +3183,8 @@ fn icon_theme(kde: bool) -> Option<String> {
 #[allow(unsafe_code)]
 pub fn file_icon(what: &crate::fileicons::What, px: u32) -> Option<crate::fileicons::Native> {
     use crate::fileicons::{Native, What};
-    use objc2::AllocAnyThread as _;
-    use objc2_app_kit::{NSBitmapImageRep, NSDeviceRGBColorSpace, NSGraphicsContext, NSWorkspace};
-    use objc2_foundation::{NSPoint, NSRect, NSSize, NSString};
+    use objc2_app_kit::NSWorkspace;
+    use objc2_foundation::NSString;
     // An extension, or a type identifier where there is none.
     let ty = match what {
         // Finder has no open folder of its own: its folder.
@@ -1097,6 +3196,24 @@ pub fn file_icon(what: &crate::fileicons::What, px: u32) -> Option<crate::fileic
     objc2::rc::autoreleasepool(|_| {
         #[allow(deprecated)] // iconForContentType needs a UTType; this takes the extension as is.
         let image = NSWorkspace::sharedWorkspace().iconForFileType(&NSString::from_str(&ty));
+        let rgba = ns_image_rgba(&image, side)?;
+        Some(Native::Rgba {
+            side: side as u32,
+            rgba,
+            premultiplied: true,
+        })
+    })
+}
+
+/// `image` drawn at `side` pixels square into a bitmap of our own (AppKit picks its picture made
+/// for that size), as premultiplied RGBA.
+#[cfg(target_os = "macos")]
+#[allow(unsafe_code)]
+fn ns_image_rgba(image: &objc2_app_kit::NSImage, side: usize) -> Option<Vec<u8>> {
+    use objc2::AllocAnyThread as _;
+    use objc2_app_kit::{NSBitmapImageRep, NSDeviceRGBColorSpace, NSGraphicsContext};
+    use objc2_foundation::{NSPoint, NSRect, NSSize};
+    {
         // SAFETY: no planes, so the bitmap allocates and owns its pixels: 8-bit RGBA, packed rows
         // (0 lets it choose the row length and bits per pixel). The colour space name is AppKit's
         // own constant.
@@ -1134,12 +3251,473 @@ pub fn file_icon(what: &crate::fileicons::What, px: u32) -> Option<crate::fileic
                 std::slice::from_raw_parts(data.add(y * row), side * 4)
             });
         }
-        Some(Native::Rgba {
-            side: side as u32,
+        Some(rgba)
+    }
+}
+
+// ---- Thumbnails (preview.rs, #1368) -------------------------------------------------------------
+
+/// `win32::thumbnail` on macOS: Finder's icon for the file itself (NSWorkspace `iconForFile`: a
+/// program's own, a folder's custom one), drawn at `px` pixels, marked as an icon. Not Quick
+/// Look's picture of the file's content: that is QuickLookThumbnailing's QLThumbnailGenerator,
+/// which answers later through a completion block, a framework MDM's macOS code doesn't bind
+/// (it would bring objc2's QuickLookThumbnailing and block2 bindings), with no Mac at hand to
+/// try it on. The pane shows the file's icon there instead.
+#[cfg(target_os = "macos")]
+pub fn thumbnail(path: &Path, px: u32) -> Option<crate::preview::Picture> {
+    use objc2_app_kit::NSWorkspace;
+    use objc2_foundation::NSString;
+    let side = px.clamp(16, 512) as usize;
+    let path = path.to_str()?;
+    objc2::rc::autoreleasepool(|_| {
+        let image = NSWorkspace::sharedWorkspace().iconForFile(&NSString::from_str(path));
+        let rgba = ns_image_rgba(&image, side)?;
+        Some(crate::preview::Picture {
+            w: side as u32,
+            h: side as u32,
             rgba,
             premultiplied: true,
+            icon: true,
         })
     })
+}
+
+/// `win32::thumbnail` on Linux: the picture the desktop's file manager made of the file (the
+/// freedesktop thumbnail cache, GNOME's and KDE's), else one made here: a photo decoded and
+/// scaled down, a video's frame through the ffmpeg MDM uses for videos. None: the type's icon.
+#[cfg(target_os = "linux")]
+pub fn thumbnail(path: &Path, px: u32) -> Option<crate::preview::Picture> {
+    cached_thumbnail(path, px)
+        .or_else(|| decoded_picture(path, px))
+        .or_else(|| video_frame(path, px))
+}
+
+/// The Thumbnail Managing Standard's cache (`$XDG_CACHE_HOME/thumbnails`, `~/.cache/thumbnails`):
+/// the file's picture at the smallest size there at least `px`, else the largest, only one made
+/// from the file as it is now (its `Thumb::MTime` the file's date).
+#[cfg(target_os = "linux")]
+fn cached_thumbnail(path: &Path, px: u32) -> Option<crate::preview::Picture> {
+    use std::os::unix::ffi::OsStrExt;
+    let path = if path.is_absolute() {
+        path.to_path_buf()
+    } else {
+        std::env::current_dir().ok()?.join(path)
+    };
+    let mtime = std::fs::metadata(&path)
+        .ok()?
+        .modified()
+        .ok()?
+        .duration_since(std::time::UNIX_EPOCH)
+        .ok()?
+        .as_secs();
+    let cache = std::env::var_os("XDG_CACHE_HOME")
+        .map(PathBuf::from)
+        .filter(|p| p.is_absolute())
+        .or_else(|| std::env::var_os("HOME").map(|h| PathBuf::from(h).join(".cache")))?
+        .join("thumbnails");
+    let name =
+        crate::preview::thumbnail_name(&crate::preview::thumbnail_uri(path.as_os_str().as_bytes()));
+    let mut sizes = [
+        ("normal", 128u32),
+        ("large", 256),
+        ("x-large", 512),
+        ("xx-large", 1024),
+    ];
+    // The smallest at least as large as asked first, then the larger ones, then the smaller.
+    sizes.sort_by_key(|(_, s)| {
+        if *s >= px {
+            (0, *s)
+        } else {
+            (1, u32::MAX - *s)
+        }
+    });
+    sizes.iter().find_map(|(dir, _)| {
+        let file = cache.join(dir).join(&name);
+        if std::fs::metadata(&file).ok()?.len() > 16 << 20 {
+            return None;
+        }
+        let bytes = std::fs::read(&file).ok()?;
+        let made = crate::preview::png_text(&bytes, "Thumb::MTime")?;
+        // Seconds; some writers add a fraction.
+        if made.trim().parse::<f64>().ok()? as u64 != mtime {
+            return None;
+        }
+        let img = image::load_from_memory_with_format(&bytes, image::ImageFormat::Png).ok()?;
+        rgba_picture(img.to_rgba8())
+    })
+}
+
+/// A photo the desktop has no thumbnail of, decoded here and made `px` on its longer side, within
+/// limits (a huge picture is left to its icon).
+#[cfg(target_os = "linux")]
+fn decoded_picture(path: &Path, px: u32) -> Option<crate::preview::Picture> {
+    let ext = path.extension()?.to_str()?.to_ascii_lowercase();
+    if !matches!(
+        ext.as_str(),
+        "jpg" | "jpeg" | "png" | "gif" | "webp" | "bmp"
+    ) {
+        return None;
+    }
+    if std::fs::metadata(path).ok()?.len() > 200 << 20 {
+        return None;
+    }
+    let mut reader = image::ImageReader::open(path)
+        .ok()?
+        .with_guessed_format()
+        .ok()?;
+    let mut limits = image::Limits::default();
+    limits.max_image_width = Some(20_000);
+    limits.max_image_height = Some(20_000);
+    limits.max_alloc = Some(512 << 20);
+    reader.limits(limits);
+    let img = reader.decode().ok()?;
+    rgba_picture(img.thumbnail(px, px).to_rgba8())
+}
+
+/// A video's frame a few seconds in (its first when it is shorter), made by ffmpeg (the person's
+/// own, MDM's or the system's, as videos use) as a PNG on its output, `px` on its longer side.
+#[cfg(target_os = "linux")]
+fn video_frame(path: &Path, px: u32) -> Option<crate::preview::Picture> {
+    let ext = path.extension()?.to_str()?.to_ascii_lowercase();
+    if !matches!(
+        ext.as_str(),
+        "mp4"
+            | "mkv"
+            | "webm"
+            | "mov"
+            | "avi"
+            | "m4v"
+            | "wmv"
+            | "flv"
+            | "mpg"
+            | "mpeg"
+            | "ts"
+            | "3gp"
+            | "ogv"
+    ) {
+        return None;
+    }
+    let ffmpeg = mdm_tools::tools_dir()
+        .as_deref()
+        .and_then(mdm_tools::ffmpeg::installed)?;
+    let scale = format!("scale={px}:{px}:force_original_aspect_ratio=decrease");
+    ["3", "0"].iter().find_map(|at| {
+        let mut cmd = Command::new(&ffmpeg.exe);
+        cmd.args(["-nostdin", "-v", "error", "-ss", at, "-i"])
+            .arg(path)
+            .args([
+                "-frames:v",
+                "1",
+                "-vf",
+                &scale,
+                "-f",
+                "image2pipe",
+                "-c:v",
+                "png",
+                "-",
+            ]);
+        let out = crate::launch::output_within(&mut cmd, std::time::Duration::from_secs(15))?;
+        if !out.stdout.starts_with(b"\x89PNG") {
+            return None;
+        }
+        let img = image::load_from_memory_with_format(&out.stdout, image::ImageFormat::Png).ok()?;
+        rgba_picture(img.to_rgba8())
+    })
+}
+
+#[cfg(target_os = "linux")]
+fn rgba_picture(img: image::RgbaImage) -> Option<crate::preview::Picture> {
+    let (w, h) = img.dimensions();
+    (w > 0 && h > 0).then(|| crate::preview::Picture {
+        w,
+        h,
+        rgba: img.into_raw(),
+        premultiplied: false,
+        icon: false,
+    })
+}
+
+/// macOS hands an app what it should open (a .torrent double-clicked in Finder or dropped on
+/// MDM's icon in the Dock, a magnet link clicked in a browser) as Apple events, not on its
+/// command line, also to an MDM already running (#698). These receive them and send each one
+/// down the command channel, as a .torrent or magnet link on Windows' or Linux's command line
+/// goes (`mdm_ipc::parse_args`): Add torrent opens for it. The app's Info.plist
+/// (tools/installer/build-macos.sh) tells macOS that MDM opens them.
+///
+/// The same goes for MDM opened again while it runs (#1125): a click on its icon in the Dock,
+/// or MDM.app opened from Finder, Launchpad or Spotlight. macOS starts no second copy for that:
+/// it sends the running one a reopen event, which brings the main window back as a second start
+/// does on Windows and Linux. So a window closed into the Dock always has its way back.
+#[cfg(target_os = "macos")]
+#[allow(unsafe_code)]
+pub mod open_events {
+    use std::ffi::c_void;
+    use std::sync::Arc;
+    use std::sync::atomic::{AtomicBool, Ordering};
+    use std::sync::mpsc::Sender;
+
+    use objc2::rc::Retained;
+    use objc2::{DefinedClass as _, MainThreadMarker, MainThreadOnly, define_class, msg_send, sel};
+    use objc2_foundation::{
+        NSAppleEventDescriptor, NSAppleEventManager, NSNotification, NSNotificationCenter,
+        NSObject, NSString,
+    };
+
+    /// Apple event codes (four characters): open documents, get URL, and an event's direct
+    /// object (the files, the link).
+    const CORE_EVENT_CLASS: u32 = u32::from_be_bytes(*b"aevt");
+    const OPEN_DOCUMENTS: u32 = u32::from_be_bytes(*b"odoc");
+    const INTERNET_EVENT_CLASS: u32 = u32::from_be_bytes(*b"GURL");
+    const GET_URL: u32 = u32::from_be_bytes(*b"GURL");
+    const DIRECT_OBJECT: u32 = u32::from_be_bytes(*b"----");
+    /// kAEReopenApplication: the app opened again while it runs (its icon in the Dock clicked).
+    const REOPEN: u32 = u32::from_be_bytes(*b"rapp");
+
+    /// Whether MDM receives the reopen event (its handler is installed as the app starts).
+    static REOPENS: AtomicBool = AtomicBool::new(false);
+
+    pub struct Ivars {
+        tx: Sender<mdm_ipc::Incoming>,
+        wake: Arc<dyn Fn() + Send + Sync>,
+    }
+
+    define_class!(
+        // SAFETY: NSObject has no subclassing requirements, and OpenEvents doesn't implement Drop.
+        #[unsafe(super(NSObject))]
+        #[thread_kind = MainThreadOnly]
+        #[name = "MDMOpenEvents"]
+        #[ivars = Ivars]
+        pub struct OpenEvents;
+
+        impl OpenEvents {
+            /// AppKit installs its own handlers as the app starts, and dispatches the events
+            /// that launched it after this notification: Apple's moment for an app's own
+            /// handlers (installed earlier, AppKit's would replace them).
+            #[unsafe(method(willFinishLaunching:))]
+            fn will_finish_launching(&self, _note: &NSNotification) {
+                let manager = NSAppleEventManager::sharedAppleEventManager();
+                // SAFETY: both selectors are this class's, taking (event, reply) as the manager
+                // calls them; the handler lives as long as MDM (`start`). The event codes are
+                // AEEventClass and AEEventID, 32-bit codes.
+                unsafe {
+                    let _: () = msg_send![&*manager, setEventHandler: self,
+                        andSelector: sel!(openDocuments:withReplyEvent:),
+                        forEventClass: CORE_EVENT_CLASS, andEventID: OPEN_DOCUMENTS];
+                    let _: () = msg_send![&*manager, setEventHandler: self,
+                        andSelector: sel!(getURL:withReplyEvent:),
+                        forEventClass: INTERNET_EVENT_CLASS, andEventID: GET_URL];
+                    // In AppKit's place: its own handler brings back a minimized window, not
+                    // one closed into the Dock (ordered out).
+                    let _: () = msg_send![&*manager, setEventHandler: self,
+                        andSelector: sel!(reopen:withReplyEvent:),
+                        forEventClass: CORE_EVENT_CLASS, andEventID: REOPEN];
+                }
+                REOPENS.store(true, Ordering::Release);
+            }
+
+            #[unsafe(method(openDocuments:withReplyEvent:))]
+            fn open_documents(
+                &self,
+                event: &NSAppleEventDescriptor,
+                _reply: &NSAppleEventDescriptor,
+            ) {
+                for path in direct_object(event).map(|l| file_paths(&l)).unwrap_or_default() {
+                    self.hand(path);
+                }
+            }
+
+            #[unsafe(method(getURL:withReplyEvent:))]
+            fn get_url(&self, event: &NSAppleEventDescriptor, _reply: &NSAppleEventDescriptor) {
+                if let Some(link) = direct_object(event).and_then(|d| link(&d)) {
+                    self.hand(link);
+                }
+            }
+
+            /// Opened again (its icon in the Dock clicked): a plain second start, which brings
+            /// the main window back in front, hidden or minimized.
+            #[unsafe(method(reopen:withReplyEvent:))]
+            fn reopen(&self, _event: &NSAppleEventDescriptor, _reply: &NSAppleEventDescriptor) {
+                tracing::info!("opened again from the system (the Dock): the window comes back");
+                let _ = self.ivars().tx.send(mdm_ipc::Incoming {
+                    cmd: mdm_ipc::Command::default(),
+                    reply: None,
+                });
+                (self.ivars().wake)();
+            }
+        }
+    );
+
+    /// Whether a click on MDM's icon in the Dock brings a hidden main window back: the reopen
+    /// event's handler is in place. Closing can then leave the window in the Dock, as Mac apps
+    /// do, whether the menu bar shows MDM's icon or not.
+    pub fn dock_reopens() -> bool {
+        REOPENS.load(Ordering::Acquire)
+    }
+
+    impl OpenEvents {
+        /// A .torrent's path or a magnet link to the app, as its command line would.
+        fn hand(&self, item: String) {
+            match mdm_ipc::parse_args(std::slice::from_ref(&item)) {
+                Some(cmd) => {
+                    tracing::info!("opened from the system: {item}");
+                    let _ = self.ivars().tx.send(mdm_ipc::Incoming { cmd, reply: None });
+                    (self.ivars().wake)();
+                }
+                None => tracing::info!("opened from the system, not a torrent: {item}"),
+            }
+        }
+    }
+
+    /// Receive the open-documents and get-URL events from now on (`app` calls it on the main
+    /// thread, before the window's event loop starts).
+    pub fn start(tx: Sender<mdm_ipc::Incoming>, wake: Arc<dyn Fn() + Send + Sync>) {
+        let Some(mtm) = MainThreadMarker::new() else {
+            return;
+        };
+        let this = OpenEvents::alloc(mtm).set_ivars(Ivars { tx, wake });
+        // SAFETY: NSObject's init, on the object just allocated with its ivars set.
+        let this: Retained<OpenEvents> = unsafe { msg_send![super(this), init] };
+        let name = NSString::from_str("NSApplicationWillFinishLaunchingNotification");
+        // SAFETY: the selector is this class's and takes the notification.
+        unsafe {
+            NSNotificationCenter::defaultCenter().addObserver_selector_name_object(
+                &this,
+                sel!(willFinishLaunching:),
+                Some(&*name),
+                None,
+            );
+        }
+        // Neither the notification centre nor the event manager keeps its observer or handler:
+        // this one lives as long as MDM.
+        std::mem::forget(this);
+    }
+
+    /// The app's identifier and the .torrent file type, as Info.plist names them
+    /// (tools/installer/build-macos.sh).
+    pub const BUNDLE_ID: &str = "io.github.anefzaoui.misterdownloadmanager";
+    pub const TORRENT_TYPE: &str = "org.bittorrent.torrent";
+
+    #[link(name = "CoreServices", kind = "framework")]
+    unsafe extern "C" {
+        fn LSSetDefaultHandlerForURLScheme(scheme: *const c_void, bundle_id: *const c_void) -> i32;
+        fn LSSetDefaultRoleHandlerForContentType(
+            content_type: *const c_void,
+            role: u32,
+            bundle_id: *const c_void,
+        ) -> i32;
+        fn LSCopyDefaultRoleHandlerForContentType(
+            content_type: *const c_void,
+            role: u32,
+        ) -> *mut c_void;
+    }
+
+    /// Is this app Launch Services' default for .torrent files (`unix::torrent_handler_is_ours`)?
+    pub fn is_default() -> bool {
+        let torrent = NSString::from_str(TORRENT_TYPE);
+        // kLSRolesAll, as `make_default` sets it.
+        const ALL_ROLES: u32 = 0xFFFF_FFFF;
+        // SAFETY: NSString is toll-free bridged to CFString. A Copy function's result is ours to
+        // release, which Retained does; null (no default) is None.
+        let handler = unsafe {
+            Retained::from_raw(
+                LSCopyDefaultRoleHandlerForContentType(cf(&torrent), ALL_ROLES).cast::<NSString>(),
+            )
+        };
+        handler.is_some_and(|h| h.to_string().eq_ignore_ascii_case(BUNDLE_ID))
+    }
+
+    /// MDM the default app for magnet links and .torrent files (Torrent settings' switch). A
+    /// copy started outside its app (`cargo run`) has nothing to register: the log says so.
+    pub fn make_default() {
+        let id = NSString::from_str(BUNDLE_ID);
+        let scheme = NSString::from_str("magnet");
+        let torrent = NSString::from_str(TORRENT_TYPE);
+        // kLSRolesAll: viewer, editor, shell.
+        const ALL_ROLES: u32 = 0xFFFF_FFFF;
+        // SAFETY: NSString is toll-free bridged to CFString; the strings outlive the calls.
+        let (magnet, file) = unsafe {
+            (
+                LSSetDefaultHandlerForURLScheme(cf(&scheme), cf(&id)),
+                LSSetDefaultRoleHandlerForContentType(cf(&torrent), ALL_ROLES, cf(&id)),
+            )
+        };
+        if magnet != 0 || file != 0 {
+            tracing::info!(
+                "torrents: Launch Services didn't take MDM for magnet links ({magnet}) or                  .torrent files ({file})"
+            );
+        }
+    }
+
+    fn cf(s: &NSString) -> *const c_void {
+        (s as *const NSString).cast()
+    }
+
+    fn direct_object(event: &NSAppleEventDescriptor) -> Option<Retained<NSAppleEventDescriptor>> {
+        // SAFETY: paramDescriptorForKeyword: takes an AEKeyword (a 32-bit code).
+        unsafe { msg_send![event, paramDescriptorForKeyword: DIRECT_OBJECT] }
+    }
+
+    /// The paths of an open-documents event's files (a list, numbered from 1, of file URLs or
+    /// aliases).
+    pub fn file_paths(list: &NSAppleEventDescriptor) -> Vec<String> {
+        (1..=list.numberOfItems())
+            .filter_map(|i| list.descriptorAtIndex(i))
+            .filter_map(|d| d.fileURLValue())
+            .filter_map(|u| u.path())
+            .map(|p| p.to_string())
+            .collect()
+    }
+
+    /// A get-URL event's link.
+    pub fn link(d: &NSAppleEventDescriptor) -> Option<String> {
+        d.stringValue()
+            .map(|s| s.to_string())
+            .filter(|s| !s.is_empty())
+    }
+
+    #[cfg(test)]
+    mod tests {
+        use super::*;
+        use objc2_foundation::NSURL;
+
+        /// #698: the files of an open-documents event, as Finder sends them, and a magnet
+        /// link's get-URL event become what MDM's command line takes.
+        #[test]
+        fn finder_events_become_commands() {
+            let list = NSAppleEventDescriptor::listDescriptor();
+            let files = [
+                "/Users/me/Downloads/debian.iso.torrent",
+                "/tmp/a b/ü.torrent",
+            ];
+            for (i, p) in files.iter().enumerate() {
+                let url = NSURL::fileURLWithPath(&NSString::from_str(p));
+                list.insertDescriptor_atIndex(
+                    &NSAppleEventDescriptor::descriptorWithFileURL(&url),
+                    i as isize + 1,
+                );
+            }
+            let paths = file_paths(&list);
+            // A file URL's path comes back as the file system spells it: `ü` decomposed (u and
+            // its diaeresis), the same file to every macOS call that opens it.
+            assert_eq!(
+                paths,
+                [
+                    "/Users/me/Downloads/debian.iso.torrent",
+                    "/tmp/a b/u\u{308}.torrent"
+                ]
+            );
+            let cmd = mdm_ipc::parse_args(&paths[..1]).unwrap();
+            assert_eq!(cmd.url.as_deref(), Some(files[0]));
+
+            let magnet = "magnet:?xt=urn:btih:7acf8fb590b2060dd9c3146ef770169d593433b0&dn=x";
+            let d = NSAppleEventDescriptor::descriptorWithString(&NSString::from_str(magnet));
+            let got = link(&d).unwrap();
+            assert_eq!(got, magnet);
+            let cmd = mdm_ipc::parse_args(&[got]).unwrap();
+            assert_eq!(cmd.url.as_deref(), Some(magnet));
+            assert!(file_paths(&NSAppleEventDescriptor::listDescriptor()).is_empty());
+        }
+    }
 }
 
 // ---- Crash reports (crash.rs, mdm-crash) -------------------------------------------------------
@@ -1156,12 +3734,20 @@ pub fn attach_crash_handler(reporter: std::sync::Arc<mdm_crash::client::Reporter
     #[cfg(target_os = "linux")]
     let monitor = reporter.monitor_pid();
     // SAFETY: the closure runs in the signal / exception handler; it only sends the dump request
-    // over the already-open socket.
+    // over the monitor's socket, when its connection is open (before it is, the dump is refused
+    // and the process dies the system's way).
     let event = unsafe { make_crash_event(move |cc| CrashEventResult::Handled(reporter.dump(cc))) };
     match CrashHandler::attach(event) {
         Ok(h) => {
             #[cfg(target_os = "linux")]
-            h.set_ptracer(monitor);
+            {
+                h.set_ptracer(monitor);
+                // Its handler reads a signal's context inside the frame, even where the kernel's
+                // frame is smaller than the copy it makes (no XSAVE, #1239).
+                if !in_frame::keep_handler_in_frame() {
+                    tracing::warn!("crash handler: its signals couldn't be routed in frame");
+                }
+            }
             CRASH_HANDLER.set(h).is_ok()
         }
         Err(e) => {
@@ -1170,6 +3756,125 @@ pub fn attach_crash_handler(reporter: std::sync::Arc<mdm_crash::client::Reporter
         }
     }
 }
+
+// ---- The handler in front of crash-handler's (#1239). examples/crashy.rs in crates/crash keeps
+// a copy of this module, from this line to the end mark, that crates/crash/tests/in_frame.rs
+// checks is the same.
+/// crash-handler's signal handler, kept inside the signal's frame where the kernel's is smaller
+/// than the context it copies (no XSAVE: mdm_crash::frame says how). Linux only: crash-handler
+/// takes Mach exceptions on macOS, with no signal frame.
+#[cfg(target_os = "linux")]
+#[allow(unsafe_code)]
+pub mod in_frame {
+    use std::sync::atomic::{AtomicUsize, Ordering};
+
+    /// The signals crash-handler catches (its `EXCEPTION_SIGNALS`).
+    pub const SIGNALS: [libc::c_int; 6] = [
+        libc::SIGABRT,
+        libc::SIGBUS,
+        libc::SIGFPE,
+        libc::SIGILL,
+        libc::SIGSEGV,
+        libc::SIGTRAP,
+    ];
+
+    type Handler = unsafe extern "C" fn(libc::c_int, *mut libc::siginfo_t, *mut libc::c_void);
+
+    /// crash-handler's own handler, which [`in_frame`] calls; 0 until [`keep_handler_in_frame`]
+    /// found it.
+    static THEIRS: AtomicUsize = AtomicUsize::new(0);
+
+    /// Put [`in_frame`] in front of crash-handler's handler; call it right after
+    /// `CrashHandler::attach`. True when the signals go through it.
+    pub fn keep_handler_in_frame() -> bool {
+        let mut routed = false;
+        for sig in SIGNALS {
+            let Some(mut sa) = action(sig) else {
+                continue;
+            };
+            if is_ours(&sa) {
+                routed = true;
+                continue;
+            }
+            // crash-handler installs one handler, with SA_SIGINFO, for all six: the first one
+            // found is it (SIGABRT's, just attached); a signal left to another isn't touched.
+            if sa.sa_flags & libc::SA_SIGINFO == 0 {
+                continue;
+            }
+            let theirs = match THEIRS.compare_exchange(
+                0,
+                sa.sa_sigaction,
+                Ordering::AcqRel,
+                Ordering::Acquire,
+            ) {
+                Ok(_) => sa.sa_sigaction,
+                Err(found) => found,
+            };
+            if sa.sa_sigaction != theirs {
+                continue;
+            }
+            // The same mask and flags (SA_ONSTACK, SA_SIGINFO), only the function is ours.
+            sa.sa_sigaction = in_frame as Handler as usize;
+            // SAFETY: `sa` is crash-handler's own action with `in_frame`, an `extern "C"`
+            // handler of the SA_SIGINFO kind, in its place; THEIRS was set above, before a
+            // signal can reach it.
+            if unsafe { libc::sigaction(sig, &sa, std::ptr::null_mut()) } == 0 {
+                routed = true;
+            }
+        }
+        routed
+    }
+
+    /// Signal `sig`'s current action.
+    pub fn action(sig: libc::c_int) -> Option<libc::sigaction> {
+        // SAFETY: a zeroed `sigaction` is a valid value for it (no handler, empty mask).
+        let mut sa: libc::sigaction = unsafe { std::mem::zeroed() };
+        // SAFETY: sigaction only reads the signal's current action into `sa`.
+        (unsafe { libc::sigaction(sig, std::ptr::null(), &mut sa) } == 0).then_some(sa)
+    }
+
+    /// True when action `sa` is [`in_frame`]'s.
+    pub fn is_ours(sa: &libc::sigaction) -> bool {
+        sa.sa_sigaction == in_frame as Handler as usize
+    }
+
+    /// The handler in front of crash-handler's: the kernel's context, or the part of it inside
+    /// the alternate stack.
+    unsafe extern "C" fn in_frame(
+        sig: libc::c_int,
+        info: *mut libc::siginfo_t,
+        uc: *mut libc::c_void,
+    ) {
+        let theirs = THEIRS.load(Ordering::Acquire);
+        // SAFETY: THEIRS holds crash-handler's handler, a function of this type, from before
+        // this handler was installed (keep_handler_in_frame).
+        let theirs = unsafe { std::mem::transmute::<usize, Handler>(theirs) };
+        // SAFETY: a zeroed `stack_t` is a valid value for it (no stack).
+        let mut ss: libc::stack_t = unsafe { std::mem::zeroed() };
+        // SAFETY: sigaltstack (a plain system call, safe in a signal handler) only reads this
+        // thread's alternate stack into `ss`.
+        let on_alt_stack = unsafe { libc::sigaltstack(std::ptr::null(), &mut ss) } == 0
+            && ss.ss_flags & libc::SS_ONSTACK != 0;
+        let stack = on_alt_stack.then(|| ss.ss_sp as usize..ss.ss_sp as usize + ss.ss_size);
+        let len = mdm_crash::frame::context_len();
+        let readable = mdm_crash::frame::readable(uc as usize, len, stack);
+        if readable == len {
+            // SAFETY: crash-handler's handler with the kernel's own arguments, as without this.
+            unsafe { theirs(sig, info, uc) };
+            return;
+        }
+        mdm_crash::frame::with_copy(|copy| {
+            // SAFETY: the first `readable` bytes at `uc` are the kernel's frame, inside the
+            // alternate stack; `copy` is a zeroed context of the type crash-handler reads, `len`
+            // bytes, more than `readable`.
+            unsafe {
+                std::ptr::copy_nonoverlapping(uc.cast::<u8>(), copy.cast::<u8>(), readable);
+                theirs(sig, info, copy);
+            }
+        });
+    }
+}
+// ---- End of the handler in front of crash-handler's.
 
 /// Have the monitor dump this process now (a panic, a freeze): every thread, this one asking.
 /// The process goes on.
@@ -1218,13 +3923,191 @@ pub fn thread_usage(tid: u32) -> Option<crate::crash::Usage> {
     Some(crate::crash::Usage {
         cpu_ms: (utime + stime) * 1000 / hz,
         faults: Some(majflt),
+        pageins: None,
     })
 }
 
-/// macOS: not measured, since the window thread has no id there (`thread_id` is 0).
-#[cfg(not(target_os = "linux"))]
+/// The window thread's Mach port (macOS): the dump can't name the thread (`thread_id` is 0), so
+/// its use is asked of the kernel by this port instead ([`thread_usage`], #1515).
+#[cfg(target_os = "macos")]
+static WINDOW_THREAD: std::sync::OnceLock<libc::mach_port_t> = std::sync::OnceLock::new();
+
+/// Remember the calling thread as the window thread (crash.rs, at start, on that thread). macOS
+/// only: elsewhere the thread's id ([`thread_id`]) is enough.
+#[cfg(target_os = "macos")]
+pub fn remember_window_thread() {
+    let _ = WINDOW_THREAD.set(this_thread_port());
+}
+
+/// The calling thread's Mach port. Not a new reference: the process's own name for the thread,
+/// valid as long as the thread lives (the window thread is the main thread: as long as MDM).
+#[cfg(target_os = "macos")]
+#[allow(unsafe_code)]
+fn this_thread_port() -> libc::mach_port_t {
+    // SAFETY: plain queries about the calling thread.
+    unsafe { libc::pthread_mach_thread_np(libc::pthread_self()) }
+}
+
+/// The window thread's processor time so far, with the whole of MDM's page faults and page-ins
+/// (pages read from disk) so far (crash.rs's freeze notes). `_tid` is 0 on macOS: the thread is
+/// the one [`remember_window_thread`] saw. None before that, or when the kernel doesn't answer.
+#[cfg(target_os = "macos")]
+pub fn thread_usage(_tid: u32) -> Option<crate::crash::Usage> {
+    port_usage(*WINDOW_THREAD.get()?)
+}
+
+/// Thread `port`'s use so far: `thread_info(THREAD_BASIC_INFO)` for its time, and the task's
+/// `task_info(TASK_EVENTS_INFO)` for the faults (those only when it answers).
+#[cfg(target_os = "macos")]
+#[allow(unsafe_code)]
+fn port_usage(port: libc::mach_port_t) -> Option<crate::crash::Usage> {
+    // SAFETY: an all-integer C struct, filled by the kernel below.
+    let mut info: libc::thread_basic_info = unsafe { std::mem::zeroed() };
+    let mut count = libc::THREAD_BASIC_INFO_COUNT;
+    // SAFETY: `info` is a thread_basic_info and `count` its size in integers, as thread_info asks;
+    // it writes no more than `count` integers.
+    let kr = unsafe {
+        libc::thread_info(
+            port,
+            libc::THREAD_BASIC_INFO as libc::thread_flavor_t,
+            (&raw mut info).cast(),
+            &mut count,
+        )
+    };
+    if kr != libc::KERN_SUCCESS {
+        return None;
+    }
+    Some(mach_usage(&info, task_events()))
+}
+
+/// The task's `task_events_info` (<mach/task_info.h>; the libc crate doesn't carry it).
+#[cfg(target_os = "macos")]
+#[repr(C)]
+#[derive(Clone, Copy, Debug, Default)]
+struct TaskEventsInfo {
+    faults: libc::integer_t,
+    pageins: libc::integer_t,
+    cow_faults: libc::integer_t,
+    messages_sent: libc::integer_t,
+    messages_received: libc::integer_t,
+    syscalls_mach: libc::integer_t,
+    syscalls_unix: libc::integer_t,
+    csw: libc::integer_t,
+}
+
+/// <mach/task_info.h>'s TASK_EVENTS_INFO flavor.
+#[cfg(target_os = "macos")]
+const TASK_EVENTS_INFO: libc::task_flavor_t = 2;
+
+#[cfg(target_os = "macos")]
+#[allow(unsafe_code)]
+unsafe extern "C" {
+    /// MDM's own task port, which <mach/mach_init.h>'s `mach_task_self()` reads (libc's copy is
+    /// deprecated for the mach2 crate, which MDM doesn't otherwise need).
+    static mach_task_self_: libc::mach_port_t;
+}
+
+/// MDM's own page faults and page-ins so far.
+#[cfg(target_os = "macos")]
+#[allow(unsafe_code)]
+fn task_events() -> Option<TaskEventsInfo> {
+    let mut events = TaskEventsInfo::default();
+    let mut count = (size_of::<TaskEventsInfo>() / size_of::<libc::natural_t>())
+        as libc::mach_msg_type_number_t;
+    // SAFETY: `events` is a task_events_info and `count` its size in integers, as task_info asks;
+    // the task is MDM's own, its port set by the system before MDM runs.
+    let kr = unsafe {
+        libc::task_info(
+            mach_task_self_,
+            TASK_EVENTS_INFO,
+            (&raw mut events).cast(),
+            &mut count,
+        )
+    };
+    (kr == libc::KERN_SUCCESS).then_some(events)
+}
+
+/// A thread's basic info and the task's events as [`crate::crash::Usage`]: user + system time
+/// in ms, the task's faults and page-ins (the kernel's counters are 32-bit: read as unsigned).
+#[cfg(target_os = "macos")]
+fn mach_usage(
+    info: &libc::thread_basic_info,
+    events: Option<TaskEventsInfo>,
+) -> crate::crash::Usage {
+    let ms = |t: libc::time_value_t| {
+        t.seconds.max(0) as u64 * 1000 + t.microseconds.max(0) as u64 / 1000
+    };
+    crate::crash::Usage {
+        cpu_ms: ms(info.user_time) + ms(info.system_time),
+        faults: events.map(|e| e.faults as u32 as u64),
+        pageins: events.map(|e| e.pageins as u32 as u64),
+    }
+}
+
+/// Other systems: not measured.
+#[cfg(not(any(target_os = "linux", target_os = "macos")))]
 pub fn thread_usage(_tid: u32) -> Option<crate::crash::Usage> {
     None
+}
+
+#[cfg(all(test, target_os = "macos"))]
+mod mach_usage_tests {
+    use super::*;
+
+    /// The kernel's answer as the freeze report reads it: user + system time in ms, the task's
+    /// faults and page-ins; a counter past 2^31 read as unsigned, not negative.
+    #[test]
+    #[allow(unsafe_code)]
+    fn a_threads_basic_info_is_its_time_in_ms() {
+        // SAFETY: an all-integer C struct.
+        let mut info: libc::thread_basic_info = unsafe { std::mem::zeroed() };
+        info.user_time = libc::time_value_t {
+            seconds: 2,
+            microseconds: 250_000,
+        };
+        info.system_time = libc::time_value_t {
+            seconds: 0,
+            microseconds: 40_999,
+        };
+        let events = TaskEventsInfo {
+            faults: 51_000,
+            pageins: -2,
+            ..Default::default()
+        };
+        let u = mach_usage(&info, Some(events));
+        assert_eq!(u.cpu_ms, 2_290);
+        assert_eq!(u.faults, Some(51_000));
+        assert_eq!(u.pageins, Some(u32::MAX as u64 - 1));
+        let u = mach_usage(&info, None);
+        assert_eq!((u.faults, u.pageins), (None, None));
+    }
+
+    /// The real kernel: a thread that runs gets its time counted (however busy the machine,
+    /// within a generous 20 s), one that sleeps doesn't.
+    #[test]
+    fn the_kernel_counts_a_running_thread() {
+        let port = this_thread_port();
+        let before = port_usage(port).expect("thread_info answers");
+        assert!(
+            before.faults.is_some() && before.pageins.is_some(),
+            "task_info answers"
+        );
+        let until = std::time::Instant::now() + std::time::Duration::from_secs(20);
+        let mut n = 0u64;
+        while port_usage(port).unwrap().cpu_ms < before.cpu_ms + 200 {
+            assert!(
+                std::time::Instant::now() < until,
+                "200 ms of running never counted"
+            );
+            for _ in 0..100_000 {
+                n = std::hint::black_box(n.wrapping_add(1));
+            }
+        }
+        let before = port_usage(port).unwrap();
+        std::thread::sleep(std::time::Duration::from_millis(300));
+        let slept = port_usage(port).unwrap().cpu_ms - before.cpu_ms;
+        assert!(slept < 100, "ran {slept} ms of a 300 ms sleep");
+    }
 }
 
 /// While the window is hidden (#72): glibc hands the heap's free pages back to the system
@@ -1285,6 +4168,80 @@ pub fn to_trash(files: &[PathBuf]) -> bool {
 pub fn process_alive(pid: u32) -> bool {
     // SAFETY: signal 0 only checks that the process exists.
     unsafe { libc::kill(pid as libc::pid_t, 0) == 0 }
+}
+
+/// The OpenGL driver in its own words, for the log and the crash reports (#280): its renderer
+/// (the graphics card) and version (Mesa's carries its own: "4.6 (Core Profile) Mesa 24.0.5").
+/// Windows: win32.rs.
+#[allow(unsafe_code)]
+pub fn gl_driver(gl: &eframe::glow::Context) -> String {
+    use eframe::glow::{self, HasContext as _};
+    // SAFETY: called while eframe makes the app, with its context current on this thread;
+    // glGetString only reads the driver's strings.
+    let (renderer, version) = unsafe {
+        (
+            gl.get_parameter_string(glow::RENDERER),
+            gl.get_parameter_string(glow::VERSION),
+        )
+    };
+    format!("{renderer} ({version})")
+}
+
+/// The graphics drivers (name, version, software renderer), for a remembered failure to be tried
+/// again once they change (renderer.rs, #1205). Read without starting Vulkan or Metal:
+///
+/// - Linux: the Vulkan drivers' manifests (`vulkan/icd.d/*.json`, which a driver's update writes
+///   anew: their time stands for the version), lavapipe's (`lvp_icd…`) as the software renderer;
+///   and NVIDIA's own version (`/proc/driver/nvidia/version`), whose OpenGL comes with it.
+/// - macOS: its build (`sw_vers -buildVersion`): Metal's drivers come with macOS.
+///
+/// None elsewhere (no system's API there).
+pub fn graphics_drivers() -> Option<Vec<(String, String, bool)>> {
+    #[cfg(target_os = "macos")]
+    {
+        let build = printed_within(Command::new("sw_vers").arg("-buildVersion"), 2)?;
+        Some(vec![("macOS".to_owned(), build, false)])
+    }
+    #[cfg(target_os = "linux")]
+    {
+        let mut dirs: Vec<PathBuf> = std::env::var("XDG_DATA_DIRS")
+            .ok()
+            .filter(|d| !d.is_empty())
+            .unwrap_or_else(|| "/usr/local/share:/usr/share".into())
+            .split(':')
+            .map(|d| Path::new(d).join("vulkan/icd.d"))
+            .collect();
+        dirs.push(PathBuf::from("/etc/vulkan/icd.d"));
+        let mut list = Vec::new();
+        for dir in dirs {
+            let Ok(entries) = std::fs::read_dir(&dir) else {
+                continue;
+            };
+            for e in entries.flatten() {
+                let name = e.file_name().to_string_lossy().into_owned();
+                if !name.ends_with(".json") {
+                    continue;
+                }
+                let time = e
+                    .metadata()
+                    .and_then(|m| m.modified())
+                    .ok()
+                    .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
+                    .map_or(0, |d| d.as_secs());
+                list.push((name.clone(), time.to_string(), name.starts_with("lvp_icd")));
+            }
+        }
+        if let Ok(v) = std::fs::read_to_string("/proc/driver/nvidia/version")
+            && let Some(first) = v.lines().next()
+        {
+            list.push(("NVIDIA".to_owned(), first.trim().to_owned(), false));
+        }
+        Some(list)
+    }
+    #[cfg(not(any(target_os = "linux", target_os = "macos")))]
+    {
+        None
+    }
 }
 
 /// End process `pid` (a frozen MDM the user chose to close from the crash report).
@@ -1359,7 +4316,9 @@ pub fn open_in(program: &Path, url: &str) {
 
 /// The counterpart of win32's Mark-of-the-Web on a file being downloaded from `url`: macOS'
 /// quarantine attribute (Gatekeeper checks a program before its first start, as for a browser's
-/// download), and on Linux the freedesktop.org origin attributes file managers show.
+/// download), and on Linux the freedesktop.org origin attributes file managers show. Through
+/// `webmark::mark`, which asks Options' "Mark downloaded files as coming from the internet" first
+/// (neither system has a policy like Windows' "Do not preserve zone information").
 pub fn mark_downloaded(path: &Path, url: &str, referrer: Option<&str>) {
     #[cfg(target_os = "macos")]
     {
@@ -1419,9 +4378,1046 @@ fn set_xattr(path: &Path, name: &str, value: &str) {
     };
 }
 
+/// Tests: one extended attribute of `path` (`webmark::assert_marked`): None when it has none of
+/// that name; `Err` when its file system takes none at all (ENOTSUP) or it can't be read.
+#[cfg(test)]
+#[allow(unsafe_code)]
+pub fn xattr(path: &Path, name: &str) -> std::io::Result<Option<String>> {
+    use std::ffi::CString;
+    use std::os::unix::ffi::OsStrExt;
+    let invalid = |_| std::io::Error::from(std::io::ErrorKind::InvalidInput);
+    let p = CString::new(path.as_os_str().as_bytes()).map_err(invalid)?;
+    let n = CString::new(name).map_err(invalid)?;
+    let mut buf = vec![0u8; 4096];
+    // SAFETY: both strings are NUL-terminated and live through the call, which writes at most
+    // `buf.len()` bytes into `buf`.
+    #[cfg(target_os = "macos")]
+    let got = unsafe {
+        libc::getxattr(
+            p.as_ptr(),
+            n.as_ptr(),
+            buf.as_mut_ptr().cast(),
+            buf.len(),
+            0,
+            0,
+        )
+    };
+    #[cfg(not(target_os = "macos"))]
+    let got = unsafe { libc::getxattr(p.as_ptr(), n.as_ptr(), buf.as_mut_ptr().cast(), buf.len()) };
+    let Ok(len) = usize::try_from(got) else {
+        let e = std::io::Error::last_os_error();
+        #[cfg(target_os = "macos")]
+        let missing = libc::ENOATTR;
+        #[cfg(not(target_os = "macos"))]
+        let missing = libc::ENODATA;
+        return if e.raw_os_error() == Some(missing) {
+            Ok(None)
+        } else {
+            Err(e)
+        };
+    };
+    buf.truncate(len);
+    Ok(Some(String::from_utf8_lossy(&buf).into_owned()))
+}
+
+/// macOS: `NSApp` (`NSApplication.sharedApplication`), or `None` off the main thread. AppKit is
+/// used from the main thread only, and the first `sharedApplication` makes the application: made
+/// on another thread it traps (SIGTRAP) and the whole program ends. The windows' thread is the
+/// main one; a unit test's thread isn't, and the app's logic it runs may still bring a window
+/// forward (Download File Info's same address again, #1741), so every AppKit call here starts
+/// from this and does nothing elsewhere.
+#[cfg(target_os = "macos")]
+#[allow(unsafe_code)]
+fn ns_app() -> Option<*mut objc2::runtime::AnyObject> {
+    use objc2::msg_send;
+    use objc2::runtime::{AnyClass, AnyObject};
+    objc2::MainThreadMarker::new()?;
+    let cls = AnyClass::get(c"NSApplication")?;
+    // SAFETY: on the main thread (just checked); the class method that gives the application.
+    let app: *mut AnyObject = unsafe { msg_send![cls, sharedApplication] };
+    (!app.is_null()).then_some(app)
+}
+
+/// macOS: whether `NSApplication.sharedApplication` is currently the active foreground app with a
+/// visible, non-minimized titled window (#558).
+#[cfg(target_os = "macos")]
+#[allow(unsafe_code)]
+pub fn macos_is_active_and_visible() -> bool {
+    use objc2::msg_send;
+    use objc2::runtime::{AnyObject, Bool};
+    // SAFETY: on the main thread (`ns_app`); queries `NSApplication.sharedApplication`.
+    unsafe {
+        let Some(app) = ns_app() else {
+            return false;
+        };
+        let active: Bool = msg_send![app, isActive];
+        if !active.as_bool() {
+            return false;
+        }
+        let hidden: Bool = msg_send![app, isHidden];
+        if hidden.as_bool() {
+            return false;
+        }
+        let windows: *mut AnyObject = msg_send![app, windows];
+        if windows.is_null() {
+            return false;
+        }
+        let count: usize = msg_send![windows, count];
+        for i in 0..count {
+            let win: *mut AnyObject = msg_send![windows, objectAtIndex: i];
+            if win.is_null() {
+                continue;
+            }
+            let style: usize = msg_send![win, styleMask];
+            // NSWindowStyleMaskTitled = 1 << 0 (skips borderless status bar / internal windows).
+            if (style & 1) == 0 {
+                continue;
+            }
+            let visible: Bool = msg_send![win, isVisible];
+            let mini: Bool = msg_send![win, isMiniaturized];
+            if visible.as_bool() && !mini.as_bool() {
+                return true;
+            }
+        }
+        false
+    }
+}
+
+/// macOS: unhides the application if [`macos_hide_window`] hid it, without activating it or
+/// ordering any window back to the front. While `NSApp` is hidden, macOS lets none of its windows
+/// draw, so eframe runs only the app's logic: a window a command opens (the browser's Download
+/// video, Download File Info) is never created, and the browser's click seems to do nothing.
+/// The main window stays ordered out (hidden to the menu bar) as it was.
+#[cfg(target_os = "macos")]
+#[allow(unsafe_code)]
+pub fn macos_unhide_app() {
+    use objc2::msg_send;
+    use objc2::runtime::Bool;
+    // SAFETY: on the main thread (`ns_app`); reads `isHidden` of, and sends
+    // `unhideWithoutActivation` to, `NSApplication.sharedApplication`.
+    unsafe {
+        let Some(app) = ns_app() else {
+            return;
+        };
+        let hidden: Bool = msg_send![app, isHidden];
+        if hidden.as_bool() {
+            let _: () = msg_send![app, unhideWithoutActivation];
+        }
+    }
+}
+
+/// macOS: orders out the main window and hides the application when no other titled window is
+/// visible, so focus returns cleanly to the previously active app (#558).
+#[cfg(target_os = "macos")]
+#[allow(unsafe_code)]
+pub fn macos_hide_window() {
+    use objc2::msg_send;
+    use objc2::runtime::{AnyObject, Bool};
+    // SAFETY: on the main thread (`ns_app`); orders out titled windows and hides `NSApp`.
+    unsafe {
+        let Some(app) = ns_app() else {
+            return;
+        };
+        let null_obj: *mut AnyObject = std::ptr::null_mut();
+        let windows: *mut AnyObject = msg_send![app, windows];
+        let mut visible_titled = 0usize;
+        if !windows.is_null() {
+            let count: usize = msg_send![windows, count];
+            for i in 0..count {
+                let win: *mut AnyObject = msg_send![windows, objectAtIndex: i];
+                if win.is_null() {
+                    continue;
+                }
+                let style: usize = msg_send![win, styleMask];
+                if (style & 1) == 0 {
+                    continue;
+                }
+                let visible: Bool = msg_send![win, isVisible];
+                let mini: Bool = msg_send![win, isMiniaturized];
+                if visible.as_bool() && !mini.as_bool() {
+                    visible_titled += 1;
+                    let _: () = msg_send![win, orderOut: null_obj];
+                }
+            }
+        }
+        if visible_titled <= 1 {
+            let _: () = msg_send![app, hide: null_obj];
+        }
+    }
+}
+
+/// Whether bringing a dialog or progress window forward on macOS should activate MDM and order
+/// that window front: true when MDM is inactive, hidden, or that window isn't key yet.
+#[cfg(any(target_os = "macos", test))]
+fn macos_window_needs_lift(app_active: bool, app_hidden: bool, window_key: bool) -> bool {
+    !app_active || app_hidden || !window_key
+}
+
+/// SAFETY: called on the main UI thread with a valid `NSApplication` pointer.
+#[cfg(target_os = "macos")]
+#[allow(unsafe_code)]
+unsafe fn activate_nsapp(app: *mut objc2::runtime::AnyObject, all_windows: bool) {
+    use objc2::msg_send;
+    use objc2::runtime::{AnyClass, AnyObject, Bool};
+    let null_obj: *mut AnyObject = std::ptr::null_mut();
+    // SAFETY: main UI thread; unhides `NSApp` if hidden and activates the current running app.
+    unsafe {
+        let _: () = msg_send![app, unhide: null_obj];
+        if let Some(run_cls) = AnyClass::get(c"NSRunningApplication") {
+            let cur: *mut AnyObject = msg_send![run_cls, currentApplication];
+            if !cur.is_null() {
+                // NSApplicationActivateAllWindows (1) | NSApplicationActivateIgnoringOtherApps (2)
+                let opts: usize = if all_windows { 3 } else { 2 };
+                let _: Bool = msg_send![cur, activateWithOptions: opts];
+            }
+        }
+        let _: () = msg_send![app, activateIgnoringOtherApps: Bool::YES];
+    }
+}
+
+/// SAFETY: called on the main UI thread with valid `NSApplication` and `NSWindow` pointers.
+///
+/// macOS: MDM activated for `window` alone. Activating an app brings its other windows forward
+/// with it, so the main window came up in front of the browser too, behind the Download File Info
+/// the browser asked for. MDM's other windows that were behind another program's window before
+/// are put back behind it once MDM is active; `window` stays in front and takes the keyboard.
+#[cfg(target_os = "macos")]
+#[allow(unsafe_code)]
+unsafe fn activate_for_window(
+    app: *mut objc2::runtime::AnyObject,
+    window: *mut objc2::runtime::AnyObject,
+) {
+    use objc2::msg_send;
+    use objc2::runtime::{AnyClass, AnyObject};
+    // SAFETY: main UI thread; `window` is one of `[NSApp windows]`; the window numbers are
+    // AppKit's own, read and passed back to it.
+    unsafe {
+        let mine = |n: isize| -> *mut AnyObject { msg_send![app, windowWithWindowNumber: n] };
+        // Every application's windows on screen, front to back (NSWindowNumberListAllApplications).
+        let numbers = |cls: &AnyClass| -> Vec<isize> {
+            let list: *mut AnyObject = msg_send![cls, windowNumbersWithOptions: 1usize];
+            if list.is_null() {
+                return Vec::new();
+            }
+            let count: usize = msg_send![list, count];
+            (0..count)
+                .map(|i| {
+                    let n: *mut AnyObject = msg_send![list, objectAtIndex: i];
+                    if n.is_null() {
+                        0
+                    } else {
+                        msg_send![n, integerValue]
+                    }
+                })
+                .collect()
+        };
+        // Only normal windows (level 0) take part: the list holds every level, menu bar items
+        // (another program's, and MDM's own) among them.
+        let levels = window_levels();
+        let normal = |n: isize| levels.get(&n).copied() == Some(0);
+        let behind = AnyClass::get(c"NSWindow").map(|cls| {
+            let order = numbers(cls);
+            // The other program's frontmost normal window (the browser's).
+            let front = order.iter().position(|&n| mine(n).is_null() && normal(n));
+            let keep: Vec<isize> = match front {
+                Some(f) => order[f + 1..]
+                    .iter()
+                    .copied()
+                    .filter(|&n| {
+                        let w = mine(n);
+                        if w.is_null() || w == window {
+                            return false;
+                        }
+                        let level: isize = msg_send![w, level];
+                        level == 0
+                    })
+                    .collect(),
+                None => Vec::new(),
+            };
+            (front.map(|f| order[f]), keep)
+        });
+        activate_nsapp(app, false);
+        let null_obj: *mut AnyObject = std::ptr::null_mut();
+        let _: () = msg_send![window, makeKeyAndOrderFront: null_obj];
+        let _: () = msg_send![window, orderFrontRegardless];
+        if let Some((Some(other), keep)) = behind {
+            // NSWindowBelow (-1), front to back: each one under the other program's window.
+            for n in keep.into_iter().rev() {
+                let w = mine(n);
+                if !w.is_null() {
+                    let _: () = msg_send![w, orderWindow: -1isize, relativeTo: other];
+                }
+            }
+        }
+    }
+}
+
+/// macOS: every window on screen and its level (`kCGWindowLayer`: 0 for normal windows), by
+/// window number, from the window server (AppKit tells the level of MDM's own windows only).
+#[cfg(target_os = "macos")]
+#[allow(unsafe_code)]
+fn window_levels() -> std::collections::HashMap<isize, isize> {
+    use objc2::msg_send;
+    use objc2::runtime::AnyObject;
+    #[link(name = "CoreGraphics", kind = "framework")]
+    unsafe extern "C" {
+        fn CGWindowListCopyWindowInfo(option: u32, relative_to: u32) -> *mut AnyObject;
+    }
+    let mut out = std::collections::HashMap::new();
+    let number = objc2_foundation::NSString::from_str("kCGWindowNumber");
+    let layer = objc2_foundation::NSString::from_str("kCGWindowLayer");
+    // SAFETY: kCGWindowListOptionOnScreenOnly (1) with no relative window; the CFArray of
+    // CFDictionary it returns is toll-free bridged to NSArray / NSDictionary, read here and then
+    // released (the caller owns a Copy function's result).
+    unsafe {
+        let list = CGWindowListCopyWindowInfo(1, 0);
+        if list.is_null() {
+            return out;
+        }
+        let count: usize = msg_send![list, count];
+        for i in 0..count {
+            let info: *mut AnyObject = msg_send![list, objectAtIndex: i];
+            if info.is_null() {
+                continue;
+            }
+            let n: *mut AnyObject = msg_send![info, objectForKey: &*number];
+            let l: *mut AnyObject = msg_send![info, objectForKey: &*layer];
+            if n.is_null() || l.is_null() {
+                continue;
+            }
+            let n: isize = msg_send![n, integerValue];
+            let l: isize = msg_send![l, integerValue];
+            out.insert(n, l);
+        }
+        let _: () = msg_send![list, release];
+    }
+    out
+}
+
+/// macOS: activates MDM without pulling up minimized or tray-hidden windows (for `dialogs::raise`).
+#[cfg(target_os = "macos")]
+#[allow(unsafe_code)]
+pub fn macos_activate_app() {
+    // SAFETY: `ns_app` gives `NSApp` on the main thread only.
+    unsafe {
+        if let Some(app) = ns_app() {
+            activate_nsapp(app, false);
+        }
+    }
+}
+
+/// macOS: activates MDM and orders a newly shown visible window matching `title` (already stripped
+/// via [`crate::i18n::os_text`]) to the foreground in front of browsers and other apps without
+/// deminiaturizing or showing unrelated windows. Returns `Some(lifted)` once the window is
+/// visible, or `None` while winit has not yet applied `Visible(true)` (`keep_theme` retries across
+/// frames).
+#[cfg(target_os = "macos")]
+#[allow(unsafe_code)]
+pub fn macos_bring_window_forward(title: &str) -> Option<bool> {
+    use objc2::msg_send;
+    use objc2::runtime::{AnyObject, Bool};
+    use objc2_foundation::NSString;
+    let want = NSString::from_str(&crate::i18n::os_text(title));
+    // SAFETY: on the main thread (`ns_app`); iterates `[NSApp windows]` and orders the matching
+    // visible, non-miniaturized titled window to the front.
+    unsafe {
+        let app = ns_app()?;
+        let windows: *mut AnyObject = msg_send![app, windows];
+        if windows.is_null() {
+            return None;
+        }
+        let count: usize = msg_send![windows, count];
+        let mut target: *mut AnyObject = std::ptr::null_mut();
+        for i in 0..count {
+            let win: *mut AnyObject = msg_send![windows, objectAtIndex: i];
+            if win.is_null() {
+                continue;
+            }
+            let style: usize = msg_send![win, styleMask];
+            if (style & 1) == 0 {
+                continue;
+            }
+            let visible: Bool = msg_send![win, isVisible];
+            let mini: Bool = msg_send![win, isMiniaturized];
+            if !visible.as_bool() || mini.as_bool() {
+                continue;
+            }
+            let win_title: *mut AnyObject = msg_send![win, title];
+            if win_title.is_null() {
+                continue;
+            }
+            let same: Bool = msg_send![win_title, isEqualToString: &*want];
+            if same.as_bool() {
+                target = win;
+                break;
+            }
+        }
+        if target.is_null() {
+            return None;
+        }
+        let active: Bool = msg_send![app, isActive];
+        let hidden: Bool = msg_send![app, isHidden];
+        let key: Bool = msg_send![target, isKeyWindow];
+        let lift = macos_window_needs_lift(active.as_bool(), hidden.as_bool(), key.as_bool());
+        if lift {
+            activate_for_window(app, target);
+        }
+        Some(lift)
+    }
+}
+
+/// macOS: whether MDM's titled window named `title` is miniaturized into the Dock now (None: no
+/// such window). egui reads it only as the window opens (egui#3494); the freeze watchdog asks at
+/// each frame's logic whether anything of MDM's is on screen (#1481).
+#[cfg(target_os = "macos")]
+#[allow(unsafe_code)]
+pub fn macos_window_miniaturized(title: &str) -> Option<bool> {
+    use objc2::msg_send;
+    use objc2::runtime::{AnyObject, Bool};
+    use objc2_foundation::NSString;
+    let want = NSString::from_str(&crate::i18n::os_text(title));
+    // SAFETY: on the main thread (`ns_app`); iterates `[NSApp windows]` and reads the matching
+    // titled window's `isMiniaturized`, changing nothing.
+    unsafe {
+        let app = ns_app()?;
+        let windows: *mut AnyObject = msg_send![app, windows];
+        if windows.is_null() {
+            return None;
+        }
+        let count: usize = msg_send![windows, count];
+        for i in 0..count {
+            let win: *mut AnyObject = msg_send![windows, objectAtIndex: i];
+            if win.is_null() {
+                continue;
+            }
+            let style: usize = msg_send![win, styleMask];
+            if (style & 1) == 0 {
+                continue;
+            }
+            let win_title: *mut AnyObject = msg_send![win, title];
+            if win_title.is_null() {
+                continue;
+            }
+            let same: Bool = msg_send![win_title, isEqualToString: &*want];
+            if same.as_bool() {
+                let mini: Bool = msg_send![win, isMiniaturized];
+                return Some(mini.as_bool());
+            }
+        }
+        None
+    }
+}
+
+/// macOS: brings MDM and its windows to the topmost foreground in front of all other apps when
+/// woken from the menu bar icon or the global hotkey (#558).
+#[cfg(target_os = "macos")]
+#[allow(unsafe_code)]
+pub fn macos_activate_and_show() {
+    use objc2::msg_send;
+    use objc2::runtime::{AnyObject, Bool};
+    // SAFETY: on the main thread (`ns_app`); activates `NSRunningApplication.currentApplication` and
+    // `NSApplication.sharedApplication`, and orders all titled windows to the front.
+    unsafe {
+        let Some(app) = ns_app() else {
+            return;
+        };
+        let null_obj: *mut AnyObject = std::ptr::null_mut();
+        activate_nsapp(app, true);
+        let windows: *mut AnyObject = msg_send![app, windows];
+        if !windows.is_null() {
+            let count: usize = msg_send![windows, count];
+            for i in 0..count {
+                let win: *mut AnyObject = msg_send![windows, objectAtIndex: i];
+                if win.is_null() {
+                    continue;
+                }
+                let style: usize = msg_send![win, styleMask];
+                if (style & 1) == 0 {
+                    continue;
+                }
+                let mini: Bool = msg_send![win, isMiniaturized];
+                if mini.as_bool() {
+                    let _: () = msg_send![win, deminiaturize: null_obj];
+                }
+                let _: () = msg_send![win, makeKeyAndOrderFront: null_obj];
+                let _: () = msg_send![win, orderFrontRegardless];
+            }
+        }
+    }
+}
+
+#[cfg(target_os = "macos")]
+#[allow(unsafe_code)]
+mod macos_hotkey {
+    use crate::hotkey::Shortcut;
+    use std::ffi::c_void;
+    use std::sync::Arc;
+    use std::sync::atomic::{AtomicBool, Ordering};
+
+    type OSStatus = i32;
+    type EventTargetRef = *mut c_void;
+    type EventHandlerCallRef = *mut c_void;
+    type EventRef = *mut c_void;
+    type EventHandlerRef = *mut c_void;
+    type EventHotKeyRef = *mut c_void;
+    type EventHandlerUPP =
+        unsafe extern "C" fn(EventHandlerCallRef, EventRef, *mut c_void) -> OSStatus;
+
+    #[repr(C)]
+    #[derive(Clone, Copy)]
+    struct EventTypeSpec {
+        event_class: u32,
+        event_kind: u32,
+    }
+
+    #[repr(C)]
+    #[derive(Clone, Copy)]
+    struct EventHotKeyID {
+        signature: u32,
+        id: u32,
+    }
+
+    const K_EVENT_CLASS_KEYBOARD: u32 = u32::from_be_bytes(*b"keyb");
+    const K_EVENT_HOT_KEY_PRESSED: u32 = 5;
+    const HOTKEY_SIGNATURE: u32 = u32::from_be_bytes(*b"MDMH");
+
+    #[link(name = "Carbon", kind = "framework")]
+    unsafe extern "C" {
+        fn GetApplicationEventTarget() -> EventTargetRef;
+        fn InstallEventHandler(
+            in_target: EventTargetRef,
+            in_handler: EventHandlerUPP,
+            in_num_types: u32,
+            in_list: *const EventTypeSpec,
+            in_user_data: *mut c_void,
+            out_ref: *mut EventHandlerRef,
+        ) -> OSStatus;
+        fn RemoveEventHandler(in_handler_ref: EventHandlerRef) -> OSStatus;
+        fn RegisterEventHotKey(
+            in_hot_key_code: u32,
+            in_hot_key_modifiers: u32,
+            in_hot_key_id: EventHotKeyID,
+            in_target: EventTargetRef,
+            in_options: u32,
+            out_ref: *mut EventHotKeyRef,
+        ) -> OSStatus;
+        fn UnregisterEventHotKey(in_hot_key_ref: EventHotKeyRef) -> OSStatus;
+    }
+
+    struct CallbackCtx {
+        fired: Arc<AtomicBool>,
+        ctx: egui::Context,
+    }
+
+    unsafe extern "C" fn hotkey_handler(
+        _next: EventHandlerCallRef,
+        _event: EventRef,
+        user_data: *mut c_void,
+    ) -> OSStatus {
+        if !user_data.is_null() {
+            // SAFETY: `user_data` points to `Box<CallbackCtx>` owned by `GlobalHotKeyOs` until
+            // after `RemoveEventHandler` completes in `Drop`.
+            let cb = unsafe { &*(user_data as *const CallbackCtx) };
+            cb.fired.store(true, Ordering::SeqCst);
+            cb.ctx.request_ui_pass(egui::ViewportId::ROOT);
+            cb.ctx.request_repaint();
+        }
+        0
+    }
+
+    pub struct GlobalHotKeyOs {
+        hotkey_ref: EventHotKeyRef,
+        handler_ref: EventHandlerRef,
+        _cb: Box<CallbackCtx>,
+    }
+
+    impl GlobalHotKeyOs {
+        pub fn register(
+            shortcut: Shortcut,
+            fired: Arc<AtomicBool>,
+            taken: Arc<AtomicBool>,
+            ctx: egui::Context,
+        ) -> Option<Self> {
+            let mut cb = Box::new(CallbackCtx { fired, ctx });
+            let user_data = (&mut *cb as *mut CallbackCtx).cast::<c_void>();
+            let spec = EventTypeSpec {
+                event_class: K_EVENT_CLASS_KEYBOARD,
+                event_kind: K_EVENT_HOT_KEY_PRESSED,
+            };
+            let mut handler_ref: EventHandlerRef = std::ptr::null_mut();
+            let mut hotkey_ref: EventHotKeyRef = std::ptr::null_mut();
+
+            // SAFETY: called on the main UI thread; installs a Carbon application event handler
+            // and registers the global hotkey with HIToolbox.
+            unsafe {
+                let target = GetApplicationEventTarget();
+                if target.is_null() {
+                    return None;
+                }
+                let status = InstallEventHandler(
+                    target,
+                    hotkey_handler,
+                    1,
+                    &spec,
+                    user_data,
+                    &mut handler_ref,
+                );
+                if status != 0 || handler_ref.is_null() {
+                    tracing::warn!("global hotkey: InstallEventHandler failed ({status})");
+                    return None;
+                }
+                let id = EventHotKeyID {
+                    signature: HOTKEY_SIGNATURE,
+                    id: 1,
+                };
+                let reg_status = RegisterEventHotKey(
+                    shortcut.key.carbon_vk(),
+                    shortcut.carbon_modifiers(),
+                    id,
+                    target,
+                    0,
+                    &mut hotkey_ref,
+                );
+                if reg_status != 0 || hotkey_ref.is_null() {
+                    let _ = RemoveEventHandler(handler_ref);
+                    taken.store(true, Ordering::SeqCst);
+                    tracing::warn!(
+                        "global hotkey: RegisterEventHotKey({}) failed ({reg_status})",
+                        shortcut.canonical()
+                    );
+                    return None;
+                }
+            }
+            tracing::info!("global hotkey registered: {}", shortcut.canonical());
+            Some(Self {
+                hotkey_ref,
+                handler_ref,
+                _cb: cb,
+            })
+        }
+    }
+
+    impl Drop for GlobalHotKeyOs {
+        fn drop(&mut self) {
+            // SAFETY: unregisters the hotkey and removes the handler before `_cb` is dropped.
+            unsafe {
+                if !self.hotkey_ref.is_null() {
+                    let _ = UnregisterEventHotKey(self.hotkey_ref);
+                    self.hotkey_ref = std::ptr::null_mut();
+                }
+                if !self.handler_ref.is_null() {
+                    let _ = RemoveEventHandler(self.handler_ref);
+                    self.handler_ref = std::ptr::null_mut();
+                }
+            }
+        }
+    }
+}
+
+/// Rename `from` to `to` without ever replacing an existing entry (`ErrorKind::AlreadyExists`
+/// when `to` is already there).
+#[allow(unsafe_code)]
+pub fn rename_no_replace(from: &Path, to: &Path) -> std::io::Result<()> {
+    use std::ffi::CString;
+    use std::os::unix::ffi::OsStrExt;
+    let from_c = CString::new(from.as_os_str().as_bytes())
+        .map_err(|_| std::io::Error::new(std::io::ErrorKind::InvalidInput, "interior NUL"))?;
+    let to_c = CString::new(to.as_os_str().as_bytes())
+        .map_err(|_| std::io::Error::new(std::io::ErrorKind::InvalidInput, "interior NUL"))?;
+
+    #[cfg(target_os = "macos")]
+    {
+        // SAFETY: both paths are valid NUL-terminated C strings alive for the call.
+        let rc = unsafe { libc::renamex_np(from_c.as_ptr(), to_c.as_ptr(), libc::RENAME_EXCL) };
+        if rc == 0 {
+            Ok(())
+        } else {
+            Err(std::io::Error::last_os_error())
+        }
+    }
+
+    #[cfg(not(target_os = "macos"))]
+    {
+        #[cfg(target_os = "linux")]
+        {
+            // SAFETY: AT_FDCWD with two valid NUL-terminated C strings and RENAME_NOREPLACE.
+            let rc = unsafe {
+                libc::syscall(
+                    libc::SYS_renameat2,
+                    libc::AT_FDCWD,
+                    from_c.as_ptr(),
+                    libc::AT_FDCWD,
+                    to_c.as_ptr(),
+                    libc::RENAME_NOREPLACE as libc::c_uint,
+                )
+            };
+            if rc == 0 {
+                return Ok(());
+            }
+            let err = std::io::Error::last_os_error();
+            if !matches!(err.raw_os_error(), Some(libc::ENOSYS | libc::EINVAL)) {
+                return Err(err);
+            }
+        }
+        // Android: the fallback alone (its app sandbox's system call filter isn't relied on for
+        // renameat2).
+        #[cfg(target_os = "android")]
+        let _ = (from_c, to_c);
+
+        fallback_rename_no_replace(from, to)
+    }
+}
+
+/// Non-replacing POSIX fallback when `RENAME_NOREPLACE` is unavailable (`ENOSYS` / `EINVAL` or
+/// non-Linux Unix):
+/// - Directories claim `to` atomically via `create_dir(to)` (`EEXIST` -> `AlreadyExists` even if
+///   `to` is an empty folder), then `fs::rename(from, to)` replaces only our own placeholder.
+/// - Files link atomically via `hard_link(from, to)` (`EEXIST` -> `AlreadyExists` without ever
+///   falling through to `fs::rename`), falling back to `symlink_metadata` + `fs::rename` only on
+///   filesystems that reject hard links (`EXDEV` / `EOPNOTSUPP` / `EPERM`).
+#[cfg_attr(target_os = "macos", allow(dead_code))]
+pub(crate) fn fallback_rename_no_replace(from: &Path, to: &Path) -> std::io::Result<()> {
+    let meta = std::fs::symlink_metadata(from)?;
+    if meta.is_dir() {
+        std::fs::create_dir(to)?;
+        if let Err(e) = std::fs::rename(from, to) {
+            let _ = std::fs::remove_dir(to);
+            return Err(e);
+        }
+        return Ok(());
+    }
+    match std::fs::hard_link(from, to) {
+        Ok(()) => {
+            if let Err(e) = std::fs::remove_file(from) {
+                let _ = std::fs::remove_file(to);
+                return Err(e);
+            }
+            Ok(())
+        }
+        Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => Err(e),
+        Err(_) => {
+            if std::fs::symlink_metadata(to).is_ok() {
+                return Err(std::io::Error::from(std::io::ErrorKind::AlreadyExists));
+            }
+            std::fs::rename(from, to)
+        }
+    }
+}
+
+#[cfg(target_os = "macos")]
+pub use macos_hotkey::GlobalHotKeyOs;
+
+#[cfg(test)]
+mod macos_focus_tests {
+    #[test]
+    fn macos_window_needs_lift_when_inactive_hidden_or_not_key() {
+        assert!(!super::macos_window_needs_lift(true, false, true));
+        assert!(super::macos_window_needs_lift(false, false, true));
+        assert!(super::macos_window_needs_lift(true, true, true));
+        assert!(super::macos_window_needs_lift(true, false, false));
+        assert!(super::macos_window_needs_lift(false, true, false));
+    }
+
+    /// AppKit off the main thread does nothing (`ns_app`): Download File Info's same address
+    /// again brought its window forward from a test's thread, and the first `NSApp` made there
+    /// trapped and ended the whole macOS test run (#1741).
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn appkit_off_the_main_thread_does_nothing() {
+        std::thread::spawn(|| {
+            assert!(super::ns_app().is_none());
+            super::macos_activate_app();
+            super::macos_unhide_app();
+            super::macos_hide_window();
+            super::macos_activate_and_show();
+            assert!(!super::macos_is_active_and_visible());
+            assert_eq!(
+                super::macos_bring_window_forward("Download File Info"),
+                None
+            );
+            assert_eq!(super::macos_window_miniaturized("Download File Info"), None);
+            super::dock_progress(Some(0.5));
+            super::dock_progress(None);
+        })
+        .join()
+        .expect("nothing traps or panics");
+    }
+}
+
+#[cfg(test)]
+mod dock_progress_tests {
+    use std::ffi::OsStr;
+
+    use super::launched_entry;
+
+    /// The entry a launcher named counts only for the process it started (#1777).
+    #[test]
+    fn the_launched_entry_is_ours_only_when_its_pid_is() {
+        let renamed = OsStr::new("/home/u/.local/share/applications/appimagekit_0f-mdm.desktop");
+        assert_eq!(
+            launched_entry(Some(renamed), Some("4242"), 4242).as_deref(),
+            Some("appimagekit_0f-mdm.desktop")
+        );
+        // A terminal started from the dock hands its own entry down to what runs in it.
+        let terminal = OsStr::new("/usr/share/applications/org.gnome.Terminal.desktop");
+        assert_eq!(launched_entry(Some(terminal), Some("4000"), 4242), None);
+        assert_eq!(launched_entry(Some(terminal), None, 4242), None);
+        assert_eq!(launched_entry(None, Some("4242"), 4242), None);
+        assert_eq!(
+            launched_entry(Some(OsStr::new("/tmp/notes.txt")), Some("4242"), 4242),
+            None
+        );
+        assert_eq!(
+            launched_entry(Some(OsStr::new("/x/.desktop")), Some("4242"), 4242),
+            None
+        );
+    }
+}
+
 #[cfg(all(test, target_os = "linux"))]
 mod tests {
     use zbus::zvariant::Value;
+
+    use super::{
+        Pick, WindowLib, X11_LIBS, X11Fit, choose_window_system, desktop_looks_after_x11,
+        install_command, menu_window_type, on_xwayland_server,
+    };
+
+    /// #277: each menu's window says which menu it is, as GTK's and Qt's do.
+    #[test]
+    fn menu_windows_have_their_x11_type() {
+        use crate::chrome::MenuKind;
+        use egui::X11WindowType;
+        assert_eq!(menu_window_type(MenuKind::Bar), X11WindowType::DropdownMenu);
+        assert_eq!(
+            menu_window_type(MenuKind::Context),
+            X11WindowType::PopupMenu
+        );
+        assert_eq!(menu_window_type(MenuKind::List), X11WindowType::Combo);
+        let b = super::menu_window(crate::window_builder(), MenuKind::Bar);
+        assert_eq!(b.override_redirect, Some(true));
+        assert_eq!(b.window_type, Some(X11WindowType::DropdownMenu));
+    }
+
+    /// PR #1360: a click gives the keyboard only in XWayland; plain Xorg keeps its window
+    /// manager's focus rules, native Wayland the compositor's.
+    #[test]
+    fn a_click_takes_the_keyboard_in_xwayland_only() {
+        use super::takes_keyboard_on_click as takes;
+        let ws = |wayland, x11| choose_window_system(wayland, x11, Pick::Auto, CARED, |_| true);
+        assert!(takes(&ws(true, true)), "XWayland");
+        assert!(!takes(&ws(false, true)), "plain Xorg");
+        assert!(!takes(&ws(true, false)), "native Wayland, the only system");
+        let wayland = choose_window_system(true, true, Pick::Wayland("test"), CARED, |_| true);
+        assert!(!takes(&wayland), "native Wayland chosen");
+    }
+
+    const X11_KEYBOARD: &str = "libxkbcommon-x11.so.0";
+
+    /// Every library loads but X11's keyboard.
+    fn without_x11_keyboard(lib: &WindowLib) -> bool {
+        lib.names[0] != X11_KEYBOARD
+    }
+
+    /// MDM's own choice, with the desktop looking after X11 programs (GNOME, KDE Plasma).
+    const CARED: fn() -> X11Fit = || X11Fit::CaredFor;
+
+    /// #265: without libxkbcommon-x11, an X11 session can't open the window (said, not a
+    /// panic); a Wayland session opens it on Wayland instead; with everything there, X11 as
+    /// before (#50).
+    #[test]
+    fn a_missing_x11_library_is_named_or_wayland_used() {
+        let x11_only = choose_window_system(false, true, Pick::Auto, CARED, without_x11_keyboard);
+        assert!(!x11_only.wayland);
+        let names: Vec<&str> = x11_only.missing.iter().map(|l| l.names[0]).collect();
+        assert_eq!(names, [X11_KEYBOARD]);
+
+        let both = choose_window_system(true, true, Pick::Auto, CARED, without_x11_keyboard);
+        assert!(both.wayland && both.missing.is_empty(), "{both:?}");
+        assert_eq!(both.x11_missing.len(), 1);
+        assert!(!both.x11_over_wayland);
+
+        let fine = choose_window_system(true, true, Pick::Auto, CARED, |_| true);
+        assert!(!fine.wayland && fine.x11_over_wayland && fine.missing.is_empty());
+        let asked =
+            choose_window_system(true, true, Pick::Wayland("MDM_WAYLAND=1"), CARED, |_| true);
+        assert!(asked.wayland && !asked.x11_over_wayland && asked.x11_missing.is_empty());
+
+        // Nothing loads: on Wayland, its own libraries are named.
+        let none = choose_window_system(true, false, Pick::Auto, CARED, |_| false);
+        assert!(none.wayland);
+        assert_eq!(none.missing[0].names[0], "libxkbcommon.so.0");
+    }
+
+    /// #624: MDM_WAYLAND first (1 or 0), then View → Window system's saved choice, then MDM's
+    /// own: the same however MDM is started, as the saved choice goes with every start.
+    #[test]
+    fn the_window_system_is_picked_the_same_way_at_every_start() {
+        use crate::settings::WindowSystemPick as Saved;
+        use std::ffi::OsStr;
+        let env = |v: &'static str| Some(OsStr::new(v));
+        assert_eq!(Pick::of(None, None), Pick::Auto);
+        assert_eq!(Pick::of(env(""), None), Pick::Auto);
+        assert_eq!(Pick::of(env("yes"), None), Pick::Auto);
+        assert!(matches!(
+            Pick::of(None, Some(Saved::Wayland)),
+            Pick::Wayland(_)
+        ));
+        assert!(matches!(Pick::of(None, Some(Saved::X11)), Pick::X11(_)));
+        assert!(matches!(
+            Pick::of(env("1"), Some(Saved::X11)),
+            Pick::Wayland(_)
+        ));
+        assert!(matches!(
+            Pick::of(env("0"), Some(Saved::Wayland)),
+            Pick::X11(_)
+        ));
+        assert!(matches!(Pick::of(env("0"), None), Pick::X11(_)));
+    }
+
+    /// #624: MDM chooses X11 (XWayland: its menus placed under their titles, its window hidden in
+    /// the tray) unless X11's windows would be scaled up, blurry: a scaled screen, and nothing
+    /// to tell X11 programs (Hyprland at 1.5, labwc or sway at 2). A choice made wins either
+    /// way; the desktop is only asked when it decides.
+    #[test]
+    fn mdm_chooses_wayland_where_x11_windows_would_be_scaled() {
+        let ok = |_: &WindowLib| true;
+        let scaled = choose_window_system(true, true, Pick::Auto, || X11Fit::Scaled, ok);
+        assert!(scaled.wayland && scaled.both, "{scaled:?}");
+        let unscaled = choose_window_system(true, true, Pick::Auto, || X11Fit::Unscaled, ok);
+        assert!(!unscaled.wayland && unscaled.x11_over_wayland && unscaled.both);
+        let cared = choose_window_system(true, true, Pick::Auto, CARED, ok);
+        assert!(!cared.wayland && cared.x11_over_wayland && cared.both);
+        let x11 = choose_window_system(true, true, Pick::X11("saved"), || panic!("asked"), ok);
+        assert!(!x11.wayland && x11.x11_over_wayland && x11.why == "saved");
+        let wl = choose_window_system(true, true, Pick::Wayland("saved"), || panic!("asked"), ok);
+        assert!(wl.wayland && wl.why == "saved");
+        // One system only: no choice to offer, nothing asked.
+        let x11_session =
+            choose_window_system(false, true, Pick::Wayland("saved"), || panic!(), ok);
+        assert!(!x11_session.wayland && !x11_session.both && !x11_session.x11_over_wayland);
+        let wayland_only = choose_window_system(true, false, Pick::X11("saved"), || panic!(), ok);
+        assert!(wayland_only.wayland && !wayland_only.both);
+    }
+
+    /// Started without WAYLAND_DISPLAY in a Wayland session, MDM sees an X11 session only: its
+    /// windows are XWayland's when the X server is (they swap without waiting there, so a dialog
+    /// answers a click at once while the main window is out of sight). The server is asked only
+    /// for an X11-only session MDM can open its windows in.
+    #[test]
+    fn an_x11_only_session_on_xwayland_is_xwaylands() {
+        let ok = |_: &WindowLib| true;
+        let x11_only = || choose_window_system(false, true, Pick::Auto, || panic!(), ok);
+        let on_xwayland = on_xwayland_server(x11_only(), || true);
+        assert!(!on_xwayland.wayland && on_xwayland.x11_over_wayland && !on_xwayland.both);
+        assert!(on_xwayland.why.contains("XWayland"), "{on_xwayland:?}");
+        let xorg = on_xwayland_server(x11_only(), || false);
+        assert_eq!(xorg, x11_only());
+        // A Wayland session's choice stands; the server isn't asked.
+        let asked = || -> bool { panic!("asked") };
+        let wayland = choose_window_system(true, true, Pick::Wayland("saved"), || panic!(), ok);
+        assert_eq!(on_xwayland_server(wayland, asked).why, "saved");
+        let x11 = choose_window_system(true, true, Pick::X11("saved"), || panic!(), ok);
+        assert!(on_xwayland_server(x11, asked).x11_over_wayland);
+        // X11's libraries missing: nothing opens on it, nothing to pace.
+        let missing = choose_window_system(false, true, Pick::Auto, || panic!(), |_| false);
+        assert!(!on_xwayland_server(missing, asked).x11_over_wayland);
+    }
+
+    /// The desktops that start a settings daemon for XWayland's programs, by
+    /// XDG_CURRENT_DESKTOP; the others are asked through XSETTINGS itself.
+    #[test]
+    fn gnome_and_plasma_look_after_x11_programs() {
+        for d in ["GNOME", "ubuntu:GNOME", "KDE", "Budgie:GNOME", "gnome"] {
+            assert!(desktop_looks_after_x11(d), "{d}");
+        }
+        for d in [
+            "",
+            "labwc:wlroots",
+            "Hyprland",
+            "sway",
+            "niri",
+            "river",
+            "Wayfire",
+        ] {
+            assert!(!desktop_looks_after_x11(d), "{d}");
+        }
+    }
+
+    /// The package to install, by the distribution's family (/etc/os-release's ID and ID_LIKE).
+    #[test]
+    fn the_install_command_fits_the_distribution() {
+        let keyboard = [&X11_LIBS[0]];
+        let cases = [
+            (
+                "ID=debian
+",
+                Some("sudo apt install libxkbcommon-x11-0"),
+            ),
+            (
+                "ID=linuxmint
+ID_LIKE=\"ubuntu debian\"
+",
+                Some("sudo apt install libxkbcommon-x11-0"),
+            ),
+            (
+                "ID=fedora
+",
+                Some("sudo dnf install libxkbcommon-x11"),
+            ),
+            (
+                "ID=\"rocky\"
+ID_LIKE=\"rhel centos fedora\"
+",
+                Some("sudo dnf install libxkbcommon-x11"),
+            ),
+            (
+                "ID=\"opensuse-tumbleweed\"
+ID_LIKE=\"opensuse suse\"
+",
+                Some("sudo zypper install libxkbcommon-x11-0"),
+            ),
+            (
+                "ID=arch
+",
+                Some("sudo pacman -S libxkbcommon-x11"),
+            ),
+            (
+                "ID=endeavouros
+ID_LIKE=arch
+",
+                Some("sudo pacman -S libxkbcommon-x11"),
+            ),
+            (
+                "ID=alpine
+",
+                Some("sudo apk add libxkbcommon"),
+            ),
+            (
+                "ID=nixos
+",
+                None,
+            ),
+            ("", None),
+        ];
+        for (release, want) in cases {
+            assert_eq!(
+                install_command(&keyboard, release).as_deref(),
+                want,
+                "{release}"
+            );
+        }
+        // Two libraries from one package are asked once (Arch's libx11).
+        let xlib = [&X11_LIBS[2], &X11_LIBS[3]];
+        assert_eq!(
+            install_command(
+                &xlib, "ID=arch
+"
+            )
+            .as_deref(),
+            Some("sudo pacman -S libx11")
+        );
+    }
 
     /// `ReadOne` answers the number, `Read` the number wrapped in one more variant.
     #[test]
@@ -1513,6 +5509,27 @@ mod tests {
         }
     }
 
+    /// A window manager's session reads GNOME's dark settings (what its users set for GTK
+    /// programs, #324); a desktop with theme settings of its own keeps to those.
+    #[test]
+    fn window_managers_read_gnomes_settings() {
+        for wm in ["hyprland", "sway", "i3", "niri", "river", "wayfire", ""] {
+            assert!(super::window_manager_session(wm), "{wm:?}");
+        }
+        for desktop in [
+            "gnome",
+            "ubuntu:gnome",
+            "kde",
+            "xfce",
+            "x-cinnamon",
+            "mate",
+            "lxqt",
+            "cosmic",
+        ] {
+            assert!(!super::window_manager_session(desktop), "{desktop:?}");
+        }
+    }
+
     #[test]
     fn gnome_color_scheme_and_gtk_settings() {
         assert_eq!(super::scheme_word("prefer-dark"), Some(true));
@@ -1548,7 +5565,6 @@ mod tests {
     /// own, so the test runs itself again as a child with it (no `set_var` in a test).
     #[test]
     fn show_in_folder_never_waits_for_the_file_manager() {
-        use std::os::unix::fs::PermissionsExt;
         use std::time::{Duration, Instant};
         if let Some(file) = std::env::var_os(SHOW_CHILD) {
             let file = std::path::PathBuf::from(file);
@@ -1575,9 +5591,7 @@ mod tests {
         std::fs::write(&file, b"test").unwrap();
         let opened = folder.join("opened.txt");
         let tool = |name: &str, body: String| {
-            let p = bin.join(name);
-            std::fs::write(&p, format!("#!/bin/sh\n{body}\n")).unwrap();
-            std::fs::set_permissions(&p, std::fs::Permissions::from_mode(0o755)).unwrap();
+            super::write_program(&bin.join(name), format!("#!/bin/sh\n{body}\n").as_bytes());
         };
         tool("gdbus", "exec sleep 30".into());
         tool("xdg-open", format!("echo \"$1\" > '{}'", opened.display()));
@@ -1619,12 +5633,444 @@ mod tests {
     }
 }
 
+/// Write a program a test then runs: `content` goes to `path`, executable.
+///
+/// A `sh` of its own writes it, never this process: a file written here while another test's
+/// thread starts a program is handed to that child still open for writing, and Linux refuses to
+/// run a file open for writing anywhere ("Text file busy"), so running it would fail now and
+/// then.
 #[cfg(test)]
-mod startup_tests {
-    use super::{entry_program, startup_entry, startup_outdated};
+fn write_program(path: &Path, content: &[u8]) {
+    use std::io::Write;
+    let mut sh = Command::new("/bin/sh")
+        .args(["-c", "cat > \"$1\" && chmod 755 \"$1\"", "sh"])
+        .arg(path)
+        .stdin(Stdio::piped())
+        .spawn()
+        .unwrap();
+    sh.stdin.take().unwrap().write_all(content).unwrap();
+    assert!(sh.wait().unwrap().success(), "{}", path.display());
+}
+
+#[cfg(all(test, target_os = "linux"))]
+mod session_end_tests {
+    use super::{SessionEnd, again_ends_now, ask_end, hear_signals, ignored, session_ending};
+    use std::time::Duration;
+
+    #[test]
+    fn each_end_is_kept_as_its_own_code_and_none_as_zero() {
+        for why in SessionEnd::ALL {
+            assert_ne!(why.code(), 0);
+            assert_eq!(SessionEnd::of_code(why.code()), Some(why));
+        }
+        assert_eq!(SessionEnd::of_code(0), None);
+        assert_eq!(SessionEnd::of_code(99), None);
+        assert_eq!(SessionEnd::Terminated.signal(), Some(libc::SIGTERM));
+        assert_eq!(SessionEnd::DisplayLost.signal(), None);
+    }
+
+    /// Once the end is under way, only Ctrl+C again cuts it short: systemd's SIGHUP right after
+    /// its SIGTERM at shutdown (seen in the lab's VM) must not.
+    #[test]
+    fn only_ctrl_c_again_cuts_the_end_short() {
+        assert!(again_ends_now(SessionEnd::Interrupted));
+        assert!(!again_ends_now(SessionEnd::HungUp));
+        assert!(!again_ends_now(SessionEnd::Terminated));
+        assert!(!again_ends_now(SessionEnd::DisplayLost));
+    }
+
+    /// A real SIGHUP to this process (tokio's handler in place, so it doesn't end it): the end is
+    /// asked for, the window woken, and `session_ending` gives it to the window's next frame. A
+    /// second ask is refused (Ctrl+C again would end the process: not tried here). The only test
+    /// that touches the end's flag (it's the process's).
+    #[test]
+    #[allow(unsafe_code)]
+    fn a_signal_asks_for_the_end_and_wakes_the_window_once() {
+        if ignored(libc::SIGHUP) {
+            // Run under nohup: MDM leaves an ignored SIGHUP ignored, so nothing would come.
+            return;
+        }
+        assert_eq!(session_ending(), None);
+        let rt = tokio::runtime::Runtime::new().unwrap();
+        let (tx, woken) = std::sync::mpsc::channel();
+        let tx = std::sync::Mutex::new(tx);
+        hear_signals(
+            rt.handle(),
+            std::sync::Arc::new(move || {
+                let _ = tx.lock().unwrap().send(());
+            }),
+            None,
+        );
+        // The listeners are spawned tasks: once SIGHUP's handler is tokio's (the default one
+        // would end the test's process), and its listener settled, one SIGHUP.
+        let handled = |sig| {
+            // SAFETY: zeroed is a valid `sigaction` for the call to fill.
+            let mut now: libc::sigaction = unsafe { std::mem::zeroed() };
+            // SAFETY: a null new action only reads the current one.
+            unsafe { libc::sigaction(sig, std::ptr::null(), &mut now) };
+            now.sa_sigaction != libc::SIG_DFL
+        };
+        let mut waited = 0;
+        while !handled(libc::SIGHUP) {
+            assert!(waited < 100, "SIGHUP's handler wasn't installed");
+            std::thread::sleep(Duration::from_millis(20));
+            waited += 1;
+        }
+        std::thread::sleep(Duration::from_millis(200));
+        // SAFETY: a signal to this process, which tokio's handler (installed above) takes.
+        unsafe { libc::kill(libc::getpid(), libc::SIGHUP) };
+        assert!(
+            woken.recv_timeout(Duration::from_secs(5)).is_ok(),
+            "the window wasn't woken"
+        );
+        assert_eq!(session_ending(), Some(SessionEnd::HungUp));
+        // Asked again (here directly: a second signal would end the test's process).
+        assert!(!ask_end(SessionEnd::Terminated));
+        assert_eq!(session_ending(), Some(SessionEnd::HungUp));
+    }
+}
+
+#[cfg(test)]
+mod host_copy_tests {
+    use super::{HOST, MANIFEST, install_host_copy, registration_in, registration_with, runs};
+    use crate::extension::Registration;
+    use mdm_ipc::browsers::Family;
     use std::path::Path;
 
-    /// The entries 0.3.0 and earlier wrote: the program alone.
+    fn program(dir: &Path, name: &str, body: &str) -> std::path::PathBuf {
+        use std::os::unix::fs::PermissionsExt;
+        let p = dir.join(name);
+        std::fs::write(&p, format!("#!/bin/sh\n{body}\n")).unwrap();
+        std::fs::set_permissions(&p, std::fs::Permissions::from_mode(0o755)).unwrap();
+        p
+    }
+
+    /// #253: the AppImage's helper is copied out of its mount, executable, with the AppImage's
+    /// path beside it; a copy that went missing is made again at the next start.
+    #[test]
+    fn the_helper_is_copied_and_repaired() {
+        let t = tempfile::tempdir().unwrap();
+        let from = program(t.path(), "mount-host", "echo one");
+        let dir = t.path().join("data/browser-host");
+        let image = Path::new("/home/u/Apps/MDM.AppImage");
+        let copy = install_host_copy(&from, &dir, image).unwrap();
+        assert_eq!(copy, dir.join(HOST));
+        assert!(runs(&copy));
+        assert_eq!(std::fs::read(&copy).unwrap(), std::fs::read(&from).unwrap());
+        assert_eq!(
+            std::fs::read_to_string(dir.join("app-path")).unwrap(),
+            "/home/u/Apps/MDM.AppImage"
+        );
+        // Moved by an AppImage manager, and the copy deleted: both put right.
+        std::fs::remove_file(&copy).unwrap();
+        let moved = Path::new("/home/u/Applications/mdm.appimage");
+        install_host_copy(&from, &dir, moved).unwrap();
+        assert!(runs(&copy));
+        assert_eq!(
+            std::fs::read_to_string(dir.join("app-path")).unwrap(),
+            moved.to_str().unwrap()
+        );
+        // Not executable any more: made so again.
+        {
+            use std::os::unix::fs::PermissionsExt;
+            std::fs::set_permissions(&copy, std::fs::Permissions::from_mode(0o644)).unwrap();
+        }
+        assert!(!runs(&copy));
+        install_host_copy(&from, &dir, moved).unwrap();
+        assert!(runs(&copy));
+        // Nothing temporary is left behind.
+        let left: Vec<_> = std::fs::read_dir(&dir).unwrap().flatten().collect();
+        assert_eq!(left.len(), 2, "{left:?}");
+    }
+
+    /// #253: a browser still runs the old copy (writing over a running program fails with "Text
+    /// file busy"): the new one replaces it all the same, and the old one keeps running.
+    #[test]
+    fn the_helper_is_replaced_while_a_browser_runs_it() {
+        let t = tempfile::tempdir().unwrap();
+        let dir = t.path().join("browser-host");
+        std::fs::create_dir_all(&dir).unwrap();
+        // A real program (a script would run as the shell, its file only read). The shell, which
+        // runs under any name: Ubuntu 26.04's `sleep` is one program for every core tool, telling
+        // them apart by the name it's started under, so a copy of it named after the helper ended
+        // at once. `; :` keeps the shell from replacing itself with `sleep`.
+        let old = dir.join(HOST);
+        super::write_program(&old, &std::fs::read("/bin/sh").unwrap());
+        let mut running = std::process::Command::new(&old)
+            .args(["-c", "sleep 30; :"])
+            .spawn()
+            .unwrap();
+        std::thread::sleep(std::time::Duration::from_millis(200));
+        assert!(running.try_wait().unwrap().is_none(), "the old copy runs");
+        assert!(
+            std::fs::write(&old, b"x").is_err() || cfg!(target_os = "macos"),
+            "Linux refuses to write over a running program"
+        );
+        let from = program(t.path(), "new-host", "echo two");
+        let copy = install_host_copy(&from, &dir, Path::new("/x.AppImage")).unwrap();
+        assert_eq!(std::fs::read(&copy).unwrap(), std::fs::read(&from).unwrap());
+        assert!(
+            running.try_wait().unwrap().is_none(),
+            "the old copy still runs"
+        );
+        let _ = running.kill();
+        let _ = running.wait();
+    }
+
+    #[test]
+    fn a_copy_that_cant_be_made_says_why() {
+        let t = tempfile::tempdir().unwrap();
+        let err = install_host_copy(
+            &t.path().join("no-such-host"),
+            &t.path().join("browser-host"),
+            Path::new("/x.AppImage"),
+        )
+        .unwrap_err();
+        assert!(err.contains("no-such-host"), "{err}");
+    }
+
+    /// Test browser integration: every user folder must have the manifest, naming a helper that
+    /// runs; a manifest naming a missing helper is said as such (#253).
+    #[test]
+    fn registration_reads_the_manifests_and_their_helper() {
+        let t = tempfile::tempdir().unwrap();
+        let helper = program(t.path(), HOST, "true");
+        let (a, b) = (t.path().join("a"), t.path().join("b"));
+        for d in [&a, &b] {
+            std::fs::create_dir_all(d).unwrap();
+        }
+        let write = |dir: &Path, path: &Path| {
+            let json =
+                serde_json::json!({ "name": "com.misterdownloadmanager.host", "path": path });
+            std::fs::write(dir.join(MANIFEST), json.to_string()).unwrap();
+        };
+        let dirs = || vec![(a.clone(), Family::Chromium), (b.clone(), Family::Gecko)];
+        assert_eq!(registration_in(vec![], false), Registration::NoBrowser);
+        assert_eq!(registration_in(dirs(), false), Registration::Missing);
+        write(&a, &helper);
+        assert_eq!(
+            registration_in(dirs(), false),
+            Registration::Missing,
+            "one browser's folder lacks it"
+        );
+        assert_eq!(
+            registration_in(dirs(), true),
+            Registration::Ready,
+            "everyone's: one is enough"
+        );
+        write(&b, &helper);
+        assert_eq!(registration_in(dirs(), false), Registration::Ready);
+        let gone = t.path().join("gone/misterdownloadmanager-nmhost");
+        write(&b, &gone);
+        assert_eq!(
+            registration_in(dirs(), false),
+            Registration::HelperMissing(gone.clone())
+        );
+        assert_eq!(registration_in(dirs(), true), Registration::Ready);
+    }
+
+    /// #1218: a browser's folder the system refused (macOS: "Operation not permitted") is said
+    /// as such, with the folder; one that works for everyone is still enough; Linux never says
+    /// it (`registration_in` asks only on macOS).
+    #[test]
+    fn a_refused_folder_is_said_as_refused() {
+        let t = tempfile::tempdir().unwrap();
+        let helper = program(t.path(), HOST, "true");
+        let (a, b) = (t.path().join("a"), t.path().join("b"));
+        std::fs::create_dir_all(&a).unwrap();
+        let json = serde_json::json!({ "name": "com.misterdownloadmanager.host", "path": helper });
+        std::fs::write(a.join(MANIFEST), json.to_string()).unwrap();
+        let dirs = || vec![(a.clone(), Family::Chromium), (b.clone(), Family::Chromium)];
+        let refuses_b = |d: &Path| d == b;
+        assert_eq!(
+            registration_with(dirs(), false, &refuses_b),
+            Registration::Refused(b.clone())
+        );
+        assert_eq!(
+            registration_with(dirs(), true, &refuses_b),
+            Registration::Ready
+        );
+        assert_eq!(
+            registration_with(dirs(), false, &|_| false),
+            Registration::Missing
+        );
+        if cfg!(target_os = "linux") {
+            assert_eq!(registration_in(dirs(), false), Registration::Missing);
+        }
+    }
+}
+
+// ---- pop-ups that wait (#1773, hold.rs) ---------------------------------------------------
+
+/// The session's lock as logind last said it (`LockedHint`): 0 not known, 1 unlocked, 2 locked.
+#[cfg(target_os = "linux")]
+static SESSION_LOCKED: std::sync::atomic::AtomicU8 = std::sync::atomic::AtomicU8::new(0);
+
+/// Linux: why MDM's pop-ups wait now: the session locked (logind's `LockedHint`, which GNOME's
+/// and KDE's lock screens set), or the active X11 window full screen (`_NET_WM_STATE_FULLSCREEN`:
+/// a game, a video, a presentation; on Wayland, the programs that run on XWayland, as most games
+/// do). A Wayland program's own full screen can't be seen: Wayland tells no program about
+/// another's windows. Nor is the desktop's idle inhibition taken for "busy": a video playing in a
+/// window, or music, holds it too. None where neither can be known: pop-ups show as before.
+#[cfg(target_os = "linux")]
+pub fn pop_ups_wait() -> Option<crate::hold::Busy> {
+    watch_session_lock();
+    if SESSION_LOCKED.load(std::sync::atomic::Ordering::Relaxed) == 2 {
+        return Some(crate::hold::Busy::Away);
+    }
+    active_window_full_screen().then_some(crate::hold::Busy::FullScreen)
+}
+
+/// Follows logind's `LockedHint` for this session on a thread of its own, from the first call.
+#[cfg(target_os = "linux")]
+fn watch_session_lock() {
+    static WATCH: std::sync::Once = std::sync::Once::new();
+    WATCH.call_once(|| {
+        let _ = std::thread::Builder::new()
+            .name("session-lock".into())
+            .spawn(|| {
+                let set = |locked: bool| {
+                    let v = if locked { 2 } else { 1 };
+                    if SESSION_LOCKED.swap(v, std::sync::atomic::Ordering::Relaxed) != v {
+                        tracing::info!(
+                            "the session is {}",
+                            if locked { "locked" } else { "unlocked" }
+                        );
+                    }
+                };
+                let watch = || -> zbus::Result<()> {
+                    let conn = zbus::blocking::Connection::system()?;
+                    // The user's graphical session, whose screen locks (logind's `User.Display`);
+                    // else "auto": this program's session, or its user's graphical one when the
+                    // program runs outside a session (started by the desktop's systemd user
+                    // manager); "self" on a logind before "auto". The program's own session can
+                    // be another one, without a screen (a remote login that started it).
+                    let display = zbus::blocking::Proxy::new(
+                        &conn,
+                        "org.freedesktop.login1",
+                        "/org/freedesktop/login1/user/self",
+                        "org.freedesktop.login1.User",
+                    )
+                    .and_then(|user| {
+                        user.get_property::<(String, zbus::zvariant::OwnedObjectPath)>("Display")
+                    })
+                    .ok()
+                    .map(|(_, path)| path.to_string())
+                    .filter(|path| path != "/");
+                    let session = display
+                        .into_iter()
+                        .chain([
+                            "/org/freedesktop/login1/session/auto".to_owned(),
+                            "/org/freedesktop/login1/session/self".to_owned(),
+                        ])
+                        .find_map(|path| {
+                            let p = zbus::blocking::Proxy::new(
+                                &conn,
+                                "org.freedesktop.login1",
+                                path.clone(),
+                                "org.freedesktop.login1.Session",
+                            )
+                            .ok()?;
+                            let now = p.get_property::<bool>("LockedHint").ok()?;
+                            Some((p, now, path))
+                        });
+                    let Some((session, now, path)) = session else {
+                        return Err(zbus::Error::Failure("no session of logind's".into()));
+                    };
+                    tracing::info!("the session's lock: followed on {path}");
+                    set(now);
+                    for change in session.receive_property_changed::<bool>("LockedHint") {
+                        set(change.get()?);
+                    }
+                    Ok(())
+                };
+                if let Err(e) = watch() {
+                    tracing::info!("the session's lock isn't known: {e}");
+                }
+            });
+    });
+}
+
+/// The X server's connection for [`active_window_full_screen`], and the atoms it asks with.
+#[cfg(target_os = "linux")]
+struct FullScreenLook {
+    conn: x11rb::rust_connection::RustConnection,
+    root: u32,
+    active: u32,
+    state: u32,
+    full: u32,
+}
+
+/// Whether the X server's active window is full screen (EWMH). False without an X server.
+#[cfg(target_os = "linux")]
+fn active_window_full_screen() -> bool {
+    use x11rb::connection::Connection;
+    use x11rb::protocol::xproto::{AtomEnum, ConnectionExt};
+    // Not tried yet: None; no X server: Some(None).
+    static X11: std::sync::Mutex<Option<Option<FullScreenLook>>> = std::sync::Mutex::new(None);
+    if std::env::var_os("DISPLAY").is_none_or(|d| d.is_empty()) {
+        return false;
+    }
+    let Ok(mut x11) = X11.lock() else {
+        return false;
+    };
+    let connect = || -> Result<FullScreenLook, Box<dyn std::error::Error>> {
+        let (conn, screen) = x11rb::rust_connection::RustConnection::connect(None)?;
+        let atom = |name: &[u8]| -> Result<u32, Box<dyn std::error::Error>> {
+            Ok(conn.intern_atom(false, name)?.reply()?.atom)
+        };
+        let (active, state, full) = (
+            atom(b"_NET_ACTIVE_WINDOW")?,
+            atom(b"_NET_WM_STATE")?,
+            atom(b"_NET_WM_STATE_FULLSCREEN")?,
+        );
+        let root = conn.setup().roots[screen].root;
+        Ok(FullScreenLook {
+            conn,
+            root,
+            active,
+            state,
+            full,
+        })
+    };
+    let look = x11.get_or_insert_with(|| connect().ok());
+    let Some(x) = look.as_ref() else {
+        return false;
+    };
+    let ask = || -> Result<bool, Box<dyn std::error::Error>> {
+        let active = x
+            .conn
+            .get_property(false, x.root, x.active, AtomEnum::WINDOW, 0, 1)?
+            .reply()?;
+        let Some(window) = active.value32().and_then(|mut v| v.next()) else {
+            return Ok(false);
+        };
+        if window == x11rb::NONE {
+            return Ok(false);
+        }
+        let state = x
+            .conn
+            .get_property(false, window, x.state, AtomEnum::ATOM, 0, 64)?
+            .reply()?;
+        Ok(state.value32().is_some_and(|mut v| v.any(|a| a == x.full)))
+    };
+    match ask() {
+        Ok(full) => full,
+        Err(_) => {
+            // A window gone between the two questions, or the connection lost: asked again
+            // next time, over a new connection.
+            *x11 = None;
+            false
+        }
+    }
+}
+
+#[cfg(test)]
+mod startup_tests {
+    use super::{DELETED, StartupState, entry_program, present, startup_entry, startup_state};
+    use std::path::{Path, PathBuf};
+
+    /// The entries versions before 0.5.0 wrote: the program alone.
     fn old_entry(exe: &str, macos: bool) -> String {
         if macos {
             format!(
@@ -1634,6 +6080,11 @@ mod startup_tests {
         } else {
             format!("[Desktop Entry]\nType=Application\nExec=\"{exe}\"\nTerminal=false\n")
         }
+    }
+
+    /// What an entry does for `exe` on a system where every program named is there, as named.
+    fn state(text: &str, exe: &str, macos: bool) -> StartupState {
+        startup_state(text, Path::new(exe), macos, |p| Some(PathBuf::from(p)))
     }
 
     /// The autostart entry and the LaunchAgent start MDM with `/startup` (#226), and name the
@@ -1650,7 +6101,7 @@ mod startup_tests {
                 let text = startup_entry(Path::new(exe), macos);
                 assert!(text.contains("/startup"), "{text}");
                 assert_eq!(entry_program(&text, macos).as_deref(), Some(exe), "{text}");
-                assert!(!startup_outdated(&text, Path::new(exe), macos));
+                assert_eq!(state(&text, exe, macos), StartupState::Ours, "{text}");
             }
         }
         let desktop = startup_entry(Path::new("/opt/mdm/misterdownloadmanager"), false);
@@ -1661,32 +6112,136 @@ mod startup_tests {
         ));
     }
 
-    /// An entry of 0.3.0 and earlier for this program is written again; another copy's is not.
+    /// An entry of a version before 0.5.0 for this program is written again; another copy's is not.
     #[test]
     fn old_startup_entries_are_rewritten() {
         let exe = "/home/ana/Apps/Mister Download Manager.AppImage";
         for macos in [false, true] {
-            assert!(startup_outdated(
-                &old_entry(exe, macos),
-                Path::new(exe),
-                macos
-            ));
-            assert!(!startup_outdated(
-                &old_entry("/elsewhere/mdm.AppImage", macos),
-                Path::new(exe),
-                macos
-            ));
+            assert_eq!(
+                state(&old_entry(exe, macos), exe, macos),
+                StartupState::Outdated
+            );
+            assert_eq!(
+                state(&old_entry("/elsewhere/mdm.AppImage", macos), exe, macos),
+                StartupState::Other
+            );
         }
-        assert!(!startup_outdated("", Path::new(exe), false));
+    }
+
+    /// #1484: an entry that starts nothing isn't "on". One naming the path this program had
+    /// before an upgrade replaced it while it ran, or a program that's gone, is stale (written
+    /// again at the next start, or when Options turns it on); so is one naming no program.
+    #[test]
+    fn an_entry_naming_a_program_that_is_gone_is_stale() {
+        let exe = "/usr/bin/misterdownloadmanager";
+        let replaced = format!("{exe}{DELETED}");
+        let text = startup_entry(Path::new(&replaced), false);
+        assert_eq!(state(&text, exe, false), StartupState::Stale, "{text}");
+        let moved = "/home/ana/Apps/MDM-0.5.1.AppImage";
+        let gone = |p: &str| (p != moved).then(|| PathBuf::from(p));
+        for macos in [false, true] {
+            let text = startup_entry(Path::new(moved), macos);
+            assert_eq!(
+                startup_state(&text, Path::new(exe), macos, gone),
+                StartupState::Stale
+            );
+        }
+        assert_eq!(state("", exe, false), StartupState::Stale);
+        assert_eq!(
+            state("[Desktop Entry]\nExec=\n", exe, false),
+            StartupState::Stale
+        );
+    }
+
+    /// The program named through a link (/usr/bin to /opt) is this one all the same.
+    #[test]
+    fn a_link_to_this_program_is_this_program() {
+        let exe = "/opt/mdm/misterdownloadmanager";
+        let text = startup_entry(Path::new("/usr/bin/misterdownloadmanager"), false);
+        let links = |p: &str| {
+            Some(PathBuf::from(if p == "/usr/bin/misterdownloadmanager" {
+                exe
+            } else {
+                p
+            }))
+        };
+        assert_eq!(
+            startup_state(&text, Path::new(exe), false, links),
+            StartupState::Ours
+        );
+    }
+
+    /// #1484: an entry turned off in the desktop's startup settings (Cinnamon's and GNOME's
+    /// switch writes X-GNOME-Autostart-enabled=false; Hidden=true is the specification's own) is
+    /// off, whatever it starts; only the [Desktop Entry] group counts.
+    #[test]
+    fn an_entry_turned_off_in_the_desktops_settings_is_off() {
+        let exe = "/usr/bin/misterdownloadmanager";
+        let on = startup_entry(Path::new(exe), false);
+        assert!(on.contains("X-GNOME-Autostart-enabled=true"));
+        let off = on.replace(
+            "X-GNOME-Autostart-enabled=true",
+            "X-GNOME-Autostart-enabled=false",
+        );
+        assert_eq!(state(&off, exe, false), StartupState::Off);
+        assert_eq!(
+            state(&format!("{on}Hidden=true\n"), exe, false),
+            StartupState::Off
+        );
+        assert_eq!(
+            state(
+                &format!("{on}X-MATE-Autostart-enabled = False\n"),
+                exe,
+                false
+            ),
+            StartupState::Off
+        );
+        assert_eq!(
+            state(&format!("{on}Hidden=false\n"), exe, false),
+            StartupState::Ours
+        );
+        assert_eq!(
+            state(
+                &format!("{on}\n[Desktop Action x]\nHidden=true\n"),
+                exe,
+                false
+            ),
+            StartupState::Ours
+        );
+    }
+
+    /// The running program's path without Linux's " (deleted)", which an upgrade adds to it
+    /// while it runs: the new file is where the old one was.
+    #[test]
+    fn a_replaced_programs_path_is_where_its_new_file_is() {
+        assert_eq!(
+            present(PathBuf::from(format!("/nowhere/mdm-test-program{DELETED}"))),
+            PathBuf::from("/nowhere/mdm-test-program")
+        );
+        assert_eq!(
+            present(PathBuf::from("/usr/bin/misterdownloadmanager")),
+            PathBuf::from("/usr/bin/misterdownloadmanager")
+        );
+        // A file that really is named so stays as it is.
+        let dir = tempfile::tempdir().unwrap();
+        let named = dir.path().join(format!("odd{DELETED}"));
+        std::fs::write(&named, b"").unwrap();
+        assert_eq!(present(named.clone()), named);
     }
 }
-
 // Sign-in secrets in the system's keychain (#44, secrets.rs). Linux: the Secret Service
 // (GNOME Keyring, KeePassXC, KDE's wallet in its Secret Service mode) over D-Bus, its default
 // collection only, and only while it is unlocked: MDM never unlocks it nor answers a prompt
 // (desktops that log in on their own often have a locked keyring, #164), so a locked or missing
 // keyring leaves the secrets in the owner-only settings. macOS: the login keychain's generic
 // passwords (SecItemAdd / SecItemCopyMatching, through security-framework).
+
+// Android: the keystore, exact alarms and wake locks, which the Android app holds (android.rs).
+#[cfg(target_os = "android")]
+pub use crate::android::{
+    default_browser, file_icon, keep_awake, keychain_delete, keychain_list, keychain_probe,
+    keychain_read, keychain_write, thumbnail, wake_at,
+};
 
 #[cfg(target_os = "linux")]
 pub use secret_service::{
@@ -2014,6 +6569,11 @@ pub fn wake_support() -> crate::wake::Support {
     {
         crate::wake::Support::MacAdmin
     }
+    // Android: an exact alarm starts the app, once the Android app is there to set it.
+    #[cfg(target_os = "android")]
+    {
+        crate::android::wake_support()
+    }
 }
 
 /// Seconds to add to a system time to have the clock chip's: the chip may keep local time
@@ -2105,11 +6665,14 @@ pub fn wake_at(at: Option<i64>) -> Result<(), String> {
 }
 
 /// Keep the computer from sleeping while `reason` is given; None lets it sleep again as the
-/// system's settings say. Linux: logind's sleep and idle inhibitor, held by its file
-/// descriptor (`systemd-inhibit --list` shows it with its reason); a user in the active
-/// session may take it without a password. False when logind refused, or didn't answer within
-/// 25 s. Called on wake::Holder's thread, never the window's: logind can be slow right after a
-/// resume.
+/// system's settings say. Linux: logind's sleep inhibitor, held by its file descriptor
+/// (`systemd-inhibit --list` shows it with its reason); a user in the active session may take it
+/// without a password. It stops the desktop's automatic suspend (GNOME, KDE) and logind's own
+/// idle action, which go through logind's suspend; not the screen's dimming, turning off and
+/// locking, as Windows' power request and `caffeinate -i` don't either. (An `idle` inhibitor
+/// too would keep KDE's screen on for as long as downloads run, #939.) False when logind refused,
+/// or didn't answer within 25 s. Called on wake::Holder's thread, never the window's: logind can
+/// be slow right after a resume.
 #[cfg(target_os = "linux")]
 pub fn keep_awake(reason: Option<&str>) -> bool {
     use std::sync::Mutex;
@@ -2132,7 +6695,7 @@ pub fn keep_awake(reason: Option<&str>) -> bool {
         )?;
         logind.call(
             "Inhibit",
-            &("sleep:idle", "Mister Download Manager", reason, "block"),
+            &("sleep", "Mister Download Manager", reason, "block"),
         )
     };
     match take() {
@@ -2141,7 +6704,15 @@ pub fn keep_awake(reason: Option<&str>) -> bool {
             true
         }
         Err(e) => {
-            tracing::warn!("wake: logind's inhibitor refused ({e})");
+            // Once per refusal of its own: a system without logind (a container, #157) refuses
+            // every time downloads run, asked again once a minute.
+            static LAST: Mutex<String> = Mutex::new(String::new());
+            let why = e.to_string();
+            let mut last = LAST.lock().unwrap_or_else(|p| p.into_inner());
+            if *last != why {
+                tracing::warn!("wake: logind's inhibitor refused ({why})");
+                *last = why;
+            }
             false
         }
     }
@@ -2168,4 +6739,272 @@ pub fn keep_awake(reason: Option<&str>) -> bool {
         return held.is_some();
     }
     true
+}
+
+// ---- a downloaded file handed to other programs (#1496, fileclip.rs) ---------------------------
+
+/// The clipboard's contents for files, as Linux file managers copy them: `x-special/gnome-copied-files`
+/// ("copy", then each file's URI: GNOME's Files, Nemo, Caja, Thunar and PCManFM paste it),
+/// `text/uri-list` (KDE's Dolphin, a browser's upload box, chats; lines ending in CRLF, as RFC
+/// 2483 has them) and the paths as text. None when a path isn't a full one.
+#[cfg(target_os = "linux")]
+pub fn copied_files(paths: &[&Path]) -> Option<(String, String, String)> {
+    let uris = paths
+        .iter()
+        .map(|p| url::Url::from_file_path(p).ok().map(String::from))
+        .collect::<Option<Vec<String>>>()?;
+    if uris.is_empty() {
+        return None;
+    }
+    let gnome = format!("copy\n{}", uris.join("\n"));
+    let uri_list = uris.iter().map(|u| format!("{u}\r\n")).collect();
+    let text = paths
+        .iter()
+        .map(|p| p.display().to_string())
+        .collect::<Vec<_>>()
+        .join("\n");
+    Some((gnome, uri_list, text))
+}
+
+/// Put `paths` on the clipboard as a file manager's Copy does (#1496), [`copied_files`]. X11
+/// keeps no copy: the program that copied answers each paste, so a thread of MDM's owns the
+/// clipboard and answers until another program takes it (the thread then ends). Over XWayland
+/// in a Wayland session too: the compositor hands it to Wayland programs. Without an X11
+/// display (a Wayland session with no XWayland) it can't be done this way.
+#[cfg(target_os = "linux")]
+pub fn copy_files(paths: &[&Path]) -> Result<(), crate::fileclip::Refused> {
+    use crate::fileclip::Refused;
+    if std::env::var_os("DISPLAY").is_none() {
+        return Err(Refused::Unsupported);
+    }
+    let Some(contents) = copied_files(paths) else {
+        return Err(Refused::Failed("not a full path".into()));
+    };
+    let (tx, rx) = std::sync::mpsc::channel();
+    std::thread::Builder::new()
+        .name("clipboard (files)".into())
+        .spawn(move || {
+            if let Err(e) = serve_copied_files(&contents, &tx) {
+                // Before it owned the clipboard: said to the caller; after: logged.
+                let _ = tx.send(Err(e.to_string()));
+                tracing::debug!("clipboard (files): {e}");
+            }
+        })
+        .map_err(|e| Refused::Failed(e.to_string()))?;
+    match rx.recv_timeout(std::time::Duration::from_secs(3)) {
+        Ok(Ok(())) => Ok(()),
+        Ok(Err(e)) => Err(Refused::Failed(e)),
+        Err(_) => Err(Refused::Failed("the X server didn't answer".into())),
+    }
+}
+
+/// Own X11's CLIPBOARD with `contents` ([`copied_files`]) and answer every paste until another
+/// program owns it. `said` hears once whether it became the owner.
+#[cfg(target_os = "linux")]
+fn serve_copied_files(
+    (gnome, uri_list, text): &(String, String, String),
+    said: &std::sync::mpsc::Sender<Result<(), String>>,
+) -> Result<(), Box<dyn std::error::Error>> {
+    use x11rb::connection::Connection;
+    use x11rb::protocol::Event;
+    use x11rb::protocol::xproto::{
+        AtomEnum, ConnectionExt, CreateWindowAux, EventMask, PropMode, SELECTION_NOTIFY_EVENT,
+        SelectionNotifyEvent, WindowClass,
+    };
+    use x11rb::wrapper::ConnectionExt as _;
+    let (conn, screen) = x11rb::rust_connection::RustConnection::connect(None)?;
+    let root = conn.setup().roots[screen].root;
+    let atom = |name: &str| -> Result<u32, Box<dyn std::error::Error>> {
+        Ok(conn.intern_atom(false, name.as_bytes())?.reply()?.atom)
+    };
+    let clipboard = atom("CLIPBOARD")?;
+    let targets = atom("TARGETS")?;
+    let timestamp = atom("TIMESTAMP")?;
+    let utf8 = atom("UTF8_STRING")?;
+    let gnome_files = atom("x-special/gnome-copied-files")?;
+    let uris = atom("text/uri-list")?;
+    let stamp = atom("MDM_CLIPBOARD_TIME")?;
+    let window = conn.generate_id()?;
+    conn.create_window(
+        x11rb::COPY_DEPTH_FROM_PARENT,
+        window,
+        root,
+        0,
+        0,
+        1,
+        1,
+        0,
+        WindowClass::INPUT_ONLY,
+        x11rb::COPY_FROM_PARENT,
+        &CreateWindowAux::new().event_mask(EventMask::PROPERTY_CHANGE),
+    )?;
+    // The server's time, which owning a selection is asked with (ICCCM: never CurrentTime): a
+    // property changed on our window says it.
+    conn.change_property8(PropMode::APPEND, window, stamp, AtomEnum::STRING, b"")?;
+    conn.flush()?;
+    let time = loop {
+        if let Event::PropertyNotify(e) = conn.wait_for_event()?
+            && e.window == window
+        {
+            break e.time;
+        }
+    };
+    conn.set_selection_owner(window, clipboard, time)?;
+    if conn.get_selection_owner(clipboard)?.reply()?.owner != window {
+        return Err("another program kept the clipboard".into());
+    }
+    let _ = said.send(Ok(()));
+    let offered = [
+        targets,
+        timestamp,
+        gnome_files,
+        uris,
+        utf8,
+        AtomEnum::STRING.into(),
+    ];
+    loop {
+        match conn.wait_for_event()? {
+            Event::SelectionRequest(req) if req.selection == clipboard => {
+                // An old client names no property: the target's name is used (ICCCM).
+                let property = if req.property == x11rb::NONE {
+                    req.target
+                } else {
+                    req.property
+                };
+                let mut answered = true;
+                if req.target == targets {
+                    conn.change_property32(
+                        PropMode::REPLACE,
+                        req.requestor,
+                        property,
+                        AtomEnum::ATOM,
+                        &offered,
+                    )?;
+                } else if req.target == timestamp {
+                    conn.change_property32(
+                        PropMode::REPLACE,
+                        req.requestor,
+                        property,
+                        AtomEnum::INTEGER,
+                        &[time],
+                    )?;
+                } else if req.target == gnome_files {
+                    conn.change_property8(
+                        PropMode::REPLACE,
+                        req.requestor,
+                        property,
+                        gnome_files,
+                        gnome.as_bytes(),
+                    )?;
+                } else if req.target == uris {
+                    conn.change_property8(
+                        PropMode::REPLACE,
+                        req.requestor,
+                        property,
+                        uris,
+                        uri_list.as_bytes(),
+                    )?;
+                } else if req.target == utf8 || req.target == u32::from(AtomEnum::STRING) {
+                    conn.change_property8(
+                        PropMode::REPLACE,
+                        req.requestor,
+                        property,
+                        req.target,
+                        text.as_bytes(),
+                    )?;
+                } else {
+                    answered = false;
+                }
+                let notify = SelectionNotifyEvent {
+                    response_type: SELECTION_NOTIFY_EVENT,
+                    sequence: 0,
+                    time: req.time,
+                    requestor: req.requestor,
+                    selection: req.selection,
+                    target: req.target,
+                    property: if answered { property } else { x11rb::NONE },
+                };
+                conn.send_event(false, req.requestor, EventMask::NO_EVENT, notify)?;
+                conn.flush()?;
+            }
+            // Another program copied something: ours is done.
+            Event::SelectionClear(e) if e.selection == clipboard => return Ok(()),
+            _ => {}
+        }
+    }
+}
+
+/// macOS's share sheet for the file at `path` (#1496): AppKit's sharing service picker, shown
+/// from a window of MDM's own at the pointer (1×1, transparent: the picker needs a view to
+/// stand by). On the main thread (the app answers the browser there). The window stays, hidden
+/// behind the picker, until the next share.
+#[cfg(target_os = "macos")]
+#[allow(unsafe_code)]
+pub fn share_file(path: &Path) -> Result<(), String> {
+    use objc2::rc::Retained;
+    use objc2::runtime::AnyObject;
+    use objc2::{AllocAnyThread as _, MainThreadMarker, MainThreadOnly as _};
+    use objc2_app_kit::{
+        NSApplication, NSBackingStoreType, NSColor, NSEvent, NSSharingServicePicker, NSWindow,
+        NSWindowStyleMask,
+    };
+    use objc2_foundation::{NSArray, NSPoint, NSRect, NSRectEdge, NSSize, NSString, NSURL};
+    thread_local! {
+        static ANCHOR: std::cell::RefCell<Option<Retained<NSWindow>>> =
+            const { std::cell::RefCell::new(None) };
+    }
+    let mtm = MainThreadMarker::new().ok_or("not on the main thread")?;
+    let url = NSURL::fileURLWithPath(&NSString::from_str(&path.to_string_lossy()));
+    let item: Retained<AnyObject> = Retained::into_super(Retained::into_super(url));
+    let items = NSArray::from_retained_slice(&[item]);
+    let at = NSEvent::mouseLocation();
+    let rect = NSRect::new(NSPoint::new(at.x, at.y), NSSize::new(1.0, 1.0));
+    // SAFETY: a borderless window of our own, kept in ANCHOR (not released when closed: the
+    // Retained owns it); the picker gets an array of NSURLs, as it takes.
+    unsafe {
+        let window = NSWindow::initWithContentRect_styleMask_backing_defer(
+            NSWindow::alloc(mtm),
+            rect,
+            NSWindowStyleMask::Borderless,
+            NSBackingStoreType::Buffered,
+            false,
+        );
+        window.setReleasedWhenClosed(false);
+        window.setOpaque(false);
+        window.setBackgroundColor(Some(&NSColor::clearColor()));
+        window.setIgnoresMouseEvents(true);
+        window.orderFrontRegardless();
+        #[allow(deprecated)] // activate() needs macOS 14; this one works on every version.
+        NSApplication::sharedApplication(mtm).activateIgnoringOtherApps(true);
+        let view = window.contentView().ok_or("no view for the share sheet")?;
+        let picker = NSSharingServicePicker::initWithItems(NSSharingServicePicker::alloc(), &items);
+        picker.showRelativeToRect_ofView_preferredEdge(view.bounds(), &view, NSRectEdge::MinY);
+        ANCHOR.with(|a| {
+            if let Some(old) = a.borrow_mut().replace(window) {
+                old.close();
+            }
+        });
+    }
+    Ok(())
+}
+
+#[cfg(all(test, target_os = "linux"))]
+mod fileclip_tests {
+    /// What a paste reads (#1496): GNOME's list with "copy", the URI list with CRLF, the paths.
+    #[test]
+    fn copied_files_are_offered_as_file_managers_read_them() {
+        let a = std::path::Path::new("/home/user/Downloads/a report.pdf");
+        let b = std::path::Path::new("/tmp/b.zip");
+        let (gnome, uris, text) = super::copied_files(&[a, b]).unwrap();
+        assert_eq!(
+            gnome,
+            "copy\nfile:///home/user/Downloads/a%20report.pdf\nfile:///tmp/b.zip"
+        );
+        assert_eq!(
+            uris,
+            "file:///home/user/Downloads/a%20report.pdf\r\nfile:///tmp/b.zip\r\n"
+        );
+        assert_eq!(text, "/home/user/Downloads/a report.pdf\n/tmp/b.zip");
+        assert!(super::copied_files(&[std::path::Path::new("relative.zip")]).is_none());
+    }
 }

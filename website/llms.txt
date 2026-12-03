@@ -1,25 +1,31 @@
 # Mister Download Manager
 
-> Mister Download Manager (MDM) is a free, open-source (GPL-3.0) download manager for Windows 10 and 11, with experimental builds for macOS and Linux. It is laid out like Internet Download Manager (IDM) — toolbar, categories, download list, progress window with every connection, queues and scheduler — and is not affiliated with Tonec Inc. In its published benchmark against IDM 6.42 on the same computer and server it was faster in all seven scenarios (5.4× on a 1 GiB file, 106× on a 256 KiB file).
+> Mister Download Manager (MDM) is a free, open-source (GPL-3.0) download manager for Windows 10 and 11 and Linux (x86-64 and ARM64), with experimental builds for macOS. It is laid out like Internet Download Manager (IDM) — toolbar, categories, download list, progress window with every connection, queues and scheduler — and is not affiliated with Tonec Inc. In its published benchmark against IDM 6.42 on the same computer and server it was faster in all seven scenarios (5.4× on a 1 GiB file, 106× on a 256 KiB file).
 
 Key facts:
 - Price: free, no ads, no trial, no paid edition. Licence: GNU GPL 3.0. Source: https://github.com/anefzaoui/misterdownloadmanager
 - Downloads: HTTP, HTTPS, FTP, FTPS (explicit and implicit TLS), BitTorrent and magnet links, and videos from web pages via yt-dlp. Proxies, SOCKS and PAC scripts.
 - Engine: up to 32 connections per file (8 by default; 128 once allowed in Options), dynamic re-splitting, crash-safe resume, checksum verification, refresh of expired download links, per-server connection limits learned automatically.
-- Browser extension for Chrome, Edge, Brave, Opera and Vivaldi (Firefox in testing): hands downloads over with cookies and referrer, right-click "Download with Mister Download Manager", a draggable "Download video" button over videos. Without the extension, copying a link to a file opens the download window.
+- Browser extension for Firefox (from addons.mozilla.org) and Chrome, Edge, Brave, Opera and Vivaldi (from the Chrome Web Store): hands downloads over with cookies and referrer, right-click "Download with Mister Download Manager", a draggable "Download video" button over videos. Without the extension, copying a link to a file opens the download window.
 - 86 interface languages (every Windows 11 display language), right-to-left layouts for Arabic, Hebrew, Persian, Urdu and Uyghur.
 - Imports IDM's export files (.ef2). Accepts IDM's command-line switches (/d /p /f /a /n /s). Has a CLI (misterdownloadmanager-cli, with --json output for scripts and agents) and a local token-protected automation API, described by a JSON Schema.
 - AI assistants: an MCP server (misterdownloadmanager-mcp) lets Claude, Cursor, VS Code and other MCP clients list, add, pause, resume and remove downloads in the running app.
-- Privacy: the app has no accounts, no analytics, no telemetry; a weekly update check against GitHub that can be turned off.
+- Privacy: the app has no accounts, no analytics, no telemetry; an update check against GitHub at each start (and once a day while it runs) that can be turned off.
+- Since version 0.5.0: themes (Classic, Native, High contrast, Metro, Adwaita, Breeze, Luna, Aero, Aqua), View → Interface size, a link grabber with archive extraction, image galleries via gallery-dl, RSS feeds for torrents, debrid accounts (Real-Debrid, AllDebrid, Premiumize), downloads held to one network adapter with a kill switch, a chosen DNS, the server's country and round trip, a phone remote control on the local network, a headless server mode (Docker, Unraid), and sign-ins in the system's keychain. Each has a page under https://misterdownloadmanager.com/features/.
+- In the source now, coming with version 0.6.0: files for Windows on ARM, 32-bit Windows and Linux on ARM, site rules (a User-Agent, headers and connections per site), folder downloads, Hugging Face models and GitHub releases as one package, the images of a page from the browser add-on, a preview pane, your own interface font, archive passwords, SOCKS proxies, Mega-Debrid and TorBox accounts, and the CLI's `add`, `start-queue` and `stop-queue` commands.
 - Written in Rust with egui. Made by Ahmed Nefzaoui and contributors.
+- For AI tools: every page of this site has a Markdown version at its address with .md in place of .html (index.md for an address ending in /), e.g. https://misterdownloadmanager.com/download.md. robots.txt allows search, AI input and AI training (Content Signals). The site's APIs are listed at https://misterdownloadmanager.com/.well-known/api-catalog, and MDM's local MCP server is described at https://misterdownloadmanager.com/.well-known/mcp/server-card.json. More: https://misterdownloadmanager.com/agents.html
 
 ## Pages
 
-- [Download](https://misterdownloadmanager.com/download.html): Windows installer and portable zip, macOS .dmg, Linux AppImage/.deb/.rpm/.tar.gz, browser extension, checksums
+- [Download](https://misterdownloadmanager.com/download.html): Windows installer and portable zip, macOS .dmg, Linux AppImage/.deb/.rpm/.tar.gz, browser extension, checksums, the official sources and how to check a download's checksum and signature
 - [Free IDM alternative](https://misterdownloadmanager.com/idm-alternative.html): Mister Download Manager as a free, open-source alternative to Internet Download Manager, compared side by side with IDM and with nine other free download managers (Free Download Manager, AB Download Manager, Motrix, Neat Download Manager, Prism, JDownloader 2, Xtreme Download Manager, Gopeed, DOWNitUP)
+- [Features](https://misterdownloadmanager.com/features/): a page for each feature, with its window, where it is in the app and what it can't do yet
+- [Themes](https://misterdownloadmanager.com/themes.html): every built-in theme, light and dark, and how to make your own
 - [Questions and answers](https://misterdownloadmanager.com/faq/)
 - [Help and tutorials](https://misterdownloadmanager.com/help/)
 - [What's new](https://misterdownloadmanager.com/news.html)
 - [Languages](https://misterdownloadmanager.com/languages.html)
 - [Privacy policy](https://misterdownloadmanager.com/privacy.html)
 - [Benchmark report with raw data](https://misterdownloadmanager.com/benchmark.html)
+- [Press and mentions](https://misterdownloadmanager.com/press.html): independent articles, reviews and videos about MDM, its figures in the browser stores and on GitHub, and the official places to get it

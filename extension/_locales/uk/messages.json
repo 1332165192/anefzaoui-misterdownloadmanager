@@ -12,13 +12,13 @@
     "message": "Завантажити відео"
   },
   "video_more": {
-    "message": "Більше опцій"
+    "message": "Інші параметри"
   },
   "video_hide_here": {
-    "message": "Приховати на цьому відео"
+    "message": "Приховати для цього відео"
   },
   "video_never_site": {
-    "message": "Ніколи на $site$",
+    "message": "Ніколи не показувати на сайті $site$",
     "placeholders": {
       "site": {
         "content": "$1",
@@ -31,12 +31,6 @@
   },
   "video_sent": {
     "message": "Надіслано до Mister Download Manager"
-  },
-  "video_failed": {
-    "message": "Mister Download Manager не встановлено або не запущено"
-  },
-  "video_drag": {
-    "message": "Перетягніть, щоб перемістити вздовж краю відео"
   },
   "menu_selected": {
     "message": "Завантажити вибрані посилання за допомогою Mister Download Manager"
@@ -69,7 +63,7 @@
     "message": "Mister Download Manager не запустився вчасно"
   },
   "status_host_failed": {
-    "message": "З’єднання з Mister Download Manager не вдалося"
+    "message": "Не вдалося встановити з’єднання з Mister Download Manager"
   },
   "status_too_large": {
     "message": "Деталі цього завантаження були завеликі для передачі"
@@ -78,13 +72,16 @@
     "message": "Оновіть Mister Download Manager, щоб використовувати всі можливості цього розширення"
   },
   "popup_take": {
-    "message": "Завантажувати файли з цього браузера"
+    "message": "Перехоплювати завантаження з цього браузера"
   },
   "popup_proxy": {
     "message": "Надсилати завантаження через проксі-сервер або розширення VPN цього браузера"
   },
   "popup_proxy_title": {
     "message": "Mister Download Manager завантажує файли через той самий проксі-сервер, що й цей браузер. Браузер один раз запитає у вас дозвіл; вимкнення цієї функції скасовує його."
+  },
+  "popup_proxy_title_chromium": {
+    "message": "Mister Download Manager завантажуватиме через той самий проксі, що й цей браузер. Якщо цю функцію вимкнено, розширення не зчитує проксі браузера."
   },
   "popup_exclude_site": {
     "message": "Ніколи не завантажувати з $site$",
@@ -119,6 +116,54 @@
   "popup_fix": {
     "message": "Як це виправити"
   },
+  "popup_by_hand": {
+    "message": "Ця копія була завантажена вручну і не оновлюватиметься автоматично."
+  },
+  "popup_by_hand_firefox": {
+    "message": "Цю копію завантажено вручну: вона не оновлюватиметься автоматично, а браузер видалить її після перезапуску."
+  },
+  "popup_store_chrome": {
+    "message": "Додати з Chrome Web Store"
+  },
+  "popup_store_firefox": {
+    "message": "Додати з addons.mozilla.org"
+  },
+  "popup_declined": {
+    "message": "Залишено браузеру: $name$",
+    "placeholders": {
+      "name": {
+        "content": "$1",
+        "example": "setup.png"
+      }
+    }
+  },
+  "popup_declined_unnamed": {
+    "message": "Останнє завантаження було залишено браузеру."
+  },
+  "declined_file_type": {
+    "message": "Його тип відсутній у Параметри → Типи файлів."
+  },
+  "declined_site": {
+    "message": "Його сайт є в Параметри → Типи файлів, сайти, залишені браузеру."
+  },
+  "declined_address": {
+    "message": "Його адреса є в Параметри → Типи файлів, адреси, залишені браузеру."
+  },
+  "declined_small": {
+    "message": "Він менший за мінімальний розмір у розділі «Параметри» → «Типи файлів»."
+  },
+  "declined_browser": {
+    "message": "Цей браузер не позначено в Параметри → Загальні."
+  },
+  "declined_integration_off": {
+    "message": "Використовувати розширену інтеграцію з браузером вимкнено в Параметри → Загальні."
+  },
+  "declined_torrents": {
+    "message": "Це торрент, і «Відкривати магнітні посилання та файли .torrent за допомогою Mister Download Manager» вимкнено в налаштуваннях торрентів."
+  },
+  "declined_site_access": {
+    "message": "Розширенню не дозволено читати цей сайт (доступ до сайту браузера)."
+  },
   "popup_alt": {
     "message": "Утримуйте Alt, натискаючи посилання, щоб браузер завантажив його."
   },
@@ -127,6 +172,12 @@
   },
   "popup_media_none": {
     "message": "На цій сторінці ще не знайдено відео чи звуку. Відтворіть його, а потім відкрийте це знову."
+  },
+  "popup_media_streamed": {
+    "message": "Програвач цієї сторінки передає відео частинами, тому показати у списку нічого. Наведіть вказівник на відео і скористайтеся його кнопкою «Завантажити відео»."
+  },
+  "popup_media_store": {
+    "message": "Правила Інтернет-магазину Chrome тримають цю копію доповнення осторонь відео цього сайту. Що можна зробити, описано в «Довідці»."
   },
   "popup_media_download": {
     "message": "Завантажити"
@@ -138,9 +189,739 @@
     "message": "Наживо"
   },
   "video_off": {
-    "message": "Кнопка завантаження вимкнена на цьому сайті"
+    "message": "Вимкнено на цьому сайті"
   },
   "video_drm": {
-    "message": "Захищене відео: його неможливо зберегти"
+    "message": "Захищене відео"
+  },
+  "video_unnamed": {
+    "message": "Не вдалося визначити, що це за відео: відкрийте його власну сторінку і спробуйте там"
+  },
+  "video_looking": {
+    "message": "Пошук доступних якостей…"
+  },
+  "video_no_choices": {
+    "message": "Тут немає відео для завантаження"
+  },
+  "video_playlist": {
+    "message": "Список відео: виберіть їх у Mister Download Manager"
+  },
+  "video_no_ytdlp": {
+    "message": "Для цього відео Mister Download Manager потрібен yt-dlp"
+  },
+  "video_too_long": {
+    "message": "Пошук тривав надто довго"
+  },
+  "video_busy": {
+    "message": "Mister Download Manager зайнятий іншими відео"
+  },
+  "video_queued": {
+    "message": "Додано до черги"
+  },
+  "video_failed_lookup": {
+    "message": "Не вдалося виконати пошук"
+  },
+  "video_tab_video": {
+    "message": "Відео"
+  },
+  "video_tab_audio": {
+    "message": "Аудіо"
+  },
+  "video_open_post": {
+    "message": "Відкрийте допис, щоб завантажити його"
+  },
+  "popup_send_to": {
+    "message": "Надсилати завантаження до"
+  },
+  "popup_send_here": {
+    "message": "Цей комп’ютер"
+  },
+  "popup_send_remote": {
+    "message": "Інший Mister Download Manager (сервер)"
+  },
+  "popup_remote_code": {
+    "message": "Код з’єднання"
+  },
+  "popup_remote_open": {
+    "message": "Відкрити"
+  },
+  "popup_remote_pair": {
+    "message": "З’єднати"
+  },
+  "popup_remote_help": {
+    "message": "Відкрийте його адресу один раз і прийміть його сертифікат, потім введіть код з його «Параметри», «Віддалений», «З’єднати пристрій» (або misterdownloadmanager-cli pair)."
+  },
+  "status_remote": {
+    "message": "Завантаження надсилаються на $address$",
+    "placeholders": {
+      "address": {
+        "content": "$1",
+        "example": "https://192.168.1.10:8463/"
+      }
+    }
+  },
+  "remote_address": {
+    "message": "Введіть його https:// адресу."
+  },
+  "remote_unreachable": {
+    "message": "Недоступно. Відкрийте його адресу один раз у цьому браузері та прийміть його сертифікат, потім спробуйте ще раз."
+  },
+  "remote_wrong_code": {
+    "message": "Неправильний код."
+  },
+  "remote_no_code": {
+    "message": "Зараз він не показує код: спочатку натисніть «З’єднати пристрій» там."
+  },
+  "remote_too_soon": {
+    "message": "Зачекайте трохи, потім спробуйте ще раз."
+  },
+  "remote_failed": {
+    "message": "Не спрацювало. Спробуйте ще раз."
+  },
+  "remote_device_name": {
+    "message": "Розширення браузера"
+  },
+  "popup_media_title_name": {
+    "message": "Додавати заголовок сторінки перед назвами медіафайлів"
+  },
+  "popup_images": {
+    "message": "Зображення на цій сторінці"
+  },
+  "popup_images_text": {
+    "message": "Знайдіть зображення цієї сторінки в найбільшому розмірі, який вона пропонує, а потім надішліть потрібні до Link grabber."
+  },
+  "popup_images_find": {
+    "message": "Знайти зображення"
+  },
+  "popup_images_min": {
+    "message": "Найменший розмір, у пікселях"
+  },
+  "popup_images_width": {
+    "message": "Найменша ширина в пікселях"
+  },
+  "popup_images_height": {
+    "message": "Найменша висота в пікселях"
+  },
+  "popup_images_types": {
+    "message": "Типи зображень"
+  },
+  "popup_images_other": {
+    "message": "Інші"
+  },
+  "popup_images_count": {
+    "message": "$shown$ з $total$ вибрано",
+    "placeholders": {
+      "shown": {
+        "content": "$1",
+        "example": "12"
+      },
+      "total": {
+        "content": "$2",
+        "example": "40"
+      }
+    }
+  },
+  "popup_images_unsized": {
+    "message": "Розмір не вказано, збережено: $n$",
+    "placeholders": {
+      "n": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
+  "popup_images_send": {
+    "message": "Надіслати до Link grabber"
+  },
+  "popup_images_sent": {
+    "message": "Надіслано до Link grabber: позначте там ті, які потрібно завантажити."
+  },
+  "popup_images_none": {
+    "message": "На цій сторінці не знайдено зображень."
+  },
+  "popup_images_unreadable": {
+    "message": "Браузер не дозволяє доповненням читати цю сторінку."
+  },
+  "video_cant_save": {
+    "message": "неможливо зберегти"
+  },
+  "video_open_post_button": {
+    "message": "Відкрити допис"
+  },
+  "video_drag_dots": {
+    "message": "Перетягніть крапки, щоб перемістити її в інший кут або за межі відео"
+  },
+  "video_tip": {
+    "message": "Завантажити $what$",
+    "placeholders": {
+      "what": {
+        "content": "$1",
+        "example": "1080p MP4 · 412 MB"
+      }
+    }
+  },
+  "video_tip_best": {
+    "message": "Завантажити найкращу якість"
+  },
+  "video_sending": {
+    "message": "Надсилання до MDM..."
+  },
+  "video_added": {
+    "message": "Додано до MDM"
+  },
+  "video_show": {
+    "message": "Показати"
+  },
+  "video_no_answer": {
+    "message": "MDM не відповідає"
+  },
+  "video_get_mdm": {
+    "message": "Отримати MDM"
+  },
+  "video_retry": {
+    "message": "Повторити"
+  },
+  "video_turn_on": {
+    "message": "Увімкнути"
+  },
+  "video_best": {
+    "message": "найкраща"
+  },
+  "video_all_qualities": {
+    "message": "Усі якості та субтитри..."
+  },
+  "video_part": {
+    "message": "Завантажити частину звідси..."
+  },
+  "video_failed": {
+    "message": "Mister Download Manager не встановлено або не запущено"
+  },
+  "video_download_best": {
+    "message": "Завантажити найкраще"
+  },
+  "video_original": {
+    "message": "оригінал"
+  },
+  "video_compatible": {
+    "message": "Найсумісніший"
+  },
+  "popup_video_hide_fullscreen": {
+    "message": "Приховати кнопку завантаження в повноекранному режимі"
+  },
+  "popup_video_hide_fullscreen_title": {
+    "message": "Коли сторінка в повноекранному режимі, її відео не показують кнопку «Завантажити відео»"
+  },
+  "popup_remote_forget": {
+    "message": "Забути"
+  },
+  "popup_gear": {
+    "message": "Параметри в Mister Download Manager"
+  },
+  "popup_tabs": {
+    "message": "Розділи спливаючого вікна"
+  },
+  "popup_tab_downloads": {
+    "message": "Завантаження"
+  },
+  "popup_tab_page": {
+    "message": "Ця сторінка"
+  },
+  "popup_tab_settings": {
+    "message": "Налаштування"
+  },
+  "popup_conn": {
+    "message": "Підключено · $version$",
+    "placeholders": {
+      "version": {
+        "content": "$1",
+        "example": "0.5.2"
+      }
+    }
+  },
+  "popup_conn_plain": {
+    "message": "Підключено"
+  },
+  "popup_conn_off": {
+    "message": "Не підключено"
+  },
+  "popup_conn_paused": {
+    "message": "Призупинено"
+  },
+  "popup_conn_update": {
+    "message": "Оновити Mister Download Manager"
+  },
+  "popup_conn_remote": {
+    "message": "Надсилання до $server$",
+    "placeholders": {
+      "server": {
+        "content": "$1",
+        "example": "192.168.1.10:8463"
+      }
+    }
+  },
+  "popup_cancel": {
+    "message": "Скасувати"
+  },
+  "popup_page_none": {
+    "message": "Це не вебсторінка: тут нічого не можна зробити."
+  },
+  "popup_exclude_by_rule": {
+    "message": "Залишено браузеру за правилом у Параметрах"
+  },
+  "popup_dl_search": {
+    "message": "Пошук завантажень"
+  },
+  "popup_dl_filters": {
+    "message": "Показати"
+  },
+  "popup_dl_all": {
+    "message": "Усі"
+  },
+  "popup_dl_running": {
+    "message": "Активні"
+  },
+  "popup_dl_done_filter": {
+    "message": "Готово"
+  },
+  "popup_dl_failed_filter": {
+    "message": "Помилка"
+  },
+  "popup_dl_clear": {
+    "message": "Очистити завершені"
+  },
+  "popup_dl_running_count": {
+    "message": "$count$ завантажується зараз",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "2"
+      }
+    }
+  },
+  "popup_dl_remote": {
+    "message": "Це завантаження Mister Download Manager на $server$. Відкрийте їхні файли там.",
+    "placeholders": {
+      "server": {
+        "content": "$1",
+        "example": "192.168.1.10:8463"
+      }
+    }
+  },
+  "popup_dl_more": {
+    "message": "Найновіші $shown$ з $total$. Mister Download Manager показує їх усі.",
+    "placeholders": {
+      "shown": {
+        "content": "$1",
+        "example": "60"
+      },
+      "total": {
+        "content": "$2",
+        "example": "245"
+      }
+    }
+  },
+  "popup_dl_of": {
+    "message": "$done$ з $size$",
+    "placeholders": {
+      "done": {
+        "content": "$1",
+        "example": "12.3 MB"
+      },
+      "size": {
+        "content": "$2",
+        "example": "48.7 MB"
+      }
+    }
+  },
+  "popup_dl_left": {
+    "message": "Залишилося $time$",
+    "placeholders": {
+      "time": {
+        "content": "$1",
+        "example": "0:42"
+      }
+    }
+  },
+  "popup_dl_starting": {
+    "message": "Запуск..."
+  },
+  "popup_dl_paused": {
+    "message": "Призупинено"
+  },
+  "popup_dl_waiting": {
+    "message": "Очікування"
+  },
+  "popup_dl_done": {
+    "message": "Готово"
+  },
+  "popup_dl_just_now": {
+    "message": "щойно"
+  },
+  "popup_dl_failed": {
+    "message": "Помилка"
+  },
+  "popup_dl_failed_why": {
+    "message": "Помилка: $why$",
+    "placeholders": {
+      "why": {
+        "content": "$1",
+        "example": "the server refused the connection"
+      }
+    }
+  },
+  "popup_dl_gone": {
+    "message": "Файл видалено або переміщено"
+  },
+  "popup_dl_loading": {
+    "message": "Пошук завантажень..."
+  },
+  "popup_dl_none": {
+    "message": "Завантажень ще немає"
+  },
+  "popup_dl_none_text": {
+    "message": "Те, що ви завантажуєте за допомогою Mister Download Manager, відображається тут."
+  },
+  "popup_dl_no_match": {
+    "message": "Нічого не знайдено"
+  },
+  "popup_dl_no_match_text": {
+    "message": "Жодне завантаження не містить «$words$» у назві або адресі.",
+    "placeholders": {
+      "words": {
+        "content": "$1",
+        "example": "report"
+      }
+    }
+  },
+  "popup_dl_show_all": {
+    "message": "Показати всі завантаження"
+  },
+  "popup_list_off": {
+    "message": "Mister Download Manager не запущений"
+  },
+  "popup_list_off_text": {
+    "message": "Запустіть його, щоб побачити свої завантаження тут."
+  },
+  "popup_list_start": {
+    "message": "Запустити Mister Download Manager"
+  },
+  "popup_list_old": {
+    "message": "Оновити Mister Download Manager"
+  },
+  "popup_list_old_text": {
+    "message": "Ця версія ще не може відображати свої завантаження тут."
+  },
+  "popup_list_busy": {
+    "message": "Mister Download Manager зайнятий. Повторна спроба..."
+  },
+  "popup_list_unreached": {
+    "message": "Не вдається зв’язатися з Mister Download Manager"
+  },
+  "popup_list_remote_unreachable": {
+    "message": "Не вдається зв’язатися з Mister Download Manager на $server$",
+    "placeholders": {
+      "server": {
+        "content": "$1",
+        "example": "192.168.1.10:8463"
+      }
+    }
+  },
+  "popup_list_remote_unreachable_text": {
+    "message": "Перевірте, чи він запущений і чи цей браузер приймає його сертифікат (Налаштування → Надсилати завантаження до → Відкрити його).",
+    "placeholders": {
+      "server": {
+        "content": "$1",
+        "example": "192.168.1.10:8463"
+      }
+    }
+  },
+  "popup_act_open": {
+    "message": "Відкрити"
+  },
+  "popup_act_open_named": {
+    "message": "Відкрити $file$",
+    "placeholders": {
+      "file": {
+        "content": "$1",
+        "example": "report.pdf"
+      }
+    }
+  },
+  "popup_act_folder": {
+    "message": "Показати в папці"
+  },
+  "popup_act_folder_named": {
+    "message": "Показати $file$ у папці",
+    "placeholders": {
+      "file": {
+        "content": "$1",
+        "example": "report.pdf"
+      }
+    }
+  },
+  "popup_act_copy_file": {
+    "message": "Копіювати файл"
+  },
+  "popup_act_share": {
+    "message": "Поділитися..."
+  },
+  "popup_act_copy_link": {
+    "message": "Копіювати посилання"
+  },
+  "popup_act_pause": {
+    "message": "Призупинити"
+  },
+  "popup_act_pause_named": {
+    "message": "Призупинити $file$",
+    "placeholders": {
+      "file": {
+        "content": "$1",
+        "example": "report.pdf"
+      }
+    }
+  },
+  "popup_act_resume": {
+    "message": "Відновити"
+  },
+  "popup_act_resume_named": {
+    "message": "Відновити $file$",
+    "placeholders": {
+      "file": {
+        "content": "$1",
+        "example": "report.pdf"
+      }
+    }
+  },
+  "popup_act_again": {
+    "message": "Завантажити знову"
+  },
+  "popup_act_remove": {
+    "message": "Видалити зі списку"
+  },
+  "popup_act_delete": {
+    "message": "Видалити файл..."
+  },
+  "popup_act_more": {
+    "message": "Більше дій"
+  },
+  "popup_act_more_named": {
+    "message": "Більше дій для $file$",
+    "placeholders": {
+      "file": {
+        "content": "$1",
+        "example": "report.pdf"
+      }
+    }
+  },
+  "popup_ask_delete_title": {
+    "message": "Видалити файл?"
+  },
+  "popup_ask_delete": {
+    "message": "$file$ буде видалено з вашого комп’ютера, а завантаження — зі списку. Цю дію не можна скасувати.",
+    "placeholders": {
+      "file": {
+        "content": "$1",
+        "example": "report.pdf"
+      }
+    }
+  },
+  "popup_ask_delete_ok": {
+    "message": "Видалити"
+  },
+  "popup_ask_clear_title": {
+    "message": "Очистити завершені завантаження?"
+  },
+  "popup_ask_clear": {
+    "message": "Завершені завантаження ($count$) буде видалено зі списку. Їхні файли залишаться на місці.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "8"
+      }
+    }
+  },
+  "popup_ask_clear_ok": {
+    "message": "Очистити"
+  },
+  "popup_said_file": {
+    "message": "Скопійовано $file$. Вставте його в папку, чат або повідомлення.",
+    "placeholders": {
+      "file": {
+        "content": "$1",
+        "example": "report.pdf"
+      }
+    }
+  },
+  "popup_said_link": {
+    "message": "Посилання скопійовано"
+  },
+  "popup_said_removed": {
+    "message": "$file$ видалено зі списку",
+    "placeholders": {
+      "file": {
+        "content": "$1",
+        "example": "report.pdf"
+      }
+    }
+  },
+  "popup_said_deleted": {
+    "message": "$file$ видалено",
+    "placeholders": {
+      "file": {
+        "content": "$1",
+        "example": "report.pdf"
+      }
+    }
+  },
+  "popup_said_again": {
+    "message": "Повторне завантаження $file$",
+    "placeholders": {
+      "file": {
+        "content": "$1",
+        "example": "report.pdf"
+      }
+    }
+  },
+  "popup_said_cleared": {
+    "message": "Завершені завантаження очищено"
+  },
+  "popup_act_gone": {
+    "message": "Цього завантаження більше немає у списку."
+  },
+  "popup_act_missing": {
+    "message": "Його файл більше не знаходиться там, де він був збережений (переміщено або видалено)."
+  },
+  "popup_act_running": {
+    "message": "Спершу призупиніть."
+  },
+  "popup_act_cant": {
+    "message": "Зараз цю дію неможливо виконати для цього завантаження."
+  },
+  "popup_act_unsupported": {
+    "message": "Ця система не може цього зробити."
+  },
+  "popup_act_off": {
+    "message": "Mister Download Manager не запущений."
+  },
+  "popup_act_busy": {
+    "message": "Mister Download Manager не відповів вчасно. Спробуйте ще раз."
+  },
+  "popup_act_failed": {
+    "message": "Не вдалося. Спробуйте ще раз."
+  },
+  "status_running": {
+    "message": "Завантажується: $count$",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "2"
+      }
+    }
+  },
+  "popup_dl_open_remote": {
+    "message": "Відкрити його сторінку"
+  },
+  "video_home": {
+    "message": "Повернути кнопку на місце"
+  },
+  "video_filter_all": {
+    "message": "Усі"
+  },
+  "video_filter_audio": {
+    "message": "Лише аудіо"
+  },
+  "video_filter_kind": {
+    "message": "Показати"
+  },
+  "video_filter_type": {
+    "message": "Тип файлу"
+  },
+  "video_filter_codec": {
+    "message": "Кодек"
+  },
+  "popup_video_reset_text": {
+    "message": "Кнопка завантаження над відео"
+  },
+  "popup_video_reset_sub": {
+    "message": "Куди ви її перемістили, і фільтри її меню, на кожному сайті"
+  },
+  "popup_video_reset": {
+    "message": "Скинути"
+  },
+  "popup_video_reset_done": {
+    "message": "Знову на своєму місці, меню показує все, на всіх сайтах"
+  },
+  "status_links_sent": {
+    "message": "Посилань надіслано: $count$",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "10"
+      }
+    }
+  },
+  "status_links_cut": {
+    "message": "Посилань надіслано: $sent$, пропущено: $left$",
+    "placeholders": {
+      "sent": {
+        "content": "$1",
+        "example": "100"
+      },
+      "left": {
+        "content": "$2",
+        "example": "20"
+      }
+    }
+  },
+  "status_links_partial": {
+    "message": "Посилань надіслано: $sent$, відхилено: $refused$",
+    "placeholders": {
+      "sent": {
+        "content": "$1",
+        "example": "5"
+      },
+      "refused": {
+        "content": "$2",
+        "example": "2"
+      }
+    }
+  },
+  "status_links_partial_cut": {
+    "message": "Посилань надіслано: $sent$, відхилено: $refused$, пропущено: $left$",
+    "placeholders": {
+      "sent": {
+        "content": "$1",
+        "example": "5"
+      },
+      "refused": {
+        "content": "$2",
+        "example": "2"
+      },
+      "left": {
+        "content": "$3",
+        "example": "1"
+      }
+    }
+  },
+  "status_links_refused": {
+    "message": "Посилань відхилено: $count$",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
+  "status_links_none": {
+    "message": "Немає посилань для захоплення ($left$ пропущено)",
+    "placeholders": {
+      "left": {
+        "content": "$1",
+        "example": "5"
+      }
+    }
+  },
+  "status_unreachable": {
+    "message": "Сервер недоступний"
   }
 }

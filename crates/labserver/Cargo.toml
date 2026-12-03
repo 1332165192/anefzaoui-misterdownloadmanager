@@ -14,9 +14,13 @@ path = "src/main.rs"
 
 [dependencies]
 anyhow.workspace = true
+aws-lc-rs.workspace = true
 axum.workspace = true
 bytes.workspace = true
 clap.workspace = true
+# The made-up ZIPs (src/zip.rs, #1775): Deflate and CRC-32 (both already in the tree).
+crc32fast.workspace = true
+flate2.workspace = true
 futures.workspace = true
 hex.workspace = true
 http-range-header.workspace = true
@@ -28,12 +32,16 @@ serde_urlencoded.workspace = true
 sha2.workspace = true
 tokio.workspace = true
 rcgen.workspace = true
+time.workspace = true
 rustls.workspace = true
 tokio-rustls.workspace = true
+# The HTTPS lab (`Config::tls`): its connections served by hand, axum's own features.
+hyper-util = { workspace = true, features = ["server", "server-auto", "http1", "http2", "tokio", "service"] }
 url.workspace = true
 
 [dev-dependencies]
 reqwest.workspace = true
+tempfile.workspace = true
 
 [lints]
 workspace = true

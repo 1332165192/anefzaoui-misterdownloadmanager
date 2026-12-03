@@ -1,6 +1,8 @@
 # Builds the browser extension for each browser family from extension/ (one background.js):
 #   target/extension/chromium/  - manifest.json (Chrome, Edge, Brave, Opera, Vivaldi; load unpacked)
 #   target/extension/firefox/   - manifest.firefox.json as manifest.json
+#   target/extension/safari/    - manifest.safari.json as manifest.json (a folder only: tools/safari
+#                                 builds it into the app as Safari's extension, macOS)
 #   target/extension/mdm-chromium.zip - the chromium folder, zipped (a release download: unzip it
 #                                       and load the folder unpacked)
 #   target/extension/mdm-firefox.xpi  - the firefox folder, zipped (Firefox needs it signed by AMO
@@ -17,42 +19,40 @@ $version = [regex]::Match($cargo, '(?m)^version\s*=\s*"([^"]+)"').Groups[1].Valu
 if (-not $version) { throw "no version in Cargo.toml" }
 # The stores take one to four dot-separated numbers only (no "-rc.1").
 if ($version -notmatch '^\d+(\.\d+){0,3}$') { throw "version ${version}: browsers take only numbers like 1.2.3" }
-foreach ($kind in "chromium", "firefox") {
+foreach ($kind in "chromium", "firefox", "safari") {
   $dir = Join-Path $out $kind
   if (Test-Path $dir) { Remove-Item -LiteralPath $dir -Recurse -Force }
   New-Item -ItemType Directory -Force $dir | Out-Null
   # The background part; the download button over videos and the Alt-click watcher (content
-  # scripts in every page); the toolbar button's popup.
-  foreach ($f in "background.js", "video.js", "page.js", "popup.html", "popup.css", "popup.js") {
+  # scripts in every page); the toolbar button's popup (its shared pieces, its Downloads tab).
+  foreach ($f in "background.js", "video.js", "page.js", "popup.html", "popup.css", "popup.js", "popup-ui.js", "popup-downloads.js") {
     Copy-Item (Join-Path $src $f) $dir
   }
   Copy-Item (Join-Path $src "icons") (Join-Path $dir "icons") -Recurse
   # Its texts in the browser's language (tools/extension/locales.py).
   Copy-Item (Join-Path $src "_locales") (Join-Path $dir "_locales") -Recurse
+  # Sinhala is Firefox's alone: Chrome and Safari have no Sinhala, and the Chrome Web Store and
+  # Edge Add-ons check the locales a package carries when it is uploaded.
+  if ($kind -ne "firefox" -and (Test-Path (Join-Path $dir "_locales/si"))) {
+    Remove-Item -LiteralPath (Join-Path $dir "_locales/si") -Recurse -Force
+  }
   # Norwegian: Chrome takes only "no", Firefox looks for "nb" (Bokmål) as its users' browsers say.
   if ($kind -eq "firefox" -and (Test-Path (Join-Path $dir "_locales/no"))) {
     Copy-Item (Join-Path $dir "_locales/no") (Join-Path $dir "_locales/nb") -Recurse
   }
-  $manifest = if ($kind -eq "firefox") { "manifest.firefox.json" } else { "manifest.json" }
+  $manifest = switch ($kind) { "firefox" { "manifest.firefox.json" } "safari" { "manifest.safari.json" } default { "manifest.json" } }
   $json = Get-Content (Join-Path $src $manifest) -Raw
   # The first "version" only (the manifest's own).
   $json = ([regex]'("version"\s*:\s*)"[^"]*"').Replace($json, "`${1}`"$version`"", 1)
   [IO.File]::WriteAllText((Join-Path $dir "manifest.json"), $json, (New-Object Text.UTF8Encoding $false))
 }
 # The Chrome Web Store's copy of the chromium folder. The store signs it with its own key (it
-# refuses a manifest that carries "key"; the native host knows both IDs), and its policy forbids
-# downloading YouTube videos, so the button over videos stays off YouTube there. The app's own
-# Download video window still takes any page.
+# refuses a manifest that carries "key"; the native host knows both IDs).
 $store = Join-Path $out "chrome-store"
 if (Test-Path $store) { Remove-Item -LiteralPath $store -Recurse -Force }
 Copy-Item (Join-Path $out "chromium") $store -Recurse
 $manifest = Get-Content (Join-Path $store "manifest.json") -Raw | ConvertFrom-Json
 $manifest.PSObject.Properties.Remove("key")
-# The video button's entry, by its file (not its place in the list).
-$video = $manifest.content_scripts | Where-Object { $_.js -contains "video.js" } | Select-Object -First 1
-if (-not $video) { throw "no content script entry runs video.js" }
-$video | Add-Member -NotePropertyName exclude_matches -NotePropertyValue @(
-  "*://*.youtube.com/*", "*://*.youtube-nocookie.com/*", "*://youtu.be/*")
 $json = $manifest | ConvertTo-Json -Depth 10
 [IO.File]::WriteAllText((Join-Path $store "manifest.json"), $json, (New-Object Text.UTF8Encoding $false))
 Add-Type -AssemblyName System.IO.Compression, System.IO.Compression.FileSystem
@@ -70,4 +70,4 @@ foreach ($pair in @(@("chromium", "mdm-chromium.zip"), @("firefox", "mdm-firefox
     }
   } finally { $archive.Dispose() }
 }
-"built $out (chromium, firefox, chrome-store, mdm-chromium.zip, mdm-firefox.xpi, mdm-chrome-store.zip; version $version)"
+"built $out (chromium, firefox, safari, chrome-store, mdm-chromium.zip, mdm-firefox.xpi, mdm-chrome-store.zip; version $version)"

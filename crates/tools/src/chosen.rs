@@ -5,7 +5,6 @@
 //! writes it.
 
 use std::path::Path;
-use std::process::Command;
 use std::time::Duration;
 
 use serde::{Deserialize, Serialize};
@@ -43,6 +42,23 @@ struct Programs {
         skip_serializing_if = "Option::is_none"
     )]
     gallery_dl: Option<Installed>,
+    /// The JavaScript runtime yt-dlp uses for YouTube (#1570; `jsruntime`).
+    #[serde(
+        rename = "js-runtime",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    js_runtime: Option<ChosenRuntime>,
+}
+
+/// A JavaScript runtime the person chose (`jsruntime::choose`): which one (its name to yt-dlp:
+/// `node`, `deno`, `quickjs`, `bun`), the version it said (empty: not asked), and where it is.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ChosenRuntime {
+    pub kind: String,
+    #[serde(default)]
+    pub version: String,
+    pub exe: std::path::PathBuf,
 }
 
 const FILE: &str = "programs.json";
@@ -75,18 +91,43 @@ fn slot(p: &mut Programs, h: Helper) -> &mut Option<Installed> {
     }
 }
 
+/// The JavaScript runtime the person chose, if any and still there.
+pub fn chosen_runtime(dir: &Path) -> Option<ChosenRuntime> {
+    read(dir).js_runtime.filter(|c| c.exe.is_file())
+}
+
+/// Use `runtime` from now on (`jsruntime::choose` checks it first).
+pub fn choose_runtime(dir: &Path, runtime: ChosenRuntime) -> Result<(), Error> {
+    let mut p = read(dir);
+    p.js_runtime = Some(runtime);
+    write(dir, &p)
+}
+
+/// Back to the JavaScript runtime MDM finds or installs.
+pub fn forget_runtime(dir: &Path) -> Result<(), Error> {
+    let mut p = read(dir);
+    if p.js_runtime.take().is_some() {
+        write(dir, &p)?;
+    }
+    Ok(())
+}
+
 /// The program the person chose for `h`, if any and still there.
 pub fn chosen(dir: &Path, h: Helper) -> Option<Installed> {
     slot(&mut read(dir), h).take().filter(|i| i.exe.is_file())
 }
 
-/// Use `exe` for `h` from now on, once it has answered as that program (`--version`).
+/// Use `exe` for `h` from now on, once it has answered as that program (`--version`) in a
+/// release MDM can drive (gallery-dl: `gallery::OLDEST` or newer, #236).
 pub fn choose(dir: &Path, h: Helper, exe: &Path) -> Result<Installed, Error> {
-    let version = version_of(h, exe)?;
-    let installed = Installed {
-        version,
-        exe: exe.to_owned(),
-    };
+    let installed = ask(h, exe)?;
+    if h == Helper::GalleryDl && crate::gallery::too_old(&installed.version) {
+        return Err(Error::TooOld {
+            name: h.name(),
+            version: installed.version,
+            oldest: crate::gallery::OLDEST,
+        });
+    }
     let mut p = read(dir);
     *slot(&mut p, h) = Some(installed.clone());
     write(dir, &p)?;
@@ -102,9 +143,17 @@ pub fn forget(dir: &Path, h: Helper) -> Result<(), Error> {
     Ok(())
 }
 
+/// `exe` as `h`, with the version it says (`--version`), not chosen: for a check or a test.
+pub fn ask(h: Helper, exe: &Path) -> Result<Installed, Error> {
+    Ok(Installed {
+        version: version_of(h, exe)?,
+        exe: exe.to_owned(),
+    })
+}
+
 /// What `exe` says its version is, asked as `h` asks it; not `h` if it doesn't answer as `h`.
 fn version_of(h: Helper, exe: &Path) -> Result<String, Error> {
-    let mut cmd = Command::new(exe);
+    let mut cmd = crate::proc::program(exe);
     cmd.arg(match h {
         Helper::YtDlp | Helper::GalleryDl => "--version",
         Helper::Ffmpeg => "-version",
@@ -114,10 +163,10 @@ fn version_of(h: Helper, exe: &Path) -> Result<String, Error> {
     parse_version(h, &String::from_utf8_lossy(&out)).ok_or(Error::NotTheProgram(h.name()))
 }
 
-/// yt-dlp and gallery-dl print their version alone (`2026.10.26`, `1.32.19`); ffmpeg starts
-/// with `ffmpeg version 8.0 …`.
+/// yt-dlp and gallery-dl print their version alone (`2026.10.26`, `1.32.19`; gallery-dl 1.30.0
+/// after an empty line, #236); ffmpeg starts with `ffmpeg version 8.0 …`.
 fn parse_version(h: Helper, out: &str) -> Option<String> {
-    let first = out.lines().next()?.trim();
+    let first = out.lines().map(str::trim).find(|l| !l.is_empty())?;
     let v = match h {
         Helper::YtDlp | Helper::GalleryDl => first,
         Helper::Ffmpeg => first
@@ -166,6 +215,10 @@ mod tests {
             None
         );
         assert_eq!(parse_version(Helper::YtDlp, ""), None);
+        assert_eq!(
+            parse_version(Helper::GalleryDl, "\n1.30.0\n\n").as_deref(),
+            Some("1.30.0")
+        );
     }
 
     /// A chosen program is used first, and MDM's updates leave it alone: no download, no
@@ -185,6 +238,7 @@ mod tests {
                 ytdlp: Some(mine.clone()),
                 ffmpeg: Some(mine.clone()),
                 gallery_dl: Some(mine.clone()),
+                js_runtime: None,
             },
         )
         .unwrap();
@@ -213,6 +267,49 @@ mod tests {
             !dir.path().join("gallery-dl").exists(),
             "nothing downloaded"
         );
+    }
+
+    /// A chosen runtime is kept beside the other choices, read back only while it is there, and
+    /// forgotten alone.
+    #[test]
+    fn a_chosen_runtime_is_kept_and_forgotten() {
+        let dir = tempfile::tempdir().unwrap();
+        let ff = dir.path().join("ff");
+        let node = dir.path().join("node");
+        std::fs::write(&ff, b"x").unwrap();
+        std::fs::write(&node, b"x").unwrap();
+        choose_runtime(
+            dir.path(),
+            ChosenRuntime {
+                kind: "node".into(),
+                version: "24.11.0".into(),
+                exe: node.clone(),
+            },
+        )
+        .unwrap();
+        let mut p = read(dir.path());
+        p.ffmpeg = Some(Installed {
+            version: "8.0".into(),
+            exe: ff.clone(),
+        });
+        write(dir.path(), &p).unwrap();
+        assert_eq!(chosen_runtime(dir.path()).unwrap().exe, node);
+        assert_eq!(chosen(dir.path(), Helper::Ffmpeg).unwrap().exe, ff);
+        forget_runtime(dir.path()).unwrap();
+        assert_eq!(chosen_runtime(dir.path()), None);
+        assert_eq!(chosen(dir.path(), Helper::Ffmpeg).unwrap().exe, ff);
+        // Gone from the disk: not used.
+        choose_runtime(
+            dir.path(),
+            ChosenRuntime {
+                kind: "node".into(),
+                version: String::new(),
+                exe: node.clone(),
+            },
+        )
+        .unwrap();
+        std::fs::remove_file(&node).unwrap();
+        assert_eq!(chosen_runtime(dir.path()), None);
     }
 
     #[test]
@@ -244,6 +341,7 @@ mod tests {
                 exe: exe.clone(),
             }),
             gallery_dl: None,
+            js_runtime: None,
         };
         write(dir.path(), &p).unwrap();
         assert_eq!(

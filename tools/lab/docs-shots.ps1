@@ -1,4 +1,5 @@
-# Screenshots for the README and docs/ (docs/images/<name>.png). The published ones are taken on
+# Screenshots for the README and docs/ (raw PNGs; `python tools/shots/make.py docs <run>` makes
+# docs/images/<name>.webp of them, tools/website/screens.py the site's). The published ones are taken on
 # GitHub's Windows runner (.github/workflows/docs-shots.yml), a stock Windows whose file icons are
 # Windows' own; a run here shows this PC's. At 1x: MDM_ZOOM=2 draws the content
 # twice as large but Windows keeps the title bar at the display's scale, out of proportion. Runs its
@@ -176,7 +177,8 @@ try {
   # /show crash-test:freeze for the crash report window's shot.
   $env:MDM_CRASH_TEST = "1"
   $env:MDM_DATA_DIR = "$work\data"
-  $env:MDM_ZOOM = "$Zoom"
+  # Only when asked: MDM_ZOOM overrides View → Interface size (-Settings '"interface_size":150').
+  if ($Zoom -ne 1) { $env:MDM_ZOOM = "$Zoom" } else { Remove-Item Env:MDM_ZOOM -ErrorAction SilentlyContinue }
   $env:MDM_OFFSCREEN = "1"
   if ($At) { $env:MDM_OFFSCREEN_AT = $At }
   $app = Start-Process -PassThru $Exe
@@ -211,7 +213,8 @@ try {
   # own come from tools/shots/shots.toml (-Show).
   $windows = [ordered]@{
     "add-url" = "addurl"; "speed-limiter" = "speedlimit"; "scheduler" = "scheduler"
-    "options-connection" = "options:connection"; "grabber" = "grabber"
+    "options-connection" = "options:connection"; "options-remote" = "options:remote"; "grabber" = "grabber"
+    "options-aria2" = "options:aria2"
     "language-picker" = "language"; "progress" = "progress"
   }
   if ($Torrent -and (Want "add-torrent")) {
@@ -232,7 +235,7 @@ try {
     try { $t = New-Window $app.Id $before } catch { Write-Warning "${name}: no window"; continue }
     # Options with a dialog over it: the dialog is the shot (the second new window).
     $also = @()
-    if ($name -eq "options-panels") {
+    if ($name -in @("options-panels", "options-aria2")) {
       for ($i = 0; $i -lt 50; $i++) {
         $new = @(Titles $app.Id | Where-Object { $before -notcontains $_ })
         if ($new.Count -ge 2) { break }
@@ -255,8 +258,18 @@ try {
     # "theme:metro+@main": /show theme:metro first (no window of its own), then the shot.
     $parts = @($what -split "\+")
     $what = $parts[-1]
+    # "@download:zip/files.zip+zip-preview:3": a window opened first and shot over (its
+    # Download File Info, for Zip preview, #1775), closed with the shot.
+    $first = @()
     foreach ($p in $parts[0..($parts.Count - 2)]) {
       if ($parts.Count -lt 2) { break }
+      if ($p -like "@download:*") {
+        $was = @(Titles $app.Id)
+        & $Exe /d "$base/$($p.Substring(10))"
+        try { $first += New-Window $app.Id $was } catch { Write-Warning "${name}: no window for $p" }
+        Start-Sleep -Milliseconds 2500
+        continue
+      }
       & $Exe /show $p
       Start-Sleep -Milliseconds 1500
     }
@@ -302,9 +315,10 @@ try {
       & $Exe /show $what
     }
     try { $t = New-Window $app.Id $before } catch { Write-Warning "${name}: no window"; continue }
-    # Options → Download panels opens a dialog over Options: that dialog is the shot.
-    $also = @()
-    if ($what -eq "options:panels") {
+    # Options → Download panels and Remote → aria2 RPC open a dialog over Options: that dialog
+    # is the shot.
+    $also = @($first)
+    if ($what -in @("options:panels", "options:aria2")) {
       for ($i = 0; $i -lt 50; $i++) {
         $new = @(Titles $app.Id | Where-Object { $before -notcontains $_ })
         if ($new.Count -ge 2) { break }

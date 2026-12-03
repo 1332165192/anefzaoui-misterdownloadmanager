@@ -15,7 +15,7 @@
     "message": "Flere alternativer"
   },
   "video_hide_here": {
-    "message": "Skjul på denne videoen"
+    "message": "Skjul for denne videoen"
   },
   "video_never_site": {
     "message": "Aldri på $site$",
@@ -31,12 +31,6 @@
   },
   "video_sent": {
     "message": "Sendt til Mister Download Manager"
-  },
-  "video_failed": {
-    "message": "Mister Download Manager er ikke installert eller startet ikke"
-  },
-  "video_drag": {
-    "message": "Dra for å flytte den langs videokanten"
   },
   "menu_selected": {
     "message": "Last ned valgte koblinger med Mister Download Manager"
@@ -57,7 +51,7 @@
     }
   },
   "status_paused": {
-    "message": "Pauset: nedlastinger blir i nettleseren"
+    "message": "Pauset: nedlastingene blir i nettleseren"
   },
   "status_not_installed": {
     "message": "Mister Download Manager er ikke installert, eller nettleserintegrasjonen er ikke konfigurert"
@@ -72,7 +66,7 @@
     "message": "Tilkoblingen til Mister Download Manager mislyktes"
   },
   "status_too_large": {
-    "message": "Detaljene for denne nedlastingen var for store til å overføres"
+    "message": "Detaljene for denne nedlastingen var for store til å overføre"
   },
   "status_update_app": {
     "message": "Oppdater Mister Download Manager for å bruke alt denne utvidelsen tilbyr"
@@ -85,6 +79,9 @@
   },
   "popup_proxy_title": {
     "message": "Mister Download Manager laster da ned via samme proxy som denne nettleseren. Nettleseren spør deg én gang om å tillate det; hvis du slår dette av, trekkes tillatelsen tilbake."
+  },
+  "popup_proxy_title_chromium": {
+    "message": "Mister Download Manager laster da ned via samme proxy som denne nettleseren. Når dette er slått av, leser ikke utvidelsen nettleserens proxy."
   },
   "popup_exclude_site": {
     "message": "Aldri ta nedlastinger fra $site$",
@@ -119,14 +116,68 @@
   "popup_fix": {
     "message": "Hvordan fikse det"
   },
+  "popup_by_hand": {
+    "message": "Denne kopien ble lastet inn manuelt og oppdateres ikke automatisk."
+  },
+  "popup_by_hand_firefox": {
+    "message": "Denne kopien ble lastet inn manuelt: den oppdateres ikke automatisk, og nettleseren fjerner den når den starter på nytt."
+  },
+  "popup_store_chrome": {
+    "message": "Legg den til fra Chrome Web Store"
+  },
+  "popup_store_firefox": {
+    "message": "Legg den til fra addons.mozilla.org"
+  },
+  "popup_declined": {
+    "message": "Beholdt av nettleseren: $name$",
+    "placeholders": {
+      "name": {
+        "content": "$1",
+        "example": "setup.png"
+      }
+    }
+  },
+  "popup_declined_unnamed": {
+    "message": "Den siste nedlastingen ble beholdt av nettleseren."
+  },
+  "declined_file_type": {
+    "message": "Typen er ikke i Alternativer → Filtyper."
+  },
+  "declined_site": {
+    "message": "Nettstedet er i Alternativer → Filtyper, nettsteder som beholdes av nettleseren."
+  },
+  "declined_address": {
+    "message": "Adressen er i Alternativer → Filtyper, adresser som beholdes av nettleseren."
+  },
+  "declined_small": {
+    "message": "Den er mindre enn minimumsstørrelsen i Alternativer → Filtyper."
+  },
+  "declined_browser": {
+    "message": "Denne nettleseren er ikke avkrysset i Alternativer → Generelt."
+  },
+  "declined_integration_off": {
+    "message": "Bruk avansert nettleserintegrasjon er deaktivert i Alternativer → Generelt."
+  },
+  "declined_torrents": {
+    "message": "Det er en torrent, og «Åpne magnetkoblinger og .torrent-filer med Mister Download Manager» er slått av i torrentinnstillingene."
+  },
+  "declined_site_access": {
+    "message": "Utvidelsen har ikke tillatelse til å lese dette nettstedet (nettleserens nettstedstilgang)."
+  },
   "popup_alt": {
-    "message": "Hold Alt mens du klikker en kobling for å la nettleseren laste den ned."
+    "message": "Hold Alt mens du klikker på en kobling for å la nettleseren laste den ned."
   },
   "popup_media": {
     "message": "Medier på denne siden"
   },
   "popup_media_none": {
-    "message": "Ingen video eller lyd funnet på denne siden ennå. Spill av, og åpne deretter dette igjen."
+    "message": "Ingen video eller lyd funnet på denne siden ennå. Spill den av, og åpne dette igjen."
+  },
+  "popup_media_streamed": {
+    "message": "Spilleren på denne siden strømmer videoen i biter, så det finnes ingen fil å vise. Pek på videoen og bruk knappen Last ned video."
+  },
+  "popup_media_store": {
+    "message": "Reglene til Chrome Nettmarked holder denne kopien av tillegget unna videoene på dette nettstedet. Hjelp forteller hva du kan gjøre."
   },
   "popup_media_download": {
     "message": "Last ned"
@@ -138,9 +189,739 @@
     "message": "Direkte"
   },
   "video_off": {
-    "message": "Nedlastingsknappen er av på dette nettstedet"
+    "message": "Av på dette nettstedet"
   },
   "video_drm": {
-    "message": "Beskyttet video: kan ikke lagres"
+    "message": "Beskyttet video"
+  },
+  "video_unnamed": {
+    "message": "Kan ikke se hvilken video dette er: åpne videoens egen side og prøv der"
+  },
+  "video_looking": {
+    "message": "Finner kvalitetene…"
+  },
+  "video_no_choices": {
+    "message": "Ingen video å laste ned her"
+  },
+  "video_playlist": {
+    "message": "En liste med videoer: velg dem i Mister Download Manager"
+  },
+  "video_no_ytdlp": {
+    "message": "Mister Download Manager trenger yt-dlp for denne videoen"
+  },
+  "video_too_long": {
+    "message": "Oppslaget tok for lang tid"
+  },
+  "video_busy": {
+    "message": "Mister Download Manager er opptatt med andre videoer"
+  },
+  "video_queued": {
+    "message": "Lagt til i køen"
+  },
+  "video_failed_lookup": {
+    "message": "Kunne ikke slå det opp"
+  },
+  "video_tab_video": {
+    "message": "Video"
+  },
+  "video_tab_audio": {
+    "message": "Lyd"
+  },
+  "video_open_post": {
+    "message": "Åpne innlegget for å laste ned"
+  },
+  "popup_send_to": {
+    "message": "Send nedlastinger til"
+  },
+  "popup_send_here": {
+    "message": "Denne datamaskinen"
+  },
+  "popup_send_remote": {
+    "message": "En annen Mister Download Manager (en server)"
+  },
+  "popup_remote_code": {
+    "message": "Paringskode"
+  },
+  "popup_remote_open": {
+    "message": "Åpne den"
+  },
+  "popup_remote_pair": {
+    "message": "Par"
+  },
+  "popup_remote_help": {
+    "message": "Åpne adressen én gang og godta sertifikatet, og skriv deretter inn en kode fra Alternativer, Ekstern, Par en enhet (eller misterdownloadmanager-cli pair)."
+  },
+  "status_remote": {
+    "message": "Nedlastinger går til $address$",
+    "placeholders": {
+      "address": {
+        "content": "$1",
+        "example": "https://192.168.1.10:8463/"
+      }
+    }
+  },
+  "remote_address": {
+    "message": "Skriv inn https://-adressen."
+  },
+  "remote_unreachable": {
+    "message": "Ikke nådd. Åpne adressen én gang i denne nettleseren og godta sertifikatet, og prøv deretter igjen."
+  },
+  "remote_wrong_code": {
+    "message": "Feil kode."
+  },
+  "remote_no_code": {
+    "message": "Den viser ingen kode nå: klikk Par en enhet der først."
+  },
+  "remote_too_soon": {
+    "message": "Vent et øyeblikk, og prøv deretter igjen."
+  },
+  "remote_failed": {
+    "message": "Det fungerte ikke. Prøv igjen."
+  },
+  "remote_device_name": {
+    "message": "Nettleserutvidelse"
+  },
+  "popup_media_title_name": {
+    "message": "Legg til sidetittelen foran navn på mediefiler"
+  },
+  "popup_images": {
+    "message": "Bilder på denne siden"
+  },
+  "popup_images_text": {
+    "message": "Finn bildene på denne siden i den største størrelsen den viser, og send de du vil ha til Koblingsfanger."
+  },
+  "popup_images_find": {
+    "message": "Finn bilder"
+  },
+  "popup_images_min": {
+    "message": "Minste størrelse, i piksler"
+  },
+  "popup_images_width": {
+    "message": "Minste bredde, i piksler"
+  },
+  "popup_images_height": {
+    "message": "Minste høyde, i piksler"
+  },
+  "popup_images_types": {
+    "message": "Bildetyper"
+  },
+  "popup_images_other": {
+    "message": "Annet"
+  },
+  "popup_images_count": {
+    "message": "$shown$ av $total$ valgt",
+    "placeholders": {
+      "shown": {
+        "content": "$1",
+        "example": "12"
+      },
+      "total": {
+        "content": "$2",
+        "example": "40"
+      }
+    }
+  },
+  "popup_images_unsized": {
+    "message": "Ukjent størrelse, beholdt: $n$",
+    "placeholders": {
+      "n": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
+  "popup_images_send": {
+    "message": "Send til Koblingsfanger"
+  },
+  "popup_images_sent": {
+    "message": "Sendt til Koblingsfanger: Merk dem du vil laste ned der."
+  },
+  "popup_images_none": {
+    "message": "Ingen bilder funnet på denne siden."
+  },
+  "popup_images_unreadable": {
+    "message": "Nettleseren lar ikke tillegg lese denne siden."
+  },
+  "video_cant_save": {
+    "message": "kan ikke lagres"
+  },
+  "video_open_post_button": {
+    "message": "Åpne innlegg"
+  },
+  "video_drag_dots": {
+    "message": "Dra i prikkene for å flytte den til et annet hjørne eller utenfor videoen"
+  },
+  "video_tip": {
+    "message": "Last ned $what$",
+    "placeholders": {
+      "what": {
+        "content": "$1",
+        "example": "1080p MP4 · 412 MB"
+      }
+    }
+  },
+  "video_tip_best": {
+    "message": "Last ned den beste kvaliteten"
+  },
+  "video_sending": {
+    "message": "Sender til MDM..."
+  },
+  "video_added": {
+    "message": "Lagt til i MDM"
+  },
+  "video_show": {
+    "message": "Vis"
+  },
+  "video_no_answer": {
+    "message": "MDM svarte ikke"
+  },
+  "video_get_mdm": {
+    "message": "Skaff MDM"
+  },
+  "video_retry": {
+    "message": "Prøv på nytt"
+  },
+  "video_turn_on": {
+    "message": "Slå på"
+  },
+  "video_best": {
+    "message": "best"
+  },
+  "video_all_qualities": {
+    "message": "Alle kvaliteter og undertekster..."
+  },
+  "video_part": {
+    "message": "Last ned en del herfra ..."
+  },
+  "video_failed": {
+    "message": "Mister Download Manager er ikke installert eller startet ikke"
+  },
+  "video_download_best": {
+    "message": "Last ned beste kvalitet"
+  },
+  "video_original": {
+    "message": "original"
+  },
+  "video_compatible": {
+    "message": "Mest kompatibel"
+  },
+  "popup_video_hide_fullscreen": {
+    "message": "Skjul nedlastingsknappen i fullskjerm"
+  },
+  "popup_video_hide_fullscreen_title": {
+    "message": "Mens siden er i fullskjerm, viser videoene ingen nedlastingsknapp"
+  },
+  "popup_remote_forget": {
+    "message": "Glem"
+  },
+  "popup_gear": {
+    "message": "Alternativer i Mister Download Manager"
+  },
+  "popup_tabs": {
+    "message": "Seksjoner i hurtigmenyen"
+  },
+  "popup_tab_downloads": {
+    "message": "Nedlastinger"
+  },
+  "popup_tab_page": {
+    "message": "Denne siden"
+  },
+  "popup_tab_settings": {
+    "message": "Innstillinger"
+  },
+  "popup_conn": {
+    "message": "Tilkoblet · $version$",
+    "placeholders": {
+      "version": {
+        "content": "$1",
+        "example": "0.5.2"
+      }
+    }
+  },
+  "popup_conn_plain": {
+    "message": "Tilkoblet"
+  },
+  "popup_conn_off": {
+    "message": "Ikke tilkoblet"
+  },
+  "popup_conn_paused": {
+    "message": "Pauset"
+  },
+  "popup_conn_update": {
+    "message": "Oppdater Mister Download Manager"
+  },
+  "popup_conn_remote": {
+    "message": "Sender til $server$",
+    "placeholders": {
+      "server": {
+        "content": "$1",
+        "example": "192.168.1.10:8463"
+      }
+    }
+  },
+  "popup_cancel": {
+    "message": "Avbryt"
+  },
+  "popup_page_none": {
+    "message": "Dette er ikke en nettside: det er ingenting å gjøre her."
+  },
+  "popup_exclude_by_rule": {
+    "message": "Overlatt til nettleseren av en regel i Alternativer"
+  },
+  "popup_dl_search": {
+    "message": "Søk i nedlastinger"
+  },
+  "popup_dl_filters": {
+    "message": "Vis"
+  },
+  "popup_dl_all": {
+    "message": "Alle"
+  },
+  "popup_dl_running": {
+    "message": "Kjører"
+  },
+  "popup_dl_done_filter": {
+    "message": "Fullført"
+  },
+  "popup_dl_failed_filter": {
+    "message": "Mislyktes"
+  },
+  "popup_dl_clear": {
+    "message": "Fjern fullførte"
+  },
+  "popup_dl_running_count": {
+    "message": "$count$ laster ned nå",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "2"
+      }
+    }
+  },
+  "popup_dl_remote": {
+    "message": "Dette er nedlastingene til Mister Download Manager på $server$. Åpne filene der.",
+    "placeholders": {
+      "server": {
+        "content": "$1",
+        "example": "192.168.1.10:8463"
+      }
+    }
+  },
+  "popup_dl_more": {
+    "message": "De nyeste $shown$ av $total$. Mister Download Manager viser alle.",
+    "placeholders": {
+      "shown": {
+        "content": "$1",
+        "example": "60"
+      },
+      "total": {
+        "content": "$2",
+        "example": "245"
+      }
+    }
+  },
+  "popup_dl_of": {
+    "message": "$done$ av $size$",
+    "placeholders": {
+      "done": {
+        "content": "$1",
+        "example": "12.3 MB"
+      },
+      "size": {
+        "content": "$2",
+        "example": "48.7 MB"
+      }
+    }
+  },
+  "popup_dl_left": {
+    "message": "$time$ igjen",
+    "placeholders": {
+      "time": {
+        "content": "$1",
+        "example": "0:42"
+      }
+    }
+  },
+  "popup_dl_starting": {
+    "message": "Starter..."
+  },
+  "popup_dl_paused": {
+    "message": "Pauset"
+  },
+  "popup_dl_waiting": {
+    "message": "Venter"
+  },
+  "popup_dl_done": {
+    "message": "Fullført"
+  },
+  "popup_dl_just_now": {
+    "message": "akkurat nå"
+  },
+  "popup_dl_failed": {
+    "message": "Mislyktes"
+  },
+  "popup_dl_failed_why": {
+    "message": "Mislyktes: $why$",
+    "placeholders": {
+      "why": {
+        "content": "$1",
+        "example": "the server refused the connection"
+      }
+    }
+  },
+  "popup_dl_gone": {
+    "message": "Filen er slettet eller flyttet"
+  },
+  "popup_dl_loading": {
+    "message": "Søker etter nedlastinger..."
+  },
+  "popup_dl_none": {
+    "message": "Ingen nedlastinger ennå"
+  },
+  "popup_dl_none_text": {
+    "message": "Det du laster ned med Mister Download Manager, vises her."
+  },
+  "popup_dl_no_match": {
+    "message": "Ingen treff"
+  },
+  "popup_dl_no_match_text": {
+    "message": "Ingen nedlastings navn eller adresse inneholder «$words$».",
+    "placeholders": {
+      "words": {
+        "content": "$1",
+        "example": "report"
+      }
+    }
+  },
+  "popup_dl_show_all": {
+    "message": "Vis alle nedlastinger"
+  },
+  "popup_list_off": {
+    "message": "Mister Download Manager kjører ikke"
+  },
+  "popup_list_off_text": {
+    "message": "Start den for å se nedlastingene dine her."
+  },
+  "popup_list_start": {
+    "message": "Start Mister Download Manager"
+  },
+  "popup_list_old": {
+    "message": "Oppdater Mister Download Manager"
+  },
+  "popup_list_old_text": {
+    "message": "Denne versjonen kan ikke vise nedlastingene sine her ennå."
+  },
+  "popup_list_busy": {
+    "message": "Mister Download Manager er opptatt. Prøver igjen..."
+  },
+  "popup_list_unreached": {
+    "message": "Kan ikke nå Mister Download Manager"
+  },
+  "popup_list_remote_unreachable": {
+    "message": "Kan ikke nå Mister Download Manager på $server$",
+    "placeholders": {
+      "server": {
+        "content": "$1",
+        "example": "192.168.1.10:8463"
+      }
+    }
+  },
+  "popup_list_remote_unreachable_text": {
+    "message": "Sjekk at den kjører, og at denne nettleseren godtar sertifikatet (Innstillinger → Send nedlastinger til → Åpne den).",
+    "placeholders": {
+      "server": {
+        "content": "$1",
+        "example": "192.168.1.10:8463"
+      }
+    }
+  },
+  "popup_act_open": {
+    "message": "Åpne"
+  },
+  "popup_act_open_named": {
+    "message": "Åpne $file$",
+    "placeholders": {
+      "file": {
+        "content": "$1",
+        "example": "report.pdf"
+      }
+    }
+  },
+  "popup_act_folder": {
+    "message": "Vis i mappe"
+  },
+  "popup_act_folder_named": {
+    "message": "Vis $file$ i mappe",
+    "placeholders": {
+      "file": {
+        "content": "$1",
+        "example": "report.pdf"
+      }
+    }
+  },
+  "popup_act_copy_file": {
+    "message": "Kopier fil"
+  },
+  "popup_act_share": {
+    "message": "Del..."
+  },
+  "popup_act_copy_link": {
+    "message": "Kopier kobling"
+  },
+  "popup_act_pause": {
+    "message": "Sett på pause"
+  },
+  "popup_act_pause_named": {
+    "message": "Sett $file$ på pause",
+    "placeholders": {
+      "file": {
+        "content": "$1",
+        "example": "report.pdf"
+      }
+    }
+  },
+  "popup_act_resume": {
+    "message": "Gjenoppta"
+  },
+  "popup_act_resume_named": {
+    "message": "Gjenoppta $file$",
+    "placeholders": {
+      "file": {
+        "content": "$1",
+        "example": "report.pdf"
+      }
+    }
+  },
+  "popup_act_again": {
+    "message": "Last ned på nytt"
+  },
+  "popup_act_remove": {
+    "message": "Fjern fra listen"
+  },
+  "popup_act_delete": {
+    "message": "Slett fil..."
+  },
+  "popup_act_more": {
+    "message": "Flere handlinger"
+  },
+  "popup_act_more_named": {
+    "message": "Flere handlinger for $file$",
+    "placeholders": {
+      "file": {
+        "content": "$1",
+        "example": "report.pdf"
+      }
+    }
+  },
+  "popup_ask_delete_title": {
+    "message": "Slette filen?"
+  },
+  "popup_ask_delete": {
+    "message": "$file$ blir slettet fra datamaskinen din, og nedlastingen fjernes fra listen. Dette kan ikke angres.",
+    "placeholders": {
+      "file": {
+        "content": "$1",
+        "example": "report.pdf"
+      }
+    }
+  },
+  "popup_ask_delete_ok": {
+    "message": "Slett"
+  },
+  "popup_ask_clear_title": {
+    "message": "Fjern fullførte nedlastinger?"
+  },
+  "popup_ask_clear": {
+    "message": "De $count$ fullførte nedlastingene fjernes fra listen. Filene blir der de er.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "8"
+      }
+    }
+  },
+  "popup_ask_clear_ok": {
+    "message": "Fjern"
+  },
+  "popup_said_file": {
+    "message": "Kopierte $file$. Lim den inn i en mappe, en chat eller en melding.",
+    "placeholders": {
+      "file": {
+        "content": "$1",
+        "example": "report.pdf"
+      }
+    }
+  },
+  "popup_said_link": {
+    "message": "Kobling kopiert"
+  },
+  "popup_said_removed": {
+    "message": "$file$ fjernet fra listen",
+    "placeholders": {
+      "file": {
+        "content": "$1",
+        "example": "report.pdf"
+      }
+    }
+  },
+  "popup_said_deleted": {
+    "message": "$file$ slettet",
+    "placeholders": {
+      "file": {
+        "content": "$1",
+        "example": "report.pdf"
+      }
+    }
+  },
+  "popup_said_again": {
+    "message": "Laster ned $file$ på nytt",
+    "placeholders": {
+      "file": {
+        "content": "$1",
+        "example": "report.pdf"
+      }
+    }
+  },
+  "popup_said_cleared": {
+    "message": "Fullførte nedlastinger fjernet"
+  },
+  "popup_act_gone": {
+    "message": "Nedlastingen er ikke lenger i listen."
+  },
+  "popup_act_missing": {
+    "message": "Filen er ikke lenger der den ble lagret (flyttet eller slettet)."
+  },
+  "popup_act_running": {
+    "message": "Sett den på pause først."
+  },
+  "popup_act_cant": {
+    "message": "Dette kan ikke gjøres med denne nedlastingen nå."
+  },
+  "popup_act_unsupported": {
+    "message": "Dette systemet kan ikke gjøre det."
+  },
+  "popup_act_off": {
+    "message": "Mister Download Manager kjører ikke."
+  },
+  "popup_act_busy": {
+    "message": "Mister Download Manager svarte ikke i tide. Prøv igjen."
+  },
+  "popup_act_failed": {
+    "message": "Det fungerte ikke. Prøv igjen."
+  },
+  "status_running": {
+    "message": "Laster ned: $count$",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "2"
+      }
+    }
+  },
+  "popup_dl_open_remote": {
+    "message": "Åpne siden"
+  },
+  "video_home": {
+    "message": "Sett knappen tilbake i hjørnet"
+  },
+  "video_filter_all": {
+    "message": "Alle"
+  },
+  "video_filter_audio": {
+    "message": "Bare lyd"
+  },
+  "video_filter_kind": {
+    "message": "Vis"
+  },
+  "video_filter_type": {
+    "message": "Filtype"
+  },
+  "video_filter_codec": {
+    "message": "Kodek"
+  },
+  "popup_video_reset_text": {
+    "message": "Nedlastingsknapp over videoer"
+  },
+  "popup_video_reset_sub": {
+    "message": "Hvor du flyttet den, og filtrene i menyen, på hvert nettsted"
+  },
+  "popup_video_reset": {
+    "message": "Tilbakestill"
+  },
+  "popup_video_reset_done": {
+    "message": "Tilbake i hjørnet, med alt i menyen, på alle nettsteder"
+  },
+  "status_links_sent": {
+    "message": "Koblinger sendt: $count$",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "10"
+      }
+    }
+  },
+  "status_links_cut": {
+    "message": "Koblinger sendt: $sent$, $left$ utelatt",
+    "placeholders": {
+      "sent": {
+        "content": "$1",
+        "example": "100"
+      },
+      "left": {
+        "content": "$2",
+        "example": "20"
+      }
+    }
+  },
+  "status_links_partial": {
+    "message": "Koblinger sendt: $sent$, avvist: $refused$",
+    "placeholders": {
+      "sent": {
+        "content": "$1",
+        "example": "5"
+      },
+      "refused": {
+        "content": "$2",
+        "example": "2"
+      }
+    }
+  },
+  "status_links_partial_cut": {
+    "message": "Koblinger sendt: $sent$, avvist: $refused$, $left$ utelatt",
+    "placeholders": {
+      "sent": {
+        "content": "$1",
+        "example": "5"
+      },
+      "refused": {
+        "content": "$2",
+        "example": "2"
+      },
+      "left": {
+        "content": "$3",
+        "example": "1"
+      }
+    }
+  },
+  "status_links_refused": {
+    "message": "Koblinger avvist: $count$",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
+  "status_links_none": {
+    "message": "Ingen koblinger til filtyper som kan fanges opp ($left$ utelatt)",
+    "placeholders": {
+      "left": {
+        "content": "$1",
+        "example": "5"
+      }
+    }
+  },
+  "status_unreachable": {
+    "message": "Fikk ikke kontakt med serveren"
   }
 }
