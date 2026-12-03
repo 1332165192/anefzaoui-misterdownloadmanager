@@ -245,6 +245,7 @@ These changes come in version 0.6.0.
 
 ### Fixed
 
+- **A download a server refuses (403) is asked again the way a browser asks for a video**: when a download that came with its page or referrer is refused, MDM asks once more with the `Sec-Fetch-*` headers a browser sends for a video on that page, and through its browser-like connection if that is refused too; a video look-up refused the same way is tried once more with them (thanks to [@yunusbayrak](https://github.com/yunusbayrak), [#2294](https://github.com/anefzaoui/misterdownloadmanager/pull/2294)).
 - **macOS dates and times follow the system region** ([#2154](https://github.com/anefzaoui/misterdownloadmanager/issues/2154)): **Options → Regional** uses the Mac’s date order, clock format and first day of the week when set to follow the system.
 - **Android (the coming app): a first video look-up starts sooner** ([#2201](https://github.com/anefzaoui/misterdownloadmanager/issues/2201)): a moment after the app starts, it runs the video tool once in the background, so the first look-up doesn't also pay for its start (Python and yt-dlp read from the phone's storage for the first time).
 - **A video chosen in Download video starts at once** ([#2201](https://github.com/anefzaoui/misterdownloadmanager/issues/2201)): the download now starts from the look-up the window just made, as one chosen from the browser's Download video button already did, instead of having yt-dlp read the page a second time while its row sat at 0 bytes (about 9 seconds on a phone's emulator, more on a phone).

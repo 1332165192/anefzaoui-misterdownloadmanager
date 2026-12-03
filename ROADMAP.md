@@ -2486,6 +2486,9 @@ Everything below ships together, in version 0.6.0, the next release.
 - ✅ Website: the home page names its maker above the contributors' photos, and every photo
   there opens the Contributors page
 - ✅ Android, Google Play edition: yt-dlp 2026.11.23 built in (the other editions update their own)
+- ✅ A download or video look-up refused with 403 is asked once more with a browser's
+  `Sec-Fetch-*` headers when its page or referrer is known
+  ([#2294](https://github.com/anefzaoui/misterdownloadmanager/pull/2294))
 
 ## Being worked on
 

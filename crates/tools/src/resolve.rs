@@ -562,8 +562,10 @@ pub fn look_up_kept(
     Ok((looked, out))
 }
 
+/// yt-dlp's own words for a refusal ("HTTP Error 403: Forbidden"), not any "403" in a message
+/// (a video's id or title can hold one).
 fn is_forbidden_lookup(message: &str) -> bool {
-    message.contains("403")
+    message.contains("HTTP Error 403")
 }
 
 fn sec_fetch_args(url: &str, referer: Option<&str>) -> Option<Vec<String>> {
@@ -2916,5 +2918,6 @@ mod tests {
         );
         assert!(is_forbidden_lookup("HTTP Error 403: Forbidden"));
         assert!(!is_forbidden_lookup("HTTP Error 404: Not Found"));
+        assert!(!is_forbidden_lookup("[youtube] a403b: Video unavailable"));
     }
 }
