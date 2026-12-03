@@ -222,11 +222,19 @@ pub fn look_up(
     timeout: Duration,
 ) -> Result<LookedUp, ProcError> {
     // A plain file a server's program sends gets its real type (#695).
-    let run = |args: &[String]| {
+    let once = |args: &[String]| {
         quick_first(args, |args| {
             output_warned(ytdlp(exe, &[], args, url)?, "yt-dlp", timeout)
                 .map(|(json, warnings)| (crate::resolve::typed_scripts(json), warnings))
         })
+    };
+    // A page cut short on its way (Instagram's `IncompleteRead`, #2205) is read once more.
+    let run = |args: &[String]| match once(args) {
+        Err(e) if cut_short(&e.to_string()) => {
+            tracing::info!("yt-dlp's look-up was cut short ({e}): once more");
+            once(args)
+        }
+        done => done,
     };
     match with_system_certs(&SYSTEM_CERTS, || run(ours)) {
         Ok((json, warnings)) => Ok(LookedUp {
@@ -259,6 +267,21 @@ pub fn look_up(
         }
         Err(e) => Err(e),
     }
+}
+
+/// yt-dlp's error says the page came cut short or the connection dropped while it read it
+/// (Python's `IncompleteRead`, a reset): worth one more try (#2205).
+pub fn cut_short(error: &str) -> bool {
+    let lower = error.to_ascii_lowercase();
+    [
+        "incompleteread",
+        "incomplete read",
+        "remote end closed connection",
+        "connection reset by peer",
+        "connectionreseterror",
+    ]
+    .iter()
+    .any(|k| lower.contains(k))
 }
 
 /// yt-dlp checks the sites' certificates with the system's (`--compat-options no-certifi`)
@@ -953,6 +976,26 @@ fn helper_command(exe: &Path) -> Command {
     cmd.env("PYTHONIOENCODING", "utf-8");
     crate::workdir::apply(&mut cmd, crate::workdir::folders());
     cmd
+}
+
+/// yt-dlp started once and let go (`--version`, its output dropped, nothing asked of the
+/// network), so the first look-up after the app's start doesn't pay its cold start: on a phone,
+/// Python and the zipapp read from storage for the first time (#2201). How long it took, None
+/// if it couldn't run.
+pub fn warm_up(exe: &Path) -> Option<Duration> {
+    let started = std::time::Instant::now();
+    let mut cmd = helper_command(exe);
+    cmd.args(["--ignore-config", "--no-update", "--version"])
+        .stdin(std::process::Stdio::null())
+        .stdout(std::process::Stdio::null())
+        .stderr(std::process::Stdio::null());
+    match cmd.status() {
+        Ok(_) => Some(started.elapsed()),
+        Err(e) => {
+            tracing::info!("yt-dlp not warmed up: {e}");
+            None
+        }
+    }
 }
 
 /// The user's extras and ours, then the chosen browser's cookies when the run has none

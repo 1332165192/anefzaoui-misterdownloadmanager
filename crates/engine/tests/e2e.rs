@@ -1982,6 +1982,48 @@ async fn cookies_do_not_follow_a_cross_host_redirect() {
     );
 }
 
+/// #2110: a Referer given with the download stays the same across HTTP redirects (same host
+/// and cross-host) instead of being replaced by the redirecting URL.
+#[tokio::test]
+async fn custom_referer_is_kept_across_redirects() {
+    let s = server("").await;
+    let port = s.addr().port();
+    let referer = "https://www.nvidia.cn/";
+    let enc = |u: &str| url::form_urlencoded::byte_serialize(u.as_bytes()).collect::<String>();
+    let target = format!(
+        "http://localhost:{port}/gen/1M/app.bin?seed=211&require_referer={}",
+        enc(referer)
+    );
+    let hop2 = s.url(&format!("/redirect?code=302&to={}", enc(&target)));
+    let start = format!("/redirect?code=301&to={}", enc(&hop2));
+
+    let dir = tempfile::tempdir().unwrap();
+    let mut headers = reqwest::header::HeaderMap::new();
+    headers.insert(reqwest::header::REFERER, referer.parse().unwrap());
+    let req = Request {
+        url: s.url(&start).parse().unwrap(),
+        headers,
+        dest: Destination::Dir(dir.path().to_owned()),
+    };
+    let out = Download::start(req, fast_opts()).wait().await.unwrap();
+    let mut want = vec![0; 1 << 20];
+    content::fill(211, 0, &mut want);
+    assert!(
+        std::fs::read(&out.path).unwrap() == want,
+        "content mismatch"
+    );
+    tokio::time::timeout(SETTLE, s.settled()).await.unwrap();
+    let log = s.log();
+    assert!(!log.is_empty());
+    assert!(
+        log.iter().all(|e| e.referer.as_deref() == Some(referer)),
+        "referer replaced on redirect: {:?}",
+        log.iter()
+            .map(|e| (&e.path, &e.referer))
+            .collect::<Vec<_>>()
+    );
+}
+
 /// `/redirect?to=<target>` with the target percent-encoded.
 fn redirect_path(target: &str) -> String {
     let enc: String = target

@@ -74,6 +74,10 @@
    "source": "A code signature lets Windows show who published a program and check that it wasn't changed after it was built. When a release of Mister Download Manager (\"MDM\") is signed, its signature covers the Windows files that come from this project:",
    "text": "การลงนามรหัสช่วยให้ Windows แสดงได้ว่าใครเป็นผู้เผยแพร่โปรแกรม และตรวจสอบว่าโปรแกรมไม่ถูกเปลี่ยนแปลงหลังจากสร้าง เมื่อมีการลงนามรุ่นของ Mister Download Manager (\"MDM\") ลายเซ็นจะครอบคลุมไฟล์ Windows ที่มาจากโครงการนี้:"
   },
+  "01579d403b821195": {
+   "source": "<x1/> pull requests",
+   "text": "<x1/> คำขอพูล"
+  },
   "015f73be8184c2cb": {
    "source": "Yes. MDM writes its progress as it goes, so after a lost connection, a crash or a restart it carries on where it stopped. Before resuming it checks that the file on the server hasn't changed. When a download address has expired, <g1>Refresh download address</g1> lets you give it a fresh one and keep the data. See <g2>Resume a broken download</g2>.",
    "text": "ใช่ MDM จะบันทึกความคืบหน้าระหว่างดาวน์โหลด ดังนั้นเมื่อการเชื่อมต่อขาดหาย โปรแกรมขัดข้อง หรือรีสตาร์ท ก็จะดาวน์โหลดต่อจากจุดที่หยุดไว้ ก่อนดาวน์โหลดต่อ โปรแกรมจะตรวจสอบว่าไฟล์บนเซิร์ฟเวอร์ไม่มีการเปลี่ยนแปลง หากที่อยู่ดาวน์โหลดหมดอายุ <g1>รีเฟรชที่อยู่ดาวน์โหลด</g1> จะช่วยให้ระบุที่อยู่ใหม่และเก็บข้อมูลเดิมไว้ได้ ดู <g2>ดาวน์โหลดต่อจากจุดที่หยุด</g2>"
@@ -133,6 +137,10 @@
   "02371ffa84de243f": {
    "source": "Yes. Put downloads in a queue and let the Scheduler start it at a set time, stop it at another, and even shut down or put the computer to sleep when the queue is done. See <g1>Download overnight</g1>.",
    "text": "ได้ จัดการดาวน์โหลดไว้ในคิว แล้วให้ตัวจัดกำหนดการเริ่มดาวน์โหลดตามเวลาที่กำหนดและหยุดตามเวลาอื่นได้ รวมถึงปิดเครื่องหรือให้คอมพิวเตอร์เข้าสู่โหมดสลีปเมื่อดาวน์โหลดในคิวเสร็จแล้ว ดู <g1>ดาวน์โหลดข้ามคืน</g1>"
+  },
+  "0245d77c13641db8": {
+   "source": "Its own HTTP proxy, instead of Options'.",
+   "text": "พร็อกซี HTTP ของตัวเอง แทนที่จะเป็นของตัวเลือก"
   },
   "0255cefc03d71cf4": {
    "source": "<g1><g2>Keep some speed for everything else</g2></g1> — cap MDM so browsing and calls stay smooth.",
@@ -230,6 +238,10 @@
    "source": "<g1>Help → About Mister Download Manager</g1> shows the version you have.",
    "text": "<g1>วิธีใช้ → เกี่ยวกับ Mister Download Manager</g1> แสดงเวอร์ชันที่คุณมี"
   },
+  "030e42728ee6a418": {
+   "source": "<g1>Pull requests</g1><g2><x3/> people</g2>",
+   "text": "<g1>คำขอพูล</g1><g2><x3/> คน</g2>"
+  },
   "031da5c20d1881e4": {
    "source": "Everything the Scheduler can do →",
    "text": "ทุกอย่างที่ตัวจัดกำหนดการทำได้ →"
@@ -249,6 +261,10 @@
   "033cc1f2a579cf52": {
    "source": "Architecture",
    "text": "สถาปัตยกรรม"
+  },
+  "03567bd0e0a2c229": {
+   "source": "<g1>Downloads from a private window</g1> aren't shown to aria2's programs.",
+   "text": "<g1>การดาวน์โหลดจากหน้าต่างส่วนตัว</g1> จะไม่แสดงต่อโปรแกรมของ aria2"
   },
   "03615f08519b4f49": {
    "source": "<g1>Tasks → Link grabber...</g1> opens the same window empty: paste text with links in it (<g2>Ctrl+V</g2>). See <g3>Link grabber and archives</g3> for the packages, the archive password and extracting archives when they are downloaded.",
@@ -278,9 +294,17 @@
    "source": "Answers about Mister Download Manager: is it free, is it safe, how it compares with IDM, browsers, videos, torrents, speed, Mac and Linux, and more.",
    "text": "คำตอบเกี่ยวกับ Mister Download Manager: ฟรีหรือไม่ ปลอดภัยหรือไม่ เปรียบเทียบกับ IDM อย่างไร, เบราว์เซอร์, วิดีโอ, ทอร์เรนต์, ความเร็ว, Mac และ Linux และอื่นๆ"
   },
+  "03f5e40f80ba93d1": {
+   "source": "<g1>AriaNg</g1> is a web page that controls aria2. To point it at MDM:",
+   "text": "<g1>AriaNg</g1> เป็นเว็บเพจที่ควบคุม aria2 หากต้องการชี้ไปที่ MDM:"
+  },
   "03f6065d45b64f00": {
    "source": "Windows: no more crash on a computer where Direct3D can't start, when a window opened during the switch to OpenGL (<g1>#337</g1>).",
    "text": "Windows: ไม่มีข้อผิดพลาดอีกต่อไปบนคอมพิวเตอร์ที่ไม่สามารถเริ่ม Direct3D ได้ เมื่อหน้าต่างเปิดขึ้นระหว่างการเปลี่ยนไปใช้ OpenGL (<g1>#337</g1>)"
+  },
+  "03f69ec578a8eefc": {
+   "source": "<g1>AriaNg</g1>, the web page many people use to control aria2, shows MDM's downloads and adds to them: point its RPC settings at MDM and tick <g2>Let web pages use it</g2>. Browser add-ons that send their downloads to aria2 send them to MDM the same way, and a script needs a few lines of JSON. NAS users set it with <x3/> on <g4>a server without a window</g4>.",
+   "text": "<g1>AriaNg</g1> ซึ่งเป็นหน้าเว็บที่หลายคนใช้ควบคุม aria2 จะแสดงการดาวน์โหลดของ MDM และเพิ่มการดาวน์โหลดได้: ชี้การตั้งค่า RPC ไปที่ MDM และเลือก <g2>อนุญาตให้หน้าเว็บใช้งาน</g2> ส่วนเสริมของเบราว์เซอร์ที่ส่งการดาวน์โหลดไปยัง aria2 จะส่งไปยัง MDM ด้วยวิธีเดียวกัน และสคริปต์ต้องการ JSON เพียงไม่กี่บรรทัด ผู้ใช้ NAS ตั้งค่าด้วย <x3/> บน <g4>เซิร์ฟเวอร์ที่ไม่มีหน้าต่าง</g4>"
   },
   "03f8c46be74abce4": {
    "source": "<g1>Where a download's server is</g1> (<g2>#140</g2>): <g3>Download File Info</g3>, the progress window and <g4>Properties</g4> show the server's country, with its flag, and its round trip, such as <g5>about 24 ms (near)</g5>, in green, amber or red. The country comes from a table that ships with MDM (<g6>IP to Country Lite by DB-IP</g6>, CC BY 4.0, refreshed with each release), looked up on the computer: no address is sent anywhere. The time is measured from the download's own connections, with nothing extra sent. Through a proxy MDM says so instead of guessing, and a CDN's server (Cloudflare, CloudFront, Fastly, Akamai and others) is said to be the CDN's, not the site owner's. Properties keeps what the last run saw. MDM is about 770 KB larger (the table 674 KB, the flags 95 KB).",
@@ -874,6 +898,10 @@
    "source": "Mister Download Manager comes with an <g1>MCP</g1> server, <x2/>, so an AI assistant (Claude, Cursor, VS Code and others) can list, add, pause, resume and remove downloads in the user's running MDM. It is a <g3>local</g3> server: the assistant starts it on the user's computer, next to the app, and it talks only to the MDM there. There is no MCP server on this website. Its <g4>server card</g4> describes it, and <g5>AI assistants</g5> says how to set it up.",
    "text": "Mister Download Manager มาพร้อมกับเซิร์ฟเวอร์ <g1>MCP</g1>, <x2/> เพื่อให้ผู้ช่วย AI (Claude, Cursor, VS Code และอื่นๆ) สามารถแสดงรายการ เพิ่ม หยุดชั่วคราว ดำเนินการต่อ และลบการดาวน์โหลดใน MDM ที่กำลังทำงานของผู้ใช้ได้ เป็นเซิร์ฟเวอร์ <g3>ภายในเครื่อง</g3>: ผู้ช่วยจะเริ่มทำงานบนคอมพิวเตอร์ของผู้ใช้ ถัดจากแอป และจะสื่อสารกับ MDM ที่นั่นเท่านั้น ไม่มีเซิร์ฟเวอร์ MCP บนเว็บไซต์นี้ <g4>การ์ดเซิร์ฟเวอร์</g4> ของมันอธิบายไว้ และ <g5>ผู้ช่วย AI</g5> บอกวิธีการตั้งค่า"
   },
+  "0af827a95b219569": {
+   "source": "Reload the page. AriaNg shows MDM's downloads, and its <g1>New</g1> adds to MDM.",
+   "text": "โหลดหน้าเว็บใหม่ AriaNg จะแสดงการดาวน์โหลดของ MDM และ <g1>สร้าง</g1> ของมันจะเพิ่มไปยัง MDM"
+  },
   "0afe7d2cb5cea1a9": {
    "source": "Portable mode — Mister Download Manager help",
    "text": "โหมดพกพา — วิธีใช้ Mister Download Manager"
@@ -962,6 +990,10 @@
    "source": "<g1>Streams served as plain text, from addresses without .m3u8 or .mpd</g1> (<g2>#171</g2>): some players load their stream from such an address, and the extension didn't know it as one. The button over the video, the right-click menu and <g3>Media on this page</g3> then sent the page alone, which yt-dlp answered \"Unsupported URL\". Now, when one of them is used and no stream is known, the extension reads the start of what the player fetched (a few kilobytes, never on sight) and recognises an HLS playlist or a DASH manifest.",
    "text": "<g1>สตรีมที่ให้บริการเป็นข้อความธรรมดา จากที่อยู่ที่ไม่มี .m3u8 หรือ .mpd</g1> (<g2>#171</g2>): โปรแกรมเล่นบางตัวโหลดสตรีมจากที่อยู่ดังกล่าว และส่วนขยายไม่รู้จักว่าเป็นสตรีม ปุ่มเหนือวิดีโอ เมนูคลิกขวา และ <g3>สื่อในหน้านี้</g3> จึงส่งหน้าเว็บเพียงอย่างเดียว ซึ่ง yt-dlp ตอบกลับว่า “Unsupported URL” ตอนนี้ เมื่อมีการใช้งานหนึ่งในนั้นและไม่รู้จักสตรีม ส่วนขยายจะอ่านส่วนเริ่มต้นของสิ่งที่โปรแกรมเล่นดึงมา (ไม่กี่กิโลไบต์ ไม่เคยแสดง) และจดจำเพลย์ลิสต์ HLS หรือ DASH manifest"
   },
+  "0bc792cb600aca13": {
+   "source": "The options an add takes, as aria2 writes them:",
+   "text": "ตัวเลือกที่เพิ่มเข้ามาตามที่ aria2 กำหนด:"
+  },
   "0bf05d42ffbd0dfa": {
    "source": "<g1>The DNS you choose.</g1> With a DNS other than the system's in <g2>Options → Connection → DNS</g2> (Cloudflare, Google, Quad9, AdGuard, NextDNS or your own), MDM asks it, over HTTPS, TLS or TCP, for the addresses of the servers it downloads from. That service sees those names and your IP address, under its own privacy terms.",
    "text": "<g1>DNS ที่คุณเลือก</g1> หากใช้ DNS อื่นที่ไม่ใช่ของระบบใน <g2>ตัวเลือก → การเชื่อมต่อ → DNS</g2> (Cloudflare, Google, Quad9, AdGuard, NextDNS หรือของคุณเอง) MDM จะสอบถามผ่าน HTTPS, TLS หรือ TCP เพื่อขอที่อยู่ของเซิร์ฟเวอร์ที่ดาวน์โหลด บริการนั้นจะเห็นชื่อเหล่านั้นและที่อยู่ IP ของคุณ ภายใต้ข้อกำหนดความเป็นส่วนตัวของบริการนั้น"
@@ -1006,6 +1038,10 @@
    "source": "Drag on blank space",
    "text": "ลากบนพื้นที่ว่าง"
   },
+  "0c7bc9ed7120c6b4": {
+   "source": "<g1>Clearing results</g1> hides them from aria2's programs only, and the hidden ones stay hidden after a restart; a finished or failed download stays in MDM's list until you remove it there.",
+   "text": "<g1>การล้างผลลัพธ์</g1> จะซ่อนจากโปรแกรมของ aria2 เท่านั้น และรายการที่ซ่อนจะยังคงซ่อนอยู่หลังจากการรีสตาร์ท; รายการดาวน์โหลดที่เสร็จสิ้นหรือล้มเหลวจะยังคงอยู่ในรายการของ MDM จนกว่าคุณจะลบออกที่นั่น"
+  },
   "0c8a10d45ddc4891": {
    "source": "<g1>Help → Check for updates</g1> updates each copy to the files for its own processor.",
    "text": "<g1>วิธีใช้ → ตรวจหาการอัปเดต</g1> จะอัปเดตแต่ละชุดให้เป็นไฟล์สำหรับโปรเซสเซอร์ของตัวเอง"
@@ -1041,6 +1077,10 @@
   "0cdaa5a3dd07f272": {
    "source": "Archives (zip, 7z, rar, tar, gz, xz), and <g1>Link grabber</g1>.",
    "text": "ไฟล์เก็บถาวร (zip, 7z, rar, tar, gz, xz) และ <g1>ตัวคว้าลิงก์</g1>"
+  },
+  "0ced7f462d56f19b": {
+   "source": "Many programs hand downloads to aria2 over its JSON-RPC. MDM answers the same calls, so AriaNg, the add-ons and userscripts made for aria2, NAS dashboards and your scripts send their downloads to MDM instead, with nothing to change on their side but the address and the secret.",
+   "text": "โปรแกรมหลายตัวส่งการดาวน์โหลดไปยัง aria2 ผ่าน JSON-RPC ของมัน MDM ตอบสนองการเรียกใช้แบบเดียวกัน ดังนั้น AriaNg, ส่วนเสริมและสคริปต์ที่สร้างมาสำหรับ aria2, แดชบอร์ด NAS และสคริปต์ของคุณจึงสามารถส่งการดาวน์โหลดไปยัง MDM แทนได้ โดยไม่ต้องเปลี่ยนอะไรเลยนอกจากที่อยู่และรหัสลับ"
   },
   "0d03d14add627780": {
    "source": "That is already your rating. Pick another number of stars to change it.",
@@ -1230,6 +1270,10 @@
    "source": "comes with every download of MDM and works without the app running. <x1/> downloads a file over several connections with a progress line, <g2>Ctrl+C</g2> pauses it and <x3/> carries on later. <x4/> downloads a video, and <x5/> a torrent or only some of its files. <x6/> and <x7/> say what there is to choose before you download. <x8/> lists every option, and a command that fails exits with code 1.",
    "text": "มาพร้อมกับการดาวน์โหลด MDM ทุกครั้งและทำงานได้โดยไม่ต้องเปิดแอป <x1/> ดาวน์โหลดไฟล์ผ่านการเชื่อมต่อหลายรายการพร้อมแสดงความคืบหน้า <g2>Ctrl+C</g2> หยุดชั่วคราว และ <x3/> ดำเนินการต่อในภายหลัง <x4/> ดาวน์โหลดวิดีโอ และ <x5/> ดาวน์โหลดทอร์เรนต์หรือเฉพาะบางไฟล์ <x6/> และ <x7/> บอกสิ่งที่มีให้เลือกก่อนดาวน์โหลด <x8/> แสดงตัวเลือกทั้งหมด และคำสั่งที่ล้มเหลวจะออกด้วยรหัส 1"
   },
+  "0fe74c223a5346ef": {
+   "source": "aria2's JSON-RPC (#2171): <x1/> over HTTP and WebSocket on 127.0.0.1 (and, when allowed, the remote control's local network addresses); each call checked (<x2/> secret, <x3/>, <x4/>) and asked of the app as an <x5/>; the notifications from what changed in the list",
+   "text": "JSON-RPC ของ aria2 (#2171): <x1/> ผ่าน HTTP และ WebSocket บน 127.0.0.1 (และเมื่อได้รับอนุญาต จะเป็นที่อยู่เครือข่ายภายในของรีโมตคอนโทรล); การเรียกแต่ละครั้งจะถูกตรวจสอบ (<x2/> ความลับ, <x3/>, <x4/>) และสอบถามจากแอปในฐานะ <x5/>; การแจ้งเตือนจากการเปลี่ยนแปลงในรายการ"
+  },
   "10068bf8d08f9e51": {
    "source": "A download's progress window can go there as well, with its Minimize or with its <g1>Hide to the notification area</g1> button: a short dash with an arrow down to the corner.",
    "text": "หน้าต่างความคืบหน้าของการดาวน์โหลดก็ซ่อนไปยังพื้นที่แจ้งเตือนได้เช่นกัน โดยใช้ปุ่ม ย่อเล็กสุด หรือปุ่ม <g1>ซ่อนไปยังพื้นที่แจ้งเตือน</g1>: ปุ่มนี้เป็นขีดสั้น ๆ พร้อมลูกศรชี้ลงไปที่มุม"
@@ -1249,6 +1293,10 @@
   "1058e8be7cc50b7e": {
    "source": "High contrast",
    "text": "ความคมชัดสูง"
+  },
+  "107b184bab0a201e": {
+   "source": "As aria2 (MDM saves its list by itself).",
+   "text": "เหมือน aria2 (MDM บันทึกรายการเอง)"
   },
   "10825ce1e4e377bf": {
    "source": "Tasks → Import → From IDM export file",
@@ -1381,6 +1429,10 @@
   "1214d36ab497a361": {
    "source": "What it understands",
    "text": "สิ่งที่เข้าใจ"
+  },
+  "121547227d53b1ef": {
+   "source": "What MDM answers",
+   "text": "สิ่งที่ MDM ตอบรับ"
   },
   "122b4774c8baea8e": {
    "source": "With the MDM extension, clicking a download link in your browser hands the download to MDM. MDM gets the address together with the page it came from (the referrer), your cookies for the site and the browser's User-Agent, so downloads that need you to be signed in still work. It also gets the address the browser's own download had reached: when a site refuses MDM the link itself (a one-time link the browser has already used, or a site that lets only browsers ask for its links), MDM goes on from there once, without your cookies if it is another site. When a site's bot check (Cloudflare's, for one) or its refusal of programs (FileHippo's <g1>412 Precondition Failed</g1>) turns MDM's own connection away, MDM asks once more connecting the way your browser does (the same handshake, settings and order of headers), with your browser's User-Agent and its cookies for that site only, and downloads on it with as many connections as any download, each asking for its part of the file (on one connection when the site refuses parts there); your proxy, network adapter and speed limits apply as usual. The pieces of a video stream (HLS, DASH) go the same way when the site's check refuses them. Some checks (SourceForge's) refuse anything that calls itself a browser without connecting exactly like one, and let a program that says what it is through: when that connection is refused too, MDM asks once more under its own name (<x2/> and its version, or the User-Agent you typed in <g3>Options → Downloads</g3>), with the same cookies and referrer, and remembers the site until MDM closes, so its next downloads, and a paused one when it resumes, go that way at once. It solves no challenge: a site that still wants one answered (some Cloudflare checks ask it of every visitor, for the site's pages too) refuses again, and MDM says <g4>this site lets only browsers through</g4>; Alt+click the link to leave the download to the browser, which opens the link, passes the check and keeps the file.",
@@ -2258,6 +2310,10 @@
    "source": ": the user that owns those folders (MDM runs as no particular user).",
    "text": ": ผู้ใช้ที่เป็นเจ้าของโฟลเดอร์เหล่านั้น (MDM ทำงานโดยไม่มีผู้ใช้เฉพาะ)"
   },
+  "1d0ee9eee63e6f99": {
+   "source": "<g1>Web pages kept out.</g1> A request must be sent to one of this computer's names or addresses, so a web page that points its own name at your computer (DNS rebinding) is refused. A web page of another site can't call it, nor read its answers, unless you tick <g2>Let web pages use it</g2>; even then, only with the secret. JSONP isn't answered. A WebSocket must send a call with the secret within 10 seconds or it is closed, and it is told of downloads only after it has.",
+   "text": "<g1>ไม่รวมหน้าเว็บ</g1> คำขอต้องถูกส่งไปยังชื่อหรือที่อยู่ใดที่หนึ่งของคอมพิวเตอร์เครื่องนี้ ดังนั้นหน้าเว็บที่ชี้ชื่อของตัวเองไปยังคอมพิวเตอร์ของคุณ (DNS rebinding) จะถูกปฏิเสธ หน้าเว็บของไซต์อื่นไม่สามารถเรียกใช้หรืออ่านคำตอบได้ เว้นแต่คุณจะเลือก <g2>อนุญาตให้หน้าเว็บใช้งานได้</g2>; แม้กระนั้น ก็ต้องมีรหัสลับด้วย จะไม่มีการตอบกลับ JSONP WebSocket ต้องส่งการเรียกพร้อมรหัสลับภายใน 10 วินาที มิฉะนั้นจะถูกปิด และจะได้รับแจ้งเกี่ยวกับการดาวน์โหลดหลังจากที่ส่งแล้วเท่านั้น"
+  },
   "1d26bf9aebfa246c": {
    "source": "The main window in Arabic, laid out right to left.",
    "text": "หน้าต่างหลักในภาษาอาหรับ จัดวางจากขวาไปซ้าย"
@@ -2470,6 +2526,10 @@
    "source": "Click <g1>Start Download</g1>.",
    "text": "คลิก <g1>เริ่มการดาวน์โหลด</g1>"
   },
+  "2059c6bd482215a1": {
+   "source": "<g1>aria2 RPC...</g1> — programs made for aria2 (AriaNg, browser add-ons, scripts) send their downloads to MDM: on or off (off by default), its port (6800), whether the local network and web pages may call it, and its secret. Beside the button, what it does now. See <g2>Use MDM as an aria2 RPC server</g2>.",
+   "text": "<g1>aria2 RPC...</g1> — โปรแกรมที่สร้างมาสำหรับ aria2 (AriaNg, ส่วนเสริมของเบราว์เซอร์, สคริปต์) จะส่งการดาวน์โหลดไปยัง MDM: เปิดหรือปิด (ปิดโดยค่าเริ่มต้น), พอร์ต (6800), ไม่ว่าเครือข่ายท้องถิ่นและหน้าเว็บจะสามารถเรียกใช้ได้หรือไม่ และรหัสลับของมัน นอกจากปุ่มแล้ว ยังแสดงสถานะปัจจุบัน ดู <g2>ใช้ MDM เป็นเซิร์ฟเวอร์ aria2 RPC</g2>"
+  },
   "20614bb35ecf2799": {
    "source": "It notes where page loads' redirects started and ended (in memory, for two minutes), so MDM gets the address you clicked, not only where it led.",
    "text": "ส่วนขยายจะบันทึกว่าการเปลี่ยนเส้นทางระหว่างโหลดหน้าเว็บเริ่มต้นและสิ้นสุดที่ใด (เก็บไว้ในหน่วยความจำเป็นเวลา 2 นาที) เพื่อให้ MDM ได้รับที่อยู่ที่คุณคลิก ไม่ใช่แค่ที่อยู่ปลายทาง"
@@ -2494,6 +2554,10 @@
    "source": "Issues",
    "text": "ปัญหา"
   },
+  "20915bdf9462c821": {
+   "source": "Options: Remote, aria2 RPC",
+   "text": "ตัวเลือก: ระยะไกล, aria2 RPC"
+  },
   "2093764abde5cdfe": {
    "source": "Links to a PDF or a video file, which the browser would open itself, go to MDM too when their type is listed. To leave one to the browser, hold <g1>Alt</g1> while clicking it: the browser opens it as a plain click would. Any other link: right-click it and choose <g2>Download with Mister Download Manager</g2>, which takes any type.",
    "text": "ลิงก์ไปยังไฟล์ PDF หรือไฟล์วิดีโอที่เบราว์เซอร์จะเปิดเอง จะถูกส่งไปยัง MDM ด้วยเมื่อประเภทของไฟล์นั้นอยู่ในรายการ หากต้องการให้เบราว์เซอร์เปิดลิงก์นั้น ให้กด <g1>Alt</g1> ค้างไว้ขณะคลิก: เบราว์เซอร์จะเปิดลิงก์นั้นเหมือนการคลิกปกติ สำหรับลิงก์อื่น ๆ: คลิกขวาที่ลิงก์แล้วเลือก <g2>ดาวน์โหลดด้วย Mister Download Manager</g2> ซึ่งรองรับทุกประเภท"
@@ -2501,6 +2565,10 @@
   "20a97913c89bc8d2": {
    "source": "The main window in the Metro theme",
    "text": "หน้าต่างหลักในธีม Metro"
+  },
+  "20b8ddc4a8565539": {
+   "source": "<g1>Let web pages use it (AriaNg in a browser tab)</g1> — off: programs, scripts and browser add-ons can call MDM, but a web page of another site can't (as aria2 without its <x2/>). Tick it to use AriaNg in a browser tab.",
+   "text": "<g1>อนุญาตให้เว็บเพจใช้ (AriaNg ในแท็บเบราว์เซอร์)</g1> — ปิด: โปรแกรม, สคริปต์ และส่วนเสริมเบราว์เซอร์สามารถเรียก MDM ได้ แต่เว็บเพจจากเว็บไซต์อื่นไม่สามารถเรียกได้ (เหมือน aria2 ที่ไม่มี <x2/>) ทำเครื่องหมายเพื่อใช้ AriaNg ในแท็บเบราว์เซอร์"
   },
   "20bfe390ea3f70e6": {
    "source": "Can I use it without installing it?",
@@ -2513,6 +2581,10 @@
   "20e3deb3f4421710": {
    "source": "The download list",
    "text": "รายการดาวน์โหลด"
+  },
+  "20e88b64287fefa7": {
+   "source": "<g1>Secret</g1> — what every call carries, aria2's \"RPC secret token\". MDM makes a long random one the first time; <g2>Copy secret</g2> copies it, <g3>New secret</g3> makes another (programs then need the new one), and you can type your own (at least 16 characters, no spaces).",
+   "text": "<g1>รหัส</g1> — สิ่งที่ทุกการเรียกต้องมี, “โทเค็นลับ RPC” ของ aria2 MDM จะสร้างรหัสสุ่มยาว ๆ ในครั้งแรก; <g2>คัดลอกรหัส</g2> จะคัดลอกรหัสนั้น, <g3>รหัสใหม่</g3> จะสร้างรหัสอื่น (โปรแกรมจะต้องใช้รหัสใหม่), และคุณสามารถพิมพ์รหัสของคุณเองได้ (อย่างน้อย 16 ตัวอักษร ไม่มีช่องว่าง)"
   },
   "20f267a167115451": {
    "source": "<g1>Direct3D 12, Vulkan and Metal support:</g1> MDM draws with Direct3D 12 on Windows; Vulkan on Linux and Metal on macOS are options.",
@@ -2565,6 +2637,10 @@
   "216583d42da33e52": {
    "source": "On macOS only an administrator can schedule a wake, so the option is greyed. MDM doesn't ask for an administrator's password. An administrator can have the Mac wake every day a minute before the queue starts, for example at 10:59 PM for a queue that starts at 11:00 PM:",
    "text": "บน macOS เฉพาะผู้ดูแลระบบเท่านั้นที่ตั้งเวลาปลุกได้ ตัวเลือกจึงเป็นสีเทา MDM จะไม่ขอรหัสผ่านผู้ดูแลระบบ ผู้ดูแลระบบสามารถตั้งให้ Mac ปลุกทุกวันก่อนคิวเริ่ม 1 นาที เช่น เวลา 22:59 น. สำหรับคิวที่เริ่มเวลา 23:00 น.:"
+  },
+  "216eae12c95fa610": {
+   "source": "Everyone who sent a pull request, opened an issue or commented on GitHub since version <x1/>.",
+   "text": "ทุกท่านที่ส่ง pull request, เปิด issue หรือแสดงความคิดเห็นบน GitHub ตั้งแต่เวอร์ชัน <x1/>"
   },
   "2171be975f40efe2": {
    "source": "<g1>Moving from IDM</g1><g2>Your IDM list comes over in one file, each download with its address, referrer and cookies.</g2>",
@@ -2697,6 +2773,10 @@
   "2312269bd09a89d0": {
    "source": "<g1>Linux .deb / .rpm</g1><g2>Debian, Ubuntu · Fedora, openSUSE</g2>",
    "text": "<g1>Linux .deb / .rpm</g1><g2>Debian, Ubuntu · Fedora, openSUSE</g2>"
+  },
+  "23166e908cba2fd2": {
+   "source": "<g1>Folders.</g1> A program on this computer may choose any folder, as MDM's command line can, but a network share (<x2/>) only when it is one of MDM's download folders. Everyone else (a web page, a browser add-on, a device on the local network) may only choose one of MDM's download folders or a folder inside one, never a network share or a <x3/> path. A file's name is always a plain name.",
+   "text": "<g1>โฟลเดอร์</g1> โปรแกรมบนคอมพิวเตอร์เครื่องนี้สามารถเลือกโฟลเดอร์ใดก็ได้ เช่นเดียวกับที่บรรทัดคำสั่งของ MDM ทำได้ แต่การแชร์เครือข่าย (<x2/>) จะทำได้ก็ต่อเมื่อเป็นหนึ่งในโฟลเดอร์ดาวน์โหลดของ MDM เท่านั้น ผู้ใช้อื่น ๆ ทั้งหมด (หน้าเว็บ, ส่วนเสริมของเบราว์เซอร์, อุปกรณ์บนเครือข่ายท้องถิ่น) สามารถเลือกได้เพียงหนึ่งในโฟลเดอร์ดาวน์โหลดของ MDM หรือโฟลเดอร์ย่อยภายในนั้นเท่านั้น ไม่ใช่การแชร์เครือข่ายหรือพาธ <x3/> ชื่อไฟล์จะเป็นชื่อธรรมดาเสมอ"
   },
   "231728c894d7a9d9": {
    "source": "Changing it later",
@@ -2934,6 +3014,10 @@
    "source": "The dividers in the link grabber's and Add torrent's tables",
    "text": "เส้นแบ่งในตารางของตัวดึงลิงก์และเพิ่มทอร์เรนต์"
   },
+  "25c79a5314d21a6d": {
+   "source": "Methods",
+   "text": "เมธอด"
+  },
   "25e1ffe092788c2a": {
    "source": "<g1>Download File Info</g1>, the progress window and <g2>Properties</g2> show where a download's server is: its country's flag and name, then the time a round trip to it takes, such as <g3>about 24 ms (near)</g3>.",
    "text": "<g1>ข้อมูลไฟล์ดาวน์โหลด</g1>, หน้าต่างความคืบหน้า และ <g2>คุณสมบัติ</g2> แสดงตำแหน่งของเซิร์ฟเวอร์ที่ให้บริการดาวน์โหลด ได้แก่ ธงและชื่อประเทศของเซิร์ฟเวอร์ ตามด้วยเวลาที่ใช้ในการเดินทางไปกลับ เช่น <g3>ประมาณ 24 ms (ใกล้)</g3>"
@@ -3066,6 +3150,10 @@
    "source": "Tool",
    "text": "เครื่องมือ"
   },
+  "27569ab930f2a776": {
+   "source": "<g1>Not answered:</g1> <x2/>, <x3/>, <x4/>, <x5/> and <x6/> (MDM isn't shut down over RPC). Programs that call them get aria2's \"method not found\".",
+   "text": "<g1>ไม่ตอบกลับ:</g1> <x2/>, <x3/>, <x4/>, <x5/> และ <x6/> (MDM ไม่ได้ปิดผ่าน RPC) โปรแกรมที่เรียกใช้จะได้รับข้อความ “method not found” ของ aria2"
+  },
   "27697049fdab5d97": {
    "source": "What a report contains",
    "text": "รายงานประกอบด้วยอะไรบ้าง"
@@ -3153,6 +3241,10 @@
   "285bca50f6f03a0a": {
    "source": "Start Download: the progress window shows it coming in.",
    "text": "เริ่มการดาวน์โหลด: หน้าต่างความคืบหน้าแสดงการดาวน์โหลด"
+  },
+  "285f9660234b4a77": {
+   "source": "it answers the local network too (in Docker: publish <x1/> and set this)",
+   "text": "ตอบกลับเครือข่ายภายในด้วย (ใน Docker: เผยแพร่ <x1/> และตั้งค่านี้)"
   },
   "2868ce2360dd7819": {
    "source": "In place, for a nearly full disk",
@@ -3814,6 +3906,10 @@
    "source": "Does it support FTP?",
    "text": "รองรับ FTP หรือไม่?"
   },
+  "3118b89d42f99e88": {
+   "source": "Programs made for aria2 (#2171) call <x1/> as they call aria2 (its manual's RPC interface, not its code). <x2/> reads a request or a batch, checks the secret on every call (each one in <x3/> too), reads each method's parameters and aria2's options (<x4/>), and asks the app through the command channel: <x5/> (every download as aria2 sees it, a <x6/>), <x7/>, <x8/> and <x9/> by GID. The app answers from its own list (<x10/>, a child module of <x11/>): an add goes through <x12/> and <x13/> as the remote control's does, with the request's own settings in <x14/>; a torrent through the same look-up as a paired device's. A download's GID is saved with it (<x15/>), or made from its id. The removed downloads' results and the torrents being looked up are kept in memory, as aria2 keeps its results.",
+   "text": "โปรแกรมที่สร้างขึ้นสำหรับ aria2 (#2171) เรียกใช้ <x1/> เหมือนที่เรียกใช้ aria2 (อินเทอร์เฟซ RPC ในคู่มือ ไม่ใช่โค้ด) <x2/> อ่านคำขอหรือชุดคำขอ ตรวจสอบความลับในการเรียกแต่ละครั้ง (แต่ละครั้งใน <x3/> ด้วย) อ่านพารามิเตอร์ของแต่ละเมธอดและตัวเลือกของ aria2 (<x4/>) และสอบถามแอปผ่านช่องคำสั่ง: <x5/> (การดาวน์โหลดแต่ละรายการตามที่ aria2 เห็น, <x6/>), <x7/>, <x8/> และ <x9/> โดย GID แอปตอบกลับจากรายการของตัวเอง (<x10/>, โมดูลย่อยของ <x11/>): การเพิ่มจะผ่าน <x12/> และ <x13/> เหมือนกับของรีโมตคอนโทรล โดยมีค่าการตั้งค่าของคำขอเองใน <x14/>; ทอร์เรนต์จะผ่านการค้นหาแบบเดียวกับอุปกรณ์ที่จับคู่ GID ของการดาวน์โหลดจะถูกบันทึกไว้พร้อมกับมัน (<x15/>) หรือสร้างขึ้นจาก ID ของมัน ผลลัพธ์ของการดาวน์โหลดที่ถูกลบและทอร์เรนต์ที่กำลังค้นหาจะถูกเก็บไว้ในหน่วยความจำ เหมือนกับที่ aria2 เก็บผลลัพธ์ของมัน"
+  },
   "3119a32ef52a6c93": {
    "source": "A window's headline (Tahoma Bold): the browser extension's, the helpers'",
    "text": "หัวข้อหน้าต่าง (Tahoma Bold): ของส่วนขยายเบราว์เซอร์, ของตัวช่วย"
@@ -3933,6 +4029,10 @@
   "32e3899aac6c6245": {
    "source": "not to use it to break copy protection (DRM): MDM doesn't do this and isn't meant to;",
    "text": "ห้ามใช้เพื่อทำลายการป้องกันการคัดลอก (DRM): MDM ไม่ได้ทำสิ่งนี้และไม่ได้มีวัตถุประสงค์เพื่อสิ่งนี้;"
+  },
+  "32ebfe08c9b71383": {
+   "source": "checks each request before reading it: the generation (a restart, a new secret, closes what was open), <x1/> (the remote control's <x2/>, against DNS rebinding), who sends it (no <x3/>, an extension's or the server's own; another site's page only when the user lets pages in, and then with CORS for it), and a caller's pace after a wrong secret. The WebSocket answers calls the same way and carries the notifications: while one is open, the server asks for the list every second (at once after a change) and <x4/> says what moved. It is held to 127.0.0.1 in tests and test copies, as the remote control is (<x5/>).",
+   "text": "ตรวจสอบแต่ละคำขอก่อนที่จะอ่าน: รุ่น (การรีสตาร์ท, ความลับใหม่, ปิดสิ่งที่เปิดอยู่), <x1/> ( <x2/> ของรีโมตคอนโทรล, เพื่อป้องกัน DNS rebinding), ผู้ส่ง (ไม่มี <x3/>, ของส่วนขยายหรือของเซิร์ฟเวอร์เอง; หน้าของเว็บไซต์อื่นเฉพาะเมื่อผู้ใช้อนุญาตให้หน้าเว็บเข้ามา และจากนั้นใช้ CORS สำหรับมัน), และความเร็วของผู้เรียกหลังจากความลับผิดพลาด WebSocket ตอบกลับการเรียกในลักษณะเดียวกันและส่งการแจ้งเตือน: ในขณะที่เปิดอยู่ เซิร์ฟเวอร์จะขอรายการทุกวินาที (ทันทีหลังจากมีการเปลี่ยนแปลง) และ <x4/> จะบอกว่ามีอะไรเคลื่อนไหว มันถูกจำกัดไว้ที่ 127.0.0.1 ในการทดสอบและสำเนาทดสอบ เหมือนกับรีโมตคอนโทรล (<x5/>)"
   },
   "32fb24f8fa4bd39c": {
    "source": "<g1>Type</g1>: what the proxy speaks. <g2>HTTP</g2> (the usual web proxy), <g3>HTTPS</g3> (a web proxy reached over an encrypted connection), <g4>SOCKS5</g4> or <g5>SOCKS4</g5>.",
@@ -4198,6 +4298,10 @@
    "source": "Paste it, get a plain answer",
    "text": "วางผลรวม แล้วรับคำตอบที่ชัดเจน"
   },
+  "374a0bc07e8df70a": {
+   "source": "Use MDM as an aria2 RPC server — Mister Download Manager help",
+   "text": "ใช้ MDM เป็นเซิร์ฟเวอร์ aria2 RPC — วิธีใช้ Mister Download Manager"
+  },
   "374c7ca1306e3af5": {
    "source": "Numbers your language's way, and buttons that fit",
    "text": "ตัวเลขตามภาษาของคุณ และปุ่มที่พอดี"
@@ -4309,6 +4413,10 @@
   "385890444f5eb85e": {
    "source": "Decide exactly how MDM reaches the internet, and see where your files come from.",
    "text": "กำหนดวิธีการที่ MDM เชื่อมต่ออินเทอร์เน็ตได้อย่างแม่นยำ และดูว่าไฟล์ของคุณมาจากที่ใด"
+  },
+  "38591f4314df0fbb": {
+   "source": "<g1>aria2 RPC</g1><g2>AriaNg, browser add-ons made for aria2, NAS tools and scripts send their downloads to MDM, unchanged.</g2><g3><x4/>Coming with version 0.6.0</g3>",
+   "text": "<g1>aria2 RPC</g1><g2>AriaNg, ส่วนเสริมเบราว์เซอร์ที่สร้างมาสำหรับ aria2, เครื่องมือ NAS และสคริปต์จะส่งการดาวน์โหลดไปยัง MDM โดยไม่มีการเปลี่ยนแปลง</g2><g3><x4/>จะมาพร้อมเวอร์ชัน 0.6.0</g3>"
   },
   "38984160b93de55e": {
    "source": "<g1>Options → File types → Don't start downloading automatically from the following sites</g1> must not list the site. Names are separated by spaces; a name covers its subdomains (<x2/> covers <x3/>, as <x4/> covers <x5/>; <x6/> matches anything, as in <x7/>), and the files the site's pages link to on another server (a CDN), told by the page the download came from (its referrer). <g8>Edit list ...</g8> below it lists whole addresses to leave alone, one per line (<x9/>).",
@@ -4434,6 +4542,10 @@
    "source": "<g1>Connection...</g1> — for a stopped download: its own User-Agent, request headers, proxy and number of connections, for when it goes on. MDM still checks it is the same file before it writes anything. See <g2>One download's settings</g2>.",
    "text": "<g1>การเชื่อมต่อ...</g1> — สำหรับการดาวน์โหลดที่หยุด: User-Agent, ส่วนหัวคำขอ, พร็อกซี และจำนวนการเชื่อมต่อของรายการนั้นๆ สำหรับเมื่อดำเนินการต่อ MDM ยังคงตรวจสอบว่าเป็นไฟล์เดียวกันก่อนที่จะเขียนข้อมูลใดๆ ดู <g2>การตั้งค่าการดาวน์โหลดแต่ละรายการ</g2>"
   },
+  "39f69afa6e85f9d1": {
+   "source": "<g1>Issues</g1><g2><x3/> people</g2>",
+   "text": "<g1>ปัญหา</g1><g2><x3/> คน</g2>"
+  },
   "3a14e0e8b14737d7": {
    "source": "Choose <g1>Downloads → Speed Limiter → Turn on</g1>.",
    "text": "เลือก <g1>การดาวน์โหลด → ตัวจำกัดความเร็ว → เปิด</g1>"
@@ -4510,6 +4622,10 @@
    "source": "If existing file is complete, show download complete dialog; otherwise resume it.",
    "text": "หากไฟล์ที่มีอยู่ดาวน์โหลดเสร็จสมบูรณ์ ให้แสดงกล่องโต้ตอบดาวน์โหลดเสร็จสมบูรณ์ มิฉะนั้น ให้ดำเนินการต่อ"
   },
+  "3b362aba00db7b15": {
+   "source": "Starts a paused download again.",
+   "text": "เริ่มดาวน์โหลดที่หยุดชั่วคราวอีกครั้ง"
+  },
   "3b3917328052514f": {
    "source": "Browsers no longer download <x1/> links themselves. Right-click one and choose <g2>Download with Mister Download Manager</g2>, or copy it and use <g3>Add URL</g3>.",
    "text": "เบราว์เซอร์ไม่ดาวน์โหลดลิงก์ <x1/> ด้วยตัวเองอีกต่อไป คลิกขวาที่ลิงก์แล้วเลือก <g2>ดาวน์โหลดด้วย Mister Download Manager</g2> หรือคัดลอกแล้วใช้ <g3>เพิ่ม URL</g3>"
@@ -4557,6 +4673,10 @@
   "3ba6d167c2122fa5": {
    "source": "Start a finished gallery again with <g1>Resume</g1> and MDM fetches only the pictures that aren't in its folder yet. The ones you already have are skipped, so following an artist or an album costs nothing but the new pictures.",
    "text": "เริ่มแกลเลอรีที่ดาวน์โหลดเสร็จแล้วอีกครั้งด้วย <g1>ดำเนินการต่อ</g1> แล้ว MDM จะดึงเฉพาะรูปภาพที่ยังไม่อยู่ในโฟลเดอร์ รูปภาพที่คุณมีอยู่แล้วจะถูกข้ามไป ดังนั้นการติดตามศิลปินหรืออัลบั้มจึงไม่ต้องเสียค่าใช้จ่ายใด ๆ นอกจากรูปภาพใหม่"
+  },
+  "3ba8c2bc0a728158": {
+   "source": "<g1>Port</g1> — 6800 by default, aria2's own, the one its programs try first. If aria2 itself runs on this computer, choose another port (or stop aria2): the window says when the port is taken.",
+   "text": "<g1>พอร์ต</g1> — 6800 โดยค่าเริ่มต้น ซึ่งเป็นของ aria2 ที่โปรแกรมพยายามใช้เป็นอันดับแรก หาก aria2 ทำงานอยู่บนคอมพิวเตอร์เครื่องนี้ ให้เลือกพอร์ตอื่น (หรือหยุด aria2): หน้าต่างจะแจ้งเมื่อพอร์ตถูกใช้งาน"
   },
   "3babdeb29911f643": {
    "source": "Its download links lead to GitHub Releases",
@@ -4613,6 +4733,10 @@
   "3c77dee3eaf67f2c": {
    "source": "The setup or MDM won't start",
    "text": "โปรแกรมติดตั้งหรือ MDM เริ่มทำงานไม่ได้"
+  },
+  "3c88139e800446b4": {
+   "source": "<g1>Limits.</g1> A request is at most 16 MB from this computer and 4 MB from the local network, refused by its length before it is read; a few are read at once, each within 30 seconds; a request holding too many JSON values (or a batch of more than 256 calls) is refused before it is parsed; a WebSocket message is at most 2 MB (a larger <x2/> file goes over HTTP), and at most 16 WebSockets are open at once; a connection idle for 30 seconds is closed. Anything that isn't proper JSON-RPC is answered with an error, never taken.",
+   "text": "<g1>ขีดจำกัด</g1> คำขอมีขนาดสูงสุด 16 MB จากคอมพิวเตอร์เครื่องนี้ และ 4 MB จากเครือข่ายท้องถิ่น จะถูกปฏิเสธตามความยาวก่อนที่จะถูกอ่าน; บางส่วนจะถูกอ่านพร้อมกัน แต่ละส่วนภายใน 30 วินาที; คำขอที่มีค่า JSON มากเกินไป (หรือชุดการเรียกมากกว่า 256 รายการ) จะถูกปฏิเสธก่อนที่จะถูกแยกวิเคราะห์; ข้อความ WebSocket มีขนาดสูงสุด 2 MB (ไฟล์ <x2/> ที่ใหญ่กว่าจะส่งผ่าน HTTP) และมี WebSocket เปิดพร้อมกันได้สูงสุด 16 รายการ; การเชื่อมต่อที่ไม่มีการใช้งานเป็นเวลา 30 วินาทีจะถูกปิด สิ่งใดที่ไม่ใช่ JSON-RPC ที่ถูกต้องจะถูกตอบกลับด้วยข้อผิดพลาด ไม่เคยถูกนำไปใช้"
   },
   "3c89d1c70832ff5f": {
    "source": "MDM checks a secure server's certificate the way your browser does: with your system's trusted certificates (Windows', macOS's, or the Linux CA bundle), and with Mozilla's, the ones Firefox carries. On Windows, Mozilla's are used only when Windows' own don't complete the chain; on macOS and Linux they are added to the system's. A Windows 10 or 11 that hasn't been updated for a while fetches the roots it trusts from Windows Update only when a site first needs one, and behind a proxy that can fail: MDM then goes by Firefox's list, so such a site still downloads. One consequence: a root you removed from the system's store, or marked as not trusted, is still trusted by MDM when Mozilla's list has it, as Firefox trusts it.",
@@ -4849,6 +4973,10 @@
   "3f49a558986438ed": {
    "source": "An encrypted archive is tried with its package's password and your saved passwords first (<g1>Options → Archives → Archive passwords...</g1>, the one that fits moving to the top; a package's password the archive needed joins them), and only then opens the <g2>Archive password</g2> window, which can remember what you type. 7-Zip gets each password on its input, never on its command line. Hover over the download in the list to read what happened: how many files were extracted and where, or why not.",
    "text": "ไฟล์เก็บถาวรที่เข้ารหัสจะถูกลองด้วยรหัสผ่านของแพ็กเกจและรหัสผ่านที่คุณบันทึกไว้ก่อน (<g1>ตัวเลือก → ไฟล์เก็บถาวร → รหัสผ่านของไฟล์เก็บถาวร...</g1> โดยรหัสผ่านที่ตรงกันจะย้ายไปด้านบน; รหัสผ่านของแพ็กเกจที่ไฟล์เก็บถาวรต้องการจะถูกเพิ่มเข้าไป) จากนั้นจึงจะเปิดหน้าต่าง <g2>รหัสผ่านของไฟล์เก็บถาวร</g2> ซึ่งสามารถจดจำสิ่งที่คุณพิมพ์ได้ 7-Zip จะได้รับรหัสผ่านแต่ละรหัสผ่านทางอินพุต ไม่ใช่ทางบรรทัดคำสั่ง วางเมาส์เหนือการดาวน์โหลดในรายการเพื่ออ่านสิ่งที่เกิดขึ้น: จำนวนไฟล์ที่แตกออกมาและตำแหน่ง หรือเหตุผลที่ไม่สามารถแตกไฟล์ได้"
+  },
+  "3f52e45184e3607e": {
+   "source": "Headers sent with the download's requests (<x1/> among them); a <x2/> or <x3/> header goes as those.",
+   "text": "ส่วนหัวที่ส่งพร้อมคำขอการดาวน์โหลด (มี <x1/> อยู่ด้วย); ส่วนหัว <x2/> หรือ <x3/> จะถูกส่งไปตามนั้น"
   },
   "3f535cb4028857c0": {
    "source": "With the MDM extension, clicking a download link in your browser hands the download to MDM. MDM gets the address together with the page it came from (the…",
@@ -5454,6 +5582,10 @@
    "source": "Compare it with the same file's line in that release's <x1/> (capital or small letters don't matter). To be sure the list itself is ours, check its signature, <x2/>, with MDM's release key: see <g3>Check your download</g3>.",
    "text": "เปรียบเทียบกับบรรทัดของไฟล์เดียวกันใน <x1/> ของรุ่นนั้น (ตัวพิมพ์ใหญ่หรือเล็กไม่สำคัญ) เพื่อให้แน่ใจว่ารายการนั้นเป็นของเรา ให้ตรวจสอบลายเซ็น <x2/> ด้วยคีย์เผยแพร่ของ MDM: ดู <g3>ตรวจสอบการดาวน์โหลดของคุณ</g3>"
   },
+  "47fbf6e90114ad09": {
+   "source": "<g1>aria2's RPC</g1>: programs made for aria2 (AriaNg, browser add-ons, NAS tools, scripts) send their downloads to MDM with aria2's own JSON-RPC calls: see <g2>Use MDM as an aria2 RPC server</g2>.",
+   "text": "<g1>aria2's RPC</g1>: โปรแกรมที่สร้างมาสำหรับ aria2 (AriaNg, ส่วนเสริมของเบราว์เซอร์, เครื่องมือ NAS, สคริปต์) ส่งการดาวน์โหลดไปยัง MDM ด้วยการเรียกใช้ JSON-RPC ของ aria2 เอง: ดู <g2>ใช้ MDM เป็นเซิร์ฟเวอร์ aria2 RPC</g2>"
+  },
   "4809c370b5c131eb": {
    "source": "its picture: the one your file manager shows (Windows' thumbnail of a photo, a video, a PDF or a document, a program's own icon; on Linux your desktop's thumbnail, or one MDM makes of a photo or a video's frame), else its file type's large icon. Only a finished file has one;",
    "text": "รูปภาพ: รูปภาพที่ตัวจัดการไฟล์ของคุณแสดง (ภาพขนาดย่อของรูปภาพ วิดีโอ PDF หรือเอกสารของ Windows, ไอคอนของโปรแกรมเอง; บน Linux เป็นภาพขนาดย่อของเดสก์ท็อปของคุณ หรือภาพที่ MDM สร้างจากรูปภาพหรือเฟรมวิดีโอ) มิฉะนั้นจะเป็นไอคอนขนาดใหญ่ของประเภทไฟล์ ไฟล์ที่เสร็จสมบูรณ์แล้วเท่านั้นจึงจะมีรูปภาพ"
@@ -5598,6 +5730,10 @@
    "source": "The download list in detail →",
    "text": "รายการดาวน์โหลดโดยละเอียด →"
   },
+  "4a0e4bbe05d4e715": {
+   "source": "aria2's calls, MDM's downloads",
+   "text": "การเรียกใช้ของ aria2, การดาวน์โหลดของ MDM"
+  },
   "4a0f34047feec52c": {
    "source": "For Linux on x86-64 (and ARM64 from version 0.6.0): an AppImage for most distributions, a <x1/> for Ubuntu, Debian, Mint and Pop!_OS, an <x2/> for Fedora, openSUSE and RHEL, and a <x3/> of the plain programs. For macOS 11 and later, on Apple Silicon or Intel, <x4/> files still marked <x5/>. Please <g6>tell us how it went</g6>, good or bad.",
    "text": "สำหรับ Linux บน x86-64 (และ ARM64 ตั้งแต่เวอร์ชัน 0.6.0): AppImage สำหรับการแจกจ่ายส่วนใหญ่, <x1/> สำหรับ Ubuntu, Debian, Mint และ Pop!_OS, <x2/> สำหรับ Fedora, openSUSE และ RHEL และ <x3/> ของโปรแกรมธรรมดา สำหรับ macOS 11 และใหม่กว่า บน Apple Silicon หรือ Intel ไฟล์ <x4/> ยังคงมีเครื่องหมาย <x5/> โปรด <g6>แจ้งให้เราทราบว่าผลเป็นอย่างไร</g6> ไม่ว่าจะดีหรือไม่ดี"
@@ -5617,6 +5753,10 @@
   "4a575d95633d11ec": {
    "source": "Free Download Manager",
    "text": "Free Download Manager"
+  },
+  "4a6b18f0afddb110": {
+   "source": "What MDM does",
+   "text": "สิ่งที่ MDM ทำ"
   },
   "4a736a6235625512": {
    "source": "Connections and resuming in detail →",
@@ -5910,6 +6050,10 @@
    "source": "Download videos from YouTube and other sites — Mister Download Manager",
    "text": "ดาวน์โหลดวิดีโอจาก YouTube และเว็บไซต์อื่น ๆ — Mister Download Manager"
   },
+  "4e247aa006a26a1c": {
+   "source": "The checksum the finished file must have (<x1/>, <x2/>, <x3/>, <x4/>).",
+   "text": "ผลรวมตรวจสอบที่ไฟล์ที่เสร็จสิ้นต้องมี (<x1/>, <x2/>, <x3/>, <x4/>)"
+  },
   "4e2c245c44f6b6ff": {
    "source": "The files go next to the archive, into a folder named after it when it holds several things (or always, or never: you choose in Options). A file that is already there is kept, and the new one is numbered: <x1/>.",
    "text": "ไฟล์จะถูกบันทึกถัดจากไฟล์เก็บถาวร โดยจะสร้างโฟลเดอร์ตามชื่อไฟล์เก็บถาวรเมื่อมีหลายรายการ (หรือเสมอ หรือไม่เคย: คุณเลือกได้ในตัวเลือก) ไฟล์ที่มีอยู่แล้วจะถูกเก็บไว้ และไฟล์ใหม่จะถูกกำหนดหมายเลข: <x1/>"
@@ -6026,10 +6170,6 @@
    "source": "<g1>Add to queue</g1> adds the ticked links to the <g2>Main download queue</g2>, as the import always did, and <g3>Start</g3> starts the queue as well. An <x4/> file still brings each download's referrer and cookies. See <g5>Link grabber and archives</g5>.",
    "text": "<g1>เพิ่มลงในคิว</g1> จะเพิ่มลิงก์ที่เลือกไว้ลงใน <g2>คิวการดาวน์โหลดหลัก</g2> เช่นเดียวกับการนำเข้าเสมอ และ <g3>เริ่ม</g3> จะเริ่มคิวด้วย ไฟล์ <x4/> ยังคงนำตัวอ้างอิงและคุกกี้ของการดาวน์โหลดแต่ละรายการมาด้วย ดู <g5>ตัวดึงลิงก์และไฟล์เก็บถาวร</g5>"
   },
-  "503fb2098665fecb": {
-   "source": "Last updated 2026-11-29",
-   "text": "อัปเดตล่าสุด 29-11-2026"
-  },
   "505a599d74a09b57": {
    "source": "The gallery gets one row in your download list. Its size grows as the pictures arrive, and its log says how many were saved.",
    "text": "แกลเลอรีจะแสดงเป็นหนึ่งแถวในรายการดาวน์โหลดของคุณ ขนาดของมันจะเพิ่มขึ้นเมื่อรูปภาพมาถึง และบันทึกจะบอกว่าบันทึกไปแล้วกี่รูป"
@@ -6126,6 +6266,10 @@
    "source": "Several links, or a <x1/> or <x2/> list, dropped on the download list.",
    "text": "หลายลิงก์ หรือรายการ <x1/> หรือ <x2/> ที่ลากมาวางบนรายการดาวน์โหลด"
   },
+  "514deee64b96fd5b": {
+   "source": ", <x1/>, <x2/>, <x3/>, <x4/>, <x5/>, <x6/>, <x7/>,",
+   "text": ", <x1/>, <x2/>, <x3/>, <x4/>, <x5/>, <x6/>, <x7/>,"
+  },
   "515a83af9303e699": {
    "source": "Everything that would be sent is in the window, under <g1>The report</g1>. You can add a few words under <g2>What were you doing when it happened?</g2>, such as \"I opened Add URL\".",
    "text": "ทุกสิ่งที่ต้องการส่งอยู่ในหน้าต่าง ใต้ <g1>รายงาน</g1> คุณสามารถเพิ่มข้อความสั้นๆ ใต้ <g2>คุณกำลังทำอะไรอยู่เมื่อเกิดเหตุการณ์นี้ขึ้น?</g2> เช่น “ฉันเปิด เพิ่ม URL”"
@@ -6162,9 +6306,17 @@
    "source": "A scroll bar's thumb and arrows",
    "text": "ปุ่มเลื่อนและลูกศรของแถบเลื่อน"
   },
+  "51d3ab91f98f9960": {
+   "source": "Last updated 2026-11-30",
+   "text": "อัปเดตล่าสุด 30-11-2569"
+  },
   "51e27b7270cba82d": {
    "source": "What it shows",
    "text": "สิ่งที่แสดง"
+  },
+  "51e700b030bffe93": {
+   "source": "On a server without a window (<g1>Run MDM on a server</g1>), the same settings come from the environment: <x2/>, <x3/>, <x4/>, <x5/> and <x6/> (or <x7/>, <x8/>, <x9/>, <x10/>). Without <x11/>, MDM makes a secret (or keeps the one it made before) and writes it to the file <x12/> in its data folder, readable by that user only; at start it says where that file is, never the secret itself (a server's output often ends up in logs other people can read). In Docker, publish the port (<x13/>) and set <x14/>: the container's own address is a local network address.",
+   "text": "บนเซิร์ฟเวอร์ที่ไม่มีหน้าต่าง (<g1>เรียกใช้ MDM บนเซิร์ฟเวอร์</g1>) การตั้งค่าเดียวกันมาจากสภาพแวดล้อม: <x2/>, <x3/>, <x4/>, <x5/> และ <x6/> (หรือ <x7/>, <x8/>, <x9/>, <x10/>) หากไม่มี <x11/>, MDM จะสร้างรหัส (หรือเก็บรหัสที่สร้างไว้ก่อนหน้านี้) และเขียนลงในไฟล์ <x12/> ในโฟลเดอร์ข้อมูลของมัน ซึ่งผู้ใช้คนนั้นเท่านั้นที่อ่านได้; เมื่อเริ่มต้น มันจะบอกว่าไฟล์นั้นอยู่ที่ไหน ไม่ใช่รหัสลับเอง (เอาต์พุตของเซิร์ฟเวอร์มักจะไปอยู่ในบันทึกที่คนอื่นอ่านได้) ใน Docker ให้เผยแพร่พอร์ต (<x13/>) และตั้งค่า <x14/>: ที่อยู่ของคอนเทนเนอร์เองคือที่อยู่เครือข่ายภายใน"
   },
   "51f9118b92c21123": {
    "source": "Crash reports: a freeze whose window had recovered by the time its dump was taken is reported as a freeze, not as a crash in MDM's own watchdog (<g1>#420</g1>).",
@@ -6454,6 +6606,10 @@
    "source": "A small file",
    "text": "ไฟล์ขนาดเล็ก"
   },
+  "55a523d7ca4b905f": {
+   "source": "Thanks to",
+   "text": "ขอขอบคุณ"
+  },
   "55ecea9df3d3ed23": {
    "source": "Paste the address of a playlist (<x1/>) or a channel's videos (<x2/>) and click <g3>Look up</g3>. Instead of one video's qualities, the window lists the list's videos, each with its length.",
    "text": "วางที่อยู่ของเพลย์ลิสต์ (<x1/>) หรือหน้าวิดีโอของช่อง (<x2/>) แล้วคลิก <g3>ค้นหา</g3> แทนที่จะแสดงคุณภาพของวิดีโอรายการเดียว หน้าต่างจะแสดงวิดีโอทั้งหมดในเพลย์ลิสต์ พร้อมระยะเวลาของแต่ละวิดีโอ"
@@ -6590,6 +6746,10 @@
    "source": "Windows 10/11 and Linux; macOS to try",
    "text": "Windows 10/11 และ Linux; macOS สำหรับทดลอง"
   },
+  "57df30288a29fe94": {
+   "source": "Made possible by these amazing humans",
+   "text": "เป็นไปได้ด้วยความช่วยเหลือจากบุคคลที่น่าทึ่งเหล่านี้"
+  },
   "57e101e4403fd046": {
    "source": "Command",
    "text": "คำสั่ง"
@@ -6621,6 +6781,10 @@
   "5825a9c27ba24869": {
    "source": "<g1><g2>Keyboard shortcuts</g2></g1> — every key the main window answers, and screen readers.",
    "text": "<g1><g2>แป้นพิมพ์ลัด</g2></g1> — ทุกปุ่มที่หน้าต่างหลักตอบสนอง และโปรแกรมอ่านหน้าจอ"
+  },
+  "5845a87a793f1576": {
+   "source": "Version 0.6.0 <g1>coming</g1>",
+   "text": "เวอร์ชัน 0.6.0 <g1>กำลังจะมา</g1>"
   },
   "584697d876791ed0": {
    "source": "<g1>Download video</g1> finds the video on pages whose player loads a <x2/> or <x3/> address that answers something else first, as SVT Play does (<g4>#377</g4>).",
@@ -6721,6 +6885,10 @@
   "595e56faac06617a": {
    "source": "<x1/><g2>This website: its download links lead to GitHub Releases</g2>",
    "text": "<x1/><g2>เว็บไซต์นี้: ลิงก์ดาวน์โหลดจะนำไปสู่ GitHub Releases</g2>"
+  },
+  "5978e35ad323bcc0": {
+   "source": "It is off until you turn it on. Every call needs the secret, and a program that guesses wrong is slowed down. It answers only this computer unless you allow your local network, and web pages of other sites can't use it unless you say so, and even then only with the secret. Nothing it is sent ever runs a command, and its answers never show a download's cookies or headers.",
+   "text": "มันจะปิดอยู่จนกว่าคุณจะเปิดใช้งาน การเรียกใช้ทุกครั้งต้องใช้รหัสลับ และโปรแกรมที่เดาผิดจะถูกชะลอความเร็ว มันจะตอบสนองเฉพาะคอมพิวเตอร์เครื่องนี้เท่านั้น เว้นแต่คุณจะอนุญาตเครือข่ายภายในของคุณ และหน้าเว็บของไซต์อื่น ๆ ไม่สามารถใช้งานได้ เว้นแต่คุณจะอนุญาต และแม้แต่ในกรณีนั้นก็ต้องใช้รหัสลับเท่านั้น ไม่มีสิ่งใดที่ถูกส่งไปจะรันคำสั่ง และคำตอบของมันจะไม่แสดงคุกกี้หรือส่วนหัวของการดาวน์โหลด"
   },
   "597958441decae54": {
    "source": "The windows are drawn with OpenGL (eframe's glow) or with the system's own graphics API through eframe's wgpu, with that one backend only: Direct3D 12 on Windows (the default there), Vulkan on Linux, Metal on macOS (choices there; OpenGL stays their default until real graphics cards have tried them, #206). View → Draw with picks one, from the next start. One code path does it on every system (<x1/>): when the chosen one can't start, the other one is tried, so the windows always open. A watched start with the system's API leaves a marker until its first frame is drawn: a start that ends before it (a crash inside the driver), one whose first frame doesn't come within 10 seconds (MDM then starts again with OpenGL), or a graphics card lost twice in 10 minutes is remembered with its reason, which the menu shows. A way that can't start within 10 minutes of a lost card isn't remembered: its driver may still be resetting (#1974: Direct3D 12 then finds only WARP), so the next start tries it again. With OpenGL, a window eframe can't paint (its context can't be made current on it, its frame can't be shown) is skipped and painted again 100 ms later; one whose paints keep failing for seconds is a lost device too (MDM starts again; twice in 10 minutes, OpenGL is remembered as failing on Windows). wgpu-core unwraps some of the driver's results instead of calling the device-lost callback (#2128: <x2/> on Direct3D 12's DXGI_ERROR_DEVICE_REMOVED): the panic hook (<x3/>) hands such a panic, from wgpu's own code, to the same loss handling (<x4/>), so it starts MDM again rather than end it with a report. On Windows, a freeze or a crash whose report shows the window's or the crashed thread inside OpenGL's driver is remembered too, by the crash report's window (<x5/>), from the stack's modules (#847, #1659). The fork's eframe tells MDM through its viewport hooks (<x6/>, #1448).",
@@ -6966,6 +7134,10 @@
    "source": "What they do",
    "text": "สิ่งที่ทำ"
   },
+  "5cf20cbff559a50a": {
+   "source": "Added paused.",
+   "text": "เพิ่มแบบหยุดชั่วคราว"
+  },
   "5cf4f742d0a41f0e": {
    "source": "downloads a gallery into a folder named after it. See <g1>Command line and automation</g1>.",
    "text": "ดาวน์โหลดแกลเลอรีลงในโฟลเดอร์ที่ตั้งชื่อตามแกลเลอรีนั้น ดู <g1>บรรทัดคำสั่งและการทำงานอัตโนมัติ</g1>"
@@ -7157,6 +7329,10 @@
   "5f31049fa5031c49": {
    "source": "The remote control is on in this mode (<x1/> turns it off). It stops cleanly, saving its list, when the system stops it (<x2/>, systemd, Ctrl+C). It works on Windows and macOS too, the same way.",
    "text": "การควบคุมระยะไกลเปิดใช้งานในโหมดนี้ (<x1/> ปิดการใช้งาน) มันจะหยุดอย่างสะอาด โดยบันทึกรายการเมื่อระบบหยุดมัน (<x2/>, systemd, Ctrl+C) มันทำงานบน Windows และ macOS ด้วยวิธีเดียวกัน"
+  },
+  "5f333c4eb29d0711": {
+   "source": "AriaNg shows MDM's list: what is downloading, waiting and paused, and what finished, failed or was removed. Pause, resume and remove work on MDM's downloads, and MDM's speed limit for all downloads and its main queue's downloads at once are AriaNg's <g1>Global Download Speed Limit</g1> and <g2>Max Concurrent Downloads</g2>. Its <g3>Aria2 Status</g3> page says the version is 1.37.0, and among the features, <g4>Mister Download Manager</g4> and its version.",
+   "text": "AriaNg แสดงรายการของ MDM: สิ่งที่กำลังดาวน์โหลด, กำลังรอ และหยุดชั่วคราว, และสิ่งที่เสร็จสิ้น, ล้มเหลว หรือถูกลบ การหยุดชั่วคราว, ดำเนินการต่อ และลบ จะทำงานกับการดาวน์โหลดของ MDM และขีดจำกัดความเร็วของ MDM สำหรับการดาวน์โหลดทั้งหมด และการดาวน์โหลดในคิวหลักพร้อมกันคือ <g1>ขีดจำกัดความเร็วการดาวน์โหลดทั่วโลก</g1> และ <g2>จำนวนการดาวน์โหลดพร้อมกันสูงสุด</g2> ของ AriaNg หน้า <g3>สถานะ Aria2</g3> ของมันระบุว่าเวอร์ชันคือ 1.37.0 และในบรรดาคุณสมบัติ มี <g4>Mister Download Manager</g4> และเวอร์ชันของมัน"
   },
   "5f3bc376c2f41291": {
    "source": "Tests and benchmarks",
@@ -7454,6 +7630,10 @@
    "source": "The command line's <x1/> and <x2/> support it via <x3/>.",
    "text": "ตัวเลือก <x1/> และ <x2/> ของบรรทัดคำสั่งรองรับผ่าน <x3/>"
   },
+  "62a614348ddae013": {
+   "source": "Adds a download (http, https, ftp, ftps) or a magnet link; with several addresses, MDM downloads from the first.",
+   "text": "เพิ่มการดาวน์โหลด (http, https, ftp, ftps) หรือลิงก์แม่เหล็ก; หากมีหลายที่อยู่ MDM จะดาวน์โหลดจากที่อยู่แรก"
+  },
   "62e049f954021405": {
    "source": "Control it from your phone or your browser",
    "text": "ควบคุมจากโทรศัพท์หรือเบราว์เซอร์ของคุณ"
@@ -7541,6 +7721,10 @@
   "63e9dd44b9acd9fd": {
    "source": "In <g1>Helpers...</g1>, each of MDM's own copies says how it stands: <g2>Up to date</g2>, <g3>Version X available</g3>, <g4>Updated to X</g4>, or <g5>Version X is ready: used once its downloads end</g5>. <g6>Update</g6> gets the newest version of that one now, <g7>Go back to X</g7> uses the previous version again (automatic updates then wait for a version newer than the one you left; <g8>Update</g8> brings it back), and <g9>Check for updates</g9> checks them all. Untick <g10>Keep MDM's helpers up to date automatically</g10> to update only when you ask. Programs you chose with <g11>Use another program...</g11>, and your system's copies, say <g12>Updated by you</g12>: MDM leaves them to you.",
    "text": "ใน <g1>ตัวช่วย...</g1> สำเนาของ MDM แต่ละรายการจะระบุสถานะ: <g2>เป็นเวอร์ชันล่าสุดแล้ว</g2>, <g3>มีเวอร์ชัน X ให้ใช้งาน</g3>, <g4>อัปเดตเป็น X แล้ว</g4>, หรือ <g5>เวอร์ชัน X พร้อมใช้งาน: ใช้เมื่อการดาวน์โหลดเสร็จสิ้น</g5> <g6>อัปเดต</g6> จะได้รับเวอร์ชันล่าสุดของรายการนั้นทันที, <g7>ย้อนกลับไป X</g7> จะใช้เวอร์ชันก่อนหน้าอีกครั้ง (การอัปเดตอัตโนมัติจะรอเวอร์ชันที่ใหม่กว่าเวอร์ชันที่คุณออกจากนั้น; <g8>อัปเดต</g8> จะนำกลับมา) และ <g9>ตรวจหาการอัปเดต</g9> จะตรวจสอบทั้งหมด ยกเลิกการเลือก <g10>อัปเดตตัวช่วยของ MDM โดยอัตโนมัติ</g10> เพื่ออัปเดตเฉพาะเมื่อคุณร้องขอ โปรแกรมที่คุณเลือกด้วย <g11>ใช้โปรแกรมอื่น...</g11> และสำเนาของระบบของคุณจะระบุว่า <g12>คุณเป็นผู้ดูแลการอัปเดต</g12>: MDM จะปล่อยให้คุณจัดการเอง"
+  },
+  "63ed24da69680832": {
+   "source": "Sent with its requests (<x1/> <x2/>: the address itself).",
+   "text": "ส่งพร้อมคำขอ (<x1/> <x2/>: ที่อยู่เอง)"
   },
   "63f14dc462397998": {
    "source": "Get MDM <g1>only from this site or the project's GitHub releases</g1>. Copies elsewhere may be altered.",
@@ -7814,6 +7998,10 @@
    "source": "IDM facts from internetdownloadmanager.com, checked October 2026; timings from <g1>our published benchmark</g1> with raw data. Spot a mistake? <g2>Tell us</g2>.",
    "text": "ข้อมูล IDM จาก internetdownloadmanager.com ตรวจสอบเมื่อเดือนตุลาคม 2026; เวลาจาก <g1>ผลทดสอบที่เราเผยแพร่</g1> พร้อมข้อมูลดิบ พบข้อผิดพลาดหรือไม่? <g2>แจ้งให้เราทราบ</g2>"
   },
+  "6825836dc67dd8b5": {
+   "source": "Add-ons that send the browser's downloads to aria2 (such as Aria2 Explorer for Chrome and Edge) send them to MDM the same way: in the add-on's settings, set the RPC address to <x1/> and its secret to MDM's. An add-on calls from its own extension origin, so <g2>Let web pages use it</g2> isn't needed.",
+   "text": "ส่วนเสริมที่ส่งการดาวน์โหลดของเบราว์เซอร์ไปยัง aria2 (เช่น Aria2 Explorer สำหรับ Chrome และ Edge) จะส่งไปยัง MDM ในลักษณะเดียวกัน: ในการตั้งค่าของส่วนเสริม ให้ตั้งค่าที่อยู่ RPC เป็น <x1/> และรหัสลับเป็นของ MDM ส่วนเสริมจะเรียกจากต้นทางส่วนขยายของตัวเอง ดังนั้นจึงไม่จำเป็นต้องใช้ <g2>อนุญาตให้เว็บเพจใช้</g2>"
+  },
   "6827e4a6218bda8d": {
    "source": "7z and RAR archives keep their files in blocks whose place in the file 7-Zip's test doesn't give, and a split archive's volumes are separate downloads: those are tested, and offered for <g1>Redownload</g1> when damaged, never repaired in part.",
    "text": "ไฟล์เก็บถาวร 7z และ RAR เก็บไฟล์ไว้ในบล็อกที่ตำแหน่งในไฟล์ที่การทดสอบของ 7-Zip ไม่ได้ให้มา และส่วนของไฟล์เก็บถาวรที่แยกส่วนเป็นการดาวน์โหลดแยกกัน: ไฟล์เหล่านั้นจะถูกทดสอบ และเสนอให้ <g1>ดาวน์โหลดใหม่</g1> เมื่อเสียหาย จะไม่ถูกซ่อมแซมบางส่วน"
@@ -7841,6 +8029,10 @@
   "688b2703f9059b6f": {
    "source": "Is Mister Download Manager really free?",
    "text": "Mister Download Manager ฟรีจริงหรือ?"
+  },
+  "689ab740eea6f6ac": {
+   "source": "Scripts",
+   "text": "สคริปต์"
   },
   "68a1b323ce4d8350": {
    "source": "Themes Support",
@@ -8097,6 +8289,10 @@
   "6c174466b2fa7b66": {
    "source": "<g1>UserName</g1> and <g2>Password</g2>, if it needs them (HTTP, HTTPS and SOCKS5; SOCKS4 has no login, so they are greyed).",
    "text": "<g1>ชื่อผู้ใช้</g1> และ <g2>รหัสผ่าน</g2> หากจำเป็น (HTTP, HTTPS และ SOCKS5; SOCKS4 ไม่มีการเข้าสู่ระบบ ดังนั้นจึงเป็นสีเทา)"
+  },
+  "6c1c0e309b290a29": {
+   "source": "<g1>The secret on disk</g1> is kept in the system's keychain (Windows Credential Manager, the Secret Service, the macOS keychain), as MDM's other passwords. A server without a window that made its own keeps it in <x2/> in its data folder, readable by its user only.",
+   "text": "<g1>รหัสลับบนดิสก์</g1> จะถูกเก็บไว้ในพวงกุญแจของระบบ (Windows Credential Manager, Secret Service, macOS keychain) เช่นเดียวกับรหัสผ่านอื่น ๆ ของ MDM เซิร์ฟเวอร์ที่ไม่มีหน้าต่างที่สร้างขึ้นเองจะเก็บไว้ใน <x2/> ในโฟลเดอร์ข้อมูล ซึ่งผู้ใช้เท่านั้นที่อ่านได้"
   },
   "6c26b27e293ab3fe": {
    "source": "The extension now reaches MDM from Ubuntu's Snap Firefox and from Brave Origin.",
@@ -8358,6 +8554,10 @@
    "source": "A split archive (<x1/>, <x2/>, <x3/>, <x4/>, <x5/>) is tested once, from its first volume, when every volume is downloaded, whichever of them finishes last. Its volumes often finish one after another (a queue that downloads one at a time, a host that makes you wait between files), and the ones in so far read as an archive cut short, so they aren't tested on their own. <g6>Test archive</g6> on a split archive not complete yet says so: <g7>Not tested yet: photos.zip.001 isn't complete (volume 3 isn't there yet)</g7>.",
    "text": "ไฟล์เก็บถาวรที่แยกส่วน (<x1/>, <x2/>, <x3/>, <x4/>, <x5/>) จะถูกทดสอบหนึ่งครั้งจากส่วนแรก เมื่อดาวน์โหลดครบทุกส่วน ไม่ว่าส่วนใดจะเสร็จสิ้นเป็นอันดับสุดท้าย ส่วนของไฟล์มักจะเสร็จสิ้นทีละส่วน (คิวที่ดาวน์โหลดทีละไฟล์ โฮสต์ที่ทำให้คุณต้องรอระหว่างไฟล์) และส่วนที่ดาวน์โหลดไปแล้วจะอ่านเป็นไฟล์เก็บถาวรที่ถูกตัดสั้น ดังนั้นจึงไม่ถูกทดสอบด้วยตัวเอง <g6>ทดสอบไฟล์เก็บถาวร</g6> บนไฟล์เก็บถาวรที่แยกส่วนที่ยังไม่สมบูรณ์จะระบุว่า: <g7>ยังไม่ได้ทดสอบ: photos.zip.001 ยังไม่สมบูรณ์ (ส่วนที่ 3 ยังไม่มา)</g7>"
   },
+  "6f2ce9cc1788a021": {
+   "source": "Many programs know how to hand a download to aria2 over its JSON-RPC interface: AriaNg and other web front-ends, browser add-ons made to send downloads to…",
+   "text": "โปรแกรมหลายโปรแกรมรู้วิธีส่งการดาวน์โหลดไปยัง aria2 ผ่านอินเทอร์เฟซ JSON-RPC: AriaNg และส่วนหน้าเว็บอื่น ๆ ส่วนเสริมของเบราว์เซอร์ที่สร้างขึ้นเพื่อส่งการดาวน์โหลดไปยัง…"
+  },
   "6f2f9063e93137cf": {
    "source": "<g1>Alt</g1> + an underlined letter",
    "text": "<g1>Alt</g1> + ตัวอักษรขีดเส้นใต้"
@@ -8365,6 +8565,10 @@
   "6f324acffbd74d42": {
    "source": "Look at <g1>Resume capability</g1> in the progress window. <g2>No</g2> means the server can't send a file in parts, so MDM can't continue it later.",
    "text": "ดู <g1>ความสามารถในการดำเนินการต่อ</g1> ในหน้าต่างความคืบหน้า ค่า <g2>ไม่</g2> หมายความว่าเซิร์ฟเวอร์ไม่สามารถส่งไฟล์เป็นส่วน ๆ ได้ MDM จึงดำเนินการดาวน์โหลดต่อในภายหลังไม่ได้"
+  },
+  "6f325761c441f186": {
+   "source": ", <x1/>, <x2/>, <x3/>,",
+   "text": ", <x1/>, <x2/>, <x3/>,"
   },
   "6f4442a3a172826f": {
    "source": "<g1>Drop-down lists for screen readers</g1>: a screen reader or UI Automation can now set a drop-down list's choice by its text, and open or close the list.",
@@ -8510,6 +8714,10 @@
    "source": "Its border pressed",
    "text": "เส้นขอบเมื่อกด"
   },
+  "7100bc127f86e04a": {
+   "source": "its secret (at least 16 characters); without it, MDM makes one and keeps it in <x1/> in the data folder, readable by that user only (never printed)",
+   "text": "รหัสลับ (อย่างน้อย 16 ตัวอักษร); หากไม่มี MDM จะสร้างขึ้นมาและเก็บไว้ใน <x1/> ในโฟลเดอร์ข้อมูล ซึ่งผู้ใช้คนนั้นเท่านั้นที่อ่านได้ (ไม่แสดงผล)"
+  },
   "710eaa2a188af9f5": {
    "source": "Trackers, the DHT and other peers tell MDM where a torrent's peers are. MDM follows the same rule for them as for trackers: it only connects to a peer on the internet. An address on your own computer or your local network is left alone, whoever names it, so a list of peers can't point MDM at your router or another device at home.",
    "text": "ตัวติดตาม, DHT และเพียร์อื่น ๆ จะบอก MDM ว่าเพียร์ของทอร์เรนต์อยู่ที่ไหน MDM ใช้กฎเดียวกันกับเพียร์เหมือนกับตัวติดตาม คือจะเชื่อมต่อกับเพียร์บนอินเทอร์เน็ตเท่านั้น ที่อยู่บนคอมพิวเตอร์ของคุณเองหรือเครือข่ายภายในของคุณจะถูกละเว้น ไม่ว่าใครจะเป็นผู้ระบุ ดังนั้นรายการเพียร์จึงไม่สามารถชี้ MDM ไปยังเราเตอร์ของคุณหรืออุปกรณ์อื่น ๆ ที่บ้านได้"
@@ -8605,10 +8813,6 @@
   "72868ebd51255cfa": {
    "source": "Send a download to another device",
    "text": "ส่งการดาวน์โหลดไปยังอุปกรณ์อื่น"
-  },
-  "7297ca101de5145e": {
-   "source": "The list couldn't be read from GitHub when this page was built. Everyone is on GitHub meanwhile, in the project's <g1>pull requests</g1> and <g2>issues</g2>.",
-   "text": "ไม่สามารถอ่านรายการจาก GitHub ได้เมื่อสร้างหน้านี้ ทุกคนอยู่ใน GitHub ใน <g1>คำขอดึง</g1> และ <g2>ปัญหา</g2> ของโปรเจกต์"
   },
   "729a19fc6ce418f9": {
    "source": "Reporting problems",
@@ -9090,6 +9294,10 @@
    "source": "You need your own paid account with one of these services: MDM doesn't sell or include one. Sharing an account or its links breaks the services' terms and can get the account suspended.",
    "text": "คุณต้องมีบัญชีแบบชำระเงินของตนเองกับบริการเหล่านี้: MDM ไม่ได้ขายหรือรวมบัญชีไว้ การแชร์บัญชีหรือลิงก์อาจละเมิดข้อกำหนดของบริการและอาจทำให้บัญชีถูกระงับได้"
   },
+  "7931468b8d7d517a": {
+   "source": "<x1/> <g2>Everyone who helped</g2>",
+   "text": "<x1/> <g2>ทุกคนที่ให้ความช่วยเหลือ</g2>"
+  },
   "7957b18548166390": {
    "source": "Questions and answers — Mister Download Manager",
    "text": "คำถามและคำตอบ — Mister Download Manager"
@@ -9378,6 +9586,10 @@
    "source": "Another MDM pairs with SPAKE2 (Ed25519 group, RustCrypto's <x1/>) over the code:",
    "text": "MDM อื่นจับคู่กับ SPAKE2 (กลุ่ม Ed25519, <x1/> ของ RustCrypto) ผ่านรหัส:"
   },
+  "7d1f8c5f16b85637": {
+   "source": "<g1>Contents</g1><g2>28 features, every one free · 1 coming with version 0.6.0</g2>",
+   "text": "<g1>สารบัญ</g1><g2>28 คุณสมบัติ ฟรีทุกรายการ · 1 รายการจะมาพร้อมเวอร์ชัน 0.6.0</g2>"
+  },
   "7d2368183a8b4aea": {
    "source": "How many times faster MDM finished, from command to finished file. The whisker is the 95% interval of the ratio; the scale is logarithmic.",
    "text": "MDM ทำงานเสร็จเร็วกว่ากี่เท่า นับตั้งแต่คำสั่งจนถึงไฟล์ที่ดาวน์โหลดเสร็จสมบูรณ์ เส้นหนวดคือช่วง 95% ของอัตราส่วน; สเกลเป็นแบบลอการิทึม"
@@ -9505,6 +9717,10 @@
   "7e586eb111b09b23": {
    "source": "Control Mister Download Manager from your phone on your home network: add links and torrents, pause and start downloads, run queues. Paired devices only.",
    "text": "ควบคุม Mister Download Manager จากโทรศัพท์ของคุณบนเครือข่ายภายในบ้าน: เพิ่มลิงก์และทอร์เรนต์, หยุดชั่วคราวและเริ่มการดาวน์โหลด, เรียกใช้คิว เฉพาะอุปกรณ์ที่จับคู่เท่านั้น"
+  },
+  "7e5b9242c40a1e15": {
+   "source": "How it differs from aria2",
+   "text": "ความแตกต่างจาก aria2"
   },
   "7e65341170033bf2": {
    "source": "The user guide and tutorials, this file, the benchmark data; the website makes the guide its help pages, which Help opens",
@@ -9921,6 +10137,10 @@
   "82d6ded95ec8b5ce": {
    "source": "In <g1>Downloads → Speed Limiter → Settings...</g1>, tick <g2>Limit all downloads together to</g2> and type a speed in KBytes/sec. However many files are downloading, together they stay under it. It works on its own: there is nothing else to turn on. About two thirds of your connection's speed is a good start.",
    "text": "ใน <g1>การดาวน์โหลด → ตัวจำกัดความเร็ว → การตั้งค่า...</g1> ให้เลือก <g2>จำกัดการดาวน์โหลดทั้งหมดรวมกันที่</g2> แล้วพิมพ์ความเร็วเป็นกิโลไบต์/วินาที ไม่ว่าจะมีไฟล์ดาวน์โหลดกี่ไฟล์ ไฟล์ทั้งหมดจะถูกจำกัดความเร็วรวมกัน มันทำงานได้เอง ไม่ต้องเปิดใช้งานอะไรเพิ่มเติม ความเร็วประมาณสองในสามของความเร็วการเชื่อมต่อของคุณเป็นจุดเริ่มต้นที่ดี"
+  },
+  "830dbbb5f1e71ae2": {
+   "source": "Last updated 2026-11-30 · applies to the app, the browser extension and misterdownloadmanager.com",
+   "text": "อัปเดตล่าสุด 30 พฤศจิกายน 2569 · ใช้กับแอป ส่วนขยายเบราว์เซอร์ และ misterdownloadmanager.com"
   },
   "830e6b2a6c422a1e": {
    "source": "The Download panels settings: the button on or off, its size, and the sites it never shows on",
@@ -10406,6 +10626,10 @@
    "source": "Here's what stays the same, what's better, and what IDM still does that MDM doesn't.",
    "text": "นี่คือสิ่งที่ยังคงเหมือนเดิม สิ่งที่ดีขึ้น และสิ่งที่ IDM ยังทำได้แต่ MDM ยังทำไม่ได้"
   },
+  "8920490294bbbe4c": {
+   "source": "A download's folder, name, connections and speed limit; changing its connections takes effect at its next start, its speed limit at once.",
+   "text": "โฟลเดอร์ ชื่อไฟล์ จำนวนการเชื่อมต่อ และจำกัดความเร็วของการดาวน์โหลด การเปลี่ยนจำนวนการเชื่อมต่อจะมีผลเมื่อเริ่มดาวน์โหลดครั้งถัดไป การจำกัดความเร็วจะมีผลทันที"
+  },
   "894d2bebd4ddcc38": {
    "source": "Or tick <g1>Exit Mister Download Manager when done</g1>.",
    "text": "หรือติ๊ก <g1>ออกจาก Mister Download Manager เมื่อเสร็จสิ้น</g1>"
@@ -10437,6 +10661,14 @@
   "8983917050e74616": {
    "source": "A chosen row on the phone (a video's quality)",
    "text": "แถวที่เลือกบนโทรศัพท์ (คุณภาพของวิดีโอ)"
+  },
+  "898818f2b5b4cc92": {
+   "source": "Made for aria2? It works with MDM.",
+   "text": "สร้างมาเพื่อ aria2 ใช่หรือไม่? ใช้ได้กับ MDM"
+  },
+  "89aa9cc25fd54817": {
+   "source": "AriaNg, add-ons and scripts",
+   "text": "AriaNg, ส่วนเสริมและสคริปต์"
   },
   "89c2ac8b048f39e1": {
    "source": "The next choice of a drop-down list or radio group; a number up or down",
@@ -10497,6 +10729,10 @@
   "8a7c81a31241f98b": {
    "source": "Propose the change with GitHub's pencil button. Your name goes into the release notes.",
    "text": "เสนอการเปลี่ยนแปลงด้วยปุ่มดินสอของ GitHub ชื่อของคุณจะอยู่ในบันทึกการเผยแพร่"
+  },
+  "8a9e7381b643da30": {
+   "source": "Use MDM as an aria2 RPC server",
+   "text": "ใช้ MDM เป็นเซิร์ฟเวอร์ aria2 RPC"
   },
   "8aa8085a4b6b5ba8": {
    "source": "Add the download as usual (<g1>Add URL</g1>, or from the browser).",
@@ -10770,6 +11006,10 @@
    "source": "<g1>Controls that didn't react to the mouse</g1>: the ▾ of Address and Save As (Add URL, Download File Info), the drop-down lists, check boxes, radio buttons, the Categories pane's ×, the Scheduler's date button and calendar, scroll bars and the list's column headers now show when the pointer is over them and when they're pressed, as Windows' own controls do; an arrow stays pressed while its list is open.",
    "text": "<g1>ส่วนควบคุมที่ไม่ตอบสนองต่อเมาส์</g1>: ปุ่ม ▾ ของที่อยู่และบันทึกเป็น (เพิ่ม URL, ข้อมูลไฟล์ดาวน์โหลด), รายการแบบเลื่อนลง, ช่องทำเครื่องหมาย, ปุ่มตัวเลือก, ปุ่ม × ของบานหน้าต่างหมวดหมู่, ปุ่มวันที่และปฏิทินของตัวจัดกำหนดการ, แถบเลื่อน และส่วนหัวคอลัมน์ของรายการ ตอนนี้จะแสดงสถานะเมื่อชี้เมาส์และเมื่อกด เช่นเดียวกับส่วนควบคุมของ Windows; ลูกศรจะค้างอยู่ในสถานะกดขณะที่รายการเปิดอยู่"
   },
+  "8e1e2d3118589330": {
+   "source": "Options → Remote → aria2 RPC...",
+   "text": "ตัวเลือก → ระยะไกล → aria2 RPC..."
+  },
   "8e1f60791f272cfe": {
    "source": "Use <g1>Help → Report a problem</g1> in MDM: it opens the bug report form on GitHub with your version, system and language filled in. Or <g2>open the form</g2> yourself. Security problems go privately through the <g3>security page</g3>.",
    "text": "ใช้ <g1>วิธีใช้ → รายงานปัญหา</g1> ใน MDM เพื่อเปิดแบบฟอร์มรายงานข้อผิดพลาดบน GitHub ซึ่งกรอกเวอร์ชัน ระบบ และภาษาไว้ให้แล้ว หรือ <g2>เปิดแบบฟอร์ม</g2> ด้วยตนเอง หากพบปัญหาด้านความปลอดภัย ให้รายงานเป็นการส่วนตัวผ่าน<g3>หน้าความปลอดภัย</g3>"
@@ -10789,6 +11029,10 @@
   "8e4c4a984da7391d": {
    "source": "Check that the Speed Limiter is off: <g1>Downloads → Speed Limiter → Turn off</g1>. Also look at <g2>Downloads → Speed Limiter → Settings... → Limit all downloads together to</g2>, which applies even with the limiter off.",
    "text": "ตรวจสอบว่าปิดตัวจำกัดความเร็วแล้ว: <g1>การดาวน์โหลด → ตัวจำกัดความเร็ว → ปิด</g1> นอกจากนี้ ให้ตรวจสอบ <g2>การดาวน์โหลด → ตัวจำกัดความเร็ว → การตั้งค่า... → จำกัดการดาวน์โหลดทั้งหมดรวมกันที่</g2> ซึ่งมีผลแม้จะปิดตัวจำกัดความเร็วอยู่"
+  },
+  "8e92db07c1f53e48": {
+   "source": "aria2 RPC",
+   "text": "aria2 RPC"
   },
   "8e9f9863589b4bd6": {
    "source": "Fuzzing",
@@ -11037,6 +11281,10 @@
   "91f7b61e72ddf0bc": {
    "source": "<g1>Acceleration and resume</g1><g2>A file split over up to 32 connections, re-split until the last byte, and resumed after any crash.</g2>",
    "text": "<g1>เร่งความเร็วและดาวน์โหลดต่อ</g1><g2>ไฟล์ถูกแบ่งออกเป็นสูงสุด 32 การเชื่อมต่อ และแบ่งใหม่จนถึงไบต์สุดท้าย สามารถดาวน์โหลดต่อได้หลังเกิดข้อผิดพลาดใดๆ</g2>"
+  },
+  "92055d4da1d101c5": {
+   "source": "<x1/> people who sent a pull request, reported a problem or joined a conversation on GitHub. <g2>Meet them all</g2>",
+   "text": "<x1/> ผู้ที่ส่งคำขอพูล รายงานปัญหา หรือเข้าร่วมการสนทนาบน GitHub <g2>พบกับพวกเขาทั้งหมด</g2>"
   },
   "92078a4a178bf949": {
    "source": "A title bar MDM draws, while its window isn't the active one (transparent: as when active)",
@@ -11290,6 +11538,10 @@
    "source": "You can change it at any time in <g1>View → Language</g1>. More in <g2>Languages</g2>.",
    "text": "คุณสามารถเปลี่ยนได้ตลอดเวลาที่ <g1>มุมมอง → ภาษา</g1> ดูเพิ่มเติมที่ <g2>ภาษา</g2>"
   },
+  "951acdcd6a110579": {
+   "source": "In MDM",
+   "text": "ใน MDM"
+  },
   "9525905f481b0709": {
    "source": "A white canvas, one near-black ink, emerald fills with near-black text, 6-point corners.",
    "text": "พื้นหลังสีขาว, ตัวอักษรสีดำเกือบสนิท, สีมรกตเติมด้วยข้อความสีดำเกือบสนิท, มุมโค้ง 6 จุด"
@@ -11517,6 +11769,10 @@
   "9763111f0a019af1": {
    "source": "If Direct3D, Vulkan or Metal can't start on your graphics card (no driver for it, some virtual machines), or its first window doesn't show within 10 seconds of its own (the time MDM spends loading your list and its icons doesn't count, however slow the computer is just after it starts), MDM draws with OpenGL, and <g1>View → Draw with</g1> says so and why. Choosing it again tries it again at the next start.",
    "text": "หาก Direct3D, Vulkan หรือ Metal ไม่สามารถเริ่มทำงานบนการ์ดจอของคุณได้ (ไม่มีไดรเวอร์ หรือในบางเครื่องเสมือน) หรือหน้าต่างแรกไม่แสดงภายใน 10 วินาที (ไม่นับเวลาที่ MDM ใช้โหลดรายการและไอคอน แม้คอมพิวเตอร์จะช้าแค่ไหนหลังเริ่มทำงาน) MDM จะวาดด้วย OpenGL และ <g1>มุมมอง → วาดด้วย</g1> จะระบุสาเหตุ การเลือกอีกครั้งจะลองใหม่ในการเริ่มครั้งถัดไป"
+  },
+  "9766982f0f7b3fc8": {
+   "source": "<g1>GIDs.</g1> A download added this way keeps the GID it was given (MDM saves it with the list, so it is the same after a restart). MDM's other downloads have GIDs too, made from their place in the list (<x2/>). A GID's first digits are enough when only one download starts with them.",
+   "text": "<g1>GIDs.</g1> รายการดาวน์โหลดที่เพิ่มด้วยวิธีนี้จะเก็บ GID ที่ได้รับ (MDM บันทึกไว้พร้อมกับรายการ ดังนั้นจึงเหมือนเดิมหลังจากการรีสตาร์ท) รายการดาวน์โหลดอื่น ๆ ของ MDM ก็มี GID ด้วย ซึ่งสร้างจากตำแหน่งในรายการ (<x2/>) ตัวเลขหลักแรกของ GID ก็เพียงพอแล้ว หากมีรายการดาวน์โหลดเพียงรายการเดียวที่ขึ้นต้นด้วยตัวเลขเหล่านั้น"
   },
   "976d574e1b7c1095": {
    "source": "A text box's inside on the phone",
@@ -11790,6 +12046,10 @@
    "source": "Close under the pointer",
    "text": "ปิดเมื่ออยู่ใต้ตัวชี้"
   },
+  "9a47c8a10255fbac": {
+   "source": "The changes apply when you click <g1>OK</g1> in Options.",
+   "text": "การเปลี่ยนแปลงจะมีผลเมื่อคุณคลิก <g1>ตกลง</g1> ในตัวเลือก"
+  },
   "9a73f9f579495b43": {
    "source": "<g1>Add</g1>: a download's address or a magnet link, or a <x2/> file from the phone. Pick a <g3>Category</g3> (or let the file's type pick it), and <g4>When</g4>: <g5>Start now</g5>, or wait in a queue. A torrent is added with all its files, once MDM has read them (a magnet link can take a moment).",
    "text": "<g1>เพิ่ม</g1>: ที่อยู่ดาวน์โหลดหรือลิงก์แม่เหล็ก หรือไฟล์ <x2/> จากโทรศัพท์ เลือก <g3>หมวดหมู่</g3> (หรือให้ประเภทไฟล์เลือกเอง) และ <g4>เมื่อ</g4>: <g5>เริ่มตอนนี้</g5> หรือรอในคิว ทอร์เรนต์จะถูกเพิ่มพร้อมไฟล์ทั้งหมด เมื่อ MDM อ่านไฟล์เหล่านั้นแล้ว (ลิงก์แม่เหล็กอาจใช้เวลาสักครู่)"
@@ -11982,6 +12242,10 @@
    "source": "MDM wakes the computer a minute before the start time, so the network is back when the queue starts.",
    "text": "MDM จะปลุกคอมพิวเตอร์ก่อนเวลาเริ่มต้น 1 นาที เพื่อให้เครือข่ายกลับมาทำงานเมื่อคิวเริ่ม"
   },
+  "9d379caad2efbf52": {
+   "source": "aria2's RPC for AriaNg and aria2's other programs: <x1/> (off by default, <g2>how</g2>)",
+   "text": "RPC ของ aria2 สำหรับ AriaNg และโปรแกรมอื่น ๆ ของ aria2: <x1/> (ปิดใช้งานโดยค่าเริ่มต้น, <g2>วิธีใช้</g2>)"
+  },
   "9d58761b3eb880a9": {
    "source": "Luna",
    "text": "Luna"
@@ -12009,6 +12273,10 @@
   "9db0cdca6146f4f8": {
    "source": "MDM downloads the file itself, as it was uploaded (a video comes in its own format, not the player's copy), with its real name and size, over several connections, and it can resume. For a large file, Drive shows a page that says it <g1>can't scan this file for viruses</g1>; MDM goes past it as <g2>Download anyway</g2> does.",
    "text": "MDM จะดาวน์โหลดไฟล์นั้น ๆ ตามที่อัปโหลดไว้ (วิดีโอจะมาในรูปแบบดั้งเดิม ไม่ใช่สำเนาของโปรแกรมเล่น) พร้อมชื่อและขนาดจริง โดยใช้การเชื่อมต่อหลายครั้ง และสามารถดาวน์โหลดต่อได้ สำหรับไฟล์ขนาดใหญ่ Drive จะแสดงหน้าเว็บที่ระบุว่า <g1>ไม่สามารถสแกนไฟล์นี้เพื่อหาวิดีโอได้</g1> MDM จะข้ามหน้านี้ไปเหมือนกับที่ปุ่ม <g2>ดาวน์โหลดต่อไป</g2> ทำ"
+  },
+  "9dc2267dbe05fb45": {
+   "source": "<g1>The Google Play edition</g1> of the Android app doesn't download from YouTube, whoever sends the address: such an add is refused.",
+   "text": "<g1>แอป Android รุ่น Google Play</g1> จะไม่ดาวน์โหลดจาก YouTube ไม่ว่าใครจะส่งที่อยู่มา: การเพิ่มดังกล่าวจะถูกปฏิเสธ"
   },
   "9dd2cffc726c6f48": {
    "source": "Headless downloads with progress (<x1/>, <x2/>), videos, torrents and the automation API's commands: a library the app's program runs (<x3/>), and <x4/>, a small launcher that starts it with the same arguments, terminal and exit code",
@@ -12038,10 +12306,6 @@
    "source": "Download in order",
    "text": "ดาวน์โหลดตามลำดับ"
   },
-  "9e0fb5c4e1a17f8e": {
-   "source": "<g1>Contents</g1><g2>27 features, every one free</g2>",
-   "text": "<g1>สารบัญ</g1><g2>27 คุณสมบัติ ฟรีทุกรายการ</g2>"
-  },
   "9e16dcc5a0df9642": {
    "source": "Choose <g1>Tasks → Add batch download</g1>. Copied one address with a number in its file name, such as <x2/>? <g3>Tasks → Add batch download from clipboard</g3> (<g4>Ctrl+B</g4>) puts the asterisk where the number was, sets <g5>From</g5> and <g6>Wildcard size</g6> from it (<x7/>, from 1, size 2) and waits in <g8>To</g8> for the last number.",
    "text": "เลือก <g1>งาน → เพิ่มการดาวน์โหลดเป็นชุด</g1> คัดลอกที่อยู่เดียวที่มีตัวเลขในชื่อไฟล์ เช่น <x2/> ใช่หรือไม่ <g3>งาน → เพิ่มการดาวน์โหลดแบบกลุ่มจากคลิปบอร์ด</g3> (<g4>Ctrl+B</g4>) จะใส่เครื่องหมายดอกจันในตำแหน่งที่มีตัวเลข กำหนด <g5>จาก</g5> และ <g6>ขนาดสัญลักษณ์ตัวแทน</g6> จากตัวเลขนั้น (<x7/>, จาก 1, ขนาด 2) และรอตัวเลขสุดท้ายใน <g8>ถึง</g8>"
@@ -12049,6 +12313,10 @@
   "9e18dba709154be4": {
    "source": "Send downloads from your browser",
    "text": "ส่งการดาวน์โหลดจากเบราว์เซอร์ของคุณ"
+  },
+  "9e23173a22cf615a": {
+   "source": "<x1/> comment",
+   "text": "<x1/> ความคิดเห็น"
   },
   "9e2414e7eb93b062": {
    "source": "Windows 7's feel: glossy buttons, a glassy title bar and a glossy green progress bar.",
@@ -12434,6 +12702,10 @@
    "source": "A freeze report will say whether MDM's window ran all along (a loop), waited (on a lock, the disk or the network), or hardly ran at all. That last kind usually means a computer too busy to run MDM, most likely not a bug in MDM, and those reports share one signature so they find one issue instead of many. macOS doesn't measure this yet. The window's title will be in MDM's language too, and the report will keep its own lines in every language, left to right in Arabic and Persian.",
    "text": "รายงานการค้างจะบอกว่าหน้าต่างของ MDM ทำงานตลอดเวลา (วนซ้ำ) รอ (ที่ล็อก ดิสก์ หรือเครือข่าย) หรือแทบไม่ทำงานเลย ประเภทหลังสุดมักหมายถึงคอมพิวเตอร์ที่ยุ่งเกินกว่าจะรัน MDM ซึ่งส่วนใหญ่ไม่ใช่ข้อบกพร่องใน MDM และรายงานเหล่านั้นจะใช้ลายเซ็นเดียวกันเพื่อให้พบปัญหาเดียวแทนที่จะเป็นหลายปัญหา macOS ยังไม่ได้วัดค่านี้ ชื่อหน้าต่างจะอยู่ในภาษาของ MDM ด้วย และรายงานจะเก็บบรรทัดของตัวเองในทุกภาษา โดยเรียงจากซ้ายไปขวาในภาษาอาหรับและเปอร์เซีย"
   },
+  "a2c7adcebad9d47f": {
+   "source": "Use MDM as an aria2 RPC server — Mister Download Manager",
+   "text": "ใช้ MDM เป็นเซิร์ฟเวอร์ aria2 RPC — Mister Download Manager"
+  },
   "a2ceba74b65417fa": {
    "source": "Use a zip copy",
    "text": "ใช้สำเนาแบบ zip"
@@ -12469,6 +12741,10 @@
   "a36ddd3152718ead": {
    "source": "A meter's fill",
    "text": "สีเติมของมาตรวัด"
+  },
+  "a3764a42ac129112": {
+   "source": "Over a WebSocket, MDM sends aria2's notifications: <x1/>, <x2/>, <x3/>, <x4/>, <x5/> and <x6/> (a torrent that finished and goes on sharing), within a second of the change.",
+   "text": "ผ่าน WebSocket, MDM ส่งการแจ้งเตือนของ aria2: <x1/>, <x2/>, <x3/>, <x4/>, <x5/> และ <x6/> (ทอร์เรนต์ที่เสร็จสิ้นและยังคงแชร์อยู่) ภายในหนึ่งวินาทีของการเปลี่ยนแปลง"
   },
   "a38402946943e3ca": {
    "source": "<g1>Report a bug</g1><g2>Something broken or odd? Tell us what you saw.</g2>",
@@ -12910,6 +13186,10 @@
    "source": "Choose <g1>Tasks → Show drop target</g1>. A small box with the MDM icon appears and stays on top of other windows.",
    "text": "เลือก <g1>งาน → แสดงเป้าหมายการวาง</g1> กล่องเล็ก ๆ ที่มีไอคอน MDM จะปรากฏขึ้นและอยู่บนสุดของหน้าต่างอื่น ๆ"
   },
+  "a8bcdeee522edca9": {
+   "source": "Its number of connections (the smaller of the two), within MDM's limit (32, or 128 when Options allow more).",
+   "text": "จำนวนการเชื่อมต่อ (ค่าที่น้อยกว่าระหว่างสองค่า) ภายในขีดจำกัดของ MDM (32 หรือ 128 หากตัวเลือกอนุญาตให้มากกว่า)"
+  },
   "a8c0d394645445a0": {
    "source": "MDM fetches only each file's own bytes, unpacks it, and checks it against the checksum (CRC-32) and size the archive gives for it. A file that doesn't match is not kept, and the download says so.",
    "text": "MDM จะดึงเฉพาะไบต์ของแต่ละไฟล์เท่านั้น แกะไฟล์ และตรวจสอบกับผลรวมตรวจสอบ (CRC-32) และขนาดที่ไฟล์เก็บถาวรกำหนดให้ ไฟล์ที่ไม่ตรงกันจะไม่ถูกเก็บไว้ และการดาวน์โหลดจะแจ้งให้ทราบ"
@@ -13021,6 +13301,10 @@
   "aa306d14a55f34a4": {
    "source": "<g1>Linux: menus appear at once, as menus, on compositors that animate windows</g1> (Hyprland, picom with fading, <g2>#277</g2>). Before the fix above, Hyprland gave MDM's menus a window's border and slid each one down from the top of the screen. And moving from title to title along the menu bar closed one menu window and opened another, so such a compositor faded each menu out and the next one in at every switch. The menu bar's menus now share one window that moves from title to title, as a submenu's window already did from item to item, and each menu window says which menu it is (a drop-down menu, a right-click menu, a drop-down list), as GTK's and Qt's do.",
    "text": "<g1>Linux: เมนูจะปรากฏขึ้นทันทีในฐานะเมนู บนตัวจัดองค์ประกอบที่สร้างภาพเคลื่อนไหวของหน้าต่าง</g1> (Hyprland, picom พร้อมการเฟด, <g2>#277</g2>) ก่อนการแก้ไขข้างต้น Hyprland ให้เมนูของ MDM มีขอบหน้าต่างและเลื่อนแต่ละเมนูลงมาจากด้านบนของหน้าจอ และการย้ายจากชื่อหนึ่งไปยังอีกชื่อหนึ่งตามแถบเมนูจะปิดหน้าต่างเมนูหนึ่งและเปิดอีกหน้าต่างหนึ่ง ดังนั้นตัวจัดองค์ประกอบดังกล่าวจึงเฟดแต่ละเมนูออกและเมนูถัดไปเข้าในการสลับแต่ละครั้ง ตอนนี้เมนูของแถบเมนูใช้หน้าต่างเดียวกันที่ย้ายจากชื่อหนึ่งไปยังอีกชื่อหนึ่ง เหมือนหน้าต่างเมนูย่อยที่ทำจากรายการหนึ่งไปยังอีกรายการหนึ่ง และหน้าต่างเมนูแต่ละหน้าต่างจะระบุว่าเป็นเมนูประเภทใด (เมนูดรอปดาวน์, เมนูคลิกขวา, รายการดรอปดาวน์) เหมือนที่ GTK และ Qt ทำ"
+  },
+  "aa31a464e34ef626": {
+   "source": "AriaNg",
+   "text": "AriaNg"
   },
   "aa3308d063f6822b": {
    "source": "Acts on downloads by id: <x1/>, <x2/>, <x3/> (file kept) or <x4/> (file deleted too). Answers <x5/>; a running download must be paused before it is removed or deleted. Only while the API is on.",
@@ -13201,6 +13485,10 @@
   "acac626778255068": {
    "source": "<g1>Audio-only support:</g1> download just a video's sound, as MP3, Opus or FLAC.",
    "text": "<g1>รองรับเสียงเท่านั้น:</g1> ดาวน์โหลดเฉพาะเสียงของวิดีโอ เป็น MP3, Opus หรือ FLAC"
+  },
+  "acadad6da6bd96cd": {
+   "source": "<g1>Address</g1> — what to give programs: <x2/> (or <x3/> for a WebSocket). From another device, use this computer's local network address instead of <x4/>.",
+   "text": "<g1>ที่อยู่</g1> — สิ่งที่จะให้โปรแกรม: <x2/> (หรือ <x3/> สำหรับ WebSocket) จากอุปกรณ์อื่น ให้ใช้ที่อยู่เครือข่ายภายในของคอมพิวเตอร์เครื่องนี้แทน <x4/>"
   },
   "acb8437ecc383f9f": {
    "source": "Opens the checked package in your system's package installer, which asks for your password.",
@@ -13542,6 +13830,14 @@
    "source": "<g1>Each file as a single Drive file.</g1> Every file downloads the way a Drive file's own link does (<g2>Google Drive links</g2>): from Google's own servers, through MDM's connections, speed limits and proxy, past the <g3>can't scan this file for viruses</g3> page as <g4>Download anyway</g4> does. When Drive refuses one (too many downloads lately, a sign-in needed, no access), that file says so in its row, and the others go on.",
    "text": "<g1>แต่ละไฟล์เป็นไฟล์ Drive เดี่ยว</g1> ทุกไฟล์จะดาวน์โหลดในลักษณะเดียวกับลิงก์ไฟล์ Drive เอง (<g2>ลิงก์ Google Drive</g2>): จากเซิร์ฟเวอร์ของ Google ผ่านการเชื่อมต่อ การจำกัดความเร็ว และพร็อกซีของ MDM โดยข้ามหน้า <g3>ไม่สามารถสแกนไฟล์นี้เพื่อหาไวรัสได้</g3> เหมือนกับที่ <g4>ดาวน์โหลดต่อไป</g4> ทำ เมื่อ Drive ปฏิเสธไฟล์ใดไฟล์หนึ่ง (มีการดาวน์โหลดมากเกินไปเมื่อเร็วๆ นี้ ต้องลงชื่อเข้าใช้ ไม่มีสิทธิ์เข้าถึง) ไฟล์นั้นจะแสดงข้อความดังกล่าวในแถวของไฟล์ และไฟล์อื่นๆ จะดำเนินการต่อ"
   },
+  "b0e63b6f1d0bd265": {
+   "source": "Adds a <x1/> file (Base64), up to 10 MB.",
+   "text": "เพิ่มไฟล์ <x1/> (Base64) สูงสุด 10 MB"
+  },
+  "b0e8647c1a1e033d": {
+   "source": "Mister Download Manager answers aria2's JSON-RPC over HTTP and WebSocket, so AriaNg, aria2 browser add-ons, NAS tools and scripts can add, pause and remove its downloads. Off by default, with a secret.",
+   "text": "Mister Download Manager ตอบสนอง JSON-RPC ของ aria2 ผ่าน HTTP และ WebSocket ดังนั้น AriaNg, ส่วนเสริมเบราว์เซอร์ aria2, เครื่องมือ NAS และสคริปต์สามารถเพิ่ม, หยุดชั่วคราว และลบการดาวน์โหลดได้ ปิดใช้งานโดยค่าเริ่มต้น พร้อมรหัสลับ"
+  },
   "b0ee9b152e4c0ce7": {
    "source": "marks the keyboard letter of a menu item or button. Keep one <x1/> before a letter of your translation.",
    "text": "ทำเครื่องหมายตัวอักษรบนแป้นพิมพ์ของรายการเมนูหรือปุ่ม เก็บ <x1/> หนึ่งตัวก่อนตัวอักษรของคำแปลของคุณ"
@@ -13754,6 +14050,10 @@
    "source": "The common kinds, read as they are",
    "text": "ประเภททั่วไป อ่านได้ตามที่ปรากฏ"
   },
+  "b2d8d7aff2db9fc6": {
+   "source": "its port (6800)",
+   "text": "พอร์ต (6800)"
+  },
   "b2e253fd75c1763a": {
    "source": "<g1>Move a column:</g1> drag its title sideways.",
    "text": "<g1>ย้ายคอลัมน์:</g1> ลากชื่อคอลัมน์ไปด้านข้าง"
@@ -13933,6 +14233,10 @@
   "b5377276e996b945": {
    "source": "The button over a video. Drag it where you like; it stays there.",
    "text": "ปุ่มเหนือวิดีโอ ลากไปยังตำแหน่งที่ต้องการ แล้วปุ่มจะอยู่ตรงนั้น"
+  },
+  "b55250e8c160cdc9": {
+   "source": "web pages of other sites may call it (AriaNg in a browser tab), with the secret",
+   "text": "หน้าเว็บของไซต์อื่นอาจเรียกใช้ได้ (AriaNg ในแท็บเบราว์เซอร์) พร้อมรหัสลับ"
   },
   "b554ac9fec63fa6a": {
    "source": "<g1><x2/></g1> — corner radii, border widths, font sizes and row heights, in pixels.",
@@ -14282,9 +14586,17 @@
    "source": "one piece (at most 4 MB) at length <x1/>: <x2/>; <x3/> <x4/> with its own",
    "text": "หนึ่งชิ้น (สูงสุด 4 MB) ที่ความยาว <x1/>: <x2/>; <x3/> <x4/> พร้อมของตัวเอง"
   },
+  "b9f84de12d133e4d": {
+   "source": "<g1>Statuses.</g1> Downloading (and a torrent sharing) is <x2/>; waiting in a queue or added for later is <x3/>; stopped is <x4/>; then <x5/>, <x6/>, and <x7/>.",
+   "text": "<g1>สถานะ.</g1> กำลังดาวน์โหลด (และทอร์เรนต์กำลังแชร์) คือ <x2/>; กำลังรอในคิวหรือเพิ่มไว้สำหรับภายหลังคือ <x3/>; หยุดแล้วคือ <x4/>; จากนั้น <x5/>, <x6/> และ <x7/>"
+  },
   "ba0da96d77379606": {
    "source": "All the ways to add a download →",
    "text": "ทุกวิธีในการเพิ่มการดาวน์โหลด →"
+  },
+  "ba3676819274a544": {
+   "source": "Pauses a running download; a waiting one leaves its queue until it is resumed.",
+   "text": "หยุดการดาวน์โหลดที่กำลังทำงานชั่วคราว; รายการที่กำลังรอจะออกจากคิวจนกว่าจะดำเนินการต่อ"
   },
   "ba396576420ac8b0": {
    "source": "<g1>A Hugging Face model or dataset</g1>: <x2/> or <x3/>, the whole repository.",
@@ -14313,6 +14625,10 @@
   "ba7398fafefc4533": {
    "source": "Peak memory",
    "text": "หน่วยความจำสูงสุด"
+  },
+  "ba81b4e202405d61": {
+   "source": "<g1>This computer only, unless you allow the network.</g1> It listens on <x2/>; with the local network allowed, on the remote control's local network addresses too, never on every address at once, so an adapter the internet reaches is never opened by surprise. Don't forward its port on your router: use a VPN to reach it from outside.",
+   "text": "<g1>คอมพิวเตอร์เครื่องนี้เท่านั้น เว้นแต่คุณจะอนุญาตเครือข่าย</g1> จะรับฟังบน <x2/>; หากอนุญาตเครือข่ายท้องถิ่น จะรับฟังบนที่อยู่เครือข่ายท้องถิ่นของการควบคุมระยะไกลด้วย ไม่เคยรับฟังบนทุกที่อยู่พร้อมกัน ดังนั้นอะแดปเตอร์ที่อินเทอร์เน็ตเข้าถึงได้จะไม่ถูกเปิดโดยไม่คาดคิด อย่าส่งต่อพอร์ตบนเราเตอร์ของคุณ: ใช้ VPN เพื่อเข้าถึงจากภายนอก"
   },
   "ba81ef3a5c14665b": {
    "source": "<g1>Browser extension</g1>: each browser MDM found, with <g2>Add the extension</g2> for it, as in <g3>Browser integration</g3>. Left out when a browser's extension already reached MDM, or in a portable copy.",
@@ -14826,6 +15142,10 @@
    "source": "From the clipboard",
    "text": "จากคลิปบอร์ด"
   },
+  "c1ee5121d4e1b141": {
+   "source": "The GID it gets.",
+   "text": "GID ที่ได้รับ"
+  },
   "c20486b8df788844": {
    "source": "Choose before you add",
    "text": "เลือกก่อนเพิ่ม"
@@ -14890,6 +15210,10 @@
    "source": "<g1>A video download could fail in MDM while yt-dlp went on and finished it</g1> (<g2>#79</g2>). A line yt-dlp printed in the system's code page rather than UTF-8 (a title in Turkish or Russian on some Windows) ended MDM's reading there, and the finished file was then \"not said\". yt-dlp now always writes UTF-8, every line is read to the end, and the saved file is also found by its name. Whenever MDM gives a video download up, it ends yt-dlp and everything yt-dlp started, so nothing goes on downloading unseen.",
    "text": "<g1>การดาวน์โหลดวิดีโออาจล้มเหลวใน MDM ในขณะที่ yt-dlp ดำเนินการและเสร็จสิ้น</g1> (<g2>#79</g2>) บรรทัดที่ yt-dlp พิมพ์ในโค้ดเพจของระบบแทนที่จะเป็น UTF-8 (ชื่อในภาษาตุรกีหรือรัสเซียบน Windows บางรุ่น) ทำให้ MDM หยุดอ่านที่นั่น และไฟล์ที่เสร็จสิ้นแล้วถูกระบุว่า “ไม่ระบุ” ตอนนี้ yt-dlp จะเขียน UTF-8 เสมอ ทุกบรรทัดจะถูกอ่านจนจบ และไฟล์ที่บันทึกไว้ก็ถูกพบด้วยชื่อของมัน เมื่อใดก็ตามที่ MDM ยกเลิกการดาวน์โหลดวิดีโอ จะยุติ yt-dlp และทุกสิ่งที่ yt-dlp เริ่มต้น ดังนั้นจึงไม่มีอะไรดาวน์โหลดต่อไปโดยไม่เห็น"
   },
+  "c2d3e34629589317": {
+   "source": "<g1><g2>Use MDM as an aria2 RPC server</g2></g1> — AriaNg, browser add-ons made for aria2, NAS tools and scripts send their downloads to MDM over aria2's JSON-RPC.",
+   "text": "<g1><g2>ใช้ MDM เป็นเซิร์ฟเวอร์ aria2 RPC</g2></g1> — AriaNg, ส่วนเสริมเบราว์เซอร์ที่สร้างมาสำหรับ aria2, เครื่องมือ NAS และสคริปต์ส่งการดาวน์โหลดไปยัง MDM ผ่าน JSON-RPC ของ aria2"
+  },
   "c2de271b4bf47c85": {
    "source": "Open a drop-down list",
    "text": "เปิดรายการดรอปดาวน์"
@@ -14946,6 +15270,10 @@
    "source": "<g1>MDM doesn't say it is JDownloader.</g1> Some sites first ask whether JDownloader is running (a script named <x2/>) and show their button only then. MDM doesn't answer that question, so such a site may say no program was found; a site that simply sends its form works.",
    "text": "<g1>MDM ไม่ได้บอกว่าเป็น JDownloader</g1> บางเว็บไซต์จะถามก่อนว่า JDownloader กำลังทำงานอยู่หรือไม่ (สคริปต์ชื่อ <x2/>) และจะแสดงปุ่มก็ต่อเมื่อได้รับคำตอบเท่านั้น MDM ไม่ตอบคำถามนั้น ดังนั้นเว็บไซต์ดังกล่าวอาจแจ้งว่าไม่พบโปรแกรม; เว็บไซต์ที่ส่งฟอร์มธรรมดาจะทำงานได้"
   },
+  "c3b614642905eae1": {
+   "source": "<g1>aria2 RPC</g1><g2>Mister Download Manager</g2>",
+   "text": "<g1>aria2 RPC</g1><g2>Mister Download Manager</g2>"
+  },
   "c3bbc73f092cecb9": {
    "source": "Options on its Sounds page: a sound for each event",
    "text": "ตัวเลือกในหน้าเสียง: เสียงสำหรับแต่ละเหตุการณ์"
@@ -14989,6 +15317,10 @@
   "c45a317f4447914b": {
    "source": "WinGet downloads the setup and installs MDM without the setup's questions.",
    "text": "WinGet จะดาวน์โหลดไฟล์ติดตั้งและติดตั้ง MDM โดยไม่ต้องตอบคำถามในไฟล์ติดตั้ง"
+  },
+  "c47e6653b3ca5f4b": {
+   "source": "MDM's downloads and numbers, in aria2's shapes (<x1/> and the pages of <x2/> / <x3/> as aria2 takes them). <x4/> answers an empty list.",
+   "text": "รายการดาวน์โหลดและตัวเลขของ MDM ในรูปแบบของ aria2 (<x1/> และหน้าของ <x2/> / <x3/> ตามที่ aria2 กำหนด) <x4/> จะตอบกลับเป็นรายการว่างเปล่า"
   },
   "c48962c07ea187bc": {
    "source": "The video helpers window: yt-dlp and ffmpeg, each with its version and Use another program...",
@@ -15426,6 +15758,10 @@
    "source": "In IDM, choose <g1>Tasks → Export → To IDM export file</g1>. In MDM, choose <g2>Tasks → Import → From IDM export file</g2> and pick that <x3/> file. Each download comes over with its address, the page it came from (its referrer) and its cookies. The downloads join the <g4>Main download queue</g4>, ready to start.",
    "text": "ใน IDM ให้เลือก <g1>งาน → ส่งออก → ส่งออกไปยังไฟล์ IDM</g1> ใน MDM ให้เลือก <g2>งาน → นำเข้า → นำเข้าจากไฟล์ส่งออกของ IDM</g2> แล้วเลือกไฟล์ <x3/> นั้น การดาวน์โหลดแต่ละรายการจะถูกย้ายมาพร้อมกับที่อยู่, หน้าที่มา (ตัวอ้างอิง) และคุกกี้ การดาวน์โหลดจะเข้าร่วมใน <g4>คิวการดาวน์โหลดหลัก</g4> พร้อมที่จะเริ่ม"
   },
+  "ca08e72bd7fbb88c": {
+   "source": "Locked down by default",
+   "text": "ถูกล็อกโดยค่าเริ่มต้น"
+  },
   "ca0e326ce66aa589": {
    "source": "<g1>Aero</g1>: Windows 7's look: glossy buttons that turn light blue under the pointer, quiet check boxes, a glossy green progress bar, a glassy title bar with the title on a soft glow (on Windows), and glossy icons drawn for MDM in that manner.",
    "text": "<g1>Aero</g1>: รูปลักษณ์แบบ Windows 7: ปุ่มมันวาวที่เปลี่ยนเป็นสีฟ้าอ่อนเมื่อชี้เมาส์ ช่องทำเครื่องหมายเรียบง่าย แถบความคืบหน้าสีเขียวมันวาว แถบชื่อเรื่องแบบแก้วพร้อมชื่อเรื่องที่มีแสงเรืองรองอ่อน ๆ (บน Windows) และไอคอนมันวาวที่ออกแบบมาสำหรับ MDM ในลักษณะนั้น"
@@ -15437,6 +15773,10 @@
   "ca3ccb8cc16abc18": {
    "source": "<g1>Installation help</g1><g2>User guide</g2><g3>Report an issue</g3>",
    "text": "<g1>ความช่วยเหลือในการติดตั้ง</g1><g2>คู่มือผู้ใช้</g2><g3>รายงานปัญหา</g3>"
+  },
+  "ca4b5095db4eca89": {
+   "source": "The folder (a whole path) and the file's name (a plain name: a folder in it is left out).",
+   "text": "โฟลเดอร์ (พาธเต็ม) และชื่อไฟล์ (ชื่อธรรมดา: โฟลเดอร์ในนั้นจะถูกละไว้)"
   },
   "ca51b88f9b7e7ec0": {
    "source": "Every menu shows each command's keys beside it, and <g1>Help → Keyboard shortcuts</g1> lists them all. The <g2>keyboard shortcuts</g2> page has the same list, window by window. Focus rings appear when you use the keyboard, and the focus moves on, or comes back, when a button greys itself or Escape closes a drop-down, so <g3>Tab</g3> never starts over at the top.",
@@ -15498,6 +15838,10 @@
    "source": "7z and RAR archives still need 7-Zip when the option is off.",
    "text": "ไฟล์เก็บถาวร 7z และ RAR ยังคงต้องใช้ 7-Zip เมื่อปิดตัวเลือก"
   },
+  "cb2839db4eae5f73": {
+   "source": "A download added this way is like any other in MDM: it goes in its category (and its folder), shows in the list, follows the speed limits and the queues, and tells you when it's done. A magnet link or a <x1/> file becomes a torrent of the list.",
+   "text": "การดาวน์โหลดที่เพิ่มด้วยวิธีนี้จะเหมือนกับการดาวน์โหลดอื่น ๆ ใน MDM: จะอยู่ในหมวดหมู่ (และโฟลเดอร์) ของมัน, แสดงในรายการ, เป็นไปตามขีดจำกัดความเร็วและคิว, และแจ้งให้คุณทราบเมื่อเสร็จสิ้น ลิงก์แม่เหล็กหรือไฟล์ <x1/> จะกลายเป็นทอร์เรนต์ในรายการ"
+  },
   "cb288ec3e9d09fc0": {
    "source": "Show a new code to pair a phone or remote browser with the running app's remote control: its web addresses, pairing code and a QR code.",
    "text": "แสดงรหัสใหม่เพื่อจับคู่โทรศัพท์หรือเบราว์เซอร์ระยะไกลกับการควบคุมระยะไกลของแอปที่กำลังทำงานอยู่: ที่อยู่เว็บ, รหัสจับคู่ และรหัส QR"
@@ -15549,6 +15893,10 @@
   "cbcab1b56789a1b0": {
    "source": "This is the only part of MDM that waits for connections from outside. Downloads, MDM's DNS choice (Options → Connection → DNS), its updates and its helpers only connect out, so they never need a firewall exception; the browser extension and the automation API reach MDM on this computer only (127.0.0.1).",
    "text": "นี่เป็นส่วนเดียวของ MDM ที่รอการเชื่อมต่อจากภายนอก การดาวน์โหลด การเลือก DNS ของ MDM (ตัวเลือก → การเชื่อมต่อ → DNS) การอัปเดต และตัวช่วยของ MDM จะเชื่อมต่อออกไปเท่านั้น จึงไม่จำเป็นต้องมีข้อยกเว้นไฟร์วอลล์ ส่วนขยายเบราว์เซอร์และ API ระบบอัตโนมัติจะเข้าถึง MDM บนคอมพิวเตอร์เครื่องนี้เท่านั้น (127.0.0.1)"
+  },
+  "cbcb61f915058647": {
+   "source": "See also: <g1>Command line and automation</g1> for MDM's own automation API, and <g2>Control MDM from your phone</g2>.",
+   "text": "ดูเพิ่มเติม: <g1>บรรทัดคำสั่งและการทำงานอัตโนมัติ</g1> สำหรับ API การทำงานอัตโนมัติของ MDM และ <g2>ควบคุม MDM จากโทรศัพท์ของคุณ</g2>"
   },
   "cbe8ed8b0b2feae4": {
    "source": "To save only a stretch of a video or of a sound (a scene, a song from a long mix, a few minutes of a podcast), tick <g1>Only a part</g1> on the <g2>Part</g2> row, under <g3>Subtitles</g3>, and type where it starts and where it ends.",
@@ -15754,6 +16102,10 @@
    "source": "Link grabber and archives — Mister Download Manager help",
    "text": "ตัวดึงลิงก์และไฟล์เก็บถาวร — วิธีใช้ Mister Download Manager"
   },
+  "ce5bf471e6fccfb8": {
+   "source": "<g1>Comments</g1><g2><x3/> people</g2>",
+   "text": "<g1>ความคิดเห็น</g1><g2><x3/> คน</g2>"
+  },
   "ce6720d5953dad4f": {
    "source": "The previous / next button (greyed ones too: a screen reader says they are unavailable)",
    "text": "ปุ่มก่อนหน้า / ถัดไป (รวมถึงปุ่มที่เป็นสีเทา: โปรแกรมอ่านหน้าจอจะบอกว่าไม่พร้อมใช้งาน)"
@@ -15818,6 +16170,10 @@
    "source": "Already have yt-dlp or ffmpeg for another program? Use those instead of a second copy: in <g1>Download video from a page</g1>, click <g2>Helpers...</g2>, then <g3>Use another program...</g3> beside yt-dlp or ffmpeg, and choose the program. MDM runs it once to check that it is that program, and uses it from then on, the command line too. MDM doesn't update a program you chose: keep it up to date yourself (yt-dlp: <x4/>, or your package manager). <g5>Use MDM's own copy</g5> goes back to the one MDM downloads and checks.",
    "text": "มี yt-dlp หรือ ffmpeg สำหรับโปรแกรมอื่นอยู่แล้วหรือไม่ ใช้โปรแกรมเหล่านั้นแทนการใช้สำเนาอีกชุดได้ โดยใน <g1>ดาวน์โหลดวิดีโอจากหน้า</g1> คลิก <g2>ตัวช่วย...</g2> จากนั้นคลิก <g3>ใช้โปรแกรมอื่น...</g3> ที่อยู่ข้าง yt-dlp หรือ ffmpeg แล้วเลือกโปรแกรม MDM จะเรียกใช้โปรแกรมนั้น 1 ครั้งเพื่อตรวจสอบว่าเป็นโปรแกรมที่เลือก จากนั้นจะใช้โปรแกรมนั้นต่อไป รวมถึงในบรรทัดคำสั่งด้วย MDM จะไม่อัปเดตโปรแกรมที่เลือก จึงต้องอัปเดตเอง (yt-dlp: <x4/> หรือตัวจัดการแพ็กเกจ) คลิก <g5>ใช้สำเนาของ MDM เอง</g5> เพื่อกลับไปใช้สำเนาที่ MDM ดาวน์โหลดและตรวจสอบ"
   },
+  "cf7fbca474eba4f6": {
+   "source": "MDM's folder for new downloads, connections, speed limit for all downloads, and the main queue's downloads at once (the last two can be changed).",
+   "text": "โฟลเดอร์สำหรับดาวน์โหลดใหม่ของ MDM, จำนวนการเชื่อมต่อ, การจำกัดความเร็วสำหรับการดาวน์โหลดทั้งหมด และจำนวนรายการดาวน์โหลดในคิวหลักพร้อมกัน (สองรายการหลังสามารถเปลี่ยนแปลงได้)"
+  },
   "cf98a5beeacc1f82": {
    "source": "Report what's broken, ask for what's missing, fix a translation or send a pull request. The maintainer reads every issue.",
    "text": "รายงานสิ่งผิดปกติ ขอสิ่งที่ขาดหายไป แก้ไขคำแปล หรือส่งคำขอพูล ผู้ดูแลโครงการอ่านทุกปัญหา"
@@ -15837,10 +16193,6 @@
   "cfadb8fa8b105d9f": {
    "source": "A greyed toolbar label",
    "text": "ป้ายกำกับแถบเครื่องมือที่เป็นสีเทา"
-  },
-  "cfcdcc878c97ef73": {
-   "source": "Last updated 2026-11-29 · applies to the app, the browser extension and misterdownloadmanager.com",
-   "text": "อัปเดตล่าสุด 29 พฤศจิกายน 2569 · ใช้กับแอป ส่วนขยายเบราว์เซอร์ และ misterdownloadmanager.com"
   },
   "cfddefff24fc39b6": {
    "source": "Your debrid service accounts (Real-Debrid, AllDebrid, Premiumize, TorBox, Mega-Debrid; experimental): <g1>Add...</g1> signs in by code in the browser, with your user name and password, or with your API token or key; a link from a host the service supports is then downloaded through it. The list's order is the order accounts are asked. See <g2>Debrid service accounts</g2>.",
@@ -15894,6 +16246,10 @@
    "source": "A modern look with several themes, queues and schedulers, and an Android app",
    "text": "รูปลักษณ์ทันสมัยพร้อมธีมหลายแบบ, คิวและตัวกำหนดเวลา, และแอป Android"
   },
+  "d0542a2ec6990953": {
+   "source": "Turn it on in <g1>Options → Remote → aria2 RPC...</g1>, then give a program the address (<x2/>, aria2's own port) and the secret MDM made. It adds downloads, magnet links and <x3/> files, sees the list, pauses, resumes and removes, as it would with aria2. Over a WebSocket, MDM tells it when a download starts, pauses, finishes or fails.",
+   "text": "เปิดใช้งานใน <g1>ตัวเลือก → ระยะไกล → aria2 RPC...</g1> จากนั้นให้โปรแกรมที่อยู่ (<x2/>, พอร์ตของ aria2 เอง) และรหัสลับที่ MDM สร้างขึ้น มันจะเพิ่มการดาวน์โหลด, ลิงก์แม่เหล็ก และไฟล์ <x3/>, ดูรายการ, หยุดชั่วคราว, ดำเนินการต่อ และลบได้ เหมือนกับที่ทำกับ aria2 ผ่าน WebSocket, MDM จะแจ้งเมื่อการดาวน์โหลดเริ่มต้น, หยุดชั่วคราว, เสร็จสิ้น หรือล้มเหลว"
+  },
   "d05c0cdc3c0e40ce": {
    "source": "A category chip that isn't chosen",
    "text": "ชิปหมวดหมู่ที่ไม่ได้เลือก"
@@ -15921,6 +16277,10 @@
   "d0d09410613074ec": {
    "source": "Drag MDM to Applications and start it once. MDM's <g1>Add Mister Download Manager to your browser</g1> window lists Safari: <g2>How to Add</g2> shows the steps below.",
    "text": "ลาก MDM ไปที่โฟลเดอร์ Applications แล้วเปิดใช้งานหนึ่งครั้ง หน้าต่าง <g1>เพิ่ม Mister Download Manager ไปยังเบราว์เซอร์ของคุณ</g1> ของ MDM จะแสดง Safari: <g2>วิธีเพิ่ม</g2> จะแสดงขั้นตอนด้านล่าง"
+  },
+  "d0d70a28ea377e42": {
+   "source": "Its own speed limit.",
+   "text": "จำกัดความเร็วของตัวเอง"
   },
   "d100800d4f0e156a": {
    "source": "MDM downloads BitTorrent files from magnet links and .torrent files. Torrents appear in the same list as other downloads, marked Torrent in the Source…",
@@ -16017,6 +16377,10 @@
   "d229816642006d83": {
    "source": "gallery-dl is an optional helper, like yt-dlp for <g1>videos</g1>. On Windows and Linux, MDM installs it the first time you need it, from its releases on Codeberg, and only when the release is signed by its author's key. On macOS, install it with Homebrew or pip and choose it in <g2>Helpers...</g2>, which also takes your own copy on any system, such as the gallery-dl your Linux distribution ships (version 1.20 or later).",
    "text": "gallery-dl เป็นตัวช่วยเสริม เช่นเดียวกับ yt-dlp สำหรับ <g1>วิดีโอ</g1> บน Windows และ Linux MDM จะติดตั้งให้ในครั้งแรกที่คุณต้องการ จากรุ่นที่เผยแพร่บน Codeberg และเฉพาะเมื่อรุ่นนั้นลงนามด้วยคีย์ของผู้เขียน บน macOS ให้ติดตั้งด้วย Homebrew หรือ pip แล้วเลือกใน <g2>ตัวช่วย...</g2> ซึ่งยังสามารถใช้สำเนาของคุณเองบนระบบใดก็ได้ เช่น gallery-dl ที่ Linux distribution ของคุณมี (เวอร์ชัน 1.20 หรือใหม่กว่า)"
+  },
+  "d24bab9a841d229e": {
+   "source": "<g1>The secret is full control of your downloads.</g1> Whoever has it can add downloads (to MDM's folders, or, for a program on this computer, any folder), pause and remove them, change the speed limit and how many run at once, and see every download in the list, with its address whole: a signed link's query (its token, its signature) included. Only downloads from a private window are never shown. Give it only to programs you trust, as you would a password, and make a new one (<g2>New secret</g2>) if one may have leaked.",
+   "text": "<g1>รหัสลับคือการควบคุมการดาวน์โหลดของคุณอย่างสมบูรณ์</g1> ผู้ที่มีรหัสลับสามารถเพิ่มการดาวน์โหลด (ไปยังโฟลเดอร์ของ MDM หรือสำหรับโปรแกรมบนคอมพิวเตอร์เครื่องนี้ ไปยังโฟลเดอร์ใดก็ได้) หยุดชั่วคราวและลบออก เปลี่ยนขีดจำกัดความเร็วและจำนวนที่ทำงานพร้อมกัน และดูการดาวน์โหลดทุกรายการในรายการ พร้อมที่อยู่ทั้งหมด: รวมถึงส่วนคำขอของลิงก์ที่ลงชื่อ (โทเค็น ลายเซ็น) การดาวน์โหลดจากหน้าต่างส่วนตัวเท่านั้นที่จะไม่แสดง ให้รหัสลับแก่โปรแกรมที่คุณเชื่อถือเท่านั้น เช่นเดียวกับที่คุณให้รหัสผ่าน และสร้างรหัสใหม่ (<g2>รหัสใหม่</g2>) หากรหัสเดิมอาจรั่วไหล"
   },
   "d250be66b21be102": {
    "source": "The Chromium (MV3) and Firefox extension",
@@ -16210,6 +16574,10 @@
    "source": "<g1><g2>Catch downloads from your browser</g2></g1> — set up the extension so clicked downloads go to MDM.",
    "text": "<g1><g2>ดักจับการดาวน์โหลดจากเบราว์เซอร์ของคุณ</g2></g1> — ตั้งค่าส่วนขยายเพื่อให้การดาวน์โหลดที่คลิกไปที่ MDM"
   },
+  "d4a7ef052eaba8e6": {
+   "source": "<g1>Answer aria2 RPC calls</g1> (off by default).",
+   "text": "<g1>ตอบรับการเรียก aria2 RPC</g1> (ปิดใช้งานโดยค่าเริ่มต้น)"
+  },
   "d4ad3bf9b2a8e7ad": {
    "source": "Search engines may index it, AI tools may use it to answer questions, and it may be used to train AI models. Mister Download Manager is free, open-source software (GPL-3.0); its site is here to be found and understood.",
    "text": "เครื่องมือค้นหาอาจจัดทำดัชนีได้ เครื่องมือ AI อาจใช้เพื่อตอบคำถาม และอาจใช้เพื่อฝึกโมเดล AI Mister Download Manager เป็นซอฟต์แวร์โอเพนซอร์สฟรี (GPL-3.0) เว็บไซต์นี้มีไว้เพื่อให้ค้นพบและทำความเข้าใจ"
@@ -16233,6 +16601,10 @@
   "d4d5842bd505f598": {
    "source": "Choose the quality",
    "text": "เลือกคุณภาพ"
+  },
+  "d4d75f5e1f4e133d": {
+   "source": "<g1>A secret on every call.</g1> Each call must carry the secret (<x2/>), each one inside <x3/> too; only <x4/> and <x5/>, which say nothing about you, don't need it. A wrong or missing secret is answered <x6/>, and no other secret in the same request is read (a batch or a multicall tries one secret, not hundreds). After a wrong one, nothing from that address is read for a second; a web page on this computer is counted apart, so a page that guesses slows only itself. All callers together get ten wrong secrets a second at most. A secret you type needs at least 16 characters.",
+   "text": "<g1>รหัสลับในการเรียกทุกครั้ง</g1> การเรียกแต่ละครั้งต้องมีรหัสลับ (<x2/>) และแต่ละครั้งภายใน <x3/> ด้วย; มีเพียง <x4/> และ <x5/> ซึ่งไม่ได้บอกอะไรเกี่ยวกับคุณเท่านั้นที่ไม่ต้องการ การเรียกที่ใช้รหัสลับผิดหรือไม่มีรหัสลับจะตอบกลับด้วย <x6/> และจะไม่มีการอ่านรหัสลับอื่น ๆ ในคำขอเดียวกัน (การเรียกแบบกลุ่มหรือแบบหลายรายการจะลองรหัสลับเดียว ไม่ใช่หลายร้อยรายการ) หลังจากรหัสผิด จะไม่มีการอ่านข้อมูลจากที่อยู่นั้นเป็นเวลาหนึ่งวินาที; หน้าเว็บบนคอมพิวเตอร์เครื่องนี้จะถูกนับแยกกัน ดังนั้นหน้าเว็บที่คาดเดาจะชะลอตัวเองเท่านั้น ผู้เรียกทั้งหมดรวมกันจะได้รับรหัสลับผิดไม่เกินสิบครั้งต่อวินาที รหัสลับที่คุณพิมพ์ต้องมีอย่างน้อย 16 ตัวอักษร"
   },
   "d4d9745a5bb19a52": {
    "source": "Link grabber and archive extraction",
@@ -16370,6 +16742,10 @@
    "source": "Mister Download Manager and IDM, side by side.",
    "text": "Mister Download Manager และ IDM, เคียงข้างกัน"
   },
+  "d65efc937a364b03": {
+   "source": "<x1/> issue",
+   "text": "<x1/> ปัญหา"
+  },
   "d663f408764b1150": {
    "source": "Replay",
    "text": "เล่นซ้ำ"
@@ -16449,6 +16825,10 @@
   "d768af1736102221": {
    "source": "A scroll bar's track",
    "text": "รางของแถบเลื่อน"
+  },
+  "d7858a5af05c76c4": {
+   "source": "<g1>Off by default.</g1> Nothing listens until you tick <g2>Answer aria2 RPC calls</g2>.",
+   "text": "<g1>ปิดใช้งานโดยค่าเริ่มต้น</g1> จะไม่มีการรับฟังใด ๆ จนกว่าคุณจะเลือก <g2>ตอบรับการเรียก aria2 RPC</g2>"
   },
   "d793ec1c1910f792": {
    "source": "2.2.1<g1>3 Nov 2026</g1>",
@@ -16578,6 +16958,10 @@
    "source": "<g1><g2>Download a video from a page</g2></g1> — pick a quality and save a video.",
    "text": "<g1><g2>ดาวน์โหลดวิดีโอจากหน้าเว็บ</g2></g1> — เลือกคุณภาพและบันทึกวิดีโอ"
   },
+  "d9da677103b0adea": {
+   "source": "Many programs know how to hand a download to <g1>aria2</g1> over its JSON-RPC interface: AriaNg and other web front-ends, browser add-ons made to send downloads to aria2, NAS dashboards, scripts and userscripts. MDM answers the same calls, so all of them can send their downloads to MDM with no change on their side: give them MDM's address and secret instead of aria2's.",
+   "text": "หลายโปรแกรมรู้วิธีส่งการดาวน์โหลดไปยัง <g1>aria2</g1> ผ่านอินเทอร์เฟซ JSON-RPC: AriaNg และส่วนหน้าเว็บอื่น ๆ, ส่วนเสริมเบราว์เซอร์ที่สร้างมาเพื่อส่งการดาวน์โหลดไปยัง aria2, แดชบอร์ด NAS, สคริปต์และผู้ใช้สคริปต์ MDM ตอบรับการเรียกเดียวกัน ดังนั้นทั้งหมดนี้จึงสามารถส่งการดาวน์โหลดไปยัง MDM ได้โดยไม่ต้องเปลี่ยนแปลงฝั่งของตน: เพียงแค่ให้ที่อยู่และรหัสของ MDM แทนของ aria2"
+  },
   "d9dcf7778d51f367": {
    "source": "<g1>Through a proxy</g1>, MDM only sees the proxy, so it says <g2>through a proxy</g2> (with the proxy's country when it knows it) instead of guessing the server's. A VPN that works at the system level can't be seen: the country is then the server's, but the time includes the VPN's detour.",
    "text": "<g1>เมื่อใช้พร็อกซี</g1> MDM จะเห็นเฉพาะพร็อกซี จึงระบุว่า <g2>ผ่านพร็อกซี</g2> (พร้อมชื่อประเทศของพร็อกซีหากทราบ) แทนการคาดเดาตำแหน่งของเซิร์ฟเวอร์ ส่วน VPN ที่ทำงานในระดับระบบจะตรวจไม่พบ ประเทศที่แสดงจึงเป็นประเทศของเซิร์ฟเวอร์ แต่เวลาจะรวมระยะทางอ้อมผ่าน VPN ด้วย"
@@ -16661,6 +17045,10 @@
   "dabaf2be6d185ffc": {
    "source": "Questions about these terms: open an <g1>issue on GitHub</g1>.",
    "text": "หากมีคำถามเกี่ยวกับข้อกำหนดเหล่านี้: <g1>เปิดประเด็นบน GitHub</g1>"
+  },
+  "dae88119e0bc8682": {
+   "source": "Browser add-ons made for aria2",
+   "text": "ส่วนเสริมเบราว์เซอร์ที่สร้างมาสำหรับ aria2"
   },
   "daf0900c44e24071": {
    "source": "Removes downloads from the list and keeps their files, or deletes the files too when asked. A running download must be paused first.",
@@ -17010,6 +17398,10 @@
    "source": "comma-separated custom categories (<x1/>, <x2/>, or <x3/>)",
    "text": "หมวดหมู่ที่กำหนดเองคั่นด้วยจุลภาค (<x1/>, <x2/> หรือ <x3/>)"
   },
+  "e0e96e96baa31e6a": {
+   "source": "Clears finished, failed and removed downloads from aria2's view; MDM's list keeps the finished and failed ones.",
+   "text": "ล้างรายการดาวน์โหลดที่เสร็จสิ้น ล้มเหลว และถูกลบออกจากมุมมองของ aria2; รายการของ MDM จะเก็บรายการที่เสร็จสิ้นและล้มเหลวไว้"
+  },
   "e0f4ab5df9c8188d": {
    "source": "A running queue starts its downloads in list order, a few at a time (four by default). When one fails, it moves to the end of the queue and is tried again 30 seconds later. The queue stops when nothing is left to download.",
    "text": "คิวที่กำลังทำงานจะเริ่มการดาวน์โหลดตามลำดับรายการ ทีละไม่กี่รายการ (ค่าเริ่มต้นคือสี่รายการ) เมื่อรายการใดล้มเหลว รายการนั้นจะย้ายไปที่ท้ายคิวและจะลองใหม่อีกครั้งใน 30 วินาทีต่อมา คิวจะหยุดเมื่อไม่มีอะไรเหลือให้ดาวน์โหลด"
@@ -17166,6 +17558,10 @@
    "source": "<g1>Mark downloaded files as coming from the internet</g1> — on by default. Every file MDM downloads (from the browser, a link you add, a video, a gallery, a torrent, and the files extracted from an archive) carries the mark a browser's downloads carry. On Windows that is the Mark of the Web: SmartScreen checks a program before it first runs, and Office opens a document in Protected View. On a Mac it is the quarantine attribute Gatekeeper checks; on Linux, where the file came from, which file managers show. Unticked, no download is marked. On Windows, MDM also follows the Group Policy <g2>Do not preserve zone information in file attachments</g2>, as browsers do: when it is on (for the computer or for you), no download is marked, whatever this box says.",
    "text": "<g1>ทำเครื่องหมายไฟล์ที่ดาวน์โหลดว่ามาจากอินเทอร์เน็ต</g1> — เปิดใช้งานโดยค่าเริ่มต้น ไฟล์ทุกไฟล์ที่ MDM ดาวน์โหลด (จากเบราว์เซอร์, ลิงก์ที่คุณเพิ่ม, วิดีโอ, แกลเลอรี, ทอร์เรนต์ และไฟล์ที่แตกจากไฟล์เก็บถาวร) จะมีเครื่องหมายเหมือนไฟล์ที่เบราว์เซอร์ดาวน์โหลด บน Windows คือ Mark of the Web: SmartScreen จะตรวจสอบโปรแกรมก่อนรันครั้งแรก และ Office จะเปิดเอกสารใน Protected View บน Mac คือ quarantine attribute ที่ Gatekeeper ตรวจสอบ; บน Linux คือแหล่งที่มาของไฟล์ ซึ่งตัวจัดการไฟล์จะแสดง หากไม่ได้เลือกไว้ จะไม่มีการทำเครื่องหมายการดาวน์โหลดใด ๆ บน Windows, MDM ยังปฏิบัติตาม Group Policy <g2>Do not preserve zone information in file attachments</g2> เช่นเดียวกับเบราว์เซอร์: หากเปิดใช้งานอยู่ (สำหรับคอมพิวเตอร์หรือสำหรับคุณ) จะไม่มีการทำเครื่องหมายการดาวน์โหลดใด ๆ ไม่ว่าช่องนี้จะระบุไว้อย่างไร"
   },
+  "e2dc3bacc74bfac1": {
+   "source": "<g1>Global options</g1> MDM has no use for (aria2's log, its session file, a new folder for every download) are accepted and ignored.",
+   "text": "<g1>ตัวเลือกส่วนกลาง</g1> ที่ MDM ไม่ได้ใช้ (บันทึกของ aria2, ไฟล์เซสชัน, โฟลเดอร์ใหม่สำหรับการดาวน์โหลดแต่ละครั้ง) จะถูกยอมรับและละเว้น"
+  },
   "e2e30d683ce66b3d": {
    "source": "<g1>Zen on Windows:</g1> Zen 1.21.15b and later have a bug of their own that keeps add-ons from reaching their helper program (<g2>zen-browser/desktop#15432</g2>), with any add-on that uses one. Until Zen fixes it, Zen 1.21.14b works.",
    "text": "<g1>Zen บน Windows:</g1> Zen 1.21.15b และเวอร์ชันใหม่กว่ามีข้อผิดพลาดที่ทำให้ส่วนเสริมติดต่อโปรแกรมตัวช่วยไม่ได้ (<g2>zen-browser/desktop#15432</g2>) ซึ่งส่งผลกับส่วนเสริมทุกตัวที่ใช้โปรแกรมนี้ จนกว่า Zen จะแก้ไขข้อผิดพลาดนี้ ให้ใช้ Zen 1.21.14b"
@@ -17249,6 +17645,10 @@
   "e3da3e83e9ba3cf7": {
    "source": "A bar of the whole file, showing where each connection started and how far it has got (<g1>Start positions and download progress by connections</g1>).",
    "text": "แถบของไฟล์ทั้งหมด แสดงตำแหน่งที่แต่ละการเชื่อมต่อเริ่มต้นและไปได้ไกลแค่ไหน (<g1>ตำแหน่งเริ่มต้นและความคืบหน้าการดาวน์โหลดตามการเชื่อมต่อ</g1>)"
+  },
+  "e3e98d38d45f2e9e": {
+   "source": "Every other option of aria2's own is accepted and left to MDM's settings; a name aria2 doesn't know is refused, as aria2 refuses it.",
+   "text": "ตัวเลือกอื่น ๆ ทั้งหมดของ aria2 จะถูกยอมรับและปล่อยให้เป็นการตั้งค่าของ MDM; ชื่อที่ aria2 ไม่รู้จักจะถูกปฏิเสธ เช่นเดียวกับที่ aria2 ปฏิเสธ"
   },
   "e3eba271b7c54f2e": {
    "source": "Options → Accounts",
@@ -17357,6 +17757,10 @@
   "e53f516e1d759028": {
    "source": "<g1><g2>Getting started</g2></g1> — install MDM (setup, portable or zip on Windows; the packages on Linux; the .dmg on a Mac), choose a language and find your way around the main window.",
    "text": "<g1><g2>เริ่มต้นใช้งาน</g2></g1> — ติดตั้ง MDM (ตัวติดตั้ง, แบบพกพา หรือไฟล์ zip บน Windows; แพ็กเกจบน Linux; ไฟล์ .dmg บน Mac), เลือกภาษา และทำความคุ้นเคยกับหน้าต่างหลัก"
+  },
+  "e54802a7c836aa84": {
+   "source": "A download added this way is like any other in MDM: its category and folder, its place in the list, the speed limits and queues, the notice when it's done. The options programs send come along: the folder and file name, the headers and cookies, the Referer and User-Agent, the number of connections, a proxy, a speed limit, a torrent's files, a checksum to check.",
+   "text": "การดาวน์โหลดที่เพิ่มด้วยวิธีนี้จะเหมือนกับการดาวน์โหลดอื่น ๆ ใน MDM: หมวดหมู่และโฟลเดอร์, ตำแหน่งในรายการ, การจำกัดความเร็วและคิว, การแจ้งเตือนเมื่อเสร็จสิ้น ตัวเลือกที่โปรแกรมส่งมาจะถูกนำมาใช้: โฟลเดอร์และชื่อไฟล์, ส่วนหัวและคุกกี้, Referer และ User-Agent, จำนวนการเชื่อมต่อ, พร็อกซี, การจำกัดความเร็ว, ไฟล์ของทอร์เรนต์, เช็คซัมที่จะตรวจสอบ"
   },
   "e54db90504acbb23": {
    "source": "It comes <g1>without any warranty</g1>: use it at your own risk.",
@@ -17486,6 +17890,10 @@
    "source": "<g1>#1</g1><g2>Rust</g2>",
    "text": "<g1>อันดับ 1</g1><g2>Rust</g2>"
   },
+  "e6e4ffbd1a17c7e8": {
+   "source": "<x1/> pull request",
+   "text": "<x1/> คำขอพูล"
+  },
   "e6e9f590b183bea4": {
    "source": "Link grabber: paste many links, MDM groups them, checks which are online, and extracts archives when they arrive.",
    "text": "ตัวดึงลิงก์: วางลิงก์หลายรายการ, MDM จะจัดกลุ่ม, ตรวจสอบว่ารายการใดออนไลน์ และแตกไฟล์เก็บถาวรเมื่อมาถึง"
@@ -17525,6 +17933,10 @@
   "e729ce82bc37b523": {
    "source": "holds the same programs as the setup, plus a folder named <x1/> next to <x2/>. When that folder is there and MDM can write to it, MDM is in portable mode:",
    "text": "ประกอบด้วยโปรแกรมเดียวกับการติดตั้ง บวกกับโฟลเดอร์ชื่อ <x1/> ถัดจาก <x2/> เมื่อมีโฟลเดอร์นั้นและ MDM สามารถเขียนลงไปได้ MDM จะอยู่ในโหมดพกพา:"
+  },
+  "e73e854d90c484cc": {
+   "source": "In AriaNg, open <g1>AriaNg Settings</g1>, then the <g2>RPC</g2> tab (<x3/> at the top), and set: - <g4>Aria2 RPC Address</g4>: <x5/>, port <x6/> (MDM's), path <x7/> - <g8>Aria2 RPC Protocol</g8>: <x9/> (or <x10/>) - <g11>Aria2 RPC Secret Token</g11>: MDM's secret (<g12>Copy secret</g12>)",
+   "text": "ใน AriaNg ให้เปิด <g1>การตั้งค่า AriaNg</g1> จากนั้นแท็บ <g2>RPC</g2> (<x3/> ที่ด้านบน) และตั้งค่า: - <g4>ที่อยู่ Aria2 RPC</g4>: <x5/>, พอร์ต <x6/> (ของ MDM), พาธ <x7/> - <g8>โปรโตคอล Aria2 RPC</g8>: <x9/> (หรือ <x10/>) - <g11>โทเค็นลับ Aria2 RPC</g11>: รหัสของ MDM (<g12>คัดลอกรหัส</g12>)"
   },
   "e74158e5348133d6": {
    "source": "<g1>Your own yt-dlp and ffmpeg</g1> (<g2>#51</g2>): <g3>Download video from a page → Helpers...</g3> shows where each comes from, and <g4>Use another program...</g4> takes a copy you already have instead of MDM's own (checked once, then used by the window and the command line alike; MDM leaves its updates to you). <g5>Use MDM's own copy</g5> goes back.",
@@ -17649,6 +18061,10 @@
   "e885e3d15d37b6d1": {
    "source": "Remove my rating",
    "text": "เอาคะแนนของฉันออก"
+  },
+  "e885f46a9f484872": {
+   "source": "<g1>Nothing private in the answers.</g1> Answers never include a download's headers or cookies, and an address's password is left out (its query isn't: see above).",
+   "text": "<g1>ไม่มีข้อมูลส่วนตัวในคำตอบ</g1> คำตอบไม่เคยรวมส่วนหัวหรือคุกกี้ของการดาวน์โหลด และรหัสผ่านของที่อยู่จะถูกละเว้น (ส่วนคำขอจะไม่ถูกละเว้น: ดูด้านบน)"
   },
   "e88a839b4e8d456b": {
    "source": "<g1>Command line</g1><g2>IDM's command-line switches, a terminal downloader with JSON output, and a local API for other programs.</g2>",
@@ -18133,6 +18549,10 @@
   "ee9034f4bfe810cf": {
    "source": "<g1>Recheck files</g1> — reads every piece of the torrent's files and checks it, for example after you moved files in or a disk had errors. A running torrent goes on afterwards and fetches what is missing. A stopped one stays stopped. Its event log says how much was found: a finished torrent with a damaged piece becomes stopped, and resuming it fetches the piece again.",
    "text": "<g1>ตรวจสอบไฟล์อีกครั้ง</g1> — อ่านและตรวจสอบทุกชิ้นส่วนของไฟล์ทอร์เรนต์ เช่น หลังย้ายไฟล์เข้ามาหรือเกิดข้อผิดพลาดกับดิสก์ ทอร์เรนต์ที่กำลังทำงานจะทำงานต่อและดาวน์โหลดส่วนที่ขาดหายไป ส่วนทอร์เรนต์ที่หยุดอยู่จะยังคงหยุด บันทึกเหตุการณ์จะแสดงว่าพบข้อมูลมากน้อยเพียงใด หากชิ้นส่วนเสียหายในทอร์เรนต์ที่ดาวน์โหลดเสร็จแล้ว ทอร์เรนต์จะหยุด และเมื่อดำเนินการต่อก็จะดาวน์โหลดชิ้นส่วนนั้นอีกครั้ง"
+  },
+  "ee95d3ce3a334418": {
+   "source": "Every call is a JSON-RPC 2.0 request posted to the address, its secret first, as <x1/>:",
+   "text": "ทุกการเรียกคือคำขอ JSON-RPC 2.0 ที่โพสต์ไปยังที่อยู่ โดยมีรหัสลับนำหน้า ดังนี้ <x1/>:"
   },
   "eea0683af36fb9e8": {
    "source": "Something not working? We'd like to know.",
@@ -18654,6 +19074,10 @@
    "source": "These three are for 64-bit Windows on an Intel or AMD processor (x64), the usual PC. From version 0.6.0, each comes for two more kinds of PC too, with the processor in its name:",
    "text": "สามตัวนี้สำหรับ Windows 64 บิต บนโปรเซสเซอร์ Intel หรือ AMD (x64) ซึ่งเป็นพีซีทั่วไป ตั้งแต่เวอร์ชัน 0.6.0 แต่ละตัวยังมาพร้อมสำหรับพีซีอีกสองประเภท โดยมีชื่อโปรเซสเซอร์อยู่ในชื่อ:"
   },
+  "f53f53678b8e43d7": {
+   "source": "<g1>Options → Remote → aria2 RPC...</g1>:",
+   "text": "<g1>ตัวเลือก → ระยะไกล → aria2 RPC...</g1>:"
+  },
   "f54ce429a109d5fe": {
    "source": "<g1>Metro</g1>, after Windows 8's flat look: square corners, flat buttons, boxes that take an accent border when focused, check boxes with a tick, a bordered progress bar, scroll bars with their arrows always shown, one-colour icons (Microsoft's Fluent UI System Icons, MIT) and a title bar in the theme's colour with the title centred.",
    "text": "<g1>เมโทร</g1> ตามรูปลักษณ์แบบเรียบของ Windows 8: มุมเหลี่ยม, ปุ่มแบน, กล่องที่มีขอบเน้นเมื่อโฟกัส, ช่องทำเครื่องหมายที่มีเครื่องหมายถูก, แถบความคืบหน้าที่มีขอบ, แถบเลื่อนที่มีลูกศรแสดงตลอดเวลา, ไอคอนสีเดียว (Microsoft's Fluent UI System Icons, MIT) และแถบชื่อเรื่องในสีของชุดรูปแบบพร้อมชื่อเรื่องอยู่ตรงกลาง"
@@ -18718,9 +19142,17 @@
    "source": "Every change in detail",
    "text": "ทุกการเปลี่ยนแปลงโดยละเอียด"
   },
+  "f647d087663156cd": {
+   "source": "A batch (an array of requests) and <x1/> work as with aria2; so does the GET form (<x2/>), but not JSONP (<x3/>).",
+   "text": "ชุดคำสั่ง (อาร์เรย์ของคำขอ) และ <x1/> ทำงานเหมือนกับ aria2; รูปแบบ GET (<x2/>) ก็เช่นกัน แต่ไม่ใช่ JSONP (<x3/>)"
+  },
   "f6896af0377d8672": {
    "source": "IDM's layout and your IDM list, with torrents, video and 87 languages built in",
    "text": "เลย์เอาต์ของ IDM และรายการ IDM ของคุณ พร้อมรองรับทอร์เรนต์ วิดีโอ และ 87 ภาษาในตัว"
+  },
+  "f68bb033b756b521": {
+   "source": "A torrent's files to download (<x1/>).",
+   "text": "ไฟล์ทอร์เรนต์ที่จะดาวน์โหลด (<x1/>)"
   },
   "f68c356aa7dd9acb": {
    "source": "Any other page address that turns out to be a web page, not a file, is offered to the video window too. On a site yt-dlp has no reader of its own for, the video is the one the page says it is about, when it names one (in what it tells search engines and link previews: its JSON-LD, <x1/> or <x2/>), rather than the first player written in its HTML, and the file is named as the page names it.",
@@ -18733,6 +19165,10 @@
   "f6ab5be4ad52a472": {
    "source": "Trackers",
    "text": "ตัวติดตาม"
+  },
+  "f6b7864ba24c1964": {
+   "source": "In MDM, tick <g1>Answer aria2 RPC calls</g1> and <g2>Let web pages use it</g2>, and click <g3>OK</g3>.",
+   "text": "ใน MDM ให้ทำเครื่องหมาย <g1>ตอบรับการเรียก aria2 RPC</g1> และ <g2>อนุญาตให้เว็บเพจใช้</g2> แล้วคลิก <g3>ตกลง</g3>"
   },
   "f6e7d3e76b5dcc8e": {
    "source": "What is sent:",
@@ -18809,6 +19245,10 @@
   "f8092cd791a22a18": {
    "source": "<g1>Stop sharing after sharing for … minutes</g1> — or once it has been shared that long, over all its runs. Off by default.",
    "text": "<g1>หยุดการแชร์หลังจากแชร์เป็นเวลา … นาที</g1> — หรือหยุดเมื่อแชร์ครบเวลาที่กำหนด โดยนับรวมทุกครั้งที่ทำงาน ปิดไว้โดยค่าเริ่มต้น"
+  },
+  "f821c9c149c3e050": {
+   "source": "<x1/> comments",
+   "text": "<x1/> ความคิดเห็น"
   },
   "f82dc8051d1faab0": {
    "source": "names besides its addresses the page may be opened by",
@@ -18913,6 +19353,10 @@
   "f99db8564b0343d7": {
    "source": "What's new in version 0.5.0 <g1>2026-11-08</g1>",
    "text": "มีอะไรใหม่ในเวอร์ชัน 0.5.0 <g1>2026-11-08</g1>"
+  },
+  "f9a8db1326e07676": {
+   "source": "<x1/> issues",
+   "text": "<x1/> ปัญหา"
   },
   "f9b1393934105e30": {
    "source": "Yes. The portable download is a zip: unzip it anywhere, a USB stick included, and run it. Your downloads list and settings stay in its own <x1/> folder, so nothing is written to the computer. See <g2>Portable mode</g2>.",
@@ -19025,6 +19469,10 @@
   "faa66b10495d59c3": {
    "source": "Or download the program in your browser (yt-dlp's is on <g1>its release page</g1>), then in <g2>Download video from a page</g2> click <g3>Helpers...</g3>, then <g4>Use another program...</g4> in its row, and choose the file. MDM uses it from then on; keep it up to date yourself.",
    "text": "หรือดาวน์โหลดโปรแกรมในเบราว์เซอร์ของคุณ (yt-dlp อยู่ใน <g1>หน้าเผยแพร่</g1>) จากนั้นใน <g2>ดาวน์โหลดวิดีโอจากหน้า</g2> คลิก <g3>ตัวช่วย...</g3> แล้ว <g4>ใช้โปรแกรมอื่น...</g4> ในแถวของโปรแกรมนั้น และเลือกไฟล์ MDM จะใช้โปรแกรมนั้นตั้งแต่นั้นเป็นต้นไป คุณต้องอัปเดตเอง"
+  },
+  "faae1866a4e797cf": {
+   "source": "<g1>Also from the local network (Remote's Listen on)</g1> — off: only programs on this computer can call it (<x2/>). On: also the devices on your local network, on the addresses chosen in <g3>Options → Remote → Listen on</g3> (every private local network address, unless you chose one). Never on an address the internet reaches by itself.",
+   "text": "<g1>จากเครือข่ายภายใน (ฟังบนของรีโมต)</g1> — ปิด: เฉพาะโปรแกรมบนคอมพิวเตอร์เครื่องนี้เท่านั้นที่สามารถเรียกได้ (<x2/>) เปิด: รวมถึงอุปกรณ์บนเครือข่ายภายในของคุณด้วย บนที่อยู่ที่เลือกใน <g3>ตัวเลือก → ระยะไกล → ฟังบน</g3> (ที่อยู่เครือข่ายภายในส่วนตัวทุกที่อยู่ เว้นแต่คุณจะเลือกไว้) ไม่เคยเปิดบนที่อยู่ที่อินเทอร์เน็ตเข้าถึงได้เอง"
   },
   "fac6b9216d050977": {
    "source": "Grabbing the videos its browser extension finds on a page",
@@ -19142,6 +19590,10 @@
    "source": "A text box's bottom line while it can be typed in",
    "text": "เส้นด้านล่างของกล่องข้อความขณะที่สามารถพิมพ์ได้"
   },
+  "fbbb9efba80ee4ad": {
+   "source": "Takes a download off MDM's list, its file kept (a running one is stopped first). Its result stays, <x1/>, until cleared.",
+   "text": "นำรายการดาวน์โหลดออกจากรายการของ MDM แต่เก็บไฟล์ไว้ (หากกำลังทำงานอยู่จะหยุดก่อน) ผลลัพธ์จะยังคงอยู่ <x1/> จนกว่าจะล้าง"
+  },
   "fbc5c79e5fad811f": {
    "source": "<g1>VS Code</g1>: in <x2/>, or <g3>MCP: Add Server</g3> in the command palette:",
    "text": "<g1>VS Code</g1>: ใน <x2/> หรือ <g3>MCP: เพิ่มเซิร์ฟเวอร์</g3> ใน command palette:"
@@ -19178,6 +19630,10 @@
    "source": "No. MDM doesn't break copy protection (DRM), by design. Videos that are protected stay protected. See also what MDM is made for.",
    "text": "ไม่ MDM ไม่ได้ออกแบบมาเพื่อถอดรหัสการป้องกันการคัดลอก (DRM) วิดีโอที่ได้รับการป้องกันจะยังคงได้รับการป้องกันอยู่ โปรดดู MDM สร้างมาเพื่ออะไร ด้วย"
   },
+  "fc51160c2eebaf2b": {
+   "source": "Option",
+   "text": "ตัวเลือก"
+  },
   "fc6142664ebe25bc": {
    "source": "Other free options: Free Download Manager, AB Download Manager, Motrix, Neat Download Manager, Prism, JDownloader 2, Xtreme Download Manager, Gopeed and DOWNitUP. <g1>See how they compare</g1>.",
    "text": "ตัวเลือกฟรีอื่นๆ: Free Download Manager, AB Download Manager, Motrix, Neat Download Manager, Prism, JDownloader 2, Xtreme Download Manager, Gopeed และ DOWNitUP <g1>ดูการเปรียบเทียบ</g1>"
@@ -19197,6 +19653,10 @@
   "fc95c628452145ed": {
    "source": "Options →",
    "text": "ตัวเลือก →"
+  },
+  "fc9890b959e20442": {
+   "source": "<g1>Nothing runs.</g1> aria2's options that run a command when a download starts or ends (<x2/> and the others) are accepted and never run; its options that write files (<x3/>, <x4/>) are ignored.",
+   "text": "<g1>ไม่มีอะไรทำงาน</g1> ตัวเลือกของ aria2 ที่รันคำสั่งเมื่อการดาวน์โหลดเริ่มต้นหรือสิ้นสุด (<x2/> และอื่น ๆ) จะถูกยอมรับและไม่เคยรัน; ตัวเลือกที่เขียนไฟล์ (<x3/>, <x4/>) จะถูกละเว้น"
   },
   "fc9bd77e8e929f1c": {
    "source": "Check <g1>Save to</g1> (the Video category's folder by default) and <g2>File name</g2>, which comes from the video's title. A long title is shortened, at the end of a word, so that the files saved beside the video while it downloads fit the system's limit on a path's length; a name you type is kept as you typed it.",

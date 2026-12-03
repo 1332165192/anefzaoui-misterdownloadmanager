@@ -22,11 +22,19 @@ class Restart : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val pid = intent.getIntExtra(PID, -1)
-        // The app's process ends right after it starts this: a moment for it to be gone.
+        // The app's process ends right after it starts this: a moment for it to be gone, both from
+        // the kernel (/proc) and from Android's own list of processes. Started while Android still
+        // counted the old process (its death not yet handled, ~25 ms after /proc emptied), the new
+        // start went to the dying activity and was dropped with it: the app didn't come back
+        // (CI's Android 16 smoke test, run 46355601630, after a SIM's configuration change).
         val until = SystemClock.uptimeMillis() + 3000
-        while (pid > 0 && File("/proc/$pid").exists() && SystemClock.uptimeMillis() < until) {
+        while (pid > 0 && SystemClock.uptimeMillis() < until &&
+            (File("/proc/$pid").exists() || stillListed(pid))
+        ) {
             SystemClock.sleep(20)
         }
+        // And a moment for Android to remove the dead process's task before the new start.
+        SystemClock.sleep(150)
         val again = IntentCompat.getParcelableExtra(intent, AGAIN, Intent::class.java)
             ?: Intent(Intent.ACTION_MAIN)
         again.setClass(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
@@ -34,6 +42,14 @@ class Restart : Activity() {
         startActivity(again)
         finish()
         Process.killProcess(Process.myPid())
+    }
+
+    /** Whether Android still lists `pid` among this app's running processes. */
+    private fun stillListed(pid: Int): Boolean = try {
+        val am = getSystemService(Context.ACTIVITY_SERVICE) as android.app.ActivityManager
+        am.runningAppProcesses?.any { it.pid == pid } == true
+    } catch (e: Exception) {
+        false
     }
 
     companion object {

@@ -1,4 +1,4 @@
-//! The main window in a phone's layout (Android, on a screen narrower than [`PHONE_WIDTH`]): one
+//! The main window in a phone's layout (Android, in either orientation; `MDM_PHONE`): one
 //! column, as the owner's approved phone design draws it (#2133's next part). A bar at the top
 //! names the page; the Downloads page shows how the downloads go (the speed, Pause all, a meter
 //! of them together), the categories as chips, then the list, its rows tall enough for a finger,
@@ -17,15 +17,10 @@
 
 use super::*;
 
-/// Narrower than this (in points), the main window takes the phone's layout.
-pub const PHONE_WIDTH: f32 = 600.0;
-/// The top bar's height (a page's title and its buttons).
-const BAR_H: f32 = 60.0;
-/// The bottom bar's height: the four pages, each an icon over its name and the chosen one's
-/// line.
-const NAV_H: f32 = 76.0;
-/// A row of the list: two lines of text and a progress bar, with room for a finger.
-const ROW_H: f32 = 78.0;
+/// The top bar's height (a page's title and its buttons): Material's small top app bar.
+const BAR_H: f32 = crate::phonekit::dp::APP_BAR;
+/// The bottom bar's height: the four pages, each an icon in its indicator over its name.
+const NAV_H: f32 = crate::phonekit::dp::NAV;
 /// A button a finger presses: Android's 48 dp touch target.
 const TOUCH: f32 = 48.0;
 /// The space around the bars' contents.
@@ -33,15 +28,59 @@ const PAD: f32 = 16.0;
 /// The margin of the cards and the list from the screen's sides.
 const EDGE: f32 = 12.0;
 
-/// The width a sheet's contents can use ([`sheet`]): the window's.
+/// The width a sheet's contents can use ([`sheet`]): the window's, in the page's own points
+/// (a desktop window's layout drawn on a phone is zoomed by the font scale, [`legacy_zoom`]).
 pub fn sheet_width(ctx: &egui::Context) -> f32 {
-    ctx.content_rect().width()
+    ctx.content_rect().width() / legacy_zoom()
 }
 
 /// The height a sheet's contents can use ([`sheet`]): the window's (above the soft keyboard while
 /// it is up, `android.rs`), less its top bar.
 pub fn sheet_height(ctx: &egui::Context) -> f32 {
-    ctx.content_rect().height() - BAR_H
+    ctx.content_rect().height() / legacy_zoom() - BAR_H
+}
+
+/// How much larger a desktop window's fixed layout drawn on the phone is drawn: the font size
+/// set in Android's settings. Only that fallback needs it (a [`sheet`] not marked
+/// [`sheet_native`], which [`desktop_window`] logs, and the room it gets: [`sheet_width`],
+/// [`sheet_height`]); the phone's bars, pages and sheets are in dp, and their text alone
+/// follows the font size (`phonekit::text_scale`).
+pub(crate) fn legacy_zoom() -> f32 {
+    // On Android only: the desktop's look at the phone's layout (MDM_PHONE, MDM_FONT_SCALE)
+    // sizes its own window from these rooms, which would shrink it.
+    if cfg!(target_os = "android") {
+        crate::phonekit::text_scale()
+    } else {
+        1.0
+    }
+}
+
+/// `body` laid out in `rect` drawn `s` times larger, from `rect`'s top left (input too), in a
+/// layer of its own: it gets a room `s` times smaller than `rect`.
+pub(crate) fn zoomed<R>(
+    ui: &mut Ui,
+    id: egui::Id,
+    rect: egui::Rect,
+    s: f32,
+    body: impl FnOnce(&mut Ui, egui::Rect) -> R,
+) -> R {
+    if (s - 1.0).abs() < 0.005 {
+        let mut inner = ui.new_child(egui::UiBuilder::new().max_rect(rect));
+        inner.set_clip_rect(rect.intersect(ui.clip_rect()));
+        return body(&mut inner, rect);
+    }
+    let layer = egui::LayerId::new(ui.layer_id().order, id.with("zoomed"));
+    let parent = ui
+        .ctx()
+        .layer_transform_to_global(ui.layer_id())
+        .unwrap_or(egui::emath::TSTransform::IDENTITY);
+    let zoom = egui::emath::TSTransform::new(rect.min.to_vec2() * (1.0 - s), s);
+    ui.ctx().set_transform_layer(layer, parent * zoom);
+    ui.ctx().set_sublayer(ui.layer_id(), layer);
+    let room = egui::Rect::from_min_size(rect.min, rect.size() / s);
+    let mut inner = ui.new_child(egui::UiBuilder::new().layer_id(layer).max_rect(room));
+    inner.set_clip_rect(room);
+    body(&mut inner, room)
 }
 
 fn sheet_rise_key() -> egui::Id {
@@ -53,6 +92,37 @@ fn sheet_rise_key() -> egui::Id {
 /// handle, MDM's icon and the title over the contents; a tap above it closes it, as × does.
 pub(crate) fn sheet_rise(ctx: &egui::Context, height: f32) {
     ctx.data_mut(|d| d.insert_temp(sheet_rise_key(), height));
+}
+
+fn sheet_native_key() -> egui::Id {
+    egui::Id::unique("phone-sheet-native")
+}
+
+/// The next [`sheet`] drawn is built from phonekit's parts, whose text follows the font size
+/// itself: it isn't drawn larger as a whole ([`legacy_zoom`]).
+pub(crate) fn sheet_native(ctx: &egui::Context) {
+    ctx.data_mut(|d| d.insert_temp(sheet_native_key(), true));
+}
+
+/// Whether the next [`sheet`] is built from phonekit's parts ([`sheet_native`]); a window
+/// that isn't is a desktop window drawn on the phone ([`desktop_window`]).
+pub(crate) fn next_sheet_native(ctx: &egui::Context) -> bool {
+    ctx.data(|d| d.get_temp::<bool>(sheet_native_key()))
+        .unwrap_or(false)
+}
+
+/// The guard that keeps the desktop's windows off the phone: a desktop window's layout drawn
+/// on a phone (`dialogs::window` without [`sheet_native`]) logs, once each time it opens,
+/// "desktop window on the phone: <id>", which the Android smoke test (tools/android/smoke.sh)
+/// fails on. Every phone screen is built from phonekit's parts.
+pub(crate) fn desktop_window(ctx: &egui::Context, id: &str) {
+    let key = egui::Id::unique(("phone-desktop-window", id.to_owned()));
+    let pass = ctx.cumulative_pass_nr();
+    let last = ctx.data(|d| d.get_temp::<u64>(key));
+    if last.is_none_or(|l| l + 1 < pass) {
+        tracing::error!("desktop window on the phone: {id}");
+    }
+    ctx.data_mut(|d| d.insert_temp(key, pass));
 }
 
 /// A window on a phone (a dialog, a download's progress): a page over the whole main window,
@@ -70,27 +140,37 @@ pub(crate) fn sheet<R>(
     body: impl FnOnce(&mut Ui) -> R,
 ) -> (R, bool) {
     let _ = bg;
-    let room = ctx.content_rect();
+    // A desktop window's fixed layout: drawn larger by the font scale (`legacy_zoom`), in a
+    // room as much smaller.
+    let screen_room = ctx.content_rect();
+    let native = ctx
+        .data_mut(|d| d.remove_temp::<bool>(sheet_native_key()))
+        .is_some();
+    let s = if native { 1.0 } else { legacy_zoom() };
+    let room = egui::Rect::from_min_size(screen_room.min, screen_room.size() / s);
+    let zoom = egui::emath::TSTransform::new(screen_room.min.to_vec2() * (1.0 - s), s);
     let rise = ctx.data_mut(|d| d.remove_temp::<f32>(sheet_rise_key()));
     if let Some(height) = rise {
+        ctx.set_transform_layer(egui::LayerId::new(egui::Order::Foreground, id), zoom);
         return rising_sheet(ctx, id, title, room, height, body);
     }
     // Opening, it comes in from the trailing side and fades in, as Android's pages do.
     let shown = entrance(ctx, id, 0.25);
-    let from = room.width() * 0.3 * (1.0 - shown);
+    let from = screen_room.width() * 0.3 * (1.0 - shown);
     ctx.set_transform_layer(
         egui::LayerId::new(egui::Order::Foreground, id),
         egui::emath::TSTransform::from_translation(egui::vec2(
             if winui::rtl() { -from } else { from },
             0.0,
-        )),
+        )) * zoom,
     );
     egui::Area::new(id)
         .order(egui::Order::Foreground)
         .fixed_pos(room.min)
         .movable(false)
         .constrain(false)
-        .fade_in(true)
+        // Opaque from its first frame: fading in, the page under it showed through it.
+        .fade_in(false)
         .show(ctx, |ui| {
             ui.set_min_size(room.size());
             ui.set_max_size(room.size());
@@ -166,6 +246,20 @@ fn rising_sheet<R>(
     // in it (a finger moves them, `dialogs::scroll`) so the buttons are reached.
     let fits = height + 62.0 + 20.0 <= room.height() - 24.0;
     let head = if fits { 62.0 } else { 24.0 };
+    // Going on from the sheet before it ([`sheet_continues`], a few frames ago at most): shown
+    // whole from its first frame.
+    let pass = ctx.cumulative_pass_nr();
+    let first = ctx
+        .data(|d| d.get_temp::<(f64, u64)>(id.with("entrance")))
+        .is_none_or(|(_, last)| last + 1 < pass);
+    if first
+        && ctx
+            .data_mut(|d| d.remove_temp::<u64>(sheet_continues_key()))
+            .is_some_and(|at| at + 10 >= pass)
+    {
+        let now = ctx.input(|i| i.time);
+        ctx.data_mut(|d| d.insert_temp(id.with("entrance"), (now - 10.0, pass)));
+    }
     let shown = entrance(ctx, id, 0.25);
     let total = (height + head + 20.0).min(room.height() - if fits { 24.0 } else { 4.0 });
     let top_y = room.max.y - total * shown;
@@ -193,19 +287,15 @@ fn rising_sheet<R>(
                 spread: 0,
                 color: egui::Color32::from_black_alpha(56),
             };
+            // Material's bottom sheet: 28 dp top corners, the container's face.
             let corners = egui::CornerRadius {
-                nw: 12,
-                ne: 12,
+                nw: 28,
+                ne: 28,
                 sw: 0,
                 se: 0,
             };
             p.add(shadow.as_shape(panel, corners));
-            p.rect_filled(panel, corners, colors().phone_sheet);
-            p.hline(
-                egui::Rangef::new(panel.min.x + 12.0, panel.max.x - 12.0),
-                panel.min.y + 0.5,
-                egui::Stroke::new(1.0, colors().phone_line),
-            );
+            p.rect_filled(panel, corners, crate::phonekit::tones().container);
             // The sheet takes the taps that miss its controls; for a screen reader it is a
             // window named by its title.
             let page = ui.interact(panel, id.with("page"), egui::Sense::click());
@@ -219,26 +309,24 @@ fn rising_sheet<R>(
                     egui::vec2(36.0, 4.0),
                 ),
                 2.0,
-                colors().phone_handle,
+                crate::phonekit::tones()
+                    .on_surface_variant
+                    .gamma_multiply(0.4),
             );
             if fits {
+                // The title, Material's Title Large, from the sheet's start.
                 let head_y = panel.min.y + 42.0;
-                logo(
+                let g = crate::phonekit::layout(
                     ui,
-                    egui::Rect::from_center_size(
-                        pos2(room.min.x + PAD + 13.0, head_y),
-                        egui::vec2(26.0, 26.0),
-                    ),
+                    title,
+                    crate::phonekit::Type::TitleLarge.font_capped(1.3),
+                    crate::phonekit::tones().on_surface,
+                    room.width() - 2.0 * 24.0,
+                    1,
                 );
-                let tx = room.min.x + PAD + 36.0;
-                let shown_title = elide(ui, title, font_bold(20.0), room.max.x - PAD - tx);
-                lead_text(
-                    ui,
-                    pos2(tx, head_y),
-                    &shown_title,
-                    font_bold(20.0),
-                    colors().phone_text,
-                );
+                let gh = g.size().y;
+                let x = crate::phonekit::start_x(room, 24.0);
+                crate::phonekit::draw_from_start(ui, g, x, head_y - gh / 2.0);
             }
             let below = egui::Rect::from_min_max(pos2(room.min.x, panel.min.y + head), room.max);
             let mut rest = ui.new_child(egui::UiBuilder::new().max_rect(below));
@@ -257,6 +345,17 @@ fn rising_sheet<R>(
 /// How far the entrance of what `id` names has come, from 0 to 1, eased out (fast, then
 /// settling) over `secs`: counted from the first pass it is drawn in after one it wasn't, so it
 /// plays each time it opens. Asks for the frames it needs.
+fn sheet_continues_key() -> egui::Id {
+    egui::Id::unique("phone-sheet-continues")
+}
+
+/// The next sheet that rises ([`sheet_rise`]) goes on from the one closing now (Add a link's
+/// address, then its file): it is there at once, without rising again, so the two read as one.
+pub(crate) fn sheet_continues(ctx: &egui::Context) {
+    let pass = ctx.cumulative_pass_nr();
+    ctx.data_mut(|d| d.insert_temp(sheet_continues_key(), pass));
+}
+
 fn entrance(ctx: &egui::Context, id: egui::Id, secs: f64) -> f32 {
     let now = ctx.input(|i| i.time);
     let pass = ctx.cumulative_pass_nr();
@@ -408,7 +507,11 @@ pub(crate) fn sheet_back(ctx: &egui::Context) {
 
 /// Whether the main window takes the phone's layout now.
 pub fn active(ctx: &egui::Context) -> bool {
-    (cfg!(target_os = "android") && ctx.content_rect().width() < PHONE_WIDTH) || preview()
+    // On Android always, whatever the width: a phone turned on its side, a tablet, a foldable's
+    // inner screen take the phone's layout too (its pages fit any width; the desktop's windows
+    // take no touch).
+    let _ = ctx;
+    cfg!(target_os = "android") || preview()
 }
 
 /// `MDM_PHONE` is set (the phone's layout looked at on a desktop): read once, as it is asked
@@ -431,6 +534,154 @@ pub(crate) fn font_bold(size: f32) -> egui::FontId {
     egui::FontId::new(size, winui::tahoma_bold().family)
 }
 
+/// A full-screen page over the tabs (the page stack: Back, or its top bar's back arrow, pops
+/// it; what floats over it closes first).
+pub(crate) enum PhonePage {
+    /// The phone's parts, each drawn as the pages use it: their review page (`/show
+    /// phone-parts`, screenshots and tests).
+    Parts(Box<crate::phonekit::Parts>),
+    /// A category of the Settings tab (phonesettings.rs).
+    Settings(super::phonesettings::SettingsPage),
+    /// The languages, searchable (phonesettings.rs).
+    Language(super::phonesettings::LanguagePage),
+    /// A torrent's tabs (phonetorrent.rs).
+    Torrent(super::phonetorrent::TorrentPage),
+    /// The queues' pages, Welcome, Help, Updates (phonesystem.rs).
+    System(Box<super::phonesystem::SystemPage>),
+}
+
+impl PhonePage {
+    /// Its name, for its entrance's animation.
+    fn key(&self) -> String {
+        match self {
+            PhonePage::Parts(_) => "parts".to_owned(),
+            PhonePage::Settings(p) => format!("settings-{:?}", p.section),
+            PhonePage::Language(_) => "language".to_owned(),
+            PhonePage::Torrent(p) => format!("torrent-{}", p.id),
+            PhonePage::System(p) => p.key(),
+        }
+    }
+
+    /// Back on it: true when something over it closed (it stays).
+    fn back(&mut self) -> bool {
+        match self {
+            PhonePage::Parts(p) => p.back(),
+            PhonePage::Settings(p) => p.back(),
+            PhonePage::System(p) => p.back(),
+            PhonePage::Language(_) | PhonePage::Torrent(_) => false,
+        }
+    }
+}
+
+impl App {
+    /// The top page of the stack drawn in `full`; it goes when its back arrow was tapped.
+    /// Pages it opens go over it.
+    fn phone_page(&mut self, ui: &mut Ui, full: egui::Rect) {
+        let Some(mut top) = self.phone_pages.pop() else {
+            return;
+        };
+        let depth = self.phone_pages.len();
+        let close = match &mut top {
+            PhonePage::Parts(p) => p.show(ui, full),
+            PhonePage::Settings(p) => self.phone_settings_page(ui, full, p),
+            PhonePage::Language(p) => self.phone_language_page(ui, full, p),
+            PhonePage::Torrent(p) => self.phone_torrent_page(ui, full, p),
+            PhonePage::System(p) => self.phone_system_page(ui, full, p),
+        };
+        if !close {
+            self.phone_pages.insert(depth, top);
+        }
+    }
+}
+
+/// One of the browser's own settings, as Settings → Browser lists them; the phone's browser
+/// gives their state and acts on a tap through its hook ([`set_browser_settings`]).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum BrowserSetting {
+    AdBlock,
+    UpdateBlockLists,
+    ClearData,
+    HomePage,
+    SearchEngine,
+}
+
+impl BrowserSetting {
+    pub(crate) const ALL: [BrowserSetting; 5] = [
+        BrowserSetting::AdBlock,
+        BrowserSetting::UpdateBlockLists,
+        BrowserSetting::ClearData,
+        BrowserSetting::HomePage,
+        BrowserSetting::SearchEngine,
+    ];
+
+    pub(crate) fn title(self) -> &'static str {
+        use crate::i18n::t;
+        match self {
+            // i18n: the phone's Settings → Browser: the browser's ad blocker, on or off
+            BrowserSetting::AdBlock => t("Block ads"),
+            // i18n: the phone's Settings → Browser: fetch the ad blocker's lists again now
+            BrowserSetting::UpdateBlockLists => t("Update the block lists"),
+            // i18n: the phone's Settings → Browser: delete the browser's cookies, history and cache
+            BrowserSetting::ClearData => t("Clear browsing data"),
+            // i18n: the phone's Settings → Browser: the page a new tab opens
+            BrowserSetting::HomePage => t("Home page"),
+            // i18n: the phone's Settings → Browser: the site that searches what is typed in the address bar
+            BrowserSetting::SearchEngine => t("Search engine"),
+        }
+    }
+}
+
+/// A browser setting's state as its row shows it: its value under its title, its switch.
+#[derive(Clone, Debug, Default)]
+pub(crate) struct BrowserSettingState {
+    pub summary: Option<String>,
+    pub on: Option<bool>,
+}
+
+/// The phone's browser's side of Settings → Browser.
+pub(crate) trait BrowserSettings: Send + Sync {
+    fn state(&self, item: BrowserSetting) -> BrowserSettingState;
+    /// A tap on its row (a switch flipped, an action, a dialog of the browser's own).
+    fn act(&self, item: BrowserSetting);
+}
+
+static BROWSER_SETTINGS: std::sync::OnceLock<Box<dyn BrowserSettings>> = std::sync::OnceLock::new();
+
+/// The phone's browser hands its settings' side to Settings → Browser (once).
+#[allow(dead_code)]
+pub(crate) fn set_browser_settings(s: Box<dyn BrowserSettings>) -> bool {
+    BROWSER_SETTINGS.set(s).is_ok()
+}
+
+/// Settings → Browser's hook, once the browser gave it.
+pub(crate) fn browser_settings() -> Option<&'static dyn BrowserSettings> {
+    BROWSER_SETTINGS.get().map(|b| b.as_ref())
+}
+
+/// What opens the phone's browser (its own work, `set_browser`): given once, by the browser.
+type BrowserOpener = Box<dyn Fn(Option<String>) + Send + Sync>;
+static BROWSER: std::sync::OnceLock<BrowserOpener> = std::sync::OnceLock::new();
+
+/// The phone's browser hands MDM how to open it (once, at its start): the bottom bar's Browser
+/// then calls it instead of showing the Browser page. False when one was given already.
+#[allow(dead_code)]
+pub(crate) fn set_browser(open: BrowserOpener) -> bool {
+    BROWSER.set(open).is_ok()
+}
+
+/// The phone's browser opened, on `url` (None: where it was, or its home page): the bottom
+/// bar's Browser destination, and whatever else opens a page in it. False while there is no
+/// browser yet (the Browser page then says it is coming).
+pub(crate) fn open_browser(url: Option<String>) -> bool {
+    match BROWSER.get() {
+        Some(open) => {
+            open(url);
+            true
+        }
+        None => false,
+    }
+}
+
 /// The four pages of the bottom bar.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub(crate) enum Tab {
@@ -446,7 +697,7 @@ impl Tab {
     const ALL: [Tab; 4] = [Tab::Downloads, Tab::Browser, Tab::Queues, Tab::Settings];
 
     /// Its name in the bottom bar.
-    fn label(self) -> &'static str {
+    pub(crate) fn label(self) -> &'static str {
         match self {
             Tab::Downloads => crate::i18n::t("Downloads"),
             // i18n: the phone's bottom bar: the page of the app's own web browser
@@ -494,106 +745,164 @@ pub(crate) fn set_tab(ctx: &egui::Context, tab: Tab) {
     ctx.request_repaint();
 }
 
-/// A row of the Settings page: its label, its value (none: empty), what it opens.
-type SettingRow<'a> = (&'a str, String, Setting);
-
-/// What a row of the Settings page opens.
-#[derive(Clone, Copy)]
-enum Setting {
-    Cmd(Cmd),
-    /// Options, open on this page (`options::Options::on_page`).
-    Options(usize),
-    /// The themes, in the menu sheet.
-    Look,
-    /// The privacy policy, in the browser (`help::open_privacy`).
-    Privacy,
-}
-
 impl App {
     /// The main window in the phone's layout ([`active`]): the page the bottom bar has chosen,
     /// the bar, and a menu sheet over them when one is open.
     pub(super) fn paint_phone(&mut self, ui: &mut Ui) {
         let ctx = ui.ctx().clone();
-        let full = ui.max_rect();
+        // A phone has no pointer to hover: no tooltips (a row's summary says what one would),
+        // and thin scroll bars that show only while a list moves.
+        if ctx.global_style().interaction.tooltip_delay < 1.0e6 {
+            ctx.all_styles_mut(|s| {
+                s.interaction.tooltip_delay = 1.0e9;
+                s.spacing.scroll = egui::style::ScrollStyle::floating();
+            });
+        }
+        // The content rect: the window less the system bars, the cutout and the keyboard (the
+        // panel itself fills the whole window, drawn edge to edge).
+        let full = ui.max_rect().intersect(ui.ctx().content_rect());
         let _surface = winui::Surface::enter(full.min.x, full.max.x);
         let mut chosen: Option<(Cmd, Option<u64>)> = None;
+        let tones = crate::phonekit::tones();
+        // Edge to edge: the page's colour behind the status bar and the cutout, the navigation
+        // bar's behind the gesture area (the content stays out of them, android.rs).
+        let screen = ctx.viewport_rect();
+        let back = ctx.layer_painter(egui::LayerId::background());
+        back.rect_filled(screen, 0.0, tones.surface);
+        back.rect_filled(
+            egui::Rect::from_min_max(pos2(screen.min.x, full.max.y), screen.max),
+            0.0,
+            tones.container,
+        );
         ui.painter().rect_filled(full, 0.0, colors().phone_window);
-        let nav = egui::Rect::from_min_max(pos2(full.min.x, full.max.y - NAV_H), full.max);
-        let page = egui::Rect::from_min_max(full.min, pos2(full.max.x, nav.min.y));
+        // Landscape (a phone on its side, a tablet): the four pages on a rail along the left,
+        // the page beside it at the screen's whole height (a bottom bar took a quarter of it).
+        // Right to left too: the rail on the right, and the page mirrors in its own rect (its
+        // surface, below), so its clip rects are where it is drawn.
+        let rail = full.width() > full.height() && full.width() >= 560.0;
+        let rail_w = {
+            let labels: Vec<&str> = Tab::ALL.iter().map(|t| t.label()).collect();
+            crate::phonekit::rail_width(ui, &labels)
+        };
+        // Searching the list: the bottom bar steps aside, so the results get the room above the
+        // keyboard (Back ends the search).
+        let searching_now = current_tab(&ctx) == Tab::Downloads
+            && ctx
+                .data(|d| d.get_temp::<bool>(search_id()))
+                .unwrap_or(false);
+        let (nav, page) = if searching_now && !rail {
+            (
+                egui::Rect::from_min_max(pos2(full.min.x, full.max.y), full.max),
+                full,
+            )
+        } else if rail && winui::rtl() {
+            let w = rail_w;
+            (
+                egui::Rect::from_min_max(pos2(full.max.x - w, full.min.y), full.max),
+                egui::Rect::from_min_max(full.min, pos2(full.max.x - w, full.max.y)),
+            )
+        } else if rail {
+            let w = rail_w;
+            (
+                egui::Rect::from_min_max(full.min, pos2(full.min.x + w, full.max.y)),
+                egui::Rect::from_min_max(pos2(full.min.x + w, full.min.y), full.max),
+            )
+        } else {
+            let nav = egui::Rect::from_min_max(pos2(full.min.x, full.max.y - NAV_H), full.max);
+            (
+                nav,
+                egui::Rect::from_min_max(full.min, pos2(full.max.x, nav.min.y)),
+            )
+        };
+        // Selection mode's commands: across the page's bottom (the bottom bar's place, or over
+        // the page's end beside the rail).
+        let picks_at = if rail {
+            egui::Rect::from_min_max(pos2(page.min.x, page.max.y - NAV_H), page.max)
+        } else {
+            nav
+        };
+        self.phone_system_tick(&ctx);
         let tab = current_tab(&ctx);
+        // Back, in order: what floats over a page of the stack (its dialog, its sheet), then the
+        // page itself; a desktop window's page over everything takes its own Back (Esc).
+        // (A window of the app's own over the pages, drawn after them, takes Back itself: the
+        // delete sheet, a question; phonedl.rs.)
+        let legacy = crate::crash::other_windows() || self.phone_modal();
+        if !legacy && !self.phone_pages.is_empty() && self.popup.is_none() {
+            let back = ctx.input_mut(|i| i.consume_key(egui::Modifiers::NONE, egui::Key::Escape));
+            if back {
+                let closed = self.phone_pages.last_mut().is_some_and(|p| p.back());
+                if !closed {
+                    // The language page kept every script's font loaded: back to the interface's.
+                    if let Some(PhonePage::Language(_)) = self.phone_pages.pop() {
+                        crate::theme::interface_fonts(&ctx);
+                    }
+                }
+            }
+        }
+        // A page of the stack over the tabs: drawn alone once it has come in (the tab under
+        // it only while it slides in).
+        if let Some(key) = self.phone_pages.last().map(PhonePage::key) {
+            let shown = crate::phonekit::opening(&ctx, egui::Id::unique(("phone-page", key)), 0.3);
+            if shown >= 1.0 {
+                self.phone_page(ui, full);
+                self.phone_snackbar(ui, full);
+                return;
+            }
+        }
         // The Queues page shows a queue; the Downloads page never does.
         match tab {
             Tab::Queues if !matches!(self.view, View::Queue(_)) => self.view = View::Queue(0),
             Tab::Downloads if matches!(self.view, View::Queue(_)) => self.view = View::All,
             _ => {}
         }
+        // Right to left beside the rail: the page's English layout mirrors within the page's
+        // own rect (not the whole width, which would put it under the rail).
+        let page_surface =
+            (rail && winui::rtl()).then(|| winui::Surface::enter(page.min.x, page.max.x));
         let picking = match tab {
-            Tab::Downloads | Tab::Queues => {
-                self.phone_downloads(ui, page, tab == Tab::Queues, &mut chosen)
+            Tab::Downloads => self.phone_downloads(ui, page, false, &mut chosen),
+            // The queues as cards, each with its own page (phonesystem.rs).
+            Tab::Queues => {
+                self.phone_queues(ui, page);
+                false
             }
             Tab::Browser => {
                 browser_page(ui, page);
                 false
             }
             Tab::Settings => {
-                match self.settings_page(ui, page) {
-                    Some(Setting::Cmd(c)) => chosen = Some((c, None)),
-                    Some(Setting::Options(n)) => {
-                        self.run(Cmd::Options, None, &ctx);
-                        self.options = self.options.take().map(|o| o.on_page(n));
-                    }
-                    Some(Setting::Look) => self.open_phone_menu(Popup::PhoneLook, vec![0], &ctx),
-                    Some(Setting::Privacy) => crate::help::open_privacy(),
-                    None => {}
-                }
+                self.phone_settings_home(ui, page);
                 false
             }
         };
 
         // The bottom bar: the four pages; in selection mode, the commands for the downloads
         // picked.
+        let picked = if picking {
+            // What applies to the picked downloads, and only that (phonedl.rs).
+            self.phone_pick_bar(ui, winui::rect(picks_at))
+        } else {
+            None
+        };
+        drop(page_surface);
         if picking {
-            let picked_items = self.chosen(None);
-            let running = picked_items.iter().any(|i| i.live.is_some());
-            let resumable = picked_items.iter().any(|i| i.can_start());
-            let deletable = picked_items.iter().any(|i| i.live.is_none());
-            let buttons: [(Icon, &str, bool, Cmd); 3] = [
-                (
-                    Icon::Resume,
-                    crate::i18n::tc("toolbar", "Resume"),
-                    resumable,
-                    Cmd::Resume,
-                ),
-                (
-                    Icon::Stop,
-                    crate::i18n::tc("toolbar", "Stop"),
-                    running,
-                    Cmd::Stop,
-                ),
-                (
-                    Icon::Delete,
-                    crate::i18n::tc("toolbar", "Delete"),
-                    deletable,
-                    Cmd::Remove,
-                ),
-            ];
-            bar_back(ui, nav);
-            let w = nav.width() / buttons.len() as f32;
-            for (k, (icon, label, enabled, cmd)) in buttons.into_iter().enumerate() {
-                let at = egui::Rect::from_min_size(
-                    pos2(nav.min.x + w * k as f32, nav.min.y),
-                    egui::vec2(w, NAV_H),
-                );
-                if bottom_button(ui, at, icon, label, enabled) {
-                    chosen = Some((cmd, None));
-                }
+            if let Some(cmd) = picked {
+                chosen = Some((cmd, None));
             }
-        } else if let Some(t) = nav_bar(ui, nav, tab) {
-            set_tab(&ctx, t);
+        } else if searching_now && !rail {
+            // (No bottom bar while searching.)
+        } else if let Some(t) = nav_bar(ui, nav, tab, rail) {
+            // Browser: the phone's browser when there is one, else its page.
+            if t != Tab::Browser || !open_browser(None) {
+                set_tab(&ctx, t);
+            }
         }
-        // Back on another page than Downloads goes to Downloads (a menu over it closes first).
+        // Back on another page than Downloads goes to Downloads (a menu over it closes first,
+        // and a desktop window's page over it takes Back itself).
         if tab != Tab::Downloads
             && self.popup.is_none()
+            && !legacy
             && ctx.input_mut(|i| i.consume_key(egui::Modifiers::NONE, egui::Key::Escape))
         {
             set_tab(&ctx, Tab::Downloads);
@@ -629,22 +938,60 @@ impl App {
                 }
             }
         }
+        // Pause all: what it paused can be resumed from its snackbar (Undo).
+        if let Some((Cmd::StopAll, None)) = chosen {
+            self.phone_pause_all_snack();
+        }
+        if let Some((Cmd::AddUrl, None)) = chosen {
+            crate::phonekit::haptic();
+        }
         if let Some((c, target)) = chosen {
             self.run(c, target, &ctx);
         }
+        // A page of the stack sliding in over the tab.
+        if let Some(key) = self.phone_pages.last().map(PhonePage::key) {
+            let shown = crate::phonekit::opening(&ctx, egui::Id::unique(("phone-page", key)), 0.3);
+            let from = full.width() * 0.25 * (1.0 - shown);
+            let dx = if winui::rtl() { -from } else { from };
+            let layer = egui::LayerId::new(egui::Order::Middle, egui::Id::unique("phone-page-in"));
+            ctx.set_transform_layer(
+                layer,
+                egui::emath::TSTransform::from_translation(egui::vec2(dx, 0.0)),
+            );
+            let mut over = ui.new_child(egui::UiBuilder::new().layer_id(layer).max_rect(full));
+            over.multiply_opacity(shown);
+            self.phone_page(&mut over, full);
+        } else {
+            self.phone_snackbar(ui, page);
+        }
     }
 
-    /// The menu sheet with `kind`'s entries, opened on the submenu at `path` (empty: its top),
-    /// where going back closes it.
-    fn open_phone_menu(&mut self, kind: Popup, path: Vec<usize>, ctx: &egui::Context) {
-        let at = ctx.content_rect().center();
-        self.open_popup_asked(kind, at, ctx);
-        if let Some((_, _, serial)) = self.popup {
-            let base = path.len();
-            ctx.data_mut(|d| {
-                d.insert_temp(egui::Id::unique(("phone-menu-path", serial)), path);
-                d.insert_temp(egui::Id::unique(("phone-menu-base", serial)), base);
-            });
+    /// The snackbar over the bottom of `above`, while there is one; its Undo resumes what Pause
+    /// all paused.
+    fn phone_snackbar(&mut self, ui: &mut Ui, above: egui::Rect) {
+        let Some(mut snack) = self.phone_snack.take() else {
+            return;
+        };
+        match crate::phonekit::snackbar(ui, above, &mut snack) {
+            crate::phonekit::SnackOut::Shown => self.phone_snack = Some(snack),
+            // A delete's time to undo is over: the downloads go for good.
+            crate::phonekit::SnackOut::Gone if self.phone_snack_undo == phonedl::Undo::Restore => {
+                self.phone_empty_trash();
+            }
+            crate::phonekit::SnackOut::Gone => {}
+            crate::phonekit::SnackOut::Action
+                if self.phone_snack_undo == phonedl::Undo::Restore =>
+            {
+                self.phone_restore();
+            }
+            crate::phonekit::SnackOut::Action => {
+                let ctx = ui.ctx().clone();
+                for id in snack.ids {
+                    if self.items.iter().any(|i| i.id == id && i.can_start()) {
+                        self.run(Cmd::Resume, Some(id), &ctx);
+                    }
+                }
+            }
         }
     }
 
@@ -659,123 +1006,244 @@ impl App {
         chosen: &mut Option<(Cmd, Option<u64>)>,
     ) -> bool {
         let ctx = ui.ctx().clone();
-        let top = egui::Rect::from_min_size(page.min, egui::vec2(page.width(), BAR_H));
-        let summary = egui::Rect::from_min_size(
-            pos2(page.min.x + EDGE, top.max.y + 12.0),
-            egui::vec2(page.width() - 2.0 * EDGE, SUMMARY_H),
-        );
-        let chips = egui::Rect::from_min_size(
-            pos2(page.min.x, summary.max.y + 10.0),
-            egui::vec2(page.width(), 36.0),
-        );
-        let card = egui::Rect::from_min_max(
-            pos2(page.min.x + EDGE, chips.max.y + 10.0),
-            pos2(page.max.x - EDGE, page.max.y),
-        );
-        if let Some(c) = self.summary_card(ui, summary, queues) {
-            *chosen = Some((c, None));
-        }
-        if let Some(view) = self.chips(ui, chips, queues) {
-            self.view = view;
-        }
+        let bar_h = main_bar_h(&ctx);
+        let top = egui::Rect::from_min_size(page.min, egui::vec2(page.width(), bar_h));
+        // Under the top app bar: the summary card (its fixed layout drawn larger by the font
+        // scale), the chips and the list, phonekit's parts on the page's surface.
+        let body = egui::Rect::from_min_max(pos2(page.min.x, top.max.y), page.max);
+        let outer = ui;
+        let (ids, mut picking) = zoomed(
+            outer,
+            egui::Id::unique(("phone-body", queues)),
+            body,
+            1.0,
+            |ui, page| {
+                ui.painter()
+                    .rect_filled(page, 0.0, crate::phonekit::tones().surface);
+                // While searching, only the chips and the results (the room is the keyboard's).
+                let searching = !queues
+                    && ctx
+                        .data(|d| d.get_temp::<bool>(search_id()))
+                        .unwrap_or(false);
+                // The notices first (no network, notifications off).
+                let notices_h = if queues || searching {
+                    0.0
+                } else {
+                    self.phone_notices(
+                        ui,
+                        egui::Rect::from_min_size(
+                            pos2(page.min.x + EDGE, page.min.y + 8.0),
+                            egui::vec2(page.width() - 2.0 * EDGE, 0.0),
+                        ),
+                    )
+                };
+                let summary_at = egui::Rect::from_min_size(
+                    pos2(page.min.x + EDGE, page.min.y + 8.0 + notices_h),
+                    egui::vec2(page.width() - 2.0 * EDGE, 0.0),
+                );
+                let (summary_cmd, summary_h) = if searching {
+                    (None, -8.0)
+                } else {
+                    self.summary_card(ui, summary_at, queues)
+                };
+                let chips = egui::Rect::from_min_size(
+                    pos2(page.min.x, summary_at.min.y + summary_h + 4.0),
+                    egui::vec2(page.width(), crate::phonekit::dp::TOUCH),
+                );
+                let card = egui::Rect::from_min_max(pos2(page.min.x, chips.max.y + 4.0), page.max);
+                if let Some(c) = summary_cmd {
+                    *chosen = Some((c, None));
+                }
+                if let Some(view) = self.chips(ui, chips, queues) {
+                    self.view = view;
+                }
 
-        // The list.
-        let (ids, rows) = self.list_rows();
-        self.selection.retain(&ids);
-        // Selection mode (a long press starts it), as Android's lists have it; out of it nothing
-        // stays picked: a tap opens, and the commands act on what they name.
-        let mut picking = ctx
-            .data(|d| d.get_temp::<bool>(picking_id()))
-            .unwrap_or(false);
-        if picking && self.selection.ids().is_empty() {
-            picking = false;
-        }
-        if !picking && !self.selection.ids().is_empty() && self.popup.is_none() {
-            self.selection.apply(crate::selection::Pick::Clear, &ids);
-        }
-        let (selected, _) = self.selection.rows(&ids);
-        if self.list_view != self.view {
-            self.list.scroll = 0.0;
-            self.list_view = self.view;
-        }
-        let shown: Vec<PhoneRow> = ids
-            .iter()
-            .zip(&rows)
-            .map(|(id, row)| match self.items.iter().find(|i| i.id == *id) {
-                Some(item) => PhoneRow::of(item, row),
-                None => PhoneRow::bare(row),
-            })
-            .collect();
-        let screen_card = winui::rect(card);
-        {
-            let p = ui.painter();
-            let corners = egui::CornerRadius {
-                nw: 8,
-                ne: 8,
-                sw: 0,
-                se: 0,
-            };
-            p.rect_filled(screen_card, corners, colors().phone_surface);
-            p.rect_stroke(
-                screen_card,
-                corners,
-                egui::Stroke::new(1.0, colors().phone_line),
-                egui::StrokeKind::Inside,
-            );
-        }
-        let inner = screen_card.shrink(1.0);
-        let mut list = ui.new_child(egui::UiBuilder::new().max_rect(inner));
-        list.set_clip_rect(inner.intersect(ui.clip_rect()));
-        let touch = phone_list(&mut list, &shown, &selected, picking);
-        if let Some((i, held)) = touch.tapped {
-            if picking {
-                // A tap (or a long press) adds the row or takes it away.
-                self.selection
-                    .apply(crate::selection::Pick::Toggle(i), &ids);
-            } else if held {
-                // A long press picks the row and starts selection mode.
-                self.selection.apply(crate::selection::Pick::Only(i), &ids);
-                picking = true;
-            } else {
-                // A tap opens it, as Android's lists do: a download that isn't done shows its
-                // details (its progress page), a finished one opens its file.
-                self.open_item(ids[i]);
-            }
-        }
-        if let Some((i, at)) = touch.menu {
-            // A right-click (the desktop's preview): its menu, as on the desktop.
-            if !selected.get(i).copied().unwrap_or(false) {
-                self.selection.apply(crate::selection::Pick::Only(i), &ids);
-            }
-            self.open_popup_asked(Popup::Item(Some(ids[i])), at, &ctx);
-        }
-        if let Some((i, act)) = touch.action {
-            let cmd = match act {
-                RowState::Running => Cmd::Stop,
-                RowState::Stopped => Cmd::Resume,
-                RowState::Done => Cmd::OpenFolder,
-            };
-            *chosen = Some((cmd, Some(ids[i])));
-        }
-        // Back ends selection mode (a menu over it closes first).
-        if picking
-            && self.popup.is_none()
-            && ctx.input_mut(|i| i.consume_key(egui::Modifiers::NONE, egui::Key::Escape))
-        {
-            picking = false;
-            self.selection.apply(crate::selection::Pick::Clear, &ids);
-        }
-        if ids.is_empty()
-            && let Some(cmd) = self.empty_state(ui, inner)
-        {
-            *chosen = Some((cmd, None));
-        }
+                // The list.
+                let (ids, rows) = self.list_rows();
+                self.selection.retain(&ids);
+                // Selection mode (a long press starts it), as Android's lists have it; out of it nothing
+                // stays picked: a tap opens, and the commands act on what they name.
+                let mut picking = ctx
+                    .data(|d| d.get_temp::<bool>(picking_id()))
+                    .unwrap_or(false);
+                if picking && self.selection.ids().is_empty() {
+                    picking = false;
+                }
+                if !picking && !self.selection.ids().is_empty() && self.popup.is_none() {
+                    self.selection.apply(crate::selection::Pick::Clear, &ids);
+                }
+                let (selected, _) = self.selection.rows(&ids);
+                if self.list_view != self.view {
+                    self.list.scroll = 0.0;
+                    self.list_view = self.view;
+                }
+                let shown: Vec<PhoneRow> = ids
+                    .iter()
+                    .zip(&rows)
+                    .map(|(id, row)| match self.items.iter().find(|i| i.id == *id) {
+                        Some(item) => PhoneRow::of(item, row),
+                        None => PhoneRow::bare(row),
+                    })
+                    .collect();
+                // The list on the page's own surface, full width, as Material's lists are.
+                let inner = winui::rect(card);
+                let mut list = ui.new_child(egui::UiBuilder::new().max_rect(inner));
+                list.set_clip_rect(inner.intersect(ui.clip_rect()));
+                let touch = phone_list(&mut list, &shown, &selected, picking);
+                if let Some((i, held)) = touch.tapped {
+                    if picking {
+                        // A tap (or a long press) adds the row or takes it away.
+                        self.selection
+                            .apply(crate::selection::Pick::Toggle(i), &ids);
+                    } else if held {
+                        // A long press picks the row and starts selection mode.
+                        self.selection.apply(crate::selection::Pick::Only(i), &ids);
+                        picking = true;
+                    } else {
+                        // A tap opens it, as Android's lists do: a torrent its page of tabs, a
+                        // download that isn't done its details (its progress page), a finished
+                        // one its file.
+                        let torrent = self
+                            .items
+                            .iter()
+                            .any(|it| it.id == ids[i] && it.torrent.is_some());
+                        if torrent {
+                            self.phone_pages.push(PhonePage::Torrent(
+                                super::phonetorrent::TorrentPage::new(ids[i]),
+                            ));
+                        } else {
+                            self.open_item(ids[i]);
+                        }
+                    }
+                }
+                if let Some((i, at)) = touch.menu {
+                    // A right-click (the desktop's preview): its menu, as on the desktop.
+                    if !selected.get(i).copied().unwrap_or(false) {
+                        self.selection.apply(crate::selection::Pick::Only(i), &ids);
+                    }
+                    self.open_popup_asked(Popup::Item(Some(ids[i])), at, &ctx);
+                }
+                if let Some((i, act)) = touch.action {
+                    let cmd = match act {
+                        RowState::Running => Cmd::Stop,
+                        RowState::Stopped => Cmd::Resume,
+                        RowState::Done => Cmd::OpenFolder,
+                        // A server that can't resume: Retry downloads it again from the start (M17).
+                        RowState::Failed
+                            if self.items.iter().any(|it| {
+                                it.id == ids[i]
+                                    && it
+                                        .error
+                                        .as_deref()
+                                        .is_some_and(super::phonesystem::cannot_resume)
+                            }) =>
+                        {
+                            Cmd::Redownload
+                        }
+                        RowState::Failed => Cmd::Resume,
+                    };
+                    *chosen = Some((cmd, Some(ids[i])));
+                }
+                // Back ends selection mode (a menu over it closes first).
+                if picking
+                    && self.popup.is_none()
+                    && !self.phone_modal()
+                    && ctx.input_mut(|i| i.consume_key(egui::Modifiers::NONE, egui::Key::Escape))
+                {
+                    picking = false;
+                    self.selection.apply(crate::selection::Pick::Clear, &ids);
+                }
+                let filtered = self.list.filters.iter().any(Option::is_some);
+                ctx.data_mut(|d| d.insert_temp(search_id().with("found"), ids.len()));
+                let searched = match self.list.filters.first() {
+                    Some(Some(list::Filter::Text(t))) if !t.trim().is_empty() => Some(t.clone()),
+                    _ => None,
+                };
+                if ids.is_empty()
+                    && let Some(query) = searched
+                {
+                    let title = crate::i18n::fmt(
+                        // i18n: the phone's list while searching finds nothing; {query} = what was typed
+                        crate::i18n::t("No downloads match “{query}”"),
+                        &[("query", &crate::i18n::isolate(query.trim()))],
+                    );
+                    if crate::phonekit::empty_state(
+                        ui,
+                        inner,
+                        Ico::Search,
+                        &title,
+                        // i18n: under "No downloads match ..." on the phone
+                        crate::i18n::t("Try another word, or clear the search."),
+                        // i18n: the phone's empty search result: empties the search field
+                        Some(crate::i18n::t("Clear search")),
+                    ) {
+                        set_name_filter(&mut self.list, "");
+                    }
+                } else if ids.is_empty() && !filtered && self.items.is_empty() {
+                    // The first start's empty list: what goes here, and the one next step.
+                    if crate::phonekit::empty_state(
+                        ui,
+                        inner,
+                        Ico::Download,
+                        crate::i18n::t("No downloads yet"),
+                        // i18n: the phone's empty list, under "No downloads yet"
+                        crate::i18n::t(
+                            "Share a link to Mister Download Manager from any app, or copy it and tap Add link.",
+                        ),
+                        // The FAB is Add link: the empty list offers the other way in (N1).
+                        // i18n: the phone's empty list: a button that opens the app's browser
+                        Some(crate::i18n::t("Open the browser")),
+                    ) && !open_browser(None)
+                    {
+                        set_tab(&ctx, Tab::Browser);
+                    }
+                } else if ids.is_empty()
+                    && let Some(cmd) = self.empty_state(ui, inner)
+                {
+                    *chosen = Some((cmd, None));
+                }
+                // MDM's green Add link, an extended FAB over the list's end (not while picking);
+                // the list leaves room for it under its last row.
+                if !picking && !searching {
+                    // i18n: the phone's main button: add a download by its address (opens Add a link)
+                    let label = crate::i18n::t("Add link");
+                    // A snackbar showing (Undo): the button rises above it, as Material's does.
+                    let lift = if self.phone_snack.is_some() {
+                        crate::phonekit::dp::SNACK + 16.0
+                    } else {
+                        0.0
+                    };
+                    let corner = pos2(crate::phonekit::end_x(page, 16.0), page.max.y - 16.0 - lift);
+                    // Folded to its icon while the list is scrolled down, so it doesn't cover
+                    // the rows' text; whole again at the list's top.
+                    // A large font size (B): the icon alone always.
+                    let folded = crate::phonekit::text_scale() > 1.5
+                        || ui
+                            .ctx()
+                            .data(|d| d.get_temp::<bool>(list_scrolled_id()))
+                            .unwrap_or(false);
+                    let (r, _) = crate::phonekit::fab_folding(
+                        ui,
+                        corner,
+                        egui::Id::unique("phone-add-link"),
+                        Ico::Plus,
+                        label,
+                        folded,
+                    );
+                    if r.clicked() {
+                        *chosen = Some((Cmd::AddUrl, None));
+                    }
+                }
+                (ids, picking)
+            },
+        );
+        let ui = outer;
 
         // The top bar: MDM's icon and the page's name, search and the rest of the commands;
         // in selection mode how many are picked, Select all and their menu.
         top_bar(ui, top);
         let side = TOUCH;
-        let y0 = top.min.y + (BAR_H - side) / 2.0;
+        let y0 = top.min.y + (bar_h - side) / 2.0;
         let more_at =
             egui::Rect::from_min_size(pos2(top.max.x - 6.0 - side, y0), egui::vec2(side, side));
         let second_at = more_at.translate(egui::vec2(-side, 0.0));
@@ -820,24 +1288,58 @@ impl App {
                 Some(Some(list::Filter::Text(t))) => t.clone(),
                 _ => String::new(),
             };
+            // How many the search found (the list counts them as it draws, N3), at the field's end.
+            let found = (!query.trim().is_empty())
+                .then(|| ctx.data(|d| d.get_temp::<usize>(search_id().with("found"))))
+                .flatten()
+                .map(|n| {
+                    crate::i18n::tn(
+                        n as u64,
+                        // i18n: the phone's search field: how many downloads match what is typed
+                        "{n} found",
+                        "{n} found",
+                    )
+                });
+            let found_g = found.as_deref().map(|f| {
+                crate::phonekit::label_galley(
+                    ui,
+                    f,
+                    crate::phonekit::Type::BodyMedium.font(),
+                    colors().phone_muted,
+                    160.0,
+                )
+            });
+            let found_w = found_g.as_ref().map_or(0.0, |g| g.size().x + 8.0);
             let field = winui::rect(egui::Rect::from_min_max(
                 pos2(tx, top.min.y + 12.0),
                 pos2(top.max.x - PAD, top.max.y - 12.0),
             ));
+            let text_field =
+                egui::Rect::from_min_max(field.min, pos2(field.max.x - found_w, field.max.y));
             let edit = ui.put(
-                field,
+                text_field,
                 egui::TextEdit::singleline(&mut query)
-                    .font(font(18.0))
+                    .font(crate::phonekit::Type::BodyLarge.font())
                     .text_color(colors().phone_text)
                     .frame(egui::Frame::NONE)
-                    .hint_text(crate::i18n::t("Find"))
+                    // i18n: the hint in the phone's search field
+                    .hint_text(crate::i18n::t("Search downloads"))
                     .id(egui::Id::unique("phone-search-box")),
             );
+            if let Some(g) = found_g {
+                let gs = g.size();
+                let at = pos2(field.max.x - gs.x, field.center().y - gs.y / 2.0);
+                ui.painter().galley(at, g, colors().phone_muted);
+            }
             if ctx
                 .data_mut(|d| d.remove_temp::<bool>(search_id().with("focus")))
                 .is_some()
             {
                 edit.request_focus();
+            }
+            // Given the keys by Search, not a tap: the keyboard is told what the box holds.
+            if edit.has_focus() {
+                crate::phonekit::report_text(edit.id, &query);
             }
             ui.painter().hline(
                 field.x_range(),
@@ -853,14 +1355,7 @@ impl App {
             } else {
                 crate::i18n::t("Downloads").to_owned()
             };
-            let title = elide(ui, &title, font_bold(20.0), second_at.min.x - 4.0 - tx);
-            lead_text(
-                ui,
-                pos2(tx, top.center().y),
-                &title,
-                font_bold(20.0),
-                colors().phone_text,
-            );
+            bar_title(ui, top, tx, &title, second_at.min.x - 4.0 - tx);
         }
         if picking
             && bar_button(
@@ -883,6 +1378,10 @@ impl App {
                 crate::i18n::t("Search downloads"),
             ) {
                 searching = true;
+                // Every download is searched, whatever chip was chosen (it said nothing of it).
+                if !queues {
+                    self.view = View::All;
+                }
                 ctx.data_mut(|d| d.insert_temp(search_id().with("focus"), true));
             }
             // ⋮: the rest of the commands (sorting first).
@@ -894,7 +1393,7 @@ impl App {
                 Glyph::More,
                 crate::i18n::t("More options"),
             ) {
-                self.open_phone_menu(Popup::PhoneMore, Vec::new(), &ctx);
+                self.phone_more = true;
             }
         }
         // ⋮ in selection mode: the picked downloads' menu.
@@ -907,13 +1406,13 @@ impl App {
                 crate::i18n::t("More options"),
             )
         {
-            let at = winui::rect(more_at).left_bottom();
-            // (A picked download's menu acts on every one picked.)
-            self.open_popup_asked(Popup::Item(self.selection.ids().first().copied()), at, &ctx);
+            // The picked downloads' other commands: a sheet of the phone's own (phonedl.rs).
+            self.phone_pick_more = self.selection.ids().first().copied();
         }
         // Back ends the search (a menu over it closes first), and the search ends with it.
         if searching
             && self.popup.is_none()
+            && !self.phone_modal()
             && ctx.input_mut(|i| i.consume_key(egui::Modifiers::NONE, egui::Key::Escape))
         {
             searching = false;
@@ -927,25 +1426,6 @@ impl App {
         }
         ctx.data_mut(|d| d.insert_temp(search_id(), searching));
         ctx.data_mut(|d| d.insert_temp(picking_id(), picking));
-
-        // MDM's green Add link over the list's end (not while picking).
-        if !picking {
-            // i18n: the phone's main button: add a download by its address (opens Add a link)
-            let label = crate::i18n::t("Add link");
-            let text_w = ui
-                .painter()
-                .layout_no_wrap(label.to_owned(), font_bold(16.0), colors().go_ink)
-                .size()
-                .x;
-            let w = 14.0 + 22.0 + 8.0 + text_w + 18.0;
-            let at = egui::Rect::from_min_size(
-                pos2(page.max.x - 14.0 - w, page.max.y - 20.0 - 52.0),
-                egui::vec2(w, 52.0),
-            );
-            if add_link_button(ui, at, label) {
-                *chosen = Some((Cmd::AddUrl, None));
-            }
-        }
         picking
     }
 
@@ -953,18 +1433,50 @@ impl App {
     /// together, Pause all (on the Queues page: Start or Stop the queue shown), a meter of
     /// the unfinished downloads together, and a line of how many run, how many are paused, how
     /// far they are and how long is left. The command its button asks for.
-    fn summary_card(&self, ui: &mut Ui, at: egui::Rect, queues: bool) -> Option<Cmd> {
-        let p = ui.painter().clone();
-        card(&p, winui::rect(at));
-        let live: Vec<&Item> = self.items.iter().filter(|i| i.live.is_some()).collect();
+    fn summary_card(&self, ui: &mut Ui, at: egui::Rect, queues: bool) -> (Option<Cmd>, f32) {
+        // Nothing running, paused or failed: no card (it took a third of an idle screen, M16).
+        if !queues
+            && self
+                .items
+                .iter()
+                .all(|i| i.live.is_none() && i.status == model::Status::Complete)
+        {
+            return (None, 0.0);
+        }
+        use crate::phonekit::{self as kit, Type};
+        let t = kit::tones();
+        // On the Queues page, the queue shown's downloads only.
+        let mine = |i: &&Item| !queues || self.in_view(self.view, i);
+        let live: Vec<&Item> = self
+            .items
+            .iter()
+            .filter(mine)
+            .filter(|i| i.live.is_some())
+            .collect();
         // From +0.0: an empty f64 sum is -0.0, shown "-0.000 KB/sec" while nothing runs.
         let speed = live.iter().map(|i| i.rate()).fold(0.0, |a, b| a + b);
         let unfinished: Vec<&Item> = self
             .items
             .iter()
+            .filter(mine)
             .filter(|i| i.status != model::Status::Complete)
             .collect();
-        let paused = unfinished.iter().filter(|i| i.live.is_none()).count();
+        // Failed ones aren't paused: they are counted apart, as failed.
+        // (A finished archive found damaged is a failure too, as the Failed chip counts it.)
+        let failed = unfinished
+            .iter()
+            .filter(|i| i.live.is_none() && i.status == model::Status::Error)
+            .count()
+            + self
+                .items
+                .iter()
+                .filter(mine)
+                .filter(|i| i.status == model::Status::Complete && i.damaged)
+                .count();
+        let paused = unfinished
+            .iter()
+            .filter(|i| i.live.is_none() && i.status != model::Status::Error)
+            .count();
         let (got, of) = unfinished
             .iter()
             .filter_map(|i| i.size.map(|s| (i.downloaded.min(s), s)))
@@ -973,38 +1485,10 @@ impl App {
             .iter()
             .filter_map(|i| i.size.map(|s| s.saturating_sub(i.downloaded)))
             .sum();
-        let x = at.min.x + 14.0;
-        // i18n: the phone's summary card: over the speed of every running download together
-        let label = crate::i18n::t("Transfer rate");
-        lead_text(
-            ui,
-            pos2(x, at.min.y + 20.0),
-            label,
-            font(13.0),
-            colors().phone_muted,
-        );
-        // The speed, its figure large and its unit beside it.
-        let rate = model::rate(speed);
-        let (figure, unit) = rate.rsplit_once(' ').unwrap_or((rate.as_str(), ""));
-        let big = font_bold(26.0);
-        let fw = p
-            .layout_no_wrap(figure.to_owned(), big.clone(), colors().phone_text)
-            .size()
-            .x;
-        let y = at.min.y + 44.0;
-        lead_text(ui, pos2(x, y), figure, big, colors().phone_text);
-        lead_text(
-            ui,
-            pos2(x + fw + 5.0, y + 3.0),
-            unit,
-            font(15.0),
-            colors().phone_muted,
-        );
         // The button: Pause all, or the queue's Start / Stop.
         let (label, go, enabled, cmd) = match self.view {
             View::Queue(q) if queues => {
-                let running = self.queues.get(q).is_some_and(|q| q.running);
-                if running {
+                if self.queues.get(q).is_some_and(|q| q.running) {
                     (
                         crate::i18n::tc("toolbar", "Stop Queue"),
                         false,
@@ -1020,6 +1504,15 @@ impl App {
                     )
                 }
             }
+            // Pause all while something runs; else Resume all for what is paused (failed ones
+            // alone have their own Retry on their rows: no green button for them, minor 2).
+            _ if !self.can_stop_all() && paused > 0 => (
+                // i18n: the phone's summary card: a button that resumes every paused or failed download
+                crate::i18n::t("Resume all"),
+                true,
+                true,
+                Cmd::ResumeAll,
+            ),
             _ => (
                 // i18n: the phone's summary card: a button that pauses every running download
                 crate::i18n::t("Pause all"),
@@ -1028,39 +1521,7 @@ impl App {
                 Cmd::StopAll,
             ),
         };
-        let bw = (p
-            .layout_no_wrap(label.to_owned(), font(14.0), colors().phone_text)
-            .size()
-            .x
-            + 28.0)
-            .max(88.0);
-        let button_at = egui::Rect::from_min_size(
-            pos2(at.max.x - 14.0 - bw, at.min.y + 12.0),
-            egui::vec2(bw, 40.0),
-        );
-        let pressed = phone_button(
-            ui,
-            button_at,
-            egui::Id::unique(("phone-summary-button", label)),
-            label,
-            if go { Face::Go } else { Face::Standard },
-            enabled,
-            14.0,
-        )
-        .clicked();
-        // The meter of the unfinished downloads together.
-        let frac = if of > 0 {
-            (got as f64 / of as f64).clamp(0.0, 1.0) as f32
-        } else {
-            0.0
-        };
-        let shown =
-            ui.ctx()
-                .animate_value_with_time(egui::Id::unique("phone-summary-meter"), frac, 0.35);
-        let bar =
-            egui::Rect::from_min_size(pos2(x, at.min.y + 68.0), egui::vec2(at.width() - 28.0, 8.0));
-        meter(&p, winui::rect(bar), shown, colors().phone_meter);
-        // The line: how many run and are paused, how far, how long.
+        // The line: how many run and are paused or failed, how far, how long.
         let mut parts: Vec<String> = Vec::new();
         if !live.is_empty() {
             parts.push(crate::i18n::tn(
@@ -1077,13 +1538,21 @@ impl App {
                 "{n} paused",
             ));
         }
+        if failed > 0 {
+            parts.push(crate::i18n::tn(
+                failed as u64,
+                // i18n: the phone's summary card: how many downloads failed
+                "{n} failed",
+                "{n} failed",
+            ));
+        }
         if of > 0 {
             parts.push(crate::i18n::fmt(
                 // i18n: how much of a download (or of several) is in: "5.6 GB of 10.7 GB"
                 crate::i18n::t("{done} of {size}"),
                 &[
-                    ("done", &crate::i18n::ltr(&model::size(got))),
-                    ("size", &crate::i18n::ltr(&model::size(of))),
+                    ("done", &crate::i18n::isolate(&model::size(got))),
+                    ("size", &crate::i18n::isolate(&model::size(of))),
                 ],
             ));
         }
@@ -1101,22 +1570,188 @@ impl App {
                 "{n} downloads",
             ));
         }
-        let line = elide(ui, &parts.join(" · "), font(13.0), at.width() - 28.0);
-        lead_text(
+        let line_text = parts.join(" · ");
+        // Laid out first, from the phone's parts: the rate's figure large with its unit, the
+        // button at the end when they fit side by side, else under them; the meter; the line
+        // (two lines at most). The card is as tall as that.
+        let inner_w = at.width() - 32.0;
+        // i18n: the phone's summary card: over the speed of every running download together
+        let caption = crate::i18n::t("Transfer rate");
+        let rate = phone_rate(speed);
+        let (figure, unit) = rate.rsplit_once(' ').unwrap_or((rate.as_str(), ""));
+        let cap_g = kit::layout(
             ui,
-            pos2(x, at.min.y + 92.0),
-            &line,
-            font(13.0),
-            colors().phone_muted,
+            caption,
+            Type::LabelMedium.font(),
+            t.on_surface_variant,
+            inner_w,
+            1,
         );
-        let speech = format!("{label}: {rate}. {line}");
+        let fig_g = kit::label_galley(
+            ui,
+            figure,
+            Type::HeadlineSmall.font(),
+            t.on_surface,
+            inner_w,
+        );
+        let unit_g = kit::label_galley(
+            ui,
+            unit,
+            Type::BodyMedium.font(),
+            t.on_surface_variant,
+            inner_w,
+        );
+        let bw = kit::button_width(ui, label).min(inner_w);
+        let figure_w = fig_g.size().x + 6.0 + unit_g.size().x;
+        // The caption over the figure counts too (a long one, German at 200 %, ran under the
+        // button).
+        let side_by_side = figure_w.max(cap_g.size().x) + 16.0 + bw <= inner_w;
+        // A short screen (a phone turned on its side): the card is one compact row, the speed,
+        // its line and the button side by side, so the list keeps most of the height.
+        if ui.ctx().content_rect().height() < 480.0 {
+            let line_w = (inner_w - figure_w - 16.0 - bw - 16.0).max(60.0);
+            let line_g = kit::layout(
+                ui,
+                &line_text,
+                Type::BodySmall.font(),
+                t.on_surface_variant,
+                line_w,
+                2,
+            );
+            let (fh, lh) = (fig_g.size().y, line_g.size().y);
+            let h = fh.max(lh).max(40.0) + 16.0;
+            let card_r = winui::rect(egui::Rect::from_min_size(at.min, egui::vec2(at.width(), h)));
+            ui.painter().rect_filled(card_r, 16.0, t.container);
+            let cy = card_r.center().y;
+            let fig_w = fig_g.size().x;
+            let uh = unit_g.size().y;
+            // The figure and its unit from the reading's start, as the full card places them
+            // (their galleys aren't laid out from the start, as `kit::layout`'s are).
+            let x = kit::start_x(card_r, 16.0);
+            let (fx, ux) = if crate::i18n::rtl() {
+                (x - fig_w, x - fig_w - 6.0 - unit_g.size().x)
+            } else {
+                (x, x + fig_w + 6.0)
+            };
+            ui.painter()
+                .galley(pos2(fx, cy - fh / 2.0), fig_g, t.on_surface);
+            ui.painter().galley(
+                pos2(ux, cy + fh / 2.0 - uh - 3.0),
+                unit_g,
+                t.on_surface_variant,
+            );
+            kit::draw_from_start(
+                ui,
+                line_g,
+                kit::start_x(card_r, 16.0 + figure_w + 16.0),
+                cy - lh / 2.0,
+            );
+            let button_r = kit::from_end(kit::end_x(card_r, 16.0), cy - 20.0, bw, 40.0);
+            let pressed = kit::button(
+                ui,
+                button_r,
+                egui::Id::unique(("phone-summary-button", queues)),
+                label,
+                if go {
+                    kit::Style::Go
+                } else {
+                    kit::Style::Tonal
+                },
+                enabled,
+                false,
+            )
+            .clicked();
+            let speech = format!("{caption}: {rate}. {line_text}");
+            let r = ui.interact(
+                card_r,
+                egui::Id::unique("phone-summary"),
+                egui::Sense::hover(),
+            );
+            winui::expose(&r, egui::Role::Label, &speech, true, None);
+            return ((pressed && enabled).then_some(cmd), h);
+        }
+        let line_g = kit::layout(
+            ui,
+            &line_text,
+            Type::BodyMedium.font(),
+            t.on_surface_variant,
+            inner_w,
+            // Never cut at a large font size (minor 22): more lines instead.
+            if kit::text_scale() > 1.3 { 5 } else { 2 },
+        );
+        let head_h = cap_g.size().y + fig_g.size().y;
+        let mut h = 16.0 + head_h.max(if side_by_side { 40.0 } else { 0.0 });
+        if !side_by_side {
+            h += 12.0 + 40.0;
+        }
+        h += 12.0 + 4.0 + 12.0 + line_g.size().y + 16.0;
+        let card_r = winui::rect(egui::Rect::from_min_size(at.min, egui::vec2(at.width(), h)));
+        ui.painter().rect_filled(card_r, 16.0, t.container);
+        let x = kit::start_x(card_r, 16.0);
+        let mut y = card_r.min.y + 16.0;
+        let ch = cap_g.size().y;
+        kit::draw_from_start(ui, cap_g, x, y);
+        y += ch;
+        let fh = fig_g.size().y;
+        let (fx, ux) = if crate::i18n::rtl() {
+            (
+                x - fig_g.size().x,
+                x - fig_g.size().x - 6.0 - unit_g.size().x,
+            )
+        } else {
+            (x, x + fig_g.size().x + 6.0)
+        };
+        let uh = unit_g.size().y;
+        ui.painter().galley(pos2(fx, y), fig_g, t.on_surface);
+        ui.painter()
+            .galley(pos2(ux, y + fh - uh - 3.0), unit_g, t.on_surface_variant);
+        let button_r = if side_by_side {
+            kit::from_end(kit::end_x(card_r, 16.0), card_r.min.y + 16.0, bw, 40.0)
+        } else {
+            y += fh + 12.0;
+            kit::from_start(x, y, bw, 40.0)
+        };
+        y = if side_by_side {
+            card_r.min.y + 16.0 + head_h.max(40.0)
+        } else {
+            y + 40.0
+        };
+        let pressed = kit::button(
+            ui,
+            button_r,
+            egui::Id::unique(("phone-summary-button", queues)),
+            label,
+            if go {
+                kit::Style::Go
+            } else {
+                kit::Style::Tonal
+            },
+            enabled,
+            false,
+        )
+        .clicked();
+        // The meter of the unfinished downloads together (real bytes only).
+        let frac = if of > 0 {
+            (got as f64 / of as f64).clamp(0.0, 1.0) as f32
+        } else {
+            0.0
+        };
+        let shown =
+            ui.ctx()
+                .animate_value_with_time(egui::Id::unique("phone-summary-meter"), frac, 0.35);
+        y += 12.0;
+        let bar = kit::from_start(x, y, inner_w, 4.0);
+        kit::progress(ui, bar, shown, t.primary, t.secondary_container);
+        y += 4.0 + 12.0;
+        kit::draw_from_start(ui, line_g, x, y);
+        let speech = format!("{caption}: {rate}. {line_text}");
         let r = ui.interact(
-            winui::rect(at),
+            card_r,
             egui::Id::unique("phone-summary"),
             egui::Sense::hover(),
         );
         winui::expose(&r, egui::Role::Label, &speech, true, None);
-        (pressed && enabled).then_some(cmd)
+        ((pressed && enabled).then_some(cmd), h)
     }
 
     /// The views as chips in the strip at English `at`, scrolled sideways by a finger: All, each
@@ -1148,18 +1783,16 @@ impl App {
                 ),
                 View::All,
             ));
-            for c in Category::named() {
-                let n = count(View::Cat(c));
-                if n > 0 || self.view == View::Cat(c) {
-                    chips.push((
-                        format!("{} ({})", c.shown(), crate::i18n::integer(n as u64)),
-                        View::Cat(c),
-                    ));
-                }
-            }
+            // The states first, always in this order (the strip never shifts under a finger):
+            // what is downloading, what waits (paused, queued), what is finished, what failed;
+            // then the categories that have downloads.
             for (label, v) in [
+                // i18n: the phone's filter chip: the downloads running now
+                (crate::i18n::mark("Downloading"), View::Active),
                 ("Unfinished", View::Unfinished(None)),
                 ("Finished", View::Finished(None)),
+                // i18n: the phone's filter chip: the downloads that failed
+                (crate::i18n::mark("Failed"), View::Failed),
             ] {
                 let n = count(v);
                 chips.push((
@@ -1171,18 +1804,23 @@ impl App {
                     v,
                 ));
             }
+            for c in Category::named() {
+                let n = count(View::Cat(c));
+                if n > 0 || self.view == View::Cat(c) {
+                    chips.push((
+                        format!("{} ({})", c.shown(), crate::i18n::integer(n as u64)),
+                        View::Cat(c),
+                    ));
+                }
+            }
         }
-        let p = ui.painter().clone();
+        // Material's filter chips (32 dp, a 48 dp target), 8 dp apart, scrolled sideways by a
+        // finger; the strip fades at the edge where more chips are, so it reads as scrollable.
         let widths: Vec<f32> = chips
             .iter()
-            .map(|(label, _)| {
-                p.layout_no_wrap(label.clone(), font_bold(14.0), colors().phone_text)
-                    .size()
-                    .x
-                    + 24.0
-            })
+            .map(|(label, view)| crate::phonekit::chip_width(ui, label, self.view == *view))
             .collect();
-        let total: f32 = widths.iter().sum::<f32>() + 6.0 * (chips.len().max(1) - 1) as f32;
+        let total: f32 = widths.iter().sum::<f32>() + 8.0 * (chips.len().max(1) - 1) as f32;
         let room = at.width() - 2.0 * EDGE;
         let max_off = (total - room).max(0.0);
         // Sideways: dragged by a finger (its own offset, mirrored as the strip is).
@@ -1192,68 +1830,82 @@ impl App {
             egui::Id::unique(("phone-chips", queues)),
             egui::Sense::drag(),
         );
-        let mut off: f32 = ctx.data(|d| d.get_temp(key)).unwrap_or(0.0);
+        // Kept across list changes (minor 4): when the counts change the chips' widths (a delete,
+        // a download finishing), the chosen chip stays where it was on the screen; the offset
+        // kept is the one asked for, clamped only to draw (a strip that shrinks and grows back
+        // returns to it).
+        let (mut off, sel_before): (f32, Option<f32>) = ctx
+            .data(|d| d.get_temp::<(f32, Option<f32>)>(key))
+            .unwrap_or((0.0, None));
+        let sel_now = chips
+            .iter()
+            .position(|(_, v)| *v == self.view)
+            .map(|k| widths[..k].iter().sum::<f32>() + 8.0 * k as f32);
         if strip.dragged() {
-            off -= strip.drag_delta().x * winui::fwd();
+            off = off.clamp(0.0, max_off) - strip.drag_delta().x * winui::fwd();
+        } else if let (Some(a), Some(b)) = (sel_before, sel_now) {
+            off += b - a;
         }
-        off = off.clamp(0.0, max_off);
-        ctx.data_mut(|d| d.insert_temp(key, off));
+        off = off.max(0.0);
+        ctx.data_mut(|d| d.insert_temp(key, (off, sel_now)));
+        let off = off.clamp(0.0, max_off);
         let clip = winui::rect(at).intersect(ui.clip_rect());
-        let painter = p.with_clip_rect(clip);
         let mut x = at.min.x + EDGE - off;
         let mut picked = None;
         let mut menu = None;
+        let chip_h = 32.0;
         for ((label, view), w) in chips.iter().zip(&widths) {
-            let chip = egui::Rect::from_min_size(pos2(x, at.min.y), egui::vec2(*w, at.height()));
-            x += w + 6.0;
+            let chip = egui::Rect::from_min_size(
+                pos2(x, at.center().y - chip_h / 2.0),
+                egui::vec2(*w, chip_h),
+            );
+            x += w + 8.0;
             let cs = winui::rect(chip);
             if !cs.intersects(clip) {
                 continue;
             }
-            let r = ui
-                .interact(
-                    cs.intersect(clip),
-                    egui::Id::unique(("phone-chip", label.as_str())),
-                    egui::Sense::click(),
-                )
-                .on_hover_text(label);
             let on = self.view == *view;
-            let (fill, edge, ink) = if on {
-                (
-                    colors().phone_accent,
-                    colors().phone_accent,
-                    colors().phone_on_accent,
-                )
-            } else {
-                (
-                    colors().phone_chip,
-                    colors().phone_button_border,
-                    colors().phone_text,
-                )
-            };
-            painter.rect_filled(cs, 4.0, fill);
-            painter.rect_stroke(
+            let mut clipped = ui.new_child(egui::UiBuilder::new().max_rect(clip));
+            clipped.set_clip_rect(clip);
+            let r = crate::phonekit::chip(
+                &mut clipped,
                 cs,
-                4.0,
-                egui::Stroke::new(1.0, edge),
-                egui::StrokeKind::Inside,
-            );
-            if r.is_pointer_button_down_on() && !on {
-                painter.rect_filled(cs, 4.0, colors().phone_grid.gamma_multiply(0.8));
-            }
-            painter.text(
-                cs.center(),
-                egui::Align2::CENTER_CENTER,
+                egui::Id::unique(("phone-chip", label.as_str())),
                 label,
-                if on { font_bold(14.0) } else { font(14.0) },
-                ink,
+                on,
             );
-            winui::expose(&r, egui::Role::Button, label, true, Some(on));
-            if held_long(ui, &r) || r.secondary_clicked() {
+            // (The state filters, Downloading and Failed, have no menu of their own: a long
+            // press there is a tap.)
+            let menu_of = !matches!(view, View::Active | View::Failed);
+            if menu_of && (held_long(ui, &r) || r.secondary_clicked()) {
                 menu = Some((*view, r.interact_pointer_pos().unwrap_or(cs.center())));
             } else if r.clicked() && !on {
                 picked = Some(*view);
             }
+        }
+        // More chips past an edge: the strip fades out there.
+        let surface = crate::phonekit::tones().surface;
+        let fade = |ui: &Ui, from_x: f32, dir: f32| {
+            for k in 0..12 {
+                let x0 = from_x + dir * 4.0 * k as f32;
+                let r = egui::Rect::from_x_y_ranges(
+                    egui::Rangef::new(x0.min(x0 + dir * 4.0), x0.max(x0 + dir * 4.0)),
+                    clip.y_range(),
+                );
+                ui.painter()
+                    .rect_filled(r, 0.0, surface.gamma_multiply(1.0 - k as f32 / 12.0));
+            }
+        };
+        let (lead_edge, trail_edge) = if winui::rtl() {
+            (clip.max.x, clip.min.x)
+        } else {
+            (clip.min.x, clip.max.x)
+        };
+        if off < max_off - 1.0 {
+            fade(ui, trail_edge, -winui::fwd());
+        }
+        if off > 1.0 {
+            fade(ui, lead_edge, winui::fwd());
         }
         if let Some((view, p)) = menu {
             self.open_popup_asked(Popup::Node(Some(view)), p, &ctx);
@@ -1261,234 +1913,16 @@ impl App {
         picked
     }
 
-    /// The Settings page in `page`: the settings a phone changes most, by group, each row
-    /// opening where it is set (Options' page, Torrent settings, the themes, the languages).
-    fn settings_page(&self, ui: &mut Ui, page: egui::Rect) -> Option<Setting> {
-        let top = egui::Rect::from_min_size(page.min, egui::vec2(page.width(), BAR_H));
-        let below = egui::Rect::from_min_max(pos2(page.min.x, top.max.y), page.max);
-        let mut picked = None;
-        let general = self
-            .settings
-            .category_dir(Category::General, &self.downloads);
-        let theme = crate::theme::current();
-        let look = if self.settings.dark_mode_support && !self.settings.always_dark {
-            crate::i18n::fmt(
-                // i18n: the phone's Settings page, under Look: the theme's name, then that it is light or dark as the phone is
-                crate::i18n::t("{theme} · follows the phone's light or dark"),
-                &[("theme", crate::i18n::t(&theme.name))],
-            )
-        } else {
-            crate::i18n::t(&theme.name).to_owned()
-        };
-        let language = crate::i18n::info(crate::i18n::code())
-            .map(|i| crate::i18n::isolate(i.native))
-            .unwrap_or_default();
-        let version = crate::i18n::fmt(
-            // i18n: the phone's Settings page, under About: the app's version, "Version 0.6.0"
-            crate::i18n::t("Version {version}"),
-            &[("version", &crate::i18n::ltr(crate::help::shown_version()))],
-        );
-        let groups: Vec<(&str, Vec<SettingRow>)> = vec![
-            (
-                crate::i18n::t("Downloads"),
-                vec![
-                    (
-                        // i18n: the phone's Settings page: the folder downloads are saved to
-                        crate::i18n::t("Save to"),
-                        crate::i18n::ltr(&crate::dialogs::display_path(&general)),
-                        Setting::Options(2),
-                    ),
-                    (
-                        // i18n: the phone's Settings page: how many connections a download opens
-                        crate::i18n::t("Connections per download"),
-                        crate::i18n::integer(u64::from(self.settings.max_connections)),
-                        Setting::Options(4),
-                    ),
-                    (
-                        crate::i18n::tc("toolbar", "Scheduler"),
-                        String::new(),
-                        Setting::Cmd(Cmd::Scheduler),
-                    ),
-                    (
-                        // i18n: the phone's Settings page: the speed limiter's settings
-                        crate::i18n::t("Speed limiter"),
-                        String::new(),
-                        Setting::Cmd(Cmd::LimiterSettings),
-                    ),
-                ],
-            ),
-            (
-                // i18n: the phone's Settings page: the group of the torrents' settings
-                crate::i18n::t("Torrents"),
-                vec![(
-                    // i18n: the phone's Settings page: opens the torrents' settings
-                    crate::i18n::t("Torrent settings"),
-                    String::new(),
-                    Setting::Cmd(Cmd::TorrentSettings),
-                )],
-            ),
-            (
-                // i18n: the phone's Settings page: the group of how the app looks
-                crate::i18n::t("View"),
-                vec![
-                    (
-                        // i18n: the phone's Settings page: the theme
-                        crate::i18n::t("Look"),
-                        look,
-                        Setting::Look,
-                    ),
-                    (
-                        crate::i18n::t("Language"),
-                        language,
-                        Setting::Cmd(Cmd::ChooseLanguage),
-                    ),
-                ],
-            ),
-            (
-                crate::i18n::t("Help"),
-                vec![
-                    (
-                        crate::i18n::t("About Mister Download Manager"),
-                        version,
-                        Setting::Cmd(Cmd::About),
-                    ),
-                    (
-                        // i18n: About's link: the website's privacy policy (what MDM sends and keeps)
-                        crate::i18n::t("Privacy policy"),
-                        String::new(),
-                        Setting::Privacy,
-                    ),
-                    (
-                        // i18n: the phone's Settings page: opens the whole Options window
-                        crate::i18n::t("All options"),
-                        String::new(),
-                        Setting::Options(0),
-                    ),
-                ],
-            ),
-        ];
-        let mut body = ui.new_child(egui::UiBuilder::new().max_rect(below));
-        body.set_clip_rect(below.intersect(ui.clip_rect()));
-        egui::ScrollArea::vertical()
-            .id_salt("phone-settings")
-            .auto_shrink([false, false])
-            .show(&mut body, |ui| {
-                let w = ui.max_rect().width();
-                let left = ui.max_rect().min.x;
-                ui.add_space(4.0);
-                for (title, rows) in &groups {
-                    ui.add_space(16.0);
-                    let (h, _) = ui.allocate_exact_size(egui::vec2(w, 20.0), egui::Sense::hover());
-                    lead_text(
-                        ui,
-                        pos2(left + EDGE + 4.0, h.center().y),
-                        title,
-                        font_bold(14.0),
-                        colors().phone_text,
-                    );
-                    ui.add_space(6.0);
-                    let heights: Vec<f32> = rows.iter().map(|_| 60.0).collect();
-                    let card_h: f32 = heights.iter().sum();
-                    let (block, _) =
-                        ui.allocate_exact_size(egui::vec2(w, card_h), egui::Sense::hover());
-                    let card_at = egui::Rect::from_min_max(
-                        pos2(left + EDGE, block.min.y),
-                        pos2(left + w - EDGE, block.max.y),
-                    );
-                    card(ui.painter(), winui::rect(card_at));
-                    let mut y = block.min.y;
-                    for (k, (label, value, act)) in rows.iter().enumerate() {
-                        let row = egui::Rect::from_min_size(
-                            pos2(card_at.min.x, y),
-                            egui::vec2(card_at.width(), 60.0),
-                        );
-                        y += 60.0;
-                        let screen = winui::rect(row).shrink(1.0);
-                        let r = ui.interact(
-                            screen,
-                            egui::Id::unique(("phone-setting", *label)),
-                            egui::Sense::click(),
-                        );
-                        if r.is_pointer_button_down_on() {
-                            ui.painter().rect_filled(screen, 6.0, colors().phone_grid);
-                        }
-                        if k > 0 {
-                            ui.painter().hline(
-                                screen.x_range(),
-                                screen.min.y,
-                                egui::Stroke::new(1.0, colors().phone_grid),
-                            );
-                        }
-                        let tx = row.min.x + 14.0;
-                        let room = row.width() - 14.0 - 40.0;
-                        let shown = elide(ui, label, font(16.0), room);
-                        let ly = if value.is_empty() { 30.0 } else { 21.0 };
-                        lead_text(
-                            ui,
-                            pos2(tx, row.min.y + ly),
-                            &shown,
-                            font(16.0),
-                            colors().phone_text,
-                        );
-                        if !value.is_empty() {
-                            let v = elide(ui, value, font(13.0), room);
-                            lead_text(
-                                ui,
-                                pos2(tx, row.min.y + 41.0),
-                                &v,
-                                font(13.0),
-                                colors().phone_muted,
-                            );
-                        }
-                        icon(
-                            ui.painter(),
-                            winui::rect(egui::Rect::from_center_size(
-                                pos2(row.max.x - 22.0, row.center().y),
-                                egui::Vec2::ZERO,
-                            ))
-                            .center(),
-                            18.0,
-                            Ico::Chevron,
-                            colors().phone_muted,
-                            1.8,
-                        );
-                        let speech = if value.is_empty() {
-                            (*label).to_owned()
-                        } else {
-                            format!("{label}: {value}")
-                        };
-                        winui::expose(&r, egui::Role::Button, &speech, true, None);
-                        if r.clicked() {
-                            picked = Some(*act);
-                        }
-                    }
-                }
-                ui.add_space(20.0);
-            });
-        // Its top bar over the scrolled rows.
-        top_bar(ui, top);
-        logo(
-            ui,
-            egui::Rect::from_center_size(
-                pos2(top.min.x + PAD + 15.0, top.center().y),
-                egui::vec2(30.0, 30.0),
-            ),
-        );
-        lead_text(
-            ui,
-            pos2(top.min.x + PAD + 40.0, top.center().y),
-            crate::i18n::t("Options"),
-            font_bold(20.0),
-            colors().phone_text,
-        );
-        picked
-    }
-
     /// Whether a menu sheet, selection mode, the search or another page than Downloads is
     /// over the list (Back closes it, or goes to Downloads).
     #[cfg_attr(not(target_os = "android"), allow(dead_code))]
     pub(crate) fn phone_overlay(&self, ctx: &egui::Context) -> bool {
-        self.popup.is_some()
+        // A kit sheet, dialog or page over the app (phonekit::floating): Back closes it; and
+        // the app's own windows over the pages (phonedl.rs).
+        crate::phonekit::floating(ctx)
+            || self.phone_modal()
+            || self.popup.is_some()
+            || !self.phone_pages.is_empty()
             || current_tab(ctx) != Tab::Downloads
             || ctx
                 .data(|d| d.get_temp::<bool>(picking_id()))
@@ -1498,9 +1932,6 @@ impl App {
                 .unwrap_or(false)
     }
 }
-
-/// The summary card's height ([`App::summary_card`]).
-const SUMMARY_H: f32 = 112.0;
 
 /// The Browser page in `page` while the phone's browser is being made: its top bar, and a word
 /// of what comes, and what works meanwhile (Share).
@@ -1514,12 +1945,12 @@ fn browser_page(ui: &mut Ui, page: egui::Rect) {
             egui::vec2(30.0, 30.0),
         ),
     );
-    lead_text(
+    bar_title(
         ui,
-        pos2(top.min.x + PAD + 40.0, top.center().y),
+        top,
+        top.min.x + PAD + 40.0,
         Tab::Browser.label(),
-        font_bold(20.0),
-        colors().phone_text,
+        page.width() - PAD * 2.0 - 40.0,
     );
     let c = pos2(page.center().x, top.max.y + (page.max.y - top.max.y) * 0.4);
     let p = ui.painter();
@@ -1555,129 +1986,68 @@ fn browser_page(ui: &mut Ui, page: egui::Rect) {
 
 /// The bottom bar in `at`, `tab` chosen: each page's icon over its name, the chosen one in the
 /// accent with a short line under it. The page a tap asks for.
-fn nav_bar(ui: &mut Ui, at: egui::Rect, tab: Tab) -> Option<Tab> {
-    bar_back(ui, at);
-    let w = at.width() / Tab::ALL.len() as f32;
-    let mut picked = None;
-    for (k, t) in Tab::ALL.into_iter().enumerate() {
-        let cell = winui::rect(egui::Rect::from_min_size(
-            pos2(at.min.x + w * k as f32, at.min.y),
-            egui::vec2(w, NAV_H),
-        ));
-        let r = ui.interact(
-            cell,
-            egui::Id::unique(("phone-tab", k)),
-            egui::Sense::click(),
-        );
-        let on = t == tab;
-        let p = ui.painter();
-        if r.is_pointer_button_down_on() {
-            p.rect_filled(cell.shrink2(egui::vec2(6.0, 6.0)), 8.0, colors().phone_grid);
-        }
-        let ink = if on {
-            colors().phone_accent_text
-        } else {
-            colors().phone_muted
-        };
-        let top = cell.min.y + 14.0;
-        icon(
-            p,
-            pos2(cell.center().x, top + 12.0),
-            24.0,
-            t.icon(),
-            ink,
-            if on { 2.0 } else { 1.8 },
-        );
-        p.text(
-            pos2(cell.center().x, top + 24.0 + 3.0 + 8.0),
-            egui::Align2::CENTER_CENTER,
-            t.label(),
-            if on { font_bold(12.0) } else { font(12.0) },
-            ink,
-        );
-        if on {
-            p.rect_filled(
-                egui::Rect::from_center_size(
-                    pos2(cell.center().x, top + 24.0 + 3.0 + 16.0 + 3.0 + 1.5),
-                    egui::vec2(18.0, 3.0),
-                ),
-                2.0,
-                colors().phone_accent,
-            );
-        }
-        winui::expose(&r, egui::Role::Tab, t.label(), true, Some(on));
-        if r.clicked() && !on {
-            picked = Some(t);
-        }
+fn nav_bar(ui: &mut Ui, at: egui::Rect, tab: Tab, rail: bool) -> Option<Tab> {
+    let dests: Vec<crate::phonekit::Dest> = Tab::ALL
+        .iter()
+        .map(|t| crate::phonekit::Dest {
+            icon: t.icon(),
+            label: t.label(),
+        })
+        .collect();
+    let chosen = Tab::ALL.iter().position(|t| *t == tab).unwrap_or(0);
+    let id = egui::Id::unique("phone-nav");
+    if rail {
+        crate::phonekit::nav_rail(ui, at, id, &dests, chosen)
+    } else {
+        crate::phonekit::nav_bar(ui, at, id, &dests, chosen)
     }
-    picked
+    .map(|k| Tab::ALL[k])
 }
 
-/// The bottom bar's background in `at` (English): the surface and its top line.
-fn bar_back(ui: &Ui, at: egui::Rect) {
-    let p = ui.painter();
-    let s = winui::rect(at);
-    p.rect_filled(s, 0.0, colors().phone_surface);
-    p.hline(
-        s.x_range(),
-        s.min.y + 0.5,
-        egui::Stroke::new(1.0, colors().phone_line),
-    );
-}
-
-/// A page's top bar in `at` (English): the surface and its bottom line.
+/// A page's top bar in `at` (English): Material's small top app bar's surface (no line: the
+/// page's own colour runs on behind the status bar above it).
 fn top_bar(ui: &Ui, at: egui::Rect) {
-    let p = ui.painter();
-    let s = winui::rect(at);
-    p.rect_filled(s, 0.0, colors().phone_surface);
-    p.hline(
-        s.x_range(),
-        s.max.y - 0.5,
-        egui::Stroke::new(1.0, colors().phone_line),
+    ui.painter()
+        .rect_filled(winui::rect(at), 0.0, crate::phonekit::tones().surface);
+}
+
+/// The Downloads (and Queues) page's top bar's height: Material's 64 dp, or a compact 48 on a
+/// short screen (a phone on its side), where the list needs the height.
+fn main_bar_h(ctx: &egui::Context) -> f32 {
+    if ctx.content_rect().height() < 480.0 {
+        TOUCH
+    } else {
+        BAR_H
+    }
+}
+
+/// A top-level page's title in its top bar, from English x `x`: Title Large, cut to `width`.
+fn bar_title(ui: &Ui, top: egui::Rect, x: f32, title: &str, width: f32) {
+    let s = winui::rect(egui::Rect::from_min_size(
+        pos2(x, top.min.y),
+        egui::vec2(width, 0.0),
+    ));
+    let start = if winui::rtl() { s.max.x } else { s.min.x };
+    let g = crate::phonekit::layout(
+        ui,
+        title,
+        crate::phonekit::Type::TitleLarge.font_capped(1.5),
+        crate::phonekit::tones().on_surface,
+        width,
+        1,
     );
+    let gh = g.size().y;
+    crate::phonekit::draw_from_start(ui, g, start, top.center().y - gh / 2.0);
 }
 
 /// MDM's icon at English `at` (mirrored in a right-to-left interface).
-fn logo(ui: &Ui, at: egui::Rect) {
+pub(crate) fn logo(ui: &Ui, at: egui::Rect) {
     let screen = winui::rect(at);
     egui::Image::from_bytes(
         "bytes://mdm-48.png",
         include_bytes!("../assets/icons/app/mdm-48.png"),
     )
     .paint_at(ui, screen);
-}
-
-/// A card at `screen`: the surface, 8 pt corners, its edge.
-pub(crate) fn card(p: &egui::Painter, screen: egui::Rect) {
-    p.rect_filled(screen, 8.0, colors().phone_surface);
-    p.rect_stroke(
-        screen,
-        8.0,
-        egui::Stroke::new(1.0, colors().phone_line),
-        egui::StrokeKind::Inside,
-    );
-}
-
-/// A progress bar at `screen`, `frac` (0 to 1) of it in `fill`: the track, its edge, 2 pt
-/// corners (the desktop's meter, in the phone's colours).
-pub(crate) fn meter(p: &egui::Painter, screen: egui::Rect, frac: f32, fill: egui::Color32) {
-    p.rect_filled(screen, 2.0, colors().phone_track);
-    let frac = frac.clamp(0.0, 1.0);
-    if frac > 0.0 {
-        let w = screen.width() * frac;
-        let done = if winui::rtl() {
-            egui::Rect::from_min_max(pos2(screen.max.x - w, screen.min.y), screen.max)
-        } else {
-            egui::Rect::from_min_size(screen.min, egui::vec2(w, screen.height()))
-        };
-        p.rect_filled(done, 2.0, fill);
-    }
-    p.rect_stroke(
-        screen,
-        2.0,
-        egui::Stroke::new(1.0, colors().phone_track_edge),
-        egui::StrokeKind::Inside,
-    );
 }
 
 /// A button's look ([`phone_button`]).
@@ -1778,43 +2148,6 @@ pub(crate) fn phone_button(
     r
 }
 
-/// The green Add link at English `at`, with its shadow: + and its label.
-fn add_link_button(ui: &mut Ui, at: egui::Rect, label: &str) -> bool {
-    let screen = winui::rect(at);
-    let shadow = egui::epaint::Shadow {
-        offset: [0, 4],
-        blur: 12,
-        spread: 0,
-        color: egui::Color32::from_black_alpha(56),
-    };
-    ui.painter().add(shadow.as_shape(screen, 8.0));
-    let r = phone_button(
-        ui,
-        at,
-        egui::Id::unique("phone-add-link"),
-        "",
-        Face::Go,
-        true,
-        16.0,
-    );
-    let p = ui.painter();
-    let plus = winui::rect(egui::Rect::from_center_size(
-        pos2(at.min.x + 14.0 + 11.0, at.center().y - 1.0),
-        egui::Vec2::ZERO,
-    ))
-    .center();
-    icon(p, plus, 22.0, Ico::Plus, colors().go_ink, 2.6);
-    lead_text(
-        ui,
-        pos2(at.min.x + 14.0 + 22.0 + 8.0, at.center().y - 1.0),
-        label,
-        font_bold(16.0),
-        colors().go_ink,
-    );
-    winui::expose(&r, egui::Role::Button, label, true, None);
-    r.clicked()
-}
-
 /// The phone's drawn icons, after the design's 24-unit outlines.
 #[derive(Clone, Copy)]
 pub(crate) enum Ico {
@@ -1835,6 +2168,27 @@ pub(crate) enum Ico {
     Copy,
     File,
     Pencil,
+    Check,
+    Link,
+    Clock,
+    Speed,
+    Magnet,
+    Palette,
+    Language,
+    Info,
+    Shield,
+    Gear,
+    Bell,
+    Minus,
+    Retry,
+    Error,
+    // --- B: a download's actions.
+    /// Android's share: three dots joined.
+    Share,
+    /// Delete: a bin.
+    Trash,
+    /// Sort: lines growing shorter.
+    Sort,
 }
 
 /// `ico` centred on `c` (screen), `size` pt square, in `color`, its lines `width` (in the
@@ -1977,6 +2331,162 @@ pub(crate) fn icon(
             ]);
             line(&[(14.0, 3.0), (14.0, 8.0), (19.0, 8.0)]);
         }
+        Ico::Minus => line(&[(5.0, 12.0), (19.0, 12.0)]),
+        Ico::Retry => {
+            // A circle's arrow turning back.
+            let pts: Vec<(f32, f32)> = (0..=20)
+                .map(|k| {
+                    let a = std::f32::consts::PI * (0.15 + 1.6 * k as f32 / 20.0);
+                    (12.0 + 7.5 * a.cos(), 12.0 - 7.5 * a.sin())
+                })
+                .collect();
+            line(&pts);
+            line(&[(19.5, 5.0), (19.0, 9.5), (14.8, 8.8)]);
+        }
+        Ico::Share => {
+            for (x, y) in [(17.0, 5.5), (6.5, 12.0), (17.0, 18.5)] {
+                p.circle_stroke(at(x, y), 2.5 * s, stroke);
+            }
+            line(&[(14.8, 6.9), (8.7, 10.6)]);
+            line(&[(8.7, 13.4), (14.8, 17.1)]);
+        }
+        Ico::Trash => {
+            line(&[(4.0, 6.5), (20.0, 6.5)]);
+            line(&[(9.5, 6.5), (9.5, 4.0), (14.5, 4.0), (14.5, 6.5)]);
+            closed(&[(6.0, 6.5), (7.0, 20.0), (17.0, 20.0), (18.0, 6.5)]);
+            line(&[(10.0, 10.0), (10.0, 16.5)]);
+            line(&[(14.0, 10.0), (14.0, 16.5)]);
+        }
+        Ico::Sort => {
+            line(&[(4.0, 7.0), (20.0, 7.0)]);
+            line(&[(4.0, 12.0), (15.0, 12.0)]);
+            line(&[(4.0, 17.0), (10.0, 17.0)]);
+        }
+        Ico::Error => {
+            p.circle_stroke(at(12.0, 12.0), 9.0 * s, stroke);
+            line(&[(12.0, 7.0), (12.0, 13.0)]);
+            p.circle_filled(at(12.0, 16.5), 1.3 * s, color);
+        }
+        Ico::Bell => {
+            line(&[
+                (6.0, 17.0),
+                (6.0, 11.0),
+                (7.0, 7.5),
+                (9.5, 5.0),
+                (12.0, 4.5),
+                (14.5, 5.0),
+                (17.0, 7.5),
+                (18.0, 11.0),
+                (18.0, 17.0),
+            ]);
+            line(&[(4.5, 17.0), (19.5, 17.0)]);
+            line(&[(10.0, 20.0), (14.0, 20.0)]);
+        }
+        Ico::Check => line(&[(5.0, 12.5), (10.0, 17.5), (19.5, 7.0)]),
+        Ico::Link => {
+            // Two links of a chain, slanted.
+            line(&[(10.0, 14.0), (14.0, 10.0)]);
+            line(&[
+                (11.0, 7.0),
+                (13.0, 5.0),
+                (16.0, 4.0),
+                (19.0, 5.0),
+                (20.0, 8.0),
+                (19.0, 11.0),
+                (17.0, 13.0),
+            ]);
+            line(&[
+                (13.0, 17.0),
+                (11.0, 19.0),
+                (8.0, 20.0),
+                (5.0, 19.0),
+                (4.0, 16.0),
+                (5.0, 13.0),
+                (7.0, 11.0),
+            ]);
+        }
+        Ico::Clock => {
+            p.circle_stroke(at(12.0, 12.0), 9.0 * s, stroke);
+            line(&[(12.0, 7.0), (12.0, 12.0), (15.5, 14.0)]);
+        }
+        Ico::Speed => {
+            // A gauge: its arc and its needle.
+            let pts: Vec<(f32, f32)> = (0..=16)
+                .map(|k| {
+                    let a = std::f32::consts::PI * (1.0 + k as f32 / 16.0);
+                    (12.0 + 9.0 * a.cos(), 15.0 + 9.0 * a.sin())
+                })
+                .collect();
+            line(&pts);
+            line(&[(12.0, 15.0), (16.5, 9.5)]);
+            p.circle_filled(at(12.0, 15.0), 1.6 * s, color);
+        }
+        Ico::Magnet => {
+            line(&[
+                (6.0, 4.0),
+                (6.0, 12.0),
+                (7.0, 16.0),
+                (9.5, 18.5),
+                (12.0, 19.0),
+                (14.5, 18.5),
+                (17.0, 16.0),
+                (18.0, 12.0),
+                (18.0, 4.0),
+            ]);
+            line(&[
+                (10.0, 4.0),
+                (10.0, 12.0),
+                (12.0, 14.5),
+                (14.0, 12.0),
+                (14.0, 4.0),
+            ]);
+            line(&[(6.0, 8.0), (10.0, 8.0)]);
+            line(&[(14.0, 8.0), (18.0, 8.0)]);
+        }
+        Ico::Palette => {
+            p.circle_stroke(at(12.0, 12.0), 9.0 * s, stroke);
+            for (x, y) in [(8.0, 10.0), (12.0, 7.5), (16.0, 10.0)] {
+                p.circle_filled(at(x, y), 1.4 * s, color);
+            }
+            p.circle_stroke(at(13.5, 15.5), 2.0 * s, stroke);
+        }
+        Ico::Language => {
+            // A letter A beside a character's strokes, the usual sign for languages.
+            line(&[(3.0, 6.0), (13.0, 6.0)]);
+            line(&[(8.0, 4.0), (8.0, 6.0)]);
+            line(&[(11.0, 6.0), (9.5, 10.5), (6.5, 13.5), (4.0, 15.0)]);
+            line(&[(6.5, 9.0), (9.0, 12.5), (11.5, 14.0)]);
+            line(&[(11.0, 21.0), (15.5, 11.0), (20.0, 21.0)]);
+            line(&[(12.8, 17.5), (18.2, 17.5)]);
+        }
+        Ico::Info => {
+            p.circle_stroke(at(12.0, 12.0), 9.0 * s, stroke);
+            line(&[(12.0, 11.0), (12.0, 17.0)]);
+            p.circle_filled(at(12.0, 7.8), 1.3 * s, color);
+        }
+        Ico::Shield => closed(&[
+            (12.0, 3.0),
+            (19.0, 6.0),
+            (19.0, 11.0),
+            (17.5, 16.0),
+            (12.0, 21.0),
+            (6.5, 16.0),
+            (5.0, 11.0),
+            (5.0, 6.0),
+        ]),
+        Ico::Gear => {
+            p.circle_stroke(at(12.0, 12.0), 3.0 * s, stroke);
+            let pts: Vec<(f32, f32)> = (0..=48)
+                .map(|k| {
+                    let a = std::f32::consts::TAU * k as f32 / 48.0;
+                    // Eight teeth: the radius steps between 6.5 and 9.
+                    let tooth = ((a * 8.0 / std::f32::consts::TAU + 0.25).fract() < 0.5) as u8;
+                    let r = if tooth == 1 { 9.0 } else { 6.8 };
+                    (12.0 + r * a.cos(), 12.0 + r * a.sin())
+                })
+                .collect();
+            line(&pts);
+        }
     }
 }
 
@@ -2000,22 +2510,129 @@ enum RowState {
     Stopped,
     /// Complete (or can't start): its folder.
     Done,
+    /// Failed: Retry, with the reason in its line.
+    Failed,
 }
 
 /// One row of the phone's list, worked out from its download and its desktop row.
+/// A finished download's time on its row (N4), as a phone says it: "Today 10:42",
+/// "Yesterday 18:05", "30 November" (day and month in the order Options → Regional or the
+/// system gives), with the year when it isn't this one. The clock is the regional one too.
+pub(crate) fn row_when(stored: &str) -> String {
+    let Some(t) = crate::model::stamp_time(stored) else {
+        return String::new();
+    };
+    when_on(
+        t,
+        crate::clock::now().date_naive(),
+        crate::regional::current(),
+    )
+}
+
+/// A time as the phone says it ([`row_when`]'s words: "Today 10:42", "30 November"), no seconds.
+/// (The browser's block lists use it: built for Android and its tests.)
+#[cfg_attr(
+    not(any(target_os = "android", feature = "android-core")),
+    allow(dead_code)
+)]
+pub(crate) fn phone_when(t: chrono::NaiveDateTime) -> String {
+    when_on(
+        t,
+        crate::clock::now().date_naive(),
+        crate::regional::current(),
+    )
+}
+
+/// [`row_when`] for time `t`, on day `today`, in formats `f`.
+fn when_on(
+    t: chrono::NaiveDateTime,
+    today: chrono::NaiveDate,
+    f: crate::regional::Formats,
+) -> String {
+    use chrono::{Datelike, Timelike};
+    let day = t.date();
+    let time = crate::i18n::ltr(&crate::regional::clock_time_in(
+        f.clock24,
+        t.hour(),
+        t.minute(),
+    ));
+    if day == today {
+        return crate::i18n::fmt(
+            // i18n: the phone's download row: when it finished, today; {time} = 10:42 or 10:42 AM
+            crate::i18n::t("Today {time}"),
+            &[("time", &time)],
+        );
+    }
+    if today.pred_opt() == Some(day) {
+        return crate::i18n::fmt(
+            // i18n: the phone's download row: when it finished, yesterday; {time} = 10:42 or 10:42 AM
+            crate::i18n::t("Yesterday {time}"),
+            &[("time", &time)],
+        );
+    }
+    let month = crate::i18n::t(crate::scheduler::MONTHS[day.month0() as usize]);
+    let date = match f.order {
+        crate::regional::DateOrder::Dmy => format!("{} {month}", day.day()),
+        _ => format!("{month} {}", day.day()),
+    };
+    if day.year() == today.year() {
+        date
+    } else {
+        format!("{date} {}", day.year())
+    }
+}
+
 struct PhoneRow {
     name: String,
     /// Its type on its tile: the extension, "TOR" for a torrent.
     tile: String,
     tile_ink: egui::Color32,
-    /// Web or Torrent, and the chip's colour.
-    source: String,
-    source_fill: egui::Color32,
     /// How far it is while it isn't complete (the size known).
     progress: Option<f32>,
-    /// Its line: what it is doing and its figures.
+    /// Its line: what it is doing and its figures; the reason when it failed.
     meta: String,
     state: RowState,
+    /// Finished, but its archive's test found it damaged: said in the error colour, as a
+    /// failure is (it isn't shown as a success).
+    damaged: bool,
+    /// What it is doing while nothing is measured yet ([`stage_of`]): its bar then moves without
+    /// a measure, and no size or percentage is shown.
+    stage: Option<crate::phonekit::Stage>,
+}
+
+/// What a download is doing while it has nothing to measure yet, as the engine and the helpers
+/// say it: the stage its row names ([`crate::phonekit::Stage`]). None once bytes or a size come
+/// in, and for a download that isn't running.
+pub(crate) fn stage_of(it: &Item) -> Option<crate::phonekit::Stage> {
+    use crate::phonekit::Stage;
+    use mdm_engine::download::State;
+    if it.testing {
+        return Some(Stage::Finishing);
+    }
+    // A video: the stage its job names (yt-dlp's progress, `Item::stage`).
+    match it.stage()? {
+        model::Stage::InstallingTool => return Some(Stage::InstallingTools),
+        model::Stage::GettingVideo => return Some(Stage::GettingVideo),
+        model::Stage::Merging => return Some(Stage::Merging),
+        model::Stage::Finishing => return Some(Stage::Finishing),
+        model::Stage::Downloading => {}
+    }
+    match it.snap.as_ref().map(|s| &s.state) {
+        Some(State::Merging) => return Some(Stage::Merging),
+        Some(State::Verifying | State::Completing) => return Some(Stage::Finishing),
+        Some(State::Probing) => return Some(Stage::Connecting),
+        _ => {}
+    }
+    if it.downloaded > 0 || it.size.is_some() {
+        return None;
+    }
+    Some(if it.video.is_some() {
+        Stage::GettingVideo
+    } else if it.torrent.is_some() || it.remote.is_some() {
+        Stage::GettingTorrentInfo
+    } else {
+        Stage::Connecting
+    })
 }
 
 impl PhoneRow {
@@ -2023,6 +2640,8 @@ impl PhoneRow {
         let torrent = it.torrent.is_some() || it.remote.is_some();
         let state = if it.live.is_some() {
             RowState::Running
+        } else if it.status == model::Status::Error {
+            RowState::Failed
         } else if it.can_start() {
             RowState::Stopped
         } else {
@@ -2049,41 +2668,76 @@ impl PhoneRow {
             crate::i18n::fmt(
                 crate::i18n::t("{done} of {size}"),
                 &[
-                    ("done", &crate::i18n::ltr(&done)),
-                    ("size", &crate::i18n::ltr(size)),
+                    ("done", &crate::i18n::isolate(&done)),
+                    ("size", &crate::i18n::isolate(size)),
                 ],
             )
         };
+        let stage = stage_of(it);
         let mut parts: Vec<String> = Vec::new();
         match state {
+            RowState::Running if stage.is_some() => {
+                parts.push(stage.map(|s| s.label().to_owned()).unwrap_or_default());
+            }
+            RowState::Failed => {
+                // The reason, in the download's own words (its last error), else the list's.
+                parts.push(
+                    it.error
+                        .as_deref()
+                        .filter(|e| !e.trim().is_empty())
+                        .map(super::phonesystem::plain_error)
+                        .unwrap_or_else(|| row.cells[list::STATUS].clone()),
+                );
+            }
             RowState::Running => {
                 parts.push(
                     size.as_deref()
-                        .map_or_else(|| crate::i18n::ltr(&done), of_size),
+                        .map_or_else(|| crate::i18n::isolate(&done), of_size),
                 );
+                // Short (no decimals): with the time left it fits a phone's line (M4).
                 if !row.cells[list::RATE].is_empty() {
-                    parts.push(crate::i18n::ltr(&row.cells[list::RATE]));
+                    parts.push(crate::i18n::isolate(&phone_rate(it.rate())));
                 }
                 if !row.cells[4].is_empty() {
                     parts.push(row.cells[4].clone());
                 }
+                // Its server can't resume (no ranges): an interruption starts it over (M17).
+                if it.resumable == Some(false) {
+                    // i18n: the phone's row: the server can't resume this download, so a stop or a restart of the app starts it from the beginning
+                    parts.push(crate::i18n::t("can't resume: a stop starts it over").to_owned());
+                }
             }
             RowState::Stopped => {
-                parts.push(crate::i18n::t(row.status_group).to_owned());
+                // The phone says Paused for what the user paused (its Resume goes on), as its
+                // notification and its Pause button do.
+                parts.push(if it.status == model::Status::Stopped {
+                    // i18n: the phone's row and notification: a download the user paused
+                    crate::i18n::t("Paused").to_owned()
+                } else {
+                    crate::i18n::t(row.status_group).to_owned()
+                });
                 if let Some(f) = it.list_fraction() {
                     parts.push(crate::i18n::percent(f, 0));
                 }
                 parts.push(
                     size.as_deref()
-                        .map_or_else(|| crate::i18n::ltr(&done), of_size),
+                        .map_or_else(|| crate::i18n::isolate(&done), of_size),
                 );
+                if it.resumable == Some(false) {
+                    // i18n: the phone's row: a paused download whose server can't resume: Resume starts it from the beginning
+                    parts.push(crate::i18n::t("Resume starts it over").to_owned());
+                }
             }
             RowState::Done => {
                 parts.push(row.cells[list::STATUS].clone());
                 if let Some(s) = &size {
-                    parts.push(crate::i18n::ltr(s));
+                    parts.push(crate::i18n::isolate(s));
                 }
-                if !row.cells[6].is_empty() {
+                // When, as a phone says it (N4): Today 10:42, Yesterday, 30 November.
+                let when = it.last_try.as_deref().or(it.added.as_deref()).map(row_when);
+                if let Some(when) = when.filter(|w| !w.is_empty()) {
+                    parts.push(when);
+                } else if !row.cells[6].is_empty() {
                     parts.push(row.cells[6].clone());
                 }
             }
@@ -2092,8 +2746,6 @@ impl PhoneRow {
             name: crate::i18n::isolate(&it.file_name),
             tile,
             tile_ink,
-            source: crate::i18n::t(if torrent { "Torrent" } else { "Web" }).to_owned(),
-            source_fill: if torrent { c.chip_torrent } else { c.chip_web },
             progress: (state != RowState::Done)
                 .then(|| row.progress.map(|f| f.clamp(0.0, 1.0) as f32))
                 .flatten(),
@@ -2103,6 +2755,8 @@ impl PhoneRow {
                 .collect::<Vec<_>>()
                 .join(" · "),
             state,
+            damaged: it.damaged && it.status == model::Status::Complete && !it.testing,
+            stage,
         }
     }
 
@@ -2112,11 +2766,11 @@ impl PhoneRow {
             name: row.cells[0].clone(),
             tile: String::new(),
             tile_ink: colors().phone_muted,
-            source: crate::i18n::t(&row.cells[list::SOURCE]).to_owned(),
-            source_fill: colors().chip_web,
             progress: None,
             meta: row.cells[list::STATUS].clone(),
             state: RowState::Done,
+            damaged: false,
+            stage: None,
         }
     }
 }
@@ -2135,6 +2789,11 @@ fn set_name_filter(list: &mut list::ListState, query: &str) {
     list.filters[0] = (!query.is_empty()).then(|| list::Filter::Text(query.to_owned()));
 }
 
+/// Whether the download list is scrolled down (Add link folds to its icon then).
+fn list_scrolled_id() -> egui::Id {
+    egui::Id::unique("phone-list-scrolled")
+}
+
 /// Whether the list is in selection mode (kept with the window's memory).
 fn picking_id() -> egui::Id {
     egui::Id::unique("phone-picking")
@@ -2146,154 +2805,147 @@ fn picking_id() -> egui::Id {
 /// (`picking`) a check circle takes the tile's place and the picked rows are tinted. Room is
 /// left under the last row for Add link.
 fn phone_list(ui: &mut Ui, rows: &[PhoneRow], selected: &[bool], picking: bool) -> ListTouch {
+    use crate::phonekit::{self as kit, Type};
+    let t = kit::tones();
     let mut touch = ListTouch::default();
     let width = ui.max_rect().width();
-    let left = ui.max_rect().min.x;
-    // Its own surface: the card's width, mirrored in a right-to-left interface.
-    let _surface = winui::Surface::enter(left, left + width);
-    egui::ScrollArea::vertical()
-        .id_salt("phone-list")
-        .auto_shrink([false, false])
-        .show_rows(ui, ROW_H, rows.len(), |ui, range| {
-            let end = range.end;
-            for i in range {
-                let row = &rows[i];
+    let out = crate::phonekit::scroll(
+        ui,
+        egui::Id::unique("phone-list"),
+        egui::ScrollArea::vertical()
+            .id_salt("phone-list")
+            .auto_shrink([false, false]),
+        |ui| {
+            ui.spacing_mut().item_spacing.y = 0.0;
+            for (i, row) in rows.iter().enumerate() {
+                // Laid out first: the row is as tall as its name (two lines at most), its bar and
+                // its line need, at least Material's two-line row.
+                let text_x = 16.0 + 40.0 + 16.0;
+                let text_w = (width - text_x - 4.0 - TOUCH - 4.0).max(60.0);
+                let name = kit::layout(
+                    ui,
+                    &row.name,
+                    Type::BodyLarge.font(),
+                    t.on_surface,
+                    text_w,
+                    2,
+                );
+                let failed = row.state == RowState::Failed || row.damaged;
+                let meta_ink = if failed {
+                    t.error
+                } else {
+                    t.on_surface_variant
+                };
+                let meta = kit::layout(
+                    ui,
+                    &row.meta,
+                    Type::BodyMedium.font(),
+                    meta_ink,
+                    text_w,
+                    // Its figures wrap rather than being cut (the speed, the time left), more
+                    // lines at a large font size.
+                    if kit::text_scale() > 1.3 { 4 } else { 2 },
+                );
+                let bar = row.stage.is_some()
+                    || (row.progress.is_some()
+                        && matches!(row.state, RowState::Running | RowState::Stopped));
+                let (nh, mh) = (name.size().y, meta.size().y);
+                let h =
+                    (12.0 + nh + if bar { 12.0 } else { 4.0 } + mh + 12.0).max(kit::dp::ROW_TWO);
                 let (screen, r) =
-                    ui.allocate_exact_size(egui::vec2(width, ROW_H), egui::Sense::click());
-                // English, mirrored where drawn.
-                let at = winui::rect(screen);
+                    ui.allocate_exact_size(egui::vec2(width, h), egui::Sense::click());
                 let picked = picking && selected.get(i).copied().unwrap_or(false);
                 if picked {
-                    ui.painter().rect_filled(
-                        screen,
-                        0.0,
-                        colors().phone_accent.gamma_multiply(0.14),
-                    );
+                    ui.painter().rect_filled(screen, 0.0, t.secondary_container);
                 }
-                ripple(ui, screen, &r);
-                let mid = at.center().y;
+                kit::pressed(ui, screen, &r, 0.0, t.on_surface);
+                // The type's tile (or, while picking, the check circle) at the start.
+                let tile_c = pos2(
+                    kit::start_x(screen, 16.0 + 20.0),
+                    screen.min.y + 12.0 + 20.0,
+                );
                 if picking {
                     check_circle(
                         ui,
                         r.id,
-                        winui::rect(egui::Rect::from_center_size(
-                            pos2(at.min.x + 12.0 + 22.0, mid),
-                            egui::vec2(24.0, 24.0),
-                        )),
+                        egui::Rect::from_center_size(tile_c, egui::vec2(24.0, 24.0)),
                         picked,
                     );
                 } else {
-                    tile(
-                        ui,
-                        winui::rect(egui::Rect::from_min_size(
-                            pos2(at.min.x + 12.0, mid - 22.0),
-                            egui::vec2(44.0, 44.0),
-                        )),
-                        &row.tile,
-                        row.tile_ink,
-                    );
-                }
-                // Its own button at its end (not in selection mode).
-                let button = (!picking).then(|| {
-                    egui::Rect::from_min_size(
-                        pos2(at.max.x - 4.0 - TOUCH, mid - TOUCH / 2.0),
-                        egui::vec2(TOUCH, TOUCH),
-                    )
-                });
-                let text_x = at.min.x + 12.0 + 44.0 + 12.0;
-                let text_end = at.max.x
-                    - if button.is_some() {
-                        4.0 + TOUCH + 2.0
+                    let tr = egui::Rect::from_center_size(tile_c, egui::vec2(40.0, 40.0));
+                    ui.painter().rect_filled(tr, 10.0, t.container_high);
+                    if failed {
+                        icon(ui.painter(), tr.center(), 22.0, Ico::Error, t.error, 1.8);
+                    } else if row.tile.is_empty() {
+                        icon(
+                            ui.painter(),
+                            tr.center(),
+                            22.0,
+                            Ico::File,
+                            row.tile_ink,
+                            1.8,
+                        );
                     } else {
-                        12.0
-                    };
-                let text_w = text_end - text_x;
-                let active = row.progress.is_some() || row.state != RowState::Done;
-                let (name_y, meta_y) = if active { (21.5, 59.0) } else { (28.0, 52.5) };
-                // The name, then the source's chip after it.
-                let chip_font = font_bold(11.0);
-                let chip_w = ui
-                    .painter()
-                    .layout_no_wrap(row.source.clone(), chip_font.clone(), colors().chip_text)
-                    .size()
-                    .x
-                    + 12.0;
-                let name = elide(ui, &row.name, font_bold(16.0), text_w - chip_w - 6.0);
-                let name_w = ui
-                    .painter()
-                    .layout_no_wrap(name.clone(), font_bold(16.0), colors().phone_text)
-                    .size()
-                    .x;
-                lead_text(
-                    ui,
-                    pos2(text_x, at.min.y + name_y),
-                    &name,
-                    font_bold(16.0),
-                    colors().phone_text,
-                );
-                let chip = winui::rect(egui::Rect::from_min_size(
-                    pos2(text_x + name_w + 6.0, at.min.y + name_y - 9.0),
-                    egui::vec2(chip_w, 18.0),
-                ));
-                ui.painter().rect_filled(chip, 3.0, row.source_fill);
-                ui.painter().text(
-                    chip.center(),
-                    egui::Align2::CENTER_CENTER,
-                    &row.source,
-                    chip_font,
-                    colors().chip_text,
-                );
-                // The progress bar, moving smoothly to where it is; grey while paused.
-                if active {
-                    let frac = row.progress.unwrap_or(0.0);
-                    let shown = ui
-                        .ctx()
-                        .animate_value_with_time(r.id.with("bar"), frac, 0.35);
-                    let bar = egui::Rect::from_min_size(
-                        pos2(text_x, at.min.y + 37.5),
-                        egui::vec2(text_w, 8.0),
-                    );
-                    let fill = if row.state == RowState::Running {
-                        colors().phone_meter
-                    } else {
-                        colors().phone_paused
-                    };
-                    meter(ui.painter(), winui::rect(bar), shown, fill);
+                        let g = kit::label_galley(
+                            ui,
+                            &row.tile,
+                            Type::LabelSmall.font_capped(1.3),
+                            row.tile_ink,
+                            38.0,
+                        );
+                        let gs = g.size();
+                        ui.painter().galley(tr.center() - gs / 2.0, g, row.tile_ink);
+                    }
                 }
-                let meta = elide(ui, &row.meta, font(13.0), text_w);
-                lead_text(
-                    ui,
-                    pos2(text_x, at.min.y + meta_y),
-                    &meta,
-                    font(13.0),
-                    colors().phone_muted,
-                );
-                ui.painter().hline(
-                    screen.x_range(),
-                    screen.max.y - 0.5,
-                    egui::Stroke::new(1.0, colors().phone_grid),
-                );
-                // Its own button, over the row (a tap on it isn't one on the row).
+                let x = kit::start_x(screen, text_x);
+                let mut y = screen.min.y + 12.0;
+                kit::draw_from_start(ui, name, x, y);
+                y += nh;
+                if bar {
+                    let b = kit::from_start(x, y + 6.0, text_w, 4.0);
+                    match (row.stage, row.progress) {
+                        // Nothing measured yet: the bar moves without a measure.
+                        (Some(_), _) | (None, None) => {
+                            kit::linear_busy(ui, b, t.primary, t.secondary_container);
+                        }
+                        (None, Some(f)) => {
+                            let shown = ui.ctx().animate_value_with_time(r.id.with("bar"), f, 0.35);
+                            let fill = if row.state == RowState::Running {
+                                t.primary
+                            } else {
+                                t.outline
+                            };
+                            kit::progress(ui, b, shown, fill, t.secondary_container);
+                        }
+                    }
+                    y += 12.0;
+                } else {
+                    y += 4.0;
+                }
+                kit::draw_from_start(ui, meta, x, y);
+                // Its own button at its end (not while picking), a 48 dp target.
                 let mut on_button = false;
-                if let Some(b) = button {
-                    let bs = winui::rect(b);
+                if !picking {
+                    let c = pos2(kit::end_x(screen, 4.0 + TOUCH / 2.0), tile_c.y);
+                    let bs = egui::Rect::from_center_size(c, egui::vec2(TOUCH, TOUCH));
                     let br = ui.interact(bs, r.id.with("own"), egui::Sense::click());
                     on_button |= br.hovered() || br.is_pointer_button_down_on();
                     row_button(ui, bs, row.state, &row.name, &br);
                     if br.clicked() {
+                        kit::haptic();
                         touch.action = Some((i, row.state));
                     }
                 }
-                let speech = format!("{}, {}, {}", row.name, row.source, row.meta);
+                let speech = format!("{}, {}", row.name, row.meta);
                 winui::expose(&r, egui::Role::ListItem, &speech, true, Some(picked));
                 let held = !on_button && held_long(ui, &r);
-                // The release that ends a long press is no tap: it picked the row already.
                 let after_hold = r.clicked()
                     && ui.data_mut(|d| d.remove_temp::<bool>(r.id.with("held-done")).is_some());
                 if r.secondary_clicked() {
                     let p = r.interact_pointer_pos().unwrap_or(screen.center());
                     touch.menu = Some((i, p));
                 } else if held {
+                    kit::haptic();
                     touch.tapped = Some((i, true));
                     ui.data_mut(|d| d.insert_temp(r.id.with("held-done"), true));
                 } else if r.clicked() && !after_hold && !on_button {
@@ -2301,10 +2953,14 @@ fn phone_list(ui: &mut Ui, rows: &[PhoneRow], selected: &[bool], picking: bool) 
                 }
             }
             // Room under the last row for Add link, which floats over the list's end.
-            if end == rows.len() && !picking {
-                ui.add_space(84.0);
+            if !picking {
+                ui.add_space(56.0 + 16.0 + 16.0);
             }
-        });
+        },
+    );
+    let scrolled = out.state.clamped_offset().y > 8.0;
+    ui.ctx()
+        .data_mut(|d| d.insert_temp(list_scrolled_id(), scrolled));
     touch
 }
 
@@ -2322,79 +2978,13 @@ pub(crate) fn kind_ink(name: &str) -> egui::Color32 {
     }
 }
 
-/// A folder's icon centred on `c` (screen), `size` pt: filled, with its edge.
-pub(crate) fn folder_icon(p: &egui::Painter, c: Pos2, size: f32) {
-    let s = size / 24.0;
-    let at = |pts: &[(f32, f32)]| -> Vec<Pos2> {
-        pts.iter()
-            .map(|(x, y)| c + egui::vec2((x - 12.0) * s, (y - 12.0) * s))
-            .collect()
-    };
-    // Filled in two convex parts (its tab, its body), then edged all round.
-    let tab = [(3.0, 7.0), (5.0, 5.0), (9.0, 5.0), (11.0, 7.0)];
-    let body = [
-        (3.0, 7.0),
-        (19.0, 7.0),
-        (21.0, 9.0),
-        (21.0, 17.0),
-        (19.0, 19.0),
-        (5.0, 19.0),
-        (3.0, 17.0),
-    ];
-    for part in [&tab[..], &body[..]] {
-        p.add(egui::Shape::convex_polygon(
-            at(part),
-            colors().phone_folder,
-            egui::Stroke::NONE,
-        ));
-    }
-    p.add(egui::Shape::closed_line(
-        at(&[
-            (3.0, 7.0),
-            (5.0, 5.0),
-            (9.0, 5.0),
-            (11.0, 7.0),
-            (19.0, 7.0),
-            (21.0, 9.0),
-            (21.0, 17.0),
-            (19.0, 19.0),
-            (5.0, 19.0),
-            (3.0, 17.0),
-        ]),
-        egui::Stroke::new(1.0, colors().phone_folder_edge),
-    ));
-}
-
-/// A file type's tile at `screen`: its extension in its kind's colour (a page when it has none).
-pub(crate) fn tile(ui: &Ui, screen: egui::Rect, text: &str, ink: egui::Color32) {
-    let p = ui.painter();
-    p.rect_filled(screen, 6.0, colors().phone_tile);
-    p.rect_stroke(
-        screen,
-        6.0,
-        egui::Stroke::new(1.0, colors().phone_line),
-        egui::StrokeKind::Inside,
-    );
-    if text.is_empty() {
-        icon(p, screen.center(), 22.0, Ico::File, ink, 1.8);
-    } else {
-        p.text(
-            screen.center(),
-            egui::Align2::CENTER_CENTER,
-            text,
-            font_bold(11.0),
-            ink,
-        );
-    }
-}
-
 /// A row's own button at `screen`: Pause while it runs, Resume when it can go on (both in the
 /// accent), its folder when it is done.
 fn row_button(ui: &Ui, screen: egui::Rect, state: RowState, name: &str, r: &egui::Response) {
     let c = screen.center();
     if r.is_pointer_button_down_on() {
         ui.painter()
-            .rect_filled(screen.shrink(2.0), 6.0, colors().phone_grid);
+            .circle_filled(c, 20.0, crate::phonekit::state_layer(colors().phone_text));
     }
     let (ico, ink, label) = match state {
         RowState::Running => (
@@ -2415,6 +3005,12 @@ fn row_button(ui: &Ui, screen: egui::Rect, state: RowState, name: &str, r: &egui
             // i18n: a finished download's own button in the phone's list; {name} its file's name
             crate::i18n::t("Open the folder of {name}"),
         ),
+        RowState::Failed => (
+            Ico::Retry,
+            crate::phonekit::tones().error,
+            // i18n: a failed download's own button in the phone's list; {name} its file's name
+            crate::i18n::t("Retry {name}"),
+        ),
     };
     icon(ui.painter(), c, 22.0, ico, ink, 1.8);
     winui::expose(
@@ -2424,42 +3020,6 @@ fn row_button(ui: &Ui, screen: egui::Rect, state: RowState, name: &str, r: &egui
         true,
         None,
     );
-}
-
-/// Where a finger pressed `r` (at `screen`): a circle spreading from it while it is down, fading
-/// once let go, as Android's lists answer a touch.
-fn ripple(ui: &Ui, screen: egui::Rect, r: &egui::Response) {
-    let key = r.id.with("ripple");
-    let now = ui.input(|i| i.time);
-    let down = r.is_pointer_button_down_on();
-    let mut state = ui.data(|d| d.get_temp::<(Pos2, f64, Option<f64>)>(key));
-    if down {
-        if state.is_none_or(|(_, _, up)| up.is_some()) {
-            let at = ui
-                .input(|i| i.pointer.press_origin())
-                .unwrap_or(screen.center());
-            state = Some((at, now, None));
-        }
-    } else if let Some((at, start, None)) = state {
-        state = Some((at, start, Some(now)));
-    }
-    let Some((at, start, up)) = state else {
-        return;
-    };
-    let grow = ((now - start) / 0.35).min(1.0) as f32;
-    let fade = up.map_or(1.0, |u| 1.0 - ((now - u) / 0.25).min(1.0) as f32);
-    if fade <= 0.0 {
-        ui.data_mut(|d| d.remove::<(Pos2, f64, Option<f64>)>(key));
-        return;
-    }
-    ui.data_mut(|d| d.insert_temp(key, (at, start, up)));
-    let reach = screen.width().max(screen.height());
-    let eased = 1.0 - (1.0 - grow).powi(3);
-    let p = ui
-        .painter()
-        .with_clip_rect(screen.intersect(ui.clip_rect()));
-    p.circle_filled(at, reach * eased, colors().row_pressed.gamma_multiply(fade));
-    ui.ctx().request_repaint();
 }
 
 /// Selection mode's check circle at `screen`: filled with a tick when `on` (growing in), a ring
@@ -2584,11 +3144,6 @@ fn bar_button(
     label: &str,
 ) -> bool {
     let screen = winui::rect(at);
-    let r = ui.interact(screen, egui::Id::unique(id), egui::Sense::click());
-    let p = ui.painter();
-    if r.is_pointer_button_down_on() {
-        p.rect_filled(screen.shrink(2.0), 6.0, colors().phone_grid);
-    }
     let ico = match glyph {
         Glyph::More => Ico::More,
         Glyph::Close => Ico::Close,
@@ -2596,43 +3151,15 @@ fn bar_button(
         Glyph::SelectAll => Ico::SelectAll,
         Glyph::Search => Ico::Search,
     };
-    icon(p, screen.center(), 22.0, ico, colors().phone_text, 1.8);
-    winui::expose(&r, egui::Role::Button, label, true, None);
-    r.clicked()
-}
-
-/// A button of the bottom bar in selection mode at English `at`: the toolbar's icon over its
-/// label; true when tapped.
-fn bottom_button(ui: &mut Ui, at: egui::Rect, icon: Icon, label: &str, enabled: bool) -> bool {
-    let screen = winui::rect(at);
-    let sense = if enabled {
-        egui::Sense::click()
-    } else {
-        egui::Sense::hover()
-    };
-    let r = ui.interact(screen, egui::Id::unique(("phone-bottom", label)), sense);
-    if r.is_pointer_button_down_on() {
-        ui.painter()
-            .rect_filled(screen.shrink(6.0), 8.0, colors().phone_grid);
-    }
-    let img = egui::Rect::from_center_size(
-        pos2(screen.center().x, screen.min.y + 26.0),
-        egui::vec2(24.0, 24.0),
-    );
-    icon.image(enabled).paint_at(ui, img);
-    ui.painter().text(
-        pos2(screen.center().x, screen.min.y + 50.0),
-        egui::Align2::CENTER_CENTER,
+    crate::phonekit::icon_button(
+        ui,
+        screen.center(),
+        egui::Id::unique(id),
+        ico,
         label,
-        font(12.0),
-        if enabled {
-            colors().phone_text
-        } else {
-            colors().text_disabled
-        },
-    );
-    winui::expose(&r, egui::Role::Button, label, enabled, None);
-    enabled && r.clicked()
+        crate::phonekit::tones().on_surface,
+    )
+    .clicked()
 }
 
 /// How long the menu sheet takes to slide away as it closes (seconds).
@@ -2708,10 +3235,13 @@ fn menu_sheet<C: Clone>(
     let mut result = PopupResult::Open;
     let mut inside =
         ui.new_child(egui::UiBuilder::new().max_rect(sheet.shrink2(egui::vec2(0.0, 8.0))));
-    egui::ScrollArea::vertical()
-        .id_salt(("phone-menu", serial, path.len()))
-        .auto_shrink([false, false])
-        .show(&mut inside, |ui| {
+    crate::phonekit::scroll(
+        &mut inside,
+        egui::Id::unique(("phone-menu", serial, path.len())),
+        egui::ScrollArea::vertical()
+            .id_salt(("phone-menu", serial, path.len()))
+            .auto_shrink([false, false]),
+        |ui| {
             let width = ui.max_rect().width();
             if let Some(title) = title {
                 let (at, r) = ui.allocate_exact_size(
@@ -2774,7 +3304,8 @@ fn menu_sheet<C: Clone>(
                     }
                 }
             }
-        });
+        },
+    );
     let outside = scrim.clicked()
         && !scrim
             .interact_pointer_pos()
@@ -2917,5 +3448,54 @@ impl App {
         self.commands_wait = true;
         self.tick(ctx);
         self.commands_wait = false;
+    }
+}
+
+/// A transfer rate as a phone shows it: whole kilobytes, or megabytes with one decimal, in the
+/// interface's number format and its short unit ("0 KB/s", "1.2 MB/s"; M16, not "0.000 KB/sec").
+pub(crate) fn phone_rate(speed: f64) -> String {
+    // Worked out from the number, not from the desktop's text: a language with its own digits
+    // (Arabic) can't be parsed back, and showed the desktop's "0.000" (re-check 3).
+    model::phone_speed(speed)
+}
+
+#[cfg(test)]
+mod when_tests {
+    use crate::regional::{DateOrder, Formats};
+
+    /// What `super::when_on` says, without its direction marks.
+    fn when_on(t: chrono::NaiveDateTime, d: chrono::NaiveDate, f: Formats) -> String {
+        super::when_on(t, d, f)
+            .chars()
+            .filter(|c| !matches!(c, '\u{200e}' | '\u{200f}' | '\u{2066}'..='\u{2069}'))
+            .collect()
+    }
+
+    fn at(s: &str) -> chrono::NaiveDateTime {
+        chrono::NaiveDateTime::parse_from_str(s, "%Y-%m-%d %H:%M").unwrap()
+    }
+
+    /// N4: a finished row says Today, Yesterday or the day and month (the year when it isn't
+    /// this one), in the regional order and clock.
+    #[test]
+    fn a_rows_time_as_a_phone_says_it() {
+        let today = chrono::NaiveDate::from_ymd_opt(2026, 11, 30).unwrap();
+        let f = Formats {
+            custom: true,
+            order: DateOrder::Dmy,
+            clock24: true,
+            week_start: 1,
+        };
+        assert_eq!(when_on(at("2026-11-30 10:42"), today, f), "Today 10:42");
+        assert_eq!(when_on(at("2026-11-29 18:05"), today, f), "Yesterday 18:05");
+        assert_eq!(when_on(at("2026-03-02 09:00"), today, f), "2 March");
+        assert_eq!(when_on(at("2025-03-02 09:00"), today, f), "2 March 2025");
+        let us = Formats {
+            order: DateOrder::Mdy,
+            clock24: false,
+            ..f
+        };
+        assert_eq!(when_on(at("2026-03-02 09:00"), today, us), "March 2");
+        assert!(when_on(at("2026-11-30 21:41"), today, us).starts_with("Today 9:41"));
     }
 }

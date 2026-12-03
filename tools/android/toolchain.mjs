@@ -301,6 +301,14 @@ export function cargoNdkVersion() {
   return m ? { text: m[0], major: Number(m[1]) } : null;
 }
 
+/** A .properties value as Java's Properties.load reads it (\: \= \\ \t \n \uXXXX). */
+function unescapeProperty(v) {
+  return v.replace(/\\(u[0-9a-fA-F]{4}|.)/g, (_, c) => {
+    if (c.length === 5) return String.fromCharCode(Number.parseInt(c.slice(1), 16));
+    return { t: "\t", n: "\n", r: "\r", f: "\f" }[c] ?? c;
+  });
+}
+
 /** The release key's properties file (MDM_ANDROID_KEYSTORE_PROPS), checked without showing a secret. */
 export function keystoreProps() {
   const file = process.env.MDM_ANDROID_KEYSTORE_PROPS;
@@ -309,7 +317,7 @@ export function keystoreProps() {
   const props = {};
   for (const line of fs.readFileSync(file, "utf8").split(/\r?\n/)) {
     const m = line.match(/^\s*([A-Za-z]+)\s*[=:]\s*(.*?)\s*$/);
-    if (m && !line.trim().startsWith("#")) props[m[1]] = m[2];
+    if (m && !line.trim().startsWith("#")) props[m[1]] = unescapeProperty(m[2]);
   }
   const missing = ["storeFile", "storePassword", "keyAlias", "keyPassword"].filter((k) => !props[k]);
   if (missing.length) return { error: `${file} lacks ${missing.join(", ")}` };
@@ -323,7 +331,11 @@ export function keystoreProps() {
       if (!ignored) return { error: `${f} is inside the repository and not ignored by git: move it out (android/RELEASING.md)` };
     }
   }
-  return { file, store, alias: props.keyAlias };
+  const key = { file, store, alias: props.keyAlias };
+  // The passwords, for the signing step's programs only (sign-release.mjs hands them over in
+  // their environment): not enumerable, so that no printing of this object shows them.
+  Object.defineProperty(key, "passwords", { value: { store: props.storePassword, key: props.keyPassword }, enumerable: false });
+  return key;
 }
 
 /**

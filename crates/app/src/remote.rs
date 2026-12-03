@@ -298,6 +298,8 @@ pub struct Lookup {
     /// Someone waits for it at the computer: a look-up that fails says so (a paired device's
     /// is only logged).
     pub tell: bool,
+    /// An aria2 program added it (#2171): its GID, the files it chose, whether it starts paused.
+    pub aria2: Option<crate::app::aria2::Lookup>,
 }
 
 #[cfg(test)]

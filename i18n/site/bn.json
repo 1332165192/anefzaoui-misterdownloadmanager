@@ -74,6 +74,10 @@
    "source": "A code signature lets Windows show who published a program and check that it wasn't changed after it was built. When a release of Mister Download Manager (\"MDM\") is signed, its signature covers the Windows files that come from this project:",
    "text": "একটি কোড স্বাক্ষর Windows-কে দেখাতে দেয় কে একটি প্রোগ্রাম প্রকাশ করেছে এবং এটি তৈরি হওয়ার পরে পরিবর্তন করা হয়নি তা পরীক্ষা করতে দেয়। যখন Mister Download Manager (\"MDM\")-এর একটি রিলিজ সাইন করা হয়, তখন এর স্বাক্ষর এই প্রোজেক্ট থেকে আসা Windows ফাইলগুলোকে কভার করে:"
   },
+  "01579d403b821195": {
+   "source": "<x1/> pull requests",
+   "text": "<x1/>টি পুল রিকোয়েস্ট"
+  },
   "015f73be8184c2cb": {
    "source": "Yes. MDM writes its progress as it goes, so after a lost connection, a crash or a restart it carries on where it stopped. Before resuming it checks that the file on the server hasn't changed. When a download address has expired, <g1>Refresh download address</g1> lets you give it a fresh one and keep the data. See <g2>Resume a broken download</g2>.",
    "text": "হ্যাঁ। MDM ডাউনলোডের অগ্রগতি সংরক্ষণ করে, তাই সংযোগ বিচ্ছিন্ন হলে, ক্র্যাশ করলে বা কম্পিউটার পুনরায় চালু করলে এটি যেখানে থেমেছিল, সেখান থেকেই আবার শুরু হয়। আবার শুরু করার আগে এটি দেখে যে সার্ভারের ফাইলটি পরিবর্তিত হয়েছে কি না। ডাউনলোডের ঠিকানার মেয়াদ শেষ হয়ে গেলে, <g1>ডাউনলোডের ঠিকানা রিফ্রেশ করুন</g1> ব্যবহার করে নতুন ঠিকানা দিয়ে ডেটা অক্ষত রাখতে পারেন। দেখুন <g2>বিচ্ছিন্ন হয়ে যাওয়া ডাউনলোড আবার শুরু করুন</g2>।"
@@ -133,6 +137,10 @@
   "02371ffa84de243f": {
    "source": "Yes. Put downloads in a queue and let the Scheduler start it at a set time, stop it at another, and even shut down or put the computer to sleep when the queue is done. See <g1>Download overnight</g1>.",
    "text": "হ্যাঁ। ডাউনলোডগুলিকে একটি সারিতে রাখুন এবং সময়সূচী অনুযায়ী একটি নির্দিষ্ট সময়ে শুরু করতে দিন, অন্য একটি সময়ে বন্ধ করতে দিন, এবং সারি শেষ হলে কম্পিউটার বন্ধ বা স্লিপ মোডে নিয়ে যেতে দিন। <g1>সারা রাত ডাউনলোড করুন</g1> দেখুন।"
+  },
+  "0245d77c13641db8": {
+   "source": "Its own HTTP proxy, instead of Options'.",
+   "text": "বিকল্পের পরিবর্তে এর নিজস্ব HTTP প্রক্সি।"
   },
   "0255cefc03d71cf4": {
    "source": "<g1><g2>Keep some speed for everything else</g2></g1> — cap MDM so browsing and calls stay smooth.",
@@ -230,6 +238,10 @@
    "source": "<g1>Help → About Mister Download Manager</g1> shows the version you have.",
    "text": "<g1>সহায়তা → Mister Download Manager সম্পর্কে</g1> থেকে আপনার ব্যবহৃত সংস্করণটি দেখা যায়।"
   },
+  "030e42728ee6a418": {
+   "source": "<g1>Pull requests</g1><g2><x3/> people</g2>",
+   "text": "<g1>পুল রিকোয়েস্ট</g1><g2><x3/> জন</g2>"
+  },
   "031da5c20d1881e4": {
    "source": "Everything the Scheduler can do →",
    "text": "সময়সূচী কী কী করতে পারে →"
@@ -249,6 +261,10 @@
   "033cc1f2a579cf52": {
    "source": "Architecture",
    "text": "আর্কিটেকচার"
+  },
+  "03567bd0e0a2c229": {
+   "source": "<g1>Downloads from a private window</g1> aren't shown to aria2's programs.",
+   "text": "<g1>প্রাইভেট উইন্ডো থেকে ডাউনলোডগুলো</g1> aria2-এর প্রোগ্রামগুলোতে দেখানো হয় না।"
   },
   "03615f08519b4f49": {
    "source": "<g1>Tasks → Link grabber...</g1> opens the same window empty: paste text with links in it (<g2>Ctrl+V</g2>). See <g3>Link grabber and archives</g3> for the packages, the archive password and extracting archives when they are downloaded.",
@@ -278,9 +294,17 @@
    "source": "Answers about Mister Download Manager: is it free, is it safe, how it compares with IDM, browsers, videos, torrents, speed, Mac and Linux, and more.",
    "text": "Mister Download Manager সম্পর্কে উত্তর: এটি কি বিনামূল্যে, এটি কি নিরাপদ, IDM, ব্রাউজার, ভিডিও, টরেন্ট, গতি, Mac এবং Linux এর সাথে এর তুলনা এবং আরও অনেক কিছু।"
   },
+  "03f5e40f80ba93d1": {
+   "source": "<g1>AriaNg</g1> is a web page that controls aria2. To point it at MDM:",
+   "text": "<g1>AriaNg</g1> হলো একটি ওয়েব পেজ যা aria2 নিয়ন্ত্রণ করে। এটিকে MDM-এর দিকে নির্দেশ করতে:"
+  },
   "03f6065d45b64f00": {
    "source": "Windows: no more crash on a computer where Direct3D can't start, when a window opened during the switch to OpenGL (<g1>#337</g1>).",
    "text": "Windows: Direct3D শুরু হতে না পারলে আর ক্র্যাশ করবে না, যখন OpenGL-এ স্যুইচ করার সময় একটি উইন্ডো খোলা হয়েছিল (<g1>#337</g1>)।"
+  },
+  "03f69ec578a8eefc": {
+   "source": "<g1>AriaNg</g1>, the web page many people use to control aria2, shows MDM's downloads and adds to them: point its RPC settings at MDM and tick <g2>Let web pages use it</g2>. Browser add-ons that send their downloads to aria2 send them to MDM the same way, and a script needs a few lines of JSON. NAS users set it with <x3/> on <g4>a server without a window</g4>.",
+   "text": "<g1>AriaNg</g1>, যে ওয়েব পেজটি অনেকে aria2 নিয়ন্ত্রণ করতে ব্যবহার করে, সেটি MDM-এর ডাউনলোডগুলো দেখায় এবং সেগুলোতে যোগ করে: এর RPC সেটিংস MDM-এর দিকে নির্দেশ করুন এবং <g2>ওয়েব পেজগুলোকে এটি ব্যবহার করতে দিন</g2> টিক দিন। ব্রাউজার অ্যাড-অনগুলো যা তাদের ডাউনলোড aria2-তে পাঠায়, সেগুলো একই উপায়ে MDM-এ পাঠায়, এবং একটি স্ক্রিপ্টের জন্য কয়েক লাইন JSON প্রয়োজন। NAS ব্যবহারকারীরা <x3/> ব্যবহার করে <g4>একটি উইন্ডোহীন সার্ভারে</g4> এটি সেট করে।"
   },
   "03f8c46be74abce4": {
    "source": "<g1>Where a download's server is</g1> (<g2>#140</g2>): <g3>Download File Info</g3>, the progress window and <g4>Properties</g4> show the server's country, with its flag, and its round trip, such as <g5>about 24 ms (near)</g5>, in green, amber or red. The country comes from a table that ships with MDM (<g6>IP to Country Lite by DB-IP</g6>, CC BY 4.0, refreshed with each release), looked up on the computer: no address is sent anywhere. The time is measured from the download's own connections, with nothing extra sent. Through a proxy MDM says so instead of guessing, and a CDN's server (Cloudflare, CloudFront, Fastly, Akamai and others) is said to be the CDN's, not the site owner's. Properties keeps what the last run saw. MDM is about 770 KB larger (the table 674 KB, the flags 95 KB).",
@@ -874,6 +898,10 @@
    "source": "Mister Download Manager comes with an <g1>MCP</g1> server, <x2/>, so an AI assistant (Claude, Cursor, VS Code and others) can list, add, pause, resume and remove downloads in the user's running MDM. It is a <g3>local</g3> server: the assistant starts it on the user's computer, next to the app, and it talks only to the MDM there. There is no MCP server on this website. Its <g4>server card</g4> describes it, and <g5>AI assistants</g5> says how to set it up.",
    "text": "Mister Download Manager একটি <g1>MCP</g1> সার্ভার, <x2/> সহ আসে, যাতে একটি এআই অ্যাসিস্ট্যান্ট (Claude, Cursor, VS Code এবং অন্যান্য) ব্যবহারকারীর চলমান MDM-এ ডাউনলোডগুলো তালিকাভুক্ত করতে, যোগ করতে, বিরতি দিতে, পুনরায় শুরু করতে এবং বাদ দিতে পারে। এটি একটি <g3>লোকাল</g3> সার্ভার: অ্যাসিস্ট্যান্ট এটি ব্যবহারকারীর কম্পিউটারে, অ্যাপের পাশে চালু করে, এবং এটি শুধুমাত্র সেখানকার MDM-এর সাথে কথা বলে। এই ওয়েবসাইটে কোনো MCP সার্ভার নেই। এর <g4>সার্ভার কার্ড</g4> এটি বর্ণনা করে, এবং <g5>এআই অ্যাসিস্ট্যান্ট</g5> এটি কীভাবে সেট আপ করতে হয় তা বলে।"
   },
+  "0af827a95b219569": {
+   "source": "Reload the page. AriaNg shows MDM's downloads, and its <g1>New</g1> adds to MDM.",
+   "text": "পেজটি পুনরায় লোড করুন। AriaNg MDM-এর ডাউনলোডগুলো দেখায়, এবং এর <g1>নতুন</g1> MDM-এ যোগ করে।"
+  },
   "0afe7d2cb5cea1a9": {
    "source": "Portable mode — Mister Download Manager help",
    "text": "পোর্টেবল মোড — Mister Download Manager সাহায্য"
@@ -962,6 +990,10 @@
    "source": "<g1>Streams served as plain text, from addresses without .m3u8 or .mpd</g1> (<g2>#171</g2>): some players load their stream from such an address, and the extension didn't know it as one. The button over the video, the right-click menu and <g3>Media on this page</g3> then sent the page alone, which yt-dlp answered \"Unsupported URL\". Now, when one of them is used and no stream is known, the extension reads the start of what the player fetched (a few kilobytes, never on sight) and recognises an HLS playlist or a DASH manifest.",
    "text": "<g1>সাধারণ টেক্সট হিসাবে পরিবেশিত স্ট্রিম, .m3u8 বা .mpd ছাড়া ঠিকানা থেকে</g1> (<g2>#171</g2>): কিছু প্লেয়ার এই ধরনের ঠিকানা থেকে তাদের স্ট্রিম লোড করে, এবং এক্সটেনশন এটিকে একটি স্ট্রিম হিসাবে চিনত না। ভিডিওর উপরের বোতাম, রাইট-ক্লিক মেনু এবং <g3>এই পৃষ্ঠার মিডিয়া</g3> তখন শুধুমাত্র পৃষ্ঠাটি পাঠাত, যার উত্তরে yt-dlp \"Unsupported URL\" দিত। এখন, যখন তাদের মধ্যে একটি ব্যবহার করা হয় এবং কোনো স্ট্রিম জানা না থাকে, তখন এক্সটেনশন প্লেয়ার যা এনেছিল তার শুরুটা পড়ে (কয়েক কিলোবাইট, কখনও দেখা যায় না) এবং একটি HLS প্লেলিস্ট বা একটি DASH ম্যানিফেস্ট চিনতে পারে।"
   },
+  "0bc792cb600aca13": {
+   "source": "The options an add takes, as aria2 writes them:",
+   "text": "একটি যোগ করার জন্য aria2 যেভাবে অপশনগুলো লেখে:"
+  },
   "0bf05d42ffbd0dfa": {
    "source": "<g1>The DNS you choose.</g1> With a DNS other than the system's in <g2>Options → Connection → DNS</g2> (Cloudflare, Google, Quad9, AdGuard, NextDNS or your own), MDM asks it, over HTTPS, TLS or TCP, for the addresses of the servers it downloads from. That service sees those names and your IP address, under its own privacy terms.",
    "text": "<g1>আপনার নির্বাচিত DNS।</g1> <g2>সেটিংস → সংযোগ → DNS</g2>-এ সিস্টেমের DNS ছাড়া অন্য কোনো DNS (Cloudflare, Google, Quad9, AdGuard, NextDNS বা আপনার নিজস্ব) ব্যবহার করলে, MDM HTTPS, TLS বা TCP-এর মাধ্যমে সেটিকে জিজ্ঞাসা করে, যে সার্ভারগুলি থেকে এটি ডাউনলোড করে সেগুলির ঠিকানা জানতে। সেই পরিষেবা তার নিজস্ব গোপনীয়তা শর্তাবলীর অধীনে সেই নামগুলি এবং আপনার IP ঠিকানা দেখতে পায়।"
@@ -1006,6 +1038,10 @@
    "source": "Drag on blank space",
    "text": "খালি জায়গায় ড্র্যাগ করুন"
   },
+  "0c7bc9ed7120c6b4": {
+   "source": "<g1>Clearing results</g1> hides them from aria2's programs only, and the hidden ones stay hidden after a restart; a finished or failed download stays in MDM's list until you remove it there.",
+   "text": "<g1>ফলাফল পরিষ্কার করা</g1> শুধুমাত্র aria2-এর প্রোগ্রামগুলো থেকে সেগুলোকে লুকিয়ে রাখে, এবং লুকানোগুলো পুনরায় চালু করার পরেও লুকানো থাকে; একটি সম্পূর্ণ বা ব্যর্থ ডাউনলোড MDM-এর তালিকায় থাকে যতক্ষণ না আপনি সেখান থেকে এটি বাদ দেন।"
+  },
   "0c8a10d45ddc4891": {
    "source": "<g1>Help → Check for updates</g1> updates each copy to the files for its own processor.",
    "text": "<g1>সহায়তা → আপডেটের জন্য পরীক্ষা করুন</g1> প্রতিটি কপিকে তার নিজস্ব প্রসেসরের ফাইলগুলোতে আপডেট করে।"
@@ -1041,6 +1077,10 @@
   "0cdaa5a3dd07f272": {
    "source": "Archives (zip, 7z, rar, tar, gz, xz), and <g1>Link grabber</g1>.",
    "text": "আর্কাইভ (zip, 7z, rar, tar, gz, xz) এবং <g1>লিঙ্ক গ্র্যাবার</g1>।"
+  },
+  "0ced7f462d56f19b": {
+   "source": "Many programs hand downloads to aria2 over its JSON-RPC. MDM answers the same calls, so AriaNg, the add-ons and userscripts made for aria2, NAS dashboards and your scripts send their downloads to MDM instead, with nothing to change on their side but the address and the secret.",
+   "text": "অনেক প্রোগ্রাম তাদের JSON-RPC ব্যবহার করে aria2-তে ডাউনলোড পাঠায়। MDM একই কলগুলোর উত্তর দেয়, তাই AriaNg, aria2-এর জন্য তৈরি অ্যাড-অন ও ইউজারস্ক্রিপ্ট, NAS ড্যাশবোর্ড এবং আপনার স্ক্রিপ্টগুলো তাদের ডাউনলোড MDM-এ পাঠাতে পারে, তাদের দিকে ঠিকানা ও গোপনীয়তা ছাড়া আর কিছুই পরিবর্তন করতে হবে না।"
   },
   "0d03d14add627780": {
    "source": "That is already your rating. Pick another number of stars to change it.",
@@ -1230,6 +1270,10 @@
    "source": "comes with every download of MDM and works without the app running. <x1/> downloads a file over several connections with a progress line, <g2>Ctrl+C</g2> pauses it and <x3/> carries on later. <x4/> downloads a video, and <x5/> a torrent or only some of its files. <x6/> and <x7/> say what there is to choose before you download. <x8/> lists every option, and a command that fails exits with code 1.",
    "text": "MDM-এর প্রতিটি ডাউনলোডের সাথে আসে এবং অ্যাপটি চালু না থাকলেও কাজ করে। <x1/> একটি অগ্রগতি লাইন সহ একাধিক সংযোগের মাধ্যমে একটি ফাইল ডাউনলোড করে, <g2>Ctrl+C</g2> এটিকে বিরতি দেয় এবং <x3/> পরে চালিয়ে যায়। <x4/> একটি ভিডিও ডাউনলোড করে, এবং <x5/> একটি টরেন্ট বা এর কিছু ফাইল ডাউনলোড করে। <x6/> এবং <x7/> ডাউনলোড করার আগে কী কী নির্বাচন করতে হবে তা বলে। <x8/> প্রতিটি বিকল্প তালিকাভুক্ত করে, এবং একটি ব্যর্থ কমান্ড কোড 1 সহ প্রস্থান করে।"
   },
+  "0fe74c223a5346ef": {
+   "source": "aria2's JSON-RPC (#2171): <x1/> over HTTP and WebSocket on 127.0.0.1 (and, when allowed, the remote control's local network addresses); each call checked (<x2/> secret, <x3/>, <x4/>) and asked of the app as an <x5/>; the notifications from what changed in the list",
+   "text": "aria2-এর JSON-RPC (#2171): <x1/> HTTP এবং WebSocket-এর মাধ্যমে 127.0.0.1-এ (এবং, অনুমতি থাকলে, রিমোট কন্ট্রোলের স্থানীয় নেটওয়ার্ক ঠিকানাগুলোতে); প্রতিটি কল যাচাই করা হয় (<x2/> গোপন, <x3/>, <x4/>) এবং অ্যাপকে <x5/> হিসেবে জিজ্ঞাসা করা হয়; তালিকায় যা পরিবর্তিত হয়েছে তার বিজ্ঞপ্তিগুলো"
+  },
   "10068bf8d08f9e51": {
    "source": "A download's progress window can go there as well, with its Minimize or with its <g1>Hide to the notification area</g1> button: a short dash with an arrow down to the corner.",
    "text": "ডাউনলোডের অগ্রগতির উইন্ডোটিও সেখানে পাঠানো যায়—ছোট করুন বোতাম বা <g1>বিজ্ঞপ্তি এলাকায় লুকান</g1> বোতাম দিয়ে। বোতামটিতে কোণার দিকে নির্দেশ করা তীরসহ একটি ছোট ড্যাশ থাকে।"
@@ -1249,6 +1293,10 @@
   "1058e8be7cc50b7e": {
    "source": "High contrast",
    "text": "উচ্চ বৈসাদৃশ্য"
+  },
+  "107b184bab0a201e": {
+   "source": "As aria2 (MDM saves its list by itself).",
+   "text": "aria2-এর মতো (MDM তার তালিকা নিজে সংরক্ষণ করে)।"
   },
   "10825ce1e4e377bf": {
    "source": "Tasks → Import → From IDM export file",
@@ -1381,6 +1429,10 @@
   "1214d36ab497a361": {
    "source": "What it understands",
    "text": "কী কী বোঝে"
+  },
+  "121547227d53b1ef": {
+   "source": "What MDM answers",
+   "text": "MDM কী উত্তর দেয়"
   },
   "122b4774c8baea8e": {
    "source": "With the MDM extension, clicking a download link in your browser hands the download to MDM. MDM gets the address together with the page it came from (the referrer), your cookies for the site and the browser's User-Agent, so downloads that need you to be signed in still work. It also gets the address the browser's own download had reached: when a site refuses MDM the link itself (a one-time link the browser has already used, or a site that lets only browsers ask for its links), MDM goes on from there once, without your cookies if it is another site. When a site's bot check (Cloudflare's, for one) or its refusal of programs (FileHippo's <g1>412 Precondition Failed</g1>) turns MDM's own connection away, MDM asks once more connecting the way your browser does (the same handshake, settings and order of headers), with your browser's User-Agent and its cookies for that site only, and downloads on it with as many connections as any download, each asking for its part of the file (on one connection when the site refuses parts there); your proxy, network adapter and speed limits apply as usual. The pieces of a video stream (HLS, DASH) go the same way when the site's check refuses them. Some checks (SourceForge's) refuse anything that calls itself a browser without connecting exactly like one, and let a program that says what it is through: when that connection is refused too, MDM asks once more under its own name (<x2/> and its version, or the User-Agent you typed in <g3>Options → Downloads</g3>), with the same cookies and referrer, and remembers the site until MDM closes, so its next downloads, and a paused one when it resumes, go that way at once. It solves no challenge: a site that still wants one answered (some Cloudflare checks ask it of every visitor, for the site's pages too) refuses again, and MDM says <g4>this site lets only browsers through</g4>; Alt+click the link to leave the download to the browser, which opens the link, passes the check and keeps the file.",
@@ -2258,6 +2310,10 @@
    "source": ": the user that owns those folders (MDM runs as no particular user).",
    "text": ": যে ব্যবহারকারী সেই ফোল্ডারগুলির মালিক (MDM কোনো নির্দিষ্ট ব্যবহারকারী হিসাবে চলে না)।"
   },
+  "1d0ee9eee63e6f99": {
+   "source": "<g1>Web pages kept out.</g1> A request must be sent to one of this computer's names or addresses, so a web page that points its own name at your computer (DNS rebinding) is refused. A web page of another site can't call it, nor read its answers, unless you tick <g2>Let web pages use it</g2>; even then, only with the secret. JSONP isn't answered. A WebSocket must send a call with the secret within 10 seconds or it is closed, and it is told of downloads only after it has.",
+   "text": "<g1>ওয়েব পেজগুলো বাইরে রাখা হয়েছে।</g1> একটি অনুরোধ এই কম্পিউটারের একটি নাম বা ঠিকানায় পাঠাতে হবে, তাই একটি ওয়েব পেজ যা আপনার কম্পিউটারে তার নিজের নাম নির্দেশ করে (DNS রিবাইন্ডিং) তা প্রত্যাখ্যান করা হয়। অন্য সাইটের একটি ওয়েব পেজ এটি কল করতে পারে না, বা এর উত্তর পড়তে পারে না, যদি না আপনি <g2>ওয়েব পেজগুলোকে এটি ব্যবহার করতে দিন</g2> টিক দেন; এমনকি তখনও, শুধুমাত্র গোপন কী সহ। JSONP-এর উত্তর দেওয়া হয় না। একটি WebSocket-কে 10 সেকেন্ডের মধ্যে গোপন কী সহ একটি কল পাঠাতে হবে অন্যথায় এটি বন্ধ হয়ে যাবে, এবং এটি ডাউনলোড সম্পর্কে শুধুমাত্র তখনই জানতে পারে যখন এটি পাঠিয়েছে।"
+  },
   "1d26bf9aebfa246c": {
    "source": "The main window in Arabic, laid out right to left.",
    "text": "আরবিতে প্রধান উইন্ডো, ডান থেকে বামে বিন্যস্ত।"
@@ -2470,6 +2526,10 @@
    "source": "Click <g1>Start Download</g1>.",
    "text": "<g1>ডাউনলোড শুরু করুন</g1> ক্লিক করুন।"
   },
+  "2059c6bd482215a1": {
+   "source": "<g1>aria2 RPC...</g1> — programs made for aria2 (AriaNg, browser add-ons, scripts) send their downloads to MDM: on or off (off by default), its port (6800), whether the local network and web pages may call it, and its secret. Beside the button, what it does now. See <g2>Use MDM as an aria2 RPC server</g2>.",
+   "text": "<g1>aria2 RPC...</g1> — aria2-এর জন্য তৈরি প্রোগ্রামগুলো (AriaNg, ব্রাউজার অ্যাড-অন, স্ক্রিপ্ট) তাদের ডাউনলোড MDM-এ পাঠায়: চালু বা বন্ধ (ডিফল্টভাবে বন্ধ), এর পোর্ট (6800), স্থানীয় নেটওয়ার্ক এবং ওয়েব পেজ এটি কল করতে পারবে কিনা, এবং এর গোপন কোড। বাটনের পাশে, এটি এখন কী করছে। দেখুন <g2>MDM-কে aria2 RPC সার্ভার হিসেবে ব্যবহার করুন</g2>।"
+  },
   "20614bb35ecf2799": {
    "source": "It notes where page loads' redirects started and ended (in memory, for two minutes), so MDM gets the address you clicked, not only where it led.",
    "text": "পৃষ্ঠা লোডের রিডাইরেক্ট কোথা থেকে শুরু হয়ে কোথায় শেষ হয়েছে, তা এটি দুই মিনিটের জন্য মেমরিতে রাখে। এতে MDM আপনি যে ঠিকানায় ক্লিক করেছেন, সেটি পায়—শুধু যে ঠিকানায় সেটি নিয়ে গেছে, তা নয়।"
@@ -2494,6 +2554,10 @@
    "source": "Issues",
    "text": "সমস্যা"
   },
+  "20915bdf9462c821": {
+   "source": "Options: Remote, aria2 RPC",
+   "text": "বিকল্প: রিমোট, aria2 RPC"
+  },
   "2093764abde5cdfe": {
    "source": "Links to a PDF or a video file, which the browser would open itself, go to MDM too when their type is listed. To leave one to the browser, hold <g1>Alt</g1> while clicking it: the browser opens it as a plain click would. Any other link: right-click it and choose <g2>Download with Mister Download Manager</g2>, which takes any type.",
    "text": "PDF বা ভিডিও ফাইলের লিংক, যা ব্রাউজার নিজেই খুলবে, সেগুলোর ধরন তালিকাভুক্ত থাকলে MDM-এও চলে আসে। কোনো লিংক ব্রাউজারে রাখতে চাইলে, সেটিতে ক্লিক করার সময় <g1>Alt</g1> চেপে ধরুন: ব্রাউজার সাধারণ ক্লিকের মতোই সেটি খুলবে। অন্য যেকোনো লিংক: সেটিতে রাইট-ক্লিক করুন এবং <g2>Mister Download Manager দিয়ে ডাউনলোড করুন</g2> বেছে নিন, যা যেকোনো ধরনের ফাইল ডাউনলোড করতে পারে।"
@@ -2501,6 +2565,10 @@
   "20a97913c89bc8d2": {
    "source": "The main window in the Metro theme",
    "text": "মেট্রো থিমে প্রধান উইন্ডো"
+  },
+  "20b8ddc4a8565539": {
+   "source": "<g1>Let web pages use it (AriaNg in a browser tab)</g1> — off: programs, scripts and browser add-ons can call MDM, but a web page of another site can't (as aria2 without its <x2/>). Tick it to use AriaNg in a browser tab.",
+   "text": "<g1>ওয়েব পেজগুলোকে এটি ব্যবহার করতে দিন (ব্রাউজার ট্যাবে AriaNg)</g1> — বন্ধ: প্রোগ্রাম, স্ক্রিপ্ট এবং ব্রাউজার অ্যাড-অনগুলো MDM-কে কল করতে পারে, কিন্তু অন্য কোনো সাইটের একটি ওয়েব পেজ পারে না (যেমন <x2/> ছাড়া aria2)। ব্রাউজার ট্যাবে AriaNg ব্যবহার করতে এটি টিক দিন।"
   },
   "20bfe390ea3f70e6": {
    "source": "Can I use it without installing it?",
@@ -2513,6 +2581,10 @@
   "20e3deb3f4421710": {
    "source": "The download list",
    "text": "ডাউনলোড তালিকা"
+  },
+  "20e88b64287fefa7": {
+   "source": "<g1>Secret</g1> — what every call carries, aria2's \"RPC secret token\". MDM makes a long random one the first time; <g2>Copy secret</g2> copies it, <g3>New secret</g3> makes another (programs then need the new one), and you can type your own (at least 16 characters, no spaces).",
+   "text": "<g1>গোপন কী</g1> — প্রতিটি কল যা বহন করে, aria2-এর “RPC সিক্রেট টোকেন”। MDM প্রথমবার একটি দীর্ঘ এলোমেলো কী তৈরি করে; <g2>গোপন কী কপি করুন</g2> এটি কপি করে, <g3>নতুন গোপন কী</g3> আরেকটি তৈরি করে (তখন প্রোগ্রামগুলোর নতুন কী প্রয়োজন হয়), এবং আপনি আপনার নিজের কী টাইপ করতে পারেন (কমপক্ষে 16টি অক্ষর, কোনো স্পেস নেই)।"
   },
   "20f267a167115451": {
    "source": "<g1>Direct3D 12, Vulkan and Metal support:</g1> MDM draws with Direct3D 12 on Windows; Vulkan on Linux and Metal on macOS are options.",
@@ -2565,6 +2637,10 @@
   "216583d42da33e52": {
    "source": "On macOS only an administrator can schedule a wake, so the option is greyed. MDM doesn't ask for an administrator's password. An administrator can have the Mac wake every day a minute before the queue starts, for example at 10:59 PM for a queue that starts at 11:00 PM:",
    "text": "macOS-এ শুধু প্রশাসকই কম্পিউটার জাগানোর সময়সূচি সেট করতে পারেন, তাই বিকল্পটি নিষ্ক্রিয় থাকে। MDM প্রশাসকের পাসওয়ার্ড চায় না। উদাহরণস্বরূপ, প্রশাসক প্রতিদিন কিউ শুরুর এক মিনিট আগে Mac-কে জাগানোর ব্যবস্থা করতে পারেন: রাত 11:00টায় শুরু হওয়া কিউয়ের জন্য রাত 10:59টায়:"
+  },
+  "216eae12c95fa610": {
+   "source": "Everyone who sent a pull request, opened an issue or commented on GitHub since version <x1/>.",
+   "text": "যারা <x1/> সংস্করণ থেকে GitHub-এ পুল রিকোয়েস্ট পাঠিয়েছেন, ইস্যু খুলেছেন বা মন্তব্য করেছেন, তাদের সবাইকে ধন্যবাদ।"
   },
   "2171be975f40efe2": {
    "source": "<g1>Moving from IDM</g1><g2>Your IDM list comes over in one file, each download with its address, referrer and cookies.</g2>",
@@ -2698,6 +2774,10 @@
    "source": "<g1>Linux .deb / .rpm</g1><g2>Debian, Ubuntu · Fedora, openSUSE</g2>",
    "text": "<g1>Linux .deb / .rpm</g1><g2>Debian, Ubuntu · Fedora, openSUSE</g2>"
   },
+  "23166e908cba2fd2": {
+   "source": "<g1>Folders.</g1> A program on this computer may choose any folder, as MDM's command line can, but a network share (<x2/>) only when it is one of MDM's download folders. Everyone else (a web page, a browser add-on, a device on the local network) may only choose one of MDM's download folders or a folder inside one, never a network share or a <x3/> path. A file's name is always a plain name.",
+   "text": "<g1>ফোল্ডার।</g1> এই কম্পিউটারের একটি প্রোগ্রাম যেকোনো ফোল্ডার বেছে নিতে পারে, যেমন MDM-এর কমান্ড লাইন পারে, কিন্তু একটি নেটওয়ার্ক শেয়ার (<x2/>) শুধুমাত্র তখনই যখন এটি MDM-এর ডাউনলোড ফোল্ডারগুলোর মধ্যে একটি হয়। অন্য সবাই (একটি ওয়েব পেজ, একটি ব্রাউজার অ্যাড-অন, স্থানীয় নেটওয়ার্কের একটি ডিভাইস) শুধুমাত্র MDM-এর ডাউনলোড ফোল্ডারগুলোর মধ্যে একটি বা তার ভেতরের একটি ফোল্ডার বেছে নিতে পারে, কখনোই একটি নেটওয়ার্ক শেয়ার বা একটি <x3/> পাথ নয়। একটি ফাইলের নাম সবসময় একটি সাধারণ নাম হয়।"
+  },
   "231728c894d7a9d9": {
    "source": "Changing it later",
    "text": "পরে পরিবর্তন করা"
@@ -2749,6 +2829,10 @@
   "2396a8c1cb17f0e5": {
    "source": "<g1>Speed limiter</g1><g2>Mister Download Manager</g2>",
    "text": "<g1>স্পিড লিমিটার</g1><g2>Mister Download Manager</g2>"
+  },
+  "23a0195755db8cf1": {
+   "source": "MDM's own browser add-on does more for MDM than these can: it hands over the cookies and page a download needs, the browser's own download once MDM has it, and videos and link lists. See <g1>Browser integration</g1>.",
+   "text": "MDM-এর নিজস্ব ব্রাউজার অ্যাড-অন এগুলোর চেয়ে MDM-এর জন্য আরও বেশি কিছু করে: এটি একটি ডাউনলোডের জন্য প্রয়োজনীয় কুকিজ এবং পেজ, MDM-এর কাছে একবার ব্রাউজারের নিজস্ব ডাউনলোড, এবং ভিডিও ও লিংক তালিকা হস্তান্তর করে। <g1>ব্রাউজার ইন্টিগ্রেশন</g1> দেখুন।"
   },
   "23a248be6a89bd47": {
    "source": "<g1>All questions</g1><g2>Troubleshooting</g2><g3>Report an issue</g3>",
@@ -2934,6 +3018,10 @@
    "source": "The dividers in the link grabber's and Add torrent's tables",
    "text": "লিঙ্ক গ্র্যাবার এবং টরেন্ট যোগ করুন-এর টেবিলের বিভাজক"
   },
+  "25c79a5314d21a6d": {
+   "source": "Methods",
+   "text": "পদ্ধতি"
+  },
   "25e1ffe092788c2a": {
    "source": "<g1>Download File Info</g1>, the progress window and <g2>Properties</g2> show where a download's server is: its country's flag and name, then the time a round trip to it takes, such as <g3>about 24 ms (near)</g3>.",
    "text": "<g1>ফাইল তথ্য ডাউনলোড করুন</g1>, প্রগ্রেস উইন্ডো এবং <g2>বৈশিষ্ট্য</g2> দেখায় একটি ডাউনলোডের সার্ভার কোথায়: এর দেশের পতাকা এবং নাম, তারপর সেখানে একটি রাউন্ড ট্রিপের সময়, যেমন <g3>প্রায় 24 মি.সে. (কাছে)</g3>।"
@@ -3066,6 +3154,10 @@
    "source": "Tool",
    "text": "টুল"
   },
+  "27569ab930f2a776": {
+   "source": "<g1>Not answered:</g1> <x2/>, <x3/>, <x4/>, <x5/> and <x6/> (MDM isn't shut down over RPC). Programs that call them get aria2's \"method not found\".",
+   "text": "<g1>উত্তর দেওয়া হয় না:</g1> <x2/>, <x3/>, <x4/>, <x5/> এবং <x6/> (MDM RPC-এর মাধ্যমে বন্ধ করা হয় না)। যে প্রোগ্রামগুলো এগুলো কল করে তারা aria2-এর \"method not found\" পায়।"
+  },
   "27697049fdab5d97": {
    "source": "What a report contains",
    "text": "একটি রিপোর্টে কী থাকে"
@@ -3153,6 +3245,10 @@
   "285bca50f6f03a0a": {
    "source": "Start Download: the progress window shows it coming in.",
    "text": "ডাউনলোড শুরু করুন: প্রগ্রেস উইন্ডো দেখায় এটি আসছে।"
+  },
+  "285f9660234b4a77": {
+   "source": "it answers the local network too (in Docker: publish <x1/> and set this)",
+   "text": "এটি স্থানীয় নেটওয়ার্কেও সাড়া দেয় (ডকারে: <x1/> প্রকাশ করুন এবং এটি সেট করুন)"
   },
   "2868ce2360dd7819": {
    "source": "In place, for a nearly full disk",
@@ -3814,6 +3910,10 @@
    "source": "Does it support FTP?",
    "text": "এটি কি FTP সমর্থন করে?"
   },
+  "3118b89d42f99e88": {
+   "source": "Programs made for aria2 (#2171) call <x1/> as they call aria2 (its manual's RPC interface, not its code). <x2/> reads a request or a batch, checks the secret on every call (each one in <x3/> too), reads each method's parameters and aria2's options (<x4/>), and asks the app through the command channel: <x5/> (every download as aria2 sees it, a <x6/>), <x7/>, <x8/> and <x9/> by GID. The app answers from its own list (<x10/>, a child module of <x11/>): an add goes through <x12/> and <x13/> as the remote control's does, with the request's own settings in <x14/>; a torrent through the same look-up as a paired device's. A download's GID is saved with it (<x15/>), or made from its id. The removed downloads' results and the torrents being looked up are kept in memory, as aria2 keeps its results.",
+   "text": "aria2-এর জন্য তৈরি প্রোগ্রামগুলো (#2171) <x1/>-কে কল করে, যেমন তারা aria2-কে কল করে (এর ম্যানুয়ালের RPC ইন্টারফেস, এর কোড নয়)। <x2/> একটি অনুরোধ বা একটি ব্যাচ পড়ে, প্রতিটি কলে গোপনীয়তা যাচাই করে (প্রতিটি <x3/>-তেও), প্রতিটি পদ্ধতির প্যারামিটার এবং aria2-এর বিকল্পগুলো (<x4/>) পড়ে, এবং কমান্ড চ্যানেলের মাধ্যমে অ্যাপকে জিজ্ঞাসা করে: <x5/> (aria2 যেমন দেখে, প্রতিটি ডাউনলোড, একটি <x6/>), <x7/>, <x8/> এবং GID দ্বারা <x9/>। অ্যাপ তার নিজস্ব তালিকা থেকে উত্তর দেয় (<x10/>, <x11/>-এর একটি চাইল্ড মডিউল): একটি যোগ করা রিমোট কন্ট্রোলের মতো <x12/> এবং <x13/>-এর মাধ্যমে যায়, অনুরোধের নিজস্ব সেটিংস <x14/>-এ থাকে; একটি টরেন্ট একটি জোড়া ডিভাইসের মতো একই লুক-আপের মাধ্যমে যায়। একটি ডাউনলোডের GID এর সাথে সংরক্ষণ করা হয় (<x15/>), অথবা এর আইডি থেকে তৈরি করা হয়। সরানো ডাউনলোডগুলোর ফলাফল এবং যে টরেন্টগুলো লুক-আপ করা হচ্ছে সেগুলো মেমরিতে রাখা হয়, যেমন aria2 তার ফলাফল রাখে।"
+  },
   "3119a32ef52a6c93": {
    "source": "A window's headline (Tahoma Bold): the browser extension's, the helpers'",
    "text": "একটি উইন্ডোর শিরোনাম (Tahoma Bold): ব্রাউজার এক্সটেনশনের, সহায়কগুলির"
@@ -3933,6 +4033,10 @@
   "32e3899aac6c6245": {
    "source": "not to use it to break copy protection (DRM): MDM doesn't do this and isn't meant to;",
    "text": "কপি সুরক্ষা (DRM) ভাঙতে এটি ব্যবহার না করা: MDM এ কাজ করে না এবং এ জন্য তৈরি করা হয়নি;"
+  },
+  "32ebfe08c9b71383": {
+   "source": "checks each request before reading it: the generation (a restart, a new secret, closes what was open), <x1/> (the remote control's <x2/>, against DNS rebinding), who sends it (no <x3/>, an extension's or the server's own; another site's page only when the user lets pages in, and then with CORS for it), and a caller's pace after a wrong secret. The WebSocket answers calls the same way and carries the notifications: while one is open, the server asks for the list every second (at once after a change) and <x4/> says what moved. It is held to 127.0.0.1 in tests and test copies, as the remote control is (<x5/>).",
+   "text": "প্রতিটি অনুরোধ পড়ার আগে যাচাই করে: জেনারেশন (একটি পুনরায় শুরু, একটি নতুন গোপনীয়তা, যা খোলা ছিল তা বন্ধ করে), <x1/> (রিমোট কন্ট্রোলের <x2/>, DNS রিবাইন্ডিং-এর বিরুদ্ধে), কে এটি পাঠাচ্ছে (কোনো <x3/> নয়, একটি এক্সটেনশনের বা সার্ভারের নিজস্ব; অন্য সাইটের পেজ শুধুমাত্র যখন ব্যবহারকারী পেজগুলোকে অনুমতি দেয়, এবং তখন এর জন্য CORS সহ), এবং একটি ভুল গোপনীয়তার পরে একজন কলকারীর গতি। WebSocket একই উপায়ে কলগুলোর উত্তর দেয় এবং বিজ্ঞপ্তিগুলো বহন করে: যখন একটি খোলা থাকে, সার্ভার প্রতি সেকেন্ডে তালিকার জন্য জিজ্ঞাসা করে (পরিবর্তনের পরপরই) এবং <x4/> বলে কী সরানো হয়েছে। এটি পরীক্ষা এবং পরীক্ষামূলক কপিগুলোতে 127.0.0.1-এ রাখা হয়, যেমন রিমোট কন্ট্রোল (<x5/>)।"
   },
   "32fb24f8fa4bd39c": {
    "source": "<g1>Type</g1>: what the proxy speaks. <g2>HTTP</g2> (the usual web proxy), <g3>HTTPS</g3> (a web proxy reached over an encrypted connection), <g4>SOCKS5</g4> or <g5>SOCKS4</g5>.",
@@ -4198,6 +4302,10 @@
    "source": "Paste it, get a plain answer",
    "text": "পেস্ট করুন, একটি সহজ উত্তর পান"
   },
+  "374a0bc07e8df70a": {
+   "source": "Use MDM as an aria2 RPC server — Mister Download Manager help",
+   "text": "aria2 RPC সার্ভার হিসেবে MDM ব্যবহার করুন — Mister Download Manager সহায়তা"
+  },
   "374c7ca1306e3af5": {
    "source": "Numbers your language's way, and buttons that fit",
    "text": "আপনার ভাষার রীতি অনুযায়ী সংখ্যা এবং মানানসই বোতাম"
@@ -4309,6 +4417,10 @@
   "385890444f5eb85e": {
    "source": "Decide exactly how MDM reaches the internet, and see where your files come from.",
    "text": "MDM কীভাবে ইন্টারনেটে পৌঁছাবে এবং আপনার ফাইলগুলি কোথা থেকে আসছে, তা সঠিকভাবে নির্ধারণ করুন।"
+  },
+  "38591f4314df0fbb": {
+   "source": "<g1>aria2 RPC</g1><g2>AriaNg, browser add-ons made for aria2, NAS tools and scripts send their downloads to MDM, unchanged.</g2><g3><x4/>Coming with version 0.6.0</g3>",
+   "text": "<g1>aria2 RPC</g1><g2>AriaNg, aria2-এর জন্য তৈরি ব্রাউজার অ্যাড-অন, NAS টুল ও স্ক্রিপ্টগুলো তাদের ডাউনলোড MDM-এ পাঠায়, অপরিবর্তিত অবস্থায়।</g2><g3><x4/>0.6.0 সংস্করণে আসছে</g3>"
   },
   "38984160b93de55e": {
    "source": "<g1>Options → File types → Don't start downloading automatically from the following sites</g1> must not list the site. Names are separated by spaces; a name covers its subdomains (<x2/> covers <x3/>, as <x4/> covers <x5/>; <x6/> matches anything, as in <x7/>), and the files the site's pages link to on another server (a CDN), told by the page the download came from (its referrer). <g8>Edit list ...</g8> below it lists whole addresses to leave alone, one per line (<x9/>).",
@@ -4434,6 +4546,10 @@
    "source": "<g1>Connection...</g1> — for a stopped download: its own User-Agent, request headers, proxy and number of connections, for when it goes on. MDM still checks it is the same file before it writes anything. See <g2>One download's settings</g2>.",
    "text": "<g1>সংযোগ...</g1> — একটি থামানো ডাউনলোডের জন্য: এর নিজস্ব ইউজার-এজেন্ট, রিকোয়েস্ট হেডার, প্রক্সি এবং সংযোগের সংখ্যা, যখন এটি আবার শুরু হয়। MDM কিছু লেখার আগে এটি একই ফাইল কিনা তা পরীক্ষা করে। <g2>একটি ডাউনলোডের সেটিংস</g2> দেখুন।"
   },
+  "39f69afa6e85f9d1": {
+   "source": "<g1>Issues</g1><g2><x3/> people</g2>",
+   "text": "<g1>ইস্যু</g1><g2><x3/> জন</g2>"
+  },
   "3a14e0e8b14737d7": {
    "source": "Choose <g1>Downloads → Speed Limiter → Turn on</g1>.",
    "text": "<g1>ডাউনলোডগুলি → স্পিড লিমিটার → চালু করুন</g1> নির্বাচন করুন।"
@@ -4510,6 +4626,10 @@
    "source": "If existing file is complete, show download complete dialog; otherwise resume it.",
    "text": "ফাইলটি আগে থেকেই সম্পূর্ণ ডাউনলোড হয়ে থাকলে, ডাউনলোড সম্পূর্ণ হওয়ার ডায়ালগ দেখান; অন্যথায়, ডাউনলোডটি আবার শুরু করুন।"
   },
+  "3b362aba00db7b15": {
+   "source": "Starts a paused download again.",
+   "text": "বিরতি দেওয়া ডাউনলোড আবার শুরু করে।"
+  },
   "3b3917328052514f": {
    "source": "Browsers no longer download <x1/> links themselves. Right-click one and choose <g2>Download with Mister Download Manager</g2>, or copy it and use <g3>Add URL</g3>.",
    "text": "ব্রাউজার এখন আর নিজেরা <x1/> লিঙ্ক ডাউনলোড করে না। লিঙ্কে ডান-ক্লিক করে <g2>Mister Download Manager দিয়ে ডাউনলোড করুন</g2> বেছে নিন, অথবা লিঙ্কটি কপি করে <g3>URL যোগ করুন</g3> ব্যবহার করুন।"
@@ -4557,6 +4677,10 @@
   "3ba6d167c2122fa5": {
    "source": "Start a finished gallery again with <g1>Resume</g1> and MDM fetches only the pictures that aren't in its folder yet. The ones you already have are skipped, so following an artist or an album costs nothing but the new pictures.",
    "text": "একটি সম্পূর্ণ গ্যালারি <g1>পুনরায় শুরু করুন</g1> দিয়ে আবার শুরু করুন এবং MDM শুধুমাত্র সেই ছবিগুলি নিয়ে আসে যা এখনও এর ফোল্ডারে নেই। আপনার কাছে যা আছে তা বাদ দেওয়া হয়, তাই একজন শিল্পী বা একটি অ্যালবাম অনুসরণ করতে নতুন ছবি ছাড়া আর কিছুই খরচ হয় না।"
+  },
+  "3ba8c2bc0a728158": {
+   "source": "<g1>Port</g1> — 6800 by default, aria2's own, the one its programs try first. If aria2 itself runs on this computer, choose another port (or stop aria2): the window says when the port is taken.",
+   "text": "<g1>পোর্ট</g1> — ডিফল্টরূপে 6800, aria2-এর নিজস্ব, যা এর প্রোগ্রামগুলো প্রথমে চেষ্টা করে। যদি aria2 নিজেই এই কম্পিউটারে চলে, তাহলে অন্য একটি পোর্ট বেছে নিন (অথবা aria2 বন্ধ করুন): পোর্টটি ব্যবহৃত হলে উইন্ডোটি তা জানায়।"
   },
   "3babdeb29911f643": {
    "source": "Its download links lead to GitHub Releases",
@@ -4613,6 +4737,10 @@
   "3c77dee3eaf67f2c": {
    "source": "The setup or MDM won't start",
    "text": "সেটআপ বা MDM চালু হচ্ছে না"
+  },
+  "3c88139e800446b4": {
+   "source": "<g1>Limits.</g1> A request is at most 16 MB from this computer and 4 MB from the local network, refused by its length before it is read; a few are read at once, each within 30 seconds; a request holding too many JSON values (or a batch of more than 256 calls) is refused before it is parsed; a WebSocket message is at most 2 MB (a larger <x2/> file goes over HTTP), and at most 16 WebSockets are open at once; a connection idle for 30 seconds is closed. Anything that isn't proper JSON-RPC is answered with an error, never taken.",
+   "text": "<g1>সীমা।</g1> একটি অনুরোধ এই কম্পিউটার থেকে সর্বোচ্চ 16 MB এবং স্থানীয় নেটওয়ার্ক থেকে 4 MB হতে পারে, এটি পড়ার আগে এর দৈর্ঘ্য দ্বারা প্রত্যাখ্যান করা হয়; কয়েকটি একসাথে পড়া হয়, প্রতিটি 30 সেকেন্ডের মধ্যে; একটি অনুরোধে খুব বেশি JSON ভ্যালু (বা 256টির বেশি কলের একটি ব্যাচ) থাকলে তা পার্স করার আগে প্রত্যাখ্যান করা হয়; একটি WebSocket বার্তা সর্বোচ্চ 2 MB (একটি বড় <x2/> ফাইল HTTP-এর মাধ্যমে যায়), এবং একসাথে সর্বোচ্চ 16টি WebSocket খোলা থাকতে পারে; 30 সেকেন্ডের জন্য নিষ্ক্রিয় একটি সংযোগ বন্ধ হয়ে যায়। যা কিছু সঠিক JSON-RPC নয় তার উত্তরে একটি ত্রুটি দেওয়া হয়, কখনোই গ্রহণ করা হয় না।"
   },
   "3c89d1c70832ff5f": {
    "source": "MDM checks a secure server's certificate the way your browser does: with your system's trusted certificates (Windows', macOS's, or the Linux CA bundle), and with Mozilla's, the ones Firefox carries. On Windows, Mozilla's are used only when Windows' own don't complete the chain; on macOS and Linux they are added to the system's. A Windows 10 or 11 that hasn't been updated for a while fetches the roots it trusts from Windows Update only when a site first needs one, and behind a proxy that can fail: MDM then goes by Firefox's list, so such a site still downloads. One consequence: a root you removed from the system's store, or marked as not trusted, is still trusted by MDM when Mozilla's list has it, as Firefox trusts it.",
@@ -4849,6 +4977,10 @@
   "3f49a558986438ed": {
    "source": "An encrypted archive is tried with its package's password and your saved passwords first (<g1>Options → Archives → Archive passwords...</g1>, the one that fits moving to the top; a package's password the archive needed joins them), and only then opens the <g2>Archive password</g2> window, which can remember what you type. 7-Zip gets each password on its input, never on its command line. Hover over the download in the list to read what happened: how many files were extracted and where, or why not.",
    "text": "একটি এনক্রিপ্ট করা আর্কাইভ প্রথমে তার প্যাকেজের পাসওয়ার্ড এবং আপনার সংরক্ষিত পাসওয়ার্ডগুলো দিয়ে চেষ্টা করা হয় (<g1>বিকল্প → আর্কাইভ → আর্কাইভ পাসওয়ার্ড...</g1>, যেটি মিলে যায় সেটি উপরে চলে আসে; আর্কাইভের জন্য প্রয়োজনীয় প্যাকেজের পাসওয়ার্ড তাদের সাথে যুক্ত হয়), এবং তারপরেই <g2>আর্কাইভ পাসওয়ার্ড</g2> উইন্ডোটি খোলে, যা আপনার টাইপ করা পাসওয়ার্ড মনে রাখতে পারে। 7-Zip প্রতিটি পাসওয়ার্ড তার ইনপুটে পায়, তার কমান্ড লাইনে কখনো নয়। তালিকায় ডাউনলোডের উপর হোভার করে কী ঘটেছে তা পড়ুন: কতগুলো ফাইল এক্সট্র্যাক্ট করা হয়েছে এবং কোথায়, অথবা কেন হয়নি।"
+  },
+  "3f52e45184e3607e": {
+   "source": "Headers sent with the download's requests (<x1/> among them); a <x2/> or <x3/> header goes as those.",
+   "text": "ডাউনলোডের অনুরোধের সাথে পাঠানো হেডারগুলো (তাদের মধ্যে <x1/>); একটি <x2/> বা <x3/> হেডার সেভাবেই যায়।"
   },
   "3f535cb4028857c0": {
    "source": "With the MDM extension, clicking a download link in your browser hands the download to MDM. MDM gets the address together with the page it came from (the…",
@@ -5454,6 +5586,10 @@
    "source": "Compare it with the same file's line in that release's <x1/> (capital or small letters don't matter). To be sure the list itself is ours, check its signature, <x2/>, with MDM's release key: see <g3>Check your download</g3>.",
    "text": "সেই রিলিজের <x1/>-এর একই ফাইলের লাইনের সাথে এটি তুলনা করুন (বড় বা ছোট অক্ষর কোনো ব্যাপার নয়)। তালিকাটি আমাদের কিনা তা নিশ্চিত হতে, MDM-এর রিলিজ কী দিয়ে এর স্বাক্ষর, <x2/>, যাচাই করুন: <g3>আপনার ডাউনলোড যাচাই করুন</g3> দেখুন।"
   },
+  "47fbf6e90114ad09": {
+   "source": "<g1>aria2's RPC</g1>: programs made for aria2 (AriaNg, browser add-ons, NAS tools, scripts) send their downloads to MDM with aria2's own JSON-RPC calls: see <g2>Use MDM as an aria2 RPC server</g2>.",
+   "text": "<g1>aria2-এর RPC</g1>: aria2-এর জন্য তৈরি প্রোগ্রামগুলো (AriaNg, ব্রাউজার অ্যাড-অন, NAS টুল, স্ক্রিপ্ট) aria2-এর নিজস্ব JSON-RPC কল ব্যবহার করে MDM-এ তাদের ডাউনলোড পাঠায়: দেখুন <g2>MDM-কে aria2 RPC সার্ভার হিসেবে ব্যবহার করুন</g2>।"
+  },
   "4809c370b5c131eb": {
    "source": "its picture: the one your file manager shows (Windows' thumbnail of a photo, a video, a PDF or a document, a program's own icon; on Linux your desktop's thumbnail, or one MDM makes of a photo or a video's frame), else its file type's large icon. Only a finished file has one;",
    "text": "এর ছবি: আপনার ফাইল ম্যানেজার যা দেখায় (একটি ছবি, ভিডিও, পিডিএফ বা ডকুমেন্টের Windows থাম্বনেইল, একটি প্রোগ্রামের নিজস্ব আইকন; Linux-এ আপনার ডেস্কটপের থাম্বনেইল, অথবা MDM একটি ছবি বা ভিডিওর ফ্রেম থেকে যা তৈরি করে), অন্যথায় এর ফাইলের ধরনের বড় আইকন। শুধুমাত্র একটি সম্পূর্ণ ফাইলেরই এটি থাকে;"
@@ -5598,6 +5734,10 @@
    "source": "The download list in detail →",
    "text": "ডাউনলোড তালিকার বিস্তারিত →"
   },
+  "4a0e4bbe05d4e715": {
+   "source": "aria2's calls, MDM's downloads",
+   "text": "aria2-এর কল, MDM-এর ডাউনলোড"
+  },
   "4a0f34047feec52c": {
    "source": "For Linux on x86-64 (and ARM64 from version 0.6.0): an AppImage for most distributions, a <x1/> for Ubuntu, Debian, Mint and Pop!_OS, an <x2/> for Fedora, openSUSE and RHEL, and a <x3/> of the plain programs. For macOS 11 and later, on Apple Silicon or Intel, <x4/> files still marked <x5/>. Please <g6>tell us how it went</g6>, good or bad.",
    "text": "x86-64-এ Linux-এর জন্য (এবং 0.6.0 সংস্করণ থেকে ARM64): বেশিরভাগ ডিস্ট্রিবিউশনের জন্য একটি AppImage, Ubuntu, Debian, Mint এবং Pop!_OS-এর জন্য একটি <x1/>, Fedora, openSUSE এবং RHEL-এর জন্য একটি <x2/>, এবং সাধারণ প্রোগ্রামগুলোর একটি <x3/>। macOS 11 এবং পরবর্তী সংস্করণের জন্য, Apple Silicon বা Intel-এ, <x4/> ফাইলগুলো এখনো <x5/> হিসেবে চিহ্নিত। ভালো বা খারাপ, <g6>আমাদের জানান কেমন হলো</g6>।"
@@ -5617,6 +5757,10 @@
   "4a575d95633d11ec": {
    "source": "Free Download Manager",
    "text": "Free Download Manager"
+  },
+  "4a6b18f0afddb110": {
+   "source": "What MDM does",
+   "text": "MDM কী করে"
   },
   "4a736a6235625512": {
    "source": "Connections and resuming in detail →",
@@ -5910,6 +6054,10 @@
    "source": "Download videos from YouTube and other sites — Mister Download Manager",
    "text": "YouTube এবং অন্যান্য সাইট থেকে ভিডিও ডাউনলোড করুন — Mister Download Manager"
   },
+  "4e247aa006a26a1c": {
+   "source": "The checksum the finished file must have (<x1/>, <x2/>, <x3/>, <x4/>).",
+   "text": "সম্পূর্ণ ফাইলের যে চেকসাম থাকতে হবে (<x1/>, <x2/>, <x3/>, <x4/>)।"
+  },
   "4e2c245c44f6b6ff": {
    "source": "The files go next to the archive, into a folder named after it when it holds several things (or always, or never: you choose in Options). A file that is already there is kept, and the new one is numbered: <x1/>.",
    "text": "ফাইলগুলি আর্কাইভের পাশে যায়, একটি ফোল্ডারে যার নাম আর্কাইভের নামে হয় যখন এটি একাধিক জিনিস ধারণ করে (অথবা সবসময়, অথবা কখনো নয়: আপনি সেটিংসে নির্বাচন করেন)। একটি ফাইল যা ইতিমধ্যেই সেখানে আছে তা রাখা হয়, এবং নতুন ফাইলটি সংখ্যায়িত হয়: <x1/>।"
@@ -6026,10 +6174,6 @@
    "source": "<g1>Add to queue</g1> adds the ticked links to the <g2>Main download queue</g2>, as the import always did, and <g3>Start</g3> starts the queue as well. An <x4/> file still brings each download's referrer and cookies. See <g5>Link grabber and archives</g5>.",
    "text": "<g1>কিউতে যোগ করুন</g1> টিক করা লিঙ্কগুলিকে <g2>প্রধান ডাউনলোড সারি</g2>-তে যোগ করে, যেমনটি আমদানি সবসময় করত, এবং <g3>শুরু করুন</g3> কিউটিও শুরু করে। একটি <x4/> ফাইল এখনও প্রতিটি ডাউনলোডের রেফারার এবং কুকিজ নিয়ে আসে। <g5>লিঙ্ক গ্র্যাবার এবং আর্কাইভ</g5> দেখুন।"
   },
-  "503fb2098665fecb": {
-   "source": "Last updated 2026-11-29",
-   "text": "সর্বশেষ আপডেট করা হয়েছে 2026-11-29"
-  },
   "505a599d74a09b57": {
    "source": "The gallery gets one row in your download list. Its size grows as the pictures arrive, and its log says how many were saved.",
    "text": "গ্যালারিটি আপনার ডাউনলোড তালিকায় একটি সারি পায়। ছবি আসার সাথে সাথে এর আকার বাড়ে এবং এর লগ বলে কতগুলি সংরক্ষণ করা হয়েছে।"
@@ -6126,6 +6270,10 @@
    "source": "Several links, or a <x1/> or <x2/> list, dropped on the download list.",
    "text": "ডাউনলোড তালিকায় একাধিক লিঙ্ক অথবা <x1/> বা <x2/> তালিকা ফেলে দিলে।"
   },
+  "514deee64b96fd5b": {
+   "source": ", <x1/>, <x2/>, <x3/>, <x4/>, <x5/>, <x6/>, <x7/>,",
+   "text": ", <x1/>, <x2/>, <x3/>, <x4/>, <x5/>, <x6/>, <x7/>,"
+  },
   "515a83af9303e699": {
    "source": "Everything that would be sent is in the window, under <g1>The report</g1>. You can add a few words under <g2>What were you doing when it happened?</g2>, such as \"I opened Add URL\".",
    "text": "যা কিছু পাঠানো হবে তা উইন্ডোতে <g1>প্রতিবেদন</g1>-এর নিচে থাকে। আপনি <g2>ঘটনাটি ঘটার সময় আপনি কী করছিলেন?</g2>-এর নিচে কিছু শব্দ যোগ করতে পারেন, যেমন \"আমি URL যোগ করুন খুলেছিলাম\"।"
@@ -6162,9 +6310,17 @@
    "source": "A scroll bar's thumb and arrows",
    "text": "একটি স্ক্রল বারের থাম্ব এবং তীরচিহ্ন"
   },
+  "51d3ab91f98f9960": {
+   "source": "Last updated 2026-11-30",
+   "text": "সর্বশেষ আপডেট করা হয়েছে 30-11-2026"
+  },
   "51e27b7270cba82d": {
    "source": "What it shows",
    "text": "এটি কী দেখায়"
+  },
+  "51e700b030bffe93": {
+   "source": "On a server without a window (<g1>Run MDM on a server</g1>), the same settings come from the environment: <x2/>, <x3/>, <x4/>, <x5/> and <x6/> (or <x7/>, <x8/>, <x9/>, <x10/>). Without <x11/>, MDM makes a secret (or keeps the one it made before) and writes it to the file <x12/> in its data folder, readable by that user only; at start it says where that file is, never the secret itself (a server's output often ends up in logs other people can read). In Docker, publish the port (<x13/>) and set <x14/>: the container's own address is a local network address.",
+   "text": "একটি উইন্ডোবিহীন সার্ভারে (<g1>একটি সার্ভারে MDM চালান</g1>), একই সেটিংস পরিবেশ থেকে আসে: <x2/>, <x3/>, <x4/>, <x5/> এবং <x6/> (অথবা <x7/>, <x8/>, <x9/>, <x10/>)। <x11/> ছাড়া, MDM একটি গোপন কী তৈরি করে (অথবা আগে তৈরি করা কীটি রাখে) এবং তার ডেটা ফোল্ডারে <x12/> ফাইলটিতে এটি লেখে, যা শুধুমাত্র সেই ব্যবহারকারী পড়তে পারে; শুরুতে এটি বলে যে ফাইলটি কোথায় আছে, গোপন কীটি নিজে কখনোই নয় (একটি সার্ভারের আউটপুট প্রায়শই লগগুলোতে শেষ হয় যা অন্য লোকেরা পড়তে পারে)। ডকারে, পোর্টটি প্রকাশ করুন (<x13/>) এবং <x14/> সেট করুন: কন্টেইনারের নিজস্ব ঠিকানা একটি স্থানীয় নেটওয়ার্ক ঠিকানা।"
   },
   "51f9118b92c21123": {
    "source": "Crash reports: a freeze whose window had recovered by the time its dump was taken is reported as a freeze, not as a crash in MDM's own watchdog (<g1>#420</g1>).",
@@ -6454,6 +6610,10 @@
    "source": "A small file",
    "text": "একটি ছোট ফাইল"
   },
+  "55a523d7ca4b905f": {
+   "source": "Thanks to",
+   "text": "ধন্যবাদ"
+  },
   "55ecea9df3d3ed23": {
    "source": "Paste the address of a playlist (<x1/>) or a channel's videos (<x2/>) and click <g3>Look up</g3>. Instead of one video's qualities, the window lists the list's videos, each with its length.",
    "text": "প্লেলিস্টের (<x1/>) বা কোনো চ্যানেলের ভিডিওর (<x2/>) ঠিকানা পেস্ট করুন এবং <g3>খুঁজুন</g3>-এ ক্লিক করুন। একটি ভিডিওর গুণমানের বদলে, উইন্ডোতে প্লেলিস্টের ভিডিওগুলো এবং প্রতিটির দৈর্ঘ্য দেখানো হয়।"
@@ -6590,6 +6750,10 @@
    "source": "Windows 10/11 and Linux; macOS to try",
    "text": "Windows 10/11 এবং Linux; macOS পরীক্ষামূলক"
   },
+  "57df30288a29fe94": {
+   "source": "Made possible by these amazing humans",
+   "text": "এই অসাধারণ মানুষগুলোর জন্যই এটি সম্ভব হয়েছে"
+  },
   "57e101e4403fd046": {
    "source": "Command",
    "text": "কমান্ড"
@@ -6621,6 +6785,10 @@
   "5825a9c27ba24869": {
    "source": "<g1><g2>Keyboard shortcuts</g2></g1> — every key the main window answers, and screen readers.",
    "text": "<g1><g2>কিবোর্ড শর্টকাট</g2></g1> — প্রধান উইন্ডো যে প্রতিটি কী-তে সাড়া দেয় এবং স্ক্রিন রিডার।"
+  },
+  "5845a87a793f1576": {
+   "source": "Version 0.6.0 <g1>coming</g1>",
+   "text": "ভার্সন 0.6.0 <g1>আসছে</g1>"
   },
   "584697d876791ed0": {
    "source": "<g1>Download video</g1> finds the video on pages whose player loads a <x2/> or <x3/> address that answers something else first, as SVT Play does (<g4>#377</g4>).",
@@ -6721,6 +6889,10 @@
   "595e56faac06617a": {
    "source": "<x1/><g2>This website: its download links lead to GitHub Releases</g2>",
    "text": "<x1/><g2>এই ওয়েবসাইট: এর ডাউনলোড লিংকগুলো GitHub Releases-এ নিয়ে যায়</g2>"
+  },
+  "5978e35ad323bcc0": {
+   "source": "It is off until you turn it on. Every call needs the secret, and a program that guesses wrong is slowed down. It answers only this computer unless you allow your local network, and web pages of other sites can't use it unless you say so, and even then only with the secret. Nothing it is sent ever runs a command, and its answers never show a download's cookies or headers.",
+   "text": "আপনি চালু না করা পর্যন্ত এটি বন্ধ থাকে। প্রতিটি কলের জন্য গোপনীয়তা প্রয়োজন, এবং যে প্রোগ্রাম ভুল অনুমান করে সেটির গতি কমিয়ে দেওয়া হয়। আপনি আপনার স্থানীয় নেটওয়ার্কের অনুমতি না দিলে এটি কেবল এই কম্পিউটারেই উত্তর দেয়, এবং অন্যান্য সাইটের ওয়েব পেজগুলো আপনার অনুমতি ছাড়া এটি ব্যবহার করতে পারে না, এবং তখনও কেবল গোপনীয়তা সহ। এটিকে যা পাঠানো হয় তা কখনোই কোনো কমান্ড চালায় না, এবং এর উত্তরগুলো কখনোই কোনো ডাউনলোডের কুকিজ বা হেডার দেখায় না।"
   },
   "597958441decae54": {
    "source": "The windows are drawn with OpenGL (eframe's glow) or with the system's own graphics API through eframe's wgpu, with that one backend only: Direct3D 12 on Windows (the default there), Vulkan on Linux, Metal on macOS (choices there; OpenGL stays their default until real graphics cards have tried them, #206). View → Draw with picks one, from the next start. One code path does it on every system (<x1/>): when the chosen one can't start, the other one is tried, so the windows always open. A watched start with the system's API leaves a marker until its first frame is drawn: a start that ends before it (a crash inside the driver), one whose first frame doesn't come within 10 seconds (MDM then starts again with OpenGL), or a graphics card lost twice in 10 minutes is remembered with its reason, which the menu shows. A way that can't start within 10 minutes of a lost card isn't remembered: its driver may still be resetting (#1974: Direct3D 12 then finds only WARP), so the next start tries it again. With OpenGL, a window eframe can't paint (its context can't be made current on it, its frame can't be shown) is skipped and painted again 100 ms later; one whose paints keep failing for seconds is a lost device too (MDM starts again; twice in 10 minutes, OpenGL is remembered as failing on Windows). wgpu-core unwraps some of the driver's results instead of calling the device-lost callback (#2128: <x2/> on Direct3D 12's DXGI_ERROR_DEVICE_REMOVED): the panic hook (<x3/>) hands such a panic, from wgpu's own code, to the same loss handling (<x4/>), so it starts MDM again rather than end it with a report. On Windows, a freeze or a crash whose report shows the window's or the crashed thread inside OpenGL's driver is remembered too, by the crash report's window (<x5/>), from the stack's modules (#847, #1659). The fork's eframe tells MDM through its viewport hooks (<x6/>, #1448).",
@@ -6966,6 +7138,10 @@
    "source": "What they do",
    "text": "তারা কী করে"
   },
+  "5cf20cbff559a50a": {
+   "source": "Added paused.",
+   "text": "বিরতি দেওয়া অবস্থায় যোগ করা হয়েছে।"
+  },
   "5cf4f742d0a41f0e": {
    "source": "downloads a gallery into a folder named after it. See <g1>Command line and automation</g1>.",
    "text": "একটি গ্যালারি ডাউনলোড করে যা এর নামে নামকরণ করা একটি ফোল্ডারে যায়। <g1>কমান্ড লাইন এবং অটোমেশন</g1> দেখুন।"
@@ -7157,6 +7333,10 @@
   "5f31049fa5031c49": {
    "source": "The remote control is on in this mode (<x1/> turns it off). It stops cleanly, saving its list, when the system stops it (<x2/>, systemd, Ctrl+C). It works on Windows and macOS too, the same way.",
    "text": "এই মোডে রিমোট কন্ট্রোল চালু থাকে (<x1/> এটি বন্ধ করে)। সিস্টেম এটিকে বন্ধ করলে (<x2/>, systemd, Ctrl+C) এটি তার তালিকা সংরক্ষণ করে পরিষ্কারভাবে বন্ধ হয়। এটি Windows এবং macOS এও একইভাবে কাজ করে।"
+  },
+  "5f333c4eb29d0711": {
+   "source": "AriaNg shows MDM's list: what is downloading, waiting and paused, and what finished, failed or was removed. Pause, resume and remove work on MDM's downloads, and MDM's speed limit for all downloads and its main queue's downloads at once are AriaNg's <g1>Global Download Speed Limit</g1> and <g2>Max Concurrent Downloads</g2>. Its <g3>Aria2 Status</g3> page says the version is 1.37.0, and among the features, <g4>Mister Download Manager</g4> and its version.",
+   "text": "AriaNg MDM-এর তালিকা দেখায়: কী ডাউনলোড হচ্ছে, অপেক্ষায় আছে এবং বিরতি দেওয়া হয়েছে, এবং কী শেষ হয়েছে, ব্যর্থ হয়েছে বা বাদ দেওয়া হয়েছে। বিরতি দিন, পুনরায় শুরু করুন এবং বাদ দিন MDM-এর ডাউনলোডগুলোতে কাজ করে, এবং সব ডাউনলোডের জন্য MDM-এর গতির সীমা এবং এর প্রধান সারির ডাউনলোডগুলো একবারে AriaNg-এর <g1>গ্লোবাল ডাউনলোড স্পিড লিমিট</g1> এবং <g2>সর্বোচ্চ একযোগে ডাউনলোড</g2>। এর <g3>Aria2 স্ট্যাটাস</g3> পেজ বলে যে সংস্করণটি 1.37.0, এবং বৈশিষ্ট্যগুলোর মধ্যে, <g4>Mister Download Manager</g4> এবং এর সংস্করণ।"
   },
   "5f3bc376c2f41291": {
    "source": "Tests and benchmarks",
@@ -7454,6 +7634,10 @@
    "source": "The command line's <x1/> and <x2/> support it via <x3/>.",
    "text": "কমান্ড লাইনের <x1/> এবং <x2/> <x3/>-এর মাধ্যমে এটিকে সমর্থন করে।"
   },
+  "62a614348ddae013": {
+   "source": "Adds a download (http, https, ftp, ftps) or a magnet link; with several addresses, MDM downloads from the first.",
+   "text": "একটি ডাউনলোড (http, https, ftp, ftps) বা একটি ম্যাগনেট লিংক যোগ করে; একাধিক ঠিকানা থাকলে, MDM প্রথমটি থেকে ডাউনলোড করে।"
+  },
   "62e049f954021405": {
    "source": "Control it from your phone or your browser",
    "text": "আপনার ফোন বা ব্রাউজার থেকে এটি নিয়ন্ত্রণ করুন"
@@ -7541,6 +7725,10 @@
   "63e9dd44b9acd9fd": {
    "source": "In <g1>Helpers...</g1>, each of MDM's own copies says how it stands: <g2>Up to date</g2>, <g3>Version X available</g3>, <g4>Updated to X</g4>, or <g5>Version X is ready: used once its downloads end</g5>. <g6>Update</g6> gets the newest version of that one now, <g7>Go back to X</g7> uses the previous version again (automatic updates then wait for a version newer than the one you left; <g8>Update</g8> brings it back), and <g9>Check for updates</g9> checks them all. Untick <g10>Keep MDM's helpers up to date automatically</g10> to update only when you ask. Programs you chose with <g11>Use another program...</g11>, and your system's copies, say <g12>Updated by you</g12>: MDM leaves them to you.",
    "text": "<g1>হেল্পার...</g1>-এ, MDM-এর নিজস্ব প্রতিটি কপি তার অবস্থা বলে: <g2>আপ টু ডেট</g2>, <g3>সংস্করণ X উপলব্ধ</g3>, <g4>X-এ আপডেট করা হয়েছে</g4>, অথবা <g5>সংস্করণ X প্রস্তুত: এর ডাউনলোড শেষ হলে ব্যবহার করা হবে</g5>। <g6>আপডেট</g6> এখন সেটির নতুন সংস্করণ নিয়ে আসে, <g7>X-এ ফিরে যান</g7> আগের সংস্করণটি আবার ব্যবহার করে (স্বয়ংক্রিয় আপডেটগুলো তখন আপনি যে সংস্করণটি ছেড়ে গেছেন তার চেয়ে নতুন সংস্করণের জন্য অপেক্ষা করে; <g8>আপডেট</g8> এটিকে ফিরিয়ে আনে), এবং <g9>আপডেটের জন্য পরীক্ষা করুন</g9> সেগুলোর সবগুলোকে যাচাই করে। <g10>MDM-এর সহায়কগুলো স্বয়ংক্রিয়ভাবে আপ টু ডেট রাখুন</g10> আনটিক করুন যাতে আপনি যখন বলবেন তখনই আপডেট হয়। আপনি <g11>অন্য প্রোগ্রাম ব্যবহার করুন...</g11> দিয়ে যে প্রোগ্রামগুলো বেছে নিয়েছেন, এবং আপনার সিস্টেমের কপিগুলো, <g12>আপনার দ্বারা আপডেট করা হয়েছে</g12> বলে: MDM সেগুলোকে আপনার উপর ছেড়ে দেয়।"
+  },
+  "63ed24da69680832": {
+   "source": "Sent with its requests (<x1/> <x2/>: the address itself).",
+   "text": "এর অনুরোধের সাথে পাঠানো হয় (<x1/> <x2/>: ঠিকানাটি নিজেই)।"
   },
   "63f14dc462397998": {
    "source": "Get MDM <g1>only from this site or the project's GitHub releases</g1>. Copies elsewhere may be altered.",
@@ -7814,6 +8002,10 @@
    "source": "IDM facts from internetdownloadmanager.com, checked October 2026; timings from <g1>our published benchmark</g1> with raw data. Spot a mistake? <g2>Tell us</g2>.",
    "text": "IDM-এর তথ্য internetdownloadmanager.com থেকে, অক্টোবর 2026-এ যাচাই করা হয়েছে; সময় <g1>আমাদের প্রকাশিত বেঞ্চমার্ক</g1> থেকে কাঁচা ডেটা সহ। কোনো ভুল চোখে পড়েছে? <g2>আমাদের জানান</g2>।"
   },
+  "6825836dc67dd8b5": {
+   "source": "Add-ons that send the browser's downloads to aria2 (such as Aria2 Explorer for Chrome and Edge) send them to MDM the same way: in the add-on's settings, set the RPC address to <x1/> and its secret to MDM's. An add-on calls from its own extension origin, so <g2>Let web pages use it</g2> isn't needed.",
+   "text": "যে অ্যাড-অনগুলো ব্রাউজারের ডাউনলোডগুলো aria2-তে পাঠায় (যেমন Chrome এবং Edge-এর জন্য Aria2 Explorer) সেগুলোকে MDM-এ একই উপায়ে পাঠায়: অ্যাড-অনের সেটিংসে, RPC ঠিকানা <x1/> এবং এর গোপন কী MDM-এর গোপন কী-তে সেট করুন। একটি অ্যাড-অন তার নিজস্ব এক্সটেনশন অরিজিন থেকে কল করে, তাই <g2>ওয়েব পেজগুলোকে এটি ব্যবহার করতে দিন</g2> প্রয়োজন হয় না।"
+  },
   "6827e4a6218bda8d": {
    "source": "7z and RAR archives keep their files in blocks whose place in the file 7-Zip's test doesn't give, and a split archive's volumes are separate downloads: those are tested, and offered for <g1>Redownload</g1> when damaged, never repaired in part.",
    "text": "7z এবং RAR আর্কাইভগুলো তাদের ফাইলগুলোকে ব্লকে রাখে যার ফাইলের মধ্যে স্থান 7-Zip-এর পরীক্ষা দেয় না, এবং একটি বিভক্ত আর্কাইভের ভলিউমগুলো আলাদা ডাউনলোড: সেগুলো পরীক্ষা করা হয়, এবং ক্ষতিগ্রস্ত হলে <g1>আবার ডাউনলোড করুন</g1> এর জন্য অফার করা হয়, আংশিকভাবে মেরামত করা হয় না।"
@@ -7841,6 +8033,10 @@
   "688b2703f9059b6f": {
    "source": "Is Mister Download Manager really free?",
    "text": "Mister Download Manager কি সত্যিই বিনামূল্যে?"
+  },
+  "689ab740eea6f6ac": {
+   "source": "Scripts",
+   "text": "স্ক্রিপ্ট"
   },
   "68a1b323ce4d8350": {
    "source": "Themes Support",
@@ -8097,6 +8293,10 @@
   "6c174466b2fa7b66": {
    "source": "<g1>UserName</g1> and <g2>Password</g2>, if it needs them (HTTP, HTTPS and SOCKS5; SOCKS4 has no login, so they are greyed).",
    "text": "<g1>ব্যবহারকারীর নাম</g1> এবং <g2>পাসওয়ার্ড</g2>, যদি সেগুলোর প্রয়োজন হয় (HTTP, HTTPS এবং SOCKS5; SOCKS4-এর কোনো লগইন নেই, তাই সেগুলো ধূসর থাকে)।"
+  },
+  "6c1c0e309b290a29": {
+   "source": "<g1>The secret on disk</g1> is kept in the system's keychain (Windows Credential Manager, the Secret Service, the macOS keychain), as MDM's other passwords. A server without a window that made its own keeps it in <x2/> in its data folder, readable by its user only.",
+   "text": "<g1>ডিস্কে থাকা গোপন কী</g1> সিস্টেমের কিচেইনে (Windows Credential Manager, Secret Service, macOS কিচেইন) রাখা হয়, যেমন MDM-এর অন্যান্য পাসওয়ার্ড। একটি উইন্ডোবিহীন সার্ভার যা তার নিজের তৈরি করেছে তা তার ডেটা ফোল্ডারে <x2/>-এ রাখে, যা শুধুমাত্র এর ব্যবহারকারী দ্বারা পঠনযোগ্য।"
   },
   "6c26b27e293ab3fe": {
    "source": "The extension now reaches MDM from Ubuntu's Snap Firefox and from Brave Origin.",
@@ -8358,6 +8558,10 @@
    "source": "A split archive (<x1/>, <x2/>, <x3/>, <x4/>, <x5/>) is tested once, from its first volume, when every volume is downloaded, whichever of them finishes last. Its volumes often finish one after another (a queue that downloads one at a time, a host that makes you wait between files), and the ones in so far read as an archive cut short, so they aren't tested on their own. <g6>Test archive</g6> on a split archive not complete yet says so: <g7>Not tested yet: photos.zip.001 isn't complete (volume 3 isn't there yet)</g7>.",
    "text": "একটি বিভক্ত আর্কাইভ (<x1/>, <x2/>, <x3/>, <x4/>, <x5/>) একবার পরীক্ষা করা হয়, এর প্রথম ভলিউম থেকে, যখন প্রতিটি ভলিউম ডাউনলোড হয়, তাদের মধ্যে যেটি শেষ হয়। এর ভলিউমগুলো প্রায়শই একের পর এক শেষ হয় (একটি সারি যা একবারে একটি ডাউনলোড করে, একটি হোস্ট যা আপনাকে ফাইলগুলোর মধ্যে অপেক্ষা করায়), এবং এখন পর্যন্ত থাকা ফাইলগুলো একটি সংক্ষিপ্ত আর্কাইভ হিসাবে পড়া হয়, তাই সেগুলো নিজে থেকে পরীক্ষা করা হয় না। একটি অসম্পূর্ণ বিভক্ত আর্কাইভের উপর <g6>আর্কাইভ পরীক্ষা করুন</g6> এটি বলে: <g7>এখনো পরীক্ষা করা হয়নি: photos.zip.001 সম্পূর্ণ হয়নি (ভলিউম 3 এখনো আসেনি)</g7>।"
   },
+  "6f2ce9cc1788a021": {
+   "source": "Many programs know how to hand a download to aria2 over its JSON-RPC interface: AriaNg and other web front-ends, browser add-ons made to send downloads to…",
+   "text": "অনেক প্রোগ্রাম জানে কিভাবে aria2-এর JSON-RPC ইন্টারফেসের মাধ্যমে একটি ডাউনলোড aria2-কে হস্তান্তর করতে হয়: AriaNg এবং অন্যান্য ওয়েব ফ্রন্ট-এন্ড, ব্রাউজার অ্যাড-অন যা ডাউনলোড পাঠাতে তৈরি করা হয়েছে…"
+  },
   "6f2f9063e93137cf": {
    "source": "<g1>Alt</g1> + an underlined letter",
    "text": "<g1>Alt</g1> + একটি নিচে দাগ দেওয়া অক্ষর"
@@ -8365,6 +8569,10 @@
   "6f324acffbd74d42": {
    "source": "Look at <g1>Resume capability</g1> in the progress window. <g2>No</g2> means the server can't send a file in parts, so MDM can't continue it later.",
    "text": "অগ্রগতি উইন্ডোতে <g1>পুনরায় শুরু করার ক্ষমতা</g1> দেখুন। <g2>না</g2> মানে সার্ভার একটি ফাইল অংশগুলিতে পাঠাতে পারে না, তাই MDM পরে এটি চালিয়ে যেতে পারে না।"
+  },
+  "6f325761c441f186": {
+   "source": ", <x1/>, <x2/>, <x3/>,",
+   "text": ", <x1/>, <x2/>, <x3/>,"
   },
   "6f4442a3a172826f": {
    "source": "<g1>Drop-down lists for screen readers</g1>: a screen reader or UI Automation can now set a drop-down list's choice by its text, and open or close the list.",
@@ -8510,6 +8718,10 @@
    "source": "Its border pressed",
    "text": "চাপা হলে এর বর্ডার"
   },
+  "7100bc127f86e04a": {
+   "source": "its secret (at least 16 characters); without it, MDM makes one and keeps it in <x1/> in the data folder, readable by that user only (never printed)",
+   "text": "এর গোপন কোড (কমপক্ষে 16টি অক্ষর); এটি ছাড়া, MDM একটি তৈরি করে এবং ডেটা ফোল্ডারে <x1/>-এ রাখে, যা শুধুমাত্র সেই ব্যবহারকারী পড়তে পারে (কখনো প্রিন্ট করা হয় না)"
+  },
   "710eaa2a188af9f5": {
    "source": "Trackers, the DHT and other peers tell MDM where a torrent's peers are. MDM follows the same rule for them as for trackers: it only connects to a peer on the internet. An address on your own computer or your local network is left alone, whoever names it, so a list of peers can't point MDM at your router or another device at home.",
    "text": "ট্র্যাকার, DHT এবং অন্যান্য পিয়ার MDM-কে বলে যে একটি টরেন্টের পিয়ারগুলো কোথায় আছে। MDM তাদের জন্য ট্র্যাকারের মতোই একই নিয়ম অনুসরণ করে: এটি ইন্টারনেটে শুধুমাত্র একটি পিয়ারের সাথে সংযোগ করে। আপনার নিজের কম্পিউটার বা আপনার স্থানীয় নেটওয়ার্কের একটি ঠিকানা, যে-ই এর নাম দিক না কেন, সেটিকে ছেড়ে দেওয়া হয়, যাতে পিয়ারের একটি তালিকা MDM-কে আপনার রাউটার বা বাড়িতে অন্য কোনো ডিভাইসের দিকে নির্দেশ করতে না পারে।"
@@ -8605,10 +8817,6 @@
   "72868ebd51255cfa": {
    "source": "Send a download to another device",
    "text": "অন্য ডিভাইসে ডাউনলোড পাঠান"
-  },
-  "7297ca101de5145e": {
-   "source": "The list couldn't be read from GitHub when this page was built. Everyone is on GitHub meanwhile, in the project's <g1>pull requests</g1> and <g2>issues</g2>.",
-   "text": "এই পেজটি তৈরি করার সময় GitHub থেকে তালিকাটি পড়া যায়নি। এই মুহূর্তে সবাই GitHub-এ আছেন, প্রোজেক্টের <g1>পুল রিকোয়েস্ট</g1> এবং <g2>ইস্যু</g2>-তে।"
   },
   "729a19fc6ce418f9": {
    "source": "Reporting problems",
@@ -9090,6 +9298,10 @@
    "source": "You need your own paid account with one of these services: MDM doesn't sell or include one. Sharing an account or its links breaks the services' terms and can get the account suspended.",
    "text": "আপনার এই পরিষেবাগুলির মধ্যে একটিতে আপনার নিজস্ব পেইড অ্যাকাউন্ট প্রয়োজন: MDM বিক্রি করে না বা একটি অন্তর্ভুক্ত করে না। একটি অ্যাকাউন্ট বা তার লিঙ্ক শেয়ার করা পরিষেবাগুলির শর্তাবলী লঙ্ঘন করে এবং অ্যাকাউন্টটি স্থগিত হতে পারে।"
   },
+  "7931468b8d7d517a": {
+   "source": "<x1/> <g2>Everyone who helped</g2>",
+   "text": "<x1/> <g2>যারা সাহায্য করেছেন</g2>"
+  },
   "7957b18548166390": {
    "source": "Questions and answers — Mister Download Manager",
    "text": "প্রশ্নোত্তর — Mister Download Manager"
@@ -9378,6 +9590,10 @@
    "source": "Another MDM pairs with SPAKE2 (Ed25519 group, RustCrypto's <x1/>) over the code:",
    "text": "অন্য একটি MDM SPAKE2 (Ed25519 গ্রুপ, RustCrypto-এর <x1/>) দিয়ে কোডের উপর জোড়া করে:"
   },
+  "7d1f8c5f16b85637": {
+   "source": "<g1>Contents</g1><g2>28 features, every one free · 1 coming with version 0.6.0</g2>",
+   "text": "<g1>সূচিপত্র</g1><g2>28টি ফিচার, প্রতিটি বিনামূল্যে · 1টি আসছে 0.6.0 সংস্করণে</g2>"
+  },
   "7d2368183a8b4aea": {
    "source": "How many times faster MDM finished, from command to finished file. The whisker is the 95% interval of the ratio; the scale is logarithmic.",
    "text": "MDM কত গুণ দ্রুত শেষ করেছে, কমান্ড থেকে ফাইল শেষ হওয়া পর্যন্ত। হুইস্কার হলো অনুপাতের 95% ব্যবধান; স্কেলটি লগারিদমিক।"
@@ -9505,6 +9721,10 @@
   "7e586eb111b09b23": {
    "source": "Control Mister Download Manager from your phone on your home network: add links and torrents, pause and start downloads, run queues. Paired devices only.",
    "text": "আপনার হোম নেটওয়ার্কে আপনার ফোন থেকে Mister Download Manager নিয়ন্ত্রণ করুন: লিঙ্ক এবং টরেন্ট যোগ করুন, ডাউনলোড বিরতি দিন এবং শুরু করুন, সারি চালান। শুধুমাত্র জোড়া করা ডিভাইস।"
+  },
+  "7e5b9242c40a1e15": {
+   "source": "How it differs from aria2",
+   "text": "aria2 থেকে এর পার্থক্য"
   },
   "7e65341170033bf2": {
    "source": "The user guide and tutorials, this file, the benchmark data; the website makes the guide its help pages, which Help opens",
@@ -9921,6 +10141,10 @@
   "82d6ded95ec8b5ce": {
    "source": "In <g1>Downloads → Speed Limiter → Settings...</g1>, tick <g2>Limit all downloads together to</g2> and type a speed in KBytes/sec. However many files are downloading, together they stay under it. It works on its own: there is nothing else to turn on. About two thirds of your connection's speed is a good start.",
    "text": "<g1>ডাউনলোডগুলি → স্পিড লিমিটার → সেটিংস...</g1>-এ, <g2>একসাথে সব ডাউনলোড সীমিত করুন</g2> টিক দিন এবং কিলোবাইট/সেকেন্ডে একটি গতি টাইপ করুন। যতগুলি ফাইল ডাউনলোড হচ্ছে, সেগুলি একসাথে এর নিচে থাকবে। এটি নিজে থেকেই কাজ করে: চালু করার জন্য আর কিছু নেই। আপনার সংযোগের গতির প্রায় দুই-তৃতীয়াংশ একটি ভালো শুরু।"
+  },
+  "830dbbb5f1e71ae2": {
+   "source": "Last updated 2026-11-30 · applies to the app, the browser extension and misterdownloadmanager.com",
+   "text": "সর্বশেষ আপডেট করা হয়েছে 2026-11-30 · অ্যাপ, ব্রাউজার এক্সটেনশন এবং misterdownloadmanager.com-এর জন্য প্রযোজ্য"
   },
   "830e6b2a6c422a1e": {
    "source": "The Download panels settings: the button on or off, its size, and the sites it never shows on",
@@ -10406,6 +10630,10 @@
    "source": "Here's what stays the same, what's better, and what IDM still does that MDM doesn't.",
    "text": "এখানে যা একই থাকে, যা ভালো, এবং IDM এখনও যা করে কিন্তু MDM করে না।"
   },
+  "8920490294bbbe4c": {
+   "source": "A download's folder, name, connections and speed limit; changing its connections takes effect at its next start, its speed limit at once.",
+   "text": "একটি ডাউনলোডের ফোল্ডার, নাম, সংযোগ এবং স্পিড লিমিট; এর সংযোগ পরিবর্তন করলে পরেরবার শুরু করার সময় কার্যকর হয়, এর স্পিড লিমিট তাৎক্ষণিকভাবে কার্যকর হয়।"
+  },
   "894d2bebd4ddcc38": {
    "source": "Or tick <g1>Exit Mister Download Manager when done</g1>.",
    "text": "অথবা <g1>কাজ শেষ হলে Mister Download Manager বন্ধ করুন</g1> বিকল্পে টিক দিন।"
@@ -10437,6 +10665,14 @@
   "8983917050e74616": {
    "source": "A chosen row on the phone (a video's quality)",
    "text": "ফোনে একটি নির্বাচিত সারি (একটি ভিডিওর গুণমান)"
+  },
+  "898818f2b5b4cc92": {
+   "source": "Made for aria2? It works with MDM.",
+   "text": "aria2-এর জন্য তৈরি? এটি MDM-এর সাথে কাজ করে।"
+  },
+  "89aa9cc25fd54817": {
+   "source": "AriaNg, add-ons and scripts",
+   "text": "AriaNg, অ্যাড-অন এবং স্ক্রিপ্ট"
   },
   "89c2ac8b048f39e1": {
    "source": "The next choice of a drop-down list or radio group; a number up or down",
@@ -10497,6 +10733,10 @@
   "8a7c81a31241f98b": {
    "source": "Propose the change with GitHub's pencil button. Your name goes into the release notes.",
    "text": "GitHub-এর পেন্সিল বোতাম দিয়ে পরিবর্তনটি প্রস্তাব করুন। আপনার নাম রিলিজ নোটে যাবে।"
+  },
+  "8a9e7381b643da30": {
+   "source": "Use MDM as an aria2 RPC server",
+   "text": "MDM-কে aria2 RPC সার্ভার হিসেবে ব্যবহার করুন"
   },
   "8aa8085a4b6b5ba8": {
    "source": "Add the download as usual (<g1>Add URL</g1>, or from the browser).",
@@ -10770,6 +11010,10 @@
    "source": "<g1>Controls that didn't react to the mouse</g1>: the ▾ of Address and Save As (Add URL, Download File Info), the drop-down lists, check boxes, radio buttons, the Categories pane's ×, the Scheduler's date button and calendar, scroll bars and the list's column headers now show when the pointer is over them and when they're pressed, as Windows' own controls do; an arrow stays pressed while its list is open.",
    "text": "<g1>মাউসে সাড়া দিত না এমন নিয়ন্ত্রণগুলো</g1>: ঠিকানা ও হিসাবে সংরক্ষণ করুন-এর ▾ (URL যোগ করুন, ফাইল তথ্য ডাউনলোড করুন), ড্রপ-ডাউন তালিকা, চেক বক্স, রেডিও বোতাম, ক্যাটাগরি পেনের ×, সময়সূচীর তারিখ বোতাম ও ক্যালেন্ডার, স্ক্রল বার এবং তালিকার কলাম শিরোনাম—এখন Windows-এর নিজস্ব নিয়ন্ত্রণগুলোর মতো পয়েন্টার ওপর থাকলে বা চাপলে সাড়া দেয়; তালিকা খোলা থাকলে তীরচিহ্নের বোতামটি চাপা অবস্থায় থাকে।"
   },
+  "8e1e2d3118589330": {
+   "source": "Options → Remote → aria2 RPC...",
+   "text": "বিকল্প → রিমোট → aria2 RPC..."
+  },
   "8e1f60791f272cfe": {
    "source": "Use <g1>Help → Report a problem</g1> in MDM: it opens the bug report form on GitHub with your version, system and language filled in. Or <g2>open the form</g2> yourself. Security problems go privately through the <g3>security page</g3>.",
    "text": "MDM-এ <g1>সহায়তা → একটি সমস্যা রিপোর্ট করুন</g1> ব্যবহার করুন: এটি আপনার সংস্করণ, সিস্টেম এবং ভাষা পূরণ করা অবস্থায় GitHub-এ বাগ রিপোর্ট ফর্ম খোলে। অথবা আপনি নিজেই <g2>ফর্মটি খুলুন</g2>। নিরাপত্তা সংক্রান্ত সমস্যাগুলি <g3>নিরাপত্তা পৃষ্ঠা</g3>-এর মাধ্যমে ব্যক্তিগতভাবে জানানো হয়।"
@@ -10789,6 +11033,10 @@
   "8e4c4a984da7391d": {
    "source": "Check that the Speed Limiter is off: <g1>Downloads → Speed Limiter → Turn off</g1>. Also look at <g2>Downloads → Speed Limiter → Settings... → Limit all downloads together to</g2>, which applies even with the limiter off.",
    "text": "স্পিড লিমিটার বন্ধ আছে কিনা তা পরীক্ষা করুন: <g1>ডাউনলোডগুলি → স্পিড লিমিটার → বন্ধ করুন</g1>। এছাড়াও <g2>ডাউনলোডগুলি → স্পিড লিমিটার → সেটিংস... → একসাথে সব ডাউনলোড সীমিত করুন</g2> দেখুন, যা লিমিটার বন্ধ থাকলেও প্রযোজ্য হয়।"
+  },
+  "8e92db07c1f53e48": {
+   "source": "aria2 RPC",
+   "text": "aria2 RPC"
   },
   "8e9f9863589b4bd6": {
    "source": "Fuzzing",
@@ -11037,6 +11285,10 @@
   "91f7b61e72ddf0bc": {
    "source": "<g1>Acceleration and resume</g1><g2>A file split over up to 32 connections, re-split until the last byte, and resumed after any crash.</g2>",
    "text": "<g1>ত্বরান্বিতকরণ ও পুনরায় শুরু</g1><g2>একটি ফাইল 32টি পর্যন্ত সংযোগে বিভক্ত হয়, শেষ বাইট পর্যন্ত পুনরায় বিভক্ত হয় এবং যেকোনো ক্র্যাশের পর পুনরায় শুরু করা যায়।</g2>"
+  },
+  "92055d4da1d101c5": {
+   "source": "<x1/> people who sent a pull request, reported a problem or joined a conversation on GitHub. <g2>Meet them all</g2>",
+   "text": "<x1/> যারা পুল রিকোয়েস্ট পাঠিয়েছেন, কোনো সমস্যা জানিয়েছেন অথবা GitHub-এ আলোচনায় অংশ নিয়েছেন। <g2>তাদের সবার সাথে পরিচিত হন</g2>"
   },
   "92078a4a178bf949": {
    "source": "A title bar MDM draws, while its window isn't the active one (transparent: as when active)",
@@ -11290,6 +11542,10 @@
    "source": "You can change it at any time in <g1>View → Language</g1>. More in <g2>Languages</g2>.",
    "text": "আপনি যেকোনো সময় <g1>দেখুন → ভাষা</g1> থেকে ভাষা পরিবর্তন করতে পারেন। আরও জানতে <g2>ভাষা</g2> দেখুন।"
   },
+  "951acdcd6a110579": {
+   "source": "In MDM",
+   "text": "MDM-এ"
+  },
   "9525905f481b0709": {
    "source": "A white canvas, one near-black ink, emerald fills with near-black text, 6-point corners.",
    "text": "একটি সাদা ক্যানভাস, প্রায় কালো কালি, এমারাল্ড প্রায় কালো টেক্সট দিয়ে পূর্ণ, 6-পয়েন্ট কোণ।"
@@ -11517,6 +11773,10 @@
   "9763111f0a019af1": {
    "source": "If Direct3D, Vulkan or Metal can't start on your graphics card (no driver for it, some virtual machines), or its first window doesn't show within 10 seconds of its own (the time MDM spends loading your list and its icons doesn't count, however slow the computer is just after it starts), MDM draws with OpenGL, and <g1>View → Draw with</g1> says so and why. Choosing it again tries it again at the next start.",
    "text": "যদি আপনার গ্রাফিক্স কার্ডে Direct3D, Vulkan বা Metal শুরু না হয় (এর জন্য কোনো ড্রাইভার নেই, কিছু ভার্চুয়াল মেশিন), অথবা এর প্রথম উইন্ডোটি 10 সেকেন্ডের মধ্যে না দেখায় (MDM আপনার তালিকা এবং এর আইকন লোড করতে যে সময় নেয় তা গণনা করা হয় না, কম্পিউটার শুরু হওয়ার পর যত ধীরই হোক না কেন), MDM OpenGL দিয়ে আঁকে, এবং <g1>দেখুন → আঁকার মাধ্যম</g1> তা বলে দেয় এবং কেন। এটি আবার নির্বাচন করলে পরের শুরুতে আবার চেষ্টা করা হয়।"
+  },
+  "9766982f0f7b3fc8": {
+   "source": "<g1>GIDs.</g1> A download added this way keeps the GID it was given (MDM saves it with the list, so it is the same after a restart). MDM's other downloads have GIDs too, made from their place in the list (<x2/>). A GID's first digits are enough when only one download starts with them.",
+   "text": "<g1>GIDs।</g1> এভাবে যোগ করা একটি ডাউনলোডকে যে GID দেওয়া হয়েছিল তা বজায় রাখে (MDM এটি তালিকার সাথে সংরক্ষণ করে, তাই পুনরায় চালু করার পরেও এটি একই থাকে)। MDM-এর অন্যান্য ডাউনলোডেরও GID থাকে, যা তালিকার তাদের স্থান থেকে তৈরি হয় (<x2/>)। একটি GID-এর প্রথম কয়েকটি সংখ্যা যথেষ্ট যখন শুধুমাত্র একটি ডাউনলোড সেগুলোর সাথে শুরু হয়।"
   },
   "976d574e1b7c1095": {
    "source": "A text box's inside on the phone",
@@ -11790,6 +12050,10 @@
    "source": "Close under the pointer",
    "text": "পয়েন্টারের নিচে বন্ধ করুন"
   },
+  "9a47c8a10255fbac": {
+   "source": "The changes apply when you click <g1>OK</g1> in Options.",
+   "text": "বিকল্প-এ <g1>ঠিক আছে</g1> ক্লিক করলে পরিবর্তনগুলো প্রয়োগ হবে।"
+  },
   "9a73f9f579495b43": {
    "source": "<g1>Add</g1>: a download's address or a magnet link, or a <x2/> file from the phone. Pick a <g3>Category</g3> (or let the file's type pick it), and <g4>When</g4>: <g5>Start now</g5>, or wait in a queue. A torrent is added with all its files, once MDM has read them (a magnet link can take a moment).",
    "text": "<g1>যোগ করুন</g1>: একটি ডাউনলোডের ঠিকানা বা একটি ম্যাগনেট লিঙ্ক, অথবা ফোন থেকে একটি <x2/> ফাইল। একটি <g3>শ্রেণী</g3> (অথবা ফাইলের ধরনকে এটি বেছে নিতে দিন), এবং <g4>কখন</g4> বেছে নিন: <g5>এখনই শুরু করুন</g5>, অথবা একটি সারিতে অপেক্ষা করুন। একটি টরেন্ট তার সমস্ত ফাইল সহ যোগ করা হয়, একবার MDM সেগুলি পড়ে ফেললে (একটি ম্যাগনেট লিঙ্ক কিছুটা সময় নিতে পারে)।"
@@ -11982,6 +12246,10 @@
    "source": "MDM wakes the computer a minute before the start time, so the network is back when the queue starts.",
    "text": "কিউ শুরু হওয়ার এক মিনিট আগে MDM কম্পিউটারকে জাগায়, যাতে কিউ শুরু হওয়ার সময় নেটওয়ার্ক সংযোগ ফিরে আসে।"
   },
+  "9d379caad2efbf52": {
+   "source": "aria2's RPC for AriaNg and aria2's other programs: <x1/> (off by default, <g2>how</g2>)",
+   "text": "AriaNg এবং aria2-এর অন্যান্য প্রোগ্রামের জন্য aria2-এর RPC: <x1/> (ডিফল্টভাবে বন্ধ, <g2>কীভাবে</g2>)"
+  },
   "9d58761b3eb880a9": {
    "source": "Luna",
    "text": "Luna"
@@ -12009,6 +12277,10 @@
   "9db0cdca6146f4f8": {
    "source": "MDM downloads the file itself, as it was uploaded (a video comes in its own format, not the player's copy), with its real name and size, over several connections, and it can resume. For a large file, Drive shows a page that says it <g1>can't scan this file for viruses</g1>; MDM goes past it as <g2>Download anyway</g2> does.",
    "text": "MDM ফাইলটি ঠিক যেভাবে আপলোড করা হয়েছিল, সেভাবেই ডাউনলোড করে—আসল নাম ও আকারসহ, একাধিক সংযোগে। ভিডিও হলে প্লেয়ারের কপি নয়, ভিডিওর নিজস্ব ফরম্যাটে ডাউনলোড হয়। ডাউনলোড আবার শুরু করা যায়। বড় ফাইলের ক্ষেত্রে Drive একটি পৃষ্ঠা দেখায়, যেখানে বলা হয় যে ফাইলটি <g1>ভাইরাসের জন্য স্ক্যান করা যায় না</g1>; MDM সেই পৃষ্ঠা এড়িয়ে যায়, যেমন <g2>যাই হোক ডাউনলোড করুন</g2> করলে হয়।"
+  },
+  "9dc2267dbe05fb45": {
+   "source": "<g1>The Google Play edition</g1> of the Android app doesn't download from YouTube, whoever sends the address: such an add is refused.",
+   "text": "অ্যান্ড্রয়েড অ্যাপের <g1>Google Play সংস্করণ</g1> YouTube থেকে ডাউনলোড করে না, যেই ঠিকানা পাঠাক না কেন: এমন অ্যাড প্রত্যাখ্যান করা হয়।"
   },
   "9dd2cffc726c6f48": {
    "source": "Headless downloads with progress (<x1/>, <x2/>), videos, torrents and the automation API's commands: a library the app's program runs (<x3/>), and <x4/>, a small launcher that starts it with the same arguments, terminal and exit code",
@@ -12038,10 +12310,6 @@
    "source": "Download in order",
    "text": "ক্রমানুসারে ডাউনলোড করুন"
   },
-  "9e0fb5c4e1a17f8e": {
-   "source": "<g1>Contents</g1><g2>27 features, every one free</g2>",
-   "text": "<g1>সূচিপত্র</g1><g2>27টি বৈশিষ্ট্য, প্রতিটি বিনামূল্যে</g2>"
-  },
   "9e16dcc5a0df9642": {
    "source": "Choose <g1>Tasks → Add batch download</g1>. Copied one address with a number in its file name, such as <x2/>? <g3>Tasks → Add batch download from clipboard</g3> (<g4>Ctrl+B</g4>) puts the asterisk where the number was, sets <g5>From</g5> and <g6>Wildcard size</g6> from it (<x7/>, from 1, size 2) and waits in <g8>To</g8> for the last number.",
    "text": "<g1>কাজগুলি → ব্যাচ ডাউনলোড যোগ করুন</g1> নির্বাচন করুন। এর ফাইলের নামে একটি সংখ্যা সহ একটি ঠিকানা কপি করেছেন, যেমন <x2/>? <g3>কাজগুলি → ক্লিপবোর্ড থেকে ব্যাচ ডাউনলোড যোগ করুন</g3> (<g4>Ctrl+B</g4>) সংখ্যাটির জায়গায় তারকাচিহ্ন বসায়, <g5>থেকে</g5> এবং <g6>ওয়াইল্ডকার্ডের আকার</g6> সেট করে (<x7/>, 1 থেকে, আকার 2) এবং শেষ সংখ্যার জন্য <g8>পর্যন্ত</g8>-এ অপেক্ষা করে।"
@@ -12049,6 +12317,10 @@
   "9e18dba709154be4": {
    "source": "Send downloads from your browser",
    "text": "আপনার ব্রাউজার থেকে ডাউনলোড পাঠান"
+  },
+  "9e23173a22cf615a": {
+   "source": "<x1/> comment",
+   "text": "<x1/>টি মন্তব্য"
   },
   "9e2414e7eb93b062": {
    "source": "Windows 7's feel: glossy buttons, a glassy title bar and a glossy green progress bar.",
@@ -12434,6 +12706,10 @@
    "source": "A freeze report will say whether MDM's window ran all along (a loop), waited (on a lock, the disk or the network), or hardly ran at all. That last kind usually means a computer too busy to run MDM, most likely not a bug in MDM, and those reports share one signature so they find one issue instead of many. macOS doesn't measure this yet. The window's title will be in MDM's language too, and the report will keep its own lines in every language, left to right in Arabic and Persian.",
    "text": "একটি ফ্রিজ রিপোর্ট বলবে যে MDM-এর উইন্ডোটি সব সময় চলছিল (একটি লুপ), অপেক্ষা করছিল (একটি লক, ডিস্ক বা নেটওয়ার্কে), অথবা প্রায় চলছিলই না। শেষোক্ত ধরনের অর্থ সাধারণত একটি কম্পিউটার MDM চালানোর জন্য খুব ব্যস্ত, সম্ভবত MDM-এর কোনো বাগ নয়, এবং সেই রিপোর্টগুলি একটি সাধারণ স্বাক্ষর ভাগ করে যাতে তারা অনেক সমস্যার পরিবর্তে একটি সমস্যা খুঁজে পায়। macOS এখনও এটি পরিমাপ করে না। উইন্ডোর শিরোনাম MDM-এর ভাষাতেও থাকবে, এবং রিপোর্টে প্রতিটি ভাষায় তার নিজস্ব লাইন থাকবে, আরবি এবং ফারসিতে বাম থেকে ডানে।"
   },
+  "a2c7adcebad9d47f": {
+   "source": "Use MDM as an aria2 RPC server — Mister Download Manager",
+   "text": "MDM-কে aria2 RPC সার্ভার হিসেবে ব্যবহার করুন — Mister Download Manager"
+  },
   "a2ceba74b65417fa": {
    "source": "Use a zip copy",
    "text": "জিপ কপি ব্যবহার করুন"
@@ -12469,6 +12745,10 @@
   "a36ddd3152718ead": {
    "source": "A meter's fill",
    "text": "একটি মিটারের ফিল"
+  },
+  "a3764a42ac129112": {
+   "source": "Over a WebSocket, MDM sends aria2's notifications: <x1/>, <x2/>, <x3/>, <x4/>, <x5/> and <x6/> (a torrent that finished and goes on sharing), within a second of the change.",
+   "text": "একটি WebSocket-এর মাধ্যমে, MDM aria2-এর নোটিফিকেশন পাঠায়: <x1/>, <x2/>, <x3/>, <x4/>, <x5/> এবং <x6/> (একটি টরেন্ট যা শেষ হয়েছে এবং শেয়ারিং চলছে), পরিবর্তনের এক সেকেন্ডের মধ্যে।"
   },
   "a38402946943e3ca": {
    "source": "<g1>Report a bug</g1><g2>Something broken or odd? Tell us what you saw.</g2>",
@@ -12910,6 +13190,10 @@
    "source": "Choose <g1>Tasks → Show drop target</g1>. A small box with the MDM icon appears and stays on top of other windows.",
    "text": "<g1>কাজ → ড্রপ টার্গেট দেখান</g1> নির্বাচন করুন। MDM আইকন সহ একটি ছোট বাক্স প্রদর্শিত হয় এবং অন্যান্য উইন্ডোগুলির উপরে থাকে।"
   },
+  "a8bcdeee522edca9": {
+   "source": "Its number of connections (the smaller of the two), within MDM's limit (32, or 128 when Options allow more).",
+   "text": "এর সংযোগের সংখ্যা (দুটির মধ্যে ছোটটি), MDM-এর সীমার মধ্যে (32, অথবা বিকল্পে বেশি অনুমতি থাকলে 128)।"
+  },
   "a8c0d394645445a0": {
    "source": "MDM fetches only each file's own bytes, unpacks it, and checks it against the checksum (CRC-32) and size the archive gives for it. A file that doesn't match is not kept, and the download says so.",
    "text": "MDM শুধুমাত্র প্রতিটি ফাইলের নিজস্ব বাইটগুলো নিয়ে আসে, সেগুলোকে আনপ্যাক করে এবং আর্কাইভ দ্বারা প্রদত্ত চেকসাম (CRC-32) ও আকারের সাথে যাচাই করে। যে ফাইলটি মেলে না সেটি রাখা হয় না এবং ডাউনলোডটি তা বলে দেয়।"
@@ -13021,6 +13305,10 @@
   "aa306d14a55f34a4": {
    "source": "<g1>Linux: menus appear at once, as menus, on compositors that animate windows</g1> (Hyprland, picom with fading, <g2>#277</g2>). Before the fix above, Hyprland gave MDM's menus a window's border and slid each one down from the top of the screen. And moving from title to title along the menu bar closed one menu window and opened another, so such a compositor faded each menu out and the next one in at every switch. The menu bar's menus now share one window that moves from title to title, as a submenu's window already did from item to item, and each menu window says which menu it is (a drop-down menu, a right-click menu, a drop-down list), as GTK's and Qt's do.",
    "text": "<g1>Linux: উইন্ডো অ্যানিমেট করে এমন কম্পোজিটরগুলিতে মেনুগুলি সাথে সাথে, মেনু হিসাবে প্রদর্শিত হয়</g1> (Hyprland, ফেডিং সহ picom, <g2>#277</g2>)। উপরের ফিক্সের আগে, Hyprland MDM-এর মেনুগুলিকে একটি উইন্ডোর বর্ডার দিত এবং প্রতিটি স্ক্রিনের উপর থেকে নিচে স্লাইড করত। এবং মেনু বারে শিরোনাম থেকে শিরোনামে সরলে একটি মেনু উইন্ডো বন্ধ হত এবং অন্যটি খুলত, তাই এমন একটি কম্পোজিটর প্রতিটি সুইচে প্রতিটি মেনুকে ফেড আউট করত এবং পরেরটিকে ফেড ইন করত। মেনু বারের মেনুগুলি এখন একটি উইন্ডো শেয়ার করে যা শিরোনাম থেকে শিরোনামে চলে, যেমন একটি সাবমেনুর উইন্ডো ইতিমধ্যেই আইটেম থেকে আইটেমে করত, এবং প্রতিটি মেনু উইন্ডো বলে যে এটি কোন মেনু (একটি ড্রপ-ডাউন মেনু, একটি রাইট-ক্লিক মেনু, একটি ড্রপ-ডাউন তালিকা), যেমন GTK এবং Qt-এর মেনুগুলি করে।"
+  },
+  "aa31a464e34ef626": {
+   "source": "AriaNg",
+   "text": "AriaNg"
   },
   "aa3308d063f6822b": {
    "source": "Acts on downloads by id: <x1/>, <x2/>, <x3/> (file kept) or <x4/> (file deleted too). Answers <x5/>; a running download must be paused before it is removed or deleted. Only while the API is on.",
@@ -13201,6 +13489,10 @@
   "acac626778255068": {
    "source": "<g1>Audio-only support:</g1> download just a video's sound, as MP3, Opus or FLAC.",
    "text": "<g1>শুধুমাত্র অডিও সমর্থন:</g1> একটি ভিডিওর শুধু শব্দ ডাউনলোড করুন, MP3, Opus বা FLAC হিসাবে।"
+  },
+  "acadad6da6bd96cd": {
+   "source": "<g1>Address</g1> — what to give programs: <x2/> (or <x3/> for a WebSocket). From another device, use this computer's local network address instead of <x4/>.",
+   "text": "<g1>ঠিকানা</g1> — প্রোগ্রামগুলোকে যা দিতে হবে: <x2/> (অথবা একটি WebSocket-এর জন্য <x3/>)। অন্য একটি ডিভাইস থেকে, <x4/>-এর পরিবর্তে এই কম্পিউটারের স্থানীয় নেটওয়ার্ক ঠিকানা ব্যবহার করুন।"
   },
   "acb8437ecc383f9f": {
    "source": "Opens the checked package in your system's package installer, which asks for your password.",
@@ -13542,6 +13834,14 @@
    "source": "<g1>Each file as a single Drive file.</g1> Every file downloads the way a Drive file's own link does (<g2>Google Drive links</g2>): from Google's own servers, through MDM's connections, speed limits and proxy, past the <g3>can't scan this file for viruses</g3> page as <g4>Download anyway</g4> does. When Drive refuses one (too many downloads lately, a sign-in needed, no access), that file says so in its row, and the others go on.",
    "text": "<g1>প্রতিটি ফাইল একটি একক Drive ফাইল হিসেবে।</g1> প্রতিটি ফাইল একটি Drive ফাইলের নিজস্ব লিংক যেভাবে ডাউনলোড হয় সেভাবে ডাউনলোড হয় (<g2>Google Drive লিংকগুলো</g2>): Google-এর নিজস্ব সার্ভার থেকে, MDM-এর সংযোগ, স্পিড লিমিট এবং প্রক্সির মাধ্যমে, <g3>এই ফাইলটি ভাইরাসের জন্য স্ক্যান করা যাবে না</g3> পেজটি <g4>যাইহোক ডাউনলোড করুন</g4> যেভাবে করে সেভাবে পেরিয়ে। যখন Drive একটি ফাইল প্রত্যাখ্যান করে (সম্প্রতি অনেক ডাউনলোড হয়েছে, সাইন ইন করা প্রয়োজন, অ্যাক্সেস নেই), তখন সেই ফাইলটি তার সারিতে তা দেখায়, এবং অন্যগুলো চলতে থাকে।"
   },
+  "b0e63b6f1d0bd265": {
+   "source": "Adds a <x1/> file (Base64), up to 10 MB.",
+   "text": "একটি <x1/> ফাইল (Base64) যোগ করে, 10 MB পর্যন্ত।"
+  },
+  "b0e8647c1a1e033d": {
+   "source": "Mister Download Manager answers aria2's JSON-RPC over HTTP and WebSocket, so AriaNg, aria2 browser add-ons, NAS tools and scripts can add, pause and remove its downloads. Off by default, with a secret.",
+   "text": "Mister Download Manager HTTP এবং ওয়েবসকেট-এর মাধ্যমে aria2-এর JSON-RPC-এর উত্তর দেয়, তাই AriaNg, aria2 ব্রাউজার অ্যাড-অন, NAS টুল এবং স্ক্রিপ্টগুলো এর ডাউনলোড যোগ, বিরতি এবং বাদ দিতে পারে। ডিফল্টভাবে বন্ধ, একটি গোপনীয়তা সহ।"
+  },
   "b0ee9b152e4c0ce7": {
    "source": "marks the keyboard letter of a menu item or button. Keep one <x1/> before a letter of your translation.",
    "text": "একটি মেনু আইটেম বা বাটনের কীবোর্ড অক্ষর চিহ্নিত করে। আপনার অনুবাদের একটি অক্ষরের আগে একটি <x1/> রাখুন।"
@@ -13754,6 +14054,10 @@
    "source": "The common kinds, read as they are",
    "text": "সাধারণ প্রকারগুলি, যেমন আছে তেমনই পড়া হয়"
   },
+  "b2d8d7aff2db9fc6": {
+   "source": "its port (6800)",
+   "text": "এর পোর্ট (6800)"
+  },
   "b2e253fd75c1763a": {
    "source": "<g1>Move a column:</g1> drag its title sideways.",
    "text": "<g1>একটি কলাম সরান:</g1> এর শিরোনাম পাশ থেকে টেনে ধরুন।"
@@ -13933,6 +14237,10 @@
   "b5377276e996b945": {
    "source": "The button over a video. Drag it where you like; it stays there.",
    "text": "একটি ভিডিওর উপর বোতামটি। এটিকে আপনার পছন্দ মতো টেনে আনুন; এটি সেখানেই থাকবে।"
+  },
+  "b55250e8c160cdc9": {
+   "source": "web pages of other sites may call it (AriaNg in a browser tab), with the secret",
+   "text": "অন্যান্য সাইটের ওয়েব পেজ এটি কল করতে পারে (একটি ব্রাউজার ট্যাবে AriaNg), গোপন কোড সহ"
   },
   "b554ac9fec63fa6a": {
    "source": "<g1><x2/></g1> — corner radii, border widths, font sizes and row heights, in pixels.",
@@ -14282,9 +14590,17 @@
    "source": "one piece (at most 4 MB) at length <x1/>: <x2/>; <x3/> <x4/> with its own",
    "text": "একটি খণ্ড (সর্বোচ্চ 4 MB) <x1/> দৈর্ঘ্যে: <x2/>; <x3/> <x4/> এর নিজস্ব সহ"
   },
+  "b9f84de12d133e4d": {
+   "source": "<g1>Statuses.</g1> Downloading (and a torrent sharing) is <x2/>; waiting in a queue or added for later is <x3/>; stopped is <x4/>; then <x5/>, <x6/>, and <x7/>.",
+   "text": "<g1>অবস্থা।</g1> ডাউনলোড হচ্ছে (এবং একটি টরেন্ট শেয়ার হচ্ছে) <x2/>; সারিতে অপেক্ষা করছে বা পরে যোগ করা হয়েছে <x3/>; থামানো হয়েছে <x4/>; তারপর <x5/>, <x6/>, এবং <x7/>।"
+  },
   "ba0da96d77379606": {
    "source": "All the ways to add a download →",
    "text": "ডাউনলোড যোগ করার সমস্ত উপায় →"
+  },
+  "ba3676819274a544": {
+   "source": "Pauses a running download; a waiting one leaves its queue until it is resumed.",
+   "text": "চলমান একটি ডাউনলোড বিরতি দেয়; অপেক্ষারত একটি ডাউনলোড পুনরায় শুরু না হওয়া পর্যন্ত তার সারি ছেড়ে দেয়।"
   },
   "ba396576420ac8b0": {
    "source": "<g1>A Hugging Face model or dataset</g1>: <x2/> or <x3/>, the whole repository.",
@@ -14313,6 +14629,10 @@
   "ba7398fafefc4533": {
    "source": "Peak memory",
    "text": "সর্বোচ্চ মেমরি"
+  },
+  "ba81b4e202405d61": {
+   "source": "<g1>This computer only, unless you allow the network.</g1> It listens on <x2/>; with the local network allowed, on the remote control's local network addresses too, never on every address at once, so an adapter the internet reaches is never opened by surprise. Don't forward its port on your router: use a VPN to reach it from outside.",
+   "text": "<g1>শুধুমাত্র এই কম্পিউটার, যদি না আপনি নেটওয়ার্কের অনুমতি দেন।</g1> এটি <x2/>-এ শোনে; স্থানীয় নেটওয়ার্কের অনুমতি থাকলে, রিমোট কন্ট্রোলের স্থানীয় নেটওয়ার্কের ঠিকানাগুলোতেও, কখনোই একসাথে সব ঠিকানায় নয়, তাই ইন্টারনেটে পৌঁছানো একটি অ্যাডাপ্টার কখনোই অপ্রত্যাশিতভাবে খোলা হয় না। আপনার রাউটারে এর পোর্ট ফরওয়ার্ড করবেন না: বাইরে থেকে এটিতে পৌঁছাতে একটি VPN ব্যবহার করুন।"
   },
   "ba81ef3a5c14665b": {
    "source": "<g1>Browser extension</g1>: each browser MDM found, with <g2>Add the extension</g2> for it, as in <g3>Browser integration</g3>. Left out when a browser's extension already reached MDM, or in a portable copy.",
@@ -14826,6 +15146,10 @@
    "source": "From the clipboard",
    "text": "ক্লিপবোর্ড থেকে"
   },
+  "c1ee5121d4e1b141": {
+   "source": "The GID it gets.",
+   "text": "এটি যে GID পায়।"
+  },
   "c20486b8df788844": {
    "source": "Choose before you add",
    "text": "যোগ করার আগে নির্বাচন করুন"
@@ -14890,6 +15214,10 @@
    "source": "<g1>A video download could fail in MDM while yt-dlp went on and finished it</g1> (<g2>#79</g2>). A line yt-dlp printed in the system's code page rather than UTF-8 (a title in Turkish or Russian on some Windows) ended MDM's reading there, and the finished file was then \"not said\". yt-dlp now always writes UTF-8, every line is read to the end, and the saved file is also found by its name. Whenever MDM gives a video download up, it ends yt-dlp and everything yt-dlp started, so nothing goes on downloading unseen.",
    "text": "<g1>একটি ভিডিও ডাউনলোড MDM-এ ব্যর্থ হতে পারত যখন yt-dlp চলতে থাকত এবং এটি শেষ করত</g1> (<g2>#79</g2>)। yt-dlp সিস্টেমের কোড পৃষ্ঠায় UTF-8 এর পরিবর্তে একটি লাইন প্রিন্ট করত (কিছু Windows-এ তুর্কি বা রাশিয়ান ভাষায় একটি শিরোনাম) MDM-এর পড়া সেখানে শেষ করত, এবং শেষ হওয়া ফাইলটি তখন \"বলা হয়নি\"। yt-dlp এখন সর্বদা UTF-8 লেখে, প্রতিটি লাইন শেষ পর্যন্ত পড়া হয়, এবং সংরক্ষিত ফাইলটিও তার নাম দ্বারা পাওয়া যায়। যখনই MDM একটি ভিডিও ডাউনলোড ছেড়ে দেয়, এটি yt-dlp এবং yt-dlp যা কিছু শুরু করেছিল তা শেষ করে, যাতে কিছু অদৃশ্যভাবে ডাউনলোড হতে না থাকে।"
   },
+  "c2d3e34629589317": {
+   "source": "<g1><g2>Use MDM as an aria2 RPC server</g2></g1> — AriaNg, browser add-ons made for aria2, NAS tools and scripts send their downloads to MDM over aria2's JSON-RPC.",
+   "text": "<g1><g2>MDM-কে aria2 RPC সার্ভার হিসেবে ব্যবহার করুন</g2></g1> — AriaNg, aria2-এর জন্য তৈরি ব্রাউজার অ্যাড-অন, NAS টুল এবং স্ক্রিপ্টগুলো aria2-এর JSON-RPC ব্যবহার করে MDM-এ তাদের ডাউনলোড পাঠায়।"
+  },
   "c2de271b4bf47c85": {
    "source": "Open a drop-down list",
    "text": "একটি ড্রপ-ডাউন তালিকা খুলুন"
@@ -14946,6 +15274,10 @@
    "source": "<g1>MDM doesn't say it is JDownloader.</g1> Some sites first ask whether JDownloader is running (a script named <x2/>) and show their button only then. MDM doesn't answer that question, so such a site may say no program was found; a site that simply sends its form works.",
    "text": "<g1>MDM নিজেকে JDownloader বলে না।</g1> কিছু সাইট প্রথমে জিজ্ঞাসা করে যে JDownloader চলছে কিনা (একটি স্ক্রিপ্ট যার নাম <x2/>) এবং শুধুমাত্র তখনই তাদের বাটন দেখায়। MDM সেই প্রশ্নের উত্তর দেয় না, তাই এমন একটি সাইট বলতে পারে কোনো প্রোগ্রাম পাওয়া যায়নি; একটি সাইট যা কেবল তার ফর্ম পাঠায় সেটি কাজ করে।"
   },
+  "c3b614642905eae1": {
+   "source": "<g1>aria2 RPC</g1><g2>Mister Download Manager</g2>",
+   "text": "<g1>aria2 RPC</g1><g2>Mister Download Manager</g2>"
+  },
   "c3bbc73f092cecb9": {
    "source": "Options on its Sounds page: a sound for each event",
    "text": "বিকল্প-এর সাউন্ড পৃষ্ঠা: প্রতিটি ইভেন্টের জন্য একটি সাউন্ড"
@@ -14989,6 +15321,10 @@
   "c45a317f4447914b": {
    "source": "WinGet downloads the setup and installs MDM without the setup's questions.",
    "text": "WinGet সেটআপ ডাউনলোড করে এবং সেটআপের প্রশ্ন ছাড়াই MDM ইনস্টল করে।"
+  },
+  "c47e6653b3ca5f4b": {
+   "source": "MDM's downloads and numbers, in aria2's shapes (<x1/> and the pages of <x2/> / <x3/> as aria2 takes them). <x4/> answers an empty list.",
+   "text": "MDM-এর ডাউনলোড এবং সংখ্যা, aria2-এর আকারে (<x1/> এবং <x2/> / <x3/>-এর পেজগুলো aria2 যেভাবে নেয়)। <x4/> একটি খালি তালিকার উত্তর দেয়।"
   },
   "c48962c07ea187bc": {
    "source": "The video helpers window: yt-dlp and ffmpeg, each with its version and Use another program...",
@@ -15426,6 +15762,10 @@
    "source": "In IDM, choose <g1>Tasks → Export → To IDM export file</g1>. In MDM, choose <g2>Tasks → Import → From IDM export file</g2> and pick that <x3/> file. Each download comes over with its address, the page it came from (its referrer) and its cookies. The downloads join the <g4>Main download queue</g4>, ready to start.",
    "text": "IDM-এ, <g1>কাজগুলি → রপ্তানি → To IDM export file</g1> নির্বাচন করুন। MDM-এ, <g2>কাজগুলি → আমদানি → IDM রপ্তানি ফাইল থেকে</g2> নির্বাচন করুন এবং সেই <x3/> ফাইলটি বেছে নিন। প্রতিটি ডাউনলোড তার ঠিকানা, যে পৃষ্ঠা থেকে এসেছে (তার রেফারার) এবং তার কুকিজ সহ আসে। ডাউনলোডগুলি <g4>প্রধান ডাউনলোড সারি</g4>-তে যোগ হয়, শুরু করার জন্য প্রস্তুত।"
   },
+  "ca08e72bd7fbb88c": {
+   "source": "Locked down by default",
+   "text": "ডিফল্টভাবে সুরক্ষিত"
+  },
   "ca0e326ce66aa589": {
    "source": "<g1>Aero</g1>: Windows 7's look: glossy buttons that turn light blue under the pointer, quiet check boxes, a glossy green progress bar, a glassy title bar with the title on a soft glow (on Windows), and glossy icons drawn for MDM in that manner.",
    "text": "<g1>Aero</g1>: Windows 7-এর মতো দেখতে: চকচকে বোতাম যা পয়েন্টারের নিচে হালকা নীল হয়ে যায়, শান্ত চেকবক্স, একটি চকচকে সবুজ প্রোগ্রেস বার, একটি কাঁচের মতো টাইটেল বার যেখানে শিরোনামটি হালকা আভায় থাকে (Windows-এ), এবং MDM-এর জন্য সেইভাবে আঁকা চকচকে আইকন।"
@@ -15437,6 +15777,10 @@
   "ca3ccb8cc16abc18": {
    "source": "<g1>Installation help</g1><g2>User guide</g2><g3>Report an issue</g3>",
    "text": "<g1>ইনস্টলেশন সহায়তা</g1><g2>ব্যবহারকারী নির্দেশিকা</g2><g3>একটি সমস্যা রিপোর্ট করুন</g3>"
+  },
+  "ca4b5095db4eca89": {
+   "source": "The folder (a whole path) and the file's name (a plain name: a folder in it is left out).",
+   "text": "ফোল্ডার (একটি সম্পূর্ণ পাথ) এবং ফাইলের নাম (একটি সাধারণ নাম: এর মধ্যে থাকা একটি ফোল্ডার বাদ দেওয়া হয়)।"
   },
   "ca51b88f9b7e7ec0": {
    "source": "Every menu shows each command's keys beside it, and <g1>Help → Keyboard shortcuts</g1> lists them all. The <g2>keyboard shortcuts</g2> page has the same list, window by window. Focus rings appear when you use the keyboard, and the focus moves on, or comes back, when a button greys itself or Escape closes a drop-down, so <g3>Tab</g3> never starts over at the top.",
@@ -15498,6 +15842,10 @@
    "source": "7z and RAR archives still need 7-Zip when the option is off.",
    "text": "অপশনটি বন্ধ থাকলেও 7z এবং RAR আর্কাইভগুলোর জন্য এখনো 7-Zip প্রয়োজন।"
   },
+  "cb2839db4eae5f73": {
+   "source": "A download added this way is like any other in MDM: it goes in its category (and its folder), shows in the list, follows the speed limits and the queues, and tells you when it's done. A magnet link or a <x1/> file becomes a torrent of the list.",
+   "text": "এভাবে যোগ করা একটি ডাউনলোড MDM-এর অন্য যেকোনো ডাউনলোডের মতোই: এটি তার শ্রেণিতে (এবং তার ফোল্ডারে) যায়, তালিকায় দেখায়, গতির সীমা এবং সারিগুলো অনুসরণ করে, এবং এটি শেষ হলে আপনাকে জানায়। একটি ম্যাগনেট লিংক বা একটি <x1/> ফাইল তালিকার একটি টরেন্ট হয়ে যায়।"
+  },
   "cb288ec3e9d09fc0": {
    "source": "Show a new code to pair a phone or remote browser with the running app's remote control: its web addresses, pairing code and a QR code.",
    "text": "চলমান অ্যাপের রিমোট কন্ট্রোলের সাথে একটি ফোন বা রিমোট ব্রাউজার যুক্ত করার জন্য একটি নতুন কোড দেখান: এর ওয়েব ঠিকানা, পেয়ারিং কোড এবং একটি QR কোড।"
@@ -15549,6 +15897,10 @@
   "cbcab1b56789a1b0": {
    "source": "This is the only part of MDM that waits for connections from outside. Downloads, MDM's DNS choice (Options → Connection → DNS), its updates and its helpers only connect out, so they never need a firewall exception; the browser extension and the automation API reach MDM on this computer only (127.0.0.1).",
    "text": "MDM-এর এই অংশটিই কেবল বাইরের থেকে সংযোগের জন্য অপেক্ষা করে। ডাউনলোডগুলি, MDM-এর DNS পছন্দ (বিকল্প → সংযোগ → DNS), এর আপডেট এবং এর সাহায্যকারীগুলি কেবল বাইরে সংযোগ করে, তাই তাদের ফায়ারওয়ালের ব্যতিক্রমের প্রয়োজন হয় না; ব্রাউজার এক্সটেনশন এবং অটোমেশন API কেবল এই কম্পিউটারে MDM-এর সাথে সংযোগ করে (127.0.0.1)।"
+  },
+  "cbcb61f915058647": {
+   "source": "See also: <g1>Command line and automation</g1> for MDM's own automation API, and <g2>Control MDM from your phone</g2>.",
+   "text": "আরও দেখুন: MDM-এর নিজস্ব অটোমেশন API-এর জন্য <g1>কমান্ড লাইন এবং অটোমেশন</g1>, এবং <g2>আপনার ফোন থেকে MDM নিয়ন্ত্রণ করুন</g2>।"
   },
   "cbe8ed8b0b2feae4": {
    "source": "To save only a stretch of a video or of a sound (a scene, a song from a long mix, a few minutes of a podcast), tick <g1>Only a part</g1> on the <g2>Part</g2> row, under <g3>Subtitles</g3>, and type where it starts and where it ends.",
@@ -15754,6 +16106,10 @@
    "source": "Link grabber and archives — Mister Download Manager help",
    "text": "লিঙ্ক গ্র্যাবার এবং আর্কাইভ — Mister Download Manager সাহায্য"
   },
+  "ce5bf471e6fccfb8": {
+   "source": "<g1>Comments</g1><g2><x3/> people</g2>",
+   "text": "<g1>মন্তব্য</g1><g2><x3/> জন</g2>"
+  },
   "ce6720d5953dad4f": {
    "source": "The previous / next button (greyed ones too: a screen reader says they are unavailable)",
    "text": "আগের / পরের বোতাম (ধূসর করা বোতামগুলোও: স্ক্রিন রিডার বলে যে সেগুলো অনুপলব্ধ)"
@@ -15818,6 +16174,10 @@
    "source": "Already have yt-dlp or ffmpeg for another program? Use those instead of a second copy: in <g1>Download video from a page</g1>, click <g2>Helpers...</g2>, then <g3>Use another program...</g3> beside yt-dlp or ffmpeg, and choose the program. MDM runs it once to check that it is that program, and uses it from then on, the command line too. MDM doesn't update a program you chose: keep it up to date yourself (yt-dlp: <x4/>, or your package manager). <g5>Use MDM's own copy</g5> goes back to the one MDM downloads and checks.",
    "text": "অন্য কোনো প্রোগ্রামের জন্য yt-dlp বা ffmpeg আগে থেকেই আছে? দ্বিতীয় কপি ব্যবহার না করে সেটিই ব্যবহার করুন: <g1>একটি পৃষ্ঠা থেকে ভিডিও ডাউনলোড করুন</g1> উইন্ডোতে <g2>হেল্পার</g2>-এ ক্লিক করুন, তারপর yt-dlp বা ffmpeg-এর পাশে <g3>অন্য প্রোগ্রাম ব্যবহার করুন</g3>-এ ক্লিক করে প্রোগ্রামটি বেছে নিন। MDM একবার চালিয়ে নিশ্চিত হয় যে সেটি সঠিক প্রোগ্রাম, এরপর থেকে সেটিই ব্যবহার করে—কমান্ড লাইন থেকেও। MDM আপনার বেছে নেওয়া প্রোগ্রামটি আপডেট করে না: নিজেই সেটি হালনাগাদ রাখুন (yt-dlp: <x4/>, অথবা আপনার প্যাকেজ ম্যানেজার ব্যবহার করে)। <g5>MDM-এর নিজস্ব কপি ব্যবহার করুন</g5> নির্বাচন করলে MDM-এর ডাউনলোড ও যাচাই করা কপিতে ফিরে যায়।"
   },
+  "cf7fbca474eba4f6": {
+   "source": "MDM's folder for new downloads, connections, speed limit for all downloads, and the main queue's downloads at once (the last two can be changed).",
+   "text": "নতুন ডাউনলোডের জন্য MDM-এর ফোল্ডার, সংযোগ, সব ডাউনলোডের জন্য স্পিড লিমিট এবং প্রধান সারির ডাউনলোডগুলো একবারে (শেষ দুটি পরিবর্তন করা যায়)।"
+  },
   "cf98a5beeacc1f82": {
    "source": "Report what's broken, ask for what's missing, fix a translation or send a pull request. The maintainer reads every issue.",
    "text": "কী ভাঙা আছে তা রিপোর্ট করুন, কী অনুপস্থিত তা জিজ্ঞাসা করুন, একটি অনুবাদ ঠিক করুন বা একটি পুল রিকোয়েস্ট পাঠান। রক্ষণাবেক্ষণকারী প্রতিটি সমস্যা পড়েন।"
@@ -15837,10 +16197,6 @@
   "cfadb8fa8b105d9f": {
    "source": "A greyed toolbar label",
    "text": "একটি ধূসর টুলবার লেবেল"
-  },
-  "cfcdcc878c97ef73": {
-   "source": "Last updated 2026-11-29 · applies to the app, the browser extension and misterdownloadmanager.com",
-   "text": "সর্বশেষ আপডেট করা হয়েছে 2026-11-29 · অ্যাপ, ব্রাউজার এক্সটেনশন এবং misterdownloadmanager.com-এর জন্য প্রযোজ্য"
   },
   "cfddefff24fc39b6": {
    "source": "Your debrid service accounts (Real-Debrid, AllDebrid, Premiumize, TorBox, Mega-Debrid; experimental): <g1>Add...</g1> signs in by code in the browser, with your user name and password, or with your API token or key; a link from a host the service supports is then downloaded through it. The list's order is the order accounts are asked. See <g2>Debrid service accounts</g2>.",
@@ -15894,6 +16250,10 @@
    "source": "A modern look with several themes, queues and schedulers, and an Android app",
    "text": "কয়েকটি থিম, কিউ এবং শিডিউলার সহ একটি আধুনিক চেহারা এবং একটি Android অ্যাপ"
   },
+  "d0542a2ec6990953": {
+   "source": "Turn it on in <g1>Options → Remote → aria2 RPC...</g1>, then give a program the address (<x2/>, aria2's own port) and the secret MDM made. It adds downloads, magnet links and <x3/> files, sees the list, pauses, resumes and removes, as it would with aria2. Over a WebSocket, MDM tells it when a download starts, pauses, finishes or fails.",
+   "text": "<g1>বিকল্প → রিমোট → aria2 RPC...</g1>-এ এটি চালু করুন, তারপর একটি প্রোগ্রামকে ঠিকানা (<x2/>, aria2-এর নিজস্ব পোর্ট) এবং MDM দ্বারা তৈরি গোপনীয়তা দিন। এটি ডাউনলোড, ম্যাগনেট লিংক এবং <x3/> ফাইল যোগ করে, তালিকা দেখে, বিরতি দেয়, পুনরায় শুরু করে এবং বাদ দেয়, যেমনটি aria2-এর সাথে করত। একটি ওয়েবসকেট-এর মাধ্যমে, MDM এটিকে জানায় কখন একটি ডাউনলোড শুরু হয়, বিরতি দেওয়া হয়, শেষ হয় বা ব্যর্থ হয়।"
+  },
   "d05c0cdc3c0e40ce": {
    "source": "A category chip that isn't chosen",
    "text": "একটি শ্রেণি চিপ যা নির্বাচিত নয়"
@@ -15921,6 +16281,10 @@
   "d0d09410613074ec": {
    "source": "Drag MDM to Applications and start it once. MDM's <g1>Add Mister Download Manager to your browser</g1> window lists Safari: <g2>How to Add</g2> shows the steps below.",
    "text": "MDM-কে Applications-এ টেনে আনুন এবং একবার চালু করুন। MDM-এর <g1>আপনার ব্রাউজারে Mister Download Manager যোগ করুন</g1> উইন্ডোতে Safari তালিকাভুক্ত আছে: <g2>যোগ করার নিয়ম</g2> নিচের ধাপগুলো দেখায়।"
+  },
+  "d0d70a28ea377e42": {
+   "source": "Its own speed limit.",
+   "text": "এর নিজস্ব স্পিড লিমিট।"
   },
   "d100800d4f0e156a": {
    "source": "MDM downloads BitTorrent files from magnet links and .torrent files. Torrents appear in the same list as other downloads, marked Torrent in the Source…",
@@ -16017,6 +16381,10 @@
   "d229816642006d83": {
    "source": "gallery-dl is an optional helper, like yt-dlp for <g1>videos</g1>. On Windows and Linux, MDM installs it the first time you need it, from its releases on Codeberg, and only when the release is signed by its author's key. On macOS, install it with Homebrew or pip and choose it in <g2>Helpers...</g2>, which also takes your own copy on any system, such as the gallery-dl your Linux distribution ships (version 1.20 or later).",
    "text": "গ্যালারি-ডিএল একটি ঐচ্ছিক হেল্পার, যেমন <g1>ভিডিও</g1>-এর জন্য yt-dlp। Windows এবং Linux-এ, MDM এটি প্রথমবার আপনার প্রয়োজন হলে Codeberg থেকে এর রিলিজ থেকে ইনস্টল করে, এবং শুধুমাত্র যখন রিলিজটি এর লেখকের কী দ্বারা স্বাক্ষরিত হয়। macOS-এ, এটি Homebrew বা pip দিয়ে ইনস্টল করুন এবং <g2>হেল্পার...</g2>-এ এটি নির্বাচন করুন, যা যেকোনো সিস্টেমে আপনার নিজস্ব কপিও নেয়, যেমন আপনার Linux ডিস্ট্রিবিউশন দ্বারা পাঠানো গ্যালারি-ডিএল (সংস্করণ 1.20 বা তার পরে)।"
+  },
+  "d24bab9a841d229e": {
+   "source": "<g1>The secret is full control of your downloads.</g1> Whoever has it can add downloads (to MDM's folders, or, for a program on this computer, any folder), pause and remove them, change the speed limit and how many run at once, and see every download in the list, with its address whole: a signed link's query (its token, its signature) included. Only downloads from a private window are never shown. Give it only to programs you trust, as you would a password, and make a new one (<g2>New secret</g2>) if one may have leaked.",
+   "text": "<g1>গোপন কী আপনার ডাউনলোডগুলোর সম্পূর্ণ নিয়ন্ত্রণ দেয়।</g1> যার কাছে এটি আছে, সে ডাউনলোড যোগ করতে (MDM-এর ফোল্ডারগুলোতে, অথবা এই কম্পিউটারের কোনো প্রোগ্রামের জন্য, যেকোনো ফোল্ডারে), সেগুলোতে বিরতি দিতে ও বাদ দিতে, স্পিড লিমিট এবং একসাথে কতগুলো চলবে তা পরিবর্তন করতে, এবং তালিকার প্রতিটি ডাউনলোড তার সম্পূর্ণ ঠিকানা সহ দেখতে পারে: একটি সাইন করা লিংকের কোয়েরি (এর টোকেন, এর স্বাক্ষর) সহ। শুধুমাত্র প্রাইভেট উইন্ডো থেকে ডাউনলোডগুলো কখনোই দেখানো হয় না। এটি শুধুমাত্র আপনার বিশ্বস্ত প্রোগ্রামগুলোকে দিন, যেমন আপনি একটি পাসওয়ার্ড দেন, এবং যদি এটি ফাঁস হয়ে থাকে তবে একটি নতুন তৈরি করুন (<g2>নতুন গোপন কী</g2>)।"
   },
   "d250be66b21be102": {
    "source": "The Chromium (MV3) and Firefox extension",
@@ -16210,6 +16578,10 @@
    "source": "<g1><g2>Catch downloads from your browser</g2></g1> — set up the extension so clicked downloads go to MDM.",
    "text": "<g1><g2>আপনার ব্রাউজার থেকে ডাউনলোডগুলি ধরুন</g2></g1> — এক্সটেনশন সেট আপ করুন যাতে ক্লিক করা ডাউনলোডগুলি MDM-এ যায়।"
   },
+  "d4a7ef052eaba8e6": {
+   "source": "<g1>Answer aria2 RPC calls</g1> (off by default).",
+   "text": "<g1>aria2 RPC কলগুলোর উত্তর দিন</g1> (ডিফল্টরূপে বন্ধ)।"
+  },
   "d4ad3bf9b2a8e7ad": {
    "source": "Search engines may index it, AI tools may use it to answer questions, and it may be used to train AI models. Mister Download Manager is free, open-source software (GPL-3.0); its site is here to be found and understood.",
    "text": "সার্চ ইঞ্জিনগুলো এটি ইনডেক্স করতে পারে, এআই টুলগুলো প্রশ্নগুলোর উত্তর দিতে এটি ব্যবহার করতে পারে, এবং এটি এআই মডেল প্রশিক্ষণের জন্য ব্যবহার করা যেতে পারে। Mister Download Manager একটি বিনামূল্যের, ওপেন-সোর্স সফটওয়্যার (GPL-3.0); এর সাইটটি খুঁজে বের করা এবং বোঝার জন্য এখানে আছে।"
@@ -16233,6 +16605,10 @@
   "d4d5842bd505f598": {
    "source": "Choose the quality",
    "text": "গুণমান নির্বাচন করুন"
+  },
+  "d4d75f5e1f4e133d": {
+   "source": "<g1>A secret on every call.</g1> Each call must carry the secret (<x2/>), each one inside <x3/> too; only <x4/> and <x5/>, which say nothing about you, don't need it. A wrong or missing secret is answered <x6/>, and no other secret in the same request is read (a batch or a multicall tries one secret, not hundreds). After a wrong one, nothing from that address is read for a second; a web page on this computer is counted apart, so a page that guesses slows only itself. All callers together get ten wrong secrets a second at most. A secret you type needs at least 16 characters.",
+   "text": "<g1>প্রতিটি কলে একটি গোপন কী।</g1> প্রতিটি কলে গোপন কী (<x2/>) থাকতে হবে, প্রতিটি <x3/>-এর ভেতরেও; শুধুমাত্র <x4/> এবং <x5/>, যা আপনার সম্পর্কে কিছুই বলে না, সেগুলোর জন্য এটি প্রয়োজন হয় না। একটি ভুল বা অনুপস্থিত গোপন কী-এর উত্তরে <x6/> দেওয়া হয়, এবং একই অনুরোধে অন্য কোনো গোপন কী পড়া হয় না (একটি ব্যাচ বা মাল্টিকল একটি গোপন কী চেষ্টা করে, শত শত নয়)। একটি ভুল কী-এর পরে, সেই ঠিকানা থেকে এক সেকেন্ডের জন্য কিছুই পড়া হয় না; এই কম্পিউটারের একটি ওয়েব পেজ আলাদাভাবে গণনা করা হয়, তাই একটি পেজ যা অনুমান করে তা শুধুমাত্র নিজেকেই ধীর করে। সব কলার একসাথে সেকেন্ডে সর্বোচ্চ দশটি ভুল গোপন কী পায়। আপনার টাইপ করা একটি গোপন কী-এর কমপক্ষে 16টি অক্ষর থাকতে হবে।"
   },
   "d4d9745a5bb19a52": {
    "source": "Link grabber and archive extraction",
@@ -16370,6 +16746,10 @@
    "source": "Mister Download Manager and IDM, side by side.",
    "text": "Mister Download Manager এবং IDM, পাশাপাশি।"
   },
+  "d65efc937a364b03": {
+   "source": "<x1/> issue",
+   "text": "<x1/>টি ইস্যু"
+  },
   "d663f408764b1150": {
    "source": "Replay",
    "text": "পুনরায় চালান"
@@ -16449,6 +16829,10 @@
   "d768af1736102221": {
    "source": "A scroll bar's track",
    "text": "একটি স্ক্রল বারের ট্র্যাক"
+  },
+  "d7858a5af05c76c4": {
+   "source": "<g1>Off by default.</g1> Nothing listens until you tick <g2>Answer aria2 RPC calls</g2>.",
+   "text": "<g1>ডিফল্টভাবে বন্ধ থাকে।</g1> আপনি <g2>aria2 RPC কলগুলোর উত্তর দিন</g2> টিক না দেওয়া পর্যন্ত কিছুই শোনা হয় না।"
   },
   "d793ec1c1910f792": {
    "source": "2.2.1<g1>3 Nov 2026</g1>",
@@ -16578,6 +16962,10 @@
    "source": "<g1><g2>Download a video from a page</g2></g1> — pick a quality and save a video.",
    "text": "<g1><g2>একটি পৃষ্ঠা থেকে একটি ভিডিও ডাউনলোড করুন</g2></g1> — একটি গুণমান চয়ন করুন এবং একটি ভিডিও সংরক্ষণ করুন।"
   },
+  "d9da677103b0adea": {
+   "source": "Many programs know how to hand a download to <g1>aria2</g1> over its JSON-RPC interface: AriaNg and other web front-ends, browser add-ons made to send downloads to aria2, NAS dashboards, scripts and userscripts. MDM answers the same calls, so all of them can send their downloads to MDM with no change on their side: give them MDM's address and secret instead of aria2's.",
+   "text": "অনেক প্রোগ্রাম তাদের JSON-RPC ইন্টারফেসের মাধ্যমে <g1>aria2</g1>-কে ডাউনলোড দিতে জানে: AriaNg এবং অন্যান্য ওয়েব ফ্রন্ট-এন্ড, aria2-তে ডাউনলোড পাঠানোর জন্য তৈরি ব্রাউজার অ্যাড-অন, NAS ড্যাশবোর্ড, স্ক্রিপ্ট এবং ইউজারস্ক্রিপ্ট। MDM একই কলগুলোর উত্তর দেয়, তাই তাদের সবকটিই তাদের দিক থেকে কোনো পরিবর্তন ছাড়াই MDM-কে তাদের ডাউনলোড পাঠাতে পারে: aria2-এর পরিবর্তে MDM-এর ঠিকানা এবং গোপন কী দিন।"
+  },
   "d9dcf7778d51f367": {
    "source": "<g1>Through a proxy</g1>, MDM only sees the proxy, so it says <g2>through a proxy</g2> (with the proxy's country when it knows it) instead of guessing the server's. A VPN that works at the system level can't be seen: the country is then the server's, but the time includes the VPN's detour.",
    "text": "<g1>একটি প্রক্সির মাধ্যমে</g1>, MDM শুধুমাত্র প্রক্সিটি দেখতে পায়, তাই এটি সার্ভারের অনুমান করার পরিবর্তে <g2>একটি প্রক্সির মাধ্যমে</g2> (যখন এটি জানে তখন প্রক্সির দেশ সহ) বলে। একটি VPN যা সিস্টেম স্তরে কাজ করে তা দেখা যায় না: তখন দেশটি সার্ভারের হয়, তবে সময়টিতে VPN-এর পথ পরিবর্তন অন্তর্ভুক্ত থাকে।"
@@ -16661,6 +17049,10 @@
   "dabaf2be6d185ffc": {
    "source": "Questions about these terms: open an <g1>issue on GitHub</g1>.",
    "text": "এই শর্তাবলী সম্পর্কে প্রশ্ন থাকলে: <g1>GitHub-এ একটি ইস্যু খুলুন</g1>।"
+  },
+  "dae88119e0bc8682": {
+   "source": "Browser add-ons made for aria2",
+   "text": "aria2-এর জন্য তৈরি ব্রাউজার অ্যাড-অন"
   },
   "daf0900c44e24071": {
    "source": "Removes downloads from the list and keeps their files, or deletes the files too when asked. A running download must be paused first.",
@@ -17010,6 +17402,10 @@
    "source": "comma-separated custom categories (<x1/>, <x2/>, or <x3/>)",
    "text": "কমা দিয়ে আলাদা করা কাস্টম শ্রেণি (<x1/>, <x2/>, অথবা <x3/>)"
   },
+  "e0e96e96baa31e6a": {
+   "source": "Clears finished, failed and removed downloads from aria2's view; MDM's list keeps the finished and failed ones.",
+   "text": "aria2-এর ভিউ থেকে সম্পূর্ণ, ব্যর্থ এবং বাদ দেওয়া ডাউনলোডগুলো পরিষ্কার করে; MDM-এর তালিকা সম্পূর্ণ এবং ব্যর্থ ডাউনলোডগুলো রেখে দেয়।"
+  },
   "e0f4ab5df9c8188d": {
    "source": "A running queue starts its downloads in list order, a few at a time (four by default). When one fails, it moves to the end of the queue and is tried again 30 seconds later. The queue stops when nothing is left to download.",
    "text": "একটি চলমান সারি তার ডাউনলোডগুলি তালিকার ক্রমানুসারে শুরু করে, একবারে কয়েকটি (ডিফল্টরূপে চারটি)। যখন একটি ব্যর্থ হয়, এটি সারির শেষে চলে যায় এবং 30 সেকেন্ড পরে আবার চেষ্টা করা হয়। ডাউনলোড করার মতো কিছু না থাকলে সারিটি বন্ধ হয়ে যায়।"
@@ -17166,6 +17562,10 @@
    "source": "<g1>Mark downloaded files as coming from the internet</g1> — on by default. Every file MDM downloads (from the browser, a link you add, a video, a gallery, a torrent, and the files extracted from an archive) carries the mark a browser's downloads carry. On Windows that is the Mark of the Web: SmartScreen checks a program before it first runs, and Office opens a document in Protected View. On a Mac it is the quarantine attribute Gatekeeper checks; on Linux, where the file came from, which file managers show. Unticked, no download is marked. On Windows, MDM also follows the Group Policy <g2>Do not preserve zone information in file attachments</g2>, as browsers do: when it is on (for the computer or for you), no download is marked, whatever this box says.",
    "text": "<g1>ডাউনলোড করা ফাইলগুলোকে ইন্টারনেট থেকে আসা হিসেবে চিহ্নিত করুন</g1> — এটি ডিফল্টভাবে চালু থাকে। MDM যে ফাইলগুলো ডাউনলোড করে (ব্রাউজার থেকে, আপনার যোগ করা লিঙ্ক থেকে, একটি ভিডিও, একটি গ্যালারি, একটি টরেন্ট, এবং একটি আর্কাইভ থেকে এক্সট্র্যাক্ট করা ফাইল) সেগুলোতে ব্রাউজারের ডাউনলোডের মতো একটি চিহ্ন থাকে। Windows-এ এটি মার্ক অফ দ্য ওয়েব: স্মার্টস্ক্রিন একটি প্রোগ্রাম প্রথমবার চালু হওয়ার আগে সেটি পরীক্ষা করে, এবং অফিস একটি ডকুমেন্টকে সুরক্ষিত ভিউতে খোলে। ম্যাকে এটি কোয়ারেন্টাইন অ্যাট্রিবিউট যা গেটকিপার পরীক্ষা করে; Linux-এ, ফাইলটি কোথা থেকে এসেছে, যা ফাইল ম্যানেজারগুলো দেখায়। এটি আনটিক করা থাকলে, কোনো ডাউনলোড চিহ্নিত করা হয় না। Windows-এ, MDM ব্রাউজারগুলোর মতো <g2>ফাইল অ্যাটাচমেন্টে জোন তথ্য সংরক্ষণ করবেন না</g2> গ্রুপ পলিসিও অনুসরণ করে: যখন এটি চালু থাকে (কম্পিউটারের জন্য বা আপনার জন্য), তখন এই বক্সটি যাই বলুক না কেন, কোনো ডাউনলোড চিহ্নিত করা হয় না।"
   },
+  "e2dc3bacc74bfac1": {
+   "source": "<g1>Global options</g1> MDM has no use for (aria2's log, its session file, a new folder for every download) are accepted and ignored.",
+   "text": "<g1>গ্লোবাল অপশন</g1> MDM-এর কোনো কাজে লাগে না (aria2-এর লগ, এর সেশন ফাইল, প্রতিটি ডাউনলোডের জন্য একটি নতুন ফোল্ডার) সেগুলো গ্রহণ করা হয় এবং উপেক্ষা করা হয়।"
+  },
   "e2e30d683ce66b3d": {
    "source": "<g1>Zen on Windows:</g1> Zen 1.21.15b and later have a bug of their own that keeps add-ons from reaching their helper program (<g2>zen-browser/desktop#15432</g2>), with any add-on that uses one. Until Zen fixes it, Zen 1.21.14b works.",
    "text": "<g1>Windows-এ Zen:</g1> Zen 1.21.15b ও পরবর্তী সংস্করণে একটি নিজস্ব বাগ আছে, যার কারণে অ্যাড-অনগুলো তাদের সহায়ক প্রোগ্রামের সঙ্গে যোগাযোগ করতে পারে না (<g2>zen-browser/desktop#15432</g2>)। যেসব অ্যাড-অন সহায়ক প্রোগ্রাম ব্যবহার করে, সেগুলোতে এই সমস্যা হয়। Zen বাগটি ঠিক না করা পর্যন্ত Zen 1.21.14b ব্যবহার করুন।"
@@ -17249,6 +17649,10 @@
   "e3da3e83e9ba3cf7": {
    "source": "A bar of the whole file, showing where each connection started and how far it has got (<g1>Start positions and download progress by connections</g1>).",
    "text": "পুরো ফাইলের একটি বার, যেখানে প্রতিটি সংযোগ শুরু হয়েছে এবং কতদূর এগিয়েছে তা দেখানো হয় (<g1>সংযোগ দ্বারা শুরু অবস্থান এবং ডাউনলোড অগ্রগতি</g1>)।"
+  },
+  "e3e98d38d45f2e9e": {
+   "source": "Every other option of aria2's own is accepted and left to MDM's settings; a name aria2 doesn't know is refused, as aria2 refuses it.",
+   "text": "aria2-এর নিজস্ব অন্য সব অপশন গ্রহণ করা হয় এবং MDM-এর সেটিংস-এর উপর ছেড়ে দেওয়া হয়; aria2 যে নাম জানে না তা প্রত্যাখ্যান করা হয়, যেমন aria2 প্রত্যাখ্যান করে।"
   },
   "e3eba271b7c54f2e": {
    "source": "Options → Accounts",
@@ -17357,6 +17761,10 @@
   "e53f516e1d759028": {
    "source": "<g1><g2>Getting started</g2></g1> — install MDM (setup, portable or zip on Windows; the packages on Linux; the .dmg on a Mac), choose a language and find your way around the main window.",
    "text": "<g1><g2>শুরু করা</g2></g1> — MDM ইনস্টল করুন (Windows-এ সেটআপ, পোর্টেবল বা জিপ; Linux-এ প্যাকেজ; Mac-এ .dmg), একটি ভাষা নির্বাচন করুন এবং প্রধান উইন্ডোটি ব্যবহার করা শিখুন।"
+  },
+  "e54802a7c836aa84": {
+   "source": "A download added this way is like any other in MDM: its category and folder, its place in the list, the speed limits and queues, the notice when it's done. The options programs send come along: the folder and file name, the headers and cookies, the Referer and User-Agent, the number of connections, a proxy, a speed limit, a torrent's files, a checksum to check.",
+   "text": "এভাবে যোগ করা একটি ডাউনলোড MDM-এর অন্য যেকোনো ডাউনলোডের মতোই: এর শ্রেণি ও ফোল্ডার, তালিকার এর স্থান, স্পিড লিমিট ও সারি, এটি শেষ হলে নোটিশ। প্রোগ্রামগুলো যে বিকল্পগুলো পাঠায় সেগুলোও আসে: ফোল্ডার ও ফাইলের নাম, হেডার ও কুকিজ, রেফারার ও ইউজার-এজেন্ট, সংযোগের সংখ্যা, একটি প্রক্সি, একটি স্পিড লিমিট, একটি টরেন্টের ফাইল, যাচাই করার জন্য একটি চেকসাম।"
   },
   "e54db90504acbb23": {
    "source": "It comes <g1>without any warranty</g1>: use it at your own risk.",
@@ -17486,6 +17894,10 @@
    "source": "<g1>#1</g1><g2>Rust</g2>",
    "text": "<g1>1 নং</g1><g2>Rust</g2>"
   },
+  "e6e4ffbd1a17c7e8": {
+   "source": "<x1/> pull request",
+   "text": "<x1/>টি পুল রিকোয়েস্ট"
+  },
   "e6e9f590b183bea4": {
    "source": "Link grabber: paste many links, MDM groups them, checks which are online, and extracts archives when they arrive.",
    "text": "লিঙ্ক গ্র্যাবার: অনেক লিঙ্ক পেস্ট করুন, MDM সেগুলিকে গ্রুপ করে, কোনটি অনলাইন আছে তা পরীক্ষা করে এবং আর্কাইভগুলি আসার পর সেগুলিকে এক্সট্র্যাক্ট করে।"
@@ -17525,6 +17937,10 @@
   "e729ce82bc37b523": {
    "source": "holds the same programs as the setup, plus a folder named <x1/> next to <x2/>. When that folder is there and MDM can write to it, MDM is in portable mode:",
    "text": "সেটআপের মতোই প্রোগ্রামগুলি থাকে, সাথে <x1/> নামের একটি ফোল্ডার <x2/>-এর পাশে থাকে। যখন সেই ফোল্ডারটি থাকে এবং MDM তাতে লিখতে পারে, তখন MDM পোর্টেবল মোডে থাকে:"
+  },
+  "e73e854d90c484cc": {
+   "source": "In AriaNg, open <g1>AriaNg Settings</g1>, then the <g2>RPC</g2> tab (<x3/> at the top), and set: - <g4>Aria2 RPC Address</g4>: <x5/>, port <x6/> (MDM's), path <x7/> - <g8>Aria2 RPC Protocol</g8>: <x9/> (or <x10/>) - <g11>Aria2 RPC Secret Token</g11>: MDM's secret (<g12>Copy secret</g12>)",
+   "text": "AriaNg-এ, <g1>AriaNg সেটিংস</g1> খুলুন, তারপর <g2>RPC</g2> ট্যাবটি (<x3/> উপরে), এবং সেট করুন: - <g4>Aria2 RPC ঠিকানা</g4>: <x5/>, পোর্ট <x6/> (MDM-এর), পাথ <x7/> - <g8>Aria2 RPC প্রোটোকল</g8>: <x9/> (অথবা <x10/>) - <g11>Aria2 RPC সিক্রেট টোকেন</g11>: MDM-এর গোপন কী (<g12>গোপন কী কপি করুন</g12>)"
   },
   "e74158e5348133d6": {
    "source": "<g1>Your own yt-dlp and ffmpeg</g1> (<g2>#51</g2>): <g3>Download video from a page → Helpers...</g3> shows where each comes from, and <g4>Use another program...</g4> takes a copy you already have instead of MDM's own (checked once, then used by the window and the command line alike; MDM leaves its updates to you). <g5>Use MDM's own copy</g5> goes back.",
@@ -17649,6 +18065,10 @@
   "e885e3d15d37b6d1": {
    "source": "Remove my rating",
    "text": "আমার রেটিং বাদ দিন"
+  },
+  "e885f46a9f484872": {
+   "source": "<g1>Nothing private in the answers.</g1> Answers never include a download's headers or cookies, and an address's password is left out (its query isn't: see above).",
+   "text": "<g1>উত্তরগুলোতে ব্যক্তিগত কিছুই নেই।</g1> উত্তরগুলোতে কখনোই একটি ডাউনলোডের হেডার বা কুকিজ অন্তর্ভুক্ত থাকে না, এবং একটি ঠিকানার পাসওয়ার্ড বাদ দেওয়া হয় (এর কোয়েরি নয়: উপরে দেখুন)।"
   },
   "e88a839b4e8d456b": {
    "source": "<g1>Command line</g1><g2>IDM's command-line switches, a terminal downloader with JSON output, and a local API for other programs.</g2>",
@@ -18133,6 +18553,10 @@
   "ee9034f4bfe810cf": {
    "source": "<g1>Recheck files</g1> — reads every piece of the torrent's files and checks it, for example after you moved files in or a disk had errors. A running torrent goes on afterwards and fetches what is missing. A stopped one stays stopped. Its event log says how much was found: a finished torrent with a damaged piece becomes stopped, and resuming it fetches the piece again.",
    "text": "<g1>ফাইলগুলি পুনরায় চেক করুন</g1> — টরেন্টের ফাইলগুলির প্রতিটি অংশ পড়ে এবং চেক করে, উদাহরণস্বরূপ ফাইলগুলি সরানোর পরে বা ডিস্কে ত্রুটি থাকলে। একটি চলমান টরেন্ট এর পরে চলতে থাকে এবং যা অনুপস্থিত তা নিয়ে আসে। একটি বন্ধ টরেন্ট বন্ধ থাকে। এর ইভেন্ট লগ বলে কতটুকু পাওয়া গেছে: একটি ক্ষতিগ্রস্ত অংশ সহ একটি শেষ হওয়া টরেন্ট বন্ধ হয়ে যায়, এবং এটি পুনরায় শুরু করলে অংশটি আবার নিয়ে আসে।"
+  },
+  "ee95d3ce3a334418": {
+   "source": "Every call is a JSON-RPC 2.0 request posted to the address, its secret first, as <x1/>:",
+   "text": "প্রতিটি কল হলো একটি JSON-RPC 2.0 অনুরোধ যা ঠিকানায় পোস্ট করা হয়, এর গোপন কী প্রথমে, যেমন <x1/>:"
   },
   "eea0683af36fb9e8": {
    "source": "Something not working? We'd like to know.",
@@ -18654,6 +19078,10 @@
    "source": "These three are for 64-bit Windows on an Intel or AMD processor (x64), the usual PC. From version 0.6.0, each comes for two more kinds of PC too, with the processor in its name:",
    "text": "এই তিনটি ইন্টেল বা এএমডি প্রসেসর (x64) সহ 64-বিট Windows-এর জন্য, যা সাধারণ পিসি। 0.6.0 সংস্করণ থেকে, প্রতিটি আরও দুই ধরনের পিসির জন্যও আসে, যার নামের সাথে প্রসেসরের নাম থাকে:"
   },
+  "f53f53678b8e43d7": {
+   "source": "<g1>Options → Remote → aria2 RPC...</g1>:",
+   "text": "<g1>বিকল্প → রিমোট → aria2 RPC...</g1>:"
+  },
   "f54ce429a109d5fe": {
    "source": "<g1>Metro</g1>, after Windows 8's flat look: square corners, flat buttons, boxes that take an accent border when focused, check boxes with a tick, a bordered progress bar, scroll bars with their arrows always shown, one-colour icons (Microsoft's Fluent UI System Icons, MIT) and a title bar in the theme's colour with the title centred.",
    "text": "<g1>মেট্রো</g1>, Windows 8-এর ফ্ল্যাট চেহারার পরে: বর্গাকার কোণ, ফ্ল্যাট বোতাম, বক্স যা ফোকাস করা হলে একটি অ্যাকসেন্ট বর্ডার নেয়, টিক চিহ্ন সহ চেক বক্স, একটি বর্ডারযুক্ত প্রগ্রেস বার, তাদের তীর সর্বদা দেখানো স্ক্রল বার, এক-রঙের আইকন (Microsoft-এর Fluent UI System Icons, MIT) এবং থিমের রঙে একটি টাইটেল বার যার শিরোনাম কেন্দ্রে থাকে।"
@@ -18718,9 +19146,17 @@
    "source": "Every change in detail",
    "text": "বিস্তারিত প্রতিটি পরিবর্তন"
   },
+  "f647d087663156cd": {
+   "source": "A batch (an array of requests) and <x1/> work as with aria2; so does the GET form (<x2/>), but not JSONP (<x3/>).",
+   "text": "একটি ব্যাচ (অনুরোধের একটি অ্যারে) এবং <x1/> aria2-এর মতোই কাজ করে; GET ফর্মটিও (<x2/>), কিন্তু JSONP নয় (<x3/>)।"
+  },
   "f6896af0377d8672": {
    "source": "IDM's layout and your IDM list, with torrents, video and 87 languages built in",
    "text": "IDM-এর বিন্যাস এবং আপনার IDM তালিকা, টরেন্ট, ভিডিও এবং 87টি ভাষা বিল্ট-ইন সহ"
+  },
+  "f68bb033b756b521": {
+   "source": "A torrent's files to download (<x1/>).",
+   "text": "একটি টরেন্টের ডাউনলোড করার ফাইলগুলো (<x1/>)।"
   },
   "f68c356aa7dd9acb": {
    "source": "Any other page address that turns out to be a web page, not a file, is offered to the video window too. On a site yt-dlp has no reader of its own for, the video is the one the page says it is about, when it names one (in what it tells search engines and link previews: its JSON-LD, <x1/> or <x2/>), rather than the first player written in its HTML, and the file is named as the page names it.",
@@ -18733,6 +19169,10 @@
   "f6ab5be4ad52a472": {
    "source": "Trackers",
    "text": "ট্র্যাকার"
+  },
+  "f6b7864ba24c1964": {
+   "source": "In MDM, tick <g1>Answer aria2 RPC calls</g1> and <g2>Let web pages use it</g2>, and click <g3>OK</g3>.",
+   "text": "MDM-এ, <g1>aria2 RPC কলগুলোর উত্তর দিন</g1> এবং <g2>ওয়েব পেজগুলোকে এটি ব্যবহার করতে দিন</g2> টিক দিন, এবং <g3>ঠিক আছে</g3> ক্লিক করুন।"
   },
   "f6e7d3e76b5dcc8e": {
    "source": "What is sent:",
@@ -18809,6 +19249,10 @@
   "f8092cd791a22a18": {
    "source": "<g1>Stop sharing after sharing for … minutes</g1> — or once it has been shared that long, over all its runs. Off by default.",
    "text": "<g1>এতক্ষণ শেয়ার করার পর শেয়ার করা বন্ধ করুন</g1> — অথবা এটি যতবার শেয়ার করা হয়েছে, তার সব রান মিলিয়ে। এটি ডিফল্টরূপে বন্ধ থাকে।"
+  },
+  "f821c9c149c3e050": {
+   "source": "<x1/> comments",
+   "text": "<x1/>টি মন্তব্য"
   },
   "f82dc8051d1faab0": {
    "source": "names besides its addresses the page may be opened by",
@@ -18913,6 +19357,10 @@
   "f99db8564b0343d7": {
    "source": "What's new in version 0.5.0 <g1>2026-11-08</g1>",
    "text": "সংস্করণ 0.5.0-এ নতুন কী আছে <g1>2026-11-08</g1>"
+  },
+  "f9a8db1326e07676": {
+   "source": "<x1/> issues",
+   "text": "<x1/>টি ইস্যু"
   },
   "f9b1393934105e30": {
    "source": "Yes. The portable download is a zip: unzip it anywhere, a USB stick included, and run it. Your downloads list and settings stay in its own <x1/> folder, so nothing is written to the computer. See <g2>Portable mode</g2>.",
@@ -19025,6 +19473,10 @@
   "faa66b10495d59c3": {
    "source": "Or download the program in your browser (yt-dlp's is on <g1>its release page</g1>), then in <g2>Download video from a page</g2> click <g3>Helpers...</g3>, then <g4>Use another program...</g4> in its row, and choose the file. MDM uses it from then on; keep it up to date yourself.",
    "text": "অথবা আপনার ব্রাউজারে প্রোগ্রামটি ডাউনলোড করুন (yt-dlp-এরটি <g1>এর রিলিজ পেজে</g1> আছে), তারপর <g2>একটি পেজ থেকে ভিডিও ডাউনলোড করুন</g2>-এ <g3>হেল্পার...</g3> ক্লিক করুন, এরপর এর সারিতে <g4>অন্য প্রোগ্রাম ব্যবহার করুন...</g4> ক্লিক করুন এবং ফাইলটি বেছে নিন। MDM তখন থেকে এটি ব্যবহার করবে; এটি আপনাকে নিজেই আপ টু ডেট রাখতে হবে।"
+  },
+  "faae1866a4e797cf": {
+   "source": "<g1>Also from the local network (Remote's Listen on)</g1> — off: only programs on this computer can call it (<x2/>). On: also the devices on your local network, on the addresses chosen in <g3>Options → Remote → Listen on</g3> (every private local network address, unless you chose one). Never on an address the internet reaches by itself.",
+   "text": "<g1>স্থানীয় নেটওয়ার্ক থেকেও (রিমোটের “শুনুন”)</g1> — বন্ধ: শুধুমাত্র এই কম্পিউটারের প্রোগ্রামগুলো এটি কল করতে পারে (<x2/>)। চালু: আপনার স্থানীয় নেটওয়ার্কের ডিভাইসগুলোও, <g3>বিকল্প → রিমোট → শুনুন</g3>-এ বেছে নেওয়া ঠিকানাগুলোতে (প্রতিটি ব্যক্তিগত স্থানীয় নেটওয়ার্ক ঠিকানা, যদি না আপনি একটি বেছে নেন)। ইন্টারনেট নিজে থেকে পৌঁছাতে পারে এমন কোনো ঠিকানায় কখনোই নয়।"
   },
   "fac6b9216d050977": {
    "source": "Grabbing the videos its browser extension finds on a page",
@@ -19142,6 +19594,10 @@
    "source": "A text box's bottom line while it can be typed in",
    "text": "একটি টেক্সট বক্সের নিচের লাইন যখন এটিতে টাইপ করা যায়"
   },
+  "fbbb9efba80ee4ad": {
+   "source": "Takes a download off MDM's list, its file kept (a running one is stopped first). Its result stays, <x1/>, until cleared.",
+   "text": "MDM-এর তালিকা থেকে একটি ডাউনলোড বাদ দেয়, এর ফাইল রেখে দেয় (চলমান থাকলে প্রথমে থামানো হয়)। এর ফলাফল <x1/> পর্যন্ত থাকে, যতক্ষণ না এটি পরিষ্কার করা হয়।"
+  },
   "fbc5c79e5fad811f": {
    "source": "<g1>VS Code</g1>: in <x2/>, or <g3>MCP: Add Server</g3> in the command palette:",
    "text": "<g1>VS Code</g1>: <x2/>-এ, অথবা কমান্ড প্যালেটে <g3>MCP: Add Server</g3>:"
@@ -19178,6 +19634,10 @@
    "source": "No. MDM doesn't break copy protection (DRM), by design. Videos that are protected stay protected. See also what MDM is made for.",
    "text": "না। MDM কপি সুরক্ষা (DRM) ভাঙতে পারে না, এটি এভাবেই তৈরি করা হয়েছে। সুরক্ষিত ভিডিও সুরক্ষিতই থাকে। MDM কীসের জন্য তৈরি করা হয়েছে সেটিও দেখুন।"
   },
+  "fc51160c2eebaf2b": {
+   "source": "Option",
+   "text": "অপশন"
+  },
   "fc6142664ebe25bc": {
    "source": "Other free options: Free Download Manager, AB Download Manager, Motrix, Neat Download Manager, Prism, JDownloader 2, Xtreme Download Manager, Gopeed and DOWNitUP. <g1>See how they compare</g1>.",
    "text": "অন্যান্য বিনামূল্যে বিকল্প: Free Download Manager, AB Download Manager, Motrix, Neat Download Manager, Prism, JDownloader 2, Xtreme Download Manager, Gopeed এবং DOWNitUP। <g1>দেখুন তারা কীভাবে তুলনা করে</g1>।"
@@ -19197,6 +19657,10 @@
   "fc95c628452145ed": {
    "source": "Options →",
    "text": "বিকল্প →"
+  },
+  "fc9890b959e20442": {
+   "source": "<g1>Nothing runs.</g1> aria2's options that run a command when a download starts or ends (<x2/> and the others) are accepted and never run; its options that write files (<x3/>, <x4/>) are ignored.",
+   "text": "<g1>কিছুই চলে না।</g1> aria2-এর বিকল্পগুলো যা একটি ডাউনলোড শুরু বা শেষ হলে একটি কমান্ড চালায় (<x2/> এবং অন্যান্য) সেগুলো গৃহীত হয় কিন্তু কখনোই চালানো হয় না; এর বিকল্পগুলো যা ফাইল লেখে (<x3/>, <x4/>) সেগুলো উপেক্ষা করা হয়।"
   },
   "fc9bd77e8e929f1c": {
    "source": "Check <g1>Save to</g1> (the Video category's folder by default) and <g2>File name</g2>, which comes from the video's title. A long title is shortened, at the end of a word, so that the files saved beside the video while it downloads fit the system's limit on a path's length; a name you type is kept as you typed it.",
