@@ -7337,9 +7337,37 @@ fn header(
     } else {
         winui::tahoma()
     };
-    page_title(&p, font, o.x + ink_x, o.y + 69.0, title);
+    // A translation ends where the English ends ([`page_title`]); one that would reach the icon
+    // there (Russian's Sites Logins, #2250) takes two lines beside it, above the rule.
+    let end = ink_x + winui::text_width_font(&p, font.clone(), title);
+    let room = end - TITLE_FROM;
+    let (lines, w) = page_title_lines(&p, font.clone(), title, room);
+    if lines.len() == 1 && w <= room {
+        page_title(&p, font, o.x + ink_x, o.y + 69.0, title);
+    } else {
+        // A line still wider than the room (no place to break it) ends in "...".
+        let lines: Vec<String> = lines
+            .iter()
+            .map(|l| winui::ellipsize(&p, &font, l, room))
+            .collect();
+        let w = lines
+            .iter()
+            .map(|l| winui::text_width_font(&p, font.clone(), l))
+            .fold(0.0, f32::max);
+        for (i, line) in lines.iter().enumerate() {
+            let y = TITLE_LAST_LINE - TITLE_ROW * (lines.len() - 1 - i) as f32;
+            winui::text_font(&p, font.clone(), o.x + end - w, o.y + y, line, LIGHT_TEXT());
+        }
+    }
     winui::etched_h(&p, o.x + rule_x0, o.y + 78.0, rule_x1 - rule_x0 + 2.0);
 }
+
+/// Where a page's title may start: 8 px after its icon (x 21..53).
+const TITLE_FROM: f32 = 53.0 + 8.0;
+/// A title in two lines: the second's baseline, its descenders clear of the rule (y 78), and
+/// the rows' distance (bold Tahoma's 15 px less a pixel, to stay off the page's top).
+const TITLE_LAST_LINE: f32 = 74.0;
+const TITLE_ROW: f32 = 14.0;
 
 /// A page title, right-aligned as IDM's: English at its measured pen `x`, a translation ending
 /// where the English ends (in RTL: starting there, at the mirrored edge).
