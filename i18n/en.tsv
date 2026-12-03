@@ -5571,6 +5571,13 @@
 #. text in the Checksum window
 #. {algorithm} = a checksum algorithm such as "SHA-256" (keep the braces as they are)
 	The file matches ({algorithm})	The file matches ({algorithm})
+#. text in a dialog box
+#. why Start Download is greyed in Download File Info (and Save As is red): the name typed, with the temporary files saved beside it while it downloads, is longer than the system allows in that folder
+	The file name is too long for this folder: shorten it	The file name is too long for this folder: shorten it
+#. text in the Download video window
+#. why Download Now is greyed in Download video (and the File name box is red): the name, with the temporary files saved beside it while it downloads, is longer than the system allows in this folder; {count} = how many characters to remove
+#. {count} = a number (keep the braces as they are)
+	The file name is too long for this folder: shorten it by {count} characters	The file name is too long for this folder: shorten it by {count} characters
 #. text in errors.rs
 #. why a download failed on Linux or macOS (#1102): the file name is longer than the system allows ({limit} bytes, 255; a letter can take several bytes), counting the temporary files saved beside the file while it downloads. {path} = the path
 	the file name is too long: at most {limit} bytes with the files saved while it downloads. Choose a shorter name ({path})	the file name is too long: at most {limit} bytes with the files saved while it downloads. Choose a shorter name ({path})
@@ -5621,6 +5628,9 @@
 #. text in a download's progress window
 #. reason shown on the Rename box when the entered name exceeds the length limit
 	The name is too long	The name is too long
+#. text in a download's progress window
+#. reason shown on the Rename box when the entered name is too long for the download's folder (the system's limit, counting the temporary files saved beside the file while it downloads)
+	The name is too long for this folder	The name is too long for this folder
 #. text in errors.rs; text in torrent downloads
 #. an error: the network adapter chosen in Options (a VPN's, usually) is off or gone; {adapter} its name
 	the network adapter {adapter} is not connected	the network adapter {adapter} is not connected

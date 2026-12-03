@@ -5079,6 +5079,46 @@ impl App {
 
     /// Start or resume a download; `show` opens its progress dialog (IDM's default), unless
     /// Options → Downloads → Customize "Download progress" dialog turned it off (#1041).
+    /// A confirmed Rename (`Item::rename_on_complete`) of a download with nothing of its own on
+    /// the disk yet becomes its name now: there is no file to rename later, and the name it has
+    /// may be the reason it can't start (too long for its folder, #1102). A torrent, a gallery
+    /// and the files of a ZIP keep theirs (their names are folders or the server's).
+    fn rename_before_start(&mut self, id: u64) {
+        let confirmed = self
+            .progress
+            .iter_mut()
+            .find(|p| p.id == id)
+            .and_then(Progress::take_confirmed_rename);
+        let Some(item) = self.item(id) else { return };
+        if let Some(confirmed) = confirmed {
+            item.rename_on_complete = confirmed;
+        }
+        if item.downloaded > 0
+            || item.torrent.is_some()
+            || item.gallery.is_some()
+            || item.zip.is_some()
+            || item.remote.is_some()
+            || item.owns_resume_state()
+        {
+            return;
+        }
+        let Some(desired) = item.rename_on_complete.take() else {
+            return;
+        };
+        let name =
+            crate::deferred_rename::build_renamed_file_name(&item.file_name, &desired, false);
+        let name = mdm_engine::naming::sanitize(&name);
+        item.dest = item.dest.with_file_name(&name);
+        item.file_name = name;
+        if let Some(video) = item.video.as_mut() {
+            video.named = true;
+        }
+        if item.status == Status::Error {
+            item.error = None;
+        }
+        self.dirty = true;
+    }
+
     fn start(&mut self, id: u64, show: bool) {
         let show = show && self.settings.show_progress;
         self.stopped_by_hand.remove(&id);
@@ -5117,6 +5157,9 @@ impl App {
             self.dirty = true;
             return;
         }
+        // A rename typed while it has nothing on the disk yet (one that failed at 0%, its name
+        // too long for its folder, #1102): taken as it starts, not only once it completes.
+        self.rename_before_start(id);
         // A video from a page: yt-dlp, not the engine.
         if self.item(id).is_some_and(|i| i.video.is_some()) {
             self.start_video(id, show);
@@ -20395,6 +20438,39 @@ mod start_disk_tests {
             app.hidden,
             "handing /fromhost to an already running app must not call show_window"
         );
+    }
+
+    /// #1102: a download that failed at 0% (its name too long) takes the Rename typed in its
+    /// progress window as it is resumed, extension kept; one with data keeps its name for later.
+    #[test]
+    fn a_rename_of_a_download_with_nothing_yet_is_taken_as_it_starts() {
+        let dir = std::env::temp_dir().join("mdm-rename-before-start");
+        let mut failed = row(
+            1,
+            dir.join(format!("{}.zip", "x".repeat(250))),
+            Status::Error,
+        );
+        failed.error = Some("the file name is too long".into());
+        failed.rename_on_complete = Some("Short".into());
+        let mut begun = row(2, dir.join("Begun.pdf"), Status::Stopped);
+        begun.downloaded = 10;
+        begun.rename_on_complete = Some("Later".into());
+        let mut app = app_with(vec![failed, begun]);
+        app.rename_before_start(1);
+        app.rename_before_start(2);
+        let failed = app.items.iter().find(|i| i.id == 1).unwrap();
+        assert_eq!(failed.file_name, "Short.zip");
+        assert_eq!(failed.dest, dir.join("Short.zip"));
+        assert_eq!(
+            (
+                failed.rename_on_complete.as_deref(),
+                failed.error.as_deref()
+            ),
+            (None, None)
+        );
+        let begun = app.items.iter().find(|i| i.id == 2).unwrap();
+        assert_eq!(begun.file_name, "Begun.pdf");
+        assert_eq!(begun.rename_on_complete.as_deref(), Some("Later"));
     }
 }
 

@@ -2615,6 +2615,9 @@ impl FileInfo {
                     if save.changed() {
                         self.typed();
                     }
+                    if self.name_too_long() {
+                        winui::error_frame(&p, save_rc);
+                    }
                     // The arrow: the folders saved to before.
                     if winui::combo_arrow(ui, save_rc, "save-as", self.folders_open).clicked()
                         || winui::combo_keys(ui, &save)
@@ -3055,9 +3058,22 @@ impl FileInfo {
         } else if name_bad {
             // i18n: why Start Download is greyed in Download File Info
             Some(crate::i18n::mark("Type the file's name in Save As"))
+        } else if self.name_too_long() {
+            // i18n: why Start Download is greyed in Download File Info (and Save As is red): the name typed, with the temporary files saved beside it while it downloads, is longer than the system allows in that folder
+            Some(crate::i18n::mark(
+                "The file name is too long for this folder: shorten it",
+            ))
         } else {
             None
         }
+    }
+
+    /// Save As names a file whose path, with the part and state files saved beside it while it
+    /// downloads, is past the system's limits (#1102): checked as it is typed, since its
+    /// download would fail at 0%. A name MDM gives is already fitted (`naming::guess`).
+    fn name_too_long(&self) -> bool {
+        let dest = self.dest();
+        dest.file_name().is_some() && !mdm_engine::naming::path_fits(&dest)
     }
 
     /// Download File Info on a phone: the phone design's "Add a link" sheet, rising from the

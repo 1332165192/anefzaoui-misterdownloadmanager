@@ -786,6 +786,12 @@ pub fn stem_fits(dir: &Path, stem: &str) -> bool {
     Limits::here().fit(&dir.join(stem), HELPER_FILES)
 }
 
+/// The longest stem [`stem_fits`] lets a video have in `dir` ([`Limits`]' units). None when
+/// `dir` alone leaves no room.
+pub fn stem_room(dir: &Path) -> Option<usize> {
+    Limits::here().room(dir, HELPER_FILES)
+}
+
 /// `name`, shortened (keeping the extension) so that `dir/name`, its part and state files and a
 /// duplicate's number stay within the path limits. None when `dir` alone leaves too little room.
 pub fn fit_name(dir: &Path, name: &str) -> Option<String> {
