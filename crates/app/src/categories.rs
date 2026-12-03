@@ -95,7 +95,7 @@ impl CategoryDialog {
             title,
             [
                 420.0,
-                248.0 + crate::app::phone::phone_buttons_extra(ctx, 1),
+                262.0 + crate::app::phone::phone_buttons_extra(ctx, 1),
             ],
             false,
             LIGHT_BG(),
@@ -145,7 +145,8 @@ impl CategoryDialog {
                     !built_in,
                     false,
                 );
-                winui::fit(
+                // Two lines: it says more than the file types' hint.
+                winui::paragraph_until(
                     ui,
                     &p,
                     o.x + 98.0,
@@ -156,22 +157,23 @@ impl CategoryDialog {
                     ),
                     LIGHT_DISABLED(),
                     o.x + 408.0,
-                    "category-sites-hint",
+                    o.y + 135.0 + 18.0,
+                    13.0,
                 );
-                label(167.0, crate::i18n::mark("Folder:"));
+                label(181.0, crate::i18n::mark("Folder:"));
                 // Browse as wide as its label in this language (#192); the box ends 8 px before.
                 let (browse_x, browse_w) =
                     winui::buttons_to_right(&p, 408.0, 8.0, &[("Browse...", 73.0)], 160.0)[0];
                 winui::edit_light(
                     ui,
-                    r(o, 98.0, 153.0, browse_x - 8.0 - 98.0, 23.0),
+                    r(o, 98.0, 167.0, browse_x - 8.0 - 98.0, 23.0),
                     &mut self.folder,
                     true,
                     false,
                 );
                 if winui::button_light(
                     ui,
-                    r(o, browse_x, 154.0, browse_w, 21.0),
+                    r(o, browse_x, 168.0, browse_w, 21.0),
                     "Browse...",
                     ButtonKind::Normal,
                     false,
@@ -209,7 +211,7 @@ impl CategoryDialog {
                         ui,
                         &p,
                         o.x + 98.0,
-                        o.y + 197.0,
+                        o.y + 211.0,
                         e,
                         winui::ERROR(),
                         o.x + 408.0,
@@ -221,10 +223,10 @@ impl CategoryDialog {
                 let (ok_at, cancel_at) = crate::app::phone::pair_or(
                     ui.ctx(),
                     o,
-                    219.0,
+                    233.0,
                     420.0,
-                    r(o, 254.0, 219.0, 73.0, 21.0),
-                    r(o, 335.0, 219.0, 73.0, 21.0),
+                    r(o, 254.0, 233.0, 73.0, 21.0),
+                    r(o, 335.0, 233.0, 73.0, 21.0),
                 );
                 let ok = winui::button_light(
                     ui,
