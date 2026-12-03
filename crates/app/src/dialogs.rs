@@ -6000,6 +6000,10 @@ pub const DUPLICATE_OVERWRITE: usize = 2;
 /// `link`: the preview link's name is Preview's to use for this download (free, or made by it
 /// before: `Item::preview_made`); else the part file opens as it is.
 pub fn preview_download(file: &Path, link: bool) {
+    // Only a video or a sound file is ever opened unfinished (#1682), whatever asked.
+    if !previewable_name(file) {
+        return;
+    }
     let part = mdm_engine::naming::part_path(file);
     let ext = file
         .extension()
@@ -6024,21 +6028,27 @@ pub fn preview_download(file: &Path, link: bool) {
                 ),
             }
         } else {
+            // Windows asks for the program of the file's own type (a video player), never one
+            // chosen by what is in the file.
             #[cfg(windows)]
-            let opened = crate::win32::open_file_as(&part, &ext);
-            // Linux and macOS: no program can be asked for by type; the desktop's opener looks
-            // at the file's contents (a video's header) to choose one.
-            #[cfg(not(windows))]
-            let opened = {
-                let _ = &ext;
-                open::that_detached(&part)
-            };
-            match opened {
+            match crate::win32::open_file_as(&part, &ext) {
                 Ok(()) => return,
                 Err(e) => crate::i18n::fmt(
                     crate::i18n::t("{file} could not be opened: {error}"),
                     &[("file", &name), ("error", &e.to_string())],
                 ),
+            }
+            // Linux and macOS: no program can be asked for by type, and the desktop's opener
+            // would choose one by what is in the unfinished file, so without the link (a drive
+            // with no hard links: FAT32, exFAT) there is no Preview.
+            #[cfg(not(windows))]
+            {
+                let _ = &ext;
+                crate::i18n::fmt(
+                    // i18n: Preview of an unfinished download on a drive (FAT32, exFAT) where it can't be opened under its own name
+                    crate::i18n::t("{file} can't be previewed on this drive."),
+                    &[("file", &name)],
+                )
             }
         };
         // i18n: title of the message when an unfinished download can't be previewed
@@ -6049,9 +6059,19 @@ pub fn preview_download(file: &Path, link: bool) {
 /// "Preview" of a torrent: its video or sound file (`torrents::preview_file`, from the
 /// torrent's own list) opens with its program. Returns at once.
 pub fn preview_torrent(file: PathBuf) {
+    if !previewable_name(&file) {
+        return;
+    }
     crate::launch::spawn("preview", move || {
         open_download_now(&file, false);
     });
+}
+
+/// Whether `file`'s own name is a video's or a sound file's (#1682).
+fn previewable_name(file: &Path) -> bool {
+    file.file_name()
+        .and_then(|n| n.to_str())
+        .is_some_and(crate::model::Category::playable)
 }
 
 /// A second name for the part file, the finished file's own (`<folder>\.mdm-preview\<name>`): the
@@ -6078,13 +6098,22 @@ pub fn preview_link_of(file: &Path) -> Option<PathBuf> {
 
 /// Remove `file`, a preview's leftover (its link, or a part file a player kept from being
 /// renamed), and the preview folder once it is empty (only an empty one goes). True while it
-/// is still there: a program holds it open (Windows), and it is tried again later.
+/// is still there: a program holds it open (Windows), and it is tried again later. Only a name
+/// Preview makes is ever removed (a file in a `.mdm-preview` folder, or a `.mdm.part`), whatever
+/// the list says.
 pub fn clear_preview_leftover(file: &Path) -> bool {
-    let held = std::fs::remove_file(file).is_err_and(|e| e.kind() != std::io::ErrorKind::NotFound);
-    if let Some(dir) = file
+    let preview_dir = file
         .parent()
-        .filter(|d| d.file_name().is_some_and(|n| n == PREVIEW_DIR))
-    {
+        .filter(|d| d.file_name().is_some_and(|n| n == PREVIEW_DIR));
+    let part = file
+        .file_name()
+        .and_then(|n| n.to_str())
+        .is_some_and(|n| n.ends_with(".mdm.part"));
+    if preview_dir.is_none() && !part {
+        return false;
+    }
+    let held = std::fs::remove_file(file).is_err_and(|e| e.kind() != std::io::ErrorKind::NotFound);
+    if let Some(dir) = preview_dir {
         let _ = std::fs::remove_dir(dir);
     }
     held
@@ -7640,6 +7669,11 @@ mod tests {
             !d.path().join(PREVIEW_DIR).exists(),
             "the empty folder goes"
         );
+        // A name Preview never makes is never removed, whatever the list says.
+        let other = d.path().join("Notes.txt");
+        std::fs::write(&other, b"keep").unwrap();
+        assert!(!clear_preview_leftover(&other));
+        assert!(other.exists());
     }
 
     /// #1964: certificate detail lines sanitize bidi override characters, C0/C1 controls,

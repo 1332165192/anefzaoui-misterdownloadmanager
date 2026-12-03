@@ -574,7 +574,7 @@ Everything below ships together, in version 0.6.0, the next release.
 - ✅ **Preview while downloading**: right-click an unfinished video or sound file → **Preview**
   plays it in its player while it downloads, in order from the start; a torrent's opens its
   largest chosen video or sound file. What Preview makes to open it is removed once it is over
-  ([#1682](https://github.com/anefzaoui/misterdownloadmanager/pull/1682), asked in [#1378](https://github.com/anefzaoui/misterdownloadmanager/discussions/1378))
+  ([#2369](https://github.com/anefzaoui/misterdownloadmanager/issues/2369), asked in [#1378](https://github.com/anefzaoui/misterdownloadmanager/discussions/1378))
 - ✅ **A slim ffmpeg of MDM's own** on Windows (x64, ARM64 and now 32-bit): only what MDM uses,
   about 7 MB to download instead of 77, every video feature tested against it on each processor
   ([discussion #2316](https://github.com/anefzaoui/misterdownloadmanager/discussions/2316))

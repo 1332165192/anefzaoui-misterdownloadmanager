@@ -10598,11 +10598,10 @@ impl App {
                         }
                         dialogs::preview_torrent(file);
                     }
-                } else if let Some(i) = target
+                } else if let Some((i, file)) = target
                     .and_then(|id| self.items.iter_mut().find(|i| i.id == id))
-                    .filter(|i| Category::playable(&i.file_name))
+                    .and_then(|i| previewable_file(i).map(|f| (i, f)))
                 {
-                    let file = preview_file(i);
                     if let Some(l) = &i.live {
                         l.dl.set_sequential();
                     }
@@ -12427,7 +12426,7 @@ impl App {
                 && i.downloaded > 0
                 && match &i.torrent {
                     Some(t) => crate::torrents::preview_file(t).is_some(),
-                    None => Category::playable(&i.file_name),
+                    None => previewable_file(i).is_some(),
                 }
         });
         let mut entries = vec![
@@ -21967,6 +21966,23 @@ fn preview_file(i: &Item) -> PathBuf {
         .as_ref()
         .and_then(|l| l.dl.snapshot().file)
         .unwrap_or_else(|| i.dest.clone())
+}
+
+/// The file Preview may open for a download that isn't a torrent: an unfinished file of this
+/// computer with data in it, a video or a sound file both by its name in the list and by the
+/// name it is saved under ([`preview_file`], which a server may have chosen), #1682.
+fn previewable_file(i: &Item) -> Option<PathBuf> {
+    if i.status == Status::Complete
+        || i.video.is_some()
+        || i.torrent.is_some()
+        || i.remote.is_some()
+        || i.downloaded == 0
+        || !Category::playable(&i.file_name)
+    {
+        return None;
+    }
+    let file = preview_file(i);
+    Category::playable(file.file_name()?.to_str()?).then_some(file)
 }
 
 #[cfg(test)]

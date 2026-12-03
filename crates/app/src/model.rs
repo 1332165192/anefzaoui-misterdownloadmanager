@@ -373,15 +373,19 @@ impl Category {
         })
     }
 
-    /// Whether `file_name` is a video or a sound file, by the Video and Music categories' types
-    /// (#1682: Preview opens only what a player can show before it is complete).
+    /// Whether `file_name` is a video or a sound file (#1682: Preview opens only what a player
+    /// can show before it is complete; other types shouldn't be opened unfinished). A fixed list
+    /// of media types, never the categories' lists, which the user can widen with patterns.
     pub fn playable(file_name: &str) -> bool {
+        const MEDIA: &[&str] = &[
+            "avi", "mpg", "mpe", "mpeg", "asf", "wmv", "mov", "qt", "rm", "mp4", "flv", "m4v",
+            "webm", "ogv", "ogg", "mkv", "ts", "m2ts", "mts", "mp3", "wav", "wma", "mpa", "ra",
+            "aac", "aif", "aiff", "m4a", "flac", "opus", "m4b",
+        ];
         let Some((_, ext)) = file_name.rsplit_once('.') else {
             return false;
         };
-        [Category::Video, Category::Music]
-            .into_iter()
-            .any(|c| c.extensions().iter().any(|p| type_matches(p, ext)))
+        MEDIA.iter().any(|m| ext.eq_ignore_ascii_case(m))
     }
 
     /// [`Self::of`] as it was before #1063 (every category's types listed again for each
@@ -3350,6 +3354,12 @@ mod tests {
             "paper.pdf",
             "README",
             "film.mkv.torrent",
+            "film.mp4.exe",
+            "list.m3u",
+            "clip.ram",
+            "table.tsv",
+            "run.bat",
+            "page.hta",
         ] {
             assert!(!Category::playable(no), "{no}");
         }

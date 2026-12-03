@@ -354,6 +354,11 @@ pub fn preview_file(spec: &TorrentSpec) -> Option<PathBuf> {
         .enumerate()
         .filter(|(i, _)| spec.files.as_ref().is_none_or(|chosen| chosen.contains(i)))
         .filter_map(|(_, f)| f.as_ref())
+        // Only a plain path inside the torrent's folder.
+        .filter(|(p, _)| {
+            p.components()
+                .all(|c| matches!(c, std::path::Component::Normal(_)))
+        })
         .filter(|(p, _)| {
             p.file_name()
                 .and_then(|n| n.to_str())
