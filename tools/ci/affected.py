@@ -124,7 +124,8 @@ RULES = [
 
 # Read by nothing the pull request CI builds or tests (the website and its workflows, the docs
 # already matched above, notes, the lab and screenshot scripts run by hand, the release-only
-# scripts, the supply-chain scan with its own workflow on every pull request).
+# scripts, MDM's own ffmpeg's recipe and its tests (their own workflow, ffmpeg.yml), the
+# supply-chain scan with its own workflow on every pull request).
 INERT = [
     "**/*.md",
     "website/**",
@@ -146,6 +147,7 @@ INERT = [
     "LICENSE",
     "tools/bench/**",
     "tools/dev/**",
+    "tools/ffmpeg/**",
     "tools/geo/**",
     "tools/icon/**",
     "tools/lab/**",
