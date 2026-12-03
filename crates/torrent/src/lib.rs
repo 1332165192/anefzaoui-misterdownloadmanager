@@ -968,10 +968,12 @@ const PORT_TRIES: usize = 20;
 /// for TCP and UDP: the session before it, stopped, may still be letting its uTP socket go.
 const PORT_WAIT: Duration = Duration::from_secs(2);
 
-/// How many times a session whose uTP lost the port picked for it is started again on another
-/// (#1589): between the pick and librqbit's own binds (its TCP listener, then uTP's socket on
-/// the same number) another program can take the port for UDP, and librqbit then keeps TCP
-/// alone, without uTP, silently for the session's whole run.
+/// How many ports a session whose port MDM picked tries before it keeps TCP alone (#1589):
+/// between the pick and librqbit's own binds (its TCP listener, then uTP's socket on the same
+/// number) another program can take the port for UDP. Until the last try librqbit is told to
+/// fail then (`require_utp`, MDM's rqbit fork) instead of going on without uTP, silently for the
+/// session's whole run, and the session starts again on another port; the last try may keep
+/// TCP alone, as before.
 const UTP_TRIES: usize = 3;
 
 /// The address the session's listeners bind on: the listener's own, with every IPv4 address for
@@ -985,43 +987,54 @@ fn listener_ip(l: &ListenerOptions) -> std::net::IpAddr {
     }
 }
 
-/// `port` on the listener `l`'s address (0: one the system gives for TCP, read back), when it is
-/// free for TCP and UDP alike, tried as librqbit binds them (`librqbit::listen`: the TCP
-/// listener, then librqbit-utp's socket on the same number) and let go of at once for it. A
-/// system-given port is asked of the TCP side (#1589): the TCP allocator never hands out a
-/// port TCP itself can't bind, while on Windows the UDP allocator's picks can run through a
-/// range the system has taken from TCP (Hyper-V's, WSL's — `netsh int ipv4 show
-/// excludedportrange`, and those move as they start and stop), where every TCP probe would
-/// fail and a whole run of [`PORT_TRIES`] picks through one would find nothing. The TCP
-/// probe is a plain bind, without the address reuse librqbit's own listeners take
-/// (`librqbit-dualstack-sockets` sets it on every TCP socket, and where both sockets set
-/// it — Windows and Linux alike — a bind takes a port another of MDM's sessions, bound the
-/// same way, is listening on): a port a parallel session holds then probes as taken, not
-/// free — two sessions would otherwise pick the same one and the second's uTP would be
-/// left off for its whole run, its log the only word of it (#1589).
-fn free_for_both(l: &ListenerOptions, port: u16) -> Option<u16> {
+/// `port` on the listener `l`'s address (0: one the system gives, read back), when it is free
+/// for TCP and UDP alike, tried as librqbit binds them (`librqbit::listen`: the TCP listener,
+/// then librqbit-utp's socket on the same number) and let go of at once for it. A system-given
+/// port is asked of the TCP side, or of UDP's with `from_udp` ([`port_for_both`] takes turns,
+/// #1589): on Windows each allocator can hand out numbers in a range the system has taken from
+/// the other (Hyper-V's, WSL's — `netsh int ipv4 show excludedportrange`, and those move as
+/// they start and stop), and a whole run of [`PORT_TRIES`] picks from one side alone could find
+/// nothing.
+fn free_for_both(l: &ListenerOptions, port: u16, from_udp: bool) -> Option<u16> {
     use librqbit_dualstack_sockets::{BindOpts, UdpSocket};
     // Without the adapter's device: a port free without it is free with it.
     let ip = listener_ip(l);
-    if port != 0 {
+    let dualstack = !l.ipv4_only;
+    if port != 0 || from_udp {
         let udp = UdpSocket::bind_udp((ip, port).into(), BindOpts::default()).ok()?;
         let port = udp.bind_addr().port();
-        std::net::TcpListener::bind((ip, port)).ok()?;
+        tcp_free(ip, port, dualstack)?;
         return Some(port);
     }
-    let port = std::net::TcpListener::bind((ip, port))
-        .ok()?
-        .local_addr()
-        .ok()?
-        .port();
+    let port = tcp_free(ip, 0, dualstack)?;
     UdpSocket::bind_udp((ip, port).into(), BindOpts::default()).ok()?;
     Some(port)
 }
 
-/// Whether the session's uTP holds UDP on `port`: a plain bind there fails when it does (the
-/// tests' own checks rely on the same). `ip`: the listener's address, as [`listener_ip`].
-fn utp_holds(ip: std::net::IpAddr, port: u16) -> bool {
-    std::net::UdpSocket::bind((ip, port)).is_err()
+/// The TCP port `port` (0: one the system gives) bound on `ip` as librqbit's listener binds it,
+/// dual-stack on IPv6's every address unless `dualstack` is false (a plain IPv6 bind is IPv6
+/// only on Windows, and a port another program has on IPv4 would probe free), and let go of at
+/// once: the port, when it was free. Without the address reuse `librqbit-dualstack-sockets` sets
+/// on every TCP socket, on Windows (#1589): there a bind with it takes a port another socket
+/// that set it too is listening on (another of MDM's sessions), so a probe with it saw such a
+/// port as free, and two sessions could pick the same one. Elsewhere the reuse only lets a bind
+/// take a port whose last connections are still closing (as librqbit's own bind and Rust's
+/// `TcpListener` do), never one something listens on: kept, or the port of the session just
+/// stopped would probe taken for a minute.
+fn tcp_free(ip: std::net::IpAddr, port: u16, dualstack: bool) -> Option<u16> {
+    use socket2::{Domain, Socket, Type};
+    let addr = SocketAddr::new(ip, port);
+    let socket = Socket::new(Domain::for_address(addr), Type::STREAM, None).ok()?;
+    #[cfg(not(windows))]
+    socket.set_reuse_address(true).ok()?;
+    if ip.is_ipv6() {
+        socket
+            .set_only_v6(!(dualstack && ip.is_unspecified()))
+            .ok()?;
+    }
+    socket.bind(&addr.into()).ok()?;
+    socket.listen(1).ok()?;
+    Some(socket.local_addr().ok()?.as_socket()?.port())
 }
 
 /// A port the listener `l` can have for TCP and uTP (UDP) alike (#1384). librqbit binds TCP
@@ -1034,11 +1047,41 @@ fn utp_holds(ip: std::net::IpAddr, port: u16) -> bool {
 fn port_for_both(l: &ListenerOptions) -> Option<u16> {
     let asked = l.listen_addr.port();
     if asked != 0
-        && let Some(port) = free_for_both(l, asked)
+        && let Some(port) = free_for_both(l, asked, false)
     {
         return Some(port);
     }
-    (0..PORT_TRIES).find_map(|_| free_for_both(l, 0))
+    (0..PORT_TRIES).find_map(|i| free_for_both(l, 0, i % 2 == 1))
+}
+
+/// Tests only: what happens in the moment between the port's pick and librqbit's own binds
+/// ([`Torrents::start`]), for the session whose state folder it is: another program taking the
+/// port for UDP there, as in #1589.
+#[cfg(test)]
+mod gap {
+    use std::path::{Path, PathBuf};
+    use std::sync::{Arc, Mutex};
+
+    type Hook = Arc<dyn Fn(u16) + Send + Sync>;
+    static HOOKS: Mutex<Vec<(PathBuf, Hook)>> = Mutex::new(Vec::new());
+
+    /// Run `f` with the port each time the session of `state` is about to bind it.
+    pub(crate) fn on(state: &Path, f: impl Fn(u16) + Send + Sync + 'static) {
+        HOOKS.lock().unwrap().push((state.to_owned(), Arc::new(f)));
+    }
+
+    pub(crate) fn reached(state: &Path, port: u16) {
+        let hooks: Vec<Hook> = HOOKS
+            .lock()
+            .unwrap()
+            .iter()
+            .filter(|(s, _)| s == state)
+            .map(|(_, f)| f.clone())
+            .collect();
+        for f in hooks {
+            f(port);
+        }
+    }
 }
 
 impl Torrents {
@@ -1086,9 +1129,10 @@ impl Torrents {
             .and_then(|p| url::Url::from_file_path(p).ok())
             .map(|u| u.to_string());
         let guard = tracker_http::Guard::new(cfg.proxy.as_deref());
-        let opts = |port: u16| SessionOptions {
+        // `require_utp`: uTP's bind failing fails the start, so another port is tried (#1589).
+        let opts = |port: u16, require_utp: bool| SessionOptions {
             dht: dht(),
-            listen: listener(&cfg, port),
+            listen: listener(&cfg, port).map(|l| ListenerOptions { require_utp, ..l }),
             connect: cfg.proxy.clone().map(|proxy| ConnectionOptions {
                 proxy_url: Some(proxy),
                 ..Default::default()
@@ -1172,7 +1216,7 @@ impl Torrents {
             Some((port, l)) => {
                 let deadline = std::time::Instant::now() + PORT_WAIT;
                 loop {
-                    let free = free_for_both(&l, port).is_some();
+                    let free = free_for_both(&l, port, false).is_some();
                     if free || std::time::Instant::now() >= deadline {
                         break free;
                     }
@@ -1205,59 +1249,39 @@ impl Torrents {
             (None, None) => for_both(0).unwrap_or(0),
         };
         // The session, with its uTP made sure of (#1589): a port free for both when it was
-        // picked can be taken for UDP in the moment before librqbit binds it — a parallel
-        // session's own pick does, in a test run full of them — and librqbit then keeps TCP
-        // alone, without uTP, silently for the session's whole run. (It can't be held until
-        // then: librqbit binds its own UDP, and a socket of ours kept past that would take the
-        // port from uTP itself.) A session that lost uTP that way is started again on another
-        // port, at most UTP_TRIES times, before TCP alone is kept, said here too. A port set in
-        // Torrent settings is kept as asked for (warned above): TCP alone while UDP can't have
-        // it, not retried away.
+        // picked can be taken for UDP in the moment before librqbit binds it (another program,
+        // or a parallel session's own pick in a test run full of them), and librqbit would then
+        // keep TCP alone, without uTP, silently for the session's whole run. (It can't be held
+        // until then: librqbit binds its own UDP.) So a port MDM picked is asked with uTP
+        // required, and a start that fails on it (uTP's bind, or the port taken for TCP since)
+        // tries another, UTP_TRIES ports in all; the last keeps TCP alone if it must, as before.
+        // A port set in Torrent settings is kept as asked for (warned above): TCP alone while
+        // UDP can't have it, never moved away from.
+        let picked = cfg.port.is_none();
         let mut port = port;
-        let mut session = None;
-        for try_ in 0..UTP_TRIES {
-            match Session::new_with_opts(output.clone(), opts(port)).await {
-                // The port picked taken since (another program has it now): any other one.
-                Err(e) if cfg.port.is_none() && try_ + 1 < UTP_TRIES && port != 0 => {
+        let mut try_ = 1;
+        let session = loop {
+            let last = !picked || try_ == UTP_TRIES;
+            #[cfg(test)]
+            gap::reached(&cfg.state_dir, port);
+            match Session::new_with_opts(output.clone(), opts(port, !last)).await {
+                Ok(started) => break started,
+                Err(e) if !last => {
                     tracing::warn!(
-                        "torrents: can't listen on port {port} ({e:#}); taking another one"
+                        "torrents: can't listen on port {port} for TCP and uTP ({e:#}); taking another one"
                     );
                     port = for_both(0).unwrap_or(0);
+                    try_ += 1;
+                    if try_ == UTP_TRIES {
+                        tracing::warn!(
+                            "torrents: last port tried; the session keeps TCP alone if uTP can't have it"
+                        );
+                    }
                 }
                 // With its causes: "error starting listeners: error binding: …" says why (an
                 // adapter's address gone, #143).
                 Err(e) => return Err(engine(format!("{e:#}"))),
-                Ok(started) => {
-                    // uTP up: UDP on the port the session listens on is taken (by uTP itself).
-                    let up = cfg
-                        .port
-                        .is_none()
-                        .then(|| with_utp(port))
-                        .flatten()
-                        .zip(started.listen_addr())
-                        .map(|(l, a)| utp_holds(listener_ip(&l), a.port()))
-                        .unwrap_or(true);
-                    if up || try_ + 1 == UTP_TRIES {
-                        if !up {
-                            tracing::warn!(
-                                "torrents: another program took every port picked; TCP alone this session"
-                            );
-                        }
-                        session = Some(started);
-                        break;
-                    } else {
-                        tracing::warn!(
-                            "torrents: another program took port {port} for uTP; taking another one"
-                        );
-                        started.stop().await;
-                        port = for_both(0).unwrap_or(0);
-                    }
-                }
             }
-        }
-        // Every try either kept a session or returned: the last one keeps.
-        let Some(session) = session else {
-            unreachable!("the last try starts a session or returns its error")
         };
         log_network(&session, saved_nodes, listening && cfg.utp);
         if let (true, None, Some(addr)) = (listening, cfg.port, session.listen_addr())
@@ -3753,11 +3777,49 @@ mod tests {
         drop(taken);
     }
 
+    /// #1589: the port picked was free for TCP and UDP, and another program took it for UDP in
+    /// the moment before librqbit bound it (here, held in that gap and kept, as the issue's
+    /// script did). librqbit then listened on TCP alone, without uTP, for the whole session, and
+    /// MDM's check after the start (a UDP bind there failing) took the other program's socket
+    /// for uTP's. With uTP required, that start fails, and the session listens on another port,
+    /// where uTP itself holds UDP.
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn a_port_taken_for_udp_in_the_gap_is_left_for_another() {
+        let tmp = tempfile::tempdir().unwrap();
+        let state = tmp.path().join("s");
+        std::fs::create_dir_all(&state).unwrap();
+        let held: Arc<std::sync::Mutex<Option<std::net::UdpSocket>>> = Default::default();
+        let hold = held.clone();
+        super::gap::on(&state, move |port| {
+            let mut held = hold.lock().unwrap();
+            if held.is_none() && port != 0 {
+                *held = Some(std::net::UdpSocket::bind((Ipv4Addr::LOCALHOST, port)).unwrap());
+            }
+        });
+        let t = Torrents::start(offline(&state)).await.unwrap();
+        let taken = held
+            .lock()
+            .unwrap()
+            .as_ref()
+            .expect("a port was picked and held in the gap")
+            .local_addr()
+            .unwrap()
+            .port();
+        let got = t.listen_addr().expect("listens").port();
+        assert_ne!(got, taken, "the port taken for UDP in the gap was kept");
+        assert!(
+            std::net::UdpSocket::bind((Ipv4Addr::LOCALHOST, got)).is_err(),
+            "uTP listens on {got}"
+        );
+        t.stop().await;
+    }
+
     /// #1589: the TCP probe once bound with the address reuse the socket library sets, as
-    /// librqbit's own listeners do — and reuse, where both sockets set it, lets a bind take a
-    /// port another of MDM's sessions is listening on. A port a parallel session held probed
-    /// as free, and two sessions could take the same number, the second's uTP left off for
-    /// its whole run. The plain bind the probe is now refuses it.
+    /// librqbit's own listeners do, and on Windows reuse, where both sockets set it, lets a bind
+    /// take a port another of MDM's sessions is listening on. A port a parallel session held
+    /// probed as free, and two sessions could take the same number, the second's uTP left off
+    /// for its whole run. The probe binds without the reuse now, and refuses it. (Linux refused
+    /// it either way: there the test holds as well.)
     #[tokio::test]
     async fn a_port_another_program_listens_on_is_not_free() {
         use librqbit_dualstack_sockets::{BindOpts, TcpListener};
@@ -3767,17 +3829,19 @@ mod tests {
             ipv4_only: true,
             ..Default::default()
         };
-        // Held as a parallel session holds it: through the socket library, with the reuse.
+        // Held as a parallel session holds it: through the socket library, with the options
+        // librqbit's listener gives it (the library adds the reuse to every TCP socket).
         let held = TcpListener::bind_tcp(
             (std::net::IpAddr::V4(Ipv4Addr::LOCALHOST), 0).into(),
             BindOpts {
-                reuseport: true,
+                request_dualstack: !l.ipv4_only,
+                reuseport: false,
                 ..BindOpts::default()
             },
         )
         .unwrap();
         let port = held.bind_addr().port();
-        assert_eq!(free_for_both(&l, port), None);
+        assert_eq!(free_for_both(&l, port, false), None);
     }
 
     /// #650: the DHT starts from several public routers, not librqbit's two alone; a test's
