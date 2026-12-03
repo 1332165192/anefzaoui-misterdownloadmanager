@@ -2583,6 +2583,8 @@ Everything below ships together, in version 0.6.0, the next release.
 - ✅ Download File Info shows the free space where the file goes, red when it won't fit, and
   Start Download says so instead of starting a download that would be refused
   ([#2190](https://github.com/anefzaoui/misterdownloadmanager/issues/2190))
+- ✅ **Dia** found on macOS and Windows, with its browser link set up in its own folder on the Mac
+  ([#2344](https://github.com/anefzaoui/misterdownloadmanager/issues/2344))
 - ✅ One-time download links handed over by the browser (a link the browser's own request
   already used, answering its site's own error code after): MDM goes on from where the browser's
   download ended, and Download File Info shows the file's own name
