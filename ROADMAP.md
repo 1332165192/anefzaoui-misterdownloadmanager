@@ -571,6 +571,8 @@ Bug fixes from the first days of 0.5.0, a Safari extension, and more file types.
 
 Everything below ships together, in version 0.6.0, the next release.
 
+- ✅ Android: Chinese, Japanese and Korean each drawn with the face the phone names for them
+  ([#2308](https://github.com/anefzaoui/misterdownloadmanager/issues/2308))
 - ✅ **macOS: respect the system region** for date order, clock format and the first day of the week
   ([#2154](https://github.com/anefzaoui/misterdownloadmanager/issues/2154))
 - ✅ **aria2's RPC**: AriaNg, browser add-ons made for aria2, NAS tools and scripts send their
