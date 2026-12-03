@@ -48,7 +48,8 @@ runs:
         if [ "${#missing[@]}" -gt 0 ]; then
           echo "building for ${missing[*]} (the recipe changed)"
           ndk=$(sed -n 's/^NDK_REVISION=//p' tools/ffmpeg/build.sh)
-          [ -d "$ANDROID_HOME/ndk/$ndk" ] || yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "ndk;$ndk" > /dev/null
+          # (yes ends with SIGPIPE when sdkmanager is done: not a failure under pipefail.)
+          [ -d "$ANDROID_HOME/ndk/$ndk" ] || { yes || true; } | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "ndk;$ndk" > /dev/null
           sudo apt-get update -q
           sudo apt-get install -y -q --no-install-recommends nasm meson ninja-build pkg-config zip
           for abi in "${missing[@]}"; do
