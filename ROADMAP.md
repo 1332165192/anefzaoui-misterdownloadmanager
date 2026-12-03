@@ -571,11 +571,9 @@ Bug fixes from the first days of 0.5.0, a Safari extension, and more file types.
 
 Everything below ships together, in version 0.6.0, the next release.
 
-- ✅ **Linux on native Wayland: menus open where you click** ([#1509](https://github.com/anefzaoui/misterdownloadmanager/issues/1509)):
-  the right-click menus, the menu bar's menus and the drop-down lists are drawn in the window,
-  at the click and kept inside it (a menu taller than the window is cut at its edge), instead
-  of in a window of their own that the compositor placed over the middle of the main window;
-  XWayland (MDM's default in a Wayland session), Windows and macOS are unchanged
+- ✅ **A slim ffmpeg of MDM's own** on Windows (x64, ARM64 and now 32-bit): only what MDM uses,
+  about 7 MB to download instead of 77, every video feature tested against it on each processor
+  ([discussion #2316](https://github.com/anefzaoui/misterdownloadmanager/discussions/2316))
 - ✅ **macOS: respect the system region** for date order, clock format and the first day of the week
   ([#2154](https://github.com/anefzaoui/misterdownloadmanager/issues/2154))
 - ✅ **aria2's RPC**: AriaNg, browser add-ons made for aria2, NAS tools and scripts send their
@@ -2487,6 +2485,7 @@ Everything below ships together, in version 0.6.0, the next release.
   job gives the run's result
 - ✅ Website: the home page names its maker above the contributors' photos, and every photo
   there opens the Contributors page
+- ✅ Android, Google Play edition: yt-dlp 2026.11.23 built in (the other editions update their own)
 
 ## Being worked on
 
