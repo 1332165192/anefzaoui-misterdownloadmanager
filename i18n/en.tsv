@@ -2984,6 +2984,9 @@
 #. the phone's Settings → Browser: the block lists are loaded; {n} = how many rules
 #. {n} = a number (keep the braces as they are)
 	Loaded, {n} rules	Loaded, {n} rules
+#. text in torrentfiles.rs
+#. the trailing ... means it is still going on: keep it
+	Loading torrent files...	Loading torrent files...
 #. text in the Add torrent window
 #. where a magnet's peers came from: computers on your own network; {peers} = "3 peers"
 	Local network: {peers}	Local network: {peers}
@@ -5184,7 +5187,7 @@
 #. text in the Options window
 #. column title: the account's state (premium, days left)
 	State	State
-#. text in the Link grabber window; group box title in the Options window; text in phonedl.rs; text in a download's progress window; text in the Scheduler window
+#. text in the Link grabber window; group box title in the Options window; text in phonedl.rs; text in a download's progress window; text in the Scheduler window; text in torrentfiles.rs
 #. the phone's sort dialog: grouped by status (downloading, paused, finished...)
 #. noun: label before the download's state
 #. column title: the download's state
@@ -6110,6 +6113,8 @@
 #. the kind of file the Open dialog lists
 #. title of the separate window listing a torrent's files
 	Torrent files	Torrent files
+#. text in torrentfiles.rs
+	Torrent files could not be read.	Torrent files could not be read.
 #. message or event log entry in the main window; text in phonesettings.rs; window title in the Add torrent window; text in the Add torrent window
 	Torrent settings	Torrent settings
 #. text in torrent downloads
