@@ -2482,6 +2482,9 @@ Everything below ships together, in version 0.6.0, the next release.
   job gives the run's result
 - ✅ Website: the home page names its maker above the contributors' photos, and every photo
   there opens the Contributors page
+- ✅ Videos served by a site's program (`.php`) with a quality not named by its type get their real
+  type from yt-dlp's other fields (extension, HLS, codecs, picture size) instead of failing as
+  "unusual" (more of [#695](https://github.com/anefzaoui/misterdownloadmanager/issues/695))
 
 ## Being worked on
 
