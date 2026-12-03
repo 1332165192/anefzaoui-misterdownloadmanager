@@ -3984,6 +3984,28 @@ const CASES = {
     return `${links} links in ${parts} parts to Link grabber in ${(ms / 1000).toFixed(1)} s${windows}; no help page (${clicked})`;
   },
 
+  // Chromium's installed URL exception for Drive's Print tab (#2322). The opened case below
+  // downloads real inline PDFs through the same header rule.
+  async drivePrint(t) {
+    if (t.kind !== "chromium" || t.session.major < 128) throw new Skip("requires Chromium's opened-file rule");
+    const result = await t.session.inExtension(`(async () => {
+      const dnr = chrome.declarativeNetRequest;
+      const rules = await dnr.getSessionRules();
+      const actions = async (url) => {
+        const { matchedRules } = await dnr.testMatchOutcome({
+          url, type: "main_frame",
+        });
+        return matchedRules.map(m => rules.find(r => r.id === m.ruleId)?.action.type);
+      };
+      const root = "https://doc-0a-1b-apps-viewer.googleusercontent.com";
+      return [await actions(root + "/viewer/secure/pdf/document"), await actions(root + "/download/file.pdf")];
+    })()`);
+    if (!result[0].includes("allow") || result[0].includes("modifyHeaders") || result[1].includes("allow")) {
+      throw new Error(`Drive preview / ordinary PDF matched ${JSON.stringify(result)}`);
+    }
+    return "Drive's print URL matches the exception; the ordinary file URL does not";
+  },
+
   // Files the browser would show or play, made downloads, MDM's (Chromium 128+, Firefox): typed
   // into the address bar, the tab stays on its page. A PDF sent with "Content-Disposition:
   // inline; filename=..." (as many servers do), one sent without it, an MP3 sent inline.
