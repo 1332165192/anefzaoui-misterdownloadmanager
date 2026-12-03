@@ -5491,7 +5491,20 @@ pub fn raise(ctx: &egui::Context, viewport: ViewportId) {
     // Off-screen test runs never take the focus (lib.rs `offscreen`), as the other paths here.
     if !crate::offscreen() {
         #[cfg(target_os = "macos")]
-        crate::unix::macos_activate_app();
+        {
+            // macOS: the window alone, as when it opened (`unix::macos_bring_window_forward`).
+            // Activating MDM and winit's focus brought every window of MDM forward with it: the
+            // browser's same address again put the main window in front of the browser, behind
+            // its Download File Info (#1825). A window not on screen as it is (minimized, its
+            // title not known yet) comes back as before.
+            let title = (viewport != ViewportId::ROOT)
+                .then(|| ctx.input(|i| i.raw.viewports.get(&viewport)?.title.clone()))
+                .flatten();
+            if title.is_some_and(|t| crate::unix::macos_bring_window_forward(&t).is_some()) {
+                return;
+            }
+            crate::unix::macos_activate_app();
+        }
         focus(ctx, viewport);
     }
 }

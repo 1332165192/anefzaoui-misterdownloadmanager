@@ -2519,6 +2519,9 @@ Everything below ships together, in version 0.6.0, the next release.
   an antivirus's) when yt-dlp is asked again with the system's: MDM gives yt-dlp the system's
   trusted roots in a file of its own, which macOS's Keychain reaches yt-dlp through
   ([#2330](https://github.com/anefzaoui/misterdownloadmanager/issues/2330))
+- ✅ macOS: a window brought forward again (the browser's same address while its Download File
+  Info is open, a progress window, an update notice) comes up alone; MDM's main window stays
+  behind the browser ([#1825](https://github.com/anefzaoui/misterdownloadmanager/issues/1825))
 
 ## Being worked on
 
