@@ -2624,7 +2624,7 @@ async fn watch(dl: Download, json: bool) -> anyhow::Result<()> {
                     json!({
                         "url": url.as_str(),
                         "bytes": m.bytes,
-                        "state": format!("{:?}", m.state),
+                        "state": m.state.to_string(),
                     })
                 }).collect::<Vec<_>>(),
             }));
@@ -2632,7 +2632,7 @@ async fn watch(dl: Download, json: bool) -> anyhow::Result<()> {
             println!("from its own address: {} ({own} bytes)", mb(own));
             for m in &end.mirrors {
                 println!(
-                    "from mirror {}: {} ({} bytes), {:?}",
+                    "from mirror {}: {} ({} bytes), {}",
                     m.place(),
                     mb(m.bytes),
                     m.bytes,

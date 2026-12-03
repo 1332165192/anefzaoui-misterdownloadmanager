@@ -47,6 +47,27 @@ pub enum MirrorProblem {
     Failed(Error),
 }
 
+/// In English, for the command line and the log.
+impl std::fmt::Display for MirrorState {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            MirrorState::Waiting => f.write_str("not used yet"),
+            MirrorState::Checking => f.write_str("being compared"),
+            MirrorState::InUse => f.write_str("in use"),
+            MirrorState::Dropped(MirrorProblem::Unsupported) => {
+                f.write_str("not used: this download can't take parts from elsewhere")
+            }
+            MirrorState::Dropped(MirrorProblem::NotTheFile) => {
+                f.write_str("dropped: not the same file")
+            }
+            MirrorState::Dropped(MirrorProblem::NoRanges) => {
+                f.write_str("dropped: it sends no parts")
+            }
+            MirrorState::Dropped(MirrorProblem::Failed(e)) => write!(f, "dropped: {e}"),
+        }
+    }
+}
+
 /// A mirror as a progress display shows it.
 #[derive(Clone, Debug)]
 pub struct MirrorView {

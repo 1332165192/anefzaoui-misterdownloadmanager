@@ -2198,28 +2198,26 @@ impl Ctx {
     /// link is dead (`mirrors::drops_at_once`), else after `mirrors::TRIES` failures in a row.
     /// The download goes on from its other sources; the part it had goes to them.
     fn mirror_failed(&self, i: usize, e: &Error) {
-        let (host, dropped) = {
-            let mut m = self.shared.mirrors.lock().unwrap();
-            let Some(slot) = m.get_mut(i).filter(|s| s.in_use()) else {
-                return;
-            };
-            slot.failures += 1;
-            let why = crate::mirrors::drops_at_once(e).or_else(|| {
-                (slot.failures >= crate::mirrors::TRIES)
-                    .then(|| crate::mirrors::MirrorProblem::Failed(e.clone()))
-            });
-            let host = crate::mirrors::place(&slot.url);
-            let dropped = why.map(|why| {
-                slot.state = crate::mirrors::MirrorState::Dropped(why);
-                slot.bytes
-            });
-            (host, dropped)
+        // Said while the mirrors are held, so the log reads in the order it was decided (two
+        // connections failing at once). The view's lock is never held while taking this one.
+        let mut m = self.shared.mirrors.lock().unwrap();
+        let Some(slot) = m.get_mut(i).filter(|s| s.in_use()) else {
+            return;
         };
-        match dropped {
-            Some(bytes) => self.shared.event(format!(
-                "Mirror {host}: {e}; no more parts from it ({} came from it)",
-                disk::human(bytes)
-            )),
+        slot.failures += 1;
+        let why = crate::mirrors::drops_at_once(e).or_else(|| {
+            (slot.failures >= crate::mirrors::TRIES)
+                .then(|| crate::mirrors::MirrorProblem::Failed(e.clone()))
+        });
+        let host = crate::mirrors::place(&slot.url);
+        match why {
+            Some(why) => {
+                slot.state = crate::mirrors::MirrorState::Dropped(why);
+                self.shared.event(format!(
+                    "Mirror {host}: {e}; no more parts from it ({} came from it)",
+                    disk::human(slot.bytes)
+                ));
+            }
             None => self
                 .shared
                 .event(format!("Mirror {host}: {e}; trying it again")),
