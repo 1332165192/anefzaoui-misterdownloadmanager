@@ -599,6 +599,9 @@ Everything below ships together, in version 0.6.0, the next release.
 - ✅ **A slim ffmpeg of MDM's own** on Windows (x64, ARM64 and now 32-bit): only what MDM uses,
   about 7 MB to download instead of 77, every video feature tested against it on each processor
   ([discussion #2316](https://github.com/anefzaoui/misterdownloadmanager/discussions/2316))
+- ✅ A video look-up that can't read the cookies of the browser chosen in **Options → Sites
+  Logins** is tried once without them, so a public video still lists its qualities (part of
+  [#2254](https://github.com/anefzaoui/misterdownloadmanager/issues/2254))
 - ✅ **macOS: respect the system region** for date order, clock format and the first day of the week
   ([#2154](https://github.com/anefzaoui/misterdownloadmanager/issues/2154))
 - ✅ **aria2's RPC**: AriaNg, browser add-ons made for aria2, NAS tools and scripts send their

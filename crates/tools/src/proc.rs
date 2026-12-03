@@ -212,7 +212,8 @@ pub struct LookedUp {
 /// (it looks for Deno alone) every video is dropped: "Requested format is not available". The
 /// same page without the cookies lists its qualities, so a look-up that fails this way and had
 /// cookies is made once more without them, as is a YouTube look-up refused for its signed-in
-/// viewer (#686: the bot check, a 403, a PO token; [`refused_with_cookies`]); if that fails too,
+/// viewer (#686: the bot check, a 403, a PO token; [`refused_with_cookies`]). An unreadable
+/// configured browser store also gets one try without cookies (#2254). If the try fails,
 /// the first error is the one told.
 /// A look-up whose secure connection failed for a certificate yt-dlp doesn't trust is made once
 /// more with the system's certificates ([`with_system_certs`], #955).
@@ -239,35 +240,38 @@ pub fn look_up(
         }
         done => done,
     };
+    let retry_without_cookies = |error: &ProcError| {
+        let chosen = browser_cookies();
+        let message = error.to_string();
+        with_cookies(ours, chosen.as_ref())
+            && (refused_with_cookies(url, &message)
+                || (!browser_cookie_args(ours, chosen.as_ref()).is_empty()
+                    && cookie_trouble(&message)))
+    };
     match with_system_certs(&SYSTEM_CERTS, || run(ours)) {
         Ok((json, warnings)) => Ok(LookedUp {
             json,
             without_cookies: false,
             warnings,
         }),
-        Err(first)
-            if with_cookies(ours, browser_cookies().as_ref())
-                && refused_with_cookies(url, &first.to_string()) =>
-        {
-            match run(&without_cookies(ours)) {
-                Ok((json, warnings)) => {
-                    tracing::info!(
-                        "yt-dlp's look-up failed with the browser's cookies ({first}); without them, it worked"
-                    );
-                    Ok(LookedUp {
-                        json,
-                        without_cookies: true,
-                        warnings,
-                    })
-                }
-                Err(e) => {
-                    tracing::info!(
-                        "yt-dlp's look-up failed with the browser's cookies ({first}), and without them ({e})"
-                    );
-                    Err(first)
-                }
+        Err(first) if retry_without_cookies(&first) => match run(&without_cookies(ours)) {
+            Ok((json, warnings)) => {
+                tracing::info!(
+                    "yt-dlp's look-up failed with the browser's cookies ({first}); without them, it worked"
+                );
+                Ok(LookedUp {
+                    json,
+                    without_cookies: true,
+                    warnings,
+                })
             }
-        }
+            Err(e) => {
+                tracing::info!(
+                    "yt-dlp's look-up failed with the browser's cookies ({first}), and without them ({e})"
+                );
+                Err(first)
+            }
+        },
         Err(e) => Err(e),
     }
 }
