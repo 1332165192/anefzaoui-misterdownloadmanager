@@ -5288,6 +5288,7 @@ dependencies = [
  "percent-encoding",
  "reqwest 0.13.5",
  "rustix 1.1.6",
+ "rustls-native-certs",
  "serde",
  "serde_json",
  "sevenz-rust2",

@@ -2486,6 +2486,10 @@ Everything below ships together, in version 0.6.0, the next release.
 - ✅ Website: the home page names its maker above the contributors' photos, and every photo
   there opens the Contributors page
 - ✅ Android, Google Play edition: yt-dlp 2026.11.23 built in (the other editions update their own)
+- ✅ macOS and Linux: Download video trusts the certificates the computer trusts (a company's,
+  an antivirus's) when yt-dlp is asked again with the system's: MDM gives yt-dlp the system's
+  trusted roots in a file of its own, which macOS's Keychain reaches yt-dlp through
+  ([#2330](https://github.com/anefzaoui/misterdownloadmanager/issues/2330))
 
 ## Being worked on
 

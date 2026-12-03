@@ -36,6 +36,7 @@ pub mod playlist;
 pub mod proc;
 pub mod relay;
 pub mod resolve;
+pub mod roots;
 pub mod servers;
 pub mod streams;
 // System helper discovery, on every system (#452): a copy found on the PATH (a package manager's,
