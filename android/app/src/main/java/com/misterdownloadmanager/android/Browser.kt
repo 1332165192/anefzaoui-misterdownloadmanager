@@ -131,6 +131,14 @@ object Browser {
 
     // ---- the app's words ----
 
+    /**
+     * MDM's Look (Settings → Look: light, dark or as the phone is), which the browser's bars
+     * follow (#2478): AppCompat's night mode for it.
+     */
+    @Volatile
+    var nightMode = androidx.appcompat.app.AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM
+        private set
+
     @Volatile
     private var texts: Map<String, String> = emptyMap()
 
@@ -149,6 +157,11 @@ object Browser {
             val o = JSONObject(BrowserNative.nativeTexts())
             val m = HashMap<String, String>()
             for (k in o.keys()) if (!k.startsWith("__")) m[k] = o.getString(k)
+            nightMode = when (o.optString("__look")) {
+                "dark" -> androidx.appcompat.app.AppCompatDelegate.MODE_NIGHT_YES
+                "light" -> androidx.appcompat.app.AppCompatDelegate.MODE_NIGHT_NO
+                else -> androidx.appcompat.app.AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM
+            }
             texts = m
             rtl = o.optBoolean("__rtl", false)
             o.optString("__lang").takeIf { it.isNotBlank() }?.let { locale = java.util.Locale.forLanguageTag(it) }

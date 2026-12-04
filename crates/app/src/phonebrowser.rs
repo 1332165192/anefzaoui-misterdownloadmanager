@@ -202,6 +202,32 @@ pub fn refused(address: &str) -> Option<String> {
     crate::edition::refused(address)
 }
 
+/// MDM's Look as the app last said it ([`note_look`]): 0 as the phone is, 1 light, 2 dark.
+static LOOK: std::sync::atomic::AtomicU8 = std::sync::atomic::AtomicU8::new(0);
+
+/// MDM's Look now (Settings → Look: as the phone is, light or dark), for the browser, whose
+/// screen is Android's own and reads it from [`texts_json`] (#2478). The app says it each frame.
+pub fn note_look(look: crate::phonebrowser::Look) {
+    LOOK.store(look as u8, std::sync::atomic::Ordering::Relaxed);
+}
+
+/// MDM's Look ([`note_look`]): what Settings → Look chose.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Look {
+    Phone = 0,
+    Light = 1,
+    Dark = 2,
+}
+
+/// The browser's word for [`note_look`]'s Look: `system`, `light` or `dark`.
+fn look() -> &'static str {
+    match LOOK.load(std::sync::atomic::Ordering::Relaxed) {
+        1 => "light",
+        2 => "dark",
+        _ => "system",
+    }
+}
+
 /// A download the browser caught (WebView's `DownloadListener`), as `BrowserDownloads.kt` sends
 /// it.
 #[derive(Debug, Default, Deserialize, PartialEq)]
@@ -753,6 +779,12 @@ pub fn texts_json() -> String {
             serde_json::Value::String(crate::i18n::t(en).to_owned()),
         );
     }
+    // MDM's Look, which the browser's own bars follow (#2478): `dark`, `light`, or `system` (as
+    // the phone is).
+    map.insert(
+        "__look".to_owned(),
+        serde_json::Value::String(look().to_owned()),
+    );
     // The interface's direction (the app's language, which may differ from the phone's).
     map.insert(
         "__rtl".to_owned(),
@@ -928,5 +960,20 @@ mod tests {
         let json: serde_json::Value = serde_json::from_str(&engines_json()).unwrap();
         assert_eq!(json.as_array().unwrap().len(), ENGINES.len());
         assert!(ENGINES.iter().all(|e| e.search.contains("{q}")));
+    }
+
+    /// #2478: the browser's bars follow MDM's Look, which the app says each frame.
+    #[test]
+    fn the_browser_is_told_mdms_look() {
+        let look_now = || {
+            let json: serde_json::Value = serde_json::from_str(&texts_json()).unwrap();
+            json["__look"].as_str().unwrap().to_owned()
+        };
+        note_look(Look::Dark);
+        assert_eq!(look_now(), "dark");
+        note_look(Look::Light);
+        assert_eq!(look_now(), "light");
+        note_look(Look::Phone);
+        assert_eq!(look_now(), "system");
     }
 }

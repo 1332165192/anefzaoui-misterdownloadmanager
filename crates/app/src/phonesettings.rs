@@ -1415,6 +1415,21 @@ fn open_notification_settings() {
     }
 }
 
+#[cfg(target_os = "android")]
+impl App {
+    /// What Settings → Look chose, for the browser's bars (#2478).
+    pub(crate) fn phone_look(&self) -> crate::phonebrowser::Look {
+        use crate::phonebrowser::Look;
+        if self.settings.always_dark {
+            Look::Dark
+        } else if self.settings.dark_mode_support {
+            Look::Phone
+        } else {
+            Look::Light
+        }
+    }
+}
+
 /// Settings → Look's theme cards: Follow the phone, Light, Dark, each a small picture of a page
 /// in its colours; the one chosen outlined in the accent. The card a tap asks for.
 fn theme_cards(ui: &mut Ui, s: &Settings) -> Option<u8> {

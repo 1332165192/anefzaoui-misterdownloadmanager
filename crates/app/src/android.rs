@@ -1272,6 +1272,8 @@ impl eframe::App for OnAndroid {
         eframe::App::ui(&mut *app, ui, frame);
         let closes = crate::crash::other_windows() || app.phone_overlay(ui.ctx());
         BACK_CLOSES.store(closes, std::sync::atomic::Ordering::Relaxed);
+        // The browser's bars follow the Look chosen here (#2478).
+        crate::phonebrowser::note_look(app.phone_look());
         drop(app);
         self.sync_field(ui.ctx());
         // The bars' icons follow the page's light or dark; the launch screen stays until the
