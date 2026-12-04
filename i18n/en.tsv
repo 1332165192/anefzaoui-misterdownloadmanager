@@ -2241,6 +2241,8 @@
 #. text in batchphone.rs; text in galleryphone.rs; text in phoneforms.rs; text in torrentphone.rs; text in videophone.rs
 #. Move/Rename on a phone: the row of the folder the file goes to (a tap picks another)
 	Folder	Folder
+#. item in the Categories tree in phonetorrent.rs
+	folder	folder
 #. text in phoneoptions.rs
 #. the phone's Settings → Link grabber: how many levels of subfolders are read from an FTP folder or a web server's folder listing given to Link grabber (0: the folder's own files only)
 	Folder levels read	Folder levels read
@@ -3823,6 +3825,9 @@
 #. text in phonesystem.rs
 #. the phone's queue card: the queue has no start or stop time
 	Not scheduled	Not scheduled
+#. text in phonetorrent.rs
+#. the phone's torrent page: a finished torrent isn't shared with other people now
+	Not sharing	Not sharing
 #. text in debrid.rs
 #. Options → Accounts: the service doesn't take this file host (shouldn't happen when signing in)
 	not supported by this service	not supported by this service
@@ -4401,6 +4406,8 @@
 #. text in the Download video window; text in videophone.rs
 #. choice in Download video's Part: cut where the video has a keyframe, the streams copied as they are (fast; it may start a little before From)
 	Quick cut, at keyframes	Quick cut, at keyframes
+#. item in the Categories tree in phonetorrent.rs
+	ratio	ratio
 #. text in the Options window
 #. Options → Sites Logins → Cookies for video sites: a note under the choices
 	Read on this computer only, and sent only to the video's site.	Read on this computer only, and sent only to the video's site.
@@ -4695,7 +4702,7 @@
 #. text in a download's progress window
 #. status shown in green beside the Rename box once the new name is saved
 	Saved	Saved
-#. text in a dialog box; text in a download's progress window
+#. text in a dialog box; text in phonetorrent.rs; text in a download's progress window
 #. label over the folder the downloads were saved in
 #. label before the folder the torrent is saved in
 	Saved in	Saved in
@@ -4866,19 +4873,26 @@
 #. text in phonebrowser.rs
 #. the phone's browser: a link's long-press sheet: share its address
 	Share link	Share link
-#. text in phonesettings.rs; text in a download's progress window
+#. text in phonesettings.rs; text in phonetorrent.rs; text in a download's progress window
 #. the phone's Settings → Torrents: the share ratio sharing stops at (uploaded / downloaded)
 #. sent divided by received
 	Share ratio	Share ratio
 #. text in phonesystem.rs
 #. the phone's Help page: the answer to "How do I download from another app?"
 	Share the link (or the page) and choose Mister Download Manager. Or copy it, open the app and tap Add link.	Share the link (or the page) and choose Mister Download Manager. Or copy it, open the app and tap Add link.
-#. text in a download's progress window
+#. item in the Categories tree in phonetorrent.rs
+	shared	shared
+#. text in phonetorrent.rs; text in a download's progress window
 #. a torrent's General tab: how long it has been shared once finished, in all
 	Shared for	Shared for
-#. text in a download's progress window
+#. text in phonetorrent.rs; text in a download's progress window
 #. noun: sharing the torrent with others after it is downloaded
 	Sharing	Sharing
+#. item in the Categories tree in phonetorrent.rs
+	sharing	sharing
+#. text in phonetorrent.rs
+#. the phone's torrent page: a finished torrent is being shared with other people now
+	Sharing now	Sharing now
 #. message or event log entry in the main window
 #. event log entry, past tense: a finished torrent stopped being shared to others after the time set in Torrent settings; {time} = e.g. 1 hour(s) 15 min
 #. {time} = a time of day (keep the braces as they are)
@@ -5232,6 +5246,9 @@
 	Start now	Start now
 #. text in a download's progress window
 	Start positions and download progress by connections	Start positions and download progress by connections
+#. text in phonetorrent.rs
+#. the phone's torrent page: a button: share a finished torrent with other people again
+	Start sharing	Start sharing
 #. checkbox in a dialog box; text in a dialog box
 	Start the queue now	Start the queue now
 #. text in phonesystem.rs
@@ -5323,6 +5340,9 @@
 	Stop listing	Stop listing
 #. text in the tray icon's menu
 	Stop main download queue	Stop main download queue
+#. text in phonetorrent.rs
+#. the phone's torrent page: a button: stop sharing a finished torrent with other people
+	Stop sharing	Stop sharing
 #. text in the Add torrent window
 #. Torrent settings, under "Keep sharing": or stop sharing a finished torrent after sharing it for the number of minutes in the box after it
 	Stop sharing after sharing for	Stop sharing after sharing for

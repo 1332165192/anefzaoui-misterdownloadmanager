@@ -599,6 +599,8 @@ Everything below ships together, in version 0.6.0, the next release.
   ([#2475](https://github.com/anefzaoui/misterdownloadmanager/issues/2475))
 - ✅ Android: a queue's start time asks for Alarms & reminders, and opens MDM shortly before the
   start without it ([#2476](https://github.com/anefzaoui/misterdownloadmanager/issues/2476))
+- ✅ Android: a finished torrent's page shows its size, files, folder, ratio and sharing, with Stop
+  sharing / Start sharing ([#2477](https://github.com/anefzaoui/misterdownloadmanager/issues/2477))
 - ✅ **Many connections ask only for what they need**: each starts with its own equal share (also
   on a resume with more connections), the last seconds send no tiny extra requests, and a
   connection that goes quiet no longer holds the end of a download (one waiting for a busy disk
