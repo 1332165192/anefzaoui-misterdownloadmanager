@@ -271,15 +271,24 @@ class BrowserActivity : AppCompatActivity(), TabScreen {
         top.addView(address, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         shield = TextView(this).apply {
             setCompoundDrawablesRelativeWithIntrinsicBounds(null, Glyph(Glyph.Kind.SHIELD, k.accent, k.dp(24)), null, null)
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f)
+            // Its count in the icon's own size (it sits in the bar's 64 dp, not in the text's
+            // flow): a large font size doesn't push the shield into the address.
+            setTextSize(TypedValue.COMPLEX_UNIT_DIP, 11f)
             setTextColor(k.accentText)
             gravity = Gravity.CENTER
+            setSingleLine()
+            ellipsize = android.text.TextUtils.TruncateAt.END
             minWidth = k.dp(48)
+            maxWidth = k.dp(88)
             minHeight = k.dp(48)
             background = k.ripple(null, GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(-1) })
             setOnClickListener { shieldSheet() }
         }
-        top.addView(shield)
+        // The bar's spacing on both sides of the address, as the lock has it (its 12 dp inside
+        // its 48): the shield and its count never touch the field, either way the bar reads.
+        top.addView(shield, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+            marginStart = k.dp(4)
+        })
         column.addView(top, k.matchWrap())
 
         // The loading bar: real progress (WebView's), shown after 300 ms, for 500 ms at least.
@@ -766,8 +775,9 @@ class BrowserActivity : AppCompatActivity(), TabScreen {
         )
         val n = tab.blocked.get()
         shield.text = if (up && n > 0) tr("{n} blocked", "n" to n) else ""
-        // The icon alone sits in the middle of its 48 dp; with its count, both do.
-        shield.setPadding(0, if (shield.text.isEmpty()) k.dp(12) else k.dp(3), 0, 0)
+        // The icon alone sits in the middle of its 48 dp; with its count, both do, 8 dp in from
+        // the sides so the count's ends keep clear of the address.
+        shield.setPaddingRelative(k.dp(8), if (shield.text.isEmpty()) k.dp(12) else k.dp(3), k.dp(8), 0)
         shield.contentDescription = if (up) tr("Shield up: {n} blocked on this page", "n" to n) else if (on) tr("Ad blocking starts soon") else tr("Shield down for this site")
         // A page that failed: what happened, and Try again.
         errorView.visibility = if (tab.error != null) View.VISIBLE else View.GONE
@@ -1203,14 +1213,148 @@ class BrowserActivity : AppCompatActivity(), TabScreen {
         }
     }
 
+    /**
+     * The lock tapped: the page's connection in a sheet, as browsers have it. Whether it is
+     * secure (and why not), then the site's certificate as WebView checked it (its
+     * `SslCertificate`, or the one of the error that stopped the page): who it was issued to and
+     * by, its dates, its SHA-256 fingerprint; then what WebView doesn't tell, read from the site
+     * in a check of the app's own (BrowserCerts.probe): the connection's protocol and the whole
+     * chain, a tap away.
+     */
     private fun securityInfo() {
         val t = BrowserTabs.current ?: return
-        val line = when {
-            t.certError -> tr("This site's certificate isn't valid. The page wasn't loaded.")
-            t.url.startsWith("https://") -> tr("Connection is secure")
-            else -> tr("Connection is not secure")
+        val https = t.url.startsWith("https://")
+        val plain = t.url.startsWith("http://")
+        // A new tab's empty page, a search not yet made: no site to tell about.
+        if (!https && !plain && !t.certError) return
+        val uri = Uri.parse(t.url)
+        val host = uri.host ?: return
+        val error = t.sslError
+        val cert = error?.certificate ?: t.web?.certificate?.takeIf { https }
+        sheet { s ->
+            s.addView(k.label(host, 22f).apply {
+                setPaddingRelative(k.dp(24), 0, k.dp(24), k.dp(8))
+                textDirection = View.TEXT_DIRECTION_LTR
+            }, k.matchWrap())
+            val (glyph, ink, line, why) = when {
+                t.certError -> Status(Glyph.Kind.WARN, k.warn, tr("This site's certificate isn't valid. The page wasn't loaded."), certProblem(error))
+                https -> Status(Glyph.Kind.LOCK, k.text, tr("Connection is secure"), tr("What you send and see here is encrypted on its way to and from this site."))
+                else -> Status(Glyph.Kind.UNLOCKED, k.warn, tr("Connection is not secure"), tr("What you send and see here can be read or changed on its way: don't type a password or a card number on this site."))
+            }
+            s.addView(LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                setPaddingRelative(k.dp(24), k.dp(8), k.dp(24), k.dp(8))
+                addView(ImageView(context).apply {
+                    setImageDrawable(Glyph(glyph, ink, k.dp(24)))
+                    importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+                }, LinearLayout.LayoutParams(k.dp(24), k.dp(24)).apply { marginEnd = k.dp(16) })
+                val texts = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
+                texts.addView(k.label(line, 16f, ink, bold = true))
+                texts.addView(k.label(why, 14f, k.muted).apply { setPadding(0, k.dp(2), 0, 0) })
+                addView(texts, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+            }, k.matchWrap())
+            if (cert == null) return@sheet
+            val c = BrowserCerts.of(cert)
+            certHeader(s, tr("Certificate"))
+            certFields(s, c)
+            if (!https || t.certError) return@sheet
+            // The connection and the chain: the site asked again, each line filled once it answers.
+            val protocol = certField(s, tr("Connection"), tr("Checking…"))
+            val chain = k.row(Glyph.Kind.LIST, tr("Certificate chain"), tr("Checking…"), null, null)
+            chain.alpha = 0.38f
+            s.addView(chain, k.matchWrap())
+            BrowserCerts.probe(host, if (uri.port > 0) uri.port else 443) { probe ->
+                runOnUiThread {
+                    if ((s.tag as? Dialog)?.isShowing != true) return@runOnUiThread
+                    protocol.text = probe?.let { "${it.protocol} · ${it.cipher}" } ?: tr("Unknown")
+                    val summary = (chain.getChildAt(chain.childCount - 1) as? LinearLayout)?.getChildAt(1) as? TextView
+                    if (probe == null || probe.chain.isEmpty()) {
+                        summary?.text = tr("The chain couldn't be read.")
+                        return@runOnUiThread
+                    }
+                    summary?.text = tr("Certificates: {n}", "n" to probe.chain.size)
+                    chain.alpha = 1f
+                    chain.background = k.ripple(null)
+                    chain.setOnClickListener {
+                        (s.tag as? Dialog)?.dismiss()
+                        chainPage(host, probe, c.sha256)
+                    }
+                }
+            }
         }
-        snackbar(line, null, null)
+    }
+
+    private data class Status(val glyph: Glyph.Kind, val ink: Int, val line: String, val why: String)
+
+    /** What is wrong with the certificate that stopped the page, plainly. */
+    private fun certProblem(error: android.net.http.SslError?): String = when (error?.primaryError) {
+        // WebView says only "a date": the certificate's own dates say which.
+        android.net.http.SslError.SSL_DATE_INVALID -> {
+            val now = java.util.Date()
+            val c = error.certificate
+            when {
+                c?.validNotAfterDate?.before(now) == true -> tr("The certificate has expired.")
+                c?.validNotBeforeDate?.after(now) == true -> tr("The certificate isn't valid yet.")
+                else -> tr("The certificate's dates aren't valid.")
+            }
+        }
+        android.net.http.SslError.SSL_EXPIRED -> tr("The certificate has expired.")
+        android.net.http.SslError.SSL_NOTYETVALID -> tr("The certificate isn't valid yet.")
+        android.net.http.SslError.SSL_IDMISMATCH -> tr("The certificate is for another site.")
+        android.net.http.SslError.SSL_UNTRUSTED -> tr("The certificate isn't from an authority this phone trusts.")
+        else -> tr("The certificate isn't valid.")
+    }
+
+    private fun certHeader(s: LinearLayout, title: String) =
+        s.addView(k.label(title, 14f, k.accentText, bold = true).apply { setPaddingRelative(k.dp(24), k.dp(16), k.dp(24), k.dp(4)) }, k.matchWrap())
+
+    /** A certificate's fields, each its label over its value. */
+    private fun certFields(s: LinearLayout, c: BrowserCerts.Cert) {
+        val dates = java.text.DateFormat.getDateInstance(java.text.DateFormat.LONG, Browser.locale)
+        certField(s, tr("Issued to"), c.subject.ifEmpty { tr("Unknown") })
+        certField(s, tr("Issued by"), c.issuer.ifEmpty { tr("Unknown") })
+        certField(s, tr("Valid from"), c.from?.let { dates.format(it) } ?: tr("Unknown"))
+        certField(s, tr("Valid until"), c.until?.let { dates.format(it) } ?: tr("Unknown"))
+        // Its 32 bytes in four lines of eight, never broken inside a byte.
+        val sha = c.sha256?.split(':')?.chunked(8)?.joinToString("\n") { it.joinToString(":") }
+        certField(s, tr("SHA-256 fingerprint"), sha ?: tr("Unknown"), mono = true)
+    }
+
+    /** `label` over `value` (an address, a name, a fingerprint: left to right, selectable); the value's view. */
+    private fun certField(s: LinearLayout, label: String, value: String, mono: Boolean = false): TextView {
+        val v = k.label(value, if (mono) 13f else 16f).apply {
+            textDirection = View.TEXT_DIRECTION_LTR
+            setTextIsSelectable(true)
+            if (mono) typeface = android.graphics.Typeface.MONOSPACE
+        }
+        s.addView(LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPaddingRelative(k.dp(24), k.dp(8), k.dp(24), k.dp(8))
+            contentDescription = "$label: $value"
+            addView(k.label(label, 14f, k.muted))
+            addView(v)
+        }, k.matchWrap())
+        return v
+    }
+
+    /** The site's certificate chain, the site's own first, each with its fields. */
+    private fun chainPage(host: String, probe: BrowserCerts.Probe, pageSha256: String?) {
+        val body = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(0, k.dp(8), 0, k.dp(24)) }
+        body.addView(k.label(tr("As {host} sent it just now, the site's own certificate first.", "host" to host), 14f, k.muted).apply {
+            setPaddingRelative(k.dp(24), k.dp(8), k.dp(24), k.dp(8))
+        }, k.matchWrap())
+        certField(body, tr("Connection"), "${probe.protocol} · ${probe.cipher}")
+        // Sites with several certificates may answer a check with another than the page's.
+        if (pageSha256 != null && probe.chain.firstOrNull()?.sha256 != pageSha256) {
+            body.addView(k.label(tr("The site answered this check with another certificate than the page's: sites with several certificates do."), 14f, k.muted).apply {
+                setPaddingRelative(k.dp(24), 0, k.dp(24), k.dp(8))
+            }, k.matchWrap())
+        }
+        probe.chain.forEachIndexed { i, c ->
+            certHeader(body, "${i + 1}. ${c.subject.ifEmpty { tr("Unknown") }}")
+            certFields(body, c)
+        }
+        overlay(page(tr("Certificate chain"), emptyList(), body), "chain")
     }
 
     override fun linkMenu(tab: BrowserTab, link: String?, image: String?) {

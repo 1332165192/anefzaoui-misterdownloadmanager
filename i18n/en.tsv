@@ -847,6 +847,10 @@
 	As in Options	As in Options
 #. option (radio button) in the Options window; text in phoneoptions.rs
 	As the system's region writes them	As the system's region writes them
+#. text in phonebrowser.rs
+#. the phone's browser, the certificate chain's page: its first line; {host} the site's name
+#. {host} = a server name such as "example.com" (keep the braces as they are)
+	As {host} sent it just now, the site's own certificate first.	As {host} sent it just now, the site's own certificate first.
 #. text in phonesettings.rs
 #. the phone's Settings → General: a switch; on, each new download (shared, caught in the browser, from a link) opens a sheet with its name, size and folder before it starts
 	Ask before each download	Ask before each download
@@ -1085,6 +1089,9 @@
 #. text in countries.rs
 #. a country's name (where a download's server is)
 	Central African Republic	Central African Republic
+#. text in phonebrowser.rs
+#. the phone's browser, the lock's sheet: the heading over the site's certificate's details
+	Certificate	Certificate
 #. text in the Options window
 #. column title: SHA-256 certificate fingerprint
 	Certificate (SHA-256)	Certificate (SHA-256)
@@ -1092,6 +1099,9 @@
 #. Certificate warning: the certificate's SHA-256 fingerprint
 #. Options → Remote → Status: the certificate's fingerprint, which the phone's browser shows when it warns about it; {fingerprint} = hex digits
 	Certificate (SHA-256): {fingerprint}	Certificate (SHA-256): {fingerprint}
+#. text in phonebrowser.rs
+#. the phone's browser, the lock's sheet: a row (and the page it opens) with every certificate from the site's to its authority's
+	Certificate chain	Certificate chain
 #. text in the Options window
 #. Options → DNS over TLS: label before the name the server's certificate shows
 	Certificate name:	Certificate name:
@@ -1099,6 +1109,10 @@
 #. Options → Sites Logins: button: opens the list of allowed HTTPS site certificates
 #. the trailing ... means it is still going on: keep it
 	Certificates...	Certificates...
+#. text in phonebrowser.rs
+#. the phone's browser, the lock's sheet: how many certificates the chain has; {n} a number
+#. {n} = a number (keep the braces as they are)
+	Certificates: {n}	Certificates: {n}
 #. text in countries.rs
 #. a country's name (where a download's server is)
 	Chad	Chad
@@ -1177,6 +1191,9 @@
 #. Test browser integration, while it reads where browser integration stands (a moment, usually)
 #. the trailing ... means it is still going on: keep it
 	Checking...	Checking...
+#. text in phonebrowser.rs
+#. the phone's browser, the lock's sheet: a value still being asked from the site
+	Checking…	Checking…
 #. text in the download list (sizes, speeds, status)
 #. a download's status: it finished, but the checksum its server announced didn't match its file (the file is kept). Short: the list's Status column is narrow
 	Checksum warning	Checksum warning
@@ -1337,8 +1354,9 @@
 #. text in phonekit.rs; text in a download's progress window
 #. the trailing ... means it is still going on: keep it
 	Connecting...	Connecting...
-#. text in the Options window; text in phonesettings.rs
+#. text in the Options window; text in phonebrowser.rs; text in phonesettings.rs
 #. tab title: connection settings
+#. the phone's browser, the lock's sheet: the connection's protocol and cipher ("TLSv1.3 · TLS_AES_128_GCM_SHA256")
 	Connection	Connection
 #. text in phonebrowser.rs
 #. the phone's browser: the security indicator: the page came over plain HTTP
@@ -2705,6 +2723,12 @@
 #. text in countries.rs
 #. a country's name (where a download's server is)
 	Israel	Israel
+#. text in phonebrowser.rs
+#. the phone's browser, the lock's sheet: who issued the certificate (its authority)
+	Issued by	Issued by
+#. text in phonebrowser.rs
+#. the phone's browser, the lock's sheet: who the certificate was issued to (the site)
+	Issued to	Issued to
 #. text in a dialog box
 #. Certificate warning: the certificate's issuer (CA or signer)
 	Issuer: {issuer}	Issuer: {issuer}
@@ -4818,6 +4842,9 @@
 #. text in countries.rs
 #. a country's name (where a download's server is)
 	Seychelles	Seychelles
+#. text in phonebrowser.rs
+#. the phone's browser, the lock's sheet: the certificate's SHA-256 fingerprint (a technical term, keep "SHA-256")
+	SHA-256 fingerprint	SHA-256 fingerprint
 #. text in a dialog box; text in phonebrowser.rs; text in phonedl.rs
 #. the phone's message when no app opens a file: send it to another app instead
 #. the phone's Download complete: send the file to another app
@@ -5513,6 +5540,27 @@
 #. text in extension.rs
 #. under "An older registry entry is in the way" (Test browser integration, Windows): the entry is in the part of the registry 32-bit programs use, which the browsers read before the right entry; it leads to another copy of MDM or to one that was deleted; then what the Set it up button does about it
 	The browsers read it before the right one, and it leads to another copy of Mister Download Manager or to one that is gone. Set it up gives your account an entry of its own, which the browsers read first.	The browsers read it before the right one, and it leads to another copy of Mister Download Manager or to one that is gone. Set it up gives your account an entry of its own, which the browsers read first.
+#. text in phonebrowser.rs
+#. the phone's browser, the lock's sheet: why a site's certificate isn't valid
+	The certificate has expired.	The certificate has expired.
+#. text in phonebrowser.rs
+#. the phone's browser, the lock's sheet: why a site's certificate isn't valid (it names another site)
+	The certificate is for another site.	The certificate is for another site.
+#. text in phonebrowser.rs
+#. the phone's browser, the lock's sheet: why a site's certificate isn't valid (an unknown certificate authority)
+	The certificate isn't from an authority this phone trusts.	The certificate isn't from an authority this phone trusts.
+#. text in phonebrowser.rs
+#. the phone's browser, the lock's sheet: why a site's certificate isn't valid (its start date is still to come)
+	The certificate isn't valid yet.	The certificate isn't valid yet.
+#. text in phonebrowser.rs
+#. the phone's browser, the lock's sheet: why a site's certificate isn't valid (any other reason)
+	The certificate isn't valid.	The certificate isn't valid.
+#. text in phonebrowser.rs
+#. the phone's browser, the lock's sheet: why a site's certificate isn't valid
+	The certificate's dates aren't valid.	The certificate's dates aren't valid.
+#. text in phonebrowser.rs
+#. the phone's browser, the lock's sheet: the site didn't answer the check for its certificate chain
+	The chain couldn't be read.	The chain couldn't be read.
 #. text in the Options window
 #. Options → Remote → Status: the settings were changed; they apply on OK
 	The changes apply when you click OK.	The changes apply when you click OK.
@@ -5805,6 +5853,9 @@
 #. text in debrid.rs
 #. Options → Accounts: the service doesn't say whether the account is premium (Mega-Debrid, signed in with an API key); a free account's links are refused when downloading
 	the service doesn't say whether it is premium	the service doesn't say whether it is premium
+#. text in phonebrowser.rs
+#. the phone's browser, the certificate chain's page: the chain read for this page starts with another certificate than the page's (a site with several certificates)
+	The site answered this check with another certificate than the page's: sites with several certificates do.	The site answered this check with another certificate than the page's: sites with several certificates do.
 #. text in the Download video window
 #. the phone's Download video page: the site's name couldn't be looked up (no internet, or a mistyped address)
 	The site couldn't be reached: check the address and the phone's internet connection, then look it up again.	The site couldn't be reached: check the address and the phone's internet connection, then look it up again.
@@ -6403,7 +6454,8 @@
 #. text in countries.rs
 #. a country's name (where a download's server is)
 	United States Minor Outlying Islands	United States Minor Outlying Islands
-#. text in a download's Properties window
+#. text in phonebrowser.rs; text in a download's Properties window
+#. the phone's browser, the lock's sheet: a value that couldn't be read
 #. the web page is not known
 	Unknown	Unknown
 #. text in a dialog box; text in a download's progress window; text in whereis.rs
@@ -6580,6 +6632,12 @@
 #. text in countries.rs
 #. a country's name (where a download's server is)
 	Uzbekistan	Uzbekistan
+#. text in phonebrowser.rs
+#. the phone's browser, the lock's sheet: the first day the certificate is valid
+	Valid from	Valid from
+#. text in phonebrowser.rs
+#. the phone's browser, the lock's sheet: the last day the certificate is valid
+	Valid until	Valid until
 #. text in a dialog box
 #. Certificate warning: certificate start date when end date is unavailable; {from} is YYYY-MM-DD
 	Validity: from {from}	Validity: from {from}
@@ -6762,6 +6820,12 @@
 #. text in phonesystem.rs
 #. the phone's crash report: a box for what the person was doing when it closed
 	What were you doing? (optional)	What were you doing? (optional)
+#. text in phonebrowser.rs
+#. the phone's browser, the lock's sheet: under "Connection is not secure" (a page over plain HTTP)
+	What you send and see here can be read or changed on its way: don't type a password or a card number on this site.	What you send and see here can be read or changed on its way: don't type a password or a card number on this site.
+#. text in phonebrowser.rs
+#. the phone's browser, the lock's sheet: under "Connection is secure"
+	What you send and see here is encrypted on its way to and from this site.	What you send and see here is encrypted on its way to and from this site.
 #. text in the Help menu's windows (About, updates, shortcuts, Tell a friend)
 	What's new:	What's new:
 #. text in remote.rs

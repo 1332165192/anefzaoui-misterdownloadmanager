@@ -578,6 +578,10 @@ Everything below ships together, in version 0.6.0, the next release.
 - ✅ Android: forward pushes from the right (from the left right to left), Back reverses the push (the
   system gesture too), and the bottom bar's sections switch with a fade instead of a push
   ([#2455](https://github.com/anefzaoui/misterdownloadmanager/issues/2455), [#2456](https://github.com/anefzaoui/misterdownloadmanager/issues/2456))
+- ✅ Android browser: the lock opens the connection's and the certificate's details (its fingerprint,
+  the protocol, the whole chain); Google is the search engine and start page to begin with; the
+  shield keeps its distance from the address ([#2460](https://github.com/anefzaoui/misterdownloadmanager/issues/2460), [#2457](https://github.com/anefzaoui/misterdownloadmanager/issues/2457),
+  [#2459](https://github.com/anefzaoui/misterdownloadmanager/issues/2459))
 - ✅ **Many connections ask only for what they need**: each starts with its own equal share (also
   on a resume with more connections), the last seconds send no tiny extra requests, and a
   connection that goes quiet no longer holds the end of a download (one waiting for a busy disk

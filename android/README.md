@@ -263,9 +263,9 @@ its type still goes to Add link). What it does for a user: [docs/android-browser
   (`MULTI_PROFILE`), their own cookies and storage, forgotten when the last private tab closes;
   on an older WebView they share the usual tabs' cookies. Third-party cookies are refused, pages
   get no location, camera or microphone, a certificate error is never passed (the page isn't
-  shown), and WebView's usage statistics are off. DuckDuckGo is the search engine to begin with
-  (Startpage, Brave Search, Mojeek, Qwant, Ecosia, Bing and Google to choose from); the home
-  page is the search engine's or an address.
+  shown), and WebView's usage statistics are off. Google is the search engine and the home page to begin
+  with (DuckDuckGo, Startpage, Brave Search, Mojeek, Qwant, Ecosia and Bing to choose from; a
+  choice made is kept); the home page is the search engine's or an address.
 - **Settings:** the browser's own settings page (its menu) and the app's Settings → Browser read
   and change the same settings (`phonebrowser::setting`, `set_setting`, `act`): blocking on or
   off, the lists updated now, the search engine, the home page, clear the history, clear

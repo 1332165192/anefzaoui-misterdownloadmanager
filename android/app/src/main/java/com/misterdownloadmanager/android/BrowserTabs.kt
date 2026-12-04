@@ -111,6 +111,12 @@ class BrowserTab(val private: Boolean, var url: String, var title: String = "") 
     var error: String? = null
     var certError = false
 
+    /**
+     * The certificate error that stopped the page (WebView's own: which check failed, and the
+     * certificate the site sent), for the lock's sheet; null while there is none.
+     */
+    var sslError: SslError? = null
+
     /** The page's address as the request threads read it. */
     @Volatile
     var page: String = url
@@ -205,6 +211,7 @@ class BrowserTab(val private: Boolean, var url: String, var title: String = "") 
         player = false
         error = null
         certError = false
+        sslError = null
     }
 
     /** The blocker's figures for the page, in the log (the measure of its cost). */
@@ -376,6 +383,7 @@ class BrowserTab(val private: Boolean, var url: String, var title: String = "") 
             // Never past a certificate error.
             handler.cancel()
             tab.certError = true
+            tab.sslError = error
             tab.error = Browser.tr("This site's certificate isn't valid. The page wasn't loaded.")
             tab.screen?.tabChanged(tab)
         }

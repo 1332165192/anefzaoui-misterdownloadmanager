@@ -77,7 +77,7 @@ object Browser {
         } catch (e: Throwable) {
             Log.w(TAG, "the search engines", e)
         }
-        if (out.isEmpty()) out += Engine("duckduckgo", "DuckDuckGo", "https://duckduckgo.com/?q={q}", "https://duckduckgo.com/")
+        if (out.isEmpty()) out += Engine("google", "Google", "https://www.google.com/search?q={q}", "https://www.google.com/")
         out
     }
 
@@ -135,6 +135,11 @@ object Browser {
     var rtl = false
         private set
 
+    /** The interface's language (dates and numbers the browser writes itself, in its way). */
+    @Volatile
+    var locale: java.util.Locale = java.util.Locale.getDefault()
+        private set
+
     /** The words again (the browser opening: the app's language may have changed). */
     fun loadTexts() {
         try {
@@ -143,6 +148,7 @@ object Browser {
             for (k in o.keys()) if (!k.startsWith("__")) m[k] = o.getString(k)
             texts = m
             rtl = o.optBoolean("__rtl", false)
+            o.optString("__lang").takeIf { it.isNotBlank() }?.let { locale = java.util.Locale.forLanguageTag(it) }
         } catch (e: Throwable) {
             Log.w(TAG, "the browser's words", e)
         }

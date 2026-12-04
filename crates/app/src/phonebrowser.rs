@@ -25,8 +25,17 @@ pub struct Engine {
     pub home: &'static str,
 }
 
-/// The search engines to choose from, the privacy-friendly ones first; DuckDuckGo by default.
+/// The search engines to choose from. The first is the default, and a new tab's page until
+/// another is chosen: Google (the one most people know); then the privacy-friendly ones. Someone
+/// who chose one keeps it (the browser keeps the choice, `search`); someone who never chose
+/// follows the default.
 pub const ENGINES: &[Engine] = &[
+    Engine {
+        id: "google",
+        name: "Google",
+        search: "https://www.google.com/search?q={q}",
+        home: "https://www.google.com/",
+    },
     Engine {
         id: "duckduckgo",
         name: "DuckDuckGo",
@@ -69,12 +78,6 @@ pub const ENGINES: &[Engine] = &[
         search: "https://www.bing.com/search?q={q}",
         home: "https://www.bing.com/",
     },
-    Engine {
-        id: "google",
-        name: "Google",
-        search: "https://www.google.com/search?q={q}",
-        home: "https://www.google.com/",
-    },
 ];
 
 /// The engines as the browser reads them: `[{"id","name","search","home"}, …]`.
@@ -95,7 +98,7 @@ pub enum Setting {
     /// Ad and tracker blocking (the shields), on by default. Each site's shield is the page's
     /// own (its address bar), remembered for the site.
     AdBlock,
-    /// The search engine's id ([`ENGINES`]), DuckDuckGo by default.
+    /// The search engine's id ([`ENGINES`]), Google by default.
     Search,
     /// The page a new tab opens: an address, or empty for the search engine's own home.
     Home,
@@ -590,6 +593,50 @@ pub fn texts_json() -> String {
         "Connection is not secure",
         // i18n: the phone's browser: the security indicator: a certificate error
         "This site's certificate isn't valid. The page wasn't loaded.",
+        // i18n: the phone's browser, the lock's sheet: under "Connection is secure"
+        "What you send and see here is encrypted on its way to and from this site.",
+        // i18n: the phone's browser, the lock's sheet: under "Connection is not secure" (a page over plain HTTP)
+        "What you send and see here can be read or changed on its way: don't type a password or a card number on this site.",
+        // i18n: the phone's browser, the lock's sheet: why a site's certificate isn't valid
+        "The certificate has expired.",
+        // i18n: the phone's browser, the lock's sheet: why a site's certificate isn't valid (its start date is still to come)
+        "The certificate isn't valid yet.",
+        // i18n: the phone's browser, the lock's sheet: why a site's certificate isn't valid (it names another site)
+        "The certificate is for another site.",
+        // i18n: the phone's browser, the lock's sheet: why a site's certificate isn't valid (an unknown certificate authority)
+        "The certificate isn't from an authority this phone trusts.",
+        // i18n: the phone's browser, the lock's sheet: why a site's certificate isn't valid
+        "The certificate's dates aren't valid.",
+        // i18n: the phone's browser, the lock's sheet: why a site's certificate isn't valid (any other reason)
+        "The certificate isn't valid.",
+        // i18n: the phone's browser, the lock's sheet: the heading over the site's certificate's details
+        "Certificate",
+        // i18n: the phone's browser, the lock's sheet: who the certificate was issued to (the site)
+        "Issued to",
+        // i18n: the phone's browser, the lock's sheet: who issued the certificate (its authority)
+        "Issued by",
+        // i18n: the phone's browser, the lock's sheet: the first day the certificate is valid
+        "Valid from",
+        // i18n: the phone's browser, the lock's sheet: the last day the certificate is valid
+        "Valid until",
+        // i18n: the phone's browser, the lock's sheet: the certificate's SHA-256 fingerprint (a technical term, keep "SHA-256")
+        "SHA-256 fingerprint",
+        // i18n: the phone's browser, the lock's sheet: the connection's protocol and cipher ("TLSv1.3 · TLS_AES_128_GCM_SHA256")
+        "Connection",
+        // i18n: the phone's browser, the lock's sheet: a value still being asked from the site
+        "Checking…",
+        // i18n: the phone's browser, the lock's sheet: a value that couldn't be read
+        "Unknown",
+        // i18n: the phone's browser, the lock's sheet: a row (and the page it opens) with every certificate from the site's to its authority's
+        "Certificate chain",
+        // i18n: the phone's browser, the lock's sheet: the site didn't answer the check for its certificate chain
+        "The chain couldn't be read.",
+        // i18n: the phone's browser, the lock's sheet: how many certificates the chain has; {n} a number
+        "Certificates: {n}",
+        // i18n: the phone's browser, the certificate chain's page: its first line; {host} the site's name
+        "As {host} sent it just now, the site's own certificate first.",
+        // i18n: the phone's browser, the certificate chain's page: the chain read for this page starts with another certificate than the page's (a site with several certificates)
+        "The site answered this check with another certificate than the page's: sites with several certificates do.",
         // i18n: the phone's browser: the shield (ad blocking) for this site, on; {n} = ads and trackers blocked on this page
         "Shield up: {n} blocked on this page",
         // i18n: the phone's browser: the shield for this site, off
@@ -698,6 +745,11 @@ pub fn texts_json() -> String {
         "__rtl".to_owned(),
         serde_json::Value::Bool(crate::i18n::rtl()),
     );
+    // The interface's language: the dates the browser writes itself (a certificate's).
+    map.insert(
+        "__lang".to_owned(),
+        serde_json::Value::String(crate::i18n::code().to_owned()),
+    );
     serde_json::Value::Object(map).to_string()
 }
 
@@ -714,6 +766,44 @@ mod tests {
             assert_eq!(Some(k.as_str()), v.as_str());
         }
         assert!(map.contains_key("Search or type an address"));
+    }
+
+    /// Every text the browser's Kotlin side asks for by its English (`tr("…")`) is in the
+    /// browser's words, so it is translated: a text missing here shows in English.
+    #[test]
+    fn every_text_the_browser_shows_is_listed() {
+        let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../android/app/src/main/java/com/misterdownloadmanager/android");
+        let json: serde_json::Value = serde_json::from_str(&texts_json()).unwrap();
+        let listed = json.as_object().unwrap();
+        let mut missing = Vec::new();
+        for entry in std::fs::read_dir(&dir).unwrap() {
+            let path = entry.unwrap().path();
+            if path.extension().and_then(|e| e.to_str()) != Some("kt") {
+                continue;
+            }
+            let source = std::fs::read_to_string(&path).unwrap();
+            for (at, _) in source.match_indices("tr(\"") {
+                // `tr(` itself, not the end of another name (`attr(`).
+                if source[..at]
+                    .chars()
+                    .last()
+                    .is_some_and(|c| c.is_alphanumeric() || c == '_')
+                {
+                    continue;
+                }
+                let rest = &source[at + 4..];
+                let Some(end) = rest.find('"') else { continue };
+                let text = &rest[..end];
+                if !listed.contains_key(text) {
+                    missing.push(format!(
+                        "{}: {text}",
+                        path.file_name().unwrap().to_string_lossy()
+                    ));
+                }
+            }
+        }
+        assert!(missing.is_empty(), "not in texts_json: {missing:#?}");
     }
 
     #[test]
@@ -773,7 +863,7 @@ mod tests {
         );
         assert_eq!(
             rows.state(BrowserSetting::SearchEngine).summary.as_deref(),
-            Some("DuckDuckGo")
+            Some("Google")
         );
         assert_eq!(
             rows.state(BrowserSetting::HomePage).summary.as_deref(),
@@ -784,7 +874,7 @@ mod tests {
 
     #[test]
     fn the_default_engine_comes_first() {
-        assert_eq!(ENGINES[0].id, "duckduckgo");
+        assert_eq!(ENGINES[0].id, "google");
         let json: serde_json::Value = serde_json::from_str(&engines_json()).unwrap();
         assert_eq!(json.as_array().unwrap().len(), ENGINES.len());
         assert!(ENGINES.iter().all(|e| e.search.contains("{q}")));
