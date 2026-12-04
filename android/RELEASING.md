@@ -33,7 +33,7 @@ All in `tools/android/`, plain Node (20.12 or later) with no packages to install
   Windows, macOS, Linux and CI. `node tools/android/build-android.mjs assembleFullDebug` runs
   any Gradle tasks; `release` makes a whole release (below).
 - **`release-meta.mjs`**: `release-name.txt` (`0.6.0 (478192)`) and `release-notes.txt`, from
-  [CHANGELOG.md](../CHANGELOG.md): the version's section (a pre-release such as `0.6.0-pre`
+  [CHANGELOG.md](../CHANGELOG.md): the version's section (a pre-release such as `0.6.0-pre.1`
   takes `0.6.0`'s, else `[Unreleased]`), its Android entries if it has any, else all, each by
   its bold title, in Play's 500 characters, whole lines only. Read them before pasting: they
   are the changelog's words, which the Play listing shows as they are.
@@ -41,8 +41,10 @@ All in `tools/android/`, plain Node (20.12 or later) with no packages to install
 
 ## The version
 
-- **versionName**: the workspace's version (`Cargo.toml`), or `--version-name` for a build
-  ahead of it (`0.6.0-pre`).
+- **versionName**: the workspace's version (`Cargo.toml`, the one source:
+  [RELEASING.md](../RELEASING.md)): `0.6.0-pre.1` on `main` between releases, `0.6.0` for the
+  release, by itself. `--version-name` is for exceptions only and must name the same release
+  (its `X.Y.Z`); the build refuses another.
 - **versionCode**: from git, nothing to bump or commit: the minutes from 2026-01-01 00:00 UTC
   to the committer time of the commit built. The same commit gives the same code everywhere;
   a later commit a higher one. Not the commit count: a pull request's branch counts each of

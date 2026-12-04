@@ -1277,6 +1277,13 @@
           },
           "type": "array"
         },
+        "default_sub": {
+          "description": "`ready`: preselected subtitle code matching the user's previous choice, if present.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
         "message": {
           "description": "`failed` with [`lookup::ERROR`]: why, in MDM's words and language.",
           "type": [
@@ -1306,6 +1313,13 @@
           "default": "",
           "description": "One of [`lookup`]'s states.",
           "type": "string"
+        },
+        "subtitles": {
+          "description": "`ready`: subtitle tracks offered for this video (uploader, browser-captured external,\nand automatic captions).",
+          "items": {
+            "$ref": "#/$defs/VideoSubtitle"
+          },
+          "type": "array"
         },
         "title": {
           "description": "`ready`: the video's title, the file's name: the page's when yt-dlp knows the video only\nby its address, as the Download video window names it ([`crate::Command::video_title`]).",
@@ -1363,9 +1377,43 @@
             "null"
           ]
         },
+        "sub_auto": {
+          "description": "Whether the selected subtitle is an automatic caption track.",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "sub_lang": {
+          "description": "Selected subtitle code from [`api::VideoLookupAnswer::subtitles`] (`\"\"` or None for default/none).",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
         "token": {
           "default": "",
           "description": "The look-up's token.",
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "VideoSubtitle": {
+      "description": "One subtitle track offered by the browser's quality menu.",
+      "properties": {
+        "automatic": {
+          "description": "Site-generated automatic captions rather than uploader/external subtitles.",
+          "type": "boolean"
+        },
+        "code": {
+          "default": "",
+          "description": "Language or synthetic external subtitle code (`en`, `tr`, `ext:0`).",
+          "type": "string"
+        },
+        "label": {
+          "default": "",
+          "description": "Human-readable label (`English`, `Türkçe (VTT)`).",
           "type": "string"
         }
       },

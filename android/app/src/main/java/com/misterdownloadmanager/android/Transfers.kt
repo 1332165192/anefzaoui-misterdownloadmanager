@@ -284,6 +284,14 @@ object Notices {
 
     const val GROUP = "com.misterdownloadmanager.android.DOWNLOADS"
 
+    /**
+     * Several downloads completed at once (a batch, a queue): their notifications are a group
+     * under one that names how many, and only that one is heard (#2481). Android mutes an app
+     * that sounds several times in a row, so they used to come silent.
+     */
+    private const val GROUP_DONE = "com.misterdownloadmanager.android.DONE"
+    private const val DONE_SUMMARY_ID = END_BASE - 1
+
     /** The running downloads shown now, to take away those that stop. */
     private val shown = mutableSetOf<Int>()
 
@@ -385,6 +393,7 @@ object Notices {
         shown.clear()
         shown += now
         val done = words.getJSONArray("done")
+        val many = done.length() > 1
         for (i in 0 until done.length()) {
             val d = done.getJSONObject(i)
             val id = endId(d.getLong("id"))
@@ -396,6 +405,9 @@ object Notices {
                 .setSubText(d.getString("line"))
                 .setAutoCancel(true)
                 .setContentIntent(open)
+            if (many) {
+                builder.setGroup(GROUP_DONE).setGroupAlertBehavior(NotificationCompat.GROUP_ALERT_SUMMARY)
+            }
             Opener.viewIntent(context, d.getString("path"))?.let { view ->
                 builder.addAction(
                     0, words.getString("open"),
@@ -406,6 +418,23 @@ object Notices {
                 )
             }
             manager.notify(id, builder.build())
+        }
+        if (many) {
+            val names = NotificationCompat.InboxStyle()
+            for (i in 0 until done.length()) names.addLine(done.getJSONObject(i).getString("name"))
+            manager.notify(
+                DONE_SUMMARY_ID,
+                NotificationCompat.Builder(context, Transfers.CHANNEL_DONE)
+                    .setSmallIcon(R.drawable.ic_stat_download)
+                    .setContentTitle(words.getString("complete_many"))
+                    .setStyle(names)
+                    .setGroup(GROUP_DONE)
+                    .setGroupSummary(true)
+                    .setGroupAlertBehavior(NotificationCompat.GROUP_ALERT_SUMMARY)
+                    .setAutoCancel(true)
+                    .setContentIntent(open)
+                    .build(),
+            )
         }
         // Failed: said, heard; a tap opens the app (Retry is on its row).
         words.optJSONArray("failed")?.let { failed ->

@@ -17,6 +17,7 @@ on:
       - "i18n/site/**"
       - "tools/website/**"
       - "tools/contributors.py"
+      - "tools/release/version.py"
       - ".github/workflows/pages.yml"
   schedule:
     - cron: "17 4 * * *"

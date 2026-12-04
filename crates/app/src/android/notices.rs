@@ -574,6 +574,9 @@ pub fn notices_json(
         "failed": failed,
         "paused": paused,
         "complete": crate::i18n::t("Download complete"),
+        // Several completed at once (a batch, a queue): one notification over theirs, heard
+        // once (#2481); its title.
+        "complete_many": super::completed_together(done.len() as u64),
         "open": crate::i18n::t("Open"),
         // The app's own words: Pause (what comes stays, to resume), as its rows say it.
         "stop": crate::i18n::t("Pause"),

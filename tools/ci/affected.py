@@ -48,6 +48,9 @@ ROOT_FULL = [
     ".github/actions/**",
     "tools/ci/**",
     "deny.toml",
+    # The version's forms for every build that isn't Rust's (the installers, the add-on's pack, the
+    # release workflows): tools/release/version.py, Cargo.toml's one reader.
+    "tools/release/version.py",
 ]
 
 # Inputs outside a crate's own folder, and what they affect. Every rule that matches a file
@@ -100,6 +103,9 @@ RULES = [
     Rule(".clusterfuzzlite/**", flags=("fuzz",), why="the fuzzing build"),
     # mdm-tools' tests read the FFmpeg build list.
     Rule("tools/release/ffmpeg-builds.txt", crates=("mdm-tools",), why="include_str! in ffmpeg.rs and mesa.rs"),
+    # The version's truth table: mdm-version's tests and the extension's (displayVersion) read it.
+    Rule("tools/release/version-cases.json", crates=("mdm-version",), flags=("extension",),
+         why="include_str! in mdm-version's tests; tools/extension/test.mjs"),
     # Installers: their scripts name the files the updater looks for (mdm-tools' update.rs
     # reads them; the app's lib.rs reads Linux's); the rest is Windows' and macOS'.
     Rule("tools/installer/build-linux.sh", crates=("mdm-app", "mdm-tools"),
@@ -111,6 +117,9 @@ RULES = [
          unless=("tools/installer/build-linux.sh", "tools/installer/build-macos.sh")),
     Rule("tools/safari/**", crates=("mdm-nmhost",), flags=("macos",), why="Safari's relay, tested on macOS"),
     # Android: the Gradle project and its tools.
+    # phonebrowser.rs' tests check every text the browser's Kotlin side shows is translated.
+    Rule("android/app/src/main/java/com/misterdownloadmanager/android/*.kt", crates=("mdm-app",),
+         flags=("android",), why="phonebrowser.rs' tests read the browser's texts"),
     Rule("android/**", flags=("android",), why="the Android project", unless=("**/*.md",)),
     Rule("tools/android/**", flags=("android",), why="the Android build tools"),
     Rule("tools/shots/android.sh", flags=("android",), why="the phone's screenshots"),

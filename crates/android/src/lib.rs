@@ -268,8 +268,12 @@ impl mdm_app::android::Host for JavaHost {
 
     fn wake_at(&self, at: Option<i64>) -> Result<(), String> {
         let at = at.map(|t| t.to_string());
-        self.call("wakeAt", [at.as_deref(), None, None, None])
-            .map(|_| ())
+        let kind = self.call("wakeAt", [at.as_deref(), None, None, None])?;
+        // Settings → Alarms & reminders doesn't allow MDM's exact alarms (#2476).
+        if kind.as_deref() == Some("inexact") {
+            log::info!("the start time's alarm is inexact: Alarms & reminders is off for MDM");
+        }
+        Ok(())
     }
 
     fn keep_awake(&self, reason: Option<&str>) -> bool {

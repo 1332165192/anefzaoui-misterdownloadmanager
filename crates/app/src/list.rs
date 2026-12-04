@@ -107,10 +107,10 @@ pub fn status_width(code: &str, full: &str, measure: impl Fn(&str) -> f32) -> f3
 /// as English writes it) and with "..." before MDM knows how far; and "Damaged", an archive its
 /// test found damaged (#1661).
 pub fn finishing_texts(code: &str, full: &str) -> Vec<String> {
-    let i18n = crate::i18n::i18n();
-    let Some(lang) = i18n.from_code(code) else {
+    let Some(lang) = crate::i18n::i18n().from_code(code) else {
         return Vec::new();
     };
+    let i18n = crate::i18n::i18n_with(lang);
     let mut texts = vec![i18n.t(lang, "Damaged").to_owned()];
     for template in ["Checking {percent}", "Merging {percent}"] {
         for percent in [full, "100%", "..."] {

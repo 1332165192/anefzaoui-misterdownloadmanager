@@ -926,5 +926,11 @@
   },
   "status_unreachable": {
     "message": "Servern kunde inte nås"
+  },
+  "video_subs": {
+    "message": "Undertexter"
+  },
+  "video_sub_none": {
+    "message": "Inga"
   }
 }
