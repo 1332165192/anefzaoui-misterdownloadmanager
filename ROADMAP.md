@@ -2697,6 +2697,9 @@ Everything below ships together, in version 0.6.0, the next release.
   not from when the test made it; and the update check's and the command line's tests keep the
   port that must refuse them bound for as long as they use it, so another test's server can't be
   given it ([#1575](https://github.com/anefzaoui/misterdownloadmanager/issues/1575))
+- ✅ A dialog whose window the graphics driver can't get ready at once (seen on Linux, opening
+  Options on a busy computer) opens a moment later instead of ending MDM with "the user callback
+  was never called" ([#2094](https://github.com/anefzaoui/misterdownloadmanager/issues/2094))
 
 ## Being worked on
 
