@@ -1028,6 +1028,10 @@ impl Ownership {
                         Ok(_) => {}
                     }
                 }
+                // The same on opening it to read what it is (Android doesn't let MDM open it).
+                Err(e)
+                    if cfg!(target_os = "android")
+                        && e.kind() == io::ErrorKind::PermissionDenied => {}
                 Err(e) if e.kind() != io::ErrorKind::NotFound => {
                     failure.get_or_insert(e);
                 }
