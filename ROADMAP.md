@@ -2069,6 +2069,13 @@ Everything below ships together, in version 0.6.0, the next release.
 - ✅ Linux and macOS: the system's yt-dlp is used when MDM has none of its own, and Helpers can
   switch to MDM's copy ([#452](https://github.com/anefzaoui/misterdownloadmanager/issues/452))
 - ✅ The Download video button lists the video's qualities, with their sizes, in a menu on the page,
+  video and audio in their own tabs. Picking a quality follows **Show start download dialog**:
+  when enabled, Download video opens with that quality selected for confirmation; when disabled,
+  the choice starts or enters the main queue according to Options. A hidden main window stays
+  hidden. "Open in Mister Download Manager…" keeps the Download video window
+  ([#1114](https://github.com/anefzaoui/misterdownloadmanager/pull/1114)).
+  A stream the page plays (HLS) is listed at once, the same video asked again within 10
+  minutes opens at once, and the pick starts without looking the video up a second time
   video and audio in their own tabs: the one picked downloads at once with only its progress window,
   MDM's main window staying where it is; "Open in Mister Download Manager…" keeps the Download video
   window. A stream the page plays (HLS, including safe same-scheme variants on another CDN) is
@@ -2565,10 +2572,15 @@ Everything below ships together, in version 0.6.0, the next release.
   job gives the run's result
 - ✅ Website: the home page names its maker above the contributors' photos, and every photo
   there opens the Contributors page
+- ✅ Members-only YouTube videos of another signed-in Google account: with several Google
+  accounts signed in to the browser, the Download video button and its menu look the video up as
+  the account (or brand channel) the YouTube tab uses, not the browser's first account, which
+  yt-dlp always picked and which YouTube answered "Join this channel"
 - ✅ The browser add-on's button over a sound player a page draws itself (its `<audio>` kept out of
   sight, as Freesound's players do): the player gets the button, which downloads the sound's file,
   or the sound the tab loaded when the page fetched it and plays it from memory
   ([#2324](https://github.com/anefzaoui/misterdownloadmanager/issues/2324))
+- ✅ Android, Google Play edition: yt-dlp 2026.11.23 built in (the other editions update their own)
 - ✅ Members-only YouTube videos of another signed-in Google account: with several Google
   accounts signed in to the browser, the Download video button and its menu look the video up as
   the account (or brand channel) the YouTube tab uses, not the browser's first account, which
