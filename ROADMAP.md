@@ -571,6 +571,7 @@ Bug fixes from the first days of 0.5.0, a Safari extension, and more file types.
 
 Everything below ships together, in version 0.6.0, the next release.
 
+- ✅ Android browser: its bars follow MDM's Look ([#2478](https://github.com/anefzaoui/misterdownloadmanager/issues/2478))
 - ✅ **Many connections ask only for what they need**: each starts with its own equal share (also
   on a resume with more connections), the last seconds send no tiny extra requests, and a
   connection that goes quiet no longer holds the end of a download
