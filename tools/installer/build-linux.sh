@@ -17,8 +17,9 @@ set -euo pipefail
 root="$(cd "$(dirname "$0")/../.." && pwd)"
 dist="$root/target/dist"
 bin="$root/target/release"
-# The version's forms (tools/release/version.py, from Cargo.toml): $version_display names the files,
-# $version_deb and $version_rpm are the packages' own (0.6.0~pre.1: sorts before 0.6.0, after 0.5.2).
+# The version's forms (tools/release/version.py, from Cargo.toml): $version_display names the
+# files, $version_deb and $version_rpm are the packages' own (0.6.0~pre.1: after 0.5.2, before
+# 0.6.0).
 forms="$(python3 "$root/tools/release/version.py" shell)" || { echo "tools/release/version.py failed" >&2; exit 1; }
 eval "$forms"
 version="$version_display"

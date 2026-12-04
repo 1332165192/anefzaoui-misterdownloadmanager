@@ -29,7 +29,7 @@ $suffix = if ($Arch -eq "x64") { "" } else { "-$Arch" }
 # its display form (0.6.0-pre.1), the setup's file version Windows' four numbers (win4).
 $python = @("python", "python3") | Where-Object { Get-Command $_ -ErrorAction SilentlyContinue } | Select-Object -First 1
 if (-not $python) { throw "Python 3.10 or later is needed (tools/release/version.py)" }
-$forms = & $python (Join-Path $root "toolseleaseersion.py") json | Out-String | ConvertFrom-Json
+$forms = & $python (Join-Path $root (Join-Path (Join-Path "tools" "release") "version.py")) json | Out-String | ConvertFrom-Json
 if ($LASTEXITCODE -or -not $forms.win4) { throw "tools/release/version.py: no version" }
 $version = $forms.display
 

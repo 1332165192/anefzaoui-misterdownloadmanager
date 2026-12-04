@@ -8,9 +8,9 @@
 set -euo pipefail
 bin=$1; app=$2
 root="$(cd "$(dirname "$0")/../../.." && pwd)"
-# The version's forms (tools/release/version.py, from Cargo.toml): $version_display names the files and
-# the About box; Apple takes numbers only, so the bundle says $version_base (0.6.0 for 0.6.0-pre.1 too) and
-# $version_apple.
+# The version's forms (tools/release/version.py, from Cargo.toml): $version_display names the
+# files; Apple takes numbers only, so the bundle says $version_base (0.6.0 for 0.6.0-pre.1 too)
+# and $version_apple.
 forms="$(python3 "$root/tools/release/version.py" shell)" || { echo "tools/release/version.py failed" >&2; exit 1; }
 eval "$forms"
 version="$version_display"
