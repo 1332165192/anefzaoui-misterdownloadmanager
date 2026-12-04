@@ -4,7 +4,7 @@
 
 use std::time::Duration;
 
-use mdm_engine::download::State;
+use mdm_engine::download::{Error, State};
 use mdm_engine::{Destination, Download, MirrorProblem, MirrorState, Options, Request, Snapshot};
 use mdm_labserver::{Config, Faults, LabServer, content};
 use reqwest::header::{self, HeaderMap, HeaderValue};
@@ -173,10 +173,17 @@ async fn a_mirror_with_other_bytes_of_the_same_size_is_never_used() {
     assert!(mirror.log().len() <= 3, "only the comparison's parts");
 }
 
+/// A mirror whose copy is taken down midway: from then on it answers 410 to every request, while
+/// the answers it had already begun finish as they were (the lab's `refuse` turns away new
+/// requests only). Each connection asks once for its whole share (#2400), so the mirror is asked
+/// again only when a connection of its own comes back for more: here it is the faster source,
+/// as a mirror is meant to be, and its connections finish their shares first and come back to
+/// split the site's, which still have most of theirs ahead. (At the site's speed nobody came
+/// back: its four answers were all it was ever asked, and it never refused anything.)
 #[tokio::test]
 async fn a_mirror_that_fails_midway_is_dropped_and_the_others_finish() {
     let own = server("rate=2M").await;
-    let mirror = server("rate=2M&node=2").await;
+    let mirror = server("rate=8M&node=2").await;
     let dir = tempfile::tempdir().unwrap();
     let path = "/gen/16M/m.bin?seed=9";
     let dl = start(&own, path, opts(&[&mirror], path), &dir);
@@ -184,7 +191,7 @@ async fn a_mirror_that_fails_midway_is_dropped_and_the_others_finish() {
     let (last, file) = run(dl, |s| {
         // Once it sent a good part, the mirror turns everything away.
         if !failed && s.mirrors.first().is_some_and(|m| m.bytes >= 1 << 20) {
-            mirror.set_faults(Faults::parse("rate=2M&node=2&refuse=410").unwrap());
+            mirror.set_faults(Faults::parse("rate=8M&node=2&refuse=410").unwrap());
             failed = true;
         }
     })
@@ -192,17 +199,54 @@ async fn a_mirror_that_fails_midway_is_dropped_and_the_others_finish() {
     assert!(failed, "the mirror was in use before it failed");
     whole(&file, 9, 16 << 20);
     let m = &last.mirrors[0];
+    // What happened, for when it doesn't go as it should.
+    let dump = |l: Vec<mdm_labserver::LogEntry>| -> String {
+        l.iter()
+            .map(|e| {
+                format!(
+                    "\n  #{} {}..{} ms {} {:?} sent {} {}",
+                    e.req, e.t_start_ms, e.t_end_ms, e.status, e.range, e.bytes_sent, e.outcome
+                )
+            })
+            .collect()
+    };
+    let events: String = last
+        .events
+        .iter()
+        .map(|e| format!("\n  {}", e.text))
+        .collect();
+    let told = format!(
+        "{:?}\nmirror log:{}\nown log:{}\nevents:{}",
+        m.state,
+        dump(mirror.log()),
+        dump(own.log()),
+        events
+    );
     assert!(
-        matches!(m.state, MirrorState::Dropped(MirrorProblem::Failed(_))),
-        "{:?}",
-        m.state
+        mirror.log().iter().any(|e| e.status == 410),
+        "it was asked again after it began to refuse: {told}"
+    );
+    assert!(
+        matches!(
+            &m.state,
+            MirrorState::Dropped(MirrorProblem::Failed(Error::Status(s))) if s.as_u16() == 410
+        ),
+        "dropped for its refusal: {told}"
     );
     assert!(m.bytes >= 1 << 20 && m.bytes < 16 << 20, "{}", m.bytes);
     assert!(
         last.events
             .iter()
             .any(|e| e.text.contains("no more parts from it")),
-        "the log says so"
+        "the log says so: {told}"
+    );
+    // A refusal drops it at once: it is never tried again, as a hiccup is (`mirrors::TRIES`).
+    assert!(
+        !last
+            .events
+            .iter()
+            .any(|e| e.text.contains("trying it again")),
+        "dropped at its first refusal: {told}"
     );
 }
 
