@@ -6291,7 +6291,9 @@ for (const here of [true, false]) {
     assert.ok(e.defaultPrevented && a.clicks === 1 && a.again.isTrusted !== true, `${who}: magnet replay when not taken`);
     assert.equal(t.sent.filter((m) => m.type === "magnet").length, 1, `${who}: replay not re-held`);
 
-    for (const off of [{ torrents: false }, { capture: false }, { rules: null }]) {
+    // #1958: Torrent settings save .torrent links as files but leave magnet links to the user's
+    // own program (`magnets: false`, `torrents: true`): the click stays the browser's.
+    for (const off of [{ torrents: false }, { capture: false }, { rules: null }, { rules: { types: "ZIP", capture: true, torrents: true, magnets: false } }]) {
       t = await run({ ...opts, taken: true, ...off });
       ({ a, e } = t.click(magnetUrl));
       await t.settle();
@@ -6309,7 +6311,7 @@ for (const here of [true, false]) {
   let bg = await askBg({ rules: { torrents: true, capture: true } }, { type: "magnet", url: magnetUrl });
   assert.deepEqual(bg.reply, { taken: true });
   assert.deepEqual([natives(bg.calls).at(-1).url, natives(bg.calls).at(-1).explicit], [magnetUrl, true]);
-  for (const opts of [{ rules: { torrents: false } }, { rules: { capture: false } }, { paused: true }, { rules: { torrents: true, excludedSites: "page.test" } }]) {
+  for (const opts of [{ rules: { torrents: false } }, { rules: { torrents: true, magnets: false } }, { rules: { capture: false } }, { paused: true }, { rules: { torrents: true, excludedSites: "page.test" } }]) {
     bg = await askBg(opts, { type: "magnet", url: magnetUrl });
     assert.deepEqual(bg.reply, { taken: false }, JSON.stringify(opts));
     assert.deepEqual(natives(bg.calls).filter((x) => x.url), []);
@@ -6318,6 +6320,9 @@ for (const here of [true, false]) {
     bg = await askBg({ rules: { torrents: true } }, { type: "magnet", url: bad });
     assert.deepEqual(bg.reply, { taken: false }, bad);
   }
+  // A host that says `magnets: true` (the switch on) takes them whatever `torrents` would say.
+  bg = await askBg({ rules: { torrents: true, magnets: true, capture: true } }, { type: "magnet", url: magnetUrl });
+  assert.deepEqual(bg.reply, { taken: true });
   bg = await askBg({ reply: { ok: false, why: "not-running" } }, { type: "magnet", url: magnetUrl });
   assert.deepEqual(bg.reply, { taken: false });
   ok("#2025: magnet links clicked in page and handled in background according to Torrent settings");

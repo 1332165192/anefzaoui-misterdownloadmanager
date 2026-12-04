@@ -351,10 +351,16 @@ struct Reply {
     #[serde(skip_serializing_if = "Option::is_none")]
     capture_off: Option<&'static str>,
     /// For `rules`: whether a .torrent is taken (Torrent settings → "Open magnet links and
-    /// .torrent files with Mister Download Manager", #1058); false, the extension leaves one to
-    /// the browser (`torrents`). A host before it doesn't say: the extension takes them as listed.
+    /// .torrent files with Mister Download Manager", #1058, or "Save .torrent links as a normal
+    /// download", #1958); false, the extension leaves one to the browser (`torrents`). A host
+    /// before it doesn't say: the extension takes them as listed.
     #[serde(skip_serializing_if = "Option::is_none")]
     torrents: Option<bool>,
+    /// For `rules`: whether a plain click on a `magnet:` link is held for MDM (#2025): the
+    /// first switch alone (`CaptureRules::takes_magnets`). A host before it doesn't say: the
+    /// extension follows `torrents`.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    magnets: Option<bool>,
     /// A download left to the browser by Options: which rule (a `Declined` code), for the
     /// extension to say (its popup).
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -496,6 +502,7 @@ fn answer(m: Message, rules: &mdm_ipc::capture::CaptureRules) -> Reply {
             min_kb: Some(rules.capture_min_kb),
             capture_off: rules.capture_off(browser).map(|d| d.code()),
             torrents: Some(rules.takes_torrents()),
+            magnets: Some(rules.takes_magnets()),
             video_lookup: Some(true),
             ..Default::default()
         };
@@ -2236,6 +2243,31 @@ mod tests {
         assert!(verdict(&page, &rules).is_ok());
         rules.advanced_integration = false;
         assert!(verdict(&page, &rules).is_ok());
+        // #1958: Save .torrent links as a normal download hands browser .torrent links to MDM
+        // even when Torrent settings' file/magnet handler switch is off.
+        let mut torrent_rules = mdm_ipc::capture::CaptureRules {
+            torrent_handler: Some(false),
+            ..Default::default()
+        };
+        let tmsg = msg("https://x.org/f/ubuntu.torrent", "ubuntu.torrent");
+        let hello = || Message {
+            hello: true,
+            user_agent: tmsg.user_agent.clone(),
+            ..Default::default()
+        };
+        assert_eq!(
+            verdict(&tmsg, &torrent_rules),
+            Err(mdm_ipc::capture::Declined::Torrents)
+        );
+        assert_eq!(answer(hello(), &torrent_rules).torrents, Some(false));
+        assert_eq!(answer(hello(), &torrent_rules).magnets, Some(false));
+        torrent_rules.torrent_save_file = true;
+        assert!(verdict(&tmsg, &torrent_rules).is_ok());
+        assert_eq!(answer(hello(), &torrent_rules).torrents, Some(true));
+        // Handler off, save on: a magnet link stays with the browser (the user's own program).
+        assert_eq!(answer(hello(), &torrent_rules).magnets, Some(false));
+        torrent_rules.torrent_handler = Some(true);
+        assert_eq!(answer(hello(), &torrent_rules).magnets, Some(true));
     }
 
     #[test]

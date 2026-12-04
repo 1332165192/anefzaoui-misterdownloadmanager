@@ -783,6 +783,12 @@ Everything below ships together, in version 0.6.0, the next release.
   are left out), shown in Link grabber before they are added
   ([#1963](https://github.com/anefzaoui/misterdownloadmanager/issues/1963); thanks to
   [@abdul-karim-mia](https://github.com/abdul-karim-mia))
+- ✅ **Tasks → Torrent settings... → Save .torrent links as a normal download**
+  ([#1958](https://github.com/anefzaoui/misterdownloadmanager/issues/1958); thanks to
+  [@abdul-karim-mia](https://github.com/abdul-karim-mia)): off by default; when enabled, `http`
+  and `https` `.torrent` links from the browser or **Add URL** save as regular `.torrent`
+  downloads (including when **Open magnet links and .torrent files with Mister Download Manager**
+  is off for another torrent program); magnet links and local `.torrent` files are unchanged
 - ✅ Each browser's logo before its name in the browser extension's window, the first start's
   browser step and Options → General's browser list, sharp at every display scale; a globe for a
   browser without one

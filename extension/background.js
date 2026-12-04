@@ -715,10 +715,11 @@ async function showStatus() {
 
 // ---- the rules: Options in the app, kept here between the browser's stops ------------------
 
-// {types, capture, captureOff, excludedSites, excludedAddresses, opened, minKb, torrents, at};
+// {types, capture, captureOff, excludedSites, excludedAddresses, opened, minKb, torrents, magnets, at};
 // null until first asked. `captureOff`: why `capture` is false (a host before #208 doesn't say).
 // `torrents`: false while the app's Torrent settings leave .torrent files to the browser (#1058;
-// a host before it doesn't say, and takes them as listed).
+// a host before it doesn't say, and takes them as listed). `magnets`: false while they leave
+// magnet links to it (#1958: saving .torrent links as files takes no magnet link).
 let rules = null;
 
 async function storedRules() {
@@ -747,6 +748,8 @@ async function askRules() {
       opened: reply.opened !== false,
       minKb: Number(reply.minKb) || 0,
       torrents: reply.torrents !== false,
+      // A host before #1958 doesn't say: magnet links follow `torrents`, as they did.
+      magnets: typeof reply.magnets === "boolean" ? reply.magnets : reply.torrents !== false,
       at: Date.now(),
     };
     await ext.storage.local.set({ rules });
@@ -756,7 +759,7 @@ async function askRules() {
   // No MDM on this computer, another one chosen: the app's default file types (the browser
   // keeps the files it would open).
   if (await remoteTarget()) {
-    rules = { types: DEFAULT_TYPES, capture: true, excludedSites: "", excludedAddresses: [], opened: false, minKb: 0, torrents: true, at: Date.now() };
+    rules = { types: DEFAULT_TYPES, capture: true, excludedSites: "", excludedAddresses: [], opened: false, minKb: 0, torrents: true, magnets: true, at: Date.now() };
     // Kept as the app's are: Safari's page.js holds links by the stored copy.
     await ext.storage.local.set({ rules });
     return rules;
@@ -3066,12 +3069,19 @@ async function link(url, referrer, incognito, name) {
   return { taken: await offer(item, url, c.name).catch(() => false) };
 }
 
+// Does the app take a plain click on a magnet link (#2025)? Only Torrent settings' "Open magnet
+// links and .torrent files with Mister Download Manager" says so (`magnets`), not "Save .torrent
+// links as a normal download" (#1958); rules stored before `magnets` follow `torrents`.
+function takesMagnets(r) {
+  return r.magnets === undefined ? r.torrents !== false : r.magnets !== false;
+}
+
 async function magnet(url, page, incognito) {
   if (!/^magnet:\?/i.test(url)) return { taken: false };
   const { paused } = await ext.storage.local.get({ paused: false });
   if (paused) return { taken: false };
   const r = await refreshRules();
-  if (!r || !r.capture || r.torrents === false) return { taken: false };
+  if (!r || !r.capture || !takesMagnets(r)) return { taken: false };
   if (page && pageListed(r, page)) return { taken: false };
   const reply = await download("file", { url, explicit: true, ...(incognito ? { private: true } : {}) });
   return { taken: Boolean(reply.ok) };

@@ -3938,6 +3938,9 @@
 #. text in the Options window
 #. Options → Remote, at the bottom of the page
 	Only paired devices see or change anything. The first time, the phone's browser warns about MDM's own certificate: its fingerprint is the one above.	Only paired devices see or change anything. The first time, the phone's browser warns about MDM's own certificate: its fingerprint is the one above.
+#. text in the Add torrent window
+#. Torrent settings: the hover text of "Save .torrent links as a normal download"
+	Only the .torrent file is downloaded, like any file. Magnet links and .torrent files on this computer are not affected.	Only the .torrent file is downloaded, like any file. Magnet links and .torrent files on this computer are not affected.
 #. text in playlistdlg.rs; text in playlistphone.rs
 #. in Download video, a list longer than MDM lists: only its first {n} videos are shown
 #. {n} = a number (keep the braces as they are)
@@ -4601,6 +4604,9 @@
 #. text in categories.rs; text in phoneoptions.rs; text in a download's Properties window; text in the Add torrent window
 #. verb: a phone's form's main button: keep what was typed
 	Save	Save
+#. checkbox in the Add torrent window
+#. Torrent settings: download http/https .torrent links as normal files instead of opening Add torrent (#1958)
+	Save .torrent links as a normal download	Save .torrent links as a normal download
 #. text in a dialog box
 	Save As	Save As
 #. text in a download's progress window
