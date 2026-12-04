@@ -139,11 +139,9 @@ enum TTab {
 pub const NO_DIAL_UP: &str = crate::i18n::mark("This system has no dial-up connections to hang up");
 
 /// The window's frames while its bar glides ([`Glide`]): as often as the bar moves a pixel, 25 a
-/// second at most, only while its download runs and its figures move ([`glide_frame`]).
+/// second at most, only while its download runs, its figures move and MDM's main window is hidden
+/// in the notification area ([`glide_frame`]).
 const GLIDE_FRAME: std::time::Duration = std::time::Duration::from_millis(40);
-/// The same while MDM's main window is shown: each frame draws it again too, about three times a
-/// progress window's work (measured: 25 a second then took 5 % of a core more, 12.5 half that).
-const GLIDE_FRAME_MAIN: std::time::Duration = std::time::Duration::from_millis(80);
 /// The app's own frames while a download runs (app.rs): a bar slower than a pixel in this long
 /// needs no frames of its own.
 const APP_FRAME: f64 = 0.25;
@@ -197,14 +195,25 @@ struct Drawn {
 
 /// When the progress window wants its next frame while its bar moves at `rate` bytes a second
 /// of `total`, on a screen of `ppp` pixels a point: when the bar has moved a pixel, 25 frames a
-/// second at most (12.5 while the main window is shown, `main`); none when it moves less than a
-/// pixel between the app's own frames (a slow download, an unknown size, a bar standing still).
+/// second at most; none when it moves less than a pixel between the app's own frames (a slow
+/// download, an unknown size, a bar standing still), and none while MDM's main window isn't hidden
+/// in the notification area (`main`): the bar glides on the app's own frames then, four a second.
+///
+/// Every window of MDM draws in one pass of the main window, so each frame of the glide drew the
+/// main window again, and both were presented: 12 frames a second instead of 0.5.2's 4 while a
+/// download ran with the window open, which doubled the processor time MDM used with Direct3D 12,
+/// where each frame costs more than with OpenGL (#2450). With the main window hidden in the
+/// notification area it isn't painted, and the glide keeps its own frames (a minimized main
+/// window counts as shown, as it did).
 fn glide_frame(rate: f64, total: Option<u64>, ppp: f32, main: bool) -> Option<std::time::Duration> {
+    if main {
+        return None;
+    }
     let total = total.filter(|t| *t > 0)? as f64;
     let pixels = rate / total * BAR_WIDTH * f64::from(ppp);
     let every = 1.0 / pixels;
-    let cap = if main { GLIDE_FRAME_MAIN } else { GLIDE_FRAME };
-    (pixels > 0.0 && every < APP_FRAME).then(|| std::time::Duration::from_secs_f64(every).max(cap))
+    (pixels > 0.0 && every < APP_FRAME)
+        .then(|| std::time::Duration::from_secs_f64(every).max(GLIDE_FRAME))
 }
 
 impl Glide {
@@ -327,7 +336,8 @@ pub struct Progress {
     minimized_sent: bool,
     /// Options → General → "Minimize to the notification area": Minimize hides it there too.
     pub minimize_to_tray: bool,
-    /// MDM's main window is shown (set by the app each frame): the glide's frames draw it too.
+    /// MDM's main window isn't hidden in the notification area (set by the app each frame): every
+    /// frame runs its pass too, so the bar glides on the app's own frames (#2450).
     pub main_shown: bool,
     /// The speed limit holding the download back (set by the app each frame, #1191): its
     /// Transfer rate names it.
@@ -3416,9 +3426,10 @@ mod glide_tests {
         assert_eq!(d.rate, 0.0, "still: the app's own pace");
     }
 
-    /// The window is drawn as often as its bar moves a pixel, 25 times a second at most (12.5
-    /// while the main window is shown); a bar that moves less than a pixel between the app's own
-    /// frames asks for none.
+    /// The window is drawn as often as its bar moves a pixel, 25 times a second at most, while
+    /// the main window is hidden in the notification area; a bar that moves less than a pixel
+    /// between the app's own frames asks for none, and none is asked while the main window isn't
+    /// hidden (#2450: each one drew the main window too).
     #[test]
     fn frames_come_as_often_as_the_bar_moves_a_pixel() {
         use std::time::Duration;
@@ -3429,14 +3440,12 @@ mod glide_tests {
             glide_frame(10.0 * mb, total, 1.0, false),
             Some(Duration::from_millis(40))
         );
-        assert_eq!(
-            glide_frame(10.0 * mb, total, 1.0, true),
-            Some(Duration::from_millis(80))
-        );
+        // The main window shown: the app's own frames, whatever the pace.
+        assert_eq!(glide_frame(10.0 * mb, total, 1.0, true), None);
+        assert_eq!(glide_frame(2.0 * mb, total, 1.0, true), None);
         // At 2 MB/s: 10 pixels a second (15 at 150 %).
         let every = glide_frame(2.0 * mb, total, 1.0, false).unwrap();
         assert!((every.as_secs_f64() - 1.0 / (0.02 * 511.0)).abs() < 1e-3);
-        assert_eq!(glide_frame(2.0 * mb, total, 1.0, true), Some(every));
         let every = glide_frame(2.0 * mb, total, 1.5, false).unwrap();
         assert!((every.as_secs_f64() - 1.0 / (0.03 * 511.0)).abs() < 1e-3);
         // At 0.5 MB/s: 2.6 pixels a second, the app's 4 frames do.
