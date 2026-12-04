@@ -533,7 +533,7 @@ fn running_notice(w: &Watch, look: &Seen, speed: f64) -> Notice {
             .size
             .map(|t| t.saturating_sub(look.downloaded) as f64 / speed)
         {
-            parts.push(crate::model::time(left));
+            parts.push(crate::model::phone_time(left));
         }
     }
     Notice {

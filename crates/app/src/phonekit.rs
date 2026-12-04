@@ -156,11 +156,13 @@ fn motion_scale() -> f64 {
 }
 
 /// Material 3's type roles: size and line height in sp, and whether the role is medium weight
-/// (drawn with the interface font's bold, the font MDM has).
+/// (the bold families: on Android the system's Medium, Roboto at 500, `theme::android_medium`).
 // The whole of Material's scale, though not every role is drawn yet.
 #[allow(dead_code)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Type {
+    /// The screen's one large figure: the summary card's transfer rate.
+    DisplaySmall,
     HeadlineMedium,
     HeadlineSmall,
     TitleLarge,
@@ -178,6 +180,7 @@ impl Type {
     /// (size, line height, medium weight), in sp.
     pub const fn spec(self) -> (f32, f32, bool) {
         match self {
+            Type::DisplaySmall => (36.0, 44.0, false),
             Type::HeadlineMedium => (28.0, 36.0, false),
             Type::HeadlineSmall => (24.0, 32.0, false),
             Type::TitleLarge => (22.0, 28.0, false),

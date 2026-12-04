@@ -1529,6 +1529,35 @@ fn android_candidates<'a>(
         .collect()
 }
 
+/// The system's Medium face ([`crate::android::medium_font`]) leading the bold families
+/// (`tahoma-bold`, `arial-bold`): the variable Roboto at `wght` 500, or Roboto-Medium.ttf. Their
+/// other fonts (the regular ones, the scripts') stay behind it for what it lacks.
+#[cfg(target_os = "android")]
+fn android_medium(defs: &mut egui::FontDefinitions) {
+    let Some(medium) = crate::android::medium_font() else {
+        return;
+    };
+    let Some(data) = android_font_data(&medium.file, medium.index) else {
+        return;
+    };
+    let mut tweak = egui::FontTweak::default();
+    tweak.coords = egui::epaint::text::VariationCoords::new(
+        medium.axes.iter().map(|(tag, v)| (tag.as_str(), *v)),
+    );
+    defs.font_data
+        .insert("ui-medium".into(), std::sync::Arc::new(data.tweak(tweak)));
+    for family in ["tahoma-bold", "arial-bold"] {
+        if let Some(list) = defs
+            .families
+            .get_mut(&egui::FontFamily::Name(family.into()))
+        {
+            list.retain(|f| f != "ui-medium");
+            list.insert(0, "ui-medium".into());
+        }
+    }
+    tracing::info!("medium font: {} {:?}", medium.file.display(), medium.axes);
+}
+
 #[cfg(target_os = "android")]
 fn android_font(pattern: &str) -> Option<egui::FontData> {
     android_candidates(crate::android::font_families(), pattern)
@@ -2418,6 +2447,10 @@ fn font_definitions(code: &str, all: bool) -> egui::FontDefinitions {
     crate::winui::install_fonts(&mut defs, Some(&font_dir()));
     #[cfg(not(windows))]
     crate::winui::install_fonts(&mut defs, None);
+    // Android: the bold families are the system's Medium (Roboto at weight 500), Material's
+    // weight for titles, labels and buttons; else they would be the regular font (#2466).
+    #[cfg(target_os = "android")]
+    android_medium(&mut defs);
     let system_ui = if system_data.is_some() {
         let mut list = vec!["system-ui".to_owned()];
         if let Some(ui) = defs.families.get(&egui::FontFamily::Proportional) {

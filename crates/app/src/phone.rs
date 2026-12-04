@@ -1687,7 +1687,7 @@ impl App {
             parts.push(crate::i18n::fmt(
                 // i18n: the phone's summary card: the time the running downloads still need, "about 24 min left"
                 crate::i18n::t("about {time} left"),
-                &[("time", &model::time(left_bytes as f64 / speed))],
+                &[("time", &model::phone_time(left_bytes as f64 / speed))],
             ));
         }
         if parts.is_empty() {
@@ -1714,10 +1714,13 @@ impl App {
             inner_w,
             1,
         );
+        // Display Small: the screen's one large figure. Roboto's digits are tabular (one width
+        // each), so the number doesn't jitter as it changes every second. Capped at 1.5 times:
+        // at Android's largest font size it would push Pause all off the card (#2225).
         let fig_g = kit::label_galley(
             ui,
             figure,
-            Type::HeadlineSmall.font(),
+            Type::DisplaySmall.font_capped(1.5),
             t.on_surface,
             inner_w,
         );
@@ -2883,8 +2886,11 @@ impl PhoneRow {
                 if !row.cells[list::RATE].is_empty() {
                     parts.push(crate::i18n::isolate(&phone_rate(it.rate())));
                 }
-                if !row.cells[4].is_empty() {
-                    parts.push(row.cells[4].clone());
+                // Its time left, short ("1 h 6 min"), as the card and its page say it.
+                if !row.cells[4].is_empty()
+                    && let Some(left) = it.seconds_left()
+                {
+                    parts.push(model::phone_time(left));
                 }
                 // Its server can't resume (no ranges): an interruption starts it over (M17).
                 if it.resumable == Some(false) {

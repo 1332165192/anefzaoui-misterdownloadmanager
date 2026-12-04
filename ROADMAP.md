@@ -573,6 +573,10 @@ Bug fixes from the first days of 0.5.0, a Safari extension, and more file types.
 
 Everything below ships together, in version 0.6.0, the next release.
 
+- ✅ Android: a real medium weight for titles and buttons, a larger transfer rate, short times and
+  speeds ("1 h 6 min", "385 KB/s") everywhere
+  ([#2466](https://github.com/anefzaoui/misterdownloadmanager/issues/2466))
+
 - ✅ Android: green only on buttons that start a download; other main buttons blue, Pause all /
   Resume all tonal, the list's own buttons grey
   ([#2466](https://github.com/anefzaoui/misterdownloadmanager/issues/2466))

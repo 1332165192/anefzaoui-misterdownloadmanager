@@ -3025,6 +3025,30 @@ pub fn duration(ms: u64) -> String {
     }
 }
 
+/// A duration as the phone writes it (rows, the summary card, a download's page, its
+/// notification): `45 s`, `52 min`, `1 h 6 min`, Material's short units; the desktop keeps IDM's
+/// `1 hour(s) 6 min` ([`time`]).
+pub fn phone_time(secs: f64) -> String {
+    let s = if secs.is_finite() && secs > 0.0 {
+        secs.round() as u64
+    } else {
+        0
+    };
+    let n = crate::i18n::integer;
+    let (h, m, sec) = (n(s / 3600), n((s % 3600) / 60), n(s % 60));
+    match s {
+        // i18n: the phone's short time: seconds, as "45 s" (a time left); {s} = seconds
+        0..60 => crate::i18n::fmt(crate::i18n::t("{s} s"), &[("s", &sec)]),
+        // i18n: the phone's short time: minutes, as "52 min" (a time left); {m} = minutes
+        60..3600 => crate::i18n::fmt(crate::i18n::t("{m} min"), &[("m", &m)]),
+        _ => crate::i18n::fmt(
+            // i18n: the phone's short time: hours and minutes, as "1 h 6 min" (a time left); {h} = hours, {m} = minutes
+            crate::i18n::t("{h} h {m} min"),
+            &[("h", &h), ("m", &m)],
+        ),
+    }
+}
+
 /// `14 sec`, `1 min 22 sec`, `2 hour(s) 5 min`.
 pub fn time(secs: f64) -> String {
     let s = secs.round() as u64;
@@ -3042,6 +3066,23 @@ pub fn time(secs: f64) -> String {
         0..60 => format!("{s} sec"), // not translated: English path
         60..3600 => format!("{} min {} sec", s / 60, s % 60), // not translated: English path
         _ => format!("{} hour(s) {} min", s / 3600, (s % 3600) / 60), // not translated: English path
+    }
+}
+
+#[cfg(test)]
+mod phone_time_tests {
+    /// The phone's short times (#2466): seconds, minutes, hours and minutes; never IDM's
+    /// "hour(s)", nothing negative or endless.
+    #[test]
+    fn a_phone_says_times_short() {
+        let t = super::phone_time;
+        assert_eq!(t(45.2), "45 s");
+        assert_eq!(t(59.6), "1 min");
+        assert_eq!(t(52.0 * 60.0 + 13.0), "52 min");
+        assert_eq!(t(3600.0 + 6.0 * 60.0 + 20.0), "1 h 6 min");
+        assert_eq!(t(26.0 * 3600.0), "26 h 0 min");
+        assert_eq!(t(-3.0), "0 s");
+        assert_eq!(t(f64::INFINITY), "0 s");
     }
 }
 

@@ -1679,6 +1679,82 @@ pub fn parse_fonts_xml(xml: &str, dir: &std::path::Path) -> Vec<FontFamily> {
         .collect()
 }
 
+/// The system's medium font: the sans-serif family's weight-500 upright face (Material's Medium,
+/// for titles, labels and buttons), with the axis values fonts.xml gives it.
+#[derive(Clone, Debug, PartialEq)]
+pub struct MediumFont {
+    pub file: std::path::PathBuf,
+    pub index: u32,
+    /// Variation axes and values (`wght` 500 on a variable Roboto); none for a static file.
+    pub axes: Vec<(String, f32)>,
+}
+
+/// [`parse_medium_font`] of the system's fonts.xml, read once.
+pub fn medium_font() -> Option<&'static MediumFont> {
+    static MEDIUM: OnceLock<Option<MediumFont>> = OnceLock::new();
+    MEDIUM
+        .get_or_init(|| {
+            let xml = std::fs::read_to_string("/system/etc/fonts.xml").unwrap_or_default();
+            parse_medium_font(&xml, std::path::Path::new("/system/fonts"))
+        })
+        .as_ref()
+}
+
+/// fonts.xml's sans-serif family's weight-500 upright font (Roboto-Medium.ttf on older systems,
+/// the variable Roboto at `wght` 500 on newer ones); else, when its regular font is variable
+/// (has a `wght` axis), that font at `wght` 500. None when the family has neither.
+pub fn parse_medium_font(xml: &str, dir: &std::path::Path) -> Option<MediumFont> {
+    let doc = roxmltree::Document::parse(xml).ok()?;
+    let family = doc
+        .root_element()
+        .children()
+        .find(|n| n.has_tag_name("family") && n.attribute("name") == Some("sans-serif"))?;
+    let upright: Vec<_> = family
+        .children()
+        .filter(|n| n.has_tag_name("font") && n.attribute("style") != Some("italic"))
+        .collect();
+    let font_of = |font: &roxmltree::Node| -> Option<MediumFont> {
+        let file = font
+            .children()
+            .filter(|n| n.is_text())
+            .filter_map(|n| n.text())
+            .map(str::trim)
+            .find(|t| !t.is_empty())?;
+        let axes = font
+            .children()
+            .filter(|n| n.has_tag_name("axis"))
+            .filter_map(|a| {
+                let tag = a.attribute("tag")?;
+                let value = a.attribute("stylevalue")?.parse::<f32>().ok()?;
+                // A tag is four printable ASCII letters (egui refuses others).
+                (tag.len() == 4 && tag.bytes().all(|b| (0x20..=0x7e).contains(&b)))
+                    .then(|| (tag.to_owned(), value))
+            })
+            .collect();
+        Some(MediumFont {
+            file: dir.join(file),
+            index: font
+                .attribute("index")
+                .and_then(|index| index.parse().ok())
+                .unwrap_or_default(),
+            axes,
+        })
+    };
+    if let Some(medium) = upright
+        .iter()
+        .find(|f| f.attribute("weight") == Some("500"))
+    {
+        return font_of(medium);
+    }
+    let regular = upright
+        .iter()
+        .find(|f| f.attribute("weight").is_none_or(|w| w == "400"))?;
+    let mut font = font_of(regular)?;
+    let wght = font.axes.iter_mut().find(|(tag, _)| tag == "wght")?;
+    wght.1 = 500.0;
+    Some(font)
+}
+
 static DOWNLOADS: OnceLock<std::path::PathBuf> = OnceLock::new();
 
 /// Where downloads go unless Options says otherwise: the phone's Download folder, MDM's own
@@ -2069,6 +2145,57 @@ mod tests {
         );
         assert_eq!(got[3].langs, ["und-Zsye", "und-Zsym"]);
         assert!(parse_fonts_xml("not xml", dir).is_empty());
+    }
+
+    /// Material's Medium: the sans-serif family's weight-500 font as fonts.xml names it (a
+    /// variable Roboto with its axes, or a static Roboto-Medium.ttf), else its variable regular
+    /// font at weight 500; none when neither is there.
+    #[test]
+    fn the_medium_font_is_found() {
+        let dir = std::path::Path::new("/system/fonts");
+        let variable = r#"<familyset>
+    <family name="sans-serif">
+        <font weight="400" style="normal">Roboto-Regular.ttf
+            <axis tag="ital" stylevalue="0" />
+            <axis tag="wdth" stylevalue="100" />
+            <axis tag="wght" stylevalue="400" />
+        </font>
+        <font weight="500" style="italic">Roboto-Italic.ttf
+            <axis tag="wght" stylevalue="500" />
+        </font>
+        <font weight="500" style="normal">Roboto-Regular.ttf
+            <axis tag="ital" stylevalue="0" />
+            <axis tag="wdth" stylevalue="100" />
+            <axis tag="wght" stylevalue="500" />
+        </font>
+    </family>
+</familyset>"#;
+        let m = parse_medium_font(variable, dir).unwrap();
+        assert_eq!(m.file, dir.join("Roboto-Regular.ttf"));
+        assert_eq!(
+            m.axes,
+            [
+                ("ital".to_owned(), 0.0),
+                ("wdth".to_owned(), 100.0),
+                ("wght".to_owned(), 500.0)
+            ]
+        );
+        let static_files = r#"<familyset><family name="sans-serif">
+            <font weight="400" style="normal">Roboto-Regular.ttf</font>
+            <font weight="500" style="normal">Roboto-Medium.ttf</font>
+        </family></familyset>"#;
+        let m = parse_medium_font(static_files, dir).unwrap();
+        assert_eq!((m.file, m.axes.len()), (dir.join("Roboto-Medium.ttf"), 0));
+        let only_regular = r#"<familyset><family name="sans-serif">
+            <font weight="400" style="normal">Roboto-Regular.ttf<axis tag="wght" stylevalue="400"/></font>
+        </family></familyset>"#;
+        let m = parse_medium_font(only_regular, dir).unwrap();
+        assert_eq!(m.axes, [("wght".to_owned(), 500.0)]);
+        let no_axis = r#"<familyset><family name="sans-serif">
+            <font weight="400" style="normal">DroidSans.ttf</font>
+        </family></familyset>"#;
+        assert_eq!(parse_medium_font(no_axis, dir), None);
+        assert_eq!(parse_medium_font("not xml", dir), None);
     }
 
     /// The keyboard is told a box's cursor in UTF-16 units: an emoji counts two, an accent one.

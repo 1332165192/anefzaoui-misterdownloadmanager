@@ -642,7 +642,9 @@ impl Progress {
                 return Action::None;
             }
             let _ = (&title_now, &drawn.segments);
-            self.phone_page(ctx, key, &title_now, item, snap, frac, bar)
+            // The page's title is the file's name: its percentage is on the page, not before
+            // the name as the desktop's window title has it ("0% name").
+            self.phone_page(ctx, key, &item.file_name, item, snap, frac, bar)
         } else {
             ctx.show_viewport_immediate(vid, builder, |ui, _| {
                 crate::dialogs::keyboard_to_click(ui.ctx());
@@ -1765,8 +1767,8 @@ impl Progress {
         phone: bool,
     ) -> (Vec<(&'static str, String)>, bool) {
         // The desktop's window writes sizes and speeds with three decimals and IDM's
-        // "( 75.66 % )"; a phone writes them as its list does ("40.00 MB", "(75.66%)",
-        // "487 KB/s", #2481).
+        // "( 75.66 % )"; a phone writes them as its list does ("40.00 MB", "30.27 MB · 75.7 %",
+        // "487 KB/s", "1 h 6 min"; #2481, #2466).
         let size3 = if phone { model::size } else { size3 };
         let web_page = item.got_web_page();
         // A failure that takes a paragraph to explain: the reason under "Error", in the rows of
@@ -1845,10 +1847,12 @@ impl Progress {
                 match frac {
                     // No size: only how much has come, no 0 % that never moves.
                     None => size3(item.downloaded),
+                    // A phone: its share without IDM's parentheses, two decimals under 10 %
+                    // ("14.70 MB · 0.98 %", #2466).
                     Some(frac) if phone => format!(
-                        "{} ({})",
-                        size3(item.downloaded),
-                        crate::i18n::percent(frac, 2)
+                        "{} · {}",
+                        crate::i18n::isolate(&size3(item.downloaded)),
+                        crate::i18n::percent(frac, if frac < 0.1 { 2 } else { 1 })
                     ),
                     Some(frac) if crate::i18n::code() == "en" => {
                         format!("{} ( {:.2} % )", size3(item.downloaded), frac * 100.0) // not translated: English path (IDM's spacing)
@@ -1879,7 +1883,15 @@ impl Progress {
                     String::new()
                 },
             ),
-            (crate::i18n::mark("Time left"), item.time_left()),
+            (
+                crate::i18n::mark("Time left"),
+                // A phone writes it short ("1 h 6 min", #2466).
+                if phone {
+                    item.seconds_left().map_or(String::new(), model::phone_time)
+                } else {
+                    item.time_left()
+                },
+            ),
             (
                 // i18n: label: whether the server lets a stopped download continue (Yes / No)
                 crate::i18n::mark("Resume capability"),

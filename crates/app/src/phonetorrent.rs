@@ -179,14 +179,14 @@ impl App {
                                 "down",
                                 crate::i18n::t("Transfer rate"),
                                 "",
-                                &crate::i18n::ltr(&model::rate(s.down_speed)),
+                                &crate::i18n::ltr(&crate::app::phone::phone_rate(s.down_speed)),
                             );
                             row(
                                 ui,
                                 "up",
                                 crate::i18n::t("Upload speed"),
                                 "",
-                                &crate::i18n::ltr(&model::rate(s.up_speed)),
+                                &crate::i18n::ltr(&crate::app::phone::phone_rate(s.up_speed)),
                             );
                             let peers = crate::i18n::fmt(
                                 crate::i18n::t("{live} connected, {known} known"),
