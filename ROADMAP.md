@@ -2715,6 +2715,8 @@ Everything below ships together, in version 0.6.0, the next release.
 - ✅ A dialog whose window the graphics driver can't get ready at once (seen on Linux, opening
   Options on a busy computer) opens a moment later instead of ending MDM with "the user callback
   was never called" ([#2094](https://github.com/anefzaoui/misterdownloadmanager/issues/2094))
+- ✅ Less memory: MDM unpacks only the texts of the language it shows, not those of all 86 (about
+  22 MB less) ([#2445](https://github.com/anefzaoui/misterdownloadmanager/issues/2445))
 
 ## Being worked on
 

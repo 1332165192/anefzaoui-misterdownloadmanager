@@ -20538,7 +20538,7 @@ mod access_key_tests {
         let mut by_key: Vec<Clash> = Vec::new();
         for l in &level.labels {
             let shown = match lang {
-                Some(lang) => crate::i18n::i18n().tc(lang, level.context, l),
+                Some(lang) => crate::i18n::i18n_with(lang).tc(lang, level.context, l),
                 None => l,
             };
             let Some(key) = access_key(shown) else {
