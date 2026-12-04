@@ -778,6 +778,10 @@
 #. window title: the addresses whose downloads stay with the browser
 #, machine
 	Addresses left to the browser	ব্রাউজারে রেখে দেওয়া ঠিকানা
+#. text in categories.rs
+#. hint under the category window's Sites box; keep a.com *.a.com as they are
+#, machine
+	Addresses separated by spaces, for example a.com *.a.com; empty takes files from every site	স্পেস দিয়ে পৃথক করা ঠিকানাগুলি, উদাহরণস্বরূপ a.com *.a.com; ফাঁকা হলে সব সাইট থেকে ফাইল নেওয়া হবে
 #. text in phonebrowser.rs
 #. the phone's browser: the shield's sheet: the counts; {ads} = ads and trackers blocked on this page
 #, machine
@@ -6354,6 +6358,10 @@
 #. Allowed certificates window: explanation
 #, machine
 	Sites whose security certificate you chose to trust. Each entry is pinned to that certificate's SHA-256 fingerprint.	যেসব সাইটের নিরাপত্তা শংসাপত্র আপনি বিশ্বাস করতে বেছে নিয়েছেন। প্রতিটি এন্ট্রি সেই শংসাপত্রের SHA-256 ফিঙ্গারপ্রিন্টের সাথে পিন করা আছে।
+#. text in categories.rs
+#. label in the category window: the web sites a category takes files from
+#, machine
+	Sites:	সাইট:
 #. text in the Link grabber window; text in a download's progress window; text in the Scheduler window; text in the Add torrent window
 #. column title: the file's size
 #. column title: file size
@@ -7235,6 +7243,9 @@
 #. text in a dialog box
 #. \\n starts a new line: break lines where they fit the translation
 	The selected download is not complete. Are you sure you want to delete\nit from Mister Download Manager list of downloads?	নির্বাচিত ডাউনলোডটি সম্পূর্ণ হয়নি। আপনি কি সত্যিই Mister Download Manager-এর ডাউনলোড তালিকা\nথেকে এটি মুছে ফেলতে চান?
+#. text in the Download video window
+#, machine
+	The selected quality is no longer available. Choose another quality.	নির্বাচিত মান আর উপলব্ধ নেই। অন্য একটি মান বেছে নিন।
 #. text in errors.rs
 #, machine
 	the server answered {status}	সার্ভার {status} উত্তর দিয়েছে
@@ -9795,6 +9806,10 @@ extension	No video or sound found on this page yet. Play it, then open this agai
 #, machine
 extension	No video to download here	এখানে ডাউনলোড করার মতো কোনো ভিডিও নেই
 #. text in the browser extension
+#. video overlay menu chip to download video without subtitles
+#, machine
+extension	None	কিছুই না
+#. text in the browser extension
 #. under the extension's name in the toolbar button's popup: the browser can't reach the app (why is said below it); short
 #, machine
 extension	Not connected	সংযুক্ত নয়
@@ -10021,6 +10036,10 @@ extension	Start Mister Download Manager	Mister Download Manager শুরু ক
 #, machine
 extension	Starting...	শুরু হচ্ছে...
 #. text in the browser extension
+#. video overlay menu filter label for subtitle track selection
+#, machine
+extension	Subtitles	সাবটাইটেল
+#. text in the browser extension
 #. link at the foot of the toolbar button's popup to the creator's GitHub Sponsors page (MDM is free; this is an optional donation)
 #, machine
 extension	Support MDM	MDM-কে সহায়তা করুন
@@ -10077,6 +10096,10 @@ extension	These are the downloads of the Mister Download Manager at {server}. Op
 #. why a download stayed with the browser: the app's Options don't capture downloads from this browser (its box is unticked in the list of browsers)
 #, machine
 extension	This browser isn't ticked in Options → General.	এই ব্রাউজারটি বিকল্প → সাধারণে টিক দেওয়া নেই।
+#. text in the browser extension
+#. browser video download could not use the confirmed lookup; ask the user to select again instead of silently changing the format
+#, machine
+extension	This choice expired. Choose a quality again.	এই পছন্দটির মেয়াদ শেষ হয়েছে। আবার একটি মান বেছে নিন।
 #. text in the browser extension
 #. choice under Send downloads to: the Mister Download Manager on this computer
 #, machine

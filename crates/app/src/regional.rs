@@ -58,10 +58,21 @@ pub fn set(r: &Regional) {
 
 /// The formats in use now (the system's until `set`).
 pub fn current() -> Formats {
-    CURRENT
+    let f = CURRENT
         .read()
         .unwrap()
-        .unwrap_or_else(|| effective(&Regional::default()))
+        .unwrap_or_else(|| effective(&Regional::default()));
+    // Android: the phone's region is asked of the activity, which may not answer yet when the
+    // settings are read at the start, and the person may change it while MDM runs: the
+    // system's formats are read again (the answer is kept 2 s, `android::region_formats`).
+    #[cfg(target_os = "android")]
+    if !f.custom {
+        return effective(&Regional {
+            custom: false,
+            ..system()
+        });
+    }
+    f
 }
 
 pub fn effective(r: &Regional) -> Formats {
@@ -81,6 +92,12 @@ pub fn effective(r: &Regional) -> Formats {
 pub fn system() -> Regional {
     #[cfg(target_os = "macos")]
     if let Some(region) = crate::unix::region_formats() {
+        return region;
+    }
+
+    // Android: the phone's region, as its own settings write dates and times (#2481).
+    #[cfg(target_os = "android")]
+    if let Some(region) = crate::android::region_formats() {
         return region;
     }
 

@@ -806,6 +806,10 @@
 #. window title: the addresses whose downloads stay with the browser
 #, machine
 	Addresses left to the browser	អាសយដ្ឋានដែលនៅសល់សម្រាប់កម្មវិធីរុករក
+#. text in categories.rs
+#. hint under the category window's Sites box; keep a.com *.a.com as they are
+#, machine
+	Addresses separated by spaces, for example a.com *.a.com; empty takes files from every site	អាសយដ្ឋានបំបែកដោយចន្លោះ, ឧទាហរណ៍ a.com *.a.com; ទទេនឹងទទួលឯកសារពីគ្រប់វេបសាយ។
 #. text in phonebrowser.rs
 #. the phone's browser: the shield's sheet: the counts; {ads} = ads and trackers blocked on this page
 #, machine
@@ -6640,6 +6644,10 @@
 #. Allowed certificates window: explanation
 #, machine
 	Sites whose security certificate you chose to trust. Each entry is pinned to that certificate's SHA-256 fingerprint.	គេហទំព័រដែលវិញ្ញាបនបត្រសុវត្ថិភាពរបស់វាត្រូវបានអ្នកជ្រើសរើសទុកចិត្ត។ រាល់ធាតុនីមួយៗត្រូវបានភ្ជាប់ទៅស្នាមម្រាមដៃ SHA-256 នៃវិញ្ញាបនបត្រនោះ។
+#. text in categories.rs
+#. label in the category window: the web sites a category takes files from
+#, machine
+	Sites:	វេបសាយ:
 #. text in the Link grabber window; text in a download's progress window; text in the Scheduler window; text in the Add torrent window
 #. column title: the file's size
 #. column title: file size
@@ -7568,6 +7576,9 @@
 #. \\n starts a new line: break lines where they fit the translation
 #, machine
 	The selected download is not complete. Are you sure you want to delete\nit from Mister Download Manager list of downloads?	ការទាញយកដែលបានជ្រើសរើសមិនទាន់ពេញលេញទេ។ តើអ្នកពិតជាចង់លុប\nវាចេញពីបញ្ជីទាញយករបស់ Mister Download Manager មែនទេ?
+#. text in the Download video window
+#, machine
+	The selected quality is no longer available. Choose another quality.	គុណភាពដែលបានជ្រើសរើសលែងមានទៀតហើយ។ សូមជ្រើសរើសគុណភាពផ្សេងទៀត។
 #. text in errors.rs
 #, machine
 	the server answered {status}	ម៉ាស៊ីនមេបានឆ្លើយតប {status}
@@ -10517,6 +10528,10 @@ extension	These are the downloads of the Mister Download Manager at {server}. Op
 #. why a download stayed with the browser: the app's Options don't capture downloads from this browser (its box is unticked in the list of browsers)
 #, machine
 extension	This browser isn't ticked in Options → General.	កម្មវិធី​រុករក​នេះ​មិន​ត្រូវ​បាន​ធីក​នៅ​ក្នុង​ជម្រើស → ទូទៅ​ទេ។
+#. text in the browser extension
+#. browser video download could not use the confirmed lookup; ask the user to select again instead of silently changing the format
+#, machine
+extension	This choice expired. Choose a quality again.	ជម្រើសនេះបានផុតកំណត់ហើយ។ សូមជ្រើសរើសគុណភាពម្តងទៀត។
 #. text in the browser extension
 #. choice under Send downloads to: the Mister Download Manager on this computer
 #, machine

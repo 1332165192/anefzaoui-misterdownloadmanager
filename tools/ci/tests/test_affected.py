@@ -187,7 +187,8 @@ class OtherJobs(unittest.TestCase):
         self.assertEqual(run("crates/engine/src/lib.rs").outputs()["extension"], "false")
 
     def test_android(self):
-        for f in ("android/app/build.gradle.kts", "tools/android/smoke.sh", "crates/adblock/src/lib.rs"):
+        for f in ("android/app/build.gradle.kts", "tools/android/smoke.sh", "crates/adblock/src/lib.rs",
+                  "tools/ffmpeg/build.sh", "tools/ffmpeg/components.txt"):
             self.assertEqual(run(f).outputs()["android"], "true", f)
         self.assertEqual(run("crates/nmhost/src/main.rs").outputs()["android"], "false")
 
@@ -276,6 +277,7 @@ CONTENT_COVERED = {
 NARROWED = {
     ("crates/app/build.rs", "i18n"): ("i18n/*.tsv", '"tsv"'),
     ("crates/app/src/theme.rs", "i18n"): ("i18n/*.tsv", ".tsv"),
+    ("crates/app/src/i18n.rs", "i18n"): ("i18n/*.tsv", ".tsv"),
 }
 # Names the scan finds that aren't the repository's file: (source, path) -> why.
 NOT_READS = {

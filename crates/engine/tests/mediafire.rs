@@ -286,3 +286,34 @@ async fn a_file_the_api_doesnt_know_is_not_found() {
         "the page not asked"
     );
 }
+
+/// #2029: an API answer longer than a look-up reads (a valid one, past 1 MB) isn't understood,
+/// so the page is asked as before and the look-up still finds the file.
+#[tokio::test]
+async fn an_api_answer_too_long_goes_on_to_the_page() {
+    let s = server("").await;
+    let key = mediafire::huge_key("1M", 600_000);
+    let url: Url = format!(
+        "http://{}:{}/file/{key}/Lab%20file.zip/file",
+        mediafire::WWW,
+        s.addr().port()
+    )
+    .parse()
+    .unwrap();
+    let info = mdm_engine::probe(url, Default::default(), &opts())
+        .await
+        .unwrap();
+    assert_eq!(info.file_name, mediafire::FILE_NAME);
+    assert_eq!(info.size, Some(1 << 20));
+    let log = log(&s).await;
+    assert!(
+        log.iter()
+            .any(|e| on(e, mediafire::WWW) && e.path == "/api/1.5/file/get_info.php"),
+        "the API asked first"
+    );
+    assert!(
+        log.iter()
+            .any(|e| on(e, mediafire::WWW) && e.path.starts_with("/file/")),
+        "then the page"
+    );
+}

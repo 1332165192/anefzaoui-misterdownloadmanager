@@ -84,11 +84,14 @@
     video_failed_lookup: "Could not look it up",
     video_tab_video: "Video",
     video_tab_audio: "Audio",
+    video_choice_expired: "This choice expired. Choose a quality again.",
     video_filter_all: "All",
     video_filter_audio: "Audio only",
     video_filter_kind: "Show",
     video_filter_type: "File type",
     video_filter_codec: "Codec",
+    video_subs: "Subtitles",
+    video_sub_none: "None",
     video_home: "Put the button back in its corner",
     popup_video_hide_fullscreen: "Hide the download button in full screen",
   };
@@ -326,7 +329,8 @@
     const state = s && typeof s === "object" && typeof s.state === "string" ? s.state : "";
     // A choice taken: downloading, in the queue, or handed to the app, which didn't say in time
     // what became of it ("sent": it will download it; the window would download it again).
-    if (state === "started" || state === "sent") return { act: "flash", kind: "ok", text: t("video_added") };
+    if (state === "started") return { act: "flash", kind: "ok", text: t("video_added") };
+    if (state === "sent") return { act: "flash", kind: "ok", text: t("video_sent") };
     if (state === "queued") return { act: "flash", kind: "ok", text: t("video_queued") };
     if (!picked) {
       if (state === "pending") return { act: "follow" };
@@ -1248,6 +1252,10 @@
   let chosen = false; // the user put it where it is (dragged it, on this site): theirs, never moved for a page's control
   // The menu's filter on this site (#1735; cleanFilter's).
   let filter = cleanFilter(null);
+  // The subtitle chosen in the menu for the current video: undefined = the app's default.
+  let subKey = "";
+  let subPick = undefined;
+  let subPickAuto = false;
   // When the pointer was last over the video (fadeState).
   let lastOver = 0;
   let auto = { v: null, at: null, t: 0 }; // the spot found for this video, kept for a moment
@@ -1735,6 +1743,42 @@ button:focus-visible { outline: none; }
     }
     return feedSeen.feed;
   }
+  // External <track> subtitles of a video (not sprite, thumbnail or chapter tracks).
+  const SUB_NOISE_TRACK = /(?:thumb|thumbnail|sprite|storyboard|trickplay|preview|chapter)s?(?:[-_.\d]|$)/i;
+  function domSubtitles(v) {
+    if (!v || typeof v.querySelectorAll !== "function") return [];
+    const out = [];
+    const seen = new Set();
+    try {
+      for (const tr of v.querySelectorAll("track")) {
+        const kind = String(tr.kind || tr.getAttribute?.("kind") || "").toLowerCase();
+        if (kind && kind !== "subtitles" && kind !== "captions") continue;
+        const raw = tr.src || tr.getAttribute?.("src") || "";
+        if (!raw) continue;
+        let u;
+        try {
+          u = new URL(raw, location.href);
+        } catch {
+          continue;
+        }
+        if (u.protocol !== "http:" && u.protocol !== "https:") continue;
+        const url = u.href;
+        if (seen.has(url)) continue;
+        const lang = String(tr.srclang || tr.getAttribute?.("srclang") || "").trim().slice(0, 16);
+        const label = String(tr.label || tr.getAttribute?.("label") || "").trim().slice(0, 60);
+        if (SUB_NOISE_TRACK.test(u.pathname) || SUB_NOISE_TRACK.test(label)) continue;
+        seen.add(url);
+        const m = /\.(vtt|srt|ass|ssa|ttml|dfxp|webvtt)(?:[?#]|$)/i.exec(u.pathname);
+        const ext = m ? (m[1].toLowerCase() === "webvtt" ? "vtt" : m[1].toLowerCase()) : "vtt";
+        out.push({ url, ext, lang, label });
+        if (out.length >= 32) break;
+      }
+    } catch {
+      // Unreadable track list.
+    }
+    return out;
+  }
+
   // The look-up for what the button over `c.v` sends: its plain file's own (none asked), the
   // one asked, or null.
   function lookOf(c) {
@@ -1754,17 +1798,21 @@ button:focus-visible { outline: none; }
   function startLook(c, byUser = false) {
     if (!c || !c.key || c.d.drm || (c.d.src && !STREAM.test(c.d.src))) return null;
     const kept = looks.get(c.key);
+    // A hover finishing after a pick must leave the handoff alone; a new click may refresh it.
+    if (kept?.picked && !byUser) return kept;
     if (usable(kept) && !(byUser && kept.state === "busy")) return kept;
     // Nothing names it and it plays nothing yet: the stream its page wrote for it; none, nothing
     // to look up.
     const page = c.d.url === null && !c.d.blob && c.d.page ? pageStream() : "";
     if (c.d.url === null && !c.d.blob && !page) return null;
     const og = location.href === landedAt ? document.querySelector('meta[property="og:title"]')?.content : "";
+    const domSubs = domSubtitles(c.v);
     const asked = {
       src: c.d.src || page,
       title: (og || document.title || "").trim(),
       url: c.d.url,
       at: c.d.at,
+      ...(domSubs.length ? { subs: domSubs } : {}),
     };
     const l = { state: "pending", at: Date.now(), href: location.href, asked };
     looks.set(c.key, l);
@@ -2921,16 +2969,18 @@ button:focus-visible { outline: none; }
       if (d.drm) return render();
       const og = location.href === landedAt ? document.querySelector('meta[property="og:title"]')?.content : "";
       const title = (og || document.title || "").trim();
-      const asked = { src: d.src, title, url: d.url, at: d.at, ...(part === null ? {} : { part }) };
+      const domSubs = domSubtitles(video);
+      const asked = { src: d.src, title, url: d.url, at: d.at, ...(part === null ? {} : { part }), ...(domSubs.length ? { subs: domSubs } : {}) };
       const j = { video, src: mediaOf(video).currentSrc || "", href: location.href, asked, row, toWindow };
       const c = { v: video, d, key: lookKey(d) };
       let l = lookOf(c);
+      if (row && (!l || l.picked || l.state !== "ready" || !row.token || row.token !== l.token)) return setStatus({ state: "warn", text: t("video_choice_expired") }, 9000);
       setStatus({ state: "sending", text: t("video_sending") });
       // What the tab played for it (#1092) goes to the window too: the page has nothing.
-      if (toWindow) return await useWindow(l && l.played ? playedJob(j, l) : j);
+      if (toWindow) return await useWindow(playedJob(j, l));
       if (l && l.file) return await useWindow(playedJob(j, l), { direct: true, words: qualityName(l, t) });
       if (!usable(l) || l.state === "busy") l = startLook(c, true);
-      if (!l) return await useWindow(j);
+      if (!l) return await useWindow(playedJob(j, l));
       if (l.state === "pending") await within(l.done, LOOKUP_MS);
       // A file the tab played, found as the look-up ended (#1092).
       if (l.file) return await useWindow(playedJob(j, l), { direct: true, words: qualityName(l, t) });
@@ -2941,8 +2991,9 @@ button:focus-visible { outline: none; }
       if (a.act !== "offer" && l.post && l.state === "failed") return showFlash({ kind: "warn", text: t("video_open_post") }, l);
       if (a.act !== "offer") return await useWindow(playedJob(j, l));
       const choices = l.choices;
-      const i = row && Number.isInteger(row.choice) ? row.choice : choices.indexOf(bestOf(l));
-      return await pick(j, l, Math.max(0, i));
+      const i = row ? row.choice : choices.indexOf(bestOf(l));
+      if (!Number.isInteger(i) || i < 0 || i >= Math.min(choices.length, 100)) return setStatus({ state: "err", text: t("video_no_answer") });
+      return await pick(j, l, i);
     } finally {
       busy = false;
     }
@@ -2955,18 +3006,35 @@ button:focus-visible { outline: none; }
     return { ...j, asked: { ...j.asked, ...(l.file ? { src: l.played } : {}), played: l.played } };
   }
 
-  // A quality the look-up offered: MDM downloads it (its own choice of it, with what it looked the
-  // video up with) without its window. Only the token and the quality's number go.
+  // A quality the look-up offered: MDM downloads it without opening the browser's window.
   async function pick(j, l, i) {
-    if (!l.token || l.picked || !(i >= 0 && i < Math.min(l.choices.length, 100))) return useWindow(playedJob(j, l));
+    if (!l.token || l.picked || !(i >= 0 && i < Math.min(l.choices.length, 100))) return;
     l.picked = true;
-    const s = replyState(await send({ type: "video-pick", token: l.token, choice: i }));
-    if (!s) return endStatus(true);
-    // Downloading, queued, or handed to the app ("sent"): green, with "Show". Anything else (the
-    // look-up forgotten, another window's, an older app): the window.
+    const subMsg =
+      Array.isArray(l.subtitles) && l.subtitles.length && subPick !== undefined
+        ? { type: "video-pick", token: l.token, choice: i, subLang: subPick, ...(subPick && subPickAuto ? { subAuto: true } : {}) }
+        : { type: "video-pick", token: l.token, choice: i };
+    const reply = await within(send(subMsg), LOOKUP_MS);
+    if (!reply || reply.late || (reply.ok === false && !reply.lookup && !reply.gone)) {
+      l.picked = false;
+      return setStatus({ state: "err", text: t("video_no_answer") });
+    }
+    if (reply.fallback) {
+      l.picked = false;
+      return await useWindow(playedJob(j, l));
+    }
+    const s = replyState(reply);
+    if (!s) { l.picked = false; return endStatus(true); }
     const a = lookupAction(s, t, true);
-    if (a.act === "flash") return showFlash(a, l, qualityName(l.choices[i], t));
-    return useWindow(playedJob(j, l));
+    if (a.act === "flash") {
+      if (s.state === "busy") l.picked = false;
+      return showFlash(a, l, qualityName(l.choices[i], t));
+    }
+    if (s.state === "busy") {
+      l.picked = false;
+      return setStatus({ state: "warn", text: t("video_busy") }, 9000);
+    }
+    return await useWindow(playedJob(j, l));
   }
 
   // What a look-up or a choice came to, on the button: green with "Show", grey "off" with "Turn
@@ -3002,7 +3070,7 @@ button:focus-visible { outline: none; }
     if (r.ok) {
       lastShow = r.show || "";
       return direct
-        ? setStatus({ state: "sent", text: t("video_added"), sub: words, acts: lastShow ? [["show", t("video_show")]] : [] }, 6000)
+        ? setStatus({ state: "sent", text: t("video_sent"), sub: words, acts: lastShow ? [["show", t("video_show")]] : [] }, 6000)
         : setStatus({ state: "sent", text: t("video_sent") }, 2600);
     }
     if (r.why === "options") return offStatus();
@@ -3044,6 +3112,12 @@ button:focus-visible { outline: none; }
   // opens and again when the look-up ends.
   function fillMenu() {
     const c = video ? describeNow(video) : null;
+    // Another video: its subtitle pick is not this one's.
+    if (((c && c.key) || "") !== subKey) {
+      subKey = (c && c.key) || "";
+      subPick = undefined;
+      subPickAuto = false;
+    }
     const look = lookOf(c);
     const site = host.replace(/^www\./, "");
     $(".mh .t").textContent = String((look && look.title) || document.title || "").slice(0, 200);
@@ -3129,6 +3203,33 @@ button:focus-visible { outline: none; }
       group("type", t("video_filter_type"), any(f.types), true),
       group("codec", t("video_filter_codec"), any(f.codecs), true),
     ].filter(Boolean);
+    // The video's subtitles: one chip each, and "None"; the pick goes with the quality chosen.
+    const subs = look && Array.isArray(look.subtitles) ? look.subtitles : [];
+    if (subs.length) {
+      const g = document.createElement("div");
+      g.className = "fg";
+      g.setAttribute("role", "group");
+      g.setAttribute("aria-label", t("video_subs"));
+      g.append(span("fl", t("video_subs")));
+      const active = subPick !== undefined ? subPick : typeof look.defaultSub === "string" ? look.defaultSub : "";
+      const addSub = (code, label, automatic = false) => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "fc";
+        b.setAttribute("role", "menuitemradio");
+        b.setAttribute("aria-checked", String(active === code));
+        b.dataset.sub = code;
+        if (automatic) b.dataset.auto = "1";
+        b.textContent = label;
+        g.append(b);
+      };
+      addSub("", t("video_sub_none"));
+      for (const s of subs) {
+        if (!s || typeof s.code !== "string" || !s.code) continue;
+        addSub(s.code, String(s.label || s.code), Boolean(s.automatic));
+      }
+      made.push(g);
+    }
     filters.replaceChildren(...made);
     filters.hidden = !made.length;
   }
@@ -3204,7 +3305,7 @@ button:focus-visible { outline: none; }
     b.type = "button";
     b.setAttribute("role", "menuitem");
     b.className = "top sel";
-    if (Number.isInteger(choice) && choice >= 0) b.dataset.choice = String(choice);
+    if (Number.isInteger(choice) && choice >= 0) { b.dataset.choice = String(choice); b.dataset.token = (lookOf(video ? describeNow(video) : null) || {}).token || ""; }
     else b.dataset.row = file ? "file" : "best";
     const mi = span("mi", "");
     mi.append(arrowIcon.cloneNode(true));
@@ -3224,6 +3325,7 @@ button:focus-visible { outline: none; }
     b.type = "button";
     b.setAttribute("role", "menuitem");
     b.dataset.choice = String(choice);
+    b.dataset.token = (lookOf(video ? describeNow(video) : null) || {}).token || "";
     const { q, f } = lineWords(c, t);
     const fs = span("f", f);
     if (best) fs.append(span("best", t("video_best")));
@@ -3272,8 +3374,16 @@ button:focus-visible { outline: none; }
   // An item of the menu, clicked or by key.
   function runItem(b) {
     if (!b) return;
+    if (b.dataset.sub !== undefined) {
+      subPick = b.dataset.sub;
+      subPickAuto = b.dataset.auto === "1";
+      fillMenu();
+      const same = [...filters.querySelectorAll(".fc")].find((x) => x.dataset.sub === String(subPick));
+      focusItem(same || rows.querySelector("button.sel") || menuItems()[0]);
+      return;
+    }
     if (b.dataset.filter !== undefined) return setFilter(b.dataset.filter, b.dataset.value || "");
-    if (b.dataset.choice !== undefined) return download({ choice: Number(b.dataset.choice) });
+    if (b.dataset.choice !== undefined) return download({ choice: Number(b.dataset.choice), token: b.dataset.token });
     if (b.dataset.row !== undefined) return download();
     run(b.dataset.act);
   }

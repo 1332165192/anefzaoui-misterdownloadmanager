@@ -1708,6 +1708,30 @@ mod tests {
     }
 
     #[test]
+    fn subtitle_renditions_in_master_manifest_become_video_subtitles() {
+        let master = concat!(
+            "#EXTM3U\n",
+            "#EXT-X-MEDIA:TYPE=SUBTITLES,GROUP-ID=\"subs\",NAME=\"Turkish\",LANGUAGE=\"tr\",URI=\"sub_tr.m3u8\"\n",
+            "#EXT-X-MEDIA:TYPE=SUBTITLES,GROUP-ID=\"subs\",NAME=\"English\",LANGUAGE=\"en\",URI=\"sub_en.m3u8\"\n",
+            "#EXT-X-STREAM-INF:BANDWIDTH=2000000,RESOLUTION=1280x720,CODECS=\"avc1.4d401f,mp4a.40.2\",SUBTITLES=\"subs\"\n",
+            "v720.m3u8\n",
+        );
+        let url = Url::parse("https://cdn.test/v/master.m3u8").unwrap();
+        let parsed = Master::parse(master, &url).unwrap();
+        let video = parsed
+            .video("#EXTM3U\n#EXTINF:20.0,\nseg0.ts\n#EXT-X-ENDLIST\n")
+            .unwrap();
+        assert_eq!(
+            video
+                .subtitles
+                .iter()
+                .map(|t| t.code.as_str())
+                .collect::<Vec<_>>(),
+            ["en", "tr"]
+        );
+    }
+
+    #[test]
     fn cross_cdn_hls_strips_cookies_and_credentials() {
         let cdn = Server::start(Arc::new(|path: &str| match path {
             "/v/first.m3u8" => ok(MEDIA),

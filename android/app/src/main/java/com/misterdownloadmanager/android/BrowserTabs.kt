@@ -111,6 +111,12 @@ class BrowserTab(val private: Boolean, var url: String, var title: String = "") 
     var error: String? = null
     var certError = false
 
+    /**
+     * The certificate error that stopped the page (WebView's own: which check failed, and the
+     * certificate the site sent), for the lock's sheet; null while there is none.
+     */
+    var sslError: SslError? = null
+
     /** The page's address as the request threads read it. */
     @Volatile
     var page: String = url
@@ -124,6 +130,12 @@ class BrowserTab(val private: Boolean, var url: String, var title: String = "") 
 
     /** The page's videos (their addresses), and whether it has a player. */
     val media = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
+
+    /**
+     * The page's streams (HLS, DASH playlists), in the order it asked for them: a player asks
+     * for the stream's master playlist first, then for one quality's (#2479).
+     */
+    val streams = java.util.concurrent.CopyOnWriteArrayList<String>()
 
     @Volatile
     var player = false
@@ -202,9 +214,11 @@ class BrowserTab(val private: Boolean, var url: String, var title: String = "") 
         blockMax.set(0)
         checks.set(0)
         media.clear()
+        streams.clear()
         player = false
         error = null
         certError = false
+        sslError = null
     }
 
     /** The blocker's figures for the page, in the log (the measure of its cost). */
@@ -356,6 +370,7 @@ class BrowserTab(val private: Boolean, var url: String, var title: String = "") 
             tab.requests.incrementAndGet()
             val accept = request.requestHeaders["Accept"] ?: request.requestHeaders["accept"] ?: ""
             if (isMedia(address, accept) && tab.media.add(address)) {
+                if (isStream(address)) tab.streams.add(address)
                 view.post { tab.screen?.tabChanged(tab) }
             }
             val page = tab.page
@@ -376,6 +391,7 @@ class BrowserTab(val private: Boolean, var url: String, var title: String = "") 
             // Never past a certificate error.
             handler.cancel()
             tab.certError = true
+            tab.sslError = error
             tab.error = Browser.tr("This site's certificate isn't valid. The page wasn't loaded.")
             tab.screen?.tabChanged(tab)
         }
@@ -453,6 +469,13 @@ class BrowserTab(val private: Boolean, var url: String, var title: String = "") 
             val path = Uri.parse(url).path?.lowercase() ?: return false
             return path.endsWith(".mp4") || path.endsWith(".webm") || path.endsWith(".m3u8") ||
                 path.endsWith(".mpd") || path.endsWith(".mov") || path.endsWith(".m4v") || path.endsWith(".mkv")
+        }
+
+        /** A stream's playlist (HLS, DASH): what a page plays through its player's own code. */
+        fun isStream(url: String): Boolean {
+            if (!url.startsWith("http://") && !url.startsWith("https://")) return false
+            val path = Uri.parse(url).path?.lowercase() ?: return false
+            return path.endsWith(".m3u8") || path.endsWith(".mpd")
         }
 
         /**

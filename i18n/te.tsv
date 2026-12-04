@@ -806,6 +806,10 @@
 #. window title: the addresses whose downloads stay with the browser
 #, machine
 	Addresses left to the browser	బ్రౌజర్‌కు వదిలివేయబడిన చిరునామాలు
+#. text in categories.rs
+#. hint under the category window's Sites box; keep a.com *.a.com as they are
+#, machine
+	Addresses separated by spaces, for example a.com *.a.com; empty takes files from every site	స్పేస్‌లతో వేరుచేసిన చిరునామాలు, ఉదాహరణకు a.com *.a.com; ఖాళీగా ఉంచితే ప్రతి సైట్ నుండి ఫైళ్లను తీసుకుంటుంది
 #. text in phonebrowser.rs
 #. the phone's browser: the shield's sheet: the counts; {ads} = ads and trackers blocked on this page
 #, machine
@@ -6645,6 +6649,10 @@
 #. Allowed certificates window: explanation
 #, machine
 	Sites whose security certificate you chose to trust. Each entry is pinned to that certificate's SHA-256 fingerprint.	మీరు విశ్వసించాలని ఎంచుకున్న భద్రతా సర్టిఫికేట్ ఉన్న సైట్‌లు. ప్రతి ఎంట్రీ ఆ సర్టిఫికేట్ యొక్క SHA-256 ఫింగర్‌ప్రింట్‌కు పిన్ చేయబడింది.
+#. text in categories.rs
+#. label in the category window: the web sites a category takes files from
+#, machine
+	Sites:	సైట్లు:
 #. text in the Link grabber window; text in a download's progress window; text in the Scheduler window; text in the Add torrent window
 #. column title: the file's size
 #. column title: file size
@@ -7573,6 +7581,9 @@
 #. \\n starts a new line: break lines where they fit the translation
 #, machine
 	The selected download is not complete. Are you sure you want to delete\nit from Mister Download Manager list of downloads?	ఎంచుకున్న డౌన్‌లోడ్ పూర్తి కాలేదు. మీరు దీన్ని Mister Download Manager డౌన్‌లోడ్‌ల జాబితా నుండి తొలగించాలనుకుంటున్నారని ఖచ్చితంగా అనుకుంటున్నారా?
+#. text in the Download video window
+#, machine
+	The selected quality is no longer available. Choose another quality.	ఎంచుకున్న నాణ్యత ఇకపై అందుబాటులో లేదు. మరొక నాణ్యతను ఎంచుకోండి.
 #. text in errors.rs
 #, machine
 	the server answered {status}	సర్వర్ {status} అని సమాధానం ఇచ్చింది
@@ -10242,6 +10253,10 @@ extension	No video or sound found on this page yet. Play it, then open this agai
 #, machine
 extension	No video to download here	ఇక్కడ డౌన్‌లోడ్ చేయడానికి వీడియో లేదు
 #. text in the browser extension
+#. video overlay menu chip to download video without subtitles
+#, machine
+extension	None	ఏవీ లేవు
+#. text in the browser extension
 #. under the extension's name in the toolbar button's popup: the browser can't reach the app (why is said below it); short
 #, machine
 extension	Not connected	కనెక్ట్ చేయబడలేదు
@@ -10474,6 +10489,10 @@ extension	Start Mister Download Manager	Mister Download Managerను ప్ర�
 #, machine
 extension	Starting...	ప్రారంభిస్తోంది...
 #. text in the browser extension
+#. video overlay menu filter label for subtitle track selection
+#, machine
+extension	Subtitles	ఉపశీర్షికలు
+#. text in the browser extension
 #. link at the foot of the toolbar button's popup to the creator's GitHub Sponsors page (MDM is free; this is an optional donation)
 #, machine
 extension	Support MDM	MDMకి మద్దతు ఇవ్వండి
@@ -10530,6 +10549,10 @@ extension	These are the downloads of the Mister Download Manager at {server}. Op
 #. why a download stayed with the browser: the app's Options don't capture downloads from this browser (its box is unticked in the list of browsers)
 #, machine
 extension	This browser isn't ticked in Options → General.	ఈ బ్రౌజర్ ఎంపికలు → సాధారణలో టిక్ చేయబడలేదు.
+#. text in the browser extension
+#. browser video download could not use the confirmed lookup; ask the user to select again instead of silently changing the format
+#, machine
+extension	This choice expired. Choose a quality again.	ఈ ఎంపిక గడువు ముగిసింది. నాణ్యతను మళ్ళీ ఎంచుకోండి.
 #. text in the browser extension
 #. choice under Send downloads to: the Mister Download Manager on this computer
 #, machine

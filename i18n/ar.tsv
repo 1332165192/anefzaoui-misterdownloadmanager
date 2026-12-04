@@ -725,6 +725,10 @@
 #. window title in the Options window
 #. window title: the addresses whose downloads stay with the browser
 	Addresses left to the browser	العناوين المتروكة للمستعرض
+#. text in categories.rs
+#. hint under the category window's Sites box; keep a.com *.a.com as they are
+#, machine
+	Addresses separated by spaces, for example a.com *.a.com; empty takes files from every site	العناوين مفصولة بمسافات، على سبيل المثال a.com *.a.com; فارغ يعني أخذ الملفات من كل موقع
 #. text in phonebrowser.rs
 #. the phone's browser: the shield's sheet: the counts; {ads} = ads and trackers blocked on this page
 #, machine
@@ -5688,6 +5692,10 @@
 #. Allowed certificates window: explanation
 #, machine
 	Sites whose security certificate you chose to trust. Each entry is pinned to that certificate's SHA-256 fingerprint.	المواقع التي اخترت الوثوق بشهادتها الأمنية. كل إدخال مثبت ببصمة SHA-256 لتلك الشهادة.
+#. text in categories.rs
+#. label in the category window: the web sites a category takes files from
+#, machine
+	Sites:	المواقع:
 #. text in the Link grabber window; text in a download's progress window; text in the Scheduler window; text in the Add torrent window
 #. column title: the file's size
 #. column title: file size
@@ -6479,6 +6487,9 @@
 #. text in a dialog box
 #. \\n starts a new line: break lines where they fit the translation
 	The selected download is not complete. Are you sure you want to delete\nit from Mister Download Manager list of downloads?	التنزيل المحدد غير مكتمل. هل أنت متأكد من حذفه\nمن قائمة تنزيلات Mister Download Manager؟
+#. text in the Download video window
+#, machine
+	The selected quality is no longer available. Choose another quality.	الجودة المحددة لم تعد متوفرة. اختر جودة أخرى.
 #. text in errors.rs
 	the server answered {status}	أجاب الخادم {status}
 #. text in errors.rs
@@ -8854,6 +8865,10 @@ extension	No video or sound found on this page yet. Play it, then open this agai
 #, machine
 extension	No video to download here	لا يوجد فيديو للتنزيل هنا
 #. text in the browser extension
+#. video overlay menu chip to download video without subtitles
+#, machine
+extension	None	لا شيء
+#. text in the browser extension
 #. under the extension's name in the toolbar button's popup: the browser can't reach the app (why is said below it); short
 #, machine
 extension	Not connected	غير متصل
@@ -9079,6 +9094,10 @@ extension	Start Mister Download Manager	تشغيل Mister Download Manager
 #, machine
 extension	Starting...	قيد البدء...
 #. text in the browser extension
+#. video overlay menu filter label for subtitle track selection
+#, machine
+extension	Subtitles	الترجمات
+#. text in the browser extension
 #. link at the foot of the toolbar button's popup to the creator's GitHub Sponsors page (MDM is free; this is an optional donation)
 extension	Support MDM	ادعم MDM
 #. text in the browser extension
@@ -9131,6 +9150,10 @@ extension	These are the downloads of the Mister Download Manager at {server}. Op
 #. text in the browser extension
 #. why a download stayed with the browser: the app's Options don't capture downloads from this browser (its box is unticked in the list of browsers)
 extension	This browser isn't ticked in Options → General.	لم يتم تحديد هذا المستعرض في خيارات ← عام.
+#. text in the browser extension
+#. browser video download could not use the confirmed lookup; ask the user to select again instead of silently changing the format
+#, machine
+extension	This choice expired. Choose a quality again.	انتهى هذا الاختيار. اختر جودة مرة أخرى.
 #. text in the browser extension
 #. choice under Send downloads to: the Mister Download Manager on this computer
 #, machine

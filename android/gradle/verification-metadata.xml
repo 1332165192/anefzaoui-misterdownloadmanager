@@ -26,17 +26,6 @@
             <sha256 value="78dcb69a1a20e91e72017de9a67104bba1874a7ecc8e6dcdfb2fe1a85de6b362" origin="Of the published file"/>
          </artifact>
       </component>
-      <component group="io.github.junkfood02.youtubedl-android" name="ffmpeg" version="0.18.1">
-         <artifact name="ffmpeg-0.18.1.aar">
-            <sha256 value="0a87ffa6cf912b0fe76c1a99b9107f543ee2f247935fae2c71f0822eb7bc5f49" origin="Published by Maven Central"/>
-         </artifact>
-         <artifact name="ffmpeg-0.18.1.module">
-            <sha256 value="89d9c9577d0a922396cb1c6dad51d004ed8f67b8981f4b5cdf457ec4c8b8a6f7" origin="Published by Maven Central"/>
-         </artifact>
-         <artifact name="ffmpeg-0.18.1.pom">
-            <sha256 value="5f4f089a20eb3240cfccfb0082235e1bd44c8109f26cdd8da10247709bfa5071" origin="Published by Maven Central"/>
-         </artifact>
-      </component>
       <component group="io.github.junkfood02.youtubedl-android" name="library" version="0.18.1">
          <artifact name="library-0.18.1.aar">
             <sha256 value="579b5fb480892b1abc2b218c2089699d52759cc8d7ba256bf876453f0365faef" origin="Published by Maven Central"/>

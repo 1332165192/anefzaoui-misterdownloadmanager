@@ -240,12 +240,14 @@ impl Link {
     }
 }
 
-/// A link's category: a torrent's is Torrents, whatever its name says.
-fn category_of(magnet: bool, name: &str) -> Category {
+/// A link's category: a torrent's is Torrents, whatever its name says; another's by its name and
+/// its site (#385: the page it was found on, else its own address's host).
+fn category_of(magnet: bool, name: &str, url: &Url, referer: Option<&str>) -> Category {
     if magnet {
         Category::Torrents
     } else {
-        Category::of(name)
+        let host = crate::model::site_host(None, referer, url.as_str());
+        Category::of_site(name, host.as_deref())
     }
 }
 
@@ -493,12 +495,13 @@ impl Grabber {
             let folder = is_listing(&url);
             let listed = d.size.is_some() || folder;
             let unticked = d.unticked;
+            let category = category_of(magnet, &name, &url, d.referer.as_deref());
             self.links.push(Link {
                 size: d.size,
                 found: d,
                 url,
                 pkg,
-                category: category_of(magnet, &name),
+                category,
                 name,
                 state: if listed {
                     LinkState::Online
@@ -661,7 +664,7 @@ impl Grabber {
         }
         self.categories = now;
         for l in &mut self.links {
-            l.category = category_of(l.magnet, &l.name);
+            l.category = category_of(l.magnet, &l.name, &l.url, l.found.referer.as_deref());
         }
         let all: Vec<usize> = (0..self.packages.len()).collect();
         self.settle(&all);
@@ -835,7 +838,8 @@ impl Grabber {
                     l.size = info.size;
                     let named = mdm_engine::naming::sanitize(&info.file_name);
                     if l.found.name.is_none() && !named.is_empty() && named != l.name {
-                        l.category = category_of(l.magnet, &named);
+                        l.category =
+                            category_of(l.magnet, &named, &l.url, l.found.referer.as_deref());
                         l.name = named;
                         moved.push(l.pkg);
                     }

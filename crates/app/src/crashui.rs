@@ -194,6 +194,9 @@ struct Shared {
     fetching: Option<(u64, Option<u64>)>,
     /// The symbols couldn't be fetched (why).
     no_symbols: Option<String>,
+    /// A pre-release build's report lacks symbols: none are published for it (only releases'
+    /// are), so none are fetched.
+    unpublished: bool,
     searching: bool,
     found: Option<Found>,
 }
@@ -287,8 +290,14 @@ fn prepare(job: &Job, shared: Arc<Mutex<Shared>>, ctx: egui::Context) {
         else {
             return;
         };
+        // A pre-release (main's builds between releases) has no release, so no symbols to fetch.
+        let pre = version.as_deref().is_some_and(mdm_version::is_pre);
+        if missing && pre && !from_source {
+            tracing::info!("crash report: a pre-release build, its symbols aren't published");
+            set(&shared, &ctx, |s| s.unpublished = true);
+        }
         // The release's symbols, when the stacks need them and they aren't here yet.
-        if let (Some(v), true, false) = (version.as_deref(), missing, from_source)
+        if let (Some(v), true, false, false) = (version.as_deref(), missing, from_source, pre)
             && !mdm_crash::symbols::have(&data, v)
             && dump.is_some()
         {
@@ -476,12 +485,13 @@ impl ReportWindow {
     fn body(&mut self, ui: &mut Ui, o: Pos2) {
         let p = ui.painter().clone();
         let alive = self.app_alive();
-        let (made, fetching, no_symbols, searching, found) = {
+        let (made, fetching, no_symbols, unpublished, searching, found) = {
             let s = self.shared.lock().unwrap_or_else(|e| e.into_inner());
             (
                 s.made.clone(),
                 s.fetching,
                 s.no_symbols.clone(),
+                s.unpublished,
                 s.searching,
                 s.found.clone(),
             )
@@ -599,6 +609,9 @@ impl ReportWindow {
         } else if no_symbols.is_some() {
             // i18n: crash report window: the symbols couldn't be downloaded; the report still works
             Some(crate::i18n::t("The symbols couldn't be fetched: some lines of the report show addresses instead of names (the developers can still read them).").to_owned())
+        } else if unpublished {
+            // i18n: crash report window: this copy is a test build made between releases, whose symbols (names for the report's lines) are not published
+            Some(crate::i18n::t("A pre-release build: its symbols aren't published, so some lines of the report show addresses instead of names (the developers can still read them).").to_owned())
         } else {
             None
         };

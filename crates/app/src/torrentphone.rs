@@ -90,16 +90,32 @@ impl TorrentDialog {
         let t = kit::tones();
         let busy = self.lookup.is_some();
         ui.add_space(8.0);
-        let out = kit::field(
-            ui,
-            id.with("source"),
-            crate::i18n::t("Torrent"),
-            &mut self.source,
-            Keyboard::Url,
-            false,
-            "magnet:?xt=urn:btih:…",
-            None,
-        );
+        // A .torrent opened with Android's picker is a copy in the app's cache: its name shows,
+        // not that path (#2481). An address or a magnet is typed in the field.
+        let submitted = match opened_file_name(&self.source) {
+            Some(name) => {
+                let name = crate::i18n::isolate(&name);
+                // i18n: the phone's Add torrent: under the name of the .torrent file opened with Android's picker
+                let r = Row::new(&name)
+                    .summary(crate::i18n::t("Torrent file"))
+                    .icon(Ico::File);
+                let _ = kit::row(ui, id.with("source-file"), &r);
+                false
+            }
+            None => {
+                kit::field(
+                    ui,
+                    id.with("source"),
+                    crate::i18n::t("Torrent"),
+                    &mut self.source,
+                    Keyboard::Url,
+                    false,
+                    "magnet:?xt=urn:btih:…",
+                    None,
+                )
+                .submitted
+            }
+        };
         let can_look = !busy && !self.source.trim().is_empty();
         let look = kit::wide_button(
             ui,
@@ -118,7 +134,7 @@ impl TorrentDialog {
             false,
         )
         .clicked()
-            || (out.submitted && can_look);
+            || (submitted && can_look);
         if look && busy {
             if let Some(task) = self.lookup_task.take() {
                 task.abort();
@@ -350,5 +366,39 @@ impl TorrentDialog {
             }
             _ => self.phone.rename = None,
         }
+    }
+}
+
+/// The name of the file `source` is when it is a file's path (a .torrent opened with Android's
+/// picker, copied into the app's cache), not an address or a magnet link.
+fn opened_file_name(source: &str) -> Option<String> {
+    let source = source.trim();
+    if source.contains("://") || source.starts_with("magnet:") {
+        return None;
+    }
+    let path = std::path::Path::new(source);
+    if !path.is_absolute() {
+        return None;
+    }
+    path.file_name().map(|n| n.to_string_lossy().into_owned())
+}
+
+#[cfg(test)]
+mod opened_file_tests {
+    use super::*;
+
+    /// #2481: a picked .torrent shows by its name, never the app's cache path; an address or a
+    /// magnet stays in the field.
+    #[test]
+    fn a_picked_torrent_shows_by_its_name() {
+        let picked = std::env::temp_dir().join("picked").join("Some set.torrent");
+        assert_eq!(
+            opened_file_name(&picked.display().to_string()).as_deref(),
+            Some("Some set.torrent")
+        );
+        assert_eq!(opened_file_name("https://site.example/a.torrent"), None);
+        assert_eq!(opened_file_name("magnet:?xt=urn:btih:abc"), None);
+        assert_eq!(opened_file_name("a.torrent"), None);
+        assert_eq!(opened_file_name(""), None);
     }
 }

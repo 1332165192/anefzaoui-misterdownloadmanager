@@ -175,6 +175,11 @@ pub struct Command {
     /// context (`private` must be the look-up's); answered `started` or `queued`, or
     /// `use-window` when it can't be (the Download video window then does it).
     pub video_pick: Option<VideoPick>,
+    /// External subtitle tracks captured by the browser extension (`<track>` elements or
+    /// subtitle network responses) for `video_page` or `video_lookup`.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[schemars(skip)]
+    pub external_subs: Vec<ExternalSub>,
     /// From that button's menu: never show it on this site (a host name) again.
     pub panel_hide_site: Option<String>,
     /// From that button's "Turn on" (after "Never on <site>"): show it on this site again.
@@ -359,6 +364,24 @@ pub struct VideoLookup {
     pub store_id: Option<String>,
 }
 
+/// An external subtitle track captured from the browser (network request or DOM `<track>`),
+/// carried with a video page lookup or download.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
+#[serde(default)]
+pub struct ExternalSub {
+    pub url: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub lang: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub name: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub ext: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub referer: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub origin: Option<String>,
+}
+
 /// A choice made in the browser's quality menu ([`Command::video_pick`]).
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize, schemars::JsonSchema)]
 #[serde(default)]
@@ -369,6 +392,12 @@ pub struct VideoPick {
     pub choice: usize,
     /// The cookie store the choice was made in: the look-up's, or it isn't taken.
     pub store_id: Option<String>,
+    /// Selected subtitle code from [`api::VideoLookupAnswer::subtitles`] (`""` or None for default/none).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sub_lang: Option<String>,
+    /// Whether the selected subtitle is an automatic caption track.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sub_auto: Option<bool>,
 }
 
 impl Command {
@@ -1286,6 +1315,7 @@ mod tests {
                 token: "abc".into(),
                 choice: 2,
                 store_id: None,
+                ..Default::default()
             }),
             startup: true,
             ..Default::default()
@@ -1329,6 +1359,7 @@ mod tests {
                 token: "abc".into(),
                 choice: 3,
                 store_id: Some("firefox-private".into()),
+                ..Default::default()
             })
         );
         let raw: Command =

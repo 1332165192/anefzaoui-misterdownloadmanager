@@ -806,6 +806,10 @@
 #. window title: the addresses whose downloads stay with the browser
 #, machine
 	Addresses left to the browser	ಬ್ರೌಸರ್‌ಗೆ ಬಿಟ್ಟ ವಿಳಾಸಗಳು
+#. text in categories.rs
+#. hint under the category window's Sites box; keep a.com *.a.com as they are
+#, machine
+	Addresses separated by spaces, for example a.com *.a.com; empty takes files from every site	ಸ್ಪೇಸ್‌ಗಳಿಂದ ಬೇರ್ಪಡಿಸಿದ ವಿಳಾಸಗಳು, ಉದಾಹರಣೆಗೆ a.com *.a.com; ಖಾಲಿ ಇದ್ದರೆ ಎಲ್ಲಾ ಸೈಟ್‌ಗಳಿಂದ ಫೈಲ್‌ಗಳನ್ನು ತೆಗೆದುಕೊಳ್ಳುತ್ತದೆ
 #. text in phonebrowser.rs
 #. the phone's browser: the shield's sheet: the counts; {ads} = ads and trackers blocked on this page
 #, machine
@@ -6645,6 +6649,10 @@
 #. Allowed certificates window: explanation
 #, machine
 	Sites whose security certificate you chose to trust. Each entry is pinned to that certificate's SHA-256 fingerprint.	ನೀವು ನಂಬಲು ಆಯ್ಕೆ ಮಾಡಿದ ಸೈಟ್‌ಗಳ ಭದ್ರತಾ ಪ್ರಮಾಣಪತ್ರ. ಪ್ರತಿ ನಮೂದನ್ನು ಆ ಪ್ರಮಾಣಪತ್ರದ SHA-256 ಫಿಂಗರ್‌ಪ್ರಿಂಟ್‌ಗೆ ಪಿನ್ ಮಾಡಲಾಗಿದೆ.
+#. text in categories.rs
+#. label in the category window: the web sites a category takes files from
+#, machine
+	Sites:	ಸೈಟ್‌ಗಳು:
 #. text in the Link grabber window; text in a download's progress window; text in the Scheduler window; text in the Add torrent window
 #. column title: the file's size
 #. column title: file size
@@ -7573,6 +7581,9 @@
 #. \\n starts a new line: break lines where they fit the translation
 #, machine
 	The selected download is not complete. Are you sure you want to delete\nit from Mister Download Manager list of downloads?	ಆಯ್ಕೆಮಾಡಿದ ಡೌನ್‌ಲೋಡ್ ಪೂರ್ಣಗೊಂಡಿಲ್ಲ. ಅದನ್ನು Mister Download Manager ಡೌನ್‌ಲೋಡ್‌ಗಳ ಪಟ್ಟಿಯಿಂದ\nಅಳಿಸಬೇಕೇ?
+#. text in the Download video window
+#, machine
+	The selected quality is no longer available. Choose another quality.	ಆಯ್ಕೆಮಾಡಿದ ಗುಣಮಟ್ಟ ಇನ್ನು ಮುಂದೆ ಲಭ್ಯವಿಲ್ಲ. ಬೇರೆ ಗುಣಮಟ್ಟವನ್ನು ಆಯ್ಕೆಮಾಡಿ.
 #. text in errors.rs
 #, machine
 	the server answered {status}	ಸರ್ವರ್ {status} ಎಂದು ಉತ್ತರಿಸಿದೆ
@@ -10246,6 +10257,10 @@ extension	No video or sound found on this page yet. Play it, then open this agai
 #, machine
 extension	No video to download here	ಇಲ್ಲಿ ಡೌನ್‌ಲೋಡ್ ಮಾಡಲು ವೀಡಿಯೊ ಇಲ್ಲ
 #. text in the browser extension
+#. video overlay menu chip to download video without subtitles
+#, machine
+extension	None	ಯಾವುದೂ ಇಲ್ಲ
+#. text in the browser extension
 #. under the extension's name in the toolbar button's popup: the browser can't reach the app (why is said below it); short
 #, machine
 extension	Not connected	ಸಂಪರ್ಕಗೊಂಡಿಲ್ಲ
@@ -10478,6 +10493,10 @@ extension	Start Mister Download Manager	Mister Download Manager ಪ್ರಾರ�
 #, machine
 extension	Starting...	ಪ್ರಾರಂಭಿಸಲಾಗುತ್ತಿದೆ...
 #. text in the browser extension
+#. video overlay menu filter label for subtitle track selection
+#, machine
+extension	Subtitles	ಉಪಶೀರ್ಷಿಕೆಗಳು
+#. text in the browser extension
 #. link at the foot of the toolbar button's popup to the creator's GitHub Sponsors page (MDM is free; this is an optional donation)
 #, machine
 extension	Support MDM	MDM ಅನ್ನು ಬೆಂಬಲಿಸಿ
@@ -10534,6 +10553,10 @@ extension	These are the downloads of the Mister Download Manager at {server}. Op
 #. why a download stayed with the browser: the app's Options don't capture downloads from this browser (its box is unticked in the list of browsers)
 #, machine
 extension	This browser isn't ticked in Options → General.	ಈ ಬ್ರೌಸರ್ ಅನ್ನು ಆಯ್ಕೆಗಳು → ಸಾಮಾನ್ಯದಲ್ಲಿ ಗುರುತಿಸಲಾಗಿಲ್ಲ.
+#. text in the browser extension
+#. browser video download could not use the confirmed lookup; ask the user to select again instead of silently changing the format
+#, machine
+extension	This choice expired. Choose a quality again.	ಈ ಆಯ್ಕೆಯು ಅವಧಿ ಮೀರಿದೆ. ಗುಣಮಟ್ಟವನ್ನು ಮತ್ತೆ ಆಯ್ಕೆಮಾಡಿ.
 #. text in the browser extension
 #. choice under Send downloads to: the Mister Download Manager on this computer
 #, machine

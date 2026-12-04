@@ -6,6 +6,18 @@ MDM downloads videos from their web pages: YouTube, Vimeo, Dailymotion, Twitch, 
 
 ## Start a video download
 
+With the browser extension, open the menu on **Download video** and choose a video quality or
+an audio format.
+
+When **Options → Downloads → Show start download dialog** is on, MDM opens its video window
+with that choice already selected. Check **Save to** and **File name**, then click **Download Now**
+to start, or **Later** to queue it without starting. **Cancel** closes the window without adding
+a download.
+
+With the setting off, MDM adds the choice directly, starting it or leaving it queued according
+to your download settings. **All qualities and subtitles...** opens the full video window so
+you can choose a quality and subtitles there.
+
 - Give the video's page address to **Add URL** (**Ctrl+N**). MDM recognises video pages and opens the video window, already looking the page up.
 - Or choose **Tasks → Download video from a page...**, paste the address into **Page address** and click **Look up**.
 
@@ -168,6 +180,10 @@ When the video has subtitles, the **Subtitles** list offers them: the uploader's
 - A sound-only choice (**Audio only**, MP3, Opus, FLAC) has no subtitles.
 
 MDM offers the same choice again for the next video when it has that language.
+
+### Subtitles the page's own player shows
+
+Many sites play their subtitles from files of their own (`.vtt`, `.srt`, `.ass`, `.ttml`) that yt-dlp doesn't know of. The browser add-on notes the subtitle tracks the page's player declares and the subtitle files it loads (not the picture strips some players use for previews), and offers them in the **Subtitles** list too, by their name and language, and in the **Download video** button's menu, where **None** downloads the video without them. The one you choose is saved beside the video as SRT when ffmpeg is there (a name already taken gets a number, a file you had is never replaced), and put into the video with **Put them into the video** (MP4, MKV or WebM). Subtitles of an address on your computer or your local network are only taken from a page that is there too.
 
 A site may refuse subtitles when it's asked too often: YouTube does, most of all for its translated captions. The video is saved all the same. MDM asks for the subtitles once more after 20 seconds, and if they still don't come, the **Download complete** window and the download's log say which ones are missing and why. Try them again later. When subtitles meant to go inside the video only come on that second try, they're saved beside it instead.
 

@@ -806,6 +806,10 @@
 #. window title: the addresses whose downloads stay with the browser
 #, machine
 	Addresses left to the browser	브라우저에 남겨진 주소
+#. text in categories.rs
+#. hint under the category window's Sites box; keep a.com *.a.com as they are
+#, machine
+	Addresses separated by spaces, for example a.com *.a.com; empty takes files from every site	주소는 공백으로 구분합니다. 예: a.com *.a.com; 비워두면 모든 사이트의 파일을 가져옵니다
 #. text in phonebrowser.rs
 #. the phone's browser: the shield's sheet: the counts; {ads} = ads and trackers blocked on this page
 #, machine
@@ -6645,6 +6649,10 @@
 #. Allowed certificates window: explanation
 #, machine
 	Sites whose security certificate you chose to trust. Each entry is pinned to that certificate's SHA-256 fingerprint.	보안 인증서를 신뢰하도록 선택한 사이트입니다. 각 항목은 해당 인증서의 SHA-256 지문에 고정됩니다.
+#. text in categories.rs
+#. label in the category window: the web sites a category takes files from
+#, machine
+	Sites:	사이트:
 #. text in the Link grabber window; text in a download's progress window; text in the Scheduler window; text in the Add torrent window
 #. column title: the file's size
 #. column title: file size
@@ -7573,6 +7581,9 @@
 #. \\n starts a new line: break lines where they fit the translation
 #, machine
 	The selected download is not complete. Are you sure you want to delete\nit from Mister Download Manager list of downloads?	선택한 다운로드가 완료되지 않았습니다. Mister Download Manager 다운로드 목록에서 삭제하시겠습니까?
+#. text in the Download video window
+#, machine
+	The selected quality is no longer available. Choose another quality.	선택한 품질을 더 이상 사용할 수 없습니다. 다른 품질을 선택하세요.
 #. text in errors.rs
 #, machine
 	the server answered {status}	서버 응답: {status}
@@ -10242,6 +10253,10 @@ extension	No video or sound found on this page yet. Play it, then open this agai
 #, machine
 extension	No video to download here	여기에는 다운로드할 비디오가 없습니다
 #. text in the browser extension
+#. video overlay menu chip to download video without subtitles
+#, machine
+extension	None	없음
+#. text in the browser extension
 #. under the extension's name in the toolbar button's popup: the browser can't reach the app (why is said below it); short
 #, machine
 extension	Not connected	연결되지 않음
@@ -10474,6 +10489,10 @@ extension	Start Mister Download Manager	Mister Download Manager 시작
 #, machine
 extension	Starting...	시작 중...
 #. text in the browser extension
+#. video overlay menu filter label for subtitle track selection
+#, machine
+extension	Subtitles	자막
+#. text in the browser extension
 #. link at the foot of the toolbar button's popup to the creator's GitHub Sponsors page (MDM is free; this is an optional donation)
 #, machine
 extension	Support MDM	MDM 지원
@@ -10530,6 +10549,10 @@ extension	These are the downloads of the Mister Download Manager at {server}. Op
 #. why a download stayed with the browser: the app's Options don't capture downloads from this browser (its box is unticked in the list of browsers)
 #, machine
 extension	This browser isn't ticked in Options → General.	옵션 → 일반에서 이 브라우저가 선택되지 않았습니다.
+#. text in the browser extension
+#. browser video download could not use the confirmed lookup; ask the user to select again instead of silently changing the format
+#, machine
+extension	This choice expired. Choose a quality again.	이 선택 항목이 만료되었습니다. 품질을 다시 선택하세요.
 #. text in the browser extension
 #. choice under Send downloads to: the Mister Download Manager on this computer
 #, machine

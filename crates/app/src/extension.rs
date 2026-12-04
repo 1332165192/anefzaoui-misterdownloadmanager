@@ -103,13 +103,13 @@ impl Status {
 }
 
 /// Whether `row` (a browser as the window lists it) is among the browsers seen (as Options
-/// names them). Vivaldi, Chromium, Helium, Thorium, Arc and Cra say they are Chrome (no brand of
-/// their own, or Chrome's on purpose): they share Chrome's status. Firefox's forks give their
+/// names them). Vivaldi, Chromium, Helium, Thorium, Arc, Dia and Cra say they are Chrome (no
+/// brand of their own, or Chrome's on purpose): they share Chrome's status. Firefox's forks give their
 /// own name (`capture::browser_named`).
 fn is_seen(seen: &[String], row: &str) -> bool {
     let named = match row {
         "Brave" => "Brave Browser",
-        "Vivaldi" | "Chromium" | "Helium" | "Thorium" | "Arc" | "Cra" => "Google Chrome",
+        "Vivaldi" | "Chromium" | "Helium" | "Thorium" | "Arc" | "Dia" | "Cra" => "Google Chrome",
         other => other,
     };
     seen.iter().any(|b| b == named)

@@ -806,6 +806,10 @@
 #. window title: the addresses whose downloads stay with the browser
 #, machine
 	Addresses left to the browser	ਬ੍ਰਾਊਜ਼ਰ ਲਈ ਛੱਡੇ ਗਏ ਪਤੇ
+#. text in categories.rs
+#. hint under the category window's Sites box; keep a.com *.a.com as they are
+#, machine
+	Addresses separated by spaces, for example a.com *.a.com; empty takes files from every site	ਪਤੇ ਖਾਲੀ ਥਾਵਾਂ ਨਾਲ ਵੱਖਰੇ ਕੀਤੇ ਜਾਂਦੇ ਹਨ, ਉਦਾਹਰਨ ਲਈ a.com *.a.com; ਖਾਲੀ ਹੋਣ 'ਤੇ ਹਰ ਸਾਈਟ ਤੋਂ ਫ਼ਾਈਲਾਂ ਲਿਆਉਂਦਾ ਹੈ
 #. text in phonebrowser.rs
 #. the phone's browser: the shield's sheet: the counts; {ads} = ads and trackers blocked on this page
 #, machine
@@ -6645,6 +6649,10 @@
 #. Allowed certificates window: explanation
 #, machine
 	Sites whose security certificate you chose to trust. Each entry is pinned to that certificate's SHA-256 fingerprint.	ਉਹ ਸਾਈਟਾਂ ਜਿਨ੍ਹਾਂ ਦੇ ਸੁਰੱਖਿਆ ਸਰਟੀਫਿਕੇਟ 'ਤੇ ਤੁਸੀਂ ਭਰੋਸਾ ਕਰਨਾ ਚੁਣਿਆ ਹੈ। ਹਰੇਕ ਐਂਟਰੀ ਉਸ ਸਰਟੀਫਿਕੇਟ ਦੇ SHA-256 ਫਿੰਗਰਪ੍ਰਿੰਟ ਨਾਲ ਪਿੰਨ ਕੀਤੀ ਗਈ ਹੈ।
+#. text in categories.rs
+#. label in the category window: the web sites a category takes files from
+#, machine
+	Sites:	ਸਾਈਟਾਂ:
 #. text in the Link grabber window; text in a download's progress window; text in the Scheduler window; text in the Add torrent window
 #. column title: the file's size
 #. column title: file size
@@ -7573,6 +7581,9 @@
 #. \\n starts a new line: break lines where they fit the translation
 #, machine
 	The selected download is not complete. Are you sure you want to delete\nit from Mister Download Manager list of downloads?	ਚੁਣਿਆ ਗਿਆ ਡਾਊਨਲੋਡ ਪੂਰਾ ਨਹੀਂ ਹੋਇਆ ਹੈ। ਕੀ ਤੁਸੀਂ ਇਸਨੂੰ\nMister Download Manager ਦੀ ਡਾਊਨਲੋਡ ਸੂਚੀ ਵਿੱਚੋਂ ਮਿਟਾਉਣਾ ਚਾਹੁੰਦੇ ਹੋ?
+#. text in the Download video window
+#, machine
+	The selected quality is no longer available. Choose another quality.	ਚੁਣੀ ਗਈ ਗੁਣਵੱਤਾ ਹੁਣ ਉਪਲਬਧ ਨਹੀਂ ਹੈ। ਕੋਈ ਹੋਰ ਗੁਣਵੱਤਾ ਚੁਣੋ।
 #. text in errors.rs
 #, machine
 	the server answered {status}	ਸਰਵਰ ਨੇ {status} ਦਾ ਜਵਾਬ ਦਿੱਤਾ
@@ -10530,6 +10541,10 @@ extension	These are the downloads of the Mister Download Manager at {server}. Op
 #. why a download stayed with the browser: the app's Options don't capture downloads from this browser (its box is unticked in the list of browsers)
 #, machine
 extension	This browser isn't ticked in Options → General.	ਇਹ ਬ੍ਰਾਊਜ਼ਰ ਚੋਣਾਂ → ਆਮ ਵਿੱਚ ਚੁਣਿਆ ਨਹੀਂ ਗਿਆ ਹੈ।
+#. text in the browser extension
+#. browser video download could not use the confirmed lookup; ask the user to select again instead of silently changing the format
+#, machine
+extension	This choice expired. Choose a quality again.	ਇਹ ਚੋਣ ਮਿਆਦ ਪੁੱਗ ਗਈ ਹੈ। ਗੁਣਵੱਤਾ ਦੁਬਾਰਾ ਚੁਣੋ।
 #. text in the browser extension
 #. choice under Send downloads to: the Mister Download Manager on this computer
 #, machine

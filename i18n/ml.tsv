@@ -806,6 +806,10 @@
 #. window title: the addresses whose downloads stay with the browser
 #, machine
 	Addresses left to the browser	ബ്രൗസറിനായി മാറ്റിവെച്ച വിലാസങ്ങൾ
+#. text in categories.rs
+#. hint under the category window's Sites box; keep a.com *.a.com as they are
+#, machine
+	Addresses separated by spaces, for example a.com *.a.com; empty takes files from every site	വിടവിടയായി സ്പേസുകൾ കൊണ്ട് വേർതിരിച്ച വിലാസങ്ങൾ, ഉദാഹരണത്തിന് a.com *.a.com; ശൂന്യമായാൽ എല്ലാ സൈറ്റുകളിൽ നിന്നുമുള്ള ഫയലുകൾ എടുക്കും
 #. text in phonebrowser.rs
 #. the phone's browser: the shield's sheet: the counts; {ads} = ads and trackers blocked on this page
 #, machine
@@ -6640,6 +6644,10 @@
 #. Allowed certificates window: explanation
 #, machine
 	Sites whose security certificate you chose to trust. Each entry is pinned to that certificate's SHA-256 fingerprint.	നിങ്ങൾ വിശ്വസിക്കാൻ തിരഞ്ഞെടുത്ത സൈറ്റുകളുടെ സുരക്ഷാ സർട്ടിഫിക്കറ്റുകൾ. ഓരോ എൻട്രിയും ആ സർട്ടിഫിക്കറ്റിന്റെ SHA-256 ഫിംഗർപ്രിന്റിലേക്ക് പിൻ ചെയ്തിരിക്കുന്നു.
+#. text in categories.rs
+#. label in the category window: the web sites a category takes files from
+#, machine
+	Sites:	സൈറ്റുകൾ:
 #. text in the Link grabber window; text in a download's progress window; text in the Scheduler window; text in the Add torrent window
 #. column title: the file's size
 #. column title: file size
@@ -7568,6 +7576,9 @@
 #. \\n starts a new line: break lines where they fit the translation
 #, machine
 	The selected download is not complete. Are you sure you want to delete\nit from Mister Download Manager list of downloads?	തിരഞ്ഞെടുത്ത ഡൗൺലോഡ് പൂർത്തിയായിട്ടില്ല. ഇത് Mister Download Manager-ന്റെ\nഡൗൺലോഡ് ലിസ്റ്റിൽ നിന്ന് ഇല്ലാതാക്കണോ?
+#. text in the Download video window
+#, machine
+	The selected quality is no longer available. Choose another quality.	തിരഞ്ഞെടുത്ത ഗുണമേന്മ ഇപ്പോൾ ലഭ്യമല്ല. മറ്റൊരു ഗുണമേന്മ തിരഞ്ഞെടുക്കുക.
 #. text in errors.rs
 #, machine
 	the server answered {status}	സെർവർ {status} എന്ന് മറുപടി നൽകി
@@ -10233,6 +10244,10 @@ extension	No video or sound found on this page yet. Play it, then open this agai
 #, machine
 extension	No video to download here	ഇവിടെ ഡൗൺലോഡ് ചെയ്യാൻ വീഡിയോ ഒന്നുമില്ല
 #. text in the browser extension
+#. video overlay menu chip to download video without subtitles
+#, machine
+extension	None	ഒന്നുമില്ല
+#. text in the browser extension
 #. under the extension's name in the toolbar button's popup: the browser can't reach the app (why is said below it); short
 #, machine
 extension	Not connected	ബന്ധിപ്പിച്ചിട്ടില്ല
@@ -10465,6 +10480,10 @@ extension	Start Mister Download Manager	Mister Download Manager ആരംഭി�
 #, machine
 extension	Starting...	ആരംഭിക്കുന്നു...
 #. text in the browser extension
+#. video overlay menu filter label for subtitle track selection
+#, machine
+extension	Subtitles	സബ്‌ടൈറ്റിലുകൾ
+#. text in the browser extension
 #. link at the foot of the toolbar button's popup to the creator's GitHub Sponsors page (MDM is free; this is an optional donation)
 #, machine
 extension	Support MDM	MDM-നെ പിന്തുണയ്ക്കുക
@@ -10521,6 +10540,10 @@ extension	These are the downloads of the Mister Download Manager at {server}. Op
 #. why a download stayed with the browser: the app's Options don't capture downloads from this browser (its box is unticked in the list of browsers)
 #, machine
 extension	This browser isn't ticked in Options → General.	ഓപ്ഷനുകൾ → പൊതുവായത് എന്നതിൽ ഈ ബ്രൗസർ ടിക്ക് ചെയ്തിട്ടില്ല.
+#. text in the browser extension
+#. browser video download could not use the confirmed lookup; ask the user to select again instead of silently changing the format
+#, machine
+extension	This choice expired. Choose a quality again.	ഈ തിരഞ്ഞെടുപ്പ് കാലഹരണപ്പെട്ടു. വീണ്ടും ഒരു ഗുണമേന്മ തിരഞ്ഞെടുക്കുക.
 #. text in the browser extension
 #. choice under Send downloads to: the Mister Download Manager on this computer
 #, machine
