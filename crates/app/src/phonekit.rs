@@ -218,90 +218,154 @@ impl Type {
     }
 }
 
-/// A page's tones (Material 3's roles), from the active theme's phone colours: light and dark
-/// as the theme gives them.
-#[derive(Clone, Copy)]
+/// A page's tones: Material 3's colour roles, MDM's own palette (#2466). Fixed, light and dark:
+/// MDM's board blue (the logo's and the website's, #1F63D6) as primary, neutrals tinted toward
+/// the navy in both modes, MDM's green only for what starts a download. The desktop's theme (its
+/// accent, Classic's Windows blue) no longer recolours the phone. `tools/android/phone-tokens.py`
+/// copies these into Android's own views (`mdm_tokens.xml`); the test below measures every pair.
+#[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Tones {
-    /// The page's background, the bars'.
+    /// The page's background, the app bar's, the list's.
     pub surface: Color32,
-    /// A container on the page (a sheet, a dialog, a chip's or a field's face).
+    /// The lowest container: the navigation bar and rail.
+    pub container_low: Color32,
+    /// A container on the page: a sheet, a dialog, the summary card, a chip's or a field's face.
     pub container: Color32,
-    /// A stronger container (a switch's track while off, a skeleton's shape).
+    /// A stronger container: a file's tile, the search bar.
     pub container_high: Color32,
+    /// The strongest container: a switch's track while off, a skeleton's shape.
+    pub container_highest: Color32,
+    /// Titles and values.
     pub on_surface: Color32,
+    /// Summaries, field names, icons.
     pub on_surface_variant: Color32,
+    /// Timestamps and fine print, quieter than `on_surface_variant` (still 4.5:1).
+    // Used by the list's coming refinement (#2466).
+    #[allow(dead_code)]
+    pub text_tertiary: Color32,
+    /// Outlined buttons, chips, a text field's border (3:1 against the page).
     pub outline: Color32,
+    /// Dividers, bars' edges.
     pub outline_variant: Color32,
+    /// MDM's blue: state and navigation (switches, checks, a focused field, section headers,
+    /// text buttons, a progress bar's fill). Text in it reads at 4.5:1 on every container.
     pub primary: Color32,
     pub on_primary: Color32,
-    /// Text and icons in the accent.
-    pub primary_text: Color32,
+    /// A blue container: a floating button for what isn't a download.
+    // Used by the colour-use step (#2466).
+    #[allow(dead_code)]
+    pub primary_container: Color32,
+    #[allow(dead_code)]
+    pub on_primary_container: Color32,
     /// The navigation bar's indicator, a chosen chip, a tonal button.
     pub secondary_container: Color32,
-    pub error: Color32,
-    /// MDM's green go action (Add link, Start download) and its ink.
+    pub on_secondary_container: Color32,
+    /// MDM's green: only actions that start a download (Add link, Start download), and its ink.
     pub go: Color32,
     pub on_go: Color32,
-    /// The snackbar's face and text (inverse surface).
+    /// Done and good: Complete, a delivered mark, "Resume capability: Yes".
+    pub success: Color32,
+    /// Waiting: paused by a queue, low space.
+    // Used by the list's coming refinement (#2466).
+    #[allow(dead_code)]
+    pub warning: Color32,
+    /// Failure and deletion.
+    pub error: Color32,
+    pub on_error: Color32,
+    /// A failed download's badge, an error banner.
+    // Used by the list's coming refinement (#2466).
+    #[allow(dead_code)]
+    pub error_container: Color32,
+    #[allow(dead_code)]
+    pub on_error_container: Color32,
+    /// A determinate progress bar's track (the fill is `primary`).
+    pub progress_track: Color32,
+    /// The snackbar's face and text (inverse surface), and its action.
     pub inverse: Color32,
     pub on_inverse: Color32,
     pub inverse_primary: Color32,
 }
 
+const fn hex(v: u32) -> Color32 {
+    Color32::from_rgb((v >> 16) as u8, (v >> 8) as u8, v as u8)
+}
+
+/// The light palette (`values/mdm_tokens.xml`).
+pub const LIGHT: Tones = Tones {
+    surface: hex(0xFBFCFE),
+    container_low: hex(0xF4F6FA),
+    container: hex(0xEEF1F6),
+    container_high: hex(0xE6EAF1),
+    container_highest: hex(0xDEE3EB),
+    on_surface: hex(0x111318),
+    on_surface_variant: hex(0x434956),
+    text_tertiary: hex(0x5F6676),
+    outline: hex(0x737A89),
+    outline_variant: hex(0xD5DAE3),
+    primary: hex(0x1F63D6),
+    on_primary: hex(0xFFFFFF),
+    primary_container: hex(0xDAE5FB),
+    on_primary_container: hex(0x0B2C69),
+    secondary_container: hex(0xDDE5F3),
+    on_secondary_container: hex(0x14294D),
+    go: hex(0x57CC5A),
+    on_go: hex(0x08200B),
+    success: hex(0x1B7A26),
+    warning: hex(0x8A5300),
+    error: hex(0xB3261E),
+    on_error: hex(0xFFFFFF),
+    error_container: hex(0xFCDAD6),
+    on_error_container: hex(0x5C0A05),
+    progress_track: hex(0xD3DDF0),
+    inverse: hex(0x2B303B),
+    on_inverse: hex(0xEEF1F6),
+    inverse_primary: hex(0xA9C6FF),
+};
+
+/// The dark palette, on MDM's navy (`values-night/mdm_tokens.xml`).
+pub const DARK: Tones = Tones {
+    surface: hex(0x0C1A33),
+    container_low: hex(0x0F1F3C),
+    container: hex(0x142646),
+    container_high: hex(0x1A2E52),
+    container_highest: hex(0x21375E),
+    on_surface: hex(0xEEF1F6),
+    on_surface_variant: hex(0xC3CAD6),
+    text_tertiary: hex(0x98A1B1),
+    outline: hex(0x8590A4),
+    outline_variant: hex(0x2A3D63),
+    primary: hex(0x8DB5FF),
+    on_primary: hex(0x0A2A63),
+    primary_container: hex(0x1D4590),
+    on_primary_container: hex(0xDAE5FF),
+    secondary_container: hex(0x253A63),
+    on_secondary_container: hex(0xD9E3F8),
+    go: hex(0x57CC5A),
+    on_go: hex(0x08200B),
+    success: hex(0x6BDB6E),
+    warning: hex(0xF2C46B),
+    error: hex(0xFFB4AB),
+    on_error: hex(0x690005),
+    error_container: hex(0x8C1D18),
+    on_error_container: hex(0xFFDAD6),
+    progress_track: hex(0x2A4270),
+    inverse: hex(0xE3E8F1),
+    on_inverse: hex(0x1A2236),
+    inverse_primary: hex(0x1957C2),
+};
+
+/// The tones of the mode the app is in (Android's dark theme, or the desktop's when the phone's
+/// layout is looked at there).
 pub fn tones() -> Tones {
-    let c = crate::theme::colors();
-    let dark = c.dark;
-    let mix = crate::derive::mix;
-    // Material's model: the theme's own accent is the seed. Every theme (Classic, Metro,
-    // Emerald, Aero...) sets it, in light and in dark, so the phone's primary colour and its
-    // tonal containers (the navigation bar's indicator, a chosen chip, a switch) follow the
-    // theme chosen; the neutrals are the phone's own (palette.rs phone.*), light or dark as the
-    // theme is, and the page is exactly the launch screen's colour (mdm_tokens.xml).
-    let primary = c.accent;
-    let surface = c.phone_surface;
-    let on_primary = if luminance(primary) > 0.4 {
-        Color32::BLACK
+    if crate::theme::colors().dark {
+        DARK
     } else {
-        Color32::WHITE
-    };
-    // Text in the accent, dark enough on a light page (4.5:1) and light enough on a dark one.
-    let primary_text = if dark {
-        mix(primary, Color32::WHITE, 0.15)
-    } else if luminance(primary) > 0.2 {
-        mix(primary, Color32::BLACK, 0.35)
-    } else {
-        primary
-    };
-    Tones {
-        surface,
-        container: mix(surface, c.phone_text, if dark { 0.08 } else { 0.04 }),
-        container_high: mix(surface, c.phone_text, if dark { 0.16 } else { 0.10 }),
-        on_surface: c.phone_text,
-        on_surface_variant: c.phone_muted,
-        outline: c.phone_switch_off,
-        outline_variant: c.phone_line,
-        primary,
-        on_primary,
-        primary_text,
-        secondary_container: mix(surface, primary, if dark { 0.30 } else { 0.16 }),
-        error: c.error,
-        go: c.go,
-        on_go: c.go_ink,
-        inverse: if dark {
-            c.phone_text
-        } else {
-            mix(c.phone_text, surface, 0.12)
-        },
-        on_inverse: if dark { c.phone_window } else { surface },
-        inverse_primary: if dark {
-            mix(primary, Color32::BLACK, 0.35)
-        } else {
-            mix(primary, Color32::WHITE, 0.45)
-        },
+        LIGHT
     }
 }
 
 /// A colour's relative luminance (WCAG's), 0 to 1.
+#[cfg(test)]
 fn luminance(c: Color32) -> f32 {
     let lin = |v: u8| {
         let v = f32::from(v) / 255.0;
@@ -683,7 +747,7 @@ pub fn row(ui: &mut Ui, id: Id, r: &Row) -> Response {
                     mid(dp::ICON),
                     dp::ICON,
                     Ico::Check,
-                    ink(t.primary_text),
+                    ink(t.primary),
                     2.2,
                 );
             }
@@ -738,7 +802,7 @@ pub fn switch(ui: &Ui, id: Id, track: Rect, on: bool, enabled: bool, down: bool)
     let fade = |c: Color32| if enabled { c } else { disabled(c) };
     let p = ui.painter();
     let r = track.height() / 2.0;
-    let fill = crate::derive::mix(t.container_high, t.primary, k);
+    let fill = crate::derive::mix(t.container_highest, t.primary, k);
     p.rect_filled(track, r, fade(fill));
     if k < 0.999 {
         p.rect_stroke(
@@ -785,7 +849,7 @@ pub fn section_header(ui: &mut Ui, text: &str) {
         ui,
         text,
         Type::TitleSmall.font(),
-        t.primary_text,
+        t.primary,
         w - 2.0 * dp::MARGIN,
         0,
     );
@@ -850,19 +914,10 @@ pub fn button(
     let resp = ui.interact(hit, id, if live { Sense::click() } else { Sense::hover() });
     let (fill, ink, edge) = match style {
         Style::Filled | Style::Go => (Some(t.go), t.on_go, None),
-        Style::Danger => (
-            Some(t.error),
-            // Ink that reads on it: a dark theme's error red is light.
-            if luminance(t.error) > 0.4 {
-                Color32::BLACK
-            } else {
-                Color32::WHITE
-            },
-            None,
-        ),
-        Style::Tonal => (Some(t.secondary_container), t.on_surface, None),
-        Style::Outlined => (None, t.primary_text, Some(t.outline)),
-        Style::Text => (None, t.primary_text, None),
+        Style::Danger => (Some(t.error), t.on_error, None),
+        Style::Tonal => (Some(t.secondary_container), t.on_secondary_container, None),
+        Style::Outlined => (None, t.primary, Some(t.outline)),
+        Style::Text => (None, t.primary, None),
     };
     let r = rect.height() / 2.0;
     let p = ui.painter();
@@ -1078,7 +1133,7 @@ pub fn app_bar(ui: &mut Ui, rect: Rect, id: Id, bar: &Bar) -> BarOut {
     crate::winui::expose(&r, egui::Role::Label, title, true, None);
     if gate(ui.ctx(), id.with("busy"), busy) {
         let bar = Rect::from_min_max(pos2(rect.min.x, rect.max.y - 4.0), rect.max);
-        linear_busy(ui, bar, t.primary, t.secondary_container);
+        linear_busy(ui, bar, t.primary, t.progress_track);
     }
     out
 }
@@ -1094,7 +1149,7 @@ pub struct Dest<'a> {
 /// chosen) over its label (Label Medium, always shown). The destination a tap asks for.
 pub fn nav_bar(ui: &mut Ui, rect: Rect, id: Id, dests: &[Dest], chosen: usize) -> Option<usize> {
     let t = tones();
-    ui.painter().rect_filled(rect, 0.0, t.container);
+    ui.painter().rect_filled(rect, 0.0, t.container_low);
     let w = rect.width() / dests.len().max(1) as f32;
     let mut picked = None;
     for (k, d) in dests.iter().enumerate() {
@@ -1310,7 +1365,7 @@ pub fn spinner(ui: &Ui, c: Pos2, radius: f32, color: Color32) {
 pub fn skeleton(ui: &Ui, rect: Rect, corner: f32) {
     let t = tones();
     let p = ui.painter().with_clip_rect(rect.intersect(ui.clip_rect()));
-    p.rect_filled(rect, corner, t.container_high);
+    p.rect_filled(rect, corner, t.container_highest);
     if reduced_motion() {
         return;
     }
@@ -1325,7 +1380,7 @@ pub fn skeleton(ui: &Ui, rect: Rect, corner: f32) {
     } else {
         x
     };
-    let hi = crate::derive::mix(t.container_high, t.surface, 0.6);
+    let hi = crate::derive::mix(t.container_highest, t.surface, 0.6);
     let steps = 12;
     for s in 0..steps {
         let f = s as f32 / steps as f32;
@@ -1777,7 +1832,7 @@ fn field_rows(
         if error.is_some() {
             t.error
         } else if focused {
-            t.primary_text
+            t.primary
         } else {
             t.on_surface_variant
         },
@@ -2303,11 +2358,7 @@ pub fn dialog(ctx: &egui::Context, id: Id, d: &mut Dialog) -> DialogOut {
                         &ui,
                         label,
                         Type::BodySmall.font(),
-                        if error.is_some() {
-                            t.error
-                        } else {
-                            t.primary_text
-                        },
+                        if error.is_some() { t.error } else { t.primary },
                         w - 48.0,
                         0,
                     );
@@ -2822,11 +2873,7 @@ pub fn tabs(ui: &mut Ui, rect: Rect, id: Id, labels: &[&str], chosen: usize) -> 
         let resp = ui.interact(cell, id.with(k), Sense::click());
         pressed(ui, cell, &resp, 0.0, t.on_surface);
         let on = k == chosen;
-        let ink = if on {
-            t.primary_text
-        } else {
-            t.on_surface_variant
-        };
+        let ink = if on { t.primary } else { t.on_surface_variant };
         let g = label_galley(ui, label, Type::TitleSmall.font_capped(1.5), ink, w - 16.0);
         let (gw, gh) = (g.size().x, g.size().y);
         ui.painter().galley(
@@ -3233,9 +3280,9 @@ impl Parts {
                         vec2(w - 2.0 * dp::MARGIN, 4.0),
                     )
                 };
-                progress(ui, bar_at(r), 0.42, t.primary, t.secondary_container);
+                progress(ui, bar_at(r), 0.42, t.primary, t.progress_track);
                 let (r, _) = ui.allocate_exact_size(vec2(w, 40.0), Sense::hover());
-                linear_busy(ui, bar_at(r), t.primary, t.secondary_container);
+                linear_busy(ui, bar_at(r), t.primary, t.progress_track);
                 let (r, _) = ui.allocate_exact_size(vec2(w, 56.0), Sense::hover());
                 spinner(
                     ui,
@@ -3740,6 +3787,74 @@ mod tests {
         };
         let mut out = ctx.run_pass(input, |ctx| f(ctx));
         out.textures_delta.clear();
+    }
+
+    /// WCAG's contrast ratio of two colours.
+    fn contrast(a: Color32, b: Color32) -> f32 {
+        let (x, y) = (luminance(a), luminance(b));
+        (x.max(y) + 0.05) / (x.min(y) + 0.05)
+    }
+
+    /// MDM's palette, light and dark (#2466): every text pair reads at 4.5:1 or more, every
+    /// control's edge and a progress bar's fill at 3:1 (WCAG 1.4.3 and 1.4.11), on each surface
+    /// it is drawn on.
+    #[test]
+    fn the_palette_reads() {
+        for (mode, t) in [("light", LIGHT), ("dark", DARK)] {
+            let pages = [t.surface, t.container_low, t.container, t.container_high];
+            let text: [(&str, Color32, &[Color32]); 13] = [
+                ("on_surface", t.on_surface, &pages),
+                ("on_surface_variant", t.on_surface_variant, &pages),
+                ("text_tertiary", t.text_tertiary, &[t.surface, t.container]),
+                ("primary", t.primary, &pages),
+                ("success", t.success, &[t.surface, t.container]),
+                ("warning", t.warning, &[t.surface, t.container]),
+                ("error", t.error, &[t.surface, t.container]),
+                ("on_primary", t.on_primary, &[t.primary]),
+                (
+                    "on_primary_container",
+                    t.on_primary_container,
+                    &[t.primary_container],
+                ),
+                (
+                    "on_secondary_container",
+                    t.on_secondary_container,
+                    &[t.secondary_container],
+                ),
+                ("on_go", t.on_go, &[t.go]),
+                ("on_error", t.on_error, &[t.error]),
+                (
+                    "on_error_container",
+                    t.on_error_container,
+                    &[t.error_container],
+                ),
+            ];
+            for (name, ink, under) in text {
+                for &face in under {
+                    let r = contrast(ink, face);
+                    assert!(r >= 4.5, "{mode} {name} on {face:?}: {r:.2}");
+                }
+            }
+            for (name, ink, face, need) in [
+                ("on_inverse", t.on_inverse, t.inverse, 4.5),
+                ("inverse_primary", t.inverse_primary, t.inverse, 4.5),
+                ("outline", t.outline, t.surface, 3.0),
+                ("outline", t.outline, t.container, 3.0),
+                ("progress fill", t.primary, t.progress_track, 3.0),
+            ] {
+                let r = contrast(ink, face);
+                assert!(r >= need, "{mode} {name}: {r:.2}");
+            }
+        }
+    }
+
+    /// The phone's colours are MDM's own: the desktop's theme (Classic's Windows blue, Emerald's
+    /// green...) doesn't reach them.
+    #[test]
+    fn the_palette_is_mdms_blue() {
+        assert_eq!(LIGHT.primary, Color32::from_rgb(0x1F, 0x63, 0xD6));
+        assert_eq!(DARK.primary, Color32::from_rgb(0x8D, 0xB5, 0xFF));
+        assert_ne!(LIGHT.primary, crate::palette::CLASSIC.light.accent);
     }
 
     /// A sheet shut and opened again over its page comes over the page again (#2454: the page
@@ -4609,7 +4724,7 @@ pub fn notice(
         ),
         dp::ICON,
         ico,
-        t.primary_text,
+        t.primary,
         1.8,
     );
     draw_from_start(ui, g, start_x(card, lead), card.min.y + 16.0);
@@ -4771,7 +4886,7 @@ pub fn rail_width(ui: &Ui, labels: &[&str]) -> f32 {
 /// its indicator over its label. The destination a tap asks for.
 pub fn nav_rail(ui: &mut Ui, rect: Rect, id: Id, dests: &[Dest], chosen: usize) -> Option<usize> {
     let t = tones();
-    ui.painter().rect_filled(rect, 0.0, t.container);
+    ui.painter().rect_filled(rect, 0.0, t.container_low);
     let mut picked = None;
     // Each label on up to two lines, centred (a large font, a long language), never cut; the
     // cells grow with them.

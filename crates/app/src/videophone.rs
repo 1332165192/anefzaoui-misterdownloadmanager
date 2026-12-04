@@ -382,7 +382,7 @@ impl VideoDialog {
                     egui::pos2(bar.min.x + kit::dp::MARGIN, bar.min.y + 4.0),
                     egui::vec2(bar.width() - 2.0 * kit::dp::MARGIN, 4.0),
                 );
-                kit::progress(ui, b, f.clamp(0.0, 1.0), t.primary, t.container_high);
+                kit::progress(ui, b, f.clamp(0.0, 1.0), t.primary, t.progress_track);
             }
             let _ = r;
             ui.ctx()

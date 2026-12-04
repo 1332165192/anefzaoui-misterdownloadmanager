@@ -1555,7 +1555,6 @@ impl AddUrl {
                     self.auth = !self.auth;
                 }
                 if self.auth {
-                    let pal = crate::theme::colors();
                     let mut y = check_y + row_h + 8.0;
                     for (label, password) in [
                         // i18n: noun: the user name and password section
@@ -1567,7 +1566,7 @@ impl AddUrl {
                             o + vec2(pad, y),
                             label,
                             crate::app::phone::font(14.0),
-                            pal.phone_text,
+                            crate::phonekit::tones().on_surface,
                         );
                         let text = if password {
                             &mut self.password
@@ -1713,7 +1712,7 @@ fn phone_address_box(
         if bad {
             t.error
         } else if focused {
-            t.primary_text
+            t.primary
         } else {
             t.on_surface_variant
         },

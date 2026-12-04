@@ -168,6 +168,11 @@ jobs:
         with:
           gradle-version: ${{ env.GRADLE_VERSION }}
 
+      # Android's own views (the browser's chrome, the launch screen) take the phone's colours
+      # from mdm_tokens.xml: it must be what phonekit.rs's palettes say.
+      - name: Design tokens
+        run: python3 -I tools/android/phone-tokens.py --check
+
       - name: Rust for Android
         run: |
           rustup show active-toolchain || rustup toolchain install

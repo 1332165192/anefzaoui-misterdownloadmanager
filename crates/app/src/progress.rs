@@ -1042,9 +1042,9 @@ impl Progress {
                     egui::vec2(w - 2.0 * kit::dp::MARGIN, 4.0),
                 );
                 if frac.is_none() && running {
-                    kit::linear_busy(ui, b, t.primary, t.secondary_container);
+                    kit::linear_busy(ui, b, t.primary, t.progress_track);
                 } else {
-                    kit::progress(ui, b, bar as f32, t.primary, t.secondary_container);
+                    kit::progress(ui, b, bar as f32, t.primary, t.progress_track);
                 }
                 if let Some(e) = &error {
                     let g = kit::layout(ui, e, kit::Type::BodyMedium.font(), t.error, w - 32.0, 0);

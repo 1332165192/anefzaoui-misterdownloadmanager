@@ -164,7 +164,7 @@ impl App {
                             pos2(r2.min.x + 16.0, r2.min.y + 8.0),
                             egui::vec2(w - 32.0, 4.0),
                         );
-                        kit::progress(ui, b, frac, t.primary, t.secondary_container);
+                        kit::progress(ui, b, frac, t.primary, t.progress_track);
                         let of = crate::i18n::fmt(
                             crate::i18n::t("{done} of {size}"),
                             &[
