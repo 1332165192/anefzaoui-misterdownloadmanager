@@ -5,7 +5,7 @@ members = ["crates/*"]
 exclude = ["fuzz"]
 
 [workspace.package]
-version = "0.5.2"
+version = "0.6.0-pre.1"
 edition = "2024"
 rust-version = "1.98"
 license = "GPL-3.0-or-later"
@@ -29,6 +29,8 @@ mdm-mcp = { path = "crates/mcp" }
 mdm-remote = { path = "crates/remote" }
 mdm-tools = { path = "crates/tools" }
 mdm-torrent = { path = "crates/torrent" }
+# The version and its forms (tools/release/version.py is its twin).
+mdm-version = { path = "crates/version" }
 
 # storytold craft-libs (D-003), pinned by commit.
 craft-atomic = { git = "https://github.com/storytold/craft-libs", rev = "3eb5b528b08211844bc5c95c5a4fd169894d52ff" }

@@ -54,6 +54,8 @@ mdm-remote.workspace = true
 mdm-aria2.workspace = true
 mdm-tools.workspace = true
 mdm-torrent.workspace = true
+# The version and the update check's order (help.rs).
+mdm-version.workspace = true
 open.workspace = true
 reqwest.workspace = true
 serde.workspace = true
@@ -180,8 +182,9 @@ libc = "0.2.191"
 brotli = "9.1.1"
 
 [target.'cfg(windows)'.build-dependencies]
-# Embeds the exe icon and version info (build.rs).
+# Embeds the exe icon and version info (build.rs): Windows' four numbers from mdm-version.
 winresource = "0.1"
+mdm-version.workspace = true
 
 [dev-dependencies]
 rcgen.workspace = true

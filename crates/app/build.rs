@@ -31,6 +31,15 @@ fn main() {
     if windows {
         println!("cargo:rerun-if-changed=assets/icons/app/mdm.ico");
         let mut res = winresource::WindowsResource::new();
+        // The four numbers Windows compares (`0.5.65535.1` for 0.6.0-pre.1, `0.6.0.0` for 0.6.0:
+        // a release is never older than its pre-releases); the texts say the version itself.
+        let v = mdm_version::Version::current();
+        let [a, b, c, d] = v.win4().map(u64::from);
+        let packed = (a << 48) | (b << 32) | (c << 16) | d;
+        res.set_version_info(winresource::VersionInfo::FILEVERSION, packed)
+            .set_version_info(winresource::VersionInfo::PRODUCTVERSION, packed)
+            .set("FileVersion", &v.display())
+            .set("ProductVersion", &v.display());
         res.set_icon("assets/icons/app/mdm.ico")
             .set("ProductName", "Mister Download Manager")
             .set("FileDescription", "Mister Download Manager")

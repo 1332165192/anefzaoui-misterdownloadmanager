@@ -19,7 +19,7 @@ on:
   workflow_dispatch:
     inputs:
       version_name:
-        description: "versionName (empty: the workspace's version, Cargo.toml)"
+        description: "versionName (empty: the workspace's version, Cargo.toml; another must have its X.Y.Z)"
         type: string
         default: ""
 
@@ -39,12 +39,26 @@ env:
   CARGO_NDK_VERSION: "4.1.2"
 
 jobs:
+  # Cargo.toml's version and Cargo.lock agree; a tag's run builds only a release's tag (v + Cargo's
+  # version, never a pre-release: RELEASING.md). A run by hand or from a branch may be a
+  # pre-release (unsigned; never published).
+  version:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      - name: One version, and never a pre-release tag
+        run: python3 tools/release/version.py check
+
   # libmdm.so for one edition and one ABI, as the Gradle build's own Rust step makes it
   # (cargoBuild<Edition>, the release profile). Its dependencies' build is cached per ABI (both
   # editions read it; runs on main write it, a tag's run reads main's): MDM's own crates are left
   # out of the cache, as they change with every commit and fat LTO builds them again anyway.
   native:
     name: libmdm.so (${{ matrix.edition }}, ${{ matrix.abi }})
+    needs: version
     runs-on: ubuntu-latest
     timeout-minutes: 180
     strategy:
@@ -230,8 +244,9 @@ jobs:
         env:
           VERSION_NAME: ${{ inputs.version_name }}
         run: |
-          if [ -n "$VERSION_NAME" ] && ! printf '%s' "$VERSION_NAME" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$'; then
-            echo "version_name: $VERSION_NAME isn't a version (0.6.0, 0.6.0-pre)" >&2
+          # Another versionName is MDM's format with Cargo.toml's release (build.gradle.kts checks).
+          if [ -n "$VERSION_NAME" ] && ! python3 tools/release/version.py get base --of "$VERSION_NAME" >/dev/null; then
+            echo "version_name: $VERSION_NAME isn't a version (0.6.0, 0.6.0-pre.1)" >&2
             exit 1
           fi
           node tools/android/build-android.mjs release --unsigned --native "$RUNNER_TEMP/native" \

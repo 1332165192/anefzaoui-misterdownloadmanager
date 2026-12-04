@@ -48,6 +48,9 @@ ROOT_FULL = [
     ".github/actions/**",
     "tools/ci/**",
     "deny.toml",
+    # The version's forms for every build that isn't Rust's (the installers, the add-on's pack, the
+    # release workflows): tools/release/version.py, Cargo.toml's one reader.
+    "tools/release/version.py",
 ]
 
 # Inputs outside a crate's own folder, and what they affect. Every rule that matches a file
@@ -100,6 +103,9 @@ RULES = [
     Rule(".clusterfuzzlite/**", flags=("fuzz",), why="the fuzzing build"),
     # mdm-tools' tests read the FFmpeg build list.
     Rule("tools/release/ffmpeg-builds.txt", crates=("mdm-tools",), why="include_str! in ffmpeg.rs and mesa.rs"),
+    # The version's truth table: mdm-version's tests and the extension's (displayVersion) read it.
+    Rule("tools/release/version-cases.json", crates=("mdm-version",), flags=("extension",),
+         why="include_str! in mdm-version's tests; tools/extension/test.mjs"),
     # Installers: their scripts name the files the updater looks for (mdm-tools' update.rs
     # reads them; the app's lib.rs reads Linux's); the rest is Windows' and macOS'.
     Rule("tools/installer/build-linux.sh", crates=("mdm-app", "mdm-tools"),

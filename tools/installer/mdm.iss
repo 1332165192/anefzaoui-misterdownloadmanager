@@ -1,6 +1,6 @@
 ; Mister Download Manager's Windows installer (Inno Setup 6). Built by tools/installer/build.ps1,
-; which passes /DAppVersion=..., /DArch=... and /DBin=... and, when a certificate is set up,
-; /DSign with /Smdmsign=...
+; which passes /DAppVersion=..., /DFileVersion=..., /DArch=... and /DBin=... and, when a
+; certificate is set up, /DSign with /Smdmsign=...
 ;
 ; Install for the current user (no administrator rights, %LOCALAPPDATA%\Programs) or for
 ; everyone (Program Files); the wizard asks. Tasks: browser integration (native messaging host
@@ -9,8 +9,14 @@
 ; whether to keep the download list and settings; removing them also removes MDM's sign-ins from
 ; Windows Credential Manager (misterdownloadmanager --forget-sign-ins).
 
+; The version, from tools/release/version.py (build.ps1): AppVersion its display form (0.6.0, or
+; 0.6.0-pre.1 between releases), FileVersion Windows' four numbers (win4: 0.6.0.0, 0.5.65535.1,
+; ordered as the versions are). Never written here: Cargo.toml is the one source.
 #ifndef AppVersion
-  #define AppVersion "0.5.2"
+  #error AppVersion is not set: build with tools/installer/build.ps1 (tools/release/version.py)
+#endif
+#ifndef FileVersion
+  #error FileVersion is not set: build with tools/installer/build.ps1 (tools/release/version.py)
 #endif
 #define AppName "Mister Download Manager"
 #define AppExe "misterdownloadmanager.exe"
@@ -78,7 +84,10 @@ ChangesAssociations=yes
 ; AppMutex isn't used because it would refuse to start before that. Restart Manager is the
 ; fallback for anything else holding the files (a browser running the host).
 CloseApplications=yes
-VersionInfoVersion={#AppVersion}
+VersionInfoVersion={#FileVersion}
+VersionInfoTextVersion={#AppVersion}
+VersionInfoProductVersion={#FileVersion}
+VersionInfoProductTextVersion={#AppVersion}
 VersionInfoCompany=Ahmed Nefzaoui
 VersionInfoDescription={#AppName} setup
 VersionInfoProductName={#AppName}

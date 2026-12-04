@@ -75,8 +75,8 @@ The APKs are `app/build/outputs/apk/<edition>/debug/app-<edition>-debug.apk`; in
 `adb install -r`. Other properties: `-Pmdm.cargoProfile=dev` (a quicker, larger `libmdm.so`;
 CI uses `android-ci`, the release's optimisation without its whole-program pass),
 `-Pmdm.skipCargo=true` (use the `libmdm.so` an earlier build left), `-Pmdm.sevenZipRar=false`
-(7-Zip without its RAR code), `-Pmdm.versionName=0.6.0-pre` (another versionName than the
-workspace's). Each edition's Rust build has its own target folder (`android-<edition>` under
+(7-Zip without its RAR code), `-Pmdm.versionName=<X.Y.Z…>` (another versionName of the workspace's release, for exceptions:
+the workspace's own already says `0.6.0-pre.1` between releases). Each edition's Rust build has its own target folder (`android-<edition>` under
 `CARGO_TARGET_DIR`, else under the repository's `target/`). The versionCode comes from git:
 the minutes from 2026-01-01 to the commit's time ([RELEASING.md](RELEASING.md#the-version)).
 

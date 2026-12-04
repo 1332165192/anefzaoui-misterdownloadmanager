@@ -57,6 +57,9 @@ function fakeApi({
   lookup,
   // The page's links, as the right-click menu's script collects them (pageLinks).
   pageLinks = ["https://x/1.zip", "https://x/2.zip"],
+  // The packed manifest's version fields (pack.ps1: `version`, and `version_name` for a pre-release
+  // on Chromium and Safari).
+  manifest = { version: "0.2.5" },
   // What pageImages found in each frame (#1781), frame 0 first; none: the page can't be read.
   pageImages,
   // tabs.query's answer for the active tab of the window last used (#607).
@@ -185,7 +188,7 @@ function fakeApi({
         return typeof reply === "function" ? reply(m) : reply;
       },
       getManifest: () => ({
-        version: "0.2.5",
+        ...manifest,
         content_scripts: [{ js: ["video.js"], ...(videoExcludes ? { exclude_matches: videoExcludes } : {}) }, { js: ["page.js"] }],
         permissions: [...(safari ? [] : ["downloads"]), ...(proxyPerm === "required" ? ["proxy"] : [])],
         ...(safari ? { browser_specific_settings: { safari: {} } } : {}),
@@ -788,6 +791,46 @@ const ok = (what) => {
   assert.notEqual(store.status && store.status.why, "update-app");
   ok("a bug-fix version behind: no update-app");
 }
+
+// The version: the same table tools/release/version.py and crates/version are tested against
+// (version-cases.json). Chromium and Safari read `version_name`; Firefox, the number decoded.
+{
+  const cases = JSON.parse(readText("../../tools/release/version-cases.json"));
+  const { api } = fakeApi({ firefox: true });
+  const g = load(api, true);
+  for (const row of cases.rows) {
+    assert.equal(g.displayVersion({ version: row.addon }), row.display, `Firefox: ${row.addon}`);
+    const named = row.addon_name ? { version: row.addon, version_name: row.addon_name } : { version: row.addon };
+    assert.equal(g.displayVersion(named), row.display, `Chromium: ${row.addon}`);
+  }
+  ok("the add-on's version reads back as the app's (version-cases.json)");
+}
+
+// What the add-on sends and shows: the display version, from either manifest.
+for (const [firefox, manifest] of [
+  [true, { version: "0.5.65535.1" }],
+  [false, { version: "0.5.65535.1", version_name: "0.6.0-pre.1" }],
+]) {
+  const { api, store, listeners, calls } = fakeApi({ firefox, manifest, rules: { version: "0.6.0-pre.1" } });
+  load(api, firefox);
+  listeners.startup();
+  await settle();
+  const sent = calls.filter((c) => c[0] === "native").map((c) => c[2]);
+  assert.ok(sent.length && sent.every((m) => m.v === "0.6.0-pre.1"), "v: the display version");
+  assert.notEqual(store.status && store.status.why, "update-app", "a 0.6.0-pre.1 app with its own add-on");
+  ok(`${firefox ? "Firefox" : "Chromium"}: a pre-release add-on says 0.6.0-pre.1`);
+}
+
+// A pre-release add-on and the release before it (0.5.2, the app's latest release): no nudge, there
+// is nothing to update to; an app older than that release still gets it.
+for (const [app, nudged] of [["0.5.2", false], ["0.4.1", true], ["0.6.0", false], ["0.6.0-pre.1", false]]) {
+  const { api, store, listeners } = fakeApi({ firefox: false, manifest: { version: "0.5.65535.1", version_name: "0.6.0-pre.1" }, rules: { version: app } });
+  load(api, false);
+  listeners.startup();
+  await settle();
+  assert.equal(store.status && store.status.why === "update-app", nudged, `app ${app}`);
+}
+ok("a pre-release add-on nudges only an app older than the latest release");
 
 // Files the browser would open (a PDF): a session rule makes them downloads, for the listed types
 // only; none when the app says not to.
