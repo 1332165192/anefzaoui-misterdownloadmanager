@@ -100,7 +100,7 @@ impl App {
                     b,
                     id.with("go"),
                     crate::i18n::t("Move"),
-                    Style::Filled,
+                    Style::Primary,
                     true,
                     false,
                 )

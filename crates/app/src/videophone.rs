@@ -1012,7 +1012,7 @@ impl VideoDialog {
                     id.with("sign-in"),
                     // i18n: the phone's Download video page, under "this site lets only signed-in viewers have this video": opens the site in MDM's own browser to sign in there
                     crate::i18n::t("Sign in with MDM's browser"),
-                    kit::Style::Filled,
+                    kit::Style::Primary,
                     true,
                     false,
                 )
@@ -1044,7 +1044,7 @@ impl VideoDialog {
                     id.with("signed-in"),
                     // i18n: the phone's Download video page: the user signed in to the site in MDM's browser; the page is looked up again with that sign-in
                     crate::i18n::t("Signed in, try again"),
-                    kit::Style::Filled,
+                    kit::Style::Primary,
                     true,
                     false,
                 )

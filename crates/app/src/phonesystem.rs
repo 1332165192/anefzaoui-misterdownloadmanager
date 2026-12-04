@@ -583,7 +583,7 @@ impl App {
                         (crate::i18n::t("Stop"), kit::Style::Tonal)
                     } else {
                         // i18n: the phone's queue card: start the queue now
-                        (crate::i18n::t("Start"), kit::Style::Go)
+                        (crate::i18n::t("Start"), kit::Style::Tonal)
                     };
                     let (card, tapped) = kit::queue_card(
                         ui,
@@ -645,7 +645,7 @@ impl App {
         };
         let corner = pos2(kit::end_x(page, 16.0), page.max.y - 16.0 - lift);
         // i18n: the phone's Queues tab: the button that makes a new queue
-        let (r, _) = kit::fab(
+        let (r, _) = kit::fab_blue(
             ui,
             corner,
             egui::Id::unique("phone-new-queue"),
@@ -1504,7 +1504,7 @@ impl App {
             egui::Id::unique("phone-welcome-go"),
             crate::i18n::t("Get started"),
             // The app's one accent, as the empty list's button (minor 28).
-            kit::Style::Filled,
+            kit::Style::Primary,
             true,
             false,
         )
@@ -1823,7 +1823,7 @@ impl App {
                     second,
                     egui::Id::unique("phone-crash-send"),
                     crate::i18n::t("Send on GitHub"),
-                    kit::Style::Filled,
+                    kit::Style::Primary,
                     true,
                     false,
                 )

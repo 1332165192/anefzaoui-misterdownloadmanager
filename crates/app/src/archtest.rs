@@ -968,7 +968,7 @@ impl DamagedDialog {
             &[],
             &[
                 (crate::i18n::t("Close"), kit::Style::Outlined, true),
-                (crate::i18n::t("Redownload"), kit::Style::Filled, true),
+                (crate::i18n::t("Redownload"), kit::Style::Go, true),
             ],
         ) {
             AskOut::Button(1) => Outcome::Done(true),

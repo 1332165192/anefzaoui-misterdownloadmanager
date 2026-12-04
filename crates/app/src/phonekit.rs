@@ -251,11 +251,8 @@ pub struct Tones {
     /// text buttons, a progress bar's fill). Text in it reads at 4.5:1 on every container.
     pub primary: Color32,
     pub on_primary: Color32,
-    /// A blue container: a floating button for what isn't a download.
-    // Used by the colour-use step (#2466).
-    #[allow(dead_code)]
+    /// A blue container: a floating button for what isn't a download (New queue).
     pub primary_container: Color32,
-    #[allow(dead_code)]
     pub on_primary_container: Color32,
     /// The navigation bar's indicator, a chosen chip, a tonal button.
     pub secondary_container: Color32,
@@ -875,20 +872,23 @@ pub fn divider(ui: &mut Ui, inset: f32) {
 
 /// A button's look.
 ///
-/// One colour rule for the whole phone: a screen's main action, the one filled button, is
-/// MDM's green (Add link, Start download, Download, Get started, Open the browser, a dialog's
-/// main button alike); a deletion's is red ([`Style::Danger`]). The theme's accent (blue) marks
-/// state and links only: switches, checks and radios, a chosen chip, the navigation's
+/// The phone's colour rule (#2466, the website's "green by law"): MDM's green fills only an
+/// action that starts or restarts a download ([`Style::Go`]: Start download, Download now, a
+/// failed look-up's Try again), at most one a screen. A screen's other main action is MDM's
+/// blue ([`Style::Primary`]: Move, Save, Get started, a dialog's OK), a deletion's red
+/// ([`Style::Danger`]); what changes state back and forth (Pause and Resume all, a queue's
+/// Start and Stop) is tonal, so it doesn't change colour as it changes what it does. Blue also
+/// marks state and links: switches, checks and radios, a chosen chip, the navigation's
 /// indicator, a focused field, section headers, text buttons.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Style {
-    /// The page's main action: MDM's green, as [`Style::Go`].
-    Filled,
-    /// MDM's green go action (Start download).
+    /// The screen's one filled button when it isn't a download: MDM's blue.
+    Primary,
+    /// MDM's green: an action that starts a download.
     Go,
     /// A main action that deletes: the error colour's face.
     Danger,
-    /// A secondary action: a tonal face.
+    /// A secondary action, or one that toggles: a tonal face.
     Tonal,
     /// An outlined one.
     Outlined,
@@ -913,7 +913,8 @@ pub fn button(
     let live = enabled && !busy;
     let resp = ui.interact(hit, id, if live { Sense::click() } else { Sense::hover() });
     let (fill, ink, edge) = match style {
-        Style::Filled | Style::Go => (Some(t.go), t.on_go, None),
+        Style::Primary => (Some(t.primary), t.on_primary, None),
+        Style::Go => (Some(t.go), t.on_go, None),
         Style::Danger => (Some(t.error), t.on_error, None),
         Style::Tonal => (Some(t.secondary_container), t.on_secondary_container, None),
         Style::Outlined => (None, t.primary, Some(t.outline)),
@@ -2122,7 +2123,7 @@ pub fn form_sheet(ctx: &egui::Context, id: Id, f: &mut Form) -> FormOut {
                 go_r,
                 id.with("form-go"),
                 &action,
-                Style::Filled,
+                Style::Primary,
                 true,
                 false,
             )
@@ -2778,10 +2779,16 @@ pub fn chip_width(ui: &Ui, label: &str, on: bool) -> f32 {
 }
 
 /// An extended floating action button whose end and bottom are at `corner` (screen): 56 dp
-/// tall, 16 dp corners, MDM's green go face with its icon and label, and its shadow. Returns its
-/// response and its rect.
+/// tall, 16 dp corners, MDM's green go face with its icon and label, and its shadow: the
+/// screen's download action (Add link). Returns its response and its rect.
 pub fn fab(ui: &mut Ui, corner: Pos2, id: Id, ico: Ico, label: &str) -> (Response, Rect) {
-    fab_folding(ui, corner, id, ico, label, false)
+    fab_with(ui, corner, id, ico, label, false, true)
+}
+
+/// [`fab`] for an action that isn't a download (New queue): MDM's blue container, so green
+/// stays for what starts a download.
+pub fn fab_blue(ui: &mut Ui, corner: Pos2, id: Id, ico: Ico, label: &str) -> (Response, Rect) {
+    fab_with(ui, corner, id, ico, label, false, false)
 }
 
 /// [`fab`] that folds to its icon alone (56 × 56 dp, its label read out still) while `folded`:
@@ -2794,11 +2801,28 @@ pub fn fab_folding(
     label: &str,
     folded: bool,
 ) -> (Response, Rect) {
+    fab_with(ui, corner, id, ico, label, folded, true)
+}
+
+fn fab_with(
+    ui: &mut Ui,
+    corner: Pos2,
+    id: Id,
+    ico: Ico,
+    label: &str,
+    folded: bool,
+    go: bool,
+) -> (Response, Rect) {
     let t = tones();
+    let (face, ink) = if go {
+        (t.go, t.on_go)
+    } else {
+        (t.primary_container, t.on_primary_container)
+    };
     let font = Type::LabelLarge.font_capped(1.5);
     let full = ui
         .painter()
-        .layout_no_wrap(label.to_owned(), font.clone(), t.on_go)
+        .layout_no_wrap(label.to_owned(), font.clone(), ink)
         .size()
         .x
         + 16.0
@@ -2823,8 +2847,8 @@ pub fn fab_folding(
         color: Color32::from_black_alpha(60),
     };
     ui.painter().add(shadow.as_shape(rect, 16.0));
-    ui.painter().rect_filled(rect, 16.0, t.go);
-    pressed(ui, rect, &resp, 16.0, t.on_go);
+    ui.painter().rect_filled(rect, 16.0, face);
+    pressed(ui, rect, &resp, 16.0, ink);
     // The icon 28 dp in: before the label, or in the middle when folded.
     let ix = start_x(rect, 28.0);
     icon(
@@ -2832,11 +2856,11 @@ pub fn fab_folding(
         pos2(ix, rect.center().y),
         dp::ICON,
         ico,
-        t.on_go,
+        ink,
         2.4,
     );
     if open > 0.0 {
-        let g = label_galley(ui, label, font, t.on_go.gamma_multiply(open), full);
+        let g = label_galley(ui, label, font, ink.gamma_multiply(open), full);
         let gh = g.size().y;
         let gx = if rtl() {
             rect.max.x - 16.0 - 24.0 - 12.0 - g.size().x
@@ -2844,7 +2868,7 @@ pub fn fab_folding(
             rect.min.x + 16.0 + 24.0 + 12.0
         };
         let clip = ui.painter().with_clip_rect(rect.intersect(ui.clip_rect()));
-        clip.galley(pos2(gx, rect.center().y - gh / 2.0), g, t.on_go);
+        clip.galley(pos2(gx, rect.center().y - gh / 2.0), g, ink);
     }
     crate::winui::expose(&resp, egui::Role::Button, label, true, None);
     (resp, rect)
@@ -3148,7 +3172,7 @@ pub fn empty_state(
                 b,
                 Id::unique(("kit-empty", title)),
                 a,
-                Style::Filled,
+                Style::Primary,
                 true,
                 false,
             )
@@ -3424,7 +3448,7 @@ impl Parts {
             b,
             id.with(2),
             tr("Connecting..."),
-            Style::Filled,
+            Style::Primary,
             true,
             busy,
         )
@@ -3846,6 +3870,67 @@ mod tests {
                 assert!(r >= need, "{mode} {name}: {r:.2}");
             }
         }
+    }
+
+    /// Green by law (#2466): MDM's green fills only what starts or restarts a download, at
+    /// most one a screen. Each `Style::Go` in the app's code is one of those (Start download,
+    /// Download now, a look-up's Try again, Redownload, a queue page's Start now, a grabber's
+    /// Start, a download's or a torrent's Resume, a batch's Add, the video sheet's Download);
+    /// a new one means checking the rule, then this list.
+    #[test]
+    fn green_only_starts_downloads() {
+        let allowed: &[(&str, usize)] = &[
+            ("archtest.rs", 1),
+            ("batchphone.rs", 1),
+            ("dialogs.rs", 2),
+            ("galleryphone.rs", 1),
+            ("grabberphone.rs", 1),
+            // The button's own match arm, and the parts page's Start download.
+            ("phonekit.rs", 2),
+            ("phonesystem.rs", 1),
+            ("phonetorrent.rs", 1),
+            ("progress.rs", 1),
+            ("torrentphone.rs", 1),
+            ("videodlg.rs", 1),
+            ("videophone.rs", 1),
+        ];
+        // Split, so this test's own text isn't counted.
+        let go = concat!("Style::", "Go");
+        let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
+        let mut found = Vec::new();
+        for entry in std::fs::read_dir(&dir).unwrap() {
+            let path = entry.unwrap().path();
+            if path.extension().is_none_or(|e| e != "rs") {
+                continue;
+            }
+            let text = std::fs::read_to_string(&path).unwrap();
+            // Every `Style::Go` outside comments (not `Style::Golden`, were there one).
+            let n: usize = text
+                .lines()
+                .filter(|l| !l.trim_start().starts_with("//"))
+                .map(|l| {
+                    l.match_indices(go)
+                        .filter(|(at, m)| {
+                            l[at + m.len()..]
+                                .chars()
+                                .next()
+                                .is_none_or(|c| !c.is_alphanumeric() && c != '_')
+                        })
+                        .count()
+                })
+                .sum();
+            if n > 0 {
+                found.push((path.file_name().unwrap().to_string_lossy().into_owned(), n));
+            }
+        }
+        found.sort();
+        let mut want: Vec<(String, usize)> =
+            allowed.iter().map(|(f, n)| ((*f).to_owned(), *n)).collect();
+        want.sort();
+        assert_eq!(
+            found, want,
+            "a green button was added or removed: see Style"
+        );
     }
 
     /// The phone's colours are MDM's own: the desktop's theme (Classic's Windows blue, Emerald's
@@ -4505,7 +4590,7 @@ pub fn time_sheet(ctx: &egui::Context, id: Id, p: &mut TimePick) -> TimeOut {
                 id.with("set"),
                 // i18n: the phone's time picker (a part of a video): its button that sets the time picked
                 crate::i18n::t("Set"),
-                Style::Filled,
+                Style::Primary,
                 true,
                 false,
             )

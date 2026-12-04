@@ -443,7 +443,7 @@ impl ChecksumDialog {
                     b,
                     id.with("go"),
                     primary,
-                    Style::Filled,
+                    Style::Primary,
                     valid,
                     checking,
                 )

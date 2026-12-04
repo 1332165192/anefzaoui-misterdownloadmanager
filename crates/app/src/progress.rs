@@ -1141,10 +1141,11 @@ impl Progress {
                     kit::from_start(x0 + dir * (bw + 8.0), foot.min.y + 16.0, bw, 48.0),
                     egui::Id::unique(("progress-phone-pause", item.id)),
                     crate::i18n::t(pause_label),
+                    // Resume starts the download again: green; Pause tonal.
                     if resumes {
                         kit::Style::Go
                     } else {
-                        kit::Style::Filled
+                        kit::Style::Tonal
                     },
                     kind != ButtonKind::Disabled,
                     false,

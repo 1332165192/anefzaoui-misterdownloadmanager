@@ -8,9 +8,8 @@
 //! as sheets rising from the bottom (Add a link). Everything a command does is the desktop's
 //! ([`App::run`]): only the layout differs.
 //!
-//! Every colour is the active theme's (`palette.rs`, its `phone.*` roles and MDM's green `go`):
-//! Windows 11's light window and MDM's navy board in dark, as the phone's own light or dark
-//! setting picks (`theme::update`).
+//! Every colour is MDM's own palette (`phonekit::tones`, light or dark as the phone's own
+//! setting picks, `theme::update`); MDM's green only for what starts a download.
 //!
 //! `MDM_PHONE=1` lays the main window out so on a desktop too, to look at it (a test copy's
 //! window, as `MDM_ZOOM`).
@@ -1608,38 +1607,35 @@ impl App {
             .iter()
             .filter_map(|i| i.size.map(|s| s.saturating_sub(i.downloaded)))
             .sum();
-        // The button: Pause all, or the queue's Start / Stop.
-        let (label, go, enabled, cmd) = match self.view {
+        // The button: Pause all, or the queue's Start / Stop; tonal in every state, so it doesn't
+        // change colour family as it changes what it does (green is for what starts a download).
+        let (label, enabled, cmd) = match self.view {
             View::Queue(q) if queues => {
                 if self.queues.get(q).is_some_and(|q| q.running) {
                     (
                         crate::i18n::tc("toolbar", "Stop Queue"),
-                        false,
                         true,
                         Cmd::StopQueue(q),
                     )
                 } else {
                     (
                         crate::i18n::tc("toolbar", "Start Queue"),
-                        true,
                         self.queues.get(q).is_some_and(|q| !q.items.is_empty()),
                         Cmd::StartQueue(q),
                     )
                 }
             }
             // Pause all while something runs; else Resume all for what is paused (failed ones
-            // alone have their own Retry on their rows: no green button for them, minor 2).
+            // alone have their own Retry on their rows, minor 2).
             _ if !self.can_stop_all() && paused > 0 => (
                 // i18n: the phone's summary card: a button that resumes every paused or failed download
                 crate::i18n::t("Resume all"),
-                true,
                 true,
                 Cmd::ResumeAll,
             ),
             _ => (
                 // i18n: the phone's summary card: a button that pauses every running download
                 crate::i18n::t("Pause all"),
-                false,
                 self.can_stop_all(),
                 Cmd::StopAll,
             ),
@@ -1783,11 +1779,7 @@ impl App {
                 button_r,
                 egui::Id::unique(("phone-summary-button", queues)),
                 label,
-                if go {
-                    kit::Style::Go
-                } else {
-                    kit::Style::Tonal
-                },
+                kit::Style::Tonal,
                 enabled,
                 false,
             )
@@ -1852,11 +1844,7 @@ impl App {
             button_r,
             egui::Id::unique(("phone-summary-button", queues)),
             label,
-            if go {
-                kit::Style::Go
-            } else {
-                kit::Style::Tonal
-            },
+            kit::Style::Tonal,
             enabled,
             false,
         )
@@ -3176,8 +3164,9 @@ pub(crate) fn kind_ink(name: &str) -> egui::Color32 {
     }
 }
 
-/// A row's own button at `screen`: Pause while it runs, Resume when it can go on (both in the
-/// accent), its folder when it is done.
+/// A row's own button at `screen`: Pause while it runs, Resume when it can go on, its folder
+/// when it is done, Retry when it failed; all in the icons' neutral ink, as Material's list
+/// items have (the row's bar and text say its state; red stays for the failure's own words).
 fn row_button(ui: &Ui, screen: egui::Rect, state: RowState, name: &str, r: &egui::Response) {
     let c = screen.center();
     if r.is_pointer_button_down_on() {
@@ -3190,13 +3179,13 @@ fn row_button(ui: &Ui, screen: egui::Rect, state: RowState, name: &str, r: &egui
     let (ico, ink, label) = match state {
         RowState::Running => (
             Ico::Pause,
-            crate::phonekit::tones().primary,
+            crate::phonekit::tones().on_surface_variant,
             // i18n: a download's own button in the phone's list; {name} its file's name
             crate::i18n::t("Pause {name}"),
         ),
         RowState::Stopped => (
             Ico::Play,
-            crate::phonekit::tones().primary,
+            crate::phonekit::tones().on_surface_variant,
             // i18n: a download's own button in the phone's list; {name} its file's name
             crate::i18n::t("Resume {name}"),
         ),
@@ -3213,7 +3202,7 @@ fn row_button(ui: &Ui, screen: egui::Rect, state: RowState, name: &str, r: &egui
         ),
         RowState::Failed => (
             Ico::Retry,
-            crate::phonekit::tones().error,
+            crate::phonekit::tones().on_surface_variant,
             // i18n: a failed download's own button in the phone's list; {name} its file's name
             crate::i18n::t("Retry {name}"),
         ),

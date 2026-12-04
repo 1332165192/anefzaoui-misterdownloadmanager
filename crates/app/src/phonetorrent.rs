@@ -304,7 +304,12 @@ impl App {
                             a,
                             egui::Id::unique("phone-torrent-go"),
                             label,
-                            kit::Style::Filled,
+                            // Resume starts the transfer again: green; Stop tonal.
+                            if running {
+                                kit::Style::Tonal
+                            } else {
+                                kit::Style::Go
+                            },
                             true,
                             false,
                         )
