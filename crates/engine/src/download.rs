@@ -77,7 +77,8 @@ const SHED_LEFT: Duration = Duration::from_secs(2);
 /// A download starts with one connection per this many bytes (at most `max_connections`).
 const INITIAL_PIECE: u64 = 64 * 1024;
 /// A connection silent this long while the others receive is stalled (`Planner::stalled`;
-/// longer when its own pauses are): it reconnects, and a free connection takes over its last
+/// longer when its own pauses are; a wait for the disk isn't silence, `Planner::disk_wait`): it
+/// reconnects, and a free connection takes over its last
 /// piece. A stalled connection held the end of the download until it woke up or its read timed
 /// out (30 s): data had to arrive for it to be found slow.
 const STALL_AFTER: Duration = Duration::from_secs(2);
@@ -6816,7 +6817,9 @@ impl<'a> Writer<'a> {
         }
         if self.writing.is_some() && self.in_memory() >= hold_cap(self.ctx) {
             let began = std::time::Instant::now();
+            self.on_disk(true);
             let done = self.wait().await;
+            self.on_disk(false);
             pace.waited(self.ctx, began.elapsed());
             if let Some(end) = done? {
                 return Ok(Some(end));
@@ -6833,6 +6836,7 @@ impl<'a> Writer<'a> {
     async fn finish(&mut self, pace: &mut Pace) -> Result<Option<u64>, Error> {
         let began = std::time::Instant::now();
         self.close();
+        self.on_disk(true);
         let mut end = None;
         let done = loop {
             match self.wait().await {
@@ -6844,8 +6848,17 @@ impl<'a> Writer<'a> {
             }
             self.send();
         };
+        self.on_disk(false);
         pace.waited(self.ctx, began.elapsed());
         done
+    }
+
+    /// The connection stands still for the disk, or is back from it: meanwhile it reads
+    /// nothing, and isn't found silent for it (`Planner::disk_wait`).
+    fn on_disk(&self, waiting: bool) {
+        self.ctx
+            .shared
+            .with_planner(|p| p.disk_wait(self.id, waiting));
     }
 
     /// `buf` joins the queue.

@@ -47,9 +47,15 @@ pub struct Segment {
     pub receiving: bool,
     /// When the current worker got it.
     pub given_at: Option<std::time::Instant>,
-    /// When its worker last claimed bytes (or got it): how long it has been silent.
+    /// When its worker last claimed bytes (or got it): its connection's last byte.
     pub heard_at: Option<std::time::Instant>,
-    /// The longest silence between two claims of this assignment: what is normal for its pace.
+    /// Since when its worker has been waiting for bytes: its last claim, or its return from
+    /// waiting for the disk (`Planner::disk_wait`); `None` while it waits for the disk. How long
+    /// its connection has been silent (`quiet`): a connection that stands still for the disk
+    /// isn't reading its socket, so that time is the disk's, not its path's.
+    pub listening_since: Option<std::time::Instant>,
+    /// The longest silence between two claims of this assignment, waits for the disk left out:
+    /// what is normal for its pace.
     pub longest_gap: std::time::Duration,
     /// When this assignment's first bytes were claimed, and how many it has claimed since:
     /// its connection's speed.
@@ -216,6 +222,7 @@ impl Planner {
                 receiving: false,
                 given_at: None,
                 heard_at: None,
+                listening_since: None,
                 longest_gap: std::time::Duration::ZERO,
                 since: None,
                 got: 0,
@@ -478,15 +485,16 @@ impl Planner {
         s.reserved += n;
         if n > 0 {
             let now = std::time::Instant::now();
-            // Pauses between bytes, not the wait for the first one.
+            // Pauses between bytes, not the wait for the first one nor one for the disk.
             if s.receiving
-                && let Some(heard) = s.heard_at
+                && let Some(listening) = s.listening_since
             {
-                s.longest_gap = s.longest_gap.max(now - heard);
+                s.longest_gap = s.longest_gap.max(now - listening);
             }
             s.since.get_or_insert(now);
             s.got += n;
             s.heard_at = Some(now);
+            s.listening_since = Some(now);
             s.receiving = true;
             self.last_claim = Some(now);
         }
@@ -522,9 +530,20 @@ impl Planner {
         others_received && turn
     }
 
+    /// Worker `w`'s connection stands still for the disk (`waiting`), or is back from it and
+    /// waits for bytes again. Neither the wait nor the bytes it kept the connection from reading
+    /// are its silence: with the writes held 5 s by a busy disk at the start, a connection back
+    /// from it was found stalled at its first look and reconnected, as if its path had failed.
+    /// Nor is it taken over while it waits: a new connection would wait for the same disk.
+    pub fn disk_wait(&mut self, w: WorkerId, waiting: bool) {
+        if let Some(s) = self.segs.iter_mut().find(|s| s.worker == Some(w)) {
+            s.listening_since = (!waiting).then(std::time::Instant::now);
+        }
+    }
+
     /// Segment `i`'s connection has been silent for `stall_after` and for `STALL_GAPS` times
-    /// its longest pause, and its segment still needs it: when it was last heard from, and the
-    /// silence that makes it stalled.
+    /// its longest pause, and its segment still needs it: since when it has been listening in
+    /// vain, and the silence that makes it stalled. Never while it waits for the disk.
     fn quiet(
         &self,
         i: usize,
@@ -532,7 +551,7 @@ impl Planner {
     ) -> Option<(std::time::Instant, std::time::Duration)> {
         let s = &self.segs[i];
         let heard = s
-            .heard_at
+            .listening_since
             .filter(|_| s.worker.is_some() && s.cursor < s.end)?;
         // Never sooner than two grace periods of a pending request (about four first-byte
         // times): a request still on its way is not a stalled one.
@@ -652,6 +671,7 @@ impl Planner {
         s.receiving = false;
         s.given_at = Some(now);
         s.heard_at = Some(now);
+        s.listening_since = Some(now);
         s.longest_gap = std::time::Duration::ZERO;
         s.since = None;
         s.got = 0;
@@ -706,6 +726,7 @@ fn fresh(start: u64, end: u64, worker: Option<WorkerId>) -> Segment {
         receiving: false,
         given_at,
         heard_at: given_at,
+        listening_since: given_at,
         longest_gap: std::time::Duration::ZERO,
         since: None,
         got: 0,
