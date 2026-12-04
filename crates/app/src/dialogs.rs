@@ -2037,6 +2037,9 @@ pub struct FileInfo {
     /// the category, and "Remember this path" is General's.
     one_folder: bool,
     category_open: bool,
+    /// The phone's pencil: the file's new name typed in a dialog (Android's pickers give a
+    /// folder, never a name, #2474), over this window while open.
+    renaming: Option<crate::phonekit::Dialog>,
     /// Browser request context for the download this dialog adds.
     pub context: mdm_ipc::Command,
     /// Start or Later held while the folder is looked at, and asked to be created when missing.
@@ -2210,6 +2213,7 @@ impl FileInfo {
             dirs,
             one_folder: false,
             category_open: false,
+            renaming: None,
             context,
             asking: FolderGate::default(),
             typed: false,
@@ -2360,6 +2364,21 @@ impl FileInfo {
         self.edited = true;
         // MDM's name in that folder now: numbered there when taken.
         self.typed = false;
+    }
+
+    /// The phone's Rename (#2474): Save As takes `name` in its own folder, as a name typed in
+    /// Save As is taken (#1447): a file already there under it is asked about at Start or Later.
+    /// The folder, and so the category's folder, stays as it is.
+    fn rename_to(&mut self, name: &str) {
+        let dir = self
+            .dest()
+            .parent()
+            .map(Path::to_path_buf)
+            .unwrap_or_default();
+        self.save_as = display_path(&dir.join(name));
+        self.place.forget();
+        self.replace = None;
+        self.typed();
     }
 
     /// Save As was typed in (#1447): the name is the user's, and a file already there under it
@@ -3350,7 +3369,7 @@ impl FileInfo {
 
     /// Download File Info on a phone: the phone design's "Add a link" sheet, rising from the
     /// bottom. The address with Paste; the file's card (its type, name and size; the pencil
-    /// renames it in the system's Save dialog); Save to (its category's folder, a tap picks
+    /// renames it in a dialog, in its folder); Save to (its category's folder, a tap picks
     /// another category); ZIP preview when it can be had; then Download later and MDM's green
     /// Start download. A tap above the sheet or Back cancels, as Cancel does.
     fn phone_window(
@@ -3515,7 +3534,8 @@ impl FileInfo {
                     kit::draw_from_start(ui, name_g, kit::start_x(file_r, text_x), top);
                     kit::draw_from_start(ui, line_g, kit::start_x(file_r, text_x), top + nh);
                 }
-                // Rename: Android's Save dialog, its folder and file name (#1088).
+                // Rename: the file's name typed in a dialog, in the same folder (#2474).
+                // Android's pickers give a folder, never a name, and the folder is Save to's.
                 let pencil_c = egui::pos2(kit::end_x(file_r, 4.0 + 24.0), file_r.center().y);
                 // i18n: a button on the phone's Add a link sheet: renames the file to download
                 let rename_label = crate::i18n::t("Rename the file");
@@ -3527,27 +3547,36 @@ impl FileInfo {
                     rename_label,
                     t.on_surface_variant,
                 );
-                if pr.clicked() && !probing {
-                    let dest = self.dest();
-                    let dir = dest.parent().map(Path::to_path_buf).unwrap_or_default();
-                    let title = crate::i18n::t("Save As").to_owned();
-                    let replaces = self.picked_replaces.clone();
-                    let name = name.clone();
-                    winui::start_pick(ui.ctx(), &own("file-info-save-as"), move || {
-                        let picked = winui::save_dialog(&title, &dir, &name).save_file()?;
-                        let saved = winui::saved_name(&name, &picked);
-                        replaces.store(
-                            winui::replaces_picked(&picked, &saved),
-                            std::sync::atomic::Ordering::Relaxed,
-                        );
-                        Some(saved)
-                    });
+                if pr.clicked() && !probing && self.renaming.is_none() {
+                    self.renaming = Some(kit::Dialog::text(
+                        rename_label,
+                        // i18n: Move/Rename on a phone: the label over the file's new name
+                        crate::i18n::t("File name"),
+                        &name,
+                        false,
+                        None,
+                    ));
                 }
-                if let Some(path) = winui::picked(ui.ctx(), &own("file-info-save-as")) {
-                    let replace = self
-                        .picked_replaces
-                        .load(std::sync::atomic::Ordering::Relaxed);
-                    self.set_saved(&path, replace);
+                if let Some(d) = &mut self.renaming {
+                    match kit::dialog(
+                        ui.ctx(),
+                        egui::Id::unique((own("file-info-rename-dialog"), "phone")),
+                        d,
+                    ) {
+                        kit::DialogOut::Open => {}
+                        kit::DialogOut::Text(typed) => {
+                            match crate::app::phoneforms::name_ok(&typed) {
+                                Ok(new) => {
+                                    self.renaming = None;
+                                    if new != name {
+                                        self.rename_to(&new);
+                                    }
+                                }
+                                Err(why) => d.set_error(Some(why)),
+                            }
+                        }
+                        _ => self.renaming = None,
+                    }
                 }
                 y += row_h;
 
@@ -9157,6 +9186,29 @@ mod tests {
         fi.save_as = own.display().to_string();
         assert_eq!(fi.dest(), own);
         assert_eq!(kept(&fi), Some((Category::General, d.path().join("Talks"))));
+    }
+
+    /// #2474: the phone's Rename changes the name only. The folder stays the category's, so
+    /// "Remember this path" keeps the category's folder as it was, and the name counts as typed
+    /// (a file there under it is asked about at Start).
+    #[test]
+    fn the_phones_rename_keeps_the_folder_and_the_categorys() {
+        let d = tempfile::tempdir().unwrap();
+        let (mut fi, _rt) = file_info(d.path(), "report.pdf");
+        let folder = fi.dest().parent().unwrap().to_owned();
+        let category = fi.category;
+        fi.remember = true;
+        let before = fi.remembered();
+        fi.rename_to("My report.pdf");
+        assert_eq!(fi.dest(), folder.join("My report.pdf"));
+        assert_eq!(fi.category, category);
+        assert_eq!(
+            fi.remembered(),
+            before,
+            "the category's folder is unchanged"
+        );
+        assert!(fi.typed && fi.edited);
+        assert_eq!(fi.replaces(), None);
     }
 
     /// #1088: a file the Save dialog asked "Replace?" about, answered Yes, is the one the
