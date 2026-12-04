@@ -632,7 +632,9 @@ impl Progress {
                 return Action::None;
             }
             let _ = (&title_now, &drawn.segments);
-            self.phone_page(ctx, key, &title_now, item, snap, frac, bar)
+            // The page's title is the file's name: its percentage is on the page, not before
+            // the name as the desktop's window title has it ("0% name").
+            self.phone_page(ctx, key, &item.file_name, item, snap, frac, bar)
         } else {
             ctx.show_viewport_immediate(vid, builder, |ui, _| {
                 crate::dialogs::keyboard_to_click(ui.ctx());
@@ -1001,7 +1003,8 @@ impl Progress {
     ) -> Action {
         use crate::app::phone::Ico;
         use crate::phonekit::{self as kit, Row, Trailing};
-        let (rows, explained) = self.figures(item, snap, frac);
+        let (mut rows, explained) = self.figures(item, snap, frac);
+        phone_figures(&mut rows, item, frac);
         let error = explained
             .then(|| crate::i18n::sentence_start(item.error.as_deref().unwrap_or_default()));
         let address = crate::i18n::ltr(item.file_address().as_str());
@@ -3446,6 +3449,48 @@ mod glide_tests {
             assert_eq!(glide_frame(0.0, total, 1.0, main), None);
             assert_eq!(glide_frame(10.0 * mb, None, 1.0, main), None);
             assert_eq!(glide_frame(10.0 * mb, Some(0), 1.0, main), None);
+        }
+    }
+}
+
+/// The download page's figures as a phone writes them (#2466): sizes with two decimals
+/// ("1.47 GB"), how much has come and its share without IDM's parentheses ("14.70 MB · 0.98 %"),
+/// the speed short ("385 KB/s"), the time left short ("1 h 6 min"). The desktop's progress window
+/// keeps IDM's ("14.699 MB ( 0.98 % )", "385.243 KB/sec", "1 hour(s) 6 min").
+fn phone_figures(rows: &mut [(&'static str, String)], item: &Item, frac: Option<f64>) {
+    for (label, value) in rows.iter_mut() {
+        if value.trim().is_empty() {
+            continue;
+        }
+        match *label {
+            "File size" => {
+                if let Some(size) = item.size {
+                    *value = model::size(size);
+                }
+            }
+            "Downloaded" => {
+                let got = model::size(item.downloaded);
+                *value = match frac {
+                    Some(f) => format!(
+                        "{} · {}",
+                        crate::i18n::isolate(&got),
+                        crate::i18n::percent(f, if f < 0.1 { 2 } else { 1 })
+                    ),
+                    None => got,
+                };
+            }
+            // The limit holding it back stays after it, as the desktop's says.
+            "Transfer rate" => {
+                let desktop = model::rate(item.rate());
+                let short = crate::app::phone::phone_rate(item.rate());
+                *value = value.replacen(&desktop, &short, 1);
+            }
+            "Time left" => {
+                if let Some(left) = item.seconds_left() {
+                    *value = model::phone_time(left);
+                }
+            }
+            _ => {}
         }
     }
 }

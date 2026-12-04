@@ -7026,6 +7026,10 @@
 #. {host} = a server name such as "example.com" (keep the braces as they are)
 	{host} refused the request ({status}): too many requests from your network for now	{host} refused the request ({status}): too many requests from your network for now
 #. text in the download list (sizes, speeds, status)
+#. the phone's short time: hours and minutes, as "1 h 6 min" (a time left); {h} = hours, {m} = minutes
+#. {h} = hours; {m} = minutes (keep the braces as they are)
+	{h} h {m} min	{h} h {m} min
+#. text in the download list (sizes, speeds, status)
 #. {h} = hours; {m} = minutes (keep the braces as they are)
 	{h} hour(s) {m} min	{h} hour(s) {m} min
 #. text in errors.rs
@@ -7050,6 +7054,10 @@
 #. text in the Scheduler window
 #. the calendar's title: {month} = a month's name, {year} = its year
 	{month} {year}	{month} {year}
+#. text in the download list (sizes, speeds, status)
+#. the phone's short time: minutes, as "52 min" (a time left); {m} = minutes
+#. {m} = minutes (keep the braces as they are)
+	{m} min	{m} min
 #. text in the download list (sizes, speeds, status)
 #. {m} = minutes; {s} = seconds (keep the braces as they are)
 	{m} min {s} sec	{m} min {s} sec
@@ -7289,6 +7297,10 @@
 #. text in errors.rs
 #. {size} = a file size such as "4.2 MB" (keep the braces as they are)
 	{size} is too big for this {file_system} drive (files up to 4 GB)	{size} is too big for this {file_system} drive (files up to 4 GB)
+#. text in the download list (sizes, speeds, status)
+#. the phone's short time: seconds, as "45 s" (a time left); {s} = seconds
+#. {s} = seconds (keep the braces as they are)
+	{s} s	{s} s
 #. text in the download list (sizes, speeds, status)
 #. {s} = seconds (keep the braces as they are)
 	{s} sec	{s} sec
