@@ -1093,6 +1093,8 @@ Everything below ships together, in version 0.6.0, the next release.
 - ✅ CI keeps its build caches within GitHub's 10 GB: the Rust builds' caches are saved from
   `main` only and without incremental files, so the Android jobs' Gradle cache stays and they no
   longer fetch everything from Maven Central, which refused them at times (429)
+- ✅ CI cancels a pull request's runs when it is merged or closed: runs of pull requests already
+  merged no longer hold the runners main and the open pull requests wait for
 - ✅ Torrents: trackers are checked more carefully.
 - ✅ Download video: **Split into chapters** saves a video with chapters as one file per chapter
   too (numbered, titled, without encoding again), the whole video kept; `--split-chapters` on the
