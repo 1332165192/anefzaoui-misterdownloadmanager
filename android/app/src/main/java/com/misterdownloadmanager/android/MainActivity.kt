@@ -117,9 +117,9 @@ class MainActivity : GameActivity() {
      * this getter. It also gives Android 8 and 9 (API 26-28, before View had this getter) the
      * method the adapter calls, which it would otherwise not find there.
      */
-    override fun createSurfaceView(): InputEnabledSurfaceView = ReaderSurfaceView()
+    override fun createSurfaceView(): GameActivity.InputEnabledSurfaceView = ReaderSurfaceView()
 
-    inner class ReaderSurfaceView : InputEnabledSurfaceView(this@MainActivity) {
+    private inner class ReaderSurfaceView : GameActivity.InputEnabledSurfaceView(this@MainActivity) {
         override fun getAccessibilityDelegate(): View.AccessibilityDelegate? = null
     }
 
