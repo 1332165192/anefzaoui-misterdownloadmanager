@@ -1045,6 +1045,9 @@ pub async fn probe(url: Url, headers: HeaderMap, opts: &Options) -> Result<Probe
     probe_kept(url, headers, opts).await.map(|(info, _)| info)
 }
 
+/// The most of a site's API answer `api_info` reads (MediaFire's is a few hundred bytes a file).
+const API_INFO_MAX: usize = 64 * 1024;
+
 /// A site's API asked for a file's name and size (`sites::info_api`); None when it doesn't
 /// answer, or answers something `sites::read_info` doesn't understand.
 async fn api_info(client: &Client, api: Url) -> Option<Result<(String, Option<u64>), ()>> {
@@ -1058,8 +1061,11 @@ async fn api_info(client: &Client, api: Url) -> Option<Result<(String, Option<u6
     if !(resp.status().is_success() || resp.status() == StatusCode::NOT_FOUND) {
         return None;
     }
-    let body = resp.bytes().await.ok()?;
-    (body.len() <= 64 * 1024)
+    // At most API_INFO_MAX bytes are read: a longer answer isn't one MDM understands.
+    let body = read_up_to(resp, API_INFO_MAX + 1, &CancellationToken::new())
+        .await
+        .ok()?;
+    (body.len() <= API_INFO_MAX)
         .then(|| sites::read_info(&body))
         .flatten()
 }

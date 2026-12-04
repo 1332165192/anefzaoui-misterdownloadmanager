@@ -577,6 +577,15 @@ Everything below ships together, in version 0.6.0, the next release.
   on a resume with more connections), the last seconds send no tiny extra requests, and a
   connection that goes quiet no longer holds the end of a download (one waiting for a busy disk
   is not taken for quiet) ([#2334](https://github.com/anefzaoui/misterdownloadmanager/issues/2334))
+- ✅ A site whose bot check refused a download rests, not just that file: no other download of
+  that site starts, and none is retried, for 2 minutes, then 5, 15 and 30 after each refusal in a
+  row; a queue no longer runs through a site's files as fast as they are refused
+  ([#2024](https://github.com/anefzaoui/misterdownloadmanager/issues/2024))
+- ✅ MediaFire: a file is looked up through MediaFire's public API (its name and size) instead of
+  its page, which the site's bot check watches; a file the API doesn't know shows as not found,
+  and a MediaFire link's row is named after its file, not `file`
+  ([#2029](https://github.com/anefzaoui/misterdownloadmanager/issues/2029); thanks to
+  [@aKazm1](https://github.com/aKazm1))
 - ✅ macOS: choose a running download in the menu bar to open its progress window. The menu
   shows the file name and percentage when available, above the existing tray commands. The Dock icon
   stays visible by default and can be hidden when closing the main window while completion dialogs can still appear. Optional
