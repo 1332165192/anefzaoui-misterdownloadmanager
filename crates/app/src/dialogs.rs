@@ -1480,7 +1480,14 @@ impl AddUrl {
         // The screen's own width: these sheets are built from the phone's parts (not zoomed).
         let width = ctx.content_rect().width();
         let (pad, w) = (16.0, width - 32.0);
-        let error_h = if self.error.is_some() { 26.0 } else { 0.0 };
+        // The error under the address, as tall as its lines were last frame: a long one (the
+        // Play edition's refusal of a YouTube address) is read whole, not cut (#2481).
+        let error_key = egui::Id::unique(("add-url", "phone-error-h"));
+        let error_h = if self.error.is_some() {
+            ctx.data(|d| d.get_temp::<f32>(error_key)).unwrap_or(26.0)
+        } else {
+            0.0
+        };
         let check_y = 88.0 + error_h;
         let row_h = (Type::BodyLarge.line() + 24.0).max(kit::dp::ROW_ONE);
         let file_y = check_y + row_h + if self.auth { 140.0 } else { 8.0 };
@@ -1525,7 +1532,12 @@ impl AddUrl {
                     return self.go_on();
                 }
                 if let Some(e) = &self.error {
-                    let g = kit::layout(ui, e, Type::BodySmall.font(), t.error, w - 16.0, 1);
+                    let g = kit::layout(ui, e, Type::BodySmall.font(), t.error, w - 16.0, 4);
+                    let need = (g.size().y + 10.0).max(26.0);
+                    if (need - error_h).abs() > 0.5 {
+                        ui.ctx().data_mut(|d| d.insert_temp(error_key, need));
+                        ui.ctx().request_repaint();
+                    }
                     let x = kit::start_x(winui::rect(at(0.0, 0.0, width, 0.0)), pad + 16.0);
                     kit::draw_from_start(ui, g, x, o.y + 88.0 + 2.0);
                 }

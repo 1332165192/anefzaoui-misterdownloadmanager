@@ -2862,7 +2862,7 @@ impl App {
                 "Clear all filters",
                 Cmd::ClearFilters,
             )
-        } else if !self.items.is_empty()
+        } else if self.has_downloads()
             && phone::active(&self.ui_ctx)
             && matches!(
                 self.view,
@@ -2890,7 +2890,7 @@ impl App {
                     // i18n: the phone's empty Unfinished filter: its title
                     crate::i18n::mark("Nothing unfinished"),
                     // i18n: the phone's empty Unfinished filter: under its title
-                    crate::i18n::mark("Paused and waiting downloads show here."),
+                    crate::i18n::mark("Paused, waiting and failed downloads show here."),
                     "Show all downloads",
                     Cmd::ShowAll,
                 ),
@@ -2903,7 +2903,7 @@ impl App {
                     Cmd::ShowAll,
                 ),
             }
-        } else if !self.items.is_empty() {
+        } else if self.has_downloads() {
             (
                 // i18n: title in the empty download list (this category or queue has no downloads)
                 "No downloads here",
@@ -3218,10 +3218,8 @@ impl App {
         match view {
             View::All => true,
             View::Cat(c) => i.category == c,
-            // The phone has its own Failed filter: a failed download isn't "unfinished" there.
-            View::Unfinished(c) if phone::active(&self.ui_ctx) => {
-                !matches!(i.status, Status::Complete | Status::Error) && in_cat(c)
-            }
+            // A failed download is unfinished too (its Resume goes on), on a phone as well, which
+            // also has a Failed filter of its own (#2481).
             View::Unfinished(c) => i.status != Status::Complete && in_cat(c),
             View::Active => i.live.is_some(),
             // A finished archive whose test found it damaged is a failure too (not a success).

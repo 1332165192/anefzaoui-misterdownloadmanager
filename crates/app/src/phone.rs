@@ -1179,7 +1179,7 @@ impl App {
                     ) {
                         set_name_filter(&mut self.list, "");
                     }
-                } else if ids.is_empty() && !filtered && self.items.is_empty() {
+                } else if ids.is_empty() && !filtered && !self.has_downloads() {
                     // The first start's empty list: what goes here, and the one next step.
                     if crate::phonekit::empty_state(
                         ui,
@@ -1473,9 +1473,17 @@ impl App {
                 .filter(mine)
                 .filter(|i| i.status == model::Status::Complete && i.damaged)
                 .count();
+        // Waiting in a queue for their turn: not paused (#2481).
+        let waiting = unfinished
+            .iter()
+            .filter(|i| i.live.is_none() && i.status == model::Status::Queued)
+            .count();
         let paused = unfinished
             .iter()
-            .filter(|i| i.live.is_none() && i.status != model::Status::Error)
+            .filter(|i| {
+                i.live.is_none()
+                    && !matches!(i.status, model::Status::Error | model::Status::Queued)
+            })
             .count();
         let (got, of) = unfinished
             .iter()
@@ -1536,6 +1544,14 @@ impl App {
                 // i18n: the phone's summary card: how many unfinished downloads aren't running
                 "{n} paused",
                 "{n} paused",
+            ));
+        }
+        if waiting > 0 {
+            parts.push(crate::i18n::tn(
+                waiting as u64,
+                // i18n: the phone's summary card: how many downloads wait in a queue for their turn
+                "{n} waiting",
+                "{n} waiting",
             ));
         }
         if failed > 0 {
