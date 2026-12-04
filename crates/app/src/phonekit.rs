@@ -1468,7 +1468,7 @@ fn motion_clock(ctx: &egui::Context, key: Id, pass: u64) -> Option<f64> {
         _ => f64::NAN,
     };
     ctx.data_mut(|d| d.insert_temp(key, (since, pass)));
-    (!since.is_nan()).then(|| now - since)
+    (!since.is_nan()).then_some(now - since)
 }
 
 /// `id`'s opening counted as done: a page shown again under one that went back (it was there all
