@@ -4087,11 +4087,25 @@ pub fn page<R, F>(
     }
 }
 
+/// `id`'s page moves with the whole screen this frame (Android's own motion between the app's
+/// screen and the browser's carries it: Download video opened from the browser): it neither
+/// comes in nor goes out by itself, which would move it twice.
+pub fn moves_with_screen(ctx: &egui::Context, id: Id) {
+    opened(ctx, id);
+    let pass = ctx.cumulative_pass_nr();
+    ctx.data_mut(|d| d.insert_temp(id.with("kit-with-screen"), pass));
+}
+
 /// Back on a page that slides in ([`page`], [`page_plain`]): asked (`asked`) it starts the page
 /// going out ([`leaving`]); true once it has gone (`going` reached 1), when its owner lets it go.
 fn went_back(ctx: &egui::Context, id: Id, going: Option<f32>, asked: bool) -> bool {
+    let pass = ctx.cumulative_pass_nr();
+    let with_screen = ctx
+        .data(|d| d.get_temp::<u64>(id.with("kit-with-screen")))
+        .is_some_and(|at| at == pass);
     let gone = match going {
         Some(g) => g >= 1.0,
+        None if asked && with_screen => true,
         None if asked => leaving(ctx, id, true).is_some_and(|g| g >= 1.0),
         None => false,
     };

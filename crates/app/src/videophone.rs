@@ -84,6 +84,11 @@ impl VideoDialog {
         let ready = self.phone_ready();
         let why = self.phone_why_not();
         let footer_h = kit::footer_pair_h(ctx, id.with("buttons"));
+        // Opened from the browser, the app's whole screen came in over it and goes back to it
+        // (phonebrowser::Entry::Return): the page itself doesn't move as well.
+        if crate::phonebrowser::FROM_BROWSER.load(std::sync::atomic::Ordering::Relaxed) {
+            kit::moves_with_screen(ctx, id);
+        }
         let out = kit::page(
             ctx,
             id,
