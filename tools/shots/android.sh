@@ -140,9 +140,10 @@ for lang in en de ar; do
 done
 # What TalkBack reads (#2492): the app fresh on its empty Downloads screen and on Settings, with
 # TalkBack on, their accessibility trees as uiautomator reads them (the tree TalkBack reads),
-# kept as `talkback-<screen>.xml`. The navigation bar's four tabs and the Add link button must
-# be named there: the app's screen once read as one unlabelled view. On an empty list nothing
-# moves, so the tree settles for uiautomator. Skipped (said so) where the image has no TalkBack.
+# kept as `talkback-<screen>.xml`, Settings after a trip to the home screen and back. The
+# navigation bar's four tabs and the Add link button must be named there: the app's screen once
+# read as one unlabelled view. On an empty list nothing moves, so the tree settles for
+# uiautomator. Skipped (said so) where the image has no TalkBack.
 TALKBACK=com.google.android.marvin.talkback
 talkback() {
   if ! adb shell pm list packages "$TALKBACK" | grep -q "package:$TALKBACK\$"; then
@@ -155,8 +156,21 @@ talkback() {
   adb shell settings put secure enabled_accessibility_services "$TALKBACK/$TALKBACK.TalkBackService"
   adb shell settings put secure accessibility_enabled 1
   sleep 8
-  local missing=""
+  local missing="" pid
+  pid=$(adb shell pidof "$PKG" | tr -d '
+')
+  # Settings is read after the app has been behind the home screen and back: its window is made
+  # again then, with a new AccessKit adapter (which once crashed the app, and could have left it
+  # unreadable).
   for screen in downloads settings; do
+    if [ "$screen" = settings ]; then
+      adb shell input keyevent KEYCODE_HOME
+      sleep 3
+      adb shell am start -n "$PKG/$ACTIVITY" > /dev/null
+      sleep 4
+      [ "$(adb shell pidof "$PKG" | tr -d '
+')" = "$pid" ] || missing="$missing (the app ended when it came back from the home screen)"
+    fi
     show "phone-tab:$screen" 4
     adb shell uiautomator dump /sdcard/mdm-a11y.xml > /dev/null
     adb shell cat /sdcard/mdm-a11y.xml > "$OUT/talkback-$screen.xml"
