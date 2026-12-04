@@ -2717,6 +2717,8 @@ Everything below ships together, in version 0.6.0, the next release.
   was never called" ([#2094](https://github.com/anefzaoui/misterdownloadmanager/issues/2094))
 - ✅ Less memory: MDM unpacks only the texts of the language it shows, not those of all 86 (about
   22 MB less) ([#2445](https://github.com/anefzaoui/misterdownloadmanager/issues/2445))
+- ✅ Less memory on Windows: the system's fonts are mapped from the disk instead of copied
+  ([#2448](https://github.com/anefzaoui/misterdownloadmanager/issues/2448))
 
 ## Being worked on
 
