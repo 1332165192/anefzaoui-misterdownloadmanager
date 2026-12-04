@@ -1411,7 +1411,7 @@ fn open_notification_settings() {
     }
 }
 
-#[cfg(any(target_os = "android", feature = "android-core"))]
+#[cfg(target_os = "android")]
 impl App {
     /// What Settings → Look chose, for the browser's bars (#2478).
     pub(crate) fn phone_look(&self) -> crate::phonebrowser::Look {
