@@ -2674,6 +2674,12 @@ Everything below ships together, in version 0.6.0, the next release.
   download came from
   ([#385](https://github.com/anefzaoui/misterdownloadmanager/issues/385); thanks to
   [@Vhierly](https://github.com/Vhierly) and [@wohusaixing](https://github.com/wohusaixing))
+- ✅ Tests: the check that the browser's new link continues a download whose link expired no
+  longer fails now and then on a busy computer: its old link is timed from its first request, as
+  the video checks' are since [#1520](https://github.com/anefzaoui/misterdownloadmanager/pull/1520),
+  not from when the test made it; and the update check's and the command line's tests keep the
+  port that must refuse them bound for as long as they use it, so another test's server can't be
+  given it ([#1575](https://github.com/anefzaoui/misterdownloadmanager/issues/1575))
 
 ## Being worked on
 

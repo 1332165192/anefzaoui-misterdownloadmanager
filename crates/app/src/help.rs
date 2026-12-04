@@ -1615,12 +1615,18 @@ mod tests {
         Ok(test_client(false))
     }
 
-    /// The API at `feed`; GitHub's pages on a port nothing listens on.
-    fn api_only(feed: &str) -> Sources {
-        let closed = {
-            let l = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
-            l.local_addr().unwrap()
-        };
+    /// A port on this computer that refuses every connection for as long as the socket lives:
+    /// bound, never listened on. A port bound, read and let go could be given to another test's
+    /// server meanwhile, and a request meant to be refused then waited on that server (#1575).
+    fn refusing() -> (tokio::net::TcpSocket, std::net::SocketAddr) {
+        let socket = tokio::net::TcpSocket::new_v4().unwrap();
+        socket.bind(([127, 0, 0, 1], 0).into()).unwrap();
+        let addr = socket.local_addr().unwrap();
+        (socket, addr)
+    }
+
+    /// The API at `feed`; GitHub's pages at `closed`, a port that refuses (`refusing`).
+    fn api_only(feed: &str, closed: std::net::SocketAddr) -> Sources {
         Sources {
             feed: feed.to_owned(),
             web: format!("http://{closed}/web"),
@@ -1637,10 +1643,18 @@ mod tests {
             .unwrap();
         rt.block_on(async {
             let client = test_client(true);
+            let (_refusing, closed) = refusing();
             let check = |feed: String| {
                 let client = client.clone();
                 async move {
-                    fetch(&client, &pages, &api_only(&feed), "0.5.2", Install::Source).await
+                    fetch(
+                        &client,
+                        &pages,
+                        &api_only(&feed, closed),
+                        "0.5.2",
+                        Install::Source,
+                    )
+                    .await
                 }
             };
             let newer = feed(
@@ -1657,7 +1671,10 @@ mod tests {
             for (status, body) in [
                 // GitHub's rate limit, and its pages not answering either.
                 ("403 Forbidden", r#"{"message":"API rate limit exceeded"}"#),
-                ("403 Forbidden", r#"{"message":"Repository access blocked"}"#),
+                (
+                    "403 Forbidden",
+                    r#"{"message":"Repository access blocked"}"#,
+                ),
                 ("500 Internal Server Error", ""),
                 ("200 OK", r#"{"tag_name":"v9.0.0","#),
                 ("200 OK", "[]"),
@@ -1667,10 +1684,6 @@ mod tests {
                 assert!(check(url).await.is_err(), "{status} {body}");
             }
             // Nothing listening: a network error.
-            let closed = {
-                let l = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
-                l.local_addr().unwrap()
-            };
             assert!(check(format!("http://{closed}/latest")).await.is_err());
         });
     }

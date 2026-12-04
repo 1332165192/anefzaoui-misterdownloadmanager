@@ -21620,13 +21620,6 @@ mod fresh_address_tests {
         ))
     }
 
-    fn now_ms() -> u64 {
-        std::time::SystemTime::now()
-            .duration_since(std::time::UNIX_EPOCH)
-            .unwrap()
-            .as_millis() as u64
-    }
-
     pub(super) fn get(app: &App, id: u64) -> &Item {
         app.items.iter().find(|i| i.id == id).unwrap()
     }
@@ -21649,17 +21642,19 @@ mod fresh_address_tests {
     }
 
     /// A row stopped part-way with its link expired, as its last run ended: a signed link (the
-    /// lab's `expires`, 403 after it) whose download got some bytes before it expired, waiting
-    /// for a new address. Its resume state is at `dest`.
+    /// lab's `lasts_ms`, 403 once 1.5 s have passed since its first request) whose download got
+    /// some bytes before it expired, waiting for a new address. Its resume state is at `dest`.
     fn expired_row(
         rt: &tokio::runtime::Runtime,
         s: &LabServer,
         dest: &std::path::Path,
     ) -> (Item, mdm_engine::state::ResumeState) {
         let port = s.addr().port();
-        let expires = now_ms() + 1500;
+        // Timed from its first request, not from now: on a busy computer the download's first
+        // request came after a link timed from here had expired, and it never started (#1575,
+        // as #1520 for the fake yt-dlp's links).
         let old = url::Url::parse(&format!(
-            "http://127.0.0.1:{port}/gen/{SIZE}/data.bin?seed={SEED}&expires={expires}"
+            "http://127.0.0.1:{port}/gen/{SIZE}/data.bin?seed={SEED}&lasts_ms=1500&link=old"
         ))
         .unwrap();
         let faults = s.faults();
@@ -21694,9 +21689,24 @@ mod fresh_address_tests {
                 .await
                 .expect("the lab server settles")
         });
-        while now_ms() <= expires {
-            std::thread::sleep(Duration::from_millis(20));
-        }
+        // Expired: the link answers 403 (asked until it does; the test clears the log after).
+        rt.block_on(async {
+            let client = reqwest::Client::builder().no_proxy().build().unwrap();
+            let end = Instant::now() + Duration::from_secs(20);
+            loop {
+                let asked = client
+                    .get(old.clone())
+                    .header(reqwest::header::RANGE, "bytes=0-0")
+                    .send()
+                    .await
+                    .expect("the lab server answers");
+                if asked.status() == reqwest::StatusCode::FORBIDDEN {
+                    break;
+                }
+                assert!(Instant::now() < end, "the link never expired");
+                tokio::time::sleep(Duration::from_millis(50)).await;
+            }
+        });
         let saved = mdm_engine::state::ResumeState::load(&state_path(dest)).unwrap();
         let mut item = Item::new(1, old, dest.to_owned(), Category::General);
         item.size = Some(SIZE);
