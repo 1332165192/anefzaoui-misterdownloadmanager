@@ -100,7 +100,7 @@ pub fn main(args: Vec<String>) -> ExitCode {
         eprintln!("The command channel could not open: {e}");
     }
 
-    let rt = tokio::runtime::Runtime::new().expect("tokio runtime");
+    let rt = crate::runtime().expect("tokio runtime");
     let mut loaded = crate::store::load();
     let s = &mut loaded.settings;
     s.remote_on = !std::env::var("MDM_REMOTE").is_ok_and(|v| v.eq_ignore_ascii_case("off"));

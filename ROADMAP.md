@@ -2721,6 +2721,8 @@ Everything below ships together, in version 0.6.0, the next release.
   ([#2448](https://github.com/anefzaoui/misterdownloadmanager/issues/2448))
 - ✅ Less memory while minimized, not only in the notification area, and again after the downloads
   end ([#2446](https://github.com/anefzaoui/misterdownloadmanager/issues/2446))
+- ✅ Fewer threads: the downloads run on at most 4 worker threads, not one per processor core
+  ([#2447](https://github.com/anefzaoui/misterdownloadmanager/issues/2447))
 
 ## Being worked on
 
