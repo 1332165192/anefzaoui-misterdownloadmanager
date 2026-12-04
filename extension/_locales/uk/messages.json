@@ -926,5 +926,11 @@
   },
   "status_unreachable": {
     "message": "Сервер недоступний"
+  },
+  "video_subs": {
+    "message": "Субтитри"
+  },
+  "video_sub_none": {
+    "message": "Немає"
   }
 }

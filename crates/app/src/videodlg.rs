@@ -585,6 +585,7 @@ impl VideoDialog {
     }
 
     fn set_video_with_merge(&mut self, mut v: Video, merge: bool) {
+        crate::videolookup::merge_external_subs(&mut v, &self.context.external_subs);
         // No page reader for this site: the page's own title rather than a hash (#345).
         if self.page.trim() == self.from_browser
             && let Some(title) = page_title(&self.context, &v, &self.page)
@@ -3725,6 +3726,7 @@ mod tests {
             item.video = Some(crate::model::VideoSpec {
                 selector: "best".into(),
                 subs: Default::default(),
+                external_subs: Vec::new(),
                 parts: vec![],
                 named: false,
                 chapter_files: vec![],

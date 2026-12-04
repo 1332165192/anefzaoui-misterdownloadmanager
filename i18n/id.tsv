@@ -8670,6 +8670,10 @@ extension	No video or sound found on this page yet. Play it, then open this agai
 #. in the menu under the download button over a video: the app found no quality of the video it could download
 extension	No video to download here	Tidak ada video untuk diunduh di sini
 #. text in the browser extension
+#. video overlay menu chip to download video without subtitles
+#, machine
+extension	None	Tidak ada
+#. text in the browser extension
 #. under the extension's name in the toolbar button's popup: the browser can't reach the app (why is said below it); short
 #, machine
 extension	Not connected	Tidak terhubung
@@ -8880,6 +8884,10 @@ extension	Start Mister Download Manager	Mulai Mister Download Manager
 #. the trailing ... means it is still going on: keep it
 #, machine
 extension	Starting...	Memulai...
+#. text in the browser extension
+#. video overlay menu filter label for subtitle track selection
+#, machine
+extension	Subtitles	Subtitel
 #. text in the browser extension
 #. link at the foot of the toolbar button's popup to the creator's GitHub Sponsors page (MDM is free; this is an optional donation)
 extension	Support MDM	Dukung MDM

@@ -571,6 +571,8 @@ Bug fixes from the first days of 0.5.0, a Safari extension, and more file types.
 
 Everything below ships together, in version 0.6.0, the next release.
 
+- ✅ **External subtitles captured from web players**: the browser add-on captures `<track>` elements and subtitle network requests beside the video (skipping sprite/thumbnail tracks), offers them under **Subtitles** in the **Download video** button's menu and in **Download video**, converts them to `.srt`, and embeds the chosen track with ffmpeg when **Embed** is on
+  ([#2284](https://github.com/anefzaoui/misterdownloadmanager/issues/2284))
 - ✅ **Many connections ask only for what they need**: each starts with its own equal share (also
   on a resume with more connections), the last seconds send no tiny extra requests, and a
   connection that goes quiet no longer holds the end of a download (one waiting for a busy disk
@@ -2084,6 +2086,19 @@ Everything below ships together, in version 0.6.0, the next release.
   listed at once; opening Download video reuses a recent lookup only for a matching browser request
   context, and direct `.m3u8` or `.mpd` links skip the page scrape. The pick starts without looking
   the video up a second time
+  video and audio in their own tabs. Picking a quality follows **Show start download dialog**:
+  when enabled, Download video opens with that quality selected for confirmation; when disabled,
+  the choice starts or enters the main queue according to Options. A hidden main window stays
+  hidden. "Open in Mister Download Manager…" keeps the Download video window
+  ([#1114](https://github.com/anefzaoui/misterdownloadmanager/pull/1114)).
+  A stream the page plays (HLS) is listed at once, the same video asked again within 10
+  minutes opens at once, and the pick starts without looking the video up a second time
+  video and audio in their own tabs: the one picked downloads at once with only its progress window,
+  MDM's main window staying where it is; "Open in Mister Download Manager…" keeps the Download video
+  window. A stream the page plays (HLS, including safe same-scheme variants on another CDN) is
+  listed at once; opening Download video reuses a recent lookup only for a matching browser request
+  context, and direct `.m3u8` or `.mpd` links skip the page scrape. The pick starts without looking
+  the video up a second time
   ([#449](https://github.com/anefzaoui/misterdownloadmanager/pull/449))
 - ✅ Picking a video quality already in the list (the menu over a video, the Download video window)
   follows Options' duplicate setting instead of downloading it again
@@ -2591,6 +2606,10 @@ Everything below ships together, in version 0.6.0, the next release.
   isolated left to right when drawn, so names such as `_CON.txt` stay `_CON.txt` instead of
   showing as `CON.txt_`
   ([#2197](https://github.com/anefzaoui/misterdownloadmanager/issues/2197))
+- ✅ The browser add-on's button over a sound player a page draws itself (its `<audio>` kept out of
+  sight, as Freesound's players do): the player gets the button, which downloads the sound's file,
+  or the sound the tab loaded when the page fetched it and plays it from memory
+  ([#2324](https://github.com/anefzaoui/misterdownloadmanager/issues/2324))
 - ✅ Android, Google Play edition: yt-dlp 2026.11.23 built in (the other editions update their own)
 - ✅ **Dia** found on macOS and Windows, with its browser link set up in its own folder on the Mac
   ([#2344](https://github.com/anefzaoui/misterdownloadmanager/issues/2344))
@@ -2646,6 +2665,11 @@ Everything below ships together, in version 0.6.0, the next release.
 - ✅ macOS: a window brought forward again (the browser's same address while its Download File
   Info is open, a progress window, an update notice) comes up alone; MDM's main window stays
   behind the browser ([#1825](https://github.com/anefzaoui/misterdownloadmanager/issues/1825))
+- ✅ **Android: MDM's own slim ffmpeg in the app**, built from the same recipe as Windows' for each
+  phone processor, in place of a general-purpose one: the app is about 40 % smaller on a
+  phone, and its ffmpeg is no longer unpacked a second time after an install; every video
+  feature tested against it in an Android emulator
+  ([#2349](https://github.com/anefzaoui/misterdownloadmanager/issues/2349))
 
 ## Being worked on
 

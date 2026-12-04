@@ -10262,6 +10262,10 @@ extension	No video or sound found on this page yet. Play it, then open this agai
 #, machine
 extension	No video to download here	Šeit nav lejupielādējama video
 #. text in the browser extension
+#. video overlay menu chip to download video without subtitles
+#, machine
+extension	None	Nav
+#. text in the browser extension
 #. under the extension's name in the toolbar button's popup: the browser can't reach the app (why is said below it); short
 #, machine
 extension	Not connected	Nav savienots
@@ -10493,6 +10497,10 @@ extension	Start Mister Download Manager	Palaist Mister Download Manager
 #. the trailing ... means it is still going on: keep it
 #, machine
 extension	Starting...	Sākas...
+#. text in the browser extension
+#. video overlay menu filter label for subtitle track selection
+#, machine
+extension	Subtitles	Subtitri
 #. text in the browser extension
 #. link at the foot of the toolbar button's popup to the creator's GitHub Sponsors page (MDM is free; this is an optional donation)
 #, machine

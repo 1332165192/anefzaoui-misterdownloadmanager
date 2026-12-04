@@ -926,5 +926,11 @@
   },
   "status_unreachable": {
     "message": "Serverul nu a fost accesibil"
+  },
+  "video_subs": {
+    "message": "Subtitrări"
+  },
+  "video_sub_none": {
+    "message": "Niciunul"
   }
 }

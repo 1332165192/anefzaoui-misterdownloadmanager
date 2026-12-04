@@ -926,5 +926,11 @@
   },
   "status_unreachable": {
     "message": "Server pole kättesaadav"
+  },
+  "video_subs": {
+    "message": "Subtiitrid"
+  },
+  "video_sub_none": {
+    "message": "Puudub"
   }
 }

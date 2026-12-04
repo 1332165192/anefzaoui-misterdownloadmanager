@@ -3700,6 +3700,7 @@ function videoButton({ stored = {}, location, iframes, videos, audios = [], answ
       document: { title: "A video", querySelector: () => null },
       closeMenu() {}, tipOff() {}, render() {},
       mediaOf: (v) => v,
+      domSubtitles: () => [],
       lookKey: () => "video-key",
       lookOf: () => activeLook,
       usable: (l) => Boolean(l),
@@ -4020,8 +4021,9 @@ function videoButton({ stored = {}, location, iframes, videos, audios = [], answ
   assert.ok(fn("useWindow").includes("at: middle(j.video, j.asked.at)"), "useWindow: the point the click was taken at, for a video gone");
   assert.ok(/const d = held \? held\.d : describe\(/.test(fn("download")), "download: a held video's own (#503), its point with it");
   // What a page can never make it do: the menu's rows and keys take only the user's own clicks
-  // and keys; rows are text (markup only for the fixed parts); a pick sends the token and the
-  // row's number alone; nothing is asked on a timer of its own, nor before a click.
+  // and keys; rows are text (markup only for the fixed parts); a pick sends the token, row and,
+  // when the user chose one, its subtitle code; nothing is asked on a timer of its own, nor
+  // before a click.
   assert.ok(/shadow\.addEventListener\("keydown", \(e\) => \{\s*if \(!e\.isTrusted\) return;/.test(source), "keys: the user's own");
   assert.ok(/menu\.addEventListener\("click", \(e\) => \{\s*if \(!e\.isTrusted\) return;/.test(source), "rows: the user's own clicks");
   assert.ok(/acts\.addEventListener\("click", async \(e\) => \{\s*if \(!e\.isTrusted\) return;/.test(source), "a status's buttons: the user's own clicks");
@@ -4032,7 +4034,9 @@ function videoButton({ stored = {}, location, iframes, videos, audios = [], answ
   assert.ok(fn("spot").includes("if (menuOpen && auto.v === video && auto.at) return auto.at;"), "spot: still while its menu is open");
   assert.equal(source.match(/innerHTML/g).length, 1, "markup only for the fixed parts");
   assert.ok(!/insertAdjacentHTML|outerHTML|setInterval/.test(source));
-  assert.ok(/send\(\{ type: "video-pick", token: l\.token, choice: i \}\)/.test(fn("pick")), "a pick: only token and row");
+  const pickSource = fn("pick");
+  assert.ok(/type: "video-pick", token: l\.token, choice: i/.test(pickSource), "a pick: the token and the row's number");
+  assert.ok(/subLang: subPick/.test(pickSource) && /subAuto: true/.test(pickSource), "a chosen subtitle goes with the pick");
   assert.equal(source.split('"video-lookup"').length, 2, "one lookup message");
   // #703: asked as the button shows, once it stayed a moment over the same video (previews the
   // pointer only crosses aren't), one per video for the page's life; a plain file never.
@@ -4058,6 +4062,7 @@ function videoButton({ stored = {}, location, iframes, videos, audios = [], answ
       const location = { href: "https://videos.test/watch?v=1" };
       const landedAt = location.href;
       const document = { title: "A talk", querySelector: () => null };
+      const domSubtitles = () => [];
       const current = null;
       const menuOpen = false;
       const render = () => {};
@@ -7350,6 +7355,92 @@ const until = async (what, ms, check) => {
     ],
   );
   ok("#1540: the cookies the browser sent where the download ended go too, for that host only");
+}
+// Subtitles: external .vtt/.srt sniffing (rejecting sprites & YouTube timedtext), DOM <track> +
+// network subs merge on videoLookup/video, and subLang/subAuto forwarding on videoPick.
+// (a fake player page with <track> elements, as the extension's tests fake its APIs)
+{
+  const askMsg = (listeners, m, sender) => new Promise((r) => listeners.message(m, sender, (x) => r(JSON.parse(JSON.stringify(x)))));
+  // 1. Sniffing .vtt/.srt, rejecting sprites/thumbnails & YouTube /api/timedtext, plus popup tag/meta.
+  const tab = { id: 91, url: "https://watch.example/ep1", title: "Episode 1", incognito: false };
+  const { api, listeners } = fakeApi({ firefox: false, rules: { videoLookup: true }, tabs: { 91: tab } });
+  load(api, false);
+  listeners.tabUpdated(91, { url: tab.url });
+  await settle();
+  listeners.responseStarted({
+    tabId: 91,
+    frameId: 0,
+    type: "xmlhttprequest",
+    url: "https://cdn.example/subs/turkish.tr.vtt",
+    statusCode: 200,
+    responseHeaders: [{ name: "Content-Type", value: "text/vtt; charset=utf-8" }],
+  });
+  listeners.responseStarted({
+    tabId: 91,
+    frameId: 0,
+    type: "xmlhttprequest",
+    url: "https://cdn.example/subs/thumbnails_sprite.vtt",
+    statusCode: 200,
+    responseHeaders: [{ name: "Content-Type", value: "text/vtt" }],
+  });
+  listeners.responseStarted({
+    tabId: 91,
+    frameId: 0,
+    type: "xmlhttprequest",
+    url: "https://www.youtube.com/api/timedtext?v=abc&lang=en",
+    statusCode: 200,
+    responseHeaders: [{ name: "Content-Type", value: "text/vtt" }],
+  });
+  await settle();
+  const { media: listed } = await popupAsk(listeners, { type: "media", tab: 91 });
+  assert.equal(listed.length, 1, "sprite VTT and YouTube timedtext are ignored");
+  assert.deepEqual([listed[0].kind, listed[0].ext, listed[0].lang], ["sub", "vtt", "tr"]);
+  const popupSrc = readText("../../extension/popup.js");
+  const tagOfSrc = popupSrc.slice(popupSrc.indexOf("function tagOf("), popupSrc.indexOf("\n}\n", popupSrc.indexOf("function tagOf(")) + 3);
+  const nameOfSrc = popupSrc.slice(popupSrc.indexOf("function nameOf("), popupSrc.indexOf("\n}\n", popupSrc.indexOf("function nameOf(")) + 3);
+  const shown = new Function(`const TYPES = {}; ${tagOfSrc}\n${nameOfSrc}\nreturn [tagOf, nameOf];`)();
+  assert.equal(shown[0]({ kind: "sub", url: listed[0].url }), "VTT");
+  assert.equal(shown[0]({ kind: "sub", url: "https://cdn.example/sub?id=1" }), "SUB");
+}
+{
+  const askMsg = (listeners, m, sender) => new Promise((r) => listeners.message(m, sender, (x) => r(JSON.parse(JSON.stringify(x)))));
+  // 2. DOM <track> + network subtitle merge on videoLookup & video, plus subLang on videoPick.
+  const ready = { state: "ready", token: "t-sub", choices: [{ label: "720p MP4", ext: "mp4" }], subtitles: [{ code: "ext:0", label: "Turkish" }] };
+  const tab = { id: 92, url: "https://watch.example/ep2", title: "Episode 2", incognito: false };
+  const { api, calls, listeners } = fakeApi({
+    firefox: false,
+    rules: { videoLookup: true },
+    tabs: { 92: tab },
+    lookup: (m) => (m.videoPick ? { ok: true, lookup: { state: "started" } } : { ok: true, lookup: ready }),
+  });
+  load(api, false);
+  listeners.tabUpdated(92, { url: tab.url });
+  await settle();
+  const from = { id: "ours", url: tab.url, frameId: 0, tab };
+  listeners.responseStarted({
+    tabId: 92,
+    frameId: 0,
+    type: "xmlhttprequest",
+    url: "https://cdn.example/subs/en.srt",
+    statusCode: 200,
+    responseHeaders: [{ name: "Content-Type", value: "application/x-subrip" }],
+  });
+  await settle();
+  await askMsg(listeners, {
+    type: "video-lookup",
+    src: "https://cdn.example/video.m3u8",
+    url: tab.url,
+    title: "Episode 2",
+    subs: [{ url: "https://cdn.example/subs/tr.vtt", ext: "vtt", lang: "tr", label: "Turkish" }],
+  }, from);
+  const lk = natives(calls).find((x) => x.videoLookup);
+  assert.equal(lk.subs.length, 2, "merges DOM <track> and network subtitles");
+  assert.deepEqual(lk.subs.map((s) => s.url), ["https://cdn.example/subs/tr.vtt", "https://cdn.example/subs/en.srt"]);
+  assert.equal("subs" in lk.videoLookup, false, "subs stays top-level, not inside videoLookup");
+
+  await askMsg(listeners, { type: "video-pick", token: "t-sub", choice: 0, subLang: "ext:0", subAuto: true }, from);
+  const pk = natives(calls).find((x) => x.videoPick);
+  assert.deepEqual(pk.videoPick, { token: "t-sub", choice: 0, subLang: "ext:0", subAuto: true });
 }
 assert.deepEqual(complaints, [], "nothing written to the console as an error or warning");
 
