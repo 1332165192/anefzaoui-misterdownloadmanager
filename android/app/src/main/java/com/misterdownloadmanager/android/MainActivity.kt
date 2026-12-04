@@ -202,7 +202,8 @@ class MainActivity : GameActivity() {
         // ended the process): it opens now.
         if (intent?.getBooleanExtra(Browser.EXTRA_OPEN, false) == true) {
             intent.removeExtra(Browser.EXTRA_OPEN)
-            Browser.open(this, intent.getStringExtra(Browser.EXTRA_URL))
+            // Where the person was: back as it was, no push.
+            Browser.open(this, intent.getStringExtra(Browser.EXTRA_URL), Motion.SECTION)
             return
         }
         // A web page's link tapped in another app, with MDM as the browser (no type: a file's
@@ -210,7 +211,7 @@ class MainActivity : GameActivity() {
         if (intent?.action == Intent.ACTION_VIEW && intent.type == null &&
             (intent.data?.scheme == "http" || intent.data?.scheme == "https")
         ) {
-            Browser.open(this, intent.dataString)
+            Browser.open(this, intent.dataString, Motion.PUSH)
             return
         }
         val file = when (intent?.action) {

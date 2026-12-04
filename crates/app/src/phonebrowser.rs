@@ -181,9 +181,35 @@ pub fn take_notice() -> Option<String> {
     NOTICE.lock().ok()?.take()
 }
 
-/// The browser on screen, at `url` in a new tab (None: as it was left, or its home page).
-pub fn open(url: Option<&str>) {
-    if let Err(e) = crate::android::browser_call("open", url, None) {
+/// How the browser comes in front of the app's screen: the motion Android plays between them
+/// (BrowserActivity.kt's `Motion`), and the way its Back goes.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Entry {
+    /// One of the app's sections (the bottom bar's Browser): the screens cross-fade, no push,
+    /// and Back from it does the same.
+    Section,
+    /// Forward (a page opened in it: Help, a site to sign in to): pushed in from the trailing
+    /// side; its Back reverses the push.
+    Push,
+    /// Back to it (Download video, opened from the browser, closed): that push reversed.
+    Return,
+}
+
+impl Entry {
+    /// Its name for the browser's side.
+    pub fn name(self) -> &'static str {
+        match self {
+            Entry::Section => "section",
+            Entry::Push => "push",
+            Entry::Return => "return",
+        }
+    }
+}
+
+/// The browser on screen, at `url` in a new tab (None: as it was left, or its home page),
+/// coming in as `entry` says.
+pub fn open(url: Option<&str>, entry: Entry) {
+    if let Err(e) = crate::android::browser_call("open", url, Some(entry.name())) {
         tracing::warn!("the browser didn't open: {e}");
     }
 }

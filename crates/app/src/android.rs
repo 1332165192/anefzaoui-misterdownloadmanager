@@ -508,7 +508,9 @@ pub fn run(
             .map(std::path::PathBuf::from)
     }));
     // The bottom bar's Browser opens the phone's browser (phonebrowser.rs, BrowserActivity).
-    crate::app::phone::set_browser(Box::new(|url| crate::phonebrowser::open(url.as_deref())));
+    crate::app::phone::set_browser(Box::new(|url, entry| {
+        crate::phonebrowser::open(url.as_deref(), entry)
+    }));
     // Settings → Browser's rows read and change the browser's own settings.
     crate::app::phone::set_browser_settings(Box::new(crate::phonebrowser::SettingsRows));
     // Links other apps hand over (Share, a link opened with MDM) reach the app from here on,
@@ -698,6 +700,10 @@ pub fn display_changed(density: f32, font_scale: f32, animator_scale: f32) {
     // "Remove animations" (the animator's scale 0): the phone's loaders and transitions keep
     // still (phonekit).
     crate::phonekit::set_reduced_motion(animator_scale <= 0.0);
+    // Slower or quicker, as the developer options set it: the app's motions follow too.
+    if animator_scale > 0.0 {
+        crate::phonekit::set_motion_scale(animator_scale);
+    }
     CONFIG_GENERATION.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
     #[cfg(target_os = "android")]
     if let Some(ctx) = CONTEXT.get() {

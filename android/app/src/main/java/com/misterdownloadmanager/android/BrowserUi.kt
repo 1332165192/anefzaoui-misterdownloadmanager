@@ -303,3 +303,79 @@ class LoaderGate(private val view: View) {
         }
     }
 }
+
+/**
+ * How the app's screen and the browser's pass to each other (crates/app/src/phonebrowser.rs's
+ * `Entry`), the app's own pages' motion (phonekit.rs's `push_motion`) in Android's activity
+ * animations (res/anim): forward pushes in from the trailing side (the right; the left right to
+ * left), Back reverses that push, and another of the app's sections (the bottom bar) fades in
+ * with no push at all.
+ */
+enum class Motion {
+    /** One of the app's sections: a cross-fade, and Back from it the same. */
+    SECTION,
+    /** Forward: pushed in from the trailing side; its Back reverses the push. */
+    PUSH,
+    /** Back to the screen a push left: the push reversed. */
+    RETURN;
+
+    /** Its enter and exit animations for an activity coming to the front this way. */
+    fun anims(rtl: Boolean): Pair<Int, Int> = when (this) {
+        SECTION -> R.anim.section_in to R.anim.section_hold
+        PUSH -> if (rtl) R.anim.push_in_rtl to R.anim.push_under_rtl else R.anim.push_in to R.anim.push_under
+        RETURN -> if (rtl) R.anim.back_under_rtl to R.anim.back_out_rtl else R.anim.back_under to R.anim.back_out
+    }
+
+    /** The options for starting an activity this way. */
+    fun options(context: android.content.Context, rtl: Boolean): android.os.Bundle {
+        val (enter, exit) = anims(rtl)
+        return android.app.ActivityOptions.makeCustomAnimation(context, enter, exit).toBundle()
+    }
+
+    /** `activity` finished going back this way: a section fades out, a push is reversed. */
+    fun finish(activity: android.app.Activity, rtl: Boolean) {
+        val (enter, exit) = when (this) {
+            SECTION -> R.anim.section_hold to R.anim.section_out
+            PUSH, RETURN -> RETURN.anims(rtl)
+        }
+        close(activity, enter, exit)
+    }
+
+    /**
+     * `activity` finished to show the screen under it as if that screen came this way: the
+     * browser leaving for MDM's screen, which is under it (another section: a fade; Download
+     * video, Add link: a push). Starting MDM's screen again instead (it is the task's root,
+     * singleTask) ended the browser with no motion at all.
+     */
+    fun reveal(activity: android.app.Activity, rtl: Boolean) {
+        val (enter, exit) = when (this) {
+            SECTION -> R.anim.section_hold to R.anim.section_out
+            PUSH -> anims(rtl)
+            RETURN -> RETURN.anims(rtl)
+        }
+        close(activity, enter, exit)
+    }
+
+    private fun close(activity: android.app.Activity, enter: Int, exit: Int) {
+        if (android.os.Build.VERSION.SDK_INT >= 34) {
+            // Set before it finishes (Android 14's own way).
+            activity.overrideActivityTransition(android.app.Activity.OVERRIDE_TRANSITION_CLOSE, enter, exit)
+            activity.finish()
+        } else {
+            activity.finish()
+            @Suppress("DEPRECATION")
+            activity.overridePendingTransition(enter, exit)
+        }
+    }
+
+    companion object {
+        const val EXTRA = "com.misterdownloadmanager.android.BROWSER_MOTION"
+
+        /** `name` as the app says it (`section`, `push`, `return`); a push when unknown. */
+        fun of(name: String?): Motion = when (name) {
+            "section" -> SECTION
+            "return" -> RETURN
+            else -> PUSH
+        }
+    }
+}

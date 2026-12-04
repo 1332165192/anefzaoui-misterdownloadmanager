@@ -1013,7 +1013,7 @@ impl VideoDialog {
                 .clicked()
                 {
                     kit::haptic();
-                    crate::phonebrowser::open(Some(&page));
+                    crate::phonebrowser::open(Some(&page), crate::phonebrowser::Entry::Push);
                     self.phone_ui.signing = Some(site);
                 }
             }
@@ -1058,7 +1058,7 @@ impl VideoDialog {
                 )
                 .clicked()
                 {
-                    crate::phonebrowser::open(Some(&page));
+                    crate::phonebrowser::open(Some(&page), crate::phonebrowser::Entry::Push);
                 }
             }
         }

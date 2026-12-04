@@ -162,7 +162,7 @@ object Browser {
 
     fun call(context: Context, op: String, a: String?, b: String?): String = when (op) {
         "open" -> {
-            open(context, a)
+            open(context, a, Motion.of(b))
             "ok:"
         }
         "get" -> get(a.orEmpty())?.let { "ok:$it" } ?: "none"
@@ -173,8 +173,7 @@ object Browser {
         // Settings → Browser: the browser's own settings page (a = "clear": its clear-data question too).
         "settings" -> {
             val i = Intent(context, BrowserActivity::class.java).putExtra(EXTRA_SHOW, if (a == "clear") "clear" else "settings")
-            if (context !is android.app.Activity) i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            main.post { context.startActivity(i) }
+            start(context, i, Motion.PUSH)
             "ok:"
         }
         "updateLists" -> {
@@ -195,12 +194,30 @@ object Browser {
         else -> "err:unknown browser call $op"
     }
 
-    /** The browser on screen, `url` in a new tab (null: as it was left). */
-    fun open(context: Context, url: String?) {
+    /** The browser on screen, `url` in a new tab (null: as it was left), coming in as `motion` says. */
+    fun open(context: Context, url: String?, motion: Motion) {
         val i = Intent(context, BrowserActivity::class.java)
         if (url != null) i.putExtra(EXTRA_URL, url)
+        start(context, i, motion)
+    }
+
+    /**
+     * How the browser last came in from the app's screen, a section or a push: its Back leaves
+     * the same way. Coming back to it (Motion.RETURN, after Download video) keeps what it was.
+     */
+    var entry = Motion.SECTION
+        private set
+
+    /** The browser's screen started by `i`, with `motion`'s animations. */
+    private fun start(context: Context, i: Intent, motion: Motion) {
+        if (motion != Motion.RETURN) entry = motion
         if (context !is android.app.Activity) i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        main.post { context.startActivity(i) }
+        main.post {
+            // The interface's language may have changed since the browser last showed: its
+            // reading direction picks the side a push comes from.
+            loadTexts()
+            context.startActivity(i, motion.options(context, rtl))
+        }
     }
 
     /** Cookies, site data, cache, the history and the tabs' pages forgotten. */

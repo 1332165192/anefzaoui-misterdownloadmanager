@@ -426,7 +426,7 @@ class BrowserActivity : AppCompatActivity(), TabScreen {
                 android.graphics.drawable.InsetDrawable(g, k.dp(12))
             }, GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(-1) })
             contentDescription = tr("Tabs")
-            setOnClickListener { withPicture { tabSwitcher(BrowserTabs.current?.private ?: false) } }
+            setOnClickListener { withPicture { tabSwitcher(BrowserTabs.current?.private ?: false, push = true) } }
         }
         tabsCell.addView(tabsButton, FrameLayout.LayoutParams(k.dp(48), k.dp(48), Gravity.CENTER))
         privateBadge = View(this).apply {
@@ -507,10 +507,13 @@ class BrowserActivity : AppCompatActivity(), TabScreen {
         }
     }
 
-    /** MDM's page `tab` in front (its screen comes to the front there); the tabs stay as they are. */
+    /**
+     * MDM's page `tab` in front (its screen comes to the front there); the tabs stay as they
+     * are. Another of the app's sections: no push.
+     */
     private fun toApp(tab: String) {
         BrowserNative.nativeShowTab(tab)
-        toMdm()
+        toMdm(Motion.SECTION)
     }
 
     /** Every private tab closed (their history and cookies with them), back to a usual tab. */
@@ -792,30 +795,60 @@ class BrowserActivity : AppCompatActivity(), TabScreen {
     private fun back() {
         when {
             fullView != null -> fullScreen(null, null)
-            overlays.isNotEmpty() -> closeOverlay()
+            overlays.isNotEmpty() -> closeOverlay(back = true)
             findBar.visibility == View.VISIBLE -> closeFind()
             address.hasFocus() -> { address.clearFocus(); hideKeyboard() }
             BrowserTabs.current?.web?.canGoBack() == true -> BrowserTabs.current?.web?.goBack()
-            else -> finish()
+            // Back to the app's screen the way the browser came: a section fades, a push reverses.
+            else -> Browser.entry.finish(this, Browser.rtl)
         }
     }
 
     // ---- overlays: the tab switcher, the history, the settings ----
 
-    private fun overlay(v: View, tag: String) {
+    /**
+     * `v` over the page (the tab switcher, the history, the settings). `push`: opened now, it
+     * comes in as the app's pages do (from the trailing side, fading in); drawn again in place
+     * (its list changed), it doesn't move.
+     */
+    private fun overlay(v: View, tag: String, push: Boolean = false) {
         v.tag = tag
         v.isClickable = true
         root.addView(v, k.frameMatch())
         overlays += v
         address.clearFocus()
         hideKeyboard()
+        if (push) {
+            v.alpha = 0f
+            v.translationX = side() * 0.25f * root.width
+            v.animate().alpha(1f).translationX(0f).setDuration(300)
+                .setInterpolator(android.view.animation.AnimationUtils.loadInterpolator(this, android.R.interpolator.linear_out_slow_in))
+                .start()
+        }
     }
 
-    private fun closeOverlay() {
+    /**
+     * The top overlay closed. `back`: Back (its arrow, the system's Back, a choice that returns
+     * to the page), its push reversed (out to the trailing side, fading); else it goes at once,
+     * to be drawn again in place.
+     */
+    private fun closeOverlay(back: Boolean = false) {
         val v = overlays.removeLastOrNull() ?: return
-        root.removeView(v)
+        if (back) {
+            // Out of the list already (Back goes to what is under it); drawn until out of sight.
+            v.animate().cancel()
+            v.animate().alpha(0f).translationX(side() * 0.25f * root.width).setDuration(200)
+                .setInterpolator(android.view.animation.AnimationUtils.loadInterpolator(this, android.R.interpolator.fast_out_linear_in))
+                .withEndAction { root.removeView(v) }
+                .start()
+        } else {
+            root.removeView(v)
+        }
         if (BrowserTabs.current == null) show(openTab(Browser.home, false, null))
     }
+
+    /** The trailing side's sign along x: 1 (right), -1 right to left. */
+    private fun side(): Float = if (root.layoutDirection == View.LAYOUT_DIRECTION_RTL) -1f else 1f
 
     /** A full page over the browser: a bar with Back and its title, then `body`, scrolling. */
     private fun page(title: String, actions: List<View>, body: View): LinearLayout = LinearLayout(this).apply {
@@ -828,7 +861,7 @@ class BrowserActivity : AppCompatActivity(), TabScreen {
             minimumHeight = k.dp(64)
             setPaddingRelative(k.dp(4), 0, k.dp(4), 0)
         }
-        bar.addView(k.iconButton(Glyph.Kind.BACK, tr("Back")) { closeOverlay() })
+        bar.addView(k.iconButton(Glyph.Kind.BACK, tr("Back")) { closeOverlay(back = true) })
         bar.addView(k.label(title, 22f).apply { setSingleLine() }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { marginStart = k.dp(8) })
         // Each action apart from the next and from the screen's edge.
         actions.forEach { bar.addView(it, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { marginEnd = k.dp(8) }) }
@@ -836,7 +869,7 @@ class BrowserActivity : AppCompatActivity(), TabScreen {
         addView(ScrollView(context).apply { isFillViewport = true; addView(body) }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
     }
 
-    private fun tabSwitcher(private: Boolean) {
+    private fun tabSwitcher(private: Boolean, push: Boolean = false) {
         val body = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(k.dp(8), k.dp(8), k.dp(8), k.dp(88)) }
         val tabs = BrowserTabs.of(private)
         val grid = Browser.tabLayoutGrid
@@ -890,7 +923,7 @@ class BrowserActivity : AppCompatActivity(), TabScreen {
         val frame = FrameLayout(this)
         frame.addView(p, k.frameMatch())
         frame.addView(pillButton(if (private) tr("New private tab") else tr("New tab"), k.go, k.onGo) {
-            closeOverlay()
+            closeOverlay(back = true)
             val t = openTab(if (private) "" else Browser.home, private, null)
             show(t)
             if (private) { address.requestFocus(); getSystemService(InputMethodManager::class.java)?.showSoftInput(address, 0) }
@@ -902,11 +935,11 @@ class BrowserActivity : AppCompatActivity(), TabScreen {
         }, FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM or Gravity.END).apply {
             setMargins(k.dp(16), k.dp(16), k.dp(16), k.dp(16))
         })
-        overlay(frame, "tabs")
+        overlay(frame, "tabs", push)
     }
 
     private fun pickTab(t: BrowserTab) {
-        closeOverlay()
+        closeOverlay(back = true)
         show(t)
     }
 
@@ -959,7 +992,7 @@ class BrowserActivity : AppCompatActivity(), TabScreen {
         if (t === BrowserTabs.current) background = k.ripple(k.round(k.grid, 12f))
     }
 
-    private fun historyPage() {
+    private fun historyPage(push: Boolean = false) {
         val body = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         val list = Browser.History.list()
         if (list.isEmpty()) {
@@ -967,16 +1000,16 @@ class BrowserActivity : AppCompatActivity(), TabScreen {
         }
         for (e in list.take(300)) {
             body.addView(k.row(Glyph.Kind.HISTORY, e.title.ifBlank { e.url }, DateUtils.getRelativeTimeSpanString(e.at).toString() + "  " + (Browser.host(e.url) ?: "")) {
-                closeOverlay()
+                closeOverlay(back = true)
                 val t = BrowserTabs.current
                 if (t == null || t.private) show(openTab(e.url, false, null)) else load(t, e.url)
             }, k.matchWrap())
         }
-        overlay(page(tr("History"), listOf(k.iconButton(Glyph.Kind.CLOSE, tr("Clear history")) { Browser.History.clear() }), body), "history")
+        overlay(page(tr("History"), listOf(k.iconButton(Glyph.Kind.CLOSE, tr("Clear history")) { Browser.History.clear() }), body), "history", push)
     }
 
     @SuppressLint("UseSwitchCompatOrMaterialCode")
-    private fun settingsPage() {
+    private fun settingsPage(push: Boolean = false) {
         val body = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(0, k.dp(8), 0, k.dp(24)) }
         fun header(s: String) = body.addView(k.label(s, 14f, k.accentText, bold = true).apply { setPaddingRelative(k.dp(16), k.dp(24), k.dp(16), k.dp(8)) }, k.matchWrap())
         // The app's own switch (phonekit's look).
@@ -1021,7 +1054,7 @@ class BrowserActivity : AppCompatActivity(), TabScreen {
         body.addView(k.label(tr("The block lists are EasyList and EasyPrivacy (easylist.to), downloaded by the app; the blocker is Brave's adblock-rust (MPL-2.0)."), 12f, k.muted).apply {
             setPaddingRelative(k.dp(16), k.dp(24), k.dp(16), 0)
         }, k.matchWrap())
-        overlay(page(tr("Browser settings"), emptyList(), body), "settings")
+        overlay(page(tr("Browser settings"), emptyList(), body), "settings", push)
     }
 
     private fun checkMark() = object : android.graphics.drawable.Drawable() {
@@ -1134,9 +1167,9 @@ class BrowserActivity : AppCompatActivity(), TabScreen {
                     toMdm()
                 }
             }
-            sheetRow(s, Glyph.Kind.HISTORY, tr("History")) { historyPage() }
+            sheetRow(s, Glyph.Kind.HISTORY, tr("History")) { historyPage(push = true) }
             // MDM's Downloads: its bottom bar's first page (no second way in the menu, N10).
-            sheetRow(s, Glyph.Kind.SETTINGS, tr("Settings")) { settingsPage() }
+            sheetRow(s, Glyph.Kind.SETTINGS, tr("Settings")) { settingsPage(push = true) }
         }
     }
 
@@ -1158,7 +1191,7 @@ class BrowserActivity : AppCompatActivity(), TabScreen {
             val up = Browser.shieldUp(host)
             val sw = k.switchView(up && Browser.adBlock, Browser.adBlock)
             s.addView(k.row(if (up) Glyph.Kind.SHIELD else Glyph.Kind.SHIELD_OFF, tr("Block ads and trackers on this site"), null, sw) {
-                if (!Browser.adBlock) { (s.tag as? Dialog)?.dismiss(); settingsPage(); return@row }
+                if (!Browser.adBlock) { (s.tag as? Dialog)?.dismiss(); settingsPage(push = true); return@row }
                 Browser.setShield(host, !up)
                 (s.tag as? Dialog)?.dismiss()
                 t.web?.reload()
@@ -1288,10 +1321,23 @@ class BrowserActivity : AppCompatActivity(), TabScreen {
         if (err != null) snackbar(err, null, null) else toMdm()
     }
 
-    /** MDM's own screen in front (its downloads, or the window just opened for the browser). */
-    private fun toMdm() {
+    /**
+     * MDM's own screen in front (its downloads, or the window just opened for the browser:
+     * Download video, Add link), coming in as `motion` says: forward (a push) unless it is
+     * another of the app's sections.
+     */
+    private fun toMdm(motion: Motion = Motion.PUSH) {
         saveTabs()
-        startActivity(Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT))
+        if (isTaskRoot) {
+            // Nothing under the browser (it came first in its task): MDM's screen starts.
+            startActivity(
+                Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT),
+                motion.options(this, Browser.rtl),
+            )
+        } else {
+            // MDM's screen is under the browser: the browser goes, and it shows as `motion` says.
+            motion.reveal(this, Browser.rtl)
+        }
     }
 
     private fun snackbar(text: String, action: String?, onAction: (() -> Unit)?) {
