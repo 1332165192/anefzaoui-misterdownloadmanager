@@ -2703,6 +2703,9 @@ async fn run_fresh(
                     target.host_str().unwrap_or("?"),
                     other.host_str().unwrap_or("?"),
                 ));
+                // A form's (#2461): the browser reached its file there with a GET (a
+                // Post/Redirect/Get), so it is asked so, without the form's body or its headers;
+                // the rest of the download asks that address with GET too (`as_get`).
                 let mut again = as_given.clone();
                 let mut headers = scoped_headers(&asked, &target, &other);
                 post_for(&again, true, &mut headers);
@@ -4659,7 +4662,8 @@ async fn get(
         // Where the HTTP redirects ended: the headers' credentials follow as reqwest's did.
         headers = scoped_headers(&headers, &url, &from);
         // A site's page, without a file name, where its file was expected: the site talking
-        // (a page it changed, a wall), never the file.
+        // (a page it changed, a wall), never the file. A form's answer too (#2461): a form
+        // posted again after its token was spent answers with its page.
         let site_page = resp.status() == StatusCode::OK
             && is_web_page(resp.headers())
             && !named(resp.headers())

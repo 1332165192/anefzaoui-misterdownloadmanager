@@ -410,8 +410,8 @@ async fn a_form_fallback_does_not_send_credentials_to_another_origin() {
         HeaderValue::from_static("Bearer test-token"),
     );
     headers.insert("cookie", HeaderValue::from_static("session=test"));
-    let mut browser_final = destination.url("/report.pdf");
-    browser_final.set_host(Some("localhost")).unwrap();
+    // Another port is another origin (`scoped_headers`): both servers stay on 127.0.0.1.
+    let browser_final = destination.url("/report.pdf");
     let opts = Options {
         browser_final: Some(browser_final),
         expected_type: Some("application/pdf".into()),
