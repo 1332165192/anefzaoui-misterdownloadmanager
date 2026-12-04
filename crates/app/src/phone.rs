@@ -1436,17 +1436,21 @@ impl App {
     fn summary_card(&self, ui: &mut Ui, at: egui::Rect, queues: bool) -> (Option<Cmd>, f32) {
         // Nothing running, paused or failed: no card (it took a third of an idle screen, M16).
         if !queues
-            && self
-                .items
-                .iter()
-                .all(|i| i.live.is_none() && i.status == model::Status::Complete)
+            && self.items.iter().all(|i| {
+                (i.live.is_none() && i.status == model::Status::Complete)
+                    || (self.phone_trash.is_some() && self.in_trash(i.id))
+            })
         {
             return (None, 0.0);
         }
         use crate::phonekit::{self as kit, Type};
         let t = kit::tones();
-        // On the Queues page, the queue shown's downloads only.
-        let mine = |i: &&Item| !queues || self.in_view(self.view, i);
+        // On the Queues page, the queue shown's downloads only; never those deleted a moment
+        // ago while Undo is offered (#2481).
+        let mine = |i: &&Item| {
+            !(self.phone_trash.is_some() && self.in_trash(i.id))
+                && (!queues || self.in_view(self.view, i))
+        };
         let live: Vec<&Item> = self
             .items
             .iter()
