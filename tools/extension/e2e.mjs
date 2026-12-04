@@ -83,6 +83,8 @@
 // remotelinks (Download all links and Download selected links to that other MDM: the types MDM
 // takes, 100 at most, the toolbar button's tip, a server stopped ending the batch, #1596),
 // byhand (the copy loaded here by hand says so in its popup, with its browser's store, #1613),
+// version (the popup says the app's version as people read it, 0.6.0-pre.1 between releases, from
+// either manifest; the app of that version isn't called older, #2471),
 // part (the button's menu's "Download a part from here...": the Download video window, its part
 // starting where the player is, #1662), calm (the button round in a feed and whole over a big
 // player by default, faint as the pointer rests or leaves, dragged outside the player and kept for
@@ -4948,6 +4950,45 @@ thumb.addEventListener("mouseleave", () => { preview.classList.add("off"); docum
       await popup.close();
       // Never left listed for the next case.
       if (listed()) await ipc({ include_site: site }).catch(() => {});
+    }
+  },
+
+  // #2471: the add-on says the app's version as people read it (0.6.0-pre.1 between releases),
+  // whatever number the browser took (tools/release/version.py: Firefox's has no version_name and
+  // is decoded), and the app, of the same version, isn't called older (no update-app).
+  async version(t) {
+    if (!t.session.tab || !t.session.base) throw new Skip("the popup in a tab of its own");
+    let forms = null;
+    for (const py of ["python3", "python"]) {
+      const r = spawnSync(py, [path.join(root, "tools", "release", "version.py"), "json"], { encoding: "utf8" });
+      if (r.status === 0) {
+        forms = JSON.parse(r.stdout);
+        break;
+      }
+    }
+    if (!forms) throw new Error("tools/release/version.py didn't run");
+    const p = await t.session.tab(`${t.session.base}popup.html`);
+    try {
+      const read = `(async () => {
+        const ext = globalThis.browser ?? chrome;
+        const m = ext.runtime.getManifest();
+        const { status } = await ext.storage.local.get({ status: null });
+        return JSON.stringify({ number: m.version, name: m.version_name ?? null, shown: document.getElementById("version").textContent, status });
+      })()`;
+      const got = JSON.parse(
+        await until("the popup's version and the app's", 15000, async () => {
+          const v = await p.evaluate(read).catch(() => "");
+          return v && JSON.parse(v).shown && JSON.parse(v).status?.app ? v : "";
+        }),
+      );
+      const name = t.kind === "firefox" ? null : forms.addon_name;
+      if (got.number !== forms.addon || got.name !== name) throw new Error(`the manifest says ${got.number} / ${got.name}, not ${forms.addon} / ${name}`);
+      if (got.shown !== `v${forms.display}`) throw new Error(`the popup says ${got.shown}, not v${forms.display}`);
+      if (got.status.app !== forms.display) throw new Error(`the app answered ${got.status.app}, not ${forms.display}`);
+      if (got.status.why === "update-app") throw new Error(`an app of the same version (${got.status.app}) is called older`);
+      return `manifest ${got.number}${got.name ? ` (version_name ${got.name})` : ""}, the popup says ${got.shown}, the app ${got.status.app}, no update-app`;
+    } finally {
+      await p.close();
     }
   },
 

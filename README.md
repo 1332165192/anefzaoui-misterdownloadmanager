@@ -334,7 +334,10 @@ right-to-left window.
 
 - **Speeds up every download** by fetching parts of the file at the same time, and keeps
   re-balancing until the last byte.
-- **Resumes** after a crash, a restart or a dropped connection, without starting over.
+- **Resumes** after a crash, a restart or a dropped connection, without starting over. A link
+  that expired doesn't stop it either: **Refresh download address** waits for the new one from
+  your browser or the clipboard, checks it is the same file first, and goes on
+  ([how](docs/guide-resume-broken-download.md#when-the-link-has-expired)).
 - **Plays a video or song while it downloads**: right-click it → **Preview**, and MDM fetches it
   from the start first ([how](docs/download-list.md#opening-a-download)).
 - **Site rules**: a User-Agent, extra request headers, a number of connections, "connect the
@@ -348,7 +351,7 @@ right-to-left window.
   size the page lists, filtered by size and type, and sends them to the Link grabber; the
   right-click menu's **Download all links** brings the page's pictures too, hidden until you ask.
 - **Downloads videos** from web pages (a button appears just above the video, never over the picture, on many pages before it plays, dark or light as the site is; playlists,
-  subtitles, the sound alone), **image galleries** with gallery-dl, and **torrents and magnet links**
+  subtitles, also those a page's own player shows, the sound alone), **image galleries** with gallery-dl, and **torrents and magnet links**
   (sequential order, RSS feeds, sharing limits, your own trackers and an optional public tracker list for more peers).
 - **Many links at once**: the Link grabber sorts them into packages and extracts the archives
   (zip, 7z, rar) when they're in. Give it an **FTP folder or a web server's "Index of" page** and it
@@ -360,7 +363,8 @@ right-to-left window.
   unwraps `thunder://`, `flashget://` and `qqdl://` links to the address inside them. Debrid accounts (Real-Debrid, AllDebrid, Premiumize, TorBox, Mega-Debrid; experimental) download
   file-host links through your own account.
 - **Sorts downloads into categories** by file type, each with a folder of its own, or **every
-  download in one folder** if you prefer, the categories still sorting the list
+  download in one folder** if you prefer, the categories still sorting the list; a category can
+  take its files **from some sites only**, matched by the page you downloaded from
   ([how](docs/options.md#save-to)).
 - **A list laid out your way**: show, move, resize and sort its columns, **Save To** (the folder
   each download is in) and optional **Download duration** (active time per download) among them,

@@ -66,6 +66,9 @@ enum QEdit {
     /// The start time or the stop time typed (no Android picker: a desktop's look at it).
     #[cfg_attr(target_os = "android", allow(dead_code))]
     Time(bool),
+    /// Android's Alarms & reminders, asked for once a start time is set (#2476).
+    #[cfg_attr(not(target_os = "android"), allow(dead_code))]
+    Alarms,
 }
 
 /// A queue's page.
@@ -127,6 +130,42 @@ fn days_text(days: &[bool; 7]) -> String {
         .map(|d| crate::i18n::t(crate::scheduler::SHORT_DAYS[*d]).to_owned())
         .collect::<Vec<_>>()
         .join(", ")
+}
+
+/// Whether a start time opens the app on time: Android's Alarms & reminders allows MDM's exact
+/// alarms (#2476). Elsewhere there is no such setting.
+fn exact_alarms() -> bool {
+    #[cfg(target_os = "android")]
+    {
+        crate::android::exact_alarms()
+    }
+    #[cfg(not(target_os = "android"))]
+    {
+        true
+    }
+}
+
+/// Android's Alarms & reminders page for MDM.
+fn ask_exact_alarms() {
+    #[cfg(target_os = "android")]
+    if !crate::android::ask_exact_alarms() {
+        tracing::warn!("no Alarms & reminders page to open");
+    }
+}
+
+/// The question once a start time is set without Alarms & reminders: why, and the way there.
+fn alarms_dialog() -> Dialog {
+    Dialog::confirm(
+        // i18n: the phone's dialog after a queue's start time is set: title
+        crate::i18n::t("Start the queue on time?"),
+        // i18n: the phone's dialog after a queue's start time is set, when Android's "Alarms & reminders" doesn't allow MDM's alarms; "Alarms & reminders" is the name of Android's setting
+        crate::i18n::t(
+            "To open Mister Download Manager at the start time, Android needs it allowed in Alarms & reminders. Without it, the queue may start a few minutes early, or late while the phone sleeps.",
+        ),
+        // i18n: the phone's dialog's button: opens Android's "Alarms & reminders" setting for MDM
+        crate::i18n::t("Open settings"),
+        false,
+    )
 }
 
 /// When a queue runs, in a line: "Starts at 23:00, every day · stops at 07:30", or "Not
@@ -219,7 +258,7 @@ pub(crate) fn plain_error(text: &str) -> String {
         return crate::i18n::t("The file isn't on the server any more (404). Check the address.")
             .to_owned();
     }
-    if has(&["403 forbidden", "401 unauthorized"]) {
+    if has(&["403 forbidden"]) {
         // i18n: why a download failed (phone): the server refused access (403); the link may have expired
         return crate::i18n::t(
             "The server refused access. The link may have expired: get a new one.",
@@ -365,7 +404,8 @@ impl App {
                                 )
                             });
                         }
-                        phone::open_browser(None);
+                        // Back to the page it came from: the push to Download video reversed.
+                        phone::open_browser(None, phone::BrowserEntry::Return);
                     }
                     (false, None) => {
                         // Not opened (refused before it showed): nothing to go back from.
@@ -612,11 +652,11 @@ impl App {
             Ico::Plus,
             crate::i18n::t("New queue"),
         );
+        // Its name asked over the Queues tab (a page of its own opened under the dialog showed
+        // nothing yet, #2481); once given, the new queue's page opens.
         if r.clicked() {
             let name = self.free_queue_name();
-            let mut page = QueuePage::new("");
-            page.dialog = Some((
-                QEdit::Name,
+            self.phone_new_queue = Some((
                 Dialog::text(
                     crate::i18n::t("New queue"),
                     // i18n: the phone's dialog: a queue's name
@@ -625,8 +665,8 @@ impl App {
                     false,
                     None,
                 ),
+                Vec::new(),
             ));
-            self.phone_open(PhonePage::System(Box::new(SystemPage::Queue(page))));
         }
         if let Some(q) = toggle {
             kit::haptic();
@@ -770,6 +810,7 @@ impl App {
             StopAt,
             StopTime,
             OnStartup,
+            Alarms,
             Open(QEdit),
         }
         let mut tap = Tap::None;
@@ -891,6 +932,21 @@ impl App {
                 let on: Vec<bool> = order.iter().map(|d| s.days[*d]).collect();
                 if let Some(k) = kit::day_toggles(ui, id("days"), &labels, &on) {
                     tap = Tap::Day(order[k]);
+                }
+                // Without Alarms & reminders, Android opens MDM in the 10 minutes before the
+                // start, or later while the phone sleeps (#2476): said, and a tap to allow it.
+                if !exact_alarms() {
+                    // i18n: the phone's queue page: a row under the start time when Android's "Alarms & reminders" doesn't allow MDM's alarms; a tap opens that setting
+                    let r = Row::new(crate::i18n::t("Allow alarms for an exact start"))
+                        // i18n: the phone's queue page: under "Allow alarms for an exact start"
+                        .summary(crate::i18n::t(
+                            "Without Alarms & reminders, Android may start the queue a few minutes early, or late while the phone sleeps.",
+                        ))
+                        .icon(Ico::Info)
+                        .trailing(Trailing::Chevron);
+                    if kit::row(ui, id("alarms"), &r).clicked() {
+                        tap = Tap::Alarms;
+                    }
                 }
             }
             // i18n: the phone's queue page: a switch: the queue stops by itself at a time
@@ -1052,6 +1108,10 @@ impl App {
             Tap::Day(d) => set(self, &|q: &mut Queue| {
                 q.schedule.days[d] = !q.schedule.days[d]
             }),
+            Tap::Alarms => {
+                kit::haptic();
+                ask_exact_alarms();
+            }
             Tap::OnStartup => {
                 kit::haptic();
                 set(self, &|q: &mut Queue| {
@@ -1120,7 +1180,7 @@ impl App {
                             false,
                         )
                     }
-                    QEdit::Name | QEdit::Time(_) => return false,
+                    QEdit::Name | QEdit::Time(_) | QEdit::Alarms => return false,
                 };
                 p.dialog = Some((edit, d));
             }
@@ -1138,6 +1198,11 @@ impl App {
                         q.schedule.stop_at = Some(t);
                     }
                 });
+                // A start time opens the app by an exact alarm, which Android 12 and later let
+                // the person allow (#2476): asked now, when it is clear why.
+                if start && !exact_alarms() && p.dialog.is_none() {
+                    p.dialog = Some((QEdit::Alarms, alarms_dialog()));
+                }
             }
         }
         let closed = self.queue_dialog(p, &ctx, Some(qi));
@@ -1210,6 +1275,9 @@ impl App {
             }
             DialogOut::Confirmed => {
                 match edit {
+                    QEdit::Alarms => {
+                        ask_exact_alarms();
+                    }
                     QEdit::Delete => {
                         self.edit_queues(|qs| qs.retain(|q| q.name != name));
                         close_page = true;
@@ -1522,7 +1590,7 @@ impl App {
         });
         if let Some(doc) = open {
             let url = crate::help::page_url(doc, crate::i18n::code());
-            if !phone::open_browser(Some(url)) {
+            if !phone::open_browser(Some(url), phone::BrowserEntry::Push) {
                 crate::help::open_page(doc);
             }
         }

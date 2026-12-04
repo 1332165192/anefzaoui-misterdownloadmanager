@@ -1150,5 +1150,13 @@
   "status_unreachable": {
     "message": "Server not reached",
     "description": "the toolbar button's status when the paired server does not answer"
+  },
+  "video_subs": {
+    "message": "Subtitles",
+    "description": "video overlay menu filter label for subtitle track selection"
+  },
+  "video_sub_none": {
+    "message": "None",
+    "description": "video overlay menu chip to download video without subtitles"
   }
 }

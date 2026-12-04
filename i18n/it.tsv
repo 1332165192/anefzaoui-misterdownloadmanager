@@ -720,6 +720,10 @@
 #. window title in the Options window
 #. window title: the addresses whose downloads stay with the browser
 	Addresses left to the browser	Indirizzi lasciati al browser
+#. text in categories.rs
+#. hint under the category window's Sites box; keep a.com *.a.com as they are
+#, machine
+	Addresses separated by spaces, for example a.com *.a.com; empty takes files from every site	Indirizzi separati da spazi, ad esempio a.com *.a.com; vuoto prende i file da tutti i siti
 #. text in phonebrowser.rs
 #. the phone's browser: the shield's sheet: the counts; {ads} = ads and trackers blocked on this page
 #, machine
@@ -5652,6 +5656,10 @@
 #. Allowed certificates window: explanation
 #, machine
 	Sites whose security certificate you chose to trust. Each entry is pinned to that certificate's SHA-256 fingerprint.	Siti il cui certificato di sicurezza hai scelto di considerare attendibile. Ogni voce è associata all'impronta SHA-256 di quel certificato.
+#. text in categories.rs
+#. label in the category window: the web sites a category takes files from
+#, machine
+	Sites:	Siti:
 #. text in the Link grabber window; text in a download's progress window; text in the Scheduler window; text in the Add torrent window
 #. column title: the file's size
 #. column title: file size
@@ -8785,6 +8793,10 @@ extension	No video or sound found on this page yet. Play it, then open this agai
 #, machine
 extension	No video to download here	Nessun video da scaricare qui
 #. text in the browser extension
+#. video overlay menu chip to download video without subtitles
+#, machine
+extension	None	Nessuno
+#. text in the browser extension
 #. under the extension's name in the toolbar button's popup: the browser can't reach the app (why is said below it); short
 #, machine
 extension	Not connected	Non connesso
@@ -9004,6 +9016,10 @@ extension	Start Mister Download Manager	Avvia Mister Download Manager
 #. the trailing ... means it is still going on: keep it
 #, machine
 extension	Starting...	Avvio in corso...
+#. text in the browser extension
+#. video overlay menu filter label for subtitle track selection
+#, machine
+extension	Subtitles	Sottotitoli
 #. text in the browser extension
 #. link at the foot of the toolbar button's popup to the creator's GitHub Sponsors page (MDM is free; this is an optional donation)
 extension	Support MDM	Sostieni MDM

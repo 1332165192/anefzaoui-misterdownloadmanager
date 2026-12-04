@@ -926,5 +926,11 @@
   },
   "status_unreachable": {
     "message": "Serveris nepasiektas"
+  },
+  "video_subs": {
+    "message": "Subtitrai"
+  },
+  "video_sub_none": {
+    "message": "Nėra"
   }
 }

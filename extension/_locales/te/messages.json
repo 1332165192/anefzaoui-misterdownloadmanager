@@ -926,5 +926,11 @@
   },
   "status_unreachable": {
     "message": "సర్వర్ చేరుకోబడలేదు"
+  },
+  "video_subs": {
+    "message": "ఉపశీర్షికలు"
+  },
+  "video_sub_none": {
+    "message": "ఏవీ లేవు"
   }
 }

@@ -34,9 +34,27 @@ pub fn key(size: &str, ttl_ms: u64) -> String {
     key
 }
 
+/// A key whose API answer is huge (`lab<SIZE>t<TTL>h`, padded): a valid answer over 1 MB, which
+/// a look-up mustn't read whole (#2029). Its page and file are as any key's.
+pub fn huge_key(size: &str, ttl_ms: u64) -> String {
+    let mut key = format!("lab{size}t{ttl_ms}h");
+    while key.len() < 15 {
+        key.push('z');
+    }
+    key
+}
+
+/// Whether `key`'s API answer is huge ([`huge_key`]).
+fn huge(key: &str) -> bool {
+    key.trim_end_matches('z').ends_with('h')
+}
+
 /// The size and ticket lifetime a key says.
 fn parse(key: &str) -> Option<(String, u64)> {
-    let rest = key.strip_prefix("lab")?.trim_end_matches('z');
+    let rest = key
+        .strip_prefix("lab")?
+        .trim_end_matches('z')
+        .trim_end_matches('h');
     let (size, ttl) = rest.split_once('t')?;
     crate::content::parse_size(size)?;
     Some((size.to_owned(), ttl.parse().ok()?))
@@ -95,8 +113,10 @@ pub(crate) async fn handle(
                 .filter_map(|k| parse(k).map(|(size, _)| (k, size)))
                 .map(|(k, size)| {
                     let bytes = crate::content::parse_size(&size).unwrap_or(0);
+                    // A huge answer: the same fields, with a description past 1 MB.
+                    let description = if huge(k) { "x".repeat(1 << 20) } else { String::new() };
                     format!(
-                        r#"{{"quickkey":"{k}","filename":"{FILE_NAME}","ready":"yes","size":"{bytes}","privacy":"public"}}"#
+                        r#"{{"quickkey":"{k}","filename":"{FILE_NAME}","ready":"yes","size":"{bytes}","privacy":"public","description":"{description}"}}"#
                     )
                 })
                 .collect();
@@ -223,6 +243,10 @@ mod tests {
             parse(&key("64K", 600_000)),
             Some(("64K".to_owned(), 600_000))
         );
+        let h = huge_key("1M", 600_000);
+        assert!(h.len() >= 15 && h.bytes().all(|b| b.is_ascii_alphanumeric()));
+        assert!(huge(&h) && !huge(&k));
+        assert_eq!(parse(&h), Some(("1M".to_owned(), 600_000)));
         assert_eq!(parse("k4makp2pk726bmb"), None);
         assert_eq!(parse("labXXt1zzzzzzzz"), None);
     }

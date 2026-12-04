@@ -42,6 +42,8 @@ import vitrine  # noqa: E402  (tools/website/vitrine.py: the lightbox and dialog
 import sitei18n  # noqa: E402
 import tallies  # noqa: E402  (tools/website/tallies.py: the stores' figures and our own ratings)
 import pagemd  # noqa: E402  (tools/website/pagemd.py: each page as Markdown)
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "release"))
+import version as mdm_version  # noqa: E402  (tools/release/version.py: Cargo.toml's version)
 import agents  # noqa: E402  (tools/website/agents.py: robots.txt, the API catalog, the MCP server card)
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -73,12 +75,15 @@ STATS_API_LIVE = "https://ratings.misterdownloadmanager.com/api/stats"
 STATS_API = os.environ.get("MDM_STATS_API", STATS_API_LIVE)
 TURNSTILE_SITEKEY = os.environ.get("MDM_TURNSTILE_SITEKEY", TURNSTILE_SITEKEY_LIVE)
 NAME = "Mister Download Manager"
-# The next release, as the site announces it. What is in the source but not in a download yet
-# says "Coming with version <this>" (coming_banner(): the feature pages, the Themes page, the
-# features' tiles), shown for a feature whose `since` is this version or later. At that release
-# set it to "" and every banner goes at once; a published release at or past it hides them too.
-UPCOMING = "0.6.0"
-CARGO_VERSION = re.search(r'(?m)^version\s*=\s*"([^"]+)"', (ROOT / "Cargo.toml").read_text("utf-8")).group(1)
+# Cargo.toml's version (tools/release/version.py), and the next release as the site announces it:
+# main between releases is a pre-release of it (0.6.0-pre.1 -> 0.6.0), a release has none. What is
+# in the source but not in a download yet says "Coming with version <this>" (coming_banner(): the
+# feature pages, the Themes page, the features' tiles), shown for a feature whose `since` is this
+# version or later. The release itself (Cargo.toml says 0.6.0) clears it, and every banner goes
+# at once; a published release at or past it hides them too.
+CARGO = mdm_version.current()
+CARGO_VERSION = CARGO.display
+UPCOMING = CARGO.base if CARGO.pre is not None else ""
 
 
 def github(path: str):
@@ -1966,10 +1971,10 @@ GROUPS = [("downloading", "Downloading"), ("organising", "Organising"), ("networ
 FEATURE_IMAGES: set[str] = set()
 
 
-def vparts(v: str) -> tuple[int, ...]:
-    """A version's numbers, padded to three: "0.5" and "0.5.0" are the same version."""
-    parts = tuple(int(x) for x in re.findall(r"\d+", v or ""))
-    return parts + (0,) * (3 - len(parts))
+def vparts(v: str) -> tuple:
+    """A version's order (SemVer: "0.5" and "0.5.0" are the same version, 0.6.0-pre.1 comes
+    before 0.6.0): tools/release/version.py's."""
+    return mdm_version.sort_key(v or "0")
 
 
 def upcoming() -> str:

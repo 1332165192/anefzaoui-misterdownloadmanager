@@ -926,5 +926,11 @@
   },
   "status_unreachable": {
     "message": "সার্ভারে পৌঁছানো যায়নি"
+  },
+  "video_subs": {
+    "message": "সাবটাইটেল"
+  },
+  "video_sub_none": {
+    "message": "কিছুই না"
   }
 }

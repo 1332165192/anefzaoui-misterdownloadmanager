@@ -926,5 +926,11 @@
   },
   "status_unreachable": {
     "message": "Сервер није доступан"
+  },
+  "video_subs": {
+    "message": "Титлови"
+  },
+  "video_sub_none": {
+    "message": "Ниједан"
   }
 }

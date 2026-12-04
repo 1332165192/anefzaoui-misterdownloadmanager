@@ -99,6 +99,7 @@ What the APK carries besides MDM's own code, each fetched by the build from its 
 |---|---|---|
 | [GameActivity](https://developer.android.com/games/agdk/game-activity) 4.4, AndroidX AppCompat 1.7 and Core 1.17 | Apache-2.0 | the activity MDM's interface is drawn in |
 | [rustls-platform-verifier](https://github.com/rustls/rustls-platform-verifier)'s Android component | MIT OR Apache-2.0 | checking servers' certificates with Android's own trust store |
+| [AccessKit](https://accesskit.dev/)'s Android adapter (`accesskit_android` 0.9, with the small Java class file it embeds, built from its own `java/` source) | MIT OR Apache-2.0 | TalkBack and other screen readers reading the app's screens |
 | [AndroidX WebKit](https://developer.android.com/jetpack/androidx/releases/webkit) 1.12 | Apache-2.0 | the phone's browser: private tabs' own profile, the cosmetic filter's script, dark pages, where the phone's WebView has them |
 | [adblock-rust](https://github.com/brave/adblock-rust) 0.13.6 (Brave Software), with its dependencies (`addr`, `psl`, `flatbuffers`, `seahash`, MIT or Apache-2.0) | MPL-2.0 (GPL-compatible: section 3.3; its source is the published crate, unchanged) | the phone browser's ad and tracker blocker (`crates/adblock`) |
 | [EasyList and EasyPrivacy](https://easylist.to/) (The EasyList authors) | GPL-3.0 or CC BY-SA 3.0, their choice | the block lists: not in the APK, downloaded by the app from easylist.to, unchanged, and brought up to date every four days |
