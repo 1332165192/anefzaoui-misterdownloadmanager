@@ -12,7 +12,13 @@
 
 const ext = globalThis.browser ?? globalThis.chrome;
 const HOST = "com.misterdownloadmanager.host";
-const VERSION = ext.runtime.getManifest().version;
+// The version as people read it ("0.6.0-pre.1", "0.6.0"): sent to the app with every message and
+// shown in the popup.
+const VERSION = displayVersion(ext.runtime.getManifest());
+// Its number, which the update-app nudge compares (`older`): a pre-release's is the release before
+// it (0.5.65535.1 for 0.6.0-pre.1), so an app of that release isn't told to update to one that
+// isn't out.
+const RELEASED = ext.runtime.getManifest().version;
 const HELP = "https://misterdownloadmanager.com/help/browser-help.html";
 const action = ext.action ?? ext.browserAction;
 // Safari has no downloads API at all (nor proxy): it can't take a download from the browser, so
@@ -71,7 +77,7 @@ async function native(message, ms = HOST_WAIT) {
   try {
     const reply = (await withTimeout(ext.runtime.sendNativeMessage(HOST, sent), ms)) || {};
     if (reply.version) {
-      await noteStatus(older(reply.version, VERSION) ? "update-app" : null, reply.version);
+      await noteStatus(older(reply.version, RELEASED) ? "update-app" : null, reply.version);
       // The answer to `rules` also says whether the app looks videos up for the button.
       await noteLookup(reply.videoLookup === true);
     } else if (reply.ok || reply.why === "options") await noteStatus(null);
@@ -642,6 +648,22 @@ ext.runtime.onConnect.addListener((port) => {
   });
   watchRecent();
 });
+
+// The version a manifest was packed from (tools/extension/pack.ps1, tools/release/version.py):
+// Chromium's and Safari's say it in `version_name`; Firefox's has only the number, where a
+// pre-release is its release's predecessor with N as a fourth part (0.6.0-pre.1 is 0.5.65535.1,
+// 0.6.1-pre.1 is 0.6.0.1, 1.0.0-pre.1 is 0.65535.65535.1). A release is its own X.Y.Z.
+function displayVersion(manifest) {
+  if (manifest.version_name) return manifest.version_name;
+  const v = String(manifest.version || "");
+  const p = v.split(".").map(Number);
+  if (p.length !== 4 || p.some((n) => !Number.isInteger(n))) return v;
+  const [a, b, c, n] = p;
+  const TOP = 65535;
+  if (b === TOP && c === TOP) return `${a + 1}.0.0-pre.${n}`;
+  if (c === TOP) return `${a}.${b + 1}.0-pre.${n}`;
+  return `${a}.${b}.${c + 1}-pre.${n}`;
+}
 
 // a < b, both "x.y.z".
 // Is version `a` an older release than `b`? Only the first two numbers count: the store can publish

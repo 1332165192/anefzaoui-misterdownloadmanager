@@ -365,6 +365,9 @@
 #. text in the Download video window
 #. why Part is greyed in Download video: the page is a playlist, whose videos are downloaded whole
 	A playlist's videos are downloaded whole	A playlist's videos are downloaded whole
+#. text in crashui.rs
+#. crash report window: this copy is a test build made between releases, whose symbols (names for the report's lines) are not published
+	A pre-release build: its symbols aren't published, so some lines of the report show addresses instead of names (the developers can still read them).	A pre-release build: its symbols aren't published, so some lines of the report show addresses instead of names (the developers can still read them).
 #. message or event log entry in the main window
 	A private torrent: the public tracker list isn't added	A private torrent: the public tracker list isn't added
 #. message or event log entry in the main window

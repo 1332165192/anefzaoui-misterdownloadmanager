@@ -20,10 +20,12 @@ const LATEST: &str = "https://api.github.com/repos/anefzaoui/misterdownloadmanag
 /// The repository on GitHub (`owner/name`): its release pages when GitHub's API refuses for its
 /// rate limit (#1337).
 const REPO_PATH: &str = "anefzaoui/misterdownloadmanager";
-pub const VERSION: &str = env!("CARGO_PKG_VERSION");
+/// The running version (`0.6.0-pre.1` between releases, `0.6.0` for one): mdm-version, from
+/// Cargo.toml's one line.
+pub const VERSION: &str = mdm_version::VERSION;
 
-/// The version About shows: [`VERSION`], or on Android the package's own `versionName`, which a
-/// build ahead of the workspace's version names (`0.6.0-pre`, android/RELEASING.md).
+/// The version About shows: [`VERSION`], or on Android the package's own `versionName` (the same
+/// version unless a build was given another, android/RELEASING.md).
 #[cfg(target_os = "android")]
 pub fn shown_version() -> &'static str {
     crate::android::version()
@@ -399,19 +401,12 @@ fn changelog_section(text: &str, version: &str) -> Option<(String, String)> {
 
 /// The version a release's tag names (`v0.5.2` → `0.5.2`), or why there is none.
 fn version_of(tag: &str) -> Result<&str, String> {
-    let version = tag.trim().trim_start_matches(['v', 'V']);
     // A number MDM can't read ("next", "1.x") would compare as 0 and pass for older: no answer
     // is better than a wrong one.
-    let numeric = version
-        .split_once('-')
-        .map_or(version, |(main, _)| main)
-        .split('.')
-        .all(|p| p.parse::<u64>().is_ok());
-    if version.is_empty() || !numeric {
+    mdm_version::tag_version(tag).ok_or_else(|| {
         // i18n: why updates could not be checked: the newest release on the site has no number
-        return Err(crate::i18n::t("the release has no version").to_owned());
-    }
-    Ok(version)
+        crate::i18n::t("the release has no version").to_owned()
+    })
 }
 
 /// GitHub's latest-release JSON against the running `current` version.
@@ -443,23 +438,10 @@ fn parse_release(json: &str, current: &str) -> Result<Found, String> {
     }))
 }
 
-/// `a` is a later version than `b` (numeric parts; a pre-release `-…` counts before its
-/// release).
+/// `a` is a later version than `b`: SemVer's order (a pre-release before its release,
+/// `0.6.0-pre.1` < `0.6.0-pre.2` < `0.6.0`), mdm-version's.
 pub fn newer(a: &str, b: &str) -> bool {
-    fn key(v: &str) -> (Vec<u64>, bool) {
-        let (main, pre) = v.split_once('-').map_or((v, false), |(m, _)| (m, true));
-        (
-            main.split('.')
-                .map(|p| p.trim().parse().unwrap_or(0))
-                .collect(),
-            !pre,
-        )
-    }
-    let (mut ka, mut kb) = (key(a), key(b));
-    let n = ka.0.len().max(kb.0.len());
-    ka.0.resize(n, 0);
-    kb.0.resize(n, 0);
-    ka > kb
+    mdm_version::newer(a, b)
 }
 
 /// Help → Check for updates... (and the automatic check when it finds one).
@@ -1501,6 +1483,45 @@ mod tests {
         assert!(!newer("0.1.0", "0.1.0"));
         assert!(!newer("0.1.0-beta", "0.1.0"));
         assert!(!newer("0.0.9", "0.1.0"));
+        // Numbered pre-releases (main between releases): tools/release/version-cases.json has
+        // the rest, tested in mdm-version.
+        assert!(newer("0.6.0-pre.2", "0.6.0-pre.1"));
+        assert!(newer("0.6.0-pre.10", "0.6.0-pre.2"));
+        assert!(newer("0.6.0-pre.1", "0.5.2"));
+        assert!(!newer("0.6.0-pre.1", "0.6.0"));
+    }
+
+    /// What the update check answers a pre-release (main's builds) and a release, by the tag
+    /// GitHub names as the latest.
+    #[test]
+    fn a_pre_release_is_offered_its_release_and_nothing_older() {
+        let feed = |tag: &str| {
+            format!(r#"{{"tag_name":"{tag}","published_at":"2026-12-04T10:00:00Z","assets":[]}}"#)
+        };
+        let latest =
+            |tag: &str, current: &str| parse_release(&feed(tag), current).unwrap() == Found::Latest;
+        assert!(
+            latest("v0.5.2", "0.6.0-pre.1"),
+            "an older release isn't offered"
+        );
+        assert!(!latest("v0.6.0", "0.6.0-pre.1"), "its release is");
+        assert!(
+            latest("v0.6.0-pre.1", "0.6.0-pre.1"),
+            "the same build isn't"
+        );
+        assert!(
+            !latest("v0.6.0-pre.2", "0.6.0-pre.1"),
+            "a later pre-release is newer"
+        );
+        assert!(
+            latest("v0.6.0-pre.1", "0.6.0"),
+            "a release is never offered its pre-release"
+        );
+        assert!(!latest("v0.6.0", "0.5.2"));
+        assert!(
+            !latest("v0.6.0-rc.1", "0.6.0-pre.1"),
+            "SemVer: rc after pre"
+        );
     }
 
     #[test]

@@ -43,6 +43,8 @@ import urllib.request
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "tools" / "release"))
+import version as mdm_version  # noqa: E402  (tools/release/version.py: versions' order)
 REPO = "anefzaoui/misterdownloadmanager"
 MAINTAINER = "anefzaoui"
 API = "https://api.github.com"
@@ -161,8 +163,10 @@ def releases(repo: str = REPO) -> list[dict] | None:
     return sorted(out, key=lambda r: r["at"])
 
 
-def vparts(v: str) -> tuple[int, ...]:
-    return tuple(int(x) for x in re.findall(r"\d+", v)[:3])
+def vparts(v: str) -> tuple:
+    """A version's order: SemVer's, as tools/release/version.py has it (a pre-release before its
+    release)."""
+    return mdm_version.sort_key(v)
 
 
 def window(rels: list[dict], tag: str) -> tuple[str, str]:

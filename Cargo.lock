@@ -4935,7 +4935,7 @@ dependencies = [
 
 [[package]]
 name = "mdm-adblock"
-version = "0.5.2"
+version = "0.6.0-pre.1"
 dependencies = [
  "adblock",
  "serde_json",
@@ -4943,7 +4943,7 @@ dependencies = [
 
 [[package]]
 name = "mdm-android"
-version = "0.5.2"
+version = "0.6.0-pre.1"
 dependencies = [
  "accesskit_winit",
  "android_logger",
@@ -4961,7 +4961,7 @@ dependencies = [
 
 [[package]]
 name = "mdm-app"
-version = "0.5.2"
+version = "0.6.0-pre.1"
 dependencies = [
  "arboard",
  "base64 0.23.1",
@@ -4995,6 +4995,7 @@ dependencies = [
  "mdm-remote",
  "mdm-tools",
  "mdm-torrent",
+ "mdm-version",
  "objc2 0.6.5",
  "objc2-app-kit 0.3.2",
  "objc2-core-foundation",
@@ -5035,7 +5036,7 @@ dependencies = [
 
 [[package]]
 name = "mdm-aria2"
-version = "0.5.2"
+version = "0.6.0-pre.1"
 dependencies = [
  "axum",
  "base64 0.23.1",
@@ -5053,7 +5054,7 @@ dependencies = [
 
 [[package]]
 name = "mdm-cli"
-version = "0.5.2"
+version = "0.6.0-pre.1"
 dependencies = [
  "anyhow",
  "clap",
@@ -5072,7 +5073,7 @@ dependencies = [
 
 [[package]]
 name = "mdm-cnl"
-version = "0.5.2"
+version = "0.6.0-pre.1"
 dependencies = [
  "aes",
  "axum",
@@ -5085,7 +5086,7 @@ dependencies = [
 
 [[package]]
 name = "mdm-crash"
-version = "0.5.2"
+version = "0.6.0-pre.1"
 dependencies = [
  "async-trait",
  "breakpad-symbols",
@@ -5111,7 +5112,7 @@ dependencies = [
 
 [[package]]
 name = "mdm-debrid"
-version = "0.5.2"
+version = "0.6.0-pre.1"
 dependencies = [
  "bytes",
  "chrono",
@@ -5131,7 +5132,7 @@ dependencies = [
 
 [[package]]
 name = "mdm-engine"
-version = "0.5.2"
+version = "0.6.0-pre.1"
 dependencies = [
  "base64 0.23.1",
  "bytes",
@@ -5186,7 +5187,7 @@ dependencies = [
 
 [[package]]
 name = "mdm-extract"
-version = "0.5.2"
+version = "0.6.0-pre.1"
 dependencies = [
  "crc32fast",
  "flate2",
@@ -5200,14 +5201,14 @@ dependencies = [
 
 [[package]]
 name = "mdm-filedialog"
-version = "0.5.2"
+version = "0.6.0-pre.1"
 dependencies = [
  "rfd",
 ]
 
 [[package]]
 name = "mdm-geo"
-version = "0.5.2"
+version = "0.6.0-pre.1"
 dependencies = [
  "lzma-rust2",
  "png 0.18.1",
@@ -5216,7 +5217,7 @@ dependencies = [
 
 [[package]]
 name = "mdm-ipc"
-version = "0.5.2"
+version = "0.6.0-pre.1"
 dependencies = [
  "craft-atomic",
  "dirs 7.0.0",
@@ -5229,7 +5230,7 @@ dependencies = [
 
 [[package]]
 name = "mdm-labserver"
-version = "0.5.2"
+version = "0.6.0-pre.1"
 dependencies = [
  "anyhow",
  "aws-lc-rs",
@@ -5260,7 +5261,7 @@ dependencies = [
 
 [[package]]
 name = "mdm-mcp"
-version = "0.5.2"
+version = "0.6.0-pre.1"
 dependencies = [
  "mdm-ipc",
  "rmcp",
@@ -5274,7 +5275,7 @@ dependencies = [
 
 [[package]]
 name = "mdm-nmhost"
-version = "0.5.2"
+version = "0.6.0-pre.1"
 dependencies = [
  "chrono",
  "mdm-ipc",
@@ -5285,7 +5286,7 @@ dependencies = [
 
 [[package]]
 name = "mdm-remote"
-version = "0.5.2"
+version = "0.6.0-pre.1"
 dependencies = [
  "aws-lc-rs",
  "axum",
@@ -5309,7 +5310,7 @@ dependencies = [
 
 [[package]]
 name = "mdm-tools"
-version = "0.5.2"
+version = "0.6.0-pre.1"
 dependencies = [
  "aws-lc-rs",
  "base64 0.23.1",
@@ -5343,7 +5344,7 @@ dependencies = [
 
 [[package]]
 name = "mdm-torrent"
-version = "0.5.2"
+version = "0.6.0-pre.1"
 dependencies = [
  "anyhow",
  "flate2",
@@ -5359,6 +5360,13 @@ dependencies = [
  "tracing",
  "tracing-subscriber",
  "url",
+]
+
+[[package]]
+name = "mdm-version"
+version = "0.6.0-pre.1"
+dependencies = [
+ "serde_json",
 ]
 
 [[package]]
