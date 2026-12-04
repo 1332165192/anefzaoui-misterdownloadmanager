@@ -2023,7 +2023,9 @@ pub struct FileInfo {
     /// requests carry (app::RequestParts).
     rt: tokio::runtime::Handle,
     request: crate::app::RequestParts,
-    probe: Arc<Mutex<Option<Probed>>>,
+    probe: Probe,
+    /// The phone's edited address waits briefly for typing to stop before a new look.
+    phone_url_edited_at: Option<f64>,
     info: Option<Result<ProbeInfo, ProbeError>>,
     /// The look's open answer, for the download to read instead of asking again (#28).
     kept: Option<mdm_engine::KeptAnswer>,
@@ -2169,7 +2171,7 @@ impl FileInfo {
         let save_as = place.name_in(&folder, &name);
         let (probe, info) = match from_browser {
             Some(file_name) => (
-                Arc::new(Mutex::new(None)),
+                Probe::default(),
                 Some(Ok(ProbeInfo {
                     final_url: context
                         .final_url
@@ -2200,6 +2202,7 @@ impl FileInfo {
             description: String::new(),
             remember: false,
             probe,
+            phone_url_edited_at: None,
             info,
             kept: None,
             edited: false,
@@ -2315,6 +2318,34 @@ impl FileInfo {
                 self.look_again(ctx);
             }
             _ => self.url_bad = true,
+        }
+    }
+
+    /// Cancel the old look immediately, but leave the address unjudged while typing.
+    fn phone_url_changed(&mut self, now: f64) {
+        self.phone_url_edited_at = Some(now);
+        self.probe = Probe::default();
+        self.kept = None;
+        self.url_bad = false;
+    }
+
+    /// Look up only the address that remains after typing stops.
+    fn phone_url_settled(&mut self, ctx: &egui::Context, now: f64) {
+        let Some(at) = self.phone_url_edited_at else {
+            return;
+        };
+        let remaining = 1.0 - (now - at);
+        if remaining > 0.0 {
+            ctx.request_repaint_after(std::time::Duration::from_secs_f64(remaining));
+            return;
+        }
+        self.phone_url_edited_at = None;
+        let previous = self.url.clone();
+        self.url_edited(ctx);
+        if self.url_bad {
+            self.info = None;
+        } else if self.url == previous && self.info.is_none() && self.request.opts.post.is_none() {
+            self.look_again(ctx);
         }
     }
 
@@ -2716,7 +2747,7 @@ impl FileInfo {
         icons: &mut crate::chrome::ShellIcons,
     ) -> Outcome<Start> {
         if self.info.is_none()
-            && let Some(res) = self.probe.lock().unwrap().take()
+            && let Some(res) = self.probe.slot.lock().unwrap().take()
         {
             let res = res.map(|(pi, kept)| {
                 self.kept = kept;
@@ -2736,8 +2767,10 @@ impl FileInfo {
         }
         // The name numbered in its folder, once the disk has answered (#743).
         self.place.follow(&mut self.save_as);
-        self.follow_route(ctx);
-        self.follow_zip();
+        if self.phone_url_edited_at.is_none() {
+            self.follow_route(ctx);
+            self.follow_zip();
+        }
         if let Some(z) = &mut self.zip_preview {
             match z.show(ctx) {
                 Outcome::Open => {}
@@ -3338,7 +3371,6 @@ impl FileInfo {
         // Built from the phone's parts, whose text follows the font size itself.
         crate::app::phone::sheet_native(ctx);
         let own = |base: &str| nth.id(base);
-        let blocked = self.start_blocked(ctx);
         window_nth(
             ctx,
             FILE_INFO,
@@ -3362,9 +3394,14 @@ impl FileInfo {
                     &own("file-info"),
                     self.url_bad,
                 );
+                let now = ui.ctx().input(|i| i.time);
                 if edited.changed {
-                    self.url_edited(ui.ctx());
+                    self.phone_url_changed(if edited.pasted { now - 1.0 } else { now });
                 }
+                if self.phone_url_edited_at.is_some() && winui::enter_pressed(ui) {
+                    self.phone_url_edited_at = Some(now - 1.0);
+                }
+                self.phone_url_settled(ui.ctx(), now);
 
                 // The file: its type's tile, its name (two lines at most) and its size; a
                 // skeleton of that row while the address is being looked at (nothing made up).
@@ -3383,7 +3420,11 @@ impl FileInfo {
                 let mut y = 22.0 + 56.0 + 16.0;
                 let text_x = pad + 40.0 + 16.0;
                 let text_w = width - text_x - 4.0 - 48.0 - 4.0;
-                let probing = self.info.is_none();
+                let shown_info = self
+                    .info
+                    .as_ref()
+                    .filter(|_| self.phone_url_edited_at.is_none());
+                let probing = shown_info.is_none();
                 let name_g = kit::layout(
                     ui,
                     &crate::i18n::isolate(&name),
@@ -3392,7 +3433,7 @@ impl FileInfo {
                     text_w,
                     2,
                 );
-                let (size, failed) = match &self.info {
+                let (size, failed) = match shown_info {
                     None => (String::new(), None),
                     Some(Ok(pi)) => (
                         // i18n: a download's size is not known (the server didn't say)
@@ -3554,7 +3595,7 @@ impl FileInfo {
 
                 // A ZIP on a server that sends parts: its files to pick (#1775, Zip preview).
                 y += 8.0;
-                if zip {
+                if zip && self.phone_url_edited_at.is_none() {
                     let b = winui::rect(at(pad, y, w, 40.0));
                     // i18n: verb: Download File Info's button; for a ZIP, it lists the files inside it to pick those to download (#1775)
                     if kit::button(
@@ -3573,6 +3614,8 @@ impl FileInfo {
                     y += 56.0;
                 }
 
+                let blocked = self.start_blocked(ui.ctx());
+                let ready = blocked.is_none() && self.phone_url_edited_at.is_none();
                 // Why Start is held back, over the buttons.
                 if let Some(why) = blocked {
                     let g = kit::layout(
@@ -3595,7 +3638,9 @@ impl FileInfo {
                 // A look-up that failed (a 404, no such server): Try again is the primary, and
                 // Start download, still there for a server that only refuses the look-up, is
                 // outlined under it.
-                let retry = if self.info.as_ref().is_some_and(|i| i.is_err()) {
+                let retry = if self.phone_url_edited_at.is_none()
+                    && self.info.as_ref().is_some_and(|i| i.is_err())
+                {
                     let r = winui::rect(at(pad, y, w, 48.0));
                     let tapped = kit::button(
                         ui,
@@ -3604,7 +3649,7 @@ impl FileInfo {
                         // i18n: the phone's Add a link sheet: looks at the address again after it failed
                         crate::i18n::t("Try again"),
                         kit::Style::Go,
-                        true,
+                        self.phone_url_edited_at.is_none() && !self.url_bad,
                         false,
                     )
                     .clicked();
@@ -3626,7 +3671,7 @@ impl FileInfo {
                     } else {
                         kit::Style::Go
                     },
-                    blocked.is_none(),
+                    ready,
                     false,
                 );
                 if retry == Some(true) {
@@ -3640,7 +3685,7 @@ impl FileInfo {
                     // i18n: the phone's Add a link sheet: adds the download to the main queue without starting it
                     crate::i18n::t("Download later"),
                     kit::Style::Outlined,
-                    blocked.is_none(),
+                    ready,
                     false,
                 );
                 if start.clicked() {
@@ -3656,7 +3701,7 @@ impl FileInfo {
                 let category_was_open = self.category_open;
                 if !category_was_open && winui::escape_pressed(ui) {
                     Outcome::Closed
-                } else if blocked.is_some() {
+                } else if !ready {
                     Outcome::Open
                 } else if start.clicked() {
                     Outcome::Done(Start::Now)
@@ -3903,16 +3948,31 @@ fn not_enough_space(ctx: &egui::Context, text: &str, nth: Nth) -> Outcome<()> {
 /// A look's result: what it learned, and its open answer when the download can read it.
 type Probed = Result<(ProbeInfo, Option<mdm_engine::KeptAnswer>), ProbeError>;
 
+/// Dropping a superseded look also cancels its network request.
+#[derive(Default)]
+struct Probe {
+    slot: Arc<Mutex<Option<Probed>>>,
+    task: Option<tokio::task::JoinHandle<()>>,
+}
+
+impl Drop for Probe {
+    fn drop(&mut self) {
+        if let Some(task) = &self.task {
+            task.abort();
+        }
+    }
+}
+
 fn start_probe(
     rt: &tokio::runtime::Handle,
     ctx: &egui::Context,
     url: &Url,
     request: &crate::app::RequestParts,
-) -> Arc<Mutex<Option<Probed>>> {
+) -> Probe {
     let probe = Arc::new(Mutex::new(None));
     let (slot, url, ctx) = (probe.clone(), url.clone(), ctx.clone());
     let (headers, opts) = (request.headers.clone(), request.opts.clone());
-    rt.spawn(async move {
+    let task = rt.spawn(async move {
         // In the interface language (the engine's own words are English).
         let res = mdm_engine::probe_kept(url, headers, &opts)
             .await
@@ -3930,7 +3990,10 @@ fn start_probe(
         *slot.lock().unwrap() = Some(res);
         ctx.request_repaint();
     });
-    probe
+    Probe {
+        slot: probe,
+        task: Some(task),
+    }
 }
 
 /// User's decision when a server's certificate is refused (#1964).
@@ -8903,6 +8966,7 @@ mod tests {
     /// `downloads`; the runtime it was given, kept alive with it.
     fn file_info(downloads: &Path, name: &str) -> (FileInfo, tokio::runtime::Runtime) {
         let rt = tokio::runtime::Builder::new_current_thread()
+            .enable_all()
             .build()
             .unwrap();
         let fi = FileInfo::new(
@@ -8925,6 +8989,143 @@ mod tests {
             &egui::Context::default(),
         );
         (fi, rt)
+    }
+
+    #[test]
+    fn phone_address_waits_until_typing_stops_before_probing() {
+        let d = tempfile::tempdir().unwrap();
+        let (mut fi, _rt) = file_info(d.path(), "old.zip");
+        let ctx = egui::Context::default();
+        fi.url_text = "http://127.0.0.1:9/new".into();
+        fi.phone_url_changed(1.0);
+        assert!(fi.phone_url_edited_at.is_some());
+        assert!(
+            fi.info.is_some(),
+            "the previous answer is kept while actions are blocked"
+        );
+        assert!(fi.probe.task.is_none());
+        fi.phone_url_settled(&ctx, 1.8);
+        assert!(fi.probe.task.is_none());
+        fi.url_text.push_str(".zip");
+        fi.phone_url_changed(1.8);
+        fi.phone_url_settled(&ctx, 2.1);
+        assert!(fi.probe.task.is_none());
+        fi.phone_url_settled(&ctx, 2.9);
+        assert_eq!(fi.url.path(), "/new.zip");
+        assert!(fi.probe.task.is_some());
+        assert!(fi.phone_url_edited_at.is_none());
+    }
+
+    #[test]
+    fn phone_address_can_return_to_the_original_without_reposting_a_form() {
+        let d = tempfile::tempdir().unwrap();
+        let (mut fi, _rt) = file_info(d.path(), "old.zip");
+        let ctx = egui::Context::default();
+        fi.request.opts.post = Some(b"form".to_vec().into());
+        fi.phone_url_changed(1.0);
+        fi.phone_url_settled(&ctx, 2.0);
+        assert!(!fi.url_bad);
+        assert!(fi.probe.task.is_none());
+        assert!(fi.info.is_some());
+        assert_eq!(fi.url.path(), "/old.zip");
+        fi.info = None;
+        fi.phone_url_changed(3.0);
+        fi.phone_url_settled(&ctx, 4.0);
+        assert!(
+            fi.probe.task.is_none(),
+            "an interrupted form is not posted a second time"
+        );
+    }
+
+    #[test]
+    fn phone_address_does_not_mark_partial_input_invalid_until_it_settles() {
+        let d = tempfile::tempdir().unwrap();
+        let (mut fi, _rt) = file_info(d.path(), "old.zip");
+        let ctx = egui::Context::default();
+        fi.url_text = "http://".into();
+        fi.phone_url_changed(1.0);
+        fi.phone_url_settled(&ctx, 1.5);
+        assert!(!fi.url_bad);
+        assert!(fi.phone_url_edited_at.is_some());
+        fi.phone_url_settled(&ctx, 2.0);
+        assert!(fi.url_bad);
+        assert!(fi.probe.task.is_none());
+    }
+
+    async fn read_request_headers(stream: &mut tokio::net::TcpStream) -> Vec<u8> {
+        use tokio::io::AsyncReadExt;
+        let mut bytes = Vec::new();
+        let mut buf = [0; 1024];
+        while !bytes.windows(4).any(|w| w == b"\r\n\r\n") {
+            let n = stream.read(&mut buf).await.unwrap();
+            assert!(n > 0, "connection closed before the request headers");
+            bytes.extend_from_slice(&buf[..n]);
+        }
+        bytes
+    }
+
+    #[test]
+    fn phone_address_looks_up_only_the_settled_edit() {
+        use std::time::Duration;
+        use tokio::io::AsyncWriteExt;
+
+        // The file's answer: one byte.
+        const ANSWER: &[u8] = b"HTTP/1.1 200 OK\r\nContent-Type: application/octet-stream\r\n\
+            Content-Length: 1\r\nConnection: close\r\n\r\nx";
+        let d = tempfile::tempdir().unwrap();
+        let (mut fi, rt) = file_info(d.path(), "old.zip");
+        let ctx = egui::Context::default();
+        rt.block_on(async {
+            let server = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+            let base = format!("http://{}", server.local_addr().unwrap());
+            fi.url_text = format!("{base}/draft");
+            fi.phone_url_changed(1.0);
+            fi.phone_url_settled(&ctx, 1.5);
+            fi.url_text = format!("{base}/final.zip");
+            fi.phone_url_changed(1.5);
+            fi.phone_url_settled(&ctx, 2.0);
+            let early = tokio::time::timeout(Duration::from_millis(100), server.accept()).await;
+            assert!(early.is_err(), "nothing is asked while typing");
+            fi.phone_url_settled(&ctx, 2.6);
+            let (mut client, _) = tokio::time::timeout(Duration::from_secs(5), server.accept())
+                .await
+                .unwrap()
+                .unwrap();
+            let request = read_request_headers(&mut client).await;
+            assert!(String::from_utf8_lossy(&request).starts_with("GET /final.zip "));
+            client.write_all(ANSWER).await.unwrap();
+        });
+    }
+
+    #[test]
+    fn editing_the_phone_address_cancels_an_in_flight_probe() {
+        use tokio::io::AsyncReadExt;
+
+        let d = tempfile::tempdir().unwrap();
+        let (mut fi, rt) = file_info(d.path(), "old.zip");
+        let ctx = egui::Context::default();
+        rt.block_on(async {
+            let server = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+            fi.url_text = format!("http://{}/first.zip", server.local_addr().unwrap());
+            fi.phone_url_changed(1.0);
+            fi.phone_url_settled(&ctx, 2.1);
+            let (mut client, _) =
+                tokio::time::timeout(std::time::Duration::from_secs(5), server.accept())
+                    .await
+                    .unwrap()
+                    .unwrap();
+            let mut buf = [0; 4096];
+            read_request_headers(&mut client).await;
+            fi.url_text.push('x');
+            fi.phone_url_changed(2.2);
+            let read =
+                tokio::time::timeout(std::time::Duration::from_secs(5), client.read(&mut buf))
+                    .await
+                    .unwrap()
+                    .unwrap();
+            assert_eq!(read, 0, "the old connection closed");
+            assert!(fi.probe.task.is_none());
+        });
     }
 
     /// #1973: with one folder for every download, Download File Info starts Save As in

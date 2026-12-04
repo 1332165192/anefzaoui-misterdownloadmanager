@@ -2744,6 +2744,9 @@ Everything below ships together, in version 0.6.0, the next release.
 - ✅ Form downloads that lead on to the file (Post/Redirect/Get): a web page where the file was
   expected is an error, and MDM goes on from where the browser's download ended, without the
   form's data ([#2461](https://github.com/anefzaoui/misterdownloadmanager/issues/2461))
+- ✅ Android: Add a link looks an edited address up once typing stops (at once after Paste or Go),
+  cancels the look-ups it no longer needs, and no longer calls a half-typed address invalid
+  ([#2480](https://github.com/anefzaoui/misterdownloadmanager/issues/2480))
 
 ## Being worked on
 
