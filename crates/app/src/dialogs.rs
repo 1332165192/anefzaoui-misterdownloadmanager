@@ -1561,19 +1561,26 @@ impl AddUrl {
                         (crate::i18n::t("Login"), false),
                         (crate::i18n::t("Password"), true),
                     ] {
-                        crate::app::phone::lead_text(
-                            ui,
-                            o + vec2(pad, y),
-                            label,
-                            crate::app::phone::font(14.0),
-                            crate::phonekit::tones().on_surface,
-                        );
                         let text = if password {
                             &mut self.password
                         } else {
                             &mut self.login
                         };
-                        winui::edit(ui, at(pad, y + 10.0, w, 40.0), text, true, password);
+                        // The phone's one outlined field, its label on its top edge.
+                        let id = egui::Id::unique(("add-url-auth", password));
+                        kit::outlined(
+                            ui,
+                            winui::rect(at(pad, y + 8.0, w, 50.0)),
+                            id,
+                            id.with("edit"),
+                            Some(label),
+                            text,
+                            &kit::FieldLook {
+                                secret: password,
+                                rows: 1,
+                                ..Default::default()
+                            },
+                        );
                         y += 62.0;
                     }
                 }
@@ -1671,8 +1678,8 @@ struct AddressEdit {
 }
 
 /// The phone's address box (Add a link, in the in-app Add link's sheet and Download File Info's):
-/// "Address" over a field at English `field` (from the page's origin) with the accent's line
-/// under it (the error's red when `bad`), the address in it, and Paste in it, which puts in the
+/// the outlined field at English `field` (from the page's origin), "Address" on its top edge (in
+/// the error's red when `bad`), the address in it, and Paste in it, which puts in the
 /// clipboard's first web, FTP or magnet address, else its whole text (Android lets an app read
 /// the clipboard only when the person asks, so it is read on the tap). `key` names its parts.
 fn phone_address_box(
@@ -1682,99 +1689,35 @@ fn phone_address_box(
     key: &str,
     bad: bool,
 ) -> AddressEdit {
-    use crate::phonekit::{self as kit, Type};
-    let t = kit::tones();
-    // Material's outlined text field: its label on its top edge, the outline in the accent
-    // (2 dp) while it has the keys, in the error colour when the address isn't one.
-    let fs = winui::rect(field);
-    let focused = ui
-        .ctx()
-        .memory(|m| m.has_focus(egui::Id::unique((format!("{key}-url"), "phone"))));
-    let outline = if bad {
-        t.error
-    } else if focused {
-        t.primary
-    } else {
-        t.outline
-    };
-    ui.painter().rect_stroke(
-        fs,
-        4.0,
-        egui::Stroke::new(if focused || bad { 2.0 } else { 1.0 }, outline),
-        egui::StrokeKind::Inside,
-    );
+    use crate::phonekit as kit;
+    // The phone's one outlined text field (`kit::outlined`): "Address" on its top edge, the
+    // outline in the accent (2 dp) while it has the keys, in the error colour when the address
+    // isn't one; Paste inside its end.
+    let edit_id = egui::Id::unique((format!("{key}-url"), "phone"));
     // i18n: noun: the web address (URL)
     let label = crate::i18n::t("Address");
-    let lg = kit::label_galley(
-        ui,
-        label,
-        Type::BodySmall.font(),
-        if bad {
-            t.error
-        } else if focused {
-            t.primary
-        } else {
-            t.on_surface_variant
-        },
-        field.width(),
-    );
-    let lw = lg.size().x;
-    let lh = lg.size().y;
-    let lx = kit::start_x(fs, 12.0);
-    let lx = if crate::i18n::rtl() {
-        lx - lw - 4.0
-    } else {
-        lx
-    };
-    // The label cuts the outline where it sits.
-    ui.painter().rect_filled(
-        egui::Rect::from_min_size(egui::pos2(lx, fs.min.y - lh / 2.0), vec2(lw + 8.0, lh)),
-        0.0,
-        t.container,
-    );
-    ui.painter().galley(
-        egui::pos2(lx + 4.0, fs.min.y - lh / 2.0),
-        lg,
-        t.on_surface_variant,
-    );
     // i18n: verb: a button that puts the clipboard's text in the box beside it
     let paste_label = crate::i18n::t("Paste");
-    let paste_w = kit::button_width(ui, paste_label) - 16.0;
-    let h = field.height();
-    let paste_at = egui::Rect::from_min_size(
-        egui::pos2(field.max.x - 4.0 - paste_w, field.min.y + (h - 40.0) / 2.0),
-        vec2(paste_w, 40.0),
+    let out = kit::outlined(
+        ui,
+        winui::rect(field),
+        egui::Id::unique((format!("{key}-paste"), "field")),
+        edit_id,
+        Some(label),
+        text,
+        &kit::FieldLook {
+            keyboard: kit::Keyboard::Url,
+            error: bad,
+            rows: 1,
+            action: Some(paste_label),
+            ..Default::default()
+        },
     );
-    let text_at = winui::rect(egui::Rect::from_min_max(
-        egui::pos2(field.min.x + 16.0, field.min.y),
-        egui::pos2(paste_at.min.x - 4.0, field.max.y),
-    ));
-    let edit = ui.put(
-        text_at,
-        egui::TextEdit::singleline(text)
-            .font(Type::BodyLarge.font())
-            .text_color(t.on_surface)
-            .frame(egui::Frame::NONE)
-            .align(egui::Align2::LEFT_CENTER)
-            .id(egui::Id::unique((format!("{key}-url"), "phone"))),
-    );
-    if edit.has_focus() {
-        kit::want_keyboard(kit::Keyboard::Url);
-    }
+    let edit = out.response;
     let mut changed = edit.changed();
     let mut pasted = false;
     let paste_key = egui::Id::unique((format!("{key}-paste"), "ask"));
-    if kit::button(
-        ui,
-        winui::rect(paste_at),
-        egui::Id::unique((format!("{key}-paste"), "button")),
-        paste_label,
-        kit::Style::Text,
-        true,
-        false,
-    )
-    .clicked()
-    {
+    if out.action {
         let ask = crate::clipboard::ask();
         ui.ctx().data_mut(|d| d.insert_temp(paste_key, ask));
     }

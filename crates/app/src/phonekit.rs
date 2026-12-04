@@ -1768,11 +1768,223 @@ pub struct FieldOut {
     pub response: Response,
 }
 
-/// A full-width outlined text field, allocated where `ui` lays out next: its label above it
-/// (Body Medium, wrapped, never cut), the box 56 dp tall with the text in Body Large, outlined
-/// in the accent (2 dp) while it has the keys and in the error colour with `error` under it.
-/// `keyboard` is the soft keyboard it asks for; `secret` hides what is typed. `hint` shows in
-/// the empty box.
+/// What an [`outlined`] field is beside its text.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct FieldLook<'a> {
+    /// The soft keyboard it asks for.
+    pub keyboard: Keyboard,
+    /// Hides what is typed.
+    pub secret: bool,
+    /// Shown in the empty box.
+    pub hint: &'a str,
+    /// The outline and the label in the error colour (the message itself is the caller's,
+    /// under the box).
+    pub error: bool,
+    /// Lines of text (1: one line; more: Enter starts a new line, the box grows with its text).
+    pub rows: usize,
+    /// A text button inside the box at its end (Add a link's Paste).
+    pub action: Option<&'a str>,
+    /// A unit after the text, inside the box (KB/s).
+    pub suffix: Option<&'a str>,
+}
+
+/// What an [`outlined`] field did this frame.
+pub struct OutlinedOut {
+    pub response: Response,
+    /// Its [`FieldLook::action`] was tapped.
+    pub action: bool,
+}
+
+/// Material 3's outlined text field at `fbox` (screen), the one text field of the phone (#2466):
+/// the outline 1 dp in the outline colour, 2 dp in the accent while it has the keys, in the
+/// error colour with an error; `label` on its top edge, the outline cut round it (no fill, so
+/// it sits on a page or a sheet alike), in the accent while focused; the text in Body Large;
+/// a unit and a text button at its end when asked. `edit_id` is egui's text box's id (focus is
+/// asked by it). The whole box gives it the keys.
+pub fn outlined(
+    ui: &mut Ui,
+    fbox: Rect,
+    id: Id,
+    edit_id: Id,
+    label: Option<&str>,
+    text: &mut String,
+    look: &FieldLook,
+) -> OutlinedOut {
+    let t = tones();
+    let focused = ui.ctx().memory(|m| m.has_focus(edit_id));
+    let accent = if look.error {
+        t.error
+    } else if focused {
+        t.primary
+    } else {
+        t.outline
+    };
+    let stroke = egui::Stroke::new(if focused || look.error { 2.0 } else { 1.0 }, accent);
+    // The label on the top edge, from the reading's start 12 dp in, with 4 dp of room each side.
+    let gap = label.map(|label| {
+        let lg = label_galley(
+            ui,
+            label,
+            Type::BodySmall.font(),
+            if look.error {
+                t.error
+            } else if focused {
+                t.primary
+            } else {
+                t.on_surface_variant
+            },
+            fbox.width() - 32.0,
+        );
+        let (lw, lh) = (lg.size().x, lg.size().y);
+        let lx = if rtl() {
+            fbox.max.x - 12.0 - 4.0 - lw
+        } else {
+            fbox.min.x + 12.0 + 4.0
+        };
+        ui.painter()
+            .galley(pos2(lx, fbox.min.y - lh / 2.0), lg, t.on_surface_variant);
+        (lx - 4.0, lx + lw + 4.0)
+    });
+    notched_outline(ui.painter(), fbox, 4.0, stroke, gap);
+    // The end's parts: the action (a text button), else a unit.
+    let action_w = look.action.map_or(0.0, |a| button_width(ui, a) - 16.0);
+    let suffix_g = look
+        .suffix
+        .map(|u| label_galley(ui, u, Type::BodyLarge.font(), t.on_surface_variant, 120.0));
+    let end_w = if look.action.is_some() {
+        4.0 + action_w + 4.0
+    } else {
+        suffix_g.as_ref().map_or(16.0, |g| 16.0 + g.size().x + 12.0)
+    };
+    let lines = if look.rows > 1 {
+        text.lines().count().max(look.rows)
+    } else {
+        1
+    };
+    let (x0, x1) = if rtl() {
+        (fbox.min.x + end_w, fbox.max.x - 16.0)
+    } else {
+        (fbox.min.x + 16.0, fbox.max.x - end_w)
+    };
+    let text_at = if look.rows > 1 {
+        Rect::from_min_max(pos2(x0, fbox.min.y + 12.0), pos2(x1, fbox.max.y - 12.0))
+    } else {
+        Rect::from_min_max(pos2(x0, fbox.min.y), pos2(x1, fbox.max.y))
+    };
+    let edit = if look.rows > 1 {
+        egui::TextEdit::multiline(text).desired_rows(lines)
+    } else {
+        egui::TextEdit::singleline(text)
+    };
+    let edit = edit
+        .font(Type::BodyLarge.font())
+        .text_color(t.on_surface)
+        .frame(egui::Frame::NONE)
+        .password(look.secret)
+        .hint_text(
+            egui::RichText::new(look.hint)
+                .font(Type::BodyLarge.font())
+                .color(t.on_surface_variant),
+        )
+        // An address, a number or a password reads left to right in every language.
+        .align(egui::Align2([
+            if rtl() && look.keyboard == Keyboard::Text && !look.secret {
+                egui::Align::RIGHT
+            } else {
+                egui::Align::LEFT
+            },
+            egui::Align::Center,
+        ]))
+        .id(edit_id);
+    let response = ui.put(text_at, edit);
+    // The whole box gives it the keys, not only its text's line. Over the text too: a tap on
+    // an egui text box ends the keyboard's composition (egui's IME interrupt), which on Android
+    // hides and shows the soft keyboard again (it jumped, and a held Delete stopped). The
+    // cursor moves with the keyboard's own gestures instead (android.rs, `typed_events`).
+    let box_r = if rtl() {
+        Rect::from_min_max(pos2(fbox.min.x + end_w, fbox.min.y), fbox.max)
+    } else {
+        Rect::from_min_max(fbox.min, pos2(fbox.max.x - end_w, fbox.max.y))
+    };
+    let box_resp = ui.interact(box_r, id.with("kit-field-box"), Sense::click());
+    if box_resp.clicked() {
+        response.request_focus();
+    }
+    if let Some(g) = suffix_g {
+        let gw = g.size().x;
+        let gx = if rtl() {
+            fbox.min.x + 16.0
+        } else {
+            fbox.max.x - 16.0 - gw
+        };
+        let gh = g.size().y;
+        ui.painter().galley(
+            pos2(gx, fbox.center().y - gh / 2.0),
+            g,
+            t.on_surface_variant,
+        );
+    }
+    let mut action = false;
+    if let Some(a) = look.action {
+        let h = 40.0;
+        let at = from_end(end_x(fbox, 4.0), fbox.center().y - h / 2.0, action_w, h);
+        action = button(
+            ui,
+            at,
+            id.with("kit-field-action"),
+            a,
+            Style::Text,
+            true,
+            false,
+        )
+        .clicked();
+    }
+    if response.has_focus() {
+        want_keyboard(look.keyboard);
+        if !look.secret {
+            report_text(edit_id, text);
+        }
+    }
+    if let Some(label) = label {
+        crate::winui::name(&response, label);
+    }
+    OutlinedOut { response, action }
+}
+
+/// `r`'s rounded outline with the stretch of its top edge between screen x `gap.0` and `gap.1`
+/// left open (an outlined field's label sits there): the same outline drawn three times, each
+/// clipped to the part around the gap, so whatever is under the field shows through it.
+fn notched_outline(
+    p: &egui::Painter,
+    r: Rect,
+    corner: f32,
+    stroke: egui::Stroke,
+    gap: Option<(f32, f32)>,
+) {
+    let Some((a, b)) = gap else {
+        p.rect_stroke(r, corner, stroke, egui::StrokeKind::Inside);
+        return;
+    };
+    let wide = r.expand(4.0);
+    let parts = [
+        Rect::from_min_max(wide.min, pos2(a, wide.max.y)),
+        Rect::from_min_max(pos2(b, wide.min.y), wide.max),
+        Rect::from_min_max(pos2(a, r.min.y + stroke.width + 1.0), pos2(b, wide.max.y)),
+    ];
+    for clip in parts {
+        p.with_clip_rect(clip.intersect(p.clip_rect())).rect_stroke(
+            r,
+            corner,
+            stroke,
+            egui::StrokeKind::Inside,
+        );
+    }
+}
+
+/// A full-width [`outlined`] field, allocated where `ui` lays out next, its label on its top
+/// edge, its error under it (Body Small). A label too long for the edge (a long language's
+/// question) is written above the box instead, wrapped, never cut. `keyboard` is the soft
+/// keyboard it asks for; `secret` hides what is typed. `hint` shows in the empty box.
 #[allow(clippy::too_many_arguments)]
 pub fn field(
     ui: &mut Ui,
@@ -1828,103 +2040,77 @@ fn field_rows(
     let w = ui.available_width();
     let inner = (w - 2.0 * dp::MARGIN).max(40.0);
     let edit_id = id.with("kit-field");
-    let focused = ui.ctx().memory(|m| m.has_focus(edit_id));
-    let lg = layout(
-        ui,
-        label,
-        Type::BodyMedium.font(),
-        if error.is_some() {
-            t.error
-        } else if focused {
-            t.primary
-        } else {
-            t.on_surface_variant
-        },
-        inner,
-        0,
-    );
-    let eg = error.map(|e| layout(ui, e, Type::BodySmall.font(), t.error, inner, 0));
+    // On the edge when it fits there whole; else above the box, wrapped.
+    let on_edge = ui
+        .painter()
+        .layout_no_wrap(label.to_owned(), Type::BodySmall.font(), t.on_surface)
+        .size()
+        .x
+        <= inner - 32.0;
+    let above = (!on_edge).then(|| {
+        let focused = ui.ctx().memory(|m| m.has_focus(edit_id));
+        layout(
+            ui,
+            label,
+            Type::BodyMedium.font(),
+            if error.is_some() {
+                t.error
+            } else if focused {
+                t.primary
+            } else {
+                t.on_surface_variant
+            },
+            inner,
+            0,
+        )
+    });
+    let eg = error.map(|e| layout(ui, e, Type::BodySmall.font(), t.error, inner - 32.0, 0));
     let lines = if rows > 1 {
         text.lines().count().max(rows)
     } else {
         1
     };
     let box_h = (Type::BodyLarge.line() * lines as f32 + 24.0).max(56.0);
-    let h = 8.0 + lg.size().y + 6.0 + box_h + eg.as_ref().map_or(0.0, |g| g.size().y + 4.0) + 8.0;
+    // Room over the box: half the edge label's height, or the label above it.
+    let head = above
+        .as_ref()
+        .map_or(Type::BodySmall.line() / 2.0, |g| g.size().y + 6.0);
+    let h = 8.0 + head + box_h + eg.as_ref().map_or(0.0, |g| g.size().y + 4.0) + 8.0;
     let (rect, _) = ui.allocate_exact_size(vec2(w, h), Sense::hover());
     let x = start_x(rect, dp::MARGIN);
-    let lh = lg.size().y;
-    draw_from_start(ui, lg, x, rect.min.y + 8.0);
+    if let Some(g) = above {
+        draw_from_start(ui, g, x, rect.min.y + 8.0);
+    }
     let fbox = Rect::from_min_size(
-        pos2(rect.min.x + dp::MARGIN, rect.min.y + 8.0 + lh + 6.0),
+        pos2(rect.min.x + dp::MARGIN, rect.min.y + 8.0 + head),
         vec2(inner, box_h),
     );
-    let outline = if error.is_some() {
-        t.error
-    } else if focused {
-        t.primary
-    } else {
-        t.outline
-    };
-    ui.painter().rect_stroke(
+    let out = outlined(
+        ui,
         fbox,
-        4.0,
-        egui::Stroke::new(if focused || error.is_some() { 2.0 } else { 1.0 }, outline),
-        egui::StrokeKind::Inside,
+        id,
+        edit_id,
+        on_edge.then_some(label),
+        text,
+        &FieldLook {
+            keyboard,
+            secret,
+            hint,
+            error: error.is_some(),
+            rows,
+            ..Default::default()
+        },
     );
-    let text_at = if rows > 1 {
-        fbox.shrink2(vec2(16.0, 12.0))
-    } else {
-        fbox.shrink2(vec2(16.0, 0.0))
-    };
-    let edit = if rows > 1 {
-        egui::TextEdit::multiline(text).desired_rows(lines)
-    } else {
-        egui::TextEdit::singleline(text)
-    };
-    let edit = edit
-        .font(Type::BodyLarge.font())
-        .text_color(t.on_surface)
-        .frame(egui::Frame::NONE)
-        .password(secret)
-        .hint_text(
-            egui::RichText::new(hint)
-                .font(Type::BodyLarge.font())
-                .color(t.on_surface_variant),
-        )
-        // An address, a number or a password reads left to right in every language.
-        .align(egui::Align2([
-            if rtl() && keyboard == Keyboard::Text && !secret {
-                egui::Align::RIGHT
-            } else {
-                egui::Align::LEFT
-            },
-            egui::Align::Center,
-        ]))
-        .id(edit_id);
-    let response = ui.put(text_at, edit);
-    // The whole box gives it the keys, not only its text's line. Over the text too: a tap on
-    // an egui text box ends the keyboard's composition (egui's IME interrupt), which on Android
-    // hides and shows the soft keyboard again (it jumped, and a held Delete stopped). The
-    // cursor moves with the keyboard's own gestures instead (android.rs, `typed_events`).
-    let box_resp = ui.interact(fbox, id.with("kit-field-box"), Sense::click());
-    if box_resp.clicked() {
-        response.request_focus();
+    let response = out.response;
+    if !on_edge {
+        crate::winui::name(&response, label);
     }
-    let mut submitted = false;
-    if response.has_focus() {
-        want_keyboard(keyboard);
-        if !secret {
-            report_text(edit_id, text);
-        }
-    }
-    if rows == 1 && response.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter)) {
-        submitted = true;
-    }
+    let submitted =
+        rows == 1 && response.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
+    // Supporting text: 16 dp in, as the field's text.
     if let Some(g) = eg {
-        draw_from_start(ui, g, x, fbox.max.y + 4.0);
+        draw_from_start(ui, g, start_x(rect, dp::MARGIN + 16.0), fbox.max.y + 4.0);
     }
-    crate::winui::name(&response, label);
     FieldOut {
         changed: response.changed(),
         submitted,
@@ -2358,65 +2544,60 @@ pub fn dialog(ctx: &egui::Context, id: Id, d: &mut Dialog) -> DialogOut {
                     focused,
                     ..
                 } => {
-                    let lg = layout(
-                        &ui,
-                        label,
-                        Type::BodySmall.font(),
-                        if error.is_some() { t.error } else { t.primary },
-                        w - 48.0,
-                        0,
-                    );
-                    let lh = lg.size().y;
-                    let (lrow, _) = ui.allocate_exact_size(vec2(w, lh + 4.0), Sense::hover());
-                    draw_from_start(&ui, lg, start_x(rect, 24.0), lrow.min.y);
-                    total += lh + 4.0;
+                    // The one outlined field (#2466): its label on its top edge when it fits
+                    // there, else above it; its unit inside its end.
+                    let edit_id = id.with("field");
+                    let on_edge = ui
+                        .painter()
+                        .layout_no_wrap(label.clone(), Type::BodySmall.font(), t.on_surface)
+                        .size()
+                        .x
+                        <= w - 48.0 - 32.0;
+                    let head = if on_edge {
+                        Type::BodySmall.line() / 2.0 + 4.0
+                    } else {
+                        let lg = layout(
+                            &ui,
+                            label,
+                            Type::BodySmall.font(),
+                            if error.is_some() { t.error } else { t.primary },
+                            w - 48.0,
+                            0,
+                        );
+                        let lh = lg.size().y;
+                        let at = ui.cursor().min.y;
+                        draw_from_start(&ui, lg, start_x(rect, 24.0), at);
+                        lh + 4.0
+                    };
+                    let _ = ui.allocate_exact_size(vec2(w, head), Sense::hover());
+                    total += head;
                     let field_h = (Type::BodyLarge.line() + 32.0).max(56.0);
                     let (frow, _) = ui.allocate_exact_size(vec2(w, field_h), Sense::hover());
                     total += field_h;
-                    let unit_w = unit.as_ref().map_or(0.0, |u| {
-                        ui.painter()
-                            .layout_no_wrap(u.clone(), Type::BodyLarge.font(), t.on_surface)
-                            .size()
-                            .x
-                            + 12.0
-                    });
                     let field = Rect::from_min_size(
                         pos2(rect.min.x + 24.0, frow.min.y),
                         vec2(w - 48.0, field_h),
                     );
-                    ui.painter().rect_stroke(
+                    let edit = outlined(
+                        &mut ui,
                         field,
-                        4.0,
-                        egui::Stroke::new(2.0, if error.is_some() { t.error } else { t.primary }),
-                        egui::StrokeKind::Inside,
-                    );
-                    let text_rect = if rtl() {
-                        Rect::from_min_max(
-                            pos2(field.min.x + 16.0 + unit_w, field.min.y),
-                            pos2(field.max.x - 16.0, field.max.y),
-                        )
-                    } else {
-                        Rect::from_min_max(
-                            pos2(field.min.x + 16.0, field.min.y),
-                            pos2(field.max.x - 16.0 - unit_w, field.max.y),
-                        )
-                    };
-                    let edit = ui.put(
-                        text_rect,
-                        egui::TextEdit::singleline(text)
-                            .font(Type::BodyLarge.font())
-                            .text_color(t.on_surface)
-                            .frame(egui::Frame::NONE)
-                            .align(egui::Align2([
-                                if rtl() && !*number {
-                                    egui::Align::RIGHT
-                                } else {
-                                    egui::Align::LEFT
-                                },
-                                egui::Align::Center,
-                            ]))
-                            .id(id.with("field")),
-                    );
+                        id,
+                        edit_id,
+                        on_edge.then_some(label.as_str()),
+                        text,
+                        &FieldLook {
+                            keyboard: if *number {
+                                Keyboard::Number
+                            } else {
+                                Keyboard::Text
+                            },
+                            error: error.is_some(),
+                            rows: 1,
+                            suffix: unit.as_deref(),
+                            ..Default::default()
+                        },
+                    )
+                    .response;
                     if !*focused {
                         edit.request_focus();
                         *focused = true;
@@ -2440,23 +2621,6 @@ pub fn dialog(ctx: &egui::Context, id: Id, d: &mut Dialog) -> DialogOut {
                     }
                     if *number {
                         text.retain(|c| c.is_ascii_digit() || c == '.' || c == ',');
-                    }
-                    if let Some(u) = unit {
-                        let ux = end_x(field, 16.0);
-                        let ug = label_galley(
-                            &ui,
-                            u,
-                            Type::BodyLarge.font(),
-                            t.on_surface_variant,
-                            unit_w,
-                        );
-                        let uh = ug.size().y;
-                        let x = if rtl() { ux } else { ux - ug.size().x };
-                        ui.painter().galley(
-                            pos2(x, field.center().y - uh / 2.0),
-                            ug,
-                            t.on_surface_variant,
-                        );
                     }
                     if let Some(e) = error {
                         let eg =
@@ -3933,6 +4097,53 @@ mod tests {
         assert_eq!(
             found, want,
             "a green button was added or removed: see Style"
+        );
+    }
+
+    /// One text field (#2466): the phone's screens draw text boxes only through
+    /// [`outlined`] (its one line and its several), besides the search bars (the top app bar's,
+    /// Settings', phonekit's own). A new `TextEdit` in a phone file is a second design.
+    #[test]
+    fn one_text_field() {
+        let allowed: &[(&str, usize)] = &[
+            // The top app bar's search.
+            ("phone.rs", 1),
+            // outlined's one line and several lines, and the search bar.
+            ("phonekit.rs", 3),
+            // Settings' search.
+            ("phonesettings.rs", 1),
+        ];
+        // Split, so this test's own text isn't counted.
+        let (one, several) = (
+            concat!("TextEdit::", "singleline("),
+            concat!("TextEdit::", "multiline("),
+        );
+        let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
+        let mut found = Vec::new();
+        for entry in std::fs::read_dir(&dir).unwrap() {
+            let path = entry.unwrap().path();
+            let name = path.file_name().unwrap().to_string_lossy().into_owned();
+            let phone = name.starts_with("phone") || name.ends_with("phone.rs");
+            if !phone || path.extension().is_none_or(|e| e != "rs") {
+                continue;
+            }
+            let text = std::fs::read_to_string(&path).unwrap();
+            let n = text
+                .lines()
+                .filter(|l| !l.trim_start().starts_with("//"))
+                .map(|l| l.matches(one).count() + l.matches(several).count())
+                .sum::<usize>();
+            if n > 0 {
+                found.push((name, n));
+            }
+        }
+        found.sort();
+        let mut want: Vec<(String, usize)> =
+            allowed.iter().map(|(f, n)| ((*f).to_owned(), *n)).collect();
+        want.sort();
+        assert_eq!(
+            found, want,
+            "a phone file draws its own text box: use outlined"
         );
     }
 
