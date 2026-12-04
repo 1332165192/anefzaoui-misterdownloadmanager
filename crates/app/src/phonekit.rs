@@ -4090,6 +4090,7 @@ pub fn page<R, F>(
 /// `id`'s page moves with the whole screen this frame (Android's own motion between the app's
 /// screen and the browser's carries it: Download video opened from the browser): it neither
 /// comes in nor goes out by itself, which would move it twice.
+#[cfg_attr(not(target_os = "android"), allow(dead_code))]
 pub fn moves_with_screen(ctx: &egui::Context, id: Id) {
     opened(ctx, id);
     let pass = ctx.cumulative_pass_nr();

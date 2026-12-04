@@ -366,7 +366,7 @@ impl App {
                             });
                         }
                         // Back to the page it came from: the push to Download video reversed.
-                        phone::open_browser(None, crate::phonebrowser::Entry::Return);
+                        phone::open_browser(None, phone::BrowserEntry::Return);
                     }
                     (false, None) => {
                         // Not opened (refused before it showed): nothing to go back from.
@@ -1523,7 +1523,7 @@ impl App {
         });
         if let Some(doc) = open {
             let url = crate::help::page_url(doc, crate::i18n::code());
-            if !phone::open_browser(Some(url), crate::phonebrowser::Entry::Push) {
+            if !phone::open_browser(Some(url), phone::BrowserEntry::Push) {
                 crate::help::open_page(doc);
             }
         }

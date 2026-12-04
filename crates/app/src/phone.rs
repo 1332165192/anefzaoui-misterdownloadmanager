@@ -737,8 +737,35 @@ pub(crate) fn browser_settings() -> Option<&'static dyn BrowserSettings> {
     BROWSER_SETTINGS.get().map(|b| b.as_ref())
 }
 
+/// How the browser comes in front of the app's screen: the motion Android plays between them
+/// (BrowserActivity.kt's `Motion`; phonebrowser.rs hands it over), and the way its Back goes.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[cfg_attr(not(target_os = "android"), allow(dead_code))]
+pub(crate) enum BrowserEntry {
+    /// One of the app's sections (the bottom bar's Browser): the screens cross-fade, no push,
+    /// and Back from it does the same.
+    Section,
+    /// Forward (a page opened in it: Help, a site to sign in to): pushed in from the trailing
+    /// side; its Back reverses the push.
+    Push,
+    /// Back to it (Download video, opened from the browser, closed): that push reversed.
+    Return,
+}
+
+impl BrowserEntry {
+    /// Its name for the browser's side.
+    #[cfg_attr(not(target_os = "android"), allow(dead_code))]
+    pub(crate) fn name(self) -> &'static str {
+        match self {
+            BrowserEntry::Section => "section",
+            BrowserEntry::Push => "push",
+            BrowserEntry::Return => "return",
+        }
+    }
+}
+
 /// What opens the phone's browser (its own work, `set_browser`): given once, by the browser.
-type BrowserOpener = Box<dyn Fn(Option<String>, crate::phonebrowser::Entry) + Send + Sync>;
+type BrowserOpener = Box<dyn Fn(Option<String>, BrowserEntry) + Send + Sync>;
 static BROWSER: std::sync::OnceLock<BrowserOpener> = std::sync::OnceLock::new();
 
 /// The phone's browser hands MDM how to open it (once, at its start): the bottom bar's Browser
@@ -751,7 +778,7 @@ pub(crate) fn set_browser(open: BrowserOpener) -> bool {
 /// The phone's browser opened, on `url` (None: where it was, or its home page), coming in as
 /// `entry` says: the bottom bar's Browser destination (a section), and whatever else opens a
 /// page in it. False while there is no browser yet (the Browser page then says it is coming).
-pub(crate) fn open_browser(url: Option<String>, entry: crate::phonebrowser::Entry) -> bool {
+pub(crate) fn open_browser(url: Option<String>, entry: BrowserEntry) -> bool {
     match BROWSER.get() {
         Some(open) => {
             open(url, entry);
@@ -973,7 +1000,7 @@ impl App {
         } else if let Some(t) = nav_bar(ui, nav, tab, rail) {
             // Browser: the phone's browser when there is one, else its page.
             // A section: no push (the browser's screen cross-fades in).
-            if t != Tab::Browser || !open_browser(None, crate::phonebrowser::Entry::Section) {
+            if t != Tab::Browser || !open_browser(None, BrowserEntry::Section) {
                 set_tab(&ctx, t);
             }
         }
@@ -1274,7 +1301,7 @@ impl App {
                         // The FAB is Add link: the empty list offers the other way in (N1).
                         // i18n: the phone's empty list: a button that opens the app's browser
                         Some(crate::i18n::t("Open the browser")),
-                    ) && !open_browser(None, crate::phonebrowser::Entry::Section)
+                    ) && !open_browser(None, BrowserEntry::Section)
                     {
                         set_tab(&ctx, Tab::Browser);
                     }
