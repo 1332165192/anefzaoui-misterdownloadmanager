@@ -111,6 +111,15 @@ object Platform {
             } ?: "err:no activity"
             // A network that reaches the internet: 1, else 0.
             "online" -> "ok:" + if (Notify.online(app)) "1" else "0"
+            // How the phone's region writes dates and times: the date's order ("mdy"), a
+            // 24-hour clock (1 or 0), the week's first day (0 Sunday ... 6 Saturday).
+            "regionFormats" -> {
+                val order = android.text.format.DateFormat.getDateFormatOrder(app)
+                    .joinToString("") { it.lowercaseChar().toString() }
+                val clock24 = if (android.text.format.DateFormat.is24HourFormat(app)) 1 else 0
+                val first = java.util.Calendar.getInstance().firstDayOfWeek - 1
+                "ok:$order,$clock24,$first"
+            }
             // Android's share sheet with a text (Tell a friend).
             "shareText" -> {
                 val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, a.orEmpty())

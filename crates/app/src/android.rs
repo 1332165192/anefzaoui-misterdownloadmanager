@@ -307,6 +307,68 @@ pub fn online() -> bool {
     v
 }
 
+/// How the phone's region writes dates and times (Settings → System → Languages & region), for
+/// Regional's "as the system's region writes them" (#2481): Android sets no locale variables
+/// for an app, so the language's convention read from them was always day first and 24-hour.
+/// Read again at most every 2 s (the person may change it while MDM runs). None without the
+/// activity's answer.
+pub fn region_formats() -> Option<crate::regional::Regional> {
+    static LAST: Mutex<Option<(std::time::Instant, Option<crate::regional::Regional>)>> =
+        Mutex::new(None);
+    let mut last = LAST
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    if let Some((at, v)) = *last
+        && at.elapsed() < Duration::from_secs(2)
+    {
+        return v;
+    }
+    let v = query("regionFormats", None).and_then(|a| parse_region(&a));
+    *last = Some((std::time::Instant::now(), v));
+    v
+}
+
+/// The activity's answer to `regionFormats`: `mdy,0,0` (the date's order as Android's
+/// `DateFormat.getDateFormatOrder` gives it, a 24-hour clock, the week's first day).
+fn parse_region(answer: &str) -> Option<crate::regional::Regional> {
+    use crate::regional::{DateOrder, Regional};
+    let mut parts = answer.split(',');
+    let order = parts.next()?.trim();
+    let clock24 = parts.next()?.trim() == "1";
+    let week_start = parts
+        .next()?
+        .trim()
+        .parse::<u8>()
+        .ok()
+        .filter(|d| *d <= 6)?;
+    let order = match order.chars().next()? {
+        'y' => DateOrder::Ymd,
+        'm' => DateOrder::Mdy,
+        'd' => DateOrder::Dmy,
+        _ => return None,
+    };
+    Some(Regional {
+        custom: false,
+        order,
+        clock24,
+        week_start,
+    })
+}
+
+/// The title of the notification over several downloads that completed at once (#2481), here
+/// for the catalogs (tools/i18n reads this folder's files, not `android/`'s).
+pub(crate) fn completed_together(n: u64) -> String {
+    crate::i18n::fmt(
+        &crate::i18n::tn(
+            n,
+            // i18n: a notification's title over several downloads that completed at once; {n} = how many
+            "{n} download complete",
+            "{n} downloads complete",
+        ),
+        &[("n", &crate::i18n::integer(n))],
+    )
+}
+
 /// Android's time picker (its clock face, the phone's 12 or 24 hours), waiting for the person:
 /// the time chosen, None when cancelled. From a thread of the app's own ([`crate::winui::start_pick`]).
 pub fn pick_time(h: u8, m: u8) -> Option<(u8, u8)> {
@@ -1749,6 +1811,29 @@ mod tests {
     use crate::secrets::Fault;
     use std::collections::BTreeMap;
     use std::sync::Mutex;
+
+    /// #2481: the phone's region as the activity reads it: a US phone writes month first and
+    /// 12-hour, a German one day first and 24-hour, Japan year first; an answer it can't read
+    /// leaves the language's convention.
+    #[test]
+    fn the_phones_region_writes_dates_its_way() {
+        use crate::regional::DateOrder;
+        let us = parse_region("mdy,0,0").unwrap();
+        assert_eq!(
+            (us.order, us.clock24, us.week_start),
+            (DateOrder::Mdy, false, 0)
+        );
+        let de = parse_region("dmy,1,1").unwrap();
+        assert_eq!(
+            (de.order, de.clock24, de.week_start),
+            (DateOrder::Dmy, true, 1)
+        );
+        assert_eq!(parse_region("ymd,1,0").unwrap().order, DateOrder::Ymd);
+        assert!(!parse_region("mdy,0,0").unwrap().custom);
+        assert_eq!(parse_region(""), None);
+        assert_eq!(parse_region("mdy,0,9"), None);
+        assert_eq!(parse_region("xyz,1,1"), None);
+    }
 
     /// The Android app's side, as a test stands in for it: a keystore in memory, the alarm and
     /// the wake lock remembered.

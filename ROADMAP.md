@@ -604,6 +604,8 @@ Everything below ships together, in version 0.6.0, the next release.
 - ✅ Android browser: Video found offers the stream an HLS or DASH page plays ([#2479](https://github.com/anefzaoui/misterdownloadmanager/issues/2479))
 - ✅ Android: the empty list during Undo, waiting and failed counts, sizes on a download's page, a
   long refusal in Add a link, an opened .torrent's name, New queue over its tab ([#2481](https://github.com/anefzaoui/misterdownloadmanager/issues/2481))
+- ✅ Android: dates as the phone's region writes them, one notification for downloads completed
+  together, a sharp Welcome logo, the Language page without empty boxes ([#2481](https://github.com/anefzaoui/misterdownloadmanager/issues/2481))
 - ✅ **Many connections ask only for what they need**: each starts with its own equal share (also
   on a resume with more connections), the last seconds send no tiny extra requests, and a
   connection that goes quiet no longer holds the end of a download (one waiting for a busy disk

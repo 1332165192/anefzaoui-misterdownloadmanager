@@ -2171,11 +2171,26 @@ fn bar_title(ui: &Ui, top: egui::Rect, x: f32, title: &str, width: f32) {
 /// MDM's icon at English `at` (mirrored in a right-to-left interface).
 pub(crate) fn logo(ui: &Ui, at: egui::Rect) {
     let screen = winui::rect(at);
-    egui::Image::from_bytes(
-        "bytes://mdm-48.png",
-        include_bytes!("../assets/icons/app/mdm-48.png"),
-    )
-    .paint_at(ui, screen);
+    // The picture at least as large as the screen's pixels it covers: 72 dp is 189 pixels at
+    // 420 dpi, which the 48-pixel one blurred (#2481).
+    let px = screen.width().max(screen.height()) * ui.ctx().pixels_per_point();
+    let (uri, bytes): (&str, &'static [u8]) = if px > 128.0 {
+        (
+            "bytes://mdm-256.png",
+            include_bytes!("../assets/icons/app/mdm-256.png"),
+        )
+    } else if px > 64.0 {
+        (
+            "bytes://mdm-128.png",
+            include_bytes!("../assets/icons/app/mdm-128.png"),
+        )
+    } else {
+        (
+            "bytes://mdm-64.png",
+            include_bytes!("../assets/icons/app/mdm-64.png"),
+        )
+    };
+    egui::Image::from_bytes(uri, bytes).paint_at(ui, screen);
 }
 
 /// A button's look ([`phone_button`]).

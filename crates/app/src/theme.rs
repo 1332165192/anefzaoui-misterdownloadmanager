@@ -2317,6 +2317,16 @@ pub fn all_scripts(ctx: &egui::Context) {
     load_fonts(ctx, true);
 }
 
+/// Every script's font is in the window's fonts now ([`all_scripts`] reads them beside the
+/// window's thread): a list of every language by its own name waits for it, or its first frames
+/// draw empty boxes for the scripts not in yet (#2481).
+static ALL_IN: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// Whether [`all_scripts`]' fonts are in.
+pub fn all_scripts_ready() -> bool {
+    ALL_IN.load(Ordering::Acquire)
+}
+
 /// Back to the interface language's script fonts only, once no list of every language shows
 /// (#72: CJK fonts alone are 13–20 MB each; the language picker had kept them all loaded).
 pub fn interface_fonts(ctx: &egui::Context) {
@@ -2352,6 +2362,7 @@ fn load_fonts(ctx: &egui::Context, all: bool) {
     }
     // Every font file is read again (a CJK font alone is 13-20 MB): beside the window's thread
     // once it draws (#1292), with the fonts it has until they are in; the newest asked wins.
+    ALL_IN.store(false, Ordering::Release);
     if beside::started() {
         static ASKED: AtomicU64 = AtomicU64::new(0);
         let asked = ASKED.fetch_add(1, Ordering::AcqRel) + 1;
@@ -2361,10 +2372,13 @@ fn load_fonts(ctx: &egui::Context, all: bool) {
             if ASKED.load(Ordering::Acquire) == asked {
                 ctx.set_fonts(defs);
                 text_styles(&ctx);
+                ALL_IN.store(all, Ordering::Release);
+                ctx.request_repaint();
             }
         });
     } else {
         ctx.set_fonts(font_definitions(&code, all));
+        ALL_IN.store(all, Ordering::Release);
     }
     text_styles(ctx);
     *loaded = Some((code, all));

@@ -1211,6 +1211,9 @@ impl App {
         // Every language by its own name: every script's font loaded while the page shows (the
         // desktop's language window does the same; back to the interface's own when it goes).
         crate::theme::all_scripts(&ctx);
+        // The names wait for their scripts' fonts (read beside the window's thread): drawn
+        // before, they were empty boxes for a moment (#2481).
+        let fonts_in = crate::theme::all_scripts_ready();
         ui.painter().rect_filled(full, 0.0, t.surface);
         let bar = egui::Rect::from_min_size(full.min, egui::vec2(full.width(), kit::dp::APP_BAR));
         // The search field under the bar: as tall as a row, filled.
@@ -1287,6 +1290,9 @@ impl App {
                 .auto_shrink([false, false]),
             |ui| {
                 ui.spacing_mut().item_spacing.y = 0.0;
+                if !fonts_in {
+                    return;
+                }
                 if needle.is_empty() {
                     let system = crate::i18n::info(crate::i18n::system_code())
                         .map(|i| crate::i18n::isolate(i.native))
@@ -1335,7 +1341,7 @@ impl App {
             nav: Nav::Back,
             actions: &[],
             scrolled: false,
-            busy: false,
+            busy: !fonts_in,
         };
         let back = kit::app_bar(ui, bar, egui::Id::unique("phone-language-bar"), &spec).nav;
         // Closing, it goes back over the page under it, its names still drawn: the phone's
