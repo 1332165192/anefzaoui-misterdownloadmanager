@@ -6614,10 +6614,10 @@ async fn receive(
                         {
                             return Ok(Received::Complete(end));
                         }
-                        // ... and silent while the others receive, it reconnects (not when the
-                        // disk kept it from reading lately: that silence is the disk's).
+                        // ... and silent while the others receive, it reconnects; not while the
+                        // disk sets the pace, as for a slow one (`too_slow`).
                         if minds_slowness(ctx)
-                            && !pace.waited_lately()
+                            && !disk_sets_the_pace(ctx)
                             && ctx.shared.with_planner(|p| p.stalled(id))
                         {
                             return match out.finish(&mut pace).await? {
@@ -7043,9 +7043,6 @@ struct Pace {
     /// The time the connection stood still for the disk (`Writer`): it wasn't reading the
     /// network then.
     on_disk: Duration,
-    /// When it last stood still for the disk for `DISK_HELD` or longer: its silence since the
-    /// last bytes it claimed was partly the disk's.
-    disk_wait_ended: Option<std::time::Instant>,
 }
 
 impl Pace {
@@ -7054,17 +7051,7 @@ impl Pace {
             started: std::time::Instant::now(),
             received: 0,
             on_disk: Duration::ZERO,
-            disk_wait_ended: None,
         }
-    }
-
-    /// The connection stood still for the disk lately (within `STALL_AFTER`): a silence now is
-    /// not yet the network's. A connection that has a backlog to write after a flush (#2449:
-    /// it may hold only `HOLD_STEADY` again) claims little until it is written, while the others
-    /// receive, and was reconnected as stalled.
-    fn waited_lately(&self) -> bool {
-        self.disk_wait_ended
-            .is_some_and(|t| t.elapsed() < STALL_AFTER)
     }
 
     /// Bytes/s since the response began, every second counted: what the connection brought.
@@ -7090,9 +7077,7 @@ impl Pace {
     fn waited(&mut self, ctx: &Ctx, d: Duration) {
         self.on_disk += d;
         if d >= DISK_HELD {
-            let now = std::time::Instant::now();
-            self.disk_wait_ended = Some(now);
-            *ctx.shared.disk_held.lock().unwrap() = Some(now);
+            *ctx.shared.disk_held.lock().unwrap() = Some(std::time::Instant::now());
         }
     }
 }
@@ -7188,6 +7173,19 @@ fn shed_bar(one: u64, link: u64, receiving: usize) -> u64 {
 /// that every connection fell under it and was shed, all at once (#782).
 fn yardstick(received: u64, elapsed: Duration) -> Option<u64> {
     (received >= 256 * 1024 && elapsed >= BEST_AFTER).then(|| rate(received, elapsed))
+}
+
+/// Whether a connection stood still for the disk within `SHED_GRACE` (`disk_held`): the disk sets
+/// the pace, and a connection silent meanwhile isn't stalled on the network. Once a backlog is
+/// held to `HOLD_STEADY` again after a flush (#2449), connections write it out while they claim
+/// little, the others receive, and #2400's stall check reconnected them (1 or 2 in
+/// `a_slow_disk_does_not_stop_the_transfer`, and the disk model's downloads stood still).
+fn disk_sets_the_pace(ctx: &Ctx) -> bool {
+    ctx.shared
+        .disk_held
+        .lock()
+        .unwrap()
+        .is_some_and(|t| t.elapsed() < SHED_GRACE)
 }
 
 /// Whether connection `id` should reconnect (`too_slow`), its next byte `at`; never unless
