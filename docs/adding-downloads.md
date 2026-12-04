@@ -9,7 +9,7 @@ There are several ways to give MDM something to download. Most of them end in th
 1. Copy the file's address (in a browser: right-click the link → **Copy link**).
 2. Click **Add URL** on the toolbar, choose **Tasks → Add new download**, or press **Ctrl+N**.
 3. **Enter new address to download** opens. If the clipboard holds a web address, it is already filled in. The arrow at the end of **Address** lists the last 20 addresses you entered; pick one to use it again. Right-click the box for **Cut**, **Copy**, **Paste**, **Delete** and **Select all**.
-4. If the server needs a user name and password, tick **Use authorization** and type them.
+4. If the server needs a user name and password, tick **Use authorization** and type them. On a phone, if a file returns HTTP 401, tap the shield on its failed row. **Sign in** shows the server, asks for the user name and password, and **Retry** resumes the same download.
 5. Click **OK**.
 
 MDM takes `http://`, `https://`, `ftp://`, `ftps://`, `ftpes://` and `magnet:` addresses. Anything else gets **Invalid address**.
