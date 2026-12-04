@@ -678,6 +678,9 @@
 #. button in the Click'n'Load window: let this site send links (remembered)
 #. the phone's notice's button: turn MDM's notifications on in Android's settings
 	Allow	Allow
+#. text in phonesystem.rs
+#. the phone's queue page: a row under the start time when Android's "Alarms & reminders" doesn't allow MDM's alarms; a tap opens that setting
+	Allow alarms for an exact start	Allow alarms for an exact start
 #. text in the Options window; text in phoneoptions.rs
 #. checkbox under the number of connections per download; {n} is 32
 #. {n} = a number (keep the braces as they are)
@@ -4043,6 +4046,9 @@
 #. text in extension.rs
 #. step 1 of turning on the Safari extension
 	Open Safari.	Open Safari.
+#. text in phonesystem.rs
+#. the phone's dialog's button: opens Android's "Alarms & reminders" setting for MDM
+	Open settings	Open settings
 #. text in phone.rs
 #. the phone's empty list: a button that opens the app's browser
 	Open the browser	Open the browser
@@ -5228,6 +5234,9 @@
 	Start positions and download progress by connections	Start positions and download progress by connections
 #. checkbox in a dialog box; text in a dialog box
 	Start the queue now	Start the queue now
+#. text in phonesystem.rs
+#. the phone's dialog after a queue's start time is set: title
+	Start the queue on time?	Start the queue on time?
 #. text in phonesettings.rs
 #. the phone's Settings → General: what "Add new downloads without starting them" does
 	Start them from the list when you want	Start them from the list when you want
@@ -6227,6 +6236,9 @@
 #. text in the Download video window
 #. why Download Now is greyed in Download video: Part's To time isn't after its From time
 	To must come after From	To must come after From
+#. text in phonesystem.rs
+#. the phone's dialog after a queue's start time is set, when Android's "Alarms & reminders" doesn't allow MDM's alarms; "Alarms & reminders" is the name of Android's setting
+	To open Mister Download Manager at the start time, Android needs it allowed in Alarms & reminders. Without it, the queue may start a few minutes early, or late while the phone sleeps.	To open Mister Download Manager at the start time, Android needs it allowed in Alarms & reminders. Without it, the queue may start a few minutes early, or late while the phone sleeps.
 #. text in the Batch download window; text in batchphone.rs
 	To:	To:
 #. text in phone.rs
@@ -6876,6 +6888,9 @@
 #. text in phonebrowser.rs
 #. the phone's browser's settings: under "Block ads and trackers"; EasyList and EasyPrivacy are names
 	With the EasyList and EasyPrivacy lists. Each site's shield turns it off for that site.	With the EasyList and EasyPrivacy lists. Each site's shield turns it off for that site.
+#. text in phonesystem.rs
+#. the phone's queue page: under "Allow alarms for an exact start"
+	Without Alarms & reminders, Android may start the queue a few minutes early, or late while the phone sleeps.	Without Alarms & reminders, Android may start the queue a few minutes early, or late while the phone sleeps.
 #. text in rssdlg.rs
 #. RSS feeds window, Download rules: under the boxes; | separates alternatives, * and ? are wildcards, 1x2 is season 1 episode 2
 	Words: all of them; | between alternatives; * and ?. Episodes: 1x2;1x5-8;2x1-. Each episode once.	Words: all of them; | between alternatives; * and ?. Episodes: 1x2;1x5-8;2x1-. Each episode once.

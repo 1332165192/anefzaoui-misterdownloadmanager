@@ -157,7 +157,8 @@ pub trait Host: Send + Sync + 'static {
         secret: Option<&str>,
     ) -> Result<Option<String>, String>;
     /// Start the app at `at` (seconds since 1970, UTC) for the Scheduler, or cancel (None):
-    /// an exact alarm.
+    /// an exact alarm, or an inexact one while Alarms & reminders doesn't allow MDM's
+    /// ([`exact_alarms`]).
     fn wake_at(&self, at: Option<i64>) -> Result<(), String>;
     /// Hold the CPU and Wi-Fi awake while downloads run (`Some(why)`), or let go (None).
     fn keep_awake(&self, reason: Option<&str>) -> bool;
@@ -261,6 +262,32 @@ pub fn ask_notifications() {
     if notifications() == "ask" {
         let _ = query("notifyAsk", None);
     }
+}
+
+/// Whether Settings → Alarms & reminders allows MDM's exact alarms (Android 12 and later ask the
+/// person; Android 14 and later don't allow them by themselves): a queue's start time then
+/// opens the app on time; without them Android opens it within the 10 minutes before (#2476).
+/// True where Android doesn't ask, or can't tell. Read again at most every 2 s (the person may
+/// come back from Android's settings).
+pub fn exact_alarms() -> bool {
+    static LAST: Mutex<Option<(std::time::Instant, bool)>> = Mutex::new(None);
+    let mut last = LAST
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    if let Some((at, v)) = *last
+        && at.elapsed() < Duration::from_secs(2)
+    {
+        return v;
+    }
+    let v = query("exactAlarms", None).as_deref() != Some("0");
+    *last = Some((std::time::Instant::now(), v));
+    v
+}
+
+/// Android's Settings → Alarms & reminders page for MDM, where the person allows its exact
+/// alarms. False when the phone has no such page.
+pub fn ask_exact_alarms() -> bool {
+    host().is_some_and(|h| h.query("exactAlarmsAsk", None).is_ok())
 }
 
 /// Whether the phone has a network that reaches the internet (Android's view of it), read
