@@ -1362,6 +1362,11 @@
 	Connected	Connected
 #. text in extension.rs
 	Connected: downloads from your browser now come here.	Connected: downloads from your browser now come here.
+#. text in a download's progress window
+#. a connection's state: connecting to one of the download's mirrors (another server with the same file); {host} is its name
+#. {host} = a server name such as "example.com" (keep the braces as they are)
+#. the trailing ... means it is still going on: keep it
+	Connecting to mirror {host}...	Connecting to mirror {host}...
 #. text in phonekit.rs; text in a download's progress window
 #. the trailing ... means it is still going on: keep it
 	Connecting...	Connecting...
@@ -3314,6 +3319,12 @@
 #. RSS feeds window: the unit after the minutes box
 #. Torrent settings: the unit after the minutes box
 	minutes	minutes
+#. text in a download's Properties window
+#. a download's Connection settings on a phone: the row of its mirrors, other addresses of the same file that parts of it come from
+	Mirrors	Mirrors
+#. text in requestedit.rs
+#. a download's Connection settings: label above the box of its mirrors, other addresses of the same file that parts of it may come from, one a line
+	Mirrors, other addresses of the same file, one a line:	Mirrors, other addresses of the same file, one a line:
 #. text in a download's progress window
 #. legend: pieces not downloaded yet
 	Missing	Missing
@@ -3793,6 +3804,9 @@
 #. text in the Add torrent window
 #. Add trackers: a line that isn't a tracker's address (http, https or udp)
 	Not a tracker address: {line}	Not a tracker address: {line}
+#. text in requestedit.rs
+#. a download's Connection settings: a line of the Mirrors box isn't a web address; {address} is what was typed; keep https:// as it is
+	Not a web address: {address} (type each mirror whole, from https://)	Not a web address: {address} (type each mirror whole, from https://)
 #. text in android.rs
 #. why a web page couldn't be opened on the phone: the address isn't a web page
 	not a web page	not a web page
@@ -4126,6 +4140,9 @@
 	Original {type}	Original {type}
 #. text in the Options window; text in phoneoptions.rs
 	Other	Other
+#. text in a download's Properties window
+#. a download's Connection settings on a phone: the label of the box of its mirrors, other addresses of the same file
+	Other addresses of the same file, separated by spaces	Other addresses of the same file, separated by spaces
 #. text in the Add torrent window
 #. Own trackers window title
 	Own trackers	Own trackers
@@ -4454,6 +4471,11 @@
 #. message or event log entry in the main window
 #. a download's event log: its file was handed over by a paired phone or computer; {device} = its name
 	Received from {device}	Received from {device}
+#. text in a download's progress window
+#. a connection's state: receiving data from one of the download's mirrors (another server with the same file); {host} is its name
+#. {host} = a server name such as "example.com" (keep the braces as they are)
+#. the trailing ... means it is still going on: keep it
+	Receiving data from mirror {host}...	Receiving data from mirror {host}...
 #. text in a download's progress window
 #. the trailing ... means it is still going on: keep it
 	Receiving data...	Receiving data...

@@ -165,7 +165,8 @@ impl Properties {
                 &format!("properties-request-{}", self.id),
                 // i18n: window title: a download's own request settings (User-Agent, headers, connections, proxy), from File Properties → Connection...
                 "Connection settings",
-                [460.0, 284.0],
+                // With the Mirrors box (#1693) under the proxy.
+                [460.0, 284.0 + 26.0 + crate::requestedit::MIRRORS_H],
                 false,
                 LIGHT_BG(),
                 |ui, o| {
@@ -183,6 +184,7 @@ impl Properties {
                             headers: e.headers,
                             proxy: e.proxy,
                             connections: e.connections,
+                            mirrors: e.mirrors,
                         };
                         self.request = None;
                     }
@@ -705,6 +707,8 @@ enum PhoneField {
     Connections,
     Proxy,
     ProxyAddress,
+    /// Its mirrors (#1693), separated by spaces.
+    Mirrors,
 }
 
 /// What a phone's page edits in a form (a sheet of fields).
@@ -1035,6 +1039,21 @@ impl Properties {
                 if kit::row(ui, rid("proxy"), &r).clicked() {
                     tap = PhoneTap::Edit(PhoneField::Proxy);
                 }
+                // Its mirrors (#1693): their hosts, or none.
+                let mirrors = crate::requestedit::parse_mirrors(&edit.mirrors)
+                    .unwrap_or_default()
+                    .iter()
+                    .map(|u| crate::i18n::ltr(u.host_str().unwrap_or("?")))
+                    .collect::<Vec<_>>()
+                    .join(", ");
+                // i18n: a download's Connection settings on a phone: the row of its mirrors, other addresses of the same file that parts of it come from
+                let r = Row::new(crate::i18n::t("Mirrors"))
+                    .summary(&mirrors)
+                    .icon(Ico::Globe)
+                    .enabled(!running);
+                if kit::row(ui, rid("mirrors"), &r).clicked() {
+                    tap = PhoneTap::Edit(PhoneField::Mirrors);
+                }
                 // i18n: a download's Connection settings on a phone: the heading over its request headers (each a row: name, value)
                 kit::section_header(ui, crate::i18n::t("Request headers"));
                 let headers = mdm_ipc::siterules::parse_headers(&edit.headers).unwrap_or_default();
@@ -1125,6 +1144,16 @@ impl Properties {
                     PhoneField::ProxyAddress => text(
                         crate::i18n::t("Proxy:"),
                         &edit.map(|e| e.proxy_addr).unwrap_or_default(),
+                    ),
+                    PhoneField::Mirrors => Dialog::text(
+                        crate::i18n::t("Mirrors"),
+                        // i18n: a download's Connection settings on a phone: the label of the box of its mirrors, other addresses of the same file
+                        crate::i18n::t("Other addresses of the same file, separated by spaces"),
+                        &edit
+                            .map(|e| e.mirrors.split_whitespace().collect::<Vec<_>>().join(" "))
+                            .unwrap_or_default(),
+                        false,
+                        None,
                     ),
                 };
                 self.phone.dialog = Some((f, d));
@@ -1250,6 +1279,7 @@ impl Properties {
                                 e.proxy_addr = s.trim().to_owned();
                             })
                             .flatten(),
+                        PhoneField::Mirrors => self.request_with(|e| e.mirrors = s).flatten(),
                         PhoneField::Proxy => None,
                     };
                     match error {
@@ -1345,6 +1375,7 @@ impl Properties {
                     headers: e.headers,
                     proxy: e.proxy,
                     connections: e.connections,
+                    mirrors: e.mirrors,
                 };
                 None
             }

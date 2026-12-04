@@ -44,6 +44,11 @@ enum Cmd {
         /// Folder to save into (name from the server), or a file path ending in a name.
         #[arg(short, long, default_value = ".")]
         output: PathBuf,
+        /// Another address of the same file (repeatable): parts come from it too, once it is
+        /// shown to be the same file (its size and its bytes at a few places). It gets none of
+        /// the download's cookies, Referer or headers.
+        #[arg(long = "mirror")]
+        mirrors: Vec<url::Url>,
         /// Maximum connections (1 to 128). Default: the app's exception for the address's site
         /// (Options → Connection, #1778), else 8.
         #[arg(short, long,
@@ -1319,6 +1324,7 @@ async fn run(cmd: Cmd, json: bool, accounts: Option<&dyn Accounts>) -> anyhow::R
             cookie,
             checksum,
             direct,
+            mirrors,
             ..
         } => {
             let dest = if output.is_dir() {
@@ -1329,6 +1335,7 @@ async fn run(cmd: Cmd, json: bool, accounts: Option<&dyn Accounts>) -> anyhow::R
             let mut headers = build_headers(&headers, referer, user_agent, cookie)?;
             let opts = Options {
                 checksum,
+                mirrors,
                 ..opts(Options::default().max_connections)
             };
             let opts = with_site_rules(&conn().sites, &url, connections, &mut headers, opts);
@@ -2526,6 +2533,8 @@ async fn watch(dl: Download, json: bool) -> anyhow::Result<()> {
     let mut last = (Instant::now(), dl.snapshot().downloaded);
     let mut speed = 0.0;
     let mut tick = tokio::time::interval(Duration::from_millis(500));
+    // The mirrors' events said so far (#1693).
+    let mut said = 0u64;
     loop {
         tokio::select! {
             _ = tick.tick() => {}
@@ -2545,6 +2554,22 @@ async fn watch(dl: Download, json: bool) -> anyhow::Result<()> {
             0.7 * speed + 0.3 * inst
         };
         last = (Instant::now(), s.downloaded);
+        // What its mirrors do (#1693), each on a line of its own as it happens.
+        if !s.mirrors.is_empty() {
+            let from = said;
+            for e in s.events.iter().filter(|e| e.seq > from) {
+                said = e.seq;
+                let t = &e.text;
+                if t.starts_with("Mirror ") || t.starts_with("Comparing ") || t.contains("mirrors")
+                {
+                    if json {
+                        emit(json!({ "event": "mirror", "text": t }));
+                    } else {
+                        println!("\r{t}");
+                    }
+                }
+            }
+        }
         let active = s
             .connections
             .iter()
@@ -2582,7 +2607,40 @@ async fn watch(dl: Download, json: bool) -> anyhow::Result<()> {
     if !json {
         println!();
     }
-    let file = dl.snapshot().file;
+    let end = dl.snapshot();
+    let file = end.file.clone();
+    // Where the bytes came from (#1693).
+    if !end.mirrors.is_empty() {
+        let from_mirrors: u64 = end.mirrors.iter().map(|m| m.bytes).sum();
+        let own = end.downloaded.saturating_sub(from_mirrors);
+        if json {
+            emit(json!({
+                "event": "sources",
+                "own": own,
+                "mirrors": end.mirrors.iter().map(|m| {
+                    // Never a password the address carries.
+                    let mut url = m.url.clone();
+                    let _ = url.set_password(None);
+                    json!({
+                        "url": url.as_str(),
+                        "bytes": m.bytes,
+                        "state": m.state.to_string(),
+                    })
+                }).collect::<Vec<_>>(),
+            }));
+        } else {
+            println!("from its own address: {} ({own} bytes)", mb(own));
+            for m in &end.mirrors {
+                println!(
+                    "from mirror {}: {} ({} bytes), {}",
+                    m.place(),
+                    mb(m.bytes),
+                    m.bytes,
+                    m.state
+                );
+            }
+        }
+    }
     match dl.wait().await {
         Ok(out) => {
             let secs = started.elapsed().as_secs_f64();

@@ -2808,8 +2808,26 @@ fn connections_bg() -> Color32 {
     if own.a() > 0 { own } else { winui::FIELD() }
 }
 
-/// What a connection is doing, in words: the connections table's Info.
-fn conn_info(status: &ConnStatus) -> String {
+/// What a connection is doing, in words: the connections table's Info. `mirror`: the host of
+/// the mirror it fetches from (#1693), None for the download's own address.
+fn conn_info(status: &ConnStatus, mirror: Option<&str>) -> String {
+    match (status, mirror) {
+        (ConnStatus::Connecting, Some(host)) => crate::i18n::fmt(
+            // i18n: a connection's state: connecting to one of the download's mirrors (another server with the same file); {host} is its name
+            crate::i18n::t("Connecting to mirror {host}..."),
+            &[("host", &crate::i18n::ltr(host))],
+        ),
+        (ConnStatus::Receiving, Some(host)) => crate::i18n::fmt(
+            // i18n: a connection's state: receiving data from one of the download's mirrors (another server with the same file); {host} is its name
+            crate::i18n::t("Receiving data from mirror {host}..."),
+            &[("host", &crate::i18n::ltr(host))],
+        ),
+        _ => conn_status(status),
+    }
+}
+
+/// What a connection is doing, in words, wherever it fetches from.
+fn conn_status(status: &ConnStatus) -> String {
     match status {
         ConnStatus::Connecting => crate::i18n::t("Connecting...").to_owned(),
         ConnStatus::Receiving => crate::i18n::t("Receiving data...").to_owned(),
@@ -2921,7 +2939,12 @@ fn connections(ui: &mut Ui, p: &egui::Painter, o: Pos2, snap: Option<&Snapshot>)
             &size3(c.downloaded),
             winui::TEXT(),
         );
-        let info = conn_info(&c.status);
+        // A connection to one of its mirrors (#1693) says which.
+        let mirror = c
+            .mirror
+            .and_then(|i| snap.and_then(|s| s.mirrors.get(i)))
+            .map(mdm_engine::MirrorView::place);
+        let info = conn_info(&c.status, mirror.as_deref());
         // The Info column ends at the scrollbar.
         let (rect, cut) = winui::text_fit(
             &clip,
@@ -2963,6 +2986,20 @@ fn spoken_name(caption: &str, value: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// #1693: a connection to a mirror says which, while it connects and receives; any other
+    /// state reads as it always did.
+    #[test]
+    fn a_connection_to_a_mirror_says_which() {
+        let on = |s: &ConnStatus| conn_info(s, Some("mirror.test:8080"));
+        assert!(on(&ConnStatus::Receiving).contains("mirror.test:8080"));
+        assert!(on(&ConnStatus::Connecting).contains("mirror.test:8080"));
+        assert_eq!(on(&ConnStatus::Finished), "");
+        assert_eq!(
+            conn_info(&ConnStatus::Receiving, None),
+            crate::i18n::t("Receiving data...")
+        );
+    }
 
     /// The name a row is said with: caption, then value, and the value's own `&` doubled so that
     /// `winui::expose` (which reads `&&` as one `&`) says the address whole.

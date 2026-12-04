@@ -2752,6 +2752,12 @@ Everything below ships together, in version 0.6.0, the next release.
   torrent window's: each takes categories of its own instead of changing the app's, which the
   others read at the same time ([#2389](https://github.com/anefzaoui/misterdownloadmanager/issues/2389);
   thanks to [@zhangkom](https://github.com/zhangkom))
+- ✅ Mirrors for one download: other addresses of the same file in its Connection settings (and
+  `get --mirror`), parts fetched from all of them at once, each used only once its size and
+  its bytes at a few places match the download's own, none of the site's cookies, login or
+  Referer sent to it, and one that fails or differs dropped while the download goes on (part
+  of [#2066](https://github.com/anefzaoui/misterdownloadmanager/issues/2066); started by
+  [@msnfull](https://github.com/msnfull))
 - ✅ Android: Add a link looks an edited address up once typing stops (at once after Paste or Go),
   cancels the look-ups it no longer needs, and no longer calls a half-typed address invalid
   ([#2480](https://github.com/anefzaoui/misterdownloadmanager/issues/2480))
@@ -2912,6 +2918,12 @@ These ship in a later version, when they're ready.
   a freeze; what it waits on is to be seen in a test build's log
 
 ## Planned
+
+### Downloads
+
+- 📋 Mirrors found by themselves: Metalink files (`.meta4`, `.metalink`) and the mirrors and
+  checksums a server announces (RFC 6249), each piece checked as it comes
+  ([#2066](https://github.com/anefzaoui/misterdownloadmanager/issues/2066))
 
 ### Look and performance
 

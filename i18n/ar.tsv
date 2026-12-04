@@ -1500,6 +1500,12 @@
 	Connected	متصل
 #. text in extension.rs
 	Connected: downloads from your browser now come here.	متصل: صارت تنزيلات مستعرضك تأتي إلى هنا.
+#. text in a download's progress window
+#. a connection's state: connecting to one of the download's mirrors (another server with the same file); {host} is its name
+#. {host} = a server name such as "example.com" (keep the braces as they are)
+#. the trailing ... means it is still going on: keep it
+#, machine
+	Connecting to mirror {host}...	قيد الاتصال بالخادم البديل {host}...
 #. text in phonekit.rs; text in a download's progress window
 #. the trailing ... means it is still going on: keep it
 	Connecting...	قيد الاتصال...
@@ -3685,6 +3691,14 @@
 #. RSS feeds window: the unit after the minutes box
 #. Torrent settings: the unit after the minutes box
 	minutes	دقيقة
+#. text in a download's Properties window
+#. a download's Connection settings on a phone: the row of its mirrors, other addresses of the same file that parts of it come from
+#, machine
+	Mirrors	الخوادم البديلة
+#. text in requestedit.rs
+#. a download's Connection settings: label above the box of its mirrors, other addresses of the same file that parts of it may come from, one a line
+#, machine
+	Mirrors, other addresses of the same file, one a line:	الخوادم البديلة، عناوين أخرى للملف نفسه، واحد في كل سطر:
 #. text in a download's progress window
 #. legend: pieces not downloaded yet
 	Missing	مفقود
@@ -4224,6 +4238,10 @@
 #. text in the Add torrent window
 #. Add trackers: a line that isn't a tracker's address (http, https or udp)
 	Not a tracker address: {line}	ليس عنوان متتبع: {line}
+#. text in requestedit.rs
+#. a download's Connection settings: a line of the Mirrors box isn't a web address; {address} is what was typed; keep https:// as it is
+#, machine
+	Not a web address: {address} (type each mirror whole, from https://)	ليس عنوان ويب: {address} (اكتب كل خادم بديل كاملا، بدءا من https://)
 #. text in android.rs
 #. why a web page couldn't be opened on the phone: the address isn't a web page
 #, machine
@@ -4604,6 +4622,10 @@
 #. text in the Options window; text in phoneoptions.rs
 #, machine
 	Other	أخرى
+#. text in a download's Properties window
+#. a download's Connection settings on a phone: the label of the box of its mirrors, other addresses of the same file
+#, machine
+	Other addresses of the same file, separated by spaces	عناوين أخرى للملف نفسه، تفصل بينها مسافات
 #. text in the Add torrent window
 #. Own trackers window title
 #, machine
@@ -4966,6 +4988,12 @@
 #. a download's event log: its file was handed over by a paired phone or computer; {device} = its name
 #, machine
 	Received from {device}	مستلم من {device}
+#. text in a download's progress window
+#. a connection's state: receiving data from one of the download's mirrors (another server with the same file); {host} is its name
+#. {host} = a server name such as "example.com" (keep the braces as they are)
+#. the trailing ... means it is still going on: keep it
+#, machine
+	Receiving data from mirror {host}...	قيد استلام البيانات من الخادم البديل {host}...
 #. text in a download's progress window
 #. the trailing ... means it is still going on: keep it
 	Receiving data...	قيد استلام البيانات...

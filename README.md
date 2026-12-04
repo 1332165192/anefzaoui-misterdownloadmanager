@@ -344,7 +344,9 @@ right-to-left window.
   way a browser does" and a proxy (none, or one of its own) for every download from a site
   (`*.example.com`): only the sites that need a proxy go through one. A stopped download's
   Properties change its own headers, proxy and connections, and MDM checks it is still the same
-  file before it goes on ([how](docs/connections-and-speed.md#site-rules)).
+  file before it goes on ([how](docs/connections-and-speed.md#site-rules)). Give it **mirrors**,
+  other addresses of the same file, and parts come from all of them at once, each checked to be
+  the same file first ([how](docs/connections-and-speed.md#mirrors)).
 - **Catches downloads from Firefox, Chrome, Edge, Brave, Opera, Vivaldi and Helium** (the
   extension is on Firefox Add-ons and the Chrome Web Store), and gives them back to the browser
   when MDM isn't running. Its toolbar button finds **all the images on a page**, at the largest
