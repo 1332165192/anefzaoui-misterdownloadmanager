@@ -1292,15 +1292,76 @@ pub(crate) mod phonetorrent;
 #[path = "aria2.rs"]
 pub(crate) mod aria2;
 
-/// Hidden to the tray, the window's memory is given back 2 s after it hid (its last frames done),
-/// again 2 minutes after it hid (the clock's ticks page some back in, about 5 MB in the first
-/// minute, and the process takes 4 MB more once, about 2 minutes after start), then every
-/// 10 minutes while it stays hidden. `done` is how many times it was given back since hiding.
+/// Out of sight (hidden to the tray, or minimized, and no other window open: #72, #2446), the
+/// window's memory is given back [`TRIM_QUIET`] after it went (its last frames done, and never
+/// within 5 s of the click that took it away), again 2 minutes after (the clock's ticks page some
+/// back in, about 5 MB in the first minute, and the process takes 4 MB more once, about 2 minutes
+/// after start), then every 10 minutes while it stays out of sight. `done` is how many times it
+/// was given back since.
 fn next_trim(done: u32) -> Duration {
     match done {
-        0 => Duration::from_secs(2),
-        1 => Duration::from_secs(118),
+        0 => TRIM_QUIET,
+        1 => Duration::from_secs(115),
         _ => Duration::from_secs(600),
+    }
+}
+
+/// How long every window of MDM's must have been out of sight, with no command from outside
+/// either, before its memory is given back (#2446): the pages a click or a window that comes back
+/// needs are then not taken away under it.
+const TRIM_QUIET: Duration = Duration::from_secs(5);
+
+/// Out of sight, the memory is given back again this long after the last download ended
+/// (#2446): what the downloads paged in (buffers, connections) is unused then.
+const TRIM_AFTER_DOWNLOADS: Duration = Duration::from_secs(20);
+
+/// When to give the windows' memory back to the system (#72, #2446), looked at with each tick
+/// ([`Trim::step`]): only while every window of MDM's is out of sight (hidden to the tray, or
+/// minimized, no other window open), so no visible window is ever trimmed, downloading or not;
+/// on the schedule of [`next_trim`], and [`TRIM_AFTER_DOWNLOADS`] after the downloads end; never
+/// within [`TRIM_QUIET`] of the windows going or of a command from outside.
+#[derive(Debug, Default)]
+struct Trim {
+    /// Since when every window is out of sight (a command from outside counts as a new start).
+    since: Option<Instant>,
+    /// When to give the memory back next.
+    next: Option<Instant>,
+    /// How many times it was given back since the windows went.
+    done: u32,
+    /// Whether a download ran at the last look.
+    running: bool,
+}
+
+impl Trim {
+    /// A tick at `now`: every window out of sight (`away`), a command from outside handled
+    /// (`commanded`), a download running (`running`). True: give the memory back now.
+    fn step(&mut self, now: Instant, away: bool, commanded: bool, running: bool) -> bool {
+        let ended = std::mem::replace(&mut self.running, running) && !running;
+        if !away {
+            self.since = None;
+            self.next = None;
+            return false;
+        }
+        if self.since.is_none() {
+            self.done = 0;
+            self.next = Some(now + next_trim(0));
+        }
+        if commanded || self.since.is_none() {
+            self.since = Some(now);
+        }
+        if ended {
+            let after = now + TRIM_AFTER_DOWNLOADS;
+            self.next = Some(self.next.map_or(after, |t| t.min(after)));
+        }
+        let quiet = self
+            .since
+            .is_some_and(|t| now.duration_since(t) >= TRIM_QUIET);
+        if !quiet || self.next.is_none_or(|t| now < t) {
+            return false;
+        }
+        self.done += 1;
+        self.next = Some(now + next_trim(self.done));
+        true
     }
 }
 
@@ -1431,7 +1492,9 @@ fn at_login(since: Duration, icon: Option<Duration>, host: bool) -> AtLogin {
     }
 }
 
-/// Hand the memory the process isn't using now back to the system (#72).
+/// Hand the memory the process isn't using now back to the system (#72, #2446): Windows empties
+/// the working set (`win32::trim_working_set`); glibc's Linux gives the heap's free pages back
+/// (`unix::trim_heap`); macOS and the other allocators return them by themselves.
 fn trim_memory() {
     #[cfg(windows)]
     crate::win32::trim_working_set();
@@ -1884,10 +1947,8 @@ pub struct App {
     /// as in front.
     tray_last_focused: Option<Instant>,
     hidden: bool,
-    /// Hidden to the tray: when to hand the window's memory back to the system next (#72), and
-    /// how many times it was since the window hid.
-    trim_when_hidden: Option<Instant>,
-    trims_since_hidden: u32,
+    /// When to give the windows' memory back to the system, out of sight (#72, #2446).
+    trim: Trim,
     /// Started with the session or from the browser (#226, #1333): hidden until the notification
     /// area is known ([`at_login`]): when, whether started from the browser host, when MDM's
     /// tray icon was first seen, and when it was last looked at.
@@ -2791,9 +2852,7 @@ impl App {
             tray_last_focused: None,
             // Started with the session (#226) or from host (#1333): hidden from the first frame.
             hidden: matches!(start, crate::Start::Session | crate::Start::Hidden),
-            trim_when_hidden: matches!(start, crate::Start::Session | crate::Start::Hidden)
-                .then(|| Instant::now() + next_trim(0)),
-            trims_since_hidden: 0,
+            trim: Trim::default(),
             tray_wait: matches!(start, crate::Start::Session | crate::Start::Hidden)
                 .then(Instant::now),
             tray_wait_browser: start == crate::Start::Hidden,
@@ -6059,22 +6118,27 @@ impl App {
         {
             crate::unix::macos_show_in_dock(false);
         }
-        self.start_trimming();
     }
 
-    /// Hidden, the window's memory sits unused until it shows again: give it back to the system
-    /// (#72), on the schedule of `next_trim`. Windows pages it back in from RAM when it's touched
-    /// again. Both ways into the tray (closing the window, and Minimize when it goes there).
-    fn start_trimming(&mut self) {
-        self.trims_since_hidden = 0;
-        self.trim_when_hidden = Some(Instant::now() + next_trim(0));
+    /// Out of sight, the windows' memory sits unused until one shows again: it goes back to the
+    /// system when [`Trim`] says (#72, #2446). `away`: every window of MDM's out of sight now
+    /// (`crash::out_of_sight`); `commanded`: a command from outside came in at this tick.
+    /// Windows pages the memory back in from RAM when it's touched again.
+    fn trim_tick(&mut self, away: bool, commanded: bool) {
+        let running = self.items.iter().any(|i| i.status == Status::Downloading);
+        if self.trim.step(Instant::now(), away, commanded, running) {
+            tracing::debug!(
+                "out of sight: memory given back (#{}, downloads running: {running})",
+                self.trim.done
+            );
+            trim_memory();
+        }
     }
 
     /// The window back from the tray (or from minimized), in front.
     fn show_window(&mut self, ctx: &egui::Context) {
         // Asked for (a second launch, the tray icon): no start with the session or browser to settle.
         self.tray_wait = None;
-        self.trim_when_hidden = None;
         #[cfg(target_os = "macos")]
         if self.hidden {
             crate::unix::macos_show_in_dock(true);
@@ -6208,7 +6272,6 @@ impl App {
                     since.as_millis()
                 );
                 self.tray_wait = None;
-                self.trim_when_hidden = None;
                 #[cfg(target_os = "macos")]
                 crate::unix::macos_show_in_dock(true);
                 self.hidden = false;
@@ -6357,7 +6420,6 @@ impl App {
                 "hidden, and the shell has no tray icon of MDM's: back in the taskbar, minimized"
             );
             self.hidden = false;
-            self.trim_when_hidden = None;
             ctx.send_viewport_cmd(egui::ViewportCommand::Visible(true));
             ctx.send_viewport_cmd(egui::ViewportCommand::Minimized(true));
         }
@@ -6539,7 +6601,6 @@ impl App {
             #[cfg(target_os = "linux")]
             crate::unix::withdraw_main_window();
             self.hidden = true;
-            self.start_trimming();
         }
         // Hidden, the window gets no paint messages: keep the clock (queues, scheduler,
         // download limits) running.
@@ -6556,11 +6617,6 @@ impl App {
                 crate::unix::macos_show_in_dock(!(self.settings.hide_dock_on_close && icon_there));
             }
             ctx.request_repaint_after(Duration::from_secs(1));
-            if self.trim_when_hidden.is_some_and(|t| Instant::now() >= t) {
-                trim_memory();
-                self.trims_since_hidden += 1;
-                self.trim_when_hidden = Some(Instant::now() + next_trim(self.trims_since_hidden));
-            }
         }
     }
 
@@ -17428,7 +17484,8 @@ impl App {
         // nobody (#1126, #1481).
         let windows = ctx.input(|i| i.raw.viewports.len());
         let minimized = !self.hidden && windows <= 1 && main_minimized(ctx);
-        crate::crash::hidden(crate::crash::out_of_sight(self.hidden, minimized, windows));
+        let away = crate::crash::out_of_sight(self.hidden, minimized, windows);
+        crate::crash::hidden(away);
         crate::crash::armed();
         crate::crash::step(crate::crash::Step::Commands);
         let mut handled = false;
@@ -17586,6 +17643,10 @@ impl App {
             } else {
                 ctx.request_repaint_after(after);
             }
+        }
+        // Out of sight, the memory goes back to the system (#2446); a server has no windows.
+        if !self.headless {
+            self.trim_tick(away, handled);
         }
         ctx.request_repaint_after(Duration::from_secs(2));
         crate::crash::logic_end();
@@ -19761,13 +19822,13 @@ mod add_checksum_tests {
 
 #[cfg(test)]
 mod trim_tests {
-    use super::next_trim;
-    use std::time::Duration;
+    use super::{Trim, next_trim};
+    use std::time::{Duration, Instant};
 
-    /// The tray gives memory back 2 s after hiding, 2 minutes after hiding, then every
-    /// 10 minutes (#72).
+    /// Out of sight, memory goes back 5 s after the windows went, 2 minutes after, then every
+    /// 10 minutes (#72, #2446).
     #[test]
-    fn hidden_memory_is_given_back_at_2_s_2_min_then_every_10_min() {
+    fn hidden_memory_is_given_back_at_5_s_2_min_then_every_10_min() {
         let mut at = Duration::ZERO;
         let times: Vec<u64> = (0..4)
             .map(|done| {
@@ -19775,7 +19836,61 @@ mod trim_tests {
                 at.as_secs()
             })
             .collect();
-        assert_eq!(times, [2, 120, 720, 1320]);
+        assert_eq!(times, [5, 120, 720, 1320]);
+    }
+
+    /// The seconds, ticking every second for `secs` from `t0`, at which [`Trim`] gives the
+    /// memory back; `away`, `commanded` and `running` say each second's state.
+    fn trims(
+        trim: &mut Trim,
+        t0: Instant,
+        secs: std::ops::Range<u64>,
+        away: impl Fn(u64) -> bool,
+        commanded: impl Fn(u64) -> bool,
+        running: impl Fn(u64) -> bool,
+    ) -> Vec<u64> {
+        secs.filter(|&s| {
+            trim.step(
+                t0 + Duration::from_secs(s),
+                away(s),
+                commanded(s),
+                running(s),
+            )
+        })
+        .collect()
+    }
+
+    /// #2446: never while a window shows, downloading or not; out of sight, 5 s after the
+    /// windows went and never within 5 s of a command; again 20 s after the downloads end.
+    #[test]
+    fn memory_goes_back_out_of_sight_only_and_not_after_input() {
+        let t0 = Instant::now();
+        // A window in sight, a download running or not: never.
+        let mut trim = Trim::default();
+        assert!(trims(&mut trim, t0, 0..900, |_| false, |_| false, |s| s < 300).is_empty());
+        // Minimized or in the tray at 10 s: at 15 s, then 2 minutes after it went.
+        let mut trim = Trim::default();
+        let got = trims(&mut trim, t0, 0..200, |s| s >= 10, |_| false, |_| false);
+        assert_eq!(got, [15, 130]);
+        // A command from outside at 13 s: not before 18 s.
+        let mut trim = Trim::default();
+        let got = trims(&mut trim, t0, 0..20, |s| s >= 10, |s| s == 13, |_| false);
+        assert_eq!(got, [18]);
+        // Out of sight from 0 s, downloading until 60 s: at 5 s, then 20 s after the end.
+        let mut trim = Trim::default();
+        let got = trims(&mut trim, t0, 0..100, |_| true, |_| false, |s| s < 60);
+        assert_eq!(got, [5, 80]);
+        // Back in sight at 30 s, out again at 40 s: the schedule starts again.
+        let mut trim = Trim::default();
+        let got = trims(
+            &mut trim,
+            t0,
+            0..60,
+            |s| !(30..40).contains(&s),
+            |_| false,
+            |_| false,
+        );
+        assert_eq!(got, [5, 45]);
     }
 }
 

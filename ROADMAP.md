@@ -2719,6 +2719,8 @@ Everything below ships together, in version 0.6.0, the next release.
   22 MB less) ([#2445](https://github.com/anefzaoui/misterdownloadmanager/issues/2445))
 - ✅ Less memory on Windows: the system's fonts are mapped from the disk instead of copied
   ([#2448](https://github.com/anefzaoui/misterdownloadmanager/issues/2448))
+- ✅ Less memory while minimized, not only in the notification area, and again after the downloads
+  end ([#2446](https://github.com/anefzaoui/misterdownloadmanager/issues/2446))
 
 ## Being worked on
 
