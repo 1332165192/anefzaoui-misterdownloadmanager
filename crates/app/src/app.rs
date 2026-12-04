@@ -1702,6 +1702,7 @@ pub struct App {
     phone_trash: Option<phonedl::Trash>,
     /// The phone's delete sheet, its more-options sheet and its sort dialog (phonedl.rs).
     phone_delete: Option<phonedl::DeleteAsk>,
+    phone_sign_in: Option<phonedl::SignIn>,
     phone_more: bool,
     /// Selection mode's ⋮ sheet, for the first download picked, and the submenu shown as a
     /// choice dialog (its commands) (phonedl.rs).
@@ -2683,6 +2684,7 @@ impl App {
             phone_snack_undo: Default::default(),
             phone_trash: None,
             phone_delete: None,
+            phone_sign_in: None,
             phone_more: false,
             phone_pick_more: None,
             phone_pick_sub: None,
@@ -10562,6 +10564,12 @@ impl App {
             Cmd::Remove => self.ask_delete(many, false),
             Cmd::RemoveWithFiles => self.ask_delete(many, true),
             Cmd::Resume => {
+                if let [id] = many.as_slice()
+                    && phone::active(ctx)
+                    && self.phone_ask_sign_in(*id)
+                {
+                    return;
+                }
                 for id in many {
                     if self.item(id).is_some_and(|i| i.can_start()) {
                         self.start(id, true);
