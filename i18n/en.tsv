@@ -102,6 +102,10 @@
 #. the phone's queue card: how many downloads the queue holds
 #. {n} = a number (keep the braces as they are)
 @plural	{n} download|{n} downloads	{n} download|{n} downloads
+#. count in android.rs
+#. a notification's title over several downloads that completed at once; {n} = how many
+#. {n} = a number (keep the braces as they are)
+@plural	{n} download complete|{n} downloads complete	{n} download complete|{n} downloads complete
 #. count in a dialog box
 #. the summary of downloads added together (the Downloads complete window; the tip of the tray icon): {n} of them finished
 #. {n} = a number (keep the braces as they are)

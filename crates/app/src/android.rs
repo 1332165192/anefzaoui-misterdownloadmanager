@@ -328,6 +328,20 @@ fn parse_region(answer: &str) -> Option<crate::regional::Regional> {
     })
 }
 
+/// The title of the notification over several downloads that completed at once (#2481), here
+/// for the catalogs (tools/i18n reads this folder's files, not `android/`'s).
+pub(crate) fn completed_together(n: u64) -> String {
+    crate::i18n::fmt(
+        &crate::i18n::tn(
+            n,
+            // i18n: a notification's title over several downloads that completed at once; {n} = how many
+            "{n} download complete",
+            "{n} downloads complete",
+        ),
+        &[("n", &crate::i18n::integer(n))],
+    )
+}
+
 /// Android's time picker (its clock face, the phone's 12 or 24 hours), waiting for the person:
 /// the time chosen, None when cancelled. From a thread of the app's own ([`crate::winui::start_pick`]).
 pub fn pick_time(h: u8, m: u8) -> Option<(u8, u8)> {
