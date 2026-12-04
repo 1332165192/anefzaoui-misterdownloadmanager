@@ -571,6 +571,10 @@ Bug fixes from the first days of 0.5.0, a Safari extension, and more file types.
 
 Everything below ships together, in version 0.6.0, the next release.
 
+- ✅ Android: MDM's own colour palette (MDM's blue, blue-tinted greys in light, the navy in dark),
+  fixed whatever the desktop's theme, every text at 4.5:1 or more
+  ([#2466](https://github.com/anefzaoui/misterdownloadmanager/issues/2466))
+
 - ✅ **Many connections ask only for what they need**: each starts with its own equal share (also
   on a resume with more connections), the last seconds send no tiny extra requests, and a
   connection that goes quiet no longer holds the end of a download

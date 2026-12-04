@@ -1562,7 +1562,7 @@ fn linked_line(ui: &mut Ui, id: egui::Id, parts: &[(&str, bool)]) -> Option<usiz
                 ui,
                 s,
                 font.clone(),
-                if *link { t.primary_text } else { t.on_surface },
+                if *link { t.primary } else { t.on_surface },
                 room,
             )
         })
@@ -1586,7 +1586,7 @@ fn linked_line(ui: &mut Ui, id: egui::Id, parts: &[(&str, bool)]) -> Option<usiz
             ui.painter().hline(
                 at.x_range(),
                 at.max.y - 2.0,
-                egui::Stroke::new(1.0, t.primary_text),
+                egui::Stroke::new(1.0, t.primary),
             );
             crate::winui::expose(&r, egui::Role::Link, text, true, None);
             if r.clicked() {

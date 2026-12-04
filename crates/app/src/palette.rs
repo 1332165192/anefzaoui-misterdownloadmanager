@@ -347,41 +347,15 @@ palette! {
     go: "go", "A go action's face (Start download, Add link): MDM's green" = rgb(0x57, 0xcc, 0x5a), rgb(0x57, 0xcc, 0x5a);
     go_edge: "go.edge", "A go action's bottom edge" = rgb(0x3e, 0x9e, 0x41), rgb(0x3e, 0x9e, 0x41);
     go_ink: "go.ink", "Text and glyphs on a go action" = rgb(0x08, 0x20, 0x0b), rgb(0x08, 0x20, 0x0b);
-    // ---- the phone's layout (Android): Windows 11's light window, MDM's navy board in dark ----
-    phone_window: "phone.window", "The phone's pages' background" = rgb(0x08, 0x12, 0x26), grey(0xf0);
-    phone_sheet: "phone.sheet", "A sheet rising from the bottom of the phone's screen (Add a link)" = rgb(0x0c, 0x1a, 0x33), grey(0xf3);
-    phone_surface: "phone.surface", "The phone's bars, cards and lists" = rgb(0x0c, 0x1a, 0x33), grey(0xff);
-    phone_line: "phone.line", "The edges of the phone's bars and cards" = rgb(0x2a, 0x3d, 0x63), grey(0xdc);
-    phone_grid: "phone.grid", "The lines between the rows of a card or a list on the phone" = rgb(0x16, 0x26, 0x4a), grey(0xed);
-    phone_text: "phone.text", "The phone's text" = rgb(0xf2, 0xf5, 0xfb), grey(0x1a);
-    phone_muted: "phone.muted", "The phone's secondary text: sizes, times, labels" = rgb(0xb7, 0xc3, 0xda), grey(0x5f);
-    phone_accent: "phone.accent", "The phone's accent: the chosen tab's bar, a chosen chip, a switch that is on" = rgb(0x60, 0xcd, 0xff), rgb(0x00, 0x78, 0xd4);
-    phone_accent_text: "phone.accent.text", "Text in the accent: the chosen tab, a row's Pause and Resume" = rgb(0x60, 0xcd, 0xff), rgb(0x00, 0x67, 0xc0);
-    phone_on_accent: "phone.accent.ink", "Text on the accent (a chosen chip)" = grey(0x00), grey(0xff);
-    phone_meter: "phone.meter", "The phone's progress bars' fill" = rgb(0x57, 0xcc, 0x5a), rgb(0x0f, 0x7b, 0x0f);
-    phone_track: "phone.meter.track", "The phone's progress bars' track" = rgb(0x13, 0x25, 0x4a), grey(0xe6);
-    phone_track_edge: "phone.meter.edge", "The phone's progress bars' edge" = rgb(0x2a, 0x3d, 0x63), grey(0xbc);
-    phone_paused: "phone.meter.paused", "A paused download's bar on the phone" = rgb(0x7d, 0x8a, 0xa5), grey(0x8a);
-    phone_tile: "phone.tile", "The tile a file's type is written on in the phone's list" = rgb(0x13, 0x25, 0x4a), grey(0xf7);
+    // ---- the phone's layout (Android): its older parts; the rest are phonekit.rs `Tones` ----
     phone_button: "phone.button", "A button's face on the phone" = rgb(0x13, 0x25, 0x4a), grey(0xfd);
     phone_button_border: "phone.button.border", "A button's border on the phone" = rgb(0x2a, 0x3d, 0x63), grey(0xd0);
     phone_button_bottom: "phone.button.bottom", "A button's bottom edge on the phone" = rgb(0x06, 0x10, 0x1f), grey(0xba);
-    phone_chip: "phone.chip", "A category chip that isn't chosen" = rgb(0x0c, 0x1a, 0x33), grey(0xfd);
-    phone_link: "phone.link", "An address on the phone" = rgb(0x99, 0xc8, 0xff), rgb(0x00, 0x66, 0xcc);
-    phone_ok: "phone.ok", "A good answer on the phone (Resume capability: Yes)" = rgb(0x7f, 0xe0, 0x7f), rgb(0x0f, 0x7b, 0x0f);
-    phone_handle: "phone.handle", "A sheet's handle" = rgb(0x3a, 0x4e, 0x78), grey(0xbd);
-    phone_field: "phone.field", "A text box's inside on the phone" = rgb(0x08, 0x12, 0x26), grey(0xff);
-    phone_field_border: "phone.field.border", "A text box's border on the phone" = rgb(0x2a, 0x3d, 0x63), grey(0xe0);
-    phone_picked: "phone.picked", "A chosen row on the phone (a video's quality)" = rgba(0x57, 0xcc, 0x5a, 0x29), rgba(0x57, 0xcc, 0x5a, 0x29);
-    phone_switch_off: "phone.switch.off", "A switch's edge while it is off" = rgb(0xb7, 0xc3, 0xda), grey(0x86);
-    phone_segment_edge: "phone.segments.edge", "The segment bar's edge on the phone" = rgb(0x2a, 0x3d, 0x63), grey(0xa0);
     phone_kind_video: "phone.kind.video", "A video's type on its tile" = rgb(0xc3, 0xa8, 0xff), rgb(0x6a, 0x3f, 0xc8);
     phone_kind_program: "phone.kind.program", "A program's type on its tile" = rgb(0x7f, 0xc8, 0xff), rgb(0x00, 0x67, 0xc0);
     phone_kind_torrent: "phone.kind.torrent", "A torrent's tile" = rgb(0xc3, 0xa8, 0xff), rgb(0x7e, 0x4f, 0xd0);
     phone_kind_compressed: "phone.kind.compressed", "An archive's type on its tile" = rgb(0xf2, 0xc4, 0x6b), rgb(0x8a, 0x5a, 0x00);
     phone_kind_music: "phone.kind.music", "Music's type on its tile" = rgb(0xff, 0x9f, 0xc3), rgb(0xb0, 0x24, 0x5a);
-    phone_folder: "phone.folder", "A folder's icon on the phone" = rgb(0xe8, 0xb2, 0x3a), rgb(0xe8, 0xb2, 0x3a);
-    phone_folder_edge: "phone.folder.edge", "A folder icon's edge on the phone" = rgb(0xb8, 0x86, 0x0b), rgb(0xb8, 0x86, 0x0b);
     phone_kind_document: "phone.kind.document", "A document's type on its tile" = rgb(0x86, 0xdc, 0xa0), rgb(0x1e, 0x7a, 0x3b);
     // ---- other ----
     drop_edge: "drop-target.edge", "The drop target's edge at rest" = grey(0x8d), grey(0x8d);

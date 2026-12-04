@@ -1436,16 +1436,9 @@ fn theme_cards(ui: &mut Ui, s: &Settings) -> Option<u8> {
         // i18n: the phone's Settings → Look: the dark theme
         crate::i18n::t("Dark"),
     ];
-    let light = (
-        egui::Color32::WHITE,
-        egui::Color32::from_gray(0xe8),
-        egui::Color32::from_rgb(0x00, 0x78, 0xd4),
-    );
-    let dark = (
-        egui::Color32::from_rgb(0x0c, 0x1a, 0x33),
-        egui::Color32::from_rgb(0x2b, 0x38, 0x50),
-        egui::Color32::from_rgb(0x60, 0xcd, 0xff),
-    );
+    // Each picture in its own mode's palette, whatever mode the app is in now.
+    let light = (kit::LIGHT.surface, kit::LIGHT.container_highest, kit::LIGHT.primary);
+    let dark = (kit::DARK.surface, kit::DARK.container_highest, kit::DARK.primary);
     let mut picked = None;
     for k in 0..3u8 {
         let x = kit::dp::MARGIN + (card_w + gap) * f32::from(k);
