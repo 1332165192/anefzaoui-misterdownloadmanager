@@ -22588,12 +22588,7 @@ mod move_unfinished_tests {
         let mut video = fresh(6, src[3].join("v.mp4"), Status::Queued);
         video.video = Some(model::VideoSpec {
             selector: "b".into(),
-            subs: Default::default(),
-            parts: Vec::new(),
-            named: false,
-            chapter_files: Vec::new(),
-            duration: None,
-            part: None,
+            ..Default::default()
         });
         let mut app = app_with(vec![
             fresh(1, f1.clone(), Status::Complete),
