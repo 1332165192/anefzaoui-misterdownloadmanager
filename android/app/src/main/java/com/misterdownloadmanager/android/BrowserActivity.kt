@@ -1412,8 +1412,9 @@ class BrowserActivity : AppCompatActivity(), TabScreen {
     /**
      * Video found: a page that plays a video file itself (an mp4, a webm... its address seen
      * as the page loaded it) offers that file first, downloaded by MDM's engine at once (no
-     * helper to install); then, or alone on a site's page (a stream), Download video's
-     * qualities and formats (yt-dlp).
+     * helper to install); then, or alone on a site's page, Download video's qualities and
+     * formats (yt-dlp): of the stream the page plays (HLS, DASH) when it played one, as a
+     * stream's address typed in Add a link is (#2479), else of the page.
      */
     private fun video() {
         val t = BrowserTabs.current ?: return
@@ -1460,12 +1461,17 @@ class BrowserActivity : AppCompatActivity(), TabScreen {
         if (err != null) snackbar(err, null, null) else snackbar(tr("Downloading {name}", "name" to name), tr("View")) { toApp("downloads") }
     }
 
-    /** The page's video to MDM's Download video window (its qualities), MDM in front. */
+    /**
+     * The page's video to MDM's Download video window (its qualities), MDM in front: the first
+     * stream the page asked for (a player asks for the master playlist first), else the page.
+     */
     private fun videoPage(t: BrowserTab) {
+        val stream = t.streams.firstOrNull { offered(it) }
         val json = JSONObject()
             .put("page", t.url)
+            .put("stream", stream ?: JSONObject.NULL)
             .put("title", t.title)
-            .put("cookies", t.cookies(t.url) ?: JSONObject.NULL)
+            .put("cookies", t.cookies(stream ?: t.url) ?: JSONObject.NULL)
             .put("user_agent", t.userAgent())
             .put("private", t.private)
         val err = BrowserNative.nativeVideo(json.toString())

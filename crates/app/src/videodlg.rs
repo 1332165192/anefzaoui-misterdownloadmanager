@@ -3460,8 +3460,13 @@ pub(crate) fn lookup_error(
         // has no video: it is the sign-in that is missing (MDM's browser signs in, videophone.rs).
         && !(cfg!(target_os = "android") && asks_sign_in(&lower))
     {
-        // i18n: the Download video window: yt-dlp found no video on the page
-        "No video found on this page. Play the video, then use the Download video button over it."
+        if cfg!(target_os = "android") {
+            // i18n: the phone's Download video page: yt-dlp found no video on the page; "Video found" is the name of the button MDM's browser shows over a page that plays a video
+            "No video found on this page. Open it in MDM's browser, play the video, then tap Video found."
+        } else {
+            // i18n: the Download video window: yt-dlp found no video on the page
+            "No video found on this page. Play the video, then use the Download video button over it."
+        }
     } else if mdm_tools::proc::cut_short(e) {
         // i18n: the Download video window: the site's page came cut short or the connection dropped while yt-dlp read it (asked twice already)
         "The site stopped sending the page partway through. Check the connection and look the page up again in a moment."

@@ -3735,6 +3735,9 @@
 #. the magnet link names no tracker (a server that lists a torrent's peers)
 	No trackers	No trackers
 #. text in the Download video window
+#. the phone's Download video page: yt-dlp found no video on the page; "Video found" is the name of the button MDM's browser shows over a page that plays a video
+	No video found on this page. Open it in MDM's browser, play the video, then tap Video found.	No video found on this page. Open it in MDM's browser, play the video, then tap Video found.
+#. text in the Download video window
 #. the Download video window: yt-dlp found no video on the page
 	No video found on this page. Play the video, then use the Download video button over it.	No video found on this page. Play the video, then use the Download video button over it.
 #. text in the Download video window
