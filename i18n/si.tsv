@@ -307,6 +307,11 @@
 #. & marks the keyboard shortcut letter: keep one & before a letter of the translation
 #, machine
 	&Apply	&යොදන්න
+#. text in the Link grabber window
+#. Link grabber, right-click menu of the highlighted rows: tick them (their links will be downloaded)
+#. & marks the keyboard shortcut letter: keep one & before a letter of the translation
+#, machine
+	&Check	තෝ&රන්න
 #. text in the Scheduler window; button in standard windows
 #. verb: close the window
 #. & marks the keyboard shortcut letter: keep one & before a letter of the translation
@@ -338,6 +343,11 @@
 #. & marks the keyboard shortcut letter: keep one & before a letter of the translation
 #, machine
 	&Tutorials	නිබන්ධන(&T)
+#. text in the Link grabber window
+#. Link grabber, right-click menu of the highlighted rows: untick them (their links will be left out)
+#. & marks the keyboard shortcut letter: keep one & before a letter of the translation
+#, machine
+	&Uncheck	නො&තෝරන්න
 #. text in phonesystem.rs
 #. & marks the keyboard shortcut letter: keep one & before a letter of the translation
 #, machine
@@ -1066,10 +1076,19 @@
 #. a country's name (where a download's server is)
 #, machine
 	Argentina	ආර්ජෙන්ටිනාව
+#. window title in the Options window
+#. window title: Options → Remote → aria2 RPC... (aria2 is a program's name: keep it)
+#, machine
+	aria2 RPC	aria2 RPC සේවාලාභී
 #. text in the settings
 #. the aria2 RPC's secret (Options → Remote → aria2 RPC) in the system's keychain (Credential Manager, the keyring): its name there
 #, machine
 	aria2 RPC secret	aria2 RPC රහස
+#. button in the Options window
+#. Options → Remote button: opens the settings of the aria2-compatible RPC server (AriaNg, browser add-ons made for aria2)
+#. the trailing ... means it opens a window: keep it
+#, machine
+	aria2 RPC...	aria2 RPC සැකසුම්...
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -2142,7 +2161,7 @@
 #. text in a dialog box
 #, machine
 	Don't show this again	මෙය නැවත නොපෙන්වන්න
-#. checkbox in a dialog box
+#. checkbox in a dialog box; checkbox in extracting archives (a download's log, the Archive password window); text in extracting archives (a download's log, the Archive password window)
 #, machine
 	Don't show this dialog again	මෙම සංවාද කොටුව නැවත පෙන්වන්න එපා
 #. text in the Options window
@@ -2893,6 +2912,10 @@
 #. the trailing ... means it is still going on: keep it
 #, machine
 	Finishing...	අවසන් කරමින්...
+#. text in the download list (sizes, speeds, status)
+#. a video download's status once every byte is in, during the video tool's last steps
+#, machine
+	Finishing…	අවසන් කරමින්…
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -3158,6 +3181,10 @@
 #. the trailing ... means it is still going on: keep it
 #, machine
 	Getting the video...	වීඩියෝව ලබා ගනිමින්...
+#. text in the download list (sizes, speeds, status)
+#. a video download's status while the video tool reads its page, before any byte comes
+#, machine
+	Getting the video…	වීඩියෝව ලබා ගනිමින්…
 #. text in phonekit.rs
 #. a download's stage on the phone while a magnet link's torrent is asked of its peers
 #. the trailing ... means it is still going on: keep it
@@ -3297,6 +3324,10 @@
 #. button in a download's progress window
 #, machine
 	Hide tab	ටැබය සඟවන්න
+#. text in the Options window
+#. General checkbox on macOS: closing the main window also hides its Dock icon; downloads continue in the menu bar
+#, machine
+	Hide the Dock icon when closing the main window	ප්‍රධාන කවුළුව වසා දැමීමේදී Dock නිරූපකය සඟවන්න
 #. text in a download's progress window; text in standard windows
 #. tooltip of a button in a download's progress window: hides the window to the notification area (system tray); the download goes on
 #, machine
@@ -3514,6 +3545,10 @@
 #. the trailing ... means it is still going on: keep it
 #, machine
 	Installing the video tools...	වීඩියෝ මෙවලම් ස්ථාපනය කරමින්...
+#. text in the download list (sizes, speeds, status)
+#. status while MDM downloads and checks the video tool (yt-dlp), once, on its first use
+#, machine
+	Installing the video tool…	වීඩියෝ මෙවලම ස්ථාපනය කරමින්…
 #. text in the Options window; text in phoneoptions.rs
 #. Options → Archives: where extracted files go
 #, machine
@@ -3958,6 +3993,10 @@
 #. {n} = a number (keep the braces as they are)
 #, machine
 	Loaded, {n} rules	පූරණය කර ඇත, {n} නීති
+#. text in torrentfiles.rs
+#. the trailing ... means it is still going on: keep it
+#, machine
+	Loading torrent files...	ටොරන්ට් ගොනු පූරණය වෙමින්...
 #. text in the Add torrent window
 #. where a magnet's peers came from: computers on your own network; {peers} = "3 peers"
 #, machine
@@ -4269,6 +4308,10 @@
 #. a video's status while its picture and sound are joined into one file (ffmpeg); {percent} how far, e.g. "45%"
 #, machine
 	Merging... ({percent})	ඒකාබද්ධ කරමින්... ({percent})
+#. text in the download list (sizes, speeds, status)
+#. a video download's status while its picture and sound are joined into one file
+#, machine
+	Merging…	ඒකාබද්ධ කරමින්…
 #. text in softgl.rs
 #. the software renderer's window: the download or its check failed; {reason} = why, a sentence's part
 #, machine
@@ -5605,6 +5648,7 @@
 #, machine
 	Press keys...	යතුරු ඔබන්න...
 #. button in a dialog box; text in a dialog box
+#. title of the message when an unfinished download can't be previewed
 #, machine
 	Preview	පෙරදසුන
 #. text in a dialog box
@@ -6073,6 +6117,10 @@
 #. a country's name (where a download's server is)
 #, machine
 	San Marino	සැන් මැරිනෝ
+#. text in a dialog box
+#. Certificate warning: Subject Alternative Names (SAN) on the certificate
+#, machine
+	SAN: {san}	SAN (විෂය විකල්ප නම්): {san}
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -6897,7 +6945,7 @@
 #. column title: the account's state (premium, days left)
 #, machine
 	State	තත්ත්වය
-#. text in the Link grabber window; group box title in the Options window; text in phonedl.rs; text in a download's progress window; text in the Scheduler window
+#. text in the Link grabber window; group box title in the Options window; text in phonedl.rs; text in a download's progress window; text in the Scheduler window; text in torrentfiles.rs
 #. the phone's sort dialog: grouped by status (downloading, paused, finished...)
 #. noun: label before the download's state
 #. column title: the download's state
@@ -7413,6 +7461,15 @@
 #. {algorithm} = a checksum algorithm such as "SHA-256" (keep the braces as they are)
 #, machine
 	The file matches ({algorithm})	ගොනුව ගැලපේ ({algorithm})
+#. text in a dialog box
+#. why Start Download is greyed in Download File Info (and Save As is red): the name typed, with the temporary files saved beside it while it downloads, is longer than the system allows in that folder
+#, machine
+	The file name is too long for this folder: shorten it	මෙම ෆෝල්ඩරය සඳහා ගොනු නාමය දිග වැඩියි: එය කෙටි කරන්න
+#. text in the Download video window
+#. why Download Now is greyed in Download video (and the File name box is red): the name, with the temporary files saved beside it while it downloads, is longer than the system allows in this folder; {count} = how many characters to remove
+#. {count} = a number (keep the braces as they are)
+#, machine
+	The file name is too long for this folder: shorten it by {count} characters	මෙම ෆෝල්ඩරය සඳහා ගොනු නාමය දිග වැඩියි: එය අක්ෂර {count} කින් කෙටි කරන්න
 #. text in errors.rs
 #. why a download failed on Linux or macOS (#1102): the file name is longer than the system allows ({limit} bytes, 255; a letter can take several bytes), counting the temporary files saved beside the file while it downloads. {path} = the path
 #, machine
@@ -7481,6 +7538,10 @@
 #. reason shown on the Rename box when the entered name exceeds the length limit
 #, machine
 	The name is too long	නම ඉතා දිගුයි
+#. text in a download's progress window
+#. reason shown on the Rename box when the entered name is too long for the download's folder (the system's limit, counting the temporary files saved beside the file while it downloads)
+#, machine
+	The name is too long for this folder	මෙම ෆෝල්ඩරය සඳහා නම දිග වැඩියි
 #. text in errors.rs; text in torrent downloads
 #. an error: the network adapter chosen in Options (a VPN's, usually) is off or gone; {adapter} its name
 #, machine
@@ -8144,6 +8205,9 @@
 #. title of the separate window listing a torrent's files
 #, machine
 	Torrent files	Torrent ගොනු
+#. text in torrentfiles.rs
+#, machine
+	Torrent files could not be read.	ටොරන්ට් ගොනු කියවීමට නොහැකි විය.
 #. message or event log entry in the main window; text in phonesettings.rs; window title in the Add torrent window; text in the Add torrent window
 #, machine
 	Torrent settings	Torrent සැකසීම්
@@ -8484,6 +8548,10 @@
 #. {error} = an error message (keep the braces as they are)
 #, machine
 	Updates could not be checked: {error}	යාවත්කාලීන පරීක්ෂා කිරීමට නොහැකි විය: {error}
+#. text in phonebrowser.rs
+#. the phone's browser's settings: the lists are downloading
+#, machine
+	Updating…	යාවත්කාලීන කරමින්…
 #. text in phonesettings.rs
 #. the phone's Settings → Torrents: the speed all torrents upload at, at most
 #, machine
@@ -9194,6 +9262,10 @@
 #. a kind of file, by its extension: {ext} = "ZIP", "PDF"…
 #, machine
 	{ext} File	{ext} ගොනුව
+#. text in a dialog box
+#. Preview of an unfinished download on a drive (FAT32, exFAT) where it can't be opened under its own name
+#, machine
+	{file} can't be previewed on this drive.	මෙම ධාවකයේ {file} පෙරදසුන් කළ නොහැක.
 #. text in the main window's messages (deleting downloads' files); text in torrent downloads
 #. a message: a deleted download's file stayed on the disk; {file} = its name
 #. error dialog when a torrent's files could not be deleted; {file} is the download's name, {error} why
@@ -9223,6 +9295,10 @@
 #. {size} = a file size such as "4.2 MB" (keep the braces as they are)
 #, machine
 	{file} is too large to be a list of addresses ({size}). Import reads text files, web pages and .ef2 exports of up to {limit}.	{file} ලිපින ලැයිස්තුවක් වීමට තරම් විශාලයි ({size}). ආනයනය මඟින් {limit} දක්වා වූ පෙළ ගොනු, වෙබ් පිටු සහ .ef2 අපනයන කියවයි.
+#. text in a dialog box
+#. Preview of a download with no data on the disk yet (or already finished)
+#, machine
+	{file} isn't there: nothing of it is on the disk yet.	{file} නොමැත: එහි කිසිවක් තවමත් තැටියේ නැත.
 #. text in phonesystem.rs
 #. the phone's dialog: {file} leaves the queue but stays in the downloads
 #, machine
@@ -9252,6 +9328,10 @@
 #. {n} = a number (keep the braces as they are)
 #, machine
 	{folder}: only its first {n} files	{folder}: එහි පළමු ගොනු {n} පමණි
+#. text in the Download video window
+#. frames a second of a video's choice, "24 fps"
+#, machine
+	{fps} fps	තත්පරයට රාමු {fps}
 #. text in videophone.rs
 #. the phone's Download video page while a helper downloads: how much of it came; {got} and {total} are sizes ("4.2 MB")
 #, machine
@@ -11271,6 +11351,10 @@ menu	OpenGL's last start ended before its first frame	OpenGL සමඟ අවස
 #. the trailing ... means it opens a window: keep it
 #, machine
 menu	Pair a device...	උපාංගයක් යුගල කරන්න...
+#. menu command in the main window
+#. verb: plays a file that is still downloading (it then downloads in order)
+#, machine
+menu	Preview	පෙරදසුන් කරන්න
 #. menu command in the main window; menu command in phonedl.rs; menu command in a download's progress window
 #. what double-clicking a download does — noun: show its properties
 #. noun: opens the download's Properties window
