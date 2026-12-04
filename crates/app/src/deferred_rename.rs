@@ -633,6 +633,7 @@ mod tests {
             chapter_files: Vec::new(),
             duration: None,
             part: None,
+            external_subs: Vec::new(),
         });
         assert!(too_long_for(&video, &name));
     }

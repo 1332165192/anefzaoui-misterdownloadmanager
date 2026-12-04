@@ -277,6 +277,7 @@ CONTENT_COVERED = {
 NARROWED = {
     ("crates/app/build.rs", "i18n"): ("i18n/*.tsv", '"tsv"'),
     ("crates/app/src/theme.rs", "i18n"): ("i18n/*.tsv", ".tsv"),
+    ("crates/app/src/i18n.rs", "i18n"): ("i18n/*.tsv", ".tsv"),
 }
 # Names the scan finds that aren't the repository's file: (source, path) -> why.
 NOT_READS = {

@@ -75,8 +75,8 @@ The APKs are `app/build/outputs/apk/<edition>/debug/app-<edition>-debug.apk`; in
 `adb install -r`. Other properties: `-Pmdm.cargoProfile=dev` (a quicker, larger `libmdm.so`;
 CI uses `android-ci`, the release's optimisation without its whole-program pass),
 `-Pmdm.skipCargo=true` (use the `libmdm.so` an earlier build left), `-Pmdm.sevenZipRar=false`
-(7-Zip without its RAR code), `-Pmdm.versionName=0.6.0-pre` (another versionName than the
-workspace's). Each edition's Rust build has its own target folder (`android-<edition>` under
+(7-Zip without its RAR code), `-Pmdm.versionName=<X.Y.Z…>` (another versionName of the workspace's release, for exceptions:
+the workspace's own already says `0.6.0-pre.1` between releases). Each edition's Rust build has its own target folder (`android-<edition>` under
 `CARGO_TARGET_DIR`, else under the repository's `target/`). The versionCode comes from git:
 the minutes from 2026-01-01 to the commit's time ([RELEASING.md](RELEASING.md#the-version)).
 
@@ -263,9 +263,9 @@ its type still goes to Add link). What it does for a user: [docs/android-browser
   (`MULTI_PROFILE`), their own cookies and storage, forgotten when the last private tab closes;
   on an older WebView they share the usual tabs' cookies. Third-party cookies are refused, pages
   get no location, camera or microphone, a certificate error is never passed (the page isn't
-  shown), and WebView's usage statistics are off. DuckDuckGo is the search engine to begin with
-  (Startpage, Brave Search, Mojeek, Qwant, Ecosia, Bing and Google to choose from); the home
-  page is the search engine's or an address.
+  shown), and WebView's usage statistics are off. Google is the search engine and the home page to begin
+  with (DuckDuckGo, Startpage, Brave Search, Mojeek, Qwant, Ecosia and Bing to choose from; a
+  choice made is kept); the home page is the search engine's or an address.
 - **Settings:** the browser's own settings page (its menu) and the app's Settings → Browser read
   and change the same settings (`phonebrowser::setting`, `set_setting`, `act`): blocking on or
   off, the lists updated now, the search engine, the home page, clear the history, clear

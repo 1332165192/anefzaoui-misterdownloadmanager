@@ -10,11 +10,18 @@ use crate::phonekit::{self as kit, Bar, Nav, Row, Trailing};
 pub(crate) struct TorrentPage {
     pub(crate) id: u64,
     tab: usize,
+    /// A finished torrent the session doesn't hold: what its kept .torrent file says, read once
+    /// (#2477).
+    kept: Option<Option<crate::torrents::Details>>,
 }
 
 impl TorrentPage {
     pub(crate) fn new(id: u64) -> Self {
-        TorrentPage { id, tab: 0 }
+        TorrentPage {
+            id,
+            tab: 0,
+            kept: None,
+        }
     }
 
     /// On tab `name` (`/show phone-torrent:peers`, screenshots).
@@ -52,7 +59,30 @@ impl App {
             return true;
         };
         let name = crate::i18n::isolate(&item.file_name);
-        let details = self.phone_torrent_details(item);
+        // Finished: every byte of its chosen files is in (it may be sharing them now).
+        let finished = item.status == model::Status::Complete
+            || item.size.is_some_and(|s| s > 0 && item.downloaded >= s);
+        let live = self.phone_torrent_details(item);
+        // Finished and not in the session (not shared): its kept .torrent file says what it
+        // holds (#2477), instead of a page that waits for a download.
+        if live.is_none() && finished && p.kept.is_none() {
+            p.kept = Some(
+                item.torrent
+                    .as_ref()
+                    .and_then(crate::torrents::kept_details),
+            );
+        }
+        let details = live.as_ref().or_else(|| {
+            if finished {
+                p.kept.as_ref().and_then(Option::as_ref)
+            } else {
+                None
+            }
+        });
+        let limits = self.settings.sharing_limits();
+        // Shared now: its run (a start of the finished torrent) or, once that run is over, the
+        // session that goes on sharing it.
+        let sharing = finished && (item.live.is_some() || live.is_some());
         ui.painter().rect_filled(full, 0.0, t.surface);
         let bar = egui::Rect::from_min_size(full.min, egui::vec2(full.width(), kit::dp::APP_BAR));
         let tabs_at = egui::Rect::from_min_size(
@@ -69,6 +99,9 @@ impl App {
             egui::Sense::drag(),
         );
         let mut act: Option<Cmd> = None;
+        // Start sharing a finished torrent (Some(true)): seeded as an explicit start of a finished
+        // one is (`start_torrent`); Stop sharing one the session alone shares (Some(false)).
+        let mut share: Option<bool> = None;
         crate::phonekit::scroll(
             &mut body,
             egui::Id::unique(("phone-torrent", p.id, p.tab)),
@@ -87,7 +120,7 @@ impl App {
                         });
                     let _ = kit::row(ui, egui::Id::unique(("phone-torrent-row", k)), &r);
                 };
-                let Some(d) = &details else {
+                let Some(d) = details else {
                     let w = ui.available_width();
                     let (r, _) = ui.allocate_exact_size(egui::vec2(w, 320.0), egui::Sense::hover());
                     let _ = kit::empty_state(
@@ -178,6 +211,56 @@ impl App {
                                 let _ = kit::row(ui, egui::Id::unique("phone-torrent-error"), &r);
                             }
                         }
+                        // What it gave back, and where it is: as the desktop's General tab.
+                        let spec = item.torrent.as_ref();
+                        if st.is_none()
+                            && let Some(spec) = spec
+                        {
+                            row(
+                                ui,
+                                "sent",
+                                crate::i18n::t("Uploaded"),
+                                "",
+                                &crate::i18n::ltr(&model::size(spec.uploaded)),
+                            );
+                        }
+                        let sent = spec.map_or(0, |t| t.uploaded);
+                        row(
+                            ui,
+                            "ratio",
+                            crate::i18n::t("Share ratio"),
+                            "",
+                            &crate::i18n::ltr(&crate::torrents::share_ratio_text(sent, done)),
+                        );
+                        if finished {
+                            row(
+                                ui,
+                                "shared",
+                                crate::i18n::t("Shared for"),
+                                "",
+                                &crate::i18n::ltr(&model::time(
+                                    spec.map_or(0, |t| t.seeded_secs) as f64
+                                )),
+                            );
+                            // Sharing now, or why not (a limit of Torrent settings reached).
+                            let state = if sharing {
+                                // i18n: the phone's torrent page: a finished torrent is being shared with other people now
+                                crate::i18n::t("Sharing now").to_owned()
+                            } else if let Some(why) = spec.and_then(|t| {
+                                crate::torrents::sharing_limit_reached(t, done, limits)
+                            }) {
+                                sharing_stopped_note(why)
+                            } else {
+                                // i18n: the phone's torrent page: a finished torrent isn't shared with other people now
+                                crate::i18n::t("Not sharing").to_owned()
+                            };
+                            row(ui, "sharing", crate::i18n::t("Sharing"), &state, "");
+                        }
+                        if let Some(spec) = spec {
+                            let folder =
+                                crate::phonekit::shown_folder(&spec.folder.display().to_string());
+                            row(ui, "folder", crate::i18n::t("Saved in"), &folder, "");
+                        }
                         let hash = item
                             .torrent
                             .as_ref()
@@ -190,12 +273,20 @@ impl App {
                             &crate::i18n::ltr(&hash),
                             "",
                         );
-                        // Its own commands, the list's: Pause or Resume, Recheck.
-                        let running = item.live.is_some();
-                        let (label, cmd) = if running {
-                            (crate::i18n::tc("toolbar", "Stop"), Cmd::Stop)
+                        // Its own commands, the list's: Pause or Resume, Recheck; once finished,
+                        // sharing stopped or started again (#2477).
+                        let running = if finished {
+                            sharing
                         } else {
-                            (crate::i18n::tc("toolbar", "Resume"), Cmd::Resume)
+                            item.live.is_some()
+                        };
+                        let (label, cmd) = match (finished, running) {
+                            // i18n: the phone's torrent page: a button: stop sharing a finished torrent with other people
+                            (true, true) => (crate::i18n::t("Stop sharing"), Cmd::Stop),
+                            // i18n: the phone's torrent page: a button: share a finished torrent with other people again
+                            (true, false) => (crate::i18n::t("Start sharing"), Cmd::Resume),
+                            (false, true) => (crate::i18n::tc("toolbar", "Stop"), Cmd::Stop),
+                            (false, false) => (crate::i18n::tc("toolbar", "Resume"), Cmd::Resume),
                         };
                         let (br, _) =
                             ui.allocate_exact_size(egui::vec2(w, 72.0), egui::Sense::hover());
@@ -219,7 +310,14 @@ impl App {
                         )
                         .clicked()
                         {
-                            act = Some(cmd);
+                            if finished && !running {
+                                share = Some(true);
+                            } else if finished && item.live.is_none() {
+                                // Shared by the session alone: it lets the torrent go.
+                                share = Some(false);
+                            } else {
+                                act = Some(cmd);
+                            }
                         }
                         let recheck =
                             crate::chrome::plain(crate::i18n::tc("menu", "Force recheck")).0;
@@ -342,6 +440,29 @@ impl App {
             kit::haptic();
             let ctx = ui.ctx().clone();
             self.run(c, Some(p.id), &ctx);
+        }
+        match share {
+            Some(true) => {
+                kit::haptic();
+                self.start_torrent(p.id, false);
+                p.kept = None;
+            }
+            Some(false) => {
+                kit::haptic();
+                if let (Some(t), Some(hash)) = (
+                    self.torrent_host.get(),
+                    self.items
+                        .iter()
+                        .find(|i| i.id == p.id)
+                        .and_then(|i| i.torrent.as_ref())
+                        .map(|t| t.hash.clone()),
+                ) {
+                    self.rt.spawn(async move {
+                        let _ = t.release(&hash).await;
+                    });
+                }
+            }
+            None => {}
         }
         back
     }

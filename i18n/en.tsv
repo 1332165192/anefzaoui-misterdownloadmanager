@@ -102,6 +102,10 @@
 #. the phone's queue card: how many downloads the queue holds
 #. {n} = a number (keep the braces as they are)
 @plural	{n} download|{n} downloads	{n} download|{n} downloads
+#. count in android.rs
+#. a notification's title over several downloads that completed at once; {n} = how many
+#. {n} = a number (keep the braces as they are)
+@plural	{n} download complete|{n} downloads complete	{n} download complete|{n} downloads complete
 #. count in a dialog box
 #. the summary of downloads added together (the Downloads complete window; the tip of the tray icon): {n} of them finished
 #. {n} = a number (keep the braces as they are)
@@ -203,7 +207,8 @@
 #. where a magnet's peers came from: {n} = trackers asked; {peers} = "3 peers"
 #. {n} = a number (keep the braces as they are)
 @plural	{n} tracker: {peers}|{n} trackers: {peers}	{n} tracker: {peers}|{n} trackers: {peers}
-#. count in phonesystem.rs
+#. count in phone.rs; count in phonesystem.rs
+#. the phone's summary card: how many downloads wait in a queue for their turn
 #. the phone's queue card: how many of its downloads wait for their turn
 #. {n} = a number (keep the braces as they are)
 @plural	{n} waiting|{n} waiting	{n} waiting|{n} waiting
@@ -360,6 +365,9 @@
 #. text in the Download video window
 #. why Part is greyed in Download video: the page is a playlist, whose videos are downloaded whole
 	A playlist's videos are downloaded whole	A playlist's videos are downloaded whole
+#. text in crashui.rs
+#. crash report window: this copy is a test build made between releases, whose symbols (names for the report's lines) are not published
+	A pre-release build: its symbols aren't published, so some lines of the report show addresses instead of names (the developers can still read them).	A pre-release build: its symbols aren't published, so some lines of the report show addresses instead of names (the developers can still read them).
 #. message or event log entry in the main window
 	A private torrent: the public tracker list isn't added	A private torrent: the public tracker list isn't added
 #. message or event log entry in the main window
@@ -627,6 +635,9 @@
 #. window title in the Options window
 #. window title: the addresses whose downloads stay with the browser
 	Addresses left to the browser	Addresses left to the browser
+#. text in categories.rs
+#. hint under the category window's Sites box; keep a.com *.a.com as they are
+	Addresses separated by spaces, for example a.com *.a.com; empty takes files from every site	Addresses separated by spaces, for example a.com *.a.com; empty takes files from every site
 #. text in phonebrowser.rs
 #. the phone's browser: the shield's sheet: the counts; {ads} = ads and trackers blocked on this page
 	Ads and trackers blocked: {ads}	Ads and trackers blocked: {ads}
@@ -675,6 +686,9 @@
 #. button in the Click'n'Load window: let this site send links (remembered)
 #. the phone's notice's button: turn MDM's notifications on in Android's settings
 	Allow	Allow
+#. text in phonesystem.rs
+#. the phone's queue page: a row under the start time when Android's "Alarms & reminders" doesn't allow MDM's alarms; a tap opens that setting
+	Allow alarms for an exact start	Allow alarms for an exact start
 #. text in the Options window; text in phoneoptions.rs
 #. checkbox under the number of connections per download; {n} is 32
 #. {n} = a number (keep the braces as they are)
@@ -844,6 +858,10 @@
 	As in Options	As in Options
 #. option (radio button) in the Options window; text in phoneoptions.rs
 	As the system's region writes them	As the system's region writes them
+#. text in phonebrowser.rs
+#. the phone's browser, the certificate chain's page: its first line; {host} the site's name
+#. {host} = a server name such as "example.com" (keep the braces as they are)
+	As {host} sent it just now, the site's own certificate first.	As {host} sent it just now, the site's own certificate first.
 #. text in phonesettings.rs
 #. the phone's Settings → General: a switch; on, each new download (shared, caught in the browser, from a link) opens a sheet with its name, size and folder before it starts
 	Ask before each download	Ask before each download
@@ -1041,7 +1059,7 @@
 #. text in countries.rs
 #. a country's name (where a download's server is)
 	Canada	Canada
-#. button in the Batch download window; text in batchphone.rs; button in categories.rs; text in the Checksum window; button in a dialog box; text in a dialog box; button in extracting archives (a download's log, the Archive password window); text in extracting archives (a download's log, the Archive password window); button in the Find window; button in gallerydlg.rs; text in the Link grabber window; text in the Help menu's windows (About, updates, shortcuts, Tell a friend); button in langpick.rs; button in the Options window; text in phonebrowser.rs; text in phonedl.rs; text in phonekit.rs; button in a download's progress window; text in a download's progress window; text in remote.rs; button in the Scheduler window; button in softgl.rs; button in the Add torrent window; button in traypanel.rs; text in the Download video window; text in zipphone.rs; text in zippreview.rs
+#. button in the Batch download window; text in batchphone.rs; button in categories.rs; text in the Checksum window; button in a dialog box; text in a dialog box; button in extracting archives (a download's log, the Archive password window); text in extracting archives (a download's log, the Archive password window); button in the Find window; button in gallerydlg.rs; text in the Link grabber window; text in the Help menu's windows (About, updates, shortcuts, Tell a friend); button in langpick.rs; button in the Options window; text in phonebrowser.rs; text in phonedl.rs; text in phonekit.rs; button in a download's progress window; text in a download's progress window; button in the Refresh download address window; text in remote.rs; button in the Scheduler window; button in softgl.rs; button in the Add torrent window; button in traypanel.rs; text in the Download video window; text in zipphone.rs; text in zippreview.rs
 #. button: stop downloading the update
 #. the phone's browser: a button, cancel
 	Cancel	Cancel
@@ -1082,6 +1100,9 @@
 #. text in countries.rs
 #. a country's name (where a download's server is)
 	Central African Republic	Central African Republic
+#. text in phonebrowser.rs
+#. the phone's browser, the lock's sheet: the heading over the site's certificate's details
+	Certificate	Certificate
 #. text in the Options window
 #. column title: SHA-256 certificate fingerprint
 	Certificate (SHA-256)	Certificate (SHA-256)
@@ -1089,6 +1110,9 @@
 #. Certificate warning: the certificate's SHA-256 fingerprint
 #. Options → Remote → Status: the certificate's fingerprint, which the phone's browser shows when it warns about it; {fingerprint} = hex digits
 	Certificate (SHA-256): {fingerprint}	Certificate (SHA-256): {fingerprint}
+#. text in phonebrowser.rs
+#. the phone's browser, the lock's sheet: a row (and the page it opens) with every certificate from the site's to its authority's
+	Certificate chain	Certificate chain
 #. text in the Options window
 #. Options → DNS over TLS: label before the name the server's certificate shows
 	Certificate name:	Certificate name:
@@ -1096,6 +1120,10 @@
 #. Options → Sites Logins: button: opens the list of allowed HTTPS site certificates
 #. the trailing ... means it is still going on: keep it
 	Certificates...	Certificates...
+#. text in phonebrowser.rs
+#. the phone's browser, the lock's sheet: how many certificates the chain has; {n} a number
+#. {n} = a number (keep the braces as they are)
+	Certificates: {n}	Certificates: {n}
 #. text in countries.rs
 #. a country's name (where a download's server is)
 	Chad	Chad
@@ -1157,6 +1185,11 @@
 #. why Verify is greyed: the file is being checked
 #. the trailing ... means it is still going on: keep it
 	Checking the file...	Checking the file...
+#. text in the Refresh download address window
+#. status in the Refresh download address window while checking a caught link; {host} = the server name
+#. {host} = a server name such as "example.com" (keep the braces as they are)
+#. the trailing ... means it is still going on: keep it
+	Checking the new address ({host})...	Checking the new address ({host})...
 #. text in helpers.rs
 #. Video helpers: a program just chosen is being checked
 #. the trailing ... means it is still going on: keep it
@@ -1169,6 +1202,9 @@
 #. Test browser integration, while it reads where browser integration stands (a moment, usually)
 #. the trailing ... means it is still going on: keep it
 	Checking...	Checking...
+#. text in phonebrowser.rs
+#. the phone's browser, the lock's sheet: a value still being asked from the site
+	Checking…	Checking…
 #. text in the download list (sizes, speeds, status)
 #. a download's status: it finished, but the checksum its server announced didn't match its file (the file is kept). Short: the list's Status column is narrow
 	Checksum warning	Checksum warning
@@ -1329,8 +1365,9 @@
 #. text in phonekit.rs; text in a download's progress window
 #. the trailing ... means it is still going on: keep it
 	Connecting...	Connecting...
-#. text in the Options window; text in phonesettings.rs
+#. text in the Options window; text in phonebrowser.rs; text in phonesettings.rs
 #. tab title: connection settings
+#. the phone's browser, the lock's sheet: the connection's protocol and cipher ("TLSv1.3 · TLS_AES_128_GCM_SHA256")
 	Connection	Connection
 #. text in phonebrowser.rs
 #. the phone's browser: the security indicator: the page came over plain HTTP
@@ -1416,6 +1453,10 @@
 #. RSS feeds window: the selected feed's last fetch failed, with why
 #. {error} = an error message (keep the braces as they are)
 	Could not be read: {error}	Could not be read: {error}
+#. text in the Refresh download address window
+#. error in the Refresh download address window when checking a candidate link failed; {error} = the reason
+#. {error} = an error message (keep the braces as they are)
+	Could not check that address: {error}	Could not check that address: {error}
 #. text in errors.rs
 #. a helper (yt-dlp, ffmpeg) couldn't be downloaded: the proxy set in Options ({proxy}, its address) didn't let MDM connect
 	could not connect through the proxy {proxy}	could not connect through the proxy {proxy}
@@ -1579,6 +1620,9 @@
 #. text in the Add torrent window
 #. the DHT (finding peers without trackers) is turned off in Torrent settings
 	DHT off	DHT off
+#. text in the Refresh download address window
+#. error in the Refresh download address window when the new link's file size differs; {got} = the new link's size, {expected} = this download's size
+	Different file: size is {got}, expected {expected}.	Different file: size is {got}, expected {expected}.
 #. text in batchphone.rs
 #. the phone's Batch download: how many digits each number has, zeros in front (001 has 3)
 	Digits (001 has 3)	Digits (001 has 3)
@@ -2103,7 +2147,7 @@
 #. text in a download's progress window; text in the Scheduler window
 #. Zip preview's column: the file's name (its path inside the ZIP)
 	File Name	File Name
-#. text in phoneforms.rs; text in the Download video window; text in videophone.rs
+#. text in a dialog box; text in phoneforms.rs; text in the Download video window; text in videophone.rs
 #. Move/Rename on a phone: the label over the file's new name
 	File name	File name
 #. checkbox in the Find window
@@ -2205,6 +2249,8 @@
 #. text in batchphone.rs; text in galleryphone.rs; text in phoneforms.rs; text in torrentphone.rs; text in videophone.rs
 #. Move/Rename on a phone: the row of the folder the file goes to (a tap picks another)
 	Folder	Folder
+#. item in the Categories tree in phonetorrent.rs
+	folder	folder
 #. text in phoneoptions.rs
 #. the phone's Settings → Link grabber: how many levels of subfolders are read from an FTP folder or a web server's folder listing given to Link grabber (0: the folder's own files only)
 	Folder levels read	Folder levels read
@@ -2690,6 +2736,12 @@
 #. text in countries.rs
 #. a country's name (where a download's server is)
 	Israel	Israel
+#. text in phonebrowser.rs
+#. the phone's browser, the lock's sheet: who issued the certificate (its authority)
+	Issued by	Issued by
+#. text in phonebrowser.rs
+#. the phone's browser, the lock's sheet: who the certificate was issued to (the site)
+	Issued to	Issued to
 #. text in a dialog box
 #. Certificate warning: the certificate's issuer (CA or signer)
 	Issuer: {issuer}	Issuer: {issuer}
@@ -3490,6 +3542,10 @@
 #. event log: the browser's new download of the same file gave a download that waited for a new address (its link had expired) its address, and it goes on from there; {host} = the new address's server
 #. {host} = a server name such as "example.com" (keep the braces as they are)
 	New address from the browser ({host}): going on from it	New address from the browser ({host}): going on from it
+#. message or event log entry in the main window
+#. event log: a link copied to the clipboard gave a download that waited for a new address its address, and it goes on from there; {host} = the new address's server
+#. {host} = a server name such as "example.com" (keep the braces as they are)
+	New address from the clipboard ({host}): going on from it	New address from the clipboard ({host}): going on from it
 #. text in countries.rs
 #. a country's name (where a download's server is)
 	New Caledonia	New Caledonia
@@ -3687,6 +3743,9 @@
 #. the magnet link names no tracker (a server that lists a torrent's peers)
 	No trackers	No trackers
 #. text in the Download video window
+#. the phone's Download video page: yt-dlp found no video on the page; "Video found" is the name of the button MDM's browser shows over a page that plays a video
+	No video found on this page. Open it in MDM's browser, play the video, then tap Video found.	No video found on this page. Open it in MDM's browser, play the video, then tap Video found.
+#. text in the Download video window
 #. the Download video window: yt-dlp found no video on the page
 	No video found on this page. Play the video, then use the Download video button over it.	No video found on this page. Play the video, then use the Download video button over it.
 #. text in the Download video window
@@ -3777,6 +3836,9 @@
 #. text in phonesystem.rs
 #. the phone's queue card: the queue has no start or stop time
 	Not scheduled	Not scheduled
+#. text in phonetorrent.rs
+#. the phone's torrent page: a finished torrent isn't shared with other people now
+	Not sharing	Not sharing
 #. text in debrid.rs
 #. Options → Accounts: the service doesn't take this file host (shouldn't happen when signing in)
 	not supported by this service	not supported by this service
@@ -3935,6 +3997,9 @@
 #. text in the Options window
 #. Options → Remote, at the bottom of the page
 	Only paired devices see or change anything. The first time, the phone's browser warns about MDM's own certificate: its fingerprint is the one above.	Only paired devices see or change anything. The first time, the phone's browser warns about MDM's own certificate: its fingerprint is the one above.
+#. text in the Add torrent window
+#. Torrent settings: the hover text of "Save .torrent links as a normal download"
+	Only the .torrent file is downloaded, like any file. Magnet links and .torrent files on this computer are not affected.	Only the .torrent file is downloaded, like any file. Magnet links and .torrent files on this computer are not affected.
 #. text in playlistdlg.rs; text in playlistphone.rs
 #. in Download video, a list longer than MDM lists: only its first {n} videos are shown
 #. {n} = a number (keep the braces as they are)
@@ -3988,12 +4053,18 @@
 #. text in the tray icon's menu; text in traypanel.rs
 #. the notification-area icon's panel (#1365): its button that opens the main window (also the tray menu's first item)
 	Open Mister Download Manager	Open Mister Download Manager
+#. button in the Refresh download address window
+#. verb: open the download's web page in the browser
+	Open page	Open page
 #. text in extension.rs
 #. step 2 of turning on the Safari extension; Cmd is the Command key
 	Open Safari's settings (Cmd+,).	Open Safari's settings (Cmd+,).
 #. text in extension.rs
 #. step 1 of turning on the Safari extension
 	Open Safari.	Open Safari.
+#. text in phonesystem.rs
+#. the phone's dialog's button: opens Android's "Alarms & reminders" setting for MDM
+	Open settings	Open settings
 #. text in phone.rs
 #. the phone's empty list: a button that opens the app's browser
 	Open the browser	Open the browser
@@ -4011,6 +4082,9 @@
 #. button in the Options window; text in phoneoptions.rs
 #. button: open the service's page where the code is typed
 	Open the page	Open the page
+#. text in the Refresh download address window
+#. instruction in the Refresh download address window while waiting for a fresh link
+	Open the page you downloaded it from and click the download again, or copy the new link.	Open the page you downloaded it from and click the download again, or copy the new link.
 #. text in crashui.rs
 #. crash report window button: open the GitHub issue already filed (and copy the report to add it there)
 	Open the reported issue	Open the reported issue
@@ -4115,7 +4189,7 @@
 #. text in the Download video window
 #. label in Download video before the choice to download only a part of the video or sound (from one time to another)
 	Part	Part
-#. text in the Batch download window; text in batchphone.rs; text in a dialog box; label in the Options window; text in the Options window; text in phoneoptions.rs; text in a download's Properties window
+#. text in the Batch download window; text in batchphone.rs; text in a dialog box; label in the Options window; text in the Options window; text in phonedl.rs; text in phoneoptions.rs; text in a download's Properties window
 	Password	Password
 #. text in the Link grabber window; text in the Options window; text in phoneoptions.rs; text in requestedit.rs
 #. Link grabber: the package's archives' password (a label before its box)
@@ -4128,6 +4202,9 @@
 #. text in the Add torrent window
 #. "Look up" is the button that reads the torrent: use its translation
 	Paste a magnet link or choose a .torrent file, then Look up.	Paste a magnet link or choose a .torrent file, then Look up.
+#. button in the Refresh download address window
+#. verb: check the download link currently on the clipboard
+	Paste link	Paste link
 #. text in grabberphone.rs
 #. the phone's Link grabber: takes the links copied to the clipboard
 	Paste links	Paste links
@@ -4170,7 +4247,7 @@
 	Paused	Paused
 #. message or event log entry in the main window
 #. the phone's empty Unfinished filter: under its title
-	Paused and waiting downloads show here.	Paused and waiting downloads show here.
+	Paused, waiting and failed downloads show here.	Paused, waiting and failed downloads show here.
 #. text in phonetorrent.rs; text in a download's progress window
 #. tab title: the other computers sharing the torrent
 	Peers	Peers
@@ -4270,6 +4347,10 @@
 	Properties	Properties
 #. what a keyboard shortcut does in the Help menu's windows (About, updates, shortcuts, Tell a friend)
 	Properties of the selected download	Properties of the selected download
+#. button in the Refresh download address window
+#. verb: open the download's File Properties window to enter the address by hand
+#. the trailing ... means it opens a window: keep it
+	Properties...	Properties...
 #. text in a download's progress window
 	Property	Property
 #. text in the Options window
@@ -4336,6 +4417,8 @@
 #. text in the Download video window; text in videophone.rs
 #. choice in Download video's Part: cut where the video has a keyframe, the streams copied as they are (fast; it may start a little before From)
 	Quick cut, at keyframes	Quick cut, at keyframes
+#. item in the Categories tree in phonetorrent.rs
+	ratio	ratio
 #. text in the Options window
 #. Options → Sites Logins → Cookies for video sites: a note under the choices
 	Read on this computer only, and sent only to the video's site.	Read on this computer only, and sent only to the video's site.
@@ -4396,6 +4479,8 @@
 #. button in rssdlg.rs
 #. RSS feeds window: fetch the selected feed again now
 	Refresh	Refresh
+#. window title in the Refresh download address window
+	Refresh download address	Refresh download address
 #. text in the Link grabber window; text in phonedl.rs
 #. Link grabber, a link's status: the remedy from the failure's sentence, for a download link that expired. The sentence is the cell's hover tip
 #. the phone's selection menu: give the download a new address (its old one expired)
@@ -4516,7 +4601,7 @@
 #. message or event log entry in the main window
 #. event log entry, past tense: the download resumed (just now)
 	Resumed	Resumed
-#. button in the Help menu's windows (About, updates, shortcuts, Tell a friend); text in phonesystem.rs
+#. button in the Help menu's windows (About, updates, shortcuts, Tell a friend); text in phonedl.rs; text in phonesystem.rs
 #. button: check for updates again
 	Retry	Retry
 #. text in phone.rs
@@ -4598,6 +4683,9 @@
 #. text in categories.rs; text in phoneoptions.rs; text in a download's Properties window; text in the Add torrent window
 #. verb: a phone's form's main button: keep what was typed
 	Save	Save
+#. checkbox in the Add torrent window
+#. Torrent settings: download http/https .torrent links as normal files instead of opening Add torrent (#1958)
+	Save .torrent links as a normal download	Save .torrent links as a normal download
 #. text in a dialog box
 	Save As	Save As
 #. text in a download's progress window
@@ -4625,7 +4713,7 @@
 #. text in a download's progress window
 #. status shown in green beside the Rename box once the new name is saved
 	Saved	Saved
-#. text in a dialog box; text in a download's progress window
+#. text in a dialog box; text in phonetorrent.rs; text in a download's progress window
 #. label over the folder the downloads were saved in
 #. label before the folder the torrent is saved in
 	Saved in	Saved in
@@ -4778,6 +4866,9 @@
 #. text in countries.rs
 #. a country's name (where a download's server is)
 	Seychelles	Seychelles
+#. text in phonebrowser.rs
+#. the phone's browser, the lock's sheet: the certificate's SHA-256 fingerprint (a technical term, keep "SHA-256")
+	SHA-256 fingerprint	SHA-256 fingerprint
 #. text in a dialog box; text in phonebrowser.rs; text in phonedl.rs
 #. the phone's message when no app opens a file: send it to another app instead
 #. the phone's Download complete: send the file to another app
@@ -4793,19 +4884,26 @@
 #. text in phonebrowser.rs
 #. the phone's browser: a link's long-press sheet: share its address
 	Share link	Share link
-#. text in phonesettings.rs; text in a download's progress window
+#. text in phonesettings.rs; text in phonetorrent.rs; text in a download's progress window
 #. the phone's Settings → Torrents: the share ratio sharing stops at (uploaded / downloaded)
 #. sent divided by received
 	Share ratio	Share ratio
 #. text in phonesystem.rs
 #. the phone's Help page: the answer to "How do I download from another app?"
 	Share the link (or the page) and choose Mister Download Manager. Or copy it, open the app and tap Add link.	Share the link (or the page) and choose Mister Download Manager. Or copy it, open the app and tap Add link.
-#. text in a download's progress window
+#. item in the Categories tree in phonetorrent.rs
+	shared	shared
+#. text in phonetorrent.rs; text in a download's progress window
 #. a torrent's General tab: how long it has been shared once finished, in all
 	Shared for	Shared for
-#. text in a download's progress window
+#. text in phonetorrent.rs; text in a download's progress window
 #. noun: sharing the torrent with others after it is downloaded
 	Sharing	Sharing
+#. item in the Categories tree in phonetorrent.rs
+	sharing	sharing
+#. text in phonetorrent.rs
+#. the phone's torrent page: a finished torrent is being shared with other people now
+	Sharing now	Sharing now
 #. message or event log entry in the main window
 #. event log entry, past tense: a finished torrent stopped being shared to others after the time set in Torrent settings; {time} = e.g. 1 hour(s) 15 min
 #. {time} = a time of day (keep the braces as they are)
@@ -4897,7 +4995,7 @@
 #. text in countries.rs
 #. a country's name (where a download's server is)
 	Sierra Leone	Sierra Leone
-#. button in the Options window; text in phoneoptions.rs
+#. button in the Options window; text in phone.rs; text in phonedl.rs; text in phoneoptions.rs
 #. button: sign in to the debrid service with the user name and password typed in
 	Sign in	Sign in
 #. button in the Options window; text in phoneoptions.rs
@@ -5003,6 +5101,9 @@
 #. text in the Options window
 #. Allowed certificates window: explanation
 	Sites whose security certificate you chose to trust. Each entry is pinned to that certificate's SHA-256 fingerprint.	Sites whose security certificate you chose to trust. Each entry is pinned to that certificate's SHA-256 fingerprint.
+#. text in categories.rs
+#. label in the category window: the web sites a category takes files from
+	Sites:	Sites:
 #. text in the Link grabber window; text in a download's progress window; text in the Scheduler window; text in the Add torrent window
 #. column title: the file's size
 #. column title: file size
@@ -5156,8 +5257,14 @@
 	Start now	Start now
 #. text in a download's progress window
 	Start positions and download progress by connections	Start positions and download progress by connections
+#. text in phonetorrent.rs
+#. the phone's torrent page: a button: share a finished torrent with other people again
+	Start sharing	Start sharing
 #. checkbox in a dialog box; text in a dialog box
 	Start the queue now	Start the queue now
+#. text in phonesystem.rs
+#. the phone's dialog after a queue's start time is set: title
+	Start the queue on time?	Start the queue on time?
 #. text in phonesettings.rs
 #. the phone's Settings → General: what "Add new downloads without starting them" does
 	Start them from the list when you want	Start them from the list when you want
@@ -5244,6 +5351,9 @@
 	Stop listing	Stop listing
 #. text in the tray icon's menu
 	Stop main download queue	Stop main download queue
+#. text in phonetorrent.rs
+#. the phone's torrent page: a button: stop sharing a finished torrent with other people
+	Stop sharing	Stop sharing
 #. text in the Add torrent window
 #. Torrent settings, under "Keep sharing": or stop sharing a finished torrent after sharing it for the number of minutes in the box after it
 	Stop sharing after sharing for	Stop sharing after sharing for
@@ -5287,6 +5397,10 @@
 #. text in the Scheduler window
 #. Sunday, as short as a calendar's column head (two letters in English)
 	Su	Su
+#. text in videolookup.rs
+#. fallback label in the video subtitle list when a captured track has no name or language ({n} = 1, 2…, {ext} = VTT, SRT…)
+#. {n} = a number (keep the braces as they are)
+	Subtitle {n} ({ext})	Subtitle {n} ({ext})
 #. text in the Download video window; text in videophone.rs
 #. label before the list of a video's subtitle languages
 	Subtitles	Subtitles
@@ -5400,9 +5514,15 @@
 #. text in the Batch download window
 #. why Batch download's OK is greyed
 	That is more than 100,000 files: make the range smaller	That is more than 100,000 files: make the range smaller
+#. text in the Refresh download address window
+#. error in the Refresh download address window when the copied link is the expired one
+	That is the same address. Get a fresh link from the page.	That is the same address. Get a fresh link from the page.
 #. text in the Options window
 #. Options → Archives, in red: the program chosen with "Use another program..." isn't 7-Zip's command line program (an archiver's window was picked instead); 7z.exe is that program's file name
 	That isn't 7-Zip's command line program (7z.exe).	That isn't 7-Zip's command line program (7z.exe).
+#. text in the Refresh download address window
+#. error in the Refresh download address window when the new link leads to an HTML page
+	That link leads to a web page, not the file.	That link leads to a web page, not the file.
 #. text in the Download video window
 #. why Download Now is greyed in Download video: Part's times are the whole video's (untick Only a part to download it whole)
 	That's the whole video: change From or To, or untick Only a part	That's the whole video: change From or To, or untick Only a part
@@ -5460,9 +5580,36 @@
 #. text in extension.rs
 #. under "An older registry entry is in the way" (Test browser integration, Windows): the entry is in the part of the registry 32-bit programs use, which the browsers read before the right entry; it leads to another copy of MDM or to one that was deleted; then what the Set it up button does about it
 	The browsers read it before the right one, and it leads to another copy of Mister Download Manager or to one that is gone. Set it up gives your account an entry of its own, which the browsers read first.	The browsers read it before the right one, and it leads to another copy of Mister Download Manager or to one that is gone. Set it up gives your account an entry of its own, which the browsers read first.
+#. text in phonebrowser.rs
+#. the phone's browser, the lock's sheet: why a site's certificate isn't valid
+	The certificate has expired.	The certificate has expired.
+#. text in phonebrowser.rs
+#. the phone's browser, the lock's sheet: why a site's certificate isn't valid (it names another site)
+	The certificate is for another site.	The certificate is for another site.
+#. text in phonebrowser.rs
+#. the phone's browser, the lock's sheet: why a site's certificate isn't valid (an unknown certificate authority)
+	The certificate isn't from an authority this phone trusts.	The certificate isn't from an authority this phone trusts.
+#. text in phonebrowser.rs
+#. the phone's browser, the lock's sheet: why a site's certificate isn't valid (its start date is still to come)
+	The certificate isn't valid yet.	The certificate isn't valid yet.
+#. text in phonebrowser.rs
+#. the phone's browser, the lock's sheet: why a site's certificate isn't valid (any other reason)
+	The certificate isn't valid.	The certificate isn't valid.
+#. text in phonebrowser.rs
+#. the phone's browser, the lock's sheet: why a site's certificate isn't valid
+	The certificate's dates aren't valid.	The certificate's dates aren't valid.
+#. text in phonebrowser.rs
+#. the phone's browser, the lock's sheet: the site didn't answer the check for its certificate chain
+	The chain couldn't be read.	The chain couldn't be read.
 #. text in the Options window
 #. Options → Remote → Status: the settings were changed; they apply on OK
 	The changes apply when you click OK.	The changes apply when you click OK.
+#. text in the Refresh download address window
+#. error in the Refresh download address window when the clipboard holds no supported download link
+	The clipboard does not hold a valid download link.	The clipboard does not hold a valid download link.
+#. text in the Refresh download address window
+#. error in the Refresh download address window when the clipboard is empty
+	The clipboard holds no text.	The clipboard holds no text.
 #. message or event log entry in the main window
 	The clipboard holds no text. Copy some links, or a text with links in it, and try again.	The clipboard holds no text. Copy some links, or a text with links in it, and try again.
 #. text in the Help menu's windows (About, updates, shortcuts, Tell a friend)
@@ -5565,6 +5712,9 @@
 #. message or event log entry in the main window
 #. Send to device: why it was not sent: the file arrived damaged (its checksum differs)
 	the file arrived damaged. Send it again.	the file arrived damaged. Send it again.
+#. text in the Refresh download address window
+#. error in the Refresh download address window when the file on the server changed (different ETag, date, or digest)
+	The file at that address has changed on the server.	The file at that address has changed on the server.
 #. text in errors.rs
 	the file changed on the server	the file changed on the server
 #. message or event log entry in the main window
@@ -5641,6 +5791,9 @@
 	The list could not be saved: {error}	The list could not be saved: {error}
 #. text in whereis.rs
 	the local network	the local network
+#. text in moving downloads to another folder
+#. why a download could not be moved (after "The file could not be moved: "): MDM's own thread for moves failed; the user can try the move again
+	the move stopped unexpectedly, try again	the move stopped unexpectedly, try again
 #. text in a download's progress window
 #. reason shown on the Rename box when the entered name exceeds the length limit
 	The name is too long	The name is too long
@@ -5740,6 +5893,9 @@
 #. text in debrid.rs
 #. Options → Accounts: the service doesn't say whether the account is premium (Mega-Debrid, signed in with an API key); a free account's links are refused when downloading
 	the service doesn't say whether it is premium	the service doesn't say whether it is premium
+#. text in phonebrowser.rs
+#. the phone's browser, the certificate chain's page: the chain read for this page starts with another certificate than the page's (a site with several certificates)
+	The site answered this check with another certificate than the page's: sites with several certificates do.	The site answered this check with another certificate than the page's: sites with several certificates do.
 #. text in the Download video window
 #. the phone's Download video page: the site's name couldn't be looked up (no internet, or a mistyped address)
 	The site couldn't be reached: check the address and the phone's internet connection, then look it up again.	The site couldn't be reached: check the address and the phone's internet connection, then look it up again.
@@ -6111,6 +6267,9 @@
 #. text in the Download video window
 #. why Download Now is greyed in Download video: Part's To time isn't after its From time
 	To must come after From	To must come after From
+#. text in phonesystem.rs
+#. the phone's dialog after a queue's start time is set, when Android's "Alarms & reminders" doesn't allow MDM's alarms; "Alarms & reminders" is the name of Android's setting
+	To open Mister Download Manager at the start time, Android needs it allowed in Alarms & reminders. Without it, the queue may start a few minutes early, or late while the phone sleeps.	To open Mister Download Manager at the start time, Android needs it allowed in Alarms & reminders. Without it, the queue may start a few minutes early, or late while the phone sleeps.
 #. text in the Batch download window; text in batchphone.rs
 	To:	To:
 #. text in phone.rs
@@ -6140,6 +6299,8 @@
 	Torrent	Torrent
 #. text in the download list (sizes, speeds, status)
 	Torrent downloads (magnet links and .torrent files)	Torrent downloads (magnet links and .torrent files)
+#. text in torrentphone.rs
+	Torrent file	Torrent file
 #. message or event log entry in the main window; text in phonedl.rs; text in a download's Properties window; text in the Add torrent window; window title in torrentfiles.rs; text in torrentfiles.rs; text in torrentphone.rs
 #. the kind of file the Open dialog lists
 #. title of the separate window listing a torrent's files
@@ -6338,7 +6499,8 @@
 #. text in countries.rs
 #. a country's name (where a download's server is)
 	United States Minor Outlying Islands	United States Minor Outlying Islands
-#. text in a download's Properties window
+#. text in phonebrowser.rs; text in a download's Properties window
+#. the phone's browser, the lock's sheet: a value that couldn't be read
 #. the web page is not known
 	Unknown	Unknown
 #. text in a dialog box; text in a download's progress window; text in whereis.rs
@@ -6492,7 +6654,7 @@
 #. text in phonesystem.rs
 #. the phone's Help page: the section of the user guide's pages
 	User guide	User guide
-#. text in the Options window; text in phoneoptions.rs
+#. text in the Options window; text in phonedl.rs; text in phoneoptions.rs
 #. Options → Add an account: label before the field for the user name at the debrid service
 	User name:	User name:
 #. page title in the Options window; text in the Options window; text in phoneoptions.rs
@@ -6515,6 +6677,12 @@
 #. text in countries.rs
 #. a country's name (where a download's server is)
 	Uzbekistan	Uzbekistan
+#. text in phonebrowser.rs
+#. the phone's browser, the lock's sheet: the first day the certificate is valid
+	Valid from	Valid from
+#. text in phonebrowser.rs
+#. the phone's browser, the lock's sheet: the last day the certificate is valid
+	Valid until	Valid until
 #. text in a dialog box
 #. Certificate warning: certificate start date when end date is unavailable; {from} is YYYY-MM-DD
 	Validity: from {from}	Validity: from {from}
@@ -6632,6 +6800,10 @@
 #. message or event log entry in the main window
 #. event log: after Refresh download address, the download waits for the browser's next download of the same file, whose address it takes
 	Waiting for a new address from the browser	Waiting for a new address from the browser
+#. text in the Refresh download address window
+#. status in the Refresh download address window while listening for a link
+#. the trailing ... means it is still going on: keep it
+	Waiting for a new address from the browser or clipboard...	Waiting for a new address from the browser or clipboard...
 #. text in phonesystem.rs
 #. the phone's queue page: a download that waits for its turn in the queue
 	Waiting for its turn	Waiting for its turn
@@ -6693,6 +6865,12 @@
 #. text in phonesystem.rs
 #. the phone's crash report: a box for what the person was doing when it closed
 	What were you doing? (optional)	What were you doing? (optional)
+#. text in phonebrowser.rs
+#. the phone's browser, the lock's sheet: under "Connection is not secure" (a page over plain HTTP)
+	What you send and see here can be read or changed on its way: don't type a password or a card number on this site.	What you send and see here can be read or changed on its way: don't type a password or a card number on this site.
+#. text in phonebrowser.rs
+#. the phone's browser, the lock's sheet: under "Connection is secure"
+	What you send and see here is encrypted on its way to and from this site.	What you send and see here is encrypted on its way to and from this site.
 #. text in the Help menu's windows (About, updates, shortcuts, Tell a friend)
 	What's new:	What's new:
 #. text in remote.rs
@@ -6743,6 +6921,9 @@
 #. text in phonebrowser.rs
 #. the phone's browser's settings: under "Block ads and trackers"; EasyList and EasyPrivacy are names
 	With the EasyList and EasyPrivacy lists. Each site's shield turns it off for that site.	With the EasyList and EasyPrivacy lists. Each site's shield turns it off for that site.
+#. text in phonesystem.rs
+#. the phone's queue page: under "Allow alarms for an exact start"
+	Without Alarms & reminders, Android may start the queue a few minutes early, or late while the phone sleeps.	Without Alarms & reminders, Android may start the queue a few minutes early, or late while the phone sleeps.
 #. text in rssdlg.rs
 #. RSS feeds window, Download rules: under the boxes; | separates alternatives, * and ? are wildcards, 1x2 is season 1 episode 2
 	Words: all of them; | between alternatives; * and ?. Episodes: 1x2;1x5-8;2x1-. Each episode once.	Words: all of them; | between alternatives; * and ?. Episodes: 1x2;1x5-8;2x1-. Each episode once.
@@ -7736,6 +7917,9 @@ extension	No video or sound found on this page yet. Play it, then open this agai
 #. in the menu under the download button over a video: the app found no quality of the video it could download
 extension	No video to download here	No video to download here
 #. text in the browser extension
+#. video overlay menu chip to download video without subtitles
+extension	None	None
+#. text in the browser extension
 #. under the extension's name in the toolbar button's popup: the browser can't reach the app (why is said below it); short
 extension	Not connected	Not connected
 #. text in the browser extension
@@ -7911,6 +8095,9 @@ extension	Start Mister Download Manager	Start Mister Download Manager
 #. a download's line in the Downloads tab of the toolbar button's popup (the list of Mister Download Manager's newest downloads) when it has just started and nothing has come yet
 #. the trailing ... means it is still going on: keep it
 extension	Starting...	Starting...
+#. text in the browser extension
+#. video overlay menu filter label for subtitle track selection
+extension	Subtitles	Subtitles
 #. text in the browser extension
 #. link at the foot of the toolbar button's popup to the creator's GitHub Sponsors page (MDM is free; this is an optional donation)
 extension	Support MDM	Support MDM

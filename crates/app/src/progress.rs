@@ -139,11 +139,9 @@ enum TTab {
 pub const NO_DIAL_UP: &str = crate::i18n::mark("This system has no dial-up connections to hang up");
 
 /// The window's frames while its bar glides ([`Glide`]): as often as the bar moves a pixel, 25 a
-/// second at most, only while its download runs and its figures move ([`glide_frame`]).
+/// second at most, only while its download runs, its figures move and MDM's main window is hidden
+/// in the notification area ([`glide_frame`]).
 const GLIDE_FRAME: std::time::Duration = std::time::Duration::from_millis(40);
-/// The same while MDM's main window is shown: each frame draws it again too, about three times a
-/// progress window's work (measured: 25 a second then took 5 % of a core more, 12.5 half that).
-const GLIDE_FRAME_MAIN: std::time::Duration = std::time::Duration::from_millis(80);
 /// The app's own frames while a download runs (app.rs): a bar slower than a pixel in this long
 /// needs no frames of its own.
 const APP_FRAME: f64 = 0.25;
@@ -197,14 +195,25 @@ struct Drawn {
 
 /// When the progress window wants its next frame while its bar moves at `rate` bytes a second
 /// of `total`, on a screen of `ppp` pixels a point: when the bar has moved a pixel, 25 frames a
-/// second at most (12.5 while the main window is shown, `main`); none when it moves less than a
-/// pixel between the app's own frames (a slow download, an unknown size, a bar standing still).
+/// second at most; none when it moves less than a pixel between the app's own frames (a slow
+/// download, an unknown size, a bar standing still), and none while MDM's main window isn't hidden
+/// in the notification area (`main`): the bar glides on the app's own frames then, four a second.
+///
+/// Every window of MDM draws in one pass of the main window, so each frame of the glide drew the
+/// main window again, and both were presented: 12 frames a second instead of 0.5.2's 4 while a
+/// download ran with the window open, which doubled the processor time MDM used with Direct3D 12,
+/// where each frame costs more than with OpenGL (#2450). With the main window hidden in the
+/// notification area it isn't painted, and the glide keeps its own frames (a minimized main
+/// window counts as shown, as it did).
 fn glide_frame(rate: f64, total: Option<u64>, ppp: f32, main: bool) -> Option<std::time::Duration> {
+    if main {
+        return None;
+    }
     let total = total.filter(|t| *t > 0)? as f64;
     let pixels = rate / total * BAR_WIDTH * f64::from(ppp);
     let every = 1.0 / pixels;
-    let cap = if main { GLIDE_FRAME_MAIN } else { GLIDE_FRAME };
-    (pixels > 0.0 && every < APP_FRAME).then(|| std::time::Duration::from_secs_f64(every).max(cap))
+    (pixels > 0.0 && every < APP_FRAME)
+        .then(|| std::time::Duration::from_secs_f64(every).max(GLIDE_FRAME))
 }
 
 impl Glide {
@@ -327,7 +336,8 @@ pub struct Progress {
     minimized_sent: bool,
     /// Options → General → "Minimize to the notification area": Minimize hides it there too.
     pub minimize_to_tray: bool,
-    /// MDM's main window is shown (set by the app each frame): the glide's frames draw it too.
+    /// MDM's main window isn't hidden in the notification area (set by the app each frame): every
+    /// frame runs its pass too, so the bar glides on the app's own frames (#2450).
     pub main_shown: bool,
     /// The speed limit holding the download back (set by the app each frame, #1191): its
     /// Transfer rate names it.
@@ -1001,7 +1011,7 @@ impl Progress {
     ) -> Action {
         use crate::app::phone::Ico;
         use crate::phonekit::{self as kit, Row, Trailing};
-        let (rows, explained) = self.figures(item, snap, frac);
+        let (rows, explained) = self.figures(item, snap, frac, true);
         let error = explained
             .then(|| crate::i18n::sentence_start(item.error.as_deref().unwrap_or_default()));
         let address = crate::i18n::ltr(item.file_address().as_str());
@@ -1653,7 +1663,7 @@ impl Progress {
             44.0,
             &crate::i18n::ltr(item.file_address().as_str()),
         );
-        let (figures, explained) = self.figures(item, snap, frac);
+        let (figures, explained) = self.figures(item, snap, frac, false);
         // Where each row sits on the page: its baseline and its value's column.
         const AT: [(f32, f32); 6] = [
             (61.0, 102.0),
@@ -1751,7 +1761,12 @@ impl Progress {
         item: &Item,
         snap: Option<&Snapshot>,
         frac: Option<f64>,
+        phone: bool,
     ) -> (Vec<(&'static str, String)>, bool) {
+        // The desktop's window writes sizes and speeds with three decimals and IDM's
+        // "( 75.66 % )"; a phone writes them as its list does ("40.00 MB", "(75.66%)",
+        // "487 KB/s", #2481).
+        let size3 = if phone { model::size } else { size3 };
         let web_page = item.got_web_page();
         // A failure that takes a paragraph to explain: the reason under "Error", in the rows of
         // the sizes and times, which say nothing then (a site's page, #701; an answer far smaller
@@ -1829,6 +1844,11 @@ impl Progress {
                 match frac {
                     // No size: only how much has come, no 0 % that never moves.
                     None => size3(item.downloaded),
+                    Some(frac) if phone => format!(
+                        "{} ({})",
+                        size3(item.downloaded),
+                        crate::i18n::percent(frac, 2)
+                    ),
                     Some(frac) if crate::i18n::code() == "en" => {
                         format!("{} ( {:.2} % )", size3(item.downloaded), frac * 100.0) // not translated: English path (IDM's spacing)
                     }
@@ -1843,8 +1863,13 @@ impl Progress {
                 crate::i18n::mark("Transfer rate"),
                 // Every byte in (#736): nothing comes in while the file is checked or joined.
                 if item.status == Status::Downloading && !item.past_last_byte() {
-                    // The limit holding it back beside the speed (#1191).
-                    let rate = model::rate(item.rate());
+                    // The limit holding it back beside the speed (#1191). A phone writes the
+                    // speed as its list and notifications do ("487 KB/s").
+                    let rate = if phone {
+                        model::phone_speed(item.rate())
+                    } else {
+                        model::rate(item.rate())
+                    };
                     match self.limit {
                         Some(limit) => limit.after(&rate),
                         None => rate,
@@ -3416,9 +3441,10 @@ mod glide_tests {
         assert_eq!(d.rate, 0.0, "still: the app's own pace");
     }
 
-    /// The window is drawn as often as its bar moves a pixel, 25 times a second at most (12.5
-    /// while the main window is shown); a bar that moves less than a pixel between the app's own
-    /// frames asks for none.
+    /// The window is drawn as often as its bar moves a pixel, 25 times a second at most, while
+    /// the main window is hidden in the notification area; a bar that moves less than a pixel
+    /// between the app's own frames asks for none, and none is asked while the main window isn't
+    /// hidden (#2450: each one drew the main window too).
     #[test]
     fn frames_come_as_often_as_the_bar_moves_a_pixel() {
         use std::time::Duration;
@@ -3429,14 +3455,12 @@ mod glide_tests {
             glide_frame(10.0 * mb, total, 1.0, false),
             Some(Duration::from_millis(40))
         );
-        assert_eq!(
-            glide_frame(10.0 * mb, total, 1.0, true),
-            Some(Duration::from_millis(80))
-        );
+        // The main window shown: the app's own frames, whatever the pace.
+        assert_eq!(glide_frame(10.0 * mb, total, 1.0, true), None);
+        assert_eq!(glide_frame(2.0 * mb, total, 1.0, true), None);
         // At 2 MB/s: 10 pixels a second (15 at 150 %).
         let every = glide_frame(2.0 * mb, total, 1.0, false).unwrap();
         assert!((every.as_secs_f64() - 1.0 / (0.02 * 511.0)).abs() < 1e-3);
-        assert_eq!(glide_frame(2.0 * mb, total, 1.0, true), Some(every));
         let every = glide_frame(2.0 * mb, total, 1.5, false).unwrap();
         assert!((every.as_secs_f64() - 1.0 / (0.03 * 511.0)).abs() < 1e-3);
         // At 0.5 MB/s: 2.6 pixels a second, the app's 4 frames do.

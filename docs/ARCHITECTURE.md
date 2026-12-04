@@ -329,7 +329,9 @@ Every text the UI shows goes through `crate::i18n` (craft-i18n catalogs, `i18n/<
 each text (what it is, where it shows, its placeholders). `tools/i18n/translate.py` fills what
 the other catalogs lack (rows marked `#, machine`), following each language's style guide
 (`i18n/style/`) and the glossary; a row a person reviewed is never replaced, and CI
-(`reviewed_guard.py`) fails a change that drops one. The website has its own catalogs
+(`reviewed_guard.py`) fails a change that drops one. The catalogs are built into the program,
+each language compressed on its own (`crates/app/build.rs`); MDM unpacks only the interface
+language, and another when it is chosen (`i18n.rs`). The website has its own catalogs
 (`i18n/site/`, `tools/website/translate_site.py`).
 
 ## Pictures

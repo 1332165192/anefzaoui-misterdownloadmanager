@@ -33,6 +33,9 @@ object Browser {
     const val EXTRA_SHOW = "com.misterdownloadmanager.android.BROWSER_SHOW"
 
     private lateinit var app: Context
+
+    /** The app's context, once [init] ran (both screens run it first): the browser's icons are read with it. */
+    val context: Context get() = app
     private lateinit var prefs: SharedPreferences
     private val main = Handler(Looper.getMainLooper())
 
@@ -77,7 +80,7 @@ object Browser {
         } catch (e: Throwable) {
             Log.w(TAG, "the search engines", e)
         }
-        if (out.isEmpty()) out += Engine("duckduckgo", "DuckDuckGo", "https://duckduckgo.com/?q={q}", "https://duckduckgo.com/")
+        if (out.isEmpty()) out += Engine("google", "Google", "https://www.google.com/search?q={q}", "https://www.google.com/")
         out
     }
 
@@ -128,11 +131,24 @@ object Browser {
 
     // ---- the app's words ----
 
+    /**
+     * MDM's Look (Settings → Look: light, dark or as the phone is), which the browser's bars
+     * follow (#2478): AppCompat's night mode for it.
+     */
+    @Volatile
+    var nightMode = androidx.appcompat.app.AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM
+        private set
+
     @Volatile
     private var texts: Map<String, String> = emptyMap()
 
     @Volatile
     var rtl = false
+        private set
+
+    /** The interface's language (dates and numbers the browser writes itself, in its way). */
+    @Volatile
+    var locale: java.util.Locale = java.util.Locale.getDefault()
         private set
 
     /** The words again (the browser opening: the app's language may have changed). */
@@ -141,8 +157,14 @@ object Browser {
             val o = JSONObject(BrowserNative.nativeTexts())
             val m = HashMap<String, String>()
             for (k in o.keys()) if (!k.startsWith("__")) m[k] = o.getString(k)
+            nightMode = when (o.optString("__look")) {
+                "dark" -> androidx.appcompat.app.AppCompatDelegate.MODE_NIGHT_YES
+                "light" -> androidx.appcompat.app.AppCompatDelegate.MODE_NIGHT_NO
+                else -> androidx.appcompat.app.AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM
+            }
             texts = m
             rtl = o.optBoolean("__rtl", false)
+            o.optString("__lang").takeIf { it.isNotBlank() }?.let { locale = java.util.Locale.forLanguageTag(it) }
         } catch (e: Throwable) {
             Log.w(TAG, "the browser's words", e)
         }
@@ -162,7 +184,7 @@ object Browser {
 
     fun call(context: Context, op: String, a: String?, b: String?): String = when (op) {
         "open" -> {
-            open(context, a)
+            open(context, a, Motion.of(b))
             "ok:"
         }
         "get" -> get(a.orEmpty())?.let { "ok:$it" } ?: "none"
@@ -173,8 +195,7 @@ object Browser {
         // Settings → Browser: the browser's own settings page (a = "clear": its clear-data question too).
         "settings" -> {
             val i = Intent(context, BrowserActivity::class.java).putExtra(EXTRA_SHOW, if (a == "clear") "clear" else "settings")
-            if (context !is android.app.Activity) i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            main.post { context.startActivity(i) }
+            start(context, i, Motion.PUSH)
             "ok:"
         }
         "updateLists" -> {
@@ -195,12 +216,30 @@ object Browser {
         else -> "err:unknown browser call $op"
     }
 
-    /** The browser on screen, `url` in a new tab (null: as it was left). */
-    fun open(context: Context, url: String?) {
+    /** The browser on screen, `url` in a new tab (null: as it was left), coming in as `motion` says. */
+    fun open(context: Context, url: String?, motion: Motion) {
         val i = Intent(context, BrowserActivity::class.java)
         if (url != null) i.putExtra(EXTRA_URL, url)
+        start(context, i, motion)
+    }
+
+    /**
+     * How the browser last came in from the app's screen, a section or a push: its Back leaves
+     * the same way. Coming back to it (Motion.RETURN, after Download video) keeps what it was.
+     */
+    var entry = Motion.SECTION
+        private set
+
+    /** The browser's screen started by `i`, with `motion`'s animations. */
+    private fun start(context: Context, i: Intent, motion: Motion) {
+        if (motion != Motion.RETURN) entry = motion
         if (context !is android.app.Activity) i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        main.post { context.startActivity(i) }
+        main.post {
+            // The interface's language may have changed since the browser last showed: its
+            // reading direction picks the side a push comes from.
+            loadTexts()
+            context.startActivity(i, motion.options(context, rtl))
+        }
     }
 
     /** Cookies, site data, cache, the history and the tabs' pages forgotten. */

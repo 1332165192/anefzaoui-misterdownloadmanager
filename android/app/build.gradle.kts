@@ -12,14 +12,25 @@ plugins {
 val repoRoot: File = rootProject.projectDir.parentFile
 
 /**
- * The app's versionName: the workspace's version (Cargo.toml `[workspace.package] version`), or
- * `-Pmdm.versionName=0.6.0-pre` for a build ahead of it (tools/android/build-android.mjs
- * `--version-name`).
+ * The app's versionName: the workspace's version, Cargo.toml's first `version = ` line (its
+ * `[workspace.package]` one: `0.6.0-pre.1` on main between releases, `0.6.0` for the release;
+ * tools/release/version.py checks its format, and its display form is the line as it is).
+ * `-Pmdm.versionName` (tools/android/build-android.mjs `--version-name`) is for exceptions only,
+ * and must name the same release (X.Y.Z): no build claims another version.
  */
+val cargoVersion: String = repoRoot.resolve("Cargo.toml").readLines()
+    .first { it.trim().startsWith("version = ") }
+    .substringAfter('"').substringBefore('"')
 val mdmVersion: String = (findProperty("mdm.versionName") as String?)?.takeIf { it.isNotBlank() }
-    ?: repoRoot.resolve("Cargo.toml").readLines()
-        .first { it.trim().startsWith("version = ") }
-        .substringAfter('"').substringBefore('"')
+    ?.also {
+        if (it.substringBefore('-') != cargoVersion.substringBefore('-')) {
+            throw GradleException(
+                "-Pmdm.versionName=$it isn't a build of $cargoVersion (Cargo.toml): its X.Y.Z must be " +
+                    cargoVersion.substringBefore('-'),
+            )
+        }
+    }
+    ?: cargoVersion
 
 /** A release build: its versionCode must come from git, and its signing may be required. */
 val releasing: Boolean = gradle.startParameter.taskNames.any { it.contains("Release", ignoreCase = true) }

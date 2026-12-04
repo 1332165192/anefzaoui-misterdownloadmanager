@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # The phone's screens in an Android emulator, each in light and dark, in English, German (a long
-# language) and Arabic (right to left), then on a tablet's screen: the pictures a change to the
+# language) and Arabic (right to left), each again at Android's font size 1.3 (and English at
+# 2.0, the largest), then on a tablet's screen in light and dark: the pictures a change to the
 # phone's layout is looked at with (.github/workflows/android.yml uploads them; compare them
 # with the design's screens). Every screen is reached as a person reaches it, or through the
 # debug build's test extra (`show:<window>`, the desktop's `/show`); nothing is drawn by hand.
@@ -45,8 +46,8 @@ share() {
 }
 
 # The app with its data cleared, in language `$1` (the first start's setup already answered),
-# and six downloads from the lab server: three finished, one paused, two running.
-start_in() {
+# started on an empty list.
+fresh_in() {
   local lang=$1
   adb shell am force-stop "$PKG" || true
   adb shell pm clear "$PKG" > /dev/null
@@ -61,6 +62,12 @@ start_in() {
   rm -f "$OUT/.seed.json"
   adb shell am start -W -n "$PKG/$ACTIVITY" > /dev/null
   sleep 12
+}
+
+# The app fresh in language `$1`, and six downloads from the lab server: three finished, one
+# paused, two running.
+start_in() {
+  fresh_in "$1"
   # Finished ones first (fast), then one to pause, then two that run through the pictures.
   send "$LAB/gen/34M/blender-5.0-linux-x64.tar.xz"
   send "$LAB/gen/6M/podcast-episode-142.mp3"
@@ -97,6 +104,7 @@ screens() {
 adb install -r "$APK" > /dev/null
 adb shell settings put system accelerometer_rotation 0
 adb shell settings put system user_rotation 0
+adb shell settings put system font_scale 1.0
 adb shell wm size > "$OUT/screen.txt"
 adb shell wm density >> "$OUT/screen.txt"
 
@@ -110,6 +118,22 @@ for lang in en de ar; do
     [ "$mode" = yes ] && m=dark || m=light
     screens "$lang-$m"
   done
+  # Android's font size (Settings → Display → Font size) at 1.3, and in English at its largest,
+  # 2.0: text grows, so rows, bars and sheets must make room, nothing overlapping or cut
+  # (`<lang>-<mode>-font130-<screen>`, `en-<mode>-font200-<screen>`).
+  for scale in 1.3 2.0; do
+    [ "$scale" = 2.0 ] && [ "$lang" != en ] && continue
+    adb shell settings put system font_scale "$scale"
+    sleep 3
+    [ "$scale" = 1.3 ] && f=font130 || f=font200
+    for mode in no yes; do
+      night "$mode"
+      [ "$mode" = yes ] && m=dark || m=light
+      screens "$lang-$m-$f"
+    done
+  done
+  adb shell settings put system font_scale 1.0
+  sleep 3
   night no
   if [ "$lang" = en ]; then
     echo "== en, a tablet's screen (800 x 1280 dp)"
@@ -132,6 +156,59 @@ for lang in en de ar; do
   fi
   adb shell run-as "$PKG" cat files/mdm/logs/mdm.log > "$OUT/$lang-app.log" 2> /dev/null || true
 done
+# What TalkBack reads (#2492): the app fresh on its empty Downloads screen and on Settings, with
+# TalkBack on, their accessibility trees as uiautomator reads them (the tree TalkBack reads),
+# kept as `talkback-<screen>.xml`, Settings after a trip to the home screen and back. The
+# navigation bar's four tabs and the Add link button must be named there: the app's screen once
+# read as one unlabelled view. On an empty list nothing moves, so the tree settles for
+# uiautomator. Skipped (said so) where the image has no TalkBack.
+TALKBACK=com.google.android.marvin.talkback
+talkback() {
+  if ! adb shell pm list packages "$TALKBACK" | grep -q "package:$TALKBACK\$"; then
+    echo "::warning::this emulator image has no TalkBack: the screen reader check was skipped"
+    return 0
+  fi
+  fresh_in en
+  # TalkBack's own first-start question (its notifications) answered, so it covers nothing.
+  adb shell pm grant "$TALKBACK" android.permission.POST_NOTIFICATIONS || true
+  adb shell settings put secure enabled_accessibility_services "$TALKBACK/$TALKBACK.TalkBackService"
+  adb shell settings put secure accessibility_enabled 1
+  sleep 8
+  local missing="" pid
+  pid=$(adb shell pidof "$PKG" | tr -d '
+')
+  # Settings is read after the app has been behind the home screen and back: its window is made
+  # again then, with a new AccessKit adapter (which once crashed the app, and could have left it
+  # unreadable).
+  for screen in downloads settings; do
+    if [ "$screen" = settings ]; then
+      adb shell input keyevent KEYCODE_HOME
+      sleep 3
+      adb shell am start -n "$PKG/$ACTIVITY" > /dev/null
+      sleep 4
+      [ "$(adb shell pidof "$PKG" | tr -d '
+')" = "$pid" ] || missing="$missing (the app ended when it came back from the home screen)"
+    fi
+    show "phone-tab:$screen" 4
+    adb shell uiautomator dump /sdcard/mdm-a11y.xml > /dev/null
+    adb shell cat /sdcard/mdm-a11y.xml > "$OUT/talkback-$screen.xml"
+    adb shell rm /sdcard/mdm-a11y.xml
+    shot "talkback-$screen"
+    for name in Downloads Browser Queues Settings "Add link"; do
+      [ "$screen" = settings ] && [ "$name" = "Add link" ] && continue
+      grep -qE "(text|content-desc)=\"$name\"" "$OUT/talkback-$screen.xml" || missing="$missing $screen:'$name'"
+    done
+  done
+  adb shell settings delete secure enabled_accessibility_services > /dev/null
+  adb shell settings put secure accessibility_enabled 0
+  if [ -n "$missing" ]; then
+    echo "TalkBack can't read the app: no node named$missing (see talkback-*.xml)" >&2
+    exit 1
+  fi
+  echo "TalkBack reads the Downloads and Settings screens"
+}
+talkback
+
 adb logcat -d > "$OUT/shots-logcat.txt" || true
 adb uninstall "$PKG" > /dev/null || true
 ls "$OUT"

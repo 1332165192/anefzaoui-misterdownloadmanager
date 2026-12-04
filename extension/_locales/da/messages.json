@@ -926,5 +926,11 @@
   },
   "status_unreachable": {
     "message": "Serveren blev ikke nået"
+  },
+  "video_subs": {
+    "message": "Undertekster"
+  },
+  "video_sub_none": {
+    "message": "Ingen"
   }
 }

@@ -181,6 +181,10 @@ When the video has subtitles, the **Subtitles** list offers them: the uploader's
 
 MDM offers the same choice again for the next video when it has that language.
 
+### Subtitles the page's own player shows
+
+Many sites play their subtitles from files of their own (`.vtt`, `.srt`, `.ass`, `.ttml`) that yt-dlp doesn't know of. The browser add-on notes the subtitle tracks the page's player declares and the subtitle files it loads (not the picture strips some players use for previews), and offers them in the **Subtitles** list too, by their name and language, and in the **Download video** button's menu, where **None** downloads the video without them. The one you choose is saved beside the video as SRT when ffmpeg is there (a name already taken gets a number, a file you had is never replaced), and put into the video with **Put them into the video** (MP4, MKV or WebM). Subtitles of an address on your computer or your local network are only taken from a page that is there too.
+
 A site may refuse subtitles when it's asked too often: YouTube does, most of all for its translated captions. The video is saved all the same. MDM asks for the subtitles once more after 20 seconds, and if they still don't come, the **Download complete** window and the download's log say which ones are missing and why. Try them again later. When subtitles meant to go inside the video only come on that second try, they're saved beside it instead.
 
 ## Chapters

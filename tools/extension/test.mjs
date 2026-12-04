@@ -57,6 +57,9 @@ function fakeApi({
   lookup,
   // The page's links, as the right-click menu's script collects them (pageLinks).
   pageLinks = ["https://x/1.zip", "https://x/2.zip"],
+  // The packed manifest's version fields (pack.ps1: `version`, and `version_name` for a pre-release
+  // on Chromium and Safari).
+  manifest = { version: "0.2.5" },
   // What pageImages found in each frame (#1781), frame 0 first; none: the page can't be read.
   pageImages,
   // tabs.query's answer for the active tab of the window last used (#607).
@@ -185,7 +188,7 @@ function fakeApi({
         return typeof reply === "function" ? reply(m) : reply;
       },
       getManifest: () => ({
-        version: "0.2.5",
+        ...manifest,
         content_scripts: [{ js: ["video.js"], ...(videoExcludes ? { exclude_matches: videoExcludes } : {}) }, { js: ["page.js"] }],
         permissions: [...(safari ? [] : ["downloads"]), ...(proxyPerm === "required" ? ["proxy"] : [])],
         ...(safari ? { browser_specific_settings: { safari: {} } } : {}),
@@ -788,6 +791,46 @@ const ok = (what) => {
   assert.notEqual(store.status && store.status.why, "update-app");
   ok("a bug-fix version behind: no update-app");
 }
+
+// The version: the same table tools/release/version.py and crates/version are tested against
+// (version-cases.json). Chromium and Safari read `version_name`; Firefox, the number decoded.
+{
+  const cases = JSON.parse(readText("../../tools/release/version-cases.json"));
+  const { api } = fakeApi({ firefox: true });
+  const g = load(api, true);
+  for (const row of cases.rows) {
+    assert.equal(g.displayVersion({ version: row.addon }), row.display, `Firefox: ${row.addon}`);
+    const named = row.addon_name ? { version: row.addon, version_name: row.addon_name } : { version: row.addon };
+    assert.equal(g.displayVersion(named), row.display, `Chromium: ${row.addon}`);
+  }
+  ok("the add-on's version reads back as the app's (version-cases.json)");
+}
+
+// What the add-on sends and shows: the display version, from either manifest.
+for (const [firefox, manifest] of [
+  [true, { version: "0.5.65535.1" }],
+  [false, { version: "0.5.65535.1", version_name: "0.6.0-pre.1" }],
+]) {
+  const { api, store, listeners, calls } = fakeApi({ firefox, manifest, rules: { version: "0.6.0-pre.1" } });
+  load(api, firefox);
+  listeners.startup();
+  await settle();
+  const sent = calls.filter((c) => c[0] === "native").map((c) => c[2]);
+  assert.ok(sent.length && sent.every((m) => m.v === "0.6.0-pre.1"), "v: the display version");
+  assert.notEqual(store.status && store.status.why, "update-app", "a 0.6.0-pre.1 app with its own add-on");
+  ok(`${firefox ? "Firefox" : "Chromium"}: a pre-release add-on says 0.6.0-pre.1`);
+}
+
+// A pre-release add-on and the release before it (0.5.2, the app's latest release): no nudge, there
+// is nothing to update to; an app older than that release still gets it.
+for (const [app, nudged] of [["0.5.2", false], ["0.4.1", true], ["0.6.0", false], ["0.6.0-pre.1", false]]) {
+  const { api, store, listeners } = fakeApi({ firefox: false, manifest: { version: "0.5.65535.1", version_name: "0.6.0-pre.1" }, rules: { version: app } });
+  load(api, false);
+  listeners.startup();
+  await settle();
+  assert.equal(store.status && store.status.why === "update-app", nudged, `app ${app}`);
+}
+ok("a pre-release add-on nudges only an app older than the latest release");
 
 // Files the browser would open (a PDF): a session rule makes them downloads, for the listed types
 // only; none when the app says not to.
@@ -3700,6 +3743,7 @@ function videoButton({ stored = {}, location, iframes, videos, audios = [], answ
       document: { title: "A video", querySelector: () => null },
       closeMenu() {}, tipOff() {}, render() {},
       mediaOf: (v) => v,
+      domSubtitles: () => [],
       lookKey: () => "video-key",
       lookOf: () => activeLook,
       usable: (l) => Boolean(l),
@@ -4020,8 +4064,9 @@ function videoButton({ stored = {}, location, iframes, videos, audios = [], answ
   assert.ok(fn("useWindow").includes("at: middle(j.video, j.asked.at)"), "useWindow: the point the click was taken at, for a video gone");
   assert.ok(/const d = held \? held\.d : describe\(/.test(fn("download")), "download: a held video's own (#503), its point with it");
   // What a page can never make it do: the menu's rows and keys take only the user's own clicks
-  // and keys; rows are text (markup only for the fixed parts); a pick sends the token and the
-  // row's number alone; nothing is asked on a timer of its own, nor before a click.
+  // and keys; rows are text (markup only for the fixed parts); a pick sends the token, row and,
+  // when the user chose one, its subtitle code; nothing is asked on a timer of its own, nor
+  // before a click.
   assert.ok(/shadow\.addEventListener\("keydown", \(e\) => \{\s*if \(!e\.isTrusted\) return;/.test(source), "keys: the user's own");
   assert.ok(/menu\.addEventListener\("click", \(e\) => \{\s*if \(!e\.isTrusted\) return;/.test(source), "rows: the user's own clicks");
   assert.ok(/acts\.addEventListener\("click", async \(e\) => \{\s*if \(!e\.isTrusted\) return;/.test(source), "a status's buttons: the user's own clicks");
@@ -4032,7 +4077,9 @@ function videoButton({ stored = {}, location, iframes, videos, audios = [], answ
   assert.ok(fn("spot").includes("if (menuOpen && auto.v === video && auto.at) return auto.at;"), "spot: still while its menu is open");
   assert.equal(source.match(/innerHTML/g).length, 1, "markup only for the fixed parts");
   assert.ok(!/insertAdjacentHTML|outerHTML|setInterval/.test(source));
-  assert.ok(/send\(\{ type: "video-pick", token: l\.token, choice: i \}\)/.test(fn("pick")), "a pick: only token and row");
+  const pickSource = fn("pick");
+  assert.ok(/type: "video-pick", token: l\.token, choice: i/.test(pickSource), "a pick: the token and the row's number");
+  assert.ok(/subLang: subPick/.test(pickSource) && /subAuto: true/.test(pickSource), "a chosen subtitle goes with the pick");
   assert.equal(source.split('"video-lookup"').length, 2, "one lookup message");
   // #703: asked as the button shows, once it stayed a moment over the same video (previews the
   // pointer only crosses aren't), one per video for the page's life; a plain file never.
@@ -4058,6 +4105,7 @@ function videoButton({ stored = {}, location, iframes, videos, audios = [], answ
       const location = { href: "https://videos.test/watch?v=1" };
       const landedAt = location.href;
       const document = { title: "A talk", querySelector: () => null };
+      const domSubtitles = () => [];
       const current = null;
       const menuOpen = false;
       const render = () => {};
@@ -6286,7 +6334,9 @@ for (const here of [true, false]) {
     assert.ok(e.defaultPrevented && a.clicks === 1 && a.again.isTrusted !== true, `${who}: magnet replay when not taken`);
     assert.equal(t.sent.filter((m) => m.type === "magnet").length, 1, `${who}: replay not re-held`);
 
-    for (const off of [{ torrents: false }, { capture: false }, { rules: null }]) {
+    // #1958: Torrent settings save .torrent links as files but leave magnet links to the user's
+    // own program (`magnets: false`, `torrents: true`): the click stays the browser's.
+    for (const off of [{ torrents: false }, { capture: false }, { rules: null }, { rules: { types: "ZIP", capture: true, torrents: true, magnets: false } }]) {
       t = await run({ ...opts, taken: true, ...off });
       ({ a, e } = t.click(magnetUrl));
       await t.settle();
@@ -6304,7 +6354,7 @@ for (const here of [true, false]) {
   let bg = await askBg({ rules: { torrents: true, capture: true } }, { type: "magnet", url: magnetUrl });
   assert.deepEqual(bg.reply, { taken: true });
   assert.deepEqual([natives(bg.calls).at(-1).url, natives(bg.calls).at(-1).explicit], [magnetUrl, true]);
-  for (const opts of [{ rules: { torrents: false } }, { rules: { capture: false } }, { paused: true }, { rules: { torrents: true, excludedSites: "page.test" } }]) {
+  for (const opts of [{ rules: { torrents: false } }, { rules: { torrents: true, magnets: false } }, { rules: { capture: false } }, { paused: true }, { rules: { torrents: true, excludedSites: "page.test" } }]) {
     bg = await askBg(opts, { type: "magnet", url: magnetUrl });
     assert.deepEqual(bg.reply, { taken: false }, JSON.stringify(opts));
     assert.deepEqual(natives(bg.calls).filter((x) => x.url), []);
@@ -6313,6 +6363,9 @@ for (const here of [true, false]) {
     bg = await askBg({ rules: { torrents: true } }, { type: "magnet", url: bad });
     assert.deepEqual(bg.reply, { taken: false }, bad);
   }
+  // A host that says `magnets: true` (the switch on) takes them whatever `torrents` would say.
+  bg = await askBg({ rules: { torrents: true, magnets: true, capture: true } }, { type: "magnet", url: magnetUrl });
+  assert.deepEqual(bg.reply, { taken: true });
   bg = await askBg({ reply: { ok: false, why: "not-running" } }, { type: "magnet", url: magnetUrl });
   assert.deepEqual(bg.reply, { taken: false });
   ok("#2025: magnet links clicked in page and handled in background according to Torrent settings");
@@ -7350,6 +7403,92 @@ const until = async (what, ms, check) => {
     ],
   );
   ok("#1540: the cookies the browser sent where the download ended go too, for that host only");
+}
+// Subtitles: external .vtt/.srt sniffing (rejecting sprites & YouTube timedtext), DOM <track> +
+// network subs merge on videoLookup/video, and subLang/subAuto forwarding on videoPick.
+// (a fake player page with <track> elements, as the extension's tests fake its APIs)
+{
+  const askMsg = (listeners, m, sender) => new Promise((r) => listeners.message(m, sender, (x) => r(JSON.parse(JSON.stringify(x)))));
+  // 1. Sniffing .vtt/.srt, rejecting sprites/thumbnails & YouTube /api/timedtext, plus popup tag/meta.
+  const tab = { id: 91, url: "https://watch.example/ep1", title: "Episode 1", incognito: false };
+  const { api, listeners } = fakeApi({ firefox: false, rules: { videoLookup: true }, tabs: { 91: tab } });
+  load(api, false);
+  listeners.tabUpdated(91, { url: tab.url });
+  await settle();
+  listeners.responseStarted({
+    tabId: 91,
+    frameId: 0,
+    type: "xmlhttprequest",
+    url: "https://cdn.example/subs/turkish.tr.vtt",
+    statusCode: 200,
+    responseHeaders: [{ name: "Content-Type", value: "text/vtt; charset=utf-8" }],
+  });
+  listeners.responseStarted({
+    tabId: 91,
+    frameId: 0,
+    type: "xmlhttprequest",
+    url: "https://cdn.example/subs/thumbnails_sprite.vtt",
+    statusCode: 200,
+    responseHeaders: [{ name: "Content-Type", value: "text/vtt" }],
+  });
+  listeners.responseStarted({
+    tabId: 91,
+    frameId: 0,
+    type: "xmlhttprequest",
+    url: "https://www.youtube.com/api/timedtext?v=abc&lang=en",
+    statusCode: 200,
+    responseHeaders: [{ name: "Content-Type", value: "text/vtt" }],
+  });
+  await settle();
+  const { media: listed } = await popupAsk(listeners, { type: "media", tab: 91 });
+  assert.equal(listed.length, 1, "sprite VTT and YouTube timedtext are ignored");
+  assert.deepEqual([listed[0].kind, listed[0].ext, listed[0].lang], ["sub", "vtt", "tr"]);
+  const popupSrc = readText("../../extension/popup.js");
+  const tagOfSrc = popupSrc.slice(popupSrc.indexOf("function tagOf("), popupSrc.indexOf("\n}\n", popupSrc.indexOf("function tagOf(")) + 3);
+  const nameOfSrc = popupSrc.slice(popupSrc.indexOf("function nameOf("), popupSrc.indexOf("\n}\n", popupSrc.indexOf("function nameOf(")) + 3);
+  const shown = new Function(`const TYPES = {}; ${tagOfSrc}\n${nameOfSrc}\nreturn [tagOf, nameOf];`)();
+  assert.equal(shown[0]({ kind: "sub", url: listed[0].url }), "VTT");
+  assert.equal(shown[0]({ kind: "sub", url: "https://cdn.example/sub?id=1" }), "SUB");
+}
+{
+  const askMsg = (listeners, m, sender) => new Promise((r) => listeners.message(m, sender, (x) => r(JSON.parse(JSON.stringify(x)))));
+  // 2. DOM <track> + network subtitle merge on videoLookup & video, plus subLang on videoPick.
+  const ready = { state: "ready", token: "t-sub", choices: [{ label: "720p MP4", ext: "mp4" }], subtitles: [{ code: "ext:0", label: "Turkish" }] };
+  const tab = { id: 92, url: "https://watch.example/ep2", title: "Episode 2", incognito: false };
+  const { api, calls, listeners } = fakeApi({
+    firefox: false,
+    rules: { videoLookup: true },
+    tabs: { 92: tab },
+    lookup: (m) => (m.videoPick ? { ok: true, lookup: { state: "started" } } : { ok: true, lookup: ready }),
+  });
+  load(api, false);
+  listeners.tabUpdated(92, { url: tab.url });
+  await settle();
+  const from = { id: "ours", url: tab.url, frameId: 0, tab };
+  listeners.responseStarted({
+    tabId: 92,
+    frameId: 0,
+    type: "xmlhttprequest",
+    url: "https://cdn.example/subs/en.srt",
+    statusCode: 200,
+    responseHeaders: [{ name: "Content-Type", value: "application/x-subrip" }],
+  });
+  await settle();
+  await askMsg(listeners, {
+    type: "video-lookup",
+    src: "https://cdn.example/video.m3u8",
+    url: tab.url,
+    title: "Episode 2",
+    subs: [{ url: "https://cdn.example/subs/tr.vtt", ext: "vtt", lang: "tr", label: "Turkish" }],
+  }, from);
+  const lk = natives(calls).find((x) => x.videoLookup);
+  assert.equal(lk.subs.length, 2, "merges DOM <track> and network subtitles");
+  assert.deepEqual(lk.subs.map((s) => s.url), ["https://cdn.example/subs/tr.vtt", "https://cdn.example/subs/en.srt"]);
+  assert.equal("subs" in lk.videoLookup, false, "subs stays top-level, not inside videoLookup");
+
+  await askMsg(listeners, { type: "video-pick", token: "t-sub", choice: 0, subLang: "ext:0", subAuto: true }, from);
+  const pk = natives(calls).find((x) => x.videoPick);
+  assert.deepEqual(pk.videoPick, { token: "t-sub", choice: 0, subLang: "ext:0", subAuto: true });
 }
 assert.deepEqual(complaints, [], "nothing written to the console as an error or warning");
 
