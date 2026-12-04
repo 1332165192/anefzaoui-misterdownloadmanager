@@ -3647,7 +3647,7 @@ mod tests {
         let page = Id::unique("test-page");
         let sheet = Id::unique("test-sheet");
         let mut t = 0.0;
-        let mut run = |with_sheet: bool, t: &mut f64| {
+        let run = |with_sheet: bool, t: &mut f64| {
             for _ in 0..4 {
                 *t += 0.1;
                 frame(&ctx, *t, |ctx| {
