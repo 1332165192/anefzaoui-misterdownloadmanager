@@ -806,6 +806,10 @@
 #. window title: the addresses whose downloads stay with the browser
 #, machine
 	Addresses left to the browser	Adresse wat aan die blaaier oorgelaat is
+#. text in categories.rs
+#. hint under the category window's Sites box; keep a.com *.a.com as they are
+#, machine
+	Addresses separated by spaces, for example a.com *.a.com; empty takes files from every site	Adresse geskei deur spasies, byvoorbeeld a.com *.a.com; leeg neem lêers van elke werf
 #. text in phonebrowser.rs
 #. the phone's browser: the shield's sheet: the counts; {ads} = ads and trackers blocked on this page
 #, machine
@@ -6658,6 +6662,10 @@
 #. Allowed certificates window: explanation
 #, machine
 	Sites whose security certificate you chose to trust. Each entry is pinned to that certificate's SHA-256 fingerprint.	Werwe waarvan jy die sekuriteitsertifikaat gekies het om te vertrou. Elke inskrywing is aan daardie sertifikaat se SHA-256-vingerafdruk vasgepen.
+#. text in categories.rs
+#. label in the category window: the web sites a category takes files from
+#, machine
+	Sites:	Werwe:
 #. text in the Link grabber window; text in a download's progress window; text in the Scheduler window; text in the Add torrent window
 #. column title: the file's size
 #. column title: file size

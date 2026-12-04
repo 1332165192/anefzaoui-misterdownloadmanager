@@ -48,7 +48,7 @@ skrifa = { version = "0.44.0", default-features = false, features = ["std"] }
 # A font from the system for a script MDM's own font lists don't name (theme.rs, #1125): the
 # system's own choice (DirectWrite, CoreText) through fontique, in the same egui fork; the font
 # files are mapped, not read into memory.
-egui_system_font_provider = { git = "https://github.com/anefzaoui/egui.git", rev = "32708ba0f3cd1d404ee551249ffa649487eca4c8" }
+egui_system_font_provider = { git = "https://github.com/anefzaoui/egui.git", rev = "a85363f7280e384541454fc2ffc4294f9f76e386" }
 image = { version = "0.25.10", default-features = false, features = ["png"] }
 dirs = "7.0.0"
 # Gzipped IP blocklists, read to convert them for librqbit (crates/torrent blocklist.rs).
@@ -303,7 +303,9 @@ overflow-checks = false
 # after the frame's last paint, not at a dialog's paint inside it (#1639); and (branch
 # mdm/eframe-wait-before-window, on top) a window event before the first window (Android: a
 # configuration change in the first instants after a cold start) waits instead of ending the
-# app's loop (#2179).
+# app's loop (#2179); and (branch mdm/immediate-viewport-runs-its-ui, on top) a dialog whose
+# window can't be made ready yet (a busy driver) runs its UI all the same and is tried again
+# 100 ms later, instead of egui's panic "the user callback was never called" (#2094).
 # craft-libs can take the same commits to share one egui again.
 [patch.crates-io]
 # librqbit 9.1.0 with per-torrent rate limits that change while a torrent runs (#39), and a
@@ -343,16 +345,16 @@ librqbit-upnp = { git = "https://github.com/anefzaoui/rqbit.git", rev = "ce99e75
 # (ikatson/librqbit-utp#3, #4): on Windows, one packet sent to a closed port (or one oversized
 # datagram) no longer stops uTP for the whole session, and ringbuf 0.5.
 librqbit-utp = { git = "https://github.com/ikatson/librqbit-utp.git", rev = "06e1c53c8df6edb2830d6aab64a6d4bed8479908" }
-ecolor = { git = "https://github.com/anefzaoui/egui.git", rev = "32708ba0f3cd1d404ee551249ffa649487eca4c8" }
-emath = { git = "https://github.com/anefzaoui/egui.git", rev = "32708ba0f3cd1d404ee551249ffa649487eca4c8" }
-epaint = { git = "https://github.com/anefzaoui/egui.git", rev = "32708ba0f3cd1d404ee551249ffa649487eca4c8" }
-epaint_default_fonts = { git = "https://github.com/anefzaoui/egui.git", rev = "32708ba0f3cd1d404ee551249ffa649487eca4c8" }
-egui = { git = "https://github.com/anefzaoui/egui.git", rev = "32708ba0f3cd1d404ee551249ffa649487eca4c8" }
-egui-winit = { git = "https://github.com/anefzaoui/egui.git", rev = "32708ba0f3cd1d404ee551249ffa649487eca4c8" }
-egui_glow = { git = "https://github.com/anefzaoui/egui.git", rev = "32708ba0f3cd1d404ee551249ffa649487eca4c8" }
-egui-wgpu = { git = "https://github.com/anefzaoui/egui.git", rev = "32708ba0f3cd1d404ee551249ffa649487eca4c8" }
-egui_extras = { git = "https://github.com/anefzaoui/egui.git", rev = "32708ba0f3cd1d404ee551249ffa649487eca4c8" }
-eframe = { git = "https://github.com/anefzaoui/egui.git", rev = "32708ba0f3cd1d404ee551249ffa649487eca4c8" }
+ecolor = { git = "https://github.com/anefzaoui/egui.git", rev = "a85363f7280e384541454fc2ffc4294f9f76e386" }
+emath = { git = "https://github.com/anefzaoui/egui.git", rev = "a85363f7280e384541454fc2ffc4294f9f76e386" }
+epaint = { git = "https://github.com/anefzaoui/egui.git", rev = "a85363f7280e384541454fc2ffc4294f9f76e386" }
+epaint_default_fonts = { git = "https://github.com/anefzaoui/egui.git", rev = "a85363f7280e384541454fc2ffc4294f9f76e386" }
+egui = { git = "https://github.com/anefzaoui/egui.git", rev = "a85363f7280e384541454fc2ffc4294f9f76e386" }
+egui-winit = { git = "https://github.com/anefzaoui/egui.git", rev = "a85363f7280e384541454fc2ffc4294f9f76e386" }
+egui_glow = { git = "https://github.com/anefzaoui/egui.git", rev = "a85363f7280e384541454fc2ffc4294f9f76e386" }
+egui-wgpu = { git = "https://github.com/anefzaoui/egui.git", rev = "a85363f7280e384541454fc2ffc4294f9f76e386" }
+egui_extras = { git = "https://github.com/anefzaoui/egui.git", rev = "a85363f7280e384541454fc2ffc4294f9f76e386" }
+eframe = { git = "https://github.com/anefzaoui/egui.git", rev = "a85363f7280e384541454fc2ffc4294f9f76e386" }
 winit = { git = "https://github.com/storytold/winit.git", rev = "a517b3846ee8457d84ee4975110bfda6797c44dc" }
 # wgpu-hal 30.0.1 (the v30.0.1 release commit) with one change: a window's Direct3D 12 swap chain
 # is made with DXGI_SCALING_NONE instead of STRETCH, so while a dialog resizes, Windows shows the

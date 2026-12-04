@@ -806,6 +806,10 @@
 #. window title: the addresses whose downloads stay with the browser
 #, machine
 	Addresses left to the browser	உலாவியில் விடப்பட்ட முகவரிகள்
+#. text in categories.rs
+#. hint under the category window's Sites box; keep a.com *.a.com as they are
+#, machine
+	Addresses separated by spaces, for example a.com *.a.com; empty takes files from every site	முகவரிகள் இடைவெளியால் பிரிக்கப்படுகின்றன, உதாரணமாக a.com *.a.com; காலியாக விட்டால் அனைத்து தளங்களிலிருந்தும் கோப்புகளை எடுக்கிறது.
 #. text in phonebrowser.rs
 #. the phone's browser: the shield's sheet: the counts; {ads} = ads and trackers blocked on this page
 #, machine
@@ -6645,6 +6649,10 @@
 #. Allowed certificates window: explanation
 #, machine
 	Sites whose security certificate you chose to trust. Each entry is pinned to that certificate's SHA-256 fingerprint.	நீங்கள் நம்பத் தேர்ந்தெடுத்த பாதுகாப்புச் சான்றிதழ்களைக் கொண்ட தளங்கள். ஒவ்வொரு உள்ளீடும் அந்தச் சான்றிதழின் SHA-256 கைரேகையுடன் இணைக்கப்பட்டுள்ளது.
+#. text in categories.rs
+#. label in the category window: the web sites a category takes files from
+#, machine
+	Sites:	தளங்கள்:
 #. text in the Link grabber window; text in a download's progress window; text in the Scheduler window; text in the Add torrent window
 #. column title: the file's size
 #. column title: file size
@@ -10245,6 +10253,10 @@ extension	No video or sound found on this page yet. Play it, then open this agai
 #, machine
 extension	No video to download here	இங்கே பதிவிறக்க வீடியோ எதுவும் இல்லை
 #. text in the browser extension
+#. video overlay menu chip to download video without subtitles
+#, machine
+extension	None	ஏதுமில்லை
+#. text in the browser extension
 #. under the extension's name in the toolbar button's popup: the browser can't reach the app (why is said below it); short
 #, machine
 extension	Not connected	இணைக்கப்படவில்லை
@@ -10476,6 +10488,10 @@ extension	Start Mister Download Manager	Mister Download Managerஐத் தொ�
 #. the trailing ... means it is still going on: keep it
 #, machine
 extension	Starting...	தொடங்குகிறது...
+#. text in the browser extension
+#. video overlay menu filter label for subtitle track selection
+#, machine
+extension	Subtitles	வசனங்கள்
 #. text in the browser extension
 #. link at the foot of the toolbar button's popup to the creator's GitHub Sponsors page (MDM is free; this is an optional donation)
 #, machine

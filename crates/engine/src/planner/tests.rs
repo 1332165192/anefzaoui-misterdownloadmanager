@@ -655,6 +655,45 @@ fn a_stalled_connection_is_judged_by_its_own_pauses() {
 }
 
 #[test]
+fn a_wait_for_the_disk_is_not_silence() {
+    // A busy disk held worker 0's writes while worker 1 kept receiving into memory: back from
+    // the disk, worker 0 is not stalled (it was, at its first look, and reconnected: its 5 s
+    // wait for the disk taken for its path's silence), and while it waits nobody takes its
+    // part over.
+    let quiet = std::time::Duration::from_millis(30);
+    let mut p = receiving(2, quiet);
+    p.disk_wait(0, true);
+    std::thread::sleep(quiet + std::time::Duration::from_millis(10));
+    assert_eq!(p.claim(1, MB + 1024, 1024), Claim::Granted(1024));
+    assert!(!p.stalled(0), "it waits for the disk");
+    let mut free = p.clone();
+    free.release(1);
+    assert_eq!(
+        free.take_stalled(1),
+        None,
+        "a new connection would wait too"
+    );
+    p.disk_wait(0, false);
+    assert!(!p.stalled(0), "just back from the disk");
+    // Its next bytes come at once: the wait isn't one of its pauses either.
+    assert_eq!(p.claim(0, 1024, 1024), Claim::Granted(1024));
+    let gap = p
+        .segments()
+        .iter()
+        .find(|s| s.worker == Some(0))
+        .unwrap()
+        .longest_gap;
+    assert!(
+        gap < quiet,
+        "{gap:?}: the wait for the disk counted as a pause"
+    );
+    // Silent once it listens again, it is stalled as any other.
+    std::thread::sleep(quiet + std::time::Duration::from_millis(10));
+    assert_eq!(p.claim(1, MB + 2048, 1024), Claim::Granted(1024));
+    assert!(p.stalled(0), "silent while another receives");
+}
+
+#[test]
 fn a_free_connection_takes_over_what_a_stalled_one_has_not_received() {
     let quiet = std::time::Duration::from_millis(30);
     let mut p = receiving(3, quiet);

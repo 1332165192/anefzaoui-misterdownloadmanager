@@ -926,5 +926,11 @@
   },
   "status_unreachable": {
     "message": "Server non raggiungibile"
+  },
+  "video_subs": {
+    "message": "Sottotitoli"
+  },
+  "video_sub_none": {
+    "message": "Nessuno"
   }
 }

@@ -926,5 +926,11 @@
   },
   "status_unreachable": {
     "message": "सर्व्हरपर्यंत पोहोचले नाही"
+  },
+  "video_subs": {
+    "message": "सबटायटल्स"
+  },
+  "video_sub_none": {
+    "message": "काहीही नाही"
   }
 }
