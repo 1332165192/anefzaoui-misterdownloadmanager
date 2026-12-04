@@ -2606,6 +2606,8 @@ Everything below ships together, in version 0.6.0, the next release.
 - ✅ macOS: a window brought forward again (the browser's same address while its Download File
   Info is open, a progress window, an update notice) comes up alone; MDM's main window stays
   behind the browser ([#1825](https://github.com/anefzaoui/misterdownloadmanager/issues/1825))
+- ✅ Less memory on Windows: the system's fonts are mapped from the disk instead of copied
+  ([#2448](https://github.com/anefzaoui/misterdownloadmanager/issues/2448))
 
 ## Being worked on
 

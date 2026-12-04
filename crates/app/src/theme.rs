@@ -556,7 +556,7 @@ fn symbol_fonts() -> Vec<egui::FontData> {
     #[cfg(any(windows, target_os = "macos"))]
     return SYMBOL_FONTS
         .iter()
-        .filter_map(|f| read_font(&font_dir().join(f)).map(font_data))
+        .filter_map(|f| fonts_folder_font(&font_dir().join(f)))
         .collect();
     #[cfg(target_os = "linux")]
     return fc_font(SYMBOL_PATTERN)
@@ -812,18 +812,46 @@ pub(crate) fn font_face_index(path: &std::path::Path) -> u32 {
 /// [`text_face`] chooses). Any other file is passed over, and the log says so (once a run: the
 /// fonts are loaded again with each change of language): the next font in line is used instead.
 pub(crate) fn read_font(path: &std::path::Path) -> Option<Vec<u8>> {
-    static SAID: std::sync::Mutex<Option<std::collections::HashSet<std::path::PathBuf>>> =
-        std::sync::Mutex::new(None);
     let bytes = std::fs::read(path).ok()?;
     // Given to egui by `font_data`, at the same face.
-    let face = text_face(&bytes);
-    if loadable_font(&bytes, face) {
+    font_ok(path, &bytes, text_face(&bytes)).then_some(bytes)
+}
+
+/// A font from the system's fonts folder as egui draws with it ([`read_font`]'s checks, at the
+/// face [`text_face`] chooses). Windows maps the file from disk (#2448: `win32::map_file`), so
+/// egui draws from the pages the system and every other program share instead of a private copy
+/// (some 6 MB at start); where it can't be mapped it is read. A file elsewhere is read.
+///
+/// Linux and macOS read it: there nothing stops another program from cutting a mapped file
+/// short (a font package rewritten in place), and the next glyph egui read past its new end
+/// would end MDM (SIGBUS). Windows keeps the file from being written while it is mapped.
+pub(crate) fn fonts_folder_font(path: &std::path::Path) -> Option<egui::FontData> {
+    #[cfg(windows)]
+    if path.starts_with(font_dir())
+        && let Some(map) = crate::win32::map_file(path, MAX_CHOSEN_FONT_BYTES)
+    {
+        let face = text_face(map.as_ref());
+        if !font_ok(path, map.as_ref(), face) {
+            return None;
+        }
+        return Some(egui::FontData::from_blob(std::sync::Arc::new(map), face));
+    }
+    read_font(path).map(font_data)
+}
+
+/// Whether egui can draw with `bytes`, the font file at `path`, at face `face`
+/// ([`loadable_font`]): the face is kept for [`font_face_index`]; any other file is passed over,
+/// and the log says so (once a run: the fonts are loaded again with each change of language).
+fn font_ok(path: &std::path::Path, bytes: &[u8], face: u32) -> bool {
+    static SAID: std::sync::Mutex<Option<std::collections::HashSet<std::path::PathBuf>>> =
+        std::sync::Mutex::new(None);
+    if loadable_font(bytes, face) {
         FACES
             .lock()
             .unwrap_or_else(|e| e.into_inner())
             .get_or_insert_with(Default::default)
             .insert(path.to_owned(), face);
-        return Some(bytes);
+        return true;
     }
     let mut said = SAID.lock().unwrap_or_else(|e| e.into_inner());
     if said
@@ -835,7 +863,7 @@ pub(crate) fn read_font(path: &std::path::Path) -> Option<Vec<u8>> {
             path.display()
         );
     }
-    None
+    false
 }
 
 /// The largest file View → Font reads, in bytes. A font of every script is some 20–40 MB; a
@@ -1301,7 +1329,7 @@ fn fallback_font(
             return Err(Later);
         }
         #[cfg(not(target_os = "android"))]
-        let data = read_font(&file.path).map(font_data);
+        let data = fonts_folder_font(&file.path);
         #[cfg(target_os = "android")]
         let data = android_font_data(&file.path, file.index);
         let data = data.map(|data| {
@@ -1765,13 +1793,10 @@ fn emoji_font(c: char, read: bool) -> Result<Option<(String, egui::FontData)>, L
         Some(found) => found,
         None if !read => return Err(Later),
         None => {
-            let found = colour_emoji_file().and_then(|(file, bytes)| {
+            let found = colour_emoji_file().and_then(|(file, data)| {
                 tracing::info!("fonts: {} loaded for colour emoji", file.display());
                 let name = file.file_name()?.to_string_lossy().into_owned();
-                Some((
-                    format!("emoji:{name}"),
-                    font_data(bytes).tweak(on_demand_tweak()),
-                ))
+                Some((format!("emoji:{name}"), data.tweak(on_demand_tweak())))
             });
             if found.is_none() {
                 tracing::info!("fonts: no colour emoji font on this system");
@@ -1787,12 +1812,12 @@ fn emoji_font(c: char, read: bool) -> Result<Option<(String, egui::FontData)>, L
     Ok(found.filter(|(_, data)| covers(data.bytes(), data.index, &text)))
 }
 
-/// The colour emoji font's file and bytes: [`colour_emoji_files`]' first that is one.
+/// The colour emoji font's file and font: [`colour_emoji_files`]' first that is one.
 #[cfg(not(target_os = "macos"))]
-fn colour_emoji_file() -> Option<(std::path::PathBuf, Vec<u8>)> {
+fn colour_emoji_file() -> Option<(std::path::PathBuf, egui::FontData)> {
     colour_emoji_files().into_iter().find_map(|file| {
-        let bytes = read_font(&file)?;
-        colour_font(&bytes, text_face(&bytes)).then_some((file, bytes))
+        let data = fonts_folder_font(&file)?;
+        colour_font(data.bytes(), data.index).then_some((file, data))
     })
 }
 
@@ -2117,11 +2142,11 @@ pub fn reload_fonts(ctx: &egui::Context) {
 /// Windows, the system's own elsewhere.
 fn system_ui_font() -> Option<egui::FontData> {
     #[cfg(windows)]
-    return read_font(&font_dir().join("segoeui.ttf")).map(font_data);
+    return fonts_folder_font(&font_dir().join("segoeui.ttf"));
     #[cfg(target_os = "macos")]
     return ["SFNS.ttf", "Helvetica.ttc"]
         .iter()
-        .find_map(|f| read_font(&font_dir().join(f)).map(font_data));
+        .find_map(|f| fonts_folder_font(&font_dir().join(f)));
     #[cfg(target_os = "linux")]
     return fc_font("sans-serif").map(|(_, bytes)| font_data(bytes));
     #[cfg(target_os = "android")]
@@ -2135,10 +2160,7 @@ fn script_fonts(code: &str, all: bool) -> Vec<(String, egui::FontData)> {
     #[cfg(target_os = "linux")]
     let fonts = script_fonts_in(std::path::Path::new(""), code, all);
     #[cfg(not(target_os = "android"))]
-    return fonts
-        .into_iter()
-        .map(|(key, bytes)| (key, font_data(bytes)))
-        .collect();
+    return fonts;
     #[cfg(target_os = "android")]
     return android_script_fonts(crate::android::font_families(), code, all);
 }
@@ -2172,7 +2194,7 @@ fn android_script_fonts(
 
 /// [`script_fonts`] from the fonts folder `dir` (Windows and macOS; Linux asks fontconfig).
 #[cfg(not(target_os = "android"))]
-fn script_fonts_in(dir: &std::path::Path, code: &str, all: bool) -> Vec<(String, Vec<u8>)> {
+fn script_fonts_in(dir: &std::path::Path, code: &str, all: bool) -> Vec<(String, egui::FontData)> {
     #[cfg(any(windows, target_os = "macos"))]
     {
         SCRIPT_FONTS
@@ -2185,14 +2207,13 @@ fn script_fonts_in(dir: &std::path::Path, code: &str, all: bool) -> Vec<(String,
                 #[cfg(windows)]
                 if let Some((script, probe)) = script_probe(key) {
                     let found = files.iter().find_map(|f| {
-                        let bytes = read_font(&font_path(dir, f))?;
-                        let face = text_face(&bytes);
-                        covers(&bytes, face, probe).then_some((*f, face, bytes))
+                        let data = fonts_folder_font(&font_path(dir, f))?;
+                        covers(data.bytes(), data.index, probe).then_some((*f, data))
                     });
                     return match found {
-                        Some((file, face, bytes)) => {
-                            tracing::info!("fonts: {script} from {file} face {face}");
-                            Some(((*key).to_owned(), bytes))
+                        Some((file, data)) => {
+                            tracing::info!("fonts: {script} from {file} face {}", data.index);
+                            Some(((*key).to_owned(), data))
                         }
                         None => {
                             tracing::warn!(
@@ -2204,8 +2225,8 @@ fn script_fonts_in(dir: &std::path::Path, code: &str, all: bool) -> Vec<(String,
                         }
                     };
                 }
-                let bytes = files.iter().find_map(|f| read_font(&font_path(dir, f)))?;
-                Some(((*key).to_owned(), bytes))
+                let data = files.iter().find_map(|f| fonts_folder_font(&font_path(dir, f)))?;
+                Some(((*key).to_owned(), data))
             })
             .collect()
     }
@@ -2218,7 +2239,7 @@ fn script_fonts_in(dir: &std::path::Path, code: &str, all: bool) -> Vec<(String,
             .iter()
             .filter(|(ours, _)| all || *ours == code)
             .filter_map(|(_, fc)| pick_font(fc_files().get(&format!(":lang={fc}"))?, &mut looked))
-            .map(|(f, bytes)| (format!("fc:{}", f.display()), bytes))
+            .map(|(f, bytes)| (format!("fc:{}", f.display()), font_data(bytes)))
             .collect()
     }
 }
@@ -2787,6 +2808,51 @@ mod font_file_tests {
             .to_vec()
     }
 
+    /// #2448: a font is mapped from disk, not copied, with the same bytes; the file can't be
+    /// written while it is, and one replaced meanwhile (renamed away, a new file in its place)
+    /// leaves the mapping on the old bytes.
+    #[cfg(windows)]
+    #[test]
+    fn a_mapped_font_keeps_its_bytes_while_its_file_is_replaced() {
+        let ttf = real_ttf("Ubuntu-Light");
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("a.ttf");
+        std::fs::write(&path, &ttf).unwrap();
+        let map = crate::win32::map_file(&path, u64::MAX).expect("mapped");
+        assert!(map.as_ref() == ttf.as_slice());
+        assert!(
+            crate::win32::map_file(&path, 1000).is_none(),
+            "larger than asked"
+        );
+        let written = std::fs::OpenOptions::new().write(true).open(&path);
+        assert!(written.is_err(), "written while mapped");
+        std::fs::rename(&path, dir.path().join("old.ttf")).unwrap();
+        std::fs::write(&path, b"a new file").unwrap();
+        assert!(map.as_ref() == ttf.as_slice());
+        let data = egui::FontData::from_blob(std::sync::Arc::new(map), 0);
+        assert!(loadable_font(data.bytes(), 0));
+        drop(data);
+        std::fs::remove_file(dir.path().join("old.ttf")).expect("unmapped, closed");
+        let empty = dir.path().join("empty.ttf");
+        std::fs::write(&empty, b"").unwrap();
+        assert!(crate::win32::map_file(&empty, u64::MAX).is_none());
+        assert!(crate::win32::map_file(&dir.path().join("none.ttf"), u64::MAX).is_none());
+    }
+
+    /// #2448: the system's fonts come mapped where Windows allows, the same font as read.
+    #[cfg(windows)]
+    #[test]
+    fn system_fonts_are_the_same_mapped() {
+        let path = super::font_dir().join("segoeui.ttf");
+        let Some(read) = read_font(&path) else {
+            eprintln!("no Segoe UI here: nothing to check");
+            return;
+        };
+        let data = super::fonts_folder_font(&path).expect("Segoe UI");
+        assert!(data.bytes() == read.as_slice());
+        assert_eq!(data.index, super::text_face(&read));
+    }
+
     #[test]
     fn only_fonts_egui_can_read_are_taken() {
         let ttf = real_ttf("Ubuntu-Light");
@@ -3317,8 +3383,8 @@ mod glyph_tests {
         let up_front = super::script_fonts_in(dir.path(), "zh-hans", false);
         let keys: Vec<&str> = up_front.iter().map(|(k, _)| k.as_str()).collect();
         assert_eq!(keys, ["han-sc"]);
-        let bytes = &up_front[0].1;
-        assert!(super::covers(bytes, super::text_face(bytes), words));
+        let data = &up_front[0].1;
+        assert!(super::covers(data.bytes(), data.index, words));
         // Traditional Chinese has no font of its own here: none is loaded for it up front (MS
         // Gothic lacks its own characters), and its words come on demand from SimSun.
         assert!(super::script_fonts_in(dir.path(), "zh-hant", false).is_empty());

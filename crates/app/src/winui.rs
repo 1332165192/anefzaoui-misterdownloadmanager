@@ -65,12 +65,10 @@ pub fn install_fonts(defs: &mut egui::FontDefinitions, font_dir: Option<&std::pa
         ("tahoma-bold", "tahomabd.ttf"),
         ("arial-bold", "arialbd.ttf"),
     ] {
-        let fonts = match font_dir.and_then(|d| crate::theme::read_font(&d.join(file))) {
-            Some(bytes) => {
-                defs.font_data.insert(
-                    family.into(),
-                    std::sync::Arc::new(crate::theme::font_data(bytes)),
-                );
+        let fonts = match font_dir.and_then(|d| crate::theme::fonts_folder_font(&d.join(file))) {
+            Some(data) => {
+                defs.font_data
+                    .insert(family.into(), std::sync::Arc::new(data));
                 vec![family.to_owned()]
             }
             _ => ui.clone(),
