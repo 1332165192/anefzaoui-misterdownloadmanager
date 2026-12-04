@@ -1753,8 +1753,9 @@ impl Progress {
         frac: Option<f64>,
         phone: bool,
     ) -> (Vec<(&'static str, String)>, bool) {
-        // The desktop's window writes sizes with three decimals and IDM's "( 75.66 % )"; a
-        // phone writes them as its list does ("40.00 MB", "(75.66%)", #2481).
+        // The desktop's window writes sizes and speeds with three decimals and IDM's
+        // "( 75.66 % )"; a phone writes them as its list does ("40.00 MB", "(75.66%)",
+        // "487 KB/s", #2481).
         let size3 = if phone { model::size } else { size3 };
         let web_page = item.got_web_page();
         // A failure that takes a paragraph to explain: the reason under "Error", in the rows of
@@ -1852,8 +1853,13 @@ impl Progress {
                 crate::i18n::mark("Transfer rate"),
                 // Every byte in (#736): nothing comes in while the file is checked or joined.
                 if item.status == Status::Downloading && !item.past_last_byte() {
-                    // The limit holding it back beside the speed (#1191).
-                    let rate = model::rate(item.rate());
+                    // The limit holding it back beside the speed (#1191). A phone writes the
+                    // speed as its list and notifications do ("487 KB/s").
+                    let rate = if phone {
+                        model::phone_speed(item.rate())
+                    } else {
+                        model::rate(item.rate())
+                    };
                     match self.limit {
                         Some(limit) => limit.after(&rate),
                         None => rate,
