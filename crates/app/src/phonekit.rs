@@ -3742,6 +3742,37 @@ mod tests {
         out.textures_delta.clear();
     }
 
+    /// A sheet shut and opened again over its page comes over the page again (#2454: the page
+    /// rose above it each frame, and the sheet came back under it, unseen).
+    #[test]
+    fn a_sheet_opened_again_is_over_its_page() {
+        let ctx = egui::Context::default();
+        let page = Id::unique("test-page");
+        let sheet = Id::unique("test-sheet");
+        let mut t = 0.0;
+        let run = |with_sheet: bool, t: &mut f64| {
+            for _ in 0..4 {
+                *t += 0.1;
+                frame(&ctx, *t, |ctx| {
+                    let _ = super::page(ctx, page, "", false, with_sheet, |_| {}, 0.0, |_, _| {});
+                    if with_sheet {
+                        let _ = sheet_with_footer(ctx, sheet, None, |_| {}, 0.0, |_, _| {});
+                    }
+                });
+            }
+        };
+        run(true, &mut t);
+        run(false, &mut t);
+        run(true, &mut t);
+        // The sheet's face, at the screen's bottom.
+        let r = ctx.content_rect();
+        let bottom = pos2(r.center().x, r.max.y - 10.0);
+        assert_eq!(
+            ctx.layer_id_at(bottom),
+            Some(egui::LayerId::new(egui::Order::Foreground, sheet))
+        );
+    }
+
     /// A short wait shows no loader; a longer one shows it after 300 ms and keeps it 500 ms at
     /// least, even when the work ends just after.
     #[test]
@@ -4018,9 +4049,6 @@ pub fn page<R, F>(
         egui::LayerId::new(egui::Order::Foreground, id),
         egui::emath::TSTransform::from_translation(vec2(dx, 0.0)),
     );
-    // Over what was drawn before it (a page opened from another, Helpers from Download video);
-    // the sheets and dialogs drawn after it come over it in turn.
-    ctx.move_to_top(egui::LayerId::new(egui::Order::Foreground, id));
     // Each opening starts at the page's top: a new opening (the page not drawn in the pass
     // before) scrolls a list of its own.
     let gkey = id.with("kit-page-opening");
@@ -4028,11 +4056,16 @@ pub fn page<R, F>(
     let (round, last) = ctx
         .data(|d| d.get_temp::<(u64, u64)>(gkey))
         .unwrap_or((0, 0));
-    let round = if last > 0 && last + 1 >= pass {
-        round
-    } else {
-        round + 1
-    };
+    let new = !(last > 0 && last + 1 >= pass);
+    let round = if new { round + 1 } else { round };
+    // Over what was drawn before it (a page opened from another, Helpers from Download video),
+    // as it opens only: the sheets and dialogs drawn after it come over it in turn. Raised every
+    // frame, it went over a sheet of its own that was shut for a while (Quality's, #2454): egui
+    // keeps the order of the layers that all ask for the top in one frame, so the sheet,
+    // opened again, stayed under the page, unseen, and its page looked dead to the touch.
+    if new {
+        ctx.move_to_top(egui::LayerId::new(egui::Order::Foreground, id));
+    }
     ctx.data_mut(|d| d.insert_temp(gkey, (round, pass)));
     let out = egui::Area::new(id)
         .order(egui::Order::Foreground)

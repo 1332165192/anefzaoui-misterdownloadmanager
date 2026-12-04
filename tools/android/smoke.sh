@@ -319,8 +319,11 @@ video_pick() {
   printf '%s\n' "$answer" > "$OUT/video-$label-pick.json"
   [ "$(json_get "$answer" state)" = started ] || fail "the video's choice wasn't started: $answer"
 }
-# The first file in the Download folder named `<$1>...<.$2>` (`smoke video merge.mp4`).
-dl_named() { dl_files | grep -F "/$1" | grep -E "\.$2\$" | head -n 1 || true; }
+# The first file in the Download folder named `<$1>...<.$2>` (`smoke video merge.mp4`), never one
+# of yt-dlp's parts before it merges them (`smoke video merge.f1280.mp4`, the picture alone) or
+# the merger's `.temp.mp4`: waiting for "a file of that name" took the picture's part for the
+# merged video whenever the check came between the parts' downloads and the merge (h264 alone).
+dl_named() { dl_files | grep -F "/$1" | grep -E "\.$2\$" | grep -vE "\.(f[0-9]+|temp)\.$2\$" | head -n 1 || true; }
 merged_there() { [ -n "$(dl_named "smoke video merge" mp4)" ]; }
 mp3_there() { [ -n "$(dl_named "smoke video mp3" mp3)" ]; }
 # The codecs of a file pulled from the phone, by the host's ffprobe: `h264,aac`.
