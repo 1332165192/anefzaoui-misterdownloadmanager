@@ -575,6 +575,9 @@ Everything below ships together, in version 0.6.0, the next release.
 
 - ✅ **External subtitles captured from web players**: the browser add-on captures `<track>` elements and subtitle network requests beside the video (skipping sprite/thumbnail tracks), offers them under **Subtitles** in the **Download video** button's menu and in **Download video**, converts them to `.srt`, and embeds the chosen track with ffmpeg when **Embed** is on
   ([#2284](https://github.com/anefzaoui/misterdownloadmanager/issues/2284))
+- ✅ Android: forward pushes from the right (from the left right to left), Back reverses the push (the
+  system gesture too), and the bottom bar's sections switch with a fade instead of a push
+  ([#2455](https://github.com/anefzaoui/misterdownloadmanager/issues/2455), [#2456](https://github.com/anefzaoui/misterdownloadmanager/issues/2456))
 - ✅ **Many connections ask only for what they need**: each starts with its own equal share (also
   on a resume with more connections), the last seconds send no tiny extra requests, and a
   connection that goes quiet no longer holds the end of a download (one waiting for a busy disk

@@ -142,6 +142,19 @@ pub fn reduced_motion() -> bool {
     REDUCED_MOTION.load(Ordering::Relaxed)
 }
 
+/// Android's animator duration scale (1 as made; 0.5 or 5 in the developer options): the kit's
+/// motions (pages, sheets, dialogs) take that much longer, as the system's own do.
+static MOTION_SCALE: AtomicU32 = AtomicU32::new(0x3f80_0000); // 1.0
+
+#[cfg_attr(not(target_os = "android"), allow(dead_code))]
+pub fn set_motion_scale(scale: f32) {
+    MOTION_SCALE.store(scale.clamp(0.1, 10.0).to_bits(), Ordering::Relaxed);
+}
+
+fn motion_scale() -> f64 {
+    f64::from(f32::from_bits(MOTION_SCALE.load(Ordering::Relaxed)))
+}
+
 /// Material 3's type roles: size and line height in sp, and whether the role is medium weight
 /// (drawn with the interface font's bold, the font MDM has).
 // The whole of Material's scale, though not every role is drawn yet.
@@ -1431,20 +1444,84 @@ pub fn opening(ctx: &egui::Context, id: Id, secs: f64) -> f32 {
     if reduced_motion() {
         return 1.0;
     }
-    let now = ctx.input(|i| i.time);
     let pass = ctx.cumulative_pass_nr();
     let key = id.with("kit-opening");
-    let since = match ctx.data(|d| d.get_temp::<(f64, u64)>(key)) {
-        Some((since, last)) if last + 1 >= pass => since,
-        _ => now,
-    };
-    ctx.data_mut(|d| d.insert_temp(key, (since, pass)));
-    let t = ((now - since) / secs).clamp(0.0, 1.0) as f32;
+    let secs = secs * motion_scale();
+    let t = motion_clock(ctx, key, pass).map_or(0.0, |dt| (dt / secs).clamp(0.0, 1.0) as f32);
     if t < 1.0 {
         ctx.request_repaint();
     }
     // Material's emphasized deceleration, close enough: fast, then settling.
     1.0 - (1.0 - t).powi(4)
+}
+
+/// The time a motion (kept at `key`) has run, None in its first frame. It starts counting at its
+/// second frame, not its first: the first frame of a page can take long to draw (the language
+/// page loads every script's font), and counted from before it, the motion was over before
+/// anything of it showed. A motion not drawn in the frame before starts again.
+fn motion_clock(ctx: &egui::Context, key: Id, pass: u64) -> Option<f64> {
+    let now = ctx.input(|i| i.time);
+    let since = match ctx.data(|d| d.get_temp::<(f64, u64)>(key)) {
+        // Its first frame marked it NaN: the clock starts now.
+        Some((since, last)) if last + 1 >= pass && since.is_nan() => now,
+        Some((since, last)) if last + 1 >= pass => since,
+        _ => f64::NAN,
+    };
+    ctx.data_mut(|d| d.insert_temp(key, (since, pass)));
+    (!since.is_nan()).then_some(now - since)
+}
+
+/// `id`'s opening counted as done: a page shown again under one that went back (it was there all
+/// along; only what was over it moves), never pushed in a second time.
+pub fn opened(ctx: &egui::Context, id: Id) {
+    let pass = ctx.cumulative_pass_nr();
+    ctx.data_mut(|d| d.insert_temp(id.with("kit-opening"), (f64::NEG_INFINITY, pass)));
+}
+
+/// How long a page takes to go back out (seconds): its push reversed, a little quicker, as
+/// Android's pages do.
+pub const PAGE_BACK: f64 = 0.2;
+
+/// A page going back (`id`'s): how far it has gone, 0 to 1, eased in over [`PAGE_BACK`]; None
+/// while it isn't going. `start` starts it (once; a page already going keeps its time). It goes
+/// on only while it is drawn every frame: a page no longer drawn forgets it. 1 at once with
+/// animations off.
+pub fn leaving(ctx: &egui::Context, id: Id, start: bool) -> Option<f32> {
+    let key = id.with("kit-leaving");
+    let pass = ctx.cumulative_pass_nr();
+    let going = ctx
+        .data(|d| d.get_temp::<(f64, u64)>(key))
+        .is_some_and(|(_, last)| last + 1 >= pass);
+    if !going && !start {
+        ctx.data_mut(|d| d.remove::<(f64, u64)>(key));
+        return None;
+    }
+    let dt = motion_clock(ctx, key, pass);
+    if reduced_motion() {
+        return Some(1.0);
+    }
+    let secs = PAGE_BACK * motion_scale();
+    let t = dt.map_or(0.0, |dt| (dt / secs).clamp(0.0, 1.0) as f32);
+    if t < 1.0 {
+        ctx.request_repaint();
+    }
+    // Material's emphasized acceleration, close enough: slow, then away.
+    Some(t * t * t)
+}
+
+/// `id`'s going back forgotten (it has gone).
+pub fn left(ctx: &egui::Context, id: Id) {
+    ctx.data_mut(|d| d.remove::<(f64, u64)>(id.with("kit-leaving")));
+}
+
+/// Where a pushed page is drawn and how opaque (Material's shared axis along the reading): it
+/// comes in from `share` of `width` on the trailing side (the right; the left in right to
+/// left), fading in, as `shown` goes 0 to 1; going back, as `gone` goes 0 to 1, it does the
+/// same in reverse, out to the trailing side. The x offset and the opacity.
+pub fn push_motion(width: f32, share: f32, shown: f32, gone: f32) -> (f32, f32) {
+    let away = (1.0 - shown).max(gone).clamp(0.0, 1.0);
+    let dx = width * share * away;
+    (if rtl() { -dx } else { dx }, 1.0 - away)
 }
 
 /// The screen's room for what floats over a page (sheets, dialogs, the snackbar), and the
@@ -3905,13 +3982,15 @@ pub fn page<R, F>(
     let room = room(ctx);
     let screen = ctx.viewport_rect();
     let shown = opening(ctx, id, 0.25);
+    let going = leaving(ctx, id, false);
     let key_back =
         !modal && ctx.input_mut(|i| i.consume_key(egui::Modifiers::NONE, egui::Key::Escape));
-    // Opening, it comes in from the trailing side, as Android's pages do.
-    let from = room.width() * 0.15 * (1.0 - shown);
+    // Opening, it comes in from the trailing side, as Android's pages do; going back, it goes
+    // out the same way (the caller hears Back once it has gone).
+    let (dx, opacity) = push_motion(room.width(), 0.15, shown, going.unwrap_or(0.0));
     ctx.set_transform_layer(
         egui::LayerId::new(egui::Order::Foreground, id),
-        egui::emath::TSTransform::from_translation(vec2(if rtl() { -from } else { from }, 0.0)),
+        egui::emath::TSTransform::from_translation(vec2(dx, 0.0)),
     );
     // Over what was drawn before it (a page opened from another, Helpers from Download video);
     // the sheets and dialogs drawn after it come over it in turn.
@@ -3929,13 +4008,15 @@ pub fn page<R, F>(
         round + 1
     };
     ctx.data_mut(|d| d.insert_temp(gkey, (round, pass)));
-    egui::Area::new(id)
+    let out = egui::Area::new(id)
         .order(egui::Order::Foreground)
         .fixed_pos(screen.min)
         .movable(false)
         .constrain(false)
         .fade_in(false)
+        .interactable(going.is_none())
         .show(ctx, |ui| {
+            ui.multiply_opacity(opacity);
             ui.set_min_size(screen.size());
             ui.set_max_size(screen.size());
             // The page takes the taps that miss its controls; behind the bars too.
@@ -3999,7 +4080,40 @@ pub fn page<R, F>(
                 back: tapped || key_back,
             }
         })
-        .inner
+        .inner;
+    PageOut {
+        back: went_back(ctx, id, going, out.back),
+        ..out
+    }
+}
+
+/// `id`'s page moves with the whole screen this frame (Android's own motion between the app's
+/// screen and the browser's carries it: Download video opened from the browser): it neither
+/// comes in nor goes out by itself, which would move it twice.
+#[cfg_attr(not(target_os = "android"), allow(dead_code))]
+pub fn moves_with_screen(ctx: &egui::Context, id: Id) {
+    opened(ctx, id);
+    let pass = ctx.cumulative_pass_nr();
+    ctx.data_mut(|d| d.insert_temp(id.with("kit-with-screen"), pass));
+}
+
+/// Back on a page that slides in ([`page`], [`page_plain`]): asked (`asked`) it starts the page
+/// going out ([`leaving`]); true once it has gone (`going` reached 1), when its owner lets it go.
+fn went_back(ctx: &egui::Context, id: Id, going: Option<f32>, asked: bool) -> bool {
+    let pass = ctx.cumulative_pass_nr();
+    let with_screen = ctx
+        .data(|d| d.get_temp::<u64>(id.with("kit-with-screen")))
+        .is_some_and(|at| at == pass);
+    let gone = match going {
+        Some(g) => g >= 1.0,
+        None if asked && with_screen => true,
+        None if asked => leaving(ctx, id, true).is_some_and(|g| g >= 1.0),
+        None => false,
+    };
+    if gone {
+        left(ctx, id);
+    }
+    gone
 }
 
 /// The height [`footer_pair`] `id` needs (as it found when last drawn): one row of two buttons,
@@ -4277,20 +4391,24 @@ pub fn page_plain<R>(
     if new {
         ctx.move_to_top(egui::LayerId::new(egui::Order::Foreground, id));
     }
+    let going = leaving(ctx, id, false);
     let back_key =
         top && !modal && ctx.input_mut(|i| i.consume_key(egui::Modifiers::NONE, egui::Key::Escape));
-    let from = room.width() * 0.25 * (1.0 - shown);
+    // In from the trailing side; going back, out the same way (see `page`).
+    let (dx, opacity) = push_motion(room.width(), 0.25, shown, going.unwrap_or(0.0));
     ctx.set_transform_layer(
         egui::LayerId::new(egui::Order::Foreground, id),
-        egui::emath::TSTransform::from_translation(vec2(if rtl() { -from } else { from }, 0.0)),
+        egui::emath::TSTransform::from_translation(vec2(dx, 0.0)),
     );
-    egui::Area::new(id)
+    let (answer, asked) = egui::Area::new(id)
         .order(egui::Order::Foreground)
         .fixed_pos(screen.min)
         .movable(false)
         .constrain(false)
         .fade_in(false)
+        .interactable(going.is_none())
         .show(ctx, |ui| {
+            ui.multiply_opacity(opacity);
             ui.set_min_size(screen.size());
             // The page takes the taps its rows don't (nothing under it gets them), and is a
             // window for a screen reader, named by its title.
@@ -4327,7 +4445,8 @@ pub fn page_plain<R>(
             let nav = app_bar(ui, bar, id.with("bar"), &spec).nav;
             (scroll.inner, nav || back_key)
         })
-        .inner
+        .inner;
+    (answer, went_back(ctx, id, going, asked))
 }
 
 /// A row that only shows a value: its label (Body Medium, the secondary colour) over the value

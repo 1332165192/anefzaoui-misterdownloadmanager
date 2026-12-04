@@ -113,6 +113,14 @@ class MainActivity : GameActivity() {
      * The app's side hears the change as it hears typing (crates/app/src/android.rs).
      */
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        // Back reaches the app once, through the back dispatcher (handleOnBackPressed above,
+        // which Android 13 and later call for the button, the key and the gesture alike).
+        // Android 16 also hands the Back key to the activity's views, and GameActivity passed it
+        // on to the app as a key of its own: one Back closed two things (Quality's sheet and
+        // its page). Before Android 13 the key is Back's only way in: it goes on as before.
+        if (event.keyCode == KeyEvent.KEYCODE_BACK && Build.VERSION.SDK_INT >= 33) {
+            return true
+        }
         if (event.keyCode == KeyEvent.KEYCODE_DEL &&
             (event.flags and KeyEvent.FLAG_SOFT_KEYBOARD) != 0
         ) {
@@ -202,7 +210,8 @@ class MainActivity : GameActivity() {
         // ended the process): it opens now.
         if (intent?.getBooleanExtra(Browser.EXTRA_OPEN, false) == true) {
             intent.removeExtra(Browser.EXTRA_OPEN)
-            Browser.open(this, intent.getStringExtra(Browser.EXTRA_URL))
+            // Where the person was: back as it was, no push.
+            Browser.open(this, intent.getStringExtra(Browser.EXTRA_URL), Motion.SECTION)
             return
         }
         // A web page's link tapped in another app, with MDM as the browser (no type: a file's
@@ -210,7 +219,7 @@ class MainActivity : GameActivity() {
         if (intent?.action == Intent.ACTION_VIEW && intent.type == null &&
             (intent.data?.scheme == "http" || intent.data?.scheme == "https")
         ) {
-            Browser.open(this, intent.dataString)
+            Browser.open(this, intent.dataString, Motion.PUSH)
             return
         }
         val file = when (intent?.action) {

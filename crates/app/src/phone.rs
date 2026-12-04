@@ -573,24 +573,103 @@ impl PhonePage {
     }
 }
 
+/// A page of the stack coming in (its key's): the id its opening is counted by.
+fn page_in_id(key: &str) -> egui::Id {
+    egui::Id::unique(("phone-page", key))
+}
+
+/// The stack's page going back (one at a time): the id its going is counted by.
+fn page_out_id() -> egui::Id {
+    egui::Id::unique("phone-page-out")
+}
+
+/// How far a pushed page of the stack comes from: a quarter of the width, on the trailing side.
+const PAGE_SHARE: f32 = 0.25;
+
 impl App {
-    /// The top page of the stack drawn in `full`; it goes when its back arrow was tapped.
-    /// Pages it opens go over it.
-    fn phone_page(&mut self, ui: &mut Ui, full: egui::Rect) {
-        let Some(mut top) = self.phone_pages.pop() else {
-            return;
-        };
-        let depth = self.phone_pages.len();
-        let close = match &mut top {
+    /// `page` drawn in `full`; true when it closes (its back arrow, a choice that ends it).
+    fn phone_draw_page(&mut self, ui: &mut Ui, full: egui::Rect, page: &mut PhonePage) -> bool {
+        match page {
             PhonePage::Parts(p) => p.show(ui, full),
             PhonePage::Settings(p) => self.phone_settings_page(ui, full, p),
             PhonePage::Language(p) => self.phone_language_page(ui, full, p),
             PhonePage::Torrent(p) => self.phone_torrent_page(ui, full, p),
             PhonePage::System(p) => self.phone_system_page(ui, full, p),
-        };
-        if !close {
-            self.phone_pages.insert(depth, top);
         }
+    }
+
+    /// The top page of the stack drawn in `full`; it goes back when it closes. Pages it opens
+    /// go over it.
+    fn phone_page(&mut self, ui: &mut Ui, full: egui::Rect) {
+        let Some(mut top) = self.phone_pages.pop() else {
+            return;
+        };
+        let depth = self.phone_pages.len();
+        let close = self.phone_draw_page(ui, full, &mut top);
+        self.phone_pages.insert(depth, top);
+        if close {
+            self.phone_page_back(ui.ctx());
+        }
+    }
+
+    /// Back on the top page of the stack: the push reversed. It goes out to the trailing side,
+    /// fading, over the page (or the tab) under it, which is shown again as it was, never
+    /// pushed in a second time.
+    pub(crate) fn phone_page_back(&mut self, ctx: &egui::Context) {
+        let Some(page) = self.phone_pages.pop() else {
+            return;
+        };
+        // One still going is gone at once.
+        self.phone_page_gone(ctx);
+        if let Some(under) = self.phone_pages.last() {
+            crate::phonekit::opened(ctx, page_in_id(&under.key()));
+        }
+        crate::phonekit::leaving(ctx, page_out_id(), true);
+        self.phone_leaving = Some(page);
+        ctx.request_repaint();
+    }
+
+    /// The page that went back, gone for good. The language page kept every script's font
+    /// loaded: back to the interface's.
+    fn phone_page_gone(&mut self, ctx: &egui::Context) {
+        crate::phonekit::left(ctx, page_out_id());
+        if let Some(PhonePage::Language(_)) = self.phone_leaving.take()
+            && !matches!(self.phone_pages.last(), Some(PhonePage::Language(_)))
+        {
+            crate::theme::interface_fonts(ctx);
+        }
+    }
+
+    /// The page going back, drawn over what is now under it as it goes out (taking no
+    /// touches); gone once it has.
+    fn phone_leaving_page(&mut self, ui: &mut Ui, full: egui::Rect) {
+        let Some(mut page) = self.phone_leaving.take() else {
+            return;
+        };
+        let ctx = ui.ctx().clone();
+        let gone = crate::phonekit::leaving(&ctx, page_out_id(), false).unwrap_or(1.0);
+        if gone >= 1.0 {
+            self.phone_leaving = Some(page);
+            self.phone_page_gone(&ctx);
+            return;
+        }
+        let (dx, opacity) = crate::phonekit::push_motion(full.width(), PAGE_SHARE, 1.0, gone);
+        let layer = egui::LayerId::new(egui::Order::Middle, page_out_id());
+        ctx.set_transform_layer(
+            layer,
+            egui::emath::TSTransform::from_translation(egui::vec2(dx, 0.0)),
+        );
+        ctx.move_to_top(layer);
+        let mut over = ui.new_child(egui::UiBuilder::new().layer_id(layer).max_rect(full));
+        over.multiply_opacity(opacity);
+        let _ = self.phone_draw_page(&mut over, full, &mut page);
+        // Over its rows, last: a touch meets nothing of a page that has gone back.
+        let _ = over.interact(
+            full,
+            page_out_id().with("face"),
+            egui::Sense::click_and_drag(),
+        );
+        self.phone_leaving = Some(page);
     }
 }
 
@@ -658,8 +737,35 @@ pub(crate) fn browser_settings() -> Option<&'static dyn BrowserSettings> {
     BROWSER_SETTINGS.get().map(|b| b.as_ref())
 }
 
+/// How the browser comes in front of the app's screen: the motion Android plays between them
+/// (BrowserActivity.kt's `Motion`; phonebrowser.rs hands it over), and the way its Back goes.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[cfg_attr(not(target_os = "android"), allow(dead_code))]
+pub(crate) enum BrowserEntry {
+    /// One of the app's sections (the bottom bar's Browser): the screens cross-fade, no push,
+    /// and Back from it does the same.
+    Section,
+    /// Forward (a page opened in it: Help, a site to sign in to): pushed in from the trailing
+    /// side; its Back reverses the push.
+    Push,
+    /// Back to it (Download video, opened from the browser, closed): that push reversed.
+    Return,
+}
+
+impl BrowserEntry {
+    /// Its name for the browser's side.
+    #[cfg_attr(not(target_os = "android"), allow(dead_code))]
+    pub(crate) fn name(self) -> &'static str {
+        match self {
+            BrowserEntry::Section => "section",
+            BrowserEntry::Push => "push",
+            BrowserEntry::Return => "return",
+        }
+    }
+}
+
 /// What opens the phone's browser (its own work, `set_browser`): given once, by the browser.
-type BrowserOpener = Box<dyn Fn(Option<String>) + Send + Sync>;
+type BrowserOpener = Box<dyn Fn(Option<String>, BrowserEntry) + Send + Sync>;
 static BROWSER: std::sync::OnceLock<BrowserOpener> = std::sync::OnceLock::new();
 
 /// The phone's browser hands MDM how to open it (once, at its start): the bottom bar's Browser
@@ -669,13 +775,13 @@ pub(crate) fn set_browser(open: BrowserOpener) -> bool {
     BROWSER.set(open).is_ok()
 }
 
-/// The phone's browser opened, on `url` (None: where it was, or its home page): the bottom
-/// bar's Browser destination, and whatever else opens a page in it. False while there is no
-/// browser yet (the Browser page then says it is coming).
-pub(crate) fn open_browser(url: Option<String>) -> bool {
+/// The phone's browser opened, on `url` (None: where it was, or its home page), coming in as
+/// `entry` says: the bottom bar's Browser destination (a section), and whatever else opens a
+/// page in it. False while there is no browser yet (the Browser page then says it is coming).
+pub(crate) fn open_browser(url: Option<String>, entry: BrowserEntry) -> bool {
     match BROWSER.get() {
         Some(open) => {
-            open(url);
+            open(url, entry);
             true
         }
         None => false,
@@ -833,19 +939,18 @@ impl App {
             if back {
                 let closed = self.phone_pages.last_mut().is_some_and(|p| p.back());
                 if !closed {
-                    // The language page kept every script's font loaded: back to the interface's.
-                    if let Some(PhonePage::Language(_)) = self.phone_pages.pop() {
-                        crate::theme::interface_fonts(&ctx);
-                    }
+                    // The push reversed (the system's Back gesture and button come here too).
+                    self.phone_page_back(&ctx);
                 }
             }
         }
         // A page of the stack over the tabs: drawn alone once it has come in (the tab under
-        // it only while it slides in).
+        // it only while it slides in), and under the page going back from it.
         if let Some(key) = self.phone_pages.last().map(PhonePage::key) {
-            let shown = crate::phonekit::opening(&ctx, egui::Id::unique(("phone-page", key)), 0.3);
+            let shown = crate::phonekit::opening(&ctx, page_in_id(&key), 0.3);
             if shown >= 1.0 {
                 self.phone_page(ui, full);
+                self.phone_leaving_page(ui, full);
                 self.phone_snackbar(ui, full);
                 return;
             }
@@ -894,7 +999,8 @@ impl App {
             // (No bottom bar while searching.)
         } else if let Some(t) = nav_bar(ui, nav, tab, rail) {
             // Browser: the phone's browser when there is one, else its page.
-            if t != Tab::Browser || !open_browser(None) {
+            // A section: no push (the browser's screen cross-fades in).
+            if t != Tab::Browser || !open_browser(None, BrowserEntry::Section) {
                 set_tab(&ctx, t);
             }
         }
@@ -950,18 +1056,20 @@ impl App {
         }
         // A page of the stack sliding in over the tab.
         if let Some(key) = self.phone_pages.last().map(PhonePage::key) {
-            let shown = crate::phonekit::opening(&ctx, egui::Id::unique(("phone-page", key)), 0.3);
-            let from = full.width() * 0.25 * (1.0 - shown);
-            let dx = if winui::rtl() { -from } else { from };
+            let shown = crate::phonekit::opening(&ctx, page_in_id(&key), 0.3);
+            let (dx, opacity) = crate::phonekit::push_motion(full.width(), PAGE_SHARE, shown, 0.0);
             let layer = egui::LayerId::new(egui::Order::Middle, egui::Id::unique("phone-page-in"));
             ctx.set_transform_layer(
                 layer,
                 egui::emath::TSTransform::from_translation(egui::vec2(dx, 0.0)),
             );
             let mut over = ui.new_child(egui::UiBuilder::new().layer_id(layer).max_rect(full));
-            over.multiply_opacity(shown);
+            over.multiply_opacity(opacity);
             self.phone_page(&mut over, full);
+            self.phone_leaving_page(ui, full);
         } else {
+            // The last page going back over the tab it came from.
+            self.phone_leaving_page(ui, full);
             self.phone_snackbar(ui, page);
         }
     }
@@ -1193,7 +1301,7 @@ impl App {
                         // The FAB is Add link: the empty list offers the other way in (N1).
                         // i18n: the phone's empty list: a button that opens the app's browser
                         Some(crate::i18n::t("Open the browser")),
-                    ) && !open_browser(None)
+                    ) && !open_browser(None, BrowserEntry::Section)
                     {
                         set_tab(&ctx, Tab::Browser);
                     }

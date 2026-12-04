@@ -1338,14 +1338,12 @@ impl App {
             busy: false,
         };
         let back = kit::app_bar(ui, bar, egui::Id::unique("phone-language-bar"), &spec).nav;
+        // Closing, it goes back over the page under it, its names still drawn: the phone's
+        // stack lets every script's font go once it has gone (phone.rs).
         if let Some(code) = chosen {
             kit::haptic();
             self.run(Cmd::Language(code), None, &ctx);
-            crate::theme::interface_fonts(&ctx);
             return true;
-        }
-        if back {
-            crate::theme::interface_fonts(&ctx);
         }
         back
     }

@@ -1785,6 +1785,9 @@ pub struct App {
     torrent_settings: Option<crate::torrentdlg::TorrentSettings>,
     /// The phone's page stack over its tabs (phone.rs), the top one last.
     phone_pages: Vec<phone::PhonePage>,
+    /// The page of the stack that went back, drawn going out over the one under it until it
+    /// has gone (phone.rs).
+    phone_leaving: Option<phone::PhonePage>,
     /// The phone's snackbar (Pause all's, with Undo), while it shows.
     phone_snack: Option<crate::phonekit::Snack>,
     /// What the phone's snackbar's action undoes (phonedl.rs).
@@ -2771,6 +2774,7 @@ impl App {
             torrent_closed: false,
             torrent_settings: None,
             phone_pages: Vec::new(),
+            phone_leaving: None,
             phone_snack: None,
             phone_snack_undo: Default::default(),
             phone_trash: None,

@@ -181,9 +181,14 @@ pub fn take_notice() -> Option<String> {
     NOTICE.lock().ok()?.take()
 }
 
-/// The browser on screen, at `url` in a new tab (None: as it was left, or its home page).
-pub fn open(url: Option<&str>) {
-    if let Err(e) = crate::android::browser_call("open", url, None) {
+/// How the browser comes in front of the app's screen (phone.rs, built on every system for the
+/// bottom bar's sake).
+pub(crate) use crate::app::phone::BrowserEntry as Entry;
+
+/// The browser on screen, at `url` in a new tab (None: as it was left, or its home page),
+/// coming in as `entry` says.
+pub(crate) fn open(url: Option<&str>, entry: Entry) {
+    if let Err(e) = crate::android::browser_call("open", url, Some(entry.name())) {
         tracing::warn!("the browser didn't open: {e}");
     }
 }
