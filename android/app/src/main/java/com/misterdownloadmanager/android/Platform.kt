@@ -253,10 +253,22 @@ object Alarms {
     /** The Rust side asks to be woken this long before the start (wake.rs `LEAD`). */
     private const val LEAD = 60 * 1000L
 
+    /**
+     * The app's screen, opened by the alarm. Android 14 and later stop an activity started from
+     * the background unless the pending intent's maker allows it, which an app targeting
+     * Android 15 must say: without it the alarm went off and MDM stayed closed (#2476).
+     */
     private fun intent(context: Context) = PendingIntent.getActivity(
         context, 1,
         Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
         PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            android.app.ActivityOptions.makeBasic()
+                .setPendingIntentCreatorBackgroundActivityStartMode(android.app.ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOWED)
+                .toBundle()
+        } else {
+            null
+        },
     )
 
     /** Whether exact alarms may be set: always before Android 12. */
