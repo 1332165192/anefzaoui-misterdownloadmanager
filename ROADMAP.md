@@ -2636,6 +2636,10 @@ Everything below ships together, in version 0.6.0, the next release.
 - ✅ Torrents: a file unticked while it downloads gets nothing more of its own pieces, only the
   parts of those it shares with a ticked file next to it
   ([#2247](https://github.com/anefzaoui/misterdownloadmanager/issues/2247))
+- ✅ Less memory during fast downloads: what waits for a disk slower than the server stays near
+  32 MB, more only while the progress is saved, and never more than an eighth of the free memory
+  (a 1 GiB download at full local speed: 394 MB at its peak, now 140 MB)
+  ([#2449](https://github.com/anefzaoui/misterdownloadmanager/issues/2449))
 - ✅ macOS: a window brought forward again (the browser's same address while its Download File
   Info is open, a progress window, an update notice) comes up alone; MDM's main window stays
   behind the browser ([#1825](https://github.com/anefzaoui/misterdownloadmanager/issues/1825))

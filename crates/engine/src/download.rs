@@ -44,13 +44,24 @@ const SPARE_MAX: usize = WRITE_MAX / BATCH;
 /// Received bytes are written at least this often, so a slow connection shows progress and a
 /// pause keeps what arrived.
 const FLUSH_EVERY: Duration = Duration::from_secs(1);
-/// While the disk takes a connection's write, what it receives meanwhile waits in memory, at
-/// most this much for the whole download (`Writer`), and only then does it stand still for the
-/// disk: a flush on NTFS holds every write to the file (measured: 3-10 s on a slow disk, #361),
-/// and a disk slower than the network holds writes to its pace once the system's cache is full
-/// (#782). About 2 s of a 1 Gbit/s link: room for the first flush, which can only be guessed
-/// (`Synced::fits` keeps the others shorter).
+/// While the disk takes a connection's write, what it receives meanwhile waits in memory, up to
+/// the connection's share of the download's budget (`hold_budget`), and only then does it stand
+/// still for the disk (`Writer`). While the resume state's flush runs the budget is at most
+/// this: a flush on NTFS holds every write to the file (measured: 3-10 s on a slow disk, #361),
+/// and the connections keep receiving through it. About 2 s of a 1 Gbit/s link: room for the
+/// first flush, which can only be guessed (`Synced::fits` starts the others only when the
+/// memory covers them). Never more than `FREE_SHARE` of the memory the computer has free.
 const HOLD_MAX: u64 = 256 << 20;
+/// The budget while no flush runs (#2449): each connection's write under way and the next one
+/// filling, so the network and the disk both keep going. A disk behind for any other reason
+/// (slower than the network, or busy) holds the writes to its own pace whatever waits in
+/// memory: with `HOLD_MAX` all the time, the memory filled up and stayed full for nothing. A
+/// 1 GiB download from a fast local server (the disk the slower side) held 300 MB more than
+/// 0.5.2 did, and took as long (1.9 s).
+const HOLD_STEADY: u64 = 32 << 20;
+/// A download holds at most this share of the memory the system says is free (`crate::ram`):
+/// 1/8, so `HOLD_MAX` once 2 GiB are free.
+const FREE_SHARE: u64 = 8;
 /// The most one write of a connection carries (`Writer::send`): what waited in memory goes to
 /// a disk that sets the pace in steps this small, so the waits stay short and even.
 const WRITE_MAX: usize = 4 << 20;
@@ -1703,6 +1714,8 @@ impl Download {
             received: Default::default(),
             link: Default::default(),
             disk_held: Default::default(),
+            flushing: Default::default(),
+            ceiling: std::sync::atomic::AtomicU64::new(HOLD_MAX),
             held: Default::default(),
             checked: Default::default(),
             settle: Default::default(),
@@ -1849,6 +1862,12 @@ struct Shared {
     link: Mutex<LinkMeter>,
     /// When a connection last stood still for the disk for `DISK_HELD` or longer (`Pace`).
     disk_held: Mutex<Option<std::time::Instant>>,
+    /// The resume state's flush is running (`save_state`): it holds the part file's writes, and
+    /// the connections may fill up to `ceiling` meanwhile (`hold_budget`).
+    flushing: std::sync::atomic::AtomicBool,
+    /// The most this download holds in memory for the disk (`hold_ceiling`), as of the last
+    /// save tick.
+    ceiling: std::sync::atomic::AtomicU64,
     /// Bytes received and claimed but not yet written, in the connections' buffers: shown as
     /// downloaded (they are), but never saved as such.
     held: std::sync::atomic::AtomicU64,
@@ -3745,6 +3764,9 @@ async fn segmented(
         covered: 0,
     };
     let interval = ctx.opts.save_interval;
+    ctx.shared
+        .ceiling
+        .store(hold_ceiling(crate::ram::available()), Ordering::Relaxed);
     // Asked to stop while the connections ran (`Shared::stopping`).
     let mut told = false;
     let result = {
@@ -3818,16 +3840,16 @@ async fn segmented(
 /// the connections stop. IDM saves "several times per minute" [IDM-doc].
 ///
 /// A flush holds every write to the file for as long as it runs (NTFS, measured, #361); the
-/// connections keep receiving into memory meanwhile (`HOLD_MAX`), so a flush the memory covers
-/// costs the download nothing. What a flush has to write is what still waits in the system's
-/// cache: Windows writes it out lazily, so that is about all that came since the last flush,
-/// and on a disk slower than the network, all that piled up. Spacing the flushes out by how
-/// long the last one took (0.5.1 to 0.5.2) therefore made each one longer than the last: past
-/// the first gigabytes a flush took over 10 s and the download froze (#782). So a flush is only
-/// started when it should end well before the memory runs out (`Synced::fits`): flushes come
-/// as often as the file grows while they stay short, and on a disk that can't keep up they
-/// stop, and the system holds the writes to the disk's pace instead, evenly. They start again
-/// if the download slows down enough for them to fit.
+/// connections keep receiving into memory meanwhile (up to `hold_ceiling`), so a flush the memory
+/// covers costs the download nothing. What a flush has to write is what still waits in the system's
+/// cache: Windows writes it out lazily, so that is about all that came since the last flush, and on
+/// a disk slower than the network, all that piled up. Spacing the flushes out by how long the last
+/// one took (0.5.1 to 0.5.2) therefore made each one longer than the last: past the first gigabytes
+/// a flush took over 10 s and the download froze (#782). So a flush is only started when it should
+/// end well before the memory runs out (`Synced::fits`): flushes come as often as the file grows
+/// while they stay short, and on a disk that can't keep up they stop, and the system holds the
+/// writes to the disk's pace instead, evenly. They start again if the download slows down enough
+/// for them to fit.
 ///
 /// What it gives up: after a power cut or a crash the bytes since the last flush are downloaded
 /// again: about 2 s of them on a disk that keeps up, everything since it fell behind on one
@@ -3867,8 +3889,8 @@ impl Synced {
 
     /// Whether a flush now, `new` bytes and `elapsed` after the last one, should take at most
     /// three quarters of the time `room` lasts at the pace those bytes came: the connections
-    /// then keep receiving through it. With the memory full (a disk that sets the pace), none
-    /// does: it would stop them for as long as it takes.
+    /// then keep receiving through it. With no room (a disk that sets the pace, `flush_room`),
+    /// none does: it would stop them for as long as it takes.
     fn fits(&self, new: u64, elapsed: Duration, room: u64) -> bool {
         let lasts = room as f64 * elapsed.as_secs_f64() / new.max(1) as f64;
         room > 0 && self.expected(new).as_secs_f64() <= lasts * 0.75
@@ -3909,7 +3931,9 @@ async fn save_state(
         || final_get != saved.final_get;
     let bytes: u64 = segments.iter().map(|s| s.cursor - s.start).sum();
     // Room left in memory for what arrives while the flush holds the writes.
-    let room = HOLD_MAX.saturating_sub(ctx.shared.held.load(Ordering::Relaxed));
+    let ceiling = hold_ceiling(crate::ram::available());
+    ctx.shared.ceiling.store(ceiling, Ordering::Relaxed);
+    let room = flush_room(ctx, ceiling);
     let due = force || synced.due(bytes, ctx.size, synced.at.elapsed(), room);
     let file = ctx.file.clone();
     let path = path.to_owned();
@@ -3963,6 +3987,8 @@ async fn save_state(
     }
     // Tests' slow disk (its extra flush time not for the forced saves at the start and the end).
     let began = std::time::Instant::now();
+    // The connections may fill up to the ceiling while the flush holds their writes.
+    let _flushing = Flushing::start(&ctx.shared.flushing);
     let done = tokio::task::spawn_blocking(move || match slow {
         Some(disk) => disk.flush(!force, || s.save(&path, segments, &file).map(|()| s)),
         None => s.save(&path, segments, &file).map(|()| s),
@@ -3977,6 +4003,41 @@ async fn save_state(
         covered: bytes.saturating_sub(synced.bytes),
     };
     Ok(())
+}
+
+/// The room in memory a flush now would have for what arrives while it holds the writes:
+/// what the ceiling leaves of what the connections hold, or none while the disk sets the pace
+/// (a connection stood still for it since the last tick, or within `LINK_WINDOW`). The writes
+/// then wait for the disk with little in memory, and a flush would stop the transfer for as long
+/// as it takes: with `HOLD_MAX` held all the time (before #2449), a full memory said so.
+fn flush_room(ctx: &Ctx, ceiling: u64) -> u64 {
+    let lately = ctx.opts.save_interval.max(LINK_WINDOW);
+    let paced = ctx
+        .shared
+        .disk_held
+        .lock()
+        .unwrap()
+        .is_some_and(|t| t.elapsed() < lately);
+    if paced {
+        return 0;
+    }
+    ceiling.saturating_sub(ctx.shared.held.load(Ordering::Relaxed))
+}
+
+/// `Shared::flushing` for as long as this lives.
+struct Flushing<'a>(&'a std::sync::atomic::AtomicBool);
+
+impl<'a> Flushing<'a> {
+    fn start(flag: &'a std::sync::atomic::AtomicBool) -> Self {
+        flag.store(true, Ordering::Relaxed);
+        Flushing(flag)
+    }
+}
+
+impl Drop for Flushing<'_> {
+    fn drop(&mut self) {
+        self.0.store(false, Ordering::Relaxed);
+    }
 }
 
 /// The flush time the next flush is judged by. A forced save says nothing of the next one: the
@@ -6520,8 +6581,8 @@ mod web_page_tests {
 /// written), so a split can never fall inside data this connection has already received.
 ///
 /// Writing runs beside receiving (`Writer`): while the disk takes one write, what arrives waits
-/// in memory, up to the connection's share of `HOLD_MAX`, and only then does the connection
-/// stand still for the disk (#361, #782).
+/// in memory, up to the connection's share of the download's budget (`hold_budget`), and only
+/// then does the connection stand still for the disk (#361, #782, #2449).
 async fn receive(
     ctx: &Ctx,
     id: WorkerId,
@@ -6554,8 +6615,12 @@ async fn receive(
                         {
                             return Ok(Received::Complete(end));
                         }
-                        // ... and silent while the others receive, it reconnects.
-                        if minds_slowness(ctx) && ctx.shared.with_planner(|p| p.stalled(id)) {
+                        // ... and silent while the others receive, it reconnects; not while the
+                        // disk sets the pace, as for a slow one (`too_slow`).
+                        if minds_slowness(ctx)
+                            && !disk_sets_the_pace(ctx)
+                            && ctx.shared.with_planner(|p| p.stalled(id))
+                        {
                             return match out.finish(&mut pace).await? {
                                 Some(end) => Ok(Received::Complete(end)),
                                 None => Err(Error::SlowConnection),
@@ -6872,15 +6937,17 @@ impl<'a> Writer<'a> {
         }
     }
 
-    /// Start writing the queue's first batches, up to `WRITE_MAX` (nothing else is being
-    /// written). Small writes keep the waits for a disk that sets the pace short and even. The
+    /// Start writing the queue's first batches, up to `WRITE_MAX` and half the connection's
+    /// share of the memory (nothing else is being written): the other half takes what arrives
+    /// meanwhile. Small writes keep the waits for a disk that sets the pace short and even. The
     /// batches go to the disk as they are, one after the other (no copy joins them).
     fn send(&mut self) {
         debug_assert!(self.writing.is_none());
+        let most = WRITE_MAX.min((hold_cap(self.ctx) / 2) as usize);
         let mut batches = Vec::new();
         let mut n = 0;
         while let Some(next) = self.queue.front()
-            && (batches.is_empty() || n + next.len() <= WRITE_MAX)
+            && (batches.is_empty() || n + next.len() <= most)
         {
             n += next.len();
             batches.extend(self.queue.pop_front());
@@ -6915,9 +6982,12 @@ impl<'a> Writer<'a> {
         };
         let written = task.await.expect("writer panicked");
         self.ctx.shared.held.fetch_sub(n, Ordering::Relaxed);
-        // The written batches, emptied, take the next bytes (a few; the rest are freed).
+        // The written batches, emptied, take the next bytes (a few, within the connection's
+        // share with what it holds; the rest are freed).
+        let cap = hold_cap(self.ctx);
         for mut batch in written? {
-            if self.spare.len() < SPARE_MAX {
+            let kept = self.in_memory() + ((self.spare.len() + 1) * BATCH) as u64;
+            if self.spare.len() < SPARE_MAX && kept <= cap {
                 batch.clear();
                 self.spare.push(batch);
             }
@@ -6939,10 +7009,37 @@ impl Drop for Writer<'_> {
     }
 }
 
-/// How much memory a connection may fill while the disk takes its writes (`HOLD_MAX`, shared
-/// by the connections this download may open), counted as `Writer::in_memory` counts it.
+/// How much memory a connection may fill while the disk takes its writes (`hold_budget`, shared
+/// by the connections this download may open), counted as `Writer::in_memory` counts it: two
+/// batches at least, one written and one filling.
 fn hold_cap(ctx: &Ctx) -> u64 {
-    HOLD_MAX / u64::from(ctx.opts.connections().max(1))
+    (hold_budget(&ctx.shared) / u64::from(ctx.opts.connections().max(1))).max(2 * BATCH as u64)
+}
+
+/// What the connections of a download may hold in memory now (#2449): the ceiling while a flush
+/// holds every write (what arrives meanwhile is what the disk is behind by, and the flush only
+/// starts when the ceiling covers it, `Synced::fits`), `HOLD_STEADY` otherwise.
+fn hold_budget(shared: &Shared) -> u64 {
+    budget(
+        shared.ceiling.load(Ordering::Relaxed),
+        shared.flushing.load(Ordering::Relaxed),
+    )
+}
+
+/// `hold_budget` with the ceiling `ceiling`, a flush running or not.
+fn budget(ceiling: u64, flushing: bool) -> u64 {
+    if flushing {
+        ceiling
+    } else {
+        ceiling.min(HOLD_STEADY)
+    }
+}
+
+/// The most a download holds in memory (during a flush), `free` being the memory the computer
+/// has free (`crate::ram`, `None` when the system can't say): `HOLD_MAX`, or `FREE_SHARE` of
+/// what is free when that is less, never under `HOLD_STEADY`.
+fn hold_ceiling(free: Option<u64>) -> u64 {
+    free.map_or(HOLD_MAX, |f| (f / FREE_SHARE).clamp(HOLD_STEADY, HOLD_MAX))
 }
 
 /// The memory a connection's bytes not yet written take: `writing` batches on their way to the
@@ -7089,6 +7186,19 @@ fn shed_bar(one: u64, link: u64, receiving: usize) -> u64 {
 /// that every connection fell under it and was shed, all at once (#782).
 fn yardstick(received: u64, elapsed: Duration) -> Option<u64> {
     (received >= 256 * 1024 && elapsed >= BEST_AFTER).then(|| rate(received, elapsed))
+}
+
+/// Whether a connection stood still for the disk within `SHED_GRACE` (`disk_held`): the disk sets
+/// the pace, and a connection silent meanwhile isn't stalled on the network. Once a backlog is
+/// held to `HOLD_STEADY` again after a flush (#2449), connections write it out while they claim
+/// little, the others receive, and #2400's stall check reconnected them (1 or 2 in
+/// `a_slow_disk_does_not_stop_the_transfer`, and the disk model's downloads stood still).
+fn disk_sets_the_pace(ctx: &Ctx) -> bool {
+    ctx.shared
+        .disk_held
+        .lock()
+        .unwrap()
+        .is_some_and(|t| t.elapsed() < SHED_GRACE)
 }
 
 /// Whether connection `id` should reconnect (`too_slow`), its next byte `at`; never unless
@@ -7621,6 +7731,25 @@ mod tests {
         assert_eq!(shed_bar(first, 3 * crawl, 3), first / 3);
         let end = shed_bar(first, 3 * crawl, 1);
         assert!(too_slow(crawl, three, end, 62 << 10, None), "a last piece");
+    }
+
+    /// #2449: a download holds the most memory for its disk only while a flush holds the writes,
+    /// and never more than its share of the memory the computer has free.
+    #[test]
+    fn memory_for_the_disk_follows_the_flush_and_the_free_memory() {
+        let mib = 1u64 << 20;
+        // Plenty free (or the system can't say): the full ceiling.
+        assert_eq!(hold_ceiling(None), HOLD_MAX);
+        assert_eq!(hold_ceiling(Some(16 << 30)), HOLD_MAX);
+        // 1 GiB free: an eighth of it.
+        assert_eq!(hold_ceiling(Some(1 << 30)), 128 * mib);
+        // Almost nothing free: what a download needs between flushes, no less.
+        assert_eq!(hold_ceiling(Some(64 * mib)), HOLD_STEADY);
+        // Between flushes, `HOLD_STEADY` whatever the ceiling; during one, the ceiling.
+        assert_eq!(budget(HOLD_MAX, false), HOLD_STEADY);
+        assert_eq!(budget(HOLD_MAX, true), HOLD_MAX);
+        assert_eq!(budget(128 * mib, true), 128 * mib);
+        assert_eq!(budget(HOLD_STEADY, true), HOLD_STEADY);
     }
 
     #[test]
