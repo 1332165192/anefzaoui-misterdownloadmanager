@@ -80,6 +80,9 @@ impl App {
             }
         });
         let limits = self.settings.sharing_limits();
+        // Shared now: its run (a start of the finished torrent) or, once that run is over, the
+        // session that goes on sharing it.
+        let sharing = finished && (item.live.is_some() || live.is_some());
         ui.painter().rect_filled(full, 0.0, t.surface);
         let bar = egui::Rect::from_min_size(full.min, egui::vec2(full.width(), kit::dp::APP_BAR));
         let tabs_at = egui::Rect::from_min_size(
@@ -96,9 +99,9 @@ impl App {
             egui::Sense::drag(),
         );
         let mut act: Option<Cmd> = None;
-        // Start sharing a finished torrent: seeded as an explicit start of a finished one is
-        // (`start_torrent`), until Stop sharing or a sharing limit.
-        let mut share = false;
+        // Start sharing a finished torrent (Some(true)): seeded as an explicit start of a finished
+        // one is (`start_torrent`); Stop sharing one the session alone shares (Some(false)).
+        let mut share: Option<bool> = None;
         crate::phonekit::scroll(
             &mut body,
             egui::Id::unique(("phone-torrent", p.id, p.tab)),
@@ -240,7 +243,7 @@ impl App {
                                 )),
                             );
                             // Sharing now, or why not (a limit of Torrent settings reached).
-                            let state = if item.live.is_some() {
+                            let state = if sharing {
                                 // i18n: the phone's torrent page: a finished torrent is being shared with other people now
                                 crate::i18n::t("Sharing now").to_owned()
                             } else if let Some(why) = spec.and_then(|t| {
@@ -272,7 +275,11 @@ impl App {
                         );
                         // Its own commands, the list's: Pause or Resume, Recheck; once finished,
                         // sharing stopped or started again (#2477).
-                        let running = item.live.is_some();
+                        let running = if finished {
+                            sharing
+                        } else {
+                            item.live.is_some()
+                        };
                         let (label, cmd) = match (finished, running) {
                             // i18n: the phone's torrent page: a button: stop sharing a finished torrent with other people
                             (true, true) => (crate::i18n::t("Stop sharing"), Cmd::Stop),
@@ -304,7 +311,10 @@ impl App {
                         .clicked()
                         {
                             if finished && !running {
-                                share = true;
+                                share = Some(true);
+                            } else if finished && item.live.is_none() {
+                                // Shared by the session alone: it lets the torrent go.
+                                share = Some(false);
                             } else {
                                 act = Some(cmd);
                             }
@@ -431,10 +441,28 @@ impl App {
             let ctx = ui.ctx().clone();
             self.run(c, Some(p.id), &ctx);
         }
-        if share {
-            kit::haptic();
-            self.start_torrent(p.id, false);
-            p.kept = None;
+        match share {
+            Some(true) => {
+                kit::haptic();
+                self.start_torrent(p.id, false);
+                p.kept = None;
+            }
+            Some(false) => {
+                kit::haptic();
+                if let (Some(t), Some(hash)) = (
+                    self.torrent_host.get(),
+                    self.items
+                        .iter()
+                        .find(|i| i.id == p.id)
+                        .and_then(|i| i.torrent.as_ref())
+                        .map(|t| t.hash.clone()),
+                ) {
+                    self.rt.spawn(async move {
+                        let _ = t.release(&hash).await;
+                    });
+                }
+            }
+            None => {}
         }
         back
     }
