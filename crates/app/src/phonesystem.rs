@@ -1179,7 +1179,7 @@ impl App {
                             false,
                         )
                     }
-                    QEdit::Name | QEdit::Time(_) => return false,
+                    QEdit::Name | QEdit::Time(_) | QEdit::Alarms => return false,
                 };
                 p.dialog = Some((edit, d));
             }
