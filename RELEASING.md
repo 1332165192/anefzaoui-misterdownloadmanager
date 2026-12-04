@@ -9,7 +9,7 @@ The version is written once: `Cargo.toml`, `[workspace.package] version`. Everyt
 it:
 
 - the Rust programs through `env!("CARGO_PKG_VERSION")` and the `mdm-version` crate
-  (`crates/version`): About, the window's title, `--version`, the update check, crash reports;
+  (`crates/version`): About, the window's title, the update check, crash reports;
 - every script through [`tools/release/version.py`](tools/release/version.py): the Windows
   installer, the Linux packages, the macOS bundle, the browser add-on, the release workflows and
   the website;
@@ -23,7 +23,7 @@ Each system takes the version in the form it accepts. For `0.6.0-pre.1` and `0.6
 
 | Form | `0.6.0-pre.1` | `0.6.0` | Where |
 |---|---|---|---|
-| display | `0.6.0-pre.1` | `0.6.0` | About, the title, `--version`, the files' names, Apps & features, Android's versionName |
+| display | `0.6.0-pre.1` | `0.6.0` | About, the title, `misterdownloadmanager-mcp --version`, the files' names, Apps & features, Android's versionName |
 | win4 | `0.5.65535.1` | `0.6.0.0` | the programs' and the setup's Windows file version |
 | deb, rpm | `0.6.0~pre.1` | `0.6.0` | the `.deb` and `.rpm` packages |
 | addon | `0.5.65535.1` | `0.6.0` | the browser add-on's manifest `version` |
