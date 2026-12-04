@@ -2637,6 +2637,9 @@ Everything below ships together, in version 0.6.0, the next release.
 - ✅ macOS: a window brought forward again (the browser's same address while its Download File
   Info is open, a progress window, an update notice) comes up alone; MDM's main window stays
   behind the browser ([#1825](https://github.com/anefzaoui/misterdownloadmanager/issues/1825))
+- ✅ Android: Add a link looks an edited address up once typing stops (at once after Paste or Go),
+  cancels the look-ups it no longer needs, and no longer calls a half-typed address invalid
+  ([#2480](https://github.com/anefzaoui/misterdownloadmanager/issues/2480))
 
 ## Being worked on
 

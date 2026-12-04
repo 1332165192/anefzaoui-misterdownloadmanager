@@ -9060,8 +9060,12 @@ mod tests {
 
     #[test]
     fn phone_address_looks_up_only_the_settled_edit() {
+        use std::time::Duration;
         use tokio::io::AsyncWriteExt;
 
+        // The file's answer: one byte.
+        const ANSWER: &[u8] = b"HTTP/1.1 200 OK\r\nContent-Type: application/octet-stream\r\n\
+            Content-Length: 1\r\nConnection: close\r\n\r\nx";
         let d = tempfile::tempdir().unwrap();
         let (mut fi, rt) = file_info(d.path(), "old.zip");
         let ctx = egui::Context::default();
@@ -9074,12 +9078,16 @@ mod tests {
             fi.url_text = format!("{base}/final.zip");
             fi.phone_url_changed(1.5);
             fi.phone_url_settled(&ctx, 2.0);
-            assert!(tokio::time::timeout(std::time::Duration::from_millis(100), server.accept()).await.is_err());
+            let early = tokio::time::timeout(Duration::from_millis(100), server.accept()).await;
+            assert!(early.is_err(), "nothing is asked while typing");
             fi.phone_url_settled(&ctx, 2.6);
-            let (mut client, _) = tokio::time::timeout(std::time::Duration::from_secs(5), server.accept()).await.unwrap().unwrap();
+            let (mut client, _) = tokio::time::timeout(Duration::from_secs(5), server.accept())
+                .await
+                .unwrap()
+                .unwrap();
             let request = read_request_headers(&mut client).await;
             assert!(String::from_utf8_lossy(&request).starts_with("GET /final.zip "));
-            client.write_all(b"HTTP/1.1 200 OK\r\nContent-Type: application/octet-stream\r\nContent-Length: 1\r\nConnection: close\r\n\r\nx").await.unwrap();
+            client.write_all(ANSWER).await.unwrap();
         });
     }
 
