@@ -7573,6 +7573,9 @@
 #. \\n starts a new line: break lines where they fit the translation
 #, machine
 	The selected download is not complete. Are you sure you want to delete\nit from Mister Download Manager list of downloads?	निवडलेले डाउनलोड पूर्ण झालेले नाही. ते Mister Download Manager च्या डाउनलोड सूचीमधून हटवायचे आहे का?
+#. text in the Download video window
+#, machine
+	The selected quality is no longer available. Choose another quality.	निवडलेली गुणवत्ता आता उपलब्ध नाही. दुसरी गुणवत्ता निवडा.
 #. text in errors.rs
 #, machine
 	the server answered {status}	सर्व्हरने {status} असे उत्तर दिले
@@ -10534,6 +10537,10 @@ extension	These are the downloads of the Mister Download Manager at {server}. Op
 #. why a download stayed with the browser: the app's Options don't capture downloads from this browser (its box is unticked in the list of browsers)
 #, machine
 extension	This browser isn't ticked in Options → General.	हा ब्राउझर पर्याय → सामान्य मध्ये निवडलेला नाही.
+#. text in the browser extension
+#. browser video download could not use the confirmed lookup; ask the user to select again instead of silently changing the format
+#, machine
+extension	This choice expired. Choose a quality again.	ही निवड कालबाह्य झाली आहे. कृपया पुन्हा गुणवत्ता निवडा.
 #. text in the browser extension
 #. choice under Send downloads to: the Mister Download Manager on this computer
 #, machine
