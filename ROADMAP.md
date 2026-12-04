@@ -953,6 +953,8 @@ Everything below ships together, in version 0.6.0, the next release.
   ([#1934](https://github.com/anefzaoui/misterdownloadmanager/issues/1934))
 - ✅ Scheduler: a queue's Once at date is kept while its start time is off
 - ✅ Download limits: an empty box keeps the limit in force
+- ✅ A phone can sign in and retry a file that returned HTTP 401 from its failed row
+  ([#2207](https://github.com/anefzaoui/misterdownloadmanager/issues/2207))
 - ✅ Scheduler: a clock that goes back no longer runs every schedule time at once
 - ✅ Browser add-on: each Alt+click on the same link leaves its download to the browser
 - ✅ Browser add-on: a media row whose page changed says it is gone
