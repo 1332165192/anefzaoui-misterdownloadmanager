@@ -2159,7 +2159,7 @@ impl FileInfo {
         let name = from_browser
             .clone()
             .unwrap_or_else(|| crate::model::browser_guess(&new.url, &context));
-        let category = Category::of(&name);
+        let category = Category::of_download(&name, new.url.as_str(), &context);
         let folder = crate::model::category_folder(category, &downloads, &dirs);
         let mut place = SaveAsPlace::new(Some(ctx));
         let save_as = place.name_in(&folder, &name);
@@ -2278,7 +2278,7 @@ impl FileInfo {
                 let from_browser = crate::debrid::browser_started(&self.context);
                 if !self.edited {
                     let name = mdm_engine::naming::file_name(None, &url);
-                    self.category = Category::of(&name);
+                    self.category = Category::of_download(&name, url.as_str(), &self.context);
                     let dir = self.folder_of(self.category);
                     self.save_as = self.place.name_in(&dir, &name);
                 }
@@ -2719,7 +2719,9 @@ impl FileInfo {
                 pi
             });
             if let (Ok(pi), false) = (&res, self.edited) {
-                self.category = Category::of(&pi.file_name);
+                // The site is still the page it came from; without one, where the file is.
+                self.category =
+                    Category::of_download(&pi.file_name, pi.final_url.as_str(), &self.context);
                 let dir = self.folder_of(self.category);
                 self.save_as = self.place.name_in(&dir, &pi.file_name);
             }

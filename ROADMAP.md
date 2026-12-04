@@ -2670,6 +2670,10 @@ Everything below ships together, in version 0.6.0, the next release.
   phone, and its ffmpeg is no longer unpacked a second time after an install; every video
   feature tested against it in an Android emulator
   ([#2349](https://github.com/anefzaoui/misterdownloadmanager/issues/2349))
+- ✅ A Save to category limited to the sites it takes files from, matched by the page the
+  download came from
+  ([#385](https://github.com/anefzaoui/misterdownloadmanager/issues/385); thanks to
+  [@Vhierly](https://github.com/Vhierly) and [@wohusaixing](https://github.com/wohusaixing))
 
 ## Being worked on
 

@@ -627,6 +627,9 @@
 #. window title in the Options window
 #. window title: the addresses whose downloads stay with the browser
 	Addresses left to the browser	Addresses left to the browser
+#. text in categories.rs
+#. hint under the category window's Sites box; keep a.com *.a.com as they are
+	Addresses separated by spaces, for example a.com *.a.com; empty takes files from every site	Addresses separated by spaces, for example a.com *.a.com; empty takes files from every site
 #. text in phonebrowser.rs
 #. the phone's browser: the shield's sheet: the counts; {ads} = ads and trackers blocked on this page
 	Ads and trackers blocked: {ads}	Ads and trackers blocked: {ads}
@@ -5003,6 +5006,9 @@
 #. text in the Options window
 #. Allowed certificates window: explanation
 	Sites whose security certificate you chose to trust. Each entry is pinned to that certificate's SHA-256 fingerprint.	Sites whose security certificate you chose to trust. Each entry is pinned to that certificate's SHA-256 fingerprint.
+#. text in categories.rs
+#. label in the category window: the web sites a category takes files from
+	Sites:	Sites:
 #. text in the Link grabber window; text in a download's progress window; text in the Scheduler window; text in the Add torrent window
 #. column title: the file's size
 #. column title: file size

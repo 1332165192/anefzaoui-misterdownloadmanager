@@ -408,6 +408,7 @@ fn apply_categories(settings: &mut crate::settings::Settings, spec: &str) {
                     id,
                     name: name.to_owned(),
                     types: types.unwrap_or_default(),
+                    sites: String::new(),
                     folder,
                 });
         }
@@ -484,6 +485,7 @@ mod tests {
             category: crate::model::Category::Video,
             name: Some("Clips".into()),
             types: None,
+            sites: None,
             deleted: false,
         });
         apply_categories(&mut s, "clips");

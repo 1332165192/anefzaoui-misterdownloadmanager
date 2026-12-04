@@ -25,13 +25,17 @@ pub enum Category {
     Custom(u32),
 }
 
-/// A category the user made: its name, file types (`MP4 R0*`…, as Options lists them) and
-/// folder (None: `Downloads\<name>`).
+/// A category the user made: its name, file types (`MP4 R0*`…, as Options lists them), the
+/// sites it is limited to (Options → Save to → Sites; empty: every site) and folder (None:
+/// `Downloads\<name>`).
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct CustomCategory {
     pub id: u32,
     pub name: String,
     pub types: String,
+    /// Space-separated hosts (`a.com *.a.com`); empty: the category takes files from anywhere.
+    #[serde(default)]
+    pub sites: String,
     pub folder: Option<String>,
 }
 
@@ -54,7 +58,8 @@ pub fn custom(id: u32) -> Option<CustomCategory> {
     CUSTOM.read().unwrap().iter().find(|c| c.id == id).cloned()
 }
 
-/// A built-in category the user changed (#93): another name, other file types, or deleted.
+/// A built-in category the user changed (#93): another name, other file types, the sites it is
+/// limited to (#385), or deleted.
 /// What it doesn't say stays as shipped (its folder lives in `Settings::category_dirs`, under
 /// the built-in's `key`, as before).
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -66,6 +71,9 @@ pub struct BuiltinEdit {
     /// Its file types, as Options lists them (`MP3 FLAC`; None: the shipped ones).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub types: Option<String>,
+    /// The sites it takes files from, as `CustomCategory::sites` (None: every site, as shipped).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sites: Option<String>,
     /// Deleted: not in the Categories pane, Options or Download File Info, and no file goes to it.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub deleted: bool,
@@ -85,11 +93,12 @@ pub fn set_builtin(list: &[BuiltinEdit]) {
     }
 }
 
-/// The file types each category takes, in the order [`Category::of`] tries them: the user's
+/// The file types each category takes and the sites it is limited to (#385, as matched:
+/// [`site_pattern`]; empty: every site), in the order [`Category::of`] tries them: the user's
 /// categories, then the built-in ones not deleted. Worked out from `CUSTOM` and `BUILTIN` once,
 /// and again after they change (`None` until then): `of` runs for each link of a list of
 /// thousands, and listing every category's types again for each name held the window (#1063).
-type Rules = Vec<(Category, Vec<String>)>;
+type Rules = Vec<(Category, Vec<String>, Vec<String>)>;
 static RULES: std::sync::RwLock<Option<Rules>> = std::sync::RwLock::new(None);
 
 /// How many times the categories changed (`set_custom`, `set_builtin`): what was worked out
@@ -118,7 +127,10 @@ fn rules<R>(f: impl FnOnce(&Rules) -> R) -> R {
         custom
             .into_iter()
             .chain(Category::BUILT_IN.into_iter().filter(|c| !c.deleted()))
-            .map(|c| (c, c.extensions()))
+            .map(|c| {
+                let sites = c.sites().iter().map(|s| site_pattern(s)).collect();
+                (c, c.extensions(), sites)
+            })
             .collect()
     }))
 }
@@ -149,6 +161,76 @@ fn type_matches(pattern: &str, ext: &str) -> bool {
             .get(..prefix.len())
             .is_some_and(|start| start.eq_ignore_ascii_case(prefix)),
         None => ext.eq_ignore_ascii_case(pattern),
+    }
+}
+
+/// The host an address names, lower-cased, without a leading "www." or a trailing dot:
+/// `https://www.A.com:8080/x` → `a.com`. None when the address is not a URL with a host (a
+/// magnet link, a plain file name).
+fn host_of(url: &str) -> Option<String> {
+    let u = Url::parse(url.trim()).ok()?;
+    let h = u.host_str()?.trim_end_matches('.').to_ascii_lowercase();
+    let h = h.strip_prefix("www.").map(str::to_owned).unwrap_or(h);
+    (!h.is_empty()).then_some(h)
+}
+
+/// The host a download's site is read from (#385): the page it was started from, else the page
+/// its Referer names, and the file's own address only when there is neither. A video's own
+/// address is a streaming host's (`googlevideo.com`) and a file host hands out a CDN link, so
+/// the page is what "files from this site" means; a link with no page keeps its own host.
+/// (The page-first rule and its test are @wohusaixing's, from #1303.)
+pub fn site_host(page: Option<&str>, referer: Option<&str>, url: &str) -> Option<String> {
+    [page, referer]
+        .into_iter()
+        .flatten()
+        .find_map(host_of)
+        .or_else(|| host_of(url))
+}
+
+/// Options' Sites box as the matching reads it: one host per word, without the scheme, port,
+/// path or "www." people type by habit (`https://a.com/x a.com` → `a.com a.com`).
+pub fn split_sites(typed: &str) -> Vec<String> {
+    typed
+        .split(|c: char| c.is_whitespace() || c == ',' || c == ';')
+        .map(|s| {
+            let s = s.trim().trim_end_matches('.');
+            let s = s
+                .strip_prefix("https://")
+                .or_else(|| s.strip_prefix("http://"))
+                .unwrap_or(s);
+            let host = s.split(['/', ':']).next().unwrap_or("");
+            host.strip_prefix("www.")
+                .unwrap_or(host)
+                .to_ascii_lowercase()
+        })
+        .filter(|h| !h.is_empty())
+        .collect()
+}
+
+/// A site as typed (`*.bücher.de`) in the form an address's host has (`*.xn--bcher-kva.de`):
+/// lower case, and a name in another script as the address spells it, so a site typed as people
+/// read it matches. Left as it is when it is not a host name.
+fn site_pattern(site: &str) -> String {
+    let (star, base) = match site.strip_prefix("*.") {
+        Some(base) => ("*.", base),
+        None => ("", site),
+    };
+    match url::Host::parse(base) {
+        Ok(url::Host::Domain(d)) => format!("{star}{d}"),
+        _ => site.to_lowercase(),
+    }
+}
+
+/// Whether `host` is one of the sites a category names: an exact host (`a.com`) or, with a
+/// leading `*`, that host and everything under it (`*.a.com` takes `a.com` and `x.a.com`).
+fn site_matches(pattern: &str, host: &str) -> bool {
+    let p = pattern.trim().trim_end_matches('.').to_ascii_lowercase();
+    let p = p.strip_prefix("www.").unwrap_or(&p);
+    let h = host.trim_end_matches('.').to_ascii_lowercase();
+    let h = h.strip_prefix("www.").unwrap_or(&h);
+    match p.strip_prefix("*.") {
+        Some(base) => !base.is_empty() && (h == base || h.ends_with(&format!(".{base}"))),
+        None => !p.is_empty() && h == p,
     }
 }
 
@@ -357,20 +439,54 @@ impl Category {
         }
     }
 
-    /// The category a file name falls into: the user's categories first (that is why they made
-    /// one), then IDM's; Torrents only by source, never by name.
+    /// The category a file name falls into when no site is known for it (a file a paired
+    /// device handed over, a tile's colour): the user's categories first (that is why they made
+    /// one), then IDM's; Torrents only by source, never by name. A category limited to sites
+    /// (#385) takes nothing here: a download with an address goes through [`Self::of_site`].
     /// Nothing is listed or copied for a name: the categories' types are worked out once
     /// ([`RULES`], #1063).
     pub fn of(file_name: &str) -> Category {
+        Self::of_site(file_name, None)
+    }
+
+    /// The category a download falls into, by its file name and its site's host
+    /// ([`site_host`]: the page it came from, else the file's own address): the user's
+    /// categories first, then IDM's. A category that names sites (Options → Save to → Sites,
+    /// #385) takes a file only from those, so a category made for one site leaves the same file
+    /// type from another to the category it would have gone to anyway; with no host (a magnet
+    /// link) it takes nothing.
+    pub fn of_site(file_name: &str, host: Option<&str>) -> Category {
         let Some((_, ext)) = file_name.rsplit_once('.') else {
             return Category::General;
         };
         rules(|rules| {
             rules
                 .iter()
-                .find(|(_, types)| types.iter().any(|p| type_matches(p, ext)))
-                .map_or(Category::General, |(c, _)| *c)
+                .find(|(_, types, sites)| {
+                    types.iter().any(|p| type_matches(p, ext))
+                        && (sites.is_empty()
+                            || host.is_some_and(|h| sites.iter().any(|p| site_matches(p, h))))
+                })
+                .map_or(Category::General, |(c, _, _)| *c)
         })
+    }
+
+    /// [`Self::of_site`] for a download the browser, the command line or the automation API
+    /// sent: its site is the page or Referer the command carries, else `url`'s host.
+    pub fn of_download(file_name: &str, url: &str, cmd: &mdm_ipc::Command) -> Category {
+        let host = site_host(cmd.page_url.as_deref(), cmd.referer.as_deref(), url);
+        Self::of_site(file_name, host.as_deref())
+    }
+
+    /// The sites this category is limited to, as Options writes them; empty: every site.
+    /// General and Torrents have none (General takes what no other category does).
+    pub fn sites(&self) -> Vec<String> {
+        let typed = match self {
+            Category::Custom(id) => custom(*id).map(|c| c.sites),
+            c if c.editable() => builtin(*c).and_then(|e| e.sites),
+            _ => None,
+        };
+        typed.map(|t| split_sites(&t)).unwrap_or_default()
     }
 
     /// Whether `file_name` is a video or a sound file (#1682: Preview opens only what a player
@@ -1862,7 +1978,12 @@ impl Item {
                 // The guess's category was the address's: the real name's now (the file stays
                 // in the folder it was started in).
                 if guessed {
-                    self.category = Category::of(&self.file_name);
+                    let host = site_host(
+                        self.page.as_deref(),
+                        self.referer.as_deref(),
+                        self.url.as_str(),
+                    );
+                    self.category = Category::of_site(&self.file_name, host.as_deref());
                 }
             }
         }
@@ -3306,6 +3427,32 @@ mod tests {
         let mut file = video_item(Some(100), 100, Status::Downloading);
         file.video = None;
         assert_eq!(file.fraction(), Some(1.0));
+    }
+
+    /// #385: the Sites box reads as hosts, and a site pattern matches a host.
+    #[test]
+    fn typed_sites_are_hosts_and_match() {
+        assert_eq!(
+            split_sites("https://www.a.com/x  b.com:8080  *.c.com"),
+            ["a.com", "b.com", "*.c.com"]
+        );
+        assert!(site_matches("a.com", "a.com"));
+        assert!(
+            site_matches("a.com", "www.a.com"),
+            "the habit of typing www"
+        );
+        assert!(
+            !site_matches("a.com", "x.a.com"),
+            "an exact host is just that host"
+        );
+        assert!(site_matches("*.a.com", "x.a.com"));
+        assert!(site_matches("*.a.com", "a.com"), "the bare host too");
+        assert!(!site_matches("*.a.com", "a.com.evil"));
+        assert_eq!(
+            host_of("https://www.A.com:8080/x").as_deref(),
+            Some("a.com")
+        );
+        assert_eq!(host_of("magnet:?xt=urn:btih:x"), None);
     }
 
     /// The list's % is the shown bytes, not the bytes as they are on this frame: a frame
