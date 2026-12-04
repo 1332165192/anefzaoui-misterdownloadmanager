@@ -2492,7 +2492,7 @@ pub fn dialog(ctx: &egui::Context, id: Id, d: &mut Dialog) -> DialogOut {
                         draw_from_start(&ui, lg, start_x(rect, 24.0), at);
                         lh + 4.0
                     };
-                    ui.allocate_exact_size(vec2(w, head), Sense::hover());
+                    let _ = ui.allocate_exact_size(vec2(w, head), Sense::hover());
                     total += head;
                     let field_h = (Type::BodyLarge.line() + 32.0).max(56.0);
                     let (frow, _) = ui.allocate_exact_size(vec2(w, field_h), Sense::hover());
