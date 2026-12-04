@@ -5651,6 +5651,9 @@
 	The list could not be saved: {error}	The list could not be saved: {error}
 #. text in whereis.rs
 	the local network	the local network
+#. text in moving downloads to another folder
+#. why a download could not be moved (after "The file could not be moved: "): MDM's own thread for moves failed; the user can try the move again
+	the move stopped unexpectedly, try again	the move stopped unexpectedly, try again
 #. text in a download's progress window
 #. reason shown on the Rename box when the entered name exceeds the length limit
 	The name is too long	The name is too long
