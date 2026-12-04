@@ -106,7 +106,7 @@ sudo pmset repeat wakeorpoweron MTWRFSU 22:59:00
 ## Files in the queue
 
 - **Download [N] files at the same time** — how many of the queue's downloads run together. The rest wait their turn.
-- The list shows the queue's downloads in the order they will run. The arrow buttons under it move the selected download down or up; the cross takes it out of the queue.
+- The list shows the queue's downloads in the order they will run. Drag a file to the line where you want it to run. Ctrl- or Shift-select several files to move them together, in their current order. Hold near the top or bottom to scroll a long queue, then choose **Apply**. The arrow buttons move the selection down or up one place, and the cross takes it out of the queue.
 
 ## Download limits
 

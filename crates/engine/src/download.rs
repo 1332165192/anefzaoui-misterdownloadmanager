@@ -12,7 +12,7 @@ use std::collections::HashSet;
 use std::fs::File;
 use std::io;
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicU8, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU8, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
@@ -76,6 +76,17 @@ const SHED_RATIO: u64 = 4;
 const SHED_LEFT: Duration = Duration::from_secs(2);
 /// A download starts with one connection per this many bytes (at most `max_connections`).
 const INITIAL_PIECE: u64 = 64 * 1024;
+/// A connection silent this long while the others receive is stalled (`Planner::stalled`;
+/// longer when its own pauses are): it reconnects, and a free connection takes over its last
+/// piece. A stalled connection held the end of the download until it woke up or its read timed
+/// out (30 s): data had to arrive for it to be found slow.
+const STALL_AFTER: Duration = Duration::from_secs(2);
+/// How often a receiving connection looks up from its socket: to write the bytes it holds while
+/// nothing arrives, and to notice that it has stalled.
+const LOOK_UP_EVERY: Duration = Duration::from_millis(250);
+/// How long a free connection with nothing to take waits before it looks again: while others
+/// still run, one of them may stall or fail and leave work behind.
+const IDLE_LOOK: Duration = Duration::from_millis(200);
 /// A pending connection is taken over after this many first-byte times of the probe (and never
 /// sooner than PREEMPT_MIN).
 const PREEMPT_TTFB: u32 = 2;
@@ -2019,6 +2030,9 @@ struct Ctx {
     /// The browser-like connection every request goes through instead of `client`, when only it
     /// got past the site's bot check (#668).
     browser: Option<Arc<crate::browserlike::Browser>>,
+    /// A resumed download has no probe to tell how long the server takes to answer: its first
+    /// answer does (`Ctx::answered_in`).
+    answer_time_unknown: AtomicBool,
 }
 
 /// An answer's body coming in: an HTTP response, or an FTP transfer.
@@ -2120,6 +2134,17 @@ impl Head {
 }
 
 impl Ctx {
+    /// A resumed download's first answer came `took` after it was asked: as the probe's does
+    /// for a new download, it sets how long a pending connection is given before another takes
+    /// its part, and how soon a part is too close to its end to split. Left at its floor, a
+    /// resume on a server 150 ms away split its last parts down to slivers.
+    fn answered_in(&self, took: Duration) {
+        if self.answer_time_unknown.swap(false, Ordering::SeqCst) {
+            let wait = (took * PREEMPT_TTFB).max(PREEMPT_MIN);
+            self.shared.with_planner(|p| p.set_preempt_after(wait));
+        }
+    }
+
     fn target(&self) -> Target {
         self.target.lock().unwrap().clone()
     }
@@ -2948,6 +2973,7 @@ async fn run_fresh(
             never_page,
             ftp: None,
             browser: browser.clone(),
+            answer_time_unknown: AtomicBool::new(false),
         });
         match segmented(ctx, saved, Some(body)).await {
             Ok(()) => size,
@@ -3188,6 +3214,7 @@ async fn run_fresh_ftp(
             never_page: false,
             ftp: Some(site.clone()),
             browser: None,
+            answer_time_unknown: AtomicBool::new(false),
         });
         match segmented(ctx, saved, Some(first)).await {
             Ok(()) => size,
@@ -3370,6 +3397,7 @@ async fn run_resume(
     ));
     let mut planner = Planner::resume(saved.size, opts.min_split, &saved.segments)
         .map_err(|_| bad("segments do not cover the file"))?;
+    // Until the first answer says how long the server takes (`Ctx::answered_in`).
     planner.set_preempt_after(PREEMPT_MIN);
     planner.set_sequential(shared.sequential.load(Ordering::Relaxed));
     *shared.planner.lock().unwrap() = Some(planner);
@@ -3429,6 +3457,7 @@ async fn run_resume(
         never_page,
         ftp,
         browser,
+        answer_time_unknown: AtomicBool::new(true),
     });
     let stamp = ctx
         .opts
@@ -5023,6 +5052,7 @@ async fn supervise(ctx: Arc<Ctx>, first: Option<Body>) -> Result<(), Error> {
     let mut set = JoinSet::new();
     let mut next_id: WorkerId = 0;
     let probing = first.is_some();
+    ctx.shared.with_planner(|p| p.set_stall_after(STALL_AFTER));
     if let Some(body) = first {
         // The probe's body is byte 0 onward: reserve that segment for connection 0 before any
         // other connection can split or take it.
@@ -5057,6 +5087,11 @@ async fn supervise(ctx: Arc<Ctx>, first: Option<Body>) -> Result<(), Error> {
     } else {
         1
     };
+    if !held {
+        // Each connection's first request asks for its own share and no more (a resume on more
+        // connections than it had shares what is left).
+        ctx.shared.with_planner(|p| p.spread(max));
+    }
     while next_id < if held { scouts.min(max) } else { max } {
         set.spawn(worker(ctx.clone(), next_id, None));
         next_id += 1;
@@ -5084,6 +5119,16 @@ async fn supervise(ctx: Arc<Ctx>, first: Option<Body>) -> Result<(), Error> {
         };
         match joined.expect("worker panicked") {
             Err(e) if e.is_fatal() => {
+                stop_connections(&ctx, &mut set).await;
+                return Err(e);
+            }
+            // A connection only gives up with an error when no other one was working: the
+            // others wait with nothing to take (`worker`), and would only repeat its tries.
+            Err(e)
+                if ctx
+                    .shared
+                    .with_planner(|p| p.active_workers() == 0 && !p.is_complete()) =>
+            {
                 stop_connections(&ctx, &mut set).await;
                 return Err(e);
             }
@@ -5136,9 +5181,32 @@ async fn worker(ctx: Arc<Ctx>, id: WorkerId, mut first: Option<Body>) -> Result<
         if ctx.cancel.is_cancelled() {
             return Err(Error::Cancelled);
         }
-        let Some(a) = ctx.shared.with_planner(|p| p.assign(id, after.take())) else {
-            ctx.shared.conn(id, ConnView::finish);
-            return Ok(());
+        // Nothing worth splitting: a stalled connection's last piece (`receive` tells it to
+        // reconnect), unless connections are quiet on purpose (`minds_slowness`).
+        let stalls = minds_slowness(&ctx);
+        let next = ctx.shared.with_planner(|p| {
+            let a = p
+                .assign(id, after.take())
+                .or_else(|| stalls.then(|| p.take_stalled(id)).flatten());
+            (a, p.is_complete())
+        });
+        let a = match next {
+            (Some(a), _) => a,
+            (None, true) => {
+                ctx.shared.conn(id, ConnView::finish);
+                return Ok(());
+            }
+            // Others are still at work: stay ready (no socket held) to take over from one that
+            // stalls or fails, instead of leaving the end to it alone.
+            (None, false) => {
+                ctx.shared.conn(id, ConnView::finish);
+                cancellable(&ctx.cancel, async {
+                    tokio::time::sleep(IDLE_LOOK).await;
+                    Ok(())
+                })
+                .await?;
+                continue;
+            }
         };
         ctx.shared.conn(id, |c| {
             c.status = ConnStatus::Connecting;
@@ -5334,7 +5402,10 @@ async fn receive_all(
                 if let Some(cap) = ctx.opts.cap().filter(|c| overlap < *c && ctx.ftp.is_none()) {
                     to = to.min(from - overlap + cap);
                 }
-                request(ctx, target, from - overlap, to).await?
+                let asked = std::time::Instant::now();
+                let b = request(ctx, target, from - overlap, to).await?;
+                ctx.answered_in(asked.elapsed());
+                b
             }
         };
         match receive(ctx, id, b, from, to, overlap, whole).await? {
@@ -6463,10 +6534,35 @@ async fn receive(
     let mut out = Writer::new(ctx, id, from);
     let mut pace = Pace::new();
     let mut checked = std::time::Instant::now();
+    let mut look_up = tokio::time::interval(LOOK_UP_EVERY);
+    look_up.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
     loop {
-        let next = tokio::select! {
-            _ = ctx.cancel.cancelled() => None,
-            n = body.chunk() => Some(n),
+        let next = {
+            // One read, kept while the connection looks up (an FTP read would restart its
+            // timeout).
+            let mut read = std::pin::pin!(body.chunk());
+            loop {
+                tokio::select! {
+                    _ = ctx.cancel.cancelled() => break None,
+                    n = &mut read => break Some(n),
+                    _ = look_up.tick() => {
+                        // Nothing arrives: what it holds goes to the disk all the same (a
+                        // takeover may have left its segment waiting for just these bytes) ...
+                        if out.pending() > 0
+                            && let Some(end) = out.step(&mut pace).await?
+                        {
+                            return Ok(Received::Complete(end));
+                        }
+                        // ... and silent while the others receive, it reconnects.
+                        if minds_slowness(ctx) && ctx.shared.with_planner(|p| p.stalled(id)) {
+                            return match out.finish(&mut pace).await? {
+                                Some(end) => Ok(Received::Complete(end)),
+                                None => Err(Error::SlowConnection),
+                            };
+                        }
+                    }
+                }
+            }
         };
         let Some(next) = next else {
             // Paused or stopped: the connection closes now, whatever the disk still has to do
@@ -6908,6 +7004,16 @@ fn note_best(ctx: &Ctx, pace: &Pace) {
     note_link(&ctx.shared);
 }
 
+/// Whether slow and stalled connections are acted on (`Options::shed_slow`; `should_shed`, a
+/// stall in `receive`). Never while a speed limit makes connections slow on purpose, nor under
+/// `request_cap`: each request ends soon by itself, and the server's pace varies from one to the
+/// next (YouTube's, #769: reconnecting cost more than it won).
+fn minds_slowness(ctx: &Ctx) -> bool {
+    let limited = ctx.shared.limiter.get().is_some()
+        || ctx.opts.global.as_ref().is_some_and(|g| g.get().is_some());
+    ctx.opts.shed_slow && !limited && ctx.opts.cap().is_none()
+}
+
 /// What a download's connections receive together, window by window (`LINK_WINDOW`).
 #[derive(Debug, Default)]
 struct LinkMeter {
@@ -6972,14 +7078,10 @@ fn yardstick(received: u64, elapsed: Duration) -> Option<u64> {
     (received >= 256 * 1024 && elapsed >= BEST_AFTER).then(|| rate(received, elapsed))
 }
 
-/// Whether connection `id` should reconnect (`too_slow`), its next byte `at`. Never while a
-/// speed limit makes connections slow on purpose, nor under `request_cap`: each request ends
-/// soon by itself, and the server's pace varies from one to the next (YouTube's, #769:
-/// reconnecting cost more than it won).
+/// Whether connection `id` should reconnect (`too_slow`), its next byte `at`; never unless
+/// `minds_slowness`.
 fn should_shed(ctx: &Ctx, id: WorkerId, pace: &Pace, at: u64) -> bool {
-    let limited = ctx.shared.limiter.get().is_some()
-        || ctx.opts.global.as_ref().is_some_and(|g| g.get().is_some());
-    if !ctx.opts.shed_slow || limited || ctx.opts.cap().is_some() {
+    if !minds_slowness(ctx) {
         return false;
     }
     let held = ctx.shared.disk_held.lock().unwrap().map(|t| t.elapsed());

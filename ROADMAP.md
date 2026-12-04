@@ -573,6 +573,10 @@ Everything below ships together, in version 0.6.0, the next release.
 
 - ✅ **External subtitles captured from web players**: the browser add-on captures `<track>` elements and subtitle network requests beside the video (skipping sprite/thumbnail tracks), offers them under **Subtitles** in the **Download video** button's menu and in **Download video**, converts them to `.srt`, and embeds the chosen track with ffmpeg when **Embed** is on
   ([#2284](https://github.com/anefzaoui/misterdownloadmanager/issues/2284))
+- ✅ **Many connections ask only for what they need**: each starts with its own equal share (also
+  on a resume with more connections), the last seconds send no tiny extra requests, and a
+  connection that goes quiet no longer holds the end of a download
+  ([#2334](https://github.com/anefzaoui/misterdownloadmanager/issues/2334))
 - ✅ macOS: choose a running download in the menu bar to open its progress window. The menu
   shows the file name and percentage when available, above the existing tray commands. The Dock icon
   stays visible by default and can be hidden when closing the main window while completion dialogs can still appear. Optional
@@ -781,6 +785,15 @@ Everything below ships together, in version 0.6.0, the next release.
   the menu bar's menus and their submenus close with the window, hidden to the notification area
   or minimized, instead of staying over other programs (from
   [#2016](https://github.com/anefzaoui/misterdownloadmanager/pull/2016))
+- ✅ Torrents: a session keeps uTP when the port it picked is taken for UDP at the last moment
+  (it tries another port instead of going on over TCP alone), and on Windows the pick no longer
+  runs into ranges the system keeps or a port another session holds (from
+  [#1607](https://github.com/anefzaoui/misterdownloadmanager/pull/1607), fixes
+  [#1589](https://github.com/anefzaoui/misterdownloadmanager/issues/1589))
+- ✅ Native Wayland (**View → Window system → Wayland**): menus, submenus and drop-down lists
+  open where clicked, drawn in the window and kept inside it, instead of wherever the compositor
+  put a new window (from [#2328](https://github.com/anefzaoui/misterdownloadmanager/pull/2328),
+  part of [#1509](https://github.com/anefzaoui/misterdownloadmanager/issues/1509))
 - ✅ Linux (X11 and XWayland): a window brought back from the taskbar or the tray no longer
   hides itself again with Minimize to the notification area on: a Minimize is confirmed a
   moment later, and a stale "minimized" reading after a restore is ignored
@@ -938,6 +951,8 @@ Everything below ships together, in version 0.6.0, the next release.
 - ✅ Sites Logins: saved passwords are shown more discreetly
 - ✅ Sizes: a size that rounds up to the next unit is shown in it; 1 Byte in the singular
 - ✅ Tray panel: it stays on the screen its icon is on
+- ✅ Drag files into running order in the Scheduler, including a selection or a move across a long queue
+  ([#1934](https://github.com/anefzaoui/misterdownloadmanager/issues/1934))
 - ✅ Scheduler: a queue's Once at date is kept while its start time is off
 - ✅ Download limits: an empty box keeps the limit in force
 - ✅ Scheduler: a clock that goes back no longer runs every schedule time at once
@@ -2069,6 +2084,12 @@ Everything below ships together, in version 0.6.0, the next release.
   ([#1114](https://github.com/anefzaoui/misterdownloadmanager/pull/1114)).
   A stream the page plays (HLS) is listed at once, the same video asked again within 10
   minutes opens at once, and the pick starts without looking the video up a second time
+  video and audio in their own tabs: the one picked downloads at once with only its progress window,
+  MDM's main window staying where it is; "Open in Mister Download Manager…" keeps the Download video
+  window. A stream the page plays (HLS, including safe same-scheme variants on another CDN) is
+  listed at once; opening Download video reuses a recent lookup only for a matching browser request
+  context, and direct `.m3u8` or `.mpd` links skip the page scrape. The pick starts without looking
+  the video up a second time
   ([#449](https://github.com/anefzaoui/misterdownloadmanager/pull/449))
 - ✅ Picking a video quality already in the list (the menu over a video, the Download video window)
   follows Options' duplicate setting instead of downloading it again
@@ -2559,10 +2580,15 @@ Everything below ships together, in version 0.6.0, the next release.
   job gives the run's result
 - ✅ Website: the home page names its maker above the contributors' photos, and every photo
   there opens the Contributors page
+- ✅ Members-only YouTube videos of another signed-in Google account: with several Google
+  accounts signed in to the browser, the Download video button and its menu look the video up as
+  the account (or brand channel) the YouTube tab uses, not the browser's first account, which
+  yt-dlp always picked and which YouTube answered "Join this channel"
 - ✅ The browser add-on's button over a sound player a page draws itself (its `<audio>` kept out of
   sight, as Freesound's players do): the player gets the button, which downloads the sound's file,
   or the sound the tab loaded when the page fetched it and plays it from memory
   ([#2324](https://github.com/anefzaoui/misterdownloadmanager/issues/2324))
+- ✅ Android, Google Play edition: yt-dlp 2026.11.23 built in (the other editions update their own)
 - ✅ Members-only YouTube videos of another signed-in Google account: with several Google
   accounts signed in to the browser, the Download video button and its menu look the video up as
   the account (or brand channel) the YouTube tab uses, not the browser's first account, which
@@ -2576,6 +2602,16 @@ Everything below ships together, in version 0.6.0, the next release.
   or the sound the tab loaded when the page fetched it and plays it from memory
   ([#2324](https://github.com/anefzaoui/misterdownloadmanager/issues/2324))
 - ✅ Android, Google Play edition: yt-dlp 2026.11.23 built in (the other editions update their own)
+- ✅ **Dia** found on macOS and Windows, with its browser link set up in its own folder on the Mac
+  ([#2344](https://github.com/anefzaoui/misterdownloadmanager/issues/2344))
+- ✅ Download File Info shows the free space where the file goes, red when it won't fit, and
+  Start Download says so instead of starting a download that would be refused
+  ([#2190](https://github.com/anefzaoui/misterdownloadmanager/issues/2190))
+- ✅ **Android: MDM's own slim ffmpeg in the app**, built from the same recipe as Windows' for each
+  phone processor, in place of a general-purpose one: the app is about 40 % smaller on a
+  phone, and its ffmpeg is no longer unpacked a second time after an install; every video
+  feature tested against it in an Android emulator
+  ([#2349](https://github.com/anefzaoui/misterdownloadmanager/issues/2349))
 - ✅ One-time download links handed over by the browser (a link the browser's own request
   already used, answering its site's own error code after): MDM goes on from where the browser's
   download ended, and Download File Info shows the file's own name
@@ -2635,18 +2671,16 @@ These ship in a later version, when they're ready.
   that site starts, and none is retried, for 2 minutes, then 5, 15 and 30 after each refusal in a
   row; a queue no longer runs through a site's files as fast as they are refused
   ([#2024](https://github.com/anefzaoui/misterdownloadmanager/issues/2024)): in review
-- 🔄 MediaFire: a file is looked up through MediaFire's public API (its name and size) instead of
-  its page, which the site's bot check watches; a file the API doesn't know shows as not found,
-  and a MediaFire link's row is named after its file, not `file`
-  ([#2029](https://github.com/anefzaoui/misterdownloadmanager/issues/2029)): in review
+- ✅ MediaFire: a file is looked up through MediaFire's public API (its name and size, always over
+  https) instead of its page, which the site's bot check watches; a file the API doesn't know
+  shows as not found, and a MediaFire link's row is named after its file, not `file`
+  ([#2029](https://github.com/anefzaoui/misterdownloadmanager/issues/2029))
 - 🔄 **The tray icon's downloads panel**: a click on the icon shows what is downloading, with the progress window's Pause/Resume (Stop and save for a recording) and Cancel for each download and a button for the main window; a double click opens the window; **Options → General → Show downloads when the notification area icon is clicked** (ticked in a new copy, unticked in one set up before it) ([#1365](https://github.com/anefzaoui/misterdownloadmanager/issues/1365)): draft, in review
 - 🔄 **Add torrent**: choose whether a multi-file torrent gets an outer folder, with shared-destination ownership and deletion safeguards ([discussion #965](https://github.com/anefzaoui/misterdownloadmanager/discussions/965), [PR #1121](https://github.com/anefzaoui/misterdownloadmanager/pull/1121)): in review
 - 🔄 **Add torrent**: a **Rename** row (main name and extension) to rename a single-file torrent or a multi-file torrent's folder before the download starts ([#517](https://github.com/anefzaoui/misterdownloadmanager/issues/517)): in review
 - 🔄 Linux, what's left ([#164](https://github.com/anefzaoui/misterdownloadmanager/issues/164)):
   screen readers (Orca) reading MDM's windows; browsers installed as a Flatpak (Firefox from
-  Flathub may reach MDM through the desktop, as the Snap does: to check); native Wayland windows
-  placing their menus, which needs popup windows the window library doesn't have yet, so
-  XWayland stays the default unless X11's windows would be scaled up (#624); Vulkan as the
+  Flathub may reach MDM through the desktop, as the Snap does: to check); Vulkan as the
   default renderer (below)
 - 🔄 The Safari extension (in 0.5.2): still to check in Safari itself, signed with a Developer ID
 - 🔄 **An Android app** on MDM's own engine and interface, landing in three parts
