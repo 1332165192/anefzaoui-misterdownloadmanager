@@ -571,6 +571,8 @@ Bug fixes from the first days of 0.5.0, a Safari extension, and more file types.
 
 Everything below ships together, in version 0.6.0, the next release.
 
+- ✅ Android: Add a link's Rename asks for the file's name, in its folder, and leaves the category's
+  folder as it is ([#2474](https://github.com/anefzaoui/misterdownloadmanager/issues/2474))
 - ✅ **Many connections ask only for what they need**: each starts with its own equal share (also
   on a resume with more connections), the last seconds send no tiny extra requests, and a
   connection that goes quiet no longer holds the end of a download
