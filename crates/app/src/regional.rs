@@ -84,6 +84,12 @@ pub fn system() -> Regional {
         return region;
     }
 
+    // Android: the phone's region, as its own settings write dates and times (#2481).
+    #[cfg(target_os = "android")]
+    if let Some(region) = crate::android::region_formats() {
+        return region;
+    }
+
     #[cfg(windows)]
     if let Some((order, clock24, week_start)) = crate::win32::region_formats() {
         return Regional {
