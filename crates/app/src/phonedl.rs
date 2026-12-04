@@ -229,6 +229,14 @@ impl App {
             .data_mut(|d| d.insert_temp(egui::Id::unique("phone-picking"), false));
     }
 
+    /// Whether the list holds downloads, those deleted on the phone while Undo is still offered
+    /// left out: the empty list then reads as the first start's ("No downloads yet"), not as an
+    /// empty category's (#2481).
+    pub(crate) fn has_downloads(&self) -> bool {
+        let trash = self.phone_trash.as_ref().map_or(&[][..], |t| &t.ids[..]);
+        self.items.iter().any(|i| !trash.contains(&i.id))
+    }
+
     /// The downloads in the trash go for good: the unfinished ones with their partial data,
     /// the finished ones with their files when that was chosen.
     pub(crate) fn phone_empty_trash(&mut self) {
@@ -250,7 +258,8 @@ impl App {
     }
 
     /// Add to queue → Create new queue: its name asked; once given, the queue is made, the
-    /// downloads join it and selection mode ends (a snackbar says so).
+    /// downloads join it and selection mode ends (a snackbar says so). The Queues tab's New
+    /// queue (no downloads): the queue is made and its page opens.
     fn phone_new_queue_dialog(&mut self, ctx: &egui::Context) {
         let Some((mut d, ids)) = self.phone_new_queue.take() else {
             return;
@@ -271,6 +280,14 @@ impl App {
                     self.edit_queues(|qs| {
                         qs.push(crate::queue::Queue::new(&text, false));
                     });
+                    if ids.is_empty() {
+                        self.phone_open(crate::app::phone::PhonePage::System(Box::new(
+                            crate::app::phonesystem::SystemPage::Queue(
+                                crate::app::phonesystem::QueuePage::new(&text),
+                            ),
+                        )));
+                        return;
+                    }
                     if let Some(q) = self.queues.iter().position(|q| q.name == text) {
                         self.selection.set_many(&ids);
                         self.run(Cmd::AddToQueue(q), None, ctx);
@@ -885,6 +902,28 @@ pub(super) fn trim_overflow(entries: Vec<MenuEntry<Cmd>>) -> Vec<MenuEntry<Cmd>>
         out.pop();
     }
     out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// #2481: the last download deleted, Undo still offered: the list reads as empty, as the
+    /// first start's ("No downloads yet"), not as an empty category's.
+    #[test]
+    fn a_download_waiting_for_undo_leaves_the_list_empty() {
+        let url = "http://files.test/1/a.zip".parse().unwrap();
+        let item = Item::new(1, url, PathBuf::from("a.zip"), Category::Compressed);
+        let mut app = crate::app::start_disk_tests::app_with(vec![item]);
+        assert!(app.has_downloads());
+        app.phone_trash = Some(Trash {
+            ids: vec![1],
+            files: false,
+        });
+        assert!(!app.has_downloads());
+        app.phone_trash = None;
+        assert!(app.has_downloads(), "restored by Undo");
+    }
 }
 
 #[cfg(test)]

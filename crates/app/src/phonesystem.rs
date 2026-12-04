@@ -652,11 +652,11 @@ impl App {
             Ico::Plus,
             crate::i18n::t("New queue"),
         );
+        // Its name asked over the Queues tab (a page of its own opened under the dialog showed
+        // nothing yet, #2481); once given, the new queue's page opens.
         if r.clicked() {
             let name = self.free_queue_name();
-            let mut page = QueuePage::new("");
-            page.dialog = Some((
-                QEdit::Name,
+            self.phone_new_queue = Some((
                 Dialog::text(
                     crate::i18n::t("New queue"),
                     // i18n: the phone's dialog: a queue's name
@@ -665,8 +665,8 @@ impl App {
                     false,
                     None,
                 ),
+                Vec::new(),
             ));
-            self.phone_open(PhonePage::System(Box::new(SystemPage::Queue(page))));
         }
         if let Some(q) = toggle {
             kit::haptic();

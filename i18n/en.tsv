@@ -203,7 +203,8 @@
 #. where a magnet's peers came from: {n} = trackers asked; {peers} = "3 peers"
 #. {n} = a number (keep the braces as they are)
 @plural	{n} tracker: {peers}|{n} trackers: {peers}	{n} tracker: {peers}|{n} trackers: {peers}
-#. count in phonesystem.rs
+#. count in phone.rs; count in phonesystem.rs
+#. the phone's summary card: how many downloads wait in a queue for their turn
 #. the phone's queue card: how many of its downloads wait for their turn
 #. {n} = a number (keep the braces as they are)
 @plural	{n} waiting|{n} waiting	{n} waiting|{n} waiting
@@ -4239,7 +4240,7 @@
 	Paused	Paused
 #. message or event log entry in the main window
 #. the phone's empty Unfinished filter: under its title
-	Paused and waiting downloads show here.	Paused and waiting downloads show here.
+	Paused, waiting and failed downloads show here.	Paused, waiting and failed downloads show here.
 #. text in phonetorrent.rs; text in a download's progress window
 #. tab title: the other computers sharing the torrent
 	Peers	Peers
@@ -6291,6 +6292,8 @@
 	Torrent	Torrent
 #. text in the download list (sizes, speeds, status)
 	Torrent downloads (magnet links and .torrent files)	Torrent downloads (magnet links and .torrent files)
+#. text in torrentphone.rs
+	Torrent file	Torrent file
 #. message or event log entry in the main window; text in phonedl.rs; text in a download's Properties window; text in the Add torrent window; window title in torrentfiles.rs; text in torrentfiles.rs; text in torrentphone.rs
 #. the kind of file the Open dialog lists
 #. title of the separate window listing a torrent's files

@@ -1011,7 +1011,7 @@ impl Progress {
     ) -> Action {
         use crate::app::phone::Ico;
         use crate::phonekit::{self as kit, Row, Trailing};
-        let (rows, explained) = self.figures(item, snap, frac);
+        let (rows, explained) = self.figures(item, snap, frac, true);
         let error = explained
             .then(|| crate::i18n::sentence_start(item.error.as_deref().unwrap_or_default()));
         let address = crate::i18n::ltr(item.file_address().as_str());
@@ -1663,7 +1663,7 @@ impl Progress {
             44.0,
             &crate::i18n::ltr(item.file_address().as_str()),
         );
-        let (figures, explained) = self.figures(item, snap, frac);
+        let (figures, explained) = self.figures(item, snap, frac, false);
         // Where each row sits on the page: its baseline and its value's column.
         const AT: [(f32, f32); 6] = [
             (61.0, 102.0),
@@ -1761,7 +1761,12 @@ impl Progress {
         item: &Item,
         snap: Option<&Snapshot>,
         frac: Option<f64>,
+        phone: bool,
     ) -> (Vec<(&'static str, String)>, bool) {
+        // The desktop's window writes sizes and speeds with three decimals and IDM's
+        // "( 75.66 % )"; a phone writes them as its list does ("40.00 MB", "(75.66%)",
+        // "487 KB/s", #2481).
+        let size3 = if phone { model::size } else { size3 };
         let web_page = item.got_web_page();
         // A failure that takes a paragraph to explain: the reason under "Error", in the rows of
         // the sizes and times, which say nothing then (a site's page, #701; an answer far smaller
@@ -1839,6 +1844,11 @@ impl Progress {
                 match frac {
                     // No size: only how much has come, no 0 % that never moves.
                     None => size3(item.downloaded),
+                    Some(frac) if phone => format!(
+                        "{} ({})",
+                        size3(item.downloaded),
+                        crate::i18n::percent(frac, 2)
+                    ),
                     Some(frac) if crate::i18n::code() == "en" => {
                         format!("{} ( {:.2} % )", size3(item.downloaded), frac * 100.0) // not translated: English path (IDM's spacing)
                     }
@@ -1853,8 +1863,13 @@ impl Progress {
                 crate::i18n::mark("Transfer rate"),
                 // Every byte in (#736): nothing comes in while the file is checked or joined.
                 if item.status == Status::Downloading && !item.past_last_byte() {
-                    // The limit holding it back beside the speed (#1191).
-                    let rate = model::rate(item.rate());
+                    // The limit holding it back beside the speed (#1191). A phone writes the
+                    // speed as its list and notifications do ("487 KB/s").
+                    let rate = if phone {
+                        model::phone_speed(item.rate())
+                    } else {
+                        model::rate(item.rate())
+                    };
                     match self.limit {
                         Some(limit) => limit.after(&rate),
                         None => rate,
