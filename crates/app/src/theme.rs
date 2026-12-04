@@ -3875,6 +3875,7 @@ mod status_width_tests {
         let mut widest = (0.0f32, String::new());
         for code in ["en", "de", "fr", "ru", "ar"] {
             let lang = i18n.from_code(code).expect("a catalog");
+            let i18n = crate::i18n::i18n_with(lang);
             let full = craft_i18n::Format::from_tag(code).percent(1.0, 0);
             for zoom in [1.0, 1.5] {
                 let ctx = egui::Context::default();
