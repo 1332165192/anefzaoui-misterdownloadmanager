@@ -214,9 +214,7 @@ impl Type {
 pub struct Tones {
     /// The page's background, the app bar's, the list's.
     pub surface: Color32,
-    /// The lowest container: the navigation bar, a bottom action bar.
-    // Used by the navigation and action bars' coming refinement (#2466).
-    #[allow(dead_code)]
+    /// The lowest container: the navigation bar and rail.
     pub container_low: Color32,
     /// A container on the page: a sheet, a dialog, the summary card, a chip's or a field's face.
     pub container: Color32,
@@ -1138,7 +1136,7 @@ pub struct Dest<'a> {
 /// chosen) over its label (Label Medium, always shown). The destination a tap asks for.
 pub fn nav_bar(ui: &mut Ui, rect: Rect, id: Id, dests: &[Dest], chosen: usize) -> Option<usize> {
     let t = tones();
-    ui.painter().rect_filled(rect, 0.0, t.container);
+    ui.painter().rect_filled(rect, 0.0, t.container_low);
     let w = rect.width() / dests.len().max(1) as f32;
     let mut picked = None;
     for (k, d) in dests.iter().enumerate() {
@@ -4710,7 +4708,7 @@ pub fn rail_width(ui: &Ui, labels: &[&str]) -> f32 {
 /// its indicator over its label. The destination a tap asks for.
 pub fn nav_rail(ui: &mut Ui, rect: Rect, id: Id, dests: &[Dest], chosen: usize) -> Option<usize> {
     let t = tones();
-    ui.painter().rect_filled(rect, 0.0, t.container);
+    ui.painter().rect_filled(rect, 0.0, t.container_low);
     let mut picked = None;
     // Each label on up to two lines, centred (a large font, a long language), never cut; the
     // cells grow with them.
