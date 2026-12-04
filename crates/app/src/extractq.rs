@@ -952,7 +952,7 @@ impl ToolDialog {
         if desktop {
             buttons.push((crate::i18n::t("Get 7-Zip"), kit::Style::Outlined, true));
         }
-        buttons.push((crate::i18n::t("OK"), kit::Style::Filled, true));
+        buttons.push((crate::i18n::t("OK"), kit::Style::Primary, true));
         let ok = buttons.len() - 1;
         let mute = self.dont_show.map(|checked| {
             kit::Row::new(crate::i18n::t("Don't show this dialog again"))
@@ -1066,7 +1066,7 @@ impl PasswordDialog {
                     kit::from_start(x0 + dir * (bw + 8.0), foot.min.y + 16.0, bw, 48.0),
                     id.with("go"),
                     crate::i18n::t("Extract"),
-                    kit::Style::Filled,
+                    kit::Style::Primary,
                     has,
                     false,
                 )

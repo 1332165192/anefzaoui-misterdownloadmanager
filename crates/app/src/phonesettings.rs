@@ -1437,8 +1437,16 @@ fn theme_cards(ui: &mut Ui, s: &Settings) -> Option<u8> {
         crate::i18n::t("Dark"),
     ];
     // Each picture in its own mode's palette, whatever mode the app is in now.
-    let light = (kit::LIGHT.surface, kit::LIGHT.container_highest, kit::LIGHT.primary);
-    let dark = (kit::DARK.surface, kit::DARK.container_highest, kit::DARK.primary);
+    let light = (
+        kit::LIGHT.surface,
+        kit::LIGHT.container_highest,
+        kit::LIGHT.primary,
+    );
+    let dark = (
+        kit::DARK.surface,
+        kit::DARK.container_highest,
+        kit::DARK.primary,
+    );
     let mut picked = None;
     for k in 0..3u8 {
         let x = kit::dp::MARGIN + (card_w + gap) * f32::from(k);

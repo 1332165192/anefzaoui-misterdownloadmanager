@@ -1376,7 +1376,7 @@ impl App {
                 ui,
                 egui::Id::unique("phone-account-signin"),
                 crate::i18n::t("Sign in"),
-                kit::Style::Filled,
+                kit::Style::Primary,
                 can,
             ) {
                 a.signin.by_password(
@@ -1398,7 +1398,7 @@ impl App {
                 ui,
                 egui::Id::unique("phone-account-code"),
                 crate::i18n::t("Sign in in the browser"),
-                kit::Style::Filled,
+                kit::Style::Primary,
                 !busy,
             )
         {
@@ -1519,7 +1519,7 @@ impl App {
             ui,
             egui::Id::unique("phone-account-add-go"),
             crate::i18n::t("Add"),
-            kit::Style::Go,
+            kit::Style::Primary,
             done,
         ) && let S::Done {
             user,
@@ -1950,7 +1950,7 @@ impl App {
             ui,
             egui::Id::unique("phone-rule-save"),
             crate::i18n::t("Save"),
-            kit::Style::Filled,
+            kit::Style::Primary,
             true,
         );
         let delete = p.row.is_some()

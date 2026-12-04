@@ -5023,7 +5023,7 @@ pub fn message(ctx: &egui::Context, id: &str, title: &str, text: &str) -> Outcom
             crate::i18n::t(title),
             &[(text, t.on_surface)],
             &rows,
-            &[(crate::i18n::t("OK"), kit::Style::Filled, true)],
+            &[(crate::i18n::t("OK"), kit::Style::Primary, true)],
         );
         if let (AskOut::Row(k), Some(p)) = (out, &failed) {
             if k == 0 {
@@ -6732,7 +6732,7 @@ impl QueuePick {
                     egui::Id::unique("phone-queue-pick-go"),
                     // i18n: the phone's Download later sheet: add the downloads to the queue chosen
                     crate::i18n::t("Add to queue"),
-                    kit::Style::Go,
+                    kit::Style::Primary,
                     true,
                     false,
                 )
@@ -6887,7 +6887,7 @@ impl DeleteCategory {
                     b,
                     egui::Id::unique("delete-category-go"),
                     crate::i18n::t("Delete"),
-                    kit::Style::Filled,
+                    kit::Style::Danger,
                     true,
                     false,
                 )
@@ -7776,7 +7776,7 @@ impl ExistingFiles {
             &[],
             &[
                 (crate::i18n::t("No"), kit::Style::Outlined, true),
-                (crate::i18n::t("Yes"), kit::Style::Filled, true),
+                (crate::i18n::t("Yes"), kit::Style::Primary, true),
             ],
         ) {
             AskOut::Button(1) => Outcome::Done(()),
@@ -7813,7 +7813,7 @@ impl CreateFolder {
                 // i18n: the phone's Create folder question: the button that makes the folder
                 (
                     crate::i18n::t("Create"),
-                    kit::Style::Filled,
+                    kit::Style::Primary,
                     self.making.is_none(),
                 ),
             ],
@@ -7868,7 +7868,7 @@ impl LimitNotice {
                 (self.lines[1].as_str(), muted),
             ],
             &[],
-            &[(crate::i18n::t("OK"), kit::Style::Filled, true)],
+            &[(crate::i18n::t("OK"), kit::Style::Primary, true)],
         ) {
             AskOut::Button(_) | AskOut::Closed => Outcome::Closed,
             _ => Outcome::Open,
