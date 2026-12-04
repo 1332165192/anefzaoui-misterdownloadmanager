@@ -2,6 +2,7 @@ import java.io.File
 import java.net.URI
 import java.security.MessageDigest
 import java.util.Properties
+import java.util.zip.ZipFile
 
 plugins {
     id("com.android.application")
@@ -102,7 +103,7 @@ val verifierVersion: String = repoRoot.resolve("Cargo.lock").readLines().let { l
  * - `play`, for Google Play: libmdm.so built with the `play` feature (no YouTube, no updating
  *   itself or its helpers from outside Play), with yt-dlp in the APK, frozen at the version
  *   pinned below (`bundleYtDlp`) and updated only with the app.
- * Both carry the helper programs (Python, ffmpeg, QuickJS). Part 3's self-updater goes in
+ * Both carry the helper programs (Python, QuickJS, MDM's own ffmpeg). Part 3's self-updater goes in
  * `full` only, as one more field here.
  */
 data class Edition(val cargoFeatures: List<String>, val bundledYtDlp: Boolean)
@@ -192,11 +193,14 @@ android {
         getByName("main") {
             // 7-Zip, built from its source (build7zip, below), in both editions.
             jniLibs.srcDir(layout.buildDirectory.dir("generated/sevenZipJniLibs"))
-            // yt-dlp's Python, ffmpeg and QuickJS (unpackHelpers, below), in both editions.
+            // yt-dlp's Python and QuickJS (unpackHelpers, below), in both editions.
             jniLibs.srcDir(layout.buildDirectory.dir("generated/helperJniLibs"))
-            // The licences the app shows (noticeAssets and build7zip, below).
+            // MDM's own ffmpeg (slimFfmpeg, below), in both editions.
+            jniLibs.srcDir(layout.buildDirectory.dir("generated/ffmpegJniLibs"))
+            // The licences the app carries (noticeAssets, build7zip and slimFfmpeg, below).
             assets.srcDir(layout.buildDirectory.dir("generated/noticeAssets"))
             assets.srcDir(layout.buildDirectory.dir("generated/sevenZipAssets"))
+            assets.srcDir(layout.buildDirectory.dir("generated/ffmpegAssets"))
         }
         editions.forEach { (name, edition) ->
             getByName(name) {
@@ -209,8 +213,9 @@ android {
     }
 
     packaging {
-        // The helper programs (python, ffmpeg, 7zz) are executables packed as lib*.so: they must
-        // be extracted to nativeLibraryDir to run (Android 10+ runs no file the app writes itself).
+        // The helper programs (python, ffmpeg, ffprobe, 7zz) are executables packed as lib*.so:
+        // they must be extracted to nativeLibraryDir to run (Android 10+ runs no file the app
+        // writes itself).
         jniLibs {
             useLegacyPackaging = true
             // Zips under a library's name (the helpers' files), not programs: nothing to strip.
@@ -292,17 +297,15 @@ editions.forEach { (name, edition) ->
 }
 
 // The helper programs video downloads need, as youtubedl-android (GPL-3.0) builds them for
-// Android: Python 3.12 (libpython.so, its standard library in libpython.zip.so), QuickJS
-// (libqjs.so), ffmpeg and ffprobe (libffmpeg.so, libffprobe.so, their libraries in
-// libffmpeg.zip.so). Only their native files are taken, not the libraries' Java code: the core
-// runs them itself (crates/tools/src/android.rs). In both editions.
+// Android: Python 3.12 (libpython.so, its standard library in libpython.zip.so) and QuickJS
+// (libqjs.so). Only their native files are taken, not the library's Java code: the core runs them
+// itself (crates/tools/src/android.rs). In both editions. ffmpeg is MDM's own (slimFfmpeg, below).
 val helpers: Configuration by configurations.creating { isTransitive = false }
 dependencies {
     helpers("io.github.junkfood02.youtubedl-android:library:0.18.1@aar")
-    helpers("io.github.junkfood02.youtubedl-android:ffmpeg:0.18.1@aar")
 }
 val unpackHelpers by tasks.registering(Sync::class) {
-    description = "Takes the helper programs' native files out of the youtubedl-android AARs"
+    description = "Takes the helper programs' native files out of the youtubedl-android AAR"
     from(provider { helpers.files.map { zipTree(it) } }) {
         include("jni/**")
         exclude("**/libaria2c*")
@@ -311,6 +314,107 @@ val unpackHelpers by tasks.registering(Sync::class) {
     includeEmptyDirs = false
     into(layout.buildDirectory.dir("generated/helperJniLibs"))
 }
+
+// MDM's own ffmpeg (#2349): ffmpeg built with only what MDM uses, from the same recipe as
+// Windows' (tools/ffmpeg/build.sh android-<abi>, tools/ffmpeg/components.txt). Each ABI's zip
+// holds lib/<abi>/: the programs as libffmpeg.so and libffprobe.so (Android installs them into
+// nativeLibraryDir, where it lets them run) and their libraries (libavcodec.so...), with no zip
+// inside to unpack again on the phone; and licenses/, carried in the APK's assets. The zips come
+// from the folder `-Pmdm.ffmpeg=<dir>` or MDM_ANDROID_FFMPEG names (CI's, from
+// .github/actions/ffmpeg-android: `<dir>/<abi>/mdm-ffmpeg-*-android-<abi>.zip`, any depth), else
+// are built here (Linux and macOS, with build.sh's tools). Each must be this checkout's recipe:
+// its recipe.sha256 is checked against tools/ffmpeg's own files.
+val ffmpegRecipe: String = run {
+    val md = MessageDigest.getInstance("SHA-256")
+    listOf("build.sh", "components.txt").forEach { name ->
+        md.update(repoRoot.resolve("tools/ffmpeg/$name").readBytes().filter { it != '\r'.code.toByte() }.toByteArray())
+    }
+    md.digest().joinToString("") { "%02x".format(it) }
+}
+val ffmpegZips: File? = ((findProperty("mdm.ffmpeg") as String?)?.takeIf { it.isNotBlank() }
+    ?: System.getenv("MDM_ANDROID_FFMPEG")?.takeIf { it.isNotBlank() })?.let(::File)
+val slimFfmpeg by tasks.registering {
+    description = "Puts MDM's own ffmpeg (tools/ffmpeg/build.sh) in each ABI's libraries"
+    val out = layout.buildDirectory.dir("generated/ffmpegJniLibs")
+    val notices = layout.buildDirectory.dir("generated/ffmpegAssets/licenses/ffmpeg")
+    val built = layout.buildDirectory.dir("ffmpeg")
+    val recipe = repoRoot.resolve("tools/ffmpeg")
+    outputs.dir(out)
+    outputs.dir(notices)
+    inputs.property("abis", abis)
+    inputs.property("recipe", ffmpegRecipe)
+    inputs.property("zips", ffmpegZips?.path ?: "")
+    doLast {
+        /** The zip's recipe.sha256, or null when it has none. */
+        fun recipeOf(zip: File): String? = ZipFile(zip).use { z ->
+            z.entries().asSequence().firstOrNull { it.name.endsWith("/recipe.sha256") }
+                ?.let { z.getInputStream(it).bufferedReader().readText().trim() }
+        }
+        fun zipsIn(dir: File, abi: String): List<File> = dir.walkTopDown()
+            .filter { it.isFile && it.name.startsWith("mdm-ffmpeg-") && it.name.endsWith("-android-$abi.zip") }
+            .toList()
+        val jni = out.get().asFile.apply { deleteRecursively(); mkdirs() }
+        val notes = notices.get().asFile.apply { deleteRecursively(); mkdirs() }
+        val os = System.getProperty("os.name")
+        abis.forEach { abi ->
+            val given = ffmpegZips?.let { dir ->
+                check(dir.isDirectory) { "mdm.ffmpeg / MDM_ANDROID_FFMPEG: no folder $dir" }
+                val found = zipsIn(dir, abi)
+                found.firstOrNull { recipeOf(it) == ffmpegRecipe } ?: throw GradleException(
+                    if (found.isEmpty()) "no mdm-ffmpeg-*-android-$abi.zip in $dir"
+                    else "${found.joinToString { it.name }} in $dir: built from another recipe than this " +
+                        "checkout's tools/ffmpeg (recipe $ffmpegRecipe); build it again or take CI's for this commit",
+                )
+            }
+            val zip = given ?: run {
+                val cache = built.get().dir("out/$abi").asFile
+                zipsIn(cache, abi).firstOrNull { recipeOf(it) == ffmpegRecipe } ?: run {
+                    if (os.startsWith("Windows")) {
+                        throw GradleException(
+                            "MDM's ffmpeg for Android is built on Linux or macOS (tools/ffmpeg/build.sh " +
+                                "android-$abi): pass its zips' folder with -Pmdm.ffmpeg=<dir> (or " +
+                                "MDM_ANDROID_FFMPEG), e.g. CI's ffmpeg-android-$abi artifact of this commit " +
+                                "(android/README.md)",
+                        )
+                    }
+                    cache.deleteRecursively()
+                    val work = built.get().dir("work-$abi").asFile
+                    val building = providers.exec {
+                        isIgnoreExitValue = true
+                        environment("ANDROID_NDK_ROOT", androidComponents.sdkComponents.ndkDirectory.get().asFile.path)
+                        environment("WORK", work.path)
+                        System.getenv("CARGO_BUILD_JOBS")?.let { environment("JOBS", it) }
+                        commandLine("bash", recipe.resolve("build.sh").path, "android-$abi", cache.path)
+                    }
+                    val result = building.result.get().exitValue
+                    work.deleteRecursively()
+                    check(result == 0) {
+                        "tools/ffmpeg/build.sh android-$abi failed:\n" + building.standardError.asText.get().takeLast(8000)
+                    }
+                    zipsIn(cache, abi).single()
+                }
+            }
+            logger.lifecycle("ffmpeg for $abi: ${zip.name} (${zip.length()} bytes)")
+            ZipFile(zip).use { z ->
+                z.entries().asSequence().filter { !it.isDirectory }.forEach { e ->
+                    val parts = e.name.split('/')
+                    val into = when {
+                        parts.size == 4 && parts[1] == "lib" && parts[2] == abi && parts[3].endsWith(".so") ->
+                            File(jni, "$abi/${parts[3]}")
+                        parts.size == 3 && parts[1] == "licenses" -> File(notes, parts[2])
+                        else -> null
+                    } ?: return@forEach
+                    into.parentFile.mkdirs()
+                    z.getInputStream(e).use { i -> into.outputStream().use { o -> i.copyTo(o) } }
+                }
+            }
+            check(File(jni, "$abi/libffmpeg.so").isFile && File(jni, "$abi/libffprobe.so").isFile) {
+                "${zip.name} has no lib/$abi/libffmpeg.so and libffprobe.so"
+            }
+        }
+    }
+}
+
 // The Google Play edition's yt-dlp: the release's zipapp (Python code, run by the bundled
 // Python), pinned by the SHA-256 its release's SHA2-256SUMS gives, carried as libytdlp.zip.so in
 // each ABI's libraries so that the system installs it read-only with them. MDM never updates it
@@ -341,7 +445,7 @@ val bundleYtDlp by tasks.registering {
     }
 }
 tasks.matching { it.name.startsWith("merge") && it.name.endsWith("JniLibFolders") }.configureEach {
-    dependsOn(unpackHelpers)
+    dependsOn(unpackHelpers, slimFfmpeg)
 }
 editions.filterValues { it.bundledYtDlp }.keys.forEach { name ->
     tasks.matching {
@@ -452,15 +556,16 @@ tasks.matching { it.name.startsWith("merge") && it.name.endsWith("JniLibFolders"
     dependsOn(build7zip)
 }
 
-// The licences the APK carries: MDM's own; 7-Zip's comes from its source (build7zip).
+// The licences the APK carries: MDM's own; 7-Zip's comes from its source (build7zip), ffmpeg's
+// and its libraries' with its build (slimFfmpeg).
 val noticeAssets by tasks.registering(Copy::class) {
     from(repoRoot.resolve("LICENSE")) { rename { "GPL-3.0.txt" } }
     into(layout.buildDirectory.dir("generated/noticeAssets/licenses"))
 }
 tasks.matching { it.name.startsWith("merge") && it.name.endsWith("Assets") }.configureEach {
-    dependsOn(noticeAssets, build7zip)
+    dependsOn(noticeAssets, build7zip, slimFfmpeg)
 }
 // Lint reads every source folder too, generated ones included.
 tasks.matching { it.name.contains("Lint") || it.name.startsWith("lint") }.configureEach {
-    dependsOn(noticeAssets, build7zip, unpackHelpers)
+    dependsOn(noticeAssets, build7zip, unpackHelpers, slimFfmpeg)
 }

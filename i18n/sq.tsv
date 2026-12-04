@@ -7586,6 +7586,9 @@
 #. \\n starts a new line: break lines where they fit the translation
 #, machine
 	The selected download is not complete. Are you sure you want to delete\nit from Mister Download Manager list of downloads?	Shkarkimi i zgjedhur nuk është i plotë. Jeni i sigurt që dëshironi ta fshini\natë nga lista e shkarkimeve të Mister Download Manager?
+#. text in the Download video window
+#, machine
+	The selected quality is no longer available. Choose another quality.	Cilësia e zgjedhur nuk është më e disponueshme. Zgjidh një cilësi tjetër.
 #. text in errors.rs
 #, machine
 	the server answered {status}	serveri u përgjigj {status}
@@ -10547,6 +10550,10 @@ extension	These are the downloads of the Mister Download Manager at {server}. Op
 #. why a download stayed with the browser: the app's Options don't capture downloads from this browser (its box is unticked in the list of browsers)
 #, machine
 extension	This browser isn't ticked in Options → General.	Ky shfletues nuk është i shënuar te Opsionet → Të përgjithshme.
+#. text in the browser extension
+#. browser video download could not use the confirmed lookup; ask the user to select again instead of silently changing the format
+#, machine
+extension	This choice expired. Choose a quality again.	Kjo zgjedhje skadoi. Zgjidh sërish një cilësi.
 #. text in the browser extension
 #. choice under Send downloads to: the Mister Download Manager on this computer
 #, machine

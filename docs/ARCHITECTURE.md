@@ -35,10 +35,15 @@ snapshots, finished, failed).
 ```
 Download
  ├─ probe()              size, resumable?, validators (ETag / Last-Modified), file name
- ├─ Planner (pure)       segment table: when a connection is free, the largest remaining
- │                       part is split in half (planner.rs, tested by random simulation)
- ├─ Worker × N           one HTTP/1.1 connection each, reused across segments; slow ones
- │                       are dropped and their part re-split
+ ├─ Planner (pure)       segment table: equal parts for the first connections (a resume on
+ │                       more connections cuts what is left into equal parts too), then, when
+ │                       a connection is free, the largest remaining part is split in half
+ │                       (unless its connection finishes it within ~4 first-byte times), or,
+ │                       with nothing to split, a quiet connection's last part is taken over
+ │                       (planner.rs, tested by random simulation)
+ ├─ Worker × N           one HTTP/1.1 connection each, reused across segments; ones far
+ │                       slower than the others, and ones quiet for 2 s while others
+ │                       receive, reconnect; free ones wait for work until the file is complete
  │    └─ writes at its offset into <name>.mdm.part (created sparse)
  ├─ HostLimits           learns how many connections each server accepts
  ├─ Limiter (shared)     per-download and global token buckets
