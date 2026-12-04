@@ -3632,7 +3632,8 @@ impl FileInfo {
                     egui::Id::unique((own("file-info-later"), "phone")),
                     // i18n: the phone's Add a link sheet: adds the download to the main queue without starting it
                     crate::i18n::t("Download later"),
-                    kit::Style::Outlined,
+                    // The sheet's second action under the green one: tonal (#2466).
+                    kit::Style::Tonal,
                     blocked.is_none(),
                     false,
                 );
