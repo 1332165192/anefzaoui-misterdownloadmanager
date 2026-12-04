@@ -105,6 +105,25 @@ class MainActivity : GameActivity() {
     }
 
     /**
+     * The surface the app draws on, as GameActivity's own, with one difference for screen
+     * readers (#2492). AccessKit's Android adapter (accesskit_winit, crates/android) gives this
+     * view an accessibility delegate, and refuses (panics) when it already has one; it removes
+     * its delegate when it is dropped, only if one of its own is there. Each time the app comes
+     * back from behind another screen (the browser), its window is made again with a new
+     * adapter, made before the old one is dropped: the new one found the old delegate and the
+     * app crashed, and had it not, the old one's removal would have taken the new delegate
+     * away. Asked by them, the view says it has none: the new delegate replaces the old one,
+     * and the old adapter leaves it in place. Android itself reads the delegate's field, not
+     * this getter. It also gives Android 8 and 9 (API 26-28, before View had this getter) the
+     * method the adapter calls, which it would otherwise not find there.
+     */
+    override fun createSurfaceView(): GameActivity.InputEnabledSurfaceView = ReaderSurfaceView()
+
+    private inner class ReaderSurfaceView : GameActivity.InputEnabledSurfaceView(this@MainActivity) {
+        override fun getAccessibilityDelegate(): View.AccessibilityDelegate? = null
+    }
+
+    /**
      * The soft keyboard's Delete, done on the text it edits as a keyboard's own delete is
      * (`deleteSurroundingText`). Gboard sends it as a key event (each press, and each repeat
      * while it is held); GameActivity's text input answers every key event by restarting the
