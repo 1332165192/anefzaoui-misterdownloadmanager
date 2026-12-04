@@ -33,6 +33,9 @@ object Browser {
     const val EXTRA_SHOW = "com.misterdownloadmanager.android.BROWSER_SHOW"
 
     private lateinit var app: Context
+
+    /** The app's context, once [init] ran (both screens run it first): the browser's icons are read with it. */
+    val context: Context get() = app
     private lateinit var prefs: SharedPreferences
     private val main = Handler(Looper.getMainLooper())
 
