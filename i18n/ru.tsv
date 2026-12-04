@@ -6645,6 +6645,9 @@
 #. \\n starts a new line: break lines where they fit the translation
 #, machine
 	The selected download is not complete. Are you sure you want to delete\nit from Mister Download Manager list of downloads?	Выбранная загрузка не завершена. Вы уверены, что хотите удалить\nее из списка загрузок Mister Download Manager?
+#. text in the Download video window
+#, machine
+	The selected quality is no longer available. Choose another quality.	Выбранное качество больше недоступно. Выберите другое качество.
 #. text in errors.rs
 #, machine
 	the server answered {status}	сервер ответил {status}
@@ -9583,6 +9586,10 @@ extension	These are the downloads of the Mister Download Manager at {server}. Op
 #. why a download stayed with the browser: the app's Options don't capture downloads from this browser (its box is unticked in the list of browsers)
 #, machine
 extension	This browser isn't ticked in Options → General.	Этот браузер не отмечен в меню «Параметры» → «Общие».
+#. text in the browser extension
+#. browser video download could not use the confirmed lookup; ask the user to select again instead of silently changing the format
+#, machine
+extension	This choice expired. Choose a quality again.	Этот выбор устарел. Выберите качество снова.
 #. text in the browser extension
 #. choice under Send downloads to: the Mister Download Manager on this computer
 #, machine
