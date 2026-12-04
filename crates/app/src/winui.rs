@@ -5944,7 +5944,7 @@ pub fn status_mark(ui: &Ui, p: &Painter, mark: crate::icons::Mark, min: Pos2, on
 
 /// An SVG icon in `rc` (on screen) through `p` (so it keeps to a list's clip), rasterized at the
 /// screen's pixel size on whole pixels, so it stays sharp at every scale.
-fn paint_icon(ui: &Ui, p: &Painter, src: egui::ImageSource<'static>, rc: Rect) {
+pub(crate) fn paint_icon(ui: &Ui, p: &Painter, src: egui::ImageSource<'static>, rc: Rect) {
     use egui::emath::GuiRounding as _;
     let rc = rc.round_to_pixels(ui.ctx().pixels_per_point());
     let img = egui::Image::new(src)

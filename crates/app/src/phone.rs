@@ -2257,7 +2257,7 @@ pub(crate) fn phone_button(
 }
 
 /// The phone's drawn icons, after the design's 24-unit outlines.
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum Ico {
     Search,
     More,
@@ -2297,6 +2297,46 @@ pub(crate) enum Ico {
     Trash,
     /// Sort: lines growing shorter.
     Sort,
+}
+
+impl Ico {
+    /// Every icon, for their review page (the phone's parts, `/show phone-parts`).
+    pub(crate) const ALL: [Ico; 34] = [
+        Ico::Search,
+        Ico::More,
+        Ico::Pause,
+        Ico::Play,
+        Ico::Folder,
+        Ico::Download,
+        Ico::Globe,
+        Ico::Queues,
+        Ico::Sliders,
+        Ico::Plus,
+        Ico::Close,
+        Ico::Back,
+        Ico::Chevron,
+        Ico::SelectAll,
+        Ico::Copy,
+        Ico::File,
+        Ico::Pencil,
+        Ico::Check,
+        Ico::Link,
+        Ico::Clock,
+        Ico::Speed,
+        Ico::Magnet,
+        Ico::Palette,
+        Ico::Language,
+        Ico::Info,
+        Ico::Shield,
+        Ico::Gear,
+        Ico::Bell,
+        Ico::Minus,
+        Ico::Retry,
+        Ico::Error,
+        Ico::Share,
+        Ico::Trash,
+        Ico::Sort,
+    ];
 }
 
 /// `ico` centred on `c` (screen), `size` pt square, in `color`, its lines `width` (in the
@@ -3618,5 +3658,58 @@ mod when_tests {
         };
         assert_eq!(when_on(at("2026-03-02 09:00"), today, us), "March 2");
         assert!(when_on(at("2026-11-30 21:41"), today, us).starts_with("Today 9:41"));
+    }
+}
+
+#[cfg(test)]
+mod icon_tests {
+    use super::Ico;
+
+    /// Each icon's place: the match names every icon, so a new one doesn't build until it has
+    /// one, and then the test fails until `Ico::ALL` (their review page) lists it.
+    fn place(i: Ico) -> usize {
+        match i {
+            Ico::Search => 0,
+            Ico::More => 1,
+            Ico::Pause => 2,
+            Ico::Play => 3,
+            Ico::Folder => 4,
+            Ico::Download => 5,
+            Ico::Globe => 6,
+            Ico::Queues => 7,
+            Ico::Sliders => 8,
+            Ico::Plus => 9,
+            Ico::Close => 10,
+            Ico::Back => 11,
+            Ico::Chevron => 12,
+            Ico::SelectAll => 13,
+            Ico::Copy => 14,
+            Ico::File => 15,
+            Ico::Pencil => 16,
+            Ico::Check => 17,
+            Ico::Link => 18,
+            Ico::Clock => 19,
+            Ico::Speed => 20,
+            Ico::Magnet => 21,
+            Ico::Palette => 22,
+            Ico::Language => 23,
+            Ico::Info => 24,
+            Ico::Shield => 25,
+            Ico::Gear => 26,
+            Ico::Bell => 27,
+            Ico::Minus => 28,
+            Ico::Retry => 29,
+            Ico::Error => 30,
+            Ico::Share => 31,
+            Ico::Trash => 32,
+            Ico::Sort => 33,
+        }
+    }
+
+    #[test]
+    fn the_review_page_has_every_icon_once() {
+        let mut seen: Vec<usize> = Ico::ALL.iter().map(|i| place(*i)).collect();
+        seen.sort_unstable();
+        assert_eq!(seen, (0..34).collect::<Vec<_>>());
     }
 }

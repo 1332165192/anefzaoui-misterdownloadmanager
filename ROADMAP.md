@@ -582,6 +582,8 @@ Everything below ships together, in version 0.6.0, the next release.
   the protocol, the whole chain); Google is the search engine and start page to begin with; the
   shield keeps its distance from the address ([#2460](https://github.com/anefzaoui/misterdownloadmanager/issues/2460), [#2457](https://github.com/anefzaoui/misterdownloadmanager/issues/2457),
   [#2459](https://github.com/anefzaoui/misterdownloadmanager/issues/2459))
+- ✅ Android: the browser's icons drawn smooth everywhere, the reload arrow whole, and a link's
+  outline in Add a link before a link is in ([#2458](https://github.com/anefzaoui/misterdownloadmanager/issues/2458), [#2464](https://github.com/anefzaoui/misterdownloadmanager/issues/2464))
 - ✅ **Many connections ask only for what they need**: each starts with its own equal share (also
   on a resume with more connections), the last seconds send no tiny extra requests, and a
   connection that goes quiet no longer holds the end of a download (one waiting for a busy disk

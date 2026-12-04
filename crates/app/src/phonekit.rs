@@ -3512,6 +3512,32 @@ impl Parts {
             Ico::Plus,
             tr("Add link"),
         );
+        // Every icon at the size the pages draw it, each named, for the review of their shapes.
+        section_header(ui, "Icons");
+        let t = tones();
+        let cols = 4;
+        let cell = vec2((w - 2.0 * dp::MARGIN) / cols as f32, 72.0);
+        for row in Ico::ALL.chunks(cols) {
+            let (r, _) = ui.allocate_exact_size(vec2(w, cell.y), Sense::hover());
+            for (i, ico) in row.iter().enumerate() {
+                let x = start_x(r, dp::MARGIN + cell.x * (i as f32 + 0.5));
+                icon(
+                    ui.painter(),
+                    pos2(x, r.min.y + 20.0),
+                    dp::ICON,
+                    *ico,
+                    t.on_surface,
+                    2.0,
+                );
+                ui.painter().text(
+                    pos2(x, r.min.y + 48.0),
+                    egui::Align2::CENTER_CENTER,
+                    format!("{ico:?}"),
+                    Type::LabelSmall.font(),
+                    t.on_surface_variant,
+                );
+            }
+        }
         divider(ui, dp::MARGIN);
     }
 

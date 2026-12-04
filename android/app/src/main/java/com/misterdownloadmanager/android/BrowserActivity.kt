@@ -159,8 +159,29 @@ class BrowserActivity : AppCompatActivity(), TabScreen {
     private fun showAsked(intent: Intent?) {
         val what = intent?.getStringExtra(Browser.EXTRA_SHOW) ?: return
         intent.removeExtra(Browser.EXTRA_SHOW)
+        // A debug build's review of every icon (MainActivity's test extra, `show:browser-icons`).
+        if (what == "icons" && BuildConfig.DEBUG) {
+            iconsPage()
+            return
+        }
         if (overlays.none { it.tag == "settings" }) settingsPage()
         if (what == "clear") confirmClear()
+    }
+
+    /** Every icon of the browser, at its size in the bars (24 dp) and twice that, each named: their review page. */
+    private fun iconsPage() {
+        val grid = GridLayout(this).apply { columnCount = 4; setPadding(k.dp(8), k.dp(8), k.dp(8), k.dp(8)) }
+        for (kind in Glyph.Kind.values()) {
+            grid.addView(LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                gravity = Gravity.CENTER_HORIZONTAL
+                setPadding(0, k.dp(8), 0, k.dp(8))
+                addView(ImageView(context).apply { setImageDrawable(Glyph(kind, k.text, k.dp(48))) })
+                addView(ImageView(context).apply { setImageDrawable(Glyph(kind, k.muted, k.dp(24))) }, LinearLayout.LayoutParams(k.dp(24), k.dp(24)).apply { topMargin = k.dp(4) })
+                addView(k.label(kind.name.lowercase(), 11f, k.muted).apply { gravity = Gravity.CENTER })
+            }, GridLayout.LayoutParams().apply { width = 0; columnSpec = GridLayout.spec(GridLayout.UNDEFINED, 1f) })
+        }
+        overlay(page("Icons", emptyList(), grid), "icons")
     }
 
     /** Cookies, site data and the history forgotten, once the person said so. */
@@ -1067,22 +1088,8 @@ class BrowserActivity : AppCompatActivity(), TabScreen {
         overlay(page(tr("Browser settings"), emptyList(), body), "settings", push)
     }
 
-    private fun checkMark() = object : android.graphics.drawable.Drawable() {
-        val p = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
-            color = k.accent; style = android.graphics.Paint.Style.STROKE; strokeWidth = k.dp(2.5f).toFloat()
-            strokeCap = android.graphics.Paint.Cap.ROUND; strokeJoin = android.graphics.Paint.Join.ROUND
-        }
-        override fun draw(c: Canvas) {
-            val b = bounds; val s = b.width() / 24f
-            val path = android.graphics.Path().apply { moveTo(b.left + 5 * s, b.top + 12.5f * s); lineTo(b.left + 10 * s, b.top + 17 * s); lineTo(b.left + 19 * s, b.top + 7 * s) }
-            c.drawPath(path, p)
-        }
-        override fun getIntrinsicWidth() = k.dp(24)
-        override fun getIntrinsicHeight() = k.dp(24)
-        override fun setAlpha(alpha: Int) {}
-        override fun setColorFilter(colorFilter: android.graphics.ColorFilter?) {}
-        @Deprecated("Drawable's own") override fun getOpacity() = android.graphics.PixelFormat.TRANSLUCENT
-    }
+    /** The chosen one's tick (the app's own, Ico::Check), in the accent. */
+    private fun checkMark() = Glyph(Glyph.Kind.CHECK, k.accent, k.dp(24))
 
     private fun checkView() = ImageView(this).apply { setImageDrawable(checkMark()) }
 

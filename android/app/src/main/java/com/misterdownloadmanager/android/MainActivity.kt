@@ -198,6 +198,11 @@ class MainActivity : GameActivity() {
                 return
             }
             intent?.getStringExtra(TEST_DOWNLOAD)?.let {
+                // The browser's every icon on one page, for the review of their pictures.
+                if (it == "show:browser-icons") {
+                    startActivity(Intent(this, BrowserActivity::class.java).putExtra(Browser.EXTRA_SHOW, "icons"))
+                    return
+                }
                 nativeTestDownload(it)
                 return
             }
