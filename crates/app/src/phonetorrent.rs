@@ -96,6 +96,9 @@ impl App {
             egui::Sense::drag(),
         );
         let mut act: Option<Cmd> = None;
+        // Start sharing a finished torrent: seeded as an explicit start of a finished one is
+        // (`start_torrent`), until Stop sharing or a sharing limit.
+        let mut share = false;
         crate::phonekit::scroll(
             &mut body,
             egui::Id::unique(("phone-torrent", p.id, p.tab)),
@@ -300,7 +303,11 @@ impl App {
                         )
                         .clicked()
                         {
-                            act = Some(cmd);
+                            if finished && !running {
+                                share = true;
+                            } else {
+                                act = Some(cmd);
+                            }
                         }
                         let recheck =
                             crate::chrome::plain(crate::i18n::tc("menu", "Force recheck")).0;
@@ -423,6 +430,11 @@ impl App {
             kit::haptic();
             let ctx = ui.ctx().clone();
             self.run(c, Some(p.id), &ctx);
+        }
+        if share {
+            kit::haptic();
+            self.start_torrent(p.id, false);
+            p.kept = None;
         }
         back
     }
