@@ -1140,7 +1140,7 @@ impl App {
                         {
                             Cmd::Redownload
                         }
-                        RowState::Failed => Cmd::Resume,
+                        RowState::Failed | RowState::SignIn => Cmd::Resume,
                     };
                     *chosen = Some((cmd, Some(ids[i])));
                 }
@@ -2512,6 +2512,8 @@ enum RowState {
     Done,
     /// Failed: Retry, with the reason in its line.
     Failed,
+    /// An HTTP file needs credentials before its next attempt.
+    SignIn,
 }
 
 /// One row of the phone's list, worked out from its download and its desktop row.
@@ -2640,6 +2642,8 @@ impl PhoneRow {
         let torrent = it.torrent.is_some() || it.remote.is_some();
         let state = if it.live.is_some() {
             RowState::Running
+        } else if it.needs_http_login() {
+            RowState::SignIn
         } else if it.status == model::Status::Error {
             RowState::Failed
         } else if it.can_start() {
@@ -2679,7 +2683,10 @@ impl PhoneRow {
             RowState::Running if stage.is_some() => {
                 parts.push(stage.map(|s| s.label().to_owned()).unwrap_or_default());
             }
-            RowState::Failed => {
+            RowState::Failed | RowState::SignIn => {
+                if state == RowState::SignIn {
+                    parts.push(crate::i18n::t("Sign in").to_owned());
+                }
                 // The reason, in the download's own words (its last error), else the list's.
                 parts.push(
                     it.error
@@ -2830,7 +2837,8 @@ fn phone_list(ui: &mut Ui, rows: &[PhoneRow], selected: &[bool], picking: bool) 
                     text_w,
                     2,
                 );
-                let failed = row.state == RowState::Failed || row.damaged;
+                let failed =
+                    matches!(row.state, RowState::Failed | RowState::SignIn) || row.damaged;
                 let meta_ink = if failed {
                     t.error
                 } else {
@@ -3004,6 +3012,11 @@ fn row_button(ui: &Ui, screen: egui::Rect, state: RowState, name: &str, r: &egui
             colors().phone_muted,
             // i18n: a finished download's own button in the phone's list; {name} its file's name
             crate::i18n::t("Open the folder of {name}"),
+        ),
+        RowState::SignIn => (
+            Ico::Shield,
+            crate::phonekit::tones().error,
+            crate::i18n::t("Sign in"),
         ),
         RowState::Failed => (
             Ico::Retry,
