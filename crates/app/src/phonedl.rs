@@ -24,6 +24,41 @@ pub(crate) struct DeleteAsk {
     name: String,
 }
 
+/// A file that returned HTTP 401 and the address its credentials are for.
+pub(crate) struct SignIn {
+    id: u64,
+    url: url::Url,
+    form: kit::Form,
+}
+
+impl SignIn {
+    fn new(item: &Item) -> Self {
+        let user = item.login.as_ref().map_or("", |(user, _)| user.as_str());
+        let form = kit::Form::new(
+            crate::i18n::t("Sign in"),
+            vec![
+                kit::FormField::new(
+                    kit::no_colon(crate::i18n::t("User name:")),
+                    user,
+                    kit::Keyboard::Text,
+                ),
+                kit::FormField::new(crate::i18n::t("Password"), "", kit::Keyboard::Text).secret(),
+            ],
+            crate::i18n::t("Retry"),
+        )
+        .note(&crate::i18n::ltr(&item.url.origin().ascii_serialization()));
+        Self {
+            id: item.id,
+            url: item.url.clone(),
+            form,
+        }
+    }
+
+    fn applies_to(&self, item: &Item) -> bool {
+        item.id == self.id && item.url == self.url && item.needs_http_login()
+    }
+}
+
 /// What the phone's snackbar's action undoes.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub(crate) enum Undo {
@@ -63,6 +98,7 @@ impl App {
     /// them, in [`App::dialogs`]): Back is its, so the pages under it leave it alone.
     pub(crate) fn phone_modal(&self) -> bool {
         self.phone_delete.is_some()
+            || self.phone_sign_in.is_some()
             || self.phone_more
             || self.phone_pick_more.is_some()
             || self.phone_pick_sub.is_some()
@@ -256,6 +292,44 @@ impl App {
         }
     }
 
+    pub(crate) fn phone_ask_sign_in(&mut self, id: u64) -> bool {
+        let Some(item) = self.item(id).filter(|i| i.needs_http_login()) else {
+            return false;
+        };
+        self.phone_sign_in = Some(SignIn::new(item));
+        true
+    }
+
+    fn phone_sign_in_sheet(&mut self, ctx: &egui::Context) {
+        let Some(mut ask) = self.phone_sign_in.take() else {
+            return;
+        };
+        let Some(item) = self.item(ask.id).filter(|i| ask.applies_to(i)) else {
+            return;
+        };
+        match kit::form_sheet(
+            ctx,
+            egui::Id::unique(("phone-sign-in", ask.id)),
+            &mut ask.form,
+        ) {
+            kit::FormOut::Done(values) => {
+                let [user, password] = values.as_slice() else {
+                    return;
+                };
+                if user.is_empty() {
+                    ask.form
+                        .set_error(0, crate::i18n::t("Type a name").to_owned());
+                    self.phone_sign_in = Some(ask);
+                } else {
+                    item.login = Some((user.clone(), password.clone()));
+                    self.start(ask.id, true);
+                }
+            }
+            kit::FormOut::Open => self.phone_sign_in = Some(ask),
+            kit::FormOut::Cancelled | kit::FormOut::Delete => {}
+        }
+    }
+
     /// The snackbar's Undo for a delete: the downloads come back as they were.
     pub(crate) fn phone_restore(&mut self) {
         self.phone_trash = None;
@@ -269,6 +343,7 @@ impl App {
             return;
         }
         self.phone_delete_sheet(ctx);
+        self.phone_sign_in_sheet(ctx);
         if let Some(d) = &mut self.phone_folder_ask
             && !matches!(d.show(ctx), crate::dialogs::Outcome::Open)
         {
@@ -810,4 +885,41 @@ pub(super) fn trim_overflow(entries: Vec<MenuEntry<Cmd>>) -> Vec<MenuEntry<Cmd>>
         out.pop();
     }
     out
+}
+
+#[cfg(test)]
+mod sign_in_tests {
+    use super::*;
+
+    #[test]
+    fn a_saved_challenge_reopens_for_the_same_file_without_saving_its_password() {
+        let url = url::Url::parse("https://files.example:8443/folder/report.txt?part=1").unwrap();
+        let mut item = Item::new(
+            7,
+            url.clone(),
+            PathBuf::from("report.txt"),
+            Category::General,
+        );
+        item.status = Status::Error;
+        item.http_unauthorized = true;
+        item.login = Some(("demo".into(), "test-only-password".into()));
+        let ask = SignIn::new(&item);
+        assert!(ask.applies_to(&item));
+        assert!(ask.form.fields[1].secret && ask.form.fields[1].text.is_empty());
+        assert_eq!(
+            ask.form.note,
+            crate::i18n::ltr("https://files.example:8443")
+        );
+        let data = serde_json::to_string(&item).unwrap();
+        assert!(!data.contains("test-only-password"));
+        let mut restored: Item = serde_json::from_str(&data).unwrap();
+        assert!(restored.login.is_none() && ask.applies_to(&restored));
+        restored.url = url.join("another-file.txt").unwrap();
+        assert!(!ask.applies_to(&restored));
+        item.status = Status::Complete;
+        assert!(!ask.applies_to(&item));
+        item.status = Status::Error;
+        item.http_unauthorized = false;
+        assert!(!ask.applies_to(&item));
+    }
 }
