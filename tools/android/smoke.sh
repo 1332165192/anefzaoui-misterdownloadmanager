@@ -314,7 +314,8 @@ video_pick() {
   [ "$state" = ready ] || fail "the video's look-up ended $state, not ready (video-$label-lookup.json)"
   place=$(json_get "$answer" "$want")
   [ -n "$place" ] || fail "the look-up offered no $want choice (video-$label-lookup.json)"
-  answer=$(ipc_ask "{\"video_pick\":{\"token\":\"$token\",\"choice\":$place}}")
+  # Silent (`/n`): the test is the download and its ffmpeg, not the Download video window (#2402).
+  answer=$(ipc_ask "{\"silent\":true,\"video_pick\":{\"token\":\"$token\",\"choice\":$place}}")
   printf '%s\n' "$answer" > "$OUT/video-$label-pick.json"
   [ "$(json_get "$answer" state)" = started ] || fail "the video's choice wasn't started: $answer"
 }
