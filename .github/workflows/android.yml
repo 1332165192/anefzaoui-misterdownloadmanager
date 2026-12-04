@@ -5,8 +5,8 @@
 # the background while its notification moves, turns and takes a tablet's screen, finishes a queue
 # in the background, and the Play edition refuses YouTube addresses and downloads a video (its
 # pieces merged and its sound made an MP3 by the APK's own ffmpeg); neither edition crashes. Then the phone's screens
-# (tools/shots/android.sh): each in light and dark, in English, German and Arabic, and on a
-# tablet's screen. The smoke test runs again in an Android 16 emulator (API 36). The APKs, the
+# (tools/shots/android.sh): each in light and dark, in English, German and Arabic, at Android's
+# font size 1.3 too (English at 2.0 as well), and on a tablet's screen. The smoke test runs again in an Android 16 emulator (API 36). The APKs, the
 # screenshots, the notifications and the logs are the run's artifacts. The release pipeline runs
 # too, unsigned (the `release` job; the maintainer signs releases on their own computer,
 # android/RELEASING.md).
@@ -273,7 +273,8 @@ jobs:
           profile: pixel_6
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
-          # Then the phone's screens, each in light and dark, in en, de and ar, and a tablet's.
+          # Then the phone's screens, each in light and dark, in en, de and ar (also at font size
+          # 1.3, en at 2.0), and a tablet's.
           script: |
             bash tools/android/smoke.sh android/app/build/outputs/apk/full/debug/app-full-debug.apk android/app/build/outputs/apk/play/debug/app-play-debug.apk "$RUNNER_TEMP/smoke"
             bash tools/shots/android.sh android/app/build/outputs/apk/full/debug/app-full-debug.apk "$RUNNER_TEMP/phone-shots"

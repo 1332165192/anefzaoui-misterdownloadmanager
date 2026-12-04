@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # The phone's screens in an Android emulator, each in light and dark, in English, German (a long
-# language) and Arabic (right to left), then on a tablet's screen: the pictures a change to the
+# language) and Arabic (right to left), each again at Android's font size 1.3 (and English at
+# 2.0, the largest), then on a tablet's screen in light and dark: the pictures a change to the
 # phone's layout is looked at with (.github/workflows/android.yml uploads them; compare them
 # with the design's screens). Every screen is reached as a person reaches it, or through the
 # debug build's test extra (`show:<window>`, the desktop's `/show`); nothing is drawn by hand.
@@ -103,6 +104,7 @@ screens() {
 adb install -r "$APK" > /dev/null
 adb shell settings put system accelerometer_rotation 0
 adb shell settings put system user_rotation 0
+adb shell settings put system font_scale 1.0
 adb shell wm size > "$OUT/screen.txt"
 adb shell wm density >> "$OUT/screen.txt"
 
@@ -116,6 +118,22 @@ for lang in en de ar; do
     [ "$mode" = yes ] && m=dark || m=light
     screens "$lang-$m"
   done
+  # Android's font size (Settings → Display → Font size) at 1.3, and in English at its largest,
+  # 2.0: text grows, so rows, bars and sheets must make room, nothing overlapping or cut
+  # (`<lang>-<mode>-font130-<screen>`, `en-<mode>-font200-<screen>`).
+  for scale in 1.3 2.0; do
+    [ "$scale" = 2.0 ] && [ "$lang" != en ] && continue
+    adb shell settings put system font_scale "$scale"
+    sleep 3
+    [ "$scale" = 1.3 ] && f=font130 || f=font200
+    for mode in no yes; do
+      night "$mode"
+      [ "$mode" = yes ] && m=dark || m=light
+      screens "$lang-$m-$f"
+    done
+  done
+  adb shell settings put system font_scale 1.0
+  sleep 3
   night no
   if [ "$lang" = en ]; then
     echo "== en, a tablet's screen (800 x 1280 dp)"
