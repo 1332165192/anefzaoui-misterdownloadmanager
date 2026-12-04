@@ -153,7 +153,8 @@ pub struct Options {
     /// with its page, #701), the download and its look (`probe_kept`) ask there once instead
     /// (#630), the address's cookies and logins going only if it is the same site
     /// (`scoped_headers`).
-    /// Never for a form's POST (its body goes where it was given) or through a service account.
+    /// A form's fallback is a GET; its POST body goes only to the original address.
+    /// Never through a service account.
     pub browser_final: Option<Url>,
     /// How often resume state is saved (IDM: "several times per minute").
     pub save_interval: Duration,
@@ -1135,19 +1136,28 @@ pub async fn probe_kept(
         .browser_final
         .clone()
         .filter(|o| *o != url && supported(o) && !crate::ftp::is_ftp(o));
-    let Some(other) = other.filter(|_| opts.post.is_none() && opts.unlocker.is_none()) else {
+    let Some(other) = other.filter(|_| opts.unlocker.is_none()) else {
         return Err(e);
     };
     // As the download asks it: the link's cookies and logins only if it is the same site; the
     // browser's cookies for its host from the jar (#1540).
-    let headers = scoped_headers(&headers, &url, &other);
+    let mut headers = scoped_headers(&headers, &url, &other);
+    post_for(opts, true, &mut headers);
     let once = Options {
         browser_final: None,
+        post: None,
         ..opts.clone()
     };
     match look_at(other, headers, &once).await {
         // The download of the link reads it (`run_fresh` takes an answer kept for its address).
-        Ok((info, kept)) => Ok((info, kept.map(|k| KeptAnswer { url, ..k }))),
+        Ok((info, kept)) => {
+            if let Some(k) = &kept
+                && opts.post.is_some()
+            {
+                k.as_get.0.lock().unwrap().insert(info.final_url.clone());
+            }
+            Ok((info, kept.map(|k| KeptAnswer { url, ..k })))
+        }
         Err(other @ (Error::Cancelled | Error::Adapter(_))) => Err(other),
         Err(_) => Err(e),
     }
@@ -2886,18 +2896,29 @@ async fn run_fresh(
             if let Err(e) = &first
                 && link_refused(e)
                 && unlocked.is_none()
-                && opts.post.is_none()
-                && let Some(other) = opts.browser_final.clone().filter(|o| *o != target)
+                && let Some(other) = opts
+                    .browser_final
+                    .clone()
+                    .filter(|o| *o != target && supported(o) && !crate::ftp::is_ftp(o))
             {
                 shared.event(format!(
                     "{}: {e}; asking where the browser's download ended ({})",
                     target.host_str().unwrap_or("?"),
                     other.host_str().unwrap_or("?"),
                 ));
+                // A form's (#2461): the browser reached its file there with a GET (a
+                // Post/Redirect/Get), so it is asked so, without the form's body or its headers;
+                // the rest of the download asks that address with GET too (`as_get`).
                 let mut again = as_given.clone();
-                let headers = scoped_headers(&asked, &target, &other);
+                let mut headers = scoped_headers(&asked, &target, &other);
+                post_for(&again, true, &mut headers);
+                again.post = None;
                 match ask.at(&mut again, &other, &headers).await {
                     Ok((client1, Ok(answer), as_mdm)) => {
+                        if as_given.post.is_some() {
+                            as_get.0.lock().unwrap().insert(answer.0.0.url().clone());
+                            again.post = as_given.post.clone();
+                        }
                         (opts, client0, first, asked_as_mdm) = (again, client1, Ok(answer), as_mdm);
                     }
                     Ok((_, Err(Error::Cancelled), _)) | Err(Error::Cancelled) => {
@@ -4886,9 +4907,9 @@ async fn get(
         // Where the HTTP redirects ended: the headers' credentials follow as reqwest's did.
         headers = scoped_headers(&headers, &url, &from);
         // A site's page, without a file name, where its file was expected: the site talking
-        // (a page it changed, a wall), never the file.
-        let site_page = post.is_none()
-            && resp.status() == StatusCode::OK
+        // (a page it changed, a wall), never the file. A form's answer too (#2461): a form
+        // posted again after its token was spent answers with its page.
+        let site_page = resp.status() == StatusCode::OK
             && is_web_page(resp.headers())
             && !named(resp.headers())
             && (sites::expects_file(&from) || expects);

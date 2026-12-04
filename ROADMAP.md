@@ -2741,6 +2741,9 @@ Everything below ships together, in version 0.6.0, the next release.
   end ([#2446](https://github.com/anefzaoui/misterdownloadmanager/issues/2446))
 - ✅ Fewer threads: the downloads run on at most 4 worker threads, not one per processor core
   ([#2447](https://github.com/anefzaoui/misterdownloadmanager/issues/2447))
+- ✅ Form downloads that lead on to the file (Post/Redirect/Get): a web page where the file was
+  expected is an error, and MDM goes on from where the browser's download ended, without the
+  form's data ([#2461](https://github.com/anefzaoui/misterdownloadmanager/issues/2461))
 
 ## Being worked on
 
