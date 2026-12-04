@@ -219,7 +219,7 @@ pub(crate) fn plain_error(text: &str) -> String {
         return crate::i18n::t("The file isn't on the server any more (404). Check the address.")
             .to_owned();
     }
-    if has(&["403 forbidden", "401 unauthorized"]) {
+    if has(&["403 forbidden"]) {
         // i18n: why a download failed (phone): the server refused access (403); the link may have expired
         return crate::i18n::t(
             "The server refused access. The link may have expired: get a new one.",

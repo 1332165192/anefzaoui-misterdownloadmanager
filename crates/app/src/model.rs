@@ -583,6 +583,10 @@ pub struct Item {
     pub description: String,
     pub last_try: Option<String>,
     pub error: Option<String>,
+    /// The last file request failed with HTTP 401 (#2207). Kept so a phone can offer Sign in
+    /// after reopening its list; the credentials themselves live only in `login`.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub http_unauthorized: bool,
     pub resumable: Option<bool>,
     /// The hash the finished file must have (Verify checksum…; beyond IDM, D-015).
     #[serde(default)]
@@ -1647,6 +1651,7 @@ impl Item {
             description: String::new(),
             last_try: None,
             error: None,
+            http_unauthorized: false,
             resumable: None,
             checksum: None,
             added: Some(now_stamp()),
@@ -1700,6 +1705,10 @@ impl Item {
             list_bytes: 0,
             list_tick: None,
         }
+    }
+
+    pub(crate) fn needs_http_login(&self) -> bool {
+        self.http_unauthorized && self.status == Status::Error && self.live.is_none()
     }
 
     /// A download of MDM's own engine (not a video, a gallery or a torrent, whose helper or
@@ -1869,6 +1878,11 @@ impl Item {
             live.seen = e.seq;
             push_log(&mut self.log, at, e.text.clone());
         }
+        self.http_unauthorized = s.state == State::Failed
+            && matches!(&*live.dl, Job::File(_))
+            && matches!(&s.failure, Some(mdm_engine::Error::Status(code)) if *code == reqwest::StatusCode::UNAUTHORIZED)
+            && matches!(self.url.scheme(), "http" | "https")
+            && self.url.origin() == s.url.origin();
         self.snap = Some(s.clone());
         let ended = match s.state {
             State::Probing
