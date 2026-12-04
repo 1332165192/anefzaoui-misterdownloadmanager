@@ -561,6 +561,7 @@ mod tests {
                 category: Category::Video,
                 name: None,
                 types: None,
+                sites: None,
                 deleted: true,
             }]);
             other.wait();
