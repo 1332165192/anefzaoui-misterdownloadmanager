@@ -83,10 +83,13 @@ object Platform {
     fun call(what: String, a: String?, b: String?, c: String?, d: String?): String? = try {
         when (what) {
             "keychain" -> keychain(a.orEmpty(), b.orEmpty(), c.orEmpty(), d)
-            "wakeAt" -> {
-                Alarms.wakeAt(app, a?.toLongOrNull())
-                "ok:"
-            }
+            // The Scheduler's start time: `exact` (an alarm clock's) or `inexact` (Alarms &
+            // reminders not allowed: Android's 10-minute window before the start).
+            "wakeAt" -> "ok:" + Alarms.wakeAt(app, a?.toLongOrNull())
+            // Whether Settings → Alarms & reminders allows MDM's exact alarms: 1 or 0.
+            "exactAlarms" -> "ok:" + if (Alarms.exactAllowed(app)) "1" else "0"
+            // That settings page, for MDM, from the queue that has a start time.
+            "exactAlarmsAsk" -> if (Alarms.ask(activity.get() ?: app)) "ok:" else "err:no settings page"
             "keepAwake" -> if (Locks.hold(app, a)) {
                 if (a != null) Transfers.start(app, a) else Transfers.stop(app)
                 "ok:"
@@ -108,6 +111,15 @@ object Platform {
             } ?: "err:no activity"
             // A network that reaches the internet: 1, else 0.
             "online" -> "ok:" + if (Notify.online(app)) "1" else "0"
+            // How the phone's region writes dates and times: the date's order ("mdy"), a
+            // 24-hour clock (1 or 0), the week's first day (0 Sunday ... 6 Saturday).
+            "regionFormats" -> {
+                val order = android.text.format.DateFormat.getDateFormatOrder(app)
+                    .joinToString("") { it.lowercaseChar().toString() }
+                val clock24 = if (android.text.format.DateFormat.is24HourFormat(app)) 1 else 0
+                val first = java.util.Calendar.getInstance().firstDayOfWeek - 1
+                "ok:$order,$clock24,$first"
+            }
             // Android's share sheet with a text (Tell a friend).
             "shareText" -> {
                 val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, a.orEmpty())
@@ -237,24 +249,62 @@ class Secrets(context: Context) {
     }
 }
 
-/** The Scheduler's start time: an exact alarm that opens the app, whose Scheduler starts the queue. */
+/**
+ * The Scheduler's start time: an alarm that opens the app, whose Scheduler starts the queue. An
+ * alarm clock's (exact, and it may open an activity from the background) when Settings →
+ * Alarms & reminders allows MDM (Android 12 and later ask the person; Android 14 and later don't
+ * allow it by themselves), else an inexact one in the 10 minutes before the start (#2476).
+ */
 object Alarms {
+    /** Android's shortest window for an inexact alarm (shorter ones are made this long). */
+    private const val WINDOW = 10 * 60 * 1000L
+
+    /** The Rust side asks to be woken this long before the start (wake.rs `LEAD`). */
+    private const val LEAD = 60 * 1000L
+
     private fun intent(context: Context) = PendingIntent.getActivity(
         context, 1,
         Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
         PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
     )
 
-    /** At `at` (seconds since 1970, UTC), or cancel with null. */
-    fun wakeAt(context: Context, at: Long?) {
+    /** Whether exact alarms may be set: always before Android 12. */
+    fun exactAllowed(context: Context): Boolean =
+        Build.VERSION.SDK_INT < Build.VERSION_CODES.S ||
+            context.getSystemService(AlarmManager::class.java).canScheduleExactAlarms()
+
+    /**
+     * At `at` (seconds since 1970, UTC), or cancel with null: `exact`, `inexact` (Alarms &
+     * reminders not allowed) or `off`.
+     */
+    fun wakeAt(context: Context, at: Long?): String {
         val am = context.getSystemService(AlarmManager::class.java)
         val pi = intent(context)
-        if (at == null) {
-            am.cancel(pi)
-            return
+        // One alarm at a time, whichever kind was set before.
+        am.cancel(pi)
+        if (at == null) return "off"
+        if (exactAllowed(context)) {
+            am.setAlarmClock(AlarmManager.AlarmClockInfo(at * 1000, pi), pi)
+            return "exact"
         }
-        // An alarm clock's alarm may open an activity from the background, and is exact.
-        am.setAlarmClock(AlarmManager.AlarmClockInfo(at * 1000, pi), pi)
+        // Without the permission: Android's shortest window, ending at the start itself, so the
+        // app is open when the time comes (unless the phone sleeps deeply then: later).
+        val end = at * 1000 + LEAD
+        am.setWindow(AlarmManager.RTC_WAKEUP, end - WINDOW, WINDOW, pi)
+        return "inexact"
+    }
+
+    /** Settings → Alarms & reminders for MDM (Android 12 and later); false where there's none. */
+    fun ask(context: Context): Boolean {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return false
+        val open = Intent(android.provider.Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.parse("package:${context.packageName}"))
+        if (context !is Activity) open.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        return try {
+            context.startActivity(open)
+            true
+        } catch (e: ActivityNotFoundException) {
+            false
+        }
     }
 }
 

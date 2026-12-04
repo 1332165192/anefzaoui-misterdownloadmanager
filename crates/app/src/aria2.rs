@@ -497,7 +497,7 @@ impl App {
         let name = given.clone().unwrap_or_else(|| {
             mdm_engine::naming::sanitize(&mdm_engine::naming::file_name(None, &url))
         });
-        let category = Category::of(&name);
+        let category = Category::of_download(&name, url.as_str(), &cmd);
         let dir: PathBuf = a
             .dir
             .clone()

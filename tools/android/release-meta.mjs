@@ -8,7 +8,7 @@
 //   node tools/android/release-meta.mjs --out <dir> [--version-name 0.6.0] [--version-code 1234567]
 //
 // The notes come from CHANGELOG.md, the same notes the desktop's GitHub releases are made of:
-// the section of this version (`## [0.6.0]`; a pre-release `0.6.0-pre` takes 0.6.0's, then
+// the section of this version (`## [0.6.0]`; a pre-release `0.6.0-pre.1` takes 0.6.0's, then
 // `## [Unreleased]`), its Android entries when it has any, else all of them, each as its bold
 // title ("- An Android app"). Whole lines only, nothing cut mid-word. CHANGELOG.md is public
 // already, so nothing here is more than it says.

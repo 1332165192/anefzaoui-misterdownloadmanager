@@ -7,12 +7,16 @@ start.
 ## Browsing
 
 - Type an address or a search in the bar at the top and press **Go**. Searches go to
-  DuckDuckGo to begin with; choose another search engine in the browser's **Settings**.
+  Google to begin with, and a new tab opens Google's page; choose another search engine in the
+  browser's **Settings**.
 - **Back**, **Forward**, **Reload** (or **Stop** while a page loads), the **tabs** and the
   **menu** are at the bottom, where your thumb is. The system's Back gesture closes what is open
   over the page first, then goes back a page, then leaves the browser.
 - The lock before the address says the page came over a secure connection; an open lock, that it
-  didn't. A site whose certificate isn't valid isn't shown.
+  didn't. A site whose certificate isn't valid isn't shown. Tap the lock for the connection's
+  details: whether it is secure, and the site's certificate (who it was issued to and by, its
+  dates, its SHA-256 fingerprint), the connection's protocol, and the whole certificate chain;
+  for a certificate that isn't valid, what is wrong with it.
 - The menu: **New tab**, **New private tab**, **Home**, **Share**, **Find in page**,
   **Desktop site** (asks the site for its computer version), **Open in another app**,
   **Copy address**, **Add to MDM** (the page's address in **Add link**), **History**,
@@ -62,7 +66,7 @@ now. The blocker is Brave's adblock-rust. It also hides the empty boxes ads leav
 Open them from the browser's menu, or from MDM's **Settings → Browser**:
 
 - **Block ads and trackers**, and **Update block lists**;
-- **Search engine**: DuckDuckGo, Startpage, Brave Search, Mojeek, Qwant, Ecosia, Bing or Google;
+- **Search engine**: Google, DuckDuckGo, Startpage, Brave Search, Mojeek, Qwant, Ecosia or Bing;
 - **Home page**: the search engine's page, or an address of your own;
 - **Clear history**, and **Clear cookies and site data** (signs you out of sites).
 

@@ -25,9 +25,13 @@ $bin = Join-Path $root "target\$target\release"
 # The files' names: x64's as before, the others with their processor.
 $suffix = if ($Arch -eq "x64") { "" } else { "-$Arch" }
 
-$cargo = Get-Content (Join-Path $root "Cargo.toml") -Raw
-$version = [regex]::Match($cargo, '(?m)^version\s*=\s*"([^"]+)"').Groups[1].Value
-if (-not $version) { throw "no version in Cargo.toml" }
+# The version (tools/release/version.py, from Cargo.toml): the files' names and Apps & features say
+# its display form (0.6.0-pre.1), the setup's file version Windows' four numbers (win4).
+$python = @("python", "python3") | Where-Object { Get-Command $_ -ErrorAction SilentlyContinue } | Select-Object -First 1
+if (-not $python) { throw "Python 3.10 or later is needed (tools/release/version.py)" }
+$forms = & $python (Join-Path $root (Join-Path (Join-Path "tools" "release") "version.py")) json | Out-String | ConvertFrom-Json
+if ($LASTEXITCODE -or -not $forms.win4) { throw "tools/release/version.py: no version" }
+$version = $forms.display
 
 if (-not $NoBuild) {
   # The build machine's paths out of the programs (#25): panic locations and debug info say
@@ -55,7 +59,7 @@ $iscc = @($env:ISCC, (Get-Command ISCC.exe -ErrorAction SilentlyContinue).Source
 if (-not $iscc) { throw "Inno Setup 6 (ISCC.exe) not found" }
 
 New-Item -ItemType Directory -Force $dist | Out-Null
-$isccArgs = @("/Qp", "/DAppVersion=$version", "/DArch=$Arch", "/DBin=$bin")
+$isccArgs = @("/Qp", "/DAppVersion=$version", "/DFileVersion=$($forms.win4)", "/DArch=$Arch", "/DBin=$bin")
 if ($SignCommand) { $isccArgs += @("/DSign", "/Smdmsign=$SignCommand") }
 & $iscc @isccArgs (Join-Path $PSScriptRoot "mdm.iss")
 if ($LASTEXITCODE) { throw "ISCC failed" }

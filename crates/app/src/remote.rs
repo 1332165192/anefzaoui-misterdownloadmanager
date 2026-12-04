@@ -201,13 +201,13 @@ const UNITS: &[&str] = &["{n} KB", "{n} MB", "{n} GB", "{n} KB/sec", "{n} MB/sec
 /// The page's texts in the first of `langs` (the browser's languages, most wanted first) that
 /// MDM speaks; else in MDM's own language.
 pub fn page_texts(langs: &str) -> mdm_remote::PageTexts {
-    let i = crate::i18n::i18n();
     let lang = langs
         .split(',')
         .map(|t| t.split(';').next().unwrap_or("").trim())
         .filter(|t| !t.is_empty())
-        .find_map(|t| i.match_tag(t))
+        .find_map(|t| crate::i18n::i18n().match_tag(t))
         .unwrap_or_else(crate::i18n::lang);
+    let i = crate::i18n::i18n_with(lang);
     let mut texts = std::collections::BTreeMap::new();
     for s in PAGE.iter().chain(KNOWN) {
         texts.insert((*s).to_owned(), i.t(lang, s).to_owned());
