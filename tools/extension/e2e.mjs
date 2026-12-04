@@ -22,7 +22,8 @@
 // (Content-Disposition), torrents (a tracker's .torrent stays with the browser
 // while Torrent settings leave torrents alone, #1058), magnet (magnet:? links clicked in a page
 // follow Torrent settings, and right-click always sends them, #2025), redirect, redirectNames (a link that only redirects to its file, named by
-// the file's own answer: filename*, a percent-encoded filename, relative and two redirects, #1427), leadon (a page going to the file by script, #374), form (POST, 303), alt (Alt+click leaves it
+// the file's own answer: filename*, a percent-encoded filename, relative and two redirects, #1427), onetime (a one-time
+// link the browser's own request spent, answering 517 after: MDM goes on where the browser's download ended, #2358), leadon (a page going to the file by script, #374), form (POST, 303), alt (Alt+click leaves it
 // to the browser: a link, a redirect, a page's script, a bot check's page that runs its script first,
 // #1494; Firefox's own default too, #332), sites (a listed
 // site's page linking to a file on another host leaves it to the browser, #1049), manylinks
@@ -973,7 +974,7 @@ async function firefox(bin, profile, dl, page, ready, name = "Firefox") {
       const urlPatterns = hosts.flatMap((hostname) => ["http", "https"].map((protocol) => ({ type: "pattern", protocol, hostname })));
       await bidi.send("network.addIntercept", { phases: ["beforeRequestSent"], urlPatterns, contexts: [context] });
     };
-    return {
+    const session = {
       // Why the browser can't answer any more (it didn't answer in time, or went away), or null.
       gone: () => bidi.failure,
       // A BiDi command, and the tab's context (the survey case: its frames).
@@ -983,8 +984,20 @@ async function firefox(bin, profile, dl, page, ready, name = "Firefox") {
       serve,
       // Another add-on (the folder `dir`), temporary beside ours: its ID; and removed again.
       // `dir` a folder, or an extensionData (ours again, as an update brings it: firefoxExtension).
-      install: async (dir) =>
-        (await bidi.send("webExtension.install", { extensionData: typeof dir === "string" ? { type: "path", path: dir } : dir })).extension,
+      install: async (dir) => {
+        const id = (await bidi.send("webExtension.install", { extensionData: typeof dir === "string" ? { type: "path", path: dir } : dir })).extension;
+        if (id === FIREFOX_ID) {
+          const base = await inBrowser(`(() => {
+            const p = typeof WebExtensionPolicy !== "undefined" && WebExtensionPolicy.getByID(${JSON.stringify(id)});
+            if (p && p.mozExtensionHostname) return "moz-extension://" + p.mozExtensionHostname + "/";
+            const u = JSON.parse(Services.prefs.getStringPref("extensions.webextensions.uuids", "{}") || "{}")[${JSON.stringify(id)}];
+            return u ? "moz-extension://" + u + "/" : "";
+          })()`);
+          if (!base) throw new Error(`${name}'s add-on (${id}): no moz-extension UUID after install`);
+          session.base = base;
+        }
+        return id;
+      },
       uninstall: (id) => bidi.send("webExtension.uninstall", { extension: id }),
       inBrowser,
       base: `moz-extension://${FIREFOX_UUID}/`,
@@ -1017,6 +1030,7 @@ async function firefox(bin, profile, dl, page, ready, name = "Firefox") {
         stop();
       },
     };
+    return session;
   } catch (e) {
     stop();
     throw e;
@@ -1741,23 +1755,27 @@ async function videoButton(session, never) {
       return p && p.state === "off" ? p : null;
     });
   };
-  let off = await neverHere();
-  await until("the site in the app's list", 15000, listed);
-  // "Turn on": the site off the app's list again.
-  const on = off.acts.find((a) => a.act === "on");
-  if (!on) throw new Error(`no "Turn on": ${JSON.stringify(off)}`);
-  await session.mouse(on.x, on.y, "click");
-  await until("the site off the app's list", 15000, () => !listed());
-  b = await hover(session, v);
-  if (!b) throw new Error("no button after Turn on");
-  off = await neverHere();
-  await until("the site in the app's list", 15000, listed);
-  // Its state shown a moment, then gone once the pointer leaves.
-  await session.mouse(5, 5);
-  await until("the button gone", 10000, async () => !(await rect(session, "mdm-video-button")));
-  await session.navigate(page);
-  if (await hover(session, v)) throw new Error("the button still shows on a site it should never show on");
-  return "shown, clicked (its file downloaded, Show), its menu's window, dragged, kept, never on the site, turned on, never again";
+  try {
+    let off = await neverHere();
+    await until("the site in the app's list", 15000, listed);
+    // "Turn on": the site off the app's list again.
+    const on = off.acts.find((a) => a.act === "on");
+    if (!on) throw new Error(`no "Turn on": ${JSON.stringify(off)}`);
+    await session.mouse(on.x, on.y, "click");
+    await until("the site off the app's list", 15000, () => !listed());
+    b = await hover(session, v);
+    if (!b) throw new Error("no button after Turn on");
+    off = await neverHere();
+    await until("the site in the app's list", 15000, listed);
+    // Its state shown a moment, then gone once the pointer leaves.
+    await session.mouse(5, 5);
+    await until("the button gone", 10000, async () => !(await rect(session, "mdm-video-button")));
+    await session.navigate(page);
+    if (await hover(session, v)) throw new Error("the button still shows on a site it should never show on");
+    return "shown, clicked (its file downloaded, Show), its menu's window, dragged, kept, never on the site, turned on, never again";
+  } finally {
+    await labUnlisted();
+  }
 }
 
 // ---- the button kept out of the way (#1735, the feedback of 2026-11-23) -----------------------
@@ -3772,6 +3790,7 @@ const CASES = {
     const cases = [
       ["both", `e2e Report – both ${t.name}.zip`, star, (f) => `/redirect?to=${enc(`/${f}`)}`],
       ["star only", `e2e Report – star ${t.name}.zip`, (n) => `attachment; filename*=UTF-8''${enc(n)}`, (f) => `/redirect?to=${enc(`/${f}`)}`],
+      ["Latin-1", `e2e café ${t.name}.zip`, (n) => `attachment; filename="fallback.bin"; filename*=ISO-8859-1'fr'${n.replace("é", "%E9").replaceAll(" ", "%20")}`, (f) => `/redirect?to=${enc('/' + f)}`],
       ["plain %20", `e2e Report plain ${t.name}.zip`, (n) => `attachment; filename="${n.replaceAll(" ", "%20")}"`, (f) => `/redirect?to=${enc(`/${f}`)}`],
       ["relative", `e2e Report – relative ${t.name}.zip`, star, (f) => `/redirect?to=${enc(f)}`],
       ["two", `e2e Report – two ${t.name}.zip`, star, (f) => `/redirect?to=${enc(`/redirect?to=${enc(`/${f}`)}`)}`],
@@ -3802,6 +3821,48 @@ const CASES = {
       done.push(label);
     }
     return `named by the file's own answer: ${done.join(", ")}`;
+  },
+
+  // #2358: a one-time link that only redirects to its file (an ebook site's /dl/): the browser's own
+  // request spends it before any extension knows it is a download, and asked again it answers
+  // its site's own status (517) and a page. MDM goes on where the browser's download ended: a
+  // .zip (named by the browser), and a PDF and an MP3 sent inline under their own names, which the
+  // browser names after the address ("redirection.pdf", #948's rule) and MDM by the file's own answer.
+  async onetime(t) {
+    const enc = encodeURIComponent;
+    const cases = [
+      ["zip", `e2e-once-${t.name}.zip`, (f) => `/gen/1M/${f}`, "Compressed"],
+      ["pdf inline", `e2e Book once ${t.name}.pdf`, (f) => `/gen/1M/redirection?inline=1&cd=${enc(f)}&type=application%2Fpdf`, "Documents"],
+      // The same way for a type IDM, when it runs, leaves to the browser.
+      ["mp3 inline", `e2e Talk once ${t.name}.mp3`, (f) => `/gen/1M/redirection?inline=1&cd=${enc(f)}&type=audio%2Fmpeg`, "Music"],
+    ];
+    const done = [];
+    for (const [label, file, target, sub] of cases) {
+      // As in `opened`: IDM, when it runs, takes a PDF the browser would show.
+      const idmTakes = idmRunning && label.startsWith("pdf");
+      if (label.includes("inline") && (idmTakes || (t.kind === "chromium" && t.session.major < 128))) {
+        done.push(`${label} (left out: ${idmTakes ? "IDM runs and takes it" : "needs Chromium 128"})`);
+        continue;
+      }
+      const token = `${t.name}-${label}-${Date.now()}`.replace(/\W/g, "");
+      const link = `/dl/${token}?spent=517&to=${enc(target(file))}`;
+      await clickLink(t, link);
+      try {
+        await arrived(file, 1 << 20, sub);
+      } catch (e) {
+        const log = (await requests(`/dl/${token}`)).map(brief).join("; ");
+        e.message = `${label}: ${e.message} [the link's requests: ${log || "none"}; the browser's folder: ${fs.readdirSync(t.dl).join(", ") || "empty"}]`;
+        throw e;
+      }
+      await keptNothing(t.dl);
+      const asked = await requests(`/dl/${token}`);
+      if (asked[0].status !== 302) throw new Error(`${label}: the browser's request for the link got ${brief(asked[0])}`);
+      if (asked.slice(1).some((e) => e.status !== 517)) throw new Error(`${label}: the spent link answered ${asked.map(brief).join("; ")}`);
+      const wrong = fs.readdirSync(path.join(downloads, sub)).filter((f) => /^redirection/.test(f));
+      if (wrong.length) throw new Error(`${label}: saved under the address's name: ${wrong.join(", ")}`);
+      done.push(`${label} (the spent link asked ${asked.length - 1} more time(s), answered 517)`);
+    }
+    return `from where the browser's download ended: ${done.join(", ")}`;
   },
 
   // A page that goes to the file by script (#374): MDM gets the file's address, not the page's.
@@ -4009,6 +4070,28 @@ const CASES = {
     // Link grabber looks its links up: stopped with the app (the next case starts another).
     await stopApp();
     return `${links} links in ${parts} parts to Link grabber in ${(ms / 1000).toFixed(1)} s${windows}; no help page (${clicked})`;
+  },
+
+  // Chromium's installed URL exception for Drive's Print tab (#2322). The opened case below
+  // downloads real inline PDFs through the same header rule.
+  async drivePrint(t) {
+    if (t.kind !== "chromium" || t.session.major < 128) throw new Skip("requires Chromium's opened-file rule");
+    const result = await t.session.inExtension(`(async () => {
+      const dnr = chrome.declarativeNetRequest;
+      const rules = await dnr.getSessionRules();
+      const actions = async (url) => {
+        const { matchedRules } = await dnr.testMatchOutcome({
+          url, type: "main_frame",
+        });
+        return matchedRules.map(m => rules.find(r => r.id === m.ruleId)?.action.type);
+      };
+      const root = "https://doc-0a-1b-apps-viewer.googleusercontent.com";
+      return [await actions(root + "/viewer/secure/pdf/document"), await actions(root + "/download/file.pdf")];
+    })()`);
+    if (!result[0].includes("allow") || result[0].includes("modifyHeaders") || result[1].includes("allow")) {
+      throw new Error(`Drive preview / ordinary PDF matched ${JSON.stringify(result)}`);
+    }
+    return "Drive's print URL matches the exception; the ordinary file URL does not";
   },
 
   // Files the browser would show or play, made downloads, MDM's (Chromium 128+, Firefox): typed
@@ -6561,6 +6644,7 @@ body{margin:0;font:16px system-ui}
       await s.mouse(await mainPart(s, b), (b.t + b.b) / 2, "click");
     };
     const done = [];
+    await labUnlisted();
     await stopApp();
     try {
       fs.renameSync(nmhost, away);

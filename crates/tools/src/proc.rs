@@ -212,7 +212,8 @@ pub struct LookedUp {
 /// (it looks for Deno alone) every video is dropped: "Requested format is not available". The
 /// same page without the cookies lists its qualities, so a look-up that fails this way and had
 /// cookies is made once more without them, as is a YouTube look-up refused for its signed-in
-/// viewer (#686: the bot check, a 403, a PO token; [`refused_with_cookies`]); if that fails too,
+/// viewer (#686: the bot check, a 403, a PO token; [`refused_with_cookies`]). An unreadable
+/// configured browser store also gets one try without cookies (#2254). If the try fails,
 /// the first error is the one told.
 /// A look-up whose secure connection failed for a certificate yt-dlp doesn't trust is made once
 /// more with the system's certificates ([`with_system_certs`], #955).
@@ -239,35 +240,38 @@ pub fn look_up(
         }
         done => done,
     };
+    let retry_without_cookies = |error: &ProcError| {
+        let chosen = browser_cookies();
+        let message = error.to_string();
+        with_cookies(ours, chosen.as_ref())
+            && (refused_with_cookies(url, &message)
+                || (!browser_cookie_args(ours, chosen.as_ref()).is_empty()
+                    && cookie_trouble(&message)))
+    };
     match with_system_certs(&SYSTEM_CERTS, || run(ours)) {
         Ok((json, warnings)) => Ok(LookedUp {
             json,
             without_cookies: false,
             warnings,
         }),
-        Err(first)
-            if with_cookies(ours, browser_cookies().as_ref())
-                && refused_with_cookies(url, &first.to_string()) =>
-        {
-            match run(&without_cookies(ours)) {
-                Ok((json, warnings)) => {
-                    tracing::info!(
-                        "yt-dlp's look-up failed with the browser's cookies ({first}); without them, it worked"
-                    );
-                    Ok(LookedUp {
-                        json,
-                        without_cookies: true,
-                        warnings,
-                    })
-                }
-                Err(e) => {
-                    tracing::info!(
-                        "yt-dlp's look-up failed with the browser's cookies ({first}), and without them ({e})"
-                    );
-                    Err(first)
-                }
+        Err(first) if retry_without_cookies(&first) => match run(&without_cookies(ours)) {
+            Ok((json, warnings)) => {
+                tracing::info!(
+                    "yt-dlp's look-up failed with the browser's cookies ({first}); without them, it worked"
+                );
+                Ok(LookedUp {
+                    json,
+                    without_cookies: true,
+                    warnings,
+                })
             }
-        }
+            Err(e) => {
+                tracing::info!(
+                    "yt-dlp's look-up failed with the browser's cookies ({first}), and without them ({e})"
+                );
+                Err(first)
+            }
+        },
         Err(e) => Err(e),
     }
 }
@@ -304,6 +308,16 @@ fn cert_args(system: bool) -> &'static [&'static str] {
         &["--compat-options", "no-certifi"]
     } else {
         &[]
+    }
+}
+
+/// [`cert_args`] on `cmd`; with the system's, also the system's roots in a file where yt-dlp's
+/// Python can't read the system's store itself: on macOS it never reads the Keychain, and on
+/// Linux its own OpenSSL looks in the folder it was built with ([`crate::roots`], #2330).
+fn certs(cmd: &mut Command, system: bool) {
+    cmd.args(cert_args(system));
+    if system {
+        crate::roots::give_system_roots(cmd);
     }
 }
 
@@ -1466,7 +1480,7 @@ pub fn ytdlp(
     }
     cmd.args(["--no-exec", "--no-update"]);
     cmd.args(js_runtime_args(exe));
-    cmd.args(cert_args(SYSTEM_CERTS.load(Ordering::Relaxed)));
+    certs(&mut cmd, SYSTEM_CERTS.load(Ordering::Relaxed));
     cmd.args(UTF8);
     cmd.args(route);
     cmd.arg("--");
@@ -1495,7 +1509,7 @@ pub fn ytdlp_info(
     }
     cmd.args(["--no-exec", "--no-update"]);
     cmd.args(js_runtime_args(exe));
-    cmd.args(cert_args(SYSTEM_CERTS.load(Ordering::Relaxed)));
+    certs(&mut cmd, SYSTEM_CERTS.load(Ordering::Relaxed));
     cmd.args(UTF8);
     cmd.args(route);
     cmd.arg("--load-info-json");

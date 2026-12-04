@@ -105,6 +105,7 @@ MDM asks the server for the file's name and size, and shows them in **Download F
 - **Category** — chosen from the file's type (Compressed, Documents, Music, Programs, Video or General). Each category has its own folder. **+** beside it makes a new category.
 - **Save As** — the folder and file name. You can type another, pick one of the last 20 folders you saved to from the arrow at its end, or choose the folder and the file name in the system's Save dialog with **...** (a name typed there without an extension keeps the download's). If you choose a file that is already there and answer **Yes** when the dialog asks whether to replace it, the download replaces it once it is complete; until then the old file stays as it was, so it is kept if the download fails or you cancel it. A name of a file that is already there that you type in **Save As** itself is asked about as you press **Start Download** or **Download Later**: **Add the duplicate with a numbered file name** takes the next free name, such as `name (1).zip`; **Add the duplicate and overwrite the existing file** replaces it once the download is complete, as above; **Cancel** goes back to the dialog. A name MDM gave that is taken by the time the download starts is numbered without asking.
 - **Remember this path for "…" category** — tick it to make the folder you typed the category's folder from now on. With **Save every download in "General" category's folder** ticked in **Options → Save to**, every download starts in General's folder, and this box names General: the folder you typed becomes the one for every download.
+- **Free** — under the file's size, the free space in the folder in **Save As**, as the download counts it when it starts. It follows the folder as you change it, and turns red when the file won't fit there with the room MDM keeps free beyond it (128 MB); **Start Download** then says so and leaves the dialog open, so you can choose another folder, or use **Download Later** and start it once there is room.
 - **Description** — a note of your own. It shows in the list's **Description** column and Find can search it.
 - **Server** — where the server is: its country's flag and name, and how long a round trip to it takes. See [Where the server is](connections-and-speed.md#where-the-server-is). It stays blank when the browser handed the download over with its name and size, since MDM didn't need to ask the server.
 
@@ -184,7 +185,7 @@ The downloads go to a queue. As with Download Later, MDM asks which queue unless
 To add every link in a text file:
 
 1. Choose **Tasks → Import → From text file**.
-2. Pick the file. **Link grabber** lists every web address MDM found in it, in packages. While MDM reads a long file, the strip under the list of downloads says **Reading** and the file's name; you can go on using MDM meanwhile. Import reads files of up to 64 MB, far more than any list of links holds: a larger file (a video, an archive, a backup picked by mistake) is refused with a message.
+2. Pick the file. Import reads UTF-8 lists and recognizes UTF-16 lists by their byte-order mark. **Link grabber** lists every web address MDM found in it, in packages. While MDM reads a long file, the strip under the list of downloads says **Reading** and the file's name; you can go on using MDM meanwhile. Import reads files of up to 64 MB, far more than any list of links holds: a larger file (a video, an archive, a backup picked by mistake) is refused with a message.
 3. Untick the addresses you don't want (**Check all** and **Uncheck all** help), then click **Add to queue**.
 
 ![Link grabber listing the links of a page in packages, with their names, sizes and whether they are online](images/help/link-grabber.webp)
@@ -198,7 +199,7 @@ To save your own list, use **Tasks → Export → To text file** (one address pe
 
 ## When the address is already in the list
 
-By default MDM asks what to do when you add an address it already has. You can choose a fixed answer in **Options → Downloads → If a duplicate download link is added**:
+By default MDM asks what to do when you add an address it already has. When a browser captures two different file names from the same download address, MDM adds each file separately. Capturing the same name again follows your duplicate setting, even if you renamed its local copy. You can choose a fixed answer in **Options → Downloads → If a duplicate download link is added**:
 
 - **Show a dialog and ask what to do.**
 - **Add the duplicate with a numbered file name**

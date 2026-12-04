@@ -316,6 +316,12 @@ pub fn keep_theme(
             egui::ViewportCommand::SetTheme(crate::theme::system_theme(dark)),
         );
         ctx.data_mut(|d| d.insert_temp(theme_key, dark));
+        // Immediate child windows are revealed in a second root pass. A hidden root on
+        // macOS skips its UI on a repaint alone.
+        #[cfg(target_os = "macos")]
+        if sent.is_none() && !activate {
+            ctx.request_ui_pass(egui::ViewportId::ROOT);
+        }
         // The window is revealed on the next frame: make sure there is one.
         ctx.request_repaint();
     }
@@ -463,13 +469,43 @@ pub(crate) fn window<T>(
     client: [f32; 2],
     minimize: bool,
     bg: egui::Color32,
-    body: impl FnMut(&mut Ui, Pos2) -> Outcome<T>,
+    mut body: impl FnMut(&mut Ui, Pos2) -> Outcome<T>,
 ) -> Outcome<T> {
     dialog_window(
         ctx,
         id,
         title,
         client,
+        None,
+        minimize,
+        bg,
+        Kind::Plain,
+        Nth::FIRST,
+        |ui, o, _| body(ui, o),
+    )
+}
+
+/// A dialog window the user resizes (Link grabber, #714): it opens with a client of `start`
+/// points (as large as the screen allows), and is never made smaller than `least`. `body` gets
+/// the client origin and the client's size now (never under `least`), and lays itself out in it.
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn sizable_window<T>(
+    ctx: &egui::Context,
+    id: &str,
+    title: &str,
+    least: [f32; 2],
+    start: [f32; 2],
+    minimize: bool,
+    bg: egui::Color32,
+    body: impl FnMut(&mut Ui, Pos2, [f32; 2]) -> Outcome<T>,
+) -> Outcome<T> {
+    let start = [start[0].max(least[0]), start[1].max(least[1])];
+    dialog_window(
+        ctx,
+        id,
+        title,
+        start,
+        Some(least),
         minimize,
         bg,
         Kind::Plain,
@@ -492,18 +528,19 @@ pub(crate) fn window_of_main<T>(
     client: [f32; 2],
     minimize: bool,
     bg: egui::Color32,
-    body: impl FnMut(&mut Ui, Pos2) -> Outcome<T>,
+    mut body: impl FnMut(&mut Ui, Pos2) -> Outcome<T>,
 ) -> Outcome<T> {
     dialog_window(
         ctx,
         id,
         title,
         client,
+        None,
         minimize,
         bg,
         Kind::OfMain,
         Nth::FIRST,
-        body,
+        |ui, o, _| body(ui, o),
     )
 }
 
@@ -518,9 +555,20 @@ pub(crate) fn window_nth<T>(
     minimize: bool,
     bg: egui::Color32,
     nth: Nth,
-    body: impl FnMut(&mut Ui, Pos2) -> Outcome<T>,
+    mut body: impl FnMut(&mut Ui, Pos2) -> Outcome<T>,
 ) -> Outcome<T> {
-    dialog_window(ctx, id, title, client, minimize, bg, Kind::Plain, nth, body)
+    dialog_window(
+        ctx,
+        id,
+        title,
+        client,
+        None,
+        minimize,
+        bg,
+        Kind::Plain,
+        nth,
+        |ui, o, _| body(ui, o),
+    )
 }
 
 /// A question that must be answered (Yes / No, a countdown): a `window` that stays above the
@@ -534,18 +582,19 @@ pub(crate) fn question<T>(
     client: [f32; 2],
     minimize: bool,
     bg: egui::Color32,
-    body: impl FnMut(&mut Ui, Pos2) -> Outcome<T>,
+    mut body: impl FnMut(&mut Ui, Pos2) -> Outcome<T>,
 ) -> Outcome<T> {
     dialog_window(
         ctx,
         id,
         title,
         client,
+        None,
         minimize,
         bg,
         Kind::Question,
         Nth::FIRST,
-        body,
+        |ui, o, _| body(ui, o),
     )
 }
 
@@ -559,18 +608,19 @@ pub(crate) fn question_nth<T>(
     minimize: bool,
     bg: egui::Color32,
     nth: Nth,
-    body: impl FnMut(&mut Ui, Pos2) -> Outcome<T>,
+    mut body: impl FnMut(&mut Ui, Pos2) -> Outcome<T>,
 ) -> Outcome<T> {
     dialog_window(
         ctx,
         id,
         title,
         client,
+        None,
         minimize,
         bg,
         Kind::Question,
         nth,
-        body,
+        |ui, o, _| body(ui, o),
     )
 }
 
@@ -586,18 +636,19 @@ pub(crate) fn notice<T>(
     minimize: bool,
     bg: egui::Color32,
     on_top: bool,
-    body: impl FnMut(&mut Ui, Pos2) -> Outcome<T>,
+    mut body: impl FnMut(&mut Ui, Pos2) -> Outcome<T>,
 ) -> Outcome<T> {
     dialog_window(
         ctx,
         id,
         title,
         client,
+        None,
         minimize,
         bg,
         Kind::Notice { on_top },
         Nth::FIRST,
-        body,
+        |ui, o, _| body(ui, o),
     )
 }
 
@@ -633,12 +684,16 @@ fn dialog_window<T>(
     id: &str,
     title: &str,
     client: [f32; 2],
+    // The least client of a dialog the user resizes ([`sizable_window`]); `client` is then the
+    // one it opens with.
+    least: Option<[f32; 2]>,
     minimize: bool,
     bg: egui::Color32,
     kind: Kind,
     nth: Nth,
-    mut body: impl FnMut(&mut Ui, Pos2) -> Outcome<T>,
+    mut body: impl FnMut(&mut Ui, Pos2, [f32; 2]) -> Outcome<T>,
 ) -> Outcome<T> {
+    let sizable = least.is_some();
     let modal = kind == Kind::Question;
     // The window's own id, numbered when it isn't the first of its kind (#1741).
     let id = nth.id(id);
@@ -657,8 +712,6 @@ fn dialog_window<T>(
         0.0
     };
     let outer = [client[0], client[1] + caption_h];
-    // As large as the screen allows at the interface size (#262): the rest scrolls.
-    let shown = shown_size(ctx, outer);
     let vid = ViewportId::from_hash_of(id);
     // A new window: nothing kept about the last one applies to it (#440).
     if window_was_gone(ctx, key.with("window-pass")) {
@@ -676,7 +729,7 @@ fn dialog_window<T>(
             let out = crate::app::phone::fitted(ui, key, client[0], |ui| {
                 scroll(ui, key, client, |ui, o| {
                     let _surface = winui::Surface::enter(o.x, o.x + client[0]);
-                    body(ui, o)
+                    body(ui, o, client)
                 })
             });
             crate::chrome::tell_screen_readers(ui.ctx());
@@ -688,15 +741,42 @@ fn dialog_window<T>(
         }
         return out;
     }
+    // As large as the screen allows at the interface size (#262): the rest scrolls. A window the
+    // user resizes keeps asking for the size it opened with: the builder asking for another one
+    // would size it again.
+    let shown = if sizable {
+        let start = key.with("start-size");
+        ctx.data(|d| d.get_temp::<[f32; 2]>(start))
+            .unwrap_or_else(|| {
+                let s = shown_size(ctx, outer);
+                ctx.data_mut(|d| d.insert_temp(start, s));
+                s
+            })
+    } else {
+        shown_size(ctx, outer)
+    };
+    // Its size now (resized by the user), as the last pass drew it.
+    let now_key = key.with("size-now");
+    let now = if sizable {
+        ctx.data(|d| d.get_temp::<[f32; 2]>(now_key))
+            .unwrap_or(shown)
+    } else {
+        shown
+    };
     // Hidden until `keep_theme` has given it its theme (see there).
     let mut builder = crate::window_builder()
         .with_visible(false)
         .with_title(crate::i18n::os_text(title))
         .with_inner_size(shown)
-        // The thin frame trims the sizing borders and keeps the size fixed.
-        .with_resizable(drawn)
+        // The thin frame trims the sizing borders and keeps the size fixed; one the user
+        // resizes keeps them.
+        .with_resizable(drawn || sizable)
         .with_minimize_button(minimize)
-        .with_maximize_button(false);
+        // One the user resizes can fill the screen too.
+        .with_maximize_button(sizable);
+    if let Some(least) = least {
+        builder = builder.with_min_inner_size([least[0], least[1] + caption_h]);
+    }
     // Every dialog carries the app icon: without one Windows draws its generic placeholder.
     builder = crate::quiet(builder.with_icon(crate::app_icon()));
     if modal {
@@ -726,6 +806,16 @@ fn dialog_window<T>(
             .frame(egui::Frame::new().fill(bg))
             .show(ui, |ui| {
                 let origin = ui.max_rect().min;
+                // A window the user resizes is laid out at the size it has, never under its least.
+                let (shown, client) = match least {
+                    Some(least) => {
+                        let has = ui.max_rect().size();
+                        let shown = [has.x.max(least[0]), has.y.max(least[1] + caption_h)];
+                        ui.ctx().data_mut(|d| d.insert_temp(now_key, shown));
+                        (shown, [shown[0], shown[1] - caption_h])
+                    }
+                    None => (shown, client),
+                };
                 // The window's width, laid out from the right in a right-to-left interface (the
                 // title bar; the layout under it has its own, scrolled with it).
                 let _surface = winui::Surface::enter(origin.x, origin.x + shown[0]);
@@ -735,6 +825,10 @@ fn dialog_window<T>(
                 if drawn {
                     use crate::winui::caption::CaptionButton;
                     let mut buttons = vec![(CaptionButton::Close, true)];
+                    // Maximize (Restore while maximized), as the main window's.
+                    if sizable {
+                        buttons.push((CaptionButton::Maximize, true));
+                    }
                     if minimize {
                         buttons.push((CaptionButton::Minimize, true));
                     }
@@ -742,6 +836,7 @@ fn dialog_window<T>(
                     match drawn_title(ui, origin, shown[0], title, &buttons, hwnd) {
                         Some(CaptionButton::Close) => caption_close = true,
                         Some(CaptionButton::Minimize) => crate::dialogs::minimize(ui.ctx(), hwnd),
+                        Some(CaptionButton::Maximize) => toggle_maximized(ui.ctx(), hwnd),
                         _ => {}
                     }
                 }
@@ -753,7 +848,7 @@ fn dialog_window<T>(
                 let mut rest = ui.new_child(egui::UiBuilder::new().max_rect(below));
                 let out = scroll(&mut rest, key, client, |ui, o| {
                     let _surface = winui::Surface::enter(o.x, o.x + client[0]);
-                    body(ui, o)
+                    body(ui, o, client)
                 });
                 if caption_close { Outcome::Closed } else { out }
             })
@@ -762,7 +857,8 @@ fn dialog_window<T>(
         crate::chrome::tell_screen_readers(ui.ctx());
         if close { Outcome::Closed } else { out }
     });
-    let rescaled = follow_scale(ctx, vid, key, shown);
+    // A new scale keeps the size the user gave it.
+    let rescaled = follow_scale(ctx, vid, key, now);
     // Elsewhere follow_scale asked the window manager itself.
     #[cfg(not(windows))]
     let _ = rescaled;
@@ -773,11 +869,19 @@ fn dialog_window<T>(
         let framed = key.with("framed");
         let scale = ctx.input_for(vid, |i| i.pixels_per_point);
         // The size and whose title bar it is: either changing frames it again, as does a new
-        // scale (the interface size, #262; another monitor's).
+        // scale (the interface size, #262; another monitor's). A window the user resizes: the
+        // size it opened with (`shown` stays that), framed again at the size it has now.
         let want = [shown[0], shown[1] + if drawn { 1e6 } else { 0.0 }];
         if rescaled || ctx.data(|d| d.get_temp::<[f32; 2]>(framed)) != Some(want) {
+            let framed_h = if !drawn {
+                None
+            } else if sizable {
+                crate::win32::sizable_thin_frame(title, now, scale)
+            } else {
+                crate::win32::thin_frame(title, shown, scale, None)
+            };
             if drawn {
-                if let Some(h) = crate::win32::thin_frame(title, shown, scale, None) {
+                if let Some(h) = framed_h {
                     ctx.data_mut(|d| {
                         d.insert_temp(framed, want);
                         d.insert_temp(key.with("hwnd"), h);
@@ -785,10 +889,11 @@ fn dialog_window<T>(
                 }
             } else if crate::win32::dialog_frame(
                 title,
-                shown,
+                now,
                 !crate::theme::dark_surface(),
                 scale,
                 owned_by_main(ctx, key, crate::win32::main_in_front),
+                sizable,
             ) {
                 ctx.data_mut(|d| d.insert_temp(framed, want));
             }
@@ -879,6 +984,8 @@ fn forget_window(ctx: &egui::Context, vid: ViewportId, key: egui::Id) {
         let n = d.get_temp::<u64>(opened).unwrap_or(0);
         d.insert_temp(opened, n + 1);
         d.remove::<bool>(key.with("focus-sent"));
+        d.remove::<[f32; 2]>(key.with("start-size"));
+        d.remove::<[f32; 2]>(key.with("size-now"));
         d.remove::<bool>(key.with("of-main"));
         d.remove::<u32>(key.with("of-main-tries"));
     });
@@ -928,8 +1035,18 @@ pub fn drawn_title(
     buttons: &[(crate::winui::caption::CaptionButton, bool)],
     hwnd: Option<isize>,
 ) -> Option<crate::winui::caption::CaptionButton> {
-    use crate::winui::caption::CAPTION_H;
+    use crate::winui::caption::{CAPTION_H, CaptionButton};
     let rect = egui::Rect::from_min_size(o, egui::vec2(width, CAPTION_H));
+    // A Maximize button is the frame's (Windows 11's Snap Layouts open over it): the system
+    // hovers and presses it, and the bar draws what it says (as the main window's).
+    let max_at = buttons
+        .iter()
+        .position(|(b, _)| *b == CaptionButton::Maximize);
+    #[cfg(windows)]
+    if let (Some(_), Some(h)) = (max_at, hwnd) {
+        let m = crate::win32::max_button_state(h);
+        crate::winui::caption::frame_maximize(m.hot, m.pressed);
+    }
     let bar = crate::winui::caption::title_bar(ui, rect, title, buttons);
     #[cfg(windows)]
     if let Some(hwnd) = hwnd {
@@ -949,13 +1066,26 @@ pub fn drawn_title(
                 strip_h: (CAPTION_H * ppp).round() as i32,
                 icon: px(bar.icon),
                 buttons: bar.buttons.iter().map(|r| px(*r)).collect(),
-                max_button: None,
+                max_button: max_at,
             },
         );
     }
     #[cfg(not(windows))]
-    let _ = hwnd;
+    let _ = (hwnd, max_at);
     bar.pressed
+}
+
+/// Maximize the window (`hwnd` once its frame is applied), or restore it while it is: the
+/// system's command, as the frame's own Maximize sends it (#874).
+fn toggle_maximized(ctx: &egui::Context, hwnd: Option<isize>) {
+    #[cfg(windows)]
+    if let Some(h) = hwnd {
+        crate::win32::toggle_maximized(h);
+        return;
+    }
+    let _ = hwnd;
+    let max = ctx.input(|i| i.viewport().maximized) == Some(true);
+    ctx.send_viewport_cmd(egui::ViewportCommand::Maximized(!max));
 }
 
 /// Whether the window manager asked this window to close (its title bar's ×, Alt+F4, a
@@ -1971,6 +2101,12 @@ pub struct FileInfo {
     pub new_allowed_certs: Vec<mdm_engine::AllowedCert>,
     /// Certificate warning prompt open over this Download File Info window (#1964).
     cert_ask: Option<(String, mdm_engine::CertInfo)>,
+    /// The free space in Save As's folder (its volume's, through the nearest folder above it
+    /// that is there), looked up off the window's thread: a network share can be slow to answer.
+    free: crate::launch::Asked<PathBuf, Option<u64>>,
+    /// The "not enough free space" notice's text while it is up (Start Download pressed for a
+    /// download that won't fit where it goes).
+    space_ask: Option<String>,
 }
 
 /// How `FileInfo`'s background probe failed (#1964).
@@ -2092,6 +2228,8 @@ impl FileInfo {
             once_certs: Vec::new(),
             new_allowed_certs: Vec::new(),
             cert_ask: None,
+            free: Default::default(),
+            space_ask: None,
         }
     }
 
@@ -2378,6 +2516,75 @@ impl FileInfo {
         resolve_path(&self.save_as)
     }
 
+    /// The free space in Save As's folder as last looked up (off the window's thread, again
+    /// every few seconds and for another folder): None until it has answered, or when the
+    /// system can't tell.
+    fn free_space(&self, ctx: &egui::Context) -> Option<u64> {
+        let folder = self
+            .dest()
+            .parent()
+            .map(Path::to_path_buf)
+            .unwrap_or_default();
+        self.free
+            .get(
+                &folder,
+                std::time::Duration::from_secs(5),
+                std::time::Duration::ZERO,
+                Some(ctx),
+                |d| free_space_at(d),
+            )
+            .flatten()
+    }
+
+    /// What Start would download: the files picked in Zip preview, else the whole file.
+    fn start_size(&self) -> Option<u64> {
+        match &self.zip_pick {
+            Some(c) => Some(c.size),
+            None => self.size(),
+        }
+    }
+
+    /// The download won't fit in Save As's folder: (the bytes the download's own check needs
+    /// there, the file and the room kept free beyond it; the free space there). None when it
+    /// fits, or either isn't known. A download already running behind the dialog (#597) was
+    /// checked as it started, and its file already takes some of the space; one sent to another
+    /// device (Send to) isn't saved here: neither is warned about.
+    fn wont_fit(&self, ctx: &egui::Context) -> Option<(u64, u64)> {
+        if self.early.is_some() || self.send_to.is_some() {
+            return None;
+        }
+        let (size, free) = (self.start_size()?, self.free_space(ctx)?);
+        wont_fit(size, free).then_some((needed_space(size), free))
+    }
+
+    /// Start Download (`out`) for a download that won't fit in Save As's folder: the download's
+    /// own check would refuse it as it starts, so it isn't started; a notice says why, and OK
+    /// goes back to the dialog, to pick another folder (or Download Later, to start it once
+    /// there is room). Download Later isn't held: the space is checked when it starts.
+    fn ask_space(&mut self, ctx: &egui::Context, out: Outcome<Start>) -> Outcome<Start> {
+        if matches!(out, Outcome::Closed) {
+            self.space_ask = None;
+            return out;
+        }
+        if let Outcome::Done(Start::Now) = out
+            && self.space_ask.is_none()
+        {
+            let Some((needed, free)) = self.wont_fit(ctx) else {
+                return out;
+            };
+            self.space_ask = Some(not_enough_space_text(needed, free));
+        } else if self.space_ask.is_none() {
+            return out;
+        }
+        let Some(text) = self.space_ask.take() else {
+            return Outcome::Open;
+        };
+        if let Outcome::Open = not_enough_space(ctx, &text, self.nth) {
+            self.space_ask = Some(text);
+        }
+        Outcome::Open
+    }
+
     /// The place the download this dialog started early already has (#597): Save As's look
     /// keeps its own part and state files from counting its name as taken.
     pub fn set_early_place(&mut self, dest: Option<PathBuf>) {
@@ -2457,8 +2664,9 @@ impl FileInfo {
         }
     }
 
-    /// The dialog; Start (or Download Later) waits for a missing folder to be created, and for
-    /// the question about a file already there under a typed name (#1447).
+    /// The dialog; Start (or Download Later) waits for a missing folder to be created, for
+    /// the question about a file already there under a typed name (#1447), and for the one
+    /// about a download that won't fit in the free space there.
     pub fn show(
         &mut self,
         ctx: &egui::Context,
@@ -2472,6 +2680,7 @@ impl FileInfo {
         let out = self.dialog(ctx, icons);
         let out = ensure_folder_for(ctx, &mut self.asking, out, &folder, self.nth);
         let out = self.ask_replace(ctx, out, |d| d.is_file(), Duplicate::show);
+        let out = self.ask_space(ctx, out);
         // #394: more downloads wait their turn behind this one (the browser's selected links):
         // Cancel (the button, Escape, the window's ×) asks whether they are cancelled too.
         if matches!(out, Outcome::Closed) && self.waiting > 0 && !self.cancel_ask {
@@ -2614,6 +2823,9 @@ impl FileInfo {
                     }
                     if save.changed() {
                         self.typed();
+                    }
+                    if self.name_too_long() {
+                        winui::error_frame(&p, save_rc);
                     }
                     // The arrow: the folders saved to before.
                     if winui::combo_arrow(ui, save_rc, "save-as", self.folders_open).clicked()
@@ -2845,6 +3057,30 @@ impl FileInfo {
                     if let Some(reason) = reason {
                         winui::copyable(ui, size_at, own("file-info-error"), &reason, true);
                     }
+                    // The free space in Save As's folder, under the size, once the disk has
+                    // answered: red when the download won't fit there.
+                    if let Some(free) = self.free_space(ui.ctx()) {
+                        let line = crate::i18n::fmt(
+                            // i18n: Download File Info, under the file's size: the free space in the folder it is saved to; {size} a size ("12.3 GB")
+                            crate::i18n::t("Free: {size}"),
+                            &[("size", &crate::i18n::ltr(&dialog_size(free)))],
+                        );
+                        let color = if self.wont_fit(ui.ctx()).is_some() {
+                            winui::ERROR()
+                        } else {
+                            winui::TEXT()
+                        };
+                        let w = winui::text_width(&p, &line).min(92.0 + wide);
+                        let (at, cut) = winui::text_fit(
+                            &p,
+                            o.x + lay.size.x - w / 2.0,
+                            o.y + lay.size.y + 15.0,
+                            &line,
+                            color,
+                            o.x + 562.0 + wide,
+                        );
+                        winui::copyable(ui, at, own("file-info-free"), &line, cut);
+                    }
                     // As wide as its label in this language (#192), around the column's centre, from
                     // 8 px after the group box (it ends at 462) to the window's edge.
                     let preview_rc = lay.preview.map_or_else(
@@ -3055,9 +3291,22 @@ impl FileInfo {
         } else if name_bad {
             // i18n: why Start Download is greyed in Download File Info
             Some(crate::i18n::mark("Type the file's name in Save As"))
+        } else if self.name_too_long() {
+            // i18n: why Start Download is greyed in Download File Info (and Save As is red): the name typed, with the temporary files saved beside it while it downloads, is longer than the system allows in that folder
+            Some(crate::i18n::mark(
+                "The file name is too long for this folder: shorten it",
+            ))
         } else {
             None
         }
+    }
+
+    /// Save As names a file whose path, with the part and state files saved beside it while it
+    /// downloads, is past the system's limits (#1102): checked as it is typed, since its
+    /// download would fail at 0%. A name MDM gives is already fitted (`naming::guess`).
+    fn name_too_long(&self) -> bool {
+        let dest = self.dest();
+        dest.file_name().is_some() && !mdm_engine::naming::path_fits(&dest)
     }
 
     /// Download File Info on a phone: the phone design's "Add a link" sheet, rising from the
@@ -3558,6 +3807,84 @@ fn cancel_waiting(ctx: &egui::Context, n: usize, nth: Nth) -> Outcome<bool> {
                 Outcome::Done(false)
             } else if yes || winui::enter_pressed(ui) {
                 Outcome::Done(true)
+            } else {
+                Outcome::Open
+            }
+        },
+    )
+}
+
+/// The bytes a new file may take in `folder`, or in the nearest folder above it that is there
+/// (as the download's own check counts them, [`mdm_engine::disk::volume_of`]); None when the
+/// system can't tell. It may wait on a slow drive: never on the window's thread.
+fn free_space_at(folder: &Path) -> Option<u64> {
+    mdm_engine::disk::volume_of(folder).map(|v| v.free)
+}
+
+/// The bytes a download of `size` bytes needs where it goes, as the download's own check counts
+/// them as it starts ([`mdm_engine::disk::check`]): the file and [`mdm_engine::disk::MARGIN`]
+/// kept free beyond it.
+fn needed_space(size: u64) -> u64 {
+    size.saturating_add(mdm_engine::disk::MARGIN)
+}
+
+/// A download of `size` bytes won't fit in `free`: the download's own check would refuse it.
+fn wont_fit(size: u64, free: u64) -> bool {
+    needed_space(size) > free
+}
+
+/// The notice's text where `needed` bytes are needed ([`needed_space`]) and `free` are free.
+fn not_enough_space_text(needed: u64, free: u64) -> String {
+    crate::i18n::fmt(
+        // i18n: Download File Info's notice as Start Download is pressed, when the file won't fit in the folder it is saved to; {needed} the space the download needs there (the file and some room kept free) and {free} the free space there, sizes ("1.2 GB"). OK goes back to the dialog
+        crate::i18n::t(
+            "There isn't enough free space there: {needed} needed, {free} free. Choose another folder, or use Download Later and start it once there is room.",
+        ),
+        &[
+            ("needed", &crate::i18n::ltr(&dialog_size(needed))),
+            ("free", &crate::i18n::ltr(&dialog_size(free))),
+        ],
+    )
+}
+
+/// Download File Info's notice for a download that won't fit where it goes: `Done` (OK, Enter,
+/// Escape or ×) goes back to the dialog.
+fn not_enough_space(ctx: &egui::Context, text: &str, nth: Nth) -> Outcome<()> {
+    // Its growth kept for its own window (#1741: each Download File Info may ask).
+    let grow = nth.id("not-enough-space");
+    let extra = grow_extra(ctx, &grow);
+    question_nth(
+        ctx,
+        "not-enough-space",
+        "Mister Download Manager",
+        [374.0, 100.0 + extra],
+        false,
+        winui::BG(),
+        nth,
+        |ui, o| {
+            let p = ui.painter().clone();
+            let lines = winui::paragraph(
+                &p,
+                o.x + 11.0,
+                o.y + 21.0,
+                text,
+                winui::TEXT(),
+                o.x + 362.0,
+                13.0,
+            );
+            grow_to(ui.ctx(), &grow, lines, 2);
+            let o = o + vec2(0.0, extra);
+            let ok = winui::button(
+                ui,
+                r(o, 150.0, 63.0, 73.0, 21.0),
+                "OK",
+                ButtonKind::Default,
+                false,
+                None,
+            )
+            .clicked();
+            if ok || winui::escape_pressed(ui) || winui::enter_pressed(ui) {
+                Outcome::Done(())
             } else {
                 Outcome::Open
             }
@@ -5012,15 +5339,16 @@ impl TurnOffCountdown {
 
 /// "Confirm deletion of downloads": Delete / Remove / Delete All Completed. Asks whether the
 /// files go too (user, 2026-10-29: IDM's checkbox; for an unfinished download its data so far),
-/// for one download or several. `Done((files, dont_show_again))` on Yes. The box is never
-/// remembered (#1563): unticked, or ticked by Shift+Delete for this once; ticked, the window
-/// says how many finished files go with it.
+/// for one download or several. `Done((files, dont_show_again))` on Yes. A selection containing
+/// finished downloads starts unticked unless opened with Shift+Delete (#1563).
 pub struct ConfirmDelete {
     pub ids: Vec<u64>,
     /// The file name when there is one download.
     name: String,
-    /// One download, not complete (IDM's wording).
+    /// All selected downloads were unfinished when the question opened.
     unfinished: bool,
+    /// An ordinary Delete of only unfinished downloads can remember the answer.
+    pub remember_unfinished: bool,
     /// "Also delete the files from disk".
     pub files: bool,
     /// How many of the downloads are finished: their files go too when `files` is ticked.
@@ -5029,13 +5357,19 @@ pub struct ConfirmDelete {
 }
 
 impl ConfirmDelete {
-    /// `files`: the checkbox's first state (ticked only by Shift+Delete / Remove with files).
-    pub fn new(ids: Vec<u64>, name: String, unfinished: bool, files: bool, finished: u64) -> Self {
+    pub fn new(
+        ids: Vec<u64>,
+        name: String,
+        unfinished_choice: Option<bool>,
+        with_files: bool,
+        finished: u64,
+    ) -> Self {
         ConfirmDelete {
             ids,
             name,
-            unfinished,
-            files,
+            unfinished: unfinished_choice.is_some(),
+            remember_unfinished: unfinished_choice.is_some() && !with_files,
+            files: with_files || unfinished_choice.unwrap_or(false),
             finished,
             dont_show: false,
         }
@@ -5468,7 +5802,20 @@ pub fn raise(ctx: &egui::Context, viewport: ViewportId) {
     // Off-screen test runs never take the focus (lib.rs `offscreen`), as the other paths here.
     if !crate::offscreen() {
         #[cfg(target_os = "macos")]
-        crate::unix::macos_activate_app();
+        {
+            // macOS: the window alone, as when it opened (`unix::macos_bring_window_forward`).
+            // Activating MDM and winit's focus brought every window of MDM forward with it: the
+            // browser's same address again put the main window in front of the browser, behind
+            // its Download File Info (#1825). A window not on screen as it is (minimized, its
+            // title not known yet) comes back as before.
+            let title = (viewport != ViewportId::ROOT)
+                .then(|| ctx.input(|i| i.raw.viewports.get(&viewport)?.title.clone()))
+                .flatten();
+            if title.is_some_and(|t| crate::unix::macos_bring_window_forward(&t).is_some()) {
+                return;
+            }
+            crate::unix::macos_activate_app();
+        }
         focus(ctx, viewport);
     }
 }
@@ -5994,6 +6341,130 @@ pub fn share_download(path: &Path, moved_away: bool) {
 pub const DUPLICATE_NUMBERED: usize = 1;
 /// [`Duplicate`]'s answer "Add the duplicate and overwrite the existing file".
 pub const DUPLICATE_OVERWRITE: usize = 2;
+
+/// "Preview": open the unfinished download of `file` — its part file — with the program that
+/// opens `file`'s type (a video player for an .mkv), as qBittorrent's Preview does. Returns at once.
+/// `link`: the preview link's name is Preview's to use for this download (free, or made by it
+/// before: `Item::preview_made`); else the part file opens as it is.
+pub fn preview_download(file: &Path, link: bool) {
+    // Only a video or a sound file is ever opened unfinished (#1682), whatever asked.
+    if !previewable_name(file) {
+        return;
+    }
+    let part = mdm_engine::naming::part_path(file);
+    let ext = file
+        .extension()
+        .map(|e| format!(".{}", e.to_string_lossy()))
+        .unwrap_or_default();
+    let file = file.to_owned();
+    crate::launch::spawn("preview", move || {
+        let name = crate::i18n::isolate(&part.file_name().unwrap_or_default().to_string_lossy());
+        let failed = if !part.exists() {
+            crate::i18n::fmt(
+                // i18n: Preview of a download with no data on the disk yet (or already finished)
+                crate::i18n::t("{file} isn't there: nothing of it is on the disk yet."),
+                &[("file", &name)],
+            )
+        } else if let Some(link) = link.then(|| preview_link(&part, &file)).flatten() {
+            // The player shows the file's own name, and finds the program by its extension.
+            match open_file_platform(&link) {
+                Ok(()) => return,
+                Err(e) => crate::i18n::fmt(
+                    crate::i18n::t("{file} could not be opened: {error}"),
+                    &[("file", &name), ("error", &e.to_string())],
+                ),
+            }
+        } else {
+            // Windows asks for the program of the file's own type (a video player), never one
+            // chosen by what is in the file.
+            #[cfg(windows)]
+            match crate::win32::open_file_as(&part, &ext) {
+                Ok(()) => return,
+                Err(e) => crate::i18n::fmt(
+                    crate::i18n::t("{file} could not be opened: {error}"),
+                    &[("file", &name), ("error", &e.to_string())],
+                ),
+            }
+            // Linux and macOS: no program can be asked for by type, and the desktop's opener
+            // would choose one by what is in the unfinished file, so without the link (a drive
+            // with no hard links: FAT32, exFAT) there is no Preview.
+            #[cfg(not(windows))]
+            {
+                let _ = &ext;
+                crate::i18n::fmt(
+                    // i18n: Preview of an unfinished download on a drive (FAT32, exFAT) where it can't be opened under its own name
+                    crate::i18n::t("{file} can't be previewed on this drive."),
+                    &[("file", &name)],
+                )
+            }
+        };
+        // i18n: title of the message when an unfinished download can't be previewed
+        tell(crate::i18n::mark("Preview"), failed);
+    });
+}
+
+/// "Preview" of a torrent: its video or sound file (`torrents::preview_file`, from the
+/// torrent's own list) opens with its program. Returns at once.
+pub fn preview_torrent(file: PathBuf) {
+    if !previewable_name(&file) {
+        return;
+    }
+    crate::launch::spawn("preview", move || {
+        open_download_now(&file, false);
+    });
+}
+
+/// Whether `file`'s own name is a video's or a sound file's (#1682).
+fn previewable_name(file: &Path) -> bool {
+    file.file_name()
+        .and_then(|n| n.to_str())
+        .is_some_and(crate::model::Category::playable)
+}
+
+/// A second name for the part file, the finished file's own (`<folder>\.mdm-preview\<name>`): the
+/// same data, growing with it, that a player shows by its real name. None where the drive has no
+/// hard links (FAT32, exFAT) or the name is taken by a link a player still holds. Only made at
+/// a name Preview may use ([`preview_download`]); the app removes it, by its name, as the
+/// download ends or goes ([`clear_preview_leftover`]), and at start-up.
+fn preview_link(part: &Path, file: &Path) -> Option<PathBuf> {
+    let link = preview_link_of(file)?;
+    std::fs::create_dir_all(link.parent()?).ok()?;
+    // This download's own link from an earlier Preview.
+    let _ = std::fs::remove_file(&link);
+    std::fs::hard_link(part, &link).ok()?;
+    Some(link)
+}
+
+/// The hidden folder of Preview's links, beside the downloads.
+const PREVIEW_DIR: &str = ".mdm-preview";
+
+/// The preview link made for `file`: `<folder>\.mdm-preview\<name>`.
+pub fn preview_link_of(file: &Path) -> Option<PathBuf> {
+    Some(file.parent()?.join(PREVIEW_DIR).join(file.file_name()?))
+}
+
+/// Remove `file`, a preview's leftover (its link, or a part file a player kept from being
+/// renamed), and the preview folder once it is empty (only an empty one goes). True while it
+/// is still there: a program holds it open (Windows), and it is tried again later. Only a name
+/// Preview makes is ever removed (a file in a `.mdm-preview` folder, or a `.mdm.part`), whatever
+/// the list says.
+pub fn clear_preview_leftover(file: &Path) -> bool {
+    let preview_dir = file
+        .parent()
+        .filter(|d| d.file_name().is_some_and(|n| n == PREVIEW_DIR));
+    let part = file
+        .file_name()
+        .and_then(|n| n.to_str())
+        .is_some_and(|n| n.ends_with(".mdm.part"));
+    if preview_dir.is_none() && !part {
+        return false;
+    }
+    let held = std::fs::remove_file(file).is_err_and(|e| e.kind() != std::io::ErrorKind::NotFound);
+    if let Some(dir) = preview_dir {
+        let _ = std::fs::remove_dir(dir);
+    }
+    held
+}
 
 /// "Duplicate download link": the address is already in the list (Options → Downloads → "If a
 /// duplicate download link is added: Show a dialog and ask what to do"). `Done` with the
@@ -7519,6 +7990,91 @@ impl GroupDone {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Download File Info's free space: the temporary folder's volume answers, and a folder not
+    /// made yet is read through the nearest one above it.
+    #[test]
+    fn free_space_is_read_for_a_folder_and_one_not_made_yet() {
+        let tmp = std::env::temp_dir();
+        let free = free_space_at(&tmp).expect("the temporary folder's free space");
+        assert!(free > 0);
+        let missing = tmp.join("mdm-free-space-not-made").join("deeper");
+        assert!(!missing.exists());
+        assert!(free_space_at(&missing).is_some());
+    }
+
+    /// Download File Info warns as the download's own check would refuse: the file and the
+    /// margin kept free beyond it must fit.
+    #[test]
+    fn a_download_wont_fit_when_it_and_the_margin_are_more_than_the_free_space() {
+        let margin = mdm_engine::disk::MARGIN;
+        let gb = 1 << 30;
+        assert!(!wont_fit(gb, 10 * gb));
+        assert!(!wont_fit(gb, gb + margin));
+        assert!(wont_fit(gb, gb + margin - 1));
+        assert!(wont_fit(4 * gb, gb));
+        assert!(wont_fit(u64::MAX, u64::MAX - 1));
+        // The engine's check agrees, both ways.
+        for (size, free) in [(gb, gb + margin), (gb, gb + margin - 1), (4 * gb, gb)] {
+            let volume = mdm_engine::disk::Volume {
+                free,
+                file_system: String::new(),
+            };
+            assert_eq!(
+                wont_fit(size, free),
+                mdm_engine::disk::check(&volume, size).is_err(),
+                "{size} in {free}"
+            );
+        }
+    }
+
+    /// The notice says the space the download's own check needs (the file and the margin), not
+    /// the file's size alone, and the free space, as the dialog shows sizes.
+    #[test]
+    fn the_not_enough_space_notice_says_what_the_check_needs() {
+        let size = 4u64 << 30;
+        let needed = needed_space(size);
+        assert_eq!(needed, size + mdm_engine::disk::MARGIN);
+        let text = not_enough_space_text(needed, 1 << 30);
+        assert!(text.contains(&dialog_size(needed)), "{text}");
+        assert!(text.contains(&dialog_size(1 << 30)), "{text}");
+        // Just over the file but under the margin: refused, and the notice's number is more
+        // than what's free.
+        let free = size + mdm_engine::disk::MARGIN / 2;
+        assert!(wont_fit(size, free) && needed_space(size) > free);
+    }
+
+    /// #1682: Preview makes its link and removes it by its name; a file of the user's in a
+    /// `.mdm-preview` folder is never touched, and the folder goes only once empty.
+    #[test]
+    fn preview_removes_only_what_it_made() {
+        let d = tempfile::tempdir().unwrap();
+        let file = d.path().join("Film.mkv");
+        let part = mdm_engine::naming::part_path(&file);
+        std::fs::write(&part, b"part").unwrap();
+        let theirs = d.path().join(PREVIEW_DIR).join("Mine.txt");
+        std::fs::create_dir_all(theirs.parent().unwrap()).unwrap();
+        std::fs::write(&theirs, b"keep").unwrap();
+        let link = preview_link(&part, &file).unwrap();
+        assert_eq!(Some(link.clone()), preview_link_of(&file));
+        assert_eq!(std::fs::read(&link).unwrap(), b"part");
+        // Again (a second Preview): its own link made anew, the other file still there.
+        assert!(preview_link(&part, &file).is_some());
+        assert!(!clear_preview_leftover(&link));
+        assert!(!link.exists() && part.exists());
+        assert_eq!(std::fs::read(&theirs).unwrap(), b"keep");
+        std::fs::remove_file(&theirs).unwrap();
+        assert!(!clear_preview_leftover(&link));
+        assert!(
+            !d.path().join(PREVIEW_DIR).exists(),
+            "the empty folder goes"
+        );
+        // A name Preview never makes is never removed, whatever the list says.
+        let other = d.path().join("Notes.txt");
+        std::fs::write(&other, b"keep").unwrap();
+        assert!(!clear_preview_leftover(&other));
+        assert!(other.exists());
+    }
 
     /// #1964: certificate detail lines sanitize bidi override characters, C0/C1 controls,
     /// and cap long fields before showing them in the Security Alert dialog.

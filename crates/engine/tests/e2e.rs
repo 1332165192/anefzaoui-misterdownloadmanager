@@ -106,6 +106,46 @@ async fn segmented_download_uses_many_connections() {
     assert!(max_concurrent(&log) >= 4, "connections ran in parallel");
 }
 
+/// How far into the file data lies once `at_least` bytes have arrived, the order on or off.
+async fn furthest_data(sequential: bool, at_least: u64) -> u64 {
+    let s = server("rate=2M").await;
+    let dir = tempfile::tempdir().unwrap();
+    let req = Request {
+        url: s.url("/gen/128M/v.bin?seed=7").parse().unwrap(),
+        headers: Default::default(),
+        dest: Destination::Dir(dir.path().to_owned()),
+    };
+    let dl = Download::start(req, fast_opts());
+    // Before the planner exists: the order must still reach it.
+    dl.set_sequential(sequential);
+    loop {
+        let snap = dl.snapshot();
+        if snap.downloaded >= at_least {
+            dl.cancel();
+            return snap
+                .segments
+                .iter()
+                .filter(|g| g.cursor > g.start)
+                .map(|g| g.cursor)
+                .max()
+                .unwrap_or(0);
+        }
+        assert!(snap.error.is_none(), "{:?}", snap.error);
+        tokio::time::sleep(std::time::Duration::from_millis(20)).await;
+    }
+}
+
+#[tokio::test]
+async fn preview_order_downloads_from_the_start() {
+    const MB: u64 = 1 << 20;
+    // Usual order: the connections spread over the whole file.
+    let spread = furthest_data(false, 16 * MB).await;
+    assert!(spread > 64 * MB, "usual order reached only {spread}");
+    // Sequential: everything is in the front, within the connections' 4 MB chunks.
+    let front = furthest_data(true, 16 * MB).await;
+    assert!(front <= 56 * MB, "sequential order reached {front}");
+}
+
 #[tokio::test]
 async fn connections_skip_a_dead_address() {
     let s = server("").await;
@@ -734,6 +774,208 @@ async fn a_slow_connection_on_a_shared_link_is_still_replaced() {
     assert!(
         slow.iter().all(|(ms, ..)| *ms < 20_000),
         "a slow request held its piece (ms, sent, asked): {slow:?}"
+    );
+}
+
+#[tokio::test]
+async fn ranges_ask_for_no_more_than_the_file() {
+    // 32 connections sharing one link, as on a real line. What the range requests ask for is
+    // what a buffering proxy or CDN (Cloudflare, nginx) fetches from the origin, however soon
+    // the client drops them: each first request asked for what its segment was before the next
+    // connections split it (half the file, a quarter, …), 2.5x the file in all, and the origin
+    // sent far more than the file for a client that kept it once.
+    let s = server("link_rate=64M").await;
+    let opts = Options {
+        max_connections: 32,
+        ..fast_opts()
+    };
+    let (log, size) = fetch(&s, "/gen/32M/a.bin?seed=40", 40, opts).await;
+    assert_eq!(size, 32 << 20);
+    let ranged: Vec<_> = log.iter().filter(|e| e.status == 206).collect();
+    assert!(ranged.len() >= 31, "segmented: {} ranges", ranged.len());
+    let asked: u64 = ranged.iter().map(|e| e.body_len).sum();
+    assert!(
+        asked <= size + size / 8,
+        "ranges asked for {:.2}x the file",
+        asked as f64 / size as f64
+    );
+}
+
+/// How long a download of `path` takes from `s` (verified), without waiting for the server to
+/// see every request end (a silent response only notices its client left when it speaks again).
+async fn timed(s: &LabServer, path: &str, seed: u64, opts: Options) -> std::time::Duration {
+    let dir = tempfile::tempdir().unwrap();
+    let req = Request {
+        url: s.url(path).parse().unwrap(),
+        headers: Default::default(),
+        dest: Destination::Dir(dir.path().to_owned()),
+    };
+    let t = std::time::Instant::now();
+    let out = Download::start(req, opts)
+        .wait()
+        .await
+        .expect("download succeeds");
+    let took = t.elapsed();
+    assert_eq!(
+        content_len(&out.path, seed),
+        Some(out.size),
+        "content mismatch"
+    );
+    took
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn a_silent_connection_does_not_hold_the_end() {
+    // Every third answer goes quiet for 15 s after its first 256 KiB (a path that stalls: Wi-Fi,
+    // a congested route, a CDN waiting on its origin), then goes on. Its connection kept its
+    // last piece until the silence ended (or its read timed out, 30 s): it is only judged when
+    // data arrives, the others cut its part down to a piece too small to split and stopped, and
+    // the download sat at 99.9%.
+    for conns in [8, 32] {
+        let s = server("rate=4M&hang_every=3&hang_after=256K&hang_ms=15000").await;
+        let opts = Options {
+            max_connections: conns,
+            ..fast_opts()
+        };
+        let took = timed(&s, "/gen/16M/quiet.bin?seed=41", 41, opts).await;
+        assert!(
+            took < std::time::Duration::from_secs(10),
+            "{conns} connections: the download waited for a silent one ({took:?})"
+        );
+    }
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn a_late_answer_does_not_hold_the_end() {
+    // Every seventh answer sends its headers, then nothing for 15 s: the connection has no byte
+    // of its piece yet. Only the piece right after a connection that just finished was taken
+    // over from it; any other waited out the silence (or the read timeout, 30 s). Not every
+    // third, as for the silent ones above: late answers hold their connections, and once all of
+    // them are held nothing is left to take over (the whole line looks down then, and
+    // reconnecting every connection would only make a proxy fetch more for nothing).
+    for conns in [8, 32] {
+        let s = server("rate=4M&hang_every=7&hang_ms=15000").await;
+        let opts = Options {
+            max_connections: conns,
+            ..fast_opts()
+        };
+        let took = timed(&s, "/gen/16M/late.bin?seed=42", 42, opts).await;
+        assert!(
+            took < std::time::Duration::from_secs(10),
+            "{conns} connections: the download waited for a late answer ({took:?})"
+        );
+    }
+}
+
+/// What the resume of `stop_and_resume_with` asked of the server.
+struct Resumed {
+    /// Its range requests, and those of them under 256 KiB.
+    ranges: usize,
+    tiny: usize,
+    /// The bytes they asked for, and the bytes left to fetch when it was stopped.
+    asked: u64,
+    left: u64,
+    /// The most connections at once.
+    most: usize,
+}
+
+/// Download a 64 MiB file from a server with `faults` on `from` connections, stop it once `at`
+/// bytes are in, then resume it on `to` (its connections changed meanwhile, #1778), and verify
+/// it.
+async fn stop_and_resume_with(faults: &str, from: u32, to: u32, at: u64, seed: u64) -> Resumed {
+    let s = server(faults).await;
+    let dir = tempfile::tempdir().unwrap();
+    let req = Request {
+        url: s
+            .url(&format!("/gen/64M/c.bin?seed={seed}"))
+            .parse()
+            .unwrap(),
+        headers: Default::default(),
+        dest: Destination::Dir(dir.path().to_owned()),
+    };
+    let opts = |n| Options {
+        max_connections: n,
+        save_interval: std::time::Duration::from_millis(100),
+        ..fast_opts()
+    };
+    let dl = Download::start(req, opts(from));
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(20);
+    let file = loop {
+        tokio::time::sleep(std::time::Duration::from_millis(10)).await;
+        let snap = dl.snapshot();
+        if let Some(f) = snap.file.filter(|_| snap.downloaded >= at) {
+            break f;
+        }
+        assert!(std::time::Instant::now() < deadline, "never started");
+    };
+    dl.cancel();
+    let _ = dl.wait().await;
+    tokio::time::timeout(SETTLE, s.settled())
+        .await
+        .expect("every request ends");
+    s.clear_log();
+    let state = mdm_engine::state::state_path(&file);
+    let saved = mdm_engine::state::ResumeState::load(&state).unwrap();
+    let left = saved.size - saved.downloaded();
+    let out = Download::resume(state, Default::default(), opts(to))
+        .unwrap()
+        .wait()
+        .await
+        .expect("resume succeeds");
+    assert_eq!(
+        content_len(&out.path, seed),
+        Some(out.size),
+        "content mismatch"
+    );
+    tokio::time::timeout(SETTLE, s.settled())
+        .await
+        .expect("every request ends");
+    let log = s.log();
+    let ranged: Vec<_> = log.iter().filter(|e| e.status == 206).collect();
+    Resumed {
+        ranges: ranged.len(),
+        tiny: ranged.iter().filter(|e| e.body_len < 256 << 10).count(),
+        asked: ranged.iter().map(|e| e.body_len).sum(),
+        left,
+        most: max_concurrent(&log),
+    }
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn a_resume_on_other_connection_counts_asks_for_what_is_left() {
+    // Stopped on one number of connections, resumed on another. On more, each old part was asked
+    // for whole and then halved by the new connections as they came, and a proxy or CDN fetches
+    // what is asked. On fewer, each takes an old part as it is.
+    for (i, (from, to)) in [(8, 8), (8, 16), (8, 32), (16, 8), (32, 8)]
+        .into_iter()
+        .enumerate()
+    {
+        let r = stop_and_resume_with("link_rate=32M", from, to, 16 << 20, 60 + i as u64).await;
+        let ratio = r.asked as f64 / r.left as f64;
+        assert!(
+            r.asked <= r.left + r.left / 8,
+            "{from} -> {to}: asked {ratio:.2}x what was left in {} requests",
+            r.ranges
+        );
+        assert!(
+            r.most as u32 >= to * 3 / 4 && r.most as u32 <= to + 1,
+            "{from} -> {to}: {} connections at once",
+            r.most
+        );
+    }
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn a_resumed_download_learns_how_long_the_server_takes_to_answer() {
+    // A server 150 ms away. A new download learns that from its first answer and doesn't split a
+    // part its connection is about to finish; a resumed one has no such answer and was judged by
+    // a 20 ms floor: its last parts were split down to slivers.
+    let r = stop_and_resume_with("link_rate=32M&latency_ms=150", 8, 16, 16 << 20, 71).await;
+    assert!(
+        r.tiny <= 2,
+        "{} of {} requests under 256 KiB",
+        r.tiny,
+        r.ranges
     );
 }
 
@@ -3548,6 +3790,111 @@ async fn a_spent_link_goes_on_where_the_browser_download_ended() {
     assert!(
         matches!(refused, Err(mdm_engine::Error::Status(s)) if s.as_u16() == 410),
         "{refused:?}"
+    );
+}
+
+/// #2358: a one-time link that only redirects to its file (an ebook site's `/dl/`), spent by the
+/// browser's own download, answers a status of its own (517) and a page. The download goes on
+/// where the browser's ended; so does the file's information window's look, which names it by
+/// the file's own answer (not "redirection.pdf", the address's) and keeps that answer for the
+/// download: the link is never asked by the download, and the file once by MDM. Without the
+/// browser's address, the 517 is the end of it (what 0.5.2 did).
+#[tokio::test]
+async fn a_spent_one_time_redirect_goes_on_where_the_browser_download_ended() {
+    let s = server("").await;
+    let file = |seed: u64| {
+        s.url(&format!(
+            "/gen/1M/redirection?seed={seed}&cd=Book%20{seed}.pdf&type=application%2Fpdf"
+        ))
+    };
+    let link = |seed: u64| {
+        let to: String = url::form_urlencoded::byte_serialize(file(seed).as_bytes()).collect();
+        s.url(&format!("/dl/tok{seed}?spent=517&to={to}"))
+    };
+    // The browser's own download spends each link (and reads its file).
+    let spend = |seed: u64| {
+        let link = link(seed);
+        async move {
+            let got = reqwest::get(&link).await.unwrap();
+            assert_eq!(got.status(), 200);
+            drop(got.bytes().await);
+        }
+    };
+    let check = |path: &std::path::Path, seed: u64, name: &str| {
+        let mut want = vec![0; 1 << 20];
+        content::fill(seed, 0, &mut want);
+        assert!(std::fs::read(path).unwrap() == want, "content mismatch");
+        assert_eq!(path.file_name().unwrap(), name);
+    };
+    let dir = tempfile::tempdir().unwrap();
+    // The download alone (the browser named the file: no look).
+    spend(2358).await;
+    let refused = handed_over(link(2358), None, dir.path()).await;
+    assert!(
+        matches!(refused, Err(mdm_engine::Error::Status(s)) if s.as_u16() == 517),
+        "{refused:?}"
+    );
+    let out = handed_over(link(2358), Some(&file(2358)), dir.path())
+        .await
+        .expect("the download goes on where the browser's ended");
+    check(&out.path, 2358, "Book 2358.pdf");
+    // The look first (Download File Info, the browser's name only the address's).
+    spend(2359).await;
+    let at: url::Url = link(2359).parse().unwrap();
+    let alone = mdm_engine::probe_kept(at.clone(), Default::default(), &fast_opts()).await;
+    assert!(
+        matches!(alone, Err(mdm_engine::Error::Status(s)) if s.as_u16() == 517),
+        "{alone:?}"
+    );
+    let opts = Options {
+        browser_final: Some(file(2359).parse().unwrap()),
+        max_connections: 1,
+        ..fast_opts()
+    };
+    let (info, kept) = mdm_engine::probe_kept(at.clone(), Default::default(), &opts)
+        .await
+        .expect("looked at where the browser's download ended");
+    assert_eq!(
+        (info.file_name.as_str(), info.size),
+        ("Book 2359.pdf", Some(1 << 20))
+    );
+    assert!(kept.is_some(), "its answer is kept for the download");
+    tokio::time::timeout(SETTLE, s.settled())
+        .await
+        .expect("every request ends");
+    let asked = |path: &str, seed: &str| {
+        s.log()
+            .iter()
+            .filter(|e| e.path == path && e.query.as_deref().is_some_and(|q| q.contains(seed)))
+            .count()
+    };
+    let before = (
+        asked("/dl/tok2359", ""),
+        asked("/gen/1M/redirection", "seed=2359"),
+    );
+    let req = Request {
+        url: at,
+        headers: Default::default(),
+        dest: Destination::Dir(dir.path().to_owned()),
+    };
+    let out = Download::start_with(req, opts, kept)
+        .wait()
+        .await
+        .expect("the download reads the look's answer");
+    check(&out.path, 2359, "Book 2359.pdf");
+    tokio::time::timeout(SETTLE, s.settled())
+        .await
+        .expect("every request ends");
+    // The browser's and the look's; the download asked neither again.
+    assert_eq!(before, (3, 2), "{:?}", s.log());
+    assert_eq!(
+        (
+            asked("/dl/tok2359", ""),
+            asked("/gen/1M/redirection", "seed=2359")
+        ),
+        before,
+        "{:?}",
+        s.log()
     );
 }
 

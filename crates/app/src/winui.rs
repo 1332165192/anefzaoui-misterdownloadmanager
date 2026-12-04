@@ -1676,6 +1676,10 @@ pub fn full_on_hover(ui: &Ui, rect: Rect, id: impl std::hash::Hash + std::fmt::D
 /// Where a [`row_list`] is: its first row shown and its selected row (kept by the caller).
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct RowList {
+    /// Allow the owner to reorder its rows by dragging. Ordinary lists keep their click behavior.
+    pub reorderable: bool,
+    /// While dragging, the next time holding the pointer at an edge may scroll one row.
+    drag_scroll_at: Option<f64>,
     pub first: usize,
     pub selected: Option<usize>,
     /// What a screen reader calls the list ("Quality", "Files"), translated: set by the window
@@ -1721,6 +1725,9 @@ impl RowList {
 /// What happened in a [`row_list`] this frame (row indexes).
 #[derive(Default, Debug)]
 pub struct RowEvents {
+    /// The row the primary pointer started dragging, and the insertion boundary on release.
+    pub drag_started: Option<usize>,
+    pub dropped_before: Option<usize>,
     /// The selection moved to this row (a click, the keys).
     pub picked: Option<usize>,
     /// A left click on this row (even the one already selected).
@@ -1987,7 +1994,17 @@ pub fn row_list(
         let in_view = shown.contains(&i);
         let top = inner.top() + 1.0 + row_h * (i as f32 - st.first as f32);
         let row = Rect::from_min_max(pos2(inner.left(), top), pos2(right, top + row_h));
-        let r = rows_ui.interact(rect(row), id.with(i), pointer_only());
+        let sense = if st.reorderable {
+            pointer_drag()
+        } else {
+            pointer_only()
+        };
+        let r = rows_ui.interact(rect(row), id.with(i), sense);
+        if r.drag_started_by(egui::PointerButton::Primary) {
+            ev.drag_started = Some(i);
+            st.drag_scroll_at = Some(ui.input(|i| i.time) + 0.2);
+            resp.request_focus();
+        }
         let selected = st.selected == Some(i);
         let fill = if !in_view {
             None
@@ -2067,6 +2084,59 @@ pub fn row_list(
         });
         if selected && focused && in_view {
             focus_ring(&clip, rect(row));
+        }
+    }
+    if let Some(next_scroll) = st.drag_scroll_at {
+        let (down, released, pos, now) = ui.input(|i| {
+            (
+                i.pointer.primary_down(),
+                i.pointer.primary_released(),
+                i.pointer.interact_pos(),
+                i.time,
+            )
+        });
+        if ui.input_mut(|i| i.consume_key(egui::Modifiers::NONE, egui::Key::Escape)) {
+            st.drag_scroll_at = None;
+        } else if let Some(pos) =
+            pos.filter(|p| rect(area).contains(*p) && ui.rect_contains_pointer(rect(area)))
+        {
+            let top = area.top() + 1.0;
+            let slot = (st.first + ((pos.y - top) / row_h).round().max(0.0) as usize).min(n);
+            if released {
+                ev.dropped_before = Some(slot);
+            } else if down {
+                let y = (top + (slot.saturating_sub(st.first)) as f32 * row_h)
+                    .clamp(area.top(), area.bottom());
+                let rc = rect(area);
+                clip.line_segment(
+                    [pos2(rc.left(), y), pos2(rc.right(), y)],
+                    Stroke::new(2.0, accent()),
+                );
+                ui.ctx().set_cursor_icon(egui::CursorIcon::Grabbing);
+                // Keep the drop position that was drawn on this frame. Scroll the next frame.
+                let step = if pos.y < top + row_h && st.first > 0 {
+                    -1
+                } else if pos.y > area.bottom() - row_h && st.first < max_first {
+                    1
+                } else {
+                    0
+                };
+                if step != 0 {
+                    if now >= next_scroll {
+                        st.first = st.first.saturating_add_signed(step);
+                        st.drag_scroll_at = Some(now + 0.1);
+                        ui.ctx().request_repaint();
+                    } else {
+                        ui.ctx()
+                            .request_repaint_after(std::time::Duration::from_secs_f64(
+                                next_scroll - now,
+                            ));
+                    }
+                }
+            }
+        }
+        if !down {
+            st.drag_scroll_at = None;
         }
     }
     if focused
@@ -8886,6 +8956,44 @@ mod tests {
         st: RowList,
         events: RowEvents,
         took: std::time::Duration,
+    }
+
+    #[test]
+    fn a_reorderable_list_drops_at_an_insertion_line_only_inside_its_rows() {
+        use egui::{Event, PointerButton};
+        let start = pos2(50.0, 22.0);
+        for (end, expected) in [(pos2(50.0, 66.0), Some(3)), (pos2(240.0, 66.0), None)] {
+            let ctx = egui::Context::default();
+            ctx.enable_accesskit();
+            let btn = |pos, pressed| Event::PointerButton {
+                pos,
+                button: PointerButton::Primary,
+                pressed,
+                modifiers: egui::Modifiers::NONE,
+            };
+            let st = RowList {
+                reorderable: true,
+                ..Default::default()
+            };
+            let idle = draw_list(&ctx, 8, st, vec![]);
+            let press = draw_list(
+                &ctx,
+                8,
+                idle.st,
+                vec![Event::PointerMoved(start), btn(start, true)],
+            );
+            let drag = draw_list(
+                &ctx,
+                8,
+                press.st,
+                vec![Event::PointerMoved(pos2(50.0, 42.0))],
+            );
+            assert_eq!(drag.events.drag_started, Some(0));
+            let moved = draw_list(&ctx, 8, drag.st, vec![Event::PointerMoved(end)]);
+            let drop = draw_list(&ctx, 8, moved.st, vec![btn(end, false)]);
+            assert_eq!(drop.events.dropped_before, expected);
+            assert!(drop.st.drag_scroll_at.is_none());
+        }
     }
 
     fn draw_list(ctx: &egui::Context, n: usize, st: RowList, events: Vec<egui::Event>) -> Drawn {

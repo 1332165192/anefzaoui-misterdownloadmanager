@@ -753,15 +753,19 @@ pub fn set_run_at_startup(on: bool) {
     let (Some(file), Some(exe)) = (startup_file(), program()) else {
         return;
     };
+    write_startup_entry(&file, &exe, on);
+}
+
+fn write_startup_entry(file: &Path, exe: &Path, on: bool) {
     if !on {
-        let _ = std::fs::remove_file(&file);
+        let _ = std::fs::remove_file(file);
         return;
     }
-    let text = startup_entry(&exe, cfg!(target_os = "macos"));
+    let text = startup_entry(exe, cfg!(target_os = "macos"));
     if let Some(dir) = file.parent() {
         let _ = std::fs::create_dir_all(dir);
     }
-    let _ = std::fs::write(&file, text);
+    let _ = std::fs::write(file, text);
 }
 
 /// The startup entry written again for this program, at each start: one written without its
@@ -2665,9 +2669,10 @@ pub fn gl_vendor(gl: &eframe::glow::Context) -> String {
 /// Hyprland gives it no border and doesn't slide or pop it in as it does a new window (it only
 /// fades it, as any X11 menu), where a managed one came down from the top of the screen (#277).
 /// Its type says which menu it is (`menu_window_type`), for the compositors that style each.
-/// Never activated either way: the main window keeps the keyboard, and the menu's keys reach it
-/// (chrome::popup). Native Wayland (`MDM_WAYLAND=1`) ignores both: winit 0.30 has no popup
-/// windows (xdg_popup) there, so a menu is a window the compositor places and animates as any.
+/// Never activated either way: the main window keeps the keyboard. Native Wayland
+/// (`MDM_WAYLAND=1`) ignores both, and draws its menus in the window (chrome::wayland_menus):
+/// winit 0.30 has no popup windows (xdg_popup) there, so a window of its own would come up
+/// wherever the compositor put it.
 #[cfg(target_os = "linux")]
 pub fn menu_window(
     builder: egui::ViewportBuilder,
@@ -3253,6 +3258,47 @@ fn ns_image_rgba(image: &objc2_app_kit::NSImage, side: usize) -> Option<Vec<u8>>
         }
         Some(rgba)
     }
+}
+
+/// Cra's Finder icon at `px` pixels, when it is installed in either Applications folder.
+#[cfg(target_os = "macos")]
+pub fn cra_icon(px: u32) -> Option<Vec<u8>> {
+    use objc2_app_kit::NSWorkspace;
+    use objc2_foundation::NSString;
+    let home = std::env::var_os("HOME").map(PathBuf::from)?;
+    let app = [
+        PathBuf::from("/Applications/Cra.app"),
+        home.join("Applications/Cra.app"),
+    ]
+    .into_iter()
+    .find(|path| path.exists())?;
+    let side = px.clamp(1, 512) as usize;
+    objc2::rc::autoreleasepool(|_| {
+        let icon = NSWorkspace::sharedWorkspace().iconForFile(&NSString::from_str(app.to_str()?));
+        let mut rgba = ns_image_rgba(&icon, side)?;
+        if rgba
+            .as_chunks::<4>()
+            .0
+            .iter()
+            .filter(|pixel| pixel[3] > 128)
+            .count()
+            < 2 * side
+        {
+            return None;
+        }
+        for pixel in rgba.as_chunks_mut::<4>().0 {
+            let alpha = u16::from(pixel[3]);
+            for channel in &mut pixel[..3] {
+                if let Some(value) = (u16::from(*channel) * 255 + alpha / 2).checked_div(alpha) {
+                    *channel = value.min(255) as u8;
+                }
+            }
+        }
+        let image = image::RgbaImage::from_raw(side as u32, side as u32, rgba)?;
+        let mut png = std::io::Cursor::new(Vec::new());
+        image.write_to(&mut png, image::ImageFormat::Png).ok()?;
+        Some(png.into_inner())
+    })
 }
 
 // ---- Thumbnails (preview.rs, #1368) -------------------------------------------------------------
@@ -4050,6 +4096,94 @@ pub fn thread_usage(_tid: u32) -> Option<crate::crash::Usage> {
     None
 }
 
+/// macOS: tells the freeze watchdog when the window thread (the main thread, whose run loop
+/// AppKit runs) is in the system's event loop rather than in MDM's code (crash.rs `loop_seen`,
+/// `loop_waits`; #1314, #1349, #1369). Two observers of the main run loop in its common modes,
+/// which in an AppKit app hold the default, the modal panel and the event tracking modes ("Run
+/// Loop Modes", Apple's Threading Programming Guide), so AppKit's own loops (menus, window drags,
+/// live resizes, modal panels) are seen too. Observers of one stage run "in increasing order" of
+/// their `order` (CFRunLoopObserverCreate): every stage but the wait is told first of its
+/// observers, and the wait's start last of the `kCFRunLoopBeforeWaiting` ones (after winit's,
+/// which runs eframe's frames there: crash.rs adds these after it). False when they couldn't be
+/// made.
+#[cfg(target_os = "macos")]
+#[allow(unsafe_code)]
+pub fn watch_run_loop() -> bool {
+    use objc2_core_foundation::{
+        CFIndex, CFRunLoop, CFRunLoopActivity, CFRunLoopObserver, kCFRunLoopCommonModes,
+    };
+    use std::ffi::c_void;
+
+    unsafe extern "C-unwind" fn waits(
+        _: *mut CFRunLoopObserver,
+        _: CFRunLoopActivity,
+        _: *mut c_void,
+    ) {
+        crate::crash::loop_waits();
+    }
+    unsafe extern "C-unwind" fn seen(
+        _: *mut CFRunLoopObserver,
+        activity: CFRunLoopActivity,
+        _: *mut c_void,
+    ) {
+        if activity.contains(CFRunLoopActivity::AfterWaiting) {
+            crate::crash::loop_woke();
+        }
+        crate::crash::loop_seen();
+    }
+
+    let Some(main) = CFRunLoop::main() else {
+        return false;
+    };
+    // SAFETY: the default allocator (None), repeating observers whose callouts only store
+    // atomics and take no context (CF reads none from a null context pointer).
+    let (before, after) = unsafe {
+        (
+            CFRunLoopObserver::new(
+                None,
+                CFRunLoopActivity::BeforeWaiting.0,
+                true,
+                CFIndex::MAX,
+                Some(waits),
+                std::ptr::null_mut(),
+            ),
+            CFRunLoopObserver::new(
+                None,
+                (CFRunLoopActivity::Entry
+                    | CFRunLoopActivity::BeforeTimers
+                    | CFRunLoopActivity::BeforeSources
+                    | CFRunLoopActivity::AfterWaiting
+                    | CFRunLoopActivity::Exit)
+                    .0,
+                true,
+                CFIndex::MIN,
+                Some(seen),
+                std::ptr::null_mut(),
+            ),
+        )
+    };
+    let (Some(before), Some(after)) = (before, after) else {
+        return false;
+    };
+    // SAFETY: a constant Core Foundation exports, read once.
+    let common = unsafe { kCFRunLoopCommonModes };
+    // The run loop keeps the observers (it retains them) for the rest of MDM's run.
+    main.add_observer(Some(&before), common);
+    main.add_observer(Some(&after), common);
+    true
+}
+
+/// macOS: the mode the window thread's run loop runs in now, for the freeze watchdog's log
+/// (crash.rs `loop_mode`); None when it runs none. Asked from the watchdog's thread: Core
+/// Foundation's run loop functions may be called from any thread (Apple's Threading Programming
+/// Guide, "Thread Safety and Run Loop Objects").
+#[cfg(target_os = "macos")]
+pub fn main_loop_mode() -> Option<String> {
+    objc2_core_foundation::CFRunLoop::main()?
+        .current_mode()
+        .map(|mode| mode.to_string())
+}
+
 #[cfg(all(test, target_os = "macos"))]
 mod mach_usage_tests {
     use super::*;
@@ -4483,6 +4617,38 @@ pub fn macos_is_active_and_visible() -> bool {
     }
 }
 
+/// A login item starts directly in the menu bar, without a Dock tile or a foreground launch.
+#[cfg(target_os = "macos")]
+pub fn login_event_loop_hook() -> eframe::EventLoopBuilderHook {
+    use egui_winit::winit::platform::macos::{ActivationPolicy, EventLoopBuilderExtMacOS};
+
+    Box::new(|builder| {
+        builder
+            .with_activation_policy(ActivationPolicy::Accessory)
+            .with_activate_ignoring_other_apps(false);
+    })
+}
+
+/// An accessory app can present windows and keep its status item while absent from the Dock.
+#[cfg(target_os = "macos")]
+pub fn macos_show_in_dock(show: bool) {
+    use objc2::MainThreadMarker;
+    use objc2_app_kit::{NSApplication, NSApplicationActivationPolicy as Policy};
+
+    let Some(mtm) = MainThreadMarker::new() else {
+        return;
+    };
+    let app = NSApplication::sharedApplication(mtm);
+    let policy = if show {
+        Policy::Regular
+    } else {
+        Policy::Accessory
+    };
+    if app.activationPolicy() != policy && !app.setActivationPolicy(policy) {
+        tracing::warn!("macOS declined the Dock visibility change (show: {show})");
+    }
+}
+
 /// macOS: unhides the application if [`macos_hide_window`] hid it, without activating it or
 /// ordering any window back to the front. While `NSApp` is hidden, macOS lets none of its windows
 /// draw, so eframe runs only the app's logic: a window a command opens (the browser's Download
@@ -4759,10 +4925,120 @@ pub fn macos_bring_window_forward(title: &str) -> Option<bool> {
         let hidden: Bool = msg_send![app, isHidden];
         let key: Bool = msg_send![target, isKeyWindow];
         let lift = macos_window_needs_lift(active.as_bool(), hidden.as_bool(), key.as_bool());
+        // Another app was in front (or MDM hidden): the window is lifted over it, and
+        // remembered, so that when it closes while still in front that app gets the keyboard
+        // back instead of MDM's main window coming up. A window MDM lifts while it is already
+        // the active app (opened from its own main window, not yet key) is not: closing it
+        // stays in MDM.
+        let over_other_app = !active.as_bool() || hidden.as_bool();
         if lift {
             activate_for_window(app, target);
+            if over_other_app {
+                // MDM's other windows open now: one opened after this (the progress window
+                // Start opens) taking the keyboard as this one closes means the user went on
+                // in MDM.
+                let windows: *mut AnyObject = msg_send![app, windows];
+                let mut before = Vec::new();
+                if !windows.is_null() {
+                    let count: usize = msg_send![windows, count];
+                    for i in 0..count {
+                        let w: *mut AnyObject = msg_send![windows, objectAtIndex: i];
+                        if !w.is_null() && w != target {
+                            before.push(w as usize);
+                        }
+                    }
+                }
+                *LIFTED_BEFORE.lock().unwrap_or_else(|e| e.into_inner()) = before;
+                LIFTED.store(target as usize, std::sync::atomic::Ordering::Relaxed);
+            }
         }
         Some(lift)
+    }
+}
+
+/// The window [`macos_bring_window_forward`] last lifted over another app's (its address, only
+/// compared, never used); 0 when there is none to watch.
+#[cfg(target_os = "macos")]
+static LIFTED: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+
+/// MDM's other windows (their addresses, only compared) open when [`LIFTED`] was lifted.
+#[cfg(target_os = "macos")]
+static LIFTED_BEFORE: std::sync::Mutex<Vec<usize>> = std::sync::Mutex::new(Vec::new());
+
+/// What [`macos_step_back_if_lifted`] does with a window MDM lifted over another app.
+#[cfg(any(target_os = "macos", test))]
+#[derive(Debug, PartialEq, Eq)]
+enum LiftedWatch {
+    /// Still open and in front: watched on.
+    Keep,
+    /// The user went to another app or to another of MDM's windows: nothing to hand back.
+    Forget,
+    /// Closed while MDM was still active: MDM steps back, and the other app gets the keyboard.
+    StepBack,
+}
+
+/// `app_active`: MDM is the active app; `open`: the lifted window is still one of MDM's;
+/// `other_key`: another of MDM's windows is the key window; `new_key`: that window was opened
+/// after the lift (the progress window Start Download opens).
+#[cfg(any(target_os = "macos", test))]
+fn lifted_watch(app_active: bool, open: bool, other_key: bool, new_key: bool) -> LiftedWatch {
+    if !app_active || (open && other_key) {
+        LiftedWatch::Forget
+    } else if open {
+        LiftedWatch::Keep
+    } else if other_key && new_key {
+        // The window closed into one it opened: the user goes on in MDM.
+        LiftedWatch::Forget
+    } else {
+        LiftedWatch::StepBack
+    }
+}
+
+/// macOS, each frame: a window MDM lifted over another app (Download File Info, the video
+/// button's window, a progress window) that closes while MDM is still active, without the user
+/// having turned to another of MDM's windows meanwhile: MDM steps back (`deactivate`), so the app
+/// the user was in gets the keyboard again. Before, AppKit made the active app's next window key
+/// and brought MDM's main window up over that app.
+#[cfg(target_os = "macos")]
+#[allow(unsafe_code)]
+pub fn macos_step_back_if_lifted() {
+    use objc2::msg_send;
+    use objc2::runtime::{AnyObject, Bool};
+    use std::sync::atomic::Ordering;
+    let lifted = LIFTED.load(Ordering::Relaxed);
+    if lifted == 0 {
+        return;
+    }
+    // SAFETY: on the main thread (`ns_app`); reads NSApp's windows, key window and state.
+    unsafe {
+        let Some(app) = ns_app() else {
+            return;
+        };
+        let active: Bool = msg_send![app, isActive];
+        let windows: *mut AnyObject = msg_send![app, windows];
+        let open = !windows.is_null() && {
+            let count: usize = msg_send![windows, count];
+            (0..count).any(|i| {
+                let w: *mut AnyObject = msg_send![windows, objectAtIndex: i];
+                w as usize == lifted
+            })
+        };
+        let key: *mut AnyObject = msg_send![app, keyWindow];
+        let other_key = !key.is_null() && key as usize != lifted;
+        let new_key = other_key
+            && !LIFTED_BEFORE
+                .lock()
+                .unwrap_or_else(|e| e.into_inner())
+                .contains(&(key as usize));
+        match lifted_watch(active.as_bool(), open, other_key, new_key) {
+            LiftedWatch::Keep => {}
+            LiftedWatch::Forget => LIFTED.store(0, Ordering::Relaxed),
+            LiftedWatch::StepBack => {
+                LIFTED.store(0, Ordering::Relaxed);
+                let _: () = msg_send![app, deactivate];
+                tracing::info!("a window lifted over another app closed: MDM steps back");
+            }
+        }
     }
 }
 
@@ -5116,6 +5392,37 @@ mod macos_focus_tests {
         assert!(super::macos_window_needs_lift(true, true, true));
         assert!(super::macos_window_needs_lift(true, false, false));
         assert!(super::macos_window_needs_lift(false, true, false));
+    }
+
+    /// A dialog lifted over the browser that closes while MDM is still active hands the
+    /// keyboard back; the user going to another app or another of MDM's windows ends the watch.
+    #[test]
+    fn a_lifted_window_closing_in_front_steps_back() {
+        use super::{LiftedWatch, lifted_watch};
+        // Open and in front (key, or no key window at all): watched on.
+        assert_eq!(lifted_watch(true, true, false, false), LiftedWatch::Keep);
+        // Closed while MDM is active, into no key window or one open before it was lifted
+        // (the main window AppKit makes key in its place).
+        assert_eq!(
+            lifted_watch(true, false, false, false),
+            LiftedWatch::StepBack
+        );
+        assert_eq!(
+            lifted_watch(true, false, true, false),
+            LiftedWatch::StepBack
+        );
+        // Closed into a window it opened (Start Download's progress window): stays in MDM.
+        assert_eq!(lifted_watch(true, false, true, true), LiftedWatch::Forget);
+        // The user picked another of MDM's windows while it was open.
+        assert_eq!(lifted_watch(true, true, true, false), LiftedWatch::Forget);
+        assert_eq!(lifted_watch(true, true, true, true), LiftedWatch::Forget);
+        // The user went to another app: nothing to hand back, open or closed.
+        assert_eq!(lifted_watch(false, true, false, false), LiftedWatch::Forget);
+        assert_eq!(
+            lifted_watch(false, false, false, false),
+            LiftedWatch::Forget
+        );
+        assert_eq!(lifted_watch(false, true, true, false), LiftedWatch::Forget);
     }
 
     /// AppKit off the main thread does nothing (`ns_app`): Download File Info's same address
@@ -5991,6 +6298,94 @@ fn watch_session_lock() {
     });
 }
 
+/// Whether the X server's active window (EWMH `_NET_ACTIVE_WINDOW`) belongs to another program:
+/// the window in front, as the window manager says, whoever it gave the keyboard to. An open menu
+/// asks while it is open (chrome.rs): XWayland can leave the X input focus with MDM's window
+/// while the user is in another program, so the focus alone can't tell (#859's counterpart for
+/// X11). Every window of MDM's counts as ours by its `_NET_WM_PID`: the main window, a dialog, a
+/// progress window. A window of no known program (a Wayland window has no X window: GNOME's
+/// Mutter leaves a bare placeholder there) is another program's. Unknown, and so left to the
+/// focus and FOCUS_GRACE (#250): no window at all (the desktop, and what Mutter reports in
+/// between), a window manager that says nothing (no EWMH), and no X server.
+#[cfg(target_os = "linux")]
+pub fn active_window_is_another_program() -> bool {
+    use x11rb::connection::Connection;
+    use x11rb::protocol::xproto::{AtomEnum, ConnectionExt};
+    /// The X server's connection for this question, and the atoms it asks with.
+    struct ActiveLook {
+        conn: x11rb::rust_connection::RustConnection,
+        root: u32,
+        active: u32,
+        pid: u32,
+    }
+    // Not tried yet: None; no X server: Some(None).
+    static X11: std::sync::Mutex<Option<Option<ActiveLook>>> = std::sync::Mutex::new(None);
+    if std::env::var_os("DISPLAY").is_none_or(|d| d.is_empty()) {
+        return false;
+    }
+    let Ok(mut x11) = X11.lock() else {
+        return false;
+    };
+    let connect = || -> Result<ActiveLook, Box<dyn std::error::Error>> {
+        let (conn, screen) = x11rb::rust_connection::RustConnection::connect(None)?;
+        let atom = |name: &[u8]| -> Result<u32, Box<dyn std::error::Error>> {
+            Ok(conn.intern_atom(false, name)?.reply()?.atom)
+        };
+        let (active, pid) = (atom(b"_NET_ACTIVE_WINDOW")?, atom(b"_NET_WM_PID")?);
+        Ok(ActiveLook {
+            root: conn.setup().roots[screen].root,
+            conn,
+            active,
+            pid,
+        })
+    };
+    let look = x11.get_or_insert_with(|| connect().ok());
+    let Some(x) = look.as_ref() else {
+        return false;
+    };
+    let ask = || -> Result<bool, Box<dyn std::error::Error>> {
+        let front = x
+            .conn
+            .get_property(false, x.root, x.active, AtomEnum::WINDOW, 0, 1)?
+            .reply()?;
+        // No value: the window manager doesn't say (_NET_ACTIVE_WINDOW is missing, an X11 window
+        // manager without EWMH). Unknown, as before.
+        let Some(window) = front.value32().and_then(|mut v| v.next()) else {
+            return Ok(false);
+        };
+        // No window at all: the desktop, and what Mutter reports between two of MDM's own windows
+        // (0x0). Unknown, as #250 asks: the focus and FOCUS_GRACE decide, so a menu moving between
+        // our windows isn't shut by a gap.
+        if window == x11rb::NONE {
+            return Ok(false);
+        }
+        // A window the window manager names but that is gone before it answers: not MDM's.
+        let pid = match x
+            .conn
+            .get_property(false, window, x.pid, AtomEnum::CARDINAL, 0, 1)
+        {
+            Ok(cookie) => match cookie.reply() {
+                Ok(reply) => reply.value32().and_then(|mut v| v.next()),
+                Err(_) => return Ok(true),
+            },
+            Err(_) => return Ok(true),
+        };
+        // A window with no process id is no window of MDM's (the windows of its own are made by
+        // the window library, which sets one): Mutter's bare placeholder for a Wayland window, or
+        // another program that sets none. Ours, and only then, false.
+        Ok(pid.is_none_or(|pid| pid != std::process::id()))
+    };
+    match ask() {
+        Ok(elsewhere) => elsewhere,
+        Err(_) => {
+            // The window gone between the two questions, or the connection lost: asked again
+            // next time, over a new connection.
+            *x11 = None;
+            false
+        }
+    }
+}
+
 /// The X server's connection for [`active_window_full_screen`], and the atoms it asks with.
 #[cfg(target_os = "linux")]
 struct FullScreenLook {
@@ -6110,6 +6505,20 @@ mod startup_tests {
         assert!(plist.contains(
             "<array><string>/opt/mdm/misterdownloadmanager</string><string>/startup</string></array>"
         ));
+    }
+
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn switching_login_on_and_off_installs_and_removes_the_agent() {
+        let dir = tempfile::tempdir().unwrap();
+        let file = dir.path().join("LaunchAgents/mdm.plist");
+        let exe = "/Applications/Mister Download Manager.app/Contents/MacOS/misterdownloadmanager";
+        super::write_startup_entry(&file, Path::new(exe), true);
+        let plist = std::fs::read_to_string(&file).unwrap();
+        assert_eq!(state(&plist, exe, true), StartupState::Ours);
+        assert!(plist.contains("<key>RunAtLoad</key><true/>"));
+        super::write_startup_entry(&file, Path::new(exe), false);
+        assert!(!file.exists());
     }
 
     /// An entry of a version before 0.5.0 for this program is written again; another copy's is not.

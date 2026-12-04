@@ -70,8 +70,10 @@ Tick **Don't show this dialog again** to stop seeing it. It can be turned back o
 MDM splits a file into parts and downloads them over several connections at once:
 
 - It uses **8 connections** by default. You can set 1 to 32 in **Options → Connection → Default max. conn. number**, or up to 128 after ticking **Allow more than 32 connections** there. More connections help only when the server sends each one at a limited speed and allows that many from one address; most servers allow far fewer.
-- When a connection finishes its part, it takes over half of the largest part still left, so no connection sits idle while another one is still working.
-- A connection that is far slower than the others is dropped and opened again.
+- At the start, the file is cut into equal parts, one for each connection, so each one asks the server only for its own part. A stopped download whose number of connections was changed resumes with the new number: with more, what is left is cut again into equal parts; with fewer, each connection takes one of the old parts at a time.
+- When a connection finishes its part, it takes over half of the largest part still left, so no connection sits idle while another one is still working. A part that its connection will finish in a moment is left alone: a new request would bring nothing sooner.
+- A connection that is far slower than the others is dropped and opened again. So is one that goes quiet for about 2 seconds while the others still receive data.
+- Near the end, a connection with nothing left to do waits and takes over the last part of a connection that has gone quiet, so the download doesn't sit at 99% until that one wakes up.
 - Some servers allow only a few connections. MDM notices this and stops asking that server for more. What it has learned shows in **Options → Connection** under **Exceptions**, marked **(auto)**.
 - You can set a number for a server yourself: **Options → Connection → New**, then type the server's name and the number of connections. `*` stands for any text: `*.example.com` is every subdomain of example.com (not example.com itself), `files*.example.net` every server whose name starts so. When several exceptions name a server, the first one in the list counts.
 

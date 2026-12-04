@@ -2894,6 +2894,7 @@ async function candidate(item, url, clicked = false) {
   if (paused) return null;
   const first = firstUrl(item);
   if (altClicked(item, url, first, clicked) || postOf(first) === null) return null; // Alt; a form not to post again
+  if (DRIVE_PRINT_PDF.test(first) || DRIVE_PRINT_PDF.test(url)) return null;
   if (colabRuntimeProxy(first, url)) return null;
   if (telegramWebStream(first, url)) return null;
   const r = await currentRules();
@@ -3139,7 +3140,11 @@ const OPENED = {
   AVI: ["video/x-msvideo", "video/avi"],
   MKV: ["video/x-matroska"],
 };
+// Drive opens an inline PDF here for its Print command. Keep the response in the viewer
+// before Chromium can turn it into an attachment, and through the normal capture callbacks.
+const DRIVE_PRINT_PDF = /^https?:\/\/doc-[a-z0-9-]+[.-]apps-viewer\.googleusercontent\.com(:[0-9]+)?\/viewer\/secure\/pdf\//i;
 const OPENED_RULE = 1;
+const DRIVE_PRINT_RULE = 2;
 let openedTypes = [];
 
 // Options' excluded sites as the rule needs them, read as the app reads them: `example.com` and
@@ -3196,7 +3201,12 @@ async function syncOpenedRule() {
     const old = (await dnr.getSessionRules()).map((r) => r.id);
     await dnr.updateSessionRules({
       removeRuleIds: old.filter((id) => id >= OPENED_RULE),
-      addRules: openedTypes.length ? [rule] : [],
+      addRules: openedTypes.length ? [rule, {
+        id: DRIVE_PRINT_RULE,
+        priority: rule.priority + 1,
+        action: { type: "allow" },
+        condition: { resourceTypes: PAGE_LOADS, regexFilter: DRIVE_PRINT_PDF.source },
+      }] : [],
     });
   } catch {
     // A browser without header conditions (Chrome before 128): it opens them as before.
@@ -3217,19 +3227,33 @@ async function syncOpenedRule() {
 // What Firefox shows or plays itself: a download only when its answer says "attachment".
 const SHOWN = /^(text\/|image\/|video\/|audio\/|multipart\/|application\/(pdf|xhtml\+xml|xml|json|javascript|x-javascript|ecmascript|ogg|x-xpinstall|[\w.+-]+\+(xml|json))$)/;
 
-// The file name a Content-Disposition gives (filename*=UTF-8''…, else filename="…"), or "".
+// The server's extended filename takes precedence when its declared charset can be read,
+// as in the engine's naming::disposition_name. A quoted parameter can itself contain ";".
 function dispositionName(cd) {
-  const star = /filename\*\s*=\s*([\w-]+)'[^']*'([^;]+)/i.exec(cd);
-  if (star) {
-    try {
-      return decodeURIComponent(escapedSeparators(star[2].trim().replace(/^"|"$/g, "")));
-    } catch {
-      // Not percent-encoded as it says: the plain name below.
+  const params = /(?:^|;)\s*([^=;\s]+)\s*=\s*(?:"((?:[^"\\]|\\.)*)"|([^;]*))/g;
+  let plain = "";
+  for (const [, key, quoted, raw] of cd.matchAll(params)) {
+    const value = (quoted === undefined ? raw : quoted.replace(/\\(.)/g, "$1")).trim();
+    if (key.toLowerCase() === "filename" && !plain) plain = value;
+    if (key.toLowerCase() !== "filename*") continue;
+    const extended = /^([^']+)'[^']*'(.+)$/.exec(value);
+    if (!extended) continue;
+    const [, charset, encoded] = extended;
+    const name = escapedSeparators(encoded);
+    if (/%(?![0-9a-f]{2})/i.test(name)) continue;
+    let decoded;
+    if (/^utf-?8$/i.test(charset)) {
+      try {
+        decoded = decodeURIComponent(name);
+      } catch {
+        continue;
+      }
+    } else if (/^(iso[-_]8859-1|latin1|us-ascii)$/i.test(charset)) {
+      decoded = name.replace(/%([0-9a-f]{2})/gi, (_, hex) => String.fromCharCode(parseInt(hex, 16)));
     }
+    if (decoded?.trim()) return decoded;
   }
-  const plain = /(?:^|;)\s*filename\s*=\s*("((?:[^"\\]|\\.)*)"|[^;]+)/i.exec(cd);
-  if (!plain) return "";
-  return decodedPlain((plain[2] !== undefined ? plain[2].replace(/\\(.)/g, "$1") : plain[1]).trim());
+  return decodedPlain(plain);
 }
 
 // A plain `filename` as Chrome and Firefox read it (#1427), and the app (naming.rs
