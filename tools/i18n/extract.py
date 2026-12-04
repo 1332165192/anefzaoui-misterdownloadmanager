@@ -128,6 +128,7 @@ PLACES = {
     "properties.rs": "a download's Properties window",
     "queue.rs": "the queues",
     "quota.rs": "the Scheduler's download limits",
+    "refreshdlg.rs": "the Refresh download address window",
     "scheduler.rs": "the Scheduler window",
     "settings.rs": "the settings",
     "torrentdlg.rs": "the Add torrent window",

@@ -4902,3 +4902,76 @@ async fn a_resume_after_an_edit_refuses_a_changed_file() {
         "asked with the new settings"
     );
 }
+
+/// #1744: `check_fresh_address` verifies size, validators, and non-HTML before replacing an
+/// expired download's address, using only a 1-byte `Range: bytes=0-0` probe when a resume state
+/// already exists on disk.
+#[tokio::test]
+async fn check_fresh_address_verifies_size_validators_and_web_pages() {
+    use mdm_engine::{FreshCheck, FreshExpect, FreshMismatch, check_fresh_address};
+    use reqwest::{Url, header::HeaderMap};
+
+    let s = server("rate=1M").await;
+    let (dir, state) = paused(&s, "/gen/8M/file.bin?seed=1744").await;
+    let saved = mdm_engine::state::ResumeState::load(&state).unwrap();
+    let expect = FreshExpect {
+        state_file: Some(state.clone()),
+        size: Some(saved.size),
+        file_name: "file.bin".to_owned(),
+        expected_type: None,
+    };
+
+    // Matching file passes and requests only bytes=0-0.
+    s.clear_log();
+    let good: Url = s.url("/gen/8M/fresh.bin?seed=1744").parse().unwrap();
+    let got = check_fresh_address(good, HeaderMap::new(), &fast_opts(), expect.clone())
+        .await
+        .unwrap();
+    assert!(matches!(
+        got,
+        FreshCheck::Match {
+            size: Some(s),
+            kept: None,
+            ..
+        } if s == saved.size
+    ));
+    tokio::time::timeout(SETTLE, s.settled()).await.unwrap();
+    let log = s.log();
+    assert_eq!(log.len(), 1);
+    assert_eq!(log[0].range.as_deref(), Some("bytes=0-0"));
+
+    // Wrong size is rejected.
+    let wrong_size: Url = s.url("/gen/4M/other.bin?seed=1744").parse().unwrap();
+    let got = check_fresh_address(wrong_size, HeaderMap::new(), &fast_opts(), expect.clone())
+        .await
+        .unwrap();
+    assert!(matches!(
+        got,
+        FreshCheck::Mismatch(FreshMismatch::Size {
+            expected: 8_388_608,
+            got: 4_194_304
+        })
+    ));
+
+    // Same size but different validators (changed server) is rejected.
+    let changed_server = server("rate=1M&etag_change_every=1").await;
+    let changed_url: Url = changed_server
+        .url("/gen/8M/file.bin?seed=1744")
+        .parse()
+        .unwrap();
+    let got = check_fresh_address(changed_url, HeaderMap::new(), &fast_opts(), expect.clone())
+        .await
+        .unwrap();
+    assert!(matches!(
+        got,
+        FreshCheck::Mismatch(FreshMismatch::Validators)
+    ));
+
+    // An HTML web page is rejected.
+    let page: Url = s.url("/page").parse().unwrap();
+    let got = check_fresh_address(page, HeaderMap::new(), &fast_opts(), expect)
+        .await
+        .unwrap();
+    assert!(matches!(got, FreshCheck::Mismatch(FreshMismatch::WebPage)));
+    drop(dir);
+}

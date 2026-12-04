@@ -334,7 +334,10 @@ right-to-left window.
 
 - **Speeds up every download** by fetching parts of the file at the same time, and keeps
   re-balancing until the last byte.
-- **Resumes** after a crash, a restart or a dropped connection, without starting over.
+- **Resumes** after a crash, a restart or a dropped connection, without starting over. A link
+  that expired doesn't stop it either: **Refresh download address** waits for the new one from
+  your browser or the clipboard, checks it is the same file first, and goes on
+  ([how](docs/guide-resume-broken-download.md#when-the-link-has-expired)).
 - **Plays a video or song while it downloads**: right-click it → **Preview**, and MDM fetches it
   from the start first ([how](docs/download-list.md#opening-a-download)).
 - **Site rules**: a User-Agent, extra request headers, a number of connections, "connect the

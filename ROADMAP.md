@@ -594,6 +594,13 @@ Everything below ships together, in version 0.6.0, the next release.
   [@aoright](https://github.com/aoright); follows
   [#743](https://github.com/anefzaoui/misterdownloadmanager/issues/743),
   [#1170](https://github.com/anefzaoui/misterdownloadmanager/issues/1170))
+- ✅ **Refresh download address** waits for the new link instead of opening Properties: it opens
+  the page the download was started from, tells you to click the download again, takes the link
+  the browser's add-on or the clipboard brings (plain, `thunder://`, `flashget://` or
+  `qqdl://`), checks it is the same file before using it (its size, and `ETag`, `Last-Modified`
+  or a digest when the server gives one, never an HTML page), replaces the old address, and goes
+  on
+  ([#1744](https://github.com/anefzaoui/misterdownloadmanager/issues/1744))
 - ✅ macOS: choose a running download in the menu bar to open its progress window. The menu
   shows the file name and percentage when available, above the existing tray commands. The Dock icon
   stays visible by default and can be hidden when closing the main window while completion dialogs can still appear. Optional

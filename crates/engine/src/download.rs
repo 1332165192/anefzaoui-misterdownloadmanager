@@ -1159,9 +1159,173 @@ async fn look_at(
     headers: HeaderMap,
     opts: &Options,
 ) -> Result<(ProbeInfo, Option<KeptAnswer>), Error> {
+    let cancel = CancellationToken::new();
+    let (info, kept, _) = probe_kept_with(url, headers, opts, false, &cancel).await?;
+    Ok((info, kept))
+}
+
+/// What a waiting download expects when checking a candidate fresh address
+/// ([`check_fresh_address`]).
+#[derive(Clone, Debug, Default)]
+pub struct FreshExpect {
+    pub state_file: Option<PathBuf>,
+    pub size: Option<u64>,
+    pub file_name: String,
+    pub expected_type: Option<String>,
+}
+
+/// Why a candidate fresh address did not match the waiting download.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum FreshMismatch {
+    WebPage,
+    Size { expected: u64, got: u64 },
+    Validators,
+}
+
+/// Outcome of [`check_fresh_address`].
+pub enum FreshCheck {
+    Match {
+        final_url: Url,
+        size: Option<u64>,
+        kept: Option<Box<KeptAnswer>>,
+    },
+    Mismatch(FreshMismatch),
+}
+
+/// Verify a candidate fresh address (`url`) against an existing download's saved resume state (or
+/// known row size/type) before replacing its address: checks it is not a web page, and that its
+/// size and server validators (when the site gives them) match the existing file.
+pub async fn check_fresh_address(
+    url: Url,
+    headers: HeaderMap,
+    opts: &Options,
+    expect: FreshExpect,
+) -> Result<FreshCheck, Error> {
+    let cancel = CancellationToken::new();
+    let saved = match expect.state_file {
+        Some(path) => tokio::task::spawn_blocking(move || ResumeState::load(&path).ok())
+            .await
+            .ok()
+            .flatten(),
+        None => None,
+    };
+    let (want_size, mut want_validators, web_page_ok) = match &saved {
+        Some(s) => (
+            Some(s.size),
+            Some(s.validators.clone()),
+            expects_web_page(&s.dest, s.content_type.as_deref()),
+        ),
+        None => (
+            expect.size,
+            None,
+            expects_web_page(
+                Path::new(&expect.file_name),
+                expect.expected_type.as_deref(),
+            ),
+        ),
+    };
+    if let Some(v) = &mut want_validators
+        && opts.ignore_mtime
+    {
+        v.last_modified = None;
+    }
+    let mut probe_opts = opts.clone();
+    probe_opts.expected_size = None;
+    probe_opts.expected_type = None;
+
+    let range_zero = saved.is_some();
+    let probed = match probe_kept_with(
+        url.clone(),
+        headers.clone(),
+        &probe_opts,
+        range_zero,
+        &cancel,
+    )
+    .await
+    {
+        Err(Error::Status(StatusCode::RANGE_NOT_SATISFIABLE)) if range_zero => {
+            probe_kept_with(url, headers, &probe_opts, false, &cancel).await
+        }
+        other => other,
+    };
+    let (info, kept, theirs) = match probed {
+        Ok(got) => got,
+        Err(Error::GotWebPage) if !web_page_ok => {
+            return Ok(FreshCheck::Mismatch(FreshMismatch::WebPage));
+        }
+        Err(e) => return Err(e),
+    };
+    if info.web_page && !web_page_ok {
+        return Ok(FreshCheck::Mismatch(FreshMismatch::WebPage));
+    }
+    if let (Some(expected), Some(got)) = (want_size, info.size)
+        && got != expected
+    {
+        return Ok(FreshCheck::Mismatch(FreshMismatch::Size { expected, got }));
+    }
+    if let Some(ours) = &want_validators {
+        let same_len = want_size.is_some() && info.size == want_size;
+        if !validators_match(ours, &theirs, &info.final_url, same_len) {
+            return Ok(FreshCheck::Mismatch(FreshMismatch::Validators));
+        }
+    }
+    Ok(FreshCheck::Match {
+        final_url: info.final_url,
+        size: info.size,
+        kept: kept.map(Box::new),
+    })
+}
+
+/// Whether `theirs` (validators offered by a candidate fresh link at `at`) is compatible with
+/// `ours` (the validators recorded for the bytes already on disk). When the server offers no
+/// validators on the response, `run_resume` still verifies the file via `If-Range` and byte
+/// overlap.
+pub(crate) fn validators_match(
+    ours: &Validators,
+    theirs: &Validators,
+    at: &Url,
+    same_len: bool,
+) -> bool {
+    match ours.same_digest(&theirs.digests) {
+        Some(false) => return false,
+        Some(true) => return true,
+        None => {}
+    }
+    if is_other_server_copy(ours, theirs, at, same_len) {
+        return true;
+    }
+    if let (Some(a), Some(b)) = (&ours.etag, &theirs.etag) {
+        if a == b {
+            return true;
+        }
+        // Another CDN node behind the same download may issue its own ETag for the same file
+        // when length and Last-Modified agree (`per_node_etag`).
+        return same_len
+            && ours.last_modified.is_some()
+            && theirs.last_modified == ours.last_modified;
+    }
+    if let (Some(a), Some(b)) = (&ours.last_modified, &theirs.last_modified)
+        && a != b
+    {
+        return false;
+    }
+    true
+}
+
+async fn probe_kept_with(
+    url: Url,
+    headers: HeaderMap,
+    opts: &Options,
+    range_zero: bool,
+    cancel: &CancellationToken,
+) -> Result<(ProbeInfo, Option<KeptAnswer>, Validators), Error> {
     if crate::ftp::is_ftp(&url) {
         let site = crate::ftp::Site::new(&url, &headers, opts)?;
-        let facts = site.check().await?;
+        let facts = cancellable(cancel, site.check()).await?;
+        let validators = Validators {
+            last_modified: facts.modified.map(httpdate::fmt_http_date),
+            ..Default::default()
+        };
         return Ok((
             ProbeInfo {
                 file_name: naming::file_name(None, &url),
@@ -1171,6 +1335,7 @@ async fn look_at(
                 web_page: false,
             },
             None,
+            validators,
         ));
     }
     // A cookie jar of its own (#1540), which the download takes on with the kept answer.
@@ -1178,11 +1343,14 @@ async fn look_at(
     let as_get = AsGet::default();
     // Through a service account (#44): its direct link is looked at instead, without the host's
     // cookies or logins.
-    let unlocked = unlock_origin(opts, &url, None, &CancellationToken::new()).await?;
-    let (target, headers) = match &unlocked {
+    let unlocked = unlock_origin(opts, &url, None, cancel).await?;
+    let (target, mut headers) = match &unlocked {
         Some(u) => (u.url.clone(), HeaderMap::new()),
         None => (url.clone(), headers),
     };
+    if range_zero {
+        headers.insert(header::RANGE, HeaderValue::from_static("bytes=0-0"));
+    }
     let seen = Arc::new(crate::server::ServerSeen::default());
     // #1422: MDM's own name, when the site's bot check let only it through earlier this
     // session: asked so at once; otherwise the last try, after the browser-like connection.
@@ -1216,6 +1384,8 @@ async fn look_at(
                     web_page: false,
                 },
                 None,
+                // The site's API gives no validators: the resume's own checks stand.
+                Validators::default(),
             )),
             // No such file, as the site says it: the look's 404, not a page named `file`.
             Err(()) => Err(Error::Status(StatusCode::NOT_FOUND)),
@@ -1223,15 +1393,12 @@ async fn look_at(
     }
     // #1778: a site rule asks the way a browser connects from the first request.
     let early = match unlocked.is_none() {
-        true => {
-            let cancel = CancellationToken::new();
-            browser_at_once(opts, &target, &headers, expects, |_| {}, &cancel).await?
-        }
+        true => browser_at_once(opts, &target, &headers, expects, |_| {}, cancel).await?,
         false => None,
     };
     let mut family = None;
     let (mut client, mut own_agent) = (client, remembered);
-    let (head, body, browser, headers, took) = if let Some((b, answer, switch)) = early {
+    let (head, body, browser, mut headers, took) = if let Some((b, answer, switch)) = early {
         family = switch;
         let (head, body, headers, took) = answer;
         (head, body, Some(b), headers, took)
@@ -1244,7 +1411,7 @@ async fn look_at(
             first_opts.site_agent(),
             expects,
             opts.cookie_jar.as_deref(),
-            &CancellationToken::new(),
+            cancel,
         ))
         .await;
         // #1660: a 403 that may be this IP family's is asked once over the other one, as the
@@ -1274,7 +1441,7 @@ async fn look_at(
                     plain.site_agent(),
                     expects,
                     plain.cookie_jar.as_deref(),
-                    &CancellationToken::new(),
+                    cancel,
                 ))
                 .await;
                 let _ = e;
@@ -1294,8 +1461,7 @@ async fn look_at(
                     // Remembered, but no longer let through: learnt again next time.
                     crate::agent::forget_own(&asked_at);
                 }
-                let cancel = CancellationToken::new();
-                match browser_ask(opts, &asked_at, &asked_with, expects, &cancel).await {
+                match browser_ask(opts, &asked_at, &asked_with, expects, cancel).await {
                     Ok((b, (head, body, headers, took), switch)) => {
                         family = switch;
                         (head, body, Some(b), headers, took)
@@ -1314,7 +1480,7 @@ async fn look_at(
                                 o.site_agent(),
                                 expects,
                                 o.cookie_jar.as_deref(),
-                                &cancel,
+                                cancel,
                             )
                             .await
                             .map_err(|other| match other {
@@ -1348,24 +1514,34 @@ async fn look_at(
     if let Some(sent) = size {
         not_the_file(opts.expected_size, sent)?;
     }
+    let full_body = from_zero && (!range_zero || head.status == StatusCode::OK);
     // A page where a file that never is one was expected, whatever type it came as (#701).
-    let body = if from_zero
+    let body = if full_body
         && never_a_page(
             opts.expected_type.as_deref(),
             &name_for(&head, None, unlocked.as_ref(), opts),
         ) {
-        not_a_page(body, &CancellationToken::new()).await?
+        not_a_page(body, cancel).await?
     } else {
         body
     };
     // A name its address and the server leave untyped: the bytes' type, when they are the
     // file's first (#800).
-    let (body, sniffed) = if from_zero && names_by_bytes(&head, unlocked.as_ref()) {
-        sniff_body(body, &CancellationToken::new()).await?
+    let (body, sniffed) = if full_body && names_by_bytes(&head, unlocked.as_ref()) {
+        sniff_body(body, cancel).await?
     } else {
         (body, None)
     };
     let file_name = name_for(&head, sniffed, unlocked.as_ref(), opts);
+    let validators = Validators {
+        digests: digests_of(&head.headers),
+        ..Validators::from_response(
+            header_str(&head.headers, header::ETAG),
+            header_str(&head.headers, header::LAST_MODIFIED),
+            header_str(&head.headers, header::DATE),
+            head.url.host_str(),
+        )
+    };
     let info = ProbeInfo {
         final_url,
         size: size.or(unlocked.as_ref().and_then(|u| u.size)),
@@ -1373,7 +1549,8 @@ async fn look_at(
         server: seen.get(),
         web_page: is_web_page(&head.headers) && !named(&head.headers),
     };
-    let kept = from_zero.then(|| KeptAnswer {
+    headers.remove(header::RANGE);
+    let kept = full_body.then(|| KeptAnswer {
         url,
         client,
         jar: opts.cookie_jar.clone(),
@@ -1389,7 +1566,7 @@ async fn look_at(
         at: std::time::Instant::now(),
         unlocked,
     });
-    Ok((info, kept))
+    Ok((info, kept, validators))
 }
 
 /// A client for requests to `url`'s server that aren't downloads (a debrid service's API, #44):
@@ -8112,5 +8289,44 @@ mod tests {
                 "{old} -> {target}"
             );
         }
+    }
+
+    #[test]
+    fn fresh_validators_match_and_reject() {
+        let host = "dl.example.com";
+        let at = Url::parse("https://dl.example.com/file.zip").unwrap();
+        let lm = "Wed, 21 Oct 2015 07:28:00 GMT";
+        let lm2 = "Wed, 21 Oct 2015 08:00:00 GMT";
+        let ours = copy_validators("\"v1\"", host, lm);
+
+        // Matching ETag passes.
+        let same = copy_validators("\"v1\"", host, lm);
+        assert!(validators_match(&ours, &same, &at, true));
+
+        // Different ETag with matching Last-Modified and length passes (per-node ETag).
+        let per_node = copy_validators("\"v2\"", host, lm);
+        assert!(validators_match(&ours, &per_node, &at, true));
+        assert!(!validators_match(&ours, &per_node, &at, false));
+
+        // Different ETag and different Last-Modified fails.
+        let changed = copy_validators("\"v2\"", host, lm2);
+        assert!(!validators_match(&ours, &changed, &at, true));
+
+        // Server omits validators on probe: allowed (overlap check verifies bytes).
+        assert!(validators_match(&ours, &Validators::default(), &at, true));
+
+        // Whole-file digest mismatch rejects even if ETag is absent; match accepts.
+        let mut with_digest = ours;
+        with_digest.digests = vec!["sha-256=aaaa".to_owned()];
+        let wrong_digest = Validators {
+            digests: vec!["sha-256=bbbb".to_owned()],
+            ..Default::default()
+        };
+        assert!(!validators_match(&with_digest, &wrong_digest, &at, true));
+        let right_digest = Validators {
+            digests: vec!["sha-256=aaaa".to_owned()],
+            ..Default::default()
+        };
+        assert!(validators_match(&with_digest, &right_digest, &at, true));
     }
 }

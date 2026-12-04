@@ -1703,6 +1703,8 @@ pub struct App {
     confirm_category_delete: Option<dialogs::DeleteCategory>,
     /// File Properties windows, one per download.
     properties: Vec<crate::properties::Properties>,
+    /// Refresh download address waiting windows (#1744), one per download.
+    refresh_addrs: Vec<crate::refreshdlg::RefreshDialog>,
     /// Verify checksum windows, one per download.
     checksums: Vec<crate::checksum::ChecksumDialog>,
     batch: Option<crate::batch::Batch>,
@@ -2697,6 +2699,7 @@ impl App {
             after_stop: Vec::new(),
             confirm_category_delete: None,
             properties: Vec::new(),
+            refresh_addrs: Vec::new(),
             checksums: Vec::new(),
             batch: None,
             video_dlg: None,
@@ -4408,6 +4411,7 @@ impl App {
             }
             "speedlimit" => self.run(Cmd::LimiterSettings, None, ctx),
             "properties" if first.is_some() => self.run(Cmd::Properties, first, ctx),
+            "refresh-address" if first.is_some() => self.run(Cmd::RefreshAddress, first, ctx),
             // Its Connection... window too (#1778's screenshots and checks).
             "properties-connection" if first.is_some() => {
                 self.run(Cmd::Properties, first, ctx);
@@ -4841,7 +4845,7 @@ impl App {
         }
         // A fresh address for a download waiting for one (its link expired): that download goes
         // on from it, rather than a second row starting over.
-        if self.take_fresh_address(&url, &cmd) {
+        if self.take_fresh_address(&url, &cmd, ctx) {
             return;
         }
         if !self.duplicate_gate(&url, captured_name(&cmd), || {
@@ -6584,12 +6588,14 @@ impl App {
     /// Options → General → "Offer to download links copied to the clipboard": a newly copied
     /// link to a listed file type (Options → File types) is handled as if a browser had sent
     /// it, so Download File Info opens with it (unless that window is turned off). Only read,
-    /// never written; on by default.
+    /// never written; on by default. Also watches while a Refresh download address window is open
+    /// (#1744).
     fn watch_clipboard(&mut self, ctx: &egui::Context) {
         // Looked at off the window's thread (clipboard.rs): the program that owns the clipboard
         // may hang, and a read that waits for it took the window with it (#418). The watch wakes
         // the window only for a newly copied text: an idle MDM draws no frame for it (#847).
-        let on = self.settings.clipboard_autostart;
+        let refreshing = !self.refresh_addrs.is_empty();
+        let on = self.settings.clipboard_autostart || refreshing;
         crate::clipboard::watch(on);
         let Some(text) = crate::clipboard::copied().filter(|_| on) else {
             return;
@@ -6605,6 +6611,36 @@ impl App {
         };
         // Not offered when this edition doesn't download from its site (edition.rs).
         if crate::edition::refused(url.as_str()).is_some() {
+            return;
+        }
+        if refreshing && mdm_engine::supported(&url) {
+            let target_id = self
+                .refresh_addrs
+                .iter()
+                .find(|d| {
+                    let vid = dialogs::dialog_viewport(
+                        &crate::refreshdlg::RefreshDialog::viewport_id(d.id),
+                    );
+                    ctx.input_for(vid, |i| i.viewport().focused) == Some(true)
+                })
+                .or_else(|| self.refresh_addrs.last())
+                .map(|d| d.id);
+            // Only a link that may well be the same file is caught by itself: from the same
+            // site as the download or its page, or under its name. Any other copied link is
+            // left to the clipboard's usual handling; **Paste link** takes any.
+            if let Some(id) = target_id
+                && self
+                    .items
+                    .iter()
+                    .find(|i| i.id == id)
+                    .is_some_and(|i| maybe_same_file(i, &url))
+            {
+                tracing::info!("clipboard: a newly copied link, checked for refresh on {id}");
+                self.start_refresh_check(id, url, crate::refreshdlg::Source::Clipboard, ctx);
+                return;
+            }
+        }
+        if !self.settings.clipboard_autostart {
             return;
         }
         let name = mdm_engine::naming::file_name(None, &url);
@@ -6803,7 +6839,15 @@ impl App {
     /// The engine checks the address gives the same file as it resumes. True when it was taken.
     /// Only the browser's own hand-off (`Command::browser_handoff`); not a private window's
     /// download (nor a private row's: its cookies stay its own), a form's, or a paired device's.
-    fn take_fresh_address(&mut self, url: &url::Url, cmd: &ipc::Command) -> bool {
+    ///
+    /// When a Refresh download address window is open for that download (#1744), the candidate
+    /// address is verified before replacing the old URL and resuming.
+    fn take_fresh_address(
+        &mut self,
+        url: &url::Url,
+        cmd: &ipc::Command,
+        ctx: &egui::Context,
+    ) -> bool {
         // The browser's own hand-off (the native host's command), not what a command carries: a
         // script's add (`mdm add --cookie`, MCP `add_download`) is a download of its own.
         let from_browser = cmd.browser_handoff && !cmd.remote && !cmd.private && cmd.post.is_none();
@@ -6826,29 +6870,173 @@ impl App {
         let Some(id) = crate::freshlink::waiting_for(&self.items, &offer) else {
             return false;
         };
+        let source = crate::refreshdlg::Source::Browser(Box::new(cmd.clone()));
+        if self.refresh_addrs.iter().any(|r| r.id == id) {
+            self.start_refresh_check(id, url.clone(), source, ctx);
+            return true;
+        }
+        self.apply_fresh_address(id, url.clone(), None, source)
+    }
+
+    /// Open (or bring back) the Refresh download address waiting window (#1744) for download
+    /// `id`, mark it waiting, and open its source web page in the browser when known.
+    fn open_refresh_address(&mut self, id: u64, ctx: &egui::Context) {
+        let Some(item) = self.items.iter().find(|i| i.id == id) else {
+            return;
+        };
+        if item.live.is_some()
+            || item.status == Status::Complete
+            || item.torrent.is_some()
+            || item.remote.is_some()
+            || item.video.is_some()
+            || item.gallery.is_some()
+            || item.zip.is_some()
+        {
+            return;
+        }
+        let page = item.web_page().map(str::to_owned);
+        if let Some(item) = self.item(id) {
+            if !item.waits_for_address {
+                // i18n: event log: after Refresh download address, the download waits for the browser's next download of the same file, whose address it takes
+                item.note(crate::i18n::t("Waiting for a new address from the browser"));
+            }
+            item.waits_for_address = true;
+            self.dirty = true;
+        }
+        if self.refresh_addrs.iter().any(|r| r.id == id) {
+            dialogs::raise(
+                ctx,
+                dialogs::dialog_viewport(&crate::refreshdlg::RefreshDialog::viewport_id(id)),
+            );
+            return;
+        }
+        if let Some(page_url) = &page {
+            crate::launch::open_page(page_url);
+        }
+        if let Some(item) = self.items.iter().find(|i| i.id == id) {
+            self.refresh_addrs
+                .push(crate::refreshdlg::RefreshDialog::new(item, page));
+            crate::clipboard::watch(true);
+        }
+    }
+
+    /// Check a candidate fresh address (`url`, from browser or clipboard) in the background
+    /// against download `id`'s saved state before replacing its address.
+    fn start_refresh_check(
+        &mut self,
+        id: u64,
+        url: url::Url,
+        source: crate::refreshdlg::Source,
+        ctx: &egui::Context,
+    ) {
+        let Some(item) = self.items.iter().find(|i| i.id == id) else {
+            return;
+        };
+        let (context, direct) = match &source {
+            crate::refreshdlg::Source::Browser(cmd) => (
+                (**cmd).clone(),
+                item.direct || crate::debrid::browser_started(cmd),
+            ),
+            crate::refreshdlg::Source::Clipboard => {
+                let mut c = item.context.clone();
+                c.final_url = None;
+                c.post = None;
+                if !same_site(&url, &item.url) {
+                    c.cookies = None;
+                }
+                (c, item.direct)
+            }
+        };
+        // The download's sign-in and its own headers go only to its own site: a link from
+        // another site is asked as it is (its site's rules and Sites Logins still apply).
+        let ours = same_site(&url, &item.url);
+        let login = item.login.as_ref().filter(|_| ours);
+        let mut own = item.own.clone();
+        if !ours {
+            own.headers.clear();
+        }
+        let RequestParts {
+            mut headers,
+            mut opts,
+        } = self.request_parts(&url, login, &context, direct);
+        let limit = self.settings.connection_limit();
+        crate::requestedit::apply_own(&own, &mut headers, &mut opts, limit);
+        let state_file = Some(mdm_engine::state::state_path(&item.dest));
+        let expected_type = item.context.mime.clone();
+        let rt = self.rt.clone();
+        if let Some(dlg) = self.refresh_addrs.iter_mut().find(|d| d.id == id) {
+            dlg.start_check(
+                &rt,
+                ctx,
+                url,
+                source,
+                headers,
+                opts,
+                state_file,
+                expected_type,
+            );
+        }
+    }
+
+    /// Put a new address (`url`, from the browser add-on or clipboard) in place of download `id`'s
+    /// expired one, update its resume state, and resume.
+    fn apply_fresh_address(
+        &mut self,
+        id: u64,
+        url: url::Url,
+        kept: Option<mdm_engine::KeptAnswer>,
+        source: crate::refreshdlg::Source,
+    ) -> bool {
         let Some(item) = self.item(id) else {
             return false;
         };
-        item.note(crate::i18n::fmt(
-            // i18n: event log: the browser's new download of the same file gave a download that waited for a new address (its link had expired) its address, and it goes on from there; {host} = the new address's server
-            crate::i18n::t("New address from the browser ({host}): going on from it"),
-            &[("host", &crate::i18n::ltr(url.host_str().unwrap_or("?")))],
-        ));
-        // The browser's request for the new address goes with it from now on, as a new
-        // download's does (`push_item`).
-        if let Some(name) = captured_name(cmd) {
-            item.browser_file_name = Some(name.to_owned());
-        }
-        item.context = cmd.clone();
-        item.set_referer(cmd.referer.clone());
-        if let Some(page) = page {
-            item.page = Some(page.to_owned());
-        }
-        if crate::debrid::browser_started(cmd) {
-            item.direct = true;
+        let host = crate::i18n::ltr(url.host_str().unwrap_or("?"));
+        match source {
+            crate::refreshdlg::Source::Browser(cmd) => {
+                item.note(crate::i18n::fmt(
+                    // i18n: event log: the browser's new download of the same file gave a download that waited for a new address (its link had expired) its address, and it goes on from there; {host} = the new address's server
+                    crate::i18n::t("New address from the browser ({host}): going on from it"),
+                    &[("host", &host)],
+                ));
+                // The browser's request for the new address goes with it from now on, as a new
+                // download's does (`push_item`).
+                let page = cmd
+                    .page_url
+                    .as_deref()
+                    .filter(|p| !p.is_empty())
+                    .map(str::to_owned);
+                if let Some(name) = captured_name(&cmd) {
+                    item.browser_file_name = Some(name.to_owned());
+                }
+                item.context = *cmd;
+                item.set_referer(item.context.referer.clone());
+                if let Some(page) = page {
+                    item.page = Some(page);
+                }
+                if crate::debrid::browser_started(&item.context) {
+                    item.direct = true;
+                }
+            }
+            crate::refreshdlg::Source::Clipboard => {
+                item.note(crate::i18n::fmt(
+                    // i18n: event log: a link copied to the clipboard gave a download that waited for a new address its address, and it goes on from there; {host} = the new address's server
+                    crate::i18n::t("New address from the clipboard ({host}): going on from it"),
+                    &[("host", &host)],
+                ));
+                item.context.final_url = None;
+                item.context.post = None;
+                if !same_site(&url, &item.url) {
+                    // Its cookies and sign-in were the old site's.
+                    item.context.cookies = None;
+                    item.login = None;
+                }
+            }
         }
         take_address(item, url.clone());
-        self.rewrite_state(id, false, Some(url.clone()));
+        if let Some(k) = kept {
+            self.kept_answers.insert(id, k);
+        }
+        self.rewrite_state(id, false, Some(url));
         if let Some(item) = self.items.iter().find(|i| i.id == id) {
             for p in self.properties.iter_mut().filter(|p| p.id == id) {
                 p.readdressed(item);
@@ -11103,33 +11291,8 @@ impl App {
                 }
             }
             Cmd::RefreshAddress => {
-                // As IDM: the page the link came from opens, so a fresh link can be taken
-                // there; Properties takes the new address and the download resumes from it.
-                // The page the browser started it from, whole, not its Referer, which is often
-                // the site's home page alone (#607); the Referer when that isn't known.
-                // Until it starts again, it waits for a new address: the browser's next download
-                // of the same file gives it one (`take_fresh_address`).
                 if let Some(id) = target {
-                    let page = self
-                        .items
-                        .iter()
-                        .find(|i| i.id == id)
-                        .and_then(|i| i.web_page().map(str::to_owned));
-                    if let Some(item) = self
-                        .item(id)
-                        .filter(|i| i.live.is_none() && i.status != Status::Complete)
-                    {
-                        if !item.waits_for_address {
-                            // i18n: event log: after Refresh download address, the download waits for the browser's next download of the same file, whose address it takes
-                            item.note(crate::i18n::t("Waiting for a new address from the browser"));
-                        }
-                        item.waits_for_address = true;
-                        self.dirty = true;
-                    }
-                    if let Some(page) = page {
-                        crate::launch::open(page);
-                    }
-                    self.properties(id);
+                    self.open_refresh_address(id, ctx);
                 }
             }
             Cmd::OpenWith => {
@@ -11529,12 +11692,51 @@ impl App {
         }
     }
 
+    /// Pull completed Refresh download address checks and apply verified matches.
+    fn poll_refresh_addrs(&mut self, ctx: &egui::Context) {
+        let mut verified = Vec::new();
+        let mut clipboard_urls = Vec::new();
+        let mut open_pages = Vec::new();
+        let items = &self.items;
+        self.refresh_addrs.retain_mut(|dlg| {
+            let Some(item) = items.iter().find(|i| i.id == dlg.id) else {
+                dlg.mark_gone();
+                return false;
+            };
+            if item.live.is_some() || item.status == Status::Complete || !item.waits_for_address {
+                dlg.mark_gone();
+                return false;
+            }
+            if let Some(v) = dlg.poll_ready() {
+                verified.push(v);
+                return false;
+            }
+            if let Some(url) = dlg.take_clipboard_url() {
+                clipboard_urls.push((dlg.id, url));
+            }
+            if let Some(page) = dlg.take_open_page() {
+                open_pages.push(page);
+            }
+            true
+        });
+        for page in open_pages {
+            crate::launch::open_page(&page);
+        }
+        for (id, url) in clipboard_urls {
+            self.start_refresh_check(id, url, crate::refreshdlg::Source::Clipboard, ctx);
+        }
+        for v in verified {
+            self.apply_fresh_address(v.id, v.url, v.kept.map(|k| *k), v.source);
+        }
+    }
+
     /// Pull engine progress into the rows; open "Download complete" when one finishes.
     fn poll(&mut self, ctx: &egui::Context) {
         self.poll_moves();
         self.poll_part_moves();
         self.poll_dragged_out();
         self.poll_deferred_torrent_renames();
+        self.poll_refresh_addrs(ctx);
         self.poll_previews();
         if self.mover.has_moves()
             || !self.moving_parts.is_empty()
@@ -12991,6 +13193,15 @@ impl App {
             .iter()
             .any(|i| crate::archtest::testable(i) && !i.testing && !self.extracts.extracting(i.id));
         let torrent = it.and_then(|i| i.torrent.as_ref().map(|t| (i, t)));
+        let refreshable = !live
+            && !done
+            && it.is_some_and(|i| {
+                i.torrent.is_none()
+                    && i.remote.is_none()
+                    && i.video.is_none()
+                    && i.gallery.is_none()
+                    && i.zip.is_none()
+            });
         // Only what a player shows before it is complete (#1682): a video or a sound file.
         let previewable = it.is_some_and(|i| {
             !done
@@ -13026,7 +13237,7 @@ impl App {
             I(
                 "Refresh download address",
                 Cmd::RefreshAddress,
-                sel && !live && !done,
+                refreshable,
                 false,
             ),
             I("Verify checksum...", Cmd::VerifyChecksum, sel, false),
@@ -16308,6 +16519,65 @@ impl App {
                 self.dirty = true;
             }
         }
+        let mut refresh_pages = Vec::new();
+        let mut refresh_clipboard = Vec::new();
+        let mut refresh_cancelled = Vec::new();
+        let mut refresh_props = Vec::new();
+        let mut refresh_verified = Vec::new();
+        let items = &self.items;
+        self.refresh_addrs.retain_mut(|dlg| {
+            let Some(item) = items.iter().find(|i| i.id == dlg.id) else {
+                dlg.mark_gone();
+                return false;
+            };
+            if item.live.is_some() || item.status == Status::Complete || !item.waits_for_address {
+                dlg.mark_gone();
+                return false;
+            }
+            match dlg.show(ctx) {
+                crate::refreshdlg::Action::Open => {
+                    if let Some(page) = dlg.take_open_page() {
+                        refresh_pages.push(page);
+                    }
+                    if let Some(url) = dlg.take_clipboard_url() {
+                        refresh_clipboard.push((dlg.id, url));
+                    }
+                    true
+                }
+                crate::refreshdlg::Action::Cancelled => {
+                    refresh_cancelled.push(dlg.id);
+                    false
+                }
+                crate::refreshdlg::Action::Properties => {
+                    refresh_props.push(dlg.id);
+                    false
+                }
+                crate::refreshdlg::Action::Apply(verified) => {
+                    refresh_verified.push(verified);
+                    false
+                }
+            }
+        });
+        for page in refresh_pages {
+            crate::launch::open_page(&page);
+        }
+        for (id, url) in refresh_clipboard {
+            self.start_refresh_check(id, url, crate::refreshdlg::Source::Clipboard, ctx);
+        }
+        for id in refresh_cancelled {
+            if let Some(item) = self.item(id)
+                && item.waits_for_address
+            {
+                item.waits_for_address = false;
+                self.dirty = true;
+            }
+        }
+        for id in refresh_props {
+            self.properties(id);
+        }
+        for v in refresh_verified {
+            self.apply_fresh_address(v.id, v.url, v.kept.map(|k| *k), v.source);
+        }
         if let Some(f) = &mut self.find {
             match f.show(ctx) {
                 Outcome::Open => {}
@@ -17819,11 +18089,75 @@ fn share(cap: u64, other: f64) -> u64 {
     rest.max(half).max(1024)
 }
 
+/// `a` and `b` are of the same site (`freshlink::site`): a download's sign-in, cookies and own
+/// headers go to its own site only.
+fn same_site(a: &url::Url, b: &url::Url) -> bool {
+    let site = crate::freshlink::site(a);
+    site.is_some() && site == crate::freshlink::site(b)
+}
+
+/// A copied `url` may well be waiting download `item`'s new link (Refresh download address,
+/// #1744): from the download's site or its page's, or under its file name.
+fn maybe_same_file(item: &Item, url: &url::Url) -> bool {
+    let page = item.web_page().and_then(|p| url::Url::parse(p).ok());
+    same_site(url, &item.url)
+        || page.is_some_and(|p| same_site(url, &p))
+        || mdm_engine::naming::file_name(None, url) == item.file_name
+}
+
+#[cfg(test)]
+mod refresh_link_tests {
+    use super::*;
+
+    fn url(s: &str) -> url::Url {
+        url::Url::parse(s).unwrap()
+    }
+
+    /// A download's sign-in goes to its own site only; a copied link is caught by itself only
+    /// when it may well be the same file.
+    #[test]
+    fn a_copied_link_is_caught_only_when_it_may_be_the_same_file() {
+        let mut item = Item::new(
+            1,
+            url("https://s1.files.example/dl/pack.zip?sig=old"),
+            PathBuf::from("pack.zip"),
+            Category::Compressed,
+        );
+        item.page = Some("https://www.example.org/get/pack".into());
+        assert!(same_site(
+            &url("https://s9.files.example/x"),
+            &url("https://files.example/y")
+        ));
+        assert!(!same_site(
+            &url("https://files.example.evil.test/x"),
+            &url("https://files.example/y")
+        ));
+        // Same site as the download, as its page, or its name.
+        assert!(maybe_same_file(
+            &item,
+            &url("https://s2.files.example/dl/x?sig=new")
+        ));
+        assert!(maybe_same_file(
+            &item,
+            &url("https://cdn.example.org/a/b?t=1")
+        ));
+        assert!(maybe_same_file(
+            &item,
+            &url("https://cdn.other.test/pack.zip")
+        ));
+        // Anything else copied meanwhile is left alone.
+        assert!(!maybe_same_file(
+            &item,
+            &url("https://news.other.test/story.html")
+        ));
+    }
+}
+
 /// The address a newly copied text is, for the clipboard watch: the text itself, or the address
 /// wrapped in a `thunder://`, `flashget://` or `qqdl://` link (#1782), so the download is
 /// offered, and stored, under the address it really comes from. `None`: not an address, or a
 /// wrapped link without an address MDM downloads inside.
-fn copied_address(text: String) -> Option<(String, url::Url)> {
+pub(crate) fn copied_address(text: String) -> Option<(String, url::Url)> {
     let text = match crate::transfer::unwrapped(&text) {
         crate::transfer::Wrapped::No => text,
         crate::transfer::Wrapped::Address(inner) => inner,
@@ -22113,8 +22447,8 @@ mod fresh_address_tests {
         assert_eq!(get(&app, 1).url, old);
     }
 
-    /// Refresh download address: the download waits for a new address (until it starts
-    /// again), and File Properties opens for it.
+    /// Refresh download address (#1744): the download waits for a new address and the
+    /// Refresh download address waiting window opens (not Properties).
     #[test]
     fn refresh_download_address_waits_for_one() {
         let rt = runtime();
@@ -22125,7 +22459,139 @@ mod fresh_address_tests {
         let mut app = app_with(rt, vec![item]);
         app.run(Cmd::RefreshAddress, Some(1), &egui::Context::default());
         assert!(get(&app, 1).waits_for_address);
-        assert!(app.properties.iter().any(|p| p.id == 1));
+        assert!(app.refresh_addrs.iter().any(|r| r.id == 1));
+        assert!(app.properties.is_empty());
+    }
+
+    /// #1744: when Refresh download address is open, a candidate link from the clipboard or
+    /// browser is checked (size + validators + not a web page) before replacing the address.
+    /// Wrong links are rejected without clobbering the download; a matching link updates the
+    /// address, closes the waiting window, and resumes to completion.
+    #[test]
+    fn refresh_dialog_checks_candidate_link_before_replacing() {
+        let rt = runtime();
+        let s = rt
+            .block_on(LabServer::start(Config {
+                faults: Faults::parse("rate=2M").unwrap(),
+                ..Config::default()
+            }))
+            .unwrap();
+        let port = s.addr().port();
+        let dir = tempfile::tempdir().unwrap();
+        let dest = dir.path().join("data.bin");
+        let (mut item, saved) = expired_row(rt, &s, &dest);
+        item.waits_for_address = false;
+        let old_url = item.url.clone();
+        let mut app = app_with(rt, vec![item]);
+        let ctx = egui::Context::default();
+
+        app.run(Cmd::RefreshAddress, Some(1), &ctx);
+        assert!(get(&app, 1).waits_for_address);
+        assert_eq!(app.refresh_addrs.len(), 1);
+
+        let wait_check = |app: &mut App| {
+            let end = Instant::now() + Duration::from_secs(10);
+            while app
+                .refresh_addrs
+                .first()
+                .is_some_and(crate::refreshdlg::RefreshDialog::is_checking)
+            {
+                assert!(Instant::now() < end, "refresh check timed out");
+                app.poll(&ctx);
+                std::thread::sleep(Duration::from_millis(15));
+            }
+            app.poll(&ctx);
+        };
+
+        // Same expired URL from clipboard is rejected immediately.
+        app.start_refresh_check(
+            1,
+            old_url.clone(),
+            crate::refreshdlg::Source::Clipboard,
+            &ctx,
+        );
+        assert!(!app.refresh_addrs[0].is_checking());
+        assert!(app.refresh_addrs[0].error().is_some());
+        assert_eq!(get(&app, 1).url, old_url);
+
+        // Wrong size from clipboard is rejected without modifying the item or resume state.
+        let wrong_size = url::Url::parse(&format!(
+            "http://127.0.0.1:{port}/gen/{}/data.bin?seed={SEED}",
+            SIZE / 2
+        ))
+        .unwrap();
+        app.start_refresh_check(1, wrong_size, crate::refreshdlg::Source::Clipboard, &ctx);
+        wait_check(&mut app);
+        assert_eq!(app.refresh_addrs.len(), 1);
+        assert!(app.refresh_addrs[0].error().is_some());
+        assert_eq!(get(&app, 1).url, old_url);
+        assert!(get(&app, 1).waits_for_address);
+
+        // Browser hand-off with mismatched validators is also rejected cleanly before replacing.
+        let changed = rt
+            .block_on(LabServer::start(Config {
+                faults: Faults::parse("rate=2M&etag_change_every=1").unwrap(),
+                ..Config::default()
+            }))
+            .unwrap();
+        let bad_validators = format!(
+            "http://127.0.0.1:{}/gen/{SIZE}/data.bin?seed={SEED}",
+            changed.addr().port()
+        );
+        // Point page to same site so freshlink::waiting_for matches even across ports.
+        app.item(1).unwrap().page = Some(format!("http://127.0.0.1:{port}/page"));
+        let mut cmd = browser(&bad_validators, SIZE, port);
+        cmd.page_url = Some(format!("http://127.0.0.1:{port}/page"));
+        app.handle_command(cmd, &ctx);
+        wait_check(&mut app);
+        assert_eq!(app.refresh_addrs.len(), 1);
+        assert!(app.refresh_addrs[0].error().is_some());
+        assert_eq!(get(&app, 1).url, old_url);
+        assert!(get(&app, 1).waits_for_address);
+
+        // A matching fresh URL from clipboard passes verification, closes the dialog, and completes.
+        s.clear_log();
+        let good = url::Url::parse(&format!(
+            "http://127.0.0.1:{port}/gen/{SIZE}/data.bin?seed={SEED}"
+        ))
+        .unwrap();
+        app.start_refresh_check(1, good.clone(), crate::refreshdlg::Source::Clipboard, &ctx);
+        wait_check(&mut app);
+        assert!(app.refresh_addrs.is_empty(), "dialog closes on match");
+        assert_eq!(get(&app, 1).url, good);
+        assert!(!get(&app, 1).waits_for_address);
+        assert!(get(&app, 1).live.is_some());
+
+        let end = Instant::now() + Duration::from_secs(30);
+        while get(&app, 1).status != Status::Complete {
+            assert!(
+                Instant::now() < end,
+                "resumed download never finished: {:?} {:?}",
+                get(&app, 1).status,
+                get(&app, 1).error
+            );
+            app.poll(&ctx);
+            std::thread::sleep(Duration::from_millis(20));
+        }
+        let data = std::fs::read(&dest).unwrap();
+        let mut want = vec![0; SIZE as usize];
+        content::fill(SEED, 0, &mut want);
+        assert!(data == want, "content mismatch");
+        let log = rt.block_on(async {
+            tokio::time::timeout(Duration::from_secs(10), s.settled())
+                .await
+                .expect("the lab server settles");
+            s.log()
+        });
+        let overlap = Options::default().verify_overlap;
+        for e in &log {
+            let again = on_disk(e.range.as_deref(), &saved);
+            assert!(
+                again <= overlap,
+                "asked again for {again} bytes: {:?}",
+                e.range
+            );
+        }
     }
 
     /// Only the browser's own hand-off is taken for a waiting row's address: the same download
