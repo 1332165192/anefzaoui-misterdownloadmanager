@@ -856,6 +856,8 @@ GET|HEAD /gen/{size}[/{name}]?seed=N&<file params>&<faults>   size: 12345, 64K, 
                    at most SIZE at once (by default all it fell behind by)
     link_rate=SIZE one link of SIZE bytes/s that every response of the server shares: a
                    connection alone takes all of it, n connections a share each
+    hang_every=N hang_ms=N hang_after=SIZE   every Nth response goes silent for N ms after SIZE
+                   body bytes (default 0), then goes on (a path that stalls for a while)
     stall_at=SIZE  never send the file's byte at that offset: a response stops there and waits
                    (until the server's faults change, from a test; a URL's own value stays)
     garble=SIZE    /files only: the first answer for a path that carries the byte at that
@@ -2210,6 +2212,10 @@ pub(crate) async fn serve(
         rate,
         burst: f.burst,
         link_rate: f.link_rate.filter(|l| *l > 0),
+        hang: f
+            .hang_ms
+            .filter(|_| every(n, f.hang_every))
+            .map(|ms| (f.hang_after.unwrap_or(0), Duration::from_millis(ms))),
         drop_at,
         // A URL's own stall stays; the server's is lifted with `set_faults`.
         stall_at: f.stall_at.filter(|at| (start..end).contains(at)),
@@ -2484,6 +2490,8 @@ struct Transfer {
     burst: Option<u64>,
     /// `link_rate`: the link this response shares with every other one.
     link_rate: Option<u64>,
+    /// `hang_*`: after this many body bytes, go silent this long (once).
+    hang: Option<(u64, Duration)>,
     drop_at: Option<u64>,
     /// The file offset this response stops at (`stall_at`), and whether `set_faults` can lift it.
     stall_at: Option<u64>,
@@ -2516,7 +2524,16 @@ impl Transfer {
                 }
                 t.stall_at = None;
             }
+            if let Some((_, pause)) = t.hang.filter(|(after, _)| t.sent >= *after) {
+                tokio::time::sleep(pause).await;
+                t.hang = None;
+                // `rate` paces from the start: the pause doesn't buy a burst afterwards.
+                t.started += pause;
+            }
             let mut n = CHUNK.min(t.end - t.pos);
+            if let Some((after, _)) = t.hang {
+                n = n.min(after - t.sent);
+            }
             if let Some(at) = t.stall_at {
                 n = n.min(at - t.pos);
             }

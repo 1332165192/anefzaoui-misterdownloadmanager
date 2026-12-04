@@ -147,6 +147,11 @@ pub(crate) fn info_api(url: &Url) -> Option<Url> {
     let key = page_key(url)?;
     let mut api = url.clone();
     api.set_host(Some(WWW)).ok()?;
+    // Always https on MediaFire's own port, even for a page pasted as http (only the lab, on a
+    // port of its own, answers plain http).
+    if api.port().is_none() {
+        api.set_scheme("https").ok()?;
+    }
     api.set_path("/api/1.5/file/get_info.php");
     api.set_query(Some(&format!("quick_key={key}&response_format=json")));
     api.set_fragment(None);
@@ -325,6 +330,15 @@ mod tests {
         assert_eq!(
             info_api(&url(
                 "https://www.mediafire.com/file/bh3c2xcde57eqpf/a.part01.rar/file"
+            )),
+            Some(url(
+                "https://www.mediafire.com/api/1.5/file/get_info.php?quick_key=bh3c2xcde57eqpf&response_format=json"
+            ))
+        );
+        // A page pasted as http is still looked up over https.
+        assert_eq!(
+            info_api(&url(
+                "http://mediafire.com/file/bh3c2xcde57eqpf/a.part01.rar/file"
             )),
             Some(url(
                 "https://www.mediafire.com/api/1.5/file/get_info.php?quick_key=bh3c2xcde57eqpf&response_format=json"

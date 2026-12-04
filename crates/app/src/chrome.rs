@@ -537,7 +537,21 @@ fn mirror_for_screen_readers<C>(
         return;
     }
     let size = menu_size(ctx, entries, hint, &|_| None, icon);
-    let screen = Rect::from_min_size(place_menu(ctx, at, size, None), size);
+    // The same place `popup_level_in` draws the menu in (native Wayland draws it in the window,
+    // kept inside the window's own rect), so the nodes it exposes are where the menu is.
+    let screen = Rect::from_min_size(
+        if wayland_menus() {
+            place_within(
+                Rect::from_min_size(Pos2::ZERO, ctx.content_rect().size()),
+                at,
+                size,
+                None,
+            )
+        } else {
+            place_menu(ctx, at, size, None)
+        },
+        size,
+    );
     let open_sub = ctx.data(|d| d.get_temp::<usize>(sub_key));
     let sub_screen = ctx.data(|d| d.get_temp::<Rect>(sub_key.with("sub-rect")));
     let mut ui = egui::Ui::new(
@@ -1042,13 +1056,16 @@ pub enum MenuKind {
     List,
 }
 
-/// Show a popup menu with its top-left at `pos` (main-window client coordinates, on screen) —
-/// its top-right in a right-to-left interface, where menus open to the left.
+/// Show a popup menu with its top-left at `pos` (main-window client coordinates; on screen too
+/// where the window is a window of its own) — its top-right in a right-to-left interface, where
+/// menus open to the left.
 ///
 /// Like a Win32 menu, each level is its own borderless top-level window (an immediate egui
 /// viewport): it can extend past the main window, flips to stay on the monitor, never takes
 /// activation (so Escape still reaches the main window), and clicks on it never reach the
-/// widgets underneath. Call every frame while open, from the main window's `ui`.
+/// widgets underneath. Where the window system can't place a window of MDM's (native Wayland:
+/// [`wayland_menus`]) and on a phone, each level is drawn in the calling window instead, over
+/// everything in it. Call every frame while open, from the main window's `ui`.
 pub fn popup<C: Clone>(
     ctx: &egui::Context,
     kind: MenuKind,
@@ -1140,6 +1157,14 @@ fn popup_all<C: Clone>(
     let origin = ctx
         .input(|i| i.viewport().inner_rect)
         .map_or(Pos2::ZERO, |r| r.min);
+    // Native Wayland: the menu is drawn in the window ([`wayland_menus`]), at a point of the
+    // window itself (which has no place on the screen the program is told of); elsewhere its
+    // own window is placed at the point on the screen.
+    let at = if wayland_menus() {
+        pos
+    } else {
+        origin + pos.to_vec2()
+    };
     let mut result = None;
     // Set by the menu's windows as they draw (popup_level) when one of them has the focus.
     let window_focus = sub_key.with("window-focus");
@@ -1148,7 +1173,7 @@ fn popup_all<C: Clone>(
         ctx,
         kind,
         id,
-        origin + pos.to_vec2(),
+        at,
         None,
         entries,
         sub_key,
@@ -1161,8 +1186,8 @@ fn popup_all<C: Clone>(
     mirror_for_screen_readers(
         ctx,
         id,
-        origin,
-        origin + pos.to_vec2(),
+        if wayland_menus() { Pos2::ZERO } else { origin },
+        at,
         entries,
         sub_key,
         hint,
@@ -1176,9 +1201,10 @@ fn popup_all<C: Clone>(
         give_back(ctx);
         return PopupResult::Chosen(c);
     }
-    // The menus are other windows: any press that reaches the main window, Escape, or the
-    // app losing focus closes them (as Win32 menus do) — except on the frame the menu opened,
-    // whose press may be the very click that opened it.
+    // The menus are other windows (except on a phone and native Wayland, where they are drawn
+    // in this one): any press that reaches this window, Escape, or the app losing focus closes
+    // them (as Win32 menus do) — except on the frame the menu opened, whose press may be the
+    // very click that opened it.
     let pass = ctx.cumulative_pass_nr();
     let shown = sub_key.with("shown");
     // Focus in the menu's own windows is still ours: on macOS and Linux a click in a menu window
@@ -1217,8 +1243,8 @@ fn popup_all<C: Clone>(
         ctx.request_repaint_after(std::time::Duration::from_secs_f64(wait));
     }
     let lost_focus = verdict == FocusVerdict::Left;
-    // A phone (phone.rs): the menus are drawn in the window, so a press there is one away from
-    // them only outside them (the levels drawn this pass).
+    // A phone (phone.rs) and native Wayland (wayland_menus): the menus are drawn in the window,
+    // so a press there is one away from them only outside them (the levels drawn this pass).
     let on_menu = |p: Pos2| {
         (0..4).any(|depth| {
             ctx.data(|d| d.get_temp::<(Rect, u64)>(sub_key.with(("level-rect", depth))))
@@ -1228,7 +1254,7 @@ fn popup_all<C: Clone>(
     let press = ctx.input(|i| i.pointer.any_pressed().then(|| i.pointer.press_origin()));
     let pressed_away = match press {
         None => false,
-        Some(Some(p)) if crate::app::phone::active(ctx) => !on_menu(p),
+        Some(Some(p)) if menus_in_window(ctx) => !on_menu(p),
         Some(_) => true,
     };
     if !first && (lost_focus || ctx.input(|i| i.key_pressed(egui::Key::Escape)) || pressed_away) {
@@ -1580,38 +1606,74 @@ fn place_menu(ctx: &egui::Context, at: Pos2, size: egui::Vec2, parent: Option<Re
     // screens too (scale::work_area has none there): the nearest monitor's work area brought
     // them onto the screen, over the user's work.
     if let Some(area) = crate::scale::work_area(ctx, at) {
-        let (l, t, r, b) = (area.min.x, area.min.y, area.max.x, area.max.y);
-        let mut p = at;
-        if crate::i18n::rtl() {
-            p.x = at.x - size.x;
-            if p.x < l {
-                p.x = match parent {
-                    Some(pr) => pr.right() - 4.0,
-                    None => at.x,
-                };
-            }
-        } else if p.x + size.x > r {
-            p.x = match parent {
-                Some(pr) => pr.left() - size.x + 4.0,
-                None => at.x - size.x,
-            };
-        }
-        if p.y + size.y > b {
-            p.y = match parent {
-                Some(_) => b - size.y,
-                None => at.y - size.y,
-            };
-        }
-        if crate::i18n::rtl() {
-            p.x = p.x.min(r - size.x);
-        }
-        return pos2(p.x.max(l), p.y.max(t));
+        return place_within(area, at, size, parent);
     }
     let _ = parent;
     if crate::i18n::rtl() {
         return pos2(at.x - size.x, at.y);
     }
     at
+}
+
+/// [`place_menu`] for a menu kept inside `area`: the monitor's work area, or the window's own
+/// rect for a menu drawn in the window ([`wayland_menus`], whose window system tells MDM no work
+/// area). Flipped up (or left) of `at` to fit, or for a submenu (`parent`) to the parent's left
+/// side (right, in a right-to-left interface, where `at` is the top-right), and clamped to
+/// `area`.
+fn place_within(area: Rect, at: Pos2, size: egui::Vec2, parent: Option<Rect>) -> Pos2 {
+    let (l, t, r, b) = (area.min.x, area.min.y, area.max.x, area.max.y);
+    let mut p = at;
+    if crate::i18n::rtl() {
+        p.x = at.x - size.x;
+        if p.x < l {
+            p.x = match parent {
+                Some(pr) => pr.right() - 4.0,
+                None => at.x,
+            };
+        }
+    } else if p.x + size.x > r {
+        p.x = match parent {
+            Some(pr) => pr.left() - size.x + 4.0,
+            None => at.x - size.x,
+        };
+    }
+    if p.y + size.y > b {
+        p.y = match parent {
+            Some(_) => b - size.y,
+            None => at.y - size.y,
+        };
+    }
+    if crate::i18n::rtl() {
+        p.x = p.x.min(r - size.x);
+    }
+    pos2(p.x.max(l), p.y.max(t))
+}
+
+/// Whether a menu is drawn in the window it opens from ([`popup_level`]) instead of in a
+/// borderless window of its own: on a phone (the window is the screen) and on native Wayland
+/// ([`wayland_menus`]).
+fn menus_in_window(ctx: &egui::Context) -> bool {
+    crate::app::phone::active(ctx) || wayland_menus()
+}
+
+/// Native Wayland (MDM_WAYLAND=1, View → Window system → Wayland): no program may place a
+/// window there, and the window library has no popup windows (xdg_popup) yet (winit 0.30), so a
+/// menu in a window of its own came up wherever the compositor put it — over the middle of the
+/// main window, not where it was clicked (#1509). Drawn in the window instead, a menu opens
+/// where asked, its levels kept inside the window ([`place_within`]; one taller than the window
+/// is cut at its edge).
+///
+/// Not in a unit test: the choice is the session's, and a test runs in whatever session it was
+/// started in (the way is checked on Wayland for real).
+fn wayland_menus() -> bool {
+    #[cfg(all(target_os = "linux", not(test)))]
+    {
+        crate::unix::on_wayland()
+    }
+    #[cfg(any(not(target_os = "linux"), test))]
+    {
+        false
+    }
 }
 
 /// Whether the menu bar's menus share one window per level ([`menu_viewport`]): on X11 and
@@ -1621,9 +1683,8 @@ fn bar_shares_window() -> bool {
     {
         !crate::unix::on_wayland()
     }
-    // Windows and macOS: one window per menu, as before. Native Wayland (MDM_WAYLAND=1) too: a
-    // program can't move its windows there (winit 0.30 has no popup windows on Wayland), so a
-    // shared window would stay where the first menu opened.
+    // Windows and macOS: one window per menu, as before. Native Wayland: no menu window at all
+    // (the menus are drawn in the window, [`wayland_menus`]), so nothing to share.
     #[cfg(not(target_os = "linux"))]
     {
         false
@@ -1708,6 +1769,31 @@ fn popup_level<C: Clone>(
     font: &dyn Fn(&C) -> Option<egui::FontId>,
     icon: &dyn Fn(&C) -> Option<winui::ItemIcon>,
 ) {
+    let in_window = menus_in_window(ctx);
+    popup_level_in(
+        ctx, kind, id, at, parent, entries, sub_key, result, depth, hint, font, icon, in_window,
+    )
+}
+
+/// [`popup_level`], with `in_window` ([`menus_in_window`]) saying whether the level is drawn in
+/// the calling window (a phone, native Wayland) rather than in a window of its own. A parameter
+/// so a test draws it in the window without a phone or a Wayland session.
+#[allow(clippy::too_many_arguments)]
+fn popup_level_in<C: Clone>(
+    ctx: &egui::Context,
+    kind: MenuKind,
+    id: &str,
+    at: Pos2,
+    parent: Option<Rect>,
+    entries: &[MenuEntry<C>],
+    sub_key: egui::Id,
+    result: &mut Option<C>,
+    depth: usize,
+    hint: &dyn Fn(&C) -> Option<&'static str>,
+    font: &dyn Fn(&C) -> Option<egui::FontId>,
+    icon: &dyn Fn(&C) -> Option<winui::ItemIcon>,
+    in_window: bool,
+) {
     // A system dialog waits for this window to close (winui::start_pick, #615).
     winui::menu_drawn(ctx);
     // A list whose choices have icons: a column for them after the check column (#2008).
@@ -1721,9 +1807,23 @@ fn popup_level<C: Clone>(
     let kb: Option<usize> = ctx
         .data(|d| d.get_temp::<(Option<usize>, Option<usize>)>(kb_key))
         .and_then(|(a, b)| if depth == 0 { a } else { b });
-    let screen = Rect::from_min_size(place_menu(ctx, at, size, parent), size);
-    // Where this level is, this pass: on a phone the menus are in the window, and a press on
-    // them isn't one away from them (`popup`).
+    let screen = Rect::from_min_size(
+        if wayland_menus() {
+            // Drawn in the window, at a point of it: kept inside the window's own rect (Wayland
+            // tells MDM no work area, and the menu must not leave the window it is drawn in).
+            place_within(
+                Rect::from_min_size(Pos2::ZERO, ctx.content_rect().size()),
+                at,
+                size,
+                parent,
+            )
+        } else {
+            place_menu(ctx, at, size, parent)
+        },
+        size,
+    );
+    // Where this level is, this pass: drawn in the window (a phone, native Wayland), a press on
+    // it isn't one away from it (`popup`).
     let pass = ctx.cumulative_pass_nr();
     ctx.data_mut(|d| d.insert_temp(sub_key.with(("level-rect", depth)), (screen, pass)));
     if depth == 1 {
@@ -1747,27 +1847,27 @@ fn popup_level<C: Clone>(
     let mut sub_at: Option<(usize, f32)> = None;
     let vid = menu_viewport(kind, id, depth, bar_shares_window());
     let parent_vid = ctx.viewport_id();
-    // Remembered for hide_menu_windows: the window this level is drawn in, this pass.
-    ctx.data_mut(|d| {
-        let list = d.get_temp_mut_or_default::<Vec<egui::ViewportId>>(menu_windows_key());
-        if !list.contains(&vid) {
-            list.push(vid);
-        }
-    });
+    // Remembered for hide_menu_windows: the window this level is drawn in, this pass. (A level
+    // drawn in the window has none of its own to hide.)
+    if !in_window {
+        ctx.data_mut(|d| {
+            let list = d.get_temp_mut_or_default::<Vec<egui::ViewportId>>(menu_windows_key());
+            if !list.contains(&vid) {
+                list.push(vid);
+            }
+        });
+    }
     // Set when this pass made the new (hidden) window a menu window: shown below. (Elsewhere a
     // menu's window is created visible.)
     let mut styled = false;
-    // A phone (phone.rs): the menu in the window, over everything, where it was placed (egui
-    // places a window of its own itself, and frames it); not a window of the system's.
-    let phone = crate::app::phone::active(ctx);
     let mut draw = |ui: &mut Ui| {
         // Made a menu window in its own pass, before anything is drawn in it (style_popup).
-        if !phone {
+        if !in_window {
             styled = style_popup(&title, PopupLook::Menu);
         }
         // The window's name is the menu's, not the window's internal id (#1407).
         if let Some(name) = menu_frame_name(kind, id)
-            && !phone
+            && !in_window
         {
             crate::winui::name_window(ui, &name);
         }
@@ -2112,7 +2212,7 @@ fn popup_level<C: Clone>(
             y += SLOT;
         }
         #[cfg(windows)]
-        if !phone && !crate::win32::windows_11() {
+        if !in_window && !crate::win32::windows_11() {
             // Before Windows 11 the system draws no border around this popup (DWMWA_BORDER_COLOR
             // is Windows 11's, which keeps its own with its rounding and shadow).
             painter.rect_stroke(
@@ -2123,7 +2223,10 @@ fn popup_level<C: Clone>(
             );
         }
     };
-    if phone {
+    if in_window {
+        // In the window, over everything in it, where it was placed (egui places a window of its
+        // own itself, and frames it): a phone (phone.rs), and native Wayland, whose window
+        // system can place no window of MDM's ([`wayland_menus`]).
         egui::Area::new(egui::Id::unique(vid))
             .order(egui::Order::Tooltip)
             .fixed_pos(screen.min)
@@ -2149,7 +2252,7 @@ fn popup_level<C: Clone>(
             screen.max.x - 6.0
         };
         let at = pos2(x, screen.min.y + slot_y - 3.0);
-        popup_level(
+        popup_level_in(
             ctx,
             kind,
             id,
@@ -2162,6 +2265,7 @@ fn popup_level<C: Clone>(
             hint,
             font,
             icon,
+            in_window,
         );
     }
 }
@@ -3163,7 +3267,6 @@ mod tests {
         FOCUS_GRACE, FocusVerdict, MenuBarEvent, MenuEntry, MenuFocus, MenuKind, heading_into,
         item_at, menu_viewport, menu_windows_key, menubar_next,
     };
-    #[cfg(target_os = "linux")]
     use egui::vec2;
     use egui::{Rect, pos2};
 
@@ -3194,6 +3297,95 @@ mod tests {
         let size = size / 2.0;
         let placed = super::place_menu(&ctx, at, size, None);
         assert!(scaled.contains_rect(Rect::from_min_size(placed, size)));
+    }
+
+    /// A menu drawn in the window itself (native Wayland, [`super::wayland_menus`]) is placed in
+    /// the window's own points and kept inside it: a click near its bottom right opens the menu
+    /// up and to the left, a submenu flips to its parent's left side, and a menu taller than the
+    /// window starts at its top.
+    #[test]
+    fn a_menu_drawn_in_the_window_stays_inside_it() {
+        let window = Rect::from_min_size(pos2(0.0, 0.0), vec2(600.0, 400.0));
+        let size = vec2(200.0, 150.0);
+        let at = pos2(580.0, 390.0);
+        let placed = super::place_within(window, at, size, None);
+        assert_eq!(
+            placed,
+            pos2(380.0, 240.0),
+            "up and to the left of the click"
+        );
+        assert!(window.contains_rect(Rect::from_min_size(placed, size)));
+        // A submenu of a parent at the right edge opens to its left, at the slot's top.
+        let parent = Rect::from_min_size(pos2(380.0, 100.0), vec2(200.0, 150.0));
+        let placed = super::place_within(window, pos2(574.0, 140.0), size, Some(parent));
+        assert_eq!(placed, pos2(184.0, 140.0));
+        // A menu taller than the window starts at its top (its end is cut at the window's edge).
+        let tall = vec2(200.0, 500.0);
+        let placed = super::place_within(window, pos2(100.0, 390.0), tall, None);
+        assert_eq!(placed.y, 0.0);
+    }
+
+    /// A menu drawn in the window itself (native Wayland) takes the pointer in the window's own
+    /// pass: a click on one of its items chooses it (#1509).
+    #[test]
+    fn a_menu_drawn_in_the_window_chooses_the_item_clicked() {
+        let [a, b] = ["a", "b"]; // not texts to translate (tools/i18n/extract.py)
+        let entries: Vec<MenuEntry<u8>> = vec![
+            MenuEntry::Item(a, 0, true, false),
+            MenuEntry::Sep,
+            MenuEntry::Item(b, 1, true, false),
+        ];
+        let ctx = egui::Context::default();
+        let sub_key = egui::Id::unique(("popup-sub", "t-in-window"));
+        let mut t = 0.0;
+        let chosen = std::cell::Cell::new(None);
+        let mut pass = |events: Vec<egui::Event>| {
+            t += 0.016;
+            let raw = egui::RawInput {
+                time: Some(t),
+                screen_rect: Some(Rect::from_min_size(pos2(0.0, 0.0), vec2(1200.0, 800.0))),
+                events,
+                ..Default::default()
+            };
+            let mut out = ctx.run_ui(raw, |ui| {
+                let mut result = None;
+                super::popup_level_in(
+                    ui.ctx(),
+                    MenuKind::Context,
+                    "t-in-window",
+                    pos2(100.0, 100.0),
+                    None,
+                    &entries,
+                    sub_key,
+                    &mut result,
+                    0,
+                    &|_| None,
+                    &|_| None,
+                    &|_| None,
+                    true,
+                );
+                if result.is_some() {
+                    chosen.set(result);
+                }
+            });
+            out.textures_delta.clear();
+        };
+        pass(Vec::new());
+        let o = ctx
+            .data(|d| d.get_temp::<egui::Pos2>(sub_key.with(("origin", 0usize))))
+            .expect("drawn");
+        // "b": below "a" (3..25) and the separator (25..34), at 34..56.
+        let on_b = o + vec2(60.0, 45.0);
+        let button = |pressed| egui::Event::PointerButton {
+            pos: on_b,
+            button: egui::PointerButton::Primary,
+            pressed,
+            modifiers: Default::default(),
+        };
+        pass(vec![egui::Event::PointerMoved(on_b), button(true)]);
+        assert_eq!(chosen.get(), None, "pressed, not released");
+        pass(vec![button(false)]);
+        assert_eq!(chosen.get(), Some(1), "the item under the click");
     }
 
     /// #277: on X11 the menu bar's menus share one window per level, so going from title to
