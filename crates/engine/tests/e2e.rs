@@ -2831,6 +2831,11 @@ async fn a_file_that_changes_in_the_first_burst_fails_by_its_digest() {
     };
     let err = Download::start(req, fast_opts()).wait().await.unwrap_err();
     assert!(matches!(err, mdm_engine::Error::FileChanged), "{err}");
+    // The server logs an answer once its body is dropped, which may come after the download
+    // has failed (on GitHub's Linux arm64 runner the log had none of the ranged requests yet).
+    tokio::time::timeout(SETTLE, s.settled())
+        .await
+        .expect("every request ends");
     // The ranged requests were all answered whole, with the next version: none was a part.
     let ranged: Vec<_> = s.log().into_iter().filter(|e| e.range.is_some()).collect();
     assert!(!ranged.is_empty(), "no ranged request was sent");
