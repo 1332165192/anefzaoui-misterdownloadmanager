@@ -3791,6 +3791,8 @@ mod tests {
             ("videodlg.rs", 1),
             ("videophone.rs", 1),
         ];
+        // Split, so this test's own text isn't counted.
+        let go = concat!("Style::", "Go");
         let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
         let mut found = Vec::new();
         for entry in std::fs::read_dir(&dir).unwrap() {
@@ -3804,7 +3806,7 @@ mod tests {
                 .lines()
                 .filter(|l| !l.trim_start().starts_with("//"))
                 .map(|l| {
-                    l.match_indices("Style::Go")
+                    l.match_indices(go)
                         .filter(|(at, m)| {
                             l[at + m.len()..]
                                 .chars()
