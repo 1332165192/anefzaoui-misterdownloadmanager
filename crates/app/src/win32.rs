@@ -8250,9 +8250,10 @@ pub fn thread_id() -> u32 {
     unsafe { windows_sys::Win32::System::Threading::GetCurrentThreadId() }
 }
 
-/// Give this process's working set back to the system while the window is hidden (#72): the
-/// pages go to the standby list, still in RAM, and come back on first touch (soft faults, no
-/// disk). What Task Manager's "Memory" column shows for a tray app is this working set.
+/// Give this process's working set back to the system while every window is out of sight
+/// (#72, #2446: hidden to the tray or minimized): the pages go to the standby list, still in
+/// RAM, and come back on first touch (soft faults, no disk). What Task Manager's "Memory" column
+/// shows for a tray app is this working set.
 pub fn trim_working_set() {
     use windows_sys::Win32::System::ProcessStatus::EmptyWorkingSet;
     use windows_sys::Win32::System::Threading::GetCurrentProcess;
