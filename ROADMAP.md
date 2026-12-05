@@ -583,6 +583,9 @@ Bug fixes from the first days of 0.5.0, a Safari extension, and more file types.
 
 Everything below ships together, in version 0.6.0, the next release.
 
+- ✅ The screenshots' demo ZIP is a real archive, so the list in the pictures no longer shows it
+  as Damaged after the archive test ([#1661](https://github.com/anefzaoui/misterdownloadmanager/issues/1661))
+
 - ✅ Android: a torrent's files as folders when adding it and on its Torrent files page: a check
   box per folder that takes or leaves it whole, a search, filters by kind (audio, video, pictures,
   archives, other), Select all, Select none and Invert, what is chosen in a bar at the bottom, and
