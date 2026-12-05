@@ -76,6 +76,7 @@ mod schemes;
 mod scrollbar;
 mod secrets;
 mod selection;
+mod selfcheck;
 mod settings;
 // The offer of Mesa's software renderer (#476): Windows only, where WARP draws without a card;
 // Linux and macOS have their own software OpenGL.
@@ -172,6 +173,15 @@ pub fn app_picture() -> std::sync::Arc<egui::IconData> {
         std::sync::Arc::new(eframe::icon_data::from_png_bytes(png).unwrap_or_default())
     })
     .clone()
+}
+
+/// Hands off the person's computer: nothing opens in their browser, file manager or programs
+/// ([`launch`]). An off-screen run ([`offscreen`]) logs what would have opened instead, and so do
+/// this crate's own tests, which run on a computer someone is using: the expired-link tests
+/// opened their test server's `http://127.0.0.1:<port>/page` in that person's browser. (The
+/// clipboard needs no such rule: tests write only a private one, `win32::private_clipboard`.)
+pub fn hands_off() -> bool {
+    offscreen() || cfg!(test)
 }
 
 /// MDM_OFFSCREEN=1, for screenshots and checks (tools/lab/docs-shots.ps1): every window opens
@@ -421,6 +431,11 @@ pub fn can_start_in_tray() -> bool {
 
 /// The desktop program (`main.rs`).
 pub fn main() -> std::process::ExitCode {
+    // Setup's check that MDM can run here (#2544): before anything of the app starts, so it
+    // opens no window and never touches the data folder.
+    if selfcheck::asked() {
+        return selfcheck::main();
+    }
     renderer::mark_start();
     // PAC's myIpAddress from the routing table, not a UDP socket (a firewall prompt, #35).
     #[cfg(windows)]

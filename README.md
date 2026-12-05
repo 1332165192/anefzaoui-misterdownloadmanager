@@ -71,6 +71,11 @@
 | 🚀 [Download](#download) | ⚡ [Why switch](#why-switch-from-idm) | 🖼️ [Screenshots](#screenshots) | ✨ [Getting started](docs/getting-started.md) | 📜 [Help and tutorials](docs/README.md) |
 | --- | --- | --- | --- | --- |
 
+<p align="center">
+  <b>📱 MDM for Android: coming soon to Google Play</b><br>
+  <a href="#on-android-a-preview-built-from-source"><img src="docs/images/android-play-shots.webp" width="920" alt="Mister Download Manager on Android: the download list, a video's quality picker, a torrent's files, resuming after a drop, queues and the scheduler, the built-in browser finding a video, and the same app on a computer"></a>
+</p>
+
 ## Why switch from IDM?
 
 **Same window you know. Your downloads finish sooner. And it costs nothing.**
@@ -201,7 +206,8 @@ on in the background with their notifications, and links shared to it from other
 its own web browser, with tabs, private tabs and an ad and tracker blocker that is on to begin
 with (Brave's adblock-rust over EasyList and EasyPrivacy, a shield per site to turn it off),
 whose downloads and videos go straight to MDM ([docs/android-browser.md](docs/android-browser.md)). It isn't
-in the releases yet: to try it now, build it from source ([android/README.md](android/README.md)).
+in the releases yet, and it's coming soon to Google Play: to try it now, build it from source
+([android/README.md](android/README.md)).
 
 ## 🌍 In your language
 

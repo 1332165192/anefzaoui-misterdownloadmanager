@@ -48,6 +48,8 @@
   --go-ink: #08200b;
   --link: #0d58c9;
   --stamp: #1b7a26;
+  /* GitHub's mark, as GitHub's brand rules allow it: black, or white on dark stock. */
+  --gh-mark: #000000;
   --shadow-sheet: 0 1px 0 rgba(6, 22, 60, .14), 0 16px 32px -14px rgba(4, 18, 52, .5);
   --shadow-lift: 0 2px 0 rgba(6, 22, 60, .16), 0 28px 48px -18px rgba(3, 14, 44, .6);
   /* The hero card: a contact shadow and a long soft one, cast down and away from the light. */
@@ -71,7 +73,7 @@
     color-scheme: dark;
     --board: #0c1a33; --board-deep: #081226; --board-edge: #1c2e52; --on-board: #f2f5fb; --on-board-2: #c3cde0;
     --paper: #11151d; --paper-2: #192030; --ink: #eef1f6; --ink-2: #c3cad6; --ink-3: #98a1b1; --line: #2a3242;
-    --link: #86b6ff; --stamp: #6bdb6e;
+    --link: #86b6ff; --stamp: #6bdb6e; --gh-mark: #ffffff;
     --shadow-sheet: 0 1px 0 rgba(0, 0, 0, .5), 0 18px 36px -16px rgba(0, 0, 0, .8);
     --shadow-lift: 0 2px 0 rgba(0, 0, 0, .5), 0 30px 50px -18px rgba(0, 0, 0, .9);
     --shadow-card: 0 1px 1px rgba(0, 0, 0, .5), 0 6px 10px -4px rgba(0, 0, 0, .55), 18px 34px 50px -16px rgba(0, 0, 0, .75), 40px 70px 90px -40px rgba(0, 0, 0, .7);
@@ -82,7 +84,7 @@
   color-scheme: dark;
   --board: #0c1a33; --board-deep: #081226; --board-edge: #1c2e52; --on-board: #f2f5fb; --on-board-2: #c3cde0;
   --paper: #11151d; --paper-2: #192030; --ink: #eef1f6; --ink-2: #c3cad6; --ink-3: #98a1b1; --line: #2a3242;
-  --link: #86b6ff; --stamp: #6bdb6e;
+  --link: #86b6ff; --stamp: #6bdb6e; --gh-mark: #ffffff;
   --shadow-sheet: 0 1px 0 rgba(0, 0, 0, .5), 0 18px 36px -16px rgba(0, 0, 0, .8);
   --shadow-lift: 0 2px 0 rgba(0, 0, 0, .5), 0 30px 50px -18px rgba(0, 0, 0, .9);
   --shadow-card: 0 1px 1px rgba(0, 0, 0, .5), 0 6px 10px -4px rgba(0, 0, 0, .55), 18px 34px 50px -16px rgba(0, 0, 0, .75), 40px 70px 90px -40px rgba(0, 0, 0, .7);
@@ -1650,6 +1652,127 @@ html[lang|="it"] .said-tr[data-same="it"], html[lang|="tr"] .said-tr[data-same="
   .rate-bars li { grid-template-columns: 2.2em minmax(0, 1fr) 3em 4.4em; gap: 10px; }
   .rate-star { width: 48px; height: 48px; }
   .rate-star svg { width: 36px; height: 36px; }
+}
+
+/* ---- The coming release: a strip of label stock over every page (build.py announce_bar) -------- */
+/* The Coming sticker's grammar at page width: paper, ink, a dashed rule (in transit, not delivered),
+   the clock. Never green. It scrolls away with the page; the header stays. Hidden for good by its
+   close button, before the first paint (THEME_SCRIPT), so nothing jumps. */
+.ann { position: relative; background: var(--paper); color: var(--ink); border-bottom: 1.5px dashed color-mix(in srgb, var(--ink) 50%, transparent); }
+.ann-inner { display: flex; align-items: center; gap: 12px; min-height: 46px; padding-block: 7px; }
+.ann-ico { flex: none; width: 18px; height: 18px; }
+.ann-text { flex: 1; min-width: 0; font-size: 14.5px; line-height: 1.45; color: var(--ink-2); }
+.ann-text b { color: var(--ink); font-size: 15.5px; font-weight: 800; font-stretch: 86%; }
+.ann-text a { color: var(--link); font-weight: 650; }
+.ann-feats a { font-weight: 650; }
+.ann-x { flex: none; width: 34px; height: 34px; margin-inline-end: -8px; }
+.ann-x svg { width: 18px; height: 18px; }
+.ann-off .ann { display: none; }
+@media (max-width: 720px) {
+  .ann-inner { gap: 10px; align-items: flex-start; }
+  .ann-ico { margin-top: 3px; }
+  .ann-text { font-size: 13.5px; }
+  .ann-text b { font-size: 14.5px; }
+}
+
+/* ---- The star: the ask set large, GitHub's star button drawn as big (build.py star_band) -------- */
+/* The ask on one line, the button under it as big, the why beside the button. */
+.star-inner { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 24px clamp(24px, 3.5vw, 48px); }
+.star-head { grid-column: 1 / -1; }
+.star-head, .star-btn { font-size: clamp(40px, 6vw, 84px); }
+.star-head { font-weight: 900; font-stretch: 70%; line-height: .98; letter-spacing: -.02em; }
+/* Label stock with an ink rule between the ask and the count, as GitHub's own button splits them. */
+.star-btn {
+  display: inline-flex; align-items: stretch; border-radius: .16em; overflow: hidden;
+  background: var(--paper); color: var(--ink); box-shadow: var(--shadow-lift);
+  font-weight: 900; font-stretch: 72%; line-height: 1; letter-spacing: -.01em; text-decoration: none;
+  transition: transform .2s cubic-bezier(.16, 1, .3, 1), background-color .15s ease;
+}
+.star-btn:hover { transform: translateY(-3px); text-decoration: none; }
+.star-btn:active { transform: translateY(1px); }
+.star-btn:focus-visible { outline: 3px solid var(--on-board); outline-offset: 4px; border-radius: .16em; }
+.star-act, .star-n { display: inline-flex; align-items: center; gap: .2em; padding: .2em .3em .22em; }
+.star-act { padding-inline-start: .26em; }
+.star-btn:hover .star-act { background: var(--paper-2); }
+.gh-mark { flex: none; width: .74em; height: .74em; fill: var(--gh-mark); }
+.star-n { border-inline-start: max(2px, .03em) solid var(--ink); font-variant-numeric: tabular-nums; }
+.star-n svg { flex: none; width: .6em; height: .6em; }
+.star-btn { justify-self: start; }
+.star-fine { max-width: 44ch; font-size: 18px; line-height: 1.5; color: var(--on-board-2); }
+@media (max-width: 720px) {
+  .star-inner { grid-template-columns: minmax(0, 1fr); }
+  .star-fine { font-size: 16.5px; }
+}
+
+/* ---- The Android app: two editions, the home page's section, its own page --------------------- */
+/* Its two editions side by side (build.py editions): neither is out yet, so both are stickers in
+   transit (dashed, never green), each with what sets it apart in words and a face drawn in line. */
+.editions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; max-width: 660px; margin-top: 28px; }
+.ed {
+  display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 14px;
+  padding: 16px 18px 17px; border-radius: 12px; background: var(--paper); color: var(--ink); text-decoration: none;
+  box-shadow: var(--shadow-sheet); outline: 1.5px dashed var(--ink); outline-offset: -6px;
+  transition: transform .2s cubic-bezier(.16, 1, .3, 1);
+}
+.ed:hover { transform: translateY(-3px); text-decoration: none; }
+.ed:focus-visible { outline: 3px solid var(--on-board); outline-offset: 3px; }
+.ed-face { width: 46px; height: 46px; fill: currentColor; }
+.ed-words { display: grid; gap: 3px; min-width: 0; }
+.ed-words small { font-size: 12px; font-weight: 750; font-stretch: 74%; letter-spacing: .045em; text-transform: uppercase; line-height: 1.3; color: var(--ink-3); }
+.ed-words b { font-size: 24px; font-weight: 850; font-stretch: 76%; line-height: 1.05; }
+.ed-words span { font-size: 14.5px; line-height: 1.4; color: var(--ink-2); }
+.ed-which { max-width: 62ch; margin-top: 14px; font-size: 15.5px; line-height: 1.5; color: var(--on-board-2); }
+.ed-which b { color: var(--on-board); }
+@media (max-width: 560px) { .editions { grid-template-columns: minmax(0, 1fr); } }
+
+.droid-home { display: grid; grid-template-columns: minmax(0, 6fr) minmax(0, 5fr); gap: clamp(28px, 4.5vw, 72px); align-items: start; }
+.droid-home .sec-intro { margin-bottom: 28px; }
+.droid-label .fields dd { font-size: 15.5px; }
+.droid-sheet { margin: 0; }
+.droid-sheet img { width: 100%; border-radius: 10px; box-shadow: var(--shadow-lift); }
+.droid-sheet figcaption, .droid-legal .fine { margin-top: 12px; font-size: 13.5px; color: var(--on-board-2); }
+
+/* /android.html: its own first view, the Play poster as the parcel with a label stuck to its foot. */
+.droid-hero { padding: clamp(28px, 4vw, 48px) 0 0; }
+.droid-hero-inner { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: clamp(28px, 5vw, 80px); align-items: center; }
+.droid-hero h1 { max-width: 13ch; font-size: clamp(44px, 6.2vw, 88px); font-weight: 900; font-stretch: 70%; line-height: .96; letter-spacing: -.02em; }
+.droid-hero .lede { max-width: 60ch; margin-top: 22px; font-size: 19px; line-height: 1.55; }
+.droid-src { margin-top: 18px; font-size: 15.5px; color: var(--on-board-2); }
+.droid-src a, .droid-get .fine a { color: var(--on-board); font-weight: 650; }
+.droid-parcel { position: relative; justify-self: center; width: min(100%, 400px); padding-bottom: 28px; }
+.droid-poster, .droid-shot { margin: 0; }
+.droid-poster img, .droid-shot img { width: 100%; border-radius: 16px; box-shadow: var(--shadow-lift); }
+.droid-label-card { position: absolute; inset-inline-start: -64px; bottom: 0; z-index: 1; width: 280px; transform: rotate(-2deg); transform-origin: 30% 80%; box-shadow: var(--shadow-card); }
+[dir="rtl"] .droid-label-card { transform: rotate(2deg); }
+.droid-label-card .wb-band img { width: 32px; height: 32px; }
+.droid-label-card .fields dd { font-size: 15px; }
+/* Section by section: the picture on one side, what it shows on the other, sides taking turns. */
+.droid-row-inner { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: clamp(32px, 6vw, 96px); align-items: center; }
+.droid-row.flip .droid-row-inner { grid-template-columns: minmax(0, 6fr) minmax(0, 5fr); }
+.droid-row.flip .droid-shot { order: 2; }
+.droid-shot { justify-self: center; width: min(100%, 380px); }
+.droid-copy h2 { font-size: clamp(34px, 4.4vw, 58px); font-weight: 850; font-stretch: 74%; letter-spacing: -.012em; }
+.droid-copy > p { max-width: 56ch; margin-top: 18px; font-size: 19px; line-height: 1.55; }
+.droid-copy code, .droid-get code { padding: .08em .35em; border-radius: 4px; background: color-mix(in srgb, var(--on-board) 14%, transparent); }
+.droid-points { max-width: 56ch; margin: 26px 0 0; padding: 0; list-style: none; border-top: 1.5px solid color-mix(in srgb, var(--on-board) 60%, transparent); }
+.droid-points li { padding: 12px 0 13px; border-bottom: 1px solid color-mix(in srgb, var(--on-board) 26%, transparent); font-size: 16px; line-height: 1.5; color: var(--on-board-2); }
+.droid-points b, .droid-copy b { color: var(--on-board); font-weight: 700; }
+.droid-act { margin-top: 28px; }
+.droid-fields dd { font-size: 16px; font-weight: 600; }
+.droid-fields code { font-size: .9em; }
+.droid-get-inner { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(28px, 4.5vw, 72px); align-items: start; }
+.droid-get-inner .sec-intro { margin-bottom: 0; }
+.droid-get-act .editions { margin-top: 0; }
+.dl-android { margin-top: 24px; }
+.dl-android a { color: var(--link); font-weight: 650; }
+@media (max-width: 980px) {
+  .droid-home, .droid-hero-inner, .droid-row-inner, .droid-row.flip .droid-row-inner, .droid-get-inner { grid-template-columns: minmax(0, 1fr); }
+  .droid-sheet { max-width: 560px; }
+  .droid-row.flip .droid-shot { order: 0; }
+  .droid-shot { justify-self: start; width: min(72vw, 330px); }
+  .droid-parcel { justify-self: start; width: min(100%, 330px); padding-bottom: 0; }
+  .droid-label-card { position: relative; inset: auto; width: min(100%, 300px); margin: -64px 0 0 auto; transform: rotate(1.2deg); }
+  [dir="rtl"] .droid-label-card { margin: -64px auto 0 0; transform: rotate(-1.2deg); }
 }
 
 /* ---- Other languages (tools/website/sitei18n.py)------------------------------------------------ */

@@ -2244,6 +2244,44 @@ mod tests {
         assert!(!heights.is_empty(), "no video in {:?}", v.title);
     }
 
+    /// Live (#2557): `MDM_LIVE_YTDLP=<yt-dlp> MDM_LIVE_PAGE=<TikTok video page> cargo test -p
+    /// mdm-tools live_look_up_from_a_phones_browser -- --ignored --nocapture`. The Download
+    /// video window's look-up for a page open in MDM's phone browser, with the context it hands
+    /// over: the page as the Referer and Android's WebView's User-Agent. TikTok answered yt-dlp
+    /// asking as the phone with "Video not available, status code 0".
+    #[test]
+    #[ignore]
+    fn live_look_up_from_a_phones_browser() {
+        let exe =
+            std::path::PathBuf::from(std::env::var("MDM_LIVE_YTDLP").expect("MDM_LIVE_YTDLP"));
+        let page = std::env::var("MDM_LIVE_PAGE").expect("MDM_LIVE_PAGE");
+        let browser = proc::FromBrowser {
+            referer: Some(page.clone()),
+            user_agent: Some(
+                "Mozilla/5.0 (Linux; Android 14; K; wv) AppleWebKit/537.36 (KHTML, like Gecko) \
+                 Version/4.0 Chrome/150.0.0.0 Mobile Safari/537.36"
+                    .into(),
+            ),
+            ..Default::default()
+        };
+        let (looked, _) = look_up_kept(&exe, &page, &browser).unwrap_or_else(|e| panic!("{e}"));
+        let Looked::Video(v) = looked else {
+            panic!("a list, not the video");
+        };
+        let heights: std::collections::BTreeSet<u32> = v
+            .formats
+            .iter()
+            .filter(|f| f.video)
+            .filter_map(|f| f.height)
+            .collect();
+        println!(
+            "{:?}: {} formats, video heights {heights:?}",
+            v.title,
+            v.formats.len()
+        );
+        assert!(!heights.is_empty(), "no video in {:?}", v.title);
+    }
+
     /// #695: a plain file a server's program sends (`stream.php`), as yt-dlp's generic reader
     /// answers for it: the format id is the type's subtype, the extension the address's. It gets
     /// its file's type: the `file=` value's, else the type's; a real one stays.

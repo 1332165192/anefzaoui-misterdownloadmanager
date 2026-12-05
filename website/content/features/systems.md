@@ -84,6 +84,14 @@ windows on Linux yet; and native Wayland windows can't place menus, so XWayland 
 default. macOS stays experimental: its builds are made and tested by GitHub Actions, not yet on a
 Mac of ours.
 
+## On a phone: Android
+
+<!--@coming 0.6.0-->
+
+MDM comes to Android phones and tablets with version 0.6.0 (Android 8.0 or later), in two
+editions: on Google Play, without downloads from YouTube, and as an APK from GitHub, with
+everything. The [Android app's page](/android.html) shows it screen by screen.
+
 ## Smaller Mac downloads, lighter Linux updates
 
 <!--@coming 0.5-->
