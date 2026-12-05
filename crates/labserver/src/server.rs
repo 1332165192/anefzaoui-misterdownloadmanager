@@ -493,7 +493,7 @@ impl LabServer {
             .route("/idx/{style}/{*rest}", get(index))
             // ZIPs whose files are taken out one by one (#1775, `zip`).
             .route("/zip/{name}", get(zipped))
-        .route("/zipgen/{size}/{name}", get(zipped_of_size))
+            .route("/zipgen/{size}/{name}", get(zipped_of_size))
             // A fake GitHub: its API rate limited, its release pages (#1337, `github`).
             .route("/gh/api/{*rest}", get(crate::github::api))
             .route(
