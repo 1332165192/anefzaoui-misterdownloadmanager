@@ -2803,6 +2803,10 @@ mod mode_tests {
     /// (Files that aren't there: the classic look stays, as the other tests expect it.)
     #[test]
     fn a_theme_file_picked_is_read_beside_the_window_thread() {
+        // Taking the pick clears the pywal file followed: not while its own test checks it.
+        let _one_at_a_time = crate::themefile::PYWAL_TEST
+            .lock()
+            .unwrap_or_else(|e| e.into_inner());
         let ctx = egui::Context::default();
         let dir = tempfile::tempdir().unwrap();
         let first = dir.path().join("first.toml").display().to_string();

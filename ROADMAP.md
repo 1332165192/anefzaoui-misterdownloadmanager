@@ -2856,6 +2856,8 @@ Everything below ships together, in version 0.6.0, the next release.
   fails midway is always asked again, however slow the site's first answer; the Refresh download
   address check accepts a download that already finished when it looks; and the slow-flush check
   judges the disk it models, not the runner's own busy disk
+- ✅ Tests: the check that a theme follows pywal's colour file when `wal` writes it again no
+  longer fails now and then, when the theme-picking test ran beside it and cleared what it checks
 
 ## Being worked on
 
