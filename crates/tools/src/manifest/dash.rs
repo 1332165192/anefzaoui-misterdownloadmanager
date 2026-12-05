@@ -1606,12 +1606,11 @@ fn unescape_xml(s: &str, work: &mut u64) -> Option<String> {
                         && hex.bytes().all(|c| c.is_ascii_hexdigit()))
                     .then(|| u32::from_str_radix(hex, 16).ok())
                     .flatten()?
-                } else if let Some(dec) = ent.strip_prefix('#') {
+                } else {
+                    let dec = ent.strip_prefix('#')?;
                     (!dec.is_empty() && dec.len() <= 10 && dec.bytes().all(|c| c.is_ascii_digit()))
                         .then(|| dec.parse::<u32>().ok())
                         .flatten()?
-                } else {
-                    return None;
                 };
                 char::from_u32(code).filter(|&c| xml_char(c))?
             }
