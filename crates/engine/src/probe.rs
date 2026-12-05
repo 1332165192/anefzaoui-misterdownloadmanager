@@ -15,11 +15,14 @@
 //!   counts are handed in), so its decisions are unit-tested without a
 //!   network, and `tests/probe_lab.rs` runs it against the lab server.
 //!
-//! The fourth caution — keying what is learned by host and port — is *not*
-//! met here: `HostLimits` is keyed by host alone, as the refusal caps have
-//! always been (download.rs looks `cap()` up by `host_str()`), and changing
-//! the key is a wider change than this prototype makes. Noted in the
-//! prototype record as a known gap.
+//! The fourth caution — keying what is learned by host and port — is met
+//! in [`crate::hosts::key_for`]: every lookup and record in download.rs
+//! goes through it. The key is taken from the download's target, the
+//! address after redirects, so what is learned is filed under the host
+//! that actually serves the file (a GitHub release link's optimum lands
+//! on its CDN host, not on github.com). If that target is switched
+//! mid-download, the probe here is voided instead: speeds measured
+//! across the switch are no single host's measurement.
 //!
 //! What is learned is committed only once it is believed: when the download
 //! finishes, or once the settled count has held for [`STEADY`] of steady
