@@ -576,7 +576,7 @@ Everything below ships together, in version 0.6.0, the next release.
 - ✅ Read-only addresses, paths and values can be selected and copied like normal text: a caret,
   drag and Shift+arrows, double-click for all of it, right-click Copy and Select all, Ctrl+C; a
   value cut with "..." copies whole; on the phone, hold a value to copy it
-  ([discussion #2527](https://github.com/anefzaoui/misterdownloadmanager/discussions/2527))
+  ([#2566](https://github.com/anefzaoui/misterdownloadmanager/issues/2566), [discussion #2527](https://github.com/anefzaoui/misterdownloadmanager/discussions/2527))
 
 - ✅ Tests: the browser popup's icon test waits for the system's answer instead of a 5-second clock
 

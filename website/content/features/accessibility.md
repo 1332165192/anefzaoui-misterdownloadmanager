@@ -43,6 +43,16 @@ all. The [keyboard shortcuts](keyboard-shortcuts.md) page has the same list, win
 Focus rings appear when you use the keyboard, and the focus moves on, or comes back, when a
 button greys itself or Escape closes a drop-down, so **Tab** never starts over at the top.
 
+## Copy any address or value
+
+<!--@coming 0.6.0-->
+
+A download's address, its folder, its status, a failure's reason: every value MDM shows, in
+**Properties**, the progress window and the dialogs, selects like text. Drag across part of it,
+double-click to select all of it, or **Tab** to it, then **Ctrl+C** or right-click → **Copy**. A
+long address cut with "..." shows whole once you click it, and copies whole. A screen reader
+reads each one as a read-only text box, with its name. On a phone, hold a value to copy it.
+
 ## Every row, and easier to read
 
 <!--@coming 0.5-->

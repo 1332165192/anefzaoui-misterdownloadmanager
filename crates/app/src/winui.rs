@@ -439,6 +439,12 @@ fn note_caption(p: &Painter, s: &str, drawn: Rect) {
 /// The caption that names `control` (screen rect): painted this pass just before it, at its
 /// leading side on the same row or right above it. Taken once.
 fn caption_for(ctx: &egui::Context, control: Rect) -> Option<String> {
+    caption_at(ctx, control, true)
+}
+
+/// [`caption_for`], from the same row only when not `above`: a value's caption ("Type:" before
+/// it), never the line of text that happens to be over it.
+fn caption_at(ctx: &egui::Context, control: Rect, above: bool) -> Option<String> {
     let key = caption_key(ctx);
     let (s, at, pass) = ctx.data(|d| d.get_temp::<(String, Rect, u64)>(key))?;
     if pass != ctx.cumulative_pass_nr() {
@@ -447,8 +453,11 @@ fn caption_for(ctx: &egui::Context, control: Rect) -> Option<String> {
     // In English (a right-to-left window has its captions at the right).
     let (c, b) = (rect(control), rect(at));
     let same_row = b.right() <= c.left() + 4.0 && b.bottom() > c.top() && b.top() < c.bottom();
-    let above = b.bottom() <= c.top() + 3.0 && b.bottom() >= c.top() - 24.0 && b.left() < c.right();
-    if !(same_row || above) {
+    let over = above
+        && b.bottom() <= c.top() + 3.0
+        && b.bottom() >= c.top() - 24.0
+        && b.left() < c.right();
+    if !(same_row || over) {
         return None;
     }
     ctx.data_mut(|d| d.remove::<(String, Rect, u64)>(key));
@@ -3199,16 +3208,14 @@ fn readonly_box(
     }
 }
 
-/// `s` without the marks that keep its direction apart from the text around it
-/// ([`crate::i18n::ltr`], [`crate::i18n::isolate`]): the value itself, for the clipboard.
+/// `s` without the isolates MDM wraps a value in to keep its direction apart from the text
+/// around it ([`crate::i18n::ltr`], [`crate::i18n::isolate`]: LRI, RLI, FSI, PDI): the value
+/// itself, for the clipboard. Only those: the older marks and overrides (U+200E/F, U+202A–202E)
+/// can be part of the value (a file name holding a right-to-left override) and are copied as
+/// they are.
 pub fn without_isolates(s: &str) -> String {
     s.chars()
-        .filter(|c| {
-            !matches!(
-                c,
-                '\u{2066}'..='\u{2069}' | '\u{202A}'..='\u{202E}' | '\u{200E}' | '\u{200F}'
-            )
-        })
+        .filter(|c| !matches!(c, '\u{2066}'..='\u{2069}'))
         .collect()
 }
 
@@ -3226,6 +3233,10 @@ pub fn select_text_for_shot(spec: &str) {
 
 /// The selection [`select_text_for_shot`] asked for in `value` (once), in characters.
 fn take_select_for_shot(value: &str) -> Option<(usize, usize)> {
+    // Off-screen test copies only: no lock per line per frame anywhere else.
+    if !crate::offscreen() {
+        return None;
+    }
     let mut want = SELECT_FOR_SHOT.lock().unwrap_or_else(|e| e.into_inner());
     let spec = want.as_deref()?;
     let (part, range) = spec.split_once('@').unwrap_or((spec, ""));
@@ -3456,7 +3467,8 @@ fn select_line(ui: &mut Ui, line: &SelectLine<'_>) -> (Response, Rect, bool) {
         .layouter(&mut layouter)
         .return_key(None)
         .desired_width(inner.width());
-    if let Some((a, b)) = take_select_for_shot(value) {
+    let shot_range = take_select_for_shot(value);
+    if let Some((a, b)) = shot_range {
         let mut state = egui::text_edit::TextEditState::load(&ctx, id).unwrap_or_default();
         state
             .cursor
@@ -3481,6 +3493,13 @@ fn select_line(ui: &mut Ui, line: &SelectLine<'_>) -> (Response, Rect, bool) {
     keep_selection_on_right_click(&resp, false, before);
     // A double-click selects the whole value (egui's selects a word: a part of an address).
     if resp.double_clicked() {
+        select_all_text(&ctx, id, value);
+    }
+    // A press on a value shown cut in its middle: the box under it holds the whole value, whose
+    // characters there aren't the ones in sight, so it selects all of it (a caret would land
+    // somewhere hidden). A value cut at its end shows its own start, where the caret lands.
+    // (Shown cut at this pass's start, focused by the pointer during it.)
+    if veiled && line.shown.is_some() && shot_range.is_none() && resp.has_focus() {
         select_all_text(&ctx, id, value);
     }
     // Tab into it selects it all, as into a text box (a click places the caret instead).
@@ -3545,7 +3564,89 @@ pub fn select_fit(
     ltr: bool,
     id: impl std::hash::Hash + std::fmt::Debug,
 ) -> (Rect, bool) {
-    select_fit_shown(ui, x, baseline, s, None, color, right, ltr, id)
+    select_fit_shown(
+        ui,
+        x,
+        baseline,
+        s,
+        None,
+        color,
+        right,
+        ltr,
+        Named::Caption,
+        id,
+    )
+}
+
+/// [`select_fit`] with its name for screen readers given (`Some`: "Address", a helper's name),
+/// or none (`None`: a line that says what it is, which no caption names).
+#[allow(clippy::too_many_arguments)]
+pub fn select_fit_named(
+    ui: &mut Ui,
+    x: f32,
+    baseline: f32,
+    s: &str,
+    color: Color32,
+    right: f32,
+    ltr: bool,
+    name: Option<&str>,
+    id: impl std::hash::Hash + std::fmt::Debug,
+) -> (Rect, bool) {
+    let named = name.map_or(Named::Nothing, Named::Given);
+    select_fit_shown(ui, x, baseline, s, None, color, right, ltr, named, id)
+}
+
+/// The id of the [`select_fit`] line drawn with `id` in `ui`'s window (to forget its state,
+/// [`TextStates`]).
+pub fn select_fit_id(ui: &Ui, id: impl std::hash::Hash + std::fmt::Debug) -> egui::Id {
+    widget_id(ui, ("select-line", id))
+}
+
+/// The text boxes' states (caret, selection, scroll) a window that comes and goes keeps for its
+/// lines, forgotten when it goes: egui keeps a text box's state for as long as the program
+/// runs, and a window per download (progress) would leave one per line per download.
+#[derive(Default)]
+pub struct TextStates {
+    ctx: Option<egui::Context>,
+    ids: Vec<egui::Id>,
+}
+
+impl TextStates {
+    /// Note the [`select_fit`] line drawn with `id` in `ui`'s window.
+    pub fn keep(&mut self, ui: &Ui, id: impl std::hash::Hash + std::fmt::Debug) {
+        let id = select_fit_id(ui, id);
+        if !self.ids.contains(&id) {
+            self.ids.push(id);
+        }
+        if self.ctx.is_none() {
+            self.ctx = Some(ui.ctx().clone());
+        }
+    }
+
+    fn forget(&mut self) {
+        if let Some(ctx) = self.ctx.take() {
+            let ids = std::mem::take(&mut self.ids);
+            ctx.data_mut(|d| {
+                for id in ids {
+                    d.remove::<egui::text_edit::TextEditState>(id);
+                }
+            });
+        }
+    }
+}
+
+impl Drop for TextStates {
+    fn drop(&mut self) {
+        self.forget();
+    }
+}
+
+/// What a [`select_fit`] line is named for screen readers.
+enum Named<'a> {
+    /// The caption on its row ("Type:" before the value), if one was drawn there.
+    Caption,
+    Given(&'a str),
+    Nothing,
 }
 
 /// [`select_fit`] for a path or an address: shortened in its middle while it hasn't the focus
@@ -3561,7 +3662,20 @@ pub fn select_fit_middle(
     id: impl std::hash::Hash + std::fmt::Debug,
 ) -> Rect {
     let shown = ellipsize_middle(ui.painter(), &tahoma(), s, (right - x).max(0.0));
-    select_fit_shown(ui, x, baseline, s, Some(shown), color, right, true, id).0
+    let named = Named::Caption;
+    select_fit_shown(
+        ui,
+        x,
+        baseline,
+        s,
+        Some(shown),
+        color,
+        right,
+        true,
+        named,
+        id,
+    )
+    .0
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -3574,6 +3688,7 @@ fn select_fit_shown(
     color: Color32,
     right: f32,
     ltr: bool,
+    named: Named<'_>,
     id: impl std::hash::Hash + std::fmt::Debug,
 ) -> (Rect, bool) {
     let area = rect(Rect::from_min_max(
@@ -3587,9 +3702,20 @@ fn select_fit_shown(
         shown,
         color,
         ltr,
-        id: widget_id(ui, ("select-line", id)),
+        id: select_fit_id(ui, id),
     };
     let (resp, rect, cut) = select_line(ui, &line);
+    // A read-only text box to a screen reader, which says its value: named by its caption on
+    // the same row, or as asked.
+    match named {
+        Named::Caption => {
+            if let Some(name) = caption_at(&resp.ctx, resp.rect, false) {
+                self::name(&resp, &name);
+            }
+        }
+        Named::Given(n) => self::name(&resp, n),
+        Named::Nothing => {}
+    }
     if cut && !resp.has_focus() {
         let _ = resp.on_hover_text(s);
     }
@@ -10120,6 +10246,11 @@ example.org"; // values typed in, not texts to translate
         t: f64,
         /// The texts drawn by the last pass.
         texts: Vec<String>,
+        /// A line shortened in its middle ([`select_fit_middle`]) instead of at its end.
+        middle: bool,
+        /// What the window under it still saw after it, in the last pass: Alt+O (an access
+        /// key), Enter (the default button) and Escape (Cancel).
+        left: [bool; 3],
     }
 
     impl ReadonlyRun {
@@ -10138,7 +10269,17 @@ example.org"; // values typed in, not texts to translate
                 id: None,
                 t: 0.0,
                 texts: Vec::new(),
+                middle: false,
+                left: [false; 3],
             };
+            run.pass(Vec::new());
+            run
+        }
+
+        /// A line shortened in its middle (a path).
+        fn middle(value: &str, width: f32) -> Self {
+            let mut run = Self::new(value, width, true);
+            run.middle = true;
             run.pass(Vec::new());
             run
         }
@@ -10152,11 +10293,21 @@ example.org"; // values typed in, not texts to translate
                 events,
                 ..Default::default()
             };
-            let (rc, value, label, rtl, ltr) =
-                (self.rc, self.value.clone(), self.label, self.rtl, self.ltr);
+            let (rc, value, label, rtl, ltr, middle) = (
+                self.rc,
+                self.value.clone(),
+                self.label,
+                self.rtl,
+                self.ltr,
+                self.middle,
+            );
+            let mut left = [false; 3];
             let mut out = self.ctx.run_ui(raw, |ui| {
                 let _s = Surface::enter_if(rtl, 0.0, 600.0);
-                if label {
+                if middle {
+                    let base = baseline_in(rc.top(), rc.height());
+                    select_fit_middle(ui, rc.left(), base, &value, TEXT(), rc.right(), "t2527");
+                } else if label {
                     let base = baseline_in(rc.top(), rc.height());
                     select_fit(
                         ui,
@@ -10171,7 +10322,14 @@ example.org"; // values typed in, not texts to translate
                 } else {
                     readonly_field(ui, rc, &value, BG(), ltr, "t2527");
                 }
+                // The dialog's own keys, asked after its controls drew.
+                left = [
+                    mnemonic_pressed(ui, 'o'),
+                    enter_pressed(ui),
+                    escape_pressed(ui),
+                ];
             });
+            self.left = left;
             out.textures_delta.clear();
             self.texts = out
                 .shapes
@@ -10455,6 +10613,163 @@ example.org"; // values typed in, not texts to translate
             let part: String = chars[lo..hi].iter().collect();
             assert_eq!(b.copy(), [part], "{label} {ltr}");
         }
+    }
+
+    /// D2527 review: Copy takes off only the isolates MDM wraps a value in; a value that holds a
+    /// right-to-left override (or a mark of its own) is copied byte for byte. (One the value
+    /// leaves open gets its closing PDF from the isolate around it, [`crate::i18n::ltr`], so it
+    /// can't spill over the text after it: a value shown as it is keeps even that.)
+    #[test]
+    fn copy_keeps_a_values_own_direction_marks() {
+        let balanced = "invoice\u{202E}fdp\u{202C}.exe \u{200E}x\u{200F}"; // data
+        assert_eq!(without_isolates(&crate::i18n::ltr(balanced)), balanced);
+        assert_eq!(without_isolates(&crate::i18n::isolate(balanced)), balanced);
+        assert_eq!(without_isolates("\u{2067}a\u{2069}"), "a");
+        let open = "invoice\u{202E}fdp.exe"; // data
+        for label in [false, true] {
+            for (shown, copied) in [(crate::i18n::ltr(balanced), balanced), (open.into(), open)] {
+                let mut b = ReadonlyRun::new(&shown, 400.0, label);
+                b.double_click(pos2(b.rc.left() + 30.0, b.mid()));
+                assert_eq!(b.copy(), [copied], "label {label}");
+            }
+        }
+    }
+
+    /// D2527 review: a focused read-only value takes no key the window answers: Alt+letter (an
+    /// access key, with the text X11 types along with it), Enter and Escape reach the dialog.
+    #[test]
+    fn a_focused_value_leaves_the_dialogs_keys() {
+        let text = "https://example.com/files/archive.zip"; // data
+        for label in [false, true] {
+            let mut b = ReadonlyRun::new(text, 400.0, label);
+            b.click(
+                pos2(b.rc.left() + 40.0, b.mid()),
+                egui::PointerButton::Primary,
+            );
+            assert!(b.focused(), "label {label}");
+            let key = |key, modifiers| egui::Event::Key {
+                key,
+                physical_key: Some(key),
+                pressed: true,
+                repeat: false,
+                modifiers,
+            };
+            b.pass(vec![
+                key(egui::Key::O, egui::Modifiers::ALT),
+                egui::Event::Text("o".into()),
+            ]);
+            assert_eq!(
+                b.left[0],
+                !cfg!(target_os = "macos"),
+                "label {label}: Alt+O is the dialog's"
+            );
+            assert!(b.focused(), "label {label}");
+            b.pass(vec![key(egui::Key::Enter, egui::Modifiers::NONE)]);
+            assert!(b.left[1], "label {label}: Enter is the default button's");
+            assert!(b.focused(), "label {label}");
+            b.pass(vec![key(egui::Key::Escape, egui::Modifiers::NONE)]);
+            assert!(b.left[2], "label {label}: Escape is Cancel's");
+            // Nothing changed it, or moved its caret off the value.
+            assert!(b.texts.iter().any(|t| t == text), "label {label}");
+        }
+    }
+
+    /// D2527 review: a press on a path shown cut in its middle selects all of it (the box under
+    /// it holds the whole path, whose characters there aren't the ones in sight).
+    #[test]
+    fn a_press_on_a_path_cut_in_its_middle_selects_it_all() {
+        let path = "C:\\Test\\a-very-long-folder-name\\another-long-folder\\video-file.mp4"; // data
+        let mut b = ReadonlyRun::middle(path, 200.0);
+        assert!(
+            b.texts
+                .iter()
+                .any(|t| t.contains("...") && t.ends_with(".mp4")),
+            "cut in its middle: {:?}",
+            b.texts
+        );
+        b.click(
+            pos2(b.rc.right() - 20.0, b.mid()),
+            egui::PointerButton::Primary,
+        );
+        assert!(b.focused());
+        assert_eq!(b.selection(), (0, path.chars().count()));
+        assert_eq!(b.copy(), [path]);
+        // Focused, it shows whole: a press places the caret again.
+        b.click(
+            pos2(b.rc.left() + 30.0, b.mid()),
+            egui::PointerButton::Primary,
+        );
+        let (lo, hi) = b.selection();
+        assert!(lo == hi && lo > 0, "a caret: {lo} {hi}");
+    }
+
+    /// D2527 review: a selectable line is a read-only text box named by the caption on its row
+    /// ("Type:"), never by the line over it; a name given is said; no second node says it again.
+    #[test]
+    fn a_selectable_line_is_named_by_its_row() {
+        use egui::accesskit::Role;
+        let ctx = egui::Context::default();
+        let mut defs = egui::FontDefinitions::default();
+        install_fonts(&mut defs, None);
+        ctx.set_fonts(defs);
+        ctx.enable_accesskit();
+        let mut nodes = Vec::new();
+        for _ in 0..2 {
+            let input = egui::RawInput {
+                screen_rect: Some(Rect::from_min_size(Pos2::ZERO, egui::vec2(500.0, 400.0))),
+                ..Default::default()
+            };
+            let mut out = ctx.run_ui(input, |ui| {
+                let p = ui.painter().clone();
+                text(&p, 10.0, 30.0, "Type:", TEXT());
+                select_fit(ui, 80.0, 30.0, "ZIP archive", TEXT(), 400.0, false, "a");
+                // A sentence over a line, no caption on its row.
+                text(&p, 10.0, 60.0, "The download ended.", TEXT());
+                select_fit(
+                    ui,
+                    10.0,
+                    76.0,
+                    "Result: complete",
+                    TEXT(),
+                    400.0,
+                    false,
+                    "b",
+                );
+                select_fit_named(
+                    ui,
+                    10.0,
+                    100.0,
+                    "https://example.com/a.zip",
+                    TEXT(),
+                    400.0,
+                    true,
+                    Some("Address"),
+                    "c",
+                );
+            });
+            out.textures_delta.clear();
+            let u = out
+                .platform_output
+                .accesskit_update
+                .expect("AccessKit is on");
+            nodes = u
+                .nodes
+                .into_iter()
+                .filter(|(_, n)| n.role() == Role::TextInput)
+                .map(|(_, n)| (n.label().map(str::to_owned), n.value().map(str::to_owned)))
+                .collect();
+        }
+        assert_eq!(
+            nodes,
+            [
+                (Some("Type".into()), Some("ZIP archive".into())),
+                (None, Some("Result: complete".into())),
+                (
+                    Some("Address".into()),
+                    Some("https://example.com/a.zip".into())
+                ),
+            ]
+        );
     }
 
     /// #2423: navigating down and back up with the Up/Down Arrow keys scrolls the multi-line
