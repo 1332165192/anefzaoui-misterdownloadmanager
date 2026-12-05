@@ -1414,14 +1414,14 @@ impl AddUrl {
                         o.y + y + 3.0,
                         winui::BG(),
                     );
-                    winui::fit(
+                    winui::select_fit(
                         ui,
-                        &p,
                         o.x + x,
                         o.y + y,
                         e,
                         red,
                         o.x + right,
+                        false,
                         "add-url-error",
                     );
                 }
@@ -2918,17 +2918,15 @@ impl FileInfo {
                         winui::group_box(&p, group.translate(v), Some((o.x + 104.0, gap_end)));
                     }
                     winui::checkbox(ui, o + lay.remember, &mut self.remember, &caption, true);
-                    let mut folder = format!(
+                    let folder = format!(
                         "{}\\",
                         display_path(&self.folder_of(self.category)).trim_end_matches('\\')
                     );
                     let folder_rc = lay.folder.translate(v);
-                    // Read-only, and not a password box: bool::default() for both flags.
+                    // Greyed as IDM shows it, and still selected and copied (D2527).
                     let folder_resp =
-                        winui::edit(ui, folder_rc, &mut folder, bool::default(), bool::default());
+                        winui::readonly_greyed(ui, folder_rc, &folder, "remembered-folder");
                     winui::name(&folder_resp, crate::i18n::t("Category folder"));
-                    // Greyed as IDM shows it, and still copyable.
-                    winui::copyable(ui, folder_rc, "remembered-folder", &folder, false);
 
                     // i18n: noun: label before a free-text box describing the file
                     lay.description_label
@@ -2989,9 +2987,16 @@ impl FileInfo {
                         }
                         Some(Err(reason)) => {
                             let text = reason.text();
-                            let (rect, cut) =
-                                winui::text_fit(&p, sx, sy, text, winui::ERROR(), o.x + lay.right);
-                            winui::copyable(ui, rect, own("file-info-failed"), text, cut);
+                            winui::select_fit(
+                                ui,
+                                sx,
+                                sy,
+                                text,
+                                winui::ERROR(),
+                                o.x + lay.right,
+                                false,
+                                own("file-info-failed"),
+                            );
                         }
                     }
 
@@ -3083,15 +3088,16 @@ impl FileInfo {
                             winui::TEXT()
                         };
                         let w = winui::text_width(&p, &line).min(92.0 + wide);
-                        let (at, cut) = winui::text_fit(
-                            &p,
+                        winui::select_fit(
+                            ui,
                             o.x + lay.size.x - w / 2.0,
                             o.y + lay.size.y + 15.0,
                             &line,
                             color,
                             o.x + 562.0 + wide,
+                            false,
+                            own("file-info-free"),
                         );
-                        winui::copyable(ui, at, own("file-info-free"), &line, cut);
                     }
                     // As wide as its label in this language (#192), around the column's centre, from
                     // 8 px after the group box (it ends at 462) to the window's edge.
@@ -4371,25 +4377,25 @@ impl Complete {
                 if let Some(warning) = &self.warning {
                     let mark = crate::icons::Mark::Warn;
                     let x = winui::note_mark(ui, &p, o.x + 51.0, o.y + 52.0, Some(mark));
-                    winui::fit(
+                    winui::select_fit(
                         ui,
-                        &p,
                         x,
                         o.y + 52.0,
                         warning,
                         mark.ink(),
                         o.x + 444.0,
+                        false,
                         ("complete-warning", self.id),
                     );
                 } else if !self.notices.is_empty() {
-                    winui::fit(
+                    winui::select_fit(
                         ui,
-                        &p,
                         o.x + 51.0,
                         o.y + 52.0,
                         &self.notices.join(" "),
                         winui::ERROR(),
                         o.x + wide - 11.0,
+                        false,
                         ("complete-notice", self.id),
                     );
                 }
@@ -4784,14 +4790,14 @@ impl GroupDone {
                             baseline,
                             Some(crate::icons::Mark::Fail),
                         );
-                        winui::fit(
+                        winui::select_fit(
                             ui,
-                            &p,
                             x,
                             baseline,
                             &line,
                             winui::ERROR(),
                             o.x + 444.0,
+                            false,
                             ("group-failed", k),
                         );
                     }

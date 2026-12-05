@@ -4610,6 +4610,14 @@ impl App {
                 winui::open_combo_for_shot(tab);
                 ctx.request_repaint();
             }
+            // Off-screen test copies: `select-text:<part>` (or `<part>@<from>-<to>`, in
+            // characters) selects the read-only value holding <part> in the windows' next draw,
+            // as a double-click or a drag on it does (D2527's shots; a posted click has no pointer
+            // position by the time it is seen).
+            "select-text" if crate::offscreen() => {
+                winui::select_text_for_shot(tab);
+                ctx.request_repaint();
+            }
             // Add torrent with its magnet box empty, as the toolbar's Add magnet link opens it.
             "add-magnet" => self.run(Cmd::AddMagnet, None, ctx),
             // Off-screen test copies: Download later's queue selection panel for the first
@@ -21163,6 +21171,11 @@ mod access_key_tests {
         }
         // The progress window's tab row and a read-only field have a menu of one item each.
         levels("text box".into(), &crate::winui::text_box_menu(), &mut out);
+        levels(
+            "read-only text".into(),
+            &crate::winui::readonly_text_menu(),
+            &mut out,
+        );
         out
     }
 

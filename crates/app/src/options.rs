@@ -6510,12 +6510,11 @@ impl OptionsDialog {
                             if let Some(path) = &c.detail {
                                 y += DETAIL_H;
                                 // A path reads left to right in a right-to-left language too.
-                                winui::fit_middle(
+                                winui::select_fit_middle(
                                     ui,
-                                    &p,
                                     o.x + 34.0,
                                     y,
-                                    &crate::i18n::ltr(path),
+                                    path,
                                     LIGHT_TEXT(),
                                     o.x + 440.0 - 14.0,
                                     ("test-detail", k),

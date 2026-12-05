@@ -375,6 +375,8 @@ pub struct Progress {
     /// A live stream's window, once seen as one: its Pause button is laid out for "Stop and
     /// save" too, and keeps that size when the label changes back.
     live_stream: bool,
+    /// The selectable lines' carets and selections (D2527), forgotten with the window.
+    texts: winui::TextStates,
     /// An endless stream's window (#1780), once seen as one: its Pause button is laid out for
     /// "Stop and keep" too, as `live_stream`'s for "Stop and save".
     endless: bool,
@@ -460,6 +462,7 @@ impl Progress {
             rename_guard: None,
             live_stream: false,
             endless: false,
+            texts: winui::TextStates::default(),
         }
     }
 
@@ -1524,9 +1527,9 @@ impl Progress {
             egui::pos2(at, o.y + 33.0),
             16.0,
         );
-        winui::fit_middle(
+        // Selected and copied (D2527).
+        winui::select_fit_middle(
             ui,
-            &p,
             at + crate::fileicons::INDENT,
             o.y + 45.0,
             &display_path(&item.dest),
@@ -1534,6 +1537,7 @@ impl Progress {
             right,
             "save-to-path",
         );
+        self.texts.keep(ui, "save-to-path");
         winui::checkbox(
             ui,
             o + vec2(33.0, 55.0),
@@ -1652,20 +1656,39 @@ impl Progress {
             );
             winui::expose(&resp, egui::Role::Label, &name, true, None);
         };
-        fit(
+        // The address, the status and why a helper downloads it can be selected and copied
+        // (D2527); the figures that change as it runs keep their whole-value Copy. Each a
+        // read-only text box to a screen reader, named (`name`) and saying its value: no
+        // `spoken` row of its own, which Tab would reach a second time.
+        let select = |ui: &mut Ui, key: &str, x: f32, base: f32, s: &str, color, ltr: bool| {
+            let name = match key {
+                "url" => Some(crate::i18n::t("Address")),
+                "helper" => None,
+                label => Some(crate::i18n::t(label)),
+            };
+            winui::select_fit_named(
+                ui,
+                o.x + x,
+                o.y + base,
+                s,
+                color,
+                o.x + PAGE_TEXT_RIGHT,
+                ltr,
+                name,
+                (key, item.id),
+            );
+        };
+        // Their carets and selections, forgotten with the window.
+        self.texts.keep(ui, ("url", item.id));
+        select(
             ui,
             "url",
             33.0,
             44.0,
             // A video's stream, not its page (#795).
-            &crate::i18n::ltr(item.file_address().as_str()),
+            item.file_address().as_str(),
             winui::TEXT(),
-        );
-        spoken(
-            ui,
-            "Address",
-            44.0,
-            &crate::i18n::ltr(item.file_address().as_str()),
+            true,
         );
         let (figures, explained) = self.figures(item, snap, frac, false);
         // Where each row sits on the page: its baseline and its value's column.
@@ -1714,8 +1737,13 @@ impl Progress {
             } else {
                 winui::TEXT()
             };
-            fit(ui, label, vx, base, &value, vc);
-            spoken(ui, label, base, &value);
+            if label == "Status" {
+                self.texts.keep(ui, (label, item.id));
+                select(ui, label, vx, base, &value, vc, false);
+            } else {
+                fit(ui, label, vx, base, &value, vc);
+                spoken(ui, label, base, &value);
+            }
         }
         if explained {
             winui::paragraph(
@@ -1737,7 +1765,17 @@ impl Progress {
             .or_else(|| item.server.clone());
         // A video yt-dlp downloads itself (#769): why, in that row.
         if let Some(why) = item.video_helper() {
-            fit(ui, "helper", 33.0, 161.0, &helper_line(&why), winui::TEXT());
+            // It says what it is ("yt-dlp downloads it itself: ..."): no name of its own.
+            self.texts.keep(ui, ("helper", item.id));
+            select(
+                ui,
+                "helper",
+                33.0,
+                161.0,
+                &helper_line(&why),
+                winui::TEXT(),
+                false,
+            );
         } else if item.torrent.is_none()
             && item.gallery.is_none()
             && (item.video.is_none() || seen.is_some())

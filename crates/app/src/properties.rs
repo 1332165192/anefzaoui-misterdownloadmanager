@@ -257,11 +257,20 @@ impl Properties {
             .map(|e| e.to_string_lossy().to_ascii_lowercase())
             .unwrap_or_default();
         icons.paint(ui, IconKey::ExtLarge(ext.clone()), o + vec2(11.0, 11.0));
-        let fit = |ui: &mut Ui, x: f32, base: f32, s: &str| {
-            let (rect, cut) =
-                winui::text_fit(&p, o.x + x, o.y + base, s, LIGHT_TEXT(), o.x + w - 11.0);
-            winui::copyable(ui, rect, ("props", base as i32), s, cut);
+        // Values that can be selected and copied (D2527), cut with "..." to fit until focused.
+        let fit_dir = |ui: &mut Ui, x: f32, base: f32, s: &str, ltr: bool| {
+            winui::select_fit(
+                ui,
+                o.x + x,
+                o.y + base,
+                s,
+                LIGHT_TEXT(),
+                o.x + w - 11.0,
+                ltr,
+                ("props", base as i32),
+            );
         };
+        let fit = |ui: &mut Ui, x: f32, base: f32, s: &str| fit_dir(ui, x, base, s, false);
         fit(ui, 87.0, 31.0, &item.file_name);
         winui::etched_h(&p, o.x + 11.0, o.y + 50.0, w - 21.0);
         let size = item.size.map_or_else(String::new, |s| {
@@ -443,9 +452,11 @@ impl Properties {
             LIGHT_TEXT(),
         );
         // A video's page, a file's referer (#795).
-        // i18n: the web page is not known
-        let page = item.web_page().unwrap_or(crate::i18n::t("Unknown"));
-        fit(ui, 11.0, 272.0, page);
+        match item.web_page() {
+            Some(page) => fit_dir(ui, 11.0, 272.0, page, true),
+            // i18n: the web page is not known
+            None => fit(ui, 11.0, 272.0, crate::i18n::t("Unknown")),
+        }
         winui::etched_h(&p, o.x + 11.0, o.y + 282.0, w - 21.0);
         // i18n: HTTP term (sic): the page the download was started from
         text(
@@ -455,13 +466,18 @@ impl Properties {
             crate::i18n::t("Referer:"),
             LIGHT_TEXT(),
         );
-        winui::edit_light(
-            ui,
-            r(o, col, 291.0, w - 10.0 - col, 23.0),
-            &mut self.referer,
-            editable,
-            false,
-        );
+        // Changed while the download isn't finished or running; else read-only, and copied.
+        if editable {
+            winui::edit_light(
+                ui,
+                r(o, col, 291.0, w - 10.0 - col, 23.0),
+                &mut self.referer,
+                true,
+                false,
+            );
+        } else {
+            readonly(ui, r(o, col, 291.0, w - 10.0 - col, 23.0), &self.referer);
+        }
         // i18n: noun: label before the user name
         winui::text_right(
             &p,
@@ -561,22 +577,23 @@ impl Properties {
             fit(ui, 11.0, 396.0, &last_try);
         }
         // The dialog's own error (a bad address) takes the Result line's place while it lasts.
-        if let Some(e) = &self.error {
-            winui::fit(
+        // Both selected and copied like the values above (D2527).
+        if let Some(e) = self.error.clone() {
+            winui::select_fit(
                 ui,
-                &p,
                 o.x + 11.0,
                 o.y + 415.0,
-                e,
+                &e,
                 winui::ERROR(),
                 o.x + if phone { w - 11.0 } else { 250.0 },
+                false,
                 "props-error",
             );
         } else if !complete {
             let result = item.error.clone().unwrap_or_else(|| item.status_text());
             let x1 = o.x + if phone { w - 11.0 } else { 250.0 };
-            let (rect, cut) = winui::text_fit(
-                &p,
+            winui::select_fit(
+                ui,
                 o.x + 11.0,
                 o.y + 415.0,
                 &crate::i18n::fmt(
@@ -586,10 +603,9 @@ impl Properties {
                 ),
                 LIGHT_TEXT(),
                 x1,
+                false,
+                "props-result",
             );
-            if cut {
-                winui::full_on_hover(ui, rect, "props-result", &result);
-            }
         }
         // As wide as its label in this language (#192), into the room before OK.
         let (open_x, open_w) = winui::button_row_from_left(

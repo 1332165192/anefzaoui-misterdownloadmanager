@@ -980,14 +980,18 @@ impl About {
                     crate::i18n::t("Version {version} ({commit})"),
                     &[("version", shown_version()), ("commit", COMMIT)],
                 );
-                // Copyable: bug reports ask for it.
-                let rect = winui::text(&p, o.x + 80.0, o.y + 46.0, &version, winui::MUTED());
-                winui::copyable(ui, rect, "about-version", &version, false);
-                spoken_line(
+                // Copyable: bug reports ask for it. A read-only text box to a screen reader,
+                // which says it ("Version ...": no name of its own, no second node).
+                winui::select_fit_named(
                     ui,
-                    r(o, 80.0, 32.0, 324.0, 18.0),
-                    "about-version-line",
+                    o.x + 80.0,
+                    o.y + 46.0,
                     &version,
+                    winui::MUTED(),
+                    o.x + 404.0,
+                    false,
+                    None,
+                    "about-version",
                 );
                 let about = crate::i18n::t(
                     "The download manager you already know, rebuilt to be faster. Free and open source under the GNU GPL, version 3 or later. Videos are found by yt-dlp; torrents run on librqbit.",
