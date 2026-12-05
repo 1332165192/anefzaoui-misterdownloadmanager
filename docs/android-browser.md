@@ -25,7 +25,8 @@ start.
   address, or download it with MDM.
 - A page can't send you into another app by itself: links to apps (and a site's "open in the app"
   pages, such as TikTok's) only go when you tap them; otherwise you stay on the page, or go to
-  the link's own web page when it has one.
+  the link's own web page when it has one. A site's "open in the app" page that a redirect just
+  took you to, and that has no web page to offer, sends you back to the page you were on.
 - MDM can be your phone's browser: in Android's **Settings → Apps → Default apps → Browser app**,
   choose Mister Download Manager, and links you tap in other apps open in it.
 
