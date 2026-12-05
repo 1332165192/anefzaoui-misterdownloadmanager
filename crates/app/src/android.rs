@@ -1408,6 +1408,11 @@ impl eframe::App for OnAndroid {
         if backs > 0 && !BACK_CLOSES.load(std::sync::atomic::Ordering::Relaxed) && to_back() {
             backs = 0;
         }
+        // A text's selection takes the first Back itself: as Esc, the sheet or the page drawn
+        // around the text would close first, with the selection on (#2556).
+        if backs > 0 && crate::phonesel::take_back(ctx) {
+            backs -= 1;
+        }
         let enters = ENTERS.swap(0, std::sync::atomic::Ordering::Relaxed);
         for pressed in (0..enters).flat_map(|_| [true, false]) {
             raw.events.push(egui::Event::Key {

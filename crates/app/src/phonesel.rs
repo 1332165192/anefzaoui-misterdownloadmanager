@@ -121,6 +121,24 @@ fn owner_key() -> Id {
     Id::unique("phone-selection-owner")
 }
 
+/// Back reached the selection ([`take_back`]): it ends at the owner's next draw.
+fn back_key() -> Id {
+    Id::unique("phone-selection-back")
+}
+
+/// Back, when a selection shows: the selection takes it (true), and it ends where its text is
+/// drawn. As Escape it reached the sheet or page around the text first, which closed with the
+/// selection still on (#2556).
+#[cfg_attr(not(target_os = "android"), allow(dead_code))]
+pub fn take_back(ctx: &egui::Context) -> bool {
+    let showing = active(ctx);
+    if showing {
+        ctx.data_mut(|d| d.insert_temp(back_key(), true));
+        ctx.request_repaint();
+    }
+    showing
+}
+
 /// A read-only value's selection: its anchor's and its active end's characters.
 fn value_key(id: Id) -> Id {
     id.with("phone-selection")
@@ -261,6 +279,7 @@ fn end(ctx: &egui::Context, id: Id, text: &Text, collapse: bool) {
         d.remove::<Vec<Rect>>(parts_key(id));
         if d.get_temp::<Id>(owner_key()) == Some(id) {
             d.remove::<Id>(owner_key());
+            d.remove::<bool>(back_key());
         }
     });
     if let (Text::Field { edit, .. }, Some(at), true) = (text, at, collapse)
@@ -436,7 +455,10 @@ pub fn selectable(ui: &mut Ui, s: Selectable<'_>, mut text: Text<'_>) -> bool {
                 .interact_pos()
                 .is_some_and(|p| !touch_r.contains(p) && !parts.iter().any(|r| r.contains(p)))
     });
-    let back = ui.input_mut(|i| i.consume_key(egui::Modifiers::NONE, egui::Key::Escape));
+    let back = ctx
+        .data_mut(|d| d.remove_temp::<bool>(back_key()))
+        .unwrap_or(false)
+        || ui.input_mut(|i| i.consume_key(egui::Modifiers::NONE, egui::Key::Escape));
     if tapped_away || back {
         end(&ctx, id, &text, true);
         return changed;
@@ -1071,6 +1093,34 @@ mod tests {
         };
         page.frame(vec![back(true), back(false)], 0.05, &mut body);
         assert!(!active(&page.ctx));
+    }
+
+    /// Android's Back ends a selection before the sheet around it sees it: the sheet, drawn
+    /// first, closes on Escape, and Back used to reach it as one (#2556).
+    #[test]
+    fn back_ends_the_selection_before_the_sheet() {
+        let mut page = Page::new();
+        let value = "https://example.com/files/archive.zip"; // data
+        let closed = std::cell::Cell::new(false);
+        let mut body = |ui: &mut Ui| {
+            if ui.input_mut(|i| i.consume_key(egui::Modifiers::NONE, egui::Key::Escape)) {
+                closed.set(true);
+            }
+            info_row(ui, "Address", value, None);
+        };
+        page.frame(Vec::new(), 0.1, &mut body);
+        assert!(
+            !take_back(&page.ctx),
+            "no selection: Back goes on to the sheet"
+        );
+        page.hold(pos2(24.0, VALUE_LINE), &mut body);
+        assert!(active(&page.ctx));
+        assert!(take_back(&page.ctx), "the selection takes Back");
+        page.frame(Vec::new(), 0.05, &mut body);
+        assert!(!active(&page.ctx), "Back ended the selection");
+        assert!(!closed.get(), "and the sheet stayed open");
+        // The next Back is the sheet's.
+        assert!(!take_back(&page.ctx));
     }
 
     /// The end's handle dragged along the line takes the selection with it; the start's can't
