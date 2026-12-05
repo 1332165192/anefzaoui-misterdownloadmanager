@@ -591,8 +591,15 @@ async fn a_refusal_below_the_learned_cap_is_retried() {
     let s = server("rate=2M&max_conns=2&stall_at=6M").await;
     let ip: std::net::IpAddr = "127.0.0.1".parse().unwrap();
     let limits = std::sync::Arc::new(mdm_engine::hosts::HostLimits::default());
-    limits.refused("127.0.0.1", 2);
-    limits.refused("127.0.0.1", 2);
+    // The seed must use the learning key — host and effective port
+    // (`hosts::key_for`, the server's address here, as the cap test
+    // above reads it back). Seeded under the bare host, the cap sits
+    // where no download ever looks: the download then learns the
+    // blocker's refusals down to a cap of 1 and retires the very
+    // connection this test waits to see come back.
+    let known = s.addr().to_string();
+    limits.refused(&known, 2);
+    limits.refused(&known, 2);
     let blocker = s.hold_slot(ip);
     let opts = Options {
         host_limits: Some(limits),
