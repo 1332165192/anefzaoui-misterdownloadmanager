@@ -168,7 +168,8 @@ INERT = [
     "tools/release/**",
     "tools/security/**",
     "tools/shots/**",
-    # Rebuilds data/user-agents.json: run by its workflow only, read by no crate.
+    # Rebuilds data/user-agents.json: run by its own workflow, read by no crate; its tests run in
+    # ci.yml's checks job, which runs on every pull request.
     "tools/useragents/**",
     "tools/demo-cli.ps1",
     "tools/ui-click.ps1",

@@ -698,6 +698,27 @@ mod tests {
         assert!(parse(&big).is_none());
     }
 
+    /// The daily workflow records where each entry was tested (`tested`, at the top and in each
+    /// entry); a build that doesn't know those fields reads the list all the same, and so must
+    /// every later one with fields added after it.
+    #[test]
+    fn a_list_with_fields_it_doesnt_know_is_read() {
+        let text = format!(
+            r#"{{"version": 1, "updated": "2026-12-05",
+                "tested": {{"day": "2026-12-05", "yt_dlp": "2026.11.23", "environments": ["windows", "android"]}},
+                "agents": [
+                {{"ua": "{CHROME}", "browser": "Chrome 159", "os": "Windows", "since": "2026-12-02",
+                  "tested": {{"day": "2026-12-05", "passed": {{"windows": ["tiktok:1", "youtube:jNQXAC9IVRw"]}}}},
+                  "added_later": [1, 2, {{"x": null}}]}},
+                {{"ua": "{FIREFOX}", "tested": {{}}}}
+            ], "added_later": true}}"#
+        );
+        let list = parse(&text).unwrap();
+        assert_eq!(list.agents(), [CHROME, FIREFOX]);
+        assert_eq!(list.agents[0].browser, "Chrome 159");
+        assert_eq!(list.updated, "2026-12-05");
+    }
+
     #[test]
     fn the_built_in_list_is_valid() {
         let list = built_in();
