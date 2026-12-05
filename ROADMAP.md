@@ -579,6 +579,10 @@ Everything below ships together, in version 0.6.0, the next release.
   as a computer, not as the phone's browser
   ([#2557](https://github.com/anefzaoui/misterdownloadmanager/issues/2557))
 
+- ✅ A server that allows one connection keeps it when the file takes a moment to get ready; the
+  Android emulator test waits for a video's finished file, bounds every step and lets the app's
+  screen stop before clearing the app ([#2547](https://github.com/anefzaoui/misterdownloadmanager/issues/2547))
+
 - ✅ Android: one outlined text box everywhere, its name on its top edge, errors under it
   ([#2466](https://github.com/anefzaoui/misterdownloadmanager/issues/2466))
 
