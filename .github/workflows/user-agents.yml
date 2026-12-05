@@ -23,6 +23,10 @@ on:
   schedule:
     - cron: "17 6 * * *"
   workflow_dispatch:
+  # TEMPORARY, for #2562's own check (removed before it merges): the whole run on this branch,
+  # which writes nothing (the propose job runs on main only).
+  push:
+    branches: [video-ua-list]
 
 permissions: {}
 
