@@ -1373,8 +1373,9 @@ impl Programs {
                 )
                 .to_owned(),
             };
-            // Its version and where it is, selected and copied (D2527).
-            let (status_rc, _) = winui::select_fit(
+            // Its version and where it is, selected and copied (D2527): to a screen reader a
+            // read-only text box named by its helper, which says the status.
+            winui::select_fit_named(
                 ui,
                 o.x + INSET,
                 y + 36.0,
@@ -1382,9 +1383,9 @@ impl Programs {
                 winui::MUTED(),
                 o.x + 486.0,
                 false,
+                Some(h.name()),
                 ("helper", k),
             );
-            winui::readable(ui, status_rc, ("helper-status", k), &status);
             // Its updates: MDM's own copy's, or the person's to make (#1544).
             let name_end =
                 o.x + INSET + winui::text_width_font(&p, winui::tahoma_bold(), h.name()) + 10.0;
@@ -1555,7 +1556,8 @@ impl Programs {
                 o.y + y + 15.0,
                 Some(crate::icons::Mark::Fail),
             );
-            let (rc, _) = winui::select_fit(
+            // A read-only text box that says the error (no name: it says what it is).
+            winui::select_fit_named(
                 ui,
                 x,
                 o.y + y + 15.0,
@@ -1563,9 +1565,9 @@ impl Programs {
                 winui::ERROR(),
                 o.x + check_at.0 - 8.0,
                 false,
+                None,
                 "helper-error",
             );
-            winui::readable(ui, rc, ("helpers", "error"), e);
         }
         if winui::button(
             ui,
@@ -1834,7 +1836,7 @@ impl Programs {
             )
             .to_owned()
         };
-        let (status_rc, _) = winui::select_fit(
+        winui::select_fit_named(
             ui,
             o.x + INSET,
             y + 36.0,
@@ -1842,9 +1844,9 @@ impl Programs {
             winui::MUTED(),
             o.x + 486.0,
             false,
+            Some(title),
             ("helper", k),
         );
-        winui::readable(ui, status_rc, ("helper-status", k), &status);
         let chosen = runtime.as_ref().is_some_and(|r| r.from == Origin::Chosen);
         // MDM's own copy, as the helpers' rows bring it: back from a chosen runtime, or
         // downloaded where the computer has none ("Install Node.js") or only MDM's earlier Deno
