@@ -57,3 +57,10 @@ Counts, sizes, speeds and percentages will be written the way the chosen languag
 same language keeps its own way. English stays as it is. Buttons will grow to fit their
 translated text in every window, so a longer German or Russian label is no longer cut short.
 Dates keep following your region, or your own choice in **Options → Regional**.
+
+<!--@coming 0.6.0-->
+
+## Sinhala, and checked translations
+
+Sinhala is new, the 87th language. It is machine translated for now, and the browser add-on stays
+in English for it. Russian, Chinese and Bangla have been read over by native speakers.

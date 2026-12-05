@@ -44,6 +44,7 @@ impl Declared {
             cookies: None,
             jar: from.jar.clone(),
             google: from.google.clone(),
+            agent: from.agent.clone(),
         }
     }
 }
@@ -454,6 +455,7 @@ mod tests {
             cookies: Some("session=1".into()),
             jar: Vec::new(),
             google: None,
+            agent: Default::default(),
         };
         let asked = d.browser(&browser);
         assert!(asked.private);

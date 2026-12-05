@@ -1,10 +1,10 @@
 ---
 name: Torrents
-title: Download torrents and magnet links
+title: Torrent downloader and magnet links: choose files, preview, no second program
 headline: Torrents and magnet links, in the list you already use.
 line: Magnet links and .torrent files beside your other downloads, queued and scheduled like any of them.
 lede: MDM downloads torrents itself, with no second program to install. Pick the files you want, watch the peers and the pieces come in, and keep sharing if you like.
-description: Mister Download Manager downloads torrents and magnet links: choose the files, see peers, trackers and pieces, and queue them with your other downloads.
+description: Mister Download Manager downloads torrents and magnet links: choose and rename the files, preview a film while it downloads, add trackers for old torrents, queue them with your other downloads.
 group: downloading
 order: 50
 since: 0.1.0
@@ -78,3 +78,33 @@ get them, and `torrent-get` uses the same list.
   system can't write safely, and marks the files as downloaded from the internet.
 - [RSS feeds](/features/rss.html) that add new torrents by rule, and torrents sent to a
   [debrid account](/features/debrid.html) instead of to peers.
+
+<!--@coming 0.6.0-->
+
+## Your files stay yours
+
+Before a torrent starts, MDM makes its files itself. Deleting a torrent removes only what MDM
+made, never a file that was already in the folder. Torrents also resume fast after Wi-Fi drops or
+the computer sleeps, unlock their files when paused, skip files you didn't tick and read more
+kinds of magnet links.
+
+## Choose, rename, and save in place
+
+Before a torrent starts, you choose its files, rename it, and can save it straight into a folder
+without an extra folder around it. A magnet link you click in a web page reaches MDM and opens
+**Add torrent**.
+
+## Watch it while it downloads
+
+**Preview** opens an unfinished torrent's largest video or sound file in your player while the
+download goes on. See [Preview while downloading](/features/preview-while-downloading.html).
+
+## Small things
+
+- A column shows how fast a torrent is sending to others.
+- You can keep a link to a `.torrent` file as an ordinary download instead of opening **Add
+  torrent**. It is off by default.
+- Trackers on your own network are refused, and both tracker options are off by default.
+
+Older versions of MDM mustn't move, rename or delete a torrent saved without its own folder: the
+help says why.

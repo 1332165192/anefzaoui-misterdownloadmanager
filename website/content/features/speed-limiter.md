@@ -57,3 +57,10 @@ on when the period is over: see [Scheduler and queues](/features/scheduler.html)
 
 [Keep some speed for everything else](guide-keep-speed-for-everything-else.md) walks through the
 settings step by step.
+
+<!--@coming 0.6.0-->
+
+## You can see the limit working
+
+A download that is held back says by how much, in its progress window, and the status bar and
+the tray say a limit is on.

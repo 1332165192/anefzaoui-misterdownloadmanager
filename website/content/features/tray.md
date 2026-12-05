@@ -72,3 +72,25 @@ do most Linux desktops (KDE, GNOME with its AppIndicator extension, waybar's tra
 without one, MDM starts minimized instead, closing the window quits MDM, and **Minimize to the
 notification area** is greyed. In a Wayland session the main window stays minimized in the dock,
 because Wayland can't hide a window.
+
+<!--@coming 0.6.0-->
+
+## See and pause from the tray
+
+Click the tray icon and it lists every running download with its speed and time left, with
+**Pause** and **Cancel** on each.
+
+## One summary, not twenty pop-ups
+
+Downloads you add together end with one **Downloads complete** window, and **Snooze** silences
+it for a while. Progress windows can also open minimized, or not at all, and Windows'
+animation setting is followed.
+
+## A shortcut to show or hide MDM
+
+Press a key combination to bring MDM to the front or hide it. It works on Windows and the
+Mac, not on Linux.
+
+## Drag finished files out
+
+On Windows, drag finished downloads from the list into a folder, a player or a chat.

@@ -312,6 +312,32 @@ or its folder; empty, the profile used last.
 
 Some sites, YouTube among them, send each viewer to a nearby video server, sometimes one inside the internet provider's own network. If that server can't be reached from your connection, a browser quietly switches to another one, but yt-dlp on its own would give up. Before each video download MDM checks the servers in the video's links and, if one doesn't answer, switches to the next one the site lists. The download's log says when this happens.
 
+## Which browser a look-up asks as {#user-agent}
+
+Sites answer each browser with the page made for it, and some answer an old browser, or a phone's, with a page yt-dlp can't read (TikTok's "Video not available, status code 0"). So when MDM looks a video up:
+
+1. It asks as before. From the browser extension, that is as your browser. From MDM's phone browser, it asks as a computer, never as the phone: yt-dlp reads the pages computers get. Otherwise it asks as the browser that last worked for that site, or as yt-dlp itself.
+2. If the site answers in a way another browser can fix (a refused or unexpected page, TikTok's "status code 0"), MDM asks again as each of today's Chrome and Firefox, newest first, then as yt-dlp itself, within the look-up's usual time. Sign-ins, private, removed or region-locked videos are never retried: no browser changes those.
+3. The one that worked is remembered for that site and asked as first the next time. It's forgotten when it stops working.
+
+The page's address and cookies go with every try, and the video's own download asks as the look-up did. The list of browsers comes with MDM. At most once a day, and only when a video is looked up, MDM fetches the current one from its repository ([`data/user-agents.json`](https://github.com/anefzaoui/misterdownloadmanager/blob/main/data/user-agents.json)), without cookies, and checks every entry. If it can't, it keeps the one it has. MDM's log says which browser each look-up asked as.
+
+### How the list is tested
+
+The list only holds browsers proven to work on real videos. Every day a workflow in MDM's repository ([`user-agents.yml`](https://github.com/anefzaoui/misterdownloadmanager/blob/main/.github/workflows/user-agents.yml), run by [`tools/useragents/update.py`](https://github.com/anefzaoui/misterdownloadmanager/blob/main/tools/useragents/update.py)):
+
+1. Takes today's Chrome and Firefox, for Windows and macOS, from the browsers' own release feeds, plus the ones the list holds now.
+2. Looks up six test videos as each of them: two on TikTok, two on YouTube and two on Instagram, famous videos that have been up for years, from the sites' own accounts where they have them ([`tools/useragents/videos.json`](https://github.com/anefzaoui/misterdownloadmanager/blob/main/tools/useragents/videos.json) says why each was chosen). A look-up reads the video's details the way MDM does, and never downloads it.
+3. Does this with every yt-dlp MDM runs: Windows', macOS' and Linux's builds, and the one inside the Android app, under the same kind of Python the phone has. The Android one runs on a Linux computer, not on a phone.
+4. Looks each video up as yt-dlp itself first. When that fails too (the site turns away the test's data-centre computers, wants a sign-in, or the video is gone), the video says nothing about any browser that day. A browser is dropped only when it fails where yt-dlp itself worked. Each failure is tried once more after a pause, and look-ups are a few seconds apart, one environment at a time.
+5. Publishes a browser only if it passed every video, on every one of those environments. When a new release fails, the one before it stays. The file records, for each browser, the day it was tested and the environments and videos it passed.
+
+When fewer than two browsers pass, or two or more environments couldn't tell anything, the list stays as it was, and the workflow says so in a tracking issue (label `user-agents`). It says so too when a test video looks removed two days in a row, so that someone replaces it.
+
+A new list isn't published by the workflow itself: it pushes it to a `user-agents/<day>` branch and posts the day's results and a link in the tracking issue. A maintainer checks it and opens the pull request; the list on `main` changes only through that reviewed pull request. The file is rewritten only when the browsers that pass change, so on most days nothing is proposed.
+
+To replace a test video: pick a public video that has been up for years, check that yt-dlp finds it (`python tools/useragents/update.py probe --env check --yt-dlp <yt-dlp> --js-runtime node --videos-only`), change its entry in `videos.json` (its site, id, address, why it was chosen and the day it was checked), keep two per site in the same order, and say why in the pull request.
+
 ## If a video won't download
 
 - Hover over the download's **Status**, or open its progress window, to read yt-dlp's message.
