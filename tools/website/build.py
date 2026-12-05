@@ -236,6 +236,9 @@ def repo_stats() -> dict[str, str]:
         "stars": short_num(repo.get("stargazers_count", 0)),
         "forks": short_num(repo.get("forks_count", 0)),
         "watchers": short_num(repo.get("subscribers_count", 0)),
+        # The exact figure, for the home page's star band (star_band): written the page language's
+        # way by main.js, and refreshed there from the ratings Worker's /api/stats.
+        "stars_n": str(repo.get("stargazers_count", 0)),
     }
     if issues is not None:
         out["issues"] = short_num(issues.get("total_count", 0))
@@ -440,6 +443,9 @@ ICONS = """<svg width="0" height="0" class="defs" aria-hidden="true">
   <symbol id="os-linux" viewBox="0 0 24 24"><path d="M12 1.5c-2.6 0-4.3 2-4.3 4.6 0 1.4.3 2.3-.6 3.6C5.6 11.9 4.6 14 4.6 16.3c0 3.2 3.1 5.7 7.4 5.7s7.4-2.5 7.4-5.7c0-2.3-1-4.4-2.5-6.6-.9-1.3-.6-2.2-.6-3.6 0-2.6-1.7-4.6-4.3-4.6z"/><path d="M12 9.6c-2.4 0-4.1 2.9-4.1 6.2 0 2.6 1.8 4.4 4.1 4.4s4.1-1.8 4.1-4.4c0-3.3-1.7-6.2-4.1-6.2z" fill="var(--paper)"/><circle cx="10.5" cy="5.6" r=".95" fill="var(--paper)"/><circle cx="13.5" cy="5.6" r=".95" fill="var(--paper)"/><path d="M10.3 7.3h3.4L12 9.2z" fill="#f2b630"/><path d="M3.6 21.6c.4-2.2 2.6-3.3 4.6-2.3-.2 2-2.6 3.3-4.6 2.3zm16.8 0c-.4-2.2-2.6-3.3-4.6-2.3.2 2 2.6 3.3 4.6 2.3z" fill="#f2b630"/></symbol>
   <symbol id="i-github" viewBox="0 0 24 24"><path d="M12 .5a11.5 11.5 0 0 0-3.64 22.41c.58.1.79-.25.79-.56v-2c-3.2.7-3.88-1.37-3.88-1.37-.52-1.33-1.28-1.69-1.28-1.69-1.05-.71.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.29 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.8 1.19 1.83 1.19 3.09 0 4.42-2.69 5.39-5.26 5.68.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 12 .5z"/></symbol>
   <symbol id="i-star" viewBox="0 0 24 24"><path d="M12 2.8l2.84 5.76 6.36.92-4.6 4.49 1.08 6.33L12 17.31l-5.68 2.99 1.08-6.33-4.6-4.49 6.36-.92z"/></symbol>
+  <symbol id="i-star-line" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" d="M12 2.8l2.84 5.76 6.36.92-4.6 4.49 1.08 6.33L12 17.31l-5.68 2.99 1.08-6.33-4.6-4.49 6.36-.92z"/></symbol>
+  <symbol id="i-face-happy" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="12" r="9.6"/><path d="M7.6 13.9c1 2 2.6 3 4.4 3s3.4-1 4.4-3"/></g><circle cx="8.8" cy="9.6" r="1.25"/><circle cx="15.2" cy="9.6" r="1.25"/></symbol>
+  <symbol id="i-face-sad" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="12" r="9.6"/><path d="M8.2 16.6c1-1.4 2.3-2.1 3.8-2.1s2.8.7 3.8 2.1"/></g><circle cx="8.8" cy="9.8" r="1.25"/><circle cx="15.2" cy="9.8" r="1.25"/></symbol>
   <symbol id="i-fork" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M6 3v4a4 4 0 0 0 4 4h4a4 4 0 0 0 4-4V3M12 11v10"/><circle cx="6" cy="4" r="2"/><circle cx="18" cy="4" r="2"/><circle cx="12" cy="20" r="2"/></symbol>
   <symbol id="i-issue" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="2.2"/></symbol>
   <symbol id="i-chevron" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="M6 9l6 6 6-6"/></symbol>
@@ -606,6 +612,67 @@ def store_buttons() -> str:
     return f'<div class="store-set"><div class="store-btns">{store_pick("firefox")}{store_pick("chrome")}</div>{stores_asof()}</div>'
 
 
+# ---- The coming release, the stars, the Android editions ---------------------------------------
+
+# The banner over every page's header while this version is still to come (upcoming()): what it
+# brings, its three biggest changes for users (CHANGELOG.md's Unreleased section), and a star.
+# Hidden for good by its close button (main.js, localStorage "mdm-ann" = this version, read before
+# the first paint by THEME_SCRIPT, so a hidden banner never flashes). The release clears it.
+ANNOUNCE = ("0.6.0", "0.6")
+
+
+def announce_bar() -> str:
+    if upcoming() != ANNOUNCE[0]:
+        return ""
+    return f"""<aside class="ann" aria-label="Coming next" data-ann="{ANNOUNCE[0]}">
+    <div class="wrap ann-inner">
+      <svg class="ann-ico" aria-hidden="true"><use href="#i-clock"/></svg>
+      <p class="ann-text"><b>Version {ANNOUNCE[1]} is on its way</b> <span class="ann-feats">with <a href="/android.html">the Android app</a>, videos over every connection, and Windows and Linux on ARM.</span> <a class="ann-star" href="{REPO}">Star it on GitHub and stay tuned</a></p>
+      <button class="icon-btn ann-x" type="button" aria-label="Hide this notice" title="Hide" hidden><svg aria-hidden="true" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M6 6l12 12M18 6 6 18"/></svg></button>
+    </div>
+  </aside>"""
+
+
+def star_band() -> str:
+    """Under the home page's first view: the ask, set large, and GitHub's star button drawn at the
+    same size, with the repository's real star count (the build's, then main.js asks the ratings
+    Worker's /api/stats again). The mark is GitHub's own, unchanged, in black or white, as a link
+    to the project (brand.github.com/foundations/logo). Without a count, the button alone."""
+    n = int(STATS.get("stars_n") or 0)
+    count = (f'<span class="star-n"><svg aria-hidden="true"><use href="#i-star-line"/></svg>'
+             f'<span class="num" translate="no" data-num="{n}" data-stars="{n}">{n:,}</span>'
+             f'<span class="sr-only"> stars</span></span>' if n else "")
+    api = f' data-stats-api="{esc(STATS_API)}"' if STATS_API else ""
+    return f"""<section class="sec star-sec" id="star" aria-labelledby="star-title">
+      <div class="wrap star-inner">
+        <h2 id="star-title" class="star-head">Like it? Give it a star.</h2>
+        <a class="star-btn" href="{REPO}"{api}><span class="star-act"><svg class="gh-mark" aria-hidden="true"><use href="#i-github"/></svg>Star</span>{count}</a>
+        <p class="star-fine">A star on GitHub costs nothing and helps other people find MDM. It's how a free project without an advertising budget gets seen.</p>
+      </div>
+    </section>"""
+
+
+def editions(fine: bool = True) -> str:
+    """The Android app's two editions side by side, so nobody takes the wrong one: Google Play's,
+    which never downloads from YouTube (Play's policy), and the full one as an APK from GitHub.
+    Neither is out yet: Play's says coming soon (our own button: Google's badge is for an app on
+    Google Play, unchanged, so it can't say "coming soon"), the APK's points at the releases.
+    Faces drawn here (the owner's choice), never emoji; what they mean is said in words."""
+    which = ('<p class="ed-which"><b>Which one?</b> If you download from YouTube, take the APK. '
+             'Everything else is the same in both.</p>' if fine else "")
+    return f"""<div class="editions">
+          <a class="ed" href="/android.html#get-it">
+            <svg class="ed-face" role="img" aria-label="Without YouTube downloads"><use href="#i-face-sad"/></svg>
+            <span class="ed-words"><small>Coming soon to</small><b>Google Play</b><span>Everything except downloads from YouTube</span></span>
+          </a>
+          <a class="ed" href="{REPO}/releases">
+            <svg class="ed-face" role="img" aria-label="With YouTube downloads"><use href="#i-face-happy"/></svg>
+            <span class="ed-words"><small>With version {ANNOUNCE[1]}, on GitHub</small><b>APK download</b><span>Everything, downloads from YouTube included</span></span>
+          </a>
+        </div>
+        {which}"""
+
+
 def header(section: str = "") -> str:
     links = "\n        ".join(
         f'<a href="{href}"{" aria-current=\"page\"" if key == section else ""}>{label}</a>'
@@ -613,6 +680,7 @@ def header(section: str = "") -> str:
     )
     return f"""<a class="skip-link" href="#main">Skip to content</a>
   {ICONS}
+  {announce_bar()}
   <header class="top">
     <div class="wrap top-inner">
       <a class="brand" href="/">
@@ -634,6 +702,7 @@ def header(section: str = "") -> str:
           <summary class="icon-btn" aria-label="Menu"><svg aria-hidden="true" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M4 7h16M4 12h16M4 17h16"/></svg></summary>
           <nav class="menu-panel" aria-label="Main">
             {links}
+            <a href="/android.html">Android</a>
             <a href="/languages.html">Languages</a>
             <a href="/contributing.html">Contribute</a>
             <a href="{REPO}">GitHub</a>
@@ -693,6 +762,7 @@ def footer() -> str:
             <li><a href="/download.html#windows">Windows</a></li>
             <li><a href="/download.html#macos">macOS</a></li>
             <li><a href="/download.html#linux">Linux</a></li>
+            <li><a href="/android.html">Android</a></li>
             <li><a href="/download.html#extension">Browser extension</a></li>
             <li><a href="/features/">Features</a></li>
             <li><a href="/themes.html">Themes</a></li>
@@ -758,9 +828,11 @@ THEME_SCRIPT = """<link rel="preload" href="/vendor/archivo/archivo-latin.woff2"
       try {
         var t = q ? q[1] : localStorage.getItem('mdm-theme');
         if (t === 'light' || t === 'dark') d.setAttribute('data-theme', t);
+        // The news banner (build.py announce_bar), once its close button hid this one.
+        if (localStorage.getItem('mdm-ann') === '@ANN@') d.classList.add('ann-off');
       } catch (e) { if (q) d.setAttribute('data-theme', q[1]); }
     })();
-  </script>"""
+  </script>""".replace("@ANN@", ANNOUNCE[0])
 
 
 def head(path: str, title: str, desc: str, *, jsonld: list | None = None, og_type: str = "website",
@@ -1921,6 +1993,8 @@ def fill(text: str) -> str:
         text = text.replace("{{BENCH_REPORT}}", bench_report())
     for k in ("stars", "forks", "issues", "watchers"):
         text = text.replace("{{" + k.upper() + "}}", STATS.get(k, "–"))
+    text = text.replace("<!--@star-->", star_band()).replace("<!--@editions-->", editions())
+    text = text.replace("{{STATS_API}}", esc(STATS_API))
     text = text.replace("<!--@split-->", split_button()).replace("<!--@gh-->", gh_pill("btn btn-ghost btn-big gh-big"))
     text = text.replace("<!--@stores-->", store_buttons()).replace("<!--@amo-->", store_pick("firefox"))
     text = text.replace("<!--@cws-->", store_pick("chrome")).replace("<!--@stores-asof-->", stores_asof())
@@ -2420,6 +2494,10 @@ def main() -> None:
         sys.exit("website/vitrine/ doesn't match vitrine.lock.json (change Vitrine upstream, then "
                  "`python tools/website/vitrine.py fetch`):\n  " + "\n  ".join(bad))
     STATS.update(repo_stats())
+    # The exact star count for the star band: this build's, else the last known (website/content).
+    known_stars = tallies.stars(int(STATS["stars_n"]) if STATS.get("stars_n") else None).get("stars")
+    if known_stars:
+        STATS["stars_n"] = str(known_stars)
     STORES.update(tallies.stores())
     DOWNLOADS.update(tallies.downloads())
     RATINGS.update(tallies.ratings(RATINGS_API, save=RATINGS_API == RATINGS_API_LIVE))
@@ -2429,6 +2507,7 @@ def main() -> None:
     build_templated("download.html", "/download.html", "download", "0.9")
     build_templated("benchmark.html", "/benchmark.html", "bench", "0.8")
     build_templated("idm-alternative.html", "/idm-alternative.html", "compare", "0.9")
+    build_templated("android.html", "/android.html", "android", "0.9")
     build_templated("404.html", "/404.html", "", "0")
     build_help()
     build_faq()

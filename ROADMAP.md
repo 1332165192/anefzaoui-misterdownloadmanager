@@ -581,9 +581,21 @@ Everything below ships together, in version 0.6.0, the next release.
   drag the handles, Android's selection toolbar (Cut, Copy, Paste, Select all, Share, Translate
   and other apps for text) ([#2556](https://github.com/anefzaoui/misterdownloadmanager/issues/2556))
 
+- ✅ A text in the interface's language is never held up while another language is unpacked
+  (the window's lookups waited for it; a macOS test of a restart's start failed behind it)
+- ✅ The Windows setup checks that MDM can run (`--self-check`) and offers to install a missing
+  Microsoft runtime, or explains an old graphics driver
+  ([#2544](https://github.com/anefzaoui/misterdownloadmanager/issues/2544))
 - ✅ Windows: MDM's own motion follows Windows' "Animation effects" setting, without a restart
   ([#2188](https://github.com/anefzaoui/misterdownloadmanager/issues/2188))
+- ✅ Tests never open the browser or another program on the computer they run on: the expired-link
+  tests had opened their test server's page in the browser of whoever was using it
+- ✅ README: a first look at the Android app, coming soon to Google Play
 - ✅ Tests: the browser popup's icon test waits for the system's answer instead of a 5-second clock
+
+- ✅ Android: TikTok videos download from a page open in MDM's own browser; yt-dlp reads pages
+  as a computer, not as the phone's browser
+  ([#2557](https://github.com/anefzaoui/misterdownloadmanager/issues/2557))
 
 - ✅ A server that allows one connection keeps it when the file takes a moment to get ready; the
   Android emulator test waits for a video's finished file, bounds every step and lets the app's
@@ -1158,6 +1170,11 @@ Everything below ships together, in version 0.6.0, the next release.
   [#1789](https://github.com/anefzaoui/misterdownloadmanager/issues/1789))
 - ✅ Website: `Link` headers on the home page for the API catalog, the sitemap and its Markdown
   ([#1787](https://github.com/anefzaoui/misterdownloadmanager/issues/1787))
+- ✅ Website: an [Android page](https://misterdownloadmanager.com/android.html) (the app screen by
+  screen, and its two editions: Google Play without YouTube downloads, the APK with them, both
+  coming with 0.6.0), the app on the home page, a band asking for a star on GitHub with the
+  repository's count, and a band on every page about what 0.6 brings, closed with one click
+- 🔄 Website: the star count read live by the stats service (written; live once the service is next deployed)
 - 🔄 Website: a page asked for with `Accept: text/markdown` answered in Markdown (the Worker is
   written, not switched on)
 - ✅ Website: a star rating shows as given the moment it's picked (thanks and numbers included),

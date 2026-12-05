@@ -39,6 +39,40 @@ misterdownloadmanager.exe /d https://example.com/big.iso /a
 misterdownloadmanager.exe /s
 ```
 
+### Check that MDM can run here
+
+```
+misterdownloadmanager.exe --self-check
+```
+
+Checks what MDM needs to run on this computer, without opening a window and without reading or
+writing MDM's data folder; the setup runs it as its last step. It prints one line for programs,
+then a line per check in words, and ends with a code:
+
+```
+mdm-self-check/1 code=0 missing= runtime=ok libraries=skipped renderer=ok
+```
+
+| Code | Meaning |
+|---|---|
+| `0` | Everything MDM needs is there. |
+| `10` | `runtime`: Microsoft's Visual C++ runtime is missing (Windows). |
+| `11` | `libraries`: a library MDM's window needs is missing (Linux; the line on the error output names it). |
+| `12` | `renderer`: MDM found no way to draw its windows (Windows: Direct3D 12, on a graphics card or on Microsoft's software renderer). |
+| `20` | A check couldn't finish in time; nothing is known to be missing. |
+
+When several are missing, the code is the first one's in this order, and the line lists them all
+(`missing=runtime,renderer`). Each check says `ok`, `missing`, `unknown` or `skipped` (not
+needed, or not something it can check on this system). A program that can't start at all can't
+answer: Windows then ends it with its own code, such as `0xC0000135` (a library not found) or
+`0xC000007B` (the wrong library), which the setup reads as a missing runtime.
+
+MDM's window is a windowed program: in PowerShell, `.\misterdownloadmanager.exe --self-check |
+Out-Host; $LASTEXITCODE` waits for it and shows the code. For testing, `MDM_SELF_CHECK_TEST=renderer`
+(any of the names above, comma-separated) makes those checks report missing, and
+`MDM_SELF_CHECK_TEST=cannot-start` makes the program end as Windows' loader ends one that can't
+start; only `--self-check` reads it.
+
 ## misterdownloadmanager-cli
 
 It comes with every download of MDM, next to the app (the installer puts it in MDM's folder). It works on its own: the app needn't run, except for `status` and `api`.

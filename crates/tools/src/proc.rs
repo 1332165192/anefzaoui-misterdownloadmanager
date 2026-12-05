@@ -784,8 +784,17 @@ pub fn safe(s: &str) -> Result<&str, ProcError> {
     }
 }
 
+/// Whether `ua` is a phone's or a tablet's browser's User-Agent (Android's, iOS's), which sites
+/// answer with their mobile pages (`FromBrowser::args`, #2557).
+pub fn is_mobile_agent(ua: &str) -> bool {
+    ["Android", "iPhone", "iPad", "iPod", "Mobile"]
+        .iter()
+        .any(|t| ua.contains(t))
+}
+
 /// What the browser's request for a page carried, so yt-dlp asks as the browser did: the page
-/// that embeds a player (Referer), the browser's User-Agent, and the page's cookies, which sign a
+/// that embeds a player (Referer), the browser's User-Agent (a computer's: not a phone's,
+/// `args`), and the page's cookies, which sign a
 /// member's or a site's own videos in: each with its domain and flags (`jar`), or, from an older
 /// extension, a Cookie header's `name=value; …` (`cookies`). For a stream the page's player
 /// asked for, the `Origin` it sent too (#900): a site's video server may serve its own pages'
@@ -826,7 +835,13 @@ impl FromBrowser {
         if let Some(r) = given(&self.referer) {
             args.extend(["--referer".to_owned(), safe(r)?.to_owned()]);
         }
-        if let Some(ua) = given(&self.user_agent) {
+        // A phone's browser asks as a phone (MDM's own on Android: its WebView's User-Agent), and
+        // a site answers a phone with its mobile page, which yt-dlp's readers, written for the
+        // pages computers get, may find nothing in: TikTok's has no video data ("Video not
+        // available, status code 0", #2557). yt-dlp then asks with its own User-Agent; the
+        // Referer and cookies still go. The stream's download follows it: MDM's engine sends the
+        // headers yt-dlp gives each format (`streams`).
+        if let Some(ua) = given(&self.user_agent).filter(|ua| !is_mobile_agent(ua)) {
             args.extend(["--user-agent".to_owned(), safe(ua)?.to_owned()]);
         }
         // yt-dlp sends it with the address and keeps it in each format's headers, which MDM's
@@ -2125,6 +2140,57 @@ mod tests {
         assert!(!path.exists(), "removed once done");
         let none = FromBrowser::default().args("https://x.test/").unwrap();
         assert!(none.0.is_empty() && none.1.is_none());
+    }
+
+    /// #2557: a phone's browser's User-Agent (MDM's own browser on Android, its WebView's) never
+    /// goes to yt-dlp, which asks with its own: TikTok answered the phone's with a page holding
+    /// no video ("Video not available, status code 0"). The Referer and cookies still go; a
+    /// computer's browser's User-Agent (the desktop add-on's) still goes as before.
+    #[test]
+    fn a_phones_user_agent_isnt_given_to_ytdlp() {
+        const WEBVIEW: &str = "Mozilla/5.0 (Linux; Android 14; K; wv) AppleWebKit/537.36 \
+            (KHTML, like Gecko) Version/4.0 Chrome/150.0.0.0 Mobile Safari/537.36";
+        const CHROME_ANDROID: &str = "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 \
+            (KHTML, like Gecko) Chrome/150.0.0.0 Mobile Safari/537.36";
+        const IPHONE: &str = "Mozilla/5.0 (iPhone; CPU iPhone OS 19_1 like Mac OS X) \
+            AppleWebKit/605.1.15 (KHTML, like Gecko) Version/19.1 Mobile/15E148 Safari/604.1";
+        const ANDROID_TABLET: &str = "Mozilla/5.0 (Linux; Android 14; SM-X710) \
+            AppleWebKit/537.36 (KHTML, like Gecko) Chrome/150.0.0.0 Safari/537.36";
+        const WINDOWS: &str = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 \
+            (KHTML, like Gecko) Chrome/150.0.0.0 Safari/537.36";
+        const MAC_FIREFOX: &str =
+            "Mozilla/5.0 (Macintosh; Intel Mac OS X 15.7; rv:150.0) Gecko/20100101 Firefox/150.0";
+        let page = "https://www.tiktok.com/@someone/video/1";
+        let from = |ua: &str| FromBrowser {
+            referer: Some("https://www.tiktok.com/".into()),
+            user_agent: Some(ua.into()),
+            cookies: Some("ttwid=abc".into()),
+            ..Default::default()
+        };
+        for phone in [WEBVIEW, CHROME_ANDROID, IPHONE, ANDROID_TABLET] {
+            assert!(is_mobile_agent(phone), "{phone}");
+            let (args, file) = from(phone).args(page).unwrap();
+            assert!(
+                !args.iter().any(|a| a == "--user-agent"),
+                "{phone}: {args:?}"
+            );
+            assert!(!args.iter().any(|a| a == phone), "{phone}: {args:?}");
+            assert_eq!(&args[..2], ["--referer", "https://www.tiktok.com/"]);
+            assert!(args.iter().any(|a| a == "--cookies") && file.is_some());
+        }
+        for computer in [WINDOWS, MAC_FIREFOX] {
+            assert!(!is_mobile_agent(computer), "{computer}");
+            let (args, _file) = from(computer).args(page).unwrap();
+            assert_eq!(
+                &args[..4],
+                [
+                    "--referer",
+                    "https://www.tiktok.com/",
+                    "--user-agent",
+                    computer
+                ]
+            );
+        }
     }
 
     /// #900: the Origin a page's player sent with a stream goes to yt-dlp as a header of its

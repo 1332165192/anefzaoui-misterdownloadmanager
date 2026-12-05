@@ -33,6 +33,59 @@
     });
   })();
 
+  // ---- The ratings Worker's live figures (GET /api/stats), asked once per page ---------------------
+  // The tallies and the star band both read them; whatever fails (offline, a timeout, the Worker
+  // down or not answering a figure yet) leaves the build's figures as they are, silently.
+  var statsAsked = {};
+  function liveStats(api) {
+    if (!api || !window.fetch) return null;
+    if (!statsAsked[api]) {
+      var ctl = window.AbortController ? new AbortController() : null;
+      if (ctl) setTimeout(function () { ctl.abort(); }, 8000);
+      statsAsked[api] = fetch(api, { credentials: "omit", signal: ctl ? ctl.signal : undefined })
+        .then(function (res) { if (!res.ok) throw new Error(String(res.status)); return res.json(); })
+        .then(function (body) { if (!body || typeof body !== "object") throw new Error("body"); return body; });
+    }
+    return statsAsked[api];
+  }
+
+  // ---- The banner over the header: hidden for good by its close button ---------------------------
+  // (build.py announce_bar; the page's head hides it before the first paint once closed.)
+  (function () {
+    var bar = document.querySelector("[data-ann]");
+    if (!bar) return;
+    var x = bar.querySelector(".ann-x");
+    if (!x) return;
+    x.hidden = false;
+    x.addEventListener("click", function () {
+      try { localStorage.setItem("mdm-ann", bar.getAttribute("data-ann")); } catch (e) { /* this page only */ }
+      root.classList.add("ann-off");
+      var main = document.getElementById("main");
+      if (main) { main.setAttribute("tabindex", "-1"); main.focus({ preventScroll: true }); }
+    });
+  })();
+
+  // ---- The star band: GitHub's star count, as the build read it, then as the Worker reads it ----
+  // (build.py star_band.) Only a higher figure replaces the build's; a lower one is the Worker's
+  // older copy, or a mistake.
+  (function () {
+    var btn = document.querySelector("[data-stats-api]");
+    var n = btn && btn.querySelector("[data-stars]");
+    if (!n) return;
+    var baked = +n.getAttribute("data-stars") || 0;
+    var p = liveStats(btn.getAttribute("data-stats-api"));
+    if (!p) return;
+    p.then(function (body) {
+      var f = body.stars;
+      if (!f || typeof f.value !== "number" || Math.floor(f.value) !== f.value || f.value <= baked) return;
+      var lang = root.getAttribute("lang") || "en";
+      var text = String(f.value).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+      try { text = new Intl.NumberFormat(lang, { maximumFractionDigits: 0, numberingSystem: "latn" }).format(f.value); } catch (e) { /* English */ }
+      n.setAttribute("data-num", String(f.value));
+      n.textContent = text;
+    }).catch(function () { /* the build's figure stays */ });
+  })();
+
   // ---- The tallies: split-flap counters under the crew -----------------------------------------
   // The downloads from GitHub and the add-on's users (build.py tallies_board): the build baked in the
   // figures it read; here they are asked again of the ratings Worker (GET /api/stats, each figure
@@ -270,14 +323,10 @@
       }
     }
 
-    var api = board.getAttribute("data-api");
-    if (api && window.fetch) {
-      var ctl = window.AbortController ? new AbortController() : null;
-      if (ctl) setTimeout(function () { ctl.abort(); }, 8000);
-      fetch(api, { credentials: "omit", signal: ctl ? ctl.signal : undefined })
-        .then(function (res) { if (!res.ok) throw new Error(String(res.status)); return res.json(); })
+    var asked = liveStats(board.getAttribute("data-api"));
+    if (asked) {
+      asked
         .then(function (body) {
-          if (!body || typeof body !== "object") return;
           merge(body);
           live = body;
           if (!animate || started) update(false);
