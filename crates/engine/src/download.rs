@@ -5479,6 +5479,12 @@ async fn supervise(ctx: Arc<Ctx>, first: Option<Body>) -> Result<(), Error> {
         || ctx.opts.global.as_ref().is_some_and(|g| g.get().is_some());
     let mut ctl: Option<crate::probe::Probe> = None;
     let mut _probe_slot: Option<crate::probe::ProbeSlot> = None;
+    // The target generation the probe started on: if the target is
+    // switched mid-download (an expired address refreshed), the bytes
+    // after the switch come from another address — possibly another
+    // host — and a speed measured across the switch is no host's
+    // measurement, so the probe is voided then (see the tick arm).
+    let mut probe_gen = 0;
     let start = max.min(2);
     if learned_opt.is_none()
         && !limited
@@ -5495,6 +5501,7 @@ async fn supervise(ctx: Arc<Ctx>, first: Option<Body>) -> Result<(), Error> {
             start,
             std::time::Instant::now(),
         ));
+        probe_gen = ctx.target().generation;
         _probe_slot = Some(crate::probe::ProbeSlot::new(l.clone(), host.clone()));
         ctx.shared
             .event(format!("{host}: learning its best connection count"));
@@ -5550,6 +5557,22 @@ async fn supervise(ctx: Arc<Ctx>, first: Option<Body>) -> Result<(), Error> {
                 continue;
             },
             _ = probe_tick.tick(), if ctl.is_some() => {
+                // The target was switched mid-download (its address
+                // stopped working and the origin led elsewhere): the
+                // speeds before and after the switch belong to two
+                // addresses, so the probe measured no single host and
+                // is voided, like the ranges case below. Refusals and
+                // first bytes after the switch still record against
+                // the new target where they happen (the worker paths
+                // key by the target of the moment); only this probe's
+                // stepping and recording stop.
+                if ctx.target().generation != probe_gen {
+                    if let Some(p) = &mut ctl {
+                        p.void();
+                    }
+                    ctl = None;
+                    continue;
+                }
                 // The server turns out to ignore ranges after all: the
                 // download is a single stream, its speed measures no
                 // connection count, and nothing it seemed to learn may be
@@ -5634,8 +5657,10 @@ async fn supervise(ctx: Arc<Ctx>, first: Option<Body>) -> Result<(), Error> {
     // The download is over: record what the probing settled on, if it
     // judged anything at all (`crate::probe::Probe::finish`). A server
     // found to ignore ranges only after the last tick voids the record
-    // too: its speed was a single stream's, not a count's (audit A1).
+    // too: its speed was a single stream's, not a count's (audit A1);
+    // a target switched after the last tick voids it the same way.
     if let Some(p) = &mut ctl
+        && ctx.target().generation == probe_gen
         && ctx.ranges.load(Ordering::SeqCst) != RANGES_NO
         && ctx.shared.with_planner(|pl| pl.is_complete())
         && let Some(opt) = p.finish(std::time::Instant::now())
