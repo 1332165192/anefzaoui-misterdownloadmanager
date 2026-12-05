@@ -183,6 +183,9 @@ def look_up_once(program, url, ua, js_runtime):
         "1:1",
         "--socket-timeout",
         "20",
+        # Its messages in UTF-8 on every system, as MDM asks (Windows' console page otherwise).
+        "--encoding",
+        "utf-8",
     ]
     if js_runtime:
         args += ["--no-js-runtimes", "--js-runtimes", js_runtime]
@@ -377,6 +380,10 @@ def run_gate(args):
 
 
 def main():
+    # A site's or yt-dlp's message may hold any character; Windows' console page can't print
+    # them all, and the run must not end over a log line.
+    for stream in (sys.stdout, sys.stderr):
+        stream.reconfigure(encoding="utf-8", errors="replace")
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     sub = parser.add_subparsers(dest="command", required=True)
 
