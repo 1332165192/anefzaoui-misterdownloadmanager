@@ -1523,9 +1523,9 @@ impl Progress {
             egui::pos2(at, o.y + 33.0),
             16.0,
         );
-        winui::fit_middle(
+        // Selected and copied (D2527).
+        winui::select_fit_middle(
             ui,
-            &p,
             at + crate::fileicons::INDENT,
             o.y + 45.0,
             &display_path(&item.dest),
@@ -1651,14 +1651,29 @@ impl Progress {
             );
             winui::expose(&resp, egui::Role::Label, &name, true, None);
         };
-        fit(
+        // The address, the status and why a helper downloads it can be selected and copied
+        // (D2527); the figures that change as it runs keep their whole-value Copy.
+        let select = |ui: &mut Ui, key: &str, x: f32, base: f32, s: &str, color, ltr: bool| {
+            winui::select_fit(
+                ui,
+                o.x + x,
+                o.y + base,
+                s,
+                color,
+                o.x + PAGE_TEXT_RIGHT,
+                ltr,
+                (key, item.id),
+            );
+        };
+        select(
             ui,
             "url",
             33.0,
             44.0,
             // A video's stream, not its page (#795).
-            &crate::i18n::ltr(item.file_address().as_str()),
+            item.file_address().as_str(),
             winui::TEXT(),
+            true,
         );
         spoken(
             ui,
@@ -1713,7 +1728,11 @@ impl Progress {
             } else {
                 winui::TEXT()
             };
-            fit(ui, label, vx, base, &value, vc);
+            if label == "Status" {
+                select(ui, label, vx, base, &value, vc, false);
+            } else {
+                fit(ui, label, vx, base, &value, vc);
+            }
             spoken(ui, label, base, &value);
         }
         if explained {
@@ -1736,7 +1755,15 @@ impl Progress {
             .or_else(|| item.server.clone());
         // A video yt-dlp downloads itself (#769): why, in that row.
         if let Some(why) = item.video_helper() {
-            fit(ui, "helper", 33.0, 161.0, &helper_line(&why), winui::TEXT());
+            select(
+                ui,
+                "helper",
+                33.0,
+                161.0,
+                &helper_line(&why),
+                winui::TEXT(),
+                false,
+            );
         } else if item.torrent.is_none()
             && item.gallery.is_none()
             && (item.video.is_none() || seen.is_some())

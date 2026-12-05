@@ -4187,6 +4187,53 @@ mod tests {
         );
     }
 
+    /// D2527: a value row held still (Android's long press) copies its value whole, without
+    /// the marks that keep an address left to right; a tap copies nothing.
+    #[test]
+    fn a_held_value_row_copies_its_value() {
+        let ctx = egui::Context::default();
+        let value = crate::i18n::ltr("https://example.com/files/archive.zip"); // data
+        let at = pos2(60.0, 30.0);
+        let mut t = 0.0;
+        let mut pass = |events: Vec<egui::Event>, dt: f64| {
+            t += dt;
+            let input = egui::RawInput {
+                time: Some(t),
+                screen_rect: Some(Rect::from_min_size(Pos2::ZERO, vec2(360.0, 400.0))),
+                events,
+                ..Default::default()
+            };
+            let mut out = ctx.run_ui(input, |ui| info_row(ui, "Address", &value, None));
+            out.textures_delta.clear();
+            out.platform_output
+                .commands
+                .into_iter()
+                .filter_map(|c| match c {
+                    egui::OutputCommand::CopyText(t) => Some(t),
+                    _ => None,
+                })
+                .collect::<Vec<_>>()
+        };
+        let button = |pressed| egui::Event::PointerButton {
+            pos: at,
+            button: egui::PointerButton::Primary,
+            pressed,
+            modifiers: Default::default(),
+        };
+        pass(Vec::new(), 0.1);
+        // A tap: nothing.
+        let mut copied = pass(vec![egui::Event::PointerMoved(at), button(true)], 0.1);
+        copied.extend(pass(vec![button(false)], 0.1));
+        assert!(copied.is_empty(), "{copied:?}");
+        // Held: copied once, whole and plain.
+        let mut copied = pass(vec![button(true)], 1.0);
+        for _ in 0..12 {
+            copied.extend(pass(Vec::new(), 0.06));
+        }
+        copied.extend(pass(vec![button(false)], 0.05));
+        assert_eq!(copied, ["https://example.com/files/archive.zip"]);
+    }
+
     /// A short wait shows no loader; a longer one shows it after 300 ms and keeps it 500 ms at
     /// least, even when the work ends just after.
     #[test]
@@ -4947,11 +4994,17 @@ pub fn info_row(ui: &mut Ui, label: &str, value: &str, ink: Option<Color32>) {
     );
     let (lh, vh) = (lg.size().y, vg.size().y);
     let h = (12.0 + lh + 2.0 + vh + 12.0).max(dp::ROW_TWO);
-    let (rect, resp) = ui.allocate_exact_size(vec2(w, h), Sense::hover());
+    // Held (or right-clicked, in the desktop's preview), its value is copied whole (D2527), as
+    // Android's own read-only values are: a tick, and the system's own "Copied" note.
+    let (rect, resp) = ui.allocate_exact_size(vec2(w, h), crate::winui::pointer_only());
     let x = start_x(rect, dp::MARGIN);
     let y = rect.center().y - (lh + 2.0 + vh) / 2.0;
     draw_from_start(ui, lg, x, y);
     draw_from_start(ui, vg, x, y + lh + 2.0);
+    if !value.is_empty() && (crate::app::phone::held_long(ui, &resp) || resp.secondary_clicked()) {
+        haptic();
+        crate::copy_text(ui.ctx(), crate::winui::without_isolates(value));
+    }
     let speech = format!("{label}: {value}");
     crate::winui::expose(&resp, egui::Role::Label, &speech, true, None);
 }

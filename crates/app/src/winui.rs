@@ -2266,27 +2266,6 @@ pub fn fit_whole(
     rect
 }
 
-/// [`fit`] for a path or an address: shortened in the middle ([`ellipsize_middle`]) so the
-/// file's name stays in sight, shown whole on hover when cut.
-#[allow(clippy::too_many_arguments)]
-pub fn fit_middle(
-    ui: &Ui,
-    p: &Painter,
-    x: f32,
-    baseline: f32,
-    s: &str,
-    color: Color32,
-    right: f32,
-    id: impl std::hash::Hash + std::fmt::Debug,
-) -> Rect {
-    let shown = ellipsize_middle(p, &tahoma(), s, (right - x).max(0.0));
-    let rect = text(p, x, baseline, &shown, color);
-    if shown != s {
-        full_on_hover(ui, rect, id, s);
-    }
-    rect
-}
-
 /// Text already drawn in `rect` that the user may want to copy (an address, a hash, a path, a
 /// version): its right-click menu copies it whole ([`copy_menu`]), and it shows whole on hover
 /// when `cut`. Taken by the pointer only (labels are no Tab stops).
@@ -3127,6 +3106,17 @@ pub fn readonly_file(
     readonly_with_icon(ui, rc, name, true, id, icon)
 }
 
+/// [`readonly_field`] greyed, as a box that can't be used now looks (Download File Info's
+/// folder while "Remember this path" holds it), its value still selected and copied.
+pub fn readonly_greyed(
+    ui: &mut Ui,
+    rc: Rect,
+    value: &str,
+    id: impl std::hash::Hash + std::fmt::Debug,
+) -> Response {
+    readonly_box(ui, rc, value, true, id, None, FieldLook::Disabled)
+}
+
 fn readonly_with_icon(
     ui: &mut Ui,
     rc: Rect,
@@ -3135,7 +3125,25 @@ fn readonly_with_icon(
     id: impl std::hash::Hash + std::fmt::Debug,
     icon: Option<crate::fileicons::Kind>,
 ) -> Response {
-    field_frame(ui.painter(), rc, FieldLook::ReadOnly);
+    readonly_box(ui, rc, value, ltr, id, icon, FieldLook::ReadOnly)
+}
+
+/// The read-only box (D2527): its value can be selected but never changed, as Windows' read-only
+/// text boxes (and GTK's, and macOS's) can. A click places a caret, a drag or Shift+arrows
+/// select, a double-click selects the whole value, Tab into it selects it all; Ctrl+C and its
+/// right-click menu (Copy, Select all) copy what is selected, or the whole value when nothing
+/// is. A value cut with "..." shows whole once the box has the focus, so all of it can be
+/// selected and copied.
+fn readonly_box(
+    ui: &mut Ui,
+    rc: Rect,
+    value: &str,
+    ltr: bool,
+    id: impl std::hash::Hash + std::fmt::Debug,
+    icon: Option<crate::fileicons::Kind>,
+    look: FieldLook,
+) -> Response {
+    field_frame(ui.painter(), rc, look);
     let p = ui.painter().clone();
     // From the field's leading edge (an English pen in its English rect).
     let mut e = rect(rc);
@@ -3144,29 +3152,448 @@ fn readonly_with_icon(
         crate::fileicons::paint_at(ui, &p, kind, pos2(e.left() + 3.0, top), 16.0);
         e.min.x += crate::fileicons::INDENT - 2.0;
     }
-    let shown = ellipsize(&p, &tahoma(), value, e.width() - 9.0);
-    let cut = shown != value;
-    let shown = if ltr && rtl() {
-        crate::i18n::ltr(&shown)
+    let text_id = widget_id(ui, ("readonly", id));
+    // The whole box takes the pointer (the text fills only a strip inside it): a press there
+    // gives the text the focus, a right-click opens its menu; first, so the text gets its own.
+    let frame = ui.interact(rc, text_id.with("frame"), pointer_only());
+    if frame.hovered() {
+        ui.ctx().set_cursor_icon(egui::CursorIcon::Text);
+    }
+    if frame.is_pointer_button_down_on() && !ui.memory(|m| m.has_focus(text_id)) {
+        ui.memory_mut(|m| m.request_focus(text_id));
+    }
+    if frame.secondary_clicked()
+        && let Some(at) = frame.interact_pointer_pos()
+    {
+        ui.data_mut(|d| d.insert_temp(text_id.with("readonly-menu"), at));
+    }
+    let area = rect(Rect::from_min_max(
+        pos2(e.left() + 5.0, e.top()),
+        pos2(e.right() - 4.0, e.bottom()),
+    ));
+    let color = if look == FieldLook::Disabled {
+        EDIT_TEXT_DISABLED()
     } else {
-        shown
+        LIGHT_TEXT()
     };
-    text(
-        &p,
-        e.left() + 5.0,
-        baseline_in(e.top(), e.height()),
-        &shown,
-        LIGHT_TEXT(),
-    );
-    let resp = ui.interact(rc, widget_id(ui, ("readonly", id)), Sense::click());
-    focus_on_press(&resp);
-    expose(&resp, egui::Role::TextInput, value, true, None);
+    let line = SelectLine {
+        area,
+        baseline: baseline_in(e.top(), e.height()),
+        value,
+        shown: None,
+        color,
+        ltr,
+        id: text_id,
+    };
+    let (resp, _, cut) = select_line(ui, &line);
+    // Named for screen readers by its caption.
+    name_from_caption(&resp);
     // Focused as every text box shows it: the accent along its bottom.
     if resp.has_focus() {
         focus_bottom(&p, rc);
     }
-    copy_menu(&resp, value);
-    if cut { resp.on_hover_text(value) } else { resp }
+    if cut && !resp.has_focus() {
+        resp.on_hover_text(value)
+    } else {
+        resp
+    }
+}
+
+/// `s` without the marks that keep its direction apart from the text around it
+/// ([`crate::i18n::ltr`], [`crate::i18n::isolate`]): the value itself, for the clipboard.
+pub fn without_isolates(s: &str) -> String {
+    s.chars()
+        .filter(|c| {
+            !matches!(
+                c,
+                '\u{2066}'..='\u{2069}' | '\u{202A}'..='\u{202E}' | '\u{200E}' | '\u{200F}'
+            )
+        })
+        .collect()
+}
+
+/// The read-only value an off-screen test copy selects on its next draw (`/show
+/// select-text:<part>[@<from>-<to>]`, for screenshots of a selection: nothing is clicked).
+static SELECT_FOR_SHOT: std::sync::Mutex<Option<String>> = std::sync::Mutex::new(None);
+
+/// Selects the read-only value holding `spec`'s part when it is next drawn (off-screen test
+/// copies only): all of it, or the characters `<from>-<to>` after an `@`.
+pub fn select_text_for_shot(spec: &str) {
+    if crate::offscreen() {
+        *SELECT_FOR_SHOT.lock().unwrap_or_else(|e| e.into_inner()) = Some(spec.to_owned());
+    }
+}
+
+/// The selection [`select_text_for_shot`] asked for in `value` (once), in characters.
+fn take_select_for_shot(value: &str) -> Option<(usize, usize)> {
+    let mut want = SELECT_FOR_SHOT.lock().unwrap_or_else(|e| e.into_inner());
+    let spec = want.as_deref()?;
+    let (part, range) = spec.split_once('@').unwrap_or((spec, ""));
+    if part.is_empty() || !value.to_lowercase().contains(part) {
+        return None;
+    }
+    let n = value.chars().count();
+    let range = range
+        .split_once('-')
+        .and_then(|(a, b)| Some((a.parse::<usize>().ok()?, b.parse::<usize>().ok()?)))
+        .map_or((0, n), |(a, b)| (a.min(n), b.min(n)));
+    *want = None;
+    Some(range)
+}
+
+/// One line of read-only text that can be selected and copied ([`select_line`]).
+struct SelectLine<'a> {
+    /// Where the line may show, on screen (it is clipped there).
+    area: Rect,
+    /// Its baseline (the last cap row), as [`text`] takes it.
+    baseline: f32,
+    /// The whole value: what is selected and copied.
+    value: &'a str,
+    /// What shows while it hasn't the focus, when not the value cut to fit with "..." at its
+    /// end (a path cut in its middle).
+    shown: Option<String>,
+    color: Color32,
+    /// Data that reads left to right in every language (an address, a path).
+    ltr: bool,
+    id: egui::Id,
+}
+
+/// The events a read-only text never takes: what would type, paste, cut, delete or undo (and
+/// the input method's). Copy is answered by [`select_line`] itself.
+fn edits_readonly_text(e: &egui::Event) -> bool {
+    use egui::{Event, Key};
+    match e {
+        Event::Text(_)
+        | Event::Paste(_)
+        | Event::Cut
+        | Event::Copy
+        | Event::Ime(_)
+        | Event::MiddleClickPaste { .. } => true,
+        Event::Key { key, modifiers, .. } => {
+            matches!(key, Key::Backspace | Key::Delete)
+                || modifiers.command && matches!(key, Key::Z | Key::Y)
+        }
+        _ => false,
+    }
+}
+
+/// The selection of the text `id` in `value`, as byte offsets (lo, hi); `None` when nothing is
+/// selected.
+fn selected_bytes(ctx: &egui::Context, id: egui::Id, value: &str) -> Option<(usize, usize)> {
+    let r = selection_now(ctx, id)?;
+    let n = value.chars().count();
+    let (a, b) = (r.primary.index.0.min(n), r.secondary.index.0.min(n));
+    let (lo, hi) = (a.min(b), a.max(b));
+    let byte = |c: usize| value.char_indices().nth(c).map_or(value.len(), |(i, _)| i);
+    (lo < hi).then(|| (byte(lo), byte(hi)))
+}
+
+/// What Copy copies from the read-only text `id`: its selection, or the whole value when
+/// nothing is selected (a click on a value, then Ctrl+C).
+fn readonly_copy(ctx: &egui::Context, id: egui::Id, value: &str) -> String {
+    // Without the invisible marks that keep a size or a name's direction in a sentence.
+    without_isolates(match selected_bytes(ctx, id, value) {
+        Some((lo, hi)) => &value[lo..hi],
+        None => value,
+    })
+}
+
+/// A read-only text's right-click menu, for the access keys' test (app.rs).
+#[cfg(test)]
+pub fn readonly_text_menu() -> Vec<crate::chrome::MenuEntry<()>> {
+    use crate::chrome::MenuEntry;
+    readonly_entries(true)
+        .into_iter()
+        .map(|e| match e {
+            MenuEntry::Item(l, _, en, on) => MenuEntry::Item(l, (), en, on),
+            _ => MenuEntry::Sep,
+        })
+        .collect()
+}
+
+/// A read-only text's right-click menu (and Shift+F10's): Copy and Select all.
+fn readonly_entries(any: bool) -> [crate::chrome::MenuEntry<bool>; 3] {
+    use crate::chrome::MenuEntry;
+    [
+        MenuEntry::Item("&Copy", false, any, false),
+        MenuEntry::Sep,
+        MenuEntry::Item("Select &all", true, any, false),
+    ]
+}
+
+/// The read-only text `resp`'s right-click menu ([`readonly_entries`]): opened at a
+/// right-click or by Shift+F10, from the shared menu window (`chrome::popup`).
+fn readonly_menu(resp: &Response, value: &str) {
+    use crate::chrome::PopupResult;
+    let ctx = resp.ctx.clone();
+    let id = resp.id;
+    let key = id.with("readonly-menu");
+    if resp.secondary_clicked()
+        && let Some(p) = resp.interact_pointer_pos()
+    {
+        ctx.data_mut(|d| d.insert_temp(key, p));
+    }
+    if resp.has_focus() && ctx.input_mut(|i| i.consume_key(egui::Modifiers::SHIFT, egui::Key::F10))
+    {
+        ctx.data_mut(|d| d.insert_temp(key, resp.rect.left_bottom()));
+    }
+    let Some(at) = ctx.data(|d| d.get_temp::<Pos2>(key)) else {
+        return;
+    };
+    let entries = readonly_entries(!value.is_empty());
+    match crate::chrome::popup(
+        &ctx,
+        crate::chrome::MenuKind::Context,
+        &format!("readonly-{id:?}"),
+        at,
+        &entries,
+        &|_| None,
+    ) {
+        PopupResult::Open | PopupResult::Neighbor(_) => {}
+        PopupResult::Chosen(select_all) => {
+            ctx.data_mut(|d| d.remove::<Pos2>(key));
+            if select_all {
+                select_all_text(&ctx, id, value);
+                ctx.memory_mut(|m| m.request_focus(id));
+            } else {
+                crate::copy_text(&ctx, readonly_copy(&ctx, id, value));
+            }
+        }
+        PopupResult::Dismissed => ctx.data_mut(|d| d.remove::<Pos2>(key)),
+    }
+}
+
+/// One line of read-only text that can be selected (D2527): egui's text box on the value
+/// itself (a `&str`, which it never changes), with what a read-only box adds. Unfocused, a value
+/// too long for `area` shows cut with "..." (the box's text is drawn clear under it, for the
+/// pointer); focused, the whole value, scrolled to the caret. The response, the text's rect on
+/// screen, and whether it shows cut.
+fn select_line(ui: &mut Ui, line: &SelectLine<'_>) -> (Response, Rect, bool) {
+    use egui::epaint::text::TextDirection;
+    let ctx = ui.ctx().clone();
+    let id = line.id;
+    let value = line.value;
+    let focused = ui.memory(|m| m.has_focus(id));
+    let dir = if line.ltr {
+        TextDirection::LeftToRight
+    } else {
+        direction()
+    };
+    let p = ui.painter().clone();
+    // A line break shows as a space (as in [`text_fit`]); the value keeps it.
+    let shown = line.shown.clone().unwrap_or_else(|| {
+        let flat = value.replace("\r\n", " ").replace(['\n', '\r'], " ");
+        ellipsize(&p, &tahoma(), &flat, line.area.width())
+    });
+    let cut = shown != value;
+    // The galley's top where [`text`] puts it for this baseline.
+    let lay = |s: &str, color: Color32| {
+        let mut job = egui::text::LayoutJob::simple(s.to_owned(), tahoma(), color, f32::INFINITY);
+        job.direction = dir;
+        job.break_on_newline = false;
+        p.layout_job(job)
+    };
+    let whole = lay(value, line.color);
+    let asc = whole
+        .rows
+        .first()
+        .map(|r| r.pos.y + r.row.glyphs.first().map_or(0.0, |g| g.pos.y))
+        .unwrap_or(0.0);
+    let top = (line.baseline + 1.0 - asc).round();
+    let inner = Rect::from_min_max(
+        pos2(line.area.left().round(), top),
+        pos2(line.area.right().round(), top + whole.size().y.max(13.0)),
+    );
+    // Laid out from its left when longer than its room (as the text boxes, #1403); else at its
+    // start (the right in a right-to-left interface).
+    let overflows = whole.size().x > inner.width();
+    let align = if overflows {
+        egui::Align::LEFT
+    } else {
+        start_align()
+    };
+    // Its own drawing while it shows cut: the box's text goes clear.
+    let veiled = cut && !focused;
+    let ink = if veiled {
+        Color32::TRANSPARENT
+    } else {
+        line.color
+    };
+    // Ctrl+C: what is selected, or all of it ([`readonly_copy`]), through MDM's own clipboard
+    // (an off-screen run never touches it).
+    let copy = focused && ui.input(|i| i.events.iter().any(|e| matches!(e, egui::Event::Copy)));
+    if copy {
+        crate::copy_text(&ctx, readonly_copy(&ctx, id, value));
+    }
+    // What would change it never reaches it; kept for the rest of the window (access keys).
+    let held: Vec<egui::Event> = if focused {
+        ui.input_mut(|i| {
+            let (held, rest): (Vec<egui::Event>, Vec<egui::Event>) = std::mem::take(&mut i.events)
+                .into_iter()
+                .partition(edits_readonly_text);
+            i.events = rest;
+            held
+        })
+    } else {
+        Vec::new()
+    };
+    let before = selection_now(&ctx, id);
+    let mut layouter = |ui: &Ui, buf: &dyn egui::TextBuffer, _wrap: f32| {
+        let mut job =
+            egui::text::LayoutJob::simple(buf.as_str().to_owned(), tahoma(), ink, f32::INFINITY);
+        job.direction = dir;
+        job.break_on_newline = false;
+        ui.fonts_mut(|f| f.layout_job(job))
+    };
+    let mut buf: &str = value;
+    let te = egui::TextEdit::singleline(&mut buf)
+        .id(id)
+        .align(egui::Align2([align, egui::Align::TOP]))
+        .frame(egui::Frame::NONE)
+        .margin(egui::Margin::ZERO)
+        .font(tahoma())
+        .text_color(ink)
+        .layouter(&mut layouter)
+        .return_key(None)
+        .desired_width(inner.width());
+    if let Some((a, b)) = take_select_for_shot(value) {
+        let mut state = egui::text_edit::TextEditState::load(&ctx, id).unwrap_or_default();
+        state
+            .cursor
+            .set_char_range(Some(egui::text::CCursorRange::two(
+                egui::text::CCursor::new(a),
+                egui::text::CCursor::new(b),
+            )));
+        state.store(&ctx, id);
+        ctx.memory_mut(|m| m.request_focus(id));
+        ctx.data_mut(|d| d.insert_temp(id.with("shot-selection"), true));
+        ctx.request_repaint();
+    }
+    let mut drawn = None;
+    let resp = ui.put(inner, |ui: &mut Ui| {
+        let out = te.show(ui);
+        drawn = Some((out.galley.clone(), out.galley_pos));
+        out.response.response
+    });
+    if !held.is_empty() {
+        ui.input_mut(|i| i.events.extend(held));
+    }
+    keep_selection_on_right_click(&resp, false, before);
+    // A double-click selects the whole value (egui's selects a word: a part of an address).
+    if resp.double_clicked() {
+        select_all_text(&ctx, id, value);
+    }
+    // Tab into it selects it all, as into a text box (a click places the caret instead).
+    if resp.gained_focus() && !ui.input(|i| i.pointer.any_down()) {
+        let shot = ctx.data_mut(|d| d.remove_temp::<bool>(id.with("shot-selection")));
+        if shot.is_none() {
+            select_all_text(&ctx, id, value);
+        }
+    }
+    let galley_rect = drawn
+        .as_ref()
+        .map(|(g, at)| Rect::from_min_size(*at, g.size()).intersect(inner))
+        .unwrap_or(inner);
+    // Its caret (egui draws one only in a text that can change): where the selection's moving
+    // end is, steady, while the window has the keys.
+    if resp.has_focus()
+        && ui.input(|i| i.focused)
+        && let Some((g, at)) = &drawn
+        && let Some(r) = selection_now(&ctx, id)
+    {
+        let caret = egui::text_selection::text_cursor_state::cursor_rect(
+            g,
+            &r.primary,
+            g.size().y.max(13.0),
+        )
+        .translate(at.to_vec2() - vec2(g.rect.left(), 0.0));
+        let x = caret.center().x.round() + 0.5;
+        if inner.expand(1.0).x_range().contains(x) {
+            ui.painter().with_clip_rect(inner.expand(1.0)).line_segment(
+                [pos2(x, inner.top()), pos2(x, inner.bottom())],
+                Stroke::new(1.0, line.color),
+            );
+        }
+    }
+    let rect = if veiled {
+        let g = lay(&shown, line.color);
+        let left = if align == egui::Align::LEFT {
+            inner.left()
+        } else {
+            inner.right() - g.size().x
+        };
+        paint_galley(&p, left, line.baseline, g, line.color)
+    } else {
+        galley_rect
+    };
+    readonly_menu(&resp, value);
+    (resp, rect, cut)
+}
+
+/// A line of read-only text from English pen `x` to `right` (a value: an address, a size, a
+/// status, an error) that can be selected and copied ([`select_line`]): cut with "..." to fit
+/// and whole on hover while it hasn't the focus. `ltr`: data that reads left to right in every
+/// language. Its rect on screen, and whether it shows cut.
+#[allow(clippy::too_many_arguments)]
+pub fn select_fit(
+    ui: &mut Ui,
+    x: f32,
+    baseline: f32,
+    s: &str,
+    color: Color32,
+    right: f32,
+    ltr: bool,
+    id: impl std::hash::Hash + std::fmt::Debug,
+) -> (Rect, bool) {
+    select_fit_shown(ui, x, baseline, s, None, color, right, ltr, id)
+}
+
+/// [`select_fit`] for a path or an address: shortened in its middle while it hasn't the focus
+/// ([`ellipsize_middle`]), so the file's name stays in sight.
+#[allow(clippy::too_many_arguments)]
+pub fn select_fit_middle(
+    ui: &mut Ui,
+    x: f32,
+    baseline: f32,
+    s: &str,
+    color: Color32,
+    right: f32,
+    id: impl std::hash::Hash + std::fmt::Debug,
+) -> Rect {
+    let shown = ellipsize_middle(ui.painter(), &tahoma(), s, (right - x).max(0.0));
+    select_fit_shown(ui, x, baseline, s, Some(shown), color, right, true, id).0
+}
+
+#[allow(clippy::too_many_arguments)]
+fn select_fit_shown(
+    ui: &mut Ui,
+    x: f32,
+    baseline: f32,
+    s: &str,
+    shown: Option<String>,
+    color: Color32,
+    right: f32,
+    ltr: bool,
+    id: impl std::hash::Hash + std::fmt::Debug,
+) -> (Rect, bool) {
+    let area = rect(Rect::from_min_max(
+        pos2(x, baseline - 12.0),
+        pos2(right.max(x), baseline + 4.0),
+    ));
+    let line = SelectLine {
+        area,
+        baseline,
+        value: s,
+        shown,
+        color,
+        ltr,
+        id: widget_id(ui, ("select-line", id)),
+    };
+    let (resp, rect, cut) = select_line(ui, &line);
+    if cut && !resp.has_focus() {
+        let _ = resp.on_hover_text(s);
+    }
+    (rect, cut)
 }
 
 pub fn edit_menu(resp: &Response, value: &mut String, masked: bool, multiline: bool) {
@@ -9677,6 +10104,357 @@ example.org"; // values typed in, not texts to translate
         b.click(at, Secondary);
         assert_eq!(b.selection(), (0, text.chars().count()));
         assert_eq!(b.choose(egui::Key::C), [text]);
+    }
+
+    /// A read-only value (D2527) drawn in passes, as [`TextBoxRun`] draws a text box: a box
+    /// ([`readonly_field`]) or a line of text ([`select_fit`]).
+    struct ReadonlyRun {
+        ctx: egui::Context,
+        rc: Rect,
+        value: String,
+        /// A line of text instead of a box.
+        label: bool,
+        rtl: bool,
+        ltr: bool,
+        id: Option<egui::Id>,
+        t: f64,
+        /// The texts drawn by the last pass.
+        texts: Vec<String>,
+    }
+
+    impl ReadonlyRun {
+        fn new(value: &str, width: f32, label: bool) -> Self {
+            let ctx = egui::Context::default();
+            let mut defs = egui::FontDefinitions::default();
+            install_fonts(&mut defs, None);
+            ctx.set_fonts(defs);
+            let mut run = Self {
+                ctx,
+                rc: Rect::from_min_size(pos2(20.0, 20.0), egui::vec2(width, 23.0)),
+                value: value.to_owned(),
+                label,
+                rtl: false,
+                ltr: true,
+                id: None,
+                t: 0.0,
+                texts: Vec::new(),
+            };
+            run.pass(Vec::new());
+            run
+        }
+
+        /// One pass; what it copied.
+        fn pass(&mut self, events: Vec<egui::Event>) -> Vec<String> {
+            self.t += 0.05;
+            let raw = egui::RawInput {
+                time: Some(self.t),
+                screen_rect: Some(Rect::from_min_size(Pos2::ZERO, egui::vec2(600.0, 400.0))),
+                events,
+                ..Default::default()
+            };
+            let (rc, value, label, rtl, ltr) =
+                (self.rc, self.value.clone(), self.label, self.rtl, self.ltr);
+            let mut out = self.ctx.run_ui(raw, |ui| {
+                let _s = Surface::enter_if(rtl, 0.0, 600.0);
+                if label {
+                    let base = baseline_in(rc.top(), rc.height());
+                    select_fit(
+                        ui,
+                        rc.left(),
+                        base,
+                        &value,
+                        TEXT(),
+                        rc.right(),
+                        ltr,
+                        "t2527",
+                    );
+                } else {
+                    readonly_field(ui, rc, &value, BG(), ltr, "t2527");
+                }
+            });
+            out.textures_delta.clear();
+            self.texts = out
+                .shapes
+                .iter()
+                .filter_map(|c| match &c.shape {
+                    egui::Shape::Text(t) => Some(t.galley.text().to_owned()),
+                    _ => None,
+                })
+                .collect();
+            let id = if label {
+                widget_id_in(&self.ctx, ("select-line", "t2527"))
+            } else {
+                widget_id_in(&self.ctx, ("readonly", "t2527"))
+            };
+            self.id = Some(id);
+            out.platform_output
+                .commands
+                .into_iter()
+                .filter_map(|c| match c {
+                    egui::OutputCommand::CopyText(t) => Some(t),
+                    _ => None,
+                })
+                .collect()
+        }
+
+        fn wait(&mut self) {
+            self.t += 2.0;
+            self.pass(Vec::new());
+        }
+
+        fn mid(&self) -> f32 {
+            baseline_in(self.rc.top(), self.rc.height()) - 4.0
+        }
+
+        fn click(&mut self, p: Pos2, button: egui::PointerButton) {
+            self.wait();
+            self.pass(vec![
+                egui::Event::PointerMoved(p),
+                TextBoxRun::button(p, button, true),
+            ]);
+            self.pass(vec![TextBoxRun::button(p, button, false)]);
+            self.pass(Vec::new());
+        }
+
+        fn double_click(&mut self, p: Pos2) {
+            use egui::PointerButton::Primary;
+            self.wait();
+            self.pass(vec![
+                egui::Event::PointerMoved(p),
+                TextBoxRun::button(p, Primary, true),
+            ]);
+            self.pass(vec![TextBoxRun::button(p, Primary, false)]);
+            self.pass(vec![TextBoxRun::button(p, Primary, true)]);
+            self.pass(vec![TextBoxRun::button(p, Primary, false)]);
+            self.pass(Vec::new());
+        }
+
+        fn drag(&mut self, a: Pos2, b: Pos2) {
+            use egui::PointerButton::Primary;
+            self.wait();
+            self.pass(vec![
+                egui::Event::PointerMoved(a),
+                TextBoxRun::button(a, Primary, true),
+            ]);
+            for k in 1..=4 {
+                self.pass(vec![egui::Event::PointerMoved(a.lerp(b, k as f32 / 4.0))]);
+            }
+            self.pass(vec![TextBoxRun::button(b, Primary, false)]);
+            self.pass(Vec::new());
+        }
+
+        fn key(&mut self, key: egui::Key, modifiers: egui::Modifiers) -> Vec<String> {
+            let copied = self.pass(vec![egui::Event::Key {
+                key,
+                physical_key: Some(key),
+                pressed: true,
+                repeat: false,
+                modifiers,
+            }]);
+            self.pass(Vec::new());
+            copied
+        }
+
+        /// Ctrl+C, as egui-winit sends it; what it copied.
+        fn copy(&mut self) -> Vec<String> {
+            let copied = self.pass(vec![egui::Event::Copy]);
+            self.pass(Vec::new());
+            copied
+        }
+
+        fn selection(&self) -> (usize, usize) {
+            let r = egui::TextEdit::load_state(&self.ctx, self.id.expect("drawn"))
+                .and_then(|s| s.cursor.char_range())
+                .expect("a caret");
+            let (a, b) = (r.primary.index.0, r.secondary.index.0);
+            (a.min(b), a.max(b))
+        }
+
+        fn focused(&self) -> bool {
+            self.ctx.memory(|m| m.has_focus(self.id.expect("drawn")))
+        }
+    }
+
+    /// The id [`widget_id`] gives `key` in the root viewport (the tests' only one).
+    fn widget_id_in(ctx: &egui::Context, key: impl std::hash::Hash + std::fmt::Debug) -> egui::Id {
+        let _ = ctx;
+        egui::Id::unique((egui::ViewportId::ROOT, key))
+    }
+
+    /// D2527: a read-only box takes a caret and a selection, but nothing changes it: typing,
+    /// Backspace, Delete, paste, cut and undo do nothing, and cut copies nothing.
+    #[test]
+    fn a_readonly_box_selects_but_takes_no_edits() {
+        let text = "https://example.com/files/archive.zip"; // data, not a text to translate
+        let n = text.chars().count();
+        let mut b = ReadonlyRun::new(text, 400.0, false);
+        let mid = b.mid();
+        b.click(pos2(b.rc.left() + 40.0, mid), egui::PointerButton::Primary);
+        assert!(b.focused());
+        let (lo, hi) = b.selection();
+        assert!(lo == hi && lo > 0 && lo < n, "a caret where clicked: {lo}");
+        // Shift+arrows select from the caret.
+        b.key(egui::Key::Home, Default::default());
+        for _ in 0..8 {
+            b.key(egui::Key::ArrowRight, egui::Modifiers::SHIFT);
+        }
+        assert_eq!(b.selection(), (0, 8));
+        let before = b.selection();
+        b.pass(vec![
+            egui::Event::Key {
+                key: egui::Key::X,
+                physical_key: Some(egui::Key::X),
+                pressed: true,
+                repeat: false,
+                modifiers: Default::default(),
+            },
+            egui::Event::Text("X".into()),
+        ]);
+        b.key(egui::Key::Backspace, Default::default());
+        b.key(egui::Key::Delete, Default::default());
+        b.key(egui::Key::Z, egui::Modifiers::COMMAND);
+        assert!(b.pass(vec![egui::Event::Paste("typed".into())]).is_empty());
+        assert!(
+            b.pass(vec![egui::Event::Cut]).is_empty(),
+            "cut copies nothing"
+        );
+        b.pass(Vec::new());
+        assert_eq!(b.selection(), before, "nothing moved the selection");
+        assert!(b.texts.iter().any(|t| t == text), "{:?}", b.texts);
+        assert!(
+            !b.texts
+                .iter()
+                .any(|t| t.contains("typed") || t.contains('X'))
+        );
+        // Ctrl+C copies the selection.
+        assert_eq!(b.copy(), ["https://"]);
+    }
+
+    /// D2527: a value cut with "..." to fit copies whole: Ctrl+C with only a caret copies the
+    /// whole value, and focused, the box shows all of it to select.
+    #[test]
+    fn a_cut_value_copies_whole() {
+        let text =
+            "https://downloads.example.com/archive/2026/november/a-very-long-folder-name/file.zip"; // data
+        for label in [false, true] {
+            let mut b = ReadonlyRun::new(text, 200.0, label);
+            assert!(
+                b.texts.iter().any(|t| t.ends_with("...")),
+                "label {label}: shown cut: {:?}",
+                b.texts
+            );
+            b.click(
+                pos2(b.rc.left() + 30.0, b.mid()),
+                egui::PointerButton::Primary,
+            );
+            assert!(b.focused(), "label {label}");
+            assert_eq!(b.copy(), [text], "label {label}: a caret copies all");
+            // Focused: the whole value is drawn (scrolled to the caret), not the cut one.
+            assert!(
+                b.texts.iter().any(|t| t == text),
+                "label {label}: {:?}",
+                b.texts
+            );
+            // End, then Shift+Home: all of it, past what showed.
+            b.key(egui::Key::End, Default::default());
+            b.key(egui::Key::Home, egui::Modifiers::SHIFT);
+            assert_eq!(b.selection(), (0, text.chars().count()), "label {label}");
+            assert_eq!(b.copy(), [text], "label {label}");
+        }
+    }
+
+    /// D2527: a double-click selects the whole value (egui's selected one word: "example").
+    #[test]
+    fn a_double_click_selects_the_whole_value() {
+        let text = "https://example.com/files/archive.zip"; // data
+        for label in [false, true] {
+            let mut b = ReadonlyRun::new(text, 400.0, label);
+            b.double_click(pos2(b.rc.left() + 70.0, b.mid()));
+            assert_eq!(b.selection(), (0, text.chars().count()), "label {label}");
+            assert_eq!(b.copy(), [text], "label {label}");
+            // A drag selects part of it.
+            // From before its first letter (the box's text starts 5 px in).
+            let from = b.rc.left() + if label { 1.0 } else { 6.0 };
+            b.drag(pos2(from, b.mid()), pos2(b.rc.left() + 60.0, b.mid()));
+            let (lo, hi) = b.selection();
+            assert!(lo == 0 && hi > 3 && hi < 20, "label {label}: {lo} {hi}");
+            let part: String = text.chars().take(hi).collect();
+            assert_eq!(b.copy(), [part], "label {label}");
+        }
+    }
+
+    /// D2527: the right-click menu has Copy and Select all; Copy copies the selection, or the
+    /// whole value; Select all selects it.
+    #[test]
+    fn the_readonly_menu_copies_and_selects_all() {
+        use egui::PointerButton::Secondary;
+        let labels: Vec<&str> = readonly_entries(true)
+            .iter()
+            .filter_map(|e| match e {
+                crate::chrome::MenuEntry::Item(l, ..) => Some(*l),
+                _ => None,
+            })
+            .collect();
+        assert_eq!(labels, ["&Copy", "Select &all"]);
+        let text = "https://example.com/files/archive.zip"; // data
+        for label in [false, true] {
+            let mut b = ReadonlyRun::new(text, 400.0, label);
+            let at = pos2(b.rc.left() + 60.0, b.mid());
+            // Unfocused: Copy copies all of it.
+            b.click(at, Secondary);
+            assert_eq!(
+                b.key(egui::Key::C, Default::default()),
+                [text],
+                "label {label}"
+            );
+            b.click(at, Secondary);
+            assert!(b.key(egui::Key::A, Default::default()).is_empty());
+            assert_eq!(b.selection(), (0, text.chars().count()), "label {label}");
+            // A part selected keeps under the right-click; Copy copies it.
+            b.key(egui::Key::Home, Default::default());
+            for _ in 0..5 {
+                b.key(egui::Key::ArrowRight, egui::Modifiers::SHIFT);
+            }
+            b.click(pos2(b.rc.left() + 12.0, b.mid()), Secondary);
+            assert_eq!(b.selection(), (0, 5), "label {label}");
+            assert_eq!(
+                b.key(egui::Key::C, Default::default()),
+                ["https"],
+                "label {label}"
+            );
+        }
+    }
+
+    /// D2527: in a right-to-left interface, a value mixing Latin and Arabic selects and copies
+    /// by its own characters: the whole of it, and the part the arrows select.
+    #[test]
+    fn a_mixed_value_selects_in_a_right_to_left_interface() {
+        let text = "https://example.com/\u{645}\u{644}\u{641}.zip"; // data
+        for (label, ltr) in [(false, true), (true, false), (true, true)] {
+            let mut b = ReadonlyRun::new(text, 400.0, label);
+            b.rtl = true;
+            b.ltr = ltr;
+            b.pass(Vec::new());
+            b.double_click(pos2(b.rc.center().x + 100.0, b.mid()));
+            assert_eq!(b.selection(), (0, text.chars().count()), "{label} {ltr}");
+            assert_eq!(b.copy(), [text]);
+            // Shift and the arrow that reads on from its start (which, by the paragraph's
+            // direction): a part selected, and copied as selected.
+            b.key(egui::Key::Home, Default::default());
+            for _ in 0..22 {
+                b.key(egui::Key::ArrowRight, egui::Modifiers::SHIFT);
+            }
+            if b.selection().0 == b.selection().1 {
+                for _ in 0..22 {
+                    b.key(egui::Key::ArrowLeft, egui::Modifiers::SHIFT);
+                }
+            }
+            let (lo, hi) = b.selection();
+            assert!(hi > lo, "{label} {ltr}: {lo} {hi}");
+            let chars: Vec<char> = text.chars().collect();
+            let part: String = chars[lo..hi].iter().collect();
+            assert_eq!(b.copy(), [part], "{label} {ltr}");
+        }
     }
 
     /// #2423: navigating down and back up with the Up/Down Arrow keys scrolls the multi-line

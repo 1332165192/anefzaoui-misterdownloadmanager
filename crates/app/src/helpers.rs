@@ -1373,14 +1373,15 @@ impl Programs {
                 )
                 .to_owned(),
             };
-            let status_rc = winui::fit(
+            // Its version and where it is, selected and copied (D2527).
+            let (status_rc, _) = winui::select_fit(
                 ui,
-                &p,
                 o.x + INSET,
                 y + 36.0,
                 &status,
                 winui::MUTED(),
                 o.x + 486.0,
+                false,
                 ("helper", k),
             );
             winui::readable(ui, status_rc, ("helper-status", k), &status);
@@ -1554,14 +1555,14 @@ impl Programs {
                 o.y + y + 15.0,
                 Some(crate::icons::Mark::Fail),
             );
-            let rc = winui::fit(
+            let (rc, _) = winui::select_fit(
                 ui,
-                &p,
                 x,
                 o.y + y + 15.0,
                 e,
                 winui::ERROR(),
                 o.x + check_at.0 - 8.0,
+                false,
                 "helper-error",
             );
             winui::readable(ui, rc, ("helpers", "error"), e);
@@ -1833,14 +1834,14 @@ impl Programs {
             )
             .to_owned()
         };
-        let status_rc = winui::fit(
+        let (status_rc, _) = winui::select_fit(
             ui,
-            p,
             o.x + INSET,
             y + 36.0,
             &status,
             winui::MUTED(),
             o.x + 486.0,
+            false,
             ("helper", k),
         );
         winui::readable(ui, status_rc, ("helper-status", k), &status);

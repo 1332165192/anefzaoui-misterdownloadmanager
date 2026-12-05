@@ -981,8 +981,16 @@ impl About {
                     &[("version", shown_version()), ("commit", COMMIT)],
                 );
                 // Copyable: bug reports ask for it.
-                let rect = winui::text(&p, o.x + 80.0, o.y + 46.0, &version, winui::MUTED());
-                winui::copyable(ui, rect, "about-version", &version, false);
+                winui::select_fit(
+                    ui,
+                    o.x + 80.0,
+                    o.y + 46.0,
+                    &version,
+                    winui::MUTED(),
+                    o.x + 404.0,
+                    false,
+                    "about-version",
+                );
                 spoken_line(
                     ui,
                     r(o, 80.0, 32.0, 324.0, 18.0),

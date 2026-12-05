@@ -163,14 +163,14 @@ impl ChecksumDialog {
                     o.y + 72.0,
                     crate::icons::Mark::of_ink(color),
                 );
-                winui::fit(
+                winui::select_fit(
                     ui,
-                    &p,
                     x,
                     o.y + 72.0,
                     &line,
                     color,
                     o.x + 419.0,
+                    false,
                     "checksum-status",
                 );
                 if let Some(got) = &got {

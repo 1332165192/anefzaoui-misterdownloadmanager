@@ -146,20 +146,15 @@ impl TorrentFiles {
             LIGHT_BG(),
             |ui, o| {
                 let p = ui.painter().clone();
-                let (head_rect, head_cut) = winui::text_fit(
-                    &p,
+                winui::select_fit(
+                    ui,
                     o.x + 18.0,
                     o.y + 24.0,
                     &self.heading,
                     winui::TEXT(),
                     o.x + 528.0,
-                );
-                winui::copyable(
-                    ui,
-                    head_rect,
+                    false,
                     "torrent-files-heading",
-                    &self.heading,
-                    head_cut,
                 );
                 if let Some(status) = self.load.status() {
                     winui::text_fit(

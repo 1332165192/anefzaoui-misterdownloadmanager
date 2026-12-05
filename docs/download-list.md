@@ -166,6 +166,10 @@ The right-click menu has everything you can do with a download: **Open**, **Open
 - **Connection...** — for a stopped download: its own User-Agent, request headers, proxy, number of connections and mirrors (other addresses of the same file), for when it goes on. MDM still checks it is the same file before it writes anything. See [One download's settings](connections-and-speed.md#one-downloads-settings).
 - **Open** — open the file.
 
+Every value it shows can be selected and copied, the address and the page it came from too:
+double-click one to select all of it, then **Ctrl+C**, or right-click → **Copy**. A long address
+cut with "..." shows whole once you click it, and copies whole.
+
 ![File Properties: the file's name, address, folder, size, status and description](images/help/properties.webp)
 *File Properties: change the address or the folder of a download.*
 

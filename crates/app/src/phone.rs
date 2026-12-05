@@ -3252,7 +3252,7 @@ const LONG_PRESS: f64 = 0.5;
 /// not egui's `long_touched`: that needs the press reported as a touch and a frame drawn between
 /// 0.8 s and the release, and neither held on the emulator; this one counts any press (a mouse's
 /// too, in the desktop's preview) and asks for the frames it needs.
-fn held_long(ui: &Ui, r: &egui::Response) -> bool {
+pub(crate) fn held_long(ui: &Ui, r: &egui::Response) -> bool {
     let key = r.id.with("held");
     if !r.is_pointer_button_down_on() {
         ui.data_mut(|d| d.remove::<(f64, bool)>(key));
