@@ -5125,6 +5125,27 @@ impl Drop for LookKeys {
     }
 }
 
+/// Windows' "Animation effects" (Settings → Accessibility → Visual effects; Control Panel's
+/// "Animate controls and elements inside windows"): whether motion inside windows is on
+/// (#2188, as #2138 read it).
+pub fn client_animations() -> bool {
+    use windows_sys::Win32::UI::WindowsAndMessaging::{
+        SPI_GETCLIENTAREAANIMATION, SystemParametersInfoW,
+    };
+    let mut on: i32 = 1;
+    // SAFETY: a read of a BOOL into the local above.
+    let ok = unsafe {
+        SystemParametersInfoW(
+            SPI_GETCLIENTAREAANIMATION,
+            0,
+            &mut on as *mut i32 as *mut c_void,
+            0,
+        )
+    };
+    // Not answered: animations as Windows has them by default, on.
+    ok == 0 || on != 0
+}
+
 /// Windows' high-contrast colours while high contrast is on (Settings → Accessibility →
 /// Contrast themes): background, text, selection, selection's text, links, greyed text. None
 /// while it is off.

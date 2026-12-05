@@ -76,6 +76,7 @@ mod schemes;
 mod scrollbar;
 mod secrets;
 mod selection;
+mod selfcheck;
 mod settings;
 // The offer of Mesa's software renderer (#476): Windows only, where WARP draws without a card;
 // Linux and macOS have their own software OpenGL.
@@ -421,6 +422,11 @@ pub fn can_start_in_tray() -> bool {
 
 /// The desktop program (`main.rs`).
 pub fn main() -> std::process::ExitCode {
+    // Setup's check that MDM can run here (#2544): before anything of the app starts, so it
+    // opens no window and never touches the data folder.
+    if selfcheck::asked() {
+        return selfcheck::main();
+    }
     renderer::mark_start();
     // PAC's myIpAddress from the routing table, not a UDP socket (a firewall prompt, #35).
     #[cfg(windows)]

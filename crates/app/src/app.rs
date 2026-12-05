@@ -17470,6 +17470,9 @@ impl App {
         // The freeze watchdog times this as it times `ui` (crash.rs): a command or the clock
         // that hangs is reported too, minimized or not (#202).
         crate::crash::logic_begin();
+        // Windows' "Animation effects" followed (#2188).
+        #[cfg(windows)]
+        crate::theme::follow_motion(ctx);
         // A menu open while the main window hides (to the tray) or minimizes would stay on the
         // screen: its windows are the app's, not the window's (chrome::popup), and no pass
         // draws or closes them once the window is hidden. Closed here, as Windows' menus close

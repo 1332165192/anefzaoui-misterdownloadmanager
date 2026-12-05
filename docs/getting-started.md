@@ -26,6 +26,12 @@ version 0.6.0, each comes for two more kinds of PC too, with the processor in it
 
 **Help → Check for updates** updates each copy to the files for its own processor.
 
+As its last step, the setup checks that MDM can run on this PC. If a Microsoft component MDM needs
+is missing (the Visual C++ Redistributable), it says so and offers to download it from Microsoft
+and install it, then checks again; you can also go on without it. If MDM can't find a way to draw
+its windows (a graphics driver missing or too old), the setup explains what to do. See
+[The setup or MDM won't start](troubleshooting.md#the-setup-or-mdm-wont-start).
+
 ### With WinGet
 
 MDM is also in [WinGet](https://learn.microsoft.com/windows/package-manager/winget/), Windows' package manager. In a terminal, the first line installs MDM and the second updates it to the latest version:
