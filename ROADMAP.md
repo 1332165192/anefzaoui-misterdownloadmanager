@@ -576,6 +576,14 @@ Everything below ships together, in version 0.6.0, the next release.
 - ✅ The Windows setup checks that MDM can run (`--self-check`) and offers to install a missing
   Microsoft runtime, or explains an old graphics driver
   ([#2544](https://github.com/anefzaoui/misterdownloadmanager/issues/2544))
+- ✅ Read-only addresses, paths and values can be selected and copied like normal text: a caret,
+  drag and Shift+arrows, double-click for all of it, right-click Copy and Select all, Ctrl+C; a
+  value cut with "..." copies whole
+  ([#2566](https://github.com/anefzaoui/misterdownloadmanager/issues/2566), [discussion #2527](https://github.com/anefzaoui/misterdownloadmanager/discussions/2527))
+- ✅ Phone: text fields and read-only values select like Android's own: hold or double-tap a word,
+  drag the handles, Android's selection toolbar (Cut, Copy, Paste, Select all, Share, Translate
+  and other apps for text) ([#2556](https://github.com/anefzaoui/misterdownloadmanager/issues/2556))
+
 - ✅ Windows: MDM's own motion follows Windows' "Animation effects" setting, without a restart
   ([#2188](https://github.com/anefzaoui/misterdownloadmanager/issues/2188))
 - ✅ Tests never open the browser or another program on the computer they run on: the expired-link

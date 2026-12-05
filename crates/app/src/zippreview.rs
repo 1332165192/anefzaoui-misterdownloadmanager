@@ -147,9 +147,16 @@ impl ZipPreview {
                 |ui, o| {
                     let p = ui.painter().clone();
                     let line = |ui: &mut egui::Ui, y: f32, id: &str, s: &str| {
-                        let (rect, cut) =
-                            winui::text_fit(&p, o.x + 18.0, o.y + y, s, winui::TEXT(), o.x + 528.0);
-                        winui::copyable(ui, rect, (id, &self.id), s, cut);
+                        winui::select_fit(
+                            ui,
+                            o.x + 18.0,
+                            o.y + y,
+                            s,
+                            winui::TEXT(),
+                            o.x + 528.0,
+                            false,
+                            (id, &self.id),
+                        );
                     };
                     let mut ok = false;
                     match &mut self.rows {

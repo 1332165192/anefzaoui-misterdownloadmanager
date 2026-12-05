@@ -336,6 +336,17 @@ impl mdm_app::android::Host for JavaHost {
         }
     }
 
+    fn selection_bar(&self, rect: Option<[i32; 4]>, items: &str, text: &str, editable: bool) {
+        let rect = rect.map(|[l, t, r, b]| format!("{l},{t},{r},{b}"));
+        let editable = if editable { "1" } else { "0" };
+        if let Err(e) = self.call(
+            "selectionBar",
+            [rect.as_deref(), Some(items), Some(text), Some(editable)],
+        ) {
+            log::warn!("selection toolbar: {e}");
+        }
+    }
+
     fn query(&self, what: &str, arg: Option<&str>) -> Result<Option<String>, String> {
         self.call(what, [arg, None, None, None])
     }
@@ -365,6 +376,30 @@ pub extern "system" fn Java_com_misterdownloadmanager_android_MainActivity_nativ
     _this: jni::sys::jobject,
 ) {
     mdm_app::android::editor_action();
+}
+
+/// `MainActivity.nativeSelection(what, text)`: the text selection toolbar's tap, or a text an
+/// app gave back for the selection (`mdm_app::android::selection_action`).
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_com_misterdownloadmanager_android_MainActivity_nativeSelection<
+    'local,
+>(
+    mut env: jni::EnvUnowned<'local>,
+    _this: JObject<'local>,
+    what: JString<'local>,
+    text: JString<'local>,
+) {
+    env.with_env(|env| -> jni::errors::Result<()> {
+        let what = what.try_to_string(env)?;
+        let text = if text.is_null() {
+            None
+        } else {
+            Some(text.try_to_string(env)?)
+        };
+        mdm_app::android::selection_action(&what, text);
+        Ok(())
+    })
+    .resolve::<jni::errors::ThrowRuntimeExAndDefault>()
 }
 
 /// `MainActivity.nativeLinks(text)`: text another app handed MDM (Share, or a link opened with

@@ -1425,16 +1425,15 @@ impl App {
             ));
             let text_field =
                 egui::Rect::from_min_max(field.min, pos2(field.max.x - found_w, field.max.y));
-            let edit = ui.put(
-                text_field,
-                egui::TextEdit::singleline(&mut query)
-                    .font(crate::phonekit::Type::BodyLarge.font())
+            // Selected as every field on the phone is (#2556).
+            let edit = crate::phonesel::text_edit(ui, text_field, &mut query, |e| {
+                e.font(crate::phonekit::Type::BodyLarge.font())
                     .text_color(crate::phonekit::tones().on_surface)
                     .frame(egui::Frame::NONE)
                     // i18n: the hint in the phone's search field
                     .hint_text(crate::i18n::t("Search downloads"))
-                    .id(egui::Id::unique("phone-search-box")),
-            );
+                    .id(egui::Id::unique("phone-search-box"))
+            });
             if let Some(g) = found_g {
                 let gs = g.size();
                 let at = pos2(field.max.x - gs.x, field.center().y - gs.y / 2.0);
@@ -3252,7 +3251,7 @@ const LONG_PRESS: f64 = 0.5;
 /// not egui's `long_touched`: that needs the press reported as a touch and a frame drawn between
 /// 0.8 s and the release, and neither held on the emulator; this one counts any press (a mouse's
 /// too, in the desktop's preview) and asks for the frames it needs.
-fn held_long(ui: &Ui, r: &egui::Response) -> bool {
+pub(crate) fn held_long(ui: &Ui, r: &egui::Response) -> bool {
     let key = r.id.with("held");
     if !r.is_pointer_button_down_on() {
         ui.data_mut(|d| d.remove::<(f64, bool)>(key));

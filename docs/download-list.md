@@ -166,6 +166,13 @@ The right-click menu has everything you can do with a download: **Open**, **Open
 - **Connection...** — for a stopped download: its own User-Agent, request headers, proxy, number of connections and mirrors (other addresses of the same file), for when it goes on. MDM still checks it is the same file before it writes anything. See [One download's settings](connections-and-speed.md#one-downloads-settings).
 - **Open** — open the file.
 
+Every value it shows can be selected and copied, the address and the page it came from too:
+double-click one to select all of it, then **Ctrl+C**, or right-click → **Copy**. A long address
+cut with "..." shows whole once you click it, and copies whole. On the phone, hold a word (or
+tap it twice) in a value or in any text field to select it, drag the handles, and use Android's own
+toolbar over it: **Copy** and **Select all**, **Cut** and **Paste** in a field, **Share** and the
+apps that work on text, such as Translate.
+
 ![File Properties: the file's name, address, folder, size, status and description](images/help/properties.webp)
 *File Properties: change the address or the folder of a download.*
 
