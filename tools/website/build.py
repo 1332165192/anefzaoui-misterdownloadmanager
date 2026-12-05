@@ -461,8 +461,6 @@ ICONS = """<svg width="0" height="0" class="defs" aria-hidden="true">
   <symbol id="i-github" viewBox="0 0 24 24"><path d="M12 .5a11.5 11.5 0 0 0-3.64 22.41c.58.1.79-.25.79-.56v-2c-3.2.7-3.88-1.37-3.88-1.37-.52-1.33-1.28-1.69-1.28-1.69-1.05-.71.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.29 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.8 1.19 1.83 1.19 3.09 0 4.42-2.69 5.39-5.26 5.68.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 12 .5z"/></symbol>
   <symbol id="i-star" viewBox="0 0 24 24"><path d="M12 2.8l2.84 5.76 6.36.92-4.6 4.49 1.08 6.33L12 17.31l-5.68 2.99 1.08-6.33-4.6-4.49 6.36-.92z"/></symbol>
   <symbol id="i-star-line" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" d="M12 2.8l2.84 5.76 6.36.92-4.6 4.49 1.08 6.33L12 17.31l-5.68 2.99 1.08-6.33-4.6-4.49 6.36-.92z"/></symbol>
-  <symbol id="i-face-happy" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="12" r="9.6"/><path d="M7.6 13.9c1 2 2.6 3 4.4 3s3.4-1 4.4-3"/></g><circle cx="8.8" cy="9.6" r="1.25"/><circle cx="15.2" cy="9.6" r="1.25"/></symbol>
-  <symbol id="i-face-sad" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="12" r="9.6"/><path d="M8.2 16.6c1-1.4 2.3-2.1 3.8-2.1s2.8.7 3.8 2.1"/></g><circle cx="8.8" cy="9.8" r="1.25"/><circle cx="15.2" cy="9.8" r="1.25"/></symbol>
   <symbol id="i-fork" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M6 3v4a4 4 0 0 0 4 4h4a4 4 0 0 0 4-4V3M12 11v10"/><circle cx="6" cy="4" r="2"/><circle cx="18" cy="4" r="2"/><circle cx="12" cy="20" r="2"/></symbol>
   <symbol id="i-issue" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="2.2"/></symbol>
   <symbol id="i-chevron" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="M6 9l6 6 6-6"/></symbol>
@@ -737,19 +735,20 @@ def get_android(where: str = "board") -> str:
     """The Android app's two editions as two real buttons, the one shared component on the home
     page, the Android page and the download page (`where`: "board" on the blue, "sheet" on label
     stock): Google's Play badge with "Coming soon" beside it until the listing is public, and the
-    APK's matching button; under each, what sets it apart, with a face drawn in line (the owner's
-    choice: sad for Play, which can't download from YouTube by Play's rules, happy for the APK);
+    APK's matching button; under each, what sets it apart, with a Fluent emoji (the owner's choice,
+    website/assets/emoji/SOURCES.txt: loudly crying for Play, which can't download from YouTube by
+    Play's rules, heart-eyes for the APK);
     then "Which one?" in one sentence."""
     play_tag = "" if PLAY_LISTING else coming_soon_tag("Coming soon")
     apk_tag = "" if apk_out() else coming_soon_tag(f"With version {ANNOUNCE[1]}")
     return f"""<div class="getapp getapp-{where}">
           <div class="getapp-opt">
             <div class="getapp-row">{play_badge()}{play_tag}</div>
-            <p class="getapp-note"><svg class="getapp-face" aria-hidden="true"><use href="#i-face-sad"/></svg>No YouTube downloads</p>
+            <p class="getapp-note"><img class="getapp-face" src="/assets/emoji/loudly-crying-face.webp" width="64" height="64" alt="">No YouTube downloads</p>
           </div>
           <div class="getapp-opt">
             <div class="getapp-row">{apk_button()}{apk_tag}</div>
-            <p class="getapp-note"><svg class="getapp-face" aria-hidden="true"><use href="#i-face-happy"/></svg>YouTube downloads too</p>
+            <p class="getapp-note"><img class="getapp-face" src="/assets/emoji/smiling-face-with-heart-eyes.webp" width="64" height="64" alt="">YouTube downloads too</p>
           </div>
           <p class="getapp-which"><b>Which one?</b> If you download from YouTube, take the APK. Everything else is the same in both.</p>
         </div>"""

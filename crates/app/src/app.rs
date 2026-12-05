@@ -4101,13 +4101,31 @@ impl App {
             "phone-settings" => {
                 self.phone_pages.clear();
                 phone::set_tab(ctx, phone::Tab::Settings);
+                // `phone-settings:transfer:import:<file>` and `transfer:paste` (#1891): Export
+                // and import with that file's or the clipboard's import read, as a pick or a
+                // paste there would (off-screen, the clipboard is MDM_TEST_CLIPBOARD's file).
+                let (tab, then) = tab.split_once(':').unwrap_or((tab, ""));
                 if tab == "language" {
                     self.phone_pages
                         .push(phone::PhonePage::Language(Default::default()));
                 } else if let Some(sec) = phonesettings::Section::named(tab) {
-                    self.phone_pages.push(phone::PhonePage::Settings(
-                        phonesettings::SettingsPage::new(sec),
-                    ));
+                    let mut page = phonesettings::SettingsPage::new(sec);
+                    if let Some(t) = page.transfer.as_deref_mut() {
+                        match then.split_once(':').unwrap_or((then, "")) {
+                            // Off-screen test copies only, as options:import:<file>.
+                            ("import", path) if !path.is_empty() && crate::offscreen() => {
+                                t.io.pending = Some(crate::settingsio::start_review(
+                                    ctx,
+                                    &self.settings,
+                                    None,
+                                    Some(path.into()),
+                                ));
+                            }
+                            ("paste", _) => t.io.paste(),
+                            _ => {}
+                        }
+                    }
+                    self.phone_pages.push(phone::PhonePage::Settings(page));
                 }
             }
             // Zip preview (#1775) from the newest Download File Info, as its Preview opens it.
@@ -4663,6 +4681,15 @@ impl App {
                 // Remote → aria2 RPC... (#2171).
                 if tab == "aria2" {
                     self.options = self.options.take().map(|o| o.with_aria2_window());
+                }
+                // Export / Import settings (#1891): options:settings opens it, options:paste
+                // reviews the clipboard's text (off-screen: MDM_TEST_CLIPBOARD's file),
+                // options:import:<file> that file and options:export:<file> saves them there,
+                // as a pick there would. A file named on the command channel only in off-screen
+                // test copies (the checks' runs): a person picks the file in its dialog.
+                if matches!(tab, "settings" | "paste" | "import" | "export") {
+                    let path = if crate::offscreen() { category } else { "" };
+                    self.options = self.options.take().map(|o| o.with_transfer(ctx, tab, path));
                 }
             }
             _ => {}
@@ -10700,6 +10727,50 @@ impl App {
         self.dirty = true;
     }
 
+    /// What View sets, changed in the settings by other means than its menu (imported settings,
+    /// #1891), made to show: the language, the theme, dark mode, the interface's size, font and
+    /// text, each as its View command does it. `before`: the settings as they were.
+    pub(crate) fn follow_look(&mut self, before: &Settings, ctx: &egui::Context) {
+        let now = self.settings.clone();
+        if now.language != before.language {
+            crate::i18n::set_lang(now.language.as_deref());
+            crate::theme::language_fonts(ctx);
+            if let Some(tray) = &self.tray {
+                tray.relabel();
+            }
+            self.settings.language_asked = true;
+        }
+        if now.theme != before.theme && crate::theme::pick(&now.theme, ctx) {
+            crate::theme::apply_theme(ctx);
+            crate::theme::apply_mode(ctx);
+            self.caption_set = false;
+        }
+        if now.theme != before.theme
+            || now.dark_mode_support != before.dark_mode_support
+            || now.always_dark != before.always_dark
+        {
+            self.theme_checked = None;
+        }
+        if now.interface_size != before.interface_size {
+            crate::scale::set(ctx, now.interface_size);
+        }
+        if now.interface_text_size != before.interface_text_size {
+            crate::theme::set_text_size(ctx, now.interface_text_size);
+        }
+        #[cfg(windows)]
+        if now.smooth_text != before.smooth_text {
+            crate::theme::set_smooth_text(ctx, now.smooth_text);
+        }
+        if now.interface_font != before.interface_font {
+            // Read as View → Font reads a pick: saved once it is in use (a file that can't be
+            // read says so, and the font in use stays).
+            self.settings.interface_font = before.interface_font.clone();
+            self.set_interface_font(now.interface_font.clone(), true, ctx);
+        }
+        self.dirty = true;
+        ctx.request_repaint();
+    }
+
     /// Options → Sounds: play the sound for event `i` (complete, failed, queue started,
     /// queue stopped/finished) when it is on.
     fn sound(&self, i: usize) {
@@ -13749,7 +13820,8 @@ impl App {
             ];
             let bar = caption::title_bar(ui, rect, crate::MAIN_TITLE, &buttons);
             if let Some(h) = self.main_hwnd {
-                // The sizing frame above the bar (Windows 11, #208) in the bar's colour.
+                // The frame's caption colour the bar's (Windows 11): the bar itself reaches the
+                // window's top edge (win32::sizable_client).
                 crate::win32::caption_colour(h, [bar.top.r(), bar.top.g(), bar.top.b()]);
                 let ppp = ui.ctx().pixels_per_point();
                 let px = |r: egui::Rect| {
@@ -16938,7 +17010,13 @@ impl App {
                 Outcome::Done(new) => {
                     let new = Settings::merge_changes(&self.settings, &d.from, &new);
                     self.options = None;
+                    let before = self.settings.clone();
                     self.apply_options(new);
+                    // Imported settings (#1891) may change the look, which View sets elsewhere,
+                    // and the speed limiter's or the torrents' sharing, which their own dialogs
+                    // set: what runs follows, as after the phone's pages.
+                    self.follow_look(&before, ctx);
+                    self.follow_running(&before);
                 }
             }
         }
@@ -22680,7 +22758,18 @@ mod fresh_address_tests {
         assert!(app.refresh_addrs.is_empty(), "dialog closes on match");
         assert_eq!(get(&app, 1).url, good);
         assert!(!get(&app, 1).waits_for_address);
-        assert!(get(&app, 1).live.is_some());
+        // It went on: running, or done already. Most of the 2 MiB may be on disk (`expired_row`
+        // stops it at 256 KiB or later), and the rest comes on several connections at 2 MB/s
+        // each: on a busy runner it was all in by this look, a sleep and a poll after the start
+        // (macOS CI: `live` was None there, the download complete). The log below shows it went
+        // on from what was on disk.
+        let row = get(&app, 1);
+        assert!(
+            row.live.is_some() || row.status == Status::Complete,
+            "it goes on from the new address: {:?} {:?}",
+            row.status,
+            row.error
+        );
 
         let end = Instant::now() + Duration::from_secs(30);
         while get(&app, 1).status != Status::Complete {

@@ -40,11 +40,13 @@ pub(crate) enum Section {
     SiteRule,
     /// Sites Logins → Allowed certificates.
     Certs,
+    /// Export and import (#1891): the settings to a file or as text, and back.
+    Transfer,
 }
 
 impl Section {
     /// The categories Settings lists.
-    const ALL: [Section; 11] = [
+    const ALL: [Section; 12] = [
         Section::General,
         Section::Downloads,
         Section::Connection,
@@ -55,11 +57,12 @@ impl Section {
         Section::Browser,
         Section::Notifications,
         Section::Appearance,
+        Section::Transfer,
         Section::About,
     ];
 
     /// Every page, those a category opens too (for `/show phone-settings:<name>`).
-    const PAGES: [Section; 18] = [
+    const PAGES: [Section; 19] = [
         Section::General,
         Section::Downloads,
         Section::Connection,
@@ -78,6 +81,7 @@ impl Section {
         Section::SiteRules,
         Section::SiteRule,
         Section::Certs,
+        Section::Transfer,
     ];
 
     fn title(self) -> &'static str {
@@ -104,6 +108,8 @@ impl Section {
             // i18n: the phone's page of one site rule (its site, User-Agent, headers, proxy)
             Section::SiteRule => t("Site rule"),
             Section::Certs => t("Allowed certificates"),
+            // i18n: the phone's Settings: the page that exports the settings to a file or as text, and imports them
+            Section::Transfer => t("Export and import"),
         }
     }
 
@@ -124,6 +130,7 @@ impl Section {
             Section::Logins | Section::Accounts | Section::AccountAdd => Ico::Shield,
             Section::SiteRules | Section::SiteRule => Ico::Globe,
             Section::Certs => Ico::Shield,
+            Section::Transfer => Ico::Copy,
         }
     }
 
@@ -159,6 +166,16 @@ pub(crate) struct SettingsPage {
     account: Option<Box<crate::app::phoneoptions::AccountAdd>>,
     /// A site rule's page's fields.
     pub(crate) rule: Option<Box<crate::app::phoneoptions::RuleEditPage>>,
+    /// Export and import's page (#1891): what it is doing, and an import's review.
+    pub(crate) transfer: Option<Box<PhoneTransfer>>,
+}
+
+/// Export and import's page (#1891): its file picks, paste and import under way, and the review
+/// of an import read, shown in the page's place until Apply or Cancel.
+#[derive(Default)]
+pub(crate) struct PhoneTransfer {
+    pub(crate) io: crate::settingsio::Transfer,
+    pub(crate) review: Option<crate::settingsio::Review>,
 }
 
 impl SettingsPage {
@@ -170,14 +187,19 @@ impl SettingsPage {
             form: None,
             account: (section == Section::AccountAdd).then(Default::default),
             rule: None,
+            transfer: (section == Section::Transfer).then(Default::default),
         }
     }
 
-    /// Back: its dialog or form closes first.
+    /// Back: its dialog or form closes first, an import's review too.
     pub(crate) fn back(&mut self) -> bool {
         self.dialog.take().is_some()
             || self.more_dialog.take().is_some()
             || self.form.take().is_some()
+            || self
+                .transfer
+                .as_mut()
+                .is_some_and(|t| t.review.take().is_some())
     }
 }
 
@@ -287,6 +309,10 @@ const SEARCHED: &[(Option<Section>, &str)] = &[
     ),
     (Some(Section::Appearance), "Look"),
     (Some(Section::Appearance), "Dark"),
+    (Some(Section::Transfer), crate::settingsio::EXPORT_FILE),
+    (Some(Section::Transfer), crate::settingsio::COPY_TEXT),
+    (Some(Section::Transfer), crate::settingsio::IMPORT_FILE),
+    (Some(Section::Transfer), crate::settingsio::PASTE_TEXT),
     (Some(Section::About), "Check for updates"),
     (Some(Section::About), "Privacy policy"),
     (Some(Section::About), "Report a problem"),
@@ -523,6 +549,8 @@ impl App {
                     added = self.account_add_rows(ui, a);
                 } else if let Some(r) = p.rule.as_deref_mut() {
                     added = self.rule_edit_rows(ui, r);
+                } else if let Some(t) = p.transfer.as_deref_mut() {
+                    self.transfer_rows(ui, t);
                 } else {
                     tap = self.section_rows(ui, p.section);
                 }
@@ -764,20 +792,24 @@ impl App {
     /// New settings from a phone page, applied as Options' OK applies them, and what changed in
     /// the torrents' and the speed limiter's applied too.
     pub(crate) fn phone_apply(&mut self, new: Settings) {
-        let torrents_before = (
-            self.settings.torrent_keep_sharing,
-            self.settings.sharing_limits(),
-        );
-        let limiter = new.speed_limit_on != self.settings.speed_limit_on
-            || new.speed_limit_kb != self.settings.speed_limit_kb;
+        let before = self.settings.clone();
         self.apply_options(new);
-        if limiter {
+        self.follow_running(&before);
+    }
+
+    /// What runs beside the settings follows a change of them made elsewhere than its own
+    /// dialog (a phone's page, an import, #1891): the speed limiter, and the finished torrents'
+    /// sharing with its limits (as Torrent settings' OK does).
+    pub(crate) fn follow_running(&mut self, before: &Settings) {
+        if (before.speed_limit_on, before.speed_limit_kb)
+            != (self.settings.speed_limit_on, self.settings.speed_limit_kb)
+        {
             self.apply_speed_limit();
         }
-        // Keep sharing, and its limits: the torrents already finished follow (as Torrent
-        // settings' OK does).
         let share = self.settings.torrent_keep_sharing;
-        if (share, self.settings.sharing_limits()) != torrents_before {
+        if (share, self.settings.sharing_limits())
+            != (before.torrent_keep_sharing, before.sharing_limits())
+        {
             self.torrent_host.set_sharing(
                 &self.rt,
                 self.session_hashes(),
@@ -1146,6 +1178,8 @@ impl App {
             }
             // MDM itself: the desktop's About window and Help menu's links, as one page.
             Section::About => self.about_rows(ui),
+            // Its own rows (`transfer_rows`), drawn with the page's state.
+            Section::Transfer => {}
             Section::Archives
             | Section::Grabber
             | Section::Proxy
@@ -1559,4 +1593,154 @@ fn theme_cards(ui: &mut Ui, s: &Settings) -> Option<u8> {
         }
     }
     picked
+}
+
+impl App {
+    /// Settings → Export and import (#1891): the settings to a file (in a folder picked) or as
+    /// text, and back from either; an import read shows its review here, each change with its
+    /// value now and the new one, until Apply (which applies them all) or Cancel.
+    fn transfer_rows(&mut self, ui: &mut Ui, x: &mut PhoneTransfer) {
+        use crate::app::phoneoptions::note;
+        use crate::settingsio as io;
+        let ctx = ui.ctx().clone();
+        if let Some(review) = x.io.poll(&ctx, &self.settings) {
+            x.review = Some(review);
+        }
+        if let Some(review) = &x.review {
+            let applied = review.applied();
+            note(
+                ui,
+                &crate::i18n::tn(
+                    applied as u64,
+                    "This import changes {n} setting. Check it, then choose Apply.",
+                    "This import changes {n} settings. Check them, then choose Apply.",
+                ),
+                false,
+            );
+            if review.newer {
+                note(
+                    ui,
+                    crate::i18n::t(
+                        "They come from a newer Mister Download Manager: what this version doesn't know is kept for when it is updated.",
+                    ),
+                    false,
+                );
+            }
+            let risky = review.risky();
+            for (i, c) in review.changes.iter().enumerate() {
+                // What decides what runs, where files go and whom MDM connects to first, under
+                // its heading; the rest under theirs (as on the desktop).
+                if i == 0 && risky > 0 {
+                    kit::section_header(
+                        ui,
+                        crate::i18n::t(
+                            "Check these first: programs, folders, connections and access to MDM.",
+                        ),
+                    );
+                } else if i == risky && risky > 0 {
+                    kit::section_header(ui, crate::i18n::t("Other settings"));
+                }
+                // The value the import gives, then the one it replaces: no arrow, which would
+                // point the wrong way in a right-to-left language.
+                kit::info_row(ui, &c.label(), &crate::i18n::isolate(&c.new), None);
+                note(
+                    ui,
+                    &crate::i18n::fmt(
+                        // i18n: the phone's Import settings, under the value a setting gets: its value before
+                        crate::i18n::t("Now: {value}"),
+                        &[("value", &crate::i18n::isolate(&c.now))],
+                    ),
+                    false,
+                );
+                let said = c.note();
+                if !said.is_empty() {
+                    note(ui, &said, c.warns());
+                }
+            }
+            ui.add_space(8.0);
+            let apply = kit::wide_button(
+                ui,
+                egui::Id::unique("phone-settings-import-apply"),
+                crate::i18n::t("Apply"),
+                kit::Style::Primary,
+                applied > 0,
+                false,
+            )
+            .clicked();
+            let cancel = kit::wide_button(
+                ui,
+                egui::Id::unique("phone-settings-import-cancel"),
+                crate::i18n::t("Cancel"),
+                kit::Style::Text,
+                true,
+                false,
+            )
+            .clicked();
+            if apply && applied > 0 {
+                kit::haptic();
+                if let Some(review) = x.review.take() {
+                    // What changed here since the review began stays (as Options' OK keeps it).
+                    let new =
+                        Settings::merge_changes(&self.settings, &review.base, &review.settings);
+                    let before = self.settings.clone();
+                    self.phone_apply(new);
+                    self.follow_look(&before, &ctx);
+                    x.io.said = crate::i18n::tn(
+                        applied as u64,
+                        // i18n: Import settings → Apply: done; {n} is how many settings changed
+                        "{n} setting changed.",
+                        "{n} settings changed.",
+                    );
+                    x.io.failed = false;
+                }
+            } else if cancel {
+                x.review = None;
+            }
+            return;
+        }
+        note(
+            ui,
+            crate::i18n::t(
+                "Take these settings to another computer or phone: save them in a file, or copy them as text to paste in a message or a note.",
+            ),
+            false,
+        );
+        let busy = x.io.busy();
+        let rows = [
+            (io::EXPORT_FILE, Ico::File),
+            (io::COPY_TEXT, Ico::Copy),
+            (io::IMPORT_FILE, Ico::Folder),
+            (io::PASTE_TEXT, Ico::Copy),
+        ];
+        let mut tapped = None;
+        for (k, (label, icon)) in rows.into_iter().enumerate() {
+            let r = Row::new(no_ellipsis(crate::i18n::t(label)))
+                .icon(icon)
+                .enabled(!busy);
+            if kit::row(ui, egui::Id::unique(("phone-settings-transfer", k)), &r).clicked() {
+                tapped = Some(k);
+            }
+        }
+        match tapped {
+            Some(0) => io::Transfer::pick_export(&ctx),
+            Some(1) => {
+                kit::haptic();
+                x.io.copy(&ctx, &self.settings);
+            }
+            Some(2) => io::Transfer::pick_import(&ctx),
+            Some(3) => x.io.paste(),
+            _ => {}
+        }
+        if busy {
+            note(ui, crate::i18n::t("Reading..."), false);
+        } else if !x.io.said.is_empty() {
+            note(ui, &x.io.said.clone(), x.io.failed);
+        }
+        note(ui, crate::i18n::t(io::NEVER_INCLUDED), false);
+    }
+}
+
+/// A row's title without the "..." a desktop button has (a phone's row opens what it opens).
+fn no_ellipsis(s: &str) -> &str {
+    s.trim_end_matches(['.', '…'])
 }

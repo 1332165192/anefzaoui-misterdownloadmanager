@@ -4293,14 +4293,18 @@ async fn save_state(
     if bytes <= saved.downloaded() {
         let began = std::time::Instant::now();
         s.segments = segments;
-        *saved = tokio::task::spawn_blocking(move || match slow {
-            Some(disk) => disk.sync(|| s.write(&path).map(|()| s)),
-            None => s.write(&path).map(|()| s),
+        let (done, real) = tokio::task::spawn_blocking(move || {
+            let write = || s.write(&path).map(|()| s);
+            match slow {
+                Some(disk) => disk.sync(|| on_real_disk(write)),
+                None => (write(), Duration::ZERO),
+            }
         })
         .await
-        .expect("state writer panicked")?;
+        .expect("state writer panicked");
+        *saved = done?;
         if synced.covered == 0 {
-            synced.took = synced.took.max(began.elapsed());
+            synced.took = synced.took.max(began.elapsed().saturating_sub(real));
         }
         return Ok(());
     }
@@ -4308,9 +4312,12 @@ async fn save_state(
     let began = std::time::Instant::now();
     // The connections may fill up to the ceiling while the flush holds their writes.
     let _flushing = Flushing::start(&ctx.shared.flushing);
-    let done = tokio::task::spawn_blocking(move || match slow {
-        Some(disk) => disk.flush(!force, || s.save(&path, segments, &file).map(|()| s)),
-        None => s.save(&path, segments, &file).map(|()| s),
+    let (done, real) = tokio::task::spawn_blocking(move || {
+        let save = || s.save(&path, segments, &file).map(|()| s);
+        match slow {
+            Some(disk) => disk.flush(!force, || on_real_disk(save)),
+            None => (save(), Duration::ZERO),
+        }
     })
     .await
     .expect("state writer panicked");
@@ -4318,7 +4325,7 @@ async fn save_state(
     *synced = Synced {
         at: std::time::Instant::now(),
         bytes,
-        took: forced_gap(force, began.elapsed()),
+        took: forced_gap(force, began.elapsed().saturating_sub(real)),
         covered: bytes.saturating_sub(synced.bytes),
     };
     Ok(())
@@ -4366,6 +4373,19 @@ impl Drop for Flushing<'_> {
 /// download (#518).
 fn forced_gap(force: bool, took: Duration) -> Duration {
     if force { Duration::ZERO } else { took }
+}
+
+/// Under the tests' disk model (`Options::slow_disk`): `op`, a real write or flush the model has
+/// let through, and how long the machine's own disk took for it. The engine's disk timings leave
+/// that time out, as the model's flush leaves out the real one (#1626): the model is the disk
+/// the test sets, and a CI runner's own disk, busy with the other tests' gigabytes, is not. A
+/// start-up `fsync` that waited seconds on it made no progress flush ever look short enough,
+/// and a write it held 50 ms said the disk set the pace (`flush_room`): the slow-flush test then
+/// saw no flush at all. Without the model every second counts (the disk is the real one).
+fn on_real_disk<T>(op: impl FnOnce() -> T) -> (T, Duration) {
+    let began = std::time::Instant::now();
+    let done = op();
+    (done, began.elapsed())
 }
 
 /// A refusal of the address asked for that the browser's own download got past (#630): any
@@ -7348,12 +7368,17 @@ struct Writer<'a> {
     spare: Vec<Vec<u8>>,
     /// When `buf` was last closed: received bytes go to the disk at least `FLUSH_EVERY`.
     closed_at: std::time::Instant,
+    /// The time the machine's own disk took for the writes waited for since this was last
+    /// taken (`on_real_disk`): not the disk model's.
+    real_disk: Duration,
 }
 
 /// The write the disk is taking (`Writer::send`): its task, which hands the batches back once
 /// written, and how many bytes and batches it carries.
 struct Writing {
-    task: tokio::task::JoinHandle<io::Result<Vec<Vec<u8>>>>,
+    /// The written batches, and how long the machine's own disk took for them under the disk
+    /// model (`on_real_disk`; zero without it).
+    task: tokio::task::JoinHandle<(io::Result<Vec<Vec<u8>>>, Duration)>,
     bytes: u64,
     batches: usize,
 }
@@ -7370,6 +7395,7 @@ impl<'a> Writer<'a> {
             buf: Vec::new(),
             spare: Vec::new(),
             closed_at: std::time::Instant::now(),
+            real_disk: Duration::ZERO,
         }
     }
 
@@ -7428,10 +7454,11 @@ impl<'a> Writer<'a> {
         }
         if self.writing.is_some() && self.in_memory() >= hold_cap(self.ctx) {
             let began = std::time::Instant::now();
+            self.real_disk = Duration::ZERO;
             self.on_disk(true);
             let done = self.wait().await;
             self.on_disk(false);
-            pace.waited(self.ctx, began.elapsed());
+            pace.waited(self.ctx, began.elapsed(), self.real_disk);
             if let Some(end) = done? {
                 return Ok(Some(end));
             }
@@ -7446,6 +7473,7 @@ impl<'a> Writer<'a> {
     /// `Some(end)`: the segment is complete.
     async fn finish(&mut self, pace: &mut Pace) -> Result<Option<u64>, Error> {
         let began = std::time::Instant::now();
+        self.real_disk = Duration::ZERO;
         self.close();
         self.on_disk(true);
         let mut end = None;
@@ -7460,7 +7488,7 @@ impl<'a> Writer<'a> {
             self.send();
         };
         self.on_disk(false);
-        pace.waited(self.ctx, began.elapsed());
+        pace.waited(self.ctx, began.elapsed(), self.real_disk);
         done
     }
 
@@ -7508,11 +7536,11 @@ impl<'a> Writer<'a> {
         let slow = self.ctx.opts.slow_disk.clone();
         let task = tokio::task::spawn_blocking(move || {
             let write = || write_batches(&file, at, &batches);
-            match slow {
-                Some(disk) => disk.write(n, write),
-                None => write(),
-            }
-            .map(|()| batches)
+            let (done, real) = match slow {
+                Some(disk) => disk.write(n, || on_real_disk(write)),
+                None => (write(), Duration::ZERO),
+            };
+            (done.map(|()| batches), real)
         });
         self.writing = Some(Writing {
             task,
@@ -7526,7 +7554,8 @@ impl<'a> Writer<'a> {
         let Some(Writing { task, bytes: n, .. }) = self.writing.take() else {
             return Ok(None);
         };
-        let written = task.await.expect("writer panicked");
+        let (written, real) = task.await.expect("writer panicked");
+        self.real_disk += real;
         self.ctx.shared.held.fetch_sub(n, Ordering::Relaxed);
         // The written batches, emptied, take the next bytes (a few, within the connection's
         // share with what it holds; the rest are freed).
@@ -7639,9 +7668,11 @@ impl Pace {
     }
 
     /// The connection stood still `d` for the disk; a long wait tells the others (`disk_held`).
-    fn waited(&mut self, ctx: &Ctx, d: Duration) {
+    /// What the machine's own disk took of it under the disk model (`real`, `on_real_disk`) is
+    /// time off the network all the same, but it doesn't say the modelled disk sets the pace.
+    fn waited(&mut self, ctx: &Ctx, d: Duration, real: Duration) {
         self.on_disk += d;
-        if d >= DISK_HELD {
+        if d.saturating_sub(real) >= DISK_HELD {
             *ctx.shared.disk_held.lock().unwrap() = Some(std::time::Instant::now());
         }
     }

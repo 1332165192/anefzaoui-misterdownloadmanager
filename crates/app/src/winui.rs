@@ -7589,6 +7589,11 @@ pub mod caption {
     }
 
     fn style() -> Style {
+        style_of(crate::theme::current().controls.caption)
+    }
+
+    /// How a title bar of `look` is laid out.
+    fn style_of(look: crate::palette::CaptionLook) -> Style {
         use crate::palette::CaptionLook;
         let windows = Style {
             button_w: CAPTION_BUTTON_W,
@@ -7604,7 +7609,7 @@ pub mod caption {
             hang: false,
             metro: None,
         };
-        match crate::theme::current().controls.caption {
+        match look {
             CaptionLook::System => windows,
             // Windows 8: the title centred, the buttons 21 points high from the bar's top,
             // Close a red tile even at rest. Only in Metro itself: Emerald (MDM's own look)
@@ -7694,8 +7699,7 @@ pub mod caption {
             // own (on Luna's #0054e3: band #3d95ff, lighter to #0069ff, bottom #0041ce), so dark
             // Luna's bar is shaded the same way. XP's top row, a rim of about the bar's colour,
             // is the window's edge: Windows 11 draws its own one-pixel border over that row of
-            // a dialog, and the main window's sizing strip above its bar takes the bar's first
-            // colour, so the band is first, as XP's light top edge.
+            // a window, so the band is first, as XP's light top edge.
             Shine::Luna if active => {
                 let top = |row: f32| (row + 0.5) / CAPTION_H;
                 let end = |row: f32| 1.0 - (row + 0.5) / CAPTION_H;
@@ -8114,11 +8118,7 @@ pub mod caption {
             },
             st.tile.y,
         );
-        let tile = if st.hang {
-            Rect::from_min_size(pos2(at.x - size.x / 2.0, rc.top()), size)
-        } else {
-            Rect::from_center_size(at, size)
-        };
+        let tile = tile_in(rc, size, st.hang);
         // Windows 7's Minimize, Maximize and Close are one strip: each shares its edge with the
         // next (one line between them, not two side by side), only the strip's outer bottom
         // corners rounded. Ours (to the tray) stays a button of its own.
@@ -8261,6 +8261,59 @@ pub mod caption {
         show_focus(ui, resp, tile);
     }
 
+    /// The places of a title bar's `buttons` in the bar `rect`, from the window's end inwards
+    /// (its start, right to left), each as wide as its kind is in `st` and as tall as the bar,
+    /// from its top edge; and the width they take with the room after the last one.
+    fn button_places(
+        rect: Rect,
+        st: &Style,
+        buttons: &[CaptionButton],
+        rtl: bool,
+    ) -> (Vec<Rect>, f32) {
+        let mut from_end = st.end;
+        let places = buttons
+            .iter()
+            .map(|b| {
+                let bw = if *b == CaptionButton::Close {
+                    st.close_w
+                } else {
+                    st.button_w
+                };
+                let x0 = if rtl {
+                    rect.left() + from_end
+                } else {
+                    rect.right() - from_end - bw
+                };
+                from_end += bw;
+                Rect::from_min_size(pos2(x0, rect.top()), vec2(bw, rect.height()))
+            })
+            .collect();
+        (places, from_end)
+    }
+
+    /// An era theme's button tile of `size` in its place `rc` (a zero width: the place's), on
+    /// whole points across: hung from the bar's top edge (`hang`, Windows 7), else centred in
+    /// the bar.
+    fn tile_in(rc: Rect, size: egui::Vec2, hang: bool) -> Rect {
+        let at = rc.center().round();
+        if hang {
+            Rect::from_min_size(pos2(at.x - size.x / 2.0, rc.top()), size)
+        } else {
+            Rect::from_center_size(at, size)
+        }
+    }
+
+    /// The window's 16-point icon in the bar `rect`: centred on the system menu's place at its
+    /// start (its end right to left), and in the bar's height.
+    fn icon_rect(rect: Rect, rtl: bool) -> Rect {
+        let x = if rtl {
+            rect.right() - CAPTION_ICON_W / 2.0
+        } else {
+            rect.left() + CAPTION_ICON_W / 2.0
+        };
+        Rect::from_center_size(pos2(x, rect.center().y).round(), vec2(16.0, 16.0))
+    }
+
     /// What a drawn title bar did: the button pressed, and where its buttons and its icon are (in
     /// points), for the window's hit test (win32::set_caption_hits).
     pub struct TitleBar {
@@ -8306,21 +8359,9 @@ pub mod caption {
         };
         let mut pressed = None;
         let mut rects = Vec::with_capacity(buttons.len());
-        // From the window's end inwards, each as wide as its kind is.
-        let mut from_end = st.end;
-        for (b, enabled) in buttons {
-            let bw = if *b == CaptionButton::Close {
-                st.close_w
-            } else {
-                st.button_w
-            };
-            let x0 = if rtl {
-                rect.left() + from_end
-            } else {
-                rect.right() - from_end - bw
-            };
-            from_end += bw;
-            let rc = Rect::from_min_size(pos2(x0, rect.top()), vec2(bw, rect.height()));
+        let kinds: Vec<CaptionButton> = buttons.iter().map(|(b, _)| *b).collect();
+        let (places, buttons_w) = button_places(rect, &st, &kinds, rtl);
+        for ((b, enabled), rc) in buttons.iter().zip(places) {
             if caption_button(ui, rc, *b, *enabled, active) {
                 pressed = Some(*b);
             }
@@ -8328,17 +8369,11 @@ pub mod caption {
         }
         // The frame's word on Maximize holds for this bar only.
         FRAME_MAX.with(|c| c.set((false, false)));
-        let buttons_w = from_end;
         // Without an icon, the title keeps a little room from the bar's start.
         let icon_w = if st.icon { CAPTION_ICON_W } else { 12.0 };
         if st.icon {
-            let icon_c = if rtl {
-                pos2(rect.right() - 16.0, rect.center().y)
-            } else {
-                pos2(rect.left() + 16.0, rect.center().y)
-            };
             egui::Image::new(egui::include_image!("../assets/icons/app/mdm-32.png"))
-                .paint_at(ui, Rect::from_center_size(icon_c.round(), vec2(16.0, 16.0)));
+                .paint_at(ui, icon_rect(rect, rtl));
         }
         let font = if st.era == Some(Shine::Luna) {
             // Windows XP's title: bold and larger than its menus.
@@ -8440,6 +8475,79 @@ pub mod caption {
     mod tests {
         use super::*;
 
+        /// #2555: every drawn title bar's buttons start at the bar's top edge and are as tall as
+        /// it (the bar the window's top: win32::sizable_client); Windows 7's tiles hang from that
+        /// edge, the others' are centred in it, and the icon is centred in its height. Both
+        /// directions, every style, at 100 % and 150 % (in points: the same layout).
+        #[test]
+        fn caption_buttons_hang_from_the_bar_s_top_edge() {
+            use crate::palette::CaptionLook;
+            let kinds = [
+                CaptionButton::Close,
+                CaptionButton::Maximize,
+                CaptionButton::Minimize,
+            ];
+            let bar = Rect::from_min_size(pos2(0.0, 0.0), vec2(930.0, CAPTION_H));
+            for look in [
+                CaptionLook::System,
+                CaptionLook::Metro,
+                CaptionLook::Adwaita,
+                CaptionLook::Breeze,
+                CaptionLook::Luna,
+                CaptionLook::Aero,
+                CaptionLook::Aqua,
+            ] {
+                let st = style_of(look);
+                for rtl in [false, true] {
+                    let (places, w) = button_places(bar, &st, &kinds, rtl);
+                    for rc in &places {
+                        assert_eq!(rc.top(), bar.top(), "{look:?}");
+                        assert_eq!(rc.height(), CAPTION_H, "{look:?}");
+                    }
+                    // Close at the window's end, the room the style leaves after it.
+                    let close = places[0];
+                    if rtl {
+                        assert_eq!(close.left(), bar.left() + st.end, "{look:?}");
+                    } else {
+                        assert_eq!(close.right(), bar.right() - st.end, "{look:?}");
+                    }
+                    assert_eq!(w, st.end + st.close_w + 2.0 * st.button_w, "{look:?}");
+                    let icon = icon_rect(bar, rtl);
+                    assert_eq!(icon.center().y, bar.center().y, "{look:?}");
+                    if st.era.is_some() {
+                        for rc in &places {
+                            let size = vec2(
+                                if st.tile.x > 0.0 {
+                                    st.tile.x
+                                } else {
+                                    rc.width()
+                                },
+                                st.tile.y,
+                            );
+                            let tile = tile_in(*rc, size, st.hang);
+                            if st.hang {
+                                assert_eq!(tile.top(), bar.top(), "{look:?}");
+                            } else {
+                                assert!(
+                                    (tile.center().y - bar.center().y).abs() <= 0.5,
+                                    "{look:?}"
+                                );
+                            }
+                        }
+                    }
+                }
+            }
+            // Windows 7's: hung, 20 points high, Close 46 wide and the others 27, 6 from the end.
+            let aero = style_of(CaptionLook::Aero);
+            let (places, _) = button_places(bar, &aero, &kinds, false);
+            let tile = tile_in(places[0], vec2(places[0].width(), aero.tile.y), aero.hang);
+            assert_eq!(
+                tile,
+                Rect::from_min_size(pos2(930.0 - 6.0 - 46.0, 0.0), vec2(46.0, 20.0))
+            );
+            assert_eq!(places[1].width(), 27.0);
+        }
+
         /// #1612: Luna's active bar has Windows XP's rows on Luna's own colour (each stop sits on
         /// a row's centre at 100 %, so it is that row's colour), its light band first, and the
         /// inactive bar keeps its stops.
@@ -8460,7 +8568,7 @@ pub mod caption {
                 stops.iter().find(|s| (s.0 - t).abs() < 1e-4).unwrap().1
             };
             near(at(1.0), 0x3d95ff); // the light band
-            near(stops[0].1, 0x3d95ff); // first: the sizing strip above takes it
+            near(stops[0].1, 0x3d95ff); // first: the window's frame takes it
             near(at(2.0), 0x2b90ff);
             near(at(7.0), 0x0054e3); // the bar's own colour
             near(at(CAPTION_H - 7.0), 0x0069ff); // lighter toward the bottom

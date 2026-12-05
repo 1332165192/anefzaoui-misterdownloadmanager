@@ -79,6 +79,11 @@
 #. {n} = a number (keep the braces as they are)
 #, machine
 @plural	This also deletes {n} finished file.|This also deletes {n} finished files.	اس سے {n} مکمل فائل بھی حذف ہو جائے گی۔|اس سے {n} مکمل فائلیں بھی حذف ہو جائیں گی۔
+#. count in the Options window; count in phonesettings.rs
+#. Import settings: above the list of changes; {n} is how many settings Apply changes
+#. {n} = a number (keep the braces as they are)
+#, machine
+@plural	This import changes {n} setting. Check it, then choose Apply.|This import changes {n} settings. Check them, then choose Apply.	یہ امپورٹ {n} ترتیب کو تبدیل کرتا ہے۔ اسے چیک کریں، پھر لاگو کریں منتخب کریں۔|یہ امپورٹ {n} ترتیبات کو تبدیل کرتا ہے۔ انہیں چیک کریں، پھر لاگو کریں منتخب کریں۔
 #. count in a dialog box
 #. under the first failed downloads in the summary of a group of downloads: {n} more failed (Show in list shows them all)
 #. {n} = a number (keep the braces as they are)
@@ -222,6 +227,11 @@
 #. {n} = a number (keep the braces as they are)
 #, machine
 @plural	{n} selected|{n} selected	{n} منتخب|{n} منتخب
+#. count in phonesettings.rs
+#. Import settings → Apply: done; {n} is how many settings changed
+#. {n} = a number (keep the braces as they are)
+#, machine
+@plural	{n} setting changed.|{n} settings changed.	{n} ترتیب تبدیل ہو گئی۔|{n} ترتیبات تبدیل ہو گئیں۔
 #. count in phoneoptions.rs
 #. the phone's Settings → Connection: how many sites have a saved login
 #. {n} = a number (keep the braces as they are)
@@ -347,6 +357,18 @@
 #. {n} = a number (keep the braces as they are)
 #, machine
 	(+{n} more)	(+{n} مزید)
+#. text in settingsnames.rs
+#. Import settings: a text setting that is empty
+#, machine
+	(empty)	(خالی)
+#. text in settingsnames.rs
+#. Import settings: a list setting that holds nothing (no folders, no sites)
+#, machine
+	(none)	(کوئی نہیں)
+#. text in settingsnames.rs
+#. Import settings: a setting that is not set (no font chosen, no limit)
+#, machine
+	(not set)	(سیٹ نہیں ہے)
 #. text in the Options window
 #. under Download panels site exclusions list
 #, machine
@@ -379,6 +401,9 @@
 #. window title: 7-Zip (a program's name) must be installed
 #, machine
 	7-Zip needed	7-Zip درکار ہے
+#. text in settingsnames.rs
+#, machine
+	7-Zip program	7-Zip پروگرام
 #. tab in the main window
 #, machine
 	720p	720p
@@ -806,6 +831,9 @@
 #. window title: the addresses whose downloads stay with the browser
 #, machine
 	Addresses left to the browser	براؤزر کے لیے چھوڑے گئے پتے
+#. text in settingsnames.rs
+#, machine
+	Addresses never taken over	پتے جن پر کبھی کنٹرول نہ لیا جائے
 #. text in categories.rs
 #. hint under the category window's Sites box; keep a.com *.a.com as they are
 #, machine
@@ -875,6 +903,9 @@
 #. the phone's notice's button: turn MDM's notifications on in Android's settings
 #, machine
 	Allow	اجازت دیں
+#. text in settingsnames.rs
+#, machine
+	Allow more than 32 connections	32 سے زائد کنکشنز کی اجازت دیں
 #. text in the Options window; text in phoneoptions.rs
 #. checkbox under the number of connections per download; {n} is 32
 #. {n} = a number (keep the braces as they are)
@@ -884,6 +915,10 @@
 #. Click'n'Load window, under the question: nothing happens to the links before the user adds them in Link grabber
 #, machine
 	Allow only sites you use. Nothing is looked up or downloaded before you add it in Link grabber.	صرف ان سائٹس کی اجازت دیں جو آپ استعمال کرتے ہیں۔ جب تک آپ اسے لنک گریبر میں شامل نہیں کرتے، کچھ بھی تلاش یا ڈاؤن لوڈ نہیں کیا جاتا۔
+#. text in settingsnames.rs
+#. Import settings: a site Click'n'Load may send links from
+#, machine
+	Allowed	مجاز
 #. text in the Options window; window title in the Options window; text in phoneoptions.rs; text in phonesettings.rs
 #. window title: HTTPS sites whose certificate the user chose to trust
 #, machine
@@ -1032,6 +1067,13 @@
 #. the phone's Settings → Torrents → Port: no fixed port; a free one is picked at each start
 #, machine
 	Any free port	کوئی بھی خالی پورٹ
+#. text in settingsnames.rs
+#. Import settings: no smallest size: files of any size are taken over
+#, machine
+	Any size	کوئی بھی حجم
+#. button in the Options window; text in phonesettings.rs
+#, machine
+	Apply	لاگو کریں
 #. text in the Scheduler window
 #, machine
 	April	اپریل
@@ -1070,6 +1112,9 @@
 #. a country's name (where a download's server is)
 #, machine
 	Argentina	ارجنٹائن
+#. text in settingsnames.rs
+#, machine
+	aria2 RPC port	aria2 RPC پورٹ
 #. text in the settings
 #. the aria2 RPC's secret (Options → Remote → aria2 RPC) in the system's keychain (Credential Manager, the keyring): its name there
 #, machine
@@ -1154,6 +1199,10 @@
 #. remote control page (on a phone): category choice: the category follows the file's type
 #, machine
 	Automatic (by file type)	خودکار (فائل کی قسم کے لحاظ سے)
+#. text in settingsnames.rs
+#. Import settings: the site's automatic captions rather than the uploader's subtitles
+#, machine
+	Automatic captions	خودکار کیپشنز
 #. text in the Options window
 #. {category} = a category name such as "Music" (keep the braces as they are)
 #, machine
@@ -1161,6 +1210,10 @@
 #. text in the Options window
 #, machine
 	Automatically start downloading the following file types:	مندرجہ ذیل فائل کی اقسام کی ڈاؤن لوڈنگ خود بخود شروع کریں:
+#. text in settingsnames.rs
+#. Import settings: the local automation API (status queries over MDM's command channel)
+#, machine
+	Automation API	خودکاریت API
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -1237,6 +1290,10 @@
 #. Torrent settings: the address of an IP blocklist (empty: none)
 #, machine
 	Block the addresses in this list (P2P or eMule format):	اس فہرست میں پتے مسدود کریں (P2P یا eMule فارمیٹ):
+#. text in settingsnames.rs
+#. Import settings: a site Click'n'Load may not send links from
+#, machine
+	Blocked	مسدود
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -1267,6 +1324,10 @@
 #. text in the Options window
 #, machine
 	Bring back {names} as they were shipped: their names, file types and folders? Your own categories, General and Torrents stay as they are. Downloads already moved to General stay there.	{names} کو ویسا ہی بحال کریں جیسا کہ وہ بھیجے گئے تھے: ان کے نام، فائل کی اقسام اور فولڈرز؟ آپ کی اپنی کیٹیگریز، جنرل اور ٹورنٹس ویسے ہی رہیں گے۔ جو ڈاؤن لوڈز پہلے ہی جنرل میں منتقل ہو چکے ہیں وہ وہیں رہیں گے۔
+#. text in the Options window
+#. Options → Export / Import settings: above Import from a file... and Paste text
+#, machine
+	Bring settings from another Mister Download Manager: choose its file, or copy its text there and paste it here. You see every change before it is made.	کسی دوسرے Mister Download Manager سے ترتیبات لائیں: اس کی فائل منتخب کریں، یا وہاں سے متن کاپی کر کے یہاں پیسٹ کریں۔ لاگو ہونے سے پہلے آپ ہر تبدیلی دیکھ سکتے ہیں۔
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -1295,10 +1356,17 @@
 #. text in extension.rs
 #, machine
 	Browser integration isn't set up on this computer, so no browser can reach Mister Download Manager yet.	اس کمپیوٹر پر براؤزر انٹیگریشن سیٹ اپ نہیں ہے، لہذا کوئی براؤزر ابھی تک Mister Download Manager تک نہیں پہنچ سکتا۔
+#. text in settingsnames.rs
+#, machine
+	Browser profile for cookies	کوکیز کے لیے براؤزر پروفائل
 #. text in phonebrowser.rs
 #. the phone's browser's settings page's title
 #, machine
 	Browser settings	براؤزر کی ترتیبات
+#. text in settingsnames.rs
+#. Import settings: a site rule asks the way a browser connects from the first request
+#, machine
+	Browser-like connection	براؤزر جیسا کنکشن
 #. page title in the Options window
 #, machine
 	Browser/System Integration	براؤزر/سسٹم انٹیگریشن
@@ -1306,6 +1374,9 @@
 #. a country's name (where a download's server is)
 #, machine
 	Brunei	برونائی
+#. text in settingsnames.rs
+#, machine
+	Built-in categories	بلٹ ان زمرہ جات
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -1344,6 +1415,10 @@
 #. a country's name (where a download's server is)
 #, machine
 	Cameroon	کیمرون
+#. text in settingsio.rs
+#. Import settings: a setting whose new value this version can't read; the setting stays as it is
+#, machine
+	Can't be read here: left as it is	یہاں پڑھا نہیں جا سکتا: جوں کا توں چھوڑ دیا گیا
 #. text in the Link grabber window
 #. Link grabber, a link's status: a server that can't send parts of a file, so the download can't resume; there is nothing to do here. The sentence is the cell's hover tip
 #, machine
@@ -1442,6 +1517,17 @@
 #. {category} = a category name such as "Music" (keep the braces as they are)
 #, machine
 	Change folder for "{category}" category on last selected	آخری منتخب کردہ پر "{category}" زمرہ کے لیے فولڈر تبدیل کریں
+#. text in settingsnames.rs
+#, machine
+	Change folder for this category on last selected	آخری منتخب کردہ پر اس زمرے کا فولڈر تبدیل کریں
+#. text in the Options window
+#. Import settings: what a screen reader calls the list of changes
+#, machine
+	Changes	تبدیلیاں
+#. text in the Options window
+#. Import settings: what a screen reader calls the list of the changes to check first (programs, folders, connections)
+#, machine
+	Changes to check first	پہلے جانچنے والی تبدیلیاں
 #. text in the Link grabber window
 #. Link grabber button (IDM's): tick every link
 #, machine
@@ -1467,6 +1553,10 @@
 #. {name} = a file name (keep the braces as they are)
 #, machine
 	Check the proxy in Options → {proxy}, or download {name} yourself and choose it in {helpers} → {other}.	آپشنز → {proxy} میں پراکسی چیک کریں، یا {name} خود ڈاؤن لوڈ کریں اور اسے {helpers} → {other} میں منتخب کریں۔
+#. text in the Options window; text in phonesettings.rs
+#. Import settings: heading over the changes listed first
+#, machine
+	Check these first: programs, folders, connections and access to MDM.	پہلے ان کی جانچ کریں: پروگرام، فولڈرز، کنکشنز اور MDM تک رسائی۔
 #. text in helpers.rs
 #, machine
 	Check your connection, then try again, or get them later from the video window.	اپنا کنکشن چیک کریں، پھر دوبارہ کوشش کریں، یا بعد میں ویڈیو ونڈو سے حاصل کریں۔
@@ -1616,6 +1706,9 @@
 #. {error} = an error message (keep the braces as they are)
 #, machine
 	Click'n'Load can't start: {error}	Click'n'Load شروع نہیں ہو سکتا: {error}
+#. text in settingsnames.rs
+#, machine
+	Click'n'Load sites	Click'n'Load سائٹس
 #. text in a download's progress window
 #. column title: the peer's torrent program
 #, machine
@@ -1776,6 +1869,9 @@
 #. text in phonekit.rs; text in phoneoptions.rs; text in phonesettings.rs; text in a download's Properties window
 #, machine
 	Connections per download	فی ڈاؤن لوڈ کنکشنز
+#. text in settingsnames.rs
+#, machine
+	Connections per server	فی سرور کنکشنز
 #. text in phoneoptions.rs
 #. the phone's form for a server's own number of connections
 #, machine
@@ -1812,6 +1908,9 @@
 #. text in the Help menu's windows (About, updates, shortcuts, Tell a friend)
 #, machine
 	Copied to the clipboard.	کلپ بورڈ پر کاپی ہو گیا۔
+#. text in settingsio.rs
+#, machine
+	Copied. Paste them in the other MDM with Paste text.	کاپی ہو گیا۔ دوسرے MDM میں 'متن پیسٹ کریں' کے ذریعے پیسٹ کریں۔
 #. button in the Help menu's windows (About, updates, shortcuts, Tell a friend)
 #, machine
 	Copy	کاپی کریں
@@ -1823,6 +1922,10 @@
 #. the phone's browser's menu: copy the page's address
 #, machine
 	Copy address	پتہ کاپی کریں
+#. text in settingsio.rs
+#. button (and the phone's row): Options → Export / Import settings: puts the settings on the clipboard as text, to paste in a message
+#, machine
+	Copy as text	بطور متن کاپی کریں
 #. button in the Options window; text in phoneoptions.rs
 #. button: copy the sign-in code
 #, machine
@@ -1962,6 +2065,9 @@
 #. the phone's Settings → Look: the dark theme
 #, machine
 	Dark	گہرا
+#. text in settingsnames.rs
+#, machine
+	Dark Mode support	ڈارک موڈ کی معاونت
 #. text in the Options window; text in phoneoptions.rs
 #, machine
 	Date order:	تاریخ کی ترتیب:
@@ -2041,6 +2147,13 @@
 #. the phone's delete sheet's title, one download
 #, machine
 	Delete this download?	یہ ڈاؤن لوڈ حذف کریں؟
+#. text in settingsnames.rs
+#, machine
+	Delete unfinished parts from the disk too	ڈسک سے بھی نامکمل حصے حذف کریں
+#. text in settingsnames.rs
+#. Import settings: a built-in category the user deleted (On: deleted)
+#, machine
+	Deleted	حذف شدہ
 #. text in phonedl.rs
 #. the phone's message after a download and its file were deleted, with Undo
 #. {name} = a file name (keep the braces as they are)
@@ -2104,6 +2217,14 @@
 #. a way of asking a DNS, in its name in messages: "Cloudflare (DNS over TLS)"
 #, machine
 	DNS over TLS	TLS کے ذریعے DNS
+#. text in settingsnames.rs
+#. Import settings: Options → Connection → DNS settings: the DNS servers' addresses typed
+#, machine
+	DNS servers	DNS سرورز
+#. text in settingsnames.rs
+#. Import settings: Options → Connection → DNS settings: the DNS service chosen
+#, machine
+	DNS service	DNS سروس
 #. window title in the Options window
 #. window title: the settings of the DNS chosen in Options → Connection
 #, machine
@@ -2133,6 +2254,9 @@
 #. button in the browser extension's window: stop offering it at each start
 #, machine
 	Don't ask again	دوبارہ نہ پوچھیں
+#. text in settingsnames.rs
+#, machine
+	Don't remind me that 7-Zip is missing	7-Zip موجود نہ ہونے پر یاد نہ دلائیں
 #. text in phonesystem.rs
 #, machine
 	Don't send	نہ بھیجیں
@@ -2193,6 +2317,12 @@
 #. text in phoneoptions.rs
 #, machine
 	Download at most	زیادہ سے زیادہ ڈاؤن لوڈز
+#. text in settingsnames.rs
+#, machine
+	Download button: always compact	ڈاؤن لوڈ بٹن: ہمیشہ کمپیکٹ
+#. text in settingsnames.rs
+#, machine
+	Download button: always full	ڈاؤن لوڈ بٹن: ہمیشہ مکمل
 #. window title in a dialog box; text in a dialog box; text in the Options window
 #, machine
 	Download complete	ڈاؤن لوڈ مکمل
@@ -2250,6 +2380,9 @@
 #. the Scheduler's page (and checkbox) that caps how much is downloaded in a time
 #, machine
 	Download limits	ڈاؤن لوڈ کی حدیں
+#. text in settingsnames.rs
+#, machine
+	Download limits: every	ڈاؤن لوڈ کی حدود: ہر
 #. text in phonebrowser.rs
 #. the phone's browser: a link's long-press sheet: download it with MDM
 #, machine
@@ -2269,10 +2402,16 @@
 #. window title: the download button the extension shows over videos
 #, machine
 	Download panels	ڈاؤن لوڈ پینلز
+#. text in settingsnames.rs
+#, machine
+	Download progress	ڈاؤن لوڈ کی پیش رفت
 #. window title in the Options window
 #. window title: Options → Downloads → Edit... (the progress window's settings)
 #, machine
 	Download progress dialog	ڈاؤن لوڈ کی پیش رفت کا ڈائیلاگ
+#. text in settingsnames.rs
+#, machine
+	Download progress: start minimized	ڈاؤن لوڈ کی پیش رفت: کم سے کم کر کے شروع کریں
 #. text in rssdlg.rs
 #. RSS feeds window: the tab of the rules that add articles by themselves
 #, machine
@@ -2663,6 +2802,27 @@
 #. message or event log entry in the main window; text in the Options window
 #, machine
 	Export	برآمد کریں
+#. text in the Options window
+#. window title: Options → Export / Import...: the settings saved to a file or copied as text, and brought back
+#, machine
+	Export / Import settings	ترتیبات کی برآمد اور درآمد
+#. text in the Options window
+#. button at the bottom of Options, beside OK: opens the window that exports the settings to a file or as text, and imports them
+#. the trailing ... means it is still going on: keep it
+#, machine
+	Export / Import...	برآمد / درآمد کریں...
+#. text in phonesettings.rs
+#. the phone's Settings: the page that exports the settings to a file or as text, and imports them
+#, machine
+	Export and import	برآمد اور درآمد
+#. text in settingsio.rs
+#, machine
+	Export settings	ترتیبات برآمد کریں
+#. text in settingsio.rs
+#. button (and the phone's row): Options → Export / Import settings: saves the settings in a file
+#. the trailing ... means it is still going on: keep it
+#, machine
+	Export to a file...	فائل میں برآمد کریں...
 #. button in the Options window
 #. the trailing ... means it opens a window: keep it
 #, machine
@@ -2934,6 +3094,9 @@
 #. the phone's Settings → Look: the theme that is light or dark as the phone is
 #, machine
 	Follow the phone	فون کی پیروی کریں
+#. text in settingsnames.rs
+#, machine
+	Font	فونٹ
 #. message or event log entry in the main window
 #. the kind of file View → Font → Choose a font file lists: TrueType and OpenType font files
 #, machine
@@ -3030,6 +3193,10 @@
 #. message or event log entry in the main window
 #, machine
 	from a magnet link	ایک میگنیٹ لنک سے
+#. text in settingsio.rs
+#. Import settings: a setting from a newer version of MDM that this version doesn't know; it is kept, and used once MDM is updated
+#, machine
+	From a newer version: kept for later	نئے ورژن سے: بعد کے لیے محفوظ کر لیا گیا
 #. message or event log entry in the main window
 #, machine
 	from a page (yt-dlp)	ایک صفحے سے (yt-dlp)
@@ -3421,6 +3588,15 @@
 #. message or event log entry in the main window; text in the Options window
 #, machine
 	Import	درآمد کیا گیا۔
+#. text in settingsio.rs
+#. button (and the phone's row): Options → Export / Import settings: reads settings from a file, then shows what they change
+#. the trailing ... means it is still going on: keep it
+#, machine
+	Import from a file...	فائل سے درآمد کریں...
+#. text in the Options window; text in settingsio.rs
+#. window title: the settings an import would change, shown before they are applied
+#, machine
+	Import settings	ترتیبات کی درآمد
 #. button in the Options window
 #. the trailing ... means it opens a window: keep it
 #, machine
@@ -3456,6 +3632,9 @@
 #. {n} = a number (keep the braces as they are)
 #, machine
 	In this queue ({n})	اس قطار میں ({n})
+#. text in settingsnames.rs
+#, machine
+	Incoming torrent connections	آمدہ ٹورنٹ کنکشنز
 #. text in standard windows
 #. a spin box's arrow, for screen readers: one more
 #, machine
@@ -3530,6 +3709,9 @@
 #. status while MDM downloads and checks the video tool (yt-dlp), once, on its first use
 #, machine
 	Installing the video tool…	ویڈیو ٹول انسٹال کیا جا رہا ہے…
+#. text in settingsnames.rs
+#, machine
+	Interface size	انٹرفیس کا سائز
 #. text in the Options window; text in phoneoptions.rs
 #. Options → Archives: where extracted files go
 #, machine
@@ -3794,6 +3976,10 @@
 #. window title (the interface language)
 #, machine
 	Language	زبان
+#. text in settingsnames.rs
+#. Import settings: the subtitles' languages last chosen (codes such as en, de; "all" for every one)
+#, machine
+	Languages	زبانیں
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -3841,10 +4027,17 @@
 #. Options → Remote check box (off by default)
 #, machine
 	Let phones and computers on the local network control MDM	مقامی نیٹ ورک پر موجود فونز اور کمپیوٹرز کو MDM کو کنٹرول کرنے دیں
+#. text in settingsnames.rs
+#, machine
+	Let web pages use aria2 RPC (AriaNg in a browser tab)	ویب صفحات کو aria2 RPC استعمال کرنے دیں (براؤزر کے ٹیب میں AriaNg)
 #. checkbox in the Options window
 #. Options → Remote → aria2 RPC check box: web pages of other sites may call it (AriaNg opened in a browser tab); they still need the secret
 #, machine
 	Let web pages use it (AriaNg in a browser tab)	ویب صفحات کو اسے استعمال کرنے دیں (براؤزر ٹیب میں AriaNg)
+#. text in settingsio.rs
+#. Import settings: what a changed setting does (remote control, aria2 RPC, incoming torrent connections)
+#, machine
+	Lets other programs or devices reach MDM	دیگر پروگراموں یا آلات کو MDM تک رسائی دیتا ہے
 #. text in helpers.rs
 #. Video helpers: what the JavaScript runtime is for, after its name (yt-dlp is a program's name)
 #, machine
@@ -3875,6 +4068,9 @@
 #. checkbox in a dialog box
 #, machine
 	Limit all downloads together to	تمام ڈاؤن لوڈز کی مجموعی حد مقرر کریں
+#. text in settingsnames.rs
+#, machine
+	Limit for all downloads together	تمام ڈاؤن لوڈز کی مجموعی حد
 #. text in phoneoptions.rs
 #. the phone's Settings → Connection → Download limits: the switch that turns the limits below on
 #, machine
@@ -4217,6 +4413,10 @@
 #. {site} = a web site's name such as "example.com" (keep the braces as they are)
 #, machine
 	MDM's browser isn't signed in to {site} yet. Sign in there, then tap Signed in, try again.	MDM کا براؤزر ابھی {site} میں سائن ان نہیں ہے۔ وہاں سائن ان کریں، پھر سائن ان ہو گیا، دوبارہ کوشش کریں پر ٹیپ کریں۔
+#. text in settingsnames.rs
+#. Import settings: the public trackers' list MDM uses when none is typed
+#, machine
+	MDM's default list	MDM کی طے شدہ فہرست
 #. text in errors.rs
 #. error installing ffmpeg: the list of builds MDM accepts couldn't be read; {detail} = the technical detail, in English
 #, machine
@@ -4536,6 +4736,10 @@
 #. RSS feeds window, Download rules: words that make the rule skip an article
 #, machine
 	Must not contain:	اس میں شامل نہیں ہونا چاہیے:
+#. text in settingsnames.rs
+#. Import settings: Options → Regional: dates and times written the way chosen below
+#, machine
+	My own way	میرا اپنا طریقہ
 #. option (radio button) in the Options window
 #, machine
 	My own way:	میرا اپنا طریقہ:
@@ -4606,16 +4810,27 @@
 #. the phone's Settings → Connection: the section of the User-Agent, the DNS, the proxy, the sites' logins and rules, the accounts
 #, machine
 	Network	نیٹ ورک
+#. text in settingsnames.rs
+#, machine
+	Network adapter	نیٹ ورک اڈاپٹر
 #. text in the Options window
 #, machine
 	Network adapter:	نیٹ ورک اڈاپٹر:
 #. text in errors.rs
 #, machine
 	network error	نیٹ ورک کی خرابی
+#. text in settingsio.rs
+#. Import settings: the new value names a folder on another computer (\\\\server\\share); it isn't looked at before Apply, as looking would reach that computer. {path} is the first one
+#, machine
+	Network path, not checked: {path}	نیٹ ورک کا پاتھ، جانچا نہیں گیا: {path}
 #. text in the Add torrent window
 #. Own trackers: under the box
 #, machine
 	Never added to private torrents. Existing torrents stay as they are.	نجی ٹورنٹس میں کبھی شامل نہیں کیے جاتے۔ موجودہ ٹورنٹس ویسے ہی رہتے ہیں۔
+#. text in settingsio.rs
+#. Options → Export / Import settings (and the phone's page): what the exported settings never hold
+#, machine
+	Never included: passwords and sign-ins (they stay in the system's keychain), addresses that carry a sign-in or a private key, the download list, and what belongs to this computer, such as window positions and trusted certificates.	کبھی شامل نہیں: پاس ورڈز اور سائن انز (یہ سسٹم کے کی چین میں رہتے ہیں)، وہ پتے جن میں سائن ان یا نجی کلید ہو، ڈاؤن لوڈ کی فہرست، اور جو اس کمپیوٹر سے مخصوص ہے، جیسے ونڈو کی پوزیشن اور معتبر سرٹیفکیٹس۔
 #. text in the Options window
 #, machine
 	Never show it on these sites:	ان سائٹس پر کبھی نہ دکھائیں:
@@ -4683,6 +4898,10 @@
 #. button of the first start's setup window: the next step
 #, machine
 	Next	اگلا
+#. text in settingsnames.rs
+#. Import settings: Options → Connection → DNS settings: the NextDNS configuration's ID
+#, machine
+	NextDNS ID	NextDNS ID
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -4863,6 +5082,9 @@
 #. a download's Connection settings → Proxy: straight to the server, no proxy
 #, machine
 	No proxy	کوئی پراکسی نہیں
+#. text in settingsnames.rs
+#, machine
+	No proxy for video sites either	ویڈیو سائٹس کے لیے بھی کوئی پروکسی نہیں
 #. text in the Options window; text in phoneoptions.rs
 #, machine
 	No proxy/socks	کوئی پراکسی/SOCKS نہیں
@@ -4981,6 +5203,10 @@
 #. Link grabber, a link's status: a Hugging Face repository or folder, or a GitHub release or tag, that isn't there. The sentence is the cell's hover tip
 #, machine
 	Not found	نہیں ملا
+#. text in settingsio.rs
+#. Import settings: the new value names a folder or file that this computer doesn't have; {path} is the first one. Applied all the same
+#, machine
+	Not found on this computer: {path}	اس کمپیوٹر پر نہیں ملا: {path}
 #. value in a column's filter list in the download list
 #, machine
 	Not in a queue	قطار میں نہیں
@@ -5041,6 +5267,10 @@
 #. Allowed certificates table: short reason label
 #, machine
 	Not yet valid	ابھی تک درست نہیں
+#. text in the Options window
+#. column title: Import settings: what to know about a change (a folder not found here)
+#, machine
+	Note	نوٹ
 #. text in a dialog box
 #. \\n starts a new line: break lines where they fit the translation
 #, machine
@@ -5082,6 +5312,14 @@
 #. text in the Scheduler window
 #, machine
 	November	نومبر
+#. text in the Options window
+#. column title: Import settings: the setting's value now
+#, machine
+	Now	موجودہ
+#. text in phonesettings.rs
+#. the phone's Import settings, under the value a setting gets: its value before
+#, machine
+	Now: {value}	ابھی: {value}
 #. text in the Options window; text in phoneoptions.rs
 #, machine
 	Number	نمبر
@@ -5144,6 +5382,10 @@
 #. a country's name (where a download's server is)
 #, machine
 	Oman	عمان
+#. text in settingsnames.rs
+#. Import settings: an on/off setting's value: on
+#, machine
+	On	آن
 #. text in the Options window
 #. Options → Remote → aria2 RPC: on; {address} = the address programs are given (http://127.0.0.1:6800/jsonrpc)
 #, machine
@@ -5152,6 +5394,9 @@
 #. the Scheduler, under "Wake the computer to run this queue" (Windows): its power option "Allow wake timers" is off, on battery
 #, machine
 	On battery, Windows' power options don't allow wake timers	بیٹری پر، Windows کے پاور آپشنز ویک ٹائمرز کی اجازت نہیں دیتے
+#. text in settingsnames.rs
+#, machine
+	On Double click	ڈبل کلک پر
 #. text in a download's progress window
 #, machine
 	on download stop/resume	ڈاؤن لوڈ روکنے/دوبارہ شروع کرنے پر
@@ -5198,6 +5443,9 @@
 #. text in the Options window
 #, machine
 	One address per line; * stands for any text: example.com/private/*	ہر سطر میں ایک پتہ؛ * کسی بھی متن کی جگہ استعمال ہوتا ہے: example.com/private/*
+#. text in settingsnames.rs
+#, machine
+	One folder for every download	ہر ڈاؤن لوڈ کے لیے ایک فولڈر
 #. text in the Options window
 #. Archive passwords window: how the list is used
 #, machine
@@ -5343,6 +5591,9 @@
 #. what a keyboard shortcut does in the Help menu's windows (About, updates, shortcuts, Tell a friend)
 #, machine
 	Open the selected download's menu	منتخب کردہ ڈاؤن لوڈ کا مینو کھولیں
+#. text in settingsnames.rs
+#, machine
+	Open the torrent port on the router	راؤٹر پر ٹورنٹ پورٹ کھولیں
 #. message or event log entry in the main window; text in the Add torrent window; text in torrentphone.rs
 #, machine
 	Open torrent file	ٹورنٹ فائل کھولیں
@@ -5389,6 +5640,10 @@
 #. text in the Options window; text in phoneoptions.rs
 #, machine
 	Other	دیگر
+#. text in the Options window; text in phonesettings.rs
+#. Import settings: heading over the rest of the changes
+#, machine
+	Other settings	دیگر ترتیبات
 #. text in the Add torrent window
 #. Own trackers window title
 #, machine
@@ -5501,6 +5756,10 @@
 #. the phone's Add a link sheet, under the address until a link is in it
 #, machine
 	Paste or type a link: its file shows here	ایک لنک پیسٹ یا ٹائپ کریں: اس کی فائل یہاں دکھائے گی
+#. text in settingsio.rs
+#. button (and the phone's row): Options → Export / Import settings: reads settings copied as text from the clipboard, then shows what they change
+#, machine
+	Paste text	متن پیسٹ کریں
 #. text in the Checksum window
 #. why Verify / OK is greyed in Verify checksum
 #, machine
@@ -5567,6 +5826,9 @@
 #. a country's name (where a download's server is)
 #, machine
 	Philippines	فلپائن
+#. text in settingsnames.rs
+#, machine
+	Phone: delete the finished files too	فون: مکمل شدہ فائلیں بھی حذف کریں
 #. text in a download's progress window
 #. tab title: the parts the torrent is made of
 #, machine
@@ -5575,6 +5837,10 @@
 #. a country's name (where a download's server is)
 #, machine
 	Pitcairn	پٹکیرن
+#. text in settingsnames.rs
+#. Import settings: DNS settings: ordinary DNS, neither over TLS nor over HTTPS
+#, machine
+	Plain DNS	سادہ DNS
 #. text in the settings
 #. a way of asking a DNS, in its name in messages: "Cloudflare (plain DNS)"
 #, machine
@@ -5631,6 +5897,10 @@
 #. tooltip of the greyed Preview button in Download File Info
 #, machine
 	Preview isn't available yet	پیش منظر ابھی دستیاب نہیں ہے
+#. text in settingsnames.rs
+#. Import settings: View → Preview pane, shown or not
+#, machine
+	Preview pane	پیش منظر پین
 #. text in phonebrowser.rs
 #. the phone's browser: a button, the match before
 #, machine
@@ -5691,6 +5961,28 @@
 #. page title in the Options window
 #, machine
 	Proxy / socks configuration	پراکسی / SOCKS کنفیگریشن
+#. text in settingsnames.rs
+#, machine
+	Proxy configuration script	پروکسی کنفیگریشن اسکرپٹ
+#. text in settingsnames.rs
+#. Import settings: Options → Proxy / Socks: the proxy is used for ftp:// addresses
+#, machine
+	Proxy for FTP	FTP کے لیے پروکسی
+#. text in settingsnames.rs
+#. Import settings: Options → Proxy / Socks: the proxy is used for http:// addresses
+#, machine
+	Proxy for HTTP	HTTP کے لیے پروکسی
+#. text in settingsnames.rs
+#. Import settings: Options → Proxy / Socks: the proxy is used for https:// addresses
+#, machine
+	Proxy for HTTPS	HTTPS کے لیے پروکسی
+#. text in settingsnames.rs
+#, machine
+	Proxy from the browser	براؤزر سے پروکسی
+#. text in settingsnames.rs
+#. Import settings: Options → Proxy / Socks: the proxy server's port
+#, machine
+	Proxy port	پروکسی پورٹ
 #. text in phoneoptions.rs
 #. the phone's Settings → Proxy / Socks: the manual proxy's address and port (and its login)
 #, machine
@@ -5702,6 +5994,14 @@
 #. label in the Options window
 #, machine
 	Proxy server address	پراکسی سرور کا پتہ
+#. text in settingsnames.rs
+#. Import settings: Options → Proxy / Socks: HTTP, SOCKS4 or SOCKS5
+#, machine
+	Proxy type	پروکسی کی قسم
+#. text in settingsnames.rs
+#. Import settings: Options → Proxy / Socks: the user name the proxy is signed in to with (never its password)
+#, machine
+	Proxy user name	پروکسی کا صارف نام
 #. text in requestedit.rs
 #. Site rule: label before the proxy's user name (its login), under the proxy's address
 #, machine
@@ -5714,6 +6014,9 @@
 #. Torrent settings on a phone: the row of the public tracker list's address
 #, machine
 	Public tracker list	عوامی ٹریکر فہرست
+#. text in settingsnames.rs
+#, machine
+	Public trackers list	عوامی ٹریکرز کی فہرست
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -5722,6 +6025,10 @@
 #. why Batch download's OK is greyed
 #, machine
 	Put a * in the address where the numbers or letters go	پتے میں وہاں * ڈالیں جہاں نمبر یا حروف آتے ہیں
+#. text in settingsnames.rs
+#. Import settings: subtitles put into the video file instead of beside it
+#, machine
+	Put into the video file	ویڈیو فائل کے اندر شامل کریں
 #. text in phonesettings.rs; text in the Download video window; text in videophone.rs
 #. checkbox in Download video: the picture the site shows for the video (its thumbnail) goes into an audio-only download (MP3, M4A, Opus, FLAC) as its cover, which music players show
 #, machine
@@ -5792,6 +6099,11 @@
 #. the trailing ... means it is still going on: keep it
 #, machine
 	Reading {file}...	{file} پڑھا جا رہا ہے...
+#. text in the Options window; text in phonesettings.rs
+#. Options → Export / Import settings: an import is being read
+#. the trailing ... means it is still going on: keep it
+#, machine
+	Reading...	پڑھا جا رہا ہے...
 #. text in helpers.rs
 #, machine
 	Reads a page and lists every quality the site offers, up to 4K, from YouTube, Vimeo and over a thousand other sites.	ایک صفحہ پڑھتا ہے اور YouTube، Vimeo اور ہزاروں دیگر سائٹس سے 4K تک کی ہر وہ کوالٹی درج کرتا ہے جو سائٹ پیش کرتی ہے۔
@@ -5881,6 +6193,12 @@
 #. Options page title: control MDM from a phone or another computer on the local network
 #, machine
 	Remote control	ریموٹ کنٹرول
+#. text in settingsnames.rs
+#, machine
+	Remote control address	ریموٹ کنٹرول کا پتہ
+#. text in settingsnames.rs
+#, machine
+	Remote control port	ریموٹ کنٹرول پورٹ
 #. button in the Options window; text in phoneoptions.rs; text in remote.rs; button in rssdlg.rs
 #. verb: remove the item
 #. remote control page (on a phone): button: remove a download from the list
@@ -6029,6 +6347,10 @@
 #. {n} = a number (keep the braces as they are)
 #, machine
 	Running · {n}	چل رہی ہے · {n}
+#. text in settingsio.rs
+#. Import settings: what a changed setting does (the 7-Zip program, yt-dlp's own config file)
+#, machine
+	Runs a program	ایک پروگرام چلاتا ہے
 #. text in batchphone.rs
 #. the phone's Batch download: the row choosing what the asterisk runs through (numbers or letters)
 #, machine
@@ -6148,6 +6470,10 @@
 #. label before the folder the torrent is saved in
 #, machine
 	Saved in	محفوظ کردہ مقام
+#. text in settingsio.rs
+#. Options → Export / Import settings: Export to a file saved them; {file} is the file's name
+#, machine
+	Saved to {file}.	{file} میں محفوظ ہو گیا۔
 #. text in a download's progress window
 #. a live stream's status: stopped, and what was recorded being made into the video file kept
 #. the trailing ... means it is still going on: keep it
@@ -6329,6 +6655,10 @@
 #. event log: File Properties: the download goes through the debrid account again
 #, machine
 	Set to download through the debrid account	ڈیبریڈ اکاؤنٹ کے ذریعے ڈاؤن لوڈ کرنے کے لیے سیٹ کیا گیا
+#. text in the Options window
+#. column title: Import settings: the setting's name
+#, machine
+	Setting	ترتیب
 #. text in extension.rs
 #. a check of Test browser integration: setting it up failed; {error} is the system's own message, in English
 #. {error} = an error message (keep the braces as they are)
@@ -6631,6 +6961,10 @@
 #. {site} = a web site's name such as "example.com" (keep the braces as they are)
 #, machine
 	Site: {site}	سائٹ: {site}
+#. text in settingsnames.rs
+#. Import settings: a category's sites (it takes files only from them)
+#, machine
+	Sites	سائٹس
 #. text in the Options window
 #. tab title: user names and passwords for sites
 #, machine
@@ -6649,6 +6983,9 @@
 #. Allowed certificates window: explanation
 #, machine
 	Sites whose security certificate you chose to trust. Each entry is pinned to that certificate's SHA-256 fingerprint.	وہ سائٹس جن کے سیکیورٹی سرٹیفکیٹ پر آپ نے بھروسہ کرنے کا انتخاب کیا ہے۔ ہر اندراج اس سرٹیفکیٹ کے SHA-256 فنگر پرنٹ سے منسلک ہے۔
+#. text in settingsnames.rs
+#, machine
+	Sites without the download button	ڈاؤن لوڈ بٹن کے بغیر سائٹس
 #. text in categories.rs
 #. label in the category window: the web sites a category takes files from
 #, machine
@@ -6686,10 +7023,17 @@
 #. a country's name (where a download's server is)
 #, machine
 	Slovenia	سلووینیا
+#. text in settingsnames.rs
+#, machine
+	Smallest file taken over	کم از کم قابل قبول فائل کا حجم
 #. text in phonedl.rs
 #. the phone's sort dialog: the smallest files at the top
 #, machine
 	Smallest first	سب سے چھوٹی فائلیں پہلے
+#. text in settingsnames.rs
+#. Import settings: View → Text: smooth text (On) or the classic sharp look (Off)
+#, machine
+	Smooth text	ہموار متن
 #. text in a dialog box
 #. button in the Download complete window: opens a menu of how long no Download complete window shows (30 minutes, 1 hour...)
 #, machine
@@ -7032,6 +7376,9 @@
 #. Sunday, as short as a calendar's column head (two letters in English)
 #, machine
 	Su	ات
+#. text in settingsnames.rs
+#, machine
+	Subfolder levels read	پڑھی جانے والی ذیلی فولڈر کی سطحیں
 #. text in the Download video window; text in videophone.rs
 #. label before the list of a video's subtitle languages
 #, machine
@@ -7102,6 +7449,9 @@
 #. the language list's first row: follow the system's language (Windows', macOS', Linux's or Android's), named after it
 #, machine
 	System default ({language})	سسٹم ڈیفالٹ ({language})
+#. text in settingsnames.rs
+#, machine
+	System font	سسٹم فونٹ
 #. text in phonebrowser.rs
 #. the phone's browser: a button, the tabs (its count is drawn on it)
 #. the phone's browser: the tab switcher's heading for the usual tabs
@@ -7119,6 +7469,10 @@
 #. the phone's Link grabber: takes the page or links typed in the box above
 #, machine
 	Take its links	اس کے لنکس لیں
+#. text in the Options window; text in phonesettings.rs
+#. Options → Export / Import settings: above Export to a file... and Copy as text
+#, machine
+	Take these settings to another computer or phone: save them in a file, or copy them as text to paste in a message or a note.	یہ ترتیبات کسی دوسرے کمپیوٹر یا فون پر لے جائیں: انہیں فائل میں محفوظ کریں، یا کسی پیغام یا نوٹ میں پیسٹ کرنے کے لیے متن کے طور پر کاپی کریں۔
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -7172,6 +7526,9 @@
 #. a download's status while its archive (zip, 7z, rar) is read back and checked before the download counts as done; {percent} how far, e.g. "45%"
 #, machine
 	Testing the archive... ({percent})	آرکائیو ٹیسٹ کیا جا رہا ہے... ({percent})
+#. text in settingsnames.rs
+#, machine
+	Text size	متن کا سائز
 #. text in the Scheduler window
 #. Thursday, as short as a calendar's column head (two letters in English)
 #, machine
@@ -7249,6 +7606,10 @@
 #. the phone's Browser page, until the app's own browser comes
 #, machine
 	The browser is coming soon	براؤزر جلد آ رہا ہے
+#. text in settingsnames.rs
+#. Import settings: no profile chosen: the browser's last used one
+#, machine
+	The browser's last used	آخری استعمال شدہ پروفائل
 #. text in the settings
 #. an error: the browser's VPN or proxy extension logs in to its proxy itself, and MDM can't; Options → Proxy / Socks → Network adapter is where an adapter can be chosen
 #, machine
@@ -7272,6 +7633,10 @@
 #. message or event log entry in the main window
 #, machine
 	The clipboard holds no text. Copy some links, or a text with links in it, and try again.	کلپ بورڈ میں کوئی متن نہیں ہے۔ کچھ لنکس، یا لنکس والا متن کاپی کریں اور دوبارہ کوشش کریں۔
+#. text in settingsio.rs
+#. Options → Export / Import settings: Paste text found no text on the clipboard
+#, machine
+	The clipboard holds no text. Copy the settings first.	کلپ بورڈ میں کوئی متن نہیں ہے۔ پہلے ترتیبات کاپی کریں۔
 #. text in the Help menu's windows (About, updates, shortcuts, Tell a friend)
 #. Tell a friend: Copy failed (another program holds the clipboard)
 #, machine
@@ -7517,6 +7882,10 @@
 #. Site rule / a download's Connection settings: the number of connections typed is out of range; {max} is 32 (or 128)
 #, machine
 	The number of connections must be from 1 to {max}	کنکشنز کی تعداد 1 سے {max} تک ہونی چاہیے
+#. text in settingsnames.rs
+#. Import settings: no 7-Zip program chosen: the one MDM finds
+#, machine
+	The one MDM finds	جو MDM کو ملے
 #. text in torrent_ownership.rs
 #. error when a torrent's output folder path cannot be used
 #, machine
@@ -7631,6 +8000,11 @@
 #. Options → Accounts: the service doesn't say whether the account is premium (Mega-Debrid, signed in with an API key); a free account's links are refused when downloading
 #, machine
 	the service doesn't say whether it is premium	سروس یہ نہیں بتاتی کہ اکاؤنٹ پریمیم ہے یا نہیں
+#. text in settingsio.rs
+#. Options → Export / Import settings: Export to a file failed; {error} is the system's reason
+#. {error} = an error message (keep the braces as they are)
+#, machine
+	The settings could not be saved: {error}	ترتیبات محفوظ نہیں کی جا سکیں: {error}
 #. text in the Download video window
 #. the phone's Download video page: the site's name couldn't be looked up (no internet, or a mistyped address)
 #, machine
@@ -7722,6 +8096,14 @@
 #. Options → Connection → DNS: the operating system's own DNS (the default)
 #, machine
 	The system's DNS	سسٹم کا DNS
+#. text in settingsnames.rs
+#. Import settings: View → Language follows the system's language
+#, machine
+	The system's language	سسٹم کی زبان
+#. text in settingsnames.rs
+#. Import settings: Options → Regional: dates and times written as the system writes them
+#, machine
+	The system's way	سسٹم کا طریقہ
 #. text in the Options window
 #. Options → Proxy / Socks: Test's server answered without saying the address it saw
 #, machine
@@ -7781,6 +8163,9 @@
 #. why a file can't be taken out of a ZIP on its server (#1775): the ZIP was replaced on the server after its files were listed; Zip preview is the window that lists them
 #, machine
 	the ZIP changed on the server since its files were listed: open its Zip preview again	ZIP سرور پر اس کی فائلوں کی فہرست بننے کے بعد تبدیل ہو گئی ہے: اس کا ZIP پیش منظر دوبارہ کھولیں
+#. text in settingsnames.rs
+#, machine
+	Theme	تھیم
 #. message or event log entry in the main window
 #. the kind of file View → Theme → Add a theme file lists: MDM's themes (TOML, JSON), Base16 schemes (YAML) and pywal's colors.json
 #, machine
@@ -7804,6 +8189,10 @@
 #. Send to device: why it was not sent: not enough free space on the device
 #, machine
 	there is not enough free space on it.	اس پر کافی خالی جگہ نہیں ہے۔
+#. text in settingsio.rs
+#. Options → Export / Import settings: Paste text or Import from a file found nothing to read
+#, machine
+	There is nothing to import: the text is empty.	درآمد کرنے کے لیے کچھ نہیں ہے: متن خالی ہے۔
 #. text in extracting archives (a download's log, the Archive password window)
 #. why an archive wasn't extracted (after "Couldn't extract {name}: "); HatchZip is a program's name
 #, machine
@@ -7812,9 +8201,16 @@
 #. why a download's file could not be moved to another drive (after "The file could not be moved: "); {needed} and {free} are sizes ("1.2 GB")
 #, machine
 	there isn't enough free space there ({needed} needed, {free} free)	وہاں کافی خالی جگہ نہیں ہے ({needed} درکار، {free} خالی)
+#. text in settingsio.rs
+#, machine
+	These settings are already the same here.	یہ ترتیبات پہلے ہی یہاں یکساں ہیں۔
 #. text in a download's progress window
 #, machine
 	These settings are unavailable when "Show download complete dialog" is turned on	جب "ڈاؤن لوڈ مکمل ہونے کا ڈائیلاگ دکھائیں" آن ہو تو یہ ترتیبات دستیاب نہیں ہوتی ہیں۔
+#. text in the Options window; text in phonesettings.rs
+#. Import settings: the settings were exported by a newer version of MDM
+#, machine
+	They come from a newer Mister Download Manager: what this version doesn't know is kept for when it is updated.	یہ کسی نئے Mister Download Manager سے آئی ہیں: جو ترتیبات یہ ورژن نہیں سمجھتا وہ اس کے اپ ڈیٹ ہونے کے لیے محفوظ رکھی گئی ہیں۔
 #. text in helpers.rs
 #, machine
 	They keep downloading if you close this window.	اگر آپ یہ ونڈو بند کر دیتے ہیں تو وہ ڈاؤن لوڈ ہوتے رہیں گے۔
@@ -7938,10 +8334,17 @@
 #. a check of Test browser integration: a portable copy can't be connected
 #, machine
 	This is the installed copy, not a portable one	یہ انسٹال شدہ کاپی ہے، پورٹیبل نہیں
+#. text in settingsio.rs
+#, machine
+	This is too large to be Mister Download Manager settings.	یہ Mister Download Manager کی ترتیبات ہونے کے لیے بہت بڑا ہے۔
 #. text in errors.rs
 #. Zip preview (#1775): the address isn't a ZIP archive whose list of files MDM can read on the server
 #, machine
 	this isn't a ZIP archive MDM can look inside on the server: download the whole file	یہ ZIP آرکائیو نہیں ہے جسے MDM سرور پر دیکھ سکے: پوری فائل ڈاؤن لوڈ کریں
+#. text in settingsio.rs
+#. Options → Export / Import settings: what was pasted or picked is something else than settings copied or exported from Mister Download Manager
+#, machine
+	This isn't Mister Download Manager settings. Copy them with Copy as text, or save them with Export to a file, in the other MDM.	یہ Mister Download Manager کی ترتیبات نہیں ہیں۔ انہیں دوسرے MDM میں متن کے طور پر کاپی کریں کے ذریعے کاپی کریں، یا فائل میں برآمد کریں کے ساتھ محفوظ کریں۔
 #. text in playlistdlg.rs
 #. in Download video, a playlist or channel that lists no video
 #, machine
@@ -8151,6 +8554,9 @@
 #. text in errors.rs
 #, machine
 	too many redirects	بہت زیادہ ری ڈائریکٹس
+#. text in settingsnames.rs
+#, machine
+	Top speed for all downloads together	تمام ڈاؤن لوڈز کی مجموعی زیادہ سے زیادہ رفتار
 #. text in phonesettings.rs
 #. the phone's Settings → Connection → Speed limiter: the most each download may take (its value in KB/s under it)
 #, machine
@@ -8160,6 +8566,9 @@
 #. noun: label before the torrent file or magnet link
 #, machine
 	Torrent	ٹورینٹ
+#. text in settingsnames.rs
+#, machine
+	Torrent blocklist	ٹورنٹ بلاک لسٹ
 #. text in the download list (sizes, speeds, status)
 #, machine
 	Torrent downloads (magnet links and .torrent files)	ٹورینٹ ڈاؤن لوڈز (میگنیٹ لنکس اور .torrent فائلیں)
@@ -8168,6 +8577,9 @@
 #. title of the separate window listing a torrent's files
 #, machine
 	Torrent files	ٹورینٹ فائلیں
+#. text in settingsnames.rs
+#, machine
+	Torrent port	ٹورینٹ پورٹ
 #. message or event log entry in the main window; text in phonesettings.rs; window title in the Add torrent window; text in the Add torrent window
 #, machine
 	Torrent settings	ٹورینٹ کی ترتیبات
@@ -8184,6 +8596,9 @@
 #. {error} = an error message (keep the braces as they are)
 #, machine
 	torrents could not start: {error}	ٹورینٹ شروع نہیں ہو سکے: {error}
+#. text in settingsnames.rs
+#, machine
+	Torrents through the proxy	پروکسی کے ذریعے ٹورنٹس
 #. text in preview.rs
 #. label in the preview pane: the size of the selected downloads added up
 #, machine
@@ -8919,6 +9334,26 @@
 #. the phone's queue page: what happens when every download of the queue is done
 #, machine
 	When the queue is done	جب قطار مکمل ہو جائے
+#. text in settingsio.rs
+#. Import settings: what a changed setting does (the categories' folders)
+#, machine
+	Where downloads are saved	جہاں ڈاؤن لوڈز محفوظ کیے جاتے ہیں
+#. text in settingsio.rs
+#. Import settings: what a changed setting does (the proxy, DNS, site rules)
+#, machine
+	Where MDM's connections go	MDM کے کنکشنز کہاں جاتے ہیں
+#. text in settingsio.rs
+#. Import settings: what a changed setting does (the start download dialog)
+#, machine
+	Whether MDM asks before a download starts	آیا ڈاؤن لوڈ شروع ہونے سے پہلے MDM پوچھے
+#. text in settingsio.rs
+#. Import settings: what a changed setting does (the browser whose cookies yt-dlp reads)
+#, machine
+	Which browser's sign-ins yt-dlp uses	yt-dlp کس براؤزر کے سائن انز استعمال کرتا ہے
+#. text in settingsio.rs
+#. Import settings: what a changed setting does (Click'n'Load and the sites allowed to use it)
+#, machine
+	Which sites may send links to MDM	کون سی سائٹس MDM کو لنکس بھیج سکتی ہیں
 #. text in phonesystem.rs
 #. the phone's Help page: a question
 #, machine
@@ -9061,6 +9496,9 @@
 #. {version} = a version number (keep the braces as they are)
 #, machine
 	Your own program: {path} ({version})	آپ کا اپنا پروگرام: {path} ({version})
+#. text in settingsnames.rs
+#, machine
+	Your own trackers	آپ کے اپنے ٹریکرز
 #. text in the Add torrent window
 #. Own trackers: above the multi-line box
 #, machine

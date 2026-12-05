@@ -79,6 +79,11 @@
 #. {n} = a number (keep the braces as they are)
 #, machine
 @plural	This also deletes {n} finished file.|This also deletes {n} finished files.	완료된 파일 {n}개도 삭제합니다.
+#. count in the Options window; count in phonesettings.rs
+#. Import settings: above the list of changes; {n} is how many settings Apply changes
+#. {n} = a number (keep the braces as they are)
+#, machine
+@plural	This import changes {n} setting. Check it, then choose Apply.|This import changes {n} settings. Check them, then choose Apply.	이 가져오기를 통해 {n}개 설정이 변경됩니다. 확인한 후 [적용]을 선택하세요.
 #. count in a dialog box
 #. under the first failed downloads in the summary of a group of downloads: {n} more failed (Show in list shows them all)
 #. {n} = a number (keep the braces as they are)
@@ -222,6 +227,11 @@
 #. {n} = a number (keep the braces as they are)
 #, machine
 @plural	{n} selected|{n} selected	{n}개 선택됨
+#. count in phonesettings.rs
+#. Import settings → Apply: done; {n} is how many settings changed
+#. {n} = a number (keep the braces as they are)
+#, machine
+@plural	{n} setting changed.|{n} settings changed.	{n}개 설정이 변경되었습니다.
 #. count in phoneoptions.rs
 #. the phone's Settings → Connection: how many sites have a saved login
 #. {n} = a number (keep the braces as they are)
@@ -347,6 +357,18 @@
 #. {n} = a number (keep the braces as they are)
 #, machine
 	(+{n} more)	(+{n}개 더 보기)
+#. text in settingsnames.rs
+#. Import settings: a text setting that is empty
+#, machine
+	(empty)	(비어 있음)
+#. text in settingsnames.rs
+#. Import settings: a list setting that holds nothing (no folders, no sites)
+#, machine
+	(none)	(없음)
+#. text in settingsnames.rs
+#. Import settings: a setting that is not set (no font chosen, no limit)
+#, machine
+	(not set)	(설정되지 않음)
 #. text in the Options window
 #. under Download panels site exclusions list
 #, machine
@@ -379,6 +401,9 @@
 #. window title: 7-Zip (a program's name) must be installed
 #, machine
 	7-Zip needed	7-Zip 필요
+#. text in settingsnames.rs
+#, machine
+	7-Zip program	7-Zip 프로그램
 #. tab in the main window
 #, machine
 	720p	720p
@@ -806,6 +831,9 @@
 #. window title: the addresses whose downloads stay with the browser
 #, machine
 	Addresses left to the browser	브라우저에 남겨진 주소
+#. text in settingsnames.rs
+#, machine
+	Addresses never taken over	가로채지 않을 주소
 #. text in categories.rs
 #. hint under the category window's Sites box; keep a.com *.a.com as they are
 #, machine
@@ -875,6 +903,9 @@
 #. the phone's notice's button: turn MDM's notifications on in Android's settings
 #, machine
 	Allow	허용
+#. text in settingsnames.rs
+#, machine
+	Allow more than 32 connections	32개 초과 연결 허용
 #. text in the Options window; text in phoneoptions.rs
 #. checkbox under the number of connections per download; {n} is 32
 #. {n} = a number (keep the braces as they are)
@@ -884,6 +915,10 @@
 #. Click'n'Load window, under the question: nothing happens to the links before the user adds them in Link grabber
 #, machine
 	Allow only sites you use. Nothing is looked up or downloaded before you add it in Link grabber.	사용하는 사이트만 허용하세요. 링크 그래버에 추가하기 전에는 아무것도 조회하거나 다운로드되지 않습니다.
+#. text in settingsnames.rs
+#. Import settings: a site Click'n'Load may send links from
+#, machine
+	Allowed	허용됨
 #. text in the Options window; window title in the Options window; text in phoneoptions.rs; text in phonesettings.rs
 #. window title: HTTPS sites whose certificate the user chose to trust
 #, machine
@@ -1032,6 +1067,13 @@
 #. the phone's Settings → Torrents → Port: no fixed port; a free one is picked at each start
 #, machine
 	Any free port	사용 가능한 모든 포트
+#. text in settingsnames.rs
+#. Import settings: no smallest size: files of any size are taken over
+#, machine
+	Any size	모든 크기
+#. button in the Options window; text in phonesettings.rs
+#, machine
+	Apply	적용
 #. text in the Scheduler window
 #, machine
 	April	4월
@@ -1070,6 +1112,9 @@
 #. a country's name (where a download's server is)
 #, machine
 	Argentina	아르헨티나
+#. text in settingsnames.rs
+#, machine
+	aria2 RPC port	aria2 RPC 포트
 #. text in the settings
 #. the aria2 RPC's secret (Options → Remote → aria2 RPC) in the system's keychain (Credential Manager, the keyring): its name there
 #, machine
@@ -1154,6 +1199,10 @@
 #. remote control page (on a phone): category choice: the category follows the file's type
 #, machine
 	Automatic (by file type)	자동(파일 형식별)
+#. text in settingsnames.rs
+#. Import settings: the site's automatic captions rather than the uploader's subtitles
+#, machine
+	Automatic captions	자동 생성 자막
 #. text in the Options window
 #. {category} = a category name such as "Music" (keep the braces as they are)
 #, machine
@@ -1161,6 +1210,10 @@
 #. text in the Options window
 #, machine
 	Automatically start downloading the following file types:	다음 파일 형식의 다운로드 자동 시작:
+#. text in settingsnames.rs
+#. Import settings: the local automation API (status queries over MDM's command channel)
+#, machine
+	Automation API	자동화 API
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -1237,6 +1290,10 @@
 #. Torrent settings: the address of an IP blocklist (empty: none)
 #, machine
 	Block the addresses in this list (P2P or eMule format):	이 목록의 주소 차단(P2P 또는 eMule 형식):
+#. text in settingsnames.rs
+#. Import settings: a site Click'n'Load may not send links from
+#, machine
+	Blocked	차단됨
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -1267,6 +1324,10 @@
 #. text in the Options window
 #, machine
 	Bring back {names} as they were shipped: their names, file types and folders? Your own categories, General and Torrents stay as they are. Downloads already moved to General stay there.	{names}을(를) 원래대로 복원하시겠습니까? 이름, 파일 형식 및 폴더가 원래대로 돌아갑니다. 사용자 지정 범주, 일반 및 토렌트는 그대로 유지됩니다. 이미 일반으로 이동된 다운로드는 그대로 유지됩니다.
+#. text in the Options window
+#. Options → Export / Import settings: above Import from a file... and Paste text
+#, machine
+	Bring settings from another Mister Download Manager: choose its file, or copy its text there and paste it here. You see every change before it is made.	다른 Mister Download Manager에서 설정을 가져옵니다. 설정 파일을 선택하거나, 해당 프로그램에서 텍스트를 복사한 후 여기에 붙여넣으세요. 변경 사항이 적용되기 전에 모두 확인할 수 있습니다.
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -1295,10 +1356,17 @@
 #. text in extension.rs
 #, machine
 	Browser integration isn't set up on this computer, so no browser can reach Mister Download Manager yet.	이 컴퓨터에 브라우저 통합이 설정되지 않아 브라우저가 아직 Mister Download Manager에 연결할 수 없습니다.
+#. text in settingsnames.rs
+#, machine
+	Browser profile for cookies	쿠키용 브라우저 프로필
 #. text in phonebrowser.rs
 #. the phone's browser's settings page's title
 #, machine
 	Browser settings	브라우저 설정
+#. text in settingsnames.rs
+#. Import settings: a site rule asks the way a browser connects from the first request
+#, machine
+	Browser-like connection	브라우저 방식 연결
 #. page title in the Options window
 #, machine
 	Browser/System Integration	브라우저/시스템 통합
@@ -1306,6 +1374,9 @@
 #. a country's name (where a download's server is)
 #, machine
 	Brunei	브루나이
+#. text in settingsnames.rs
+#, machine
+	Built-in categories	기본 범주
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -1344,6 +1415,10 @@
 #. a country's name (where a download's server is)
 #, machine
 	Cameroon	카메룬
+#. text in settingsio.rs
+#. Import settings: a setting whose new value this version can't read; the setting stays as it is
+#, machine
+	Can't be read here: left as it is	여기서 읽을 수 없음: 그대로 유지됨
 #. text in the Link grabber window
 #. Link grabber, a link's status: a server that can't send parts of a file, so the download can't resume; there is nothing to do here. The sentence is the cell's hover tip
 #, machine
@@ -1442,6 +1517,17 @@
 #. {category} = a category name such as "Music" (keep the braces as they are)
 #, machine
 	Change folder for "{category}" category on last selected	마지막으로 선택한 "{category}" 범주의 폴더 변경
+#. text in settingsnames.rs
+#, machine
+	Change folder for this category on last selected	마지막으로 선택한 폴더로 이 범주의 폴더 변경
+#. text in the Options window
+#. Import settings: what a screen reader calls the list of changes
+#, machine
+	Changes	변경 사항
+#. text in the Options window
+#. Import settings: what a screen reader calls the list of the changes to check first (programs, folders, connections)
+#, machine
+	Changes to check first	먼저 확인할 변경 사항
 #. text in the Link grabber window
 #. Link grabber button (IDM's): tick every link
 #, machine
@@ -1467,6 +1553,10 @@
 #. {name} = a file name (keep the braces as they are)
 #, machine
 	Check the proxy in Options → {proxy}, or download {name} yourself and choose it in {helpers} → {other}.	옵션 → {proxy}에서 프록시를 확인하거나, {name}을 직접 다운로드하여 {helpers} → {other}에서 선택하세요.
+#. text in the Options window; text in phonesettings.rs
+#. Import settings: heading over the changes listed first
+#, machine
+	Check these first: programs, folders, connections and access to MDM.	프로그램, 폴더, 연결 및 MDM 액세스를 먼저 확인하세요.
 #. text in helpers.rs
 #, machine
 	Check your connection, then try again, or get them later from the video window.	연결을 확인한 다음 다시 시도하거나 나중에 비디오 창에서 가져오세요.
@@ -1616,6 +1706,9 @@
 #. {error} = an error message (keep the braces as they are)
 #, machine
 	Click'n'Load can't start: {error}	Click'n'Load를 시작할 수 없습니다: {error}
+#. text in settingsnames.rs
+#, machine
+	Click'n'Load sites	Click'n'Load 사이트
 #. text in a download's progress window
 #. column title: the peer's torrent program
 #, machine
@@ -1776,6 +1869,9 @@
 #. text in phonekit.rs; text in phoneoptions.rs; text in phonesettings.rs; text in a download's Properties window
 #, machine
 	Connections per download	다운로드당 연결 수
+#. text in settingsnames.rs
+#, machine
+	Connections per server	서버당 연결 수
 #. text in phoneoptions.rs
 #. the phone's form for a server's own number of connections
 #, machine
@@ -1812,6 +1908,9 @@
 #. text in the Help menu's windows (About, updates, shortcuts, Tell a friend)
 #, machine
 	Copied to the clipboard.	클립보드에 복사되었습니다.
+#. text in settingsio.rs
+#, machine
+	Copied. Paste them in the other MDM with Paste text.	복사되었습니다. 다른 MDM에서 텍스트 붙여넣기를 사용하여 붙여넣으세요.
 #. button in the Help menu's windows (About, updates, shortcuts, Tell a friend)
 #, machine
 	Copy	복사
@@ -1823,6 +1922,10 @@
 #. the phone's browser's menu: copy the page's address
 #, machine
 	Copy address	주소 복사
+#. text in settingsio.rs
+#. button (and the phone's row): Options → Export / Import settings: puts the settings on the clipboard as text, to paste in a message
+#, machine
+	Copy as text	텍스트로 복사
 #. button in the Options window; text in phoneoptions.rs
 #. button: copy the sign-in code
 #, machine
@@ -1962,6 +2065,9 @@
 #. the phone's Settings → Look: the dark theme
 #, machine
 	Dark	어둡게
+#. text in settingsnames.rs
+#, machine
+	Dark Mode support	다크 모드 지원
 #. text in the Options window; text in phoneoptions.rs
 #, machine
 	Date order:	날짜 순서:
@@ -2041,6 +2147,13 @@
 #. the phone's delete sheet's title, one download
 #, machine
 	Delete this download?	이 다운로드를 삭제하시겠습니까?
+#. text in settingsnames.rs
+#, machine
+	Delete unfinished parts from the disk too	완료되지 않은 부분도 디스크에서 삭제
+#. text in settingsnames.rs
+#. Import settings: a built-in category the user deleted (On: deleted)
+#, machine
+	Deleted	삭제됨
 #. text in phonedl.rs
 #. the phone's message after a download and its file were deleted, with Undo
 #. {name} = a file name (keep the braces as they are)
@@ -2104,6 +2217,14 @@
 #. a way of asking a DNS, in its name in messages: "Cloudflare (DNS over TLS)"
 #, machine
 	DNS over TLS	TLS를 통한 DNS
+#. text in settingsnames.rs
+#. Import settings: Options → Connection → DNS settings: the DNS servers' addresses typed
+#, machine
+	DNS servers	DNS 서버
+#. text in settingsnames.rs
+#. Import settings: Options → Connection → DNS settings: the DNS service chosen
+#, machine
+	DNS service	DNS 서비스
 #. window title in the Options window
 #. window title: the settings of the DNS chosen in Options → Connection
 #, machine
@@ -2133,6 +2254,9 @@
 #. button in the browser extension's window: stop offering it at each start
 #, machine
 	Don't ask again	다시 묻지 않음
+#. text in settingsnames.rs
+#, machine
+	Don't remind me that 7-Zip is missing	7-Zip이 없다는 알림을 표시하지 않음
 #. text in phonesystem.rs
 #, machine
 	Don't send	보내지 않음
@@ -2193,6 +2317,12 @@
 #. text in phoneoptions.rs
 #, machine
 	Download at most	최대 다운로드 수
+#. text in settingsnames.rs
+#, machine
+	Download button: always compact	다운로드 단추: 항상 축약형
+#. text in settingsnames.rs
+#, machine
+	Download button: always full	다운로드 단추: 항상 전체형
 #. window title in a dialog box; text in a dialog box; text in the Options window
 #, machine
 	Download complete	다운로드 완료
@@ -2250,6 +2380,9 @@
 #. the Scheduler's page (and checkbox) that caps how much is downloaded in a time
 #, machine
 	Download limits	다운로드 제한
+#. text in settingsnames.rs
+#, machine
+	Download limits: every	다운로드 제한 주기:
 #. text in phonebrowser.rs
 #. the phone's browser: a link's long-press sheet: download it with MDM
 #, machine
@@ -2269,10 +2402,16 @@
 #. window title: the download button the extension shows over videos
 #, machine
 	Download panels	다운로드 패널
+#. text in settingsnames.rs
+#, machine
+	Download progress	다운로드 진행률
 #. window title in the Options window
 #. window title: Options → Downloads → Edit... (the progress window's settings)
 #, machine
 	Download progress dialog	다운로드 진행률 대화 상자
+#. text in settingsnames.rs
+#, machine
+	Download progress: start minimized	다운로드 진행률: 최소화된 상태로 시작
 #. text in rssdlg.rs
 #. RSS feeds window: the tab of the rules that add articles by themselves
 #, machine
@@ -2663,6 +2802,27 @@
 #. message or event log entry in the main window; text in the Options window
 #, machine
 	Export	내보내기
+#. text in the Options window
+#. window title: Options → Export / Import...: the settings saved to a file or copied as text, and brought back
+#, machine
+	Export / Import settings	설정 내보내기/가져오기
+#. text in the Options window
+#. button at the bottom of Options, beside OK: opens the window that exports the settings to a file or as text, and imports them
+#. the trailing ... means it is still going on: keep it
+#, machine
+	Export / Import...	내보내기/가져오기...
+#. text in phonesettings.rs
+#. the phone's Settings: the page that exports the settings to a file or as text, and imports them
+#, machine
+	Export and import	내보내기 및 가져오기
+#. text in settingsio.rs
+#, machine
+	Export settings	설정 내보내기
+#. text in settingsio.rs
+#. button (and the phone's row): Options → Export / Import settings: saves the settings in a file
+#. the trailing ... means it is still going on: keep it
+#, machine
+	Export to a file...	파일로 내보내기...
 #. button in the Options window
 #. the trailing ... means it opens a window: keep it
 #, machine
@@ -2934,6 +3094,9 @@
 #. the phone's Settings → Look: the theme that is light or dark as the phone is
 #, machine
 	Follow the phone	휴대폰 설정 따르기
+#. text in settingsnames.rs
+#, machine
+	Font	글꼴
 #. message or event log entry in the main window
 #. the kind of file View → Font → Choose a font file lists: TrueType and OpenType font files
 #, machine
@@ -3030,6 +3193,10 @@
 #. message or event log entry in the main window
 #, machine
 	from a magnet link	마그넷 링크에서
+#. text in settingsio.rs
+#. Import settings: a setting from a newer version of MDM that this version doesn't know; it is kept, and used once MDM is updated
+#, machine
+	From a newer version: kept for later	최신 버전의 설정: 나중에 사용하도록 유지됨
 #. message or event log entry in the main window
 #, machine
 	from a page (yt-dlp)	페이지에서 (yt-dlp)
@@ -3421,6 +3588,15 @@
 #. message or event log entry in the main window; text in the Options window
 #, machine
 	Import	가져오기
+#. text in settingsio.rs
+#. button (and the phone's row): Options → Export / Import settings: reads settings from a file, then shows what they change
+#. the trailing ... means it is still going on: keep it
+#, machine
+	Import from a file...	파일에서 가져오기...
+#. text in the Options window; text in settingsio.rs
+#. window title: the settings an import would change, shown before they are applied
+#, machine
+	Import settings	설정 가져오기
 #. button in the Options window
 #. the trailing ... means it opens a window: keep it
 #, machine
@@ -3456,6 +3632,9 @@
 #. {n} = a number (keep the braces as they are)
 #, machine
 	In this queue ({n})	이 대기열에 있는 항목({n})
+#. text in settingsnames.rs
+#, machine
+	Incoming torrent connections	수신 토렌트 연결
 #. text in standard windows
 #. a spin box's arrow, for screen readers: one more
 #, machine
@@ -3530,6 +3709,9 @@
 #. status while MDM downloads and checks the video tool (yt-dlp), once, on its first use
 #, machine
 	Installing the video tool…	동영상 도구 설치 중…
+#. text in settingsnames.rs
+#, machine
+	Interface size	인터페이스 크기
 #. text in the Options window; text in phoneoptions.rs
 #. Options → Archives: where extracted files go
 #, machine
@@ -3794,6 +3976,10 @@
 #. window title (the interface language)
 #, machine
 	Language	언어
+#. text in settingsnames.rs
+#. Import settings: the subtitles' languages last chosen (codes such as en, de; "all" for every one)
+#, machine
+	Languages	언어
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -3841,10 +4027,17 @@
 #. Options → Remote check box (off by default)
 #, machine
 	Let phones and computers on the local network control MDM	로컬 네트워크의 휴대폰 및 컴퓨터가 MDM을 제어하도록 허용
+#. text in settingsnames.rs
+#, machine
+	Let web pages use aria2 RPC (AriaNg in a browser tab)	웹 페이지에서 aria2 RPC 사용 허용(브라우저 탭의 AriaNg)
 #. checkbox in the Options window
 #. Options → Remote → aria2 RPC check box: web pages of other sites may call it (AriaNg opened in a browser tab); they still need the secret
 #, machine
 	Let web pages use it (AriaNg in a browser tab)	웹 페이지에서 사용 허용(브라우저 탭의 AriaNg)
+#. text in settingsio.rs
+#. Import settings: what a changed setting does (remote control, aria2 RPC, incoming torrent connections)
+#, machine
+	Lets other programs or devices reach MDM	다른 프로그램이나 장치가 MDM에 연결되도록 허용
 #. text in helpers.rs
 #. Video helpers: what the JavaScript runtime is for, after its name (yt-dlp is a program's name)
 #, machine
@@ -3875,6 +4068,9 @@
 #. checkbox in a dialog box
 #, machine
 	Limit all downloads together to	모든 다운로드 제한
+#. text in settingsnames.rs
+#, machine
+	Limit for all downloads together	전체 다운로드 합계 제한
 #. text in phoneoptions.rs
 #. the phone's Settings → Connection → Download limits: the switch that turns the limits below on
 #, machine
@@ -4217,6 +4413,10 @@
 #. {site} = a web site's name such as "example.com" (keep the braces as they are)
 #, machine
 	MDM's browser isn't signed in to {site} yet. Sign in there, then tap Signed in, try again.	MDM 브라우저가 아직 {site}에 로그인되어 있지 않습니다. 로그인한 다음 로그인됨, 다시 시도를 탭하세요.
+#. text in settingsnames.rs
+#. Import settings: the public trackers' list MDM uses when none is typed
+#, machine
+	MDM's default list	MDM 기본 목록
 #. text in errors.rs
 #. error installing ffmpeg: the list of builds MDM accepts couldn't be read; {detail} = the technical detail, in English
 #, machine
@@ -4536,6 +4736,10 @@
 #. RSS feeds window, Download rules: words that make the rule skip an article
 #, machine
 	Must not contain:	포함하지 않아야 하는 단어:
+#. text in settingsnames.rs
+#. Import settings: Options → Regional: dates and times written the way chosen below
+#, machine
+	My own way	사용자 지정 형식
 #. option (radio button) in the Options window
 #, machine
 	My own way:	내 방식:
@@ -4606,16 +4810,27 @@
 #. the phone's Settings → Connection: the section of the User-Agent, the DNS, the proxy, the sites' logins and rules, the accounts
 #, machine
 	Network	네트워크
+#. text in settingsnames.rs
+#, machine
+	Network adapter	네트워크 어댑터
 #. text in the Options window
 #, machine
 	Network adapter:	네트워크 어댑터:
 #. text in errors.rs
 #, machine
 	network error	네트워크 오류
+#. text in settingsio.rs
+#. Import settings: the new value names a folder on another computer (\\\\server\\share); it isn't looked at before Apply, as looking would reach that computer. {path} is the first one
+#, machine
+	Network path, not checked: {path}	네트워크 경로(확인되지 않음): {path}
 #. text in the Add torrent window
 #. Own trackers: under the box
 #, machine
 	Never added to private torrents. Existing torrents stay as they are.	비공개 토렌트에는 추가되지 않습니다. 기존 토렌트는 그대로 유지됩니다.
+#. text in settingsio.rs
+#. Options → Export / Import settings (and the phone's page): what the exported settings never hold
+#, machine
+	Never included: passwords and sign-ins (they stay in the system's keychain), addresses that carry a sign-in or a private key, the download list, and what belongs to this computer, such as window positions and trusted certificates.	포함되지 않는 항목: 암호 및 로그인 정보(시스템 키체인에 유지됨), 로그인 정보나 개인 키가 포함된 주소, 다운로드 목록, 창 위치 및 신뢰할 수 있는 인증서와 같은 이 컴퓨터 전용 항목.
 #. text in the Options window
 #, machine
 	Never show it on these sites:	다음 사이트에서는 표시 안 함:
@@ -4683,6 +4898,10 @@
 #. button of the first start's setup window: the next step
 #, machine
 	Next	다음
+#. text in settingsnames.rs
+#. Import settings: Options → Connection → DNS settings: the NextDNS configuration's ID
+#, machine
+	NextDNS ID	NextDNS ID
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -4863,6 +5082,9 @@
 #. a download's Connection settings → Proxy: straight to the server, no proxy
 #, machine
 	No proxy	프록시 없음
+#. text in settingsnames.rs
+#, machine
+	No proxy for video sites either	동영상 사이트에도 프록시 사용 안 함
 #. text in the Options window; text in phoneoptions.rs
 #, machine
 	No proxy/socks	프록시/SOCKS 없음
@@ -4981,6 +5203,10 @@
 #. Link grabber, a link's status: a Hugging Face repository or folder, or a GitHub release or tag, that isn't there. The sentence is the cell's hover tip
 #, machine
 	Not found	찾을 수 없음
+#. text in settingsio.rs
+#. Import settings: the new value names a folder or file that this computer doesn't have; {path} is the first one. Applied all the same
+#, machine
+	Not found on this computer: {path}	이 컴퓨터에서 찾을 수 없음: {path}
 #. value in a column's filter list in the download list
 #, machine
 	Not in a queue	큐에 없음
@@ -5041,6 +5267,10 @@
 #. Allowed certificates table: short reason label
 #, machine
 	Not yet valid	아직 유효하지 않음
+#. text in the Options window
+#. column title: Import settings: what to know about a change (a folder not found here)
+#, machine
+	Note	참고
 #. text in a dialog box
 #. \\n starts a new line: break lines where they fit the translation
 #, machine
@@ -5082,6 +5312,14 @@
 #. text in the Scheduler window
 #, machine
 	November	11월
+#. text in the Options window
+#. column title: Import settings: the setting's value now
+#, machine
+	Now	현재 값
+#. text in phonesettings.rs
+#. the phone's Import settings, under the value a setting gets: its value before
+#, machine
+	Now: {value}	현재: {value}
 #. text in the Options window; text in phoneoptions.rs
 #, machine
 	Number	번호
@@ -5144,6 +5382,10 @@
 #. a country's name (where a download's server is)
 #, machine
 	Oman	오만
+#. text in settingsnames.rs
+#. Import settings: an on/off setting's value: on
+#, machine
+	On	켬
 #. text in the Options window
 #. Options → Remote → aria2 RPC: on; {address} = the address programs are given (http://127.0.0.1:6800/jsonrpc)
 #, machine
@@ -5152,6 +5394,9 @@
 #. the Scheduler, under "Wake the computer to run this queue" (Windows): its power option "Allow wake timers" is off, on battery
 #, machine
 	On battery, Windows' power options don't allow wake timers	배터리 사용 시 Windows 전원 옵션에서 절전 모드 해제 타이머를 허용하지 않습니다.
+#. text in settingsnames.rs
+#, machine
+	On Double click	더블 클릭 시
 #. text in a download's progress window
 #, machine
 	on download stop/resume	다운로드 중지/재개 시
@@ -5198,6 +5443,9 @@
 #. text in the Options window
 #, machine
 	One address per line; * stands for any text: example.com/private/*	한 줄에 주소 하나씩; *는 모든 텍스트를 나타냅니다. 예: example.com/private/*
+#. text in settingsnames.rs
+#, machine
+	One folder for every download	다운로드마다 폴더 하나 사용
 #. text in the Options window
 #. Archive passwords window: how the list is used
 #, machine
@@ -5343,6 +5591,9 @@
 #. what a keyboard shortcut does in the Help menu's windows (About, updates, shortcuts, Tell a friend)
 #, machine
 	Open the selected download's menu	선택한 다운로드 메뉴 열기
+#. text in settingsnames.rs
+#, machine
+	Open the torrent port on the router	라우터에서 토렌트 포트 열기
 #. message or event log entry in the main window; text in the Add torrent window; text in torrentphone.rs
 #, machine
 	Open torrent file	토렌트 파일 열기
@@ -5389,6 +5640,10 @@
 #. text in the Options window; text in phoneoptions.rs
 #, machine
 	Other	기타
+#. text in the Options window; text in phonesettings.rs
+#. Import settings: heading over the rest of the changes
+#, machine
+	Other settings	기타 설정
 #. text in the Add torrent window
 #. Own trackers window title
 #, machine
@@ -5501,6 +5756,10 @@
 #. the phone's Add a link sheet, under the address until a link is in it
 #, machine
 	Paste or type a link: its file shows here	링크를 붙여넣거나 입력하세요. 파일이 여기에 표시됩니다.
+#. text in settingsio.rs
+#. button (and the phone's row): Options → Export / Import settings: reads settings copied as text from the clipboard, then shows what they change
+#, machine
+	Paste text	텍스트 붙여넣기
 #. text in the Checksum window
 #. why Verify / OK is greyed in Verify checksum
 #, machine
@@ -5567,6 +5826,9 @@
 #. a country's name (where a download's server is)
 #, machine
 	Philippines	필리핀
+#. text in settingsnames.rs
+#, machine
+	Phone: delete the finished files too	휴대폰: 완료된 파일도 삭제
 #. text in a download's progress window
 #. tab title: the parts the torrent is made of
 #, machine
@@ -5575,6 +5837,10 @@
 #. a country's name (where a download's server is)
 #, machine
 	Pitcairn	핏케언
+#. text in settingsnames.rs
+#. Import settings: DNS settings: ordinary DNS, neither over TLS nor over HTTPS
+#, machine
+	Plain DNS	일반 DNS
 #. text in the settings
 #. a way of asking a DNS, in its name in messages: "Cloudflare (plain DNS)"
 #, machine
@@ -5631,6 +5897,10 @@
 #. tooltip of the greyed Preview button in Download File Info
 #, machine
 	Preview isn't available yet	미리 보기를 아직 사용할 수 없습니다.
+#. text in settingsnames.rs
+#. Import settings: View → Preview pane, shown or not
+#, machine
+	Preview pane	미리 보기 창
 #. text in phonebrowser.rs
 #. the phone's browser: a button, the match before
 #, machine
@@ -5691,6 +5961,28 @@
 #. page title in the Options window
 #, machine
 	Proxy / socks configuration	프록시/SOCKS 구성
+#. text in settingsnames.rs
+#, machine
+	Proxy configuration script	프록시 구성 스크립트
+#. text in settingsnames.rs
+#. Import settings: Options → Proxy / Socks: the proxy is used for ftp:// addresses
+#, machine
+	Proxy for FTP	FTP 프록시
+#. text in settingsnames.rs
+#. Import settings: Options → Proxy / Socks: the proxy is used for http:// addresses
+#, machine
+	Proxy for HTTP	HTTP 프록시
+#. text in settingsnames.rs
+#. Import settings: Options → Proxy / Socks: the proxy is used for https:// addresses
+#, machine
+	Proxy for HTTPS	HTTPS 프록시
+#. text in settingsnames.rs
+#, machine
+	Proxy from the browser	브라우저 프록시 사용
+#. text in settingsnames.rs
+#. Import settings: Options → Proxy / Socks: the proxy server's port
+#, machine
+	Proxy port	프록시 포트
 #. text in phoneoptions.rs
 #. the phone's Settings → Proxy / Socks: the manual proxy's address and port (and its login)
 #, machine
@@ -5702,6 +5994,14 @@
 #. label in the Options window
 #, machine
 	Proxy server address	프록시 서버 주소
+#. text in settingsnames.rs
+#. Import settings: Options → Proxy / Socks: HTTP, SOCKS4 or SOCKS5
+#, machine
+	Proxy type	프록시 유형
+#. text in settingsnames.rs
+#. Import settings: Options → Proxy / Socks: the user name the proxy is signed in to with (never its password)
+#, machine
+	Proxy user name	프록시 사용자 이름
 #. text in requestedit.rs
 #. Site rule: label before the proxy's user name (its login), under the proxy's address
 #, machine
@@ -5714,6 +6014,9 @@
 #. Torrent settings on a phone: the row of the public tracker list's address
 #, machine
 	Public tracker list	공개 트래커 목록
+#. text in settingsnames.rs
+#, machine
+	Public trackers list	공개 트래커 목록
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -5722,6 +6025,10 @@
 #. why Batch download's OK is greyed
 #, machine
 	Put a * in the address where the numbers or letters go	숫자나 문자가 들어갈 주소에 *를 넣으세요.
+#. text in settingsnames.rs
+#. Import settings: subtitles put into the video file instead of beside it
+#, machine
+	Put into the video file	동영상 파일에 포함
 #. text in phonesettings.rs; text in the Download video window; text in videophone.rs
 #. checkbox in Download video: the picture the site shows for the video (its thumbnail) goes into an audio-only download (MP3, M4A, Opus, FLAC) as its cover, which music players show
 #, machine
@@ -5792,6 +6099,11 @@
 #. the trailing ... means it is still going on: keep it
 #, machine
 	Reading {file}...	{file} 읽는 중...
+#. text in the Options window; text in phonesettings.rs
+#. Options → Export / Import settings: an import is being read
+#. the trailing ... means it is still going on: keep it
+#, machine
+	Reading...	읽는 중...
 #. text in helpers.rs
 #, machine
 	Reads a page and lists every quality the site offers, up to 4K, from YouTube, Vimeo and over a thousand other sites.	페이지를 읽고 YouTube, Vimeo 및 1,000개 이상의 다른 사이트에서 제공하는 모든 품질(최대 4K)을 나열합니다.
@@ -5881,6 +6193,12 @@
 #. Options page title: control MDM from a phone or another computer on the local network
 #, machine
 	Remote control	원격 제어
+#. text in settingsnames.rs
+#, machine
+	Remote control address	원격 제어 주소
+#. text in settingsnames.rs
+#, machine
+	Remote control port	원격 제어 포트
 #. button in the Options window; text in phoneoptions.rs; text in remote.rs; button in rssdlg.rs
 #. verb: remove the item
 #. remote control page (on a phone): button: remove a download from the list
@@ -6029,6 +6347,10 @@
 #. {n} = a number (keep the braces as they are)
 #, machine
 	Running · {n}	실행 중 · {n}
+#. text in settingsio.rs
+#. Import settings: what a changed setting does (the 7-Zip program, yt-dlp's own config file)
+#, machine
+	Runs a program	프로그램을 실행합니다
 #. text in batchphone.rs
 #. the phone's Batch download: the row choosing what the asterisk runs through (numbers or letters)
 #, machine
@@ -6148,6 +6470,10 @@
 #. label before the folder the torrent is saved in
 #, machine
 	Saved in	저장된 위치
+#. text in settingsio.rs
+#. Options → Export / Import settings: Export to a file saved them; {file} is the file's name
+#, machine
+	Saved to {file}.	{file}에 저장했습니다.
 #. text in a download's progress window
 #. a live stream's status: stopped, and what was recorded being made into the video file kept
 #. the trailing ... means it is still going on: keep it
@@ -6329,6 +6655,10 @@
 #. event log: File Properties: the download goes through the debrid account again
 #, machine
 	Set to download through the debrid account	디브리드 계정을 통해 다운로드하도록 설정됨
+#. text in the Options window
+#. column title: Import settings: the setting's name
+#, machine
+	Setting	설정
 #. text in extension.rs
 #. a check of Test browser integration: setting it up failed; {error} is the system's own message, in English
 #. {error} = an error message (keep the braces as they are)
@@ -6631,6 +6961,10 @@
 #. {site} = a web site's name such as "example.com" (keep the braces as they are)
 #, machine
 	Site: {site}	사이트: {site}
+#. text in settingsnames.rs
+#. Import settings: a category's sites (it takes files only from them)
+#, machine
+	Sites	사이트
 #. text in the Options window
 #. tab title: user names and passwords for sites
 #, machine
@@ -6649,6 +6983,9 @@
 #. Allowed certificates window: explanation
 #, machine
 	Sites whose security certificate you chose to trust. Each entry is pinned to that certificate's SHA-256 fingerprint.	보안 인증서를 신뢰하도록 선택한 사이트입니다. 각 항목은 해당 인증서의 SHA-256 지문에 고정됩니다.
+#. text in settingsnames.rs
+#, machine
+	Sites without the download button	다운로드 단추가 없는 사이트
 #. text in categories.rs
 #. label in the category window: the web sites a category takes files from
 #, machine
@@ -6686,10 +7023,17 @@
 #. a country's name (where a download's server is)
 #, machine
 	Slovenia	슬로베니아
+#. text in settingsnames.rs
+#, machine
+	Smallest file taken over	가져올 최소 파일 크기
 #. text in phonedl.rs
 #. the phone's sort dialog: the smallest files at the top
 #, machine
 	Smallest first	가장 작은 파일 먼저
+#. text in settingsnames.rs
+#. Import settings: View → Text: smooth text (On) or the classic sharp look (Off)
+#, machine
+	Smooth text	부드러운 글꼴
 #. text in a dialog box
 #. button in the Download complete window: opens a menu of how long no Download complete window shows (30 minutes, 1 hour...)
 #, machine
@@ -7032,6 +7376,9 @@
 #. Sunday, as short as a calendar's column head (two letters in English)
 #, machine
 	Su	일
+#. text in settingsnames.rs
+#, machine
+	Subfolder levels read	읽을 하위 폴더 수준
 #. text in the Download video window; text in videophone.rs
 #. label before the list of a video's subtitle languages
 #, machine
@@ -7102,6 +7449,9 @@
 #. the language list's first row: follow the system's language (Windows', macOS', Linux's or Android's), named after it
 #, machine
 	System default ({language})	시스템 기본값({language})
+#. text in settingsnames.rs
+#, machine
+	System font	시스템 글꼴
 #. text in phonebrowser.rs
 #. the phone's browser: a button, the tabs (its count is drawn on it)
 #. the phone's browser: the tab switcher's heading for the usual tabs
@@ -7119,6 +7469,10 @@
 #. the phone's Link grabber: takes the page or links typed in the box above
 #, machine
 	Take its links	링크 가져오기
+#. text in the Options window; text in phonesettings.rs
+#. Options → Export / Import settings: above Export to a file... and Copy as text
+#, machine
+	Take these settings to another computer or phone: save them in a file, or copy them as text to paste in a message or a note.	이 설정을 다른 컴퓨터나 휴대폰으로 옮기려면 파일로 저장하거나 텍스트로 복사해 메시지나 메모에 붙여넣으세요.
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -7172,6 +7526,9 @@
 #. a download's status while its archive (zip, 7z, rar) is read back and checked before the download counts as done; {percent} how far, e.g. "45%"
 #, machine
 	Testing the archive... ({percent})	압축 파일 테스트 중... ({percent})
+#. text in settingsnames.rs
+#, machine
+	Text size	텍스트 크기
 #. text in the Scheduler window
 #. Thursday, as short as a calendar's column head (two letters in English)
 #, machine
@@ -7249,6 +7606,10 @@
 #. the phone's Browser page, until the app's own browser comes
 #, machine
 	The browser is coming soon	브라우저가 곧 출시됩니다
+#. text in settingsnames.rs
+#. Import settings: no profile chosen: the browser's last used one
+#, machine
+	The browser's last used	브라우저에서 마지막으로 사용한 프로필
 #. text in the settings
 #. an error: the browser's VPN or proxy extension logs in to its proxy itself, and MDM can't; Options → Proxy / Socks → Network adapter is where an adapter can be chosen
 #, machine
@@ -7272,6 +7633,10 @@
 #. message or event log entry in the main window
 #, machine
 	The clipboard holds no text. Copy some links, or a text with links in it, and try again.	클립보드에 텍스트가 없습니다. 링크 또는 링크가 포함된 텍스트를 복사한 후 다시 시도하세요.
+#. text in settingsio.rs
+#. Options → Export / Import settings: Paste text found no text on the clipboard
+#, machine
+	The clipboard holds no text. Copy the settings first.	클립보드에 텍스트가 없습니다. 먼저 설정을 복사하세요.
 #. text in the Help menu's windows (About, updates, shortcuts, Tell a friend)
 #. Tell a friend: Copy failed (another program holds the clipboard)
 #, machine
@@ -7517,6 +7882,10 @@
 #. Site rule / a download's Connection settings: the number of connections typed is out of range; {max} is 32 (or 128)
 #, machine
 	The number of connections must be from 1 to {max}	연결 수는 1에서 {max} 사이여야 합니다.
+#. text in settingsnames.rs
+#. Import settings: no 7-Zip program chosen: the one MDM finds
+#, machine
+	The one MDM finds	MDM이 찾은 프로그램
 #. text in torrent_ownership.rs
 #. error when a torrent's output folder path cannot be used
 #, machine
@@ -7631,6 +8000,11 @@
 #. Options → Accounts: the service doesn't say whether the account is premium (Mega-Debrid, signed in with an API key); a free account's links are refused when downloading
 #, machine
 	the service doesn't say whether it is premium	서비스에서 계정의 프리미엄 여부를 알려주지 않습니다.
+#. text in settingsio.rs
+#. Options → Export / Import settings: Export to a file failed; {error} is the system's reason
+#. {error} = an error message (keep the braces as they are)
+#, machine
+	The settings could not be saved: {error}	설정을 저장할 수 없습니다: {error}
 #. text in the Download video window
 #. the phone's Download video page: the site's name couldn't be looked up (no internet, or a mistyped address)
 #, machine
@@ -7722,6 +8096,14 @@
 #. Options → Connection → DNS: the operating system's own DNS (the default)
 #, machine
 	The system's DNS	시스템 DNS
+#. text in settingsnames.rs
+#. Import settings: View → Language follows the system's language
+#, machine
+	The system's language	시스템 언어
+#. text in settingsnames.rs
+#. Import settings: Options → Regional: dates and times written as the system writes them
+#, machine
+	The system's way	시스템 형식
 #. text in the Options window
 #. Options → Proxy / Socks: Test's server answered without saying the address it saw
 #, machine
@@ -7781,6 +8163,9 @@
 #. why a file can't be taken out of a ZIP on its server (#1775): the ZIP was replaced on the server after its files were listed; Zip preview is the window that lists them
 #, machine
 	the ZIP changed on the server since its files were listed: open its Zip preview again	파일이 나열된 이후 서버에서 ZIP이 변경되었습니다. ZIP 미리 보기를 다시 여세요.
+#. text in settingsnames.rs
+#, machine
+	Theme	테마
 #. message or event log entry in the main window
 #. the kind of file View → Theme → Add a theme file lists: MDM's themes (TOML, JSON), Base16 schemes (YAML) and pywal's colors.json
 #, machine
@@ -7804,6 +8189,10 @@
 #. Send to device: why it was not sent: not enough free space on the device
 #, machine
 	there is not enough free space on it.	장치에 여유 공간이 부족합니다.
+#. text in settingsio.rs
+#. Options → Export / Import settings: Paste text or Import from a file found nothing to read
+#, machine
+	There is nothing to import: the text is empty.	가져올 내용이 없습니다. 텍스트가 비어 있습니다.
 #. text in extracting archives (a download's log, the Archive password window)
 #. why an archive wasn't extracted (after "Couldn't extract {name}: "); HatchZip is a program's name
 #, machine
@@ -7812,9 +8201,16 @@
 #. why a download's file could not be moved to another drive (after "The file could not be moved: "); {needed} and {free} are sizes ("1.2 GB")
 #, machine
 	there isn't enough free space there ({needed} needed, {free} free)	사용 가능한 공간이 부족합니다. ({needed} 필요, {free} 사용 가능)
+#. text in settingsio.rs
+#, machine
+	These settings are already the same here.	이미 현재 설정과 동일합니다.
 #. text in a download's progress window
 #, machine
 	These settings are unavailable when "Show download complete dialog" is turned on	"다운로드 완료 대화 상자 표시"가 켜져 있으면 이 설정을 사용할 수 없습니다.
+#. text in the Options window; text in phonesettings.rs
+#. Import settings: the settings were exported by a newer version of MDM
+#, machine
+	They come from a newer Mister Download Manager: what this version doesn't know is kept for when it is updated.	더 최신 버전의 Mister Download Manager에서 가져온 설정입니다. 이 버전에서 지원하지 않는 설정은 업데이트 시 사용할 수 있도록 보존됩니다.
 #. text in helpers.rs
 #, machine
 	They keep downloading if you close this window.	이 창을 닫아도 계속 다운로드됩니다.
@@ -7938,10 +8334,17 @@
 #. a check of Test browser integration: a portable copy can't be connected
 #, machine
 	This is the installed copy, not a portable one	이것은 설치된 복사본이며 휴대용 복사본이 아닙니다.
+#. text in settingsio.rs
+#, machine
+	This is too large to be Mister Download Manager settings.	Mister Download Manager 설정 파일로 사용하기에는 크기가 너무 큽니다.
 #. text in errors.rs
 #. Zip preview (#1775): the address isn't a ZIP archive whose list of files MDM can read on the server
 #, machine
 	this isn't a ZIP archive MDM can look inside on the server: download the whole file	서버에서 MDM이 내부를 확인할 수 있는 ZIP 아카이브가 아닙니다. 전체 파일을 다운로드하세요.
+#. text in settingsio.rs
+#. Options → Export / Import settings: what was pasted or picked is something else than settings copied or exported from Mister Download Manager
+#, machine
+	This isn't Mister Download Manager settings. Copy them with Copy as text, or save them with Export to a file, in the other MDM.	Mister Download Manager 설정이 아닙니다. 다른 MDM에서 텍스트로 복사하거나 파일로 내보내어 저장하세요.
 #. text in playlistdlg.rs
 #. in Download video, a playlist or channel that lists no video
 #, machine
@@ -8151,6 +8554,9 @@
 #. text in errors.rs
 #, machine
 	too many redirects	너무 많은 리디렉션
+#. text in settingsnames.rs
+#, machine
+	Top speed for all downloads together	전체 다운로드 최대 속도
 #. text in phonesettings.rs
 #. the phone's Settings → Connection → Speed limiter: the most each download may take (its value in KB/s under it)
 #, machine
@@ -8160,6 +8566,9 @@
 #. noun: label before the torrent file or magnet link
 #, machine
 	Torrent	토렌트
+#. text in settingsnames.rs
+#, machine
+	Torrent blocklist	토렌트 차단 목록
 #. text in the download list (sizes, speeds, status)
 #, machine
 	Torrent downloads (magnet links and .torrent files)	토렌트 다운로드(마그넷 링크 및 .torrent 파일)
@@ -8168,6 +8577,9 @@
 #. title of the separate window listing a torrent's files
 #, machine
 	Torrent files	토렌트 파일
+#. text in settingsnames.rs
+#, machine
+	Torrent port	토렌트 포트
 #. message or event log entry in the main window; text in phonesettings.rs; window title in the Add torrent window; text in the Add torrent window
 #, machine
 	Torrent settings	토렌트 설정
@@ -8184,6 +8596,9 @@
 #. {error} = an error message (keep the braces as they are)
 #, machine
 	torrents could not start: {error}	토렌트를 시작할 수 없습니다: {error}
+#. text in settingsnames.rs
+#, machine
+	Torrents through the proxy	프록시를 통한 토렌트
 #. text in preview.rs
 #. label in the preview pane: the size of the selected downloads added up
 #, machine
@@ -8919,6 +9334,26 @@
 #. the phone's queue page: what happens when every download of the queue is done
 #, machine
 	When the queue is done	대기열이 완료되면
+#. text in settingsio.rs
+#. Import settings: what a changed setting does (the categories' folders)
+#, machine
+	Where downloads are saved	다운로드 저장 위치
+#. text in settingsio.rs
+#. Import settings: what a changed setting does (the proxy, DNS, site rules)
+#, machine
+	Where MDM's connections go	MDM 연결 대상
+#. text in settingsio.rs
+#. Import settings: what a changed setting does (the start download dialog)
+#, machine
+	Whether MDM asks before a download starts	다운로드 시작 전 MDM 확인 여부
+#. text in settingsio.rs
+#. Import settings: what a changed setting does (the browser whose cookies yt-dlp reads)
+#, machine
+	Which browser's sign-ins yt-dlp uses	yt-dlp가 사용할 브라우저 로그인 정보
+#. text in settingsio.rs
+#. Import settings: what a changed setting does (Click'n'Load and the sites allowed to use it)
+#, machine
+	Which sites may send links to MDM	MDM으로 링크를 보낼 수 있는 사이트
 #. text in phonesystem.rs
 #. the phone's Help page: a question
 #, machine
@@ -9061,6 +9496,9 @@
 #. {version} = a version number (keep the braces as they are)
 #, machine
 	Your own program: {path} ({version})	사용자 프로그램: {path} ({version})
+#. text in settingsnames.rs
+#, machine
+	Your own trackers	사용자 지정 트래커
 #. text in the Add torrent window
 #. Own trackers: above the multi-line box
 #, machine

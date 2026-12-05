@@ -79,6 +79,11 @@
 #. {n} = a number (keep the braces as they are)
 #, machine
 @plural	This also deletes {n} finished file.|This also deletes {n} finished files.	ఇది {n} పూర్తయిన ఫైల్‌ను కూడా తొలగిస్తుంది.|ఇది {n} పూర్తయిన ఫైల్‌లను కూడా తొలగిస్తుంది.
+#. count in the Options window; count in phonesettings.rs
+#. Import settings: above the list of changes; {n} is how many settings Apply changes
+#. {n} = a number (keep the braces as they are)
+#, machine
+@plural	This import changes {n} setting. Check it, then choose Apply.|This import changes {n} settings. Check them, then choose Apply.	ఈ దిగుమతి {n} సెట్టింగ్‌ను మారుస్తుంది. దాన్ని తనిఖీ చేసి, ఆపై వర్తింపజేయి ఎంచుకోండి.|ఈ దిగుమతి {n} సెట్టింగ్‌లను మారుస్తుంది. వాటిని తనిఖీ చేసి, ఆపై వర్తింపజేయి ఎంచుకోండి.
 #. count in a dialog box
 #. under the first failed downloads in the summary of a group of downloads: {n} more failed (Show in list shows them all)
 #. {n} = a number (keep the braces as they are)
@@ -222,6 +227,11 @@
 #. {n} = a number (keep the braces as they are)
 #, machine
 @plural	{n} selected|{n} selected	{n} ఎంపిక చేయబడింది|{n} ఎంపిక చేయబడ్డాయి
+#. count in phonesettings.rs
+#. Import settings → Apply: done; {n} is how many settings changed
+#. {n} = a number (keep the braces as they are)
+#, machine
+@plural	{n} setting changed.|{n} settings changed.	{n} సెట్టింగ్ మార్చబడింది.|{n} సెట్టింగ్‌లు మార్చబడ్డాయి.
 #. count in phoneoptions.rs
 #. the phone's Settings → Connection: how many sites have a saved login
 #. {n} = a number (keep the braces as they are)
@@ -347,6 +357,18 @@
 #. {n} = a number (keep the braces as they are)
 #, machine
 	(+{n} more)	(+{n} మరిన్ని)
+#. text in settingsnames.rs
+#. Import settings: a text setting that is empty
+#, machine
+	(empty)	(ఖాళీ)
+#. text in settingsnames.rs
+#. Import settings: a list setting that holds nothing (no folders, no sites)
+#, machine
+	(none)	(ఏదీ లేదు)
+#. text in settingsnames.rs
+#. Import settings: a setting that is not set (no font chosen, no limit)
+#, machine
+	(not set)	(సెట్ చేయలేదు)
 #. text in the Options window
 #. under Download panels site exclusions list
 #, machine
@@ -379,6 +401,9 @@
 #. window title: 7-Zip (a program's name) must be installed
 #, machine
 	7-Zip needed	7-జిప్ అవసరం
+#. text in settingsnames.rs
+#, machine
+	7-Zip program	7-Zip ప్రోగ్రామ్
 #. tab in the main window
 #, machine
 	720p	720p
@@ -806,6 +831,9 @@
 #. window title: the addresses whose downloads stay with the browser
 #, machine
 	Addresses left to the browser	బ్రౌజర్‌కు వదిలివేయబడిన చిరునామాలు
+#. text in settingsnames.rs
+#, machine
+	Addresses never taken over	ఎప్పుడూ స్వాధీనం చేసుకోని చిరునామాలు
 #. text in categories.rs
 #. hint under the category window's Sites box; keep a.com *.a.com as they are
 #, machine
@@ -875,6 +903,9 @@
 #. the phone's notice's button: turn MDM's notifications on in Android's settings
 #, machine
 	Allow	అనుమతించండి
+#. text in settingsnames.rs
+#, machine
+	Allow more than 32 connections	32 కంటే ఎక్కువ కనెక్షన్‌లను అనుమతించండి
 #. text in the Options window; text in phoneoptions.rs
 #. checkbox under the number of connections per download; {n} is 32
 #. {n} = a number (keep the braces as they are)
@@ -884,6 +915,10 @@
 #. Click'n'Load window, under the question: nothing happens to the links before the user adds them in Link grabber
 #, machine
 	Allow only sites you use. Nothing is looked up or downloaded before you add it in Link grabber.	మీరు ఉపయోగించే సైట్‌లను మాత్రమే అనుమతించండి. మీరు లింక్ గ్రాబర్‌లో జోడించే వరకు ఏదీ వెతకబడదు లేదా డౌన్‌లోడ్ చేయబడదు.
+#. text in settingsnames.rs
+#. Import settings: a site Click'n'Load may send links from
+#, machine
+	Allowed	అనుమతించబడింది
 #. text in the Options window; window title in the Options window; text in phoneoptions.rs; text in phonesettings.rs
 #. window title: HTTPS sites whose certificate the user chose to trust
 #, machine
@@ -1032,6 +1067,13 @@
 #. the phone's Settings → Torrents → Port: no fixed port; a free one is picked at each start
 #, machine
 	Any free port	ఏదైనా ఖాళీ పోర్ట్
+#. text in settingsnames.rs
+#. Import settings: no smallest size: files of any size are taken over
+#, machine
+	Any size	ఏ పరిమాణమైనా
+#. button in the Options window; text in phonesettings.rs
+#, machine
+	Apply	వర్తింపజేయి
 #. text in the Scheduler window
 #, machine
 	April	ఏప్రిల్
@@ -1070,6 +1112,9 @@
 #. a country's name (where a download's server is)
 #, machine
 	Argentina	అర్జెంటీనా
+#. text in settingsnames.rs
+#, machine
+	aria2 RPC port	aria2 RPC పోర్ట్
 #. text in the settings
 #. the aria2 RPC's secret (Options → Remote → aria2 RPC) in the system's keychain (Credential Manager, the keyring): its name there
 #, machine
@@ -1154,6 +1199,10 @@
 #. remote control page (on a phone): category choice: the category follows the file's type
 #, machine
 	Automatic (by file type)	ఆటోమేటిక్ (ఫైల్ రకం ద్వారా)
+#. text in settingsnames.rs
+#. Import settings: the site's automatic captions rather than the uploader's subtitles
+#, machine
+	Automatic captions	స్వయంచాలక క్యాప్షన్‌లు
 #. text in the Options window
 #. {category} = a category name such as "Music" (keep the braces as they are)
 #, machine
@@ -1161,6 +1210,10 @@
 #. text in the Options window
 #, machine
 	Automatically start downloading the following file types:	కింది ఫైల్ రకాలను స్వయంచాలకంగా డౌన్‌లోడ్ చేయడం ప్రారంభించండి:
+#. text in settingsnames.rs
+#. Import settings: the local automation API (status queries over MDM's command channel)
+#, machine
+	Automation API	ఆటోమేషన్ API
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -1237,6 +1290,10 @@
 #. Torrent settings: the address of an IP blocklist (empty: none)
 #, machine
 	Block the addresses in this list (P2P or eMule format):	ఈ జాబితాలోని చిరునామాలను బ్లాక్ చేయండి (P2P లేదా eMule ఫార్మాట్):
+#. text in settingsnames.rs
+#. Import settings: a site Click'n'Load may not send links from
+#, machine
+	Blocked	బ్లాక్ చేయబడింది
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -1267,6 +1324,10 @@
 #. text in the Options window
 #, machine
 	Bring back {names} as they were shipped: their names, file types and folders? Your own categories, General and Torrents stay as they are. Downloads already moved to General stay there.	{names}ను అవి షిప్ చేసిన విధంగా తిరిగి తీసుకురావాలా: వాటి పేర్లు, ఫైల్ రకాలు మరియు ఫోల్డర్‌లు? మీ స్వంత వర్గాలు, జనరల్ మరియు టోరెంట్‌లు ఉన్నవి ఉన్నట్లుగానే ఉంటాయి. ఇప్పటికే జనరల్‌కు తరలించబడిన డౌన్‌లోడ్‌లు అక్కడే ఉంటాయి.
+#. text in the Options window
+#. Options → Export / Import settings: above Import from a file... and Paste text
+#, machine
+	Bring settings from another Mister Download Manager: choose its file, or copy its text there and paste it here. You see every change before it is made.	మరొక Mister Download Manager నుండి సెట్టింగ్‌లను తీసుకురండి: దాని ఫైల్‌ను ఎంచుకోండి లేదా దాని వచనాన్ని అక్కడ కాపీ చేసి ఇక్కడ అతికించండి. ప్రతి మార్పును అది వర్తించే ముందే మీరు చూడవచ్చు.
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -1295,10 +1356,17 @@
 #. text in extension.rs
 #, machine
 	Browser integration isn't set up on this computer, so no browser can reach Mister Download Manager yet.	ఈ కంప్యూటర్‌లో బ్రౌజర్ అనుసంధానం సెటప్ చేయబడలేదు, కాబట్టి ఏ బ్రౌజర్ కూడా ఇంకా Mister Download Managerని చేరుకోలేదు.
+#. text in settingsnames.rs
+#, machine
+	Browser profile for cookies	కుకీల కోసం బ్రౌజర్ ప్రొఫైల్
 #. text in phonebrowser.rs
 #. the phone's browser's settings page's title
 #, machine
 	Browser settings	బ్రౌజర్ సెట్టింగ్‌లు
+#. text in settingsnames.rs
+#. Import settings: a site rule asks the way a browser connects from the first request
+#, machine
+	Browser-like connection	బ్రౌజర్ లాంటి కనెక్షన్
 #. page title in the Options window
 #, machine
 	Browser/System Integration	బ్రౌజర్/సిస్టమ్ ఇంటిగ్రేషన్
@@ -1306,6 +1374,9 @@
 #. a country's name (where a download's server is)
 #, machine
 	Brunei	బ్రూనై
+#. text in settingsnames.rs
+#, machine
+	Built-in categories	అంతర్నిర్మిత వర్గాలు
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -1344,6 +1415,10 @@
 #. a country's name (where a download's server is)
 #, machine
 	Cameroon	కామెరూన్
+#. text in settingsio.rs
+#. Import settings: a setting whose new value this version can't read; the setting stays as it is
+#, machine
+	Can't be read here: left as it is	ఇక్కడ చదవడం సాధ్యం కాలేదు: ఉన్నది ఉన్నట్లుగా ఉంచబడింది
 #. text in the Link grabber window
 #. Link grabber, a link's status: a server that can't send parts of a file, so the download can't resume; there is nothing to do here. The sentence is the cell's hover tip
 #, machine
@@ -1442,6 +1517,17 @@
 #. {category} = a category name such as "Music" (keep the braces as they are)
 #, machine
 	Change folder for "{category}" category on last selected	చివరిగా ఎంచుకున్న దానిపై "{category}" వర్గం కోసం ఫోల్డర్‌ను మార్చండి
+#. text in settingsnames.rs
+#, machine
+	Change folder for this category on last selected	చివరగా ఎంచుకున్న దానిపై ఈ వర్గం కోసం ఫోల్డర్‌ను మార్చండి
+#. text in the Options window
+#. Import settings: what a screen reader calls the list of changes
+#, machine
+	Changes	మార్పులు
+#. text in the Options window
+#. Import settings: what a screen reader calls the list of the changes to check first (programs, folders, connections)
+#, machine
+	Changes to check first	ముందుగా తనిఖీ చేయాల్సిన మార్పులు
 #. text in the Link grabber window
 #. Link grabber button (IDM's): tick every link
 #, machine
@@ -1467,6 +1553,10 @@
 #. {name} = a file name (keep the braces as they are)
 #, machine
 	Check the proxy in Options → {proxy}, or download {name} yourself and choose it in {helpers} → {other}.	ఎంపికలు → {proxy}లో ప్రాక్సీని తనిఖీ చేయండి లేదా {name}ను మీరే డౌన్‌లోడ్ చేసి, {helpers} → {other}లో ఎంచుకోండి.
+#. text in the Options window; text in phonesettings.rs
+#. Import settings: heading over the changes listed first
+#, machine
+	Check these first: programs, folders, connections and access to MDM.	వీటిని ముందుగా తనిఖీ చేయండి: ప్రోగ్రామ్‌లు, ఫోల్డర్‌లు, కనెక్షన్‌లు మరియు MDM ప్రాప్యత.
 #. text in helpers.rs
 #, machine
 	Check your connection, then try again, or get them later from the video window.	మీ కనెక్షన్‌ను తనిఖీ చేసి, మళ్లీ ప్రయత్నించండి లేదా తర్వాత వీడియో విండో నుండి వాటిని పొందండి.
@@ -1616,6 +1706,9 @@
 #. {error} = an error message (keep the braces as they are)
 #, machine
 	Click'n'Load can't start: {error}	Click'n'Load ప్రారంభం కాలేదు: {error}
+#. text in settingsnames.rs
+#, machine
+	Click'n'Load sites	Click'n'Load సైట్‌లు
 #. text in a download's progress window
 #. column title: the peer's torrent program
 #, machine
@@ -1776,6 +1869,9 @@
 #. text in phonekit.rs; text in phoneoptions.rs; text in phonesettings.rs; text in a download's Properties window
 #, machine
 	Connections per download	డౌన్‌లోడ్‌కు కనెక్షన్‌లు
+#. text in settingsnames.rs
+#, machine
+	Connections per server	సర్వర్‌కు కనెక్షన్‌లు
 #. text in phoneoptions.rs
 #. the phone's form for a server's own number of connections
 #, machine
@@ -1812,6 +1908,9 @@
 #. text in the Help menu's windows (About, updates, shortcuts, Tell a friend)
 #, machine
 	Copied to the clipboard.	క్లిప్‌బోర్డ్‌కు కాపీ చేయబడింది.
+#. text in settingsio.rs
+#, machine
+	Copied. Paste them in the other MDM with Paste text.	కాపీ చేయబడింది. ఇతర MDMలో వచనాన్ని అతికించండి ఎంపికతో వాటిని అతికించండి.
 #. button in the Help menu's windows (About, updates, shortcuts, Tell a friend)
 #, machine
 	Copy	కాపీ చేయి
@@ -1823,6 +1922,10 @@
 #. the phone's browser's menu: copy the page's address
 #, machine
 	Copy address	చిరునామాను కాపీ చేయండి
+#. text in settingsio.rs
+#. button (and the phone's row): Options → Export / Import settings: puts the settings on the clipboard as text, to paste in a message
+#, machine
+	Copy as text	వచనంగా కాపీ చేయండి
 #. button in the Options window; text in phoneoptions.rs
 #. button: copy the sign-in code
 #, machine
@@ -1962,6 +2065,9 @@
 #. the phone's Settings → Look: the dark theme
 #, machine
 	Dark	ముదురు
+#. text in settingsnames.rs
+#, machine
+	Dark Mode support	డార్క్ మోడ్ మద్దతు
 #. text in the Options window; text in phoneoptions.rs
 #, machine
 	Date order:	తేదీ క్రమం:
@@ -2041,6 +2147,13 @@
 #. the phone's delete sheet's title, one download
 #, machine
 	Delete this download?	ఈ డౌన్‌లోడ్‌ను తొలగించాలా?
+#. text in settingsnames.rs
+#, machine
+	Delete unfinished parts from the disk too	అసంపూర్తిగా ఉన్న భాగాలను డిస్క్ నుండి కూడా తొలగించండి
+#. text in settingsnames.rs
+#. Import settings: a built-in category the user deleted (On: deleted)
+#, machine
+	Deleted	తొలగించబడింది
 #. text in phonedl.rs
 #. the phone's message after a download and its file were deleted, with Undo
 #. {name} = a file name (keep the braces as they are)
@@ -2104,6 +2217,14 @@
 #. a way of asking a DNS, in its name in messages: "Cloudflare (DNS over TLS)"
 #, machine
 	DNS over TLS	DNS ఓవర్ TLS
+#. text in settingsnames.rs
+#. Import settings: Options → Connection → DNS settings: the DNS servers' addresses typed
+#, machine
+	DNS servers	DNS సర్వర్‌లు
+#. text in settingsnames.rs
+#. Import settings: Options → Connection → DNS settings: the DNS service chosen
+#, machine
+	DNS service	DNS సేవ
 #. window title in the Options window
 #. window title: the settings of the DNS chosen in Options → Connection
 #, machine
@@ -2133,6 +2254,9 @@
 #. button in the browser extension's window: stop offering it at each start
 #, machine
 	Don't ask again	మళ్లీ అడగవద్దు
+#. text in settingsnames.rs
+#, machine
+	Don't remind me that 7-Zip is missing	7-Zip లేదని నాకు గుర్తు చేయవద్దు
 #. text in phonesystem.rs
 #, machine
 	Don't send	పంపవద్దు
@@ -2193,6 +2317,12 @@
 #. text in phoneoptions.rs
 #, machine
 	Download at most	గరిష్టంగా డౌన్‌లోడ్ చేయండి
+#. text in settingsnames.rs
+#, machine
+	Download button: always compact	డౌన్‌లోడ్ బటన్: ఎల్లప్పుడూ కాంపాక్ట్‌గా
+#. text in settingsnames.rs
+#, machine
+	Download button: always full	డౌన్‌లోడ్ బటన్: ఎల్లప్పుడూ పూర్తిగా
 #. window title in a dialog box; text in a dialog box; text in the Options window
 #, machine
 	Download complete	డౌన్‌లోడ్ పూర్తయింది
@@ -2250,6 +2380,9 @@
 #. the Scheduler's page (and checkbox) that caps how much is downloaded in a time
 #, machine
 	Download limits	డౌన్‌లోడ్ పరిమితులు
+#. text in settingsnames.rs
+#, machine
+	Download limits: every	డౌన్‌లోడ్ పరిమితులు: ప్రతి
 #. text in phonebrowser.rs
 #. the phone's browser: a link's long-press sheet: download it with MDM
 #, machine
@@ -2269,10 +2402,16 @@
 #. window title: the download button the extension shows over videos
 #, machine
 	Download panels	డౌన్‌లోడ్ ప్యానెల్‌లు
+#. text in settingsnames.rs
+#, machine
+	Download progress	డౌన్‌లోడ్ పురోగతి
 #. window title in the Options window
 #. window title: Options → Downloads → Edit... (the progress window's settings)
 #, machine
 	Download progress dialog	డౌన్‌లోడ్ పురోగతి డైలాగ్
+#. text in settingsnames.rs
+#, machine
+	Download progress: start minimized	డౌన్‌లోడ్ పురోగతి: కనిష్టీకరించి ప్రారంభించండి
 #. text in rssdlg.rs
 #. RSS feeds window: the tab of the rules that add articles by themselves
 #, machine
@@ -2663,6 +2802,27 @@
 #. message or event log entry in the main window; text in the Options window
 #, machine
 	Export	ఎగుమతి
+#. text in the Options window
+#. window title: Options → Export / Import...: the settings saved to a file or copied as text, and brought back
+#, machine
+	Export / Import settings	సెట్టింగ్‌ల ఎగుమతి / దిగుమతి
+#. text in the Options window
+#. button at the bottom of Options, beside OK: opens the window that exports the settings to a file or as text, and imports them
+#. the trailing ... means it is still going on: keep it
+#, machine
+	Export / Import...	ఎగుమతి / దిగుమతి...
+#. text in phonesettings.rs
+#. the phone's Settings: the page that exports the settings to a file or as text, and imports them
+#, machine
+	Export and import	ఎగుమతి మరియు దిగుమతి
+#. text in settingsio.rs
+#, machine
+	Export settings	సెట్టింగ్‌లను ఎగుమతి చేయండి
+#. text in settingsio.rs
+#. button (and the phone's row): Options → Export / Import settings: saves the settings in a file
+#. the trailing ... means it is still going on: keep it
+#, machine
+	Export to a file...	ఫైల్‌కు ఎగుమతి చేయండి...
 #. button in the Options window
 #. the trailing ... means it opens a window: keep it
 #, machine
@@ -2934,6 +3094,9 @@
 #. the phone's Settings → Look: the theme that is light or dark as the phone is
 #, machine
 	Follow the phone	ఫోన్ సెట్టింగ్‌లను అనుసరించండి
+#. text in settingsnames.rs
+#, machine
+	Font	ఫాంట్
 #. message or event log entry in the main window
 #. the kind of file View → Font → Choose a font file lists: TrueType and OpenType font files
 #, machine
@@ -3030,6 +3193,10 @@
 #. message or event log entry in the main window
 #, machine
 	from a magnet link	మాగ్నెట్ లింక్ నుండి
+#. text in settingsio.rs
+#. Import settings: a setting from a newer version of MDM that this version doesn't know; it is kept, and used once MDM is updated
+#, machine
+	From a newer version: kept for later	కొత్త వెర్షన్ నుండి వచ్చినది: తర్వాత కోసం ఉంచబడింది
 #. message or event log entry in the main window
 #, machine
 	from a page (yt-dlp)	పేజీ నుండి (yt-dlp)
@@ -3421,6 +3588,15 @@
 #. message or event log entry in the main window; text in the Options window
 #, machine
 	Import	దిగుమతి
+#. text in settingsio.rs
+#. button (and the phone's row): Options → Export / Import settings: reads settings from a file, then shows what they change
+#. the trailing ... means it is still going on: keep it
+#, machine
+	Import from a file...	ఫైల్ నుండి దిగుమతి చేయండి...
+#. text in the Options window; text in settingsio.rs
+#. window title: the settings an import would change, shown before they are applied
+#, machine
+	Import settings	సెట్టింగ్‌ల దిగుమతి
 #. button in the Options window
 #. the trailing ... means it opens a window: keep it
 #, machine
@@ -3456,6 +3632,9 @@
 #. {n} = a number (keep the braces as they are)
 #, machine
 	In this queue ({n})	ఈ క్యూలో ({n})
+#. text in settingsnames.rs
+#, machine
+	Incoming torrent connections	ఇన్‌కమింగ్ టోరెంట్ కనెక్షన్‌లు
 #. text in standard windows
 #. a spin box's arrow, for screen readers: one more
 #, machine
@@ -3530,6 +3709,9 @@
 #. status while MDM downloads and checks the video tool (yt-dlp), once, on its first use
 #, machine
 	Installing the video tool…	వీడియో సాధనాన్ని ఇన్‌స్టాల్ చేస్తోంది…
+#. text in settingsnames.rs
+#, machine
+	Interface size	ఇంటర్‌ఫేస్ పరిమాణం
 #. text in the Options window; text in phoneoptions.rs
 #. Options → Archives: where extracted files go
 #, machine
@@ -3794,6 +3976,10 @@
 #. window title (the interface language)
 #, machine
 	Language	భాష
+#. text in settingsnames.rs
+#. Import settings: the subtitles' languages last chosen (codes such as en, de; "all" for every one)
+#, machine
+	Languages	భాషలు
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -3841,10 +4027,17 @@
 #. Options → Remote check box (off by default)
 #, machine
 	Let phones and computers on the local network control MDM	స్థానిక నెట్‌వర్క్‌లోని ఫోన్‌లు మరియు కంప్యూటర్‌లు MDMని నియంత్రించడానికి అనుమతించు
+#. text in settingsnames.rs
+#, machine
+	Let web pages use aria2 RPC (AriaNg in a browser tab)	వెబ్ పేజీలు aria2 RPC (బ్రౌజర్ ట్యాబ్‌లో AriaNg) ఉపయోగించడానికి అనుమతించండి
 #. checkbox in the Options window
 #. Options → Remote → aria2 RPC check box: web pages of other sites may call it (AriaNg opened in a browser tab); they still need the secret
 #, machine
 	Let web pages use it (AriaNg in a browser tab)	వెబ్ పేజీలు దీన్ని ఉపయోగించడానికి అనుమతించండి (బ్రౌజర్ ట్యాబ్‌లో AriaNg)
+#. text in settingsio.rs
+#. Import settings: what a changed setting does (remote control, aria2 RPC, incoming torrent connections)
+#, machine
+	Lets other programs or devices reach MDM	ఇతర ప్రోగ్రామ్‌లు లేదా పరికరాలు MDMని చేరుకోవడానికి అనుమతిస్తుంది
 #. text in helpers.rs
 #. Video helpers: what the JavaScript runtime is for, after its name (yt-dlp is a program's name)
 #, machine
@@ -3875,6 +4068,9 @@
 #. checkbox in a dialog box
 #, machine
 	Limit all downloads together to	అన్ని డౌన్‌లోడ్‌లను కలిపి దీనికి పరిమితం చేయండి
+#. text in settingsnames.rs
+#, machine
+	Limit for all downloads together	అన్ని డౌన్‌లోడ్‌ల మొత్తం పరిమితి
 #. text in phoneoptions.rs
 #. the phone's Settings → Connection → Download limits: the switch that turns the limits below on
 #, machine
@@ -4217,6 +4413,10 @@
 #. {site} = a web site's name such as "example.com" (keep the braces as they are)
 #, machine
 	MDM's browser isn't signed in to {site} yet. Sign in there, then tap Signed in, try again.	MDM బ్రౌజర్‌లో ఇంకా {site}కి సైన్ ఇన్ కాలేదు. అక్కడ సైన్ ఇన్ చేసి, ఆపై సైన్ ఇన్ చేశాను, మళ్లీ ప్రయత్నించండి నొక్కండి.
+#. text in settingsnames.rs
+#. Import settings: the public trackers' list MDM uses when none is typed
+#, machine
+	MDM's default list	MDM డిఫాల్ట్ జాబితా
 #. text in errors.rs
 #. error installing ffmpeg: the list of builds MDM accepts couldn't be read; {detail} = the technical detail, in English
 #, machine
@@ -4536,6 +4736,10 @@
 #. RSS feeds window, Download rules: words that make the rule skip an article
 #, machine
 	Must not contain:	వీటిని కలిగి ఉండకూడదు:
+#. text in settingsnames.rs
+#. Import settings: Options → Regional: dates and times written the way chosen below
+#, machine
+	My own way	నా స్వంత పద్ధతి
 #. option (radio button) in the Options window
 #, machine
 	My own way:	నా స్వంత మార్గం:
@@ -4606,16 +4810,27 @@
 #. the phone's Settings → Connection: the section of the User-Agent, the DNS, the proxy, the sites' logins and rules, the accounts
 #, machine
 	Network	నెట్‌వర్క్
+#. text in settingsnames.rs
+#, machine
+	Network adapter	నెట్‌వర్క్ అడాప్టర్
 #. text in the Options window
 #, machine
 	Network adapter:	నెట్‌వర్క్ అడాప్టర్:
 #. text in errors.rs
 #, machine
 	network error	నెట్‌వర్క్ లోపం
+#. text in settingsio.rs
+#. Import settings: the new value names a folder on another computer (\\\\server\\share); it isn't looked at before Apply, as looking would reach that computer. {path} is the first one
+#, machine
+	Network path, not checked: {path}	నెట్‌వర్క్ పాత్, తనిఖీ చేయబడలేదు: {path}
 #. text in the Add torrent window
 #. Own trackers: under the box
 #, machine
 	Never added to private torrents. Existing torrents stay as they are.	ప్రైవేట్ టొరెంట్‌లకు ఎప్పుడూ జోడించబడదు. ఇప్పటికే ఉన్న టొరెంట్‌లు యథాతథంగా ఉంటాయి.
+#. text in settingsio.rs
+#. Options → Export / Import settings (and the phone's page): what the exported settings never hold
+#, machine
+	Never included: passwords and sign-ins (they stay in the system's keychain), addresses that carry a sign-in or a private key, the download list, and what belongs to this computer, such as window positions and trusted certificates.	ఎప్పటికీ చేర్చబడవు: పాస్‌వర్డ్‌లు మరియు సైన్-ఇన్‌లు (అవి సిస్టమ్ కీచైన్‌లోనే ఉంటాయి), సైన్-ఇన్ లేదా ప్రైవేట్ కీని కలిగి ఉన్న చిరునామాలు, డౌన్‌లోడ్ జాబితా మరియు విండో స్థానాలు మరియు విశ్వసనీయ ప్రమాణపత్రాల వంటి ఈ కంప్యూటర్‌కు చెందినవి.
 #. text in the Options window
 #, machine
 	Never show it on these sites:	ఈ సైట్‌లలో దీన్ని ఎప్పుడూ చూపవద్దు:
@@ -4683,6 +4898,10 @@
 #. button of the first start's setup window: the next step
 #, machine
 	Next	తర్వాత
+#. text in settingsnames.rs
+#. Import settings: Options → Connection → DNS settings: the NextDNS configuration's ID
+#, machine
+	NextDNS ID	NextDNS ID
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -4863,6 +5082,9 @@
 #. a download's Connection settings → Proxy: straight to the server, no proxy
 #, machine
 	No proxy	ప్రాక్సీ లేదు
+#. text in settingsnames.rs
+#, machine
+	No proxy for video sites either	వీడియో సైట్‌లకు కూడా ప్రాక్సీ లేదు
 #. text in the Options window; text in phoneoptions.rs
 #, machine
 	No proxy/socks	ప్రాక్సీ/SOCKS లేదు
@@ -4981,6 +5203,10 @@
 #. Link grabber, a link's status: a Hugging Face repository or folder, or a GitHub release or tag, that isn't there. The sentence is the cell's hover tip
 #, machine
 	Not found	కనుగొనబడలేదు
+#. text in settingsio.rs
+#. Import settings: the new value names a folder or file that this computer doesn't have; {path} is the first one. Applied all the same
+#, machine
+	Not found on this computer: {path}	ఈ కంప్యూటర్‌లో కనుగొనబడలేదు: {path}
 #. value in a column's filter list in the download list
 #, machine
 	Not in a queue	క్యూలో లేదు
@@ -5041,6 +5267,10 @@
 #. Allowed certificates table: short reason label
 #, machine
 	Not yet valid	ఇంకా చెల్లుబాటు కాలేదు
+#. text in the Options window
+#. column title: Import settings: what to know about a change (a folder not found here)
+#, machine
+	Note	గమనిక
 #. text in a dialog box
 #. \\n starts a new line: break lines where they fit the translation
 #, machine
@@ -5082,6 +5312,14 @@
 #. text in the Scheduler window
 #, machine
 	November	నవంబర్
+#. text in the Options window
+#. column title: Import settings: the setting's value now
+#, machine
+	Now	ప్రస్తుత విలువ
+#. text in phonesettings.rs
+#. the phone's Import settings, under the value a setting gets: its value before
+#, machine
+	Now: {value}	ప్రస్తుతం: {value}
 #. text in the Options window; text in phoneoptions.rs
 #, machine
 	Number	సంఖ్య
@@ -5144,6 +5382,10 @@
 #. a country's name (where a download's server is)
 #, machine
 	Oman	ఒమన్
+#. text in settingsnames.rs
+#. Import settings: an on/off setting's value: on
+#, machine
+	On	ఆన్
 #. text in the Options window
 #. Options → Remote → aria2 RPC: on; {address} = the address programs are given (http://127.0.0.1:6800/jsonrpc)
 #, machine
@@ -5152,6 +5394,9 @@
 #. the Scheduler, under "Wake the computer to run this queue" (Windows): its power option "Allow wake timers" is off, on battery
 #, machine
 	On battery, Windows' power options don't allow wake timers	బ్యాటరీపై ఉన్నప్పుడు, Windows పవర్ ఎంపికలు వేక్ టైమర్‌లను అనుమతించవు
+#. text in settingsnames.rs
+#, machine
+	On Double click	డబుల్ క్లిక్ చేసినప్పుడు
 #. text in a download's progress window
 #, machine
 	on download stop/resume	డౌన్‌లోడ్ ఆపినప్పుడు/కొనసాగించినప్పుడు
@@ -5198,6 +5443,9 @@
 #. text in the Options window
 #, machine
 	One address per line; * stands for any text: example.com/private/*	ప్రతి లైన్‌కు ఒక చిరునామా; * ఏదైనా టెక్స్ట్ కోసం: example.com/private/*
+#. text in settingsnames.rs
+#, machine
+	One folder for every download	ప్రతి డౌన్‌లోడ్‌కు ఒక ఫోల్డర్
 #. text in the Options window
 #. Archive passwords window: how the list is used
 #, machine
@@ -5343,6 +5591,9 @@
 #. what a keyboard shortcut does in the Help menu's windows (About, updates, shortcuts, Tell a friend)
 #, machine
 	Open the selected download's menu	ఎంచుకున్న డౌన్‌లోడ్ మెనూను తెరవండి
+#. text in settingsnames.rs
+#, machine
+	Open the torrent port on the router	రూటర్‌లో టోరెంట్ పోర్ట్‌ను తెరవండి
 #. message or event log entry in the main window; text in the Add torrent window; text in torrentphone.rs
 #, machine
 	Open torrent file	టొరెంట్ ఫైల్‌ను తెరవండి
@@ -5389,6 +5640,10 @@
 #. text in the Options window; text in phoneoptions.rs
 #, machine
 	Other	ఇతర
+#. text in the Options window; text in phonesettings.rs
+#. Import settings: heading over the rest of the changes
+#, machine
+	Other settings	ఇతర సెట్టింగ్‌లు
 #. text in the Add torrent window
 #. Own trackers window title
 #, machine
@@ -5501,6 +5756,10 @@
 #. the phone's Add a link sheet, under the address until a link is in it
 #, machine
 	Paste or type a link: its file shows here	లింక్‌ను అతికించండి లేదా టైప్ చేయండి: దాని ఫైల్ ఇక్కడ కనిపిస్తుంది
+#. text in settingsio.rs
+#. button (and the phone's row): Options → Export / Import settings: reads settings copied as text from the clipboard, then shows what they change
+#, machine
+	Paste text	వచనాన్ని అతికించండి
 #. text in the Checksum window
 #. why Verify / OK is greyed in Verify checksum
 #, machine
@@ -5567,6 +5826,9 @@
 #. a country's name (where a download's server is)
 #, machine
 	Philippines	ఫిలిప్పీన్స్
+#. text in settingsnames.rs
+#, machine
+	Phone: delete the finished files too	ఫోన్: పూర్తయిన ఫైల్‌లను కూడా తొలగించు
 #. text in a download's progress window
 #. tab title: the parts the torrent is made of
 #, machine
@@ -5575,6 +5837,10 @@
 #. a country's name (where a download's server is)
 #, machine
 	Pitcairn	పిట్‌కైర్న్
+#. text in settingsnames.rs
+#. Import settings: DNS settings: ordinary DNS, neither over TLS nor over HTTPS
+#, machine
+	Plain DNS	సాధారణ DNS
 #. text in the settings
 #. a way of asking a DNS, in its name in messages: "Cloudflare (plain DNS)"
 #, machine
@@ -5631,6 +5897,10 @@
 #. tooltip of the greyed Preview button in Download File Info
 #, machine
 	Preview isn't available yet	ప్రివ్యూ ఇంకా అందుబాటులో లేదు
+#. text in settingsnames.rs
+#. Import settings: View → Preview pane, shown or not
+#, machine
+	Preview pane	ప్రివ్యూ పేన్
 #. text in phonebrowser.rs
 #. the phone's browser: a button, the match before
 #, machine
@@ -5691,6 +5961,28 @@
 #. page title in the Options window
 #, machine
 	Proxy / socks configuration	ప్రాక్సీ / SOCKS కాన్ఫిగరేషన్
+#. text in settingsnames.rs
+#, machine
+	Proxy configuration script	ప్రాక్సీ కాన్ఫిగరేషన్ స్క్రిప్ట్
+#. text in settingsnames.rs
+#. Import settings: Options → Proxy / Socks: the proxy is used for ftp:// addresses
+#, machine
+	Proxy for FTP	FTP కోసం ప్రాక్సీ
+#. text in settingsnames.rs
+#. Import settings: Options → Proxy / Socks: the proxy is used for http:// addresses
+#, machine
+	Proxy for HTTP	HTTP కోసం ప్రాక్సీ
+#. text in settingsnames.rs
+#. Import settings: Options → Proxy / Socks: the proxy is used for https:// addresses
+#, machine
+	Proxy for HTTPS	HTTPS కోసం ప్రాక్సీ
+#. text in settingsnames.rs
+#, machine
+	Proxy from the browser	బ్రౌజర్ నుండి ప్రాక్సీ
+#. text in settingsnames.rs
+#. Import settings: Options → Proxy / Socks: the proxy server's port
+#, machine
+	Proxy port	ప్రాక్సీ పోర్ట్
 #. text in phoneoptions.rs
 #. the phone's Settings → Proxy / Socks: the manual proxy's address and port (and its login)
 #, machine
@@ -5702,6 +5994,14 @@
 #. label in the Options window
 #, machine
 	Proxy server address	ప్రాక్సీ సర్వర్ చిరునామా
+#. text in settingsnames.rs
+#. Import settings: Options → Proxy / Socks: HTTP, SOCKS4 or SOCKS5
+#, machine
+	Proxy type	ప్రాక్సీ రకం
+#. text in settingsnames.rs
+#. Import settings: Options → Proxy / Socks: the user name the proxy is signed in to with (never its password)
+#, machine
+	Proxy user name	ప్రాక్సీ వినియోగదారు పేరు
 #. text in requestedit.rs
 #. Site rule: label before the proxy's user name (its login), under the proxy's address
 #, machine
@@ -5714,6 +6014,9 @@
 #. Torrent settings on a phone: the row of the public tracker list's address
 #, machine
 	Public tracker list	పబ్లిక్ ట్రాకర్ జాబితా
+#. text in settingsnames.rs
+#, machine
+	Public trackers list	పబ్లిక్ ట్రాకర్ల జాబితా
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -5722,6 +6025,10 @@
 #. why Batch download's OK is greyed
 #, machine
 	Put a * in the address where the numbers or letters go	సంఖ్యలు లేదా అక్షరాలు వెళ్ళే అడ్రస్‌లో *ని ఉంచండి
+#. text in settingsnames.rs
+#. Import settings: subtitles put into the video file instead of beside it
+#, machine
+	Put into the video file	వీడియో ఫైల్‌లో ఉంచు
 #. text in phonesettings.rs; text in the Download video window; text in videophone.rs
 #. checkbox in Download video: the picture the site shows for the video (its thumbnail) goes into an audio-only download (MP3, M4A, Opus, FLAC) as its cover, which music players show
 #, machine
@@ -5792,6 +6099,11 @@
 #. the trailing ... means it is still going on: keep it
 #, machine
 	Reading {file}...	{file} చదువుతోంది...
+#. text in the Options window; text in phonesettings.rs
+#. Options → Export / Import settings: an import is being read
+#. the trailing ... means it is still going on: keep it
+#, machine
+	Reading...	చదువుతోంది...
 #. text in helpers.rs
 #, machine
 	Reads a page and lists every quality the site offers, up to 4K, from YouTube, Vimeo and over a thousand other sites.	ఒక పేజీని చదివి, YouTube, Vimeo మరియు వెయ్యికి పైగా ఇతర సైట్‌ల నుండి 4K వరకు సైట్ అందించే ప్రతి నాణ్యతను జాబితా చేస్తుంది.
@@ -5881,6 +6193,12 @@
 #. Options page title: control MDM from a phone or another computer on the local network
 #, machine
 	Remote control	రిమోట్ కంట్రోల్
+#. text in settingsnames.rs
+#, machine
+	Remote control address	రిమోట్ కంట్రోల్ చిరునామా
+#. text in settingsnames.rs
+#, machine
+	Remote control port	రిమోట్ కంట్రోల్ పోర్ట్
 #. button in the Options window; text in phoneoptions.rs; text in remote.rs; button in rssdlg.rs
 #. verb: remove the item
 #. remote control page (on a phone): button: remove a download from the list
@@ -6029,6 +6347,10 @@
 #. {n} = a number (keep the braces as they are)
 #, machine
 	Running · {n}	నడుస్తోంది · {n}
+#. text in settingsio.rs
+#. Import settings: what a changed setting does (the 7-Zip program, yt-dlp's own config file)
+#, machine
+	Runs a program	ప్రోగ్రామ్‌ను రన్ చేస్తుంది
 #. text in batchphone.rs
 #. the phone's Batch download: the row choosing what the asterisk runs through (numbers or letters)
 #, machine
@@ -6148,6 +6470,10 @@
 #. label before the folder the torrent is saved in
 #, machine
 	Saved in	సేవ్ చేసిన స్థలం
+#. text in settingsio.rs
+#. Options → Export / Import settings: Export to a file saved them; {file} is the file's name
+#, machine
+	Saved to {file}.	{file}కి సేవ్ చేయబడింది.
 #. text in a download's progress window
 #. a live stream's status: stopped, and what was recorded being made into the video file kept
 #. the trailing ... means it is still going on: keep it
@@ -6329,6 +6655,10 @@
 #. event log: File Properties: the download goes through the debrid account again
 #, machine
 	Set to download through the debrid account	డీబ్రిడ్ ఖాతా ద్వారా డౌన్‌లోడ్ చేయడానికి సెట్ చేయబడింది
+#. text in the Options window
+#. column title: Import settings: the setting's name
+#, machine
+	Setting	సెట్టింగ్
 #. text in extension.rs
 #. a check of Test browser integration: setting it up failed; {error} is the system's own message, in English
 #. {error} = an error message (keep the braces as they are)
@@ -6631,6 +6961,10 @@
 #. {site} = a web site's name such as "example.com" (keep the braces as they are)
 #, machine
 	Site: {site}	సైట్: {site}
+#. text in settingsnames.rs
+#. Import settings: a category's sites (it takes files only from them)
+#, machine
+	Sites	సైట్‌లు
 #. text in the Options window
 #. tab title: user names and passwords for sites
 #, machine
@@ -6649,6 +6983,9 @@
 #. Allowed certificates window: explanation
 #, machine
 	Sites whose security certificate you chose to trust. Each entry is pinned to that certificate's SHA-256 fingerprint.	మీరు విశ్వసించాలని ఎంచుకున్న భద్రతా సర్టిఫికేట్ ఉన్న సైట్‌లు. ప్రతి ఎంట్రీ ఆ సర్టిఫికేట్ యొక్క SHA-256 ఫింగర్‌ప్రింట్‌కు పిన్ చేయబడింది.
+#. text in settingsnames.rs
+#, machine
+	Sites without the download button	డౌన్‌లోడ్ బటన్ లేని సైట్‌లు
 #. text in categories.rs
 #. label in the category window: the web sites a category takes files from
 #, machine
@@ -6686,10 +7023,17 @@
 #. a country's name (where a download's server is)
 #, machine
 	Slovenia	స్లోవేనియా
+#. text in settingsnames.rs
+#, machine
+	Smallest file taken over	స్వీకరించబడే అతి చిన్న ఫైల్ పరిమాణం
 #. text in phonedl.rs
 #. the phone's sort dialog: the smallest files at the top
 #, machine
 	Smallest first	చిన్నవి ముందు
+#. text in settingsnames.rs
+#. Import settings: View → Text: smooth text (On) or the classic sharp look (Off)
+#, machine
+	Smooth text	మృదువైన వచనం
 #. text in a dialog box
 #. button in the Download complete window: opens a menu of how long no Download complete window shows (30 minutes, 1 hour...)
 #, machine
@@ -7032,6 +7376,9 @@
 #. Sunday, as short as a calendar's column head (two letters in English)
 #, machine
 	Su	ఆది
+#. text in settingsnames.rs
+#, machine
+	Subfolder levels read	చదవబడే సబ్‌ఫోల్డర్ స్థాయిలు
 #. text in the Download video window; text in videophone.rs
 #. label before the list of a video's subtitle languages
 #, machine
@@ -7102,6 +7449,9 @@
 #. the language list's first row: follow the system's language (Windows', macOS', Linux's or Android's), named after it
 #, machine
 	System default ({language})	సిస్టమ్ డిఫాల్ట్ ({language})
+#. text in settingsnames.rs
+#, machine
+	System font	సిస్టమ్ ఫాంట్
 #. text in phonebrowser.rs
 #. the phone's browser: a button, the tabs (its count is drawn on it)
 #. the phone's browser: the tab switcher's heading for the usual tabs
@@ -7119,6 +7469,10 @@
 #. the phone's Link grabber: takes the page or links typed in the box above
 #, machine
 	Take its links	దాని లింక్‌లను తీసుకోండి
+#. text in the Options window; text in phonesettings.rs
+#. Options → Export / Import settings: above Export to a file... and Copy as text
+#, machine
+	Take these settings to another computer or phone: save them in a file, or copy them as text to paste in a message or a note.	ఈ సెట్టింగ్‌లను మరొక కంప్యూటర్ లేదా ఫోన్‌కి తీసుకెళ్లండి: వాటిని ఒక ఫైల్‌లో సేవ్ చేయండి, లేదా సందేశంలో లేక గమనికలో అతికించడానికి వచనంగా కాపీ చేయండి.
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -7172,6 +7526,9 @@
 #. a download's status while its archive (zip, 7z, rar) is read back and checked before the download counts as done; {percent} how far, e.g. "45%"
 #, machine
 	Testing the archive... ({percent})	ఆర్కైవ్‌ను పరీక్షిస్తోంది... ({percent})
+#. text in settingsnames.rs
+#, machine
+	Text size	టెక్స్ట్ పరిమాణం
 #. text in the Scheduler window
 #. Thursday, as short as a calendar's column head (two letters in English)
 #, machine
@@ -7249,6 +7606,10 @@
 #. the phone's Browser page, until the app's own browser comes
 #, machine
 	The browser is coming soon	బ్రౌజర్ త్వరలో వస్తుంది
+#. text in settingsnames.rs
+#. Import settings: no profile chosen: the browser's last used one
+#, machine
+	The browser's last used	బ్రౌజర్‌లో చివరగా ఉపయోగించిన ప్రొఫైల్
 #. text in the settings
 #. an error: the browser's VPN or proxy extension logs in to its proxy itself, and MDM can't; Options → Proxy / Socks → Network adapter is where an adapter can be chosen
 #, machine
@@ -7272,6 +7633,10 @@
 #. message or event log entry in the main window
 #, machine
 	The clipboard holds no text. Copy some links, or a text with links in it, and try again.	క్లిప్‌బోర్డ్‌లో వచనం లేదు. కొన్ని లింక్‌లను లేదా లింక్‌లతో కూడిన వచనాన్ని కాపీ చేసి, మళ్లీ ప్రయత్నించండి.
+#. text in settingsio.rs
+#. Options → Export / Import settings: Paste text found no text on the clipboard
+#, machine
+	The clipboard holds no text. Copy the settings first.	క్లిప్‌బోర్డ్‌లో వచనం ఏదీ లేదు. ముందుగా సెట్టింగ్‌లను కాపీ చేయండి.
 #. text in the Help menu's windows (About, updates, shortcuts, Tell a friend)
 #. Tell a friend: Copy failed (another program holds the clipboard)
 #, machine
@@ -7517,6 +7882,10 @@
 #. Site rule / a download's Connection settings: the number of connections typed is out of range; {max} is 32 (or 128)
 #, machine
 	The number of connections must be from 1 to {max}	కనెక్షన్‌ల సంఖ్య 1 నుంచి {max} మధ్య ఉండాలి
+#. text in settingsnames.rs
+#. Import settings: no 7-Zip program chosen: the one MDM finds
+#, machine
+	The one MDM finds	MDM కనుగొనే ప్రోగ్రామ్
 #. text in torrent_ownership.rs
 #. error when a torrent's output folder path cannot be used
 #, machine
@@ -7631,6 +8000,11 @@
 #. Options → Accounts: the service doesn't say whether the account is premium (Mega-Debrid, signed in with an API key); a free account's links are refused when downloading
 #, machine
 	the service doesn't say whether it is premium	అది ప్రీమియం ఖాతానా కాదా అని సేవ చెప్పడం లేదు
+#. text in settingsio.rs
+#. Options → Export / Import settings: Export to a file failed; {error} is the system's reason
+#. {error} = an error message (keep the braces as they are)
+#, machine
+	The settings could not be saved: {error}	సెట్టింగ్‌లను సేవ్ చేయడం సాధ్యం కాలేదు: {error}
 #. text in the Download video window
 #. the phone's Download video page: the site's name couldn't be looked up (no internet, or a mistyped address)
 #, machine
@@ -7722,6 +8096,14 @@
 #. Options → Connection → DNS: the operating system's own DNS (the default)
 #, machine
 	The system's DNS	సిస్టమ్ DNS
+#. text in settingsnames.rs
+#. Import settings: View → Language follows the system's language
+#, machine
+	The system's language	సిస్టమ్ భాష
+#. text in settingsnames.rs
+#. Import settings: Options → Regional: dates and times written as the system writes them
+#, machine
+	The system's way	సిస్టమ్ విధానం
 #. text in the Options window
 #. Options → Proxy / Socks: Test's server answered without saying the address it saw
 #, machine
@@ -7781,6 +8163,9 @@
 #. why a file can't be taken out of a ZIP on its server (#1775): the ZIP was replaced on the server after its files were listed; Zip preview is the window that lists them
 #, machine
 	the ZIP changed on the server since its files were listed: open its Zip preview again	దాని ఫైల్‌లు జాబితా చేయబడినప్పటి నుండి ZIP సర్వర్‌లో మార్చబడింది: దాని Zip ప్రివ్యూను మళ్ళీ తెరవండి
+#. text in settingsnames.rs
+#, machine
+	Theme	థీమ్
 #. message or event log entry in the main window
 #. the kind of file View → Theme → Add a theme file lists: MDM's themes (TOML, JSON), Base16 schemes (YAML) and pywal's colors.json
 #, machine
@@ -7804,6 +8189,10 @@
 #. Send to device: why it was not sent: not enough free space on the device
 #, machine
 	there is not enough free space on it.	దానిపై తగినంత ఖాళీ స్థలం లేదు.
+#. text in settingsio.rs
+#. Options → Export / Import settings: Paste text or Import from a file found nothing to read
+#, machine
+	There is nothing to import: the text is empty.	దిగుమతి చేయడానికి ఏమీ లేదు: వచనం ఖాళీగా ఉంది.
 #. text in extracting archives (a download's log, the Archive password window)
 #. why an archive wasn't extracted (after "Couldn't extract {name}: "); HatchZip is a program's name
 #, machine
@@ -7812,9 +8201,16 @@
 #. why a download's file could not be moved to another drive (after "The file could not be moved: "); {needed} and {free} are sizes ("1.2 GB")
 #, machine
 	there isn't enough free space there ({needed} needed, {free} free)	అక్కడ తగినంత ఖాళీ స్థలం లేదు ({needed} అవసరం, {free} ఖాళీ)
+#. text in settingsio.rs
+#, machine
+	These settings are already the same here.	ఈ సెట్టింగ్‌లు ఇప్పటికే ఇక్కడ అలాగే ఉన్నాయి.
 #. text in a download's progress window
 #, machine
 	These settings are unavailable when "Show download complete dialog" is turned on	“డౌన్‌లోడ్ పూర్తయినప్పుడు డైలాగ్‌ను చూపించు” ఎంపిక ఆన్‌లో ఉన్నప్పుడు ఈ సెట్టింగ్‌లు అందుబాటులో ఉండవు
+#. text in the Options window; text in phonesettings.rs
+#. Import settings: the settings were exported by a newer version of MDM
+#, machine
+	They come from a newer Mister Download Manager: what this version doesn't know is kept for when it is updated.	ఇవి కొత్త Mister Download Manager నుండి వచ్చాయి: ఈ వెర్షన్‌కు తెలియని అంశాలు నవీకరించే వరకు భద్రపరచబడతాయి.
 #. text in helpers.rs
 #, machine
 	They keep downloading if you close this window.	మీరు ఈ విండోను మూసివేసినా అవి డౌన్‌లోడ్ అవుతూనే ఉంటాయి.
@@ -7938,10 +8334,17 @@
 #. a check of Test browser integration: a portable copy can't be connected
 #, machine
 	This is the installed copy, not a portable one	ఇది ఇన్‌స్టాల్ చేయబడిన కాపీ, పోర్టబుల్ కాపీ కాదు
+#. text in settingsio.rs
+#, machine
+	This is too large to be Mister Download Manager settings.	ఇది Mister Download Manager సెట్టింగ్‌లు కావడానికి చాలా పెద్దదిగా ఉంది.
 #. text in errors.rs
 #. Zip preview (#1775): the address isn't a ZIP archive whose list of files MDM can read on the server
 #, machine
 	this isn't a ZIP archive MDM can look inside on the server: download the whole file	ఇది MDM సర్వర్‌లో చూడగలిగే ZIP ఆర్కైవ్ కాదు: మొత్తం ఫైల్‌ను డౌన్‌లోడ్ చేయండి
+#. text in settingsio.rs
+#. Options → Export / Import settings: what was pasted or picked is something else than settings copied or exported from Mister Download Manager
+#, machine
+	This isn't Mister Download Manager settings. Copy them with Copy as text, or save them with Export to a file, in the other MDM.	ఇవి Mister Download Manager సెట్టింగ్‌లు కావు. ఇతర MDMలో వచనంగా కాపీ చేయండి ఎంపికతో కాపీ చేయండి లేదా ఫైల్‌కు ఎగుమతి చేయండి ఎంపికతో సేవ్ చేయండి.
 #. text in playlistdlg.rs
 #. in Download video, a playlist or channel that lists no video
 #, machine
@@ -8151,6 +8554,9 @@
 #. text in errors.rs
 #, machine
 	too many redirects	చాలా ఎక్కువ దారి మళ్లింపులు
+#. text in settingsnames.rs
+#, machine
+	Top speed for all downloads together	అన్ని డౌన్‌లోడ్‌లకు కలిపి గరిష్ట వేగం
 #. text in phonesettings.rs
 #. the phone's Settings → Connection → Speed limiter: the most each download may take (its value in KB/s under it)
 #, machine
@@ -8160,6 +8566,9 @@
 #. noun: label before the torrent file or magnet link
 #, machine
 	Torrent	టోరెంట్
+#. text in settingsnames.rs
+#, machine
+	Torrent blocklist	టోరెంట్ బ్లాక్‌లిస్ట్
 #. text in the download list (sizes, speeds, status)
 #, machine
 	Torrent downloads (magnet links and .torrent files)	టోరెంట్ డౌన్‌లోడ్‌లు (మాగ్నెట్ లింక్‌లు మరియు .torrent ఫైల్‌లు)
@@ -8168,6 +8577,9 @@
 #. title of the separate window listing a torrent's files
 #, machine
 	Torrent files	టోరెంట్ ఫైల్‌లు
+#. text in settingsnames.rs
+#, machine
+	Torrent port	Torrent పోర్ట్
 #. message or event log entry in the main window; text in phonesettings.rs; window title in the Add torrent window; text in the Add torrent window
 #, machine
 	Torrent settings	టోరెంట్ సెట్టింగ్‌లు
@@ -8184,6 +8596,9 @@
 #. {error} = an error message (keep the braces as they are)
 #, machine
 	torrents could not start: {error}	టొరెంట్‌లు ప్రారంభం కాలేదు: {error}
+#. text in settingsnames.rs
+#, machine
+	Torrents through the proxy	ప్రాక్సీ ద్వారా టోరెంట్‌లు
 #. text in preview.rs
 #. label in the preview pane: the size of the selected downloads added up
 #, machine
@@ -8919,6 +9334,26 @@
 #. the phone's queue page: what happens when every download of the queue is done
 #, machine
 	When the queue is done	క్యూ పూర్తయినప్పుడు
+#. text in settingsio.rs
+#. Import settings: what a changed setting does (the categories' folders)
+#, machine
+	Where downloads are saved	డౌన్‌లోడ్‌లు ఎక్కడ సేవ్ చేయబడతాయి
+#. text in settingsio.rs
+#. Import settings: what a changed setting does (the proxy, DNS, site rules)
+#, machine
+	Where MDM's connections go	MDM కనెక్షన్‌లు ఎక్కడికి వెళ్తాయి
+#. text in settingsio.rs
+#. Import settings: what a changed setting does (the start download dialog)
+#, machine
+	Whether MDM asks before a download starts	డౌన్‌లోడ్ ప్రారంభమయ్యే ముందు MDM అడగాలా వద్దా
+#. text in settingsio.rs
+#. Import settings: what a changed setting does (the browser whose cookies yt-dlp reads)
+#, machine
+	Which browser's sign-ins yt-dlp uses	yt-dlp ఏ బ్రౌజర్ సైన్-ఇన్‌లను ఉపయోగిస్తుంది
+#. text in settingsio.rs
+#. Import settings: what a changed setting does (Click'n'Load and the sites allowed to use it)
+#, machine
+	Which sites may send links to MDM	ఏ సైట్‌లు MDMకి లింక్‌లను పంపవచ్చు
 #. text in phonesystem.rs
 #. the phone's Help page: a question
 #, machine
@@ -9061,6 +9496,9 @@
 #. {version} = a version number (keep the braces as they are)
 #, machine
 	Your own program: {path} ({version})	మీ స్వంత ప్రోగ్రామ్: {path} ({version})
+#. text in settingsnames.rs
+#, machine
+	Your own trackers	మీ స్వంత ట్రాకర్‌లు
 #. text in the Add torrent window
 #. Own trackers: above the multi-line box
 #, machine

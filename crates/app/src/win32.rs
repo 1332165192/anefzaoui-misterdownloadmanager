@@ -1255,13 +1255,56 @@ fn inside(r: &[i32; 4], x: i32, y: i32) -> bool {
     x >= r[0] && x < r[2] && y >= r[1] && y < r[3]
 }
 
+/// The top rows of a resizable window's client that are its sizing frame ([`sizable_client`]):
+/// `band` pixels high across the client's `width` (none: [`TopEdge::NONE`]).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+struct TopEdge {
+    band: i32,
+    width: i32,
+}
+
+impl TopEdge {
+    /// A fixed window's, or a maximized one's (its frame is beyond the screen's edge).
+    const NONE: TopEdge = TopEdge { band: 0, width: 0 };
+}
+
+/// The client a resizable window framed by [`caption_less`] gets inside `window` (its rectangle)
+/// from `framed`, the client its sizing frame leaves there (the system's, or the one worked out
+/// for an animation): the top of the frame is the client's too, so the drawn title bar reaches
+/// the window's top edge, as a title bar does (#2555). Without that, Windows 11 showed the
+/// frame's top as a strip in the bar's colour above it (Windows 10 in its own title bar colour,
+/// #802), 6 px at 100 % and 7 at 125 % (with Windows 11's 1 px border, the frame's 7 and 8):
+/// the bar that much taller, the icon and title lower, and Windows 7's buttons, which hang from
+/// the window's top, hung that far below it. Maximized, the frame is beyond the screen's edges
+/// (the system's client: the work area).
+fn sizable_client(window: &RECT, framed: RECT, zoomed: bool) -> RECT {
+    if zoomed {
+        framed
+    } else {
+        RECT {
+            top: window.top,
+            ..framed
+        }
+    }
+}
+
 /// What client point `(x, y)` is: our caption buttons are the client's (egui hovers and clicks
-/// them), the icon is the system menu, the rest of the caption strip is the caption (the system
+/// them); a resizable window's top sizing frame ([`TopEdge`]) sizes it from the top, or its
+/// corners; the icon is the system menu, the rest of the caption strip is the caption (the system
 /// moves, snaps and shakes the window from it, double-clicks and right-clicks it), below it the
 /// client's.
-fn frame_hit(x: i32, y: i32, hits: &CaptionHits) -> LRESULT {
+fn frame_hit(x: i32, y: i32, hits: &CaptionHits, top: TopEdge) -> LRESULT {
+    use windows_sys::Win32::UI::WindowsAndMessaging::{HTTOP, HTTOPLEFT, HTTOPRIGHT};
     if hits.buttons.iter().any(|b| inside(b, x, y)) {
         HTCLIENT
+    } else if y >= 0 && y < top.band {
+        if x < top.band {
+            HTTOPLEFT as LRESULT
+        } else if x >= top.width - top.band {
+            HTTOPRIGHT as LRESULT
+        } else {
+            HTTOP as LRESULT
+        }
     } else if inside(&hits.icon, x, y) {
         HTSYSMENU
     } else if y >= 0 && y < hits.strip_h {
@@ -1415,9 +1458,9 @@ pub fn thin_frame_on(
 /// Insider build (#208) and Windows 10 22H2 (#620) showed the window's picture where the style's
 /// client would have been, a black band a title bar tall above it, every click landing above what
 /// it showed. The resizable main window with a style theme is framed so too ([`drawn_frame`],
-/// #802). Windows 11 colours the sizing frame's strip above its title bar ([`caption_colour`]);
-/// Windows 10 can't (DWMWA_CAPTION_COLOR is Windows 11's), so there the strip, 7 px at 100 %, keeps
-/// the system's title bar colour (white, the accent colour, or black in dark mode).
+/// #802); its sizing frame's top is its client's ([`sizable_client`], #2555), so no strip of it
+/// shows above its title bar. Windows 11 gives its frame the bar's colour ([`caption_colour`]);
+/// Windows 10 can't (DWMWA_CAPTION_COLOR is Windows 11's).
 pub(crate) fn windows_11() -> bool {
     windows_build().is_some_and(|build| build >= 22000)
 }
@@ -1807,15 +1850,16 @@ pub fn toggle_maximized(hwnd: isize) {
 }
 
 thread_local! {
-    /// The colour last given to each resizable window's frame above its drawn title bar.
+    /// The caption colour last given to each resizable window whose title bar is ours.
     static CAPTION_COLOUR: std::cell::RefCell<std::collections::HashMap<isize, u32>> =
         Default::default();
 }
 
-/// The colour of the sizing frame's strip above the main window's drawn title bar (`rgb`, the
-/// top of the bar), so the two read as one bar (Windows 11 paints the frame of a window without
-/// a caption style in its caption colour; Windows 10 in its own, which no app can set). Cheap:
-/// DWM is asked only when it changes.
+/// The main window's caption colour: the top of its drawn title bar (`rgb`), so whatever of its
+/// sizing frame Windows 11 paints (in the caption colour, for a window without a caption style)
+/// reads as the bar. The frame's top is the client's ([`sizable_client`]), so no strip of it
+/// shows above the bar any more; Windows 10 paints in its own colour, which no app can set.
+/// Cheap: DWM is asked only when it changes.
 pub fn caption_colour(hwnd: isize, rgb: [u8; 3]) {
     use windows_sys::Win32::Graphics::Dwm::{DWMWA_CAPTION_COLOR, DwmSetWindowAttribute};
     if !windows_11() {
@@ -1907,11 +1951,12 @@ unsafe extern "system" fn caption_less_proc(
         TME_LEAVE, TME_NONCLIENT, TRACKMOUSEEVENT, TrackMouseEvent,
     };
     use windows_sys::Win32::UI::WindowsAndMessaging::{
-        DefWindowProcW, HTMAXBUTTON, IsIconic, IsZoomed, NCCALCSIZE_PARAMS, PostMessageW, SC_CLOSE,
-        SC_MAXIMIZE, SC_MINIMIZE, SC_RESTORE, STYLESTRUCT, SWP_HIDEWINDOW, SendMessageW, WINDOWPOS,
-        WM_GETMINMAXINFO, WM_NCACTIVATE, WM_NCDESTROY, WM_NCLBUTTONDBLCLK, WM_NCLBUTTONDOWN,
-        WM_NCLBUTTONUP, WM_NCMOUSELEAVE, WM_NCMOUSEMOVE, WM_NCRBUTTONUP, WM_STYLECHANGING,
-        WM_SYSCOMMAND, WM_WINDOWPOSCHANGED, WM_WINDOWPOSCHANGING, WS_CAPTION, WS_MINIMIZE,
+        DefWindowProcW, GetClientRect, HTMAXBUTTON, IsIconic, IsZoomed, NCCALCSIZE_PARAMS,
+        PostMessageW, SC_CLOSE, SC_MAXIMIZE, SC_MINIMIZE, SC_RESTORE, STYLESTRUCT, SWP_HIDEWINDOW,
+        SendMessageW, WINDOWPOS, WM_GETMINMAXINFO, WM_NCACTIVATE, WM_NCDESTROY, WM_NCLBUTTONDBLCLK,
+        WM_NCLBUTTONDOWN, WM_NCLBUTTONUP, WM_NCMOUSELEAVE, WM_NCMOUSEMOVE, WM_NCRBUTTONUP,
+        WM_STYLECHANGING, WM_SYSCOMMAND, WM_WINDOWPOSCHANGED, WM_WINDOWPOSCHANGING, WS_CAPTION,
+        WS_MINIMIZE,
     };
     const HT_MAX: LRESULT = HTMAXBUTTON as LRESULT;
     let kind = Drawn::of(data);
@@ -1953,30 +1998,40 @@ unsafe extern "system" fn caption_less_proc(
             }
             return 0;
         }
-        // With the caption style of an animation (#874): the frame of the window without it,
-        // the client filling the window inside its sizing frame as before, so its picture
-        // doesn't move. Minimized, the system's.
+        // The frame of the window without the caption style of an animation (#874): the
+        // system's for these styles, or, while it has that caption style, the same worked out
+        // from them, so its picture doesn't move. A resizable one's top sizing frame is its
+        // client's ([`sizable_client`], #2555). Minimized, the system's.
         // SAFETY: our own window.
         WM_NCCALCSIZE
             if lparam != 0
-                && animating(hwnd)
+                && (sizable || animating(hwnd))
                 && unsafe { GetWindowLongPtrW(hwnd, GWL_STYLE) } as u32 & WS_MINIMIZE == 0 =>
         {
             // SAFETY: with wParam TRUE, lParam points to NCCALCSIZE_PARAMS, whose first
             // rectangle is the window's and becomes its client's; with FALSE, to that rectangle
-            // alone (Win32 contract).
-            let r = unsafe {
-                if wparam != 0 {
-                    &mut (*(lparam as *mut NCCALCSIZE_PARAMS)).rgrc[0]
+            // alone (Win32 contract). Read and written through the pointer only, around the
+            // system's own use of it.
+            unsafe {
+                let r: *mut RECT = if wparam != 0 {
+                    &raw mut (*(lparam as *mut NCCALCSIZE_PARAMS)).rgrc[0]
                 } else {
-                    &mut *(lparam as *mut RECT)
+                    lparam as *mut RECT
+                };
+                let window = *r;
+                if animating(hwnd) {
+                    let [l, t, rt, b] = drawn_frame_edges(hwnd, kind);
+                    (*r).left += l;
+                    (*r).top += t;
+                    (*r).right -= rt;
+                    (*r).bottom -= b;
+                } else {
+                    DefWindowProcW(hwnd, msg, wparam, lparam);
                 }
-            };
-            let [l, t, rt, b] = unsafe { drawn_frame_edges(hwnd, kind) };
-            r.left += l;
-            r.top += t;
-            r.right -= rt;
-            r.bottom -= b;
+                if sizable {
+                    *r = sizable_client(&window, *r, IsZoomed(hwnd) != 0);
+                }
+            }
             return 0;
         }
         // The system's frame for these styles, nothing of ours or winit's: what any reading of
@@ -2150,6 +2205,21 @@ unsafe extern "system" fn caption_less_proc(
         let mut pt = POINT { x, y };
         // SAFETY: our own window; the point is a local.
         unsafe { ScreenToClient(hwnd, &mut pt) };
+        // A resizable window's top sizing frame is its client's (#2555): it still sizes the
+        // window there, unless maximized.
+        // SAFETY: our own window; the rectangle is a local.
+        let top = unsafe {
+            if sizable && IsZoomed(hwnd) == 0 {
+                let mut c: RECT = zeroed();
+                GetClientRect(hwnd, &mut c);
+                TopEdge {
+                    band: drawn_frame_edges(hwnd, kind)[1],
+                    width: c.right,
+                }
+            } else {
+                TopEdge::NONE
+            }
+        };
         let hit = CAPTION_HITS.with(|m| {
             m.try_borrow().ok().and_then(|m| {
                 m.get(&(hwnd as isize)).map(|h| {
@@ -2160,12 +2230,12 @@ unsafe extern "system" fn caption_less_proc(
                     {
                         HT_MAX
                     } else {
-                        frame_hit(pt.x, pt.y, h)
+                        frame_hit(pt.x, pt.y, h, top)
                     }
                 })
             })
         });
-        return hit.unwrap_or(HTCLIENT);
+        return hit.unwrap_or_else(|| frame_hit(pt.x, pt.y, &CaptionHits::default(), top));
     }
     res
 }
@@ -2223,15 +2293,64 @@ mod frame_tests {
                 .collect(),
             max_button: None,
         };
-        assert_eq!(frame_hit(10, 10, &h), HTSYSMENU);
-        assert_eq!(frame_hit(300, 10, &h), HTCAPTION);
-        assert_eq!(frame_hit(821, 10, &h), HTCLIENT);
-        assert_eq!(frame_hit(822 - 4 * 69, 10, &h), HTCLIENT);
-        assert_eq!(frame_hit(822 - 4 * 69 - 1, 10, &h), HTCAPTION);
+        let none = TopEdge::NONE;
+        assert_eq!(frame_hit(10, 10, &h, none), HTSYSMENU);
+        assert_eq!(frame_hit(300, 10, &h, none), HTCAPTION);
+        assert_eq!(frame_hit(821, 10, &h, none), HTCLIENT);
+        assert_eq!(frame_hit(822 - 4 * 69, 10, &h, none), HTCLIENT);
+        assert_eq!(frame_hit(822 - 4 * 69 - 1, 10, &h, none), HTCAPTION);
         // Below the bar: the client's.
-        assert_eq!(frame_hit(300, 48, &h), HTCLIENT);
-        // Nothing published yet: everything the client's (frame_hit isn't asked then).
-        assert_eq!(frame_hit(300, 10, &CaptionHits::default()), HTCLIENT);
+        assert_eq!(frame_hit(300, 48, &h, none), HTCLIENT);
+        // Nothing published yet: everything the client's.
+        assert_eq!(frame_hit(300, 10, &CaptionHits::default(), none), HTCLIENT);
+        // A resizable window's top sizing frame, 10 px at 150 % (#2555): it sizes the window
+        // from the top and its corners, the buttons excepted; under it, the bar as before.
+        use windows_sys::Win32::UI::WindowsAndMessaging::{HTTOP, HTTOPLEFT, HTTOPRIGHT};
+        let top = TopEdge {
+            band: 10,
+            width: 822,
+        };
+        assert_eq!(frame_hit(300, 0, &h, top), HTTOP as LRESULT);
+        assert_eq!(frame_hit(300, 9, &h, top), HTTOP as LRESULT);
+        assert_eq!(frame_hit(300, 10, &h, top), HTCAPTION);
+        assert_eq!(frame_hit(2, 2, &h, top), HTTOPLEFT as LRESULT);
+        assert_eq!(frame_hit(20, 2, &h, top), HTTOP as LRESULT);
+        assert_eq!(frame_hit(20, 12, &h, top), HTSYSMENU);
+        assert_eq!(frame_hit(821, 2, &h, top), HTCLIENT);
+        assert_eq!(frame_hit(822 - 4 * 69, 0, &h, top), HTCLIENT);
+        assert_eq!(frame_hit(822 - 4 * 69 - 1, 0, &h, top), HTTOP as LRESULT);
+        let no_buttons = CaptionHits::default();
+        assert_eq!(frame_hit(815, 2, &no_buttons, top), HTTOPRIGHT as LRESULT);
+        assert_eq!(frame_hit(300, 2, &no_buttons, top), HTTOP as LRESULT);
+        assert_eq!(frame_hit(300, 10, &no_buttons, top), HTCLIENT);
+    }
+
+    /// #2555: a resizable window whose title bar is ours keeps the system's sizing frame left,
+    /// right and below, its top the client's (the drawn bar at the window's top edge, as the
+    /// dialogs'); maximized, the system's client (the frame beyond the screen's edges).
+    #[test]
+    fn a_resizable_window_s_top_frame_is_its_client() {
+        let window = RECT {
+            left: 100,
+            top: 50,
+            right: 1030,
+            bottom: 600,
+        };
+        // The system's client for a 7 px sizing frame (100 %).
+        let framed = RECT {
+            left: 107,
+            top: 57,
+            right: 1023,
+            bottom: 593,
+        };
+        let c = sizable_client(&window, framed, false);
+        assert_eq!(
+            [c.left, c.top, c.right, c.bottom],
+            [107, 50, 1023, 593],
+            "the top at the window's edge, the other sides framed"
+        );
+        let c = sizable_client(&window, framed, true);
+        assert_eq!([c.left, c.top, c.right, c.bottom], [107, 57, 1023, 593]);
     }
 }
 
@@ -2352,17 +2471,25 @@ mod caption_less_tests {
                 // winit setting its caption style again: the subclass keeps ours.
                 SetWindowLongPtrW(hwnd, GWL_STYLE, (st | WS_CAPTION) as isize);
                 assert_eq!(GetWindowLongPtrW(hwnd, GWL_STYLE) as u32, st);
-                // The client is where the styles alone put it: no reading of them can differ.
+                // The client is where the styles alone put it, except a resizable window's top
+                // sizing frame, which is its client's (#2555): its drawn title bar at the
+                // window's top edge, not under a strip of frame.
+                let sizable = kind == Drawn::Sizable;
                 let (mut w, mut c): (RECT, RECT) = (zeroed(), zeroed());
                 GetWindowRect(hwnd, &mut w);
                 GetClientRect(hwnd, &mut c);
                 let mut at = windows_sys::Win32::Foundation::POINT { x: 0, y: 0 };
                 windows_sys::Win32::Graphics::Gdi::ClientToScreen(hwnd, &mut at);
                 let [l, t, r, b] = styles_frame(st, ex);
-                assert_eq!([at.x - w.left, at.y - w.top], [l, t]);
+                if sizable {
+                    assert!(t > 0, "a sizing frame at the top by the styles: {t}");
+                }
+                // The client's top, from the window's.
+                let ct = if sizable { 0 } else { t };
+                assert_eq!([at.x - w.left, at.y - w.top], [l, ct]);
                 assert_eq!(
                     [c.right, c.bottom],
-                    [w.right - w.left - l - r, w.bottom - w.top - t - b]
+                    [w.right - w.left - l - r, w.bottom - w.top - ct - b]
                 );
                 // Its edges: the system's sizing edges where it is resizable, else the client's
                 // (the progress window keeps its size).
@@ -2375,15 +2502,22 @@ mod caption_less_tests {
                     )
                 };
                 let mid = (w.top + w.bottom) / 2;
-                let sizable = kind == Drawn::Sizable;
                 assert_eq!(
                     hit(w.left + 1, mid),
                     if sizable { HTLEFT as LRESULT } else { HTCLIENT }
                 );
+                // The top sizing frame, the client's now, still sizes it; under it, the client.
+                let centre = (w.left + w.right) / 2;
                 assert_eq!(
-                    hit((w.left + w.right) / 2, w.top + 1),
+                    hit(centre, w.top + 1),
                     if sizable { HTTOP as LRESULT } else { HTCLIENT }
                 );
+                if sizable {
+                    for y in [w.top, w.top + t - 1] {
+                        assert_eq!(hit(centre, y), HTTOP as LRESULT, "{y}");
+                    }
+                    assert_eq!(hit(centre, w.top + t), HTCLIENT);
+                }
                 assert_eq!(
                     hit(w.right - 2, w.bottom - 2),
                     if sizable {
@@ -2403,7 +2537,7 @@ mod caption_less_tests {
                     SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE,
                 );
                 GetClientRect(hwnd, &mut c);
-                assert_eq!([c.right, c.bottom], [700 - l - r, 500 - t - b]);
+                assert_eq!([c.right, c.bottom], [700 - l - r, 500 - ct - b]);
                 // Minimizing, maximizing or restoring (#874): the caption style for the length of
                 // the animation, and the window framed as without it, its client in place.
                 animation_caption(hwnd, kind, true);
@@ -2425,7 +2559,7 @@ mod caption_less_tests {
                         w.bottom - w.top - c.bottom,
                     ]
                 };
-                assert_eq!(framed(hwnd), [l, t, l + r, t + b]);
+                assert_eq!(framed(hwnd), [l, ct, l + r, ct + b]);
                 // Maximized (asked, not done: that would show it): its monitor's work area, with
                 // the caption style of the animation on as without it.
                 if sizable {
@@ -2466,14 +2600,14 @@ mod caption_less_tests {
                     SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE,
                 );
                 assert_eq!(GetWindowLongPtrW(hwnd, GWL_STYLE) as u32, on);
-                assert_eq!(framed(hwnd), [l, t, l + r, t + b]);
+                assert_eq!(framed(hwnd), [l, ct, l + r, ct + b]);
                 let mut msg: MSG = zeroed();
                 while PeekMessageW(&mut msg, hwnd, 0, 0, PM_REMOVE) != 0 {
                     DispatchMessageW(&msg);
                 }
                 assert_eq!(GetWindowLongPtrW(hwnd, GWL_STYLE) as u32, st);
                 assert!(!animating(hwnd));
-                assert_eq!(framed(hwnd), [l, t, l + r, t + b]);
+                assert_eq!(framed(hwnd), [l, ct, l + r, ct + b]);
                 // Hidden (#874: into the tray, so Windows fades it out): the caption style from
                 // the change's start, kept if winit sets its styles meanwhile, the frame
                 // untouched, gone once it is hidden. Shown, or moved, nothing changes. (The
@@ -2497,11 +2631,11 @@ mod caption_less_tests {
                     assert_eq!(GetWindowLongPtrW(hwnd, GWL_STYLE) as u32, during);
                     SetWindowLongPtrW(hwnd, GWL_STYLE, st as isize);
                     assert_eq!(GetWindowLongPtrW(hwnd, GWL_STYLE) as u32, during);
-                    assert_eq!(framed(hwnd), [l, t, l + r, t + b]);
+                    assert_eq!(framed(hwnd), [l, ct, l + r, ct + b]);
                     SendMessageW(hwnd, WM_WINDOWPOSCHANGED, 0, lp);
                     assert_eq!(GetWindowLongPtrW(hwnd, GWL_STYLE) as u32, st);
                     assert!(!animating(hwnd) && !fading(hwnd));
-                    assert_eq!(framed(hwnd), [l, t, l + r, t + b]);
+                    assert_eq!(framed(hwnd), [l, ct, l + r, ct + b]);
                 }
                 // Hidden while it sits minimized with the caption of its animation: it keeps
                 // it (it goes once the window is back, as above).
@@ -2516,6 +2650,36 @@ mod caption_less_tests {
                 assert!(animating(hwnd));
                 animation_caption(hwnd, kind, false);
                 assert_eq!(GetWindowLongPtrW(hwnd, GWL_STYLE) as u32, st);
+                // Maximized (its maximized style set on the hidden window, framed again): the
+                // system's frame all round, its top beyond the screen's edge with the others
+                // (#2555), and no top edge of its own to size it from.
+                if sizable {
+                    use windows_sys::Win32::UI::WindowsAndMessaging::WS_MAXIMIZE;
+                    let reframe = |hwnd| {
+                        SetWindowPos(
+                            hwnd,
+                            std::ptr::null_mut(),
+                            0,
+                            0,
+                            0,
+                            0,
+                            SWP_FRAMECHANGED
+                                | SWP_NOMOVE
+                                | SWP_NOSIZE
+                                | SWP_NOZORDER
+                                | SWP_NOACTIVATE,
+                        )
+                    };
+                    SetWindowLongPtrW(hwnd, GWL_STYLE, (st | WS_MAXIMIZE) as isize);
+                    reframe(hwnd);
+                    assert_eq!(framed(hwnd), [l, t, l + r, t + b]);
+                    let mut w: RECT = zeroed();
+                    GetWindowRect(hwnd, &mut w);
+                    assert_eq!(hit((w.left + w.right) / 2, w.top + t), HTCLIENT);
+                    SetWindowLongPtrW(hwnd, GWL_STYLE, st as isize);
+                    reframe(hwnd);
+                    assert_eq!(framed(hwnd), [l, ct, l + r, ct + b]);
+                }
                 DestroyWindow(hwnd);
             }
         }

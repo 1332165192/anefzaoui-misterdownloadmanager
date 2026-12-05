@@ -1763,7 +1763,7 @@ html[lang|="it"] .said-tr[data-same="it"], html[lang|="tr"] .said-tr[data-same="
 .soon-tag svg { flex: none; width: 15px; height: 15px; }
 /* What sets each apart, under it, with its face. */
 .getapp-note { display: flex; align-items: center; gap: 8px; margin-top: 14px; font-size: 15.5px; font-weight: 650; line-height: 1.3; }
-.getapp-face { flex: none; width: 21px; height: 21px; fill: currentColor; }
+.getapp-face { flex: none; width: 26px; height: 26px; }
 .getapp-which { flex: 1 0 100%; max-width: 62ch; padding-top: 16px; border-top: 1px solid color-mix(in srgb, currentColor 30%, transparent); font-size: 15.5px; line-height: 1.5; }
 .getapp-board .getapp-note, .getapp-board .getapp-which b { color: var(--on-board); }
 .getapp-board .getapp-which { color: var(--on-board-2); }

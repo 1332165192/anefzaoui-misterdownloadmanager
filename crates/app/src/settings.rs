@@ -674,6 +674,25 @@ pub struct Settings {
     pub cnl_on: bool,
     /// Click'n'Load: the sites asked about, each allowed (true) or blocked, by host.
     pub cnl_sites: Vec<(String, bool)>,
+    /// Settings this version doesn't know, as they were read (#1891): a newer MDM's, from its
+    /// list or from imported settings (settingsio.rs). Written back as they came, so they are
+    /// there once MDM is updated, and an older copy opening a newer list doesn't drop them.
+    /// Names no MDM reads any more ([`RETIRED`]) are dropped as they're read.
+    #[serde(flatten, deserialize_with = "without_retired")]
+    pub extra: serde_json::Map<String, serde_json::Value>,
+}
+
+/// Setting names no MDM reads any more (each says so where it was replaced): read into nothing,
+/// so the next save drops them and an import never carries them.
+pub const RETIRED: &[&str] = &["delete_files_too", "keep_private_downloads", "ftp_pasv"];
+
+fn without_retired<'de, D: serde::Deserializer<'de>>(
+    d: D,
+) -> Result<serde_json::Map<String, serde_json::Value>, D::Error> {
+    let mut extra =
+        <serde_json::Map<String, serde_json::Value> as serde::Deserialize>::deserialize(d)?;
+    extra.retain(|k, _| !RETIRED.contains(&k.as_str()));
+    Ok(extra)
 }
 
 /// Options → File types defaults (IDM 6.42), shared with the browser host (mdm_ipc::capture).
@@ -882,6 +901,7 @@ impl Default for Settings {
             grabber_types: String::new(),
             cnl_on: false,
             cnl_sites: Vec::new(),
+            extra: serde_json::Map::new(),
         }
     }
 }

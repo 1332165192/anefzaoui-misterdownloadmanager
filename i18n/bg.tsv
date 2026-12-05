@@ -79,6 +79,11 @@
 #. {n} = a number (keep the braces as they are)
 #, machine
 @plural	This also deletes {n} finished file.|This also deletes {n} finished files.	Това изтрива и файла на {n} завършено изтегляне.|Това изтрива и файловете на {n} завършени изтегляния.
+#. count in the Options window; count in phonesettings.rs
+#. Import settings: above the list of changes; {n} is how many settings Apply changes
+#. {n} = a number (keep the braces as they are)
+#, machine
+@plural	This import changes {n} setting. Check it, then choose Apply.|This import changes {n} settings. Check them, then choose Apply.	Това импортиране променя {n} настройка. Прегледайте я и изберете „Приложи“.|Това импортиране променя {n} настройки. Прегледайте ги и изберете „Приложи“.
 #. count in a dialog box
 #. under the first failed downloads in the summary of a group of downloads: {n} more failed (Show in list shows them all)
 #. {n} = a number (keep the braces as they are)
@@ -222,6 +227,11 @@
 #. {n} = a number (keep the braces as they are)
 #, machine
 @plural	{n} selected|{n} selected	избрано: {n}|избрани: {n}
+#. count in phonesettings.rs
+#. Import settings → Apply: done; {n} is how many settings changed
+#. {n} = a number (keep the braces as they are)
+#, machine
+@plural	{n} setting changed.|{n} settings changed.	{n} настройка е променена.|{n} настройки са променени.
 #. count in phoneoptions.rs
 #. the phone's Settings → Connection: how many sites have a saved login
 #. {n} = a number (keep the braces as they are)
@@ -347,6 +357,18 @@
 #. {n} = a number (keep the braces as they are)
 #, machine
 	(+{n} more)	(+{n} още)
+#. text in settingsnames.rs
+#. Import settings: a text setting that is empty
+#, machine
+	(empty)	(празно)
+#. text in settingsnames.rs
+#. Import settings: a list setting that holds nothing (no folders, no sites)
+#, machine
+	(none)	(няма)
+#. text in settingsnames.rs
+#. Import settings: a setting that is not set (no font chosen, no limit)
+#, machine
+	(not set)	(не е зададено)
 #. text in the Options window
 #. under Download panels site exclusions list
 #, machine
@@ -379,6 +401,9 @@
 #. window title: 7-Zip (a program's name) must be installed
 #, machine
 	7-Zip needed	Изисква се 7-Zip
+#. text in settingsnames.rs
+#, machine
+	7-Zip program	Програма 7-Zip
 #. tab in the main window
 #, machine
 	720p	720p
@@ -806,6 +831,9 @@
 #. window title: the addresses whose downloads stay with the browser
 #, machine
 	Addresses left to the browser	Адреси, оставени на браузъра
+#. text in settingsnames.rs
+#, machine
+	Addresses never taken over	Адреси, които никога не се прихващат
 #. text in categories.rs
 #. hint under the category window's Sites box; keep a.com *.a.com as they are
 #, machine
@@ -875,6 +903,9 @@
 #. the phone's notice's button: turn MDM's notifications on in Android's settings
 #, machine
 	Allow	Разрешаване
+#. text in settingsnames.rs
+#, machine
+	Allow more than 32 connections	Разрешаване на повече от 32 връзки
 #. text in the Options window; text in phoneoptions.rs
 #. checkbox under the number of connections per download; {n} is 32
 #. {n} = a number (keep the braces as they are)
@@ -884,6 +915,10 @@
 #. Click'n'Load window, under the question: nothing happens to the links before the user adds them in Link grabber
 #, machine
 	Allow only sites you use. Nothing is looked up or downloaded before you add it in Link grabber.	Разрешавайте само сайтове, които използвате. Нищо не се търси или изтегля, преди да добавите връзките в Link grabber.
+#. text in settingsnames.rs
+#. Import settings: a site Click'n'Load may send links from
+#, machine
+	Allowed	Разрешено
 #. text in the Options window; window title in the Options window; text in phoneoptions.rs; text in phonesettings.rs
 #. window title: HTTPS sites whose certificate the user chose to trust
 #, machine
@@ -1032,6 +1067,13 @@
 #. the phone's Settings → Torrents → Port: no fixed port; a free one is picked at each start
 #, machine
 	Any free port	Всеки свободен порт
+#. text in settingsnames.rs
+#. Import settings: no smallest size: files of any size are taken over
+#, machine
+	Any size	Всеки размер
+#. button in the Options window; text in phonesettings.rs
+#, machine
+	Apply	Приложи
 #. text in the Scheduler window
 #, machine
 	April	Април
@@ -1070,6 +1112,9 @@
 #. a country's name (where a download's server is)
 #, machine
 	Argentina	Аржентина
+#. text in settingsnames.rs
+#, machine
+	aria2 RPC port	Порт за aria2 RPC
 #. text in the settings
 #. the aria2 RPC's secret (Options → Remote → aria2 RPC) in the system's keychain (Credential Manager, the keyring): its name there
 #, machine
@@ -1154,6 +1199,10 @@
 #. remote control page (on a phone): category choice: the category follows the file's type
 #, machine
 	Automatic (by file type)	Автоматично (по тип файл)
+#. text in settingsnames.rs
+#. Import settings: the site's automatic captions rather than the uploader's subtitles
+#, machine
+	Automatic captions	Автоматични надписи
 #. text in the Options window
 #. {category} = a category name such as "Music" (keep the braces as they are)
 #, machine
@@ -1161,6 +1210,10 @@
 #. text in the Options window
 #, machine
 	Automatically start downloading the following file types:	Автоматично стартиране на изтеглянето на следните типове файлове:
+#. text in settingsnames.rs
+#. Import settings: the local automation API (status queries over MDM's command channel)
+#, machine
+	Automation API	API за автоматизация
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -1237,6 +1290,10 @@
 #. Torrent settings: the address of an IP blocklist (empty: none)
 #, machine
 	Block the addresses in this list (P2P or eMule format):	Блокиране на адресите в този списък (P2P или eMule формат):
+#. text in settingsnames.rs
+#. Import settings: a site Click'n'Load may not send links from
+#, machine
+	Blocked	Блокирано
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -1267,6 +1324,10 @@
 #. text in the Options window
 #, machine
 	Bring back {names} as they were shipped: their names, file types and folders? Your own categories, General and Torrents stay as they are. Downloads already moved to General stay there.	Възстановяване на {names} във вида, в който са доставени: техните имена, типове файлове и папки? Вашите собствени категории, „Общи“ и „Торенти“ остават непроменени. Изтеглянията, които вече са преместени в „Общи“, остават там.
+#. text in the Options window
+#. Options → Export / Import settings: above Import from a file... and Paste text
+#, machine
+	Bring settings from another Mister Download Manager: choose its file, or copy its text there and paste it here. You see every change before it is made.	Прехвърлете настройки от друго копие на Mister Download Manager: изберете неговия файл или копирайте текста му оттам и го поставете тук. Ще видите всяка промяна, преди да бъде приложена.
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -1295,10 +1356,17 @@
 #. text in extension.rs
 #, machine
 	Browser integration isn't set up on this computer, so no browser can reach Mister Download Manager yet.	Интеграцията с браузъра не е настроена на този компютър, така че никой браузър все още не може да достигне до Mister Download Manager.
+#. text in settingsnames.rs
+#, machine
+	Browser profile for cookies	Профил на браузъра за бисквитки
 #. text in phonebrowser.rs
 #. the phone's browser's settings page's title
 #, machine
 	Browser settings	Настройки на браузъра
+#. text in settingsnames.rs
+#. Import settings: a site rule asks the way a browser connects from the first request
+#, machine
+	Browser-like connection	Свързване като от браузър
 #. page title in the Options window
 #, machine
 	Browser/System Integration	Интеграция с браузър/система
@@ -1306,6 +1374,9 @@
 #. a country's name (where a download's server is)
 #, machine
 	Brunei	Бруней
+#. text in settingsnames.rs
+#, machine
+	Built-in categories	Вградени категории
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -1344,6 +1415,10 @@
 #. a country's name (where a download's server is)
 #, machine
 	Cameroon	Камерун
+#. text in settingsio.rs
+#. Import settings: a setting whose new value this version can't read; the setting stays as it is
+#, machine
+	Can't be read here: left as it is	Не може да се прочете тук: оставя се без промяна
 #. text in the Link grabber window
 #. Link grabber, a link's status: a server that can't send parts of a file, so the download can't resume; there is nothing to do here. The sentence is the cell's hover tip
 #, machine
@@ -1442,6 +1517,17 @@
 #. {category} = a category name such as "Music" (keep the braces as they are)
 #, machine
 	Change folder for "{category}" category on last selected	Промяна на папката за категория „{category}“ при последно избрано
+#. text in settingsnames.rs
+#, machine
+	Change folder for this category on last selected	Промяна на папката за тази категория на последно избраната папка
+#. text in the Options window
+#. Import settings: what a screen reader calls the list of changes
+#, machine
+	Changes	Промени
+#. text in the Options window
+#. Import settings: what a screen reader calls the list of the changes to check first (programs, folders, connections)
+#, machine
+	Changes to check first	Промени за първоначална проверка
 #. text in the Link grabber window
 #. Link grabber button (IDM's): tick every link
 #, machine
@@ -1467,6 +1553,10 @@
 #. {name} = a file name (keep the braces as they are)
 #, machine
 	Check the proxy in Options → {proxy}, or download {name} yourself and choose it in {helpers} → {other}.	Проверете проксито в Опции → {proxy} или изтеглете {name} сами и го изберете в {helpers} → {other}.
+#. text in the Options window; text in phonesettings.rs
+#. Import settings: heading over the changes listed first
+#, machine
+	Check these first: programs, folders, connections and access to MDM.	Проверете първо тези: програми, папки, връзки и достъп до MDM.
 #. text in helpers.rs
 #, machine
 	Check your connection, then try again, or get them later from the video window.	Проверете връзката си, след което опитайте отново или ги изтеглете по-късно от прозореца за видеоклипове.
@@ -1611,6 +1701,9 @@
 #. {error} = an error message (keep the braces as they are)
 #, machine
 	Click'n'Load can't start: {error}	Click'n'Load не може да стартира: {error}
+#. text in settingsnames.rs
+#, machine
+	Click'n'Load sites	Сайтове за Click'n'Load
 #. text in a download's progress window
 #. column title: the peer's torrent program
 #, machine
@@ -1771,6 +1864,9 @@
 #. text in phonekit.rs; text in phoneoptions.rs; text in phonesettings.rs; text in a download's Properties window
 #, machine
 	Connections per download	Връзки на изтегляне
+#. text in settingsnames.rs
+#, machine
+	Connections per server	Връзки към сървър
 #. text in phoneoptions.rs
 #. the phone's form for a server's own number of connections
 #, machine
@@ -1807,6 +1903,9 @@
 #. text in the Help menu's windows (About, updates, shortcuts, Tell a friend)
 #, machine
 	Copied to the clipboard.	Копирано в клипборда.
+#. text in settingsio.rs
+#, machine
+	Copied. Paste them in the other MDM with Paste text.	Копирани са. Поставете ги в другото копие на MDM с „Поставяне на текст“.
 #. button in the Help menu's windows (About, updates, shortcuts, Tell a friend)
 #, machine
 	Copy	Копирай
@@ -1818,6 +1917,10 @@
 #. the phone's browser's menu: copy the page's address
 #, machine
 	Copy address	Копиране на адрес
+#. text in settingsio.rs
+#. button (and the phone's row): Options → Export / Import settings: puts the settings on the clipboard as text, to paste in a message
+#, machine
+	Copy as text	Копиране като текст
 #. button in the Options window; text in phoneoptions.rs
 #. button: copy the sign-in code
 #, machine
@@ -1957,6 +2060,9 @@
 #. the phone's Settings → Look: the dark theme
 #, machine
 	Dark	Тъмна
+#. text in settingsnames.rs
+#, machine
+	Dark Mode support	Поддръжка на тъмен режим
 #. text in the Options window; text in phoneoptions.rs
 #, machine
 	Date order:	Ред на датата:
@@ -2036,6 +2142,13 @@
 #. the phone's delete sheet's title, one download
 #, machine
 	Delete this download?	Да изтриете ли това изтегляне?
+#. text in settingsnames.rs
+#, machine
+	Delete unfinished parts from the disk too	Изтриване и на незавършените части от диска
+#. text in settingsnames.rs
+#. Import settings: a built-in category the user deleted (On: deleted)
+#, machine
+	Deleted	Изтрито
 #. text in phonedl.rs
 #. the phone's message after a download and its file were deleted, with Undo
 #. {name} = a file name (keep the braces as they are)
@@ -2099,6 +2212,14 @@
 #. a way of asking a DNS, in its name in messages: "Cloudflare (DNS over TLS)"
 #, machine
 	DNS over TLS	DNS през TLS
+#. text in settingsnames.rs
+#. Import settings: Options → Connection → DNS settings: the DNS servers' addresses typed
+#, machine
+	DNS servers	DNS сървъри
+#. text in settingsnames.rs
+#. Import settings: Options → Connection → DNS settings: the DNS service chosen
+#, machine
+	DNS service	DNS услуга
 #. window title in the Options window
 #. window title: the settings of the DNS chosen in Options → Connection
 #, machine
@@ -2128,6 +2249,9 @@
 #. button in the browser extension's window: stop offering it at each start
 #, machine
 	Don't ask again	Не питай отново
+#. text in settingsnames.rs
+#, machine
+	Don't remind me that 7-Zip is missing	Без напомняне, че 7-Zip липсва
 #. text in phonesystem.rs
 #, machine
 	Don't send	Не изпращайте
@@ -2188,6 +2312,12 @@
 #. text in phoneoptions.rs
 #, machine
 	Download at most	Изтегляйте най-много
+#. text in settingsnames.rs
+#, machine
+	Download button: always compact	Бутон за изтегляне: винаги компактен
+#. text in settingsnames.rs
+#, machine
+	Download button: always full	Бутон за изтегляне: винаги пълен
 #. window title in a dialog box; text in a dialog box; text in the Options window
 #, machine
 	Download complete	Изтеглянето завърши
@@ -2245,6 +2375,9 @@
 #. the Scheduler's page (and checkbox) that caps how much is downloaded in a time
 #, machine
 	Download limits	Ограничения за изтегляне
+#. text in settingsnames.rs
+#, machine
+	Download limits: every	Ограничения на изтеглянето: на всеки
 #. text in phonebrowser.rs
 #. the phone's browser: a link's long-press sheet: download it with MDM
 #, machine
@@ -2264,10 +2397,16 @@
 #. window title: the download button the extension shows over videos
 #, machine
 	Download panels	Панели за изтегляне
+#. text in settingsnames.rs
+#, machine
+	Download progress	Ход на изтеглянето
 #. window title in the Options window
 #. window title: Options → Downloads → Edit... (the progress window's settings)
 #, machine
 	Download progress dialog	Диалогов прозорец за напредъка на изтеглянето
+#. text in settingsnames.rs
+#, machine
+	Download progress: start minimized	Ход на изтеглянето: стартиране в минимизиран вид
 #. text in rssdlg.rs
 #. RSS feeds window: the tab of the rules that add articles by themselves
 #, machine
@@ -2658,6 +2797,27 @@
 #. message or event log entry in the main window; text in the Options window
 #, machine
 	Export	Експортиране
+#. text in the Options window
+#. window title: Options → Export / Import...: the settings saved to a file or copied as text, and brought back
+#, machine
+	Export / Import settings	Експортиране / импортиране на настройки
+#. text in the Options window
+#. button at the bottom of Options, beside OK: opens the window that exports the settings to a file or as text, and imports them
+#. the trailing ... means it is still going on: keep it
+#, machine
+	Export / Import...	Експортирайте / импортирайте...
+#. text in phonesettings.rs
+#. the phone's Settings: the page that exports the settings to a file or as text, and imports them
+#, machine
+	Export and import	Експортиране и импортиране
+#. text in settingsio.rs
+#, machine
+	Export settings	Експортиране на настройки
+#. text in settingsio.rs
+#. button (and the phone's row): Options → Export / Import settings: saves the settings in a file
+#. the trailing ... means it is still going on: keep it
+#, machine
+	Export to a file...	Експортирайте във файл...
 #. button in the Options window
 #. the trailing ... means it opens a window: keep it
 #, machine
@@ -2929,6 +3089,9 @@
 #. the phone's Settings → Look: the theme that is light or dark as the phone is
 #, machine
 	Follow the phone	Следване на телефона
+#. text in settingsnames.rs
+#, machine
+	Font	Шрифт
 #. message or event log entry in the main window
 #. the kind of file View → Font → Choose a font file lists: TrueType and OpenType font files
 #, machine
@@ -3025,6 +3188,10 @@
 #. message or event log entry in the main window
 #, machine
 	from a magnet link	от магнитна връзка
+#. text in settingsio.rs
+#. Import settings: a setting from a newer version of MDM that this version doesn't know; it is kept, and used once MDM is updated
+#, machine
+	From a newer version: kept for later	От по-нова версия: запазва се за по-късно
 #. message or event log entry in the main window
 #, machine
 	from a page (yt-dlp)	от страница (yt-dlp)
@@ -3416,6 +3583,15 @@
 #. message or event log entry in the main window; text in the Options window
 #, machine
 	Import	Импортиране
+#. text in settingsio.rs
+#. button (and the phone's row): Options → Export / Import settings: reads settings from a file, then shows what they change
+#. the trailing ... means it is still going on: keep it
+#, machine
+	Import from a file...	Импортиране от файл...
+#. text in the Options window; text in settingsio.rs
+#. window title: the settings an import would change, shown before they are applied
+#, machine
+	Import settings	Импортиране на настройки
 #. button in the Options window
 #. the trailing ... means it opens a window: keep it
 #, machine
@@ -3451,6 +3627,9 @@
 #. {n} = a number (keep the braces as they are)
 #, machine
 	In this queue ({n})	В тази опашка ({n})
+#. text in settingsnames.rs
+#, machine
+	Incoming torrent connections	Входящи торент връзки
 #. text in standard windows
 #. a spin box's arrow, for screen readers: one more
 #, machine
@@ -3525,6 +3704,9 @@
 #. status while MDM downloads and checks the video tool (yt-dlp), once, on its first use
 #, machine
 	Installing the video tool…	Инсталиране на видео инструмента…
+#. text in settingsnames.rs
+#, machine
+	Interface size	Размер на интерфейса
 #. text in the Options window; text in phoneoptions.rs
 #. Options → Archives: where extracted files go
 #, machine
@@ -3789,6 +3971,10 @@
 #. window title (the interface language)
 #, machine
 	Language	Език
+#. text in settingsnames.rs
+#. Import settings: the subtitles' languages last chosen (codes such as en, de; "all" for every one)
+#, machine
+	Languages	Езици
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -3836,10 +4022,17 @@
 #. Options → Remote check box (off by default)
 #, machine
 	Let phones and computers on the local network control MDM	Разрешаване на телефони и компютри в локалната мрежа да контролират MDM
+#. text in settingsnames.rs
+#, machine
+	Let web pages use aria2 RPC (AriaNg in a browser tab)	Разрешаване на уеб страници да използват aria2 RPC (AriaNg в раздел на браузъра)
 #. checkbox in the Options window
 #. Options → Remote → aria2 RPC check box: web pages of other sites may call it (AriaNg opened in a browser tab); they still need the secret
 #, machine
 	Let web pages use it (AriaNg in a browser tab)	Разрешаване на уеб страници да го използват (AriaNg в раздел на браузъра)
+#. text in settingsio.rs
+#. Import settings: what a changed setting does (remote control, aria2 RPC, incoming torrent connections)
+#, machine
+	Lets other programs or devices reach MDM	Позволява на други програми или устройства да се свързват с MDM
 #. text in helpers.rs
 #. Video helpers: what the JavaScript runtime is for, after its name (yt-dlp is a program's name)
 #, machine
@@ -3870,6 +4063,9 @@
 #. checkbox in a dialog box
 #, machine
 	Limit all downloads together to	Ограничаване на всички изтегляния до
+#. text in settingsnames.rs
+#, machine
+	Limit for all downloads together	Общо ограничение за всички изтегляния
 #. text in phoneoptions.rs
 #. the phone's Settings → Connection → Download limits: the switch that turns the limits below on
 #, machine
@@ -4212,6 +4408,10 @@
 #. {site} = a web site's name such as "example.com" (keep the braces as they are)
 #, machine
 	MDM's browser isn't signed in to {site} yet. Sign in there, then tap Signed in, try again.	Браузърът на MDM все още не е влязъл в {site}. Влезте там, след което докоснете „Влязъл съм, опитайте отново“.
+#. text in settingsnames.rs
+#. Import settings: the public trackers' list MDM uses when none is typed
+#, machine
+	MDM's default list	Списък по подразбиране на MDM
 #. text in errors.rs
 #. error installing ffmpeg: the list of builds MDM accepts couldn't be read; {detail} = the technical detail, in English
 #, machine
@@ -4531,6 +4731,10 @@
 #. RSS feeds window, Download rules: words that make the rule skip an article
 #, machine
 	Must not contain:	Не трябва да съдържа:
+#. text in settingsnames.rs
+#. Import settings: Options → Regional: dates and times written the way chosen below
+#, machine
+	My own way	Потребителски формат
 #. option (radio button) in the Options window
 #, machine
 	My own way:	Мой собствен начин:
@@ -4601,16 +4805,27 @@
 #. the phone's Settings → Connection: the section of the User-Agent, the DNS, the proxy, the sites' logins and rules, the accounts
 #, machine
 	Network	Мрежа
+#. text in settingsnames.rs
+#, machine
+	Network adapter	Мрежов адаптер
 #. text in the Options window
 #, machine
 	Network adapter:	Мрежов адаптер:
 #. text in errors.rs
 #, machine
 	network error	мрежова грешка
+#. text in settingsio.rs
+#. Import settings: the new value names a folder on another computer (\\\\server\\share); it isn't looked at before Apply, as looking would reach that computer. {path} is the first one
+#, machine
+	Network path, not checked: {path}	Мрежов път, не е проверен: {path}
 #. text in the Add torrent window
 #. Own trackers: under the box
 #, machine
 	Never added to private torrents. Existing torrents stay as they are.	Никога не се добавят към частни торенти. Съществуващите торенти остават непроменени.
+#. text in settingsio.rs
+#. Options → Export / Import settings (and the phone's page): what the exported settings never hold
+#, machine
+	Never included: passwords and sign-ins (they stay in the system's keychain), addresses that carry a sign-in or a private key, the download list, and what belongs to this computer, such as window positions and trusted certificates.	Никога не се включват: пароли и данни за вход (остават в системното хранилище за ключове), адреси, съдържащи данни за вход или частен ключ, списъкът с изтегляния, както и данни, свързани с този компютър, като например позиции на прозорци и надеждни сертификати.
 #. text in the Options window
 #, machine
 	Never show it on these sites:	Никога не го показвайте на тези сайтове:
@@ -4678,6 +4893,10 @@
 #. button of the first start's setup window: the next step
 #, machine
 	Next	Напред
+#. text in settingsnames.rs
+#. Import settings: Options → Connection → DNS settings: the NextDNS configuration's ID
+#, machine
+	NextDNS ID	NextDNS ИД
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -4858,6 +5077,9 @@
 #. a download's Connection settings → Proxy: straight to the server, no proxy
 #, machine
 	No proxy	Без прокси
+#. text in settingsnames.rs
+#, machine
+	No proxy for video sites either	Без прокси и за сайтове с видео
 #. text in the Options window; text in phoneoptions.rs
 #, machine
 	No proxy/socks	Без прокси/socks
@@ -4976,6 +5198,10 @@
 #. Link grabber, a link's status: a Hugging Face repository or folder, or a GitHub release or tag, that isn't there. The sentence is the cell's hover tip
 #, machine
 	Not found	Не е намерено
+#. text in settingsio.rs
+#. Import settings: the new value names a folder or file that this computer doesn't have; {path} is the first one. Applied all the same
+#, machine
+	Not found on this computer: {path}	Не е намерено на този компютър: {path}
 #. value in a column's filter list in the download list
 #, machine
 	Not in a queue	Не е в опашка
@@ -5036,6 +5262,10 @@
 #. Allowed certificates table: short reason label
 #, machine
 	Not yet valid	Все още не е валиден
+#. text in the Options window
+#. column title: Import settings: what to know about a change (a folder not found here)
+#, machine
+	Note	Забележка
 #. text in a dialog box
 #. \\n starts a new line: break lines where they fit the translation
 #, machine
@@ -5077,6 +5307,14 @@
 #. text in the Scheduler window
 #, machine
 	November	Ноември
+#. text in the Options window
+#. column title: Import settings: the setting's value now
+#, machine
+	Now	В момента
+#. text in phonesettings.rs
+#. the phone's Import settings, under the value a setting gets: its value before
+#, machine
+	Now: {value}	Сега: {value}
 #. text in the Options window; text in phoneoptions.rs
 #, machine
 	Number	Номер
@@ -5139,6 +5377,10 @@
 #. a country's name (where a download's server is)
 #, machine
 	Oman	Оман
+#. text in settingsnames.rs
+#. Import settings: an on/off setting's value: on
+#, machine
+	On	Вкл.
 #. text in the Options window
 #. Options → Remote → aria2 RPC: on; {address} = the address programs are given (http://127.0.0.1:6800/jsonrpc)
 #, machine
@@ -5147,6 +5389,9 @@
 #. the Scheduler, under "Wake the computer to run this queue" (Windows): its power option "Allow wake timers" is off, on battery
 #, machine
 	On battery, Windows' power options don't allow wake timers	При захранване от батерия опциите за захранване на Windows не позволяват таймери за събуждане
+#. text in settingsnames.rs
+#, machine
+	On Double click	При двукратно щракване
 #. text in a download's progress window
 #, machine
 	on download stop/resume	при спиране/възобновяване на изтеглянето
@@ -5193,6 +5438,9 @@
 #. text in the Options window
 #, machine
 	One address per line; * stands for any text: example.com/private/*	Един адрес на ред; * означава произволен текст: example.com/private/*
+#. text in settingsnames.rs
+#, machine
+	One folder for every download	Отделна папка за всяко изтегляне
 #. text in the Options window
 #. Archive passwords window: how the list is used
 #, machine
@@ -5338,6 +5586,9 @@
 #. what a keyboard shortcut does in the Help menu's windows (About, updates, shortcuts, Tell a friend)
 #, machine
 	Open the selected download's menu	Отваряне на менюто на избраното изтегляне
+#. text in settingsnames.rs
+#, machine
+	Open the torrent port on the router	Отваряне на торент порта в маршрутизатора
 #. message or event log entry in the main window; text in the Add torrent window; text in torrentphone.rs
 #, machine
 	Open torrent file	Отваряне на торент файл
@@ -5384,6 +5635,10 @@
 #. text in the Options window; text in phoneoptions.rs
 #, machine
 	Other	Други
+#. text in the Options window; text in phonesettings.rs
+#. Import settings: heading over the rest of the changes
+#, machine
+	Other settings	Други настройки
 #. text in the Add torrent window
 #. Own trackers window title
 #, machine
@@ -5496,6 +5751,10 @@
 #. the phone's Add a link sheet, under the address until a link is in it
 #, machine
 	Paste or type a link: its file shows here	Поставете или въведете връзка: файлът ще се покаже тук
+#. text in settingsio.rs
+#. button (and the phone's row): Options → Export / Import settings: reads settings copied as text from the clipboard, then shows what they change
+#, machine
+	Paste text	Поставете текст
 #. text in the Checksum window
 #. why Verify / OK is greyed in Verify checksum
 #, machine
@@ -5562,6 +5821,9 @@
 #. a country's name (where a download's server is)
 #, machine
 	Philippines	Филипини
+#. text in settingsnames.rs
+#, machine
+	Phone: delete the finished files too	Телефон: изтриване и на завършените файлове
 #. text in a download's progress window
 #. tab title: the parts the torrent is made of
 #, machine
@@ -5570,6 +5832,10 @@
 #. a country's name (where a download's server is)
 #, machine
 	Pitcairn	Питкерн
+#. text in settingsnames.rs
+#. Import settings: DNS settings: ordinary DNS, neither over TLS nor over HTTPS
+#, machine
+	Plain DNS	Обикновен DNS
 #. text in the settings
 #. a way of asking a DNS, in its name in messages: "Cloudflare (plain DNS)"
 #, machine
@@ -5626,6 +5892,10 @@
 #. tooltip of the greyed Preview button in Download File Info
 #, machine
 	Preview isn't available yet	Прегледът все още не е наличен
+#. text in settingsnames.rs
+#. Import settings: View → Preview pane, shown or not
+#, machine
+	Preview pane	Панел за предварителен преглед
 #. text in phonebrowser.rs
 #. the phone's browser: a button, the match before
 #, machine
@@ -5686,6 +5956,28 @@
 #. page title in the Options window
 #, machine
 	Proxy / socks configuration	Конфигурация на прокси / socks
+#. text in settingsnames.rs
+#, machine
+	Proxy configuration script	Скрипт за конфигуриране на прокси
+#. text in settingsnames.rs
+#. Import settings: Options → Proxy / Socks: the proxy is used for ftp:// addresses
+#, machine
+	Proxy for FTP	Прокси за FTP
+#. text in settingsnames.rs
+#. Import settings: Options → Proxy / Socks: the proxy is used for http:// addresses
+#, machine
+	Proxy for HTTP	Прокси за HTTP
+#. text in settingsnames.rs
+#. Import settings: Options → Proxy / Socks: the proxy is used for https:// addresses
+#, machine
+	Proxy for HTTPS	Прокси за HTTPS
+#. text in settingsnames.rs
+#, machine
+	Proxy from the browser	Прокси от браузъра
+#. text in settingsnames.rs
+#. Import settings: Options → Proxy / Socks: the proxy server's port
+#, machine
+	Proxy port	Порт за прокси
 #. text in phoneoptions.rs
 #. the phone's Settings → Proxy / Socks: the manual proxy's address and port (and its login)
 #, machine
@@ -5697,6 +5989,14 @@
 #. label in the Options window
 #, machine
 	Proxy server address	Адрес на прокси сървър
+#. text in settingsnames.rs
+#. Import settings: Options → Proxy / Socks: HTTP, SOCKS4 or SOCKS5
+#, machine
+	Proxy type	Тип прокси
+#. text in settingsnames.rs
+#. Import settings: Options → Proxy / Socks: the user name the proxy is signed in to with (never its password)
+#, machine
+	Proxy user name	Потребителско име за прокси
 #. text in requestedit.rs
 #. Site rule: label before the proxy's user name (its login), under the proxy's address
 #, machine
@@ -5709,6 +6009,9 @@
 #. Torrent settings on a phone: the row of the public tracker list's address
 #, machine
 	Public tracker list	Списък с публични тракери
+#. text in settingsnames.rs
+#, machine
+	Public trackers list	Списък с публични тракери
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -5717,6 +6020,10 @@
 #. why Batch download's OK is greyed
 #, machine
 	Put a * in the address where the numbers or letters go	Поставете * в адреса, където отиват цифрите или буквите
+#. text in settingsnames.rs
+#. Import settings: subtitles put into the video file instead of beside it
+#, machine
+	Put into the video file	Вграждане във видеофайла
 #. text in phonesettings.rs; text in the Download video window; text in videophone.rs
 #. checkbox in Download video: the picture the site shows for the video (its thumbnail) goes into an audio-only download (MP3, M4A, Opus, FLAC) as its cover, which music players show
 #, machine
@@ -5787,6 +6094,11 @@
 #. the trailing ... means it is still going on: keep it
 #, machine
 	Reading {file}...	Четене на {file}...
+#. text in the Options window; text in phonesettings.rs
+#. Options → Export / Import settings: an import is being read
+#. the trailing ... means it is still going on: keep it
+#, machine
+	Reading...	Четене...
 #. text in helpers.rs
 #, machine
 	Reads a page and lists every quality the site offers, up to 4K, from YouTube, Vimeo and over a thousand other sites.	Прочита страница и изброява всяко качество, което сайтът предлага, до 4K, от YouTube, Vimeo и над хиляда други сайта.
@@ -5876,6 +6188,12 @@
 #. Options page title: control MDM from a phone or another computer on the local network
 #, machine
 	Remote control	Отдалечено управление
+#. text in settingsnames.rs
+#, machine
+	Remote control address	Адрес за дистанционно управление
+#. text in settingsnames.rs
+#, machine
+	Remote control port	Порт за дистанционно управление
 #. button in the Options window; text in phoneoptions.rs; text in remote.rs; button in rssdlg.rs
 #. verb: remove the item
 #. remote control page (on a phone): button: remove a download from the list
@@ -6024,6 +6342,10 @@
 #. {n} = a number (keep the braces as they are)
 #, machine
 	Running · {n}	Изпълнява се · {n}
+#. text in settingsio.rs
+#. Import settings: what a changed setting does (the 7-Zip program, yt-dlp's own config file)
+#, machine
+	Runs a program	Стартира програма
 #. text in batchphone.rs
 #. the phone's Batch download: the row choosing what the asterisk runs through (numbers or letters)
 #, machine
@@ -6143,6 +6465,10 @@
 #. label before the folder the torrent is saved in
 #, machine
 	Saved in	Записано в
+#. text in settingsio.rs
+#. Options → Export / Import settings: Export to a file saved them; {file} is the file's name
+#, machine
+	Saved to {file}.	Записано в {file}.
 #. text in a download's progress window
 #. a live stream's status: stopped, and what was recorded being made into the video file kept
 #. the trailing ... means it is still going on: keep it
@@ -6324,6 +6650,10 @@
 #. event log: File Properties: the download goes through the debrid account again
 #, machine
 	Set to download through the debrid account	Настроено за изтегляне чрез debrid акаунт
+#. text in the Options window
+#. column title: Import settings: the setting's name
+#, machine
+	Setting	Настройка
 #. text in extension.rs
 #. a check of Test browser integration: setting it up failed; {error} is the system's own message, in English
 #. {error} = an error message (keep the braces as they are)
@@ -6626,6 +6956,10 @@
 #. {site} = a web site's name such as "example.com" (keep the braces as they are)
 #, machine
 	Site: {site}	Сайт: {site}
+#. text in settingsnames.rs
+#. Import settings: a category's sites (it takes files only from them)
+#, machine
+	Sites	Сайтове
 #. text in the Options window
 #. tab title: user names and passwords for sites
 #, machine
@@ -6644,6 +6978,9 @@
 #. Allowed certificates window: explanation
 #, machine
 	Sites whose security certificate you chose to trust. Each entry is pinned to that certificate's SHA-256 fingerprint.	Сайтове, чийто сертификат за сигурност сте избрали да приемете. Всеки запис е свързан с SHA-256 отпечатъка на този сертификат.
+#. text in settingsnames.rs
+#, machine
+	Sites without the download button	Сайтове без бутон за изтегляне
 #. text in categories.rs
 #. label in the category window: the web sites a category takes files from
 #, machine
@@ -6681,10 +7018,17 @@
 #. a country's name (where a download's server is)
 #, machine
 	Slovenia	Словения
+#. text in settingsnames.rs
+#, machine
+	Smallest file taken over	Най-малък поет файл
 #. text in phonedl.rs
 #. the phone's sort dialog: the smallest files at the top
 #, machine
 	Smallest first	Първо най-малките
+#. text in settingsnames.rs
+#. Import settings: View → Text: smooth text (On) or the classic sharp look (Off)
+#, machine
+	Smooth text	Заглаждане на текста
 #. text in a dialog box
 #. button in the Download complete window: opens a menu of how long no Download complete window shows (30 minutes, 1 hour...)
 #, machine
@@ -7027,6 +7371,9 @@
 #. Sunday, as short as a calendar's column head (two letters in English)
 #, machine
 	Su	Нд
+#. text in settingsnames.rs
+#, machine
+	Subfolder levels read	Нива на подпапки за четене
 #. text in the Download video window; text in videophone.rs
 #. label before the list of a video's subtitle languages
 #, machine
@@ -7097,6 +7444,9 @@
 #. the language list's first row: follow the system's language (Windows', macOS', Linux's or Android's), named after it
 #, machine
 	System default ({language})	По подразбиране за системата ({language})
+#. text in settingsnames.rs
+#, machine
+	System font	Системен шрифт
 #. text in phonebrowser.rs
 #. the phone's browser: a button, the tabs (its count is drawn on it)
 #. the phone's browser: the tab switcher's heading for the usual tabs
@@ -7114,6 +7464,10 @@
 #. the phone's Link grabber: takes the page or links typed in the box above
 #, machine
 	Take its links	Вземете връзките му
+#. text in the Options window; text in phonesettings.rs
+#. Options → Export / Import settings: above Export to a file... and Copy as text
+#, machine
+	Take these settings to another computer or phone: save them in a file, or copy them as text to paste in a message or a note.	Прехвърлете тези настройки на друг компютър или телефон: запишете ги във файл или ги копирайте като текст, за да ги поставите в съобщение или бележка.
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -7167,6 +7521,9 @@
 #. a download's status while its archive (zip, 7z, rar) is read back and checked before the download counts as done; {percent} how far, e.g. "45%"
 #, machine
 	Testing the archive... ({percent})	Тестване на архива... ({percent})
+#. text in settingsnames.rs
+#, machine
+	Text size	Размер на текста
 #. text in the Scheduler window
 #. Thursday, as short as a calendar's column head (two letters in English)
 #, machine
@@ -7244,6 +7601,10 @@
 #. the phone's Browser page, until the app's own browser comes
 #, machine
 	The browser is coming soon	Браузърът скоро ще бъде наличен
+#. text in settingsnames.rs
+#. Import settings: no profile chosen: the browser's last used one
+#, machine
+	The browser's last used	Последно използваният от браузъра
 #. text in the settings
 #. an error: the browser's VPN or proxy extension logs in to its proxy itself, and MDM can't; Options → Proxy / Socks → Network adapter is where an adapter can be chosen
 #, machine
@@ -7267,6 +7628,10 @@
 #. message or event log entry in the main window
 #, machine
 	The clipboard holds no text. Copy some links, or a text with links in it, and try again.	Клипбордът не съдържа текст. Копирайте връзки или текст с връзки и опитайте отново.
+#. text in settingsio.rs
+#. Options → Export / Import settings: Paste text found no text on the clipboard
+#, machine
+	The clipboard holds no text. Copy the settings first.	Клипбордът не съдържа текст. Първо копирайте настройките.
 #. text in the Help menu's windows (About, updates, shortcuts, Tell a friend)
 #. Tell a friend: Copy failed (another program holds the clipboard)
 #, machine
@@ -7512,6 +7877,10 @@
 #. Site rule / a download's Connection settings: the number of connections typed is out of range; {max} is 32 (or 128)
 #, machine
 	The number of connections must be from 1 to {max}	Броят на връзките трябва да е от 1 до {max}
+#. text in settingsnames.rs
+#. Import settings: no 7-Zip program chosen: the one MDM finds
+#, machine
+	The one MDM finds	Откритият от MDM
 #. text in torrent_ownership.rs
 #. error when a torrent's output folder path cannot be used
 #, machine
@@ -7626,6 +7995,11 @@
 #. Options → Accounts: the service doesn't say whether the account is premium (Mega-Debrid, signed in with an API key); a free account's links are refused when downloading
 #, machine
 	the service doesn't say whether it is premium	услугата не указва дали акаунтът е премиум
+#. text in settingsio.rs
+#. Options → Export / Import settings: Export to a file failed; {error} is the system's reason
+#. {error} = an error message (keep the braces as they are)
+#, machine
+	The settings could not be saved: {error}	Настройките не можаха да се запишат: {error}
 #. text in the Download video window
 #. the phone's Download video page: the site's name couldn't be looked up (no internet, or a mistyped address)
 #, machine
@@ -7717,6 +8091,14 @@
 #. Options → Connection → DNS: the operating system's own DNS (the default)
 #, machine
 	The system's DNS	Системният DNS
+#. text in settingsnames.rs
+#. Import settings: View → Language follows the system's language
+#, machine
+	The system's language	Езикът на системата
+#. text in settingsnames.rs
+#. Import settings: Options → Regional: dates and times written as the system writes them
+#, machine
+	The system's way	Форматът на системата
 #. text in the Options window
 #. Options → Proxy / Socks: Test's server answered without saying the address it saw
 #, machine
@@ -7776,6 +8158,9 @@
 #. why a file can't be taken out of a ZIP on its server (#1775): the ZIP was replaced on the server after its files were listed; Zip preview is the window that lists them
 #, machine
 	the ZIP changed on the server since its files were listed: open its Zip preview again	ZIP архивът е променен на сървъра, откакто файловете му бяха изброени: отворете отново неговия Zip preview
+#. text in settingsnames.rs
+#, machine
+	Theme	Тема
 #. message or event log entry in the main window
 #. the kind of file View → Theme → Add a theme file lists: MDM's themes (TOML, JSON), Base16 schemes (YAML) and pywal's colors.json
 #, machine
@@ -7799,6 +8184,10 @@
 #. Send to device: why it was not sent: not enough free space on the device
 #, machine
 	there is not enough free space on it.	няма достатъчно свободно място на него.
+#. text in settingsio.rs
+#. Options → Export / Import settings: Paste text or Import from a file found nothing to read
+#, machine
+	There is nothing to import: the text is empty.	Няма нищо за импортиране: текстът е празен.
 #. text in extracting archives (a download's log, the Archive password window)
 #. why an archive wasn't extracted (after "Couldn't extract {name}: "); HatchZip is a program's name
 #, machine
@@ -7807,9 +8196,16 @@
 #. why a download's file could not be moved to another drive (after "The file could not be moved: "); {needed} and {free} are sizes ("1.2 GB")
 #, machine
 	there isn't enough free space there ({needed} needed, {free} free)	няма достатъчно свободно място там ({needed} са нужни, {free} са свободни)
+#. text in settingsio.rs
+#, machine
+	These settings are already the same here.	Тези настройки тук вече са същите.
 #. text in a download's progress window
 #, machine
 	These settings are unavailable when "Show download complete dialog" is turned on	Тези настройки са недостъпни, когато е включена опцията „Показване на диалоговия прозорец за завършено изтегляне“
+#. text in the Options window; text in phonesettings.rs
+#. Import settings: the settings were exported by a newer version of MDM
+#, machine
+	They come from a newer Mister Download Manager: what this version doesn't know is kept for when it is updated.	Те са от по-нова версия на Mister Download Manager: непознатите за тази версия параметри се запазват за след актуализирането ѝ.
 #. text in helpers.rs
 #, machine
 	They keep downloading if you close this window.	Изтеглянето им продължава, ако затворите този прозорец.
@@ -7933,10 +8329,17 @@
 #. a check of Test browser integration: a portable copy can't be connected
 #, machine
 	This is the installed copy, not a portable one	Това е инсталираното копие, а не преносимо
+#. text in settingsio.rs
+#, machine
+	This is too large to be Mister Download Manager settings.	Файлът е твърде голям, за да съдържа настройки на Mister Download Manager.
 #. text in errors.rs
 #. Zip preview (#1775): the address isn't a ZIP archive whose list of files MDM can read on the server
 #, machine
 	this isn't a ZIP archive MDM can look inside on the server: download the whole file	това не е ZIP архив, който MDM може да прегледа на сървъра: изтеглете целия файл
+#. text in settingsio.rs
+#. Options → Export / Import settings: what was pasted or picked is something else than settings copied or exported from Mister Download Manager
+#, machine
+	This isn't Mister Download Manager settings. Copy them with Copy as text, or save them with Export to a file, in the other MDM.	Това не са настройки на Mister Download Manager. Копирайте ги с „Копиране като текст“ или ги запишете с „Експортиране във файл“ в другия MDM.
 #. text in playlistdlg.rs
 #. in Download video, a playlist or channel that lists no video
 #, machine
@@ -8146,6 +8549,9 @@
 #. text in errors.rs
 #, machine
 	too many redirects	твърде много пренасочвания
+#. text in settingsnames.rs
+#, machine
+	Top speed for all downloads together	Обща максимална скорост за всички изтегляния
 #. text in phonesettings.rs
 #. the phone's Settings → Connection → Speed limiter: the most each download may take (its value in KB/s under it)
 #, machine
@@ -8155,6 +8561,9 @@
 #. noun: label before the torrent file or magnet link
 #, machine
 	Torrent	Торент
+#. text in settingsnames.rs
+#, machine
+	Torrent blocklist	Списък за блокиране на торенти
 #. text in the download list (sizes, speeds, status)
 #, machine
 	Torrent downloads (magnet links and .torrent files)	Торент изтегляния (магнитни връзки и .torrent файлове)
@@ -8163,6 +8572,9 @@
 #. title of the separate window listing a torrent's files
 #, machine
 	Torrent files	Торент файлове
+#. text in settingsnames.rs
+#, machine
+	Torrent port	Порт за BitTorrent
 #. message or event log entry in the main window; text in phonesettings.rs; window title in the Add torrent window; text in the Add torrent window
 #, machine
 	Torrent settings	Настройки на торент
@@ -8179,6 +8591,9 @@
 #. {error} = an error message (keep the braces as they are)
 #, machine
 	torrents could not start: {error}	торентите не можаха да се стартират: {error}
+#. text in settingsnames.rs
+#, machine
+	Torrents through the proxy	Торенти през прокси сървъра
 #. text in preview.rs
 #. label in the preview pane: the size of the selected downloads added up
 #, machine
@@ -8914,6 +9329,26 @@
 #. the phone's queue page: what happens when every download of the queue is done
 #, machine
 	When the queue is done	Когато опашката приключи
+#. text in settingsio.rs
+#. Import settings: what a changed setting does (the categories' folders)
+#, machine
+	Where downloads are saved	Къде се записват изтеглянията
+#. text in settingsio.rs
+#. Import settings: what a changed setting does (the proxy, DNS, site rules)
+#, machine
+	Where MDM's connections go	Накъде се насочват връзките на MDM
+#. text in settingsio.rs
+#. Import settings: what a changed setting does (the start download dialog)
+#, machine
+	Whether MDM asks before a download starts	Дали MDM да пита преди започване на изтегляне
+#. text in settingsio.rs
+#. Import settings: what a changed setting does (the browser whose cookies yt-dlp reads)
+#, machine
+	Which browser's sign-ins yt-dlp uses	Данните за вход на кой браузър да се използват от yt-dlp
+#. text in settingsio.rs
+#. Import settings: what a changed setting does (Click'n'Load and the sites allowed to use it)
+#, machine
+	Which sites may send links to MDM	Кои сайтове могат да изпращат връзки към MDM
 #. text in phonesystem.rs
 #. the phone's Help page: a question
 #, machine
@@ -9056,6 +9491,9 @@
 #. {version} = a version number (keep the braces as they are)
 #, machine
 	Your own program: {path} ({version})	Ваша собствена програма: {path} ({version})
+#. text in settingsnames.rs
+#, machine
+	Your own trackers	Ваши собствени тракери
 #. text in the Add torrent window
 #. Own trackers: above the multi-line box
 #, machine
