@@ -1125,6 +1125,8 @@ impl Conn {
         mdm_tools::proc::set_site_rules(&self.sites.rules);
         mdm_tools::proc::set_dns(self.dns.clone());
         mdm_tools::proc::set_route(self.route.clone());
+        // A video look-up's User-Agents, as the app keeps them (#2559).
+        mdm_tools::agents::use_tools_folder();
         *CONN.write().unwrap() = Some(self);
     }
 }

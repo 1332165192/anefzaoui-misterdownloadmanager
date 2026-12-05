@@ -5,6 +5,8 @@
 //! atomically, never downgrade, and keep the previous version for rollback. MDM keeps its own
 //! copies up to date by itself (`autoupdate`, #1544).
 
+// The browser identities a video look-up may ask with, and the list that keeps them current (#2559).
+pub mod agents;
 /// The helpers on Android: bundled in the APK, run through its Python (android.rs).
 #[cfg(target_os = "android")]
 pub mod android;

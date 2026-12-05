@@ -632,10 +632,59 @@ pub fn look_up(exe: &Path, url: &str, browser: &proc::FromBrowser) -> Result<Loo
 
 /// [`look_up`], with yt-dlp's answer as it gave it: the browser's quality menu keeps it for the
 /// download chosen there, which then doesn't read the page again (`video::Preloaded`).
+///
+/// A look-up that fails in a way another browser identity may fix is tried again as each of
+/// the current browsers' User-Agents, then as yt-dlp's own, within [`LOOK_UP_TIMEOUT`]; the one
+/// that worked is remembered for the site (`crate::agents`, #2559).
 pub fn look_up_kept(
     exe: &Path,
     url: &str,
     browser: &proc::FromBrowser,
+) -> Result<(Looked, proc::LookedUp), ProcError> {
+    crate::agents::refresh_soon();
+    let deadline = std::time::Instant::now() + LOOK_UP_TIMEOUT;
+    let site = crate::agents::site_of(url);
+    let first = browser.agent_for(url);
+    let remembered = site.as_deref().and_then(crate::agents::remembered);
+    let (list, source) = crate::agents::current();
+    let (found, learned) = crate::agents::try_agents(
+        first.as_deref(),
+        remembered.as_deref(),
+        &list.agents(),
+        deadline,
+        |pick, time| {
+            let browser = proc::FromBrowser {
+                agent: pick,
+                ..browser.clone()
+            };
+            let said = match (&browser.agent, browser.agent_for(url)) {
+                (_, None) => "yt-dlp's own".to_owned(),
+                (proc::AgentPick::Given(_), Some(ua)) => format!("{source}: {ua}"),
+                (_, Some(ua)) if browser.desktop_agent() == Some(ua.as_str()) => {
+                    format!("the browser's: {ua}")
+                }
+                (_, Some(ua)) => format!("remembered for the site: {ua}"),
+            };
+            tracing::info!("video look-up's User-Agent, {said}");
+            look_up_as(exe, url, &browser, time)
+        },
+    );
+    if let Some(site) = &site {
+        match &learned {
+            crate::agents::Learned::Remember(ua) => crate::agents::remember(site, ua),
+            crate::agents::Learned::Forget => crate::agents::forget(site),
+            crate::agents::Learned::Nothing => {}
+        }
+    }
+    found
+}
+
+/// One look-up of `url` as `browser` asks, within `time`.
+fn look_up_as(
+    exe: &Path,
+    url: &str,
+    browser: &proc::FromBrowser,
+    time: Duration,
 ) -> Result<(Looked, proc::LookedUp), ProcError> {
     let mut args: Vec<String> = [
         "-J",
@@ -649,7 +698,7 @@ pub fn look_up_kept(
     // Kept until yt-dlp has answered.
     let (theirs, _cookies) = browser.args(url)?;
     args.extend(theirs);
-    let out = match proc::look_up(exe, &args, url, LOOK_UP_TIMEOUT) {
+    let out = match proc::look_up(exe, &args, url, time) {
         Ok(out) => out,
         Err(ProcError::Failed { message, .. })
             if is_forbidden_lookup(&message) && browser.referer.is_some() =>
@@ -657,7 +706,7 @@ pub fn look_up_kept(
             let mut with_fetch = args;
             if let Some(extra) = sec_fetch_args(url, browser.referer.as_deref()) {
                 with_fetch.extend(extra);
-                proc::look_up(exe, &with_fetch, url, LOOK_UP_TIMEOUT)?
+                proc::look_up(exe, &with_fetch, url, time)?
             } else {
                 return Err(ProcError::Failed {
                     tool: "yt-dlp".into(),
@@ -2242,6 +2291,67 @@ mod tests {
             v.formats.len()
         );
         assert!(!heights.is_empty(), "no video in {:?}", v.title);
+    }
+
+    /// Live (#2559): `MDM_LIVE_YTDLP=<yt-dlp> MDM_LIVE_PAGE=<TikTok video page> cargo test -p
+    /// mdm-tools live_tries_another_identity -- --ignored --nocapture`. A first identity the
+    /// site refuses (here the phone's, which TikTok answers with "status code 0") is followed by
+    /// the list's, through yt-dlp itself, and the one that worked is what a look-up learns; the
+    /// video's formats then carry it, for the engine's download.
+    #[test]
+    #[ignore]
+    fn live_tries_another_identity() {
+        let exe =
+            std::path::PathBuf::from(std::env::var("MDM_LIVE_YTDLP").expect("MDM_LIVE_YTDLP"));
+        let page = std::env::var("MDM_LIVE_PAGE").expect("MDM_LIVE_PAGE");
+        let refused = "Mozilla/5.0 (Linux; Android 14; K; wv) AppleWebKit/537.36 \
+                       (KHTML, like Gecko) Version/4.0 Chrome/150.0.0.0 Mobile Safari/537.36";
+        let browser = proc::FromBrowser {
+            referer: Some(page.clone()),
+            ..Default::default()
+        };
+        let list = crate::agents::built_in().agents();
+        let mut asked = Vec::new();
+        let deadline = std::time::Instant::now() + LOOK_UP_TIMEOUT;
+        let (found, learned) =
+            crate::agents::try_agents(Some(refused), None, &list, deadline, |pick, time| {
+                let agent = match pick {
+                    proc::AgentPick::Auto => proc::AgentPick::Given(refused.into()),
+                    other => other,
+                };
+                let browser = proc::FromBrowser {
+                    agent,
+                    ..browser.clone()
+                };
+                let ua = browser.agent_for(&page);
+                let result = look_up_as(&exe, &page, &browser, time);
+                println!(
+                    "asked as {}: {}",
+                    ua.as_deref().unwrap_or("yt-dlp's own"),
+                    result
+                        .as_ref()
+                        .map_or_else(|e| e.to_string(), |_| "found".into())
+                );
+                asked.push(ua);
+                result
+            });
+        let (looked, out) = found.unwrap_or_else(|e| panic!("{e}"));
+        assert!(matches!(looked, Looked::Video(_)), "a list, not the video");
+        assert_eq!(asked.len(), 2, "the refused one, then the list's first");
+        assert_eq!(learned, crate::agents::Learned::Remember(list[0].clone()));
+        // Each format's headers, which MDM's engine sends for the stream (`streams`).
+        let answer: serde_json::Value = serde_json::from_slice(&out.json).unwrap();
+        let sent: Vec<String> = answer["formats"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter_map(|f| f["http_headers"]["User-Agent"].as_str().map(str::to_owned))
+            .collect();
+        println!("{} formats; their User-Agent: {sent:?}", sent.len());
+        assert!(
+            !sent.is_empty() && sent.iter().all(|ua| *ua == list[0]),
+            "{sent:?}"
+        );
     }
 
     /// Live (#2557): `MDM_LIVE_YTDLP=<yt-dlp> MDM_LIVE_PAGE=<TikTok video page> cargo test -p

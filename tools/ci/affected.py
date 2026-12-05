@@ -101,6 +101,8 @@ RULES = [
     Rule("fuzz/seeds/zip_directory/**", crates=("mdm-engine",), why="mdm-engine's tests read them"),
     Rule("fuzz/**", flags=("fuzz",), why="the fuzz targets"),
     Rule(".clusterfuzzlite/**", flags=("fuzz",), why="the fuzzing build"),
+    # The built-in User-Agent list a video look-up tries (#2559).
+    Rule("data/user-agents.json", crates=("mdm-tools",), why="include_str! in agents.rs"),
     # mdm-tools' tests read the FFmpeg build list.
     Rule("tools/release/ffmpeg-builds.txt", crates=("mdm-tools",), why="include_str! in ffmpeg.rs and mesa.rs"),
     # The version's truth table: mdm-version's tests and the extension's (displayVersion) read it.
@@ -166,6 +168,9 @@ INERT = [
     "tools/release/**",
     "tools/security/**",
     "tools/shots/**",
+    # Rebuilds data/user-agents.json: run by its own workflow, read by no crate; its tests run in
+    # ci.yml's checks job, which runs on every pull request.
+    "tools/useragents/**",
     "tools/demo-cli.ps1",
     "tools/ui-click.ps1",
 ]

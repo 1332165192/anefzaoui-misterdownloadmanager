@@ -176,23 +176,41 @@ async fn a_mirror_with_other_bytes_of_the_same_size_is_never_used() {
 /// A mirror whose copy is taken down midway: from then on it answers 410 to every request, while
 /// the answers it had already begun finish as they were (the lab's `refuse` turns away new
 /// requests only). Each connection asks once for its whole share (#2400), so the mirror is asked
-/// again only when a connection of its own comes back for more: here it is the faster source,
-/// as a mirror is meant to be, and its connections finish their shares first and come back to
-/// split the site's, which still have most of theirs ahead. (At the site's speed nobody came
-/// back: its four answers were all it was ever asked, and it never refused anything.)
+/// again only when its connection comes back for more, and that must not hang on timing: two
+/// connections, the site's (the probe, the first half) and the mirror's (the second half), and
+/// the site's answer stands still at 1 MiB until the mirror is dropped. The mirror's connection
+/// finishes its half, and the only work left is the site's stalled half: it splits it (its
+/// connection's speed falls the longer it stands still), or takes it over as a stalled one, and
+/// asks the mirror for it, however long the site's first answer took. That time sets how close
+/// to its end a part is still split (4 first-byte times): with eight connections at the site's
+/// own pace, a busy CI runner's slow first answer left none of its parts worth splitting when
+/// the mirror's connections came back, and the mirror was never asked again (the site's 250 ms
+/// `latency_ms` here made that happen every time).
 #[tokio::test]
 async fn a_mirror_that_fails_midway_is_dropped_and_the_others_finish() {
-    let own = server("rate=2M").await;
+    let own = server("rate=4M&latency_ms=250&stall_at=1M").await;
     let mirror = server("rate=8M&node=2").await;
     let dir = tempfile::tempdir().unwrap();
     let path = "/gen/16M/m.bin?seed=9";
-    let dl = start(&own, path, opts(&[&mirror], path), &dir);
-    let mut failed = false;
+    let mut options = opts(&[&mirror], path);
+    options.max_connections = 2;
+    let dl = start(&own, path, options, &dir);
+    let (mut failed, mut lifted) = (false, false);
+    // Never dropped (a bug): the site goes on anyway after a while, and the asserts below say what
+    // happened instead of the test hanging on the stall.
+    let give_up = std::time::Instant::now() + Duration::from_secs(60);
     let (last, file) = run(dl, |s| {
+        let Some(m) = s.mirrors.first() else { return };
         // Once it sent a good part, the mirror turns everything away.
-        if !failed && s.mirrors.first().is_some_and(|m| m.bytes >= 1 << 20) {
+        if !failed && m.bytes >= 1 << 20 {
             mirror.set_faults(Faults::parse("rate=8M&node=2&refuse=410").unwrap());
             failed = true;
+        }
+        // Dropped: the site's answer goes on, and the download finishes from it.
+        let dropped = matches!(m.state, MirrorState::Dropped(_));
+        if !lifted && ((failed && dropped) || std::time::Instant::now() > give_up) {
+            own.set_faults(Faults::parse("rate=4M&latency_ms=250").unwrap());
+            lifted = true;
         }
     })
     .await;

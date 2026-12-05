@@ -244,8 +244,15 @@ Everything below ships together, in version 0.5.0.
   gives a few seeds per variant and derives every other colour, so a role added later arrives
   in this look rather than the classic one
   ([#45](https://github.com/anefzaoui/misterdownloadmanager/issues/45))
+- ✅ Themes: the toolbar's Preview button drawn by every icon set (Luna, Aero, Aqua, Metro,
+  Adwaita, Breeze), mirrored in right-to-left languages, and each set's icon for the coming
+  "Delete the entries whose file is gone" button
+  ([#2574](https://github.com/anefzaoui/misterdownloadmanager/issues/2574))
 - ✅ Dark mode: grey notes and error texts readable (4.5:1), Options' failed checks no longer dark
   red on the dark dialog ([#45](https://github.com/anefzaoui/misterdownloadmanager/issues/45))
+- ✅ Drop-down lists open lined up with their box (left edges together, right edges in a
+  right-to-left language), their rows' pictures and names under the box's own; every label
+  beside a box on the box's text line
 - ✅ A minimized MDM keeps working: queues, the Scheduler, download limits, the kill switch and
   saving the list no longer wait for the window to be restored
 - ✅ Download video: every button fits its text in every language (German **ffmpeg installieren**
@@ -577,6 +584,9 @@ Everything below ships together, in version 0.6.0, the next release.
   drag and Shift+arrows, double-click for all of it, right-click Copy and Select all, Ctrl+C; a
   value cut with "..." copies whole; on the phone, hold a value to copy it
   ([#2566](https://github.com/anefzaoui/misterdownloadmanager/issues/2566), [discussion #2527](https://github.com/anefzaoui/misterdownloadmanager/discussions/2527))
+- ✅ Main window with a drawn title bar: its buttons at the window's top edge and the bar as tall
+  as the dialogs', no strip of the sizing frame above it (Aero's buttons hang from the top again)
+  ([#2555](https://github.com/anefzaoui/misterdownloadmanager/issues/2555))
 - ✅ A text in the interface's language is never held up while another language is unpacked
   (the window's lookups waited for it; a macOS test of a restart's start failed behind it)
 - ✅ The Windows setup checks that MDM can run (`--self-check`) and offers to install a missing
@@ -587,11 +597,22 @@ Everything below ships together, in version 0.6.0, the next release.
 - ✅ Tests never open the browser or another program on the computer they run on: the expired-link
   tests had opened their test server's page in the browser of whoever was using it
 - ✅ README: a first look at the Android app, coming soon to Google Play
+- ✅ Settings: **Options → Export / Import...** saves them in a file or copies them as text to paste
+  on another computer or phone, and reads either back, showing every change before it is made; no
+  passwords, download list or window places in it
+  ([#1891](https://github.com/anefzaoui/misterdownloadmanager/issues/1891))
+
 - ✅ Tests: the browser popup's icon test waits for the system's answer instead of a 5-second clock
 
 - ✅ Android: TikTok videos download from a page open in MDM's own browser; yt-dlp reads pages
   as a computer, not as the phone's browser
   ([#2557](https://github.com/anefzaoui/misterdownloadmanager/issues/2557))
+
+- ✅ Video look-ups try today's Chrome and Firefox when a site refuses one browser, remember what
+  works for each site, and keep the list current from a daily-rebuilt file in this repository
+  that holds only browsers proven on real TikTok, YouTube and Instagram videos with every yt-dlp
+  MDM runs (Windows, macOS, Linux, Android)
+  ([#2559](https://github.com/anefzaoui/misterdownloadmanager/issues/2559))
 
 - ✅ A server that allows one connection keeps it when the file takes a moment to get ready; the
   Android emulator test waits for a video's finished file, bounds every step and lets the app's
@@ -612,6 +633,12 @@ Everything below ships together, in version 0.6.0, the next release.
   fixed whatever the desktop's theme, every text at 4.5:1 or more
   ([#2466](https://github.com/anefzaoui/misterdownloadmanager/issues/2466))
 
+- ✅ Website: the feature pages, the questions and answers and the text for AI assistants say what version 0.6.0
+  brings, with seven new feature pages
+- ✅ Website: the home page shows what MDM does for you in seven blocks, each with a short silent
+  clip or a picture of MDM doing it (a still picture when the visitor asks for less motion); a
+  searchable "What's new in 0.6" page grouped the same way; MDM's own windows on the feature pages,
+  in light and dark
 - ✅ Builds between releases say `0.6.0-pre.1` (About, the title, crash reports, the
   Linux packages as `0.6.0~pre.1`, the add-on), from one version source; a pre-release is never
   released ([#2471](https://github.com/anefzaoui/misterdownloadmanager/issues/2471))
@@ -743,6 +770,11 @@ Everything below ships together, in version 0.6.0, the next release.
   disk: MDM keeps the piece map when a finished torrent leaves the session (when sharing is off or
   a seeding limit is reached) and removes it on delete, Recheck, or file replacement
   ([#2079](https://github.com/anefzaoui/misterdownloadmanager/issues/2079))
+- ✅ Torrents share after they finish, with guard rails: asked once in plain words (Yes / No) the
+  first time a torrent finishes, stopping at a share ratio of 1.00, using at most half of the
+  measured upload speed, and paused on metered connections (mobile data, hotspots; Wi-Fi only on
+  Android); each one changeable in Torrent settings
+  ([discussion #2577](https://github.com/anefzaoui/misterdownloadmanager/discussions/2577))
 - ✅ The browser add-on's Download video button over TikTok's videos in Chromium browsers (a player
   that paints its picture on a canvas over a transparent video), checked logged out on a video's own
   page and its feed at Facebook, X, LinkedIn, Reddit, TikTok and Dailymotion
@@ -1170,6 +1202,14 @@ Everything below ships together, in version 0.6.0, the next release.
   screen, and its two editions: Google Play without YouTube downloads, the APK with them, both
   coming with 0.6.0), the app on the home page, a band asking for a star on GitHub with the
   repository's count, and a band on every page about what 0.6 brings, closed with one click
+- ✅ Website: the Android app's two buttons (Google's own Google Play badge in each language,
+  "coming soon" beside it, and a matching button for the APK), the app's own band on the home page
+  with its eight pictures opening full size, the downloads board on the Android page, Android in
+  the download menu and on the download page (the APK for any phone, then one per kind of phone),
+  fonts of their own for Arabic, Persian, Russian, Ukrainian, Hindi, Bengali, Thai, Chinese,
+  Japanese and Korean (loaded only on their pages), and a new top band
+- ✅ Website: under the Android buttons, a crying face for "No YouTube downloads" and a heart-eyes
+  face for "YouTube downloads too" (Microsoft's Fluent Emoji)
 - 🔄 Website: the star count read live by the stats service (written; live once the service is next deployed)
 - 🔄 Website: a page asked for with `Accept: text/markdown` answered in Markdown (the Worker is
   written, not switched on)
@@ -2821,6 +2861,10 @@ Everything below ships together, in version 0.6.0, the next release.
   phone, and its ffmpeg is no longer unpacked a second time after an install; every video
   feature tested against it in an Android emulator
   ([#2349](https://github.com/anefzaoui/misterdownloadmanager/issues/2349))
+- ✅ Tests: three checks that failed now and then on busy CI runners hold there: the mirror that
+  fails midway is always asked again, however slow the site's first answer; the Refresh download
+  address check accepts a download that already finished when it looks; and the slow-flush check
+  judges the disk it models, not the runner's own busy disk
 
 ## Being worked on
 

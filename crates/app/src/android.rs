@@ -209,7 +209,8 @@ pub trait Host: Send + Sync + 'static {
     fn ui(&self, _what: &str, _arg: Option<&str>) {}
     /// A question to the activity that answers (`Platform.call`): `notifyState` (`on`, `ask`:
     /// never asked yet, or `off`), `notifyAsk` (Android's question, once), `online` (`1` or
-    /// `0`), `shareText` (Android's share sheet with `arg`).
+    /// `0`), `metered` (`1,mobile`, `0,wifi`: the active network metered or not, and its kind;
+    /// empty without one), `shareText` (Android's share sheet with `arg`).
     fn query(&self, _what: &str, _arg: Option<&str>) -> Result<Option<String>, String> {
         Err("not answered here".into())
     }
@@ -288,6 +289,18 @@ pub fn exact_alarms() -> bool {
 /// alarms. False when the phone has no such page.
 pub fn ask_exact_alarms() -> bool {
     host().is_some_and(|h| h.query("exactAlarmsAsk", None).is_ok())
+}
+
+/// The phone's active network (#2577, `crate::metered`): metered unless it is Wi-Fi or Ethernet
+/// that Android doesn't call metered (a phone shares over Wi-Fi only), and its kind ("wifi",
+/// "mobile") as its name. None without an active network or the activity's answer.
+pub fn network_state() -> Option<crate::metered::NetState> {
+    let answer = query("metered", None)?;
+    let (metered, kind) = answer.split_once(',')?;
+    Some(crate::metered::NetState {
+        metered: metered != "0",
+        network: kind.to_owned(),
+    })
 }
 
 /// Whether the phone has a network that reaches the internet (Android's view of it), read

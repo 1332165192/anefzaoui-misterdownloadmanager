@@ -94,6 +94,95 @@ impl TorrentSpec {
     }
 }
 
+/// What a finished torrent's sharing is doing now (#2577), for its row and its progress window.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub enum ShareNow {
+    /// Not shared (it stopped, a limit was reached, or sharing is off).
+    #[default]
+    Off,
+    /// Shared, until the share ratio `stops_at` (None: no ratio limit).
+    On { stops_at: Option<f64> },
+    /// Paused while the connection is metered (`crate::metered`).
+    Metered,
+    /// Waiting, not shared, for the answer to "Keep sharing?".
+    Asking,
+}
+
+impl ShareNow {
+    /// The list's Status for a finished torrent (None: "Complete", as any download).
+    pub fn text(self) -> Option<String> {
+        match self {
+            ShareNow::Off | ShareNow::Asking => None,
+            ShareNow::On { stops_at: None } => {
+                // i18n: a finished torrent's status in the list: it is being shared (uploaded) to other people now
+                Some(crate::i18n::t("Sharing").to_owned())
+            }
+            ShareNow::On { stops_at: Some(r) } => Some(crate::i18n::fmt(
+                // i18n: a finished torrent's status in the list: it is being shared (uploaded) to other people now, and stops by itself at the share ratio {ratio} (e.g. 1.00: once it has sent as much as it downloaded). Short: the Status column is narrow
+                crate::i18n::t("Sharing · stops at {ratio}"),
+                &[("ratio", &crate::i18n::decimal(r, 2))],
+            )),
+            ShareNow::Metered => Some(
+                // i18n: a finished torrent's status in the list: its sharing (uploading to others) is paused because the internet connection is metered (mobile data, a hotspot). Very short, about 16 letters: the Status column is narrow and cuts longer text
+                crate::i18n::t("Paused (metered)").to_owned(),
+            ),
+        }
+    }
+
+    /// Being shared, or paused for a metered connection: Stop stops it.
+    pub fn stoppable(self) -> bool {
+        matches!(self, ShareNow::On { .. } | ShareNow::Metered)
+    }
+}
+
+/// The progress window's "Sharing" row (#2577): a finished torrent's sharing now; else what
+/// it will do once it finishes (`shares`: Keep sharing on and answered; `asked`: "Keep
+/// sharing?" answered; `stops_at`: the share ratio limit).
+pub fn sharing_row(
+    now: ShareNow,
+    finished: bool,
+    shares: bool,
+    asked: bool,
+    stops_at: Option<f64>,
+) -> String {
+    let t = |s: &'static str| crate::i18n::t(s).to_owned();
+    if finished {
+        return match now {
+            ShareNow::On { .. } => now.text().unwrap_or_default(),
+            // i18n: a finished torrent's sharing in its progress window: paused because the connection is metered (mobile data, a hotspot)
+            ShareNow::Metered => t("Paused while the connection is metered"),
+            // i18n: a finished torrent's sharing in its progress window: it waits for the answer to "Keep sharing?"
+            ShareNow::Asking => t("Waiting for your answer"),
+            // i18n: a finished torrent's sharing in its progress window: it isn't shared now
+            ShareNow::Off => t("Not sharing"),
+        };
+    }
+    match (shares, asked, stops_at) {
+        (true, _, Some(r)) => crate::i18n::fmt(
+            // i18n: a torrent's sharing in its progress window, while it downloads: it goes on after the download finishes, until the share ratio {ratio} (e.g. 1.00)
+            crate::i18n::t("Goes on after the download finishes, until a share ratio of {ratio}"),
+            &[("ratio", &crate::i18n::decimal(r, 2))],
+        ),
+        // i18n: a torrent's sharing, when Torrent settings keep it on
+        (true, _, None) => t("Goes on after the download finishes"),
+        // i18n: a torrent's sharing in its progress window, while it downloads: MDM asks whether to keep sharing once it finishes (asked once)
+        (false, false, _) => t("You are asked when the download finishes"),
+        (false, true, _) => t("Stops when the download finishes"),
+    }
+}
+
+/// How a torrent's run shares once it finishes.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Sharing {
+    /// It goes on sharing (Keep sharing, answered yes; or a finished torrent started by hand).
+    Keep,
+    /// It stops, like any download.
+    Stop,
+    /// Never answered (#2577): it waits finished, paused and not shared, for "Keep sharing?"
+    /// (`Host::take_waiting`).
+    Ask,
+}
+
 /// Torrent settings' seeding limits (`Settings::sharing_limits`).
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct SharingLimits {
@@ -693,6 +782,9 @@ pub struct Host {
     busy: Arc<Mutex<HashSet<String>>>,
     /// What each finished action says, by info hash, for its event log (`take_outcomes`).
     outcomes: Arc<Mutex<Vec<Outcome>>>,
+    /// The torrents that finished waiting for "Keep sharing?" (#2577, `Sharing::Ask`), paused
+    /// in the session, by info hash, until the app takes them (`take_waiting`).
+    waiting: Arc<Mutex<Vec<String>>>,
     deleting: Arc<Mutex<HashMap<String, Vec<PathBuf>>>>,
     initializing: Arc<Mutex<HashMap<String, OwnershipReady>>>,
 }
@@ -762,6 +854,7 @@ impl Host {
             upload: Arc::new(Mutex::new(None)),
             busy: Arc::new(Mutex::new(HashSet::new())),
             outcomes: Arc::new(Mutex::new(Vec::new())),
+            waiting: Arc::new(Mutex::new(Vec::new())),
             deleting: Arc::new(Mutex::new(HashMap::new())),
             initializing: Arc::new(Mutex::new(HashMap::new())),
         };
@@ -1098,6 +1191,42 @@ impl Host {
             let _ = tx.send((final_res, sharing_error));
         });
         Ok(())
+    }
+
+    /// The torrents that finished, paused, waiting for "Keep sharing?" since last asked, by
+    /// info hash (#2577).
+    pub fn take_waiting(&self) -> Vec<String> {
+        std::mem::take(&mut *self.waiting.lock().unwrap())
+    }
+
+    /// Pause (`on` false) or share again (`on` true) finished torrents in the session, by info
+    /// hash: a metered connection's pause (#2577), and the answer to "Keep sharing?" for one
+    /// waiting for it. One no longer in the session is left out.
+    pub fn hold_sharing(&self, rt: &tokio::runtime::Handle, hashes: Vec<String>, on: bool) {
+        let Some(t) = self.get() else {
+            return;
+        };
+        if hashes.is_empty() {
+            return;
+        }
+        rt.spawn(async move {
+            for h in hashes {
+                if !t.has(&h) {
+                    continue;
+                }
+                let done = if on {
+                    t.resume(&h).await
+                } else {
+                    t.pause(&h).await
+                };
+                if let Err(e) = done {
+                    tracing::info!(
+                        "torrents: {h} was not {}: {e}",
+                        if on { "resumed" } else { "paused" }
+                    );
+                }
+            }
+        });
     }
 
     /// The finished actions' outcomes since last asked, by info hash.
@@ -1760,8 +1889,10 @@ pub struct Run {
     hash: String,
     url: url::Url,
     stopped: Arc<Mutex<bool>>,
-    /// Keep sharing once finished (D-018; off by default).
-    keep_sharing: bool,
+    /// What it does once finished (D-018, #2577).
+    sharing: Sharing,
+    /// Where it tells it finished waiting for "Keep sharing?" (`Host::waiting`).
+    waiting: Arc<Mutex<Vec<String>>>,
     /// Where its files are (`TorrentSpec::folder`).
     folder: PathBuf,
     /// Its files' Mark-of-the-Web (#40): 0 not yet, 1 once librqbit created them, 2 finished.
@@ -1820,7 +1951,7 @@ impl Run {
         item: &crate::model::Item,
         known: HashSet<String>,
         limit: Option<u64>,
-        keep_sharing: bool,
+        sharing: Sharing,
         protected: Vec<PathBuf>,
     ) -> Run {
         let spec = item.torrent.as_ref().expect("torrent run has a spec");
@@ -1829,6 +1960,7 @@ impl Run {
         let own = Arc::new(Mutex::new((limit, spec.upload_limit)));
         let order = Arc::new(Mutex::new(spec.order()));
         let busy = host.busy.clone();
+        let waiting = host.waiting.clone();
         let (out, host, spec2, own2) = (state.clone(), host.clone(), spec.clone(), own.clone());
         let order2 = order.clone();
         rt.spawn(async move {
@@ -1893,7 +2025,8 @@ impl Run {
             hash: spec.hash.clone(),
             url,
             stopped: Arc::new(Mutex::new(false)),
-            keep_sharing,
+            sharing,
+            waiting,
             folder: spec.folder.clone(),
             marked: Arc::new(std::sync::atomic::AtomicU8::new(0)),
             limit: own,
@@ -2002,12 +2135,29 @@ impl Run {
         };
         s.error = st.error;
         self.mark_when(&t, st.phase);
-        // Done: it stops sharing (a download manager finishes downloads; D-018), unless the
-        // person chose to keep sharing.
-        if s.state == State::Done && !self.keep_sharing {
-            self.release_in_background(&t);
+        // Done: it goes on sharing when the person said yes (D-018 as changed in #2577: on,
+        // with guard rails), stops when they said no, and, never asked yet, waits paused, not
+        // shared, for the answer.
+        if s.state == State::Done {
+            match self.sharing {
+                Sharing::Keep => {}
+                Sharing::Stop => self.release_in_background(&t),
+                Sharing::Ask => self.hold_for_answer(&t),
+            }
         }
         s
+    }
+
+    /// Paused in the session (not released: Yes shares it at once), and told to the app once.
+    fn hold_for_answer(&self, t: &Arc<Torrents>) {
+        if self
+            .releasing
+            .swap(true, std::sync::atomic::Ordering::AcqRel)
+        {
+            return;
+        }
+        self.waiting.lock().unwrap().push(self.hash.clone());
+        self.pause_in_background(t);
     }
 
     fn pause_in_background(&self, t: &Arc<Torrents>) {
@@ -2761,6 +2911,57 @@ mod tests {
     }
 
     /// #357: the ratio the list and the General tab share, and the seeding limit's.
+    /// #2577: with the new default limit, sharing stops once it has sent as much as it has.
+    #[test]
+    fn sharing_stops_at_a_ratio_of_one_by_default() {
+        let limits = crate::settings::Settings::default().sharing_limits();
+        let mut spec = a_spec();
+        spec.uploaded = 999;
+        assert_eq!(sharing_limit_reached(&spec, 1000, limits), None);
+        spec.uploaded = 1000;
+        assert_eq!(
+            sharing_limit_reached(&spec, 1000, limits),
+            Some(Reached::Ratio(1.0))
+        );
+    }
+
+    /// #2577: a finished torrent's row says whether it shares, and why not.
+    #[test]
+    fn a_finished_torrents_sharing_in_words() {
+        assert_eq!(ShareNow::Off.text(), None);
+        assert_eq!(ShareNow::Asking.text(), None);
+        assert_eq!(
+            ShareNow::On {
+                stops_at: Some(1.0)
+            }
+            .text()
+            .as_deref(),
+            Some("Sharing · stops at 1.00")
+        );
+        assert_eq!(
+            ShareNow::On { stops_at: None }.text().as_deref(),
+            Some("Sharing")
+        );
+        // Whole in the Status column at its default width (#2584's review).
+        assert_eq!(
+            ShareNow::Metered.text().as_deref(),
+            Some("Paused (metered)")
+        );
+        assert!(ShareNow::Metered.stoppable() && !ShareNow::Asking.stoppable());
+        assert_eq!(
+            sharing_row(ShareNow::Off, false, false, false, None),
+            "You are asked when the download finishes"
+        );
+        assert_eq!(
+            sharing_row(ShareNow::Off, false, true, true, Some(1.0)),
+            "Goes on after the download finishes, until a share ratio of 1.00"
+        );
+        assert_eq!(
+            sharing_row(ShareNow::Off, false, false, true, Some(1.0)),
+            "Stops when the download finishes"
+        );
+    }
+
     #[test]
     fn a_torrents_share_ratio() {
         assert_eq!(share_ratio(0, 0), 0.0);

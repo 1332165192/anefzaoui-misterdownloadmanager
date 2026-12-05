@@ -271,7 +271,7 @@ impl Batch {
         text(
             &p,
             o.x + 11.0,
-            o.y + 86.0,
+            o.y + 85.0,
             crate::i18n::t("Address"),
             LIGHT_TEXT(),
         );

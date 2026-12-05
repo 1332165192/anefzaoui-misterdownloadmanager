@@ -49,6 +49,8 @@ windows on the computer or see your folders.
 
 ## Send a download to another device
 
+<!--@coming 0.6.0-->
+
 Right-click a download, choose **Send to**, and pick a paired phone or computer: it downloads
 there instead. Pair once in **Options → Remote → Send to devices...**: the MDMs on your network
 are listed, no address to type, and you enter the code the other one shows. A download that
@@ -64,3 +66,10 @@ your home network, such as WireGuard or Tailscale; with Tailscale, choose its ad
 private networks, or the phone can't reach MDM.
 
 To run MDM on a home server instead, see [Server mode](/features/server.html).
+
+<!--@coming 0.6.0-->
+
+## More about Send to
+
+The new [Send to](/features/send-to.html) page shows how pairing works, what is sent and the
+limits.

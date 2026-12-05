@@ -7480,3 +7480,71 @@ mod fileclip_tests {
         assert!(super::copied_files(&[std::path::Path::new("relative.zip")]).is_none());
     }
 }
+
+/// The connection as NetworkManager describes it (#2577, `crate::metered`): metered when its
+/// `Metered` says yes or guesses yes (a phone's hotspot, a mobile modem, a connection marked so),
+/// and the primary connection's name. None without NetworkManager (on the system bus within 5 s):
+/// nothing counts as metered then.
+#[cfg(target_os = "linux")]
+pub fn network_state() -> Option<crate::metered::NetState> {
+    use std::sync::Mutex;
+    use zbus::blocking::{Connection, Proxy};
+    use zbus::zvariant::{OwnedObjectPath, OwnedValue};
+    const NM: &str = "org.freedesktop.NetworkManager";
+    // One connection to the system bus, made again only after it failed.
+    static CONN: Mutex<Option<Connection>> = Mutex::new(None);
+    let mut held = CONN
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    let conn = match held.as_ref() {
+        Some(c) => c.clone(),
+        None => {
+            let c = zbus::blocking::connection::Builder::system()
+                .and_then(|b| b.method_timeout(std::time::Duration::from_secs(5)).build())
+                .ok()?;
+            *held = Some(c.clone());
+            c
+        }
+    };
+    drop(held);
+    let get = |path: &str, iface: &str, name: &str| -> zbus::Result<OwnedValue> {
+        let props: Proxy<'_> = zbus::blocking::proxy::Builder::new(&conn)
+            .destination(NM)?
+            .path(path)?
+            .interface("org.freedesktop.DBus.Properties")?
+            .cache_properties(zbus::proxy::CacheProperties::No)
+            .build()?;
+        props.call("Get", &(iface, name))
+    };
+    let metered = match get("/org/freedesktop/NetworkManager", NM, "Metered") {
+        Ok(v) => u32::try_from(v).unwrap_or(0),
+        Err(e) => {
+            tracing::debug!("metered: no answer from NetworkManager ({e})");
+            if !matches!(e, zbus::Error::MethodError(..)) {
+                *CONN
+                    .lock()
+                    .unwrap_or_else(std::sync::PoisonError::into_inner) = None;
+            }
+            return None;
+        }
+    };
+    let network = get("/org/freedesktop/NetworkManager", NM, "PrimaryConnection")
+        .ok()
+        .and_then(|v| OwnedObjectPath::try_from(v).ok())
+        .filter(|p| p.as_str() != "/")
+        .and_then(|p| {
+            get(
+                p.as_str(),
+                "org.freedesktop.NetworkManager.Connection.Active",
+                "Id",
+            )
+            .ok()
+        })
+        .and_then(|v| String::try_from(v).ok())
+        .unwrap_or_default();
+    // NMMetered: 1 yes, 3 guessed yes (0 unknown, 2 no, 4 guessed no).
+    Some(crate::metered::NetState {
+        metered: matches!(metered, 1 | 3),
+        network,
+    })
+}
