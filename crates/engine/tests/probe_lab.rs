@@ -183,8 +183,22 @@ async fn probe_c_max_conns() {
 }
 
 /// (d) A speed limit is on: the measured speed would be the limit, not
-/// the host — no probing, and nothing is recorded as an optimum. The
-/// download opens its connections as it always has.
+/// the host — no probing, and nothing is recorded as an optimum (the
+/// maintainer's caution on the approved sketch, #1240 comment
+/// 6961812724: never probe under a speed limit or a debrid cap).
+/// How many connections the download itself opens under a limit is the
+/// planner's own call, not this scenario's contract: upstream #2400
+/// (044be096, "connections ask only for what they need") made the
+/// planner stop splitting parts a connection finishes quickly at the
+/// current pace (`worth_splitting`), so under a 2 MiB/s limit a 16 MiB
+/// download now settles at 2 concurrent connections where it used to
+/// open 5 (bisected 2026-12-05: parent 39b332d3 -> 5, 044be096 -> 2;
+/// the limited time is unchanged, ~8.4 s either way). An earlier
+/// version of this test asserted max_conc >= 4 ("connections opened as
+/// usual"); that encoded the old planner's habit, not a design rule,
+/// so the floor is gone. What stays asserted: nothing is learned, the
+/// limit really applies, and probing never pushes concurrency past
+/// the configured maximum.
 #[tokio::test]
 async fn probe_d_speed_limit() {
     let s = server("").await;
@@ -205,8 +219,8 @@ async fn probe_d_speed_limit() {
         r1.secs
     );
     assert!(
-        r1.max_conc >= 4,
-        "no probing: connections opened as usual, max_conc={}",
+        r1.max_conc <= 8,
+        "no probing: never more than the configured 8 connections, max_conc={}",
         r1.max_conc
     );
 }
