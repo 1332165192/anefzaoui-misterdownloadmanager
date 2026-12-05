@@ -620,6 +620,8 @@ Everything below ships together, in version 0.6.0, the next release.
   fixed whatever the desktop's theme, every text at 4.5:1 or more
   ([#2466](https://github.com/anefzaoui/misterdownloadmanager/issues/2466))
 
+- ✅ Website: the feature pages, the questions and answers and the text for AI assistants say what version 0.6.0
+  brings, with seven new feature pages; the "What's new" page and the home blocks follow
 - ✅ Builds between releases say `0.6.0-pre.1` (About, the title, crash reports, the
   Linux packages as `0.6.0~pre.1`, the add-on), from one version source; a pre-release is never
   released ([#2471](https://github.com/anefzaoui/misterdownloadmanager/issues/2471))
