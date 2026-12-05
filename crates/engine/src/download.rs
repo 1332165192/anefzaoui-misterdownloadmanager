@@ -6533,8 +6533,9 @@ pub fn sec_fetch_site(origin: Option<&Url>, target: &Url) -> &'static str {
     "cross-site"
 }
 
-/// Best-effort registrable domain (`eTLD+1`) for `Sec-Fetch-Site` comparison.
-fn registrable_domain(host: &str) -> &str {
+/// Best-effort registrable domain (`eTLD+1`): for `Sec-Fetch-Site` comparison, and the site a
+/// video look-up remembers its User-Agent for (`mdm_tools::agents`).
+pub fn registrable_domain(host: &str) -> &str {
     let host = host.trim_end_matches('.');
     let mut parts = host.rsplit('.');
     let Some(tld) = parts.next() else {

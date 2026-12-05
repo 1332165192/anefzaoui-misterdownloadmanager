@@ -466,6 +466,16 @@ pub fn set_proxy(proxy: mdm_engine::Proxy) {
     }
 }
 
+/// MDM's own engine as the helpers' connection is set (the app's proxy, DNS and adapter), for
+/// what MDM fetches for them itself (the browsers' User-Agent list, `crate::agents`).
+pub(crate) fn helper_net() -> mdm_engine::Options {
+    mdm_engine::Options {
+        dns: dns(),
+        route: ROUTE.read().unwrap().clone(),
+        ..crate::net(PROXY.read().unwrap().clone())
+    }
+}
+
 /// The site rules that set a proxy (#1960, Options → Connection → Site rules): a helper's run for
 /// a page they name goes through the rule's proxy (or straight to the site) instead of
 /// [`PROXY`], as that page's downloads do.
@@ -812,6 +822,22 @@ pub struct FromBrowser {
     /// The signed-in Google account a YouTube page used, when not the browser's first one
     /// ([`google_account_args`]).
     pub google: Option<mdm_ipc::GoogleAccount>,
+    /// Which User-Agent yt-dlp asks with ([`FromBrowser::agent_for`]): chosen by a look-up's
+    /// tries (`crate::agents::try_agents`, #2559), else as before.
+    pub agent: AgentPick,
+}
+
+/// The User-Agent yt-dlp is told to ask with.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub enum AgentPick {
+    /// The browser's own (a computer's), else the one that last worked for the site
+    /// (`crate::agents::remembered`), else yt-dlp's own.
+    #[default]
+    Auto,
+    /// This one (from the list of current browsers, `crate::agents`).
+    Given(String),
+    /// yt-dlp's own: no `--user-agent`.
+    Own,
 }
 
 /// A private cookie file in the Netscape format yt-dlp's `--cookies` reads, removed when
@@ -824,25 +850,43 @@ impl Drop for CookieFile {
     }
 }
 
+fn given(s: &Option<String>) -> Option<&str> {
+    s.as_deref().map(str::trim).filter(|s| !s.is_empty())
+}
+
 impl FromBrowser {
+    /// The browser's own User-Agent when yt-dlp may ask with it: a computer's.
+    ///
+    /// A phone's browser asks as a phone (MDM's own on Android: its WebView's User-Agent), and
+    /// a site answers a phone with its mobile page, which yt-dlp's readers, written for the
+    /// pages computers get, may find nothing in: TikTok's has no video data ("Video not
+    /// available, status code 0", #2557).
+    pub fn desktop_agent(&self) -> Option<&str> {
+        given(&self.user_agent).filter(|ua| !is_mobile_agent(ua))
+    }
+
+    /// The User-Agent yt-dlp asks `url`'s page with ([`AgentPick`]); None: its own. The Referer
+    /// and cookies go whichever it is. The stream's download follows it: MDM's engine sends the
+    /// headers yt-dlp gives each format (`streams`), which carry it.
+    pub fn agent_for(&self, url: &str) -> Option<String> {
+        match &self.agent {
+            AgentPick::Given(ua) => Some(ua.clone()),
+            AgentPick::Own => None,
+            AgentPick::Auto => self.desktop_agent().map(str::to_owned).or_else(|| {
+                crate::agents::site_of(url).and_then(|site| crate::agents::remembered(&site))
+            }),
+        }
+    }
+
     /// yt-dlp's arguments for `url`'s page, and the cookie file they name. Cookies never go on
     /// the command line, where other programs can read them.
     pub fn args(&self, url: &str) -> Result<(Vec<String>, Option<CookieFile>), ProcError> {
-        fn given(s: &Option<String>) -> Option<&str> {
-            s.as_deref().map(str::trim).filter(|s| !s.is_empty())
-        }
         let mut args = Vec::new();
         if let Some(r) = given(&self.referer) {
             args.extend(["--referer".to_owned(), safe(r)?.to_owned()]);
         }
-        // A phone's browser asks as a phone (MDM's own on Android: its WebView's User-Agent), and
-        // a site answers a phone with its mobile page, which yt-dlp's readers, written for the
-        // pages computers get, may find nothing in: TikTok's has no video data ("Video not
-        // available, status code 0", #2557). yt-dlp then asks with its own User-Agent; the
-        // Referer and cookies still go. The stream's download follows it: MDM's engine sends the
-        // headers yt-dlp gives each format (`streams`).
-        if let Some(ua) = given(&self.user_agent).filter(|ua| !is_mobile_agent(ua)) {
-            args.extend(["--user-agent".to_owned(), safe(ua)?.to_owned()]);
+        if let Some(ua) = self.agent_for(url) {
+            args.extend(["--user-agent".to_owned(), safe(&ua)?.to_owned()]);
         }
         // yt-dlp sends it with the address and keeps it in each format's headers, which MDM's
         // engine sends with the stream's playlists and each of its pieces (#769).
