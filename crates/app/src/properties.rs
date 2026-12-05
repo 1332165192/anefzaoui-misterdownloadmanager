@@ -355,7 +355,7 @@ impl Properties {
         text(
             &p,
             o.x + 11.0,
-            o.y + 155.0,
+            o.y + 154.0,
             crate::i18n::t("Save To:"),
             LIGHT_TEXT(),
         );
@@ -401,7 +401,7 @@ impl Properties {
         text(
             &p,
             o.x + 11.0,
-            o.y + 186.0,
+            o.y + 185.0,
             crate::i18n::t("Address:"),
             LIGHT_TEXT(),
         );
@@ -423,7 +423,7 @@ impl Properties {
         text(
             &p,
             o.x + 11.0,
-            o.y + 217.0,
+            o.y + 216.0,
             crate::i18n::t("Description:"),
             LIGHT_TEXT(),
         );
@@ -451,7 +451,7 @@ impl Properties {
         text(
             &p,
             o.x + 11.0,
-            o.y + 308.0,
+            o.y + 305.0,
             crate::i18n::t("Referer:"),
             LIGHT_TEXT(),
         );
@@ -466,7 +466,7 @@ impl Properties {
         winui::text_right(
             &p,
             o.x + 110.0,
-            o.y + 336.0,
+            o.y + 334.0,
             crate::i18n::t("Login"),
             LIGHT_TEXT(),
         );

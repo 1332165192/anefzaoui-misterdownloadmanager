@@ -1370,7 +1370,7 @@ impl OptionsDialog {
         let spaces = text(
             &p,
             o.x + 21.0,
-            o.y + 293.0,
+            o.y + 297.0,
             crate::i18n::t("(separate names by spaces)"),
             LIGHT_TEXT(),
         );
@@ -1970,7 +1970,7 @@ impl OptionsDialog {
         let (rect, cut) = winui::label_into(
             &p,
             o.x + 130.0,
-            o.y + 126.0,
+            o.y + 125.0,
             label,
             LIGHT_TEXT(),
             o.x + 268.0,
@@ -2170,7 +2170,7 @@ impl OptionsDialog {
         text(
             &p,
             o.x + 21.0,
-            o.y + 421.0,
+            o.y + 419.0,
             crate::i18n::t("DNS:"),
             LIGHT_TEXT(),
         );
@@ -4288,7 +4288,7 @@ impl OptionsDialog {
         let (rect, cut) = winui::label_into(
             &p,
             o.x + 154.0,
-            o.y + 406.0,
+            o.y + 415.0,
             &state.0,
             if state.1 {
                 LIGHT_TEXT()
@@ -6543,7 +6543,7 @@ fn account_dialog(ui: &mut Ui, o: Pos2, e: &mut AccountEdit) -> Outcome<settings
     text(
         &p,
         o.x + 14.0,
-        o.y + 26.0,
+        o.y + 25.0,
         crate::i18n::t("Service:"),
         LIGHT_TEXT(),
     );
@@ -6790,7 +6790,7 @@ fn password_signin(ui: &mut Ui, o: Pos2, e: &mut AccountEdit, busy: bool) {
     let x =
         (14.0 + winui::text_width(&p, user_label).max(winui::text_width(&p, password_label)) + 8.0)
             .min(200.0);
-    text(&p, o.x + 14.0, o.y + 48.0, user_label, LIGHT_TEXT());
+    text(&p, o.x + 14.0, o.y + 57.0, user_label, LIGHT_TEXT());
     winui::edit_light(
         ui,
         r(o, x, 44.0, 300.0 - x + 14.0, 21.0),
@@ -6798,7 +6798,7 @@ fn password_signin(ui: &mut Ui, o: Pos2, e: &mut AccountEdit, busy: bool) {
         !busy,
         false,
     );
-    text(&p, o.x + 14.0, o.y + 76.0, password_label, LIGHT_TEXT());
+    text(&p, o.x + 14.0, o.y + 85.0, password_label, LIGHT_TEXT());
     winui::password_light(
         ui,
         r(o, x, 72.0, 300.0 - x + 14.0, 21.0),

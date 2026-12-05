@@ -3755,24 +3755,38 @@ struct FileInfoLayout {
 impl FileInfoLayout {
     fn desktop(wide: f32, cx: f32, dy: f32) -> Self {
         let o = Pos2::ZERO;
-        let label = |x, y| LabelAt { x, y, right: true };
+        // A label beside its box shares the box's text baseline (winui::label_beside).
+        let label = |x, beside: egui::Rect| LabelAt {
+            x,
+            y: winui::label_beside(beside),
+            right: true,
+        };
+        let url = r(o, 96.0, 5.0, 366.0, 23.0);
+        let category = r(o, 96.0, 36.0, 174.0, 21.0);
+        let save = r(o, 96.0, 63.0, 335.0, 21.0);
+        let description = r(o, 96.0, 148.0, 366.0, 23.0);
         FileInfoLayout {
             client: [570.0 + wide, 234.0 + dy],
-            url_label: label(88.0, 18.0),
-            url: r(o, 96.0, 5.0, 366.0, 23.0),
-            category_label: label(88.0, 46.0),
-            category: r(o, 96.0, 36.0, 174.0, 21.0),
+            url_label: label(88.0, url),
+            url,
+            category_label: label(88.0, category),
+            category,
             new_category: r(o, 276.0, 35.0, 22.0, 21.0),
-            save_label: label(88.0, 77.0),
-            save: r(o, 96.0, 63.0, 335.0, 21.0),
+            save_label: label(88.0, save),
+            save,
             browse: r(o, 439.0, 64.0, 22.0, 21.0),
             group: Some(r(o, 96.0, 97.0, 366.0, 45.0)),
             remember: vec2(104.0, 90.0),
             folder: r(o, 104.0, 112.0, 348.0, 23.0),
-            description_label: label(87.0, 161.0),
-            description: r(o, 96.0, 148.0, 366.0, 23.0),
+            description_label: label(88.0, description),
+            description,
             through: vec2(96.0, 186.0),
-            server_label: label(88.0, 193.0 + dy),
+            // Beside a line of text (whereis::line), on its baseline.
+            server_label: LabelAt {
+                x: 88.0,
+                y: 193.0 + dy,
+                right: true,
+            },
             server: egui::pos2(96.0, 193.0 + dy),
             right: 462.0,
             buttons: None,
@@ -4968,7 +4982,7 @@ impl SpeedSettings {
                 winui::text(
                     &p,
                     o.x + 264.0,
-                    o.y + 131.0,
+                    o.y + 130.0,
                     crate::i18n::t("KBytes/sec"),
                     c,
                 );
@@ -6694,7 +6708,7 @@ impl QueuePick {
                 winui::text_right(
                     &p,
                     o.x + 92.0,
-                    o.y + 26.0,
+                    o.y + 25.0,
                     crate::i18n::t("Add to queue:"),
                     winui::LIGHT_TEXT(),
                 );
@@ -8043,6 +8057,27 @@ impl GroupDone {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Download File Info's labels sit on their boxes' text baselines (the owner saw Category
+    /// 3 px above its drop-down's text), and end at one x, a gap before their boxes.
+    #[test]
+    fn file_info_labels_line_up_with_their_boxes() {
+        for (wide, cx, dy) in [(0.0, 0.0, 0.0), (120.0, 60.0, 24.0)] {
+            let lay = FileInfoLayout::desktop(wide, cx, dy);
+            for (label, rc) in [
+                (lay.url_label, lay.url),
+                (lay.category_label, lay.category),
+                (lay.save_label, lay.save),
+                (lay.description_label, lay.description),
+            ] {
+                assert_eq!(label.y, winui::baseline_in(rc.top(), rc.height()));
+                assert!(label.right);
+                assert_eq!(label.x, lay.url_label.x);
+                assert_eq!(rc.left() - label.x, 8.0);
+            }
+            assert_eq!(lay.server_label.y, lay.server.y);
+        }
+    }
 
     /// Download File Info's free space: the temporary folder's volume answers, and a folder not
     /// made yet is read through the nearest one above it.

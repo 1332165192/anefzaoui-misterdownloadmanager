@@ -591,7 +591,7 @@ impl TorrentDialog {
         let rename_label = crate::torrent_rename::TorrentRenamePlugin::label();
         // The fields start after the longer label (German "Speichern unter").
         let fx = winui::label_column(&p, 11.0, &[source_label, folder_label, rename_label], 70.0);
-        text(&p, o.x + 11.0, o.y + 23.0, source_label, winui::TEXT());
+        text(&p, o.x + 11.0, o.y + 22.0, source_label, winui::TEXT());
         let edit = winui::edit(
             ui,
             r(o, fx, 9.0, right - 109.0 - fx, 21.0),
@@ -773,7 +773,7 @@ impl TorrentDialog {
         }
 
         // Where.
-        text(&p, o.x + 11.0, o.y + 375.0, folder_label, winui::TEXT());
+        text(&p, o.x + 11.0, o.y + 374.0, folder_label, winui::TEXT());
         if winui::edit(
             ui,
             r(o, fx, 361.0, right - 28.0 - fx, 21.0),
@@ -1476,7 +1476,7 @@ impl TorrentSettings {
                 winui::text_right(
                     &p,
                     o.x + 380.0,
-                    o.y + 194.0,
+                    o.y + 192.0,
                     // i18n: Torrent settings: the port to listen on (empty: any)
                     crate::i18n::t("Port:"),
                     winui::TEXT(),
