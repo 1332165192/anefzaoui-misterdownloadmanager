@@ -5,7 +5,7 @@
 //! it and the look-up's own browser context.
 //!
 //! Faster than a look-up and a download each running yt-dlp on the page:
-//! - an HLS stream's playlist MDM can read exactly as yt-dlp would is read by MDM itself
+//! - an HLS playlist or a DASH manifest MDM can read exactly as yt-dlp would is read by MDM itself
 //!   (`mdm_tools::manifest`), and its qualities offered a second and more sooner; yt-dlp looks
 //!   it up at the same time, for the download;
 //! - yt-dlp's look-up is kept as it answered (`InfoSlot`), and the download chosen from it

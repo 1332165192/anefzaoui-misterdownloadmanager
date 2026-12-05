@@ -759,15 +759,43 @@ async fn read(url: &str, from: &FromBrowser, opts: &mdm_engine::Options) -> Opti
         from,
         opts: &opts,
     };
-    let (at, text) = hops.get(start).await?;
+    let (at, text, served_as) = hops.get(start).await?;
     match kind {
         Kind::Hls => {
             let master = Master::parse(&text, &at)?;
-            let (_, text) = hops.get(master.first().clone()).await?;
+            let (_, text, _) = hops.get(master.first().clone()).await?;
             master.video(&text)
         }
+        // yt-dlp's generic extractor takes an answer of these types as the file itself, never
+        // as a manifest ("Don't check for DASH/mpd here").
+        Kind::Dash if served_as.as_deref().is_some_and(direct_type) => None,
         Kind::Dash => Dash::parse(&text, &at),
     }
+}
+
+/// Whether yt-dlp's generic extractor reads an answer of Content-Type `t` (lowercased) as a
+/// direct link, or an HLS playlist, before it looks at the text:
+/// `(audio|video|application(?=/(?:ogg$|(?:vnd\.apple\.|x-)?mpegurl)))/[^;\s]+`, matched from
+/// the start.
+fn direct_type(t: &str) -> bool {
+    let rest = if let Some(r) = t
+        .strip_prefix("audio/")
+        .or_else(|| t.strip_prefix("video/"))
+    {
+        r
+    } else if let Some(r) = t.strip_prefix("application/")
+        && (r == "ogg"
+            || ["mpegurl", "x-mpegurl", "vnd.apple.mpegurl"]
+                .iter()
+                .any(|p| r.starts_with(p)))
+    {
+        r
+    } else {
+        return false;
+    };
+    rest.chars()
+        .next()
+        .is_some_and(|c| c != ';' && !c.is_whitespace())
 }
 
 /// The requests for one stream, each redirect followed by hand.
@@ -785,8 +813,9 @@ struct Hops<'a> {
 }
 
 impl Hops<'_> {
-    /// `url`'s text and the address it came from, after at most [`MAX_REDIRECTS`] redirects.
-    async fn get(&mut self, mut url: Url) -> Option<(Url, String)> {
+    /// `url`'s text, the address it came from, after at most [`MAX_REDIRECTS`] redirects, and the
+    /// Content-Type it came with (lowercased; none without one).
+    async fn get(&mut self, mut url: Url) -> Option<(Url, String, Option<String>)> {
         use reqwest::header::{CONTENT_TYPE, COOKIE, LOCATION, ORIGIN, REFERER};
         let given = |s: &Option<String>| {
             s.as_deref()
@@ -827,14 +856,20 @@ impl Hops<'_> {
                     url = address_in(&url, to)?;
                 }
                 200 => {
+                    // One type at most: which of several yt-dlp reads isn't mirrored.
+                    if resp.headers().get_all(CONTENT_TYPE).iter().count() > 1 {
+                        return None;
+                    }
+                    let kind = match resp.headers().get(CONTENT_TYPE) {
+                        Some(t) => Some(t.to_str().ok()?.to_ascii_lowercase()),
+                        None => None,
+                    };
                     // UTF-8, as yt-dlp reads a playlist without another charset.
-                    if let Some(t) = resp.headers().get(CONTENT_TYPE) {
-                        let t = t.to_str().ok()?.to_ascii_lowercase();
-                        if let Some((_, charset)) = t.split_once("charset=")
-                            && !matches!(charset.trim(), "utf-8" | "utf8")
-                        {
-                            return None;
-                        }
+                    if let Some((_, charset)) =
+                        kind.as_deref().and_then(|t| t.split_once("charset="))
+                        && !matches!(charset.trim(), "utf-8" | "utf8")
+                    {
+                        return None;
                     }
                     let mut body = Vec::new();
                     while let Some(chunk) = resp.chunk().await.ok()? {
@@ -851,7 +886,7 @@ impl Hops<'_> {
                     {
                         return None;
                     }
-                    return Some((url, String::from_utf8(body).ok()?));
+                    return Some((url, String::from_utf8(body).ok()?, kind));
                 }
                 _ => return None,
             }
@@ -1954,5 +1989,70 @@ mod tests {
         assert!(fetch_now(&s.url("/small.mpd"), HELD).is_some());
         assert!(fetch_now(&s.url("/big.mpd"), HELD).is_none());
         assert!(fetch_now(&s.url("/slow.mpd"), Duration::from_millis(50)).is_none());
+    }
+
+    /// The types yt-dlp's generic extractor takes for a direct link before reading the text.
+    #[test]
+    fn direct_types_are_yt_dlps() {
+        for t in [
+            "video/vnd.mpeg.dash.mpd",
+            "video/mp4",
+            "audio/mp4; codecs=mp4a",
+            "application/ogg",
+            "application/vnd.apple.mpegurl",
+            "application/x-mpegurl",
+            "application/mpegurl",
+        ] {
+            assert!(direct_type(t), "{t}");
+        }
+        for t in [
+            "application/dash+xml",
+            "application/dash+xml; charset=utf-8",
+            "application/xml",
+            "text/xml",
+            "application/octet-stream",
+            "application/ogg; x=1",
+            "video/",
+            "video/;x",
+            "",
+        ] {
+            assert!(!direct_type(t), "{t}");
+        }
+    }
+
+    /// A manifest served as a video or a sound is a file to yt-dlp, not a manifest: left to it.
+    /// Served as XML, as a manifest, as anything else or as nothing, it is read.
+    #[test]
+    fn dash_served_as_a_video_is_left_to_yt_dlp() {
+        let mpd = dash_fixture("basic", "manifest.mpd");
+        let s = Server::start(Arc::new(move |path: &str| {
+            let kinds: &[&str] = match path {
+                "/v/video.mpd" => &["video/vnd.mpeg.dash.mpd"],
+                "/v/sound.mpd" => &["audio/mp4"],
+                "/v/two.mpd" => &["application/dash+xml", "application/xml"],
+                "/v/xml.mpd" => &["text/xml; charset=utf-8"],
+                "/v/bytes.mpd" => &["application/octet-stream"],
+                "/v/none.mpd" => &[],
+                _ => {
+                    return Answer {
+                        status: 404,
+                        ..ok("")
+                    };
+                }
+            };
+            Answer {
+                headers: kinds
+                    .iter()
+                    .map(|k| ("Content-Type", (*k).to_owned()))
+                    .collect(),
+                ..dash_ok(&mpd)
+            }
+        }));
+        for path in ["/v/video.mpd", "/v/sound.mpd", "/v/two.mpd"] {
+            assert!(fetch_now(&s.url(path), HELD).is_none(), "{path}");
+        }
+        for path in ["/v/xml.mpd", "/v/bytes.mpd", "/v/none.mpd"] {
+            assert!(fetch_now(&s.url(path), HELD).is_some(), "{path}");
+        }
     }
 }
