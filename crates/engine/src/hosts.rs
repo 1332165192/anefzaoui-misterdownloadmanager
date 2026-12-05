@@ -8,6 +8,26 @@
 use std::collections::{HashMap, HashSet};
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
+use url::Url;
+
+/// The learning key for a URL: host and effective port, as the
+/// maintainer required on #1240 (comment 6961812724: key the
+/// learned value by host and port) — the same host on a different
+/// port is a different service (a test server, a mirror, a proxy
+/// front) with its own limits. The port is the URL's explicit one
+/// or its scheme's default (`Url::port_or_known_default`, the
+/// normalization the engine's origin comparisons already use), so
+/// `http://h/a` and `http://h:80/a` share one key. A scheme with
+/// no known default port keys by host alone. Learned values live
+/// in memory only and are never persisted, so the key format has
+/// no migration cost.
+pub fn key_for(url: &Url) -> String {
+    let host = url.host_str().unwrap_or("");
+    match url.port_or_known_default() {
+        Some(port) => format!("{host}:{port}"),
+        None => host.to_owned(),
+    }
+}
 
 /// How long a learned cap lasts without being seen again.
 pub const DECAY: Duration = Duration::from_secs(10 * 60);
@@ -442,5 +462,37 @@ mod tests {
         assert!(h.try_begin_probe("y.org"), "another host is free");
         h.end_probe("x.org");
         assert!(h.try_begin_probe("x.org"), "the slot is given back");
+    }
+
+    /// The learning key (maintainer's note on #1240, 6961812724):
+    /// host and effective port, with a scheme-default port spelled
+    /// or omitted keying the same, and one port's learned values
+    /// never leaking into another port of the same host.
+    #[test]
+    fn keys_carry_the_effective_port() {
+        let key = |u: &str| key_for(&Url::parse(u).unwrap());
+        assert_eq!(key("http://x.org/a"), "x.org:80");
+        assert_eq!(
+            key("http://x.org:80/a"),
+            "x.org:80",
+            "default port, spelled"
+        );
+        assert_eq!(key("https://x.org/a"), "x.org:443");
+        assert_eq!(key("http://x.org:8080/a"), "x.org:8080");
+        assert_eq!(key("http://127.0.0.1:9/a"), "127.0.0.1:9");
+
+        let h = HostLimits::default();
+        let k8080 = key("http://x.org:8080/");
+        h.record_optimal(&k8080, 4);
+        h.record_optimal(&k8080, 4);
+        assert_eq!(h.optimal(&k8080), Some(4));
+        assert_eq!(
+            h.optimal(&key("http://x.org/")),
+            None,
+            "port 80 is another service"
+        );
+        assert_eq!(h.recorded_optimal(&key("https://x.org/")), None);
+        assert_eq!(h.limit_for(&key("http://x.org/"), 16), 16);
+        assert_eq!(h.learned(), vec![(k8080, 4)]);
     }
 }

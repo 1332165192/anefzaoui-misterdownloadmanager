@@ -101,6 +101,12 @@ fn limits_opts(max_connections: u32) -> (Arc<mdm_engine::hosts::HostLimits>, Opt
 /// baseline pair runs the same host pinned at wanted=2 (a setting too
 /// low for this host) — this side shows what the stepping recovers
 /// inside a single first download.
+/// The learning key the engine derives for this lab's URLs
+/// (host + effective port, hosts::key_for).
+fn key(s: &LabServer) -> String {
+    s.addr().to_string()
+}
+
 #[tokio::test]
 async fn mismatch_e_setting_too_low() {
     let s = server("rate=1M").await;
@@ -111,9 +117,9 @@ async fn mismatch_e_setting_too_low() {
         r.secs,
         r.max_conc,
         r.n503,
-        limits.recorded_optimal("127.0.0.1")
+        limits.recorded_optimal(&key(&s))
     );
-    assert_eq!(limits.recorded_optimal("127.0.0.1"), Some(8));
+    assert_eq!(limits.recorded_optimal(&key(&s)), Some(8));
 }
 
 /// (f) The host refuses past 4 connections (rate=512K&max_conns=4,
@@ -134,10 +140,10 @@ async fn mismatch_f_setting_too_high() {
         r.secs,
         r.max_conc,
         r.n503,
-        limits.cap("127.0.0.1"),
-        limits.recorded_optimal("127.0.0.1")
+        limits.cap(&key(&s)),
+        limits.recorded_optimal(&key(&s))
     );
     assert_eq!(r.n503, 0, "the gate never opens past the cap on this file");
-    assert_eq!(limits.cap("127.0.0.1"), None);
-    assert_eq!(limits.recorded_optimal("127.0.0.1"), Some(4));
+    assert_eq!(limits.cap(&key(&s)), None);
+    assert_eq!(limits.recorded_optimal(&key(&s)), Some(4));
 }

@@ -5442,7 +5442,7 @@ async fn supervise(ctx: Arc<Ctx>, first: Option<Body>) -> Result<(), Error> {
         next_id = 1;
     }
     // No more connections than the host is known to allow.
-    let host = ctx.target().url.host_str().unwrap_or("").to_owned();
+    let host = crate::hosts::key_for(&ctx.target().url);
     let limits = ctx.opts.host_limits.clone();
     let learned_cap = limits.as_ref().and_then(|h| h.cap(&host));
     let learned_opt = limits.as_ref().and_then(|h| h.optimal(&host));
@@ -5839,7 +5839,7 @@ async fn worker(ctx: Arc<Ctx>, id: WorkerId, mut first: Option<Body>) -> Result<
                     && others
                     && let Some(limits) = &ctx.opts.host_limits
                 {
-                    let host = ctx.target().url.host_str().unwrap_or("").to_owned();
+                    let host = crate::hosts::key_for(&ctx.target().url);
                     if let Some(cap) = limits.refused(&host, receiving as u32)
                         && working as u32 >= cap
                     {
@@ -7376,7 +7376,7 @@ async fn receive(
                     // This connection's first data: tell the host's learned cap how many are
                     // receiving now.
                     let now = ctx.shared.with_planner(|p| p.receiving_workers()) as u32;
-                    limits.working(ctx.target().url.host_str().unwrap_or(""), now);
+                    limits.working(&crate::hosts::key_for(&ctx.target().url), now);
                 }
                 out.push(&chunk[..n as usize]);
                 pace.received += n;

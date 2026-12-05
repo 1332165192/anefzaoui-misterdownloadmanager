@@ -520,7 +520,7 @@ async fn a_host_connection_limit_is_learned_and_reused() {
     };
     let dl = Download::start(req, opts.clone());
     let deadline = std::time::Instant::now() + std::time::Duration::from_secs(20);
-    while limits.cap("127.0.0.1") != Some(2) {
+    while limits.cap(&s.addr().to_string()) != Some(2) {
         assert!(
             std::time::Instant::now() < deadline,
             "the cap learned: {:?}",
@@ -541,7 +541,12 @@ async fn a_host_connection_limit_is_learned_and_reused() {
         .await
         .expect("every request ends");
     assert!(s.log().iter().any(|e| e.outcome == "fault:max_conns"));
-    assert_eq!(limits.cap("127.0.0.1"), Some(2), "{:?}", limits.learned());
+    assert_eq!(
+        limits.cap(&s.addr().to_string()),
+        Some(2),
+        "{:?}",
+        limits.learned()
+    );
     // The next download from the host opens only what it allows: nothing is refused for a
     // connection too many. A connection that reconnects (its part done, it takes over or
     // splits another) can still be refused once: the server sees that the client dropped its

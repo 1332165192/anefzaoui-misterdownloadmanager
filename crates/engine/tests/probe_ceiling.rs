@@ -89,12 +89,18 @@ async fn run_ceiling(ceiling: u32, seed: u64, mib: u64) {
         secs,
         max_concurrent(&log),
         log.iter().filter(|e| e.status == 503).count(),
-        limits.recorded_optimal("127.0.0.1")
+        limits.recorded_optimal(&key(&s))
     );
     assert!(
-        limits.recorded_optimal("127.0.0.1").is_some(),
+        limits.recorded_optimal(&key(&s)).is_some(),
         "an optimum is learned"
     );
+}
+
+/// The learning key the engine derives for this lab's URLs
+/// (host + effective port, hosts::key_for).
+fn key(s: &LabServer) -> String {
+    s.addr().to_string()
 }
 
 #[tokio::test]

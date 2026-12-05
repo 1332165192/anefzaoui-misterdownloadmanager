@@ -109,15 +109,21 @@ fn limits_opts() -> (Arc<mdm_engine::hosts::HostLimits>, Options) {
 /// download is the first to start at the learned count at once. The
 /// cost is visible in the timings: the stepping is paid on the first
 /// two downloads, not just the first.
+/// The learning key the engine derives for this lab's URLs
+/// (host + effective port, hosts::key_for).
+fn key(s: &LabServer) -> String {
+    s.addr().to_string()
+}
+
 #[tokio::test]
 async fn probe_a_per_conn_rate() {
     let s = server("rate=1M").await;
     let (limits, opts) = limits_opts();
     let r1 = run(&s, "/gen/64M/a.bin?seed=41", 41, 64 << 20, opts.clone()).await;
-    let recorded = limits.recorded_optimal("127.0.0.1");
-    let applied = limits.optimal("127.0.0.1");
+    let recorded = limits.recorded_optimal(&key(&s));
+    let applied = limits.optimal(&key(&s));
     let r2 = run(&s, "/gen/64M/b.bin?seed=42", 42, 64 << 20, opts.clone()).await;
-    let confirmed = limits.optimal("127.0.0.1");
+    let confirmed = limits.optimal(&key(&s));
     let r3 = run(&s, "/gen/64M/c.bin?seed=46", 46, 64 << 20, opts).await;
     println!(
         "PROBE A rate=1M 64MiB: first {:.2}s max_conc={} 503={} recorded={:?} applied={:?} | second {:.2}s max_conc={} 503={} confirmed={:?} | third {:.2}s max_conc={} 503={}",
@@ -159,14 +165,14 @@ async fn probe_b_shared_link() {
     let s = server("link_rate=8M").await;
     let (limits, opts) = limits_opts();
     let r1 = run(&s, "/gen/64M/a.bin?seed=43", 43, 64 << 20, opts).await;
-    let opt = limits.recorded_optimal("127.0.0.1");
+    let opt = limits.recorded_optimal(&key(&s));
     println!(
         "PROBE B link_rate=8M 64MiB: {:.2}s max_conc={} 503={} recorded={:?}",
         r1.secs, r1.max_conc, r1.n503, opt
     );
     assert_eq!(opt, Some(2), "a shared link settles at the start count");
     assert_eq!(
-        limits.optimal("127.0.0.1"),
+        limits.optimal(&key(&s)),
         None,
         "one observation does not apply (A2)"
     );
@@ -198,16 +204,16 @@ async fn probe_c_max_conns() {
         r1.secs,
         r1.max_conc,
         r1.n503,
-        limits.cap("127.0.0.1"),
-        limits.recorded_optimal("127.0.0.1")
+        limits.cap(&key(&s)),
+        limits.recorded_optimal(&key(&s))
     );
     assert_eq!(r1.n503, 0, "the gate never opens past the cap on this file");
     assert_eq!(
-        limits.cap("127.0.0.1"),
+        limits.cap(&key(&s)),
         None,
         "no refusal happened, so no refusal cap can be learned"
     );
-    assert_eq!(limits.recorded_optimal("127.0.0.1"), Some(4));
+    assert_eq!(limits.recorded_optimal(&key(&s)), Some(4));
 }
 
 /// (d) A speed limit is on: the measured speed would be the limit, not
@@ -238,10 +244,10 @@ async fn probe_d_speed_limit() {
         r1.secs,
         r1.max_conc,
         r1.n503,
-        limits.recorded_optimal("127.0.0.1")
+        limits.recorded_optimal(&key(&s))
     );
     assert_eq!(
-        limits.recorded_optimal("127.0.0.1"),
+        limits.recorded_optimal(&key(&s)),
         None,
         "nothing learned under a limit"
     );

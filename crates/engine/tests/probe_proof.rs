@@ -103,6 +103,12 @@ fn limits_opts() -> (Arc<mdm_engine::hosts::HostLimits>, Options) {
 
 /// Big file, per-connection cap: does the fixed stepping tuition shrink
 /// as a share of the total when the file is 4x scenario A's?
+/// The learning key the engine derives for this lab's URLs
+/// (host + effective port, hosts::key_for).
+fn key(s: &LabServer) -> String {
+    s.addr().to_string()
+}
+
 #[tokio::test]
 async fn proof_big_file_amortization() {
     let s = server("rate=1M").await;
@@ -114,7 +120,7 @@ async fn proof_big_file_amortization() {
         r.max_conc,
         r.n_req,
         r.n503,
-        limits.recorded_optimal("127.0.0.1")
+        limits.recorded_optimal(&key(&s))
     );
 }
 
@@ -131,7 +137,7 @@ async fn proof_small_file_cost() {
         r.max_conc,
         r.n_req,
         r.n503,
-        limits.recorded_optimal("127.0.0.1")
+        limits.recorded_optimal(&key(&s))
     );
 }
 
@@ -149,7 +155,7 @@ async fn proof_no_range_attribution() {
         r.max_conc,
         r.n_req,
         r.n503,
-        limits.cap("127.0.0.1"),
-        limits.recorded_optimal("127.0.0.1")
+        limits.cap(&key(&s)),
+        limits.recorded_optimal(&key(&s))
     );
 }
