@@ -512,20 +512,17 @@ pub fn selectable(ui: &mut Ui, s: Selectable<'_>, mut text: Text<'_>) -> bool {
     let selected = crate::winui::without_isolates(chars(text.str(), lo, hi));
     let mut chosen = None;
     if system_bar() {
-        ctx.data_mut(|d| {
-            d.insert_temp(
-                bar_key(),
-                (
-                    ctx.cumulative_pass_nr(),
-                    BarAsk {
-                        rect: around,
-                        items: bar_items(&items),
-                        text: selected.clone(),
-                        editable: text.editable(),
-                    },
-                ),
-            )
-        });
+        // Worked out before the context's lock (asking it inside would deadlock).
+        let ask = (
+            ctx.cumulative_pass_nr(),
+            BarAsk {
+                rect: around,
+                items: bar_items(&items),
+                text: selected.clone(),
+                editable: text.editable(),
+            },
+        );
+        ctx.data_mut(|d| d.insert_temp(bar_key(), ask));
         chosen = taken_action();
     } else if !items.is_empty() {
         let (got, rect) = kit_bar(ui, id, around, &items);
