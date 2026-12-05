@@ -3351,6 +3351,10 @@
 #. a torrent's sharing, when Torrent settings keep it on
 #, machine
 	Goes on after the download finishes	ສືບຕໍ່ຫຼັງຈາກການດາວໂຫຼດສຳເລັດ
+#. text in torrent downloads
+#. a torrent's sharing in its progress window, while it downloads: it goes on after the download finishes, until the share ratio {ratio} (e.g. 1.00)
+#, machine
+	Goes on after the download finishes, until a share ratio of {ratio}	ສືບຕໍ່ແບ່ງປັນຫຼັງດາວໂຫຼດສຳເລັດ, ຈົນຮອດອັດຕາສ່ວນການແບ່ງປັນ {ratio}
 #. text in errors.rs
 #. a download's error; {message} = Google Drive's own explanation, in the language Google chose (often: too many people downloaded the file lately)
 #, machine
@@ -3741,6 +3745,10 @@
 #. message or event log entry in the main window
 #, machine
 	it does not answer. Check that MDM runs there, on the same network.	ມັນບໍ່ຕອບ. ກວດສອບວ່າ MDM ກຳລັງເຮັດວຽກຢູ່ບ່ອນນັ້ນ, ໃນເຄືອຂ່າຍດຽວກັນ.
+#. message or event log entry in the main window
+#. "Keep sharing?" window, a point: no limit is set, sharing goes on until the user stops it
+#, machine
+	It goes on until you stop it.	ຈະສືບຕໍ່ຈົນກວ່າທ່ານຈະຢຸດມັນ.
 #. text in extracting archives (a download's log, the Archive password window)
 #. why an archive wasn't extracted (after "Couldn't extract {name}: ")
 #, machine
@@ -3769,6 +3777,14 @@
 #. Options → Remote → aria2 RPC: on, but it has no secret yet
 #, machine
 	It needs a secret first.	ມັນຕ້ອງການລະຫັດລັບກ່ອນ.
+#. message or event log entry in the main window
+#. "Keep sharing?" window, a point: sharing pauses on metered connections (mobile data, a phone's hotspot, a Wi-Fi marked as metered)
+#, machine
+	It pauses on mobile data, hotspots and other metered connections.	ຈະຢຸດຊົ່ວຄາວໃນອິນເຕີເນັດມືຖື, ຮັອດສະປອດ ແລະ ການເຊື່ອມຕໍ່ແບບວັດແທກປະລິມານອື່ນໆ.
+#. message or event log entry in the main window
+#. "Keep sharing?" window on a phone, a point: sharing happens on Wi-Fi only
+#, machine
+	It shares over Wi-Fi only, never over mobile data.	ຈະແບ່ງປັນຜ່ານ Wi-Fi ເທົ່ານັ້ນ, ບໍ່ແບ່ງປັນຜ່ານອິນເຕີເນັດມືຖືເດັດຂາດ.
 #. text in the Options window
 #, machine
 	It shows no code now. Click Pair a device there first.	ຕອນນີ້ມັນບໍ່ສະແດງລະຫັດ. ໃຫ້ຄລິກ Pair a device ຢູ່ບ່ອນນັ້ນກ່ອນ.
@@ -3776,6 +3792,19 @@
 #. why an archive wasn't extracted in place (after "Couldn't extract {name}: "); {folder} holds the files extracted so far
 #, machine
 	it stopped partway. The files extracted so far are in {folder}, the rest is still in the archive: Extract continues	ມັນຢຸດຢູ່ເຄິ່ງທາງ. ໄຟລ໌ທີ່ແຕກອອກມາແລ້ວຢູ່ໃນ {folder}, ສ່ວນທີ່ເຫຼືອຍັງຢູ່ໃນໄຟລ໌ບີບອັດ: Extract ຈະດຳເນີນການຕໍ່
+#. message or event log entry in the main window
+#. "Keep sharing?" window, a point: sharing stops by itself after the time set in Torrent settings; {time} = e.g. 1 hour(s) 15 min
+#. {time} = a time of day (keep the braces as they are)
+#, machine
+	It stops by itself after sharing for {time}.	ຈະຢຸດເອງຫຼັງຈາກແບ່ງປັນເປັນເວລາ {time}.
+#. message or event log entry in the main window
+#. "Keep sharing?" window, a point: sharing stops by itself at the share ratio set in Torrent settings; {ratio} = e.g. 2.00 (sent ÷ downloaded)
+#, machine
+	It stops by itself at a share ratio of {ratio} (sent ÷ downloaded).	ຈະຢຸດເອງເມື່ອຮອດອັດຕາສ່ວນການແບ່ງປັນ {ratio} (ອັບໂຫຼດ ÷ ດາວໂຫຼດ).
+#. message or event log entry in the main window
+#. "Keep sharing?" window, a point: sharing stops by itself at a share ratio of 1.00 (sent as much as downloaded)
+#, machine
+	It stops by itself once it has sent as much as you downloaded (a share ratio of 1.00).	ຈະຢຸດເອງເມື່ອອັບໂຫຼດໄດ້ເທົ່າກັບຈຳນວນທີ່ດາວໂຫຼດມາ (ອັດຕາສ່ວນການແບ່ງປັນ 1.00).
 #. text in the Add torrent window
 #. Torrent settings, under "Find peers on the local network"
 #, machine
@@ -3784,6 +3813,14 @@
 #. Send to device: why it was not sent: the device unpaired this computer
 #, machine
 	it unpaired this computer. Pair it again to send to it.	ມັນໄດ້ຍົກເລີກການຈັບຄູ່ຄອມພິວເຕີນີ້. ຈັບຄູ່ມັນອີກຄັ້ງເພື່ອສົ່ງໄປຫາ.
+#. message or event log entry in the main window
+#. "Keep sharing?" window, a point: the upload limit set in Torrent settings; {speed} = e.g. 100 KB/sec
+#, machine
+	It uploads at most {speed}.	ຈະອັບໂຫຼດສູງສຸດບໍ່ເກີນ {speed}.
+#. message or event log entry in the main window
+#. "Keep sharing?" window, a point: MDM measures the connection's upload speed and lets torrents use at most half of it
+#, machine
+	It uses at most half of your upload speed, so browsing and calls stay fast.	ຈະໃຊ້ຄວາມໄວອັບໂຫຼດບໍ່ເກີນເຄິ່ງໜຶ່ງ, ເພື່ອໃຫ້ການທ່ອງເວັບ ແລະ ການໂທຍັງໄວຢູ່.
 #. text in extracting archives (a download's log, the Archive password window)
 #. why an archive wasn't extracted (after "Couldn't extract {name}: ")
 #, machine
@@ -4446,6 +4483,18 @@
 #. the phone's Settings → Connection: no User-Agent of the user's own is set (MDM's own is sent)
 #, machine
 	MDM's own	ຂອງ MDM ເອງ
+#. text in the Add torrent window
+#. Torrent settings, under "Use at most half of my upload speed": nothing measured yet; MDM measures for 30 seconds the first time sharing starts on a network
+#, machine
+	Measured for 30 seconds the first time a torrent shares on each network.	ວັດແທກເປັນເວລາ 30 ວິນາທີໃນຄັ້ງທຳອິດທີ່ທໍເຣນເລີ່ມແບ່ງປັນໃນແຕ່ລະເຄືອຂ່າຍ.
+#. text in the Add torrent window
+#. Torrent settings, under "Use at most half of my upload speed": the measure was held back by the upload limit above, which applies; {speed} = e.g. 100 KB/sec
+#, machine
+	Measured {speed}, held back by your limit above: your limit applies.	ວັດແທກໄດ້ {speed}, ຖືກຈຳກັດໂດຍຂີດຈຳກັດຂ້າງເທິງຂອງທ່ານ: ຈະໃຊ້ຂີດຈຳກັດຂອງທ່ານ.
+#. text in the Add torrent window
+#. Torrent settings, under "Use at most half of my upload speed": {speed} = the upload speed measured last (e.g. 2.4 MB/sec), {cap} = half of it (e.g. 1.2 MB/sec)
+#, machine
+	Measured: {speed}. Torrents upload at most {cap}.	ວັດແທກໄດ້: {speed}. ທໍເຣນຈະອັບໂຫຼດສູງສຸດ {cap}.
 #. text in whereis.rs
 #. how far a download's server is, by its round trip (60 to 150 ms)
 #, machine
@@ -5104,6 +5153,10 @@
 #. message or event log entry in the main window
 #, machine
 	No web addresses were found in {file}.	ບໍ່ພົບທີ່ຢູ່ເວັບໃນ {file}.
+#. message or event log entry in the main window
+#. "Keep sharing?" window: the button that stops sharing finished torrents
+#, machine
+	No, don't share	ບໍ່, ຢ່າແບ່ງປັນ
 #. item in the Categories tree in phonetorrent.rs
 #, machine
 	no-trackers	ບໍ່ມີຕົວຕິດຕາມ
@@ -5761,6 +5814,10 @@
 #. the phone's summary card: a button that pauses every running download
 #, machine
 	Pause all	ຢຸດຊົ່ວຄາວທັງໝົດ
+#. text in the Add torrent window
+#. Torrent settings, under "Keep sharing": sharing pauses while the internet connection is metered (mobile data, a phone's hotspot, a Wi-Fi marked as metered)
+#, machine
+	Pause sharing on metered connections (mobile data, hotspots)	ຢຸດການແບ່ງປັນຊົ່ວຄາວເມື່ອໃຊ້ການເຊື່ອມຕໍ່ແບບຈຳກັດປະລິມານ (ອິນເຕີເນັດມືຖື, ຮັອດສະປອດ)
 #. text in the download list (sizes, speeds, status)
 #. tooltip of the greyed Move button in File Properties
 #, machine
@@ -5779,6 +5836,14 @@
 #. a download's status (state it is in, not a command): stopped for now
 #, machine
 	Paused	ຢຸດຊົ່ວຄາວ
+#. text in torrent downloads
+#. a finished torrent's status in the list: its sharing (uploading to others) is paused because the internet connection is metered (mobile data, a hotspot). Very short, about 16 letters: the Status column is narrow and cuts longer text
+#, machine
+	Paused (metered)	ຢຸດຊົ່ວຄາວ (ຈຳກັດ)
+#. text in torrent downloads
+#. a finished torrent's sharing in its progress window: paused because the connection is metered (mobile data, a hotspot)
+#, machine
+	Paused while the connection is metered	ຢຸດຊົ່ວຄາວເນື່ອງຈາກການເຊື່ອມຕໍ່ຖືກຈຳກັດປະລິມານ
 #. message or event log entry in the main window
 #. the phone's empty Unfinished filter: under its title
 #, machine
@@ -6676,6 +6741,10 @@
 #. the phone's browser: a link's long-press sheet: share its address
 #, machine
 	Share link	ແບ່ງປັນລິ້ງ
+#. text in phonesettings.rs
+#. the phone's Settings → Torrents: a switch: finished torrents are shared over Wi-Fi only, never over mobile data or a hotspot
+#, machine
+	Share over Wi-Fi only	ແບ່ງປັນຜ່ານ Wi-Fi ເທົ່ານັ້ນ
 #. text in phonesettings.rs; text in a download's progress window
 #. the phone's Settings → Torrents: the share ratio sharing stops at (uploaded / downloaded)
 #. sent divided by received
@@ -6694,6 +6763,14 @@
 #, machine
 	Sharing	ການແບ່ງປັນ
 #. message or event log entry in the main window
+#. "Keep sharing?" window: what sharing a finished torrent means, for someone who never used torrents
+#, machine
+	Sharing sends pieces of what you downloaded to other people who are downloading the same torrent, the way you got it from them.	ການແບ່ງປັນຈະສົ່ງສ່ວນຕ່າງໆ ຂອງສິ່ງທີ່ທ່ານດາວໂຫຼດມາໄປໃຫ້ຜູ້ອື່ນທີ່ກຳລັງດາວໂຫຼດທໍເຣນດຽວກັນ, ຄືກັນກັບທີ່ທ່ານໄດ້ຮັບມາຈາກພວກເຂົາ.
+#. message or event log entry in the main window
+#. event log entry, past tense: the user stopped sharing a finished torrent
+#, machine
+	Sharing stopped	ຢຸດການແບ່ງປັນແລ້ວ
+#. message or event log entry in the main window
 #. event log entry, past tense: a finished torrent stopped being shared to others after the time set in Torrent settings; {time} = e.g. 1 hour(s) 15 min
 #. {time} = a time of day (keep the braces as they are)
 #, machine
@@ -6711,6 +6788,14 @@
 #. the phone's Settings → Torrents: how long a finished torrent is shared
 #, machine
 	Sharing time	ເວລາແບ່ງປັນ
+#. message or event log entry in the main window
+#. the "Keep sharing?" window's title (asked once, the first time a torrent finishes)
+#, machine
+	Sharing torrents	ການແບ່ງປັນທໍເຣນ
+#. text in torrent downloads
+#. a finished torrent's status in the list: it is being shared (uploaded) to other people now, and stops by itself at the share ratio {ratio} (e.g. 1.00: once it has sent as much as it downloaded). Short: the Status column is narrow
+#, machine
+	Sharing · stops at {ratio}	ກຳລັງແບ່ງປັນ · ຢຸດເມື່ອຮອດ {ratio}
 #. text in phonebrowser.rs
 #. the phone's browser: the shield for this site, off
 #, machine
@@ -8943,6 +9028,14 @@
 #. the trailing ... means it opens a window: keep it
 #, machine
 	Use another program...	ໃຊ້ໂປຣແກຣມອື່ນ...
+#. text in phonesettings.rs
+#. the phone's Settings → Torrents: a switch: all torrents together upload at most half of the connection's upload speed, which MDM measures
+#, machine
+	Use at most half of my upload speed	ໃຊ້ຄວາມໄວອັບໂຫຼດບໍ່ເກີນເຄິ່ງໜຶ່ງຂອງຄວາມໄວອັບໂຫຼດ
+#. text in the Add torrent window
+#. Torrent settings: all torrents together upload at most half of the connection's upload speed, which MDM measures
+#, machine
+	Use at most half of my upload speed (measured automatically)	ໃຊ້ຄວາມໄວອັບໂຫຼດບໍ່ເກີນເຄິ່ງໜຶ່ງຂອງຄວາມໄວອັບໂຫຼດ (ວັດແທກອັດຕະໂນມັດ)
 #. text in the Batch download window; checkbox in the Batch download window; text in batchphone.rs; text in a dialog box; checkbox in a dialog box
 #, machine
 	Use authorization	ໃຊ້ການອະນຸຍາດ
@@ -9216,6 +9309,10 @@
 #. the trailing ... means it is still going on: keep it
 #, machine
 	Waiting for the queue...	ກຳລັງລໍຖ້າຄິວ...
+#. text in torrent downloads
+#. a finished torrent's sharing in its progress window: it waits for the answer to "Keep sharing?"
+#, machine
+	Waiting for your answer	ກຳລັງລໍຖ້າຄຳຕອບຂອງທ່ານ
 #. message or event log entry in the main window
 #. the phone's message after Download later: the queue the download waits in
 #. {queue} = a queue name such as "Main queue" (keep the braces as they are)
@@ -9412,11 +9509,27 @@
 #. the first start's helpers: download every missing helper (yt-dlp, ffmpeg, Node.js) at once (the recommended answer)
 #, machine
 	Yes, download them (recommended)	ແມ່ນແລ້ວ, ດາວໂຫຼດພວກມັນ (ແນະນຳ)
+#. message or event log entry in the main window
+#. "Keep sharing?" window: the button that keeps sharing finished torrents (recommended)
+#, machine
+	Yes, keep sharing	ແມ່ນແລ້ວ, ແບ່ງປັນຕໍ່ໄປ
 #. text in phone.rs
 #. the phone's download row: when it finished, yesterday; {time} = 10:42 or 10:42 AM
 #. {time} = a time of day (keep the braces as they are)
 #, machine
 	Yesterday {time}	ມື້ວານນີ້ {time}
+#. text in torrent downloads
+#. a torrent's sharing in its progress window, while it downloads: MDM asks whether to keep sharing once it finishes (asked once)
+#, machine
+	You are asked when the download finishes	ຈະມີການຖາມທ່ານເມື່ອການດາວໂຫຼດສຳເລັດ
+#. message or event log entry in the main window
+#. "Keep sharing?" window on a phone, a point: where the answer can be changed later
+#, machine
+	You can change this any time in Settings → Torrents.	ທ່ານສາມາດປ່ຽນສິ່ງນີ້ໄດ້ທຸກເວລາໃນ ການຕັ້ງຄ່າ → Torrents.
+#. message or event log entry in the main window
+#. "Keep sharing?" window, a point: where the answer can be changed later
+#, machine
+	You can change this any time in Torrent settings.	ທ່ານສາມາດປ່ຽນສິ່ງນີ້ໄດ້ທຸກເວລາໃນ ການຕັ້ງຄ່າ Torrent.
 #. text in the Help menu's windows (About, updates, shortcuts, Tell a friend); text in phonesystem.rs
 #. {version} = a version number (keep the braces as they are)
 #, machine
@@ -9474,6 +9587,10 @@
 #. Video helpers: {path} = the system's yt-dlp, ffmpeg or gallery-dl
 #, machine
 	Your system's: {path}	ຂອງລະບົບ: {path}
+#. message or event log entry in the main window
+#. "Keep sharing?" window, its headline when several torrents finished
+#, machine
+	Your torrents have finished. Keep sharing them?	Torrent ຂອງທ່ານດາວໂຫຼດສຳເລັດແລ້ວ. ຕ້ອງການແບ່ງປັນຕໍ່ໄປບໍ?
 #. text in helpers.rs
 #, machine
 	YouTube makes yt-dlp run a piece of JavaScript before it lists its videos, and this computer has nothing to run it with. Node.js does.	YouTube ໃຫ້ yt-dlp ປະມວນຜົນ JavaScript ສ່ວນໜຶ່ງກ່ອນຈະສະແດງລາຍການວິດີໂອ ແຕ່ຄອມພິວເຕີນີ້ບໍ່ມີໂປຣແກຣມສຳລັບປະມວນຜົນ. Node.js ສາມາດເຮັດໄດ້.
@@ -9785,6 +9902,11 @@
 #. {name} = a file name (keep the braces as they are)
 #, machine
 	{name} failed here, so it was not sent.	{name} ດາວໂຫຼດບໍ່ສຳເລັດ, ດັ່ງນັ້ນຈຶ່ງບໍ່ໄດ້ສົ່ງ.
+#. message or event log entry in the main window
+#. "Keep sharing?" window, its headline: a torrent finished downloading; {name} = the torrent's name
+#. {name} = a file name (keep the braces as they are)
+#, machine
+	{name} has finished. Keep sharing it?	{name} ສຳເລັດແລ້ວ. ຕ້ອງການແບ່ງປັນຕໍ່ໄປບໍ?
 #. text in extracting archives (a download's log, the Archive password window)
 #. in the "7-Zip needed" window: {name} is the archive's file name; 7-Zip is a program's name
 #. {name} = a file name (keep the braces as they are)

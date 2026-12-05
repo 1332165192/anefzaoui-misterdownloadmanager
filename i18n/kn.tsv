@@ -3364,6 +3364,10 @@
 #. a torrent's sharing, when Torrent settings keep it on
 #, machine
 	Goes on after the download finishes	ಡೌನ್‌ಲೋಡ್ ಮುಗಿದ ನಂತರ ಮುಂದುವರಿಯುತ್ತದೆ
+#. text in torrent downloads
+#. a torrent's sharing in its progress window, while it downloads: it goes on after the download finishes, until the share ratio {ratio} (e.g. 1.00)
+#, machine
+	Goes on after the download finishes, until a share ratio of {ratio}	ಡೌನ್‌ಲೋಡ್ ಪೂರ್ಣಗೊಂಡ ನಂತರವೂ {ratio} ಹಂಚಿಕೆ ಅನುಪಾತದವರೆಗೆ ಮುಂದುವರಿಯುತ್ತದೆ
 #. text in errors.rs
 #. a download's error; {message} = Google Drive's own explanation, in the language Google chose (often: too many people downloaded the file lately)
 #, machine
@@ -3758,6 +3762,10 @@
 #. message or event log entry in the main window
 #, machine
 	it does not answer. Check that MDM runs there, on the same network.	ಅದು ಪ್ರತಿಕ್ರಿಯಿಸುತ್ತಿಲ್ಲ. MDM ಅಲ್ಲಿ, ಅದೇ ನೆಟ್‌ವರ್ಕ್‌ನಲ್ಲಿ ಚಾಲನೆಯಲ್ಲಿದೆಯೇ ಎಂದು ಪರಿಶೀಲಿಸಿ.
+#. message or event log entry in the main window
+#. "Keep sharing?" window, a point: no limit is set, sharing goes on until the user stops it
+#, machine
+	It goes on until you stop it.	ನೀವು ನಿಲ್ಲಿಸುವವರೆಗೂ ಇದು ಮುಂದುವರಿಯುತ್ತದೆ.
 #. text in extracting archives (a download's log, the Archive password window)
 #. why an archive wasn't extracted (after "Couldn't extract {name}: ")
 #, machine
@@ -3786,6 +3794,14 @@
 #. Options → Remote → aria2 RPC: on, but it has no secret yet
 #, machine
 	It needs a secret first.	ಇದಕ್ಕೆ ಮೊದಲು ಒಂದು ರಹಸ್ಯ ಬೇಕು.
+#. message or event log entry in the main window
+#. "Keep sharing?" window, a point: sharing pauses on metered connections (mobile data, a phone's hotspot, a Wi-Fi marked as metered)
+#, machine
+	It pauses on mobile data, hotspots and other metered connections.	ಇದು ಮೊಬೈಲ್ ಡೇಟಾ, ಹಾಟ್‌ಸ್ಪಾಟ್‌ಗಳು ಮತ್ತು ಇತರ ಮೀಟರ್ಡ್ ಸಂಪರ್ಕಗಳಲ್ಲಿ ವಿರಾಮಗೊಳ್ಳುತ್ತದೆ.
+#. message or event log entry in the main window
+#. "Keep sharing?" window on a phone, a point: sharing happens on Wi-Fi only
+#, machine
+	It shares over Wi-Fi only, never over mobile data.	ಇದು Wi-Fi ಮೂಲಕ ಮಾತ್ರ ಹಂಚಿಕೊಳ್ಳುತ್ತದೆ, ಮೊಬೈಲ್ ಡೇಟಾದಲ್ಲಿ ಎಂದಿಗೂ ಹಂಚಿಕೊಳ್ಳುವುದಿಲ್ಲ.
 #. text in the Options window
 #, machine
 	It shows no code now. Click Pair a device there first.	ಅದು ಈಗ ಯಾವುದೇ ಕೋಡ್ ತೋರಿಸುತ್ತಿಲ್ಲ. ಮೊದಲು ಅಲ್ಲಿ “ಸಾಧನವನ್ನು ಜೋಡಿಸಿ” ಕ್ಲಿಕ್ ಮಾಡಿ.
@@ -3793,6 +3809,19 @@
 #. why an archive wasn't extracted in place (after "Couldn't extract {name}: "); {folder} holds the files extracted so far
 #, machine
 	it stopped partway. The files extracted so far are in {folder}, the rest is still in the archive: Extract continues	ಅದು ಅರ್ಧದಲ್ಲೇ ನಿಂತಿತು. ಇಲ್ಲಿಯವರೆಗೆ ಹೊರತೆಗೆದ ಫೈಲ್‌ಗಳು {folder} ನಲ್ಲಿವೆ, ಉಳಿದವು ಇನ್ನೂ ಆರ್ಕೈವ್‌ನಲ್ಲಿವೆ: ಹೊರತೆಗೆಯುವುದನ್ನು ಮುಂದುವರಿಸಿ
+#. message or event log entry in the main window
+#. "Keep sharing?" window, a point: sharing stops by itself after the time set in Torrent settings; {time} = e.g. 1 hour(s) 15 min
+#. {time} = a time of day (keep the braces as they are)
+#, machine
+	It stops by itself after sharing for {time}.	{time} ಕಾಲ ಹಂಚಿಕೊಂಡ ನಂತರ ಇದು ತಾನಾಗಿಯೇ ನಿಲ್ಲುತ್ತದೆ.
+#. message or event log entry in the main window
+#. "Keep sharing?" window, a point: sharing stops by itself at the share ratio set in Torrent settings; {ratio} = e.g. 2.00 (sent ÷ downloaded)
+#, machine
+	It stops by itself at a share ratio of {ratio} (sent ÷ downloaded).	{ratio} (ಕಳುಹಿಸಲಾಗಿದೆ ÷ ಡೌನ್‌ಲೋಡ್ ಮಾಡಲಾಗಿದೆ) ಹಂಚಿಕೆ ಅನುಪಾತದಲ್ಲಿ ಇದು ತಾನಾಗಿಯೇ ನಿಲ್ಲುತ್ತದೆ.
+#. message or event log entry in the main window
+#. "Keep sharing?" window, a point: sharing stops by itself at a share ratio of 1.00 (sent as much as downloaded)
+#, machine
+	It stops by itself once it has sent as much as you downloaded (a share ratio of 1.00).	ನೀವು ಡೌನ್‌ಲೋಡ್ ಮಾಡಿದಷ್ಟೇ ಕಳುಹಿಸಿದ ನಂತರ ಇದು ತಾನಾಗಿಯೇ ನಿಲ್ಲುತ್ತದೆ (1.00 ರ ಹಂಚಿಕೆ ಅನುಪಾತ).
 #. text in the Add torrent window
 #. Torrent settings, under "Find peers on the local network"
 #, machine
@@ -3801,6 +3830,14 @@
 #. Send to device: why it was not sent: the device unpaired this computer
 #, machine
 	it unpaired this computer. Pair it again to send to it.	ಅದು ಈ ಕಂಪ್ಯೂಟರ್ ಅನ್ನು ಜೋಡಿಸಿಲ್ಲ. ಅದಕ್ಕೆ ಕಳುಹಿಸಲು ಅದನ್ನು ಮತ್ತೆ ಜೋಡಿಸಿ.
+#. message or event log entry in the main window
+#. "Keep sharing?" window, a point: the upload limit set in Torrent settings; {speed} = e.g. 100 KB/sec
+#, machine
+	It uploads at most {speed}.	ಇದು ಗರಿಷ್ಠ {speed} ಅಪ್‌ಲೋಡ್ ಮಾಡುತ್ತದೆ.
+#. message or event log entry in the main window
+#. "Keep sharing?" window, a point: MDM measures the connection's upload speed and lets torrents use at most half of it
+#, machine
+	It uses at most half of your upload speed, so browsing and calls stay fast.	ಇದು ನಿಮ್ಮ ಅಪ್‌ಲೋಡ್ ವೇಗದ ಗರಿಷ್ಠ ಅರ್ಧದಷ್ಟನ್ನು ಮಾತ್ರ ಬಳಸುತ್ತದೆ, ಆದ್ದರಿಂದ ಬ್ರೌಸಿಂಗ್ ಮತ್ತು ಕರೆಗಳು ವೇಗವಾಗಿರುತ್ತವೆ.
 #. text in extracting archives (a download's log, the Archive password window)
 #. why an archive wasn't extracted (after "Couldn't extract {name}: ")
 #, machine
@@ -4463,6 +4500,18 @@
 #. the phone's Settings → Connection: no User-Agent of the user's own is set (MDM's own is sent)
 #, machine
 	MDM's own	MDM ನ ಸ್ವಂತ
+#. text in the Add torrent window
+#. Torrent settings, under "Use at most half of my upload speed": nothing measured yet; MDM measures for 30 seconds the first time sharing starts on a network
+#, machine
+	Measured for 30 seconds the first time a torrent shares on each network.	ಪ್ರತಿ ನೆಟ್‌ವರ್ಕ್‌ನಲ್ಲಿ ಮೊದಲ ಬಾರಿ ಟೊರೆಂಟ್ ಹಂಚಿಕೆಯಾದಾಗ 30 ಸೆಕೆಂಡುಗಳ ಕಾಲ ಅಳೆಯಲಾಗುತ್ತದೆ.
+#. text in the Add torrent window
+#. Torrent settings, under "Use at most half of my upload speed": the measure was held back by the upload limit above, which applies; {speed} = e.g. 100 KB/sec
+#, machine
+	Measured {speed}, held back by your limit above: your limit applies.	{speed} ಅಳೆಯಲಾಗಿದೆ, ಮೇಲಿನ ನಿಮ್ಮ ಮಿತಿಯಿಂದ ಹಿಡಿದಿಡಲಾಗಿದೆ: ನಿಮ್ಮ ಮಿತಿಯೇ ಅನ್ವಯಿಸುತ್ತದೆ.
+#. text in the Add torrent window
+#. Torrent settings, under "Use at most half of my upload speed": {speed} = the upload speed measured last (e.g. 2.4 MB/sec), {cap} = half of it (e.g. 1.2 MB/sec)
+#, machine
+	Measured: {speed}. Torrents upload at most {cap}.	ಅಳೆಯಲಾಗಿದೆ: {speed}. ಟೊರೆಂಟ್‌ಗಳು ಗರಿಷ್ಠ {cap} ಅಪ್‌ಲೋಡ್ ಮಾಡುತ್ತವೆ.
 #. text in whereis.rs
 #. how far a download's server is, by its round trip (60 to 150 ms)
 #, machine
@@ -5125,6 +5174,10 @@
 #. message or event log entry in the main window
 #, machine
 	No web addresses were found in {file}.	{file} ನಲ್ಲಿ ಯಾವುದೇ ವೆಬ್ ವಿಳಾಸಗಳು ಕಂಡುಬಂದಿಲ್ಲ.
+#. message or event log entry in the main window
+#. "Keep sharing?" window: the button that stops sharing finished torrents
+#, machine
+	No, don't share	ಬೇಡ, ಹಂಚಿಕೊಳ್ಳಬೇಡಿ
 #. item in the Categories tree in phonetorrent.rs
 #, machine
 	no-trackers	ಟ್ರ್ಯಾಕರ್‌ಗಳಿಲ್ಲ
@@ -5782,6 +5835,10 @@
 #. the phone's summary card: a button that pauses every running download
 #, machine
 	Pause all	ಎಲ್ಲವನ್ನೂ ವಿರಾಮಗೊಳಿಸಿ
+#. text in the Add torrent window
+#. Torrent settings, under "Keep sharing": sharing pauses while the internet connection is metered (mobile data, a phone's hotspot, a Wi-Fi marked as metered)
+#, machine
+	Pause sharing on metered connections (mobile data, hotspots)	ಮೀಟರ್ ಮಾಡಿದ ಸಂಪರ್ಕಗಳಲ್ಲಿ ಹಂಚಿಕೆಯನ್ನು ವಿರಾಮಗೊಳಿಸುವುದು (ಮೊಬೈಲ್ ಡೇಟಾ, ಹಾಟ್‌ಸ್ಪಾಟ್‌ಗಳು)
 #. text in the download list (sizes, speeds, status)
 #. tooltip of the greyed Move button in File Properties
 #, machine
@@ -5800,6 +5857,14 @@
 #. a download's status (state it is in, not a command): stopped for now
 #, machine
 	Paused	ವಿರಾಮಗೊಳಿಸಲಾಗಿದೆ
+#. text in torrent downloads
+#. a finished torrent's status in the list: its sharing (uploading to others) is paused because the internet connection is metered (mobile data, a hotspot). Very short, about 16 letters: the Status column is narrow and cuts longer text
+#, machine
+	Paused (metered)	ವಿರಾಮ (ಮೀಟರ್‌ಡ್)
+#. text in torrent downloads
+#. a finished torrent's sharing in its progress window: paused because the connection is metered (mobile data, a hotspot)
+#, machine
+	Paused while the connection is metered	ಸಂಪರ್ಕವು ಮೀಟರ್ ಆಗಿರುವಾಗ ವಿರಾಮಗೊಳಿಸಲಾಗಿದೆ
 #. message or event log entry in the main window
 #. the phone's empty Unfinished filter: under its title
 #, machine
@@ -6697,6 +6762,10 @@
 #. the phone's browser: a link's long-press sheet: share its address
 #, machine
 	Share link	ಲಿಂಕ್ ಹಂಚಿಕೊಳ್ಳಿ
+#. text in phonesettings.rs
+#. the phone's Settings → Torrents: a switch: finished torrents are shared over Wi-Fi only, never over mobile data or a hotspot
+#, machine
+	Share over Wi-Fi only	Wi-Fi ಮೂಲಕ ಮಾತ್ರ ಹಂಚಿಕೊಳ್ಳಿ
 #. text in phonesettings.rs; text in a download's progress window
 #. the phone's Settings → Torrents: the share ratio sharing stops at (uploaded / downloaded)
 #. sent divided by received
@@ -6715,6 +6784,14 @@
 #, machine
 	Sharing	ಹಂಚಿಕೆ
 #. message or event log entry in the main window
+#. "Keep sharing?" window: what sharing a finished torrent means, for someone who never used torrents
+#, machine
+	Sharing sends pieces of what you downloaded to other people who are downloading the same torrent, the way you got it from them.	ನೀವು ಇತರರಿಂದ ಪಡೆದಂತೆಯೇ, ಹಂಚಿಕೆಯು ನೀವು ಡೌನ್‌ಲೋಡ್ ಮಾಡಿದ ತುಣುಕುಗಳನ್ನು ಅದೇ ಟೊರೆಂಟ್ ಅನ್ನು ಡೌನ್‌ಲೋಡ್ ಮಾಡುತ್ತಿರುವ ಇತರ ಜನರಿಗೆ ಕಳುಹಿಸುತ್ತದೆ.
+#. message or event log entry in the main window
+#. event log entry, past tense: the user stopped sharing a finished torrent
+#, machine
+	Sharing stopped	ಹಂಚಿಕೆಯನ್ನು ನಿಲ್ಲಿಸಲಾಗಿದೆ
+#. message or event log entry in the main window
 #. event log entry, past tense: a finished torrent stopped being shared to others after the time set in Torrent settings; {time} = e.g. 1 hour(s) 15 min
 #. {time} = a time of day (keep the braces as they are)
 #, machine
@@ -6732,6 +6809,14 @@
 #. the phone's Settings → Torrents: how long a finished torrent is shared
 #, machine
 	Sharing time	ಹಂಚಿಕೆ ಸಮಯ
+#. message or event log entry in the main window
+#. the "Keep sharing?" window's title (asked once, the first time a torrent finishes)
+#, machine
+	Sharing torrents	ಟೊರೆಂಟ್‌ಗಳನ್ನು ಹಂಚಿಕೊಳ್ಳುವುದು
+#. text in torrent downloads
+#. a finished torrent's status in the list: it is being shared (uploaded) to other people now, and stops by itself at the share ratio {ratio} (e.g. 1.00: once it has sent as much as it downloaded). Short: the Status column is narrow
+#, machine
+	Sharing · stops at {ratio}	ಹಂಚಿಕೊಳ್ಳಲಾಗುತ್ತಿದೆ · ಅನುಪಾತ {ratio} ತಲುಪಿದಾಗ ನಿಲ್ಲುತ್ತದೆ
 #. text in phonebrowser.rs
 #. the phone's browser: the shield for this site, off
 #, machine
@@ -8968,6 +9053,14 @@
 #. the trailing ... means it opens a window: keep it
 #, machine
 	Use another program...	ಇನ್ನೊಂದು ಪ್ರೋಗ್ರಾಂ ಬಳಸಿ...
+#. text in phonesettings.rs
+#. the phone's Settings → Torrents: a switch: all torrents together upload at most half of the connection's upload speed, which MDM measures
+#, machine
+	Use at most half of my upload speed	ನನ್ನ ಅಪ್‌ಲೋಡ್ ವೇಗದ ಗರಿಷ್ಠ ಅರ್ಧದಷ್ಟನ್ನು ಬಳಸಿ
+#. text in the Add torrent window
+#. Torrent settings: all torrents together upload at most half of the connection's upload speed, which MDM measures
+#, machine
+	Use at most half of my upload speed (measured automatically)	ನನ್ನ ಅಪ್‌ಲೋಡ್ ವೇಗದ ಗರಿಷ್ಠ ಅರ್ಧದಷ್ಟನ್ನು ಬಳಸಿ (ಸ್ವಯಂಚಾಲಿತವಾಗಿ ಅಳೆಯಲಾಗುತ್ತದೆ)
 #. text in the Batch download window; checkbox in the Batch download window; text in batchphone.rs; text in a dialog box; checkbox in a dialog box
 #, machine
 	Use authorization	ಅಧಿಕಾರವನ್ನು ಬಳಸಿ
@@ -9249,6 +9342,10 @@
 #. the trailing ... means it is still going on: keep it
 #, machine
 	Waiting for the queue...	ಕ್ಯೂಗಾಗಿ ಕಾಯಲಾಗುತ್ತಿದೆ...
+#. text in torrent downloads
+#. a finished torrent's sharing in its progress window: it waits for the answer to "Keep sharing?"
+#, machine
+	Waiting for your answer	ನಿಮ್ಮ ಉತ್ತರಕ್ಕಾಗಿ ಕಾಯಲಾಗುತ್ತಿದೆ
 #. message or event log entry in the main window
 #. the phone's message after Download later: the queue the download waits in
 #. {queue} = a queue name such as "Main queue" (keep the braces as they are)
@@ -9445,11 +9542,27 @@
 #. the first start's helpers: download every missing helper (yt-dlp, ffmpeg, Node.js) at once (the recommended answer)
 #, machine
 	Yes, download them (recommended)	ಹೌದು, ಅವುಗಳನ್ನು ಡೌನ್‌ಲೋಡ್ ಮಾಡಿ (ಶಿಫಾರಸು ಮಾಡಲಾಗಿದೆ)
+#. message or event log entry in the main window
+#. "Keep sharing?" window: the button that keeps sharing finished torrents (recommended)
+#, machine
+	Yes, keep sharing	ಹೌದು, ಹಂಚಿಕೊಳ್ಳುವುದನ್ನು ಮುಂದುವರಿಸಿ
 #. text in phone.rs
 #. the phone's download row: when it finished, yesterday; {time} = 10:42 or 10:42 AM
 #. {time} = a time of day (keep the braces as they are)
 #, machine
 	Yesterday {time}	ನಿನ್ನೆ {time}
+#. text in torrent downloads
+#. a torrent's sharing in its progress window, while it downloads: MDM asks whether to keep sharing once it finishes (asked once)
+#, machine
+	You are asked when the download finishes	ಡೌನ್‌ಲೋಡ್ ಪೂರ್ಣಗೊಂಡಾಗ ನಿಮ್ಮನ್ನು ಕೇಳಲಾಗುತ್ತದೆ
+#. message or event log entry in the main window
+#. "Keep sharing?" window on a phone, a point: where the answer can be changed later
+#, machine
+	You can change this any time in Settings → Torrents.	ನೀವು ಇದನ್ನು ಯಾವುದೇ ಸಮಯದಲ್ಲಿ ಸೆಟ್ಟಿಂಗ್‌ಗಳು → Torrents ನಲ್ಲಿ ಬದಲಾಯಿಸಬಹುದು.
+#. message or event log entry in the main window
+#. "Keep sharing?" window, a point: where the answer can be changed later
+#, machine
+	You can change this any time in Torrent settings.	ನೀವು ಇದನ್ನು ಯಾವುದೇ ಸಮಯದಲ್ಲಿ Torrent ಸೆಟ್ಟಿಂಗ್‌ಗಳಲ್ಲಿ ಬದಲಾಯಿಸಬಹುದು.
 #. text in the Help menu's windows (About, updates, shortcuts, Tell a friend); text in phonesystem.rs
 #. {version} = a version number (keep the braces as they are)
 #, machine
@@ -9507,6 +9620,10 @@
 #. Video helpers: {path} = the system's yt-dlp, ffmpeg or gallery-dl
 #, machine
 	Your system's: {path}	ನಿಮ್ಮ ಸಿಸ್ಟಮ್‌ನ: {path}
+#. message or event log entry in the main window
+#. "Keep sharing?" window, its headline when several torrents finished
+#, machine
+	Your torrents have finished. Keep sharing them?	ನಿಮ್ಮ ಟೊರೆಂಟ್‌ಗಳು ಪೂರ್ಣಗೊಂಡಿವೆ. ಅವುಗಳನ್ನು ಹಂಚಿಕೊಳ್ಳುವುದನ್ನು ಮುಂದುವರಿಸಬೇಕೇ?
 #. text in helpers.rs
 #, machine
 	YouTube makes yt-dlp run a piece of JavaScript before it lists its videos, and this computer has nothing to run it with. Node.js does.	YouTube ತನ್ನ ವೀಡಿಯೊಗಳನ್ನು ಪಟ್ಟಿ ಮಾಡುವ ಮೊದಲು yt-dlp ನಿಂದ JavaScript ತುಣುಕನ್ನು ರನ್ ಮಾಡಿಸುತ್ತದೆ; ಈ ಕಂಪ್ಯೂಟರ್‌ನಲ್ಲಿ ಅದನ್ನು ರನ್ ಮಾಡಲು ಏನೂ ಇಲ್ಲ. Node.js ಅದನ್ನು ಮಾಡುತ್ತದೆ.
@@ -9822,6 +9939,11 @@
 #. {name} = a file name (keep the braces as they are)
 #, machine
 	{name} failed here, so it was not sent.	{name} ಇಲ್ಲಿ ವಿಫಲವಾಗಿದೆ, ಆದ್ದರಿಂದ ಅದನ್ನು ಕಳುಹಿಸಲಾಗಿಲ್ಲ.
+#. message or event log entry in the main window
+#. "Keep sharing?" window, its headline: a torrent finished downloading; {name} = the torrent's name
+#. {name} = a file name (keep the braces as they are)
+#, machine
+	{name} has finished. Keep sharing it?	{name} ಪೂರ್ಣಗೊಂಡಿದೆ. ಅದನ್ನು ಹಂಚಿಕೊಳ್ಳುವುದನ್ನು ಮುಂದುವರಿಸಬೇಕೇ?
 #. text in extracting archives (a download's log, the Archive password window)
 #. in the "7-Zip needed" window: {name} is the archive's file name; 7-Zip is a program's name
 #. {name} = a file name (keep the braces as they are)

@@ -1828,6 +1828,20 @@ pub struct App {
     accountant: crate::torrents::Accountant,
     account_at: Instant,
     account_saved: Instant,
+    /// What all torrents sent, in all, this run (`torrent_accounts`): the automatic upload
+    /// cap's measure (#2577, `share_cap`).
+    upload_sent: u64,
+    /// The automatic upload cap (#2577): half the measured upload speed, and its clock.
+    share_cap: crate::sharecap::UploadCap,
+    share_clock: Instant,
+    /// Whether the connection is metered (#2577), and the finished torrents paused for it.
+    metered: crate::metered::Watch,
+    metered_gate: crate::metered::Gate,
+    /// The finished torrents are to be shared as MDM starts, once the connection is known not
+    /// to be metered (`share_tick`).
+    share_pending: bool,
+    /// "Keep sharing?" (#2577), open: the finished torrents it is about, by item id.
+    share_ask: Option<ShareAsk>,
     /// Each running torrent's bytes from peers as last seen (by item id), and the torrents'
     /// smoothed speed with when it was measured (`torrent_speed`, for the global cap).
     torrent_fetched: HashMap<u64, u64>,
@@ -2597,6 +2611,7 @@ impl App {
         start: crate::Start,
     ) -> Self {
         let settings = loaded.settings;
+        let share_cap = crate::sharecap::UploadCap::new(settings.torrent_upload_measured.clone());
         let extracts = crate::extractq::Extracts::new(settings.hide_auto_7zip_notice);
         // Torrent settings from the start: a command at the first frame (a magnet link Windows
         // started MDM for) may start the session before the clock's first `torrent_tick`.
@@ -2797,6 +2812,13 @@ impl App {
             accountant: Default::default(),
             account_at: Instant::now(),
             account_saved: Instant::now(),
+            upload_sent: 0,
+            share_cap,
+            share_clock: Instant::now(),
+            metered: Default::default(),
+            metered_gate: Default::default(),
+            share_pending: false,
+            share_ask: None,
             torrent_fetched: HashMap::new(),
             torrent_speed: (0.0, Instant::now()),
             torrent_cap: (None, Instant::now()),
@@ -3856,8 +3878,10 @@ impl App {
     /// when Torrent settings say so or their network settings changed.
     /// What each torrent sent and how long it shared, added to its `TorrentSpec` (librqbit
     /// counts only the current run); and the own upload limit of those sharing without a `Run`
-    /// (a `Run` sets its own). Saved with the list at most every 10 s.
-    fn torrent_accounts(&mut self) {
+    /// (a `Run` sets its own). Saved with the list at most every 10 s. Each finished torrent's
+    /// sharing now for its row (#2577, `Item::sharing`); what it gives: the finished torrents
+    /// being shared now, by info hash.
+    fn torrent_accounts(&mut self) -> Vec<String> {
         let now = Instant::now();
         let dt = now.duration_since(self.account_at).as_secs();
         // Whole seconds only: the rest carries to the next tick.
@@ -3871,9 +3895,13 @@ impl App {
                 i.torrent_check = None;
             }
             crate::torrents::clear_live(self.items.iter_mut().filter_map(|i| i.torrent.as_mut()));
-            return;
+            for i in self.items.iter_mut() {
+                i.sharing = crate::torrents::ShareNow::Off;
+            }
+            return Vec::new();
         };
         let limits = self.settings.sharing_limits();
+        let mut sharing_now = Vec::new();
         let mut changed = false;
         let mut hashes = std::collections::HashSet::new();
         for i in self.items.iter_mut() {
@@ -3885,6 +3913,7 @@ impl App {
             let Some(st) = t.seen(&spec.hash) else {
                 // Out of the session (released when it finished): no check is running.
                 i.torrent_check = None;
+                i.sharing = crate::torrents::ShareNow::Off;
                 spec.peers = 0;
                 spec.up_speed = 0.0;
                 continue;
@@ -3896,6 +3925,7 @@ impl App {
             let sent = self.accountant.sent(&spec.hash, st.uploaded);
             if sent > 0 {
                 spec.uploaded += sent;
+                self.upload_sent += sent;
                 changed = true;
             }
             // The peers it has now, for the list's "Peers" column (#357). Not a reason to save:
@@ -3917,15 +3947,38 @@ impl App {
                     let _ = t2.release(&hash).await;
                 });
                 stopped = Some(why);
+                self.metered_gate.forget(&spec.hash);
                 changed = true;
             }
+            // Its row says whether it shares now, and why not when it waits (#2577).
+            use crate::torrents::ShareNow;
+            let asking = self
+                .share_ask
+                .as_ref()
+                .is_some_and(|a| a.ids.contains(&i.id));
+            i.sharing = match st.phase {
+                _ if i.status != Status::Complete || stopped.is_some() => ShareNow::Off,
+                // Waiting for "Keep sharing?" (its pause may not have landed yet): not shared.
+                _ if asking => ShareNow::Asking,
+                mdm_torrent::Phase::Finished => {
+                    sharing_now.push(spec.hash.clone());
+                    ShareNow::On {
+                        stops_at: limits.ratio,
+                    }
+                }
+                mdm_torrent::Phase::Paused if self.metered_gate.holds(&spec.hash) => {
+                    ShareNow::Metered
+                }
+                _ => ShareNow::Off,
+            };
             let (hash, up) = (spec.hash.clone(), spec.upload_limit);
-            let stop_after_recheck = !self.settings.torrent_keep_sharing
+            let stop_after_recheck = !self.settings.shares_finished()
                 || crate::torrents::sharing_limit_reached(spec, st.done, limits).is_some();
             if i.live.is_none() {
                 let _ = t.set_torrent_limits(&hash, None, up);
             }
             if let Some(why) = stopped {
+                tracing::info!("torrents: a seeding limit stopped a torrent's sharing: {why:?}");
                 i.note(sharing_stopped_note(why));
             }
             // After a Recheck or a change of files (`torrent_outcomes`), once the session has
@@ -3974,15 +4027,330 @@ impl App {
             self.account_saved = now;
             self.dirty = true;
         }
+        sharing_now
+    }
+
+    /// Every 2 s (#2577): sharing's guard rails. The upload limit for all torrents (Torrent
+    /// settings' own and the automatic cap at half the measured upload speed, the lower);
+    /// sharing paused while the connection is metered and going on once it isn't; the finished
+    /// torrents shared as MDM started once the connection is known.
+    fn share_tick(&mut self, sharing_now: &[String]) {
+        // Switched in Torrent settings while "Keep sharing?" was open: that is the answer.
+        if self.settings.torrent_share_asked
+            && let Some(ask) = self.share_ask.take()
+        {
+            self.ask_share(ask.ids);
+        }
+        let (net, answered) = self.metered.now();
+        let metered =
+            self.settings.torrent_metered_pause && net.as_ref().is_some_and(|n| n.metered);
+        // The upload limit: the person's own, and the automatic cap (#2577).
+        let own = self.settings.torrent_upload_limit();
+        let network = crate::metered::network_key(net.as_ref().map_or("", |n| n.network.as_str()));
+        let auto = if self.settings.torrent_upload_auto {
+            let unix = std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .map_or(0, |d| d.as_secs() as i64);
+            self.share_cap.tick(crate::sharecap::Input {
+                now: self.share_clock.elapsed().as_secs_f64(),
+                unix,
+                sent: self.upload_sent,
+                sharing: !sharing_now.is_empty() && !metered,
+                network: &network,
+                own,
+            })
+        } else {
+            None
+        };
+        if let Some(kept) = self.share_cap.take_changed() {
+            self.settings.torrent_upload_measured = kept;
+            self.dirty = true;
+        }
+        self.torrent_host
+            .set_upload(crate::sharecap::combine(own, auto));
+        // Metered: sharing pauses; not any more: what it paused goes on.
+        let acts = self.metered_gate.step(metered, sharing_now);
+        if !acts.pause.is_empty() {
+            self.torrent_host.hold_sharing(&self.rt, acts.pause, false);
+        }
+        if !acts.resume.is_empty() {
+            // Finished and not waiting for "Keep sharing?".
+            let asking = self
+                .share_ask
+                .as_ref()
+                .map_or(&[][..], |a| a.ids.as_slice());
+            let shared: std::collections::HashSet<&str> = self
+                .items
+                .iter()
+                .filter(|i| i.status == Status::Complete && !asking.contains(&i.id))
+                .filter_map(|i| i.torrent.as_ref().map(|t| t.hash.as_str()))
+                .collect();
+            let resume: Vec<String> = acts
+                .resume
+                .into_iter()
+                .filter(|h| shared.contains(h.as_str()))
+                .collect();
+            self.torrent_host.hold_sharing(&self.rt, resume, true);
+        }
+        // The finished torrents MDM shares as it starts: once the connection is known, and not
+        // while it is metered.
+        if self.share_pending && answered && !metered {
+            self.share_pending = false;
+            if self.settings.shares_finished() {
+                self.torrent_host.set_sharing(
+                    &self.rt,
+                    self.session_hashes(),
+                    self.complete_torrents(),
+                    true,
+                );
+            }
+        }
+    }
+
+    /// "Keep sharing?" (#2577) about `ids`, finished torrents waiting, not shared: opened, or
+    /// those added to the one open. Answered once (`Settings::torrent_share_asked`).
+    fn ask_share(&mut self, ids: Vec<u64>) {
+        if ids.is_empty() {
+            return;
+        }
+        if self.settings.torrent_share_asked {
+            // Answered meanwhile (in Torrent settings): they follow the answer.
+            let hashes = self.hashes_of(&ids);
+            if !self.settings.shares_finished() {
+                self.release_torrents(hashes);
+            } else if self.metered_gate.paused() {
+                self.metered_gate.keep(hashes);
+            } else {
+                self.torrent_host.hold_sharing(&self.rt, hashes, true);
+            }
+            return;
+        }
+        match &mut self.share_ask {
+            Some(ask) => {
+                for id in ids {
+                    if !ask.ids.contains(&id) {
+                        ask.ids.push(id);
+                    }
+                }
+            }
+            None => {
+                self.share_ask = Some(ShareAsk { ids, seen: false });
+            }
+        }
+        tracing::info!("torrents: finished, asked whether to keep sharing");
+    }
+
+    /// "Keep sharing?" in plain words (#2577): what sharing is, and the guard rails Torrent
+    /// settings have now (the limit it stops at, the upload it may use, metered connections).
+    fn share_choice(&self, ask: &ShareAsk, phone: bool) -> dialogs::Choice {
+        let s = &self.settings;
+        let names: Vec<&str> = self
+            .items
+            .iter()
+            .filter(|i| ask.ids.contains(&i.id))
+            .map(|i| i.file_name.as_str())
+            .collect();
+        let heading = match names.as_slice() {
+            [one] => crate::i18n::fmt(
+                // i18n: "Keep sharing?" window, its headline: a torrent finished downloading; {name} = the torrent's name
+                crate::i18n::t("{name} has finished. Keep sharing it?"),
+                &[("name", &crate::i18n::isolate(one))],
+            ),
+            // i18n: "Keep sharing?" window, its headline when several torrents finished
+            _ => crate::i18n::t("Your torrents have finished. Keep sharing them?").to_owned(),
+        };
+        let body = crate::i18n::t(
+            // i18n: "Keep sharing?" window: what sharing a finished torrent means, for someone who never used torrents
+            "Sharing sends pieces of what you downloaded to other people who are downloading the same torrent, the way you got it from them.",
+        )
+        .to_owned();
+        let mut points = Vec::new();
+        let limits = s.sharing_limits();
+        points.push(match (limits.ratio, limits.secs) {
+            (Some(r), _) if (r - 1.0).abs() < 0.005 => crate::i18n::t(
+                // i18n: "Keep sharing?" window, a point: sharing stops by itself at a share ratio of 1.00 (sent as much as downloaded)
+                "It stops by itself once it has sent as much as you downloaded (a share ratio of 1.00).",
+            )
+            .to_owned(),
+            (Some(r), _) => crate::i18n::fmt(
+                // i18n: "Keep sharing?" window, a point: sharing stops by itself at the share ratio set in Torrent settings; {ratio} = e.g. 2.00 (sent ÷ downloaded)
+                crate::i18n::t("It stops by itself at a share ratio of {ratio} (sent ÷ downloaded)."),
+                &[("ratio", &crate::i18n::decimal(r, 2))],
+            ),
+            (None, Some(secs)) => crate::i18n::fmt(
+                // i18n: "Keep sharing?" window, a point: sharing stops by itself after the time set in Torrent settings; {time} = e.g. 1 hour(s) 15 min
+                crate::i18n::t("It stops by itself after sharing for {time}."),
+                &[("time", &model::time(secs as f64))],
+            ),
+            // i18n: "Keep sharing?" window, a point: no limit is set, sharing goes on until the user stops it
+            (None, None) => crate::i18n::t("It goes on until you stop it.").to_owned(),
+        });
+        if s.torrent_upload_auto {
+            points.push(
+                crate::i18n::t(
+                    // i18n: "Keep sharing?" window, a point: MDM measures the connection's upload speed and lets torrents use at most half of it
+                    "It uses at most half of your upload speed, so browsing and calls stay fast.",
+                )
+                .to_owned(),
+            );
+        } else if let Some(own) = s.torrent_upload_limit() {
+            points.push(crate::i18n::fmt(
+                // i18n: "Keep sharing?" window, a point: the upload limit set in Torrent settings; {speed} = e.g. 100 KB/sec
+                crate::i18n::t("It uploads at most {speed}."),
+                &[("speed", &model::rate(own as f64))],
+            ));
+        }
+        if s.torrent_metered_pause {
+            points.push(
+                if cfg!(target_os = "android") {
+                    // i18n: "Keep sharing?" window on a phone, a point: sharing happens on Wi-Fi only
+                    crate::i18n::t("It shares over Wi-Fi only, never over mobile data.")
+                } else {
+                    // i18n: "Keep sharing?" window, a point: sharing pauses on metered connections (mobile data, a phone's hotspot, a Wi-Fi marked as metered)
+                    crate::i18n::t(
+                        "It pauses on mobile data, hotspots and other metered connections.",
+                    )
+                }
+                .to_owned(),
+            );
+        }
+        points.push(
+            if phone {
+                // i18n: "Keep sharing?" window on a phone, a point: where the answer can be changed later
+                crate::i18n::t("You can change this any time in Settings → Torrents.")
+            } else {
+                // i18n: "Keep sharing?" window, a point: where the answer can be changed later
+                crate::i18n::t("You can change this any time in Torrent settings.")
+            }
+            .to_owned(),
+        );
+        dialogs::Choice {
+            id: "keep-sharing",
+            // i18n: the "Keep sharing?" window's title (asked once, the first time a torrent finishes)
+            title: crate::i18n::mark("Sharing torrents"),
+            heading,
+            body,
+            points,
+            // i18n: "Keep sharing?" window: the button that keeps sharing finished torrents (recommended)
+            yes: crate::i18n::mark("Yes, keep sharing"),
+            // i18n: "Keep sharing?" window: the button that stops sharing finished torrents
+            no: crate::i18n::mark("No, don't share"),
+            seen: ask.seen,
+        }
+    }
+
+    /// The info hashes of the torrents `ids`.
+    fn hashes_of(&self, ids: &[u64]) -> Vec<String> {
+        self.items
+            .iter()
+            .filter(|i| ids.contains(&i.id))
+            .filter_map(|i| i.torrent.as_ref().map(|t| t.hash.clone()))
+            .collect()
+    }
+
+    /// Take finished torrents out of the session: they stop being shared.
+    fn release_torrents(&mut self, hashes: Vec<String>) {
+        for h in &hashes {
+            self.metered_gate.forget(h);
+        }
+        let Some(t) = self.torrent_host.get() else {
+            return;
+        };
+        self.rt.spawn(async move {
+            for h in hashes {
+                let _ = t.release(&h).await;
+            }
+        });
+    }
+
+    /// "Keep sharing?" answered: yes (true), no (false), or closed unanswered (None: these
+    /// torrents aren't shared, and the question comes again next time).
+    fn share_answered(&mut self, answer: Option<bool>) {
+        let Some(ask) = self.share_ask.take() else {
+            return;
+        };
+        let hashes = self.hashes_of(&ask.ids);
+        match answer {
+            Some(yes) => {
+                tracing::info!(
+                    "torrents: keep sharing finished torrents: {}",
+                    if yes { "yes" } else { "no" }
+                );
+                self.settings.torrent_keep_sharing = yes;
+                self.settings.torrent_share_asked = true;
+                self.dirty = true;
+                if yes {
+                    // Those waiting go on in the session; the others finished before are
+                    // shared too, as "Keep sharing" does; not while the connection is metered
+                    // (`share_tick` shares them once it isn't).
+                    if self.metered_gate.paused() {
+                        self.metered_gate.keep(hashes);
+                        self.share_pending = true;
+                    } else {
+                        self.torrent_host.hold_sharing(&self.rt, hashes, true);
+                        self.torrent_host.set_sharing(
+                            &self.rt,
+                            self.session_hashes(),
+                            self.complete_torrents(),
+                            true,
+                        );
+                    }
+                } else {
+                    self.release_torrents(hashes);
+                }
+            }
+            None => {
+                tracing::info!("torrents: keep sharing not answered: not shared, asked again");
+                self.release_torrents(hashes);
+            }
+        }
+    }
+
+    /// Stop sharing finished torrents by hand (the list's Stop): out of the session, and not
+    /// shared again for a metered connection's end.
+    fn stop_sharing(&mut self, ids: &[u64]) {
+        let hashes: Vec<String> = self
+            .items
+            .iter()
+            .filter(|i| ids.contains(&i.id) && i.live.is_none() && i.sharing.stoppable())
+            .filter_map(|i| i.torrent.as_ref().map(|t| t.hash.clone()))
+            .collect();
+        if hashes.is_empty() {
+            return;
+        }
+        for i in self.items.iter_mut().filter(|i| ids.contains(&i.id)) {
+            if i.sharing.stoppable() {
+                i.sharing = crate::torrents::ShareNow::Off;
+                // i18n: event log entry, past tense: the user stopped sharing a finished torrent
+                i.note(crate::i18n::t("Sharing stopped"));
+            }
+        }
+        self.release_torrents(hashes);
+        self.dirty = true;
     }
 
     fn torrent_tick(&mut self) {
         let cfg = crate::torrents::state_dir().and_then(|d| self.settings.torrent_config(d));
         self.torrent_host.set_config(cfg);
-        self.torrent_host
-            .set_upload(self.settings.torrent_upload_limit());
         self.torrent_outcomes();
-        self.torrent_accounts();
+        // Finished, never asked: "Keep sharing?" (one question for all of them), before their
+        // rows are read, so none counts as shared meanwhile.
+        let waiting = self.torrent_host.take_waiting();
+        if !waiting.is_empty() {
+            let ids: Vec<u64> = self
+                .items
+                .iter()
+                .filter(|i| {
+                    i.torrent
+                        .as_ref()
+                        .is_some_and(|t| waiting.contains(&t.hash))
+                })
+                .map(|i| i.id)
+                .collect();
+            self.ask_share(ids);
+        }
+        let sharing_now = self.torrent_accounts();
+        self.share_tick(&sharing_now);
         self.rss_tick();
         if !self.settings.torrent_blocklist.trim().is_empty() {
             crate::torrents::refresh_blocklist(
@@ -3996,11 +4364,15 @@ impl App {
                 .refresh(&self.rt, self.settings.public_trackers_list());
             self.public_list_to_torrents();
         }
-        let sharing = self.settings.torrent_keep_sharing
+        // Sharing, paused for a metered connection, or waiting for "Keep sharing?": the
+        // session holds them.
+        let sharing = (self.settings.shares_finished()
             && self
                 .items
                 .iter()
-                .any(|i| i.torrent.is_some() && i.status == Status::Complete);
+                .any(|i| i.torrent.is_some() && i.status == Status::Complete))
+            || self.share_ask.is_some()
+            || self.items.iter().any(|i| i.sharing.stoppable());
         // A torrent being checked (a Recheck of one that isn't running, its action still going,
         // or its result not read yet) needs the session too: stopped as idle after a minute,
         // the check died where it was and the list said "Checking 17%" for good.
@@ -6759,8 +7131,12 @@ impl App {
             net,
             upload,
             seeding,
+            guards,
         } = choice;
         self.settings.torrent_save_file = save_torrent_file;
+        // #2577: the automatic upload cap (torrent_tick applies it) and metered connections.
+        self.settings.torrent_upload_auto = guards.upload_auto;
+        self.settings.torrent_metered_pause = guards.metered;
         // The network: the next torrent session takes it (torrent_tick).
         net.apply(&mut self.settings);
         // The upload limit: at once (torrent_tick sets it on the session).
@@ -6777,6 +7153,7 @@ impl App {
         s.torrent_stop_minutes_on = seeding.minutes_on;
         s.torrent_stop_minutes = seeding.minutes;
         if share
+            && self.settings.shares_finished()
             && share == self.settings.torrent_keep_sharing
             && before != self.settings.sharing_limits()
         {
@@ -6787,8 +7164,10 @@ impl App {
                 true,
             );
         }
+        // Switched here: the person chose, and is never asked (#2577).
         if share != self.settings.torrent_keep_sharing {
             self.settings.torrent_keep_sharing = share;
+            self.settings.torrent_share_asked = true;
             self.torrent_host.set_sharing(
                 &self.rt,
                 self.session_hashes(),
@@ -7853,7 +8232,7 @@ impl App {
             initial_to,
             hold,
             is_dir,
-            self.settings.torrent_keep_sharing,
+            self.settings.shares_finished(),
             tx,
         ) {
             Ok(()) => {
@@ -8680,7 +9059,7 @@ impl App {
             .iter()
             .filter(|i| {
                 i.status != Status::Complete
-                    || (self.settings.torrent_keep_sharing
+                    || (self.settings.shares_finished()
                         && i.torrent.as_ref().is_some_and(|spec| {
                             crate::torrents::sharing_limit_reached(spec, i.downloaded, limits)
                                 .is_none()
@@ -9196,7 +9575,10 @@ impl App {
 
     /// Start a torrent: the session adds or resumes it.
     fn start_torrent(&mut self, id: u64, show: bool) {
-        let auto_share = self.settings.torrent_keep_sharing;
+        let (auto_share, asked) = (
+            self.settings.shares_finished(),
+            self.settings.torrent_share_asked,
+        );
         let known = self.session_hashes();
         let limit = self.settings.speed_limit();
         let (host, rt) = (self.torrent_host.clone(), self.rt.clone());
@@ -9208,7 +9590,14 @@ impl App {
             || item
                 .size
                 .is_some_and(|size| size > 0 && item.downloaded >= size);
-        let share = auto_share || already_complete;
+        // Never asked (#2577): once finished it waits, not shared, for "Keep sharing?".
+        let share = if auto_share || already_complete {
+            crate::torrents::Sharing::Keep
+        } else if !asked {
+            crate::torrents::Sharing::Ask
+        } else {
+            crate::torrents::Sharing::Stop
+        };
         // Its own remembered limit first, as a file download's (#39).
         let limit = item.own_limit.or(limit);
         if item.torrent.is_none() {
@@ -10625,7 +11014,7 @@ impl App {
         }
     }
 
-    /// The automation API's actions on downloads by id: pause one running, start one stopped,
+    /// The automation API's actions on downloads by id: pause one running (or stop a finished torrent's sharing), start one stopped,
     /// queued or failed (or a finished gallery), remove one (its file kept) or delete it with its file; one that runs
     /// is paused first by the caller.
     fn act(
@@ -10657,10 +11046,16 @@ impl App {
                 continue;
             };
             let running = item.live.is_some();
+            // A finished torrent being shared: pause stops its sharing, as Stop does (#2577).
+            let sharing = !running && item.sharing.stoppable();
             // As Resume: a finished gallery may start again (#58).
             let startable = running || item.can_start();
             let why = match action {
                 "start" | "remove" | "delete" if busy => Some("busy"),
+                "pause" if sharing => {
+                    self.stop_sharing(&[id]);
+                    None
+                }
                 "pause" if !running => Some("not running"),
                 "pause" => {
                     self.stop_by_hand(id);
@@ -11154,6 +11549,8 @@ impl App {
             Cmd::AddUrl => self.add_url = Some(AddUrl::from_clipboard(&self.settings.url_history)),
             Cmd::Exit => self.quit(ctx),
             Cmd::Stop => {
+                // A finished torrent being shared: its sharing stops (#2577).
+                self.stop_sharing(&many);
                 for id in many {
                     if self.item(id).is_some_and(|i| i.live.is_some()) {
                         self.stop_by_hand(id);
@@ -12488,7 +12885,10 @@ impl App {
         use MenuEntry::{Item as I, Sep, Sub};
         let sel = self.selected_item();
         let picked = self.chosen(None);
-        let running = picked.iter().any(|i| i.live.is_some());
+        // A finished torrent being shared stops too (#2577).
+        let running = picked
+            .iter()
+            .any(|i| i.live.is_some() || i.sharing.stoppable());
         let resumable = picked.iter().any(|i| i.can_start());
         let deletable = picked.iter().any(|i| i.live.is_none());
         let can_stop_all = self.can_stop_all();
@@ -13282,7 +13682,9 @@ impl App {
         let done = it.is_some_and(|i| i.status == Status::Complete);
         let live = it.is_some_and(|i| i.live.is_some());
         let any = !chosen.is_empty();
-        let any_live = chosen.iter().any(|i| i.live.is_some());
+        let any_live = chosen
+            .iter()
+            .any(|i| i.live.is_some() || i.sharing.stoppable());
         let any_resumable = chosen.iter().any(|i| i.can_start());
         let any_idle = chosen.iter().any(|i| i.live.is_none());
         let all_done = any && chosen.iter().all(|i| i.status == Status::Complete);
@@ -14155,7 +14557,10 @@ impl App {
 
         // Toolbar — full labels (IDM truncates "Delete Co...", "Start Qu...": user decision).
         let picked = self.chosen(None);
-        let running = picked.iter().any(|i| i.live.is_some());
+        // A finished torrent being shared stops too (#2577).
+        let running = picked
+            .iter()
+            .any(|i| i.live.is_some() || i.sharing.stoppable());
         let resumable = picked.iter().any(|i| i.can_start());
         let deletable = picked.iter().any(|i| i.live.is_none());
         let can_stop_all = self.can_stop_all();
@@ -16777,13 +17182,27 @@ impl App {
                 #[cfg(unix)]
                 crate::unix::set_torrent_handlers(true);
             }
-            if self.settings.torrent_keep_sharing {
-                self.torrent_host.set_sharing(
-                    &self.rt,
-                    self.session_hashes(),
-                    self.complete_torrents(),
-                    true,
-                );
+            // The finished torrents are shared once the connection is known not to be metered
+            // (`share_tick`, #2577). Sharing on but never asked (a list from before #2577 that
+            // had it on, or "Keep sharing?" closed unanswered): asked now.
+            if self.settings.shares_finished() {
+                self.share_pending = true;
+            } else if self.settings.torrent_keep_sharing && !self.settings.torrent_share_asked {
+                let ids: Vec<u64> = self.complete_torrents().iter().map(|j| j.id).collect();
+                self.ask_share(ids);
+            }
+        }
+        // "Keep sharing?" (#2577): a torrent finished, never asked.
+        if let Some(ask) = &self.share_ask {
+            let mut choice = self.share_choice(ask, phone::active(ctx));
+            let out = choice.show(ctx);
+            if let Some(ask) = &mut self.share_ask {
+                ask.seen = choice.seen;
+            }
+            match out {
+                Outcome::Open => {}
+                Outcome::Done(yes) => self.share_answered(Some(yes)),
+                Outcome::Closed => self.share_answered(None),
             }
         }
         if let Some(t) = &mut self.torrent_settings {
@@ -17242,7 +17661,19 @@ impl App {
         for p in &mut self.progress {
             p.phone_covered = covered.contains(&p.id);
             p.limit = limits.get(&p.id).copied();
-            p.keep_sharing = self.settings.torrent_keep_sharing;
+            if let Some(it) = self
+                .items
+                .iter()
+                .find(|i| i.id == p.id && i.torrent.is_some())
+            {
+                p.sharing = crate::torrents::sharing_row(
+                    it.sharing,
+                    it.status == Status::Complete,
+                    self.settings.shares_finished(),
+                    self.settings.torrent_share_asked,
+                    self.settings.sharing_limits().ratio,
+                );
+            }
             if p.host.is_none() {
                 p.host = Some(self.torrent_host.clone());
             }
@@ -18186,6 +18617,14 @@ fn saves_by(began: Instant, deadline: Option<Instant>) -> Instant {
 fn ended(state: &mdm_engine::download::State) -> bool {
     use mdm_engine::download::State;
     matches!(state, State::Done | State::Failed | State::Cancelled)
+}
+
+/// "Keep sharing?" open (#2577, `App::share_choice`): the finished torrents it is about, by
+/// item id, each waiting not shared.
+pub(crate) struct ShareAsk {
+    pub ids: Vec<u64>,
+    /// Clicked once: no longer above other programs' windows (`dialogs::Choice::seen`).
+    pub seen: bool,
 }
 
 /// The event log's line when a seeding limit stops a torrent's sharing.

@@ -65,6 +65,18 @@ Write down what you ran and what you saw: commands, numbers, log lines, before a
 | the version, the installers, the packages (`tools/release/`, `tools/installer/`, `Cargo.toml`'s version) | the sections below: the installer, the Linux packages, the add-on, Android and the update check, each with the version it should say (`python tools/release/version.py json`) |
 | the update check, Update now | a fake release feed (below) |
 | the Android app | an emulator (below) |
+| torrents: downloading, sharing, limits | a local swarm (below) |
+
+### Torrents: a local swarm
+
+Everything on `127.0.0.1`, nothing from the internet. `cargo build -p mdm-torrent --example swarm
+--example leech`; `swarm <folder> <MB> <seeders> <tracker port>` makes a torrent and seeds it (its
+first lines: the `.torrent`, the hash, `peers 127.0.0.1:…`). An off-screen copy (`MDM_OFFSCREEN=1`,
+its own `MDM_DATA_DIR`) with `MDM_LAB_PEERS=<those peers>` tries them first (DHT, local peers and
+UPnP off in its settings); off-screen it listens on loopback only. `leech <torrent> <folder>
+<seconds> 127.0.0.1:<MDM's port> [KB/s]` downloads from MDM alone (stop the swarm first) and prints
+its rate each second: the upload cap and the share-ratio stop show there. `MDM_LAB_METERED=<file>`
+(off-screen only) makes the connection metered while the file starts with `1`.
 
 ### The Windows installer
 

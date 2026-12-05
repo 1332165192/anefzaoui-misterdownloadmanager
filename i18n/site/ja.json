@@ -930,6 +930,10 @@
    "source": "Without ffmpeg you still get the qualities that come with their sound.",
    "text": "ffmpeg がなくても、音声付きの品質は引き続き利用できます。"
   },
+  "0928757543222cd0": {
+   "source": "Only if you say so. While a torrent downloads it trades pieces with other people, as every torrent client does. The first time one finishes, MDM asks once…",
+   "text": "設定した場合のみです。トレントのダウンロード中は、他のすべてのトレントクライアントと同様に、他のユーザーとピースをやり取りします。初回完了時に、MDM が一度だけ確認します…"
+  },
   "092b68cb40cf32f0": {
    "source": "Every feature has a page of its own: what it does, where it is in the app, and the real window. All of it is free, in every copy.",
    "text": "各機能には専用のページがあり、機能の内容、アプリ内の場所、実際のウィンドウが説明されています。これらはすべて無料で、すべてのコピーに含まれています。"
@@ -6650,6 +6654,10 @@
    "source": "Start Mister Download Manager from the Start menu, then <g1>download your first file</g1>.",
    "text": "スタートメニューからMister Download Managerを起動し、<g1>最初のファイルをダウンロード</g1>します。"
   },
+  "475941df78059d9e": {
+   "source": "The first time a torrent finishes, MDM asks once, in plain words: keep sharing it with the people downloading it too, or not. Say yes and it shares within guard rails: it stops once it has sent as much as you downloaded (a share ratio of 1.00), uses at most half of your measured upload speed, and pauses on mobile data and hotspots. Change any of it in <g1>Tasks → Torrent settings...</g1>.",
+   "text": "初めてトレントが完了したとき、MDM はダウンロードしている他のユーザーと共有を続けるかどうかを分かりやすい言葉で一度だけ確認します。共有を許可した場合でも、適切な制限のもとで共有されます。ダウンロードした量と同じだけ送信すると停止し (共有比率 1.00)、測定されたアップロード速度の最大半分までしか使用せず、モバイル データ通信やテザリング時には一時停止します。これらの設定はいつでも <g1>タスク → トレント設定...</g1> で変更できます。"
+  },
   "475b91b63354ac3c": {
    "source": "A server that allows two connections at a time. Every square is one connection it saw in a typical run.",
    "text": "同時に 2 接続まで許可するサーバーです。各四角は、標準的な実行でサーバーが検出した接続を 1 つ表します。"
@@ -7681,6 +7689,10 @@
   "52ebbc26d1011b47": {
    "source": "The free MDM extension hands each download you click over to MDM, with the page it came from and your sign-in for the site. A button over videos sends them to MDM too.",
    "text": "無料の MDM 拡張機能は、クリックしたダウンロードを、そのダウンロード元のページとサイトへのサインイン情報とともに MDM に渡します。動画上のボタンも MDM に送信します。"
+  },
+  "52ebdfe8e50f9a6e": {
+   "source": "Acts on downloads by id: <x1/>, <x2/>, <x3/> (file kept) or <x4/> (file deleted too). Answers <x5/>; a running download must be paused before it is removed or deleted. <x6/> on a finished torrent being shared stops its sharing, as <g7>Stop</g7> does. Only while the API is on.",
+   "text": "ID を指定してダウンロードを操作します: <x1/>、<x2/>、<x3/> (ファイルは保持)、または <x4/> (ファイルも削除)。<x5/> を返します。実行中のダウンロードは、リストから削除またはファイル削除する前に一時停止する必要があります。シード中の完了したトレントに対して <x6/> を実行すると、<g7>停止</g7> と同様に共有を停止します。API が有効な場合のみ動作します。"
   },
   "53060965f7a26125": {
    "source": "Tick <g1>Send torrents and magnet links to the first account instead of to peers</g1>, and a magnet link or a <x2/> file goes to the service. It downloads the torrent on its own servers while the list shows how far it is (<g3>45% at Real-Debrid</g3>). MDM then fetches the files over HTTP and removes the torrent from the account's list. Your computer never connects to the torrent's peers.",
@@ -17862,6 +17874,10 @@
    "source": "<g1>Site name/Download link/Parent web page/Referer</g1> — the address, the site's name and the page the download came from. Tick this to find everything from one site.",
    "text": "<g1>サイト名/ダウンロードリンク/親ウェブページ/リファラー</g1> — アドレス、サイト名、ダウンロード元のページ。これをチェックすると、1つのサイトからのすべてを見つけることができます。"
   },
+  "bfde5c173773ffae": {
+   "source": "<g1>Stop sharing at a share ratio of</g1> — a finished torrent stops being shared once it has sent that many times what it has (1.00: as much as you downloaded). On at 1.00 by default (lists from before version 0.6.0 keep what they had). On a private tracker that asks for more, raise it or turn it off.",
+   "text": "<g1>共有比率が次の値で共有を停止する</g1> — 完了したトレントは、自身のサイズの指定倍数を送信すると共有を停止します (1.00: ダウンロードした量と同量)。既定でオン (1.00) です (バージョン 0.6.0 より前のリストは元の設定を維持します)。より高い比率が求められるプライベート トラッカーでは、数値を上げるかオフにしてください。"
+  },
   "bfe48b1c020abc1a": {
    "source": "The pictures are the app's Google Play listing: its real screens, framed. Big Buck Bunny and Sintel © Blender Foundation, CC BY 3.0. Google Play and the Google Play logo are trademarks of Google LLC; Android is a trademark of Google LLC. The Android robot is reproduced or modified from work created and shared by Google and used according to terms described in the <g1>Creative Commons 3.0 Attribution License</g1>.",
    "text": "画像は Google Play の掲載情報にある、実際のアプリ画面のフレーム表示です。Big Buck Bunny、Sintel © Blender Foundation, CC BY 3.0。Google Play および Google Play ロゴは Google LLC の商標です。Android は Google LLC の商標です。Android ロボットは、Google が作成および共有した作品から複製または変更されたものであり、<g1>Creative Commons 3.0 Attribution License</g1> に記載された条件に従って使用されています。"
@@ -19017,6 +19033,10 @@
   "cbfdf9d84e3b1fa2": {
    "source": "A tooltip's left and right padding",
    "text": "ツールチップの左右のパディング"
+  },
+  "cbfeca238d8f18da": {
+   "source": "Pick the file. Import reads UTF-8 lists and recognizes UTF-16 lists by their byte-order mark. <g1>Link grabber</g1> lists every web address MDM found in it, in packages. While MDM reads a long file, the strip under the list of downloads says <g2>Reading</g2> and the file's name; you can go on using MDM meanwhile. Import reads files of up to 64 MB, far more than any list of links holds: a larger file (a video, an archive, a backup picked by mistake) is refused with a message.",
+   "text": "ファイルを選択します。インポートは UTF-8 のリストを読み込み、バイト オーダー マーク (BOM) があれば UTF-16 のリストも認識します。<g1>リンク グラバー</g1>は、MDM がファイル内で見つけたすべての Web アドレスをパッケージごとに一覧表示します。サイズの大きいファイルを MDM が読み込んでいる間、ダウンロード一覧の下の帯に<g2>読み込み中</g2>とファイル名が表示されます。その間も MDM をそのまま使い続けることができます。インポートは最大 64 MB までのファイルを読み込めます。これは通常のリンク一覧をはるかに超える大きさです。誤って選択した動画、アーカイブ、バックアップなどのより大きなファイルは、メッセージを表示して拒否されます。"
   },
   "cc0835e6ebbe0dfc": {
    "source": "One cap for all of MDM",
@@ -21366,6 +21386,10 @@
    "source": "The main window in the Native theme",
    "text": "ネイティブ テーマのメイン ウィンドウ"
   },
+  "e609ba5372f120f2": {
+   "source": "Only if you say so. While a torrent downloads it trades pieces with other people, as every torrent client does. The first time one finishes, MDM asks once whether to keep sharing. Yes: it stops by itself at a share ratio of 1.00, uses at most half of your upload speed and pauses on mobile data and hotspots. No: a finished torrent stops, like any other download. <g1>Tasks → Torrent settings...</g1> changes it any time.",
+   "text": "ユーザーが許可した場合にのみ行われます。トレントのダウンロード中、他の一般的なトレント クライアントと同様に他のユーザーとピースのやり取りを行います。最初のトレントのダウンロードが完了した際、共有を継続するかどうか MDM が 1 回だけ確認します。「はい」を選択した場合、共有比率が 1.00 に達すると自動的に停止し、アップロード速度は最大でも半分までに抑えられ、モバイル データ通信やテザリング接続時には一時停止します。「いいえ」を選択した場合、完了したトレントは通常のダウンロードと同じように停止します。この設定はいつでも <g1>タスク → トレント設定...</g1> から変更できます。"
+  },
   "e611e862e20e17a1": {
    "source": "<g1>Server mode</g1><g2>MDM without a window on a NAS, in Docker or on Unraid, fed from your phone or browser.</g2>",
    "text": "<g1>サーバー モード</g1><g2>NAS、Docker、または Unraid でウィンドウなしで MDM を実行し、スマートフォンまたはブラウザーから供給します。</g2>"
@@ -21613,6 +21637,10 @@
   "e869bc2f28ecfd1d": {
    "source": "The button follows the rest of the integration: it doesn't show when <g1>Use advanced browser integration</g1> is off or the browser is unticked.",
    "text": "このボタンは他のブラウザー統合と同じ設定に従います。<g1>高度なブラウザー統合を使用する</g1>がオフの場合、またはブラウザーのチェックが外れている場合は表示されません。"
+  },
+  "e86ce3b3c31abd00": {
+   "source": "<g1>Pause sharing on metered connections (mobile data, hotspots)</g1> — on by default. While your connection is metered, finished torrents pause their sharing, and go on once it isn't. Windows: a connection whose cost isn't unrestricted (a phone's hotspot, mobile broadband, a Wi-Fi or Ethernet you set as a metered connection in Windows' settings). Linux: what NetworkManager calls metered (it guesses for a phone's hotspot; you can set it per connection); without NetworkManager nothing counts as metered. Android: anything but Wi-Fi or Ethernet, and a Wi-Fi Android calls metered (<g2>Share over Wi-Fi only</g2> in Settings → Torrents). macOS doesn't tell MDM, so nothing counts as metered there.",
+   "text": "<g1>従量制課金接続 (モバイル データ、テザリング) 時は共有を一時停止する</g1> — 既定でオンです。接続が従量制課金の場合、完了したトレントの共有は一時停止され、従量制でなくなると再開されます。Windows: 通信量に制限のある接続 (スマートフォンのテザリング、モバイル ブロードバンド、Windows の設定で従量制課金接続に指定した Wi-Fi やイーサネット)。Linux: NetworkManager が従量制と判定した接続 (スマートフォンのテザリングは推定。接続ごとに設定可能)。NetworkManager がない環境では従量制として扱われません。Android: Wi-Fi とイーサネット以外、および Android が従量制と判定した Wi-Fi (設定 → トレント 内の <g2>Wi-Fi 接続時のみ共有する</g2>)。macOS は MDM に情報を通知しないため、従量制として扱われる接続はありません。"
   },
   "e86d692f33565e1c": {
    "source": "<g1>Open source.</g1> Anyone can read the code, check what it does and build it. No adware, no telemetry.",
@@ -22538,6 +22566,10 @@
    "source": "<g1>Categories</g1><g2>Mister Download Manager</g2>",
    "text": "<g1>カテゴリ</g1><g2>Mister Download Manager</g2>"
   },
+  "f18ef3e651333de1": {
+   "source": "Only if you say so. While a torrent downloads it trades pieces with other people, as every torrent client does. The first time one finishes, MDM asks once whether to keep sharing. Yes: it stops by itself at a share ratio of 1.00, uses at most half of your upload speed and pauses on mobile data and hotspots. No: a finished torrent stops, like any other download. Tasks → Torrent settings... changes it any time.",
+   "text": "設定した場合のみです。トレントのダウンロード中は、他のすべてのトレントクライアントと同様に、他のユーザーとピースをやり取りします。初回完了時に、MDM が共有を続けるかどうかを一度だけ確認します。「はい」の場合: 共有比率が 1.00 になると自動的に停止し、アップロード速度の最大半分のみを使用し、モバイルデータ通信やテザリング時には一時停止します。「いいえ」の場合: 他のダウンロードと同様に、完了したトレントは停止します。「タスク」→「トレント設定...」からいつでも変更できます。"
+  },
   "f19042c8ea331c71": {
    "source": "Start MDM. The download is in the list under <g1>Unfinished</g1>.",
    "text": "MDMを起動します。ダウンロードは<g1>未完了</g1>の下のリストにあります。"
@@ -23253,6 +23285,10 @@
   "fa642946eaf6222a": {
    "source": "Point at a download (or reach it with the keyboard) for <g1>Show in folder</g1> and <g2>Pause</g2> or <g3>Resume</g3>. Click a finished file's name to open it. Its <g4>⋯</g4> menu has the rest:",
    "text": "ダウンロードにポインターを合わせる (またはキーボードで選択する) と、<g1>フォルダーに表示</g1> と <g2>一時停止</g2> または <g3>再開</g3> が表示されます。完了したファイルの名前をクリックすると開きます。その <g4>⋯</g4> メニューには残りの項目があります。"
+  },
+  "fa66d93b5b309b4a": {
+   "source": "<g1>Keep sharing torrents after they finish</g1> — on by default, with guard rails, and never without your knowing it: the first time a torrent finishes, MDM asks once, in a small window, <g2>Yes, keep sharing</g2> or <g3>No, don't share</g3>, and says what sharing does and where it stops. Your answer sets this switch; change it here any time. Until you answer, the finished torrent waits, not shared; closing the window without an answer counts as no for that torrent, and MDM asks again the next time. Sharing sends pieces of what you downloaded to other people downloading the same torrent, the way you got them.",
+   "text": "<g1>完了後もトレントを共有し続ける</g1> — 既定でオンになっており、安全策が設けられているため、知らぬ間に共有されることはありません。トレントが初めて完了した際、MDM は小さなウィンドウで <g2>はい、シードを続行します</g2> または <g3>いいえ、共有しません</g3> の確認を一度だけ表示し、共有の動作や停止条件を説明します。ここでの回答がこのスイッチに反映され、いつでもここで変更できます。回答するまで、完了したトレントは共有されずに待機します。回答せずにウィンドウを閉じた場合はそのトレントについては「いいえ」とみなされ、MDM は次回完了時に再度尋ねます。共有とは、ダウンロードしたファイルの断片を、自分が受け取ったのと同じように、同じトレントをダウンロードしている他のユーザーへ送信することです。"
   },
   "fa6a5141054cb2c6": {
    "source": "The layout is familiar on purpose: the toolbar, the categories, the download list, the progress window with every connection, queues and the scheduler. The…",

@@ -3336,6 +3336,10 @@
 #. a torrent's sharing, when Torrent settings keep it on
 #, machine
 	Goes on after the download finishes	پس از اتمام بارگیری ادامه می‌یابد
+#. text in torrent downloads
+#. a torrent's sharing in its progress window, while it downloads: it goes on after the download finishes, until the share ratio {ratio} (e.g. 1.00)
+#, machine
+	Goes on after the download finishes, until a share ratio of {ratio}	پس از پایان بارگیری ادامه می‌یابد، تا زمانی که نسبت اشتراک‌گذاری به {ratio} برسد
 #. text in errors.rs
 #. a download's error; {message} = Google Drive's own explanation, in the language Google chose (often: too many people downloaded the file lately)
 #, machine
@@ -3730,6 +3734,10 @@
 #. message or event log entry in the main window
 #, machine
 	it does not answer. Check that MDM runs there, on the same network.	پاسخ نمی‌دهد. بررسی کنید MDM در آنجا و در همان شبکه در حال اجرا باشد.
+#. message or event log entry in the main window
+#. "Keep sharing?" window, a point: no limit is set, sharing goes on until the user stops it
+#, machine
+	It goes on until you stop it.	تا زمانی که آن را متوقف نکنید ادامه می‌یابد.
 #. text in extracting archives (a download's log, the Archive password window)
 #. why an archive wasn't extracted (after "Couldn't extract {name}: ")
 #, machine
@@ -3758,6 +3766,14 @@
 #. Options → Remote → aria2 RPC: on, but it has no secret yet
 #, machine
 	It needs a secret first.	ابتدا به یک رمز عبور نیاز دارد.
+#. message or event log entry in the main window
+#. "Keep sharing?" window, a point: sharing pauses on metered connections (mobile data, a phone's hotspot, a Wi-Fi marked as metered)
+#, machine
+	It pauses on mobile data, hotspots and other metered connections.	هنگام استفاده از داده تلفن همراه، نقطه اتصال و سایر اتصال‌های دارای محدودیت حجمی متوقف می‌شود.
+#. message or event log entry in the main window
+#. "Keep sharing?" window on a phone, a point: sharing happens on Wi-Fi only
+#, machine
+	It shares over Wi-Fi only, never over mobile data.	اشتراک‌گذاری فقط از طریق Wi-Fi انجام می‌شود، هرگز از طریق داده تلفن همراه انجام نمی‌شود.
 #. text in the Options window
 #, machine
 	It shows no code now. Click Pair a device there first.	اکنون کدی نشان نمی‌دهد. ابتدا روی «جفت کردن دستگاه» در آنجا کلیک کنید.
@@ -3765,6 +3781,19 @@
 #. why an archive wasn't extracted in place (after "Couldn't extract {name}: "); {folder} holds the files extracted so far
 #, machine
 	it stopped partway. The files extracted so far are in {folder}, the rest is still in the archive: Extract continues	در نیمه‌راه متوقف شد. فایل‌هایی که تاکنون استخراج شده‌اند در {folder} هستند؛ بقیه هنوز در آرشیو هستند: با «استخراج» ادامه دهید
+#. message or event log entry in the main window
+#. "Keep sharing?" window, a point: sharing stops by itself after the time set in Torrent settings; {time} = e.g. 1 hour(s) 15 min
+#. {time} = a time of day (keep the braces as they are)
+#, machine
+	It stops by itself after sharing for {time}.	پس از اشتراک‌گذاری به مدت {time}، خودبه‌خود متوقف می‌شود.
+#. message or event log entry in the main window
+#. "Keep sharing?" window, a point: sharing stops by itself at the share ratio set in Torrent settings; {ratio} = e.g. 2.00 (sent ÷ downloaded)
+#, machine
+	It stops by itself at a share ratio of {ratio} (sent ÷ downloaded).	در نسبت اشتراک‌گذاری {ratio} (ارسال‌شده ÷ بارگیری‌شده)، خودبه‌خود متوقف می‌شود.
+#. message or event log entry in the main window
+#. "Keep sharing?" window, a point: sharing stops by itself at a share ratio of 1.00 (sent as much as downloaded)
+#, machine
+	It stops by itself once it has sent as much as you downloaded (a share ratio of 1.00).	به‌محض اینکه به اندازه مقدار بارگیری‌شده ارسال کرد (نسبت اشتراک‌گذاری 1.00)، خودبه‌خود متوقف می‌شود.
 #. text in the Add torrent window
 #. Torrent settings, under "Find peers on the local network"
 #, machine
@@ -3773,6 +3802,14 @@
 #. Send to device: why it was not sent: the device unpaired this computer
 #, machine
 	it unpaired this computer. Pair it again to send to it.	این رایانه را از جفت بودن خارج کرده است. برای ارسال دوباره آن را جفت کنید.
+#. message or event log entry in the main window
+#. "Keep sharing?" window, a point: the upload limit set in Torrent settings; {speed} = e.g. 100 KB/sec
+#, machine
+	It uploads at most {speed}.	حداکثر با سرعت {speed} بارگذاری می‌کند.
+#. message or event log entry in the main window
+#. "Keep sharing?" window, a point: MDM measures the connection's upload speed and lets torrents use at most half of it
+#, machine
+	It uses at most half of your upload speed, so browsing and calls stay fast.	حداکثر از نیمی از سرعت بارگذاری شما استفاده می‌کند تا مرور وب و تماس‌ها سریع بمانند.
 #. text in extracting archives (a download's log, the Archive password window)
 #. why an archive wasn't extracted (after "Couldn't extract {name}: ")
 #, machine
@@ -4435,6 +4472,18 @@
 #. the phone's Settings → Connection: no User-Agent of the user's own is set (MDM's own is sent)
 #, machine
 	MDM's own	MDM خودش
+#. text in the Add torrent window
+#. Torrent settings, under "Use at most half of my upload speed": nothing measured yet; MDM measures for 30 seconds the first time sharing starts on a network
+#, machine
+	Measured for 30 seconds the first time a torrent shares on each network.	نخستین باری که اشتراک‌گذاری تورنت در هر شبکه آغاز می‌شود، به مدت 30 ثانیه اندازه‌گیری می‌شود.
+#. text in the Add torrent window
+#. Torrent settings, under "Use at most half of my upload speed": the measure was held back by the upload limit above, which applies; {speed} = e.g. 100 KB/sec
+#, machine
+	Measured {speed}, held back by your limit above: your limit applies.	مقدار {speed} اندازه‌گیری شد که با حد تعیین‌شده شما در بالا محدود شده است: حد شما اعمال می‌شود.
+#. text in the Add torrent window
+#. Torrent settings, under "Use at most half of my upload speed": {speed} = the upload speed measured last (e.g. 2.4 MB/sec), {cap} = half of it (e.g. 1.2 MB/sec)
+#, machine
+	Measured: {speed}. Torrents upload at most {cap}.	اندازه‌گیری‌شده: {speed}. تورنت‌ها حداکثر با سرعت {cap} بارگذاری می‌شوند.
 #. text in whereis.rs
 #. how far a download's server is, by its round trip (60 to 150 ms)
 #, machine
@@ -5097,6 +5146,10 @@
 #. message or event log entry in the main window
 #, machine
 	No web addresses were found in {file}.	هیچ آدرس وبی در {file} یافت نشد.
+#. message or event log entry in the main window
+#. "Keep sharing?" window: the button that stops sharing finished torrents
+#, machine
+	No, don't share	خیر، اشتراک‌گذاری نکن
 #. item in the Categories tree in phonetorrent.rs
 #, machine
 	no-trackers	بدون ردیاب
@@ -5754,6 +5807,10 @@
 #. the phone's summary card: a button that pauses every running download
 #, machine
 	Pause all	توقف همه
+#. text in the Add torrent window
+#. Torrent settings, under "Keep sharing": sharing pauses while the internet connection is metered (mobile data, a phone's hotspot, a Wi-Fi marked as metered)
+#, machine
+	Pause sharing on metered connections (mobile data, hotspots)	توقف موقت اشتراک‌گذاری در اتصال‌های محدود (داده تلفن همراه، نقطه اتصال)
 #. text in the download list (sizes, speeds, status)
 #. tooltip of the greyed Move button in File Properties
 #, machine
@@ -5772,6 +5829,14 @@
 #. a download's status (state it is in, not a command): stopped for now
 #, machine
 	Paused	متوقف شد
+#. text in torrent downloads
+#. a finished torrent's status in the list: its sharing (uploading to others) is paused because the internet connection is metered (mobile data, a hotspot). Very short, about 16 letters: the Status column is narrow and cuts longer text
+#, machine
+	Paused (metered)	متوقف (مصرف محدود)
+#. text in torrent downloads
+#. a finished torrent's sharing in its progress window: paused because the connection is metered (mobile data, a hotspot)
+#, machine
+	Paused while the connection is metered	به دلیل اتصال محدود، متوقف شد
 #. message or event log entry in the main window
 #. the phone's empty Unfinished filter: under its title
 #, machine
@@ -6669,6 +6734,10 @@
 #. the phone's browser: a link's long-press sheet: share its address
 #, machine
 	Share link	اشتراک‌گذاری پیوند
+#. text in phonesettings.rs
+#. the phone's Settings → Torrents: a switch: finished torrents are shared over Wi-Fi only, never over mobile data or a hotspot
+#, machine
+	Share over Wi-Fi only	اشتراک‌گذاری فقط از طریق Wi-Fi
 #. text in phonesettings.rs; text in a download's progress window
 #. the phone's Settings → Torrents: the share ratio sharing stops at (uploaded / downloaded)
 #. sent divided by received
@@ -6687,6 +6756,14 @@
 #, machine
 	Sharing	اشتراک‌گذاری
 #. message or event log entry in the main window
+#. "Keep sharing?" window: what sharing a finished torrent means, for someone who never used torrents
+#, machine
+	Sharing sends pieces of what you downloaded to other people who are downloading the same torrent, the way you got it from them.	اشتراک‌گذاری قطعات فایلی را که بارگیری کرده‌اید برای دیگرانی که همان تورنت را بارگیری می‌کنند ارسال می‌کند، همان‌طور که خودتان از آن‌ها دریافت کرده‌اید.
+#. message or event log entry in the main window
+#. event log entry, past tense: the user stopped sharing a finished torrent
+#, machine
+	Sharing stopped	اشتراک‌گذاری متوقف شد
+#. message or event log entry in the main window
 #. event log entry, past tense: a finished torrent stopped being shared to others after the time set in Torrent settings; {time} = e.g. 1 hour(s) 15 min
 #. {time} = a time of day (keep the braces as they are)
 #, machine
@@ -6704,6 +6781,14 @@
 #. the phone's Settings → Torrents: how long a finished torrent is shared
 #, machine
 	Sharing time	زمان اشتراک‌گذاری
+#. message or event log entry in the main window
+#. the "Keep sharing?" window's title (asked once, the first time a torrent finishes)
+#, machine
+	Sharing torrents	اشتراک‌گذاری تورنت‌ها
+#. text in torrent downloads
+#. a finished torrent's status in the list: it is being shared (uploaded) to other people now, and stops by itself at the share ratio {ratio} (e.g. 1.00: once it has sent as much as it downloaded). Short: the Status column is narrow
+#, machine
+	Sharing · stops at {ratio}	در حال اشتراک‌گذاری · توقف در {ratio}
 #. text in phonebrowser.rs
 #. the phone's browser: the shield for this site, off
 #, machine
@@ -8935,6 +9020,14 @@
 #. the trailing ... means it opens a window: keep it
 #, machine
 	Use another program...	استفاده از برنامه دیگر...
+#. text in phonesettings.rs
+#. the phone's Settings → Torrents: a switch: all torrents together upload at most half of the connection's upload speed, which MDM measures
+#, machine
+	Use at most half of my upload speed	استفاده از حداکثر نیمی از سرعت بارگذاری من
+#. text in the Add torrent window
+#. Torrent settings: all torrents together upload at most half of the connection's upload speed, which MDM measures
+#, machine
+	Use at most half of my upload speed (measured automatically)	استفاده از حداکثر نیمی از سرعت بارگذاری من (اندازه‌گیری خودکار)
 #. text in the Batch download window; checkbox in the Batch download window; text in batchphone.rs; text in a dialog box; checkbox in a dialog box
 #, machine
 	Use authorization	استفاده از مجوز
@@ -9212,6 +9305,10 @@
 #. the trailing ... means it is still going on: keep it
 #, machine
 	Waiting for the queue...	در انتظار صف...
+#. text in torrent downloads
+#. a finished torrent's sharing in its progress window: it waits for the answer to "Keep sharing?"
+#, machine
+	Waiting for your answer	در انتظار پاسخ شما
 #. message or event log entry in the main window
 #. the phone's message after Download later: the queue the download waits in
 #. {queue} = a queue name such as "Main queue" (keep the braces as they are)
@@ -9404,11 +9501,27 @@
 #. the first start's helpers: download every missing helper (yt-dlp, ffmpeg, Node.js) at once (the recommended answer)
 #, machine
 	Yes, download them (recommended)	بله، آن‌ها را دانلود کنید (توصیه می‌شود)
+#. message or event log entry in the main window
+#. "Keep sharing?" window: the button that keeps sharing finished torrents (recommended)
+#, machine
+	Yes, keep sharing	بله، ادامه اشتراک‌گذاری
 #. text in phone.rs
 #. the phone's download row: when it finished, yesterday; {time} = 10:42 or 10:42 AM
 #. {time} = a time of day (keep the braces as they are)
 #, machine
 	Yesterday {time}	دیروز {time}
+#. text in torrent downloads
+#. a torrent's sharing in its progress window, while it downloads: MDM asks whether to keep sharing once it finishes (asked once)
+#, machine
+	You are asked when the download finishes	پس از پایان بارگیری از شما پرسیده می‌شود
+#. message or event log entry in the main window
+#. "Keep sharing?" window on a phone, a point: where the answer can be changed later
+#, machine
+	You can change this any time in Settings → Torrents.	می‌توانید این مورد را هر زمان در تنظیمات ← تورنت‌ها تغییر دهید.
+#. message or event log entry in the main window
+#. "Keep sharing?" window, a point: where the answer can be changed later
+#, machine
+	You can change this any time in Torrent settings.	می‌توانید این مورد را هر زمان در تنظیمات تورنت تغییر دهید.
 #. text in the Help menu's windows (About, updates, shortcuts, Tell a friend); text in phonesystem.rs
 #. {version} = a version number (keep the braces as they are)
 #, machine
@@ -9466,6 +9579,10 @@
 #. Video helpers: {path} = the system's yt-dlp, ffmpeg or gallery-dl
 #, machine
 	Your system's: {path}	سیستم شما: {path}
+#. message or event log entry in the main window
+#. "Keep sharing?" window, its headline when several torrents finished
+#, machine
+	Your torrents have finished. Keep sharing them?	بارگیری تورنت‌های شما تمام شده است. به اشتراک‌گذاری آن‌ها ادامه می‌دهید؟
 #. text in helpers.rs
 #, machine
 	YouTube makes yt-dlp run a piece of JavaScript before it lists its videos, and this computer has nothing to run it with. Node.js does.	YouTube باعث می‌شود yt-dlp پیش از فهرست کردن ویدئوهایش، قطعه‌ای کد جاوااسکریپت را اجرا کند؛ اما این رایانه برنامه‌ای برای اجرای آن ندارد. Node.js این کار را انجام می‌دهد.
@@ -9781,6 +9898,11 @@
 #. {name} = a file name (keep the braces as they are)
 #, machine
 	{name} failed here, so it was not sent.	{name} در اینجا با خطا مواجه شد، بنابراین ارسال نشد.
+#. message or event log entry in the main window
+#. "Keep sharing?" window, its headline: a torrent finished downloading; {name} = the torrent's name
+#. {name} = a file name (keep the braces as they are)
+#, machine
+	{name} has finished. Keep sharing it?	بارگیری {name} تمام شد. به اشتراک‌گذاری آن ادامه می‌دهید؟
 #. text in extracting archives (a download's log, the Archive password window)
 #. in the "7-Zip needed" window: {name} is the archive's file name; 7-Zip is a program's name
 #. {name} = a file name (keep the braces as they are)

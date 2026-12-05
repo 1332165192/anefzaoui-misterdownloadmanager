@@ -2602,9 +2602,12 @@
 #. Helpers: the "Go back" button's name for a screen reader; {version} = the earlier version, {name} = the helper (yt-dlp, ffmpeg, gallery-dl, Node.js)
 #. {version} = a version number; {name} = a file name (keep the braces as they are)
 	Go back to {version} of {name}	Go back to {version} of {name}
-#. text in a download's progress window
+#. text in torrent downloads
 #. a torrent's sharing, when Torrent settings keep it on
 	Goes on after the download finishes	Goes on after the download finishes
+#. text in torrent downloads
+#. a torrent's sharing in its progress window, while it downloads: it goes on after the download finishes, until the share ratio {ratio} (e.g. 1.00)
+	Goes on after the download finishes, until a share ratio of {ratio}	Goes on after the download finishes, until a share ratio of {ratio}
 #. text in errors.rs
 #. a download's error; {message} = Google Drive's own explanation, in the language Google chose (often: too many people downloaded the file lately)
 	Google Drive won't give this file now: {message} (signing in to Google in your browser often helps; otherwise, try again later)	Google Drive won't give this file now: {message} (signing in to Google in your browser often helps; otherwise, try again later)
@@ -2909,6 +2912,9 @@
 	It could not start: {error}	It could not start: {error}
 #. message or event log entry in the main window
 	it does not answer. Check that MDM runs there, on the same network.	it does not answer. Check that MDM runs there, on the same network.
+#. message or event log entry in the main window
+#. "Keep sharing?" window, a point: no limit is set, sharing goes on until the user stops it
+	It goes on until you stop it.	It goes on until you stop it.
 #. text in extracting archives (a download's log, the Archive password window)
 #. why an archive wasn't extracted (after "Couldn't extract {name}: ")
 	it holds too many files or folders	it holds too many files or folders
@@ -2930,17 +2936,39 @@
 #. text in the Options window
 #. Options → Remote → aria2 RPC: on, but it has no secret yet
 	It needs a secret first.	It needs a secret first.
+#. message or event log entry in the main window
+#. "Keep sharing?" window, a point: sharing pauses on metered connections (mobile data, a phone's hotspot, a Wi-Fi marked as metered)
+	It pauses on mobile data, hotspots and other metered connections.	It pauses on mobile data, hotspots and other metered connections.
+#. message or event log entry in the main window
+#. "Keep sharing?" window on a phone, a point: sharing happens on Wi-Fi only
+	It shares over Wi-Fi only, never over mobile data.	It shares over Wi-Fi only, never over mobile data.
 #. text in the Options window
 	It shows no code now. Click Pair a device there first.	It shows no code now. Click Pair a device there first.
 #. text in extracting archives (a download's log, the Archive password window)
 #. why an archive wasn't extracted in place (after "Couldn't extract {name}: "); {folder} holds the files extracted so far
 	it stopped partway. The files extracted so far are in {folder}, the rest is still in the archive: Extract continues	it stopped partway. The files extracted so far are in {folder}, the rest is still in the archive: Extract continues
+#. message or event log entry in the main window
+#. "Keep sharing?" window, a point: sharing stops by itself after the time set in Torrent settings; {time} = e.g. 1 hour(s) 15 min
+#. {time} = a time of day (keep the braces as they are)
+	It stops by itself after sharing for {time}.	It stops by itself after sharing for {time}.
+#. message or event log entry in the main window
+#. "Keep sharing?" window, a point: sharing stops by itself at the share ratio set in Torrent settings; {ratio} = e.g. 2.00 (sent ÷ downloaded)
+	It stops by itself at a share ratio of {ratio} (sent ÷ downloaded).	It stops by itself at a share ratio of {ratio} (sent ÷ downloaded).
+#. message or event log entry in the main window
+#. "Keep sharing?" window, a point: sharing stops by itself at a share ratio of 1.00 (sent as much as downloaded)
+	It stops by itself once it has sent as much as you downloaded (a share ratio of 1.00).	It stops by itself once it has sent as much as you downloaded (a share ratio of 1.00).
 #. text in the Add torrent window
 #. Torrent settings, under "Find peers on the local network"
 	It tells the computers on your network which torrents you have.	It tells the computers on your network which torrents you have.
 #. message or event log entry in the main window
 #. Send to device: why it was not sent: the device unpaired this computer
 	it unpaired this computer. Pair it again to send to it.	it unpaired this computer. Pair it again to send to it.
+#. message or event log entry in the main window
+#. "Keep sharing?" window, a point: the upload limit set in Torrent settings; {speed} = e.g. 100 KB/sec
+	It uploads at most {speed}.	It uploads at most {speed}.
+#. message or event log entry in the main window
+#. "Keep sharing?" window, a point: MDM measures the connection's upload speed and lets torrents use at most half of it
+	It uses at most half of your upload speed, so browsing and calls stay fast.	It uses at most half of your upload speed, so browsing and calls stay fast.
 #. text in extracting archives (a download's log, the Archive password window)
 #. why an archive wasn't extracted (after "Couldn't extract {name}: ")
 	it was stopped	it was stopped
@@ -3441,6 +3469,15 @@
 #. text in phoneoptions.rs
 #. the phone's Settings → Connection: no User-Agent of the user's own is set (MDM's own is sent)
 	MDM's own	MDM's own
+#. text in the Add torrent window
+#. Torrent settings, under "Use at most half of my upload speed": nothing measured yet; MDM measures for 30 seconds the first time sharing starts on a network
+	Measured for 30 seconds the first time a torrent shares on each network.	Measured for 30 seconds the first time a torrent shares on each network.
+#. text in the Add torrent window
+#. Torrent settings, under "Use at most half of my upload speed": the measure was held back by the upload limit above, which applies; {speed} = e.g. 100 KB/sec
+	Measured {speed}, held back by your limit above: your limit applies.	Measured {speed}, held back by your limit above: your limit applies.
+#. text in the Add torrent window
+#. Torrent settings, under "Use at most half of my upload speed": {speed} = the upload speed measured last (e.g. 2.4 MB/sec), {cap} = half of it (e.g. 1.2 MB/sec)
+	Measured: {speed}. Torrents upload at most {cap}.	Measured: {speed}. Torrents upload at most {cap}.
 #. text in whereis.rs
 #. how far a download's server is, by its round trip (60 to 150 ms)
 	medium	medium
@@ -3949,6 +3986,9 @@
 	No video this can download on that page	No video this can download on that page
 #. message or event log entry in the main window
 	No web addresses were found in {file}.	No web addresses were found in {file}.
+#. message or event log entry in the main window
+#. "Keep sharing?" window: the button that stops sharing finished torrents
+	No, don't share	No, don't share
 #. item in the Categories tree in phonetorrent.rs
 	no-trackers	no-trackers
 #. text in helpers.rs
@@ -4039,8 +4079,9 @@
 #. text in phonesystem.rs
 #. the phone's queue card: the queue has no start or stop time
 	Not scheduled	Not scheduled
-#. text in phonetorrent.rs
+#. text in phonetorrent.rs; text in torrent downloads
 #. the phone's torrent page: a finished torrent isn't shared with other people now
+#. a finished torrent's sharing in its progress window: it isn't shared now
 	Not sharing	Not sharing
 #. text in debrid.rs
 #. Options → Accounts: the service doesn't take this file host (shouldn't happen when signing in)
@@ -4464,6 +4505,9 @@
 #. text in phone.rs; text in phonedl.rs
 #. the phone's summary card: a button that pauses every running download
 	Pause all	Pause all
+#. text in settingsnames.rs; text in the Add torrent window
+#. Torrent settings, under "Keep sharing": sharing pauses while the internet connection is metered (mobile data, a phone's hotspot, a Wi-Fi marked as metered)
+	Pause sharing on metered connections (mobile data, hotspots)	Pause sharing on metered connections (mobile data, hotspots)
 #. text in the download list (sizes, speeds, status)
 #. tooltip of the greyed Move button in File Properties
 	Pause the download first	Pause the download first
@@ -4478,6 +4522,12 @@
 #. the phone's row and notification: a download the user paused
 #. a download's status (state it is in, not a command): stopped for now
 	Paused	Paused
+#. text in torrent downloads
+#. a finished torrent's status in the list: its sharing (uploading to others) is paused because the internet connection is metered (mobile data, a hotspot). Very short, about 16 letters: the Status column is narrow and cuts longer text
+	Paused (metered)	Paused (metered)
+#. text in torrent downloads
+#. a finished torrent's sharing in its progress window: paused because the connection is metered (mobile data, a hotspot)
+	Paused while the connection is metered	Paused while the connection is metered
 #. message or event log entry in the main window
 #. the phone's empty Unfinished filter: under its title
 	Paused, waiting and failed downloads show here.	Paused, waiting and failed downloads show here.
@@ -5180,6 +5230,9 @@
 #. text in phonebrowser.rs
 #. the phone's browser: a link's long-press sheet: share its address
 	Share link	Share link
+#. text in phonesettings.rs
+#. the phone's Settings → Torrents: a switch: finished torrents are shared over Wi-Fi only, never over mobile data or a hotspot
+	Share over Wi-Fi only	Share over Wi-Fi only
 #. text in phonesettings.rs; text in phonetorrent.rs; text in a download's progress window; text in settingsnames.rs
 #. the phone's Settings → Torrents: the share ratio sharing stops at (uploaded / downloaded)
 #. sent divided by received
@@ -5192,14 +5245,21 @@
 #. text in phonetorrent.rs; text in a download's progress window
 #. a torrent's General tab: how long it has been shared once finished, in all
 	Shared for	Shared for
-#. text in phonetorrent.rs; text in a download's progress window
+#. text in phonetorrent.rs; text in a download's progress window; text in torrent downloads
 #. noun: sharing the torrent with others after it is downloaded
+#. a finished torrent's status in the list: it is being shared (uploaded) to other people now
 	Sharing	Sharing
 #. item in the Categories tree in phonetorrent.rs
 	sharing	sharing
 #. text in phonetorrent.rs
 #. the phone's torrent page: a finished torrent is being shared with other people now
 	Sharing now	Sharing now
+#. message or event log entry in the main window
+#. "Keep sharing?" window: what sharing a finished torrent means, for someone who never used torrents
+	Sharing sends pieces of what you downloaded to other people who are downloading the same torrent, the way you got it from them.	Sharing sends pieces of what you downloaded to other people who are downloading the same torrent, the way you got it from them.
+#. message or event log entry in the main window
+#. event log entry, past tense: the user stopped sharing a finished torrent
+	Sharing stopped	Sharing stopped
 #. message or event log entry in the main window
 #. event log entry, past tense: a finished torrent stopped being shared to others after the time set in Torrent settings; {time} = e.g. 1 hour(s) 15 min
 #. {time} = a time of day (keep the braces as they are)
@@ -5214,6 +5274,12 @@
 #. text in phonesettings.rs; text in settingsnames.rs
 #. the phone's Settings → Torrents: how long a finished torrent is shared
 	Sharing time	Sharing time
+#. message or event log entry in the main window
+#. the "Keep sharing?" window's title (asked once, the first time a torrent finishes)
+	Sharing torrents	Sharing torrents
+#. text in torrent downloads
+#. a finished torrent's status in the list: it is being shared (uploaded) to other people now, and stops by itself at the share ratio {ratio} (e.g. 1.00: once it has sent as much as it downloaded). Short: the Status column is narrow
+	Sharing · stops at {ratio}	Sharing · stops at {ratio}
 #. text in phonebrowser.rs
 #. the phone's browser: the shield for this site, off
 	Shield down for this site	Shield down for this site
@@ -5697,7 +5763,7 @@
 #. the phone's queue card: when the queue stops by itself, "stops at 07:30"
 #. {time} = a time of day (keep the braces as they are)
 	stops at {time}	stops at {time}
-#. text in a download's progress window
+#. text in torrent downloads
 	Stops when the download finishes	Stops when the download finishes
 #. text in the Options window; text in phoneoptions.rs
 #. Options → Archives: where extracted files go
@@ -6964,6 +7030,12 @@
 #. Options → Archives: button: pick the 7-Zip command line program to extract 7z and RAR archives with (PeaZip's own 7z.exe, a portable copy), instead of the one MDM finds
 #. the trailing ... means it opens a window: keep it
 	Use another program...	Use another program...
+#. text in phonesettings.rs; text in settingsnames.rs
+#. the phone's Settings → Torrents: a switch: all torrents together upload at most half of the connection's upload speed, which MDM measures
+	Use at most half of my upload speed	Use at most half of my upload speed
+#. text in the Add torrent window
+#. Torrent settings: all torrents together upload at most half of the connection's upload speed, which MDM measures
+	Use at most half of my upload speed (measured automatically)	Use at most half of my upload speed (measured automatically)
 #. text in the Batch download window; checkbox in the Batch download window; text in batchphone.rs; text in a dialog box; checkbox in a dialog box
 	Use authorization	Use authorization
 #. text in the Options window; text in phoneoptions.rs; text in settingsnames.rs
@@ -7184,6 +7256,9 @@
 #. a download's stage on the phone while it waits for its queue
 #. the trailing ... means it is still going on: keep it
 	Waiting for the queue...	Waiting for the queue...
+#. text in torrent downloads
+#. a finished torrent's sharing in its progress window: it waits for the answer to "Keep sharing?"
+	Waiting for your answer	Waiting for your answer
 #. message or event log entry in the main window
 #. the phone's message after Download later: the queue the download waits in
 #. {queue} = a queue name such as "Main queue" (keep the braces as they are)
@@ -7339,10 +7414,22 @@
 #. button in helpers.rs
 #. the first start's helpers: download every missing helper (yt-dlp, ffmpeg, Node.js) at once (the recommended answer)
 	Yes, download them (recommended)	Yes, download them (recommended)
+#. message or event log entry in the main window
+#. "Keep sharing?" window: the button that keeps sharing finished torrents (recommended)
+	Yes, keep sharing	Yes, keep sharing
 #. text in phone.rs
 #. the phone's download row: when it finished, yesterday; {time} = 10:42 or 10:42 AM
 #. {time} = a time of day (keep the braces as they are)
 	Yesterday {time}	Yesterday {time}
+#. text in torrent downloads
+#. a torrent's sharing in its progress window, while it downloads: MDM asks whether to keep sharing once it finishes (asked once)
+	You are asked when the download finishes	You are asked when the download finishes
+#. message or event log entry in the main window
+#. "Keep sharing?" window on a phone, a point: where the answer can be changed later
+	You can change this any time in Settings → Torrents.	You can change this any time in Settings → Torrents.
+#. message or event log entry in the main window
+#. "Keep sharing?" window, a point: where the answer can be changed later
+	You can change this any time in Torrent settings.	You can change this any time in Torrent settings.
 #. text in the Help menu's windows (About, updates, shortcuts, Tell a friend); text in phonesystem.rs
 #. {version} = a version number (keep the braces as they are)
 	You have the latest version of Mister Download Manager ({version}).	You have the latest version of Mister Download Manager ({version}).
@@ -7387,6 +7474,9 @@
 #. text in helpers.rs
 #. Video helpers: {path} = the system's yt-dlp, ffmpeg or gallery-dl
 	Your system's: {path}	Your system's: {path}
+#. message or event log entry in the main window
+#. "Keep sharing?" window, its headline when several torrents finished
+	Your torrents have finished. Keep sharing them?	Your torrents have finished. Keep sharing them?
 #. text in helpers.rs
 	YouTube makes yt-dlp run a piece of JavaScript before it lists its videos, and this computer has nothing to run it with. Node.js does.	YouTube makes yt-dlp run a piece of JavaScript before it lists its videos, and this computer has nothing to run it with. Node.js does.
 #. text in the Download video window
@@ -7642,6 +7732,10 @@
 #. Send to device: the download failed here, so its file can't be sent; {name} = its file name
 #. {name} = a file name (keep the braces as they are)
 	{name} failed here, so it was not sent.	{name} failed here, so it was not sent.
+#. message or event log entry in the main window
+#. "Keep sharing?" window, its headline: a torrent finished downloading; {name} = the torrent's name
+#. {name} = a file name (keep the braces as they are)
+	{name} has finished. Keep sharing it?	{name} has finished. Keep sharing it?
 #. text in extracting archives (a download's log, the Archive password window)
 #. in the "7-Zip needed" window: {name} is the archive's file name; 7-Zip is a program's name
 #. {name} = a file name (keep the braces as they are)

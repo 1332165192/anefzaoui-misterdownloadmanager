@@ -930,6 +930,10 @@
    "source": "Without ffmpeg you still get the qualities that come with their sound.",
    "text": "ffmpeg이 없어도 소리가 포함된 화질은 다운로드할 수 있습니다."
   },
+  "0928757543222cd0": {
+   "source": "Only if you say so. While a torrent downloads it trades pieces with other people, as every torrent client does. The first time one finishes, MDM asks once…",
+   "text": "사용자가 허용한 경우에만 업로드합니다. 토렌트를 다운로드하는 동안에는 다른 모든 토렌트 클라이언트와 마찬가지로 다른 사람들과 조각을 주고받습니다. 다운로드가 처음 완료되면 MDM이 한 번 질문합니다…"
+  },
   "092b68cb40cf32f0": {
    "source": "Every feature has a page of its own: what it does, where it is in the app, and the real window. All of it is free, in every copy.",
    "text": "각 기능에는 고유한 페이지가 있습니다. 기능이 무엇인지, 앱에서 어디에 있는지, 실제 창은 어떤지 설명합니다. 모든 기능은 모든 복사본에서 무료로 제공됩니다."
@@ -6650,6 +6654,10 @@
    "source": "Start Mister Download Manager from the Start menu, then <g1>download your first file</g1>.",
    "text": "시작 메뉴에서 Mister Download Manager를 시작한 다음 <g1>첫 번째 파일 다운로드</g1>를 시작합니다."
   },
+  "475941df78059d9e": {
+   "source": "The first time a torrent finishes, MDM asks once, in plain words: keep sharing it with the people downloading it too, or not. Say yes and it shares within guard rails: it stops once it has sent as much as you downloaded (a share ratio of 1.00), uses at most half of your measured upload speed, and pauses on mobile data and hotspots. Change any of it in <g1>Tasks → Torrent settings...</g1>.",
+   "text": "토렌트 다운로드가 처음 완료되면, MDM은 다운로드 중인 다른 사람들과 계속 공유할지 알기 쉬운 말로 한 번 묻습니다. 동의하더라도 안전하게 공유됩니다. 다운로드한 만큼 업로드하면(공유 비율 1.00) 공유를 중단하고, 측정된 업로드 속도의 최대 절반까지만 사용하며, 모바일 데이터와 핫스팟에서는 일시 중지합니다. 이 설정은 언제든지 <g1>작업 → 토렌트 설정...</g1>에서 변경할 수 있습니다."
+  },
   "475b91b63354ac3c": {
    "source": "A server that allows two connections at a time. Every square is one connection it saw in a typical run.",
    "text": "한 번에 두 개의 연결을 허용하는 서버. 각 사각형은 일반적인 실행에서 서버가 본 하나의 연결입니다."
@@ -7681,6 +7689,10 @@
   "52ebbc26d1011b47": {
    "source": "The free MDM extension hands each download you click over to MDM, with the page it came from and your sign-in for the site. A button over videos sends them to MDM too.",
    "text": "무료 MDM 확장 프로그램은 사용자가 클릭하는 모든 다운로드를 출처 페이지 및 해당 사이트의 로그인 정보와 함께 MDM으로 넘겨줍니다. 동영상 위에 있는 버튼을 클릭해도 MDM으로 전송됩니다."
+  },
+  "52ebdfe8e50f9a6e": {
+   "source": "Acts on downloads by id: <x1/>, <x2/>, <x3/> (file kept) or <x4/> (file deleted too). Answers <x5/>; a running download must be paused before it is removed or deleted. <x6/> on a finished torrent being shared stops its sharing, as <g7>Stop</g7> does. Only while the API is on.",
+   "text": "ID를 지정하여 다운로드를 제어합니다: <x1/>, <x2/>, <x3/>(파일 유지) 또는 <x4/>(파일도 삭제). <x5/>로 응답하며, 실행 중인 다운로드는 일시 중지해야 제거하거나 삭제할 수 있습니다. 공유 중인 완료된 토렌트에 <x6/> 명령을 실행하면 <g7>중지</g7> 버튼처럼 공유를 중단합니다. API가 켜져 있을 때만 작동합니다."
   },
   "53060965f7a26125": {
    "source": "Tick <g1>Send torrents and magnet links to the first account instead of to peers</g1>, and a magnet link or a <x2/> file goes to the service. It downloads the torrent on its own servers while the list shows how far it is (<g3>45% at Real-Debrid</g3>). MDM then fetches the files over HTTP and removes the torrent from the account's list. Your computer never connects to the torrent's peers.",
@@ -17862,6 +17874,10 @@
    "source": "<g1>Site name/Download link/Parent web page/Referer</g1> — the address, the site's name and the page the download came from. Tick this to find everything from one site.",
    "text": "<g1>사이트 이름/다운로드 링크/상위 웹 페이지/참조자</g1> — 주소, 사이트 이름 및 다운로드가 시작된 페이지입니다. 한 사이트의 모든 항목을 찾으려면 이 항목을 선택합니다."
   },
+  "bfde5c173773ffae": {
+   "source": "<g1>Stop sharing at a share ratio of</g1> — a finished torrent stops being shared once it has sent that many times what it has (1.00: as much as you downloaded). On at 1.00 by default (lists from before version 0.6.0 keep what they had). On a private tracker that asks for more, raise it or turn it off.",
+   "text": "<g1>공유 비율이 다음 값에 도달하면 공유 중지:</g1> — 완료된 토렌트가 가지고 있는 파일 크기의 지정된 배수만큼 전송하면 공유를 중지합니다(1.00: 다운로드한 크기만큼). 기본적으로 1.00으로 켜져 있습니다(버전 0.6.0 이전의 목록은 기존 설정을 유지합니다). 더 높은 비율을 요구하는 비공개 트래커에서는 값을 올리거나 설정을 끄세요."
+  },
   "bfe48b1c020abc1a": {
    "source": "The pictures are the app's Google Play listing: its real screens, framed. Big Buck Bunny and Sintel © Blender Foundation, CC BY 3.0. Google Play and the Google Play logo are trademarks of Google LLC; Android is a trademark of Google LLC. The Android robot is reproduced or modified from work created and shared by Google and used according to terms described in the <g1>Creative Commons 3.0 Attribution License</g1>.",
    "text": "이미지는 앱의 Google Play 등록 정보에 사용된 실제 화면에 프레임을 씌운 것입니다. Big Buck Bunny 및 Sintel © Blender Foundation, CC BY 3.0. Google Play와 Google Play 로고는 Google LLC의 상표입니다. Android는 Google LLC의 상표입니다. Android 로봇은 Google에서 제작하여 공유한 저작물을 복제하거나 수정한 것으로, <g1>크리에이티브 커먼즈 저작자표시 3.0 라이선스</g1>에 명시된 조건에 따라 사용되었습니다."
@@ -21370,6 +21386,10 @@
    "source": "The main window in the Native theme",
    "text": "기본 테마의 메인 창"
   },
+  "e609ba5372f120f2": {
+   "source": "Only if you say so. While a torrent downloads it trades pieces with other people, as every torrent client does. The first time one finishes, MDM asks once whether to keep sharing. Yes: it stops by itself at a share ratio of 1.00, uses at most half of your upload speed and pauses on mobile data and hotspots. No: a finished torrent stops, like any other download. <g1>Tasks → Torrent settings...</g1> changes it any time.",
+   "text": "직접 동의한 경우에만 공유합니다. 토렌트가 다운로드되는 동안에는 모든 토렌트 클라이언트와 마찬가지로 다른 사용자와 조각을 주고받습니다. 다운로드가 처음 완료되면 MDM에서 공유를 계속할지 한 번 물어봅니다. 예: 공유 비율 1.00에 도달하면 자동으로 중지되며, 업로드 속도를 최대 절반까지만 사용하고 모바일 데이터나 핫스팟에서는 일시 중지됩니다. 아니요: 다른 일반 다운로드처럼 완료 즉시 중지됩니다. <g1>작업 → 토렌트 설정...</g1>에서 언제든지 변경할 수 있습니다."
+  },
   "e611e862e20e17a1": {
    "source": "<g1>Server mode</g1><g2>MDM without a window on a NAS, in Docker or on Unraid, fed from your phone or browser.</g2>",
    "text": "<g1>서버 모드</g1><g2>NAS, Docker 또는 Unraid에서 창 없이 MDM을 실행하고, 휴대폰이나 브라우저에서 공급받습니다.</g2>"
@@ -21617,6 +21637,10 @@
   "e869bc2f28ecfd1d": {
    "source": "The button follows the rest of the integration: it doesn't show when <g1>Use advanced browser integration</g1> is off or the browser is unticked.",
    "text": "이 단추는 나머지 통합을 따릅니다. <g1>고급 브라우저 통합 사용</g1>이 꺼져 있거나 브라우저가 선택 해제된 경우에는 표시되지 않습니다."
+  },
+  "e86ce3b3c31abd00": {
+   "source": "<g1>Pause sharing on metered connections (mobile data, hotspots)</g1> — on by default. While your connection is metered, finished torrents pause their sharing, and go on once it isn't. Windows: a connection whose cost isn't unrestricted (a phone's hotspot, mobile broadband, a Wi-Fi or Ethernet you set as a metered connection in Windows' settings). Linux: what NetworkManager calls metered (it guesses for a phone's hotspot; you can set it per connection); without NetworkManager nothing counts as metered. Android: anything but Wi-Fi or Ethernet, and a Wi-Fi Android calls metered (<g2>Share over Wi-Fi only</g2> in Settings → Torrents). macOS doesn't tell MDM, so nothing counts as metered there.",
+   "text": "<g1>데이터 통신 연결 시 공유 일시 중지(모바일 데이터, 핫스팟)</g1> — 기본적으로 켜져 있습니다. 데이터 통신 연결을 사용하는 동안에는 완료된 토렌트의 공유가 일시 중지되며, 해제되면 다시 시작됩니다. Windows: 무제한 요금제가 아닌 연결(휴대폰 핫스팟, 모바일 광대역, Windows 설정에서 데이터 통신 연결로 지정한 Wi-Fi 또는 이더넷). Linux: NetworkManager에서 데이터 통신으로 인식하는 연결(휴대폰 핫스팟은 자동 감지하며, 연결별로 설정 가능). NetworkManager가 없으면 데이터 통신으로 인식되지 않습니다. Android: Wi-Fi 또는 이더넷 이외의 모든 연결 및 Android에서 데이터 통신으로 인식하는 Wi-Fi(설정 → 토렌트의 <g2>Wi-Fi로만 공유</g2>). macOS는 MDM에 관련 정보를 제공하지 않으므로 데이터 통신으로 인식되지 않습니다."
   },
   "e86d692f33565e1c": {
    "source": "<g1>Open source.</g1> Anyone can read the code, check what it does and build it. No adware, no telemetry.",
@@ -22542,6 +22566,10 @@
    "source": "<g1>Categories</g1><g2>Mister Download Manager</g2>",
    "text": "<g1>범주</g1><g2>Mister Download Manager</g2>"
   },
+  "f18ef3e651333de1": {
+   "source": "Only if you say so. While a torrent downloads it trades pieces with other people, as every torrent client does. The first time one finishes, MDM asks once whether to keep sharing. Yes: it stops by itself at a share ratio of 1.00, uses at most half of your upload speed and pauses on mobile data and hotspots. No: a finished torrent stops, like any other download. Tasks → Torrent settings... changes it any time.",
+   "text": "사용자가 허용한 경우에만 업로드합니다. 토렌트를 다운로드하는 동안에는 다른 모든 토렌트 클라이언트와 마찬가지로 다른 사람들과 조각을 주고받습니다. 다운로드가 처음 완료되면 MDM이 계속 공유할지 한 번 물어봅니다. 예: 공유 비율이 1.00에 도달하면 자동으로 중지되고, 업로드 속도의 최대 절반까지만 사용하며, 모바일 데이터와 핫스팟에서는 일시 중지됩니다. 아니요: 다른 다운로드처럼 완료 즉시 중지됩니다. 작업 → 토렌트 설정...에서 언제든지 변경할 수 있습니다."
+  },
   "f19042c8ea331c71": {
    "source": "Start MDM. The download is in the list under <g1>Unfinished</g1>.",
    "text": "MDM을 시작합니다. 다운로드는 <g1>미완료</g1> 아래 목록에 있습니다."
@@ -23257,6 +23285,10 @@
   "fa642946eaf6222a": {
    "source": "Point at a download (or reach it with the keyboard) for <g1>Show in folder</g1> and <g2>Pause</g2> or <g3>Resume</g3>. Click a finished file's name to open it. Its <g4>⋯</g4> menu has the rest:",
    "text": "다운로드에 마우스를 가져가거나(또는 키보드로 이동) <g1>폴더에 표시</g1> 및 <g2>일시 중지</g2> 또는 <g3>다시 시작</g3>을 선택합니다. 완료된 파일 이름을 클릭하여 엽니다. <g4>⋯</g4> 메뉴에는 나머지가 있습니다."
+  },
+  "fa66d93b5b309b4a": {
+   "source": "<g1>Keep sharing torrents after they finish</g1> — on by default, with guard rails, and never without your knowing it: the first time a torrent finishes, MDM asks once, in a small window, <g2>Yes, keep sharing</g2> or <g3>No, don't share</g3>, and says what sharing does and where it stops. Your answer sets this switch; change it here any time. Until you answer, the finished torrent waits, not shared; closing the window without an answer counts as no for that torrent, and MDM asks again the next time. Sharing sends pieces of what you downloaded to other people downloading the same torrent, the way you got them.",
+   "text": "<g1>토렌트 완료 후 계속 공유</g1> — 기본적으로 켜져 있으며, 안전장치가 있어 사용자가 모르는 사이에 공유되지 않습니다. 토렌트가 처음 완료되면 MDM이 작은 창을 띄워 <g2>예, 계속 공유</g2> 또는 <g3>아니요, 공유 안 함</g3>을 한 번 묻고, 공유가 무엇을 하는지 및 언제 중지되는지 안내합니다. 답변에 따라 이 스위치가 설정되며, 언제든지 여기에서 변경할 수 있습니다. 답변하기 전까지는 완료된 토렌트가 공유되지 않은 채 대기합니다. 답변 없이 창을 닫으면 해당 토렌트는 '아니요'로 처리되며, 다음번에 MDM이 다시 묻습니다. 공유는 다운로드했던 방식 그대로 같은 토렌트를 받는 다른 사람들에게 다운로드한 파일 조각을 전송합니다."
   },
   "fa6a5141054cb2c6": {
    "source": "The layout is familiar on purpose: the toolbar, the categories, the download list, the progress window with every connection, queues and the scheduler. The…",

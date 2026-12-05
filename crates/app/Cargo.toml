@@ -108,7 +108,9 @@ raw-window-handle = "0.6"
 # The share sheet for a downloaded file from the browser popup's list (win32.rs `share_file`,
 # #1496): DataTransferManager through its desktop interop, a StorageFile for the path; with its
 # companions for WinRT's collections and asynchronous calls (already in the tree through it).
-windows = { version = "0.62", default-features = false, features = ["std", "Win32_Graphics_DirectWrite", "Win32_Graphics_Dxgi", "Win32_Foundation", "Win32_UI_Shell", "Foundation", "Foundation_Collections", "ApplicationModel_DataTransfer", "Storage", "Storage_Streams"] }
+# Networking.Connectivity: whether the internet connection is metered (win32.rs `network_state`,
+# #2577: no sharing on a metered one).
+windows = { version = "0.62", default-features = false, features = ["std", "Win32_Graphics_DirectWrite", "Win32_Graphics_Dxgi", "Win32_Foundation", "Win32_UI_Shell", "Foundation", "Foundation_Collections", "ApplicationModel_DataTransfer", "Storage", "Storage_Streams", "Networking", "Networking_Connectivity"] }
 windows-collections = { version = "0.3.2", default-features = false, features = ["std"] }
 windows-future = { version = "0.3.2", default-features = false, features = ["std"] }
 

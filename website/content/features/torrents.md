@@ -38,8 +38,12 @@ from, the trackers, a map of the pieces, and the share ratio.
 
 ## Sharing is your choice
 
-A finished torrent stops, like any download. Turn on **Keep sharing torrents after they finish**
-in **Tasks → Torrent settings...** to go on uploading to others.
+<!--@coming 0.6.0-->
+
+The first time a torrent finishes, MDM asks once, in plain words: keep sharing it with the people
+downloading it too, or not. Say yes and it shares within guard rails: it stops once it has sent as
+much as you downloaded (a share ratio of 1.00), uses at most half of your measured upload speed,
+and pauses on mobile data and hotspots. Change any of it in **Tasks → Torrent settings...**.
 
 Plainly: everyone sharing the same torrent sees your IP address. That is how BitTorrent works,
 and no setting changes it. To hide it, use a VPN for the whole computer.

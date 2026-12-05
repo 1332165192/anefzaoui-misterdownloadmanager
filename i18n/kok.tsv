@@ -3356,6 +3356,10 @@
 #. a torrent's sharing, when Torrent settings keep it on
 #, machine
 	Goes on after the download finishes	डाउनलोड सोंपल्या उपरांत चालूच उरता
+#. text in torrent downloads
+#. a torrent's sharing in its progress window, while it downloads: it goes on after the download finishes, until the share ratio {ratio} (e.g. 1.00)
+#, machine
+	Goes on after the download finishes, until a share ratio of {ratio}	डाउनलोड पुराय जाल्या उपरांत लेगीत, {ratio} वांटो गुणोत्तर मेळमेरेन चालू उरता
 #. text in errors.rs
 #. a download's error; {message} = Google Drive's own explanation, in the language Google chose (often: too many people downloaded the file lately)
 #, machine
@@ -3746,6 +3750,10 @@
 #. message or event log entry in the main window
 #, machine
 	it does not answer. Check that MDM runs there, on the same network.	तें जाप दिना. थंय, त्याच नेटवर्कार MDM चलता काय ना तें पळयात.
+#. message or event log entry in the main window
+#. "Keep sharing?" window, a point: no limit is set, sharing goes on until the user stops it
+#, machine
+	It goes on until you stop it.	तुमी थांबयना मेरेन हें चालूच उरता.
 #. text in extracting archives (a download's log, the Archive password window)
 #. why an archive wasn't extracted (after "Couldn't extract {name}: ")
 #, machine
@@ -3774,6 +3782,14 @@
 #. Options → Remote → aria2 RPC: on, but it has no secret yet
 #, machine
 	It needs a secret first.	ताका पयलीं एक सिक्रेट जाय.
+#. message or event log entry in the main window
+#. "Keep sharing?" window, a point: sharing pauses on metered connections (mobile data, a phone's hotspot, a Wi-Fi marked as metered)
+#, machine
+	It pauses on mobile data, hotspots and other metered connections.	मोबाईल डेटा, हॉटस्पॉट आनी हेर मर्यादीत जोडण्यांचेर हें तात्पुरतें थांबता.
+#. message or event log entry in the main window
+#. "Keep sharing?" window on a phone, a point: sharing happens on Wi-Fi only
+#, machine
+	It shares over Wi-Fi only, never over mobile data.	हें केवळ वाय-फायचेर वांटणी करता, मोबाईल डेटाचेर केन्नाच ना.
 #. text in the Options window
 #, machine
 	It shows no code now. Click Pair a device there first.	तें आतां खंयचोच कोड दाखयना. थंय पयलीं ‘डिव्हायस जोडात’ क्लिक करात.
@@ -3781,6 +3797,19 @@
 #. why an archive wasn't extracted in place (after "Couldn't extract {name}: "); {folder} holds the files extracted so far
 #, machine
 	it stopped partway. The files extracted so far are in {folder}, the rest is still in the archive: Extract continues	तें अर्द्यावर थांबलें. आतां मेरेन एक्सट्रॅक्ट केल्ल्यो फायली {folder} त आसात, बाकीच्यो आर्काइव्हांत आसात: एक्सट्रॅक्ट चालू दवरात
+#. message or event log entry in the main window
+#. "Keep sharing?" window, a point: sharing stops by itself after the time set in Torrent settings; {time} = e.g. 1 hour(s) 15 min
+#. {time} = a time of day (keep the braces as they are)
+#, machine
+	It stops by itself after sharing for {time}.	{time} वांटणी केल्या उपरांत हें आपशींच बंद जाता.
+#. message or event log entry in the main window
+#. "Keep sharing?" window, a point: sharing stops by itself at the share ratio set in Torrent settings; {ratio} = e.g. 2.00 (sent ÷ downloaded)
+#, machine
+	It stops by itself at a share ratio of {ratio} (sent ÷ downloaded).	हें {ratio} (धाडिल्लें ÷ डाउनलोड केल्लें) वांटो गुणोत्तराचेर आपशींच बंद जाता.
+#. message or event log entry in the main window
+#. "Keep sharing?" window, a point: sharing stops by itself at a share ratio of 1.00 (sent as much as downloaded)
+#, machine
+	It stops by itself once it has sent as much as you downloaded (a share ratio of 1.00).	डाउनलोड केल्ल्या प्रमाणेंच अपलोड जाल्यार तें आपशींच थांबता (1.00 चें शेअर गुणोत्तर).
 #. text in the Add torrent window
 #. Torrent settings, under "Find peers on the local network"
 #, machine
@@ -3789,6 +3818,14 @@
 #. Send to device: why it was not sent: the device unpaired this computer
 #, machine
 	it unpaired this computer. Pair it again to send to it.	ह्या संगणकाक तें जोडणीभायर जालें. तें धाडपाक परतून जोडात.
+#. message or event log entry in the main window
+#. "Keep sharing?" window, a point: the upload limit set in Torrent settings; {speed} = e.g. 100 KB/sec
+#, machine
+	It uploads at most {speed}.	हें चडांत चड {speed} इतलें अपलोड करता.
+#. message or event log entry in the main window
+#. "Keep sharing?" window, a point: MDM measures the connection's upload speed and lets torrents use at most half of it
+#, machine
+	It uses at most half of your upload speed, so browsing and calls stay fast.	हें तुमच्या अपलोड वेगाच्या चडांत चड अर्दोच वापरता, जाका लागून ब्राऊझिंग आनी कॉल्स बेगीन चालू उरतात.
 #. text in extracting archives (a download's log, the Archive password window)
 #. why an archive wasn't extracted (after "Couldn't extract {name}: ")
 #, machine
@@ -4451,6 +4488,18 @@
 #. the phone's Settings → Connection: no User-Agent of the user's own is set (MDM's own is sent)
 #, machine
 	MDM's own	MDM चें स्वताचें
+#. text in the Add torrent window
+#. Torrent settings, under "Use at most half of my upload speed": nothing measured yet; MDM measures for 30 seconds the first time sharing starts on a network
+#, machine
+	Measured for 30 seconds the first time a torrent shares on each network.	दर एका नेटवर्काचेर टॉरेंट पयलीं फावट शेअर जाता तेन्ना 30 सेकंदां खातीर अपलोड स्पीड मोजतात.
+#. text in the Add torrent window
+#. Torrent settings, under "Use at most half of my upload speed": the measure was held back by the upload limit above, which applies; {speed} = e.g. 100 KB/sec
+#, machine
+	Measured {speed}, held back by your limit above: your limit applies.	मेजिल्लें {speed}, वयल्या मर्यादेन आडायल्लें: तुमची मर्यादा लागू जाता.
+#. text in the Add torrent window
+#. Torrent settings, under "Use at most half of my upload speed": {speed} = the upload speed measured last (e.g. 2.4 MB/sec), {cap} = half of it (e.g. 1.2 MB/sec)
+#, machine
+	Measured: {speed}. Torrents upload at most {cap}.	मेजिल्लें: {speed}. टॉरेंट्स चडांत चड {cap} अपलोड करतात.
 #. text in whereis.rs
 #. how far a download's server is, by its round trip (60 to 150 ms)
 #, machine
@@ -5109,6 +5158,10 @@
 #. message or event log entry in the main window
 #, machine
 	No web addresses were found in {file}.	{file} त खंयचीच वेब पत्ती मेळ्ळी ना.
+#. message or event log entry in the main window
+#. "Keep sharing?" window: the button that stops sharing finished torrents
+#, machine
+	No, don't share	नाका, शेअर करू नाकात
 #. item in the Categories tree in phonetorrent.rs
 #, machine
 	no-trackers	नो-ट्रॅकर्स
@@ -5766,6 +5819,10 @@
 #. the phone's summary card: a button that pauses every running download
 #, machine
 	Pause all	सगळे डाउनलोड थांबयात
+#. text in the Add torrent window
+#. Torrent settings, under "Keep sharing": sharing pauses while the internet connection is metered (mobile data, a phone's hotspot, a Wi-Fi marked as metered)
+#, machine
+	Pause sharing on metered connections (mobile data, hotspots)	मीटर लाविल्ल्या जोडण्यांचेर (मोबाईल डेटा, हॉटस्पॉट) शेअर करप तात्पुरतें थांबयात
 #. text in the download list (sizes, speeds, status)
 #. tooltip of the greyed Move button in File Properties
 #, machine
@@ -5784,6 +5841,14 @@
 #. a download's status (state it is in, not a command): stopped for now
 #, machine
 	Paused	थंबयलां
+#. text in torrent downloads
+#. a finished torrent's status in the list: its sharing (uploading to others) is paused because the internet connection is metered (mobile data, a hotspot). Very short, about 16 letters: the Status column is narrow and cuts longer text
+#, machine
+	Paused (metered)	थांबलां (मीटरड)
+#. text in torrent downloads
+#. a finished torrent's sharing in its progress window: paused because the connection is metered (mobile data, a hotspot)
+#, machine
+	Paused while the connection is metered	जोडणी मीटर आशिल्ल्यान तात्पुरतें थांबयलां
 #. message or event log entry in the main window
 #. the phone's empty Unfinished filter: under its title
 #, machine
@@ -6685,6 +6750,10 @@
 #. the phone's browser: a link's long-press sheet: share its address
 #, machine
 	Share link	लिंक शेअर करात
+#. text in phonesettings.rs
+#. the phone's Settings → Torrents: a switch: finished torrents are shared over Wi-Fi only, never over mobile data or a hotspot
+#, machine
+	Share over Wi-Fi only	फकत Wi-Fi चेर शेअर करात
 #. text in phonesettings.rs; text in a download's progress window
 #. the phone's Settings → Torrents: the share ratio sharing stops at (uploaded / downloaded)
 #. sent divided by received
@@ -6703,6 +6772,14 @@
 #, machine
 	Sharing	शेअर करप
 #. message or event log entry in the main window
+#. "Keep sharing?" window: what sharing a finished torrent means, for someone who never used torrents
+#, machine
+	Sharing sends pieces of what you downloaded to other people who are downloading the same torrent, the way you got it from them.	शेअर करपावरवीं तुमी डाउनलोड केल्ले भाग तोच टोरेंट डाउनलोड करपी हेर लोकांक धाडटा, जशें तें तुंकां तांचे कडल्यान मेळिल्लें.
+#. message or event log entry in the main window
+#. event log entry, past tense: the user stopped sharing a finished torrent
+#, machine
+	Sharing stopped	शेअर करप थांबयलें
+#. message or event log entry in the main window
 #. event log entry, past tense: a finished torrent stopped being shared to others after the time set in Torrent settings; {time} = e.g. 1 hour(s) 15 min
 #. {time} = a time of day (keep the braces as they are)
 #, machine
@@ -6720,6 +6797,14 @@
 #. the phone's Settings → Torrents: how long a finished torrent is shared
 #, machine
 	Sharing time	शेअरिंगाचो वेळ
+#. message or event log entry in the main window
+#. the "Keep sharing?" window's title (asked once, the first time a torrent finishes)
+#, machine
+	Sharing torrents	टोरेंट्स शेअर करप
+#. text in torrent downloads
+#. a finished torrent's status in the list: it is being shared (uploaded) to other people now, and stops by itself at the share ratio {ratio} (e.g. 1.00: once it has sent as much as it downloaded). Short: the Status column is narrow
+#, machine
+	Sharing · stops at {ratio}	शेअर जाता · {ratio} चेर थांबता
 #. text in phonebrowser.rs
 #. the phone's browser: the shield for this site, off
 #, machine
@@ -8952,6 +9037,14 @@
 #. the trailing ... means it opens a window: keep it
 #, machine
 	Use another program...	दुसरो प्रोग्रॅम वापरात...
+#. text in phonesettings.rs
+#. the phone's Settings → Torrents: a switch: all torrents together upload at most half of the connection's upload speed, which MDM measures
+#, machine
+	Use at most half of my upload speed	मज्या अपलोड गतीची चडांत चड अर्दी गती वापरात
+#. text in the Add torrent window
+#. Torrent settings: all torrents together upload at most half of the connection's upload speed, which MDM measures
+#, machine
+	Use at most half of my upload speed (measured automatically)	मज्या अपलोड गतीची चडांत चड अर्दी गती वापरात (आपशींच मेजिल्ली)
 #. text in the Batch download window; checkbox in the Batch download window; text in batchphone.rs; text in a dialog box; checkbox in a dialog box
 #, machine
 	Use authorization	अधिकृतता वापर
@@ -9233,6 +9326,10 @@
 #. the trailing ... means it is still going on: keep it
 #, machine
 	Waiting for the queue...	रांगेची वाट पळयता...
+#. text in torrent downloads
+#. a finished torrent's sharing in its progress window: it waits for the answer to "Keep sharing?"
+#, machine
+	Waiting for your answer	तुमच्या जापाची वाट पळयता
 #. message or event log entry in the main window
 #. the phone's message after Download later: the queue the download waits in
 #. {queue} = a queue name such as "Main queue" (keep the braces as they are)
@@ -9429,11 +9526,27 @@
 #. the first start's helpers: download every missing helper (yt-dlp, ffmpeg, Node.js) at once (the recommended answer)
 #, machine
 	Yes, download them (recommended)	हांव, तीं डाउनलोड करात (शिफारस केल्लें)
+#. message or event log entry in the main window
+#. "Keep sharing?" window: the button that keeps sharing finished torrents (recommended)
+#, machine
+	Yes, keep sharing	हय, शेअरींग चालू दवरात
 #. text in phone.rs
 #. the phone's download row: when it finished, yesterday; {time} = 10:42 or 10:42 AM
 #. {time} = a time of day (keep the braces as they are)
 #, machine
 	Yesterday {time}	काल {time}
+#. text in torrent downloads
+#. a torrent's sharing in its progress window, while it downloads: MDM asks whether to keep sharing once it finishes (asked once)
+#, machine
+	You are asked when the download finishes	डाउनलोड पुराय जातकच तुमकां विचारतलें
+#. message or event log entry in the main window
+#. "Keep sharing?" window on a phone, a point: where the answer can be changed later
+#, machine
+	You can change this any time in Settings → Torrents.	तुमी हें केन्नाय Settings → Torrents हातूंत बदलूंक शकतात.
+#. message or event log entry in the main window
+#. "Keep sharing?" window, a point: where the answer can be changed later
+#, machine
+	You can change this any time in Torrent settings.	तुमी हें केन्नाय Torrent सेटिंग्सांत बदलूंक शकतात.
 #. text in the Help menu's windows (About, updates, shortcuts, Tell a friend); text in phonesystem.rs
 #. {version} = a version number (keep the braces as they are)
 #, machine
@@ -9491,6 +9604,10 @@
 #. Video helpers: {path} = the system's yt-dlp, ffmpeg or gallery-dl
 #, machine
 	Your system's: {path}	तुमच्या सिस्टमाचो: {path}
+#. message or event log entry in the main window
+#. "Keep sharing?" window, its headline when several torrents finished
+#, machine
+	Your torrents have finished. Keep sharing them?	तुमचे torrents पुराय जाल्यात. तांचें शेअरिंग चालू दवरचें?
 #. text in helpers.rs
 #, machine
 	YouTube makes yt-dlp run a piece of JavaScript before it lists its videos, and this computer has nothing to run it with. Node.js does.	YouTube yt-dlp क आपले विडिओ वळेरींत घालचे पयलीं एक JavaScript चलवपाक लायता, आनी ह्या संगणका कडेन तें चलवपाक कांयच ना. Node.js तें करता.
@@ -9806,6 +9923,11 @@
 #. {name} = a file name (keep the braces as they are)
 #, machine
 	{name} failed here, so it was not sent.	{name} हांगा अपेशी जालें, देखून तें धाडलें ना.
+#. message or event log entry in the main window
+#. "Keep sharing?" window, its headline: a torrent finished downloading; {name} = the torrent's name
+#. {name} = a file name (keep the braces as they are)
+#, machine
+	{name} has finished. Keep sharing it?	{name} पुराय जाला. शेअरींग चालू दवरचें?
 #. text in extracting archives (a download's log, the Archive password window)
 #. in the "7-Zip needed" window: {name} is the archive's file name; 7-Zip is a program's name
 #. {name} = a file name (keep the braces as they are)

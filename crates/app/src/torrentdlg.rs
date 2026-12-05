@@ -1165,6 +1165,11 @@ pub struct TorrentSettings {
     /// "Limit uploading to": on, and the KBytes/sec box's text.
     upload_on: bool,
     upload_kb: String,
+    /// #2577: "Use at most half of my upload speed", the last measure (for the line under it),
+    /// and "Pause sharing on metered connections".
+    upload_auto: bool,
+    measured: Option<crate::sharecap::Measured>,
+    metered: bool,
     /// Seeding limits: on, and their boxes' text (the ratio as typed, "2.00"; minutes).
     stop_ratio_on: bool,
     stop_ratio: String,
@@ -1184,6 +1189,14 @@ pub struct TorrentSettings {
 enum PhoneEdit {
     Blocklist,
     PublicList,
+}
+
+/// Torrent settings' guard rails for sharing (#2577) as OK gives them
+/// (`Settings::torrent_upload_auto`, `Settings::torrent_metered_pause`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Guards {
+    pub upload_auto: bool,
+    pub metered: bool,
 }
 
 /// Torrent settings' seeding limits as OK gives them (`Settings::torrent_stop_*`).
@@ -1272,6 +1285,7 @@ pub struct TorrentChoice {
     pub net: Net,
     pub upload: (bool, u64),
     pub seeding: Seeding,
+    pub guards: Guards,
 }
 
 impl TorrentSettings {
@@ -1294,6 +1308,13 @@ impl TorrentSettings {
             socks: s.socks5_proxy().is_some(),
             upload_on: s.torrent_upload_on,
             upload_kb: s.torrent_upload_kb.max(1).to_string(),
+            upload_auto: s.torrent_upload_auto,
+            measured: s
+                .torrent_upload_measured
+                .iter()
+                .max_by_key(|m| m.at)
+                .cloned(),
+            metered: s.torrent_metered_pause,
             stop_ratio_on: s.torrent_stop_ratio_on,
             stop_ratio: format!("{:.2}", f64::from(s.torrent_stop_ratio.max(1)) / 100.0),
             stop_min_on: s.torrent_stop_minutes_on,
@@ -1319,11 +1340,45 @@ impl TorrentSettings {
             upload: (self.upload_on, self.upload_kb.parse().unwrap_or(0).max(1)),
             seeding: Seeding {
                 ratio_on: self.stop_ratio_on,
-                // Not a number: the default, 2.00.
-                ratio: ratio_hundredths(&self.stop_ratio).unwrap_or(200),
+                // Not a number: the default, 1.00.
+                ratio: ratio_hundredths(&self.stop_ratio).unwrap_or(100),
                 minutes_on: self.stop_min_on,
                 minutes: self.stop_min.parse().unwrap_or(0).max(1),
             },
+            guards: Guards {
+                upload_auto: self.upload_auto,
+                metered: self.metered,
+            },
+        }
+    }
+
+    /// The line under "Use at most half of my upload speed": what was measured last and what
+    /// torrents may use of it, or when it is measured (#2577).
+    fn measured_text(&self) -> String {
+        match &self.measured {
+            Some(m) if m.bounded => crate::i18n::fmt(
+                // i18n: Torrent settings, under "Use at most half of my upload speed": the measure was held back by the upload limit above, which applies; {speed} = e.g. 100 KB/sec
+                crate::i18n::t(
+                    "Measured {speed}, held back by your limit above: your limit applies.",
+                ),
+                &[("speed", &crate::model::rate(m.bps as f64))],
+            ),
+            Some(m) => crate::i18n::fmt(
+                // i18n: Torrent settings, under "Use at most half of my upload speed": {speed} = the upload speed measured last (e.g. 2.4 MB/sec), {cap} = half of it (e.g. 1.2 MB/sec)
+                crate::i18n::t("Measured: {speed}. Torrents upload at most {cap}."),
+                &[
+                    ("speed", &crate::model::rate(m.bps as f64)),
+                    (
+                        "cap",
+                        &crate::model::rate(crate::sharecap::cap_of(m.bps) as f64),
+                    ),
+                ],
+            ),
+            None => crate::i18n::t(
+                // i18n: Torrent settings, under "Use at most half of my upload speed": nothing measured yet; MDM measures for 30 seconds the first time sharing starts on a network
+                "Measured for 30 seconds the first time a torrent shares on each network.",
+            )
+            .to_owned(),
         }
     }
 
@@ -1340,13 +1395,14 @@ impl TorrentSettings {
         }
         let mut open_own = false;
         let modal = self.own_trackers.is_some();
+        let measured = self.measured_text();
         let out = window(
             ctx,
             "torrent-settings",
             "Torrent settings",
             [
                 470.0,
-                610.0 + crate::app::phone::phone_buttons_extra(ctx, 2),
+                668.0 + crate::app::phone::phone_buttons_extra(ctx, 2),
             ],
             false,
             winui::BG(),
@@ -1421,9 +1477,18 @@ impl TorrentSettings {
                     o.x + 462.0,
                     ("torrent-settings", 8),
                 );
+                // #2577: no sharing over mobile data or a hotspot; on by default.
                 winui::checkbox(
                     ui,
-                    pos2(o.x + 14.0, o.y + 108.0),
+                    pos2(o.x + 32.0, o.y + 108.0),
+                    &mut self.metered,
+                    // i18n: Torrent settings, under "Keep sharing": sharing pauses while the internet connection is metered (mobile data, a phone's hotspot, a Wi-Fi marked as metered)
+                    "Pause sharing on metered connections (mobile data, hotspots)",
+                    share,
+                );
+                winui::checkbox(
+                    ui,
+                    pos2(o.x + 14.0, o.y + 130.0),
                     &mut self.assoc,
                     "Open magnet links and .torrent files with Mister Download Manager",
                     true,
@@ -1432,7 +1497,7 @@ impl TorrentSettings {
                     ui,
                     &p,
                     o.x + 32.0,
-                    o.y + 136.0,
+                    o.y + 158.0,
                     // What the switch does is the system's: Windows asks per account, macOS and
                     // Linux register MDM as the handler.
                     if cfg!(windows) {
@@ -1453,7 +1518,7 @@ impl TorrentSettings {
                 // on hover.
                 winui::checkbox(
                     ui,
-                    pos2(o.x + 14.0, o.y + 150.0),
+                    pos2(o.x + 14.0, o.y + 172.0),
                     &mut self.save_torrent_file,
                     // i18n: Torrent settings: download http/https .torrent links as normal files instead of opening Add torrent (#1958)
                     "Save .torrent links as a normal download",
@@ -1463,11 +1528,11 @@ impl TorrentSettings {
                     // i18n: Torrent settings: the hover text of "Save .torrent links as a normal download"
                     "Only the .torrent file is downloaded, like any file. Magnet links and .torrent files on this computer are not affected.",
                 ));
-                winui::etched_h(&p, o.x + 14.0, o.y + 172.0, 442.0);
+                winui::etched_h(&p, o.x + 14.0, o.y + 194.0, 442.0);
                 let n = &mut self.net;
                 winui::checkbox(
                     ui,
-                    pos2(o.x + 14.0, o.y + 180.0),
+                    pos2(o.x + 14.0, o.y + 202.0),
                     &mut n.incoming,
                     // i18n: Torrent settings: other peers may connect to this computer
                     "Accept incoming connections",
@@ -1476,14 +1541,14 @@ impl TorrentSettings {
                 winui::text_right(
                     &p,
                     o.x + 380.0,
-                    o.y + 192.0,
+                    o.y + 214.0,
                     // i18n: Torrent settings: the port to listen on (empty: any)
                     crate::i18n::t("Port:"),
                     winui::TEXT(),
                 );
                 winui::edit(
                     ui,
-                    r(o, 386.0, 178.0, 70.0, 22.0),
+                    r(o, 386.0, 200.0, 70.0, 22.0),
                     &mut self.port,
                     n.incoming,
                     false,
@@ -1492,7 +1557,7 @@ impl TorrentSettings {
                 self.port.truncate(5);
                 winui::checkbox(
                     ui,
-                    pos2(o.x + 32.0, o.y + 202.0),
+                    pos2(o.x + 32.0, o.y + 224.0),
                     &mut n.upnp,
                     // i18n: Torrent settings: ask the router (UPnP) to forward the port
                     "Map the port on the router (UPnP)",
@@ -1506,7 +1571,7 @@ impl TorrentSettings {
                 let mut off = false;
                 let utp = winui::checkbox(
                     ui,
-                    pos2(o.x + 32.0, o.y + 224.0),
+                    pos2(o.x + 32.0, o.y + 246.0),
                     if can_utp { &mut n.utp } else { &mut off },
                     // i18n: Torrent settings: uTP, BitTorrent over UDP, which many peers use (more peers, often faster)
                     "Connect over uTP too (UDP)",
@@ -1534,7 +1599,7 @@ impl TorrentSettings {
                 }
                 winui::checkbox(
                     ui,
-                    pos2(o.x + 14.0, o.y + 246.0),
+                    pos2(o.x + 14.0, o.y + 268.0),
                     &mut n.dht,
                     // i18n: Torrent settings: the DHT, the network peers use to find each other
                     "Find peers through the DHT",
@@ -1542,7 +1607,7 @@ impl TorrentSettings {
                 );
                 winui::checkbox(
                     ui,
-                    pos2(o.x + 14.0, o.y + 268.0),
+                    pos2(o.x + 14.0, o.y + 290.0),
                     &mut n.lsd,
                     // i18n: Torrent settings: local peer discovery
                     "Find peers on the local network",
@@ -1552,7 +1617,7 @@ impl TorrentSettings {
                     ui,
                     &p,
                     o.x + 32.0,
-                    o.y + 296.0,
+                    o.y + 318.0,
                     // i18n: Torrent settings, under "Find peers on the local network"
                     crate::i18n::t(
                         "It tells the computers on your network which torrents you have.",
@@ -1566,7 +1631,7 @@ impl TorrentSettings {
                 let can_proxy = self.socks || n.proxy;
                 let proxy = winui::checkbox(
                     ui,
-                    pos2(o.x + 14.0, o.y + 308.0),
+                    pos2(o.x + 14.0, o.y + 330.0),
                     &mut n.proxy,
                     // i18n: Torrent settings: use the SOCKS5 proxy set in Options → Proxy / Socks
                     "Use the proxy (Options → Proxy / Socks, SOCKS5)",
@@ -1582,7 +1647,7 @@ impl TorrentSettings {
                     ui,
                     &p,
                     o.x + 32.0,
-                    o.y + 336.0,
+                    o.y + 358.0,
                     // i18n: Torrent settings, under "Use the proxy"
                     crate::i18n::t(
                         "With it, incoming connections, the DHT and local peers are off.",
@@ -1593,7 +1658,7 @@ impl TorrentSettings {
                 );
                 winui::checkbox(
                     ui,
-                    pos2(o.x + 14.0, o.y + 348.0),
+                    pos2(o.x + 14.0, o.y + 370.0),
                     &mut n.stop_idle,
                     // i18n: Torrent settings: stop listening when nothing needs the torrent engine
                     "Stop the torrent engine when no torrent is running",
@@ -1601,7 +1666,7 @@ impl TorrentSettings {
                 );
                 winui::checkbox_until(
                     ui,
-                    pos2(o.x + 14.0, o.y + 370.0),
+                    pos2(o.x + 14.0, o.y + 392.0),
                     &mut self.upload_on,
                     // i18n: Torrent settings: an upload speed limit for all torrents together, followed by a box with the speed and "KBytes/sec"
                     "Limit uploading for all torrents to",
@@ -1610,7 +1675,7 @@ impl TorrentSettings {
                 );
                 winui::edit_right(
                     ui,
-                    r(o, 330.0, 367.0, 60.0, 22.0),
+                    r(o, 330.0, 389.0, 60.0, 22.0),
                     &mut self.upload_kb,
                     self.upload_on,
                 );
@@ -1620,7 +1685,7 @@ impl TorrentSettings {
                     ui,
                     &p,
                     o.x + 396.0,
-                    o.y + 382.0,
+                    o.y + 404.0,
                     crate::i18n::t("KBytes/sec"),
                     if self.upload_on {
                         winui::TEXT()
@@ -1630,11 +1695,30 @@ impl TorrentSettings {
                     o.x + 462.0,
                     ("torrent-settings", 7),
                 );
+                // #2577: at most half the measured upload speed; on by default.
+                winui::checkbox(
+                    ui,
+                    pos2(o.x + 14.0, o.y + 414.0),
+                    &mut self.upload_auto,
+                    // i18n: Torrent settings: all torrents together upload at most half of the connection's upload speed, which MDM measures
+                    "Use at most half of my upload speed (measured automatically)",
+                    true,
+                );
+                winui::fit(
+                    ui,
+                    &p,
+                    o.x + 32.0,
+                    o.y + 442.0,
+                    &measured,
+                    winui::MUTED(),
+                    o.x + 456.0,
+                    ("torrent-settings", 11),
+                );
                 winui::fit(
                     ui,
                     &p,
                     o.x + 14.0,
-                    o.y + 406.0,
+                    o.y + 464.0,
                     // i18n: Torrent settings: the address of an IP blocklist (empty: none)
                     crate::i18n::t("Block the addresses in this list (P2P or eMule format):"),
                     winui::TEXT(),
@@ -1643,7 +1727,7 @@ impl TorrentSettings {
                 );
                 winui::edit(
                     ui,
-                    r(o, 14.0, 412.0, 442.0, 22.0),
+                    r(o, 14.0, 470.0, 442.0, 22.0),
                     &mut n.blocklist,
                     true,
                     false,
@@ -1652,7 +1736,7 @@ impl TorrentSettings {
                     ui,
                     &p,
                     o.x + 14.0,
-                    o.y + 452.0,
+                    o.y + 510.0,
                     // i18n: Torrent settings, under the blocklist's address
                     crate::i18n::t(
                         "Fetched again every 7 days. Changes apply when no torrent is running.",
@@ -1664,7 +1748,7 @@ impl TorrentSettings {
                 // The public tracker list (#1776): off by default; its address below it.
                 winui::checkbox(
                     ui,
-                    pos2(o.x + 14.0, o.y + 464.0),
+                    pos2(o.x + 14.0, o.y + 522.0),
                     &mut n.public_trackers,
                     // i18n: Torrent settings: add the trackers of a public tracker list (its address in the box below) to torrents that aren't private, so they find more peers
                     "Add the trackers of this public list to public torrents:",
@@ -1672,7 +1756,7 @@ impl TorrentSettings {
                 );
                 winui::edit(
                     ui,
-                    r(o, 32.0, 488.0, 424.0, 22.0),
+                    r(o, 32.0, 546.0, 424.0, 22.0),
                     &mut n.public_list,
                     n.public_trackers,
                     false,
@@ -1681,7 +1765,7 @@ impl TorrentSettings {
                     ui,
                     &p,
                     o.x + 32.0,
-                    o.y + 528.0,
+                    o.y + 586.0,
                     // i18n: Torrent settings, under the public tracker list's address
                     crate::i18n::t("Fetched once a day. Never added to private torrents."),
                     winui::MUTED(),
@@ -1692,7 +1776,7 @@ impl TorrentSettings {
                     ui,
                     &p,
                     o.x + 32.0,
-                    o.y + 544.0,
+                    o.y + 602.0,
                     // i18n: Torrent settings, under the public tracker list's address: turning the switch off doesn't take away the trackers it added to torrents
                     crate::i18n::t("Turned off, the trackers already added stay."),
                     winui::MUTED(),
@@ -1703,14 +1787,14 @@ impl TorrentSettings {
                 // across the page, OK and Cancel first.
                 let phone = crate::app::phone::active(ui.ctx());
                 let (ok_at, cancel_at, own_at) = if phone {
-                    let (b, _) = crate::app::phone::button_rects(o, 578.0, 470.0, 3, false);
+                    let (b, _) = crate::app::phone::button_rects(o, 636.0, 470.0, 3, false);
                     (b[0], b[1], b[2])
                 } else {
                     let own_w = winui::button_fit_width(&p, "Own trackers...", 105.0, 276.0);
                     (
-                        r(o, 298.0, 578.0, 77.0, 21.0),
-                        r(o, 381.0, 578.0, 77.0, 21.0),
-                        r(o, 14.0, 578.0, own_w, 21.0),
+                        r(o, 298.0, 636.0, 77.0, 21.0),
+                        r(o, 381.0, 636.0, 77.0, 21.0),
+                        r(o, 14.0, 636.0, own_w, 21.0),
                     )
                 };
                 let own_btn = winui::button(

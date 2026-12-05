@@ -150,7 +150,9 @@ Yes, built in: open a `.torrent` file or paste a magnet link, tick the files you
 
 ### Does it keep uploading after a torrent finishes? {#seeding}
 
-No, unless you want it to. While a torrent downloads it trades pieces with other people, as every torrent client does. When it finishes, it stops, like any other download. Turn on **Keep sharing torrents after they finish** in Options if you'd like to give back.
+<!--@coming 0.6.0-->
+
+Only if you say so. While a torrent downloads it trades pieces with other people, as every torrent client does. The first time one finishes, MDM asks once whether to keep sharing. Yes: it stops by itself at a share ratio of 1.00, uses at most half of your upload speed and pauses on mobile data and hotspots. No: a finished torrent stops, like any other download. **Tasks → Torrent settings...** changes it any time.
 
 ## Help and more
 

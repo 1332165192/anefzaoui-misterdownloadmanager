@@ -930,6 +930,10 @@
    "source": "Without ffmpeg you still get the qualities that come with their sound.",
    "text": "即使没有 ffmpeg，您仍然可以下载自带音频的画质。"
   },
+  "0928757543222cd0": {
+   "source": "Only if you say so. While a torrent downloads it trades pieces with other people, as every torrent client does. The first time one finishes, MDM asks once…",
+   "text": "仅在您允许时才会。种子下载期间会与其他用户交换数据块，所有种子客户端都是如此。首次下载完成时，MDM 会询问一次……"
+  },
   "092b68cb40cf32f0": {
    "source": "Every feature has a page of its own: what it does, where it is in the app, and the real window. All of it is free, in every copy.",
    "text": "每个功能都有自己的页面：介绍其作用、在应用中的位置以及实际窗口。所有功能在每个版本中都是免费的。"
@@ -6650,6 +6654,10 @@
    "source": "Start Mister Download Manager from the Start menu, then <g1>download your first file</g1>.",
    "text": "从“开始”菜单启动 Mister Download Manager，然后<g1>下载您的第一个文件</g1>。"
   },
+  "475941df78059d9e": {
+   "source": "The first time a torrent finishes, MDM asks once, in plain words: keep sharing it with the people downloading it too, or not. Say yes and it shares within guard rails: it stops once it has sent as much as you downloaded (a share ratio of 1.00), uses at most half of your measured upload speed, and pauses on mobile data and hotspots. Change any of it in <g1>Tasks → Torrent settings...</g1>.",
+   "text": "首次完成种子下载时，MDM 会以通俗的语言询问一次：是否继续与其他下载者分享。如果选择分享，它会在安全限制内进行：上传量达到下载量（分享率达到 1.00）后即停止，最多使用测得上传速度的一半，并在使用移动数据和热点时暂停。您可以在 <g1>任务 → 种子设置...</g1> 中更改其中的任何设置。"
+  },
   "475b91b63354ac3c": {
    "source": "A server that allows two connections at a time. Every square is one connection it saw in a typical run.",
    "text": "一个服务器，一次只允许两个连接。每个方块代表一次典型运行中服务器看到的连接。"
@@ -7681,6 +7689,10 @@
   "52ebbc26d1011b47": {
    "source": "The free MDM extension hands each download you click over to MDM, with the page it came from and your sign-in for the site. A button over videos sends them to MDM too.",
    "text": "免费的 MDM 扩展会将您点击的每个下载任务交给 MDM，同时附带来源页面和您在该网站的登录信息。视频上方的按钮也会将视频发送到 MDM。"
+  },
+  "52ebdfe8e50f9a6e": {
+   "source": "Acts on downloads by id: <x1/>, <x2/>, <x3/> (file kept) or <x4/> (file deleted too). Answers <x5/>; a running download must be paused before it is removed or deleted. <x6/> on a finished torrent being shared stops its sharing, as <g7>Stop</g7> does. Only while the API is on.",
+   "text": "按 ID 操作下载任务：<x1/>、<x2/>、<x3/>（保留文件）或 <x4/>（同时删除文件）。返回 <x5/>；正在运行的下载必须先暂停才能移除或删除。对正在做种且已完成的种子使用 <x6/> 会停止做种，作用与<g7>停止</g7>相同。仅在 API 开启时有效。"
   },
   "53060965f7a26125": {
    "source": "Tick <g1>Send torrents and magnet links to the first account instead of to peers</g1>, and a magnet link or a <x2/> file goes to the service. It downloads the torrent on its own servers while the list shows how far it is (<g3>45% at Real-Debrid</g3>). MDM then fetches the files over HTTP and removes the torrent from the account's list. Your computer never connects to the torrent's peers.",
@@ -11261,6 +11273,10 @@
   "7b51945e72d7d774": {
    "source": "Testing archives",
    "text": "测试压缩包"
+  },
+  "7b64560ff07bb61a": {
+   "source": "A torrent stopped by a limit says so in its event log, and isn't shared again when MDM starts. Raise or turn off the limit to share it again. In the download list a finished torrent being shared says <g1>Sharing · stops at 1.00</g1> in its <g2>Status</g2>, or <g3>Sharing paused (metered)</g3>; <g4>Stop</g4> stops its sharing. - <g5>Limit uploading for all torrents to</g5> — off by default. Caps what all your torrents together send to other peers, while they download and while they share. A torrent's own upload limit, in its progress window, applies on top of it. - <g6>Use at most half of my upload speed (measured automatically)</g6> — on by default. All your torrents together upload at most half of what your connection can send, so browsing, calls and games keep the rest. MDM measures it the first time a torrent shares on a network: for 30 seconds sharing runs without this cap, and the best rate it keeps for 5 seconds is your upload speed. The measure is kept for a day for that network (by a code made from the network's name, never the name itself); another network is measured again. While torrents sit at the cap for a minute because peers want more, MDM measures again, at most once an hour, and keeps the higher result, so the cap can only grow from what it saw. If peers asked for too little to tell, torrents upload at most 32 KB/sec until another try 5 minutes later. The line under the switch shows the last measure and the cap it gives. When your own <g7>Limit uploading for all torrents to</g7> is lower, yours applies. - <g8>Open magnet links and .torrent files with Mister Download Manager</g8> — Windows then opens magnet links in your browser and <x9/> files in Explorer with MDM. This is for your Windows account only. It also lists MDM in Windows' <g10>Settings → Apps → Default apps</g10> for <x11/> and <x12/>. A program already chosen there (or in <g13>Open with</g13>) stays first, because Windows lets only you change that choice: when you turn the setting on and Windows still opens them with another program, MDM says which and opens its own <g14>Default apps</g14> page, where you set <g15>MAGNET</g15> and <g16>.torrent</g16> to Mister Download Manager. Firefox can keep a choice of its own for magnet links: when <g17>magnet</g17> is listed in its <g18>Settings → General → Applications</g18>, set its action to Mister Download Manager (shown as the default once Windows has it) or to <g19>Always ask</g19>. The setup can turn it on for you. It also decides whether the browser add-on hands <x20/> downloads and plain clicks on <x21/> links to MDM: off, they stay with the browser for your own torrent program, even with <x22/> in <g23>Options → File types</g23> (right-click → <g24>Download with Mister Download Manager</g24> still sends them). With <g25>Save .torrent links as a normal download</g25> ticked, a <x26/> download still comes to MDM, saved as a file; magnet links stay with the browser. It starts as you chose in the setup; a portable copy, or an MDM updated from an earlier version, starts with it on when your system already opens <x27/> files with this MDM (or you had ticked it), off otherwise. From then on it stays as you leave it. On Linux it makes MDM your desktop's default app for them; on macOS, their default app (Finder offers MDM in <g28>Open With</g28> for <x29/> files either way, and a double-click opens them in MDM when no other app is their default). - <g30>Save .torrent links as a normal download</g30> — off by default. Turned on, <x31/> and <x32/> links to <x33/> files from the browser (even when <g34>Open magnet links and .torrent files with Mister Download Manager</g34> is off) or pasted in <g35>Add URL</g35> download the <x36/> file itself like any other file, following <g37>Download File Info</g37> (or straight to your category's folder when <g38>Show start download dialog</g38> is off) and the duplicate check. It leaves magnet links as they were (the switch above decides where they go), and <x39/> files opened from your computer or dropped on MDM still open <g40>Add torrent</g40>.",
+   "text": "因达到限制而停止的种子会在其事件日志中注明，并在 MDM 启动时不再继续做种。提高或关闭限制即可重新开始做种。在下载列表中，正在做种的已完成种子会在其<g2>状态</g2>中显示 <g1>做种中 · 达到 1.00 时停止</g1> 或 <g3>做种已暂停（按流量计费）</g3>；点击<g4>停止</g4>可停止其做种。 - <g5>将所有种子的上传速度限制为</g5> —— 默认关闭。限制所有种子在下载和做种时向其他对等节点发送数据的总速度。单个种子在其进度窗口中设置的上传限制会在此全局限制之上生效。 - <g6>最多使用我的一半上传速度（自动测得）</g6> —— 默认开启。所有种子的上传总速度最多占用网络上传带宽的一半，将剩余带宽留给网页浏览、通话和游戏。种子首次在某个网络中做种时，MDM 会进行测速：在前 30 秒内无此上限运行做种，取其中维持 5 秒的最佳速率作为您的上传速度。该测量结果在该网络中保留一天（通过网络名称生成的代码识别，绝不记录名称本身）；切换到其他网络后会重新测量。若因对等节点需求较大导致种子连续 1 分钟触碰上限，MDM 会重新测速（每小时最多一次），并保留较高的测量结果，因此上限只会根据实测情况增加。若对等节点需求过小无法测出准确值，种子上传速度会限制在 32 KB/sec，并在 5 分钟后再次尝试。开关下方的文字会显示最近一次的测量结果及其对应的上限。当您自行设置的<g7>将所有种子的上传速度限制为</g7>低于测得的上限时，优先使用您的设置。 - <g8>使用 Mister Download Manager 打开磁力链接和 .torrent 文件</g8> —— 开启后，Windows 会使用 MDM 打开浏览器中的磁力链接以及资源管理器中的 <x9/> 文件。此设置仅对当前 Windows 账户有效。它还会在 Windows 的<g10>设置 → 应用 → 默认应用</g10>中将 MDM 列为 <x11/> 和 <x12/> 的可选程序。若此处（或<g13>打开方式</g13>中）已有选定的程序，该程序仍保持优先，因为 Windows 仅允许您手动更改该关联：当开启此设置但 Windows 仍使用其他程序打开它们时，MDM 会提示是哪个程序并打开其自身的<g14>默认应用</g14>页面，供您将 <g15>MAGNET</g15> 和 <g16>.torrent</g16> 设置为 Mister Download Manager。Firefox 可以针对磁力链接保留自己的选择：若其<g18>设置 → 常规 → 应用程序</g18>中列出了 <g17>magnet</g17>，请将其操作设为 Mister Download Manager（Windows 设置完成后会显示为默认项）或<g19>总是询问</g19>。安装程序也可以为您开启该选项。它还决定了浏览器扩展是否将 <x20/> 下载和普通点击的 <x21/> 链接交由 MDM 接管：若关闭，即使在<g23>选项 → 文件类型</g23>中包含 <x22/>，它们仍会保留在浏览器中供您专用的种子程序使用（右键点击 → <g24>使用 Mister Download Manager 下载</g24>仍会发送至 MDM）。若勾选了<g25>将 .torrent 链接作为普通下载保存</g25>，<x26/> 下载仍会交给 MDM 并保存为文件；磁力链接则保留在浏览器中。该选项的初始状态取决于您在安装时的选择；便携版或从旧版本升级而来的 MDM，若系统此前已关联使用此 MDM 打开 <x27/> 文件（或您曾勾选过），则启动时默认开启，否则默认关闭。此后均保持您的设置不变。在 Linux 上，这会将 MDM 设为桌面环境的默认应用程序；在 macOS 上，设为默认应用程序（无论哪种方式，访达的<g28>打开方式</g28>中都会为 <x29/> 文件提供 MDM 选项，且在没有其他默认程序时双击会使用 MDM 打开）。 - <g30>将 .torrent 链接作为普通下载保存</g30> —— 默认关闭。开启后，来自浏览器的指向 <x33/> 文件的 <x31/> 和 <x32/> 链接（即使已关闭<g34>使用 Mister Download Manager 打开磁力链接和 .torrent 文件</g34>）或粘贴到<g35>添加 URL</g35> 中的链接，都会像其他普通文件一样直接下载 <x36/> 文件本身，并遵循<g37>下载文件信息</g37>（若已关闭<g38>显示开始下载对话框</g38>，则直接保存到分类文件夹）以及重复下载检查。此选项不影响磁力链接的原本处理方式（由上述开关决定其去向），从本地打开或拖放到 MDM 中的 <x39/> 文件仍会打开<g40>添加种子</g40>窗口。"
   },
   "7b75149d61c4c0ff": {
    "source": "A download that is running isn't deleted. Stop it first.",
@@ -17862,6 +17878,10 @@
    "source": "<g1>Site name/Download link/Parent web page/Referer</g1> — the address, the site's name and the page the download came from. Tick this to find everything from one site.",
    "text": "<g1>站点名称/下载链接/父网页/引用页</g1> — 地址、站点名称和下载来源页面。勾选此项可查找来自同一站点的所有内容。"
   },
+  "bfde5c173773ffae": {
+   "source": "<g1>Stop sharing at a share ratio of</g1> — a finished torrent stops being shared once it has sent that many times what it has (1.00: as much as you downloaded). On at 1.00 by default (lists from before version 0.6.0 keep what they had). On a private tracker that asks for more, raise it or turn it off.",
+   "text": "<g1>分享率达到以下值后停止做种</g1> —— 已完成的种子在上传量达到其自身大小的指定倍数后停止做种（1.00 表示上传量与下载量相同）。默认开启且设为 1.00（0.6.0 之前版本的列表保留原设置）。若私有 Tracker (PT) 要求更高的分享率，可调高该数值或将其关闭。"
+  },
   "bfe48b1c020abc1a": {
    "source": "The pictures are the app's Google Play listing: its real screens, framed. Big Buck Bunny and Sintel © Blender Foundation, CC BY 3.0. Google Play and the Google Play logo are trademarks of Google LLC; Android is a trademark of Google LLC. The Android robot is reproduced or modified from work created and shared by Google and used according to terms described in the <g1>Creative Commons 3.0 Attribution License</g1>.",
    "text": "图片展示的是该应用在 Google Play 的详情页截图（带边框的真实界面）。Big Buck Bunny 与 Sintel © Blender Foundation，遵循 CC BY 3.0 协议。Google Play 和 Google Play 徽标是 Google LLC 的商标；Android 是 Google LLC 的商标。Android 机器人依据 Google 创作并共享的作品进行复制或修改，并根据 <g1>知识共享 3.0 署名许可协议</g1> 中所述条款使用。"
@@ -21370,6 +21390,10 @@
    "source": "The main window in the Native theme",
    "text": "原生主题下的主窗口"
   },
+  "e609ba5372f120f2": {
+   "source": "Only if you say so. While a torrent downloads it trades pieces with other people, as every torrent client does. The first time one finishes, MDM asks once whether to keep sharing. Yes: it stops by itself at a share ratio of 1.00, uses at most half of your upload speed and pauses on mobile data and hotspots. No: a finished torrent stops, like any other download. <g1>Tasks → Torrent settings...</g1> changes it any time.",
+   "text": "只有在您同意时才会分享。在下载种子时，它会与其他用户交换数据片段，所有种子客户端都是如此。当首个种子下载完成时，MDM 会询问一次是否继续做种。选择“是”：它会在分享率达到 1.00 时自动停止，最多占用您一半的上传速度，并会在使用移动数据和热点时自动暂停。选择“否”：下载完成后种子就会停止，与其他普通下载一样。您随时可以通过 <g1>任务 → 种子设置...</g1> 更改此设置。"
+  },
   "e611e862e20e17a1": {
    "source": "<g1>Server mode</g1><g2>MDM without a window on a NAS, in Docker or on Unraid, fed from your phone or browser.</g2>",
    "text": "<g1>服务器模式</g1><g2>在 NAS、Docker 或 Unraid 上运行无界面的 MDM，通过手机或浏览器进行管理。</g2>"
@@ -21617,6 +21641,10 @@
   "e869bc2f28ecfd1d": {
    "source": "The button follows the rest of the integration: it doesn't show when <g1>Use advanced browser integration</g1> is off or the browser is unticked.",
    "text": "该按钮遵循其余的集成：当<g1>使用高级浏览器集成</g1>关闭或浏览器未勾选时，它不会显示。"
+  },
+  "e86ce3b3c31abd00": {
+   "source": "<g1>Pause sharing on metered connections (mobile data, hotspots)</g1> — on by default. While your connection is metered, finished torrents pause their sharing, and go on once it isn't. Windows: a connection whose cost isn't unrestricted (a phone's hotspot, mobile broadband, a Wi-Fi or Ethernet you set as a metered connection in Windows' settings). Linux: what NetworkManager calls metered (it guesses for a phone's hotspot; you can set it per connection); without NetworkManager nothing counts as metered. Android: anything but Wi-Fi or Ethernet, and a Wi-Fi Android calls metered (<g2>Share over Wi-Fi only</g2> in Settings → Torrents). macOS doesn't tell MDM, so nothing counts as metered there.",
+   "text": "<g1>在按流量计费的连接上暂停做种（移动数据、热点）</g1> —— 默认开启。当您的网络连接处于按流量计费状态时，已完成的种子会暂停做种，待网络恢复不限流量后继续。Windows：计费非不限量的连接（手机热点、移动宽带，或在 Windows 设置中设为按流量计费的 Wi-Fi 或以太网）。Linux：NetworkManager 标为按流量计费的连接（会自动猜测手机热点；您也可以针对每个连接单独设置）；若未使用 NetworkManager，则均不视为按流量计费。Android：除 Wi-Fi 和以太网之外的任何网络，以及 Android 标为按流量计费的 Wi-Fi（设置 → 种子中的<g2>仅通过 Wi-Fi 做种</g2>）。macOS 不会向 MDM 传递此类信息，因此在该系统上一律不视为按流量计费。"
   },
   "e86d692f33565e1c": {
    "source": "<g1>Open source.</g1> Anyone can read the code, check what it does and build it. No adware, no telemetry.",
@@ -22542,6 +22570,10 @@
    "source": "<g1>Categories</g1><g2>Mister Download Manager</g2>",
    "text": "<g1>类别</g1><g2>Mister Download Manager</g2>"
   },
+  "f18ef3e651333de1": {
+   "source": "Only if you say so. While a torrent downloads it trades pieces with other people, as every torrent client does. The first time one finishes, MDM asks once whether to keep sharing. Yes: it stops by itself at a share ratio of 1.00, uses at most half of your upload speed and pauses on mobile data and hotspots. No: a finished torrent stops, like any other download. Tasks → Torrent settings... changes it any time.",
+   "text": "仅在您允许时才会。种子下载期间会与其他用户交换数据块，所有种子客户端都是如此。首次下载完成时，MDM 会询问一次是否继续做种分享。“是”：分享率达到 1.00 时会自动停止，最多占用一半的上传速度，且在使用移动数据和热点时会暂停。“否”：种子下载完成后直接停止，和其他常规下载一样。随时可通过“任务 → 种子设置…”进行更改。"
+  },
   "f19042c8ea331c71": {
    "source": "Start MDM. The download is in the list under <g1>Unfinished</g1>.",
    "text": "启动 MDM。该下载在<g1>未完成</g1>下的列表中。"
@@ -23257,6 +23289,10 @@
   "fa642946eaf6222a": {
    "source": "Point at a download (or reach it with the keyboard) for <g1>Show in folder</g1> and <g2>Pause</g2> or <g3>Resume</g3>. Click a finished file's name to open it. Its <g4>⋯</g4> menu has the rest:",
    "text": "将鼠标指向下载任务（或通过键盘选中）可显示<g1>在文件夹中显示</g1>和<g2>暂停</g2>或<g3>续传</g3>。点击已完成文件的名称可打开它。其<g4>⋯</g4>菜单包含其余选项："
+  },
+  "fa66d93b5b309b4a": {
+   "source": "<g1>Keep sharing torrents after they finish</g1> — on by default, with guard rails, and never without your knowing it: the first time a torrent finishes, MDM asks once, in a small window, <g2>Yes, keep sharing</g2> or <g3>No, don't share</g3>, and says what sharing does and where it stops. Your answer sets this switch; change it here any time. Until you answer, the finished torrent waits, not shared; closing the window without an answer counts as no for that torrent, and MDM asks again the next time. Sharing sends pieces of what you downloaded to other people downloading the same torrent, the way you got them.",
+   "text": "<g1>下载完成后继续做种</g1> —— 默认开启，带有保护机制，且绝不会在您不知情的情况下进行：种子首次完成下载时，MDM 会弹出一个小窗口询问一次：<g2>是，继续做种</g2>还是<g3>否，不做种</g3>，并说明做种的作用以及何时停止。您的选择将决定此开关的状态；您随时可以在此处更改。在您作出选择之前，已完成的种子会处于等待状态，不进行做种；直接关闭窗口而不选择则视作该种子不做种，MDM 下次会再次询问。做种会将您已下载的文件块发送给正在下载同一内容的其他用户，正如您当初获取它们一样。"
   },
   "fa6a5141054cb2c6": {
    "source": "The layout is familiar on purpose: the toolbar, the categories, the download list, the progress window with every connection, queues and the scheduler. The…",

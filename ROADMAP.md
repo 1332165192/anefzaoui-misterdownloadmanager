@@ -766,6 +766,11 @@ Everything below ships together, in version 0.6.0, the next release.
   disk: MDM keeps the piece map when a finished torrent leaves the session (when sharing is off or
   a seeding limit is reached) and removes it on delete, Recheck, or file replacement
   ([#2079](https://github.com/anefzaoui/misterdownloadmanager/issues/2079))
+- ✅ Torrents share after they finish, with guard rails: asked once in plain words (Yes / No) the
+  first time a torrent finishes, stopping at a share ratio of 1.00, using at most half of the
+  measured upload speed, and paused on metered connections (mobile data, hotspots; Wi-Fi only on
+  Android); each one changeable in Torrent settings
+  ([discussion #2577](https://github.com/anefzaoui/misterdownloadmanager/discussions/2577))
 - ✅ The browser add-on's Download video button over TikTok's videos in Chromium browsers (a player
   that paints its picture on a canvas over a transparent video), checked logged out on a video's own
   page and its feed at Facebook, X, LinkedIn, Reddit, TikTok and Dailymotion

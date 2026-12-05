@@ -6905,6 +6905,216 @@ impl Confirm {
     }
 }
 
+/// A question a novice answers once, knowing what each answer does (#2577's "Keep sharing?"):
+/// a headline, what it means in a short paragraph and a few plain points, and two big buttons
+/// that say what they do, the recommended one first. `Done(true)` on Yes, `Done(false)` on No,
+/// `Closed` when it is closed unanswered (Escape, the window's X, Back on a phone): the caller
+/// takes that as no for now and asks again another time. On a phone: a sheet, its two buttons
+/// across its foot.
+pub struct Choice {
+    /// The window's id and title (English, marked: translated where shown).
+    pub id: &'static str,
+    pub title: &'static str,
+    /// The headline, the paragraph under it and its points, translated.
+    pub heading: String,
+    pub body: String,
+    pub points: Vec<String>,
+    /// The buttons' labels (English, marked: `winui::button` translates them).
+    pub yes: &'static str,
+    pub no: &'static str,
+    /// Clicked or activated once: it no longer stays above other programs' windows. It comes
+    /// up as a notice (above them, never taking the keyboard from the one being typed in), as
+    /// Download complete: nothing waits on the answer but the torrent.
+    pub seen: bool,
+}
+
+/// [`Choice`]'s client width.
+const CHOICE_W: f32 = 470.0;
+/// [`Choice`]'s client height before its texts are measured (the window grows to them).
+const CHOICE_H: f32 = 236.0;
+
+impl Choice {
+    pub fn show(&mut self, ctx: &egui::Context) -> Outcome<bool> {
+        if crate::app::phone::active(ctx) {
+            return self.phone(ctx);
+        }
+        let key = format!("choice-{}", self.id);
+        let extra = grow_extra(ctx, &key);
+        self.seen |= notice_seen(ctx, self.id);
+        notice(
+            ctx,
+            self.id,
+            self.title,
+            [CHOICE_W, CHOICE_H + extra],
+            false,
+            winui::BG(),
+            !self.seen,
+            |ui, o| {
+                let p = ui.painter().clone();
+                let right = o.x + CHOICE_W - 20.0;
+                // The headline, bold and larger, wrapped.
+                let mut y = 34.0;
+                let heads = winui::wrap_lines_font(
+                    &p,
+                    winui::tahoma_title(),
+                    &self.heading,
+                    right - (o.x + 20.0),
+                );
+                for line in &heads {
+                    winui::text_font(
+                        &p,
+                        winui::tahoma_title(),
+                        o.x + 20.0,
+                        o.y + y,
+                        line,
+                        winui::TEXT(),
+                    );
+                    y += 22.0;
+                }
+                winui::readable(
+                    ui,
+                    r(o, 20.0, 14.0, CHOICE_W - 40.0, y - 14.0),
+                    (self.id, "heading"),
+                    &self.heading,
+                );
+                y += 4.0;
+                let n = winui::readable_paragraph(
+                    ui,
+                    &p,
+                    o.x + 20.0,
+                    o.y + y,
+                    &self.body,
+                    winui::TEXT(),
+                    right,
+                    16.0,
+                    (self.id, "body"),
+                );
+                y += 16.0 * n as f32 + 8.0;
+                for (k, point) in self.points.iter().enumerate() {
+                    winui::separator_dot(&p, o.x + 25.0, o.y + y, winui::TEXT());
+                    let n = winui::readable_paragraph(
+                        ui,
+                        &p,
+                        o.x + 36.0,
+                        o.y + y,
+                        point,
+                        winui::TEXT(),
+                        right,
+                        16.0,
+                        (self.id, "point", k),
+                    );
+                    y += 16.0 * n as f32 + 4.0;
+                }
+                // The buttons under the texts, two big ones across the window.
+                let top = (y + 10.0).max(CHOICE_H - 52.0 + extra.min(0.0));
+                grow_px(ui.ctx(), &key, top - (CHOICE_H - 52.0));
+                let bw = (CHOICE_W - 40.0 - 12.0) / 2.0;
+                let yes = winui::button(
+                    ui,
+                    r(o, 20.0, top, bw, 32.0),
+                    self.yes,
+                    ButtonKind::Accent,
+                    false,
+                    None,
+                )
+                .clicked();
+                let no = winui::button(
+                    ui,
+                    r(o, 20.0 + bw + 12.0, top, bw, 32.0),
+                    self.no,
+                    ButtonKind::Normal,
+                    false,
+                    None,
+                )
+                .clicked();
+                if yes {
+                    Outcome::Done(true)
+                } else if no {
+                    Outcome::Done(false)
+                } else if winui::escape_pressed(ui) {
+                    Outcome::Closed
+                } else {
+                    Outcome::Open
+                }
+            },
+        )
+    }
+
+    /// On a phone: a sheet with the headline, the paragraph and its points, and the two
+    /// answers as full-width buttons at its foot; Back or a tap above it closes it unanswered.
+    fn phone(&mut self, ctx: &egui::Context) -> Outcome<bool> {
+        use crate::phonekit as kit;
+        let id = egui::Id::unique(("choice-phone", self.id));
+        let (yes_label, no_label) = (crate::i18n::t(self.yes), crate::i18n::t(self.no));
+        let ((), (yes, no), closed) = kit::sheet_with_footer(
+            ctx,
+            id,
+            Some(&self.heading),
+            |ui| {
+                ui.spacing_mut().item_spacing.y = 0.0;
+                let t = kit::tones();
+                let w = ui.available_width();
+                let room = w - 2.0 * kit::dp::MARGIN;
+                let mut texts = vec![(self.body.clone(), 8.0)];
+                texts.extend(self.points.iter().map(|p| (format!("\u{2022}  {p}"), 4.0)));
+                for (text, gap) in texts {
+                    let g = kit::layout(
+                        ui,
+                        &text,
+                        kit::Type::BodyMedium.font(),
+                        t.on_surface_variant,
+                        room,
+                        0,
+                    );
+                    let (r, _) = ui.allocate_exact_size(
+                        egui::vec2(w, g.size().y + 2.0 * gap),
+                        egui::Sense::hover(),
+                    );
+                    kit::draw_from_start(ui, g, kit::start_x(r, kit::dp::MARGIN), r.min.y + gap);
+                }
+            },
+            16.0 + 48.0 + 12.0 + 48.0 + 16.0,
+            |ui, foot| {
+                let b = |k: f32| {
+                    egui::Rect::from_min_size(
+                        foot.min + egui::vec2(kit::dp::MARGIN, 16.0 + k * 60.0),
+                        egui::vec2(foot.width() - 2.0 * kit::dp::MARGIN, 48.0),
+                    )
+                };
+                let yes = kit::button(
+                    ui,
+                    b(0.0),
+                    id.with("yes"),
+                    yes_label,
+                    kit::Style::Primary,
+                    true,
+                    false,
+                )
+                .clicked();
+                let no = kit::button(
+                    ui,
+                    b(1.0),
+                    id.with("no"),
+                    no_label,
+                    kit::Style::Outlined,
+                    true,
+                    false,
+                )
+                .clicked();
+                (yes, no)
+            },
+        );
+        if yes || no {
+            kit::haptic();
+            return Outcome::Done(yes);
+        }
+        if closed {
+            return Outcome::Closed;
+        }
+        Outcome::Open
+    }
+}
+
 impl DeleteCategory {
     /// On a phone: a sheet with the question, its two choices as radio rows (moving the
     /// downloads to General chosen to begin with) and Delete in the error colour's place at its

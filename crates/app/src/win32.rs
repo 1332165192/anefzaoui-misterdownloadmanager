@@ -11782,3 +11782,21 @@ mod watch {
         }
     }
 }
+
+/// The internet connection as Windows describes it (#2577, `crate::metered`): metered unless
+/// its cost is unrestricted (a fixed or a variable data plan, an unknown cost, roaming, over its
+/// data limit), and its profile's name (a Wi-Fi's, "Ethernet 2"). None without a connection to
+/// the internet.
+pub fn network_state() -> Option<crate::metered::NetState> {
+    use windows::Networking::Connectivity::{NetworkCostType, NetworkInformation};
+    let profile = NetworkInformation::GetInternetConnectionProfile().ok()?;
+    let cost = profile.GetConnectionCost().ok()?;
+    let metered = cost.NetworkCostType().ok()? != NetworkCostType::Unrestricted
+        || cost.Roaming().unwrap_or(false)
+        || cost.OverDataLimit().unwrap_or(false);
+    let network = profile
+        .ProfileName()
+        .map(|n| n.to_string_lossy())
+        .unwrap_or_default();
+    Some(crate::metered::NetState { metered, network })
+}

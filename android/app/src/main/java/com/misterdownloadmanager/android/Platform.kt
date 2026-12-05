@@ -111,6 +111,9 @@ object Platform {
             } ?: "err:no activity"
             // A network that reaches the internet: 1, else 0.
             "online" -> "ok:" + if (Notify.online(app)) "1" else "0"
+            // The active network: metered (1) or not (0), and its kind, "1,mobile" / "0,wifi"
+            // (#2577: finished torrents share over Wi-Fi only); empty without one.
+            "metered" -> "ok:" + Notify.metered(app)
             // How the phone's region writes dates and times: the date's order ("mdy"), a
             // 24-hour clock (1 or 0), the week's first day (0 Sunday ... 6 Saturday).
             "regionFormats" -> {
@@ -447,6 +450,24 @@ object Notify {
 
     fun markAsked(context: Context) {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean("asked", true).apply()
+    }
+
+    /// The active network for sharing finished torrents (#2577): metered unless it is Wi-Fi or
+    /// Ethernet Android doesn't call metered (a hotspot's Wi-Fi is), as "1,mobile" / "0,wifi";
+    /// empty without one.
+    fun metered(context: Context): String = try {
+        val cm = context.getSystemService(android.net.ConnectivityManager::class.java)
+        val caps = cm?.getNetworkCapabilities(cm.activeNetwork)
+        if (cm == null || caps == null) {
+            ""
+        } else {
+            val wifi = caps.hasTransport(android.net.NetworkCapabilities.TRANSPORT_WIFI) ||
+                caps.hasTransport(android.net.NetworkCapabilities.TRANSPORT_ETHERNET)
+            val metered = !wifi || cm.isActiveNetworkMetered
+            (if (metered) "1" else "0") + "," + (if (wifi) "wifi" else "mobile")
+        }
+    } catch (e: Exception) {
+        ""
     }
 
     fun online(context: Context): Boolean = try {

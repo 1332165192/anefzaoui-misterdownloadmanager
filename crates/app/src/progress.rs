@@ -318,8 +318,9 @@ pub struct Progress {
     /// Files ticked or unticked in a torrent's Files tab, to report (`Action::Choose`).
     pending_choose: Option<Action>,
     show_complete: bool,
-    /// Torrent settings' "Keep sharing torrents after they finish" (the General tab says so).
-    pub keep_sharing: bool,
+    /// What its sharing does, or will once it finishes (the General tab says so, #2577;
+    /// `torrents::sharing_row`).
+    pub sharing: String,
     /// The torrent session (the app's), for a finished torrent still shared without a `Run`:
     /// its tabs read the session directly.
     pub host: Option<crate::torrents::Host>,
@@ -433,7 +434,7 @@ impl Progress {
             pending_upload: None,
             pending_choose: None,
             show_complete,
-            keep_sharing: false,
+            sharing: String::new(),
             host: None,
             hidden: false,
             tray: false,
@@ -2270,12 +2271,7 @@ impl Progress {
                     vec![
                         // i18n: noun: sharing the torrent with others after it is downloaded
                         t("Sharing"),
-                        if self.keep_sharing {
-                            // i18n: a torrent's sharing, when Torrent settings keep it on
-                            t("Goes on after the download finishes")
-                        } else {
-                            t("Stops when the download finishes")
-                        },
+                        self.sharing.clone(),
                     ],
                 ];
                 table(

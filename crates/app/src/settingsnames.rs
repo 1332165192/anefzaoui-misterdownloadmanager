@@ -892,6 +892,16 @@ pub const NAMES: &[(&str, &str, How)] = &[
         How::Unit(Unit::Minutes, None),
     ),
     (
+        "torrent_metered_pause",
+        crate::i18n::mark("Pause sharing on metered connections (mobile data, hotspots)"),
+        How::Plain,
+    ),
+    (
+        "torrent_upload_auto",
+        crate::i18n::mark("Use at most half of my upload speed"),
+        How::Plain,
+    ),
+    (
         "update_check",
         crate::i18n::mark("Check for updates"),
         How::Plain,

@@ -79,6 +79,13 @@ pub const LEFT_OUT: &[(&str, Left)] = &[
     // it up on this computer; a value alone would only make the box say what isn't so).
     ("torrent_handler", Left::Machine),
     ("torrent_associations", Left::Machine),
+    // Whether this copy asked "Keep sharing?" (#2577): its person answered here; another
+    // computer's MDM asks its own person once. An import that changes Keep sharing counts as
+    // the answer (`App::follow_running`).
+    ("torrent_share_asked", Left::Machine),
+    // The upload speeds measured on this computer's networks (by a hash of their names) for
+    // the automatic upload cap (sharecap.rs): another computer's connections are its own.
+    ("torrent_upload_measured", Left::Machine),
     // The addresses and folders used here: the list's, not settings.
     ("url_history", Left::Machine),
     ("folder_history", Left::Machine),
@@ -1327,6 +1334,12 @@ mod tests {
             }],
             torrent_extra_trackers: vec!["https://t.test/announce?passkey=S3CRET-pk".into()],
             cnl_sites: vec![("a.test".into(), true)],
+            torrent_upload_measured: vec![crate::sharecap::Measured {
+                network: "0123456789abcdef".into(),
+                bps: 2_000_000,
+                at: 1_800_000_000,
+                bounded: false,
+            }],
             ..Default::default()
         };
         s.site_rules.push(mdm_ipc::siterules::SiteRule {
