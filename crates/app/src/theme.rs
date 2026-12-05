@@ -2599,6 +2599,41 @@ fn sharp_text(defs: &mut egui::FontDefinitions) {
     }
 }
 
+/// Windows' "Animation effects" followed (#2188): with them off, MDM's own motion stands still
+/// too ([`set_motion`]), as Android's "Remove animations" already makes it. Asked of Windows at
+/// the first frame and every 2 s after, so a change applies without a restart.
+#[cfg(windows)]
+pub fn follow_motion(ctx: &egui::Context) {
+    use std::time::{Duration, Instant};
+    static LAST: std::sync::Mutex<Option<(Instant, bool)>> = std::sync::Mutex::new(None);
+    let mut last = LAST.lock().unwrap_or_else(|e| e.into_inner());
+    if last.is_some_and(|(at, _)| at.elapsed() < Duration::from_secs(2)) {
+        return;
+    }
+    let off = !crate::win32::client_animations();
+    let changed = last.is_none_or(|(_, was)| was != off);
+    *last = Some((Instant::now(), off));
+    if changed {
+        crate::phonekit::set_reduced_motion(off);
+        set_motion(ctx, off);
+    }
+}
+
+/// egui's own motion off (`off`: a section folding open, a smooth scroll, both at once) or as
+/// egui has it.
+#[cfg(any(windows, test))]
+fn set_motion(ctx: &egui::Context, off: bool) {
+    let plain = egui::Style::default();
+    ctx.all_styles_mut(|s| {
+        s.animation_time = if off { 0.0 } else { plain.animation_time };
+        s.scroll_animation = if off {
+            egui::style::ScrollAnimation::none()
+        } else {
+            plain.scroll_animation
+        };
+    });
+}
+
 /// egui's text sizes from the theme (tooltips, multi-line boxes).
 fn text_styles(ctx: &egui::Context) {
     let m = metrics();
@@ -2733,6 +2768,29 @@ pub fn apply_theme(ctx: &egui::Context) {
         };
     });
     text_styles(ctx);
+}
+
+#[cfg(test)]
+mod motion_tests {
+    /// #2188: with Windows' animation effects off, egui's own motion is instant; back on, as
+    /// egui has it.
+    #[test]
+    fn motion_off_makes_egui_instant_and_back() {
+        let ctx = egui::Context::default();
+        let plain = egui::Style::default();
+        super::set_motion(&ctx, true);
+        for theme in [egui::Theme::Dark, egui::Theme::Light] {
+            let s = ctx.style_of(theme);
+            assert_eq!(s.animation_time, 0.0);
+            assert_eq!(s.scroll_animation, egui::style::ScrollAnimation::none());
+        }
+        super::set_motion(&ctx, false);
+        for theme in [egui::Theme::Dark, egui::Theme::Light] {
+            let s = ctx.style_of(theme);
+            assert_eq!(s.animation_time, plain.animation_time);
+            assert_eq!(s.scroll_animation, plain.scroll_animation);
+        }
+    }
 }
 
 #[cfg(test)]

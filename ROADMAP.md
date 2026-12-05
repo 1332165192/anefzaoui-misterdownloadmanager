@@ -578,7 +578,13 @@ Everything below ships together, in version 0.6.0, the next release.
   value cut with "..." copies whole; on the phone, hold a value to copy it
   ([#2566](https://github.com/anefzaoui/misterdownloadmanager/issues/2566), [discussion #2527](https://github.com/anefzaoui/misterdownloadmanager/discussions/2527))
 
+- ✅ Windows: MDM's own motion follows Windows' "Animation effects" setting, without a restart
+  ([#2188](https://github.com/anefzaoui/misterdownloadmanager/issues/2188))
 - ✅ Tests: the browser popup's icon test waits for the system's answer instead of a 5-second clock
+
+- ✅ A server that allows one connection keeps it when the file takes a moment to get ready; the
+  Android emulator test waits for a video's finished file, bounds every step and lets the app's
+  screen stop before clearing the app ([#2547](https://github.com/anefzaoui/misterdownloadmanager/issues/2547))
 
 - ✅ Android: one outlined text box everywhere, its name on its top edge, errors under it
   ([#2466](https://github.com/anefzaoui/misterdownloadmanager/issues/2466))

@@ -2,7 +2,7 @@
 //! byte for byte against the generator.
 
 use mdm_engine::cookies::CookieJar;
-use mdm_engine::{Destination, Download, Options, Request};
+use mdm_engine::{Destination, Download, FileHook, Options, Request};
 use mdm_labserver::{Config, Faults, LabServer, LogEntry, content};
 use std::sync::Arc;
 
@@ -775,6 +775,38 @@ async fn a_slow_connection_on_a_shared_link_is_still_replaced() {
         slow.iter().all(|(ms, ..)| *ms < 20_000),
         "a slow request held its piece (ms, sent, asked): {slow:?}"
     );
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn a_file_slow_to_get_ready_keeps_the_one_connection_allowed() {
+    // #2547: a server that sends each connection 1 MiB/s and allows one, and a part file that
+    // takes 4 s to get ready after the first answer (a phone's shared storage took 2 s; here the
+    // hook takes them, on its own thread while the server goes on). The server sent meanwhile
+    // what the first connection then read in a burst: counted from that first read, one
+    // connection "could do" nine times the server's pace, the connection fell under a quarter of
+    // it and was reconnected every 2 s, each time giving the server's one connection up. Once
+    // another download from that server held it, the reconnection was refused (503) and the
+    // download failed, "server busy". Counted from the answer, as the bytes came, it is the
+    // server's pace: nothing is slow, and one answer brings the whole file. One connection asked
+    // for, as the server allows: it has the whole file ahead of it, as the phone's 6 MiB part of
+    // 48 MiB was (a connection with under 2 s of its part left is never shed).
+    let s = server("rate=1M&max_conns=1").await;
+    let opts = Options {
+        max_connections: 1,
+        on_file_created: Some(FileHook::new(|_| {
+            std::thread::sleep(std::time::Duration::from_secs(4))
+        })),
+        ..fast_opts()
+    };
+    let (log, size, shed) = fetch_counting_sheds(&s, "/gen/16M/ready.bin?seed=35", 35, opts).await;
+    assert_eq!(size, 16 << 20);
+    assert_eq!(shed, 0, "the one connection was shed as slow");
+    let served: Vec<_> = log
+        .iter()
+        .filter(|e| e.bytes_sent > 0)
+        .map(|e| (e.range.clone(), e.bytes_sent, e.outcome.clone()))
+        .collect();
+    assert_eq!(served.len(), 1, "the connection was given up: {served:?}");
 }
 
 #[tokio::test]

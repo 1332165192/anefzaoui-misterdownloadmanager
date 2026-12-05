@@ -37,6 +37,8 @@ mkdir -p "$OUT"
 
 PKG=com.misterdownloadmanager.android.debug
 [ "$RELEASE" = 1 ] && PKG=com.misterdownloadmanager.android
+# Every adb call bounded, `wait_for`, MDM's transfer job.
+. "$(dirname "$0")/device.sh"
 # The app's own storage (getFilesDir()/mdm: the list, the settings, the logs, ipc.json).
 APPDATA=/data/user/0/$PKG/files/mdm
 ACTIVITY=com.misterdownloadmanager.android.MainActivity
@@ -109,21 +111,13 @@ keep_evidence() {
 }
 trap keep_evidence EXIT
 
-# MDM's transfer job (a user-initiated data transfer job, TransferJob) stays for a few seconds
-# after its last download (IDLE_AFTER in crates/app/src/android/notices.rs) and then ends itself.
-# Uninstalling the app while it still runs crashed the emulator's system process (Android 14,
-# API 34): JobNotificationCoordinator.removeNotificationAssociation cancels the job's notification
-# for a package already gone ("SecurityException: Caller ... cannot post for pkg ..."), so
-# `adb uninstall` answered "Failure calling service package: Broken pipe (32)" (CI run
+# MDM's transfer job (`transfer_job`, device.sh) ends itself a few seconds after its last
+# download. Uninstalling the app while it still runs crashed the emulator's system process
+# (Android 14, API 34): JobNotificationCoordinator.removeNotificationAssociation cancels the job's
+# notification for a package already gone ("SecurityException: Caller ... cannot post for pkg
+# ..."), so `adb uninstall` answered "Failure calling service package: Broken pipe (32)" (CI run
 # 46252670770). An Android bug, not MDM's; the test waits as a user would for the job to end, and
-# a job that never ends fails it. Only a registered job's own line counts (`JOB #u0a192/1: 3e8d627
-# <package>/<service>`): the same dump lists the job's history too, which names it long after it
-# ended (CI run 46255814918 failed on that).
-transfer_job() {
-  adb shell dumpsys jobscheduler "$PKG" \
-    | grep -qE "^ *JOB #[^ ]+: [0-9a-f]+ ${PKG//./\\.}/com\\.misterdownloadmanager\\.android\\.TransferJob"
-}
-no_transfer_job() { ! transfer_job; }
+# a job that never ends fails it.
 uninstall_app() {
   wait_for 30 no_transfer_job || {
     adb shell dumpsys jobscheduler "$PKG" > "$OUT/$1-jobs-at-uninstall.txt" 2>&1 || true
@@ -196,16 +190,18 @@ refusals() { app_log | grep -c "an address this edition doesn't download from" |
 refused_all() { [ "$(refusals)" -ge 3 ]; }
 
 in_front() {
-  adb shell dumpsys activity activities | grep -E 'mResumedActivity|topResumedActivity' | grep -q "$PKG"
+  local top
+  top=$(adb shell dumpsys activity activities | grep -E 'mResumedActivity|topResumedActivity' || true)
+  grep -q "$PKG" <<< "$top"
 }
 
-wait_for() { # seconds, then a command that must succeed
-  local left=$1; shift
-  until "$@"; do
-    left=$((left - 1))
-    [ "$left" -gt 0 ] || return 1
-    sleep 1
-  done
+# The app's process is there.
+app_running() { adb shell pidof "$PKG" > /dev/null; }
+# The app has a notification.
+app_notified() {
+  local all
+  all=$(adb shell dumpsys notification --noredact)
+  grep -qF "pkg=$PKG" <<< "$all"
 }
 
 # A fresh install's first start (the edition's name): what it shows first is the phone's own
@@ -319,13 +315,25 @@ video_pick() {
   printf '%s\n' "$answer" > "$OUT/video-$label-pick.json"
   [ "$(json_get "$answer" state)" = started ] || fail "the video's choice wasn't started: $answer"
 }
-# The first file in the Download folder named `<$1>...<.$2>` (`smoke video merge.mp4`), never one
-# of yt-dlp's parts before it merges them (`smoke video merge.f1280.mp4`, the picture alone) or
-# the merger's `.temp.mp4`: waiting for "a file of that name" took the picture's part for the
-# merged video whenever the check came between the parts' downloads and the merge (h264 alone).
-dl_named() { dl_files | grep -F "/$1" | grep -E "\.$2\$" | grep -vE "\.(f[0-9]+|temp)\.$2\$" | head -n 1 || true; }
-merged_there() { [ -n "$(dl_named "smoke video merge" mp4)" ]; }
-mp3_there() { [ -n "$(dl_named "smoke video mp3" mp3)" ]; }
+# The finished video's path, once the video download titled `$1` is over as `<$1>.<$2>`
+# (`smoke video merge.mp4`): that file is there under its own name, and nothing else of its
+# title is left beside it. yt-dlp downloads the picture and the sound as parts named after the
+# title (`smoke video merge.f1280.mp4`, `smoke video merge.faud-English.mp4`, MDM's pieces of
+# them), merges them into `.temp.mp4`, gives that its name and then removes the parts; an audio
+# extraction encodes into the final name itself (`smoke video mp3.mp3`) and removes its source
+# after. Waiting for "a file of that name" took a part for the result: the picture's part (its
+# MPEG-TS read by ffprobe as `h264,,h264`) in 7 runs on 12-04 (#2547), and after the parts' own
+# names were left out (#2470), the sound's part would have been next.
+video_file() {
+  local files final
+  files=$(dl_files)
+  final=$(awk -v f="/$1.$2" 'length($0) >= length(f) && substr($0, length($0) - length(f) + 1) == f' <<< "$files" | head -n 1)
+  [ -n "$final" ] || return 1
+  [ "$(grep -cF "/$1." <<< "$files")" = 1 ] || return 1
+  printf '%s\n' "$final"
+}
+merged_there() { video_file "smoke video merge" mp4 > /dev/null; }
+mp3_there() { video_file "smoke video mp3" mp3 > /dev/null; }
 # The codecs of a file pulled from the phone, by the host's ffprobe: `h264,aac`.
 codecs_of() {
   ffprobe -v error -show_entries stream=codec_name -of csv=p=0 "$1" | tr -d '\r' | paste -sd, -
@@ -350,7 +358,7 @@ release_edition() {
   adb shell pm grant "$PKG" android.permission.POST_NOTIFICATIONS || true
   adb logcat -c
   adb shell am start -W -n "$PKG/$ACTIVITY"
-  wait_for 60 sh -c "adb shell pidof $PKG >/dev/null" || fail "the $name edition didn't start"
+  wait_for 60 app_running || fail "the $name edition didn't start"
   first_start "$name"
   # 8 MB at 1 MB/s a connection: a few seconds.
   hand_over "http://10.0.2.2:8090/gen/8M/$file?rate=1M"
@@ -387,7 +395,7 @@ adb shell wm density >> "$OUT/screen.txt"
 cat "$OUT/screen.txt"
 adb logcat -c
 adb shell am start -W -n "$PKG/$ACTIVITY"
-wait_for 60 sh -c "adb shell pidof $PKG >/dev/null" || fail "the app didn't start"
+wait_for 60 app_running || fail "the app didn't start"
 started=$SECONDS
 first_start full
 # The first frames (fonts, the list) before the first picture, 15 s after the start as before.
@@ -419,8 +427,7 @@ shot 01b-relaunched
 
 echo "== a download, then the app in the background"
 adb shell am start -n "$PKG/$ACTIVITY" --es "$TEST" "$(device_arg "$FILE_URL")"
-wait_for 60 sh -c "[ -n \"\$(adb shell dumpsys notification --noredact | grep -F 'pkg=$PKG' | head -1)\" ]" \
-  || fail "no notification for the download"
+wait_for 60 app_notified || fail "no notification for the download"
 sleep 5
 shot 02-downloading
 adb shell input keyevent KEYCODE_HOME
@@ -550,7 +557,7 @@ echo "== the Play edition: YouTube addresses refused, however they come in"
 adb install -r "$PLAY_APK"
 adb shell pm grant "$PKG" android.permission.POST_NOTIFICATIONS || true
 adb shell am start -W -n "$PKG/$ACTIVITY"
-wait_for 60 sh -c "adb shell pidof $PKG >/dev/null" || fail "the Play edition didn't start"
+wait_for 60 app_running || fail "the Play edition didn't start"
 started=$SECONDS
 first_start play
 left=$((15 - (SECONDS - started)))
@@ -602,18 +609,18 @@ adb shell am start -n "$PKG/$ACTIVITY"
 sleep 2
 video_pick merge audio:false
 wait_for 180 merged_there \
-  || { dl_files > "$OUT/video-download-folder.txt"; fail "the merged video didn't reach the Download folder in 180 s (video-download-folder.txt)"; }
-sleep 3
-merged=$(dl_named "smoke video merge" mp4)
+  || { dl_files > "$OUT/video-download-folder.txt"; fail "the merged video wasn't in the Download folder alone, its parts gone, in 180 s (video-download-folder.txt)"; }
+merged=$(video_file "smoke video merge" mp4)
+dl_files > "$OUT/video-download-folder.txt"
 adb pull "$merged" "$OUT/video-merged.mp4" > /dev/null
 got=$(codecs_of "$OUT/video-merged.mp4")
 echo "video: $merged: $got"
 [ "$got" = "h264,aac" ] || fail "the merged video holds $got, not h264,aac"
 video_pick mp3 audio:true:mp3
 wait_for 180 mp3_there \
-  || { dl_files > "$OUT/video-download-folder.txt"; fail "the MP3 didn't reach the Download folder in 180 s (video-download-folder.txt)"; }
-sleep 3
-mp3=$(dl_named "smoke video mp3" mp3)
+  || { dl_files > "$OUT/video-download-folder.txt"; fail "the MP3 wasn't in the Download folder alone, its source gone, in 180 s (video-download-folder.txt)"; }
+mp3=$(video_file "smoke video mp3" mp3)
+dl_files > "$OUT/video-download-folder.txt"
 adb pull "$mp3" "$OUT/video-sound.mp3" > /dev/null
 got=$(codecs_of "$OUT/video-sound.mp3")
 echo "video: $mp3: $got"

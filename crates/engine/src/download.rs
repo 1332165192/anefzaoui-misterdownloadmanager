@@ -2285,6 +2285,11 @@ struct Ctx {
     /// A resumed download has no probe to tell how long the server takes to answer: its first
     /// answer does (`Ctx::answered_in`).
     answer_time_unknown: AtomicBool,
+    /// When the probe's answer came (None for a resume, which has none). The first connection
+    /// reads on in its body once the part file is ready, which can take seconds (a phone's
+    /// shared storage), and what the server sent meanwhile is read in a burst: its pace counts
+    /// from here (`receive`), over the time those bytes took to come (#2547).
+    probe_answered: Option<std::time::Instant>,
 }
 
 /// An answer's body coming in: an HTTP response, or an FTP transfer.
@@ -3114,6 +3119,8 @@ async fn run_fresh(
             }
         }
     };
+    // The probe's answer is here: its body's pace counts from now (`Ctx::probe_answered`).
+    let probe_answered = std::time::Instant::now();
     // Whichever connection it came through, the browser-like one too (#954); the look's answer,
     // kept, was told as it came.
     shared.seen.get_or_init(Default::default).answered(&head);
@@ -3299,6 +3306,7 @@ async fn run_fresh(
             ftp: None,
             browser: browser.clone(),
             answer_time_unknown: AtomicBool::new(false),
+            probe_answered: Some(probe_answered),
         });
         match segmented(ctx, saved, Some(body)).await {
             Ok(()) => size,
@@ -3467,6 +3475,8 @@ async fn run_fresh_ftp(
     // Connection 0 asks about the file and receives it from byte 0 (the probe).
     shared.conn(0, |_| {});
     let ((facts, first), ttfb) = first_try(&opts, shared, cancel, || site.start()).await?;
+    // Its transfer is under way: the probe's pace counts from now (`Ctx::probe_answered`).
+    let probe_answered = std::time::Instant::now();
     let preempt_after = (ttfb * PREEMPT_TTFB).max(PREEMPT_MIN);
     let size = facts.size;
     shared.event(format!(
@@ -3541,6 +3551,7 @@ async fn run_fresh_ftp(
             ftp: Some(site.clone()),
             browser: None,
             answer_time_unknown: AtomicBool::new(false),
+            probe_answered: Some(probe_answered),
         });
         match segmented(ctx, saved, Some(first)).await {
             Ok(()) => size,
@@ -3785,6 +3796,7 @@ async fn run_resume(
         ftp,
         browser,
         answer_time_unknown: AtomicBool::new(true),
+        probe_answered: None,
     });
     let stamp = ctx
         .opts
@@ -7119,7 +7131,15 @@ async fn receive(
 ) -> Result<Received, Error> {
     ctx.shared.conn(id, |c| c.status = ConnStatus::Receiving);
     let mut out = Writer::new(ctx, id, from);
-    let mut pace = Pace::new();
+    // The probe's body (`whole`) is read once its part file is ready, which a phone's shared
+    // storage took 2 s for: what the server sent meanwhile came in a burst, and counted from
+    // the first read it made one connection "able to do" five times the server's pace. Every
+    // connection at that pace was then slow and reconnected every 2 s, giving up the one
+    // connection a server allowed (#2547). Counted from the answer, as the bytes came.
+    let mut pace = match ctx.probe_answered.filter(|_| whole) {
+        Some(answered) => Pace::since(answered),
+        None => Pace::new(),
+    };
     let mut checked = std::time::Instant::now();
     let mut look_up = tokio::time::interval(LOOK_UP_EVERY);
     look_up.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
@@ -7585,8 +7605,14 @@ struct Pace {
 
 impl Pace {
     fn new() -> Self {
+        Pace::since(std::time::Instant::now())
+    }
+
+    /// A response whose bytes have been coming since `started`: its answer, when its body is
+    /// read only later (the probe's, `Ctx::probe_answered`).
+    fn since(started: std::time::Instant) -> Self {
         Pace {
-            started: std::time::Instant::now(),
+            started,
             received: 0,
             on_disk: Duration::ZERO,
         }
