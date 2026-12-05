@@ -410,6 +410,31 @@ pub fn label(text: &str) -> &'static str {
 const SLOT: f32 = 22.0;
 const SEP: f32 = 9.0;
 
+/// A drop-down list's rows line up with the box they drop from: its icon and its text start
+/// where the box's own do, [`LIST_LEAD`] points in from its leading edge (`winui::face_icon_rect`,
+/// the face's text), and the list is at least as wide as the box, its leading edge on the box's
+/// ([`popup_list`]). A menu's check column has no place there: the chosen row is marked by a
+/// short accent bar in the lead instead, as Windows 11's lists mark it.
+const LIST_LEAD: f32 = winui::FACE_LEAD;
+/// How far in from a list's edges its rows' highlight is: inside [`LIST_LEAD`], with room for the
+/// chosen row's bar.
+const LIST_INSET: f32 = 2.0;
+/// A list's room after its widest text (the box's arrow zone is 20).
+const LIST_TRAIL: f32 = 22.0;
+
+/// The box a drop-down list `id` drops from (its window's points), set by [`popup_list`]: its
+/// first level is then laid out as a list fitted to it ([`LIST_LEAD`]).
+fn list_anchor_key(id: &str) -> egui::Id {
+    egui::Id::unique(("list-anchor", id))
+}
+
+/// The box level `depth` of popup `id` is fitted to: a drop-down list's first level only.
+fn list_anchor(ctx: &egui::Context, kind: MenuKind, id: &str, depth: usize) -> Option<Rect> {
+    (kind == MenuKind::List && depth == 0)
+        .then(|| ctx.data(|d| d.get_temp::<Rect>(list_anchor_key(id))))
+        .flatten()
+}
+
 /// A menu title's access letter, lower case ("&Tasks": "t"; none marked: its first letter).
 /// The access letters of the menu bar's titles in the interface language (lowercase): what
 /// Alt and a letter opens. A shortcut of the window's own with Alt leaves these alone.
@@ -520,6 +545,7 @@ fn lit_menu_item_key(ctx: &egui::Context) -> egui::Id {
 #[allow(clippy::too_many_arguments)]
 fn mirror_for_screen_readers<C>(
     ctx: &egui::Context,
+    kind: MenuKind,
     id: &str,
     origin: Pos2,
     at: Pos2,
@@ -536,19 +562,27 @@ fn mirror_for_screen_readers<C>(
     if hl0 == usize::MAX {
         return;
     }
-    let size = menu_size(ctx, entries, hint, &|_| None, icon);
+    let anchor = list_anchor(ctx, kind, id, 0).map(|a| a.translate(at - winui::lead_bottom(a)));
+    let size = level_size(ctx, anchor, entries, hint, &|_| None, icon);
+    let inset = if anchor.is_some() { LIST_INSET } else { 6.0 };
     // The same place `popup_level_in` draws the menu in (native Wayland draws it in the window,
     // kept inside the window's own rect), so the nodes it exposes are where the menu is.
     let screen = Rect::from_min_size(
-        if wayland_menus() {
-            place_within(
+        match anchor {
+            Some(a) if wayland_menus() => place_list_within(
+                Rect::from_min_size(Pos2::ZERO, ctx.content_rect().size()),
+                a,
+                size,
+                winui::rtl(),
+            ),
+            Some(a) => place_list(ctx, a, size),
+            None if wayland_menus() => place_within(
                 Rect::from_min_size(Pos2::ZERO, ctx.content_rect().size()),
                 at,
                 size,
                 None,
-            )
-        } else {
-            place_menu(ctx, at, size, None)
+            ),
+            None => place_menu(ctx, at, size, None),
         },
         size,
     );
@@ -585,8 +619,10 @@ fn mirror_for_screen_readers<C>(
                 y += SEP;
                 continue;
             }
-            let slot =
-                Rect::from_min_max(pos2(rect.min.x + 6.0, y), pos2(rect.max.x - 6.0, y + SLOT));
+            let slot = Rect::from_min_max(
+                pos2(rect.min.x + inset, y),
+                pos2(rect.max.x - inset, y + SLOT),
+            );
             y += SLOT;
             let (label, enabled, checked) = match e {
                 MenuEntry::Item(l, _, en, ch) | MenuEntry::Radio(l, _, en, ch) => (*l, *en, *ch),
@@ -1077,19 +1113,29 @@ pub fn popup<C: Clone>(
     popup_with(ctx, kind, id, pos, entries, hint, &|_| None)
 }
 
-/// Like [`popup`] for a drop-down list whose choices start with a 16-point icon (#2008:
-/// categories, queues, browsers): `icon` gives an entry's, `None` for one without. The icons go
-/// in a column of their own after the check column (the chosen item's bullet stays), the labels
-/// after them.
-pub fn popup_icons<C: Clone>(
+/// A drop-down list under the box `anchor` (the calling window's points): its leading edge on
+/// the box's (left; right in a right-to-left interface), at least as wide as the box and wider
+/// toward the trailing side when a choice needs it, kept on the screen; its rows' icons and texts
+/// where the box draws its own ([`LIST_LEAD`]). Above the box when there is no room below. Every
+/// drop-down's list goes through here: a combo box's, an editable combo's history.
+pub fn popup_list<C: Clone>(
     ctx: &egui::Context,
-    kind: MenuKind,
     id: &str,
-    pos: Pos2,
+    anchor: Rect,
     entries: &[MenuEntry<C>],
     icon: &dyn Fn(&C) -> Option<winui::ItemIcon>,
 ) -> PopupResult<C> {
-    popup_all(ctx, kind, id, pos, entries, &|_| None, &|_| None, icon)
+    ctx.data_mut(|d| d.insert_temp(list_anchor_key(id), anchor));
+    popup_all(
+        ctx,
+        MenuKind::List,
+        id,
+        winui::lead_bottom(anchor),
+        entries,
+        &|_| None,
+        &|_| None,
+        icon,
+    )
 }
 
 /// Like [`popup`], with `font` choosing the font an entry's label is drawn and measured in
@@ -1107,7 +1153,7 @@ pub fn popup_with<C: Clone>(
     popup_all(ctx, kind, id, pos, entries, hint, font, &|_| None)
 }
 
-/// [`popup_with`] and [`popup_icons`] in one: a shortcut hint, a font and an icon per entry.
+/// [`popup_with`] and [`popup_list`] in one: a shortcut hint, a font and an icon per entry.
 #[allow(clippy::too_many_arguments)]
 fn popup_all<C: Clone>(
     ctx: &egui::Context,
@@ -1185,6 +1231,7 @@ fn popup_all<C: Clone>(
     );
     mirror_for_screen_readers(
         ctx,
+        kind,
         id,
         if wayland_menus() { Pos2::ZERO } else { origin },
         at,
@@ -1479,6 +1526,95 @@ fn menu_size<C>(
     )
 }
 
+/// Size of a drop-down list fitted to its box ([`popup_list`]), `box_w` wide: its texts in the
+/// box's font, after [`LIST_LEAD`] and the icons' room when it has them, then [`LIST_TRAIL`]; never
+/// narrower than the box. Slots as a menu's.
+fn list_size<C>(
+    ctx: &egui::Context,
+    entries: &[MenuEntry<C>],
+    icon: &dyn Fn(&C) -> Option<winui::ItemIcon>,
+    box_w: f32,
+) -> egui::Vec2 {
+    let painter = ctx.layer_painter(egui::LayerId::background());
+    let widest = entries
+        .iter()
+        .filter_map(|e| match e {
+            MenuEntry::Item(l, ..) | MenuEntry::Radio(l, ..) | MenuEntry::Sub(l, ..) => {
+                Some(winui::text_width_font(&painter, winui::tahoma(), &plain(l).0).ceil())
+            }
+            MenuEntry::Sep => None,
+        })
+        .fold(0.0, f32::max);
+    let h: f32 = entries
+        .iter()
+        .map(|e| {
+            if matches!(e, MenuEntry::Sep) {
+                SEP
+            } else {
+                SLOT
+            }
+        })
+        .sum();
+    let room = if has_icons(entries, icon) {
+        winui::ITEM_ICON_ROOM
+    } else {
+        0.0
+    };
+    vec2(
+        (LIST_LEAD + room + widest + LIST_TRAIL).max(box_w.round()),
+        h + 6.0,
+    )
+}
+
+/// A level's size: a drop-down list's fitted to its box (`anchor`), a menu's to its texts.
+#[allow(clippy::too_many_arguments)]
+fn level_size<C>(
+    ctx: &egui::Context,
+    anchor: Option<Rect>,
+    entries: &[MenuEntry<C>],
+    hint: &dyn Fn(&C) -> Option<&'static str>,
+    font: &dyn Fn(&C) -> Option<egui::FontId>,
+    icon: &dyn Fn(&C) -> Option<winui::ItemIcon>,
+) -> egui::Vec2 {
+    match anchor {
+        Some(a) => list_size(ctx, entries, icon, a.width()),
+        None => menu_size(ctx, entries, hint, font, icon),
+    }
+}
+
+/// Where a drop-down list of `size` goes under its box `anchor` (screen points), inside `area`
+/// (the monitor's work area): its leading edge on the box's (`rtl`: its right edge on the box's
+/// right), wider toward the trailing side, moved back just enough to stay inside the area (never
+/// flipped to the box's other side, as a menu is); above the box when it doesn't fit below.
+fn place_list_within(area: Rect, anchor: Rect, size: egui::Vec2, rtl: bool) -> Pos2 {
+    let x = if rtl {
+        (anchor.right() - size.x).max(area.left())
+    } else {
+        anchor.left().min(area.right() - size.x)
+    };
+    let x = x.clamp(area.left(), (area.right() - size.x).max(area.left()));
+    let y = if anchor.bottom() + size.y > area.bottom() && anchor.top() - size.y >= area.top() {
+        anchor.top() - size.y
+    } else {
+        anchor
+            .bottom()
+            .min((area.bottom() - size.y).max(area.top()))
+    };
+    pos2(x, y)
+}
+
+/// [`place_list_within`] on the monitor's work area; an off-screen test copy (no work area)
+/// keeps the list under its box.
+fn place_list(ctx: &egui::Context, anchor: Rect, size: egui::Vec2) -> Pos2 {
+    // The side the caller anchored it on (winui::lead_bottom, in the same pass).
+    let rtl = winui::rtl();
+    match crate::scale::work_area(ctx, winui::lead_bottom(anchor)) {
+        Some(area) => place_list_within(area, anchor, size, rtl),
+        None if rtl => pos2(anchor.right() - size.x, anchor.bottom()),
+        None => anchor.left_bottom(),
+    }
+}
+
 /// The room a drop-down list's icons take before its labels (#2008): the 16-point icon and a gap
 /// of 6, as a list row's file-type icon has before its name.
 const ICON_COLUMN: f32 = 22.0;
@@ -1708,14 +1844,14 @@ fn menu_viewport(kind: MenuKind, id: &str, depth: usize, bar_shared: bool) -> eg
 
 /// The entry under `p` in a menu drawn at `o`, `w` wide: its index, none on a separator or the
 /// padding (the slots as `popup_level` lays them out).
-fn item_at<C>(entries: &[MenuEntry<C>], o: Pos2, w: f32, p: Pos2) -> Option<usize> {
+fn item_at<C>(entries: &[MenuEntry<C>], o: Pos2, w: f32, inset: f32, p: Pos2) -> Option<usize> {
     let mut y = o.y + 3.0;
     for (i, e) in entries.iter().enumerate() {
         if matches!(e, MenuEntry::Sep) {
             y += SEP;
             continue;
         }
-        let slot = Rect::from_min_max(pos2(o.x + 6.0, y), pos2(o.x + w - 6.0, y + SLOT));
+        let slot = Rect::from_min_max(pos2(o.x + inset, y), pos2(o.x + w - inset, y + SLOT));
         if slot.contains(p) {
             return Some(i);
         }
@@ -1796,29 +1932,44 @@ fn popup_level_in<C: Clone>(
 ) {
     // A system dialog waits for this window to close (winui::start_pick, #615).
     winui::menu_drawn(ctx);
-    // A list whose choices have icons: a column for them after the check column (#2008).
-    let label_x = if has_icons(entries, icon) {
-        38.0 + ICON_COLUMN
-    } else {
-        38.0
+    // A drop-down list fitted to its box: its rows' icons and texts where the box has its own
+    // (LIST_LEAD), no check column. (Its box in this pass's screen points: `at` is under its
+    // leading edge.)
+    let anchor = list_anchor(ctx, kind, id, depth).map(|a| a.translate(at - winui::lead_bottom(a)));
+    let has_icon = has_icons(entries, icon);
+    // A menu whose choices have icons: a column for them after the check column (#2008).
+    let (icon_x, label_x) = match (anchor, has_icon) {
+        (Some(_), true) => (LIST_LEAD, LIST_LEAD + winui::ITEM_ICON_ROOM),
+        (Some(_), false) => (LIST_LEAD, LIST_LEAD),
+        (None, true) => (38.0, 38.0 + ICON_COLUMN),
+        (None, false) => (38.0, 38.0),
     };
-    let size = menu_size(ctx, entries, hint, font, icon);
+    // A row's highlight: in from the edges by a menu's padding, or by a list's (its icon is
+    // LIST_LEAD in, as the box's).
+    let inset = if anchor.is_some() { LIST_INSET } else { 6.0 };
+    let size = level_size(ctx, anchor, entries, hint, font, icon);
     let kb_key = sub_key.with("kb");
     let kb: Option<usize> = ctx
         .data(|d| d.get_temp::<(Option<usize>, Option<usize>)>(kb_key))
         .and_then(|(a, b)| if depth == 0 { a } else { b });
     let screen = Rect::from_min_size(
-        if wayland_menus() {
+        match anchor {
+            Some(a) if wayland_menus() => place_list_within(
+                Rect::from_min_size(Pos2::ZERO, ctx.content_rect().size()),
+                a,
+                size,
+                winui::rtl(),
+            ),
+            Some(a) => place_list(ctx, a, size),
             // Drawn in the window, at a point of it: kept inside the window's own rect (Wayland
             // tells MDM no work area, and the menu must not leave the window it is drawn in).
-            place_within(
+            None if wayland_menus() => place_within(
                 Rect::from_min_size(Pos2::ZERO, ctx.content_rect().size()),
                 at,
                 size,
                 parent,
-            )
-        } else {
-            place_menu(ctx, at, size, parent)
+            ),
+            None => place_menu(ctx, at, size, parent),
         },
         size,
     );
@@ -1915,7 +2066,7 @@ fn popup_level_in<C: Clone>(
         let pointer = ui.input(|i| i.pointer.hover_pos().or(i.pointer.interact_pos()));
         // The item under the pointer (none on a separator or the padding): one item is lit at a
         // time, so an open submenu's entry gives up its light to it (#579).
-        let under = pointer.and_then(|p| item_at(entries, o, w, p));
+        let under = pointer.and_then(|p| item_at(entries, o, w, inset, p));
         // An open submenu stays open while the pointer is on another item only as long as it
         // heads into the submenu (#579): from where it left the submenu's entry, inside the
         // triangle to the submenu's near edge. Its screen rect, from the pass that drew it, in
@@ -1960,7 +2111,7 @@ fn popup_level_in<C: Clone>(
                 MenuEntry::Sub(l, en, _) => (*l, *en, false),
                 MenuEntry::Sep => unreachable!(),
             };
-            let slot = Rect::from_min_max(pos2(o.x + 6.0, y), pos2(o.x + w - 6.0, y + SLOT));
+            let slot = Rect::from_min_max(pos2(o.x + inset, y), pos2(o.x + w - inset, y + SLOT));
             let hovered = pointer.is_some_and(|p| slot.contains(p));
             if hovered && moving && kb.is_some() && kb != Some(i) {
                 ui.ctx().data_mut(|d| {
@@ -2080,14 +2231,19 @@ fn popup_level_in<C: Clone>(
                 MenuEntry::Sub(l, ..) if *l == "&Font" => Some(winui::system_font()),
                 _ => None,
             }
-            .unwrap_or_else(winui::segoe);
+            // A list's rows in its box's font, so their texts read as the box's.
+            .unwrap_or_else(if anchor.is_some() {
+                winui::tahoma
+            } else {
+                winui::segoe
+            });
             // Its icon, when the list has them: 16 points at the icon column, centred in the
             // slot (#2008); greyed with its label.
             if let MenuEntry::Item(_, c, ..) | MenuEntry::Radio(_, c, ..) = e
                 && let Some(ic) = icon(c)
             {
                 let rc = winui::rect(Rect::from_min_size(
-                    pos2(o.x + 38.0, y + 3.0),
+                    pos2(o.x + icon_x, y + 3.0),
                     vec2(winui::MARK, winui::MARK),
                 ));
                 winui::item_icon(ui, &painter, &ic, rc, color, enabled);
@@ -2120,7 +2276,23 @@ fn popup_level_in<C: Clone>(
             // The check box column: x 12..21 from the leading edge (the glyphs keep their
             // shape).
             let gx = |x: f32| if rtl { x + w - 33.0 } else { x };
-            if checked && matches!(e, MenuEntry::Radio(..)) {
+            if checked && anchor.is_some() {
+                // A list's chosen row: a short accent bar in its lead, before the icon or text
+                // (the row's own place, as Windows 11's lists mark it), not a check column.
+                let bar = winui::rect(Rect::from_min_max(
+                    pos2(o.x + LIST_INSET, y + 6.0),
+                    pos2(o.x + LIST_INSET + 2.0, y + SLOT - 6.0),
+                ));
+                painter.rect_filled(
+                    bar,
+                    1.0,
+                    if enabled {
+                        crate::theme::colors().accent
+                    } else {
+                        glyph
+                    },
+                );
+            } else if checked && matches!(e, MenuEntry::Radio(..)) {
                 // Measured 4×4 bullet at rel x 15..18, slot rows 9..12 (ink over #2c).
                 const BULLET: [[u8; 4]; 4] = [
                     [0x54, 0xca, 0xd7, 0x54],
@@ -3021,7 +3193,8 @@ pub fn categories(
                     });
                 }
             });
-            let under = resp.rect.left_bottom() + vec2(24.0, 0.0);
+            // Under the node, past its expander, from its leading edge.
+            let under = winui::lead_bottom(resp.rect) + vec2(24.0 * winui::fwd(), 0.0);
             if r.selected {
                 selected_at = Some((k, under));
                 keys_item = resp.id;
@@ -3793,6 +3966,95 @@ mod tests {
         assert_eq!(open(&ctx), Some(3), "kept on the way into it");
     }
 
+    /// A drop-down list opens under its box with their leading edges together (left; right in
+    /// a right-to-left interface), as wide as the box or wider toward the trailing side, moved
+    /// back (never flipped) to stay on the screen, above the box when there's no room below.
+    #[test]
+    fn a_drop_down_list_lines_up_with_its_box() {
+        let area = Rect::from_min_size(pos2(0.0, 0.0), vec2(1000.0, 700.0));
+        let anchor = Rect::from_min_size(pos2(300.0, 200.0), vec2(228.0, 21.0));
+        let place = super::place_list_within;
+        // As wide as the box: under it, edges together, both sides.
+        let same = vec2(228.0, 120.0);
+        assert_eq!(place(area, anchor, same, false), pos2(300.0, 221.0));
+        assert_eq!(place(area, anchor, same, true), pos2(300.0, 221.0));
+        // Wider: it grows toward the trailing side.
+        let wide = vec2(300.0, 120.0);
+        assert_eq!(place(area, anchor, wide, false), pos2(300.0, 221.0));
+        assert_eq!(place(area, anchor, wide, true), pos2(228.0, 221.0));
+        // Near the screen's trailing edge: moved back just enough, not flipped.
+        let right = anchor.translate(vec2(600.0, 0.0));
+        assert_eq!(place(area, right, wide, false), pos2(700.0, 221.0));
+        let left = anchor.translate(vec2(-290.0, 0.0));
+        assert_eq!(place(area, left, wide, true), pos2(0.0, 221.0));
+        // No room below: above the box, its bottom on the box's top.
+        let low = anchor.translate(vec2(0.0, 420.0));
+        assert_eq!(place(area, low, same, false), pos2(300.0, 500.0));
+        // Not wider than the box when its texts are short; its rows start where the box's do.
+        assert_eq!(super::LIST_LEAD, crate::winui::FACE_LEAD);
+        let [a, long] = ["a", "a choice much longer than the box it drops from"]; // not texts to translate (tools/i18n/extract.py)
+        let ctx = egui::Context::default();
+        let mut sizes = None;
+        let mut out = ctx.run_ui(egui::RawInput::default(), |ui| {
+            let short: Vec<MenuEntry<u8>> = vec![MenuEntry::Radio(a, 0, true, true)];
+            let wide: Vec<MenuEntry<u8>> = vec![MenuEntry::Radio(long, 0, true, true)];
+            sizes = Some((
+                super::list_size(ui.ctx(), &short, &|_| None, 228.0),
+                super::list_size(ui.ctx(), &wide, &|_| None, 100.0),
+            ));
+        });
+        out.textures_delta.clear();
+        let (short, wide) = sizes.expect("measured");
+        assert_eq!(short.x, 228.0);
+        assert!(wide.x > 100.0, "{wide:?}");
+    }
+
+    /// A drop-down list drawn through `popup_list`'s anchor is placed on its box, not where a
+    /// menu would be (its check column and padding pushed it right of the box before).
+    #[test]
+    fn a_drop_down_lists_level_starts_at_its_box() {
+        let [a, b] = ["a", "b"]; // not texts to translate (tools/i18n/extract.py)
+        let entries: Vec<MenuEntry<u8>> = vec![
+            MenuEntry::Radio(a, 0, true, true),
+            MenuEntry::Radio(b, 1, true, false),
+        ];
+        let ctx = egui::Context::default();
+        let id = "t-list-anchor";
+        let anchor = Rect::from_min_size(pos2(120.0, 80.0), vec2(228.0, 21.0));
+        let sub_key = egui::Id::unique(("popup-sub", id));
+        let raw = egui::RawInput {
+            time: Some(0.1),
+            screen_rect: Some(Rect::from_min_size(pos2(0.0, 0.0), vec2(1200.0, 800.0))),
+            ..Default::default()
+        };
+        let mut out = ctx.run_ui(raw, |ui| {
+            ui.ctx()
+                .data_mut(|d| d.insert_temp(super::list_anchor_key(id), anchor));
+            let mut result = None;
+            super::popup_level_in(
+                ui.ctx(),
+                MenuKind::List,
+                id,
+                anchor.left_bottom(),
+                None,
+                &entries,
+                sub_key,
+                &mut result,
+                0,
+                &|_| None,
+                &|_| None,
+                &|_| None,
+                true,
+            );
+        });
+        out.textures_delta.clear();
+        let (rect, _) = ctx
+            .data(|d| d.get_temp::<(Rect, u64)>(sub_key.with(("level-rect", 0usize))))
+            .expect("drawn");
+        assert_eq!(rect.left_top(), anchor.left_bottom());
+        assert_eq!(rect.width(), anchor.width());
+    }
+
     /// #2008: a drop-down list whose choices have icons is a column wider, for them; one whose
     /// choices have none keeps its size, and the separators and submenus never ask for one.
     #[test]
@@ -3999,13 +4261,13 @@ mod tests {
             MenuEntry::Item(c, 1, true, false),
         ];
         let o = pos2(0.0, 0.0);
-        assert_eq!(item_at(&entries, o, 200.0, pos2(50.0, 10.0)), Some(0));
+        assert_eq!(item_at(&entries, o, 200.0, 6.0, pos2(50.0, 10.0)), Some(0));
         // The separator: 25..34.
-        assert_eq!(item_at(&entries, o, 200.0, pos2(50.0, 29.0)), None);
-        assert_eq!(item_at(&entries, o, 200.0, pos2(50.0, 40.0)), Some(2));
-        assert_eq!(item_at(&entries, o, 200.0, pos2(50.0, 60.0)), Some(3));
+        assert_eq!(item_at(&entries, o, 200.0, 6.0, pos2(50.0, 29.0)), None);
+        assert_eq!(item_at(&entries, o, 200.0, 6.0, pos2(50.0, 40.0)), Some(2));
+        assert_eq!(item_at(&entries, o, 200.0, 6.0, pos2(50.0, 60.0)), Some(3));
         // The padding at the sides.
-        assert_eq!(item_at(&entries, o, 200.0, pos2(3.0, 40.0)), None);
+        assert_eq!(item_at(&entries, o, 200.0, 6.0, pos2(3.0, 40.0)), None);
     }
 
     /// With a menu open, the pointer moves it from title to title, as in Windows' menu bars

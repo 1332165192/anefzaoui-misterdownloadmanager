@@ -169,6 +169,16 @@ pub fn at(p: Pos2, w: f32) -> Pos2 {
     rect(Rect::from_min_size(p, vec2(w, 0.0))).min
 }
 
+/// Where a popup anchored to a control opens: under its leading edge (its bottom-left, the
+/// bottom-right in RTL, where a popup's top-right is its anchor).
+pub fn lead_bottom(rc: Rect) -> Pos2 {
+    if rtl() {
+        rc.right_bottom()
+    } else {
+        rc.left_bottom()
+    }
+}
+
 /// A screen rect's leading (start) edge: left, or right in RTL.
 pub fn lead(rc: Rect) -> f32 {
     if rtl() { rc.right() } else { rc.left() }
@@ -3064,7 +3074,7 @@ pub fn copy_menu(resp: &Response, text: &str) {
     }
     if resp.has_focus() && ctx.input_mut(|i| i.consume_key(egui::Modifiers::SHIFT, egui::Key::F10))
     {
-        ctx.data_mut(|d| d.insert_temp(key, resp.rect.left_bottom()));
+        ctx.data_mut(|d| d.insert_temp(key, lead_bottom(resp.rect)));
     }
     let Some(at) = ctx.data(|d| d.get_temp::<Pos2>(key)) else {
         return;
@@ -3741,7 +3751,7 @@ pub fn edit_menu(resp: &Response, value: &mut String, masked: bool, multiline: b
     // Shift+F10 (the keyboard's way to a right-click menu) opens it under the box.
     if resp.has_focus() && ctx.input_mut(|i| i.consume_key(egui::Modifiers::SHIFT, egui::Key::F10))
     {
-        open_edit_menu(&ctx, id, resp.rect.left_bottom());
+        open_edit_menu(&ctx, id, lead_bottom(resp.rect));
     }
     let Some(at) = ctx.data(|d| d.get_temp::<Pos2>(key)) else {
         return;
@@ -4108,7 +4118,7 @@ pub fn combo_icon(
     text_start(
         ui.painter(),
         tahoma(),
-        lead(rc) + (5.0 + room) * fwd(),
+        lead(rc) + (FACE_LEAD + room) * fwd(),
         rc.top() + 13.0,
         &shown,
         TEXT(),
@@ -4260,21 +4270,10 @@ pub fn drop_list_icons(
             .map(|(i, t)| MenuEntry::Item(shown(t), i, true, false))
             .collect()
     };
-    // Under the box's leading edge (its right one in a right-to-left interface, where menus
-    // open leftwards from their top-right).
-    let at = if rtl() {
-        anchor.right_bottom()
-    } else {
-        anchor.left_bottom()
-    };
-    let menu = crate::chrome::popup_icons(
-        ui.ctx(),
-        crate::chrome::MenuKind::List,
-        &format!("drop-{id}"),
-        at,
-        &entries,
-        &|i| icons.get(*i).cloned(),
-    );
+    // Under the box, its leading edge on the box's, its rows lined up with the box's text.
+    let menu = crate::chrome::popup_list(ui.ctx(), &format!("drop-{id}"), anchor, &entries, &|i| {
+        icons.get(*i).cloned()
+    });
     match menu {
         PopupResult::Chosen(i) => {
             *open = false;
@@ -5127,6 +5126,12 @@ pub fn multiline_light(
 /// put text 1–3 px high in the 22–26 px ones).
 pub fn baseline_in(top: f32, height: f32) -> f32 {
     top + ((height - 8.0) / 2.0).floor() + 7.0
+}
+
+/// The baseline of a label beside the box `rc` (a text box, a drop-down, a read-only field):
+/// the box's own text's ([`baseline_in`]), so the two read as one line.
+pub fn label_beside(rc: Rect) -> f32 {
+    baseline_in(rc.top(), rc.height())
 }
 
 /// A button label's baseline below the button's top: as measured on Windows' buttons at their
@@ -6322,19 +6327,23 @@ pub fn take_open_for_shot(id: &str) -> bool {
     }
 }
 
+/// How far in from a drop-down's leading edge its face draws its item's icon, or its text when
+/// it has none: its list's rows start there too (`chrome::popup_list`).
+pub const FACE_LEAD: f32 = 5.0;
+
 /// Where a drop-down's face draws its item's icon: [`MARK`] points square, 5 points in from the
 /// leading edge, centred in the box's height on a whole point. Its label starts
 /// [`ITEM_ICON_ROOM`] further in.
 fn face_icon_rect(rc: Rect) -> Rect {
     let top = rc.top() + ((rc.height() - MARK) / 2.0).floor();
-    let start = lead(rc) + 5.0 * fwd();
+    let start = lead(rc) + FACE_LEAD * fwd();
     let left = if rtl() { start - MARK } else { start };
     Rect::from_min_size(pos2(left, top), vec2(MARK, MARK))
 }
 
 /// The room an item's icon takes on a drop-down's face before its label: the icon and a gap of
 /// 5 (the list's own icon column: chrome.rs).
-const ITEM_ICON_ROOM: f32 = MARK + 5.0;
+pub const ITEM_ICON_ROOM: f32 = MARK + 5.0;
 
 /// A result's mark before its line or word (#2008): it holds, it failed, a warning, or under way
 /// (`crate::icons::Mark`), [`MARK`] points square at English `min` (mirrored in a right-to-left
@@ -7724,7 +7733,7 @@ pub fn combo_light_icons(
     let drawn = text_start(
         &p,
         tahoma(),
-        lead(rc) + (5.0 + room) * fwd(),
+        lead(rc) + (FACE_LEAD + room) * fwd(),
         rc.top() + 13.0,
         &label,
         color,
@@ -7772,19 +7781,9 @@ pub fn combo_light_icons(
                 MenuEntry::Radio(menu_label(&shown), i, true, i == selected)
             })
             .collect();
-        let at = if rtl() {
-            rc.right_bottom()
-        } else {
-            rc.left_bottom()
-        };
-        match crate::chrome::popup_icons(
-            ui.ctx(),
-            crate::chrome::MenuKind::List,
-            &popup_id,
-            at,
-            &entries,
-            &|i| icons.get(*i).cloned(),
-        ) {
+        match crate::chrome::popup_list(ui.ctx(), &popup_id, rc, &entries, &|i| {
+            icons.get(*i).cloned()
+        }) {
             PopupResult::Chosen(i) => {
                 open = false;
                 chosen = Some(i).filter(|i| *i != selected);
@@ -7883,11 +7882,7 @@ pub fn menu_button(ui: &mut Ui, rc: Rect, label: &str, items: &[&str], id: &str)
             })
             .collect();
         // Under the button from its leading edge (a menu's top-right in right to left).
-        let at = if rtl() {
-            rc.right_bottom()
-        } else {
-            rc.left_bottom()
-        };
+        let at = lead_bottom(rc);
         match crate::chrome::popup(
             ui.ctx(),
             crate::chrome::MenuKind::Context,
@@ -8131,6 +8126,11 @@ pub mod caption {
     }
 
     fn style() -> Style {
+        style_of(crate::theme::current().controls.caption)
+    }
+
+    /// How a title bar of `look` is laid out.
+    fn style_of(look: crate::palette::CaptionLook) -> Style {
         use crate::palette::CaptionLook;
         let windows = Style {
             button_w: CAPTION_BUTTON_W,
@@ -8145,7 +8145,7 @@ pub mod caption {
             tile: egui::Vec2::ZERO,
             hang: false,
         };
-        match crate::theme::current().controls.caption {
+        match look {
             CaptionLook::System => windows,
             CaptionLook::Metro => Style {
                 centred: true,
@@ -8231,8 +8231,7 @@ pub mod caption {
             // own (on Luna's #0054e3: band #3d95ff, lighter to #0069ff, bottom #0041ce), so dark
             // Luna's bar is shaded the same way. XP's top row, a rim of about the bar's colour,
             // is the window's edge: Windows 11 draws its own one-pixel border over that row of
-            // a dialog, and the main window's sizing strip above its bar takes the bar's first
-            // colour, so the band is first, as XP's light top edge.
+            // a window, so the band is first, as XP's light top edge.
             Shine::Luna if active => {
                 let top = |row: f32| (row + 0.5) / CAPTION_H;
                 let end = |row: f32| 1.0 - (row + 0.5) / CAPTION_H;
@@ -8624,11 +8623,7 @@ pub mod caption {
             },
             st.tile.y,
         );
-        let tile = if st.hang {
-            Rect::from_min_size(pos2(at.x - size.x / 2.0, rc.top()), size)
-        } else {
-            Rect::from_center_size(at, size)
-        };
+        let tile = tile_in(rc, size, st.hang);
         // The glyph's place, from the tile as laid out (unchanged by the snap below).
         let glyph_at = tile.center().round();
         // The tile on whole pixels, once, and both its face and its edge drawn from it: an odd
@@ -8728,6 +8723,59 @@ pub mod caption {
         show_focus(ui, resp, tile);
     }
 
+    /// The places of a title bar's `buttons` in the bar `rect`, from the window's end inwards
+    /// (its start, right to left), each as wide as its kind is in `st` and as tall as the bar,
+    /// from its top edge; and the width they take with the room after the last one.
+    fn button_places(
+        rect: Rect,
+        st: &Style,
+        buttons: &[CaptionButton],
+        rtl: bool,
+    ) -> (Vec<Rect>, f32) {
+        let mut from_end = st.end;
+        let places = buttons
+            .iter()
+            .map(|b| {
+                let bw = if *b == CaptionButton::Close {
+                    st.close_w
+                } else {
+                    st.button_w
+                };
+                let x0 = if rtl {
+                    rect.left() + from_end
+                } else {
+                    rect.right() - from_end - bw
+                };
+                from_end += bw;
+                Rect::from_min_size(pos2(x0, rect.top()), vec2(bw, rect.height()))
+            })
+            .collect();
+        (places, from_end)
+    }
+
+    /// An era theme's button tile of `size` in its place `rc` (a zero width: the place's), on
+    /// whole points across: hung from the bar's top edge (`hang`, Windows 7), else centred in
+    /// the bar.
+    fn tile_in(rc: Rect, size: egui::Vec2, hang: bool) -> Rect {
+        let at = rc.center().round();
+        if hang {
+            Rect::from_min_size(pos2(at.x - size.x / 2.0, rc.top()), size)
+        } else {
+            Rect::from_center_size(at, size)
+        }
+    }
+
+    /// The window's 16-point icon in the bar `rect`: centred on the system menu's place at its
+    /// start (its end right to left), and in the bar's height.
+    fn icon_rect(rect: Rect, rtl: bool) -> Rect {
+        let x = if rtl {
+            rect.right() - CAPTION_ICON_W / 2.0
+        } else {
+            rect.left() + CAPTION_ICON_W / 2.0
+        };
+        Rect::from_center_size(pos2(x, rect.center().y).round(), vec2(16.0, 16.0))
+    }
+
     /// What a drawn title bar did: the button pressed, and where its buttons and its icon are (in
     /// points), for the window's hit test (win32::set_caption_hits).
     pub struct TitleBar {
@@ -8773,21 +8821,9 @@ pub mod caption {
         };
         let mut pressed = None;
         let mut rects = Vec::with_capacity(buttons.len());
-        // From the window's end inwards, each as wide as its kind is.
-        let mut from_end = st.end;
-        for (b, enabled) in buttons {
-            let bw = if *b == CaptionButton::Close {
-                st.close_w
-            } else {
-                st.button_w
-            };
-            let x0 = if rtl {
-                rect.left() + from_end
-            } else {
-                rect.right() - from_end - bw
-            };
-            from_end += bw;
-            let rc = Rect::from_min_size(pos2(x0, rect.top()), vec2(bw, rect.height()));
+        let kinds: Vec<CaptionButton> = buttons.iter().map(|(b, _)| *b).collect();
+        let (places, buttons_w) = button_places(rect, &st, &kinds, rtl);
+        for ((b, enabled), rc) in buttons.iter().zip(places) {
             if caption_button(ui, rc, *b, *enabled, active) {
                 pressed = Some(*b);
             }
@@ -8795,17 +8831,11 @@ pub mod caption {
         }
         // The frame's word on Maximize holds for this bar only.
         FRAME_MAX.with(|c| c.set((false, false)));
-        let buttons_w = from_end;
         // Without an icon, the title keeps a little room from the bar's start.
         let icon_w = if st.icon { CAPTION_ICON_W } else { 12.0 };
         if st.icon {
-            let icon_c = if rtl {
-                pos2(rect.right() - 16.0, rect.center().y)
-            } else {
-                pos2(rect.left() + 16.0, rect.center().y)
-            };
             egui::Image::new(egui::include_image!("../assets/icons/app/mdm-32.png"))
-                .paint_at(ui, Rect::from_center_size(icon_c.round(), vec2(16.0, 16.0)));
+                .paint_at(ui, icon_rect(rect, rtl));
         }
         let font = if st.era == Some(Shine::Luna) {
             // Windows XP's title: bold and larger than its menus.
@@ -8907,6 +8937,79 @@ pub mod caption {
     mod tests {
         use super::*;
 
+        /// #2555: every drawn title bar's buttons start at the bar's top edge and are as tall as
+        /// it (the bar the window's top: win32::sizable_client); Windows 7's tiles hang from that
+        /// edge, the others' are centred in it, and the icon is centred in its height. Both
+        /// directions, every style, at 100 % and 150 % (in points: the same layout).
+        #[test]
+        fn caption_buttons_hang_from_the_bar_s_top_edge() {
+            use crate::palette::CaptionLook;
+            let kinds = [
+                CaptionButton::Close,
+                CaptionButton::Maximize,
+                CaptionButton::Minimize,
+            ];
+            let bar = Rect::from_min_size(pos2(0.0, 0.0), vec2(930.0, CAPTION_H));
+            for look in [
+                CaptionLook::System,
+                CaptionLook::Metro,
+                CaptionLook::Adwaita,
+                CaptionLook::Breeze,
+                CaptionLook::Luna,
+                CaptionLook::Aero,
+                CaptionLook::Aqua,
+            ] {
+                let st = style_of(look);
+                for rtl in [false, true] {
+                    let (places, w) = button_places(bar, &st, &kinds, rtl);
+                    for rc in &places {
+                        assert_eq!(rc.top(), bar.top(), "{look:?}");
+                        assert_eq!(rc.height(), CAPTION_H, "{look:?}");
+                    }
+                    // Close at the window's end, the room the style leaves after it.
+                    let close = places[0];
+                    if rtl {
+                        assert_eq!(close.left(), bar.left() + st.end, "{look:?}");
+                    } else {
+                        assert_eq!(close.right(), bar.right() - st.end, "{look:?}");
+                    }
+                    assert_eq!(w, st.end + st.close_w + 2.0 * st.button_w, "{look:?}");
+                    let icon = icon_rect(bar, rtl);
+                    assert_eq!(icon.center().y, bar.center().y, "{look:?}");
+                    if st.era.is_some() {
+                        for rc in &places {
+                            let size = vec2(
+                                if st.tile.x > 0.0 {
+                                    st.tile.x
+                                } else {
+                                    rc.width()
+                                },
+                                st.tile.y,
+                            );
+                            let tile = tile_in(*rc, size, st.hang);
+                            if st.hang {
+                                assert_eq!(tile.top(), bar.top(), "{look:?}");
+                            } else {
+                                assert!(
+                                    (tile.center().y - bar.center().y).abs() <= 0.5,
+                                    "{look:?}"
+                                );
+                            }
+                        }
+                    }
+                }
+            }
+            // Windows 7's: hung, 20 points high, Close 46 wide and the others 27, 6 from the end.
+            let aero = style_of(CaptionLook::Aero);
+            let (places, _) = button_places(bar, &aero, &kinds, false);
+            let tile = tile_in(places[0], vec2(places[0].width(), aero.tile.y), aero.hang);
+            assert_eq!(
+                tile,
+                Rect::from_min_size(pos2(930.0 - 6.0 - 46.0, 0.0), vec2(46.0, 20.0))
+            );
+            assert_eq!(places[1].width(), 27.0);
+        }
+
         /// #1612: Luna's active bar has Windows XP's rows on Luna's own colour (each stop sits on
         /// a row's centre at 100 %, so it is that row's colour), its light band first, and the
         /// inactive bar keeps its stops.
@@ -8927,7 +9030,7 @@ pub mod caption {
                 stops.iter().find(|s| (s.0 - t).abs() < 1e-4).unwrap().1
             };
             near(at(1.0), 0x3d95ff); // the light band
-            near(stops[0].1, 0x3d95ff); // first: the sizing strip above takes it
+            near(stops[0].1, 0x3d95ff); // first: the window's frame takes it
             near(at(2.0), 0x2b90ff);
             near(at(7.0), 0x0054e3); // the bar's own colour
             near(at(CAPTION_H - 7.0), 0x0069ff); // lighter toward the bottom
@@ -9923,6 +10026,68 @@ mod tests {
         assert_eq!(baseline_in(100.0, 21.0), 113.0);
         assert_eq!(baseline_in(100.0, 23.0), 114.0);
         assert_eq!(baseline_in(100.0, 26.0), 116.0);
+    }
+
+    /// A label drawn beside a box on its row (a text box, a drop-down, a button: `r(o, x, y, w,
+    /// h)` within a few lines of the label, the label's baseline inside the box's height) sits on
+    /// the box's own text line ([`label_beside`]): Options' Add an account had its labels 9 px
+    /// above their boxes' text, DNS: 2 px below, Download File Info's Category 3 px above.
+    #[test]
+    fn labels_beside_a_box_sit_on_its_text_line() {
+        let num = r"(-?\d+(?:\.\d+)?)";
+        let label = regex::Regex::new(&format!(
+            r"\b(?:text|text_right|label_into|label|text_start|fit)\(\s*&?\w+,\s*(?:[\w.]+\s*\+\s*)?{num},\s*o\.y\s*\+\s*{num}"
+        ))
+        .unwrap();
+        let boxed = regex::Regex::new(&format!(
+            r"\br\(\s*o,\s*[^,()]+,\s*{num},\s*[^,()]+?(?:\([^()]*\))?[^,()]*?,\s*{num}\s*\)"
+        ))
+        .unwrap();
+        let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
+        let mut found = Vec::new();
+        for entry in std::fs::read_dir(&dir).unwrap() {
+            let path = entry.unwrap().path();
+            if path.extension().is_none_or(|e| e != "rs") {
+                continue;
+            }
+            let src = std::fs::read_to_string(&path).unwrap();
+            let line_of = |at: usize| src[..at].matches('\n').count();
+            // Boxes a screen reader reads a line of text from (spoken_line) are not drawn.
+            let boxes: Vec<(usize, f32, f32)> = boxed
+                .captures_iter(&src)
+                .filter(|c| {
+                    let before = &src[..c.get(0).unwrap().start()];
+                    !before
+                        .rsplit('\n')
+                        .take(3)
+                        .any(|l| l.contains("spoken_line("))
+                })
+                .map(|c| {
+                    let at = line_of(c.get(0).unwrap().start());
+                    (at, c[1].parse().unwrap(), c[2].parse().unwrap())
+                })
+                .filter(|&(_, _, h)| (14.0..=26.0).contains(&h))
+                .collect();
+            for c in label.captures_iter(&src) {
+                let at = line_of(c.get(0).unwrap().start());
+                let y: f32 = c[2].parse().unwrap();
+                let near = boxes
+                    .iter()
+                    .filter(|b| b.0.abs_diff(at) <= 30 && b.1 <= y && y <= b.1 + b.2)
+                    .min_by_key(|b| b.0.abs_diff(at));
+                if let Some(&(_, top, h)) = near
+                    && baseline_in(top, h) != y
+                {
+                    found.push(format!(
+                        "{}:{} at {y}, its box's text at {}",
+                        path.file_name().unwrap().to_string_lossy(),
+                        at + 1,
+                        baseline_in(top, h)
+                    ));
+                }
+            }
+        }
+        assert!(found.is_empty(), "labels off their box's line: {found:?}");
     }
 
     #[test]

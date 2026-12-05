@@ -66,3 +66,5 @@ well under its request limit.
 Sign in to **Mega-Debrid** or **TorBox**, and their unlocked file-host links, torrents and
 magnets download through your account. Both are experimental: they were built from the
 services' public documentation. Mega-Debrid doesn't handle torrents yet.
+
+<!-- slot debrid/F77: shot accounts-debrid.webp, light and dark (Options → Accounts). Alt: "Options on its Accounts page: Debrid service accounts, none added yet, marked experimental" -->

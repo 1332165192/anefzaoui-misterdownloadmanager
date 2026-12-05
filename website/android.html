@@ -23,7 +23,7 @@
   <link rel="icon" href="/assets/favicon-32.png" type="image/png" sizes="32x32">
   <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
   <link rel="manifest" href="/site.webmanifest">
-  <link rel="preload" as="image" href="/assets/android/01-810.webp" imagesrcset="/assets/android/01-540.webp 540w, /assets/android/01-810.webp 810w, /assets/android/01-1080.webp 1080w" imagesizes="(max-width: 980px) 300px, 400px">
+  <link rel="preload" as="image" href="/assets/android/01-810.webp" imagesrcset="/assets/android/01-540.webp 540w, /assets/android/01-810.webp 810w, /assets/android/01-1080.webp 1080w" imagesizes="(max-width: 980px) 340px, 420px">
   <link rel="stylesheet" href="/vitrine/vitrine.css">
   <link rel="stylesheet" href="/vitrine/vitrine-modal.css">
   <link rel="stylesheet" href="/styles.css">
@@ -38,8 +38,9 @@
 <body class="droid-page">
   <!--@header-->
   <main id="main">
-    <!-- Its own first view: the words and the two editions on the board, the poster from its Google
-         Play listing as the parcel with the facts on a label stuck across its foot. -->
+    <!-- Its own first view: the words, the two editions' buttons (build.py get_android) and the
+         downloads so far on the board, the poster from its Google Play listing as the parcel with
+         the facts on a label stuck across its foot. -->
     <section class="droid-hero" aria-labelledby="droid-title">
       <div class="wrap droid-hero-inner">
         <div class="droid-hero-text">
@@ -47,11 +48,12 @@
           <h1 id="droid-title">Downloads that keep going, on your phone.</h1>
           <p class="lede">Mister Download Manager for Android is the same free, open-source download manager as on your computer, laid out for a finger. Downloads go on in the background and pick up where they stopped; videos come in the quality you pick; torrents file by file; queues start on a schedule; and its own browser blocks ads. No ads in the app, no sign-up.</p>
           <!--@editions-->
-          <p class="droid-src">Can't wait? <a href="{{REPO}}/blob/main/android/README.md">Build it from source today</a>.</p>
+          <!-- The downloads so far, the home page's split-flap board (build.py tallies_board). -->
+          <!--@tallies-->
         </div>
         <div class="droid-parcel">
           <figure class="droid-poster" data-lightbox>
-            <img src="/assets/android/01-810.webp" srcset="/assets/android/01-540.webp 540w, /assets/android/01-810.webp 810w, /assets/android/01-1080.webp 1080w" sizes="(max-width: 980px) 300px, 400px" width="1080" height="1920" fetchpriority="high" decoding="async" alt="Mister Download Manager for Android: downloads that keep going. Free and open source, no ads, no sign-up. The app's Downloads list on a phone.">
+            <img src="/assets/android/01-810.webp" srcset="/assets/android/01-540.webp 540w, /assets/android/01-810.webp 810w, /assets/android/01-1080.webp 1080w" sizes="(max-width: 980px) 340px, 420px" width="1080" height="1920" fetchpriority="high" decoding="async" alt="Mister Download Manager for Android: downloads that keep going. Free and open source, no ads, no sign-up. The app's Downloads list on a phone.">
           </figure>
           <aside class="waybill droid-label-card" aria-label="At a glance">
             <div class="wb-band"><img src="/assets/logo-64.png" width="32" height="32" alt=""><span class="wb-from"><b>MDM for Android</b><small>Free and open source · GPL-3.0</small></span></div>
@@ -70,7 +72,7 @@
     <section class="sec droid-row" id="downloads" aria-labelledby="downloads-title">
       <div class="wrap droid-row-inner">
         <figure class="droid-shot" data-lightbox>
-          <img src="/assets/android/02-810.webp" srcset="/assets/android/02-540.webp 540w, /assets/android/02-810.webp 810w, /assets/android/02-1080.webp 1080w" sizes="(max-width: 720px) 72vw, 380px" width="1080" height="1920" loading="lazy" decoding="async" alt="Every download, at a glance: the Downloads list in dark mode, with the transfer rate, Pause all, the filter chips and each file's progress.">
+          <img src="/assets/android/02-810.webp" srcset="/assets/android/02-540.webp 540w, /assets/android/02-810.webp 810w, /assets/android/02-1080.webp 1080w" sizes="(max-width: 980px) min(84vw, 400px), 470px" width="1080" height="1920" loading="lazy" decoding="async" alt="Every download, at a glance: the Downloads list in dark mode, with the transfer rate, Pause all, the filter chips and each file's progress.">
         </figure>
         <div class="droid-copy">
           <h2 id="downloads-title">All your downloads, one thumb away.</h2>
@@ -87,7 +89,7 @@
     <section class="sec droid-row flip" id="video" aria-labelledby="video-title">
       <div class="wrap droid-row-inner">
         <figure class="droid-shot" data-lightbox>
-          <img src="/assets/android/03-810.webp" srcset="/assets/android/03-540.webp 540w, /assets/android/03-810.webp 810w, /assets/android/03-1080.webp 1080w" sizes="(max-width: 720px) 72vw, 380px" width="1080" height="1920" loading="lazy" decoding="async" alt="Videos, in the quality you pick: a video's qualities as a sheet, 720p chosen, with MP4 sizes and audio-only MP3 options under them.">
+          <img src="/assets/android/03-810.webp" srcset="/assets/android/03-540.webp 540w, /assets/android/03-810.webp 810w, /assets/android/03-1080.webp 1080w" sizes="(max-width: 980px) min(84vw, 400px), 470px" width="1080" height="1920" loading="lazy" decoding="async" alt="Videos, in the quality you pick: a video's qualities as a sheet, 720p chosen, with MP4 sizes and audio-only MP3 options under them.">
         </figure>
         <div class="droid-copy">
           <h2 id="video-title">Choose the quality before it downloads.</h2>
@@ -104,7 +106,7 @@
     <section class="sec droid-row" id="torrents" aria-labelledby="torrents-title">
       <div class="wrap droid-row-inner">
         <figure class="droid-shot" data-lightbox>
-          <img src="/assets/android/04-810.webp" srcset="/assets/android/04-540.webp 540w, /assets/android/04-810.webp 810w, /assets/android/04-1080.webp 1080w" sizes="(max-width: 720px) 72vw, 380px" width="1080" height="1920" loading="lazy" decoding="async" alt="Torrents, file by file: Add torrent with a magnet link looked up, its eleven files listed, one subtitle file switched on.">
+          <img src="/assets/android/04-810.webp" srcset="/assets/android/04-540.webp 540w, /assets/android/04-810.webp 810w, /assets/android/04-1080.webp 1080w" sizes="(max-width: 980px) min(84vw, 400px), 470px" width="1080" height="1920" loading="lazy" decoding="async" alt="Torrents, file by file: Add torrent with a magnet link looked up, its eleven files listed, one subtitle file switched on.">
         </figure>
         <div class="droid-copy">
           <h2 id="torrents-title">Keep only the files you want.</h2>
@@ -121,7 +123,7 @@
     <section class="sec droid-row flip" id="resume" aria-labelledby="resume-title">
       <div class="wrap droid-row-inner">
         <figure class="droid-shot" data-lightbox>
-          <img src="/assets/android/05-810.webp" srcset="/assets/android/05-540.webp 540w, /assets/android/05-810.webp 810w, /assets/android/05-1080.webp 1080w" sizes="(max-width: 720px) 72vw, 380px" width="1080" height="1920" loading="lazy" decoding="async" alt="It picks up where it stopped: a download's page showing its status, size and time left, with 8 connections per download and Resume capability: Yes.">
+          <img src="/assets/android/05-810.webp" srcset="/assets/android/05-540.webp 540w, /assets/android/05-810.webp 810w, /assets/android/05-1080.webp 1080w" sizes="(max-width: 980px) min(84vw, 400px), 470px" width="1080" height="1920" loading="lazy" decoding="async" alt="It picks up where it stopped: a download's page showing its status, size and time left, with 8 connections per download and Resume capability: Yes.">
         </figure>
         <div class="droid-copy">
           <h2 id="resume-title">Lost the connection? It carries on.</h2>
@@ -138,7 +140,7 @@
     <section class="sec droid-row" id="queues" aria-labelledby="queues-title">
       <div class="wrap droid-row-inner">
         <figure class="droid-shot" data-lightbox>
-          <img src="/assets/android/06-810.webp" srcset="/assets/android/06-540.webp 540w, /assets/android/06-810.webp 810w, /assets/android/06-1080.webp 1080w" sizes="(max-width: 720px) 72vw, 380px" width="1080" height="1920" loading="lazy" decoding="async" alt="Downloads on your schedule: two phones, the Queues tab and a queue's page with its start time and the days of the week.">
+          <img src="/assets/android/06-810.webp" srcset="/assets/android/06-540.webp 540w, /assets/android/06-810.webp 810w, /assets/android/06-1080.webp 1080w" sizes="(max-width: 980px) min(84vw, 400px), 470px" width="1080" height="1920" loading="lazy" decoding="async" alt="Downloads on your schedule: two phones, the Queues tab and a queue's page with its start time and the days of the week.">
         </figure>
         <div class="droid-copy">
           <h2 id="queues-title">Queues that start on time.</h2>
@@ -155,7 +157,7 @@
     <section class="sec droid-row flip" id="browser" aria-labelledby="browser-title">
       <div class="wrap droid-row-inner">
         <figure class="droid-shot" data-lightbox>
-          <img src="/assets/android/07-810.webp" srcset="/assets/android/07-540.webp 540w, /assets/android/07-810.webp 810w, /assets/android/07-1080.webp 1080w" sizes="(max-width: 720px) 72vw, 380px" width="1080" height="1920" loading="lazy" decoding="async" alt="Find the video as you browse: MDM's browser on a video page, with Video found and the shield saying one thing was blocked.">
+          <img src="/assets/android/07-810.webp" srcset="/assets/android/07-540.webp 540w, /assets/android/07-810.webp 810w, /assets/android/07-1080.webp 1080w" sizes="(max-width: 980px) min(84vw, 400px), 470px" width="1080" height="1920" loading="lazy" decoding="async" alt="Find the video as you browse: MDM's browser on a video page, with Video found and the shield saying one thing was blocked.">
         </figure>
         <div class="droid-copy">
           <h2 id="browser-title">A browser that hands you the video.</h2>
@@ -172,7 +174,7 @@
     <section class="sec droid-row" id="everywhere" aria-labelledby="everywhere-title">
       <div class="wrap droid-row-inner">
         <figure class="droid-shot" data-lightbox>
-          <img src="/assets/android/08-810.webp" srcset="/assets/android/08-540.webp 540w, /assets/android/08-810.webp 810w, /assets/android/08-1080.webp 1080w" sizes="(max-width: 720px) 72vw, 380px" width="1080" height="1920" loading="lazy" decoding="async" alt="On your phone and your computer: MDM's window on Windows beside the app on a phone; Android, Windows, Linux and macOS.">
+          <img src="/assets/android/08-810.webp" srcset="/assets/android/08-540.webp 540w, /assets/android/08-810.webp 810w, /assets/android/08-1080.webp 1080w" sizes="(max-width: 980px) min(84vw, 400px), 470px" width="1080" height="1920" loading="lazy" decoding="async" alt="On your phone and your computer: MDM's window on Windows beside the app on a phone; Android, Windows, Linux and macOS.">
         </figure>
         <div class="droid-copy">
           <h2 id="everywhere-title">The same app on your computer.</h2>
@@ -222,7 +224,7 @@
 
     <section class="sec droid-legal">
       <div class="wrap">
-        <p class="fine">Android and Google Play are trademarks of Google LLC. The pictures are the app's Google Play listing: its real screens, framed. Big Buck Bunny and Sintel © Blender Foundation, CC BY 3.0.</p>
+        <p class="fine">The pictures are the app's Google Play listing: its real screens, framed. Big Buck Bunny and Sintel © Blender Foundation, CC BY 3.0. <!--@android-credits--></p>
       </div>
     </section>
   </main>

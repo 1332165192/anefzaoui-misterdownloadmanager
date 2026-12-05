@@ -1092,6 +1092,20 @@ pub const STARTUP: &str = "/startup";
 /// in the notification area with its main window hidden, without marking an OS session login.
 pub const FROM_HOST: &str = "/fromhost";
 
+/// `/show`'s window name, lowercased (names are case-insensitive), except a file's path after
+/// `import:` or `export:` (Export / Import settings, #1891), kept as typed: a Linux or macOS
+/// file system tells `Settings.json` from `settings.json`.
+fn show_name(w: &str) -> String {
+    let lower = w.to_ascii_lowercase();
+    for mark in [":import:", ":export:"] {
+        if let Some(at) = lower.find(mark).map(|i| i + mark.len()) {
+            // ASCII lowercasing keeps every byte where it was: `at` is in both.
+            return format!("{}{}", &lower[..at], &w[at..]);
+        }
+    }
+    lower
+}
+
 /// Parse IDM's command line: `/d URL [/p dir] [/f name] [/a] [/n] [/q] [/s]` (case-insensitive;
 /// `-d` also accepted). Returns None when there is nothing to do.
 pub fn parse_args(args: &[String]) -> Option<Command> {
@@ -1111,7 +1125,7 @@ pub fn parse_args(args: &[String]) -> Option<Command> {
             "exit" => cmd.exit = true,
             "startup" => cmd.startup = true,
             "fromhost" => cmd.hidden = true,
-            "show" => cmd.show = it.next().map(|w| w.to_ascii_lowercase()),
+            "show" => cmd.show = it.next().map(|w| show_name(w)),
             // A bare magnet link or .torrent file (what Windows passes for an association).
             _ if a
                 .get(..7)
@@ -1157,6 +1171,25 @@ mod tests {
         assert!(parse_args(&["stray".into()]).is_none());
         let c = parse_args(&["/show".into(), "Options:Connection".into()]).unwrap();
         assert_eq!(c.show.as_deref(), Some("options:connection"));
+        // #1891: a settings file's path keeps its case; the window's name doesn't.
+        let c = parse_args(&[
+            "/show".into(),
+            "Options:Import:/home/Ann/MDM Settings.json".into(),
+        ])
+        .unwrap();
+        assert_eq!(
+            c.show.as_deref(),
+            Some("options:import:/home/Ann/MDM Settings.json")
+        );
+        let c = parse_args(&[
+            "/show".into(),
+            r"phone-settings:Transfer:IMPORT:C:\A\B.json".into(),
+        ])
+        .unwrap();
+        assert_eq!(
+            c.show.as_deref(),
+            Some(r"phone-settings:transfer:import:C:\A\B.json")
+        );
     }
 
     #[test]

@@ -80,6 +80,8 @@ because Wayland can't hide a window.
 Click the tray icon and it lists every running download with its speed and time left, with
 **Pause** and **Cancel** on each.
 
+<!-- slot tray/F47: shot tray-panel.webp, light and dark (the Downloads in progress panel, with downloads running in it; the first capture showed it empty and is not used). Alt: "The main window with the Downloads in progress panel open over it" -->
+
 ## One summary, not twenty pop-ups
 
 Downloads you add together end with one **Downloads complete** window, and **Snooze** silences

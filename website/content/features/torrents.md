@@ -38,8 +38,12 @@ from, the trackers, a map of the pieces, and the share ratio.
 
 ## Sharing is your choice
 
-A finished torrent stops, like any download. Turn on **Keep sharing torrents after they finish**
-in **Tasks → Torrent settings...** to go on uploading to others.
+<!--@coming 0.6.0-->
+
+The first time a torrent finishes, MDM asks once, in plain words: keep sharing it with the people
+downloading it too, or not. Say yes and it shares within guard rails: it stops once it has sent as
+much as you downloaded (a share ratio of 1.00), uses at most half of your measured upload speed,
+and pauses on mobile data and hotspots. Change any of it in **Tasks → Torrent settings...**.
 
 Plainly: everyone sharing the same torrent sees your IP address. That is how BitTorrent works,
 and no setting changes it. To hide it, use a VPN for the whole computer.
@@ -61,6 +65,8 @@ switch.
 You can also list your own trackers under **Tasks → Torrent settings... → Own trackers...**, one address a line (`http`,
 `https`, or `udp`). Every new public torrent asks them after its own trackers, private torrents never
 get them, and `torrent-get` uses the same list.
+
+<!-- slot torrents/F12: shot torrent-settings.webp, light and dark (Tasks → Torrent settings). Alt: "Torrent settings: sharing, incoming connections, finding peers, an upload limit, and the public list of trackers" -->
 
 ## More control in version 0.5.0
 
@@ -93,6 +99,8 @@ kinds of magnet links.
 Before a torrent starts, you choose its files, rename it, and can save it straight into a folder
 without an extra folder around it. A magnet link you click in a web page reaches MDM and opens
 **Add torrent**.
+
+<!-- slot torrents/F11: shot add-torrent.webp, light and dark (Add torrent with its file tree). Alt: "Add torrent: the torrent's files in a tree, each with a tick and its size, the folder they go to, and Rename" -->
 
 ## Watch it while it downloads
 

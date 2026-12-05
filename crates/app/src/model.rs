@@ -943,6 +943,10 @@ pub struct Item {
     /// The session's temporary view while a torrent is being checked; never saved.
     #[serde(skip)]
     pub torrent_check: Option<(u64, u64)>,
+    /// A finished torrent's sharing now (#2577), as the torrent session last said
+    /// (`App::torrent_accounts`); never saved.
+    #[serde(skip)]
+    pub sharing: crate::torrents::ShareNow,
     /// The engine's last view of this download (segments, connections).
     #[serde(skip)]
     pub snap: Option<mdm_engine::Snapshot>,
@@ -1899,6 +1903,7 @@ impl Item {
             aria2: None,
             live: None,
             torrent_check: None,
+            sharing: Default::default(),
             snap: None,
             login: None,
             context: Default::default(),
@@ -2616,6 +2621,13 @@ impl Item {
         }
         if let Some(warning) = self.checksum_warning_text(true) {
             return warning;
+        }
+        // A finished torrent being shared, or its sharing paused (#2577).
+        if self.status == Status::Complete
+            && self.torrent.is_some()
+            && let Some(sharing) = self.sharing.text()
+        {
+            return sharing;
         }
         match self.status {
             // i18n: a download's status (state it is in, not a command): finished

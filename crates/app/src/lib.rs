@@ -46,6 +46,7 @@ mod launch;
 mod linkparts;
 mod list;
 mod lookwatch;
+mod metered;
 mod model;
 mod mover;
 mod native;
@@ -79,6 +80,10 @@ mod secrets;
 mod selection;
 mod selfcheck;
 mod settings;
+mod settingsio;
+// Each setting's name and its value in words, for the import review (#1891).
+mod settingsnames;
+mod sharecap;
 // The offer of Mesa's software renderer (#476): Windows only, where WARP draws without a card;
 // Linux and macOS have their own software OpenGL.
 mod setup;
@@ -339,6 +344,7 @@ fn write_clipboard(off: bool, text: String) -> Option<String> {
         tracing::info!("clipboard (off-screen, not copied): {text}");
         None
     } else {
+        clipboard::own_copy(&text);
         Some(text)
     }
 }

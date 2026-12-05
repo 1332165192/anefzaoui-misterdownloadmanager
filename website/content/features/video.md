@@ -80,10 +80,14 @@ Not sure? Choose **Most compatible (H.264 + AAC)**. It makes an MP4 that video e
 TVs and most phones open as it is. It says its resolution, and YouTube's usually goes up to
 1080p there.
 
+<!-- slot video/F16: shot video-qualities.webp, light and dark (Download video, the quality list). Alt: "Download video from a page: every quality with its file type, codec, frame rate, HDR and size" -->
+
 ## The sound's language
 
 A video that comes with several sound languages lets you pick the one you want, and the
 qualities shown are the ones that go with it. On the desktop, this is mostly a YouTube feature.
+
+<!-- slot video/F18: shot sound-language.webp, light and dark (Download video, Sound set to German). Alt: "Download video from a page with Sound set to Deutsch · German, and the qualities that go with it" -->
 
 ## Only a part, chapters, and live streams
 

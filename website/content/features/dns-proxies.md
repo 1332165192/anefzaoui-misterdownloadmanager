@@ -73,6 +73,8 @@ adapter](/features/network-adapter.html).
 Choose HTTP, HTTPS, SOCKS5 or SOCKS4 as your proxy. It is used for every kind of download,
 videos, galleries and torrents included. Torrents use SOCKS5 only.
 
+<!-- slot dns-proxies/F58: shot proxy-socks.webp, light and dark (Options → Proxy / Socks). Alt: "Options on its Proxy / Socks page: no proxy, the system's settings, a script, or a proxy of your own with its address, port, user name, password and type" -->
+
 ## A proxy for one site
 
 Only some sites need a proxy? Give them one of their own, or none, in **Options → Connection →

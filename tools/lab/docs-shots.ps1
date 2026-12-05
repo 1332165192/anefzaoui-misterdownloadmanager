@@ -21,7 +21,7 @@ param(
   # The name the downloads' addresses use for the lab server (it listens on 127.0.0.1): one the
   # hosts file points there gives the shots a neutral address (docs-shots.yml: downloads.example).
   [string]$UrlHost = "127.0.0.1",
-  [int]$Zoom = 1,
+  [double]$Zoom = 1,
   # A .torrent file: its Add torrent window becomes add-torrent.png.
   [string]$Torrent = "",
   # Only these shots (names without .png); all when empty.
@@ -39,7 +39,9 @@ param(
   # tools/shots/make.py): <what> is a /show argument (options:connection), "@main" (the main
   # window), "@menu:<show argument>" (a menu: every window of ours, composed), or
   # "@download:<path>" (Download File Info for the lab server's <path>, as a browser hands it),
-  # or "@complete:<path>" (the Download complete window once that small file is in).
+  # "@complete:<path>" (the Download complete window once that small file is in), or
+  # "@open:<show argument>" (a popup the app opens itself, combo-open:<id>: every window of ours
+  # composed, "@download:<path>+@open:combo-open:category" over Download File Info).
   # With -Torrent, "@torrent" is its Add torrent window. "a+b" runs /show a first, then shoots b
   # ("theme:metro+@main").
   [string[]]$Show = @(),
@@ -178,7 +180,7 @@ try {
   $env:MDM_CRASH_TEST = "1"
   $env:MDM_DATA_DIR = "$work\data"
   # Only when asked: MDM_ZOOM overrides View → Interface size (-Settings '"interface_size":150').
-  if ($Zoom -ne 1) { $env:MDM_ZOOM = "$Zoom" } else { Remove-Item Env:MDM_ZOOM -ErrorAction SilentlyContinue }
+  if ($Zoom -ne 1) { $env:MDM_ZOOM = $Zoom.ToString([Globalization.CultureInfo]::InvariantCulture) } else { Remove-Item Env:MDM_ZOOM -ErrorAction SilentlyContinue }
   $env:MDM_OFFSCREEN = "1"
   if ($At) { $env:MDM_OFFSCREEN_AT = $At }
   $app = Start-Process -PassThru $Exe
@@ -286,6 +288,19 @@ try {
       Shot $app.Id "" $name -All
       # The menu's windows are ours: closed like any other.
       Close-Ours $app.Id "misterdownloadmanager menu*"
+      Start-Sleep -Milliseconds 800
+      continue
+    }
+    if ($what -like "@open:*") {
+      # A drop-down's list or another popup opened by the app's own command line over the
+      # window(s) opened first ("@download:...+@open:combo-open:category"): every window of
+      # ours composed, then the popup and those windows closed.
+      & $Exe /show $what.Substring(6)
+      for ($i = 0; $i -lt 50 -and -not (@(Titles $app.Id) -like "misterdownloadmanager menu*"); $i++) { Start-Sleep -Milliseconds 200 }
+      Start-Sleep -Milliseconds 1200
+      Shot $app.Id "" $name -All
+      Close-Ours $app.Id "misterdownloadmanager menu*"
+      foreach ($w in $first) { Close-Ours $app.Id ([WildcardPattern]::Escape($w)) }
       Start-Sleep -Milliseconds 800
       continue
     }

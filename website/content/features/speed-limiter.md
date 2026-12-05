@@ -64,3 +64,5 @@ settings step by step.
 
 A download that is held back says by how much, in its progress window, and the status bar and
 the tray say a limit is on.
+
+<!-- slot speed-limiter/F44: shot speed-limit-effect.webp, light and dark (a held-back download's progress window). Alt: "A download's progress window: its Transfer rate says the limit that holds it back, 512 KB/sec" -->

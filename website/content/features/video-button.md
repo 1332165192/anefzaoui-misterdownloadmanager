@@ -13,7 +13,6 @@ help: browser-integration.md#the-download-button-over-videos
 ---
 
 <!-- slot video-button/F23: clip button-pick.webm/.mp4 + still button-pick.webp (5 s: hover a Blender film on a public player, the button names the best quality, the menu opens, one pick starts a download shown only in its progress window). Alt: "The Download video button over a video, its menu open with qualities and sizes" -->
-<!-- slot video-button/F24: shot button-settings.webp, light and dark (Options → General → Download panels: button size and scale). Alt: "The button's settings: on or off, its size and the sites it never shows on" -->
 
 ## What it does for you
 
@@ -37,6 +36,8 @@ When it can't tell which video you mean, it says so instead of guessing.
 - It hides in full screen.
 - Turn it off on one video, or for a site, from its menu. **Options → General** has the rest.
 - It takes your colours: dark on a dark site, light on a light one.
+
+<!-- slot video-button/F24: shot button-settings.webp, light and dark (Options → General → Download panels: button size and scale). Alt: "Options on its General page: the browsers MDM takes downloads from, and Customize MDM Download panels in browsers" -->
 
 ## The limits, plainly
 

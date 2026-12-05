@@ -31,6 +31,8 @@ speaks your browser's.
 language. The window switches at once. **Windows' language**, at the top, follows Windows'
 display language, and falls back to English when MDM doesn't have it.
 
+<!-- slot languages/F86: shot languages-list.webp, light and dark (View → Language). Alt: "The Language window: a search box, and every language with its flag, its own name and its English name" -->
+
 ## Right to left, done properly
 
 ![MDM in Arabic](images/arabic-main.webp)

@@ -95,6 +95,8 @@ with the download. It connects like a browser; it doesn't solve captchas, and it
 content that is paid for or copy-protected. [Site rules](/features/site-rules.html) lets you
 set this, a proxy or a User-Agent for one site.
 
+<!-- slot acceleration/F04: shot options-downloads.webp, light and dark (Options → Downloads, User-Agent). Alt: "Options on its Downloads page, with the User-Agent for downloads you add yourself set to Automatic" -->
+
 ## A download that never ends
 
 An internet radio or a camera feed that never says its size can be stopped and kept as a

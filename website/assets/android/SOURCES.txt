@@ -9,5 +9,16 @@ play-sheet-700.webp, -1000, -1380        The contact sheet of all eight with the
 social-android.jpg                       /android.html's picture for social cards (1200 x 586):
                                          the feature graphic, resized (JPEG)
 
-Google Play is a trademark of Google LLC; Android is a trademark of Google LLC. No Google artwork
-(the Play logo or badge) is used: the page's "Coming soon to Google Play" tile is the site's own.
+android-head.svg                         The Android robot's head, Google's own flat artwork, unchanged:
+                                         https://developer.android.com/static/images/brand/android-head_flat.svg
+                                         (Android's brand guidelines,
+                                         https://developer.android.com/distribute/marketing-tools/brand-guidelines,
+                                         downloaded 2026-12-05). On the "Download the APK" button.
+                                         The Android robot is reproduced or modified from work created and
+                                         shared by Google and used according to terms described in the
+                                         Creative Commons 3.0 Attribution License
+                                         (https://creativecommons.org/licenses/by/3.0/). The pages that show it
+                                         carry the same line.
+
+Android is a trademark of Google LLC; Google Play and the Google Play logo are trademarks of Google
+LLC. Google's own "Get it on Google Play" badge is in website/assets/play/ (its SOURCES.txt).

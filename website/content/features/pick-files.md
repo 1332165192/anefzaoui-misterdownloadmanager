@@ -12,9 +12,7 @@ where: Add URL, or Link grabber
 help: link-grabber.md#folders
 ---
 
-<!-- slot pick-files/F53: shot pick-folder.webp, light and dark (Link grabber listing an "Index of" folder with its tree). Alt: "Link grabber listing the files of a web server's folder, each with its size, in a tree" -->
 <!-- slot pick-files/F54: shot pick-github.webp, light and dark (Link grabber after pasting a GitHub release address). Alt: "Link grabber listing a release's files with their sizes, none ticked" -->
-<!-- slot pick-files/F55: shot pick-zip.webp, light and dark (the ZIP preview with some rows ticked). Alt: "The inside of a ZIP: File Name, Packed, Size and Modified, with some files ticked" -->
 
 ## The idea
 
@@ -28,6 +26,8 @@ An FTP folder, or a web server's "Index of" page, is read file by file, subfolde
 stays inside the folder you gave it and never follows a link to somewhere else. You set how
 many levels down it goes and which file types it keeps in **Options → Archives and Link
 grabber**.
+
+<!-- slot pick-files/F53: shot pick-folder.webp, light and dark (Link grabber listing an "Index of" folder with its tree). Alt: "Link grabber: the files it found, in a tree by folder, each with its size and whether it is online" -->
 
 ## Google Drive, Hugging Face and GitHub
 
@@ -46,6 +46,8 @@ against it. A file that doesn't match says so, and **Redownload** fetches it aga
 For a ZIP on a web server, MDM can show what is inside it without downloading it, and fetch only
 the files you tick. It needs a server that can send parts of a file, and it checks each file
 against the archive's own check.
+
+<!-- slot pick-files/F55: shot pick-zip.webp, light and dark (the ZIP preview with some rows ticked). Alt: "The inside of a ZIP: File Name, Packed, Size and Modified, with some files ticked" -->
 
 ## The limits, plainly
 
