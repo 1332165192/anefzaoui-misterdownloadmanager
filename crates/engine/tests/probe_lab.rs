@@ -48,7 +48,6 @@ struct Run {
     secs: f64,
     max_conc: usize,
     n503: usize,
-    size: u64,
 }
 
 async fn run(s: &LabServer, path: &str, seed: u64, size: u64, opts: Options) -> Run {
@@ -74,7 +73,6 @@ async fn run(s: &LabServer, path: &str, seed: u64, size: u64, opts: Options) -> 
         secs,
         max_conc: max_concurrent(&log),
         n503: log.iter().filter(|e| e.status == 503).count(),
-        size: out.size,
     }
 }
 

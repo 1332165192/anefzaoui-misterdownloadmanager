@@ -5486,20 +5486,18 @@ async fn supervise(ctx: Arc<Ctx>, first: Option<Body>) -> Result<(), Error> {
         && ctx.ftp.is_none()
         && ctx.ranges.load(Ordering::SeqCst) != RANGES_NO
         && crate::probe::worth_probing(size, start)
+        && start < max
+        && let Some(l) = &limits
+        && l.try_begin_probe(&host)
     {
-        if start < max
-            && let Some(l) = &limits
-            && l.try_begin_probe(&host)
-        {
-            ctl = Some(crate::probe::Probe::new(
-                max,
-                start,
-                std::time::Instant::now(),
-            ));
-            _probe_slot = Some(crate::probe::ProbeSlot::new(l.clone(), host.clone()));
-            ctx.shared
-                .event(format!("{host}: learning its best connection count"));
-        }
+        ctl = Some(crate::probe::Probe::new(
+            max,
+            start,
+            std::time::Instant::now(),
+        ));
+        _probe_slot = Some(crate::probe::ProbeSlot::new(l.clone(), host.clone()));
+        ctx.shared
+            .event(format!("{host}: learning its best connection count"));
     }
     // How many connections may be open now: the ceiling, or the probing
     // controller's current allowance while it steps.

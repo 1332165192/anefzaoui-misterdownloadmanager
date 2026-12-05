@@ -145,16 +145,16 @@ async fn run_download(url: &str, max_conns: u32, limits: Arc<HostLimits>) -> Dow
 
         total_downloaded = snap.downloaded;
 
-        if let Some(total_size) = snap.size {
-            if total_size > 0 {
-                let pct = (total_downloaded as f64 / total_size as f64 * 100.0) as usize;
-                while last_pct < pct {
-                    if last_pct % 5 == 0 {
-                        print!("#");
-                        std::io::Write::flush(&mut std::io::stdout()).ok();
-                    }
-                    last_pct += 1;
+        if let Some(total_size) = snap.size
+            && total_size > 0
+        {
+            let pct = (total_downloaded as f64 / total_size as f64 * 100.0) as usize;
+            while last_pct < pct {
+                if last_pct % 5 == 0 {
+                    print!("#");
+                    std::io::Write::flush(&mut std::io::stdout()).ok();
                 }
+                last_pct += 1;
             }
         }
 
