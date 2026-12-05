@@ -39,6 +39,12 @@ pub const DECAY: Duration = Duration::from_secs(10 * 60);
 pub const OPTIMAL_DECAY: Duration = Duration::from_secs(7 * 24 * 60 * 60);
 /// Observations before a cap applies (one refusal can be a hiccup).
 const NEEDED: u32 = 2;
+/// Past this many remembered hosts, a write forgets the dead ones
+/// first. Entries are otherwise dropped only when a lookup finds
+/// them dead, so a host downloaded from once and never revisited
+/// would sit in the table for the process's life; with the sweep
+/// the table stays within this plus the hosts still live in it.
+const SWEEP_AT: usize = 1024;
 
 #[derive(Debug, Default)]
 pub struct HostLimits {
@@ -107,6 +113,15 @@ impl Learned {
 }
 
 impl HostLimits {
+    /// Forget every dead entry once the table has grown past
+    /// `SWEEP_AT` (see there). Called on the write paths, the only
+    /// ones that can grow the table.
+    fn sweep_dead(hosts: &mut HashMap<String, Learned>, now: Instant) {
+        if hosts.len() > SWEEP_AT {
+            hosts.retain(|_, l| !l.dead(now));
+        }
+    }
+
     /// The connections `host` is known to allow, if learned.
     pub fn cap(&self, host: &str) -> Option<u32> {
         let now = Instant::now();
@@ -167,6 +182,7 @@ impl HostLimits {
         let optimal = optimal.max(1);
         let now = Instant::now();
         let mut hosts = self.hosts.lock().unwrap();
+        Self::sweep_dead(&mut hosts, now);
         let l = hosts.entry(host.to_owned()).or_insert(Learned {
             cap: 0,
             seen: 0,
@@ -237,6 +253,7 @@ impl HostLimits {
         let working = working.max(1);
         let now = Instant::now();
         let mut hosts = self.hosts.lock().unwrap();
+        Self::sweep_dead(&mut hosts, now);
         let l = hosts.entry(host.to_owned()).or_insert(Learned {
             cap: working,
             seen: 0,
@@ -293,10 +310,13 @@ impl HostLimits {
     /// not displayed: it is not in effect.
     pub fn learned(&self) -> Vec<(String, u32)> {
         let now = Instant::now();
-        let hosts = self.hosts.lock().unwrap();
+        let mut hosts = self.hosts.lock().unwrap();
+        // This walks the whole table anyway: drop the dead on the way
+        // past, so a long-lived process sheds them here too, not only
+        // when a lookup happens to revisit the host.
+        hosts.retain(|_, l| !l.dead(now));
         let mut v: Vec<(String, u32)> = hosts
             .iter()
-            .filter(|(_, l)| !l.dead(now))
             .filter_map(|(h, l)| {
                 let cap = (l.cap_live(now) && l.seen >= NEEDED).then_some(l.cap);
                 match (cap, l.applied_optimal(now)) {
@@ -452,6 +472,40 @@ mod tests {
         assert_eq!(h.optimal("x.org"), Some(8), "not clamped by the dead cap");
         assert_eq!(h.limit_for("x.org", 16), 8);
         assert_eq!(h.learned(), vec![("x.org".to_owned(), 8)]);
+    }
+
+    /// The table is bounded by forgetting, not just by decay: past
+    /// `SWEEP_AT` entries a write drops every dead one, so hosts
+    /// downloaded from once and never revisited do not accumulate
+    /// for the process's life. (Entries here are dead on the cap's
+    /// clock alone — no optimum was ever recorded for them.)
+    #[test]
+    fn the_table_forgets_dead_hosts_in_bulk() {
+        let h = HostLimits::default();
+        let old = Instant::now() - (DECAY + Duration::from_secs(60));
+        {
+            let mut hosts = h.hosts.lock().unwrap();
+            for i in 0..=SWEEP_AT {
+                hosts.insert(
+                    format!("dead-{i}.org"),
+                    Learned {
+                        cap: 0,
+                        seen: 0,
+                        at: old,
+                        optimal: None,
+                        optimal_seen: 0,
+                        optimal_at: None,
+                    },
+                );
+            }
+        }
+        h.record_optimal("live.org", 4);
+        assert_eq!(
+            h.hosts.lock().unwrap().len(),
+            1,
+            "the sweep dropped the dead, the live write stayed"
+        );
+        assert_eq!(h.recorded_optimal("live.org"), Some(4));
     }
 
     #[test]
