@@ -250,6 +250,9 @@ Everything below ships together, in version 0.5.0.
   ([#2574](https://github.com/anefzaoui/misterdownloadmanager/issues/2574))
 - ✅ Dark mode: grey notes and error texts readable (4.5:1), Options' failed checks no longer dark
   red on the dark dialog ([#45](https://github.com/anefzaoui/misterdownloadmanager/issues/45))
+- ✅ Themes compared with the real systems: Aero's title bar one smooth glass gradient (no step
+  across its middle) with Windows 7's joined caption buttons, Metro's red Close at rest, Aqua's
+  red, amber and green buttons ([#45](https://github.com/anefzaoui/misterdownloadmanager/issues/45))
 - ✅ Drop-down lists open lined up with their box (left edges together, right edges in a
   right-to-left language), their rows' pictures and names under the box's own; every label
   beside a box on the box's text line

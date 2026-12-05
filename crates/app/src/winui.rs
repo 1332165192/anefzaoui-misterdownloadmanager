@@ -2357,6 +2357,18 @@ pub fn fill_shaded(p: &Painter, rc: Rect, radius: f32, stops: &[(f32, Color32)])
 /// [`fill_shaded`] with the top corners rounded by `top` and the bottom ones by `bottom` (a
 /// button hung from a title bar's edge).
 pub fn fill_shaded_corners(p: &Painter, rc: Rect, top: f32, bottom: f32, stops: &[(f32, Color32)]) {
+    fill_shaded_sides(p, rc, (top, bottom), (true, true), stops);
+}
+
+/// [`fill_shaded_corners`] with the corners rounded only on the sides asked (`west`, `east`):
+/// a button joined to its neighbours (Windows 7's caption strip).
+pub fn fill_shaded_sides(
+    p: &Painter,
+    rc: Rect,
+    (top, bottom): (f32, f32),
+    (west, east): (bool, bool),
+    stops: &[(f32, Color32)],
+) {
     let (Some(first), Some(last)) = (stops.first(), stops.last()) else {
         return;
     };
@@ -2419,11 +2431,12 @@ pub fn fill_shaded_corners(p: &Painter, rc: Rect, top: f32, bottom: f32, stops: 
             let ca = lerp(c0, c1, (ya - y0) / (y1 - y0));
             let cb = lerp(c0, c1, (yb - y0) / (y1 - y0));
             let (ia, ib) = (inset(ya), inset(yb));
+            let side = |round: bool, i: f32| if round { i } else { 0.0 };
             let i = mesh.vertices.len() as u32;
-            mesh.colored_vertex(pos2(rc.left() + ia, ya), ca);
-            mesh.colored_vertex(pos2(rc.right() - ia, ya), ca);
-            mesh.colored_vertex(pos2(rc.left() + ib, yb), cb);
-            mesh.colored_vertex(pos2(rc.right() - ib, yb), cb);
+            mesh.colored_vertex(pos2(rc.left() + side(west, ia), ya), ca);
+            mesh.colored_vertex(pos2(rc.right() - side(east, ia), ya), ca);
+            mesh.colored_vertex(pos2(rc.left() + side(west, ib), yb), cb);
+            mesh.colored_vertex(pos2(rc.right() - side(east, ib), yb), cb);
             mesh.add_triangle(i, i + 1, i + 2);
             mesh.add_triangle(i + 1, i + 3, i + 2);
         }
@@ -7570,6 +7583,9 @@ pub mod caption {
         era: Option<Shine>,
         tile: egui::Vec2,
         hang: bool,
+        /// Windows 8: the buttons are tiles this high hung from the bar's top, Close red at
+        /// rest on the active window, the glyphs heavier.
+        metro: Option<f32>,
     }
 
     fn style() -> Style {
@@ -7591,11 +7607,16 @@ pub mod caption {
             era: None,
             tile: egui::Vec2::ZERO,
             hang: false,
+            metro: None,
         };
         match look {
             CaptionLook::System => windows,
+            // Windows 8: the title centred, the buttons 21 points high from the bar's top,
+            // Close a red tile even at rest. Only in Metro itself: Emerald (MDM's own look)
+            // takes Metro's title bar but not Windows 8's red.
             CaptionLook::Metro => Style {
                 centred: true,
+                metro: (crate::theme::current().id == "metro").then_some(21.0),
                 ..windows
             },
             // libadwaita's header bar: 24-point round buttons 6 apart, no icon, a bold title.
@@ -7713,12 +7734,25 @@ pub mod caption {
                 (0.94, shade(bar, 0.02)),
                 (1.0, shade(bar, -0.1)),
             ],
-            Shine::Aero => vec![
-                (0.0, mix(bar, g, 0.45)),
-                (0.5, mix(bar, g, 0.2)),
-                (0.5, bar),
-                (1.0, mix(bar, g, 0.1)),
-            ],
+            // Windows 7's glass caption: one smooth fall from a lighter top to the bar's colour,
+            // darkening a little faster toward the bottom (as measured on Windows 7's own caption
+            // over a plain backdrop), then the glass frame's inner edge: a light row over a dark
+            // one where the window's content starts. No split: only its buttons are two-halved
+            // (the bar had a hard step at its middle).
+            Shine::Aero => {
+                let row = |n: f32| 1.0 - n / CAPTION_H;
+                let (light, dark) = (mix(bar, g, 0.55), shade(bar, -0.45));
+                vec![
+                    (0.0, mix(bar, g, 0.42)),
+                    (0.4, mix(bar, g, 0.275)),
+                    (0.72, mix(bar, g, 0.16)),
+                    (row(2.0), bar),
+                    (row(2.0), light),
+                    (row(1.0), light),
+                    (row(1.0), dark),
+                    (1.0, dark),
+                ]
+            }
             Shine::Aqua => vec![(0.0, mix(bar, g, 0.6)), (1.0, bar)],
         }
     }
@@ -7979,7 +8013,18 @@ pub mod caption {
             return clicked;
         }
         let circle = st.circle;
+        // Windows 8's buttons are tiles hung from the bar's top, not its whole height.
+        let face = match st.metro {
+            Some(h) => Rect::from_min_size(rc.min, vec2(rc.width(), h.min(rc.height()))),
+            None => rc,
+        };
+        // Windows 8's Close: red at rest on the active window (#c75050, #e04343 under the
+        // pointer, #993d3d pressed), its glyph white.
+        let red_close = st.metro.is_some() && close && enabled && active;
         let fill = match (pressed, hover, close) {
+            (true, _, true) if red_close => Some(Color32::from_rgb(0x99, 0x3d, 0x3d)),
+            (false, true, true) if red_close => Some(Color32::from_rgb(0xe0, 0x43, 0x43)),
+            (false, false, true) if red_close => Some(Color32::from_rgb(0xc7, 0x50, 0x50)),
             (true, _, true) => Some(close_pressed()),
             (false, true, true) => Some(CLOSE_HOVER()),
             (true, _, false) => Some(CAPTION_PRESSED()),
@@ -7994,12 +8039,14 @@ pub mod caption {
                     p.circle_filled(rc.center(), d / 2.0, f);
                 }
                 None => {
-                    p.rect_filled(rc, 0.0, f);
+                    p.rect_filled(face, 0.0, f);
                 }
             }
         }
         let ink = if st.invert && (hover || pressed) {
             CAPTION_BG()
+        } else if red_close {
+            Color32::WHITE
         } else if close && pressed {
             CLOSE_INK().gamma_multiply(0.7)
         } else if close && hover {
@@ -8009,10 +8056,11 @@ pub mod caption {
         } else {
             CAPTION_INK()
         };
-        b.glyph(ui, p, rc.center().round(), ink, maximized, 1.0, 1.0);
+        let width = if st.metro.is_some() { 1.6 } else { 1.0 };
+        b.glyph(ui, p, face.center().round(), ink, maximized, 1.0, width);
         let ring = match circle {
             Some(d) => Rect::from_center_size(rc.center(), vec2(d, d)),
-            None => rc.shrink(3.0),
+            None => face.shrink(3.0),
         };
         show_focus(ui, &resp, ring);
         let clicked = resp.clicked();
@@ -8023,10 +8071,10 @@ pub mod caption {
     }
 
     /// An era theme's caption button (#45) in its place `rc`: a shaded tile with an edge, its
-    /// own face at rest (Close red; Mac OS X's graphite until the pointer is on it), lighter
+    /// own face at rest (Close red; Mac OS X's red, amber and green on the active window), lighter
     /// under the pointer and darker pressed, faded while greyed or the window inactive (or the
     /// theme's own inactive face, edge and glyph: `caption.button.inactive` and the others); the
-    /// glyph light on it (Windows 7's with a shadow), or Mac OS X's dark one shown only under
+    /// glyph light on it (Windows 7's outlined), or Mac OS X's dark one shown only under
     /// the pointer. There, our Hide button is a plain picture in the bar, as a toolbar's.
     fn era_button(
         ui: &Ui,
@@ -8071,6 +8119,31 @@ pub mod caption {
             st.tile.y,
         );
         let tile = tile_in(rc, size, st.hang);
+        // Windows 7's Minimize, Maximize and Close are one strip: each shares its edge with the
+        // next (one line between them, not two side by side), only the strip's outer bottom
+        // corners rounded. Ours (to the tray) stays a button of its own.
+        let joined = era == Shine::Aero && b != CaptionButton::ToTray;
+        // The strip's outer ends: Close's at the window's end, Minimize's toward the title.
+        let (lead_round, end_round) = match b {
+            _ if !joined => (true, true),
+            CaptionButton::Close => (false, true),
+            CaptionButton::Minimize => (true, false),
+            _ => (false, false),
+        };
+        let sides = if rtl() {
+            (end_round, lead_round)
+        } else {
+            (lead_round, end_round)
+        };
+        let tile = if joined && b != CaptionButton::Close {
+            if rtl() {
+                Rect::from_min_max(pos2(tile.min.x - 1.0, tile.min.y), tile.max)
+            } else {
+                Rect::from_min_max(tile.min, pos2(tile.max.x + 1.0, tile.max.y))
+            }
+        } else {
+            tile
+        };
         // The glyph's place, from the tile as laid out (unchanged by the snap below).
         let glyph_at = tile.center().round();
         // The tile on whole pixels, once, and both its face and its edge drawn from it: an odd
@@ -8091,6 +8164,14 @@ pub mod caption {
         let own = (inactive && own.a() > 0).then_some(own);
         let base = if let Some(own) = own {
             own
+        } else if era == Shine::Aqua && enabled && active && b != CaptionButton::ToTray {
+            // Mac OS X 10.5's buttons on the active window, at rest too: red, amber, green (as
+            // measured on its own windows); graphite only while the window isn't the active one.
+            match b {
+                CaptionButton::Minimize => Color32::from_rgb(0xf0, 0xa8, 0x30),
+                CaptionButton::Maximize => Color32::from_rgb(0x74, 0xc0, 0x48),
+                _ => CLOSE_HOVER(),
+            }
         } else if close && (era != Shine::Aqua || hover || pressed) {
             CLOSE_HOVER()
         } else {
@@ -8123,7 +8204,7 @@ pub mod caption {
             ],
             _ => era.stops(base, c.gloss).to_vec(),
         };
-        fill_shaded_corners(p, tile, top, bottom, &stops);
+        fill_shaded_sides(p, tile, (top, bottom), sides, &stops);
         let edge = match era {
             _ if !active && c.caption_edge_inactive.a() > 0 => c.caption_edge_inactive,
             // Windows XP's edge is the gloss itself (white), not a softened one (#1612).
@@ -8131,16 +8212,18 @@ pub mod caption {
             Shine::Aero => shade(bar, -0.35),
             Shine::Aqua => shade(base, -0.2),
         };
+        let (west, east) = sides;
         let corners = egui::CornerRadius {
             nw: top as u8,
             ne: top as u8,
-            sw: bottom as u8,
-            se: bottom as u8,
+            sw: if west { bottom as u8 } else { 0 },
+            se: if east { bottom as u8 } else { 0 },
         };
         p.rect_stroke(tile, corners, Stroke::new(1.0, edge), StrokeKind::Inside);
         let (size, width) = match era {
             Shine::Luna => (0.8, 2.0),
-            Shine::Aero => (0.9, 1.5),
+            // Windows 7: bold white glyphs.
+            Shine::Aero => (0.9, 2.0),
             Shine::Aqua => (0.55, 1.4),
         };
         let at = glyph_at;
@@ -8159,8 +8242,16 @@ pub mod caption {
                 CLOSE_INK().gamma_multiply(0.7)
             };
             if era == Shine::Aero {
-                let shadow = Color32::from_black_alpha(110);
-                b.glyph(ui, p, at + vec2(1.0, 1.0), shadow, maximized, size, width);
+                // Windows 7's glyphs: white, outlined in dark all round (not a shadow below).
+                let outline = Color32::from_black_alpha(120);
+                for d in [
+                    vec2(-1.0, 0.0),
+                    vec2(1.0, 0.0),
+                    vec2(0.0, -1.0),
+                    vec2(0.0, 1.0),
+                ] {
+                    b.glyph(ui, p, at + d, outline, maximized, size, width);
+                }
             }
             // Windows XP's own glyphs, placed from the tile's edge (on whole pixels).
             if era != Shine::Luna || !b.xp_glyph(ui, p, tile.min, ink, maximized) {
