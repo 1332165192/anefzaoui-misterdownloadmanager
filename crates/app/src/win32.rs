@@ -877,7 +877,7 @@ pub fn source_address(dst: std::net::IpAddr) -> Option<std::net::IpAddr> {
 /// Cheap: only our own windows are touched, once each.
 pub fn keep_from_foreground() {
     use windows_sys::Win32::UI::WindowsAndMessaging::{
-        GetWindowThreadProcessId, IsWindowVisible, WS_EX_NOACTIVATE,
+        GetWindowThreadProcessId, IsWindowVisible, SendMessageW, WM_NCACTIVATE, WS_EX_NOACTIVATE,
     };
     unsafe extern "system" fn cb(hwnd: HWND, lparam: LPARAM) -> windows_sys::core::BOOL {
         let pid = lparam as u32;
@@ -889,6 +889,11 @@ pub fn keep_from_foreground() {
                 let ex = GetWindowLongPtrW(hwnd, GWL_EXSTYLE) as u32;
                 if ex & WS_EX_NOACTIVATE == 0 {
                     SetWindowLongPtrW(hwnd, GWL_EXSTYLE, (ex | WS_EX_NOACTIVATE) as isize);
+                }
+                // Pictures (MDM_TEST_ACTIVE): the system's own title bar drawn as the active
+                // window's too, as winui::caption does for the bars MDM draws.
+                if crate::test_active() {
+                    SendMessageW(hwnd, WM_NCACTIVATE, 1, 0);
                 }
             }
         }
