@@ -312,6 +312,16 @@ or its folder; empty, the profile used last.
 
 Some sites, YouTube among them, send each viewer to a nearby video server, sometimes one inside the internet provider's own network. If that server can't be reached from your connection, a browser quietly switches to another one, but yt-dlp on its own would give up. Before each video download MDM checks the servers in the video's links and, if one doesn't answer, switches to the next one the site lists. The download's log says when this happens.
 
+## Which browser a look-up asks as {#user-agent}
+
+Sites answer each browser with the page made for it, and some answer an old browser, or a phone's, with a page yt-dlp can't read (TikTok's "Video not available, status code 0"). So when MDM looks a video up:
+
+1. It asks as before. From the browser extension, that is as your browser. From MDM's phone browser, it asks as a computer, never as the phone: yt-dlp reads the pages computers get. Otherwise it asks as the browser that last worked for that site, or as yt-dlp itself.
+2. If the site answers in a way another browser can fix (a refused or unexpected page, TikTok's "status code 0"), MDM asks again as each of today's Chrome and Firefox, newest first, then as yt-dlp itself, within the look-up's usual time. Sign-ins, private, removed or region-locked videos are never retried: no browser changes those.
+3. The one that worked is remembered for that site and asked as first the next time. It's forgotten when it stops working.
+
+The page's address and cookies go with every try, and the video's own download asks as the look-up did. The list of browsers comes with MDM. At most once a day, and only when a video is looked up, MDM fetches the current one from its repository ([`data/user-agents.json`](https://github.com/anefzaoui/misterdownloadmanager/blob/main/data/user-agents.json), rebuilt daily from Chrome's and Firefox's release feeds), without cookies, and checks every entry. If it can't, it keeps the one it has. MDM's log says which browser each look-up asked as.
+
 ## If a video won't download
 
 - Hover over the download's **Status**, or open its progress window, to read yt-dlp's message.

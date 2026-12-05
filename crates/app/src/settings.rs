@@ -1630,6 +1630,8 @@ impl Settings {
 pub fn share_video_settings(s: &Settings) {
     mdm_tools::proc::set_browser_cookies(s.video_cookies());
     mdm_tools::proc::set_user_config(s.ytdlp_config);
+    // The browsers' User-Agent list and the sites' own, kept in the tools folder (#2559).
+    mdm_tools::agents::use_tools_folder();
     mdm_tools::video::set_chapters(s.video_chapters);
     mdm_tools::video::set_split_chapters(s.video_split_chapters);
     mdm_tools::video::set_cover(s.video_cover);

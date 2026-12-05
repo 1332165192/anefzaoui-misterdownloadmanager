@@ -579,6 +579,10 @@ Everything below ships together, in version 0.6.0, the next release.
   as a computer, not as the phone's browser
   ([#2557](https://github.com/anefzaoui/misterdownloadmanager/issues/2557))
 
+- ✅ Video look-ups try today's Chrome and Firefox when a site refuses one browser, remember what
+  works for each site, and keep the list current from a daily-rebuilt file in this repository
+  ([#2559](https://github.com/anefzaoui/misterdownloadmanager/issues/2559))
+
 - ✅ Android: one outlined text box everywhere, its name on its top edge, errors under it
   ([#2466](https://github.com/anefzaoui/misterdownloadmanager/issues/2466))
 

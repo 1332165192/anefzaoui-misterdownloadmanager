@@ -1,0 +1,68 @@
+# The browsers' User-Agent list a video look-up may ask with (data/user-agents.json, #2559),
+# rebuilt daily from Chrome's and Firefox's release feeds (tools/useragents/update.py). When a
+# browser changed, a pull request proposes the new file: main only changes through a reviewed
+# pull request. MDM reads the file from main (crates/tools/src/agents.rs checks every entry), and
+# each release ships it.
+name: User-Agent list
+
+on:
+  schedule:
+    - cron: "17 6 * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: user-agents
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write # push the proposal's branch
+      pull-requests: write # open the pull request, close an older one
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      - name: Rebuild the list
+        run: python3 tools/useragents/update.py
+
+      - name: Propose it
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          if git diff --quiet -- data/user-agents.json; then
+            echo "No browser changed."
+            exit 0
+          fi
+          day=$(date -u +%F)
+          branch="user-agents/$day"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -c "$branch"
+          git add data/user-agents.json
+          git commit -m "User-Agent list: the browsers as of $day (#2559)"
+          git push "https://x-access-token:${GH_TOKEN}@github.com/${REPO}.git" "HEAD:refs/heads/$branch"
+          # One proposal at a time: an older one still open is replaced by this one.
+          gh pr list --repo "$REPO" --state open --json number,headRefName \
+            --jq '.[] | select(.headRefName | startswith("user-agents/")) | .number' |
+          while read -r old; do
+            gh pr close "$old" --repo "$REPO" --delete-branch \
+              --comment "Replaced by the list of $day."
+          done
+          {
+            echo "The browsers' current releases, from Chrome's VersionHistory API and Mozilla's product details (\`tools/useragents/update.py\`):"
+            echo
+            echo '```'
+            git diff HEAD~1 -- data/user-agents.json
+            echo '```'
+            echo
+            echo "MDM fetches this file from main once a day when a video is looked up, and checks every entry (#2559)."
+          } > "$RUNNER_TEMP/body.md"
+          gh pr create --repo "$REPO" --base main --head "$branch" \
+            --title "User-Agent list: the browsers as of $day" --body-file "$RUNNER_TEMP/body.md"
