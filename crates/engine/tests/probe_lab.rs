@@ -92,6 +92,23 @@ fn max_concurrent(log: &[LogEntry]) -> usize {
         .unwrap_or(0) as usize
 }
 
+/// `/redirect?to=<target>` with the target percent-encoded (the same
+/// helper as e2e's).
+fn redirect_path(target: &str) -> String {
+    let enc: String = target
+        .chars()
+        .map(|c| match c {
+            ':' => "%3A".to_owned(),
+            '/' => "%2F".to_owned(),
+            '?' => "%3F".to_owned(),
+            '=' => "%3D".to_owned(),
+            '&' => "%26".to_owned(),
+            c => c.to_string(),
+        })
+        .collect();
+    format!("/redirect?to={enc}")
+}
+
 fn limits_opts() -> (Arc<mdm_engine::hosts::HostLimits>, Options) {
     let limits = Arc::new(mdm_engine::hosts::HostLimits::default());
     let opts = Options {
@@ -260,5 +277,62 @@ async fn probe_d_speed_limit() {
         r1.max_conc <= 8,
         "no probing: never more than the configured 8 connections, max_conc={}",
         r1.max_conc
+    );
+}
+
+/// (e) A download that arrives by redirect (the shape of every
+/// GitHub/Hugging Face release link: a front address 302s to the CDN
+/// host that serves the bytes) learns under the host that serves the
+/// file, not the host that redirected to it. The engine's target is
+/// the address after redirects (`final_url`), and supervise keys by
+/// it — keyed by the address the user pasted instead, the optimum
+/// measured on the serving host would be filed under a host that
+/// never served a byte, and every later download from the same front
+/// would re-pay the stepping while the serving host's other users
+/// learned nothing. Here the front server only redirects; the back
+/// server caps every connection at 1M, as in scenario A, so the
+/// stepping settles at the ceiling of 8 and records it.
+#[tokio::test]
+async fn probe_e_redirect_keys_the_serving_host() {
+    let front = server("").await;
+    let back = server("rate=1M").await;
+    let (limits, opts) = limits_opts();
+    let target = back.url("/gen/64M/r.bin?seed=47");
+    let dir = tempfile::tempdir().unwrap();
+    let req = Request {
+        url: front.url(&redirect_path(&target)).parse().unwrap(),
+        headers: Default::default(),
+        dest: Destination::Dir(dir.path().to_owned()),
+    };
+    let t = Instant::now();
+    let out = Download::start(req, opts)
+        .wait()
+        .await
+        .expect("download succeeds");
+    let secs = t.elapsed().as_secs_f64();
+    assert!(content_ok(&out.path, 47, 64 << 20), "content mismatch");
+    tokio::time::timeout(std::time::Duration::from_secs(20), back.settled())
+        .await
+        .expect("every request ends");
+    println!(
+        "PROBE E redirect 64MiB: {:.2}s recorded(back)={:?} recorded(front)={:?}",
+        secs,
+        limits.recorded_optimal(&key(&back)),
+        limits.recorded_optimal(&key(&front))
+    );
+    assert_eq!(
+        limits.recorded_optimal(&key(&back)),
+        Some(8),
+        "the serving host is what was measured, so it is what is learned"
+    );
+    assert_eq!(
+        limits.recorded_optimal(&key(&front)),
+        None,
+        "the redirecting host served nothing and learns nothing"
+    );
+    assert_eq!(limits.cap(&key(&front)), None);
+    assert!(
+        limits.learned().is_empty(),
+        "one observation applies nothing yet (A2)"
     );
 }
