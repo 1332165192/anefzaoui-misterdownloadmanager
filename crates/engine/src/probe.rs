@@ -108,6 +108,12 @@ pub struct Probe {
     /// The count settled on, and since when. The count before the step
     /// that stopped paying, or the ceiling when every step paid.
     settled: Option<(u32, Instant)>,
+    /// The latest refusal cap the supervisor reported for this host
+    /// during the probe: a step never opens past it. (A cap at or
+    /// below the count under judgement settles the probe instead —
+    /// see `on_cap` — but a cap between that count and the ceiling
+    /// still has to bound the next step.)
+    cap_seen: Option<u32>,
     recorded: bool,
     /// The download turned out not to be a multi-connection download at
     /// all (the server ignores ranges): nothing it does is a measurement.
@@ -126,6 +132,7 @@ impl Probe {
             prev_rate: None,
             prev_step_from: None,
             settled: None,
+            cap_seen: None,
             recorded: false,
             voided: false,
         }
@@ -223,22 +230,41 @@ impl Probe {
     }
 
     /// Step the allowed count up (doubling, as the sketch's lab table has
-    /// it: 2 → 4 → 8), or settle at the ceiling when already there.
+    /// it: 2 → 4 → 8), or settle at the ceiling when already there. A
+    /// refusal cap reported during the probe bounds the step too: the
+    /// host has said its limit, and opening past it would only buy a
+    /// refusal.
     fn step(&mut self, now: Instant) -> Act {
         if self.allowed >= self.ceiling {
             self.settled = Some((self.ceiling, now));
             return Act::None;
         }
+        let mut next = self.allowed.saturating_mul(2).min(self.ceiling);
+        if let Some(cap) = self.cap_seen {
+            next = next.min(cap);
+        }
+        if next <= self.allowed {
+            // The cap leaves no room to step (it sits at the count
+            // under judgement without having settled the probe, e.g.
+            // reported before the first window): that count stands.
+            self.settled = Some((self.allowed, now));
+            return Act::None;
+        }
         self.prev_step_from = Some(self.allowed);
-        self.allowed = (self.allowed * 2).min(self.ceiling);
-        Act::Spawn(self.allowed)
+        self.allowed = next;
+        Act::Spawn(next)
     }
 
     /// A refusal cap learned mid-download at or below the count under
     /// judgement ends the stepping there: the host has said its limit.
+    /// A cap above that count is remembered and bounds the next step
+    /// (see `step`).
     pub fn on_cap(&mut self, now: Instant, cap: u32) {
-        if self.settled.is_none() && cap >= 1 && cap <= self.allowed {
-            self.settled = Some((cap, now));
+        if cap >= 1 {
+            self.cap_seen = Some(cap);
+            if self.settled.is_none() && cap <= self.allowed {
+                self.settled = Some((cap, now));
+            }
         }
     }
 
@@ -437,6 +463,22 @@ mod tests {
         let mut p = Probe::new(8, 2, t0);
         p.on_cap(t0 + S, 2);
         assert_eq!(p.settled(), Some(2));
+    }
+
+    #[test]
+    fn a_cap_above_the_count_still_bounds_the_step() {
+        // The host's refusal cap is learned at 3 while the probe sits
+        // at 2: the step must land on 3, not double past it to 4, and
+        // with nowhere left to step the probe settles at the cap —
+        // the host's own answer to how many it allows.
+        let t0 = Instant::now();
+        let mut p = Probe::new(8, 2, t0);
+        p.on_cap(t0, 3);
+        let rates = [(2, 2 << 20), (3, 3 << 20), (4, 4 << 20)];
+        let acts = drive(&mut p, t0, 20, &rates);
+        assert!(acts.contains(&Act::Spawn(3)), "{acts:?}");
+        assert!(!acts.contains(&Act::Spawn(4)), "{acts:?}");
+        assert_eq!(p.settled(), Some(3));
     }
 
     #[test]
