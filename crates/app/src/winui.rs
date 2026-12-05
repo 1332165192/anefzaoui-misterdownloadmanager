@@ -8892,7 +8892,8 @@ pub mod caption {
     ) -> TitleBar {
         // MDM_TEST_ACTIVE: every bar drawn as the active window's (pictures of windows off the
         // screens, which never have the focus).
-        let active = crate::test_active() || ui.ctx().input(|i| i.viewport().focused) != Some(false);
+        let active =
+            crate::test_active() || ui.ctx().input(|i| i.viewport().focused) != Some(false);
         let rtl = rtl();
         let p = ui.painter().clone();
         let st = style();
