@@ -583,6 +583,10 @@ Everything below ships together, in version 0.6.0, the next release.
   works for each site, and keep the list current from a daily-rebuilt file in this repository
   ([#2559](https://github.com/anefzaoui/misterdownloadmanager/issues/2559))
 
+- ✅ A server that allows one connection keeps it when the file takes a moment to get ready; the
+  Android emulator test waits for a video's finished file, bounds every step and lets the app's
+  screen stop before clearing the app ([#2547](https://github.com/anefzaoui/misterdownloadmanager/issues/2547))
+
 - ✅ Android: one outlined text box everywhere, its name on its top edge, errors under it
   ([#2466](https://github.com/anefzaoui/misterdownloadmanager/issues/2466))
 
