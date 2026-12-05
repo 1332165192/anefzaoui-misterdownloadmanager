@@ -205,6 +205,8 @@ def look_up_once(program, url, ua, js_runtime):
         return False, "found, but no format"
     lines = err.strip().splitlines()
     message = errors[-1] if errors else (lines[-1] if lines else f"exit code {done.returncode}")
+    # yt-dlp's advice to report the error upstream says nothing about the look-up.
+    message = message.split("; please report this issue")[0]
     return False, message[:300]
 
 
