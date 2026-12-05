@@ -23,6 +23,12 @@ use url::Url;
 /// no migration cost.
 pub fn key_for(url: &Url) -> String {
     let host = url.host_str().unwrap_or("");
+    // A fully-qualified trailing dot names the same host; the URL
+    // parser keeps it, so without this `example.com.` would learn
+    // separately from `example.com`. (Everything else about the
+    // host's spelling — case, IDN, IPv6 brackets — the parser has
+    // already normalized by the time `host_str` answers.)
+    let host = host.strip_suffix('.').unwrap_or(host);
     match url.port_or_known_default() {
         Some(port) => format!("{host}:{port}"),
         None => host.to_owned(),
@@ -548,5 +554,41 @@ mod tests {
         assert_eq!(h.recorded_optimal(&key("https://x.org/")), None);
         assert_eq!(h.limit_for(&key("http://x.org/"), 16), 16);
         assert_eq!(h.learned(), vec![(k8080, 4)]);
+    }
+
+    /// The spellings of one host that must key the same, each pinned
+    /// to where its normalization happens: case and IDN are the URL
+    /// parser's (it lowercases domains and punycodes them before
+    /// `host_str` answers), userinfo is no part of the host at all,
+    /// and the trailing dot is `key_for`'s own (the parser keeps it).
+    /// IPv6 literals keep their brackets, so a key can never be
+    /// misread as host:port of something else.
+    #[test]
+    fn keys_normalize_the_same_host() {
+        let key = |u: &str| key_for(&Url::parse(u).unwrap());
+        assert_eq!(key("http://EXAMPLE.com/a"), "example.com:80", "case");
+        assert_eq!(
+            key("http://example.com./a"),
+            "example.com:80",
+            "a trailing dot is the same host"
+        );
+        assert_eq!(
+            key("http://user:pass@example.com/a"),
+            "example.com:80",
+            "userinfo is not the host"
+        );
+        assert_eq!(
+            key("http://münchen.de/a"),
+            "xn--mnchen-3ya.de:80",
+            "IDN keys by its punycode"
+        );
+        assert_eq!(key("http://[::1]:8080/a"), "[::1]:8080", "IPv6 literal");
+        assert_eq!(key("http://[::1]/a"), "[::1]:80");
+        assert_eq!(key("ftp://x.org/a"), "x.org:21", "ftp's known default");
+        // And the normalized spellings really do share one entry.
+        let h = HostLimits::default();
+        h.record_optimal(&key("http://EXAMPLE.com./a"), 4);
+        h.record_optimal(&key("http://example.com/a"), 4);
+        assert_eq!(h.optimal(&key("http://example.com:80/a")), Some(4));
     }
 }
