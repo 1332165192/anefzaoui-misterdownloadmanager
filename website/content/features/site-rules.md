@@ -12,7 +12,6 @@ where: Options → Connection → Site rules...
 help: connections-and-speed.md#site-rules
 ---
 
-<!-- slot site-rules/F56: shot site-rules-window.webp, light and dark (Options → Connection → Site rules... with one rule and its Proxy choice). Alt: "The Site rules window: a site, its User-Agent, headers, number of connections and Proxy choice" -->
 
 ## When you need it
 
@@ -23,6 +22,8 @@ help: connections-and-speed.md#site-rules
 
 Open **Options → Connection → Site rules...**, add a rule, and fill in only what that site needs.
 Everything you leave empty works as before.
+
+<!-- slot site-rules/F56: shot site-rules-window.webp, light and dark (Options → Connection → Site rules... with one rule and its Proxy choice). Alt: "Options on its Connection page: connections per download, exceptions by server, DNS, and Site rules... for connection settings by site" -->
 
 ## What a rule can set
 

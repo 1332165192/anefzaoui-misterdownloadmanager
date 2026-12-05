@@ -802,6 +802,205 @@ def per_language_pages(available: dict[str, list[str]]) -> None:
                     page.write_text(new, "utf-8", newline="\n")
 
 
+# ---- Home: goals, then proof (website/content/source-0-6/home-blocks-0-6.md) ----------------------
+# Seven blocks, each a goal in plain words, the items that keep it (each a link to its page), and
+# its proof: a few seconds of the real app (muted, looping, only while in view, main.js) over its
+# still frame, the only thing shown to visitors who asked for less motion or have no scripts.
+
+GOALS_MD = WEB / "content" / "source-0-6" / "home-blocks-0-6.md"
+# Each block's proof: its folder in website/assets/goals/ (website/assets/goals/SOURCES.txt), the
+# clip's smaller version for phones ("" for a still), and what its still frame shows.
+GOAL_MEDIA = {
+    "never-die": ("b1-never-dies", "-720", "MDM's window: a download whose link expired, and the small window that waits for its new address from the browser"),
+    "video": ("b2-video", "", "Download video from a page: every quality with its file type, codec, frame rate and size"),
+    "torrents": ("b3-torrents", "-720", "Add torrent: a torrent's files, each with a tick and its size, and the folder they go to"),
+    "phone": ("b4-phone", "-540", "MDM on a phone: Add a link, with a file's address, its folder and Start download"),
+    "fast": ("b5-fast", "-720", "A download's progress window: its speed, the time left, and each connection's part of the file"),
+    "works": ("b6-works-your-way", "-720", "The inside of a ZIP file: its files with their sizes, three of them ticked to download"),
+    "free": ("b7-free-open", "-720", "About Mister Download Manager: its version, its licence (the GNU GPL), and links to the source code"),
+}
+
+
+def goal_blocks() -> list[dict]:
+    """The blocks of GOALS_MD: their headline, their plain lines and their items."""
+    _, body = front(GOALS_MD.read_text("utf-8"))
+    body = re.sub(r"<!--.*?-->", "", body, flags=re.S)
+    blocks = []
+    for m in re.finditer(r"^## (.+?) \{#([\w-]+)\}\n(.*?)(?=^## |\Z)", body, re.M | re.S):
+        title, key, text = m.groups()
+        lines, items = [], []
+        for raw in text.strip().splitlines():
+            s = raw.strip()
+            # The clip's brief, a note to the builder, the link to What's new: not the block's words.
+            if not s or s.startswith(("Clip ", "(")) or " -> " in s:
+                continue
+            if s.startswith("- "):
+                it = re.fullmatch(r"- (.+?) \((/[^)\s]*)\)", s)
+                if not it:
+                    sys.exit(f"{GOALS_MD.name}: an item without its link: {s}")
+                words, href = it.groups()
+                existing = " [existing]" in words
+                head, sep, rest = words.replace(" [existing]", "").partition(": ")
+                items.append({"title": head, "text": (rest[:1].upper() + rest[1:]) if sep else "", "href": href,
+                              "existing": existing})
+            else:
+                lines.append(s)
+        if key not in GOAL_MEDIA:
+            sys.exit(f"{GOALS_MD.name}: block {key} has no picture in GOAL_MEDIA")
+        blocks.append({"key": key, "title": title, "lines": " ".join(lines), "items": items})
+    return blocks
+
+
+def goal_media(key: str) -> str:
+    """A block's proof, in the frame the site's theme picks (mist by day, navy by night)."""
+    folder, small, alt = GOAL_MEDIA[key]
+    base = f"/assets/goals/{folder}/"
+    if not small:  # a still: no clip was made for it
+        imgs = ""
+        for t in ("light", "dark"):
+            w, h = image_size(WEB / "assets" / "goals" / folder / f"still-{t}.webp")
+            imgs += (f'<img class="for-{t}" src="{base}still-{t}.webp" srcset="{base}still-{t}.webp 1x, '
+                     f'{base}still-{t}@2x.webp 2x" width="{w}" height="{h}" alt="{esc(alt)}" loading="lazy" decoding="async">')
+        return f'<figure class="goal-media goal-still" data-lightbox><span class="goal-frame">{imgs}</span></figure>'
+    w, h = image_size(WEB / "assets" / "goals" / folder / "poster-light.webp")
+    imgs = "".join(f'<img class="for-{t}" src="{base}poster-{t}.webp" width="{w}" height="{h}" alt="{esc(alt)}" '
+                   f'loading="lazy" decoding="async">' for t in ("light", "dark"))
+    return f"""<figure class="goal-media" data-clip="{folder}" data-small="{small}">
+          <span class="goal-frame">{imgs}<video class="goal-clip" width="{w}" height="{h}" muted loop playsinline preload="none" aria-hidden="true" tabindex="-1"></video></span>
+          <button type="button" class="goal-toggle" aria-pressed="false" hidden><svg class="goal-pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></svg><svg class="goal-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l11-6.5a1 1 0 0 0 0-1.72l-11-6.5A1 1 0 0 0 8 5.5z"/></svg><span class="sr-only">Pause the clip</span></button>
+        </figure>"""
+
+
+def goals_section() -> str:
+    """The home page's goals, then proof; the "In MDM now" marks and the note on what is still
+    to come go with UPCOMING's release."""
+    soon = upcoming()
+    out = []
+    for i, b in enumerate(goal_blocks()):
+        items = "".join(
+            f'<li><a href="{esc(it["href"])}"><b>{esc(it["title"])}</b>'
+            + (f'<span>{esc(it["text"])}</span>' if it["text"] else "")
+            + ('<em class="goal-now">In MDM now</em>' if it["existing"] and soon else "")
+            + '<svg class="goal-arrow" aria-hidden="true"><use href="#i-arrow"/></svg></a></li>'
+            for it in b["items"])
+        cls = "goal" + (" flip" if i % 2 else "") + (" goal-tall" if b["key"] == "phone" else "") \
+            + (" goal-narrow" if not GOAL_MEDIA[b["key"]][1] else "")
+        out.append(f"""      <article class="{cls}" id="goal-{b["key"]}" aria-labelledby="goal-{b["key"]}-title">
+        <div class="goal-text">
+          <h2 id="goal-{b["key"]}-title">{esc(b["title"])}</h2>
+          <p class="goal-line">{esc(b["lines"])}</p>
+          <ul class="goal-items" role="list">{items}</ul>
+        </div>
+        {goal_media(b["key"])}
+      </article>""")
+    note = (f'<p class="coming coming-section goals-coming"><svg aria-hidden="true"><use href="#i-clock"/></svg>'
+            f'<span><b>Most of this comes with version {soon}</b> <small>It is in the source code now. '
+            f'What is in the download today is marked In MDM now.</small></span></p>') if soon else ""
+    return f"""<section class="sec goals" id="goals" aria-label="What MDM does for you">
+      <div class="wrap">
+        {note}
+{chr(10).join(out)}
+        <p class="goals-more"><a href="/whats-new-0-6.html"><span>Everything new in 0.6</span><svg aria-hidden="true"><use href="#i-arrow"/></svg></a></p>
+      </div>
+    </section>"""
+
+
+# ---- Feature pages' pictures: the slots their Markdown marks -----------------------------------
+# A slot is a comment where a picture goes (`<!-- slot <page>/<id>: shot <name>.webp, light and
+# dark (what it shows). Alt: "..." -->`); it shows once website/assets/features/<name>-light.webp
+# is there (with -dark and @2x), framed for its theme, and stays a comment until then.
+SLOT = re.compile(r'<!-- slot [\w-]+/F\d+: shot ([\w-]+)\.webp\b[^>]*?Alt: "([^"]+)" -->')
+
+
+def slot_figures(body: str) -> str:
+    def fig(m: re.Match) -> str:
+        name, alt = m.groups()
+        imgs = ""
+        for t in ("light", "dark"):
+            size = image_size(WEB / "assets" / "features" / f"{name}-{t}.webp")
+            if not size:
+                return m.group(0)
+            src = f"/assets/features/{name}-{t}"
+            imgs += (f'<img class="for-{t}" src="{src}.webp" srcset="{src}.webp 1x, {src}@2x.webp 2x" '
+                     f'width="{size[0]}" height="{size[1]}" alt="{esc(alt)}" loading="lazy" decoding="async">')
+        return f'\n<figure class="feature-fig">{imgs}</figure>\n'
+    return SLOT.sub(fig, body)
+
+
+# ---- What's new in 0.6 (website/content/source-0-6/whats-new-0-6.md) -------------------------------
+
+WHATS_NEW_MD = WEB / "content" / "source-0-6" / "whats-new-0-6.md"
+WHATS_NEW = "/whats-new-0-6.html"
+WHATS_NEW_LINK = f'<a href="{WHATS_NEW}">What&#39;s new in 0.6</a>'
+
+
+def whats_new_groups() -> list[dict]:
+    _, body = front(WHATS_NEW_MD.read_text("utf-8"))
+    body = re.sub(r"<!--.*?-->", "", body, flags=re.S)
+    groups = []
+    for g in re.finditer(r"^## (.+?) \{#([\w-]+)\}\n(.*?)(?=^## |\Z)", body, re.M | re.S):
+        name, key, text = g.groups()
+        head = text.strip().split("\n\n", 1)[0]
+        items = []
+        for it in re.finditer(r"^### (.+?) \{#(f\d+)\}\n\n(.+?)\n\n\*(Coming in 0\.6|Already in MDM)\*([^\n]*)",
+                              text, re.M | re.S):
+            title, fid, line, mark, rest = it.groups()
+            parts = [p.strip() for p in rest.split(" · ") if p.strip()]
+            on = next((p for p in parts if not p.startswith("[")), "")
+            link = next((re.fullmatch(r"\[(.+?)\]\((.+?)\)", p) for p in parts if p.startswith("[")), None)
+            items.append({"id": fid, "title": title, "line": " ".join(line.split()), "new": mark.startswith("Coming"),
+                          "on": "" if on == "other" else on, "link": link.groups() if link else None})
+        if not items:
+            sys.exit(f"{WHATS_NEW_MD.name}: group {key} has no items")
+        groups.append({"key": key, "name": name, "line": "" if head.startswith("###") else " ".join(head.split()),
+                       "items": items})
+    return groups
+
+
+def build_whats_new() -> None:
+    meta, _ = front(WHATS_NEW_MD.read_text("utf-8"))
+    groups = whats_new_groups()
+    total = sum(len(g["items"]) for g in groups)
+    soon = upcoming()
+    chips = "".join(f'<li><a href="#{g["key"]}">{esc(g["name"])}<span translate="no">{len(g["items"])}</span></a></li>'
+                    for g in groups)
+    secs = []
+    for g in groups:
+        items = []
+        for it in g["items"]:
+            tag = (coming_banner("tag") if it["new"] else
+                   ('<span class="wn-already">Already in MDM</span>' if soon else ""))
+            on = f'<span class="wn-on">{esc(it["on"])}</span>' if it["on"] else ""
+            more = (f'<a class="wn-more" href="{esc(it["link"][1])}">{esc(it["link"][0])}'
+                    f'<svg aria-hidden="true"><use href="#i-arrow"/></svg></a>') if it["link"] else ""
+            items.append(f'<li class="wn-item" id="{it["id"]}"><h3>{esc(it["title"])}</h3><p>{esc(it["line"])}</p>'
+                         f'<p class="wn-meta">{tag}{on}{more}</p></li>')
+        line = f'<p class="wn-group-line">{esc(g["line"])}</p>' if g["line"] else ""
+        secs.append(f"""      <section class="wn-group" id="{g["key"]}" aria-labelledby="{g["key"]}-title" data-wn-group>
+        <div class="wn-group-head"><h2 id="{g["key"]}-title">{esc(g["name"])}</h2>{line}</div>
+        <ul class="wn-list" role="list">{"".join(items)}</ul>
+      </section>""")
+    lede = ("Version 0.6 is in the source code now, not in the download yet. What is marked Coming arrives "
+            "with it; what is marked Already in MDM is in the download today." if soon else
+            f"Everything version 0.6 brought, grouped by what it does for you: {total} things in all.")
+    fine = "The macOS builds are experimental. Nothing here is a promise for every site: sites change."
+    trail = [("Home", "/"), ("What's new in 0.6", WHATS_NEW)]
+    body = f"""{page_head("What's new in 0.6", lede, trail, fine)}
+    <div class="wrap whats-new">
+      <div class="wn-tools" data-wn-search hidden>
+        <label class="wn-search"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M10.5 3a7.5 7.5 0 0 1 5.96 12.05l4.25 4.24-1.42 1.42-4.24-4.25A7.5 7.5 0 1 1 10.5 3zm0 2a5.5 5.5 0 1 0 0 11 5.5 5.5 0 0 0 0-11z"/></svg><span class="sr-only">Search what's new</span><input type="search" placeholder="Search: subtitles, proxy, phone…" autocomplete="off" spellcheck="false"></label>
+        <p class="wn-count" aria-live="polite" data-total="{total}"></p>
+      </div>
+      <nav class="wn-chips" aria-label="Groups"><ul role="list">{chips}</ul></nav>
+      <p class="wn-empty" hidden>Nothing here matches that. Try another word, or clear the search.</p>
+{chr(10).join(secs)}
+    </div>"""
+    ld = [crumbs_ld(trail), {"@context": "https://schema.org", "@type": "WebPage", "name": meta["title"],
+                             "description": meta["description"], "inLanguage": "en",
+                             "about": {"@type": "SoftwareApplication", "name": NAME}}]
+    write(WHATS_NEW, f'{meta["title"]} — {NAME}', meta["description"], body, jsonld=ld, priority="0.8")
+
+
 def header(section: str = "") -> str:
     links = "\n        ".join(
         f'<a href="{href}"{" aria-current=\"page\"" if key == section else ""}>{label}</a>'
@@ -2123,6 +2322,8 @@ def fill(text: str) -> str:
     for k in ("stars", "forks", "issues", "watchers"):
         text = text.replace("{{" + k.upper() + "}}", STATS.get(k, "–"))
     text = text.replace("<!--@star-->", star_band()).replace("<!--@editions-->", get_android())
+    if "<!--@goals-->" in text:
+        text = text.replace("<!--@goals-->", goals_section())
     text = text.replace("<!--@android-files-->", android_files()).replace("<!--@android-credits-->", android_credits())
     text = text.replace("{{PLAY_HREF}}", PLAY_HREF).replace("<!--@tallies-->", tallies_board())
     text = text.replace("<!--@editions-sheet-->", get_android("sheet"))
@@ -2332,7 +2533,7 @@ def build_features() -> None:
       <div class="feature-parcel{"" if shot else " no-shot"}">{shot}{feature_label(m)}</div>
     </div>
     <div class="wrap narrow page-body prose feature-body">
-      {site_md(m["body"])}
+      {site_md(slot_figures(m["body"]))}
       <aside class="related more-features"><h2>More in {esc(group)}</h2><ul>{more}<li><a href="/features/">Every feature</a></li></ul></aside>
       {page_tools(f"website/content/features/{m['slug']}.md", path, m["name"])}
       {cta_band()}
@@ -2341,7 +2542,7 @@ def build_features() -> None:
                                  "description": m["description"], "inLanguage": "en",
                                  "about": {"@type": "SoftwareApplication", "name": NAME}}]
         write(path, f'{m["title"]} — {NAME}', m["description"], body, section="features", jsonld=ld, priority="0.7")
-    body = f"""{page_head("Everything it does", "Every feature has a page of its own: what it does, where it is in the app, and the real window. All of it is free, in every copy.", index_trail)}
+    body = f"""{page_head("Everything it does", "Every feature has a page of its own: what it does, where it is in the app, and the real window. All of it is free, in every copy.", index_trail, WHATS_NEW_LINK)}
     <div class="wrap features-index">
       {manifest(feats, "h2")}
     </div>"""
@@ -2652,6 +2853,7 @@ def main() -> None:
     build_press()
     build_content_pages()
     build_features()
+    build_whats_new()
     build_themes()
     copy_feature_images()
     build_llms()

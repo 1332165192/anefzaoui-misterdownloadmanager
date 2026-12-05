@@ -62,6 +62,8 @@ You can also list your own trackers under **Tasks → Torrent settings... → Ow
 `https`, or `udp`). Every new public torrent asks them after its own trackers, private torrents never
 get them, and `torrent-get` uses the same list.
 
+<!-- slot torrents/F12: shot torrent-settings.webp, light and dark (Tasks → Torrent settings). Alt: "Torrent settings: sharing, incoming connections, finding peers, an upload limit, and the public list of trackers" -->
+
 ## More control in version 0.5.0
 
 <!--@coming 0.5-->
@@ -93,6 +95,8 @@ kinds of magnet links.
 Before a torrent starts, you choose its files, rename it, and can save it straight into a folder
 without an extra folder around it. A magnet link you click in a web page reaches MDM and opens
 **Add torrent**.
+
+<!-- slot torrents/F11: shot add-torrent.webp, light and dark (Add torrent with its file tree). Alt: "Add torrent: the torrent's files in a tree, each with a tick and its size, the folder they go to, and Rename" -->
 
 ## Watch it while it downloads
 

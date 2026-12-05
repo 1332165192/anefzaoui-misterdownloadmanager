@@ -820,6 +820,153 @@
     wake();
   });
 
+  // ---- The goals' clips: the real app, a few seconds, muted, looping --------------------------
+  // Each clip loads only when its block comes into view, in the site's current theme (light or
+  // dark) and in its smaller version on a phone; it pauses out of view and stays still for anyone
+  // who asked for less motion (the still frame is all they get). Its button pauses it for good.
+  (function () {
+    var figs = document.querySelectorAll("[data-clip]");
+    if (!figs.length || !window.IntersectionObserver) return;
+    var still = window.matchMedia ? window.matchMedia("(prefers-reduced-motion: reduce)") : null;
+    var night = window.matchMedia ? window.matchMedia("(prefers-color-scheme: dark)") : null;
+    function theme() {
+      var t = root.getAttribute("data-theme");
+      if (t === "light" || t === "dark") return t;
+      return night && night.matches ? "dark" : "light";
+    }
+    function moving() { return !(still && still.matches); }
+    function source(v, src, type) {
+      var s = document.createElement("source");
+      s.src = src;
+      s.type = type;
+      v.appendChild(s);
+    }
+    function load(fig) {
+      var v = fig.querySelector("video");
+      var th = theme();
+      // Only the site's own clips: a folder name under /assets/goals/ and a size suffix, checked.
+      var dir = fig.getAttribute("data-clip") || "";
+      var small = fig.getAttribute("data-small") || "";
+      if (!/^[a-z0-9-]+$/.test(dir) || !/^-[0-9]+$/.test(small)) return null;
+      var size = window.innerWidth <= 720 ? small : "";
+      var key = th + size;
+      if (fig.getAttribute("data-key") === key) return v;
+      fig.setAttribute("data-key", key);
+      fig.classList.remove("is-playing");
+      v.pause();
+      while (v.firstChild) v.removeChild(v.firstChild);
+      var folder = "/assets/goals/" + dir + "/";
+      v.poster = folder + "poster-" + th + ".webp";
+      var base = folder + "clip-" + th + size;
+      source(v, base + ".webm", "video/webm");
+      source(v, base + ".mp4", "video/mp4");
+      v.load();
+      return v;
+    }
+    function play(fig) {
+      if (!moving() || fig.getAttribute("data-paused") === "1" || fig.getAttribute("data-seen") !== "1") return;
+      var v = load(fig);
+      if (!v) return;
+      var p = v.play();
+      if (p && p.catch) p.catch(function () { /* the browser said no: the still frame stays */ });
+    }
+    function stop(fig) {
+      var v = fig.querySelector("video");
+      if (v) v.pause();
+    }
+    var watch = new IntersectionObserver(function (entries) {
+      for (var i = 0; i < entries.length; i++) {
+        var fig = entries[i].target;
+        fig.setAttribute("data-seen", entries[i].isIntersecting ? "1" : "0");
+        if (entries[i].isIntersecting) play(fig); else stop(fig);
+      }
+    }, { rootMargin: "120px 0px" });
+    function setUp() {
+      for (var i = 0; i < figs.length; i++) {
+        var fig = figs[i];
+        var button = fig.querySelector(".goal-toggle");
+        if (button) button.hidden = !moving();
+        if (!moving()) {
+          stop(fig);
+          fig.classList.remove("is-playing");
+        } else if (fig.getAttribute("data-seen") === "1") {
+          play(fig);
+        }
+      }
+    }
+    for (var i = 0; i < figs.length; i++) {
+      (function (fig) {
+        var v = fig.querySelector("video");
+        v.addEventListener("playing", function () { fig.classList.add("is-playing"); });
+        var button = fig.querySelector(".goal-toggle");
+        if (button) {
+          button.addEventListener("click", function () {
+            var paused = fig.getAttribute("data-paused") === "1";
+            fig.setAttribute("data-paused", paused ? "0" : "1");
+            button.setAttribute("aria-pressed", String(!paused));
+            if (paused) play(fig); else stop(fig);
+          });
+        }
+        watch.observe(fig);
+      })(figs[i]);
+    }
+    setUp();
+    function again() {
+      for (var i = 0; i < figs.length; i++) {
+        if (figs[i].getAttribute("data-key")) {
+          if (figs[i].getAttribute("data-seen") === "1") play(figs[i]);
+          else figs[i].removeAttribute("data-key");
+        }
+      }
+    }
+    if (still && still.addEventListener) still.addEventListener("change", setUp);
+    if (night && night.addEventListener) night.addEventListener("change", again);
+    if (window.MutationObserver) {
+      new MutationObserver(again).observe(root, { attributes: true, attributeFilter: ["data-theme"] });
+    }
+  })();
+
+  // ---- What's new: narrowed as you type ---------------------------------------------------------
+  // Every word typed must be in an item (its title, its line, where it runs, its page), accents and
+  // case aside; goals left empty fold away, and the count says how many are left. ?q= fills it in.
+  (function () {
+    var tools = document.querySelector("[data-wn-search]");
+    if (!tools) return;
+    var input = tools.querySelector("input");
+    var count = tools.querySelector(".wn-count");
+    var empty = document.querySelector(".wn-empty");
+    var groups = document.querySelectorAll("[data-wn-group]");
+    var total = +count.getAttribute("data-total");
+    function fold(s) {
+      s = s.toLowerCase();
+      return s.normalize ? s.normalize("NFD").replace(/[\u0300-\u036f]/g, "") : s;
+    }
+    var items = [];
+    each(".wn-item", function (el) { items.push({ el: el, text: fold(el.textContent) }); });
+    function run() {
+      var words = fold(input.value).split(/\s+/).filter(Boolean);
+      var shown = 0;
+      for (var i = 0; i < items.length; i++) {
+        var ok = true;
+        for (var w = 0; w < words.length && ok; w++) ok = items[i].text.indexOf(words[w]) !== -1;
+        items[i].el.hidden = !ok;
+        if (ok) shown++;
+      }
+      for (var g = 0; g < groups.length; g++) {
+        groups[g].hidden = !groups[g].querySelector(".wn-item:not([hidden])");
+      }
+      empty.hidden = shown !== 0;
+      count.textContent = words.length ? t("{n} of {total}").replace("{n}", shown).replace("{total}", total) : "";
+    }
+    tools.hidden = false;
+    var q = /[?&]q=([^&]*)/.exec(location.search);
+    if (q) {
+      try { input.value = decodeURIComponent(q[1].replace(/\+/g, " ")); } catch (e) { /* not a word */ }
+    }
+    input.addEventListener("input", run);
+    run();
+  })();
+
   // ---- Your system -------------------------------------------------------------------------
   // Each system's card (.os-card[data-os]) carries its main file and label; the download
   // buttons take the visitor's, and the cards mark it. An Android phone gets the Android app's

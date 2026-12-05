@@ -223,7 +223,7 @@ MDM on your phone: downloads that keep going in the background, video, torrents,
 
 ### Play edition and APK edition {#f35}
 
-Two editions: the Google Play one does not download from YouTube; the APK from GitHub does and keeps its own helpers current. Not released yet. The Google Play edition has no YouTube downloads.
+Two editions: the Google Play one does not download from YouTube; the APK from GitHub does, and keeps its own helpers current. Not released yet.
 
 *Coming in 0.6* · Android · [Android](/android.html)
 
@@ -525,7 +525,7 @@ A headless or Docker MDM can be given custom categories through a setting.
 
 ### The menu bar on the Mac {#f81}
 
-With launch at login MDM waits in the Mac's menu bar; a right-click lists downloads with their percentage. On the experimental macOS builds, not tried on a real Mac by us yet.
+With launch at login MDM waits in the Mac's menu bar; a right-click lists downloads with their percentage. On the experimental macOS builds, not yet tried on a real Mac.
 
 *Coming in 0.6* · macOS · [Windows, Mac and Linux](/features/systems.html)
 

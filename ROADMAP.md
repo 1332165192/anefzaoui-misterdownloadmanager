@@ -633,7 +633,11 @@ Everything below ships together, in version 0.6.0, the next release.
   ([#2466](https://github.com/anefzaoui/misterdownloadmanager/issues/2466))
 
 - ✅ Website: the feature pages, the questions and answers and the text for AI assistants say what version 0.6.0
-  brings, with seven new feature pages; the "What's new" page and the home blocks follow
+  brings, with seven new feature pages
+- ✅ Website: the home page shows what MDM does for you in seven blocks, each with a short silent
+  clip or a picture of MDM doing it (a still picture when the visitor asks for less motion); a
+  searchable "What's new in 0.6" page grouped the same way; MDM's own windows on the feature pages,
+  in light and dark
 - ✅ Builds between releases say `0.6.0-pre.1` (About, the title, crash reports, the
   Linux packages as `0.6.0~pre.1`, the add-on), from one version source; a pre-release is never
   released ([#2471](https://github.com/anefzaoui/misterdownloadmanager/issues/2471))

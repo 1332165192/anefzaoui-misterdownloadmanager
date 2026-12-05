@@ -81,6 +81,8 @@ now, not when you open it. A split archive is tested once every part is in. A da
 **Damaged**, and **Redownload** fetches it again; a damaged ZIP in one file can often be repaired
 by fetching only the bad bytes. A password-protected archive can't be tested, and the log says so.
 
+<!-- slot archives/F59: shot archive-passwords.webp, light and dark (Options → Archives). Alt: "Options on its Archives page: Test archives when their download completes, up to 4 GB, and Archive passwords..." -->
+
 ## Passwords it remembers
 
 **Options → Archives → Archive passwords...** keeps the passwords you use again and again. MDM
