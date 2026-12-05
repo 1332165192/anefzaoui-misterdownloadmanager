@@ -21,6 +21,10 @@ PKG=com.misterdownloadmanager.android.debug
 ACTIVITY=com.misterdownloadmanager.android.MainActivity
 TEST=com.misterdownloadmanager.android.TEST_DOWNLOAD
 LAB=http://10.0.2.2:8090
+# Every adb call bounded, `wait_for`, MDM's transfer job.
+. "$(dirname "$0")/../android/device.sh"
+
+fail() { echo "FAIL: $*" >&2; exit 1; }
 
 # `$1` as one argument of a command `adb shell` hands the device's shell: in single quotes.
 device_arg() { printf "'%s'" "$(printf '%s' "$1" | sed "s/'/'\\\\''/g")"; }
@@ -45,10 +49,38 @@ share() {
   sleep 4
 }
 
+# Whether no screen of the app is still to stop: each of its activities (a `* Hist` record of the
+# full dump, which ends at the next `* ` line) has told the system it stopped (`mAppStopped=true`),
+# or it has none.
+screens_stopped() {
+  local dump
+  dump=$(adb shell dumpsys activity -a activities)
+  awk -v pkg="$PKG" '
+    /^ *\* / { mine = /\* Hist / && index($0, " u0 " pkg "/") > 0; if (mine) { n++; stopped[n] = 0 } next }
+    mine && /mAppStopped=true/ { stopped[n] = 1 }
+    END { for (i = 1; i <= n; i++) if (!stopped[i]) exit 1; exit 0 }' <<< "$dump"
+}
+
 # The app with its data cleared, in language `$1` (the first start's setup already answered),
 # started on an empty list.
+#
+# The home screen first, and the app's screen stopped, before the app is stopped and cleared
+# (#2547). Stopped while its screen was still showing, the app's task is removed with a kill of
+# the package's processes put off for a second, until the screen has had its chance to stop
+# (Android's ActivityTaskSupervisor: KILL_TASK_PROCESSES_TIMEOUT_MS). The start below came within
+# that second, and the kill took its process as it was being made ("Destroy timeout of
+# remove-task, attempt to kill Task", then "start not valid, killing pid"): nothing started it
+# again, and `am start -W` waited for a screen without a process until the step's 40 minutes ran
+# out (CI runs 47294681273, 47401825662, 47420436793, 47443504739; never after the first
+# language's teardown, which follows a fresh install and has no screen to remove). With the
+# screen stopped first, that kill comes at once, during the teardown.
 fresh_in() {
   local lang=$1
+  adb shell am start -W -a android.intent.action.MAIN -c android.intent.category.HOME > /dev/null
+  if ! wait_for 30 screens_stopped; then
+    adb shell dumpsys activity -a activities > "$OUT/$lang-activities-at-teardown.txt" 2>&1 || true
+    fail "MDM's screen didn't stop 30 s after the home screen came ($lang; see $lang-activities-at-teardown.txt)"
+  fi
   adb shell am force-stop "$PKG" || true
   adb shell pm clear "$PKG" > /dev/null
   # The last language's files, so these keep their names (and the emulator its room).
