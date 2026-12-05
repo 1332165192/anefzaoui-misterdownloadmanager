@@ -1425,16 +1425,15 @@ impl App {
             ));
             let text_field =
                 egui::Rect::from_min_max(field.min, pos2(field.max.x - found_w, field.max.y));
-            let edit = ui.put(
-                text_field,
-                egui::TextEdit::singleline(&mut query)
-                    .font(crate::phonekit::Type::BodyLarge.font())
+            // Selected as every field on the phone is (#2556).
+            let edit = crate::phonesel::text_edit(ui, text_field, &mut query, |e| {
+                e.font(crate::phonekit::Type::BodyLarge.font())
                     .text_color(crate::phonekit::tones().on_surface)
                     .frame(egui::Frame::NONE)
                     // i18n: the hint in the phone's search field
                     .hint_text(crate::i18n::t("Search downloads"))
-                    .id(egui::Id::unique("phone-search-box")),
-            );
+                    .id(egui::Id::unique("phone-search-box"))
+            });
             if let Some(g) = found_g {
                 let gs = g.size();
                 let at = pos2(field.max.x - gs.x, field.center().y - gs.y / 2.0);

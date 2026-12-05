@@ -575,8 +575,11 @@ Everything below ships together, in version 0.6.0, the next release.
 
 - ✅ Read-only addresses, paths and values can be selected and copied like normal text: a caret,
   drag and Shift+arrows, double-click for all of it, right-click Copy and Select all, Ctrl+C; a
-  value cut with "..." copies whole; on the phone, hold a value to copy it
+  value cut with "..." copies whole
   ([discussion #2527](https://github.com/anefzaoui/misterdownloadmanager/discussions/2527))
+- ✅ Phone: text fields and read-only values select like Android's own: hold or double-tap a word,
+  drag the handles, Android's selection toolbar (Cut, Copy, Paste, Select all, Share, Translate
+  and other apps for text) ([#2556](https://github.com/anefzaoui/misterdownloadmanager/issues/2556))
 
 - ✅ Tests: the browser popup's icon test waits for the system's answer instead of a 5-second clock
 

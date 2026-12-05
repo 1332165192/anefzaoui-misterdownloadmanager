@@ -3225,7 +3225,7 @@ pub fn select_text_for_shot(spec: &str) {
 }
 
 /// The selection [`select_text_for_shot`] asked for in `value` (once), in characters.
-fn take_select_for_shot(value: &str) -> Option<(usize, usize)> {
+pub(crate) fn take_select_for_shot(value: &str) -> Option<(usize, usize)> {
     let mut want = SELECT_FOR_SHOT.lock().unwrap_or_else(|e| e.into_inner());
     let spec = want.as_deref()?;
     let (part, range) = spec.split_once('@').unwrap_or((spec, ""));
