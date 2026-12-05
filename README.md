@@ -403,7 +403,7 @@ right-to-left window.
   menu ([the keys](docs/keyboard-shortcuts.md)).
 - **Copy any address or value**: a download's address, folder, status or an error, in
   Properties, the progress window and the dialogs, selects like text: drag or double-click, then
-  **Ctrl+C** or right-click → **Copy**; on a phone, hold a value to copy it
+  **Ctrl+C** or right-click → **Copy**; on a phone, hold a word to select it, as in Android
   ([how](docs/download-list.md#properties)).
 - **Takes your setup along**: export your settings to a file, or copy them as text and paste them
   in MDM on another computer or phone; you see each change before it's made, and passwords never

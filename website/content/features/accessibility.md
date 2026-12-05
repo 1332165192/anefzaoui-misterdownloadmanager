@@ -51,7 +51,7 @@ A download's address, its folder, its status, a failure's reason: every value MD
 **Properties**, the progress window and the dialogs, selects like text. Drag across part of it,
 double-click to select all of it, or **Tab** to it, then **Ctrl+C** or right-click → **Copy**. A
 long address cut with "..." shows whole once you click it, and copies whole. A screen reader
-reads each one as a read-only text box, with its name. On a phone, hold a value to copy it.
+reads each one as a read-only text box, with its name. On a phone, text selects as in Android: hold a word, drag the handles, then Android's own **Copy**, **Select all**, **Share** or **Translate**, and **Cut** and **Paste** in a field.
 
 ## Every row, and easier to read
 

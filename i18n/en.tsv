@@ -1508,7 +1508,7 @@
 	Copied to the clipboard.	Copied to the clipboard.
 #. text in settingsio.rs
 	Copied. Paste them in the other MDM with Paste text.	Copied. Paste them in the other MDM with Paste text.
-#. button in the Help menu's windows (About, updates, shortcuts, Tell a friend)
+#. button in the Help menu's windows (About, updates, shortcuts, Tell a friend); text in phonesel.rs
 	Copy	Copy
 #. text in phonesystem.rs
 #. the phone's first start: a way to download
@@ -4467,7 +4467,7 @@
 #. Options → Add an account: label before the field for the password at the debrid service
 #. Site rule: label before the proxy's password, beside its user name
 	Password:	Password:
-#. text in a dialog box
+#. text in a dialog box; text in phonesel.rs
 #. verb: a button that puts the clipboard's text in the box beside it
 	Paste	Paste
 #. text in the Add torrent window
@@ -5098,7 +5098,7 @@
 #. text in preview.rs
 #. the preview pane when no download is selected, under its title
 	Select a download to see its picture and details here.	Select a download to see its picture and details here.
-#. text in grabberphone.rs; text in phone.rs; button in playlistdlg.rs; text in playlistphone.rs; button in the Add torrent window; text in torrentfiles.rs; text in torrentphone.rs; text in zipphone.rs; text in zippreview.rs
+#. text in grabberphone.rs; text in phone.rs; text in phonesel.rs; button in playlistdlg.rs; text in playlistphone.rs; button in the Add torrent window; text in torrentfiles.rs; text in torrentphone.rs; text in zipphone.rs; text in zippreview.rs
 #. button in Download video for a playlist: tick every video
 	Select all	Select all
 #. what a keyboard shortcut does in the Help menu's windows (About, updates, shortcuts, Tell a friend)
@@ -5215,7 +5215,7 @@
 #. text in phonebrowser.rs
 #. the phone's browser, the lock's sheet: the certificate's SHA-256 fingerprint (a technical term, keep "SHA-256")
 	SHA-256 fingerprint	SHA-256 fingerprint
-#. text in a dialog box; text in phonebrowser.rs; text in phonedl.rs
+#. text in a dialog box; text in phonebrowser.rs; text in phonedl.rs; text in phonesel.rs
 #. the phone's message when no app opens a file: send it to another app instead
 #. the phone's Download complete: send the file to another app
 #. the phone's browser's menu: share the page's address
@@ -9361,6 +9361,9 @@ menubar	&View	&View
 #. text in preview.rs
 #. noun: title of the side pane beside the download list that shows the selected download's picture and details (#1368)
 pane	Preview	Preview
+#. text in phonesel.rs
+#. the phone's text selection toolbar: take the selected text out to the clipboard
+text selection	Cut	Cut
 #. toolbar button in the main window
 toolbar	Add Torrent	Add Torrent
 #. toolbar button in the main window

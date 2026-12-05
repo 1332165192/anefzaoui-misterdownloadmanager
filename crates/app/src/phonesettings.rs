@@ -1300,10 +1300,9 @@ impl App {
                 field.max - egui::vec2(16.0, 0.0),
             )
         };
-        let _ = ui.put(
-            text_rect,
-            egui::TextEdit::singleline(&mut p.query)
-                .font(kit::Type::BodyLarge.font())
+        // Selected as every field on the phone is (#2556).
+        let _ = crate::phonesel::text_edit(ui, text_rect, &mut p.query, |e| {
+            e.font(kit::Type::BodyLarge.font())
                 .text_color(t.on_surface)
                 .frame(egui::Frame::NONE)
                 .hint_text(
@@ -1319,8 +1318,8 @@ impl App {
                     },
                     egui::Align::Center,
                 ]))
-                .id(egui::Id::unique("phone-language-search")),
-        );
+                .id(egui::Id::unique("phone-language-search"))
+        });
         let below = egui::Rect::from_min_max(pos2(full.min.x, field_row.max.y), full.max);
         let mut body = ui.new_child(egui::UiBuilder::new().max_rect(below));
         body.set_clip_rect(below.intersect(ui.clip_rect()));

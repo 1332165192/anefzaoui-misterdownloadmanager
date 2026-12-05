@@ -3255,7 +3255,7 @@ pub fn select_text_for_shot(spec: &str) {
 }
 
 /// The selection [`select_text_for_shot`] asked for in `value` (once), in characters.
-fn take_select_for_shot(value: &str) -> Option<(usize, usize)> {
+pub(crate) fn take_select_for_shot(value: &str) -> Option<(usize, usize)> {
     // Off-screen test copies only: no lock per line per frame anywhere else.
     if !crate::offscreen() {
         return None;

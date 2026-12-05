@@ -1896,7 +1896,12 @@ pub fn outlined(
             egui::Align::Center,
         ]))
         .id(edit_id);
-    let response = ui.put(text_at, edit);
+    let mut drawn = None;
+    let mut response = ui.put(text_at, |ui: &mut Ui| {
+        let out = edit.show(ui);
+        drawn = Some((out.galley, out.galley_pos));
+        out.response.response
+    });
     // The whole box gives it the keys, not only its text's line. Over the text too: a tap on
     // an egui text box ends the keyboard's composition (egui's IME interrupt), which on Android
     // hides and shows the soft keyboard again (it jumped, and a held Delete stopped). The
@@ -1909,6 +1914,26 @@ pub fn outlined(
     let box_resp = ui.interact(box_r, id.with("kit-field-box"), Sense::click());
     if box_resp.clicked() {
         response.request_focus();
+    }
+    // A long press or a double tap selects, as Android's fields do (#2556); not a password's.
+    if !look.secret
+        && let Some((mut galley, origin)) = drawn
+        && crate::phonesel::selectable(
+            ui,
+            crate::phonesel::Selectable {
+                id: edit_id,
+                galley: &mut galley,
+                origin,
+                touch: &box_resp,
+            },
+            crate::phonesel::Text::Field {
+                text,
+                edit: edit_id,
+                lines: look.rows > 1,
+            },
+        )
+    {
+        response.mark_changed();
     }
     if let Some(g) = suffix_g {
         let gw = g.size().x;
@@ -3259,10 +3284,9 @@ pub fn search_bar(ui: &mut Ui, rect: Rect, id: Id, query: &mut String, hint: &st
             pos2(rect.max.x - end_room, rect.max.y),
         )
     };
-    let resp = ui.put(
-        field,
-        egui::TextEdit::singleline(query)
-            .font(Type::BodyLarge.font())
+    // Selected as every field on the phone is (#2556).
+    let resp = crate::phonesel::text_edit(ui, field, query, |e| {
+        e.font(Type::BodyLarge.font())
             .text_color(t.on_surface)
             .frame(egui::Frame::NONE)
             .hint_text(hint)
@@ -3274,8 +3298,8 @@ pub fn search_bar(ui: &mut Ui, rect: Rect, id: Id, query: &mut String, hint: &st
                 },
                 egui::Align::Center,
             ]))
-            .id(id.with("field")),
-    );
+            .id(id.with("field"))
+    });
     if clear
         && icon_button(
             ui,
@@ -4106,12 +4130,11 @@ mod tests {
     #[test]
     fn one_text_field() {
         let allowed: &[(&str, usize)] = &[
-            // The top app bar's search.
-            ("phone.rs", 1),
-            // outlined's one line and several lines, and the search bar.
-            ("phonekit.rs", 3),
-            // Settings' search.
-            ("phonesettings.rs", 1),
+            // outlined's one line and several lines.
+            ("phonekit.rs", 2),
+            // The one-line box every search box uses (the search bar, the top app bar's,
+            // Settings'), which selects as the fields do (#2556).
+            ("phonesel.rs", 1),
         ];
         // Split, so this test's own text isn't counted.
         let (one, several) = (
@@ -4185,53 +4208,6 @@ mod tests {
             ctx.layer_id_at(bottom),
             Some(egui::LayerId::new(egui::Order::Foreground, sheet))
         );
-    }
-
-    /// D2527: a value row held still (Android's long press) copies its value whole, without
-    /// the marks that keep an address left to right; a tap copies nothing.
-    #[test]
-    fn a_held_value_row_copies_its_value() {
-        let ctx = egui::Context::default();
-        let value = crate::i18n::ltr("https://example.com/files/archive.zip"); // data
-        let at = pos2(60.0, 30.0);
-        let mut t = 0.0;
-        let mut pass = |events: Vec<egui::Event>, dt: f64| {
-            t += dt;
-            let input = egui::RawInput {
-                time: Some(t),
-                screen_rect: Some(Rect::from_min_size(Pos2::ZERO, vec2(360.0, 400.0))),
-                events,
-                ..Default::default()
-            };
-            let mut out = ctx.run_ui(input, |ui| info_row(ui, "Address", &value, None));
-            out.textures_delta.clear();
-            out.platform_output
-                .commands
-                .into_iter()
-                .filter_map(|c| match c {
-                    egui::OutputCommand::CopyText(t) => Some(t),
-                    _ => None,
-                })
-                .collect::<Vec<_>>()
-        };
-        let button = |pressed| egui::Event::PointerButton {
-            pos: at,
-            button: egui::PointerButton::Primary,
-            pressed,
-            modifiers: Default::default(),
-        };
-        pass(Vec::new(), 0.1);
-        // A tap: nothing.
-        let mut copied = pass(vec![egui::Event::PointerMoved(at), button(true)], 0.1);
-        copied.extend(pass(vec![button(false)], 0.1));
-        assert!(copied.is_empty(), "{copied:?}");
-        // Held: copied once, whole and plain.
-        let mut copied = pass(vec![button(true)], 1.0);
-        for _ in 0..12 {
-            copied.extend(pass(Vec::new(), 0.06));
-        }
-        copied.extend(pass(vec![button(false)], 0.05));
-        assert_eq!(copied, ["https://example.com/files/archive.zip"]);
     }
 
     /// A short wait shows no loader; a longer one shows it after 300 ms and keeps it 500 ms at
@@ -4970,8 +4946,8 @@ pub fn page_plain<R>(
 }
 
 /// A row that only shows a value: its label (Body Medium, the secondary colour) over the value
-/// (Body Large, or `ink`), both wrapped whole (a path, an address), 16 dp from the sides. No
-/// touch.
+/// (Body Large, or `ink`), both wrapped whole (a path, an address), 16 dp from the sides. Its
+/// value can be selected and copied ([`crate::phonesel`]).
 pub fn info_row(ui: &mut Ui, label: &str, value: &str, ink: Option<Color32>) {
     let t = tones();
     let w = ui.available_width();
@@ -4994,17 +4970,27 @@ pub fn info_row(ui: &mut Ui, label: &str, value: &str, ink: Option<Color32>) {
     );
     let (lh, vh) = (lg.size().y, vg.size().y);
     let h = (12.0 + lh + 2.0 + vh + 12.0).max(dp::ROW_TWO);
-    // Held (or right-clicked, in the desktop's preview), its value is copied whole (D2527), as
-    // Android's own read-only values are: a tick, and the system's own "Copied" note.
+    // Its value is selected as Android's selectable text is (#2556): held, or tapped twice, the
+    // word under the finger, then its handles and Copy, Select all over it.
     let (rect, resp) = ui.allocate_exact_size(vec2(w, h), crate::winui::pointer_only());
     let x = start_x(rect, dp::MARGIN);
     let y = rect.center().y - (lh + 2.0 + vh) / 2.0;
     draw_from_start(ui, lg, x, y);
-    draw_from_start(ui, vg, x, y + lh + 2.0);
-    if !value.is_empty() && (crate::app::phone::held_long(ui, &resp) || resp.secondary_clicked()) {
-        haptic();
-        crate::copy_text(ui.ctx(), crate::winui::without_isolates(value));
+    let mut vg = vg;
+    let at = pos2(x, y + lh + 2.0);
+    if !value.is_empty() {
+        crate::phonesel::selectable(
+            ui,
+            crate::phonesel::Selectable {
+                id: resp.id,
+                galley: &mut vg,
+                origin: at,
+                touch: &resp,
+            },
+            crate::phonesel::Text::Value(value),
+        );
     }
+    draw_from_start(ui, vg, at.x, at.y);
     let speech = format!("{label}: {value}");
     crate::winui::expose(&resp, egui::Role::Label, &speech, true, None);
 }

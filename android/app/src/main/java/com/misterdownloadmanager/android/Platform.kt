@@ -165,6 +165,13 @@ object Platform {
             } ?: "err:no activity"
             // The interface's asks of its activity: its first frame is drawn (the launch screen
             // goes), the bars' icons for a dark or light page, a haptic tick.
+            // The text selection's toolbar (crates/app/src/phonesel.rs): shown around `a`
+            // (left,top,right,bottom in the view's pixels) with the items `b`, for the selected
+            // text `c` (`d`: "1" when it is a field's); `a` null: it goes.
+            "selectionBar" -> (activity.get() as? MainActivity)?.let {
+                it.selectionBar(a, b.orEmpty(), c.orEmpty(), d == "1")
+                "ok:"
+            } ?: "err:no activity"
             "ready", "bars", "haptic" -> (activity.get() as? MainActivity)?.let {
                 when (what) {
                     "ready" -> it.firstFrame()

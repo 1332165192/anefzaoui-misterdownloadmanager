@@ -55,6 +55,7 @@ mod options;
 mod pacfetch;
 mod palette;
 mod phonekit;
+mod phonesel;
 mod playlistdlg;
 mod preview;
 mod progress;
