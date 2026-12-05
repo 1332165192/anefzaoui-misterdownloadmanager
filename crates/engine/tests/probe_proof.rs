@@ -109,12 +109,12 @@ async fn proof_big_file_amortization() {
     let (limits, opts) = limits_opts();
     let r = run(&s, "/gen/256M/a.bin?seed=61", 61, 256 << 20, opts).await;
     println!(
-        "PROOF BIG rate=1M 256MiB: {:.2}s max_conc={} req={} 503={} optimal={:?}",
+        "PROOF BIG rate=1M 256MiB: {:.2}s max_conc={} req={} 503={} recorded={:?}",
         r.secs,
         r.max_conc,
         r.n_req,
         r.n503,
-        limits.optimal("127.0.0.1")
+        limits.recorded_optimal("127.0.0.1")
     );
 }
 
@@ -126,12 +126,12 @@ async fn proof_small_file_cost() {
     let (limits, opts) = limits_opts();
     let r = run(&s, "/gen/4M/a.bin?seed=62", 62, 4 << 20, opts).await;
     println!(
-        "PROOF SMALL rate=1M 4MiB: {:.2}s max_conc={} req={} 503={} optimal={:?}",
+        "PROOF SMALL rate=1M 4MiB: {:.2}s max_conc={} req={} 503={} recorded={:?}",
         r.secs,
         r.max_conc,
         r.n_req,
         r.n503,
-        limits.optimal("127.0.0.1")
+        limits.recorded_optimal("127.0.0.1")
     );
 }
 
@@ -144,12 +144,12 @@ async fn proof_no_range_attribution() {
     let (limits, opts) = limits_opts();
     let r = run(&s, "/gen/16M/a.bin?seed=63", 63, 16 << 20, opts).await;
     println!(
-        "PROOF NORANGE no_range=1&rate=1M 16MiB: {:.2}s max_conc={} req={} 503={} cap={:?} optimal={:?}",
+        "PROOF NORANGE no_range=1&rate=1M 16MiB: {:.2}s max_conc={} req={} 503={} cap={:?} recorded={:?}",
         r.secs,
         r.max_conc,
         r.n_req,
         r.n503,
         limits.cap("127.0.0.1"),
-        limits.optimal("127.0.0.1")
+        limits.recorded_optimal("127.0.0.1")
     );
 }

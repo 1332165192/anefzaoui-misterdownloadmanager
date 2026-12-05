@@ -85,14 +85,14 @@ async fn run_ceiling(ceiling: u32, seed: u64) {
         .expect("every request ends");
     let log = s.log();
     println!(
-        "CEILING {ceiling} rate=1M 64MiB: {:.2}s max_conc={} 503={} optimal={:?}",
+        "CEILING {ceiling} rate=1M 64MiB: {:.2}s max_conc={} 503={} recorded={:?}",
         secs,
         max_concurrent(&log),
         log.iter().filter(|e| e.status == 503).count(),
-        limits.optimal("127.0.0.1")
+        limits.recorded_optimal("127.0.0.1")
     );
     assert!(
-        limits.optimal("127.0.0.1").is_some(),
+        limits.recorded_optimal("127.0.0.1").is_some(),
         "an optimum is learned"
     );
 }

@@ -107,13 +107,13 @@ async fn mismatch_e_setting_too_low() {
     let (limits, opts) = limits_opts(8);
     let r = run(&s, "/gen/64M/e.bin?seed=51", 51, 64 << 20, opts).await;
     println!(
-        "MISMATCH E PROTO rate=1M 64MiB ceiling=8: {:.2}s max_conc={} 503={} optimal={:?}",
+        "MISMATCH E PROTO rate=1M 64MiB ceiling=8: {:.2}s max_conc={} 503={} recorded={:?}",
         r.secs,
         r.max_conc,
         r.n503,
-        limits.optimal("127.0.0.1")
+        limits.recorded_optimal("127.0.0.1")
     );
-    assert_eq!(limits.optimal("127.0.0.1"), Some(8));
+    assert_eq!(limits.recorded_optimal("127.0.0.1"), Some(8));
 }
 
 /// (f) The host refuses past 4 connections (rate=512K&max_conns=4,
@@ -130,14 +130,14 @@ async fn mismatch_f_setting_too_high() {
     let (limits, opts) = limits_opts(16);
     let r = run(&s, "/gen/16M/f.bin?seed=52", 52, 16 << 20, opts).await;
     println!(
-        "MISMATCH F PROTO rate=512K&max_conns=4 16MiB ceiling=16: {:.2}s max_conc={} 503={} cap={:?} optimal={:?}",
+        "MISMATCH F PROTO rate=512K&max_conns=4 16MiB ceiling=16: {:.2}s max_conc={} 503={} cap={:?} recorded={:?}",
         r.secs,
         r.max_conc,
         r.n503,
         limits.cap("127.0.0.1"),
-        limits.optimal("127.0.0.1")
+        limits.recorded_optimal("127.0.0.1")
     );
     assert_eq!(r.n503, 0, "the gate never opens past the cap on this file");
     assert_eq!(limits.cap("127.0.0.1"), None);
-    assert_eq!(limits.optimal("127.0.0.1"), Some(4));
+    assert_eq!(limits.recorded_optimal("127.0.0.1"), Some(4));
 }

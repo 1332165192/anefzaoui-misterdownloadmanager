@@ -102,31 +102,52 @@ fn limits_opts() -> (Arc<mdm_engine::hosts::HostLimits>, Options) {
 }
 
 /// (a) Every connection capped on its own (rate=1M): more connections
-/// help, so the stepping should climb to the ceiling of 8, record it,
-/// and the next download should start there at once.
+/// help, so the stepping should climb to the ceiling of 8 and record
+/// it. With the confirmation gate (proof-pack A2) the first record
+/// only counts as an observation: the second download probes again,
+/// settles at the same count, and thereby confirms it; the third
+/// download is the first to start at the learned count at once. The
+/// cost is visible in the timings: the stepping is paid on the first
+/// two downloads, not just the first.
 #[tokio::test]
 async fn probe_a_per_conn_rate() {
     let s = server("rate=1M").await;
     let (limits, opts) = limits_opts();
     let r1 = run(&s, "/gen/64M/a.bin?seed=41", 41, 64 << 20, opts.clone()).await;
-    let opt = limits.optimal("127.0.0.1");
-    let r2 = run(&s, "/gen/64M/b.bin?seed=42", 42, 64 << 20, opts).await;
+    let recorded = limits.recorded_optimal("127.0.0.1");
+    let applied = limits.optimal("127.0.0.1");
+    let r2 = run(&s, "/gen/64M/b.bin?seed=42", 42, 64 << 20, opts.clone()).await;
+    let confirmed = limits.optimal("127.0.0.1");
+    let r3 = run(&s, "/gen/64M/c.bin?seed=46", 46, 64 << 20, opts).await;
     println!(
-        "PROBE A rate=1M 64MiB: first {:.2}s max_conc={} 503={} optimal={:?} | second {:.2}s max_conc={} 503={}",
-        r1.secs, r1.max_conc, r1.n503, opt, r2.secs, r2.max_conc, r2.n503
-    );
-    assert_eq!(opt, Some(8), "the ceiling paid at every step");
-    assert_eq!(
-        r2.max_conc, 8,
-        "the second download starts at the learned count"
-    );
-    // The first download pays the stepping (windows at 2 and 4 before 8);
-    // the second runs at the learned count from the start. The margin is
-    // seconds, not a photo finish.
-    assert!(
-        r2.secs < r1.secs,
-        "second ({:.2}s) should beat first ({:.2}s)",
+        "PROBE A rate=1M 64MiB: first {:.2}s max_conc={} 503={} recorded={:?} applied={:?} | second {:.2}s max_conc={} 503={} confirmed={:?} | third {:.2}s max_conc={} 503={}",
+        r1.secs,
+        r1.max_conc,
+        r1.n503,
+        recorded,
+        applied,
         r2.secs,
+        r2.max_conc,
+        r2.n503,
+        confirmed,
+        r3.secs,
+        r3.max_conc,
+        r3.n503
+    );
+    assert_eq!(recorded, Some(8), "the ceiling paid at every step");
+    assert_eq!(applied, None, "one observation does not apply (A2)");
+    assert_eq!(confirmed, Some(8), "the second probe agrees and confirms");
+    assert_eq!(
+        r3.max_conc, 8,
+        "the third download starts at the confirmed count"
+    );
+    // The first two downloads pay the stepping (windows at 2 and 4
+    // before 8); the third runs at the confirmed count from the start.
+    // The margin is seconds, not a photo finish.
+    assert!(
+        r3.secs < r1.secs,
+        "third ({:.2}s) should beat first ({:.2}s)",
+        r3.secs,
         r1.secs
     );
 }
@@ -138,12 +159,17 @@ async fn probe_b_shared_link() {
     let s = server("link_rate=8M").await;
     let (limits, opts) = limits_opts();
     let r1 = run(&s, "/gen/64M/a.bin?seed=43", 43, 64 << 20, opts).await;
-    let opt = limits.optimal("127.0.0.1");
+    let opt = limits.recorded_optimal("127.0.0.1");
     println!(
-        "PROBE B link_rate=8M 64MiB: {:.2}s max_conc={} 503={} optimal={:?}",
+        "PROBE B link_rate=8M 64MiB: {:.2}s max_conc={} 503={} recorded={:?}",
         r1.secs, r1.max_conc, r1.n503, opt
     );
     assert_eq!(opt, Some(2), "a shared link settles at the start count");
+    assert_eq!(
+        limits.optimal("127.0.0.1"),
+        None,
+        "one observation does not apply (A2)"
+    );
     assert!(
         r1.max_conc <= 4,
         "it stepped once to look, no further: max_conc={}",
@@ -168,12 +194,12 @@ async fn probe_c_max_conns() {
     let (limits, opts) = limits_opts();
     let r1 = run(&s, "/gen/16M/a.bin?seed=44", 44, 16 << 20, opts).await;
     println!(
-        "PROBE C rate=512K&max_conns=4 16MiB: {:.2}s max_conc={} 503={} cap={:?} optimal={:?}",
+        "PROBE C rate=512K&max_conns=4 16MiB: {:.2}s max_conc={} 503={} cap={:?} recorded={:?}",
         r1.secs,
         r1.max_conc,
         r1.n503,
         limits.cap("127.0.0.1"),
-        limits.optimal("127.0.0.1")
+        limits.recorded_optimal("127.0.0.1")
     );
     assert_eq!(r1.n503, 0, "the gate never opens past the cap on this file");
     assert_eq!(
@@ -181,7 +207,7 @@ async fn probe_c_max_conns() {
         None,
         "no refusal happened, so no refusal cap can be learned"
     );
-    assert_eq!(limits.optimal("127.0.0.1"), Some(4));
+    assert_eq!(limits.recorded_optimal("127.0.0.1"), Some(4));
 }
 
 /// (d) A speed limit is on: the measured speed would be the limit, not
@@ -208,14 +234,14 @@ async fn probe_d_speed_limit() {
     opts.speed_limit = Some(2 << 20);
     let r1 = run(&s, "/gen/16M/a.bin?seed=45", 45, 16 << 20, opts).await;
     println!(
-        "PROBE D speed_limit=2MiB/s 16MiB: {:.2}s max_conc={} 503={} optimal={:?}",
+        "PROBE D speed_limit=2MiB/s 16MiB: {:.2}s max_conc={} 503={} recorded={:?}",
         r1.secs,
         r1.max_conc,
         r1.n503,
-        limits.optimal("127.0.0.1")
+        limits.recorded_optimal("127.0.0.1")
     );
     assert_eq!(
-        limits.optimal("127.0.0.1"),
+        limits.recorded_optimal("127.0.0.1"),
         None,
         "nothing learned under a limit"
     );

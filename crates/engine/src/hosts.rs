@@ -39,6 +39,14 @@ struct Learned {
     /// The connection count measured to give the best total speed
     /// (#1240 (1), the storage half of the closed PR #1318).
     optimal: Option<u32>,
+    /// Independent observations of the current `optimal` value
+    /// (proof-pack A2): like the cap's `seen`, an optimum applies
+    /// only after two agreeing observations — a single probe can be
+    /// poisoned by a busy moment, and an applied wrong value would
+    /// otherwise clamp every later download while the probe gate
+    /// (which opens only while no optimum applies) kept it from
+    /// ever being re-measured within its decay.
+    optimal_seen: u32,
     /// When the optimum was recorded (its own `OPTIMAL_DECAY` clock,
     /// separate from the cap's: recording an optimum must not extend a
     /// cap's life, and a cap expiring must not take a fresh optimum
@@ -62,9 +70,19 @@ impl Learned {
         !self.cap_live(now) && !self.optimal_live(now)
     }
 
-    /// The live optimum: the recorded count while its own decay lasts.
+    /// The recorded optimum: the measured count while its decay
+    /// lasts, whether or not it has been confirmed yet.
     fn live_optimal(&self, now: Instant) -> Option<u32> {
         self.optimal_live(now).then_some(self.optimal).flatten()
+    }
+
+    /// The applied optimum: recorded, live, and confirmed by
+    /// `NEEDED` agreeing observations (proof-pack A2). Only an
+    /// applied optimum may bound a download.
+    fn applied_optimal(&self, now: Instant) -> Option<u32> {
+        (self.optimal_seen >= NEEDED)
+            .then(|| self.live_optimal(now))
+            .flatten()
     }
 }
 
@@ -83,8 +101,28 @@ impl HostLimits {
         }
     }
 
-    /// The throughput-optimal connection count for `host`, if learned (#1240 (1)).
+    /// The throughput-optimal connection count for `host`, if one
+    /// applies (#1240 (1)): recorded and confirmed — see
+    /// `optimal_seen`. A merely recorded optimum is visible through
+    /// [`HostLimits::recorded_optimal`] but bounds nothing yet.
     pub fn optimal(&self, host: &str) -> Option<u32> {
+        let now = Instant::now();
+        let mut hosts = self.hosts.lock().unwrap();
+        match hosts.get(host) {
+            Some(l) if l.dead(now) => {
+                hosts.remove(host);
+                None
+            }
+            Some(l) => l.applied_optimal(now),
+            None => None,
+        }
+    }
+
+    /// The recorded throughput-optimal count for `host`, confirmed
+    /// or not (#1240 (1)). Diagnostics and tests read what a probe
+    /// measured through here; downloads are bounded by
+    /// [`HostLimits::optimal`] and [`HostLimits::limit_for`] only.
+    pub fn recorded_optimal(&self, host: &str) -> Option<u32> {
         let now = Instant::now();
         let mut hosts = self.hosts.lock().unwrap();
         match hosts.get(host) {
@@ -97,8 +135,14 @@ impl HostLimits {
         }
     }
 
-    /// Record a learned throughput-optimal connection count for `host`
-    /// (#1240 (1)). Never above a refusal cap the host is already known by.
+    /// Record a measured throughput-optimal connection count for
+    /// `host` (#1240 (1)). Never above a refusal cap the host is
+    /// already known by. Confirmation (proof-pack A2): recording the
+    /// same live value again confirms it; recording a different one
+    /// replaces the record and restarts confirmation at one
+    /// observation, so a single contradicting probe drops any
+    /// applied optimum back to unconfirmed instead of silently
+    /// becoming the new bound.
     pub fn record_optimal(&self, host: &str, optimal: u32) {
         let optimal = optimal.max(1);
         let now = Instant::now();
@@ -108,6 +152,7 @@ impl HostLimits {
             seen: 0,
             at: now,
             optimal: None,
+            optimal_seen: 0,
             optimal_at: None,
         });
         if !l.cap_live(now) {
@@ -117,11 +162,17 @@ impl HostLimits {
             l.seen = 0;
             l.at = now;
         }
-        l.optimal = Some(if l.cap_live(now) && l.seen >= NEEDED {
+        let value = if l.cap_live(now) && l.seen >= NEEDED {
             optimal.min(l.cap)
         } else {
             optimal
-        });
+        };
+        if l.live_optimal(now) == Some(value) {
+            l.optimal_seen += 1;
+        } else {
+            l.optimal = Some(value);
+            l.optimal_seen = 1;
+        }
         l.optimal_at = Some(now);
     }
 
@@ -140,7 +191,7 @@ impl HostLimits {
                 if l.cap_live(now) && l.seen >= NEEDED {
                     limit = limit.min(l.cap);
                 }
-                if let Some(opt) = l.live_optimal(now) {
+                if let Some(opt) = l.applied_optimal(now) {
                     limit = limit.min(opt);
                 }
                 limit.max(1)
@@ -171,17 +222,20 @@ impl HostLimits {
             seen: 0,
             at: now,
             optimal: None,
+            optimal_seen: 0,
             optimal_at: None,
         });
         if !l.cap_live(now) {
             // The cap half starts over on its own clock; a live optimum
             // is kept (it decays separately), a dead one is dropped.
             let keep = l.live_optimal(now);
+            let keep_seen = if keep.is_some() { l.optimal_seen } else { 0 };
             *l = Learned {
                 cap: working,
                 seen: 0,
                 at: now,
                 optimal: keep,
+                optimal_seen: keep_seen,
                 optimal_at: keep.and(l.optimal_at),
             };
         }
@@ -190,8 +244,13 @@ impl HostLimits {
         l.at = now;
         if l.seen >= NEEDED
             && let Some(opt) = l.live_optimal(now)
+            && opt > l.cap
         {
-            l.optimal = Some(opt.min(l.cap));
+            // The cap clamps the recorded optimum to a new value:
+            // that value was never itself observed, so its
+            // confirmation restarts (proof-pack A2).
+            l.optimal = Some(l.cap);
+            l.optimal_seen = 1;
         }
         (l.seen >= NEEDED).then_some(l.cap)
     }
@@ -208,9 +267,10 @@ impl HostLimits {
     }
 
     /// Everything learned, for display: (host, effective limit) — the
-    /// refusal cap, the learned optimal, or the stricter of the two, so a
-    /// learned optimum surfaces in the exceptions list as the sketch on
-    /// #1240 asked.
+    /// refusal cap, the applied (confirmed) optimal, or the stricter
+    /// of the two, so a confirmed optimum surfaces in the exceptions
+    /// list as the sketch on #1240 asked. An unconfirmed optimum is
+    /// not displayed: it is not in effect.
     pub fn learned(&self) -> Vec<(String, u32)> {
         let now = Instant::now();
         let hosts = self.hosts.lock().unwrap();
@@ -219,7 +279,7 @@ impl HostLimits {
             .filter(|(_, l)| !l.dead(now))
             .filter_map(|(h, l)| {
                 let cap = (l.cap_live(now) && l.seen >= NEEDED).then_some(l.cap);
-                match (cap, l.live_optimal(now)) {
+                match (cap, l.applied_optimal(now)) {
                     (Some(c), Some(o)) => Some((h.clone(), c.min(o))),
                     (Some(c), None) => Some((h.clone(), c)),
                     (None, Some(o)) => Some((h.clone(), o)),
@@ -255,14 +315,23 @@ mod tests {
         assert_eq!(h.learned(), vec![("x.org".to_owned(), 3)]);
     }
 
-    /// Ported from the closed PR #1318 (`throughput_optimal_limits_learning`).
+    /// Ported from the closed PR #1318 (`throughput_optimal_limits_learning`),
+    /// with the confirmation gate of proof-pack A2 added: one
+    /// observation records, two agreeing observations apply.
     #[test]
     fn throughput_optimal_limits_learning() {
         let h = HostLimits::default();
         assert_eq!(h.optimal("cdn.example.com"), None);
         assert_eq!(h.limit_for("cdn.example.com", 16), 16);
 
-        // Learning an optimal connection count (e.g. 2 for a fast CDN)
+        // One observation (e.g. 2 for a fast CDN) is only recorded.
+        h.record_optimal("cdn.example.com", 2);
+        assert_eq!(h.recorded_optimal("cdn.example.com"), Some(2));
+        assert_eq!(h.optimal("cdn.example.com"), None, "not yet confirmed");
+        assert_eq!(h.limit_for("cdn.example.com", 16), 16, "bounds nothing yet");
+        assert!(h.learned().is_empty(), "not in effect, not displayed");
+
+        // A second, agreeing observation applies it.
         h.record_optimal("cdn.example.com", 2);
         assert_eq!(h.optimal("cdn.example.com"), Some(2));
         assert_eq!(h.limit_for("cdn.example.com", 16), 2);
@@ -276,6 +345,37 @@ mod tests {
         h.refused("cdn.example.com", 1);
         assert_eq!(h.cap("cdn.example.com"), Some(1));
         assert_eq!(h.limit_for("cdn.example.com", 16), 1);
+    }
+
+    /// Proof-pack A2: a single observation never applies, and a
+    /// contradicting observation drops an applied optimum back to
+    /// unconfirmed instead of silently replacing the bound — the
+    /// wrong value can neither clamp later downloads on one reading
+    /// nor lock itself in against re-measurement.
+    #[test]
+    fn an_optimum_applies_only_after_two_agreeing_observations() {
+        let h = HostLimits::default();
+        h.record_optimal("x.org", 8);
+        assert_eq!(h.recorded_optimal("x.org"), Some(8));
+        assert_eq!(h.optimal("x.org"), None);
+        assert_eq!(h.limit_for("x.org", 16), 16);
+
+        h.record_optimal("x.org", 8);
+        assert_eq!(h.optimal("x.org"), Some(8));
+        assert_eq!(h.limit_for("x.org", 16), 8);
+
+        // One contradicting observation: the applied bound falls,
+        // the new value is only a fresh, unconfirmed record.
+        h.record_optimal("x.org", 4);
+        assert_eq!(h.recorded_optimal("x.org"), Some(4));
+        assert_eq!(h.optimal("x.org"), None);
+        assert_eq!(h.limit_for("x.org", 16), 16);
+        assert!(h.learned().is_empty());
+
+        // And it, too, needs a second agreeing observation.
+        h.record_optimal("x.org", 4);
+        assert_eq!(h.optimal("x.org"), Some(4));
+        assert_eq!(h.limit_for("x.org", 16), 4);
     }
 
     /// The DECAY split (arifrhm's ruling on #1240, 2026-11-28): the
@@ -293,6 +393,7 @@ mod tests {
                 seen: 2,
                 at: t0,
                 optimal: Some(4),
+                optimal_seen: 2,
                 optimal_at: Some(t0),
             },
         );
@@ -325,6 +426,7 @@ mod tests {
             l.at = Instant::now() - (DECAY + Duration::from_secs(60));
         }
         assert_eq!(h.cap("x.org"), None, "the cap decayed on its own clock");
+        h.record_optimal("x.org", 8);
         h.record_optimal("x.org", 8);
         assert_eq!(h.cap("x.org"), None, "the optimum did not revive the cap");
         assert_eq!(h.optimal("x.org"), Some(8), "not clamped by the dead cap");
