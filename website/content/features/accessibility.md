@@ -60,3 +60,12 @@ than the screen scrolls the rest.
 
 ![The main window's toolbar and categories in the High contrast theme](images/help/theme-high-contrast.webp)
 *The High contrast theme.*
+
+<!--@coming 0.6.0-->
+
+## Your own font and size
+
+Draw all of MDM's text in a font file of your own, at 75 to 150 percent, apart from zooming
+windows. Status and category icons are clearer in every look, and error marks no longer rely on
+colour alone. The Android app is read aloud by TalkBack, and its text follows the system font
+size.
