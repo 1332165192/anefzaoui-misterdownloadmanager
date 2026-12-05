@@ -2328,7 +2328,9 @@ mod tests {
                 println!(
                     "asked as {}: {}",
                     ua.as_deref().unwrap_or("yt-dlp's own"),
-                    result.as_ref().map_or_else(|e| e.to_string(), |_| "found".into())
+                    result
+                        .as_ref()
+                        .map_or_else(|e| e.to_string(), |_| "found".into())
                 );
                 asked.push(ua);
                 result
@@ -2346,7 +2348,10 @@ mod tests {
             .filter_map(|f| f["http_headers"]["User-Agent"].as_str().map(str::to_owned))
             .collect();
         println!("{} formats; their User-Agent: {sent:?}", sent.len());
-        assert!(!sent.is_empty() && sent.iter().all(|ua| *ua == list[0]), "{sent:?}");
+        assert!(
+            !sent.is_empty() && sent.iter().all(|ua| *ua == list[0]),
+            "{sent:?}"
+        );
     }
 
     /// Live (#2557): `MDM_LIVE_YTDLP=<yt-dlp> MDM_LIVE_PAGE=<TikTok video page> cargo test -p
