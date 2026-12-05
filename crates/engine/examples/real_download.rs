@@ -16,12 +16,18 @@ async fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
     if args.is_empty() {
         println!("Mister Download Manager (MDM) - Real URL Download Benchmark");
-        println!("Usage: cargo run -p mdm-engine --example real_download -- <url> [max_connections]");
+        println!(
+            "Usage: cargo run -p mdm-engine --example real_download -- <url> [max_connections]"
+        );
         println!("\nExamples:");
         println!("  # Cloudflare 25MB test file:");
-        println!("  cargo run -p mdm-engine --example real_download -- \"https://speed.cloudflare.com/__down?bytes=25000000\"");
+        println!(
+            "  cargo run -p mdm-engine --example real_download -- \"https://speed.cloudflare.com/__down?bytes=25000000\""
+        );
         println!("  # OVH 10MB test file:");
-        println!("  cargo run -p mdm-engine --example real_download -- \"https://proof.ovh.net/files/10Mb.dat\"");
+        println!(
+            "  cargo run -p mdm-engine --example real_download -- \"https://proof.ovh.net/files/10Mb.dat\""
+        );
         return;
     }
 
@@ -38,7 +44,10 @@ async fn main() {
     println!("==========================================================================");
 
     // Run 1: Static / Unconstrained run (Simulating default 16 connections)
-    println!("\n▶️  [Pass 1] Running with Default Static Connections (Cap: {})...", max_conns);
+    println!(
+        "\n▶️  [Pass 1] Running with Default Static Connections (Cap: {})...",
+        max_conns
+    );
     let fresh_limits = Arc::new(HostLimits::default());
     let res1 = run_download(url_str, max_conns, fresh_limits.clone()).await;
 
@@ -54,28 +63,39 @@ async fn main() {
     println!("\n==========================================================================");
     println!("📊 Real URL Download Benchmark Results");
     println!("==========================================================================");
-    println!("{:<28} | {:<10} | {:<12} | {:<11} | {:<12}",
-             "Strategy", "Time (s)", "Speed (MB/s)", "Final Conns", "Learned Cap");
+    println!(
+        "{:<28} | {:<10} | {:<12} | {:<11} | {:<12}",
+        "Strategy", "Time (s)", "Speed (MB/s)", "Final Conns", "Learned Cap"
+    );
     println!("--------------------------------------------------------------------------");
 
-    println!("{:<28} | {:<10.2} | {:<12.2} | {:<11} | {:<12}",
-             "Pass 1: Static (16 conns)",
-             res1.duration.as_secs_f64(),
-             res1.avg_speed_mb_s,
-             res1.max_observed_conns,
-             fresh_limits.limit_for(&host, max_conns));
+    println!(
+        "{:<28} | {:<10.2} | {:<12.2} | {:<11} | {:<12}",
+        "Pass 1: Static (16 conns)",
+        res1.duration.as_secs_f64(),
+        res1.avg_speed_mb_s,
+        res1.max_observed_conns,
+        fresh_limits.limit_for(&host, max_conns)
+    );
 
-    println!("{:<28} | {:<10.2} | {:<12.2} | {:<11} | {:<12}",
-             "Pass 2: Learned (2 conns)",
-             res2.duration.as_secs_f64(),
-             res2.avg_speed_mb_s,
-             res2.max_observed_conns,
-             adaptive_limits.limit_for(&host, max_conns));
+    println!(
+        "{:<28} | {:<10.2} | {:<12.2} | {:<11} | {:<12}",
+        "Pass 2: Learned (2 conns)",
+        res2.duration.as_secs_f64(),
+        res2.avg_speed_mb_s,
+        res2.max_observed_conns,
+        adaptive_limits.limit_for(&host, max_conns)
+    );
 
     let speed_diff = ((res2.avg_speed_mb_s - res1.avg_speed_mb_s) / res1.avg_speed_mb_s) * 100.0;
     let sign = if speed_diff >= 0.0 { "+" } else { "" };
-    println!("👉 Speed Delta: {}{:.1}% | Socket Streams Saved: {}",
-             sign, speed_diff, res1.max_observed_conns.saturating_sub(res2.max_observed_conns));
+    println!(
+        "👉 Speed Delta: {}{:.1}% | Socket Streams Saved: {}",
+        sign,
+        speed_diff,
+        res1.max_observed_conns
+            .saturating_sub(res2.max_observed_conns)
+    );
     println!("==========================================================================");
 }
 
@@ -139,7 +159,10 @@ async fn run_download(url: &str, max_conns: u32, limits: Arc<HostLimits>) -> Dow
         }
 
         if matches!(snap.state, State::Done) {
-            println!("] 100% DONE ({:.2} MB)", total_downloaded as f64 / 1024.0 / 1024.0);
+            println!(
+                "] 100% DONE ({:.2} MB)",
+                total_downloaded as f64 / 1024.0 / 1024.0
+            );
             break;
         }
 

@@ -66,7 +66,10 @@ async fn run_ceiling(ceiling: u32, seed: u64) {
     };
     let dir = tempfile::tempdir().unwrap();
     let req = Request {
-        url: s.url(&format!("/gen/64M/c.bin?seed={seed}")).parse().unwrap(),
+        url: s
+            .url(&format!("/gen/64M/c.bin?seed={seed}"))
+            .parse()
+            .unwrap(),
         headers: Default::default(),
         dest: Destination::Dir(dir.path().to_owned()),
     };

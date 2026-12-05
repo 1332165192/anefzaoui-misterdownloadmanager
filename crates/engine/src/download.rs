@@ -5451,10 +5451,13 @@ async fn supervise(ctx: Arc<Ctx>, first: Option<Body>) -> Result<(), Error> {
         ctx.shared
             .event(format!("{host} allows {cap} connection(s) (learned)"));
     } else if let Some(opt) = learned_opt.filter(|c| *c < wanted) {
-        ctx.shared
-            .event(format!("{host} optimal throughput at {opt} connection(s) (learned)"));
+        ctx.shared.event(format!(
+            "{host} optimal throughput at {opt} connection(s) (learned)"
+        ));
     }
-    let max = limits.as_ref().map_or(wanted, |h| h.limit_for(&host, wanted));
+    let max = limits
+        .as_ref()
+        .map_or(wanted, |h| h.limit_for(&host, wanted));
     // A small file starts with fewer connections (one per INITIAL_PIECE): opened all at once
     // they would cut it into slivers and fetch some twice (benchmark 2026-10-30: 256 KiB took
     // 13-19 requests; IDM, which ramps up in waves, took 4). Later splits still go down to

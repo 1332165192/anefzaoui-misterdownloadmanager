@@ -118,14 +118,18 @@ async fn probe_a_per_conn_rate() {
         r1.secs, r1.max_conc, r1.n503, opt, r2.secs, r2.max_conc, r2.n503
     );
     assert_eq!(opt, Some(8), "the ceiling paid at every step");
-    assert_eq!(r2.max_conc, 8, "the second download starts at the learned count");
+    assert_eq!(
+        r2.max_conc, 8,
+        "the second download starts at the learned count"
+    );
     // The first download pays the stepping (windows at 2 and 4 before 8);
     // the second runs at the learned count from the start. The margin is
     // seconds, not a photo finish.
     assert!(
         r2.secs < r1.secs,
         "second ({:.2}s) should beat first ({:.2}s)",
-        r2.secs, r1.secs
+        r2.secs,
+        r1.secs
     );
 }
 
@@ -212,7 +216,11 @@ async fn probe_d_speed_limit() {
         r1.n503,
         limits.optimal("127.0.0.1")
     );
-    assert_eq!(limits.optimal("127.0.0.1"), None, "nothing learned under a limit");
+    assert_eq!(
+        limits.optimal("127.0.0.1"),
+        None,
+        "nothing learned under a limit"
+    );
     assert!(
         r1.secs > 7.0,
         "the limit really applied: {:.2}s for 16 MiB at 2 MiB/s",

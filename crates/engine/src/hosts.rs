@@ -188,7 +188,9 @@ impl HostLimits {
         l.cap = l.cap.max(working);
         l.seen += 1;
         l.at = now;
-        if l.seen >= NEEDED && let Some(opt) = l.live_optimal(now) {
+        if l.seen >= NEEDED
+            && let Some(opt) = l.live_optimal(now)
+        {
             l.optimal = Some(opt.min(l.cap));
         }
         (l.seen >= NEEDED).then_some(l.cap)

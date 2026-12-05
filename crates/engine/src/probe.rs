@@ -444,7 +444,10 @@ mod tests {
         // At the start count of 2 and the reference 1 MiB/s a connection,
         // the warmup-plus-one-window horizon is 5 s ≈ 10 MiB of work.
         assert!(!worth_probing(4 << 20, 2), "a 4 MiB file ends unjudged");
-        assert!(!worth_probing(10 << 20, 2), "exactly the horizon is not enough");
+        assert!(
+            !worth_probing(10 << 20, 2),
+            "exactly the horizon is not enough"
+        );
         assert!(worth_probing((10 << 20) + 1, 2));
         assert!(worth_probing(64 << 20, 2));
         assert!(!worth_probing(0, 2), "an unknown length is never probed");
@@ -493,7 +496,10 @@ mod tests {
         drive(&mut p, t0, 12, &rates);
         assert_eq!(p.settled(), Some(2));
         p.void();
-        assert_eq!(p.on_tick(t0 + 13 * S, 100 << 20, false, u64::MAX), Act::None);
+        assert_eq!(
+            p.on_tick(t0 + 13 * S, 100 << 20, false, u64::MAX),
+            Act::None
+        );
         assert_eq!(p.finish(t0 + 13 * S), None);
         assert_eq!(p.should_record(t0 + 13 * S + STEADY, true), None);
     }
