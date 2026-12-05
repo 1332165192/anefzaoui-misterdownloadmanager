@@ -575,6 +575,10 @@ Everything below ships together, in version 0.6.0, the next release.
 
 - ✅ Tests: the browser popup's icon test waits for the system's answer instead of a 5-second clock
 
+- ✅ Android: TikTok videos download from a page open in MDM's own browser; yt-dlp reads pages
+  as a computer, not as the phone's browser
+  ([#2557](https://github.com/anefzaoui/misterdownloadmanager/issues/2557))
+
 - ✅ Android: one outlined text box everywhere, its name on its top edge, errors under it
   ([#2466](https://github.com/anefzaoui/misterdownloadmanager/issues/2466))
 
