@@ -55,7 +55,7 @@ fn max_concurrent(log: &[LogEntry]) -> usize {
         .unwrap_or(0) as usize
 }
 
-async fn run_ceiling(ceiling: u32, seed: u64) {
+async fn run_ceiling(ceiling: u32, seed: u64, mib: u64) {
     let s = server("rate=1M").await;
     let limits = Arc::new(mdm_engine::hosts::HostLimits::default());
     let opts = Options {
@@ -67,7 +67,7 @@ async fn run_ceiling(ceiling: u32, seed: u64) {
     let dir = tempfile::tempdir().unwrap();
     let req = Request {
         url: s
-            .url(&format!("/gen/64M/c.bin?seed={seed}"))
+            .url(&format!("/gen/{mib}M/c.bin?seed={seed}"))
             .parse()
             .unwrap(),
         headers: Default::default(),
@@ -79,13 +79,13 @@ async fn run_ceiling(ceiling: u32, seed: u64) {
         .await
         .expect("download succeeds");
     let secs = t.elapsed().as_secs_f64();
-    assert!(content_ok(&out.path, seed, 64 << 20), "content mismatch");
+    assert!(content_ok(&out.path, seed, mib << 20), "content mismatch");
     tokio::time::timeout(std::time::Duration::from_secs(20), s.settled())
         .await
         .expect("every request ends");
     let log = s.log();
     println!(
-        "CEILING {ceiling} rate=1M 64MiB: {:.2}s max_conc={} 503={} recorded={:?}",
+        "CEILING {ceiling} rate=1M {mib}MiB: {:.2}s max_conc={} 503={} recorded={:?}",
         secs,
         max_concurrent(&log),
         log.iter().filter(|e| e.status == 503).count(),
@@ -99,10 +99,27 @@ async fn run_ceiling(ceiling: u32, seed: u64) {
 
 #[tokio::test]
 async fn ceiling_16_climb() {
-    run_ceiling(16, 61).await;
+    run_ceiling(16, 61, 64).await;
 }
 
 #[tokio::test]
 async fn ceiling_32_climb() {
-    run_ceiling(32, 62).await;
+    run_ceiling(32, 62, 64).await;
+}
+
+/// The 256 MiB tier of the ceiling question (fullrun §4.4 follow-up):
+/// at 64 MiB the remaining-work gate binds before the ceiling does,
+/// so 16 and 32 both settle at 8 and the tier cannot tell whether
+/// stepping would climb past 8 given room. At 256 MiB each step has
+/// a window's worth of work left for far longer. Ignored by
+/// default: one pass is three 256 MiB lab downloads (minutes); run
+/// explicitly with `--ignored` when gathering ceiling evidence.
+/// The numbers feed the safety-cap question for the maintainer
+/// (fullrun §4.5); nothing in the engine reads them.
+#[tokio::test]
+#[ignore]
+async fn ceiling_256m_climb() {
+    run_ceiling(8, 71, 256).await;
+    run_ceiling(16, 72, 256).await;
+    run_ceiling(32, 73, 256).await;
 }
