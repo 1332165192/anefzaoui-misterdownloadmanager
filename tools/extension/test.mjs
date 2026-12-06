@@ -8,6 +8,7 @@ import { fileURLToPath } from "node:url";
 import vm from "node:vm";
 import assert from "node:assert/strict";
 import { WORK_MARKER, prepareWorkDir, validateWorkDir } from "./e2e.mjs";
+import { checkCompat, findUnguarded, MIN as COMPAT_MIN } from "./compat.mjs";
 
 // A file's text with LF line endings: a Windows checkout (core.autocrlf=true) hands us CRLF, and
 // the tests slice and match sources, JSON and locales by "\n".
@@ -7664,6 +7665,89 @@ const until = async (what, ms, check) => {
   }
   ok("#2639: e2e refuses unsafe or unmarked E2E_WORK folders and writes its marker when creating work");
 }
+
+// Windows 7's last browsers (Chrome and Edge 109, Firefox ESR 115) and the forks on them: the
+// manifests take them, and nothing in extension/ uses a feature newer than them without its own
+// fallback (tools/extension/compat.mjs lists each one and the fallback it needs).
+{
+  const chromeManifest = JSON.parse(readText("../../extension/manifest.json"));
+  const firefoxManifest = JSON.parse(readText("../../extension/manifest.firefox.json"));
+  assert.equal(chromeManifest.minimum_chrome_version, String(COMPAT_MIN.chrome), "Chrome and Edge 109 (Windows 7's last) take it");
+  const gecko = firefoxManifest.browser_specific_settings.gecko;
+  assert.equal(gecko.strict_min_version, `${COMPAT_MIN.firefox}.0`, "Firefox ESR 115 (Windows 7's last) takes it");
+  // AMO wants the data-collection declaration on every new version; Firefox before 140 ignores
+  // the key (the linter only warns about it with a lower strict_min_version).
+  assert.deepEqual(gecko.data_collection_permissions, { required: ["none"] }, "AMO's data-collection declaration kept");
+  ok("the manifests take Chrome 109 and Firefox 115");
+
+  assert.deepEqual(checkCompat(), [], "every newer feature used falls back");
+  // The checker finds what it should: a use without its fallback, and passes the same with it.
+  const bad = (text, kind) => findUnguarded(text, kind, "x").length;
+  assert.equal(bad("const a = list.toSorted((x, y) => x - y);", "js"), 1, "toSorted (Chrome 110)");
+  assert.equal(bad("// list.toSorted() in a comment\nconst s = 'x';", "js"), 0, "a comment's words aren't code");
+  assert.equal(bad("const groups = Object.groupBy(list, f);", "js"), 1, "Object.groupBy");
+  assert.equal(bad("const { promise } = Promise.withResolvers();", "js"), 1, "Promise.withResolvers");
+  assert.equal(bad("const re = /[\\p{L}--\\p{Ll}]/v;", "js"), 1, "the RegExp v flag");
+  assert.equal(bad("const re = /[\\p{L}]/gu;", "js"), 0, "the u flag is old enough");
+  assert.equal(bad('if (el.matches(":popover-open")) el.hidePopover();', "js"), 2, "popover, no try, no test");
+  assert.equal(bad('function f(el) {\n  if (typeof el.hidePopover !== "function") return;\n  try {\n    if (el.matches(":popover-open")) el.hidePopover();\n  } catch {}\n}', "js"), 0, "popover with its test and try");
+  assert.equal(bad("action.setBadgeTextColor({ color: '#fff' });", "js"), 1, "setBadgeTextColor (Chrome 110)");
+  assert.equal(bad("if (action.setBadgeTextColor) action.setBadgeTextColor({ color: '#fff' });", "js"), 0, "setBadgeTextColor tested first");
+  assert.equal(bad('ext.scripting.executeScript({ target, world: "MAIN", func });', "js"), 1, "world MAIN (Firefox 128) outside try");
+  assert.equal(bad("chrome.sidePanel.open({ windowId });", "js"), 1, "sidePanel without a test");
+  assert.equal(bad(".a { color: color-mix(in srgb, red 50%, blue); }", "css"), 1, "color-mix (Chrome 111)");
+  assert.equal(bad("@supports (color: color-mix(in srgb, red, red)) { .a { color: color-mix(in srgb, red 50%, blue); } }", "css"), 0, "color-mix under @supports");
+  assert.equal(bad(".a:has(b) { outline: 0; }", "css"), 1, ":has() (Firefox 121) without a fallback");
+  assert.equal(bad(".a:has(b) { outline: 0; }\n@supports not selector(:has(a)) { .b { outline: 0; } }", "css"), 0, ":has() with its fallback");
+  assert.equal(bad(".a { color: red; & .b { color: blue; } }", "css"), 1, "nesting (Chrome 112, Firefox 117)");
+  assert.equal(bad(".a { color: light-dark(#000, #fff); }", "css"), 1, "light-dark()");
+  assert.equal(bad(".a { scrollbar-color: red transparent; }", "css"), 1, "scrollbar-color (Chrome 121) without its fallback");
+  assert.equal(bad(".a { text-wrap: balance; }", "css"), 0, "text-wrap is only an enhancement");
+  assert.equal(bad('<div id="menu" popover></div>', "html"), 1, "the popover attribute (Firefox 125)");
+  ok("no feature newer than Chrome 109 and Firefox 115 without its fallback");
+
+  // The popup's worked-out colours (Chrome 109 and 110 have no color-mix()) are still the mixes of
+  // its palette, in both schemes.
+  const css = readText("../../extension/popup.css");
+  const scheme = (block) => Object.fromEntries([...block.matchAll(/--([\w-]+):\s*([^;]+);/g)].map((m) => [m[1], m[2].trim()]));
+  const light = scheme(css.slice(css.indexOf(":root {"), css.indexOf("}", css.indexOf(":root {"))));
+  const darkAt = css.indexOf(":root {", css.indexOf("prefers-color-scheme: dark"));
+  const dark = { ...light, ...scheme(css.slice(darkAt, css.indexOf("}", darkAt))) };
+  const rgb = (c) => {
+    const hex = /^#([0-9a-f]{6})$/i.exec(c);
+    if (hex) return [0, 2, 4].map((i) => parseInt(hex[1].slice(i, i + 2), 16)).concat(1);
+    const f = /^rgba?\(([^)]+)\)$/.exec(c);
+    const v = f[1].split(",").map(Number);
+    return v.length === 3 ? [...v, 1] : v;
+  };
+  const mix = (a, p, b) => rgb(a).slice(0, 3).map((x, i) => Math.round(x * p + rgb(b)[i] * (1 - p)));
+  const fade = (a, p) => [...rgb(a).slice(0, 3), p];
+  for (const [name, v] of [["light", light], ["dark", dark]]) {
+    const want = {
+      "btn-under": mix(v.control, 0.7, v["control-under"]),
+      "btn-hover": mix(v.surface, 0.92, v.text),
+      "btn-press": mix(v.surface, 0.88, v.text),
+      "bad-hover": mix(v.bad, 0.88, "#000000"),
+      "bad-line": fade(v.bad, 0.3),
+      "thumb-rest": fade(v["text-2"], 0.55),
+      "thumb-hover": fade(v["text-2"], 0.85),
+      "name-line": fade(v.text, 0.4),
+    };
+    for (const [token, color] of Object.entries(want)) {
+      const got = rgb(v[token]);
+      assert.deepEqual(color.length === 3 ? got.slice(0, 3) : got, color, `${name}: --${token} is its mix`);
+    }
+  }
+  // The video button's thumb: its --tx2 at 55 % and 85 %, light and dark.
+  const sheet = readText("../../extension/video.js");
+  for (const [tx2, rest, hover] of [...sheet.matchAll(/--tx2: (#[0-9a-f]{6});[\s\S]*?--thumb-rest: (rgba\([^)]+\)); --thumb-hover: (rgba\([^)]+\));/gi)].map((m) => m.slice(1))) {
+    assert.deepEqual(rgb(rest), fade(tx2, 0.55), `video button: --thumb-rest follows --tx2 ${tx2}`);
+    assert.deepEqual(rgb(hover), fade(tx2, 0.85), `video button: --thumb-hover follows --tx2 ${tx2}`);
+  }
+  assert.equal([...sheet.matchAll(/--thumb-rest:/g)].length, 2, "the video button's thumb, light and dark");
+  ok("the colours worked out for browsers without color-mix()");
+}
+
 assert.deepEqual(complaints, [], "nothing written to the console as an error or warning");
 
 console.log(`extension: ${passed} checks passed`);

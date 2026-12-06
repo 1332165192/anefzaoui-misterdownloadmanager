@@ -354,8 +354,9 @@ right-to-left window.
   other addresses of the same file, and parts come from all of them at once, each checked to be
   the same file first ([how](docs/connections-and-speed.md#mirrors)).
 - **Catches downloads from Firefox, Chrome, Edge, Brave, Opera, Vivaldi and Helium** (the
-  extension is on Firefox Add-ons and the Chrome Web Store), and gives them back to the browser
-  when MDM isn't running. Its toolbar button finds **all the images on a page**, at the largest
+  extension is on Firefox Add-ons and the Chrome Web Store; from Chrome and Edge 109 and Firefox
+  ESR 115, Windows 7's last browsers, on), and gives them back to the browser when MDM isn't
+  running. Its toolbar button finds **all the images on a page**, at the largest
   size the page lists, filtered by size and type, and sends them to the Link grabber; the
   right-click menu's **Download all links** brings the page's pictures too, hidden until you ask.
 - **Downloads videos** from web pages (a button appears just above the video, never over the picture, on many pages before it plays, dark or light as the site is; playlists,
