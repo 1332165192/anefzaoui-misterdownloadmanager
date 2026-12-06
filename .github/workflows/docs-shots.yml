@@ -145,6 +145,10 @@ jobs:
           tools\lab\docs-shots.ps1 -Exe $exe -Server $srv -Torrent $torrent -Work $work -At $at @net -OutDir "$out\docs"
           tools\lab\docs-shots.ps1 -Exe $exe -Server $srv -Torrent $torrent -Work $work -At $at @net -Dark -OutDir "$out\site-dark"
           tools\lab\docs-shots.ps1 -Exe $exe -Server $srv -Work $work -At $at @net -OutDir "$out\docs" -Lang ar -Only arabic-main
+          tools\lab\docs-shots.ps1 -Exe $exe -Server $srv -Work $work -At $at @net -OutDir "$out\lang-de" -Lang de -Only options-connection
+          tools\lab\docs-shots.ps1 -Exe $exe -Server $srv -Work $work -At $at @net -Dark -OutDir "$out\lang-de-dark" -Lang de -Only options-connection
+          tools\lab\docs-shots.ps1 -Exe $exe -Server $srv -Work $work -At $at @net -OutDir "$out\lang-ar" -Lang ar -Only options-connection
+          tools\lab\docs-shots.ps1 -Exe $exe -Server $srv -Work $work -At $at @net -Dark -OutDir "$out\lang-ar-dark" -Lang ar -Only options-connection
           # A video's and a torrent's progress window (with the torrent's Pieces tab), light and dark.
           $bin = "target\debug"
           # One that fails is reported, and the help pages' pictures are still taken.
