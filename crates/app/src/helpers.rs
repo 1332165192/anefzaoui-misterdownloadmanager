@@ -1858,6 +1858,9 @@ impl Programs {
             }
         } else if available {
             crate::i18n::t("Not installed yet").to_owned()
+        } else if mdm_tools::update::WINDOWS_7 {
+            // i18n: Helpers, Windows 7: no JavaScript runtime yet; MDM's yt-dlp for Windows 7 brings QuickJS (a program's name) with it
+            crate::i18n::t("QuickJS comes with MDM's yt-dlp for Windows 7").to_owned()
         } else {
             // i18n: Video helpers: MDM can't download Node.js on this system (an unusual processor); Node.js and Deno are program names; "Use another program" is the button below
             crate::i18n::t(

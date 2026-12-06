@@ -916,7 +916,7 @@ mod tests {
             text.starts_with("MDM's list of checked yt-dlp builds could not be downloaded")
                 && text.contains("github.com")
                 && text.contains("404"),
-            "{text}"
+            "the list's download failure isn't worded as expected"
         );
         for (why, says) in [
             (L::Unsigned, "isn't signed by MDM's key"),
@@ -932,9 +932,13 @@ mod tests {
             (L::NotListed, "the downloaded yt-dlp isn't the build"),
         ] {
             let e = list(why);
+            // Fixed words in the failure message: the error's own text never goes to a log.
             assert!(tools(&e).contains(says), "{says:?} isn't said");
             let advice = tools_advice(&e, "yt-dlp").unwrap();
-            assert!(advice.contains("Use another program"), "{advice}");
+            assert!(
+                advice.contains("Use another program"),
+                "the advice for {says:?} doesn't offer another program"
+            );
         }
     }
 

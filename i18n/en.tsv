@@ -5003,6 +5003,9 @@
 #. text in the Download video window; text in videophone.rs
 #. choice in Download video's Part: cut where the video has a keyframe, the streams copied as they are (fast; it may start a little before From)
 	Quick cut, at keyframes	Quick cut, at keyframes
+#. text in helpers.rs
+#. Helpers, Windows 7: no JavaScript runtime yet; MDM's yt-dlp for Windows 7 brings QuickJS (a program's name) with it
+	QuickJS comes with MDM's yt-dlp for Windows 7	QuickJS comes with MDM's yt-dlp for Windows 7
 #. item in the Categories tree in phonetorrent.rs
 	ratio	ratio
 #. text in the Options window
