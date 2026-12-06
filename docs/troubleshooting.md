@@ -50,7 +50,7 @@ Its archive's test found files in it that don't read back whole ([Testing archiv
 
 - Check that the Speed Limiter is off: **Downloads → Speed Limiter → Turn off**. Also look at **Downloads → Speed Limiter → Settings... → Limit all downloads together to**, which applies even with the limiter off.
 - Check the download's own **Speed Limiter** tab in its progress window.
-- Check **Options → Connection**. A low **Default max. conn. number**, or an exception for the server, means fewer connections. Rows marked **(auto)** are servers that refused more connections; MDM can't do more there.
+- Check **Options → Connection**. A low **Default max. conn. number**, or an exception for the server, means fewer connections. Rows marked **(auto)** are servers that refused more connections (MDM can't do more there) or, with **Learn the best number of connections for each server** on, the number a server was fastest with; untick that option to forget them.
 - Check **Download limits** in the Scheduler. When the limit is reached, downloads wait with **Waiting: the download limit is reached (Scheduler)**.
 
 ## The browser doesn't send downloads to MDM

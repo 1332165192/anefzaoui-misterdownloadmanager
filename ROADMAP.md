@@ -583,6 +583,12 @@ Bug fixes from the first days of 0.5.0, a Safari extension, and more file types.
 
 Everything below ships together, in version 0.6.0, the next release.
 
+- ✅ Options → Connection → **Learn the best number of connections for each server** (off by
+  default): a server's large files start with 2 connections and add more while that is faster;
+  the number found fastest twice is used for that server, never above the user's own number,
+  kept in its own small file in the data folder (thanks to
+  [@Hitsuji-mememe](https://github.com/Hitsuji-mememe) and [@arifrhm](https://github.com/arifrhm))
+  ([#1240](https://github.com/anefzaoui/misterdownloadmanager/issues/1240))
 - ✅ The screenshots' demo ZIP is a real archive, so the list in the pictures no longer shows it
   as Damaged after the archive test ([#1661](https://github.com/anefzaoui/misterdownloadmanager/issues/1661))
 

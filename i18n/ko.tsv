@@ -539,6 +539,10 @@
 #. an error: a server on this computer redirected the download to the internet, which would not go through the chosen network adapter; {adapter} its name
 #, machine
 	a server on this computer sent the download elsewhere, which would not go through {adapter}	이 컴퓨터의 서버가 다운로드를 다른 곳으로 보냈습니다. {adapter}를 통해 전송되지 않습니다.
+#. text in the Options window
+#. hover help of the checkbox "Learn the best number of connections for each server"
+#, machine
+	A server's first downloads start with 2 connections and add more while that makes them faster. The fastest number is then used for that server, never more than set here. Turning this off forgets what was learned.	서버의 첫 다운로드는 연결 2개로 시작하여 속도가 빨라지는 동안 더 추가합니다. 그런 다음 해당 서버에는 가장 빠른 연결 수가 사용되며 여기에 설정된 수를 초과하지 않습니다. 이 기능을 끄면 학습된 내용이 지워집니다.
 #. text in the Options window; text in phonesettings.rs
 #. Import settings: why the settings that run a program (the 7-Zip program, yt-dlp's own config) are not ticked when the review opens
 #, machine
@@ -4157,6 +4161,11 @@
 #. text in the Options window
 #, machine
 	Launch Mister Download Manager on startup	시작 시 Mister Download Manager 실행
+#. checkbox in the Options window; text in phoneoptions.rs; text in settingsnames.rs
+#. checkbox under the number of connections: MDM tries more connections on each server's downloads and keeps the number that was fastest
+#. Import settings: Options → Connection: MDM measures how many connections each server is fastest with
+#, machine
+	Learn the best number of connections for each server	서버별 최적의 연결 수 학습
 #. text in phonefiletree.rs
 #. the phone's torrent files: a button that leaves out every file the search and the kind filter show
 #, machine

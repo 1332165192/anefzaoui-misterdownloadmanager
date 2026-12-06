@@ -75,9 +75,21 @@ MDM splits a file into parts and downloads them over several connections at once
 - A connection that is far slower than the others is dropped and opened again. So is one that goes quiet for about 2 seconds while the others still receive data (waiting for a busy disk doesn't count as quiet).
 - Near the end, a connection with nothing left to do waits and takes over the last part of a connection that has gone quiet, so the download doesn't sit at 99% until that one wakes up.
 - Some servers allow only a few connections. MDM notices this and stops asking that server for more. What it has learned shows in **Options → Connection** under **Exceptions**, marked **(auto)**.
+- With **Learn the best number of connections for each server** on, MDM also finds how many connections each server is fastest with, and uses that number there (see [below](#learning-each-servers-best-number-of-connections)).
 - You can set a number for a server yourself: **Options → Connection → New**, then type the server's name and the number of connections. `*` stands for any text: `*.example.com` is every subdomain of example.com (not example.com itself), `files*.example.net` every server whose name starts so. When several exceptions name a server, the first one in the list counts.
 
 Each connection writes straight into the file's place on disk, in a part file named `<name>.mdm.part` next to the final file. When every part is done, MDM checks the size and renames it. There is no temporary folder and no joining step at the end.
+
+### Learning each server's best number of connections
+
+More connections aren't always faster: many servers and lines give the same speed to 2 connections as to 8, and some refuse the extra ones. With **Options → Connection → Learn the best number of connections for each server** ticked (on a phone, **Settings → Connection**), MDM measures it. It is off by default.
+
+- A large file from a server MDM knows nothing about yet starts with 2 connections. Every few seconds, while adding connections still makes the download faster, MDM doubles them (2, then 4, then 8), never past the number set in **Options → Connection** or the server's exception. When doubling brings nothing more, the number before it is that server's best.
+- Once two downloads from a server found the same best number, its next downloads use it from the start. The download's log says so ("is fastest at 2 connection(s) (learned)"), and the server shows under **Exceptions**, marked **(auto)**.
+- A number that only climbed to your setting isn't kept: it would hold the server back if you later allowed more. Your number and your exceptions always stay the most a download uses; a site with its own number (an exception or a site rule) is left as you set it.
+- Nothing is measured where the speed wouldn't be the server's: under a speed limit, through a debrid service, for a download a web page's form started, while another download is running, or when a stopped download resumes. Small files aren't measured either.
+- A server that starts refusing connections forgets what was learned for it, and every learned number is measured again after a week.
+- What MDM learns is kept in a small file of its own in its data folder, `hosts.json` (the 500 servers used last), never in the settings file or the settings export: it belongs to this computer and its line. Turning the option off forgets it.
 
 ## Site rules
 

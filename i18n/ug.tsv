@@ -539,6 +539,10 @@
 #. an error: a server on this computer redirected the download to the internet, which would not go through the chosen network adapter; {adapter} its name
 #, machine
 	a server on this computer sent the download elsewhere, which would not go through {adapter}	بۇ كومپيۇتېردىكى مۇلازىمېتىر چۈشۈرۈشنى باشقا جايغا يۆتكىدى، بۇ {adapter} ئارقىلىق يۆتكەلمەيدۇ
+#. text in the Options window
+#. hover help of the checkbox "Learn the best number of connections for each server"
+#, machine
+	A server's first downloads start with 2 connections and add more while that makes them faster. The fastest number is then used for that server, never more than set here. Turning this off forgets what was learned.	مۇلازىمېتىرنىڭ دەسلەپكى چۈشۈرۈشلىرى 2 ئۇلىنىش بىلەن باشلىنىدۇ ۋە ئۇلىنىش قوشۇش سۈرئەتنى ئاشۇرغاندا يەنە ئۇلىنىش قوشۇلىدۇ. ئاندىن شۇ مۇلازىمېتىر ئۈچۈن ئەڭ تېز بولغان ئۇلىنىش سانى ئىشلىتىلىدۇ، بۇ سان ھەرگىز بۇ يەردە بەلگىلەنگەندىن ئېشىپ كەتمەيدۇ. بۇنى تاقىسىڭىز ئۆگىنىلگەن سان ئۇنتۇلىدۇ.
 #. text in the Options window; text in phonesettings.rs
 #. Import settings: why the settings that run a program (the 7-Zip program, yt-dlp's own config) are not ticked when the review opens
 #, machine
@@ -4157,6 +4161,11 @@
 #. text in the Options window
 #, machine
 	Launch Mister Download Manager on startup	قوزغىتىشتا Mister Download Manager نى ئىجرا قىلىش
+#. checkbox in the Options window; text in phoneoptions.rs; text in settingsnames.rs
+#. checkbox under the number of connections: MDM tries more connections on each server's downloads and keeps the number that was fastest
+#. Import settings: Options → Connection: MDM measures how many connections each server is fastest with
+#, machine
+	Learn the best number of connections for each server	ھەر بىر مۇلازىمېتىر ئۈچۈن ئەڭ مۇۋاپىق ئۇلىنىش سانىنى ئۆگىنىۋالسۇن
 #. text in phonefiletree.rs
 #. the phone's torrent files: a button that leaves out every file the search and the kind filter show
 #, machine

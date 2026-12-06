@@ -443,6 +443,9 @@
 #. text in errors.rs
 #. an error: a server on this computer redirected the download to the internet, which would not go through the chosen network adapter; {adapter} its name
 	a server on this computer sent the download elsewhere, which would not go through {adapter}	a server on this computer sent the download elsewhere, which would not go through {adapter}
+#. text in the Options window
+#. hover help of the checkbox "Learn the best number of connections for each server"
+	A server's first downloads start with 2 connections and add more while that makes them faster. The fastest number is then used for that server, never more than set here. Turning this off forgets what was learned.	A server's first downloads start with 2 connections and add more while that makes them faster. The fastest number is then used for that server, never more than set here. Turning this off forgets what was learned.
 #. text in the Options window; text in phonesettings.rs
 #. Import settings: why the settings that run a program (the 7-Zip program, yt-dlp's own config) are not ticked when the review opens
 	A setting that runs a program is not ticked: tick it only if you trust where the file comes from.	A setting that runs a program is not ticked: tick it only if you trust where the file comes from.
@@ -3254,6 +3257,10 @@
 	Latvia	Latvia
 #. text in the Options window; text in settingsnames.rs
 	Launch Mister Download Manager on startup	Launch Mister Download Manager on startup
+#. checkbox in the Options window; text in phoneoptions.rs; text in settingsnames.rs
+#. checkbox under the number of connections: MDM tries more connections on each server's downloads and keeps the number that was fastest
+#. Import settings: Options → Connection: MDM measures how many connections each server is fastest with
+	Learn the best number of connections for each server	Learn the best number of connections for each server
 #. text in phonefiletree.rs
 #. the phone's torrent files: a button that leaves out every file the search and the kind filter show
 	Leave these out	Leave these out

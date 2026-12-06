@@ -460,6 +460,10 @@
 #. text in errors.rs
 #. an error: a server on this computer redirected the download to the internet, which would not go through the chosen network adapter; {adapter} its name
 	a server on this computer sent the download elsewhere, which would not go through {adapter}	сервер на этом компьютере перенаправил загрузку на другой адрес, который не проходит через {adapter}
+#. text in the Options window
+#. hover help of the checkbox "Learn the best number of connections for each server"
+#, machine
+	A server's first downloads start with 2 connections and add more while that makes them faster. The fastest number is then used for that server, never more than set here. Turning this off forgets what was learned.	Первые загрузки с сервера начинаются с 2 подключений и добавляют ещё, пока это ускоряет процесс. Наиболее эффективное число затем используется для этого сервера (не больше заданного здесь значения). При отключении этой функции сохранённые данные удаляются.
 #. text in the Options window; text in phonesettings.rs
 #. Import settings: why the settings that run a program (the 7-Zip program, yt-dlp's own config) are not ticked when the review opens
 #, machine
@@ -3430,6 +3434,11 @@
 	Latvia	Латвия
 #. text in the Options window
 	Launch Mister Download Manager on startup	Запускать Mister Download Manager при запуске системы
+#. checkbox in the Options window; text in phoneoptions.rs; text in settingsnames.rs
+#. checkbox under the number of connections: MDM tries more connections on each server's downloads and keeps the number that was fastest
+#. Import settings: Options → Connection: MDM measures how many connections each server is fastest with
+#, machine
+	Learn the best number of connections for each server	Определять наилучшее число подключений для каждого сервера
 #. text in phonefiletree.rs
 #. the phone's torrent files: a button that leaves out every file the search and the kind filter show
 #, machine

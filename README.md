@@ -340,6 +340,9 @@ right-to-left window.
 
 - **Speeds up every download** by fetching parts of the file at the same time, and keeps
   re-balancing until the last byte.
+- **Learns each server's best number of connections** when you ask it to (off by default): it
+  adds connections only while they make a download faster, then uses that number for the
+  server, never more than yours ([how](docs/connections-and-speed.md#learning-each-servers-best-number-of-connections)).
 - **Resumes** after a crash, a restart or a dropped connection, without starting over. A link
   that expired doesn't stop it either: **Refresh download address** waits for the new one from
   your browser or the clipboard, checks it is the same file first, and goes on

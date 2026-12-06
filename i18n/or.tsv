@@ -539,6 +539,10 @@
 #. an error: a server on this computer redirected the download to the internet, which would not go through the chosen network adapter; {adapter} its name
 #, machine
 	a server on this computer sent the download elsewhere, which would not go through {adapter}	ଏହି କମ୍ପ୍ୟୁଟରରେ ଥିବା ଏକ ସର୍ଭର୍ ଡାଉନଲୋଡ୍‌କୁ ଅନ୍ୟତ୍ର ପଠାଇଛି, ଯାହା {adapter} ଦେଇ ଯିବ ନାହିଁ
+#. text in the Options window
+#. hover help of the checkbox "Learn the best number of connections for each server"
+#, machine
+	A server's first downloads start with 2 connections and add more while that makes them faster. The fastest number is then used for that server, never more than set here. Turning this off forgets what was learned.	ଏକ ସର୍ଭର୍‌ର ପ୍ରଥମ ଡାଉନଲୋଡ୍ 2ଟି ସଂଯୋଗରୁ ଆରମ୍ଭ ହୁଏ ଏବଂ ଡାଉନଲୋଡ୍ ଦ୍ରୁତ ହେଲେ ଅଧିକ ସଂଯୋଗ ଯୋଡ଼ାଯାଏ। ଏହାପରେ ସେହି ସର୍ଭର୍ ପାଇଁ ସବୁଠାରୁ ଦ୍ରୁତ ଡାଉନଲୋଡ୍‌ରେ ବ୍ୟବହୃତ ସଂଯୋଗ ସଂଖ୍ୟାକୁ ବ୍ୟବହାର କରାଯାଏ, ଯାହା ଏଠାରେ ସେଟ୍ ହୋଇଥିବା ସୀମାଠାରୁ କେବେ ବି ଅଧିକ ହୁଏ ନାହିଁ। ଏହାକୁ ବନ୍ଦ କଲେ ଶିଖାଯାଇଥିବା ତଥ୍ୟ ଭୁଲିଯାଏ।
 #. text in the Options window; text in phonesettings.rs
 #. Import settings: why the settings that run a program (the 7-Zip program, yt-dlp's own config) are not ticked when the review opens
 #, machine
@@ -4144,6 +4148,11 @@
 #. text in the Options window
 #, machine
 	Launch Mister Download Manager on startup	ଷ୍ଟାର୍ଟଅପ୍‌ରେ Mister Download Manager ଲଞ୍ଚ୍ କରନ୍ତୁ
+#. checkbox in the Options window; text in phoneoptions.rs; text in settingsnames.rs
+#. checkbox under the number of connections: MDM tries more connections on each server's downloads and keeps the number that was fastest
+#. Import settings: Options → Connection: MDM measures how many connections each server is fastest with
+#, machine
+	Learn the best number of connections for each server	ପ୍ରତ୍ୟେକ ସର୍ଭର୍ ପାଇଁ ସର୍ବୋତ୍ତମ ସଂଯୋଗ ସଂଖ୍ୟା ଶିଖନ୍ତୁ
 #. text in phonefiletree.rs
 #. the phone's torrent files: a button that leaves out every file the search and the kind filter show
 #, machine
