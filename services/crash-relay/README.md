@@ -90,8 +90,10 @@ node scripts/setup-labels.mjs        # with the maintainer's own gh login; exist
 ### 3. Cloudflare
 
 A Cloudflare API token (**My Profile → API Tokens → Create Token → Custom token**) with:
-**Account → Workers Scripts: Edit**, **Account → Workers KV Storage: Edit**, and
-**Account → Account Settings: Read**, for the one account. Then, in this folder:
+**Account → Workers Scripts: Edit**, **Account → Workers KV Storage: Edit**,
+**Account → Account Settings: Read**, and **Zone → Workers Routes: Edit** and **Zone → DNS: Edit**
+for misterdownloadmanager.com (the Custom Domain). The token that deployed the ratings service
+already has these, if it was kept. Then, in this folder:
 
 ```
 npm ci
@@ -103,9 +105,10 @@ npx wrangler secret put GITHUB_APP_PRIVATE_KEY  # Get-Content <file>.pem -Raw | 
 npx wrangler deploy
 ```
 
-The Worker's address (`https://mdm-crash-relay.<account>.workers.dev`, or a route on
-misterdownloadmanager.com) goes in `crates/crash/src/auto.rs` (`RELAY_URL`). Delete the `.pem`
-after storing it.
+It answers at `https://crash.misterdownloadmanager.com` (a Custom Domain on the site's zone, as
+the ratings service; Cloudflare makes its DNS record and certificate), the address MDM sends to
+(`crates/crash/src/auto.rs`, `RELAY_URL`; `MDM_CRASH_RELAY_URL` overrides it for tests). Delete
+the `.pem` after storing it.
 
 ## Reading the notes and held reports
 

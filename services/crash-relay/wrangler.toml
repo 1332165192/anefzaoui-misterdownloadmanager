@@ -3,7 +3,11 @@
 name = "mdm-crash-relay"
 main = "src/index.js"
 compatibility_date = "2026-12-01"
-workers_dev = true
+# Served only at its own address on the site's domain (a Custom Domain), as the ratings service
+# is; no address on Cloudflare's shared Workers domain, no preview addresses.
+workers_dev = false
+preview_urls = false
+routes = [{ pattern = "crash.misterdownloadmanager.com", custom_domain = true }]
 
 [vars]
 REPO = "anefzaoui/misterdownloadmanager"
@@ -31,5 +35,6 @@ name = "RL_SIG"
 namespace_id = "2702"
 simple = { limit = 30, period = 60 }
 
+# No request logs on Cloudflare: they would hold senders' addresses.
 [observability]
 enabled = false
