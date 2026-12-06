@@ -29,18 +29,139 @@ pub(crate) fn provider() -> Arc<CryptoProvider> {
 
 /// Whether the system has certificates to check servers with. Windows and macOS always do
 /// (their verifiers ask the system at each connection); Linux reads its CA bundle, which can be
-/// missing. Asked again until it's found, so installing the certificates while MDM runs is seen
-/// by the next download.
+/// missing: kept once read ([`system_roots`]), and looked for again a few seconds later while
+/// it isn't there, so installing the certificates while MDM runs is seen by a later download.
 pub fn system_has_roots() -> bool {
-    static FOUND: AtomicBool = AtomicBool::new(false);
-    if FOUND.load(Ordering::Relaxed) {
-        return true;
+    #[cfg(all(unix, not(target_os = "android"), not(target_vendor = "apple")))]
+    {
+        !system_roots().is_empty()
     }
-    let found = rustls_platform_verifier::Verifier::new(provider()).is_ok();
-    if found {
-        FOUND.store(true, Ordering::Relaxed);
+    #[cfg(not(all(unix, not(target_os = "android"), not(target_vendor = "apple"))))]
+    {
+        static FOUND: AtomicBool = AtomicBool::new(false);
+        if FOUND.load(Ordering::Relaxed) {
+            return true;
+        }
+        let found = rustls_platform_verifier::Verifier::new(provider()).is_ok();
+        if found {
+            FOUND.store(true, Ordering::Relaxed);
+        }
+        found
     }
-    found
+}
+
+/// How long the system's CA bundle, once read, is used before it is read again, on a thread of
+/// its own while the copy kept goes on being used (a certificate a company or an antivirus adds
+/// is seen within this long).
+#[cfg(all(unix, not(target_os = "android"), not(target_vendor = "apple")))]
+const ROOTS_FRESH: std::time::Duration = std::time::Duration::from_secs(600);
+
+/// How long a system found without a CA bundle is taken at its word before it is looked at
+/// again (a missing bundle is quick to find missing).
+#[cfg(all(unix, not(target_os = "android"), not(target_vendor = "apple")))]
+const NO_ROOTS_RECHECK: std::time::Duration = std::time::Duration::from_secs(5);
+
+/// The root certificates of the system's CA bundle (Linux and the BSDs, where
+/// rustls-native-certs finds it: `/etc/ssl/certs`, `SSL_CERT_FILE`...), read once and kept
+/// (#2640). rustls-platform-verifier reads the whole bundle again for every verifier it makes,
+/// so every client MDM built read it from the disk, and a slow disk held whatever thread built
+/// one (the window's, for 8 s). Read again every [`ROOTS_FRESH`] in the background; while there
+/// is none, looked for again after [`NO_ROOTS_RECHECK`]. The first read waits for the disk, once
+/// for every thread that asks meanwhile. Empty: the system has none.
+#[cfg(all(unix, not(target_os = "android"), not(target_vendor = "apple")))]
+pub(crate) fn system_roots() -> Arc<Vec<CertificateDer<'static>>> {
+    use std::time::Instant;
+    struct Kept {
+        roots: Arc<Vec<CertificateDer<'static>>>,
+        at: Instant,
+    }
+    static KEPT: Mutex<Option<Kept>> = Mutex::new(None);
+    static READING: Mutex<()> = Mutex::new(());
+    static REFRESHING: AtomicBool = AtomicBool::new(false);
+    // A file of the bundle that can't be read is left out, as rustls-platform-verifier does.
+    fn read() -> Arc<Vec<CertificateDer<'static>>> {
+        Arc::new(rustls_native_certs::load_native_certs().certs)
+    }
+    let kept = |k: &Option<Kept>| k.as_ref().map(|k| (k.roots.clone(), k.at.elapsed()));
+    if let Some((roots, age)) = kept(&KEPT.lock().unwrap()) {
+        if !roots.is_empty() {
+            if age >= ROOTS_FRESH && !REFRESHING.swap(true, Ordering::AcqRel) {
+                std::thread::spawn(|| {
+                    let roots = read();
+                    // A bundle that can't be read now (being replaced) leaves the one kept.
+                    let mut kept = KEPT.lock().unwrap();
+                    match kept.as_mut() {
+                        Some(k) if roots.is_empty() => k.at = Instant::now(),
+                        _ => {
+                            *kept = Some(Kept {
+                                roots,
+                                at: Instant::now(),
+                            })
+                        }
+                    }
+                    REFRESHING.store(false, Ordering::Release);
+                });
+            }
+            return roots;
+        }
+        if age < NO_ROOTS_RECHECK {
+            return roots;
+        }
+    }
+    // One read for every thread that asks while it reads.
+    let _reading = READING.lock().unwrap();
+    if let Some((roots, age)) = kept(&KEPT.lock().unwrap())
+        && (!roots.is_empty() || age < NO_ROOTS_RECHECK)
+    {
+        return roots;
+    }
+    let roots = read();
+    *KEPT.lock().unwrap() = Some(Kept {
+        roots: roots.clone(),
+        at: Instant::now(),
+    });
+    roots
+}
+
+/// The system's verifier, with Mozilla's roots and `extra` also trusted (not on Android:
+/// `ftp::verifier`): Windows' and macOS' own (rustls-platform-verifier), which ask the system at
+/// each connection.
+#[cfg(not(any(
+    all(unix, not(target_os = "android"), not(target_vendor = "apple")),
+    target_os = "android"
+)))]
+pub(crate) fn system_verifier(
+    extra: &[Vec<u8>],
+    provider: Arc<CryptoProvider>,
+) -> Result<Arc<dyn ServerCertVerifier>, rustls::Error> {
+    let extra = extra.iter().map(|c| CertificateDer::from(c.clone()));
+    Ok(Arc::new(
+        rustls_platform_verifier::Verifier::new_with_extra_roots(
+            mozilla_roots().chain(extra),
+            provider,
+        )?,
+    ))
+}
+
+/// The system's verifier, with Mozilla's roots and `extra` also trusted: on Linux and the BSDs
+/// the one rustls-platform-verifier makes there (webpki, with the CA bundle's roots, Mozilla's and
+/// `extra` in one store), its CA bundle the one [`system_roots`] keeps rather than read again
+/// for every client (#2640). Like it, a certificate of the bundle that can't be read is left
+/// out, and one of `extra` that can't fails.
+#[cfg(all(unix, not(target_os = "android"), not(target_vendor = "apple")))]
+pub(crate) fn system_verifier(
+    extra: &[Vec<u8>],
+    provider: Arc<CryptoProvider>,
+) -> Result<Arc<dyn ServerCertVerifier>, rustls::Error> {
+    let mut store = rustls::RootCertStore::empty();
+    for c in mozilla_roots().chain(extra.iter().map(|c| CertificateDer::from(c.clone()))) {
+        store.add(c)?;
+    }
+    store.add_parsable_certificates(system_roots().iter().cloned());
+    rustls::client::WebPkiServerVerifier::builder_with_provider(Arc::new(store), provider)
+        .build()
+        .map(|v| v as Arc<dyn ServerCertVerifier>)
+        .map_err(|e| rustls::Error::General(e.to_string()))
 }
 
 /// Mozilla's trusted root certificates (CCADB's list for websites, as Firefox carries it:
@@ -78,45 +199,26 @@ fn name_constrained(cert: &[u8]) -> bool {
     })
 }
 
-/// [`mozilla_roots`] as reqwest takes them, made once (not on Android: [`configure`]).
-#[cfg_attr(target_os = "android", allow(dead_code))]
-fn mozilla_certificates() -> Vec<reqwest::Certificate> {
-    static CERTS: std::sync::OnceLock<Vec<reqwest::Certificate>> = std::sync::OnceLock::new();
-    CERTS
-        .get_or_init(|| {
-            mozilla_roots()
-                .filter_map(|c| reqwest::Certificate::from_der(&c).ok())
-                .collect()
-        })
-        .clone()
-}
-
-/// `builder` with the TLS it can have here: reqwest's own (the system's verifier, with
-/// [`mozilla_roots`] besides) when the system has certificates, else one whose every secure
-/// connection fails with [`NO_ROOTS`] (reqwest's would refuse to build the client at all, plain
-/// HTTP included). MDM's own clients get it through `net::bind_client`; the torrent session's
-/// (trackers, UPnP) through librqbit's `SessionOptions::configure_http_client` (mdm-torrent).
+/// `builder` with the TLS it can have here: MDM's own configuration (the system's verifier, with
+/// [`mozilla_roots`] besides: `ftp::client_config`, as downloads, FTPS and DNS over TLS have it)
+/// when the system has certificates, else one whose every secure connection fails with
+/// [`NO_ROOTS`] (reqwest's would refuse to build the client at all, plain HTTP included). Not
+/// reqwest's own: it made the system's verifier again for every client, which on Linux reads
+/// the whole CA bundle from the disk (#2640). MDM's own clients get it through
+/// `net::bind_client`; the torrent session's (trackers, UPnP) through librqbit's
+/// `SessionOptions::configure_http_client` (mdm-torrent).
 pub fn configure(builder: reqwest::ClientBuilder) -> reqwest::ClientBuilder {
-    // Android: the system's verifier there (Java's, with the user's own certificates) takes no
-    // roots besides its own, and refused every connection given some: Android's alone.
-    #[cfg(target_os = "android")]
-    let fallback = Vec::new();
-    #[cfg(not(target_os = "android"))]
-    let fallback = mozilla_certificates();
-    configure_with(builder, system_has_roots(), fallback)
+    configure_with(builder, &[])
 }
 
-/// `fallback`: the roots trusted besides the system's (Mozilla's; the tests give a test CA in
-/// their place, a root the system doesn't have).
-fn configure_with(
-    builder: reqwest::ClientBuilder,
-    has_roots: bool,
-    fallback: Vec<reqwest::Certificate>,
-) -> reqwest::ClientBuilder {
-    if has_roots {
-        builder.tls_certs_merge(fallback)
-    } else {
-        builder.tls_backend_preconfigured(no_roots_config())
+/// `extra`: roots trusted besides the system's and Mozilla's (the tests' own CA, a root no
+/// system has).
+fn configure_with(builder: reqwest::ClientBuilder, extra: &[Vec<u8>]) -> reqwest::ClientBuilder {
+    match crate::ftp::client_config(extra) {
+        Ok(config) => builder.tls_backend_preconfigured(config),
+        // Only a certificate of `extra` can be refused (the system's unreadable ones are left
+        // out): reqwest's own, as before.
+        Err(_) => builder,
     }
 }
 
@@ -809,7 +911,8 @@ mod tests {
 
     /// A client of a system without certificates.
     fn without_roots() -> reqwest::Client {
-        configure_with(reqwest::Client::builder(), false, Vec::new())
+        reqwest::Client::builder()
+            .tls_backend_preconfigured(no_roots_config())
             .build()
             .expect("a client builds without certificates")
     }
@@ -911,13 +1014,10 @@ mod tests {
         assert_eq!(body.len(), 16 * 1024);
     }
 
-    /// A client as `configure` makes it, with `fallback` in Mozilla's roots' place.
-    fn configured_with(fallback: Vec<Vec<u8>>) -> reqwest::Client {
-        let fallback = fallback
-            .iter()
-            .map(|der| reqwest::Certificate::from_der(der).unwrap())
-            .collect();
-        configure_with(reqwest::Client::builder(), true, fallback)
+    /// A client as `configure` makes it, trusting `extra` besides (a root no system has, as
+    /// one only Mozilla has would be).
+    fn configured_with(extra: Vec<Vec<u8>>) -> reqwest::Client {
+        configure_with(reqwest::Client::builder(), &extra)
             .build()
             .unwrap()
     }
@@ -1001,7 +1101,6 @@ mod tests {
             .filter(|a| a.name_constraints.is_some())
             .count();
         assert_eq!(mozilla_roots().count(), all - constrained);
-        assert_eq!(mozilla_certificates().len(), all - constrained);
         for name in [&b"ISRG Root X1"[..], b"ISRG Root X2"] {
             assert!(
                 mozilla_roots().any(|c| c.windows(name.len()).any(|w| w == name)),
@@ -1013,6 +1112,21 @@ mod tests {
             .build()
             .expect("the system's verifier takes Mozilla's roots");
         crate::ftp::client_config(&[]).expect("so does MDM's own TLS configuration");
+    }
+
+    /// #2640: the system's CA bundle is read once, not for every client: clients made one
+    /// after another (the window's, the downloads') share what was read, and still check servers
+    /// with it.
+    #[cfg(all(unix, not(target_os = "android"), not(target_vendor = "apple")))]
+    #[test]
+    fn the_system_bundle_is_read_once_for_every_client() {
+        let first = system_roots();
+        for _ in 0..3 {
+            configure(reqwest::Client::builder()).build().unwrap();
+            crate::ftp::client_config(&[]).unwrap();
+        }
+        assert!(system_has_roots() == !first.is_empty());
+        assert!(Arc::ptr_eq(&first, &system_roots()), "read again");
     }
 
     /// A root Mozilla trusts only for some names is left out of the fallback: its plain

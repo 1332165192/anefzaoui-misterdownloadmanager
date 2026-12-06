@@ -1934,6 +1934,9 @@ pub struct App {
     /// set up from (so they are set up again only when that changes).
     debrid: mdm_debrid::Debrid,
     debrid_from: u64,
+    /// The latest setup of the accounts (`debrid_tick`): a setup made off the window's thread
+    /// applies only while it is still the latest.
+    debrid_setup: Arc<Mutex<u64>>,
     route: mdm_engine::Route,
     adapter_paused: Vec<u64>,
     /// Videos and galleries (#708): yt-dlp and gallery-dl take a speed limit only as they start
@@ -2900,6 +2903,7 @@ impl App {
             netwatch: Default::default(),
             debrid: Default::default(),
             debrid_from: 0,
+            debrid_setup: Default::default(),
             route: mdm_engine::Route::Any,
             adapter_paused: Vec::new(),
             helper_rates: HashMap::new(),
@@ -3913,7 +3917,9 @@ impl App {
     /// torrent session with it; what was stopped so starts again once the route lets it.
     /// Each frame (#44): the debrid accounts set up again when they, or MDM's network settings
     /// (the API calls take the same proxy, DNS and adapter), changed; then the services' host
-    /// lists read, off the window's thread. No account: no request at all.
+    /// lists read. Off the window's thread, the client too (#2640): making one reads the
+    /// system's certificates, which a slow disk held for 8 s with the window waiting. No
+    /// account: no client and no request at all.
     fn debrid_tick(&mut self) {
         use std::hash::{Hash, Hasher};
         let mut h = std::collections::hash_map::DefaultHasher::new();
@@ -3935,19 +3941,33 @@ impl App {
             .filter(|a| a.enabled)
             .filter_map(crate::settings::DebridAccount::account)
             .collect();
-        let Ok(http) = crate::debrid::http() else {
-            return;
+        // This setup is the latest: one still being made goes nowhere.
+        let setup = {
+            let mut latest = self.debrid_setup.lock().unwrap();
+            *latest += 1;
+            *latest
         };
-        let any = !accounts.is_empty();
-        self.debrid.set_accounts(accounts, http);
-        if any {
-            let debrid = self.debrid.clone();
-            self.rt.spawn(async move {
-                if let Err(e) = debrid.refresh_hosts().await {
-                    tracing::warn!("debrid host lists: {e:?}");
-                }
-            });
+        if accounts.is_empty() {
+            self.debrid.clear();
+            return;
         }
+        let (debrid, latest) = (self.debrid.clone(), self.debrid_setup.clone());
+        self.rt.spawn(async move {
+            let made = tokio::task::spawn_blocking(crate::debrid::http).await;
+            let Ok(Ok(http)) = made else {
+                return;
+            };
+            {
+                let latest = latest.lock().unwrap();
+                if *latest != setup {
+                    return;
+                }
+                debrid.set_accounts(accounts, http);
+            }
+            if let Err(e) = debrid.refresh_hosts().await {
+                tracing::warn!("debrid host lists: {e:?}");
+            }
+        });
     }
 
     /// Which account downloads go through (#44), for the windows that show and change it.

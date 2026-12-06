@@ -62,6 +62,11 @@ rustls.workspace = true
 rustls-platform-verifier.workspace = true
 tokio-rustls.workspace = true
 
+# The system's CA bundle on Linux and the BSDs, read once and kept (src/tls.rs `system_roots`,
+# #2640); already in the tree through rustls-platform-verifier there.
+[target.'cfg(all(unix, not(target_os = "android"), not(target_vendor = "apple")))'.dependencies]
+rustls-native-certs.workspace = true
+
 [target.'cfg(windows)'.dependencies]
 # Sparse part files (src/sparse.rs, D-008 amendment) and the free-space probe (src/disk.rs).
 windows-sys.workspace = true
