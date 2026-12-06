@@ -244,6 +244,8 @@ struct Shared {
     secret: [u8; SECRET],
     /// The app's process: the only one whose dump is written.
     parent: Option<u32>,
+    /// The port file: gone once the app has left (the handler may end the process at once).
+    file: PathBuf,
     clients: AtomicUsize,
     done: AtomicBool,
     exit: mpsc::Sender<()>,
@@ -271,6 +273,7 @@ pub fn serve(
     getrandom::fill(&mut secret).map_err(|e| format!("no random secret: {e}"))?;
     // Written whole, then put in place: the app never reads half of it.
     let file = port_file(socket);
+    sweep_old_port_files(&file);
     let staging = file.with_extension(format!("port-{}", std::process::id()));
     std::fs::write(&staging, port_text(port, &secret))
         .and_then(|()| std::fs::rename(&staging, &file))
@@ -284,6 +287,7 @@ pub fn serve(
         handler,
         secret,
         parent,
+        file: file.clone(),
         clients: AtomicUsize::new(0),
         done: AtomicBool::new(false),
         exit,
@@ -329,6 +333,35 @@ pub fn serve(
     result
 }
 
+/// How old a port file is when it can only be a monitor's that was ended before it could take
+/// it away (the computer shutting down, a monitor killed): the app reads its port file within
+/// its first minute only.
+const STALE_PORT_FILE: Duration = Duration::from_secs(24 * 3600);
+
+/// Remove other monitors' port files beside `file` older than [`STALE_PORT_FILE`].
+fn sweep_old_port_files(file: &Path) {
+    let Some(dir) = file.parent() else {
+        return;
+    };
+    let Ok(entries) = std::fs::read_dir(dir) else {
+        return;
+    };
+    for e in entries.flatten() {
+        let name = e.file_name();
+        let name = name.to_string_lossy();
+        let ours = name.starts_with("mdm-crash-") && name.ends_with(".port");
+        let old = e
+            .metadata()
+            .and_then(|m| m.modified())
+            .ok()
+            .and_then(|t| t.elapsed().ok())
+            .is_some_and(|age| age > STALE_PORT_FILE);
+        if ours && old {
+            let _ = std::fs::remove_file(e.path());
+        }
+    }
+}
+
 /// Serve one connection: its secret first, then its messages until it closes.
 fn connection(mut stream: TcpStream, shared: &Shared) {
     let _ = stream.set_nodelay(true);
@@ -352,6 +385,8 @@ fn connection(mut stream: TcpStream, shared: &Shared) {
         shared.exit();
         return;
     }
+    // This connection said something: it is the app's, not a try caught halfway.
+    let mut spoke = false;
     while let Ok((kind, size)) = read_header(&mut stream) {
         if size > MAX_MESSAGE {
             tracing::warn!("crash monitor: a message of {size} bytes: the connection is closed");
@@ -364,6 +399,7 @@ fn connection(mut stream: TcpStream, shared: &Shared) {
         }
         match kind {
             CRASH => {
+                spoke = true;
                 let action = dump(&body, shared);
                 if stream.write_all(&header(CRASH_ACK, 0)).is_err() {
                     tracing::error!("crash monitor: the dump's answer wasn't sent");
@@ -381,12 +417,20 @@ fn connection(mut stream: TcpStream, shared: &Shared) {
                 }
             }
             PONG => {}
-            k if k >= USER => handler.on_message(k - USER, body),
+            k if k >= USER => {
+                spoke = true;
+                handler.on_message(k - USER, body);
+            }
             _ => {}
         }
     }
     drop(stream);
     let clients = shared.clients.fetch_sub(1, Ordering::AcqRel) - 1;
+    // The app has left (it said something, and no other connection is open): its port file goes
+    // now, before the handler hears it (the monitor's window may end the process right after).
+    if spoke && clients == 0 {
+        let _ = std::fs::remove_file(&shared.file);
+    }
     if handler.on_client_disconnected(clients) == LoopAction::Exit {
         shared.exit();
     }
@@ -526,6 +570,33 @@ mod tests {
         assert_eq!(parse_port_text("0 00"), None);
         assert_eq!(parse_port_text(&text.replace(' ', " x")), None);
         assert_eq!(parse_port_text(&format!("{} extra", text.trim())), None);
+    }
+
+    /// Port files of monitors ended before they could take them away go once a day old; others'
+    /// files, and fresh ones, stay.
+    #[test]
+    fn old_port_files_are_swept() {
+        let dir = tempfile::tempdir().unwrap();
+        let file = |name: &str, age: Duration| {
+            let p = dir.path().join(name);
+            std::fs::write(&p, "1 2").unwrap();
+            let when = std::time::SystemTime::now() - age;
+            std::fs::File::options()
+                .write(true)
+                .open(&p)
+                .unwrap()
+                .set_modified(when)
+                .unwrap();
+            p
+        };
+        let day = Duration::from_secs(24 * 3600);
+        let stale = file("mdm-crash-11.port", day * 2);
+        let fresh = file("mdm-crash-12.port", Duration::from_secs(60));
+        let other = file("someone-else.port", day * 2);
+        sweep_old_port_files(&dir.path().join("mdm-crash-13.port"));
+        assert!(!stale.exists());
+        assert!(fresh.exists());
+        assert!(other.exists());
     }
 
     #[test]
