@@ -11741,6 +11741,19 @@ impl App {
         }
     }
 
+    /// Nothing left to download (#2487): no queue running (it would start more), no download
+    /// downloading (a torrent only sharing is Complete, and doesn't count), and nothing MDM still
+    /// does with a finished one (extracting or testing an archive, moving or renaming a file).
+    fn all_done(&self) -> bool {
+        nothing_left(&self.items, &self.queues)
+            && !self
+                .items
+                .iter()
+                .any(|i| i.testing || self.extracts.extracting(i.id))
+            && !self.mover.has_moves()
+            && self.renaming.is_empty()
+    }
+
     /// A queue ran out of work: its "when done" actions (Scheduler).
     fn queue_done(&mut self, q: usize) {
         self.sound(3);
@@ -12803,6 +12816,7 @@ impl App {
         // A download started early behind a Download File Info stays quiet until the dialog's
         // answer (Start shows its box then; Cancel drops it).
         let early: Vec<u64> = self.file_infos.iter().filter_map(|f| f.early).collect();
+        let one_finished = !finished.is_empty();
         let close = finished_windows(
             finished,
             |id| self.progress.iter().any(|p| p.id == id && !p.hidden),
@@ -12816,6 +12830,15 @@ impl App {
         );
         for id in close {
             self.close_finished(id, &early);
+        }
+        // Options → Downloads: "Exit MDM when all downloads finish" (#2487): one has just
+        // finished and nothing is left, so MDM ends as a queue's "Exit when done" ends it.
+        if one_finished && self.settings.exit_when_all_done && self.all_done() {
+            tracing::info!("exit when all downloads finish: nothing is left");
+            self.when_done(crate::queue::WhenDone {
+                exit: true,
+                ..Default::default()
+            });
         }
         self.settle_groups();
         // A snooze over (#741): Download complete shows again.
@@ -19587,6 +19610,47 @@ mod move_many_tests {
             })
             .collect();
         assert_eq!(names, ["a (1).zip", "a (2).zip", "b.bin", "b (1).bin"]);
+    }
+}
+
+/// [`App::all_done`]'s part from the list and the queues alone (#2487).
+fn nothing_left(items: &[Item], queues: &[crate::queue::Queue]) -> bool {
+    !queues.iter().any(|q| q.running) && !items.iter().any(|i| i.status == Status::Downloading)
+}
+
+#[cfg(test)]
+mod exit_when_all_done_tests {
+    use super::*;
+    use crate::model::{Category, Status};
+
+    fn item(id: u64, status: Status) -> Item {
+        let url = format!("http://files.test/{id}.zip").parse().unwrap();
+        let mut i = Item::new(
+            id,
+            url,
+            std::path::PathBuf::from("a.zip"),
+            Category::General,
+        );
+        i.status = status;
+        i
+    }
+
+    /// #2487: a download still downloading, or a queue running, keeps MDM open; finished,
+    /// stopped, failed and waiting ones (and a finished torrent only sharing, Complete) don't.
+    #[test]
+    fn mdm_exits_only_once_nothing_is_left() {
+        let done = [
+            item(1, Status::Complete),
+            item(2, Status::Stopped),
+            item(3, Status::Error),
+            item(4, Status::Queued),
+        ];
+        assert!(nothing_left(&done, &[]));
+        let busy = [item(1, Status::Complete), item(5, Status::Downloading)];
+        assert!(!nothing_left(&busy, &[]));
+        let mut queue = crate::queue::Queue::new("Main download queue", false);
+        queue.running = true;
+        assert!(!nothing_left(&done, &[queue]));
     }
 }
 

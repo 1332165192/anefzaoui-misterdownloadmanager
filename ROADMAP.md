@@ -797,6 +797,9 @@ Everything below ships together, in version 0.6.0, the next release.
   several rows, which Space or the right-click menu's **Check** / **Uncheck** tick or untick
   together ([#973](https://github.com/anefzaoui/misterdownloadmanager/discussions/973),
   [#972](https://github.com/anefzaoui/misterdownloadmanager/discussions/972))
+- ✅ **Options → Downloads → Exit MDM when all downloads finish**: MDM exits once nothing is left
+  to download (torrents only sharing don't count) ([#2487](https://github.com/anefzaoui/misterdownloadmanager/issues/2487), from
+  [discussion #1687](https://github.com/anefzaoui/misterdownloadmanager/discussions/1687))
 - ✅ Silence automatic 7-Zip reminders across restarts while keeping the explanation for manual extraction
   ([#2152](https://github.com/anefzaoui/misterdownloadmanager/issues/2152))
 - ✅ Android: Chinese, Japanese and Korean each drawn with the face the phone names for them
