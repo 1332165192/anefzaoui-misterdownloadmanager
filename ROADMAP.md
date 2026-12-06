@@ -3035,6 +3035,9 @@ These ship in a later version, when they're ready.
   browser extension on Windows 7's last browsers (Chrome 109, Firefox ESR 115); a yt-dlp MDM can
   check that runs there; Mesa's software OpenGL offered without a graphics driver; crash reports
   ([Windows 7](docs/windows-7.md))
+- ✅ Windows 7: Georgian, Gujarati and the other languages whose script Windows 7 draws with a font
+  of its own show their names instead of boxes
+  ([#2660](https://github.com/anefzaoui/misterdownloadmanager/issues/2660))
 
 ### Bugs being looked into
 
