@@ -1389,6 +1389,10 @@
 #, machine
 	Bosnia and Herzegovina	An Bhoisnia agus an Heirseagaivéin
 #. text in helpers.rs
+#. the first start's helpers window in MDM's Windows 7 version: yt-dlp's own builds no longer run on Windows 7, so MDM gets a yt-dlp built for Windows 7 (with QuickJS, the JavaScript runtime YouTube needs) and ffmpeg, and checks each file against the list of checked builds MDM publishes and signs (yt-dlp, ffmpeg and QuickJS are program names)
+#, machine
+	Both are open source. MDM gets ffmpeg and a yt-dlp built for Windows 7 (with QuickJS for YouTube) with its own downloader and checks each file against MDM's signed list before it runs. About 30 MB, once.	Is foinse oscailte iad an dá cheann. Faigheann MDM ffmpeg agus yt-dlp atá tógtha le haghaidh Windows 7 (le QuickJS do YouTube) lena íoslódóir féin agus déanann sé gach comhad a sheiceáil i gcoinne liosta sínithe MDM sula ritheann sé. Timpeall 30 MB, uair amháin.
+#. text in helpers.rs
 #, machine
 	Both are open source. MDM gets them from their official releases with its own downloader and checks each file's signature before it runs. About 100 MB, once.	Tá an dá cheann foinse oscailte. Faigheann MDM iad óna n-eisiúintí oifigiúla lena íoslódálaí féin agus seiceálann sé síniú gach comhaid sula ritheann sé. Thart ar 100 MB, uair amháin.
 #. text in countries.rs
@@ -3028,10 +3032,6 @@
 #, machine
 	Fetched once a day. Never added to private torrents.	Faightear uair amháin sa lá é. Ní chuirtear le torrents príobháideacha riamh é.
 #. text in helpers.rs
-#. the first start's helpers window, where MDM downloads only ffmpeg (Windows 7)
-#, machine
-	ffmpeg is open source. MDM gets its own build with its own downloader and checks it against MDM's signed list before it runs. About 7 MB, once.	Is foinse oscailte é ffmpeg. Faigheann MDM a thógáil féin lena íoslódóir féin agus seiceálann sé é i gcoinne liosta sínithe MDM sula ritheann sé. Timpeall 7 MB, uair amháin.
-#. text in helpers.rs
 #. helper name and what it does (ffmpeg is a program's name)
 #, machine
 	ffmpeg: joins picture and sound	ffmpeg: cuireann sé pictiúr agus fuaim le chéile
@@ -3285,6 +3285,10 @@
 #. a promise in the helpers window: the helpers are free, official and checked
 #, machine
 	Free, official and checked	Saor in aisce, oifigiúil agus seiceáilte
+#. text in helpers.rs
+#. a promise in the helpers window of MDM's Windows 7 version: the helpers are free, open source and checked
+#, machine
+	Free, open source and checked	Saor in aisce, foinse oscailte agus seiceáilte
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -4663,6 +4667,27 @@
 #. error installing Mesa's software renderer: the list of builds MDM accepts doesn't carry MDM's own signature
 #, machine
 	MDM's list of checked software renderers isn't signed by MDM's key, so nothing was installed	Níl liosta MDM de rindreálaithe bogearraí a seiceáladh sínithe le heochair MDM, mar sin níor suiteáladh aon rud
+#. text in errors.rs
+#. error installing yt-dlp on Windows 7: the list of builds MDM accepts couldn't be read; {detail} = the technical detail, in English
+#, machine
+	MDM's list of checked yt-dlp builds can't be read ({detail})	Ní féidir liosta MDM de leaganacha seiceáilte yt-dlp a léamh ({detail})
+#. text in errors.rs
+#. error installing yt-dlp on Windows 7: MDM installs only the Windows 7 builds named in a list it publishes, signed with its key, and that list couldn't be downloaded; {error} = why
+#. {error} = an error message (keep the braces as they are)
+#, machine
+	MDM's list of checked yt-dlp builds could not be downloaded: {error}	Níorbh fhéidir liosta MDM de leaganacha seiceáilte yt-dlp a íoslódáil: {error}
+#. text in errors.rs
+#. error installing yt-dlp on Windows 7: the list of builds MDM accepts has none for this computer's processor
+#, machine
+	MDM's list of checked yt-dlp builds has none for this computer	Níl aon leagan ar liosta MDM de leaganacha seiceáilte yt-dlp do phróiseálaí an ríomhaire seo
+#. text in errors.rs
+#. error installing yt-dlp on Windows 7: the list of builds MDM accepts is older than one this copy of MDM already used (it never goes back to an older list)
+#, machine
+	MDM's list of checked yt-dlp builds is older than one already used, so yt-dlp wasn't installed	Tá liosta MDM de leaganacha seiceáilte yt-dlp níos sine ná ceann a úsáideadh cheana, mar sin níor suiteáladh yt-dlp
+#. text in errors.rs
+#. error installing yt-dlp on Windows 7: the list of builds MDM accepts doesn't carry MDM's own signature
+#, machine
+	MDM's list of checked yt-dlp builds isn't signed by MDM's key, so yt-dlp wasn't installed	Níl liosta MDM de leaganacha seiceáilte yt-dlp sínithe le heochair MDM, mar sin níor suiteáladh yt-dlp
 #. text in phoneoptions.rs
 #. the phone's Settings → Connection: no User-Agent of the user's own is set (MDM's own is sent)
 #, machine
@@ -6363,10 +6388,6 @@
 #. text in helpers.rs
 #, machine
 	Reads a page and lists every quality the site offers, up to 4K, from YouTube, Vimeo and over a thousand other sites.	Léann sé leathanach agus liostaíonn sé gach cáilíocht a thairgeann an suíomh, suas le 4K, ó YouTube, Vimeo agus os cionn míle suíomh eile.
-#. text in helpers.rs
-#. the first start's helpers window: yt-dlp's row where MDM has no copy of yt-dlp for this system (Windows 7, whose yt-dlp builds no longer start); the person can choose one that runs there
-#, machine
-	Reads a page and lists every quality the site offers. MDM has no copy of it for this system yet: choose one that runs here.	Léann sé leathanach agus liostaíonn sé gach cáilíocht atá ar fáil ar an suíomh. Níl cóip de ag MDM don chóras seo fós: roghnaigh ceann a oibríonn anseo.
 #. message or event log entry in the main window
 #. event log entry: Reannounce failed, with the reason
 #. {error} = an error message (keep the braces as they are)
@@ -8088,6 +8109,10 @@
 #. error installing Mesa's software renderer: a file downloaded isn't the one named in the list of builds MDM accepts (its checksum differs), so it was thrown away
 #, machine
 	the downloaded software renderer isn't the build MDM's list of checked builds names, so it wasn't installed	Ní hé an rindreálaí bogearraí íoslódáilte an tógáil atá ainmnithe i liosta MDM de thógálacha a seiceáladh, mar sin níor suiteáladh é
+#. text in errors.rs
+#. error installing yt-dlp on Windows 7: a file downloaded isn't the one named in the list of builds MDM accepts (its checksum differs), so it was thrown away
+#, machine
+	the downloaded yt-dlp isn't the build MDM's list of checked builds names, so it wasn't installed	ní hé an t-eisiúint a ainmnítear i liosta eisiúintí seiceáilte MDM an yt-dlp a íoslódáladh, mar sin níor suiteáladh é
 #. message or event log entry in the main window
 #. in the empty download list, under its title
 #, machine
@@ -8876,10 +8901,6 @@
 #. why Download Now is greyed in Download video: Part's To time isn't after its From time
 #, machine
 	To must come after From	Caithfidh Go teacht tar éis Ó
-#. text in helpers.rs
-#. the first start's helpers window, where MDM has no yt-dlp for the system (Windows 7): how to choose one; {path} = the menu, the window's button and the Helpers button that choose it, as the app names them (Tasks → Download video from a page... → Helpers... → Use another program...)
-#, machine
-	To save videos, choose a yt-dlp that runs here: {path}	Chun físeáin a shábháil, roghnaigh leagan de yt-dlp a oibríonn anseo: {path}
 #. text in the Batch download window; text in batchphone.rs
 #, machine
 	To:	Chuig:
@@ -9078,10 +9099,6 @@
 #. text in helpers.rs
 #, machine
 	Two free helpers make it work. Get them now, and saving a video is one click away when you find one.	Déanann dhá chúntóir saor in aisce é a oibriú. Faigh iad anois, agus níl ach cliceáil amháin ar shiúl ó fhíseán a shábháil nuair a aimsíonn tú ceann.
-#. text in helpers.rs
-#. the first start's helpers window, where MDM has no yt-dlp of its own for the system (Windows 7): it downloads only ffmpeg, and the person chooses a yt-dlp that runs there
-#, machine
-	Two free helpers make it work. MDM gets ffmpeg for you; yt-dlp is one you choose yourself on this system.	Oibríonn sé le cabhair ó dhá chúntóir saor in aisce. Faigheann MDM ffmpeg duit; is tú féin a roghnaíonn yt-dlp ar an gcóras seo.
 #. label in the Options window; text in the Options window; text in phoneoptions.rs
 #. Options → Proxy / Socks → Manual: label before the kind of proxy (HTTP, HTTPS, SOCKS5, SOCKS4)
 #, machine

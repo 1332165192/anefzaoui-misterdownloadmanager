@@ -1380,6 +1380,10 @@
 #, machine
 	Bosnia and Herzegovina	Босна и Херцеговина
 #. text in helpers.rs
+#. the first start's helpers window in MDM's Windows 7 version: yt-dlp's own builds no longer run on Windows 7, so MDM gets a yt-dlp built for Windows 7 (with QuickJS, the JavaScript runtime YouTube needs) and ffmpeg, and checks each file against the list of checked builds MDM publishes and signs (yt-dlp, ffmpeg and QuickJS are program names)
+#, machine
+	Both are open source. MDM gets ffmpeg and a yt-dlp built for Windows 7 (with QuickJS for YouTube) with its own downloader and checks each file against MDM's signed list before it runs. About 30 MB, once.	Двете се со отворен код. MDM ги презема ffmpeg и верзија на yt-dlp изградена за Windows 7 (со QuickJS за YouTube) преку сопствениот преземач и ја проверува секоја датотека според потпишаниот список на MDM пред да се изврши. Околу 30 MB, еднаш.
+#. text in helpers.rs
 #, machine
 	Both are open source. MDM gets them from their official releases with its own downloader and checks each file's signature before it runs. About 100 MB, once.	И двете се со отворен код. MDM ги добива од нивните официјални изданија со сопствен преземач и го проверува потписот на секоја датотека пред да ја изврши. Околу 100 MB, еднаш.
 #. text in countries.rs
@@ -3014,10 +3018,6 @@
 #, machine
 	Fetched once a day. Never added to private torrents.	Се презема еднаш дневно. Никогаш не се додава на приватни торенти.
 #. text in helpers.rs
-#. the first start's helpers window, where MDM downloads only ffmpeg (Windows 7)
-#, machine
-	ffmpeg is open source. MDM gets its own build with its own downloader and checks it against MDM's signed list before it runs. About 7 MB, once.	ffmpeg е со отворен код. MDM презема сопствена верзија со сопствен преземач и ја проверува според потпишаниот список на MDM пред да се изврши. Околу 7 MB, еднократно.
-#. text in helpers.rs
 #. helper name and what it does (ffmpeg is a program's name)
 #, machine
 	ffmpeg: joins picture and sound	ffmpeg: спојува слика и звук
@@ -3271,6 +3271,10 @@
 #. a promise in the helpers window: the helpers are free, official and checked
 #, machine
 	Free, official and checked	Бесплатно, официјално и проверено
+#. text in helpers.rs
+#. a promise in the helpers window of MDM's Windows 7 version: the helpers are free, open source and checked
+#, machine
+	Free, open source and checked	Бесплатни, со отворен код и проверени
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -4649,6 +4653,27 @@
 #. error installing Mesa's software renderer: the list of builds MDM accepts doesn't carry MDM's own signature
 #, machine
 	MDM's list of checked software renderers isn't signed by MDM's key, so nothing was installed	Списокот на проверени софтверски рендерери на MDM не е потпишан со клучот на MDM, па ништо не е инсталирано
+#. text in errors.rs
+#. error installing yt-dlp on Windows 7: the list of builds MDM accepts couldn't be read; {detail} = the technical detail, in English
+#, machine
+	MDM's list of checked yt-dlp builds can't be read ({detail})	Списокот на проверени верзии на yt-dlp за MDM не може да се прочита ({detail})
+#. text in errors.rs
+#. error installing yt-dlp on Windows 7: MDM installs only the Windows 7 builds named in a list it publishes, signed with its key, and that list couldn't be downloaded; {error} = why
+#. {error} = an error message (keep the braces as they are)
+#, machine
+	MDM's list of checked yt-dlp builds could not be downloaded: {error}	Списокот на проверени верзии на yt-dlp за MDM не можеше да се преземе: {error}
+#. text in errors.rs
+#. error installing yt-dlp on Windows 7: the list of builds MDM accepts has none for this computer's processor
+#, machine
+	MDM's list of checked yt-dlp builds has none for this computer	Списокот на проверени верзии на yt-dlp за MDM нема верзија за овој компјутер
+#. text in errors.rs
+#. error installing yt-dlp on Windows 7: the list of builds MDM accepts is older than one this copy of MDM already used (it never goes back to an older list)
+#, machine
+	MDM's list of checked yt-dlp builds is older than one already used, so yt-dlp wasn't installed	Списокот на проверени верзии на yt-dlp за MDM е постар од веќе користениот, па yt-dlp не беше инсталиран
+#. text in errors.rs
+#. error installing yt-dlp on Windows 7: the list of builds MDM accepts doesn't carry MDM's own signature
+#, machine
+	MDM's list of checked yt-dlp builds isn't signed by MDM's key, so yt-dlp wasn't installed	Списокот на проверени верзии на yt-dlp за MDM не е потпишан со клучот на MDM, па yt-dlp не беше инсталиран
 #. text in phoneoptions.rs
 #. the phone's Settings → Connection: no User-Agent of the user's own is set (MDM's own is sent)
 #, machine
@@ -6349,10 +6374,6 @@
 #. text in helpers.rs
 #, machine
 	Reads a page and lists every quality the site offers, up to 4K, from YouTube, Vimeo and over a thousand other sites.	Ја чита страницата и ги наведува сите квалитети што ги нуди страницата, до 4K, од YouTube, Vimeo и над илјада други страници.
-#. text in helpers.rs
-#. the first start's helpers window: yt-dlp's row where MDM has no copy of yt-dlp for this system (Windows 7, whose yt-dlp builds no longer start); the person can choose one that runs there
-#, machine
-	Reads a page and lists every quality the site offers. MDM has no copy of it for this system yet: choose one that runs here.	Ја чита страницата и ги наведува сите квалитети што ги нуди веб-локацијата. MDM сè уште нема копија за овој систем: изберете верзија што работи тука.
 #. message or event log entry in the main window
 #. event log entry: Reannounce failed, with the reason
 #. {error} = an error message (keep the braces as they are)
@@ -8070,6 +8091,10 @@
 #. error installing Mesa's software renderer: a file downloaded isn't the one named in the list of builds MDM accepts (its checksum differs), so it was thrown away
 #, machine
 	the downloaded software renderer isn't the build MDM's list of checked builds names, so it wasn't installed	Преземениот софтверски рендерер не е изданието наведено во списокот на проверени изданија на MDM, па не е инсталиран
+#. text in errors.rs
+#. error installing yt-dlp on Windows 7: a file downloaded isn't the one named in the list of builds MDM accepts (its checksum differs), so it was thrown away
+#, machine
+	the downloaded yt-dlp isn't the build MDM's list of checked builds names, so it wasn't installed	преземениот yt-dlp не е верзијата наведена во списокот со проверени верзии на MDM, па затоа не е инсталиран
 #. message or event log entry in the main window
 #. in the empty download list, under its title
 #, machine
@@ -8858,10 +8883,6 @@
 #. why Download Now is greyed in Download video: Part's To time isn't after its From time
 #, machine
 	To must come after From	До мора да биде по Од
-#. text in helpers.rs
-#. the first start's helpers window, where MDM has no yt-dlp for the system (Windows 7): how to choose one; {path} = the menu, the window's button and the Helpers button that choose it, as the app names them (Tasks → Download video from a page... → Helpers... → Use another program...)
-#, machine
-	To save videos, choose a yt-dlp that runs here: {path}	За зачувување видеа, изберете yt-dlp што работи тука: {path}
 #. text in the Batch download window; text in batchphone.rs
 #, machine
 	To:	До:
@@ -9060,10 +9081,6 @@
 #. text in helpers.rs
 #, machine
 	Two free helpers make it work. Get them now, and saving a video is one click away when you find one.	Два бесплатни помошници го овозможуваат тоа. Преземете ги сега, и зачувувањето видео е на еден клик кога ќе најдете едно.
-#. text in helpers.rs
-#. the first start's helpers window, where MDM has no yt-dlp of its own for the system (Windows 7): it downloads only ffmpeg, and the person chooses a yt-dlp that runs there
-#, machine
-	Two free helpers make it work. MDM gets ffmpeg for you; yt-dlp is one you choose yourself on this system.	Два бесплатни помошни алатки овозможуваат ова да работи. MDM го презема ffmpeg за Вас; yt-dlp избирате сами на овој систем.
 #. label in the Options window; text in the Options window; text in phoneoptions.rs
 #. Options → Proxy / Socks → Manual: label before the kind of proxy (HTTP, HTTPS, SOCKS5, SOCKS4)
 #, machine

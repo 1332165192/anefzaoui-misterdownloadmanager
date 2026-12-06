@@ -161,11 +161,12 @@ impl RuntimeProbe {
 }
 
 /// Whether MDM downloads a copy of its own of `t` on this system and processor: yt-dlp almost
-/// everywhere (not in Windows 7's build: yt-dlp's Windows builds no longer start there, #2657),
-/// gallery-dl not on macOS nor Linux on ARM, ffmpeg on Windows only (MDM's own build, #2316, for
-/// x64, ARM64 and 32-bit), Node.js where nodejs.org has a build (not Windows 7). Where it doesn't,
-/// the person's own program (Helpers' "Use another program") or the system's is used
-/// (docs/windows-7.md).
+/// everywhere (in Windows 7's build, where yt-dlp's own Windows builds no longer start, the
+/// maintainer's builds for Windows 7 that MDM's signed list names, mdm_tools' `win7`), gallery-dl
+/// not on macOS nor Linux on ARM, ffmpeg on Windows only (MDM's own build, #2316, for x64, ARM64
+/// and 32-bit), Node.js where nodejs.org has a build (not Windows 7, whose yt-dlp comes with
+/// QuickJS). Where it doesn't, the person's own program (Helpers' "Use another program") or the
+/// system's is used (docs/windows-7.md).
 fn has_own(t: Tool) -> bool {
     match t {
         Tool::YtDlp => mdm_tools::ytdlp_asset().is_some(),
@@ -176,8 +177,7 @@ fn has_own(t: Tool) -> bool {
 }
 
 /// Whether to offer the helpers at this start: never asked, and one of them is missing that MDM
-/// can install here ([`has_own`]: ffmpeg only on Windows, where the system has none; no yt-dlp
-/// in Windows 7's build, #2657).
+/// can install here ([`has_own`]: ffmpeg only on Windows, where the system has none).
 pub fn worth_asking() -> bool {
     // Android: ffmpeg, Python and QuickJS come in the app (mdm-tools' android.rs), and yt-dlp is
     // offered the first time a video is downloaded: nothing to ask at the first start.
@@ -286,19 +286,13 @@ impl Offer {
     }
 
     /// Whether `t` can be installed from here now: missing, not under way, and MDM has a copy of
-    /// it for this system ([`has_own`]: ffmpeg only on Windows, no yt-dlp in Windows 7's build).
+    /// it for this system ([`has_own`]: ffmpeg only on Windows).
     fn installable(&self, t: Tool) -> bool {
         self.dir.is_some()
             && self.reading.is_none()
             && !self.have.of(t)
             && !self.installing(t)
             && has_own(t)
-    }
-
-    /// yt-dlp is missing and MDM has none for this system to offer (Windows 7's build, #2657):
-    /// the page says so and how to choose one instead of offering it.
-    fn ytdlp_to_choose(&self) -> bool {
-        !has_own(Tool::YtDlp) && !self.have.of(Tool::YtDlp)
     }
 
     /// Install MDM's own copy of `t` in the background (`mdm_tools::autoupdate::install_own`:
@@ -370,12 +364,6 @@ impl Offer {
 
     /// The page's subline, for the setup window's banner.
     pub fn subline(&self) -> &'static str {
-        if !has_own(Tool::YtDlp) {
-            // i18n: the first start's helpers window, where MDM has no yt-dlp of its own for the system (Windows 7): it downloads only ffmpeg, and the person chooses a yt-dlp that runs there
-            return crate::i18n::t(
-                "Two free helpers make it work. MDM gets ffmpeg for you; yt-dlp is one you choose yourself on this system.",
-            );
-        }
         if self.node {
             crate::i18n::t(
                 "Three free helpers make it work. Get them now, and saving a video is one click away when you find one.",
@@ -423,14 +411,7 @@ impl Offer {
         let mut pressed = None;
         let mut y = ROWS_TOP;
         for (k, t) in rows.iter().copied().enumerate() {
-            let (icon, name, mut what) = row_text(t, self.dir.as_deref());
-            if t == Tool::YtDlp && self.ytdlp_to_choose() {
-                what = crate::i18n::t(
-                    // i18n: the first start's helpers window: yt-dlp's row where MDM has no copy of yt-dlp for this system (Windows 7, whose yt-dlp builds no longer start); the person can choose one that runs there
-                    "Reads a page and lists every quality the site offers. MDM has no copy of it for this system yet: choose one that runs here.",
-                )
-                .to_owned();
-            }
+            let (icon, name, what) = row_text(t, self.dir.as_deref());
             icon.image(true)
                 .paint_at(ui, r(o, 22.0, y + 2.0, 32.0, 32.0));
             let name_rc = winui::text_font(
@@ -502,7 +483,7 @@ impl Offer {
             y += row_height(lines);
         }
         // The promise, across the whole width.
-        let (icon, name, what) = promise(self.node, has_own(Tool::YtDlp));
+        let (icon, name, what) = promise(self.node);
         icon.image(true)
             .paint_at(ui, r(o, 22.0, y + 2.0, 32.0, 32.0));
         let name_rc = winui::text_font(
@@ -565,22 +546,13 @@ impl Offer {
                 crate::i18n::t("They keep downloading if you close this window.").to_owned(),
                 muted,
             )
-        } else if self.installed_here && missing.is_empty() && !self.ytdlp_to_choose() {
+        } else if self.installed_here && missing.is_empty() {
             (
                 crate::i18n::t(
                     "All set: on a page with a video, use Tasks → Download video from a page.",
                 )
                 .to_owned(),
                 winui::SUCCESS(),
-            )
-        } else if self.ytdlp_to_choose() {
-            (
-                crate::i18n::fmt(
-                    // i18n: the first start's helpers window, where MDM has no yt-dlp for the system (Windows 7): how to choose one; {path} = the menu, the window's button and the Helpers button that choose it, as the app names them (Tasks → Download video from a page... → Helpers... → Use another program...)
-                    crate::i18n::t("To save videos, choose a yt-dlp that runs here: {path}"),
-                    &[("path", &choose_ytdlp_path())],
-                ),
-                muted,
             )
         } else {
             (
@@ -662,25 +634,6 @@ impl Offer {
     }
 }
 
-/// Where a yt-dlp of the person's own is chosen, named as the menu bar, the menu and the
-/// buttons name it in the interface language, so the steps always match what is on the screen:
-/// Tasks → Download video from a page... → Helpers... → Use another program... (the arrows
-/// pointing the way the language reads).
-fn choose_ytdlp_path() -> String {
-    let plain = |label: &str| crate::chrome::plain(label).0;
-    let steps = [
-        plain(crate::i18n::tc("menubar", "&Tasks")),
-        plain(crate::i18n::tc("menu", "Download &video from a page...")),
-        crate::i18n::t("Helpers...").to_owned(),
-        crate::i18n::t("Use another program...").to_owned(),
-    ];
-    steps.join(if crate::i18n::rtl() {
-        " \u{2190} "
-    } else {
-        " \u{2192} "
-    })
-}
-
 /// A row's height for `lines` lines of what its helper does: at least [`ROW`].
 fn row_height(lines: usize) -> f32 {
     (29.0 + 14.0 * lines.saturating_sub(1) as f32 + 22.0).max(ROW)
@@ -743,19 +696,26 @@ fn row_text(t: Tool, dir: Option<&std::path::Path>) -> (Icon, &'static str, Stri
     }
 }
 
-/// The promise under the helpers: free, official and checked; three of them with Node.js; ffmpeg
-/// alone where MDM has no yt-dlp of its own (`own_ytdlp` false: Windows 7's build, #2657).
-fn promise(node: bool, own_ytdlp: bool) -> (Icon, &'static str, &'static str) {
+/// The promise under the helpers: free, official and checked; three of them with Node.js. In
+/// Windows 7's build, whose yt-dlp is the maintainer's build for Windows 7 (not yt-dlp's own
+/// release), checked against MDM's signed list as its ffmpeg is: said as it is.
+fn promise(node: bool) -> (Icon, &'static str, &'static str) {
+    if mdm_tools::update::WINDOWS_7 {
+        return (
+            Icon::HelperChecked,
+            // i18n: a promise in the helpers window of MDM's Windows 7 version: the helpers are free, open source and checked
+            "Free, open source and checked",
+            crate::i18n::t(
+                // i18n: the first start's helpers window in MDM's Windows 7 version: yt-dlp's own builds no longer run on Windows 7, so MDM gets a yt-dlp built for Windows 7 (with QuickJS, the JavaScript runtime YouTube needs) and ffmpeg, and checks each file against the list of checked builds MDM publishes and signs (yt-dlp, ffmpeg and QuickJS are program names)
+                "Both are open source. MDM gets ffmpeg and a yt-dlp built for Windows 7 (with QuickJS for YouTube) with its own downloader and checks each file against MDM's signed list before it runs. About 30 MB, once.",
+            ),
+        );
+    }
     (
         Icon::HelperChecked,
         // i18n: a promise in the helpers window: the helpers are free, official and checked
         "Free, official and checked",
-        if !own_ytdlp {
-            crate::i18n::t(
-                // i18n: the first start's helpers window, where MDM downloads only ffmpeg (Windows 7)
-                "ffmpeg is open source. MDM gets its own build with its own downloader and checks it against MDM's signed list before it runs. About 7 MB, once.",
-            )
-        } else if node {
+        if node {
             crate::i18n::t(
                 "All three are open source. MDM gets them from their official releases with its own downloader and checks each file's signature before it runs. About 140 MB, once.",
             )
@@ -1883,6 +1843,11 @@ impl Programs {
                         None => own,
                     }
                 }
+                // Windows 7's build: the QuickJS that came with its yt-dlp, updated with it.
+                (Origin::Own, Kind::QuickJs) => crate::i18n::fmt(
+                    crate::i18n::t("{runtime}, Mister Download Manager's own copy"),
+                    &[("runtime", &named(r))],
+                ),
                 (Origin::Own, _) => crate::i18n::fmt(
                     // i18n: Video helpers: the Deno an earlier version of MDM installed, still used until MDM's own Node.js replaces it (by the next update, or Use MDM's own copy); {runtime} = "Deno" and its version
                     crate::i18n::t(
@@ -1916,6 +1881,8 @@ impl Programs {
         // downloaded where the computer has none ("Install Node.js") or only MDM's earlier Deno
         // (which it replaces, as the system's copy of a helper); never in place of the
         // computer's own runtime.
+        // (Windows 7's QuickJS, MDM's own, comes with its yt-dlp: nothing to install, `available`
+        // is false there.)
         let own_button = OwnButton::of(
             chosen,
             runtime
@@ -1996,7 +1963,15 @@ impl Programs {
                 &crate::i18n::fmt(
                     // i18n: Helpers: the "Use MDM's own copy" button's name for a screen reader; {name} = the helper (Node.js)
                     crate::i18n::t("Use MDM's own copy of {name}"),
-                    &[("name", Kind::Node.label())],
+                    // Windows 7's own: the QuickJS that comes with its yt-dlp.
+                    &[(
+                        "name",
+                        if mdm_tools::update::WINDOWS_7 {
+                            Kind::QuickJs.label()
+                        } else {
+                            Kind::Node.label()
+                        },
+                    )],
                 ),
             );
         }

@@ -1380,6 +1380,10 @@
 #, machine
 	Bosnia and Herzegovina	బోస్నియా మరియు హెర్జెగోవినా
 #. text in helpers.rs
+#. the first start's helpers window in MDM's Windows 7 version: yt-dlp's own builds no longer run on Windows 7, so MDM gets a yt-dlp built for Windows 7 (with QuickJS, the JavaScript runtime YouTube needs) and ffmpeg, and checks each file against the list of checked builds MDM publishes and signs (yt-dlp, ffmpeg and QuickJS are program names)
+#, machine
+	Both are open source. MDM gets ffmpeg and a yt-dlp built for Windows 7 (with QuickJS for YouTube) with its own downloader and checks each file against MDM's signed list before it runs. About 30 MB, once.	రెండూ ఓపెన్ సోర్స్. MDM తన స్వంత డౌన్‌లోడర్‌తో ffmpeg మరియు Windows 7 కోసం రూపొందించబడిన yt-dlp (YouTube కోసం QuickJSతో) పొందుతుంది మరియు ప్రతి ఫైల్ అమలు కావడానికి ముందు MDM సంతకం చేసిన జాబితాతో తనిఖీ చేస్తుంది. సుమారు 30 MB, ఒకసారి.
+#. text in helpers.rs
 #, machine
 	Both are open source. MDM gets them from their official releases with its own downloader and checks each file's signature before it runs. About 100 MB, once.	రెండూ ఓపెన్ సోర్స్. MDM వాటిని దాని స్వంత డౌన్‌లోడర్‌తో వాటి అధికారిక విడుదలల నుండి పొందుతుంది మరియు అది రన్ చేయడానికి ముందు ప్రతి ఫైల్ యొక్క సంతకాన్ని తనిఖీ చేస్తుంది. సుమారు 100 MB, ఒకసారి.
 #. text in countries.rs
@@ -3019,10 +3023,6 @@
 #, machine
 	Fetched once a day. Never added to private torrents.	రోజుకు ఒకసారి పొందుపరచబడుతుంది. ప్రైవేట్ టొరెంట్‌లకు ఎప్పుడూ జోడించబడదు.
 #. text in helpers.rs
-#. the first start's helpers window, where MDM downloads only ffmpeg (Windows 7)
-#, machine
-	ffmpeg is open source. MDM gets its own build with its own downloader and checks it against MDM's signed list before it runs. About 7 MB, once.	ffmpeg ఓపెన్ సోర్స్. MDM దాని స్వంత డౌన్‌లోడర్‌తో దాని బిల్డ్‌ను పొందుతుంది మరియు అది అమలు కావడానికి ముందు MDM సంతకం చేసిన జాబితాతో తనిఖీ చేస్తుంది. సుమారు 7 MB, ఒకసారి.
-#. text in helpers.rs
 #. helper name and what it does (ffmpeg is a program's name)
 #, machine
 	ffmpeg: joins picture and sound	ffmpeg: చిత్రం మరియు ధ్వనిని కలుపుతుంది
@@ -3276,6 +3276,10 @@
 #. a promise in the helpers window: the helpers are free, official and checked
 #, machine
 	Free, official and checked	ఉచిత, అధికారిక మరియు తనిఖీ చేయబడినవి
+#. text in helpers.rs
+#. a promise in the helpers window of MDM's Windows 7 version: the helpers are free, open source and checked
+#, machine
+	Free, open source and checked	ఉచితం, ఓపెన్ సోర్స్, తనిఖీ చేయబడినవి
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -4654,6 +4658,27 @@
 #. error installing Mesa's software renderer: the list of builds MDM accepts doesn't carry MDM's own signature
 #, machine
 	MDM's list of checked software renderers isn't signed by MDM's key, so nothing was installed	MDM తనిఖీ చేసిన సాఫ్ట్‌వేర్ రెండరర్‌ల జాబితాపై MDM కీతో సంతకం చేయలేదు, కాబట్టి ఏదీ ఇన్‌స్టాల్ చేయబడలేదు
+#. text in errors.rs
+#. error installing yt-dlp on Windows 7: the list of builds MDM accepts couldn't be read; {detail} = the technical detail, in English
+#, machine
+	MDM's list of checked yt-dlp builds can't be read ({detail})	MDM తనిఖీ చేసిన yt-dlp బిల్డ్‌ల జాబితాను చదవలేకపోయింది ({detail})
+#. text in errors.rs
+#. error installing yt-dlp on Windows 7: MDM installs only the Windows 7 builds named in a list it publishes, signed with its key, and that list couldn't be downloaded; {error} = why
+#. {error} = an error message (keep the braces as they are)
+#, machine
+	MDM's list of checked yt-dlp builds could not be downloaded: {error}	MDM తనిఖీ చేసిన yt-dlp బిల్డ్‌ల జాబితాను డౌన్‌లోడ్ చేయడం సాధ్యపడలేదు: {error}
+#. text in errors.rs
+#. error installing yt-dlp on Windows 7: the list of builds MDM accepts has none for this computer's processor
+#, machine
+	MDM's list of checked yt-dlp builds has none for this computer	MDM తనిఖీ చేసిన yt-dlp బిల్డ్‌ల జాబితాలో ఈ కంప్యూటర్ ప్రాసెసర్ కోసం బిల్డ్‌లు ఏవీ లేవు
+#. text in errors.rs
+#. error installing yt-dlp on Windows 7: the list of builds MDM accepts is older than one this copy of MDM already used (it never goes back to an older list)
+#, machine
+	MDM's list of checked yt-dlp builds is older than one already used, so yt-dlp wasn't installed	MDM తనిఖీ చేసిన yt-dlp బిల్డ్‌ల జాబితా ఇప్పటికే ఉపయోగించిన దానికంటే పాతది, కనుక yt-dlp ఇన్‌స్టాల్ చేయబడలేదు
+#. text in errors.rs
+#. error installing yt-dlp on Windows 7: the list of builds MDM accepts doesn't carry MDM's own signature
+#, machine
+	MDM's list of checked yt-dlp builds isn't signed by MDM's key, so yt-dlp wasn't installed	MDM తనిఖీ చేసిన yt-dlp బిల్డ్‌ల జాబితా MDM కీ ద్వారా సంతకం చేయబడలేదు, కనుక yt-dlp ఇన్‌స్టాల్ చేయబడలేదు
 #. text in phoneoptions.rs
 #. the phone's Settings → Connection: no User-Agent of the user's own is set (MDM's own is sent)
 #, machine
@@ -6354,10 +6379,6 @@
 #. text in helpers.rs
 #, machine
 	Reads a page and lists every quality the site offers, up to 4K, from YouTube, Vimeo and over a thousand other sites.	ఒక పేజీని చదివి, YouTube, Vimeo మరియు వెయ్యికి పైగా ఇతర సైట్‌ల నుండి 4K వరకు సైట్ అందించే ప్రతి నాణ్యతను జాబితా చేస్తుంది.
-#. text in helpers.rs
-#. the first start's helpers window: yt-dlp's row where MDM has no copy of yt-dlp for this system (Windows 7, whose yt-dlp builds no longer start); the person can choose one that runs there
-#, machine
-	Reads a page and lists every quality the site offers. MDM has no copy of it for this system yet: choose one that runs here.	పేజీని చదివి, సైట్ అందించే ప్రతి నాణ్యతను జాబితా చేస్తుంది. ఈ సిస్టమ్ కోసం MDM వద్ద ఇంకా దీని కాపీ లేదు: ఇక్కడ నడిచేదాన్ని ఎంచుకోండి.
 #. message or event log entry in the main window
 #. event log entry: Reannounce failed, with the reason
 #. {error} = an error message (keep the braces as they are)
@@ -8075,6 +8096,10 @@
 #. error installing Mesa's software renderer: a file downloaded isn't the one named in the list of builds MDM accepts (its checksum differs), so it was thrown away
 #, machine
 	the downloaded software renderer isn't the build MDM's list of checked builds names, so it wasn't installed	డౌన్‌లోడ్ చేసిన సాఫ్ట్‌వేర్ రెండరర్ MDM తనిఖీ చేసిన బిల్డ్‌ల జాబితాలో పేర్కొన్న బిల్డ్ కాదు, కాబట్టి అది ఇన్‌స్టాల్ చేయబడలేదు
+#. text in errors.rs
+#. error installing yt-dlp on Windows 7: a file downloaded isn't the one named in the list of builds MDM accepts (its checksum differs), so it was thrown away
+#, machine
+	the downloaded yt-dlp isn't the build MDM's list of checked builds names, so it wasn't installed	డౌన్‌లోడ్ చేయబడిన yt-dlp అనేది MDM తనిఖీ చేసిన బిల్డ్‌ల జాబితాలోనిది కాదు, కాబట్టి ఇది ఇన్‌స్టాల్ చేయబడలేదు
 #. message or event log entry in the main window
 #. in the empty download list, under its title
 #, machine
@@ -8863,10 +8888,6 @@
 #. why Download Now is greyed in Download video: Part's To time isn't after its From time
 #, machine
 	To must come after From	'వరకు' 'నుండి' తర్వాత రావాలి
-#. text in helpers.rs
-#. the first start's helpers window, where MDM has no yt-dlp for the system (Windows 7): how to choose one; {path} = the menu, the window's button and the Helpers button that choose it, as the app names them (Tasks → Download video from a page... → Helpers... → Use another program...)
-#, machine
-	To save videos, choose a yt-dlp that runs here: {path}	వీడియోలను సేవ్ చేయడానికి, ఇక్కడ రన్ అయ్యే yt-dlpని ఎంచుకోండి: {path}
 #. text in the Batch download window; text in batchphone.rs
 #, machine
 	To:	దీనికి:
@@ -9065,10 +9086,6 @@
 #. text in helpers.rs
 #, machine
 	Two free helpers make it work. Get them now, and saving a video is one click away when you find one.	రెండు ఉచిత సహాయకులు దీన్ని పని చేస్తాయి. వాటిని ఇప్పుడే పొందండి, మరియు మీరు ఒక వీడియోను కనుగొన్నప్పుడు దాన్ని సేవ్ చేయడం ఒక క్లిక్ దూరంలో ఉంటుంది.
-#. text in helpers.rs
-#. the first start's helpers window, where MDM has no yt-dlp of its own for the system (Windows 7): it downloads only ffmpeg, and the person chooses a yt-dlp that runs there
-#, machine
-	Two free helpers make it work. MDM gets ffmpeg for you; yt-dlp is one you choose yourself on this system.	ఇది పనిచేయడానికి రెండు ఉచిత సహాయకాలు అవసరం. MDM మీ కోసం ffmpegని పొందుతుంది; ఈ సిస్టమ్‌లో yt-dlpని మీరే స్వయంగా ఎంచుకోవాలి.
 #. label in the Options window; text in the Options window; text in phoneoptions.rs
 #. Options → Proxy / Socks → Manual: label before the kind of proxy (HTTP, HTTPS, SOCKS5, SOCKS4)
 #, machine

@@ -1380,6 +1380,10 @@
 #, machine
 	Bosnia and Herzegovina	बोस्निया और हर्ज़ेगोविना
 #. text in helpers.rs
+#. the first start's helpers window in MDM's Windows 7 version: yt-dlp's own builds no longer run on Windows 7, so MDM gets a yt-dlp built for Windows 7 (with QuickJS, the JavaScript runtime YouTube needs) and ffmpeg, and checks each file against the list of checked builds MDM publishes and signs (yt-dlp, ffmpeg and QuickJS are program names)
+#, machine
+	Both are open source. MDM gets ffmpeg and a yt-dlp built for Windows 7 (with QuickJS for YouTube) with its own downloader and checks each file against MDM's signed list before it runs. About 30 MB, once.	दोनों ओपन सोर्स हैं। MDM अपने डाउनलोडर से ffmpeg और Windows 7 के लिए बना yt-dlp (YouTube के लिए QuickJS सहित) प्राप्त करता है और चलाने से पहले प्रत्येक फ़ाइल की MDM की हस्ताक्षरित सूची से जाँच करता है। लगभग 30 MB, केवल एक बार।
+#. text in helpers.rs
 #, machine
 	Both are open source. MDM gets them from their official releases with its own downloader and checks each file's signature before it runs. About 100 MB, once.	दोनों ओपन सोर्स हैं। MDM उन्हें अपने डाउनलोडर के साथ उनकी आधिकारिक रिलीज़ से प्राप्त करता है और चलाने से पहले प्रत्येक फ़ाइल के हस्ताक्षर की जाँच करता है। लगभग 100 MB, एक बार।
 #. text in countries.rs
@@ -3019,10 +3023,6 @@
 #, machine
 	Fetched once a day. Never added to private torrents.	दिन में एक बार फ़ेच की जाती है। निजी टोरेंट में कभी नहीं जोड़ी जाती।
 #. text in helpers.rs
-#. the first start's helpers window, where MDM downloads only ffmpeg (Windows 7)
-#, machine
-	ffmpeg is open source. MDM gets its own build with its own downloader and checks it against MDM's signed list before it runs. About 7 MB, once.	ffmpeg ओपन सोर्स है। MDM अपने स्वयं के डाउनलोडर के साथ इसका अपना बिल्ड प्राप्त करता है और चलने से पहले MDM की हस्ताक्षरित सूची से इसकी जाँच करता है। लगभग 7 MB, एक बार।
-#. text in helpers.rs
 #. helper name and what it does (ffmpeg is a program's name)
 #, machine
 	ffmpeg: joins picture and sound	ffmpeg: चित्र और ध्वनि को जोड़ता है
@@ -3276,6 +3276,10 @@
 #. a promise in the helpers window: the helpers are free, official and checked
 #, machine
 	Free, official and checked	मुफ़्त, आधिकारिक और जाँचा गया
+#. text in helpers.rs
+#. a promise in the helpers window of MDM's Windows 7 version: the helpers are free, open source and checked
+#, machine
+	Free, open source and checked	निःशुल्क, ओपन सोर्स और सत्यापित
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -4654,6 +4658,27 @@
 #. error installing Mesa's software renderer: the list of builds MDM accepts doesn't carry MDM's own signature
 #, machine
 	MDM's list of checked software renderers isn't signed by MDM's key, so nothing was installed	MDM की जाँच किए गए सॉफ़्टवेयर रेंडरर की सूची MDM की कुंजी द्वारा हस्ताक्षरित नहीं है, इसलिए कुछ भी स्थापित नहीं किया गया था
+#. text in errors.rs
+#. error installing yt-dlp on Windows 7: the list of builds MDM accepts couldn't be read; {detail} = the technical detail, in English
+#, machine
+	MDM's list of checked yt-dlp builds can't be read ({detail})	जाँचे गए yt-dlp बिल्ड की MDM की सूची नहीं पढ़ी जा सकती ({detail})
+#. text in errors.rs
+#. error installing yt-dlp on Windows 7: MDM installs only the Windows 7 builds named in a list it publishes, signed with its key, and that list couldn't be downloaded; {error} = why
+#. {error} = an error message (keep the braces as they are)
+#, machine
+	MDM's list of checked yt-dlp builds could not be downloaded: {error}	जाँचे गए yt-dlp बिल्ड की MDM की सूची डाउनलोड नहीं की जा सकी: {error}
+#. text in errors.rs
+#. error installing yt-dlp on Windows 7: the list of builds MDM accepts has none for this computer's processor
+#, machine
+	MDM's list of checked yt-dlp builds has none for this computer	जाँचे गए yt-dlp बिल्ड की MDM की सूची में इस कंप्यूटर के लिए कोई बिल्ड नहीं है
+#. text in errors.rs
+#. error installing yt-dlp on Windows 7: the list of builds MDM accepts is older than one this copy of MDM already used (it never goes back to an older list)
+#, machine
+	MDM's list of checked yt-dlp builds is older than one already used, so yt-dlp wasn't installed	जाँचे गए yt-dlp बिल्ड की MDM की सूची पहले उपयोग की गई सूची से पुरानी है, इसलिए yt-dlp स्थापित नहीं किया गया
+#. text in errors.rs
+#. error installing yt-dlp on Windows 7: the list of builds MDM accepts doesn't carry MDM's own signature
+#, machine
+	MDM's list of checked yt-dlp builds isn't signed by MDM's key, so yt-dlp wasn't installed	जाँचे गए yt-dlp बिल्ड की MDM की सूची MDM की कुंजी द्वारा हस्ताक्षरित नहीं है, इसलिए yt-dlp स्थापित नहीं किया गया
 #. text in phoneoptions.rs
 #. the phone's Settings → Connection: no User-Agent of the user's own is set (MDM's own is sent)
 #, machine
@@ -6354,10 +6379,6 @@
 #. text in helpers.rs
 #, machine
 	Reads a page and lists every quality the site offers, up to 4K, from YouTube, Vimeo and over a thousand other sites.	एक पृष्ठ पढ़ता है और YouTube, Vimeo और एक हज़ार से अधिक अन्य साइटों से, 4K तक, साइट द्वारा प्रदान की जाने वाली प्रत्येक गुणवत्ता को सूचीबद्ध करता है।
-#. text in helpers.rs
-#. the first start's helpers window: yt-dlp's row where MDM has no copy of yt-dlp for this system (Windows 7, whose yt-dlp builds no longer start); the person can choose one that runs there
-#, machine
-	Reads a page and lists every quality the site offers. MDM has no copy of it for this system yet: choose one that runs here.	पृष्ठ को स्कैन करता है और साइट द्वारा प्रदान की जाने वाली प्रत्येक गुणवत्ता को सूचीबद्ध करता है। इस सिस्टम के लिए MDM के पास अभी इसकी कोई प्रतिलिपि नहीं है: यहाँ चलने वाला संस्करण चुनें।
 #. message or event log entry in the main window
 #. event log entry: Reannounce failed, with the reason
 #. {error} = an error message (keep the braces as they are)
@@ -8075,6 +8096,10 @@
 #. error installing Mesa's software renderer: a file downloaded isn't the one named in the list of builds MDM accepts (its checksum differs), so it was thrown away
 #, machine
 	the downloaded software renderer isn't the build MDM's list of checked builds names, so it wasn't installed	डाउनलोड किया गया सॉफ़्टवेयर रेंडरर MDM की जाँच की गई बिल्ड की सूची में नामित बिल्ड नहीं है, इसलिए इसे स्थापित नहीं किया गया था
+#. text in errors.rs
+#. error installing yt-dlp on Windows 7: a file downloaded isn't the one named in the list of builds MDM accepts (its checksum differs), so it was thrown away
+#, machine
+	the downloaded yt-dlp isn't the build MDM's list of checked builds names, so it wasn't installed	डाउनलोड किया गया yt-dlp वह बिल्ड नहीं है जिसका नाम MDM के जाँचे गए बिल्ड की सूची में है, इसलिए इसे स्थापित नहीं किया गया
 #. message or event log entry in the main window
 #. in the empty download list, under its title
 #, machine
@@ -8863,10 +8888,6 @@
 #. why Download Now is greyed in Download video: Part's To time isn't after its From time
 #, machine
 	To must come after From	To का समय From के बाद होना चाहिए
-#. text in helpers.rs
-#. the first start's helpers window, where MDM has no yt-dlp for the system (Windows 7): how to choose one; {path} = the menu, the window's button and the Helpers button that choose it, as the app names them (Tasks → Download video from a page... → Helpers... → Use another program...)
-#, machine
-	To save videos, choose a yt-dlp that runs here: {path}	वीडियो सहेजने के लिए, कोई ऐसा yt-dlp चुनें जो यहाँ चलता हो: {path}
 #. text in the Batch download window; text in batchphone.rs
 #, machine
 	To:	इस पर:
@@ -9065,10 +9086,6 @@
 #. text in helpers.rs
 #, machine
 	Two free helpers make it work. Get them now, and saving a video is one click away when you find one.	दो मुफ़्त सहायक इसे काम करते हैं। उन्हें अभी प्राप्त करें, और जब आपको कोई वीडियो मिले तो उसे सहेजना एक क्लिक दूर है।
-#. text in helpers.rs
-#. the first start's helpers window, where MDM has no yt-dlp of its own for the system (Windows 7): it downloads only ffmpeg, and the person chooses a yt-dlp that runs there
-#, machine
-	Two free helpers make it work. MDM gets ffmpeg for you; yt-dlp is one you choose yourself on this system.	दो मुफ़्त सहायक इसे काम करने योग्य बनाते हैं। MDM आपके लिए ffmpeg प्राप्त करता है; इस सिस्टम पर yt-dlp आपको स्वयं चुनना होगा।
 #. label in the Options window; text in the Options window; text in phoneoptions.rs
 #. Options → Proxy / Socks → Manual: label before the kind of proxy (HTTP, HTTPS, SOCKS5, SOCKS4)
 #, machine

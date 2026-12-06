@@ -1380,6 +1380,10 @@
 #, machine
 	Bosnia and Herzegovina	보스니아 헤르체고비나
 #. text in helpers.rs
+#. the first start's helpers window in MDM's Windows 7 version: yt-dlp's own builds no longer run on Windows 7, so MDM gets a yt-dlp built for Windows 7 (with QuickJS, the JavaScript runtime YouTube needs) and ffmpeg, and checks each file against the list of checked builds MDM publishes and signs (yt-dlp, ffmpeg and QuickJS are program names)
+#, machine
+	Both are open source. MDM gets ffmpeg and a yt-dlp built for Windows 7 (with QuickJS for YouTube) with its own downloader and checks each file against MDM's signed list before it runs. About 30 MB, once.	둘 다 오픈 소스입니다. MDM은 자체 다운로더로 ffmpeg와 Windows 7용 yt-dlp(YouTube용 QuickJS 포함)를 가져오고, 실행 전에 MDM의 서명된 목록과 대조하여 각 파일을 확인합니다. 한 번만 약 30MB를 다운로드합니다.
+#. text in helpers.rs
 #, machine
 	Both are open source. MDM gets them from their official releases with its own downloader and checks each file's signature before it runs. About 100 MB, once.	둘 다 오픈 소스입니다. MDM은 자체 다운로더로 공식 릴리스에서 가져오며 실행하기 전에 각 파일의 서명을 확인합니다. 약 100MB, 한 번.
 #. text in countries.rs
@@ -3019,10 +3023,6 @@
 #, machine
 	Fetched once a day. Never added to private torrents.	하루에 한 번 가져옵니다. 비공개 토렌트에는 추가되지 않습니다.
 #. text in helpers.rs
-#. the first start's helpers window, where MDM downloads only ffmpeg (Windows 7)
-#, machine
-	ffmpeg is open source. MDM gets its own build with its own downloader and checks it against MDM's signed list before it runs. About 7 MB, once.	ffmpeg은 오픈 소스입니다. MDM은 자체 다운로더로 빌드를 가져와 서명된 목록과 비교하여 확인한 후 실행합니다. 크기는 약 7 MB이며 한 번만 받습니다.
-#. text in helpers.rs
 #. helper name and what it does (ffmpeg is a program's name)
 #, machine
 	ffmpeg: joins picture and sound	ffmpeg: 영상과 음성 결합
@@ -3276,6 +3276,10 @@
 #. a promise in the helpers window: the helpers are free, official and checked
 #, machine
 	Free, official and checked	무료, 공식 및 확인됨
+#. text in helpers.rs
+#. a promise in the helpers window of MDM's Windows 7 version: the helpers are free, open source and checked
+#, machine
+	Free, open source and checked	무료 오픈 소스 및 검증 완료
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -4654,6 +4658,27 @@
 #. error installing Mesa's software renderer: the list of builds MDM accepts doesn't carry MDM's own signature
 #, machine
 	MDM's list of checked software renderers isn't signed by MDM's key, so nothing was installed	MDM에서 확인한 소프트웨어 렌더러 목록이 MDM 키로 서명되지 않아 아무것도 설치되지 않았습니다.
+#. text in errors.rs
+#. error installing yt-dlp on Windows 7: the list of builds MDM accepts couldn't be read; {detail} = the technical detail, in English
+#, machine
+	MDM's list of checked yt-dlp builds can't be read ({detail})	MDM의 확인된 yt-dlp 빌드 목록을 읽을 수 없음({detail})
+#. text in errors.rs
+#. error installing yt-dlp on Windows 7: MDM installs only the Windows 7 builds named in a list it publishes, signed with its key, and that list couldn't be downloaded; {error} = why
+#. {error} = an error message (keep the braces as they are)
+#, machine
+	MDM's list of checked yt-dlp builds could not be downloaded: {error}	MDM의 확인된 yt-dlp 빌드 목록을 다운로드할 수 없습니다: {error}
+#. text in errors.rs
+#. error installing yt-dlp on Windows 7: the list of builds MDM accepts has none for this computer's processor
+#, machine
+	MDM's list of checked yt-dlp builds has none for this computer	MDM의 확인된 yt-dlp 빌드 목록에 이 컴퓨터의 프로세서에 맞는 빌드가 없습니다
+#. text in errors.rs
+#. error installing yt-dlp on Windows 7: the list of builds MDM accepts is older than one this copy of MDM already used (it never goes back to an older list)
+#, machine
+	MDM's list of checked yt-dlp builds is older than one already used, so yt-dlp wasn't installed	MDM의 확인된 yt-dlp 빌드 목록이 이미 사용한 목록보다 이전 버전이므로 yt-dlp을(를) 설치하지 않았습니다
+#. text in errors.rs
+#. error installing yt-dlp on Windows 7: the list of builds MDM accepts doesn't carry MDM's own signature
+#, machine
+	MDM's list of checked yt-dlp builds isn't signed by MDM's key, so yt-dlp wasn't installed	MDM의 확인된 yt-dlp 빌드 목록이 MDM 키로 서명되지 않아 yt-dlp을(를) 설치하지 않았습니다
 #. text in phoneoptions.rs
 #. the phone's Settings → Connection: no User-Agent of the user's own is set (MDM's own is sent)
 #, machine
@@ -6354,10 +6379,6 @@
 #. text in helpers.rs
 #, machine
 	Reads a page and lists every quality the site offers, up to 4K, from YouTube, Vimeo and over a thousand other sites.	페이지를 읽고 YouTube, Vimeo 및 1,000개 이상의 다른 사이트에서 제공하는 모든 품질(최대 4K)을 나열합니다.
-#. text in helpers.rs
-#. the first start's helpers window: yt-dlp's row where MDM has no copy of yt-dlp for this system (Windows 7, whose yt-dlp builds no longer start); the person can choose one that runs there
-#, machine
-	Reads a page and lists every quality the site offers. MDM has no copy of it for this system yet: choose one that runs here.	페이지를 읽고 사이트에서 제공하는 모든 화질을 나열합니다. MDM에 이 시스템용 복사본이 아직 없습니다. 여기서 실행되는 항목을 선택하세요.
 #. message or event log entry in the main window
 #. event log entry: Reannounce failed, with the reason
 #. {error} = an error message (keep the braces as they are)
@@ -8075,6 +8096,10 @@
 #. error installing Mesa's software renderer: a file downloaded isn't the one named in the list of builds MDM accepts (its checksum differs), so it was thrown away
 #, machine
 	the downloaded software renderer isn't the build MDM's list of checked builds names, so it wasn't installed	다운로드한 소프트웨어 렌더러가 MDM의 확인된 빌드 목록에 있는 빌드가 아니므로 설치되지 않았습니다.
+#. text in errors.rs
+#. error installing yt-dlp on Windows 7: a file downloaded isn't the one named in the list of builds MDM accepts (its checksum differs), so it was thrown away
+#, machine
+	the downloaded yt-dlp isn't the build MDM's list of checked builds names, so it wasn't installed	다운로드한 yt-dlp가 MDM의 확인된 빌드 목록과 일치하지 않아 설치되지 않았음
 #. message or event log entry in the main window
 #. in the empty download list, under its title
 #, machine
@@ -8863,10 +8888,6 @@
 #. why Download Now is greyed in Download video: Part's To time isn't after its From time
 #, machine
 	To must come after From	종료 시간은 시작 시간보다 늦어야 합니다.
-#. text in helpers.rs
-#. the first start's helpers window, where MDM has no yt-dlp for the system (Windows 7): how to choose one; {path} = the menu, the window's button and the Helpers button that choose it, as the app names them (Tasks → Download video from a page... → Helpers... → Use another program...)
-#, machine
-	To save videos, choose a yt-dlp that runs here: {path}	동영상을 저장하려면 이 시스템에서 실행 가능한 yt-dlp를 선택하세요: {path}
 #. text in the Batch download window; text in batchphone.rs
 #, machine
 	To:	받는 사람:
@@ -9065,10 +9086,6 @@
 #. text in helpers.rs
 #, machine
 	Two free helpers make it work. Get them now, and saving a video is one click away when you find one.	두 가지 무료 도우미가 작동합니다. 지금 다운로드하면 비디오를 찾았을 때 한 번의 클릭으로 저장할 수 있습니다.
-#. text in helpers.rs
-#. the first start's helpers window, where MDM has no yt-dlp of its own for the system (Windows 7): it downloads only ffmpeg, and the person chooses a yt-dlp that runs there
-#, machine
-	Two free helpers make it work. MDM gets ffmpeg for you; yt-dlp is one you choose yourself on this system.	두 가지 무료 도우미를 통해 작동합니다. MDM이 ffmpeg를 자동으로 다운로드하며, 이 시스템에서는 yt-dlp를 직접 선택해야 합니다.
 #. label in the Options window; text in the Options window; text in phoneoptions.rs
 #. Options → Proxy / Socks → Manual: label before the kind of proxy (HTTP, HTTPS, SOCKS5, SOCKS4)
 #, machine

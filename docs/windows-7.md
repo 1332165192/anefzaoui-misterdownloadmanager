@@ -58,14 +58,24 @@ they are. **Not now** keeps the Windows 7 copy, and it isn't asked again.
 - **Drawing:** OpenGL only. The **View → Draw with** submenu isn't there at all: OpenGL is the
   only way the Windows 7 build draws, so there is nothing to choose.
 - **Video pages:** yt-dlp's own Windows builds no longer start on Windows 7 (since its 2024.11.04
-  version), so MDM doesn't download one there. **Helpers...** says MDM has no copy for this system:
-  choose a yt-dlp that runs on Windows 7 with **Use another program...**, and MDM uses it. The
-  first start's **Video helpers** step offers ffmpeg alone there, and says the same.
-  Node.js, the JavaScript runtime MDM downloads for yt-dlp elsewhere, stopped running on Windows 7
-  with its version 14: MDM doesn't download it there either.
+  version), so MDM downloads a yt-dlp **built for Windows 7** instead: built from yt-dlp's own
+  source, with a Python patched to run on Windows 7, by MDM's maintainer
+  ([mdm-win7-helpers](https://github.com/anefzaoui/mdm-win7-helpers); not made or supported by the
+  yt-dlp project). Those builds aren't signed by yt-dlp's key, so MDM takes them only as its own
+  signed list names them, as it does its ffmpeg: each file's SHA-256 is in the list, which carries
+  MDM's release key's signature, and a list older than one MDM has already used is refused. The
+  first start's **Video helpers** step, **Helpers...** and **Download video from a page** offer it
+  as on Windows 10 and 11 (about 30 MB with ffmpeg), and MDM keeps it up to date from that list.
+  **Use another program...** still takes a yt-dlp of your own instead.
+- **YouTube:** Node.js, the JavaScript runtime MDM downloads for yt-dlp elsewhere, stopped running
+  on Windows 7 with its version 14. Windows 7's yt-dlp comes with **QuickJS** (QuickJS-NG), a small
+  JavaScript runtime that runs there, in the same folder and checked by the same list, and MDM
+  tells yt-dlp to use it (`--js-runtimes quickjs:<its path>`). **Helpers...** shows it as MDM's own
+  JavaScript runtime; **Use another program...** on that row takes another one.
 - **ffmpeg:** MDM downloads its own build, the same as on Windows 10, for 64-bit and 32-bit
   Windows 7. It needs Windows' Universal C Runtime (update KB2999226, which Windows Update or any
-  Visual C++ 2015 or later runtime installs).
+  Visual C++ 2015 or later runtime installs). So does Windows 7's yt-dlp for now: on a Windows 7
+  SP1 without that update it doesn't start.
 - **gallery-dl:** MDM downloads its 32-bit build on both kinds of Windows 7: it is the one still
   built with a Python that runs on Windows 7.
 - **Sites with a bot check:** the browser-like connection, which MDM tries once when a site's bot
@@ -102,6 +112,25 @@ python tools\win7\imports.py check target\x86_64-win7-windows-msvc\release\miste
 
 `tools/win7/cargo.ps1` installs the pinned toolchain when missing and passes the target and
 `-Zbuild-std`. `--no-default-features` leaves the browser-like connection out.
+
+Windows 7's yt-dlp and QuickJS are the `helper` lines of MDM's signed list of checked helper
+builds (`tools/release/ffmpeg-builds.txt`), one line per file:
+`helper yt-dlp windows7 <x86_64|x86> <version> <name> <sha256> <size> <address>`. Every file of one
+processor's lines is installed side by side under its name, in a folder of its own
+(`tools/yt-dlp/<version>-<build>/`), and `yt-dlp.exe` is the program run. MDMs that read the list
+before these lines pass over them (the list's format stays `mdm-ffmpeg-builds 1`). For a new
+release of mdm-win7-helpers, make the lines again and commit the list (the release signs it):
+
+```
+python tools/release/ffmpeg_list.py ytdlp-win7 yt-dlp-2026.12.06
+```
+
+It downloads every file of that release, checks each against the release's `SHA256SUMS.txt`,
+GitHub's own digest and size, and GitHub's build attestation (`gh attestation verify`), and stops
+on any difference or on a file of a kind it doesn't know (programs and libraries are installed,
+documents only checked). `<name>_x86.<ext>` is 32-bit Windows 7's `<name>.<ext>`, the others are
+64-bit's. A release that brings more files (a C runtime beside yt-dlp) needs nothing more than
+running it again.
 
 A program that imports a function Windows 7 doesn't have doesn't start there ("The procedure entry
 point ... could not be located"). `tools/win7/imports.py check` reads the programs' import tables and

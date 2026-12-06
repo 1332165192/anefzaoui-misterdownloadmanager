@@ -1389,6 +1389,10 @@
 #, machine
 	Bosnia and Herzegovina	Bosnien och Hercegovina
 #. text in helpers.rs
+#. the first start's helpers window in MDM's Windows 7 version: yt-dlp's own builds no longer run on Windows 7, so MDM gets a yt-dlp built for Windows 7 (with QuickJS, the JavaScript runtime YouTube needs) and ffmpeg, and checks each file against the list of checked builds MDM publishes and signs (yt-dlp, ffmpeg and QuickJS are program names)
+#, machine
+	Both are open source. MDM gets ffmpeg and a yt-dlp built for Windows 7 (with QuickJS for YouTube) with its own downloader and checks each file against MDM's signed list before it runs. About 30 MB, once.	Båda har öppen källkod. MDM hämtar ffmpeg och en yt-dlp anpassad för Windows 7 (med QuickJS för YouTube) med sitt eget hämtningsprogram och kontrollerar varje fil mot MDM:s signerade lista innan den körs. Cirka 30 MB, en gång.
+#. text in helpers.rs
 #, machine
 	Both are open source. MDM gets them from their official releases with its own downloader and checks each file's signature before it runs. About 100 MB, once.	Båda är öppen källkod. MDM hämtar dem från deras officiella utgåvor med sin egen nedladdare och kontrollerar varje fils signatur innan den körs. Cirka 100 MB, en gång.
 #. text in countries.rs
@@ -3028,10 +3032,6 @@
 #, machine
 	Fetched once a day. Never added to private torrents.	Hämtas en gång om dagen. Läggs aldrig till privata torrenter.
 #. text in helpers.rs
-#. the first start's helpers window, where MDM downloads only ffmpeg (Windows 7)
-#, machine
-	ffmpeg is open source. MDM gets its own build with its own downloader and checks it against MDM's signed list before it runs. About 7 MB, once.	ffmpeg har öppen källkod. MDM hämtar sin egen version med sitt eget hämtningsverktyg och kontrollerar den mot MDM:s signerade lista innan den körs. Cirka 7 MB, en gång.
-#. text in helpers.rs
 #. helper name and what it does (ffmpeg is a program's name)
 #, machine
 	ffmpeg: joins picture and sound	ffmpeg: sammanfogar bild och ljud
@@ -3285,6 +3285,10 @@
 #. a promise in the helpers window: the helpers are free, official and checked
 #, machine
 	Free, official and checked	Gratis, officiella och kontrollerade
+#. text in helpers.rs
+#. a promise in the helpers window of MDM's Windows 7 version: the helpers are free, open source and checked
+#, machine
+	Free, open source and checked	Kostnadsfri, öppen källkod och kontrollerad
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -4659,6 +4663,27 @@
 #. error installing Mesa's software renderer: the list of builds MDM accepts doesn't carry MDM's own signature
 #, machine
 	MDM's list of checked software renderers isn't signed by MDM's key, so nothing was installed	MDM:s lista över kontrollerade programvarurenderare är inte signerad med MDM:s nyckel, så inget installerades
+#. text in errors.rs
+#. error installing yt-dlp on Windows 7: the list of builds MDM accepts couldn't be read; {detail} = the technical detail, in English
+#, machine
+	MDM's list of checked yt-dlp builds can't be read ({detail})	MDM:s lista över kontrollerade yt-dlp-versioner kan inte läsas ({detail})
+#. text in errors.rs
+#. error installing yt-dlp on Windows 7: MDM installs only the Windows 7 builds named in a list it publishes, signed with its key, and that list couldn't be downloaded; {error} = why
+#. {error} = an error message (keep the braces as they are)
+#, machine
+	MDM's list of checked yt-dlp builds could not be downloaded: {error}	MDM:s lista över kontrollerade yt-dlp-versioner kunde inte laddas ned: {error}
+#. text in errors.rs
+#. error installing yt-dlp on Windows 7: the list of builds MDM accepts has none for this computer's processor
+#, machine
+	MDM's list of checked yt-dlp builds has none for this computer	MDM:s lista över kontrollerade yt-dlp-versioner saknar versioner för den här datorn
+#. text in errors.rs
+#. error installing yt-dlp on Windows 7: the list of builds MDM accepts is older than one this copy of MDM already used (it never goes back to an older list)
+#, machine
+	MDM's list of checked yt-dlp builds is older than one already used, so yt-dlp wasn't installed	MDM:s lista över kontrollerade yt-dlp-versioner är äldre än en som redan använts, så yt-dlp installerades inte
+#. text in errors.rs
+#. error installing yt-dlp on Windows 7: the list of builds MDM accepts doesn't carry MDM's own signature
+#, machine
+	MDM's list of checked yt-dlp builds isn't signed by MDM's key, so yt-dlp wasn't installed	MDM:s lista över kontrollerade yt-dlp-versioner är inte signerad med MDM:s nyckel, så yt-dlp installerades inte
 #. text in phoneoptions.rs
 #. the phone's Settings → Connection: no User-Agent of the user's own is set (MDM's own is sent)
 #, machine
@@ -6355,10 +6380,6 @@
 #. text in helpers.rs
 #, machine
 	Reads a page and lists every quality the site offers, up to 4K, from YouTube, Vimeo and over a thousand other sites.	Läser en sida och listar alla kvaliteter som webbplatsen erbjuder, upp till 4K, från YouTube, Vimeo och över tusen andra webbplatser.
-#. text in helpers.rs
-#. the first start's helpers window: yt-dlp's row where MDM has no copy of yt-dlp for this system (Windows 7, whose yt-dlp builds no longer start); the person can choose one that runs there
-#, machine
-	Reads a page and lists every quality the site offers. MDM has no copy of it for this system yet: choose one that runs here.	Läser en sida och visar alla kvaliteter som webbplatsen erbjuder. MDM har ännu ingen version för det här systemet: välj en som fungerar här.
 #. message or event log entry in the main window
 #. event log entry: Reannounce failed, with the reason
 #. {error} = an error message (keep the braces as they are)
@@ -8080,6 +8101,10 @@
 #. error installing Mesa's software renderer: a file downloaded isn't the one named in the list of builds MDM accepts (its checksum differs), so it was thrown away
 #, machine
 	the downloaded software renderer isn't the build MDM's list of checked builds names, so it wasn't installed	Den hämtade programvarurenderaren är inte den version som MDM:s lista över kontrollerade versioner anger, så den installerades inte
+#. text in errors.rs
+#. error installing yt-dlp on Windows 7: a file downloaded isn't the one named in the list of builds MDM accepts (its checksum differs), so it was thrown away
+#, machine
+	the downloaded yt-dlp isn't the build MDM's list of checked builds names, so it wasn't installed	den hämtade versionen av yt-dlp finns inte i listan över kontrollerade versioner som MDM godkänner, så den installerades inte
 #. message or event log entry in the main window
 #. in the empty download list, under its title
 #, machine
@@ -8868,10 +8893,6 @@
 #. why Download Now is greyed in Download video: Part's To time isn't after its From time
 #, machine
 	To must come after From	Till måste komma efter Från
-#. text in helpers.rs
-#. the first start's helpers window, where MDM has no yt-dlp for the system (Windows 7): how to choose one; {path} = the menu, the window's button and the Helpers button that choose it, as the app names them (Tasks → Download video from a page... → Helpers... → Use another program...)
-#, machine
-	To save videos, choose a yt-dlp that runs here: {path}	Om du vill spara videor väljer du en yt-dlp som fungerar här: {path}
 #. text in the Batch download window; text in batchphone.rs
 #, machine
 	To:	Till:
@@ -9070,10 +9091,6 @@
 #. text in helpers.rs
 #, machine
 	Two free helpers make it work. Get them now, and saving a video is one click away when you find one.	Två kostnadsfria hjälpprogram får det att fungera. Hämta dem nu, så är det bara ett klick bort att spara en video när du hittar en.
-#. text in helpers.rs
-#. the first start's helpers window, where MDM has no yt-dlp of its own for the system (Windows 7): it downloads only ffmpeg, and the person chooses a yt-dlp that runs there
-#, machine
-	Two free helpers make it work. MDM gets ffmpeg for you; yt-dlp is one you choose yourself on this system.	Två kostnadsfria hjälpverktyg gör att det fungerar. MDM hämtar ffmpeg åt dig; yt-dlp väljer du själv på det här systemet.
 #. label in the Options window; text in the Options window; text in phoneoptions.rs
 #. Options → Proxy / Socks → Manual: label before the kind of proxy (HTTP, HTTPS, SOCKS5, SOCKS4)
 #, machine

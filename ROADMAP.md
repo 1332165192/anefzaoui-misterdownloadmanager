@@ -3051,14 +3051,14 @@ These ship in a later version, when they're ready.
   targets), OpenGL only, its own update files, and a check on every build that Windows 7 has each
   function the programs use; tried on Windows 7 SP1 virtual machines, 64-bit and 32-bit, and a
   Windows 7 copy on Windows 10 or 11 offers the regular one. Still to do: real Windows 7 PCs; the
-  browser extension on Windows 7's last browsers (Chrome 109, Firefox ESR 115); a yt-dlp MDM can
-  check that runs there; Mesa's software OpenGL offered without a graphics driver; crash reports
+  browser extension on Windows 7's last browsers (Chrome 109, Firefox ESR 115)
   ([Windows 7](docs/windows-7.md))
 - ✅ Windows 7: the first secure connection no longer waits 20 seconds to over a minute (Check for
   updates failed): servers are checked with Mozilla's roots first, Windows' only for what those
   can't vouch for ([#2659](https://github.com/anefzaoui/misterdownloadmanager/issues/2659))
-- ✅ Windows 7: the first start's Video helpers step offers ffmpeg alone and says how to choose a
-  yt-dlp, instead of offering one MDM can't download there
+- ✅ Windows 7: yt-dlp for video pages, built for Windows 7 from yt-dlp's source, with QuickJS for
+  YouTube, installed and kept up to date only as MDM's signed list names them; the first start,
+  Helpers and Download video offer it there again
   ([#2657](https://github.com/anefzaoui/misterdownloadmanager/issues/2657))
 - ✅ Windows 7: Georgian, Gujarati and the other languages whose script Windows 7 draws with a font
   of its own show their names instead of boxes

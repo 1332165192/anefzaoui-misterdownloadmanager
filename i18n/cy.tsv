@@ -1389,6 +1389,10 @@
 #, machine
 	Bosnia and Herzegovina	Bosnia a Herzegovina
 #. text in helpers.rs
+#. the first start's helpers window in MDM's Windows 7 version: yt-dlp's own builds no longer run on Windows 7, so MDM gets a yt-dlp built for Windows 7 (with QuickJS, the JavaScript runtime YouTube needs) and ffmpeg, and checks each file against the list of checked builds MDM publishes and signs (yt-dlp, ffmpeg and QuickJS are program names)
+#, machine
+	Both are open source. MDM gets ffmpeg and a yt-dlp built for Windows 7 (with QuickJS for YouTube) with its own downloader and checks each file against MDM's signed list before it runs. About 30 MB, once.	Mae'r ddau yn ffynhonnell agored. Mae MDM yn cael ffmpeg a yt-dlp a adeiladwyd ar gyfer Windows 7 (gyda QuickJS ar gyfer YouTube) gyda'i lawrlwythwr ei hun ac yn gwirio pob ffeil yn erbyn rhestr arwyddedig MDM cyn iddi redeg. Tua 30 MB, unwaith.
+#. text in helpers.rs
 #, machine
 	Both are open source. MDM gets them from their official releases with its own downloader and checks each file's signature before it runs. About 100 MB, once.	Mae'r ddau yn ffynhonnell agored. Mae MDM yn eu cael o'u datganiadau swyddogol gyda'i lawrlwythwr ei hun ac yn gwirio llofnod pob ffeil cyn ei redeg. Tua 100 MB, unwaith.
 #. text in countries.rs
@@ -3028,10 +3032,6 @@
 #, machine
 	Fetched once a day. Never added to private torrents.	Wedi'i nôl unwaith y dydd. Ni chaiff ei ychwanegu at ffeiliau torrent preifat byth.
 #. text in helpers.rs
-#. the first start's helpers window, where MDM downloads only ffmpeg (Windows 7)
-#, machine
-	ffmpeg is open source. MDM gets its own build with its own downloader and checks it against MDM's signed list before it runs. About 7 MB, once.	Mae ffmpeg yn god agored. Mae MDM yn cael ei fersiwn ei hun gyda'i lawrlwythwr ei hun ac yn ei wirio yn erbyn rhestr wedi'i llofnodi gan MDM cyn iddo redeg. Tua 7 MB, unwaith.
-#. text in helpers.rs
 #. helper name and what it does (ffmpeg is a program's name)
 #, machine
 	ffmpeg: joins picture and sound	ffmpeg: yn ymuno â llun a sain
@@ -3285,6 +3285,10 @@
 #. a promise in the helpers window: the helpers are free, official and checked
 #, machine
 	Free, official and checked	Am ddim, swyddogol ac wedi'u gwirio
+#. text in helpers.rs
+#. a promise in the helpers window of MDM's Windows 7 version: the helpers are free, open source and checked
+#, machine
+	Free, open source and checked	Am ddim, ffynhonnell agored a gwiriwyd
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -4663,6 +4667,27 @@
 #. error installing Mesa's software renderer: the list of builds MDM accepts doesn't carry MDM's own signature
 #, machine
 	MDM's list of checked software renderers isn't signed by MDM's key, so nothing was installed	Nid yw rhestr MDM o rendrwyr meddalwedd wedi'u gwirio wedi'i llofnodi gan allwedd MDM, felly ni osodwyd unrhyw beth
+#. text in errors.rs
+#. error installing yt-dlp on Windows 7: the list of builds MDM accepts couldn't be read; {detail} = the technical detail, in English
+#, machine
+	MDM's list of checked yt-dlp builds can't be read ({detail})	Methu darllen rhestr MDM o fersiynau profedig yt-dlp ({detail})
+#. text in errors.rs
+#. error installing yt-dlp on Windows 7: MDM installs only the Windows 7 builds named in a list it publishes, signed with its key, and that list couldn't be downloaded; {error} = why
+#. {error} = an error message (keep the braces as they are)
+#, machine
+	MDM's list of checked yt-dlp builds could not be downloaded: {error}	Methu lawrlwytho rhestr MDM o fersiynau profedig yt-dlp: {error}
+#. text in errors.rs
+#. error installing yt-dlp on Windows 7: the list of builds MDM accepts has none for this computer's processor
+#, machine
+	MDM's list of checked yt-dlp builds has none for this computer	Nid oes gan restr MDM o fersiynau profedig yt-dlp ddim ar gyfer y cyfrifiadur hwn
+#. text in errors.rs
+#. error installing yt-dlp on Windows 7: the list of builds MDM accepts is older than one this copy of MDM already used (it never goes back to an older list)
+#, machine
+	MDM's list of checked yt-dlp builds is older than one already used, so yt-dlp wasn't installed	Mae rhestr MDM o fersiynau profedig yt-dlp yn hŷn nag un a ddefnyddiwyd eisoes, felly ni chafodd yt-dlp ei osod
+#. text in errors.rs
+#. error installing yt-dlp on Windows 7: the list of builds MDM accepts doesn't carry MDM's own signature
+#, machine
+	MDM's list of checked yt-dlp builds isn't signed by MDM's key, so yt-dlp wasn't installed	Nid yw rhestr MDM o fersiynau profedig yt-dlp wedi'i llofnodi ag allwedd MDM, felly ni chafodd yt-dlp ei osod
 #. text in phoneoptions.rs
 #. the phone's Settings → Connection: no User-Agent of the user's own is set (MDM's own is sent)
 #, machine
@@ -6363,10 +6388,6 @@
 #. text in helpers.rs
 #, machine
 	Reads a page and lists every quality the site offers, up to 4K, from YouTube, Vimeo and over a thousand other sites.	Yn darllen tudalen ac yn rhestru pob ansawdd y mae'r wefan yn ei gynnig, hyd at 4K, o YouTube, Vimeo a dros fil o wefannau eraill.
-#. text in helpers.rs
-#. the first start's helpers window: yt-dlp's row where MDM has no copy of yt-dlp for this system (Windows 7, whose yt-dlp builds no longer start); the person can choose one that runs there
-#, machine
-	Reads a page and lists every quality the site offers. MDM has no copy of it for this system yet: choose one that runs here.	Yn darllen tudalen ac yn rhestru pob ansawdd y mae'r safle'n ei gynnig. Nid oes gan MDM gopi ohono ar gyfer y system hon eto: dewiswch un sy'n rhedeg yma.
 #. message or event log entry in the main window
 #. event log entry: Reannounce failed, with the reason
 #. {error} = an error message (keep the braces as they are)
@@ -8084,6 +8105,10 @@
 #. error installing Mesa's software renderer: a file downloaded isn't the one named in the list of builds MDM accepts (its checksum differs), so it was thrown away
 #, machine
 	the downloaded software renderer isn't the build MDM's list of checked builds names, so it wasn't installed	nid yr adeilad y mae rhestr MDM o adeiladau wedi'u gwirio yn ei enwi yw'r rendrwr meddalwedd a lawrlwythwyd, felly ni chafodd ei osod
+#. text in errors.rs
+#. error installing yt-dlp on Windows 7: a file downloaded isn't the one named in the list of builds MDM accepts (its checksum differs), so it was thrown away
+#, machine
+	the downloaded yt-dlp isn't the build MDM's list of checked builds names, so it wasn't installed	nid yt-dlp a lawrlwythwyd yw'r fersiwn a enwir yn rhestr MDM o fersiynau a wiriwyd, felly ni chafodd ei osod
 #. message or event log entry in the main window
 #. in the empty download list, under its title
 #, machine
@@ -8872,10 +8897,6 @@
 #. why Download Now is greyed in Download video: Part's To time isn't after its From time
 #, machine
 	To must come after From	Rhaid i I ddod ar ôl O
-#. text in helpers.rs
-#. the first start's helpers window, where MDM has no yt-dlp for the system (Windows 7): how to choose one; {path} = the menu, the window's button and the Helpers button that choose it, as the app names them (Tasks → Download video from a page... → Helpers... → Use another program...)
-#, machine
-	To save videos, choose a yt-dlp that runs here: {path}	I gadw fideos, dewiswch yt-dlp sy'n rhedeg yma: {path}
 #. text in the Batch download window; text in batchphone.rs
 #, machine
 	To:	I:
@@ -9074,10 +9095,6 @@
 #. text in helpers.rs
 #, machine
 	Two free helpers make it work. Get them now, and saving a video is one click away when you find one.	Mae dau gynorthwyydd am ddim yn ei wneud yn bosibl. Gosodwch nhw nawr, a bydd arbed fideo un clic i ffwrdd pan ddewch o hyd i un.
-#. text in helpers.rs
-#. the first start's helpers window, where MDM has no yt-dlp of its own for the system (Windows 7): it downloads only ffmpeg, and the person chooses a yt-dlp that runs there
-#, machine
-	Two free helpers make it work. MDM gets ffmpeg for you; yt-dlp is one you choose yourself on this system.	Mae dau gynorthwyydd am ddim yn gwneud iddo weithio. Mae MDM yn lawrlwytho ffmpeg ar eich cyfer; yt-dlp yw un rydych chi'n ei ddewis eich hun ar y system hon.
 #. label in the Options window; text in the Options window; text in phoneoptions.rs
 #. Options → Proxy / Socks → Manual: label before the kind of proxy (HTTP, HTTPS, SOCKS5, SOCKS4)
 #, machine

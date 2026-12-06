@@ -1,5 +1,6 @@
-"""MDM's list of the ffmpeg builds it installs (crates/tools/src/ffmpeg.rs), and of Mesa's
-software renderer it offers where no graphics card draws (crates/tools/src/mesa.rs, #476).
+"""MDM's list of the ffmpeg builds it installs (crates/tools/src/ffmpeg.rs), of Mesa's
+software renderer it offers where no graphics card draws (crates/tools/src/mesa.rs, #476), and
+of the yt-dlp (with QuickJS) its Windows 7 build installs (crates/tools/src/win7.rs).
 
 MDM installs its own ffmpeg build (#2316: tools/ffmpeg/build.sh, built by
 .github/workflows/ffmpeg.yml and published with each release of MDM, the list's `own` lines), and
@@ -7,10 +8,14 @@ MDMs from before it BtbN's builds (github.com/BtbN/FFmpeg-Builds, the `build` li
 when the zip's SHA-256 is in this list, signed with MDM's release key. Nothing a release says is
 trusted on its own: the list is made from builds downloaded (or built) and hashed here. Mesa's llvmpipe the
 same way, from pal1000's builds (github.com/pal1000/mesa-dist-win, MIT): the archive's SHA-256
-and size, and the SHA-256 of each file MDM takes from it.
+and size, and the SHA-256 of each file MDM takes from it. Windows 7's yt-dlp the same way, from
+the maintainer's own builds for Windows 7 (github.com/anefzaoui/mdm-win7-helpers): yt-dlp's own
+Windows builds no longer start there, and those aren't signed by yt-dlp's key, so MDM takes them
+only as this list names them.
 
     python tools/release/ffmpeg_list.py make autobuild-2026-10-31-12-59
     python tools/release/ffmpeg_list.py mesa 26.3.1
+    python tools/release/ffmpeg_list.py ytdlp-win7 yt-dlp-2026.12.06
     python tools/release/ffmpeg_list.py own --dist <folder of mdm-ffmpeg-*.zip> --tag v0.6.0
     python tools/release/ffmpeg_list.py sign        # the maintainer, with MDM's release key
     python tools/release/ffmpeg_list.py verify
@@ -30,9 +35,20 @@ mesa TAG   Downloads pal1000's release TAG (a Mesa version, 26.3.1), its MSVC ar
            (7z on PATH, or 7-Zip's own folder), hashes them, and writes the list's Mesa line with
            a new sequence number (its ffmpeg lines kept). MDM offers what this line names: a
            new Mesa is a new list, nothing in MDM itself.
+ytdlp-win7 TAG
+           Downloads anefzaoui/mdm-win7-helpers' release TAG (yt-dlp-<version>; a nightly,
+           yt-dlp-nightly-<version>, only with --pre-release): each program file it has (.exe,
+           .dll; `<name>_x86.<ext>` is 32-bit Windows' `<name>.<ext>`, the others 64-bit's), each
+           checked against the release's SHA256SUMS.txt, GitHub's own digest and size, and GitHub's
+           build attestation (gh attestation verify, when gh is installed; --no-attestation to
+           skip it): any difference stops here, as does a file of a kind it doesn't know. Writes
+           the list's `helper` lines, one per file, for each processor (yt-dlp.exe required,
+           qjs.exe, QuickJS-NG for YouTube, and whatever else the release brings, all installed
+           side by side), with a new sequence number (the other lines kept). A new release of it
+           is a new list, nothing in MDM itself: run it again.
 own        The list's `own` lines, for MDM's own builds: each mdm-ffmpeg-<ffmpeg version>-<MDM
            build>-<win64|winarm64|win32>.zip in --dist, hashed, at its address in MDM's release
-           --tag, with a new sequence number (the `build` and Mesa lines kept). release.yml runs
+           --tag, with a new sequence number (the `build`, Mesa and `helper` lines kept). release.yml runs
            it on the zips ffmpeg.yml built and tested, as it publishes them. Between releases (a
            newer `make` or `mesa`), run it again on the latest release's zips
            (gh release download <tag> -p "mdm-ffmpeg-*"), or the new list names none of them.
@@ -73,6 +89,17 @@ PINNED = ROOT / "crates" / "tools" / "keys" / "mdm-release.asc"
 FINGERPRINT = "5826D399249DE856EA087D802E293C28E8A69D74"
 REPO = "BtbN/FFmpeg-Builds"
 FORMAT = "mdm-ffmpeg-builds 1"
+# Windows 7's yt-dlp: the maintainer's builds (PyInstaller on a Python patched for Windows 7, and
+# QuickJS-NG), the `helper` lines: `helper <tool> <os> <arch> <version> <name> <sha256> <size>
+# <address>`, one per file, every file of a tool, system and processor installed side by side
+# under its `name`. `windows7` is the system MDM's Windows 7 build takes helpers for
+# (crates/tools/src/lib.rs's OS). A kind of line MDMs from before it pass over: the list's format
+# stays `mdm-ffmpeg-builds 1`, which every MDM that reads the list reads.
+WIN7_REPO = "anefzaoui/mdm-win7-helpers"
+WIN7_TOOL = "yt-dlp"
+WIN7_OS = "windows7"
+# The files of a release that aren't programs: checked by SHA256SUMS.txt, not installed.
+WIN7_DOCS = (".txt", ".md", ".json")
 # (system, processor) as Rust names them, and BtbN's name for that build.
 BUILDS = [("windows", "x86_64", "win64"), ("windows", "aarch64", "winarm64")]
 # (system, processor) as Rust names them, and the name of MDM's own build for it.
@@ -97,12 +124,16 @@ HEADER = (
     "# the zip's SHA-256 is the one below, and never takes a list older than one it has seen.\n"
     "# The `mesa` lines: Mesa's software renderer (llvmpipe), which MDM offers where no graphics\n"
     "# card draws, checked the same way, archive and files (ffmpeg_list.py mesa).\n"
+    "# The `helper` lines: the yt-dlp (and QuickJS) MDM's Windows 7 build installs, one line per\n"
+    "# file, each file's SHA-256 and size (ffmpeg_list.py ytdlp-win7).\n"
 )
 
 
 def existing(path):
-    """The list at `path`'s lines by kind (`build`, `mesa`) and its "From" notes, if it exists."""
-    kinds = {"build": [], "own": [], "mesa": [], "from-ffmpeg": [], "from-own": [], "from-mesa": []}
+    """The list at `path`'s lines by kind (`build`, `own`, `mesa`, `helper`) and its "From" notes,
+    if it exists."""
+    kinds = {"build": [], "own": [], "mesa": [], "helper": [], "from-ffmpeg": [], "from-own": [],
+             "from-mesa": [], "from-helper": []}
     if not path.is_file():
         return kinds
     for line in path.read_text(encoding="ascii").splitlines():
@@ -113,7 +144,9 @@ def existing(path):
             kinds["from-mesa"].append(line)
         elif line.startswith("# MDM's own from "):
             kinds["from-own"].append(line)
-        elif line.split(" ", 1)[0] in ("build", "own", "mesa"):
+        elif line.startswith("# Windows 7's yt-dlp from "):
+            kinds["from-helper"].append(line)
+        elif line.split(" ", 1)[0] in ("build", "own", "mesa", "helper"):
             kinds[line.split(" ", 1)[0]].append(line)
     return kinds
 
@@ -121,10 +154,17 @@ def existing(path):
 def write_list(out, kinds, sequence):
     text = (
         HEADER
-        + "".join(n + "\n" for n in kinds["from-ffmpeg"] + kinds["from-own"] + kinds["from-mesa"])
+        + "".join(
+            n + "\n"
+            for n in kinds["from-ffmpeg"] + kinds["from-own"] + kinds["from-mesa"]
+            + kinds["from-helper"]
+        )
         + f"{FORMAT}\n"
         + f"sequence {sequence}\n"
-        + "".join(line + "\n" for line in kinds["build"] + kinds["own"] + kinds["mesa"])
+        + "".join(
+            line + "\n"
+            for line in kinds["build"] + kinds["own"] + kinds["mesa"] + kinds["helper"]
+        )
     )
     out.write_text(text, encoding="ascii", newline="\n")
 
@@ -331,6 +371,121 @@ def mesa(args):
     print(f"wrote {out} (sequence {sequence}); review it, then sign it: ffmpeg_list.py sign")
 
 
+def win7_file(asset):
+    """What a program file of a mdm-win7-helpers release is: (processor, the name it is installed
+    under), `yt-dlp_x86.exe` -> ("x86", "yt-dlp.exe"), `qjs.exe` -> ("x86_64", "qjs.exe"); None for
+    a document (checked, not installed). Anything else stops the script: a file of a new kind is
+    looked at before MDM installs it."""
+    if asset.lower().endswith(WIN7_DOCS):
+        return None
+    m = re.fullmatch(r"(?P<stem>[A-Za-z0-9][A-Za-z0-9._-]*?)(?P<x86>_x86)?(?P<ext>\.exe|\.dll)",
+                     asset, re.IGNORECASE)
+    if not m:
+        sys.exit(f"{asset}: neither a program (.exe, .dll) nor a document: teach this script what it is")
+    # Windows' device names stay devices whatever their extension (con.exe is CON).
+    devices = {"CON", "PRN", "AUX", "NUL"} | {f"{d}{n}" for d in ("COM", "LPT") for n in range(10)}
+    if m["stem"].split(".")[0].upper() in devices:
+        sys.exit(f"{asset}: a name Windows keeps for a device")
+    return ("x86" if m["x86"] else "x86_64"), m["stem"] + m["ext"]
+
+
+def attested(path, repo):
+    """Whether GitHub's attestation says `repo`'s own workflow built the file at `path` (gh
+    attestation verify, which checks it with Sigstore). None: gh isn't installed."""
+    gh = shutil.which("gh")
+    if not gh:
+        return None
+    done = subprocess.run([gh, "attestation", "verify", str(path), "-R", repo],
+                          stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True)
+    if done.returncode:
+        print(done.stderr.strip(), file=sys.stderr)
+    return done.returncode == 0
+
+
+def ytdlp_win7(args):
+    tag = args.tag
+    m = re.fullmatch(r"yt-dlp-(?P<nightly>nightly-)?(?P<version>\d+(\.\d+)+)", tag)
+    if not m:
+        sys.exit(f"{tag}: not a yt-dlp release of {WIN7_REPO} (yt-dlp-<version>)")
+    if m["nightly"] and not args.pre_release:
+        sys.exit(f"{tag} is a nightly: name it with --pre-release to list it all the same")
+    version = m["version"]
+    token = os.environ.get("GH_TOKEN") or os.environ.get("GITHUB_TOKEN")
+    with get(f"https://api.github.com/repos/{WIN7_REPO}/releases/tags/{tag}", token) as resp:
+        release = json.load(resp)
+    if release.get("draft") or (release.get("prerelease") and not args.pre_release):
+        sys.exit(f"{tag} is a draft or a pre-release: --pre-release to list it all the same")
+    assets = {a["name"]: a for a in release["assets"]}
+    if "SHA256SUMS.txt" not in assets:
+        sys.exit(f"{tag} has no SHA256SUMS.txt")
+    with get(assets["SHA256SUMS.txt"]["browser_download_url"]) as resp:
+        published = {}
+        for line in resp.read().decode().splitlines():
+            parts = line.split()
+            if len(parts) == 2:
+                published[parts[1].lstrip("*")] = parts[0].lower()
+    work = Path(args.work) if args.work else Path(tempfile.mkdtemp(prefix="win7-list-"))
+    work.mkdir(parents=True, exist_ok=True)
+    lines = {}
+    try:
+        for name in sorted(assets):
+            if name == "SHA256SUMS.txt":
+                continue
+            asset = assets[name]
+            what = win7_file(name)
+            got = work / name
+            sha = download(asset["browser_download_url"], got)
+            size = got.stat().st_size
+            print(f"{name}: {size / 1e6:.1f} MB" + ("" if what else " (a document, not installed)"))
+            if published.get(name) != sha:
+                sys.exit(f"{name}: SHA-256 {sha}, the release's SHA256SUMS.txt says {published.get(name)}")
+            digest = (asset.get("digest") or "").removeprefix("sha256:")
+            if digest != sha:
+                sys.exit(f"{name}: SHA-256 {sha}, GitHub's digest says {digest or 'nothing'}")
+            if size != asset["size"]:
+                sys.exit(f"{name}: {size} bytes, GitHub says {asset['size']}")
+            if name == "BUILD-INPUTS.json":
+                said = json.loads(got.read_text(encoding="utf-8")).get("yt_dlp", {}).get("version")
+                if said and said != version:
+                    sys.exit(f"{name} says yt-dlp {said}, the release's tag {version}")
+            if not what:
+                continue
+            if args.attestation:
+                ok = attested(got, WIN7_REPO)
+                if ok is None:
+                    sys.exit("gh isn't installed: it checks GitHub's build attestation (--no-attestation to skip)")
+                if not ok:
+                    sys.exit(f"{name}: GitHub's attestation doesn't say {WIN7_REPO}'s workflow built it")
+            arch, installed = what
+            mine = lines.setdefault(arch, {})
+            if installed.lower() in (n.lower() for n in mine):
+                sys.exit(f"{name}: two files installed as {installed} for {arch}")
+            mine[installed] = (
+                f"helper {WIN7_TOOL} {WIN7_OS} {arch} {version} {installed} {sha} {size} "
+                + asset["browser_download_url"]
+            )
+    finally:
+        if not args.work:
+            shutil.rmtree(work, ignore_errors=True)
+    for arch in ("x86_64", "x86"):
+        names = lines.get(arch, {})
+        if "yt-dlp.exe" not in names:
+            sys.exit(f"{tag} has no yt-dlp for {arch}")
+        if "qjs.exe" not in names:
+            print(f"warning: {tag} has no QuickJS for {arch}: YouTube needs one", file=sys.stderr)
+    sequence = args.sequence or int(datetime.datetime.now(datetime.UTC).strftime("%Y%m%d%H%M"))
+    out = Path(args.out) if args.out else LIST
+    kinds = existing(out)
+    if not kinds["build"]:
+        sys.exit(f"{out} has no ffmpeg builds: make it first (ffmpeg_list.py make)")
+    # yt-dlp first, then the rest by name: a stable order, so a new list's diff shows what changed.
+    order = lambda n: (n != "yt-dlp.exe", n.lower())  # noqa: E731
+    kinds["helper"] = [lines[a][n] for a in ("x86_64", "x86") for n in sorted(lines[a], key=order)]
+    kinds["from-helper"] = [f"# Windows 7's yt-dlp from {WIN7_REPO}, release {tag}."]
+    write_list(out, kinds, sequence)
+    print(f"wrote {out} (sequence {sequence}); review it, then sign it: ffmpeg_list.py sign")
+
+
 def gpg_path(path):
     """`path` as the gpg on PATH takes it: Git for Windows' gpg (MSYS) wants /c/... paths, which
     its own cygpath.exe beside it makes."""
@@ -390,6 +545,15 @@ def main():
     me.add_argument("--out", help=f"the list to write it in (default: {LIST.relative_to(ROOT)})")
     me.add_argument("--work", help="keep the downloaded archive and files in this folder")
     me.set_defaults(run=mesa)
+    w = sub.add_parser("ytdlp-win7", help=f"the list's lines for Windows 7's yt-dlp ({WIN7_REPO})")
+    w.add_argument("tag", help=f"{WIN7_REPO}'s release, yt-dlp-<version>")
+    w.add_argument("--pre-release", action="store_true", help="list a nightly (a pre-release) too")
+    w.add_argument("--no-attestation", dest="attestation", action="store_false",
+                   help="don't check GitHub's build attestation (gh attestation verify)")
+    w.add_argument("--sequence", type=int, help="its sequence number (default: now, UTC)")
+    w.add_argument("--out", help=f"the list to write them in (default: {LIST.relative_to(ROOT)})")
+    w.add_argument("--work", help="keep the downloaded files in this folder")
+    w.set_defaults(run=ytdlp_win7)
     o = sub.add_parser("own", help="the list's lines for MDM's own builds (tools/ffmpeg)")
     o.add_argument("--dist", required=True, help="the folder holding the mdm-ffmpeg-*.zip")
     o.add_argument("--tag", required=True, help="MDM's release they are published with")

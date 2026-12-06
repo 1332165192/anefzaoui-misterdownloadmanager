@@ -1380,6 +1380,10 @@
 #, machine
 	Bosnia and Herzegovina	ບອສເນຍ ແລະ ແຮກເຊໂກວິນາ
 #. text in helpers.rs
+#. the first start's helpers window in MDM's Windows 7 version: yt-dlp's own builds no longer run on Windows 7, so MDM gets a yt-dlp built for Windows 7 (with QuickJS, the JavaScript runtime YouTube needs) and ffmpeg, and checks each file against the list of checked builds MDM publishes and signs (yt-dlp, ffmpeg and QuickJS are program names)
+#, machine
+	Both are open source. MDM gets ffmpeg and a yt-dlp built for Windows 7 (with QuickJS for YouTube) with its own downloader and checks each file against MDM's signed list before it runs. About 30 MB, once.	ທັງສອງເປັນໂອເພນຊອດ. MDM ດາວໂຫຼດ ffmpeg ແລະ yt-dlp ທີ່ສ້າງຂຶ້ນສຳລັບ Windows 7 (ພ້ອມ QuickJS ສຳລັບ YouTube) ດ້ວຍຕົວດາວໂຫຼດຂອງຕົນເອງ ແລະ ກວດສອບແຕ່ລະໄຟລ໌ທຽບກັບລາຍການທີ່ເຊັນກຳກັບຂອງ MDM ກ່ອນທີ່ຈະເປີດໃຊ້ງານ. ປະມານ 30 MB, ຄັ້ງດຽວ.
+#. text in helpers.rs
 #, machine
 	Both are open source. MDM gets them from their official releases with its own downloader and checks each file's signature before it runs. About 100 MB, once.	ທັງສອງແມ່ນໂອເພນຊອດ. MDM ໄດ້ຮັບພວກມັນຈາກການປ່ອຍຢ່າງເປັນທາງການດ້ວຍຕົວດາວໂຫຼດຂອງມັນເອງ ແລະກວດສອບລາຍເຊັນຂອງແຕ່ລະໄຟລ໌ກ່ອນທີ່ຈະດໍາເນີນການ. ປະມານ 100 MB, ພຽງຄັ້ງດຽວ.
 #. text in countries.rs
@@ -3014,10 +3018,6 @@
 #, machine
 	Fetched once a day. Never added to private torrents.	ດຶງຂໍ້ມູນມື້ລະເທື່ອ. ບໍ່ເຄີຍເພີ່ມໃສ່ທໍເຣັນສ່ວນຕົວ.
 #. text in helpers.rs
-#. the first start's helpers window, where MDM downloads only ffmpeg (Windows 7)
-#, machine
-	ffmpeg is open source. MDM gets its own build with its own downloader and checks it against MDM's signed list before it runs. About 7 MB, once.	ffmpeg ເປັນໂອເພນຊອຣສ໌. MDM ດາວໂຫຼດລຸ້ນຂອງຕົນເອງດ້ວຍຕົວດາວໂຫຼດຂອງມັນ ແລະ ກວດສອບກັບລາຍການທີ່ມີລາຍເຊັນຂອງ MDM ກ່ອນທີ່ຈະເປີດໃຊ້ງານ. ປະມານ 7 MB, ພຽງຄັ້ງດຽວ.
-#. text in helpers.rs
 #. helper name and what it does (ffmpeg is a program's name)
 #, machine
 	ffmpeg: joins picture and sound	ffmpeg: ລວມຮູບພາບ ແລະສຽງ
@@ -3267,6 +3267,10 @@
 #. a promise in the helpers window: the helpers are free, official and checked
 #, machine
 	Free, official and checked	ຟຣີ, ເປັນທາງການ ແລະກວດສອບແລ້ວ
+#. text in helpers.rs
+#. a promise in the helpers window of MDM's Windows 7 version: the helpers are free, open source and checked
+#, machine
+	Free, open source and checked	ຟຣີ, ເປັນໂອເພນຊອດ ແລະ ຜ່ານການກວດສອບແລ້ວ
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -4637,6 +4641,27 @@
 #. error installing Mesa's software renderer: the list of builds MDM accepts doesn't carry MDM's own signature
 #, machine
 	MDM's list of checked software renderers isn't signed by MDM's key, so nothing was installed	ລາຍການຕົວວາດພາບຊອບແວທີ່ກວດສອບແລ້ວຂອງ MDM ບໍ່ໄດ້ຖືກເຊັນດ້ວຍຄີຂອງ MDM, ສະນັ້ນບໍ່ມີຫຍັງຖືກຕິດຕັ້ງ
+#. text in errors.rs
+#. error installing yt-dlp on Windows 7: the list of builds MDM accepts couldn't be read; {detail} = the technical detail, in English
+#, machine
+	MDM's list of checked yt-dlp builds can't be read ({detail})	ບໍ່ສາມາດອ່ານລາຍການບິວ yt-dlp ທີ່ກວດສອບແລ້ວຂອງ MDM ໄດ້ ({detail})
+#. text in errors.rs
+#. error installing yt-dlp on Windows 7: MDM installs only the Windows 7 builds named in a list it publishes, signed with its key, and that list couldn't be downloaded; {error} = why
+#. {error} = an error message (keep the braces as they are)
+#, machine
+	MDM's list of checked yt-dlp builds could not be downloaded: {error}	ບໍ່ສາມາດດາວໂຫຼດລາຍການບິວ yt-dlp ທີ່ກວດສອບແລ້ວຂອງ MDM ໄດ້: {error}
+#. text in errors.rs
+#. error installing yt-dlp on Windows 7: the list of builds MDM accepts has none for this computer's processor
+#, machine
+	MDM's list of checked yt-dlp builds has none for this computer	ລາຍການບິວ yt-dlp ທີ່ກວດສອບແລ້ວຂອງ MDM ບໍ່ມີລຸ້ນສຳລັບຄອມພິວເຕີນີ້
+#. text in errors.rs
+#. error installing yt-dlp on Windows 7: the list of builds MDM accepts is older than one this copy of MDM already used (it never goes back to an older list)
+#, machine
+	MDM's list of checked yt-dlp builds is older than one already used, so yt-dlp wasn't installed	ລາຍການບິວ yt-dlp ທີ່ກວດສອບແລ້ວຂອງ MDM ເກົ່າກວ່າລຸ້ນທີ່ເຄີຍໃຊ້ແລ້ວ, ສະນັ້ນຈຶ່ງບໍ່ໄດ້ຕິດຕັ້ງ yt-dlp
+#. text in errors.rs
+#. error installing yt-dlp on Windows 7: the list of builds MDM accepts doesn't carry MDM's own signature
+#, machine
+	MDM's list of checked yt-dlp builds isn't signed by MDM's key, so yt-dlp wasn't installed	ລາຍການບິວ yt-dlp ທີ່ກວດສອບແລ້ວຂອງ MDM ບໍ່ມີລາຍເຊັນຈາກຄີຂອງ MDM, ສະນັ້ນຈຶ່ງບໍ່ໄດ້ຕິດຕັ້ງ yt-dlp
 #. text in phoneoptions.rs
 #. the phone's Settings → Connection: no User-Agent of the user's own is set (MDM's own is sent)
 #, machine
@@ -6333,10 +6358,6 @@
 #. text in helpers.rs
 #, machine
 	Reads a page and lists every quality the site offers, up to 4K, from YouTube, Vimeo and over a thousand other sites.	ອ່ານໜ້າເວັບ ແລະລາຍຊື່ຄຸນນະພາບທັງໝົດທີ່ເວັບໄຊສະເໜີ, ສູງສຸດ 4K, ຈາກ YouTube, Vimeo ແລະຫຼາຍກວ່າໜຶ່ງພັນເວັບໄຊອື່ນໆ.
-#. text in helpers.rs
-#. the first start's helpers window: yt-dlp's row where MDM has no copy of yt-dlp for this system (Windows 7, whose yt-dlp builds no longer start); the person can choose one that runs there
-#, machine
-	Reads a page and lists every quality the site offers. MDM has no copy of it for this system yet: choose one that runs here.	ອ່ານໜ້າເວັບ ແລະ ສະແດງລາຍການທຸກລະດັບຄວາມລະອຽດທີ່ເວັບໄຊມີໃຫ້. MDM ຍັງບໍ່ມີສະບັບຂອງມັນສຳລັບລະບົບນີ້: ເລືອກອັນທີ່ເຮັດວຽກໄດ້ຢູ່ນີ້.
 #. message or event log entry in the main window
 #. event log entry: Reannounce failed, with the reason
 #. {error} = an error message (keep the braces as they are)
@@ -8054,6 +8075,10 @@
 #. error installing Mesa's software renderer: a file downloaded isn't the one named in the list of builds MDM accepts (its checksum differs), so it was thrown away
 #, machine
 	the downloaded software renderer isn't the build MDM's list of checked builds names, so it wasn't installed	ຕົວວາດພາບຊອບແວທີ່ດາວໂຫຼດມາບໍ່ແມ່ນບິວທີ່ລະບຸໃນລາຍການບິວທີ່ກວດສອບແລ້ວຂອງ MDM, ສະນັ້ນຈຶ່ງບໍ່ໄດ້ຕິດຕັ້ງ
+#. text in errors.rs
+#. error installing yt-dlp on Windows 7: a file downloaded isn't the one named in the list of builds MDM accepts (its checksum differs), so it was thrown away
+#, machine
+	the downloaded yt-dlp isn't the build MDM's list of checked builds names, so it wasn't installed	yt-dlp ທີ່ດາວໂຫຼດບໍ່ແມ່ນລຸ້ນທີ່ລະບຸໃນລາຍການລຸ້ນທີ່ກວດສອບແລ້ວຂອງ MDM ຈຶ່ງບໍ່ໄດ້ຕິດຕັ້ງ
 #. message or event log entry in the main window
 #. in the empty download list, under its title
 #, machine
@@ -8842,10 +8867,6 @@
 #. why Download Now is greyed in Download video: Part's To time isn't after its From time
 #, machine
 	To must come after From	To ຕ້ອງມາຫຼັງ From
-#. text in helpers.rs
-#. the first start's helpers window, where MDM has no yt-dlp for the system (Windows 7): how to choose one; {path} = the menu, the window's button and the Helpers button that choose it, as the app names them (Tasks → Download video from a page... → Helpers... → Use another program...)
-#, machine
-	To save videos, choose a yt-dlp that runs here: {path}	ເພື່ອບັນທຶກວິດີໂອ, ໃຫ້ເລືອກ yt-dlp ທີ່ສາມາດເຮັດວຽກຢູ່ນີ້ໄດ້: {path}
 #. text in the Batch download window; text in batchphone.rs
 #, machine
 	To:	ເຖິງ:
@@ -9044,10 +9065,6 @@
 #. text in helpers.rs
 #, machine
 	Two free helpers make it work. Get them now, and saving a video is one click away when you find one.	ສອງຕົວຊ່ວຍຟຣີເຮັດໃຫ້ມັນເຮັດວຽກໄດ້. ດາວໂຫຼດພວກມັນດຽວນີ້, ແລະການບັນທຶກວິດີໂອແມ່ນພຽງຄລິກດຽວເມື່ອທ່ານພົບເຫັນ.
-#. text in helpers.rs
-#. the first start's helpers window, where MDM has no yt-dlp of its own for the system (Windows 7): it downloads only ffmpeg, and the person chooses a yt-dlp that runs there
-#, machine
-	Two free helpers make it work. MDM gets ffmpeg for you; yt-dlp is one you choose yourself on this system.	ຕົວຊ່ວຍຟຣີສອງຕົວຊ່ວຍໃຫ້ມັນເຮັດວຽກໄດ້. MDM ຈະດາວໂຫຼດ ffmpeg ໃຫ້ທ່ານ; ສ່ວນ yt-dlp ແມ່ນທ່ານເລືອກເອງໃນລະບົບນີ້.
 #. label in the Options window; text in the Options window; text in phoneoptions.rs
 #. Options → Proxy / Socks → Manual: label before the kind of proxy (HTTP, HTTPS, SOCKS5, SOCKS4)
 #, machine

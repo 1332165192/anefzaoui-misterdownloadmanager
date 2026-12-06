@@ -1380,6 +1380,10 @@
 #, machine
 	Bosnia and Herzegovina	போஸ்னியா மற்றும் ஹெர்சகோவினா
 #. text in helpers.rs
+#. the first start's helpers window in MDM's Windows 7 version: yt-dlp's own builds no longer run on Windows 7, so MDM gets a yt-dlp built for Windows 7 (with QuickJS, the JavaScript runtime YouTube needs) and ffmpeg, and checks each file against the list of checked builds MDM publishes and signs (yt-dlp, ffmpeg and QuickJS are program names)
+#, machine
+	Both are open source. MDM gets ffmpeg and a yt-dlp built for Windows 7 (with QuickJS for YouTube) with its own downloader and checks each file against MDM's signed list before it runs. About 30 MB, once.	இரண்டும் திறந்த மூல மென்பொருள்கள். MDM தனது சொந்தப் பதிவிறக்கியைக் கொண்டு ffmpeg மற்றும் Windows 7-க்காக உருவாக்கப்பட்ட yt-dlp (YouTube-க்கான QuickJS உடன்) ஆகியவற்றைப் பெறுகிறது, மேலும் அவை இயங்கும் முன் MDM-இன் கையொப்பமிட்ட பட்டியலுக்கு எதிராக ஒவ்வொரு கோப்பையும் சரிபார்க்கிறது. சுமார் 30 MB, ஒரு முறை மட்டும்.
+#. text in helpers.rs
 #, machine
 	Both are open source. MDM gets them from their official releases with its own downloader and checks each file's signature before it runs. About 100 MB, once.	இரண்டும் திறந்த மூலமாகும். MDM அவற்றை அதன் சொந்த டவுன்லோடருடன் அதிகாரப்பூர்வ வெளியீடுகளிலிருந்து பெறுகிறது மற்றும் இயக்கும் முன் ஒவ்வொரு கோப்பின் கையொப்பத்தையும் சரிபார்க்கிறது. சுமார் 100 MB, ஒருமுறை.
 #. text in countries.rs
@@ -3019,10 +3023,6 @@
 #, machine
 	Fetched once a day. Never added to private torrents.	ஒரு நாளைக்கு ஒருமுறை பெறப்படும். தனிப்பட்ட டோரண்டுகளில் ஒருபோதும் சேர்க்கப்படாது.
 #. text in helpers.rs
-#. the first start's helpers window, where MDM downloads only ffmpeg (Windows 7)
-#, machine
-	ffmpeg is open source. MDM gets its own build with its own downloader and checks it against MDM's signed list before it runs. About 7 MB, once.	ffmpeg ஒரு திறந்த மூல மென்பொருள். MDM தனது சொந்த பதிவிறக்கியைக் கொண்டு அதன் சொந்த உருவாக்கத்தைப் பெற்று, அது இயங்குவதற்கு முன்பு MDM-இன் கையொப்பமிட்ட பட்டியலுடன் அதைச் சரிபார்க்கிறது. சுமார் 7 MB, ஒரு முறை மட்டும்.
-#. text in helpers.rs
 #. helper name and what it does (ffmpeg is a program's name)
 #, machine
 	ffmpeg: joins picture and sound	ffmpeg: படம் மற்றும் ஒலியை இணைக்கிறது
@@ -3276,6 +3276,10 @@
 #. a promise in the helpers window: the helpers are free, official and checked
 #, machine
 	Free, official and checked	இலவசம், அதிகாரப்பூர்வமானது மற்றும் சரிபார்க்கப்பட்டது
+#. text in helpers.rs
+#. a promise in the helpers window of MDM's Windows 7 version: the helpers are free, open source and checked
+#, machine
+	Free, open source and checked	இலவசம், திறந்த மூலமானவை மற்றும் சரிபார்க்கப்பட்டவை
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -4654,6 +4658,27 @@
 #. error installing Mesa's software renderer: the list of builds MDM accepts doesn't carry MDM's own signature
 #, machine
 	MDM's list of checked software renderers isn't signed by MDM's key, so nothing was installed	MDM இன் சரிபார்க்கப்பட்ட மென்பொருள் ரெண்டரர்களின் பட்டியலில் MDM இன் சொந்த கையொப்பம் இல்லை, எனவே எதுவும் நிறுவப்படவில்லை
+#. text in errors.rs
+#. error installing yt-dlp on Windows 7: the list of builds MDM accepts couldn't be read; {detail} = the technical detail, in English
+#, machine
+	MDM's list of checked yt-dlp builds can't be read ({detail})	MDM-இன் சரிபார்க்கப்பட்ட yt-dlp பில்டுகளின் பட்டியலைப் படிக்க முடியவில்லை ({detail})
+#. text in errors.rs
+#. error installing yt-dlp on Windows 7: MDM installs only the Windows 7 builds named in a list it publishes, signed with its key, and that list couldn't be downloaded; {error} = why
+#. {error} = an error message (keep the braces as they are)
+#, machine
+	MDM's list of checked yt-dlp builds could not be downloaded: {error}	MDM-இன் சரிபார்க்கப்பட்ட yt-dlp பில்டுகளின் பட்டியலைப் பதிவிறக்க முடியவில்லை: {error}
+#. text in errors.rs
+#. error installing yt-dlp on Windows 7: the list of builds MDM accepts has none for this computer's processor
+#, machine
+	MDM's list of checked yt-dlp builds has none for this computer	MDM-இன் சரிபார்க்கப்பட்ட yt-dlp பில்டுகளின் பட்டியலில் இந்தக் கணினியின் செயலிக்கானவை எதுவும் இல்லை
+#. text in errors.rs
+#. error installing yt-dlp on Windows 7: the list of builds MDM accepts is older than one this copy of MDM already used (it never goes back to an older list)
+#, machine
+	MDM's list of checked yt-dlp builds is older than one already used, so yt-dlp wasn't installed	MDM-இன் சரிபார்க்கப்பட்ட yt-dlp பில்டுகளின் பட்டியல் ஏற்கனவே பயன்படுத்தியதை விடப் பழையதாக இருப்பதால் yt-dlp நிறுவப்படவில்லை
+#. text in errors.rs
+#. error installing yt-dlp on Windows 7: the list of builds MDM accepts doesn't carry MDM's own signature
+#, machine
+	MDM's list of checked yt-dlp builds isn't signed by MDM's key, so yt-dlp wasn't installed	MDM-இன் சரிபார்க்கப்பட்ட yt-dlp பில்டுகளின் பட்டியலில் MDM-இன் விசை கையொப்பம் இல்லாததால் yt-dlp நிறுவப்படவில்லை
 #. text in phoneoptions.rs
 #. the phone's Settings → Connection: no User-Agent of the user's own is set (MDM's own is sent)
 #, machine
@@ -6354,10 +6379,6 @@
 #. text in helpers.rs
 #, machine
 	Reads a page and lists every quality the site offers, up to 4K, from YouTube, Vimeo and over a thousand other sites.	ஒரு பக்கத்தைப் படித்து, YouTube, Vimeo மற்றும் ஆயிரக்கணக்கான பிற தளங்களிலிருந்து 4K வரை தளம் வழங்கும் ஒவ்வொரு தரத்தையும் பட்டியலிடுகிறது.
-#. text in helpers.rs
-#. the first start's helpers window: yt-dlp's row where MDM has no copy of yt-dlp for this system (Windows 7, whose yt-dlp builds no longer start); the person can choose one that runs there
-#, machine
-	Reads a page and lists every quality the site offers. MDM has no copy of it for this system yet: choose one that runs here.	ஒரு பக்கத்தைப் படித்து, தளம் வழங்கும் ஒவ்வொரு தரத்தையும் பட்டியலிடுகிறது. இந்தக் கணினிக்கான yt-dlp நகல் MDM-இடம் இன்னும் இல்லை: இங்கு இயங்கும் ஒன்றைத் தேர்ந்தெடுக்கவும்.
 #. message or event log entry in the main window
 #. event log entry: Reannounce failed, with the reason
 #. {error} = an error message (keep the braces as they are)
@@ -8071,6 +8092,10 @@
 #. error installing Mesa's software renderer: a file downloaded isn't the one named in the list of builds MDM accepts (its checksum differs), so it was thrown away
 #, machine
 	the downloaded software renderer isn't the build MDM's list of checked builds names, so it wasn't installed	பதிவிறக்கப்பட்ட மென்பொருள் ரெண்டரர் MDM இன் சரிபார்க்கப்பட்ட உருவாக்கங்களின் பட்டியலில் உள்ள உருவாக்கத்தின் பெயர் இல்லை, எனவே அது நிறுவப்படவில்லை
+#. text in errors.rs
+#. error installing yt-dlp on Windows 7: a file downloaded isn't the one named in the list of builds MDM accepts (its checksum differs), so it was thrown away
+#, machine
+	the downloaded yt-dlp isn't the build MDM's list of checked builds names, so it wasn't installed	பதிவிறக்கப்பட்ட yt-dlp, MDM இன் சரிபார்க்கப்பட்ட உருவாக்கப் பட்டியலில் பெயரிடப்பட்ட உருவாக்கம் அல்ல, எனவே நிறுவப்படவில்லை
 #. message or event log entry in the main window
 #. in the empty download list, under its title
 #, machine
@@ -8859,10 +8884,6 @@
 #. why Download Now is greyed in Download video: Part's To time isn't after its From time
 #, machine
 	To must come after From	இறுதி நேரம் தொடக்க நேரத்துக்குப் பிறகு இருக்க வேண்டும்
-#. text in helpers.rs
-#. the first start's helpers window, where MDM has no yt-dlp for the system (Windows 7): how to choose one; {path} = the menu, the window's button and the Helpers button that choose it, as the app names them (Tasks → Download video from a page... → Helpers... → Use another program...)
-#, machine
-	To save videos, choose a yt-dlp that runs here: {path}	வீடியோக்களைச் சேமிக்க, இங்கே இயங்கக்கூடிய yt-dlp ஒன்றைத் தேர்ந்தெடுக்கவும்: {path}
 #. text in the Batch download window; text in batchphone.rs
 #, machine
 	To:	க்கு:
@@ -9061,10 +9082,6 @@
 #. text in helpers.rs
 #, machine
 	Two free helpers make it work. Get them now, and saving a video is one click away when you find one.	இரண்டு இலவச உதவியாளர்கள் இதைச் செயல்படுத்துகிறார்கள். இப்போதே அவற்றைப் பெறுங்கள், ஒரு வீடியோவைக் கண்டறிந்தால், அதைச் சேமிப்பது ஒரே கிளிக்கில் முடிந்துவிடும்.
-#. text in helpers.rs
-#. the first start's helpers window, where MDM has no yt-dlp of its own for the system (Windows 7): it downloads only ffmpeg, and the person chooses a yt-dlp that runs there
-#, machine
-	Two free helpers make it work. MDM gets ffmpeg for you; yt-dlp is one you choose yourself on this system.	இரண்டு இலவச உதவிக் கருவிகள் இதைச் செயல்பட வைக்கின்றன. ffmpeg-ஐ MDM உங்களுக்காகப் பதிவிறக்கும்; yt-dlp-ஐ இந்த கணினியில் நீங்களே தேர்வு செய்ய வேண்டும்.
 #. label in the Options window; text in the Options window; text in phoneoptions.rs
 #. Options → Proxy / Socks → Manual: label before the kind of proxy (HTTP, HTTPS, SOCKS5, SOCKS4)
 #, machine

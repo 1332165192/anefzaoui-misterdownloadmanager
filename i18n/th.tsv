@@ -1380,6 +1380,10 @@
 #, machine
 	Bosnia and Herzegovina	บอสเนียและเฮอร์เซโกวีนา
 #. text in helpers.rs
+#. the first start's helpers window in MDM's Windows 7 version: yt-dlp's own builds no longer run on Windows 7, so MDM gets a yt-dlp built for Windows 7 (with QuickJS, the JavaScript runtime YouTube needs) and ffmpeg, and checks each file against the list of checked builds MDM publishes and signs (yt-dlp, ffmpeg and QuickJS are program names)
+#, machine
+	Both are open source. MDM gets ffmpeg and a yt-dlp built for Windows 7 (with QuickJS for YouTube) with its own downloader and checks each file against MDM's signed list before it runs. About 30 MB, once.	ทั้งสองเป็นโอเพนซอร์ส MDM จะดาวน์โหลด ffmpeg และ yt-dlp ที่สร้างขึ้นสำหรับ Windows 7 (พร้อม QuickJS สำหรับ YouTube) ด้วยตัวดาวน์โหลดของตัวเอง และตรวจสอบแต่ละไฟล์เทียบกับรายการที่ลงนามของ MDM ก่อนเรียกใช้ ประมาณ 30 MB เพียงครั้งเดียว
+#. text in helpers.rs
 #, machine
 	Both are open source. MDM gets them from their official releases with its own downloader and checks each file's signature before it runs. About 100 MB, once.	ทั้งคู่เป็นโอเพนซอร์ส MDM ได้มาจากรุ่นทางการด้วยตัวดาวน์โหลดของตัวเอง และตรวจสอบลายเซ็นของแต่ละไฟล์ก่อนที่จะรัน ประมาณ 100 MB ครั้งเดียว
 #. text in countries.rs
@@ -3014,10 +3018,6 @@
 #, machine
 	Fetched once a day. Never added to private torrents.	ดึงข้อมูลวันละครั้ง ไม่เพิ่มไปยังทอร์เรนต์ส่วนตัว
 #. text in helpers.rs
-#. the first start's helpers window, where MDM downloads only ffmpeg (Windows 7)
-#, machine
-	ffmpeg is open source. MDM gets its own build with its own downloader and checks it against MDM's signed list before it runs. About 7 MB, once.	ffmpeg เป็นโอเพนซอร์ส MDM จะดาวน์โหลดบิลด์เฉพาะด้วยตัวดาวน์โหลดของตัวเอง และตรวจสอบเทียบกับรายการที่ลงนามของ MDM ก่อนเรียกใช้ ขนาดประมาณ 7 MB เพียงครั้งเดียว
-#. text in helpers.rs
 #. helper name and what it does (ffmpeg is a program's name)
 #, machine
 	ffmpeg: joins picture and sound	ffmpeg: รวมภาพและเสียง
@@ -3267,6 +3267,10 @@
 #. a promise in the helpers window: the helpers are free, official and checked
 #, machine
 	Free, official and checked	ฟรี เป็นทางการ และตรวจสอบแล้ว
+#. text in helpers.rs
+#. a promise in the helpers window of MDM's Windows 7 version: the helpers are free, open source and checked
+#, machine
+	Free, open source and checked	ฟรี เป็นโอเพนซอร์ส และผ่านการตรวจสอบแล้ว
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -4637,6 +4641,27 @@
 #. error installing Mesa's software renderer: the list of builds MDM accepts doesn't carry MDM's own signature
 #, machine
 	MDM's list of checked software renderers isn't signed by MDM's key, so nothing was installed	รายการตัวแสดงผลซอฟต์แวร์ที่ตรวจสอบแล้วของ MDM ไม่ได้ลงชื่อด้วยคีย์ของ MDM จึงไม่มีการติดตั้ง
+#. text in errors.rs
+#. error installing yt-dlp on Windows 7: the list of builds MDM accepts couldn't be read; {detail} = the technical detail, in English
+#, machine
+	MDM's list of checked yt-dlp builds can't be read ({detail})	ไม่สามารถอ่านรายการบิลด์ yt-dlp ที่ตรวจสอบแล้วของ MDM ได้ ({detail})
+#. text in errors.rs
+#. error installing yt-dlp on Windows 7: MDM installs only the Windows 7 builds named in a list it publishes, signed with its key, and that list couldn't be downloaded; {error} = why
+#. {error} = an error message (keep the braces as they are)
+#, machine
+	MDM's list of checked yt-dlp builds could not be downloaded: {error}	ไม่สามารถดาวน์โหลดรายการบิลด์ yt-dlp ที่ตรวจสอบแล้วของ MDM ได้: {error}
+#. text in errors.rs
+#. error installing yt-dlp on Windows 7: the list of builds MDM accepts has none for this computer's processor
+#, machine
+	MDM's list of checked yt-dlp builds has none for this computer	รายการบิลด์ yt-dlp ที่ตรวจสอบแล้วของ MDM ไม่มีบิลด์สำหรับคอมพิวเตอร์เครื่องนี้
+#. text in errors.rs
+#. error installing yt-dlp on Windows 7: the list of builds MDM accepts is older than one this copy of MDM already used (it never goes back to an older list)
+#, machine
+	MDM's list of checked yt-dlp builds is older than one already used, so yt-dlp wasn't installed	รายการบิลด์ yt-dlp ที่ตรวจสอบแล้วของ MDM เก่ากว่ารายการที่เคยใช้ จึงไม่ได้ติดตั้ง yt-dlp
+#. text in errors.rs
+#. error installing yt-dlp on Windows 7: the list of builds MDM accepts doesn't carry MDM's own signature
+#, machine
+	MDM's list of checked yt-dlp builds isn't signed by MDM's key, so yt-dlp wasn't installed	รายการบิลด์ yt-dlp ที่ตรวจสอบแล้วของ MDM ไม่ได้ลงลายเซ็นด้วยคีย์ของ MDM จึงไม่ได้ติดตั้ง yt-dlp
 #. text in phoneoptions.rs
 #. the phone's Settings → Connection: no User-Agent of the user's own is set (MDM's own is sent)
 #, machine
@@ -6333,10 +6358,6 @@
 #. text in helpers.rs
 #, machine
 	Reads a page and lists every quality the site offers, up to 4K, from YouTube, Vimeo and over a thousand other sites.	อ่านหน้าเว็บและแสดงรายการคุณภาพทั้งหมดที่เว็บไซต์นำเสนอ สูงสุด 4K จาก YouTube, Vimeo และเว็บไซต์อื่นๆ อีกกว่าพันแห่ง
-#. text in helpers.rs
-#. the first start's helpers window: yt-dlp's row where MDM has no copy of yt-dlp for this system (Windows 7, whose yt-dlp builds no longer start); the person can choose one that runs there
-#, machine
-	Reads a page and lists every quality the site offers. MDM has no copy of it for this system yet: choose one that runs here.	อ่านหน้าเว็บและแสดงรายการคุณภาพทั้งหมดที่เว็บไซต์มีให้ MDM ยังไม่มีไฟล์นี้สำหรับระบบของคุณ: โปรดเลือกไฟล์ที่ทำงานบนระบบนี้ได้
 #. message or event log entry in the main window
 #. event log entry: Reannounce failed, with the reason
 #. {error} = an error message (keep the braces as they are)
@@ -8054,6 +8075,10 @@
 #. error installing Mesa's software renderer: a file downloaded isn't the one named in the list of builds MDM accepts (its checksum differs), so it was thrown away
 #, machine
 	the downloaded software renderer isn't the build MDM's list of checked builds names, so it wasn't installed	ตัวแสดงผลซอฟต์แวร์ที่ดาวน์โหลดมาไม่ใช่บิลด์ที่ระบุในรายการบิลด์ที่ตรวจสอบแล้วของ MDM จึงไม่มีการติดตั้ง
+#. text in errors.rs
+#. error installing yt-dlp on Windows 7: a file downloaded isn't the one named in the list of builds MDM accepts (its checksum differs), so it was thrown away
+#, machine
+	the downloaded yt-dlp isn't the build MDM's list of checked builds names, so it wasn't installed	yt-dlp ที่ดาวน์โหลดไม่ใช่บิลด์ที่ระบุในรายการบิลด์ที่ตรวจสอบของ MDM จึงไม่ได้ติดตั้ง
 #. message or event log entry in the main window
 #. in the empty download list, under its title
 #, machine
@@ -8842,10 +8867,6 @@
 #. why Download Now is greyed in Download video: Part's To time isn't after its From time
 #, machine
 	To must come after From	เวลาสิ้นสุดต้องอยู่หลังเวลาเริ่มต้น
-#. text in helpers.rs
-#. the first start's helpers window, where MDM has no yt-dlp for the system (Windows 7): how to choose one; {path} = the menu, the window's button and the Helpers button that choose it, as the app names them (Tasks → Download video from a page... → Helpers... → Use another program...)
-#, machine
-	To save videos, choose a yt-dlp that runs here: {path}	เมื่อต้องการบันทึกวิดีโอ ให้เลือก yt-dlp ที่ทำงานบนระบบนี้ได้: {path}
 #. text in the Batch download window; text in batchphone.rs
 #, machine
 	To:	ถึง:
@@ -9044,10 +9065,6 @@
 #. text in helpers.rs
 #, machine
 	Two free helpers make it work. Get them now, and saving a video is one click away when you find one.	ตัวช่วยฟรีสองตัวทำให้ใช้งานได้ ดาวน์โหลดตอนนี้ แล้วบันทึกวิดีโอได้ในคลิกเดียวเมื่อพบวิดีโอ
-#. text in helpers.rs
-#. the first start's helpers window, where MDM has no yt-dlp of its own for the system (Windows 7): it downloads only ffmpeg, and the person chooses a yt-dlp that runs there
-#, machine
-	Two free helpers make it work. MDM gets ffmpeg for you; yt-dlp is one you choose yourself on this system.	ทำงานร่วมกับตัวช่วยฟรีสองตัว MDM จะดาวน์โหลด ffmpeg ให้คุณ ส่วน yt-dlp จะต้องเลือกด้วยตัวเองสำหรับระบบนี้
 #. label in the Options window; text in the Options window; text in phoneoptions.rs
 #. Options → Proxy / Socks → Manual: label before the kind of proxy (HTTP, HTTPS, SOCKS5, SOCKS4)
 #, machine

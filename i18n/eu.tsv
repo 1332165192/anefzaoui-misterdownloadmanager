@@ -1389,6 +1389,10 @@
 #, machine
 	Bosnia and Herzegovina	Bosnia eta Herzegovina
 #. text in helpers.rs
+#. the first start's helpers window in MDM's Windows 7 version: yt-dlp's own builds no longer run on Windows 7, so MDM gets a yt-dlp built for Windows 7 (with QuickJS, the JavaScript runtime YouTube needs) and ffmpeg, and checks each file against the list of checked builds MDM publishes and signs (yt-dlp, ffmpeg and QuickJS are program names)
+#, machine
+	Both are open source. MDM gets ffmpeg and a yt-dlp built for Windows 7 (with QuickJS for YouTube) with its own downloader and checks each file against MDM's signed list before it runs. About 30 MB, once.	Biak kode irekikoak dira. MDM aplikazioak bere jaitsitzailearekin lortzen ditu ffmpeg eta Windows 7rako eraikitako yt-dlp (YouTuberako QuickJS duena), eta fitxategi bakoitza egiaztatzen du MDMren sinatutako zerrendarekin exekutatu aurretik. 30 MB inguru, behin bakarrik.
+#. text in helpers.rs
 #, machine
 	Both are open source. MDM gets them from their official releases with its own downloader and checks each file's signature before it runs. About 100 MB, once.	Biak kode irekikoak dira. MDM-k haien bertsio ofizialetatik lortzen ditu bere deskargatzailearekin eta fitxategi bakoitzaren sinadura egiaztatzen du exekutatu aurretik. Gutxi gorabehera 100 MB, behin.
 #. text in countries.rs
@@ -3028,10 +3032,6 @@
 #, machine
 	Fetched once a day. Never added to private torrents.	Egunean behin eskuratzen da. Ez da inoiz torrent pribatuetan gehitzen.
 #. text in helpers.rs
-#. the first start's helpers window, where MDM downloads only ffmpeg (Windows 7)
-#, machine
-	ffmpeg is open source. MDM gets its own build with its own downloader and checks it against MDM's signed list before it runs. About 7 MB, once.	ffmpeg kode irekikoa da. MDM-k bere konpilazioa lortzen du bere deskargatzailearekin, eta MDM-ren zerrenda sinatuarekin egiaztatzen du exekutatu aurretik. 7 MB inguru, behin bakarrik.
-#. text in helpers.rs
 #. helper name and what it does (ffmpeg is a program's name)
 #, machine
 	ffmpeg: joins picture and sound	ffmpeg: irudia eta soinua batzen ditu
@@ -3285,6 +3285,10 @@
 #. a promise in the helpers window: the helpers are free, official and checked
 #, machine
 	Free, official and checked	Doakoak, ofizialak eta egiaztatuak
+#. text in helpers.rs
+#. a promise in the helpers window of MDM's Windows 7 version: the helpers are free, open source and checked
+#, machine
+	Free, open source and checked	Doakoa, kode irekikoa eta egiaztatua
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -4663,6 +4667,27 @@
 #. error installing Mesa's software renderer: the list of builds MDM accepts doesn't carry MDM's own signature
 #, machine
 	MDM's list of checked software renderers isn't signed by MDM's key, so nothing was installed	MDMren software-errendatzaile egiaztatuen zerrenda ez dago MDMren gakoarekin sinatuta; beraz, ez da ezer instalatu
+#. text in errors.rs
+#. error installing yt-dlp on Windows 7: the list of builds MDM accepts couldn't be read; {detail} = the technical detail, in English
+#, machine
+	MDM's list of checked yt-dlp builds can't be read ({detail})	Ezin da irakurri MDM-ren egiaztatutako yt-dlp bertsioen zerrenda ({detail})
+#. text in errors.rs
+#. error installing yt-dlp on Windows 7: MDM installs only the Windows 7 builds named in a list it publishes, signed with its key, and that list couldn't be downloaded; {error} = why
+#. {error} = an error message (keep the braces as they are)
+#, machine
+	MDM's list of checked yt-dlp builds could not be downloaded: {error}	Ezin izan da deskargatu MDM-ren egiaztatutako yt-dlp bertsioen zerrenda: {error}
+#. text in errors.rs
+#. error installing yt-dlp on Windows 7: the list of builds MDM accepts has none for this computer's processor
+#, machine
+	MDM's list of checked yt-dlp builds has none for this computer	MDM-ren egiaztatutako yt-dlp bertsioen zerrendak ez dauka ordenagailu honetarako bertsiorik
+#. text in errors.rs
+#. error installing yt-dlp on Windows 7: the list of builds MDM accepts is older than one this copy of MDM already used (it never goes back to an older list)
+#, machine
+	MDM's list of checked yt-dlp builds is older than one already used, so yt-dlp wasn't installed	MDM-ren egiaztatutako yt-dlp bertsioen zerrenda erabilitako bat baino zaharragoa da; beraz, yt-dlp ez da instalatu
+#. text in errors.rs
+#. error installing yt-dlp on Windows 7: the list of builds MDM accepts doesn't carry MDM's own signature
+#, machine
+	MDM's list of checked yt-dlp builds isn't signed by MDM's key, so yt-dlp wasn't installed	MDM-ren egiaztatutako yt-dlp bertsioen zerrendak ez dauka MDM-ren gakoaren sinadura; beraz, yt-dlp ez da instalatu
 #. text in phoneoptions.rs
 #. the phone's Settings → Connection: no User-Agent of the user's own is set (MDM's own is sent)
 #, machine
@@ -6363,10 +6388,6 @@
 #. text in helpers.rs
 #, machine
 	Reads a page and lists every quality the site offers, up to 4K, from YouTube, Vimeo and over a thousand other sites.	Orri bat irakurtzen du eta guneak eskaintzen dituen kalitate guztiak zerrendatzen ditu, 4K arte, YouTubetik, Vimeotik eta mila gune baino gehiagotatik.
-#. text in helpers.rs
-#. the first start's helpers window: yt-dlp's row where MDM has no copy of yt-dlp for this system (Windows 7, whose yt-dlp builds no longer start); the person can choose one that runs there
-#, machine
-	Reads a page and lists every quality the site offers. MDM has no copy of it for this system yet: choose one that runs here.	Orri bat irakurri eta guneak eskaintzen dituen kalitate guztiak zerrendatzen ditu. MDM-k oraindik ez du sistema honetarako bertsiorik: hautatu hemen funtzionatzen duen bat.
 #. message or event log entry in the main window
 #. event log entry: Reannounce failed, with the reason
 #. {error} = an error message (keep the braces as they are)
@@ -8088,6 +8109,10 @@
 #. error installing Mesa's software renderer: a file downloaded isn't the one named in the list of builds MDM accepts (its checksum differs), so it was thrown away
 #, machine
 	the downloaded software renderer isn't the build MDM's list of checked builds names, so it wasn't installed	Deskargatutako software-errendatzailea ez da MDMren egiaztatutako bertsioen zerrendan agertzen dena; beraz, ez da instalatu
+#. text in errors.rs
+#. error installing yt-dlp on Windows 7: a file downloaded isn't the one named in the list of builds MDM accepts (its checksum differs), so it was thrown away
+#, machine
+	the downloaded yt-dlp isn't the build MDM's list of checked builds names, so it wasn't installed	deskargatutako yt-dlp ez da MDMren egiaztatutako eraikuntzen zerrendakoa; beraz, ez da instalatu
 #. message or event log entry in the main window
 #. in the empty download list, under its title
 #, machine
@@ -8876,10 +8901,6 @@
 #. why Download Now is greyed in Download video: Part's To time isn't after its From time
 #, machine
 	To must come after From	Amaierak Hasieraren ondoren egon behar du
-#. text in helpers.rs
-#. the first start's helpers window, where MDM has no yt-dlp for the system (Windows 7): how to choose one; {path} = the menu, the window's button and the Helpers button that choose it, as the app names them (Tasks → Download video from a page... → Helpers... → Use another program...)
-#, machine
-	To save videos, choose a yt-dlp that runs here: {path}	Bideoak gordetzeko, aukeratu hemen exekutatzen den yt-dlp bat: {path}
 #. text in the Batch download window; text in batchphone.rs
 #, machine
 	To:	Nori:
@@ -9078,10 +9099,6 @@
 #. text in helpers.rs
 #, machine
 	Two free helpers make it work. Get them now, and saving a video is one click away when you find one.	Bi laguntzaile doakok funtzionatzen dute. Lortu itzazu orain, eta bideo bat gordetzea klik bakarrera egongo da bat aurkitzen duzunean.
-#. text in helpers.rs
-#. the first start's helpers window, where MDM has no yt-dlp of its own for the system (Windows 7): it downloads only ffmpeg, and the person chooses a yt-dlp that runs there
-#, machine
-	Two free helpers make it work. MDM gets ffmpeg for you; yt-dlp is one you choose yourself on this system.	Doako bi laguntzailerekin dabil. MDMek ffmpeg eskuratuko dizu; yt-dlp, berriz, zuk zeuk hautatu behar duzu sistema honetan.
 #. label in the Options window; text in the Options window; text in phoneoptions.rs
 #. Options → Proxy / Socks → Manual: label before the kind of proxy (HTTP, HTTPS, SOCKS5, SOCKS4)
 #, machine
