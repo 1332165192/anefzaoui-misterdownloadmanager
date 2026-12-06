@@ -583,6 +583,15 @@ Bug fixes from the first days of 0.5.0, a Safari extension, and more file types.
 
 Everything below ships together, in version 0.6.0, the next release.
 
+- ✅ A file a server sends compressed (`Content-Encoding: gzip`, deflate, br or zstd, as an S3 or
+  CloudFront object stored compressed) is saved as the file itself, uncompressed once it has
+  arrived, with its own size; a `.tar.gz` sent so stays a `.tar.gz`, and data that doesn't
+  uncompress fails the download instead of completing
+  ([#2643](https://github.com/anefzaoui/misterdownloadmanager/issues/2643))
+- ✅ Linux: the window no longer stops answering at start on a slow disk: the debrid accounts'
+  connection is set up off the window's thread (none without an account), and the system's
+  certificates are read once and kept instead of for every connection
+  ([#2640](https://github.com/anefzaoui/misterdownloadmanager/issues/2640))
 - ✅ Command line: `/p folder` is **Download File Info**'s folder too, not only with `/n` or `/a`
   ([#2633](https://github.com/anefzaoui/misterdownloadmanager/issues/2633))
 - ✅ Android: a download whose part file Android took away from MDM after a reinstall finishes
@@ -2933,6 +2942,13 @@ These ship in a later version, when they're ready.
 
 ### Being built
 
+- 🔄 Automatic crash, freeze and error reports, for those who agree once: a relay files each
+  problem as one GitHub issue, kept up to date, with nothing personal in it; the report MDM
+  would send and its checks are in review, the question, "See what's sent" and the Options switch
+  come next ([#2707](https://github.com/anefzaoui/misterdownloadmanager/issues/2707))
+  problem as one GitHub issue, kept up to date, with nothing personal in it; the relay and the
+  per-release function index it checks stacks against are in review, the app's side comes next
+  ([#2707](https://github.com/anefzaoui/misterdownloadmanager/issues/2707))
 - ✅ Tests: `tools/extension/e2e.mjs` writes a marker file when creating its `E2E_WORK` folder, refuses to delete a non-empty folder without it, and rejects drive roots, the repository and user folders ([#2639](https://github.com/anefzaoui/misterdownloadmanager/issues/2639))
 - ✅ Tests: the Android emulator test installs the next edition only once Android has let go of the last one's files in the Download folder, so its first download is no longer refused at the end ("Operation not permitted") when Android gets to that late
 - ✅ Tests: the check that selectable read-only lines are named by their row compares the lines, not the order the accessibility update lists them in, which differs on 32-bit Windows

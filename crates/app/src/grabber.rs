@@ -1782,7 +1782,7 @@ pub fn state_of(e: &mdm_engine::Error) -> LinkState {
         mdm_engine::Error::GotWebPage => failed(e, Some(crate::i18n::t("Open in browser"))),
         // i18n: Link grabber, a link's status: the remedy from the failure's sentence, for a download link that expired. The sentence is the cell's hover tip
         mdm_engine::Error::LinkExpired => failed(e, Some(crate::i18n::t("Refresh the address"))),
-        mdm_engine::Error::ChecksumMismatch(_) => {
+        mdm_engine::Error::ChecksumMismatch(_) | mdm_engine::Error::Undecodable { .. } => {
             // i18n: Link grabber, a link's status: the remedy from the failure's sentence, for a file whose checksum didn't match. The sentence is the cell's hover tip
             failed(e, Some(crate::i18n::t("Download it again")))
         }

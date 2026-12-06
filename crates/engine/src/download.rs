@@ -528,6 +528,15 @@ pub enum Error {
     /// The finished file doesn't have the expected hash; it stays as the part file.
     #[error("the file's {0} checksum doesn't match (the data is kept; redownload it)")]
     ChecksumMismatch(&'static str),
+    /// The server sent the file compressed for the way (`Content-Encoding`, #2643) and what
+    /// arrived doesn't uncompress: damaged or cut short. It stays as the part file.
+    #[error(
+        "the server sent the file compressed ({coding}) and it doesn't uncompress: {detail} (redownload it)"
+    )]
+    Undecodable {
+        coding: &'static str,
+        detail: String,
+    },
     /// An FTP server's refusal: its reply code and text.
     #[error("the FTP server answered {code} {text}")]
     FtpReply { code: u32, text: String },
@@ -605,6 +614,7 @@ impl Error {
                 | Error::PathTooLong(_)
                 | Error::Adapter(_)
                 | Error::ChecksumMismatch(_)
+                | Error::Undecodable { .. }
                 | Error::Cancelled
                 | Error::InUse(_)
                 | Error::NoCertificates
@@ -1927,6 +1937,7 @@ impl Download {
             keep: CancellationToken::new(),
             kept: Default::default(),
             mirrors: Default::default(),
+            decode: Default::default(),
         });
         let task = tokio::spawn(f(shared.clone(), cancel.clone()));
         Download {
@@ -2089,6 +2100,9 @@ struct Shared {
     kept: std::sync::atomic::AtomicBool,
     /// Its mirrors (#1693): empty until the connections start, and for a download without.
     mirrors: Mutex<Vec<crate::mirrors::Slot>>,
+    /// The content codings its answer came with, undone once every byte is in (#2643,
+    /// [`decode_part`]): empty for a file sent as it is (or kept compressed, `coding::plan`).
+    decode: Mutex<Vec<crate::coding::Coding>>,
 }
 
 impl Shared {
@@ -3264,6 +3278,8 @@ async fn run_fresh(
     })
     .await?;
     downloading(shared, &dest, size, ranges);
+    // #2643: an answer compressed for the way is uncompressed once every byte is in.
+    take_coding(shared, &head.headers, &dest);
     let file = Arc::new(file);
 
     let size = if let Some(size) = size {
@@ -3279,6 +3295,7 @@ async fn run_fresh(
             validators.clone(),
         );
         saved.content_type = content_type.clone();
+        saved.content_encoding = content_encoding(&head.headers);
         saved.checksum = checksum.clone();
         saved.final_get = opts.post.is_some() && post.is_none();
         saved.asked_as_mdm = asked_as_mdm;
@@ -3367,6 +3384,7 @@ async fn run_fresh(
         single_stream(body, &file, shared, opts.global.as_deref(), cancel).await?
     };
     verify_part(shared, &dest, checksum.as_ref()).await?;
+    let (file, size) = decode_part(shared, file, &dest, size, checksum.as_ref()).await?;
     let replace = replaces(&req.dest, &opts);
     finish(shared, file, &dest, size, stamp, replace, opts.keep_state)
 }
@@ -3768,6 +3786,8 @@ async fn run_resume(
     // Given again by whoever resumes, as the headers are: not in the resume state.
     let replace = opts.replace_existing;
     let web_page_ok = expects_web_page(&dest, saved.content_type.as_deref());
+    // #2643: compressed for the way when it was first served: uncompressed once every byte is in.
+    take_coding(&shared, &saved_coding(&saved), &dest);
     // The server's type for it then stands for the browser's (#701).
     let never_page = never_a_page(
         saved.content_type.as_deref(),
@@ -3824,6 +3844,7 @@ async fn run_resume(
     let keep = ctx.opts.keep_state;
     segmented(ctx, saved, None).await?;
     verify_part(&shared, &dest, checksum.as_ref()).await?;
+    let (file, size) = decode_part(&shared, file, &dest, size, checksum.as_ref()).await?;
     finish(&shared, file, &dest, size, stamp, replace, keep)
 }
 
@@ -3884,11 +3905,30 @@ async fn refresh_final_url(
     Some((url, headers))
 }
 
+/// Check the finished part file against `hash`, as [`check_part`] does. A file sent compressed
+/// (#2643) is checked now against the server's own hash only, which is of the bytes as sent; the
+/// user's or a published one is of the file itself, checked once it is uncompressed
+/// ([`decode_part`]).
+async fn verify_part(
+    shared: &Shared,
+    dest: &Path,
+    hash: Option<&crate::verify::Hash>,
+) -> Result<(), Error> {
+    let after_decoding = hash.is_some_and(crate::verify::Hash::binding)
+        && !shared.decode.lock().unwrap().is_empty()
+        && !shared.kept.load(Ordering::Relaxed);
+    if after_decoding {
+        shared.every_byte_in();
+        return Ok(());
+    }
+    check_part(shared, dest, hash).await
+}
+
 /// Check the finished part file against `hash` (at most two files at once: it reads them
 /// whole). No hash, nothing to do. A file that doesn't match a hash the user gave or the site
 /// published fails ([`Error::ChecksumMismatch`]); one that doesn't match the server's own
 /// announcement goes on to complete, with a warning (#2064, [`Snapshot::checksum_warning`]).
-async fn verify_part(
+async fn check_part(
     shared: &Shared,
     dest: &Path,
     hash: Option<&crate::verify::Hash>,
@@ -3930,6 +3970,161 @@ async fn verify_part(
         shared.view.lock().unwrap().checksum_warning = Some(algo);
         Ok(())
     }
+}
+
+/// The content codings of a download's answer with headers `h`, saved as `dest`, as
+/// `coding::plan` takes them (#2643): what [`decode_part`] undoes once every byte is in, said in
+/// its log.
+fn take_coding(shared: &Shared, h: &HeaderMap, dest: &Path) {
+    use crate::coding::Plan;
+    let name = dest
+        .file_name()
+        .map(|n| n.to_string_lossy().into_owned())
+        .unwrap_or_default();
+    let decode = match crate::coding::plan(h, &name) {
+        Plan::Plain => Vec::new(),
+        Plan::Decode(list) => {
+            shared.event(format!(
+                "The server sends the file compressed ({}): it is uncompressed once it has arrived",
+                coding_names(&list)
+            ));
+            list
+        }
+        Plan::Compressed(c) => {
+            shared.event(format!(
+                "The server sends it as {}, and the file is itself compressed so: saved as it comes",
+                c.name()
+            ));
+            Vec::new()
+        }
+        Plan::Unknown(sent) => {
+            shared.event(format!(
+                "The server sends it with a content coding Mister Download Manager doesn't know \
+                 ({sent}): saved as it comes, which may not be the file itself"
+            ));
+            Vec::new()
+        }
+    };
+    *shared.decode.lock().unwrap() = decode;
+}
+
+/// `Content-Encoding` as an answer sends it (its lines joined), for the resume state.
+fn content_encoding(h: &HeaderMap) -> Option<String> {
+    let all: Vec<String> = h
+        .get_all(header::CONTENT_ENCODING)
+        .iter()
+        .map(|v| String::from_utf8_lossy(v.as_bytes()).trim().to_owned())
+        .filter(|v| !v.is_empty())
+        .collect();
+    (!all.is_empty()).then(|| all.join(", "))
+}
+
+/// The headers of a resumed download's first answer that decide its coding (`take_coding`): its
+/// `Content-Encoding` and `Content-Type`, as its resume state kept them.
+fn saved_coding(saved: &ResumeState) -> HeaderMap {
+    let mut h = HeaderMap::new();
+    let mut put = |name: header::HeaderName, v: Option<&str>| {
+        if let Some(v) = v.and_then(|v| HeaderValue::from_str(v).ok()) {
+            h.insert(name, v);
+        }
+    };
+    put(header::CONTENT_ENCODING, saved.content_encoding.as_deref());
+    put(header::CONTENT_TYPE, saved.content_type.as_deref());
+    h
+}
+
+fn coding_names(list: &[crate::coding::Coding]) -> String {
+    list.iter().map(|c| c.name()).collect::<Vec<_>>().join(", ")
+}
+
+/// Undo the content codings the file was sent with (#2643, `Shared::decode`), once every byte is
+/// in and checked against the server's own hash (of the bytes as sent): the part file becomes the
+/// file itself, the download's size the decoded one, and a hash the user gave (or a published
+/// one) is checked on it. A file sent as it is goes on as it is. A part that doesn't uncompress
+/// fails the download ([`Error::Undecodable`]) and stays as it came.
+async fn decode_part(
+    shared: &Shared,
+    file: Arc<File>,
+    dest: &Path,
+    size: u64,
+    hash: Option<&crate::verify::Hash>,
+) -> Result<(Arc<File>, u64), Error> {
+    let codings = shared.decode.lock().unwrap().clone();
+    if codings.is_empty() {
+        return Ok((file, size));
+    }
+    // Stopped and kept (#1780): the start of a stream, which can't be whole.
+    if shared.kept.load(Ordering::Relaxed) {
+        shared.event("Not uncompressed: stopped and kept before its end");
+        return Ok((file, size));
+    }
+    shared.set_state(State::Completing);
+    let file = Arc::try_unwrap(file).map_err(|_| io::Error::other("part file still in use"))?;
+    file.set_len(size)?;
+    file.sync_all()?;
+    drop(file);
+    let part = naming::part_path(dest);
+    let temp = {
+        let mut t = part.clone().into_os_string();
+        t.push(".decoding");
+        PathBuf::from(t)
+    };
+    let read = shared.checked.clone();
+    read.store(0, Ordering::Relaxed);
+    let job = (part.clone(), temp.clone(), codings.clone());
+    let decoded = tokio::task::spawn_blocking(move || {
+        crate::coding::decode_file(&job.0, &job.1, &job.2, &read)
+    })
+    .await
+    .expect("decoder panicked");
+    let decoded = match decoded {
+        Ok(d) => d,
+        Err(e) => {
+            let _ = std::fs::remove_file(&temp);
+            return Err(match e {
+                crate::coding::DecodeError::Io(e) => e.into(),
+                crate::coding::DecodeError::Data(coding, detail) => {
+                    Error::Undecodable { coding, detail }
+                }
+            });
+        }
+    };
+    // The file itself in the part's place (a rename replaces a file on every system).
+    let renamed = craft_atomic::retry_rename(craft_atomic::RenameRetry::platform(), || {
+        std::fs::rename(&temp, &part)
+    });
+    if let Err(e) = renamed {
+        let _ = std::fs::remove_file(&temp);
+        return Err(e.into());
+    }
+    let file = std::fs::OpenOptions::new()
+        .read(true)
+        .write(true)
+        .open(&part)?;
+    shared.event(format!(
+        "Uncompressed ({}): {} from the {} that arrived",
+        coding_names(&codings),
+        disk::human(decoded.size),
+        disk::human(size)
+    ));
+    if decoded.trailing > 0 {
+        shared.event(format!(
+            "Left out {} after the end of the compressed data",
+            disk::human(decoded.trailing)
+        ));
+    }
+    // Its size is the file's now, not the bytes the server counted.
+    *shared.planner.lock().unwrap() = None;
+    {
+        let mut v = shared.view.lock().unwrap();
+        v.size = Some(decoded.size);
+        v.downloaded = decoded.size;
+        v.segments.clear();
+    }
+    if let Some(hash) = hash.filter(|h| h.binding()) {
+        check_part(shared, dest, Some(hash)).await?;
+    }
+    Ok((Arc::new(file), decoded.size))
 }
 
 /// Flush and rename the part file to its final name. With `replace` (`Options::replace_existing`)
@@ -4024,7 +4219,9 @@ fn finish(
     // resume takes a server's full answer for a changed file and stops), at the file's place
     // now.
     let state = state_path(original);
+    // Uncompressed (#2643): its resume state is of the bytes as sent, not of the file.
     if keep
+        && shared.decode.lock().unwrap().is_empty()
         && shared.view.lock().unwrap().resumable != Some(false)
         && let Ok(mut s) = ResumeState::load(&state)
         && s.size == size
