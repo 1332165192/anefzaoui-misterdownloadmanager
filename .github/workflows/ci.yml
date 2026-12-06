@@ -273,12 +273,13 @@ jobs:
           path: ~/.cargo/registry
           key: ${{ runner.os }}-win7-cargo-registry-${{ hashFiles('Cargo.lock') }}
 
-  # The windows-link copies patched into every build for Windows 7's (Cargo.toml [patch.crates-io],
-  # tools/win7/windows-link): the published crates, checked against the checksums Cargo.lock had,
-  # with only their Windows 7 change. Cargo.lock carries no checksum for a patched path.
-  vendored:
-    name: vendored windows-link
-    # The copies are compiled into every Rust build: checked whenever the Rust jobs run.
+  # windows-link patched into every build for Windows 7's (Cargo.toml [patch.crates-io]): the owner's
+  # fork anefzaoui/windows-link, pinned by commit. Cargo.lock carries no checksum for a git source:
+  # the pinned commit's crate is checked against the published crate (the checksum Cargo.lock had),
+  # with only its Windows 7 change, and Cargo.toml and Cargo.lock against the commit.
+  windows-link:
+    name: windows-link fork
+    # The crate is compiled into every Rust build: checked whenever the Rust jobs run.
     needs: plan
     if: needs.plan.outputs.rust == 'true'
     runs-on: ubuntu-latest
@@ -287,7 +288,7 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           persist-credentials: false
-      - name: The published crates with only the Windows 7 change
+      - name: The pinned commit holds the published crate with only the Windows 7 change
         run: python3 tools/win7/check_windows_link.py
 
   # Every run, whatever it affects: the formatting, the English catalog against the code, and the
@@ -389,7 +390,7 @@ jobs:
   ci-ok:
     name: CI passed
     if: always()
-    needs: [plan, rust, checks, translations, extension, windows-7, vendored]
+    needs: [plan, rust, checks, translations, extension, windows-7, windows-link]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

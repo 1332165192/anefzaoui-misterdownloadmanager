@@ -88,6 +88,11 @@ pub fn describe(e: &Error) -> String {
             t("the file's {algorithm} checksum doesn't match (the data is kept; redownload it)"),
             &[("algorithm", &ltr(algorithm))],
         ),
+        Error::Undecodable { coding, .. } => fmt(
+            // i18n: why a download failed (#2643): the server sent the file compressed for the way ({coding} is the compression's name, such as gzip, left as is) and what arrived doesn't uncompress: it was damaged or cut short on the way
+            t("the server sent the file compressed ({coding}) and it doesn't uncompress: it arrived damaged (download it again)"),
+            &[("coding", &ltr(coding))],
+        ),
         Error::FtpReply { code, text } => fmt(
             // i18n: {code} is the FTP server's reply number (such as 550), {reply} the words it sent with it (left as sent)
             t("the FTP server answered {code} {reply}"),
@@ -339,6 +344,11 @@ fn refusal(r: &Refusal) -> String {
             t(
                 "this {site} link is a web page, not the file: open it in your browser and download from there",
             ),
+            &[("site", &ltr(site))],
+        ),
+        Refusal::Expired { site } => fmt(
+            // i18n: a download's error: a file-sending site's link leads to nothing any more (the transfer expired or its sender deleted it); {site} = the site's name (WeTransfer)
+            t("this {site} link has expired or was deleted: ask whoever sent it for a new one"),
             &[("site", &ltr(site))],
         ),
         Refusal::NotTaken { site } => fmt(

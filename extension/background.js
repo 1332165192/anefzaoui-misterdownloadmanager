@@ -2993,6 +2993,25 @@ function colabRuntimeProxy(...urls) {
   });
 }
 
+// #2706: WeTransfer's service worker serves an end-to-end encrypted transfer (and, where the site
+// turns it on, any transfer) under `/download/local-bartender/<key>`, a key that lives only in the
+// worker's memory and whose decryption key never leaves the page: nothing outside this browser
+// can download it, so the browser keeps it. Its other address (`...local-bartender?id=...`)
+// carries the transfer's details, which MDM asks WeTransfer's API with: that one is offered.
+function weTransferWorkerOnly(...urls) {
+  return urls.some((value) => {
+    if (!value) return false;
+    try {
+      const u = new URL(value);
+      const host = u.hostname.toLowerCase();
+      return (host === "wetransfer.com" || host.endsWith(".wetransfer.com"))
+        && /^\/download\/local-bartender\/[^/]+$/.test(u.pathname);
+    } catch {
+      return false;
+    }
+  });
+}
+
 // The file name to offer the app the download under (`{name}`), or why Options leave it to
 // the browser (`{left, name}`), or null: the browser keeps it and there is nothing to say (not a
 // web address, paused, Alt held, a form that can't be posted again, MDM not reached).
@@ -3006,6 +3025,7 @@ async function candidate(item, url, clicked = false) {
   if (DRIVE_PRINT_PDF.test(first) || DRIVE_PRINT_PDF.test(url)) return null;
   if (colabRuntimeProxy(first, url)) return null;
   if (telegramWebStream(first, url)) return null;
+  if (weTransferWorkerOnly(first, url)) return null;
   const r = await currentRules();
   if (!r) return null;
   const name = (item.filename || "").split(/[\\/]/).pop() || url.split(/[?#]/)[0].split("/").pop() || "";

@@ -9,6 +9,7 @@ mod gofile;
 mod lulustream;
 mod mediafire;
 mod rapidgator;
+pub(crate) mod wetransfer;
 
 use url::Url;
 
@@ -28,6 +29,9 @@ pub enum Refusal {
     Folder,
     /// A site's link is a web page that needs a browser (`site`, its name), not the file (#346).
     NeedsBrowser { site: String },
+    /// A site's link that no longer leads to anything (`site`, its name): it expired or was
+    /// deleted (a WeTransfer transfer, #2706). Only a new link from whoever sent it helps.
+    Expired { site: String },
     /// A site kept answering its download form with the form again (`site`, its name): it didn't
     /// give the file this time, and asking again in a moment usually does (LuluStream's).
     NotTaken { site: String },
@@ -59,6 +63,10 @@ impl std::fmt::Display for Refusal {
             Refusal::NeedsBrowser { site } => write!(
                 f,
                 "this {site} link is a web page, not the file: open it in your browser and download from there"
+            ),
+            Refusal::Expired { site } => write!(
+                f,
+                "this {site} link has expired or was deleted: ask whoever sent it for a new one"
             ),
             Refusal::NotTaken { site } => write!(
                 f,
@@ -105,7 +113,9 @@ pub(crate) fn read_info(answer: &[u8]) -> Option<Result<(String, Option<u64>), (
 
 /// A link that names something that isn't a file (a Drive folder): refused before asking.
 pub(crate) fn not_a_file(url: &Url) -> Option<Refusal> {
-    gdrive::not_a_file(url).or_else(|| gofile::not_a_file(url))
+    gdrive::not_a_file(url)
+        .or_else(|| gofile::not_a_file(url))
+        .or_else(|| wetransfer::not_a_file(url))
 }
 
 /// The address to ask instead of `url`, when `url` is a site's link to a file rather than the

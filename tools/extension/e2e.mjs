@@ -1802,8 +1802,12 @@ const GO_AT = `function () {
 }`;
 const mainPart = async (session, b) => {
   const go = session.pill ? await session.pill(GO_AT).catch(() => null) : null;
-  return go && go.w ? go.x : b.l + 14;
+  return go && go.w ? go.x : b.l + 28;
 };
+const gripAt = (session) => until("the drag grip", 5000, () => session.pill(`function () {
+  const r = this.querySelector(".grip")?.getBoundingClientRect();
+  return JSON.stringify(r?.width ? { x: r.left + r.width / 2, y: r.top + r.height / 2 } : null);
+}`));
 
 // The button's menu, then "All qualities and subtitles…" in it (openInMdm): the app's Download
 // video window opens; the address it shows.
@@ -1866,9 +1870,10 @@ async function videoButton(session, never) {
   // Dropped with its corner where the corner spot is (8 px in): a drop stays where it lands, only
   // within 12 px of a corner is it put in it (#1923).
   b = await hover(session, v);
-  await session.mouse(b.l + 14, (b.t + b.b) / 2, "down");
-  await session.mouse(b.l + 30, (b.t + b.b) / 2 + 20);
-  const drop = { x: v.l + 8 + 14, y: v.b - 8 - (b.b - b.t) / 2 };
+  const grip = await gripAt(session);
+  await session.mouse(grip.x, grip.y, "down");
+  await session.mouse(grip.x + 16, grip.y + 20);
+  const drop = { x: v.l + 8 + grip.x - b.l, y: v.b - 8 - (b.b - grip.y) };
   await session.mouse(drop.x, drop.y);
   await session.mouse(drop.x, drop.y, "up");
   await sleep(300);
@@ -1884,7 +1889,20 @@ async function videoButton(session, never) {
   if (!b) throw new Error("no button after a reload");
   near(b.l, v.l + 8, "after a reload: left edge");
   near(b.b, v.b - 8, "after a reload: bottom");
-  if (!never) return "shown, clicked (its file downloaded, Show), its menu's window, dragged, kept";
+  // #2635: only its grip moves it: pressed on its main part and moved, it stays where it is.
+  {
+    const at = { x: await mainPart(session, b), y: (b.t + b.b) / 2 };
+    await session.mouse(at.x, at.y, "down");
+    await session.mouse(at.x + 30, at.y - 30);
+    await session.mouse(at.x + 60, at.y - 60);
+    await session.mouse(at.x + 60, at.y - 60, "up");
+    await sleep(300);
+    const still = await rect(session, "mdm-video-button");
+    near(still.l, v.l + 8, "its main part pressed and moved: left edge");
+    near(still.b, v.b - 8, "its main part pressed and moved: bottom");
+    if (appWindows(appPid()).includes(VIDEO_WINDOW)) throw new Error("a press on its main part let go off it opened the video window");
+  }
+  if (!never) return "shown, clicked (its file downloaded, Show), its menu's window, dragged by its grip (not its main part), kept";
   const listed = () => {
     try {
       const s = JSON.parse(fs.readFileSync(path.join(data, "downloads.json"), "utf8").replace(/^\uFEFF/, "")).settings;
@@ -2025,9 +2043,9 @@ async function calmButton(session) {
     await sleep(300);
   };
   const form = () => session.pill(PILL_STATE);
-  // A drag of the button's main part from where it is to (x, y), as a person makes it.
-  const drag = async (b, x, y) => {
-    const from = { x: await mainPart(session, b), y: (b.t + b.b) / 2 };
+  // A drag of the button's grip to (x, y), as a person makes it.
+  const drag = async (x, y) => {
+    const from = await gripAt(session);
     await session.mouse(from.x, from.y, "down");
     await session.mouse(from.x + 6, from.y + 6);
     await session.mouse((from.x + x) / 2, (from.y + y) / 2);
@@ -2123,7 +2141,7 @@ async function calmButton(session) {
     outsideEnd(b, v, rtl, "the big player: its own place");
     near(b.b, v.t - 6, "the big player: above it");
     const corner = rtl ? v.l + 20 : v.r - 20;
-    b = await drag(b, corner, v.b + 30);
+    b = await drag(corner, v.b + 30);
     if (!b) throw new Error("the button went with the drag");
     near(b.t, v.b + 6, "outside: its top, 6 px under the player");
     if (rtl) near(b.l, v.l, "outside: at the player's left end");
@@ -2158,7 +2176,7 @@ async function calmButton(session) {
     // snaps to), and there after a reload; its menu puts it back in its corner again.
     {
       const mx = (v.l + v.r) / 2, my = (v.t + v.b) / 2;
-      b = await drag(b, mx + (b.r - b.l) / 2 - 10, my);
+      b = await drag(mx + (b.r - b.l) / 2 - 10, my);
       if (!b) throw new Error("the button went with the drag to the middle");
       const cx = (b.l + b.r) / 2, cy = (b.t + b.b) / 2;
       if (Math.abs(cy - my) > 40 || b.t < v.t + 30 || b.b > v.b - 30 || b.l < v.l + 30 || b.r > v.r - 30) throw new Error(`dropped in the middle, it went to ${JSON.stringify(b)} (player ${JSON.stringify(v)})`);
@@ -2202,7 +2220,7 @@ async function calmButton(session) {
 
     // 6. Over the player's middle again, then the popup's Reset: back in its own place in the
     // open tab, no reload.
-    b = await drag(b, (v.l + v.r) / 2 + (b.r - b.l) / 2 - 10, (v.t + v.b) / 2);
+    b = await drag((v.l + v.r) / 2 + (b.r - b.l) / 2 - 10, (v.t + v.b) / 2);
     if (!b || b.t < v.t + 30 || b.b > v.b - 30) throw new Error(`dropped in the middle again, it went to ${JSON.stringify(b)}`);
     await session.mouse(5, 5);
     const popup = await session.tab(`${session.base}popup.html`);

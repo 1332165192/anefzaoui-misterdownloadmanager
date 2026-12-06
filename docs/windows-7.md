@@ -38,13 +38,20 @@ they are. **Not now** keeps the Windows 7 copy, and it isn't asked again.
 - **A graphics driver with OpenGL 2.1 or later**: the one from your graphics card's maker (NVIDIA,
   AMD, Intel), or from Windows Update. Windows 7 has no Direct3D 12, so MDM draws its windows with
   OpenGL only. Windows' own OpenGL (version 1.1, what a PC without its graphics driver, a virtual
-  machine without its guest tools or Remote Desktop gets) can't draw them: MDM then says so in a
-  message and ends. Mesa's software OpenGL (llvmpipe) does draw MDM on Windows 7, 64-bit and
-  32-bit, with no graphics driver at all: MDM will offer it there as it does on Windows 10 and 11.
-- **Nothing for certificates:** MDM checks each secure (HTTPS) site's certificate with Windows
-  first, as on Windows 10 and 11. Where Windows' own store can't vouch for a site (a Windows 7
-  whose root certificates stopped updating lacks the newer roots, such as Let's Encrypt's), MDM
-  checks it with Mozilla's root certificates, the ones Firefox carries, built into MDM.
+  machine without its guest tools or Remote Desktop gets) can't draw them. MDM then offers **Mesa's
+  software renderer** (llvmpipe), as Windows 10 and 11 do where no graphics card draws: a message
+  asks whether to download it (about 63 MB, from Mesa's builds on GitHub, checked against MDM's
+  signed list), Windows' own progress window shows the download, and MDM starts again and draws
+  with it, on 64-bit and 32-bit Windows 7. It uses the processor instead of a graphics card, so the
+  windows come up a few seconds slower. Choose **No** to install your graphics card's driver
+  instead. Once a graphics driver with OpenGL 2.1 or later is there, MDM draws with it again.
+- **Nothing for certificates:** MDM checks each secure (HTTPS) site's certificate with Mozilla's
+  root certificates first, the ones Firefox carries, built into MDM, and with Windows only when
+  those can't vouch for a site (a root of your own: a company's, or your antivirus's if it checks
+  HTTPS). A Windows 7 whose root certificates stopped updating lacks the newer roots, such as
+  Let's Encrypt's, and downloads Windows Update's list of roots again for every connection
+  without being able to use it, which held each first connection up by 20 seconds to over a
+  minute; Firefox checks with its own roots on Windows 7 for the same reason.
 
 ## What's different on Windows 7
 
@@ -52,7 +59,8 @@ they are. **Not now** keeps the Windows 7 copy, and it isn't asked again.
   only way the Windows 7 build draws, so there is nothing to choose.
 - **Video pages:** yt-dlp's own Windows builds no longer start on Windows 7 (since its 2024.11.04
   version), so MDM doesn't download one there. **Helpers...** says MDM has no copy for this system:
-  choose a yt-dlp that runs on Windows 7 with **Use another program...**, and MDM uses it.
+  choose a yt-dlp that runs on Windows 7 with **Use another program...**, and MDM uses it. The
+  first start's **Video helpers** step offers ffmpeg alone there, and says the same.
   Node.js, the JavaScript runtime MDM downloads for yt-dlp elsewhere, stopped running on Windows 7
   with its version 14: MDM doesn't download it there either.
 - **ffmpeg:** MDM downloads its own build, the same as on Windows 10, for 64-bit and 32-bit
@@ -67,13 +75,16 @@ they are. **Not now** keeps the Windows 7 copy, and it isn't asked again.
   Windows 7 are Chrome 109 and Firefox ESR 115: the extension can't be added there yet. Add
   downloads with **Add URL**, the clipboard or the drop target
   ([Adding downloads](adding-downloads.md)).
-- **Crash reports:** not yet on Windows 7. MDM's crash monitor talks to MDM over a kind of local
-  connection Windows 7 doesn't have; everything else works without it.
+- **Crash reports** work as elsewhere ([Crash reports](crash-reports.md)). MDM and its crash
+  monitor meet on a connection inside the computer (127.0.0.1) that only MDM can use, as Windows 7
+  lacks the kind of local connection they use on Windows 10 and 11.
 - **Share and metered connections:** Windows 7 has no share sheet, so Share... isn't offered there,
   and it doesn't tell programs whether a connection is metered, so MDM doesn't pause sharing
   torrents on one.
 - **Text:** Windows 7's DirectWrite lacks what MDM's classic text drawing uses, so MDM draws its
-  text itself, as it does for scripts DirectWrite doesn't draw.
+  text itself, as it does for scripts DirectWrite doesn't draw. Windows 7 has a font of its own
+  for many scripts that later Windows draw with one (Mangal for Hindi, Shruti for Gujarati, Latha
+  for Tamil, Sylfaen for Georgian...), and MDM finds each of them.
 
 ## For developers
 
@@ -81,7 +92,11 @@ The Windows 7 build is Rust's own Windows 7 targets, `x86_64-win7-windows-msvc` 
 `i686-win7-windows-msvc` ([their page](https://doc.rust-lang.org/nightly/rustc/platform-support/win7-windows-msvc.html)).
 They are tier 3: Rust ships no standard library for them, so it is built from source with the
 program (`-Zbuild-std`), which takes a nightly toolchain and its `rust-src`. The nightly is pinned
-in `tools/win7/toolchain.txt` and moved on on purpose.
+in `tools/win7/toolchain.txt` and moved on on purpose: once a week, the **Windows 7 toolchain**
+workflow (`.github/workflows/win7-toolchain.yml`) builds both processors with Rust's newest
+nightly, checks their imports and runs the tests, and when all pass proposes the new pin on a
+`win7-toolchain/<nightly>` branch (a pull request, or a link in the `win7-toolchain` issue where
+Actions can't open one). It is merged after a run on the Windows 7 test machines.
 
 ```
 tools\win7\cargo.ps1 -Arch x64 build --release --no-default-features -p mdm-app
@@ -110,8 +125,10 @@ targets. So `imports.py check` also fails on a program that holds the name `Proc
 `bcryptprimitives` at all, and on one whose header asks for a newer Windows than 7 (an operating
 system or subsystem version above 6.1).
 
-windows-rs links a few COM functions from Windows 8's `combase.dll`. A copy of windows-link (the
-crate that names each function's DLL), patched into the workspace, links them from `ole32.dll`
-instead, on these targets only. A patch can't be limited to one target, so the copy is compiled
-into every build (where it does what windows-link does), and CI checks it is the published crate
-with that one change (`tools/win7/check_windows_link.py`).
+windows-rs links a few COM functions from Windows 8's `combase.dll`. windows-link (the crate that
+names each function's DLL) comes from a fork,
+[anefzaoui/windows-link](https://github.com/anefzaoui/windows-link) (branch `mdm-win7`), patched
+into the workspace and pinned by commit: it links them from `ole32.dll` instead, on these targets
+only. A patch can't be limited to one target, so the fork's crate is compiled into every build
+(where it does what windows-link does), and CI checks that the pinned commit holds the published
+crate with that one change and nothing else (`tools/win7/check_windows_link.py`).

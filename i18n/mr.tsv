@@ -519,6 +519,14 @@
 #, machine
 	A queue downloads its files a few at a time, now or on a schedule. Add a download to one with Download later.	एक रांग एका वेळी काही फाइल्स डाउनलोड करते, आता किंवा नियोजित वेळेनुसार. ‘नंतर डाउनलोड करा’ वापरून डाउनलोड रांगेत जोडा.
 #. text in crashui.rs
+#. crash report window, when the user chose to send crash reports automatically: what happens to this report
+#, machine
+	A report was saved. It goes to the developers by itself when you close this window, with your note if you write one. Nothing personal is sent.	अहवाल जतन केला गेला. तुम्ही ही विंडो बंद केल्यावर, तुम्ही काही नोंद लिहिली असल्यास त्यासह तो आपोआप विकासकांकडे जाईल. कोणतीही वैयक्तिक माहिती पाठवली जात नाही.
+#. text in crashui.rs
+#. crash report window, when Send automatically and Send manually are offered: what the report is
+#, machine
+	A report was saved. Sending it to the developers helps them fix this; you can read everything it holds below first.	अहवाल जतन केला गेला. तो विकासकांना पाठवल्याने त्यांना हे दुरुस्त करण्यास मदत होते; त्यामध्ये काय आहे ते तुम्ही खाली आधी वाचू शकता.
+#. text in crashui.rs
 #. crash report window: what the report is and what Send does
 #, machine
 	A report was saved. Sending it to the developers on GitHub helps them fix this; you can read everything it holds below first. Nothing is sent by itself: Send opens the report form in your browser, filled in, for you to check and submit.	एक अहवाल सेव्ह केला गेला. तो GitHub वरील डेव्हलपर्सना पाठवल्याने त्यांना हे निश्चित करण्यात मदत होते; तुम्ही त्यात काय आहे ते खाली वाचू शकता. काहीही आपोआप पाठवले जात नाही: पाठवा (Send) तुमच्या ब्राउझरमध्ये अहवाल फॉर्म उघडतो, तो भरलेला असतो, तुम्हाला तो तपासण्यासाठी आणि सबमिट करण्यासाठी.
@@ -1642,6 +1650,10 @@
 #. tooltip of "Show downloads when the notification area icon is clicked": what the click on MDM's tray icon does when it is ticked and when not
 #, machine
 	Checked, a click on MDM's icon shows what is downloading, with Pause and Cancel, and a double click opens the window; unchecked, a click shows or hides the window	चेक केल्यास, MDM च्या आयकॉनवर क्लिक केल्याने काय डाउनलोड होत आहे ते दिसते, सोबत थांबा आणि रद्द करा पर्याय असतात, आणि डबल क्लिक केल्याने विंडो उघडते; अनचेक केल्यास, क्लिक केल्याने विंडो दिसते किंवा लपते
+#. text in the Options window
+#. tooltip of "Send crash reports automatically": what is sent and what isn't, and what happens when unticked
+#, machine
+	Checked, a crash, freeze or internal error is reported to MDM's developers by itself: where in MDM's code it happened, and which MDM and system it ran on. Nothing personal. Unchecked, the crash report window offers to send each report from your browser	निवडलेले असल्यास, क्रॅश, फ्रीझ किंवा अंतर्गत त्रुटीची माहिती MDM च्या विकासकांना आपोआप दिली जाते: ती MDM च्या कोडमध्ये कुठे घडली आणि ती कोणत्या MDM व सिस्टीमवर चालू होती. कोणतीही वैयक्तिक माहिती पाठवली जात नाही. निवडलेले नसल्यास, क्रॅश अहवाल विंडो तुमच्या ब्राउझरमधून प्रत्येक अहवाल पाठवण्याचा पर्याय देते
 #. text in the Options window
 #. tooltip of the close-setting: checked keeps MDM running when the window closes, in the notification area when available or else the taskbar; downloads continue; unchecked closing quits
 #, machine
@@ -3011,6 +3023,10 @@
 #, machine
 	Fetched once a day. Never added to private torrents.	दिवसातून एकदा मिळवली जाते. खाजगी टोरेंटमध्ये कधीही जोडली जात नाही.
 #. text in helpers.rs
+#. the first start's helpers window, where MDM downloads only ffmpeg (Windows 7)
+#, machine
+	ffmpeg is open source. MDM gets its own build with its own downloader and checks it against MDM's signed list before it runs. About 7 MB, once.	ffmpeg हे ओपन सोर्स आहे. MDM स्वतःच्या डाउनलोडरसह त्याची स्वतःची बिल्ड मिळवते आणि चालवण्यापूर्वी MDM च्या स्वाक्षरी केलेल्या सूचीसह ती तपासते. सुमारे 7 MB, एकदाच.
+#. text in helpers.rs
 #. helper name and what it does (ffmpeg is a program's name)
 #, machine
 	ffmpeg: joins picture and sound	ffmpeg: चित्र आणि आवाज जोडते
@@ -3187,6 +3203,10 @@
 #. Options → Archives → Link grabber, one line with two boxes: an FTP folder or a web server's folder listing ("Index of") given to Link grabber is read with its subfolders: {depth} is a number box (how many levels of subfolders, 3 at first; 0 is the folder's own files only), {types} a text box (file types such as ISO ZIP; empty for every type)
 #, machine
 	Folders: {depth} levels deep, types: {types}	फोल्डर: {depth} स्तर खोल, प्रकार: {types}
+#. text in crashui.rs
+#. crash report window: link that opens the GitHub issue the automatic report was filed as
+#, machine
+	Follow it on GitHub	GitHub वर फॉलो करा
 #. text in phonesettings.rs
 #. the phone's Settings → Look: the theme that is light or dark as the phone is
 #, machine
@@ -4141,6 +4161,10 @@
 #. text in the Batch download window; text in batchphone.rs
 #, machine
 	Last file:	शेवटची फाइल:
+#. text in the Options window
+#. Options → General, after "Send crash reports automatically": a link to the GitHub issue the last automatic crash report was filed as; {number} is the issue's number
+#, machine
+	Last report: #{number}	शेवटचा अहवाल: #{number}
 #. text in the Options window
 #. column title: when the device last reached MDM
 #, machine
@@ -6339,6 +6363,10 @@
 #. text in helpers.rs
 #, machine
 	Reads a page and lists every quality the site offers, up to 4K, from YouTube, Vimeo and over a thousand other sites.	एक पृष्ठ वाचते आणि YouTube, Vimeo आणि एक हजारहून अधिक इतर साइट्सवरून 4K पर्यंत साइट ऑफर करत असलेल्या प्रत्येक गुणवत्तेची यादी करते.
+#. text in helpers.rs
+#. the first start's helpers window: yt-dlp's row where MDM has no copy of yt-dlp for this system (Windows 7, whose yt-dlp builds no longer start); the person can choose one that runs there
+#, machine
+	Reads a page and lists every quality the site offers. MDM has no copy of it for this system yet: choose one that runs here.	पृष्ठ वाचते आणि साइट देत असलेल्या प्रत्येक गुणवत्तेची सूची दाखवते. या सिस्टमसाठी MDM कडे अद्याप याची प्रत नाही: येथे चालेल अशी एक प्रत निवडा।
 #. message or event log entry in the main window
 #. event log entry: Reannounce failed, with the reason
 #. {error} = an error message (keep the braces as they are)
@@ -6488,6 +6516,10 @@
 #. the phone's Help page: under Report a problem
 #, machine
 	Report a problem	समस्या नोंदवा
+#. text in crashui.rs
+#. crash report window: the automatic report was filed on GitHub as this issue; {number} is the issue's number
+#, machine
+	Reported: #{number}.	नोंदवले: #{number}.
 #. text in a download's Properties window
 #. a download's Connection settings on a phone: the title of the form of one request header
 #, machine
@@ -6760,6 +6792,14 @@
 #. window title when a server's HTTPS certificate is refused
 #, machine
 	Security Alert	सुरक्षा सूचना
+#. text in crashui.rs
+#. crash report window link: back from what an automatic report sends to the whole report
+#, machine
+	See the report	अहवाल पहा
+#. text in crashui.rs
+#. crash report window link: shows exactly the data an automatic crash report sends
+#, machine
+	See what's sent	काय पाठवले जात आहे ते पहा
 #. text in preview.rs
 #. the preview pane when no download is selected, under its title
 #, machine
@@ -6805,10 +6845,26 @@
 #. {size} = a file size such as "4.2 MB" (keep the braces as they are)
 #, machine
 	Selected: {files}, {size}	निवडलेले: {files}, {size}
+#. text in crashui.rs
+#. crash report window button: send this report to the developers now, and every report after it by itself (changed in Options → General)
+#, machine
+	Send automatically	आपोआप पाठवा
+#. text in crashui.rs
+#. crash report window, under the note box, when Send automatically is offered: what an automatic report holds
+#, machine
+	Send automatically sends where in MDM's code this happened and which MDM and system it ran on, and your note privately. Nothing personal.	आपोआप पाठवा निवडल्यास ही त्रुटी MDM च्या कोडमध्ये कुठे झाली, कोणत्या MDM व सिस्टीमवर झाली आणि तुमची टीप खाजगीरित्या पाठवली जाते. वैयक्तिक काहीही नाही.
+#. text in the Options window
+#. checkbox: MDM sends its crash, freeze and internal error reports to its developers by itself (the user agreed); unticked, the crash report window offers to send each one from the browser
+#, machine
+	Send crash reports automatically	क्रॅश अहवाल आपोआप पाठवा
 #. text in the Options window
 #. Options → Remote → Send to devices: what the window does; "Remote" and "Pair a device" are MDM's page and button on the other device
 #, machine
 	Send downloads to a phone or another computer with MDM on this network. On it, turn on Remote and click Pair a device, then type its code here.	या नेटवर्कवरील MDM असलेल्या फोन किंवा दुसऱ्या संगणकावर डाउनलोड पाठवा. त्यावर, रिमोट चालू करा आणि ‘डिव्हाइस जोडा’ वर क्लिक करा, नंतर त्याचा कोड येथे टाइप करा.
+#. text in crashui.rs
+#. crash report window button: send this report yourself, from your browser (GitHub's crash report form, or the issue already filed), as before automatic reports
+#, machine
+	Send manually	मॅन्युअली पाठवा
 #. text in crashui.rs; text in phonesystem.rs
 #. crash report window button: open GitHub's crash report form filled in
 #, machine
@@ -6838,6 +6894,10 @@
 #. Options → Accounts: checkbox: magnet links and .torrent files go to the first account's service, which downloads them; MDM then downloads the files from it (no connections to peers)
 #, machine
 	Send torrents and magnet links to the first account instead of to peers	पीअर्सना पाठवण्याऐवजी टॉरंट आणि मॅग्नेट लिंक्स पहिल्या खात्यावर पाठवा
+#. text in crashui.rs
+#. crash report window: the automatic report is on its way to the developers
+#, machine
+	Sending the report…	अहवाल पाठवत आहे…
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -6850,6 +6910,9 @@
 #. item in the Categories tree in phonetorrent.rs
 #, machine
 	sent	पाठवले
+#. text in crashui.rs
+#, machine
+	Sent: the developers have it. Thank you.	पाठवले: डेव्हलपर्सना मिळाले आहेत. धन्यवाद.
 #. text in the Scheduler window
 #, machine
 	September	सप्टेंबर
@@ -7970,6 +8033,9 @@
 #. files kept appearing while the user was confirming a torrent start; stop rather than repeat questions indefinitely
 #, machine
 	The destination keeps changing. Stop changes to its files and try starting the torrent again.	गंतव्यस्थान सतत बदलत आहे. त्यातील फाइल्समधील बदल थांबवा आणि टॉरंट पुन्हा सुरू करण्याचा प्रयत्न करा.
+#. text in crashui.rs
+#, machine
+	The developers' server couldn't be reached: the report waits, and is sent at a later start.	डेव्हलपर्सच्या सर्व्हरशी संपर्क होऊ शकला नाही: अहवाल प्रतीक्षेत आहे आणि पुढच्या वेळी सुरू केल्यावर पाठवला जाईल।
 #. text in the Add torrent window
 #. a magnet link's lookup, after 30 seconds: the DHT got no answer from anyone
 #, machine
@@ -8663,6 +8729,13 @@
 #. a download's Connection settings → Proxy: the proxy typed in the box beside
 #, machine
 	This proxy:	हा प्रॉक्सी:
+#. text in crashui.rs
+#. crash report window: the crash relay didn't take the automatic report; the browser's way (Send on GitHub) is offered instead
+#, machine
+	This report couldn't be sent automatically: Send on GitHub sends it from your browser.	हा अहवाल आपोआप पाठवता आला नाही: Send on GitHub तो तुमच्या ब्राउझरमधून पाठवतो।
+#. text in crashui.rs
+#, machine
+	This report is sent automatically when you close this window.	तुम्ही ही विंडो बंद करता तेव्हा हा अहवाल आपोआप पाठवला जातो।
 #. text in phonesystem.rs
 #. why a download failed (phone): the server can't resume it; Retry downloads it again from the start
 #, machine
@@ -8799,6 +8872,10 @@
 #. why Download Now is greyed in Download video: Part's To time isn't after its From time
 #, machine
 	To must come after From	'पर्यंत' वेळ 'पासून' वेळेनंतरची असावी
+#. text in helpers.rs
+#. the first start's helpers window, where MDM has no yt-dlp for the system (Windows 7): how to choose one; {path} = the menu, the window's button and the Helpers button that choose it, as the app names them (Tasks → Download video from a page... → Helpers... → Use another program...)
+#, machine
+	To save videos, choose a yt-dlp that runs here: {path}	व्हिडिओ सेव्ह करण्यासाठी, येथे चालू शकेल अशी yt-dlp निवडा: {path}
 #. text in the Batch download window; text in batchphone.rs
 #, machine
 	To:	यावर:
@@ -8997,6 +9074,10 @@
 #. text in helpers.rs
 #, machine
 	Two free helpers make it work. Get them now, and saving a video is one click away when you find one.	दोन विनामूल्य मदतनीस ते कार्य करतात. त्यांना आता मिळवा आणि जेव्हा तुम्हाला व्हिडिओ सापडेल तेव्हा तो सेव्ह करणे एका क्लिकवर आहे.
+#. text in helpers.rs
+#. the first start's helpers window, where MDM has no yt-dlp of its own for the system (Windows 7): it downloads only ffmpeg, and the person chooses a yt-dlp that runs there
+#, machine
+	Two free helpers make it work. MDM gets ffmpeg for you; yt-dlp is one you choose yourself on this system.	दोन मोफत सहाय्यक हे काम करतात. MDM तुमच्यासाठी ffmpeg डाउनलोड करते; या सिस्टीमवर yt-dlp तुम्ही स्वतः निवडू शकता।
 #. label in the Options window; text in the Options window; text in phoneoptions.rs
 #. Options → Proxy / Socks → Manual: label before the kind of proxy (HTTP, HTTPS, SOCKS5, SOCKS4)
 #, machine
@@ -9588,6 +9669,10 @@
 #. Options → Archives: a label before the list of where extracted files go
 #, machine
 	What an archive holds goes:	आर्काइव्हमधील सामग्री येथे जाते:
+#. text in crashui.rs
+#. crash report window: label above the exact data an automatic report sends (See what's sent)
+#, machine
+	What is sent automatically, exactly	आपोआप नक्की काय पाठवले जाते
 #. text in batchphone.rs
 #. the phone's Batch download: the heading over what the * in the address becomes
 #, machine
@@ -9790,6 +9875,10 @@
 #. a download's error: the signed-in Google account may not download this Drive file
 #, machine
 	your Google account has no access to this file, or its owner turned off downloading	तुमच्या Google खात्याला या फाइलमध्ये प्रवेश नाही किंवा तिच्या मालकाने डाउनलोड करणे बंद केले आहे
+#. text in crashui.rs
+#. crash report window, under the note box when reports are sent automatically: the note isn't public
+#, machine
+	Your note stays private: only MDM's developer reads it, it is never posted on GitHub.	तुमची नोंद खाजगी राहते: ती फक्त MDM चे डेव्हलपर वाचतात, ती GitHub वर कधीही पोस्ट केली जात नाही।
 #. text in helpers.rs
 #. Video helpers: the person's own gallery-dl is too old and not used; {version} = its version, {oldest} = the oldest MDM can use
 #. {version} = a version number (keep the braces as they are)
