@@ -606,6 +606,8 @@ Everything below ships together, in version 0.6.0, the next release.
 - ✅ Windows 7: crash reports work there, the crash monitor and MDM meeting on 127.0.0.1 where
   Windows has no Unix domain sockets (Windows 7, 8.x, and 10 before 1803)
   ([#2649](https://github.com/anefzaoui/misterdownloadmanager/issues/2649))
+- ✅ Windows 7's build: a weekly run tries Rust's newest nightly for it (both processors, the
+  import check and the tests) and proposes the new pin when all pass
 
 - ✅ Android: a torrent's files as folders when adding it and on its Torrent files page: a check
   box per folder that takes or leaves it whole, a search, filters by kind (audio, video, pictures,

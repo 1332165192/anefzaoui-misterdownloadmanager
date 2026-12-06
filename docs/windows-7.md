@@ -92,7 +92,11 @@ The Windows 7 build is Rust's own Windows 7 targets, `x86_64-win7-windows-msvc` 
 `i686-win7-windows-msvc` ([their page](https://doc.rust-lang.org/nightly/rustc/platform-support/win7-windows-msvc.html)).
 They are tier 3: Rust ships no standard library for them, so it is built from source with the
 program (`-Zbuild-std`), which takes a nightly toolchain and its `rust-src`. The nightly is pinned
-in `tools/win7/toolchain.txt` and moved on on purpose.
+in `tools/win7/toolchain.txt` and moved on on purpose: once a week, the **Windows 7 toolchain**
+workflow (`.github/workflows/win7-toolchain.yml`) builds both processors with Rust's newest
+nightly, checks their imports and runs the tests, and when all pass proposes the new pin on a
+`win7-toolchain/<nightly>` branch (a pull request, or a link in the `win7-toolchain` issue where
+Actions can't open one). It is merged after a run on the Windows 7 test machines.
 
 ```
 tools\win7\cargo.ps1 -Arch x64 build --release --no-default-features -p mdm-app
