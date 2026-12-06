@@ -462,6 +462,14 @@
 #, machine
 	A queue downloads its files a few at a time, now or on a schedule. Add a download to one with Download later.	队列一次下载少量文件，可立即下载或按计划下载。使用“稍后下载”将下载任务添加到队列。
 #. text in crashui.rs
+#. crash report window, when the user chose to send crash reports automatically: what happens to this report
+#, machine
+	A report was saved. It goes to the developers by itself when you close this window, with your note if you write one. Nothing personal is sent.	报告已保存。关闭此窗口后，报告会自动发送给开发者；如果您填写了备注，也会一并附上。不会发送任何个人信息。
+#. text in crashui.rs
+#. crash report window, when Send automatically and Send manually are offered: what the report is
+#, machine
+	A report was saved. Sending it to the developers helps them fix this; you can read everything it holds below first.	报告已保存。将其发送给开发者有助于修复此问题；您可以先在下方查看报告的全部内容。
+#. text in crashui.rs
 #. crash report window: what the report is and what Send does
 	A report was saved. Sending it to the developers on GitHub helps them fix this; you can read everything it holds below first. Nothing is sent by itself: Send opens the report form in your browser, filled in, for you to check and submit.	报告已保存。将其发送给 GitHub 上的开发者有助于修复此问题；您可以先在下方查看报告的全部内容。不会自动发送任何内容：“发送”会在浏览器中打开已填写好的报告表单，供您检查后提交。
 #. text in rssdlg.rs
@@ -1461,6 +1469,10 @@
 #. tooltip of "Show downloads when the notification area icon is clicked": what the click on MDM's tray icon does when it is ticked and when not
 #, machine
 	Checked, a click on MDM's icon shows what is downloading, with Pause and Cancel, and a double click opens the window; unchecked, a click shows or hides the window	选中后，单击 MDM 图标会显示正在下载的内容，并提供暂停和取消选项；双击则打开窗口。未选中时，单击图标会显示或隐藏窗口
+#. text in the Options window
+#. tooltip of "Send crash reports automatically": what is sent and what isn't, and what happens when unticked
+#, machine
+	Checked, a crash, freeze or internal error is reported to MDM's developers by itself: where in MDM's code it happened, and which MDM and system it ran on. Nothing personal. Unchecked, the crash report window offers to send each report from your browser	勾选后，发生崩溃、卡死或内部错误时会自动向 MDM 开发者报告：包括在 MDM 代码中发生的位置，以及运行的 MDM 和系统版本。不包含任何个人信息。未勾选时，崩溃报告窗口将提示通过浏览器发送各项报告
 #. text in the Options window
 #. tooltip of the close-setting: checked keeps MDM running when the window closes, in the notification area when available or else the taskbar; downloads continue; unchecked closing quits
 #, machine
@@ -2952,6 +2964,10 @@
 #. Options → Archives → Link grabber, one line with two boxes: an FTP folder or a web server's folder listing ("Index of") given to Link grabber is read with its subfolders: {depth} is a number box (how many levels of subfolders, 3 at first; 0 is the folder's own files only), {types} a text box (file types such as ISO ZIP; empty for every type)
 #, machine
 	Folders: {depth} levels deep, types: {types}	文件夹：{depth} 级深度，类型：{types}
+#. text in crashui.rs
+#. crash report window: link that opens the GitHub issue the automatic report was filed as
+#, machine
+	Follow it on GitHub	在 GitHub 上关注此问题
 #. text in phonesettings.rs
 #. the phone's Settings → Look: the theme that is light or dark as the phone is
 #, machine
@@ -3857,6 +3873,10 @@
 #. text in the Batch download window; text in batchphone.rs
 #, machine
 	Last file:	最后一个文件：
+#. text in the Options window
+#. Options → General, after "Send crash reports automatically": a link to the GitHub issue the last automatic crash report was filed as; {number} is the issue's number
+#, machine
+	Last report: #{number}	最近的报告：#{number}
 #. text in the Options window
 #. column title: when the device last reached MDM
 #, machine
@@ -6133,6 +6153,10 @@
 #. the phone's Help page: under Report a problem
 #, machine
 	Report a problem	报告问题
+#. text in crashui.rs
+#. crash report window: the automatic report was filed on GitHub as this issue; {number} is the issue's number
+#, machine
+	Reported: #{number}.	已报告：#{number}。
 #. text in a download's Properties window
 #. a download's Connection settings on a phone: the title of the form of one request header
 #, machine
@@ -6389,6 +6413,14 @@
 #. window title when a server's HTTPS certificate is refused
 #, machine
 	Security Alert	安全警报
+#. text in crashui.rs
+#. crash report window link: back from what an automatic report sends to the whole report
+#, machine
+	See the report	查看报告
+#. text in crashui.rs
+#. crash report window link: shows exactly the data an automatic crash report sends
+#, machine
+	See what's sent	查看发送的内容
 #. text in preview.rs
 #. the preview pane when no download is selected, under its title
 #, machine
@@ -6434,10 +6466,26 @@
 #. {size} = a file size such as "4.2 MB" (keep the braces as they are)
 #, machine
 	Selected: {files}, {size}	已选择：{files}，{size}
+#. text in crashui.rs
+#. crash report window button: send this report to the developers now, and every report after it by itself (changed in Options → General)
+#, machine
+	Send automatically	自动发送
+#. text in crashui.rs
+#. crash report window, under the note box, when Send automatically is offered: what an automatic report holds
+#, machine
+	Send automatically sends where in MDM's code this happened and which MDM and system it ran on, and your note privately. Nothing personal.	“自动发送”会发送此问题在 MDM 代码中发生的位置、运行的 MDM 及系统版本，以及您的附注信息（保密传输）。不包含任何个人隐私。
+#. text in the Options window
+#. checkbox: MDM sends its crash, freeze and internal error reports to its developers by itself (the user agreed); unticked, the crash report window offers to send each one from the browser
+#, machine
+	Send crash reports automatically	自动发送崩溃报告
 #. text in the Options window
 #. Options → Remote → Send to devices: what the window does; "Remote" and "Pair a device" are MDM's page and button on the other device
 #, machine
 	Send downloads to a phone or another computer with MDM on this network. On it, turn on Remote and click Pair a device, then type its code here.	将下载发送到此网络上运行 MDM 的手机或其他计算机。在该设备上，打开“远程”并点击“配对设备”，然后在此处输入其代码。
+#. text in crashui.rs
+#. crash report window button: send this report yourself, from your browser (GitHub's crash report form, or the issue already filed), as before automatic reports
+#, machine
+	Send manually	手动发送
 #. text in crashui.rs; text in phonesystem.rs
 #. crash report window button: open GitHub's crash report form filled in
 #, machine
@@ -6467,6 +6515,10 @@
 #. Options → Accounts: checkbox: magnet links and .torrent files go to the first account's service, which downloads them; MDM then downloads the files from it (no connections to peers)
 #, machine
 	Send torrents and magnet links to the first account instead of to peers	将种子和磁力链接发送到第一个账户，而非节点
+#. text in crashui.rs
+#. crash report window: the automatic report is on its way to the developers
+#, machine
+	Sending the report…	正在发送报告…
 #. text in countries.rs
 #. a country's name (where a download's server is)
 	Senegal	塞内加尔
@@ -6478,6 +6530,9 @@
 #. item in the Categories tree in phonetorrent.rs
 #, machine
 	sent	已发送
+#. text in crashui.rs
+#, machine
+	Sent: the developers have it. Thank you.	已发送：开发者已收到。谢谢。
 #. text in the Scheduler window
 	September	九月
 #. text in countries.rs
@@ -7564,6 +7619,9 @@
 #. files kept appearing while the user was confirming a torrent start; stop rather than repeat questions indefinitely
 #, machine
 	The destination keeps changing. Stop changes to its files and try starting the torrent again.	目标位置持续变化。请停止对其文件的更改，然后尝试再次启动种子。
+#. text in crashui.rs
+#, machine
+	The developers' server couldn't be reached: the report waits, and is sent at a later start.	无法连接到开发者服务器：报告已挂起，将在下次启动时发送。
 #. text in the Add torrent window
 #. a magnet link's lookup, after 30 seconds: the DHT got no answer from anyone
 #, machine
@@ -8257,6 +8315,13 @@
 #. a download's Connection settings → Proxy: the proxy typed in the box beside
 #, machine
 	This proxy:	此代理：
+#. text in crashui.rs
+#. crash report window: the crash relay didn't take the automatic report; the browser's way (Send on GitHub) is offered instead
+#, machine
+	This report couldn't be sent automatically: Send on GitHub sends it from your browser.	无法自动发送此报告：“在 GitHub 上发送”将在您的浏览器中发送它。
+#. text in crashui.rs
+#, machine
+	This report is sent automatically when you close this window.	关闭此窗口时将自动发送此报告。
 #. text in phonesystem.rs
 #. why a download failed (phone): the server can't resume it; Retry downloads it again from the start
 #, machine
@@ -9154,6 +9219,10 @@
 #. Options → Archives: a label before the list of where extracted files go
 #, machine
 	What an archive holds goes:	压缩包内容解压到：
+#. text in crashui.rs
+#. crash report window: label above the exact data an automatic report sends (See what's sent)
+#, machine
+	What is sent automatically, exactly	自动发送的确切内容
 #. text in batchphone.rs
 #. the phone's Batch download: the heading over what the * in the address becomes
 #, machine
@@ -9354,6 +9423,10 @@
 #. a download's error: the signed-in Google account may not download this Drive file
 #, machine
 	your Google account has no access to this file, or its owner turned off downloading	您的 Google 账户无权访问此文件，或者文件所有者已禁止下载
+#. text in crashui.rs
+#. crash report window, under the note box when reports are sent automatically: the note isn't public
+#, machine
+	Your note stays private: only MDM's developer reads it, it is never posted on GitHub.	您的备注保持私密：仅 MDM 开发者可见，绝不会发布到 GitHub。
 #. text in helpers.rs
 #. Video helpers: the person's own gallery-dl is too old and not used; {version} = its version, {oldest} = the oldest MDM can use
 #. {version} = a version number (keep the braces as they are)

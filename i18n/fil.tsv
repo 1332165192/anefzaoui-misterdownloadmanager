@@ -519,6 +519,14 @@
 #, machine
 	A queue downloads its files a few at a time, now or on a schedule. Add a download to one with Download later.	Nagda-download ang isang pila ng mga file nito nang ilang file sa bawat pagkakataon, ngayon o ayon sa iskedyul. Magdagdag ng download sa pila gamit ang I-download mamaya.
 #. text in crashui.rs
+#. crash report window, when the user chose to send crash reports automatically: what happens to this report
+#, machine
+	A report was saved. It goes to the developers by itself when you close this window, with your note if you write one. Nothing personal is sent.	Na-save ang isang ulat. Kusang ipapadala ito sa mga developer kapag isinara ang window na ito, kasama ang iyong tala kung magsusulat ka. Walang personal na impormasyong ipapadala.
+#. text in crashui.rs
+#. crash report window, when Send automatically and Send manually are offered: what the report is
+#, machine
+	A report was saved. Sending it to the developers helps them fix this; you can read everything it holds below first.	Na-save ang isang ulat. Nakakatulong sa mga developer ang pagpapadala nito upang maayos ito; mababasa mo muna sa ibaba ang lahat ng nilalaman nito.
+#. text in crashui.rs
 #. crash report window: what the report is and what Send does
 #, machine
 	A report was saved. Sending it to the developers on GitHub helps them fix this; you can read everything it holds below first. Nothing is sent by itself: Send opens the report form in your browser, filled in, for you to check and submit.	Na-save ang isang ulat. Ang pagpapadala nito sa mga developer sa GitHub ay nakakatulong sa kanila na ayusin ito; mababasa mo muna ang lahat ng nilalaman nito sa ibaba. Walang ipinapadala nang kusa: Binubuksan ng Ipadala ang form ng ulat sa iyong browser, na napunan, para suriin at isumite mo.
@@ -1647,6 +1655,10 @@
 #. tooltip of "Show downloads when the notification area icon is clicked": what the click on MDM's tray icon does when it is ticked and when not
 #, machine
 	Checked, a click on MDM's icon shows what is downloading, with Pause and Cancel, and a double click opens the window; unchecked, a click shows or hides the window	Kapag naka-check, ipinapakita ng pag-click sa icon ng MDM ang mga kasalukuyang dina-download, kasama ang I-pause at Kanselahin, at binubuksan ng double-click ang window; kapag hindi naka-check, ipinapakita o itinatago ng pag-click ang window
+#. text in the Options window
+#. tooltip of "Send crash reports automatically": what is sent and what isn't, and what happens when unticked
+#, machine
+	Checked, a crash, freeze or internal error is reported to MDM's developers by itself: where in MDM's code it happened, and which MDM and system it ran on. Nothing personal. Unchecked, the crash report window offers to send each report from your browser	Kapag may check, kusang iuulat sa mga developer ng MDM ang pag-crash, pag-freeze, o internal error: kung saan ito nangyari sa code ng MDM, at kung saang MDM at system ito tumakbo. Walang personal na impormasyon. Kapag walang check, mag-aalok ang window ng ulat ng crash na ipadala ang bawat ulat mula sa iyong browser
 #. text in the Options window
 #. tooltip of the close-setting: checked keeps MDM running when the window closes, in the notification area when available or else the taskbar; downloads continue; unchecked closing quits
 #, machine
@@ -3192,6 +3204,10 @@
 #. Options → Archives → Link grabber, one line with two boxes: an FTP folder or a web server's folder listing ("Index of") given to Link grabber is read with its subfolders: {depth} is a number box (how many levels of subfolders, 3 at first; 0 is the folder's own files only), {types} a text box (file types such as ISO ZIP; empty for every type)
 #, machine
 	Folders: {depth} levels deep, types: {types}	Mga folder: lalim na {depth} level, mga uri: {types}
+#. text in crashui.rs
+#. crash report window: link that opens the GitHub issue the automatic report was filed as
+#, machine
+	Follow it on GitHub	Sundan ito sa GitHub
 #. text in phonesettings.rs
 #. the phone's Settings → Look: the theme that is light or dark as the phone is
 #, machine
@@ -4146,6 +4162,10 @@
 #. text in the Batch download window; text in batchphone.rs
 #, machine
 	Last file:	Huling file:
+#. text in the Options window
+#. Options → General, after "Send crash reports automatically": a link to the GitHub issue the last automatic crash report was filed as; {number} is the issue's number
+#, machine
+	Last report: #{number}	Huling ulat: #{number}
 #. text in the Options window
 #. column title: when the device last reached MDM
 #, machine
@@ -6488,6 +6508,10 @@
 #. the phone's Help page: under Report a problem
 #, machine
 	Report a problem	Mag-ulat ng problema
+#. text in crashui.rs
+#. crash report window: the automatic report was filed on GitHub as this issue; {number} is the issue's number
+#, machine
+	Reported: #{number}.	Naiulat na: #{number}.
 #. text in a download's Properties window
 #. a download's Connection settings on a phone: the title of the form of one request header
 #, machine
@@ -6764,6 +6788,14 @@
 #. window title when a server's HTTPS certificate is refused
 #, machine
 	Security Alert	Alerto sa seguridad
+#. text in crashui.rs
+#. crash report window link: back from what an automatic report sends to the whole report
+#, machine
+	See the report	Tingnan ang ulat
+#. text in crashui.rs
+#. crash report window link: shows exactly the data an automatic crash report sends
+#, machine
+	See what's sent	Tingnan ang ipinapadala
 #. text in preview.rs
 #. the preview pane when no download is selected, under its title
 #, machine
@@ -6809,10 +6841,26 @@
 #. {size} = a file size such as "4.2 MB" (keep the braces as they are)
 #, machine
 	Selected: {files}, {size}	Napili: {files}, {size}
+#. text in crashui.rs
+#. crash report window button: send this report to the developers now, and every report after it by itself (changed in Options → General)
+#, machine
+	Send automatically	Awtomatikong ipadala
+#. text in crashui.rs
+#. crash report window, under the note box, when Send automatically is offered: what an automatic report holds
+#, machine
+	Send automatically sends where in MDM's code this happened and which MDM and system it ran on, and your note privately. Nothing personal.	Awtomatikong ipinapadala ang lokasyon sa code ng MDM kung saan ito nangyari, kung aling bersyon ng MDM at system ang ginamit, at ang tala mo nang pribado. Walang personal na impormasyon.
+#. text in the Options window
+#. checkbox: MDM sends its crash, freeze and internal error reports to its developers by itself (the user agreed); unticked, the crash report window offers to send each one from the browser
+#, machine
+	Send crash reports automatically	Awtomatikong magpadala ng mga ulat ng pag-crash
 #. text in the Options window
 #. Options → Remote → Send to devices: what the window does; "Remote" and "Pair a device" are MDM's page and button on the other device
 #, machine
 	Send downloads to a phone or another computer with MDM on this network. On it, turn on Remote and click Pair a device, then type its code here.	Magpadala ng mga download sa isang telepono o ibang computer na may MDM sa network na ito. Dito, i-on ang Remote at i-click ang Ipares ang isang device, pagkatapos ay i-type ang code nito rito.
+#. text in crashui.rs
+#. crash report window button: send this report yourself, from your browser (GitHub's crash report form, or the issue already filed), as before automatic reports
+#, machine
+	Send manually	Ipadala nang manual
 #. text in crashui.rs; text in phonesystem.rs
 #. crash report window button: open GitHub's crash report form filled in
 #, machine
@@ -6842,6 +6890,10 @@
 #. Options → Accounts: checkbox: magnet links and .torrent files go to the first account's service, which downloads them; MDM then downloads the files from it (no connections to peers)
 #, machine
 	Send torrents and magnet links to the first account instead of to peers	Ipadala ang mga torrent at magnet link sa unang account sa halip na sa mga peer
+#. text in crashui.rs
+#. crash report window: the automatic report is on its way to the developers
+#, machine
+	Sending the report…	Ipinapadala ang ulat…
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -6854,6 +6906,9 @@
 #. item in the Categories tree in phonetorrent.rs
 #, machine
 	sent	ipinadala
+#. text in crashui.rs
+#, machine
+	Sent: the developers have it. Thank you.	Naipadala na: natanggap na ito ng mga developer. Salamat.
 #. text in the Scheduler window
 #, machine
 	September	Setyembre
@@ -7974,6 +8029,9 @@
 #. files kept appearing while the user was confirming a torrent start; stop rather than repeat questions indefinitely
 #, machine
 	The destination keeps changing. Stop changes to its files and try starting the torrent again.	Patuloy na nagbabago ang destinasyon. Ihinto ang mga pagbabago sa mga file nito at subukang simulan muli ang torrent.
+#. text in crashui.rs
+#, machine
+	The developers' server couldn't be reached: the report waits, and is sent at a later start.	Hindi maabot ang server ng mga developer: maghihintay ang ulat, at ipapadala ito sa susunod na pag-start.
 #. text in the Add torrent window
 #. a magnet link's lookup, after 30 seconds: the DHT got no answer from anyone
 #, machine
@@ -8667,6 +8725,13 @@
 #. a download's Connection settings → Proxy: the proxy typed in the box beside
 #, machine
 	This proxy:	Ang proxy na ito:
+#. text in crashui.rs
+#. crash report window: the crash relay didn't take the automatic report; the browser's way (Send on GitHub) is offered instead
+#, machine
+	This report couldn't be sent automatically: Send on GitHub sends it from your browser.	Hindi awtomatikong maipadala ang ulat na ito: ipinapadala ito ng Ipadala sa GitHub mula sa iyong browser.
+#. text in crashui.rs
+#, machine
+	This report is sent automatically when you close this window.	Awtomatikong ipinapadala ang ulat na ito kapag isinara mo ang window na ito.
 #. text in phonesystem.rs
 #. why a download failed (phone): the server can't resume it; Retry downloads it again from the start
 #, machine
@@ -9592,6 +9657,10 @@
 #. Options → Archives: a label before the list of where extracted files go
 #, machine
 	What an archive holds goes:	Ang laman ng archive ay napupunta:
+#. text in crashui.rs
+#. crash report window: label above the exact data an automatic report sends (See what's sent)
+#, machine
+	What is sent automatically, exactly	Ano ang eksaktong awtomatikong ipinapadala
 #. text in batchphone.rs
 #. the phone's Batch download: the heading over what the * in the address becomes
 #, machine
@@ -9794,6 +9863,10 @@
 #. a download's error: the signed-in Google account may not download this Drive file
 #, machine
 	your Google account has no access to this file, or its owner turned off downloading	walang access ang iyong Google account sa file na ito, o pinatay ng may-ari nito ang pag-download
+#. text in crashui.rs
+#. crash report window, under the note box when reports are sent automatically: the note isn't public
+#, machine
+	Your note stays private: only MDM's developer reads it, it is never posted on GitHub.	Mananatiling pribado ang iyong tala: ang developer lang ng MDM ang makakabasa nito, hindi ito kailanman ipo-post sa GitHub.
 #. text in helpers.rs
 #. Video helpers: the person's own gallery-dl is too old and not used; {version} = its version, {oldest} = the oldest MDM can use
 #. {version} = a version number (keep the braces as they are)

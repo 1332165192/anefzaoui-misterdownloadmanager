@@ -519,6 +519,14 @@
 #, machine
 	A queue downloads its files a few at a time, now or on a schedule. Add a download to one with Download later.	Eilė atsisiunčia failus po kelis vienu metu, dabar arba pagal tvarkaraštį. Pridėkite atsisiuntimą į eilę naudodami „Atsisiųsti vėliau“.
 #. text in crashui.rs
+#. crash report window, when the user chose to send crash reports automatically: what happens to this report
+#, machine
+	A report was saved. It goes to the developers by itself when you close this window, with your note if you write one. Nothing personal is sent.	Ataskaita įrašyta. Ji bus automatiškai išsiųsta kūrėjams uždarius šį langą, kartu su jūsų pastaba, jei ją parašysite. Jokie asmeniniai duomenys nesiunčiami.
+#. text in crashui.rs
+#. crash report window, when Send automatically and Send manually are offered: what the report is
+#, machine
+	A report was saved. Sending it to the developers helps them fix this; you can read everything it holds below first.	Ataskaita įrašyta. Jos išsiuntimas padeda kūrėjams išspręsti problemą; toliau galite peržiūrėti visą jos turinį.
+#. text in crashui.rs
 #. crash report window: what the report is and what Send does
 #, machine
 	A report was saved. Sending it to the developers on GitHub helps them fix this; you can read everything it holds below first. Nothing is sent by itself: Send opens the report form in your browser, filled in, for you to check and submit.	Ataskaita išsaugota. Jos siuntimas kūrėjams į „GitHub“ padeda jiems išspręsti problemą; pirmiausia galite perskaityti viską, kas joje yra, žemiau. Niekas nesiunčiama savaime: „Siųsti“ atidaro užpildytą ataskaitos formą jūsų naršyklėje, kad galėtumėte ją patikrinti ir pateikti.
@@ -1647,6 +1655,10 @@
 #. tooltip of "Show downloads when the notification area icon is clicked": what the click on MDM's tray icon does when it is ticked and when not
 #, machine
 	Checked, a click on MDM's icon shows what is downloading, with Pause and Cancel, and a double click opens the window; unchecked, a click shows or hides the window	Pažymėjus, spustelėjus MDM piktogramą rodomi atsisiuntimai su „Pristabdyti“ ir „Atšaukti“, o dukart spustelėjus atidaromas langas; nepažymėjus, spustelėjus rodomas arba paslepiamas langas
+#. text in the Options window
+#. tooltip of "Send crash reports automatically": what is sent and what isn't, and what happens when unticked
+#, machine
+	Checked, a crash, freeze or internal error is reported to MDM's developers by itself: where in MDM's code it happened, and which MDM and system it ran on. Nothing personal. Unchecked, the crash report window offers to send each report from your browser	Pažymėjus, apie strigtį, užstrigimą ar vidinę klaidą MDM kūrėjams pranešama automatiškai: kurioje MDM kodo vietoje tai įvyko ir kokia MDM bei sistemos versija veikė. Jokių asmeninių duomenų. Atžymėjus, strigčių ataskaitų lange siūloma kiekvieną ataskaitą išsiųsti per naršyklę
 #. text in the Options window
 #. tooltip of the close-setting: checked keeps MDM running when the window closes, in the notification area when available or else the taskbar; downloads continue; unchecked closing quits
 #, machine
@@ -3192,6 +3204,10 @@
 #. Options → Archives → Link grabber, one line with two boxes: an FTP folder or a web server's folder listing ("Index of") given to Link grabber is read with its subfolders: {depth} is a number box (how many levels of subfolders, 3 at first; 0 is the folder's own files only), {types} a text box (file types such as ISO ZIP; empty for every type)
 #, machine
 	Folders: {depth} levels deep, types: {types}	Aplankai: {depth} lygiai giliai, tipai: {types}
+#. text in crashui.rs
+#. crash report window: link that opens the GitHub issue the automatic report was filed as
+#, machine
+	Follow it on GitHub	Peržiūrėti „GitHub“
 #. text in phonesettings.rs
 #. the phone's Settings → Look: the theme that is light or dark as the phone is
 #, machine
@@ -4146,6 +4162,10 @@
 #. text in the Batch download window; text in batchphone.rs
 #, machine
 	Last file:	Paskutinis failas:
+#. text in the Options window
+#. Options → General, after "Send crash reports automatically": a link to the GitHub issue the last automatic crash report was filed as; {number} is the issue's number
+#, machine
+	Last report: #{number}	Paskutinė ataskaita: #{number}
 #. text in the Options window
 #. column title: when the device last reached MDM
 #, machine
@@ -6488,6 +6508,10 @@
 #. the phone's Help page: under Report a problem
 #, machine
 	Report a problem	Pranešti apie problemą
+#. text in crashui.rs
+#. crash report window: the automatic report was filed on GitHub as this issue; {number} is the issue's number
+#, machine
+	Reported: #{number}.	Pranešta: #{number}.
 #. text in a download's Properties window
 #. a download's Connection settings on a phone: the title of the form of one request header
 #, machine
@@ -6764,6 +6788,14 @@
 #. window title when a server's HTTPS certificate is refused
 #, machine
 	Security Alert	Saugos įspėjimas
+#. text in crashui.rs
+#. crash report window link: back from what an automatic report sends to the whole report
+#, machine
+	See the report	Peržiūrėti ataskaitą
+#. text in crashui.rs
+#. crash report window link: shows exactly the data an automatic crash report sends
+#, machine
+	See what's sent	Peržiūrėti, kas siunčiama
 #. text in preview.rs
 #. the preview pane when no download is selected, under its title
 #, machine
@@ -6809,10 +6841,26 @@
 #. {size} = a file size such as "4.2 MB" (keep the braces as they are)
 #, machine
 	Selected: {files}, {size}	Pasirinkta: {files}, {size}
+#. text in crashui.rs
+#. crash report window button: send this report to the developers now, and every report after it by itself (changed in Options → General)
+#, machine
+	Send automatically	Siųsti automatiškai
+#. text in crashui.rs
+#. crash report window, under the note box, when Send automatically is offered: what an automatic report holds
+#, machine
+	Send automatically sends where in MDM's code this happened and which MDM and system it ran on, and your note privately. Nothing personal.	Pasirinkus „Siųsti automatiškai“, konfidencialiai išsiunčiama MDM kodo vieta, kurioje tai įvyko, naudota MDM ir sistemos versija bei jūsų pastaba. Jokių asmeninių duomenų.
+#. text in the Options window
+#. checkbox: MDM sends its crash, freeze and internal error reports to its developers by itself (the user agreed); unticked, the crash report window offers to send each one from the browser
+#, machine
+	Send crash reports automatically	Automatiškai siųsti strigčių ataskaitas
 #. text in the Options window
 #. Options → Remote → Send to devices: what the window does; "Remote" and "Pair a device" are MDM's page and button on the other device
 #, machine
 	Send downloads to a phone or another computer with MDM on this network. On it, turn on Remote and click Pair a device, then type its code here.	Siųskite atsisiuntimus į telefoną ar kitą kompiuterį su MDM šiame tinkle. Jame įjunkite Nuotolinį valdymą ir spustelėkite Susieti įrenginį, tada čia įveskite jo kodą.
+#. text in crashui.rs
+#. crash report window button: send this report yourself, from your browser (GitHub's crash report form, or the issue already filed), as before automatic reports
+#, machine
+	Send manually	Siųsti rankiniu būdu
 #. text in crashui.rs; text in phonesystem.rs
 #. crash report window button: open GitHub's crash report form filled in
 #, machine
@@ -6842,6 +6890,10 @@
 #. Options → Accounts: checkbox: magnet links and .torrent files go to the first account's service, which downloads them; MDM then downloads the files from it (no connections to peers)
 #, machine
 	Send torrents and magnet links to the first account instead of to peers	Siųsti torrentus ir magnetines nuorodas į pirmąją paskyrą, o ne į bendraamžius
+#. text in crashui.rs
+#. crash report window: the automatic report is on its way to the developers
+#, machine
+	Sending the report…	Siunčiama ataskaita…
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -6854,6 +6906,9 @@
 #. item in the Categories tree in phonetorrent.rs
 #, machine
 	sent	išsiųsta
+#. text in crashui.rs
+#, machine
+	Sent: the developers have it. Thank you.	Išsiųsta: kūrėjai ją gavo. Ačiū.
 #. text in the Scheduler window
 #, machine
 	September	Rugsėjis
@@ -7974,6 +8029,9 @@
 #. files kept appearing while the user was confirming a torrent start; stop rather than repeat questions indefinitely
 #, machine
 	The destination keeps changing. Stop changes to its files and try starting the torrent again.	Paskirties vieta nuolat keičiasi. Sustabdykite failų keitimą ir bandykite dar kartą paleisti torrentą.
+#. text in crashui.rs
+#, machine
+	The developers' server couldn't be reached: the report waits, and is sent at a later start.	Nepavyko pasiekti kūrėjų serverio: ataskaita laukia ir bus išsiųsta kitą kartą paleidus.
 #. text in the Add torrent window
 #. a magnet link's lookup, after 30 seconds: the DHT got no answer from anyone
 #, machine
@@ -8667,6 +8725,13 @@
 #. a download's Connection settings → Proxy: the proxy typed in the box beside
 #, machine
 	This proxy:	Šis tarpinis serveris:
+#. text in crashui.rs
+#. crash report window: the crash relay didn't take the automatic report; the browser's way (Send on GitHub) is offered instead
+#, machine
+	This report couldn't be sent automatically: Send on GitHub sends it from your browser.	Nepavyko automatiškai išsiųsti šios ataskaitos: „Siųsti per „GitHub““ išsiunčia ją iš jūsų naršyklės.
+#. text in crashui.rs
+#, machine
+	This report is sent automatically when you close this window.	Ši ataskaita išsiunčiama automatiškai, kai uždarote šį langą.
 #. text in phonesystem.rs
 #. why a download failed (phone): the server can't resume it; Retry downloads it again from the start
 #, machine
@@ -9592,6 +9657,10 @@
 #. Options → Archives: a label before the list of where extracted files go
 #, machine
 	What an archive holds goes:	Kur saugomas archyvo turinys:
+#. text in crashui.rs
+#. crash report window: label above the exact data an automatic report sends (See what's sent)
+#, machine
+	What is sent automatically, exactly	Tikslūs automatiškai siunčiami duomenys
 #. text in batchphone.rs
 #. the phone's Batch download: the heading over what the * in the address becomes
 #, machine
@@ -9794,6 +9863,10 @@
 #. a download's error: the signed-in Google account may not download this Drive file
 #, machine
 	your Google account has no access to this file, or its owner turned off downloading	jūsų „Google“ paskyra neturi prieigos prie šio failo, arba jo savininkas išjungė atsisiuntimą
+#. text in crashui.rs
+#. crash report window, under the note box when reports are sent automatically: the note isn't public
+#, machine
+	Your note stays private: only MDM's developer reads it, it is never posted on GitHub.	Jūsų pastaba lieka privati: ją skaito tik MDM kūrėjas, ji niekada neskelbiama „GitHub“.
 #. text in helpers.rs
 #. Video helpers: the person's own gallery-dl is too old and not used; {version} = its version, {oldest} = the oldest MDM can use
 #. {version} = a version number (keep the braces as they are)
