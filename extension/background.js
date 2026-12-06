@@ -415,6 +415,7 @@ function hostAsk(message) {
         if (nativePort === port) nativePort = null;
         const why = e ? hostProblem(e) : "not-running";
         for (const r of hostWaiting.splice(0)) r({ ok: false, why });
+        if (awakeWanted && !e) holdAwake();
       });
     }
     let done = false;
@@ -462,6 +463,8 @@ function closeHostPort() {
   } catch {
     // Already gone.
   }
+  // A job that needs the worker kept up holds a port of its own now.
+  if (awakeWanted) holdAwake();
 }
 
 // ---- staying up while there is work (Chrome before 110) ------------------------------------
@@ -496,11 +499,16 @@ const KEEP_AWAKE = (() => {
 let awakeJobs = 0;
 let awakePort = null;
 let awakeRelease = null;
+// A job asked for the worker to be kept up (it is old enough, or ran long enough).
+let awakeWanted = false;
 
 function holdAwake() {
   if (awakeRelease) clearTimeout(awakeRelease);
   awakeRelease = null;
-  if (awakePort || !awakeJobs) return;
+  if (!awakeJobs) return;
+  awakeWanted = true;
+  // The popup's list holds a port to the host already (hostAsk): that one keeps the worker up.
+  if (awakePort || nativePort) return;
   try {
     const port = ext.runtime.connectNative(HOST);
     awakePort = port;
@@ -517,6 +525,7 @@ function holdAwake() {
 function releaseAwake() {
   awakeRelease = null;
   if (awakeJobs) return;
+  awakeWanted = false;
   const port = awakePort;
   awakePort = null;
   try {
@@ -536,7 +545,7 @@ function awake(job) {
   const done = () => {
     if (hold) clearTimeout(hold);
     awakeJobs = Math.max(0, awakeJobs - 1);
-    if (!awakeJobs && awakePort && !awakeRelease) awakeRelease = setTimeout(releaseAwake, AWAKE_GRACE);
+    if (!awakeJobs && !awakeRelease && (awakePort || awakeWanted)) awakeRelease = setTimeout(releaseAwake, AWAKE_GRACE);
   };
   return Promise.resolve(job).finally(done);
 }
