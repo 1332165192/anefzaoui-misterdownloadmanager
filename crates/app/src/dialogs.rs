@@ -1987,6 +1987,10 @@ pub struct FileInfo {
     downloads: PathBuf,
     /// Options → Save to folders per category (label, folder).
     dirs: Vec<(String, String)>,
+    /// The folder the command line's `/p` gave (#2633): Save
+    /// As starts there, and keeps it when the look-up names the file, instead of the
+    /// category's folder. A category picked in the window takes Save As to its own folder.
+    given_dir: Option<PathBuf>,
     /// Options → Save to → one folder for every download (#1973): General's folder whatever
     /// the category, and "Remember this path" is General's.
     one_folder: bool,
@@ -2123,7 +2127,15 @@ impl FileInfo {
             .clone()
             .unwrap_or_else(|| crate::model::browser_guess(&new.url, &context));
         let category = Category::of_download(&name, new.url.as_str(), &context);
-        let folder = crate::model::category_folder(category, &downloads, &dirs);
+        // `/p` (#2633): the folder given, as the silent `/n` path saves to.
+        let given_dir = context
+            .dir
+            .as_deref()
+            .filter(|d| !d.trim().is_empty())
+            .map(PathBuf::from);
+        let folder = given_dir
+            .clone()
+            .unwrap_or_else(|| crate::model::category_folder(category, &downloads, &dirs));
         let mut place = SaveAsPlace::new(Some(ctx));
         let save_as = place.name_in(&folder, &name);
         let (probe, info) = match from_browser {
@@ -2165,6 +2177,7 @@ impl FileInfo {
             edited: false,
             downloads,
             dirs,
+            given_dir,
             one_folder: false,
             category_open: false,
             renaming: None,
@@ -2244,7 +2257,7 @@ impl FileInfo {
                 if !self.edited {
                     let name = mdm_engine::naming::file_name(None, &url);
                     self.category = Category::of_download(&name, url.as_str(), &self.context);
-                    let dir = self.folder_of(self.category);
+                    let dir = self.start_folder(self.category);
                     self.save_as = self.place.name_in(&dir, &name);
                 }
                 // Another address: the browser's name, size and form are not its own, and on
@@ -2601,6 +2614,8 @@ impl FileInfo {
 
     pub(crate) fn set_category(&mut self, c: Category) {
         self.category = c;
+        // Picked in the window: its folder, not the one the command line gave (#2633).
+        self.given_dir = None;
         let name = Path::new(&self.save_as)
             .file_name()
             .map(|n| n.to_string_lossy().into_owned())
@@ -2615,7 +2630,8 @@ impl FileInfo {
     pub fn with_one_folder(mut self, on: bool) -> Self {
         if self.one_folder != on {
             self.one_folder = on;
-            if !self.edited {
+            // A folder the command line gave stays (#2633).
+            if !self.edited && self.given_dir.is_none() {
                 self.set_category(self.category);
             }
         }
@@ -2625,6 +2641,19 @@ impl FileInfo {
     /// The folder a download of `c` goes to (its category's, or General's with one folder).
     fn folder_of(&self, c: Category) -> PathBuf {
         crate::model::save_folder(c, self.one_folder, &self.downloads, &self.dirs)
+    }
+
+    /// The command line gave Save As's folder (`/p`, #2633), and no category was picked since:
+    /// "Remember this path" starts unticked, as a script's folder isn't the user's choice of the
+    /// category's folder (the silent `/n` never changes it either).
+    pub fn folder_given(&self) -> bool {
+        self.given_dir.is_some()
+    }
+
+    /// The folder Save As puts a name MDM gives in: the command line's `/p` folder (#2633),
+    /// else `c`'s ([`Self::folder_of`]).
+    fn start_folder(&self, c: Category) -> PathBuf {
+        self.given_dir.clone().unwrap_or_else(|| self.folder_of(c))
     }
 
     /// The category whose folder Save As starts in and "Remember this path" changes.
@@ -2714,30 +2743,38 @@ impl FileInfo {
         out
     }
 
+    /// The look-up's answer, once it came: Save As takes the name it gives, in the folder it
+    /// starts in (`/p`'s or the category's, [`Self::start_folder`]), unless Save As was edited.
+    fn take_probe(&mut self) {
+        if self.info.is_some() {
+            return;
+        }
+        let Some(res) = self.probe.slot.lock().unwrap().take() else {
+            return;
+        };
+        let res = res.map(|(pi, kept)| {
+            self.kept = kept;
+            pi
+        });
+        if let (Ok(pi), false) = (&res, self.edited) {
+            // The site is still the page it came from; without one, where the file is.
+            self.category =
+                Category::of_download(&pi.file_name, pi.final_url.as_str(), &self.context);
+            let dir = self.start_folder(self.category);
+            self.save_as = self.place.name_in(&dir, &pi.file_name);
+        }
+        if let Err(ProbeError::Cert(reason, info)) = &res {
+            self.cert_ask = Some((reason.clone(), info.clone()));
+        }
+        self.info = Some(res);
+    }
+
     fn dialog(
         &mut self,
         ctx: &egui::Context,
         icons: &mut crate::chrome::ShellIcons,
     ) -> Outcome<Start> {
-        if self.info.is_none()
-            && let Some(res) = self.probe.slot.lock().unwrap().take()
-        {
-            let res = res.map(|(pi, kept)| {
-                self.kept = kept;
-                pi
-            });
-            if let (Ok(pi), false) = (&res, self.edited) {
-                // The site is still the page it came from; without one, where the file is.
-                self.category =
-                    Category::of_download(&pi.file_name, pi.final_url.as_str(), &self.context);
-                let dir = self.folder_of(self.category);
-                self.save_as = self.place.name_in(&dir, &pi.file_name);
-            }
-            if let Err(ProbeError::Cert(reason, info)) = &res {
-                self.cert_ask = Some((reason.clone(), info.clone()));
-            }
-            self.info = Some(res);
-        }
+        self.take_probe();
         // The name numbered in its folder, once the disk has answered (#743).
         self.place.follow(&mut self.save_as);
         if self.phone_url_edited_at.is_none() {
@@ -9817,6 +9854,71 @@ mod tests {
         fi.save_as = own.display().to_string();
         assert_eq!(fi.dest(), own);
         assert_eq!(kept(&fi), Some((Category::General, d.path().join("Talks"))));
+    }
+
+    /// #2633: the command line's `/p` folder is Save As's folder in Download File Info, as it
+    /// is where `/n` saves: from the start, after the look-up names the file, and with one
+    /// folder for every download. A category picked in the window takes its own folder.
+    #[test]
+    fn the_command_lines_folder_is_save_as_folder() {
+        let d = tempfile::tempdir().unwrap();
+        let given = d.path().join("Given");
+        let rt = tokio::runtime::Builder::new_current_thread()
+            .enable_all()
+            .build()
+            .unwrap();
+        let open = |name: Option<&str>| {
+            FileInfo::new(
+                NewUrl {
+                    url: Url::parse("http://127.0.0.1:9/get?id=7").unwrap(),
+                    login: None,
+                },
+                mdm_ipc::Command {
+                    name: name.map(str::to_owned),
+                    dir: Some(given.display().to_string()),
+                    ..Default::default()
+                },
+                crate::app::RequestParts {
+                    headers: Default::default(),
+                    opts: Default::default(),
+                },
+                Default::default(),
+                d.path().to_owned(),
+                Vec::new(),
+                rt.handle(),
+                &egui::Context::default(),
+            )
+        };
+        // A name given with it (`/f`, the browser's): in the folder given.
+        let fi = open(Some("200MB.zip")).with_one_folder(true);
+        assert_eq!(fi.dest(), given.join("200MB.zip"));
+        assert!(fi.folder_given(), "Remember this path starts unticked");
+
+        // The look-up names the file: still in the folder given, not Compressed's.
+        let mut fi = open(None);
+        assert_eq!(fi.dest().parent(), Some(given.as_path()));
+        *fi.probe.slot.lock().unwrap() = Some(Ok((
+            ProbeInfo {
+                final_url: fi.url.clone(),
+                size: Some(200),
+                file_name: "200MB.zip".into(),
+                server: None,
+                web_page: false,
+            },
+            None,
+        )));
+        fi.take_probe();
+        assert_eq!(fi.category, Category::Compressed);
+        assert_eq!(fi.dest(), given.join("200MB.zip"));
+
+        // A category picked in the window: its folder.
+        fi.set_category(Category::Music);
+        assert_eq!(fi.dest(), d.path().join("Music").join("200MB.zip"));
+        assert!(!fi.folder_given());
+
+        // Without `/p`, the category's folder as before.
+        let (fi, _rt) = file_info(d.path(), "200MB.zip");
+        assert_eq!(fi.dest(), d.path().join("Compressed").join("200MB.zip"));
     }
 
     /// #2474: the phone's Rename changes the name only. The folder stays the category's, so

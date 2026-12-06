@@ -67,7 +67,9 @@ pub fn available() -> bool {
     build().is_some()
 }
 
-/// [`build`] for a system and a processor, as Rust names them (`std::env::consts`).
+/// [`build`] for a system and a processor, as Rust names them (`std::env::consts`). Windows 7's
+/// build of MDM (docs/windows-7.md) takes the same builds: llvm-mingw's, which start on Windows 7
+/// with its Universal C Runtime (KB2999226, part of Windows 7's updates).
 fn build_for(os: &str, arch: &str) -> Option<&'static str> {
     match (os, arch) {
         ("windows", "x86_64") => Some("win64"),

@@ -172,12 +172,19 @@ fn report_fields() -> Vec<(&'static str, String)> {
         "Other"
     };
     // The processor of a Windows or Linux build other than x64's (Windows on ARM, 32-bit, Linux
-    // on ARM): a bug may be its build's alone. The Mac's is in "os" already.
-    let build = match mdm_tools::update::Arch::THIS {
+    // on ARM): a bug may be its build's alone. The Mac's is in "os" already. Windows 7's build
+    // (docs/windows-7.md) says so too.
+    let processor = match mdm_tools::update::Arch::THIS {
         Some(mdm_tools::update::Arch::Arm64) if !cfg!(target_os = "macos") => ", ARM64",
         Some(mdm_tools::update::Arch::X86) => ", 32-bit",
         _ => "",
     };
+    let windows_7 = if mdm_tools::update::WINDOWS_7 {
+        ", Windows 7 build"
+    } else {
+        ""
+    };
+    let build = format!("{processor}{windows_7}");
     let mut fields = vec![
         ("os", os.to_owned()),
         ("os-version", os_version),
@@ -218,9 +225,16 @@ pub type Slot = Arc<Mutex<Option<Result<Found, String>>>>;
 /// goes wrong, even a panic in the check, lands there as a failed check (#1123): the slot never
 /// stays empty, which would leave Check for updates waiting for good.
 pub fn check(rt: &tokio::runtime::Handle, ctx: &egui::Context) -> Slot {
+    check_against(rt, ctx, VERSION)
+}
+
+/// [`check`] against `current` instead of this copy's version: a Windows 7 copy's offer to switch
+/// to the regular build (`Updates::switch`) takes the latest release even when it is this
+/// version.
+fn check_against(rt: &tokio::runtime::Handle, ctx: &egui::Context, current: &'static str) -> Slot {
     let slot: Slot = Arc::new(Mutex::new(None));
     let (out, ctx) = (slot.clone(), ctx.clone());
-    let task = rt.spawn(latest());
+    let task = rt.spawn(latest(current));
     rt.spawn(async move {
         let res = settled(task.await);
         *out.lock()
@@ -247,7 +261,7 @@ struct Sources {
     raw: String,
 }
 
-async fn latest() -> Result<Found, String> {
+async fn latest(current: &str) -> Result<Found, String> {
     // MDM_UPDATE_FEED: another address for the latest release (tests of Update now, as
     // MDM_DATA_DIR is for a separate list); MDM_UPDATE_WEB and MDM_UPDATE_RAW: other addresses
     // for GitHub's pages and files (tests of the way around the API's rate limit: the lab
@@ -279,7 +293,7 @@ async fn latest() -> Result<Found, String> {
     // MDM is the answer (mdm_tools::github::latest_tag).
     let pages = |url: &str| client_for(url, false);
     let install = mdm_tools::update::Install::detect();
-    fetch(&client, &pages, &sources, VERSION, install).await
+    fetch(&client, &pages, &sources, current, install).await
 }
 
 /// The latest release against the running `current` version: from GitHub's API at
@@ -460,6 +474,9 @@ pub struct Updates {
     status: Option<UpdateStatus>,
     /// Update now pressed by a test (`/show update-now`, feature `test-update`).
     press: bool,
+    /// A Windows 7 copy on Windows 10 or later, offered once to become the regular copy
+    /// (update.rs `offers_switch`): the latest release's regular file instead of Windows 7's.
+    switch: bool,
 }
 
 #[derive(Clone, Debug)]
@@ -483,6 +500,20 @@ impl Updates {
             job: None,
             status: None,
             press: false,
+            switch: false,
+        }
+    }
+
+    /// A Windows 7 copy on Windows 10 or later: the offer, once, to switch to the regular copy
+    /// of the latest release (update.rs `offers_switch`); "Not now" leaves this copy as it is.
+    pub fn switch(rt: &tokio::runtime::Handle, ctx: &egui::Context) -> Self {
+        Updates {
+            slot: Some(check_against(rt, ctx, "0.0.0")),
+            result: None,
+            job: None,
+            status: None,
+            press: false,
+            switch: true,
         }
     }
 
@@ -494,6 +525,7 @@ impl Updates {
             job: None,
             status: None,
             press: false,
+            switch: false,
         }
     }
 
@@ -580,12 +612,20 @@ impl Updates {
                         spoken_line(ui, r(o, 11.0, 10.0, 418.0, 22.0), "update-line", &line);
                     }
                     Some(Ok(Found::Newer(rel))) => {
-                        let line = crate::i18n::fmt(
+                        let line = if self.switch {
                             crate::i18n::t(
-                                "Mister Download Manager {version} is available (released {date}).",
-                            ),
-                            &[("version", &rel.version), ("date", &rel.date)],
-                        );
+                                // i18n: Check for updates, offered once by the copy of MDM made for Windows 7 when it runs on Windows 10 or 11: what it is
+                                "This copy of Mister Download Manager is made for Windows 7, and this PC runs a newer Windows.",
+                            )
+                            .to_owned()
+                        } else {
+                            crate::i18n::fmt(
+                                crate::i18n::t(
+                                    "Mister Download Manager {version} is available (released {date}).",
+                                ),
+                                &[("version", &rel.version), ("date", &rel.date)],
+                            )
+                        };
                         winui::fit(
                             ui,
                             &p,
@@ -598,7 +638,15 @@ impl Updates {
                         );
                         spoken_line(ui, r(o, 11.0, 10.0, 418.0, 22.0), "update-line", &line);
                         // A package of another package manager (pacman, …): that one updates it.
-                        let have = if install == mdm_tools::update::Install::System {
+                        let have = if self.switch {
+                            crate::i18n::fmt(
+                                // i18n: Check for updates, under the line saying this copy is made for Windows 7: the offer; {version} = the regular copy's version, like 0.6.0
+                                crate::i18n::t(
+                                    "Switch to the regular copy ({version})? Your list and settings stay.",
+                                ),
+                                &[("version", &rel.version)],
+                            )
+                        } else if install == mdm_tools::update::Install::System {
                             crate::i18n::fmt(
                                 // i18n: Check for updates, under the new version's line, when MDM was installed by the Linux system's package manager (pacman, ...), which MDM can't update itself
                                 crate::i18n::t(
@@ -667,14 +715,29 @@ impl Updates {
                 // Update now when this copy's file is in the signed release (and it hasn't just
                 // failed); else Download opens the release's page.
                 let asset = download.as_ref().and_then(|rel| {
-                    crate::update::asset_for(install, &rel.version, &rel.assets)
-                        .filter(|_| !matches!(self.status, Some(UpdateStatus::Failed(_))))
+                    if self.switch {
+                        crate::update::regular_asset_for(install, &rel.version, &rel.assets)
+                    } else {
+                        crate::update::asset_for(install, &rel.version, &rel.assets)
+                    }
+                    .filter(|_| !matches!(self.status, Some(UpdateStatus::Failed(_))))
                 });
+                // The switch's button: what it does, instead of Update now.
+                let update_label = if self.switch {
+                    // i18n: button: replace MDM's Windows 7 copy with the regular one (the list and settings stay), then restart
+                    crate::i18n::mark("Switch now")
+                } else {
+                    // i18n: button: download and install the new version, then restart
+                    crate::i18n::mark("Update now")
+                };
                 // Another package manager's copy: no Update now nor Download, the notes only.
                 let managed = install == mdm_tools::update::Install::System;
                 let close_label = if self.job.is_some() {
                     // i18n: button: stop downloading the update
                     crate::i18n::mark("Cancel")
+                } else if download.is_some() && !managed && self.switch {
+                    // i18n: button: keep MDM's Windows 7 copy (the offer to switch isn't made again)
+                    crate::i18n::mark("Not now")
                 } else if download.is_some() && !managed {
                     // i18n: button: not now (download the update later)
                     crate::i18n::mark("Later")
@@ -687,7 +750,7 @@ impl Updates {
                     Some("Retry")
                 } else if download.is_some() && !managed {
                     Some(if asset.is_some() {
-                        "Update now"
+                        update_label
                     } else {
                         "Download"
                     })
@@ -796,8 +859,7 @@ impl Updates {
                         } else {
                             ButtonKind::Disabled
                         };
-                        // i18n: button: download and install the new version, then restart
-                        let update = winui::button(ui, at, "Update now", kind, false, None);
+                        let update = winui::button(ui, at, update_label, kind, false, None);
                         if update.clicked()
                             || (enter && idle)
                             || (idle && std::mem::take(&mut self.press))

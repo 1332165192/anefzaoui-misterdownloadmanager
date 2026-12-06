@@ -28,6 +28,9 @@
 //! first frame late in the first minutes of a start with the session is the busy login's more
 //! likely than the API's: it is tried again at the next start ([`verdict`]).
 //!
+//! Windows 7's build has no wgpu (no Direct3D 12 there): OpenGL only, as on the BSDs; when it
+//! can't start, MDM says so in a message box (main.rs) instead of ending without a word.
+//!
 //! Windows: a card without Direct3D 12 draws with OpenGL, and with Direct3D 12 on Microsoft's
 //! software renderer (WARP) once OpenGL fails here (#847), remembered (`opengl-unfit.txt`, tried
 //! again as above): it can't start, it is too old to draw MDM ([`gl_unfit`], #835), its
@@ -125,8 +128,9 @@ pub const GPU: Option<Api> = if !cfg!(gpu) {
 /// (#89), OpenGL elsewhere (#206: Vulkan and Metal are choices until real cards have tried them).
 /// 32-bit Windows draws with OpenGL too: there wgpu's Direct3D 12 can't make egui's pipeline
 /// ("The parameter is incorrect", tried on an NVIDIA card), and the windows MDM opened after
-/// falling back stayed blank.
-pub const DEFAULT: Api = if cfg!(all(windows, not(target_arch = "x86"))) {
+/// falling back stayed blank. So does Windows 7's build, which has no wgpu (no `gpu`: Windows 7
+/// has no Direct3D 12, docs/windows-7.md).
+pub const DEFAULT: Api = if cfg!(all(windows, not(target_arch = "x86"), gpu)) {
     Api::Direct3D
 } else {
     Api::OpenGl
@@ -722,6 +726,8 @@ pub fn gl_failed() -> Option<Why> {
 /// For View → Draw with's note: why Mesa's llvmpipe can't draw here, if it can't (#476; Windows,
 /// where it draws).
 #[cfg(windows)]
+// Read by View → Draw with, which a build without wgpu (Windows 7's) doesn't have.
+#[cfg_attr(not(gpu), allow(dead_code))]
 pub fn llvmpipe_failed() -> Option<Why> {
     LLVMPIPE_FAILED_WHY.lock().ok().and_then(|f| *f)
 }
@@ -2125,6 +2131,17 @@ pub fn software() -> bool {
     SOFTWARE.load(Ordering::Relaxed)
 }
 
+/// Whether a way of drawing has started in this process (the app was made): false after
+/// [`run`] means none could, every way of the plan failed to start.
+static DREW: AtomicBool = AtomicBool::new(false);
+
+/// Whether a way of drawing started in this process ([`DREW`]). Asked on Windows only (lib.rs's
+/// message box when nothing could draw).
+#[cfg_attr(not(windows), allow(dead_code))]
+pub fn drew() -> bool {
+    DREW.load(Ordering::Relaxed)
+}
+
 /// Mesa's llvmpipe draws now (#476), for View → Draw with.
 static LLVMPIPE: AtomicBool = AtomicBool::new(false);
 
@@ -2203,6 +2220,7 @@ pub fn run<A: eframe::App + 'static>(
             opts,
             Box::new(move |cc| {
                 let make = make.borrow_mut().take().ok_or("the app was already made")?;
+                DREW.store(true, Ordering::Relaxed);
                 started(cc, attempt, why_not, gl_checked);
                 pacing_known(cc);
                 // Making the app is MDM's own work, not the API's: off the first frame's clock.
@@ -2377,6 +2395,8 @@ pub fn test_device_lost() {
 /// panicked with "called `Result::unwrap()` on an `Err` value: Lost" at
 /// `wgpu-core-30.0.1\src\device\queue.rs`. Only from wgpu's own code; `testing`
 /// (`/show crash-test:wgpu-lost`): MDM's own test panic with that message counts too.
+// No wgpu to lose a device in a build without it (Windows 7's).
+#[cfg_attr(not(gpu), allow(dead_code))]
 pub fn wgpu_lost_panic(message: &str, location: &str, testing: bool) -> bool {
     // `DeviceError::Lost` debug-printed by an `unwrap`, or shown ("Parent device is lost",
     // wgpu-hal's "Device is lost") by an `expect` or a panic of its own.
@@ -2980,7 +3000,7 @@ mod tests {
     /// Windows, a card without Direct3D 12 (#847): OpenGL, watched; once it failed there (no
     /// start, too old, no first frame, a freeze inside its driver), Direct3D 12 on WARP, watched;
     /// WARP failing too, OpenGL again, no longer watched.
-    #[cfg(windows)]
+    #[cfg(all(windows, gpu))]
     #[test]
     fn windows_draws_with_warp_once_opengl_failed() {
         let (d3d, warp, gl, any) = (
@@ -3300,7 +3320,7 @@ mod tests {
 
     /// Windows' plans are what they were before Vulkan and Metal (#206): the same attempts for
     /// every setting, failure and override.
-    #[cfg(windows)]
+    #[cfg(all(windows, gpu))]
     #[test]
     fn windows_plans_unchanged() {
         let d3d = Attempt::Gpu(Adapters::Hardware);
@@ -3802,6 +3822,9 @@ mod tests {
     /// The first frame's clock counts the API's time only: MDM's own work (making the app, its
     /// passes) is left out, so a slow start of MDM's isn't taken for Direct3D failing (#280: 10.7
     /// s from OpenGL's context to the first frame on the reporter's computer, at the 10 s limit).
+    // The clock's limit is wgpu's alone (`FIRST_FRAME_WITHIN`): not in a build without it
+    // (Windows 7's, the BSDs').
+    #[cfg(gpu)]
     #[test]
     fn the_first_frame_clock_leaves_out_mdms_own_work() {
         use std::time::{Duration, Instant};

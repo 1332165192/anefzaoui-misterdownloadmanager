@@ -1470,6 +1470,14 @@ pub(crate) fn windows_11() -> bool {
     windows_build().is_some_and(|build| build >= 22000)
 }
 
+/// Windows 10 or later (build 10240 and up): what the regular build needs (Rust's `-pc-` Windows
+/// targets), so a Windows 7 copy there offers to switch to it (update.rs `offers_switch`). Read
+/// from the registry, which says the truth to a program without Windows 10 in its manifest.
+#[cfg_attr(not(target_vendor = "win7"), allow(dead_code))]
+pub(crate) fn windows_10_or_later() -> bool {
+    windows_build().is_some_and(|build| build >= 10240)
+}
+
 fn windows_build() -> Option<u32> {
     use windows_sys::Win32::System::Registry::HKEY_LOCAL_MACHINE;
     static BUILD: std::sync::OnceLock<Option<u32>> = std::sync::OnceLock::new();
@@ -3386,6 +3394,19 @@ fn dpi_fns() -> DpiFns {
     };
     static FNS: std::sync::OnceLock<DpiFns> = std::sync::OnceLock::new();
     *FNS.get_or_init(|| {
+        let none = DpiFns {
+            get_dpi_for_window: None,
+            get_dpi_for_system: None,
+            adjust_window_rect_ex_for_dpi: None,
+            get_system_metrics_for_dpi: None,
+        };
+        // An off-screen test copy acting as Windows 7 (docs/windows-7.md), which has none of
+        // them: the older calls for the system's DPI, the only DPI Windows 7 has.
+        if crate::offscreen()
+            && std::env::var_os("MDM_TEST_NO_DPI_FUNCTIONS").is_some_and(|v| v == "1")
+        {
+            return none;
+        }
         let name: Vec<u16> = "user32.dll\0".encode_utf16().collect();
         // SAFETY: NUL-terminated System32 DLL name; module stays loaded for the process lifetime,
         // so retrieved function pointers remain valid and match user32's Win10 1607+ ABI.
@@ -3396,12 +3417,7 @@ fn dpi_fns() -> DpiFns {
                 LOAD_LIBRARY_SEARCH_SYSTEM32,
             );
             if module.is_null() {
-                return DpiFns {
-                    get_dpi_for_window: None,
-                    get_dpi_for_system: None,
-                    adjust_window_rect_ex_for_dpi: None,
-                    get_system_metrics_for_dpi: None,
-                };
+                return none;
             }
             macro_rules! proc {
                 ($sym:literal, $ty:ty) => {
@@ -3662,6 +3678,23 @@ mod dpi_import_tests {
         // Runtime lookup resolves cleanly and matches GDI/AdjustWindowRectEx on supported hosts.
         let fns = dpi_fns();
         assert!(system_dpi_with(fns.get_dpi_for_system) >= 96);
+    }
+}
+
+/// A message box with an error's icon and an OK button, for what MDM must say without a window
+/// of its own (no way of drawing one started). Returns when it is closed.
+pub fn message_box(title: &str, text: &str) {
+    use windows_sys::Win32::UI::WindowsAndMessaging::{MB_ICONERROR, MB_OK, MessageBoxW};
+    let wide = |s: &str| -> Vec<u16> { s.encode_utf16().chain(std::iter::once(0)).collect() };
+    let (title, text) = (wide(title), wide(text));
+    // SAFETY: NUL-terminated texts that outlive the call; no owner window.
+    unsafe {
+        MessageBoxW(
+            std::ptr::null_mut(),
+            text.as_ptr(),
+            title.as_ptr(),
+            MB_OK | MB_ICONERROR,
+        );
     }
 }
 
@@ -11189,6 +11222,7 @@ pub fn copy_files(paths: &[&std::path::Path]) -> Result<(), String> {
 
 /// How long the share sheet's window waits for the share to end before it goes (a share the
 /// sheet never says ended: closed without choosing, on a Windows before 11).
+#[cfg(not(target_vendor = "win7"))]
 const SHARE_WAIT_MS: u32 = 5 * 60 * 1000;
 
 /// Windows' share sheet for the file at `path` (#1496): DataTransferManager through its interop
@@ -11199,6 +11233,7 @@ const SHARE_WAIT_MS: u32 = 5 * 60 * 1000;
 /// of its own, the window's: the sheet asks that thread for the file (`DataRequested`), and
 /// the window stays until the share is done or cancelled ([`SHARE_WAIT_MS`] at most). Returns
 /// once the sheet was asked for, or why it couldn't be.
+#[cfg(not(target_vendor = "win7"))]
 pub fn share_file(path: &std::path::Path) -> Result<(), String> {
     let (tx, rx) = std::sync::mpsc::channel();
     let path = path.to_owned();
@@ -11212,6 +11247,14 @@ pub fn share_file(path: &std::path::Path) -> Result<(), String> {
         .unwrap_or(Ok(()))
 }
 
+/// Windows 7's build (docs/windows-7.md): Windows 7 has no share sheet (DataTransferManager is
+/// Windows 10's WinRT), and a program that links WinRT's functions doesn't start there.
+#[cfg(target_vendor = "win7")]
+pub fn share_file(_path: &std::path::Path) -> Result<(), String> {
+    Err("Windows 7 has no share sheet".into())
+}
+
+#[cfg(not(target_vendor = "win7"))]
 fn share_on_this_thread(
     path: &std::path::Path,
     said: &std::sync::mpsc::Sender<Result<(), String>>,
@@ -11270,6 +11313,7 @@ fn share_on_this_thread(
 /// the file as a `StorageFile`, the window's DataTransferManager (through the desktop interop),
 /// and its `DataRequested` handler, which gives the sheet the file and closes the window once
 /// the share is done or cancelled. On the window's thread, with COM on it.
+#[cfg(not(target_vendor = "win7"))]
 fn share_prepare(
     hwnd: HWND,
     path: &std::path::Path,
@@ -11331,8 +11375,10 @@ fn share_prepare(
 }
 
 /// The share sheet's window ([`share_file`]): destroyed when dropped.
+#[cfg(not(target_vendor = "win7"))]
 struct ShareAnchor(HWND);
 
+#[cfg(not(target_vendor = "win7"))]
 impl ShareAnchor {
     /// A 1×1 window at the pointer, all but transparent (a window at alpha 0 counts as hidden);
     /// `show`: shown, activated and brought to the front (the tests make one never shown). The
@@ -11391,6 +11437,7 @@ impl ShareAnchor {
     }
 }
 
+#[cfg(not(target_vendor = "win7"))]
 impl Drop for ShareAnchor {
     fn drop(&mut self) {
         use windows_sys::Win32::UI::WindowsAndMessaging::DestroyWindow;
@@ -11428,6 +11475,7 @@ mod fileclip_tests {
     /// a downloaded file as a StorageFile from its path, the DataTransferManager of an MDM window
     /// through the desktop interop, and the handler that gives the sheet the file.
     #[test]
+    #[cfg(not(target_vendor = "win7"))]
     fn the_share_sheet_is_prepared_for_a_file() {
         super::com_on_this_thread();
         let dir = tempfile::tempdir().unwrap();
@@ -12132,6 +12180,7 @@ pub mod netcheck {
 /// its cost is unrestricted (a fixed or a variable data plan, an unknown cost, roaming, over its
 /// data limit), and its profile's name (a Wi-Fi's, "Ethernet 2"). None without a connection to
 /// the internet.
+#[cfg(not(target_vendor = "win7"))]
 pub fn network_state() -> Option<crate::metered::NetState> {
     use windows::Networking::Connectivity::{NetworkCostType, NetworkInformation};
     let profile = NetworkInformation::GetInternetConnectionProfile().ok()?;
@@ -12144,4 +12193,12 @@ pub fn network_state() -> Option<crate::metered::NetState> {
         .map(|n| n.to_string_lossy())
         .unwrap_or_default();
     Some(crate::metered::NetState { metered, network })
+}
+
+/// Windows 7's build (docs/windows-7.md): Windows 7 tells programs nothing about a metered
+/// connection (NetworkInformation is Windows 8's WinRT, which a Windows 7 program can't link), so
+/// none is known.
+#[cfg(target_vendor = "win7")]
+pub fn network_state() -> Option<crate::metered::NetState> {
+    None
 }

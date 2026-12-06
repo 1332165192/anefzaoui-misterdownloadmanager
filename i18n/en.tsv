@@ -3706,6 +3706,14 @@
 #. text in unix.rs
 #. Linux, at start, on the terminal and in a message box: a library the window needs isn't installed; {libraries} = its file names (libxkbcommon-x11.so.0…), left as they are
 	Mister Download Manager can't open its window: this system lacks {libraries}.	Mister Download Manager can't open its window: this system lacks {libraries}.
+#. text in lib.rs
+#. Windows 10 and 11: a message box when Mister Download Manager can't draw its windows at all: none of the ways it draws them (Direct3D 12, Windows' software renderer for it, OpenGL) started on this computer; {details} = the system's error, in English
+#. \\n starts a new line: break lines where they fit the translation
+	Mister Download Manager can't open its windows: none of the ways it draws them worked on this computer. Install or update your graphics card's driver (from its maker or Windows Update), then start Mister Download Manager again.\n\n{details}	Mister Download Manager can't open its windows: none of the ways it draws them worked on this computer. Install or update your graphics card's driver (from its maker or Windows Update), then start Mister Download Manager again.\n\n{details}
+#. text in lib.rs
+#. Windows 7: a message box when Mister Download Manager can't draw its windows at all: Windows 7 has only OpenGL for it, and this computer's graphics driver has no OpenGL 2.1 or later (a PC without its graphics card's driver, a virtual machine, Remote Desktop); {details} = the system's error, in English
+#. \\n starts a new line: break lines where they fit the translation
+	Mister Download Manager can't open its windows: on Windows 7 it needs a graphics driver with OpenGL 2.1 or later, and this computer's has none. Install your graphics card's driver (from its maker or Windows Update), then start Mister Download Manager again.\n\n{details}	Mister Download Manager can't open its windows: on Windows 7 it needs a graphics driver with OpenGL 2.1 or later, and this computer's has none. Install your graphics card's driver (from its maker or Windows Update), then start Mister Download Manager again.\n\n{details}
 #. text in crashui.rs
 #. crash report window heading: MDM crashed and is gone
 	Mister Download Manager closed unexpectedly	Mister Download Manager closed unexpectedly
@@ -4251,8 +4259,9 @@
 #. text in the Link grabber window
 #. Link grabber, a link's status: a web page sent it (Click'n'Load), so it isn't looked up (name, size, online) before it is added
 	Not looked up	Not looked up
-#. text in cnl.rs; button in softgl.rs; text in startcheck.rs
+#. text in cnl.rs; text in the Help menu's windows (About, updates, shortcuts, Tell a friend); button in softgl.rs; text in startcheck.rs
 #. button in the Click'n'Load window: refuse these links, ask again next time
+#. button: keep MDM's Windows 7 copy (the offer to switch isn't made again)
 	Not now	Not now
 #. text in helpers.rs
 	Not now? Get them later from Tasks → Download video from a page.	Not now? Get them later from Tasks → Download video from a page.
@@ -6048,6 +6057,9 @@
 #. text in countries.rs
 #. a country's name (where a download's server is)
 	Sweden	Sweden
+#. text in the Help menu's windows (About, updates, shortcuts, Tell a friend)
+#. button: replace MDM's Windows 7 copy with the regular one (the list and settings stay), then restart
+	Switch now	Switch now
 #. text in extension.rs
 #. step 3 of turning on the Safari extension; the quoted tab name is what Safari's settings show in this language: use Apple's own word for it, or keep the English name when unsure
 	Switch to the "Advanced" tab (the cogwheels).	Switch to the "Advanced" tab (the cogwheels).
@@ -6057,6 +6069,10 @@
 #. text in extension.rs
 #. step 7 of turning on the Safari extension; the quoted tab name is what Safari's settings show in this language: use Apple's own word for it, or keep the English name when unsure
 	Switch to the "Extensions" tab (the puzzle piece).	Switch to the "Extensions" tab (the puzzle piece).
+#. text in the Help menu's windows (About, updates, shortcuts, Tell a friend)
+#. Check for updates, under the line saying this copy is made for Windows 7: the offer; {version} = the regular copy's version, like 0.6.0
+#. {version} = a version number (keep the braces as they are)
+	Switch to the regular copy ({version})? Your list and settings stay.	Switch to the regular copy ({version})? Your list and settings stay.
 #. text in countries.rs
 #. a country's name (where a download's server is)
 	Switzerland	Switzerland
@@ -6749,6 +6765,9 @@
 #. text in netcheck.rs
 #. the network notice's headline (#2545) on Linux and macOS: the system itself refused MDM's connection, as a firewall's block does
 	This computer refused MDM's connection: a firewall is blocking MDM.	This computer refused MDM's connection: a firewall is blocking MDM.
+#. text in the Help menu's windows (About, updates, shortcuts, Tell a friend)
+#. Check for updates, offered once by the copy of MDM made for Windows 7 when it runs on Windows 10 or 11: what it is
+	This copy of Mister Download Manager is made for Windows 7, and this PC runs a newer Windows.	This copy of Mister Download Manager is made for Windows 7, and this PC runs a newer Windows.
 #. text in extension.rs
 #. a check of Test browser integration: MDM was started from inside a zip (or from the temporary folder), which is deleted after it quits, so it can't be connected to the browsers
 	This copy runs from a temporary folder that will be deleted	This copy runs from a temporary folder that will be deleted
@@ -7250,7 +7269,7 @@
 #. text in phonebrowser.rs
 #. the phone's browser's settings: a button, download the block lists again
 	Update block lists	Update block lists
-#. button in the Help menu's windows (About, updates, shortcuts, Tell a friend); text in helpersphone.rs; text in phonebrowser.rs
+#. text in the Help menu's windows (About, updates, shortcuts, Tell a friend); text in helpersphone.rs; text in phonebrowser.rs
 #. button: download and install the new version, then restart
 #. the phone's Helpers: look for a newer version of this helper and download it
 #. the phone's browser: a button, download the block lists now

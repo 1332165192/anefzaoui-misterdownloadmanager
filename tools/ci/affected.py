@@ -47,6 +47,8 @@ ROOT_FULL = [
     ".github/workflows/**",
     ".github/actions/**",
     "tools/ci/**",
+    # Windows 7's build: its toolchain and the windows-link copies patched into every build.
+    "tools/win7/**",
     "deny.toml",
     # The version's forms for every build that isn't Rust's (the installers, the add-on's pack, the
     # release workflows): tools/release/version.py, Cargo.toml's one reader.

@@ -25,9 +25,18 @@ type Slot<T> = Arc<Mutex<Option<T>>>;
 /// The window's client width; its height follows its text.
 const W: f32 = 460.0;
 
-/// Windows' software renderer draws MDM now: Direct3D 12 on WARP.
+/// Windows' software renderer draws MDM now: Direct3D 12 on WARP. Never in a build without wgpu
+/// (Windows 7's, docs/windows-7.md: OpenGL only).
 pub fn warp_draws() -> bool {
-    crate::renderer::active() == Some(crate::renderer::Api::Direct3D) && crate::renderer::software()
+    #[cfg(gpu)]
+    {
+        crate::renderer::active() == Some(crate::renderer::Api::Direct3D)
+            && crate::renderer::software()
+    }
+    #[cfg(not(gpu))]
+    {
+        false
+    }
 }
 
 /// Is the start's offer worth making: WARP draws, llvmpipe isn't downloaded, the offer wasn't
