@@ -3046,6 +3046,9 @@ These ship in a later version, when they're ready.
 - ✅ Windows 7: Georgian, Gujarati and the other languages whose script Windows 7 draws with a font
   of its own show their names instead of boxes
   ([#2660](https://github.com/anefzaoui/misterdownloadmanager/issues/2660))
+- ✅ Windows 7: the first start's Video helpers step offers ffmpeg alone and says how to choose a
+  yt-dlp, instead of offering one MDM can't download there
+  ([#2657](https://github.com/anefzaoui/misterdownloadmanager/issues/2657))
 
 ### Bugs being looked into
 

@@ -2374,6 +2374,9 @@
 #. Torrent settings, under the public tracker list's address
 	Fetched once a day. Never added to private torrents.	Fetched once a day. Never added to private torrents.
 #. text in helpers.rs
+#. the first start's helpers window, where MDM downloads only ffmpeg (Windows 7)
+	ffmpeg is open source. MDM gets its own build with its own downloader and checks it against MDM's signed list before it runs. About 7 MB, once.	ffmpeg is open source. MDM gets its own build with its own downloader and checks it against MDM's signed list before it runs. About 7 MB, once.
+#. text in helpers.rs
 #. helper name and what it does (ffmpeg is a program's name)
 	ffmpeg: joins picture and sound	ffmpeg: joins picture and sound
 #. text in countries.rs
@@ -2793,7 +2796,7 @@
 #. title of the window that says MDM keeps its helper programs in another folder than its own
 #. title of the window that says MDM can't use its helpers' folder (where it keeps yt-dlp, ffmpeg and its other helper programs)
 	Helpers' folder	Helpers' folder
-#. text in errors.rs; button in gallerydlg.rs; text in the Download video window
+#. text in errors.rs; button in gallerydlg.rs; text in helpers.rs; text in the Download video window
 #. button in Download video: where MDM takes yt-dlp and ffmpeg from
 #. the trailing ... means it opens a window: keep it
 	Helpers...	Helpers...
@@ -5009,6 +5012,9 @@
 	Reading...	Reading...
 #. text in helpers.rs
 	Reads a page and lists every quality the site offers, up to 4K, from YouTube, Vimeo and over a thousand other sites.	Reads a page and lists every quality the site offers, up to 4K, from YouTube, Vimeo and over a thousand other sites.
+#. text in helpers.rs
+#. the first start's helpers window: yt-dlp's row where MDM has no copy of yt-dlp for this system (Windows 7, whose yt-dlp builds no longer start); the person can choose one that runs there
+	Reads a page and lists every quality the site offers. MDM has no copy of it for this system yet: choose one that runs here.	Reads a page and lists every quality the site offers. MDM has no copy of it for this system yet: choose one that runs here.
 #. message or event log entry in the main window
 #. event log entry: Reannounce failed, with the reason
 #. {error} = an error message (keep the braces as they are)
@@ -7030,6 +7036,9 @@
 #. text in phonesystem.rs
 #. the phone's dialog after a queue's start time is set, when Android's "Alarms & reminders" doesn't allow MDM's alarms; "Alarms & reminders" is the name of Android's setting
 	To open Mister Download Manager at the start time, Android needs it allowed in Alarms & reminders. Without it, the queue may start a few minutes early, or late while the phone sleeps.	To open Mister Download Manager at the start time, Android needs it allowed in Alarms & reminders. Without it, the queue may start a few minutes early, or late while the phone sleeps.
+#. text in helpers.rs
+#. the first start's helpers window, where MDM has no yt-dlp for the system (Windows 7): how to choose one; {path} = the menu, the window's button and the Helpers button that choose it, as the app names them (Tasks → Download video from a page... → Helpers... → Use another program...)
+	To save videos, choose a yt-dlp that runs here: {path}	To save videos, choose a yt-dlp that runs here: {path}
 #. text in the Batch download window; text in batchphone.rs
 	To:	To:
 #. text in phone.rs
@@ -7188,6 +7197,9 @@
 	Tuvalu	Tuvalu
 #. text in helpers.rs
 	Two free helpers make it work. Get them now, and saving a video is one click away when you find one.	Two free helpers make it work. Get them now, and saving a video is one click away when you find one.
+#. text in helpers.rs
+#. the first start's helpers window, where MDM has no yt-dlp of its own for the system (Windows 7): it downloads only ffmpeg, and the person chooses a yt-dlp that runs there
+	Two free helpers make it work. MDM gets ffmpeg for you; yt-dlp is one you choose yourself on this system.	Two free helpers make it work. MDM gets ffmpeg for you; yt-dlp is one you choose yourself on this system.
 #. label in the Options window; text in the Options window; text in phoneoptions.rs
 #. Options → Proxy / Socks → Manual: label before the kind of proxy (HTTP, HTTPS, SOCKS5, SOCKS4)
 	Type	Type
@@ -7377,7 +7389,7 @@
 #. {name} = a file name (keep the braces as they are)
 #. the trailing ... means it is still going on: keep it
 	Use another program for {name}...	Use another program for {name}...
-#. text in errors.rs; button in helpers.rs; text in the Options window
+#. text in errors.rs; text in helpers.rs; button in helpers.rs; text in the Options window
 #. Video helpers: button: pick a program (yt-dlp or ffmpeg) already on the computer
 #. Options → Archives: button: pick the 7-Zip command line program to extract 7z and RAR archives with (PeaZip's own 7z.exe, a portable copy), instead of the one MDM finds
 #. the trailing ... means it opens a window: keep it
@@ -9455,7 +9467,7 @@ menu	Direct3D didn't start here: OpenGL draws	Direct3D didn't start here: OpenGL
 #. menu command in the main window
 #. View → Draw with: a greyed note; Direct3D draws the windows through Windows' own software renderer (WARP) instead of a graphics card
 menu	Direct3D draws with Windows' software renderer (WARP)	Direct3D draws with Windows' software renderer (WARP)
-#. menu command in the main window
+#. menu command in the main window; menu command in helpers.rs
 #. & marks the keyboard shortcut letter: keep one & before a letter of the translation
 #. the trailing ... means it opens a window: keep it
 menu	Download &video from a page...	Download &video from a page...
@@ -9746,7 +9758,7 @@ menubar	&File	&File
 #. menu bar title in the main window (menus, toolbar, Categories pane)
 #. & marks the keyboard shortcut letter: keep one & before a letter of the translation
 menubar	&Help	&Help
-#. menu bar title in the main window (menus, toolbar, Categories pane)
+#. menu bar title in the main window (menus, toolbar, Categories pane); menu bar title in helpers.rs
 #. & marks the keyboard shortcut letter: keep one & before a letter of the translation
 menubar	&Tasks	&Tasks
 #. menu bar title in the main window (menus, toolbar, Categories pane)

@@ -3019,6 +3019,10 @@
 #, machine
 	Fetched once a day. Never added to private torrents.	하루에 한 번 가져옵니다. 비공개 토렌트에는 추가되지 않습니다.
 #. text in helpers.rs
+#. the first start's helpers window, where MDM downloads only ffmpeg (Windows 7)
+#, machine
+	ffmpeg is open source. MDM gets its own build with its own downloader and checks it against MDM's signed list before it runs. About 7 MB, once.	ffmpeg은 오픈 소스입니다. MDM은 자체 다운로더로 빌드를 가져와 서명된 목록과 비교하여 확인한 후 실행합니다. 크기는 약 7 MB이며 한 번만 받습니다.
+#. text in helpers.rs
 #. helper name and what it does (ffmpeg is a program's name)
 #, machine
 	ffmpeg: joins picture and sound	ffmpeg: 영상과 음성 결합
@@ -6350,6 +6354,10 @@
 #. text in helpers.rs
 #, machine
 	Reads a page and lists every quality the site offers, up to 4K, from YouTube, Vimeo and over a thousand other sites.	페이지를 읽고 YouTube, Vimeo 및 1,000개 이상의 다른 사이트에서 제공하는 모든 품질(최대 4K)을 나열합니다.
+#. text in helpers.rs
+#. the first start's helpers window: yt-dlp's row where MDM has no copy of yt-dlp for this system (Windows 7, whose yt-dlp builds no longer start); the person can choose one that runs there
+#, machine
+	Reads a page and lists every quality the site offers. MDM has no copy of it for this system yet: choose one that runs here.	페이지를 읽고 사이트에서 제공하는 모든 화질을 나열합니다. MDM에 이 시스템용 복사본이 아직 없습니다. 여기서 실행되는 항목을 선택하세요.
 #. message or event log entry in the main window
 #. event log entry: Reannounce failed, with the reason
 #. {error} = an error message (keep the braces as they are)
@@ -8855,6 +8863,10 @@
 #. why Download Now is greyed in Download video: Part's To time isn't after its From time
 #, machine
 	To must come after From	종료 시간은 시작 시간보다 늦어야 합니다.
+#. text in helpers.rs
+#. the first start's helpers window, where MDM has no yt-dlp for the system (Windows 7): how to choose one; {path} = the menu, the window's button and the Helpers button that choose it, as the app names them (Tasks → Download video from a page... → Helpers... → Use another program...)
+#, machine
+	To save videos, choose a yt-dlp that runs here: {path}	동영상을 저장하려면 이 시스템에서 실행 가능한 yt-dlp를 선택하세요: {path}
 #. text in the Batch download window; text in batchphone.rs
 #, machine
 	To:	받는 사람:
@@ -9053,6 +9065,10 @@
 #. text in helpers.rs
 #, machine
 	Two free helpers make it work. Get them now, and saving a video is one click away when you find one.	두 가지 무료 도우미가 작동합니다. 지금 다운로드하면 비디오를 찾았을 때 한 번의 클릭으로 저장할 수 있습니다.
+#. text in helpers.rs
+#. the first start's helpers window, where MDM has no yt-dlp of its own for the system (Windows 7): it downloads only ffmpeg, and the person chooses a yt-dlp that runs there
+#, machine
+	Two free helpers make it work. MDM gets ffmpeg for you; yt-dlp is one you choose yourself on this system.	두 가지 무료 도우미를 통해 작동합니다. MDM이 ffmpeg를 자동으로 다운로드하며, 이 시스템에서는 yt-dlp를 직접 선택해야 합니다.
 #. label in the Options window; text in the Options window; text in phoneoptions.rs
 #. Options → Proxy / Socks → Manual: label before the kind of proxy (HTTP, HTTPS, SOCKS5, SOCKS4)
 #, machine

@@ -3028,6 +3028,10 @@
 #, machine
 	Fetched once a day. Never added to private torrents.	Načítá se jednou denně. Nikdy se nepřidává k soukromým torrentům.
 #. text in helpers.rs
+#. the first start's helpers window, where MDM downloads only ffmpeg (Windows 7)
+#, machine
+	ffmpeg is open source. MDM gets its own build with its own downloader and checks it against MDM's signed list before it runs. About 7 MB, once.	ffmpeg je open source. MDM stáhne vlastní sestavení pomocí vlastního stahovacího modulu a před spuštěním ho zkontroluje vůči podepsanému seznamu MDM. Přibližně 7 MB, jednorázově.
+#. text in helpers.rs
 #. helper name and what it does (ffmpeg is a program's name)
 #, machine
 	ffmpeg: joins picture and sound	ffmpeg: spojuje obraz a zvuk
@@ -6359,6 +6363,10 @@
 #. text in helpers.rs
 #, machine
 	Reads a page and lists every quality the site offers, up to 4K, from YouTube, Vimeo and over a thousand other sites.	Načte stránku a vypíše všechny kvality nabízené weby až do 4K na YouTube, Vimeu a více než tisíci dalších webech.
+#. text in helpers.rs
+#. the first start's helpers window: yt-dlp's row where MDM has no copy of yt-dlp for this system (Windows 7, whose yt-dlp builds no longer start); the person can choose one that runs there
+#, machine
+	Reads a page and lists every quality the site offers. MDM has no copy of it for this system yet: choose one that runs here.	Načte stránku a zobrazí všechny kvality, které web nabízí. MDM pro tento systém zatím nemá kopii: zvolte takovou, která zde funguje.
 #. message or event log entry in the main window
 #. event log entry: Reannounce failed, with the reason
 #. {error} = an error message (keep the braces as they are)
@@ -8868,6 +8876,10 @@
 #. why Download Now is greyed in Download video: Part's To time isn't after its From time
 #, machine
 	To must come after From	Čas Do musí být po čase Od
+#. text in helpers.rs
+#. the first start's helpers window, where MDM has no yt-dlp for the system (Windows 7): how to choose one; {path} = the menu, the window's button and the Helpers button that choose it, as the app names them (Tasks → Download video from a page... → Helpers... → Use another program...)
+#, machine
+	To save videos, choose a yt-dlp that runs here: {path}	Chcete-li ukládat videa, zvolte verzi nástroje yt-dlp, která zde funguje: {path}
 #. text in the Batch download window; text in batchphone.rs
 #, machine
 	To:	Do:
@@ -9066,6 +9078,10 @@
 #. text in helpers.rs
 #, machine
 	Two free helpers make it work. Get them now, and saving a video is one click away when you find one.	Dva bezplatné nástroje to umožňují. Získejte je nyní a uložení videa bude na jedno kliknutí, až nějaké najdete.
+#. text in helpers.rs
+#. the first start's helpers window, where MDM has no yt-dlp of its own for the system (Windows 7): it downloads only ffmpeg, and the person chooses a yt-dlp that runs there
+#, machine
+	Two free helpers make it work. MDM gets ffmpeg for you; yt-dlp is one you choose yourself on this system.	K fungování jsou potřeba dva bezplatné pomocné programy. MDM vám stáhne ffmpeg; yt-dlp musíte pro tento systém vybrat sami.
 #. label in the Options window; text in the Options window; text in phoneoptions.rs
 #. Options → Proxy / Socks → Manual: label before the kind of proxy (HTTP, HTTPS, SOCKS5, SOCKS4)
 #, machine

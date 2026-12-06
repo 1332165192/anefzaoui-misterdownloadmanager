@@ -3028,6 +3028,10 @@
 #, machine
 	Fetched once a day. Never added to private torrents.	Ka tikiakehia kotahi i te rā. Kāore rawa i tāpirihia ki ngā torrent tūmataiti.
 #. text in helpers.rs
+#. the first start's helpers window, where MDM downloads only ffmpeg (Windows 7)
+#, machine
+	ffmpeg is open source. MDM gets its own build with its own downloader and checks it against MDM's signed list before it runs. About 7 MB, once.	He pūtake tuwhera a ffmpeg. Ka tikiake a MDM i tana ake hanga mā tana ake kaitikiake, ā, ka tirohia ki te rārangi whai waitohu a MDM i mua i te whakahaere. Tata ki te 7 MB, kia kotahi anake te wā.
+#. text in helpers.rs
 #. helper name and what it does (ffmpeg is a program's name)
 #, machine
 	ffmpeg: joins picture and sound	ffmpeg: ka hono i te pikitia me te oro
@@ -6359,6 +6363,10 @@
 #. text in helpers.rs
 #, machine
 	Reads a page and lists every quality the site offers, up to 4K, from YouTube, Vimeo and over a thousand other sites.	Ka pānui i tētahi whārangi, ā, ka rārangi i ngā kounga katoa e tukuna ana e te pae, tae atu ki te 4K, mai i YouTube, Vimeo me te mano atu anō o ngā pae.
+#. text in helpers.rs
+#. the first start's helpers window: yt-dlp's row where MDM has no copy of yt-dlp for this system (Windows 7, whose yt-dlp builds no longer start); the person can choose one that runs there
+#, machine
+	Reads a page and lists every quality the site offers. MDM has no copy of it for this system yet: choose one that runs here.	Ka pānui i tētahi whārangi me te whakarārangi i ngā kounga katoa e tukua ana e te pae. Kāore anō kia whiwhi tārua a MDM mō tēnei pūnaha: kōwhiria tētahi e rere ana i konei.
 #. message or event log entry in the main window
 #. event log entry: Reannounce failed, with the reason
 #. {error} = an error message (keep the braces as they are)
@@ -8868,6 +8876,10 @@
 #. why Download Now is greyed in Download video: Part's To time isn't after its From time
 #, machine
 	To must come after From	Me muri te Ki i te Mai
+#. text in helpers.rs
+#. the first start's helpers window, where MDM has no yt-dlp for the system (Windows 7): how to choose one; {path} = the menu, the window's button and the Helpers button that choose it, as the app names them (Tasks → Download video from a page... → Helpers... → Use another program...)
+#, machine
+	To save videos, choose a yt-dlp that runs here: {path}	Hei tiaki ataata, kōwhiria tētahi yt-dlp e rere ana ki konei: {path}
 #. text in the Batch download window; text in batchphone.rs
 #, machine
 	To:	Ki:
@@ -9066,6 +9078,10 @@
 #. text in helpers.rs
 #, machine
 	Two free helpers make it work. Get them now, and saving a video is one click away when you find one.	E rua ngā kaiāwhina kore utu e mahi ai. Tikina ināianei, ā, kotahi noa te pāwhiri ki te tiaki ataata ina kitea e koe tētahi.
+#. text in helpers.rs
+#. the first start's helpers window, where MDM has no yt-dlp of its own for the system (Windows 7): it downloads only ffmpeg, and the person chooses a yt-dlp that runs there
+#, machine
+	Two free helpers make it work. MDM gets ffmpeg for you; yt-dlp is one you choose yourself on this system.	Mā ētahi kaiāwhina koreutu e rua e mahi ai. Ka tikiake a MDM i a ffmpeg māu; he mea kōwhiri nāu anō a yt-dlp i runga i tēnei pūnaha.
 #. label in the Options window; text in the Options window; text in phoneoptions.rs
 #. Options → Proxy / Socks → Manual: label before the kind of proxy (HTTP, HTTPS, SOCKS5, SOCKS4)
 #, machine

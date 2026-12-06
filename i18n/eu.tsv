@@ -3028,6 +3028,10 @@
 #, machine
 	Fetched once a day. Never added to private torrents.	Egunean behin eskuratzen da. Ez da inoiz torrent pribatuetan gehitzen.
 #. text in helpers.rs
+#. the first start's helpers window, where MDM downloads only ffmpeg (Windows 7)
+#, machine
+	ffmpeg is open source. MDM gets its own build with its own downloader and checks it against MDM's signed list before it runs. About 7 MB, once.	ffmpeg kode irekikoa da. MDM-k bere konpilazioa lortzen du bere deskargatzailearekin, eta MDM-ren zerrenda sinatuarekin egiaztatzen du exekutatu aurretik. 7 MB inguru, behin bakarrik.
+#. text in helpers.rs
 #. helper name and what it does (ffmpeg is a program's name)
 #, machine
 	ffmpeg: joins picture and sound	ffmpeg: irudia eta soinua batzen ditu
@@ -6359,6 +6363,10 @@
 #. text in helpers.rs
 #, machine
 	Reads a page and lists every quality the site offers, up to 4K, from YouTube, Vimeo and over a thousand other sites.	Orri bat irakurtzen du eta guneak eskaintzen dituen kalitate guztiak zerrendatzen ditu, 4K arte, YouTubetik, Vimeotik eta mila gune baino gehiagotatik.
+#. text in helpers.rs
+#. the first start's helpers window: yt-dlp's row where MDM has no copy of yt-dlp for this system (Windows 7, whose yt-dlp builds no longer start); the person can choose one that runs there
+#, machine
+	Reads a page and lists every quality the site offers. MDM has no copy of it for this system yet: choose one that runs here.	Orri bat irakurri eta guneak eskaintzen dituen kalitate guztiak zerrendatzen ditu. MDM-k oraindik ez du sistema honetarako bertsiorik: hautatu hemen funtzionatzen duen bat.
 #. message or event log entry in the main window
 #. event log entry: Reannounce failed, with the reason
 #. {error} = an error message (keep the braces as they are)
@@ -8868,6 +8876,10 @@
 #. why Download Now is greyed in Download video: Part's To time isn't after its From time
 #, machine
 	To must come after From	Amaierak Hasieraren ondoren egon behar du
+#. text in helpers.rs
+#. the first start's helpers window, where MDM has no yt-dlp for the system (Windows 7): how to choose one; {path} = the menu, the window's button and the Helpers button that choose it, as the app names them (Tasks → Download video from a page... → Helpers... → Use another program...)
+#, machine
+	To save videos, choose a yt-dlp that runs here: {path}	Bideoak gordetzeko, aukeratu hemen exekutatzen den yt-dlp bat: {path}
 #. text in the Batch download window; text in batchphone.rs
 #, machine
 	To:	Nori:
@@ -9066,6 +9078,10 @@
 #. text in helpers.rs
 #, machine
 	Two free helpers make it work. Get them now, and saving a video is one click away when you find one.	Bi laguntzaile doakok funtzionatzen dute. Lortu itzazu orain, eta bideo bat gordetzea klik bakarrera egongo da bat aurkitzen duzunean.
+#. text in helpers.rs
+#. the first start's helpers window, where MDM has no yt-dlp of its own for the system (Windows 7): it downloads only ffmpeg, and the person chooses a yt-dlp that runs there
+#, machine
+	Two free helpers make it work. MDM gets ffmpeg for you; yt-dlp is one you choose yourself on this system.	Doako bi laguntzailerekin dabil. MDMek ffmpeg eskuratuko dizu; yt-dlp, berriz, zuk zeuk hautatu behar duzu sistema honetan.
 #. label in the Options window; text in the Options window; text in phoneoptions.rs
 #. Options → Proxy / Socks → Manual: label before the kind of proxy (HTTP, HTTPS, SOCKS5, SOCKS4)
 #, machine
