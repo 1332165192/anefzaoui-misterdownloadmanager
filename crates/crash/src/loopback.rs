@@ -352,10 +352,7 @@ fn connection(mut stream: TcpStream, shared: &Shared) {
         shared.exit();
         return;
     }
-    loop {
-        let Ok((kind, size)) = read_header(&mut stream) else {
-            break;
-        };
+    while let Ok((kind, size)) = read_header(&mut stream) {
         if size > MAX_MESSAGE {
             tracing::warn!("crash monitor: a message of {size} bytes: the connection is closed");
             break;
