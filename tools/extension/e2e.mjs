@@ -785,6 +785,18 @@ async function chromium(bin, profile, dl, page, ready, name = "Chromium") {
     };
     const pill = (fn = PILL_STYLE) => inShadowOnce(fn);
     const picks = (reveal) => inShadowOnce(PICKS(reveal));
+    // The extension's service worker now, started again by its popup's page when it was stopped.
+    const findWorker = async () => (await cdp.send("Target.getTargets")).targetInfos.find((t) => t.type === "service_worker" && t.url.includes(id));
+    const currentWorker = async () => {
+      const running = await findWorker();
+      if (running) return running;
+      const page = await tab(`chrome-extension://${id}/popup.html`);
+      try {
+        return await until("the extension's service worker, started again", 15000, findWorker);
+      } finally {
+        await page.close();
+      }
+    };
     // Another tab at `url` (the extension's own pages too): its `evaluate` and `close`.
     const tab = async (url) => {
       const { targetId: tid } = await cdp.send("Target.createTarget", { url });
@@ -857,7 +869,7 @@ async function chromium(bin, profile, dl, page, ready, name = "Chromium") {
       // The errors in the extension's service worker's console so far (#42: none), Runtime.enable
       // replaying those logged before it.
       workerErrors: async () => {
-        const s = (await cdp.send("Target.attachToTarget", { targetId: sw.targetId, flatten: true })).sessionId;
+        const s = (await cdp.send("Target.attachToTarget", { targetId: (await currentWorker()).targetId, flatten: true })).sessionId;
         const seen = [];
         cdp.on((m) => {
           if (m.sessionId !== s) return;
@@ -873,11 +885,19 @@ async function chromium(bin, profile, dl, page, ready, name = "Chromium") {
         return seen;
       },
       // Run `expression` in the extension's service worker.
+      // In the extension's service worker as it runs now: Chrome 109 stops it 30 s after it
+      // started and starts another (a new target), which the popup's page wakes. Detached after,
+      // so DevTools doesn't keep the worker up for the cases after.
       inExtension: async (expression) => {
-        const s = (await cdp.send("Target.attachToTarget", { targetId: sw.targetId, flatten: true })).sessionId;
-        const r = await cdp.send("Runtime.evaluate", { expression, awaitPromise: true, returnByValue: true }, s);
-        if (r.exceptionDetails) throw new Error(`in the extension: ${r.exceptionDetails.text} ${expression}`);
-        return r.result.value;
+        const worker = await currentWorker();
+        const s = (await cdp.send("Target.attachToTarget", { targetId: worker.targetId, flatten: true })).sessionId;
+        try {
+          const r = await cdp.send("Runtime.evaluate", { expression, awaitPromise: true, returnByValue: true }, s);
+          if (r.exceptionDetails) throw new Error(`in the extension: ${r.exceptionDetails.text} ${expression}`);
+          return r.result.value;
+        } finally {
+          await cdp.send("Target.detachFromTarget", { sessionId: s }).catch(() => {});
+        }
       },
       // Another extension (the folder `dir`), loaded beside ours, and its page `page` open in a tab:
       // that tab's `evaluate` and `close` (the proxy case's stand-in VPN extension sets the
@@ -1197,7 +1217,8 @@ async function firefox(bin, profile, dl, page, ready, name = "Firefox") {
         return id;
       },
       uninstall: (id) => bidi.send("webExtension.uninstall", { extension: id }),
-      inBrowser,
+      // The browser's own window (BiDi's "moz:scope": "chrome"), which Firefox 115 lacks.
+      inBrowser: byProfile ? undefined : inBrowser,
       base: `moz-extension://${FIREFOX_UUID}/`,
       major,
       evaluate,
@@ -3508,6 +3529,39 @@ async function surveySite(t, site, shots, index) {
 }
 
 const CASES = {
+  // Access to web sites: Firefox before 127 (ESR 115, Windows 7's last; E2E_FIREFOX_LOAD=profile)
+  // grants a Manifest V3 add-on's host permissions only when the user allows them after the
+  // install: the popup says so, its "Allow on all sites" asks, and the line goes once allowed.
+  // A browser that granted them at the install (Chromium, Firefox 127 and later) shows no line.
+  // First of the cases: the others need that access.
+  async access(t) {
+    if (!t.session.tab || !t.session.base) throw new Skip("the popup in a tab of its own");
+    const p = await t.session.tab(`${t.session.base}popup.html`);
+    try {
+      const read = `(async () => {
+        const has = await (globalThis.browser ?? chrome).permissions.contains({ origins: ["<all_urls>"] });
+        const bar = document.getElementById("access");
+        return JSON.stringify({ has, shown: Boolean(bar && !bar.hidden && bar.offsetHeight > 0) });
+      })()`;
+      const state = async () => JSON.parse(await p.evaluate(read));
+      // The line follows the permission once the popup has asked for it.
+      const first = await until("the popup's line on site access", 10000, async () => {
+        const v = await state().catch(() => null);
+        return v && v.shown === !v.has ? v : null;
+      });
+      if (first.has) return "all sites allowed at the install: no line";
+      if (p.click) await p.click("#access-allow");
+      else await p.evaluate(`document.getElementById("access-allow").click()`);
+      await until("all sites allowed from the popup's line", 15000, async () => {
+        const v = await state().catch(() => null);
+        return v && v.has && !v.shown;
+      });
+      return "not allowed at the install: the popup said so, its button asked, all sites allowed, the line gone";
+    } finally {
+      await p.close();
+    }
+  },
+
   // #578: a download another extension starts in a folder of its own, of a type MDM doesn't
   // take, lands in that folder. Chromium only (Firefox has no onDeterminingFilename): MDM's
   // listener answers for every download, and an answer that names nothing must not empty the
@@ -5225,38 +5279,6 @@ thumb.addEventListener("mouseleave", () => { preview.classList.add("off"); docum
     }
   },
 
-  // Access to web sites: Firefox before 127 (ESR 115, Windows 7's last; E2E_FIREFOX_LOAD=profile)
-  // grants a Manifest V3 add-on's host permissions only when the user allows them after the
-  // install: the popup says so, its "Allow on all sites" asks, and the line goes once allowed.
-  // A browser that granted them at the install (Chromium, Firefox 127 and later) shows no line.
-  async access(t) {
-    if (!t.session.tab || !t.session.base) throw new Skip("the popup in a tab of its own");
-    const p = await t.session.tab(`${t.session.base}popup.html`);
-    try {
-      const read = `(async () => {
-        const has = await (globalThis.browser ?? chrome).permissions.contains({ origins: ["<all_urls>"] });
-        const bar = document.getElementById("access");
-        return JSON.stringify({ has, shown: Boolean(bar && !bar.hidden && bar.offsetHeight > 0) });
-      })()`;
-      const state = async () => JSON.parse(await p.evaluate(read));
-      // The line follows the permission once the popup has asked for it.
-      const first = await until("the popup's line on site access", 10000, async () => {
-        const v = await state().catch(() => null);
-        return v && v.shown === !v.has ? v : null;
-      });
-      if (first.has) return "all sites allowed at the install: no line";
-      if (p.click) await p.click("#access-allow");
-      else await p.evaluate(`document.getElementById("access-allow").click()`);
-      await until("all sites allowed from the popup's line", 15000, async () => {
-        const v = await state().catch(() => null);
-        return v && v.has && !v.shown;
-      });
-      return "not allowed at the install: the popup said so, its button asked, all sites allowed, the line gone";
-    } finally {
-      await p.close();
-    }
-  },
-
   // #1613: the extension is loaded by hand here (Load unpacked in Chromium, a temporary add-on in
   // Firefox), so its popup says it won't update itself, with a link to its browser's store:
   // management.getSelf() answers "development", with no "management" permission.
@@ -5264,6 +5286,7 @@ thumb.addEventListener("mouseleave", () => { preview.classList.add("off"); docum
   // only that picture (an older popup in the packed extension), for the "before" pictures.
   async byhand(t) {
     if (!t.session.tab || !t.session.base) throw new Skip("the popup in a tab of its own");
+    if (t.kind === "firefox" && process.env.E2E_FIREFOX_LOAD === "profile") throw new Skip("installed from the profile, not loaded by hand");
     const shots = process.env.E2E_SHOTS ? path.resolve(process.env.E2E_SHOTS) : "";
     const lang = process.env.E2E_LANG || "en";
     const tag = `${t.name}-${lang}-${process.env.E2E_COLOR_SCHEME || "system"}`;
