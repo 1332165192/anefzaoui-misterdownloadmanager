@@ -514,7 +514,8 @@ pub fn main() -> std::process::ExitCode {
     clock::start();
     // A server (#157): the app without a window.
     let all: Vec<String> = std::env::args().skip(1).collect();
-    let code = if headless::asked(&all) {
+    let headless = headless::asked(&all);
+    let code = if headless {
         headless::main(all)
     } else {
         match app() {
@@ -528,6 +529,17 @@ pub fn main() -> std::process::ExitCode {
     };
     // The log's last lines, still on their way to the file (its own thread, #513).
     mdm_crash::logs::flush(LOG_AT_THE_END);
+    // Linux: the window's work is done (the list saved, the crash monitor told it's a clean end):
+    // the process ends without the libraries' exit handlers, as a session's end does. Left to
+    // them, the window system's event loop, kept by eframe for the main thread, is dropped by the
+    // C library's exit, and its keyboard library (libxkbcommon) crashed doing so on some systems
+    // (CachyOS, Exit from the tray: a crash report after a normal Exit, #2526).
+    #[cfg(target_os = "linux")]
+    if !headless {
+        use std::io::Write;
+        let _ = std::io::stdout().flush();
+        unix::exit_now(i32::from(code != std::process::ExitCode::SUCCESS));
+    }
     code
 }
 
