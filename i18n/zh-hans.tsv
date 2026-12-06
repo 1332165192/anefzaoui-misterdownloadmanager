@@ -2791,6 +2791,10 @@
 #, machine
 	Fetched once a day. Never added to private torrents.	每天获取一次。从不添加到私有种子。
 #. text in helpers.rs
+#. the first start's helpers window, where MDM downloads only ffmpeg (Windows 7)
+#, machine
+	ffmpeg is open source. MDM gets its own build with its own downloader and checks it against MDM's signed list before it runs. About 7 MB, once.	ffmpeg 是一款开源软件。MDM 会通过自带的下载器获取专属构建版本，并在运行前对照 MDM 签名列表进行校验。大小约 7 MB，仅需下载一次。
+#. text in helpers.rs
 #. helper name and what it does (ffmpeg is a program's name)
 #, machine
 	ffmpeg: joins picture and sound	ffmpeg：合并视频和音频
@@ -6004,6 +6008,10 @@
 #. text in helpers.rs
 #, machine
 	Reads a page and lists every quality the site offers, up to 4K, from YouTube, Vimeo and over a thousand other sites.	读取页面并列出网站提供的所有画质，最高可达 4K，支持 YouTube、Vimeo 及一千多个其他网站。
+#. text in helpers.rs
+#. the first start's helpers window: yt-dlp's row where MDM has no copy of yt-dlp for this system (Windows 7, whose yt-dlp builds no longer start); the person can choose one that runs there
+#, machine
+	Reads a page and lists every quality the site offers. MDM has no copy of it for this system yet: choose one that runs here.	读取页面并列出该网站提供的所有清晰度。MDM 尚无适用于此系统的版本：请选择可在此系统上运行的版本。
 #. message or event log entry in the main window
 #. event log entry: Reannounce failed, with the reason
 #. {error} = an error message (keep the braces as they are)
@@ -8455,6 +8463,10 @@
 #. why Download Now is greyed in Download video: Part's To time isn't after its From time
 #, machine
 	To must come after From	“到”时间必须在“从”时间之后
+#. text in helpers.rs
+#. the first start's helpers window, where MDM has no yt-dlp for the system (Windows 7): how to choose one; {path} = the menu, the window's button and the Helpers button that choose it, as the app names them (Tasks → Download video from a page... → Helpers... → Use another program...)
+#, machine
+	To save videos, choose a yt-dlp that runs here: {path}	若要保存视频，请选择可在此处运行的 yt-dlp: {path}
 #. text in the Batch download window; text in batchphone.rs
 #, machine
 	To:	到：
@@ -8644,6 +8656,10 @@
 #. text in helpers.rs
 #, machine
 	Two free helpers make it work. Get them now, and saving a video is one click away when you find one.	两个免费帮助程序即可让它工作。立即获取，找到视频后一键保存。
+#. text in helpers.rs
+#. the first start's helpers window, where MDM has no yt-dlp of its own for the system (Windows 7): it downloads only ffmpeg, and the person chooses a yt-dlp that runs there
+#, machine
+	Two free helpers make it work. MDM gets ffmpeg for you; yt-dlp is one you choose yourself on this system.	需要两款免费辅助工具才能正常使用。MDM 会为您获取 ffmpeg；yt-dlp 则需要您在此系统上自行选择。
 #. label in the Options window; text in the Options window; text in phoneoptions.rs
 #. Options → Proxy / Socks → Manual: label before the kind of proxy (HTTP, HTTPS, SOCKS5, SOCKS4)
 #, machine

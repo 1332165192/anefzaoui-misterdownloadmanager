@@ -6187,6 +6187,10 @@
 #. text in helpers.rs
 #, machine
 	Reads a page and lists every quality the site offers, up to 4K, from YouTube, Vimeo and over a thousand other sites.	קורא דף ומפרט כל איכות שהאתר מציע, עד 4K, מ־YouTube, Vimeo ולמעלה מאלף אתרים אחרים.
+#. text in helpers.rs
+#. the first start's helpers window: yt-dlp's row where MDM has no copy of yt-dlp for this system (Windows 7, whose yt-dlp builds no longer start); the person can choose one that runs there
+#, machine
+	Reads a page and lists every quality the site offers. MDM has no copy of it for this system yet: choose one that runs here.	קורא דף ומציג את כל איכויות הווידאו שהאתר מציע. ל-MDM אין עדיין עותק שלו עבור מערכת זו: בחר עותק שפועל כאן.
 #. message or event log entry in the main window
 #. event log entry: Reannounce failed, with the reason
 #. {error} = an error message (keep the braces as they are)
@@ -8688,6 +8692,10 @@
 #. why Download Now is greyed in Download video: Part's To time isn't after its From time
 #, machine
 	To must come after From	הערך בשדה ״עד״ חייב להיות אחרי הערך בשדה ״מאת״
+#. text in helpers.rs
+#. the first start's helpers window, where MDM has no yt-dlp for the system (Windows 7): how to choose one; {path} = the menu, the window's button and the Helpers button that choose it, as the app names them (Tasks → Download video from a page... → Helpers... → Use another program...)
+#, machine
+	To save videos, choose a yt-dlp that runs here: {path}	כדי לשמור סרטונים, בחר yt-dlp שפועל כאן: {path}
 #. text in the Batch download window; text in batchphone.rs
 #, machine
 	To:	אל:
@@ -8886,6 +8894,10 @@
 #. text in helpers.rs
 #, machine
 	Two free helpers make it work. Get them now, and saving a video is one click away when you find one.	שני עוזרים חינמיים מאפשרים זאת. קבל אותם עכשיו, ושמירת וידאו נמצאת במרחק קליק אחד כשתמצא אחד כזה.
+#. text in helpers.rs
+#. the first start's helpers window, where MDM has no yt-dlp of its own for the system (Windows 7): it downloads only ffmpeg, and the person chooses a yt-dlp that runs there
+#, machine
+	Two free helpers make it work. MDM gets ffmpeg for you; yt-dlp is one you choose yourself on this system.	שתי תוכניות עזר חינמיות מאפשרות זאת. MDM מוריד עבורך את ffmpeg; עליך לבחור בעצמך גרסת yt-dlp שפועלת במערכת זו.
 #. label in the Options window; text in the Options window; text in phoneoptions.rs
 #. Options → Proxy / Socks → Manual: label before the kind of proxy (HTTP, HTTPS, SOCKS5, SOCKS4)
 #, machine
