@@ -116,7 +116,7 @@ the browser, so the add-on leaves it there.
 
 ## Download File Info
 
-MDM asks the server for the file's name and size, and shows them in **Download File Info**:
+MDM asks the server for the file's name and size, and shows them in **Download File Info**. Drag its edge to make it wider: **URL**, **Save As** and **Description** widen with it, and the next one opens as wide as you left it. Hold the pointer over **Save As** to see the whole path.
 
 - **URL** — the address.
 - **Category** — chosen from the file's type (Compressed, Documents, Music, Programs, Video or General). Each category has its own folder. **+** beside it makes a new category.
