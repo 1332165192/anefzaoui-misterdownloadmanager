@@ -1310,6 +1310,9 @@
   /* The outer edge: 3:1 or more against the light page it sits on (white 3.9, #e8e8e8 3.2). */
   --edge: #78818f;
   --sh: 0 1px 2px rgba(17, 19, 24, .18), 0 6px 14px rgba(17, 19, 24, .18);
+  /* The scrollbar's thumb: --tx2 at 55 % and 85 %, worked out (Chrome 109 and 110 have no
+     color-mix(); tools/extension/test.mjs checks they follow --tx2). */
+  --thumb-rest: rgba(95, 102, 118, .55); --thumb-hover: rgba(95, 102, 118, .85);
   --font: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, Roboto, "Noto Sans", sans-serif;
 }
 /* A dark page (or a dark system, when the page doesn't say: wearScheme): MDM's navy board; the
@@ -1319,6 +1322,7 @@
   --bg: #0c1a33; --bg2: #081226; --bd: #2a3d63; --tx: #f2f5fb; --tx2: #b7c3da; --hov: rgba(87, 204, 90, .18);
   --edge: #6b7fa8;
   --sh: 0 2px 4px rgba(0, 0, 0, .45), 0 8px 16px rgba(0, 0, 0, .45);
+  --thumb-rest: rgba(183, 195, 218, .55); --thumb-hover: rgba(183, 195, 218, .85);
 }
 [dir="rtl"] { --font: "Segoe UI", "Segoe UI Variable Text", system-ui, -apple-system, Roboto, "Noto Sans Arabic", "Noto Sans", sans-serif; }
 /* The tab: a light raised frame at the video's edge; the Download part in green, the arrow and
@@ -1356,6 +1360,10 @@ button {
 /* The keyboard's ring: a dark one, outside the frame. */
 .pill:has(button:focus-visible) { outline: 2px solid var(--tx); outline-offset: 2px; }
 button:focus-visible { outline: none; }
+/* Without :has() (Firefox before 121): the ring on the Download part itself. */
+@supports not selector(:has(a)) {
+  .go:focus-visible { outline: 2px solid var(--tx); outline-offset: 2px; }
+}
 .more:focus-visible, .x:focus-visible, .act:focus-visible { box-shadow: 0 0 0 1px var(--tx) inset; }
 /* Its grip: there all along (the tab keeps its width: the arrow and ✕ never move from under the
    pointer), seen while the pointer is on it. */
@@ -1441,11 +1449,11 @@ button:focus-visible { outline: none; }
 .note.warn { color: var(--warn); }
 .note a { display: inline-block; margin-top: 3px; color: var(--accent); text-decoration: underline; }
 /* Its scrollbar in the menu's own ink (the browser's grey one read as a foreign part on the navy
-   board): thin, no track, a muted thumb that firms up while the pointer is on the list. Chrome 116
+   board): thin, no track, a muted thumb that firms up while the pointer is on the list. Chrome 109
    to 120 (the oldest this add-on takes) have no scrollbar-color: the same from its own parts. */
 .rows { max-height: min(300px, 45vh); overflow: auto; overscroll-behavior: contain;
-  --thumb: color-mix(in srgb, var(--tx2) 55%, transparent); scrollbar-width: thin; scrollbar-color: var(--thumb) transparent; }
-.rows:hover { --thumb: color-mix(in srgb, var(--tx2) 85%, transparent); }
+  --thumb: var(--thumb-rest); scrollbar-width: thin; scrollbar-color: var(--thumb) transparent; }
+.rows:hover { --thumb: var(--thumb-hover); }
 @supports not (scrollbar-color: auto) {
   .rows::-webkit-scrollbar { width: 8px; background: transparent; }
   .rows::-webkit-scrollbar-thumb { border: 2px solid transparent; border-radius: 4px; background: var(--thumb) padding-box; }
