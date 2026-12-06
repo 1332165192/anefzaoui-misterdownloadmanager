@@ -4395,6 +4395,10 @@ pub fn fit_button_row(p: &Painter, labels: &[&str], from: f32, to: f32, gap: f32
     } else {
         let extra = ((room - total) / n.max(1) as f32).floor();
         widths.iter_mut().for_each(|w| *w += extra);
+        // What the whole pixels leave over goes to the first: the row spans `from` to `to`.
+        if let Some(first) = widths.first_mut() {
+            *first += room - total - extra * n as f32;
+        }
     }
     // The last one ends at `to`.
     let mut places = Vec::with_capacity(n);
@@ -9701,7 +9705,8 @@ mod tests {
             assert_eq!(row.labels, short.map(str::to_owned));
             let (x, w) = *row.places.last().unwrap();
             assert!((x + w - 604.0).abs() < 1.0, "{:?}", row.places);
-            assert!(row.places[0].0 >= 16.0);
+            // From edge to edge.
+            assert!((row.places[0].0 - 16.0).abs() < 1.0, "{:?}", row.places);
             for (i, (x, w)) in row.places.iter().enumerate() {
                 assert!(*w >= text_width(p, short[i]) + 16.0 - 1.0, "{i}");
                 if i > 0 {
