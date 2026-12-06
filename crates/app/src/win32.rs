@@ -128,9 +128,7 @@ mod file_index_tests {
     use super::*;
 
     /// `FileIdInfo` as Windows 8 and later give it.
-    fn file_id_info(
-        file: &std::fs::File,
-    ) -> windows_sys::Win32::Storage::FileSystem::FILE_ID_INFO {
+    fn file_id_info(file: &std::fs::File) -> windows_sys::Win32::Storage::FileSystem::FILE_ID_INFO {
         use std::os::windows::io::AsRawHandle;
         use windows_sys::Win32::Storage::FileSystem::{
             FILE_ID_INFO, FileIdInfo, GetFileInformationByHandleEx,
