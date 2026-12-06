@@ -328,6 +328,12 @@ pub const NAMES: &[(&str, &str, How)] = &[
         How::Plain,
     ),
     (
+        "learn_connections",
+        // i18n: Import settings: Options → Connection: MDM measures how many connections each server is fastest with
+        crate::i18n::mark("Learn the best number of connections for each server"),
+        How::Plain,
+    ),
+    (
         "show_complete",
         crate::i18n::mark("Show download complete dialog"),
         How::Plain,

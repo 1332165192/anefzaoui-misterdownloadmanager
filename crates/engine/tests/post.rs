@@ -636,3 +636,57 @@ async fn the_hook_sees_the_part_file_before_any_data() {
         );
     }
 }
+
+/// #1240, part 1: with the learning of a host's best number of connections on, a form's
+/// download never steps up its connections: a second POST may do the form's work twice. It
+/// isn't even started (the decision comes before any connection opens, so this holds however
+/// fast the server is), and the form is still posted once.
+#[tokio::test]
+async fn learning_the_best_count_never_steps_a_form() {
+    let all = data(32 << 20);
+    let file_data = all.clone();
+    let s = Server::start(move |r| {
+        if is_form_post(r) {
+            file(r, &file_data, true)
+        } else {
+            (405, vec![], vec![])
+        }
+    })
+    .await;
+    let opts = Options {
+        host_limits: Some(Arc::new(mdm_engine::hosts::HostLimits::default())),
+        learn_connections: true,
+        ..post_opts()
+    };
+    let dir = tempfile::tempdir().unwrap();
+    let req = Request {
+        url: s.url("/export"),
+        headers: form_headers(),
+        dest: Destination::Dir(dir.path().to_owned()),
+    };
+    let dl = Download::start(req, opts);
+    let deadline = std::time::Instant::now() + Duration::from_secs(60);
+    let snap = loop {
+        let snap = dl.snapshot();
+        if matches!(
+            snap.state,
+            mdm_engine::download::State::Done | mdm_engine::download::State::Failed
+        ) {
+            break snap;
+        }
+        assert!(std::time::Instant::now() < deadline, "never ended");
+        tokio::time::sleep(Duration::from_millis(20)).await;
+    };
+    let out = dl.wait().await.expect("download succeeds");
+    assert!(std::fs::read(&out.path).unwrap() == all);
+    assert!(
+        !snap
+            .events
+            .iter()
+            .any(|e| e.text.contains("learning its best")),
+        "{:?}",
+        snap.events
+    );
+    assert_eq!(s.seen().len(), 1, "posted once");
+    assert_eq!(s.peak.load(Ordering::SeqCst), 1);
+}

@@ -407,7 +407,8 @@ pub struct OptionsDialog {
     cat_edit: Option<crate::categories::CategoryDialog>,
     /// Save to → Restore the built-in categories: its question (#93).
     restore_ask: Option<crate::dialogs::Confirm>,
-    /// Connection caps the engine learned, shown as "(auto)" rows under Exceptions.
+    /// Connection counts the engine learned (refusal caps, and the best counts while the
+    /// learning is on), by key, shown as "(auto)" rows under Exceptions (`learned_rows`).
     learned: Vec<(String, u32)>,
     /// 7-Zip's program (Archives: RAR goes through it): the one chosen there, else the one
     /// looked for when the window opens.
@@ -2559,16 +2560,31 @@ impl OptionsDialog {
                 *n = (*n).min(locked);
             }
         }
-        winui::etched_h(&p, o.x + 30.0, o.y + 163.0, 359.0);
+        // Beyond IDM (#1240, part 1): each server's best number of connections, measured by
+        // its downloads, never above the number above or its exception. Off by default; off
+        // again forgets what was learned (`apply_options`).
+        winui::checkbox_light(
+            ui,
+            o + vec2(33.0, 162.0),
+            &mut self.s.learn_connections,
+            // i18n: checkbox under the number of connections: MDM tries more connections on each server's downloads and keeps the number that was fastest
+            "Learn the best number of connections for each server",
+            true,
+        )
+        .on_hover_text(crate::i18n::t(
+            // i18n: hover help of the checkbox "Learn the best number of connections for each server"
+            "A server's first downloads start with 2 connections and add more while that makes them faster. The fastest number is then used for that server, never more than set here. Turning this off forgets what was learned.",
+        ));
+        winui::etched_h(&p, o.x + 30.0, o.y + 183.0, 359.0);
         // i18n: plural noun: label before a list of exceptions
         text(
             &p,
             o.x + 33.0,
-            o.y + 180.0,
+            o.y + 200.0,
             crate::i18n::t("Exceptions:"),
             LIGHT_TEXT(),
         );
-        // The user's exceptions, then the caps the engine learned (read-only "(auto)" rows).
+        // The user's exceptions, then what the engine learned (read-only "(auto)" rows).
         let rows: Vec<Vec<String>> = self
             .s
             .conn_exceptions
@@ -2576,21 +2592,14 @@ impl OptionsDialog {
             // A server's name reads left to right in every language (`*.example.com`).
             .map(|(server, n)| vec![crate::i18n::ltr(server), n.to_string()])
             .chain(
-                self.learned
-                    .iter()
-                    .filter(|(h, _)| {
-                        !self
-                            .s
-                            .conn_exceptions
-                            .iter()
-                            .any(|(s, _)| s.eq_ignore_ascii_case(h))
-                    })
+                learned_rows(&self.learned, &self.s.conn_exceptions)
+                    .into_iter()
                     .map(|(h, n)| {
                         // i18n: a number of connections the app learned by itself for a server
                         let auto = crate::i18n::t("{n} (auto)");
                         vec![
-                            crate::i18n::ltr(h),
-                            crate::i18n::fmt(auto, &[("n", &crate::i18n::integer(u64::from(*n)))]),
+                            crate::i18n::ltr(&h),
+                            crate::i18n::fmt(auto, &[("n", &crate::i18n::integer(u64::from(n)))]),
                         ]
                     }),
             )
@@ -2609,7 +2618,7 @@ impl OptionsDialog {
         let (dbl, del_key) = report(
             ui,
             o,
-            r(o, 30.0, 184.0, col_x - 8.0 - 30.0, 100.0),
+            r(o, 30.0, 204.0, col_x - 8.0 - 30.0, 80.0),
             // i18n: column titles: the server, and the number of connections allowed to it
             &[
                 (crate::i18n::mark("Server"), 241.0),
@@ -2627,7 +2636,7 @@ impl OptionsDialog {
             .filter(|i| *i < self.s.conn_exceptions.len());
         let new = winui::button_light(
             ui,
-            r(o, col_x, 195.0, col_w, 21.0),
+            r(o, col_x, 207.0, col_w, 21.0),
             // i18n: button: create a new item
             "New",
             ButtonKind::Normal,
@@ -2640,12 +2649,12 @@ impl OptionsDialog {
             ButtonKind::Disabled
         };
         // i18n: verb: delete the item
-        let del = winui::button_light(ui, r(o, col_x, 224.0, col_w, 21.0), "Delete", kind, false)
+        let del = winui::button_light(ui, r(o, col_x, 236.0, col_w, 21.0), "Delete", kind, false)
             .clicked()
             || del_key;
         let edit =
             // i18n: verb: edit the item
-            winui::button_light(ui, r(o, col_x, 254.0, col_w, 21.0), "Edit", kind, false)
+            winui::button_light(ui, r(o, col_x, 265.0, col_w, 21.0), "Edit", kind, false)
                 .clicked();
         if new {
             self.sub = Some(Sub::Exception(None, String::new(), "1".into()));
@@ -8121,6 +8130,33 @@ fn report_head(ui: &mut Ui, o: Pos2, rc: Rect, cols: &[(&str, f32)], id: &str) -
     (left, winui::rect(report_body(winui::rect(rc))))
 }
 
+/// The connection counts the engine learned (`HostLimits::learned`: by key, host and port),
+/// as Exceptions' "(auto)" rows: each server as a person writes it (the usual port left out),
+/// none an exception of the user's already names (`siterules::matches`), one row a server (the
+/// smaller number when two ports read alike).
+pub(crate) fn learned_rows(
+    learned: &[(String, u32)],
+    exceptions: &[(String, u32)],
+) -> Vec<(String, u32)> {
+    let mut rows: Vec<(String, u32)> = Vec::new();
+    for (key, n) in learned {
+        let named = mdm_engine::hosts::key_url(key).is_some_and(|url| {
+            exceptions
+                .iter()
+                .any(|(pattern, _)| mdm_ipc::siterules::matches(&url, pattern))
+        });
+        if named {
+            continue;
+        }
+        let server = mdm_engine::hosts::shown(key);
+        match rows.iter_mut().find(|(s, _)| *s == server) {
+            Some((_, m)) => *m = (*m).min(*n),
+            None => rows.push((server, *n)),
+        }
+    }
+    rows
+}
+
 /// A report list (header 25 px, rows 17 px): `cols` are (title, right edge in client x).
 /// Returns true on a double click of a row.
 #[allow(clippy::too_many_arguments)]
@@ -8516,6 +8552,31 @@ fn snooze_line(ui: &mut Ui, p: &egui::Painter, o: Pos2, until: crate::finish::Un
 
 #[cfg(test)]
 mod tests {
+
+    /// #1240: the engine's learned rows are keyed by host and port; Exceptions shows each as
+    /// the user writes a server (the usual port left out), one row a server, and none an
+    /// exception of the user's already names (patterns included).
+    #[test]
+    fn learned_rows_read_as_servers_and_leave_out_the_users_own() {
+        let learned = vec![
+            ("dl.example.com:443".to_owned(), 4),
+            ("dl.example.com:80".to_owned(), 2),
+            ("mirror.example.org:8080".to_owned(), 3),
+            ("slow.example.net:443".to_owned(), 1),
+            ("named.example.org:443".to_owned(), 5),
+        ];
+        let exceptions = vec![
+            ("*.example.net".to_owned(), 6),
+            ("NAMED.example.org".to_owned(), 8),
+        ];
+        assert_eq!(
+            learned_rows(&learned, &exceptions),
+            vec![
+                ("dl.example.com".to_owned(), 2),
+                ("mirror.example.org:8080".to_owned(), 3),
+            ]
+        );
+    }
 
     /// #1778: Site rules shows each rule with its exception's number, then the exceptions no
     /// rule has; written back, a rule that only sets a number is an exception alone, and the

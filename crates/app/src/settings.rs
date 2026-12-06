@@ -224,6 +224,13 @@ pub struct Settings {
     /// Beyond IDM (issue #12): "Allow more than 32 connections" raises the ceiling of that
     /// number and of the exceptions from `MAX_CONNECTIONS` to `MAX_CONNECTIONS_UNLOCKED`.
     pub many_connections: bool,
+    /// Beyond IDM (#1240, part 1): "Learn the best number of connections for each server".
+    /// A download from a server with nothing learned starts at 2 connections and adds more
+    /// while they make it faster; the count measured best is used for that server's next
+    /// downloads, never above the number set here or in its exception. What is learned is
+    /// kept in the data folder's `hosts.json`, not in this file; turned off, it is forgotten.
+    /// Off by default.
+    pub learn_connections: bool,
     /// Show the "Download complete" dialog (Options → Downloads).
     pub show_complete: bool,
     /// Download complete snoozed until then (unix seconds; its window's Snooze menu, #741):
@@ -760,6 +767,7 @@ impl Default for Settings {
             global_only_active: false,
             max_connections: 8,
             many_connections: false,
+            learn_connections: false,
             show_complete: true,
             complete_snoozed_until: None,
             hold_popups: true,

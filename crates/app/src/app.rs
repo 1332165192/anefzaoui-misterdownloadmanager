@@ -2925,7 +2925,7 @@ impl App {
             deferred_torrent_queue,
             turn_off: None,
             global: std::sync::Arc::new(mdm_engine::limiter::Limiter::new(None)),
-            host_limits: Default::default(),
+            host_limits: std::sync::Arc::new(open_host_limits()),
             quota: Default::default(),
             limit_notice: None,
             batch_clip: None,
@@ -5608,6 +5608,9 @@ impl App {
             unlocker: self.debrid_route().unlocker(url, direct),
             global: Some(self.global.clone()),
             host_limits: Some(self.host_limits.clone()),
+            // Options → Connection's learning of each server's best number of connections
+            // (#1240): a site with its own number (an exception, a site rule) keeps it as set.
+            learn_connections: self.settings.learn_connections && site.connections.is_none(),
             ignore_mtime: self.settings.ignore_mtime,
             server_time: self.settings.set_creation_date,
             ftp_passive: self.settings.ftp_passive,
@@ -11401,6 +11404,11 @@ impl App {
             #[cfg(unix)]
             crate::unix::set_run_at_startup(new.launch_on_startup);
         }
+        // Options → Connection: the learning turned off forgets what it learned (its file
+        // written on a thread of its own).
+        if self.settings.learn_connections && !new.learn_connections {
+            let _ = self.host_limits.forget_optima();
+        }
         self.settings = new;
         crate::regional::set(&self.settings.regional);
         crate::webmark::set(self.settings.mark_downloads);
@@ -12439,7 +12447,7 @@ impl App {
                         crate::options::OptionsDialog::new(
                             &self.settings,
                             &self.downloads,
-                            self.host_limits.learned(),
+                            self.host_limits.learned(self.settings.learn_connections),
                         )
                         .with_remote(self.remote.clone())
                         .with_aria2(self.aria2_server.clone()),
@@ -25296,6 +25304,18 @@ mod stop_and_keep_tests {
         assert!(kept > 0);
         assert_eq!(row.size, Some(kept));
     }
+}
+
+/// The connection counts the engine learns per server, with the file the best ones are kept
+/// in between runs (`hosts.json` in the data folder, #1240). Memory only in tests: they never
+/// read or write the user's.
+fn open_host_limits() -> mdm_engine::hosts::HostLimits {
+    #[cfg(test)]
+    return Default::default();
+    #[cfg(not(test))]
+    mdm_ipc::data_dir().map_or_else(Default::default, |d| {
+        mdm_engine::hosts::HostLimits::open(d.join("hosts.json"))
+    })
 }
 
 /// Where Preview's leftovers of downloads taken off the list are kept (#1682), beside the list.

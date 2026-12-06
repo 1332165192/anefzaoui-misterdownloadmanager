@@ -215,6 +215,15 @@ impl App {
                 }
             }
         });
+        // Beyond IDM (#1240, part 1): each server's best number of connections, measured by its
+        // downloads, never above the number set. Off again forgets it (`apply_options`).
+        switch(
+            ui,
+            &mut tap,
+            crate::i18n::t("Learn the best number of connections for each server"),
+            s.learn_connections,
+            |s| s.learn_connections = !s.learn_connections,
+        );
         kit::section_header(ui, bare(crate::i18n::t("Exceptions:")));
         for (i, (server, n)) in s.conn_exceptions.iter().enumerate() {
             let shown = crate::i18n::ltr(server);
@@ -224,14 +233,9 @@ impl App {
                 tap = MoreTap::Form(FormKind::Exception(Some(i)));
             }
         }
-        // The caps the engine learned by itself: read only, they fade on their own.
-        for (host, n) in self.host_limits.learned() {
-            if s.conn_exceptions
-                .iter()
-                .any(|(h, _)| h.eq_ignore_ascii_case(&host))
-            {
-                continue;
-            }
+        // What the engine learned by itself: read only, they fade on their own.
+        let learned = self.host_limits.learned(s.learn_connections);
+        for (host, n) in crate::options::learned_rows(&learned, &s.conn_exceptions) {
             let auto = crate::i18n::fmt(
                 crate::i18n::t("{n} (auto)"),
                 &[("n", &crate::i18n::integer(u64::from(n)))],
