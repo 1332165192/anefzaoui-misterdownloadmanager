@@ -519,6 +519,14 @@
 #, machine
 	A queue downloads its files a few at a time, now or on a schedule. Add a download to one with Download later.	ഒരു ക്യൂ അതിലെ ഫയലുകൾ കുറച്ചെണ്ണം വീതം, ഇപ്പോൾ അല്ലെങ്കിൽ ഒരു ഷെഡ്യൂളിൽ ഡൗൺലോഡ് ചെയ്യുന്നു. പിന്നീട് ഡൗൺലോഡ് ചെയ്യുക ഉപയോഗിച്ച് ഒരു ഡൗൺലോഡ് ക്യൂവിലേക്ക് ചേർക്കുക.
 #. text in crashui.rs
+#. crash report window, when the user chose to send crash reports automatically: what happens to this report
+#, machine
+	A report was saved. It goes to the developers by itself when you close this window, with your note if you write one. Nothing personal is sent.	ഒരു റിപ്പോർട്ട് സംരക്ഷിച്ചു. ഈ വിൻഡോ അടയ്ക്കുമ്പോൾ, നിങ്ങൾ എന്തെങ്കിലും കുറിപ്പ് എഴുതിയിട്ടുണ്ടെങ്കിൽ അതോടൊപ്പം ഇത് തനിയെ ഡെവലപ്പർമാർക്ക് അയയ്‌ക്കപ്പെടും. വ്യക്തിഗത വിവരങ്ങളൊന്നും അയയ്‌ക്കില്ല.
+#. text in crashui.rs
+#. crash report window, when Send automatically and Send manually are offered: what the report is
+#, machine
+	A report was saved. Sending it to the developers helps them fix this; you can read everything it holds below first.	ഒരു റിപ്പോർട്ട് സംരക്ഷിച്ചു. ഇത് ഡെവലപ്പർമാർക്ക് അയയ്‌ക്കുന്നത് ഈ പ്രശ്നം പരിഹരിക്കാൻ അവരെ സഹായിക്കും; അതിലുള്ള വിവരങ്ങൾ താഴെ നിങ്ങൾക്ക് ആദ്യം പരിശോധിക്കാം.
+#. text in crashui.rs
 #. crash report window: what the report is and what Send does
 #, machine
 	A report was saved. Sending it to the developers on GitHub helps them fix this; you can read everything it holds below first. Nothing is sent by itself: Send opens the report form in your browser, filled in, for you to check and submit.	ഒരു റിപ്പോർട്ട് സേവ് ചെയ്തിട്ടുണ്ട്. ഇത് GitHub-ലെ ഡെവലപ്പർമാർക്ക് അയക്കുന്നത് പ്രശ്നം പരിഹരിക്കാൻ അവരെ സഹായിക്കും; അതിലുള്ളതെല്ലാം നിങ്ങൾക്ക് താഴെ വായിക്കാം. ഒന്നും തനിയെ അയക്കില്ല: അയക്കുക എന്നത് നിങ്ങളുടെ ബ്രൗസറിൽ റിപ്പോർട്ട് ഫോം തുറക്കും, അത് പൂരിപ്പിച്ച് നിങ്ങൾക്ക് പരിശോധിച്ച് സമർപ്പിക്കാം.
@@ -1638,6 +1646,10 @@
 #. tooltip of "Show downloads when the notification area icon is clicked": what the click on MDM's tray icon does when it is ticked and when not
 #, machine
 	Checked, a click on MDM's icon shows what is downloading, with Pause and Cancel, and a double click opens the window; unchecked, a click shows or hides the window	തിരഞ്ഞെടുത്താൽ, MDM ഐക്കണിൽ ക്ലിക്കുചെയ്യുമ്പോൾ ഡൗൺലോഡ് ചെയ്യുന്നവയും താൽക്കാലികമായി നിർത്താനും റദ്ദാക്കാനുമുള്ള ഓപ്ഷനുകളും കാണിക്കും; ഇരട്ട ക്ലിക്കിൽ വിൻഡോ തുറക്കും. തിരഞ്ഞെടുത്തില്ലെങ്കിൽ, ക്ലിക്കുചെയ്യുമ്പോൾ വിൻഡോ കാണിക്കുകയോ മറയ്ക്കുകയോ ചെയ്യും
+#. text in the Options window
+#. tooltip of "Send crash reports automatically": what is sent and what isn't, and what happens when unticked
+#, machine
+	Checked, a crash, freeze or internal error is reported to MDM's developers by itself: where in MDM's code it happened, and which MDM and system it ran on. Nothing personal. Unchecked, the crash report window offers to send each report from your browser	തിരഞ്ഞെടുത്താൽ, എന്തെങ്കിലും ക്രാഷോ ഫ്രീസോ ആന്തരിക പിശകോ ഉണ്ടായാൽ അത് തനിയെ MDM-ന്റെ ഡെവലപ്പർമാർക്ക് റിപ്പോർട്ട് ചെയ്യപ്പെടും: MDM-ന്റെ കോഡിൽ എവിടെയാണ് പ്രശ്നം സംഭവിച്ചതെന്നും ഏത് MDM പതിപ്പിലും സിസ്റ്റത്തിലുമാണ് ഇത് പ്രവർത്തിച്ചതെന്നും ഇതിൽ ഉണ്ടാകും. വ്യക്തിഗത വിവരങ്ങളൊന്നും അയയ്ക്കില്ല. തിരഞ്ഞെടുക്കാതിരുന്നാൽ, ക്രാഷ് റിപ്പോർട്ട് വിൻഡോ ഓരോ റിപ്പോർട്ടും നിങ്ങളുടെ ബ്രൗസറിൽ നിന്ന് അയയ്ക്കാനുള്ള സൗകര്യം നൽകും
 #. text in the Options window
 #. tooltip of the close-setting: checked keeps MDM running when the window closes, in the notification area when available or else the taskbar; downloads continue; unchecked closing quits
 #, machine
@@ -3178,6 +3190,10 @@
 #. Options → Archives → Link grabber, one line with two boxes: an FTP folder or a web server's folder listing ("Index of") given to Link grabber is read with its subfolders: {depth} is a number box (how many levels of subfolders, 3 at first; 0 is the folder's own files only), {types} a text box (file types such as ISO ZIP; empty for every type)
 #, machine
 	Folders: {depth} levels deep, types: {types}	ഫോൾഡറുകൾ: {depth} ഉപഫോൾഡർ തലങ്ങൾ, തരങ്ങൾ: {types}
+#. text in crashui.rs
+#. crash report window: link that opens the GitHub issue the automatic report was filed as
+#, machine
+	Follow it on GitHub	GitHub-ൽ ഇത് പിന്തുടരുക
 #. text in phonesettings.rs
 #. the phone's Settings → Look: the theme that is light or dark as the phone is
 #, machine
@@ -4132,6 +4148,10 @@
 #. text in the Batch download window; text in batchphone.rs
 #, machine
 	Last file:	അവസാന ഫയൽ:
+#. text in the Options window
+#. Options → General, after "Send crash reports automatically": a link to the GitHub issue the last automatic crash report was filed as; {number} is the issue's number
+#, machine
+	Last report: #{number}	അവസാന റിപ്പോർട്ട്: #{number}
 #. text in the Options window
 #. column title: when the device last reached MDM
 #, machine
@@ -6474,6 +6494,10 @@
 #. the phone's Help page: under Report a problem
 #, machine
 	Report a problem	ഒരു പ്രശ്നം റിപ്പോർട്ട് ചെയ്യുക
+#. text in crashui.rs
+#. crash report window: the automatic report was filed on GitHub as this issue; {number} is the issue's number
+#, machine
+	Reported: #{number}.	റിപ്പോർട്ട് ചെയ്തു: #{number}.
 #. text in a download's Properties window
 #. a download's Connection settings on a phone: the title of the form of one request header
 #, machine
@@ -6746,6 +6770,14 @@
 #. window title when a server's HTTPS certificate is refused
 #, machine
 	Security Alert	സുരക്ഷാ മുന്നറിയിപ്പ്
+#. text in crashui.rs
+#. crash report window link: back from what an automatic report sends to the whole report
+#, machine
+	See the report	റിപ്പോർട്ട് കാണുക
+#. text in crashui.rs
+#. crash report window link: shows exactly the data an automatic crash report sends
+#, machine
+	See what's sent	അയയ്ക്കുന്ന വിവരങ്ങൾ കാണുക
 #. text in preview.rs
 #. the preview pane when no download is selected, under its title
 #, machine
@@ -6791,10 +6823,26 @@
 #. {size} = a file size such as "4.2 MB" (keep the braces as they are)
 #, machine
 	Selected: {files}, {size}	തിരഞ്ഞെടുത്തവ: {files}, {size}
+#. text in crashui.rs
+#. crash report window button: send this report to the developers now, and every report after it by itself (changed in Options → General)
+#, machine
+	Send automatically	സ്വയം അയക്കുക
+#. text in crashui.rs
+#. crash report window, under the note box, when Send automatically is offered: what an automatic report holds
+#, machine
+	Send automatically sends where in MDM's code this happened and which MDM and system it ran on, and your note privately. Nothing personal.	MDM കോഡിൽ എവിടെയാണ് ഇത് സംഭവിച്ചതെന്നും ഏത് MDM പതിപ്പിലും സിസ്റ്റത്തിലുമാണ് പ്രവർത്തിച്ചതെന്നും നിങ്ങളുടെ കുറിപ്പും സ്വയമേവ അയയ്ക്കുന്നതിൽ ഉൾപ്പെടുന്നു. വ്യക്തിഗത വിവരങ്ങൾ ഒന്നുമില്ല.
+#. text in the Options window
+#. checkbox: MDM sends its crash, freeze and internal error reports to its developers by itself (the user agreed); unticked, the crash report window offers to send each one from the browser
+#, machine
+	Send crash reports automatically	തകർച്ചാ റിപ്പോർട്ടുകൾ സ്വയം അയക്കുക
 #. text in the Options window
 #. Options → Remote → Send to devices: what the window does; "Remote" and "Pair a device" are MDM's page and button on the other device
 #, machine
 	Send downloads to a phone or another computer with MDM on this network. On it, turn on Remote and click Pair a device, then type its code here.	ഈ നെറ്റ്‌വർക്കിലെ MDM ഉള്ള ഫോണിലേക്കോ മറ്റൊരു കമ്പ്യൂട്ടറിലേക്കോ ഡൗൺലോഡുകൾ അയയ്ക്കുക. അതിൽ റിമോട്ട് ഓണാക്കി ഉപകരണം ജോടിയാക്കുക എന്നതിൽ ക്ലിക്കുചെയ്യുക, തുടർന്ന് അതിന്റെ കോഡ് ഇവിടെ ടൈപ്പ് ചെയ്യുക.
+#. text in crashui.rs
+#. crash report window button: send this report yourself, from your browser (GitHub's crash report form, or the issue already filed), as before automatic reports
+#, machine
+	Send manually	സ്വമേധയാ അയയ്ക്കുക
 #. text in crashui.rs; text in phonesystem.rs
 #. crash report window button: open GitHub's crash report form filled in
 #, machine
@@ -6824,6 +6872,10 @@
 #. Options → Accounts: checkbox: magnet links and .torrent files go to the first account's service, which downloads them; MDM then downloads the files from it (no connections to peers)
 #, machine
 	Send torrents and magnet links to the first account instead of to peers	ടോറന്റുകളും മാഗ്നറ്റ് ലിങ്കുകളും പിയറുകളിലേക്ക് അയയ്‌ക്കുന്നതിന് പകരം ആദ്യ അക്കൗണ്ടിന്റെ സേവനത്തിലേക്ക് അയയ്‌ക്കുക
+#. text in crashui.rs
+#. crash report window: the automatic report is on its way to the developers
+#, machine
+	Sending the report…	റിപ്പോർട്ട് അയക്കുന്നു…
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -6836,6 +6888,9 @@
 #. item in the Categories tree in phonetorrent.rs
 #, machine
 	sent	അയച്ചു
+#. text in crashui.rs
+#, machine
+	Sent: the developers have it. Thank you.	അയച്ചു: ഡെവലപ്പർമാർക്ക് ലഭിച്ചു. നന്ദി.
 #. text in the Scheduler window
 #, machine
 	September	സെപ്റ്റംബർ
@@ -7956,6 +8011,9 @@
 #. files kept appearing while the user was confirming a torrent start; stop rather than repeat questions indefinitely
 #, machine
 	The destination keeps changing. Stop changes to its files and try starting the torrent again.	ലക്ഷ്യസ്ഥാനം മാറിക്കൊണ്ടിരിക്കുന്നു. അതിന്റെ ഫയലുകളിലെ മാറ്റങ്ങൾ നിർത്തി ടോറന്റ് വീണ്ടും ആരംഭിക്കാൻ ശ്രമിക്കുക.
+#. text in crashui.rs
+#, machine
+	The developers' server couldn't be reached: the report waits, and is sent at a later start.	ഡെവലപ്പറുടെ സെർവറിലേക്ക് ബന്ധപ്പെടാനായില്ല: റിപ്പോർട്ട് സൂക്ഷിച്ചുവെച്ചു, പിന്നീട് തുറക്കുമ്പോൾ അയക്കും.
 #. text in the Add torrent window
 #. a magnet link's lookup, after 30 seconds: the DHT got no answer from anyone
 #, machine
@@ -8649,6 +8707,13 @@
 #. a download's Connection settings → Proxy: the proxy typed in the box beside
 #, machine
 	This proxy:	ഈ പ്രോക്സി:
+#. text in crashui.rs
+#. crash report window: the crash relay didn't take the automatic report; the browser's way (Send on GitHub) is offered instead
+#, machine
+	This report couldn't be sent automatically: Send on GitHub sends it from your browser.	ഈ റിപ്പോർട്ട് സ്വയമേവ അയയ്ക്കാനായില്ല: GitHub-ൽ അയയ്ക്കുക എന്നത് നിങ്ങളുടെ ബ്രൗസറിൽ നിന്ന് ഇത് അയയ്ക്കുന്നു.
+#. text in crashui.rs
+#, machine
+	This report is sent automatically when you close this window.	നിങ്ങൾ ഈ വിൻഡോ അടയ്ക്കുമ്പോൾ ഈ റിപ്പോർട്ട് സ്വയമേവ അയയ്ക്കപ്പെടും.
 #. text in phonesystem.rs
 #. why a download failed (phone): the server can't resume it; Retry downloads it again from the start
 #, machine
@@ -9574,6 +9639,10 @@
 #. Options → Archives: a label before the list of where extracted files go
 #, machine
 	What an archive holds goes:	ഒരു ആർക്കൈവിൽ അടങ്ങിയിരിക്കുന്നത് പോകുന്നത്:
+#. text in crashui.rs
+#. crash report window: label above the exact data an automatic report sends (See what's sent)
+#, machine
+	What is sent automatically, exactly	കൃത്യമായി എന്താണ് സ്വയമേവ അയയ്ക്കുന്നത്
 #. text in batchphone.rs
 #. the phone's Batch download: the heading over what the * in the address becomes
 #, machine
@@ -9772,6 +9841,10 @@
 #. a download's error: the signed-in Google account may not download this Drive file
 #, machine
 	your Google account has no access to this file, or its owner turned off downloading	നിങ്ങളുടെ Google അക്കൗണ്ടിന് ഈ ഫയലിലേക്ക് ആക്‌സസ് ഇല്ല, അല്ലെങ്കിൽ അതിന്റെ ഉടമ ഡൗൺലോഡ് ചെയ്യുന്നത് ഓഫാക്കി
+#. text in crashui.rs
+#. crash report window, under the note box when reports are sent automatically: the note isn't public
+#, machine
+	Your note stays private: only MDM's developer reads it, it is never posted on GitHub.	നിങ്ങളുടെ കുറിപ്പ് സ്വകാര്യമായിരിക്കും: MDM ഡെവലപ്പർ മാത്രമേ ഇത് വായിക്കൂ, ഒരിക്കലും GitHub-ൽ പങ്കിടില്ല.
 #. text in helpers.rs
 #. Video helpers: the person's own gallery-dl is too old and not used; {version} = its version, {oldest} = the oldest MDM can use
 #. {version} = a version number (keep the braces as they are)

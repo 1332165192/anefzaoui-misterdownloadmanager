@@ -298,6 +298,26 @@ fn a_panic_sends_its_place_never_its_message() {
     assert!(p.renderer.is_empty());
     let json = p.pretty();
     assert!(!json.contains("secret") && !json.contains("Someone") && !json.contains("denied"));
+
+    // Built on Windows, the place reads with `\`: it goes with `/`, as from every other system
+    // (the relay takes no `\`), and the same problem keeps its signature.
+    let mut notes = m.notes.clone();
+    notes.panic.as_mut().unwrap().location = r"crates\app\src\list.rs:120:9".into();
+    let w = made(Kind::Panic, notes, None, vec![]);
+    assert_eq!(w.signature, r"panic in crates\app\src\list.rs:120");
+    let p = payload(&w, &id(), true).unwrap();
+    assert_eq!(p.signature, "panic in crates/app/src/list.rs:120");
+    // Still never a way out of the source folder, nor an absolute path.
+    for odd in [r"..\..\x.rs:1:1", r"C:\x.rs:1:1", r"\x.rs:1:1"] {
+        let mut notes = m.notes.clone();
+        notes.panic.as_mut().unwrap().location = odd.into();
+        let o = made(Kind::Panic, notes, None, vec![]);
+        assert_eq!(
+            payload(&o, &id(), true),
+            Err(NotSent::Shape("signature")),
+            "{odd}"
+        );
+    }
 }
 
 #[test]
@@ -444,11 +464,9 @@ fn the_outbox_keeps_what_waits_and_drops_what_was_answered() {
     let sent = server.join().unwrap();
     // What went is exactly the payload, the note included (the relay keeps it privately).
     assert_eq!(serde_json::from_str::<Payload>(&sent[0]).unwrap(), p);
-    let left: Vec<_> = std::fs::read_dir(outbox(dir.path()))
-        .unwrap()
-        .flatten()
-        .collect();
-    assert_eq!(left.len(), 1);
+    // The one that waits, with its try counted beside it.
+    assert_eq!(reports_waiting(dir.path()), 1);
+    assert_eq!(tries(&outbox(dir.path()).join(format!("{}.json", q.id))), 1);
 
     // Next time: refused (never again) — the outbox is empty.
     let (url, server) = relay(vec![(400, r#"{"error":"signature: not from this stack"}"#)]);
@@ -472,10 +490,112 @@ fn the_outbox_keeps_what_waits_and_drops_what_was_answered() {
         &format!("http://{closed}/v1/report"),
     ));
     assert!(matches!(got[0].1, Outcome::Later(_)));
-    assert_eq!(std::fs::read_dir(outbox(dir.path())).unwrap().count(), 1);
+    assert_eq!(reports_waiting(dir.path()), 1);
+}
+
+/// The reports in the outbox (their tries beside them aside).
+fn reports_waiting(data: &Path) -> usize {
+    std::fs::read_dir(outbox(data))
+        .unwrap()
+        .flatten()
+        .filter(|e| e.path().extension().is_some_and(|x| x == "json"))
+        .count()
 }
 
 #[test]
 fn the_relay_url_can_be_overridden_for_tests() {
     assert!(RELAY_URL.starts_with("https://"));
+}
+
+#[test]
+fn a_report_the_relay_never_takes_is_dropped_after_its_tries() {
+    let dir = tempfile::tempdir().unwrap();
+    let p = payload(&issue_2549(), &id(), true).unwrap();
+    queue(dir.path(), &p).unwrap();
+    assert!(waiting(dir.path()));
+    let rt = tokio::runtime::Builder::new_current_thread()
+        .enable_all()
+        .build()
+        .unwrap();
+    let http = reqwest::Client::new();
+    // Busy at every try.
+    let (url, server) = relay(vec![(503, r#"{"error":"try later"}"#); MAX_TRIES as usize]);
+    for n in 1..MAX_TRIES {
+        let got = rt.block_on(flush(dir.path(), &http, &url));
+        assert!(matches!(got[0].1, Outcome::Later(_)), "try {n}");
+        assert!(waiting(dir.path()), "kept after try {n}");
+    }
+    // The last try: dropped, nothing left beside it.
+    let got = rt.block_on(flush(dir.path(), &http, &url));
+    assert!(matches!(got[0].1, Outcome::Later(_)));
+    server.join().unwrap();
+    assert!(!waiting(dir.path()));
+    assert_eq!(std::fs::read_dir(outbox(dir.path())).unwrap().count(), 0);
+}
+
+#[test]
+fn a_bounded_flush_ends_on_time_and_keeps_the_report() {
+    let dir = tempfile::tempdir().unwrap();
+    let p = payload(&issue_2549(), &id(), true).unwrap();
+    queue(dir.path(), &p).unwrap();
+    // A relay that takes the connection and never answers.
+    let l = TcpListener::bind("127.0.0.1:0").unwrap();
+    let url = format!("http://{}/v1/report", l.local_addr().unwrap());
+    let (release, hold) = std::sync::mpsc::channel::<()>();
+    let server = std::thread::spawn(move || {
+        let (_c, _) = l.accept().unwrap();
+        let _ = hold.recv();
+    });
+    let rt = tokio::runtime::Builder::new_current_thread()
+        .enable_all()
+        .build()
+        .unwrap();
+    let limit = std::time::Duration::from_millis(400);
+    let started = std::time::Instant::now();
+    let got = rt.block_on(flush_within(
+        dir.path(),
+        &reqwest::Client::new(),
+        &url,
+        limit,
+    ));
+    let took = started.elapsed();
+    release.send(()).unwrap();
+    server.join().unwrap();
+    assert_eq!(got, None);
+    // On time: never before the limit, and well before one report's own wait (30 s).
+    assert!(took >= limit, "{took:?}");
+    assert!(took < std::time::Duration::from_secs(10), "{took:?}");
+    // Cut off in the middle: it waits for a later try, which isn't counted.
+    assert!(waiting(dir.path()));
+    assert_eq!(tries(&outbox(dir.path()).join(format!("{}.json", p.id))), 0);
+}
+
+#[test]
+fn a_filed_report_is_remembered_with_its_issue() {
+    let dir = tempfile::tempdir().unwrap();
+    let p = payload(&issue_2549(), &id(), true).unwrap();
+    queue(dir.path(), &p).unwrap();
+    let rt = tokio::runtime::Builder::new_current_thread()
+        .enable_all()
+        .build()
+        .unwrap();
+    let (url, server) = relay(vec![(200, r#"{"status":"filed","issue":2549}"#)]);
+    let got = rt.block_on(flush_within(
+        dir.path(),
+        &reqwest::Client::new(),
+        &url,
+        std::time::Duration::from_secs(20),
+    ));
+    server.join().unwrap();
+    assert_eq!(got.unwrap()[0].1, Outcome::Filed(Some(2549)));
+    let r = reported(dir.path());
+    assert_eq!(r.len(), 1);
+    assert_eq!((r[0].id.as_str(), r[0].issue), (p.id.as_str(), 2549));
+    assert_eq!(r[0].signature, p.signature);
+    assert!(issue_url(2549).ends_with("/misterdownloadmanager/issues/2549"));
+
+    // Turned off: what waits is dropped unsent.
+    queue(dir.path(), &p).unwrap();
+    clear_outbox(dir.path());
+    assert!(!waiting(dir.path()));
 }

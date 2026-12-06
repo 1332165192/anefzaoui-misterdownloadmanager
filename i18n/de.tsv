@@ -526,6 +526,14 @@
 #, machine
 	A queue downloads its files a few at a time, now or on a schedule. Add a download to one with Download later.	Eine Warteschlange lädt ihre Dateien einzeln oder nach einem Zeitplan herunter. Fügen Sie einen Download mit „Später herunterladen“ hinzu.
 #. text in crashui.rs
+#. crash report window, when the user chose to send crash reports automatically: what happens to this report
+#, machine
+	A report was saved. It goes to the developers by itself when you close this window, with your note if you write one. Nothing personal is sent.	Ein Bericht wurde gespeichert. Er wird beim Schließen dieses Fensters automatisch an die Entwickler gesendet, zusammen mit Ihrem Hinweis, falls Sie einen verfassen. Es werden keine persönlichen Daten übertragen.
+#. text in crashui.rs
+#. crash report window, when Send automatically and Send manually are offered: what the report is
+#, machine
+	A report was saved. Sending it to the developers helps them fix this; you can read everything it holds below first.	Ein Bericht wurde gespeichert. Das Senden an die Entwickler hilft bei der Fehlerbehebung; Sie können den gesamten Inhalt zuvor unten einsehen.
+#. text in crashui.rs
 #. crash report window: what the report is and what Send does
 #, machine
 	A report was saved. Sending it to the developers on GitHub helps them fix this; you can read everything it holds below first. Nothing is sent by itself: Send opens the report form in your browser, filled in, for you to check and submit.	Ein Bericht wurde gespeichert. Das Senden an die Entwickler auf GitHub hilft ihnen, dies zu beheben; Sie können alles, was er enthält, zuerst unten lesen. Es wird nichts von selbst gesendet: „Senden“ öffnet das Berichtsformular in Ihrem Browser, ausgefüllt, damit Sie es überprüfen und absenden können.
@@ -1674,6 +1682,10 @@
 #. tooltip of "Show downloads when the notification area icon is clicked": what the click on MDM's tray icon does when it is ticked and when not
 #, machine
 	Checked, a click on MDM's icon shows what is downloading, with Pause and Cancel, and a double click opens the window; unchecked, a click shows or hides the window	Aktiviert: Ein Klick auf das MDM-Symbol zeigt, was heruntergeladen wird, mit Anhalten und Abbrechen, und ein Doppelklick öffnet das Fenster. Deaktiviert: Ein Klick zeigt das Fenster an oder blendet es aus
+#. text in the Options window
+#. tooltip of "Send crash reports automatically": what is sent and what isn't, and what happens when unticked
+#, machine
+	Checked, a crash, freeze or internal error is reported to MDM's developers by itself: where in MDM's code it happened, and which MDM and system it ran on. Nothing personal. Unchecked, the crash report window offers to send each report from your browser	Aktiviert: Ein Absturz, Einfrieren oder interner Fehler wird automatisch an die Entwickler von MDM gemeldet – inklusive Codezeile in MDM, Versions- und Systemangaben. Keine persönlichen Daten. Deaktiviert: Das Absturzberichtsfenster bietet das manuelle Senden jedes Berichts über den Browser an
 #. text in the Options window
 #. tooltip of the close-setting: checked keeps MDM running when the window closes, in the notification area when available or else the taskbar; downloads continue; unchecked closing quits
 #, machine
@@ -3239,6 +3251,10 @@
 #. Options → Archives → Link grabber, one line with two boxes: an FTP folder or a web server's folder listing ("Index of") given to Link grabber is read with its subfolders: {depth} is a number box (how many levels of subfolders, 3 at first; 0 is the folder's own files only), {types} a text box (file types such as ISO ZIP; empty for every type)
 #, machine
 	Folders: {depth} levels deep, types: {types}	Ordner: {depth} Ebenen tief, Typen: {types}
+#. text in crashui.rs
+#. crash report window: link that opens the GitHub issue the automatic report was filed as
+#, machine
+	Follow it on GitHub	Auf GitHub verfolgen
 #. text in phonesettings.rs
 #. the phone's Settings → Look: the theme that is light or dark as the phone is
 #, machine
@@ -4209,6 +4225,10 @@
 #. text in the Batch download window; text in batchphone.rs
 #, machine
 	Last file:	Letzte Datei:
+#. text in the Options window
+#. Options → General, after "Send crash reports automatically": a link to the GitHub issue the last automatic crash report was filed as; {number} is the issue's number
+#, machine
+	Last report: #{number}	Letzter Bericht: #{number}
 #. text in the Options window
 #. column title: when the device last reached MDM
 #, machine
@@ -6629,6 +6649,10 @@
 #. the phone's Help page: under Report a problem
 #, machine
 	Report a problem	Problem melden
+#. text in crashui.rs
+#. crash report window: the automatic report was filed on GitHub as this issue; {number} is the issue's number
+#, machine
+	Reported: #{number}.	Gemeldet: #{number}.
 #. text in a download's Properties window
 #. a download's Connection settings on a phone: the title of the form of one request header
 #, machine
@@ -6913,6 +6937,14 @@
 #. window title when a server's HTTPS certificate is refused
 #, machine
 	Security Alert	Sicherheitswarnung
+#. text in crashui.rs
+#. crash report window link: back from what an automatic report sends to the whole report
+#, machine
+	See the report	Bericht anzeigen
+#. text in crashui.rs
+#. crash report window link: shows exactly the data an automatic crash report sends
+#, machine
+	See what's sent	Gesendete Daten anzeigen
 #. text in preview.rs
 #. the preview pane when no download is selected, under its title
 #, machine
@@ -6958,10 +6990,26 @@
 #. {size} = a file size such as "4.2 MB" (keep the braces as they are)
 #, machine
 	Selected: {files}, {size}	Ausgewählt: {files}, {size}
+#. text in crashui.rs
+#. crash report window button: send this report to the developers now, and every report after it by itself (changed in Options → General)
+#, machine
+	Send automatically	Automatisch senden
+#. text in crashui.rs
+#. crash report window, under the note box, when Send automatically is offered: what an automatic report holds
+#, machine
+	Send automatically sends where in MDM's code this happened and which MDM and system it ran on, and your note privately. Nothing personal.	Beim automatischen Senden werden die Stelle im MDM-Code, die betroffenen MDM- und Systemversionen sowie Ihre Notiz vertraulich übermittelt. Keine persönlichen Daten.
+#. text in the Options window
+#. checkbox: MDM sends its crash, freeze and internal error reports to its developers by itself (the user agreed); unticked, the crash report window offers to send each one from the browser
+#, machine
+	Send crash reports automatically	Absturzberichte automatisch senden
 #. text in the Options window
 #. Options → Remote → Send to devices: what the window does; "Remote" and "Pair a device" are MDM's page and button on the other device
 #, machine
 	Send downloads to a phone or another computer with MDM on this network. On it, turn on Remote and click Pair a device, then type its code here.	Senden Sie Downloads an ein Telefon oder einen anderen Computer mit MDM in diesem Netzwerk. Schalten Sie dort „Fernzugriff“ ein und klicken Sie auf „Gerät koppeln“, dann geben Sie hier seinen Code ein.
+#. text in crashui.rs
+#. crash report window button: send this report yourself, from your browser (GitHub's crash report form, or the issue already filed), as before automatic reports
+#, machine
+	Send manually	Manuell senden
 #. text in crashui.rs; text in phonesystem.rs
 #. crash report window button: open GitHub's crash report form filled in
 #, machine
@@ -6991,6 +7039,10 @@
 #. Options → Accounts: checkbox: magnet links and .torrent files go to the first account's service, which downloads them; MDM then downloads the files from it (no connections to peers)
 #, machine
 	Send torrents and magnet links to the first account instead of to peers	Torrents und Magnet-Links an das erste Konto statt an Peers senden
+#. text in crashui.rs
+#. crash report window: the automatic report is on its way to the developers
+#, machine
+	Sending the report…	Bericht wird gesendet…
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -7003,6 +7055,9 @@
 #. item in the Categories tree in phonetorrent.rs
 #, machine
 	sent	Gesendet
+#. text in crashui.rs
+#, machine
+	Sent: the developers have it. Thank you.	Gesendet: Die Entwickler haben den Bericht erhalten. Vielen Dank.
 #. text in the Scheduler window
 #, machine
 	September	September
@@ -8130,6 +8185,9 @@
 #. files kept appearing while the user was confirming a torrent start; stop rather than repeat questions indefinitely
 #, machine
 	The destination keeps changing. Stop changes to its files and try starting the torrent again.	Das Ziel ändert sich ständig. Beenden Sie die Änderungen an seinen Dateien und starten Sie den Torrent erneut.
+#. text in crashui.rs
+#, machine
+	The developers' server couldn't be reached: the report waits, and is sent at a later start.	Der Server der Entwickler konnte nicht erreicht werden: Der Bericht wird gespeichert und beim nächsten Start gesendet.
 #. text in the Add torrent window
 #. a magnet link's lookup, after 30 seconds: the DHT got no answer from anyone
 #, machine
@@ -8859,6 +8917,13 @@
 #. a download's Connection settings → Proxy: the proxy typed in the box beside
 #, machine
 	This proxy:	Dieser Proxy:
+#. text in crashui.rs
+#. crash report window: the crash relay didn't take the automatic report; the browser's way (Send on GitHub) is offered instead
+#, machine
+	This report couldn't be sent automatically: Send on GitHub sends it from your browser.	Dieser Bericht konnte nicht automatisch gesendet werden: Über „Auf GitHub senden“ können Sie ihn über Ihren Browser senden.
+#. text in crashui.rs
+#, machine
+	This report is sent automatically when you close this window.	Dieser Bericht wird beim Schließen des Fensters automatisch gesendet.
 #. text in phonesystem.rs
 #. why a download failed (phone): the server can't resume it; Retry downloads it again from the start
 #, machine
@@ -9804,6 +9869,10 @@
 #. Options → Archives: a label before the list of where extracted files go
 #, machine
 	What an archive holds goes:	Wohin der Inhalt eines Archivs geht:
+#. text in crashui.rs
+#. crash report window: label above the exact data an automatic report sends (See what's sent)
+#, machine
+	What is sent automatically, exactly	Was genau automatisch gesendet wird
 #. text in batchphone.rs
 #. the phone's Batch download: the heading over what the * in the address becomes
 #, machine
@@ -10013,6 +10082,10 @@
 #. a download's error: the signed-in Google account may not download this Drive file
 #, machine
 	your Google account has no access to this file, or its owner turned off downloading	Ihr Google-Konto hat keinen Zugriff auf diese Datei, oder der Eigentümer hat das Herunterladen deaktiviert
+#. text in crashui.rs
+#. crash report window, under the note box when reports are sent automatically: the note isn't public
+#, machine
+	Your note stays private: only MDM's developer reads it, it is never posted on GitHub.	Ihre Notiz bleibt privat: Nur der Entwickler von MDM liest sie; sie wird niemals auf GitHub veröffentlicht.
 #. text in helpers.rs
 #. Video helpers: the person's own gallery-dl is too old and not used; {version} = its version, {oldest} = the oldest MDM can use
 #. {version} = a version number (keep the braces as they are)

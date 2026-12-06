@@ -519,6 +519,14 @@
 #, machine
 	A queue downloads its files a few at a time, now or on a schedule. Add a download to one with Download later.	Mae ciw yn lawrlwytho ei ffeiliau ychydig ar y tro, nawr neu ar amserlen. Ychwanegwch lawrlwythiad iddo gyda Lawrlwytho'n hwyrach.
 #. text in crashui.rs
+#. crash report window, when the user chose to send crash reports automatically: what happens to this report
+#, machine
+	A report was saved. It goes to the developers by itself when you close this window, with your note if you write one. Nothing personal is sent.	Cafodd adroddiad ei gadw. Caiff ei anfon at y datblygwyr yn awtomatig pan fyddwch yn cau'r ffenestr hon, ynghyd â'ch nodyn os ysgrifennwch un. Ni anfonir unrhyw beth personol.
+#. text in crashui.rs
+#. crash report window, when Send automatically and Send manually are offered: what the report is
+#, machine
+	A report was saved. Sending it to the developers helps them fix this; you can read everything it holds below first.	Cafodd adroddiad ei gadw. Mae ei anfon at y datblygwyr yn eu helpu i drwsio hyn; gallwch ddarllen popeth sydd ynddo isod yn gyntaf.
+#. text in crashui.rs
 #. crash report window: what the report is and what Send does
 #, machine
 	A report was saved. Sending it to the developers on GitHub helps them fix this; you can read everything it holds below first. Nothing is sent by itself: Send opens the report form in your browser, filled in, for you to check and submit.	Cadwyd adroddiad. Mae ei anfon at y datblygwyr ar GitHub yn eu helpu i drwsio hyn; gallwch ddarllen popeth sydd ynddo isod yn gyntaf. Ni anfonir unrhyw beth ar ei ben ei hun: mae Anfon yn agor y ffurflen adroddiad yn eich porwr, wedi'i llenwi, i chi ei gwirio a'i chyflwyno.
@@ -1647,6 +1655,10 @@
 #. tooltip of "Show downloads when the notification area icon is clicked": what the click on MDM's tray icon does when it is ticked and when not
 #, machine
 	Checked, a click on MDM's icon shows what is downloading, with Pause and Cancel, and a double click opens the window; unchecked, a click shows or hides the window	Pan fydd wedi'i dicio, mae clicio ar eicon MDM yn dangos beth sy'n cael ei lawrlwytho, gydag Oedi a Diddymu, ac mae clicio ddwywaith yn agor y ffenestr; pan nad yw wedi'i dicio, mae clicio yn dangos neu'n cuddio'r ffenestr
+#. text in the Options window
+#. tooltip of "Send crash reports automatically": what is sent and what isn't, and what happens when unticked
+#, machine
+	Checked, a crash, freeze or internal error is reported to MDM's developers by itself: where in MDM's code it happened, and which MDM and system it ran on. Nothing personal. Unchecked, the crash report window offers to send each report from your browser	Wedi'i dicio, caiff chwalfa, rhewi neu wall mewnol ei adrodd i ddatblygwyr MDM yn awtomatig: ble yng nghod MDM y digwyddodd, ac ar ba MDM a system yr oedd yn rhedeg. Dim byd personol. Heb ei dicio, mae ffenestr yr adroddiad chwalfa yn cynnig anfon pob adroddiad o'ch porwr
 #. text in the Options window
 #. tooltip of the close-setting: checked keeps MDM running when the window closes, in the notification area when available or else the taskbar; downloads continue; unchecked closing quits
 #, machine
@@ -3192,6 +3204,10 @@
 #. Options → Archives → Link grabber, one line with two boxes: an FTP folder or a web server's folder listing ("Index of") given to Link grabber is read with its subfolders: {depth} is a number box (how many levels of subfolders, 3 at first; 0 is the folder's own files only), {types} a text box (file types such as ISO ZIP; empty for every type)
 #, machine
 	Folders: {depth} levels deep, types: {types}	Ffolderi: {depth} lefel o ddyfnder, mathau: {types}
+#. text in crashui.rs
+#. crash report window: link that opens the GitHub issue the automatic report was filed as
+#, machine
+	Follow it on GitHub	Dilyn ar GitHub
 #. text in phonesettings.rs
 #. the phone's Settings → Look: the theme that is light or dark as the phone is
 #, machine
@@ -4146,6 +4162,10 @@
 #. text in the Batch download window; text in batchphone.rs
 #, machine
 	Last file:	Ffeil olaf:
+#. text in the Options window
+#. Options → General, after "Send crash reports automatically": a link to the GitHub issue the last automatic crash report was filed as; {number} is the issue's number
+#, machine
+	Last report: #{number}	Adroddiad diwethaf: #{number}
 #. text in the Options window
 #. column title: when the device last reached MDM
 #, machine
@@ -6488,6 +6508,10 @@
 #. the phone's Help page: under Report a problem
 #, machine
 	Report a problem	Adrodd problem
+#. text in crashui.rs
+#. crash report window: the automatic report was filed on GitHub as this issue; {number} is the issue's number
+#, machine
+	Reported: #{number}.	Adroddwyd: #{number}.
 #. text in a download's Properties window
 #. a download's Connection settings on a phone: the title of the form of one request header
 #, machine
@@ -6764,6 +6788,14 @@
 #. window title when a server's HTTPS certificate is refused
 #, machine
 	Security Alert	Rhybudd Diogelwch
+#. text in crashui.rs
+#. crash report window link: back from what an automatic report sends to the whole report
+#, machine
+	See the report	Gweld yr adroddiad
+#. text in crashui.rs
+#. crash report window link: shows exactly the data an automatic crash report sends
+#, machine
+	See what's sent	Gweld beth a anfonir
 #. text in preview.rs
 #. the preview pane when no download is selected, under its title
 #, machine
@@ -6809,6 +6841,18 @@
 #. {size} = a file size such as "4.2 MB" (keep the braces as they are)
 #, machine
 	Selected: {files}, {size}	Dewiswyd: {files}, {size}
+#. text in crashui.rs
+#. crash report window button: send this report to the developers now, and every report after it by itself (changed in Options → General)
+#, machine
+	Send automatically	Anfon yn awtomatig
+#. text in crashui.rs
+#. crash report window, under the note box, when Send automatically is offered: what an automatic report holds
+#, machine
+	Send automatically sends where in MDM's code this happened and which MDM and system it ran on, and your note privately. Nothing personal.	Mae anfon yn awtomatig yn anfon gwybodaeth am ble yng nghod MDM y digwyddodd hyn ac am ba fersiwn o MDM a pha system yr oedd yn rhedeg arni, yn ogystal â'ch nodyn yn breifat. Dim byd personol.
+#. text in the Options window
+#. checkbox: MDM sends its crash, freeze and internal error reports to its developers by itself (the user agreed); unticked, the crash report window offers to send each one from the browser
+#, machine
+	Send crash reports automatically	Anfon adroddiadau chwalu'n awtomatig
 #. text in the Options window
 #. Options → Remote → Send to devices: what the window does; "Remote" and "Pair a device" are MDM's page and button on the other device
 #, machine
@@ -6842,6 +6886,10 @@
 #. Options → Accounts: checkbox: magnet links and .torrent files go to the first account's service, which downloads them; MDM then downloads the files from it (no connections to peers)
 #, machine
 	Send torrents and magnet links to the first account instead of to peers	Anfonwch ffeiliau cenllif a dolenni magnet at y cyfrif cyntaf yn hytrach nag at gymheiriaid
+#. text in crashui.rs
+#. crash report window: the automatic report is on its way to the developers
+#, machine
+	Sending the report…	Wrthi'n anfon yr adroddiad…
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -6854,6 +6902,9 @@
 #. item in the Categories tree in phonetorrent.rs
 #, machine
 	sent	anfonwyd
+#. text in crashui.rs
+#, machine
+	Sent: the developers have it. Thank you.	Wedi'i anfon: mae gan y datblygwyr ef. Diolch.
 #. text in the Scheduler window
 #, machine
 	September	Medi
@@ -7974,6 +8025,9 @@
 #. files kept appearing while the user was confirming a torrent start; stop rather than repeat questions indefinitely
 #, machine
 	The destination keeps changing. Stop changes to its files and try starting the torrent again.	Mae'r gyrchfan yn newid yn barhaus. Atal newidiadau i'w ffeiliau a cheisio cychwyn y cenllif eto.
+#. text in crashui.rs
+#, machine
+	The developers' server couldn't be reached: the report waits, and is sent at a later start.	Methu cyrraedd gweinydd y datblygwyr: mae'r adroddiad yn aros, ac fe'i hanfonir wrth gychwyn yn ddiweddarach.
 #. text in the Add torrent window
 #. a magnet link's lookup, after 30 seconds: the DHT got no answer from anyone
 #, machine
@@ -8667,6 +8721,13 @@
 #. a download's Connection settings → Proxy: the proxy typed in the box beside
 #, machine
 	This proxy:	Y dirprwy hwn:
+#. text in crashui.rs
+#. crash report window: the crash relay didn't take the automatic report; the browser's way (Send on GitHub) is offered instead
+#, machine
+	This report couldn't be sent automatically: Send on GitHub sends it from your browser.	Doedd dim modd anfon yr adroddiad hwn yn awtomatig: mae Anfon ar GitHub yn ei anfon o'ch porwr.
+#. text in crashui.rs
+#, machine
+	This report is sent automatically when you close this window.	Caiff yr adroddiad hwn ei anfon yn awtomatig pan fyddwch yn cau'r ffenestr hon.
 #. text in phonesystem.rs
 #. why a download failed (phone): the server can't resume it; Retry downloads it again from the start
 #, machine
@@ -9592,6 +9653,10 @@
 #. Options → Archives: a label before the list of where extracted files go
 #, machine
 	What an archive holds goes:	Mae'r hyn y mae archif yn ei ddal yn mynd:
+#. text in crashui.rs
+#. crash report window: label above the exact data an automatic report sends (See what's sent)
+#, machine
+	What is sent automatically, exactly	Beth yn union sy'n cael ei anfon yn awtomatig
 #. text in batchphone.rs
 #. the phone's Batch download: the heading over what the * in the address becomes
 #, machine
@@ -9794,6 +9859,10 @@
 #. a download's error: the signed-in Google account may not download this Drive file
 #, machine
 	your Google account has no access to this file, or its owner turned off downloading	Nid oes gan eich cyfrif Google fynediad i'r ffeil hon, neu mae ei pherchennog wedi diffodd y gallu i'w lawrlwytho
+#. text in crashui.rs
+#. crash report window, under the note box when reports are sent automatically: the note isn't public
+#, machine
+	Your note stays private: only MDM's developer reads it, it is never posted on GitHub.	Mae eich nodyn yn aros yn breifat: dim ond datblygwr MDM sy'n ei ddarllen; ni chaiff byth ei bostio ar GitHub.
 #. text in helpers.rs
 #. Video helpers: the person's own gallery-dl is too old and not used; {version} = its version, {oldest} = the oldest MDM can use
 #. {version} = a version number (keep the braces as they are)

@@ -13,6 +13,7 @@ mod clock;
 mod cnl;
 mod countries;
 mod crash;
+mod crashsend;
 mod crashui;
 mod debrid;
 mod defaultbrowser;
