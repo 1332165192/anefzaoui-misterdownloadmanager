@@ -1,0 +1,35 @@
+# MDM's crash relay (README.md). No secrets here: the GitHub App's id and private key are Worker
+# secrets (`wrangler secret put`), set once at deploy.
+name = "mdm-crash-relay"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+workers_dev = true
+
+[vars]
+REPO = "anefzaoui/misterdownloadmanager"
+# New issues a day at most; past it, reports are held privately (README: "Held reports").
+MAX_NEW_ISSUES_PER_DAY = "20"
+
+# Signature records, replays, held reports, the release indexes' cache.
+[[kv_namespaces]]
+binding = "STATE"
+id = "SET_AT_DEPLOY_STATE"
+
+# The users' optional notes: private, never posted (README: "Reading the notes").
+[[kv_namespaces]]
+binding = "NOTES"
+id = "SET_AT_DEPLOY_NOTES"
+
+# Per sending address (used as a key only, never stored) and per signature.
+[[ratelimits]]
+name = "RL_IP"
+namespace_id = "2701"
+simple = { limit = 6, period = 60 }
+
+[[ratelimits]]
+name = "RL_SIG"
+namespace_id = "2702"
+simple = { limit = 30, period = 60 }
+
+[observability]
+enabled = false
