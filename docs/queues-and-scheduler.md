@@ -38,6 +38,8 @@ Open it with **Scheduler** on the toolbar or **Downloads → Scheduler**. Right-
 
 The queues are on the left, with **Download limits** below them. The right side shows the selected queue on two tabs, **Schedule** and **Files in the queue**.
 
+Drag the window's edge, or maximize it, to make it bigger: the list of queues grows taller, and **Files in the queue** shows more files and wider columns. The Scheduler opens again at the size you left it.
+
 - **New queue** asks for a name and adds a queue. **Delete** removes one of your own queues; the two built-in queues can't be deleted. A deleted queue's downloads stay in the list.
 - **Start now** and **Stop** run or halt the selected queue straight away.
 - **Apply** saves your changes. **Close** closes the window.
