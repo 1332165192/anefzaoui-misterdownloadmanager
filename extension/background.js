@@ -480,10 +480,11 @@ function closeHostPort() {
 // a message that never comes, doing nothing. The port is opened only when the job could reach
 // the 30 seconds: from the moment the worker is AWAKE_AGE old, or once the job has run
 // AWAKE_AFTER; it closes AWAKE_GRACE after the last job ended (the popup's list asks every
-// second). A background page (Firefox) is never stopped like that, and Safari has no port: the
-// job runs as it is. What must outlast the worker anyway (the rules, the status, the pause, the
-// running count, a tab's media) is in storage; a download the worker didn't answer goes on as the
-// browser's own, so nothing is lost.
+// second). Firefox's background page sleeps when idle too, but each event it gets starts its 30
+// seconds again, and a native message waiting for its answer keeps it (measured in ESR 115): no
+// port there. Safari has none. What must outlast the worker anyway (the rules, the status, the
+// pause, the running count, a tab's media) is in storage; a download the worker didn't answer
+// goes on as the browser's own, so nothing is lost.
 const STARTED = Date.now();
 const AWAKE_AGE = 15000;
 const AWAKE_AFTER = 10000;
