@@ -45,10 +45,13 @@ they are. **Not now** keeps the Windows 7 copy, and it isn't asked again.
   with it, on 64-bit and 32-bit Windows 7. It uses the processor instead of a graphics card, so the
   windows come up a few seconds slower. Choose **No** to install your graphics card's driver
   instead. Once a graphics driver with OpenGL 2.1 or later is there, MDM draws with it again.
-- **Nothing for certificates:** MDM checks each secure (HTTPS) site's certificate with Windows
-  first, as on Windows 10 and 11. Where Windows' own store can't vouch for a site (a Windows 7
-  whose root certificates stopped updating lacks the newer roots, such as Let's Encrypt's), MDM
-  checks it with Mozilla's root certificates, the ones Firefox carries, built into MDM.
+- **Nothing for certificates:** MDM checks each secure (HTTPS) site's certificate with Mozilla's
+  root certificates first, the ones Firefox carries, built into MDM, and with Windows only when
+  those can't vouch for a site (a root of your own: a company's, or your antivirus's if it checks
+  HTTPS). A Windows 7 whose root certificates stopped updating lacks the newer roots, such as
+  Let's Encrypt's, and downloads Windows Update's list of roots again for every connection
+  without being able to use it, which held each first connection up by 20 seconds to over a
+  minute; Firefox checks with its own roots on Windows 7 for the same reason.
 
 ## What's different on Windows 7
 

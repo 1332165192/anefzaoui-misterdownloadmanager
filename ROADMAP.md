@@ -3049,6 +3049,9 @@ These ship in a later version, when they're ready.
 - ✅ Windows 7: the first start's Video helpers step offers ffmpeg alone and says how to choose a
   yt-dlp, instead of offering one MDM can't download there
   ([#2657](https://github.com/anefzaoui/misterdownloadmanager/issues/2657))
+- ✅ Windows 7: the first secure connection no longer waits 20 seconds to over a minute (Check for
+  updates failed): servers are checked with Mozilla's roots first, Windows' only for what those
+  can't vouch for ([#2659](https://github.com/anefzaoui/misterdownloadmanager/issues/2659))
 
 ### Bugs being looked into
 
