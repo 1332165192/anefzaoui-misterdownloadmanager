@@ -3035,6 +3035,9 @@ These ship in a later version, when they're ready.
   browser extension on Windows 7's last browsers (Chrome 109, Firefox ESR 115); a yt-dlp MDM can
   check that runs there; Mesa's software OpenGL offered without a graphics driver; crash reports
   ([Windows 7](docs/windows-7.md))
+- ✅ Windows 7: the first start's Video helpers step offers ffmpeg alone and says how to choose a
+  yt-dlp, instead of offering one MDM can't download there
+  ([#2657](https://github.com/anefzaoui/misterdownloadmanager/issues/2657))
 
 ### Bugs being looked into
 
