@@ -362,8 +362,8 @@ pub(crate) use themed;
 /// files to try (in the fonts folder), the interface languages that need it. CJK fonts are large
 /// (13–20 MB), so only the interface language's are loaded, and all of them while the language
 /// picker shows every language by its own name ([`all_scripts`]). Windows: Segoe UI and Tahoma
-/// already cover Arabic, Hebrew, Armenian and Georgian (not Windows 7's Segoe UI: it takes
-/// Armenian and Georgian, and its own font for each Indian script, on demand: [`FALLBACK_FONTS`]).
+/// already cover Arabic, Hebrew, Armenian and Georgian (not Windows 7's: it takes Georgian, and its
+/// own font for each Indian script, on demand: [`FALLBACK_FONTS`]).
 #[cfg(windows)]
 const SCRIPT_FONTS: &[(&str, &[&str], &[&str])] = &[
     ("han-sc", HAN_SC, &["zh-hans"]),
@@ -1081,7 +1081,8 @@ const FALLBACK_FONTS: &[FallbackFont] = &[
             "KhmerUI.ttf",
         ],
     },
-    // Later Windows' Segoe UI has Armenian and Georgian; Windows 7's doesn't: Sylfaen.
+    // Later Windows' Segoe UI has Georgian; Windows 7's doesn't: Sylfaen, which has Armenian too
+    // (Windows 7 draws that with its own fonts already).
     FallbackFont {
         key: "armenian-georgian",
         ranges: &[
@@ -3545,7 +3546,7 @@ mod glyph_tests {
     }
 
     /// #2660: Windows 7 has a font of its own for each of these scripts, and no Nirmala UI,
-    /// Leelawadee UI or Gadugi, nor Armenian and Georgian in Segoe UI, nor a system fallback to
+    /// Leelawadee UI or Gadugi, nor Georgian in Segoe UI, nor a system fallback to
     /// find them: each one's file is on its script's list, after the later Windows' font.
     #[cfg(windows)]
     #[test]
