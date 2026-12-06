@@ -2907,6 +2907,7 @@ Everything below ships together, in version 0.6.0, the next release.
   judges the disk it models, not the runner's own busy disk
 - ✅ Tests: the check that a theme follows pywal's colour file when `wal` writes it again no
   longer fails now and then, when the theme-picking test ran beside it and cleared what it checks
+- ✅ Website: the Themes page shows the themes as they look now (the title bars of each era, Aero's caption,\n  the icons), taken on a stock Windows with every window drawn as the focused one
 
 ## Being worked on
 
