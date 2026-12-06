@@ -589,6 +589,7 @@ Everything below ships together, in version 0.6.0, the next release.
   uncompress fails the download instead of completing
   ([#2643](https://github.com/anefzaoui/misterdownloadmanager/issues/2643))
 - ✅ Torrents: IP blocklists keep lines whose description has colons or hyphens, and `.gz` lists of several parts are read whole ([#2753](https://github.com/anefzaoui/misterdownloadmanager/pull/2753))
+- ✅ Extracting keeps files and folders whose names are 231 to 255 characters long instead of deleting them as unsafe ([#2754](https://github.com/anefzaoui/misterdownloadmanager/pull/2754))
 - ✅ Linux: the window no longer stops answering at start on a slow disk: the debrid accounts'
   connection is set up off the window's thread (none without an account), and the system's
   certificates are read once and kept instead of for every connection
