@@ -36,6 +36,10 @@ pub struct ResumeState {
     /// HTML is a sign-in wall, not data).
     #[serde(default)]
     pub content_type: Option<String>,
+    /// The `Content-Encoding` it was first served with (#2643): its coded bytes are fetched, and
+    /// the coding undone once every byte is in (`coding::plan`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub content_encoding: Option<String>,
     /// The hash the finished file is checked against (the user's, a published one, or the
     /// server's, which only warns: `Hash::origin`), if known. One saved without its origin is
     /// the server's (`verify::state_hash`).
@@ -76,6 +80,7 @@ impl ResumeState {
             legacy_validator: None,
             segments: Vec::new(),
             content_type: None,
+            content_encoding: None,
             checksum: None,
             asked_as_mdm: false,
             asked_as_own: false,

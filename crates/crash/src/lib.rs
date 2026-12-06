@@ -7,6 +7,7 @@
 //!
 //! - `client`: the app's side (start the monitor, messages, dump requests).
 //! - `monitor`: the monitor's side (the dump server and its events).
+//! - `loopback`: the two over 127.0.0.1 where Windows has no Unix domain sockets (Windows 7).
 //! - `analyze`: a dump made readable (stacks with function, file and line).
 //! - `auto`: automatic reports (with the user's consent): the payload, its outbox, sending.
 //! - `modules`: a Linux dump's module list mended first (a program split in two by a gap).
@@ -22,6 +23,8 @@ pub mod client;
 pub mod frame;
 pub mod github;
 pub mod logs;
+#[cfg(windows)]
+pub mod loopback;
 mod modules;
 pub mod monitor;
 pub mod protocol;

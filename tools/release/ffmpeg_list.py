@@ -26,7 +26,7 @@ make TAG   Downloads, for each processor MDM installs ffmpeg on, the LGPL shared
            is kept as it is.
 mesa TAG   Downloads pal1000's release TAG (a Mesa version, 26.3.1), its MSVC archive
            (mesa3d-TAG-release-msvc.7z), checks it against GitHub's own digest of it (any
-           difference, or no digest, stops here), takes its x64 OpenGL files out with 7-Zip
+           difference, or no digest, stops here), takes its x64 and x86 OpenGL files out with 7-Zip
            (7z on PATH, or 7-Zip's own folder), hashes them, and writes the list's Mesa line with
            a new sequence number (its ffmpeg lines kept). MDM offers what this line names: a
            new Mesa is a new list, nothing in MDM itself.
@@ -82,9 +82,13 @@ MDM_REPO = "anefzaoui/misterdownloadmanager"
 AGENT = "mdm-ffmpeg-list"
 MESA_REPO = "pal1000/mesa-dist-win"
 # (system, processor) as Rust names them, and the files MDM takes from pal1000's archive for it,
-# opengl32.dll first (the one MDM loads; the other sits beside it). pal1000 builds no ARM64, and
-# its 32-bit archive has no llvmpipe OpenGL files.
-MESA_BUILDS = [("windows", "x86_64", ["x64/opengl32.dll", "x64/libgallium_wgl.dll"])]
+# opengl32.dll first (the one MDM loads; the other sits beside it). pal1000 builds no ARM64. Its
+# 32-bit files (x86/, llvmpipe too since 26.x) are for the 32-bit builds, Windows 7's above all
+# (#2651: OpenGL is its only way to draw, so llvmpipe is its only way out).
+MESA_BUILDS = [
+    ("windows", "x86_64", ["x64/opengl32.dll", "x64/libgallium_wgl.dll"]),
+    ("windows", "x86", ["x86/opengl32.dll", "x86/libgallium_wgl.dll"]),
+]
 HEADER = (
     "# The ffmpeg builds Mister Download Manager installs: its own (`own` lines, built by\n"
     "# tools/ffmpeg/build.sh), else BtbN's LGPL shared builds (`build` lines, what MDMs from\n"
