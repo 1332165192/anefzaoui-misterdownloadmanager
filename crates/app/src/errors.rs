@@ -88,6 +88,11 @@ pub fn describe(e: &Error) -> String {
             t("the file's {algorithm} checksum doesn't match (the data is kept; redownload it)"),
             &[("algorithm", &ltr(algorithm))],
         ),
+        Error::Undecodable { coding, .. } => fmt(
+            // i18n: why a download failed (#2643): the server sent the file compressed for the way ({coding} is the compression's name, such as gzip, left as is) and what arrived doesn't uncompress: it was damaged or cut short on the way
+            t("the server sent the file compressed ({coding}) and it doesn't uncompress: it arrived damaged (download it again)"),
+            &[("coding", &ltr(coding))],
+        ),
         Error::FtpReply { code, text } => fmt(
             // i18n: {code} is the FTP server's reply number (such as 550), {reply} the words it sent with it (left as sent)
             t("the FTP server answered {code} {reply}"),

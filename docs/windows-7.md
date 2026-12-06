@@ -38,9 +38,13 @@ they are. **Not now** keeps the Windows 7 copy, and it isn't asked again.
 - **A graphics driver with OpenGL 2.1 or later**: the one from your graphics card's maker (NVIDIA,
   AMD, Intel), or from Windows Update. Windows 7 has no Direct3D 12, so MDM draws its windows with
   OpenGL only. Windows' own OpenGL (version 1.1, what a PC without its graphics driver, a virtual
-  machine without its guest tools or Remote Desktop gets) can't draw them: MDM then says so in a
-  message and ends. Mesa's software OpenGL (llvmpipe) does draw MDM on Windows 7, 64-bit and
-  32-bit, with no graphics driver at all: MDM will offer it there as it does on Windows 10 and 11.
+  machine without its guest tools or Remote Desktop gets) can't draw them. MDM then offers **Mesa's
+  software renderer** (llvmpipe), as Windows 10 and 11 do where no graphics card draws: a message
+  asks whether to download it (about 63 MB, from Mesa's builds on GitHub, checked against MDM's
+  signed list), Windows' own progress window shows the download, and MDM starts again and draws
+  with it, on 64-bit and 32-bit Windows 7. It uses the processor instead of a graphics card, so the
+  windows come up a few seconds slower. Choose **No** to install your graphics card's driver
+  instead. Once a graphics driver with OpenGL 2.1 or later is there, MDM draws with it again.
 - **Nothing for certificates:** MDM checks each secure (HTTPS) site's certificate with Mozilla's
   root certificates first, the ones Firefox carries, built into MDM, and with Windows only when
   those can't vouch for a site (a root of your own: a company's, or your antivirus's if it checks

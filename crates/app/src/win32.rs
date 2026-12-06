@@ -3698,6 +3698,95 @@ pub fn message_box(title: &str, text: &str) {
     }
 }
 
+/// A system message box with Yes and No (no owner window): true for Yes. For a question MDM asks
+/// when it can't draw a window of its own (Windows 7 without OpenGL 2.1, #2651). Used by Windows 7's
+/// build (no `gpu`); compiled everywhere.
+#[cfg_attr(gpu, allow(dead_code))]
+pub fn ask_yes_no(title: &str, text: &str) -> bool {
+    use windows_sys::Win32::UI::WindowsAndMessaging::{
+        IDYES, MB_ICONQUESTION, MB_YESNO, MessageBoxW,
+    };
+    let wide = |s: &str| -> Vec<u16> { s.encode_utf16().chain(std::iter::once(0)).collect() };
+    let (title, text) = (wide(title), wide(text));
+    // SAFETY: NUL-terminated texts that outlive the call; no owner window.
+    let answer = unsafe {
+        MessageBoxW(
+            std::ptr::null_mut(),
+            text.as_ptr(),
+            title.as_ptr(),
+            MB_YESNO | MB_ICONQUESTION,
+        )
+    };
+    answer == IDYES
+}
+
+/// Windows' own progress window (the shell's IProgressDialog: a title, two lines, a progress bar
+/// and Cancel, drawn and run by the shell on a thread of its own), for a download MDM makes when
+/// it can't draw a window of its own (Windows 7 without OpenGL 2.1: Mesa's llvmpipe, #2651).
+/// Closed when dropped. Used by Windows 7's build (no `gpu`); compiled everywhere.
+#[cfg_attr(gpu, allow(dead_code))]
+pub struct ShellProgress(windows::Win32::UI::Shell::IProgressDialog);
+
+#[cfg_attr(gpu, allow(dead_code))]
+impl ShellProgress {
+    /// Shown now, with `title` and `line` (its first line); None if the shell has none.
+    pub fn start(title: &str, line: &str) -> Option<ShellProgress> {
+        use windows::Win32::System::Com::{
+            CLSCTX_INPROC_SERVER, COINIT_APARTMENTTHREADED, CoCreateInstance, CoInitializeEx,
+        };
+        use windows::Win32::UI::Shell::{
+            CLSID_ProgressDialog, IProgressDialog, PROGDLG_NOMINIMIZE, PROGDLG_NORMAL,
+        };
+        use windows::core::HSTRING;
+        // SAFETY: COM on this thread (a second CoInitializeEx is harmless, and a thread already
+        // in another apartment keeps it); the dialog is a live interface from CoCreateInstance,
+        // its calls given NUL-terminated texts that outlive them, and no owner window.
+        unsafe {
+            let _ = CoInitializeEx(None, COINIT_APARTMENTTHREADED);
+            let dialog: IProgressDialog =
+                CoCreateInstance(&CLSID_ProgressDialog, None, CLSCTX_INPROC_SERVER).ok()?;
+            dialog.SetTitle(&HSTRING::from(title)).ok()?;
+            dialog.SetLine(1, &HSTRING::from(line), false, None).ok()?;
+            dialog
+                .StartProgressDialog(
+                    None,
+                    None::<&windows::core::IUnknown>,
+                    PROGDLG_NORMAL | PROGDLG_NOMINIMIZE,
+                    None,
+                )
+                .ok()?;
+            Some(ShellProgress(dialog))
+        }
+    }
+
+    /// Its second line and its bar (`done` of `total`; a total of 0 leaves the bar as it is).
+    pub fn set(&self, line: &str, done: u64, total: u64) {
+        use windows::core::HSTRING;
+        // SAFETY: a live IProgressDialog; a NUL-terminated text that outlives the call.
+        unsafe {
+            let _ = self.0.SetLine(2, &HSTRING::from(line), false, None);
+            if total > 0 {
+                let _ = self.0.SetProgress64(done.min(total), total);
+            }
+        }
+    }
+
+    /// Cancel was pressed (or the window closed).
+    pub fn cancelled(&self) -> bool {
+        // SAFETY: a live IProgressDialog.
+        unsafe { self.0.HasUserCancelled().as_bool() }
+    }
+}
+
+impl Drop for ShellProgress {
+    fn drop(&mut self) {
+        // SAFETY: a live IProgressDialog, started by `start`.
+        unsafe {
+            let _ = self.0.StopProgressDialog();
+        }
+    }
+}
+
 /// A picture handed to the shell as the notification-area icon ([`tray_icon_picture`]), kept for
 /// as long as the shell may draw it, and destroyed when dropped (the next one handed over, or the
 /// icon gone).
