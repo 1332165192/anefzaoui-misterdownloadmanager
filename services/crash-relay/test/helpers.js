@@ -1,4 +1,64 @@
+import { readdirSync, readFileSync } from 'node:fs';
+import { DatabaseSync } from 'node:sqlite';
+
 import { fnv1a32 } from '../src/names.js';
+
+const MIGRATIONS = new URL('../migrations/', import.meta.url);
+
+// D1's binding over node:sqlite (as website/ratings' tests do): prepare/bind/first/all/run, and
+// batch in one transaction. `writes` counts the statements that change rows.
+class Statement {
+  constructor(d1, sql, args = []) {
+    this.d1 = d1;
+    this.sql = sql;
+    this.args = args;
+  }
+  bind(...args) {
+    return new Statement(this.d1, this.sql, args);
+  }
+  async first(column) {
+    const row = this.d1.db.prepare(this.sql).get(...this.args);
+    if (!/^\s*SELECT\b/i.test(this.sql) && row) this.d1.writes++;
+    if (!row) return null;
+    return column ? row[column] : { ...row };
+  }
+  async all() {
+    return { success: true, results: this.d1.db.prepare(this.sql).all(...this.args).map((r) => ({ ...r })) };
+  }
+  async run() {
+    return this.runNow();
+  }
+  runNow() {
+    const info = this.d1.db.prepare(this.sql).run(...this.args);
+    if (Number(info.changes)) this.d1.writes++;
+    return { success: true, results: [], meta: { changes: Number(info.changes) } };
+  }
+}
+
+export class D1 {
+  constructor() {
+    this.writes = 0;
+    this.db = new DatabaseSync(':memory:');
+    for (const f of readdirSync(MIGRATIONS).sort()) this.db.exec(readFileSync(new URL(f, MIGRATIONS), 'utf8'));
+  }
+  prepare(sql) {
+    return new Statement(this, sql);
+  }
+  async batch(statements) {
+    this.db.exec('BEGIN');
+    try {
+      const out = statements.map((s) => s.runNow());
+      this.db.exec('COMMIT');
+      return out;
+    } catch (e) {
+      this.db.exec('ROLLBACK');
+      throw e;
+    }
+  }
+  rows(sql) {
+    return this.db.prepare(sql).all().map((r) => ({ ...r }));
+  }
+}
 
 export class MemoryKV {
   constructor() {
@@ -8,6 +68,7 @@ export class MemoryKV {
     return this.map.has(k) ? this.map.get(k) : null;
   }
   async put(k, v) {
+    this.writes = (this.writes ?? 0) + 1;
     this.map.set(k, v);
   }
   keys(prefix) {

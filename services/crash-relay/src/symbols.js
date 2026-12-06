@@ -46,22 +46,26 @@ export function parseIndex(json) {
   return { version: json.version, platform: json.platform, modules };
 }
 
-/** The release's index, from memory, KV, or the release itself. null: no such release. */
+/**
+ * The release's index, from memory, KV (`INDEX`), or the release itself. null: no such release.
+ * A miss is remembered in memory only: a flood of made-up versions writes nothing.
+ */
 export async function loadIndex(env, version, platform, fetchImpl = fetch) {
   const key = `index:${version}:${platform}`;
   if (memory.has(key)) return memory.get(key);
-  let text = await env.STATE.get(key);
+  let text = await env.INDEX.get(key);
   if (text === null) {
     const r = await fetchImpl(indexUrl(env.REPO, version, platform), { redirect: 'follow' });
     if (r.status === 404) {
-      await env.STATE.put(key, 'missing', { expirationTtl: 3600 });
+      if (memory.size > 500) memory.clear();
+      memory.set(key, null);
       return null;
     }
     if (!r.ok) throw new Error(`index: HTTP ${r.status}`);
     text = await r.text();
-    await env.STATE.put(key, text, { expirationTtl: 30 * 86400 });
+    // Once per release and platform.
+    await env.INDEX.put(key, text, { expirationTtl: 30 * 86400 });
   }
-  if (text === 'missing') return null;
   const index = parseIndex(JSON.parse(text));
   memory.set(key, index);
   return index;

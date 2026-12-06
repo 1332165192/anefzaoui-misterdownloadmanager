@@ -2,6 +2,7 @@
 // it, and files it on GitHub as the crash reporter app. See README.md.
 
 import { GitHub } from './github.js';
+import { keepNote, remember, seen, take } from './db.js';
 import { file, sha256hex } from './issues.js';
 import { checkFrames, loadIndex, platformOf } from './symbols.js';
 import { MAX_BODY, Refused, validate } from './validate.js';
@@ -40,29 +41,16 @@ export async function handle(request, env, deps = {}) {
     throw e;
   }
 
-  const seenKey = `seen:${report.id}`;
-  const seen = await env.STATE.get(seenKey);
-  if (seen) return json(200, { ...JSON.parse(seen), status: 'duplicate' });
+  const db = env.DB;
+  const nowSec = Math.floor(Date.now() / 1000);
+  const before = await seen(db, report.id);
+  if (before) return json(200, { ...before, status: 'duplicate' });
 
   const sigHash = (await sha256hex(report.signature)).slice(0, 32);
   if (await limited(env.RL_SIG, sigHash)) return json(429, { error: 'slow down' });
 
-  const remember = async (result) => {
-    await env.STATE.put(seenKey, JSON.stringify(result), { expirationTtl: 30 * 86400 });
-    return result;
-  };
-  const keepNote = async (issue) => {
-    if (!report.note) return;
-    // The user's own words: never on GitHub. The maintainer reads them with wrangler (README).
-    const at = new Date().toISOString();
-    await env.NOTES.put(
-      `note:${at}:${report.id}`,
-      JSON.stringify({ at, issue, signature: report.signature, version: report.version, note: report.note }),
-      { expirationTtl: 180 * 86400 },
-    );
-  };
-
-  // A real release only: its function index must exist and agree with the stack.
+  // A real release only: its function index must exist and agree with the stack. A version
+  // without one costs no write at all: answered "held", nothing kept, not even its note.
   const platform = platformOf(report.os, report.arch);
   let index = null;
   try {
@@ -70,13 +58,7 @@ export async function handle(request, env, deps = {}) {
   } catch {
     return json(503, { error: 'try later' });
   }
-  if (!index) {
-    await env.STATE.put(`held:${report.id}`, JSON.stringify({ why: 'unknown release', report }), {
-      expirationTtl: 30 * 86400,
-    });
-    await keepNote(null);
-    return json(202, await remember({ status: 'held' }));
-  }
+  if (!index) return json(202, { status: 'held' });
   let frames;
   try {
     frames = checkFrames(index, report);
@@ -88,13 +70,19 @@ export async function handle(request, env, deps = {}) {
   const gh = deps.github ?? new GitHub(env, deps.fetch);
   let result;
   try {
-    result = await file(env, gh, report, frames);
+    result = await file(env, gh, report, frames, nowSec);
   } catch {
     return json(503, { error: 'try later' });
   }
-  await keepNote(result.issue ?? null);
+  if (result.status === 'busy') return json(503, { error: 'try later' });
+  // The user's own words: never on GitHub, a few hundred a day at most. The maintainer reads
+  // them with wrangler (README).
+  if (report.note && (await take(db, 'notes', Number(env.MAX_NOTES_PER_DAY ?? 200), nowSec))) {
+    await keepNote(db, report, result.issue ?? null, nowSec);
+  }
   const out = { status: result.status, ...(result.issue ? { issue: result.issue } : {}) };
-  return json(result.status === 'held' ? 202 : 200, await remember(out));
+  await remember(db, report.id, out, nowSec);
+  return json(result.status === 'held' ? 202 : 200, out);
 }
 
 export default {

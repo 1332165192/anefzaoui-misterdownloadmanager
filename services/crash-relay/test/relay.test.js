@@ -9,7 +9,7 @@ import { fnv1a32, trimFunction } from '../src/names.js';
 import { clearMemory, indexUrl } from '../src/symbols.js';
 import { osLabel, rendererLabel } from '../src/validate.js';
 import { compareVersions } from '../src/version.js';
-import { FakeGitHub, INDEX_060, MemoryKV, fakeFetch, makeIndex, report } from './helpers.js';
+import { D1, FakeGitHub, INDEX_060, MemoryKV, fakeFetch, makeIndex, report } from './helpers.js';
 
 const REPO = 'anefzaoui/misterdownloadmanager';
 const INDEX_URL = indexUrl(REPO, '0.6.0', 'windows-x64');
@@ -36,7 +36,7 @@ const id = (n) => String(n).padStart(32, '0');
 
 beforeEach(() => {
   clearMemory();
-  env = { REPO, STATE: new MemoryKV(), NOTES: new MemoryKV(), MAX_NEW_ISSUES_PER_DAY: '20' };
+  env = { REPO, DB: new D1(), INDEX: new MemoryKV(), MAX_NEW_ISSUES_PER_DAY: '20' };
   gh = new FakeGitHub();
   fetch = fakeFetch({
     [INDEX_URL]: INDEX_060,
@@ -70,9 +70,9 @@ describe('a first report', () => {
     assert.match(issue.body, / {2}0: ntdll\.dll \+ 0xa124\n {2}1: parking_lot/);
     // Nothing of the note, nor the raw system or GPU text, reaches GitHub.
     assert.doesNotMatch(issue.body, /Someone|Add URL|Pro 24H2|RTX/);
-    const notes = env.NOTES.keys('note:');
+    const notes = env.DB.rows('SELECT * FROM notes');
     assert.equal(notes.length, 1);
-    const kept = JSON.parse(await env.NOTES.get(notes[0]));
+    const kept = notes[0];
     assert.equal(kept.issue, 100);
     assert.match(kept.note, /pasted/);
   });
@@ -168,7 +168,7 @@ describe('later reports of the same signature', () => {
 
   test('a lost record finds its issue again by the marker', async () => {
     await post(report({ id: id(1) }));
-    env.STATE = new MemoryKV();
+    env.DB = new D1();
     clearMemory();
     await post(report({ id: id(2) }));
     assert.equal(gh.issues.size, 1);
@@ -176,12 +176,14 @@ describe('later reports of the same signature', () => {
 });
 
 describe('held, never posted', () => {
-  test('a version that is no release', async () => {
-    const r = await post(report({ mdm: { version: '9.9.9', build: 'abcdef0' }, note: 'hello' }));
-    assert.equal(r.status, 202);
+  test('a version that is no release: answered, nothing written, not even its note', async () => {
+    for (let n = 0; n < 50; n++) {
+      const r = await post(report({ id: id(n), mdm: { version: `9.9.${n}`, build: 'abcdef0' }, note: 'hello' }));
+      assert.equal(r.status, 202);
+    }
     assert.equal(gh.issues.size, 0);
-    assert.equal(env.STATE.keys('held:').length, 1);
-    assert.equal(env.NOTES.keys('note:').length, 1);
+    assert.equal(env.DB.writes, 0);
+    assert.equal(env.INDEX.writes ?? 0, 0);
   });
 
   test('Android (no symbols published yet)', async () => {
@@ -202,6 +204,62 @@ describe('held, never posted', () => {
     );
     assert.equal(r.status, 202);
     assert.equal(gh.issues.size, 1);
+    assert.equal(env.DB.rows('SELECT id FROM held').length, 1);
+    // Its signature isn't left claimed: a report of it tomorrow opens the issue.
+    assert.equal(env.DB.rows('SELECT hash FROM signatures').length, 1);
+  });
+
+  test('held reports and notes are capped a day', async () => {
+    env.MAX_NEW_ISSUES_PER_DAY = '0';
+    env.MAX_HELD_PER_DAY = '2';
+    for (let n = 0; n < 5; n++) assert.equal((await post(report({ id: id(n) }))).status, 202);
+    assert.equal(env.DB.rows('SELECT id FROM held').length, 2);
+    env.MAX_NEW_ISSUES_PER_DAY = '20';
+    env.MAX_NOTES_PER_DAY = '3';
+    for (let n = 10; n < 16; n++) await post(report({ id: id(n), note: `note ${n}` }));
+    assert.equal(env.DB.rows('SELECT id FROM notes').length, 3);
+  });
+
+  test("while one report opens a signature's issue, another of it is asked to come back", async () => {
+    // The row a first report claims before it asks GitHub (db.js claim): one wins the insert.
+    const { sha256hex } = await import('../src/issues.js');
+    const { claim } = await import('../src/db.js');
+    const hash = (await sha256hex(report().signature)).slice(0, 32);
+    const nowSec = Math.floor(Date.now() / 1000);
+    const claimed = {
+      hash: await sha256hex(report().signature),
+      signature: report().signature,
+      kind: 'freeze',
+      issue: null,
+      count: 0,
+      first: '2026-12-06T00:00:00Z',
+      last: '2026-12-06T00:00:00Z',
+      firstVersion: '0.6.0',
+      firstSystem: 'Windows 11 (26100) x86_64',
+      firstStack: '  0: ntdll.dll + 0xa124',
+      versions: {},
+      systems: {},
+      renderers: {},
+      stacks: [],
+      fixed: null,
+      creating: nowSec,
+    };
+    assert.equal(await claim(env.DB, hash, claimed, nowSec), true);
+    assert.equal(await claim(env.DB, hash, claimed, nowSec), false);
+    assert.equal((await post(report({ id: id(1) }))).status, 503);
+    assert.equal(gh.issues.size, 0);
+    // A claim left by a report that never finished (2 minutes on) is taken over.
+    env.DB.db.prepare('UPDATE signatures SET record = ?').run(JSON.stringify({ ...claimed, creating: nowSec - 600 }));
+    assert.equal((await post(report({ id: id(2) }))).status, 200);
+    assert.equal(gh.issues.size, 1);
+  });
+
+  test('a busy day of one known problem costs two writes a report', async () => {
+    await post(report({ id: id(0) }));
+    const w = env.DB.writes;
+    for (let n = 1; n <= 20; n++) await post(report({ id: id(n) }));
+    assert.equal(env.DB.writes - w, 40);
+    assert.equal(env.INDEX.writes, 1);
   });
 });
 

@@ -4,6 +4,7 @@
 // checked fields only.
 
 import { KINDS, osLabel, rendererLabel } from './validate.js';
+import { claim, dropRecord, getRecord, hold, prune, putRecord, take } from './db.js';
 import { compareVersions } from './version.js';
 
 export async function sha256hex(s) {
@@ -82,30 +83,29 @@ export function renderBody(rec, env) {
   ].join('\n');
 }
 
-function today() {
-  return new Date().toISOString().slice(0, 10);
-}
-
 /**
- * File a checked report. Returns { status: 'filed', issue } or { status: 'held', why }.
- * `frames`: as checkFrames returned them.
+ * File a checked report. Returns { status: 'filed', issue }, { status: 'held', why } (past the
+ * daily cap of new issues) or { status: 'busy' } (another report of it is opening its issue:
+ * try later). `frames`: as checkFrames returned them.
  */
-export async function file(env, gh, report, frames, now = new Date().toISOString()) {
-  const hash = await sha256hex(report.signature);
-  const key = `sig:${hash.slice(0, 32)}`;
+export async function file(env, gh, report, frames, nowSec = Math.floor(Date.now() / 1000)) {
+  const db = env.DB;
+  const now = new Date(nowSec * 1000).toISOString();
+  const hash = (await sha256hex(report.signature)).slice(0, 32);
+  const fullHash = await sha256hex(report.signature);
   const system = osLabel(report.os, report.osVersion, report.arch);
   const renderer = rendererLabel(report.renderer);
   const stack = renderStack(frames);
   const sh = await stackHash(frames);
 
-  let rec = JSON.parse((await env.STATE.get(key)) ?? 'null');
+  let rec = await getRecord(db, hash);
+  if (rec && !rec.issue && nowSec - (rec.creating ?? 0) < 120) return { status: 'busy' };
   if (!rec) {
-    const found = await gh.findByMarker(marker(hash));
     rec = {
-      hash,
+      hash: fullHash,
       signature: report.signature,
       kind: report.kind,
-      issue: found,
+      issue: await gh.findByMarker(marker(fullHash)),
       count: 0,
       first: now,
       last: now,
@@ -118,6 +118,10 @@ export async function file(env, gh, report, frames, now = new Date().toISOString
       stacks: [],
       fixed: null,
     };
+    if (!rec.issue) {
+      // One report opens the issue: the one whose row went in. Others wait (503: MDM tries later).
+      if (!(await claim(db, hash, { ...rec, creating: nowSec }, nowSec))) return { status: 'busy' };
+    }
   }
 
   const news = [];
@@ -134,18 +138,17 @@ export async function file(env, gh, report, frames, now = new Date().toISOString
   if (!rec.stacks.includes(sh) && rec.stacks.length < 50) rec.stacks.push(sh);
 
   if (!rec.issue) {
-    const capKey = `cap:${today()}`;
-    const made = Number((await env.STATE.get(capKey)) ?? '0');
-    if (made >= Number(env.MAX_NEW_ISSUES_PER_DAY ?? 20)) {
-      await env.STATE.put(`held:${report.id}`, JSON.stringify({ why: 'daily cap', report, now }), {
-        expirationTtl: 30 * 86400,
-      });
+    if (!(await take(db, 'new', Number(env.MAX_NEW_ISSUES_PER_DAY ?? 20), nowSec))) {
+      await dropRecord(db, hash);
+      // Held for the maintainer, a few a day at most: past that, only answered.
+      if (await take(db, 'held', Number(env.MAX_HELD_PER_DAY ?? 50), nowSec)) await hold(db, report, 'daily cap', nowSec);
       return { status: 'held', why: 'daily cap' };
     }
-    await env.STATE.put(capKey, String(made + 1), { expirationTtl: 2 * 86400 });
     const issue = await gh.createIssue(titleFor(report), renderBody(rec, env), labelsFor(report));
     rec.issue = issue.number;
-    await env.STATE.put(key, JSON.stringify(rec));
+    delete rec.creating;
+    await putRecord(db, hash, rec, nowSec);
+    await prune(db, nowSec);
     return { status: 'filed', issue: rec.issue, opened: true };
   }
 
@@ -178,6 +181,6 @@ export async function file(env, gh, report, frames, now = new Date().toISOString
     else parts.push('', `Seen in MDM ${report.version} on ${system}.`);
     await gh.comment(rec.issue, parts.join('\n'));
   }
-  await env.STATE.put(key, JSON.stringify(rec));
+  await putRecord(db, hash, rec, nowSec);
   return { status: 'filed', issue: rec.issue, reopened };
 }

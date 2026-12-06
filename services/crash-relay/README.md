@@ -7,7 +7,7 @@ this Worker can post, with the App's private key kept in its secrets.
 
 ```
 MDM ──HTTPS POST /v1/report──▶ Worker ──checks──▶ GitHub App ──▶ one issue per signature
-                                  └─ the user's optional note ─▶ KV (private, never on GitHub)
+                                  └─ the user's optional note ─▶ D1 (private, never on GitHub)
 ```
 
 ## What it does with a report
@@ -18,7 +18,8 @@ MDM ──HTTPS POST /v1/report──▶ Worker ──checks──▶ GitHub App
    release's symbols, `MisterDownloadManager-<version>-functions-<platform>.json`
    (`tools/installer/symbols.py`). A frame in one of MDM's programs must fall inside one of its
    functions and name one of them; the signature must come from the stack. A version without
-   that file is no release: the report is **held** (202), never posted.
+   that file is no release: the answer is **held** (202), and nothing of it is kept, not even
+   its note, so made-up versions cost no write.
 3. **Files it** (`src/issues.js`): one issue per signature, found by a marker in its body.
    - The first report opens `[Automatic Crash Report] …`, `[Automatic Freeze Report] …` or
      `[Automatic Error Report] …`, labelled `bug`, `automatic report`, `crash report` /
@@ -32,8 +33,17 @@ MDM ──HTTPS POST /v1/report──▶ Worker ──checks──▶ GitHub App
    - Systems and renderers are shown in the Worker's own words (`Windows 11 (26100) x86_64`,
      `Direct3D 12 on NVIDIA`), never as sent.
 4. **Limits**: per sending address (the address is a rate-limit key only, never stored) and per
-   signature; a daily cap on new issues (`MAX_NEW_ISSUES_PER_DAY`), past which reports are held;
-   a report's random `id` is remembered for 30 days, so a replay changes nothing.
+   signature; a daily cap on new issues (`MAX_NEW_ISSUES_PER_DAY`), past which reports of real
+   releases are held for the maintainer (`MAX_HELD_PER_DAY` kept, the rest only answered); notes
+   kept only for reports that passed the release check (`MAX_NOTES_PER_DAY`); a report's random
+   `id` is remembered for 30 days, so a replay changes nothing. When a signature's first report
+   is opening its issue, another report of it gets 503 and comes back later: one issue each.
+5. **Storage that fits the free plans**: everything a report writes goes to D1 (two rows for a
+   report of a known problem: its signature's and its id's; free tier: 100,000 rows a day); the
+   counters are atomic (`INSERT … ON CONFLICT … WHERE n < cap RETURNING`). KV only caches each
+   release's function index, written once per release and platform (KV's free tier: 1,000
+   writes a day). Old rows are pruned as new issues open: replays and held reports after 30
+   days, notes after 180.
 
 Answers: `200 {"status":"filed","issue":N}`, `200 {"status":"duplicate",…}`,
 `202 {"status":"held"}`, `400 {"error":…}` (MDM doesn't send it again), `429`/`503` (MDM tries
@@ -90,7 +100,7 @@ node scripts/setup-labels.mjs        # with the maintainer's own gh login; exist
 ### 3. Cloudflare
 
 A Cloudflare API token (**My Profile → API Tokens → Create Token → Custom token**) with:
-**Account → Workers Scripts: Edit**, **Account → Workers KV Storage: Edit**,
+**Account → Workers Scripts: Edit**, **Account → Workers KV Storage: Edit**, **Account → D1: Edit**,
 **Account → Account Settings: Read**, and **Zone → Workers Routes: Edit** and **Zone → DNS: Edit**
 for misterdownloadmanager.com (the Custom Domain). The token that deployed the ratings service
 already has these, if it was kept. Then, in this folder:
@@ -98,8 +108,9 @@ already has these, if it was kept. Then, in this folder:
 ```
 npm ci
 $env:CLOUDFLARE_API_TOKEN = "<token>"; $env:CLOUDFLARE_ACCOUNT_ID = "<account id>"
-npx wrangler kv namespace create STATE      # put the id in wrangler.toml
-npx wrangler kv namespace create NOTES      # likewise
+npx wrangler d1 create mdm-crash-relay        # put its database_id in wrangler.toml
+npx wrangler d1 migrations apply mdm-crash-relay --remote
+npx wrangler kv namespace create INDEX       # put its id in wrangler.toml
 npx wrangler secret put GITHUB_APP_ID           # pasted when asked
 npx wrangler secret put GITHUB_APP_PRIVATE_KEY  # Get-Content <file>.pem -Raw | npx wrangler secret put GITHUB_APP_PRIVATE_KEY
 npx wrangler deploy
@@ -115,9 +126,8 @@ the `.pem` after storing it.
 Notes (the users' own words) and held reports never reach GitHub. With the token set as above:
 
 ```
-npx wrangler kv key list --binding NOTES --remote
-npx wrangler kv key get --binding NOTES --remote "note:<time>:<id>"
-npx wrangler kv key list --binding STATE --remote --prefix held:
+npx wrangler d1 execute mdm-crash-relay --remote --command "SELECT datetime(at, 'unixepoch') AS at, issue, signature, version, note FROM notes ORDER BY at DESC LIMIT 50"
+npx wrangler d1 execute mdm-crash-relay --remote --command "SELECT datetime(at, 'unixepoch') AS at, why, report FROM held ORDER BY at DESC LIMIT 50"
 ```
 
 Notes are kept 180 days, held reports 30.

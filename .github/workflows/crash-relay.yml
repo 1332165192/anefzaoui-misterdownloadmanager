@@ -1,5 +1,5 @@
 # MDM's crash relay (services/crash-relay/: a Cloudflare Worker that files crash reports): its tests,
-# on every change to it. They run the Worker with KV, GitHub and the releases stood in for, so
+# on every change to it. They run the Worker with D1 (node:sqlite), KV, GitHub and the releases stood in for, so
 # they need no packages and no Cloudflare account. Deploying is by hand (its README.md).
 name: Crash relay
 
