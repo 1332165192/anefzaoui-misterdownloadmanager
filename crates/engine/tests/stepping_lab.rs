@@ -177,20 +177,23 @@ async fn the_stepping_stays_under_the_setting_and_never_records_the_ceiling() {
     assert!(matches!(recorded, None | Some(2)), "recorded {recorded:?}");
 }
 
-/// One shared line (link_rate=4M): more connections bring nothing, so the stepping measures a
-/// best count below the user's 8 and keeps it in `hosts.json`. Read back as after a restart,
-/// confirmed by a second measurement, it bounds the next download.
+/// One shared line of 1 MiB/s that two connections of 512 KiB/s each already fill
+/// (rate=512K&link_rate=1M, slow enough for any machine to keep up with): more connections
+/// bring nothing, so the stepping measures a best count below the user's 8 and keeps it in
+/// `hosts.json`. Read back as after a restart, confirmed by a second measurement, it bounds the
+/// next download. (The file leaves room to judge a second step, should a busy moment make the
+/// first one look like it paid.)
 #[tokio::test]
 async fn a_measured_count_is_kept_on_disk_and_applied() {
-    let s = server("link_rate=4M").await;
+    let s = server("rate=512K&link_rate=1M").await;
     let dir = tempfile::tempdir().unwrap();
     let file = dir.path().join("hosts.json");
     let limits = Arc::new(HostLimits::open(file.clone()));
     let snap = run(
         &s,
-        "/gen/48M/a.bin?seed=65",
+        "/gen/24M/a.bin?seed=65",
         65,
-        48 << 20,
+        24 << 20,
         opts(&limits, 8, true),
     )
     .await;
@@ -209,9 +212,9 @@ async fn a_measured_count_is_kept_on_disk_and_applied() {
     assert_eq!(limits.optimal(&key(&s)), Some(best));
     let snap = run(
         &s,
-        "/gen/16M/b.bin?seed=66",
+        "/gen/8M/b.bin?seed=66",
         66,
-        16 << 20,
+        8 << 20,
         opts(&limits, 8, true),
     )
     .await;
