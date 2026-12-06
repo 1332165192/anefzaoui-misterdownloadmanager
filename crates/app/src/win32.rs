@@ -1937,6 +1937,52 @@ fn window_menu(hwnd: HWND, x: i32, y: i32, sizable: bool) {
     }
 }
 
+/// WM_NCPAINT for a resizable window framed by [`caption_less`]: the system's painting of its
+/// frame (`update`: 1 for all of it, else the region to paint, in screen coordinates), clipped
+/// to the frame round the client. Its top sizing band is the client's ([`sizable_client`]), and
+/// the system would paint over the drawn title bar there (#2624).
+///
+/// # Safety
+/// `hwnd` is our own window, subclassed by [`caption_less_proc`], on its thread; `update` and
+/// `lparam` are the message's own.
+unsafe fn paint_frame_round_client(hwnd: HWND, update: WPARAM, lparam: LPARAM) -> LRESULT {
+    use windows_sys::Win32::Foundation::POINT;
+    use windows_sys::Win32::Graphics::Gdi::{
+        ClientToScreen, CombineRgn, CreateRectRgn, HRGN, RGN_AND, RGN_DIFF,
+    };
+    use windows_sys::Win32::UI::WindowsAndMessaging::{GetClientRect, GetWindowRect, WM_NCPAINT};
+    // SAFETY: (the caller's) our own window; the regions are made, combined and deleted here,
+    // the message's own region only read.
+    unsafe {
+        let (mut window, mut client): (RECT, RECT) = (zeroed(), zeroed());
+        let mut at = POINT { x: 0, y: 0 };
+        if GetWindowRect(hwnd, &mut window) == 0
+            || GetClientRect(hwnd, &mut client) == 0
+            || ClientToScreen(hwnd, &mut at) == 0
+        {
+            return DefSubclassProc(hwnd, WM_NCPAINT, update, lparam);
+        }
+        let frame = CreateRectRgn(window.left, window.top, window.right, window.bottom);
+        let inside = CreateRectRgn(at.x, at.y, at.x + client.right, at.y + client.bottom);
+        if frame.is_null() || inside.is_null() {
+            for r in [frame, inside] {
+                if !r.is_null() {
+                    DeleteObject(r as _);
+                }
+            }
+            return DefSubclassProc(hwnd, WM_NCPAINT, update, lparam);
+        }
+        if update > 1 {
+            CombineRgn(frame, frame, update as HRGN, RGN_AND);
+        }
+        CombineRgn(frame, frame, inside, RGN_DIFF);
+        let res = DefSubclassProc(hwnd, WM_NCPAINT, frame as WPARAM, lparam);
+        DeleteObject(inside as _);
+        DeleteObject(frame as _);
+        res
+    }
+}
+
 /// A window framed by [`caption_less`]: it keeps its styles, the system frames it
 /// (WM_NCCALCSIZE as its styles say), and its drawn title bar is hit-tested as a caption: the
 /// buttons are the client's (egui), the icon the system menu's, the rest the caption (moved,
@@ -1959,9 +2005,9 @@ unsafe extern "system" fn caption_less_proc(
         DefWindowProcW, GetClientRect, HTMAXBUTTON, IsIconic, IsZoomed, NCCALCSIZE_PARAMS,
         PostMessageW, SC_CLOSE, SC_MAXIMIZE, SC_MINIMIZE, SC_RESTORE, STYLESTRUCT, SWP_HIDEWINDOW,
         SendMessageW, WINDOWPOS, WM_GETMINMAXINFO, WM_NCACTIVATE, WM_NCDESTROY, WM_NCLBUTTONDBLCLK,
-        WM_NCLBUTTONDOWN, WM_NCLBUTTONUP, WM_NCMOUSELEAVE, WM_NCMOUSEMOVE, WM_NCRBUTTONUP,
-        WM_STYLECHANGING, WM_SYSCOMMAND, WM_WINDOWPOSCHANGED, WM_WINDOWPOSCHANGING, WS_CAPTION,
-        WS_MINIMIZE,
+        WM_NCLBUTTONDOWN, WM_NCLBUTTONUP, WM_NCMOUSELEAVE, WM_NCMOUSEMOVE, WM_NCPAINT,
+        WM_NCRBUTTONUP, WM_STYLECHANGING, WM_SYSCOMMAND, WM_WINDOWPOSCHANGED, WM_WINDOWPOSCHANGING,
+        WS_CAPTION, WS_MINIMIZE,
     };
     const HT_MAX: LRESULT = HTMAXBUTTON as LRESULT;
     let kind = Drawn::of(data);
@@ -2095,6 +2141,16 @@ unsafe extern "system" fn caption_less_proc(
         }
         // Activation changes repaint the non-client area: with lParam -1 the system skips that.
         WM_NCACTIVATE => return unsafe { DefSubclassProc(hwnd, msg, wparam, -1) },
+        // The system paints a resizable window's sizing frame as its styles have it, the top
+        // band too, though that band is the client's here ([`sizable_client`], #2555): wherever
+        // the window's picture is drawn into its own surface (OpenGL, Mesa's llvmpipe), it
+        // painted Windows' frame colour over the top rows of the drawn title bar, until the bar
+        // was drawn again, and Metro's buttons, which hang from there, looked cut off (#2624).
+        // Its painting is kept to the frame round the client.
+        // SAFETY: our own window; for WM_NCPAINT, wParam is 1 (all of the frame) or the update
+        // region in screen coordinates, which stays the system's (Win32 contract); the regions
+        // made here are ours, deleted once the system has painted.
+        WM_NCPAINT if sizable => return unsafe { paint_frame_round_client(hwnd, wparam, lparam) },
         WM_SYSCOMMAND if (wparam & 0xFFF0) == SC_HIDE_TO_TRAY => {
             HIDE_ASKED.with(|s| {
                 if let Ok(mut s) = s.try_borrow_mut() {
