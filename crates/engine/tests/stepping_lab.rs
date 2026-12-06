@@ -1,7 +1,8 @@
 //! #1240, part 1, against the lab server: learning a host's best number of connections
 //! (`mdm_engine::stepping`) as a download does it. What these tests check holds however fast
 //! the machine is: the switch off changes nothing, the user's number stays the ceiling, a
-//! climb to that ceiling is never recorded, and what is measured is kept on disk and applied.
+//! climb to that ceiling is never recorded, nothing is learned under a speed limit, and what is
+//! measured is kept on disk and applied.
 //! The stepping's decisions themselves (which count it settles on for which speeds) are the
 //! unit tests' in `src/stepping.rs`, with time handed in.
 
@@ -152,6 +153,28 @@ async fn the_users_number_stays_the_ceiling() {
     )
     .await;
     assert_eq!(opened(&snap), 1);
+}
+
+/// Under a speed limit the speed measured would be the limit's, not the server's: with the
+/// switch on, nothing is stepped and nothing is recorded. (The gate is decided before the
+/// first connection, so this holds at any machine's speed.)
+#[tokio::test]
+async fn a_speed_limit_rules_the_learning_out() {
+    let s = server("rate=1M").await;
+    let limits = Arc::new(HostLimits::default());
+    let snap = run(
+        &s,
+        "/gen/16M/limited.bin?seed=67",
+        67,
+        16 << 20,
+        Options {
+            speed_limit: Some(4 << 20),
+            ..opts(&limits, 8, true)
+        },
+    )
+    .await;
+    assert!(!said(&snap, "learning its best"), "{:?}", snap.events);
+    assert_eq!(limits.recorded_optimal(&key(&s)), None);
 }
 
 /// Every connection capped on its own (rate=1M) and the user's 4: the stepping starts at 2 and
