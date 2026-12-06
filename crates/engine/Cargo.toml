@@ -40,6 +40,10 @@ sha1.workspace = true
 crc32fast.workspace = true
 # Files taken out of a ZIP on its server (src/remotezip.rs, #1775): Deflate (already in the tree).
 flate2.workspace = true
+# Content codings (src/coding.rs, #2643): Brotli and Zstandard bodies decoded once they have
+# arrived (both already in the tree: the app's catalogs, the browser-like connection's wreq).
+brotli-decompressor = "6.4.0"
+zstd = { version = "0.14.3", default-features = false }
 base64.workspace = true
 hex.workspace = true
 # Proxy auto-config scripts (src/pac.rs): QuickJS, built from C (no bindgen: its bindings come
@@ -101,6 +105,8 @@ proptest.workspace = true
 rcgen.workspace = true
 serde_json.workspace = true
 tempfile.workspace = true
+# Brotli bodies for the content coding tests (src/coding.rs; already in the tree: the app's build).
+brotli = "9.1.1"
 # The limiter's tests run on Tokio's paused clock (src/limiter.rs, #621).
 tokio = { workspace = true, features = ["test-util"] }
 

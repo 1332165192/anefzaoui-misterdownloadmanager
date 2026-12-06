@@ -5613,6 +5613,37 @@ for (const [id, url] of [
   assert.equal(natives(calls).length, 0, "nothing offered to MDM");
 }
 ok("#1345 Chromium: Telegram Web's service-worker downloads stay in the browser");
+// #2706: WeTransfer's Download button hands its service worker an address with the transfer's
+// details (`?id=`), which MDM asks WeTransfer's API with: offered to MDM. The worker's own key
+// (`/download/local-bartender/<key>`, an end-to-end encrypted transfer's) means nothing outside
+// this browser: the browser keeps it.
+{
+  const details = btoa(JSON.stringify({ apiBase: "/api/v4", transferId: "4c7e2b0f9d1a3e5b6c8d0f2a4b6c8e0a20261206081500", secret: "1a2b3c", intent: "entire_transfer" }));
+  const button = `https://wetransfer.com/download/local-bartender?id=${encodeURIComponent(details)}`;
+  const own = "https://wetransfer.com/download/local-bartender/0f1e2d3c-4b5a-6978-8796-a5b4c3d2e1f0";
+  const { api, calls, listeners } = fakeApi({ firefox: false });
+  load(api, false);
+  await settle();
+  const kept = [];
+  for (const [id, url] of [[95, button], [96, own]]) {
+    listeners.determining(
+      {
+        id,
+        url,
+        finalUrl: url,
+        referrer: "https://wetransfer.com/downloads/4c7e2b0f9d1a3e5b6c8d0f2a4b6c8e0a20261206081500/1a2b3c",
+        filename: "Lab transfer.zip",
+        totalBytes: 314_572_800,
+        mime: "application/octet-stream",
+      },
+      (value) => kept.push([url, value]),
+    );
+    await settle();
+  }
+  assert.deepEqual(natives(calls).map((m) => m.url), [button], "only the address with the transfer's details goes to MDM");
+  assert.ok(kept.some(([url, value]) => url === own && value), "the browser keeps the worker's own address");
+  ok("#2706 Chromium: WeTransfer's button address goes to MDM, the worker's own key stays in the browser");
+}
 // #2322: Drive's Print tab needs its PDF response, even when MDM normally takes PDFs.
 {
   const viewer = "https://doc-0a-1b.apps-viewer.googleusercontent.com/viewer/secure/pdf/page/print.pdf";

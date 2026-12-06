@@ -519,6 +519,14 @@
 #, machine
 	A queue downloads its files a few at a time, now or on a schedule. Add a download to one with Download later.	Ilara batek fitxategiak deskargatzen ditu, gutxi batzuk aldi berean, orain edo programatuta. Gehitu deskarga bat ilara batera «Deskargatu geroago» aukerarekin.
 #. text in crashui.rs
+#. crash report window, when the user chose to send crash reports automatically: what happens to this report
+#, machine
+	A report was saved. It goes to the developers by itself when you close this window, with your note if you write one. Nothing personal is sent.	Txostena gorde da. Leiho hau ixtean, automatikoki bidaliko zaie garatzaileei, oharren bat idatzi baduzu ohar horrekin batera. Ez da datu pertsonalik bidaltzen.
+#. text in crashui.rs
+#. crash report window, when Send automatically and Send manually are offered: what the report is
+#, machine
+	A report was saved. Sending it to the developers helps them fix this; you can read everything it holds below first.	Txostena gorde da. Garatzaileei bidaltzeak arazoa konpontzen lagunduko die; behean dakarren guztia irakur dezakezu lehenik.
+#. text in crashui.rs
 #. crash report window: what the report is and what Send does
 #, machine
 	A report was saved. Sending it to the developers on GitHub helps them fix this; you can read everything it holds below first. Nothing is sent by itself: Send opens the report form in your browser, filled in, for you to check and submit.	Txosten bat gorde da. GitHub-en garatzaileei bidaltzeak arazoa konpontzen laguntzen die; behean irakur dezakezu zer duen. Ez da ezer bere kabuz bidaltzen: Bidali botoiak txostenaren inprimakia irekitzen du zure arakatzailean, beteta, zuk egiaztatu eta bidal dezazun.
@@ -1647,6 +1655,10 @@
 #. tooltip of "Show downloads when the notification area icon is clicked": what the click on MDM's tray icon does when it is ticked and when not
 #, machine
 	Checked, a click on MDM's icon shows what is downloading, with Pause and Cancel, and a double click opens the window; unchecked, a click shows or hides the window	Markatuta badago, MDMren ikonoan klik egitean deskargatzen ari direnak erakutsiko dira, Pausatu eta Utzi aukerekin, eta klik bikoitza egitean leihoa irekiko da; markatu gabe badago, klik egitean leihoa erakutsi edo ezkutatuko da
+#. text in the Options window
+#. tooltip of "Send crash reports automatically": what is sent and what isn't, and what happens when unticked
+#, machine
+	Checked, a crash, freeze or internal error is reported to MDM's developers by itself: where in MDM's code it happened, and which MDM and system it ran on. Nothing personal. Unchecked, the crash report window offers to send each report from your browser	Hautatuta badago, hutsegiteak, blokeatzeak edo barne-erroreak berez jakinaraziko zaizkie MDM-ren garatzaileei: MDM-ren kodean non gertatu den eta zein MDM zein sistematik exekutatzen ari zen. Datu pertsonalik gabe. Desautatuta badago, hutsegite-txostenaren leihoak txosten bakoitza arakatzailetik bidaltzea proposatuko du
 #. text in the Options window
 #. tooltip of the close-setting: checked keeps MDM running when the window closes, in the notification area when available or else the taskbar; downloads continue; unchecked closing quits
 #, machine
@@ -3016,6 +3028,10 @@
 #, machine
 	Fetched once a day. Never added to private torrents.	Egunean behin eskuratzen da. Ez da inoiz torrent pribatuetan gehitzen.
 #. text in helpers.rs
+#. the first start's helpers window, where MDM downloads only ffmpeg (Windows 7)
+#, machine
+	ffmpeg is open source. MDM gets its own build with its own downloader and checks it against MDM's signed list before it runs. About 7 MB, once.	ffmpeg kode irekikoa da. MDM-k bere konpilazioa lortzen du bere deskargatzailearekin, eta MDM-ren zerrenda sinatuarekin egiaztatzen du exekutatu aurretik. 7 MB inguru, behin bakarrik.
+#. text in helpers.rs
 #. helper name and what it does (ffmpeg is a program's name)
 #, machine
 	ffmpeg: joins picture and sound	ffmpeg: irudia eta soinua batzen ditu
@@ -3192,6 +3208,10 @@
 #. Options → Archives → Link grabber, one line with two boxes: an FTP folder or a web server's folder listing ("Index of") given to Link grabber is read with its subfolders: {depth} is a number box (how many levels of subfolders, 3 at first; 0 is the folder's own files only), {types} a text box (file types such as ISO ZIP; empty for every type)
 #, machine
 	Folders: {depth} levels deep, types: {types}	Karpeta: {depth} maila sakon, motak: {types}
+#. text in crashui.rs
+#. crash report window: link that opens the GitHub issue the automatic report was filed as
+#, machine
+	Follow it on GitHub	Jarraitu GitHub-en
 #. text in phonesettings.rs
 #. the phone's Settings → Look: the theme that is light or dark as the phone is
 #, machine
@@ -4146,6 +4166,10 @@
 #. text in the Batch download window; text in batchphone.rs
 #, machine
 	Last file:	Azken fitxategia:
+#. text in the Options window
+#. Options → General, after "Send crash reports automatically": a link to the GitHub issue the last automatic crash report was filed as; {number} is the issue's number
+#, machine
+	Last report: #{number}	Azken txostena: #{number}
 #. text in the Options window
 #. column title: when the device last reached MDM
 #, machine
@@ -6339,6 +6363,10 @@
 #. text in helpers.rs
 #, machine
 	Reads a page and lists every quality the site offers, up to 4K, from YouTube, Vimeo and over a thousand other sites.	Orri bat irakurtzen du eta guneak eskaintzen dituen kalitate guztiak zerrendatzen ditu, 4K arte, YouTubetik, Vimeotik eta mila gune baino gehiagotatik.
+#. text in helpers.rs
+#. the first start's helpers window: yt-dlp's row where MDM has no copy of yt-dlp for this system (Windows 7, whose yt-dlp builds no longer start); the person can choose one that runs there
+#, machine
+	Reads a page and lists every quality the site offers. MDM has no copy of it for this system yet: choose one that runs here.	Orri bat irakurri eta guneak eskaintzen dituen kalitate guztiak zerrendatzen ditu. MDM-k oraindik ez du sistema honetarako bertsiorik: hautatu hemen funtzionatzen duen bat.
 #. message or event log entry in the main window
 #. event log entry: Reannounce failed, with the reason
 #. {error} = an error message (keep the braces as they are)
@@ -6488,6 +6516,10 @@
 #. the phone's Help page: under Report a problem
 #, machine
 	Report a problem	Arazo baten berri eman
+#. text in crashui.rs
+#. crash report window: the automatic report was filed on GitHub as this issue; {number} is the issue's number
+#, machine
+	Reported: #{number}.	Jakinarazita: #{number}.
 #. text in a download's Properties window
 #. a download's Connection settings on a phone: the title of the form of one request header
 #, machine
@@ -6764,6 +6796,14 @@
 #. window title when a server's HTTPS certificate is refused
 #, machine
 	Security Alert	Segurtasun-alerta
+#. text in crashui.rs
+#. crash report window link: back from what an automatic report sends to the whole report
+#, machine
+	See the report	Ikusi txostena
+#. text in crashui.rs
+#. crash report window link: shows exactly the data an automatic crash report sends
+#, machine
+	See what's sent	Ikusi zer bidaltzen den
 #. text in preview.rs
 #. the preview pane when no download is selected, under its title
 #, machine
@@ -6809,10 +6849,26 @@
 #. {size} = a file size such as "4.2 MB" (keep the braces as they are)
 #, machine
 	Selected: {files}, {size}	Hautatuta: {files}, {size}
+#. text in crashui.rs
+#. crash report window button: send this report to the developers now, and every report after it by itself (changed in Options → General)
+#, machine
+	Send automatically	Bidali automatikoki
+#. text in crashui.rs
+#. crash report window, under the note box, when Send automatically is offered: what an automatic report holds
+#, machine
+	Send automatically sends where in MDM's code this happened and which MDM and system it ran on, and your note privately. Nothing personal.	Bidalketa automatikoak MDMren kodean gertakaria non izan den, zein MDM eta sistema exekutatu diren eta zure oharra bidaltzen ditu modu pribatuan. Ez da datu pertsonalik bidaltzen.
+#. text in the Options window
+#. checkbox: MDM sends its crash, freeze and internal error reports to its developers by itself (the user agreed); unticked, the crash report window offers to send each one from the browser
+#, machine
+	Send crash reports automatically	Bidali krah-txostenak automatikoki
 #. text in the Options window
 #. Options → Remote → Send to devices: what the window does; "Remote" and "Pair a device" are MDM's page and button on the other device
 #, machine
 	Send downloads to a phone or another computer with MDM on this network. On it, turn on Remote and click Pair a device, then type its code here.	Bidali deskargak sare honetako telefono batera edo beste ordenagailu batera, MDM instalatuta badu. Gailu horretan, aktibatu Urrunekoa eta egin klik «Parekatu gailu bat» aukeran; ondoren, idatzi haren kodea hemen.
+#. text in crashui.rs
+#. crash report window button: send this report yourself, from your browser (GitHub's crash report form, or the issue already filed), as before automatic reports
+#, machine
+	Send manually	Bidali eskuz
 #. text in crashui.rs; text in phonesystem.rs
 #. crash report window button: open GitHub's crash report form filled in
 #, machine
@@ -6842,6 +6898,10 @@
 #. Options → Accounts: checkbox: magnet links and .torrent files go to the first account's service, which downloads them; MDM then downloads the files from it (no connections to peers)
 #, machine
 	Send torrents and magnet links to the first account instead of to peers	Bidali torrentak eta magnet estekak lehen kontura, parekoetara bidali beharrean
+#. text in crashui.rs
+#. crash report window: the automatic report is on its way to the developers
+#, machine
+	Sending the report…	Txostena bidaltzen…
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -6854,6 +6914,9 @@
 #. item in the Categories tree in phonetorrent.rs
 #, machine
 	sent	bidalita
+#. text in crashui.rs
+#, machine
+	Sent: the developers have it. Thank you.	Bidalita: garatzaileek jaso dute. Eskerrik asko.
 #. text in the Scheduler window
 #, machine
 	September	Iraila
@@ -7974,6 +8037,9 @@
 #. files kept appearing while the user was confirming a torrent start; stop rather than repeat questions indefinitely
 #, machine
 	The destination keeps changing. Stop changes to its files and try starting the torrent again.	Helmuga aldatzen jarraitzen du. Gelditu fitxategien aldaketak eta saiatu torrenta berriro abiarazten.
+#. text in crashui.rs
+#, machine
+	The developers' server couldn't be reached: the report waits, and is sent at a later start.	Ezin izan da garatzaileen zerbitzaria atzitu: txostena zain dago eta hurrengo abioan bidaliko da.
 #. text in the Add torrent window
 #. a magnet link's lookup, after 30 seconds: the DHT got no answer from anyone
 #, machine
@@ -8667,6 +8733,13 @@
 #. a download's Connection settings → Proxy: the proxy typed in the box beside
 #, machine
 	This proxy:	Proxy hau:
+#. text in crashui.rs
+#. crash report window: the crash relay didn't take the automatic report; the browser's way (Send on GitHub) is offered instead
+#, machine
+	This report couldn't be sent automatically: Send on GitHub sends it from your browser.	Ezin izan da txosten hau automatikoki bidali: Bidali GitHub bidez aukerak zure arakatzailetik bidaltzen du.
+#. text in crashui.rs
+#, machine
+	This report is sent automatically when you close this window.	Txosten hau automatikoki bidaliko da leiho hau ixtean.
 #. text in phonesystem.rs
 #. why a download failed (phone): the server can't resume it; Retry downloads it again from the start
 #, machine
@@ -8803,6 +8876,10 @@
 #. why Download Now is greyed in Download video: Part's To time isn't after its From time
 #, machine
 	To must come after From	Amaierak Hasieraren ondoren egon behar du
+#. text in helpers.rs
+#. the first start's helpers window, where MDM has no yt-dlp for the system (Windows 7): how to choose one; {path} = the menu, the window's button and the Helpers button that choose it, as the app names them (Tasks → Download video from a page... → Helpers... → Use another program...)
+#, machine
+	To save videos, choose a yt-dlp that runs here: {path}	Bideoak gordetzeko, aukeratu hemen exekutatzen den yt-dlp bat: {path}
 #. text in the Batch download window; text in batchphone.rs
 #, machine
 	To:	Nori:
@@ -9001,6 +9078,10 @@
 #. text in helpers.rs
 #, machine
 	Two free helpers make it work. Get them now, and saving a video is one click away when you find one.	Bi laguntzaile doakok funtzionatzen dute. Lortu itzazu orain, eta bideo bat gordetzea klik bakarrera egongo da bat aurkitzen duzunean.
+#. text in helpers.rs
+#. the first start's helpers window, where MDM has no yt-dlp of its own for the system (Windows 7): it downloads only ffmpeg, and the person chooses a yt-dlp that runs there
+#, machine
+	Two free helpers make it work. MDM gets ffmpeg for you; yt-dlp is one you choose yourself on this system.	Doako bi laguntzailerekin dabil. MDMek ffmpeg eskuratuko dizu; yt-dlp, berriz, zuk zeuk hautatu behar duzu sistema honetan.
 #. label in the Options window; text in the Options window; text in phoneoptions.rs
 #. Options → Proxy / Socks → Manual: label before the kind of proxy (HTTP, HTTPS, SOCKS5, SOCKS4)
 #, machine
@@ -9592,6 +9673,10 @@
 #. Options → Archives: a label before the list of where extracted files go
 #, machine
 	What an archive holds goes:	Artxibo batek daukana hona doa:
+#. text in crashui.rs
+#. crash report window: label above the exact data an automatic report sends (See what's sent)
+#, machine
+	What is sent automatically, exactly	Automatikoki bidaltzen dena, zehazki
 #. text in batchphone.rs
 #. the phone's Batch download: the heading over what the * in the address becomes
 #, machine
@@ -9794,6 +9879,10 @@
 #. a download's error: the signed-in Google account may not download this Drive file
 #, machine
 	your Google account has no access to this file, or its owner turned off downloading	zure Google kontuak ez du fitxategi honetarako sarbiderik, edo jabeak deskargatzea desgaitu du
+#. text in crashui.rs
+#. crash report window, under the note box when reports are sent automatically: the note isn't public
+#, machine
+	Your note stays private: only MDM's developer reads it, it is never posted on GitHub.	Zure oharra pribatua da: MDMren garatzaileak bakarrik irakurriko du, ez da inoiz GitHub-en argitaratuko.
 #. text in helpers.rs
 #. Video helpers: the person's own gallery-dl is too old and not used; {version} = its version, {oldest} = the oldest MDM can use
 #. {version} = a version number (keep the braces as they are)

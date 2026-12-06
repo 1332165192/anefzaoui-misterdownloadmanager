@@ -125,7 +125,7 @@ pub(crate) fn system_roots() -> Arc<Vec<CertificateDer<'static>>> {
 
 /// The system's verifier, with Mozilla's roots and `extra` also trusted (not on Android:
 /// `ftp::verifier`): Windows' and macOS' own (rustls-platform-verifier), which ask the system at
-/// each connection.
+/// each connection; in Windows 7's build, after Mozilla's roots ([`MozillaFirst`]).
 #[cfg(not(any(
     all(unix, not(target_os = "android"), not(target_vendor = "apple")),
     target_os = "android"
@@ -134,13 +134,17 @@ pub(crate) fn system_verifier(
     extra: &[Vec<u8>],
     provider: Arc<CryptoProvider>,
 ) -> Result<Arc<dyn ServerCertVerifier>, rustls::Error> {
-    let extra = extra.iter().map(|c| CertificateDer::from(c.clone()));
-    Ok(Arc::new(
-        rustls_platform_verifier::Verifier::new_with_extra_roots(
-            mozilla_roots().chain(extra),
-            provider,
-        )?,
-    ))
+    let more = extra.iter().map(|c| CertificateDer::from(c.clone()));
+    let system: Arc<dyn ServerCertVerifier> =
+        Arc::new(rustls_platform_verifier::Verifier::new_with_extra_roots(
+            mozilla_roots().chain(more),
+            provider.clone(),
+        )?);
+    // Windows 7's build: Mozilla's roots first, Windows second (#2659).
+    if cfg!(target_vendor = "win7") {
+        return Ok(Arc::new(MozillaFirst::new(extra, system, provider)?));
+    }
+    Ok(system)
 }
 
 /// The system's verifier, with Mozilla's roots and `extra` also trusted: on Linux and the BSDs
@@ -220,6 +224,144 @@ fn configure_with(builder: reqwest::ClientBuilder, extra: &[Vec<u8>]) -> reqwest
         // out): reqwest's own, as before.
         Err(_) => builder,
     }
+}
+
+/// Windows 7's build (#2659): a server is checked with Mozilla's roots first, by rustls' own
+/// verifier (Mozilla's name constraints kept), and only one they can't vouch for goes to Windows
+/// (`system`: the system's verifier, with Mozilla's roots besides, as everywhere else): a root of
+/// the person's own (a company's, an antivirus's HTTPS inspection) or a chain whose intermediate
+/// the server didn't send, which Windows fetches.
+///
+/// Windows 7 checks each chain against the root list Windows Update publishes, downloaded again
+/// for every chain (`authrootstl.cab`, ten seconds at most), with the root of the list's signer
+/// (Microsoft Root Certificate Authority 2010, fifteen at most). A Windows 7 without that root
+/// (one that never had its root updates; the VM's: no update at all) never accepts the list, so
+/// nothing is kept and the downloads start again at the next chain, the next connection and the
+/// next start: 54 s before the first byte of GitHub's API on such a VM, 75 s for a second
+/// process, so Check for updates failed. Firefox checks with its own roots on Windows 7 for the
+/// same reason; Linux's verifier does as this does (rustls' own, with the system's roots).
+/// What Windows adds and this path doesn't: asking the certificate authority whether the
+/// server's certificate was revoked, and Windows' list of distrusted certificates, which on
+/// such a Windows 7 is as old as its root list; Mozilla removes the roots it distrusts.
+#[cfg_attr(not(any(target_vendor = "win7", test)), allow(dead_code))]
+#[derive(Debug)]
+pub(crate) struct MozillaFirst {
+    mozilla: Arc<rustls::client::WebPkiServerVerifier>,
+    system: Arc<dyn ServerCertVerifier>,
+}
+
+#[cfg_attr(not(any(target_vendor = "win7", test)), allow(dead_code))]
+impl MozillaFirst {
+    /// Mozilla's roots and `extra` (the tests' own CA) first, then `system`.
+    pub(crate) fn new(
+        extra: &[Vec<u8>],
+        system: Arc<dyn ServerCertVerifier>,
+        provider: Arc<CryptoProvider>,
+    ) -> Result<Self, rustls::Error> {
+        let mut roots = rustls::RootCertStore::empty();
+        roots.extend(webpki_roots::TLS_SERVER_ROOTS.iter().cloned());
+        for c in extra {
+            roots.add(CertificateDer::from(c.clone()))?;
+        }
+        let mozilla =
+            rustls::client::WebPkiServerVerifier::builder_with_provider(Arc::new(roots), provider)
+                .build()
+                .map_err(|e| rustls::Error::General(e.to_string()))?;
+        Ok(Self { mozilla, system })
+    }
+}
+
+impl ServerCertVerifier for MozillaFirst {
+    fn verify_server_cert(
+        &self,
+        end_entity: &CertificateDer<'_>,
+        intermediates: &[CertificateDer<'_>],
+        server_name: &ServerName<'_>,
+        ocsp_response: &[u8],
+        now: UnixTime,
+    ) -> Result<ServerCertVerified, rustls::Error> {
+        match self.mozilla.verify_server_cert(
+            end_entity,
+            intermediates,
+            server_name,
+            ocsp_response,
+            now,
+        ) {
+            Ok(verified) => Ok(verified),
+            // What Windows would say too, without asking it (which takes as long as an accepted
+            // chain did before).
+            Err(e) if own_fault(&e, end_entity, now) => Err(e),
+            // A chain Mozilla's roots can't vouch for: Windows' answer, and its reason, as before.
+            Err(_) => self.system.verify_server_cert(
+                end_entity,
+                intermediates,
+                server_name,
+                ocsp_response,
+                now,
+            ),
+        }
+    }
+
+    fn verify_tls12_signature(
+        &self,
+        message: &[u8],
+        cert: &CertificateDer<'_>,
+        dss: &DigitallySignedStruct,
+    ) -> Result<HandshakeSignatureValid, rustls::Error> {
+        self.system.verify_tls12_signature(message, cert, dss)
+    }
+
+    fn verify_tls13_signature(
+        &self,
+        message: &[u8],
+        cert: &CertificateDer<'_>,
+        dss: &DigitallySignedStruct,
+    ) -> Result<HandshakeSignatureValid, rustls::Error> {
+        self.system.verify_tls13_signature(message, cert, dss)
+    }
+
+    fn supported_verify_schemes(&self) -> Vec<SignatureScheme> {
+        self.system.supported_verify_schemes()
+    }
+}
+
+/// Whether `e`, rustls' own verifier's refusal ([`MozillaFirst`]), is about the server's own
+/// certificate, which Windows would refuse for the same reason: for another name (checked only
+/// once a chain to a trusted root was built), or expired or not valid yet by its own dates (an
+/// expired intermediate the server sent is another matter: Windows may find a newer one).
+#[cfg_attr(not(any(target_vendor = "win7", test)), allow(dead_code))]
+fn own_fault(e: &rustls::Error, end_entity: &CertificateDer<'_>, now: UnixTime) -> bool {
+    use rustls::CertificateError as C;
+    let rustls::Error::InvalidCertificate(c) = e else {
+        return false;
+    };
+    let dates = || inspect_cert(end_entity.as_ref());
+    let today = date_of(now);
+    match c {
+        C::NotValidForName | C::NotValidForNameContext { .. } => true,
+        // The dates are days: a certificate that ends or starts today goes to Windows.
+        C::Expired | C::ExpiredContext { .. } => dates().not_after.is_some_and(|end| end < today),
+        C::NotValidYet | C::NotValidYetContext { .. } => {
+            dates().not_before.is_some_and(|start| start > today)
+        }
+        _ => false,
+    }
+}
+
+/// `now`'s date (UTC), as [`inspect_cert`] writes a certificate's: `YYYY-MM-DD`.
+#[cfg_attr(not(any(target_vendor = "win7", test)), allow(dead_code))]
+fn date_of(now: UnixTime) -> String {
+    // Days since 1970-01-01 to the civil date (Howard Hinnant's `civil_from_days`).
+    let z = (now.as_secs() / 86_400) as i64 + 719_468;
+    let era = z.div_euclid(146_097);
+    let doe = z.rem_euclid(146_097);
+    let yoe = (doe - doe / 1_460 + doe / 36_524 - doe / 146_096) / 365;
+    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+    let mp = (5 * doy + 2) / 153;
+    let day = doy - (153 * mp + 2) / 5 + 1;
+    let month = if mp < 10 { mp + 3 } else { mp - 9 };
+    let year = yoe + era * 400 + i64::from(month <= 2);
+    format!("{year:04}-{month:02}-{day:02}")
 }
 
 /// A client configuration for a system without certificates: every server is refused.
@@ -1084,6 +1226,190 @@ mod tests {
                 .unwrap_err();
             assert_eq!(certificate_problem(&e), Some(want), "{cert:?}: {e:?}");
         }
+    }
+
+    /// A verifier that counts the certificates it is asked about, then asks `inner`.
+    #[derive(Debug)]
+    struct Counted {
+        inner: Arc<dyn ServerCertVerifier>,
+        asked: Arc<std::sync::atomic::AtomicUsize>,
+    }
+
+    impl ServerCertVerifier for Counted {
+        fn verify_server_cert(
+            &self,
+            end_entity: &CertificateDer<'_>,
+            intermediates: &[CertificateDer<'_>],
+            server_name: &ServerName<'_>,
+            ocsp_response: &[u8],
+            now: UnixTime,
+        ) -> Result<ServerCertVerified, rustls::Error> {
+            self.asked.fetch_add(1, Ordering::SeqCst);
+            self.inner.verify_server_cert(
+                end_entity,
+                intermediates,
+                server_name,
+                ocsp_response,
+                now,
+            )
+        }
+
+        fn verify_tls12_signature(
+            &self,
+            message: &[u8],
+            cert: &CertificateDer<'_>,
+            dss: &DigitallySignedStruct,
+        ) -> Result<HandshakeSignatureValid, rustls::Error> {
+            self.inner.verify_tls12_signature(message, cert, dss)
+        }
+
+        fn verify_tls13_signature(
+            &self,
+            message: &[u8],
+            cert: &CertificateDer<'_>,
+            dss: &DigitallySignedStruct,
+        ) -> Result<HandshakeSignatureValid, rustls::Error> {
+            self.inner.verify_tls13_signature(message, cert, dss)
+        }
+
+        fn supported_verify_schemes(&self) -> Vec<SignatureScheme> {
+            self.inner.supported_verify_schemes()
+        }
+    }
+
+    /// A client whose servers [`MozillaFirst`] checks: `mozilla` added to Mozilla's roots, then
+    /// the system's verifier trusting `system` besides, counted in `asked`.
+    fn mozilla_first(
+        mozilla: &[Vec<u8>],
+        system: &[Vec<u8>],
+        asked: &Arc<std::sync::atomic::AtomicUsize>,
+    ) -> reqwest::Client {
+        let system = Arc::new(Counted {
+            // The system's verifier as everywhere but in Windows 7's build (where it is this
+            // test's subject): rustls-platform-verifier with Mozilla's roots and `system` besides.
+            inner: Arc::new(
+                rustls_platform_verifier::Verifier::new_with_extra_roots(
+                    mozilla_roots().chain(system.iter().map(|c| CertificateDer::from(c.clone()))),
+                    provider(),
+                )
+                .unwrap(),
+            ),
+            asked: asked.clone(),
+        });
+        let verifier = Arc::new(MozillaFirst::new(mozilla, system, provider()).unwrap());
+        let config = rustls::ClientConfig::builder_with_provider(provider())
+            .with_safe_default_protocol_versions()
+            .unwrap()
+            .dangerous()
+            .with_custom_certificate_verifier(verifier)
+            .with_no_client_auth();
+        reqwest::Client::builder()
+            .tls_backend_preconfigured(config)
+            .build()
+            .unwrap()
+    }
+
+    /// #2659: Windows 7's build checks with Mozilla's roots first (the lab's test CA stands for
+    /// one of them) and doesn't ask Windows about a chain they vouch for, which on a Windows 7
+    /// without its root updates cost 20-75 s a connection. A chain only the system trusts (a
+    /// company's root) still goes through, from the system. A bad certificate is still refused
+    /// for its own reason: expired or for another name without asking Windows, which would say
+    /// the same; self-signed (a root nobody here has) by Windows.
+    #[tokio::test]
+    async fn mozilla_first_asks_the_system_only_what_mozilla_cant_vouch_for() {
+        use mdm_labserver::Cert;
+        use std::sync::atomic::AtomicUsize;
+        let good = LabServer::start(Config {
+            tls: true,
+            ..Config::default()
+        })
+        .await
+        .unwrap();
+        let url = format!("https://localhost:{}/gen/16K", good.addr().port());
+        let ca = good.ca_der().unwrap();
+        let get = |client: reqwest::Client, url: String| async move {
+            client.get(&url).send().await?.bytes().await
+        };
+
+        // A root Mozilla's list has: the system is never asked.
+        let asked = Arc::new(AtomicUsize::new(0));
+        let body = get(
+            mozilla_first(std::slice::from_ref(&ca), &[], &asked),
+            url.clone(),
+        )
+        .await
+        .unwrap();
+        assert_eq!(body.len(), 16 * 1024);
+        assert_eq!(asked.load(Ordering::SeqCst), 0);
+
+        // A root only the system has: asked, and it trusts it.
+        let asked = Arc::new(AtomicUsize::new(0));
+        let body = get(
+            mozilla_first(&[], std::slice::from_ref(&ca), &asked),
+            url.clone(),
+        )
+        .await
+        .unwrap();
+        assert_eq!(body.len(), 16 * 1024);
+        assert_eq!(asked.load(Ordering::SeqCst), 1);
+
+        // Neither has it: the system's refusal.
+        let asked = Arc::new(AtomicUsize::new(0));
+        let e = get(mozilla_first(&[], &[], &asked), url.clone())
+            .await
+            .unwrap_err();
+        assert_eq!(
+            certificate_problem(&e),
+            Some(CertProblem::Untrusted),
+            "{e:?}"
+        );
+        assert_eq!(asked.load(Ordering::SeqCst), 1);
+
+        // Bad certificates under a root both trust: refused, each for its own reason, the
+        // system asked only about the one Mozilla's roots can't vouch for.
+        for (cert, want, system_asked) in [
+            (Cert::Expired, CertProblem::Expired, 0),
+            (Cert::SelfSigned, CertProblem::Untrusted, 1),
+            (Cert::WrongName, CertProblem::WrongName, 0),
+        ] {
+            let lab = LabServer::start(Config {
+                tls: true,
+                cert,
+                ..Config::default()
+            })
+            .await
+            .unwrap();
+            let url = format!("https://localhost:{}/gen/16K", lab.addr().port());
+            let ca = lab.ca_der().unwrap();
+            let asked = Arc::new(AtomicUsize::new(0));
+            let e = get(
+                mozilla_first(std::slice::from_ref(&ca), std::slice::from_ref(&ca), &asked),
+                url,
+            )
+            .await
+            .unwrap_err();
+            assert_eq!(certificate_problem(&e), Some(want), "{cert:?}: {e:?}");
+            assert_eq!(asked.load(Ordering::SeqCst), system_asked, "{cert:?}");
+        }
+    }
+
+    /// A certificate's dates are compared with today's as [`inspect_cert`] writes them.
+    #[test]
+    fn dates_are_written_as_certificates_dates() {
+        assert_eq!(
+            date_of(UnixTime::since_unix_epoch(std::time::Duration::ZERO)),
+            "1970-01-01"
+        );
+        let at = |secs: u64| {
+            date_of(UnixTime::since_unix_epoch(std::time::Duration::from_secs(
+                secs,
+            )))
+        };
+        assert_eq!(at(951_782_400), "2000-02-29");
+        assert_eq!(at(1_609_459_199), "2020-12-31");
+        assert_eq!(at(1_609_459_200), "2021-01-01");
+        assert_eq!(at(1_796_515_200), "2026-12-06");
+        assert_eq!(at(4_107_542_400), "2100-03-01");
     }
 
     /// The fallback is Mozilla's whole list, every certificate of which this system's verifier

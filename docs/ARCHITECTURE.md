@@ -70,7 +70,9 @@ the overlap check, the digest; a file that changed on the server fails as `FileC
 A download's first request (`get`) follows redirects and the pages that lead on to a file by
 themselves (a waiting page's refresh). Sites whose links aren't the file's address have a module
 in `sites/` (Google Drive: `sites/gdrive.rs`, its shared folders' pages read there and listed by `hub.rs`; MediaFire: `sites/mediafire.rs`; Rapidgator:
-`sites/rapidgator.rs`; LuluStream: `sites/lulustream.rs`): it turns the link into the file's
+`sites/rapidgator.rs`; LuluStream: `sites/lulustream.rs`; WeTransfer: `sites/wetransfer.rs`, whose
+transfer pages and Download button addresses are turned into the file's signed address by its API,
+`download::wetransfer_file`): it turns the link into the file's
 address, reads the site's own pages (a confirmation form, a download button, an error page),
 names its refusals (`Error::Refused`) and,
 where the file's addresses expire, the page that gives a fresh one (`sites::origin`, asked again
@@ -83,7 +85,8 @@ answer as a page; a site that answers with its form again is posted again after 
 pause (`FORM_REPOST_PAUSE`), up to `MAX_FORM_POSTS`, and then refuses in the site's name
 (`sites::form_refused`). The lab server
 plays such a site on its real host names for the end-to-end tests (`labserver/src/drive.rs`,
-`labserver/src/mediafire.rs`, `labserver/src/rapidgator.rs`, `labserver/src/lulustream.rs`).
+`labserver/src/mediafire.rs`, `labserver/src/rapidgator.rs`, `labserver/src/lulustream.rs`,
+`labserver/src/wetransfer.rs`).
 
 FTP and FTPS (`ftp.rs`) go through the same planner, workers and state: a segment is `REST` +
 `RETR` on a control session instead of a ranged `GET`, `SIZE` and `MDTM` stand in for the

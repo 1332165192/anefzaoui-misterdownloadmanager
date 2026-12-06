@@ -35,6 +35,13 @@ const MAX_FRAMES: usize = 48;
 pub const MAX_NOTE: usize = 1000;
 /// Reports older than this in the outbox are dropped unsent.
 const OUTBOX_DAYS: u64 = 30;
+/// A report the relay couldn't take (offline, busy, no answer) is tried this many times (at
+/// each start, and when a report window closes), then dropped unsent.
+pub const MAX_TRIES: u32 = 10;
+/// How long one report's answer is waited for; past it, it is tried again later.
+const SEND_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(30);
+/// How many filed reports [`reported`] remembers.
+const REPORTED_KEPT: usize = 20;
 
 /// Everything an automatic report sends.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -152,7 +159,14 @@ pub fn payload(made: &Made, id: &str, release: bool) -> Result<Payload, NotSent>
         _ => return Err(NotSent::Shape("processor")),
     };
     let frames = frames(made.key_frames());
-    let signature = made.signature.clone();
+    // A panic's place in the source as a Windows build writes it ("crates\app\src\list.rs:120")
+    // goes with forward slashes: the relay takes no `\`, and one problem keeps one signature on
+    // every system.
+    let signature = if kind == "panic" {
+        made.signature.replace('\\', "/")
+    } else {
+        made.signature.clone()
+    };
     if !signature_fits(kind, &signature, &frames) {
         return Err(NotSent::Shape("signature"));
     }
@@ -518,7 +532,41 @@ pub async fn send(http: &reqwest::Client, url: &str, p: &Payload) -> Outcome {
     }
 }
 
-/// Send every report waiting in the outbox; each answered one leaves it. Reports older than 30
+/// Whether reports wait in the outbox (a cheap look, before any network is set up).
+pub fn waiting(data: &Path) -> bool {
+    std::fs::read_dir(outbox(data)).is_ok_and(|mut d| {
+        d.any(|e| e.is_ok_and(|e| e.path().extension().is_some_and(|x| x == "json")))
+    })
+}
+
+/// Drop every report waiting (automatic reports were turned off: what waits isn't sent).
+pub fn clear_outbox(data: &Path) {
+    if let Ok(entries) = std::fs::read_dir(outbox(data)) {
+        for e in entries.flatten() {
+            let _ = std::fs::remove_file(e.path());
+        }
+    }
+}
+
+/// The tries counted beside a waiting report (`<id>.tries`).
+fn tries_file(report: &Path) -> PathBuf {
+    report.with_extension("tries")
+}
+
+fn tries(report: &Path) -> u32 {
+    std::fs::read_to_string(tries_file(report))
+        .ok()
+        .and_then(|t| t.trim().parse().ok())
+        .unwrap_or(0)
+}
+
+fn drop_report(report: &Path) {
+    let _ = std::fs::remove_file(report);
+    let _ = std::fs::remove_file(tries_file(report));
+}
+
+/// Send every report waiting in the outbox; each answered one leaves it. A report the relay
+/// couldn't take now stays for a later try, [`MAX_TRIES`] times at most; reports older than 30
 /// days are dropped unsent. The answers, by report id.
 pub async fn flush(data: &Path, http: &reqwest::Client, url: &str) -> Vec<(String, Outcome)> {
     let mut out = Vec::new();
@@ -540,18 +588,91 @@ pub async fn flush(data: &Path, http: &reqwest::Client, url: &str) -> Vec<(Strin
         let p: Option<Payload> = std::fs::read(&path)
             .ok()
             .and_then(|b| serde_json::from_slice(&b).ok());
-        let Some(p) = p.filter(|_| !old) else {
-            let _ = std::fs::remove_file(&path);
+        let Some(p) = p.filter(|_| !old && tries(&path) < MAX_TRIES) else {
+            drop_report(&path);
             continue;
         };
-        let o = send(http, url, &p).await;
-        if !matches!(o, Outcome::Later(_)) {
-            let _ = std::fs::remove_file(&path);
+        let o = tokio::time::timeout(SEND_TIMEOUT, send(http, url, &p))
+            .await
+            .unwrap_or_else(|_| Outcome::Later("no answer".into()));
+        if matches!(o, Outcome::Later(_)) {
+            let n = tries(&path) + 1;
+            if n >= MAX_TRIES {
+                tracing::warn!("automatic report {}: dropped after {n} tries", p.id);
+                drop_report(&path);
+            } else {
+                let _ = std::fs::write(tries_file(&path), n.to_string());
+            }
+        } else {
+            drop_report(&path);
+        }
+        if let Outcome::Filed(Some(issue)) = o {
+            remember_reported(data, &p, issue);
         }
         tracing::info!("automatic report {}: {o:?}", p.id);
         out.push((p.id, o));
     }
     out
+}
+
+/// [`flush`] for at most `limit`; None when the time ran out (a report cut off in the middle
+/// waits for a later try: the relay drops a report it has already seen).
+pub async fn flush_within(
+    data: &Path,
+    http: &reqwest::Client,
+    url: &str,
+    limit: std::time::Duration,
+) -> Option<Vec<(String, Outcome)>> {
+    tokio::time::timeout(limit, flush(data, http, url))
+        .await
+        .ok()
+}
+
+// ---- What was filed ----------------------------------------------------------------------
+
+/// A report the relay filed, with its issue for the user to follow.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Reported {
+    pub id: String,
+    pub signature: String,
+    pub issue: u64,
+    /// When (Unix seconds).
+    pub at: i64,
+}
+
+fn reported_file(data: &Path) -> PathBuf {
+    crate::monitor::crashes_dir(data).join("reported.json")
+}
+
+/// The reports filed lately, the newest last.
+pub fn reported(data: &Path) -> Vec<Reported> {
+    std::fs::read(reported_file(data))
+        .ok()
+        .and_then(|b| serde_json::from_slice(&b).ok())
+        .unwrap_or_default()
+}
+
+fn remember_reported(data: &Path, p: &Payload, issue: u64) {
+    let mut all = reported(data);
+    all.retain(|r| r.id != p.id);
+    all.push(Reported {
+        id: p.id.clone(),
+        signature: p.signature.clone(),
+        issue,
+        at: chrono::Utc::now().timestamp(),
+    });
+    let skip = all.len().saturating_sub(REPORTED_KEPT);
+    let _ = write_atomic(
+        &reported_file(data),
+        serde_json::to_string(&all[skip..])
+            .unwrap_or_default()
+            .as_bytes(),
+    );
+}
+
+/// A filed report's issue on GitHub.
+pub fn issue_url(issue: u64) -> String {
+    format!("https://github.com/{}/issues/{issue}", crate::github::REPO)
 }
 
 #[cfg(test)]
