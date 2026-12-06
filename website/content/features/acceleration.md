@@ -53,6 +53,18 @@ headers, proxy and connections, and MDM still checks the file is the same one be
 **Allow more than 32 connections** in **Options → Connection** raises the limit to 128 per
 download, for server exceptions too. The command line's `-c` takes 1 to 128.
 
+## Each server's best number of connections
+
+<!--@coming 0.6.0-->
+
+More connections aren't always faster: many servers give 2 connections the same speed as 8. Tick
+**Learn the best number of connections for each server** in **Options → Connection** (off by
+default) and MDM measures it: a large file from a server it doesn't know yet starts with 2
+connections and adds more while that makes it faster. Once two downloads agree, that server's
+next ones start with its best number, never more than yours. Nothing is measured under a speed
+limit or while another download runs, and turning the option off forgets what was learned. [How
+it works](/help/connections-and-speed.html#learning-each-servers-best-number-of-connections).
+
 ## Resume that survives a crash
 
 MDM saves how far each part has got as it goes. A download picks up where it stopped after you
