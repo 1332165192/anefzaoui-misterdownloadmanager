@@ -2934,6 +2934,9 @@ These ship in a later version, when they're ready.
   problem as one GitHub issue, kept up to date, with nothing personal in it; the relay and the
   per-release function index it checks stacks against are in review, the app's side comes next
   ([#2707](https://github.com/anefzaoui/misterdownloadmanager/issues/2707))
+  problem as one GitHub issue, kept up to date, with nothing personal in it; the report MDM
+  would send and its checks are in review, the question, "See what's sent" and the Options switch
+  come next ([#2707](https://github.com/anefzaoui/misterdownloadmanager/issues/2707))
 - ✅ Tests: `tools/extension/e2e.mjs` writes a marker file when creating its `E2E_WORK` folder, refuses to delete a non-empty folder without it, and rejects drive roots, the repository and user folders ([#2639](https://github.com/anefzaoui/misterdownloadmanager/issues/2639))
 - ✅ Tests: the Android emulator test installs the next edition only once Android has let go of the last one's files in the Download folder, so its first download is no longer refused at the end ("Operation not permitted") when Android gets to that late
 - ✅ Tests: the check that selectable read-only lines are named by their row compares the lines, not the order the accessibility update lists them in, which differs on 32-bit Windows
