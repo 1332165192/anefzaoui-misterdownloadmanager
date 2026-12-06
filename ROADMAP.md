@@ -583,6 +583,7 @@ Bug fixes from the first days of 0.5.0, a Safari extension, and more file types.
 
 Everything below ships together, in version 0.6.0, the next release.
 
+- ✅ Extracting keeps files and folders whose names are 231 to 255 characters long instead of deleting them as unsafe ([#2754](https://github.com/anefzaoui/misterdownloadmanager/pull/2754))
 - ✅ Linux: the window no longer stops answering at start on a slow disk: the debrid accounts'
   connection is set up off the window's thread (none without an account), and the system's
   certificates are read once and kept instead of for every connection
