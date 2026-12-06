@@ -1414,14 +1414,14 @@ impl AddUrl {
                         o.y + y + 3.0,
                         winui::BG(),
                     );
-                    winui::fit(
+                    winui::select_fit(
                         ui,
-                        &p,
                         o.x + x,
                         o.y + y,
                         e,
                         red,
                         o.x + right,
+                        false,
                         "add-url-error",
                     );
                 }
@@ -2918,17 +2918,15 @@ impl FileInfo {
                         winui::group_box(&p, group.translate(v), Some((o.x + 104.0, gap_end)));
                     }
                     winui::checkbox(ui, o + lay.remember, &mut self.remember, &caption, true);
-                    let mut folder = format!(
+                    let folder = format!(
                         "{}\\",
                         display_path(&self.folder_of(self.category)).trim_end_matches('\\')
                     );
                     let folder_rc = lay.folder.translate(v);
-                    // Read-only, and not a password box: bool::default() for both flags.
+                    // Greyed as IDM shows it, and still selected and copied (D2527).
                     let folder_resp =
-                        winui::edit(ui, folder_rc, &mut folder, bool::default(), bool::default());
+                        winui::readonly_greyed(ui, folder_rc, &folder, "remembered-folder");
                     winui::name(&folder_resp, crate::i18n::t("Category folder"));
-                    // Greyed as IDM shows it, and still copyable.
-                    winui::copyable(ui, folder_rc, "remembered-folder", &folder, false);
 
                     // i18n: noun: label before a free-text box describing the file
                     lay.description_label
@@ -2989,9 +2987,16 @@ impl FileInfo {
                         }
                         Some(Err(reason)) => {
                             let text = reason.text();
-                            let (rect, cut) =
-                                winui::text_fit(&p, sx, sy, text, winui::ERROR(), o.x + lay.right);
-                            winui::copyable(ui, rect, own("file-info-failed"), text, cut);
+                            winui::select_fit(
+                                ui,
+                                sx,
+                                sy,
+                                text,
+                                winui::ERROR(),
+                                o.x + lay.right,
+                                false,
+                                own("file-info-failed"),
+                            );
                         }
                     }
 
@@ -3083,15 +3088,16 @@ impl FileInfo {
                             winui::TEXT()
                         };
                         let w = winui::text_width(&p, &line).min(92.0 + wide);
-                        let (at, cut) = winui::text_fit(
-                            &p,
+                        winui::select_fit(
+                            ui,
                             o.x + lay.size.x - w / 2.0,
                             o.y + lay.size.y + 15.0,
                             &line,
                             color,
                             o.x + 562.0 + wide,
+                            false,
+                            own("file-info-free"),
                         );
-                        winui::copyable(ui, at, own("file-info-free"), &line, cut);
                     }
                     // As wide as its label in this language (#192), around the column's centre, from
                     // 8 px after the group box (it ends at 462) to the window's edge.
@@ -3755,24 +3761,38 @@ struct FileInfoLayout {
 impl FileInfoLayout {
     fn desktop(wide: f32, cx: f32, dy: f32) -> Self {
         let o = Pos2::ZERO;
-        let label = |x, y| LabelAt { x, y, right: true };
+        // A label beside its box shares the box's text baseline (winui::label_beside).
+        let label = |x, beside: egui::Rect| LabelAt {
+            x,
+            y: winui::label_beside(beside),
+            right: true,
+        };
+        let url = r(o, 96.0, 5.0, 366.0, 23.0);
+        let category = r(o, 96.0, 36.0, 174.0, 21.0);
+        let save = r(o, 96.0, 63.0, 335.0, 21.0);
+        let description = r(o, 96.0, 148.0, 366.0, 23.0);
         FileInfoLayout {
             client: [570.0 + wide, 234.0 + dy],
-            url_label: label(88.0, 18.0),
-            url: r(o, 96.0, 5.0, 366.0, 23.0),
-            category_label: label(88.0, 46.0),
-            category: r(o, 96.0, 36.0, 174.0, 21.0),
+            url_label: label(88.0, url),
+            url,
+            category_label: label(88.0, category),
+            category,
             new_category: r(o, 276.0, 35.0, 22.0, 21.0),
-            save_label: label(88.0, 77.0),
-            save: r(o, 96.0, 63.0, 335.0, 21.0),
+            save_label: label(88.0, save),
+            save,
             browse: r(o, 439.0, 64.0, 22.0, 21.0),
             group: Some(r(o, 96.0, 97.0, 366.0, 45.0)),
             remember: vec2(104.0, 90.0),
             folder: r(o, 104.0, 112.0, 348.0, 23.0),
-            description_label: label(87.0, 161.0),
-            description: r(o, 96.0, 148.0, 366.0, 23.0),
+            description_label: label(88.0, description),
+            description,
             through: vec2(96.0, 186.0),
-            server_label: label(88.0, 193.0 + dy),
+            // Beside a line of text (whereis::line), on its baseline.
+            server_label: LabelAt {
+                x: 88.0,
+                y: 193.0 + dy,
+                right: true,
+            },
             server: egui::pos2(96.0, 193.0 + dy),
             right: 462.0,
             buttons: None,
@@ -4357,25 +4377,25 @@ impl Complete {
                 if let Some(warning) = &self.warning {
                     let mark = crate::icons::Mark::Warn;
                     let x = winui::note_mark(ui, &p, o.x + 51.0, o.y + 52.0, Some(mark));
-                    winui::fit(
+                    winui::select_fit(
                         ui,
-                        &p,
                         x,
                         o.y + 52.0,
                         warning,
                         mark.ink(),
                         o.x + 444.0,
+                        false,
                         ("complete-warning", self.id),
                     );
                 } else if !self.notices.is_empty() {
-                    winui::fit(
+                    winui::select_fit(
                         ui,
-                        &p,
                         o.x + 51.0,
                         o.y + 52.0,
                         &self.notices.join(" "),
                         winui::ERROR(),
                         o.x + wide - 11.0,
+                        false,
                         ("complete-notice", self.id),
                     );
                 }
@@ -4770,14 +4790,14 @@ impl GroupDone {
                             baseline,
                             Some(crate::icons::Mark::Fail),
                         );
-                        winui::fit(
+                        winui::select_fit(
                             ui,
-                            &p,
                             x,
                             baseline,
                             &line,
                             winui::ERROR(),
                             o.x + 444.0,
+                            false,
                             ("group-failed", k),
                         );
                     }
@@ -4968,7 +4988,7 @@ impl SpeedSettings {
                 winui::text(
                     &p,
                     o.x + 264.0,
-                    o.y + 131.0,
+                    o.y + 130.0,
                     crate::i18n::t("KBytes/sec"),
                     c,
                 );
@@ -5135,6 +5155,151 @@ pub fn message(ctx: &egui::Context, id: &str, title: &str, text: &str) -> Outcom
     )
 }
 
+// ---- An offer: a text, its own buttons, "Don't show this again" -----------------------------
+
+/// A notice that offers what can be done about it (the start's check, #2544): its text wrapped
+/// (the window grows with it), a row of buttons of its own to the right, the first the default
+/// (Enter), and "Don't show this again" under the text when [`Offer::dont_show`] offers it.
+/// The title and the buttons' labels are English, marked for the catalog where they are written
+/// (`i18n::mark`) and translated here; the text is in the interface's language already. A phone:
+/// a sheet, the first button its footer's main action, the last its other one, those between as
+/// rows, and the checkbox a switch.
+pub struct Offer {
+    pub id: String,
+    pub title: &'static str,
+    pub text: String,
+    pub buttons: Vec<&'static str>,
+    /// "Don't show this again", ticked or not; `None`: not offered.
+    pub dont_show: Option<bool>,
+}
+
+impl Offer {
+    /// Its width (client, English px).
+    const W: f32 = 460.0;
+
+    /// `Done(k)`: button `k` pressed (it stays open: the caller closes it, or keeps it for a
+    /// button that acts and waits); `Closed`: Escape, Back or its title bar's close.
+    pub fn show(&mut self, ctx: &egui::Context) -> Outcome<usize> {
+        if crate::app::phone::active(ctx) {
+            return self.phone(ctx);
+        }
+        let w = Self::W;
+        let id = self.id.as_str();
+        let extra = grow_extra(ctx, id);
+        let check = if self.dont_show.is_some() { 24.0 } else { 0.0 };
+        let (text, buttons) = (self.text.as_str(), &self.buttons);
+        let dont_show = &mut self.dont_show;
+        let mut pressed = None;
+        let out: Outcome<()> = question(
+            ctx,
+            id,
+            self.title,
+            [w, 96.0 + check + extra],
+            false,
+            winui::BG(),
+            |ui, o| {
+                let p = ui.painter().clone();
+                let lines = winui::paragraph(
+                    &p,
+                    o.x + 12.0,
+                    o.y + 22.0,
+                    text,
+                    winui::TEXT(),
+                    o.x + w - 12.0,
+                    13.0,
+                );
+                grow_to(ui.ctx(), id, lines, 3);
+                let o = o + vec2(0.0, extra);
+                if let Some(ticked) = dont_show.as_mut() {
+                    winui::checkbox(
+                        ui,
+                        o + vec2(12.0, 64.0),
+                        ticked,
+                        "Don't show this again",
+                        true,
+                    );
+                }
+                let y = 64.0 + check;
+                let row: Vec<(&str, f32)> = buttons.iter().map(|b| (*b, 80.0)).collect();
+                let at = winui::buttons_to_right(&p, w - 12.0, 8.0, &row, 200.0);
+                for (k, (label, (x, bw))) in buttons.iter().zip(at).enumerate() {
+                    let kind = if k == 0 {
+                        ButtonKind::Default
+                    } else {
+                        ButtonKind::Normal
+                    };
+                    if winui::button(ui, r(o, x, y, bw, 23.0), label, kind, false, None).clicked() {
+                        pressed = Some(k);
+                    }
+                }
+                if pressed.is_none() && !buttons.is_empty() && winui::enter_pressed(ui) {
+                    pressed = Some(0);
+                }
+                if winui::escape_pressed(ui) {
+                    Outcome::Closed
+                } else {
+                    Outcome::Open
+                }
+            },
+        );
+        match (out, pressed) {
+            (Outcome::Open, Some(k)) => Outcome::Done(k),
+            (Outcome::Open, None) => Outcome::Open,
+            _ => Outcome::Closed,
+        }
+    }
+
+    fn phone(&mut self, ctx: &egui::Context) -> Outcome<usize> {
+        use crate::phonekit::{self as kit, AskOut, Row, Trailing};
+        let t = kit::tones();
+        let n = self.buttons.len();
+        // The footer: the last button, then the first (Android's main action at the end).
+        let footer: Vec<(&str, kit::Style, bool)> = match n {
+            0 => Vec::new(),
+            1 => vec![(crate::i18n::t(self.buttons[0]), kit::Style::Primary, true)],
+            _ => vec![
+                (crate::i18n::t(self.buttons[n - 1]), kit::Style::Tonal, true),
+                (crate::i18n::t(self.buttons[0]), kit::Style::Primary, true),
+            ],
+        };
+        let between = if n > 2 {
+            &self.buttons[1..n - 1]
+        } else {
+            &[][..]
+        };
+        let mut rows: Vec<Row> = between
+            .iter()
+            .map(|b| Row::new(crate::i18n::t(b)))
+            .collect();
+        if let Some(ticked) = self.dont_show {
+            rows.push(
+                Row::new(crate::i18n::t("Don't show this again"))
+                    .trailing(Trailing::Switch(ticked)),
+            );
+        }
+        match kit::ask_sheet(
+            ctx,
+            egui::Id::unique(("offer-phone", self.id.as_str())),
+            crate::i18n::t(self.title),
+            &[(self.text.as_str(), t.on_surface)],
+            &rows,
+            &footer,
+        ) {
+            AskOut::Open => Outcome::Open,
+            AskOut::Closed => Outcome::Closed,
+            AskOut::Row(k) if k < between.len() => Outcome::Done(k + 1),
+            AskOut::Row(_) => {
+                if let Some(ticked) = &mut self.dont_show {
+                    *ticked = !*ticked;
+                }
+                Outcome::Open
+            }
+            AskOut::Button(0) if n > 1 => Outcome::Done(n - 1),
+            AskOut::Button(_) => Outcome::Done(0),
+        }
+    }
+}
+
 // ---- Download limit reached (light) ---------------------------------------------------------
 
 /// "Show warning before stopping downloads" (Scheduler → Download limits): says the limit was
@@ -5219,172 +5384,353 @@ impl LimitNotice {
     }
 }
 
-// ---- Turn off computer countdown (light) ---------------------------------------------------
+// ---- When done: the wait for the downloads, then the countdown (light) ---------------------
 
-/// After a queue with "Turn off computer when done": a 30 s countdown that can be cancelled
-/// (or skipped) before the computer shuts down, sleeps or hibernates. IDM's own prompt is
-/// [unknown] (lab); turning a computer off unannounced is not acceptable.
-pub struct TurnOffCountdown {
-    mode: crate::queue::TurnOff,
-    force: bool,
-    deadline: std::time::Instant,
+/// A queue's or a download's "when done" (hang up, exit, turn the computer off), from the moment
+/// it is asked for until it acts. It waits while any download still runs or finishes (#2535: a
+/// download's own "Turn off computer when done" turned the computer off 30 s after that one
+/// finished, and the others still running were cut off), saying how many; then, for Turn off, a
+/// 30 s countdown that can be cancelled (or skipped) before the computer shuts down, sleeps or
+/// hibernates. Hang up and Exit act once the wait is over, without a countdown, as before. IDM's
+/// own prompt is [unknown] (lab); turning a computer off unannounced is not acceptable.
+pub struct WhenDoneCountdown {
+    w: crate::queue::WhenDone,
+    /// When the countdown ends: none while downloads run or finish (it hasn't started).
+    deadline: Option<std::time::Instant>,
 }
 
-impl TurnOffCountdown {
+/// Where a "when done" is ([`WhenDoneCountdown::step`]).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum WhenDoneStep {
+    /// Waiting for this many downloads, still running or finishing.
+    Waiting(usize),
+    /// Counting down to Turn off: this long left.
+    Counting(std::time::Duration),
+    /// To be done now.
+    Act,
+}
+
+impl WhenDoneCountdown {
     pub const SECONDS: u64 = 30;
 
-    pub fn new(mode: crate::queue::TurnOff, force: bool) -> Self {
-        TurnOffCountdown {
-            mode,
-            force,
-            deadline: std::time::Instant::now() + std::time::Duration::from_secs(Self::SECONDS),
+    pub fn new(w: crate::queue::WhenDone) -> Self {
+        WhenDoneCountdown { w, deadline: None }
+    }
+
+    /// What it does once its wait (and countdown) is over.
+    pub fn when_done(&self) -> crate::queue::WhenDone {
+        self.w
+    }
+
+    /// Another "when done" while this one waits or counts down (a queue's and a download's):
+    /// one wait for both, each action once. A Turn off already chosen keeps its mode.
+    pub fn join(&mut self, w: crate::queue::WhenDone) {
+        self.w.hang_up |= w.hang_up;
+        self.w.exit |= w.exit;
+        if self.w.turn_off.is_none() {
+            self.w.turn_off = w.turn_off;
+            self.w.force = w.force;
         }
     }
 
-    /// `Done` when the time is up or "Turn off now" was pressed; `Closed` on Cancel.
-    pub fn show(&mut self, ctx: &egui::Context) -> Outcome<()> {
-        use crate::queue::TurnOff;
-        let left = self
+    /// Where it is now, with `busy` downloads still running or finishing
+    /// (`App::busy_downloads`). The countdown starts once none is; one starting meanwhile (a
+    /// queue's next file) holds it again, and it starts over after that one.
+    pub fn step(&mut self, busy: usize, now: std::time::Instant) -> WhenDoneStep {
+        if busy > 0 {
+            self.deadline = None;
+            return WhenDoneStep::Waiting(busy);
+        }
+        if self.w.turn_off.is_none() {
+            return WhenDoneStep::Act;
+        }
+        let end = *self
             .deadline
-            .saturating_duration_since(std::time::Instant::now());
-        ctx.request_repaint_after(std::time::Duration::from_millis(250));
-        // Whole sentences: the verb's form and place differ between languages.
-        let sentence = match self.mode {
-            TurnOff::ShutDown => crate::i18n::t("The computer will shut down in {n} seconds."),
-            TurnOff::Sleep => crate::i18n::t("The computer will go to sleep in {n} seconds."),
-            TurnOff::Hibernate => crate::i18n::t("The computer will hibernate in {n} seconds."),
+            .get_or_insert(now + std::time::Duration::from_secs(Self::SECONDS));
+        let left = end.saturating_duration_since(now);
+        if left.is_zero() {
+            WhenDoneStep::Act
+        } else {
+            WhenDoneStep::Counting(left)
+        }
+    }
+
+    /// The window's two lines at `step`: whole sentences, as the verb's form and place differ
+    /// between languages.
+    pub fn lines(&self, step: WhenDoneStep) -> [String; 2] {
+        use crate::queue::TurnOff;
+        let seconds = |left: std::time::Duration| {
+            crate::i18n::integer(left.as_secs() + u64::from(left.subsec_millis() > 0))
         };
+        let shuts = |template: &str, n: &str| crate::i18n::fmt(template, &[("n", n)]);
+        match step {
+            WhenDoneStep::Waiting(n) => {
+                let first = crate::i18n::tn(
+                    n as u64,
+                    // i18n: the Turn off computer / Exit when done window: it waits until no download is still running or finishing (writing its file, being extracted…); {n} = how many are left
+                    "Waiting for {n} download to finish.",
+                    "Waiting for {n} downloads to finish.",
+                );
+                let all = crate::i18n::integer(Self::SECONDS);
+                let then = match (self.w.turn_off, self.w.exit) {
+                    (Some(TurnOff::ShutDown), _) => shuts(
+                        // i18n: the Turn off computer window, under "Waiting for 2 downloads to finish.": after they finish, a countdown of {n} seconds, then shut down
+                        crate::i18n::t("After that, the computer will shut down in {n} seconds."),
+                        &all,
+                    ),
+                    (Some(TurnOff::Sleep), _) => shuts(
+                        // i18n: the Turn off computer window, under "Waiting for 2 downloads to finish.": after they finish, a countdown of {n} seconds, then sleep
+                        crate::i18n::t("After that, the computer will go to sleep in {n} seconds."),
+                        &all,
+                    ),
+                    (Some(TurnOff::Hibernate), _) => shuts(
+                        // i18n: the Turn off computer window, under "Waiting for 2 downloads to finish.": after they finish, a countdown of {n} seconds, then hibernate
+                        crate::i18n::t("After that, the computer will hibernate in {n} seconds."),
+                        &all,
+                    ),
+                    (None, true) => {
+                        // i18n: the Exit when done window, under "Waiting for 2 downloads to finish.": after they finish, MDM closes
+                        crate::i18n::t("After that, Mister Download Manager will exit.").to_owned()
+                    }
+                    (None, false) => {
+                        // i18n: the Hang up modem when done window, under "Waiting for 2 downloads to finish.": after they finish, the dial-up connection is ended
+                        crate::i18n::t("After that, the dial-up connection will be ended.")
+                            .to_owned()
+                    }
+                };
+                [first, then]
+            }
+            WhenDoneStep::Counting(_) | WhenDoneStep::Act => {
+                let n = seconds(left_of(step));
+                let sentence = match self.w.turn_off {
+                    Some(TurnOff::Sleep) => {
+                        crate::i18n::t("The computer will go to sleep in {n} seconds.")
+                    }
+                    Some(TurnOff::Hibernate) => {
+                        crate::i18n::t("The computer will hibernate in {n} seconds.")
+                    }
+                    _ => crate::i18n::t("The computer will shut down in {n} seconds."),
+                };
+                [
+                    // i18n: the Turn off computer window, once every download running has finished (or failed, or was stopped): the countdown follows
+                    crate::i18n::t("No download is running any more.").to_owned(),
+                    shuts(sentence, &n),
+                ]
+            }
+        }
+    }
+
+    /// `Done` once its wait and countdown are over, or "Turn off now" was pressed; `Closed` on
+    /// Cancel (while it waits too). `busy`: the downloads still running or finishing.
+    pub fn show(&mut self, ctx: &egui::Context, busy: usize) -> Outcome<()> {
+        let step = self.step(busy, std::time::Instant::now());
+        if step == WhenDoneStep::Act {
+            return Outcome::Done(());
+        }
+        ctx.request_repaint_after(std::time::Duration::from_millis(250));
+        // A phone keeps its queue's "Close the app" (its only one) waiting without a window:
+        // a desktop window isn't drawn there.
+        if crate::app::phone::active(ctx) && matches!(step, WhenDoneStep::Waiting(_)) {
+            return Outcome::Open;
+        }
+        let waiting = matches!(step, WhenDoneStep::Waiting(_));
+        let [first, second] = self.lines(step);
+        // Tahoma −11 averages about 5.5 px a character: as wide as the longer line needs, a
+        // longer one still wraps (and the window grows).
+        let longest = first.chars().count().max(second.chars().count());
+        let width = (longest as f32 * 5.6 + 30.0).clamp(374.0, 520.0);
+        let extra = grow_extra(ctx, "turn-off");
+        // The buttons' English places (in 374), centred in a wider window.
+        let shift = (width - 374.0) / 2.0;
         question(
             ctx,
             "turn-off",
             "Mister Download Manager",
-            [374.0, 100.0],
+            [width, 100.0 + extra],
             false,
             winui::LIGHT_BG(),
             |ui, o| {
                 let p = ui.painter().clone();
                 let black = winui::LIGHT_TEXT();
-                winui::text(
+                let right = o.x + width - 11.0;
+                let a = winui::paragraph(&p, o.x + 11.0, o.y + 21.0, &first, black, right, 13.0);
+                let b = winui::paragraph(
                     &p,
                     o.x + 11.0,
-                    o.y + 21.0,
-                    crate::i18n::t("The download queue is done."),
+                    o.y + 21.0 + 13.0 * a as f32,
+                    &second,
                     black,
+                    right,
+                    13.0,
                 );
-                let line = crate::i18n::fmt(
-                    sentence,
-                    &[(
-                        "n",
-                        &crate::i18n::integer(left.as_secs() + u64::from(left.subsec_millis() > 0)),
-                    )],
-                );
-                winui::text(&p, o.x + 11.0, o.y + 34.0, &line, black);
-                // As wide as their labels in this language (#192): a longer one pushes Cancel
-                // right.
-                let [now_at, cancel_at] = winui::button_row_from_left(
-                    &p,
-                    &[("Turn off now", 94.0, 90.0), ("Cancel", 194.0, 73.0)],
-                    10.0,
-                    363.0,
-                    200.0,
-                )[..] else {
-                    unreachable!("two buttons")
+                grow_to(ui.ctx(), "turn-off", a + b, 2);
+                let y = 63.0 + grow_extra(ui.ctx(), "turn-off");
+                // While it waits, Cancel alone: nothing turns the computer off before the
+                // downloads are done. As wide as their labels in this language (#192): a longer
+                // one pushes Cancel right.
+                let row = if waiting {
+                    winui::button_row_from_left(
+                        &p,
+                        &[("Cancel", (width - 73.0) / 2.0, 73.0)],
+                        10.0,
+                        width - 11.0,
+                        200.0,
+                    )
+                } else {
+                    winui::button_row_from_left(
+                        &p,
+                        &[
+                            ("Turn off now", 94.0 + shift, 90.0),
+                            ("Cancel", 194.0 + shift, 73.0),
+                        ],
+                        10.0,
+                        width - 11.0,
+                        200.0,
+                    )
                 };
-                let now = winui::button_light(
-                    ui,
-                    r(o, now_at.0, 63.0, now_at.1, 21.0),
-                    "Turn off now",
-                    ButtonKind::Normal,
-                    false,
-                )
-                .clicked();
+                let now = !waiting
+                    && winui::button_light(
+                        ui,
+                        r(o, row[0].0, y, row[0].1, 21.0),
+                        "Turn off now",
+                        ButtonKind::Normal,
+                        false,
+                    )
+                    .clicked();
+                let cancel_at = row[row.len() - 1];
                 let cancel = winui::button_light(
                     ui,
-                    r(o, cancel_at.0, 63.0, cancel_at.1, 21.0),
+                    r(o, cancel_at.0, y, cancel_at.1, 21.0),
                     "Cancel",
                     ButtonKind::Default,
                     false,
                 )
                 .clicked();
                 // Enter: Cancel, the default button.
-                if cancel || winui::escape_pressed(ui) || winui::enter_pressed(ui) {
-                    Outcome::Closed
-                } else if now || left.is_zero() {
-                    Outcome::Done(())
-                } else {
-                    Outcome::Open
-                }
+                let cancel = cancel || winui::escape_pressed(ui) || winui::enter_pressed(ui);
+                Self::answer(cancel, now)
             },
         )
     }
 
-    /// Shut down, sleep or hibernate now.
-    pub fn execute(&self) {
-        #[cfg(not(target_os = "android"))]
-        use crate::queue::TurnOff;
-        #[cfg(windows)]
+    /// The window's answer to its buttons: Cancel closes it (nothing is done), "Turn off now"
+    /// acts at once; the time running out comes from [`Self::step`].
+    pub fn answer(cancel: bool, now: bool) -> Outcome<()> {
+        if cancel {
+            Outcome::Closed
+        } else if now {
+            Outcome::Done(())
+        } else {
+            Outcome::Open
+        }
+    }
+}
+
+/// [`WhenDoneStep::Counting`]'s time left (none once it acts).
+fn left_of(step: WhenDoneStep) -> std::time::Duration {
+    match step {
+        WhenDoneStep::Counting(left) => left,
+        _ => std::time::Duration::ZERO,
+    }
+}
+
+/// Tests only: MDM_TEST_TURN_OFF=<file>. Nothing is turned off, put to sleep, hibernated or
+/// hung up: what would have been done goes to the log and is added to that file, a line each.
+/// An off-screen copy (MDM_OFFSCREEN) and this crate's tests never do it either (they only log).
+/// Never set for users.
+const TEST_TURN_OFF: &str = "MDM_TEST_TURN_OFF";
+
+/// Whether a "when done" power action (`what`) stays undone, logged only: a test's copy of MDM
+/// ([`TEST_TURN_OFF`], [`crate::hands_off`]).
+pub fn power_held_for_test(what: &str) -> bool {
+    let file = std::env::var_os(TEST_TURN_OFF).filter(|v| !v.is_empty());
+    if file.is_none() && !crate::hands_off() {
+        return false;
+    }
+    tracing::warn!("when done (a test's copy: nothing done): {what}");
+    if let Some(file) = file {
+        use std::io::Write;
+        let at = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map_or(0, |d| d.as_secs());
+        if let Ok(mut f) = std::fs::OpenOptions::new()
+            .create(true)
+            .append(true)
+            .open(file)
         {
-            use std::os::windows::process::CommandExt;
-            let mut cmd = std::process::Command::new("shutdown");
-            match self.mode {
-                TurnOff::ShutDown => cmd.args(["/s", "/t", "0"]),
-                TurnOff::Hibernate => cmd.arg("/h"),
-                TurnOff::Sleep => {
-                    if !crate::win32::sleep(self.force) {
-                        // i18n: why the computer could not be put to sleep (fills {error})
-                        tell_turn_off_failed(crate::i18n::t("Windows refused").to_owned());
-                    }
-                    return;
+            let _ = writeln!(f, "{at} {what}");
+        }
+    }
+    true
+}
+
+/// Shut down, sleep or hibernate now (`force`: don't let other programs hold it up).
+pub fn turn_off(mode: crate::queue::TurnOff, force: bool) {
+    #[cfg(not(target_os = "android"))]
+    use crate::queue::TurnOff;
+    if power_held_for_test(&format!("turn off: {mode:?}, force {force}")) {
+        return;
+    }
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        let mut cmd = std::process::Command::new("shutdown");
+        match mode {
+            TurnOff::ShutDown => cmd.args(["/s", "/t", "0"]),
+            TurnOff::Hibernate => cmd.arg("/h"),
+            TurnOff::Sleep => {
+                if !crate::win32::sleep(force) {
+                    // i18n: why the computer could not be put to sleep (fills {error})
+                    tell_turn_off_failed(crate::i18n::t("Windows refused").to_owned());
                 }
-            };
-            // "Force processes to terminate": don't wait for programs that hold it up.
-            if self.force {
-                cmd.arg("/f");
+                return;
             }
-            // No console window flashing up (CREATE_NO_WINDOW).
-            cmd.creation_flags(0x0800_0000);
-            run_or_tell(cmd);
+        };
+        // "Force processes to terminate": don't wait for programs that hold it up.
+        if force {
+            cmd.arg("/f");
         }
-        // Linux: systemd, as the desktop's own menu does; forcing ignores the programs that ask
-        // to delay it (inhibitors).
-        #[cfg(target_os = "linux")]
-        {
-            let verb = match self.mode {
-                TurnOff::ShutDown => "poweroff",
-                TurnOff::Hibernate => "hibernate",
-                TurnOff::Sleep => "suspend",
-            };
-            let mut cmd = std::process::Command::new("systemctl");
-            cmd.arg(verb);
-            if self.force {
-                cmd.arg("--ignore-inhibitors");
-            }
-            run_or_tell(cmd);
+        // No console window flashing up (CREATE_NO_WINDOW).
+        cmd.creation_flags(0x0800_0000);
+        run_or_tell(cmd);
+    }
+    // Linux: systemd, as the desktop's own menu does; forcing ignores the programs that ask
+    // to delay it (inhibitors).
+    #[cfg(target_os = "linux")]
+    {
+        let verb = match mode {
+            TurnOff::ShutDown => "poweroff",
+            TurnOff::Hibernate => "hibernate",
+            TurnOff::Sleep => "suspend",
+        };
+        let mut cmd = std::process::Command::new("systemctl");
+        cmd.arg(verb);
+        if force {
+            cmd.arg("--ignore-inhibitors");
         }
-        // macOS: through System Events, as the Apple menu does (macOS has no separate
-        // hibernate: its sleep writes memory to disk as set up); apps can still object.
-        #[cfg(target_os = "macos")]
-        {
-            let script = match self.mode {
-                TurnOff::ShutDown => "tell application \"System Events\" to shut down",
-                TurnOff::Hibernate | TurnOff::Sleep => {
-                    "tell application \"System Events\" to sleep"
-                }
-            };
-            let mut cmd = std::process::Command::new("osascript");
-            cmd.args(["-e", script]);
-            run_or_tell(cmd);
-            let _ = self.force;
-        }
-        // Android: no app may shut the phone down or put it to sleep.
-        #[cfg(target_os = "android")]
-        {
-            let _ = (self.mode, self.force);
-            tell_turn_off_failed(
-                // i18n: why the phone could not be turned off after the queue (fills {error}, Android)
-                crate::i18n::t("Android doesn't let apps turn the phone off").to_owned(),
-            );
-        }
+        run_or_tell(cmd);
+    }
+    // macOS: through System Events, as the Apple menu does (macOS has no separate
+    // hibernate: its sleep writes memory to disk as set up); apps can still object.
+    #[cfg(target_os = "macos")]
+    {
+        let script = match mode {
+            TurnOff::ShutDown => "tell application \"System Events\" to shut down",
+            TurnOff::Hibernate | TurnOff::Sleep => "tell application \"System Events\" to sleep",
+        };
+        let mut cmd = std::process::Command::new("osascript");
+        cmd.args(["-e", script]);
+        run_or_tell(cmd);
+        let _ = force;
+    }
+    // Android: no app may shut the phone down or put it to sleep.
+    #[cfg(target_os = "android")]
+    {
+        let _ = (mode, force);
+        tell_turn_off_failed(
+            // i18n: why the phone could not be turned off after the queue (fills {error}, Android)
+            crate::i18n::t("Android doesn't let apps turn the phone off").to_owned(),
+        );
     }
 }
 
@@ -5558,6 +5904,105 @@ it from Mister Download Manager list of downloads?",
                     Outcome::Closed
                 } else if yes || winui::enter_pressed(ui) {
                     Outcome::Done((self.files, self.dont_show))
+                } else {
+                    Outcome::Open
+                }
+            },
+        )
+    }
+}
+
+// ---- Confirm deletion of missing downloads (light) ---------------------------------------------
+
+/// "Confirm deletion of missing downloads": Delete Missing (#2574). Always asks before removing
+/// missing completed entries from the list (never bypassed by `confirm_delete`), with no disk
+/// deletion option and no "Don't show again". **No** is the default (Enter, Esc): nothing goes
+/// on one key. `Done(())` on Yes.
+pub struct ConfirmDeleteMissing {
+    pub ids: Vec<u64>,
+}
+
+impl ConfirmDeleteMissing {
+    pub fn new(ids: Vec<u64>) -> Self {
+        Self { ids }
+    }
+
+    pub fn prompt(&self) -> String {
+        let n = self.ids.len() as u64;
+        crate::i18n::fmt(
+            // i18n: confirmation dialog for Delete Missing; {n} = number of missing completed list entries
+            &crate::i18n::tn(
+                n,
+                "Remove {n} missing download from the list? Only the list entry will be removed; no files on disk will be deleted.",
+                "Remove {n} missing downloads from the list? Only the list entries will be removed; no files on disk will be deleted.",
+            ),
+            &[("n", &crate::i18n::integer(n))],
+        )
+    }
+
+    pub fn show(&mut self, ctx: &egui::Context) -> Outcome<()> {
+        if crate::app::phone::active(ctx) {
+            let mut d = crate::phonekit::Dialog::confirm(
+                crate::i18n::t("Confirm deletion of missing downloads"),
+                &self.prompt(),
+                crate::i18n::t("Remove"),
+                true,
+            );
+            return match crate::phonekit::dialog(
+                ctx,
+                egui::Id::unique("confirm-delete-missing-phone"),
+                &mut d,
+            ) {
+                crate::phonekit::DialogOut::Confirmed => Outcome::Done(()),
+                crate::phonekit::DialogOut::Cancelled => Outcome::Closed,
+                _ => Outcome::Open,
+            };
+        }
+        let text = self.prompt();
+        let extra = grow_extra(ctx, "confirm-delete-missing");
+        let wide = 390.0;
+        let tall = 112.0;
+        question(
+            ctx,
+            "confirm-delete-missing",
+            "Confirm deletion of missing downloads",
+            [wide, tall + extra],
+            false,
+            winui::LIGHT_BG(),
+            |ui, o| {
+                let p = ui.painter().clone();
+                let lines = winui::paragraph(
+                    &p,
+                    o.x + 11.0,
+                    o.y + 21.0,
+                    &text,
+                    winui::LIGHT_TEXT(),
+                    o.x + wide - 12.0,
+                    13.0,
+                );
+                grow_to(ui.ctx(), "confirm-delete-missing", lines, 3);
+                let o = o + vec2(0.0, extra);
+                let yes = winui::button_light(
+                    ui,
+                    r(o, 102.0, 74.0, 73.0, 21.0),
+                    "Yes",
+                    ButtonKind::Normal,
+                    false,
+                )
+                .clicked();
+                // No is the default: Enter keeps every entry; only Yes removes.
+                let no = winui::button_light(
+                    ui,
+                    r(o, 215.0, 74.0, 73.0, 21.0),
+                    "No",
+                    ButtonKind::Default,
+                    false,
+                )
+                .clicked();
+                if yes {
+                    Outcome::Done(())
+                } else if no || winui::escape_pressed(ui) || winui::enter_pressed(ui) {
+                    Outcome::Closed
                 } else {
                     Outcome::Open
                 }
@@ -6694,7 +7139,7 @@ impl QueuePick {
                 winui::text_right(
                     &p,
                     o.x + 92.0,
-                    o.y + 26.0,
+                    o.y + 25.0,
                     crate::i18n::t("Add to queue:"),
                     winui::LIGHT_TEXT(),
                 );
@@ -6888,6 +7333,216 @@ impl Confirm {
                 }
             },
         )
+    }
+}
+
+/// A question a novice answers once, knowing what each answer does (#2577's "Keep sharing?"):
+/// a headline, what it means in a short paragraph and a few plain points, and two big buttons
+/// that say what they do, the recommended one first. `Done(true)` on Yes, `Done(false)` on No,
+/// `Closed` when it is closed unanswered (Escape, the window's X, Back on a phone): the caller
+/// takes that as no for now and asks again another time. On a phone: a sheet, its two buttons
+/// across its foot.
+pub struct Choice {
+    /// The window's id and title (English, marked: translated where shown).
+    pub id: &'static str,
+    pub title: &'static str,
+    /// The headline, the paragraph under it and its points, translated.
+    pub heading: String,
+    pub body: String,
+    pub points: Vec<String>,
+    /// The buttons' labels (English, marked: `winui::button` translates them).
+    pub yes: &'static str,
+    pub no: &'static str,
+    /// Clicked or activated once: it no longer stays above other programs' windows. It comes
+    /// up as a notice (above them, never taking the keyboard from the one being typed in), as
+    /// Download complete: nothing waits on the answer but the torrent.
+    pub seen: bool,
+}
+
+/// [`Choice`]'s client width.
+const CHOICE_W: f32 = 470.0;
+/// [`Choice`]'s client height before its texts are measured (the window grows to them).
+const CHOICE_H: f32 = 236.0;
+
+impl Choice {
+    pub fn show(&mut self, ctx: &egui::Context) -> Outcome<bool> {
+        if crate::app::phone::active(ctx) {
+            return self.phone(ctx);
+        }
+        let key = format!("choice-{}", self.id);
+        let extra = grow_extra(ctx, &key);
+        self.seen |= notice_seen(ctx, self.id);
+        notice(
+            ctx,
+            self.id,
+            self.title,
+            [CHOICE_W, CHOICE_H + extra],
+            false,
+            winui::BG(),
+            !self.seen,
+            |ui, o| {
+                let p = ui.painter().clone();
+                let right = o.x + CHOICE_W - 20.0;
+                // The headline, bold and larger, wrapped.
+                let mut y = 34.0;
+                let heads = winui::wrap_lines_font(
+                    &p,
+                    winui::tahoma_title(),
+                    &self.heading,
+                    right - (o.x + 20.0),
+                );
+                for line in &heads {
+                    winui::text_font(
+                        &p,
+                        winui::tahoma_title(),
+                        o.x + 20.0,
+                        o.y + y,
+                        line,
+                        winui::TEXT(),
+                    );
+                    y += 22.0;
+                }
+                winui::readable(
+                    ui,
+                    r(o, 20.0, 14.0, CHOICE_W - 40.0, y - 14.0),
+                    (self.id, "heading"),
+                    &self.heading,
+                );
+                y += 4.0;
+                let n = winui::readable_paragraph(
+                    ui,
+                    &p,
+                    o.x + 20.0,
+                    o.y + y,
+                    &self.body,
+                    winui::TEXT(),
+                    right,
+                    16.0,
+                    (self.id, "body"),
+                );
+                y += 16.0 * n as f32 + 8.0;
+                for (k, point) in self.points.iter().enumerate() {
+                    winui::separator_dot(&p, o.x + 25.0, o.y + y, winui::TEXT());
+                    let n = winui::readable_paragraph(
+                        ui,
+                        &p,
+                        o.x + 36.0,
+                        o.y + y,
+                        point,
+                        winui::TEXT(),
+                        right,
+                        16.0,
+                        (self.id, "point", k),
+                    );
+                    y += 16.0 * n as f32 + 4.0;
+                }
+                // The buttons under the texts, two big ones across the window.
+                let top = (y + 10.0).max(CHOICE_H - 52.0 + extra.min(0.0));
+                grow_px(ui.ctx(), &key, top - (CHOICE_H - 52.0));
+                let bw = (CHOICE_W - 40.0 - 12.0) / 2.0;
+                let yes = winui::button(
+                    ui,
+                    r(o, 20.0, top, bw, 32.0),
+                    self.yes,
+                    ButtonKind::Accent,
+                    false,
+                    None,
+                )
+                .clicked();
+                let no = winui::button(
+                    ui,
+                    r(o, 20.0 + bw + 12.0, top, bw, 32.0),
+                    self.no,
+                    ButtonKind::Normal,
+                    false,
+                    None,
+                )
+                .clicked();
+                if yes {
+                    Outcome::Done(true)
+                } else if no {
+                    Outcome::Done(false)
+                } else if winui::escape_pressed(ui) {
+                    Outcome::Closed
+                } else {
+                    Outcome::Open
+                }
+            },
+        )
+    }
+
+    /// On a phone: a sheet with the headline, the paragraph and its points, and the two
+    /// answers as full-width buttons at its foot; Back or a tap above it closes it unanswered.
+    fn phone(&mut self, ctx: &egui::Context) -> Outcome<bool> {
+        use crate::phonekit as kit;
+        let id = egui::Id::unique(("choice-phone", self.id));
+        let (yes_label, no_label) = (crate::i18n::t(self.yes), crate::i18n::t(self.no));
+        let ((), (yes, no), closed) = kit::sheet_with_footer(
+            ctx,
+            id,
+            Some(&self.heading),
+            |ui| {
+                ui.spacing_mut().item_spacing.y = 0.0;
+                let t = kit::tones();
+                let w = ui.available_width();
+                let room = w - 2.0 * kit::dp::MARGIN;
+                let mut texts = vec![(self.body.clone(), 8.0)];
+                texts.extend(self.points.iter().map(|p| (format!("\u{2022}  {p}"), 4.0)));
+                for (text, gap) in texts {
+                    let g = kit::layout(
+                        ui,
+                        &text,
+                        kit::Type::BodyMedium.font(),
+                        t.on_surface_variant,
+                        room,
+                        0,
+                    );
+                    let (r, _) = ui.allocate_exact_size(
+                        egui::vec2(w, g.size().y + 2.0 * gap),
+                        egui::Sense::hover(),
+                    );
+                    kit::draw_from_start(ui, g, kit::start_x(r, kit::dp::MARGIN), r.min.y + gap);
+                }
+            },
+            16.0 + 48.0 + 12.0 + 48.0 + 16.0,
+            |ui, foot| {
+                let b = |k: f32| {
+                    egui::Rect::from_min_size(
+                        foot.min + egui::vec2(kit::dp::MARGIN, 16.0 + k * 60.0),
+                        egui::vec2(foot.width() - 2.0 * kit::dp::MARGIN, 48.0),
+                    )
+                };
+                let yes = kit::button(
+                    ui,
+                    b(0.0),
+                    id.with("yes"),
+                    yes_label,
+                    kit::Style::Primary,
+                    true,
+                    false,
+                )
+                .clicked();
+                let no = kit::button(
+                    ui,
+                    b(1.0),
+                    id.with("no"),
+                    no_label,
+                    kit::Style::Outlined,
+                    true,
+                    false,
+                )
+                .clicked();
+                (yes, no)
+            },
+        );
+        if yes || no {
+            kit::haptic();
+            return Outcome::Done(yes);
+        }
+        if closed {
+            return Outcome::Closed;
+        }
+        Outcome::Open
     }
 }
 
@@ -8043,6 +8698,27 @@ impl GroupDone {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Download File Info's labels sit on their boxes' text baselines (the owner saw Category
+    /// 3 px above its drop-down's text), and end at one x, a gap before their boxes.
+    #[test]
+    fn file_info_labels_line_up_with_their_boxes() {
+        for (wide, cx, dy) in [(0.0, 0.0, 0.0), (120.0, 60.0, 24.0)] {
+            let lay = FileInfoLayout::desktop(wide, cx, dy);
+            for (label, rc) in [
+                (lay.url_label, lay.url),
+                (lay.category_label, lay.category),
+                (lay.save_label, lay.save),
+                (lay.description_label, lay.description),
+            ] {
+                assert_eq!(label.y, winui::baseline_in(rc.top(), rc.height()));
+                assert!(label.right);
+                assert_eq!(label.x, lay.url_label.x);
+                assert_eq!(rc.left() - label.x, 8.0);
+            }
+            assert_eq!(lay.server_label.y, lay.server.y);
+        }
+    }
 
     /// Download File Info's free space: the temporary folder's volume answers, and a folder not
     /// made yet is read through the nearest one above it.

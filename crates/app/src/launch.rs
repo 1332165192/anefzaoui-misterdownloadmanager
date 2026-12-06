@@ -38,6 +38,13 @@ pub fn run_detached_with_fallback(
 /// and Linux, until it exits on macOS).
 pub fn open(target: impl AsRef<OsStr>) {
     let target = target.as_ref().to_owned();
+    if crate::hands_off() {
+        tracing::info!(
+            "open (off-screen or a test, not opened): {}",
+            target.to_string_lossy()
+        );
+        return;
+    }
     spawn("launch", move || {
         // Android: an address to its browser, a folder to its Downloads, a file to its app.
         #[cfg(target_os = "android")]
@@ -66,7 +73,7 @@ pub fn open(target: impl AsRef<OsStr>) {
 /// (#743, #1170), as the launcher itself can.
 pub fn open_folder(dir: std::path::PathBuf) {
     open_folder_with(dir, |d| {
-        if !crate::offscreen() {
+        if !crate::hands_off() {
             let _ = open::that_detached(d);
         }
     });
@@ -86,8 +93,8 @@ fn open_folder_with(
 /// Never in an off-screen test run (MDM_OFFSCREEN), whose clicks come from scripts, not from a
 /// person at the browser: its log says what would have opened.
 pub fn open_page(url: &str) {
-    if crate::offscreen() {
-        tracing::info!("open in the browser (off-screen, not opened): {url}");
+    if crate::hands_off() {
+        tracing::info!("open in the browser (off-screen or a test, not opened): {url}");
     } else {
         open(url);
     }

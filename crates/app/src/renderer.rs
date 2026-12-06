@@ -509,6 +509,16 @@ pub fn overridden(args: &[String]) -> Option<String> {
         .filter(|s| !s.trim().is_empty())
 }
 
+/// `--self-check` (selfcheck.rs, #2544): can the system's API draw here? Asked as a start asks
+/// it, with the same instance, adapter choice (a card first, else its software renderer: WARP)
+/// and device, but without a window, and without the data folder's memory of failures (nothing
+/// of it is read or written). The adapter's description, or why there is none. Windows only: on
+/// Linux and macOS OpenGL draws by default, and Vulkan or Metal missing there stops nothing.
+#[cfg(all(gpu, windows))]
+pub fn probe() -> Result<String, String> {
+    gpu::probe()
+}
+
 // ---- Remembering a way that failed ----------------------------------------------------------
 
 /// Written before a watched start with the system's API on the card, removed once its first
@@ -2520,6 +2530,36 @@ mod gpu {
             d.destroy();
             poll();
         }
+    }
+
+    /// [`super::probe`]: the instance, adapter and device a start with `Adapters::Any` would
+    /// make, without a surface (an adapter fits any window then), dropped at once.
+    #[cfg(windows)]
+    pub fn probe() -> Result<String, String> {
+        let config = options(Adapters::Any);
+        let WgpuSetup::CreateNew(setup) = &config.wgpu_setup else {
+            return Err("no instance to create".into());
+        };
+        let Some(select) = setup.native_adapter_selector.as_ref() else {
+            return Err("no adapter selector".into());
+        };
+        // wgpu's futures are ready at once on native systems: a plain runtime runs them.
+        let rt = tokio::runtime::Builder::new_current_thread()
+            .build()
+            .map_err(|e| format!("no runtime: {e}"))?;
+        rt.block_on(async {
+            let instance = config.wgpu_setup.new_instance().await;
+            let list = instance
+                .enumerate_adapters(setup.instance_descriptor.backends)
+                .await;
+            let adapter = select(&list, None)?;
+            let info = adapter.get_info();
+            adapter
+                .request_device(&(setup.device_descriptor)(&adapter))
+                .await
+                .map_err(|e| format!("{} can't start: {e}", describe(&info)))?;
+            Ok(describe(&info))
+        })
     }
 
     pub fn options(adapters: Adapters) -> WgpuConfiguration {

@@ -16,7 +16,8 @@ pub const REPO: &str = "https://github.com/anefzaoui/misterdownloadmanager";
 /// The creator's GitHub Sponsors page: Help → Support MDM, About's last line. The website, the
 /// extension's popup and the repository's Sponsor button (.github/FUNDING.yml) point there too.
 pub const SPONSORS: &str = "https://github.com/sponsors/anefzaoui";
-const LATEST: &str = "https://api.github.com/repos/anefzaoui/misterdownloadmanager/releases/latest";
+pub(crate) const LATEST: &str =
+    "https://api.github.com/repos/anefzaoui/misterdownloadmanager/releases/latest";
 /// The repository on GitHub (`owner/name`): its release pages when GitHub's API refuses for its
 /// rate limit (#1337).
 const REPO_PATH: &str = "anefzaoui/misterdownloadmanager";
@@ -311,7 +312,12 @@ async fn fetch(
         Err(mdm_tools::Error::Http(e)) if e.status() == Some(reqwest::StatusCode::NOT_FOUND) => {
             return Ok(Found::Latest);
         }
-        Err(mdm_tools::Error::Http(e)) => return Err(e.to_string()),
+        Err(mdm_tools::Error::Http(e)) => {
+            // A connection MDM makes anyway, to a server that is up: when it fails, the network
+            // check works out why (#2545).
+            crate::netcheck::note(&sources.feed, &e);
+            return Err(e.to_string());
+        }
         Err(e) => return Err(e.to_string()),
     };
     parse_release(&String::from_utf8_lossy(&body), current)
@@ -980,14 +986,18 @@ impl About {
                     crate::i18n::t("Version {version} ({commit})"),
                     &[("version", shown_version()), ("commit", COMMIT)],
                 );
-                // Copyable: bug reports ask for it.
-                let rect = winui::text(&p, o.x + 80.0, o.y + 46.0, &version, winui::MUTED());
-                winui::copyable(ui, rect, "about-version", &version, false);
-                spoken_line(
+                // Copyable: bug reports ask for it. A read-only text box to a screen reader,
+                // which says it ("Version ...": no name of its own, no second node).
+                winui::select_fit_named(
                     ui,
-                    r(o, 80.0, 32.0, 324.0, 18.0),
-                    "about-version-line",
+                    o.x + 80.0,
+                    o.y + 46.0,
                     &version,
+                    winui::MUTED(),
+                    o.x + 404.0,
+                    false,
+                    None,
+                    "about-version",
                 );
                 let about = crate::i18n::t(
                     "The download manager you already know, rebuilt to be faster. Free and open source under the GNU GPL, version 3 or later. Videos are found by yt-dlp; torrents run on librqbit.",

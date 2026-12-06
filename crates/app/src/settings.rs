@@ -320,6 +320,14 @@ pub struct Settings {
     /// Mesa's software renderer was offered once, at a start drawn with Windows' WARP (#476,
     /// softgl.rs); View → Draw with offers it from then on.
     pub software_renderer_asked: bool,
+    /// The start's checks (#2544, startcheck.rs) whose window the user turned off with "Don't
+    /// show this again": their ids (selfcheck.rs `NEEDS`). Still checked and logged; not shown.
+    /// One found there again leaves the list: a new problem shows.
+    pub start_checks_off: Vec<String>,
+    /// What of MDM's is kept elsewhere because its own folder can't be written (#2544,
+    /// mdm_ipc::writable): the helpers' folder. Used again at the next start, forgotten once the
+    /// folder can be written again.
+    pub moved_places: Vec<mdm_ipc::writable::Moved>,
     /// General: offer to download (Download File Info) links of the listed file types copied
     /// to the clipboard. On by default: without the browser extension, copying a link is the
     /// quickest way in.
@@ -532,9 +540,24 @@ pub struct Settings {
     pub aria2_network: bool,
     /// Web pages of other sites may call it (AriaNg in a browser tab), with the secret.
     pub aria2_pages: bool,
-    /// Torrents keep sharing after they finish (D-018: off; a finished torrent stops, like any
-    /// download).
+    /// Torrents keep sharing after they finish (D-018, as changed in #2577: on, with guard
+    /// rails: a share ratio of 1.00, at most half the measured upload, never on a metered
+    /// connection). It applies once the person was asked ([`Self::shares_finished`]).
     pub torrent_keep_sharing: bool,
+    /// The question "Keep sharing?" was answered, or sharing was switched in Torrent settings
+    /// (#2577): until then a finished torrent waits, not shared, and the question comes up. False
+    /// in lists saved before it too, so everyone is asked once.
+    pub torrent_share_asked: bool,
+    /// Torrent settings → "Use at most half of my upload speed" (#2577): the upload of all
+    /// torrents together stays under half the connection's measured upload speed
+    /// (`crate::sharecap`). On by default; the person's own upload limit, when lower, wins.
+    pub torrent_upload_auto: bool,
+    /// The upload speeds measured, one per network (`crate::sharecap::Measured`), so a known
+    /// network isn't measured again for a day.
+    pub torrent_upload_measured: Vec<crate::sharecap::Measured>,
+    /// Torrent settings → "Pause sharing on metered connections" (#2577): mobile data, a phone's
+    /// hotspot, a Wi-Fi marked as metered (on a phone: anything but Wi-Fi). On by default.
+    pub torrent_metered_pause: bool,
     /// Torrent settings' "Open magnet links and .torrent files with Mister Download Manager":
     /// the system opens them with MDM (D-018: opt-in, current user), and the browser hands a
     /// .torrent download over (#1058: off, it stays with the browser for the user's own torrent
@@ -584,9 +607,9 @@ pub struct Settings {
     /// off by default: a torrent's own limit, in its progress window, still applies).
     pub torrent_upload_on: bool,
     pub torrent_upload_kb: u64,
-    /// Torrent settings → seeding limits (#39), both off by default (D-018: sharing is the
-    /// user's choice): stop sharing a finished torrent at a share ratio (in hundredths: 200 is
-    /// 2.00), or after so many minutes of sharing.
+    /// Torrent settings → seeding limits (#39): stop sharing a finished torrent at a share ratio
+    /// (in hundredths: 100 is 1.00; on at 1.00 by default since #2577), or after so many minutes
+    /// of sharing (off by default). Lists saved before keep their own.
     pub torrent_stop_ratio_on: bool,
     pub torrent_stop_ratio: u32,
     pub torrent_stop_minutes_on: bool,
@@ -674,6 +697,25 @@ pub struct Settings {
     pub cnl_on: bool,
     /// Click'n'Load: the sites asked about, each allowed (true) or blocked, by host.
     pub cnl_sites: Vec<(String, bool)>,
+    /// Settings this version doesn't know, as they were read (#1891): a newer MDM's, from its
+    /// list or from imported settings (settingsio.rs). Written back as they came, so they are
+    /// there once MDM is updated, and an older copy opening a newer list doesn't drop them.
+    /// Names no MDM reads any more ([`RETIRED`]) are dropped as they're read.
+    #[serde(flatten, deserialize_with = "without_retired")]
+    pub extra: serde_json::Map<String, serde_json::Value>,
+}
+
+/// Setting names no MDM reads any more (each says so where it was replaced): read into nothing,
+/// so the next save drops them and an import never carries them.
+pub const RETIRED: &[&str] = &["delete_files_too", "keep_private_downloads", "ftp_pasv"];
+
+fn without_retired<'de, D: serde::Deserializer<'de>>(
+    d: D,
+) -> Result<serde_json::Map<String, serde_json::Value>, D::Error> {
+    let mut extra =
+        <serde_json::Map<String, serde_json::Value> as serde::Deserialize>::deserialize(d)?;
+    extra.retain(|k, _| !RETIRED.contains(&k.as_str()));
+    Ok(extra)
 }
 
 /// Options → File types defaults (IDM 6.42), shared with the browser host (mdm_ipc::capture).
@@ -752,6 +794,8 @@ impl Default for Settings {
             helpers_asked: false,
             extension_never_ask: false,
             software_renderer_asked: false,
+            start_checks_off: Vec::new(),
+            moved_places: Vec::new(),
             clipboard_autostart: true,
             minimize_to_tray: true,
             tray_panel: true,
@@ -831,7 +875,11 @@ impl Default for Settings {
             aria2_token: String::new(),
             aria2_network: false,
             aria2_pages: false,
-            torrent_keep_sharing: false,
+            torrent_keep_sharing: true,
+            torrent_share_asked: false,
+            torrent_upload_auto: true,
+            torrent_upload_measured: Vec::new(),
+            torrent_metered_pause: true,
             torrent_associations: None,
             torrent_associations_before: false,
             torrent_save_file: false,
@@ -849,8 +897,8 @@ impl Default for Settings {
             torrent_stop_idle: true,
             torrent_upload_on: false,
             torrent_upload_kb: 100,
-            torrent_stop_ratio_on: false,
-            torrent_stop_ratio: 200,
+            torrent_stop_ratio_on: true,
+            torrent_stop_ratio: 100,
             torrent_stop_minutes_on: false,
             torrent_stop_minutes: 1440,
             update_check: true,
@@ -882,6 +930,7 @@ impl Default for Settings {
             grabber_types: String::new(),
             cnl_on: false,
             cnl_sites: Vec::new(),
+            extra: serde_json::Map::new(),
         }
     }
 }
@@ -1222,6 +1271,10 @@ impl Settings {
             blocklist,
             // The chosen network adapter (#35, #143); the session takes it again when it starts.
             bind: crate::torrents::route_bind(&own_route()).ok().flatten(),
+            // An off-screen test copy listens on loopback only (its test peers are there): a
+            // listener on every address makes Windows Firewall ask about each test build.
+            listen_ip: crate::offscreen()
+                .then_some(std::net::IpAddr::V4(std::net::Ipv4Addr::LOCALHOST)),
             ..mdm_torrent::Config::new(state_dir)
         })
     }
@@ -1462,6 +1515,13 @@ impl Settings {
         }
     }
 
+    /// Finished torrents go on sharing by themselves: "Keep sharing" is on and the person was
+    /// asked (#2577), or chose it in Torrent settings. Until then a finished torrent waits for the
+    /// answer, not shared.
+    pub fn shares_finished(&self) -> bool {
+        self.torrent_keep_sharing && self.torrent_share_asked
+    }
+
     /// Torrent settings' upload limit for all torrents together, bytes/s (None: off).
     pub fn torrent_upload_limit(&self) -> Option<u64> {
         self.torrent_upload_on
@@ -1630,6 +1690,8 @@ impl Settings {
 pub fn share_video_settings(s: &Settings) {
     mdm_tools::proc::set_browser_cookies(s.video_cookies());
     mdm_tools::proc::set_user_config(s.ytdlp_config);
+    // The browsers' User-Agent list and the sites' own, kept in the tools folder (#2559).
+    mdm_tools::agents::use_tools_folder();
     mdm_tools::video::set_chapters(s.video_chapters);
     mdm_tools::video::set_split_chapters(s.video_split_chapters);
     mdm_tools::video::set_cover(s.video_cover);
@@ -3105,5 +3167,45 @@ pub(crate) mod sealed {
             let merged = Settings::merge_changes(&live, &from, &to);
             assert!(merged.allowed_certs.is_empty());
         }
+    }
+
+    /// #2577: sharing after a torrent finishes is on, with its guard rails, for a new list; a
+    /// list saved before keeps its own switches; and everyone is asked once, sharing nothing by
+    /// itself until then.
+    #[test]
+    fn sharing_defaults_and_everyone_asked_once() {
+        let new = crate::settings::Settings::default();
+        assert!(new.torrent_keep_sharing);
+        assert!(new.torrent_stop_ratio_on);
+        assert_eq!(new.torrent_stop_ratio, 100);
+        assert_eq!(new.sharing_limits().ratio, Some(1.0));
+        assert!(new.torrent_upload_auto && new.torrent_metered_pause);
+        assert!(!new.torrent_share_asked);
+        assert!(!new.shares_finished(), "not shared before the answer");
+
+        // A list from before #2577, sharing off (its default then): kept so, asked too.
+        let old: crate::settings::Settings = serde_json::from_str(
+            r#"{"torrent_keep_sharing": false, "torrent_stop_ratio_on": false, "torrent_stop_ratio": 200}"#,
+        )
+        .unwrap();
+        assert!(!old.torrent_keep_sharing && !old.torrent_stop_ratio_on);
+        assert_eq!(old.torrent_stop_ratio, 200);
+        assert!(!old.torrent_share_asked, "asked once too");
+        assert!(
+            old.torrent_upload_auto && old.torrent_metered_pause,
+            "the guard rails apply"
+        );
+        // One that had it on: kept on, but not shared until the answer.
+        let on: crate::settings::Settings =
+            serde_json::from_str(r#"{"torrent_keep_sharing": true}"#).unwrap();
+        assert!(on.torrent_keep_sharing && !on.shares_finished());
+
+        // Answered: saved and read back, never asked again.
+        let mut yes = old.clone();
+        yes.torrent_keep_sharing = true;
+        yes.torrent_share_asked = true;
+        let again: crate::settings::Settings =
+            serde_json::from_str(&serde_json::to_string(&yes).unwrap()).unwrap();
+        assert!(again.torrent_share_asked && again.shares_finished());
     }
 }

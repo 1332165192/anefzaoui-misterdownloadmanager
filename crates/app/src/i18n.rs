@@ -80,7 +80,8 @@ fn parent(code: &str) -> Option<&str> {
 }
 
 /// The catalogs with `codes` unpacked as well, if they aren't: a new [`I18n`] when one is
-/// unpacked here, else the current one.
+/// unpacked here, else the current one. One thread loads at a time; the lookups ([`t`] and the
+/// others, on any thread: the window's) never wait for it ([`publish`]).
 fn load(codes: &[&str]) -> &'static I18n {
     let mut loaded = LOADED.lock().unwrap_or_else(|e| e.into_inner());
     let mut added = false;
@@ -105,10 +106,21 @@ fn load(codes: &[&str]) -> &'static I18n {
         loaded.push((code, Box::leak(text.into_boxed_str())));
         added = true;
     }
-    let mut current = CURRENT_I18N.write().unwrap_or_else(|e| e.into_inner());
-    if let (Some(i), false) = (*current, added) {
+    if !added && let Some(i) = *CURRENT_I18N.read().unwrap_or_else(|e| e.into_inner()) {
         return i;
     }
+    publish(&loaded)
+}
+
+/// A new [`I18n`] from the languages `loaded`, made the current one. Built before the current
+/// one is replaced, never while it is locked: a lookup on another thread goes on with the one
+/// before meanwhile (a language unpacked later only adds texts). Building takes a moment (every
+/// loaded catalog is read again), and with the lock held for it the window's thread waited
+/// behind each language a test unpacked (over 5 s on a busy macOS runner, the access keys'
+/// test going through all of them). Called with [`LOADED`] held: one builder at a time.
+fn publish(loaded: &[(&'static str, &'static str)]) -> &'static I18n {
+    #[cfg(test)]
+    tests::building();
     let embedded: Vec<(&'static str, &'static str, &'static str)> = RANGES
         .iter()
         .map(|&(code, _, _)| {
@@ -127,7 +139,7 @@ fn load(codes: &[&str]) -> &'static I18n {
     if let Some(l) = *CURRENT.read().unwrap_or_else(|e| e.into_inner()) {
         i.set_format(number_format(i.code(l), &Region::system()));
     }
-    *current = Some(i);
+    *CURRENT_I18N.write().unwrap_or_else(|e| e.into_inner()) = Some(i);
     i
 }
 
@@ -501,6 +513,55 @@ pub fn system_code() -> &'static str {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A catalog built ([`publish`]) on a thread that [`GATED`] waits here while a test holds
+    /// this; the other tests' builds never do.
+    static BUILD_GATE: Mutex<()> = Mutex::new(());
+    /// Whether the gated build has reached [`BUILD_GATE`].
+    static AT_GATE: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+    thread_local! {
+        static GATED: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+    }
+
+    pub(super) fn building() {
+        if GATED.with(std::cell::Cell::get) {
+            AT_GATE.store(true, std::sync::atomic::Ordering::SeqCst);
+            drop(BUILD_GATE.lock().unwrap_or_else(|e| e.into_inner()));
+        }
+    }
+
+    /// A lookup never waits for a language being unpacked on another thread (the access keys'
+    /// test unpacks all of them; the window's `t` waited behind each build on macOS's runner,
+    /// failing a test of the window's start that allows it 5 s): with a build held half-way,
+    /// a lookup on a third thread answers.
+    #[test]
+    fn a_lookup_never_waits_for_a_language_being_unpacked() {
+        let _ = t("Started");
+        let gate = BUILD_GATE.lock().unwrap_or_else(|e| e.into_inner());
+        AT_GATE.store(false, std::sync::atomic::Ordering::SeqCst);
+        let builder = std::thread::spawn(|| {
+            GATED.with(|g| g.set(true));
+            let loaded = LOADED.lock().unwrap_or_else(|e| e.into_inner());
+            publish(&loaded);
+        });
+        while !AT_GATE.load(std::sync::atomic::Ordering::SeqCst) {
+            std::thread::sleep(std::time::Duration::from_millis(5));
+        }
+        let (tx, rx) = std::sync::mpsc::channel();
+        let lookup = std::thread::spawn(move || {
+            let _ = tx.send((
+                t("Started").to_owned(),
+                i18n().t(lang(), "Started").to_owned(),
+            ));
+        });
+        // Only a lookup that waits for the build (held until the gate opens) takes this long.
+        let answered = rx.recv_timeout(std::time::Duration::from_secs(10));
+        drop(gate);
+        builder.join().unwrap();
+        lookup.join().unwrap();
+        assert!(answered.is_ok(), "the lookup waited for the build");
+    }
 
     const LRI: char = '\u{2066}';
     const FSI: char = '\u{2068}';

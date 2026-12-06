@@ -1,6 +1,7 @@
 package com.misterdownloadmanager.android
 
 import android.Manifest
+import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.res.Configuration
@@ -8,12 +9,16 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.graphics.Color
+import android.graphics.Rect
 import android.os.Process
 import android.provider.Settings
 import android.text.Selection
 import android.util.Log
+import android.view.ActionMode
 import android.view.HapticFeedbackConstants
 import android.view.KeyEvent
+import android.view.Menu
+import android.view.MenuItem
 import android.view.View
 import android.view.ViewTreeObserver
 import android.view.WindowManager
@@ -185,9 +190,151 @@ class MainActivity : GameActivity() {
         super.onEditorAction(action)
     }
 
-    /** A picker's answer (the "..." buttons, [Picker]). */
+    // ---- The text selection's toolbar (#2556) ----------------------------------------------
+
+    /** The toolbar showing, and what it shows (the app's last ask, [selectionBar]). */
+    private var selectionMode: ActionMode? = null
+    private val selectionRect = Rect()
+    private var selectionItems = listOf<String>()
+    private var selectionText = ""
+    private var selectionEditable = false
+
+    /** The app ends the toolbar itself: no "closed" goes back to it. */
+    private var selectionEnding = false
+
+    /**
+     * Android's own floating text selection toolbar over the app's view, as its text views
+     * show one (crates/app/src/phonesel.rs draws the selection and its handles): around `rect`
+     * ("left,top,right,bottom" in the view's pixels; null: it goes), its `items` (one a line:
+     * `cut`, `copy`, `paste`, `selectAll`, `share=<label>`), and after them the apps that act on
+     * a text (Translate, a search: Android's PROCESS_TEXT, the selected `text` given to them; a
+     * field's (`editable`) takes the text they give back). A tap goes back as nativeSelection.
+     */
+    fun selectionBar(rect: String?, items: String, text: String, editable: Boolean) {
+        runOnUiThread {
+            if (rect == null) {
+                selectionEnding = true
+                selectionMode?.finish()
+                selectionEnding = false
+                selectionMode = null
+                return@runOnUiThread
+            }
+            val p = rect.split(',').mapNotNull { it.trim().toIntOrNull() }
+            if (p.size != 4) return@runOnUiThread
+            selectionRect.set(p[0], p[1], p[2], p[3])
+            val list = items.split('\n').filter { it.isNotEmpty() }
+            val same = list == selectionItems && text == selectionText && editable == selectionEditable
+            selectionItems = list
+            selectionText = text
+            selectionEditable = editable
+            val mode = selectionMode
+            if (mode == null) {
+                val view = mSurfaceView ?: return@runOnUiThread
+                selectionMode = view.startActionMode(SelectionToolbar(), ActionMode.TYPE_FLOATING)
+            } else {
+                if (!same) mode.invalidate()
+                mode.invalidateContentRect()
+            }
+        }
+    }
+
+    private inner class SelectionToolbar : ActionMode.Callback2() {
+        override fun onCreateActionMode(mode: ActionMode, menu: Menu): Boolean {
+            fillSelectionMenu(menu)
+            return true
+        }
+
+        override fun onPrepareActionMode(mode: ActionMode, menu: Menu): Boolean {
+            menu.clear()
+            fillSelectionMenu(menu)
+            return true
+        }
+
+        override fun onActionItemClicked(mode: ActionMode, item: MenuItem): Boolean {
+            val what = when (item.itemId) {
+                android.R.id.cut -> "cut"
+                android.R.id.copy -> "copy"
+                android.R.id.paste -> "paste"
+                android.R.id.selectAll -> "selectAll"
+                else -> null
+            }
+            if (what != null) {
+                nativeSelection(what, null)
+                return true
+            }
+            val intent = item.intent ?: return false
+            try {
+                // A field's text comes back from the app that changed it (a translation).
+                if (selectionEditable && intent.action == Intent.ACTION_PROCESS_TEXT) {
+                    @Suppress("DEPRECATION")
+                    startActivityForResult(intent, PROCESS_TEXT)
+                } else {
+                    startActivity(intent)
+                }
+            } catch (e: ActivityNotFoundException) {
+                Log.w("mdm", "selection: no app for ${intent.action}", e)
+            }
+            mode.finish()
+            return true
+        }
+
+        override fun onDestroyActionMode(mode: ActionMode) {
+            if (selectionMode === mode) {
+                selectionMode = null
+                if (!selectionEnding) nativeSelection("closed", null)
+            }
+        }
+
+        override fun onGetContentRect(mode: ActionMode, view: View, outRect: Rect) {
+            outRect.set(selectionRect)
+        }
+    }
+
+    /** The toolbar's items: the app's, in Android's own words, then the apps that act on text. */
+    private fun fillSelectionMenu(menu: Menu) {
+        var order = 0
+        for (item in selectionItems) {
+            val (name, label) = item.split('=', limit = 2).let { it[0] to it.getOrNull(1) }
+            val (id, res) = when (name) {
+                "cut" -> android.R.id.cut to android.R.string.cut
+                "copy" -> android.R.id.copy to android.R.string.copy
+                "paste" -> android.R.id.paste to android.R.string.paste
+                "selectAll" -> android.R.id.selectAll to android.R.string.selectAll
+                "share" -> {
+                    val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, selectionText)
+                    menu.add(Menu.NONE, Menu.NONE, order++, label ?: "Share")
+                        .setIntent(Intent.createChooser(send, null))
+                        .setShowAsAction(MenuItem.SHOW_AS_ACTION_IF_ROOM)
+                    continue
+                }
+                else -> continue
+            }
+            menu.add(Menu.NONE, id, order++, res).setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS)
+        }
+        if (selectionText.isEmpty()) return
+        val pm = packageManager
+        val query = Intent(Intent.ACTION_PROCESS_TEXT).setType("text/plain")
+        @Suppress("DEPRECATION")
+        for (info in pm.queryIntentActivities(query, 0)) {
+            val a = info.activityInfo ?: continue
+            val intent = Intent(Intent.ACTION_PROCESS_TEXT).setType("text/plain")
+                .setClassName(a.packageName, a.name)
+                .putExtra(Intent.EXTRA_PROCESS_TEXT, selectionText)
+                .putExtra(Intent.EXTRA_PROCESS_TEXT_READONLY, !selectionEditable)
+            menu.add(Menu.NONE, Menu.NONE, 100 + order++, info.loadLabel(pm))
+                .setIntent(intent)
+                .setShowAsAction(MenuItem.SHOW_AS_ACTION_IF_ROOM)
+        }
+    }
+
+    /** A picker's answer (the "..." buttons, [Picker]), or the text an app gave back for a selection. */
     @Deprecated("The picker's result, as startActivityForResult gives it")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        if (requestCode == PROCESS_TEXT) {
+            val text = data?.getCharSequenceExtra(Intent.EXTRA_PROCESS_TEXT)?.toString()
+            if (resultCode == RESULT_OK && text != null) nativeSelection("replace", text)
+            return
+        }
         if (!Picker.result(requestCode, resultCode, data)) {
             @Suppress("DEPRECATION")
             super.onActivityResult(requestCode, resultCode, data)
@@ -435,6 +582,9 @@ class MainActivity : GameActivity() {
 
     private external fun nativeLinks(text: String)
 
+    /** The selection toolbar's tap (`cut`, `copy`, `paste`, `selectAll`, `closed`) or an app's text (`replace`). */
+    private external fun nativeSelection(what: String, text: String?)
+
     private external fun nativeFile(path: String)
 
     private external fun nativeTestDownload(url: String)
@@ -468,6 +618,9 @@ class MainActivity : GameActivity() {
          */
         @Volatile
         private var detached = false
+
+        /** startActivityForResult's code for an app that acts on a selected text (selectionBar). */
+        const val PROCESS_TEXT = 7302
 
         /** A debug build's test extra: the activity relaunched as Android does ([recreate]). */
         const val TEST_RELAUNCH = "com.misterdownloadmanager.android.TEST_RELAUNCH"

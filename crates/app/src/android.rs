@@ -207,9 +207,16 @@ pub trait Host: Send + Sync + 'static {
     /// or `light` (the status and navigation bars' icons drawn for a dark or a light page), and
     /// `ready` (the first frame is drawn: the launch screen goes).
     fn ui(&self, _what: &str, _arg: Option<&str>) {}
+    /// Android's own text selection toolbar (a floating action mode over the app's view,
+    /// [`crate::phonesel`]): around `rect` (the view's pixels: left, top, right, bottom), its
+    /// `items` (`cut`, `copy`, `paste`, `share=<label>`, `selectAll`, one a line) and the apps that act on the
+    /// selected `text` (they may give text back when `editable`); None: it goes. What is tapped
+    /// comes back through [`selection_action`].
+    fn selection_bar(&self, _rect: Option<[i32; 4]>, _items: &str, _text: &str, _editable: bool) {}
     /// A question to the activity that answers (`Platform.call`): `notifyState` (`on`, `ask`:
     /// never asked yet, or `off`), `notifyAsk` (Android's question, once), `online` (`1` or
-    /// `0`), `shareText` (Android's share sheet with `arg`).
+    /// `0`), `metered` (`1,mobile`, `0,wifi`: the active network metered or not, and its kind;
+    /// empty without one), `shareText` (Android's share sheet with `arg`).
     fn query(&self, _what: &str, _arg: Option<&str>) -> Result<Option<String>, String> {
         Err("not answered here".into())
     }
@@ -288,6 +295,18 @@ pub fn exact_alarms() -> bool {
 /// alarms. False when the phone has no such page.
 pub fn ask_exact_alarms() -> bool {
     host().is_some_and(|h| h.query("exactAlarmsAsk", None).is_ok())
+}
+
+/// The phone's active network (#2577, `crate::metered`): metered unless it is Wi-Fi or Ethernet
+/// that Android doesn't call metered (a phone shares over Wi-Fi only), and its kind ("wifi",
+/// "mobile") as its name. None without an active network or the activity's answer.
+pub fn network_state() -> Option<crate::metered::NetState> {
+    let answer = query("metered", None)?;
+    let (metered, kind) = answer.split_once(',')?;
+    Some(crate::metered::NetState {
+        metered: metered != "0",
+        network: kind.to_owned(),
+    })
 }
 
 /// Whether the phone has a network that reaches the internet (Android's view of it), read
@@ -397,6 +416,86 @@ pub fn take_tab() -> Option<String> {
         .lock()
         .unwrap_or_else(std::sync::PoisonError::into_inner)
         .take()
+}
+
+/// Whether Android's own text selection toolbar can show ([`Host::selection_bar`]).
+pub fn selection_bar_supported() -> bool {
+    host().is_some()
+}
+
+/// What the selection toolbar showed last ([`selection_bar`]): it is told only of a change.
+type BarShown = Option<([i32; 4], String, String, bool)>;
+static BAR_SHOWN: std::sync::Mutex<BarShown> = std::sync::Mutex::new(None);
+
+/// Android's selection toolbar for the frame's selection (`ask`, in points; `ppp`, the view's
+/// pixels per point), or none: told to the activity when that changes.
+pub fn selection_bar(ask: Option<&crate::phonesel::BarAsk>, ppp: f32) {
+    let want: BarShown = ask.map(|a| {
+        let r = a.rect;
+        (
+            [
+                (r.min.x * ppp).round() as i32,
+                (r.min.y * ppp).round() as i32,
+                (r.max.x * ppp).round() as i32,
+                (r.max.y * ppp).round() as i32,
+            ],
+            a.items.join("\n"),
+            a.text.clone(),
+            a.editable,
+        )
+    });
+    let mut shown = BAR_SHOWN
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    if *shown == want {
+        return;
+    }
+    *shown = want.clone();
+    drop(shown);
+    if let Some(h) = host() {
+        match want {
+            Some((rect, items, text, editable)) => {
+                h.selection_bar(Some(rect), &items, &text, editable)
+            }
+            None => h.selection_bar(None, "", "", false),
+        }
+    }
+}
+
+/// What was tapped in Android's selection toolbar, waiting for the next frame.
+static SELECTION_TAPS: std::sync::Mutex<Vec<crate::phonesel::Action>> =
+    std::sync::Mutex::new(Vec::new());
+
+/// `MainActivity.nativeSelection(what, text)`: an item of the selection toolbar was tapped
+/// (`cut`, `copy`, `paste`, `selectAll`), an app gave a text back for the selection (`replace`),
+/// or Android closed the toolbar itself (`closed`); the next frame acts on it.
+pub fn selection_action(what: &str, text: Option<String>) {
+    let Some(action) = crate::phonesel::Action::named(what, text) else {
+        tracing::debug!("selection toolbar: unknown {what}");
+        return;
+    };
+    if action == crate::phonesel::Action::Closed {
+        // Closed by Android: it isn't showing any more.
+        *BAR_SHOWN
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner) = None;
+    }
+    SELECTION_TAPS
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
+        .push(action);
+    #[cfg(target_os = "android")]
+    if let Some(ctx) = CONTEXT.get() {
+        ctx.request_repaint();
+    }
+}
+
+/// The selection toolbar's next tap ([`selection_action`]), once.
+pub fn take_selection_action() -> Option<crate::phonesel::Action> {
+    let mut taps = SELECTION_TAPS
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    (!taps.is_empty()).then(|| taps.remove(0))
 }
 
 /// A light haptic tick (a switch, a long press, a primary action), as the phone's settings allow.
@@ -1270,7 +1369,10 @@ impl eframe::App for OnAndroid {
         let app = self.app.clone();
         let mut app = lock(&app);
         eframe::App::ui(&mut *app, ui, frame);
-        let closes = crate::crash::other_windows() || app.phone_overlay(ui.ctx());
+        // A text's selection is what Back closes first (#2556).
+        let closes = crate::crash::other_windows()
+            || app.phone_overlay(ui.ctx())
+            || crate::phonesel::active(ui.ctx());
         BACK_CLOSES.store(closes, std::sync::atomic::Ordering::Relaxed);
         // The browser's bars follow the Look chosen here (#2478).
         crate::phonebrowser::note_look(app.phone_look());
@@ -1318,6 +1420,11 @@ impl eframe::App for OnAndroid {
         // Nothing for Back to close: the app goes to the background, as Android's apps do.
         if backs > 0 && !BACK_CLOSES.load(std::sync::atomic::Ordering::Relaxed) && to_back() {
             backs = 0;
+        }
+        // A text's selection takes the first Back itself: as Esc, the sheet or the page drawn
+        // around the text would close first, with the selection on (#2556).
+        if backs > 0 && crate::phonesel::take_back(ctx) {
+            backs -= 1;
         }
         let enters = ENTERS.swap(0, std::sync::atomic::Ordering::Relaxed);
         for pressed in (0..enters).flat_map(|_| [true, false]) {
@@ -1459,7 +1566,33 @@ impl OnAndroid {
             }
             return;
         }
-        let (gone, came) = typed_change(&self.typed, &now);
+        // The change lands where the keyboard made it: the box's text it replaced becomes the
+        // box's selection, which what came replaces (a word typed over a selected one, a letter
+        // typed in the middle, #2556). A box whose text isn't the keyboard's: from its end.
+        let (lo, hi, middle) = typed_edit(&self.typed, &now);
+        let placed = self
+            .field
+            .as_ref()
+            .filter(|(_, text, _)| *text == self.typed)
+            .and_then(|(id, _, _)| {
+                let mut state = egui::text_edit::TextEditState::load(ctx, *id)?;
+                state
+                    .cursor
+                    .set_char_range(Some(egui::text::CCursorRange::two(
+                        egui::text::CCursor::new(lo),
+                        egui::text::CCursor::new(hi),
+                    )));
+                state.store(ctx, *id);
+                Some(())
+            })
+            .is_some();
+        let (gone, came) = if placed {
+            // A removal with nothing in its place: one Backspace takes the selection.
+            let empty = middle.split('\n').next().is_none_or(str::is_empty);
+            (usize::from(lo < hi && empty), middle)
+        } else {
+            typed_change(&self.typed, &now)
+        };
         for pressed in (0..gone).flat_map(|_| [true, false]) {
             raw.events.push(egui::Event::Key {
                 key: egui::Key::Backspace,
@@ -1614,6 +1747,22 @@ pub fn typed_change(old: &str, new: &str) -> (usize, String) {
         .last()
         .map_or(0, |((i, a), _)| i + a.len_utf8());
     (old[shared..].chars().count(), new[shared..].to_owned())
+}
+
+/// What changed from `old` to `new` (a soft keyboard's text): the characters of `old` it
+/// replaced (`lo..hi`, what they share before and after left out) and what came in their place.
+pub fn typed_edit(old: &str, new: &str) -> (usize, usize, String) {
+    let (o, n): (Vec<char>, Vec<char>) = (old.chars().collect(), new.chars().collect());
+    let pre = o.iter().zip(&n).take_while(|(a, b)| a == b).count();
+    let room = o.len().min(n.len()) - pre;
+    let post = o
+        .iter()
+        .rev()
+        .zip(n.iter().rev())
+        .take(room)
+        .take_while(|(a, b)| a == b)
+        .count();
+    (pre, o.len() - post, n[pre..n.len() - post].iter().collect())
 }
 
 /// One of Android's font families (/system/etc/fonts.xml): its name (`sans-serif`…) or the
@@ -1922,9 +2071,16 @@ mod tests {
         awake: Mutex<Option<String>>,
         opened: Mutex<Vec<String>>,
         clip: Mutex<(Option<String>, u64)>,
+        bars: Mutex<Vec<String>>,
     }
 
     impl Host for Fake {
+        fn selection_bar(&self, rect: Option<[i32; 4]>, items: &str, text: &str, editable: bool) {
+            self.bars
+                .lock()
+                .unwrap()
+                .push(format!("{rect:?} {items} {text} {editable}"));
+        }
         fn keychain(
             &self,
             op: &str,
@@ -2048,6 +2204,34 @@ mod tests {
         );
 
         assert!(default_browser().is_none());
+
+        // #2556: the selection toolbar is told of a change only, and its taps come back once.
+        let ask = crate::phonesel::BarAsk {
+            rect: egui::Rect::from_min_max(egui::pos2(10.0, 20.0), egui::pos2(60.0, 40.0)),
+            items: vec!["copy".into(), "selectAll".into()],
+            text: "example".into(),
+            editable: false,
+        };
+        assert!(selection_bar_supported());
+        selection_bar(Some(&ask), 2.0);
+        selection_bar(Some(&ask), 2.0);
+        selection_bar(None, 2.0);
+        assert_eq!(
+            *fake.bars.lock().unwrap(),
+            [
+                "Some([20, 40, 120, 80]) copy\nselectAll example false",
+                "None   false"
+            ]
+        );
+        selection_action("copy", None);
+        selection_action("replace", Some("exemple".into()));
+        selection_action("unknown", None);
+        assert_eq!(take_selection_action(), Some(crate::phonesel::Action::Copy));
+        assert_eq!(
+            take_selection_action(),
+            Some(crate::phonesel::Action::Replace("exemple".into()))
+        );
+        assert_eq!(take_selection_action(), None);
     }
 
     /// The display's own density wins over winit's, and the font scale applies on top, kept
@@ -2095,6 +2279,24 @@ mod tests {
         assert_eq!(typed_change("наб", "набо"), (0, "о".to_owned()));
         assert_eq!(typed_change("日本", "日本語"), (0, "語".to_owned()));
         assert_eq!(typed_change("café", "cafe"), (1, "e".to_owned()));
+    }
+
+    /// #2556: a keyboard's change is the part of the text it replaced and what came there, so
+    /// a word typed over a selection, or a letter in the middle, lands where it was typed.
+    #[test]
+    fn typed_text_replaces_where_it_was_typed() {
+        assert_eq!(typed_edit("", "h"), (0, 0, "h".to_owned()));
+        assert_eq!(typed_edit("helo", "hello"), (3, 3, "l".to_owned()));
+        assert_eq!(typed_edit("abcdef", "abcXdef"), (3, 3, "X".to_owned()));
+        assert_eq!(
+            typed_edit("https://example.com/a", "https://mirror.com/a"),
+            (8, 15, "mirror".to_owned())
+        );
+        assert_eq!(typed_edit("abc def", "abc "), (4, 7, String::new()));
+        assert_eq!(typed_edit("aaa", "aaaa"), (3, 3, "a".to_owned()));
+        assert_eq!(typed_edit("same", "same"), (4, 4, String::new()));
+        assert_eq!(typed_edit("наб", "набо"), (3, 3, "о".to_owned()));
+        assert_eq!(typed_edit("日本語", "日語"), (1, 2, String::new()));
     }
 
     /// fonts.xml as Android 14 writes it: named families, language families (one with two

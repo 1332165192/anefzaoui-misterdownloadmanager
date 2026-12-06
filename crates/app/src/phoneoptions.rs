@@ -1233,7 +1233,7 @@ fn button_row(ui: &mut Ui, id: egui::Id, label: &str, style: kit::Style, on: boo
 }
 
 /// A paragraph among a page's rows, in the secondary colour (the error's when `bad`).
-fn note(ui: &mut Ui, text: &str, bad: bool) {
+pub(crate) fn note(ui: &mut Ui, text: &str, bad: bool) {
     let t = kit::tones();
     let w = ui.available_width();
     let g = kit::layout(

@@ -64,6 +64,11 @@
 #. {n} = a number (keep the braces as they are)
 #, machine
 @plural	Matches {n} article now (it adds new ones only):|Matches {n} articles now (it adds new ones only):	May {n} artikulong tumutugma ngayon (mga bago lang ang idaragdag):|May {n} na artikulong tumutugma ngayon (mga bago lang ang idaragdag):
+#. count in a dialog box
+#. confirmation dialog for Delete Missing; {n} = number of missing completed list entries
+#. {n} = a number (keep the braces as they are)
+#, machine
+@plural	Remove {n} missing download from the list? Only the list entry will be removed; no files on disk will be deleted.|Remove {n} missing downloads from the list? Only the list entries will be removed; no files on disk will be deleted.	Alisin ang {n} nawawalang download sa listahan? Ang entry lang sa listahan ang aalisin; walang file sa disk na buburahin.|Alisin ang {n} nawawalang download sa listahan? Ang mga entry lang sa listahan ang aalisin; walang file sa disk na buburahin.
 #. count in archtest.rs
 #. in a download's log: the archive test found files in it that don't read back whole; {n} how many, {files} their names
 #. {n} = a number (keep the braces as they are)
@@ -79,6 +84,16 @@
 #. {n} = a number (keep the braces as they are)
 #, machine
 @plural	This also deletes {n} finished file.|This also deletes {n} finished files.	Dine-delete din nito ang {n} nakumpletong file.|Dine-delete din nito ang {n} nakumpletong file.
+#. count in the Options window; count in phonesettings.rs
+#. Import settings: above the list of changes; {n} is how many settings Apply changes
+#. {n} = a number (keep the braces as they are)
+#, machine
+@plural	This import changes {n} setting. Check it, then choose Apply.|This import changes {n} settings. Check them, then choose Apply.	Babaguhin ng pag-import na ito ang {n} setting. Suriin ito, pagkatapos ay piliin ang Ilapat.|Babaguhin ng pag-import na ito ang {n} na setting. Suriin ang mga ito, pagkatapos ay piliin ang Ilapat.
+#. count in a dialog box
+#. the Turn off computer / Exit when done window: it waits until no download is still running or finishing (writing its file, being extracted…); {n} = how many are left
+#. {n} = a number (keep the braces as they are)
+#, machine
+@plural	Waiting for {n} download to finish.|Waiting for {n} downloads to finish.	Hinihintay na matapos ang {n} download.|Hinihintay na matapos ang {n} download.
 #. count in a dialog box
 #. under the first failed downloads in the summary of a group of downloads: {n} more failed (Show in list shows them all)
 #. {n} = a number (keep the braces as they are)
@@ -89,6 +104,11 @@
 #. {n} = a number (keep the braces as they are)
 #, machine
 @plural	and {n} other file|and {n} other files	at {n} iba pang file|at {n} iba pang file
+#. count in phonefiletree.rs
+#. the phone's torrent files: under a folder's name; {chosen} of its {n} files are chosen and {size} is the folder's size (as in: 312 of 2000 files · 4.1 GB)
+#. {n} = a number; {size} = a file size such as "4.2 MB" (keep the braces as they are)
+#, machine
+@plural	{chosen} of {n} file · {size}|{chosen} of {n} files · {size}	{chosen} sa {n} file · {size}|{chosen} sa {n} na file · {size}
 #. count in a download's progress window
 #. a connection closed because the server allows only that many
 #. {host} = a server name such as "example.com"; {n} = a number (keep the braces as they are)
@@ -171,6 +191,16 @@
 #. {n} = a number (keep the braces as they are)
 #, machine
 @plural	{n} file had the name of a file there already and was numbered|{n} files had the name of a file there already and were numbered	{n} file ang may kaparehong pangalan ng file na naroon na kaya nilagyan ito ng numero|{n} na file ang may kaparehong pangalan ng file na naroon na kaya nilagyan ito ng numero
+#. count in phonefiletree.rs
+#. the phone's torrent files: how many files the search and the kind filter show
+#. {n} = a number (keep the braces as they are)
+#, machine
+@plural	{n} file matches|{n} files match	{n} file ang tumutugma|{n} na file ang tumutugma
+#. count in phonefiletree.rs
+#. the phone's torrent files: the bar at the bottom; {n} files and {size} of {total} bytes are chosen to download (as in: 312 files · 4.2 GB of 38 GB chosen)
+#. {n} = a number; {size} = a file size such as "4.2 MB" (keep the braces as they are)
+#, machine
+@plural	{n} file · {size} of {total} chosen|{n} files · {size} of {total} chosen	{n} file · {size} sa {total} ang napili|{n} na file · {size} sa {total} ang napili
 #. count in preview.rs
 #. {n} = a number (keep the braces as they are)
 #, machine
@@ -222,6 +252,11 @@
 #. {n} = a number (keep the braces as they are)
 #, machine
 @plural	{n} selected|{n} selected	{n} napili|{n} napili
+#. count in phonesettings.rs
+#. Import settings → Apply: done; {n} is how many settings changed
+#. {n} = a number (keep the braces as they are)
+#, machine
+@plural	{n} setting changed.|{n} settings changed.	Nabago ang {n} setting.|Nabago ang {n} na setting.
 #. count in phoneoptions.rs
 #. the phone's Settings → Connection: how many sites have a saved login
 #. {n} = a number (keep the braces as they are)
@@ -347,6 +382,18 @@
 #. {n} = a number (keep the braces as they are)
 #, machine
 	(+{n} more)	(+{n} pa)
+#. text in settingsnames.rs
+#. Import settings: a text setting that is empty
+#, machine
+	(empty)	(walang laman)
+#. text in settingsnames.rs
+#. Import settings: a list setting that holds nothing (no folders, no sites)
+#, machine
+	(none)	(wala)
+#. text in settingsnames.rs
+#. Import settings: a setting that is not set (no font chosen, no limit)
+#, machine
+	(not set)	(hindi nakatakda)
 #. text in the Options window
 #. under Download panels site exclusions list
 #, machine
@@ -379,6 +426,9 @@
 #. window title: 7-Zip (a program's name) must be installed
 #, machine
 	7-Zip needed	Kailangan ang 7-Zip
+#. text in settingsnames.rs
+#, machine
+	7-Zip program	Program na 7-Zip
 #. tab in the main window
 #, machine
 	720p	720p
@@ -489,6 +539,10 @@
 #. an error: a server on this computer redirected the download to the internet, which would not go through the chosen network adapter; {adapter} its name
 #, machine
 	a server on this computer sent the download elsewhere, which would not go through {adapter}	Nagpadala ang isang server sa computer na ito ng download sa ibang lugar, na hindi dadaan sa {adapter}
+#. text in the Options window; text in phonesettings.rs
+#. Import settings: why the settings that run a program (the 7-Zip program, yt-dlp's own config) are not ticked when the review opens
+#, machine
+	A setting that runs a program is not ticked: tick it only if you trust where the file comes from.	Hindi naka-tick ang setting na nagpapatakbo ng program: i-tick lang ito kung pinagkakatiwalaan mo kung saan nanggaling ang file.
 #. message or event log entry in the main window
 #. tooltip on the disabled Rename box for a single-file torrent
 #, machine
@@ -806,6 +860,9 @@
 #. window title: the addresses whose downloads stay with the browser
 #, machine
 	Addresses left to the browser	Mga address na ipinauubaya sa browser
+#. text in settingsnames.rs
+#, machine
+	Addresses never taken over	Mga address na hindi kailanman kukunin
 #. text in categories.rs
 #. hint under the category window's Sites box; keep a.com *.a.com as they are
 #, machine
@@ -826,6 +883,29 @@
 #. Options → Add an account: a note under the user name and password fields (Mega-Debrid bans the address for some minutes after a few wrong passwords)
 #, machine
 	After a few wrong passwords the service blocks this connection for some minutes.	Pagkatapos ng ilang maling password, iba-block ng serbisyo ang koneksyong ito sa loob ng ilang minuto.
+#. text in a dialog box
+#. the Exit when done window, under "Waiting for 2 downloads to finish.": after they finish, MDM closes
+#, machine
+	After that, Mister Download Manager will exit.	Pagkatapos niyan, lalabas ang Mister Download Manager.
+#. text in a dialog box
+#. the Turn off computer window, under "Waiting for 2 downloads to finish.": after they finish, a countdown of {n} seconds, then sleep
+#. {n} = a number (keep the braces as they are)
+#, machine
+	After that, the computer will go to sleep in {n} seconds.	Pagkatapos niyan, matutulog ang computer sa loob ng {n} segundo.
+#. text in a dialog box
+#. the Turn off computer window, under "Waiting for 2 downloads to finish.": after they finish, a countdown of {n} seconds, then hibernate
+#. {n} = a number (keep the braces as they are)
+#, machine
+	After that, the computer will hibernate in {n} seconds.	Pagkatapos niyan, magha-hibernate ang computer sa loob ng {n} segundo.
+#. text in a dialog box
+#. the Turn off computer window, under "Waiting for 2 downloads to finish.": after they finish, a countdown of {n} seconds, then shut down
+#. {n} = a number (keep the braces as they are)
+#, machine
+	After that, the computer will shut down in {n} seconds.	Pagkatapos niyan, magsasara ang computer sa loob ng {n} segundo.
+#. text in a dialog box
+#. the Hang up modem when done window, under "Waiting for 2 downloads to finish.": after they finish, the dial-up connection is ended
+#, machine
+	After that, the dial-up connection will be ended.	Pagkatapos niyan, tatapusin ang dial-up na koneksyon.
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -856,6 +936,10 @@
 #. the phone's Download a gallery: no limit on how many files
 #, machine
 	All of them	Lahat ng mga ito
+#. text in phonesettings.rs
+#. the phone's Import settings: a group's row (under its heading) that ticks all its changes
+#, machine
+	All of this group	Lahat sa grupong ito
 #. text in grabberphone.rs
 #. the phone's Link grabber: a package's row that ticks all its links
 #, machine
@@ -875,6 +959,9 @@
 #. the phone's notice's button: turn MDM's notifications on in Android's settings
 #, machine
 	Allow	Payagan
+#. text in settingsnames.rs
+#, machine
+	Allow more than 32 connections	Payagan ang higit sa 32 koneksyon
 #. text in the Options window; text in phoneoptions.rs
 #. checkbox under the number of connections per download; {n} is 32
 #. {n} = a number (keep the braces as they are)
@@ -884,6 +971,10 @@
 #. Click'n'Load window, under the question: nothing happens to the links before the user adds them in Link grabber
 #, machine
 	Allow only sites you use. Nothing is looked up or downloaded before you add it in Link grabber.	Payagan lang ang mga site na ginagamit mo. Walang hinahanap o dina-download bago mo ito idagdag sa Link grabber.
+#. text in settingsnames.rs
+#. Import settings: a site Click'n'Load may send links from
+#, machine
+	Allowed	Pinapayagan
 #. text in the Options window; window title in the Options window; text in phoneoptions.rs; text in phonesettings.rs
 #. window title: HTTPS sites whose certificate the user chose to trust
 #, machine
@@ -1032,6 +1123,18 @@
 #. the phone's Settings → Torrents → Port: no fixed port; a free one is picked at each start
 #, machine
 	Any free port	Anumang libreng port
+#. text in settingsnames.rs
+#. Import settings: no smallest size: files of any size are taken over
+#, machine
+	Any size	Kahit anong laki
+#. text in the Options window; text in phonesettings.rs
+#. button: Import settings: makes the changes ticked; {n} is how many are ticked, {total} how many the import has
+#. {n} = a number (keep the braces as they are)
+#, machine
+	Apply {n} of {total}	Ilapat ang {n} sa {total}
+#. button in the Options window; text in phonesettings.rs
+#, machine
+	Apply	Ilapat
 #. text in the Scheduler window
 #, machine
 	April	Abril
@@ -1074,6 +1177,9 @@
 #. window title: Options → Remote → aria2 RPC... (aria2 is a program's name: keep it)
 #, machine
 	aria2 RPC	aria2 RPC
+#. text in settingsnames.rs
+#, machine
+	aria2 RPC port	aria2 RPC port
 #. text in the settings
 #. the aria2 RPC's secret (Options → Remote → aria2 RPC) in the system's keychain (Credential Manager, the keyring): its name there
 #, machine
@@ -1127,6 +1233,10 @@
 #. the trailing ... means it is still going on: keep it
 #, machine
 	Asking...	Nagtatanong...
+#. text in phonefiletree.rs
+#. the phone's torrent files: a filter chip that shows only sound files (songs)
+#, machine
+	Audio	Audio
 #. text in the Download video window
 #. the phone's Download video page: the choices that are the sound alone
 #, machine
@@ -1163,6 +1273,10 @@
 #. remote control page (on a phone): category choice: the category follows the file's type
 #, machine
 	Automatic (by file type)	Awtomatiko (ayon sa uri ng file)
+#. text in settingsnames.rs
+#. Import settings: the site's automatic captions rather than the uploader's subtitles
+#, machine
+	Automatic captions	Mga awtomatikong caption
 #. text in the Options window
 #. {category} = a category name such as "Music" (keep the braces as they are)
 #, machine
@@ -1170,6 +1284,10 @@
 #. text in the Options window
 #, machine
 	Automatically start downloading the following file types:	Awtomatikong simulan ang pag-download ng mga sumusunod na uri ng file:
+#. text in settingsnames.rs
+#. Import settings: the local automation API (status queries over MDM's command channel)
+#, machine
+	Automation API	Automation API
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -1246,6 +1364,10 @@
 #. Torrent settings: the address of an IP blocklist (empty: none)
 #, machine
 	Block the addresses in this list (P2P or eMule format):	I-block ang mga address sa listahang ito (P2P o eMule format):
+#. text in settingsnames.rs
+#. Import settings: a site Click'n'Load may not send links from
+#, machine
+	Blocked	Naka-block
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -1276,6 +1398,10 @@
 #. text in the Options window
 #, machine
 	Bring back {names} as they were shipped: their names, file types and folders? Your own categories, General and Torrents stay as they are. Downloads already moved to General stay there.	Ibalik ang {names} sa orihinal na pagkakagawa: ang kanilang mga pangalan, uri ng file at folder? Mananatili ang sarili mong mga kategorya, Pangkalahatan at Torrents. Mananatili ang mga download na nailipat na sa Pangkalahatan.
+#. text in the Options window
+#. Options → Export / Import settings: above Import from a file... and Paste text
+#, machine
+	Bring settings from another Mister Download Manager: choose its file, or copy its text there and paste it here. You see every change before it is made.	Kumuha ng mga setting mula sa ibang Mister Download Manager: piliin ang file nito, o kopyahin ang text nito roon at i-paste ito rito. Makikita mo ang bawat pagbabago bago ito ilapat.
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -1304,10 +1430,17 @@
 #. text in extension.rs
 #, machine
 	Browser integration isn't set up on this computer, so no browser can reach Mister Download Manager yet.	Hindi pa naka-set up ang integrasyon ng browser sa computer na ito, kaya wala pang browser ang makakaabot sa Mister Download Manager.
+#. text in settingsnames.rs
+#, machine
+	Browser profile for cookies	Profile ng browser para sa cookies
 #. text in phonebrowser.rs
 #. the phone's browser's settings page's title
 #, machine
 	Browser settings	Mga setting ng browser
+#. text in settingsnames.rs
+#. Import settings: a site rule asks the way a browser connects from the first request
+#, machine
+	Browser-like connection	Koneksiyong tulad ng sa browser
 #. page title in the Options window
 #, machine
 	Browser/System Integration	Pagsasama ng Browser/System
@@ -1315,6 +1448,9 @@
 #. a country's name (where a download's server is)
 #, machine
 	Brunei	Brunei
+#. text in settingsnames.rs
+#, machine
+	Built-in categories	Mga built-in na kategorya
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -1353,6 +1489,10 @@
 #. a country's name (where a download's server is)
 #, machine
 	Cameroon	Cameroon
+#. text in settingsio.rs
+#. Import settings: a setting whose new value this version can't read; the setting stays as it is
+#, machine
+	Can't be read here: left as it is	Hindi mabasa rito: iniwang ganoon pa rin
 #. text in the Link grabber window
 #. Link grabber, a link's status: a server that can't send parts of a file, so the download can't resume; there is nothing to do here. The sentence is the cell's hover tip
 #, machine
@@ -1451,6 +1591,26 @@
 #. {category} = a category name such as "Music" (keep the braces as they are)
 #, machine
 	Change folder for "{category}" category on last selected	Baguhin ang folder para sa kategoryang "{category}" sa huling napili
+#. text in settingsnames.rs
+#, machine
+	Change folder for this category on last selected	Palitan ang folder para sa kategoryang ito kapag huling napili
+#. text in moved.rs
+#. button in the window that says a download went to another folder because its own can't be written: pick another folder for it; the ... means it opens a window: keep it
+#. the trailing ... means it is still going on: keep it
+#, machine
+	Change...	Baguhin...
+#. text in the Options window
+#. Import settings: what a screen reader calls the list of changes
+#, machine
+	Changes	Mga pagbabago
+#. text in the Options window
+#. Import settings: what a screen reader calls the list of the changes to check first (programs, folders, connections)
+#, machine
+	Changes to check first	Mga pagbabagong unang dapat suriin
+#. text in startcheck.rs
+#. button in the window that says what MDM found missing at its start: look again (after fixing it)
+#, machine
+	Check again	Suriin muli
 #. text in the Link grabber window
 #. Link grabber button (IDM's): tick every link
 #, machine
@@ -1476,6 +1636,10 @@
 #. {name} = a file name (keep the braces as they are)
 #, machine
 	Check the proxy in Options → {proxy}, or download {name} yourself and choose it in {helpers} → {other}.	Suriin ang proxy sa Mga Opsyon → {proxy}, o i-download ang {name} nang mag-isa at piliin ito sa {helpers} → {other}.
+#. text in the Options window; text in phonesettings.rs
+#. Import settings: heading over the changes listed first
+#, machine
+	Check these first: programs, folders, connections and access to MDM.	Suriin muna ang mga ito: mga program, folder, koneksyon, at access sa MDM.
 #. text in helpers.rs
 #, machine
 	Check your connection, then try again, or get them later from the video window.	Suriin ang iyong koneksyon, pagkatapos ay subukang muli, o kunin ang mga ito sa ibang pagkakataon mula sa window ng video.
@@ -1570,6 +1734,10 @@
 #. the Columns dialog: what it is for, above its list of the download list's columns
 #, machine
 	Choose columns to show	Pumili ng mga column na ipapakita
+#. text in torrentphone.rs
+#. the phone's Add torrent: the row that opens the torrent's files, to choose which to download
+#, machine
+	Choose files	Pumili ng mga file
 #. text in langpick.rs
 #, machine
 	Choose the language Mister Download Manager shows its windows in:	Piliin ang wikang ipinapakita ng Mister Download Manager sa mga window nito:
@@ -1625,6 +1793,9 @@
 #. {error} = an error message (keep the braces as they are)
 #, machine
 	Click'n'Load can't start: {error}	Hindi masimulan ang Click'n'Load: {error}
+#. text in settingsnames.rs
+#, machine
+	Click'n'Load sites	Mga site ng Click'n'Load
 #. text in a download's progress window
 #. column title: the peer's torrent program
 #, machine
@@ -1720,6 +1891,9 @@
 #. window title in a dialog box
 #, machine
 	Confirm deletion of downloads	Kumpirmahin ang pagtanggal ng mga download
+#. text in a dialog box; window title in a dialog box
+#, machine
+	Confirm deletion of missing downloads	Kumpirmahin ang pagtanggal ng mga download na wala na ang file
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -1785,6 +1959,9 @@
 #. text in phonekit.rs; text in phoneoptions.rs; text in phonesettings.rs; text in a download's Properties window
 #, machine
 	Connections per download	Mga koneksyon bawat download
+#. text in settingsnames.rs
+#, machine
+	Connections per server	Mga koneksyon bawat server
 #. text in phoneoptions.rs
 #. the phone's form for a server's own number of connections
 #, machine
@@ -1821,6 +1998,9 @@
 #. text in the Help menu's windows (About, updates, shortcuts, Tell a friend)
 #, machine
 	Copied to the clipboard.	Kinopya sa clipboard.
+#. text in settingsio.rs
+#, machine
+	Copied. Paste them in the other MDM with Paste text.	Kinopya. I-paste ang mga ito sa kabilang MDM gamit ang I-paste ang text.
 #. button in the Help menu's windows (About, updates, shortcuts, Tell a friend)
 #, machine
 	Copy	Kopyahin
@@ -1832,6 +2012,10 @@
 #. the phone's browser's menu: copy the page's address
 #, machine
 	Copy address	Kopyahin ang address
+#. text in settingsio.rs
+#. button (and the phone's row): Options → Export / Import settings: puts the settings on the clipboard as text, to paste in a message
+#, machine
+	Copy as text	Kopyahin bilang text
 #. button in the Options window; text in phoneoptions.rs
 #. button: copy the sign-in code
 #, machine
@@ -1971,6 +2155,9 @@
 #. the phone's Settings → Look: the dark theme
 #, machine
 	Dark	Madilim
+#. text in settingsnames.rs
+#, machine
+	Dark Mode support	Suporta sa Dark Mode
 #. text in the Options window; text in phoneoptions.rs
 #, machine
 	Date order:	Ayos ng petsa:
@@ -2022,6 +2209,14 @@
 #. text in a dialog box; window title in a dialog box
 #, machine
 	Delete category	Tanggalin ang kategorya
+#. message or event log entry in the main window
+#. title of the notice when Delete Missing finds no finished download whose file is gone
+#, machine
+	Delete Missing	Alisin ang mga download na wala na ang file
+#. text in phonedl.rs
+#. the phone's ⋮ menu: remove completed downloads whose files are missing from disk
+#, machine
+	Delete missing	Alisin ang mga download na wala na ang file
 #. message or event log entry in the main window; text in phonesystem.rs; text in the Scheduler window
 #. the phone's queue page: delete this queue (its downloads stay)
 #, machine
@@ -2050,6 +2245,13 @@
 #. the phone's delete sheet's title, one download
 #, machine
 	Delete this download?	Tanggalin ang download na ito?
+#. text in settingsnames.rs
+#, machine
+	Delete unfinished parts from the disk too	I-delete din ang mga hindi natapos na bahagi mula sa disk
+#. text in settingsnames.rs
+#. Import settings: a built-in category the user deleted (On: deleted)
+#, machine
+	Deleted	Na-delete
 #. text in phonedl.rs
 #. the phone's message after a download and its file were deleted, with Undo
 #. {name} = a file name (keep the braces as they are)
@@ -2113,6 +2315,14 @@
 #. a way of asking a DNS, in its name in messages: "Cloudflare (DNS over TLS)"
 #, machine
 	DNS over TLS	DNS sa TLS
+#. text in settingsnames.rs
+#. Import settings: Options → Connection → DNS settings: the DNS servers' addresses typed
+#, machine
+	DNS servers	Mga DNS server
+#. text in settingsnames.rs
+#. Import settings: Options → Connection → DNS settings: the DNS service chosen
+#, machine
+	DNS service	Serbisyo ng DNS
 #. window title in the Options window
 #. window title: the settings of the DNS chosen in Options → Connection
 #, machine
@@ -2142,6 +2352,9 @@
 #. button in the browser extension's window: stop offering it at each start
 #, machine
 	Don't ask again	Huwag nang itanong muli
+#. text in settingsnames.rs
+#, machine
+	Don't remind me that 7-Zip is missing	Huwag ipaalala sa akin na walang 7-Zip
 #. text in phonesystem.rs
 #, machine
 	Don't send	Huwag ipadala
@@ -2202,6 +2415,12 @@
 #. text in phoneoptions.rs
 #, machine
 	Download at most	Mag-download nang hanggang
+#. text in settingsnames.rs
+#, machine
+	Download button: always compact	Pindutan ng pag-download: palaging compact
+#. text in settingsnames.rs
+#, machine
+	Download button: always full	Pindutan ng pag-download: palaging buo
 #. window title in a dialog box; text in a dialog box; text in the Options window
 #, machine
 	Download complete	Kumpleto na ang pag-download
@@ -2259,6 +2478,9 @@
 #. the Scheduler's page (and checkbox) that caps how much is downloaded in a time
 #, machine
 	Download limits	Mga limitasyon sa pag-download
+#. text in settingsnames.rs
+#, machine
+	Download limits: every	Mga limitasyon sa pag-download: bawat
 #. text in phonebrowser.rs
 #. the phone's browser: a link's long-press sheet: download it with MDM
 #, machine
@@ -2278,10 +2500,16 @@
 #. window title: the download button the extension shows over videos
 #, machine
 	Download panels	Mga panel ng pag-download
+#. text in settingsnames.rs
+#, machine
+	Download progress	Progreso ng pag-download
 #. window title in the Options window
 #. window title: Options → Downloads → Edit... (the progress window's settings)
 #, machine
 	Download progress dialog	Dialog ng pag-usad ng download
+#. text in settingsnames.rs
+#, machine
+	Download progress: start minimized	Progreso ng pag-download: simulan nang naka-minimize
 #. text in rssdlg.rs
 #. RSS feeds window: the tab of the rules that add articles by themselves
 #, machine
@@ -2672,6 +2900,27 @@
 #. message or event log entry in the main window; text in the Options window
 #, machine
 	Export	I-export
+#. text in the Options window
+#. window title: Options → Export / Import...: the settings saved to a file or copied as text, and brought back
+#, machine
+	Export / Import settings	Pag-export / pag-import ng mga setting
+#. text in the Options window
+#. button at the bottom of Options, beside OK: opens the window that exports the settings to a file or as text, and imports them
+#. the trailing ... means it is still going on: keep it
+#, machine
+	Export / Import...	I-export / I-import...
+#. text in phonesettings.rs
+#. the phone's Settings: the page that exports the settings to a file or as text, and imports them
+#, machine
+	Export and import	Pag-export at pag-import
+#. text in settingsio.rs
+#, machine
+	Export settings	I-export ang mga setting
+#. text in settingsio.rs
+#. button (and the phone's row): Options → Export / Import settings: saves the settings in a file
+#. the trailing ... means it is still going on: keep it
+#, machine
+	Export to a file...	I-export sa isang file...
 #. button in the Options window
 #. the trailing ... means it opens a window: keep it
 #, machine
@@ -2782,6 +3031,10 @@
 #. window title: the question asked when the name typed in Download File Info's Save As is a file already there
 #, machine
 	File already exists	Mayroon nang file
+#. text in the download list
+#. spoken by a screen reader and shown in tooltips for a completed download whose file is missing on disk
+#, machine
+	File is missing	Nawawala ang file
 #. text in the Options window
 #. tooltip of "Mark downloaded files as coming from the internet" on Linux
 #, machine
@@ -2943,6 +3196,9 @@
 #. the phone's Settings → Look: the theme that is light or dark as the phone is
 #, machine
 	Follow the phone	Sundin ang telepono
+#. text in settingsnames.rs
+#, machine
+	Font	Font
 #. message or event log entry in the main window
 #. the kind of file View → Font → Choose a font file lists: TrueType and OpenType font files
 #, machine
@@ -3039,6 +3295,10 @@
 #. message or event log entry in the main window
 #, machine
 	from a magnet link	mula sa magnet link
+#. text in settingsio.rs
+#. Import settings: a setting from a newer version of MDM that this version doesn't know; it is kept, and used once MDM is updated
+#, machine
+	From a newer version: kept for later	Mula sa mas bagong bersyon: pananatilihin para magamit sa ibang pagkakataon
 #. message or event log entry in the main window
 #, machine
 	from a page (yt-dlp)	mula sa isang page (yt-dlp)
@@ -3206,6 +3466,10 @@
 #. a torrent's sharing, when Torrent settings keep it on
 #, machine
 	Goes on after the download finishes	Magpapatuloy pagkatapos matapos ang pag-download
+#. text in torrent downloads
+#. a torrent's sharing in its progress window, while it downloads: it goes on after the download finishes, until the share ratio {ratio} (e.g. 1.00)
+#, machine
+	Goes on after the download finishes, until a share ratio of {ratio}	Magpapatuloy pagkatapos makumpleto ang pag-download, hanggang sa share ratio na {ratio}
 #. text in errors.rs
 #. a download's error; {message} = Google Drive's own explanation, in the language Google chose (often: too many people downloaded the file lately)
 #, machine
@@ -3293,6 +3557,10 @@
 #. the phone's Download video page: the row that opens where MDM takes yt-dlp and ffmpeg from
 #, machine
 	Helpers	Mga Helper
+#. text in startcheck.rs
+#. title of the window that says MDM can't use its helpers' folder (where it keeps yt-dlp, ffmpeg and its other helper programs)
+#, machine
+	Helpers' folder	Folder ng mga helper
 #. text in errors.rs; button in gallerydlg.rs; text in the Download video window
 #. button in Download video: where MDM takes yt-dlp and ffmpeg from
 #. the trailing ... means it opens a window: keep it
@@ -3430,6 +3698,15 @@
 #. message or event log entry in the main window; text in the Options window
 #, machine
 	Import	I-import
+#. text in settingsio.rs
+#. button (and the phone's row): Options → Export / Import settings: reads settings from a file, then shows what they change
+#. the trailing ... means it is still going on: keep it
+#, machine
+	Import from a file...	I-import mula sa isang file...
+#. text in the Options window; text in settingsio.rs
+#. window title: the settings an import would change, shown before they are applied
+#, machine
+	Import settings	Mga setting na ii-import
 #. button in the Options window
 #. the trailing ... means it opens a window: keep it
 #, machine
@@ -3447,6 +3724,10 @@
 #. what a keyboard shortcut does in the Help menu's windows (About, updates, shortcuts, Tell a friend)
 #, machine
 	In the categories: the selected category's menu	Sa mga kategorya: ang menu ng napiling kategorya
+#. text in settingsio.rs
+#. Import settings: an entry of a list setting (a tracker's address) that the list has, shown by its name alone
+#, machine
+	In the list	Nasa listahan
 #. text in the Options window
 #. Options → Accounts: the account's sign-in is in the system's keyring (Linux), which is locked now; MDM never unlocks it
 #, machine
@@ -3465,6 +3746,9 @@
 #. {n} = a number (keep the braces as they are)
 #, machine
 	In this queue ({n})	Sa pila na ito ({n})
+#. text in settingsnames.rs
+#, machine
+	Incoming torrent connections	Mga papasok na koneksyon ng torrent
 #. text in standard windows
 #. a spin box's arrow, for screen readers: one more
 #, machine
@@ -3539,6 +3823,9 @@
 #. status while MDM downloads and checks the video tool (yt-dlp), once, on its first use
 #, machine
 	Installing the video tool…	Ini-install ang tool sa video…
+#. text in settingsnames.rs
+#, machine
+	Interface size	Laki ng interface
 #. text in the Options window; text in phoneoptions.rs
 #. Options → Archives: where extracted files go
 #, machine
@@ -3546,6 +3833,10 @@
 #. text in a dialog box
 #, machine
 	Invalid address	Di-wastong address
+#. text in phonefiletree.rs
+#. the phone's torrent files: a button that chooses the files not chosen and leaves out the chosen ones
+#, machine
+	Invert	Baligtarin
 #. text in the Options window
 #. Options → DNS over HTTPS: label before the server's IP addresses, which may be left empty
 #, machine
@@ -3585,6 +3876,10 @@
 #. message or event log entry in the main window
 #, machine
 	it does not answer. Check that MDM runs there, on the same network.	Hindi ito tumutugon. Tingnan kung tumatakbo ang MDM doon at nasa parehong network.
+#. message or event log entry in the main window
+#. "Keep sharing?" window, a point: no limit is set, sharing goes on until the user stops it
+#, machine
+	It goes on until you stop it.	Magpapatuloy ito hanggang sa ihinto mo ito.
 #. text in extracting archives (a download's log, the Archive password window)
 #. why an archive wasn't extracted (after "Couldn't extract {name}: ")
 #, machine
@@ -3613,6 +3908,14 @@
 #. Options → Remote → aria2 RPC: on, but it has no secret yet
 #, machine
 	It needs a secret first.	Kailangan muna nito ng lihim.
+#. message or event log entry in the main window
+#. "Keep sharing?" window, a point: sharing pauses on metered connections (mobile data, a phone's hotspot, a Wi-Fi marked as metered)
+#, machine
+	It pauses on mobile data, hotspots and other metered connections.	Naka-pause ito sa mobile data, mga hotspot, at iba pang metered na koneksyon.
+#. message or event log entry in the main window
+#. "Keep sharing?" window on a phone, a point: sharing happens on Wi-Fi only
+#, machine
+	It shares over Wi-Fi only, never over mobile data.	Nagbabahagi lang ito sa Wi-Fi, hindi kailanman sa mobile data.
 #. text in the Options window
 #, machine
 	It shows no code now. Click Pair a device there first.	Wala itong ipinapakitang code ngayon. I-click muna ang Ipares ang isang device doon.
@@ -3620,6 +3923,19 @@
 #. why an archive wasn't extracted in place (after "Couldn't extract {name}: "); {folder} holds the files extracted so far
 #, machine
 	it stopped partway. The files extracted so far are in {folder}, the rest is still in the archive: Extract continues	huminto ito sa kalagitnaan. Ang mga file na na-extract na ay nasa {folder}, ang natitira ay nasa archive pa rin: Nagpapatuloy ang pag-extract
+#. message or event log entry in the main window
+#. "Keep sharing?" window, a point: sharing stops by itself after the time set in Torrent settings; {time} = e.g. 1 hour(s) 15 min
+#. {time} = a time of day (keep the braces as they are)
+#, machine
+	It stops by itself after sharing for {time}.	Awtomatikong hihinto ito pagkatapos magbahagi nang {time}.
+#. message or event log entry in the main window
+#. "Keep sharing?" window, a point: sharing stops by itself at the share ratio set in Torrent settings; {ratio} = e.g. 2.00 (sent ÷ downloaded)
+#, machine
+	It stops by itself at a share ratio of {ratio} (sent ÷ downloaded).	Awtomatikong hihinto ito sa share ratio na {ratio} (ipinadala ÷ na-download).
+#. message or event log entry in the main window
+#. "Keep sharing?" window, a point: sharing stops by itself at a share ratio of 1.00 (sent as much as downloaded)
+#, machine
+	It stops by itself once it has sent as much as you downloaded (a share ratio of 1.00).	Awtomatikong hihinto ito kapag nakapagpadala na ito nang kasingdami ng iyong na-download (share ratio na 1.00).
 #. text in the Add torrent window
 #. Torrent settings, under "Find peers on the local network"
 #, machine
@@ -3628,6 +3944,14 @@
 #. Send to device: why it was not sent: the device unpaired this computer
 #, machine
 	it unpaired this computer. Pair it again to send to it.	Inalis nito ang pagpapares sa computer na ito. Ipares itong muli para makapagpadala rito.
+#. message or event log entry in the main window
+#. "Keep sharing?" window, a point: the upload limit set in Torrent settings; {speed} = e.g. 100 KB/sec
+#, machine
+	It uploads at most {speed}.	Nag-a-upload ito nang hindi hihigit sa {speed}.
+#. message or event log entry in the main window
+#. "Keep sharing?" window, a point: MDM measures the connection's upload speed and lets torrents use at most half of it
+#, machine
+	It uses at most half of your upload speed, so browsing and calls stay fast.	Gumagamit ito ng hindi hihigit sa kalahati ng bilis ng iyong pag-upload, upang manatiling mabilis ang pag-browse at mga tawag.
 #. text in extracting archives (a download's log, the Archive password window)
 #. why an archive wasn't extracted (after "Couldn't extract {name}: ")
 #, machine
@@ -3803,6 +4127,10 @@
 #. window title (the interface language)
 #, machine
 	Language	Wika
+#. text in settingsnames.rs
+#. Import settings: the subtitles' languages last chosen (codes such as en, de; "all" for every one)
+#, machine
+	Languages	Mga wika
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -3838,6 +4166,10 @@
 #. text in the Options window
 #, machine
 	Launch Mister Download Manager on startup	Ilunsad ang Mister Download Manager sa startup
+#. text in phonefiletree.rs
+#. the phone's torrent files: a button that leaves out every file the search and the kind filter show
+#, machine
+	Leave these out	Ibukod ang mga ito
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -3850,10 +4182,17 @@
 #. Options → Remote check box (off by default)
 #, machine
 	Let phones and computers on the local network control MDM	Hayaan ang mga telepono at computer sa lokal na network na kontrolin ang MDM
+#. text in settingsnames.rs
+#, machine
+	Let web pages use aria2 RPC (AriaNg in a browser tab)	Payagan ang mga web page na gumamit ng aria2 RPC (AriaNg sa tab ng browser)
 #. checkbox in the Options window
 #. Options → Remote → aria2 RPC check box: web pages of other sites may call it (AriaNg opened in a browser tab); they still need the secret
 #, machine
 	Let web pages use it (AriaNg in a browser tab)	Hayaang gamitin ito ng mga web page (AriaNg sa isang tab ng browser)
+#. text in settingsio.rs
+#. Import settings: what a changed setting does (remote control, aria2 RPC, incoming torrent connections)
+#, machine
+	Lets other programs or devices reach MDM	Pinapahintulutan ang ibang mga program o device na maabot ang MDM
 #. text in helpers.rs
 #. Video helpers: what the JavaScript runtime is for, after its name (yt-dlp is a program's name)
 #, machine
@@ -3884,6 +4223,9 @@
 #. checkbox in a dialog box
 #, machine
 	Limit all downloads together to	Limitahan ang lahat ng download nang magkasama sa
+#. text in settingsnames.rs
+#, machine
+	Limit for all downloads together	Limitasyon para sa lahat ng download nang magkasama
 #. text in phoneoptions.rs
 #. the phone's Settings → Connection → Download limits: the switch that turns the limits below on
 #, machine
@@ -4177,10 +4519,27 @@
 #. Options → Remote → Pair a device: the remote control isn't listening (no network, port taken): the Remote page says why
 #, machine
 	MDM can't be reached on the network now: Options → Remote says why.	Hindi maabot ang MDM sa network ngayon: Sinasabi ng Mga Opsyon → Remote kung bakit.
+#. text in startcheck.rs
+#. the helpers' folder window, at a start where MDM can't make or write its helpers' folder; {folder} = the folder's path
+#, machine
+	MDM can't save files in its helpers' folder ({folder}), so it can't download or update yt-dlp, ffmpeg and its other helpers there, and videos may not download. Check that your user may write there and that its drive has free space, then choose Check again.	Hindi makapag-save ang MDM ng mga file sa folder ng mga helper nito ({folder}), kaya hindi nito ma-download o ma-update ang yt-dlp, ffmpeg at iba pa nitong helper doon, at maaaring hindi ma-download ang mga video. Tiyaking pinapayagang sumulat doon ang iyong user at may bakanteng espasyo ang drive nito, pagkatapos ay piliin ang Suriin muli.
+#. text in moved.rs
+#. a notice when a download's folder can't be written (no permission, a read-only drive): the download goes on in another folder; {name} = the file's name, {folder} and {place} = folders' paths
+#. {name} = a file name (keep the braces as they are)
+#, machine
+	MDM can't save into {folder}, so {name} is downloading to {place} instead.	Hindi makapag-save ang MDM sa {folder}, kaya dina-download ang {name} sa {place}.
+#. text in moved.rs
+#. a start's notice: MDM's helpers' folder can't be written, so its helper programs are kept in another folder; nothing is wrong otherwise; {folder} and {place} = folders' paths
+#, machine
+	MDM can't write to its helpers' folder ({folder}), so it keeps yt-dlp, ffmpeg and its other helpers in {place} instead. Everything works as before, and MDM goes back to its own folder once it can write there again.	Hindi makasulat ang MDM sa folder ng mga helper nito ({folder}), kaya pinapanatili nito ang yt-dlp, ffmpeg, at iba pang helper sa {place}. Gumagana ang lahat gaya ng dati, at babalik ang MDM sa sariling folder nito kapag maaari na ulit itong magsulat doon.
 #. text in remote.rs
 #. remote control page (on a phone): the address typed isn't one MDM downloads (not http, https, ftp or magnet)
 #, machine
 	MDM cannot download this address.	Hindi mada-download ng MDM ang address na ito.
+#. text in startcheck.rs
+#. added under the text of the window that says what MDM found missing at its start, when Check again found it still missing
+#, machine
+	MDM checked again: it is still so.	Muling nagsuri ang MDM: nawawala pa rin ito.
 #. text in remote.rs
 #. remote control page (on a phone): adding a download failed
 #, machine
@@ -4206,6 +4565,10 @@
 #. the phone's Helpers: what the page is about
 #, machine
 	MDM downloads its own copies of these programs, checked against their publishers' signatures, and keeps them up to date.	Dina-download ng MDM ang sarili nitong kopya ng mga programang ito, na sinuri laban sa mga lagda ng kanilang publisher, at pinananatili itong napapanahon.
+#. text in startcheck.rs
+#. the helpers' folder window, at a start where the system names no folder for MDM's data (the user's application data)
+#, machine
+	MDM found no folder for its data (your user folder's application data), so it has nowhere to keep yt-dlp, ffmpeg and its other helpers, and videos won't download. Check that your user folder is there and can be written to, then choose Check again.	Walang nakitang folder ang MDM para sa data nito (ang application data ng iyong user folder), kaya wala itong paglagyan ng yt-dlp, ffmpeg at iba pang helper nito, at hindi mada-download ang mga video. Tiyaking naroroon ang iyong user folder at maaaring sulatan, pagkatapos ay piliin ang Suriin muli.
 #. text in helpers.rs
 #. Video helpers: MDM can't download this helper on this Windows (ffmpeg on 32-bit Windows); "Use another program" is the button below
 #, machine
@@ -4226,6 +4589,14 @@
 #. {site} = a web site's name such as "example.com" (keep the braces as they are)
 #, machine
 	MDM's browser isn't signed in to {site} yet. Sign in there, then tap Signed in, try again.	Hindi pa naka-sign in ang browser ng MDM sa {site}. Mag-sign in doon, pagkatapos ay i-tap ang Naka-sign in, subukang muli.
+#. text in settingsnames.rs
+#. Import settings: the public trackers' list MDM uses when none is typed
+#, machine
+	MDM's default list	Default na listahan ng MDM
+#. text in startcheck.rs
+#. the helpers' folder window (Linux, macOS), at a start where the folder is on a drive mounted "noexec" (keep the word): no program can run from it; {folder} = the folder's path; MDM_DATA_DIR = keep the name
+#, machine
+	MDM's helpers' folder ({folder}) is on a drive that doesn't let programs run (mounted noexec), so yt-dlp, ffmpeg and MDM's other helpers can't start, and videos won't download. Mount the drive without noexec, or start MDM with its data folder on another drive (MDM_DATA_DIR), then choose Check again.	Nasa drive na hindi nagpapahintulot na magpatakbo ng mga programa (naka-mount na noexec) ang folder ng mga helper ng MDM ({folder}), kaya hindi makapagsimula ang yt-dlp, ffmpeg at iba pang helper ng MDM, at hindi mada-download ang mga video. I-mount ang drive nang walang noexec, o simulan ang MDM nang nasa ibang drive ang folder ng data nito (MDM_DATA_DIR), pagkatapos ay piliin ang Suriin muli.
 #. text in errors.rs
 #. error installing ffmpeg: the list of builds MDM accepts couldn't be read; {detail} = the technical detail, in English
 #, machine
@@ -4272,6 +4643,18 @@
 #. the phone's Settings → Connection: no User-Agent of the user's own is set (MDM's own is sent)
 #, machine
 	MDM's own	Default ng MDM
+#. text in the Add torrent window
+#. Torrent settings, under "Use at most half of my upload speed": nothing measured yet; MDM measures for 30 seconds the first time sharing starts on a network
+#, machine
+	Measured for 30 seconds the first time a torrent shares on each network.	Sinusukat nang 30 segundo sa unang pagkakataong magbahagi ang isang torrent sa bawat network.
+#. text in the Add torrent window
+#. Torrent settings, under "Use at most half of my upload speed": the measure was held back by the upload limit above, which applies; {speed} = e.g. 100 KB/sec
+#, machine
+	Measured {speed}, held back by your limit above: your limit applies.	Nasukat ang {speed}, pinigilan ng limitasyon mo sa itaas: ang limitasyon mo ang masusunod.
+#. text in the Add torrent window
+#. Torrent settings, under "Use at most half of my upload speed": {speed} = the upload speed measured last (e.g. 2.4 MB/sec), {cap} = half of it (e.g. 1.2 MB/sec)
+#, machine
+	Measured: {speed}. Torrents upload at most {cap}.	Nasukat: {speed}. Ang mga torrent ay nag-a-upload nang hindi hihigit sa {cap}.
 #. text in whereis.rs
 #. how far a download's server is, by its round trip (60 to 150 ms)
 #, machine
@@ -4545,6 +4928,10 @@
 #. RSS feeds window, Download rules: words that make the rule skip an article
 #, machine
 	Must not contain:	Hindi dapat naglalaman ng:
+#. text in settingsnames.rs
+#. Import settings: Options → Regional: dates and times written the way chosen below
+#, machine
+	My own way	Aking sariling paraan
 #. option (radio button) in the Options window
 #, machine
 	My own way:	Sarili kong paraan:
@@ -4615,16 +5002,27 @@
 #. the phone's Settings → Connection: the section of the User-Agent, the DNS, the proxy, the sites' logins and rules, the accounts
 #, machine
 	Network	Network
+#. text in settingsnames.rs
+#, machine
+	Network adapter	Network adapter
 #. text in the Options window
 #, machine
 	Network adapter:	Network adapter:
 #. text in errors.rs
 #, machine
 	network error	error sa network
+#. text in settingsio.rs
+#. Import settings: the new value names a folder on another computer (\\\\server\\share); it isn't looked at before Apply, as looking would reach that computer. {path} is the first one
+#, machine
+	Network path, not checked: {path}	Path sa network, hindi nasuri: {path}
 #. text in the Add torrent window
 #. Own trackers: under the box
 #, machine
 	Never added to private torrents. Existing torrents stay as they are.	Hindi kailanman idinagdag sa mga pribadong torrent. Mananatili ang mga kasalukuyang torrent.
+#. text in settingsio.rs
+#. Options → Export / Import settings (and the phone's page): what the exported settings never hold
+#, machine
+	Never included: passwords and sign-ins (they stay in the system's keychain), addresses that carry a sign-in or a private key, the download list, and what belongs to this computer, such as window positions and trusted certificates.	Hindi kailanman kasama: mga password at pag-sign in (nananatili ang mga ito sa keychain ng system), mga address na may kasamang pag-sign in o pribadong key, ang listahan ng pag-download, at ang mga nauukol sa computer na ito, tulad ng mga posisyon ng window at mga pinagkakatiwalaang sertipiko.
 #. text in the Options window
 #, machine
 	Never show it on these sites:	Huwag kailanman ipakita ito sa mga site na ito:
@@ -4692,6 +5090,10 @@
 #. button of the first start's setup window: the next step
 #, machine
 	Next	Susunod
+#. text in settingsnames.rs
+#. Import settings: Options → Connection → DNS settings: the NextDNS configuration's ID
+#, machine
+	NextDNS ID	NextDNS ID
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -4757,6 +5159,10 @@
 #. tooltip on the Scheduler's weekdays when none is ticked
 #, machine
 	No day is ticked: the queue will not start	Walang araw na nakatala: hindi magsisimula ang pila
+#. text in a dialog box
+#. the Turn off computer window, once every download running has finished (or failed, or was stopped): the countdown follows
+#, machine
+	No download is running any more.	Wala nang tumatakbong download.
 #. message or event log entry in the main window
 #, machine
 	No download links were found in the clipboard. Copy a text with http, https, ftp or magnet links in it, and try again.	Walang nakitang link sa pag-download sa clipboard. Kopyahin ang text na may http, https, ftp o magnet link, at subukang muli.
@@ -4808,6 +5214,10 @@
 #. Scheduler → Files in the queue: the title in the empty list
 #, machine
 	No files in this queue	Walang file sa pila na ito
+#. text in phonefiletree.rs
+#. the phone's torrent files: the search and the kind filter show no file
+#, machine
+	No files match	Walang tumutugmang mga file
 #. text in a dialog box
 #, machine
 	No folders yet	Wala pang folder
@@ -4850,6 +5260,10 @@
 #, machine
 	No matches	Walang katugma
 #. message or event log entry in the main window
+#. message when Delete Missing finds no finished download whose file is gone
+#, machine
+	No missing downloads found.	Walang nakitang nawawalang download.
+#. message or event log entry in the main window
 #. a video's or gallery's log: MDM looked for a newer yt-dlp (or gallery-dl) and the one it has is the newest; {name} = its name
 #. {name} = a file name (keep the braces as they are)
 #, machine
@@ -4872,6 +5286,9 @@
 #. a download's Connection settings → Proxy: straight to the server, no proxy
 #, machine
 	No proxy	Walang proxy
+#. text in settingsnames.rs
+#, machine
+	No proxy for video sites either	Wala ring proxy para sa mga video site
 #. text in the Options window; text in phoneoptions.rs
 #, machine
 	No proxy/socks	Walang proxy/socks
@@ -4912,6 +5329,10 @@
 #. message or event log entry in the main window
 #, machine
 	No web addresses were found in {file}.	Walang nakitang web address sa {file}.
+#. message or event log entry in the main window
+#. "Keep sharing?" window: the button that stops sharing finished torrents
+#, machine
+	No, don't share	Hindi, huwag ibahagi
 #. item in the Categories tree in phonetorrent.rs
 #, machine
 	no-trackers	walang-tracker
@@ -4990,9 +5411,17 @@
 #. Link grabber, a link's status: a Hugging Face repository or folder, or a GitHub release or tag, that isn't there. The sentence is the cell's hover tip
 #, machine
 	Not found	Hindi natagpuan
+#. text in settingsio.rs
+#. Import settings: the new value names a folder or file that this computer doesn't have; {path} is the first one. Applied all the same
+#, machine
+	Not found on this computer: {path}	Hindi nahanap sa computer na ito: {path}
 #. value in a column's filter list in the download list
 #, machine
 	Not in a queue	Wala sa isang queue
+#. text in settingsio.rs
+#. Import settings: an entry of a list setting (a site rule, a tracker, a category) that the list doesn't have (before the import, or after it)
+#, machine
+	Not in the list	Wala sa listahan
 #. text in helpersphone.rs
 #. the phone's Helpers: a helper isn't on the phone
 #, machine
@@ -5050,6 +5479,10 @@
 #. Allowed certificates table: short reason label
 #, machine
 	Not yet valid	Hindi pa valid
+#. text in the Options window
+#. column title: Import settings: what to know about a change (a folder not found here)
+#, machine
+	Note	Tala
 #. text in a dialog box
 #. \\n starts a new line: break lines where they fit the translation
 #, machine
@@ -5091,6 +5524,14 @@
 #. text in the Scheduler window
 #, machine
 	November	Nobyembre
+#. text in the Options window
+#. column title: Import settings: the setting's value now
+#, machine
+	Now	Kasalukuyan
+#. text in phonesettings.rs
+#. the phone's Import settings, under the value a setting gets: its value before
+#, machine
+	Now: {value}	Kasalukuyan: {value}
 #. text in the Options window; text in phoneoptions.rs
 #, machine
 	Number	Numero
@@ -5153,6 +5594,10 @@
 #. a country's name (where a download's server is)
 #, machine
 	Oman	Oman
+#. text in settingsnames.rs
+#. Import settings: an on/off setting's value: on
+#, machine
+	On	Naka-on
 #. text in the Options window
 #. Options → Remote → aria2 RPC: on; {address} = the address programs are given (http://127.0.0.1:6800/jsonrpc)
 #, machine
@@ -5161,6 +5606,9 @@
 #. the Scheduler, under "Wake the computer to run this queue" (Windows): its power option "Allow wake timers" is off, on battery
 #, machine
 	On battery, Windows' power options don't allow wake timers	Kapag naka-baterya, hindi pinahihintulutan ng mga opsyon sa power ng Windows ang mga wake timer
+#. text in settingsnames.rs
+#, machine
+	On Double click	Kapag nag-double click
 #. text in a download's progress window
 #, machine
 	on download stop/resume	sa paghinto/pagpapatuloy ng download
@@ -5207,6 +5655,13 @@
 #. text in the Options window
 #, machine
 	One address per line; * stands for any text: example.com/private/*	Isang address bawat linya; * para sa anumang text: example.com/private/*
+#. text in phonefiletree.rs
+#. the phone's torrent files: said when an action would leave no file chosen; a torrent already added downloads one file at least; {file} is the file kept
+#, machine
+	One file stays chosen: {file}	Isang file ang mananatiling napili: {file}
+#. text in settingsnames.rs
+#, machine
+	One folder for every download	Isang folder para sa bawat pag-download
 #. text in the Options window
 #. Archive passwords window: how the list is used
 #, machine
@@ -5352,6 +5807,9 @@
 #. what a keyboard shortcut does in the Help menu's windows (About, updates, shortcuts, Tell a friend)
 #, machine
 	Open the selected download's menu	Buksan ang menu ng napiling download
+#. text in settingsnames.rs
+#, machine
+	Open the torrent port on the router	Buksan ang port ng torrent sa router
 #. message or event log entry in the main window; text in the Add torrent window; text in torrentphone.rs
 #, machine
 	Open torrent file	Buksan ang torrent file
@@ -5398,6 +5856,10 @@
 #. text in the Options window; text in phoneoptions.rs
 #, machine
 	Other	Iba pa
+#. text in the Options window; text in phonesettings.rs
+#. Import settings: heading over the rest of the changes
+#, machine
+	Other settings	Iba pang setting
 #. text in the Add torrent window
 #. Own trackers window title
 #, machine
@@ -5510,6 +5972,10 @@
 #. the phone's Add a link sheet, under the address until a link is in it
 #, machine
 	Paste or type a link: its file shows here	I-paste o i-type ang link: ipapakita ang file nito rito
+#. text in settingsio.rs
+#. button (and the phone's row): Options → Export / Import settings: reads settings copied as text from the clipboard, then shows what they change
+#, machine
+	Paste text	I-paste ang text
 #. text in the Checksum window
 #. why Verify / OK is greyed in Verify checksum
 #, machine
@@ -5532,6 +5998,10 @@
 #. the phone's summary card: a button that pauses every running download
 #, machine
 	Pause all	I-pause lahat
+#. text in the Add torrent window
+#. Torrent settings, under "Keep sharing": sharing pauses while the internet connection is metered (mobile data, a phone's hotspot, a Wi-Fi marked as metered)
+#, machine
+	Pause sharing on metered connections (mobile data, hotspots)	I-pause ang pagbabahagi sa mga metered na koneksyon (mobile data, mga hotspot)
 #. text in the download list (sizes, speeds, status)
 #. tooltip of the greyed Move button in File Properties
 #, machine
@@ -5550,10 +6020,14 @@
 #. a download's status (state it is in, not a command): stopped for now
 #, machine
 	Paused	Naka-pause
-#. message or event log entry in the main window
-#. the phone's empty Unfinished filter: under its title
+#. text in torrent downloads
+#. a finished torrent's status in the list: its sharing (uploading to others) is paused because the internet connection is metered (mobile data, a hotspot). Very short, about 16 letters: the Status column is narrow and cuts longer text
 #, machine
-	Paused and waiting downloads show here.	Dito ipinapakita ang mga naka-pause at naghihintay na download.
+	Paused (metered)	Naka-pause (metered)
+#. text in torrent downloads
+#. a finished torrent's sharing in its progress window: paused because the connection is metered (mobile data, a hotspot)
+#, machine
+	Paused while the connection is metered	Naka-pause habang metered ang koneksyon
 #. text in phonetorrent.rs; text in a download's progress window
 #. tab title: the other computers sharing the torrent
 #, machine
@@ -5576,6 +6050,13 @@
 #. a country's name (where a download's server is)
 #, machine
 	Philippines	Pilipinas
+#. text in settingsnames.rs
+#, machine
+	Phone: delete the finished files too	Telepono: tanggalin din ang mga natapos na file
+#. text in phonefiletree.rs
+#. the phone's torrent files: a filter chip that shows only picture files (photos, covers)
+#, machine
+	Pictures	Mga Larawan
 #. text in a download's progress window
 #. tab title: the parts the torrent is made of
 #, machine
@@ -5584,6 +6065,10 @@
 #. a country's name (where a download's server is)
 #, machine
 	Pitcairn	Pitcairn
+#. text in settingsnames.rs
+#. Import settings: DNS settings: ordinary DNS, neither over TLS nor over HTTPS
+#, machine
+	Plain DNS	Karaniwang DNS
 #. text in the settings
 #. a way of asking a DNS, in its name in messages: "Cloudflare (plain DNS)"
 #, machine
@@ -5616,6 +6101,10 @@
 #. Torrent settings: the port to listen on (empty: any)
 #, machine
 	Port:	Port:
+#. text in moved.rs
+#. title of the window that says a portable copy can't write to its own data folder
+#, machine
+	Portable copy	Portable na kopya
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -5640,6 +6129,10 @@
 #. tooltip of the greyed Preview button in Download File Info
 #, machine
 	Preview isn't available yet	Hindi pa available ang preview
+#. text in settingsnames.rs
+#. Import settings: View → Preview pane, shown or not
+#, machine
+	Preview pane	Pane ng preview
 #. text in phonebrowser.rs
 #. the phone's browser: a button, the match before
 #, machine
@@ -5700,6 +6193,28 @@
 #. page title in the Options window
 #, machine
 	Proxy / socks configuration	Configuration ng proxy / socks
+#. text in settingsnames.rs
+#, machine
+	Proxy configuration script	Script ng pagsasaayos ng proxy
+#. text in settingsnames.rs
+#. Import settings: Options → Proxy / Socks: the proxy is used for ftp:// addresses
+#, machine
+	Proxy for FTP	Proxy para sa FTP
+#. text in settingsnames.rs
+#. Import settings: Options → Proxy / Socks: the proxy is used for http:// addresses
+#, machine
+	Proxy for HTTP	Proxy para sa HTTP
+#. text in settingsnames.rs
+#. Import settings: Options → Proxy / Socks: the proxy is used for https:// addresses
+#, machine
+	Proxy for HTTPS	Proxy para sa HTTPS
+#. text in settingsnames.rs
+#, machine
+	Proxy from the browser	Proxy mula sa browser
+#. text in settingsnames.rs
+#. Import settings: Options → Proxy / Socks: the proxy server's port
+#, machine
+	Proxy port	Port ng proxy
 #. text in phoneoptions.rs
 #. the phone's Settings → Proxy / Socks: the manual proxy's address and port (and its login)
 #, machine
@@ -5711,6 +6226,14 @@
 #. label in the Options window
 #, machine
 	Proxy server address	Address ng proxy server
+#. text in settingsnames.rs
+#. Import settings: Options → Proxy / Socks: HTTP, SOCKS4 or SOCKS5
+#, machine
+	Proxy type	Uri ng proxy
+#. text in settingsnames.rs
+#. Import settings: Options → Proxy / Socks: the user name the proxy is signed in to with (never its password)
+#, machine
+	Proxy user name	User name sa proxy
 #. text in requestedit.rs
 #. Site rule: label before the proxy's user name (its login), under the proxy's address
 #, machine
@@ -5723,6 +6246,9 @@
 #. Torrent settings on a phone: the row of the public tracker list's address
 #, machine
 	Public tracker list	Listahan ng pampublikong tracker
+#. text in settingsnames.rs
+#, machine
+	Public trackers list	Listahan ng mga pampublikong tracker
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -5731,6 +6257,10 @@
 #. why Batch download's OK is greyed
 #, machine
 	Put a * in the address where the numbers or letters go	Maglagay ng * sa address kung saan papasok ang mga numero o letra
+#. text in settingsnames.rs
+#. Import settings: subtitles put into the video file instead of beside it
+#, machine
+	Put into the video file	Ilagay sa loob ng video file
 #. text in phonesettings.rs; text in the Download video window; text in videophone.rs
 #. checkbox in Download video: the picture the site shows for the video (its thumbnail) goes into an audio-only download (MP3, M4A, Opus, FLAC) as its cover, which music players show
 #, machine
@@ -5801,6 +6331,11 @@
 #. the trailing ... means it is still going on: keep it
 #, machine
 	Reading {file}...	Binabasa ang {file}...
+#. text in the Options window; text in phonesettings.rs
+#. Options → Export / Import settings: an import is being read
+#. the trailing ... means it is still going on: keep it
+#, machine
+	Reading...	Binabasa...
 #. text in helpers.rs
 #, machine
 	Reads a page and lists every quality the site offers, up to 4K, from YouTube, Vimeo and over a thousand other sites.	Binabasa ang isang page at inililista ang bawat kalidad na iniaalok ng site, hanggang 4K, mula sa YouTube, Vimeo at mahigit isang libong iba pang site.
@@ -5890,6 +6425,12 @@
 #. Options page title: control MDM from a phone or another computer on the local network
 #, machine
 	Remote control	Remote control
+#. text in settingsnames.rs
+#, machine
+	Remote control address	Address ng remote control
+#. text in settingsnames.rs
+#, machine
+	Remote control port	Port ng remote control
 #. button in the Options window; text in phoneoptions.rs; text in remote.rs; button in rssdlg.rs
 #. verb: remove the item
 #. remote control page (on a phone): button: remove a download from the list
@@ -6038,6 +6579,10 @@
 #. {n} = a number (keep the braces as they are)
 #, machine
 	Running · {n}	Tumatakbo · {n}
+#. text in settingsio.rs
+#. Import settings: what a changed setting does (the 7-Zip program, yt-dlp's own config file)
+#, machine
+	Runs a program	Nagpapatakbo ng program
 #. text in batchphone.rs
 #. the phone's Batch download: the row choosing what the asterisk runs through (numbers or letters)
 #, machine
@@ -6161,6 +6706,14 @@
 #. label before the folder the torrent is saved in
 #, machine
 	Saved in	Naka-save sa
+#. text in moved.rs
+#. title of the window that says a download went to another folder than its own
+#, machine
+	Saved to another folder	Nai-save sa ibang folder
+#. text in settingsio.rs
+#. Options → Export / Import settings: Export to a file saved them; {file} is the file's name
+#, machine
+	Saved to {file}.	Na-save sa {file}.
 #. text in a download's progress window
 #. a live stream's status: stopped, and what was recorded being made into the video file kept
 #. the trailing ... means it is still going on: keep it
@@ -6189,6 +6742,10 @@
 #. the phone's browser's settings: the search engine
 #, machine
 	Search engine	Search engine
+#. text in phonefiletree.rs
+#. the phone's torrent files: the hint in the search box over the list of files
+#, machine
+	Search files	Maghanap ng mga file
 #. text in phonebrowser.rs
 #. the phone's browser: the address bar's hint
 #, machine
@@ -6243,6 +6800,10 @@
 #. what a keyboard shortcut does in the Help menu's windows (About, updates, shortcuts, Tell a friend)
 #, machine
 	Select the previous / next download	Piliin ang nakaraang / susunod na download
+#. text in phonefiletree.rs
+#. the phone's torrent files: a button that chooses every file the search and the kind filter show
+#, machine
+	Select these	Piliin ang mga ito
 #. text in the Add torrent window; text in torrentphone.rs
 #. the files chosen: {files} = "3 files", {size} = their total size
 #. {size} = a file size such as "4.2 MB" (keep the braces as they are)
@@ -6342,6 +6903,10 @@
 #. event log: File Properties: the download goes through the debrid account again
 #, machine
 	Set to download through the debrid account	Itinakda upang i-download sa pamamagitan ng debrid account
+#. text in the Options window
+#. column title: Import settings: the setting's name
+#, machine
+	Setting	Setting
 #. text in extension.rs
 #. a check of Test browser integration: setting it up failed; {error} is the system's own message, in English
 #. {error} = an error message (keep the braces as they are)
@@ -6380,6 +6945,10 @@
 #. the phone's browser: a link's long-press sheet: share its address
 #, machine
 	Share link	Ibahagi ang link
+#. text in phonesettings.rs
+#. the phone's Settings → Torrents: a switch: finished torrents are shared over Wi-Fi only, never over mobile data or a hotspot
+#, machine
+	Share over Wi-Fi only	Ibahagi sa Wi-Fi lamang
 #. text in phonesettings.rs; text in a download's progress window
 #. the phone's Settings → Torrents: the share ratio sharing stops at (uploaded / downloaded)
 #. sent divided by received
@@ -6398,6 +6967,14 @@
 #, machine
 	Sharing	Pagbabahagi
 #. message or event log entry in the main window
+#. "Keep sharing?" window: what sharing a finished torrent means, for someone who never used torrents
+#, machine
+	Sharing sends pieces of what you downloaded to other people who are downloading the same torrent, the way you got it from them.	Ipinapadala ng pagbabahagi ang mga piraso ng iyong na-download sa ibang taong nagda-download din ng parehong torrent, tulad ng pagkuha mo nito mula sa kanila.
+#. message or event log entry in the main window
+#. event log entry, past tense: the user stopped sharing a finished torrent
+#, machine
+	Sharing stopped	Naihinto ang pagbabahagi
+#. message or event log entry in the main window
 #. event log entry, past tense: a finished torrent stopped being shared to others after the time set in Torrent settings; {time} = e.g. 1 hour(s) 15 min
 #. {time} = a time of day (keep the braces as they are)
 #, machine
@@ -6415,6 +6992,14 @@
 #. the phone's Settings → Torrents: how long a finished torrent is shared
 #, machine
 	Sharing time	Oras ng pagbabahagi
+#. message or event log entry in the main window
+#. the "Keep sharing?" window's title (asked once, the first time a torrent finishes)
+#, machine
+	Sharing torrents	Pagbabahagi ng mga torrent
+#. text in torrent downloads
+#. a finished torrent's status in the list: it is being shared (uploaded) to other people now, and stops by itself at the share ratio {ratio} (e.g. 1.00: once it has sent as much as it downloaded). Short: the Status column is narrow
+#, machine
+	Sharing · stops at {ratio}	Ibinabahagi · hihinto sa {ratio}
 #. text in phonebrowser.rs
 #. the phone's browser: the shield for this site, off
 #, machine
@@ -6644,6 +7229,10 @@
 #. {site} = a web site's name such as "example.com" (keep the braces as they are)
 #, machine
 	Site: {site}	Site: {site}
+#. text in settingsnames.rs
+#. Import settings: a category's sites (it takes files only from them)
+#, machine
+	Sites	Mga site
 #. text in the Options window
 #. tab title: user names and passwords for sites
 #, machine
@@ -6662,6 +7251,9 @@
 #. Allowed certificates window: explanation
 #, machine
 	Sites whose security certificate you chose to trust. Each entry is pinned to that certificate's SHA-256 fingerprint.	Mga site na pinili mong pagkatiwalaan ang security certificate. Naka-pin ang bawat entry sa SHA-256 fingerprint ng certificate na iyon.
+#. text in settingsnames.rs
+#, machine
+	Sites without the download button	Mga site na walang button sa pag-download
 #. text in categories.rs
 #. label in the category window: the web sites a category takes files from
 #, machine
@@ -6699,10 +7291,17 @@
 #. a country's name (where a download's server is)
 #, machine
 	Slovenia	Slovenia
+#. text in settingsnames.rs
+#, machine
+	Smallest file taken over	Pinakamaliit na file na kukunin
 #. text in phonedl.rs
 #. the phone's sort dialog: the smallest files at the top
 #, machine
 	Smallest first	Pinakamaliit muna
+#. text in settingsnames.rs
+#. Import settings: View → Text: smooth text (On) or the classic sharp look (Off)
+#, machine
+	Smooth text	Makinis na text
 #. text in a dialog box
 #. button in the Download complete window: opens a menu of how long no Download complete window shows (30 minutes, 1 hour...)
 #, machine
@@ -7045,6 +7644,9 @@
 #. Sunday, as short as a calendar's column head (two letters in English)
 #, machine
 	Su	Ling
+#. text in settingsnames.rs
+#, machine
+	Subfolder levels read	Mga antas ng subfolder na binasa
 #. text in the Download video window; text in videophone.rs
 #. label before the list of a video's subtitle languages
 #, machine
@@ -7115,6 +7717,9 @@
 #. the language list's first row: follow the system's language (Windows', macOS', Linux's or Android's), named after it
 #, machine
 	System default ({language})	Default ng system ({language})
+#. text in settingsnames.rs
+#, machine
+	System font	Font ng system
 #. text in phonebrowser.rs
 #. the phone's browser: a button, the tabs (its count is drawn on it)
 #. the phone's browser: the tab switcher's heading for the usual tabs
@@ -7132,6 +7737,10 @@
 #. the phone's Link grabber: takes the page or links typed in the box above
 #, machine
 	Take its links	Kunin ang mga link nito
+#. text in the Options window; text in phonesettings.rs
+#. Options → Export / Import settings: above Export to a file... and Copy as text
+#, machine
+	Take these settings to another computer or phone: save them in a file, or copy them as text to paste in a message or a note.	Dalhin ang mga setting na ito sa ibang computer o telepono: i-save ang mga ito sa isang file, o kopyahin bilang text para i-paste sa mensahe o tala.
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -7185,6 +7794,9 @@
 #. a download's status while its archive (zip, 7z, rar) is read back and checked before the download counts as done; {percent} how far, e.g. "45%"
 #, machine
 	Testing the archive... ({percent})	Sinusubukan ang archive... ({percent})
+#. text in settingsnames.rs
+#, machine
+	Text size	Laki ng text
 #. text in the Scheduler window
 #. Thursday, as short as a calendar's column head (two letters in English)
 #, machine
@@ -7262,6 +7874,10 @@
 #. the phone's Browser page, until the app's own browser comes
 #, machine
 	The browser is coming soon	Malapit na ang browser
+#. text in settingsnames.rs
+#. Import settings: no profile chosen: the browser's last used one
+#, machine
+	The browser's last used	Ang huling ginamit ng browser
 #. text in the settings
 #. an error: the browser's VPN or proxy extension logs in to its proxy itself, and MDM can't; Options → Proxy / Socks → Network adapter is where an adapter can be chosen
 #, machine
@@ -7285,6 +7901,10 @@
 #. message or event log entry in the main window
 #, machine
 	The clipboard holds no text. Copy some links, or a text with links in it, and try again.	Walang text ang clipboard. Kopyahin ang ilang link, o text na may mga link, at subukang muli.
+#. text in settingsio.rs
+#. Options → Export / Import settings: Paste text found no text on the clipboard
+#, machine
+	The clipboard holds no text. Copy the settings first.	Walang text sa clipboard. Kopyahin muna ang mga setting.
 #. text in the Help menu's windows (About, updates, shortcuts, Tell a friend)
 #. Tell a friend: Copy failed (another program holds the clipboard)
 #, machine
@@ -7530,6 +8150,10 @@
 #. Site rule / a download's Connection settings: the number of connections typed is out of range; {max} is 32 (or 128)
 #, machine
 	The number of connections must be from 1 to {max}	Ang bilang ng mga koneksyon ay dapat mula 1 hanggang {max}
+#. text in settingsnames.rs
+#. Import settings: no 7-Zip program chosen: the one MDM finds
+#, machine
+	The one MDM finds	Ang mahanap ng MDM
 #. text in torrent_ownership.rs
 #. error when a torrent's output folder path cannot be used
 #, machine
@@ -7644,6 +8268,11 @@
 #. Options → Accounts: the service doesn't say whether the account is premium (Mega-Debrid, signed in with an API key); a free account's links are refused when downloading
 #, machine
 	the service doesn't say whether it is premium	hindi sinasabi ng serbisyo kung premium ang account
+#. text in settingsio.rs
+#. Options → Export / Import settings: Export to a file failed; {error} is the system's reason
+#. {error} = an error message (keep the braces as they are)
+#, machine
+	The settings could not be saved: {error}	Hindi mai-save ang mga setting: {error}
 #. text in the Download video window
 #. the phone's Download video page: the site's name couldn't be looked up (no internet, or a mistyped address)
 #, machine
@@ -7735,6 +8364,14 @@
 #. Options → Connection → DNS: the operating system's own DNS (the default)
 #, machine
 	The system's DNS	Ang DNS ng system
+#. text in settingsnames.rs
+#. Import settings: View → Language follows the system's language
+#, machine
+	The system's language	Wika ng system
+#. text in settingsnames.rs
+#. Import settings: Options → Regional: dates and times written as the system writes them
+#, machine
+	The system's way	Paraan ng system
 #. text in the Options window
 #. Options → Proxy / Socks: Test's server answered without saying the address it saw
 #, machine
@@ -7794,6 +8431,9 @@
 #. why a file can't be taken out of a ZIP on its server (#1775): the ZIP was replaced on the server after its files were listed; Zip preview is the window that lists them
 #, machine
 	the ZIP changed on the server since its files were listed: open its Zip preview again	nagbago ang ZIP sa server mula nang ilista ang mga file nito: buksan muli ang Zip preview nito
+#. text in settingsnames.rs
+#, machine
+	Theme	Tema
 #. message or event log entry in the main window
 #. the kind of file View → Theme → Add a theme file lists: MDM's themes (TOML, JSON), Base16 schemes (YAML) and pywal's colors.json
 #, machine
@@ -7817,6 +8457,10 @@
 #. Send to device: why it was not sent: not enough free space on the device
 #, machine
 	there is not enough free space on it.	walang sapat na libreng espasyo rito.
+#. text in settingsio.rs
+#. Options → Export / Import settings: Paste text or Import from a file found nothing to read
+#, machine
+	There is nothing to import: the text is empty.	Walang mai-import: walang laman ang text.
 #. text in extracting archives (a download's log, the Archive password window)
 #. why an archive wasn't extracted (after "Couldn't extract {name}: "); HatchZip is a program's name
 #, machine
@@ -7825,9 +8469,16 @@
 #. why a download's file could not be moved to another drive (after "The file could not be moved: "); {needed} and {free} are sizes ("1.2 GB")
 #, machine
 	there isn't enough free space there ({needed} needed, {free} free)	walang sapat na libreng espasyo doon ({needed} ang kailangan, {free} ang libre)
+#. text in settingsio.rs
+#, machine
+	These settings are already the same here.	Pareho na ang mga setting na ito rito.
 #. text in a download's progress window
 #, machine
 	These settings are unavailable when "Show download complete dialog" is turned on	Hindi available ang mga setting na ito kapag naka-on ang "Ipakita ang dialog ng kumpletong download"
+#. text in the Options window; text in phonesettings.rs
+#. Import settings: the settings were exported by a newer version of MDM
+#, machine
+	They come from a newer Mister Download Manager: what this version doesn't know is kept for when it is updated.	Nagmula ang mga ito sa mas bagong Mister Download Manager: itatabi ang hindi pa alam ng bersyong ito hanggang sa ma-update ito.
 #. text in helpers.rs
 #, machine
 	They keep downloading if you close this window.	Patuloy silang magda-download kung isasara mo ang window na ito.
@@ -7917,6 +8568,10 @@
 #. remote control page (on a phone): the file chosen is too large for a .torrent file
 #, machine
 	This file is too large to be a torrent.	Masyadong malaki ang file na ito para maging torrent.
+#. message or event log entry in the main window
+#. a download's log: its folder can't be written, so it goes on in another folder; {folder} = that folder
+#, machine
+	This folder can't be written: saving to {folder} instead	Hindi masulatan ang folder na ito: nagse-save sa {folder} sa halip
 #. text in a dialog box
 #, machine
 	This folder does not exist:	Hindi umiiral ang folder na ito:
@@ -7951,10 +8606,17 @@
 #. a check of Test browser integration: a portable copy can't be connected
 #, machine
 	This is the installed copy, not a portable one	Ito ang naka-install na kopya, hindi isang portable
+#. text in settingsio.rs
+#, machine
+	This is too large to be Mister Download Manager settings.	Masyadong malaki ito para maging mga setting ng Mister Download Manager.
 #. text in errors.rs
 #. Zip preview (#1775): the address isn't a ZIP archive whose list of files MDM can read on the server
 #, machine
 	this isn't a ZIP archive MDM can look inside on the server: download the whole file	hindi ito isang ZIP archive na kayang tingnan ng MDM sa server: i-download ang buong file
+#. text in settingsio.rs
+#. Options → Export / Import settings: what was pasted or picked is something else than settings copied or exported from Mister Download Manager
+#, machine
+	This isn't Mister Download Manager settings. Copy them with Copy as text, or save them with Export to a file, in the other MDM.	Hindi ito mga setting ng Mister Download Manager. Kopyahin ang mga ito gamit ang Kopyahin bilang text, o i-save gamit ang I-export sa file, sa kabilang MDM.
 #. text in playlistdlg.rs
 #. in Download video, a playlist or channel that lists no video
 #, machine
@@ -7984,6 +8646,10 @@
 #. {error} = an error message (keep the braces as they are)
 #, machine
 	This page couldn't be loaded: {error}	Hindi ma-load ang page na ito: {error}
+#. text in moved.rs
+#. a start's notice in a portable copy (one that keeps its list and settings in a "data" folder next to it): that folder can't be written (a write-protected USB stick, or a folder such as Program Files); {folder} and {place} = folders' paths
+#, machine
+	This portable copy can't write to its data folder ({folder}): the drive may be write-protected, or the folder is one only administrators can change, such as Program Files. MDM keeps its list and settings in {place} for now. To keep them next to MDM, move it to a folder you can write to, or turn off the drive's write protection.	Hindi makapagsulat ang portable na kopyang ito sa folder ng data nito ({folder}): maaaring write-protected ang drive, o mga administrator lamang ang puwedeng magbago sa folder, gaya ng Program Files. Pansamantalang itinatago ng MDM ang listahan at mga setting nito sa {place}. Upang panatilihin ang mga ito sa tabi ng MDM, ilipat ito sa folder na maaari mong sulatan, o i-off ang write protection ng drive.
 #. text in the Options window
 #. Options → Accounts: a portable copy (it writes nothing outside its folder) keeps the sign-ins in its own settings, encrypted so that only this Windows account can read them
 #, machine
@@ -8164,6 +8830,9 @@
 #. text in errors.rs
 #, machine
 	too many redirects	sobrang daming redirect
+#. text in settingsnames.rs
+#, machine
+	Top speed for all downloads together	Pinakamataas na bilis para sa lahat ng download nang sama-sama
 #. text in phonesettings.rs
 #. the phone's Settings → Connection → Speed limiter: the most each download may take (its value in KB/s under it)
 #, machine
@@ -8173,6 +8842,9 @@
 #. noun: label before the torrent file or magnet link
 #, machine
 	Torrent	Torrent
+#. text in settingsnames.rs
+#, machine
+	Torrent blocklist	Blocklist ng torrent
 #. text in the download list (sizes, speeds, status)
 #, machine
 	Torrent downloads (magnet links and .torrent files)	Mga download ng torrent (magnet link at .torrent file)
@@ -8181,6 +8853,9 @@
 #. title of the separate window listing a torrent's files
 #, machine
 	Torrent files	Mga torrent file
+#. text in settingsnames.rs
+#, machine
+	Torrent port	Port ng torrent
 #. message or event log entry in the main window; text in phonesettings.rs; window title in the Add torrent window; text in the Add torrent window
 #, machine
 	Torrent settings	Mga setting ng torrent
@@ -8197,6 +8872,9 @@
 #. {error} = an error message (keep the braces as they are)
 #, machine
 	torrents could not start: {error}	Hindi masimulan ang mga torrent: {error}
+#. text in settingsnames.rs
+#, machine
+	Torrents through the proxy	Mga torrent sa pamamagitan ng proxy
 #. text in preview.rs
 #. label in the preview pane: the size of the selected downloads added up
 #, machine
@@ -8566,6 +9244,14 @@
 #. the trailing ... means it opens a window: keep it
 #, machine
 	Use another program...	Gumamit ng ibang program...
+#. text in phonesettings.rs
+#. the phone's Settings → Torrents: a switch: all torrents together upload at most half of the connection's upload speed, which MDM measures
+#, machine
+	Use at most half of my upload speed	Gamitin ang hanggang kalahati ng bilis ng pag-upload ko
+#. text in the Add torrent window
+#. Torrent settings: all torrents together upload at most half of the connection's upload speed, which MDM measures
+#, machine
+	Use at most half of my upload speed (measured automatically)	Gamitin ang hanggang kalahati ng bilis ng pag-upload ko (awtomatikong sinusukat)
 #. text in the Batch download window; checkbox in the Batch download window; text in batchphone.rs; text in a dialog box; checkbox in a dialog box
 #, machine
 	Use authorization	Gumamit ng awtorisasyon
@@ -8628,6 +9314,10 @@
 #. text in a dialog box
 #, machine
 	Use them for this torrent? What matches it is kept, the rest replaced.	Gamitin ang mga ito para sa torrent na ito? Ang tumutugma rito ay itatago, ang iba ay papalitan.
+#. text in moved.rs
+#. button in the window that says a download went to another folder because its own can't be written: that folder becomes its category's folder
+#, machine
+	Use this folder from now on	Gamitin ang folder na ito mula ngayon
 #. text in rssdlg.rs
 #. RSS feeds window, Download rules: the rule is on
 #, machine
@@ -8847,6 +9537,10 @@
 #. the trailing ... means it is still going on: keep it
 #, machine
 	Waiting for the queue...	Naghihintay sa pila...
+#. text in torrent downloads
+#. a finished torrent's sharing in its progress window: it waits for the answer to "Keep sharing?"
+#, machine
+	Waiting for your answer	Naghihintay ng iyong sagot
 #. message or event log entry in the main window
 #. the phone's message after Download later: the queue the download waits in
 #. {queue} = a queue name such as "Main queue" (keep the braces as they are)
@@ -8932,6 +9626,26 @@
 #. the phone's queue page: what happens when every download of the queue is done
 #, machine
 	When the queue is done	Kapag kumpleto na ang pila
+#. text in settingsio.rs
+#. Import settings: what a changed setting does (the categories' folders)
+#, machine
+	Where downloads are saved	Kung saan ise-save ang mga pag-download
+#. text in settingsio.rs
+#. Import settings: what a changed setting does (the proxy, DNS, site rules)
+#, machine
+	Where MDM's connections go	Patutunguhan ng mga koneksyon ng MDM
+#. text in settingsio.rs
+#. Import settings: what a changed setting does (the start download dialog)
+#, machine
+	Whether MDM asks before a download starts	Kung magtatanong ang MDM bago magsimula ang pag-download
+#. text in settingsio.rs
+#. Import settings: what a changed setting does (the browser whose cookies yt-dlp reads)
+#, machine
+	Which browser's sign-ins yt-dlp uses	Kung aling browser ang ginagamit ng yt-dlp para sa mga naka-sign in na account
+#. text in settingsio.rs
+#. Import settings: what a changed setting does (Click'n'Load and the sites allowed to use it)
+#, machine
+	Which sites may send links to MDM	Kung aling mga site ang maaaring magpadala ng mga link sa MDM
 #. text in phonesystem.rs
 #. the phone's Help page: a question
 #, machine
@@ -9023,11 +9737,27 @@
 #. the first start's helpers: download every missing helper (yt-dlp, ffmpeg, Node.js) at once (the recommended answer)
 #, machine
 	Yes, download them (recommended)	Oo, i-download ang mga ito (inirerekomenda)
+#. message or event log entry in the main window
+#. "Keep sharing?" window: the button that keeps sharing finished torrents (recommended)
+#, machine
+	Yes, keep sharing	Oo, ipagpatuloy ang pag-share
 #. text in phone.rs
 #. the phone's download row: when it finished, yesterday; {time} = 10:42 or 10:42 AM
 #. {time} = a time of day (keep the braces as they are)
 #, machine
 	Yesterday {time}	Kahapon {time}
+#. text in torrent downloads
+#. a torrent's sharing in its progress window, while it downloads: MDM asks whether to keep sharing once it finishes (asked once)
+#, machine
+	You are asked when the download finishes	Tatanungin ka kapag natapos na ang pag-download
+#. message or event log entry in the main window
+#. "Keep sharing?" window on a phone, a point: where the answer can be changed later
+#, machine
+	You can change this any time in Settings → Torrents.	Mababago mo ito anumang oras sa Mga Setting → Mga Torrent.
+#. message or event log entry in the main window
+#. "Keep sharing?" window, a point: where the answer can be changed later
+#, machine
+	You can change this any time in Torrent settings.	Mababago mo ito anumang oras sa mga setting ng Torrent.
 #. text in the Help menu's windows (About, updates, shortcuts, Tell a friend); text in phonesystem.rs
 #. {version} = a version number (keep the braces as they are)
 #, machine
@@ -9074,6 +9804,9 @@
 #. {version} = a version number (keep the braces as they are)
 #, machine
 	Your own program: {path} ({version})	Sarili mong program: {path} ({version})
+#. text in settingsnames.rs
+#, machine
+	Your own trackers	Iyong sariling mga tracker
 #. text in the Add torrent window
 #. Own trackers: above the multi-line box
 #, machine
@@ -9082,6 +9815,10 @@
 #. Video helpers: {path} = the system's yt-dlp, ffmpeg or gallery-dl
 #, machine
 	Your system's: {path}	Sa system mo: {path}
+#. message or event log entry in the main window
+#. "Keep sharing?" window, its headline when several torrents finished
+#, machine
+	Your torrents have finished. Keep sharing them?	Tapos na ang iyong mga torrent. Ipagpatuloy ang pag-share sa mga ito?
 #. text in helpers.rs
 #, machine
 	YouTube makes yt-dlp run a piece of JavaScript before it lists its videos, and this computer has nothing to run it with. Node.js does.	Pinapatakbo ng YouTube ang yt-dlp para magpatakbo ng JavaScript bago nito ilista ang mga video nito, pero walang programang magagamit ang computer na ito para patakbuhin iyon. Kayang patakbuhin ito ng Node.js.
@@ -9397,6 +10134,11 @@
 #. {name} = a file name (keep the braces as they are)
 #, machine
 	{name} failed here, so it was not sent.	Nag-fail ang {name} dito, kaya hindi ito naipadala.
+#. message or event log entry in the main window
+#. "Keep sharing?" window, its headline: a torrent finished downloading; {name} = the torrent's name
+#. {name} = a file name (keep the braces as they are)
+#, machine
+	{name} has finished. Keep sharing it?	Tapos na ang {name}. Ipagpatuloy ang pag-share nito?
 #. text in extracting archives (a download's log, the Archive password window)
 #. in the "7-Zip needed" window: {name} is the archive's file name; 7-Zip is a program's name
 #. {name} = a file name (keep the braces as they are)
@@ -11113,8 +11855,17 @@ menu	Dark Mode support	Suporta sa Dark Mode
 #, machine
 menu	Delete	Tanggalin
 #. menu command in the main window
+#. verb: removes completed downloads whose files are missing from the list
+#. & marks the keyboard shortcut letter: keep one & before a letter of the translation
+#, machine
+menu	Delete &Missing	I-&alisin ang mga download na wala na ang file
+#. menu command in the main window
 #, machine
 menu	Delete from queue	Tanggalin mula sa queue
+#. menu command in the main window
+#. verb: removes completed downloads whose files are missing from the list
+#, machine
+menu	Delete Missing	Alisin ang mga download na wala na ang file
 #. menu command in the main window
 #. View → Draw with: a graphics system's name (Microsoft's), usually kept as is
 #, machine
@@ -11539,6 +12290,10 @@ toolbar	Delete	Tanggalin
 #, machine
 toolbar	Delete Completed	Tanggalin ang Nakumpleto
 #. toolbar button in the main window
+#. verb: removes completed downloads whose files are missing from the list
+#, machine
+toolbar	Delete Missing	Alisin ang mga download na wala na ang file
+#. toolbar button in the main window
 #. plural noun: opens the Options window (settings)
 #, machine
 toolbar	Options	Mga Opsyon
@@ -11587,3 +12342,7 @@ unit	{n} MB	{n} MB
 #. {n} = a number (keep the braces as they are)
 #, machine
 unit	{n} MB/sec	{n} MB/seg
+#. message or event log entry in the main window
+#. the phone's empty Unfinished filter: under its title
+#, machine
+	Paused and waiting downloads show here.	Dito ipinapakita ang mga naka-pause at naghihintay na download.

@@ -40,11 +40,13 @@ pub(crate) enum Section {
     SiteRule,
     /// Sites Logins → Allowed certificates.
     Certs,
+    /// Export and import (#1891): the settings to a file or as text, and back.
+    Transfer,
 }
 
 impl Section {
     /// The categories Settings lists.
-    const ALL: [Section; 11] = [
+    const ALL: [Section; 12] = [
         Section::General,
         Section::Downloads,
         Section::Connection,
@@ -55,11 +57,12 @@ impl Section {
         Section::Browser,
         Section::Notifications,
         Section::Appearance,
+        Section::Transfer,
         Section::About,
     ];
 
     /// Every page, those a category opens too (for `/show phone-settings:<name>`).
-    const PAGES: [Section; 18] = [
+    const PAGES: [Section; 19] = [
         Section::General,
         Section::Downloads,
         Section::Connection,
@@ -78,6 +81,7 @@ impl Section {
         Section::SiteRules,
         Section::SiteRule,
         Section::Certs,
+        Section::Transfer,
     ];
 
     fn title(self) -> &'static str {
@@ -104,6 +108,8 @@ impl Section {
             // i18n: the phone's page of one site rule (its site, User-Agent, headers, proxy)
             Section::SiteRule => t("Site rule"),
             Section::Certs => t("Allowed certificates"),
+            // i18n: the phone's Settings: the page that exports the settings to a file or as text, and imports them
+            Section::Transfer => t("Export and import"),
         }
     }
 
@@ -124,6 +130,7 @@ impl Section {
             Section::Logins | Section::Accounts | Section::AccountAdd => Ico::Shield,
             Section::SiteRules | Section::SiteRule => Ico::Globe,
             Section::Certs => Ico::Shield,
+            Section::Transfer => Ico::Copy,
         }
     }
 
@@ -159,6 +166,16 @@ pub(crate) struct SettingsPage {
     account: Option<Box<crate::app::phoneoptions::AccountAdd>>,
     /// A site rule's page's fields.
     pub(crate) rule: Option<Box<crate::app::phoneoptions::RuleEditPage>>,
+    /// Export and import's page (#1891): what it is doing, and an import's review.
+    pub(crate) transfer: Option<Box<PhoneTransfer>>,
+}
+
+/// Export and import's page (#1891): its file picks, paste and import under way, and the review
+/// of an import read, shown in the page's place until Apply or Cancel.
+#[derive(Default)]
+pub(crate) struct PhoneTransfer {
+    pub(crate) io: crate::settingsio::Transfer,
+    pub(crate) review: Option<crate::settingsio::Review>,
 }
 
 impl SettingsPage {
@@ -170,14 +187,19 @@ impl SettingsPage {
             form: None,
             account: (section == Section::AccountAdd).then(Default::default),
             rule: None,
+            transfer: (section == Section::Transfer).then(Default::default),
         }
     }
 
-    /// Back: its dialog or form closes first.
+    /// Back: its dialog or form closes first, an import's review too.
     pub(crate) fn back(&mut self) -> bool {
         self.dialog.take().is_some()
             || self.more_dialog.take().is_some()
             || self.form.take().is_some()
+            || self
+                .transfer
+                .as_mut()
+                .is_some_and(|t| t.review.take().is_some())
     }
 }
 
@@ -287,6 +309,10 @@ const SEARCHED: &[(Option<Section>, &str)] = &[
     ),
     (Some(Section::Appearance), "Look"),
     (Some(Section::Appearance), "Dark"),
+    (Some(Section::Transfer), crate::settingsio::EXPORT_FILE),
+    (Some(Section::Transfer), crate::settingsio::COPY_TEXT),
+    (Some(Section::Transfer), crate::settingsio::IMPORT_FILE),
+    (Some(Section::Transfer), crate::settingsio::PASTE_TEXT),
     (Some(Section::About), "Check for updates"),
     (Some(Section::About), "Privacy policy"),
     (Some(Section::About), "Report a problem"),
@@ -523,6 +549,8 @@ impl App {
                     added = self.account_add_rows(ui, a);
                 } else if let Some(r) = p.rule.as_deref_mut() {
                     added = self.rule_edit_rows(ui, r);
+                } else if let Some(t) = p.transfer.as_deref_mut() {
+                    self.transfer_rows(ui, t);
                 } else {
                     tap = self.section_rows(ui, p.section);
                 }
@@ -764,20 +792,29 @@ impl App {
     /// New settings from a phone page, applied as Options' OK applies them, and what changed in
     /// the torrents' and the speed limiter's applied too.
     pub(crate) fn phone_apply(&mut self, new: Settings) {
-        let torrents_before = (
-            self.settings.torrent_keep_sharing,
-            self.settings.sharing_limits(),
-        );
-        let limiter = new.speed_limit_on != self.settings.speed_limit_on
-            || new.speed_limit_kb != self.settings.speed_limit_kb;
+        let before = self.settings.clone();
         self.apply_options(new);
-        if limiter {
+        self.follow_running(&before);
+    }
+
+    /// What runs beside the settings follows a change of them made elsewhere than its own
+    /// dialog (a phone's page, an import, #1891): the speed limiter, and the finished torrents'
+    /// sharing with its limits (as Torrent settings' OK does).
+    pub(crate) fn follow_running(&mut self, before: &Settings) {
+        if (before.speed_limit_on, before.speed_limit_kb)
+            != (self.settings.speed_limit_on, self.settings.speed_limit_kb)
+        {
             self.apply_speed_limit();
         }
-        // Keep sharing, and its limits: the torrents already finished follow (as Torrent
-        // settings' OK does).
         let share = self.settings.torrent_keep_sharing;
-        if (share, self.settings.sharing_limits()) != torrents_before {
+        // Switched here or by an import: the person chose, and is never asked (#2577).
+        if share != before.torrent_keep_sharing {
+            self.settings.torrent_share_asked = true;
+        }
+        if (share, self.settings.sharing_limits())
+            != (before.torrent_keep_sharing, before.sharing_limits())
+            && (self.settings.shares_finished() || share != before.torrent_keep_sharing)
+        {
             self.torrent_host.set_sharing(
                 &self.rt,
                 self.session_hashes(),
@@ -996,6 +1033,23 @@ impl App {
                 if kit::row(ui, id("minutes"), &r).clicked() {
                     tap = Tap::Open(Edit::Minutes);
                 }
+                // #2577: a phone shares over Wi-Fi only, and at most half its upload speed.
+                switch(
+                    ui,
+                    &mut tap,
+                    // i18n: the phone's Settings → Torrents: a switch: finished torrents are shared over Wi-Fi only, never over mobile data or a hotspot
+                    crate::i18n::t("Share over Wi-Fi only"),
+                    s.torrent_metered_pause,
+                    |s| s.torrent_metered_pause = !s.torrent_metered_pause,
+                );
+                switch(
+                    ui,
+                    &mut tap,
+                    // i18n: the phone's Settings → Torrents: a switch: all torrents together upload at most half of the connection's upload speed, which MDM measures
+                    crate::i18n::t("Use at most half of my upload speed"),
+                    s.torrent_upload_auto,
+                    |s| s.torrent_upload_auto = !s.torrent_upload_auto,
+                );
                 kit::section_header(ui, crate::i18n::t("Connection"));
                 switch(
                     ui,
@@ -1146,6 +1200,8 @@ impl App {
             }
             // MDM itself: the desktop's About window and Help menu's links, as one page.
             Section::About => self.about_rows(ui),
+            // Its own rows (`transfer_rows`), drawn with the page's state.
+            Section::Transfer => {}
             Section::Archives
             | Section::Grabber
             | Section::Proxy
@@ -1244,10 +1300,9 @@ impl App {
                 field.max - egui::vec2(16.0, 0.0),
             )
         };
-        let _ = ui.put(
-            text_rect,
-            egui::TextEdit::singleline(&mut p.query)
-                .font(kit::Type::BodyLarge.font())
+        // Selected as every field on the phone is (#2556).
+        let _ = crate::phonesel::text_edit(ui, text_rect, &mut p.query, |e| {
+            e.font(kit::Type::BodyLarge.font())
                 .text_color(t.on_surface)
                 .frame(egui::Frame::NONE)
                 .hint_text(
@@ -1263,8 +1318,8 @@ impl App {
                     },
                     egui::Align::Center,
                 ]))
-                .id(egui::Id::unique("phone-language-search")),
-        );
+                .id(egui::Id::unique("phone-language-search"))
+        });
         let below = egui::Rect::from_min_max(pos2(full.min.x, field_row.max.y), full.max);
         let mut body = ui.new_child(egui::UiBuilder::new().max_rect(below));
         body.set_clip_rect(below.intersect(ui.clip_rect()));
@@ -1559,4 +1614,290 @@ fn theme_cards(ui: &mut Ui, s: &Settings) -> Option<u8> {
         }
     }
     picked
+}
+
+impl App {
+    /// Settings → Export and import (#1891): the settings to a file (in a folder picked) or as
+    /// text, and back from either; an import read shows its review here, each change with its
+    /// value now and the new one and its switch (#2600: a list's entries each with theirs, a
+    /// group's row ticking its changes), until Apply (the changes ticked) or Cancel.
+    fn transfer_rows(&mut self, ui: &mut Ui, x: &mut PhoneTransfer) {
+        use crate::app::phoneoptions::note;
+        use crate::settingsio as io;
+        let ctx = ui.ctx().clone();
+        if let Some(review) = x.io.poll(&ctx, &self.settings) {
+            x.review = Some(review);
+        }
+        if let Some(review) = &mut x.review {
+            let applied = review.applied();
+            note(
+                ui,
+                &crate::i18n::tn(
+                    applied as u64,
+                    "This import changes {n} setting. Check it, then choose Apply.",
+                    "This import changes {n} settings. Check them, then choose Apply.",
+                ),
+                false,
+            );
+            if review
+                .changes
+                .iter()
+                .any(|c| c.risk == Some(io::Risk::Runs) && c.applies())
+            {
+                note(
+                    ui,
+                    crate::i18n::t(
+                        "A setting that runs a program is not ticked: tick it only if you trust where the file comes from.",
+                    ),
+                    false,
+                );
+            }
+            if review.newer {
+                note(
+                    ui,
+                    crate::i18n::t(
+                        "They come from a newer Mister Download Manager: what this version doesn't know is kept for when it is updated.",
+                    ),
+                    false,
+                );
+            }
+            // "3 of 5 selected": the changes ticked of those a row stands for.
+            let of = |n: usize, total: usize| {
+                crate::i18n::fmt(
+                    crate::i18n::t("{n} of {total} selected"),
+                    &[
+                        ("n", &crate::i18n::integer(n as u64)),
+                        ("total", &crate::i18n::integer(total as u64)),
+                    ],
+                )
+            };
+            // What a tap asks for, done once the rows are drawn.
+            enum Pick {
+                All(bool),
+                Group(std::ops::Range<usize>, bool),
+                Change(usize),
+                Item(usize, usize),
+            }
+            let mut pick = None;
+            let everything = 0..review.changes.len();
+            let all = review.tick(everything.clone()) == io::Tick::On;
+            let count = of(review.ticked(), applied);
+            let row = Row::new(crate::i18n::t("Select all"))
+                .summary(&count)
+                .trailing(Trailing::Switch(all));
+            if kit::row(ui, egui::Id::unique("phone-settings-import-all"), &row).clicked() {
+                pick = Some(Pick::All(!all));
+            }
+            let groups = review.groups();
+            let risky = groups[0].len();
+            for (g, group) in groups.into_iter().enumerate() {
+                if group.is_empty() {
+                    continue;
+                }
+                // What decides what runs, where files go and whom MDM connects to first, under
+                // its heading; the rest under theirs (as on the desktop), each heading with a
+                // row that ticks its group.
+                if risky > 0 {
+                    kit::section_header(
+                        ui,
+                        crate::i18n::t(if g == 0 {
+                            io::FIRST_GROUP
+                        } else {
+                            io::OTHER_GROUP
+                        }),
+                    );
+                    let on = review.tick(group.clone()) == io::Tick::On;
+                    let ticked = review.changes[group.clone()]
+                        .iter()
+                        .filter(|c| c.tick() != io::Tick::Off)
+                        .count();
+                    let total = review.changes[group.clone()]
+                        .iter()
+                        .filter(|c| c.applies())
+                        .count();
+                    let count = of(ticked, total);
+                    // i18n: the phone's Import settings: a group's row (under its heading) that ticks all its changes
+                    let row = Row::new(crate::i18n::t("All of this group"))
+                        .summary(&count)
+                        .trailing(Trailing::Switch(on));
+                    if kit::row(
+                        ui,
+                        egui::Id::unique(("phone-settings-import-group", g)),
+                        &row,
+                    )
+                    .clicked()
+                    {
+                        pick = Some(Pick::Group(group.clone(), !on));
+                    }
+                }
+                for i in group {
+                    let c = &review.changes[i];
+                    // The value the import gives, then the one it replaces: no arrow, which
+                    // would point the wrong way in a right-to-left language. A list says how
+                    // many of its entries are ticked; each entry follows on its own row.
+                    let label = c.label();
+                    let summary = if c.items.is_empty() {
+                        crate::i18n::isolate(&c.new)
+                    } else {
+                        of(c.items.iter().filter(|it| it.on).count(), c.items.len())
+                    };
+                    let row = Row::new(&label)
+                        .summary(&summary)
+                        .trailing(Trailing::Switch(c.tick() == io::Tick::On))
+                        .enabled(c.applies());
+                    if kit::row(ui, egui::Id::unique(("phone-settings-import", i)), &row).clicked()
+                    {
+                        pick = Some(Pick::Change(i));
+                    }
+                    if c.items.is_empty() {
+                        note(
+                            ui,
+                            &crate::i18n::fmt(
+                                // i18n: the phone's Import settings, under the value a setting gets: its value before
+                                crate::i18n::t("Now: {value}"),
+                                &[("value", &crate::i18n::isolate(&c.now))],
+                            ),
+                            false,
+                        );
+                    }
+                    let said = c.note();
+                    if !said.is_empty() {
+                        note(ui, &said, c.warns());
+                    }
+                    for (k, it) in c.items.iter().enumerate() {
+                        let name = crate::i18n::isolate(&it.name);
+                        let new = crate::i18n::isolate(&it.new_text());
+                        let row = Row::new(&name)
+                            .summary(&new)
+                            .trailing(Trailing::Switch(it.on));
+                        if kit::row(
+                            ui,
+                            egui::Id::unique(("phone-settings-import-item", i, k)),
+                            &row,
+                        )
+                        .clicked()
+                        {
+                            pick = Some(Pick::Item(i, k));
+                        }
+                        note(
+                            ui,
+                            &crate::i18n::fmt(
+                                crate::i18n::t("Now: {value}"),
+                                &[("value", &crate::i18n::isolate(&it.now_text()))],
+                            ),
+                            false,
+                        );
+                    }
+                }
+            }
+            if pick.is_some() {
+                kit::haptic();
+            }
+            match pick {
+                Some(Pick::All(on)) => review.set(everything, on),
+                Some(Pick::Group(group, on)) => review.set(group, on),
+                Some(Pick::Change(i)) => {
+                    let on = review.changes[i].tick() != io::Tick::On;
+                    review.changes[i].set(on);
+                }
+                Some(Pick::Item(i, k)) => {
+                    let it = &mut review.changes[i].items[k];
+                    it.on = !it.on;
+                }
+                None => {}
+            }
+            let ticked = review.ticked();
+            ui.add_space(8.0);
+            let apply = kit::wide_button(
+                ui,
+                egui::Id::unique("phone-settings-import-apply"),
+                &crate::i18n::fmt(
+                    crate::i18n::t("Apply {n} of {total}"),
+                    &[
+                        ("n", &crate::i18n::integer(ticked as u64)),
+                        ("total", &crate::i18n::integer(applied as u64)),
+                    ],
+                ),
+                kit::Style::Primary,
+                ticked > 0,
+                false,
+            )
+            .clicked();
+            let cancel = kit::wide_button(
+                ui,
+                egui::Id::unique("phone-settings-import-cancel"),
+                crate::i18n::t("Cancel"),
+                kit::Style::Text,
+                true,
+                false,
+            )
+            .clicked();
+            if apply && ticked > 0 {
+                kit::haptic();
+                if let Some(review) = x.review.take() {
+                    // Only what is ticked; what changed here since the review began stays (as
+                    // Options' OK keeps it).
+                    let new =
+                        Settings::merge_changes(&self.settings, &review.base, &review.picked());
+                    let before = self.settings.clone();
+                    self.phone_apply(new);
+                    self.follow_look(&before, &ctx);
+                    x.io.said = crate::i18n::tn(
+                        ticked as u64,
+                        // i18n: Import settings → Apply: done; {n} is how many settings changed
+                        "{n} setting changed.",
+                        "{n} settings changed.",
+                    );
+                    x.io.failed = false;
+                }
+            } else if cancel {
+                x.review = None;
+            }
+            return;
+        }
+        note(
+            ui,
+            crate::i18n::t(
+                "Take these settings to another computer or phone: save them in a file, or copy them as text to paste in a message or a note.",
+            ),
+            false,
+        );
+        let busy = x.io.busy();
+        let rows = [
+            (io::EXPORT_FILE, Ico::File),
+            (io::COPY_TEXT, Ico::Copy),
+            (io::IMPORT_FILE, Ico::Folder),
+            (io::PASTE_TEXT, Ico::Copy),
+        ];
+        let mut tapped = None;
+        for (k, (label, icon)) in rows.into_iter().enumerate() {
+            let r = Row::new(no_ellipsis(crate::i18n::t(label)))
+                .icon(icon)
+                .enabled(!busy);
+            if kit::row(ui, egui::Id::unique(("phone-settings-transfer", k)), &r).clicked() {
+                tapped = Some(k);
+            }
+        }
+        match tapped {
+            Some(0) => io::Transfer::pick_export(&ctx),
+            Some(1) => {
+                kit::haptic();
+                x.io.copy(&ctx, &self.settings);
+            }
+            Some(2) => io::Transfer::pick_import(&ctx),
+            Some(3) => x.io.paste(),
+            _ => {}
+        }
+        if busy {
+            note(ui, crate::i18n::t("Reading..."), false);
+        } else if !x.io.said.is_empty() {
+            note(ui, &x.io.said.clone(), x.io.failed);
+        }
+        note(ui, crate::i18n::t(io::NEVER_INCLUDED), false);
+    }
+}
+
+/// A row's title without the "..." a desktop button has (a phone's row opens what it opens).
+fn no_ellipsis(s: &str) -> &str {
+    s.trim_end_matches(['.', '…'])
 }

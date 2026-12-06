@@ -651,6 +651,11 @@ impl Mover {
         self.in_flight.contains(&id)
     }
 
+    /// The downloads whose move is under way (a "when done" waits for them, #2535).
+    pub fn moving_ids(&self) -> impl Iterator<Item = u64> + '_ {
+        self.in_flight.iter().copied()
+    }
+
     /// Whether any move is under way.
     pub fn has_moves(&self) -> bool {
         !self.in_flight.is_empty()

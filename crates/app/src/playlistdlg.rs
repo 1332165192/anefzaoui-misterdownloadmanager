@@ -622,7 +622,7 @@ impl PlaylistView {
                 ("total", &crate::i18n::integer(n as u64)),
             ],
         );
-        winui::text_right(&p, o.x + 489.0, o.y + 236.0, &chosen, winui::MUTED());
+        winui::text_right(&p, o.x + 489.0, o.y + 235.0, &chosen, winui::MUTED());
     }
 
     /// The Quality drop-down (where a single video has its File name).

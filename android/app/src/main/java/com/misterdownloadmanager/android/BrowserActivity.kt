@@ -1572,25 +1572,24 @@ class BrowserActivity : AppCompatActivity(), TabScreen {
         }
     }
 
-    /** A page's link to another app (intent:, mailto:, tel:, market:…), never into MDM itself. */
+    /**
+     * A page's link to another app (intent:, mailto:, tel:, market:…), never into MDM itself;
+     * false when no app took it (the tab then goes to an intent: link's web fallback).
+     */
     override fun openOutside(url: String): Boolean {
         try {
             val i = if (url.startsWith("intent:")) Intent.parseUri(url, Intent.URI_INTENT_SCHEME) else Intent(Intent.ACTION_VIEW, Uri.parse(url))
             i.addCategory(Intent.CATEGORY_BROWSABLE)
             i.component = null
             i.selector = null
-            val fallback = i.getStringExtra("browser_fallback_url")
-            try {
-                startActivity(i)
-            } catch (e: ActivityNotFoundException) {
-                if (fallback != null && (fallback.startsWith("https://") || fallback.startsWith("http://"))) {
-                    BrowserTabs.current?.web?.loadUrl(fallback)
-                }
-            }
+            startActivity(i)
+            return true
+        } catch (e: ActivityNotFoundException) {
+            return false
         } catch (e: Exception) {
             Log.w(Browser.TAG, "a link to another app", e)
+            return false
         }
-        return true
     }
 
     override fun fullScreen(view: View?, done: WebChromeClient.CustomViewCallback?) {

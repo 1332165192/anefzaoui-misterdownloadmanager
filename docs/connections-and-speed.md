@@ -55,7 +55,7 @@ How MDM knows:
 Two more tabs:
 
 - **Speed Limiter** — a limit for this download only. See below.
-- **Options on completion** — shows where the file will be saved. Untick **Show download complete dialog** to skip the **Download complete** box for this file only.
+- **Options on completion** — shows where the file will be saved. Untick **Show download complete dialog** to skip the **Download complete** box for this file only. Then **Hang up modem when done**, **Exit Mister Download Manager when done** and **Turn off computer when done** can be ticked for this file. They wait for your other downloads too: when this file is done and others are still running or finishing (written, tested, extracted), MDM says **Waiting for 2 downloads to finish**, and the 30-second countdown to turning the computer off starts only after the last one. **Cancel** stops it. A download that fails or that you stop counts as done.
 
 **Hide tab** takes a tab off this download's window and goes back to **Download status**. To bring the tabs back, right-click the tab row and choose **Show hidden tabs**; closing the window and opening it again brings them back too.
 

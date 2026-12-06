@@ -221,6 +221,16 @@ impl Extracts {
             .is_some_and(|r| r.job.ids.contains(&id))
     }
 
+    /// The downloads whose archive is queued or being extracted: their finishing isn't over
+    /// (a "when done" waits for them, #2535). Not one waiting for its password: that is asked,
+    /// and it is left until Extract.
+    pub fn busy_ids(&self) -> impl Iterator<Item = u64> + '_ {
+        self.queue
+            .iter()
+            .chain(self.running.as_ref().map(|r| &r.job))
+            .flat_map(|j| j.ids.iter().copied())
+    }
+
     /// Stop extracting the archive of any of `ids` (they are being deleted), and forget the
     /// ones queued.
     pub fn forget(&mut self, ids: &[u64]) {

@@ -5,6 +5,8 @@
 //! atomically, never downgrade, and keep the previous version for rollback. MDM keeps its own
 //! copies up to date by itself (`autoupdate`, #1544).
 
+// The browser identities a video look-up may ask with, and the list that keeps them current (#2559).
+pub mod agents;
 /// The helpers on Android: bundled in the APK, run through its Python (android.rs).
 #[cfg(target_os = "android")]
 pub mod android;
@@ -178,9 +180,28 @@ impl Installed {
     }
 }
 
-/// `<data dir>/tools`.
+/// Where the helpers are kept: `<data dir>/tools` ([`own_tools_dir`]), or the place the app's
+/// start found instead when that one can't be written ([`use_tools_dir`], #2544).
 pub fn tools_dir() -> Option<PathBuf> {
+    if let Some(dir) = TOOLS_ELSEWHERE.read().ok().and_then(|d| d.clone()) {
+        return Some(dir);
+    }
+    own_tools_dir()
+}
+
+/// `<data dir>/tools`: where the helpers belong.
+pub fn own_tools_dir() -> Option<PathBuf> {
     mdm_ipc::data_dir().map(|d| d.join("tools"))
+}
+
+static TOOLS_ELSEWHERE: std::sync::RwLock<Option<PathBuf>> = std::sync::RwLock::new(None);
+
+/// The helpers go to `dir` from now on (`None`: back to [`own_tools_dir`]): the app's start
+/// check, when the data folder's `tools` can't be written (mdm_ipc::writable).
+pub fn use_tools_dir(dir: Option<PathBuf>) {
+    if let Ok(mut d) = TOOLS_ELSEWHERE.write() {
+        *d = dir;
+    }
 }
 
 /// yt-dlp's file name for this system and processor in its releases; None where it publishes

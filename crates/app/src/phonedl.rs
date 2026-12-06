@@ -107,6 +107,7 @@ impl App {
             || self.phone_new_queue.is_some()
             || self.notice.is_some()
             || self.confirm_delete.is_some()
+            || self.confirm_delete_missing.is_some()
             || self.duplicate.is_some()
             || self.shown_existing.is_some()
             || self.limit_notice.is_some()
@@ -511,6 +512,12 @@ impl App {
                 any_done,
             ),
             (
+                // i18n: the phone's ⋮ menu: remove completed downloads whose files are missing from disk
+                Row::new(crate::i18n::t("Delete missing")).icon(Ico::Trash),
+                Some(Cmd::DeleteMissing),
+                any_done,
+            ),
+            (
                 Row::new(crate::i18n::t("Scheduler")).icon(Ico::Clock),
                 Some(Cmd::Scheduler),
                 true,
@@ -851,6 +858,7 @@ fn plain_command(cmd: Cmd, label: &str) -> (Ico, String) {
         Cmd::TorrentFiles => own(Ico::File, crate::i18n::t("Torrent files")),
         Cmd::TorrentCopyMagnet => own(Ico::Copy, crate::i18n::t("Copy magnet link")),
         Cmd::Properties => own(Ico::Info, crate::i18n::tc("menu", "Properties")),
+        Cmd::DeleteMissing => own(Ico::Trash, crate::i18n::t("Delete missing")),
         _ => (Ico::Chevron, plain_label(label)),
     }
 }

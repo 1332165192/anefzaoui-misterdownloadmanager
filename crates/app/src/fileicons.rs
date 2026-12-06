@@ -456,6 +456,13 @@ static TANGO: &[Tango] = tango!(
     "x-office-spreadsheet-template",
 );
 
+/// The kind of file `name` is, by its extension, as the icons sort types: Tango's icon name
+/// (`audio-x-generic`, `video-x-generic`, `image-x-generic`, `package-x-generic`...), the plain
+/// page's (`text-x-generic`) for an unknown type. The phone's torrent file list filters by it.
+pub fn kind_name(name: &str) -> &'static str {
+    tango_name(&What::of(Kind::File(name)))
+}
+
 /// Tango's icon for `what`: by the type's kind, the plain page when it is none of them.
 fn tango_name(what: &What) -> &'static str {
     let ext = match what {

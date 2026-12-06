@@ -129,7 +129,7 @@ list is outlined while something you can drop is over it. On macOS and Linux, fi
 dropped (links from a browser only on Windows).
 
 Right-click the list's blank space for **Add new download**, **Select all**, **Arrange files**,
-**Clear all filters** and **Delete All Completed**.
+**Clear all filters**, **Delete All Completed** and **Delete Missing**.
 
 ## Opening a download
 
@@ -165,6 +165,13 @@ The right-click menu has everything you can do with a download: **Open**, **Open
 - **Address** — for an unfinished download, you can paste a new address here. See [Resume a broken download](guide-resume-broken-download.md).
 - **Connection...** — for a stopped download: its own User-Agent, request headers, proxy, number of connections and mirrors (other addresses of the same file), for when it goes on. MDM still checks it is the same file before it writes anything. See [One download's settings](connections-and-speed.md#one-downloads-settings).
 - **Open** — open the file.
+
+Every value it shows can be selected and copied, the address and the page it came from too:
+double-click one to select all of it, then **Ctrl+C**, or right-click → **Copy**. A long address
+cut with "..." shows whole once you click it, and copies whole. On the phone, hold a word (or
+tap it twice) in a value or in any text field to select it, drag the handles, and use Android's own
+toolbar over it: **Copy** and **Select all**, **Cut** and **Paste** in a field, **Share** and the
+apps that work on text, such as Translate.
 
 ![File Properties: the file's name, address, folder, size, status and description](images/help/properties.webp)
 *File Properties: change the address or the folder of a download.*
@@ -219,6 +226,21 @@ A download that is running isn't deleted. Stop it first.
 
 ![Confirm deletion of downloads, with Also delete the file from disk](images/help/delete-confirm.webp)
 *Tick Also delete the file from disk only if you want the file gone too.*
+
+### Downloads whose file is gone
+
+A finished download whose file was moved or deleted outside MDM shows greyed out in the list,
+and its tip (and a screen reader) says **File is missing**. A file only counts as missing when
+its folder is still there: a download on an unplugged drive or a network share that is offline
+isn't greyed out, since its file may come back. MDM looks only at the rows you see, without
+holding up the window, and again each time you come back to the window.
+
+**Delete Missing** takes these downloads off the list: on the toolbar next to **Delete
+Completed**, in the **Downloads** menu, in the list's right-click menu, and in the phone's ⋮
+menu. It always asks first, saying how many entries will be removed; **No** is the default, so
+pressing Enter keeps everything. On **Yes**, MDM looks at the files once more and removes only
+the entries whose file is still gone. Only the list entries go: Delete Missing never deletes a
+file.
 
 ## Next steps
 

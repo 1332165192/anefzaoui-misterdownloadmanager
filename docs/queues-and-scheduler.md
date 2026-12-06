@@ -103,6 +103,8 @@ sudo pmset repeat wakeorpoweron MTWRFSU 22:59:00
   - MDM first shows a 30-second countdown. **Cancel** stops it; **Turn off now** goes ahead at once.
   - **Force processes to terminate** closes programs that would otherwise hold Windows up.
 
+Hang up, Exit and Turn off wait until no download is running or finishing any more, the ones outside the queue too, so nothing is cut off halfway. Finishing counts every step MDM takes after the last byte: the file written and named, its archive tested or extracted, the file moved. Until then MDM shows **Waiting for 2 downloads to finish** (the number goes down as they finish), and **Cancel** stops it all. The 30-second countdown starts once the last one is done; a download that starts during it (a queue's next file) makes MDM wait again. A download that fails or that you stop counts as done, and downloads waiting in a queue that isn't running don't count.
+
 ## Files in the queue
 
 - **Download [N] files at the same time** — how many of the queue's downloads run together. The rest wait their turn.

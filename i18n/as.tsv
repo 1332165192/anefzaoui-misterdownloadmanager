@@ -64,6 +64,11 @@
 #. {n} = a number (keep the braces as they are)
 #, machine
 @plural	Matches {n} article now (it adds new ones only):|Matches {n} articles now (it adds new ones only):	বৰ্তমান {n} টা প্ৰবন্ধৰ সৈতে মিলে (ই কেৱল নতুনবোৰ যোগ কৰে):|বৰ্তমান {n} টা প্ৰবন্ধৰ সৈতে মিলে (ই কেৱল নতুনবোৰ যোগ কৰে):
+#. count in a dialog box
+#. confirmation dialog for Delete Missing; {n} = number of missing completed list entries
+#. {n} = a number (keep the braces as they are)
+#, machine
+@plural	Remove {n} missing download from the list? Only the list entry will be removed; no files on disk will be deleted.|Remove {n} missing downloads from the list? Only the list entries will be removed; no files on disk will be deleted.	তালিকাৰ পৰা {n}টা ফাইল নথকা ডাউনলোড আঁতৰাব বিচাৰেনে? কেৱল তালিকাৰ প্ৰবিষ্টিটোহে আঁতৰোৱা হ’ব; ডিস্কত থকা কোনো ফাইল মচা নহ’ব।|তালিকাৰ পৰা {n}টা ফাইল নথকা ডাউনলোড আঁতৰাব বিচাৰেনে? কেৱল তালিকাৰ প্ৰবিষ্টিসমূহহে আঁতৰোৱা হ’ব; ডিস্কত থকা কোনো ফাইল মচা নহ’ব।
 #. count in archtest.rs
 #. in a download's log: the archive test found files in it that don't read back whole; {n} how many, {files} their names
 #. {n} = a number (keep the braces as they are)
@@ -79,6 +84,16 @@
 #. {n} = a number (keep the braces as they are)
 #, machine
 @plural	This also deletes {n} finished file.|This also deletes {n} finished files.	ইয়াৰ লগতে {n}টা সম্পূৰ্ণ হোৱা ফাইল মচি পেলোৱা হয়।|ইয়াৰ লগতে {n}টা সম্পূৰ্ণ হোৱা ফাইল মচি পেলোৱা হয়।
+#. count in the Options window; count in phonesettings.rs
+#. Import settings: above the list of changes; {n} is how many settings Apply changes
+#. {n} = a number (keep the braces as they are)
+#, machine
+@plural	This import changes {n} setting. Check it, then choose Apply.|This import changes {n} settings. Check them, then choose Apply.	এই আমদানিয়ে {n}টা ছেটিং সলনি কৰিব। ইয়াক পৰীক্ষা কৰক, তাৰ পিছত প্ৰয়োগ কৰক বাছক।|এই আমদানিয়ে {n}টা ছেটিং সলনি কৰিব। সেইবোৰ পৰীক্ষা কৰক, তাৰ পিছত প্ৰয়োগ কৰক বাছক।
+#. count in a dialog box
+#. the Turn off computer / Exit when done window: it waits until no download is still running or finishing (writing its file, being extracted…); {n} = how many are left
+#. {n} = a number (keep the braces as they are)
+#, machine
+@plural	Waiting for {n} download to finish.|Waiting for {n} downloads to finish.	{n}টা ডাউনলোড সম্পূৰ্ণ হোৱালৈ অপেক্ষা কৰি থকা হৈছে।|{n}টা ডাউনলোড সম্পূৰ্ণ হোৱালৈ অপেক্ষা কৰি থকা হৈছে।
 #. count in a dialog box
 #. under the first failed downloads in the summary of a group of downloads: {n} more failed (Show in list shows them all)
 #. {n} = a number (keep the braces as they are)
@@ -89,6 +104,11 @@
 #. {n} = a number (keep the braces as they are)
 #, machine
 @plural	and {n} other file|and {n} other files	আৰু {n} আন ফাইল|আৰু {n} আন ফাইল
+#. count in phonefiletree.rs
+#. the phone's torrent files: under a folder's name; {chosen} of its {n} files are chosen and {size} is the folder's size (as in: 312 of 2000 files · 4.1 GB)
+#. {n} = a number; {size} = a file size such as "4.2 MB" (keep the braces as they are)
+#, machine
+@plural	{chosen} of {n} file · {size}|{chosen} of {n} files · {size}	{n} টা ফাইলৰ ভিতৰত {chosen} টা · {size}|{n} টা ফাইলৰ ভিতৰত {chosen} টা · {size}
 #. count in a download's progress window
 #. a connection closed because the server allows only that many
 #. {host} = a server name such as "example.com"; {n} = a number (keep the braces as they are)
@@ -171,6 +191,16 @@
 #. {n} = a number (keep the braces as they are)
 #, machine
 @plural	{n} file had the name of a file there already and was numbered|{n} files had the name of a file there already and were numbered	{n}টা ফাইলৰ তাত ইতিমধ্যে থকা ফাইলৰ নাম আছিল আৰু নম্বৰ দিয়া হৈছিল|{n}টা ফাইলৰ তাত ইতিমধ্যে থকা ফাইলৰ নাম আছিল আৰু নম্বৰ দিয়া হৈছিল
+#. count in phonefiletree.rs
+#. the phone's torrent files: how many files the search and the kind filter show
+#. {n} = a number (keep the braces as they are)
+#, machine
+@plural	{n} file matches|{n} files match	{n} টা ফাইল মিলিছে|{n} টা ফাইল মিলিছে
+#. count in phonefiletree.rs
+#. the phone's torrent files: the bar at the bottom; {n} files and {size} of {total} bytes are chosen to download (as in: 312 files · 4.2 GB of 38 GB chosen)
+#. {n} = a number; {size} = a file size such as "4.2 MB" (keep the braces as they are)
+#, machine
+@plural	{n} file · {size} of {total} chosen|{n} files · {size} of {total} chosen	{n} টা ফাইল · মুঠ {total} ৰ {size} বাছনি কৰা হৈছে|{n} টা ফাইল · মুঠ {total} ৰ {size} বাছনি কৰা হৈছে
 #. count in preview.rs
 #. {n} = a number (keep the braces as they are)
 #, machine
@@ -222,6 +252,11 @@
 #. {n} = a number (keep the braces as they are)
 #, machine
 @plural	{n} selected|{n} selected	{n} নিৰ্বাচিত|{n} নিৰ্বাচিত
+#. count in phonesettings.rs
+#. Import settings → Apply: done; {n} is how many settings changed
+#. {n} = a number (keep the braces as they are)
+#, machine
+@plural	{n} setting changed.|{n} settings changed.	{n}টা ছেটিং সলনি কৰা হ’ল।|{n}টা ছেটিং সলনি কৰা হ’ল।
 #. count in phoneoptions.rs
 #. the phone's Settings → Connection: how many sites have a saved login
 #. {n} = a number (keep the braces as they are)
@@ -347,6 +382,18 @@
 #. {n} = a number (keep the braces as they are)
 #, machine
 	(+{n} more)	(+{n}টা অধিক)
+#. text in settingsnames.rs
+#. Import settings: a text setting that is empty
+#, machine
+	(empty)	(খালী)
+#. text in settingsnames.rs
+#. Import settings: a list setting that holds nothing (no folders, no sites)
+#, machine
+	(none)	(একো নাই)
+#. text in settingsnames.rs
+#. Import settings: a setting that is not set (no font chosen, no limit)
+#, machine
+	(not set)	(ছেট কৰা নাই)
 #. text in the Options window
 #. under Download panels site exclusions list
 #, machine
@@ -379,6 +426,9 @@
 #. window title: 7-Zip (a program's name) must be installed
 #, machine
 	7-Zip needed	7-Zip প্ৰয়োজন
+#. text in settingsnames.rs
+#, machine
+	7-Zip program	7-Zip প্ৰগ্ৰাম
 #. tab in the main window
 #, machine
 	720p	720p
@@ -489,6 +539,10 @@
 #. an error: a server on this computer redirected the download to the internet, which would not go through the chosen network adapter; {adapter} its name
 #, machine
 	a server on this computer sent the download elsewhere, which would not go through {adapter}	এই কম্পিউটাৰৰ এটা চাৰ্ভাৰে ডাউনলোডটো অন্য ঠাইলৈ পঠিয়াইছে, যিটো {adapter} ৰ মাজেৰে নাযাব
+#. text in the Options window; text in phonesettings.rs
+#. Import settings: why the settings that run a program (the 7-Zip program, yt-dlp's own config) are not ticked when the review opens
+#, machine
+	A setting that runs a program is not ticked: tick it only if you trust where the file comes from.	প্ৰ’গ্ৰাম চলোৱা ছেটিং এটা টিক কৰা হোৱা নাই: ফাইলটোৰ উৎসত আপুনি বিশ্বাস কৰিলেহে ইয়াক টিক কৰক।
 #. message or event log entry in the main window
 #. tooltip on the disabled Rename box for a single-file torrent
 #, machine
@@ -806,6 +860,9 @@
 #. window title: the addresses whose downloads stay with the browser
 #, machine
 	Addresses left to the browser	ব্ৰাউজাৰৰ বাবে এৰি দিয়া ঠিকনাসমূহ
+#. text in settingsnames.rs
+#, machine
+	Addresses never taken over	কেতিয়াও অন্তৰ্ভুক্ত নকৰা ঠিকনাসমূহ
 #. text in categories.rs
 #. hint under the category window's Sites box; keep a.com *.a.com as they are
 #, machine
@@ -826,6 +883,29 @@
 #. Options → Add an account: a note under the user name and password fields (Mega-Debrid bans the address for some minutes after a few wrong passwords)
 #, machine
 	After a few wrong passwords the service blocks this connection for some minutes.	কেইবাটাও ভুল পাছৱৰ্ড দিয়াৰ পিছত সেৱাটোৱে এই সংযোগটো কেইমিনিটমানৰ বাবে অৱৰোধ কৰে।
+#. text in a dialog box
+#. the Exit when done window, under "Waiting for 2 downloads to finish.": after they finish, MDM closes
+#, machine
+	After that, Mister Download Manager will exit.	তাৰ পিছত, Mister Download Manager বন্ধ হ’ব।
+#. text in a dialog box
+#. the Turn off computer window, under "Waiting for 2 downloads to finish.": after they finish, a countdown of {n} seconds, then sleep
+#. {n} = a number (keep the braces as they are)
+#, machine
+	After that, the computer will go to sleep in {n} seconds.	তাৰ পিছত, কম্পিউটাৰটো {n} ছেকেণ্ডত স্লিপ অৱস্থালৈ যাব।
+#. text in a dialog box
+#. the Turn off computer window, under "Waiting for 2 downloads to finish.": after they finish, a countdown of {n} seconds, then hibernate
+#. {n} = a number (keep the braces as they are)
+#, machine
+	After that, the computer will hibernate in {n} seconds.	তাৰ পিছত, কম্পিউটাৰটো {n} ছেকেণ্ডত হাইবাৰনেট হ’ব।
+#. text in a dialog box
+#. the Turn off computer window, under "Waiting for 2 downloads to finish.": after they finish, a countdown of {n} seconds, then shut down
+#. {n} = a number (keep the braces as they are)
+#, machine
+	After that, the computer will shut down in {n} seconds.	তাৰ পিছত, কম্পিউটাৰটো {n} ছেকেণ্ডত শ্বাট ডাউন হ’ব।
+#. text in a dialog box
+#. the Hang up modem when done window, under "Waiting for 2 downloads to finish.": after they finish, the dial-up connection is ended
+#, machine
+	After that, the dial-up connection will be ended.	তাৰ পিছত, ডায়েল-আপ সংযোগ বিচ্ছিন্ন কৰা হ’ব।
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -856,6 +936,10 @@
 #. the phone's Download a gallery: no limit on how many files
 #, machine
 	All of them	সেইবোৰ সকলো
+#. text in phonesettings.rs
+#. the phone's Import settings: a group's row (under its heading) that ticks all its changes
+#, machine
+	All of this group	এই গোটৰ সকলোবোৰ
 #. text in grabberphone.rs
 #. the phone's Link grabber: a package's row that ticks all its links
 #, machine
@@ -875,6 +959,9 @@
 #. the phone's notice's button: turn MDM's notifications on in Android's settings
 #, machine
 	Allow	অনুমতি দিয়ক
+#. text in settingsnames.rs
+#, machine
+	Allow more than 32 connections	32টাতকৈ অধিক সংযোগৰ অনুমতি দিয়ক
 #. text in the Options window; text in phoneoptions.rs
 #. checkbox under the number of connections per download; {n} is 32
 #. {n} = a number (keep the braces as they are)
@@ -884,6 +971,10 @@
 #. Click'n'Load window, under the question: nothing happens to the links before the user adds them in Link grabber
 #, machine
 	Allow only sites you use. Nothing is looked up or downloaded before you add it in Link grabber.	আপুনি ব্যৱহাৰ কৰা চাইটসমূহকহে অনুমতি দিয়ক। লিংক গ্ৰেবাৰত যোগ নকৰালৈকে কোনো তথ্য বিচৰা বা ডাউনলোড কৰা নহয়।
+#. text in settingsnames.rs
+#. Import settings: a site Click'n'Load may send links from
+#, machine
+	Allowed	অনুমোদিত
 #. text in the Options window; window title in the Options window; text in phoneoptions.rs; text in phonesettings.rs
 #. window title: HTTPS sites whose certificate the user chose to trust
 #, machine
@@ -1032,6 +1123,18 @@
 #. the phone's Settings → Torrents → Port: no fixed port; a free one is picked at each start
 #, machine
 	Any free port	যিকোনো খালী প'ৰ্ট
+#. text in settingsnames.rs
+#. Import settings: no smallest size: files of any size are taken over
+#, machine
+	Any size	যিকোনো আকাৰ
+#. text in the Options window; text in phonesettings.rs
+#. button: Import settings: makes the changes ticked; {n} is how many are ticked, {total} how many the import has
+#. {n} = a number (keep the braces as they are)
+#, machine
+	Apply {n} of {total}	{total}-ৰ {n}টা প্ৰয়োগ কৰক
+#. button in the Options window; text in phonesettings.rs
+#, machine
+	Apply	প্ৰয়োগ কৰক
 #. text in the Scheduler window
 #, machine
 	April	এপ্ৰিল
@@ -1070,6 +1173,9 @@
 #. a country's name (where a download's server is)
 #, machine
 	Argentina	আৰ্জেণ্টিনা
+#. text in settingsnames.rs
+#, machine
+	aria2 RPC port	aria2 RPC প’ৰ্ট
 #. text in the settings
 #. the aria2 RPC's secret (Options → Remote → aria2 RPC) in the system's keychain (Credential Manager, the keyring): its name there
 #, machine
@@ -1118,6 +1224,10 @@
 #. the trailing ... means it is still going on: keep it
 #, machine
 	Asking...	সুধি আছে...
+#. text in phonefiletree.rs
+#. the phone's torrent files: a filter chip that shows only sound files (songs)
+#, machine
+	Audio	অডিঅ'
 #. text in the Download video window
 #. the phone's Download video page: the choices that are the sound alone
 #, machine
@@ -1154,6 +1264,10 @@
 #. remote control page (on a phone): category choice: the category follows the file's type
 #, machine
 	Automatic (by file type)	স্বয়ংক্ৰিয় (ফাইলৰ প্ৰকাৰ অনুসৰি)
+#. text in settingsnames.rs
+#. Import settings: the site's automatic captions rather than the uploader's subtitles
+#, machine
+	Automatic captions	স্বয়ংক্ৰিয় কেপশ্বন
 #. text in the Options window
 #. {category} = a category name such as "Music" (keep the braces as they are)
 #, machine
@@ -1161,6 +1275,10 @@
 #. text in the Options window
 #, machine
 	Automatically start downloading the following file types:	নিম্নলিখিত ফাইল প্ৰকাৰসমূহ স্বয়ংক্ৰিয়ভাৱে ডাউনলোড কৰা আৰম্ভ কৰক:
+#. text in settingsnames.rs
+#. Import settings: the local automation API (status queries over MDM's command channel)
+#, machine
+	Automation API	স্বয়ংক্ৰিয়কৰণ API
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -1237,6 +1355,10 @@
 #. Torrent settings: the address of an IP blocklist (empty: none)
 #, machine
 	Block the addresses in this list (P2P or eMule format):	এই তালিকাত ঠিকনাবোৰ ব্লক কৰক (P2P বা eMule ফৰ্মেট):
+#. text in settingsnames.rs
+#. Import settings: a site Click'n'Load may not send links from
+#, machine
+	Blocked	অৱৰোধ কৰা হৈছে
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -1267,6 +1389,10 @@
 #. text in the Options window
 #, machine
 	Bring back {names} as they were shipped: their names, file types and folders? Your own categories, General and Torrents stay as they are. Downloads already moved to General stay there.	{names} শিপিং কৰাৰ দৰে ঘূৰাই আনিবনে: সিহঁতৰ নাম, ফাইলৰ প্ৰকাৰ আৰু ফোল্ডাৰ? আপোনাৰ নিজা শ্ৰেণী, সাধাৰণ আৰু টৰেণ্ট যেনেকৈ আছে তেনেকৈয়ে থাকিব। সাধাৰণলৈ স্থানান্তৰ কৰা ডাউনল’ডসমূহ তাতে থাকিব।
+#. text in the Options window
+#. Options → Export / Import settings: above Import from a file... and Paste text
+#, machine
+	Bring settings from another Mister Download Manager: choose its file, or copy its text there and paste it here. You see every change before it is made.	অন্য এটা Mister Download Manager-ৰ পৰা ছেটিংছ আনক: তাৰ ফাইল বাছক, বা তাৰ পৰা পাঠ প্ৰতিলিপি কৰি ইয়াত পেষ্ট কৰক। সালসলনি কৰাৰ আগতে আপুনি প্ৰতিটো সালসলনি দেখিব।
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -1295,10 +1421,17 @@
 #. text in extension.rs
 #, machine
 	Browser integration isn't set up on this computer, so no browser can reach Mister Download Manager yet.	এই কম্পিউটাৰত ব্ৰাউজাৰ ইন্টিগ্ৰেচন ছেট আপ কৰা হোৱা নাই, সেয়েহে কোনো ব্ৰাউজাৰে এতিয়ালৈকে Mister Download Manager লৈ যাব নোৱাৰে।
+#. text in settingsnames.rs
+#, machine
+	Browser profile for cookies	কুকিজৰ বাবে ব্ৰাউজাৰ প্ৰফাইল
 #. text in phonebrowser.rs
 #. the phone's browser's settings page's title
 #, machine
 	Browser settings	ব্ৰাউজাৰ ছেটিংছ
+#. text in settingsnames.rs
+#. Import settings: a site rule asks the way a browser connects from the first request
+#, machine
+	Browser-like connection	ব্ৰাউজাৰৰ দৰে সংযোগ
 #. page title in the Options window
 #, machine
 	Browser/System Integration	ব্ৰাউজাৰ/ছিষ্টেম ইন্টিগ্ৰেচন
@@ -1306,6 +1439,9 @@
 #. a country's name (where a download's server is)
 #, machine
 	Brunei	ব্ৰুনাই
+#. text in settingsnames.rs
+#, machine
+	Built-in categories	অন্তৰ্নিৰ্মিত শ্ৰেণীসমূহ
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -1344,6 +1480,10 @@
 #. a country's name (where a download's server is)
 #, machine
 	Cameroon	কেমেৰুন
+#. text in settingsio.rs
+#. Import settings: a setting whose new value this version can't read; the setting stays as it is
+#, machine
+	Can't be read here: left as it is	ইয়াত পঢ়িব পৰা নগ’ল: অপৰিৱৰ্তিত ৰখা হ’ল
 #. text in the Link grabber window
 #. Link grabber, a link's status: a server that can't send parts of a file, so the download can't resume; there is nothing to do here. The sentence is the cell's hover tip
 #, machine
@@ -1442,6 +1582,26 @@
 #. {category} = a category name such as "Music" (keep the braces as they are)
 #, machine
 	Change folder for "{category}" category on last selected	শেষ নিৰ্বাচিতত "{category}" শ্ৰেণীৰ বাবে ফোল্ডাৰ সলনি কৰক
+#. text in settingsnames.rs
+#, machine
+	Change folder for this category on last selected	শেষৰবাৰ নিৰ্বাচন কৰা অনুসৰি এই শ্ৰেণীৰ ফ’ল্ডাৰ সলনি কৰক
+#. text in moved.rs
+#. button in the window that says a download went to another folder because its own can't be written: pick another folder for it; the ... means it opens a window: keep it
+#. the trailing ... means it is still going on: keep it
+#, machine
+	Change...	সলনি কৰক...
+#. text in the Options window
+#. Import settings: what a screen reader calls the list of changes
+#, machine
+	Changes	সালসলনিসমূহ
+#. text in the Options window
+#. Import settings: what a screen reader calls the list of the changes to check first (programs, folders, connections)
+#, machine
+	Changes to check first	প্ৰথমে পৰীক্ষা কৰিবলগীয়া সলনিসমূহ
+#. text in startcheck.rs
+#. button in the window that says what MDM found missing at its start: look again (after fixing it)
+#, machine
+	Check again	পুনৰ পৰীক্ষা কৰক
 #. text in the Link grabber window
 #. Link grabber button (IDM's): tick every link
 #, machine
@@ -1467,6 +1627,10 @@
 #. {name} = a file name (keep the braces as they are)
 #, machine
 	Check the proxy in Options → {proxy}, or download {name} yourself and choose it in {helpers} → {other}.	বিকল্প → {proxy}-ত প্ৰক্সি পৰীক্ষা কৰক, অথবা {name} নিজে ডাউনলোড কৰি {helpers} → {other}-ত বাছনি কৰক।
+#. text in the Options window; text in phonesettings.rs
+#. Import settings: heading over the changes listed first
+#, machine
+	Check these first: programs, folders, connections and access to MDM.	প্ৰথমে এইবোৰ পৰীক্ষা কৰক: প্ৰগ্ৰাম, ফোল্ডাৰ, সংযোগ আৰু MDM-লৈ প্ৰৱেশাধিকাৰ।
 #. text in helpers.rs
 #, machine
 	Check your connection, then try again, or get them later from the video window.	আপোনাৰ সংযোগ পৰীক্ষা কৰক, তাৰ পিছত পুনৰ চেষ্টা কৰক, অথবা পিছত ভিডিঅ' উইণ্ডোৰ পৰা সেইবোৰ লাভ কৰক।
@@ -1561,6 +1725,10 @@
 #. the Columns dialog: what it is for, above its list of the download list's columns
 #, machine
 	Choose columns to show	প্ৰদৰ্শন কৰিবলৈ স্তম্ভ বাছনি কৰক
+#. text in torrentphone.rs
+#. the phone's Add torrent: the row that opens the torrent's files, to choose which to download
+#, machine
+	Choose files	ফাইলসমূহ বাছক
 #. text in langpick.rs
 #, machine
 	Choose the language Mister Download Manager shows its windows in:	Mister Download Manager এ ইয়াৰ উইণ্ডোসমূহ দেখুওৱা ভাষা বাছনি কৰক:
@@ -1611,6 +1779,9 @@
 #. {error} = an error message (keep the braces as they are)
 #, machine
 	Click'n'Load can't start: {error}	Click'n'Load আৰম্ভ কৰিব নোৱাৰি: {error}
+#. text in settingsnames.rs
+#, machine
+	Click'n'Load sites	Click'n'Load ছাইটসমূহ
 #. text in a download's progress window
 #. column title: the peer's torrent program
 #, machine
@@ -1706,6 +1877,9 @@
 #. window title in a dialog box
 #, machine
 	Confirm deletion of downloads	ডাউনলোডসমূহ বিলোপ কৰাৰ নিশ্চিতকৰণ
+#. text in a dialog box; window title in a dialog box
+#, machine
+	Confirm deletion of missing downloads	ফাইল নথকা ডাউনলোড আঁতৰোৱাটো নিশ্চিত কৰক
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -1771,6 +1945,9 @@
 #. text in phonekit.rs; text in phoneoptions.rs; text in phonesettings.rs; text in a download's Properties window
 #, machine
 	Connections per download	প্ৰতিটো ডাউনলোডৰ বাবে সংযোগ
+#. text in settingsnames.rs
+#, machine
+	Connections per server	প্ৰতি চাৰ্ভাৰৰ সংযোগসমূহ
 #. text in phoneoptions.rs
 #. the phone's form for a server's own number of connections
 #, machine
@@ -1807,6 +1984,9 @@
 #. text in the Help menu's windows (About, updates, shortcuts, Tell a friend)
 #, machine
 	Copied to the clipboard.	ক্লিপব'ৰ্ডত কপি কৰা হৈছে।
+#. text in settingsio.rs
+#, machine
+	Copied. Paste them in the other MDM with Paste text.	প্ৰতিলিপি কৰা হ’ল। আনটো MDM-ত 'পাঠ পেষ্ট কৰক'-ৰ সৈতে সেইবোৰ পেষ্ট কৰক।
 #. button in the Help menu's windows (About, updates, shortcuts, Tell a friend)
 #, machine
 	Copy	কপি কৰক
@@ -1818,6 +1998,10 @@
 #. the phone's browser's menu: copy the page's address
 #, machine
 	Copy address	ঠিকনা কপি কৰক
+#. text in settingsio.rs
+#. button (and the phone's row): Options → Export / Import settings: puts the settings on the clipboard as text, to paste in a message
+#, machine
+	Copy as text	পাঠ হিচাপে প্ৰতিলিপি কৰক
 #. button in the Options window; text in phoneoptions.rs
 #. button: copy the sign-in code
 #, machine
@@ -1957,6 +2141,9 @@
 #. the phone's Settings → Look: the dark theme
 #, machine
 	Dark	ডাৰ্ক
+#. text in settingsnames.rs
+#, machine
+	Dark Mode support	ডাৰ্ক ম’ডৰ সমৰ্থন
 #. text in the Options window; text in phoneoptions.rs
 #, machine
 	Date order:	তাৰিখৰ ক্ৰম:
@@ -2008,6 +2195,14 @@
 #. text in a dialog box; window title in a dialog box
 #, machine
 	Delete category	শ্ৰেণী মচি পেলাওক
+#. message or event log entry in the main window
+#. title of the notice when Delete Missing finds no finished download whose file is gone
+#, machine
+	Delete Missing	ফাইল নথকা ডাউনলোড আঁতৰোৱা
+#. text in phonedl.rs
+#. the phone's ⋮ menu: remove completed downloads whose files are missing from disk
+#, machine
+	Delete missing	ফাইল নথকা ডাউনলোড আঁতৰাওক
 #. message or event log entry in the main window; text in phonesystem.rs; text in the Scheduler window
 #. the phone's queue page: delete this queue (its downloads stay)
 #, machine
@@ -2036,6 +2231,13 @@
 #. the phone's delete sheet's title, one download
 #, machine
 	Delete this download?	আপুনি এই ডাউনলোডটো মচিব বিচাৰেনে?
+#. text in settingsnames.rs
+#, machine
+	Delete unfinished parts from the disk too	অসম্পূৰ্ণ অংশসমূহ ডিস্কৰ পৰাও মচি পেলাওক
+#. text in settingsnames.rs
+#. Import settings: a built-in category the user deleted (On: deleted)
+#, machine
+	Deleted	মচি পেলোৱা হৈছে
 #. text in phonedl.rs
 #. the phone's message after a download and its file were deleted, with Undo
 #. {name} = a file name (keep the braces as they are)
@@ -2099,6 +2301,14 @@
 #. a way of asking a DNS, in its name in messages: "Cloudflare (DNS over TLS)"
 #, machine
 	DNS over TLS	TLS-ৰ ওপৰেৰে DNS
+#. text in settingsnames.rs
+#. Import settings: Options → Connection → DNS settings: the DNS servers' addresses typed
+#, machine
+	DNS servers	DNS চাৰ্ভাৰসমূহ
+#. text in settingsnames.rs
+#. Import settings: Options → Connection → DNS settings: the DNS service chosen
+#, machine
+	DNS service	DNS সেৱা
 #. window title in the Options window
 #. window title: the settings of the DNS chosen in Options → Connection
 #, machine
@@ -2128,6 +2338,9 @@
 #. button in the browser extension's window: stop offering it at each start
 #, machine
 	Don't ask again	পুনৰ নুসুধিব
+#. text in settingsnames.rs
+#, machine
+	Don't remind me that 7-Zip is missing	7-Zip নাই বুলি মনত পেলাই নিদিব
 #. text in phonesystem.rs
 #, machine
 	Don't send	নপঠাব
@@ -2188,6 +2401,12 @@
 #. text in phoneoptions.rs
 #, machine
 	Download at most	সৰ্বাধিক ডাউনলোড কৰক
+#. text in settingsnames.rs
+#, machine
+	Download button: always compact	ডাউনলোড বুটাম: সদায় সংক্ষেপিত
+#. text in settingsnames.rs
+#, machine
+	Download button: always full	ডাউনলোড বুটাম: সদায় সম্পূৰ্ণ
 #. window title in a dialog box; text in a dialog box; text in the Options window
 #, machine
 	Download complete	ডাউনল'ড সম্পূৰ্ণ
@@ -2245,6 +2464,9 @@
 #. the Scheduler's page (and checkbox) that caps how much is downloaded in a time
 #, machine
 	Download limits	ডাউনল'ড সীমা
+#. text in settingsnames.rs
+#, machine
+	Download limits: every	ডাউনলোডৰ সীমা: প্ৰতিটো
 #. text in phonebrowser.rs
 #. the phone's browser: a link's long-press sheet: download it with MDM
 #, machine
@@ -2264,10 +2486,16 @@
 #. window title: the download button the extension shows over videos
 #, machine
 	Download panels	ডাউনলোড পেনেলসমূহ
+#. text in settingsnames.rs
+#, machine
+	Download progress	ডাউনলোডৰ অগ্ৰগতি
 #. window title in the Options window
 #. window title: Options → Downloads → Edit... (the progress window's settings)
 #, machine
 	Download progress dialog	ডাউনলোড প্ৰগ্ৰেছ ডায়লগ
+#. text in settingsnames.rs
+#, machine
+	Download progress: start minimized	ডাউনলোডৰ অগ্ৰগতি: মিনিমাইজ কৰি আৰম্ভ কৰক
 #. text in rssdlg.rs
 #. RSS feeds window: the tab of the rules that add articles by themselves
 #, machine
@@ -2658,6 +2886,27 @@
 #. message or event log entry in the main window; text in the Options window
 #, machine
 	Export	ৰপ্তানি কৰক
+#. text in the Options window
+#. window title: Options → Export / Import...: the settings saved to a file or copied as text, and brought back
+#, machine
+	Export / Import settings	ছেটিংছ ৰপ্তানি / আমদানি
+#. text in the Options window
+#. button at the bottom of Options, beside OK: opens the window that exports the settings to a file or as text, and imports them
+#. the trailing ... means it is still going on: keep it
+#, machine
+	Export / Import...	ৰপ্তানি / আমদানি...
+#. text in phonesettings.rs
+#. the phone's Settings: the page that exports the settings to a file or as text, and imports them
+#, machine
+	Export and import	ৰপ্তানি আৰু আমদানি
+#. text in settingsio.rs
+#, machine
+	Export settings	ছেটিংছ ৰপ্তানি কৰক
+#. text in settingsio.rs
+#. button (and the phone's row): Options → Export / Import settings: saves the settings in a file
+#. the trailing ... means it is still going on: keep it
+#, machine
+	Export to a file...	এটা ফাইললৈ ৰপ্তানি কৰক...
 #. button in the Options window
 #. the trailing ... means it opens a window: keep it
 #, machine
@@ -2768,6 +3017,10 @@
 #. window title: the question asked when the name typed in Download File Info's Save As is a file already there
 #, machine
 	File already exists	ফাইলটো ইতিমধ্যে আছে
+#. text in the download list
+#. spoken by a screen reader and shown in tooltips for a completed download whose file is missing on disk
+#, machine
+	File is missing	ফাইল সন্ধানহীন
 #. text in the Options window
 #. tooltip of "Mark downloaded files as coming from the internet" on Linux
 #, machine
@@ -2929,6 +3182,9 @@
 #. the phone's Settings → Look: the theme that is light or dark as the phone is
 #, machine
 	Follow the phone	ফোন অনুসৰণ কৰক
+#. text in settingsnames.rs
+#, machine
+	Font	ফন্ট
 #. message or event log entry in the main window
 #. the kind of file View → Font → Choose a font file lists: TrueType and OpenType font files
 #, machine
@@ -3025,6 +3281,10 @@
 #. message or event log entry in the main window
 #, machine
 	from a magnet link	এটা মেগনেট লিংকৰ পৰা
+#. text in settingsio.rs
+#. Import settings: a setting from a newer version of MDM that this version doesn't know; it is kept, and used once MDM is updated
+#, machine
+	From a newer version: kept for later	এটা নতুন সংস্কৰণৰ পৰা: পিছৰ বাবে ৰখা হ’ল
 #. message or event log entry in the main window
 #, machine
 	from a page (yt-dlp)	এটা পৃষ্ঠাৰ পৰা (yt-dlp)
@@ -3192,6 +3452,10 @@
 #. a torrent's sharing, when Torrent settings keep it on
 #, machine
 	Goes on after the download finishes	ডাউনল’ড শেষ হোৱাৰ পিছতো চলি থাকিব
+#. text in torrent downloads
+#. a torrent's sharing in its progress window, while it downloads: it goes on after the download finishes, until the share ratio {ratio} (e.g. 1.00)
+#, machine
+	Goes on after the download finishes, until a share ratio of {ratio}	ডাউনলোড সম্পূৰ্ণ হোৱাৰ পিছতো চলি থাকিব, অংশীদাৰী অনুপাত {ratio} পোৱালৈকে
 #. text in errors.rs
 #. a download's error; {message} = Google Drive's own explanation, in the language Google chose (often: too many people downloaded the file lately)
 #, machine
@@ -3279,6 +3543,10 @@
 #. the phone's Download video page: the row that opens where MDM takes yt-dlp and ffmpeg from
 #, machine
 	Helpers	সহায়কসমূহ
+#. text in startcheck.rs
+#. title of the window that says MDM can't use its helpers' folder (where it keeps yt-dlp, ffmpeg and its other helper programs)
+#, machine
+	Helpers' folder	সহায়িকা ফোল্ডাৰ
 #. text in errors.rs; button in gallerydlg.rs; text in the Download video window
 #. button in Download video: where MDM takes yt-dlp and ffmpeg from
 #. the trailing ... means it opens a window: keep it
@@ -3416,6 +3684,15 @@
 #. message or event log entry in the main window; text in the Options window
 #, machine
 	Import	আমদানি
+#. text in settingsio.rs
+#. button (and the phone's row): Options → Export / Import settings: reads settings from a file, then shows what they change
+#. the trailing ... means it is still going on: keep it
+#, machine
+	Import from a file...	এটা ফাইলৰ পৰা আমদানি কৰক...
+#. text in the Options window; text in settingsio.rs
+#. window title: the settings an import would change, shown before they are applied
+#, machine
+	Import settings	ছেটিংছ আমদানি
 #. button in the Options window
 #. the trailing ... means it opens a window: keep it
 #, machine
@@ -3433,6 +3710,10 @@
 #. what a keyboard shortcut does in the Help menu's windows (About, updates, shortcuts, Tell a friend)
 #, machine
 	In the categories: the selected category's menu	শ্ৰেণীবোৰত: নিৰ্বাচিত শ্ৰেণীৰ মেনু
+#. text in settingsio.rs
+#. Import settings: an entry of a list setting (a tracker's address) that the list has, shown by its name alone
+#, machine
+	In the list	তালিকাত আছে
 #. text in the Options window
 #. Options → Accounts: the account's sign-in is in the system's keyring (Linux), which is locked now; MDM never unlocks it
 #, machine
@@ -3451,6 +3732,9 @@
 #. {n} = a number (keep the braces as they are)
 #, machine
 	In this queue ({n})	এই কিউত ({n})
+#. text in settingsnames.rs
+#, machine
+	Incoming torrent connections	ইনকামিং টৰেন্ট সংযোগসমূহ
 #. text in standard windows
 #. a spin box's arrow, for screen readers: one more
 #, machine
@@ -3525,6 +3809,9 @@
 #. status while MDM downloads and checks the video tool (yt-dlp), once, on its first use
 #, machine
 	Installing the video tool…	ভিডিঅ' সঁজুলি ইনষ্টল কৰি আছে…
+#. text in settingsnames.rs
+#, machine
+	Interface size	ইণ্টাৰফেচৰ আকাৰ
 #. text in the Options window; text in phoneoptions.rs
 #. Options → Archives: where extracted files go
 #, machine
@@ -3532,6 +3819,10 @@
 #. text in a dialog box
 #, machine
 	Invalid address	অবৈধ ঠিকনা
+#. text in phonefiletree.rs
+#. the phone's torrent files: a button that chooses the files not chosen and leaves out the chosen ones
+#, machine
+	Invert	বাছনি ওলোটাওক
 #. text in the Options window
 #. Options → DNS over HTTPS: label before the server's IP addresses, which may be left empty
 #, machine
@@ -3571,6 +3862,10 @@
 #. message or event log entry in the main window
 #, machine
 	it does not answer. Check that MDM runs there, on the same network.	ই উত্তৰ নিদিয়ে। MDM একে নেটৱৰ্কত চলি আছে নে নাই পৰীক্ষা কৰক।
+#. message or event log entry in the main window
+#. "Keep sharing?" window, a point: no limit is set, sharing goes on until the user stops it
+#, machine
+	It goes on until you stop it.	আপুনি বন্ধ নকৰালৈকে ই চলি থাকিব।
 #. text in extracting archives (a download's log, the Archive password window)
 #. why an archive wasn't extracted (after "Couldn't extract {name}: ")
 #, machine
@@ -3599,6 +3894,14 @@
 #. Options → Remote → aria2 RPC: on, but it has no secret yet
 #, machine
 	It needs a secret first.	ইয়াৰ বাবে প্ৰথমে এটা গোপন সংকেতৰ প্ৰয়োজন।
+#. message or event log entry in the main window
+#. "Keep sharing?" window, a point: sharing pauses on metered connections (mobile data, a phone's hotspot, a Wi-Fi marked as metered)
+#, machine
+	It pauses on mobile data, hotspots and other metered connections.	মোবাইল ডেটা, হটস্পট আৰু অন্যান্য পৰিমাপিত সংযোগত ই স্থগিত হয়।
+#. message or event log entry in the main window
+#. "Keep sharing?" window on a phone, a point: sharing happens on Wi-Fi only
+#, machine
+	It shares over Wi-Fi only, never over mobile data.	ই কেৱল Wi-Fi-ত অংশীদাৰী কৰে, মোবাইল ডেটাত কেতিয়াও নকৰে।
 #. text in the Options window
 #, machine
 	It shows no code now. Click Pair a device there first.	ই এতিয়া কোনো ক’ড দেখুওৱা নাই। প্ৰথমে তাত এটা ডিভাইচ যুগলবদ্ধ কৰক ক্লিক কৰক।
@@ -3606,6 +3909,19 @@
 #. why an archive wasn't extracted in place (after "Couldn't extract {name}: "); {folder} holds the files extracted so far
 #, machine
 	it stopped partway. The files extracted so far are in {folder}, the rest is still in the archive: Extract continues	মাজবাটতে বন্ধ হ’ল। এতিয়ালৈকে নিষ্কাশন কৰা ফাইলসমূহ {folder}-ত আছে, বাকীখিনি এতিয়াও আৰ্কাইভত আছে: Extract-এ নিষ্কাশন অব্যাহত ৰাখে
+#. message or event log entry in the main window
+#. "Keep sharing?" window, a point: sharing stops by itself after the time set in Torrent settings; {time} = e.g. 1 hour(s) 15 min
+#. {time} = a time of day (keep the braces as they are)
+#, machine
+	It stops by itself after sharing for {time}.	{time} সময় অংশীদাৰী কৰাৰ পিছত ই নিজে বন্ধ হৈ যায়।
+#. message or event log entry in the main window
+#. "Keep sharing?" window, a point: sharing stops by itself at the share ratio set in Torrent settings; {ratio} = e.g. 2.00 (sent ÷ downloaded)
+#, machine
+	It stops by itself at a share ratio of {ratio} (sent ÷ downloaded).	ই {ratio} অংশীদাৰী অনুপাতত (প্ৰেৰিত ÷ ডাউনলোড কৰা) নিজে বন্ধ হৈ যায়।
+#. message or event log entry in the main window
+#. "Keep sharing?" window, a point: sharing stops by itself at a share ratio of 1.00 (sent as much as downloaded)
+#, machine
+	It stops by itself once it has sent as much as you downloaded (a share ratio of 1.00).	আপুনি ডাউনলোড কৰাৰ সমপৰিমাণ প্ৰেৰণ কৰাৰ পিছত (1.00 শ্বেয়াৰ অনুপাত) ই নিজে নিজেই বন্ধ হৈ পৰে।
 #. text in the Add torrent window
 #. Torrent settings, under "Find peers on the local network"
 #, machine
@@ -3614,6 +3930,14 @@
 #. Send to device: why it was not sent: the device unpaired this computer
 #, machine
 	it unpaired this computer. Pair it again to send to it.	ই এই কম্পিউটাৰটো যুগলমুক্ত কৰিলে। ইয়ালৈ পঠাবলৈ ইয়াক পুনৰ যুগলবদ্ধ কৰক।
+#. message or event log entry in the main window
+#. "Keep sharing?" window, a point: the upload limit set in Torrent settings; {speed} = e.g. 100 KB/sec
+#, machine
+	It uploads at most {speed}.	ই সৰ্বাধিক {speed} আপলোড কৰে।
+#. message or event log entry in the main window
+#. "Keep sharing?" window, a point: MDM measures the connection's upload speed and lets torrents use at most half of it
+#, machine
+	It uses at most half of your upload speed, so browsing and calls stay fast.	ই আপোনাৰ আপলোড গতিৰ সৰ্বাধিক আধা অংশ ব্যৱহাৰ কৰে, যাতে ব্ৰাউজিং আৰু কলসমূহ দ্ৰুত হৈ থাকে।
 #. text in extracting archives (a download's log, the Archive password window)
 #. why an archive wasn't extracted (after "Couldn't extract {name}: ")
 #, machine
@@ -3789,6 +4113,10 @@
 #. window title (the interface language)
 #, machine
 	Language	ভাষা
+#. text in settingsnames.rs
+#. Import settings: the subtitles' languages last chosen (codes such as en, de; "all" for every one)
+#, machine
+	Languages	ভাষাসমূহ
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -3824,6 +4152,10 @@
 #. text in the Options window
 #, machine
 	Launch Mister Download Manager on startup	কম্পিউটাৰ আৰম্ভ হ’লে Mister Download Manager আৰম্ভ কৰক
+#. text in phonefiletree.rs
+#. the phone's torrent files: a button that leaves out every file the search and the kind filter show
+#, machine
+	Leave these out	এইবোৰ বাদ দিয়ক
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -3836,10 +4168,17 @@
 #. Options → Remote check box (off by default)
 #, machine
 	Let phones and computers on the local network control MDM	স্থানীয় নেটৱৰ্কত থকা ফোন আৰু কম্পিউটাৰবোৰক MDM নিয়ন্ত্ৰণ কৰিবলৈ দিয়ক
+#. text in settingsnames.rs
+#, machine
+	Let web pages use aria2 RPC (AriaNg in a browser tab)	ৱেবপৃষ্ঠাসমূহক aria2 RPC ব্যৱহাৰ কৰিবলৈ দিয়ক (ব্ৰাউজাৰ টেবত AriaNg)
 #. checkbox in the Options window
 #. Options → Remote → aria2 RPC check box: web pages of other sites may call it (AriaNg opened in a browser tab); they still need the secret
 #, machine
 	Let web pages use it (AriaNg in a browser tab)	ৱেব পৃষ্ঠাবোৰক ইয়াক ব্যৱহাৰ কৰিবলৈ দিয়ক (ব্ৰাউজাৰ টেবত AriaNg)
+#. text in settingsio.rs
+#. Import settings: what a changed setting does (remote control, aria2 RPC, incoming torrent connections)
+#, machine
+	Lets other programs or devices reach MDM	অন্যান্য প্ৰগ্ৰাম বা ডিভাইচসমূহক MDM-লৈ সংযোগ কৰিবলৈ দিয়ে
 #. text in helpers.rs
 #. Video helpers: what the JavaScript runtime is for, after its name (yt-dlp is a program's name)
 #, machine
@@ -3870,6 +4209,9 @@
 #. checkbox in a dialog box
 #, machine
 	Limit all downloads together to	সকলো ডাউনলোডৰ মুঠ গতি সীমিত কৰক
+#. text in settingsnames.rs
+#, machine
+	Limit for all downloads together	সকলো ডাউনলোডৰ বাবে একেলগে সীমা
 #. text in phoneoptions.rs
 #. the phone's Settings → Connection → Download limits: the switch that turns the limits below on
 #, machine
@@ -4163,10 +4505,27 @@
 #. Options → Remote → Pair a device: the remote control isn't listening (no network, port taken): the Remote page says why
 #, machine
 	MDM can't be reached on the network now: Options → Remote says why.	MDM-ত এতিয়া নেটৱৰ্কত উপনীত হ’ব নোৱাৰি: বিকল্প → ৰিম’ট-এ কিয় বুলি কয়।
+#. text in startcheck.rs
+#. the helpers' folder window, at a start where MDM can't make or write its helpers' folder; {folder} = the folder's path
+#, machine
+	MDM can't save files in its helpers' folder ({folder}), so it can't download or update yt-dlp, ffmpeg and its other helpers there, and videos may not download. Check that your user may write there and that its drive has free space, then choose Check again.	MDM-এ ইয়াৰ সহায়িকা ফোল্ডাৰত ({folder}) ফাইল সংৰক্ষণ কৰিব নোৱাৰে, সেয়েহে ই তাত yt-dlp, ffmpeg আৰু আন সহায়িকাসমূহ ডাউনলোড বা আপডেট কৰিব নোৱাৰে, আৰু ভিডিঅ’ ডাউনলোড নহ’বও পাৰে। আপোনাৰ ব্যৱহাৰকাৰীৰ তাত লিখাৰ অনুমতি আছে নে নাই আৰু ইয়াৰ ড্ৰাইভত খালী ঠাই আছে নে নাই পৰীক্ষা কৰক, তাৰ পিছত পুনৰ পৰীক্ষা কৰক বাছক।
+#. text in moved.rs
+#. a notice when a download's folder can't be written (no permission, a read-only drive): the download goes on in another folder; {name} = the file's name, {folder} and {place} = folders' paths
+#. {name} = a file name (keep the braces as they are)
+#, machine
+	MDM can't save into {folder}, so {name} is downloading to {place} instead.	MDM-এ {folder}-ত সংৰক্ষণ কৰিব নোৱাৰে, সেয়েহে {name} তাৰ পৰিৱৰ্তে {place}-ত ডাউনলোড হৈ আছে।
+#. text in moved.rs
+#. a start's notice: MDM's helpers' folder can't be written, so its helper programs are kept in another folder; nothing is wrong otherwise; {folder} and {place} = folders' paths
+#, machine
+	MDM can't write to its helpers' folder ({folder}), so it keeps yt-dlp, ffmpeg and its other helpers in {place} instead. Everything works as before, and MDM goes back to its own folder once it can write there again.	MDM-এ ইয়াৰ সহায়ক ফোল্ডাৰত ({folder}) লিখিব নোৱাৰে, সেয়েহে ই yt-dlp, ffmpeg আৰু ইয়াৰ অন্যান্য সহায়ক প্ৰগ্ৰামসমূহ তাৰ পৰিৱৰ্তে {place}-ত ৰাখে। সকলো আগৰ দৰেই কাম কৰে, আৰু তাত পুনৰ লিখিব পৰা হ’লে MDM নিজৰ ফোল্ডাৰলৈ ঘূৰি যায়।
 #. text in remote.rs
 #. remote control page (on a phone): the address typed isn't one MDM downloads (not http, https, ftp or magnet)
 #, machine
 	MDM cannot download this address.	MDM-এ এই ঠিকনাটো ডাউনল’ড কৰিব নোৱাৰে।
+#. text in startcheck.rs
+#. added under the text of the window that says what MDM found missing at its start, when Check again found it still missing
+#, machine
+	MDM checked again: it is still so.	MDM-এ পুনৰ পৰীক্ষা কৰিলে: ই এতিয়াও একে হৈয়ে আছে।
 #. text in remote.rs
 #. remote control page (on a phone): adding a download failed
 #, machine
@@ -4192,6 +4551,10 @@
 #. the phone's Helpers: what the page is about
 #, machine
 	MDM downloads its own copies of these programs, checked against their publishers' signatures, and keeps them up to date.	MDM-এ এই প্ৰগ্ৰামসমূহৰ নিজা কপি ডাউনলোড কৰে, প্ৰকাশকসকলৰ স্বাক্ষৰৰ সৈতে সেয়া পৰীক্ষা কৰে আৰু সেইবোৰ আপ-টু-ডেট কৰি ৰাখে।
+#. text in startcheck.rs
+#. the helpers' folder window, at a start where the system names no folder for MDM's data (the user's application data)
+#, machine
+	MDM found no folder for its data (your user folder's application data), so it has nowhere to keep yt-dlp, ffmpeg and its other helpers, and videos won't download. Check that your user folder is there and can be written to, then choose Check again.	MDM-এ ইয়াৰ তথ্যৰ বাবে কোনো ফোল্ডাৰ বিচাৰি নাপালে (আপোনাৰ ব্যৱহাৰকাৰী ফোল্ডাৰৰ এপ্লিকেশ্বন তথ্য), গতিকে yt-dlp, ffmpeg আৰু আন সহায়িকাসমূহ ৰাখিবলৈ কোনো ঠাই নাই, আৰু ভিডিঅ’ ডাউনলোড নহ’ব। আপোনাৰ ব্যৱহাৰকাৰী ফোল্ডাৰটো তাত আছে নে নাই আৰু তাত লিখিব পাৰি নে নাই পৰীক্ষা কৰক, তাৰ পিছত পুনৰ পৰীক্ষা কৰক বাছক।
 #. text in helpers.rs
 #. Video helpers: MDM can't download this helper on this Windows (ffmpeg on 32-bit Windows); "Use another program" is the button below
 #, machine
@@ -4212,6 +4575,14 @@
 #. {site} = a web site's name such as "example.com" (keep the braces as they are)
 #, machine
 	MDM's browser isn't signed in to {site} yet. Sign in there, then tap Signed in, try again.	MDM-ৰ ব্ৰাউজাৰত এতিয়াও {site}-ত ছাইন ইন কৰা হোৱা নাই। তাত ছাইন ইন কৰক, তাৰ পিছত “ছাইন ইন কৰা হ'ল, পুনৰ চেষ্টা কৰক” টেপ কৰক।
+#. text in settingsnames.rs
+#. Import settings: the public trackers' list MDM uses when none is typed
+#, machine
+	MDM's default list	MDM-ৰ ডিফল্ট তালিকা
+#. text in startcheck.rs
+#. the helpers' folder window (Linux, macOS), at a start where the folder is on a drive mounted "noexec" (keep the word): no program can run from it; {folder} = the folder's path; MDM_DATA_DIR = keep the name
+#, machine
+	MDM's helpers' folder ({folder}) is on a drive that doesn't let programs run (mounted noexec), so yt-dlp, ffmpeg and MDM's other helpers can't start, and videos won't download. Mount the drive without noexec, or start MDM with its data folder on another drive (MDM_DATA_DIR), then choose Check again.	MDM-ৰ সহায়িকা ফোল্ডাৰটো ({folder}) এটা এনে ড্ৰাইভত আছে যিয়ে প্ৰগ্ৰামসমূহ চলিবলৈ নিদিয়ে (noexec মাউণ্ট কৰা হৈছে), যাৰ বাবে yt-dlp, ffmpeg আৰু MDM-ৰ অন্যান্য সহায়িকাসমূহ আৰম্ভ হ’ব নোৱাৰে, আৰু ভিডিঅ’ ডাউনলোড নহ’ব। ড্ৰাইভটো noexec অবিহনে মাউণ্ট কৰক, বা অন্য কোনো ড্ৰাইভত থকা তথ্য ফোল্ডাৰৰ সৈতে MDM আৰম্ভ কৰক (MDM_DATA_DIR), তাৰ পিছত পুনৰ পৰীক্ষা কৰক বাছক।
 #. text in errors.rs
 #. error installing ffmpeg: the list of builds MDM accepts couldn't be read; {detail} = the technical detail, in English
 #, machine
@@ -4258,6 +4629,18 @@
 #. the phone's Settings → Connection: no User-Agent of the user's own is set (MDM's own is sent)
 #, machine
 	MDM's own	MDM-ৰ নিজা
+#. text in the Add torrent window
+#. Torrent settings, under "Use at most half of my upload speed": nothing measured yet; MDM measures for 30 seconds the first time sharing starts on a network
+#, machine
+	Measured for 30 seconds the first time a torrent shares on each network.	প্ৰতিটো নেটৱৰ্কত প্ৰথমবাৰ টৰেন্ট শ্বেয়াৰ কৰোঁতে 30 ছেকেণ্ডৰ বাবে জোখা হয়।
+#. text in the Add torrent window
+#. Torrent settings, under "Use at most half of my upload speed": the measure was held back by the upload limit above, which applies; {speed} = e.g. 100 KB/sec
+#, machine
+	Measured {speed}, held back by your limit above: your limit applies.	{speed} জোখা হৈছে, ওপৰৰ আপোনাৰ সীমাৰ দ্বাৰা নিয়ন্ত্রিত: আপোনাৰ সীমাহে প্ৰযোজ্য হ'ব।
+#. text in the Add torrent window
+#. Torrent settings, under "Use at most half of my upload speed": {speed} = the upload speed measured last (e.g. 2.4 MB/sec), {cap} = half of it (e.g. 1.2 MB/sec)
+#, machine
+	Measured: {speed}. Torrents upload at most {cap}.	জোখা হৈছে: {speed}। টৰেণ্টসমূহে সৰ্বাধিক {cap} আপলোড কৰিব পাৰে।
 #. text in whereis.rs
 #. how far a download's server is, by its round trip (60 to 150 ms)
 #, machine
@@ -4531,6 +4914,10 @@
 #. RSS feeds window, Download rules: words that make the rule skip an article
 #, machine
 	Must not contain:	অন্তৰ্ভুক্ত থাকিব নালাগে:
+#. text in settingsnames.rs
+#. Import settings: Options → Regional: dates and times written the way chosen below
+#, machine
+	My own way	মোৰ নিজৰ পদ্ধতি
 #. option (radio button) in the Options window
 #, machine
 	My own way:	মোৰ নিজা ধৰণে:
@@ -4601,16 +4988,27 @@
 #. the phone's Settings → Connection: the section of the User-Agent, the DNS, the proxy, the sites' logins and rules, the accounts
 #, machine
 	Network	নেটৱৰ্ক
+#. text in settingsnames.rs
+#, machine
+	Network adapter	নেটৱৰ্ক এডাপ্টৰ
 #. text in the Options window
 #, machine
 	Network adapter:	নেটৱৰ্ক এডাপ্টাৰ:
 #. text in errors.rs
 #, machine
 	network error	নেটৱৰ্ক ত্ৰুটি
+#. text in settingsio.rs
+#. Import settings: the new value names a folder on another computer (\\\\server\\share); it isn't looked at before Apply, as looking would reach that computer. {path} is the first one
+#, machine
+	Network path, not checked: {path}	নেটৱৰ্ক পাথ, পৰীক্ষা কৰা হোৱা নাই: {path}
 #. text in the Add torrent window
 #. Own trackers: under the box
 #, machine
 	Never added to private torrents. Existing torrents stay as they are.	ব্যক্তিগত টৰেণ্টত কেতিয়াও যোগ কৰা নহয়। বৰ্তমানৰ টৰেণ্টবোৰ যেনেকৈ আছে তেনেকৈয়ে থাকিব।
+#. text in settingsio.rs
+#. Options → Export / Import settings (and the phone's page): what the exported settings never hold
+#, machine
+	Never included: passwords and sign-ins (they stay in the system's keychain), addresses that carry a sign-in or a private key, the download list, and what belongs to this computer, such as window positions and trusted certificates.	কেতিয়াও অন্তৰ্ভুক্ত নহয়: পাছৱৰ্ড আৰু ছাইন-ইন (এইবোৰ চিষ্টেমৰ কীচেইনত থাকে), ছাইন-ইন বা ব্যক্তিগত কী থকা ঠিকনাসমূহ, ডাউনলোড তালিকা, আৰু এই কম্পিউটাৰৰ অন্তৰ্গত বিষয়সমূহ, যেনে উইণ্ড’ৰ অৱস্থান আৰু বিশ্বস্ত প্ৰমাণপত্ৰ।
 #. text in the Options window
 #, machine
 	Never show it on these sites:	এই ছাইটসমূহত কেতিয়াও নেদেখুৱাব:
@@ -4678,6 +5076,10 @@
 #. button of the first start's setup window: the next step
 #, machine
 	Next	পৰৱৰ্তী
+#. text in settingsnames.rs
+#. Import settings: Options → Connection → DNS settings: the NextDNS configuration's ID
+#, machine
+	NextDNS ID	NextDNS ID
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -4743,6 +5145,10 @@
 #. tooltip on the Scheduler's weekdays when none is ticked
 #, machine
 	No day is ticked: the queue will not start	কোনো দিন টিক কৰা হোৱা নাই: শাৰী আৰম্ভ নহ'ব
+#. text in a dialog box
+#. the Turn off computer window, once every download running has finished (or failed, or was stopped): the countdown follows
+#, machine
+	No download is running any more.	কোনো ডাউনলোড আৰু চলি থকা নাই।
 #. message or event log entry in the main window
 #, machine
 	No download links were found in the clipboard. Copy a text with http, https, ftp or magnet links in it, and try again.	ক্লিপব’ৰ্ডত কোনো ডাউনলোড লিংক পোৱা নগ’ল। http, https, ftp বা মেগনেট লিংক থকা এটা টেক্সট কপি কৰি পুনৰ চেষ্টা কৰক।
@@ -4794,6 +5200,10 @@
 #. Scheduler → Files in the queue: the title in the empty list
 #, machine
 	No files in this queue	এই কিউত কোনো ফাইল নাই
+#. text in phonefiletree.rs
+#. the phone's torrent files: the search and the kind filter show no file
+#, machine
+	No files match	কোনো ফাইল মিলা নাই
 #. text in a dialog box
 #, machine
 	No folders yet	এতিয়ালৈ কোনো ফোল্ডাৰ নাই
@@ -4836,6 +5246,10 @@
 #, machine
 	No matches	কোনো মিল নাই
 #. message or event log entry in the main window
+#. message when Delete Missing finds no finished download whose file is gone
+#, machine
+	No missing downloads found.	কোনো ফাইল নথকা ডাউনলোড পোৱা নগ’ল।
+#. message or event log entry in the main window
 #. a video's or gallery's log: MDM looked for a newer yt-dlp (or gallery-dl) and the one it has is the newest; {name} = its name
 #. {name} = a file name (keep the braces as they are)
 #, machine
@@ -4858,6 +5272,9 @@
 #. a download's Connection settings → Proxy: straight to the server, no proxy
 #, machine
 	No proxy	কোনো প্ৰক্সি নাই
+#. text in settingsnames.rs
+#, machine
+	No proxy for video sites either	ভিডিঅ’ ছাইটৰ বাবেও কোনো প্ৰক্সি নাই
 #. text in the Options window; text in phoneoptions.rs
 #, machine
 	No proxy/socks	কোনো প্ৰক্সি/SOCKS নাই
@@ -4898,6 +5315,10 @@
 #. message or event log entry in the main window
 #, machine
 	No web addresses were found in {file}.	{file} ত কোনো ৱেব ঠিকনা পোৱা নগ’ল।
+#. message or event log entry in the main window
+#. "Keep sharing?" window: the button that stops sharing finished torrents
+#, machine
+	No, don't share	নহয়, অংশীদাৰী নকৰিব
 #. item in the Categories tree in phonetorrent.rs
 #, machine
 	no-trackers	ট্ৰেকাৰ নাই
@@ -4976,9 +5397,17 @@
 #. Link grabber, a link's status: a Hugging Face repository or folder, or a GitHub release or tag, that isn't there. The sentence is the cell's hover tip
 #, machine
 	Not found	পোৱা নগ’ল
+#. text in settingsio.rs
+#. Import settings: the new value names a folder or file that this computer doesn't have; {path} is the first one. Applied all the same
+#, machine
+	Not found on this computer: {path}	এই কম্পিউটাৰত পোৱা নগ’ল: {path}
 #. value in a column's filter list in the download list
 #, machine
 	Not in a queue	শাৰীত নাই
+#. text in settingsio.rs
+#. Import settings: an entry of a list setting (a site rule, a tracker, a category) that the list doesn't have (before the import, or after it)
+#, machine
+	Not in the list	তালিকাত নাই
 #. text in helpersphone.rs
 #. the phone's Helpers: a helper isn't on the phone
 #, machine
@@ -5036,6 +5465,10 @@
 #. Allowed certificates table: short reason label
 #, machine
 	Not yet valid	এতিয়াও বৈধ নহয়
+#. text in the Options window
+#. column title: Import settings: what to know about a change (a folder not found here)
+#, machine
+	Note	টোকা
 #. text in a dialog box
 #. \\n starts a new line: break lines where they fit the translation
 #, machine
@@ -5077,6 +5510,14 @@
 #. text in the Scheduler window
 #, machine
 	November	নৱেম্বৰ
+#. text in the Options window
+#. column title: Import settings: the setting's value now
+#, machine
+	Now	বৰ্তমান
+#. text in phonesettings.rs
+#. the phone's Import settings, under the value a setting gets: its value before
+#, machine
+	Now: {value}	এতিয়া: {value}
 #. text in the Options window; text in phoneoptions.rs
 #, machine
 	Number	সংখ্যা
@@ -5139,6 +5580,10 @@
 #. a country's name (where a download's server is)
 #, machine
 	Oman	ওমান
+#. text in settingsnames.rs
+#. Import settings: an on/off setting's value: on
+#, machine
+	On	অন
 #. text in the Options window
 #. Options → Remote → aria2 RPC: on; {address} = the address programs are given (http://127.0.0.1:6800/jsonrpc)
 #, machine
@@ -5147,6 +5592,9 @@
 #. the Scheduler, under "Wake the computer to run this queue" (Windows): its power option "Allow wake timers" is off, on battery
 #, machine
 	On battery, Windows' power options don't allow wake timers	বেটাৰীত, Windows-ৰ পাৱাৰ বিকল্পসমূহে ৱেক টাইমাৰসমূহক অনুমতি নিদিয়ে
+#. text in settingsnames.rs
+#, machine
+	On Double click	ডাবল ক্লিক কৰিলে
 #. text in a download's progress window
 #, machine
 	on download stop/resume	ডাউনল’ড বন্ধ/পুনৰ আৰম্ভ কৰাৰ সময়ত
@@ -5193,6 +5641,13 @@
 #. text in the Options window
 #, machine
 	One address per line; * stands for any text: example.com/private/*	প্ৰতি শাৰীত এটা ঠিকনা; * যিকোনো পাঠৰ বাবে: example.com/private/*
+#. text in phonefiletree.rs
+#. the phone's torrent files: said when an action would leave no file chosen; a torrent already added downloads one file at least; {file} is the file kept
+#, machine
+	One file stays chosen: {file}	এটা ফাইল বাছনি কৰা হৈ আছে: {file}
+#. text in settingsnames.rs
+#, machine
+	One folder for every download	প্ৰতিটো ডাউনলোডৰ বাবে এটা ফোল্ডাৰ
 #. text in the Options window
 #. Archive passwords window: how the list is used
 #, machine
@@ -5338,6 +5793,9 @@
 #. what a keyboard shortcut does in the Help menu's windows (About, updates, shortcuts, Tell a friend)
 #, machine
 	Open the selected download's menu	নিৰ্বাচিত ডাউনল’ডৰ মেনু খোলক
+#. text in settingsnames.rs
+#, machine
+	Open the torrent port on the router	ৰাউটাৰত টৰেন্ট প’ৰ্ট খোলক
 #. message or event log entry in the main window; text in the Add torrent window; text in torrentphone.rs
 #, machine
 	Open torrent file	টৰেণ্ট ফাইল খোলক
@@ -5384,6 +5842,10 @@
 #. text in the Options window; text in phoneoptions.rs
 #, machine
 	Other	অন্যান্য
+#. text in the Options window; text in phonesettings.rs
+#. Import settings: heading over the rest of the changes
+#, machine
+	Other settings	অন্যান্য ছেটিংছ
 #. text in the Add torrent window
 #. Own trackers window title
 #, machine
@@ -5496,6 +5958,10 @@
 #. the phone's Add a link sheet, under the address until a link is in it
 #, machine
 	Paste or type a link: its file shows here	এটা লিংক পেষ্ট বা টাইপ কৰক: ইয়াৰ ফাইল ইয়াত দেখুৱাব
+#. text in settingsio.rs
+#. button (and the phone's row): Options → Export / Import settings: reads settings copied as text from the clipboard, then shows what they change
+#, machine
+	Paste text	পাঠ পেষ্ট কৰক
 #. text in the Checksum window
 #. why Verify / OK is greyed in Verify checksum
 #, machine
@@ -5518,6 +5984,10 @@
 #. the phone's summary card: a button that pauses every running download
 #, machine
 	Pause all	সকলো স্থগিত কৰক
+#. text in the Add torrent window
+#. Torrent settings, under "Keep sharing": sharing pauses while the internet connection is metered (mobile data, a phone's hotspot, a Wi-Fi marked as metered)
+#, machine
+	Pause sharing on metered connections (mobile data, hotspots)	সীমিত সংযোগত (ম’বাইল ডেটা, হটস্পট) শ্বেয়াৰ কৰাটো স্থগিত ৰাখক
 #. text in the download list (sizes, speeds, status)
 #. tooltip of the greyed Move button in File Properties
 #, machine
@@ -5536,10 +6006,14 @@
 #. a download's status (state it is in, not a command): stopped for now
 #, machine
 	Paused	স্থগিত
-#. message or event log entry in the main window
-#. the phone's empty Unfinished filter: under its title
+#. text in torrent downloads
+#. a finished torrent's status in the list: its sharing (uploading to others) is paused because the internet connection is metered (mobile data, a hotspot). Very short, about 16 letters: the Status column is narrow and cuts longer text
 #, machine
-	Paused and waiting downloads show here.	স্থগিত আৰু অপেক্ষাৰত ডাউনলোড ইয়াত দেখুৱাই।
+	Paused (metered)	স্থগিত (সীমিত ডাটা)
+#. text in torrent downloads
+#. a finished torrent's sharing in its progress window: paused because the connection is metered (mobile data, a hotspot)
+#, machine
+	Paused while the connection is metered	সংযোগ সীমিত হৈ থকা সময়ত স্থগিত কৰা হৈছে
 #. text in phonetorrent.rs; text in a download's progress window
 #. tab title: the other computers sharing the torrent
 #, machine
@@ -5562,6 +6036,13 @@
 #. a country's name (where a download's server is)
 #, machine
 	Philippines	ফিলিপাইনছ
+#. text in settingsnames.rs
+#, machine
+	Phone: delete the finished files too	ফোন: সম্পূৰ্ণ হোৱা ফাইলসমূহো মচি পেলাওক
+#. text in phonefiletree.rs
+#. the phone's torrent files: a filter chip that shows only picture files (photos, covers)
+#, machine
+	Pictures	ছবিসমূহ
 #. text in a download's progress window
 #. tab title: the parts the torrent is made of
 #, machine
@@ -5570,6 +6051,10 @@
 #. a country's name (where a download's server is)
 #, machine
 	Pitcairn	পিটকেয়াৰ্ণ
+#. text in settingsnames.rs
+#. Import settings: DNS settings: ordinary DNS, neither over TLS nor over HTTPS
+#, machine
+	Plain DNS	সাধাৰণ DNS
 #. text in the settings
 #. a way of asking a DNS, in its name in messages: "Cloudflare (plain DNS)"
 #, machine
@@ -5602,6 +6087,10 @@
 #. Torrent settings: the port to listen on (empty: any)
 #, machine
 	Port:	প'ৰ্ট:
+#. text in moved.rs
+#. title of the window that says a portable copy can't write to its own data folder
+#, machine
+	Portable copy	পৰ্টেবল কপি
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -5626,6 +6115,10 @@
 #. tooltip of the greyed Preview button in Download File Info
 #, machine
 	Preview isn't available yet	পূৰ্বদৰ্শন এতিয়া উপলব্ধ নহয়
+#. text in settingsnames.rs
+#. Import settings: View → Preview pane, shown or not
+#, machine
+	Preview pane	পূৰ্বদৰ্শন পেন
 #. text in phonebrowser.rs
 #. the phone's browser: a button, the match before
 #, machine
@@ -5686,6 +6179,28 @@
 #. page title in the Options window
 #, machine
 	Proxy / socks configuration	প্ৰক্সী / SOCKS কনফিগাৰেচন
+#. text in settingsnames.rs
+#, machine
+	Proxy configuration script	প্ৰক্সি কনফিগাৰেচন স্ক্ৰিপ্ট
+#. text in settingsnames.rs
+#. Import settings: Options → Proxy / Socks: the proxy is used for ftp:// addresses
+#, machine
+	Proxy for FTP	FTP-ৰ বাবে প্ৰক্সি
+#. text in settingsnames.rs
+#. Import settings: Options → Proxy / Socks: the proxy is used for http:// addresses
+#, machine
+	Proxy for HTTP	HTTP-ৰ বাবে প্ৰক্সি
+#. text in settingsnames.rs
+#. Import settings: Options → Proxy / Socks: the proxy is used for https:// addresses
+#, machine
+	Proxy for HTTPS	HTTPS-ৰ বাবে প্ৰক্সি
+#. text in settingsnames.rs
+#, machine
+	Proxy from the browser	ব্ৰাউজাৰৰ পৰা প্ৰক্সি
+#. text in settingsnames.rs
+#. Import settings: Options → Proxy / Socks: the proxy server's port
+#, machine
+	Proxy port	প্ৰক্সি প’ৰ্ট
 #. text in phoneoptions.rs
 #. the phone's Settings → Proxy / Socks: the manual proxy's address and port (and its login)
 #, machine
@@ -5697,6 +6212,14 @@
 #. label in the Options window
 #, machine
 	Proxy server address	প্ৰক্সি ছাৰ্ভাৰ ঠিকনা
+#. text in settingsnames.rs
+#. Import settings: Options → Proxy / Socks: HTTP, SOCKS4 or SOCKS5
+#, machine
+	Proxy type	প্ৰক্সিৰ প্ৰকাৰ
+#. text in settingsnames.rs
+#. Import settings: Options → Proxy / Socks: the user name the proxy is signed in to with (never its password)
+#, machine
+	Proxy user name	প্ৰক্সি ব্যৱহাৰকাৰীৰ নাম
 #. text in requestedit.rs
 #. Site rule: label before the proxy's user name (its login), under the proxy's address
 #, machine
@@ -5709,6 +6232,9 @@
 #. Torrent settings on a phone: the row of the public tracker list's address
 #, machine
 	Public tracker list	পাব্লিক ট্ৰেকাৰ তালিকা
+#. text in settingsnames.rs
+#, machine
+	Public trackers list	ৰাজহুৱা ট্ৰেকাৰৰ তালিকা
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -5717,6 +6243,10 @@
 #. why Batch download's OK is greyed
 #, machine
 	Put a * in the address where the numbers or letters go	ঠিকনাত এটা * ৰাখক য'ত নম্বৰ বা আখৰসমূহ থাকিব
+#. text in settingsnames.rs
+#. Import settings: subtitles put into the video file instead of beside it
+#, machine
+	Put into the video file	ভিডিঅ’ ফাইলৰ ভিতৰত ভৰাওক
 #. text in phonesettings.rs; text in the Download video window; text in videophone.rs
 #. checkbox in Download video: the picture the site shows for the video (its thumbnail) goes into an audio-only download (MP3, M4A, Opus, FLAC) as its cover, which music players show
 #, machine
@@ -5787,6 +6317,11 @@
 #. the trailing ... means it is still going on: keep it
 #, machine
 	Reading {file}...	{file} পঢ়ি আছে...
+#. text in the Options window; text in phonesettings.rs
+#. Options → Export / Import settings: an import is being read
+#. the trailing ... means it is still going on: keep it
+#, machine
+	Reading...	পঢ়ি থকা হৈছে...
 #. text in helpers.rs
 #, machine
 	Reads a page and lists every quality the site offers, up to 4K, from YouTube, Vimeo and over a thousand other sites.	এটা পৃষ্ঠা পঢ়ে আৰু YouTube, Vimeo আৰু হাজাৰৰো অধিক আন চাইটৰ পৰা চাইটে আগবঢ়োৱা প্ৰতিটো মান, 4K লৈকে তালিকাভুক্ত কৰে।
@@ -5876,6 +6411,12 @@
 #. Options page title: control MDM from a phone or another computer on the local network
 #, machine
 	Remote control	ৰিম'ট নিয়ন্ত্ৰণ
+#. text in settingsnames.rs
+#, machine
+	Remote control address	ৰিম’ট নিয়ন্ত্ৰণৰ ঠিকনা
+#. text in settingsnames.rs
+#, machine
+	Remote control port	ৰিম’ট নিয়ন্ত্ৰণৰ প’ৰ্ট
 #. button in the Options window; text in phoneoptions.rs; text in remote.rs; button in rssdlg.rs
 #. verb: remove the item
 #. remote control page (on a phone): button: remove a download from the list
@@ -6024,6 +6565,10 @@
 #. {n} = a number (keep the braces as they are)
 #, machine
 	Running · {n}	চলি আছে · {n}
+#. text in settingsio.rs
+#. Import settings: what a changed setting does (the 7-Zip program, yt-dlp's own config file)
+#, machine
+	Runs a program	এটা প্ৰগ্ৰাম চলায়
 #. text in batchphone.rs
 #. the phone's Batch download: the row choosing what the asterisk runs through (numbers or letters)
 #, machine
@@ -6143,6 +6688,14 @@
 #. label before the folder the torrent is saved in
 #, machine
 	Saved in	ইয়াত সংৰক্ষণ কৰা হৈছে
+#. text in moved.rs
+#. title of the window that says a download went to another folder than its own
+#, machine
+	Saved to another folder	অন্য এটা ফোল্ডাৰত সংৰক্ষণ কৰা হ’ল
+#. text in settingsio.rs
+#. Options → Export / Import settings: Export to a file saved them; {file} is the file's name
+#, machine
+	Saved to {file}.	{file}-লৈ সংৰক্ষণ কৰা হ’ল।
 #. text in a download's progress window
 #. a live stream's status: stopped, and what was recorded being made into the video file kept
 #. the trailing ... means it is still going on: keep it
@@ -6171,6 +6724,10 @@
 #. the phone's browser's settings: the search engine
 #, machine
 	Search engine	সন্ধান ইঞ্জিন
+#. text in phonefiletree.rs
+#. the phone's torrent files: the hint in the search box over the list of files
+#, machine
+	Search files	ফাইলসমূহ সন্ধান কৰক
 #. text in phonebrowser.rs
 #. the phone's browser: the address bar's hint
 #, machine
@@ -6225,6 +6782,10 @@
 #. what a keyboard shortcut does in the Help menu's windows (About, updates, shortcuts, Tell a friend)
 #, machine
 	Select the previous / next download	পূৰ্বৱৰ্তী / পৰৱৰ্তী ডাউনল’ড নিৰ্বাচন কৰক
+#. text in phonefiletree.rs
+#. the phone's torrent files: a button that chooses every file the search and the kind filter show
+#, machine
+	Select these	এইবোৰ বাছনি কৰক
 #. text in the Add torrent window; text in torrentphone.rs
 #. the files chosen: {files} = "3 files", {size} = their total size
 #. {size} = a file size such as "4.2 MB" (keep the braces as they are)
@@ -6324,6 +6885,10 @@
 #. event log: File Properties: the download goes through the debrid account again
 #, machine
 	Set to download through the debrid account	ডিব্ৰিড একাউণ্টৰ জৰিয়তে ডাউনল'ড কৰিবলৈ ছেট কৰা হৈছে
+#. text in the Options window
+#. column title: Import settings: the setting's name
+#, machine
+	Setting	ছেটিং
 #. text in extension.rs
 #. a check of Test browser integration: setting it up failed; {error} is the system's own message, in English
 #. {error} = an error message (keep the braces as they are)
@@ -6362,6 +6927,10 @@
 #. the phone's browser: a link's long-press sheet: share its address
 #, machine
 	Share link	লিংক শ্বেয়াৰ কৰক
+#. text in phonesettings.rs
+#. the phone's Settings → Torrents: a switch: finished torrents are shared over Wi-Fi only, never over mobile data or a hotspot
+#, machine
+	Share over Wi-Fi only	কেৱল Wi-Fi-ৰ জৰিয়তে শ্বেয়াৰ কৰক
 #. text in phonesettings.rs; text in a download's progress window
 #. the phone's Settings → Torrents: the share ratio sharing stops at (uploaded / downloaded)
 #. sent divided by received
@@ -6380,6 +6949,14 @@
 #, machine
 	Sharing	শ্বেয়াৰ কৰি আছে
 #. message or event log entry in the main window
+#. "Keep sharing?" window: what sharing a finished torrent means, for someone who never used torrents
+#, machine
+	Sharing sends pieces of what you downloaded to other people who are downloading the same torrent, the way you got it from them.	শ্বেয়াৰ কৰিলে আপুনি ডাউনলোড কৰা অংশসমূহ সেই একেটা টৰেণ্ট ডাউনলোড কৰি থকা অন্যান্য লোকলৈ প্ৰেৰণ কৰা হয়, যেনেকৈ আপুনি তেওঁলোকৰ পৰা পাইছিল।
+#. message or event log entry in the main window
+#. event log entry, past tense: the user stopped sharing a finished torrent
+#, machine
+	Sharing stopped	শ্বেয়াৰ কৰা বন্ধ হ’ল
+#. message or event log entry in the main window
 #. event log entry, past tense: a finished torrent stopped being shared to others after the time set in Torrent settings; {time} = e.g. 1 hour(s) 15 min
 #. {time} = a time of day (keep the braces as they are)
 #, machine
@@ -6397,6 +6974,14 @@
 #. the phone's Settings → Torrents: how long a finished torrent is shared
 #, machine
 	Sharing time	শ্বেয়াৰ কৰাৰ সময়
+#. message or event log entry in the main window
+#. the "Keep sharing?" window's title (asked once, the first time a torrent finishes)
+#, machine
+	Sharing torrents	টৰেণ্ট শ্বেয়াৰ কৰা
+#. text in torrent downloads
+#. a finished torrent's status in the list: it is being shared (uploaded) to other people now, and stops by itself at the share ratio {ratio} (e.g. 1.00: once it has sent as much as it downloaded). Short: the Status column is narrow
+#, machine
+	Sharing · stops at {ratio}	শ্বেয়াৰ কৰি আছে · {ratio}-ত বন্ধ হ’ব
 #. text in phonebrowser.rs
 #. the phone's browser: the shield for this site, off
 #, machine
@@ -6626,6 +7211,10 @@
 #. {site} = a web site's name such as "example.com" (keep the braces as they are)
 #, machine
 	Site: {site}	ছাইট: {site}
+#. text in settingsnames.rs
+#. Import settings: a category's sites (it takes files only from them)
+#, machine
+	Sites	ছাইটসমূহ
 #. text in the Options window
 #. tab title: user names and passwords for sites
 #, machine
@@ -6644,6 +7233,9 @@
 #. Allowed certificates window: explanation
 #, machine
 	Sites whose security certificate you chose to trust. Each entry is pinned to that certificate's SHA-256 fingerprint.	যিবোৰ ছাইটৰ নিৰাপত্তা চাৰ্টিফিকেট আপুনি বিশ্বাস কৰিবলৈ বাছি লৈছে। প্ৰতিটো এণ্ট্ৰি সেই চাৰ্টিফিকেটৰ SHA-256 ফিংগাৰপ্ৰিণ্টৰ সৈতে পিন কৰা হৈছে।
+#. text in settingsnames.rs
+#, machine
+	Sites without the download button	ডাউনলোড বুটাম নথকা ছাইটসমূহ
 #. text in categories.rs
 #. label in the category window: the web sites a category takes files from
 #, machine
@@ -6681,10 +7273,17 @@
 #. a country's name (where a download's server is)
 #, machine
 	Slovenia	শ্লোভেনিয়া
+#. text in settingsnames.rs
+#, machine
+	Smallest file taken over	আহৰণ কৰা আটাইতকৈ সৰু ফাইল
 #. text in phonedl.rs
 #. the phone's sort dialog: the smallest files at the top
 #, machine
 	Smallest first	আটাইতকৈ সৰু ফাইলসমূহ প্ৰথমে
+#. text in settingsnames.rs
+#. Import settings: View → Text: smooth text (On) or the classic sharp look (Off)
+#, machine
+	Smooth text	মসৃণ পাঠ
 #. text in a dialog box
 #. button in the Download complete window: opens a menu of how long no Download complete window shows (30 minutes, 1 hour...)
 #, machine
@@ -7027,6 +7626,9 @@
 #. Sunday, as short as a calendar's column head (two letters in English)
 #, machine
 	Su	ৰবি
+#. text in settingsnames.rs
+#, machine
+	Subfolder levels read	পঢ়া উপ-ফোল্ডাৰৰ স্তৰ
 #. text in the Download video window; text in videophone.rs
 #. label before the list of a video's subtitle languages
 #, machine
@@ -7097,6 +7699,9 @@
 #. the language list's first row: follow the system's language (Windows', macOS', Linux's or Android's), named after it
 #, machine
 	System default ({language})	ছিষ্টেমৰ ডিফল্ট ({language})
+#. text in settingsnames.rs
+#, machine
+	System font	ছিষ্টেমৰ ফণ্ট
 #. text in phonebrowser.rs
 #. the phone's browser: a button, the tabs (its count is drawn on it)
 #. the phone's browser: the tab switcher's heading for the usual tabs
@@ -7114,6 +7719,10 @@
 #. the phone's Link grabber: takes the page or links typed in the box above
 #, machine
 	Take its links	ইয়াৰ লিংকসমূহ লওক
+#. text in the Options window; text in phonesettings.rs
+#. Options → Export / Import settings: above Export to a file... and Copy as text
+#, machine
+	Take these settings to another computer or phone: save them in a file, or copy them as text to paste in a message or a note.	এই ছেটিংছসমূহ আন এটা কম্পিউটাৰ বা ফোনলৈ লৈ যাওক: এটা ফাইলত সংৰক্ষণ কৰক, অথবা বাৰ্তা বা টোকাত পেষ্ট কৰিবলৈ পাঠ হিচাপে প্ৰতিলিপি কৰক।
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -7167,6 +7776,9 @@
 #. a download's status while its archive (zip, 7z, rar) is read back and checked before the download counts as done; {percent} how far, e.g. "45%"
 #, machine
 	Testing the archive... ({percent})	আৰ্কাইভ পৰীক্ষা কৰি আছে... ({percent})
+#. text in settingsnames.rs
+#, machine
+	Text size	পাঠৰ আকাৰ
 #. text in the Scheduler window
 #. Thursday, as short as a calendar's column head (two letters in English)
 #, machine
@@ -7244,6 +7856,10 @@
 #. the phone's Browser page, until the app's own browser comes
 #, machine
 	The browser is coming soon	ব্ৰাউজাৰ সোনকালে আহি আছে
+#. text in settingsnames.rs
+#. Import settings: no profile chosen: the browser's last used one
+#, machine
+	The browser's last used	ব্ৰাউজাৰে শেষবাৰ ব্যৱহাৰ কৰা
 #. text in the settings
 #. an error: the browser's VPN or proxy extension logs in to its proxy itself, and MDM can't; Options → Proxy / Socks → Network adapter is where an adapter can be chosen
 #, machine
@@ -7267,6 +7883,10 @@
 #. message or event log entry in the main window
 #, machine
 	The clipboard holds no text. Copy some links, or a text with links in it, and try again.	ক্লিপব’ৰ্ডত কোনো টেক্সট নাই। কিছুমান লিংক, বা লিংক থকা এটা টেক্সট কপি কৰি পুনৰ চেষ্টা কৰক।
+#. text in settingsio.rs
+#. Options → Export / Import settings: Paste text found no text on the clipboard
+#, machine
+	The clipboard holds no text. Copy the settings first.	ক্লিপবৰ্ডত কোনো পাঠ নাই। প্ৰথমে ছেটিংছ কপি কৰক।
 #. text in the Help menu's windows (About, updates, shortcuts, Tell a friend)
 #. Tell a friend: Copy failed (another program holds the clipboard)
 #, machine
@@ -7512,6 +8132,10 @@
 #. Site rule / a download's Connection settings: the number of connections typed is out of range; {max} is 32 (or 128)
 #, machine
 	The number of connections must be from 1 to {max}	সংযোগৰ সংখ্যা 1-ৰ পৰা {max}-লৈ হ'ব লাগিব
+#. text in settingsnames.rs
+#. Import settings: no 7-Zip program chosen: the one MDM finds
+#, machine
+	The one MDM finds	MDM-এ বিচাৰি পোৱাটো
 #. text in torrent_ownership.rs
 #. error when a torrent's output folder path cannot be used
 #, machine
@@ -7626,6 +8250,11 @@
 #. Options → Accounts: the service doesn't say whether the account is premium (Mega-Debrid, signed in with an API key); a free account's links are refused when downloading
 #, machine
 	the service doesn't say whether it is premium	সেৱাটোৱে প্ৰিমিয়াম হয় নে নহয় কোৱা নাই
+#. text in settingsio.rs
+#. Options → Export / Import settings: Export to a file failed; {error} is the system's reason
+#. {error} = an error message (keep the braces as they are)
+#, machine
+	The settings could not be saved: {error}	ছেটিংছ সংৰক্ষণ কৰিব পৰা নগ'ল: {error}
 #. text in the Download video window
 #. the phone's Download video page: the site's name couldn't be looked up (no internet, or a mistyped address)
 #, machine
@@ -7717,6 +8346,14 @@
 #. Options → Connection → DNS: the operating system's own DNS (the default)
 #, machine
 	The system's DNS	ছিষ্টেমৰ DNS
+#. text in settingsnames.rs
+#. Import settings: View → Language follows the system's language
+#, machine
+	The system's language	ছিষ্টেমৰ ভাষা
+#. text in settingsnames.rs
+#. Import settings: Options → Regional: dates and times written as the system writes them
+#, machine
+	The system's way	ছিষ্টেমৰ পদ্ধতি
 #. text in the Options window
 #. Options → Proxy / Socks: Test's server answered without saying the address it saw
 #, machine
@@ -7776,6 +8413,9 @@
 #. why a file can't be taken out of a ZIP on its server (#1775): the ZIP was replaced on the server after its files were listed; Zip preview is the window that lists them
 #, machine
 	the ZIP changed on the server since its files were listed: open its Zip preview again	ফাইলসমূহ তালিকাভুক্ত কৰাৰ পিছত ছাৰ্ভাৰত ZIP সলনি কৰা হৈছে: ইয়াৰ Zip preview পুনৰ খুলক
+#. text in settingsnames.rs
+#, machine
+	Theme	থিম
 #. message or event log entry in the main window
 #. the kind of file View → Theme → Add a theme file lists: MDM's themes (TOML, JSON), Base16 schemes (YAML) and pywal's colors.json
 #, machine
@@ -7799,6 +8439,10 @@
 #. Send to device: why it was not sent: not enough free space on the device
 #, machine
 	there is not enough free space on it.	ইয়াত পৰ্যাপ্ত খালী ঠাই নাই।
+#. text in settingsio.rs
+#. Options → Export / Import settings: Paste text or Import from a file found nothing to read
+#, machine
+	There is nothing to import: the text is empty.	আমদানি কৰিবলৈ একো নাই: পাঠটো খালী।
 #. text in extracting archives (a download's log, the Archive password window)
 #. why an archive wasn't extracted (after "Couldn't extract {name}: "); HatchZip is a program's name
 #, machine
@@ -7807,9 +8451,16 @@
 #. why a download's file could not be moved to another drive (after "The file could not be moved: "); {needed} and {free} are sizes ("1.2 GB")
 #, machine
 	there isn't enough free space there ({needed} needed, {free} free)	তাত পৰ্যাপ্ত খালী ঠাই নাই ({needed} প্ৰয়োজন, {free} খালী)
+#. text in settingsio.rs
+#, machine
+	These settings are already the same here.	এই ছেটিংছসমূহ ইয়াত ইতিমধ্যে একেই আছে।
 #. text in a download's progress window
 #, machine
 	These settings are unavailable when "Show download complete dialog" is turned on	"ডাউনলোড সম্পূৰ্ণ হোৱা ডাইলগ দেখুৱাওক" অন কৰা থাকিলে এই ছেটিংছসমূহ উপলব্ধ নহয়
+#. text in the Options window; text in phonesettings.rs
+#. Import settings: the settings were exported by a newer version of MDM
+#, machine
+	They come from a newer Mister Download Manager: what this version doesn't know is kept for when it is updated.	সেইবোৰ এটা নতুন Mister Download Manager-ৰ পৰা আহিছে: এই সংস্কৰণে নজনা অংশসমূহ আপডেট হোৱালৈকে ৰখা হৈছে।
 #. text in helpers.rs
 #, machine
 	They keep downloading if you close this window.	আপুনি এই উইণ্ড'খন বন্ধ কৰিলেও সিহঁতে ডাউনল'ড কৰি থাকে।
@@ -7899,6 +8550,10 @@
 #. remote control page (on a phone): the file chosen is too large for a .torrent file
 #, machine
 	This file is too large to be a torrent.	এই ফাইলটো টৰেন্ট হ'বলৈ বৰ ডাঙৰ।
+#. message or event log entry in the main window
+#. a download's log: its folder can't be written, so it goes on in another folder; {folder} = that folder
+#, machine
+	This folder can't be written: saving to {folder} instead	এই ফোল্ডাৰটোত লিখিব নোৱাৰি: ইয়াৰ পৰিৱৰ্তে {folder}-ত সংৰক্ষণ কৰা হৈছে
 #. text in a dialog box
 #, machine
 	This folder does not exist:	এই ফোল্ডাৰটো বিদ্যমান নহয়:
@@ -7933,10 +8588,17 @@
 #. a check of Test browser integration: a portable copy can't be connected
 #, machine
 	This is the installed copy, not a portable one	এইটো ইনষ্টল কৰা কপি, প'ৰ্টেবল নহয়
+#. text in settingsio.rs
+#, machine
+	This is too large to be Mister Download Manager settings.	ই Mister Download Manager ছেটিংছ হ’বলৈ অতি বেছি ডাঙৰ।
 #. text in errors.rs
 #. Zip preview (#1775): the address isn't a ZIP archive whose list of files MDM can read on the server
 #, machine
 	this isn't a ZIP archive MDM can look inside on the server: download the whole file	এইটো এটা ZIP আৰ্কাইভ নহয় যিটো MDM-এ ছাৰ্ভাৰত চাব পাৰে: গোটেই ফাইলটো ডাউনলোড কৰক
+#. text in settingsio.rs
+#. Options → Export / Import settings: what was pasted or picked is something else than settings copied or exported from Mister Download Manager
+#, machine
+	This isn't Mister Download Manager settings. Copy them with Copy as text, or save them with Export to a file, in the other MDM.	এইটো Mister Download Manager-ৰ ছেটিংছ নহয়। আনটো MDM-ত “পাঠ হিচাপে কপি কৰক” ব্যৱহাৰ কৰি কপি কৰক, বা “ফাইললৈ ৰপ্তানি কৰক” ব্যৱহাৰ কৰি সংৰক্ষণ কৰক।
 #. text in playlistdlg.rs
 #. in Download video, a playlist or channel that lists no video
 #, machine
@@ -7966,6 +8628,10 @@
 #. {error} = an error message (keep the braces as they are)
 #, machine
 	This page couldn't be loaded: {error}	এই পৃষ্ঠা লোড কৰিব পৰা নগ’ল: {error}
+#. text in moved.rs
+#. a start's notice in a portable copy (one that keeps its list and settings in a "data" folder next to it): that folder can't be written (a write-protected USB stick, or a folder such as Program Files); {folder} and {place} = folders' paths
+#, machine
+	This portable copy can't write to its data folder ({folder}): the drive may be write-protected, or the folder is one only administrators can change, such as Program Files. MDM keeps its list and settings in {place} for now. To keep them next to MDM, move it to a folder you can write to, or turn off the drive's write protection.	এই পৰ্টেবল প্ৰতিলিপিটোৱে ইয়াৰ ডেটা ফোল্ডাৰত ({folder}) লিখিব নোৱাৰে: ড্ৰাইভটো ৰাইট-প্ৰটেক্টেড হ’ব পাৰে, বা ফোল্ডাৰটো কেৱল প্ৰশাসকসকলে সলনি কৰিব পৰা হ’ব পাৰে, যেনে Program Files। MDM-এ ইয়াৰ তালিকা আৰু ছেটিংছসমূহ বৰ্তমানৰ বাবে {place}-ত ৰাখিছে। সেইবোৰ MDM-ৰ কাষতে ৰাখিবলৈ, ইয়াক আপুনি লিখিব পৰা ফোল্ডাৰ এটালৈ স্থানান্তৰ কৰক, বা ড্ৰাইভৰ ৰাইট-প্ৰটেকশ্বন নিষ্ক্ৰিয় কৰক।
 #. text in the Options window
 #. Options → Accounts: a portable copy (it writes nothing outside its folder) keeps the sign-ins in its own settings, encrypted so that only this Windows account can read them
 #, machine
@@ -8146,6 +8812,9 @@
 #. text in errors.rs
 #, machine
 	too many redirects	অতি বেছি পুনৰ্নিৰ্দেশনা
+#. text in settingsnames.rs
+#, machine
+	Top speed for all downloads together	সকলো ডাউনলোড একেলগে চলাৰ সৰ্বোচ্চ গতি
 #. text in phonesettings.rs
 #. the phone's Settings → Connection → Speed limiter: the most each download may take (its value in KB/s under it)
 #, machine
@@ -8155,6 +8824,9 @@
 #. noun: label before the torrent file or magnet link
 #, machine
 	Torrent	টৰেণ্ট
+#. text in settingsnames.rs
+#, machine
+	Torrent blocklist	টৰেন্ট ব্লক তালিকা
 #. text in the download list (sizes, speeds, status)
 #, machine
 	Torrent downloads (magnet links and .torrent files)	টৰেণ্ট ডাউনলোডসমূহ (মেগনেট লিংক আৰু .torrent ফাইলসমূহ)
@@ -8163,6 +8835,9 @@
 #. title of the separate window listing a torrent's files
 #, machine
 	Torrent files	টৰেণ্ট ফাইলসমূহ
+#. text in settingsnames.rs
+#, machine
+	Torrent port	Torrent পোৰ্ট
 #. message or event log entry in the main window; text in phonesettings.rs; window title in the Add torrent window; text in the Add torrent window
 #, machine
 	Torrent settings	টৰেণ্ট ছেটিংছ
@@ -8179,6 +8854,9 @@
 #. {error} = an error message (keep the braces as they are)
 #, machine
 	torrents could not start: {error}	টৰেণ্টসমূহ আৰম্ভ কৰিব পৰা নগ’ল: {error}
+#. text in settingsnames.rs
+#, machine
+	Torrents through the proxy	প্ৰক্সিৰ জৰিয়তে টৰেন্ট
 #. text in preview.rs
 #. label in the preview pane: the size of the selected downloads added up
 #, machine
@@ -8548,6 +9226,14 @@
 #. the trailing ... means it opens a window: keep it
 #, machine
 	Use another program...	আন এটা প্ৰগ্ৰাম ব্যৱহাৰ কৰক...
+#. text in phonesettings.rs
+#. the phone's Settings → Torrents: a switch: all torrents together upload at most half of the connection's upload speed, which MDM measures
+#, machine
+	Use at most half of my upload speed	মোৰ আপলোড গতিৰ সৰ্বাধিক আধা ব্যৱহাৰ কৰক
+#. text in the Add torrent window
+#. Torrent settings: all torrents together upload at most half of the connection's upload speed, which MDM measures
+#, machine
+	Use at most half of my upload speed (measured automatically)	মোৰ আপলোড গতিৰ সৰ্বাধিক আধা ব্যৱহাৰ কৰক (স্বয়ংক্ৰিয়ভাৱে জোখা হৈছে)
 #. text in the Batch download window; checkbox in the Batch download window; text in batchphone.rs; text in a dialog box; checkbox in a dialog box
 #, machine
 	Use authorization	প্ৰমাণীকৰণ ব্যৱহাৰ কৰক
@@ -8610,6 +9296,10 @@
 #. text in a dialog box
 #, machine
 	Use them for this torrent? What matches it is kept, the rest replaced.	এই টৰেন্টৰ বাবে এইবোৰ ব্যৱহাৰ কৰিবনে? যি মিল খায় সেয়া ৰখা হ'ব, বাকীখিনি সলনি কৰা হ'ব।
+#. text in moved.rs
+#. button in the window that says a download went to another folder because its own can't be written: that folder becomes its category's folder
+#, machine
+	Use this folder from now on	এতিয়াৰ পৰা এই ফোল্ডাৰটো ব্যৱহাৰ কৰক
 #. text in rssdlg.rs
 #. RSS feeds window, Download rules: the rule is on
 #, machine
@@ -8829,6 +9519,10 @@
 #. the trailing ... means it is still going on: keep it
 #, machine
 	Waiting for the queue...	কিউৰ বাবে অপেক্ষা কৰি আছে...
+#. text in torrent downloads
+#. a finished torrent's sharing in its progress window: it waits for the answer to "Keep sharing?"
+#, machine
+	Waiting for your answer	আপোনাৰ উত্তৰৰ বাবে অপেক্ষা কৰি থকা হৈছে
 #. message or event log entry in the main window
 #. the phone's message after Download later: the queue the download waits in
 #. {queue} = a queue name such as "Main queue" (keep the braces as they are)
@@ -8914,6 +9608,26 @@
 #. the phone's queue page: what happens when every download of the queue is done
 #, machine
 	When the queue is done	শাৰী শেষ হ’লে
+#. text in settingsio.rs
+#. Import settings: what a changed setting does (the categories' folders)
+#, machine
+	Where downloads are saved	ডাউনলোডসমূহ ক’ত সংৰক্ষণ কৰা হয়
+#. text in settingsio.rs
+#. Import settings: what a changed setting does (the proxy, DNS, site rules)
+#, machine
+	Where MDM's connections go	MDM-ৰ সংযোগসমূহ ক’লৈ যায়
+#. text in settingsio.rs
+#. Import settings: what a changed setting does (the start download dialog)
+#, machine
+	Whether MDM asks before a download starts	ডাউনলোড আৰম্ভ হোৱাৰ আগতে MDM-এ সোধে নে নাই
+#. text in settingsio.rs
+#. Import settings: what a changed setting does (the browser whose cookies yt-dlp reads)
+#, machine
+	Which browser's sign-ins yt-dlp uses	yt-dlp-এ কোনটো ব্ৰাউজাৰৰ ছাইন-ইন ব্যৱহাৰ কৰে
+#. text in settingsio.rs
+#. Import settings: what a changed setting does (Click'n'Load and the sites allowed to use it)
+#, machine
+	Which sites may send links to MDM	কোনবোৰ ছাইটে MDM-লৈ লিংক প্ৰেৰণ কৰিব পাৰে
 #. text in phonesystem.rs
 #. the phone's Help page: a question
 #, machine
@@ -9005,11 +9719,27 @@
 #. the first start's helpers: download every missing helper (yt-dlp, ffmpeg, Node.js) at once (the recommended answer)
 #, machine
 	Yes, download them (recommended)	হয়, সিহঁতক ডাউনল'ড কৰক (পৰামৰ্শ দিয়া হৈছে)
+#. message or event log entry in the main window
+#. "Keep sharing?" window: the button that keeps sharing finished torrents (recommended)
+#, machine
+	Yes, keep sharing	হয়, অংশীদাৰী কৰি থাকক
 #. text in phone.rs
 #. the phone's download row: when it finished, yesterday; {time} = 10:42 or 10:42 AM
 #. {time} = a time of day (keep the braces as they are)
 #, machine
 	Yesterday {time}	কালি {time}
+#. text in torrent downloads
+#. a torrent's sharing in its progress window, while it downloads: MDM asks whether to keep sharing once it finishes (asked once)
+#, machine
+	You are asked when the download finishes	ডাউনলোড সম্পূৰ্ণ হ’লে আপোনাক সোধা হ’ব
+#. message or event log entry in the main window
+#. "Keep sharing?" window on a phone, a point: where the answer can be changed later
+#, machine
+	You can change this any time in Settings → Torrents.	আপুনি ছেটিংছ → টৰেণ্টলৈ গৈ যিকোনো সময়ত এইটো সলনি কৰিব পাৰিব।
+#. message or event log entry in the main window
+#. "Keep sharing?" window, a point: where the answer can be changed later
+#, machine
+	You can change this any time in Torrent settings.	আপুনি টৰেণ্ট ছেটিংছত যিকোনো সময়ত এইটো সলনি কৰিব পাৰিব।
 #. text in the Help menu's windows (About, updates, shortcuts, Tell a friend); text in phonesystem.rs
 #. {version} = a version number (keep the braces as they are)
 #, machine
@@ -9056,6 +9786,9 @@
 #. {version} = a version number (keep the braces as they are)
 #, machine
 	Your own program: {path} ({version})	আপোনাৰ নিজা প্ৰগ্ৰাম: {path} ({version})
+#. text in settingsnames.rs
+#, machine
+	Your own trackers	আপোনাৰ নিজা ট্ৰেকাৰসমূহ
 #. text in the Add torrent window
 #. Own trackers: above the multi-line box
 #, machine
@@ -9064,6 +9797,10 @@
 #. Video helpers: {path} = the system's yt-dlp, ffmpeg or gallery-dl
 #, machine
 	Your system's: {path}	আপোনাৰ চিষ্টেমৰ: {path}
+#. message or event log entry in the main window
+#. "Keep sharing?" window, its headline when several torrents finished
+#, machine
+	Your torrents have finished. Keep sharing them?	আপোনাৰ টৰেণ্টসমূহ সম্পূৰ্ণ হ’ল। সেইবোৰ অংশীদাৰী কৰি থাকিবনে?
 #. text in helpers.rs
 #, machine
 	YouTube makes yt-dlp run a piece of JavaScript before it lists its videos, and this computer has nothing to run it with. Node.js does.	YouTube-এ ভিডিঅ’বোৰ তালিকাভুক্ত কৰাৰ আগতে yt-dlp-ক JavaScript-ৰ এটা অংশ চলাবলৈ বাধ্য কৰে, আৰু এই কম্পিউটাৰত সেইটো চলাবলৈ একো নাই। Node.js-এ সেই কাম কৰে।
@@ -9375,6 +10112,11 @@
 #. {name} = a file name (keep the braces as they are)
 #, machine
 	{name} failed here, so it was not sent.	{name} ইয়াত বিফল হ’ল, সেয়েহে ইয়াক পঠোৱা নহ’ল।
+#. message or event log entry in the main window
+#. "Keep sharing?" window, its headline: a torrent finished downloading; {name} = the torrent's name
+#. {name} = a file name (keep the braces as they are)
+#, machine
+	{name} has finished. Keep sharing it?	{name} সম্পূৰ্ণ হ’ল। ইয়াক অংশীদাৰী কৰি থাকিবনে?
 #. text in extracting archives (a download's log, the Archive password window)
 #. in the "7-Zip needed" window: {name} is the archive's file name; 7-Zip is a program's name
 #. {name} = a file name (keep the braces as they are)
@@ -11083,8 +11825,17 @@ menu	Dark Mode support	ডাৰ্ক ম’ড সমৰ্থন
 #, machine
 menu	Delete	বিলোপ কৰক
 #. menu command in the main window
+#. verb: removes completed downloads whose files are missing from the list
+#. & marks the keyboard shortcut letter: keep one & before a letter of the translation
+#, machine
+menu	Delete &Missing	&ফাইল নথকা ডাউনলোড আঁতৰাওক
+#. menu command in the main window
 #, machine
 menu	Delete from queue	শাৰীৰ পৰা বিলোপ কৰক
+#. menu command in the main window
+#. verb: removes completed downloads whose files are missing from the list
+#, machine
+menu	Delete Missing	ফাইল নথকা ডাউনলোড আঁতৰাওক
 #. menu command in the main window
 #. View → Draw with: a graphics system's name (Microsoft's), usually kept as is
 #, machine
@@ -11509,6 +12260,10 @@ toolbar	Delete	বিলোপ কৰক
 #, machine
 toolbar	Delete Completed	সম্পূৰ্ণ হোৱা বিলোপ কৰক
 #. toolbar button in the main window
+#. verb: removes completed downloads whose files are missing from the list
+#, machine
+toolbar	Delete Missing	ফাইল নথকা ডাউনলোড আঁতৰাওক
+#. toolbar button in the main window
 #. plural noun: opens the Options window (settings)
 #, machine
 toolbar	Options	বিকল্পসমূহ
@@ -11557,3 +12312,7 @@ unit	{n} MB	{n} MB
 #. {n} = a number (keep the braces as they are)
 #, machine
 unit	{n} MB/sec	{n} MB/ছেকেণ্ড
+#. message or event log entry in the main window
+#. the phone's empty Unfinished filter: under its title
+#, machine
+	Paused and waiting downloads show here.	স্থগিত আৰু অপেক্ষাৰত ডাউনলোড ইয়াত দেখুৱাই।

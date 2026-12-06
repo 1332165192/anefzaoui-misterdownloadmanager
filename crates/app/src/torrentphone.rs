@@ -1,10 +1,11 @@
 //! Add torrent (a .torrent file or a magnet link) on a phone, a child of torrentdlg.rs whose
 //! state it draws, built from phonekit's parts: the torrent's address (a magnet, a .torrent's
 //! address or a file opened with Android's picker) with Look up / Stop; while a magnet's file
-//! list comes from peers, how long it has taken; then the torrent (its name, files, size), its
-//! files each with a switch and Select all, Save to (Android's folder picker), "Create a folder
-//! for this torrent", its name (Rename), where its files go and Download in order. Download Now
-//! and Later stay at the bottom; Back closes the dialog over it first, then the page.
+//! list comes from peers, how long it has taken; then the torrent (its name, files, size), Choose
+//! files (what is chosen; it opens the files as a folder tree on a page of their own,
+//! phonefiletree.rs), Save to (Android's folder picker), "Create a folder for this torrent", its
+//! name (Rename), where its files go and Download in order. Download Now and Later stay at the
+//! bottom; Back closes the dialog or the files' page over it first, then the page.
 
 use super::*;
 use crate::app::phone::Ico;
@@ -14,6 +15,10 @@ use crate::phonekit::{self as kit, Dialog, DialogOut, Keyboard, Row, Trailing, T
 pub(super) struct PhoneUi {
     /// Rename's dialog.
     rename: Option<Dialog>,
+    /// The files as a folder tree, made when first opened (again after a new look-up or a
+    /// rename), and whether their page is open.
+    pub(super) tree: Option<crate::phonefiletree::FileTree>,
+    files_open: bool,
 }
 
 impl TorrentDialog {
@@ -41,7 +46,7 @@ impl TorrentDialog {
             && !self.folder.trim().is_empty()
             && !busy
             && (!self.can_rename() || self.rename.candidate_error().is_none());
-        let modal = self.phone.rename.is_some();
+        let modal = self.phone.rename.is_some() || self.phone.files_open;
         let out = kit::page(
             ctx,
             id,
@@ -64,6 +69,7 @@ impl TorrentDialog {
             },
         );
         self.phone_rename(ctx);
+        self.phone_files(ctx, id);
         if busy {
             // The seconds it has taken go on.
             ctx.request_repaint_after(Duration::from_millis(500));
@@ -206,48 +212,19 @@ impl TorrentDialog {
                 .icon(if shown > 1 { Ico::Folder } else { Ico::File });
         let _ = kit::row(ui, id.with("torrent"), &row);
 
-        // Its files: Select all, then one switch row each (a long path wraps).
+        // Its files: what is chosen, and a page with them as a folder tree.
         if shown > 1 {
             kit::section_header(ui, crate::i18n::t("Files"));
-            let (count, bytes) = self.selection();
-            let chosen = crate::i18n::fmt(
-                crate::i18n::t("Selected: {files}, {size}"),
-                &[
-                    (
-                        "files",
-                        &crate::i18n::tn(count as u64, "{n} file", "{n} files"),
-                    ),
-                    ("size", &crate::dialogs::dialog_size(bytes)),
-                ],
-            );
-            let all = count == shown;
-            let row = Row::new(crate::i18n::t("Select all"))
+            let tree = self.phone_tree();
+            let chosen = crate::phonefiletree::chosen_text(tree);
+            // i18n: the phone's Add torrent: the row that opens the torrent's files, to choose which to download
+            let row = Row::new(crate::i18n::t("Choose files"))
                 .summary(&chosen)
-                .trailing(Trailing::Switch(all));
-            if kit::row(ui, id.with("all"), &row).clicked() {
-                kit::haptic();
-                for (c, f) in self.chosen.iter_mut().zip(&m.files) {
-                    *c = !all && !f.padding;
-                }
-            }
-            let mut flip = None;
-            for (i, f) in m.files.iter().enumerate().filter(|(_, f)| !f.padding) {
-                let path = crate::i18n::isolate(&f.path.display().to_string());
-                let size = crate::dialogs::dialog_size(f.size);
-                let on = self.chosen.get(i).copied().unwrap_or(false);
-                let row = Row::new(&path)
-                    .summary(&size)
-                    .trailing(Trailing::Switch(on))
-                    .enabled(!busy);
-                if kit::row(ui, id.with(("file", i)), &row).clicked() {
-                    flip = Some(i);
-                }
-            }
-            if let Some(i) = flip
-                && let Some(c) = self.chosen.get_mut(i)
-            {
-                kit::haptic();
-                *c = !*c;
+                .icon(Ico::Folder)
+                .trailing(Trailing::Chevron)
+                .enabled(!busy);
+            if kit::row(ui, id.with("files"), &row).clicked() && !busy {
+                self.phone.files_open = true;
             }
         }
 
@@ -361,10 +338,68 @@ impl TorrentDialog {
                 if let Some(m) = self.meta.as_mut() {
                     self.rename.apply_to_meta(m);
                     self.tree = build_tree(m, self.create_subfolder);
+                    self.phone.tree = None;
                 }
                 self.phone.rename = None;
             }
             _ => self.phone.rename = None,
+        }
+    }
+}
+
+impl TorrentDialog {
+    /// The files' tree, made from the torrent and what is chosen when first needed.
+    fn phone_tree(&mut self) -> &mut crate::phonefiletree::FileTree {
+        let (meta, chosen) = (&self.meta, &self.chosen);
+        self.phone.tree.get_or_insert_with(|| {
+            let files = meta
+                .as_ref()
+                .map(|m| m.files.as_slice())
+                .unwrap_or_default();
+            crate::phonefiletree::FileTree::new(
+                files
+                    .iter()
+                    .enumerate()
+                    .map(|(i, f)| crate::phonefiletree::Entry {
+                        index: i,
+                        path: f.path.to_string_lossy().into_owned(),
+                        size: f.size,
+                        chosen: chosen.get(i).copied().unwrap_or(false),
+                        padding: f.padding,
+                    }),
+                false,
+            )
+        })
+    }
+
+    /// The files' page over the sheet, while open: a change is the sheet's choice at once.
+    fn phone_files(&mut self, ctx: &egui::Context, id: egui::Id) {
+        if !self.phone.files_open || self.meta.is_none() {
+            self.phone.files_open = false;
+            return;
+        }
+        self.phone_tree();
+        let Some(tree) = self.phone.tree.as_mut() else {
+            return;
+        };
+        let back = {
+            let summary = |i: usize, _: bool| {
+                let size = self
+                    .meta
+                    .as_ref()
+                    .and_then(|m| m.files.get(i))
+                    .map_or(0, |f| f.size);
+                crate::i18n::ltr(&crate::dialogs::dialog_size(size))
+            };
+            crate::phonefiletree::page(ctx, id.with("files-page"), tree, &summary)
+        };
+        if tree.take_changed() {
+            for (i, c) in self.chosen.iter_mut().enumerate() {
+                *c = tree.is_chosen(i);
+            }
+        }
+        if back {
+            self.phone.files_open = false;
         }
     }
 }

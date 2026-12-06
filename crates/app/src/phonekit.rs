@@ -841,6 +841,39 @@ pub fn radio(ui: &Ui, id: Id, c: Pos2, on: bool, enabled: bool) {
     }
 }
 
+/// A check box centred on `c` (18 dp, Material's): an outline while off; MDM's blue with a tick
+/// while on; with a dash while `mixed` (some of what it stands for is chosen: a folder with
+/// some of its files). Its touch target is the caller's.
+pub fn check_box(ui: &Ui, c: Pos2, on: bool, mixed: bool, enabled: bool) {
+    let t = tones();
+    let r = Rect::from_center_size(c, vec2(18.0, 18.0));
+    let p = ui.painter();
+    let ink = |col: Color32| if enabled { col } else { disabled(col) };
+    if on || mixed {
+        p.rect_filled(r, 2.0, ink(t.primary));
+        let mark = egui::Stroke::new(2.0, t.on_primary);
+        if mixed {
+            p.line_segment([pos2(c.x - 5.0, c.y), pos2(c.x + 5.0, c.y)], mark);
+        } else {
+            p.line(
+                vec![
+                    pos2(c.x - 5.0, c.y + 0.5),
+                    pos2(c.x - 1.5, c.y + 4.0),
+                    pos2(c.x + 5.0, c.y - 3.5),
+                ],
+                mark,
+            );
+        }
+    } else {
+        p.rect_stroke(
+            r.shrink(1.0),
+            2.0,
+            egui::Stroke::new(2.0, ink(t.on_surface_variant)),
+            egui::StrokeKind::Middle,
+        );
+    }
+}
+
 /// A section's header in a list (Settings' groups): Title Small in the accent, 16 dp in.
 pub fn section_header(ui: &mut Ui, text: &str) {
     let t = tones();
@@ -1896,7 +1929,12 @@ pub fn outlined(
             egui::Align::Center,
         ]))
         .id(edit_id);
-    let response = ui.put(text_at, edit);
+    let mut drawn = None;
+    let mut response = ui.put(text_at, |ui: &mut Ui| {
+        let out = edit.show(ui);
+        drawn = Some((out.galley, out.galley_pos));
+        out.response.response
+    });
     // The whole box gives it the keys, not only its text's line. Over the text too: a tap on
     // an egui text box ends the keyboard's composition (egui's IME interrupt), which on Android
     // hides and shows the soft keyboard again (it jumped, and a held Delete stopped). The
@@ -1909,6 +1947,26 @@ pub fn outlined(
     let box_resp = ui.interact(box_r, id.with("kit-field-box"), Sense::click());
     if box_resp.clicked() {
         response.request_focus();
+    }
+    // A long press or a double tap selects, as Android's fields do (#2556); not a password's.
+    if !look.secret
+        && let Some((mut galley, origin)) = drawn
+        && crate::phonesel::selectable(
+            ui,
+            crate::phonesel::Selectable {
+                id: edit_id,
+                galley: &mut galley,
+                origin,
+                touch: &box_resp,
+            },
+            crate::phonesel::Text::Field {
+                text,
+                edit: edit_id,
+                lines: look.rows > 1,
+            },
+        )
+    {
+        response.mark_changed();
     }
     if let Some(g) = suffix_g {
         let gw = g.size().x;
@@ -3259,10 +3317,9 @@ pub fn search_bar(ui: &mut Ui, rect: Rect, id: Id, query: &mut String, hint: &st
             pos2(rect.max.x - end_room, rect.max.y),
         )
     };
-    let resp = ui.put(
-        field,
-        egui::TextEdit::singleline(query)
-            .font(Type::BodyLarge.font())
+    // Selected as every field on the phone is (#2556).
+    let resp = crate::phonesel::text_edit(ui, field, query, |e| {
+        e.font(Type::BodyLarge.font())
             .text_color(t.on_surface)
             .frame(egui::Frame::NONE)
             .hint_text(hint)
@@ -3274,8 +3331,8 @@ pub fn search_bar(ui: &mut Ui, rect: Rect, id: Id, query: &mut String, hint: &st
                 },
                 egui::Align::Center,
             ]))
-            .id(id.with("field")),
-    );
+            .id(id.with("field"))
+    });
     if clear
         && icon_button(
             ui,
@@ -4106,12 +4163,11 @@ mod tests {
     #[test]
     fn one_text_field() {
         let allowed: &[(&str, usize)] = &[
-            // The top app bar's search.
-            ("phone.rs", 1),
-            // outlined's one line and several lines, and the search bar.
-            ("phonekit.rs", 3),
-            // Settings' search.
-            ("phonesettings.rs", 1),
+            // outlined's one line and several lines.
+            ("phonekit.rs", 2),
+            // The one-line box every search box uses (the search bar, the top app bar's,
+            // Settings'), which selects as the fields do (#2556).
+            ("phonesel.rs", 1),
         ];
         // Split, so this test's own text isn't counted.
         let (one, several) = (
@@ -4838,6 +4894,23 @@ pub fn page_plain<R>(
     modal: bool,
     body: impl FnOnce(&mut Ui) -> R,
 ) -> (R, bool) {
+    let (r, (), back) = page_plain_footer(ctx, id, title, modal, body, 0.0, |_, _| ());
+    (r, back)
+}
+
+/// A [`page_plain`] with a footer `footer_h` dp tall that stays at its bottom, above the
+/// system's bars, parted from the body by a hairline (a list's summary of what is chosen, as
+/// [`page`]'s main actions). `footer` draws in its rect (screen). Returns the body's answer, the
+/// footer's and whether it went back.
+pub fn page_plain_footer<R, F>(
+    ctx: &egui::Context,
+    id: Id,
+    title: &str,
+    modal: bool,
+    body: impl FnOnce(&mut Ui) -> R,
+    footer_h: f32,
+    footer: impl FnOnce(&mut Ui, Rect) -> F,
+) -> (R, F, bool) {
     float(ctx);
     let t = tones();
     let room = room(ctx);
@@ -4873,7 +4946,7 @@ pub fn page_plain<R>(
         egui::LayerId::new(egui::Order::Foreground, id),
         egui::emath::TSTransform::from_translation(vec2(dx, 0.0)),
     );
-    let (answer, asked) = egui::Area::new(id)
+    let (answer, foot_out, asked) = egui::Area::new(id)
         .order(egui::Order::Foreground)
         .fixed_pos(screen.min)
         .movable(false)
@@ -4891,7 +4964,9 @@ pub fn page_plain<R>(
             ui.painter().rect_filled(screen, 0.0, t.surface);
             let _surface = crate::winui::Surface::enter(room.min.x, room.max.x);
             let bar = Rect::from_min_size(room.min, vec2(room.width(), dp::APP_BAR));
-            let below = Rect::from_min_max(pos2(room.min.x, bar.max.y), room.max);
+            let foot = Rect::from_min_max(pos2(room.min.x, room.max.y - footer_h), room.max);
+            let below =
+                Rect::from_min_max(pos2(room.min.x, bar.max.y), pos2(room.max.x, foot.min.y));
             let mut child = ui.new_child(egui::UiBuilder::new().max_rect(below));
             child.set_clip_rect(below.intersect(ui.clip_rect()));
             let scroll = crate::phonekit::scroll(
@@ -4908,6 +4983,21 @@ pub fn page_plain<R>(
                 },
             );
             let scrolled = scroll.state.clamped_offset().y > 1.0;
+            if footer_h > 0.0 {
+                ui.painter().rect_filled(
+                    Rect::from_min_max(foot.min, pos2(foot.max.x, screen.max.y)),
+                    0.0,
+                    t.surface,
+                );
+                ui.painter().hline(
+                    foot.x_range(),
+                    foot.min.y,
+                    egui::Stroke::new(1.0, t.outline_variant),
+                );
+            }
+            let mut foot_ui = ui.new_child(egui::UiBuilder::new().max_rect(foot));
+            foot_ui.set_clip_rect(foot.intersect(ui.clip_rect()));
+            let foot_out = footer(&mut foot_ui, foot);
             let spec = Bar {
                 title,
                 nav: Nav::Back,
@@ -4916,15 +5006,15 @@ pub fn page_plain<R>(
                 busy: false,
             };
             let nav = app_bar(ui, bar, id.with("bar"), &spec).nav;
-            (scroll.inner, nav || back_key)
+            (scroll.inner, foot_out, nav || back_key)
         })
         .inner;
-    (answer, went_back(ctx, id, going, asked))
+    (answer, foot_out, went_back(ctx, id, going, asked))
 }
 
 /// A row that only shows a value: its label (Body Medium, the secondary colour) over the value
-/// (Body Large, or `ink`), both wrapped whole (a path, an address), 16 dp from the sides. No
-/// touch.
+/// (Body Large, or `ink`), both wrapped whole (a path, an address), 16 dp from the sides. Its
+/// value can be selected and copied ([`crate::phonesel`]).
 pub fn info_row(ui: &mut Ui, label: &str, value: &str, ink: Option<Color32>) {
     let t = tones();
     let w = ui.available_width();
@@ -4947,11 +5037,27 @@ pub fn info_row(ui: &mut Ui, label: &str, value: &str, ink: Option<Color32>) {
     );
     let (lh, vh) = (lg.size().y, vg.size().y);
     let h = (12.0 + lh + 2.0 + vh + 12.0).max(dp::ROW_TWO);
-    let (rect, resp) = ui.allocate_exact_size(vec2(w, h), Sense::hover());
+    // Its value is selected as Android's selectable text is (#2556): held, or tapped twice, the
+    // word under the finger, then its handles and Copy, Select all over it.
+    let (rect, resp) = ui.allocate_exact_size(vec2(w, h), crate::winui::pointer_only());
     let x = start_x(rect, dp::MARGIN);
     let y = rect.center().y - (lh + 2.0 + vh) / 2.0;
     draw_from_start(ui, lg, x, y);
-    draw_from_start(ui, vg, x, y + lh + 2.0);
+    let mut vg = vg;
+    let at = pos2(x, y + lh + 2.0);
+    if !value.is_empty() {
+        crate::phonesel::selectable(
+            ui,
+            crate::phonesel::Selectable {
+                id: resp.id,
+                galley: &mut vg,
+                origin: at,
+                touch: &resp,
+            },
+            crate::phonesel::Text::Value(value),
+        );
+    }
+    draw_from_start(ui, vg, at.x, at.y);
     let speech = format!("{label}: {value}");
     crate::winui::expose(&resp, egui::Role::Label, &speech, true, None);
 }

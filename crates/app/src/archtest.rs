@@ -382,6 +382,22 @@ impl Tests {
         }
     }
 
+    /// The downloads whose completion waits for their archive's test: looked at on the disk,
+    /// queued or tested now (a "when done" waits for them, #2535). Not a test by hand: its
+    /// download was done already.
+    pub fn holding(&self) -> impl Iterator<Item = u64> + '_ {
+        self.looks
+            .iter()
+            .filter(|l| matches!(l.why, Why::Hold))
+            .map(|l| l.id)
+            .chain(
+                self.queue
+                    .iter()
+                    .chain(self.running.as_ref().map(|r| &r.job))
+                    .filter_map(|j| j.held),
+            )
+    }
+
     /// Closing: the test running stops (its download is tested again at the next start).
     pub fn stop(&mut self) {
         if let Some(r) = &self.running {

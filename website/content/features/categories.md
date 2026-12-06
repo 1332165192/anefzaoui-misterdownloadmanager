@@ -79,3 +79,10 @@ either way.
 Changed your mind? **Options → Save to → Restore the built-in categories** brings them back as
 they came, and leaves your own categories alone. **General** and **Torrents** still change only
 their folder.
+
+<!--@coming 0.6.0-->
+
+## A category for one site
+
+A category can be limited to a site, so the same MP4 goes to a different folder depending on where
+it came from. More file types are sorted for you too.

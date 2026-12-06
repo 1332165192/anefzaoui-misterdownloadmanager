@@ -64,6 +64,11 @@
 #. {n} = a number (keep the braces as they are)
 #, machine
 @plural	Matches {n} article now (it adds new ones only):|Matches {n} articles now (it adds new ones only):	Jaqbel ma' {n} artiklu issa (jiżdiedu dawk ġodda biss):|Jaqbel ma' {n} artikli issa (jiżdiedu dawk ġodda biss):|Jaqbel ma' {n} artikli issa (jiżdiedu dawk ġodda biss):|Jaqbel ma' {n} artikli issa (jiżdiedu dawk ġodda biss):|Jaqbel ma' {n} artikli issa (jiżdiedu dawk ġodda biss):
+#. count in a dialog box
+#. confirmation dialog for Delete Missing; {n} = number of missing completed list entries
+#. {n} = a number (keep the braces as they are)
+#, machine
+@plural	Remove {n} missing download from the list? Only the list entry will be removed; no files on disk will be deleted.|Remove {n} missing downloads from the list? Only the list entries will be removed; no files on disk will be deleted.	Trid tneħħi {n} tniżżil nieqes mil-lista? L-entrata fil-lista biss se titneħħa; l-ebda fajl fuq id-diska mhu se jitħassar.|Trid tneħħi {n} tniżżil nieqsa mil-lista? L-entrati fil-lista biss se jitneħħew; l-ebda fajl fuq id-diska mhu se jitħassar.|Trid tneħħi {n} tniżżiliet nieqsa mil-lista? L-entrati fil-lista biss se jitneħħew; l-ebda fajl fuq id-diska mhu se jitħassar.|Trid tneħħi {n}-il tniżżil nieqes mil-lista? L-entrati fil-lista biss se jitneħħew; l-ebda fajl fuq id-diska mhu se jitħassar.|Trid tneħħi {n} tniżżil nieqes mil-lista? L-entrati fil-lista biss se jitneħħew; l-ebda fajl fuq id-diska mhu se jitħassar.
 #. count in archtest.rs
 #. in a download's log: the archive test found files in it that don't read back whole; {n} how many, {files} their names
 #. {n} = a number (keep the braces as they are)
@@ -79,6 +84,16 @@
 #. {n} = a number (keep the braces as they are)
 #, machine
 @plural	This also deletes {n} finished file.|This also deletes {n} finished files.	Dan iħassar ukoll {n} fajl mitmum.|Dan iħassar ukoll {n} fajls mitmuma.|Dan iħassar ukoll {n} fajls mitmuma.|Dan iħassar ukoll {n} fajls mitmuma.|Dan iħassar ukoll {n} fajls mitmuma.
+#. count in the Options window; count in phonesettings.rs
+#. Import settings: above the list of changes; {n} is how many settings Apply changes
+#. {n} = a number (keep the braces as they are)
+#, machine
+@plural	This import changes {n} setting. Check it, then choose Apply.|This import changes {n} settings. Check them, then choose Apply.	Dan l-import se jbiddel setting {n}. Iċċekkjah, imbagħad agħżel Applika.|Dan l-import se jbiddel {n} settings. Iċċekkjhom, imbagħad agħżel Applika.|Dan l-import se jbiddel {n} settings. Iċċekkjhom, imbagħad agħżel Applika.|Dan l-import se jbiddel {n}-il setting. Iċċekkjhom, imbagħad agħżel Applika.|Dan l-import se jbiddel {n} setting. Iċċekkjhom, imbagħad agħżel Applika.
+#. count in a dialog box
+#. the Turn off computer / Exit when done window: it waits until no download is still running or finishing (writing its file, being extracted…); {n} = how many are left
+#. {n} = a number (keep the braces as they are)
+#, machine
+@plural	Waiting for {n} download to finish.|Waiting for {n} downloads to finish.	Qed jistenna li jispiċċa tniżżil {n}.|Qed jistenna li jispiċċaw {n} tniżżiliet.|Qed jistenna li jispiċċaw {n} tniżżiliet.|Qed jistenna li jispiċċaw {n}-il tniżżil.|Qed jistenna li jispiċċaw {n} tniżżil.
 #. count in a dialog box
 #. under the first failed downloads in the summary of a group of downloads: {n} more failed (Show in list shows them all)
 #. {n} = a number (keep the braces as they are)
@@ -89,6 +104,11 @@
 #. {n} = a number (keep the braces as they are)
 #, machine
 @plural	and {n} other file|and {n} other files	u {n} fajl ieħor|u {n} fajls oħra|u {n} fajls oħra|u {n} fajls oħra|u {n} fajls oħra
+#. count in phonefiletree.rs
+#. the phone's torrent files: under a folder's name; {chosen} of its {n} files are chosen and {size} is the folder's size (as in: 312 of 2000 files · 4.1 GB)
+#. {n} = a number; {size} = a file size such as "4.2 MB" (keep the braces as they are)
+#, machine
+@plural	{chosen} of {n} file · {size}|{chosen} of {n} files · {size}	{chosen} minn {n} fajl · {size}|{chosen} minn {n} fajls · {size}|{chosen} minn {n} fajls · {size}|{chosen} minn {n}-il fajl · {size}|{chosen} minn {n} fajl · {size}
 #. count in a download's progress window
 #. a connection closed because the server allows only that many
 #. {host} = a server name such as "example.com"; {n} = a number (keep the braces as they are)
@@ -171,6 +191,16 @@
 #. {n} = a number (keep the braces as they are)
 #, machine
 @plural	{n} file had the name of a file there already and was numbered|{n} files had the name of a file there already and were numbered	Fajl {n} kellu l-isem ta' fajl li diġà kien hemm u ġie nnumerat|{n} fajls kellhom l-isem ta' fajl li diġà kien hemm u ġew innumerati|{n} fajls kellhom l-isem ta' fajl li diġà kien hemm u ġew innumerati|{n} fajls kellhom l-isem ta' fajl li diġà kien hemm u ġew innumerati|{n} fajls kellhom l-isem ta' fajl li diġà kien hemm u ġew innumerati
+#. count in phonefiletree.rs
+#. the phone's torrent files: how many files the search and the kind filter show
+#. {n} = a number (keep the braces as they are)
+#, machine
+@plural	{n} file matches|{n} files match	{n} fajl jaqbel|{n} fajls jaqblu|{n} fajls jaqblu|{n}-il fajl jaqblu|{n} fajl jaqblu
+#. count in phonefiletree.rs
+#. the phone's torrent files: the bar at the bottom; {n} files and {size} of {total} bytes are chosen to download (as in: 312 files · 4.2 GB of 38 GB chosen)
+#. {n} = a number; {size} = a file size such as "4.2 MB" (keep the braces as they are)
+#, machine
+@plural	{n} file · {size} of {total} chosen|{n} files · {size} of {total} chosen	{n} fajl · {size} minn {total} magħżul|{n} fajls · {size} minn {total} magħżula|{n} fajls · {size} minn {total} magħżula|{n}-il fajl · {size} minn {total} magħżula|{n} fajl · {size} minn {total} magħżula
 #. count in preview.rs
 #. {n} = a number (keep the braces as they are)
 #, machine
@@ -222,6 +252,11 @@
 #. {n} = a number (keep the braces as they are)
 #, machine
 @plural	{n} selected|{n} selected	{n} magħżul|{n} magħżul|{n} magħżul|{n} magħżul|{n} magħżul
+#. count in phonesettings.rs
+#. Import settings → Apply: done; {n} is how many settings changed
+#. {n} = a number (keep the braces as they are)
+#, machine
+@plural	{n} setting changed.|{n} settings changed.	Inbidel setting {n}.|Inbidlu {n} settings.|Inbidlu {n} settings.|Inbidlu {n}-il setting.|Inbidel {n} setting.
 #. count in phoneoptions.rs
 #. the phone's Settings → Connection: how many sites have a saved login
 #. {n} = a number (keep the braces as they are)
@@ -347,6 +382,18 @@
 #. {n} = a number (keep the braces as they are)
 #, machine
 	(+{n} more)	(+{n} oħra)
+#. text in settingsnames.rs
+#. Import settings: a text setting that is empty
+#, machine
+	(empty)	(vojt)
+#. text in settingsnames.rs
+#. Import settings: a list setting that holds nothing (no folders, no sites)
+#, machine
+	(none)	(xejn)
+#. text in settingsnames.rs
+#. Import settings: a setting that is not set (no font chosen, no limit)
+#, machine
+	(not set)	(mhux issettjat)
 #. text in the Options window
 #. under Download panels site exclusions list
 #, machine
@@ -379,6 +426,9 @@
 #. window title: 7-Zip (a program's name) must be installed
 #, machine
 	7-Zip needed	7-Zip meħtieġ
+#. text in settingsnames.rs
+#, machine
+	7-Zip program	Programm 7-Zip
 #. tab in the main window
 #, machine
 	720p	720p
@@ -489,6 +539,10 @@
 #. an error: a server on this computer redirected the download to the internet, which would not go through the chosen network adapter; {adapter} its name
 #, machine
 	a server on this computer sent the download elsewhere, which would not go through {adapter}	Server fuq dan il-kompjuter idderieġa t-tniżżil x'imkien ieħor, u dan ma jgħaddix minn {adapter}
+#. text in the Options window; text in phonesettings.rs
+#. Import settings: why the settings that run a program (the 7-Zip program, yt-dlp's own config) are not ticked when the review opens
+#, machine
+	A setting that runs a program is not ticked: tick it only if you trust where the file comes from.	Setting li jħaddem programm mhux immarkat: immarkah biss jekk tafda minn fejn ġej il-fajl.
 #. message or event log entry in the main window
 #. tooltip on the disabled Rename box for a single-file torrent
 #, machine
@@ -806,6 +860,9 @@
 #. window title: the addresses whose downloads stay with the browser
 #, machine
 	Addresses left to the browser	Indirizzi li jitħallew f'idejn il-brawżer
+#. text in settingsnames.rs
+#, machine
+	Addresses never taken over	Indirizzi li qatt ma jittieħdu f'idejn il-programm
 #. text in categories.rs
 #. hint under the category window's Sites box; keep a.com *.a.com as they are
 #, machine
@@ -826,6 +883,29 @@
 #. Options → Add an account: a note under the user name and password fields (Mega-Debrid bans the address for some minutes after a few wrong passwords)
 #, machine
 	After a few wrong passwords the service blocks this connection for some minutes.	Wara ftit passwords żbaljati, is-servizz jimblokka din il-konnessjoni għal ftit minuti.
+#. text in a dialog box
+#. the Exit when done window, under "Waiting for 2 downloads to finish.": after they finish, MDM closes
+#, machine
+	After that, Mister Download Manager will exit.	Wara dan, Mister Download Manager se jagħlaq.
+#. text in a dialog box
+#. the Turn off computer window, under "Waiting for 2 downloads to finish.": after they finish, a countdown of {n} seconds, then sleep
+#. {n} = a number (keep the braces as they are)
+#, machine
+	After that, the computer will go to sleep in {n} seconds.	Wara dan, il-kompjuter se jidħol fi stat ta’ rqad fi żmien {n} sekondi.
+#. text in a dialog box
+#. the Turn off computer window, under "Waiting for 2 downloads to finish.": after they finish, a countdown of {n} seconds, then hibernate
+#. {n} = a number (keep the braces as they are)
+#, machine
+	After that, the computer will hibernate in {n} seconds.	Wara dan, il-kompjuter se jidħol f’ibernazzjoni fi żmien {n} sekondi.
+#. text in a dialog box
+#. the Turn off computer window, under "Waiting for 2 downloads to finish.": after they finish, a countdown of {n} seconds, then shut down
+#. {n} = a number (keep the braces as they are)
+#, machine
+	After that, the computer will shut down in {n} seconds.	Wara dan, il-kompjuter se jintefa fi żmien {n} sekondi.
+#. text in a dialog box
+#. the Hang up modem when done window, under "Waiting for 2 downloads to finish.": after they finish, the dial-up connection is ended
+#, machine
+	After that, the dial-up connection will be ended.	Wara dan, il-konnessjoni dial-up se tingħalaq.
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -856,6 +936,10 @@
 #. the phone's Download a gallery: no limit on how many files
 #, machine
 	All of them	Kollha
+#. text in phonesettings.rs
+#. the phone's Import settings: a group's row (under its heading) that ticks all its changes
+#, machine
+	All of this group	Kollha ta' dan il-grupp
 #. text in grabberphone.rs
 #. the phone's Link grabber: a package's row that ticks all its links
 #, machine
@@ -875,6 +959,9 @@
 #. the phone's notice's button: turn MDM's notifications on in Android's settings
 #, machine
 	Allow	Ħalli
+#. text in settingsnames.rs
+#, machine
+	Allow more than 32 connections	Ippermetti aktar minn 32 konnessjoni
 #. text in the Options window; text in phoneoptions.rs
 #. checkbox under the number of connections per download; {n} is 32
 #. {n} = a number (keep the braces as they are)
@@ -884,6 +971,10 @@
 #. Click'n'Load window, under the question: nothing happens to the links before the user adds them in Link grabber
 #, machine
 	Allow only sites you use. Nothing is looked up or downloaded before you add it in Link grabber.	Ħalli biss siti li tuża. Xejn ma jiġi mfittex jew imniżżel qabel ma żżidu f'Link grabber.
+#. text in settingsnames.rs
+#. Import settings: a site Click'n'Load may send links from
+#, machine
+	Allowed	Ippermettuti
 #. text in the Options window; window title in the Options window; text in phoneoptions.rs; text in phonesettings.rs
 #. window title: HTTPS sites whose certificate the user chose to trust
 #, machine
@@ -1032,6 +1123,18 @@
 #. the phone's Settings → Torrents → Port: no fixed port; a free one is picked at each start
 #, machine
 	Any free port	Kull port liberu
+#. text in settingsnames.rs
+#. Import settings: no smallest size: files of any size are taken over
+#, machine
+	Any size	Kwalunkwe daqs
+#. text in the Options window; text in phonesettings.rs
+#. button: Import settings: makes the changes ticked; {n} is how many are ticked, {total} how many the import has
+#. {n} = a number (keep the braces as they are)
+#, machine
+	Apply {n} of {total}	Applika {n} minn {total}
+#. button in the Options window; text in phonesettings.rs
+#, machine
+	Apply	Applika
 #. text in the Scheduler window
 #, machine
 	April	April
@@ -1074,6 +1177,9 @@
 #. window title: Options → Remote → aria2 RPC... (aria2 is a program's name: keep it)
 #, machine
 	aria2 RPC	aria2 RPC
+#. text in settingsnames.rs
+#, machine
+	aria2 RPC port	Port RPC ta' aria2
 #. text in the settings
 #. the aria2 RPC's secret (Options → Remote → aria2 RPC) in the system's keychain (Credential Manager, the keyring): its name there
 #, machine
@@ -1127,6 +1233,10 @@
 #. the trailing ... means it is still going on: keep it
 #, machine
 	Asking...	Qed nistaqsi...
+#. text in phonefiletree.rs
+#. the phone's torrent files: a filter chip that shows only sound files (songs)
+#, machine
+	Audio	Awdjo
 #. text in the Download video window
 #. the phone's Download video page: the choices that are the sound alone
 #, machine
@@ -1163,6 +1273,10 @@
 #. remote control page (on a phone): category choice: the category follows the file's type
 #, machine
 	Automatic (by file type)	Awtomatiku (skont it-tip tal-fajl)
+#. text in settingsnames.rs
+#. Import settings: the site's automatic captions rather than the uploader's subtitles
+#, machine
+	Automatic captions	Captions awtomatiċi
 #. text in the Options window
 #. {category} = a category name such as "Music" (keep the braces as they are)
 #, machine
@@ -1170,6 +1284,10 @@
 #. text in the Options window
 #, machine
 	Automatically start downloading the following file types:	Awtomatikament ibda t-tniżżil tat-tipi ta' fajls li ġejjin:
+#. text in settingsnames.rs
+#. Import settings: the local automation API (status queries over MDM's command channel)
+#, machine
+	Automation API	API tal-awtomazzjoni
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -1246,6 +1364,10 @@
 #. Torrent settings: the address of an IP blocklist (empty: none)
 #, machine
 	Block the addresses in this list (P2P or eMule format):	Imblokka l-indirizzi f'din il-lista (format P2P jew eMule):
+#. text in settingsnames.rs
+#. Import settings: a site Click'n'Load may not send links from
+#, machine
+	Blocked	Imblukkati
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -1276,6 +1398,10 @@
 #. text in the Options window
 #, machine
 	Bring back {names} as they were shipped: their names, file types and folders? Your own categories, General and Torrents stay as they are. Downloads already moved to General stay there.	Tirritorna {names} kif kienu meta ġew rilaxxati: l-ismijiet, it-tipi ta' fajls u l-fowlders tagħhom? Il-kategoriji tiegħek stess, Ġenerali u Torrents jibqgħu kif inhuma. Downloads diġà mċaqalqa għal Ġenerali jibqgħu hemm.
+#. text in the Options window
+#. Options → Export / Import settings: above Import from a file... and Paste text
+#, machine
+	Bring settings from another Mister Download Manager: choose its file, or copy its text there and paste it here. You see every change before it is made.	Ġib is-settings minn Mister Download Manager ieħor: agħżel il-fajl tiegħu, jew ikkopja t-test tiegħu minn hemm u waħħlu hawn. Se tara kull bidla qabel ma ssir.
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -1304,10 +1430,17 @@
 #. text in extension.rs
 #, machine
 	Browser integration isn't set up on this computer, so no browser can reach Mister Download Manager yet.	L-integrazzjoni tal-brawżer mhijiex imwaqqfa fuq dan il-kompjuter, għalhekk l-ebda brawżer ma jista’ jilħaq Mister Download Manager s’issa.
+#. text in settingsnames.rs
+#, machine
+	Browser profile for cookies	Profil tal-brawżer għall-cookies
 #. text in phonebrowser.rs
 #. the phone's browser's settings page's title
 #, machine
 	Browser settings	Settings tal-browser
+#. text in settingsnames.rs
+#. Import settings: a site rule asks the way a browser connects from the first request
+#, machine
+	Browser-like connection	Konnessjoni bħal ta' brawżer
 #. page title in the Options window
 #, machine
 	Browser/System Integration	Integrazzjoni tal-Brawżer/Sistema
@@ -1315,6 +1448,9 @@
 #. a country's name (where a download's server is)
 #, machine
 	Brunei	Brunej
+#. text in settingsnames.rs
+#, machine
+	Built-in categories	Kategoriji integrati
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -1353,6 +1489,10 @@
 #. a country's name (where a download's server is)
 #, machine
 	Cameroon	Kamerun
+#. text in settingsio.rs
+#. Import settings: a setting whose new value this version can't read; the setting stays as it is
+#, machine
+	Can't be read here: left as it is	Ma jistax jinqara hawnhekk: tħalla kif inhu
 #. text in the Link grabber window
 #. Link grabber, a link's status: a server that can't send parts of a file, so the download can't resume; there is nothing to do here. The sentence is the cell's hover tip
 #, machine
@@ -1451,6 +1591,26 @@
 #. {category} = a category name such as "Music" (keep the braces as they are)
 #, machine
 	Change folder for "{category}" category on last selected	Ibdel il-fowlder għall-kategorija "{category}" fuq l-aħħar waħda magħżula
+#. text in settingsnames.rs
+#, machine
+	Change folder for this category on last selected	Ibdel il-folder għal din il-kategorija fuq l-aħħar wieħed magħżul
+#. text in moved.rs
+#. button in the window that says a download went to another folder because its own can't be written: pick another folder for it; the ... means it opens a window: keep it
+#. the trailing ... means it is still going on: keep it
+#, machine
+	Change...	Ibdel...
+#. text in the Options window
+#. Import settings: what a screen reader calls the list of changes
+#, machine
+	Changes	Bidliet
+#. text in the Options window
+#. Import settings: what a screen reader calls the list of the changes to check first (programs, folders, connections)
+#, machine
+	Changes to check first	Bidliet li għandek tiċċekkja l-ewwel
+#. text in startcheck.rs
+#. button in the window that says what MDM found missing at its start: look again (after fixing it)
+#, machine
+	Check again	Iċċekkja mill-ġdid
 #. text in the Link grabber window
 #. Link grabber button (IDM's): tick every link
 #, machine
@@ -1476,6 +1636,10 @@
 #. {name} = a file name (keep the braces as they are)
 #, machine
 	Check the proxy in Options → {proxy}, or download {name} yourself and choose it in {helpers} → {other}.	Iċċekkja l-proxy f'Għażliet → {proxy}, jew niżżel {name} int stess u agħżlu f'{helpers} → {other}.
+#. text in the Options window; text in phonesettings.rs
+#. Import settings: heading over the changes listed first
+#, machine
+	Check these first: programs, folders, connections and access to MDM.	Iċċekkja dawn l-ewwel: programmi, folders, konnessjonijiet u aċċess għal MDM.
 #. text in helpers.rs
 #, machine
 	Check your connection, then try again, or get them later from the video window.	Iċċekkja l-konnessjoni tiegħek, imbagħad erġa' pprova, jew niżżilhom aktar tard mit-tieqa tal-vidjo.
@@ -1570,6 +1734,10 @@
 #. the Columns dialog: what it is for, above its list of the download list's columns
 #, machine
 	Choose columns to show	Agħżel il-kolonni li trid turi
+#. text in torrentphone.rs
+#. the phone's Add torrent: the row that opens the torrent's files, to choose which to download
+#, machine
+	Choose files	Agħżel il-fajls
 #. text in langpick.rs
 #, machine
 	Choose the language Mister Download Manager shows its windows in:	Agħżel il-lingwa li Mister Download Manager juri t-twieqi tiegħu fiha:
@@ -1625,6 +1793,9 @@
 #. {error} = an error message (keep the braces as they are)
 #, machine
 	Click'n'Load can't start: {error}	Click'n'Load ma jistax jibda: {error}
+#. text in settingsnames.rs
+#, machine
+	Click'n'Load sites	Siti ta' Click'n'Load
 #. text in a download's progress window
 #. column title: the peer's torrent program
 #, machine
@@ -1720,6 +1891,9 @@
 #. window title in a dialog box
 #, machine
 	Confirm deletion of downloads	Ikkonferma t-tħassir tat-tniżżil
+#. text in a dialog box; window title in a dialog box
+#, machine
+	Confirm deletion of missing downloads	Ikkonferma t-tneħħija tat-tniżżiliet neqsin
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -1785,6 +1959,9 @@
 #. text in phonekit.rs; text in phoneoptions.rs; text in phonesettings.rs; text in a download's Properties window
 #, machine
 	Connections per download	Konnessjonijiet għal kull tniżżil
+#. text in settingsnames.rs
+#, machine
+	Connections per server	Konnessjonijiet għal kull server
 #. text in phoneoptions.rs
 #. the phone's form for a server's own number of connections
 #, machine
@@ -1821,6 +1998,9 @@
 #. text in the Help menu's windows (About, updates, shortcuts, Tell a friend)
 #, machine
 	Copied to the clipboard.	Ikkupjat fil-clipboard.
+#. text in settingsio.rs
+#, machine
+	Copied. Paste them in the other MDM with Paste text.	Ikkupjati. Waħħalhom fl-MDM l-ieħor permezz ta’ Waħħal it-test.
 #. button in the Help menu's windows (About, updates, shortcuts, Tell a friend)
 #, machine
 	Copy	Ikkopja
@@ -1832,6 +2012,10 @@
 #. the phone's browser's menu: copy the page's address
 #, machine
 	Copy address	Ikkopja l-indirizz
+#. text in settingsio.rs
+#. button (and the phone's row): Options → Export / Import settings: puts the settings on the clipboard as text, to paste in a message
+#, machine
+	Copy as text	Ikkopja bħala test
 #. button in the Options window; text in phoneoptions.rs
 #. button: copy the sign-in code
 #, machine
@@ -1971,6 +2155,9 @@
 #. the phone's Settings → Look: the dark theme
 #, machine
 	Dark	Skur
+#. text in settingsnames.rs
+#, machine
+	Dark Mode support	Appoġġ għall-Modalità Skura
 #. text in the Options window; text in phoneoptions.rs
 #, machine
 	Date order:	Ordni tad-data:
@@ -2022,6 +2209,14 @@
 #. text in a dialog box; window title in a dialog box
 #, machine
 	Delete category	Ħassar kategorija
+#. message or event log entry in the main window
+#. title of the notice when Delete Missing finds no finished download whose file is gone
+#, machine
+	Delete Missing	Tneħħija ta’ tniżżiliet neqsin
+#. text in phonedl.rs
+#. the phone's ⋮ menu: remove completed downloads whose files are missing from disk
+#, machine
+	Delete missing	Neħħi t-tniżżiliet neqsin
 #. message or event log entry in the main window; text in phonesystem.rs; text in the Scheduler window
 #. the phone's queue page: delete this queue (its downloads stay)
 #, machine
@@ -2050,6 +2245,13 @@
 #. the phone's delete sheet's title, one download
 #, machine
 	Delete this download?	Ħassar dan it-tniżżil?
+#. text in settingsnames.rs
+#, machine
+	Delete unfinished parts from the disk too	Ħassar ukoll il-partijiet mhux lesti mid-diska
+#. text in settingsnames.rs
+#. Import settings: a built-in category the user deleted (On: deleted)
+#, machine
+	Deleted	Imħassra
 #. text in phonedl.rs
 #. the phone's message after a download and its file were deleted, with Undo
 #. {name} = a file name (keep the braces as they are)
@@ -2113,6 +2315,14 @@
 #. a way of asking a DNS, in its name in messages: "Cloudflare (DNS over TLS)"
 #, machine
 	DNS over TLS	DNS fuq TLS
+#. text in settingsnames.rs
+#. Import settings: Options → Connection → DNS settings: the DNS servers' addresses typed
+#, machine
+	DNS servers	Servers tad-DNS
+#. text in settingsnames.rs
+#. Import settings: Options → Connection → DNS settings: the DNS service chosen
+#, machine
+	DNS service	Servizz tad-DNS
 #. window title in the Options window
 #. window title: the settings of the DNS chosen in Options → Connection
 #, machine
@@ -2142,6 +2352,9 @@
 #. button in the browser extension's window: stop offering it at each start
 #, machine
 	Don't ask again	Terġax tistaqsi
+#. text in settingsnames.rs
+#, machine
+	Don't remind me that 7-Zip is missing	Tfakkarnix li 7-Zip huwa nieqes
 #. text in phonesystem.rs
 #, machine
 	Don't send	Tibgħatx
@@ -2202,6 +2415,12 @@
 #. text in phoneoptions.rs
 #, machine
 	Download at most	Niżżel l-aktar
+#. text in settingsnames.rs
+#, machine
+	Download button: always compact	Buttuna tat-tniżżil: dejjem kompatta
+#. text in settingsnames.rs
+#, machine
+	Download button: always full	Buttuna tat-tniżżil: dejjem sħiħa
 #. window title in a dialog box; text in a dialog box; text in the Options window
 #, machine
 	Download complete	Tniżżil lest
@@ -2259,6 +2478,9 @@
 #. the Scheduler's page (and checkbox) that caps how much is downloaded in a time
 #, machine
 	Download limits	Limiti tat-tniżżil
+#. text in settingsnames.rs
+#, machine
+	Download limits: every	Limiti tat-tniżżil: kull
 #. text in phonebrowser.rs
 #. the phone's browser: a link's long-press sheet: download it with MDM
 #, machine
@@ -2278,10 +2500,16 @@
 #. window title: the download button the extension shows over videos
 #, machine
 	Download panels	Pannelli tat-tniżżil
+#. text in settingsnames.rs
+#, machine
+	Download progress	Progress tat-tniżżil
 #. window title in the Options window
 #. window title: Options → Downloads → Edit... (the progress window's settings)
 #, machine
 	Download progress dialog	Kaxxa tad-djalogu tal-progress tat-tniżżil
+#. text in settingsnames.rs
+#, machine
+	Download progress: start minimized	Progress tat-tniżżil: ibda mminimizzat
 #. text in rssdlg.rs
 #. RSS feeds window: the tab of the rules that add articles by themselves
 #, machine
@@ -2672,6 +2900,27 @@
 #. message or event log entry in the main window; text in the Options window
 #, machine
 	Export	Esportazzjoni
+#. text in the Options window
+#. window title: Options → Export / Import...: the settings saved to a file or copied as text, and brought back
+#, machine
+	Export / Import settings	Esportazzjoni / importazzjoni tas-settings
+#. text in the Options window
+#. button at the bottom of Options, beside OK: opens the window that exports the settings to a file or as text, and imports them
+#. the trailing ... means it is still going on: keep it
+#, machine
+	Export / Import...	Esporta / Importa...
+#. text in phonesettings.rs
+#. the phone's Settings: the page that exports the settings to a file or as text, and imports them
+#, machine
+	Export and import	Esportazzjoni u importazzjoni
+#. text in settingsio.rs
+#, machine
+	Export settings	Esporta s-settings
+#. text in settingsio.rs
+#. button (and the phone's row): Options → Export / Import settings: saves the settings in a file
+#. the trailing ... means it is still going on: keep it
+#, machine
+	Export to a file...	Esporta f'fajl...
 #. button in the Options window
 #. the trailing ... means it opens a window: keep it
 #, machine
@@ -2782,6 +3031,10 @@
 #. window title: the question asked when the name typed in Download File Info's Save As is a file already there
 #, machine
 	File already exists	Fajl diġà jeżisti
+#. text in the download list
+#. spoken by a screen reader and shown in tooltips for a completed download whose file is missing on disk
+#, machine
+	File is missing	Il-fajl huwa nieqes
 #. text in the Options window
 #. tooltip of "Mark downloaded files as coming from the internet" on Linux
 #, machine
@@ -2943,6 +3196,9 @@
 #. the phone's Settings → Look: the theme that is light or dark as the phone is
 #, machine
 	Follow the phone	Segwi t-telefon
+#. text in settingsnames.rs
+#, machine
+	Font	Tipa
 #. message or event log entry in the main window
 #. the kind of file View → Font → Choose a font file lists: TrueType and OpenType font files
 #, machine
@@ -3039,6 +3295,10 @@
 #. message or event log entry in the main window
 #, machine
 	from a magnet link	minn link manjetiku
+#. text in settingsio.rs
+#. Import settings: a setting from a newer version of MDM that this version doesn't know; it is kept, and used once MDM is updated
+#, machine
+	From a newer version: kept for later	Minn verżjoni aktar ġdida: miżmum għal aktar 'il quddiem
 #. message or event log entry in the main window
 #, machine
 	from a page (yt-dlp)	minn paġna (yt-dlp)
@@ -3206,6 +3466,10 @@
 #. a torrent's sharing, when Torrent settings keep it on
 #, machine
 	Goes on after the download finishes	Ikompli wara li jitlesta t-tniżżil
+#. text in torrent downloads
+#. a torrent's sharing in its progress window, while it downloads: it goes on after the download finishes, until the share ratio {ratio} (e.g. 1.00)
+#, machine
+	Goes on after the download finishes, until a share ratio of {ratio}	Ikompli wara li jitlesta t-tniżżil, sa proporzjon ta' qsim ta' {ratio}
 #. text in errors.rs
 #. a download's error; {message} = Google Drive's own explanation, in the language Google chose (often: too many people downloaded the file lately)
 #, machine
@@ -3293,6 +3557,10 @@
 #. the phone's Download video page: the row that opens where MDM takes yt-dlp and ffmpeg from
 #, machine
 	Helpers	Helpers
+#. text in startcheck.rs
+#. title of the window that says MDM can't use its helpers' folder (where it keeps yt-dlp, ffmpeg and its other helper programs)
+#, machine
+	Helpers' folder	Folder tal-għodod awżiljarji
 #. text in errors.rs; button in gallerydlg.rs; text in the Download video window
 #. button in Download video: where MDM takes yt-dlp and ffmpeg from
 #. the trailing ... means it opens a window: keep it
@@ -3430,6 +3698,15 @@
 #. message or event log entry in the main window; text in the Options window
 #, machine
 	Import	Importazzjoni
+#. text in settingsio.rs
+#. button (and the phone's row): Options → Export / Import settings: reads settings from a file, then shows what they change
+#. the trailing ... means it is still going on: keep it
+#, machine
+	Import from a file...	Importa minn fajl...
+#. text in the Options window; text in settingsio.rs
+#. window title: the settings an import would change, shown before they are applied
+#, machine
+	Import settings	Importazzjoni tas-settings
 #. button in the Options window
 #. the trailing ... means it opens a window: keep it
 #, machine
@@ -3447,6 +3724,10 @@
 #. what a keyboard shortcut does in the Help menu's windows (About, updates, shortcuts, Tell a friend)
 #, machine
 	In the categories: the selected category's menu	Fil-kategoriji: il-menu tal-kategorija magħżula
+#. text in settingsio.rs
+#. Import settings: an entry of a list setting (a tracker's address) that the list has, shown by its name alone
+#, machine
+	In the list	Fil-lista
 #. text in the Options window
 #. Options → Accounts: the account's sign-in is in the system's keyring (Linux), which is locked now; MDM never unlocks it
 #, machine
@@ -3465,6 +3746,9 @@
 #. {n} = a number (keep the braces as they are)
 #, machine
 	In this queue ({n})	F'din il-kju ({n})
+#. text in settingsnames.rs
+#, machine
+	Incoming torrent connections	Konnessjonijiet tat-torrent deħlin
 #. text in standard windows
 #. a spin box's arrow, for screen readers: one more
 #, machine
@@ -3539,6 +3823,9 @@
 #. status while MDM downloads and checks the video tool (yt-dlp), once, on its first use
 #, machine
 	Installing the video tool…	Qed jinstalla l-għodda tal-video…
+#. text in settingsnames.rs
+#, machine
+	Interface size	Daqs tal-interface
 #. text in the Options window; text in phoneoptions.rs
 #. Options → Archives: where extracted files go
 #, machine
@@ -3546,6 +3833,10 @@
 #. text in a dialog box
 #, machine
 	Invalid address	Indirizz mhux validu
+#. text in phonefiletree.rs
+#. the phone's torrent files: a button that chooses the files not chosen and leaves out the chosen ones
+#, machine
+	Invert	Inverti
 #. text in the Options window
 #. Options → DNS over HTTPS: label before the server's IP addresses, which may be left empty
 #, machine
@@ -3585,6 +3876,10 @@
 #. message or event log entry in the main window
 #, machine
 	it does not answer. Check that MDM runs there, on the same network.	ma jweġibx. Iċċekkja li l-MDM qed jaħdem hemm, fuq l-istess netwerk.
+#. message or event log entry in the main window
+#. "Keep sharing?" window, a point: no limit is set, sharing goes on until the user stops it
+#, machine
+	It goes on until you stop it.	Jibqa' għaddej sakemm twaqqfu.
 #. text in extracting archives (a download's log, the Archive password window)
 #. why an archive wasn't extracted (after "Couldn't extract {name}: ")
 #, machine
@@ -3613,6 +3908,14 @@
 #. Options → Remote → aria2 RPC: on, but it has no secret yet
 #, machine
 	It needs a secret first.	Jeħtieġ sigriet l-ewwel.
+#. message or event log entry in the main window
+#. "Keep sharing?" window, a point: sharing pauses on metered connections (mobile data, a phone's hotspot, a Wi-Fi marked as metered)
+#, machine
+	It pauses on mobile data, hotspots and other metered connections.	Jissospendi fuq data mobbli, hotspots u konnessjonijiet oħra mkejla.
+#. message or event log entry in the main window
+#. "Keep sharing?" window on a phone, a point: sharing happens on Wi-Fi only
+#, machine
+	It shares over Wi-Fi only, never over mobile data.	Jaqsam fuq il-Wi-Fi biss, qatt fuq data mobbli.
 #. text in the Options window
 #, machine
 	It shows no code now. Click Pair a device there first.	M'għandux kodiċi issa. Ikklikkja Qabbad apparat hemm l-ewwel.
@@ -3620,6 +3923,19 @@
 #. why an archive wasn't extracted in place (after "Couldn't extract {name}: "); {folder} holds the files extracted so far
 #, machine
 	it stopped partway. The files extracted so far are in {folder}, the rest is still in the archive: Extract continues	waqaf fin-nofs. Il-fajls estratti s'issa jinsabu f'{folder}, il-bqija għadhom fl-arkivju: l-Estrazzjoni tkompli
+#. message or event log entry in the main window
+#. "Keep sharing?" window, a point: sharing stops by itself after the time set in Torrent settings; {time} = e.g. 1 hour(s) 15 min
+#. {time} = a time of day (keep the braces as they are)
+#, machine
+	It stops by itself after sharing for {time}.	Jieqaf waħdu wara li jaqsam għal {time}.
+#. message or event log entry in the main window
+#. "Keep sharing?" window, a point: sharing stops by itself at the share ratio set in Torrent settings; {ratio} = e.g. 2.00 (sent ÷ downloaded)
+#, machine
+	It stops by itself at a share ratio of {ratio} (sent ÷ downloaded).	Jieqaf waħdu fi proporzjon ta' qsim ta' {ratio} (mibgħut ÷ imniżżel).
+#. message or event log entry in the main window
+#. "Keep sharing?" window, a point: sharing stops by itself at a share ratio of 1.00 (sent as much as downloaded)
+#, machine
+	It stops by itself once it has sent as much as you downloaded (a share ratio of 1.00).	Jieqaf waħdu ladarba jkun bagħat daqs kemm niżżilt int (proporzjon ta' qsim ta' 1.00).
 #. text in the Add torrent window
 #. Torrent settings, under "Find peers on the local network"
 #, machine
@@ -3628,6 +3944,14 @@
 #. Send to device: why it was not sent: the device unpaired this computer
 #, machine
 	it unpaired this computer. Pair it again to send to it.	dan l-apparat neħħa l-qabbad ma' dan il-kompjuter. Qabbad mill-ġdid biex tibgħatlu.
+#. message or event log entry in the main window
+#. "Keep sharing?" window, a point: the upload limit set in Torrent settings; {speed} = e.g. 100 KB/sec
+#, machine
+	It uploads at most {speed}.	Itella' l-iktar b'{speed}.
+#. message or event log entry in the main window
+#. "Keep sharing?" window, a point: MDM measures the connection's upload speed and lets torrents use at most half of it
+#, machine
+	It uses at most half of your upload speed, so browsing and calls stay fast.	Juża l-iktar nofs il-veloċità tat-tlugħ tiegħek, biex l-ibbrawżjar u t-telefonati jibqgħu mgħaġġla.
 #. text in extracting archives (a download's log, the Archive password window)
 #. why an archive wasn't extracted (after "Couldn't extract {name}: ")
 #, machine
@@ -3803,6 +4127,10 @@
 #. window title (the interface language)
 #, machine
 	Language	Lingwa
+#. text in settingsnames.rs
+#. Import settings: the subtitles' languages last chosen (codes such as en, de; "all" for every one)
+#, machine
+	Languages	Lingwi
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -3838,6 +4166,10 @@
 #. text in the Options window
 #, machine
 	Launch Mister Download Manager on startup	Ibda Mister Download Manager mal-istartjar
+#. text in phonefiletree.rs
+#. the phone's torrent files: a button that leaves out every file the search and the kind filter show
+#, machine
+	Leave these out	Eskludi dawn
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -3850,10 +4182,17 @@
 #. Options → Remote check box (off by default)
 #, machine
 	Let phones and computers on the local network control MDM	Ħalli t-telefowns u l-kompjuters fuq in-netwerk lokali jikkontrollaw l-MDM
+#. text in settingsnames.rs
+#, machine
+	Let web pages use aria2 RPC (AriaNg in a browser tab)	Ħalli l-paġni tal-web jużaw aria2 RPC (AriaNg f'tab tal-browser)
 #. checkbox in the Options window
 #. Options → Remote → aria2 RPC check box: web pages of other sites may call it (AriaNg opened in a browser tab); they still need the secret
 #, machine
 	Let web pages use it (AriaNg in a browser tab)	Ħalli l-paġni tal-web jużawh (AriaNg f’tab tal-browser)
+#. text in settingsio.rs
+#. Import settings: what a changed setting does (remote control, aria2 RPC, incoming torrent connections)
+#, machine
+	Lets other programs or devices reach MDM	Jippermetti lil programmi jew apparati oħra jilħqu lil MDM
 #. text in helpers.rs
 #. Video helpers: what the JavaScript runtime is for, after its name (yt-dlp is a program's name)
 #, machine
@@ -3884,6 +4223,9 @@
 #. checkbox in a dialog box
 #, machine
 	Limit all downloads together to	Illimita t-tniżżil kollu flimkien għal
+#. text in settingsnames.rs
+#, machine
+	Limit for all downloads together	Limitu għat-tniżżil kollu f'daqqa
 #. text in phoneoptions.rs
 #. the phone's Settings → Connection → Download limits: the switch that turns the limits below on
 #, machine
@@ -4177,10 +4519,27 @@
 #. Options → Remote → Pair a device: the remote control isn't listening (no network, port taken): the Remote page says why
 #, machine
 	MDM can't be reached on the network now: Options → Remote says why.	L-MDM ma jistax jintlaħaq fuq in-netwerk issa: L-Għażliet → Remote jgħid għaliex.
+#. text in startcheck.rs
+#. the helpers' folder window, at a start where MDM can't make or write its helpers' folder; {folder} = the folder's path
+#, machine
+	MDM can't save files in its helpers' folder ({folder}), so it can't download or update yt-dlp, ffmpeg and its other helpers there, and videos may not download. Check that your user may write there and that its drive has free space, then choose Check again.	MDM ma jistax isalva fajls fil-folder tal-għodod awżiljarji tiegħu ({folder}), għalhekk ma jistax iniżżel jew jaġġorna yt-dlp, ffmpeg u għodod oħra hemmhekk, u l-vidjows jistgħu ma jitniżżlux. Iċċekkja li l-utent tiegħek għandu permess jikteb hemm u li d-drajv għandu spazju disponibbli, imbagħad agħżel Iċċekkja mill-ġdid.
+#. text in moved.rs
+#. a notice when a download's folder can't be written (no permission, a read-only drive): the download goes on in another folder; {name} = the file's name, {folder} and {place} = folders' paths
+#. {name} = a file name (keep the braces as they are)
+#, machine
+	MDM can't save into {folder}, so {name} is downloading to {place} instead.	MDM ma jistax jissejvja f’{folder}, għalhekk {name} qed jitniżżel f’{place} minflok.
+#. text in moved.rs
+#. a start's notice: MDM's helpers' folder can't be written, so its helper programs are kept in another folder; nothing is wrong otherwise; {folder} and {place} = folders' paths
+#, machine
+	MDM can't write to its helpers' folder ({folder}), so it keeps yt-dlp, ffmpeg and its other helpers in {place} instead. Everything works as before, and MDM goes back to its own folder once it can write there again.	MDM ma jistax jikteb fil-folder tal-helpers tiegħu ({folder}), għalhekk qed iżomm yt-dlp, ffmpeg u l-helpers l-oħra f’{place} minflok. Kollox jaħdem bħas-soltu, u MDM jerġa’ juża l-folder tiegħu hekk kif ikun jista’ jikteb fih mill-ġdid.
 #. text in remote.rs
 #. remote control page (on a phone): the address typed isn't one MDM downloads (not http, https, ftp or magnet)
 #, machine
 	MDM cannot download this address.	L-MDM ma jistax iniżżel dan l-indirizz.
+#. text in startcheck.rs
+#. added under the text of the window that says what MDM found missing at its start, when Check again found it still missing
+#, machine
+	MDM checked again: it is still so.	MDM iċċekkja mill-ġdid: is-sitwazzjoni għadha l-istess.
 #. text in remote.rs
 #. remote control page (on a phone): adding a download failed
 #, machine
@@ -4206,6 +4565,10 @@
 #. the phone's Helpers: what the page is about
 #, machine
 	MDM downloads its own copies of these programs, checked against their publishers' signatures, and keeps them up to date.	MDM iniżżel il-kopji tiegħu stess ta’ dawn il-programmi, iċċekkjati mal-firem tal-pubblikaturi tagħhom, u jżommhom aġġornati.
+#. text in startcheck.rs
+#. the helpers' folder window, at a start where the system names no folder for MDM's data (the user's application data)
+#, machine
+	MDM found no folder for its data (your user folder's application data), so it has nowhere to keep yt-dlp, ffmpeg and its other helpers, and videos won't download. Check that your user folder is there and can be written to, then choose Check again.	MDM ma sab l-ebda folder għad-dejta tiegħu (id-dejta tal-applikazzjoni tal-folder tal-utent tiegħek), għalhekk m'għandux fejn iżomm yt-dlp, ffmpeg u għodod oħra, u l-vidjows mhux se jitniżżlu. Iċċekkja li l-folder tal-utent tiegħek qiegħed hemm u jista' jinkiteb fih, imbagħad agħżel Iċċekkja mill-ġdid.
 #. text in helpers.rs
 #. Video helpers: MDM can't download this helper on this Windows (ffmpeg on 32-bit Windows); "Use another program" is the button below
 #, machine
@@ -4226,6 +4589,14 @@
 #. {site} = a web site's name such as "example.com" (keep the braces as they are)
 #, machine
 	MDM's browser isn't signed in to {site} yet. Sign in there, then tap Signed in, try again.	Il-browser tal-MDM għadu mhux illoggjat f’{site}. Illoggja hemm, imbagħad tektek Illoggjat, erġa’ pprova.
+#. text in settingsnames.rs
+#. Import settings: the public trackers' list MDM uses when none is typed
+#, machine
+	MDM's default list	Il-lista predefinita ta' MDM
+#. text in startcheck.rs
+#. the helpers' folder window (Linux, macOS), at a start where the folder is on a drive mounted "noexec" (keep the word): no program can run from it; {folder} = the folder's path; MDM_DATA_DIR = keep the name
+#, machine
+	MDM's helpers' folder ({folder}) is on a drive that doesn't let programs run (mounted noexec), so yt-dlp, ffmpeg and MDM's other helpers can't start, and videos won't download. Mount the drive without noexec, or start MDM with its data folder on another drive (MDM_DATA_DIR), then choose Check again.	Il-folder tal-għodod awżiljarji ta' MDM ({folder}) qiegħed fuq drajv li ma jħallix programmi jaħdmu (immuntat b'noexec), għalhekk yt-dlp, ffmpeg u għodod oħra ta' MDM ma jistgħux jibdew, u l-vidjows mhux se jitniżżlu. Immonta d-drajv mingħajr noexec, jew ibda MDM bil-folder tad-dejta tiegħu fuq drajv ieħor (MDM_DATA_DIR), imbagħad agħżel Iċċekkja mill-ġdid.
 #. text in errors.rs
 #. error installing ffmpeg: the list of builds MDM accepts couldn't be read; {detail} = the technical detail, in English
 #, machine
@@ -4272,6 +4643,18 @@
 #. the phone's Settings → Connection: no User-Agent of the user's own is set (MDM's own is sent)
 #, machine
 	MDM's own	Tal-MDM stess
+#. text in the Add torrent window
+#. Torrent settings, under "Use at most half of my upload speed": nothing measured yet; MDM measures for 30 seconds the first time sharing starts on a network
+#, machine
+	Measured for 30 seconds the first time a torrent shares on each network.	Imkejjel għal 30 sekonda l-ewwel darba li torrent jaqsam fuq kull netwerk.
+#. text in the Add torrent window
+#. Torrent settings, under "Use at most half of my upload speed": the measure was held back by the upload limit above, which applies; {speed} = e.g. 100 KB/sec
+#, machine
+	Measured {speed}, held back by your limit above: your limit applies.	Imkejjel {speed}, miżmum lura mil-limitu tiegħek ta' hawn fuq: japplika l-limitu tiegħek.
+#. text in the Add torrent window
+#. Torrent settings, under "Use at most half of my upload speed": {speed} = the upload speed measured last (e.g. 2.4 MB/sec), {cap} = half of it (e.g. 1.2 MB/sec)
+#, machine
+	Measured: {speed}. Torrents upload at most {cap}.	Imkejjel: {speed}. It-torrents itellgħu l-iktar b'{cap}.
 #. text in whereis.rs
 #. how far a download's server is, by its round trip (60 to 150 ms)
 #, machine
@@ -4545,6 +4928,10 @@
 #. RSS feeds window, Download rules: words that make the rule skip an article
 #, machine
 	Must not contain:	M'għandux ikun fih:
+#. text in settingsnames.rs
+#. Import settings: Options → Regional: dates and times written the way chosen below
+#, machine
+	My own way	Kif irrid jien
 #. option (radio button) in the Options window
 #, machine
 	My own way:	Il-mod tiegħi:
@@ -4615,16 +5002,27 @@
 #. the phone's Settings → Connection: the section of the User-Agent, the DNS, the proxy, the sites' logins and rules, the accounts
 #, machine
 	Network	Netwerk
+#. text in settingsnames.rs
+#, machine
+	Network adapter	Adapter tan-netwerk
 #. text in the Options window
 #, machine
 	Network adapter:	Adapter tan-netwerk:
 #. text in errors.rs
 #, machine
 	network error	żball fin-netwerk
+#. text in settingsio.rs
+#. Import settings: the new value names a folder on another computer (\\\\server\\share); it isn't looked at before Apply, as looking would reach that computer. {path} is the first one
+#, machine
+	Network path, not checked: {path}	Mogħdija tan-netwerk, mhux iċċekkjata: {path}
 #. text in the Add torrent window
 #. Own trackers: under the box
 #, machine
 	Never added to private torrents. Existing torrents stay as they are.	Qatt ma jiżdiedu ma’ torrents privati. Torrents eżistenti jibqgħu kif inhuma.
+#. text in settingsio.rs
+#. Options → Export / Import settings (and the phone's page): what the exported settings never hold
+#, machine
+	Never included: passwords and sign-ins (they stay in the system's keychain), addresses that carry a sign-in or a private key, the download list, and what belongs to this computer, such as window positions and trusted certificates.	Qatt ma huma inklużi: passwords u dettalji tad-dħul (jibqgħu fil-keychain tas-sistema), indirizzi li fihom dettalji tad-dħul jew ċavetta privata, il-lista tat-tniżżil, u dak li jappartjeni għal dan il-kompjuter, bħal pożizzjonijiet tat-twieqi u ċertifikati fdati.
 #. text in the Options window
 #, machine
 	Never show it on these sites:	Qatt turih fuq dawn is-siti:
@@ -4692,6 +5090,10 @@
 #. button of the first start's setup window: the next step
 #, machine
 	Next	Kompli
+#. text in settingsnames.rs
+#. Import settings: Options → Connection → DNS settings: the NextDNS configuration's ID
+#, machine
+	NextDNS ID	ID ta' NextDNS
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -4757,6 +5159,10 @@
 #. tooltip on the Scheduler's weekdays when none is ticked
 #, machine
 	No day is ticked: the queue will not start	L-ebda jum mhu mmarkat: il-kju mhux se jibda
+#. text in a dialog box
+#. the Turn off computer window, once every download running has finished (or failed, or was stopped): the countdown follows
+#, machine
+	No download is running any more.	L-ebda tniżżil m’għadu għaddej.
 #. message or event log entry in the main window
 #, machine
 	No download links were found in the clipboard. Copy a text with http, https, ftp or magnet links in it, and try again.	Ma nstabu l-ebda ħoloq tat-tniżżil fil-clipboard. Ikkopja test b'ħoloq http, https, ftp jew manjetiċi fih, u erġa' pprova.
@@ -4808,6 +5214,10 @@
 #. Scheduler → Files in the queue: the title in the empty list
 #, machine
 	No files in this queue	L-ebda fajl f'din il-kju
+#. text in phonefiletree.rs
+#. the phone's torrent files: the search and the kind filter show no file
+#, machine
+	No files match	Ebda fajl ma jaqbel
 #. text in a dialog box
 #, machine
 	No folders yet	Għad m'hemmx fowlders
@@ -4850,6 +5260,10 @@
 #, machine
 	No matches	L-ebda taqbila
 #. message or event log entry in the main window
+#. message when Delete Missing finds no finished download whose file is gone
+#, machine
+	No missing downloads found.	Ma nstab l-ebda tniżżil nieqes.
+#. message or event log entry in the main window
 #. a video's or gallery's log: MDM looked for a newer yt-dlp (or gallery-dl) and the one it has is the newest; {name} = its name
 #. {name} = a file name (keep the braces as they are)
 #, machine
@@ -4872,6 +5286,9 @@
 #. a download's Connection settings → Proxy: straight to the server, no proxy
 #, machine
 	No proxy	Ebda proxy
+#. text in settingsnames.rs
+#, machine
+	No proxy for video sites either	L-ebda proxy lanqas għas-siti tal-vidjows
 #. text in the Options window; text in phoneoptions.rs
 #, machine
 	No proxy/socks	Ebda proxy/socks
@@ -4912,6 +5329,10 @@
 #. message or event log entry in the main window
 #, machine
 	No web addresses were found in {file}.	Ma nstabu l-ebda indirizzi tal-web f'{file}'.
+#. message or event log entry in the main window
+#. "Keep sharing?" window: the button that stops sharing finished torrents
+#, machine
+	No, don't share	Le, taqsamx
 #. item in the Categories tree in phonetorrent.rs
 #, machine
 	no-trackers	mingħajr-trackers
@@ -4990,9 +5411,17 @@
 #. Link grabber, a link's status: a Hugging Face repository or folder, or a GitHub release or tag, that isn't there. The sentence is the cell's hover tip
 #, machine
 	Not found	Ma nstabx
+#. text in settingsio.rs
+#. Import settings: the new value names a folder or file that this computer doesn't have; {path} is the first one. Applied all the same
+#, machine
+	Not found on this computer: {path}	Ma nstabx fuq dan il-kompjuter: {path}
 #. value in a column's filter list in the download list
 #, machine
 	Not in a queue	Mhux f'kju
+#. text in settingsio.rs
+#. Import settings: an entry of a list setting (a site rule, a tracker, a category) that the list doesn't have (before the import, or after it)
+#, machine
+	Not in the list	Mhux fil-lista
 #. text in helpersphone.rs
 #. the phone's Helpers: a helper isn't on the phone
 #, machine
@@ -5050,6 +5479,10 @@
 #. Allowed certificates table: short reason label
 #, machine
 	Not yet valid	Għadu mhux validu
+#. text in the Options window
+#. column title: Import settings: what to know about a change (a folder not found here)
+#, machine
+	Note	Nota
 #. text in a dialog box
 #. \\n starts a new line: break lines where they fit the translation
 #, machine
@@ -5091,6 +5524,14 @@
 #. text in the Scheduler window
 #, machine
 	November	Novembru
+#. text in the Options window
+#. column title: Import settings: the setting's value now
+#, machine
+	Now	Bħalissa
+#. text in phonesettings.rs
+#. the phone's Import settings, under the value a setting gets: its value before
+#, machine
+	Now: {value}	Bħalissa: {value}
 #. text in the Options window; text in phoneoptions.rs
 #, machine
 	Number	Numru
@@ -5153,6 +5594,10 @@
 #. a country's name (where a download's server is)
 #, machine
 	Oman	Oman
+#. text in settingsnames.rs
+#. Import settings: an on/off setting's value: on
+#, machine
+	On	Mixgħul
 #. text in the Options window
 #. Options → Remote → aria2 RPC: on; {address} = the address programs are given (http://127.0.0.1:6800/jsonrpc)
 #, machine
@@ -5161,6 +5606,9 @@
 #. the Scheduler, under "Wake the computer to run this queue" (Windows): its power option "Allow wake timers" is off, on battery
 #, machine
 	On battery, Windows' power options don't allow wake timers	Meta l-kompjuter ikun qed jaħdem bil-batterija, l-għażliet tal-enerġija tal-Windows ma jippermettux tajmers tal-qawmien
+#. text in settingsnames.rs
+#, machine
+	On Double click	Meta tikklikkja darbtejn
 #. text in a download's progress window
 #, machine
 	on download stop/resume	meta t-tniżżil jieqaf/jerġa' jibda
@@ -5207,6 +5655,13 @@
 #. text in the Options window
 #, machine
 	One address per line; * stands for any text: example.com/private/*	Indirizz wieħed għal kull linja; * tirrappreżenta kwalunkwe test: eżempju.com/privat/*
+#. text in phonefiletree.rs
+#. the phone's torrent files: said when an action would leave no file chosen; a torrent already added downloads one file at least; {file} is the file kept
+#, machine
+	One file stays chosen: {file}	Fajl wieħed jibqa' magħżul: {file}
+#. text in settingsnames.rs
+#, machine
+	One folder for every download	Folder wieħed għal kull tniżżil
 #. text in the Options window
 #. Archive passwords window: how the list is used
 #, machine
@@ -5352,6 +5807,9 @@
 #. what a keyboard shortcut does in the Help menu's windows (About, updates, shortcuts, Tell a friend)
 #, machine
 	Open the selected download's menu	Iftaħ il-menu tat-tniżżil magħżul
+#. text in settingsnames.rs
+#, machine
+	Open the torrent port on the router	Iftaħ il-port tat-torrent fuq ir-router
 #. message or event log entry in the main window; text in the Add torrent window; text in torrentphone.rs
 #, machine
 	Open torrent file	Iftaħ il-fajl tat-torrent
@@ -5398,6 +5856,10 @@
 #. text in the Options window; text in phoneoptions.rs
 #, machine
 	Other	Oħrajn
+#. text in the Options window; text in phonesettings.rs
+#. Import settings: heading over the rest of the changes
+#, machine
+	Other settings	Settings oħra
 #. text in the Add torrent window
 #. Own trackers window title
 #, machine
@@ -5510,6 +5972,10 @@
 #. the phone's Add a link sheet, under the address until a link is in it
 #, machine
 	Paste or type a link: its file shows here	Pejstja jew ittajpja ħolqa: il-fajl tagħha jidher hawn
+#. text in settingsio.rs
+#. button (and the phone's row): Options → Export / Import settings: reads settings copied as text from the clipboard, then shows what they change
+#, machine
+	Paste text	Ippejstja t-test
 #. text in the Checksum window
 #. why Verify / OK is greyed in Verify checksum
 #, machine
@@ -5532,6 +5998,10 @@
 #. the phone's summary card: a button that pauses every running download
 #, machine
 	Pause all	Issospendi kollox
+#. text in the Add torrent window
+#. Torrent settings, under "Keep sharing": sharing pauses while the internet connection is metered (mobile data, a phone's hotspot, a Wi-Fi marked as metered)
+#, machine
+	Pause sharing on metered connections (mobile data, hotspots)	Issospendi l-qsim fuq konnessjonijiet imkejla (dejta mobbli, hotspots)
 #. text in the download list (sizes, speeds, status)
 #. tooltip of the greyed Move button in File Properties
 #, machine
@@ -5550,10 +6020,14 @@
 #. a download's status (state it is in, not a command): stopped for now
 #, machine
 	Paused	Fil-pawża
-#. message or event log entry in the main window
-#. the phone's empty Unfinished filter: under its title
+#. text in torrent downloads
+#. a finished torrent's status in the list: its sharing (uploading to others) is paused because the internet connection is metered (mobile data, a hotspot). Very short, about 16 letters: the Status column is narrow and cuts longer text
 #, machine
-	Paused and waiting downloads show here.	It-tniżżil li ġie ssospendut u dak li qed jistenna jidhru hawn.
+	Paused (metered)	Waqfa (imkejjel)
+#. text in torrent downloads
+#. a finished torrent's sharing in its progress window: paused because the connection is metered (mobile data, a hotspot)
+#, machine
+	Paused while the connection is metered	Sospiż waqt li l-konnessjoni tkun imkejla
 #. text in phonetorrent.rs; text in a download's progress window
 #. tab title: the other computers sharing the torrent
 #, machine
@@ -5576,6 +6050,13 @@
 #. a country's name (where a download's server is)
 #, machine
 	Philippines	Filippini
+#. text in settingsnames.rs
+#, machine
+	Phone: delete the finished files too	Mowbajl: ħassar il-fajls lesti wkoll
+#. text in phonefiletree.rs
+#. the phone's torrent files: a filter chip that shows only picture files (photos, covers)
+#, machine
+	Pictures	Stampi
 #. text in a download's progress window
 #. tab title: the parts the torrent is made of
 #, machine
@@ -5584,6 +6065,10 @@
 #. a country's name (where a download's server is)
 #, machine
 	Pitcairn	Pitcairn
+#. text in settingsnames.rs
+#. Import settings: DNS settings: ordinary DNS, neither over TLS nor over HTTPS
+#, machine
+	Plain DNS	DNS sempliċi
 #. text in the settings
 #. a way of asking a DNS, in its name in messages: "Cloudflare (plain DNS)"
 #, machine
@@ -5616,6 +6101,10 @@
 #. Torrent settings: the port to listen on (empty: any)
 #, machine
 	Port:	Port:
+#. text in moved.rs
+#. title of the window that says a portable copy can't write to its own data folder
+#, machine
+	Portable copy	Kopja portabbli
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -5640,6 +6129,10 @@
 #. tooltip of the greyed Preview button in Download File Info
 #, machine
 	Preview isn't available yet	Il-preview għadu mhux disponibbli
+#. text in settingsnames.rs
+#. Import settings: View → Preview pane, shown or not
+#, machine
+	Preview pane	Rikwadru tal-previżjoni
 #. text in phonebrowser.rs
 #. the phone's browser: a button, the match before
 #, machine
@@ -5700,6 +6193,28 @@
 #. page title in the Options window
 #, machine
 	Proxy / socks configuration	Konfigurazzjoni tal-proxy / socks
+#. text in settingsnames.rs
+#, machine
+	Proxy configuration script	Skritt tal-konfigurazzjoni tal-proxy
+#. text in settingsnames.rs
+#. Import settings: Options → Proxy / Socks: the proxy is used for ftp:// addresses
+#, machine
+	Proxy for FTP	Proxy għal FTP
+#. text in settingsnames.rs
+#. Import settings: Options → Proxy / Socks: the proxy is used for http:// addresses
+#, machine
+	Proxy for HTTP	Proxy għal HTTP
+#. text in settingsnames.rs
+#. Import settings: Options → Proxy / Socks: the proxy is used for https:// addresses
+#, machine
+	Proxy for HTTPS	Proxy għal HTTPS
+#. text in settingsnames.rs
+#, machine
+	Proxy from the browser	Proxy mill-brawżer
+#. text in settingsnames.rs
+#. Import settings: Options → Proxy / Socks: the proxy server's port
+#, machine
+	Proxy port	Port tal-proxy
 #. text in phoneoptions.rs
 #. the phone's Settings → Proxy / Socks: the manual proxy's address and port (and its login)
 #, machine
@@ -5711,6 +6226,14 @@
 #. label in the Options window
 #, machine
 	Proxy server address	Indirizz tas-server proxy
+#. text in settingsnames.rs
+#. Import settings: Options → Proxy / Socks: HTTP, SOCKS4 or SOCKS5
+#, machine
+	Proxy type	Tip ta' proxy
+#. text in settingsnames.rs
+#. Import settings: Options → Proxy / Socks: the user name the proxy is signed in to with (never its password)
+#, machine
+	Proxy user name	Isem tal-utent tal-proxy
 #. text in requestedit.rs
 #. Site rule: label before the proxy's user name (its login), under the proxy's address
 #, machine
@@ -5723,6 +6246,9 @@
 #. Torrent settings on a phone: the row of the public tracker list's address
 #, machine
 	Public tracker list	Lista pubblika tat-trackers
+#. text in settingsnames.rs
+#, machine
+	Public trackers list	Lista ta' trackers pubbliċi
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -5731,6 +6257,10 @@
 #. why Batch download's OK is greyed
 #, machine
 	Put a * in the address where the numbers or letters go	Poġġi * fl-indirizz fejn imorru n-numri jew l-ittri
+#. text in settingsnames.rs
+#. Import settings: subtitles put into the video file instead of beside it
+#, machine
+	Put into the video file	Daħħal ġol-fajl tal-vidjow
 #. text in phonesettings.rs; text in the Download video window; text in videophone.rs
 #. checkbox in Download video: the picture the site shows for the video (its thumbnail) goes into an audio-only download (MP3, M4A, Opus, FLAC) as its cover, which music players show
 #, machine
@@ -5801,6 +6331,11 @@
 #. the trailing ... means it is still going on: keep it
 #, machine
 	Reading {file}...	Qed jinqara {file}...
+#. text in the Options window; text in phonesettings.rs
+#. Options → Export / Import settings: an import is being read
+#. the trailing ... means it is still going on: keep it
+#, machine
+	Reading...	Qed jinqara...
 #. text in helpers.rs
 #, machine
 	Reads a page and lists every quality the site offers, up to 4K, from YouTube, Vimeo and over a thousand other sites.	Jaħrek paġna u jelenka kull kwalità li joffri s-sit, sa 4K, minn YouTube, Vimeo u aktar minn elf sit ieħor.
@@ -5890,6 +6425,12 @@
 #. Options page title: control MDM from a phone or another computer on the local network
 #, machine
 	Remote control	Kontroll mill-bogħod
+#. text in settingsnames.rs
+#, machine
+	Remote control address	Indirizz tal-kontroll mill-bogħod
+#. text in settingsnames.rs
+#, machine
+	Remote control port	Port tal-kontroll mill-bogħod
 #. button in the Options window; text in phoneoptions.rs; text in remote.rs; button in rssdlg.rs
 #. verb: remove the item
 #. remote control page (on a phone): button: remove a download from the list
@@ -6038,6 +6579,10 @@
 #. {n} = a number (keep the braces as they are)
 #, machine
 	Running · {n}	Qed taħdem · {n}
+#. text in settingsio.rs
+#. Import settings: what a changed setting does (the 7-Zip program, yt-dlp's own config file)
+#, machine
+	Runs a program	Iħaddem programm
 #. text in batchphone.rs
 #. the phone's Batch download: the row choosing what the asterisk runs through (numbers or letters)
 #, machine
@@ -6161,6 +6706,14 @@
 #. label before the folder the torrent is saved in
 #, machine
 	Saved in	Issejvjat f'
+#. text in moved.rs
+#. title of the window that says a download went to another folder than its own
+#, machine
+	Saved to another folder	Issejvjat f'folder ieħor
+#. text in settingsio.rs
+#. Options → Export / Import settings: Export to a file saved them; {file} is the file's name
+#, machine
+	Saved to {file}.	Is-settings ġew issejvjati f'{file}.
 #. text in a download's progress window
 #. a live stream's status: stopped, and what was recorded being made into the video file kept
 #. the trailing ... means it is still going on: keep it
@@ -6189,6 +6742,10 @@
 #. the phone's browser's settings: the search engine
 #, machine
 	Search engine	Magna tat-tiftix
+#. text in phonefiletree.rs
+#. the phone's torrent files: the hint in the search box over the list of files
+#, machine
+	Search files	Fittex fil-fajls
 #. text in phonebrowser.rs
 #. the phone's browser: the address bar's hint
 #, machine
@@ -6243,6 +6800,10 @@
 #. what a keyboard shortcut does in the Help menu's windows (About, updates, shortcuts, Tell a friend)
 #, machine
 	Select the previous / next download	Agħżel it-tniżżil preċedenti / li jmiss
+#. text in phonefiletree.rs
+#. the phone's torrent files: a button that chooses every file the search and the kind filter show
+#, machine
+	Select these	Agħżel dawn
 #. text in the Add torrent window; text in torrentphone.rs
 #. the files chosen: {files} = "3 files", {size} = their total size
 #. {size} = a file size such as "4.2 MB" (keep the braces as they are)
@@ -6342,6 +6903,10 @@
 #. event log: File Properties: the download goes through the debrid account again
 #, machine
 	Set to download through the debrid account	Issettjat biex jitniżżel permezz tal-kont debrid
+#. text in the Options window
+#. column title: Import settings: the setting's name
+#, machine
+	Setting	Setting
 #. text in extension.rs
 #. a check of Test browser integration: setting it up failed; {error} is the system's own message, in English
 #. {error} = an error message (keep the braces as they are)
@@ -6380,6 +6945,10 @@
 #. the phone's browser: a link's long-press sheet: share its address
 #, machine
 	Share link	Aqsam il-ħolqa
+#. text in phonesettings.rs
+#. the phone's Settings → Torrents: a switch: finished torrents are shared over Wi-Fi only, never over mobile data or a hotspot
+#, machine
+	Share over Wi-Fi only	Aqsam permezz tal-Wi-Fi biss
 #. text in phonesettings.rs; text in a download's progress window
 #. the phone's Settings → Torrents: the share ratio sharing stops at (uploaded / downloaded)
 #. sent divided by received
@@ -6398,6 +6967,14 @@
 #, machine
 	Sharing	Qsim
 #. message or event log entry in the main window
+#. "Keep sharing?" window: what sharing a finished torrent means, for someone who never used torrents
+#, machine
+	Sharing sends pieces of what you downloaded to other people who are downloading the same torrent, the way you got it from them.	Il-qsim jibgħat biċċiet minn dak li niżżilt lil persuni oħra li qed iniżżlu l-istess torrent, bl-istess mod kif ġibtu int mingħandhom.
+#. message or event log entry in the main window
+#. event log entry, past tense: the user stopped sharing a finished torrent
+#, machine
+	Sharing stopped	Il-qsim twaqqaf
+#. message or event log entry in the main window
 #. event log entry, past tense: a finished torrent stopped being shared to others after the time set in Torrent settings; {time} = e.g. 1 hour(s) 15 min
 #. {time} = a time of day (keep the braces as they are)
 #, machine
@@ -6415,6 +6992,14 @@
 #. the phone's Settings → Torrents: how long a finished torrent is shared
 #, machine
 	Sharing time	Ħin tal-qsim
+#. message or event log entry in the main window
+#. the "Keep sharing?" window's title (asked once, the first time a torrent finishes)
+#, machine
+	Sharing torrents	Qsim ta' torrents
+#. text in torrent downloads
+#. a finished torrent's status in the list: it is being shared (uploaded) to other people now, and stops by itself at the share ratio {ratio} (e.g. 1.00: once it has sent as much as it downloaded). Short: the Status column is narrow
+#, machine
+	Sharing · stops at {ratio}	Qed jinqasam · jieqaf fi {ratio}
 #. text in phonebrowser.rs
 #. the phone's browser: the shield for this site, off
 #, machine
@@ -6644,6 +7229,10 @@
 #. {site} = a web site's name such as "example.com" (keep the braces as they are)
 #, machine
 	Site: {site}	Sit: {site}
+#. text in settingsnames.rs
+#. Import settings: a category's sites (it takes files only from them)
+#, machine
+	Sites	Siti
 #. text in the Options window
 #. tab title: user names and passwords for sites
 #, machine
@@ -6662,6 +7251,9 @@
 #. Allowed certificates window: explanation
 #, machine
 	Sites whose security certificate you chose to trust. Each entry is pinned to that certificate's SHA-256 fingerprint.	Siti li għażilt li tafda ċ-ċertifikat ta’ sigurtà tagħhom. Kull entrata hija marbuta mal-impronta SHA-256 taċ-ċertifikat.
+#. text in settingsnames.rs
+#, machine
+	Sites without the download button	Siti mingħajr il-buttuna tat-tniżżil
 #. text in categories.rs
 #. label in the category window: the web sites a category takes files from
 #, machine
@@ -6699,10 +7291,17 @@
 #. a country's name (where a download's server is)
 #, machine
 	Slovenia	Slovenja
+#. text in settingsnames.rs
+#, machine
+	Smallest file taken over	L-iżgħar fajl meħud f'idejh
 #. text in phonedl.rs
 #. the phone's sort dialog: the smallest files at the top
 #, machine
 	Smallest first	L-iżgħar l-ewwel
+#. text in settingsnames.rs
+#. Import settings: View → Text: smooth text (On) or the classic sharp look (Off)
+#, machine
+	Smooth text	Test lixx
 #. text in a dialog box
 #. button in the Download complete window: opens a menu of how long no Download complete window shows (30 minutes, 1 hour...)
 #, machine
@@ -7045,6 +7644,9 @@
 #. Sunday, as short as a calendar's column head (two letters in English)
 #, machine
 	Su	Ħad
+#. text in settingsnames.rs
+#, machine
+	Subfolder levels read	Livelli ta' subfolders moqrija
 #. text in the Download video window; text in videophone.rs
 #. label before the list of a video's subtitle languages
 #, machine
@@ -7115,6 +7717,9 @@
 #. the language list's first row: follow the system's language (Windows', macOS', Linux's or Android's), named after it
 #, machine
 	System default ({language})	Default tas-sistema ({language})
+#. text in settingsnames.rs
+#, machine
+	System font	Font tas-sistema
 #. text in phonebrowser.rs
 #. the phone's browser: a button, the tabs (its count is drawn on it)
 #. the phone's browser: the tab switcher's heading for the usual tabs
@@ -7132,6 +7737,10 @@
 #. the phone's Link grabber: takes the page or links typed in the box above
 #, machine
 	Take its links	Ħu l-ħoloq tiegħu
+#. text in the Options window; text in phonesettings.rs
+#. Options → Export / Import settings: above Export to a file... and Copy as text
+#, machine
+	Take these settings to another computer or phone: save them in a file, or copy them as text to paste in a message or a note.	Uża dawn is-settings fuq kompjuter jew mowbajl ieħor: salvahom f'fajl, jew ikkopjahom bħala test biex tippejstjahom f'messaġġ jew f'nota.
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -7185,6 +7794,9 @@
 #. a download's status while its archive (zip, 7z, rar) is read back and checked before the download counts as done; {percent} how far, e.g. "45%"
 #, machine
 	Testing the archive... ({percent})	Qed jiġi ttestjat l-arkivju... ({percent})
+#. text in settingsnames.rs
+#, machine
+	Text size	Daqs tat-test
 #. text in the Scheduler window
 #. Thursday, as short as a calendar's column head (two letters in English)
 #, machine
@@ -7262,6 +7874,10 @@
 #. the phone's Browser page, until the app's own browser comes
 #, machine
 	The browser is coming soon	Il-browser ġej dalwaqt
+#. text in settingsnames.rs
+#. Import settings: no profile chosen: the browser's last used one
+#, machine
+	The browser's last used	L-aħħar wieħed użat mill-brawżer
 #. text in the settings
 #. an error: the browser's VPN or proxy extension logs in to its proxy itself, and MDM can't; Options → Proxy / Socks → Network adapter is where an adapter can be chosen
 #, machine
@@ -7285,6 +7901,10 @@
 #. message or event log entry in the main window
 #, machine
 	The clipboard holds no text. Copy some links, or a text with links in it, and try again.	Il-clipboard ma fih l-ebda test. Ikkopja xi ħoloq, jew test b'ħoloq fih, u erġa' pprova.
+#. text in settingsio.rs
+#. Options → Export / Import settings: Paste text found no text on the clipboard
+#, machine
+	The clipboard holds no text. Copy the settings first.	Il-clipboard ma fiha l-ebda test. Ikkopja s-settings l-ewwel.
 #. text in the Help menu's windows (About, updates, shortcuts, Tell a friend)
 #. Tell a friend: Copy failed (another program holds the clipboard)
 #, machine
@@ -7530,6 +8150,10 @@
 #. Site rule / a download's Connection settings: the number of connections typed is out of range; {max} is 32 (or 128)
 #, machine
 	The number of connections must be from 1 to {max}	In-numru ta' konnessjonijiet irid ikun minn 1 sa {max}
+#. text in settingsnames.rs
+#. Import settings: no 7-Zip program chosen: the one MDM finds
+#, machine
+	The one MDM finds	Dak li jsib MDM
 #. text in torrent_ownership.rs
 #. error when a torrent's output folder path cannot be used
 #, machine
@@ -7644,6 +8268,11 @@
 #. Options → Accounts: the service doesn't say whether the account is premium (Mega-Debrid, signed in with an API key); a free account's links are refused when downloading
 #, machine
 	the service doesn't say whether it is premium	is-servizz ma jgħidx jekk huwiex premium
+#. text in settingsio.rs
+#. Options → Export / Import settings: Export to a file failed; {error} is the system's reason
+#. {error} = an error message (keep the braces as they are)
+#, machine
+	The settings could not be saved: {error}	Is-settings ma setgħux jiġu ssalvati: {error}
 #. text in the Download video window
 #. the phone's Download video page: the site's name couldn't be looked up (no internet, or a mistyped address)
 #, machine
@@ -7735,6 +8364,14 @@
 #. Options → Connection → DNS: the operating system's own DNS (the default)
 #, machine
 	The system's DNS	Id-DNS tas-sistema
+#. text in settingsnames.rs
+#. Import settings: View → Language follows the system's language
+#, machine
+	The system's language	Il-lingwa tas-sistema
+#. text in settingsnames.rs
+#. Import settings: Options → Regional: dates and times written as the system writes them
+#, machine
+	The system's way	Il-format tas-sistema
 #. text in the Options window
 #. Options → Proxy / Socks: Test's server answered without saying the address it saw
 #, machine
@@ -7794,6 +8431,9 @@
 #. why a file can't be taken out of a ZIP on its server (#1775): the ZIP was replaced on the server after its files were listed; Zip preview is the window that lists them
 #, machine
 	the ZIP changed on the server since its files were listed: open its Zip preview again	iż-ZIP inbidel fuq is-server minn meta ġew elenkati l-fajls tiegħu: erġa' iftaħ il-preview taż-ZIP tiegħu
+#. text in settingsnames.rs
+#, machine
+	Theme	Tema
 #. message or event log entry in the main window
 #. the kind of file View → Theme → Add a theme file lists: MDM's themes (TOML, JSON), Base16 schemes (YAML) and pywal's colors.json
 #, machine
@@ -7817,6 +8457,10 @@
 #. Send to device: why it was not sent: not enough free space on the device
 #, machine
 	there is not enough free space on it.	m'hemmx biżżejjed spazju ħieles fuqu.
+#. text in settingsio.rs
+#. Options → Export / Import settings: Paste text or Import from a file found nothing to read
+#, machine
+	There is nothing to import: the text is empty.	M’hemm xejn x’timporta: it-test huwa vojt.
 #. text in extracting archives (a download's log, the Archive password window)
 #. why an archive wasn't extracted (after "Couldn't extract {name}: "); HatchZip is a program's name
 #, machine
@@ -7825,9 +8469,16 @@
 #. why a download's file could not be moved to another drive (after "The file could not be moved: "); {needed} and {free} are sizes ("1.2 GB")
 #, machine
 	there isn't enough free space there ({needed} needed, {free} free)	m’hemmx biżżejjed spazju ħieles hemmhekk ({needed} meħtieġ, {free} ħieles)
+#. text in settingsio.rs
+#, machine
+	These settings are already the same here.	Dawn is-settings diġà huma l-istess hawnhekk.
 #. text in a download's progress window
 #, machine
 	These settings are unavailable when "Show download complete dialog" is turned on	Dawn is-settings mhumiex disponibbli meta "Uri djalogu ta' tniżżil komplut" huwa mixgħul
+#. text in the Options window; text in phonesettings.rs
+#. Import settings: the settings were exported by a newer version of MDM
+#, machine
+	They come from a newer Mister Download Manager: what this version doesn't know is kept for when it is updated.	Ġejjin minn verżjoni aktar ġdida ta’ Mister Download Manager: dak li din il-verżjoni ma tagħrafx jinżamm sakemm tiġi aġġornata.
 #. text in helpers.rs
 #, machine
 	They keep downloading if you close this window.	It-tniżżil ikompli jekk tagħlaq din it-tieqa.
@@ -7917,6 +8568,10 @@
 #. remote control page (on a phone): the file chosen is too large for a .torrent file
 #, machine
 	This file is too large to be a torrent.	Dan il-fajl huwa kbir wisq biex ikun torrent.
+#. message or event log entry in the main window
+#. a download's log: its folder can't be written, so it goes on in another folder; {folder} = that folder
+#, machine
+	This folder can't be written: saving to {folder} instead	Dan il-folder ma jistax jinkiteb: minflok qed jiġi ssejvjat f'{folder}
 #. text in a dialog box
 #, machine
 	This folder does not exist:	Dan il-folder ma jeżistix:
@@ -7951,10 +8606,17 @@
 #. a check of Test browser integration: a portable copy can't be connected
 #, machine
 	This is the installed copy, not a portable one	Din hija l-kopja installata, mhux waħda portabbli
+#. text in settingsio.rs
+#, machine
+	This is too large to be Mister Download Manager settings.	Dan huwa kbir wisq biex ikun fajl tas-settings ta' Mister Download Manager.
 #. text in errors.rs
 #. Zip preview (#1775): the address isn't a ZIP archive whose list of files MDM can read on the server
 #, machine
 	this isn't a ZIP archive MDM can look inside on the server: download the whole file	dan mhuwiex arkivju ZIP li MDM jista' jħares ġewwa fih fuq is-server: niżżel il-fajl kollu
+#. text in settingsio.rs
+#. Options → Export / Import settings: what was pasted or picked is something else than settings copied or exported from Mister Download Manager
+#, machine
+	This isn't Mister Download Manager settings. Copy them with Copy as text, or save them with Export to a file, in the other MDM.	Dawn mhumiex settings ta’ Mister Download Manager. Ikkopjahom b’Ikkopja bħala test, jew issalvahom b’Esporta f’fajl, fl-MDM l-ieħor.
 #. text in playlistdlg.rs
 #. in Download video, a playlist or channel that lists no video
 #, machine
@@ -7984,6 +8646,10 @@
 #. {error} = an error message (keep the braces as they are)
 #, machine
 	This page couldn't be loaded: {error}	Din il-paġna ma setgħetx titgħabba: {error}
+#. text in moved.rs
+#. a start's notice in a portable copy (one that keeps its list and settings in a "data" folder next to it): that folder can't be written (a write-protected USB stick, or a folder such as Program Files); {folder} and {place} = folders' paths
+#, machine
+	This portable copy can't write to its data folder ({folder}): the drive may be write-protected, or the folder is one only administrators can change, such as Program Files. MDM keeps its list and settings in {place} for now. To keep them next to MDM, move it to a folder you can write to, or turn off the drive's write protection.	Din il-kopja portabbli ma tistax tikteb fil-folder tad-dejta tagħha ({folder}): id-drajv jista' jkun protett kontra l-kitba, jew il-folder huwa wieħed li l-amministraturi biss jistgħu jimmodifikaw, bħal Program Files. MDM qed iżomm il-lista u s-settings tiegħu f'{place} għalissa. Biex iżżommhom ħdejn MDM, mexxih f'folder fejn tista' tikteb, jew iddiżattiva l-protezzjoni kontra l-kitba tad-drajv.
 #. text in the Options window
 #. Options → Accounts: a portable copy (it writes nothing outside its folder) keeps the sign-ins in its own settings, encrypted so that only this Windows account can read them
 #, machine
@@ -8164,6 +8830,9 @@
 #. text in errors.rs
 #, machine
 	too many redirects	wisq redirects
+#. text in settingsnames.rs
+#, machine
+	Top speed for all downloads together	L-ogħla veloċità għat-tniżżil kollu f'daqqa
 #. text in phonesettings.rs
 #. the phone's Settings → Connection → Speed limiter: the most each download may take (its value in KB/s under it)
 #, machine
@@ -8173,6 +8842,9 @@
 #. noun: label before the torrent file or magnet link
 #, machine
 	Torrent	Torrent
+#. text in settingsnames.rs
+#, machine
+	Torrent blocklist	Lista ta' bblokkar tat-torrent
 #. text in the download list (sizes, speeds, status)
 #, machine
 	Torrent downloads (magnet links and .torrent files)	Tniżżil ta' torrent (links manjetiċi u fajls .torrent)
@@ -8181,6 +8853,9 @@
 #. title of the separate window listing a torrent's files
 #, machine
 	Torrent files	Fajls torrent
+#. text in settingsnames.rs
+#, machine
+	Torrent port	Port tat-torrent
 #. message or event log entry in the main window; text in phonesettings.rs; window title in the Add torrent window; text in the Add torrent window
 #, machine
 	Torrent settings	Settings tat-torrent
@@ -8197,6 +8872,9 @@
 #. {error} = an error message (keep the braces as they are)
 #, machine
 	torrents could not start: {error}	it-torrents ma setgħux jibdew: {error}
+#. text in settingsnames.rs
+#, machine
+	Torrents through the proxy	Torrents permezz tal-proxy
 #. text in preview.rs
 #. label in the preview pane: the size of the selected downloads added up
 #, machine
@@ -8566,6 +9244,14 @@
 #. the trailing ... means it opens a window: keep it
 #, machine
 	Use another program...	Uża programm ieħor...
+#. text in phonesettings.rs
+#. the phone's Settings → Torrents: a switch: all torrents together upload at most half of the connection's upload speed, which MDM measures
+#, machine
+	Use at most half of my upload speed	Uża mhux aktar minn nofs il-veloċità tat-tlugħ tiegħi
+#. text in the Add torrent window
+#. Torrent settings: all torrents together upload at most half of the connection's upload speed, which MDM measures
+#, machine
+	Use at most half of my upload speed (measured automatically)	Uża mhux aktar minn nofs il-veloċità tat-tlugħ tiegħi (imkejla awtomatikament)
 #. text in the Batch download window; checkbox in the Batch download window; text in batchphone.rs; text in a dialog box; checkbox in a dialog box
 #, machine
 	Use authorization	Uża awtorizzazzjoni
@@ -8628,6 +9314,10 @@
 #. text in a dialog box
 #, machine
 	Use them for this torrent? What matches it is kept, the rest replaced.	Trid tużahom għal dan it-torrent? Dak li jaqbel miegħu jinżamm, il-bqija jinbidel.
+#. text in moved.rs
+#. button in the window that says a download went to another folder because its own can't be written: that folder becomes its category's folder
+#, machine
+	Use this folder from now on	Uża dan il-folder minn issa 'l quddiem
 #. text in rssdlg.rs
 #. RSS feeds window, Download rules: the rule is on
 #, machine
@@ -8847,6 +9537,10 @@
 #. the trailing ... means it is still going on: keep it
 #, machine
 	Waiting for the queue...	Qed jistenna l-kju...
+#. text in torrent downloads
+#. a finished torrent's sharing in its progress window: it waits for the answer to "Keep sharing?"
+#, machine
+	Waiting for your answer	Qed jistenna t-tweġiba tiegħek
 #. message or event log entry in the main window
 #. the phone's message after Download later: the queue the download waits in
 #. {queue} = a queue name such as "Main queue" (keep the braces as they are)
@@ -8932,6 +9626,26 @@
 #. the phone's queue page: what happens when every download of the queue is done
 #, machine
 	When the queue is done	Meta jitlesta l-kju
+#. text in settingsio.rs
+#. Import settings: what a changed setting does (the categories' folders)
+#, machine
+	Where downloads are saved	Fejn jiġu ssalvati t-tniżżil
+#. text in settingsio.rs
+#. Import settings: what a changed setting does (the proxy, DNS, site rules)
+#, machine
+	Where MDM's connections go	Fejn imorru l-konnessjonijiet ta' MDM
+#. text in settingsio.rs
+#. Import settings: what a changed setting does (the start download dialog)
+#, machine
+	Whether MDM asks before a download starts	Jekk MDM jistaqsix qabel ma jibda t-tniżżil
+#. text in settingsio.rs
+#. Import settings: what a changed setting does (the browser whose cookies yt-dlp reads)
+#, machine
+	Which browser's sign-ins yt-dlp uses	Id-dettalji tad-dħul ta' liema brawżer juża yt-dlp
+#. text in settingsio.rs
+#. Import settings: what a changed setting does (Click'n'Load and the sites allowed to use it)
+#, machine
+	Which sites may send links to MDM	Liema siti jistgħu jibagħtu ħoloq lil MDM
 #. text in phonesystem.rs
 #. the phone's Help page: a question
 #, machine
@@ -9023,11 +9737,27 @@
 #. the first start's helpers: download every missing helper (yt-dlp, ffmpeg, Node.js) at once (the recommended answer)
 #, machine
 	Yes, download them (recommended)	Iva, niżżilhom (rakkomandat)
+#. message or event log entry in the main window
+#. "Keep sharing?" window: the button that keeps sharing finished torrents (recommended)
+#, machine
+	Yes, keep sharing	Iva, kompli aqsam
 #. text in phone.rs
 #. the phone's download row: when it finished, yesterday; {time} = 10:42 or 10:42 AM
 #. {time} = a time of day (keep the braces as they are)
 #, machine
 	Yesterday {time}	Ilbieraħ {time}
+#. text in torrent downloads
+#. a torrent's sharing in its progress window, while it downloads: MDM asks whether to keep sharing once it finishes (asked once)
+#, machine
+	You are asked when the download finishes	Tiġi mistoqsi meta jitlesta t-tniżżil
+#. message or event log entry in the main window
+#. "Keep sharing?" window on a phone, a point: where the answer can be changed later
+#, machine
+	You can change this any time in Settings → Torrents.	Tista' tbiddel dan fi kwalunkwe ħin f'Settings → Torrents.
+#. message or event log entry in the main window
+#. "Keep sharing?" window, a point: where the answer can be changed later
+#, machine
+	You can change this any time in Torrent settings.	Tista' tbiddel dan fi kwalunkwe ħin fis-settings tat-torrent.
 #. text in the Help menu's windows (About, updates, shortcuts, Tell a friend); text in phonesystem.rs
 #. {version} = a version number (keep the braces as they are)
 #, machine
@@ -9074,6 +9804,9 @@
 #. {version} = a version number (keep the braces as they are)
 #, machine
 	Your own program: {path} ({version})	Il-programm tiegħek: {path} ({version})
+#. text in settingsnames.rs
+#, machine
+	Your own trackers	It-trackers tiegħek stess
 #. text in the Add torrent window
 #. Own trackers: above the multi-line box
 #, machine
@@ -9082,6 +9815,10 @@
 #. Video helpers: {path} = the system's yt-dlp, ffmpeg or gallery-dl
 #, machine
 	Your system's: {path}	Tas-sistema tiegħek: {path}
+#. message or event log entry in the main window
+#. "Keep sharing?" window, its headline when several torrents finished
+#, machine
+	Your torrents have finished. Keep sharing them?	It-torrents tiegħek tlestew. Trid tkompli taqsamhom?
 #. text in helpers.rs
 #, machine
 	YouTube makes yt-dlp run a piece of JavaScript before it lists its videos, and this computer has nothing to run it with. Node.js does.	YouTube jġiegħel lil yt-dlp iħaddem biċċa JavaScript qabel ma jelenka l-vidjos tiegħu, u dan il-kompjuter m’għandu xejn biex iħaddimha. Node.js jagħmel dan.
@@ -9397,6 +10134,11 @@
 #. {name} = a file name (keep the braces as they are)
 #, machine
 	{name} failed here, so it was not sent.	{name} falla hawn, għalhekk ma ntbagħatx.
+#. message or event log entry in the main window
+#. "Keep sharing?" window, its headline: a torrent finished downloading; {name} = the torrent's name
+#. {name} = a file name (keep the braces as they are)
+#, machine
+	{name} has finished. Keep sharing it?	{name} tlesta. Trid tkompli taqsmu?
 #. text in extracting archives (a download's log, the Archive password window)
 #. in the "7-Zip needed" window: {name} is the archive's file name; 7-Zip is a program's name
 #. {name} = a file name (keep the braces as they are)
@@ -11105,8 +11847,17 @@ menu	Dark Mode support	Appoġġ għall-Modalità Skura
 #, machine
 menu	Delete	Ħassar
 #. menu command in the main window
+#. verb: removes completed downloads whose files are missing from the list
+#. & marks the keyboard shortcut letter: keep one & before a letter of the translation
+#, machine
+menu	Delete &Missing	Neħħi t-tniżżiliet &neqsin
+#. menu command in the main window
 #, machine
 menu	Delete from queue	Ħassar mill-kju
+#. menu command in the main window
+#. verb: removes completed downloads whose files are missing from the list
+#, machine
+menu	Delete Missing	Neħħi t-tniżżiliet neqsin
 #. menu command in the main window
 #. View → Draw with: a graphics system's name (Microsoft's), usually kept as is
 #, machine
@@ -11531,6 +12282,10 @@ toolbar	Delete	Ħassar
 #, machine
 toolbar	Delete Completed	Ħassar dawk kompluti
 #. toolbar button in the main window
+#. verb: removes completed downloads whose files are missing from the list
+#, machine
+toolbar	Delete Missing	Neħħi t-tniżżiliet neqsin
+#. toolbar button in the main window
 #. plural noun: opens the Options window (settings)
 #, machine
 toolbar	Options	Għażliet
@@ -11579,3 +12334,7 @@ unit	{n} MB	{n} MB
 #. {n} = a number (keep the braces as they are)
 #, machine
 unit	{n} MB/sec	{n} MB/sek
+#. message or event log entry in the main window
+#. the phone's empty Unfinished filter: under its title
+#, machine
+	Paused and waiting downloads show here.	It-tniżżil li ġie ssospendut u dak li qed jistenna jidhru hawn.
