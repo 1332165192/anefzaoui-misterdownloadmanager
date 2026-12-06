@@ -3043,6 +3043,9 @@ These ship in a later version, when they're ready.
   ([Windows 7](docs/windows-7.md))
 - ✅ Windows 7: Resume after Pause goes on with a torrent's own files instead of asking whether MDM
   made them ([#2648](https://github.com/anefzaoui/misterdownloadmanager/issues/2648))
+- ✅ Windows 7: Georgian, Gujarati and the other languages whose script Windows 7 draws with a font
+  of its own show their names instead of boxes
+  ([#2660](https://github.com/anefzaoui/misterdownloadmanager/issues/2660))
 
 ### Bugs being looked into
 

@@ -77,7 +77,9 @@ they are. **Not now** keeps the Windows 7 copy, and it isn't asked again.
   and it doesn't tell programs whether a connection is metered, so MDM doesn't pause sharing
   torrents on one.
 - **Text:** Windows 7's DirectWrite lacks what MDM's classic text drawing uses, so MDM draws its
-  text itself, as it does for scripts DirectWrite doesn't draw.
+  text itself, as it does for scripts DirectWrite doesn't draw. Windows 7 has a font of its own
+  for many scripts that later Windows draw with one (Mangal for Hindi, Shruti for Gujarati, Latha
+  for Tamil, Sylfaen for Georgian...), and MDM finds each of them.
 
 ## For developers
 
