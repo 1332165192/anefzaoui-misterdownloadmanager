@@ -28,7 +28,8 @@
 // #1494; Firefox's own default too, #332), sites (a listed
 // site's page linking to a file on another host leaves it to the browser, #1049), manylinks
 // (Download all links on a page of 20,000 long links, in parts, to one Link grabber list), opened
-// (a PDF or MP3 the browser would show or play), openedNames
+// (a PDF or MP3 the browser would show or play), pages (web pages stay pages while that is on,
+// #2619), openedNames
 // (such a video under its server's name, inline or an attachment, #948), pdfs (a PDF a page shows: at a signed address, typed
 // binary/octet-stream, behind a redirect, in a frame, an embed, an object; one the page's script fetches stays the page's;
 // #1087), spot (the video button
@@ -137,6 +138,7 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 import http from "node:http";
 import net from "node:net";
+import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -144,7 +146,154 @@ export const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "
 export const release = path.join(process.env.CARGO_TARGET_DIR ? path.resolve(process.env.CARGO_TARGET_DIR) : path.join(root, "target"), "release");
 export const exe = (name) => path.join(release, process.platform === "win32" ? `${name}.exe` : name);
 // E2E_WORK: the run's own folder instead (its profiles, the instance's data and downloads).
-const work = process.env.E2E_WORK ? path.resolve(process.env.E2E_WORK) : path.join(root, "target", "e2e");
+const rawWorkEnv = process.env.E2E_WORK;
+const work = rawWorkEnv ? path.resolve(rawWorkEnv) : path.join(root, "target", "e2e");
+export const WORK_MARKER = ".mdm-e2e-work";
+const WORK_MARKER_TEXT = "misterdownloadmanager extension e2e work folder\n";
+const USER_FOLDER_NAMES = new Set(["desktop", "documents", "downloads", "music", "pictures", "videos", "favorites", "links", "onedrive"]);
+
+const samePath = (a, b) => (process.platform === "win32" ? a.toLowerCase() === b.toLowerCase() : a === b);
+
+function isInside(parent, child) {
+  if (samePath(parent, child)) return false;
+  const win = process.platform === "win32";
+  const rel = path.relative(win ? parent.toLowerCase() : parent, win ? child.toLowerCase() : child);
+  return rel !== "" && !rel.startsWith("..") && !path.isAbsolute(rel);
+}
+
+function isDriveOrRoot(p) {
+  const r = path.resolve(p);
+  return samePath(r, path.parse(r).root) || samePath(path.dirname(r), r);
+}
+
+function resolveReal(targetPath) {
+  let cur = path.resolve(targetPath);
+  const tail = [];
+  for (;;) {
+    try {
+      const real = fs.realpathSync.native ? fs.realpathSync.native(cur) : fs.realpathSync(cur);
+      return tail.length ? path.join(real, ...tail) : real;
+    } catch (e) {
+      if (e && e.code !== "ENOENT" && e.code !== "ENOTDIR") throw e;
+      const parent = path.dirname(cur);
+      if (samePath(parent, cur)) return path.resolve(targetPath);
+      tail.unshift(path.basename(cur));
+      cur = parent;
+    }
+  }
+}
+
+function isUserFolder(p, homeList) {
+  const win = process.platform === "win32";
+  for (const h of homeList) {
+    if (samePath(p, h) || isInside(p, h)) return true;
+    const rel = path.relative(win ? h.toLowerCase() : h, win ? p.toLowerCase() : p);
+    if (rel && !rel.startsWith("..") && !path.isAbsolute(rel) && !rel.includes(path.sep) && USER_FOLDER_NAMES.has(rel.toLowerCase())) {
+      return true;
+    }
+  }
+  return false;
+}
+
+export function validateWorkDir(workDir, options = {}) {
+  if (typeof workDir !== "string" || !workDir.trim()) {
+    throw new Error("E2E_WORK must not be empty");
+  }
+  const resolved = path.resolve(workDir);
+  const repoRoot = path.resolve(options.repoRoot || root);
+  const repoReal = resolveReal(repoRoot);
+  const homeRaw = (options.homeDirs ?? [os.homedir(), process.env.HOME, process.env.USERPROFILE]).filter(Boolean);
+  const homeResolved = [...new Set(homeRaw.map((h) => path.resolve(h)))];
+  const homeReals = [...new Set(homeResolved.map((h) => resolveReal(h)))];
+
+  let stat = null;
+  try {
+    stat = fs.lstatSync(resolved);
+  } catch (e) {
+    if (e && e.code === "ENOTDIR") {
+      throw new Error(`refusing E2E_WORK (${resolved}): parent path is not a folder`);
+    }
+    if (!e || e.code !== "ENOENT") throw e;
+  }
+  if (stat && stat.isSymbolicLink()) {
+    throw new Error(`refusing E2E_WORK (${resolved}): symbolic links are not allowed`);
+  }
+
+  const real = resolveReal(resolved);
+  if (isDriveOrRoot(resolved) || isDriveOrRoot(real)) {
+    throw new Error(`refusing E2E_WORK (${resolved}): cannot use a drive or filesystem root`);
+  }
+  if (samePath(resolved, repoRoot) || samePath(real, repoReal) || isInside(resolved, repoRoot) || isInside(real, repoReal)) {
+    throw new Error(`refusing E2E_WORK (${resolved}): cannot use the repository root or its parent folder`);
+  }
+  if (isUserFolder(resolved, homeResolved) || isUserFolder(real, homeReals)) {
+    throw new Error(`refusing E2E_WORK (${resolved}): cannot use a user folder`);
+  }
+
+  const cargoTarget = options.cargoTargetDir !== undefined ? options.cargoTargetDir : process.env.CARGO_TARGET_DIR;
+  const repoTarget = path.join(repoRoot, "target");
+  const defaultTemps = [
+    os.tmpdir(),
+    process.env.TMPDIR,
+    process.env.TEMP,
+    process.env.TMP,
+    process.env.RUNNER_TEMP,
+    ...(process.platform === "win32" ? [] : ["/tmp"]),
+  ].filter(Boolean);
+  const candidateBases = [
+    ...(options.tempDirs ?? defaultTemps),
+    ...(options.runRoots ?? [repoTarget, ...(cargoTarget ? [cargoTarget] : [])]),
+  ].filter(Boolean);
+
+  const allowedBases = [];
+  for (const base of candidateBases) {
+    const bResolved = path.resolve(base);
+    const bReal = resolveReal(bResolved);
+    if (isDriveOrRoot(bResolved) || isDriveOrRoot(bReal)) continue;
+    if (samePath(bReal, repoReal) || isInside(bReal, repoReal)) continue;
+    if (isUserFolder(bReal, homeReals)) continue;
+    if (!allowedBases.some((x) => samePath(x.real, bReal))) {
+      allowedBases.push({ resolved: bResolved, real: bReal });
+    }
+  }
+
+  const exactBase = allowedBases.find((b) => samePath(real, b.real));
+  if (exactBase) {
+    throw new Error(`refusing E2E_WORK (${resolved}): use a subfolder inside ${exactBase.resolved}, not the folder itself`);
+  }
+  // Any other folder is allowed (a run folder beside the worktree, say): the marker check below
+  // keeps a folder this script didn't create from being wiped.
+
+  if (stat) {
+    if (!stat.isDirectory()) {
+      throw new Error(`refusing E2E_WORK (${resolved}): path exists and is not a folder`);
+    }
+    const entries = fs.readdirSync(resolved);
+    if (entries.length > 0) {
+      const markerPath = path.join(resolved, WORK_MARKER);
+      let markerStat = null;
+      try {
+        markerStat = fs.lstatSync(markerPath);
+      } catch (e) {
+        if (!e || e.code !== "ENOENT") throw e;
+      }
+      const validMarker = Boolean(markerStat && markerStat.isFile() && fs.readFileSync(markerPath, "utf8") === WORK_MARKER_TEXT);
+      if (!validMarker) {
+        throw new Error(`refusing to delete E2E_WORK (${resolved}): folder is not empty and has no ${WORK_MARKER} marker file`);
+      }
+    }
+  }
+
+  return resolved;
+}
+
+export function prepareWorkDir(workDir, options = {}) {
+  const resolved = validateWorkDir(workDir, options);
+  fs.rmSync(resolved, { recursive: true, force: true });
+  fs.mkdirSync(resolved, { recursive: true });
+  fs.writeFileSync(path.join(resolved, WORK_MARKER), WORK_MARKER_TEXT);
+  return resolved;
+}
 // E2E_PORT: the ports from one base (see Ports above), else 0: each server's own free port, read
 // back as it starts (run(), before any case).
 const BASE_PORT = process.env.E2E_PORT ? Number(process.env.E2E_PORT) : 0;
@@ -4133,6 +4282,43 @@ const CASES = {
     return `taken, the tab stayed: ${[...done, ...left].join(", ")}`;
   },
 
+  // #2619: web pages stay pages while "Also take files the browser would open" is on. Chromium
+  // 128+ runs the opened-types rule (`opened`), which must match a PDF's or a song's answer only;
+  // before 128 the add-on doesn't set it (those versions drop its type condition, and the rule
+  // made every page a download of itself, "download.htm"). A site's front page at its root, as
+  // the report's (the lab's is its help, as text); a page under a /download path; a page at a
+  // file's address (a host's waiting page); a page with a query. Each shows in the tab, the
+  // browser downloads nothing, MDM gets nothing.
+  async pages(t) {
+    const shapes = [
+      ["root", "/", "text/plain"],
+      ["download path", "/gen/1M/download?html=1", "text/html"],
+      ["file address", `/gen/1M/e2e-pages-${t.name}.zip?html=1`, "text/html"],
+      ["query", "/page?link=none&from=e2e-pages", "text/html"],
+    ];
+    const listed = (await mdmList()).length;
+    const failed = [];
+    const stayed = [];
+    for (const [what, p, shown] of shapes) {
+      await t.session.navigate(`${LAB}/page?link=none`);
+      try {
+        await t.session.navigate(`${LAB}${p}`);
+        const [at, type] = await t.session.evaluate("[location.pathname + location.search, document.contentType]");
+        if (at !== p || type !== shown) throw new Error(`the tab shows ${at} (${type}), not the page`);
+        await keptNothing(t.dl);
+        stayed.push(what);
+      } catch (e) {
+        failed.push(`${what} (${p}): ${e.message} [the browser's folder: ${fs.readdirSync(t.dl).join(", ") || "empty"}]`);
+        for (const f of fs.readdirSync(t.dl)) fs.rmSync(path.join(t.dl, f), { force: true, recursive: true });
+      }
+    }
+    const now = await mdmList();
+    if (now.length !== listed) failed.push(`MDM got ${now.slice(listed).map((d) => `${d.file} (${d.url})`).join(", ")}`);
+    if (failed.length) throw new Error(failed.join(" | "));
+    const rule = t.kind === "chromium" ? (t.session.major >= 128 ? "with the opened-types rule" : "no opened-types rule before 128") : "Firefox";
+    return `pages stayed pages (${rule}): ${stayed.join(", ")}`;
+  },
+
   // #1087: a PDF a page shows, as course sites deliver theirs from a CDN: a signed address (a
   // query string), sent as S3's binary/octet-stream, behind a redirect to another host, in a
   // frame (of the page's host and of another), an <embed> and an <object>: MDM's, the page
@@ -7114,6 +7300,10 @@ async function run() {
     return wanted.length || BROWSERS[n][1].some((p) => fs.existsSync(p));
   });
   for (const c of only) if (!CASES[c]) throw new Error(`unknown case ${c} (${Object.keys(CASES).join(", ")})`);
+  if (rawWorkEnv !== undefined && rawWorkEnv !== "" && !rawWorkEnv.trim()) {
+    throw new Error("E2E_WORK must not be blank");
+  }
+  validateWorkDir(work);
   // IDM's browser integration takes browsers' downloads at the network level (the browser gets
   // "204 No Content"): it would take the test's files and show its own windows. E2E_IDM_OK=1 when
   // IDM leaves 127.0.0.1 alone (an exception for it in its options).
@@ -7126,7 +7316,7 @@ async function run() {
     if (!fs.existsSync(p)) throw new Error(`build it first: ${p}`);
   }
   const t0 = Date.now();
-  fs.rmSync(work, { recursive: true, force: true });
+  prepareWorkDir(work);
   data = path.join(work, "data");
   downloads = path.join(work, "Downloads");
   fs.mkdirSync(data, { recursive: true });

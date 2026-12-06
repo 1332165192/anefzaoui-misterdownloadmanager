@@ -118,13 +118,36 @@ trap keep_evidence EXIT
 # ..."), so `adb uninstall` answered "Failure calling service package: Broken pipe (32)" (CI run
 # 46252670770). An Android bug, not MDM's; the test waits as a user would for the job to end, and
 # a job that never ends fails it.
+#
+# Then it waits for Android to let go of the edition's files in the shared Download folder. The
+# two editions share a package name, and a file there belongs to a package name (MediaProvider's
+# owner_package_name). Once a package is uninstalled, MediaProvider clears the owner of every file
+# of that name ("Orphaned N items belonging to <pkg>"), in a job of its own queue that can run
+# seconds later: behind the media scan that follows the emulator's boot, 11 s after the full
+# edition's uninstall in CI run 47590443878. The Play edition, installed meanwhile, had started its
+# download: its fresh .mdm.part lost its owner too, and the rename to its name at the end was
+# refused, "disk: Operation not permitted (os error 1)", as any app is refused a file it doesn't
+# own. So the next edition is installed only once MediaProvider's job for this uninstall is over
+# (media-forgot.awk); one that never ends fails the run, with MediaProvider's lines kept.
 uninstall_app() {
+  local since
   wait_for 30 no_transfer_job || {
     adb shell dumpsys jobscheduler "$PKG" > "$OUT/$1-jobs-at-uninstall.txt" 2>&1 || true
     fail "MDM's transfer job still runs 30 s after the $1 edition's last download (see $1-jobs-at-uninstall.txt)"
   }
+  # The device's clock, as logcat writes it: MediaProvider's lines from here on are this uninstall's.
+  since=$(adb shell date "$(device_arg '+%m-%d %H:%M:%S.000')" | tr -d '\r')
   adb uninstall "$PKG" || fail "adb uninstall failed after the $1 edition's checks"
+  wait_for 90 media_forgot "$since" || {
+    media_log "$since" > "$OUT/$1-media-provider-at-uninstall.txt"
+    fail "MediaProvider hadn't let go of the $1 edition's files 90 s after its uninstall (see $1-media-provider-at-uninstall.txt)"
+  }
 }
+
+# MediaProvider's log since `$1` (the device's time, `MM-DD hh:mm:ss.mmm`).
+media_log() { adb logcat -d -T "$1" -s MediaProvider:V 2>/dev/null | tr -d '\r' || true; }
+# MediaProvider has let go of the uninstalled package's files since `$1` (media-forgot.awk).
+media_forgot() { media_log "$1" | awk -v pkg="$PKG" -f "$(dirname "$0")/media-forgot.awk"; }
 
 # Every file under the app's Download folder (paths), as the phone's shared storage has them.
 dl_files() { adb shell find "$DL" -type f 2>/dev/null | tr -d '\r' || true; }
