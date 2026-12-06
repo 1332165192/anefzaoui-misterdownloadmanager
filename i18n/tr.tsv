@@ -8812,10 +8812,9 @@
 #, machine
 	To must come after From	Bitiş, Başlangıç'tan sonra olmalı
 #. text in helpers.rs
-#. the first start's helpers window, where MDM has no yt-dlp for the system (Windows 7): how to choose one; the arrows are menus, windows and buttons as the app names them
-#. the trailing ... means it is still going on: keep it
+#. the first start's helpers window, where MDM has no yt-dlp for the system (Windows 7): how to choose one; {path} = the menu, the window's button and the Helpers button that choose it, as the app names them (Tasks → Download video from a page... → Helpers... → Use another program...)
 #, machine
-	To save videos, choose a yt-dlp that runs here: Tasks → Download video from a page → Helpers... → Use another program...	Videoları kaydetmek için burada çalışan bir yt-dlp seçin: Görevler → Sayfadan video indir → Yardımcılar... → Başka bir program kullan...
+	To save videos, choose a yt-dlp that runs here: {path}	Videoları kaydetmek için burada çalışan bir yt-dlp seçin: {path}
 #. text in the Batch download window; text in batchphone.rs
 #, machine
 	To:	Kime:

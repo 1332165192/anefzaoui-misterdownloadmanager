@@ -8787,10 +8787,9 @@
 #, machine
 	To must come after From	‘हांगा मेरेन’ ‘हांगासावन’ उपरांत येवंक जाय
 #. text in helpers.rs
-#. the first start's helpers window, where MDM has no yt-dlp for the system (Windows 7): how to choose one; the arrows are menus, windows and buttons as the app names them
-#. the trailing ... means it is still going on: keep it
+#. the first start's helpers window, where MDM has no yt-dlp for the system (Windows 7): how to choose one; {path} = the menu, the window's button and the Helpers button that choose it, as the app names them (Tasks → Download video from a page... → Helpers... → Use another program...)
 #, machine
-	To save videos, choose a yt-dlp that runs here: Tasks → Download video from a page → Helpers... → Use another program...	व्हिडियो जतनाय करपाक, हांगा चलता तें yt-dlp निवडात: कार्यां → पानाकडून व्हिडियो डाउनलोड करात → मदती... → दुसरें प्रोग्रॅम वापरात...
+	To save videos, choose a yt-dlp that runs here: {path}	व्हिडिओ जतन करपाक, हांगा काम करपी yt-dlp निवडात: {path}
 #. text in the Batch download window; text in batchphone.rs
 #, machine
 	To:	हाका:

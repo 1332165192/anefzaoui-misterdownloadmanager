@@ -8812,10 +8812,9 @@
 #, machine
 	To must come after From	Sa trid tiġi wara Minn
 #. text in helpers.rs
-#. the first start's helpers window, where MDM has no yt-dlp for the system (Windows 7): how to choose one; the arrows are menus, windows and buttons as the app names them
-#. the trailing ... means it is still going on: keep it
+#. the first start's helpers window, where MDM has no yt-dlp for the system (Windows 7): how to choose one; {path} = the menu, the window's button and the Helpers button that choose it, as the app names them (Tasks → Download video from a page... → Helpers... → Use another program...)
 #, machine
-	To save videos, choose a yt-dlp that runs here: Tasks → Download video from a page → Helpers... → Use another program...	Biex issalva l-vidjos, agħżel yt-dlp li jaħdem hawn: Xogħlijiet → Niżżel vidjo minn paġna → Helpers... → Uża programm ieħor...
+	To save videos, choose a yt-dlp that runs here: {path}	Biex issalva l-vidjows, agħżel yt-dlp li jaħdem hawnhekk: {path}
 #. text in the Batch download window; text in batchphone.rs
 #, machine
 	To:	Lil:

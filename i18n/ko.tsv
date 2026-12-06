@@ -8799,10 +8799,9 @@
 #, machine
 	To must come after From	종료 시간은 시작 시간보다 늦어야 합니다.
 #. text in helpers.rs
-#. the first start's helpers window, where MDM has no yt-dlp for the system (Windows 7): how to choose one; the arrows are menus, windows and buttons as the app names them
-#. the trailing ... means it is still going on: keep it
+#. the first start's helpers window, where MDM has no yt-dlp for the system (Windows 7): how to choose one; {path} = the menu, the window's button and the Helpers button that choose it, as the app names them (Tasks → Download video from a page... → Helpers... → Use another program...)
 #, machine
-	To save videos, choose a yt-dlp that runs here: Tasks → Download video from a page → Helpers... → Use another program...	동영상을 저장하려면 이 시스템에서 작동하는 yt-dlp를 선택하세요: 작업 → 페이지에서 동영상 다운로드 → 도우미... → 다른 프로그램 사용...
+	To save videos, choose a yt-dlp that runs here: {path}	동영상을 저장하려면 이 시스템에서 실행 가능한 yt-dlp를 선택하세요: {path}
 #. text in the Batch download window; text in batchphone.rs
 #, machine
 	To:	받는 사람:

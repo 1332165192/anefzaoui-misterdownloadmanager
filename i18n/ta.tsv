@@ -8799,10 +8799,9 @@
 #, machine
 	To must come after From	இறுதி நேரம் தொடக்க நேரத்துக்குப் பிறகு இருக்க வேண்டும்
 #. text in helpers.rs
-#. the first start's helpers window, where MDM has no yt-dlp for the system (Windows 7): how to choose one; the arrows are menus, windows and buttons as the app names them
-#. the trailing ... means it is still going on: keep it
+#. the first start's helpers window, where MDM has no yt-dlp for the system (Windows 7): how to choose one; {path} = the menu, the window's button and the Helpers button that choose it, as the app names them (Tasks → Download video from a page... → Helpers... → Use another program...)
 #, machine
-	To save videos, choose a yt-dlp that runs here: Tasks → Download video from a page → Helpers... → Use another program...	வீடியோக்களைச் சேமிக்க, இங்கு இயங்கும் ஒரு yt-dlp-ஐத் தேர்ந்தெடுக்கவும்: பணிகள் → பக்கத்திலிருந்து வீடியோவைப் பதிவிறக்கு → Helpers... → Use another program...
+	To save videos, choose a yt-dlp that runs here: {path}	வீடியோக்களைச் சேமிக்க, இங்கே இயங்கக்கூடிய yt-dlp ஒன்றைத் தேர்ந்தெடுக்கவும்: {path}
 #. text in the Batch download window; text in batchphone.rs
 #, machine
 	To:	க்கு:

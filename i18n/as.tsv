@@ -8794,10 +8794,9 @@
 #, machine
 	To must come after From	'টু' 'ফ্ৰম'ৰ পিছত আহিব লাগিব
 #. text in helpers.rs
-#. the first start's helpers window, where MDM has no yt-dlp for the system (Windows 7): how to choose one; the arrows are menus, windows and buttons as the app names them
-#. the trailing ... means it is still going on: keep it
+#. the first start's helpers window, where MDM has no yt-dlp for the system (Windows 7): how to choose one; {path} = the menu, the window's button and the Helpers button that choose it, as the app names them (Tasks → Download video from a page... → Helpers... → Use another program...)
 #, machine
-	To save videos, choose a yt-dlp that runs here: Tasks → Download video from a page → Helpers... → Use another program...	ভিডিঅ’ সংৰক্ষণ কৰিবলৈ, ইয়াত চলিব পৰা এটা yt-dlp বাছক: কাৰ্যসমূহ → এটা পৃষ্ঠাৰ পৰা ভিডিঅ’ ডাউনলোড কৰক → সহায়ক... → আন এটা প্ৰগ্ৰাম ব্যৱহাৰ কৰক...
+	To save videos, choose a yt-dlp that runs here: {path}	ভিডিঅ'সমূহ সংৰক্ষণ কৰিবলৈ, ইয়াত চলিব পৰা এটা yt-dlp বাছক: {path}
 #. text in the Batch download window; text in batchphone.rs
 #, machine
 	To:	লৈ:

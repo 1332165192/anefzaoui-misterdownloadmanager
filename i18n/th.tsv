@@ -8778,10 +8778,9 @@
 #, machine
 	To must come after From	เวลาสิ้นสุดต้องอยู่หลังเวลาเริ่มต้น
 #. text in helpers.rs
-#. the first start's helpers window, where MDM has no yt-dlp for the system (Windows 7): how to choose one; the arrows are menus, windows and buttons as the app names them
-#. the trailing ... means it is still going on: keep it
+#. the first start's helpers window, where MDM has no yt-dlp for the system (Windows 7): how to choose one; {path} = the menu, the window's button and the Helpers button that choose it, as the app names them (Tasks → Download video from a page... → Helpers... → Use another program...)
 #, machine
-	To save videos, choose a yt-dlp that runs here: Tasks → Download video from a page → Helpers... → Use another program...	เมื่อต้องการบันทึกวิดีโอ ให้เลือก yt-dlp ที่ทำงานได้ที่นี่: งาน → ดาวน์โหลดวิดีโอจากหน้าเว็บ → ตัวช่วย... → ใช้โปรแกรมอื่น...
+	To save videos, choose a yt-dlp that runs here: {path}	เมื่อต้องการบันทึกวิดีโอ ให้เลือก yt-dlp ที่ทำงานบนระบบนี้ได้: {path}
 #. text in the Batch download window; text in batchphone.rs
 #, machine
 	To:	ถึง:

@@ -575,11 +575,11 @@ impl Offer {
             )
         } else if self.ytdlp_to_choose() {
             (
-                crate::i18n::t(
-                    // i18n: the first start's helpers window, where MDM has no yt-dlp for the system (Windows 7): how to choose one; the arrows are menus, windows and buttons as the app names them
-                    "To save videos, choose a yt-dlp that runs here: Tasks → Download video from a page → Helpers... → Use another program...",
-                )
-                .to_owned(),
+                crate::i18n::fmt(
+                    // i18n: the first start's helpers window, where MDM has no yt-dlp for the system (Windows 7): how to choose one; {path} = the menu, the window's button and the Helpers button that choose it, as the app names them (Tasks → Download video from a page... → Helpers... → Use another program...)
+                    crate::i18n::t("To save videos, choose a yt-dlp that runs here: {path}"),
+                    &[("path", &choose_ytdlp_path())],
+                ),
                 muted,
             )
         } else {
@@ -660,6 +660,25 @@ impl Offer {
         }
         y + 30.0 + more
     }
+}
+
+/// Where a yt-dlp of the person's own is chosen, named as the menu bar, the menu and the
+/// buttons name it in the interface language, so the steps always match what is on the screen:
+/// Tasks → Download video from a page... → Helpers... → Use another program... (the arrows
+/// pointing the way the language reads).
+fn choose_ytdlp_path() -> String {
+    let plain = |label: &str| crate::chrome::plain(label).0;
+    let steps = [
+        plain(crate::i18n::tc("menubar", "&Tasks")),
+        plain(crate::i18n::tc("menu", "Download &video from a page...")),
+        crate::i18n::t("Helpers...").to_owned(),
+        crate::i18n::t("Use another program...").to_owned(),
+    ];
+    steps.join(if crate::i18n::rtl() {
+        " \u{2190} "
+    } else {
+        " \u{2192} "
+    })
 }
 
 /// A row's height for `lines` lines of what its helper does: at least [`ROW`].
