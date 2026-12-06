@@ -49,6 +49,7 @@ pub mod update;
 pub mod video;
 // yt-dlp and QuickJS for Windows 7's build, from MDM's signed list.
 pub mod win7;
+pub mod winupdate;
 pub mod workdir;
 pub mod youtube;
 

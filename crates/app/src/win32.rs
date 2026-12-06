@@ -12084,6 +12084,85 @@ mod watch {
     }
 }
 
+/// Starts `exe` with `arg` elevated (Windows' admin prompt) and waits for it: its exit code,
+/// or why it didn't run (the prompt answered No: "cancelled"). `shown`: its windows are shown
+/// (Windows Update Standalone Installer's), else hidden (a helper of MDM's own).
+pub fn run_elevated(exe: &std::path::Path, arg: &str, shown: bool) -> Result<u32, String> {
+    use std::mem::{size_of, zeroed};
+    use std::os::windows::ffi::OsStrExt;
+    use windows_sys::Win32::Foundation::{CloseHandle, ERROR_CANCELLED, GetLastError};
+    use windows_sys::Win32::System::Threading::{
+        GetExitCodeProcess, INFINITE, WaitForSingleObject,
+    };
+    use windows_sys::Win32::UI::Shell::{
+        SEE_MASK_NOASYNC, SEE_MASK_NOCLOSEPROCESS, SHELLEXECUTEINFOW, ShellExecuteExW,
+    };
+    use windows_sys::Win32::UI::WindowsAndMessaging::{SW_HIDE, SW_SHOWNORMAL};
+    let wide = |s: &std::ffi::OsStr| -> Vec<u16> { s.encode_wide().chain(Some(0)).collect() };
+    let file = wide(exe.as_os_str());
+    let verb = wide("runas".as_ref());
+    let params = wide(arg.as_ref());
+    // SAFETY: every field admits zero; the strings are NUL-terminated and outlive the call;
+    // the process handle, when one comes back, is waited on and closed below.
+    let mut info: SHELLEXECUTEINFOW = unsafe { zeroed() };
+    info.cbSize = size_of::<SHELLEXECUTEINFOW>() as u32;
+    info.fMask = SEE_MASK_NOCLOSEPROCESS | SEE_MASK_NOASYNC;
+    info.lpVerb = verb.as_ptr();
+    info.lpFile = file.as_ptr();
+    info.lpParameters = params.as_ptr();
+    info.nShow = if shown { SW_SHOWNORMAL } else { SW_HIDE };
+    // SAFETY: as above.
+    if unsafe { ShellExecuteExW(&mut info) } == 0 {
+        // SAFETY: reads this thread's last error.
+        let code = unsafe { GetLastError() };
+        return Err(if code == ERROR_CANCELLED {
+            "cancelled".to_owned()
+        } else {
+            std::io::Error::from_raw_os_error(code as i32).to_string()
+        });
+    }
+    if info.hProcess.is_null() {
+        return Err("no process".to_owned());
+    }
+    let mut code = 1u32;
+    // SAFETY: the handle ShellExecuteExW gave, waited on, read and closed once.
+    unsafe {
+        WaitForSingleObject(info.hProcess, INFINITE);
+        GetExitCodeProcess(info.hProcess, &mut code);
+        CloseHandle(info.hProcess);
+    }
+    Ok(code)
+}
+
+/// Whether Windows lacks `AddDllDirectory` (kernel32's): a Windows 7 SP1 without Microsoft's
+/// update KB3063858 (or KB2533623, or the SHA-2 update KB4474419, which bring it too). The yt-dlp
+/// built for Windows 7 can't start without it (mdm_tools' `winupdate`).
+pub fn dll_directories_missing() -> bool {
+    use windows_sys::Win32::System::LibraryLoader::{GetModuleHandleW, GetProcAddress};
+    let name: Vec<u16> = "kernel32.dll".encode_utf16().chain(Some(0)).collect();
+    // SAFETY: a NUL-terminated name; kernel32 is loaded in every process, and its handle isn't
+    // released (GetModuleHandleW takes no reference).
+    let kernel32 = unsafe { GetModuleHandleW(name.as_ptr()) };
+    if kernel32.is_null() {
+        return false;
+    }
+    // SAFETY: a loaded module's handle and a NUL-terminated ANSI name; the address is only
+    // compared, never called.
+    unsafe { GetProcAddress(kernel32, c"AddDllDirectory".as_ptr().cast()) }.is_none()
+}
+
+/// Whether Windows itself is 64-bit, whatever this program's build (a 32-bit MDM on 64-bit
+/// Windows runs under WOW64).
+pub fn windows_is_64_bit() -> bool {
+    if cfg!(target_pointer_width = "64") {
+        return true;
+    }
+    use windows_sys::Win32::System::Threading::{GetCurrentProcess, IsWow64Process};
+    let mut wow64 = 0;
+    // SAFETY: the current process's pseudo handle, and a BOOL to write.
+    unsafe { IsWow64Process(GetCurrentProcess(), &mut wow64) != 0 && wow64 != 0 }
+}
+
 /// Why MDM can't connect (#2545, netcheck.rs): what Windows says about this computer's security
 /// programs and its firewall's rules. Every query only reads, except
 /// [`netcheck::disable_block_rules`], which the elevated `--firewall-unblock` helper alone calls.
@@ -12294,55 +12373,6 @@ pub mod netcheck {
             done.push(r.name);
         }
         Ok(done)
-    }
-
-    /// Starts `exe` with `arg` elevated (Windows' admin prompt) and waits for it: its exit code,
-    /// or why it didn't run (the prompt answered No: "cancelled").
-    pub fn run_elevated(exe: &Path, arg: &str) -> Result<u32, String> {
-        use std::mem::{size_of, zeroed};
-        use std::os::windows::ffi::OsStrExt;
-        use windows_sys::Win32::Foundation::{CloseHandle, ERROR_CANCELLED, GetLastError};
-        use windows_sys::Win32::System::Threading::{
-            GetExitCodeProcess, INFINITE, WaitForSingleObject,
-        };
-        use windows_sys::Win32::UI::Shell::{
-            SEE_MASK_NOASYNC, SEE_MASK_NOCLOSEPROCESS, SHELLEXECUTEINFOW, ShellExecuteExW,
-        };
-        use windows_sys::Win32::UI::WindowsAndMessaging::SW_HIDE;
-        let wide = |s: &std::ffi::OsStr| -> Vec<u16> { s.encode_wide().chain(Some(0)).collect() };
-        let file = wide(exe.as_os_str());
-        let verb = wide("runas".as_ref());
-        let params = wide(arg.as_ref());
-        // SAFETY: every field admits zero; the strings are NUL-terminated and outlive the call;
-        // the process handle, when one comes back, is waited on and closed below.
-        let mut info: SHELLEXECUTEINFOW = unsafe { zeroed() };
-        info.cbSize = size_of::<SHELLEXECUTEINFOW>() as u32;
-        info.fMask = SEE_MASK_NOCLOSEPROCESS | SEE_MASK_NOASYNC;
-        info.lpVerb = verb.as_ptr();
-        info.lpFile = file.as_ptr();
-        info.lpParameters = params.as_ptr();
-        info.nShow = SW_HIDE;
-        // SAFETY: as above.
-        if unsafe { ShellExecuteExW(&mut info) } == 0 {
-            // SAFETY: reads this thread's last error.
-            let code = unsafe { GetLastError() };
-            return Err(if code == ERROR_CANCELLED {
-                "cancelled".to_owned()
-            } else {
-                std::io::Error::from_raw_os_error(code as i32).to_string()
-            });
-        }
-        if info.hProcess.is_null() {
-            return Err("no process".to_owned());
-        }
-        let mut code = 1u32;
-        // SAFETY: the handle ShellExecuteExW gave, waited on, read and closed once.
-        unsafe {
-            WaitForSingleObject(info.hProcess, INFINITE);
-            GetExitCodeProcess(info.hProcess, &mut code);
-            CloseHandle(info.hProcess);
-        }
-        Ok(code)
     }
 
     /// Opens Windows' "Allow an app through Windows Firewall" page (Control Panel's Windows

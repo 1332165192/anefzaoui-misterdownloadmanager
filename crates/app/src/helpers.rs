@@ -293,6 +293,7 @@ impl Offer {
             && !self.have.of(t)
             && !self.installing(t)
             && has_own(t)
+            && !(t == Tool::YtDlp && crate::winupdate::needed())
     }
 
     /// Install MDM's own copy of `t` in the background (`mdm_tools::autoupdate::install_own`:
@@ -402,7 +403,16 @@ impl Offer {
         // The column of the rows' buttons and states, as wide as the widest Install in this
         // language (#192).
         let rows = self.rows();
-        let labels: Vec<&str> = rows.iter().map(|t| install_label(*t)).collect();
+        let mut labels: Vec<&str> = rows.iter().map(|t| install_label(*t)).collect();
+        // Windows 7 without the update its yt-dlp needs: yt-dlp's row offers that instead.
+        let update_row = crate::winupdate::needed();
+        if update_row {
+            labels.push(crate::winupdate::button_label());
+            if crate::winupdate::busy() {
+                ui.ctx()
+                    .request_repaint_after(std::time::Duration::from_millis(250));
+            }
+        }
         let trail = labels
             .iter()
             .map(|l| winui::button_fit_width(&p, l, 110.0, 200.0))
@@ -412,6 +422,17 @@ impl Offer {
         let mut y = ROWS_TOP;
         for (k, t) in rows.iter().copied().enumerate() {
             let (icon, name, what) = row_text(t, self.dir.as_deref());
+            let update_here = update_row && t == Tool::YtDlp && !self.installing(t);
+            let (what, what_color) = if update_here {
+                let color = if crate::winupdate::failed() {
+                    winui::ERROR()
+                } else {
+                    muted
+                };
+                (crate::winupdate::status(), color)
+            } else {
+                (what, muted)
+            };
             icon.image(true)
                 .paint_at(ui, r(o, 22.0, y + 2.0, 32.0, 32.0));
             let name_rc = winui::text_font(
@@ -430,13 +451,30 @@ impl Offer {
                 o.x + 68.0,
                 o.y + y + 29.0,
                 &what,
-                muted,
+                what_color,
                 o.x + trail_x - 12.0,
                 14.0,
                 ("helpers-what", k),
             );
-            // Its state, at the row's end: there, downloading, or its Install button.
-            if self.have.of(t) {
+            // Its state, at the row's end: the Windows update yt-dlp needs first (Windows 7),
+            // there, downloading, or its Install button.
+            if update_here {
+                let b = winui::button(
+                    ui,
+                    r(o, trail_x, y + 2.0, trail, 25.0),
+                    crate::winupdate::button_label(),
+                    if crate::winupdate::offerable() {
+                        ButtonKind::Normal
+                    } else {
+                        ButtonKind::Disabled
+                    },
+                    false,
+                    None,
+                );
+                if b.clicked() {
+                    crate::winupdate::start(rt, ui.ctx());
+                }
+            } else if self.have.of(t) {
                 // i18n: the first start's video helpers: beside a helper that is there already (MDM's own copy or the system's)
                 let there = crate::i18n::t("Installed");
                 // A drawn check before it (#2008), the same on every system.
@@ -1351,7 +1389,19 @@ impl Programs {
             // up to date, #452, #571), or installed where there is none yet (#1801).
             let own_button =
                 OwnButton::of(mine, found.map(mdm_tools::Installed::is_system), has_own);
+            // Windows 7 without the update its yt-dlp needs: yt-dlp's row says so and offers it
+            // in place of MDM's own copy, unless another program is the one in use.
+            let update_here = h == Helper::YtDlp
+                && crate::winupdate::needed()
+                && !mine
+                && !found.is_some_and(mdm_tools::Installed::is_system)
+                && !downloading;
+            if update_here && crate::winupdate::busy() {
+                ui.ctx()
+                    .request_repaint_after(std::time::Duration::from_millis(250));
+            }
             let status = match (too_old, found) {
+                _ if update_here => crate::winupdate::status_short(),
                 _ if downloading => downloading_own(self.dir.as_deref(), tool_of(h)),
                 _ if checking => {
                     // i18n: Video helpers: a program just chosen is being checked
@@ -1404,7 +1454,11 @@ impl Programs {
                 o.x + INSET,
                 y + 36.0,
                 &status,
-                winui::MUTED(),
+                if update_here && crate::winupdate::failed() {
+                    winui::ERROR()
+                } else {
+                    winui::MUTED()
+                },
                 o.x + 486.0,
                 false,
                 Some(h.name()),
@@ -1421,7 +1475,11 @@ impl Programs {
             };
             self.update_row(ui, &p, o, y, name_end, tool_of(h), updates, rt);
             let busy = self.busy();
-            let own_label = own_button.label(tool_of(h));
+            let own_label = if update_here {
+                crate::winupdate::button_label()
+            } else {
+                own_button.label(tool_of(h))
+            };
             // As wide as their labels in this language (#192), side by side from the left.
             let [other_at, own_at] = winui::button_row_from_left(
                 &p,
@@ -1480,7 +1538,13 @@ impl Programs {
                 ui,
                 r(o, own_at.0, y - o.y + 46.0, own_at.1, 21.0),
                 own_label,
-                if own_button != OwnButton::Off && !busy {
+                if update_here {
+                    if crate::winupdate::offerable() {
+                        ButtonKind::Normal
+                    } else {
+                        ButtonKind::Disabled
+                    }
+                } else if own_button != OwnButton::Off && !busy {
                     ButtonKind::Normal
                 } else {
                     ButtonKind::Disabled
@@ -1500,7 +1564,9 @@ impl Programs {
                     ),
                 );
             }
-            if own_b.clicked()
+            if update_here && own_b.clicked() {
+                crate::winupdate::start(rt, ui.ctx());
+            } else if own_b.clicked()
                 && let Some(dir) = self.dir.clone()
             {
                 match own_button {

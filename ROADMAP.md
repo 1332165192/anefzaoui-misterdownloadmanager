@@ -3056,6 +3056,9 @@ These ship in a later version, when they're ready.
 - ✅ Windows 7: the first secure connection no longer waits 20 seconds to over a minute (Check for
   updates failed): servers are checked with Mozilla's roots first, Windows' only for what those
   can't vouch for ([#2659](https://github.com/anefzaoui/misterdownloadmanager/issues/2659))
+- ✅ Windows 7: MDM installs the Windows update its yt-dlp needs (KB3063858, Microsoft's own
+  package, checked against a pinned SHA-256, with Windows' installer and administrator prompt)
+  where it's missing, from the first start, Helpers and Download video ([#2657](https://github.com/anefzaoui/misterdownloadmanager/issues/2657))
 - ✅ Windows 7: yt-dlp for video pages, built for Windows 7 from yt-dlp's source, with QuickJS for
   YouTube, installed and kept up to date only as MDM's signed list names them; the first start,
   Helpers and Download video offer it there again

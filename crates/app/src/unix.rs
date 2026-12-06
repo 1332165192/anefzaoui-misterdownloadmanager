@@ -7636,3 +7636,8 @@ pub fn network_state() -> Option<crate::metered::NetState> {
         network,
     })
 }
+
+/// Windows 7's missing `AddDllDirectory` (win32.rs): not needed here, nothing is missing.
+pub fn dll_directories_missing() -> bool {
+    false
+}
