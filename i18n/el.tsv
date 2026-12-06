@@ -10521,6 +10521,8 @@ extension	All	Όλες
 #. the trailing ... means it is still going on: keep it
 #, machine
 extension	All qualities and subtitles...	Όλες οι ποιότητες και οι υπότιτλοι...
+#, machine
+extension	Allow on all sites	Να επιτρέπεται σε όλους τους ιστότοπους
 #. text in the browser extension
 #. choice under Send downloads to: an MDM running on another computer of the network, such as a home server; keep the name Mister Download Manager as it is
 #, machine
@@ -11278,6 +11280,8 @@ extension	The {count} finished downloads go off the list. Their files stay where
 #. note at the top of the list in the Downloads tab of the toolbar button's popup (the list of Mister Download Manager's newest downloads) when downloads go to another Mister Download Manager (a server): the buttons that need the file on this computer are not offered; keep the name Mister Download Manager as it is
 #, machine
 extension	These are the downloads of the Mister Download Manager at {server}. Open their files there.	Αυτές είναι οι λήψεις του Mister Download Manager στο {server}. Ανοίξτε τα αρχεία τους εκεί.
+#, machine
+extension	This browser doesn't let Mister Download Manager read web sites yet, so their downloads stay with the browser.	Αυτό το πρόγραμμα περιήγησης δεν επιτρέπει ακόμα στο Mister Download Manager να διαβάζει ιστότοπους, οπότε οι λήψεις τους μένουν στο πρόγραμμα περιήγησης.
 #. text in the browser extension
 #. why a download stayed with the browser: the app's Options don't capture downloads from this browser (its box is unticked in the list of browsers)
 #, machine

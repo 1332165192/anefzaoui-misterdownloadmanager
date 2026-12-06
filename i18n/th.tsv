@@ -10497,6 +10497,8 @@ extension	All	ทั้งหมด
 #. the trailing ... means it is still going on: keep it
 #, machine
 extension	All qualities and subtitles...	ทุกคุณภาพและคำบรรยาย...
+#, machine
+extension	Allow on all sites	อนุญาตในทุกไซต์
 #. text in the browser extension
 #. choice under Send downloads to: an MDM running on another computer of the network, such as a home server; keep the name Mister Download Manager as it is
 #, machine
@@ -11254,6 +11256,8 @@ extension	The {count} finished downloads go off the list. Their files stay where
 #. note at the top of the list in the Downloads tab of the toolbar button's popup (the list of Mister Download Manager's newest downloads) when downloads go to another Mister Download Manager (a server): the buttons that need the file on this computer are not offered; keep the name Mister Download Manager as it is
 #, machine
 extension	These are the downloads of the Mister Download Manager at {server}. Open their files there.	นี่คือรายการดาวน์โหลดของ Mister Download Manager ที่ {server} เปิดไฟล์ที่นั่น
+#, machine
+extension	This browser doesn't let Mister Download Manager read web sites yet, so their downloads stay with the browser.	เบราว์เซอร์นี้ยังไม่อนุญาตให้ Mister Download Manager อ่านเว็บไซต์ การดาวน์โหลดจากเว็บไซต์เหล่านั้นจึงยังอยู่กับเบราว์เซอร์
 #. text in the browser extension
 #. why a download stayed with the browser: the app's Options don't capture downloads from this browser (its box is unticked in the list of browsers)
 #, machine

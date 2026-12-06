@@ -8361,6 +8361,9 @@ extension	All	All
 #. the trailing ... means it is still going on: keep it
 extension	All qualities and subtitles...	All qualities and subtitles...
 #. text in the browser extension
+#. button after popup_access in the toolbar button's popup: the browser then asks the user to let the extension read every web site (its access to their pages, cookies and downloads)
+extension	Allow on all sites	Allow on all sites
+#. text in the browser extension
 #. choice under Send downloads to: an MDM running on another computer of the network, such as a home server; keep the name Mister Download Manager as it is
 extension	Another Mister Download Manager (a server)	Another Mister Download Manager (a server)
 #. text in the browser extension
@@ -8934,6 +8937,9 @@ extension	The {count} finished downloads go off the list. Their files stay where
 #. text in the browser extension
 #. note at the top of the list in the Downloads tab of the toolbar button's popup (the list of Mister Download Manager's newest downloads) when downloads go to another Mister Download Manager (a server): the buttons that need the file on this computer are not offered; keep the name Mister Download Manager as it is
 extension	These are the downloads of the Mister Download Manager at {server}. Open their files there.	These are the downloads of the Mister Download Manager at {server}. Open their files there.
+#. text in the browser extension
+#. one line at the top of the toolbar button's popup when the extension isn't allowed to read all web sites (older Firefox asks for it after the install; or the user limited the extension's site access); followed by the button popup_access_allow; keep the name Mister Download Manager as it is
+extension	This browser doesn't let Mister Download Manager read web sites yet, so their downloads stay with the browser.	This browser doesn't let Mister Download Manager read web sites yet, so their downloads stay with the browser.
 #. text in the browser extension
 #. why a download stayed with the browser: the app's Options don't capture downloads from this browser (its box is unticked in the list of browsers)
 extension	This browser isn't ticked in Options → General.	This browser isn't ticked in Options → General.

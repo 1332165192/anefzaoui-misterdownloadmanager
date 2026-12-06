@@ -10534,6 +10534,8 @@ extension	All	सभी
 #. the trailing ... means it is still going on: keep it
 #, machine
 extension	All qualities and subtitles...	सभी गुणवत्ताएँ और उपशीर्षक...
+#, machine
+extension	Allow on all sites	सभी साइटों पर अनुमति दें
 #. text in the browser extension
 #. choice under Send downloads to: an MDM running on another computer of the network, such as a home server; keep the name Mister Download Manager as it is
 #, machine
@@ -11291,6 +11293,8 @@ extension	The {count} finished downloads go off the list. Their files stay where
 #. note at the top of the list in the Downloads tab of the toolbar button's popup (the list of Mister Download Manager's newest downloads) when downloads go to another Mister Download Manager (a server): the buttons that need the file on this computer are not offered; keep the name Mister Download Manager as it is
 #, machine
 extension	These are the downloads of the Mister Download Manager at {server}. Open their files there.	ये {server} पर मौजूद Mister Download Manager के डाउनलोड हैं। उनकी फ़ाइलें वहीं खोलें।
+#, machine
+extension	This browser doesn't let Mister Download Manager read web sites yet, so their downloads stay with the browser.	यह ब्राउज़र अभी Mister Download Manager को वेबसाइटें पढ़ने नहीं देता, इसलिए उनके डाउनलोड ब्राउज़र में ही रहते हैं।
 #. text in the browser extension
 #. why a download stayed with the browser: the app's Options don't capture downloads from this browser (its box is unticked in the list of browsers)
 #, machine

@@ -10491,6 +10491,8 @@ extension	All	همه
 #. command in the menu of the download button over a video: opens the app's Download video window, with every quality and the subtitles
 #. the trailing ... means it is still going on: keep it
 extension	All qualities and subtitles...	همه کیفیت‌ها و زیرنویس‌ها...
+#, machine
+extension	Allow on all sites	اجازه در همه سایت‌ها
 #. text in the browser extension
 #. choice under Send downloads to: an MDM running on another computer of the network, such as a home server; keep the name Mister Download Manager as it is
 #, machine
@@ -11233,6 +11235,8 @@ extension	The {count} finished downloads go off the list. Their files stay where
 #. note at the top of the list in the Downloads tab of the toolbar button's popup (the list of Mister Download Manager's newest downloads) when downloads go to another Mister Download Manager (a server): the buttons that need the file on this computer are not offered; keep the name Mister Download Manager as it is
 #, machine
 extension	These are the downloads of the Mister Download Manager at {server}. Open their files there.	این‌ها بارگیری‌های Mister Download Manager در {server} هستند. فایل‌هایشان را آنجا باز کنید.
+#, machine
+extension	This browser doesn't let Mister Download Manager read web sites yet, so their downloads stay with the browser.	این مرورگر هنوز به Mister Download Manager اجازه نمی‌دهد وب‌سایت‌ها را بخواند، بنابراین بارگیری‌های آن‌ها در مرورگر می‌ماند.
 #. text in the browser extension
 #. why a download stayed with the browser: the app's Options don't capture downloads from this browser (its box is unticked in the list of browsers)
 #, machine

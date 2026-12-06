@@ -10105,6 +10105,8 @@ extension	All	所有
 #. the trailing ... means it is still going on: keep it
 #, machine
 extension	All qualities and subtitles...	所有画质和字幕...
+#, machine
+extension	Allow on all sites	在所有网站上允许
 #. text in the browser extension
 #. choice under Send downloads to: an MDM running on another computer of the network, such as a home server; keep the name Mister Download Manager as it is
 #, machine
@@ -10862,6 +10864,8 @@ extension	The {count} finished downloads go off the list. Their files stay where
 #. note at the top of the list in the Downloads tab of the toolbar button's popup (the list of Mister Download Manager's newest downloads) when downloads go to another Mister Download Manager (a server): the buttons that need the file on this computer are not offered; keep the name Mister Download Manager as it is
 #, machine
 extension	These are the downloads of the Mister Download Manager at {server}. Open their files there.	这些是 {server} 上的 Mister Download Manager 的下载。请在那里打开其文件。
+#, machine
+extension	This browser doesn't let Mister Download Manager read web sites yet, so their downloads stay with the browser.	此浏览器尚未允许 Mister Download Manager 读取网站，因此这些网站的下载仍留在浏览器中。
 #. text in the browser extension
 #. why a download stayed with the browser: the app's Options don't capture downloads from this browser (its box is unticked in the list of browsers)
 #, machine

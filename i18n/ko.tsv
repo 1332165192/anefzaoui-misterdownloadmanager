@@ -10530,6 +10530,8 @@ extension	All	모두
 #. the trailing ... means it is still going on: keep it
 #, machine
 extension	All qualities and subtitles...	모든 화질 및 자막...
+#, machine
+extension	Allow on all sites	모든 사이트에서 허용
 #. text in the browser extension
 #. choice under Send downloads to: an MDM running on another computer of the network, such as a home server; keep the name Mister Download Manager as it is
 #, machine
@@ -11287,6 +11289,8 @@ extension	The {count} finished downloads go off the list. Their files stay where
 #. note at the top of the list in the Downloads tab of the toolbar button's popup (the list of Mister Download Manager's newest downloads) when downloads go to another Mister Download Manager (a server): the buttons that need the file on this computer are not offered; keep the name Mister Download Manager as it is
 #, machine
 extension	These are the downloads of the Mister Download Manager at {server}. Open their files there.	이것은 {server}에 있는 Mister Download Manager의 다운로드입니다. 거기에서 파일을 여세요.
+#, machine
+extension	This browser doesn't let Mister Download Manager read web sites yet, so their downloads stay with the browser.	이 브라우저는 아직 Mister Download Manager가 웹사이트를 읽도록 허용하지 않으므로 해당 다운로드는 브라우저에 남습니다.
 #. text in the browser extension
 #. why a download stayed with the browser: the app's Options don't capture downloads from this browser (its box is unticked in the list of browsers)
 #, machine
