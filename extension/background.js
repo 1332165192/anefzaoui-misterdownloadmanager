@@ -3383,7 +3383,7 @@ function excludedHosts() {
 // says.
 function chromiumMajor() {
   const nav = globalThis.navigator || {};
-  const brand = ((nav.userAgentData && nav.userAgentData.brands) || []).find((b) => b.brand === "Chromium");
+  const brand = (nav.userAgentData?.brands || []).find((b) => b.brand === "Chromium");
   const ua = /\bChrom(?:e|ium)\/(\d+)\./.exec(nav.userAgent || "");
   return parseInt((brand && brand.version) || (ua && ua[1]) || "0", 10) || 0;
 }

@@ -85,6 +85,12 @@ $("access-allow").addEventListener("click", () => {
   Promise.resolve(asked)
     .catch(() => false)
     .then(() => showAccess());
+  // Firefox shows its permission prompt only once the add-on's popup has closed (seen in ESR 115
+  // on Windows 7: the button seemed to do nothing until the popup went away). So the popup closes
+  // itself right after asking; the prompt comes up at once. Not when the page is a tab (the tests
+  // open it so), nor where the browser has no such list of views.
+  const popups = ext.extension?.getViews?.({ type: "popup" }) ?? [];
+  if (popups.includes(window)) window.close();
 });
 if (ext.permissions && ext.permissions.onAdded) {
   ext.permissions.onAdded.addListener(showAccess);
