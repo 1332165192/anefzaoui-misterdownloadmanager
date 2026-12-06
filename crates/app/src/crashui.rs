@@ -46,8 +46,9 @@ pub fn monitor_main(m: MonitorArgs) -> eframe::Result {
     let (tx, rx) = channel();
     {
         let (socket, data, tx, failed) = (m.socket.clone(), m.data.clone(), tx.clone(), tx.clone());
+        let parent = m.parent;
         std::thread::spawn(move || {
-            if let Err(e) = monitor::serve(&socket, &data, tx) {
+            if let Err(e) = monitor::serve(&socket, &data, parent, tx) {
                 // The app can't connect: say so, rather than waiting beside it as a second
                 // process that can never report anything.
                 let _ = failed.send(Event::ServeFailed(e));

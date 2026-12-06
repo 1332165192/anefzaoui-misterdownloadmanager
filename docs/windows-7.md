@@ -75,8 +75,9 @@ they are. **Not now** keeps the Windows 7 copy, and it isn't asked again.
   Windows 7 are Chrome 109 and Firefox ESR 115: the extension can't be added there yet. Add
   downloads with **Add URL**, the clipboard or the drop target
   ([Adding downloads](adding-downloads.md)).
-- **Crash reports:** not yet on Windows 7. MDM's crash monitor talks to MDM over a kind of local
-  connection Windows 7 doesn't have; everything else works without it.
+- **Crash reports** work as elsewhere ([Crash reports](crash-reports.md)). MDM and its crash
+  monitor meet on a connection inside the computer (127.0.0.1) that only MDM can use, as Windows 7
+  lacks the kind of local connection they use on Windows 10 and 11.
 - **Share and metered connections:** Windows 7 has no share sheet, so Share... isn't offered there,
   and it doesn't tell programs whether a connection is metered, so MDM doesn't pause sharing
   torrents on one.
