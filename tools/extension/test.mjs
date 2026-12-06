@@ -7748,6 +7748,101 @@ const until = async (what, ms, check) => {
   ok("the colours worked out for browsers without color-mix()");
 }
 
+// Chrome 109 (Windows 7's last) stops the service worker 30 seconds after it started, whatever it
+// does, unless a native messaging port is open: a download handed over then holds a port to the
+// host (one it never writes to) while the app is asked, from the moment the worker is 15 seconds
+// old, and lets it go 3 seconds after the last job ended. A young worker's quick job, a background
+// page (Firefox) and a browser without the host need none.
+{
+  const realNow = Date.now;
+  let offset = 0;
+  class Clock extends Date {
+    static now() {
+      return realNow() + offset;
+    }
+  }
+  const sw = { version: "0.2.5", background: { service_worker: "background.js" } };
+  // The ports opened, each with what was written to it and whether it was closed.
+  const watch = (api, { fail = false } = {}) => {
+    const ports = [];
+    api.runtime.connectNative = (name) => {
+      const port = { name, posted: 0, closed: false, gone: [], heard: [] };
+      ports.push(port);
+      // `fail`: the first port (the job's, opened as the download comes) goes at once.
+      if (fail && ports.length === 1) setTimeout(() => port.gone.forEach((f) => f()), 1);
+      return {
+        onMessage: { addListener: (f) => port.heard.push(f) },
+        onDisconnect: { addListener: (f) => port.gone.push(f) },
+        // Answered as sendNativeMessage answers (the popup's list, the toolbar button's count).
+        postMessage: (m) => {
+          port.posted++;
+          api.runtime.sendNativeMessage(name, m).then((r) => setTimeout(() => port.heard.forEach((f) => f(JSON.parse(JSON.stringify(r)))), 1));
+        },
+        disconnect: () => (port.closed = true),
+      };
+    };
+    return () => ports.filter((p) => p.posted === 0);
+  };
+  const slow = () => new Promise((r) => setTimeout(() => r({ ok: true }), 150));
+  const hand = (listeners, id) => listeners.determining({ id, url: `https://x/${id}.zip`, filename: `${id}.zip` }, () => {});
+
+  // An old worker: the port at once, kept while the app answers, let go after it.
+  {
+    offset = 0;
+    const { api, calls, listeners } = fakeApi({ firefox: false, manifest: sw, reply: slow });
+    const silent = watch(api);
+    load(api, false, { Date: Clock });
+    offset = 20000;
+    hand(listeners, 801);
+    // Opened as the job starts, before the app (answering in 150 ms) was asked.
+    assert.equal(silent().length, 1, "an old worker holds a port while the app is asked");
+    assert.equal(silent()[0].name, "com.misterdownloadmanager.host", "to the host");
+    assert.equal(natives(calls).length, 0, "before the app answered");
+    await until("the download handed over", 10000, () => natives(calls).length === 1);
+    const answered = Date.now();
+    assert.equal(silent()[0].closed, false, "open while the job ran");
+    // Let go AWAKE_GRACE (3 s) after the last job, not before (the popup's list asks every second).
+    await until("the port let go", 15000, () => silent()[0].closed);
+    assert.ok(Date.now() - answered >= 2500, `kept a moment after the job (${Date.now() - answered} ms)`);
+    assert.equal(silent().length, 1, "one port for the job");
+  }
+  // A young worker's quick job: no port.
+  {
+    offset = 0;
+    const { api, calls, listeners } = fakeApi({ firefox: false, manifest: sw });
+    const silent = watch(api);
+    load(api, false, { Date: Clock });
+    hand(listeners, 802);
+    await until("handed over", 10000, () => natives(calls).length === 1);
+    await settle();
+    assert.equal(silent().length, 0, "a young worker's quick job needs no port");
+  }
+  // Firefox's background page (no service worker): never stopped like that, no port.
+  {
+    offset = 0;
+    const { api, calls, listeners } = fakeApi({ firefox: true, reply: slow });
+    const silent = watch(api);
+    load(api, true, { Date: Clock });
+    offset = 60000;
+    listeners.created({ id: 803, url: "https://x/803.zip", filename: "C:\\dl\\803.zip", mime: "application/zip", fileSize: 1000, totalBytes: 1000, state: "in_progress" });
+    await until("handed over", 10000, () => natives(calls).length === 1);
+    assert.equal(silent().length, 0, "a background page holds no port");
+  }
+  // No host to hold (the port goes at once): the job goes on as before, nothing said of it.
+  {
+    offset = 0;
+    const { api, calls, listeners } = fakeApi({ firefox: false, manifest: sw, reply: slow });
+    const silent = watch(api, { fail: true });
+    load(api, false, { Date: Clock });
+    offset = 20000;
+    hand(listeners, 804);
+    await until("handed over without the port", 10000, () => natives(calls).length === 1);
+    assert.ok(silent().length >= 1 && silent()[0].gone.length > 0, "tried");
+    assert.ok(!calls.some((c) => c[0] === "badge" && c[1] === "!"), "no problem said for it");
+  }
+  offset = 0;
+  ok("Chrome 109: a native port keeps the worker up while a download is handed over, and only then");
+}
 assert.deepEqual(complaints, [], "nothing written to the console as an error or warning");
 
 console.log(`extension: ${passed} checks passed`);

@@ -150,8 +150,11 @@ async function noteLinksNotice(result) {
 }
 
 // A download (`kind`, one of REMOTE_ADD) for MDM: to the other MDM when one is chosen, else to
-// this computer's. Never throws.
-async function download(kind, message) {
+// this computer's. Never throws. The worker stays up meanwhile (`awake`).
+function download(kind, message) {
+  return awake(sendDownload(kind, message));
+}
+async function sendDownload(kind, message) {
   const prev = await readStatus();
   if (prev && prev.notice) {
     status = { ...prev, notice: "" };
@@ -461,6 +464,83 @@ function closeHostPort() {
   }
 }
 
+// ---- staying up while there is work (Chrome before 110) ------------------------------------
+
+// Chrome 110 and later keep the service worker running while it works: each call into the
+// browser resets its 30-second idle timer. Chrome and Edge 109 (Windows 7's and 8.1's last, and
+// the forks on it: Supermium, Thorium) stop it 30 seconds after it started, whatever it does:
+// there, neither calls, nor events (an alarm, a message, storage.onChanged), nor an offscreen
+// document's messages count, only an open native messaging port (Chrome 105 and later) or a
+// native message waiting for its answer (measured in Chromium 109). A job that must not be cut
+// halfway (a download handed over, from the browser's event to the app's answer; a request to
+// another MDM; the popup's list) holds a port to the host while it runs. The host then waits for
+// a message that never comes, doing nothing. The port is opened only when the job could reach
+// the 30 seconds: from the moment the worker is AWAKE_AGE old, or once the job has run
+// AWAKE_AFTER; it closes AWAKE_GRACE after the last job ended (the popup's list asks every
+// second). A background page (Firefox) is never stopped like that, and Safari has no port: the
+// job runs as it is. What must outlast the worker anyway (the rules, the status, the pause, the
+// running count, a tab's media) is in storage; a download the worker didn't answer goes on as the
+// browser's own, so nothing is lost.
+const STARTED = Date.now();
+const AWAKE_AGE = 15000;
+const AWAKE_AFTER = 10000;
+const AWAKE_GRACE = 3000;
+const KEEP_AWAKE = (() => {
+  try {
+    const background = ext.runtime.getManifest().background || {};
+    return Boolean(background.service_worker) && !SAFARI && typeof ext.runtime.connectNative === "function";
+  } catch {
+    return false;
+  }
+})();
+let awakeJobs = 0;
+let awakePort = null;
+let awakeRelease = null;
+
+function holdAwake() {
+  if (awakeRelease) clearTimeout(awakeRelease);
+  awakeRelease = null;
+  if (awakePort || !awakeJobs) return;
+  try {
+    const port = ext.runtime.connectNative(HOST);
+    awakePort = port;
+    // Gone (no host here, it stopped): the jobs go on without it; the next job tries again.
+    port.onDisconnect.addListener(() => {
+      void ext.runtime.lastError;
+      if (awakePort === port) awakePort = null;
+    });
+  } catch {
+    awakePort = null;
+  }
+}
+
+function releaseAwake() {
+  awakeRelease = null;
+  if (awakeJobs) return;
+  const port = awakePort;
+  awakePort = null;
+  try {
+    if (port) port.disconnect();
+  } catch {
+    // Already gone.
+  }
+}
+
+// `job` (a promise) with the worker kept up until it settles; the same promise's result.
+function awake(job) {
+  if (!KEEP_AWAKE) return job;
+  awakeJobs++;
+  const wait = Math.min(AWAKE_AFTER, Math.max(0, AWAKE_AGE - (Date.now() - STARTED)));
+  // An old worker: the port at once (Chrome 109 may stop it any moment now).
+  const hold = wait ? setTimeout(holdAwake, wait) : (holdAwake(), null);
+  const done = () => {
+    if (hold) clearTimeout(hold);
+    awakeJobs = Math.max(0, awakeJobs - 1);
+    if (!awakeJobs && awakePort && !awakeRelease) awakeRelease = setTimeout(releaseAwake, AWAKE_GRACE);
+  };
+  return Promise.resolve(job).finally(done);
+}
+
 // A download's place in the popup's filters (mdm_ipc::api::recent_filter).
 function recentFilterOf(status) {
   return { Downloading: "running", Complete: "done", Error: "failed" }[status] || null;
@@ -571,7 +651,10 @@ function watchRecent(now = true) {
   recentTimer = setTimeout(recentTick, now ? 0 : recentPorts.size ? RECENT_EVERY : BADGE_EVERY);
 }
 
-async function recentTick() {
+function recentTick() {
+  return awake(recentRound());
+}
+async function recentRound() {
   recentTimer = null;
   if (recentBusy) return watchRecent(false);
   recentBusy = true;
@@ -3190,16 +3273,19 @@ if (SAFARI) {
   // asks the address once more: a form's download is posted again with its body).
   ext.downloads.onDeterminingFilename.addListener((item, suggest) => {
     const url = item.finalUrl || item.url;
-    candidate(item, url)
-      .then(async (c) => {
-        const taken =
-          Boolean(c && c.name && !c.left) && (await offer(item, url, c.name, addressNamed(item, url, c.name)));
-        if (taken) return drop(item);
-        // The browser goes on first; why is said after.
-        noName(suggest);
-        leftAlone(c, item, url);
-      })
-      .catch(() => noName(suggest));
+    // The worker kept up until the app answered (Chrome 109 would stop it at 30 seconds).
+    awake(
+      candidate(item, url)
+        .then(async (c) => {
+          const taken =
+            Boolean(c && c.name && !c.left) && (await offer(item, url, c.name, addressNamed(item, url, c.name)));
+          if (taken) return drop(item);
+          // The browser goes on first; why is said after.
+          noName(suggest);
+          leftAlone(c, item, url);
+        })
+        .catch(() => noName(suggest)),
+    );
     return true; // suggest() comes later
   });
 } else {
@@ -3988,7 +4074,7 @@ async function menuClicked(info, tab) {
     if (!reply.notice && (!reply.ok || reply.left)) explain(reply.ok ? "too-large" : reply.why);
   }
 }
-ext.contextMenus.onClicked.addListener(menuClicked);
+ext.contextMenus.onClicked.addListener((info, tab) => awake(menuClicked(info, tab)).catch(() => {}));
 
 // ---- install, start, the toolbar popup ------------------------------------------------------
 
