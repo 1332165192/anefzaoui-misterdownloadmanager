@@ -19,6 +19,9 @@ import { ROOT, gitVersionCode, workspaceVersion } from "./toolchain.mjs";
 
 /** Play's limit for one language's release notes. */
 const PLAY_LIMIT = 500;
+// The Play edition refuses YouTube and its video hosts (crates/remote/src/edition.rs).
+// Its bundled yt-dlp changes are omitted from the store notes as well.
+const PLAY_EXCLUDED = /\b(?:youtube|youtu\.be|googlevideo\.com|(?:built[- ]in|bundled)\s+yt-dlp)\b/i;
 
 /** The lines of CHANGELOG.md's section for `version`, and which heading it was. */
 export function changelogSection(text, version) {
@@ -44,10 +47,8 @@ export function entryTitle(entry) {
       .replace(/\s+/g, " ")
       .trim();
   const bold = entry.match(/^\*\*(.+?)\*\*/);
-  let title = bold ? plain(bold[1]) : plain(entry).split(/(?<=[.!?])\s/)[0];
-  title = title.replace(/[:.]\s*$/, "");
-  if (title.length > 120) title = `${title.slice(0, 117).replace(/\s+\S*$/, "")}...`;
-  return title;
+  const title = bold ? plain(bold[1]) : plain(entry).split(/(?<=[.!?])\s/)[0];
+  return title.replace(/[:.]\s*$/, "");
 }
 
 /** The section's top-level entries (`- ` at the start of a line, with their wrapped lines). */
@@ -71,11 +72,11 @@ export function releaseNotes(changelog, version) {
   if (!section) return { heading: null, notes: "- Fixes and improvements" };
   const all = entries(section.lines);
   const androidOnes = all.filter((e) => e.android || /\bandroid\b/i.test(e.text));
-  const picked = (androidOnes.length ? androidOnes : all).map((e) => `- ${entryTitle(e.text)}`);
   const kept = [];
-  for (const line of picked) {
-    if ([...kept, line].join("\n").length > PLAY_LIMIT) break;
-    kept.push(line);
+  for (const { text } of androidOnes.length ? androidOnes : all) {
+    if (PLAY_EXCLUDED.test(text.replace(/[*_`]/g, ""))) continue;
+    const line = `- ${entryTitle(text)}`;
+    if ([...kept, line].join("\n").length <= PLAY_LIMIT) kept.push(line);
   }
   return { heading: section.heading, notes: kept.length ? kept.join("\n") : "- Fixes and improvements" };
 }

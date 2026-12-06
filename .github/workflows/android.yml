@@ -173,6 +173,11 @@ jobs:
       - name: Design tokens
         run: python3 -I tools/android/phone-tokens.py --check
 
+      # The Play release notes built from CHANGELOG.md (release-meta.mjs): Play's limit, whole
+      # entries only, nothing the Play edition doesn't do (#2552).
+      - name: Play release notes
+        run: node --test tools/android/release-meta.test.mjs
+
       - name: Rust for Android
         run: |
           rustup show active-toolchain || rustup toolchain install
