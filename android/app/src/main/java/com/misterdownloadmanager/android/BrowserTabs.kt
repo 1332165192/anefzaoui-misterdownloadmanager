@@ -223,6 +223,7 @@ class BrowserTab(val private: Boolean, var url: String, var title: String = "") 
         sslError = null
         tappedRedirect = false
         redirectsLogged.clear()
+        appLinkBack.pageStarted(address, SystemClock.elapsedRealtime())
     }
 
     /**
@@ -269,22 +270,39 @@ class BrowserTab(val private: Boolean, var url: String, var title: String = "") 
     /**
      * An intent: link that wasn't opened: its web fallback (`S.browser_fallback_url`), when it is
      * an http(s) address, loads in the tab, as Chrome does (#2608). Nothing is launched here.
+     * Whether it went there.
      */
-    fun intentFallback(view: WebView, url: String) {
-        if (!url.startsWith("intent:")) return
+    fun intentFallback(view: WebView, url: String): Boolean {
+        if (!url.startsWith("intent:")) return false
         val fallback = try {
             Intent.parseUri(url, Intent.URI_INTENT_SCHEME).getStringExtra("browser_fallback_url")
         } catch (e: Exception) {
             null
-        } ?: return
+        } ?: return false
         val f = Uri.parse(fallback)
         val host = f.host?.lowercase()
-        if (f.scheme?.lowercase() !in setOf("http", "https") || host.isNullOrEmpty()) return
+        if (f.scheme?.lowercase() !in setOf("http", "https") || host.isNullOrEmpty()) return false
         // Never to an app-redirect service (it would only try the app again), nor the page
         // itself again (a page that sends itself to the app at every load).
-        if (AppRedirects.isRedirect(host, f.path) || fallback == view.url) return
+        if (AppRedirects.isRedirect(host, f.path) || fallback == view.url) return false
         logRedirect("went to its web fallback", host)
         view.post { view.loadUrl(fallback) }
+        return true
+    }
+
+    /** The "open in app" bounce behind the page shown ([AppLinkBack], #2621). */
+    private val appLinkBack = AppLinkBack()
+
+    /**
+     * The page tried an app by itself, nothing opened it and it has no web fallback: when a
+     * redirect (or the page before, by itself) brought the tab here a moment ago, the tab goes
+     * back to the page the person was on, as Chrome does (#2621); otherwise it stays.
+     */
+    fun backFromAppLink(view: WebView) {
+        val host = Browser.host(page)
+        if (!view.canGoBack() || !appLinkBack.back(host, SystemClock.elapsedRealtime())) return
+        Log.i(Browser.TAG, "app link $host: not tapped, no web page, went back")
+        view.post { view.goBack() }
     }
 
     /** The blocker's figures for the page, in the log (the measure of its cost). */
@@ -401,15 +419,25 @@ class BrowserTab(val private: Boolean, var url: String, var title: String = "") 
         override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
             val u = request.url
             return when (u.scheme?.lowercase()) {
-                "http", "https" -> request.isForMainFrame && tab.stopAppRedirect(u, request.hasGesture(), request.isRedirect)
+                "http", "https" -> {
+                    if (!request.isForMainFrame) return false
+                    val gesture = request.hasGesture()
+                    val stop = tab.stopAppRedirect(u, gesture, request.isRedirect)
+                    if (!stop) tab.appLinkBack.navigation(u.toString(), gesture, request.isRedirect, SystemClock.elapsedRealtime())
+                    stop
+                }
                 "about", "data", "blob", "javascript" -> false
                 // Another app (intent:, mailto:, market:…) only for a link the person tapped: a
                 // page sending the phone elsewhere by itself (a site's "open in our app") is
                 // stopped, as browsers do. An intent: link not opened (no tap, or no app for
-                // it) goes to its own web page instead, when it names one (#2608).
+                // it) goes to its own web page instead, when it names one (#2608); with none,
+                // a page a redirect just brought the tab to goes back (#2621).
                 else -> {
-                    val opened = request.hasGesture() && tab.screen?.openOutside(u.toString()) == true
-                    if (!opened && request.isForMainFrame) tab.intentFallback(view, u.toString())
+                    val gesture = request.hasGesture()
+                    val opened = gesture && tab.screen?.openOutside(u.toString()) == true
+                    if (!opened && request.isForMainFrame && !tab.intentFallback(view, u.toString()) && !gesture) {
+                        tab.backFromAppLink(view)
+                    }
                     true
                 }
             }

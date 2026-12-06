@@ -633,6 +633,10 @@ Everything below ships together, in version 0.6.0, the next release.
 
 - ✅ Tests: the browser popup's icon test waits for the system's answer instead of a 5-second clock
 
+- ✅ Android browser: a site's own "open in the app" page that can't open the app by itself takes
+  you back to the page you were on
+  ([#2621](https://github.com/anefzaoui/misterdownloadmanager/issues/2621))
+
 - ✅ Android browser: TikTok's site no longer leaves you on its "open in the app" page; pages can't
   move the tab to an app's link service by themselves, and app links fall back to their web page
   ([#2608](https://github.com/anefzaoui/misterdownloadmanager/issues/2608))
