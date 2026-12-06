@@ -2276,10 +2276,10 @@ Everything below ships together, in version 0.6.0, the next release.
   minutes opens at once, and the pick starts without looking the video up a second time
   video and audio in their own tabs: the one picked downloads at once with only its progress window,
   MDM's main window staying where it is; "Open in Mister Download Manager…" keeps the Download video
-  window. A stream the page plays (HLS, including safe same-scheme variants on another CDN) is
-  listed at once; opening Download video reuses a recent lookup only for a matching browser request
-  context, and direct `.m3u8` or `.mpd` links skip the page scrape. The pick starts without looking
-  the video up a second time
+  window. A stream the page plays (HLS, including safe same-scheme variants on another CDN, and
+  static single-period DASH `.mpd` manifests) is listed at once; opening Download video reuses a
+  recent lookup only for a matching browser request context, and direct `.m3u8` or `.mpd` links
+  skip the page scrape. The pick starts without looking the video up a second time
   video and audio in their own tabs. Picking a quality follows **Show start download dialog**:
   when enabled, Download video opens with that quality selected for confirmation; when disabled,
   the choice starts or enters the main queue according to Options. A hidden main window stays
@@ -2289,10 +2289,10 @@ Everything below ships together, in version 0.6.0, the next release.
   minutes opens at once, and the pick starts without looking the video up a second time
   video and audio in their own tabs: the one picked downloads at once with only its progress window,
   MDM's main window staying where it is; "Open in Mister Download Manager…" keeps the Download video
-  window. A stream the page plays (HLS, including safe same-scheme variants on another CDN) is
-  listed at once; opening Download video reuses a recent lookup only for a matching browser request
-  context, and direct `.m3u8` or `.mpd` links skip the page scrape. The pick starts without looking
-  the video up a second time
+  window. A stream the page plays (HLS, including safe same-scheme variants on another CDN, and
+  static single-period DASH `.mpd` manifests) is listed at once; opening Download video reuses a
+  recent lookup only for a matching browser request context, and direct `.m3u8` or `.mpd` links
+  skip the page scrape. The pick starts without looking the video up a second time
   ([#449](https://github.com/anefzaoui/misterdownloadmanager/pull/449))
 - ✅ Picking a video quality already in the list (the menu over a video, the Download video window)
   follows Options' duplicate setting instead of downloading it again
