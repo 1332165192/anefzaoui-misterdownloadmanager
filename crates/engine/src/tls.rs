@@ -325,20 +325,6 @@ impl ServerCertVerifier for MozillaFirst {
     }
 }
 
-/// `fallback`: the roots trusted besides the system's (Mozilla's; the tests give a test CA in
-/// their place, a root the system doesn't have).
-fn configure_with(
-    builder: reqwest::ClientBuilder,
-    has_roots: bool,
-    fallback: Vec<reqwest::Certificate>,
-) -> reqwest::ClientBuilder {
-    if has_roots {
-        builder.tls_certs_merge(fallback)
-    } else {
-        builder.tls_backend_preconfigured(no_roots_config())
-    }
-}
-
 /// Whether `e`, rustls' own verifier's refusal ([`MozillaFirst`]), is about the server's own
 /// certificate, which Windows would refuse for the same reason: for another name (checked only
 /// once a chain to a trusted root was built), or expired or not valid yet by its own dates (an
