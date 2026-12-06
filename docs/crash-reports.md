@@ -15,22 +15,22 @@ In the window:
 
 1. **What were you doing when it happened?** is optional. A few words, such as "I opened Add URL", help a lot.
 2. **The report** shows everything that would be sent. Read it first if you like.
-3. **Send on GitHub** opens GitHub's **Crash report** form in your browser, already filled in, along with the folder that holds the report. Drag the report's file into the form, check it, and submit. You need a GitHub account. **Nothing is sent by itself**, unless you chose to [send reports automatically](#sending-reports-automatically).
+3. **Send on GitHub** (**Send manually** where reports can also go automatically) opens GitHub's **Crash report** form in your browser, already filled in, along with the folder that holds the report. Drag the report's file into the form, check it, and submit. You need a GitHub account. **Nothing is sent by itself**, unless you chose to [send reports automatically](#sending-reports-automatically).
 4. If someone already reported the same problem, the window says so (**Already reported as issue #…**). **Open the reported issue** opens it and puts your report on the clipboard, so you can add it as a comment.
 
 The other buttons copy the report, open its folder, or start MDM again.
 
 ## Sending reports automatically
 
-The first time a report can be sent by itself, the window asks once: **Send crash reports automatically?**
+In a published release, the window offers **Send automatically** beside **Send manually**.
 
-- **Send automatically**: from then on, MDM sends each crash, freeze or internal error report to its developers by itself. It goes when you close the report window (or at once with **Send now**), through MDM's own connection, its proxy settings included. Offline, it waits and is sent at a later start (it is tried a few times, for up to 30 days). The report is filed on GitHub as one issue per problem, by MDM's crash reporter; when the window is still open, it says **Reported: #…** with a link to follow it, and **Options → General** shows the last one.
-- **Don't send**: nothing is sent by itself; **Send on GitHub** works as above.
-- **See what's sent** shows exactly what would leave your computer, nothing more: where in MDM's code the problem is (the stack, as MDM's own function names and places in its program files), the kind of problem, MDM's version, your system's name, version and processor, and what draws MDM's windows. Never the text report, the log, the crash data file, folder or file names, download addresses, or your user or computer name.
+- **Send automatically** sends this report to MDM's developers at once, and from then on every crash, freeze or internal error report goes by itself when you close its window, through MDM's own connection, its proxy settings included. Offline, it waits and is sent at a later start (it is tried a few times, for up to 30 days). The report is filed on GitHub as one issue per problem, by MDM's crash reporter; the window says **Reported: #…** with a link to follow it, and **Options → General** shows the last one.
+- **Send manually** is the browser's way above, for this report only.
+- **See what's sent**, next to **The report**, shows exactly what would leave your computer, nothing more: where in MDM's code the problem is (the stack, as MDM's own function names and places in its program files), the kind of problem, MDM's version, your system's name, version and processor, and what draws MDM's windows. Never the text report, the log, the crash data file, folder or file names, download addresses, or your user or computer name.
 
 With automatic reports on, **What were you doing when it happened?** goes with the report, but privately: only MDM's developer reads it, and it is never posted on GitHub.
 
-Change the answer any time in **Options → General → Send crash reports automatically**. A copy of MDM built between releases (a pre-release, or from source) never sends by itself: its reports keep the browser's way.
+Turn it on or off any time in **Options → General → Send crash reports automatically**. A copy of MDM built between releases (a pre-release, or from source) never sends by itself: its reports keep the browser's way.
 
 ## What a report contains
 

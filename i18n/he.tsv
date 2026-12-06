@@ -365,7 +365,7 @@
 #, machine
 	A report was saved. It goes to the developers by itself when you close this window, with your note if you write one. Nothing personal is sent.	הדוח נשמר. הוא יישלח למפתחים באופן אוטומטי בעת סגירת חלון זה, יחד עם ההערה שלך אם תכתוב אחת. שום מידע אישי אינו נשלח.
 #. text in crashui.rs
-#. crash report window, above the question "Send crash reports automatically?": what the report is
+#. crash report window, when Send automatically and Send manually are offered: what the report is
 #, machine
 	A report was saved. Sending it to the developers helps them fix this; you can read everything it holds below first.	דוח נשמר. שליחתו למפתחים תעזור להם לתקן זאת; באפשרותך לקרוא תחילה להלן את כל מה שהוא מכיל.
 #. text in crashui.rs
@@ -3182,10 +3182,6 @@
 #. why Batch download's OK is greyed
 #, machine
 	From must come before To	השדה 'מאת' חייב להופיע לפני השדה 'אל'
-#. text in crashui.rs
-#. crash report window: what an automatic report holds, under the question "Send crash reports automatically?"
-#, machine
-	From now on, MDM sends reports like this one to its developers by itself: where in MDM's code the problem is, and which MDM and system it ran on. Nothing personal: no files, addresses or names.	מעתה ואילך, MDM ישלח דוחות כגון זה למפתחים באופן אוטומטי: היכן בקוד של MDM קיימת הבעיה, ואיזו גרסת MDM ומערכת הופעלו. ללא פרטים אישיים: ללא קבצים, כתובות או שמות.
 #. message or event log entry in the main window
 #, machine
 	from the browser	מהדפדפן
@@ -6669,26 +6665,26 @@
 #. {size} = a file size such as "4.2 MB" (keep the braces as they are)
 #, machine
 	Selected: {files}, {size}	נבחרו: {files}, {size}
-#. button in crashui.rs
-#. crash report window button: answer yes to "Send crash reports automatically?"
+#. text in crashui.rs
+#. crash report window button: send this report to the developers now, and every report after it by itself (changed in Options → General)
 #, machine
 	Send automatically	שלח אוטומטית
+#. text in crashui.rs
+#. crash report window, under the note box, when Send automatically is offered: what an automatic report holds
+#, machine
+	Send automatically sends where in MDM's code this happened and which MDM and system it ran on, and your note privately. Nothing personal.	״שלח באופן אוטומטי״ שולח את המיקום בקוד של MDM שבו אירעה השגיאה, את גרסת MDM ופרטי המערכת שבה היא פעלה, ואת ההערה שלך באופן פרטי. ללא מידע אישי.
 #. text in the Options window
 #. checkbox: MDM sends its crash, freeze and internal error reports to its developers by itself (the user agreed); unticked, the crash report window offers to send each one from the browser
 #, machine
 	Send crash reports automatically	שליחה אוטומטית של דוחות קריסה
-#. text in crashui.rs
-#. crash report window: the question asked once, the first time a report can be sent automatically
-#, machine
-	Send crash reports automatically?	לשלוח דוחות קריסה באופן אוטומטי?
 #. text in the Options window
 #. Options → Remote → Send to devices: what the window does; "Remote" and "Pair a device" are MDM's page and button on the other device
 #, machine
 	Send downloads to a phone or another computer with MDM on this network. On it, turn on Remote and click Pair a device, then type its code here.	שלח הורדות לטלפון או למחשב אחר עם MDM ברשת זו. בהתקן, הפעל את ״שליטה מרחוק״ ולחץ על ״התאם התקן״, ואז הקלד את הקוד שלו כאן.
 #. text in crashui.rs
-#. crash report window button: send the automatic report now, without waiting for the window to close
+#. crash report window button: send this report yourself, from your browser (GitHub's crash report form, or the issue already filed), as before automatic reports
 #, machine
-	Send now	שלח עכשיו
+	Send manually	שלח באופן ידני
 #. text in crashui.rs; text in phonesystem.rs
 #. crash report window button: open GitHub's crash report form filled in
 #, machine
@@ -6735,7 +6731,6 @@
 #, machine
 	sent	נשלחו
 #. text in crashui.rs
-#. crash report window: the automatic report reached the developers (not filed as a public issue, or no number given)
 #, machine
 	Sent: the developers have it. Thank you.	נשלח: הדוח התקבל אצל המפתחים. תודה.
 #. text in the Scheduler window
@@ -7859,7 +7854,6 @@
 #, machine
 	The destination keeps changing. Stop changes to its files and try starting the torrent again.	היעד ממשיך להשתנות. עצור שינויים לקבצים שלו ונסה להפעיל את הטורנט שוב.
 #. text in crashui.rs
-#. crash report window: the automatic report couldn't be sent now (offline, server busy); it is tried again later
 #, machine
 	The developers' server couldn't be reached: the report waits, and is sent at a later start.	לא הייתה אפשרות להתחבר לשרת המפתחים: הדוח ממתין, ויישלח בהפעלה הבאה.
 #. text in the Add torrent window
@@ -8556,7 +8550,6 @@
 #, machine
 	This report couldn't be sent automatically: Send on GitHub sends it from your browser.	לא ניתן לשלוח דוח זה באופן אוטומטי: ״שלח ב-GitHub״ שולח אותו מהדפדפן שלך.
 #. text in crashui.rs
-#. crash report window: when reports are sent automatically, before it is sent
 #, machine
 	This report is sent automatically when you close this window.	דוח זה נשלח באופן אוטומטי עם סגירת חלון זה.
 #. text in phonesystem.rs

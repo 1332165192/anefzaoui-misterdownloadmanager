@@ -523,7 +523,7 @@
 #, machine
 	A report was saved. It goes to the developers by itself when you close this window, with your note if you write one. Nothing personal is sent.	已儲存報告。關閉此視窗時，系統會自動傳送給開發人員，若您有撰寫附註也會一併傳送。不會傳送任何個人資料。
 #. text in crashui.rs
-#. crash report window, above the question "Send crash reports automatically?": what the report is
+#. crash report window, when Send automatically and Send manually are offered: what the report is
 #, machine
 	A report was saved. Sending it to the developers helps them fix this; you can read everything it holds below first.	已儲存報告。傳送給開發人員有助於修正此問題；您可以先在下方檢閱其包含的所有內容。
 #. text in crashui.rs
@@ -3336,10 +3336,6 @@
 #. why Batch download's OK is greyed
 #, machine
 	From must come before To	「從」必須在「到」之前
-#. text in crashui.rs
-#. crash report window: what an automatic report holds, under the question "Send crash reports automatically?"
-#, machine
-	From now on, MDM sends reports like this one to its developers by itself: where in MDM's code the problem is, and which MDM and system it ran on. Nothing personal: no files, addresses or names.	從現在開始，MDM 會自動將類似此報告的內容傳送給開發人員：問題發生於 MDM 程式碼中的位置，以及執行的 MDM 與系統版本。不含個人資料：無檔案、位址或名稱。
 #. message or event log entry in the main window
 #, machine
 	from the browser	來自瀏覽器
@@ -6815,26 +6811,26 @@
 #. {size} = a file size such as "4.2 MB" (keep the braces as they are)
 #, machine
 	Selected: {files}, {size}	已選取: {files}，{size}
-#. button in crashui.rs
-#. crash report window button: answer yes to "Send crash reports automatically?"
+#. text in crashui.rs
+#. crash report window button: send this report to the developers now, and every report after it by itself (changed in Options → General)
 #, machine
 	Send automatically	自動傳送
+#. text in crashui.rs
+#. crash report window, under the note box, when Send automatically is offered: what an automatic report holds
+#, machine
+	Send automatically sends where in MDM's code this happened and which MDM and system it ran on, and your note privately. Nothing personal.	「自動傳送」只會私密傳送發生問題的 MDM 程式碼位置、MDM 版本與系統資訊，以及您的備註。不包含任何個人資料。
 #. text in the Options window
 #. checkbox: MDM sends its crash, freeze and internal error reports to its developers by itself (the user agreed); unticked, the crash report window offers to send each one from the browser
 #, machine
 	Send crash reports automatically	自動傳送當機、凍結及內部錯誤報告
-#. text in crashui.rs
-#. crash report window: the question asked once, the first time a report can be sent automatically
-#, machine
-	Send crash reports automatically?	要自動傳送當機、凍結及內部錯誤報告嗎？
 #. text in the Options window
 #. Options → Remote → Send to devices: what the window does; "Remote" and "Pair a device" are MDM's page and button on the other device
 #, machine
 	Send downloads to a phone or another computer with MDM on this network. On it, turn on Remote and click Pair a device, then type its code here.	將下載項目傳送至此網路上執行 MDM 的手機或另一部電腦。在該裝置上，開啟「遠端」並按一下「配對裝置」，然後在此輸入其代碼。
 #. text in crashui.rs
-#. crash report window button: send the automatic report now, without waiting for the window to close
+#. crash report window button: send this report yourself, from your browser (GitHub's crash report form, or the issue already filed), as before automatic reports
 #, machine
-	Send now	立即傳送
+	Send manually	手動傳送
 #. text in crashui.rs; text in phonesystem.rs
 #. crash report window button: open GitHub's crash report form filled in
 #, machine
@@ -6881,7 +6877,6 @@
 #, machine
 	sent	已傳送
 #. text in crashui.rs
-#. crash report window: the automatic report reached the developers (not filed as a public issue, or no number given)
 #, machine
 	Sent: the developers have it. Thank you.	已傳送：開發人員已收到。謝謝您。
 #. text in the Scheduler window
@@ -8005,7 +8000,6 @@
 #, machine
 	The destination keeps changing. Stop changes to its files and try starting the torrent again.	目的地不斷變更。請停止對其檔案的變更，然後再次嘗試啟動 Torrent。
 #. text in crashui.rs
-#. crash report window: the automatic report couldn't be sent now (offline, server busy); it is tried again later
 #, machine
 	The developers' server couldn't be reached: the report waits, and is sent at a later start.	無法連線至開發人員的伺服器：報告將暫存，並於下次啟動時傳送。
 #. text in the Add torrent window
@@ -8706,7 +8700,6 @@
 #, machine
 	This report couldn't be sent automatically: Send on GitHub sends it from your browser.	無法自動傳送此報告：「在 GitHub 上傳送」可從瀏覽器傳送報告。
 #. text in crashui.rs
-#. crash report window: when reports are sent automatically, before it is sent
 #, machine
 	This report is sent automatically when you close this window.	此報告會在您關閉此視窗時自動傳送。
 #. text in phonesystem.rs

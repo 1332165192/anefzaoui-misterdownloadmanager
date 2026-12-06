@@ -523,7 +523,7 @@
 #, machine
 	A report was saved. It goes to the developers by itself when you close this window, with your note if you write one. Nothing personal is sent.	Cafodd adroddiad ei gadw. Caiff ei anfon at y datblygwyr yn awtomatig pan fyddwch yn cau'r ffenestr hon, ynghyd â'ch nodyn os ysgrifennwch un. Ni anfonir unrhyw beth personol.
 #. text in crashui.rs
-#. crash report window, above the question "Send crash reports automatically?": what the report is
+#. crash report window, when Send automatically and Send manually are offered: what the report is
 #, machine
 	A report was saved. Sending it to the developers helps them fix this; you can read everything it holds below first.	Cafodd adroddiad ei gadw. Mae ei anfon at y datblygwyr yn eu helpu i drwsio hyn; gallwch ddarllen popeth sydd ynddo isod yn gyntaf.
 #. text in crashui.rs
@@ -3354,10 +3354,6 @@
 #. why Batch download's OK is greyed
 #, machine
 	From must come before To	Rhaid i O fod cyn I
-#. text in crashui.rs
-#. crash report window: what an automatic report holds, under the question "Send crash reports automatically?"
-#, machine
-	From now on, MDM sends reports like this one to its developers by itself: where in MDM's code the problem is, and which MDM and system it ran on. Nothing personal: no files, addresses or names.	O hyn ymlaen, bydd MDM yn anfon adroddiadau fel hwn at ei ddatblygwyr yn awtomatig: ble yng nghod MDM mae'r broblem, ac ar ba MDM a system y rhedodd. Dim byd personol: dim ffeiliau, cyfeiriadau nac enwau.
 #. message or event log entry in the main window
 #, machine
 	from the browser	o'r porwr
@@ -6845,26 +6841,22 @@
 #. {size} = a file size such as "4.2 MB" (keep the braces as they are)
 #, machine
 	Selected: {files}, {size}	Dewiswyd: {files}, {size}
-#. button in crashui.rs
-#. crash report window button: answer yes to "Send crash reports automatically?"
+#. text in crashui.rs
+#. crash report window button: send this report to the developers now, and every report after it by itself (changed in Options → General)
 #, machine
 	Send automatically	Anfon yn awtomatig
+#. text in crashui.rs
+#. crash report window, under the note box, when Send automatically is offered: what an automatic report holds
+#, machine
+	Send automatically sends where in MDM's code this happened and which MDM and system it ran on, and your note privately. Nothing personal.	Mae anfon yn awtomatig yn anfon gwybodaeth am ble yng nghod MDM y digwyddodd hyn ac am ba fersiwn o MDM a pha system yr oedd yn rhedeg arni, yn ogystal â'ch nodyn yn breifat. Dim byd personol.
 #. text in the Options window
 #. checkbox: MDM sends its crash, freeze and internal error reports to its developers by itself (the user agreed); unticked, the crash report window offers to send each one from the browser
 #, machine
 	Send crash reports automatically	Anfon adroddiadau chwalu'n awtomatig
-#. text in crashui.rs
-#. crash report window: the question asked once, the first time a report can be sent automatically
-#, machine
-	Send crash reports automatically?	Ydych chi am anfon adroddiadau damwain yn awtomatig?
 #. text in the Options window
 #. Options → Remote → Send to devices: what the window does; "Remote" and "Pair a device" are MDM's page and button on the other device
 #, machine
 	Send downloads to a phone or another computer with MDM on this network. On it, turn on Remote and click Pair a device, then type its code here.	Anfonwch lawrlwythiadau i ffôn neu gyfrifiadur arall gyda MDM ar y rhwydwaith hwn. Arno, trowch Reolaeth Bell ymlaen a chliciwch Paru dyfais, yna teipiwch ei god yma.
-#. text in crashui.rs
-#. crash report window button: send the automatic report now, without waiting for the window to close
-#, machine
-	Send now	Anfon nawr
 #. text in crashui.rs; text in phonesystem.rs
 #. crash report window button: open GitHub's crash report form filled in
 #, machine
@@ -6911,7 +6903,6 @@
 #, machine
 	sent	anfonwyd
 #. text in crashui.rs
-#. crash report window: the automatic report reached the developers (not filed as a public issue, or no number given)
 #, machine
 	Sent: the developers have it. Thank you.	Wedi'i anfon: mae gan y datblygwyr ef. Diolch.
 #. text in the Scheduler window
@@ -8035,7 +8026,6 @@
 #, machine
 	The destination keeps changing. Stop changes to its files and try starting the torrent again.	Mae'r gyrchfan yn newid yn barhaus. Atal newidiadau i'w ffeiliau a cheisio cychwyn y cenllif eto.
 #. text in crashui.rs
-#. crash report window: the automatic report couldn't be sent now (offline, server busy); it is tried again later
 #, machine
 	The developers' server couldn't be reached: the report waits, and is sent at a later start.	Methu cyrraedd gweinydd y datblygwyr: mae'r adroddiad yn aros, ac fe'i hanfonir wrth gychwyn yn ddiweddarach.
 #. text in the Add torrent window
@@ -8736,7 +8726,6 @@
 #, machine
 	This report couldn't be sent automatically: Send on GitHub sends it from your browser.	Doedd dim modd anfon yr adroddiad hwn yn awtomatig: mae Anfon ar GitHub yn ei anfon o'ch porwr.
 #. text in crashui.rs
-#. crash report window: when reports are sent automatically, before it is sent
 #, machine
 	This report is sent automatically when you close this window.	Caiff yr adroddiad hwn ei anfon yn awtomatig pan fyddwch yn cau'r ffenestr hon.
 #. text in phonesystem.rs

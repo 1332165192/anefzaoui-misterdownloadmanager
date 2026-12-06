@@ -523,7 +523,7 @@
 #, machine
 	A report was saved. It goes to the developers by itself when you close this window, with your note if you write one. Nothing personal is sent.	அறிக்கை சேமிக்கப்பட்டது. இந்த சாளரத்தை நீங்கள் மூடும்போது, உங்கள் குறிப்பு ஏதேனும் இருந்தால் அதனுடன், டெவலப்பர்களுக்கு இது தானாகவே செல்லும். தனிப்பட்ட விவரங்கள் எதுவும் அனுப்பப்படாது.
 #. text in crashui.rs
-#. crash report window, above the question "Send crash reports automatically?": what the report is
+#. crash report window, when Send automatically and Send manually are offered: what the report is
 #, machine
 	A report was saved. Sending it to the developers helps them fix this; you can read everything it holds below first.	அறிக்கை சேமிக்கப்பட்டது. இதை டெவலப்பர்களுக்கு அனுப்புவது சிக்கலைச் சரிசெய்ய உதவும்; இதில் உள்ள அனைத்தையும் முதலில் கீழே நீங்கள் படிக்கலாம்.
 #. text in crashui.rs
@@ -3345,10 +3345,6 @@
 #. why Batch download's OK is greyed
 #, machine
 	From must come before To	தொடக்க மதிப்பு முடிவு மதிப்புக்கு முன் வர வேண்டும்
-#. text in crashui.rs
-#. crash report window: what an automatic report holds, under the question "Send crash reports automatically?"
-#, machine
-	From now on, MDM sends reports like this one to its developers by itself: where in MDM's code the problem is, and which MDM and system it ran on. Nothing personal: no files, addresses or names.	இனிமேல், இது போன்ற அறிக்கைகளை MDM தானாகவே டெவலப்பர்களுக்கு அனுப்பும்: MDM-இன் குறியீட்டில் எங்கு சிக்கல் உள்ளது மற்றும் எந்த MDM மற்றும் அமைப்பில் அது இயங்கியது என்ற விவரங்கள். தனிப்பட்ட எதுவும் இல்லை: கோப்புகள், முகவரிகள் அல்லது பெயர்கள் எதுவும் அனுப்பப்படாது.
 #. message or event log entry in the main window
 #, machine
 	from the browser	உலாவியிலிருந்து
@@ -6832,26 +6828,22 @@
 #. {size} = a file size such as "4.2 MB" (keep the braces as they are)
 #, machine
 	Selected: {files}, {size}	தேர்ந்தெடுக்கப்பட்டது: {files}, {size}
-#. button in crashui.rs
-#. crash report window button: answer yes to "Send crash reports automatically?"
+#. text in crashui.rs
+#. crash report window button: send this report to the developers now, and every report after it by itself (changed in Options → General)
 #, machine
 	Send automatically	தானாக அனுப்பவும்
+#. text in crashui.rs
+#. crash report window, under the note box, when Send automatically is offered: what an automatic report holds
+#, machine
+	Send automatically sends where in MDM's code this happened and which MDM and system it ran on, and your note privately. Nothing personal.	தானாக அனுப்புதல் என்பது MDM குறியீட்டில் இது எங்கு நடந்தது, எந்த MDM மற்றும் கணினியில் இது இயங்கியது என்பதையும், உங்கள் குறிப்பையும் தனிப்பட்ட முறையில் அனுப்புகிறது. தனிப்பட்ட தகவல்கள் எதுவும் இல்லை.
 #. text in the Options window
 #. checkbox: MDM sends its crash, freeze and internal error reports to its developers by itself (the user agreed); unticked, the crash report window offers to send each one from the browser
 #, machine
 	Send crash reports automatically	செயலிழப்பு அறிக்கைகளைத் தானாக அனுப்புதல்
-#. text in crashui.rs
-#. crash report window: the question asked once, the first time a report can be sent automatically
-#, machine
-	Send crash reports automatically?	செயலிழப்பு அறிக்கைகளைத் தானாக அனுப்பவா?
 #. text in the Options window
 #. Options → Remote → Send to devices: what the window does; "Remote" and "Pair a device" are MDM's page and button on the other device
 #, machine
 	Send downloads to a phone or another computer with MDM on this network. On it, turn on Remote and click Pair a device, then type its code here.	இந்த நெட்வொர்க்கில் MDM உள்ள ஃபோன் அல்லது மற்றொரு கணினிக்கு பதிவிறக்கங்களை அனுப்பவும். அந்தச் சாதனத்தில், Remote-ஐ இயக்கி, “சாதனத்தை இணைக்கவும்” என்பதைக் கிளிக் செய்து, அதன் குறியீட்டை இங்கே தட்டச்சு செய்யவும்.
-#. text in crashui.rs
-#. crash report window button: send the automatic report now, without waiting for the window to close
-#, machine
-	Send now	இப்போதே அனுப்பவும்
 #. text in crashui.rs; text in phonesystem.rs
 #. crash report window button: open GitHub's crash report form filled in
 #, machine
@@ -6898,7 +6890,6 @@
 #, machine
 	sent	அனுப்பப்பட்டது
 #. text in crashui.rs
-#. crash report window: the automatic report reached the developers (not filed as a public issue, or no number given)
 #, machine
 	Sent: the developers have it. Thank you.	அனுப்பப்பட்டது: டெவெலப்பர்கள் பெற்றுக்கொண்டனர். நன்றி.
 #. text in the Scheduler window
@@ -8022,7 +8013,6 @@
 #, machine
 	The destination keeps changing. Stop changes to its files and try starting the torrent again.	இலக்கு தொடர்ந்து மாறிக்கொண்டே இருக்கிறது. அதன் கோப்புகளில் மாற்றங்களை நிறுத்திவிட்டு, டொரண்டை மீண்டும் தொடங்க முயற்சிக்கவும்.
 #. text in crashui.rs
-#. crash report window: the automatic report couldn't be sent now (offline, server busy); it is tried again later
 #, machine
 	The developers' server couldn't be reached: the report waits, and is sent at a later start.	டெவெலப்பர்களின் சேவையகத்தைத் தொடர்புகொள்ள முடியவில்லை: அறிக்கை காத்திருப்பில் உள்ளது, அடுத்த தொடக்கத்தில் அனுப்பப்படும்.
 #. text in the Add torrent window
@@ -8723,7 +8713,6 @@
 #, machine
 	This report couldn't be sent automatically: Send on GitHub sends it from your browser.	இந்த அறிக்கையைத் தானாக அனுப்ப முடியவில்லை: GitHub இல் அனுப்பு என்பது உங்கள் உலாவியிலிருந்து அதை அனுப்புகிறது.
 #. text in crashui.rs
-#. crash report window: when reports are sent automatically, before it is sent
 #, machine
 	This report is sent automatically when you close this window.	இந்தச் சாளரத்தை மூடும்போது இந்த அறிக்கை தானாகவே அனுப்பப்படும்.
 #. text in phonesystem.rs

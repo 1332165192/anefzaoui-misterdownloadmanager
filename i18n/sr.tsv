@@ -523,7 +523,7 @@
 #, machine
 	A report was saved. It goes to the developers by itself when you close this window, with your note if you write one. Nothing personal is sent.	Извештај је сачуван. Биће аутоматски послат програмерима када затворите овај прозор, заједно са вашом белешком ако је унесете. Лични подаци се не шаљу.
 #. text in crashui.rs
-#. crash report window, above the question "Send crash reports automatically?": what the report is
+#. crash report window, when Send automatically and Send manually are offered: what the report is
 #, machine
 	A report was saved. Sending it to the developers helps them fix this; you can read everything it holds below first.	Извештај је сачуван. Његово слање програмерима помаже у решавању проблема; испод можете најпре прочитати све што садржи.
 #. text in crashui.rs
@@ -3336,10 +3336,6 @@
 #. why Batch download's OK is greyed
 #, machine
 	From must come before To	„Од“ мора бити пре „До“
-#. text in crashui.rs
-#. crash report window: what an automatic report holds, under the question "Send crash reports automatically?"
-#, machine
-	From now on, MDM sends reports like this one to its developers by itself: where in MDM's code the problem is, and which MDM and system it ran on. Nothing personal: no files, addresses or names.	Убудуће ће MDM овакве извештаје слати програмерима аутоматски: место у кôду где је настао проблем, као и верзије програма MDM и система. Лични подаци се не шаљу: без датотека, адреса или имена.
 #. message or event log entry in the main window
 #, machine
 	from the browser	из прегледача
@@ -6823,26 +6819,26 @@
 #. {size} = a file size such as "4.2 MB" (keep the braces as they are)
 #, machine
 	Selected: {files}, {size}	Изабрано: {files}, {size}
-#. button in crashui.rs
-#. crash report window button: answer yes to "Send crash reports automatically?"
+#. text in crashui.rs
+#. crash report window button: send this report to the developers now, and every report after it by itself (changed in Options → General)
 #, machine
 	Send automatically	Шаљи аутоматски
+#. text in crashui.rs
+#. crash report window, under the note box, when Send automatically is offered: what an automatic report holds
+#, machine
+	Send automatically sends where in MDM's code this happened and which MDM and system it ran on, and your note privately. Nothing personal.	Аутоматско слање шаље место у коду програма MDM где је дошло до грешке, верзије програма MDM и система, као и вашу приватну белешку. Без личних података.
 #. text in the Options window
 #. checkbox: MDM sends its crash, freeze and internal error reports to its developers by itself (the user agreed); unticked, the crash report window offers to send each one from the browser
 #, machine
 	Send crash reports automatically	Аутоматски шаљи извештаје о отказивању
-#. text in crashui.rs
-#. crash report window: the question asked once, the first time a report can be sent automatically
-#, machine
-	Send crash reports automatically?	Желите ли да се извештаји о отказивању шаљу аутоматски?
 #. text in the Options window
 #. Options → Remote → Send to devices: what the window does; "Remote" and "Pair a device" are MDM's page and button on the other device
 #, machine
 	Send downloads to a phone or another computer with MDM on this network. On it, turn on Remote and click Pair a device, then type its code here.	Шаљите преузимања на телефон или други рачунар са MDM-ом на овој мрежи. На њему укључите Даљинско управљање и кликните на Упари уређај, а затим овде унесите његов код.
 #. text in crashui.rs
-#. crash report window button: send the automatic report now, without waiting for the window to close
+#. crash report window button: send this report yourself, from your browser (GitHub's crash report form, or the issue already filed), as before automatic reports
 #, machine
-	Send now	Пошаљи одмах
+	Send manually	Пошаљи ручно
 #. text in crashui.rs; text in phonesystem.rs
 #. crash report window button: open GitHub's crash report form filled in
 #, machine
@@ -6889,7 +6885,6 @@
 #, machine
 	sent	послато
 #. text in crashui.rs
-#. crash report window: the automatic report reached the developers (not filed as a public issue, or no number given)
 #, machine
 	Sent: the developers have it. Thank you.	Послато: програмери су га примили. Хвала вам.
 #. text in the Scheduler window
@@ -8013,7 +8008,6 @@
 #, machine
 	The destination keeps changing. Stop changes to its files and try starting the torrent again.	Одредиште се стално мења. Зауставите промене у његовим датотекама и покушајте поново да покренете торент.
 #. text in crashui.rs
-#. crash report window: the automatic report couldn't be sent now (offline, server busy); it is tried again later
 #, machine
 	The developers' server couldn't be reached: the report waits, and is sent at a later start.	Није могуће успоставити везу са сервером програмера: извештај ће сачекати и бити послат при следећем покретању.
 #. text in the Add torrent window
@@ -8714,7 +8708,6 @@
 #, machine
 	This report couldn't be sent automatically: Send on GitHub sends it from your browser.	Овај извештај није могао да се пошаље аутоматски: помоћу опције „Пошаљи на GitHub-у“ шаљете га из прегледача.
 #. text in crashui.rs
-#. crash report window: when reports are sent automatically, before it is sent
 #, machine
 	This report is sent automatically when you close this window.	Овај извештај се аутоматски шаље када затворите овај прозор.
 #. text in phonesystem.rs

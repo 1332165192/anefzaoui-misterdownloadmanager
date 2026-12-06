@@ -523,7 +523,7 @@
 #, machine
 	A report was saved. It goes to the developers by itself when you close this window, with your note if you write one. Nothing personal is sent.	રિપોર્ટ સાચવવામાં આવ્યો હતો. જ્યારે તમે આ વિંડો બંધ કરશો ત્યારે તે આપમેળે ડેવલપર્સને મોકલવામાં આવશે, જો તમે કોઈ નોંધ લખી હશે તો તે સાથે જશે. કોઈ અંગત માહિતી મોકલવામાં આવતી નથી.
 #. text in crashui.rs
-#. crash report window, above the question "Send crash reports automatically?": what the report is
+#. crash report window, when Send automatically and Send manually are offered: what the report is
 #, machine
 	A report was saved. Sending it to the developers helps them fix this; you can read everything it holds below first.	રિપોર્ટ સાચવવામાં આવ્યો હતો. તેને ડેવલપર્સને મોકલવાથી તેમને આ સમસ્યા સુધારવામાં મદદ મળે છે; તમે પહેલાં નીચે બધું વાંચી શકો છો.
 #. text in crashui.rs
@@ -3345,10 +3345,6 @@
 #. why Batch download's OK is greyed
 #, machine
 	From must come before To	ફ્રોમ ટુ પહેલા આવવું જોઈએ
-#. text in crashui.rs
-#. crash report window: what an automatic report holds, under the question "Send crash reports automatically?"
-#, machine
-	From now on, MDM sends reports like this one to its developers by itself: where in MDM's code the problem is, and which MDM and system it ran on. Nothing personal: no files, addresses or names.	હવેથી, MDM આવા અહેવાલો તેના ડેવલપર્સને આપમેળે મોકલે છે: MDM ના કોડમાં સમસ્યા ક્યાં છે અને તે કયા MDM અને સિસ્ટમ પર ચાલતું હતું. કંઈપણ અંગત નથી: કોઈ ફાઇલો, સરનામાં અથવા નામો નહીં.
 #. message or event log entry in the main window
 #, machine
 	from the browser	બ્રાઉઝરમાંથી
@@ -6832,26 +6828,26 @@
 #. {size} = a file size such as "4.2 MB" (keep the braces as they are)
 #, machine
 	Selected: {files}, {size}	પસંદ કરેલ: {files}, {size}
-#. button in crashui.rs
-#. crash report window button: answer yes to "Send crash reports automatically?"
+#. text in crashui.rs
+#. crash report window button: send this report to the developers now, and every report after it by itself (changed in Options → General)
 #, machine
 	Send automatically	આપોઆપ મોકલો
+#. text in crashui.rs
+#. crash report window, under the note box, when Send automatically is offered: what an automatic report holds
+#, machine
+	Send automatically sends where in MDM's code this happened and which MDM and system it ran on, and your note privately. Nothing personal.	આપોઆપ મોકલો વિકલ્પ MDM ના કોડમાં આ ક્યાં બન્યું અને તે કયા MDM તથા સિસ્ટમ પર ચાલતું હતું તે વિગત, તેમજ તમારી નોંધ ખાનગી રીતે મોકલે છે. કોઈ વ્યક્તિગત માહિતી નથી.
 #. text in the Options window
 #. checkbox: MDM sends its crash, freeze and internal error reports to its developers by itself (the user agreed); unticked, the crash report window offers to send each one from the browser
 #, machine
 	Send crash reports automatically	ક્રેશ રિપોર્ટ આપોઆપ મોકલો
-#. text in crashui.rs
-#. crash report window: the question asked once, the first time a report can be sent automatically
-#, machine
-	Send crash reports automatically?	શું ક્રેશ રિપોર્ટ આપોઆપ મોકલવા છે?
 #. text in the Options window
 #. Options → Remote → Send to devices: what the window does; "Remote" and "Pair a device" are MDM's page and button on the other device
 #, machine
 	Send downloads to a phone or another computer with MDM on this network. On it, turn on Remote and click Pair a device, then type its code here.	આ નેટવર્ક પર MDM ધરાવતા ફોન અથવા અન્ય કમ્પ્યુટર પર ડાઉનલોડ મોકલો. તેના પર રિમોટ ચાલુ કરો અને “ઉપકરણ જોડો” પર ક્લિક કરો, પછી તેનો કોડ અહીં ટાઈપ કરો.
 #. text in crashui.rs
-#. crash report window button: send the automatic report now, without waiting for the window to close
+#. crash report window button: send this report yourself, from your browser (GitHub's crash report form, or the issue already filed), as before automatic reports
 #, machine
-	Send now	હમણાં મોકલો
+	Send manually	જાતે મોકલો
 #. text in crashui.rs; text in phonesystem.rs
 #. crash report window button: open GitHub's crash report form filled in
 #, machine
@@ -6898,7 +6894,6 @@
 #, machine
 	sent	મોકલેલ
 #. text in crashui.rs
-#. crash report window: the automatic report reached the developers (not filed as a public issue, or no number given)
 #, machine
 	Sent: the developers have it. Thank you.	મોકલાઈ ગયો: ડેવલપર્સને મળી ગયો છે. આભાર.
 #. text in the Scheduler window
@@ -8022,7 +8017,6 @@
 #, machine
 	The destination keeps changing. Stop changes to its files and try starting the torrent again.	ગંતવ્ય બદલાતું રહે છે. તેની ફાઇલોમાં ફેરફારો રોકો અને ફરીથી ટોરેન્ટ શરૂ કરવાનો પ્રયાસ કરો.
 #. text in crashui.rs
-#. crash report window: the automatic report couldn't be sent now (offline, server busy); it is tried again later
 #, machine
 	The developers' server couldn't be reached: the report waits, and is sent at a later start.	ડેવલપર્સના સર્વર સુધી પહોંચી શકાયું નથી: રિપોર્ટ રાહ જોશે અને આગલી વાર પ્રોગ્રામ શરૂ થશે ત્યારે મોકલવામાં આવશે.
 #. text in the Add torrent window
@@ -8723,7 +8717,6 @@
 #, machine
 	This report couldn't be sent automatically: Send on GitHub sends it from your browser.	આ અહેવાલ આપમેળે મોકલી શકાયો નથી: 'GitHub પર મોકલો' તેને તમારા બ્રાઉઝરમાંથી મોકલે છે.
 #. text in crashui.rs
-#. crash report window: when reports are sent automatically, before it is sent
 #, machine
 	This report is sent automatically when you close this window.	જ્યારે તમે આ વિન્ડો બંધ કરશો ત્યારે આ અહેવાલ આપમેળે મોકલવામાં આવે છે.
 #. text in phonesystem.rs

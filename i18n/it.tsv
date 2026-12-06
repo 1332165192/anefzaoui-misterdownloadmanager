@@ -479,7 +479,7 @@
 #, machine
 	A report was saved. It goes to the developers by itself when you close this window, with your note if you write one. Nothing personal is sent.	È stato salvato un rapporto. Verrà inviato automaticamente agli sviluppatori alla chiusura di questa finestra, insieme alla tua nota se ne scrivi una. Non viene inviato alcun dato personale.
 #. text in crashui.rs
-#. crash report window, above the question "Send crash reports automatically?": what the report is
+#. crash report window, when Send automatically and Send manually are offered: what the report is
 #, machine
 	A report was saved. Sending it to the developers helps them fix this; you can read everything it holds below first.	È stato salvato un rapporto. Inviarlo agli sviluppatori li aiuta a risolvere il problema; prima puoi leggere qui sotto tutto ciò che contiene.
 #. text in crashui.rs
@@ -2902,10 +2902,6 @@
 #. text in the Batch download window
 #. why Batch download's OK is greyed
 	From must come before To	Da deve precedere A
-#. text in crashui.rs
-#. crash report window: what an automatic report holds, under the question "Send crash reports automatically?"
-#, machine
-	From now on, MDM sends reports like this one to its developers by itself: where in MDM's code the problem is, and which MDM and system it ran on. Nothing personal: no files, addresses or names.	D'ora in poi, MDM invierà automaticamente segnalazioni come questa ai suoi sviluppatori: dove si trova il problema nel codice di MDM, con quale versione di MDM e su quale sistema. Nessun dato personale: nessun file, indirizzo o nome.
 #. message or event log entry in the main window
 	from the browser	dal browser
 #. message or event log entry in the main window
@@ -5893,26 +5889,26 @@
 #. the files chosen: {files} = "3 files", {size} = their total size
 #. {size} = a file size such as "4.2 MB" (keep the braces as they are)
 	Selected: {files}, {size}	Selezionati: {files}, {size}
-#. button in crashui.rs
-#. crash report window button: answer yes to "Send crash reports automatically?"
+#. text in crashui.rs
+#. crash report window button: send this report to the developers now, and every report after it by itself (changed in Options → General)
 #, machine
 	Send automatically	Invia automaticamente
+#. text in crashui.rs
+#. crash report window, under the note box, when Send automatically is offered: what an automatic report holds
+#, machine
+	Send automatically sends where in MDM's code this happened and which MDM and system it ran on, and your note privately. Nothing personal.	L'invio automatico segnala il punto del codice di MDM in cui si è verificato l'errore, la versione di MDM, il sistema operativo e la tua nota in modo riservato. Nessun dato personale.
 #. text in the Options window
 #. checkbox: MDM sends its crash, freeze and internal error reports to its developers by itself (the user agreed); unticked, the crash report window offers to send each one from the browser
 #, machine
 	Send crash reports automatically	Invia automaticamente i rapporti sugli arresti anomali
-#. text in crashui.rs
-#. crash report window: the question asked once, the first time a report can be sent automatically
-#, machine
-	Send crash reports automatically?	Inviare automaticamente i rapporti sugli arresti anomali?
 #. text in the Options window
 #. Options → Remote → Send to devices: what the window does; "Remote" and "Pair a device" are MDM's page and button on the other device
 #, machine
 	Send downloads to a phone or another computer with MDM on this network. On it, turn on Remote and click Pair a device, then type its code here.	Invia i download a un telefono o a un altro computer con MDM su questa rete. Su di esso, attiva Remoto e fai clic su Associa un dispositivo, poi digita qui il suo codice.
 #. text in crashui.rs
-#. crash report window button: send the automatic report now, without waiting for the window to close
+#. crash report window button: send this report yourself, from your browser (GitHub's crash report form, or the issue already filed), as before automatic reports
 #, machine
-	Send now	Invia ora
+	Send manually	Invia manualmente
 #. text in crashui.rs; text in phonesystem.rs
 #. crash report window button: open GitHub's crash report form filled in
 	Send on GitHub	Invia su GitHub
@@ -5954,7 +5950,6 @@
 #, machine
 	sent	inviati
 #. text in crashui.rs
-#. crash report window: the automatic report reached the developers (not filed as a public issue, or no number given)
 #, machine
 	Sent: the developers have it. Thank you.	Inviato: gli sviluppatori lo hanno ricevuto. Grazie.
 #. text in the Scheduler window
@@ -6927,7 +6922,6 @@
 #, machine
 	The destination keeps changing. Stop changes to its files and try starting the torrent again.	La destinazione continua a cambiare. Interrompi le modifiche ai suoi file e prova ad avviare di nuovo il torrent.
 #. text in crashui.rs
-#. crash report window: the automatic report couldn't be sent now (offline, server busy); it is tried again later
 #, machine
 	The developers' server couldn't be reached: the report waits, and is sent at a later start.	Impossibile raggiungere il server degli sviluppatori: il rapporto resta in attesa e verrà inviato a un avvio successivo.
 #. text in the Add torrent window
@@ -7540,7 +7534,6 @@
 #, machine
 	This report couldn't be sent automatically: Send on GitHub sends it from your browser.	Impossibile inviare automaticamente questa segnalazione: Invia su GitHub la invia dal browser.
 #. text in crashui.rs
-#. crash report window: when reports are sent automatically, before it is sent
 #, machine
 	This report is sent automatically when you close this window.	Questa segnalazione viene inviata automaticamente alla chiusura della finestra.
 #. text in phonesystem.rs

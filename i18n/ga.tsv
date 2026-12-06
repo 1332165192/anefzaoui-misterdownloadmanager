@@ -523,7 +523,7 @@
 #, machine
 	A report was saved. It goes to the developers by itself when you close this window, with your note if you write one. Nothing personal is sent.	Sábháladh tuairisc. Seolfar chuig na forbróirí go huathoibríoch í nuair a dhúnfaidh tú an fhuinneog seo, mar aon le do nóta má scríobhann tú ceann. Ní sheoltar aon fhaisnéis phearsanta.
 #. text in crashui.rs
-#. crash report window, above the question "Send crash reports automatically?": what the report is
+#. crash report window, when Send automatically and Send manually are offered: what the report is
 #, machine
 	A report was saved. Sending it to the developers helps them fix this; you can read everything it holds below first.	Sábháladh tuairisc. Cabhróidh sé leis na forbróirí é seo a réiteach má sheoltar chucu í; is féidir leat gach rud atá inti a léamh thíos ar dtús.
 #. text in crashui.rs
@@ -3354,10 +3354,6 @@
 #. why Batch download's OK is greyed
 #, machine
 	From must come before To	Caithfidh 'Ó' teacht roimh 'Go dtí'
-#. text in crashui.rs
-#. crash report window: what an automatic report holds, under the question "Send crash reports automatically?"
-#, machine
-	From now on, MDM sends reports like this one to its developers by itself: where in MDM's code the problem is, and which MDM and system it ran on. Nothing personal: no files, addresses or names.	As seo amach, seolfaidh MDM tuairiscí cosúil leis an gceann seo chuig a fhorbróirí go huathoibríoch: cá bhfuil an fhadhb i gcód MDM, agus cén leagan de MDM agus cén córas ar rith sé air. Gan aon fhaisnéis phearsanta: gan comhaid, seoltaí ná ainmneacha.
 #. message or event log entry in the main window
 #, machine
 	from the browser	ón mbrabhsálaí
@@ -6845,26 +6841,26 @@
 #. {size} = a file size such as "4.2 MB" (keep the braces as they are)
 #, machine
 	Selected: {files}, {size}	Roghnaíodh: {files}, {size}
-#. button in crashui.rs
-#. crash report window button: answer yes to "Send crash reports automatically?"
+#. text in crashui.rs
+#. crash report window button: send this report to the developers now, and every report after it by itself (changed in Options → General)
 #, machine
 	Send automatically	Seol go huathoibríoch
+#. text in crashui.rs
+#. crash report window, under the note box, when Send automatically is offered: what an automatic report holds
+#, machine
+	Send automatically sends where in MDM's code this happened and which MDM and system it ran on, and your note privately. Nothing personal.	Seolann “Seol go huathoibríoch” cén áit i gcód MDM ar tharla sé seo agus cén leagan de MDM agus cén córas ar rith sé air, mar aon le do nóta go príobháideach. Gan aon sonraí pearsanta.
 #. text in the Options window
 #. checkbox: MDM sends its crash, freeze and internal error reports to its developers by itself (the user agreed); unticked, the crash report window offers to send each one from the browser
 #, machine
 	Send crash reports automatically	Seol tuairiscí ar chliseadh go huathoibríoch
-#. text in crashui.rs
-#. crash report window: the question asked once, the first time a report can be sent automatically
-#, machine
-	Send crash reports automatically?	An seoltar tuairiscí ar bhriseadh go huathoibríoch?
 #. text in the Options window
 #. Options → Remote → Send to devices: what the window does; "Remote" and "Pair a device" are MDM's page and button on the other device
 #, machine
 	Send downloads to a phone or another computer with MDM on this network. On it, turn on Remote and click Pair a device, then type its code here.	Seol íoslódálacha chuig fón nó ríomhaire eile le MDM ar an líonra seo. Ar an ngléas sin, cuir Cianrialtán ar siúl agus cliceáil ar “Péireáil gléas”, ansin clóscríobh a chód anseo.
 #. text in crashui.rs
-#. crash report window button: send the automatic report now, without waiting for the window to close
+#. crash report window button: send this report yourself, from your browser (GitHub's crash report form, or the issue already filed), as before automatic reports
 #, machine
-	Send now	Seol anois
+	Send manually	Seol de láimh
 #. text in crashui.rs; text in phonesystem.rs
 #. crash report window button: open GitHub's crash report form filled in
 #, machine
@@ -6911,7 +6907,6 @@
 #, machine
 	sent	seolta
 #. text in crashui.rs
-#. crash report window: the automatic report reached the developers (not filed as a public issue, or no number given)
 #, machine
 	Sent: the developers have it. Thank you.	Seolta: tá sí ag na forbróirí. Go raibh maith agat.
 #. text in the Scheduler window
@@ -8035,7 +8030,6 @@
 #, machine
 	The destination keeps changing. Stop changes to its files and try starting the torrent again.	Tá an ceann scríbe ag athrú i gcónaí. Stop athruithe ar a chuid comhad agus déan iarracht an torrent a thosú arís.
 #. text in crashui.rs
-#. crash report window: the automatic report couldn't be sent now (offline, server busy); it is tried again later
 #, machine
 	The developers' server couldn't be reached: the report waits, and is sent at a later start.	Níorbh fhéidir freastalaí na bhforbróirí a bhaint amach: tá an tuairisc ag feitheamh, agus seolfar í an chéad uair eile a thosófar.
 #. text in the Add torrent window
@@ -8736,7 +8730,6 @@
 #, machine
 	This report couldn't be sent automatically: Send on GitHub sends it from your browser.	Níorbh fhéidir an tuairisc seo a sheoladh go huathoibríoch: seolann Seol ar GitHub ó do bhrabhsálaí í.
 #. text in crashui.rs
-#. crash report window: when reports are sent automatically, before it is sent
 #, machine
 	This report is sent automatically when you close this window.	Seoltar an tuairisc seo go huathoibríoch nuair a dhúnann tú an fhuinneog seo.
 #. text in phonesystem.rs

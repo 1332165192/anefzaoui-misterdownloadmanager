@@ -523,7 +523,7 @@
 #, machine
 	A report was saved. It goes to the developers by itself when you close this window, with your note if you write one. Nothing personal is sent.	En rapport har sparats. Den skickas automatiskt till utvecklarna när du stänger det här fönstret, tillsammans med din kommentar om du skriver en. Inga personliga uppgifter skickas.
 #. text in crashui.rs
-#. crash report window, above the question "Send crash reports automatically?": what the report is
+#. crash report window, when Send automatically and Send manually are offered: what the report is
 #, machine
 	A report was saved. Sending it to the developers helps them fix this; you can read everything it holds below first.	En rapport har sparats. Om du skickar den till utvecklarna hjälper du dem att åtgärda problemet. Du kan läsa allt innehåll nedan först.
 #. text in crashui.rs
@@ -3354,10 +3354,6 @@
 #. why Batch download's OK is greyed
 #, machine
 	From must come before To	Från måste komma före Till
-#. text in crashui.rs
-#. crash report window: what an automatic report holds, under the question "Send crash reports automatically?"
-#, machine
-	From now on, MDM sends reports like this one to its developers by itself: where in MDM's code the problem is, and which MDM and system it ran on. Nothing personal: no files, addresses or names.	Från och med nu skickar MDM sådana här rapporter automatiskt till utvecklarna: var i koden problemet uppstod samt vilken version av MDM och vilket system som användes. Inga personliga uppgifter: inga filer, adresser eller namn.
 #. message or event log entry in the main window
 #, machine
 	from the browser	från webbläsaren
@@ -6837,26 +6833,26 @@
 #. {size} = a file size such as "4.2 MB" (keep the braces as they are)
 #, machine
 	Selected: {files}, {size}	Valt: {files}, {size}
-#. button in crashui.rs
-#. crash report window button: answer yes to "Send crash reports automatically?"
+#. text in crashui.rs
+#. crash report window button: send this report to the developers now, and every report after it by itself (changed in Options → General)
 #, machine
 	Send automatically	Skicka automatiskt
+#. text in crashui.rs
+#. crash report window, under the note box, when Send automatically is offered: what an automatic report holds
+#, machine
+	Send automatically sends where in MDM's code this happened and which MDM and system it ran on, and your note privately. Nothing personal.	Om du väljer Skicka automatiskt skickas information om var i MDM:s kod felet inträffade, vilken version av MDM och vilket system som kördes samt din anteckning. Informationen skickas konfidentiellt. Inga personuppgifter.
 #. text in the Options window
 #. checkbox: MDM sends its crash, freeze and internal error reports to its developers by itself (the user agreed); unticked, the crash report window offers to send each one from the browser
 #, machine
 	Send crash reports automatically	Skicka kraschrapporter automatiskt
-#. text in crashui.rs
-#. crash report window: the question asked once, the first time a report can be sent automatically
-#, machine
-	Send crash reports automatically?	Vill du skicka kraschrapporter automatiskt?
 #. text in the Options window
 #. Options → Remote → Send to devices: what the window does; "Remote" and "Pair a device" are MDM's page and button on the other device
 #, machine
 	Send downloads to a phone or another computer with MDM on this network. On it, turn on Remote and click Pair a device, then type its code here.	Skicka hämtningar till en telefon eller en annan dator med MDM i det här nätverket. Slå på Fjärrkontroll och klicka på Para ihop en enhet, skriv sedan in koden här.
 #. text in crashui.rs
-#. crash report window button: send the automatic report now, without waiting for the window to close
+#. crash report window button: send this report yourself, from your browser (GitHub's crash report form, or the issue already filed), as before automatic reports
 #, machine
-	Send now	Skicka nu
+	Send manually	Skicka manuellt
 #. text in crashui.rs; text in phonesystem.rs
 #. crash report window button: open GitHub's crash report form filled in
 #, machine
@@ -6903,7 +6899,6 @@
 #, machine
 	sent	skickat
 #. text in crashui.rs
-#. crash report window: the automatic report reached the developers (not filed as a public issue, or no number given)
 #, machine
 	Sent: the developers have it. Thank you.	Skickat: utvecklarna har tagit emot den. Tack.
 #. text in the Scheduler window
@@ -8027,7 +8022,6 @@
 #, machine
 	The destination keeps changing. Stop changes to its files and try starting the torrent again.	Destinationen ändras hela tiden. Stoppa ändringar i dess filer och försök starta torrenten igen.
 #. text in crashui.rs
-#. crash report window: the automatic report couldn't be sent now (offline, server busy); it is tried again later
 #, machine
 	The developers' server couldn't be reached: the report waits, and is sent at a later start.	Det gick inte att nå utvecklarnas server: rapporten väntar och skickas vid en senare start.
 #. text in the Add torrent window
@@ -8728,7 +8722,6 @@
 #, machine
 	This report couldn't be sent automatically: Send on GitHub sends it from your browser.	Rapporten kunde inte skickas automatiskt: Skicka via GitHub skickar den från din webbläsare.
 #. text in crashui.rs
-#. crash report window: when reports are sent automatically, before it is sent
 #, machine
 	This report is sent automatically when you close this window.	Rapporten skickas automatiskt när du stänger det här fönstret.
 #. text in phonesystem.rs

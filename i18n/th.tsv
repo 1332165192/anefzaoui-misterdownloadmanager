@@ -523,7 +523,7 @@
 #, machine
 	A report was saved. It goes to the developers by itself when you close this window, with your note if you write one. Nothing personal is sent.	บันทึกรายงานแล้ว รายงานจะส่งไปยังนักพัฒนาโดยอัตโนมัติเมื่อปิดหน้าต่างนี้ พร้อมบันทึกย่อของคุณหากระบุไว้ จะไม่มีการส่งข้อมูลส่วนตัว
 #. text in crashui.rs
-#. crash report window, above the question "Send crash reports automatically?": what the report is
+#. crash report window, when Send automatically and Send manually are offered: what the report is
 #, machine
 	A report was saved. Sending it to the developers helps them fix this; you can read everything it holds below first.	บันทึกรายงานแล้ว การส่งรายงานไปยังนักพัฒนาจะช่วยแก้ปัญหานี้ได้ คุณสามารถอ่านข้อมูลทั้งหมดที่ระบุไว้ด้านล่างก่อนได้
 #. text in crashui.rs
@@ -3336,10 +3336,6 @@
 #. why Batch download's OK is greyed
 #, machine
 	From must come before To	จากต้องมาก่อนถึง
-#. text in crashui.rs
-#. crash report window: what an automatic report holds, under the question "Send crash reports automatically?"
-#, machine
-	From now on, MDM sends reports like this one to its developers by itself: where in MDM's code the problem is, and which MDM and system it ran on. Nothing personal: no files, addresses or names.	จากนี้ไป MDM จะส่งรายงานเช่นนี้ไปยังนักพัฒนาโดยอัตโนมัติ: ตำแหน่งในโค้ดของ MDM ที่เกิดปัญหา รวมถึงเวอร์ชัน MDM และระบบที่ใช้งาน โดยไม่มีข้อมูลส่วนบุคคล เช่น ไฟล์ ที่อยู่ หรือชื่อ
 #. message or event log entry in the main window
 #, machine
 	from the browser	จากเบราว์เซอร์
@@ -6811,26 +6807,26 @@
 #. {size} = a file size such as "4.2 MB" (keep the braces as they are)
 #, machine
 	Selected: {files}, {size}	ที่เลือก: {files}, {size}
-#. button in crashui.rs
-#. crash report window button: answer yes to "Send crash reports automatically?"
+#. text in crashui.rs
+#. crash report window button: send this report to the developers now, and every report after it by itself (changed in Options → General)
 #, machine
 	Send automatically	ส่งโดยอัตโนมัติ
+#. text in crashui.rs
+#. crash report window, under the note box, when Send automatically is offered: what an automatic report holds
+#, machine
+	Send automatically sends where in MDM's code this happened and which MDM and system it ran on, and your note privately. Nothing personal.	การส่งโดยอัตโนมัติจะส่งข้อมูลตำแหน่งในโค้ดของ MDM ที่เกิดข้อผิดพลาด รุ่นของ MDM และระบบที่ทำงาน รวมถึงบันทึกย่อของคุณอย่างเป็นส่วนตัว ไม่มีการส่งข้อมูลส่วนบุคคล
 #. text in the Options window
 #. checkbox: MDM sends its crash, freeze and internal error reports to its developers by itself (the user agreed); unticked, the crash report window offers to send each one from the browser
 #, machine
 	Send crash reports automatically	ส่งรายงานข้อขัดข้องโดยอัตโนมัติ
-#. text in crashui.rs
-#. crash report window: the question asked once, the first time a report can be sent automatically
-#, machine
-	Send crash reports automatically?	ส่งรายงานข้อขัดข้องโดยอัตโนมัติหรือไม่
 #. text in the Options window
 #. Options → Remote → Send to devices: what the window does; "Remote" and "Pair a device" are MDM's page and button on the other device
 #, machine
 	Send downloads to a phone or another computer with MDM on this network. On it, turn on Remote and click Pair a device, then type its code here.	ส่งการดาวน์โหลดไปยังโทรศัพท์หรือคอมพิวเตอร์เครื่องอื่นที่มี MDM บนเครือข่ายนี้ ที่อุปกรณ์นั้น ให้เปิดการควบคุมระยะไกลแล้วคลิก จับคู่อุปกรณ์ จากนั้นพิมพ์รหัสที่นี่
 #. text in crashui.rs
-#. crash report window button: send the automatic report now, without waiting for the window to close
+#. crash report window button: send this report yourself, from your browser (GitHub's crash report form, or the issue already filed), as before automatic reports
 #, machine
-	Send now	ส่งทันที
+	Send manually	ส่งด้วยตนเอง
 #. text in crashui.rs; text in phonesystem.rs
 #. crash report window button: open GitHub's crash report form filled in
 #, machine
@@ -6877,7 +6873,6 @@
 #, machine
 	sent	ส่งแล้ว
 #. text in crashui.rs
-#. crash report window: the automatic report reached the developers (not filed as a public issue, or no number given)
 #, machine
 	Sent: the developers have it. Thank you.	ส่งแล้ว: นักพัฒนาได้รับรายงานแล้ว ขอบคุณ
 #. text in the Scheduler window
@@ -8001,7 +7996,6 @@
 #, machine
 	The destination keeps changing. Stop changes to its files and try starting the torrent again.	ปลายทางมีการเปลี่ยนแปลงตลอดเวลา หยุดการเปลี่ยนแปลงไฟล์และลองเริ่มทอร์เรนต์อีกครั้ง
 #. text in crashui.rs
-#. crash report window: the automatic report couldn't be sent now (offline, server busy); it is tried again later
 #, machine
 	The developers' server couldn't be reached: the report waits, and is sent at a later start.	ไม่สามารถติดต่อเซิร์ฟเวอร์ของนักพัฒนาได้: รายงานจะถูกเก็บไว้และส่งเมื่อเปิดโปรแกรมในภายหลัง
 #. text in the Add torrent window
@@ -8702,7 +8696,6 @@
 #, machine
 	This report couldn't be sent automatically: Send on GitHub sends it from your browser.	ไม่สามารถส่งรายงานนี้โดยอัตโนมัติได้: ส่งบน GitHub จะส่งจากเบราว์เซอร์ของคุณ
 #. text in crashui.rs
-#. crash report window: when reports are sent automatically, before it is sent
 #, machine
 	This report is sent automatically when you close this window.	รายงานนี้จะถูกส่งโดยอัตโนมัติเมื่อปิดหน้าต่างนี้
 #. text in phonesystem.rs

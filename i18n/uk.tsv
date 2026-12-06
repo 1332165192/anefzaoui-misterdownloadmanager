@@ -523,7 +523,7 @@
 #, machine
 	A report was saved. It goes to the developers by itself when you close this window, with your note if you write one. Nothing personal is sent.	Звіт збережено. Його буде автоматично надіслано розробникам після закриття цього вікна разом із вашим коментарем, якщо ви його додасте. Жодні особисті дані не надсилаються.
 #. text in crashui.rs
-#. crash report window, above the question "Send crash reports automatically?": what the report is
+#. crash report window, when Send automatically and Send manually are offered: what the report is
 #, machine
 	A report was saved. Sending it to the developers helps them fix this; you can read everything it holds below first.	Звіт збережено. Його надсилання розробникам допоможе виправити проблему; ви можете переглянути всі дані звіту нижче.
 #. text in crashui.rs
@@ -3340,10 +3340,6 @@
 #. why Batch download's OK is greyed
 #, machine
 	From must come before To	«Від» має бути перед «До»
-#. text in crashui.rs
-#. crash report window: what an automatic report holds, under the question "Send crash reports automatically?"
-#, machine
-	From now on, MDM sends reports like this one to its developers by itself: where in MDM's code the problem is, and which MDM and system it ran on. Nothing personal: no files, addresses or names.	Відтепер MDM автоматично надсилатиме подібні звіти своїм розробникам: де саме в коді MDM виникла проблема, а також версії MDM і системи. Жодних особистих даних: без файлів, адрес чи імен.
 #. message or event log entry in the main window
 #, machine
 	from the browser	з браузера
@@ -6827,26 +6823,26 @@
 #. {size} = a file size such as "4.2 MB" (keep the braces as they are)
 #, machine
 	Selected: {files}, {size}	Вибрано: {files}, {size}
-#. button in crashui.rs
-#. crash report window button: answer yes to "Send crash reports automatically?"
+#. text in crashui.rs
+#. crash report window button: send this report to the developers now, and every report after it by itself (changed in Options → General)
 #, machine
 	Send automatically	Надсилати автоматично
+#. text in crashui.rs
+#. crash report window, under the note box, when Send automatically is offered: what an automatic report holds
+#, machine
+	Send automatically sends where in MDM's code this happened and which MDM and system it ran on, and your note privately. Nothing personal.	Автоматичне надсилання передає місце помилки в коді MDM, версії MDM і системи, а також вашу конфіденційну примітку. Жодних особистих даних.
 #. text in the Options window
 #. checkbox: MDM sends its crash, freeze and internal error reports to its developers by itself (the user agreed); unticked, the crash report window offers to send each one from the browser
 #, machine
 	Send crash reports automatically	Автоматично надсилати звіти про збої
-#. text in crashui.rs
-#. crash report window: the question asked once, the first time a report can be sent automatically
-#, machine
-	Send crash reports automatically?	Надсилати звіти про збої автоматично?
 #. text in the Options window
 #. Options → Remote → Send to devices: what the window does; "Remote" and "Pair a device" are MDM's page and button on the other device
 #, machine
 	Send downloads to a phone or another computer with MDM on this network. On it, turn on Remote and click Pair a device, then type its code here.	Надсилайте завантаження на телефон або інший комп’ютер із MDM у цій мережі. На ньому ввімкніть «Віддалене керування» та натисніть «Зв’язати пристрій», а потім введіть тут його код.
 #. text in crashui.rs
-#. crash report window button: send the automatic report now, without waiting for the window to close
+#. crash report window button: send this report yourself, from your browser (GitHub's crash report form, or the issue already filed), as before automatic reports
 #, machine
-	Send now	Надіслати зараз
+	Send manually	Надіслати вручну
 #. text in crashui.rs; text in phonesystem.rs
 #. crash report window button: open GitHub's crash report form filled in
 #, machine
@@ -6893,7 +6889,6 @@
 #, machine
 	sent	надіслано
 #. text in crashui.rs
-#. crash report window: the automatic report reached the developers (not filed as a public issue, or no number given)
 #, machine
 	Sent: the developers have it. Thank you.	Надіслано: розробники отримали звіт. Дякуємо.
 #. text in the Scheduler window
@@ -8017,7 +8012,6 @@
 #, machine
 	The destination keeps changing. Stop changes to its files and try starting the torrent again.	Призначення постійно змінюється. Зупиніть зміни до його файлів і спробуйте запустити торрент знову.
 #. text in crashui.rs
-#. crash report window: the automatic report couldn't be sent now (offline, server busy); it is tried again later
 #, machine
 	The developers' server couldn't be reached: the report waits, and is sent at a later start.	Не вдалося зв’язатися із сервером розробників: звіт збережено, його буде надіслано під час наступного запуску.
 #. text in the Add torrent window
@@ -8718,7 +8712,6 @@
 #, machine
 	This report couldn't be sent automatically: Send on GitHub sends it from your browser.	Не вдалося надіслати цей звіт автоматично: кнопка «Надіслати на GitHub» дозволяє надіслати його з браузера.
 #. text in crashui.rs
-#. crash report window: when reports are sent automatically, before it is sent
 #, machine
 	This report is sent automatically when you close this window.	Цей звіт буде надіслано автоматично, коли ви закриєте це вікно.
 #. text in phonesystem.rs

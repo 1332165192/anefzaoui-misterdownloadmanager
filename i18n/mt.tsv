@@ -523,7 +523,7 @@
 #, machine
 	A report was saved. It goes to the developers by itself when you close this window, with your note if you write one. Nothing personal is sent.	Ġie ssejvjat rapport. Jintbagħat awtomatikament lill-iżviluppaturi meta tagħlaq din it-tieqa, flimkien man-nota tiegħek jekk tikteb waħda. Ma tintbagħat l-ebda informazzjoni personali.
 #. text in crashui.rs
-#. crash report window, above the question "Send crash reports automatically?": what the report is
+#. crash report window, when Send automatically and Send manually are offered: what the report is
 #, machine
 	A report was saved. Sending it to the developers helps them fix this; you can read everything it holds below first.	Ġie ssejvjat rapport. Li tibagħtu lill-iżviluppaturi jgħinhom isolvu din il-problema; tista' taqra dak kollu li fih hawn taħt l-ewwel.
 #. text in crashui.rs
@@ -3354,10 +3354,6 @@
 #. why Batch download's OK is greyed
 #, machine
 	From must come before To	Minn irid jiġi qabel Sa
-#. text in crashui.rs
-#. crash report window: what an automatic report holds, under the question "Send crash reports automatically?"
-#, machine
-	From now on, MDM sends reports like this one to its developers by itself: where in MDM's code the problem is, and which MDM and system it ran on. Nothing personal: no files, addresses or names.	Minn issa 'l quddiem, MDM se jibgħat rapporti bħal dan awtomatikament lill-iżviluppaturi tiegħu: fejn tinsab il-problema fil-kodiċi ta' MDM, u fuq liema verżjoni ta' MDM u sistema kien qed jaħdem. L-ebda dettall personali: l-ebda fajl, indirizz jew isem.
 #. message or event log entry in the main window
 #, machine
 	from the browser	mill-browser
@@ -6845,26 +6841,26 @@
 #. {size} = a file size such as "4.2 MB" (keep the braces as they are)
 #, machine
 	Selected: {files}, {size}	Magħżula: {files}, {size}
-#. button in crashui.rs
-#. crash report window button: answer yes to "Send crash reports automatically?"
+#. text in crashui.rs
+#. crash report window button: send this report to the developers now, and every report after it by itself (changed in Options → General)
 #, machine
 	Send automatically	Ibgħat awtomatikament
+#. text in crashui.rs
+#. crash report window, under the note box, when Send automatically is offered: what an automatic report holds
+#, machine
+	Send automatically sends where in MDM's code this happened and which MDM and system it ran on, and your note privately. Nothing personal.	Meta jintbagħat awtomatikament, ir-rapport jinkludi fejn fil-kodiċi ta’ MDM seħħ dan u liema verżjoni ta’ MDM u sistema kienet qed titħaddem. In-nota tiegħek tintbagħat b’mod privat. Ma jintbagħat xejn personali.
 #. text in the Options window
 #. checkbox: MDM sends its crash, freeze and internal error reports to its developers by itself (the user agreed); unticked, the crash report window offers to send each one from the browser
 #, machine
 	Send crash reports automatically	Ibgħat ir-rapporti tal-ħbit awtomatikament
-#. text in crashui.rs
-#. crash report window: the question asked once, the first time a report can be sent automatically
-#, machine
-	Send crash reports automatically?	Trid tibgħat rapporti dwar ħbit awtomatikament?
 #. text in the Options window
 #. Options → Remote → Send to devices: what the window does; "Remote" and "Pair a device" are MDM's page and button on the other device
 #, machine
 	Send downloads to a phone or another computer with MDM on this network. On it, turn on Remote and click Pair a device, then type its code here.	Ibgħat tniżżil lil telefon jew kompjuter ieħor bl-MDM fuq din in-netwerk. Fuqu, ixgħel Remote u kklikkja Qabbad apparat, imbagħad ittajpja l-kodiċi tiegħu hawn.
 #. text in crashui.rs
-#. crash report window button: send the automatic report now, without waiting for the window to close
+#. crash report window button: send this report yourself, from your browser (GitHub's crash report form, or the issue already filed), as before automatic reports
 #, machine
-	Send now	Ibgħat issa
+	Send manually	Ibgħat manwalment
 #. text in crashui.rs; text in phonesystem.rs
 #. crash report window button: open GitHub's crash report form filled in
 #, machine
@@ -6911,7 +6907,6 @@
 #, machine
 	sent	mibgħut
 #. text in crashui.rs
-#. crash report window: the automatic report reached the developers (not filed as a public issue, or no number given)
 #, machine
 	Sent: the developers have it. Thank you.	Mibgħut: l-iżviluppaturi rċevewh. Grazzi.
 #. text in the Scheduler window
@@ -8035,7 +8030,6 @@
 #, machine
 	The destination keeps changing. Stop changes to its files and try starting the torrent again.	Id-destinazzjoni qed tinbidel kontinwament. Waqqaf il-bidliet fil-fajls tagħha u erġa’ pprova ibda t-torrent.
 #. text in crashui.rs
-#. crash report window: the automatic report couldn't be sent now (offline, server busy); it is tried again later
 #, machine
 	The developers' server couldn't be reached: the report waits, and is sent at a later start.	Is-server tal-iżviluppaturi ma setax jintlaħaq: ir-rapport jistenna, u jintbagħat meta jerġa' jibda l-programm.
 #. text in the Add torrent window
@@ -8736,7 +8730,6 @@
 #, machine
 	This report couldn't be sent automatically: Send on GitHub sends it from your browser.	Dan ir-rapport ma setax jintbagħat awtomatikament: Ibgħat fuq GitHub jibagħtu mill-browser tiegħek.
 #. text in crashui.rs
-#. crash report window: when reports are sent automatically, before it is sent
 #, machine
 	This report is sent automatically when you close this window.	Dan ir-rapport jintbagħat awtomatikament meta tagħlaq din it-tieqa.
 #. text in phonesystem.rs

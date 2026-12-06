@@ -523,7 +523,7 @@
 #, machine
 	A report was saved. It goes to the developers by itself when you close this window, with your note if you write one. Nothing personal is sent.	ບັນທຶກລາຍງານແລ້ວ. ມັນຈະສົ່ງໄປຫານັກພັດທະນາໂດຍອັດຕະໂນມັດເມື່ອທ່ານປິດໜ້າຕ່າງນີ້ ພ້ອມກັບບັນທຶກຂອງທ່ານຖ້າມີການຂຽນໄວ້. ບໍ່ມີການສົ່ງຂໍ້ມູນສ່ວນຕົວໃດໆ.
 #. text in crashui.rs
-#. crash report window, above the question "Send crash reports automatically?": what the report is
+#. crash report window, when Send automatically and Send manually are offered: what the report is
 #, machine
 	A report was saved. Sending it to the developers helps them fix this; you can read everything it holds below first.	ບັນທຶກລາຍງານແລ້ວ. ການສົ່ງລາຍງານໃຫ້ນັກພັດທະນາຈະຊ່ວຍໃຫ້ພວກເຂົາແກ້ໄຂບັນຫານີ້ໄດ້; ທ່ານສາມາດອ່ານລາຍລະອຽດທັງໝົດຢູ່ລຸ່ມນີ້ກ່ອນໄດ້.
 #. text in crashui.rs
@@ -3336,10 +3336,6 @@
 #. why Batch download's OK is greyed
 #, machine
 	From must come before To	ຄ່າ “ຈາກ” ຕ້ອງມາກ່ອນຄ່າ “ເຖິງ”
-#. text in crashui.rs
-#. crash report window: what an automatic report holds, under the question "Send crash reports automatically?"
-#, machine
-	From now on, MDM sends reports like this one to its developers by itself: where in MDM's code the problem is, and which MDM and system it ran on. Nothing personal: no files, addresses or names.	ນັບແຕ່ນີ້ໄປ, MDM ຈະສົ່ງລາຍງານເຊັ່ນນີ້ໄປຫານັກພັດທະນາໂດຍອັດຕະໂນມັດ: ຕຳແໜ່ງໃນໂຄ້ດຂອງ MDM ທີ່ເກີດບັນຫາ, ແລະ ລຸ້ນຂອງ MDM ລວມທັງລະບົບທີ່ໃຊ້ງານ. ບໍ່ມີຂໍ້ມູນສ່ວນຕົວ: ບໍ່ມີໄຟລ໌, ທີ່ຢູ່ ຫຼື ຊື່ໃດໆ.
 #. message or event log entry in the main window
 #, machine
 	from the browser	ຈາກບຣາວເຊີ
@@ -6811,26 +6807,26 @@
 #. {size} = a file size such as "4.2 MB" (keep the braces as they are)
 #, machine
 	Selected: {files}, {size}	ເລືອກແລ້ວ: {files}, {size}
-#. button in crashui.rs
-#. crash report window button: answer yes to "Send crash reports automatically?"
+#. text in crashui.rs
+#. crash report window button: send this report to the developers now, and every report after it by itself (changed in Options → General)
 #, machine
 	Send automatically	ສົ່ງອັດຕະໂນມັດ
+#. text in crashui.rs
+#. crash report window, under the note box, when Send automatically is offered: what an automatic report holds
+#, machine
+	Send automatically sends where in MDM's code this happened and which MDM and system it ran on, and your note privately. Nothing personal.	ການສົ່ງໂດຍອັດຕະໂນມັດຈະສົ່ງຕຳແໜ່ງໂຄດຂອງ MDM ທີ່ເກີດບັນຫາ, ຮຸ່ນຂອງ MDM ແລະ ລະບົບທີ່ໃຊ້, ພ້ອມກັບບັນທຶກຂອງທ່ານແບບສ່ວນຕົວ. ບໍ່ມີຂໍ້ມູນສ່ວນບຸກຄົນ.
 #. text in the Options window
 #. checkbox: MDM sends its crash, freeze and internal error reports to its developers by itself (the user agreed); unticked, the crash report window offers to send each one from the browser
 #, machine
 	Send crash reports automatically	ສົ່ງລາຍງານການຂັດຂ້ອງອັດຕະໂນມັດ
-#. text in crashui.rs
-#. crash report window: the question asked once, the first time a report can be sent automatically
-#, machine
-	Send crash reports automatically?	ສົ່ງລາຍງານການຂັດຂ້ອງອັດຕະໂນມັດບໍ?
 #. text in the Options window
 #. Options → Remote → Send to devices: what the window does; "Remote" and "Pair a device" are MDM's page and button on the other device
 #, machine
 	Send downloads to a phone or another computer with MDM on this network. On it, turn on Remote and click Pair a device, then type its code here.	ສົ່ງລາຍການດາວໂຫຼດໄປຫາໂທລະສັບ ຫຼືຄອມພິວເຕີອື່ນທີ່ມີ MDM ໃນເຄືອຂ່າຍນີ້. ຢູ່ອຸປະກອນນັ້ນ, ເປີດ Remote ແລະຄລິກ Pair a device, ຈາກນັ້ນພິມລະຫັດຂອງອຸປະກອນນັ້ນຢູ່ນີ້.
 #. text in crashui.rs
-#. crash report window button: send the automatic report now, without waiting for the window to close
+#. crash report window button: send this report yourself, from your browser (GitHub's crash report form, or the issue already filed), as before automatic reports
 #, machine
-	Send now	ສົ່ງດຽວນີ້
+	Send manually	ສົ່ງດ້ວຍຕົນເອງ
 #. text in crashui.rs; text in phonesystem.rs
 #. crash report window button: open GitHub's crash report form filled in
 #, machine
@@ -6877,7 +6873,6 @@
 #, machine
 	sent	ສົ່ງແລ້ວ
 #. text in crashui.rs
-#. crash report window: the automatic report reached the developers (not filed as a public issue, or no number given)
 #, machine
 	Sent: the developers have it. Thank you.	ສົ່ງແລ້ວ: ຜູ້ພັດທະນາໄດ້ຮັບແລ້ວ. ຂອບໃຈ.
 #. text in the Scheduler window
@@ -8001,7 +7996,6 @@
 #, machine
 	The destination keeps changing. Stop changes to its files and try starting the torrent again.	ປາຍທາງປ່ຽນແປງຢູ່ເລື້ອຍໆ. ຢຸດການປ່ຽນແປງໄຟລ໌ໃນປາຍທາງນີ້ ແລະລອງເລີ່ມ torrent ອີກຄັ້ງ.
 #. text in crashui.rs
-#. crash report window: the automatic report couldn't be sent now (offline, server busy); it is tried again later
 #, machine
 	The developers' server couldn't be reached: the report waits, and is sent at a later start.	ບໍ່ສາມາດຕິດຕໍ່ເຊີບເວີຂອງຜູ້ພັດທະນາໄດ້: ລາຍງານຈະລໍຖ້າ ແລະ ຖືກສົ່ງໃນການເລີ່ມຕົ້ນຄັ້ງຕໍ່ໄປ.
 #. text in the Add torrent window
@@ -8702,7 +8696,6 @@
 #, machine
 	This report couldn't be sent automatically: Send on GitHub sends it from your browser.	ບໍ່ສາມາດສົ່ງລາຍງານນີ້ໂດຍອັດຕະໂນມັດໄດ້: ສົ່ງເທິງ GitHub ຈະສົ່ງຈາກໂປຣແກຣມທ່ອງເວັບຂອງທ່ານ.
 #. text in crashui.rs
-#. crash report window: when reports are sent automatically, before it is sent
 #, machine
 	This report is sent automatically when you close this window.	ລາຍງານນີ້ຈະຖືກສົ່ງໂດຍອັດຕະໂນມັດເມື່ອທ່ານປິດໜ້າຕ່າງນີ້.
 #. text in phonesystem.rs

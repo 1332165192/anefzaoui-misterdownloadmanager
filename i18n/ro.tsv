@@ -523,7 +523,7 @@
 #, machine
 	A report was saved. It goes to the developers by itself when you close this window, with your note if you write one. Nothing personal is sent.	Un raport a fost salvat. Acesta este trimis automat dezvoltatorilor la închiderea acestei ferestre, împreună cu nota dvs., dacă scrieți una. Nu se trimit date cu caracter personal.
 #. text in crashui.rs
-#. crash report window, above the question "Send crash reports automatically?": what the report is
+#. crash report window, when Send automatically and Send manually are offered: what the report is
 #, machine
 	A report was saved. Sending it to the developers helps them fix this; you can read everything it holds below first.	Un raport a fost salvat. Trimiterea acestuia către dezvoltatori ajută la remedierea problemei; puteți citi mai jos tot conținutul său înainte de a trimite.
 #. text in crashui.rs
@@ -3354,10 +3354,6 @@
 #. why Batch download's OK is greyed
 #, machine
 	From must come before To	De la trebuie să fie înainte de La
-#. text in crashui.rs
-#. crash report window: what an automatic report holds, under the question "Send crash reports automatically?"
-#, machine
-	From now on, MDM sends reports like this one to its developers by itself: where in MDM's code the problem is, and which MDM and system it ran on. Nothing personal: no files, addresses or names.	De acum înainte, MDM va trimite automat astfel de rapoarte dezvoltatorilor săi: locul din codul MDM unde a apărut problema, precum și versiunea MDM și a sistemului pe care a rulat. Fără date personale: fără fișiere, adrese sau nume.
 #. message or event log entry in the main window
 #, machine
 	from the browser	din browser
@@ -6844,26 +6840,26 @@
 #. {size} = a file size such as "4.2 MB" (keep the braces as they are)
 #, machine
 	Selected: {files}, {size}	Selectate: {files}, {size}
-#. button in crashui.rs
-#. crash report window button: answer yes to "Send crash reports automatically?"
+#. text in crashui.rs
+#. crash report window button: send this report to the developers now, and every report after it by itself (changed in Options → General)
 #, machine
 	Send automatically	Trimitere automată
+#. text in crashui.rs
+#. crash report window, under the note box, when Send automatically is offered: what an automatic report holds
+#, machine
+	Send automatically sends where in MDM's code this happened and which MDM and system it ran on, and your note privately. Nothing personal.	Opțiunea de trimitere automată transmite locul din codul MDM unde a apărut eroarea, versiunile de MDM și de sistem pe care a rulat, precum și nota dvs., în mod confidențial. Fără date personale.
 #. text in the Options window
 #. checkbox: MDM sends its crash, freeze and internal error reports to its developers by itself (the user agreed); unticked, the crash report window offers to send each one from the browser
 #, machine
 	Send crash reports automatically	Trimitere automată a rapoartelor de blocare
-#. text in crashui.rs
-#. crash report window: the question asked once, the first time a report can be sent automatically
-#, machine
-	Send crash reports automatically?	Doriți să trimiteți automat rapoartele de blocare?
 #. text in the Options window
 #. Options → Remote → Send to devices: what the window does; "Remote" and "Pair a device" are MDM's page and button on the other device
 #, machine
 	Send downloads to a phone or another computer with MDM on this network. On it, turn on Remote and click Pair a device, then type its code here.	Trimiteți descărcări către un telefon sau un alt computer cu MDM în această rețea. Pe acesta, activați Control la distanță și faceți clic pe Asociați un dispozitiv, apoi introduceți codul său aici.
 #. text in crashui.rs
-#. crash report window button: send the automatic report now, without waiting for the window to close
+#. crash report window button: send this report yourself, from your browser (GitHub's crash report form, or the issue already filed), as before automatic reports
 #, machine
-	Send now	Trimiteți acum
+	Send manually	Trimitere manuală
 #. text in crashui.rs; text in phonesystem.rs
 #. crash report window button: open GitHub's crash report form filled in
 #, machine
@@ -6910,7 +6906,6 @@
 #, machine
 	sent	trimis
 #. text in crashui.rs
-#. crash report window: the automatic report reached the developers (not filed as a public issue, or no number given)
 #, machine
 	Sent: the developers have it. Thank you.	Trimis: dezvoltatorii l-au primit. Vă mulțumim.
 #. text in the Scheduler window
@@ -8034,7 +8029,6 @@
 #, machine
 	The destination keeps changing. Stop changes to its files and try starting the torrent again.	Destinația se schimbă continuu. Opriți modificările fișierelor sale și încercați să porniți din nou torrentul.
 #. text in crashui.rs
-#. crash report window: the automatic report couldn't be sent now (offline, server busy); it is tried again later
 #, machine
 	The developers' server couldn't be reached: the report waits, and is sent at a later start.	Serverul dezvoltatorilor nu a putut fi contactat: raportul este în așteptare și va fi trimis la o pornire ulterioară.
 #. text in the Add torrent window
@@ -8735,7 +8729,6 @@
 #, machine
 	This report couldn't be sent automatically: Send on GitHub sends it from your browser.	Acest raport nu a putut fi trimis automat: „Trimiteți pe GitHub” îl trimite din browserul dvs.
 #. text in crashui.rs
-#. crash report window: when reports are sent automatically, before it is sent
 #, machine
 	This report is sent automatically when you close this window.	Acest raport este trimis automat când închideți această fereastră.
 #. text in phonesystem.rs

@@ -523,7 +523,7 @@
 #, machine
 	A report was saved. It goes to the developers by itself when you close this window, with your note if you write one. Nothing personal is sent.	Хисап сакланды. Бу тәрәзәне япканда, ул үзеннән-үзе эшләүчеләргә җибәрелә (сез язган искәрмә белән бергә). Шәхси мәгълүматлар җибәрелми.
 #. text in crashui.rs
-#. crash report window, above the question "Send crash reports automatically?": what the report is
+#. crash report window, when Send automatically and Send manually are offered: what the report is
 #, machine
 	A report was saved. Sending it to the developers helps them fix this; you can read everything it holds below first.	Хисап сакланды. Аны эшләүчеләргә җибәрү хатаны төзәтергә ярдәм итәчәк; түбәндә аның эчтәлеге белән таныша аласыз.
 #. text in crashui.rs
@@ -3340,10 +3340,6 @@
 #. why Batch download's OK is greyed
 #, machine
 	From must come before To	«Башлангыч» «Ахыргы»дан алда булырга тиеш
-#. text in crashui.rs
-#. crash report window: what an automatic report holds, under the question "Send crash reports automatically?"
-#, machine
-	From now on, MDM sends reports like this one to its developers by itself: where in MDM's code the problem is, and which MDM and system it ran on. Nothing personal: no files, addresses or names.	Моннан соң MDM шушындый хисапларны эшләүчеләргә үзе җибәрәчәк: хата кодның кайсы урынында булуы, MDM һәм система версияләре. Шәхси мәгълүмат җибәрелми: файллар, адреслар яки исемнәр юк.
 #. message or event log entry in the main window
 #, machine
 	from the browser	браузердан
@@ -6827,26 +6823,26 @@
 #. {size} = a file size such as "4.2 MB" (keep the braces as they are)
 #, machine
 	Selected: {files}, {size}	Сайланган: {files}, {size}
-#. button in crashui.rs
-#. crash report window button: answer yes to "Send crash reports automatically?"
+#. text in crashui.rs
+#. crash report window button: send this report to the developers now, and every report after it by itself (changed in Options → General)
 #, machine
 	Send automatically	Автоматик җибәрү
+#. text in crashui.rs
+#. crash report window, under the note box, when Send automatically is offered: what an automatic report holds
+#, machine
+	Send automatically sends where in MDM's code this happened and which MDM and system it ran on, and your note privately. Nothing personal.	Автоматик җибәрү MDM кодының бу хәл булган урынын, MDM һәм ул эшләгән система турында мәгълүматны, шулай ук сезнең аңлатманы шәхси рәвештә җибәрә. Шәхси мәгълүмат җибәрелми.
 #. text in the Options window
 #. checkbox: MDM sends its crash, freeze and internal error reports to its developers by itself (the user agreed); unticked, the crash report window offers to send each one from the browser
 #, machine
 	Send crash reports automatically	Хаталар турындагы хисапларны автоматик җибәрү
-#. text in crashui.rs
-#. crash report window: the question asked once, the first time a report can be sent automatically
-#, machine
-	Send crash reports automatically?	Хаталар турындагы хисапларны автоматик җибәрергәме?
 #. text in the Options window
 #. Options → Remote → Send to devices: what the window does; "Remote" and "Pair a device" are MDM's page and button on the other device
 #, machine
 	Send downloads to a phone or another computer with MDM on this network. On it, turn on Remote and click Pair a device, then type its code here.	Бу челтәрдә MDM урнаштырылган телефонга яки башка компьютерга йөкләүләр җибәрү. Анда «Ерактан идарә итү»не кабызыгыз һәм «Җайланманы бәйләү» төймәсенә басыгыз, аннары аның кодын монда кертегез.
 #. text in crashui.rs
-#. crash report window button: send the automatic report now, without waiting for the window to close
+#. crash report window button: send this report yourself, from your browser (GitHub's crash report form, or the issue already filed), as before automatic reports
 #, machine
-	Send now	Хәзер җибәрү
+	Send manually	Үзең җибәрү
 #. text in crashui.rs; text in phonesystem.rs
 #. crash report window button: open GitHub's crash report form filled in
 #, machine
@@ -6893,7 +6889,6 @@
 #, machine
 	sent	җибәрелгән
 #. text in crashui.rs
-#. crash report window: the automatic report reached the developers (not filed as a public issue, or no number given)
 #, machine
 	Sent: the developers have it. Thank you.	Җибәрелде: эшкәртүчеләргә тапшырылды. Рәхмәт.
 #. text in the Scheduler window
@@ -8017,7 +8012,6 @@
 #, machine
 	The destination keeps changing. Stop changes to its files and try starting the torrent again.	Билгеләнгән урын даими үзгәрә. Аның файлларына үзгәрешләр кертүне туктатыгыз һәм торрентны яңадан эшләтеп карагыз.
 #. text in crashui.rs
-#. crash report window: the automatic report couldn't be sent now (offline, server busy); it is tried again later
 #, machine
 	The developers' server couldn't be reached: the report waits, and is sent at a later start.	Эшкәртүчеләр серверына тоташып булмады: хисап сакланды һәм программа кабат ачылгач җибәреләчәк.
 #. text in the Add torrent window
@@ -8718,7 +8712,6 @@
 #, machine
 	This report couldn't be sent automatically: Send on GitHub sends it from your browser.	Бу хисапны автоматик рәвештә җибәреп булмады: «GitHub аша җибәрү» аны браузерыгыздан җибәрә.
 #. text in crashui.rs
-#. crash report window: when reports are sent automatically, before it is sent
 #, machine
 	This report is sent automatically when you close this window.	Бу тәрәзәне япкач, бу хисап автоматик рәвештә җибәреләчәк.
 #. text in phonesystem.rs

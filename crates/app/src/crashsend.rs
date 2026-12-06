@@ -1,10 +1,10 @@
 //! Automatic crash reports, the app's side (#2707; the payload, the outbox and sending are
-//! mdm-crash's `auto`). The report window asks once, "Send crash reports automatically?"; the
-//! answer is kept in `crash-reports.json` and changed in Options → General. With yes, a report
-//! goes to MDM's crash relay by itself, with the user's note if any (kept privately there); with
-//! no, not asked yet, or a report that can't go automatically, the report window's browser flow
-//! stays as it was. Nothing here runs on a window's thread: files and the network are on threads
-//! of their own.
+//! mdm-crash's `auto`). The report window offers **Send automatically** beside **Send manually**:
+//! it sends that report at once and keeps the answer (in `crash-reports.json`, changed in
+//! Options → General), so every report after it goes by itself, with the user's note if any
+//! (kept privately by the relay). Until then, or for a report that can't go automatically, the
+//! report window's browser flow stays as it was. Nothing here runs on a window's thread: files
+//! and the network are on threads of their own.
 
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU8, AtomicU64, Ordering};
@@ -19,11 +19,12 @@ pub const AFTER_CLOSE: Duration = Duration::from_secs(8);
 /// What the report window offers for a report.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Mode {
-    /// "Send crash reports automatically?", over the browser's way.
-    Ask,
-    /// Sent by itself (with the note).
+    /// Send automatically (this report now, and every one after it) beside Send manually (the
+    /// browser's way).
+    Offer,
+    /// Sent by itself when the window closes (with the note); Send manually stays.
     Auto,
-    /// The browser's way, as before automatic reports.
+    /// The browser's way only, as before automatic reports.
     Browser,
 }
 
@@ -31,15 +32,14 @@ pub enum Mode {
 /// automatically (`auto::payload` made one).
 pub fn mode(consent: Option<bool>, sendable: bool) -> Mode {
     match (sendable, consent) {
-        (false, _) | (true, Some(false)) => Mode::Browser,
+        (false, _) => Mode::Browser,
         (true, Some(true)) => Mode::Auto,
-        (true, None) => Mode::Ask,
+        (true, _) => Mode::Offer,
     }
 }
 
 /// What Options writes when it closes with OK: `was` as read when it opened, `ticked` its box.
-/// None leaves the file as it is: an unanswered question stays unanswered while the box was
-/// left unticked, so the report window still asks.
+/// None leaves the file as it is: never answered stays so while the box was left unticked.
 pub fn options_answer(was: Option<bool>, ticked: bool) -> Option<bool> {
     (was.unwrap_or(false) != ticked).then_some(ticked)
 }
@@ -235,30 +235,29 @@ pub fn save_from_options(send: bool) {
 mod tests {
     use super::*;
 
-    /// The question comes once, only for a report that can go by itself; the answer decides
-    /// every report after it, and a report that can't go keeps the browser's way whatever it is.
+    /// Send automatically is offered for a report that can go by itself until it is chosen once;
+    /// from then on every report goes by itself. A report that can't go keeps the browser's way
+    /// whatever the answer.
     #[test]
-    fn the_question_is_asked_once_and_its_answer_kept() {
-        assert_eq!(mode(None, true), Mode::Ask);
+    fn send_automatically_is_offered_until_chosen_and_then_kept() {
+        assert_eq!(mode(None, true), Mode::Offer);
         assert_eq!(mode(Some(true), true), Mode::Auto);
-        assert_eq!(mode(Some(false), true), Mode::Browser);
+        // Turned off in Options: offered again, never sent by itself.
+        assert_eq!(mode(Some(false), true), Mode::Offer);
         for consent in [None, Some(true), Some(false)] {
             assert_eq!(mode(consent, false), Mode::Browser, "{consent:?}");
         }
-        // Kept in the data folder, read by the next report: asked again only while unanswered.
+        // Kept in the data folder, read by the next report.
         let dir = tempfile::tempdir().unwrap();
         let next = || mode(auto::consent(dir.path()), true);
-        assert_eq!(next(), Mode::Ask);
-        // Send automatically: every report after it goes by itself; Don't send (here or in
-        // Options): the browser's way, never asked again.
+        assert_eq!(next(), Mode::Offer);
         auto::set_consent(dir.path(), true).unwrap();
         assert_eq!(next(), Mode::Auto);
         auto::set_consent(dir.path(), false).unwrap();
-        assert_eq!(next(), Mode::Browser);
+        assert_eq!(next(), Mode::Offer);
     }
 
-    /// Options writes only a change: OK with the box left unticked keeps an unanswered question
-    /// unanswered (the report window still asks).
+    /// Options writes only a change: OK with the box left unticked keeps "never answered".
     #[test]
     fn options_writes_only_a_change() {
         assert_eq!(options_answer(None, false), None);

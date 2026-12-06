@@ -523,7 +523,7 @@
 #, machine
 	A report was saved. It goes to the developers by itself when you close this window, with your note if you write one. Nothing personal is sent.	レポートが保存されました。このウィンドウを閉じると、メモを入力した場合はメモと共に自動的に開発者へ送信されます。個人情報は送信されません。
 #. text in crashui.rs
-#. crash report window, above the question "Send crash reports automatically?": what the report is
+#. crash report window, when Send automatically and Send manually are offered: what the report is
 #, machine
 	A report was saved. Sending it to the developers helps them fix this; you can read everything it holds below first.	レポートが保存されました。開発者に送信すると問題の修正に役立ちます。内容は以下で確認できます。
 #. text in crashui.rs
@@ -3340,10 +3340,6 @@
 #. why Batch download's OK is greyed
 #, machine
 	From must come before To	「開始」は「終了」より前である必要があります
-#. text in crashui.rs
-#. crash report window: what an automatic report holds, under the question "Send crash reports automatically?"
-#, machine
-	From now on, MDM sends reports like this one to its developers by itself: where in MDM's code the problem is, and which MDM and system it ran on. Nothing personal: no files, addresses or names.	今後はこのようなレポートが自動的に開発者へ送信されます (MDM のコードの問題箇所、MDM のバージョン、システム情報)。ファイル、アドレス、名前などの個人情報は送信されません。
 #. message or event log entry in the main window
 #, machine
 	from the browser	ブラウザから
@@ -6827,26 +6823,26 @@
 #. {size} = a file size such as "4.2 MB" (keep the braces as they are)
 #, machine
 	Selected: {files}, {size}	選択済み: {files}、{size}
-#. button in crashui.rs
-#. crash report window button: answer yes to "Send crash reports automatically?"
+#. text in crashui.rs
+#. crash report window button: send this report to the developers now, and every report after it by itself (changed in Options → General)
 #, machine
 	Send automatically	自動的に送信
+#. text in crashui.rs
+#. crash report window, under the note box, when Send automatically is offered: what an automatic report holds
+#, machine
+	Send automatically sends where in MDM's code this happened and which MDM and system it ran on, and your note privately. Nothing personal.	［自動送信］では、MDM のコード内で問題が発生した箇所、使用していた MDM とシステムの情報、入力したメモが非公開で送信されます。個人情報は含まれません。
 #. text in the Options window
 #. checkbox: MDM sends its crash, freeze and internal error reports to its developers by itself (the user agreed); unticked, the crash report window offers to send each one from the browser
 #, machine
 	Send crash reports automatically	クラッシュ レポートを自動的に送信する
-#. text in crashui.rs
-#. crash report window: the question asked once, the first time a report can be sent automatically
-#, machine
-	Send crash reports automatically?	クラッシュ レポートを自動的に送信しますか?
 #. text in the Options window
 #. Options → Remote → Send to devices: what the window does; "Remote" and "Pair a device" are MDM's page and button on the other device
 #, machine
 	Send downloads to a phone or another computer with MDM on this network. On it, turn on Remote and click Pair a device, then type its code here.	このネットワーク上の MDM を使用して、ダウンロードをスマートフォンまたは別のコンピューターに送信します。そのデバイスで [リモート] をオンにし、[デバイスをペアリング] をクリックしてから、ここにコードを入力します。
 #. text in crashui.rs
-#. crash report window button: send the automatic report now, without waiting for the window to close
+#. crash report window button: send this report yourself, from your browser (GitHub's crash report form, or the issue already filed), as before automatic reports
 #, machine
-	Send now	今すぐ送信
+	Send manually	手動で送信
 #. text in crashui.rs; text in phonesystem.rs
 #. crash report window button: open GitHub's crash report form filled in
 #, machine
@@ -6893,7 +6889,6 @@
 #, machine
 	sent	送信済み
 #. text in crashui.rs
-#. crash report window: the automatic report reached the developers (not filed as a public issue, or no number given)
 #, machine
 	Sent: the developers have it. Thank you.	送信完了: 開発者に送信されました。ご協力ありがとうございます。
 #. text in the Scheduler window
@@ -8017,7 +8012,6 @@
 #, machine
 	The destination keeps changing. Stop changes to its files and try starting the torrent again.	保存先が変更され続けています。ファイルへの変更を停止し、トレントの開始を再試行してください。
 #. text in crashui.rs
-#. crash report window: the automatic report couldn't be sent now (offline, server busy); it is tried again later
 #, machine
 	The developers' server couldn't be reached: the report waits, and is sent at a later start.	開発者のサーバーに接続できませんでした。レポートは保留され、次回の起動時に送信されます。
 #. text in the Add torrent window
@@ -8718,7 +8712,6 @@
 #, machine
 	This report couldn't be sent automatically: Send on GitHub sends it from your browser.	このレポートを自動送信できませんでした: ［GitHub で送信］を使用すると、ブラウザーから送信できます。
 #. text in crashui.rs
-#. crash report window: when reports are sent automatically, before it is sent
 #, machine
 	This report is sent automatically when you close this window.	このレポートは、このウィンドウを閉じるときに自動的に送信されます。
 #. text in phonesystem.rs
