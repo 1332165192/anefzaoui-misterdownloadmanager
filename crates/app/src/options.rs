@@ -8873,15 +8873,18 @@ mod tests {
         let ctx = context();
         let settings = Settings::default();
         let mut dlg = OptionsDialog::new(&settings, std::path::Path::new("."), Vec::new());
+        // The rows are 15 apart on macOS from y 94: the tray panel's is the 9th, the Dock's the
+        // 10th (then Send crash reports automatically, #2707).
+        let (panel, dock) = (94.0 + 15.0 * 8.0 + 6.0, 94.0 + 15.0 * 9.0 + 6.0);
         frame(&ctx, Vec::new(), |ui| dlg.general(ui, Pos2::ZERO));
-        click(&ctx, pos2(36.0, 244.0), |ui| dlg.general(ui, Pos2::ZERO));
+        click(&ctx, pos2(36.0, dock), |ui| dlg.general(ui, Pos2::ZERO));
         assert!(dlg.s.hide_dock_on_close);
         assert!(dlg.s.tray_panel);
-        click(&ctx, pos2(36.0, 228.0), |ui| dlg.general(ui, Pos2::ZERO));
+        click(&ctx, pos2(36.0, panel), |ui| dlg.general(ui, Pos2::ZERO));
         assert!(!dlg.s.tray_panel);
         assert!(dlg.s.hide_dock_on_close);
         dlg.s.close_to_tray = false;
-        click(&ctx, pos2(36.0, 244.0), |ui| dlg.general(ui, Pos2::ZERO));
+        click(&ctx, pos2(36.0, dock), |ui| dlg.general(ui, Pos2::ZERO));
         assert!(dlg.s.hide_dock_on_close, "disabled while closing quits");
     }
 
