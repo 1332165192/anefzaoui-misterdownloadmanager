@@ -4729,6 +4729,18 @@ pub fn group_box(p: &Painter, rc: Rect, gap: Option<(f32, f32)>) {
     hline(p, l, rr, b, GROUP_LINE());
 }
 
+/// A panel that sets a question apart inside a window (the crash report's "Send crash reports
+/// automatically?"): a text box's inside and outline, rounded as the controls are.
+pub fn panel(p: &Painter, rc: Rect) {
+    p.rect_filled(rc, control_radius(), FIELD());
+    p.rect_stroke(
+        rc,
+        control_radius(),
+        egui::Stroke::new(1.0, FIELD_EDGE()),
+        egui::StrokeKind::Inside,
+    );
+}
+
 /// The 22 × 21 "+" / "..." buttons.
 pub fn small_button(ui: &mut Ui, rc: Rect, glyph: &str) -> Response {
     button(ui, rc, glyph, ButtonKind::Normal, false, None)
@@ -5047,6 +5059,91 @@ pub fn multiline_light(
     } else {
         LIGHT_DISABLED()
     };
+    multiline_in(ui, rc, id, enabled, |ui, width| {
+        // Its own id, known before it draws (keep_selection_on_right_click).
+        let text_id = ui.unique_id().with("text");
+        let te = egui::TextEdit::multiline(value)
+            .id(text_id)
+            .font(tahoma())
+            .text_color(ink)
+            .frame(egui::Frame::NONE)
+            .margin(egui::Margin::ZERO)
+            .desired_width(width)
+            .desired_rows(3);
+        let before = selection_now(ui.ctx(), text_id);
+        let resp = without_alt_text(ui, |ui| ui.add(te));
+        keep_selection_on_right_click(&resp, false, before);
+        edit_menu(&resp, value, false, true);
+        // Enter here is a new line, not the dialog's OK.
+        if resp.has_focus() {
+            take_key(ui, egui::Key::Enter);
+        }
+        resp
+    })
+}
+
+/// Read-only data on several lines (what an automatic crash report sends): a read-only box
+/// whose text can be selected and copied, never changed, scrolled as [`multiline_light`]'s, and
+/// read left to right in every language (it is data). `id` keeps its scroll place.
+pub fn multiline_readonly(ui: &mut Ui, rc: Rect, value: &str, id: &str) -> Response {
+    field_frame(ui.painter(), rc, FieldLook::ReadOnly);
+    multiline_in(ui, rc, id, true, |ui, width| {
+        let ctx = ui.ctx().clone();
+        let text_id = ui.unique_id().with("text");
+        let focused = ui.memory(|m| m.has_focus(text_id));
+        // Ctrl+C: what is selected, or all of it, through MDM's own clipboard.
+        if focused && ui.input(|i| i.events.iter().any(|e| matches!(e, egui::Event::Copy))) {
+            crate::copy_text(&ctx, readonly_copy(&ctx, text_id, value));
+        }
+        // What would change it never reaches it; kept for the rest of the window.
+        let held: Vec<egui::Event> = if focused {
+            ui.input_mut(|i| {
+                let (held, rest): (Vec<egui::Event>, Vec<egui::Event>) =
+                    std::mem::take(&mut i.events)
+                        .into_iter()
+                        .partition(edits_readonly_text);
+                i.events = rest;
+                held
+            })
+        } else {
+            Vec::new()
+        };
+        let mut layouter = |ui: &Ui, buf: &dyn egui::TextBuffer, wrap: f32| {
+            let mut job =
+                egui::text::LayoutJob::simple(buf.as_str().to_owned(), tahoma(), TEXT(), wrap);
+            job.direction = egui::epaint::text::TextDirection::LeftToRight;
+            ui.fonts_mut(|f| f.layout_job(job))
+        };
+        let mut buf: &str = value;
+        let te = egui::TextEdit::multiline(&mut buf)
+            .id(text_id)
+            .font(tahoma())
+            .text_color(TEXT())
+            .frame(egui::Frame::NONE)
+            .margin(egui::Margin::ZERO)
+            .layouter(&mut layouter)
+            .desired_width(width)
+            .desired_rows(3);
+        let before = selection_now(&ctx, text_id);
+        let resp = ui.add(te);
+        if !held.is_empty() {
+            ui.input_mut(|i| i.events.extend(held));
+        }
+        keep_selection_on_right_click(&resp, false, before);
+        readonly_menu(&resp, value);
+        resp
+    })
+}
+
+/// What [`multiline_light`] and [`multiline_readonly`] share: the text (`add`, given its width)
+/// inside `rc`'s frame, scrolled by the wheel, the caret and the shared scroll bar.
+fn multiline_in(
+    ui: &mut Ui,
+    rc: Rect,
+    id: &str,
+    enabled: bool,
+    add: impl FnOnce(&mut Ui, f32) -> Response,
+) -> Response {
     // The text left of the shared scroll bar (egui's own was a thin overlay unlike every other
     // list's), which sits inside the frame when the text is taller than the box.
     let track = Rect::from_min_max(
@@ -5082,28 +5179,10 @@ pub fn multiline_light(
         // `out.state.clamped_offset()`.
         .animated(false)
         .vertical_scroll_offset(off)
-        .show(&mut child, |ui| {
-            // Its own id, known before it draws (keep_selection_on_right_click).
-            let text_id = ui.unique_id().with("text");
-            let te = egui::TextEdit::multiline(value)
-                .id(text_id)
-                .font(tahoma())
-                .text_color(ink)
-                .frame(egui::Frame::NONE)
-                .margin(egui::Margin::ZERO)
-                .desired_width(inner.width())
-                .desired_rows(3);
-            let before = selection_now(ui.ctx(), text_id);
-            let resp = without_alt_text(ui, |ui| ui.add(te));
-            keep_selection_on_right_click(&resp, false, before);
-            edit_menu(&resp, value, false, true);
-            // Enter here is a new line, not the dialog's OK.
-            if resp.has_focus() {
-                take_key(ui, egui::Key::Enter);
-            }
-            resp
-        });
+        .show(&mut child, |ui| add(ui, inner.width()));
     let resp = out.inner;
+    // Named by its caption above it, for screen readers.
+    name_from_caption(&resp);
     // Where the caret took it (typing past the bottom), then the wheel and the bar.
     off = out.state.clamped_offset().y;
     let (total, page) = (out.content_size.y, inner.height());

@@ -6,6 +6,11 @@
 //! by itself). Behind it, the report is made readable: the release's symbols are fetched when the
 //! stacks show bare addresses, and GitHub is searched for the issue already filed for the same
 //! problem. An unexplained exit (it may be the system shutting down) is only saved, no window.
+//!
+//! Automatic reports (#2707, crashsend.rs): for a report that can go by itself, the window asks
+//! once "Send crash reports automatically?", with See what's sent (exactly the payload). With yes
+//! the report goes to MDM's crash relay with the note, when the window closes (or at Send now);
+//! with no, the browser's way stays. The monitor sends what waits in the outbox at each start.
 
 use std::path::PathBuf;
 use std::sync::mpsc::{Receiver, channel};
@@ -14,11 +19,13 @@ use std::time::Duration;
 
 use egui::{Pos2, Rect, Ui};
 use mdm_crash::MonitorArgs;
+use mdm_crash::auto::{self, NotSent, Outcome, Payload};
 use mdm_crash::github::{self, Found};
 use mdm_crash::monitor::{self, Event};
 use mdm_crash::protocol::{Kind, Notes};
 use mdm_crash::report::{self, Made};
 
+use crate::crashsend::{self, Mode};
 use crate::winui::{self, ButtonKind, r};
 
 const CLIENT: [f32; 2] = [620.0, 540.0];
@@ -30,6 +37,8 @@ pub fn monitor_main(m: MonitorArgs) -> eframe::Result {
         std::process::id(),
         m.parent
     );
+    // Automatic reports that wait (sent offline, or cut off when their window closed).
+    crashsend::flush_at_start(m.data.clone());
     let (tx, rx) = channel();
     {
         let (socket, data, tx, failed) = (m.socket.clone(), m.data.clone(), tx.clone(), tx.clone());
@@ -140,7 +149,12 @@ pub fn monitor_main(m: MonitorArgs) -> eframe::Result {
     plan.watch.clear();
     plan.gl_checked = false;
     let data = m.data.clone();
-    crate::renderer::run("misterdownloadmanager-crash", &plan, options, move |cc| {
+    // The answer to "Send crash reports automatically?" (None: not asked yet).
+    let consent = auto::consent(&m.data);
+    // What goes once the window is gone (an automatic report with its note), set by the window.
+    let after_close: Arc<Mutex<Option<Payload>>> = Arc::default();
+    let to_send = after_close.clone();
+    let shown = crate::renderer::run("misterdownloadmanager-crash", &plan, options, move |cc| {
         crate::scale::start(&cc.egui_ctx, zoom);
         crate::theme::select(&crate::theme::startup_id(&settings.theme), &cc.egui_ctx);
         crate::theme::apply(&cc.egui_ctx);
@@ -158,10 +172,21 @@ pub fn monitor_main(m: MonitorArgs) -> eframe::Result {
                 notes,
                 data,
                 parent: m.parent,
+                id: auto::new_id(),
+                consent,
+                after_close: to_send,
             },
             rx,
         )
-    })
+    });
+    // The window is gone: its automatic report goes now, for a few seconds at most (what isn't
+    // answered by then waits for the next start).
+    let last = after_close.lock().ok().and_then(|mut p| p.take());
+    if let Some(p) = last {
+        let outcome = crashsend::send_after_close(&m.data, &p);
+        tracing::info!("automatic report after the window: {outcome:?}");
+    }
+    shown
 }
 
 fn alive(pid: u32) -> bool {
@@ -184,6 +209,12 @@ struct Job {
     notes: Notes,
     data: PathBuf,
     parent: u32,
+    /// The automatic report's id (one per report, kept when the symbols remake it).
+    id: String,
+    /// The answer to "Send crash reports automatically?" when the window opened.
+    consent: Option<bool>,
+    /// The automatic report to send once the window is gone ([`monitor_main`]).
+    after_close: Arc<Mutex<Option<Payload>>>,
 }
 
 /// What the work behind the window has reached.
@@ -199,6 +230,12 @@ struct Shared {
     unpublished: bool,
     searching: bool,
     found: Option<Found>,
+    /// The automatic report, or why this one can't go by itself (made with `made`).
+    payload: Option<Result<Payload, NotSent>>,
+    /// Send now is on its way.
+    sending: bool,
+    /// The relay's answer to Send now.
+    sent: Option<Outcome>,
 }
 
 struct ReportWindow {
@@ -208,6 +245,14 @@ struct ReportWindow {
     what: String,
     attach: bool,
     recovered: bool,
+    /// The answer to "Send crash reports automatically?" (None: not asked yet).
+    consent: Option<bool>,
+    /// The report box shows what an automatic report sends (See what's sent).
+    show_sent: bool,
+    /// The automatic report was kept in the outbox (once, as soon as it may go).
+    kept: bool,
+    /// The relay refused it: the browser's way, for this report.
+    refused: bool,
     /// Something to tell under the report (copied, sent…).
     told: Option<String>,
     icon: Option<egui::TextureHandle>,
@@ -227,6 +272,10 @@ impl ReportWindow {
         prepare(&job, shared.clone(), ctx);
         ReportWindow {
             recovered: job.notes.recovered,
+            consent: job.consent,
+            show_sent: false,
+            kept: false,
+            refused: false,
             job,
             shared,
             events,
@@ -249,12 +298,22 @@ impl ReportWindow {
 /// Read the dump, fetch the release's symbols when its stacks lack them and read it again, then
 /// look for the issue already filed: on a thread, the window repainted at each step.
 fn prepare(job: &Job, shared: Arc<Mutex<Shared>>, ctx: egui::Context) {
-    let (dump, kind, notes, data) = (
+    let (dump, kind, notes, data, id) = (
         job.dump.clone(),
         job.kind,
         job.notes.clone(),
         job.data.clone(),
+        job.id.clone(),
     );
+    // The automatic report from what was made (nothing but the payload's fields leave).
+    let release = notes.session.as_ref().is_some_and(crashsend::release);
+    let automatic = move |made: &Made| {
+        let p = auto::payload(made, &id, release);
+        if let Err(why) = &p {
+            tracing::info!("crash report: not one to send automatically ({why:?})");
+        }
+        p
+    };
     std::thread::spawn(move || {
         let version = notes.session.as_ref().map(|s| s.version.clone());
         let from_source = notes
@@ -273,7 +332,11 @@ fn prepare(job: &Job, shared: Arc<Mutex<Shared>>, ctx: egui::Context) {
             .analysis
             .as_ref()
             .is_some_and(|a| !a.missing_symbols.is_empty());
-        set(&shared, &ctx, |s| s.made = Some(made));
+        let payload = automatic(&made);
+        set(&shared, &ctx, |s| {
+            s.made = Some(made);
+            s.payload = Some(payload);
+        });
 
         let Ok(rt) = tokio::runtime::Builder::new_current_thread()
             .enable_all()
@@ -319,7 +382,11 @@ fn prepare(job: &Job, shared: Arc<Mutex<Shared>>, ctx: egui::Context) {
                     if !noted {
                         note_gl_failure(&made);
                     }
-                    set(&shared, &ctx, |s| s.made = Some(made));
+                    let payload = automatic(&made);
+                    set(&shared, &ctx, |s| {
+                        s.made = Some(made);
+                        s.payload = Some(payload);
+                    });
                 }
                 Err(e) => {
                     tracing::warn!("crash report: symbols not fetched: {e}");
@@ -485,7 +552,7 @@ impl ReportWindow {
     fn body(&mut self, ui: &mut Ui, o: Pos2) {
         let p = ui.painter().clone();
         let alive = self.app_alive();
-        let (made, fetching, no_symbols, unpublished, searching, found) = {
+        let (made, fetching, no_symbols, unpublished, searching, found, payload, sending, sent) = {
             let s = self.shared.lock().unwrap_or_else(|e| e.into_inner());
             (
                 s.made.clone(),
@@ -494,8 +561,57 @@ impl ReportWindow {
                 s.unpublished,
                 s.searching,
                 s.found.clone(),
+                s.payload.clone(),
+                s.sending,
+                s.sent.clone(),
             )
         };
+
+        // Automatic reports (crashsend.rs): what this report offers. While the dump is read, a
+        // release's report is taken as one that can go (its layout doesn't jump once read).
+        if matches!(sent, Some(Outcome::Refused(_))) && !self.refused {
+            self.refused = true;
+            // i18n: crash report window: the crash relay didn't take the automatic report; the browser's way (Send on GitHub) is offered instead
+            self.told = Some(crate::i18n::t("This report couldn't be sent automatically: Send on GitHub sends it from your browser.").to_owned());
+        }
+        let sendable = !self.refused
+            && match &payload {
+                Some(p) => p.is_ok(),
+                None => {
+                    self.job.kind != Kind::Exit
+                        && self
+                            .job
+                            .notes
+                            .session
+                            .as_ref()
+                            .is_some_and(crashsend::release)
+                }
+            };
+        let mode = crashsend::mode(self.consent, sendable);
+        let auto_payload = payload
+            .and_then(Result::ok)
+            .map(|p| p.with_note(&self.what));
+        let delivered = matches!(sent, Some(Outcome::Filed(_) | Outcome::Held));
+        if mode != Mode::Auto {
+            self.show_sent &= mode == Mode::Ask;
+        }
+        // What goes when the window closes: kept in the outbox at once (a report survives a
+        // monitor that is ended), sent with the note as it is then.
+        {
+            let last = match (&auto_payload, mode) {
+                (Some(p), Mode::Auto) if !delivered => {
+                    if !self.kept {
+                        self.kept = true;
+                        crashsend::keep(self.job.data.clone(), p.clone());
+                    }
+                    Some(p.clone())
+                }
+                _ => None,
+            };
+            if let Ok(mut slot) = self.job.after_close.lock() {
+                *slot = last;
+            }
+        }
 
         // The app's icon and the heading.
         let icon = self.icon.get_or_insert_with(|| {
@@ -517,14 +633,25 @@ impl ReportWindow {
             self.heading(alive),
             winui::TEXT(),
         );
+        let intro = match mode {
+            // i18n: crash report window: what the report is and what Send does
+            Mode::Browser => crate::i18n::t(
+                "A report was saved. Sending it to the developers on GitHub helps them fix this; you can read everything it holds below first. Nothing is sent by itself: Send opens the report form in your browser, filled in, for you to check and submit.",
+            ),
+            // i18n: crash report window, above the question "Send crash reports automatically?": what the report is
+            Mode::Ask => crate::i18n::t(
+                "A report was saved. Sending it to the developers helps them fix this; you can read everything it holds below first.",
+            ),
+            // i18n: crash report window, when the user chose to send crash reports automatically: what happens to this report
+            Mode::Auto => crate::i18n::t(
+                "A report was saved. It goes to the developers by itself when you close this window, with your note if you write one. Nothing personal is sent.",
+            ),
+        };
         winui::paragraph(
             &p,
             o.x + 60.0,
             o.y + 50.0,
-            // i18n: crash report window: what the report is and what Send does
-            crate::i18n::t(
-                "A report was saved. Sending it to the developers on GitHub helps them fix this; you can read everything it holds below first. Nothing is sent by itself: Send opens the report form in your browser, filled in, for you to check and submit.",
-            ),
+            intro,
             winui::TEXT(),
             o.x + 604.0,
             15.0,
@@ -539,44 +666,91 @@ impl ReportWindow {
             crate::i18n::t("What were you doing when it happened? (optional)"),
             winui::TEXT(),
         );
+        // Sent with an automatic report: kept as it went.
+        let note_open = !(mode == Mode::Auto && (sending || delivered));
         winui::multiline_light(
             ui,
             r(o, 16.0, 124.0, 588.0, 58.0),
             &mut self.what,
             "crash-what",
-            true,
+            note_open,
         );
 
-        // The report.
+        // Under the note: where it goes (automatic), or the question (asked once).
+        let report_top = match mode {
+            Mode::Browser => 202.0,
+            Mode::Auto => {
+                let s =
+                    // i18n: crash report window, under the note box when reports are sent automatically: the note isn't public
+                    crate::i18n::t("Your note stays private: only MDM's developer reads it, it is never posted on GitHub.");
+                let (rc, cut) =
+                    winui::text_fit(&p, o.x + 16.0, o.y + 197.0, s, winui::MUTED(), o.x + 604.0);
+                if cut {
+                    winui::full_on_hover(ui, rc, "crash-note-private", s);
+                }
+                217.0
+            }
+            Mode::Ask => 192.0 + self.ask(ui, o, &p) + 18.0,
+        };
+
+        // The report, or what an automatic report sends (See what's sent).
+        let showing_sent = self.show_sent && auto_payload.is_some();
+        // The link first: the label, painted last, names the box under it for screen readers.
+        if mode == Mode::Auto && auto_payload.is_some() {
+            let label = see_label(showing_sent);
+            let w = winui::text_width(&p, crate::i18n::t(label));
+            if winui::link(
+                ui,
+                &p,
+                o.x + 604.0 - w,
+                o.y + report_top,
+                label,
+                "crash-see",
+            ) {
+                self.show_sent = !showing_sent;
+            }
+        }
         winui::text(
             &p,
             o.x + 16.0,
-            o.y + 202.0,
-            // i18n: crash report window: label above the report's text
-            crate::i18n::t("The report"),
+            o.y + report_top,
+            if showing_sent {
+                // i18n: crash report window: label above the exact data an automatic report sends (See what's sent)
+                crate::i18n::t("What is sent automatically, exactly")
+            } else {
+                // i18n: crash report window: label above the report's text
+                crate::i18n::t("The report")
+            },
             winui::TEXT(),
         );
-        winui::field_frame(
-            &p,
-            r(o, 16.0, 208.0, 588.0, 226.0),
-            winui::FieldLook::ReadOnly,
-        );
-        match &made {
+        let box_top = report_top + 6.0;
+        let box_rc = r(o, 16.0, box_top, 588.0, 434.0 - box_top);
+        match (&made, &auto_payload) {
+            (_, Some(sent_now)) if showing_sent => {
+                winui::multiline_readonly(ui, box_rc, &sent_now.pretty(), "crash-sent");
+            }
             // The report as it is: its lines, left to right in every language (#204).
-            Some(m) => winui::scroll_text(
-                ui,
-                egui::Id::unique("crash-report-text"),
-                Rect::from_min_size(o + egui::vec2(18.0, 210.0), egui::vec2(584.0, 222.0)),
-                &m.text,
-                winui::TEXT(),
-                14.0,
-                true,
-            ),
-            None => {
+            (Some(m), _) => {
+                winui::field_frame(&p, box_rc, winui::FieldLook::ReadOnly);
+                winui::scroll_text(
+                    ui,
+                    egui::Id::unique("crash-report-text"),
+                    Rect::from_min_size(
+                        o + egui::vec2(18.0, box_top + 2.0),
+                        egui::vec2(584.0, 434.0 - box_top - 4.0),
+                    ),
+                    &m.text,
+                    winui::TEXT(),
+                    14.0,
+                    true,
+                )
+            }
+            (None, _) => {
+                winui::field_frame(&p, box_rc, winui::FieldLook::ReadOnly);
                 winui::text(
                     &p,
                     o.x + 24.0,
-                    o.y + 226.0,
+                    o.y + box_top + 18.0,
                     // i18n: crash report window: shown while the crash dump is being read
                     crate::i18n::t("Reading the crash data…"),
                     winui::MUTED(),
@@ -597,6 +771,9 @@ impl ReportWindow {
                     ("total", &total.map_or_else(|| "?".to_owned(), mb)),
                 ],
             ))
+        } else if mode == Mode::Auto {
+            self.auto_status(ui, o, &p, sending, sent.as_ref());
+            None
         } else if let Some(f) = &found {
             Some(crate::i18n::fmt(
                 // i18n: crash report window: the same problem has an issue on GitHub already; {number} and {title} are the issue's
@@ -625,7 +802,9 @@ impl ReportWindow {
                 winui::full_on_hover(ui, rc, "crash-status", &s);
             }
         }
-        if let Some(d) = made.as_ref().and_then(|m| m.dump.as_ref())
+        // The crash data never goes automatically: attached only on the browser's way.
+        if mode != Mode::Auto
+            && let Some(d) = made.as_ref().and_then(|m| m.dump.as_ref())
             && d.exists()
         {
             winui::checkbox(
@@ -641,7 +820,10 @@ impl ReportWindow {
         // The buttons, each as wide as its label in this language (#204): the row fills the
         // window's width, those wider than their label giving room to those that need it.
         let y = 500.0;
-        let send_label = if found.is_some() {
+        let send_label = if mode == Mode::Auto {
+            // i18n: crash report window button: send the automatic report now, without waiting for the window to close
+            "Send now"
+        } else if found.is_some() {
             // i18n: crash report window button: open the GitHub issue already filed (and copy the report to add it there)
             "Open the reported issue"
         } else {
@@ -672,11 +854,15 @@ impl ReportWindow {
         )[..] else {
             unreachable!("five buttons")
         };
+        let send_ready = match mode {
+            Mode::Auto => auto_payload.is_some() && !sending && !delivered,
+            _ => made.is_some(),
+        };
         let send = winui::button(
             ui,
             r(o, send_at.0, y, send_at.1, 25.0),
             send_label,
-            if made.is_some() {
+            if send_ready {
                 ButtonKind::Default
             } else {
                 ButtonKind::Disabled
@@ -743,7 +929,11 @@ impl ReportWindow {
             return;
         };
         let full = self.full_text(&made);
-        if send {
+        if send && mode == Mode::Auto {
+            if let Some(p) = auto_payload.clone() {
+                self.send_now(ui.ctx(), p);
+            }
+        } else if send {
             if let Some(f) = &found {
                 crate::copy_text(ui.ctx(), full.clone());
                 crate::launch::open(&f.html_url);
@@ -786,6 +976,14 @@ impl ReportWindow {
             crate::dialogs::show_in_folder(&made.path);
         }
         if restart {
+            // An automatic report waits in the outbox with the note as it is now, before the next
+            // MDM starts: its monitor sends what waits at once, maybe before this window's last
+            // send, and the relay keeps only the first copy of a report.
+            if let Some(p) = self.job.after_close.lock().ok().and_then(|s| s.clone())
+                && let Err(e) = auto::queue(&self.job.data, &p)
+            {
+                tracing::warn!("automatic report {}: not kept ({e})", p.id);
+            }
             if frozen {
                 end(self.job.parent);
                 std::thread::sleep(Duration::from_millis(500));
@@ -800,6 +998,194 @@ impl ReportWindow {
         }
     }
 
+    /// "Send crash reports automatically?" (asked once, kept in crash-reports.json and changed in
+    /// Options → General), its two answers and See what's sent, in a panel from English y 192.
+    /// How tall it is.
+    fn ask(&mut self, ui: &mut Ui, o: Pos2, p: &egui::Painter) -> f32 {
+        // i18n: crash report window: what an automatic report holds, under the question "Send crash reports automatically?"
+        let what = crate::i18n::t(
+            "From now on, MDM sends reports like this one to its developers by itself: where in MDM's code the problem is, and which MDM and system it ran on. Nothing personal: no files, addresses or names.",
+        );
+        // Its lines first (a long translation takes three), so the panel fits them.
+        let lines = winui::paragraph(
+            &p.with_clip_rect(Rect::NOTHING),
+            0.0,
+            0.0,
+            what,
+            winui::TEXT(),
+            564.0,
+            15.0,
+        )
+        .max(1) as f32;
+        let buttons_y = 228.0 + 15.0 * lines;
+        let h = buttons_y + 25.0 + 12.0 - 192.0;
+        winui::panel(p, r(o, 16.0, 192.0, 588.0, h));
+        winui::text_font(
+            p,
+            winui::tahoma_bold(),
+            o.x + 28.0,
+            o.y + 210.0,
+            // i18n: crash report window: the question asked once, the first time a report can be sent automatically
+            crate::i18n::t("Send crash reports automatically?"),
+            winui::TEXT(),
+        );
+        winui::paragraph(
+            p,
+            o.x + 28.0,
+            o.y + 228.0,
+            what,
+            winui::TEXT(),
+            o.x + 592.0,
+            15.0,
+        );
+        let at = winui::buttons_from_left(
+            p,
+            28.0,
+            8.0,
+            &[("Send automatically", 130.0), ("Don't send", 90.0)],
+            240.0,
+        );
+        let yes = winui::button(
+            ui,
+            r(o, at[0].0, buttons_y, at[0].1, 25.0),
+            // i18n: crash report window button: answer yes to "Send crash reports automatically?"
+            "Send automatically",
+            ButtonKind::Normal,
+            false,
+            None,
+        )
+        .clicked();
+        let no = winui::button(
+            ui,
+            r(o, at[1].0, buttons_y, at[1].1, 25.0),
+            // i18n: crash report window button: answer no to "Send crash reports automatically?" (reports keep the browser's way, Send on GitHub)
+            "Don't send",
+            ButtonKind::Normal,
+            false,
+            None,
+        )
+        .clicked();
+        let label = see_label(self.show_sent);
+        if winui::link(
+            ui,
+            p,
+            o.x + at[1].0 + at[1].1 + 16.0,
+            o.y + winui::baseline_in(buttons_y, 25.0),
+            label,
+            "crash-see",
+        ) {
+            self.show_sent = !self.show_sent;
+        }
+        if yes || no {
+            self.answer(yes);
+        }
+        h
+    }
+
+    /// The answer to "Send crash reports automatically?", kept for every report after this one
+    /// (off the window's thread).
+    fn answer(&mut self, yes: bool) {
+        self.consent = Some(yes);
+        tracing::info!(
+            "automatic reports: the user answered {}",
+            if yes { "yes" } else { "no" }
+        );
+        let data = self.job.data.clone();
+        std::thread::spawn(move || {
+            if let Err(e) = auto::set_consent(&data, yes) {
+                tracing::warn!("automatic reports: the answer wasn't kept ({e})");
+            }
+        });
+    }
+
+    /// The automatic report's line under the report: when it goes, then how it went (and the
+    /// issue it was filed as, to follow).
+    fn auto_status(
+        &mut self,
+        ui: &mut Ui,
+        o: Pos2,
+        p: &egui::Painter,
+        sending: bool,
+        sent: Option<&Outcome>,
+    ) {
+        let (x, y, right) = (o.x + 16.0, o.y + 452.0, o.x + 604.0);
+        let line = |ui: &mut Ui, s: &str| {
+            let (rc, cut) = winui::text_fit(p, x, y, s, winui::TEXT(), right);
+            if cut {
+                winui::full_on_hover(ui, rc, "crash-status", s);
+            }
+        };
+        match sent {
+            _ if sending => {
+                // i18n: crash report window: the automatic report is on its way to the developers
+                line(ui, crate::i18n::t("Sending the report…"));
+            }
+            Some(Outcome::Filed(Some(n))) => {
+                let s = crate::i18n::fmt(
+                    // i18n: crash report window: the automatic report was filed on GitHub as this issue; {number} is the issue's number
+                    crate::i18n::t("Reported: #{number}."),
+                    &[("number", &n.to_string())],
+                );
+                // i18n: crash report window: link that opens the GitHub issue the automatic report was filed as
+                if winui::note_with_link(
+                    ui,
+                    p,
+                    x,
+                    y,
+                    15.0,
+                    &s,
+                    winui::TEXT(),
+                    right,
+                    "Follow it on GitHub",
+                    "crash-issue",
+                ) {
+                    crate::launch::open(auto::issue_url(*n));
+                }
+            }
+            Some(Outcome::Filed(None) | Outcome::Held) => {
+                // i18n: crash report window: the automatic report reached the developers (not filed as a public issue, or no number given)
+                line(
+                    ui,
+                    crate::i18n::t("Sent: the developers have it. Thank you."),
+                );
+            }
+            Some(Outcome::Later(_)) => {
+                // i18n: crash report window: the automatic report couldn't be sent now (offline, server busy); it is tried again later
+                line(
+                    ui,
+                    crate::i18n::t(
+                        "The developers' server couldn't be reached: the report waits, and is sent at a later start.",
+                    ),
+                );
+            }
+            // Refused: the browser's way (`body`).
+            Some(Outcome::Refused(_)) | None => {
+                // i18n: crash report window: when reports are sent automatically, before it is sent
+                line(
+                    ui,
+                    crate::i18n::t("This report is sent automatically when you close this window."),
+                );
+            }
+        }
+    }
+
+    /// Send now: the automatic report with its note goes at once, on a thread; the window shows
+    /// how it went.
+    fn send_now(&mut self, ctx: &egui::Context, p: Payload) {
+        let (shared, cx) = (self.shared.clone(), ctx.clone());
+        set(&self.shared, ctx, |s| {
+            s.sending = true;
+            s.sent = None;
+        });
+        tracing::info!("automatic report {}: sent now", p.id);
+        crashsend::send_now(self.job.data.clone(), p, move |o| {
+            set(&shared, &cx, |s| {
+                s.sending = false;
+                s.sent = Some(o);
+            });
+        });
+    }
+
     /// The report with what the user wrote at its top.
     fn full_text(&self, made: &Made) -> String {
         if self.what.trim().is_empty() {
@@ -811,6 +1197,17 @@ impl ReportWindow {
 
     fn fields(&self, made: &Made) -> github::Fields {
         fields(&made.notes, made.kind, &made.signature, &self.what)
+    }
+}
+
+/// The link between the report and what an automatic report sends (English).
+fn see_label(showing_sent: bool) -> &'static str {
+    if showing_sent {
+        // i18n: crash report window link: back from what an automatic report sends to the whole report
+        "See the report"
+    } else {
+        // i18n: crash report window link: shows exactly the data an automatic crash report sends
+        "See what's sent"
     }
 }
 

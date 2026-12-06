@@ -6788,6 +6788,15 @@ pub fn show_download_in_folder(path: &Path, moved_away: bool) {
 
 /// [`show_in_folder`], on the thread it runs on.
 fn show_in_folder_now(path: &Path) {
+    // An off-screen copy (screenshots, tests) opens no file manager on the screens: Explorer's
+    // `/select` below didn't go through `launch::open`, which keeps its hands off.
+    if crate::hands_off() {
+        tracing::info!(
+            "show in folder (off-screen or a test, not opened): {}",
+            path.display()
+        );
+        return;
+    }
     #[cfg(windows)]
     {
         use std::os::windows::process::CommandExt;
