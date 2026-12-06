@@ -292,6 +292,7 @@ These changes come in version 0.6.0.
   video, **Sign in with MDM's browser** opens the site's page in MDM's browser; after signing in,
   **Signed in, try again** looks the video up with that site's own cookies only, kept in the
   app's own storage and removed with **Clear browsing data**.
+- **Building MDM: Windows 7's change to windows-link comes from a fork:** the Windows 7 build's one change to the windows-link crate (a few COM functions taken from `ole32.dll`, which Windows 7 has, instead of Windows 8's `combase.dll`) now comes from [anefzaoui/windows-link](https://github.com/anefzaoui/windows-link), pinned by commit, instead of a copy kept in this repository. CI checks that the pinned commit holds the published crate with that one change and nothing else. Nothing changes in the app.
 
 ### Fixed
 

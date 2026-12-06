@@ -121,8 +121,10 @@ targets. So `imports.py check` also fails on a program that holds the name `Proc
 `bcryptprimitives` at all, and on one whose header asks for a newer Windows than 7 (an operating
 system or subsystem version above 6.1).
 
-windows-rs links a few COM functions from Windows 8's `combase.dll`. A copy of windows-link (the
-crate that names each function's DLL), patched into the workspace, links them from `ole32.dll`
-instead, on these targets only. A patch can't be limited to one target, so the copy is compiled
-into every build (where it does what windows-link does), and CI checks it is the published crate
-with that one change (`tools/win7/check_windows_link.py`).
+windows-rs links a few COM functions from Windows 8's `combase.dll`. windows-link (the crate that
+names each function's DLL) comes from a fork,
+[anefzaoui/windows-link](https://github.com/anefzaoui/windows-link) (branch `mdm-win7`), patched
+into the workspace and pinned by commit: it links them from `ole32.dll` instead, on these targets
+only. A patch can't be limited to one target, so the fork's crate is compiled into every build
+(where it does what windows-link does), and CI checks that the pinned commit holds the published
+crate with that one change and nothing else (`tools/win7/check_windows_link.py`).
