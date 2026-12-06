@@ -3552,22 +3552,22 @@ mod glyph_tests {
     #[test]
     fn windows_7s_script_fonts_are_listed() {
         for (c, file) in [
-            ('\u{0915}', "mangal.ttf"),   // Devanagari (Hindi, Marathi, Nepali)
-            ('\u{0995}', "vrinda.ttf"),   // Bengali, Assamese
-            ('\u{0A15}', "raavi.ttf"),    // Gurmukhi (Punjabi)
-            ('\u{0A97}', "shruti.ttf"),   // Gujarati
-            ('\u{0B15}', "kalinga.ttf"),  // Odia
-            ('\u{0B95}', "latha.ttf"),    // Tamil
-            ('\u{0C15}', "gautami.ttf"),  // Telugu
-            ('\u{0C95}', "tunga.ttf"),    // Kannada
-            ('\u{0D15}', "kartika.ttf"),  // Malayalam
-            ('\u{0D9A}', "iskpota.ttf"),  // Sinhala
-            ('\u{0E81}', "LaoUI.ttf"),    // Lao
-            ('\u{1780}', "KhmerUI.ttf"),  // Khmer
-            ('\u{10E5}', "sylfaen.ttf"),  // Georgian
-            ('\u{0540}', "sylfaen.ttf"),  // Armenian
-            ('\u{1200}', "nyala.ttf"),    // Ethiopic (Amharic)
-            ('\u{13A0}', "plantc.ttf"),   // Cherokee
+            ('\u{0915}', "mangal.ttf"),  // Devanagari (Hindi, Marathi, Nepali)
+            ('\u{0995}', "vrinda.ttf"),  // Bengali, Assamese
+            ('\u{0A15}', "raavi.ttf"),   // Gurmukhi (Punjabi)
+            ('\u{0A97}', "shruti.ttf"),  // Gujarati
+            ('\u{0B15}', "kalinga.ttf"), // Odia
+            ('\u{0B95}', "latha.ttf"),   // Tamil
+            ('\u{0C15}', "gautami.ttf"), // Telugu
+            ('\u{0C95}', "tunga.ttf"),   // Kannada
+            ('\u{0D15}', "kartika.ttf"), // Malayalam
+            ('\u{0D9A}', "iskpota.ttf"), // Sinhala
+            ('\u{0E81}', "LaoUI.ttf"),   // Lao
+            ('\u{1780}', "KhmerUI.ttf"), // Khmer
+            ('\u{10E5}', "sylfaen.ttf"), // Georgian
+            ('\u{0540}', "sylfaen.ttf"), // Armenian
+            ('\u{1200}', "nyala.ttf"),   // Ethiopic (Amharic)
+            ('\u{13A0}', "plantc.ttf"),  // Cherokee
         ] {
             let entry = super::fallback_entry(super::FALLBACK_FONTS, c)
                 .unwrap_or_else(|| panic!("U+{:04X} has no list", c as u32));
