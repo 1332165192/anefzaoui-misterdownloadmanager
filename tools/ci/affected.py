@@ -173,6 +173,9 @@ INERT = [
     # Rebuilds data/user-agents.json: run by its own workflow, read by no crate; its tests run in
     # ci.yml's checks job, which runs on every pull request.
     "tools/useragents/**",
+    # The crash relay (a Cloudflare Worker): tested by its own workflow, crash-relay.yml, on every
+    # pull request that touches it; read by no crate.
+    "services/crash-relay/**",
     "tools/demo-cli.ps1",
     "tools/ui-click.ps1",
 ]
