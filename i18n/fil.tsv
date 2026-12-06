@@ -2626,6 +2626,15 @@
 #. {size} = a file size such as "4.2 MB" (keep the braces as they are)
 #, machine
 	Downloading Mesa's software renderer: {done} of {size}	Dina-download ang software renderer ng Mesa: {done} ng {size}
+#. text in winupdate.rs
+#. Windows 7: MDM is starting to download Microsoft's update; {kb} = its number
+#. the trailing ... means it is still going on: keep it
+#, machine
+	Downloading Microsoft's {kb}...	Dina-download ang {kb} ng Microsoft...
+#. text in winupdate.rs
+#. Windows 7: MDM is downloading Microsoft's update; {kb} = its number, {percent} = how far, a number
+#, machine
+	Downloading Microsoft's {kb}... {percent}%	Dina-download ang {kb} ng Microsoft... {percent}%
 #. text in archtest.rs
 #. in a download's log: after its archive test found damaged files, only their bytes are downloaded again from the same server; {size} like "1.20 MB"
 #. {size} = a file size such as "4.2 MB" (keep the braces as they are)
@@ -3801,6 +3810,10 @@
 #. in the "7-Zip needed" window, under why
 #, machine
 	Install 7-Zip (free), then right-click the download and choose Extract.	I-install ang 7-Zip (libre), pagkatapos ay i-right-click ang download at piliin ang I-extract.
+#. text in winupdate.rs
+#. the title of the confirmation before MDM installs Microsoft's update on Windows 7
+#, machine
+	Install a Windows update	Mag-install ng update sa Windows
 #. text in helpers.rs; text in the Download video window
 #. button: download and install the ffmpeg program
 #, machine
@@ -3817,6 +3830,10 @@
 #. button in Download video: download and install Node.js, the JavaScript runtime YouTube needs (Node.js is a program's name)
 #, machine
 	Install Node.js	I-install ang Node.js
+#. text in winupdate.rs
+#. button where MDM's Windows 7 version offers yt-dlp and Windows lacks the update it needs: download Microsoft's update and install it (asks first)
+#, machine
+	Install the Windows update	I-install ang update sa Windows
 #. text in unix.rs
 #. Linux, after a missing library's name, on a distribution MDM doesn't know
 #, machine
@@ -5039,6 +5056,10 @@
 #. Link grabber, a link's status: a Google Drive folder that isn't shared with everyone needs the browser's Google sign-in. The sentence is the cell's hover tip
 #, machine
 	Needs a sign-in	Kailangan ng pag-sign in
+#. text in winupdate.rs
+#. Helpers, yt-dlp's row on Windows 7 (one line): yt-dlp can't start without a Windows update this computer lacks; {kb} = its number (KB3063858)
+#, machine
+	Needs Microsoft's update {kb} first	Kailangan muna ang update {kb} ng Microsoft
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -9775,10 +9796,18 @@
 #. Options → Accounts: Windows Credential Manager didn't answer, so the sign-ins stay in MDM's settings, encrypted so that only this Windows account can read them
 #, machine
 	Windows Credential Manager didn't answer, so sign-ins and passwords are kept in MDM's settings, encrypted for your Windows account.	Hindi sumagot ang Windows Credential Manager, kaya ang mga pag-sign in at password ay pinananatili sa mga setting ng MDM, naka-encrypt para sa iyong Windows account.
+#. text in winupdate.rs
+#. Windows 7: Windows' own installer is installing the update (its window and the administrator prompt are Windows'); {kb} = its number
+#, machine
+	Windows is installing {kb}: follow its window.	Ini-install ng Windows ang {kb}: sundin ang window nito.
 #. text in a dialog box
 #. why the computer could not be put to sleep (fills {error})
 #, machine
 	Windows refused	Tinanggihan ng Windows
+#. text in winupdate.rs
+#. Windows 7: Windows' installer says the update doesn't apply to this computer
+#, machine
+	Windows says {kb} isn't for this computer, so it wasn't installed.	Sinasabi ng Windows na hindi para sa computer na ito ang {kb}, kaya hindi ito na-install.
 #. message or event log entry in the main window
 #. after ticking "Open magnet links and .torrent files with Mister Download Manager", when Windows' Default apps keeps another app; {apps}: their names. "MAGNET" as Windows' Default apps lists it
 #, machine
@@ -9980,6 +10009,15 @@
 #. message or event log entry in the main window
 #, machine
 	yt-dlp is not installed (Tasks → Download video from a page installs it)	Hindi naka-install ang yt-dlp (Mga Task → I-download ang video mula sa isang page para i-install ito)
+#. text in winupdate.rs
+#. Windows 7: yt-dlp can't start without a Windows update this computer lacks; {kb} = its number (KB3063858)
+#, machine
+	yt-dlp needs a Windows update first: Microsoft's {kb}, which this Windows 7 doesn't have yet.	Kailangan muna ng yt-dlp ng update sa Windows: ang {kb} ng Microsoft, na wala pa sa Windows 7 na ito.
+#. text in winupdate.rs
+#. the confirmation before MDM installs Microsoft's update on Windows 7; {kb} = its number (KB3063858)
+#. \\n starts a new line: break lines where they fit the translation
+#, machine
+	yt-dlp needs Microsoft's update {kb} for Windows 7. MDM downloads it from Microsoft, checks it, and opens Windows' own installer for it. Windows asks for administrator rights, and may need to restart the computer afterwards.\n\nInstall it?	Kailangan ng yt-dlp ang update {kb} ng Microsoft para sa Windows 7. Ida-download ito ng MDM mula sa Microsoft, susuriin ito, at bubuksan ang mismong installer ng Windows para rito. Hihingi ang Windows ng mga karapatan ng administrator, at maaaring kailangang i-restart ang computer pagkatapos.\n\nI-install ito?
 #. text in the Options window
 #. Options → Sites Logins → Cookies for video sites: the tooltip of its choices
 #, machine
@@ -10200,6 +10238,23 @@
 #. {n} = a number (keep the braces as they are)
 #, machine
 	{i} of {n}	{i} ng {n}
+#. text in winupdate.rs
+#. Windows 7: the update is installed, and Windows must restart before yt-dlp can start
+#, machine
+	{kb} is installed: restart the computer, then yt-dlp works.	Naka-install na ang {kb}: i-restart ang computer, pagkatapos ay gagana na ang yt-dlp.
+#. text in winupdate.rs
+#. Windows 7: the update is installed and yt-dlp can start
+#, machine
+	{kb} is installed: yt-dlp works now.	Naka-install na ang {kb}: gumagana na ang yt-dlp ngayon.
+#. text in winupdate.rs
+#. Windows 7: the person said No to Windows' administrator prompt or to the installer; nothing was installed
+#, machine
+	{kb} wasn't installed: Windows' prompt was answered No.	Hindi na-install ang {kb}: hindi ang isinagot sa prompt ng Windows.
+#. text in winupdate.rs
+#. Windows 7: the update couldn't be downloaded or installed; {error} = why
+#. {error} = an error message (keep the braces as they are)
+#, machine
+	{kb} wasn't installed: {error}	Hindi na-install ang {kb}: {error}
 #. text in the Download video window
 #. in Download video's Sound list: a language's sound track that describes the picture for people who can't see it; {language} is the language's name
 #, machine

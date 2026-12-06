@@ -2617,6 +2617,15 @@
 #. {size} = a file size such as "4.2 MB" (keep the braces as they are)
 #, machine
 	Downloading Mesa's software renderer: {done} of {size}	Mesa 소프트웨어 렌더러 다운로드 중: {size} 중 {done}
+#. text in winupdate.rs
+#. Windows 7: MDM is starting to download Microsoft's update; {kb} = its number
+#. the trailing ... means it is still going on: keep it
+#, machine
+	Downloading Microsoft's {kb}...	Microsoft {kb} 다운로드 중...
+#. text in winupdate.rs
+#. Windows 7: MDM is downloading Microsoft's update; {kb} = its number, {percent} = how far, a number
+#, machine
+	Downloading Microsoft's {kb}... {percent}%	Microsoft {kb} 다운로드 중... {percent}%
 #. text in archtest.rs
 #. in a download's log: after its archive test found damaged files, only their bytes are downloaded again from the same server; {size} like "1.20 MB"
 #. {size} = a file size such as "4.2 MB" (keep the braces as they are)
@@ -3792,6 +3801,10 @@
 #. in the "7-Zip needed" window, under why
 #, machine
 	Install 7-Zip (free), then right-click the download and choose Extract.	7-Zip(무료)을 설치한 다음 다운로드를 마우스 오른쪽 단추로 클릭하고 압축 해제를 선택하세요.
+#. text in winupdate.rs
+#. the title of the confirmation before MDM installs Microsoft's update on Windows 7
+#, machine
+	Install a Windows update	Windows 업데이트 설치
 #. text in helpers.rs; text in the Download video window
 #. button: download and install the ffmpeg program
 #, machine
@@ -3808,6 +3821,10 @@
 #. button in Download video: download and install Node.js, the JavaScript runtime YouTube needs (Node.js is a program's name)
 #, machine
 	Install Node.js	Node.js 설치
+#. text in winupdate.rs
+#. button where MDM's Windows 7 version offers yt-dlp and Windows lacks the update it needs: download Microsoft's update and install it (asks first)
+#, machine
+	Install the Windows update	Windows 업데이트 설치
 #. text in unix.rs
 #. Linux, after a missing library's name, on a distribution MDM doesn't know
 #, machine
@@ -5030,6 +5047,10 @@
 #. Link grabber, a link's status: a Google Drive folder that isn't shared with everyone needs the browser's Google sign-in. The sentence is the cell's hover tip
 #, machine
 	Needs a sign-in	로그인 필요
+#. text in winupdate.rs
+#. Helpers, yt-dlp's row on Windows 7 (one line): yt-dlp can't start without a Windows update this computer lacks; {kb} = its number (KB3063858)
+#, machine
+	Needs Microsoft's update {kb} first	먼저 Microsoft 업데이트 {kb} 필요
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -9762,10 +9783,18 @@
 #. Options → Accounts: Windows Credential Manager didn't answer, so the sign-ins stay in MDM's settings, encrypted so that only this Windows account can read them
 #, machine
 	Windows Credential Manager didn't answer, so sign-ins and passwords are kept in MDM's settings, encrypted for your Windows account.	Windows 자격 증명 관리자가 응답하지 않아 로그인 및 암호는 사용자 Windows 계정용으로 암호화된 MDM 설정에 보관됩니다.
+#. text in winupdate.rs
+#. Windows 7: Windows' own installer is installing the update (its window and the administrator prompt are Windows'); {kb} = its number
+#, machine
+	Windows is installing {kb}: follow its window.	Windows에서 {kb}을(를) 설치하는 중입니다. 해당 창의 안내를 따르세요.
 #. text in a dialog box
 #. why the computer could not be put to sleep (fills {error})
 #, machine
 	Windows refused	Windows에서 거부했습니다.
+#. text in winupdate.rs
+#. Windows 7: Windows' installer says the update doesn't apply to this computer
+#, machine
+	Windows says {kb} isn't for this computer, so it wasn't installed.	Windows에서 {kb}이(가) 이 컴퓨터용이 아니라고 하므로 설치되지 않았습니다.
 #. message or event log entry in the main window
 #. after ticking "Open magnet links and .torrent files with Mister Download Manager", when Windows' Default apps keeps another app; {apps}: their names. "MAGNET" as Windows' Default apps lists it
 #, machine
@@ -9967,6 +9996,15 @@
 #. message or event log entry in the main window
 #, machine
 	yt-dlp is not installed (Tasks → Download video from a page installs it)	yt-dlp가 설치되지 않았습니다(작업 → 페이지에서 비디오 다운로드로 설치).
+#. text in winupdate.rs
+#. Windows 7: yt-dlp can't start without a Windows update this computer lacks; {kb} = its number (KB3063858)
+#, machine
+	yt-dlp needs a Windows update first: Microsoft's {kb}, which this Windows 7 doesn't have yet.	yt-dlp를 사용하려면 먼저 Windows 업데이트가 필요합니다. 이 Windows 7에 아직 설치되지 않은 Microsoft {kb}입니다.
+#. text in winupdate.rs
+#. the confirmation before MDM installs Microsoft's update on Windows 7; {kb} = its number (KB3063858)
+#. \\n starts a new line: break lines where they fit the translation
+#, machine
+	yt-dlp needs Microsoft's update {kb} for Windows 7. MDM downloads it from Microsoft, checks it, and opens Windows' own installer for it. Windows asks for administrator rights, and may need to restart the computer afterwards.\n\nInstall it?	yt-dlp를 사용하려면 Windows 7용 Microsoft 업데이트 {kb}이(가) 필요합니다. MDM이 Microsoft에서 다운로드하고 확인한 후 Windows 자체 설치 프로그램을 실행합니다. Windows에서 관리자 권한을 요청하며, 이후 컴퓨터를 다시 시작해야 할 수 있습니다.\n\n설치하시겠습니까?
 #. text in the Options window
 #. Options → Sites Logins → Cookies for video sites: the tooltip of its choices
 #, machine
@@ -10183,6 +10221,23 @@
 #. {n} = a number (keep the braces as they are)
 #, machine
 	{i} of {n}	{n}개 중 {i}개
+#. text in winupdate.rs
+#. Windows 7: the update is installed, and Windows must restart before yt-dlp can start
+#, machine
+	{kb} is installed: restart the computer, then yt-dlp works.	{kb}이(가) 설치되었습니다. 컴퓨터를 다시 시작하면 yt-dlp가 작동합니다.
+#. text in winupdate.rs
+#. Windows 7: the update is installed and yt-dlp can start
+#, machine
+	{kb} is installed: yt-dlp works now.	{kb}이(가) 설치되었습니다. 이제 yt-dlp가 작동합니다.
+#. text in winupdate.rs
+#. Windows 7: the person said No to Windows' administrator prompt or to the installer; nothing was installed
+#, machine
+	{kb} wasn't installed: Windows' prompt was answered No.	{kb}이(가) 설치되지 않음: Windows 프롬프트에서 '아니요'를 선택했습니다.
+#. text in winupdate.rs
+#. Windows 7: the update couldn't be downloaded or installed; {error} = why
+#. {error} = an error message (keep the braces as they are)
+#, machine
+	{kb} wasn't installed: {error}	{kb}이(가) 설치되지 않음: {error}
 #. text in the Download video window
 #. in Download video's Sound list: a language's sound track that describes the picture for people who can't see it; {language} is the language's name
 #, machine

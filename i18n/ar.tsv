@@ -2335,6 +2335,15 @@
 #. {size} = a file size such as "4.2 MB" (keep the braces as they are)
 #, machine
 	Downloading Mesa's software renderer: {done} of {size}	قيد تنزيل عارض برامج Mesa: {done} من {size}
+#. text in winupdate.rs
+#. Windows 7: MDM is starting to download Microsoft's update; {kb} = its number
+#. the trailing ... means it is still going on: keep it
+#, machine
+	Downloading Microsoft's {kb}...	تنزيل {kb} من Microsoft...
+#. text in winupdate.rs
+#. Windows 7: MDM is downloading Microsoft's update; {kb} = its number, {percent} = how far, a number
+#, machine
+	Downloading Microsoft's {kb}... {percent}%	تنزيل {kb} من Microsoft... {percent}%
 #. text in archtest.rs
 #. in a download's log: after its archive test found damaged files, only their bytes are downloaded again from the same server; {size} like "1.20 MB"
 #. {size} = a file size such as "4.2 MB" (keep the braces as they are)
@@ -3344,6 +3353,10 @@
 #. text in extracting archives (a download's log, the Archive password window)
 #. in the "7-Zip needed" window, under why
 	Install 7-Zip (free), then right-click the download and choose Extract.	ثبت 7-Zip (مجاني)، ثم انقر بزر الماوس الأيمن فوق التنزيل واختر استخراج.
+#. text in winupdate.rs
+#. the title of the confirmation before MDM installs Microsoft's update on Windows 7
+#, machine
+	Install a Windows update	تثبيت تحديث Windows
 #. text in helpers.rs; text in the Download video window
 #. button: download and install the ffmpeg program
 	Install ffmpeg	تثبيت ffmpeg
@@ -3357,6 +3370,10 @@
 #. button in Download video: download and install Node.js, the JavaScript runtime YouTube needs (Node.js is a program's name)
 #, machine
 	Install Node.js	تثبيت Node.js
+#. text in winupdate.rs
+#. button where MDM's Windows 7 version offers yt-dlp and Windows lacks the update it needs: download Microsoft's update and install it (asks first)
+#, machine
+	Install the Windows update	تثبيت تحديث Windows
 #. text in unix.rs
 #. Linux, after a missing library's name, on a distribution MDM doesn't know
 #, machine
@@ -4441,6 +4458,10 @@
 #. Link grabber, a link's status: a Google Drive folder that isn't shared with everyone needs the browser's Google sign-in. The sentence is the cell's hover tip
 #, machine
 	Needs a sign-in	يتطلب تسجيل الدخول
+#. text in winupdate.rs
+#. Helpers, yt-dlp's row on Windows 7 (one line): yt-dlp can't start without a Windows update this computer lacks; {kb} = its number (KB3063858)
+#, machine
+	Needs Microsoft's update {kb} first	يتطلب تحديث Microsoft رقم {kb} أولا
 #. text in countries.rs
 #. a country's name (where a download's server is)
 	Nepal	نيبال
@@ -8719,6 +8740,10 @@
 #. text in the Options window
 #. Options → Accounts: Windows Credential Manager didn't answer, so the sign-ins stay in MDM's settings, encrypted so that only this Windows account can read them
 	Windows Credential Manager didn't answer, so sign-ins and passwords are kept in MDM's settings, encrypted for your Windows account.	لم يستجب مدير بيانات اعتماد Windows، لذلك يتم حفظ بيانات تسجيل الدخول وكلمات المرور في إعدادات MDM، مشفرة لحساب Windows الخاص بك.
+#. text in winupdate.rs
+#. Windows 7: Windows' own installer is installing the update (its window and the administrator prompt are Windows'); {kb} = its number
+#, machine
+	Windows is installing {kb}: follow its window.	يقوم Windows بتثبيت {kb}: اتبع الإرشادات في نافذته.
 #. text in a dialog box
 #. why the computer could not be put to sleep (fills {error})
 	Windows refused	رفضت Windows
@@ -8726,6 +8751,10 @@
 #. the network notice's headline (#2545): Windows itself refused MDM's connection (error 10013), as a security program's or a firewall's block does
 #, machine
 	Windows refused MDM's connection: a security program or a firewall is blocking MDM.	رفض Windows اتصال MDM: برنامج أمان أو جدار حماية يحظر MDM.
+#. text in winupdate.rs
+#. Windows 7: Windows' installer says the update doesn't apply to this computer
+#, machine
+	Windows says {kb} isn't for this computer, so it wasn't installed.	أفاد Windows بأن {kb} غير مخصص لهذا الكمبيوتر، لذا لم يتم تثبيته.
 #. message or event log entry in the main window
 #. after ticking "Open magnet links and .torrent files with Mister Download Manager", when Windows' Default apps keeps another app; {apps}: their names. "MAGNET" as Windows' Default apps lists it
 #, machine
@@ -8904,6 +8933,15 @@
 	yt-dlp found no cookies of {browser} on this computer. Check the browser and its profile in Options → Sites Logins.	لم يعثر yt-dlp على ملفات تعريف ارتباط لـ {browser} على هذا الكمبيوتر. تحقق من المستعرض وملف التعريف الخاص به في الخيارات ← تسجيلات دخول المواقع.
 #. message or event log entry in the main window
 	yt-dlp is not installed (Tasks → Download video from a page installs it)	لم يتم تثبيت yt-dlp (المهام ← تنزيل الفيديو من صفحة تثبته)
+#. text in winupdate.rs
+#. Windows 7: yt-dlp can't start without a Windows update this computer lacks; {kb} = its number (KB3063858)
+#, machine
+	yt-dlp needs a Windows update first: Microsoft's {kb}, which this Windows 7 doesn't have yet.	يتطلب yt-dlp تحديثا لـ Windows أولا: {kb} من Microsoft، وهو غير متوفر بعد في إصدار Windows 7 هذا.
+#. text in winupdate.rs
+#. the confirmation before MDM installs Microsoft's update on Windows 7; {kb} = its number (KB3063858)
+#. \\n starts a new line: break lines where they fit the translation
+#, machine
+	yt-dlp needs Microsoft's update {kb} for Windows 7. MDM downloads it from Microsoft, checks it, and opens Windows' own installer for it. Windows asks for administrator rights, and may need to restart the computer afterwards.\n\nInstall it?	يتطلب yt-dlp التحديث {kb} من Microsoft لنظام Windows 7. يقوم MDM بتنزيله من Microsoft والتحقق منه وفتح مثبت Windows الخاص به. سيطلب Windows أذونات المسؤول، وقد يحتاج إلى إعادة تشغيل الكمبيوتر بعد ذلك.\n\nهل تريد تثبيته؟
 #. text in the Options window
 #. Options → Sites Logins → Cookies for video sites: the tooltip of its choices
 	yt-dlp signs in to video sites with this browser's cookies, read from its files on this computer only. Used when the browser's extension didn't pass the page's own: a pasted address, a playlist.	يسجل yt-dlp الدخول إلى مواقع الفيديو باستخدام ملفات تعريف الارتباط الخاصة بهذا المستعرض، والتي تتم قراءتها من ملفاته على هذا الكمبيوتر فقط. يستخدمها yt-dlp عندما لا يمرر ملحق المستعرض ملفات تعريف الارتباط الخاصة بالصفحة: عنوان تم لصقه، أو قائمة تشغيل.
@@ -9098,6 +9136,23 @@
 #. {n} = a number (keep the braces as they are)
 #, machine
 	{i} of {n}	{i} من {n}
+#. text in winupdate.rs
+#. Windows 7: the update is installed, and Windows must restart before yt-dlp can start
+#, machine
+	{kb} is installed: restart the computer, then yt-dlp works.	تم تثبيت {kb}: أعد تشغيل الكمبيوتر ليعمل yt-dlp.
+#. text in winupdate.rs
+#. Windows 7: the update is installed and yt-dlp can start
+#, machine
+	{kb} is installed: yt-dlp works now.	تم تثبيت {kb}: يعمل yt-dlp الآن.
+#. text in winupdate.rs
+#. Windows 7: the person said No to Windows' administrator prompt or to the installer; nothing was installed
+#, machine
+	{kb} wasn't installed: Windows' prompt was answered No.	لم يتم تثبيت {kb}: تم الرد بـ "لا" على مطالبة Windows.
+#. text in winupdate.rs
+#. Windows 7: the update couldn't be downloaded or installed; {error} = why
+#. {error} = an error message (keep the braces as they are)
+#, machine
+	{kb} wasn't installed: {error}	لم يتم تثبيت {kb}: {error}
 #. text in the Download video window
 #. in Download video's Sound list: a language's sound track that describes the picture for people who can't see it; {language} is the language's name
 #, machine

@@ -2617,6 +2617,15 @@
 #. {size} = a file size such as "4.2 MB" (keep the braces as they are)
 #, machine
 	Downloading Mesa's software renderer: {done} of {size}	मेसाचा सॉफ्टवेअर रेंडरर डाउनलोड करत आहे: {size} पैकी {done}
+#. text in winupdate.rs
+#. Windows 7: MDM is starting to download Microsoft's update; {kb} = its number
+#. the trailing ... means it is still going on: keep it
+#, machine
+	Downloading Microsoft's {kb}...	Microsoft चे {kb} डाउनलोड करत आहे...
+#. text in winupdate.rs
+#. Windows 7: MDM is downloading Microsoft's update; {kb} = its number, {percent} = how far, a number
+#, machine
+	Downloading Microsoft's {kb}... {percent}%	Microsoft चे {kb} डाउनलोड करत आहे... {percent}%
 #. text in archtest.rs
 #. in a download's log: after its archive test found damaged files, only their bytes are downloaded again from the same server; {size} like "1.20 MB"
 #. {size} = a file size such as "4.2 MB" (keep the braces as they are)
@@ -3792,6 +3801,10 @@
 #. in the "7-Zip needed" window, under why
 #, machine
 	Install 7-Zip (free), then right-click the download and choose Extract.	7-Zip (विनामूल्य) स्थापित करा, नंतर डाउनलोडवर उजवे-क्लिक करा आणि 'काढा' निवडा.
+#. text in winupdate.rs
+#. the title of the confirmation before MDM installs Microsoft's update on Windows 7
+#, machine
+	Install a Windows update	Windows अपडेट स्थापित करा
 #. text in helpers.rs; text in the Download video window
 #. button: download and install the ffmpeg program
 #, machine
@@ -3808,6 +3821,10 @@
 #. button in Download video: download and install Node.js, the JavaScript runtime YouTube needs (Node.js is a program's name)
 #, machine
 	Install Node.js	Node.js स्थापित करा
+#. text in winupdate.rs
+#. button where MDM's Windows 7 version offers yt-dlp and Windows lacks the update it needs: download Microsoft's update and install it (asks first)
+#, machine
+	Install the Windows update	Windows अपडेट स्थापित करा
 #. text in unix.rs
 #. Linux, after a missing library's name, on a distribution MDM doesn't know
 #, machine
@@ -5030,6 +5047,10 @@
 #. Link grabber, a link's status: a Google Drive folder that isn't shared with everyone needs the browser's Google sign-in. The sentence is the cell's hover tip
 #, machine
 	Needs a sign-in	साइन-इन आवश्यक आहे
+#. text in winupdate.rs
+#. Helpers, yt-dlp's row on Windows 7 (one line): yt-dlp can't start without a Windows update this computer lacks; {kb} = its number (KB3063858)
+#, machine
+	Needs Microsoft's update {kb} first	प्रथम Microsoft चे {kb} हे अपडेट आवश्यक आहे
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -9762,10 +9783,18 @@
 #. Options → Accounts: Windows Credential Manager didn't answer, so the sign-ins stay in MDM's settings, encrypted so that only this Windows account can read them
 #, machine
 	Windows Credential Manager didn't answer, so sign-ins and passwords are kept in MDM's settings, encrypted for your Windows account.	Windows क्रेडेंशियल मॅनेजरने प्रतिसाद दिला नाही, त्यामुळे साइन-इन आणि पासवर्ड MDM च्या सेटिंग्जमध्ये ठेवले आहेत, तुमच्या Windows खात्यासाठी एनक्रिप्टेड.
+#. text in winupdate.rs
+#. Windows 7: Windows' own installer is installing the update (its window and the administrator prompt are Windows'); {kb} = its number
+#, machine
+	Windows is installing {kb}: follow its window.	Windows हे {kb} स्थापित करत आहे: त्याच्या विंडोमधील सूचनांचे अनुसरण करा.
 #. text in a dialog box
 #. why the computer could not be put to sleep (fills {error})
 #, machine
 	Windows refused	Windows ने नकार दिला
+#. text in winupdate.rs
+#. Windows 7: Windows' installer says the update doesn't apply to this computer
+#, machine
+	Windows says {kb} isn't for this computer, so it wasn't installed.	Windows नुसार {kb} या संगणकासाठी नाही, त्यामुळे ते स्थापित केले गेले नाही.
 #. message or event log entry in the main window
 #. after ticking "Open magnet links and .torrent files with Mister Download Manager", when Windows' Default apps keeps another app; {apps}: their names. "MAGNET" as Windows' Default apps lists it
 #, machine
@@ -9967,6 +9996,15 @@
 #. message or event log entry in the main window
 #, machine
 	yt-dlp is not installed (Tasks → Download video from a page installs it)	yt-dlp स्थापित नाही (कार्य → पृष्ठावरून व्हिडिओ डाउनलोड करा ते स्थापित करते)
+#. text in winupdate.rs
+#. Windows 7: yt-dlp can't start without a Windows update this computer lacks; {kb} = its number (KB3063858)
+#, machine
+	yt-dlp needs a Windows update first: Microsoft's {kb}, which this Windows 7 doesn't have yet.	yt-dlp ला प्रथम Windows अपडेट आवश्यक आहे: Microsoft चे {kb}, जे या Windows 7 वर अद्याप नाही.
+#. text in winupdate.rs
+#. the confirmation before MDM installs Microsoft's update on Windows 7; {kb} = its number (KB3063858)
+#. \\n starts a new line: break lines where they fit the translation
+#, machine
+	yt-dlp needs Microsoft's update {kb} for Windows 7. MDM downloads it from Microsoft, checks it, and opens Windows' own installer for it. Windows asks for administrator rights, and may need to restart the computer afterwards.\n\nInstall it?	Windows 7 साठी yt-dlp ला Microsoft चे {kb} हे अपडेट आवश्यक आहे. MDM ते Microsoft कडून डाउनलोड करते, त्याची पडताळणी करते आणि त्यासाठी Windows चा स्वतःचा इंस्टॉलर उघडते. Windows प्रशासक अधिकारांची मागणी करेल आणि त्यानंतर संगणक रीस्टार्ट करण्याची आवश्यकता असू शकते.\n\nते स्थापित करायचे?
 #. text in the Options window
 #. Options → Sites Logins → Cookies for video sites: the tooltip of its choices
 #, machine
@@ -10187,6 +10225,23 @@
 #. {n} = a number (keep the braces as they are)
 #, machine
 	{i} of {n}	{n} पैकी {i}
+#. text in winupdate.rs
+#. Windows 7: the update is installed, and Windows must restart before yt-dlp can start
+#, machine
+	{kb} is installed: restart the computer, then yt-dlp works.	{kb} स्थापित झाले आहे: संगणक रीस्टार्ट करा, त्यानंतर yt-dlp कार्य करेल.
+#. text in winupdate.rs
+#. Windows 7: the update is installed and yt-dlp can start
+#, machine
+	{kb} is installed: yt-dlp works now.	{kb} स्थापित झाले आहे: yt-dlp आता कार्य करत आहे.
+#. text in winupdate.rs
+#. Windows 7: the person said No to Windows' administrator prompt or to the installer; nothing was installed
+#, machine
+	{kb} wasn't installed: Windows' prompt was answered No.	{kb} स्थापित झाले नाही: Windows च्या प्रॉम्प्टला नाही असे उत्तर दिले.
+#. text in winupdate.rs
+#. Windows 7: the update couldn't be downloaded or installed; {error} = why
+#. {error} = an error message (keep the braces as they are)
+#, machine
+	{kb} wasn't installed: {error}	{kb} स्थापित झाले नाही: {error}
 #. text in the Download video window
 #. in Download video's Sound list: a language's sound track that describes the picture for people who can't see it; {language} is the language's name
 #, machine

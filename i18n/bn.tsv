@@ -2519,6 +2519,15 @@
 #. {size} = a file size such as "4.2 MB" (keep the braces as they are)
 #, machine
 	Downloading Mesa's software renderer: {done} of {size}	Mesa-এর সফটওয়্যার রেন্ডারার ডাউনলোড করা হচ্ছে: {done}/{size}
+#. text in winupdate.rs
+#. Windows 7: MDM is starting to download Microsoft's update; {kb} = its number
+#. the trailing ... means it is still going on: keep it
+#, machine
+	Downloading Microsoft's {kb}...	Microsoft-এর {kb} ডাউনলোড করা হচ্ছে...
+#. text in winupdate.rs
+#. Windows 7: MDM is downloading Microsoft's update; {kb} = its number, {percent} = how far, a number
+#, machine
+	Downloading Microsoft's {kb}... {percent}%	Microsoft-এর {kb} ডাউনলোড করা হচ্ছে... {percent}%
 #. text in archtest.rs
 #. in a download's log: after its archive test found damaged files, only their bytes are downloaded again from the same server; {size} like "1.20 MB"
 #. {size} = a file size such as "4.2 MB" (keep the braces as they are)
@@ -3630,6 +3639,10 @@
 #. in the "7-Zip needed" window, under why
 #, machine
 	Install 7-Zip (free), then right-click the download and choose Extract.	7-Zip (বিনামূল্যে) ইনস্টল করুন, তারপর ডাউনলোডে ডান-ক্লিক করে এক্সট্র্যাক্ট নির্বাচন করুন।
+#. text in winupdate.rs
+#. the title of the confirmation before MDM installs Microsoft's update on Windows 7
+#, machine
+	Install a Windows update	Windows আপডেট ইনস্টল করুন
 #. text in helpers.rs; text in the Download video window
 #. button: download and install the ffmpeg program
 #, machine
@@ -3646,6 +3659,10 @@
 #. button in Download video: download and install Node.js, the JavaScript runtime YouTube needs (Node.js is a program's name)
 #, machine
 	Install Node.js	Node.js ইনস্টল করুন
+#. text in winupdate.rs
+#. button where MDM's Windows 7 version offers yt-dlp and Windows lacks the update it needs: download Microsoft's update and install it (asks first)
+#, machine
+	Install the Windows update	Windows আপডেট ইনস্টল করুন
 #. text in unix.rs
 #. Linux, after a missing library's name, on a distribution MDM doesn't know
 #, machine
@@ -4827,6 +4844,10 @@
 #. Link grabber, a link's status: a Google Drive folder that isn't shared with everyone needs the browser's Google sign-in. The sentence is the cell's hover tip
 #, machine
 	Needs a sign-in	সাইন ইন করা প্রয়োজন
+#. text in winupdate.rs
+#. Helpers, yt-dlp's row on Windows 7 (one line): yt-dlp can't start without a Windows update this computer lacks; {kb} = its number (KB3063858)
+#, machine
+	Needs Microsoft's update {kb} first	প্রথমে Microsoft-এর {kb} আপডেট প্রয়োজন
 #. text in countries.rs
 #. a country's name (where a download's server is)
 #, machine
@@ -9369,9 +9390,17 @@
 #. text in the Options window
 #. Options → Accounts: Windows Credential Manager didn't answer, so the sign-ins stay in MDM's settings, encrypted so that only this Windows account can read them
 	Windows Credential Manager didn't answer, so sign-ins and passwords are kept in MDM's settings, encrypted for your Windows account.	Windows ক্রেডেনশিয়াল ম্যানেজার উত্তর দেয়নি, তাই সাইন-ইন এবং পাসওয়ার্ডগুলো MDM-এর সেটিংসে রাখা হয়েছে, যা আপনার Windows অ্যাকাউন্টের জন্য এনক্রিপ্ট করা হয়েছে।
+#. text in winupdate.rs
+#. Windows 7: Windows' own installer is installing the update (its window and the administrator prompt are Windows'); {kb} = its number
+#, machine
+	Windows is installing {kb}: follow its window.	Windows {kb} ইনস্টল করছে: এর উইন্ডোর নির্দেশনা অনুসরণ করুন।
 #. text in a dialog box
 #. why the computer could not be put to sleep (fills {error})
 	Windows refused	Windows প্রত্যাখ্যান করেছে
+#. text in winupdate.rs
+#. Windows 7: Windows' installer says the update doesn't apply to this computer
+#, machine
+	Windows says {kb} isn't for this computer, so it wasn't installed.	Windows জানিয়েছে যে {kb} এই কম্পিউটারের জন্য প্রযোজ্য নয়, তাই এটি ইনস্টল করা হয়নি।
 #. message or event log entry in the main window
 #. after ticking "Open magnet links and .torrent files with Mister Download Manager", when Windows' Default apps keeps another app; {apps}: their names. "MAGNET" as Windows' Default apps lists it
 #, machine
@@ -9562,6 +9591,15 @@
 	yt-dlp found no cookies of {browser} on this computer. Check the browser and its profile in Options → Sites Logins.	yt-dlp এই কম্পিউটারে {browser}-এর কোনো কুকিজ খুঁজে পায়নি। বিকল্প → সাইট লগইন-এ ব্রাউজার এবং তার প্রোফাইল পরীক্ষা করুন।
 #. message or event log entry in the main window
 	yt-dlp is not installed (Tasks → Download video from a page installs it)	yt-dlp ইনস্টল করা নেই (টাস্ক → একটি পেজ থেকে ভিডিও ডাউনলোড করুন এটি ইনস্টল করে)
+#. text in winupdate.rs
+#. Windows 7: yt-dlp can't start without a Windows update this computer lacks; {kb} = its number (KB3063858)
+#, machine
+	yt-dlp needs a Windows update first: Microsoft's {kb}, which this Windows 7 doesn't have yet.	yt-dlp-এর জন্য প্রথমে একটি Windows আপডেট প্রয়োজন: Microsoft-এর {kb}, যা এই Windows 7-এ এখনও নেই।
+#. text in winupdate.rs
+#. the confirmation before MDM installs Microsoft's update on Windows 7; {kb} = its number (KB3063858)
+#. \\n starts a new line: break lines where they fit the translation
+#, machine
+	yt-dlp needs Microsoft's update {kb} for Windows 7. MDM downloads it from Microsoft, checks it, and opens Windows' own installer for it. Windows asks for administrator rights, and may need to restart the computer afterwards.\n\nInstall it?	Windows 7-এর জন্য yt-dlp-এর Microsoft-এর {kb} আপডেট প্রয়োজন। MDM এটি Microsoft থেকে ডাউনলোড করে, যাচাই করে এবং এর নিজস্ব Windows ইনস্টলার খোলে। Windows প্রশাসকের অনুমতি চাইবে এবং পরে কম্পিউটার রিস্টার্ট করার প্রয়োজন হতে পারে।\n\nএটি কি ইনস্টল করবেন?
 #. text in the Options window
 #. Options → Sites Logins → Cookies for video sites: the tooltip of its choices
 	yt-dlp signs in to video sites with this browser's cookies, read from its files on this computer only. Used when the browser's extension didn't pass the page's own: a pasted address, a playlist.	yt-dlp শুধুমাত্র এই কম্পিউটারে তার ফাইল থেকে পড়া এই ব্রাউজারের কুকিজ দিয়ে ভিডিও সাইটে সাইন ইন করে। ব্রাউজারের এক্সটেনশন পেজের নিজস্ব কুকিজ পাস না করলে এটি ব্যবহৃত হয়: একটি পেস্ট করা ঠিকানা, একটি প্লেলিস্ট।
@@ -9771,6 +9809,23 @@
 #. {n} = a number (keep the braces as they are)
 #, machine
 	{i} of {n}	{n}টির মধ্যে {i}টি
+#. text in winupdate.rs
+#. Windows 7: the update is installed, and Windows must restart before yt-dlp can start
+#, machine
+	{kb} is installed: restart the computer, then yt-dlp works.	{kb} ইনস্টল করা হয়েছে: কম্পিউটারটি রিস্টার্ট করুন, তারপর yt-dlp কাজ করবে।
+#. text in winupdate.rs
+#. Windows 7: the update is installed and yt-dlp can start
+#, machine
+	{kb} is installed: yt-dlp works now.	{kb} ইনস্টল করা হয়েছে: yt-dlp এখন কাজ করছে।
+#. text in winupdate.rs
+#. Windows 7: the person said No to Windows' administrator prompt or to the installer; nothing was installed
+#, machine
+	{kb} wasn't installed: Windows' prompt was answered No.	{kb} ইনস্টল করা হয়নি: Windows-এর প্রম্পটে 'না' বেছে নেওয়া হয়েছে।
+#. text in winupdate.rs
+#. Windows 7: the update couldn't be downloaded or installed; {error} = why
+#. {error} = an error message (keep the braces as they are)
+#, machine
+	{kb} wasn't installed: {error}	{kb} ইনস্টল করা হয়নি: {error}
 #. text in the Download video window
 #. in Download video's Sound list: a language's sound track that describes the picture for people who can't see it; {language} is the language's name
 #, machine
